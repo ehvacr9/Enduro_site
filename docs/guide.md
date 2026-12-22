@@ -59,6 +59,8 @@
 
 [逐車查閱 16 款喇叭的原廠料號、市場差異與聲音考證](horns.md)
 
+[喇叭試聽頁](https://ehvacr9.github.io/Enduro_site/horns.html) 可播放五款車的合成參考音，也可以跳到 YouTube 原片比較。試聽不會變更遊戲音效。
+
 16 款車共用一款模擬加裝的碟式喇叭。操作參考 [Honda CRF300L 車主手冊的左把手開關](https://cdn.powersports.honda.com/documentum/MWOM/ml.remawmom.2022_crf300l_la_owner_s_manual.pdf#page=46)。音高採用 [HELLA S70 單音款規格](https://www.hella.com/horns/assets/documents/2245_Product-Information-Sheets_Horns_CSA_HELLA_EN_S70.pdf#page=1)，料號 3AL 012 588-061，額定電壓 12 V，頻率 460 Hz。
 
 按住時持續發聲。合成器參考 [UN R28](https://unece.org/fileadmin/DAM/trans/main/wp29/wp29regs/r028e.pdf) 第 6.1.1 與 6.4.1 節，在 1,800 至 3,550 Hz 頻段加強第 4 至 7 次諧波。各諧波比例與起音、收音時間由遊戲調校，沒有使用各車原廠錄音，也未模擬實車聲壓或驗證法規符合性。

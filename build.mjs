@@ -24,6 +24,7 @@ assert.match(version,/^0\.0\.(0|[1-9]\d*)$/);
 writeFileSync('dist/index.html',read('src/index.html').replaceAll('{{VERSION}}',version));
 copyFileSync('vendor/three.min.js','dist/three.min.js');
 copyFileSync('src/styles.css','dist/styles.css');
+copyFileSync('horns.html','dist/horns.html');
 cpSync('previews','dist/previews',{recursive:true});
 writeFileSync('dist/game.js',game);
 console.log('Built dist/index.html from', order.length, 'game components');

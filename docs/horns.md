@@ -27,10 +27,52 @@
 | Honda XR650L 2025 美規 | 對應 | 38110-KL3-673 | [適用清單 XR650L2S](https://www.bike-parts-honda.ca/honda-motorcycle/assignment_spare_parts/38110KL3673) 標 HIGH。[當年美規圖](https://www.motosport.com/dirtbike/oem-parts/honda/2025/xr650l/headlight) 把喇叭編在 HEADLIGHT，查線束圖可能漏掉。 |
 | GASGAS EC 300 2025 TBI 標準版 | 對應歐規 | 79711060033 | [EU 線束第 12 項](https://parts.mpemotorcycles.com/partFinder/fiche/gasgas/2025/ec-300-eu/wiring-harness) 列一組。[2025 手冊](https://manualzz.com/doc/81301004/gasgas-ec-250-2025-owner-s-manual) 列 EC 300 EU F0403Y7，[§6.4 索引](https://www.manuals.co.uk/gasgas/ec-300-2025/manual?p=4) 將鳴笛按鈕列在 EU 車型。未據此推定日本交車配備。 |
 
-## 哪些數字可以用來還原聲音？
+## 從 YouTube 聽到的五種實車聲
 
-- **BMW 的 360 Hz 有待確認。** [同料號商品頁](https://enjoy-parts.ru/motorcycle/r-1300-gs-ka1/product/zvukovoi-signal-360hz-5986-20968/) 在 R 1300 GS 分類標示 360 Hz，可作為查驗銘牌的線索。[替代件清單](https://www.pkwteile.de/oen/61338414385) 又出現 400 Hz。替代品能裝上車，不保證發聲特性相同。2019 K50 圖冊沒有列頻率，兩個值都不宜直接當作遊戲的原廠設定。
-- **CRF150L 有電氣規格線索。** [日本同料號商品頁的使用者留言](https://store.shopping.yahoo.co.jp/hirochi/38110-mbv-712.html) 提到 12 V、3.5 A、110 dB。未取得可辨識銘牌和聲壓量測距離，無法用這則留言比較車輛響度，也無法換算音高。
+[開啟喇叭試聽頁](https://ehvacr9.github.io/Enduro_site/horns.html) 可比較五組合成音與遊戲 0.0.8 的 460 Hz。想聽真車，請點各段的影片連結。時間是方便定位的起聽點，已留少許前導。**建議先調低音量**，部分影片後半會突然切到改裝喇叭。
+
+| 試聽對象 | 影片估計基頻 | 可重查的頻譜特徵 | 能支持的結論 |
+|---|---:|---|---|
+| BMW R 1250 GS / GSA | 約 359–363 Hz | 3,230–3,270 Hz 附近的第 9 諧波很突出 | 三支影片相符，約 360 Hz 的證據最強 |
+| Honda CRF300L Rally | 約 441 Hz | 441、882、2,646、3,089、3,530 Hz | 同料號可參照，影片車為 Rally |
+| Honda XR650L | 約 425–429 Hz | 第 7、8 次約 2,980–3,000 和 3,410–3,425 Hz | 連按多次一致，賽車改裝狀態不明 |
+| Honda CRF150L | 約 413 Hz | 第 6、8、9 次約 2,478、3,305、3,722 Hz | 維修影片的這台車，與市售品標稱值有差異 |
+| Yamaha Serow 250 | 約 435–440 Hz | 短鳴可見約 2,610、3,054、3,500 Hz | 僅一聲，且已調過螺絲，信心較低 |
+
+### BMW 的三組獨立對照
+
+1. [HORNIG 安裝示範，從 8:51 聽](https://www.youtube.com/watch?v=kSZduhEXYBo&t=531s)。先有兩聲較細的單音，諧波約 3,233、3,594 Hz，相除以 9、10 均接近 359 Hz。後兩聲的 947、1,422、1,896 Hz 對應約 474 Hz，屬改裝對照。沒有用兩段的音量差推算聲壓。
+2. [Bart Vu 的 2023 Adventure 對照](https://www.youtube.com/shorts/k2nkGeczVSs)。忽略電門提示音，聽接下來交替的兩種聲音。一組有 361、721、1,082、3,248 Hz，另一組約 415 Hz，後段畫面可見 Denali。此車為 Adventure，不能只靠車名確認影片實車的料號。
+3. [Project BlackBeauty 的原車與 Sound Bomb 比較](https://www.youtube.com/shorts/n7F94r8ZuA8)。講解單按只響出廠喇叭之後，有兩次短按，約 2,905、3,260 Hz，符合約 362–363 Hz 的第 8、9 次。長按疊入另一組音，未用來估算。
+
+[K51 Adventure 圖例](https://www.realoem.com/bmw/enUS/showparts?diagId=61_3065&id=0J54-THA-08-2020-K51-BMW-R_1250_GS_Adv_19_0J54_) 與上表的 K50 例車都列 61338414385。[同料號商品頁](https://enjoy-parts.ru/motorcycle/r-1300-gs-ka1/product/zvukovoi-signal-360hz-5986-20968/) 所寫 360 Hz 與錄音相符。仍缺 2019 K50 原車銘牌，因此使用「影片估計」。
+
+### Honda 與 Yamaha 的實車片段
+
+- **CRF300L**　[Primitive Road 的 Rally 喇叭測試，從 0:02 聽](https://www.youtube.com/watch?v=Qw37ef_Q-Mg&t=2s)。開頭第一聲有約半秒穩定段，低頻引擎仍在變化，441 Hz 和它的整數倍卻很穩定。[Honda 圖冊標準版第 14 項](https://2rom-prd-data.hondamotopub.com/pc/HPI/CRF300L/2021/CRF300L_RALLY_13K1TM01_0.pdf#page=96) 和 [Rally 第 16 項](https://2rom-prd-data.hondamotopub.com/pc/HPI/CRF300L/2021/CRF300L_RALLY_13K1TM01_0.pdf#page=98) 均為 38110-KPP-T01。整流罩、收音位置仍會影響音色。
+- **XR650L**　[Fast Guys – Slow Bikes 林道超車](https://www.youtube.com/shorts/43g3Lo3dkEw)。開頭急促連按和稍後再按都有約 425 Hz 的低峰，約 2,990 Hz 的第 7 次諧波更響。沒有把同頻道的長版賽事當作另一台車。
+- **CRF150L**　[mas bray25 維修實測，從 3:47 聽](https://www.youtube.com/watch?v=3v4phiHqqQQ&t=227s)。開電門後有兩聲相隔約 12 秒的短按，第 6 與第 9 次諧波各除以次數均得到約 413 Hz。兩次在同一輛車上，不能代表所有出廠批次。
+- **Serow 250**　[伊藤的調整過程，從 0:19 看](https://www.youtube.com/watch?v=lGmQG3avh3g&t=19s)，外殼可讀 NIKKO JAPAN 12V。[從 0:41 聽](https://www.youtube.com/watch?v=lGmQG3avh3g&t=41s)，先是失調的敲擊聲，畫面提示音量後才有清楚的短鳴。試聽以第 7 次峰值 3,054 ÷ 7 選 436 Hz。未證實影片車為 2018 年式，不移植到 Tricker。
+
+### CRF150L 的 413、440 與 449 Hz 怎麼看？
+
+[Japa Story 的 CRF150L 零件近照，2:59](https://www.youtube.com/watch?v=HK3DAPm6XDg&t=179s) 以 38110-MBV-712 為題，支架清楚印有 UCH-201、12 V、3.5 A、110 dB。這支影片可辨識產品。上面的維修片可辨識聲音，兩支影片沒有證明使用同一個實物。
+
+[MITSUBA 市售 UC 平型規格](https://www.mskw.co.jp/car/car-horn/uc) 列 UCH-201 高音 440 Hz、UCL-202 低音 370 Hz，聲壓 110 dB／2 m、99 dB／7 m。[原廠單顆高音試聽](https://www.mskw.co.jp/sound/UCH.mp3) 約 2.4 秒的峰值為 2,694、3,143、3,592、4,041 Hz，間隔約 449 Hz。這是示範檔的讀值。未確認實車供電、調整狀態、原裝與否和影片速度前，不把三種數字平均，也不把距離規格套到車上。
+
+### 排除的樣本和缺口
+
+- [MITSUBA UCH-201 與 UCL-202](https://www.youtube.com/watch?v=0mAtC7a2s08) 同時出現兩組倍頻，無法當作單顆 CRF150L 樣本。
+- [390 Adventure 改裝短片](https://www.youtube.com/shorts/JGD-3-W-K9o) 有約 428 和 509 Hz 兩組倍頻。[High On Kmph 的測試](https://www.youtube.com/watch?v=xGsGw_7SK6M) 說明明列 CP 喇叭。[DR-Z 的替換喇叭](https://www.youtube.com/watch?v=bsuiTehneII) 是特殊音效。均未當作原車。
+- 另外九款 YZ250F、YZ125、XR400R、300 EXC、EC 300、KLX230、Tricker、VR150H、DT125 尚無能核對車型和發聲來源的合適錄音。即使已知 EXC 和 EC 共用歐規料號，仍缺可驗證的聲音。
+
+### 量測方法與限制
+
+試聽時以 24 kHz 雙聲道系統輸出取左右平均。先用 4,096 點 Hann 窗尋找連續窄峰，再對約 0.085–0.30 秒的鳴笛區段逐頻檢查多個整數倍頻。1 Hz 掃描步距不代表 1 Hz 準確度。短音、反射、剪輯、風切、麥克風頻響與自動增益都會影響讀值。分貝數不能從影片音量直接換算。
+
+試聽頁依各代表片段前 11 個諧波附近的相對振幅做加法合成，統一起音、收音與播放長度，方便比較。相位、環境音和實車聲壓未重現。未收錄、散布或載入任何影片音軌。
+
+## 如何解讀配備資料
 - **Honda 的 HIGH 只表達音別。** 三台 Honda 用了不同料號。HIGH 沒有指定統一的 Hz，也不能單靠字樣推論車上另有 LOW。總成數量、內部發聲元件數和錄音中的頻譜峰值是三件事。
 - **競技車要區分出廠與遊戲配件。** YZ250F 有電路圖可查，YZ125 只有所查零件組的缺項，XR400R 只有用途聲明。三車證據強度不同，均保留遊戲的加裝喇叭。
 

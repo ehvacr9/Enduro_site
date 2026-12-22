@@ -1,6 +1,6 @@
 # 光華坑林道 · Guanghua Enduro 0.0.8
 
-[16 款車的喇叭考證與原廠零件圖](docs/horns.md)
+[16 款車的喇叭考證與原廠零件圖](docs/horns.md) · [比較五款實車的合成喇叭聲](https://ehvacr9.github.io/Enduro_site/horns.html)
 
 [開始騎乘](https://ehvacr9.github.io/Enduro_site/) · [官方操作指南](docs/guide.md) · [開發與部署指南](docs/maintenance.md)
 
