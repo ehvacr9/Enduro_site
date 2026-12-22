@@ -80,7 +80,7 @@ function begin(){
  if(mode!=='garage'&&mode!=='done')return;
  if(wheelFocus)focusParts(0);
  // 只在新的一趟重設，救援、暫停和飛行返回時保留 V 切換的視角。
- firstView=false;camReset=true;
+ firstView=true;camReset=true;
  runConfig=Object.freeze({route:selectedTrail,title:plan.short,weather:wx.id,rainPercent:round(wx.rain*100),weatherText:weatherText(wx),bike:selected});
  mode='loading';rideScale=quality.scale;testTime=-1;mileage=0;previousFlag=-1;clearKeys();startAudio();$('modal').hidden=true;$('loader').hidden=false;$('loadBar').style.width='1%';$('status').textContent='正在準備 '+plan.short+'　'+kmText(plan);
  requestAnimationFrame(()=>requestAnimationFrame(async()=>{
@@ -91,7 +91,7 @@ function begin(){
    // Warm the actual start view (including shadow shaders) before accepting input.
    $('menu').hidden=$('back').hidden=true;
    resize();view(.01);forecastFrame(0);applyCoat(model,record.coat);
-   reflectTrail();renderRide(0);
+   reflectTrail();reflectBars(performance.now());renderRide(0);
    // Loading can outlast the audio idle timeout. Never block a silent start.
    clearTimeout(idleTimer);
    if(audio&&!muted&&audio.state==='suspended'){

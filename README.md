@@ -1,4 +1,4 @@
-# 光華坑林道 · Guanghua Enduro 0.0.6
+# 光華坑林道 · Guanghua Enduro 0.0.7
 
 [開始騎乘](https://ehvacr9.github.io/Enduro_site/) · [官方操作指南](docs/guide.md) · [開發與部署指南](docs/maintenance.md)
 

@@ -38,6 +38,10 @@ const {pathToFileURL}=require('node:url');
    assert.ok(data.cues.every((c,i)=>c[1]==='running'&&Math.abs(c[2]-data.beats[i][1])<100));
    assert.ok(data.beats.slice(1).every((b,i)=>b[1]-data.beats[i][1]>900));
    assert.match(data.clock,/^[0:.]+$/);
+   await page.waitForSelector('#hud.helmet');
+   assert.equal(await page.textContent('#camLabel'),'第一人稱');
+   await page.keyboard.press('v');
+   await page.waitForFunction(()=>document.getElementById('camLabel').textContent==='第三人稱');
    await page.click('#home');
   }
   assert.deepEqual(errors,[]);
