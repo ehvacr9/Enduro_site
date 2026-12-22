@@ -104,7 +104,6 @@ function nearby(map,x,z){return map.get(block(x,z))||emptyCell}
 function indexArea(map,o,x,z,r){
  for(let i=floor((x-r)/4);i<=floor((x+r)/4);i++)for(let j=floor((z-r)/4);j<=floor((z+r)/4);j++){
   let k=i+j*10000;if(!map.has(k))map.set(k,[]);map.get(k).push(o);
-  if(activeRegion)activeRegion.cells.push([map,k,o])
  }
 }
 function trunk(a,b,r,end,kind=0){

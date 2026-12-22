@@ -12,9 +12,9 @@ const modules = order.map(name => {
   return '// --- ' + file + ' ---\n' + source;
 });
 // Embed a worker for file:// and Pages. Both contexts run the same field code.
-const worker = "'use strict';\nself.onmessage=({data:{tracks,STRIDE,topo,towerXY,pinsByName,filmingRoads,twinLines,terrainSeeds,mainForestSeeds}})=>{\n" +
+const worker = "'use strict';\nself.onmessage=({data:{tracks,STRIDE,topo,towerXY,pinsByName,filmingRoads}})=>{\n" +
   ['math','datum','field'].map(name=>read('src/'+name+'.js')).join('\n') +
-  '\n/* region builders */\n'+read('src/region-worker.js')+'\n};';
+  '\nbuildField(progress=>self.postMessage({progress}));self.postMessage({H,S,D},[H.buffer,S.buffer,D.buffer]);};';
 new Script(worker, {filename:'field-worker.js'});
 const game = read('src/boot.js') + 'function workerCode(){return '+JSON.stringify(worker)+ ';}\n' + '\nfunction game(T) {\n' + modules.join('\n') + '\n}\n';
 new Script(game, {filename:'game.js'});
@@ -22,8 +22,7 @@ mkdirSync('dist',{recursive:true});
 const version=read('VERSION').trim();
 assert.match(version,/^0\.0\.(0|[1-9]\d*)$/);
 writeFileSync('dist/index.html',read('src/index.html').replaceAll('{{VERSION}}',version));
-// Expose the same local Three.js build to Blob workers, also when offline.
-writeFileSync('dist/three.min.js','function loadThree(){\n'+read('vendor/three.min.js')+'\n}\nloadThree();\n');
+copyFileSync('vendor/three.min.js','dist/three.min.js');
 copyFileSync('src/styles.css','dist/styles.css');
 cpSync('previews','dist/previews',{recursive:true});
 writeFileSync('dist/game.js',game);

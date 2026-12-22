@@ -21,35 +21,30 @@ async function compareMeshes(){
  }
  if(area!==4096||edges.size!==256)throw Error('Inconsistent terrain boundary');
  await prepareField();
- if(!regionWorker)throw Error('Worker fallback');
+ if(document.documentElement.dataset.field!=='worker')throw Error('Worker fallback');
  await prepare();
  changeSky();
- const samples=new Set([regions[0],regions[rows*cols-1]]);
- for(const t of tracks){
-  const r=regions.find(r=>r.job.s===t.from);
-  samples.add(r);
-  const {x,z}=at(t.from);
-  samples.add(regions[floor((z-Z0)/side)*cols+floor((x-X0)/side)]);
- }
- for(const r of samples){
-  r.distance=0;
-  const data=await new Promise((resolve,reject)=>{
-   const timeout=setTimeout(()=>reject(Error('No reply for '+r.id)),5000);
-   regionWorker.addEventListener('message',e=>{clearTimeout(timeout);resolve(e.data)},{once:true});
-   regionWorker.postMessage({epoch,id:r.id,...r.job})
-  });
-  buildRegion(r);
-  if(r.meshes.length!==data.meshes.length||r.stems.length!==data.trunks.length)throw Error('Region count '+r.id);
-  r.meshes.forEach((mesh,index)=>{
-   for(const [key,attr] of Object.entries(mesh.geometry.attributes)){
-    const values=data.meshes[index].attributes[key].array;
-    if(attr.array.length!==values.length||attr.array.some((v,i)=>v!==values[i]))throw Error('Geometry mismatch '+r.id+' '+key)
+ const groundTiles=chunks.filter(o=>o.material===trailMat);
+ if(groundTiles.length!==tileCount||builtRegions!==regionCount)throw Error('Missing scenery');
+ const original=chunks.slice(),dry=H.slice();
+ for(const groove of [2,0]){
+  wx=climateFor(groove,0);
+  changeSky();
+  if(chunks.length!==original.length||chunks.some((mesh,i)=>mesh!==original[i]))throw Error('Rebuilt scenery');
+  let moved=0;
+  for(const mesh of groundTiles){
+   const vertices=mesh.userData.vert;
+   if(!vertices)continue;
+   const position=mesh.geometry.attributes.position;
+   for(let i=0;i<vertices.length;i+=2){
+    const k=vertices[i+1];
+    if(position.getY(vertices[i])!==H[k])throw Error('Mesh and collision heights differ');
+    if(dry[k]!==H[k])moved++
    }
-  });
-  unloadRegions([r]);
-  buildRegion(r,data);unloadRegions([r])
+  }
+  if((groove===2)!==(moved>0))throw Error('Unexpected rut deformation')
  }
- return samples.size;
+ return groundTiles.length;
 }
 (async()=>{
  const browser=await chromium.launch({channel:'chrome',args:['--enable-unsafe-swiftshader']});
@@ -60,7 +55,7 @@ async function compareMeshes(){
   page.on('console',m=>{if(m.text().includes('worker'))console.log(m.text())});
   await page.goto(pathToFileURL('dist/index.html').href);
   const count=await page.evaluate(()=>window.compareMeshes());
-  assert.ok(count>=30);
-  console.log('Matched mesh data for',count,'regions');
+  assert.equal(count,1632);
+  console.log('Verified dry/mud/dry transitions on',count,'tiles');
  }finally{await browser.close()}
 })();

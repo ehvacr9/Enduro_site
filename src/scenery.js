@@ -703,12 +703,13 @@ async function prepare(){
  trailMat=new T.MeshLambertMaterial({map:groundMap(),vertexColors:true,side:T.DoubleSide});
  liquid=waterMat();
  trackMat=new T.MeshBasicMaterial({map:rutTexture(),side:T.DoubleSide,transparent:true,depthWrite:false,polygonOffset:true,polygonOffsetFactor:-1,polygonOffsetUnits:-1});
- await paintLoading(56,"建立地景索引");
- initRegions();
- await paintLoading(81,"架設電塔與路標");furniture();junctions();timberArt();fieldDetails();
+ await paintLoading(46,"建立全圖地表與林木");
+ await buildAllRegions();
+ await paintLoading(86,"架設電塔與路標");furniture();junctions();timberArt();fieldDetails();
  await paintLoading(89,"設定地面材質與天氣");world.traverse(o=>{if(o.isMesh&&o.parent!==world&&o.parent!==sky&&!o.material.transparent){o.castShadow=true;o.receiveShadow=true}});createGuide();shadeDirt();setSky();weatherAssets();
  // Tile vertices already use world coordinates. No per-frame transform rebuild.
  for(const tile of chunks){
+  if(tile.material===trailMat&&tile.geometry.attributes.position.count===65*65)tile.userData.fullIndex=tile.geometry.index;
   tile.updateMatrix();tile.matrixAutoUpdate=false
  }
  worldReady=true
@@ -734,7 +735,6 @@ function distantTileIndex(){
 }
 const distantIndex=distantTileIndex();
 function cull(){
- streamRegions(camera.position);
  followSun();sky.position.copy(camera.position);
  // Shorten the range of small foliage first. Terrain and landmarks stay intact.
  const brushRange=quality.brush;

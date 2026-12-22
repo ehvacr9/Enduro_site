@@ -87,7 +87,6 @@ function begin(){
   try{
    await prepare();await paintLoading(94,'設定車轍與雨量');record={bestLift:0,bestTime:0,loops:0,coat:coats[selected]};
    treadMemory.clear();clearWeatherTrack();wipeLens();changeSky();renderer.shadowMap.enabled=quality.shadow>0;renderer.shadowMap.type=T.PCFSoftShadowMap;elapsed=check=rescues=accum=hudTimer=0;started=false;clearSpray();
-   await warmRegions(at(start));
    await paintLoading(99,'繪製起點');model=models[selected];model.root.traverse(o=>{if(o.isMesh&&!o.material.transparent){o.castShadow=true;o.receiveShadow=true}});world.add(model.root);resetState(start);resetTrip();
    // Warm the actual start view (including shadow shaders) before accepting input.
    $('menu').hidden=$('back').hidden=true;

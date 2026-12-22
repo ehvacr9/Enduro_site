@@ -357,7 +357,6 @@ function flyFrame(h,time){
  let ang=held('ArrowRight')-held('ArrowLeft'),tilt=held('ArrowDown')-held('ArrowUp');
  let height=v.y-airFloor(v.x,v.z),base=clamp(8.4+.33*height,9,145),m=(held('ShiftLeft')||held('ShiftRight')?2.85:1)*base/max(1,hypot(x,z));
  if(ang||tilt||x||z||y)a.dirty=true;
- if(streamRegions(v))a.dirty=true;
  if(!a.dirty&&a.vel.lengthSq()<.0001&&abs(a.vPitch)+abs(a.vYaw)<.0001&&abs(a.lift)<.001)return;
  if(tilt||ang)setBird(false);
  if((x||z)&&a.point){a.point=null;$('airSpot').value='-1'}
