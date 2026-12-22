@@ -2,6 +2,10 @@
 
 ## 喇叭回歸測試
 
+獨立試聽頁使用根目錄的 `horns.html`，建置時一併複製到 `dist/`。修改 `samples` 前先核對 [影片與量測紀錄](horns.md)。`bike` 是從零開始的車庫圖檔編號，`hz` 是試聽基頻，`amps` 依序從基音列到各次諧波的相對振幅。保留來源連結，請勿把影片音軌打包進遊戲。
+
+執行 `node build.mjs` 後，以 `node horn-listen-test.cjs` 檢查試聽頁。此測試需要 Playwright 和 Chrome，會驗證車圖、手機與桌面寬度、播放順序及停止功能。更動車款或頻率時，同步更新測試預期值。只調整試聽頁不會改動 `src/horn.js` 的遊戲設定。
+
 執行 `node build.mjs` 後，使用已安裝 Playwright 與 Chrome 的環境執行 `node horn-test.cjs`。測試會等待全圖建置及倒數完成，確認 460 Hz 音源在按鍵重複、鍵盤與滑鼠同時按住、觸控輕點、靜音和暫停時能正確啟停。
 
 [玩家指南](guide.md) · [專案首頁](../README.md) · [部署紀錄](https://github.com/ehvacr9/Enduro_site/actions)
