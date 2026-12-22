@@ -69,6 +69,10 @@ h1{margin:.09em 0 .18em;font-size:clamp(40px,min(5.1vw,8.4vh),100px);line-height
 #actions{display:flex;gap:6px;margin-top:8px}
 #actions button{height:32px;min-width:32px;flex:1;padding:0 7px;background:#ffffff14}
 #actions button:hover{background:#ef632b}
+#actions #horn{touch-action:none;user-select:none;-webkit-touch-callout:none;gap:4px;font-weight:800}
+#horn svg{width:19px;height:19px}
+#actions #horn[aria-pressed="true"]{background:#ffbd55;color:#102223;box-shadow:0 0 0 2px #fff6 inset}
+@media(max-width:740px){#actions #horn{font-size:0;gap:0;padding:0}}
 #actions #home{flex:0 0 auto;gap:6px;white-space:nowrap;padding-inline:10px;font-weight:700}
 #home svg{width:16px;height:16px}
 #runSummary{display:flex;gap:12px;align-items:center;justify-content:space-between;margin:16px 0 6px;padding:12px;background:#0c1a1b;border-radius:7px;font-size:13px}

@@ -12,7 +12,7 @@ function showFinish(){
  $('return').onclick=garageMode
 }
 function tell(text,d=2){$('toast').textContent=text;notice=d;$('toast').hidden=false}
-const controlList=[['W / ↑','油門'],['S / ↓','煞車，停穩後按住蹬地後退'],['V','切換第一、第三人稱'],['X','擦拭風鏡'],['A D / ← →','漸進轉向與壓車'],['Space / Shift','起輪與短暫衝刺'],['L','車燈開關'],[', / .','有配備方向燈的車款可打左／右燈，再按同鍵取消'],['Q / E','重心前傾 / 後移'],['R','回最近路線節點'],['M','放大選路地圖／騎乘時開關即時地圖'],['F','進入或離開 3D 自由飛行'],['H','車頭朝上 / 北方朝上'],['B / Esc','聲音 / 暫停']];
+const controlList=[['W / ↑','油門'],['S / ↓','煞車，停穩後按住蹬地後退'],['V','切換第一、第三人稱'],['X','擦拭風鏡'],['A D / ← →','漸進轉向與壓車'],['Space / Shift','起輪與短暫衝刺'],['C','按住鳴笛，放開停止'],['L','車燈開關'],[', / .','有配備方向燈的車款可打左／右燈，再按同鍵取消'],['Q / E','重心前傾 / 後移'],['R','回最近路線節點'],['M','放大選路地圖／騎乘時開關即時地圖'],['F','進入或離開 3D 自由飛行'],['H','車頭朝上 / 北方朝上'],['B / Esc','聲音 / 暫停']];
 function showBox(title,body,action,go){
  if(testTime>=0&&!body.includes('id="bikeReport"'))stopListening()
  $('modal').hidden=false;document.querySelector('#modal .dialog').scrollTop=0;$('heading').textContent=title;$('details').innerHTML=body;$('accept').textContent=action;

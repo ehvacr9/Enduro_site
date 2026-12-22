@@ -362,6 +362,7 @@ function refreshDemo(){
 
 let rainGain,rainFilter,scrubGain,scrubFilter;let audio,master,noiseBuffer,wind,air,engineNode,processor,engineIn,engineReady,idleTimer,testTime=-1;
 function soundSet(){
+ if(muted||mode!=='ride')stopHorn();
  let preview=testTime>=0;refreshDemo();
  document.querySelectorAll('.sound').forEach(el=>{el.innerHTML=icon(muted?'mute':'sound');el.title=muted?'開啟聲音 (B)':'關閉聲音 (B)';el.setAttribute('aria-pressed',!muted)});
  $('audition').innerHTML=icon(preview?'pause':'sound')+(preview?'<span id="listenRPM">停止試聽</span>':'試聽聲浪');

@@ -51,7 +51,7 @@ function readSteering(at){
   if(e.down)keys[e.code]=true;else delete keys[e.code]
  }
 }
-function clearKeys(){heldAt.clear();steeringEvents.length=0;for(let k in keys)delete keys[k]}
+function clearKeys(){stopHorn();heldAt.clear();steeringEvents.length=0;for(let k in keys)delete keys[k]}
 // 從起跑到完騎使用同一份設定，包含尚未催油、暫停與救援期間。
 let runConfig=null;
 let countNumber=0,nextBeat=0;
@@ -148,7 +148,7 @@ window.addEventListener('keydown',e=>{
  }
  if(e.target.tagName==='SELECT')return;
  if(e.target.tagName==='INPUT'&&k!=='Escape'&&k!=='Enter')return;
- if(e.metaKey||e.altKey||e.ctrlKey||!['Space','ShiftLeft','ShiftRight','KeyW','KeyA','KeyS','KeyD','KeyQ','KeyE','KeyR','KeyM','KeyH','KeyB','KeyN','KeyT','KeyL','KeyV','KeyX','ArrowUp','ArrowDown','ArrowLeft','ArrowRight','Enter','Escape'].includes(k))return;
+ if(e.metaKey||e.altKey||e.ctrlKey||!['Space','ShiftLeft','ShiftRight','KeyW','KeyA','KeyS','KeyD','KeyQ','KeyE','KeyR','KeyM','KeyH','KeyC','KeyB','KeyN','KeyT','KeyL','KeyV','KeyX','ArrowUp','ArrowDown','ArrowLeft','ArrowRight','Enter','Escape'].includes(k))return;
  if(e.target.tagName==='BUTTON'&&['Enter','Space'].includes(k)&&mode!=='ride')return;
  e.preventDefault();
  if(e.repeat)return;
@@ -158,6 +158,7 @@ window.addEventListener('keydown',e=>{
   else if(mode==='ride')tell('路線與天氣已鎖定，請回到主畫面調整',1.65);
   return
  }
+ if(k==='KeyC'){pressHorn(k);return}
  if(k==='KeyH'){if(mode==='ride')switchMapAxis();return}
  if(k==='KeyM'){if(mode==='ride'){if(atlasState.open)closeAtlas();else openAtlas()}return}
  if(k==='KeyB'){document.querySelector('.sound').click();return}
@@ -178,6 +179,7 @@ window.addEventListener('keydown',e=>{
  }
 });
 window.addEventListener('keyup',e=>{
+ if(hornInputs.has(e.code))stopHorn(e.code);
  if(mode==='ride'&&steeringKeys.has(e.code))recordSteering(e,false);
  else delete keys[e.code]
 });

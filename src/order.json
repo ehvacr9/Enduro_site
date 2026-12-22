@@ -24,6 +24,7 @@
   "scenery",
   "navigation",
   "data/voices",
+  "horn",
   "audio",
   "physics",
   "camera",
