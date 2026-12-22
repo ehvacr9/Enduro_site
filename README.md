@@ -1,5 +1,7 @@
 # 光華坑林道 · Guanghua Enduro 0.0.8
 
+[16 款車的喇叭考證與原廠零件圖](docs/horns.md)
+
 [開始騎乘](https://ehvacr9.github.io/Enduro_site/) · [官方操作指南](docs/guide.md) · [開發與部署指南](docs/maintenance.md)
 
 在瀏覽器中選擇 16 款越野與多用途機車，從車庫查看輪組、傳動和懸吊，或先飛到路線上空看地形，再進入林道騎乘。
