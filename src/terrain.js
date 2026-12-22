@@ -110,7 +110,9 @@ function trunk(a,b,r,end,kind=0){
  let t={x:a[0],y:a[1],z:a[2],dx:b[0]-a[0],dy:b[1]-a[1],dz:b[2]-a[2],r,end,kind};
  stems.push(t);indexArea(forestGrid,t,t.x+t.dx*.5,t.z+t.dz*.5,2.1+r+.5*hypot(t.dx,t.dz))
 }
+const brushContact=.33;
 function registerBrush(x,z,r,h,dense){
+ if(h<.12)return;
  indexArea(bushGrid,{x,z,r,h,dense},x,z,r+.78)
 }
 function litterField(x,z){return .52*sin(.111*x+.071*z)+.38*cos(.18*z-.062*x)+.18*sin(.4*x+.293*z)}
@@ -134,7 +136,7 @@ function surfaceAt(s,d,dist,x,z){
 function undergrowth(x,z){
  let brush=0,tall=0;
  for(let l of nearby(bushGrid,x,z)){
-  let dx=x-l.x,dz=z-l.z,r=l.r+.33,k=1-(dx*dx+dz*dz)/(r*r);
+  let dx=x-l.x,dz=z-l.z,r=l.r+brushContact,k=1-(dx*dx+dz*dz)/(r*r);
   if(k<=0)continue;
   brush+=k*l.dense;tall=max(tall,l.h*k)
  }

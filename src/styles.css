@@ -645,10 +645,7 @@ body:has(#menu.wheelMode:not([hidden])) #scene{background:radial-gradient(ellips
 }
 @media(min-width:1581px){#list{gap:.5vw}.choice:nth-child(8) b{font-size:clamp(10px,.76vw,16px)}}
 
-#quality{font:inherit;font-size:14px;font-weight:800;color:#fff9e7;background:#172828eb;border:1px solid #fff4;border-radius:10px;padding:0 9px;height:38px;cursor:pointer}
 #fps{display:block;color:#a3edbc;font:700 14px/1.5 Consolas,monospace;font-variant-numeric:tabular-nums}
-@media(max-width:1050px),(max-height:650px){#quality{height:30px;font-size:12px;padding:0 3px}}
-@media(max-width:670px){#quality{position:absolute;right:0;top:calc(100% + 5px)}}
 
 #countdown{position:fixed;inset:0;z-index:4;pointer-events:none;background:radial-gradient(ellipse 35vmin 28vmin at 50% 33%,#041313ca,transparent)}
 .startGate{position:absolute;left:50%;top:33%;transform:translate(-50%,-50%);display:grid;justify-items:center;gap:1.5vmin;color:var(--milk)}
@@ -662,4 +659,4 @@ body:has(#menu.wheelMode:not([hidden])) #scene{background:radial-gradient(ellips
 @media(prefers-reduced-motion:reduce){#loader #loadBar,#horn[aria-pressed="true"] .waves{animation:none;transition:none}}
 
 /* Avoid compositing a fresh backdrop blur on every riding frame. */
-#hud.opaqueGauges .glass{background:#101c1dee;backdrop-filter:none}
+#hud .glass{background:#101c1dee;backdrop-filter:none}

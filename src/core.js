@@ -41,7 +41,7 @@ function lights(scene,gameplay){
  const sun=new T.DirectionalLight(0xfff1d8,gameplay?2.05:2.35);sun.position.set(4,8,5);scene.add(sun);
  if(gameplay){
   shadowLight=sun;scene.add(sun.target);
-  sun.castShadow=true;sun.shadow.mapSize.set(1536,1536);sun.shadow.normalBias=.022;sun.shadow.bias=-.00036;
+  sun.castShadow=true;sun.shadow.mapSize.set(1024,1024);sun.shadow.normalBias=.022;sun.shadow.bias=-.00036;
   Object.assign(sun.shadow.camera,{left:-22,right:22,top:22,bottom:-22,near:1,far:72});sun.shadow.camera.updateProjectionMatrix();
   sky.intensity=1.96;sun.intensity=2.41
  }

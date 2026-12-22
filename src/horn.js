@@ -52,7 +52,17 @@ function hornControls(code){
   '</span><a href="horns.html" target="_blank" rel="noopener">比較音色 ↗</a></div>'
 }
 const hornButton=$('horn'),hornInputs=new Set();
-let releaseHorn=null;
+let releaseHorn=null,activeHorn=null,hornPhase=0,hornTap=false;
+// 短按也完整觸鍵一次，長按則停在按下的位置。動畫不依賴音訊是否啟用。
+function animateHorn(horn,h){
+ if(!hornPhase&&!hornTap&&!hornInputs.size)return;
+ if(hornTap||hornInputs.size){
+  hornPhase=min(1,hornPhase+h/.11);
+  if(hornPhase===1)hornTap=false
+ }else hornPhase=max(0,hornPhase-h/.14);
+ poseHorn(horn,hornPhase);
+ activeHorn=hornPhase?horn:null
+}
 function labelHorn(){
  const sound=hornProfile(b.code);
  hornButton.title=b.name+' · '+sound.hz+' Hz · '+(sound.code?'實車參考合成':'模擬加裝 S70')+'　按住鳴笛 (C)';
@@ -60,18 +70,21 @@ function labelHorn(){
 }
 function pressHorn(input){
  if(mode!=='ride'||!$('modal').hidden||hornInputs.has(input))return;
+ hornInputs.add(input);
+ hornTap=true;
+ hornButton.setAttribute('aria-pressed','true');
  if(muted){tell('已靜音，按 B 開啟聲音',1);return}
  if(!audio||audio.state==='suspended')startAudio();
  if(!audio||!master||muted)return;
- hornInputs.add(input);
- if(!releaseHorn)releaseHorn=discHorn(audio,master,hornProfile(b.code));
- hornButton.setAttribute('aria-pressed','true')
+ if(!releaseHorn)releaseHorn=discHorn(audio,master,hornProfile(b.code))
 }
 function stopHorn(input){
- if(input===undefined)hornInputs.clear();
- else hornInputs.delete(input);
- if(hornInputs.size||!releaseHorn)return;
- releaseHorn();releaseHorn=null;
+ if(input===undefined){
+  hornInputs.clear();hornPhase=0;hornTap=false;
+  if(activeHorn)poseHorn(activeHorn,0);
+  activeHorn=null
+ }else if(!hornInputs.delete(input)||hornInputs.size)return;
+ if(releaseHorn){releaseHorn();releaseHorn=null}
  hornButton.setAttribute('aria-pressed','false')
 }
 hornButton.onpointerdown=e=>{

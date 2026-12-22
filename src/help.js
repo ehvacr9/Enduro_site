@@ -12,7 +12,7 @@ function showFinish(){
  $('return').onclick=garageMode
 }
 function tell(text,d=2){$('toast').textContent=text;notice=d;$('toast').hidden=false}
-const controlList=[['W / ↑','油門'],['S / ↓','煞車，停穩後按住蹬地後退'],['V','切換第一、第三人稱'],['X','擦拭風鏡'],['A D / ← →','漸進轉向與壓車'],['Space / Shift','起輪與短暫衝刺'],['C','按住鳴笛，放開停止'],['L','車燈開關'],[', / .','有配備方向燈的車款可打左／右燈，再按同鍵取消'],['Q / E','重心前傾 / 後移'],['R','回最近路線節點'],['M','放大選路地圖／騎乘時開關即時地圖'],['F','進入或離開 3D 自由飛行'],['H','車頭朝上 / 北方朝上'],['B / Esc','聲音 / 暫停']];
+const controlList=[['W / ↑','油門'],['S / ↓','煞車，停穩後按住蹬地後退'],['V','切換第一、第三人稱'],['X','擦拭風鏡'],['A D / ← →','漸進轉向與壓車'],['Space / Shift','起輪與短暫衝刺'],['C','左手拇指按喇叭，按住持續鳴笛'],['L','車燈開關'],[', / .','有配備方向燈的車款可打左／右燈，再按同鍵取消'],['Q / E','重心前傾 / 後移'],['R','回最近路線節點'],['M','放大選路地圖／騎乘時開關即時地圖'],['F','進入或離開 3D 自由飛行'],['H','車頭朝上 / 北方朝上'],['B / Esc','聲音 / 暫停']];
 function showBox(title,body,action,go){
  if(testTime>=0&&!body.includes('id="bikeReport"'))stopListening()
  $('modal').hidden=false;document.querySelector('#modal .dialog').scrollTop=0;$('heading').textContent=title;$('details').innerHTML=body;$('accept').textContent=action;
@@ -277,7 +277,9 @@ function info(){
  '<div class="refrow">'+link('https://www.youtube.com/@xcllro/videos','羅傑 Roger')+video('6763BRi4cdI&t=2235s','新手組兩圈 · 37:15')+video('QnjyXV2nUPo&t=250s','XC 切坡 · 4:10')+video('XIJze8Rg6Sc&t=3s','竹林坡 · 0:03')+video('POFVnHra2No&t=2s','萊爾富坡 · 0:02')+video('wVlt8ubs0NI&t=714s','龜兔坡 · 11:54')+'</div></details>'+
  '<details><summary>林間路況與騎乘影像</summary>'+
  '<p>龜兔坡散布圓石，兩側抓地力不同。越過坡頂後，草徑沿著右側棚架前進，再鑽進蕨叢。進入林蔭前先看清下一個彎。</p>'+
- '<div class="refrow">'+video('gIA_7LTR13M&t=661s','羅傑 · 溫室草徑 11:01')+video('gIA_7LTR13M&t=932s','林蔭與倒木 15:32')+video('m2SO0B3mRWA&t=30s','羅傑 · 衝坡取線 0:30')+video('wf3nVS6IA1w&t=182s','謝小胖 · 龜兔坡圓石 3:02')+video('wf3nVS6IA1w&t=255s','蕨叢小徑 4:15')+video('SkP7-Q5wqec&t=200s','楓樹坡裸根 3:20')+'</div></details>'+
+ '<p>看地面連續的土色輪跡。林下兩側常有蕨叢，轉到草徑時高草靠近車把，中央仍可辨認細窄的通行線。</p>'+
+ '<div class="refrow">'+video('pQAQDQ-rf7c&t=75s','謝小胖 · XC 單轍 1:15')+video('VJ8LlQcz7tg&t=619s','往竹林坡 · 林下裸土 10:19')+video('gIA_7LTR13M&t=933s','羅傑 · 落葉坡 15:33')+video('lhTdqe_3Tx8&t=1034s','宏太 · 草間彎道 17:14')+'</div>'+
+ '<div class="refrow">'+video('gIA_7LTR13M&t=661s','羅傑 · 溫室草徑 11:01')+video('m2SO0B3mRWA&t=30s','羅傑 · 衝坡取線 0:30')+video('wf3nVS6IA1w&t=182s','謝小胖 · 龜兔坡圓石 3:02')+video('wf3nVS6IA1w&t=255s','蕨叢小徑 4:15')+video('SkP7-Q5wqec&t=200s','楓樹坡裸根 3:20')+'</div></details>'+
  '<details><summary>地圖與影像依據</summary><p>依越野機車騎乘圖與影片校對路段。OpenStreetMap 的公開 GPX 包含未標明車種的軌跡，只用來核對林道平面位置。下萊爾富依謝小胖的更新路線取右。</p>'+
  '<div class="refrow">'+link('https://zh.wikiloc.com/yue-ye-mo-tuo-che-hangxian/guang-hua-keng-yi-ri-you-84799142','光華坑一日遊')+link('https://zh.wikiloc.com/yue-ye-mo-tuo-che-hangxian/xishihu-136024392','Xishihu')+link('https://www.openstreetmap.org/#map=16/25.0279/121.3597&layers=G','OSM 公開軌跡')+'</div>'+
  '<p>高程取自內政部 2024 年桃園市 20 公尺網格。細部切坡、路寬、樹木、障礙與車轍為模擬。公開步道與健行紀錄不能證明機車通行權，請勿用遊戲導航。</p>'+

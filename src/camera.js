@@ -25,8 +25,40 @@ function installCockpit(m,i){
   box(hand,coat,0,.036,.019,.082,.012,.018,-.235);
   box(hand,0x1c2127,0,.003,.045,.094,.067,.025,-.25);
   for(let n=0;n<3;n++)box(hand,coat,.009*n,.039,.042,.005,.003,.016,-.175,.29);
-  bake(hand)
+  bake(hand);
+  if(arm.s<0)installThumb(m.instruments.horn,hand,coat)
  }
+}
+// 指節長度固定，拇指隨握把轉向，與食指、中指的離合器動作分開。
+function installThumb(horn,hand,coat){
+ const root=group(hand),base=group(root,.026,.002,.043),tip=group(root);
+ const a=.035,b=.03;
+ rod(base,0x303840,[0,0,0],[0,a,0],.018,.014,9);
+ rod(base,coat,[0,.016,0],[0,.024,0],.017,.016,9);
+ blob(base,0x22282e,0,a,0,.014,.014,.014);
+ rod(tip,0x474f55,[0,0,0],[0,b,0],.014,.012,9);
+ rod(tip,0xc1c6c3,[0,.008,0],[0,.011,0],.0145,.014,9);
+ blob(tip,0x1b2026,0,b,0,.012,.012,.012);
+ bake(base);bake(tip);
+ Object.assign(horn,{root,base,tip,a,b});
+ poseHorn(horn,0)
+}
+function poseHorn(horn,phase){
+ if(horn.phase===phase)return;
+ horn.phase=phase;
+ const {base,tip,a,b,cap,restZ,normal,contact}=horn;
+ const reach=smooth(0,.78,phase),travel=.004*smooth(.78,1,phase);
+ cap.position.z=restZ-travel;
+ const end=V(.046,-.025,.018).lerp(contact,reach).addScaledVector(normal,-travel);
+ end.z+=.012*sin(PI*reach);
+ const axis=end.clone().sub(base.position),span=axis.length();
+ axis.normalize();
+ const along=(a*a-b*b+span*span)/(2*span);
+ const bend=V(0,0,1).addScaledVector(axis,-axis.z).normalize();
+ tip.position.copy(base.position).addScaledVector(axis,along).addScaledVector(bend,sqrt(max(0,a*a-along*along)));
+ const up=V(0,1,0);
+ base.quaternion.setFromUnitVectors(up,tip.position.clone().sub(base.position).normalize());
+ tip.quaternion.setFromUnitVectors(up,end.sub(tip.position).normalize())
 }
 function moveControls(m,brake,clutch,open,h){
  const d=m.instruments;
@@ -62,10 +94,19 @@ function dashboard(m,h){
   a.knuckles.position.copy(a.glove.position);
   a.knuckles.quaternion.copy(m.steer.quaternion).multiply(anchor.quaternion);
   a.knuckles.rotateX(a.s>0?tube.rotation.x*(.39/.57)-m.instruments.brake*.12:m.instruments.clutch*.13);
+  if(a.s<0){
+   const horn=m.instruments.horn;
+   horn.root.rotation.x=-m.instruments.clutch*.13;
+   animateHorn(horn,h)
+  }
   coverLever(m,a)
  }
- if(helmetActive()||m.instruments.lastGear!==snap.gear||!m.instruments.nextDraw||elapsed>=m.instruments.nextDraw){
-  dialFace(m.instruments,snap);m.instruments.lastGear=snap.gear;m.instruments.nextDraw=elapsed+.12
+ // 儀表要把整張畫布傳到 GPU。數字限頻，檔位和燈號立即反映，手部仍逐幀更新。
+ const d=m.instruments,prev=d.reading;
+ d.drawIn=(d.drawIn||0)-h;
+ if(camReset||d.drawIn<=0||!prev||prev.gear!==snap.gear||prev.signal!==snap.signal||
+    prev.light!==snap.light||prev.cut!==snap.cut||prev.night!==snap.night){
+  dialFace(d,snap);d.reading=snap;d.drawIn=helmetActive()?.05:.15
  }
 }
 // 兩面鏡共用一張後視廣角畫面，分別反轉對應視野，避免重畫兩遍場景。
@@ -83,15 +124,13 @@ function setGlass(d,live){
 function reflectBars(now){
  const d=model.instruments;
  if(!helmetActive()||!d.mirrors.length||p.walk.look>.34){mirrorStamp=-100;return}
- const high=quality===qualityModes.high;
- const interval=high?68:!started?240:quality.shadow?115:160;
+ const interval=!started?240:rideScale<.75?150:115;
  if(mode==='ride'&&mirrorOwner===d&&now-mirrorStamp<interval)return;
  if(!rearBuffer){
   rearBuffer=new T.WebGLRenderTarget(384,164,{depthBuffer:true});rearBuffer.texture.colorSpace=T.SRGBColorSpace;
   rearCamera=new T.PerspectiveCamera(39,384/164,.09,112)
  }
  const c=rearCamera,theta=p.heading+.39*p.forkTurn;
- if(high)c.layers.enable(1);else c.layers.disable(1);
  c.position.copy(camera.position);
  c.position.y-=.21;
  const dy=-.1-p.pitch*.74;

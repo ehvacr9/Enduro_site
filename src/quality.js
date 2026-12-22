@@ -1,27 +1,6 @@
-const qualityModes={
- high:{scale:1,minScale:1,shadow:1536,brush:99,details:99,terrain:99},
- balanced:{scale:.85,minScale:.65,shadow:1024,brush:40,details:36,terrain:36},
- performance:{scale:.7,minScale:.55,shadow:0,brush:27,details:22,terrain:24}
-};
-const qualityPicker=$('quality');
-let quality=qualityModes.balanced,rideScale=quality.scale;
-function setQuality(key){
- if(!Object.hasOwn(qualityModes,key))key='balanced';
- qualityPicker.value=key;
- quality=qualityModes[key];
- $('hud').classList.toggle('opaqueGauges',key!=='high');
- const shadow=shadowLight.shadow;
- rideScale=quality.scale;
- if(quality.shadow){
-  shadow.mapSize.set(quality.shadow,quality.shadow);
-  shadow.map?.setSize(quality.shadow,quality.shadow)
- }
- try{localStorage.setItem('enduro-quality',key)}catch{}
-}
-let preferred;
-try{preferred=localStorage.getItem('enduro-quality')}catch{}
-setQuality(preferred);
-qualityPicker.onchange=()=>setQuality(qualityPicker.value);
+// 單一設定。只調整 3D 繪圖範圍，保留 HUD 解析度與固定步長的物理計算。
+const quality={scale:.85,minScale:.61,brush:32,details:30,terrain:28};
+let rideScale=quality.scale;
 // Changing the drawing buffer while riding reallocates GPU attachments.
 // Instead, draw into the lower-left viewport and let the compositor scale it.
 function setRideViewport(riding){
@@ -32,11 +11,10 @@ function setRideViewport(riding){
 }
 let fpsStart=0,fpsFrames=0,slowWindows=0,fastWindows=0;
 function tuneFrameRate(fps){
- if(quality.minScale===quality.scale)return;
- slowWindows=fps<40?slowWindows+1:0;
- fastWindows=fps>54?fastWindows+1:0;
+ slowWindows=fps<45?slowWindows+1:0;
+ fastWindows=fps>55?fastWindows+1:0;
  if(slowWindows<2&&fastWindows<10)return;
- const scale=clamp(rideScale+(slowWindows>=2?-.1:.05),quality.minScale,quality.scale);
+ const scale=clamp(rideScale+(slowWindows>=2?-.08:.04),quality.minScale,quality.scale);
  slowWindows=fastWindows=0;
  if(abs(rideScale-scale)<.001)return;
  rideScale=scale;

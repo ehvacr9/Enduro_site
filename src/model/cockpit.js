@@ -299,7 +299,8 @@ function trailCluster(m,i,d){
  deck.name=bikes[i].code+' / meter carrier';deck.rotation.x=dt?-.72:xr?-.747:-.816;
  const front=d.face=group(deck);
  const cn=canvas(720,360),tex=texture(cn);
- tex.anisotropy=2;d.tex=tex;d.ctx=cn.getContext('2d');
+ tex.generateMipmaps=false;tex.minFilter=T.LinearFilter;
+ tex.anisotropy=2;d.tex=tex;d.ctx=cn.getContext('2d',{willReadFrequently:true});
  const face=new T.MeshBasicMaterial({map:tex,toneMapped:false,fog:false});
  const shape=a=>a.map(([u,v])=>[(u-360)*w/720,(180-v)*h/360]);
  const layer=(pts,x,y,rx,ry)=>shape(pts.map(([u,v])=>[x+(u-x)*rx,y+(v-y)*ry]));
@@ -393,7 +394,8 @@ function trailCluster(m,i,d){
  const aw=dt?.085:xr?.097:.087,ah=aw*.209;
  blockProfile(overlay,chamfer(aw+.006,ah+.005,.003),-.008,.008,0x181d20,.0014);
  const display=canvas(384,80),map=texture(display);
- d.telemetry=display.getContext('2d');d.display=map;
+ map.generateMipmaps=false;map.minFilter=T.LinearFilter;
+ d.telemetry=display.getContext('2d',{willReadFrequently:true});d.display=map;
  mesh(overlay,new T.PlaneGeometry(aw,ah),new T.MeshBasicMaterial({map,toneMapped:false,fog:false}),0,0,.0016);
  for(let s of [-1,1])rod(overlay,0x303339,[s*aw*.41,0,-.004],[s*aw*.41,0,-.034],.004);
  bake(overlay);bake(deck);
@@ -406,7 +408,7 @@ function mountGauge(m,i,d){
  const deck=group(mount,0,height*.001+(fixed?m.steer.position.y:0),-offset*.001+(fixed?m.steer.position.z:0));
  d.deck=deck;deck.name=bikes[i].code+' / instrument';deck.rotation.x=fixed?-.618:-.79;
  let cn=canvas(480,240),tex=texture(cn);tex.generateMipmaps=false;tex.minFilter=T.LinearFilter;
- d.tex=tex;d.ctx=cn.getContext('2d');
+ d.tex=tex;d.ctx=cn.getContext('2d',{willReadFrequently:true});
  const face=new T.MeshBasicMaterial({map:tex,toneMapped:false,fog:false});
  const art=d.face=group(deck);
  const polygon=pts=>pts.map(([u,v])=>[(u/720-.5)*w,(.5-v/360)*h]);
@@ -708,8 +710,7 @@ function makeCockpit(m,i){
     label(unit,'●','#fff',0,-.013,.036,.008,.009,0)
    }else{
     box(unit,0x34383b,0,.007,.031,.024,.026,.011);
-    box(unit,0x285887,0,.012,.037,.016,.01,.004);
-    box(unit,0x1e2024,0,-.016,.034,.016,.009,.009)
+    box(unit,0x285887,0,.012,.037,.016,.01,.004)
    }
   }else if(i===14||i===13){
    if(s>0){
@@ -722,13 +723,12 @@ function makeCockpit(m,i){
     for(let k=-1;k<=1;k++)box(unit,0x505457,-.005,.011+.004*k,.037,.013,.001,.002);
     box(unit,i===14?0x336790:0x292a2b,-.004,.024,.028,.022,.005,.01);
     box(unit,0x44464a,0,-.004,.033,.025,.009,.009);
-    box(unit,0x18191c,0,-.022,.031,.023,.009,.009);
     label(unit,'HI','#eee',.014,.015,.032,.009,.008,0);
     label(unit,'←  →','#fff',0,-.002,.039,.022,.007,0)
    }
   }else if(short){
    box(unit,s>0?i===11||i===8?0x303337:0xe13325:i===1?0x245bdc:0xb5302b,0,.011,.03,.021,.02,.011);
-   if(i===1&&s<0)for(let t of [-1,1])box(unit,t>0?0x85ceff:0xcbd4ef,.006*t,-.013,.031,.007,.008,.004)
+   if(i===1&&s<0)for(let t of [-1,1])box(unit,t>0?0x85ceff:0xcbd4ef,.006*t,-.005,.031,.007,.008,.004)
   }else if(s>0){
    box(unit,0xe3341d,0,.011,.031,.031,.023,.014,-.21);
    box(unit,0xe1dfd6,0,.013,.04,.009,.002,.001);
@@ -739,13 +739,28 @@ function makeCockpit(m,i){
     axle(unit,dark,-.032,0,0,.034,.018);
     for(let k=0;k<18;k++)axle(unit,0x5e6267,-.033,.033*cos(k*TAU/18),.033*sin(k*TAU/18),.002,.017,6)
    }
-   for(let [u,v] of [[0,.015],[-.012,0],[.012,0],[0,-.015]]){
+   for(let [u,v] of [[0,.021],[-.012,.008],[.012,.008],[0,-.005]]){
     box(unit,0x42494f,u,v,.031,.014,.011,.012);
     box(unit,0xc9ceca,u,v,.038,.005,.002,.002)
    }
   }else{
-   for(let j=0;j<3;j++)box(unit,j===2&&i===3?0xe0a228:0x43494e,0,.017-j*.017,.033,.026-j*.003,.012,.009);
+   for(let j=0;j<2;j++)box(unit,0x43494e,0,.017-j*.017,.033,.026-j*.003,.012,.009);
    for(let t of [-1,1])box(unit,white,.016*t,0,.031,.004,.002,.003)
+  }
+  if(s<0){
+   // 左手開關的下緣，按鈕沿外殼法線內縮，指腹接觸點轉為握把座標。
+   box(unit,0x101418,0,-.018,.029,.028,.018,.006);
+   const cap=group(unit,0,-.018,.036);
+   box(cap,0xeaa128,0,0,0,.025,.014,.009);
+   box(cap,0x262421,-.003,0,.0046,.009,.004,.001);
+   for(let t of [-1,1])box(cap,0x262421,.003,t*.0026,.0046,.008,.0016,.001,0,0,t*.49);
+   box(cap,0x262421,.006,0,.0046,.0015,.009,.001);
+   bake(cap);
+   const inv=grip.quaternion.clone().invert();
+   const normal=V(0,0,1).applyQuaternion(unit.quaternion).applyQuaternion(inv);
+   const contact=cap.position.clone().applyQuaternion(unit.quaternion).add(unit.position)
+    .sub(grip.position).applyQuaternion(inv).addScaledVector(normal,.017);
+   d.horn={cap,restZ:cap.position.z,normal,contact}
   }
   bake(unit);
   if(tint)handGuard(p,s,i,X-.092,Y,Z-.035,tint);

@@ -307,21 +307,23 @@ function horizon(sky){
 }
 const ripple={value:0},mirror=new T.PerspectiveCamera(),reflection=new T.WebGLRenderTarget(512,288,{depthBuffer:true}),
  projection={value:new T.Matrix4()},reflectFactor={value:0},clipWater=new T.Plane(V(0,1,0),0);
-function reflectTrail(){
- if(!quality.shadow){reflectFactor.value=0;return}
+let reflectedPool=null,waterStamp=-Infinity;
+function reflectTrail(now=performance.now()){
  let closest=100,body;
  for(let w of pools)if(abs(w[0]-p.s)<closest){closest=abs(w[0]-p.s);body=w}
  reflectFactor.value=1-smooth(16,29,closest);
- if(!reflectFactor.value)return;
+ if(!reflectFactor.value){reflectedPool=null;return}
  let y=at(body[0]).y+.008+wx.level*.152;
  let eye=camera.position.clone(),look=camera.getWorldDirection(V()),up=V(0,1,0).applyQuaternion(camera.quaternion);
- if(eye.y<=y+.07){reflectFactor.value=0;return}
+ if(eye.y<=y+.07){reflectFactor.value=0;reflectedPool=null;return}
+ // 反射貼圖與投影矩陣一起更新，波紋仍每幀計算。
+ if(mode==='ride'&&body===reflectedPool&&now-waterStamp<(rideScale<.75?83:50))return;
+ reflectedPool=body;waterStamp=now;
  eye.y=2*y-eye.y;look.y*=-1;up.y*=-1;
  mirror.position.copy(eye);mirror.up.copy(up);mirror.lookAt(eye.clone().add(look));
  mirror.projectionMatrix.copy(camera.projectionMatrix);mirror.updateMatrixWorld();
  projection.value.multiplyMatrices(mirror.projectionMatrix,mirror.matrixWorldInverse);
  clipWater.constant=-y+.015;
- if(quality===qualityModes.high)mirror.layers.enable(1);else mirror.layers.disable(1);
  const auto=renderer.shadowMap.autoUpdate;
  renderer.clippingPlanes=[clipWater];renderer.setRenderTarget(reflection);renderer.shadowMap.autoUpdate=false;
  liquid.visible=false;sky.position.copy(eye);
@@ -367,6 +369,19 @@ function followSun(){
 
 
 function clearRoad(x,z,extra){let r=nearest(x,z,true);return r.dist>width(r.s)+extra}
+// 光華坑實騎的林下單轍多半露土，濃密的蕨叢集中在路肩外。
+// 以最近的路段計算可伸展半徑，岔路、內彎亦適用。縮放不消耗亂數，
+// 保留原有樹木與石塊座標。spread 為葉尖相對株高的最大水平伸長。
+function vergeSize(x,z,size,spread,radius){
+ const {s,dist}=nearest(x,z,true),w=width(s);
+ const strip=max(.34,min(.68*w,.97),gauge(s)+abs(rutOffset(s))+.16);
+ const room=dist-strip;
+ const patch=.72+.16*sin(.51*x+.34*z)+.12*cos(.39*z-.87*x);
+ const edge=smooth(0,1.1,dist-w);
+ const scale=mix(patch*(1-.24*leafSlope(s)),1,edge);
+ // 車輪附近還有 33 cm 的接觸範圍，與 undergrowth 使用相同的值。
+ return max(.06,min(size*scale,room/spread,(room-brushContact)/radius))
+}
 function forest(A,B){
  let forest=new Batch(),small=new Batch();
  function tree(x,y,z,h,k,near){
@@ -398,6 +413,7 @@ function forest(A,B){
  }
  // 林下羽狀蕨。羽片從拱形中軸兩側向外張，末端向下垂。
  function fern(x,y,z,h,facing){
+  h=vergeSize(x,z,h,1.27,.74);
   registerBrush(x,z,.74*h,h,.38);
   let base=range(0,TAU);
   for(let j=0;j<5;j++){
@@ -420,6 +436,7 @@ function forest(A,B){
  }
  // 闊葉叢的盾形葉身往外下垂，葉脈和兩側折面在林下仍可辨認。
  function broadleaf(x,y,z,h){
+  h=vergeSize(x,z,h,1.25,.73);
   registerBrush(x,z,h*.73,h*1.17,.51);
   for(let j=0;j<4;j++){
    let a=j*2.4+x,dx=cos(a),dz=sin(a),l=h*range(.73,1.23);
@@ -443,6 +460,7 @@ function forest(A,B){
   }
  }
  function bush(x,y,z,r){
+  r=vergeSize(x,z,r,1,.91);
   registerBrush(x,z,r*.91,r*.96,.22+r*.42);
   for(let i=0;i<8;i++){
    let a=range(-PI,PI),h=range(.58,1.44)*r,dx=sin(a)*r,dz=cos(a)*r;
@@ -552,9 +570,16 @@ function forest(A,B){
     let q=xyz(s,d+side*range(1.02,1.7));
     if(clearRoad(q[0],q[2],.81)&&towerPad(q[0],q[2])<.14)bush(...q,range(.77,1.42))
    }
+   // 短草斷續生長，裸土與落葉之間留空。保留原本每株的六次取樣。
+   const fringe=.5+.28*sin(s*.69+side)+.22*cos(s*.31-side);
    for(let j=0;j<(open?11:5-4*dry);j++){
-    let [x,y,z]=xyz(s+rand(),side*(width(s)+range(-.17,.72))),h=range(.11,.39)*(open?2.25:1);
-    small.tri([x,y-.068,z],[x+.126,y-.048,z+.065],[x+range(-.27,.29),y+h,z+range(-.15,.15)],pick([0x82973e,0x93b642,0x547023,0x65812b]))
+    const t=s+rand(),gap=range(.1,.94),growth=rand();
+    const dx=range(-.16,.16),dz=range(-.12,.12),tint=pick([0x82973e,0x93b642,0x547023,0x65812b]);
+    if(j>=(open?8:4-3*dry)*fringe)continue;
+    const [x,y,z]=xyz(t,side*(width(t)+gap));
+    if(!clearRoad(x,z,.08))continue;
+    const h=(.08+.19*growth)*(open?1.7:1)*smooth(0,.53,gap);
+    small.tri([x,y-.04,z],[x+.084,y-.032,z+.044],[x+dx,y+h,z+dz],tint)
    }
   }
  }
@@ -927,12 +952,13 @@ function farmShelter(){
  for(let u of [0,L])solidLine(u,2.76,u,19.3);
  for(let u=0;u<L;u+=.69){
   if(rand()<.46){
-   const a=local(u,2.38),size=range(.4,1.09);
-   green.rock([a[0],a[1]+.52*size,a[2]],.54,size*.79,.67,pick([0x658338,0x476532,0x506b38]));
-   registerBrush(a[0],a[2],.59,size,.44)
+   const a=local(u,2.38),size=vergeSize(a[0],a[2],range(.4,1.09),.67,.59);
+   green.rock([a[0],a[1]+.52*size,a[2]],.54*size,size*.79,.67*size,pick([0x658338,0x476532,0x506b38]));
+   registerBrush(a[0],a[2],.59*size,size,.44)
   }
   for(let j=0;j<10;j++){
-   const v=range(1.5,2.66),a=local(u+rand()*.69,v,-.036),h=range(.53,1.62);
+   const v=range(1.55,2.66),a=local(u+rand()*.69,v,-.036);
+   const h=range(.49,1.49)*mix(.58,1,smooth(1.55,2.38,v));
    for(let k=0;k<6;k++){
     const t=range(0,TAU),X=cos(t)*h,Z=sin(t)*h;
     const b=[a[0]+X*.18,a[1]+h*.68,a[2]+Z*.18],c=[b[0]+.029,b[1],b[2]+.022];
@@ -941,10 +967,11 @@ function farmShelter(){
   }
  }
  for(let s=s0-9;s<s1+9;s+=.11)for(let side of [-1,1]){
-  let d=(range(.45,1.2)+.11*sin(s))*side;
+  let d=(max(.56,width(s)*.77)+range(.03,.79)+.05*sin(s))*side;
   for(let j=0;j<4;j++){
    let [x,y,z]=xyz(s+rand()*.15,d+side*j*.124,-.04);
-   reeds.tri([x-.042,y,z],[x+.066,y,z+.04],[x+range(-.1,.1),y+range(.10,.28),z+range(-.08,.09)],pick([0x6c8b30,0x7e943d,0x4e7630]))
+   const tip=[x+range(-.1,.1),y+range(.06,.18),z+range(-.08,.09)],tint=pick([0x6c8b30,0x7e943d,0x4e7630]);
+   if(j<2+.97*sin(s*1.7+side))reeds.tri([x-.042,y,z],[x+.066,y,z+.04],tip,tint)
   }
  }
  posts.finish();green.finish(canopyMaterial);const roof=shed.finish();roof.castShadow=true;softMesh(reeds)

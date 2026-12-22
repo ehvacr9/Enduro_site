@@ -90,7 +90,7 @@ function begin(){
  requestAnimationFrame(()=>requestAnimationFrame(async()=>{
   try{
    await prepare();await paintLoading(89,'設定車轍與雨量');record={bestLift:0,bestTime:0,loops:0,coat:coats[selected]};
-   treadMemory.clear();clearWeatherTrack();wipeLens();changeSky();renderer.shadowMap.enabled=quality.shadow>0;renderer.shadowMap.type=T.PCFSoftShadowMap;elapsed=check=rescues=accum=hudTimer=0;started=false;clearSpray();
+   treadMemory.clear();clearWeatherTrack();wipeLens();changeSky();renderer.shadowMap.enabled=true;renderer.shadowMap.type=T.PCFSoftShadowMap;elapsed=check=rescues=accum=hudTimer=0;started=false;clearSpray();
    await paintLoading(94,'繪製起點');model=models[selected];model.root.traverse(o=>{if(o.isMesh&&!o.material.transparent){o.castShadow=true;o.receiveShadow=true}});world.add(model.root);resetState(start);resetTrip();
    // Warm the actual start view (including shadow shaders) before accepting input.
    $('menu').hidden=$('back').hidden=true;
@@ -100,7 +100,10 @@ function begin(){
    await renderer.compileAsync(world,camera);
    await paintLoading(96,'調整後視鏡與水面倒影');
    reflectTrail();reflectBars(performance.now());
-   await paintLoading(98,'繪製起點與儀表');renderRide(0);
+   await paintLoading(98,'繪製起點與儀表');
+   // 讓雨天第一幀在倒數前就完成風鏡著色器編譯與緩衝區配置。
+   if(wx.rain>0)addDroplet();
+   renderRide(0);
    await paintLoading(100,'起點就緒');
    // Loading can outlast the audio idle timeout. Never block a silent start.
    clearTimeout(idleTimer);
@@ -225,7 +228,7 @@ function tick(time){
    rememberRide();if(started)elapsed+=step;
    simulate(step);recordTrip();easeMapHeading(step);accum-=step
   }
-  animateSpray(h);view(h,rideSample(accum/step));forecastFrame(h);soundTick();hud(h);applyCoat(model,record.coat);reflectTrail();reflectBars(time);renderRide(h);if(atlasState.open)updateAtlas(time)
+  animateSpray(h);view(h,rideSample(accum/step));forecastFrame(h);soundTick();hud(h);applyCoat(model,record.coat);reflectTrail(time);reflectBars(time);renderRide(h);if(atlasState.open)updateAtlas(time)
  }
  requestAnimationFrame(tick)
 }

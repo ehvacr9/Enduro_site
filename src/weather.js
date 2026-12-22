@@ -339,10 +339,10 @@ function prepareLens(){
  dropGeometry.setAttribute('position',new T.BufferAttribute(new Float32Array(900),3).setUsage(T.DynamicDrawUsage));
  dropGeometry.setAttribute('form',new T.BufferAttribute(new Float32Array(900),3).setUsage(T.DynamicDrawUsage));
  dropShader=new T.ShaderMaterial({depthTest:false,depthWrite:false,transparent:true,
-  uniforms:{frame:{value:lensBuffer.texture},resolution:{value:new T.Vector2()},tilt:{value:0}},
+  uniforms:{frame:{value:lensBuffer.texture},resolution:{value:new T.Vector2()},uvScale:{value:lensBuffer.texture.repeat},tilt:{value:0}},
   vertexShader:`attribute vec3 form;varying vec3 spec;varying float sizePx;
     void main(){spec=form;sizePx=position.z;gl_PointSize=position.z;gl_Position=vec4(position.xy*2.-1.,0.,1.);}`,
-  fragmentShader:`uniform sampler2D frame;uniform vec2 resolution;uniform float tilt;varying vec3 spec;varying float sizePx;
+  fragmentShader:`uniform sampler2D frame;uniform vec2 resolution,uvScale;uniform float tilt;varying vec3 spec;varying float sizePx;
    void main(){
     vec2 p=gl_PointCoord*2.-1.;p.x+=tilt*p.y*.24;p.x*=1.+spec.y*.46;
     float d=length(p),rim=atan(p.y,p.x);
@@ -355,7 +355,7 @@ function prepareLens(){
     float mask=1.-smoothstep(.82,1.,d);
     vec2 uv=gl_FragCoord.xy/resolution;
     vec2 offset=vec2(p.x,-p.y)*sizePx/resolution*(.55+d*d*.49);
-    vec3 col=texture2D(frame,clamp(uv-offset,.0,1.)).rgb;
+    vec3 col=texture2D(frame,clamp(uv-offset,.0,1.)*uvScale).rgb;
     col*=.69+.48*p.y;
     float hi=pow(max(.0,1.-length((p+vec2(.28,.46))*vec2(1.4,2.))*1.85),2.);
     col+=vec3(.85,.93,1.)*(hi*.97+smoothstep(.59,.94,d)*max(.0,p.y)*.51);
@@ -381,8 +381,8 @@ let shadowStamp=-Infinity;
 function renderRide(h){
  // Keep the shadow texture between updates. Secondary views never consume an update.
  const now=performance.now(),shadows=renderer.shadowMap;
- shadows.autoUpdate=quality===qualityModes.high;
- if(shadows.enabled&&(h===0||shadowMoved||now-shadowStamp>=(started?64:180))){
+ shadows.autoUpdate=false;
+ if(shadows.enabled&&(h===0||shadowMoved||now-shadowStamp>=(started?80:200))){
   shadows.needsUpdate=true;shadowStamp=now;shadowMoved=false
  }
  coats[selected]=record.coat;
@@ -400,7 +400,11 @@ function renderRide(h){
  let w=renderer.domElement.width,hg=renderer.domElement.height;
  lensBuffer.setSize(w,hg);
  const ratio=rideScale/quality.scale;
- dropShader.uniforms.resolution.value.set(round(w*ratio),round(hg*ratio));dropShader.uniforms.tilt.value=p.lean;
+ // 風鏡的背景與折射都只取用本幀繪製的區域，避免雨天仍以完整尺寸重畫場景。
+ const rw=round(w*ratio),rh=round(hg*ratio);
+ lensBuffer.viewport.set(0,0,rw,rh);
+ lensBuffer.texture.repeat.set(rw/w,rh/hg);
+ dropShader.uniforms.resolution.value.set(rw,rh);dropShader.uniforms.tilt.value=p.lean;
  let pos=dropGeometry.attributes.position,shape=dropGeometry.attributes.form;
  for(let i=lensDrops.length-1;i>=0;i--){
   let a=lensDrops[i];a.age+=h*(a.mud?1+wx.rain:1);

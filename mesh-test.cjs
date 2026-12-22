@@ -26,6 +26,24 @@ async function compareMeshes(){
  changeSky();
  const groundTiles=chunks.filter(o=>o.material===trailMat);
  if(groundTiles.length!==tileCount||builtRegions!==regionCount)throw Error('Missing scenery');
+ // Check the centreline, actual rut offsets and brush response outside the trail.
+ let centres=0,ruts=0,shoulders=0,edgeSamples=0;
+ for(const tr of tracks)for(let s=tr.from+1;s<tr.to-1;s+=.5){
+  const q=at(s),w=width(s),spacing=gauge(s);
+  if(undergrowth(q.x,q.z)[0]>0)throw Error('Brush on centreline at '+s);
+  centres++;
+  for(const side of [-1,1]){
+   if(undergrowth(...offset(q,side*(w+.55)))[0]>.05)shoulders++;
+   edgeSamples++;
+   if(!spacing&&side===1)continue;
+   const d=rutOffset(s)+side*spacing;
+   if(Math.abs(d)>w-.12)continue;
+   if(undergrowth(...offset(q,d))[0]>0)throw Error('Brush on rut at '+s+' / '+d);
+   ruts++
+  }
+ }
+ if(!centres||!ruts||shoulders<edgeSamples*.6)throw Error('Insufficient trail or shoulder coverage');
+ console.log('Verified vegetation',JSON.stringify({centres,ruts,shoulders,edgeSamples}));
  const original=chunks.slice(),dry=H.slice();
  for(const groove of [2,0]){
   wx=climateFor(groove,0);
@@ -52,7 +70,7 @@ async function compareMeshes(){
   const page=await browser.newPage();
   const code=fs.readFileSync('dist/game.js','utf8');
   await page.route(/\/game\.js(?:\?.*)?$/,r=>r.fulfill({contentType:'text/javascript',body:code.replace('thumbnails();choose(0);',()=> 'window.compareMeshes='+compareMeshes.toString()+';return;')}));
-  page.on('console',m=>{if(m.text().includes('worker'))console.log(m.text())});
+  page.on('console',m=>{if(/worker|Verified vegetation/.test(m.text()))console.log(m.text())});
   await page.goto(pathToFileURL('dist/index.html').href);
   const count=await page.evaluate(()=>window.compareMeshes());
   assert.equal(count,1632);

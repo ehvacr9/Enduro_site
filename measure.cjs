@@ -20,7 +20,6 @@ await page.addInitScript(()=>{
 await page.goto(require('url').pathToFileURL(process.argv[2]||'dist/index.html').href);
 await page.waitForSelector('#loader',{state:'hidden',timeout:90000});
 console.log('garage',await page.evaluate(()=>loaderAt));
-if(process.argv[3])await page.selectOption('#quality',process.argv[3]);
 await page.evaluate(()=>{window.clickAt=performance.now();document.querySelector('#start').click()});
 await page.waitForSelector('#hud',{timeout:120000});
 console.log('ride',await page.evaluate(()=>hudAt-clickAt));
