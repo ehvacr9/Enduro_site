@@ -184,7 +184,11 @@ function resize(){
  }
  pixel=min(devicePixelRatio,1.7,sqrt(2450000/(W*H)));
  const riding=mode==='ride'||mode==='pause'||mode==='loading'||mode==='countdown'||mode==='fly';
- renderer.setDrawingBufferSize(W,H,pixel*(riding?rideScale:1));
+ const dpr=pixel*(riding?quality.scale:1);
+ if(renderer.getPixelRatio()!==dpr||renderer.domElement.width!==floor(W*dpr)||renderer.domElement.height!==floor(H*dpr)){
+  renderer.setDrawingBufferSize(W,H,dpr)
+ }
+ setRideViewport(riding);
  camera.aspect=W/H;camera.updateProjectionMatrix()
 }
 function displayGarage(dt){

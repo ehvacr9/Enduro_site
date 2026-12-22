@@ -361,7 +361,9 @@ function renderRide(h){
  if(!lensDrops.length){renderer.render(world,camera);return}
  if(!lensBuffer)prepareLens();
  let w=renderer.domElement.width,hg=renderer.domElement.height;
- lensBuffer.setSize(w,hg);dropShader.uniforms.resolution.value.set(w,hg);dropShader.uniforms.tilt.value=p.lean;
+ lensBuffer.setSize(w,hg);
+ const ratio=rideScale/quality.scale;
+ dropShader.uniforms.resolution.value.set(round(w*ratio),round(hg*ratio));dropShader.uniforms.tilt.value=p.lean;
  let pos=dropGeometry.attributes.position,shape=dropGeometry.attributes.form;
  for(let i=lensDrops.length-1;i>=0;i--){
   let a=lensDrops[i];a.age+=h*(a.mud?1+wx.rain:1);
@@ -371,7 +373,7 @@ function renderRide(h){
  }
  for(let i=0;i<lensDrops.length;i++){
   let a=lensDrops[i];
-  pos.setXYZ(i,a.x,a.y,max(2,a.r*hg));shape.setXYZ(i,.89*smooth(a.life,a.life-.75,a.age),a.mud?0:smooth(.009,.027,a.r),a.shape)
+  pos.setXYZ(i,a.x,a.y,max(2,a.r*hg*ratio));shape.setXYZ(i,.89*smooth(a.life,a.life-.75,a.age),a.mud?0:smooth(.009,.027,a.r),a.shape)
  }
  dropGeometry.setDrawRange(0,lensDrops.length);pos.needsUpdate=shape.needsUpdate=true;
  renderer.setRenderTarget(lensBuffer);renderer.render(world,camera);

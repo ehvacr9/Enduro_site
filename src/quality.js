@@ -22,7 +22,14 @@ let preferred;
 try{preferred=localStorage.getItem('enduro-quality')}catch{}
 setQuality(preferred);
 qualityPicker.onchange=()=>setQuality(qualityPicker.value);
-// Only adjust the WebGL buffer, never the CSS layout or physics step.
+// Changing the drawing buffer while riding reallocates GPU attachments.
+// Instead, draw into the lower-left viewport and let the compositor scale it.
+function setRideViewport(riding){
+ const ratio=riding?rideScale/quality.scale:1;
+ renderer.setViewport(0,0,innerWidth*ratio,innerHeight*ratio);
+ renderer.domElement.style.transformOrigin='left bottom';
+ renderer.domElement.style.transform=ratio===1?'none':'scale('+(1/ratio)+')'
+}
 let fpsStart=0,fpsFrames=0,slowWindows=0,fastWindows=0;
 function tuneFrameRate(fps){
  if(quality.minScale===quality.scale)return;
@@ -33,7 +40,7 @@ function tuneFrameRate(fps){
  slowWindows=fastWindows=0;
  if(abs(rideScale-scale)<.001)return;
  rideScale=scale;
- renderer.setDrawingBufferSize(innerWidth,innerHeight,pixel*rideScale)
+ setRideViewport(true)
 }
 function updateFPS(time){
  if(mode!=='ride'||document.hidden){fpsStart=fpsFrames=slowWindows=fastWindows=0;return}

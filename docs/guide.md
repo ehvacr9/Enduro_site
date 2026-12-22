@@ -1,4 +1,4 @@
-# 光華坑林道 0.0.4｜官方操作指南
+# 光華坑林道 0.0.5｜官方操作指南
 
 [開啟遊戲](https://ehvacr9.github.io/Enduro_site/) · [專案首頁](../README.md) · [維護指南](maintenance.md)
 
