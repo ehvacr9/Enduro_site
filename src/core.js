@@ -1,0 +1,53 @@
+const icons={
+ turnCCW:'M4 4v6h6M4.5 10a8 8 0 1 1 1 7',
+ turnCW:'M20 4v6h-6M19.5 10a8 8 0 1 0-1 7',
+ fly:'M2 10 22 2 14 22l-3-9-9-3zM11 13 22 2',
+ aim:'M12 2v4m0 12v4M2 12h4m12 0h4M20 12a8 8 0 1 1-16 0 8 8 0 1 1 16 0M13 12a1 1 0 1 1-2 0 1 1 0 1 1 2 0',
+ north:'m12 3 8 18-8-5-8 5z',
+ mountain:'M2 19 9 5l5 9 3-5 5 10H2zM6 11l3 2 3-2',
+ flag:'M5 22V3m0 1c6-4 9 4 16 0v10c-6 4-10-4-16 0',
+ home:'M3 10 12 2l9 8v11h-6v-7H9v7H3ZM1 12l2-2m18 0 2 2',
+ lock:'M5 10h14a1 1 0 0 1 1 1v9a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1v-9a1 1 0 0 1 1-1ZM7 10V7a5 5 0 0 1 10 0v3M12 14v3',
+ sun:'M16 12a4 4 0 1 1-8 0 4 4 0 1 1 8 0M12 2v3m0 14v3M2 12h3m14 0h3M5 5l2 2m10 10 2 2M5 19l2-2M17 7l2-2',
+ rain:'M6 15a4 4 0 1 1 0-8 6 6 0 0 1 11.5 1.5 3.5 3.5 0 1 1 .5 6.5M10 14l-2 4m6-4-3 7m6-4-2 4',
+ mud:'M13 2C9 7 7 9 7 12a6 6 0 0 0 12 0c0-3-2-5-6-10M10 12c0 2 1 3 3 3M3 18l-1 2h6m9 0h5l-1-2M9 22h7',
+ night:'M20 15A9 9 0 0 1 9 3a9 9 0 1 0 11 12M18 3v6m-3-3h6',
+ down:'M6 9l6 6 6-6',beam:'M13 5c-3 3-3 11 0 14 5 0 9-2 9-7s-4-7-9-7M2 8l6-2M2 13l6-2M2 18l6-2',
+ wash:'M12 2S5 10 5 14a7 7 0 0 0 14 0c0-4-7-12-7-12M8 14a4 4 0 0 0 4 4',
+ camera:'M2 7h5l2-3h6l2 3h5v13H2ZM16 13a4 4 0 1 1-8 0 4 4 0 0 1 8 0',
+ pin:'M20 10c0 6-8 12-8 12S4 16 4 10a8 8 0 1 1 16 0M15 10a3 3 0 1 1-6 0 3 3 0 0 1 6 0',
+ rotate:'M7 8C-3 12 3 18 12 18s15-6 5-10M9 15l4 3-4 3M12 4v7',
+ map:'M2 5l7-3 6 3 7-3v17l-7 3-6-3-7 3ZM9 2v17m6 3V5',
+ keys:'M2 5h20v14H2zM5 9h.1M9 9h.1M13 9h.1M17 9h.1M6 12h.1M10 12h.1M14 12h.1M18 12h.1M8 15h8',
+ full:'M3 9V3h6m6 0h6v6m0 6v6h-6m-6 0H3v-6',
+ sound:'M3 9h4l5-5v16l-5-5H3zM16 8q4 4 0 8m3-11q7 7 0 14',
+ mute:'M3 9h4l5-5v16l-5-5H3zM16 9l6 6m0-6-6 6',
+ go:'M4 5l7 7-7 7M13 5l7 7-7 7',left:'M15 5l-7 7 7 7',right:'M9 5l7 7-7 7',
+ pause:'M8 5v14M16 5v14',close:'M5 5l14 14M19 5 5 19'
+};
+const icon=n=>'<svg viewBox="0 0 24 24" aria-hidden="true"><path d="'+icons[n]+'"/></svg>';
+document.querySelectorAll('[data-icon]').forEach(e=>e.outerHTML=icon(e.dataset.icon));
+const PI=Math.PI,TAU=2*PI,{sin,cos,atan2,abs,sqrt,exp,hypot,min,max,floor,round,pow}=Math,
+ clamp=(v,a=0,b=1)=>min(b,max(a,v)),mix=(a,b,k)=>a+(b-a)*k,smooth=(a,b,x)=>{let f=clamp((x-a)/(b-a));return f*f*(3-2*f)},
+ approach=(v,t,k,h)=>mix(v,t,1-exp(-k*h)),delta=a=>atan2(sin(a),cos(a)),
+ V=(x=0,y=0,z=0)=>new T.Vector3(x,y,z),C=c=>new T.Color(c),pad=n=>('0'+n).slice(-2),key=i=>String(i).padStart(2,'0');
+let seed=153;
+function rand(){seed=(Math.imul(seed,1664525)+1013904223)>>>0;return seed/4294967296}
+const range=(a,b)=>mix(a,b,rand()),pick=a=>a[floor(rand()*a.length)];
+function canvas(w,h){let c=document.createElement('canvas');c.width=w;c.height=h;return c}
+const renderer=new T.WebGLRenderer({canvas:$('scene'),antialias:true,alpha:true,powerPreference:'high-performance'});
+renderer.setClearColor(0,0);renderer.outputColorSpace=T.SRGBColorSpace;
+const garage=new T.Scene(),world=new T.Scene(),camera=new T.PerspectiveCamera(55,1,.035,280),studio=new T.PerspectiveCamera(23,1,.05,70);
+let shadowLight;
+function lights(scene,gameplay){
+ const sky=new T.HemisphereLight(0xfff7e6,0xd9c2c2,gameplay?1.72:1.85);scene.add(sky);
+ const sun=new T.DirectionalLight(0xfff1d8,gameplay?2.05:2.35);sun.position.set(4,8,5);scene.add(sun);
+ if(gameplay){
+  shadowLight=sun;scene.add(sun.target);
+  sun.castShadow=true;sun.shadow.mapSize.set(1536,1536);sun.shadow.normalBias=.022;sun.shadow.bias=-.00036;
+  Object.assign(sun.shadow.camera,{left:-22,right:22,top:22,bottom:-22,near:1,far:72});sun.shadow.camera.updateProjectionMatrix();
+  sky.intensity=1.96;sun.intensity=2.41
+ }
+ const rim=new T.DirectionalLight(0xe4f3ff,gameplay?.59:1.6);rim.position.set(-4,3,-6);scene.add(rim);
+}
+lights(garage,false);lights(world,true);

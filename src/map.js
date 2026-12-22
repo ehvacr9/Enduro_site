@@ -1,0 +1,539 @@
+// 選線圖與騎乘大地圖共用旗標。引線指向真正的起跑線及最後旗門。
+function trailPin(ctx,x,y,lx,ly,finishFlag,k=1){
+ const color=finishFlag?'#ffc071':'#63f6cf';
+ ctx.save();ctx.lineCap='round';ctx.beginPath();ctx.moveTo(x,y);ctx.lineTo(lx,ly);
+ ctx.strokeStyle='#112427';ctx.lineWidth=4*k;ctx.stroke();ctx.strokeStyle=color;ctx.lineWidth=1.7*k;ctx.stroke();
+ ctx.beginPath();ctx.arc(x,y,3.3*k,0,TAU);ctx.fillStyle=color;ctx.fill();ctx.lineWidth=1.3*k;ctx.strokeStyle='#0b2124';ctx.stroke();
+ ctx.translate(lx,ly);ctx.scale(k,k);
+ ctx.fillStyle=color;ctx.beginPath();ctx.roundRect(-25,-10.8,50,21.6,4);ctx.fill();ctx.stroke();
+ ctx.fillStyle='#0c2222';
+ if(finishFlag){
+  ctx.fillRect(-19,-5,1.6,11);
+  for(let u=0;u<4;u++)for(let v=0;v<3;v++)if(!((u+v)%2))ctx.fillRect(-17.5+2.5*u,-5+2.5*v,2.55,2.55)
+ }else{
+  ctx.beginPath();ctx.moveTo(-17,-6);ctx.lineTo(-7,0);ctx.lineTo(-17,6);ctx.closePath();ctx.fill()
+ }
+ ctx.font='900 13px "Microsoft JhengHei",sans-serif';ctx.textAlign='center';ctx.textBaseline='middle';
+ ctx.fillText(finishFlag?'終點':'起點',7,.4);ctx.restore()
+}
+// 以固定物理步取車體中心座標。所有路線共用同一套軌跡，沒有把點吸附到道路上。
+const trip={blocks:[],vehicle:null,run:null,metres:0,version:0};
+const trailPink='#ff65bb';
+function inkBlock(x,z){
+ const path=new Path2D();path.moveTo(x,z);
+ return {path,x,z,n:0,x0:x,x1:x,z0:z,z1:z}
+}
+function extendInk(block,x,z){
+ block.path.lineTo(x,z);block.x=x;block.z=z;block.n++;
+ block.x0=min(block.x0,x);block.z0=min(block.z0,z);
+ block.x1=max(block.x1,x);block.z1=max(block.z1,z)
+}
+function putTrailPoint(x,z){
+ let u=trip.run;
+ if(!u||u.n>=128){
+  u=trip.run=u?inkBlock(u.x,u.z):inkBlock(x,z);trip.blocks.push(u)
+ }
+ if(u.x!==x||u.z!==z)extendInk(u,x,z)
+}
+function recordTrip(){
+ let t=trip;
+ // resetState 每次都建立新車輛狀態，包括按 R、後翻、碰撞和超出邊界的自動救援。
+ if(t.vehicle!==p){
+  if(t.run)putTrailPoint(t.x,t.z);
+  t.vehicle=p;t.x=p.x;t.z=p.z;t.run=null;t.version++;
+  mapMotion.turn=mapMotion.hold=miniState.frame=null;alignMapHeading();
+  if(atlasState.follow){atlasState.x=p.x;atlasState.z=p.z}
+  return
+ }
+ if(t.x===p.x&&t.z===p.z)return;
+ if(!t.run)putTrailPoint(t.x,t.z);
+ const dx=p.x-t.x,dz=p.z-t.z,oldX=t.x-t.run.x,oldZ=t.z-t.run.z;
+ t.metres+=hypot(dx,dz);t.version++;
+ // 約半公尺一道線段，急轉或蹬地折返時保留轉折點。
+ if(oldX*dx+oldZ*dz<0||abs(oldX*dz-oldZ*dx)>.085*hypot(dx,dz))putTrailPoint(t.x,t.z);
+ t.x=p.x;t.z=p.z;
+ if((p.x-t.run.x)**2+(p.z-t.run.z)**2>=.25)putTrailPoint(p.x,p.z)
+}
+function resetTrip(){
+ trip.blocks.length=0;trip.vehicle=trip.run=null;trip.metres=0;
+ atlasState.follow=true;atlasState.configured=false;atlasState.full=false;atlasState.pan=null;
+ recordTrip();
+ // 將地形底圖和道路資料準備工作留在進場時，第一次按 M 不必中斷騎乘。
+ if(!atlasState.roads){
+  topoTile();atlasState.roads=tracks.flatMap(t=>roadInk(t.list));
+  for(let r of trails)r.ink=roadInk(r.nodes);
+  const a=atlasState;a.spurs={};a.radius=1;
+  for(let {id} of twinSpurs){
+   let ink=a.spurs[id]=new Path2D();
+   for(let block of roadInk(tracks[id].list))ink.addPath(block.path)
+  }
+  for(let track of tracks)for(let q of track.list)a.radius=max(a.radius,hypot(q.x+150,q.z-676))
+ }
+}
+function roadInk(points){
+ let blocks=[],part;
+ for(let q of points){
+  if(!part||part.n>=128){
+   part=part?inkBlock(part.x,part.z):inkBlock(q.x,q.z);
+   blocks.push(part)
+  }
+  if(part.x!==q.x||part.z!==q.z)extendInk(part,q.x,q.z)
+ }
+ return blocks
+}
+function visibleInk(parts,w,h,x,z,s){
+ let dx=(w/2+12)/s,dz=(h/2+12)/s,x0=x-dx,x1=x+dx,z0=z-dz,z1=z+dz,ink=new Path2D();
+ for(let u of parts)if(u.x1>=x0&&u.x0<=x1&&u.z1>=z0&&u.z0<=z1)ink.addPath(u.path);
+ return ink
+}
+function geoStroke(g,path,s,border,width,color,outer){
+ g.strokeStyle=border;g.lineWidth=(width+outer)/s;g.stroke(path);
+ g.strokeStyle=color;g.lineWidth=width/s;g.stroke(path)
+}
+// 地圖採用 X 往東、Z 往南。車頭角是從北順時針量取，底圖需反向旋轉。
+// 同一個旋轉與逆變換用於兩種尺寸、標記、軌跡、拖動和滑鼠定點縮放。
+const mapAxisKey='gh-map-axis-1';
+let headUp=true;
+try{headUp=localStorage.getItem(mapAxisKey)!=='north'}catch{}
+// 大小地圖共用同一個航向。按 120 Hz 跟隨車身，僅改變地圖，不回寫車輛或相機。
+// 先抑制短促抖動。角差拉大時快速跟上，回到直行後平順收斂至真正的車頭方向。
+const mapMotion={angle:0,input:0,last:0,quiet:0,turn:null,hold:null};
+function alignMapHeading(){
+ const m=mapMotion;m.angle=m.input=m.last=p.heading;m.quiet=0
+}
+function trackMapHeading(h){
+ const m=mapMotion,t=p.heading,deg=PI/180;
+ if(t===m.angle&&t===m.input){m.last=t;m.quiet=0;return}
+ const rate=abs(delta(t-m.last))/h;
+ m.last=t;m.quiet=rate<1.5*deg?min(.4,m.quiet+h):0;
+ m.input=delta(m.input+delta(t-m.input)*(1-exp(-h/.043)));
+ const gap=delta(m.input-m.angle),turn=smooth(1.5*deg,6*deg,abs(delta(t-m.angle)));
+ const settle=smooth(.065,.255,m.quiet);
+ const band=1.25*deg*(1-turn)*(1-settle);
+ const follow=mix(4.6+4.4*settle,19,turn);
+ const move=(gap-clamp(gap,-band,band))*(1-exp(-follow*h));
+ if(move)m.angle=delta(m.angle+clamp(move,-180*deg*h,180*deg*h));
+ if(m.quiet>=.32&&abs(delta(t-m.angle))<.025*deg)alignMapHeading()
+}
+// 切換朝向時，追蹤移動中的目標角差，跨過 ±π 時維持同一旋向。
+function targetYaw(){return headUp?-mapMotion.angle:0}
+function mapYaw(){return mapMotion.turn?.yaw??targetYaw()}
+function mapLead(){return mapMotion.turn?.lead??Number(headUp)}
+function easeMapHeading(h){
+ trackMapHeading(h);
+ const t=mapMotion.turn;
+ if(!t){
+  // 旋轉結束後，停車看圖時留在原地。車輛移動後平順恢復跟隨。
+  const v=mapMotion.hold;
+  if(v&&trip.metres-v.metres>.05){
+   v.elapsed+=h;v.k=smooth(0,.32,v.elapsed);
+   if(v.k>=1)mapMotion.hold=null
+  }
+  return
+ }
+ t.age+=h;
+ if(t.age>=t.duration){mapMotion.turn=null;return}
+ const aim=targetYaw();
+ t.span+=delta(aim-t.last);t.last=aim;
+ t.k=smooth(0,t.duration,t.age);
+ t.yaw=delta(t.from+t.span*t.k);
+ t.lead=mix(t.initial,Number(headUp),t.k)
+}
+function playerBearing(f){
+ // 讓箭頭逐漸由真實航向轉到正前方，光束持續標示前輪實際方向。
+ return delta(p.heading+f.yaw-mapLead()*delta(p.heading-mapMotion.angle))
+}
+// 以顯示中的地圖角度反算中心。車頭朝上時，騎士固定在 68% 高度，轉彎也不會橫移。
+function followMapCenter(height,scale,pivot){
+ const ahead=height*.18*mapLead()/scale,yaw=mapYaw();
+ const x=p.x-sin(yaw)*ahead,z=p.z-cos(yaw)*ahead;
+ if(!pivot)return [x,z];
+ const k=mapMotion.hold.k;
+ return [mix(pivot.x,x,k),mix(pivot.z,z,k)]
+}
+function miniFrame(w,h,s){
+ const v=mapMotion.hold;
+ if(v?.mini)s=mix(v.mini.s,s,v.k);
+ return mapFrame(w,h,...followMapCenter(h,s,v?.mini),s)
+}
+function mapFrame(w,h,x,z,s,yaw=mapYaw()){
+ const C=cos(yaw),S=sin(yaw);
+ const bw=abs(C)*w+abs(S)*h,bh=abs(S)*w+abs(C)*h;
+ return {w,h,x,z,s,yaw,
+  xy(q){
+   const u=(q.x-x)*s,v=(q.z-z)*s;
+   return [w*.5+C*u-S*v,h*.5+S*u+C*v]
+  },
+  // 以中心為原點，將畫面像素距離轉回世界座標。
+  inverse(u,v){return [(u*C+v*S)/s,(v*C-u*S)/s]},
+  apply(g){g.translate(w/2,h/2);g.rotate(yaw);g.scale(s,s);g.translate(-x,-z)},
+  ink(parts){return visibleInk(parts,bw,bh,x,z,s)},
+  bw: bw/s,bh: bh/s
+ }
+}
+// 兩張地圖共用滾輪手感。以畫面上的 CSS 像素取樣，忽略畫布內部的像素密度。
+function beginMapWheel(view,f,canvas,e,value,lo,hi){
+ const unit=e.deltaMode===1?32:e.deltaMode===2?f.h:1;
+ const amount=clamp(-e.deltaY*unit*.002,-.60,.60);
+ if(!amount||!Number.isFinite(amount))return false;
+ const old=view.wheel;
+ // 同方向連滾累加目標，反向立即從眼前的比例回轉。
+ const base=old&&(old.to-value)*amount>0?old.to:value;
+ const to=clamp(base*exp(amount),lo,hi);
+ if(to===value){view.wheel=null;return false}
+ const r=canvas.getBoundingClientRect();
+ const u=((e.clientX-r.left)/r.width-.5)*f.w,v=((e.clientY-r.top)/r.height-.5)*f.h;
+ if(!Number.isFinite(u+v))return false;
+ const [dx,dz]=f.inverse(u,v),x=f.x+dx,z=f.z+dz;
+ const reduced=window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
+ // 密集的觸控板事件沿用上一幀的時間，避免每次輸入都把動畫起點推到下一幀。
+ const now=performance.now(),start=old?clamp(old.last,now-32,now):now;
+ const span=Math.log(to/value);
+ view.wheel={u,v,x,z,from:value,to,span,start,last:start,
+  ms:reduced?80:210+min(100,90*abs(span)),
+  onLand:x>=X0&&x<=X0+1088&&z>=Z0&&z<=Z0+1536};
+ return true
+}
+function stepMapWheel(view,f,time,value){
+ const q=view.wheel,k=clamp((time-q.start)/q.ms);
+ if(!k)return value;
+ q.last=time;
+ // 對數尺度插值。每幀用當下角度反推地圖中心，錨點不會隨連續縮放而漂移。
+ const next=k===1?q.to:q.from*exp(q.span*(1-(1-k)**3));
+ const [dx,dz]=f.inverse(q.u,q.v),ratio=value/next;
+ let x=q.x-dx*ratio,z=q.z-dz*ratio;
+ // 游標在外圍空白處時，限制中心避免把路網整張捲走。
+ if(!q.onLand){
+  x=clamp(x,min(X0,view.x),max(X0+1088,view.x));
+  z=clamp(z,min(Z0,view.z),max(Z0+1536,view.z))
+ }
+ view.x=x;view.z=z;
+ if(k===1)view.wheel=null;
+ return next
+}
+function showAxis(){
+ // 只在輔助技術提供目前模式，畫面上的按鈕僅呈現羅盤本身。
+ for(const id of ['miniAxis','atlasAxis']){
+  const el=$(id);
+  el.setAttribute('aria-label','切換地圖朝向，目前'+(headUp?'車頭朝上':'北方朝上'));
+  el.setAttribute('aria-pressed',String(headUp))
+ }
+}
+function switchMapAxis(){
+ if(mode!=='ride'||!$('modal').hidden)return;
+ const a=atlasState,from=mapYaw(),initial=mapLead();a.wheel=null;
+ // 凍結當前視窗的世界座標中心。全圖和手動平移的地圖原本就不跟車。
+ const mini=a.open?null:miniState.frame;
+ mapMotion.hold={metres:trip.metres,elapsed:0,k:0,
+  mini:mini?{x:mini.x,z:mini.z,s:mini.s}:null,
+  atlas:a.open&&a.follow?{x:a.x,z:a.z}:null
+ };
+ headUp=!headUp;showAxis();
+ const aim=targetYaw(),span=delta(aim-from);
+ const reduced=window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
+ mapMotion.turn={from,yaw:from,span,last:aim,initial,lead:initial,k:0,age:0,duration:reduced?.1:.28+.15*abs(span)/PI};
+ try{localStorage.setItem(mapAxisKey,headUp?'heading':'north')}catch{}
+ a.pan=null;
+ if(a.open)refreshAtlas();else updateMini(performance.now(),true)
+}
+$('miniAxis').onclick=$('atlasAxis').onclick=switchMapAxis;
+showAxis();
+// 橘色針與 N 用同一個角度。反向旋轉字母，保持字形直立。騎乘時直接套用已平滑的地圖角度。
+function northDial(id,angle,unit='rad'){
+ const rotor=$(id+'Needle');
+ if(rotor._angle===angle)return;
+ rotor._angle=angle;
+ rotor.style.transform='rotate('+angle+unit+')';
+ $(id+'NorthLetter').style.transform='rotate('+(-angle)+unit+')'
+}
+function drawTrip(g,f,mini=false){
+ if(!trip.blocks.length)return;
+ const ink=f.ink(trip.blocks),u=trip.run;
+ if(u&&(u.x!==trip.x||u.z!==trip.z)){ink.moveTo(u.x,u.z);ink.lineTo(trip.x,trip.z)}
+ geoStroke(g,ink,f.s,'#391730',mini?5.3:clamp(2.6+f.s*.45,2.8,4.6),trailPink,mini?2.4:1.6)
+}
+function drawRoads(g,f,mini=false){
+ const a=atlasState,{s,x,z}=f;
+ g.save();f.apply(g);g.lineJoin='round';g.lineCap='round';
+ if(!mini){
+  g.globalAlpha=.29;g.drawImage(a.relief,X0,Z0,1088,1536);g.globalAlpha=1;
+  const step=[10,20,50,100,250,500,1000,2000].find(k=>s*k>=68)||2000;
+  const l=x-f.bw/2,r=x+f.bw/2,t=z-f.bh/2,b=z+f.bh/2;
+  g.beginPath();
+  for(let i=floor(l/step)*step;i<=r;i+=step){g.moveTo(i,t);g.lineTo(i,b)}
+  for(let j=floor(t/step)*step;j<=b;j+=step){g.moveTo(l,j);g.lineTo(r,j)}
+  g.strokeStyle='#ebffea23';g.lineWidth=1/s;g.stroke()
+ }
+ const weight=clamp(1.6+s*.84,1.75,5.3);
+ geoStroke(g,f.ink(a.roads),s,'#0a2023ce',mini?6.7:weight,mini?'#adbbb6':'#d7e7e6c9',2);
+ if(!plan.free){
+  const route=f.ink(plan.ink),branch=chosenSpur(p);
+  if(branch)route.addPath(a.spurs[branch.id]);
+  geoStroke(g,route,s,'#092a2ce0',mini?9:weight+2.6,'#5affdf',mini?4:2.7)
+ }
+ drawTrip(g,f,mini);
+ // 同一座岔路可從多處進入。用深色箭紋標記本次進度的下一小段，避免把折返誤認為去程。
+ if(!plan.free&&p.nav&&s>.67){
+  const branch=chosenSpur(p);
+  const interval=clamp((mini?52:38)/s,12,65);
+  for(let i=1;i<=5;i++){
+   let m=(floor(p.nav.metres/interval)+i)*interval;
+   if(m-p.nav.metres<8||m>plan.len-5||m>(plan.targets[check]?.metres??plan.len)+14)continue;
+   const q=guidePoint(m,branch),r=(mini?5.3:4.8)/s;
+   g.save();g.translate(q.x,q.z);g.rotate(q.heading);
+   g.beginPath();g.moveTo(-r*.65,r*.5);g.lineTo(0,-r*.5);g.lineTo(r*.65,r*.5);
+   g.strokeStyle='#004341';g.lineWidth=(mini?2.9:2.4)/s;g.stroke();g.restore()
+  }
+ }
+ g.restore()
+}
+const miniState={last:-Infinity};
+function updateMini(time,force=false){
+ const m=miniState;
+ if(!force&&time-m.last<1000/60-.5)return;
+ if(!force&&m.version===trip.version&&m.heading===p.heading&&m.check===check&&m.up===headUp&&m.yaw===mapYaw()&&m.lead===mapLead()&&m.blend===mapMotion.hold?.k)return;
+ m.last=time;m.version=trip.version;m.heading=p.heading;m.check=check;m.up=headUp;m.yaw=mapYaw();m.lead=mapLead();m.blend=mapMotion.hold?.k;
+ const c=$('map'),g=c.getContext('2d'),w=c.width,h=c.height;
+ const f=m.frame=miniFrame(w,h,min(w,h)*mix(1/317,1/104,spurDetail(p))),s=f.s;
+ northDial('mini',f.yaw);
+ g.clearRect(0,0,w,h);drawRoads(g,f,true);
+ if(!plan.free)plan.targets.forEach((v,i)=>{
+  let [x,y]=f.xy(v);if(x< -10||y< -10||x>w+10||y>h+10)return;
+  g.fillStyle=i===check?'#ffc455':i<check?'#fb742f':'#fdf8df';
+  g.beginPath();g.arc(x,y,8,0,TAU);g.fill();g.strokeStyle='#112124';g.lineWidth=2.5;g.stroke()
+ });
+ let scale=s>2.45?20:50;
+ g.save();g.fillStyle='#0d2224c9';g.beginPath();g.roundRect(6,h-61,scale*s+24,57,8);g.fill();
+ g.textAlign='left';g.font='bold 23px Arial';g.fillStyle='#f8fffc';g.fillText(scale+' m',18,h-29);
+ g.fillRect(18,h-19,scale*s,4);
+ // 箭頭在車頭朝上時保持直立，淡色光束仍提示真實前輪方向。
+ g.translate(...f.xy(p));const bearingOnMap=playerBearing(f);g.rotate(bearingOnMap);
+ g.save();g.rotate(delta(p.heading+f.yaw-bearingOnMap));
+ const beam=g.createLinearGradient(0,-95,0,-6);beam.addColorStop(0,'#ffd97900');beam.addColorStop(1,'#ffcd6ca6');
+ g.beginPath();g.moveTo(0,0);g.lineTo(-43,-95);g.lineTo(43,-95);g.fillStyle=beam;g.fill();g.restore();
+ g.beginPath();g.moveTo(0,-25);g.lineTo(17,18);g.lineTo(0,11);g.lineTo(-17,18);g.closePath();g.lineJoin='round';
+ g.fillStyle='#ff6128';g.strokeStyle='#142120';g.lineWidth=10;g.stroke();
+ g.strokeStyle='#fff5dc';g.lineWidth=5;g.stroke();g.fill();g.restore()
+}
+const atlasState={open:false,wheel:null,x:-150,z:676,zoom:1,unit:1,w:1,h:1,follow:true,full:false,configured:false,pan:null,relief:null,roads:null,lastDraw:-Infinity};
+const chartCanvas=$('trailChart');
+function topoTile(){
+ if(atlasState.relief)return atlasState.relief;
+ const w=544,h=768,c=canvas(w,h),g=c.getContext('2d'),field=g.createImageData(w,h),pixels=field.data;
+ // 同一份 20 公尺高程產生分層設色、坡向陰影和十公尺等高線。
+ for(let j=0;j<h;j++)for(let i=0;i<w;i++){
+  let x=i*2+X0,z=j*2+Z0,y=terrainDatum(x,z),s=terrainDatum(x-2,z-3),k=clamp((y+79)/92);
+  let shade=clamp((y-s)*.42,-.55,.55),r=(y+247)/10;
+  let contour=(1-smooth(.009,.038,abs(r-round(r))))*smooth(.06,.48,abs(y-s));
+  let d=shade*28+contour*15,n=(j*w+i)*4;
+  pixels[n]=14+24*k+d;pixels[n+1]=40+38*k+d;pixels[n+2]=43+25*k+d*.83;pixels[n+3]=round(255*smooth(0,52,min(i,j,w-i,h-j)))
+ }
+ g.putImageData(field,0,0);atlasState.relief=c;return c
+}
+// 全圖固定比例尺。用林道相對全圖中心的最大半徑，旋轉時所有支線都能留在圖內。
+function chartUnits(){
+ const a=atlasState;
+ a.unit=max(.018,(min(a.w,a.h)-40)/(a.radius*2));
+ a.limit=max(26,6/a.unit)
+}
+function sizeAtlas(){
+ const a=atlasState;if(!a.open)return;
+ const rect=chartCanvas.getBoundingClientRect(),dpr=min(2,window.devicePixelRatio||1);
+ if(a.w!==max(1,rect.width)||a.h!==max(1,rect.height))a.wheel=null;
+ a.w=max(1,rect.width);a.h=max(1,rect.height);
+ chartCanvas.width=round(a.w*dpr);chartCanvas.height=round(a.h*dpr);
+ chartUnits();
+ if(!a.configured){a.configured=true;return followAtlas()}
+ if(a.full)return fitAtlas();
+ a.zoom=clamp(a.zoom,1,a.limit);refreshAtlas()
+}
+function followAtlas(){
+ const a=atlasState;
+ if(mapMotion.hold)mapMotion.hold.atlas=null;
+ a.wheel=a.pan=null;a.x=p.x;a.z=p.z;a.follow=true;a.full=false;
+ a.zoom=clamp(min(a.w,a.h)/149/a.unit,1.1,a.limit);
+ refreshAtlas()
+}
+function fitAtlas(){
+ const a=atlasState;
+ a.zoom=1;a.x=-150;a.z=676;a.wheel=a.pan=null;a.follow=false;a.full=true;refreshAtlas()
+}
+function atlasFrame(yaw=mapYaw()){
+ const a=atlasState;
+ return mapFrame(a.w,a.h,a.x,a.z,a.unit*a.zoom,yaw)
+}
+function atlasOrigin(dx,dy,baseX,baseZ){
+ const a=atlasState;
+ a.x=clamp(baseX+dx,min(X0,baseX),max(X0+1088,baseX));
+ a.z=clamp(baseZ+dy,min(Z0,baseZ),max(Z0+1536,baseZ))
+}
+function zoomAtlas(mult,x=atlasState.w/2,y=atlasState.h/2){
+ const a=atlasState,before=a.zoom;a.wheel=a.pan=null;
+ a.zoom=clamp(before*mult,1,a.limit);
+ if(a.zoom===1)return fitAtlas();
+ const change=a.zoom/before-1;
+ a.full=false;
+ if(a.follow){a.x=p.x;a.z=p.z}
+ else atlasOrigin(...atlasFrame().inverse((x-a.w/2)*change,(y-a.h/2)*change),a.x,a.z);
+ refreshAtlas()
+}
+function paintAtlas(){
+ if(!atlasState.open)return;
+ const a=atlasState,g=chartCanvas.getContext('2d'),w=a.w,h=a.h;
+ const f=atlasFrame(),xy=f.xy,scale=f.s;
+ northDial('atlas',f.yaw);
+ const inside=(x,y,pad=0)=>x>=pad&&x<=w-pad&&y>=pad&&y<=h-pad;
+ g.setTransform(chartCanvas.width/w,0,0,chartCanvas.height/h,0,0);
+ g.clearRect(0,0,w,h);
+ drawRoads(g,f);g.lineJoin='round';g.lineCap='round';
+ function dot(x,y,r,tint,edge='#092123',lw=2){
+  g.beginPath();g.arc(x,y,r,0,TAU);g.fillStyle=tint;g.fill();g.strokeStyle=edge;g.lineWidth=lw;g.stroke()
+ }
+ let blocked=[[0,h-41,104,h],[w-94,h-41,w,h]];
+ const add=(x,y,u,v)=>blocked.push([x-u,y-v,x+u,y+v]);
+ const ok=(x,y,u,v)=>inside(x-u,y-v,4)&&inside(x+u,y+v,4)&&!blocked.some(([l,t,r,b])=>x+u>l&&x-u<r&&y+v>t&&y-v<b);
+ let [px,py]=xy(p);add(px,py,18,18);
+ const next=plan.targets[check];
+ for(let [i,q] of plan.targets.entries()){
+  if(i===plan.targets.length-1&&i!==check)continue;
+  let [x,y]=xy(q);if(!inside(x,y))continue;
+  let active=i===check;
+  if(active)dot(x,y,13,'#ffc55538','#ffcd76a8',1.2);
+  dot(x,y,active?7:4.2,active?'#ffbf42':i<check?'#257568':'#f6f6dd',i<check?'#89e7bf':'#102323',active?2:1.6);
+  add(x,y,6,6)
+ }
+ let startCard;
+ const [startX,startY]=xy(at(start)),[endX,endY]=xy(at(finish));
+ const flagSide=endX>=startX?1:-1;
+ for(let flag of (plan.free?[false]:[false,true])){
+  let [x,y]=xy(at(flag?finish:start));
+  if(!inside(x,y))continue;
+  let dir=flag?flagSide:-flagSide,dx=dir*46,dy=y<48?34:y>h-48?-35:y>=py?35:-35;
+  let tx=clamp(x+dx,32,w-32),ty=clamp(y+dy,17,h-17);
+  if(ty>h-47&&(tx>w-121||tx<118))ty=h-55;
+  if(abs(tx-px)<40&&abs(ty-py)<23)ty=clamp(py+(py>h*.5?-37:37),16,h-16);
+  if(flag&&startCard&&abs(tx-startCard[0])<61&&abs(ty-startCard[1])<29)ty=clamp(startCard[1]+(startCard[1]<h*.5?34:-34),17,h-17);
+  if(!flag)startCard=[tx,ty];
+  trailPin(g,x,y,tx,ty,flag,.98);add(tx,ty,28,13)
+ }
+ let items=[[marks[14],'右線 XC-1',-1],[marks[31],'右線 XC-2',1],[span(1,.64),'竹林坡',-1],
+  [marks[41],'萊爾富下坡',1],[marks[59],'萊爾富上坡',-1],[span(2,.55),'東側溪谷',-1],
+  [span(3,.44),'鬼爪坡',-1],[span(4,.53),'逃生坡',1],[marks[83],'電塔林徑',1],[span(5,.54),'西稜',1],
+  [marks[66],'溫室草徑',-1],[marks[62],'龜兔坡',1],[pin.low,'谷底',1],[span(10,.48),'右岸',-1],
+  [span(9,.4),'下坡右線',-1],[span(11,.29),'下電塔',1],[tracks[11].pins[18],'電塔底',-1],[marks[54],'竹林休息區',1],
+  [span(13,.24),'奶瓶下坡',-1],[span(13,.89),'阿華坡',1],[span(14,.68),'鬼爪 XC',1],[pin.east,'主線大電塔',1],
+  [span(15,.36),'ADV 電塔',-1],[marks[115]+9,'兒童坡',1],[span(17,.54),'XC 西側線',1],[span(19,.55),'西稜外線',1],[span(20,.46),'山腰聯絡道',-1],[span(21,.59),'南溝折返',1],[span(22,.55),'鬼爪東支',-1],[span(23,.57),'東塔迴圈',1],[span(24,.5),'西稜內彎',1]];
+ function badge(x,y,text,dir,active=false){
+  g.font='bold '+(active?14:w<550?12:13)+'px "Microsoft JhengHei",sans-serif';
+  let u=g.measureText(text).width/2+7.5;
+  for(let [dx,dy] of [[0,dir*23],[u+13,0],[-u-13,0],[0,-dir*24],[u+11,dir*21],[-u-11,dir*21]]){
+   let X=x+dx,Y=y+dy;if(!ok(X,Y,u+2,13))continue;
+   add(X,Y,u+2,13);
+   g.fillStyle=active?'#ffce75':'#0b2224dc';g.beginPath();g.roundRect(X-u,Y-11,u*2,22,5);g.fill();
+   g.textAlign='center';g.textBaseline='middle';g.fillStyle=active?'#0b2525':'#f0f6e9';g.fillText(text,X,Y);return
+  }
+ }
+ if(next)badge(...xy(next),'CP '+pad(check+1),1,true);
+ for(let [s,name,dir] of items){
+  let [x,y]=xy(at(s));if(inside(x,y,5)&&(a.zoom>1.36||w>760||!['右岸','谷底'].includes(name)))badge(x,y,name,dir)
+ }
+  // 以車身航向畫箭頭，不取相機視角或規劃路線。倒退回頭時也指向前輪。
+ const onMap=inside(px,py,13);
+ if(!onMap){
+  let dx=px-w*.5,dy=py-h*.5,ratio=min((w*.5-17)/max(.001,abs(dx)),(h*.5-17)/max(.001,abs(dy)));
+  px=w*.5+dx*ratio;py=h*.5+dy*ratio;
+  g.save();g.translate(px,py);g.rotate(atan2(dy,dx));g.fillStyle='#ff984b';g.beginPath();
+  g.moveTo(16,-5);g.lineTo(23,0);g.lineTo(16,5);g.closePath();g.fill();g.restore()
+ }
+ g.save();g.translate(px,py);const bearingOnMap=playerBearing(f);g.rotate(bearingOnMap);
+ if(onMap){
+  g.save();g.rotate(delta(p.heading+f.yaw-bearingOnMap));
+  let beam=g.createLinearGradient(0,-53,0,-7);beam.addColorStop(0,'#ffda7700');beam.addColorStop(1,'#ffcd6cb8');
+  g.fillStyle=beam;g.beginPath();g.moveTo(0,0);g.lineTo(-23,-53);g.lineTo(23,-53);g.closePath();g.fill();g.restore()
+ }
+ dot(0,0,15,'#351f18b5','#ffdbadbc',1.2);
+ g.beginPath();g.moveTo(0,-14);g.lineTo(9.3,10.5);g.lineTo(0,6.1);g.lineTo(-9.3,10.5);g.closePath();
+ g.strokeStyle='#fff5dc';g.lineWidth=2.6;g.stroke();g.fillStyle='#ff622c';g.fill();g.restore();
+ g.textBaseline='middle';
+ let metres=[500,250,100,50,25,10,5,2].find(v=>v*scale<min(98,w*.22))||1;
+ g.fillStyle='#0d2224c9';g.beginPath();g.roundRect(9,h-34,max(50,metres*scale+17),26,5);g.fill();g.fillStyle='#f5fff5';g.textAlign='left';g.font='bold 11px Arial';g.fillText(metres+' m',17,h-25);g.fillRect(17,h-17,metres*scale,2);
+ let bearing=round((p.heading*180/PI%360+360)%360)%360;
+ let label=['北','東北','東','東南','南','西南','西','西北'][round(bearing/45)%8]+'  '+String(bearing).padStart(3,'0')+'°';
+ g.fillStyle='#0d2224bc';g.beginPath();g.roundRect(w-89,h-34,80,26,5);g.fill();
+ g.fillStyle='#f8fffa';g.textAlign='center';g.font='bold 12px "Microsoft JhengHei",sans-serif';g.fillText(label,w-49,h-21)
+}
+function mapText(id,value){let el=$(id);if(el.textContent!==value)el.textContent=value}
+function updateAtlas(time,force=false){
+ const a=atlasState;
+ if(!a.open||mode!=='ride')return;
+ if(!force&&time-a.lastDraw<1000/60-.5)return;
+ if(a.wheel){
+  const first=a.zoom===1||a.zoom===a.limit;
+  a.zoom=stepMapWheel(a,atlasFrame(),time,a.zoom);
+  if(first||!a.wheel)atlasButtons()
+ }else if(!force&&a.drawn===trip.version&&a.heading===p.heading&&a.check===check&&a.yaw===mapYaw()&&a.lead===mapLead()&&a.blend===mapMotion.hold?.k)return;
+ a.lastDraw=time;a.drawn=trip.version;a.heading=p.heading;a.check=check;a.yaw=mapYaw();
+ const endHold=a.blend!=null&&!mapMotion.hold;
+ a.blend=mapMotion.hold?.k;a.lead=mapLead();
+ if(a.follow&&(headUp||mapMotion.turn||mapMotion.hold?.atlas||endHold)){
+  [a.x,a.z]=followMapCenter(a.h,a.unit*a.zoom,mapMotion.hold?.atlas)
+ }else if(a.follow){
+  // 在視窗中央保留一些移動距離，轉向時地圖不會忽左忽右。
+  let radius=1/(a.unit*a.zoom);
+  a.x=clamp(a.x,p.x-a.w*.115*radius,p.x+a.w*.115*radius);
+  a.z=clamp(a.z,p.z-a.h*.115*radius,p.z+a.h*.115*radius)
+ }
+ let cp=plan.targets[check];
+ mapText('mapDistance','已騎 '+round(trip.metres)+' m');
+ mapText('mapTarget',cp?'CP '+pad(check+1)+'　'+round(hypot(p.x-cp.x,p.z-cp.z))+' m':fieldName(p.s));
+ paintAtlas()
+}
+function atlasButtons(){
+ const a=atlasState;
+ $('mapIn').disabled=a.zoom>=a.limit;$('mapOut').disabled=a.zoom<=1;
+ $('mapHere').setAttribute('aria-pressed',a.follow);$('mapFit').setAttribute('aria-pressed',a.full)
+}
+function refreshAtlas(){
+ atlasButtons();updateAtlas(performance.now(),true)
+}
+function openAtlas(){
+ if(mode!=='ride'||!$('modal').hidden||atlasState.open)return;
+ atlasState.open=true;$('atlas').hidden=false;$('mapbox').hidden=true;
+ $('miniOpen').setAttribute('aria-expanded','true');$('atlas').classList.toggle('roaming',!!plan.free);
+ $('mapTitle').textContent=plan.short+'　'+kmText(plan);
+ sizeAtlas()
+}
+function closeAtlas(){
+ if(!atlasState.open)return;
+ atlasState.open=false;atlasState.wheel=atlasState.pan=null;
+ $('atlas').hidden=true;$('mapbox').hidden=false;$('miniOpen').setAttribute('aria-expanded','false');hudTimer=0;
+ if(mode==='ride')updateMini(performance.now(),true)
+}
+$('atlasExit').onclick=closeAtlas;
+$('miniOpen').onclick=openAtlas;
+$('mapFit').onclick=fitAtlas;
+$('mapHere').onclick=followAtlas;
+$('mapIn').onclick=()=>zoomAtlas(1.52);$('mapOut').onclick=()=>zoomAtlas(1/1.52);
+chartCanvas.addEventListener('wheel',e=>{
+ e.preventDefault();
+ const a=atlasState;
+ if(mode!=='ride'||!a.open||a.pan)return;
+ // 跟拖曳一樣進入手動檢視，避免自動跟隨把游標下的目標拉回車身。
+ if(beginMapWheel(a,atlasFrame(a.yaw),chartCanvas,e,a.zoom,1,a.limit)){
+  a.follow=a.full=false;
+  if(mapMotion.hold)mapMotion.hold.atlas=null;
+  atlasButtons()
+ }
+},{passive:false});
+chartCanvas.onpointerdown=e=>{
+ if(e.button!==0)return;
+ atlasState.wheel=null;chartCanvas.setPointerCapture(e.pointerId);atlasState.pan={id:e.pointerId,x:e.clientX,y:e.clientY,X:atlasState.x,Z:atlasState.z}
+};
+chartCanvas.onpointermove=e=>{
+ let a=atlasState,t=a.pan;if(!t||e.pointerId!==t.id)return;
+ if(!t.moved&&hypot(t.x-e.clientX,t.y-e.clientY)<3)return;
+ t.moved=true;a.follow=false;a.full=false;
+ atlasOrigin(...atlasFrame().inverse(t.x-e.clientX,t.y-e.clientY),t.X,t.Z);refreshAtlas()
+};
+chartCanvas.onlostpointercapture=chartCanvas.onpointercancel=chartCanvas.onpointerup=()=>atlasState.pan=null;
+window.addEventListener('resize',sizeAtlas);

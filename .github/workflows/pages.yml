@@ -25,14 +25,17 @@ jobs:
         uses: actions/checkout@v4
       - name: Configure Pages
         uses: actions/configure-pages@v5
-      - name: Prepare site
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Validate and build
         run: |
-          mkdir _site
-          cp guanghua_dirtbike_3d_v54.html _site/index.html
+          node check.mjs
+          node build.mjs
       - name: Upload site
         uses: actions/upload-pages-artifact@v3
         with:
-          path: _site
+          path: dist
       - name: Deploy
         id: deployment
         uses: actions/deploy-pages@v4

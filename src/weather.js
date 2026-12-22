@@ -1,0 +1,510 @@
+// 環境光、濕地與車燈。同一組 wx 供物理及著色器取用。
+const weatherUniform={wet:{value:0},mud:{value:0},night:{value:0},rain:{value:0},storm:{value:0}};
+const worldSun=shadowLight,worldHemi=world.children.find(n=>n.isHemisphereLight),
+ worldRim=world.children.filter(n=>n.isDirectionalLight&&n!==worldSun)[0];
+const lampMain=new T.SpotLight(0xffefc7,0,61,.397,.69,1.56),lampFill=new T.SpotLight(0xffdfa9,0,25,.764,.89,1.6),
+ stopLight=new T.PointLight(0xff3014,0,2.7,1.85),handsLight=new T.PointLight(0xffd19d,0,1.6,1.5);
+world.add(lampMain,lampMain.target,lampFill,lampFill.target,stopLight,handsLight);
+function enhanceBikeLights(m,i){
+ let c=canvas(128,128),g=c.getContext('2d'),r=g.createRadialGradient(64,64,1,64,64,64);
+ r.addColorStop(0,'#fffdeaf0');r.addColorStop(.19,'#fff7dbc2');r.addColorStop(.5,'#ffea9c33');r.addColorStop(1,'#fed39200');
+ g.fillStyle=r;g.fillRect(0,0,128,128);
+ let lamp=put(m.optics.shell,new T.Sprite(new T.SpriteMaterial({map:texture(c),blending:T.AdditiveBlending,depthWrite:false})),...m.optics.exit.toArray());
+ lamp.scale.set(.65,.51,1);lamp.visible=false;
+ let tail=put(m.frame,new T.Sprite(new T.SpriteMaterial({map:lamp.material.map,color:0xff3013,blending:T.AdditiveBlending,depthWrite:false})),...m.tail.anchor);
+ tail.scale.set(.43,.28,1);tail.visible=false;
+ for(const socket of m.tail.housings){
+  const blink=put(socket.head,new T.Sprite(new T.SpriteMaterial({map:lamp.material.map,color:0xff8c16,opacity:.84,blending:T.AdditiveBlending,depthWrite:false})),0,0,.024);
+  blink.scale.set(.145,.098,1);blink.visible=false;socket.glow=blink
+ }
+ if(i===1||i===11){
+  let spot=group(m.optics.shell,0,.12,-.055);
+  box(spot,black,0,0,0,.157,.056,.048);
+  for(let a=0;a<5;a++)box(spot,new T.MeshBasicMaterial({color:0xfff4cc}),-.058+.029*a,0,-.025,.022,.031,.005);
+  spot.visible=false;m.auxLamp=spot;lamp.position.set(0,.12,-.095);m.optics.exit.copy(lamp.position)
+ }
+ m.headGlare=lamp;m.tailGlare=tail
+}
+function updateBeam(){
+ let lit=beamOn&&!p.backTime,coef=wx.night?1:.56;
+ lampMain.intensity=lit?376*coef:0;lampFill.intensity=lit?56*coef:0;
+ const m=model,ang=p.heading-p.slip*.19+([5,12].includes(selected)?0:p.forkTurn*.56),fx=sin(ang),fz=-cos(ang);
+ const gradeAhead=Math.atan2(getHeight(p.x+fx*10,p.z+fz*10)-getHeight(p.x,p.z),10);
+ const from=m.optics.shell.localToWorld(m.optics.exit.clone());
+ m.optics.lens.color.set(lit?0xfffeef:0xd1d6d6);
+ let pitch=clamp(.55*gradeAhead+.45*p.pitch+p.lift*.85,-.82,1.28);
+ for(let l of [lampMain,lampFill]){
+  l.position.copy(from);
+  l.target.position.set(from.x+fx*14,from.y+14*Math.tan(pitch-(l===lampMain?.072:.208+p.lift*.79)),from.z+fz*14)
+ }
+ m.headGlare.visible=lit&&!helmetActive();m.headGlare.material.opacity=.42;
+ if(m.auxLamp)m.auxLamp.visible=lit&&!helmetActive();
+ let brake=(keys.KeyS||keys.ArrowDown)&&!p.walk.active;
+ const equipped=!!m.tail.lens;
+ const flash=!!p.signal&&((performance.now()-p.signalSince)%700)<350;
+ illuminateAft(m.tail,lit,brake,p.signal,flash);
+ const lamp=$('signalLamp'),dir=String(m.tail.active);
+ if(lamp.dataset.dir!==dir)lamp.dataset.dir=dir;
+ m.tailGlare.visible=equipped&&(lit||!!brake);m.tailGlare.material.opacity=brake?.85:.33;
+ if(equipped)stopLight.position.copy(m.frame.localToWorld(V(...m.tail.anchor)));
+ stopLight.intensity=equipped?(brake?1.56:lit?.31:0):0;
+ handsLight.intensity=wx.night?.35:0;
+ handsLight.position.copy(m.frame.localToWorld(V(0,m.seat+.75,-.23)))
+}
+let pondGroup,restH,grooveEntries=[];
+function terrainWeather(){
+ if(!restH){
+  restH=H.slice();
+  for(let j=0;j<size;j++){
+   let d=D[j],s=S[j];
+   if(d>1.39||woodRuns.some(q=>abs(q.s-s)<3.1))continue;
+   let f=at(s),x=X0+j%N*.5,z=Z0+floor(j/N)*.5;
+   let cross=(x-f.x)*-f.fz+(z-f.z)*f.fx;
+   let weight=treadAt(s,cross).track;
+   if(weight>.002)grooveEntries.push([j,weight])
+  }
+  for(let o of chunks){
+   if(o.material!==trailMat&&o.material!==trackMat&&!o.userData.bed)continue;
+   let a=o.geometry.attributes.position;
+   if(o.material===trailMat){
+    let arr=[];for(let i=0;i<a.count;i++){
+     let j=round((a.getX(i)-X0)*2)+round((a.getZ(i)-Z0)*2)*N;
+     if(D[j]<1.42)arr.push(i,j)
+    }
+    if(arr.length)o.userData.vert=arr
+   }
+  }
+  // 運用地形三角網的插值量移動車轍貼花、小石與落葉。
+  for(let [j,v] of grooveEntries)H[j]=restH[j]-v;
+  let deltaH=H;H=restH;
+  let props=chunks.filter(o=>o.material===trackMat||o.userData.bed);
+  for(let o of props){
+   let a=o.geometry.attributes.position,indices=[],strata=[];
+   for(let i=0;i<a.count;i++){
+    let x=a.getX(i),z=a.getZ(i),index=round((x-X0)*2)+round((z-Z0)*2)*N;
+    if(D[index]>1.92)continue;
+    let u=clamp((x-X0)*2,0,N-1.001),v=clamp((z-Z0)*2,0,M-1.001),j=floor(u)+floor(v)*N;u%=1;v%=1;
+    let below=u+v<1?deltaH[j]*(1-u-v)+deltaH[j+1]*u+deltaH[j+N]*v:deltaH[j+1+N]*(u+v-1)+deltaH[j+N]*(1-u)+deltaH[j+1]*(1-v);
+    let sinking=getHeight(x,z)-below;
+    if(sinking>.002){indices.push(i);strata.push(a.getY(i),sinking)}
+   }
+   if(indices.length){o.userData.indices=new Uint32Array(indices);o.userData.strata=new Float32Array(strata)}
+  }
+  H=deltaH
+ }
+ for(let [j,v] of grooveEntries)H[j]=restH[j]-wx.groove*v;
+ for(let o of chunks){
+  let {vert,indices,strata}=o.userData;if(!vert&&!indices)continue;
+  let a=o.geometry.attributes.position;
+  if(vert){
+   for(let i=0;i<vert.length;i+=2)a.setY(vert[i],H[vert[i+1]]);
+   o.geometry.computeVertexNormals()
+  }else for(let i=0;i<indices.length;i++)a.setY(indices[i],strata[2*i]-wx.groove*strata[2*i+1]);
+  a.needsUpdate=true
+ }
+ trackMat.color.set(0xffffff).lerp(C(0x451f0e),wx.mire*.84);
+ trackMat.opacity=.82+.18*wx.soak;
+ if(pondGroup){for(let o of pondGroup.children)o.geometry.dispose();world.remove(pondGroup)}
+ pondGroup=group(world);
+ for(let [s,d,l,r] of pools){
+  let verts=[],clr=[],idx=[],scale=1+.235*wx.level;
+  for(let i=0;i<=52;i++){
+   let t=(i-26)/26,q=s+t*l*scale,w=r*scale*sqrt(max(0,1-t*t));
+   for(let k=0;k<=18;k++){
+    let u=d+w*(k-9)/9,[x,y,z]=xyz(q,u);
+    let rise=puddle(q,u);
+    let waterY=y+rise;
+    // 水面中央以緩坡平均，岸緣向下收進土中。
+    let bank=smooth(.012,.116,rise);
+    let crest=at(q).y+.014+.156*wx.level;
+    let top=mix(waterY,clamp(crest,waterY-.073,waterY+.083),bank*.82);
+    verts.push(x,top-.017*(1-bank),z);
+    let c=C(0x897355).lerp(C(0x6d4423),wx.mire*.8);clr.push(c.r,c.g,c.b);
+    if(i<52&&k<18){let j=i*19+k;idx.push(j,j+1,j+19,j+19,j+1,j+20)}
+   }
+  }
+  let geo=geoData(verts,clr);geo.setIndex(idx);geo.computeVertexNormals();let o=mesh(pondGroup,geo,liquid);o.receiveShadow=true
+ }
+}
+function shadeDirt(){
+ trailMat.onBeforeCompile=s=>{
+  Object.assign(s.uniforms,weatherUniform,{ticks:ripple});
+  s.vertexShader='attribute float cover;varying float canopyShade;varying vec3 land;\n'+s.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\nland=position;canopyShade=cover;');
+  s.fragmentShader='varying float canopyShade;varying vec3 land;uniform float wet,mud,night,ticks,rain,storm;\n'+s.fragmentShader.replace('#include <opaque_fragment>',`
+   if(canopyShade>.01){
+    vec2 t=land.xz-land.y*vec2(.625,.458);
+    float branch=sin(dot(t,vec2(.78,1.07))+.83*sin(t.x*2.73))+.66*cos(t.x*1.54-t.y*.35);
+    float leaflet=sin(t.x*6.33+t.y*4.74)*sin(t.y*7.71-t.x*2.98)+.35*cos(t.x*17.6+t.y*13.49);
+    float sun=smoothstep(.36,1.23,branch+leaflet*.86);
+    float clearSky=canopyShade*(1.-night)*(1.-storm*.88)*(1.-smoothstep(19.,56.,length(vViewPosition)));
+    outgoingLight*=mix(vec3(1.),mix(vec3(.565,.639,.708),vec3(1.26,1.19,1.08),sun),clearSky);
+   }
+   if(wet>0.005){
+    float noise1=sin(land.x*1.41+cos(land.z*1.65))*sin(land.z*1.59+cos(land.x*1.88));
+    float tone=smoothstep(-.48,.51,noise1);
+    float tire=smoothstep(.0,.19,diffuseColor.r-diffuseColor.g);
+    float glisten=pow(max(.0,1.-dot(normalize(vViewPosition),normal)),3.);
+    outgoingLight*=mix(vec3(1.),vec3(.54,.424,.348),wet*(.62+.38*tone));
+    outgoingLight=mix(outgoingLight,outgoingLight*vec3(.68,.49,.34),mud*tire*.8);
+    outgoingLight+=wet*vec3(.141,.176,.20)*glisten*(.28+.72*tone)*(1.-night*.88);
+    if(rain>.01){
+     vec2 cell=floor(land.xz*2.);
+     float seed=fract(sin(dot(cell,vec2(43.15,7.21)))*1453.943);
+     float age=fract(seed+ticks*1.59);
+     vec2 offset=vec2(fract(seed*34.83),fract(seed*77.48))*.31+.345;
+     float wave=length(fract(land.xz*2.)-offset)-age*.32;
+     outgoingLight+=vec3(.052,.061,.073)*rain*(1.-age)*(1.-smoothstep(.002,.029,abs(wave)))*step(.73,seed)*(.21+.79*tire)*(1.-night*.75);
+    }
+   }
+   #include <opaque_fragment>`)
+ };
+ trailMat.needsUpdate=true
+}
+function setSky(){
+ let material=sky.material;Object.assign(material.uniforms,weatherUniform);
+ material.fragmentShader=`varying vec3 v;uniform float storm,night;
+ void main(){
+  vec3 d=normalize(v);float t=smoothstep(-.085,.59,d.y);
+  vec3 c=mix(vec3(.99,.91,.75),vec3(.36,.65,.82),t);
+  vec3 sunDir=normalize(vec3(.47,.31,-.89));
+  float a=distance(d,sunDir);c+=.19*exp(-a*5.)+.45*(1.-smoothstep(.045,.055,a));
+  c=mix(c,mix(vec3(.68,.74,.76),vec3(.25,.325,.39),t),storm);
+  if(night>.0){
+   vec3 dusk=mix(vec3(.113,.156,.229),vec3(.017,.035,.079),t);
+   vec2 uv=floor(d.xz/max(.16,d.y+.28)*181.);
+   float stars=step(.998,fract(sin(dot(uv,vec2(78.3,21.92)))*8132.46));
+   float moon=distance(d,normalize(vec3(.26,.38,-.85)));
+   dusk+=vec3(.62,.74,.81)*((.76*(1.-smoothstep(.026,.03,moon))+.21*exp(-moon*8.)+stars*.51*t)*(1.-storm*.89));
+   c=dusk;
+  }
+  gl_FragColor=vec4(c,1.);
+ }`;
+ material.needsUpdate=true
+}
+function changeSky(){
+ if(!worldReady)return;
+ let n=wx.night,rain=wx.rain,cloud=wx.id===2?.34:rain>.01?.55+rain*.445:0;
+ for(let [k,v] of Object.entries({wet:wx.film,mud:wx.mire,rain,night:n?1:0,storm:cloud}))weatherUniform[k].value=v;
+ let haze=n?0x15263d:rain?0xaabdc3:wx.id===2?0xd1d9c4:0xe4ebce;
+ world.fog.color.set(haze);world.fog.density=n?.023+rain*.008:.0165+rain*.012+wx.mire*.0026;
+ world.background.copy(world.fog.color);
+ worldSun.intensity=n?.175:2.41-cloud*2.06;
+ worldSun.color.set(n?0x92bfff:cloud>.51?0xd0e3ef:0xfff1d8);
+ worldHemi.intensity=n?.215:1.96-.42*cloud;
+ worldHemi.color.set(n?0x678cd4:rain?0xc4dcf1:0xfff7e6);worldHemi.groundColor.set(n?0x52607e:rain?0xababb3:0xd9c2c2);
+ worldRim.intensity=n?.18:.59-.21*cloud;worldRim.color.set(n?0x6f9bea:0xe4f3ff);
+ for(let [i,o]of sky.children.entries())if(o.material.color)o.material.color.set(n?[0x203246,0x192e44,0x17243b][i]:[0x87a494,0xa8bbb0,0xd3d9bd][i]).lerp(C(haze),.45*cloud);
+ for(let o of ribbonMats)o.material.color.set(n?0x77dcca:0xffffff);
+ terrainWeather()
+}
+
+
+// 雨線與道路在同一深度緩衝中繪製；新形成的輪跡由後輪沿途逐段壓出。
+let streams,streaks,wetTrace,tracePos,cursor=0,lastTrace=null,tracePath=0;
+const rainCount=2350,traceCount=1610;
+function weatherAssets(){
+ let g=new T.BufferGeometry(),a=new Float32Array(rainCount*6);
+ streaks=Array.from({length:rainCount},()=>[Math.random()*27-13.5,Math.random()*16,Math.random()*27-13.5,13+Math.random()*10]);
+ g.setAttribute('position',new T.BufferAttribute(a,3).setUsage(T.DynamicDrawUsage));
+ streams=new T.LineSegments(g,new T.LineBasicMaterial({color:0xdeefff,opacity:.32,transparent:true,depthWrite:false}));
+ streams.frustumCulled=false;streams.renderOrder=4;world.add(streams);
+ let strip=new T.BufferGeometry();tracePos=new T.BufferAttribute(new Float32Array(traceCount*18),3).setUsage(T.DynamicDrawUsage);
+ strip.setAttribute('position',tracePos);let uv=new Float32Array(traceCount*12);
+ for(let i=0;i<traceCount;i++)uv.set([0,0,1,0,0,1,0,1,1,0,1,1],i*12);
+ strip.setAttribute('uv',new T.BufferAttribute(uv,2));
+ let c=canvas(96,96),pen=c.getContext('2d'),gr=pen.createLinearGradient(0,0,96,0);
+ for(let [u,s] of [[0,'#7b573800'],[.12,'#9b765795'],[.23,'#351f15d9'],[.51,'#2b2119de'],[.79,'#593018dc'],[.9,'#957a5aa9'],[1,'#24180b00']])gr.addColorStop(u,s);
+ pen.fillStyle=gr;pen.fillRect(0,0,96,96);pen.fillStyle='#110900cf';
+ for(let i=0;i<4;i++){pen.fillRect(23,24*i,25,9);pen.fillRect(48,24*i+7,22,9)}
+ wetTrace=mesh(world,strip,new T.MeshBasicMaterial({map:texture(c),transparent:true,depthWrite:false,side:T.DoubleSide,polygonOffset:true,polygonOffsetUnits:-4,polygonOffsetFactor:-2}));
+ wetTrace.frustumCulled=false;wetTrace.renderOrder=2
+}
+function clearWeatherTrack(){
+ lastTrace=null;cursor=0;tracePath=0;
+ if(wetTrace){tracePos.array.fill(0);tracePos.needsUpdate=true;wetTrace.geometry.setDrawRange(0,0)}
+}
+function updateMarks(){
+ wetTrace.visible=wx.mire>.02;
+ wetTrace.material.color.set(wx.night?0x393e52:0xffffff);
+ wetTrace.material.opacity=(.30+.55*wx.mire)*(wx.night?.65:1)
+ if(!wetTrace.visible||p.air||p.fall||p.backTime||p.depth>.024||abs(p.v-p.walk.speed)<.21){lastTrace=null;return}
+ let x=p.x-model.l*sin(p.heading),z=p.z+model.l*cos(p.heading),span=.116+.063*wx.mire+.074*p.spinLoss;
+ let dist=lastTrace?hypot(x-lastTrace.x,z-lastTrace.z):99;
+ if(dist<.17)return;
+ let tissue=s=>{let u=x+s*span*cos(p.heading),v=z+s*span*sin(p.heading);return [u,getHeight(u,v)+.018,v]};
+ let left=tissue(-1),right=tissue(1);
+ if(lastTrace&&dist<1.23){
+  const b=tracePos.array,j=cursor*18;
+  b.set(lastTrace.left,j);b.set(lastTrace.right,j+3);b.set(left,j+6);b.set(left,j+9);b.set(lastTrace.right,j+12);b.set(right,j+15);
+  cursor=(cursor+1)%traceCount;tracePath=min(traceCount,tracePath+1);tracePos.needsUpdate=true;
+  wetTrace.geometry.setDrawRange(0,6*tracePath)
+ }
+ lastTrace={x,z,left,right}
+}
+function forecastFrame(h){
+ updateBeam();updateMarks();
+ streams.visible=wx.rain>.005;if(!streams.visible)return;
+ let a=streams.geometry.attributes.position,count=floor(rainCount*wx.rain);
+ streams.geometry.setDrawRange(0,count*2);
+ streams.material.opacity=(wx.night?.27:.32)+wx.rain*.06;
+ streams.material.color.set(wx.night?0x94b2cb:0xe6f3ff);
+ for(let i=0;i<count;i++){
+  let s=streaks[i];s[0]+=h*2.3-p.vx*h;s[1]-=s[3]*h;s[2]+=h*.89-p.vz*h;
+  if(s[1]<0)s[1]+=16;
+  if(abs(s[0])>13.5)s[0]-=Math.sign(s[0])*27;
+  if(abs(s[2])>13.5)s[2]-=Math.sign(s[2])*27;
+  let x=s[0]+p.x,y=s[1]+p.height-4.1,z=s[2]+p.z;
+  a.setXYZ(i*2,x,y,z);a.setXYZ(i*2+1,x-.043,y+.012*s[3],z-.017)
+ }
+ a.needsUpdate=true
+}
+
+
+// 車輪、側殼、靴子與護具的泥點遮罩，跟隨各零件的局部座標。
+let dirtAmount={value:0},localBike={value:new T.Matrix4()},filmTex;
+const mudMats=new Map(),coats=new Float32Array(bikes.length);
+function generateMud(){
+ let c=canvas(512,512),ctx=c.getContext('2d');
+ ctx.fillStyle='#080808';ctx.fillRect(0,0,512,512);
+ let state=71042;
+ function rnd(){state=(Math.imul(state,1664525)+1013904223)>>>0;return state/4294967296}
+ for(let i=0;i<4600;i++){
+  let x=rnd()*512,y=rnd()*512,r=.7+pow(rnd(),5)*6,shade=round(93+162*rnd());
+  if(i<195){r*=3.3;shade=round(59+rnd()*96)}
+  ctx.fillStyle='rgb('+[shade,shade,shade].join(',')+')';
+  let ang=rnd()*PI;
+  for(let u of (x<28?[0,512]:x>484?[0,-512]:[0]))for(let v of (y<28?[0,512]:y>484?[0,-512]:[0])){
+   ctx.beginPath();ctx.ellipse(x+u,y+v,r*.84,r*1.38,ang,0,TAU);ctx.fill()
+  }
+ }
+ filmTex=texture(c);filmTex.colorSpace=T.NoColorSpace;filmTex.wrapS=filmTex.wrapT=T.RepeatWrapping
+}
+function paintMud(m,i){
+ if(!filmTex)generateMud();
+ enhanceBikeLights(m,i);
+ m.root.traverse(o=>{
+  if(!o.isMesh||!(o.material.isMeshPhongMaterial||o.material.isMeshStandardMaterial)||o.material.transparent)return;
+  let orig=o.material;
+  if(!mudMats.has(orig)){
+   let mat=orig.clone();
+   mat.onBeforeCompile=s=>{
+    s.uniforms.stainMap={value:filmTex};s.uniforms.coat=dirtAmount;s.uniforms.toBike=localBike;
+    s.vertexShader='uniform mat4 toBike;varying vec3 bikeLocal;varying vec3 speck;\n'+s.vertexShader.replace('#include <project_vertex>',`
+     vec4 objectPoint=vec4(transformed,1.);
+     #ifdef USE_INSTANCING
+      objectPoint=instanceMatrix*objectPoint;
+      speck=position+vec3(instanceMatrix[3].z*.17,0.,0.);
+     #else
+      speck=position;
+     #endif
+     bikeLocal=(toBike*modelMatrix*objectPoint).xyz;
+     #include <project_vertex>`);
+    s.fragmentShader='uniform sampler2D stainMap;uniform float coat;varying vec3 bikeLocal;varying vec3 speck;\n'+s.fragmentShader.replace('#include <color_fragment>',`
+     #include <color_fragment>
+     if(coat>.001){
+      vec2 uv1=vec2(speck.z+.87*speck.x,speck.y+.41*speck.x-.17*speck.z)*1.19;
+      float splat=texture2D(stainMap,uv1).r;
+      float micro=texture2D(stainMap,uv1*2.45+.13).r;
+      float h=1.-smoothstep(.24,1.78,bikeLocal.y);
+      float rear=smoothstep(-.42,.74,bikeLocal.z);
+      float weight=.24+.63*h+.19*rear;
+      float mark=smoothstep(.942,.995,coat*weight+max(splat*.854,micro*.735));
+      float coverage=min(.95,mark*.83+coat*weight*.36);
+      diffuseColor.rgb=mix(diffuseColor.rgb,mix(vec3(.061,.024,.009),vec3(.27,.132,.055),.19+.44*micro+.28*splat),coverage);
+     }`)
+   };
+   mudMats.set(orig,mat)
+  }
+  o.material=mudMats.get(orig)
+ })
+}
+function applyCoat(m,amount){
+ m.lean.updateWorldMatrix(true,false);localBike.value.copy(m.lean.matrixWorld).invert();
+ dirtAmount.value=amount
+}
+// 風鏡表面在原場景畫面上做局部折射，液滴沿視野邊緣合流，泥點會慢慢被雨沖散。
+const lensWorld=new T.Scene(),lensCam=new T.OrthographicCamera(-1,1,1,-1,0,3);
+lensCam.position.z=1;
+let lensBuffer=null,lensDrops=[],lensEmit=0,dropGeometry,dropShader,drips=null;
+function prepareLens(){
+ lensBuffer=new T.WebGLRenderTarget(16,16,{depthBuffer:true});
+ lensBuffer.samples=renderer.capabilities.isWebGL2?2:0;
+ let quad=mesh(lensWorld,new T.PlaneGeometry(2,2),new T.MeshBasicMaterial({map:lensBuffer.texture,depthTest:false,depthWrite:false}));
+ quad.frustumCulled=false;
+ dropGeometry=new T.BufferGeometry();
+ dropGeometry.setAttribute('position',new T.BufferAttribute(new Float32Array(900),3).setUsage(T.DynamicDrawUsage));
+ dropGeometry.setAttribute('form',new T.BufferAttribute(new Float32Array(900),3).setUsage(T.DynamicDrawUsage));
+ dropShader=new T.ShaderMaterial({depthTest:false,depthWrite:false,transparent:true,
+  uniforms:{frame:{value:lensBuffer.texture},resolution:{value:new T.Vector2()},tilt:{value:0}},
+  vertexShader:`attribute vec3 form;varying vec3 spec;varying float sizePx;
+    void main(){spec=form;sizePx=position.z;gl_PointSize=position.z;gl_Position=vec4(position.xy*2.-1.,0.,1.);}`,
+  fragmentShader:`uniform sampler2D frame;uniform vec2 resolution;uniform float tilt;varying vec3 spec;varying float sizePx;
+   void main(){
+    vec2 p=gl_PointCoord*2.-1.;p.x+=tilt*p.y*.24;p.x*=1.+spec.y*.46;
+    float d=length(p),rim=atan(p.y,p.x);
+    d+=.037*sin(4.*rim+spec.z*8.)+.021*cos(6.*rim-spec.z);
+    if(spec.z>1.){
+     vec2 b=p+spec.z;
+     d+=.106*sin(b.x*9.+cos(b.y*5.))+.17*cos(b.y*7.-sin(b.x*8.))+.041*sin(b.x*26.+b.y*22.);
+    }
+    if(d>1.)discard;
+    float mask=1.-smoothstep(.82,1.,d);
+    vec2 uv=gl_FragCoord.xy/resolution;
+    vec2 offset=vec2(p.x,-p.y)*sizePx/resolution*(.55+d*d*.49);
+    vec3 col=texture2D(frame,clamp(uv-offset,.0,1.)).rgb;
+    col*=.69+.48*p.y;
+    float hi=pow(max(.0,1.-length((p+vec2(.28,.46))*vec2(1.4,2.))*1.85),2.);
+    col+=vec3(.85,.93,1.)*(hi*.97+smoothstep(.59,.94,d)*max(.0,p.y)*.51);
+    if(spec.z>1.){
+     float grit=fract(sin(dot(floor(gl_FragCoord.xy),vec2(7.479,58.19)))*4193.545);
+     col=mix(vec3(.037,.017,.008),vec3(.168,.087,.034),clamp(.04+grit*.28+.42*d+.19*p.y,0.,1.));
+    }
+    gl_FragColor=vec4(col,mask*spec.x);
+    #include <colorspace_fragment>
+   }`});
+ drips=new T.Points(dropGeometry,dropShader);drips.frustumCulled=false;drips.renderOrder=1;lensWorld.add(drips)
+}
+function wipeLens(){lensDrops.length=0;lensEmit=0;if(p)p.splash=0}
+function addDroplet(splash=false){
+ let mud=splash&&Math.random()<.45;
+ let x=Math.random(),y=splash?.12+Math.random()*.58:.19+Math.random()*.86;
+ if(x>.36&&x<.64&&y>.39&&y<.68&&Math.random()<.8)x=x>.5?.71+Math.random()*.26:.04+Math.random()*.25;
+ let r=splash?.007+Math.random()**1.5*.047:.005+Math.random()**2*.024;
+ lensDrops.push({x,y,mud,r,dx:(Math.random()-.5)*.05,dy:splash?.12+Math.random()*.49:0,age:0,life:mud?5+Math.random()*3:1.9+Math.random()*4,shape:(mud?1.1:0)+Math.random()*.96});
+ if(lensDrops.length>294)lensDrops.shift()
+}
+function renderRide(h){
+ coats[selected]=record.coat;
+ if(!helmetActive()){p.splash=0;renderer.render(world,camera);return}
+ if(wx.rain>0){
+  lensEmit+=h*wx.rain*(24+abs(p.v)*1.75);
+  while(lensEmit>=1){addDroplet();lensEmit--}
+ }
+ if(p.splash>0){
+  for(let j=0;j<p.splash*27;j++)addDroplet(true);
+  p.splash=0
+ }
+ if(!lensDrops.length){renderer.render(world,camera);return}
+ if(!lensBuffer)prepareLens();
+ let w=renderer.domElement.width,hg=renderer.domElement.height;
+ lensBuffer.setSize(w,hg);dropShader.uniforms.resolution.value.set(w,hg);dropShader.uniforms.tilt.value=p.lean;
+ let pos=dropGeometry.attributes.position,shape=dropGeometry.attributes.form;
+ for(let i=lensDrops.length-1;i>=0;i--){
+  let a=lensDrops[i];a.age+=h*(a.mud?1+wx.rain:1);
+  let flow=a.mud?0:(.007+(a.r>.015?.124:0))*(.42+.38*sin(a.age*6+19*a.shape))+.00067*abs(p.v);
+  a.dy*=exp(-h*6.8);a.x+=h*(a.dx*(a.mud?.1:1)-p.lean*flow);a.y+=h*(a.dy-flow);
+  if(a.age>=a.life||a.y<-.04){lensDrops.splice(i,1);continue}
+ }
+ for(let i=0;i<lensDrops.length;i++){
+  let a=lensDrops[i];
+  pos.setXYZ(i,a.x,a.y,max(2,a.r*hg));shape.setXYZ(i,.89*smooth(a.life,a.life-.75,a.age),a.mud?0:smooth(.009,.027,a.r),a.shape)
+ }
+ dropGeometry.setDrawRange(0,lensDrops.length);pos.needsUpdate=shape.needsUpdate=true;
+ renderer.setRenderTarget(lensBuffer);renderer.render(world,camera);
+ renderer.setRenderTarget(null);renderer.render(lensWorld,lensCam)
+}
+
+
+// 僅在主畫面設定天候。騎乘中保留天候讀值與獨立車燈控制。
+function weatherLabel(id){return ['sun','rain','mud','night'][id]}
+function profileCard(c,id){
+ let g=c.getContext('2d'),night=id===3,rain=id===1,mud=id===2;
+ let seed=65071;
+ const rand=()=>{seed=(Math.imul(seed,1664525)+1013904223)>>>0;return seed/4294967296};
+ function polygon(vertices,col){g.fillStyle=col;g.beginPath();for(let a of vertices)g.lineTo(...a);g.closePath();g.fill()}
+ function line(x,y,u,v,color,width=1){g.strokeStyle=color;g.lineWidth=width;g.beginPath();g.moveTo(x,y);g.lineTo(u,v);g.stroke()}
+ function fill(x,y,a,b,color){g.fillStyle=color;g.beginPath();g.ellipse(x,y,a,b,0,0,TAU);g.fill()}
+ const gradient=g.createLinearGradient(0,0,0,146);gradient.addColorStop(0,['#71bacd','#455e6b','#799c9e','#101d36'][id]);gradient.addColorStop(1,['#ffe4a5','#adbdc2','#f3d49d','#294967'][id]);g.fillStyle=gradient;g.fillRect(0,0,432,172);
+ if(night)for(let j=0;j<55;j++)fill(rand()*432,rand()*78,1,1,'#b2c9e2');
+ if(!rain){fill(314,41,night?18:26,night?18:26,night?'#e9fbf2':'#fff6cc');if(night)fill(305,35,18,18,'#152741')}
+ for(let row=0;row<3;row++){
+  let poly=[[0,147]];
+  for(let i=0;i<=24;i++)poly.push([i*18,67+row*19+sin(i*.65+row*2)*16+rand()*14]);
+  polygon([...poly,[432,147]],night?['#354861','#283947','#1a2e36'][row]:rain?['#778f9c','#516977','#324951'][row]:['#97ac8b','#67845e','#365743'][row])
+ }
+ g.fillStyle=night?'#101b20':rain?'#233c38':'#405333';g.fillRect(0,114,432,58);
+ let sides=[];
+ for(let n=0;n<2;n++){
+  let poly=[];
+  for(let j=0;j<=33;j++){
+   let x=j/33;poly.push([224+25*sin(5*x)+(2*n-1)*(5+114*x*x),107+66*x])
+  }
+  sides.push(poly)
+ }
+ polygon([...sides[0],...sides[1].reverse()],night?'#776142':rain?'#766250':mud?'#704428':'#c07c45');
+ for(let side of [-1,1])for(let k=0;k<11;k++){
+  let d=rand(),x=216+side*(64+180*d),y=107+68*d,h=34+rand()*65+d*53;
+  line(x,y,x+7,y-h,'#302c25',3+8*d);
+  let r=23+29*d;
+  polygon([[x-r,y-h+2],[x-r*.56,y-h-r*.74],[x+7,y-h-r],[x+r,y-h-.62*r],[x+r*.81,y-h+.32*r],[x-4,y-h+.51*r]],night?'#101e26':rain?'#1b3539':pickTone(k));
+ }
+ function pickTone(k){return ['#2b4638','#325435','#637735'][k%3]}
+ if(rain||mud){
+  fill(209,151,51,7,rain?'#93aaae':'#c0905c');fill(237,133,24,3,'#b5b5a2');line(185,150,214,150,'#ecf2d999',2)
+ }
+ if(rain)for(let i=0;i<110;i++){let x=rand()*438,y=rand()*170;line(x,y,x-7,y+19,'#d3f3ff55',1.7)}
+ if(night){
+  let light=g.createLinearGradient(0,117,0,172);light.addColorStop(0,'#fcd78300');light.addColorStop(1,'#ffd78acf');
+  polygon([[101,110],[340,119],[258,172],[129,172]],light)
+ }
+}
+function weatherPanel(){
+ if(mode!=='garage')return;
+ let id=wx.id,levels=setupRain.slice();
+ let body='<div id="forecasts">'+climateNames.map((s,i)=>'<button data-sky="'+i+'"><canvas width="432" height="172"></canvas><span>'+icon(weatherLabel(i))+s+'<b>✓</b></span></button>').join('')+
+  '</div><div class="rangeRow"><label for="amount">雨量</label><input type="range" step="5" id="amount"><output id="rainValue"></output></div>'+
+  '<div id="wxStats"></div><p id="wxDesc"></p><small>開始騎乘後天氣與雨量固定，途中可按 L 開關車燈。</small>';
+ showBox('騎乘環境',body,'套用天候',()=>{
+  if(mode!=='garage')return;
+  let change=wx.id!==id||wx.rain!==levels[id];
+  if(change){
+   setupRain[id]=levels[id];wx=climateFor(id,levels[id]);beamOn=wx.night||wx.id===1;
+   weatherUI();benchMeter(models[selected]);lastChoice=-1
+  }
+  hideBox()
+ });
+ const amt=$('amount');
+ function repaint(){
+  let sample=climateFor(id,levels[id]),r=sample.rain;
+  for(let [i,btn]of Array.from($('forecasts').children).entries())btn.setAttribute('aria-pressed',i===id);
+  amt.disabled=id===0||id===2;amt.min=id===1?'10':'0';amt.max='100';amt.value=round(100*r);
+  $('rainValue').textContent=round(100*r)+'%';
+  $('wxStats').innerHTML='<span>紅土抓地 <b>'+round((1-.245*sample.film-.092*sample.mire*.74)*100)+'%</b></span><span>泥坑中心 <b>'+round(12.4+sample.level*16.9)+' cm</b></span><span>車轍加深 <b>'+round(sample.groove*1000)+' mm</b></span>';
+  $('wxDesc').textContent=['路面乾爽，適合以穩定油門練習孤輪。','雨量越大，積水越深。濕滑的胎痕會拉扯車頭。','雨停後泥土仍然鬆軟，重複碾壓會加深車轍。','使用車燈循跡。可調整雨量，體驗雨夜林道。'][id]
+ }
+ Array.from($('forecasts').children).forEach((btn,i)=>{profileCard(btn.querySelector('canvas'),i);btn.onclick=()=>{id=i;repaint()}});
+ amt.oninput=()=>{levels[id]=Number(amt.value)/100;repaint()};repaint()
+}
+function weatherText(w){
+ return w.name+(w.rain?' '+round(100*w.rain)+'%':'')
+}
+function weatherUI(){
+ $('weatherSelect').innerHTML=icon(weatherLabel(wx.id))+'<span>'+weatherText(wx)+'</span>'+icon('down');
+ document.body.dataset.sky=weatherLabel(wx.id);
+ $('weatherReadout').innerHTML=icon(weatherLabel(wx.id))+'<span>'+weatherText(wx)+'</span>'+icon('lock');
+ $('weatherReadout').setAttribute('aria-label','本趟天氣固定為'+weatherText(wx));
+ $('beam').setAttribute('aria-pressed',beamOn);$('beam').title=beamOn?'關閉車燈 (L)':'開啟車燈 (L)'
+}
+function modeHUD(){
+ let tilt=round(p.lift/degree),near=p.lift/ceilingAngle(),status=p.backTime?'後翻':near>.79?'收油 / Q':p.lift>.53?'穩住油門':'抬輪';
+ $('tiltLab').hidden=!p.activeLift&&!p.backTime;
+ if(!$('tiltLab').hidden){
+  $('tiltLab').classList.toggle('danger',near>.79||p.backTime>0);
+  $('wheelText').textContent=status;
+  $('angle').textContent=tilt+'°';$('metreLift').textContent=p.runDist.toFixed(1)+' m';
+  $('tiltNeedle').style.left=clamp(near)*100+'%'
+ }
+ const use=p.tireUse;
+ $('loadMeter').classList.toggle('limit',use>.88);
+ $('loadInk').style.transform='scaleX('+use+')';
+ $('loadLabel').textContent=p.air?'騰空':p.walk.active?'蹬退':abs(p.slip)>.113?'側滑 '+round(abs(p.slip)/degree)+'°':p.spinLoss>.35&&p.v>.9?'空轉':p.braking>.34&&p.v>.05?'煞車':'輪胎負荷';
+ $('soilLab').hidden=!(wx.mire||p.depth>.01);
+ if(!$('soilLab').hidden){
+  $('soilLab').textContent=p.depth>.01?'涉水 '+round(p.depth*100)+' cm　抓地 '+round(p.traction*100)+'%':'沾泥 '+round(record.coat*100)+'%　打滑 '+round(p.spinLoss*100)+'%'
+ }
+}
+function lightToggle(){beamOn=!beamOn;weatherUI();tell(beamOn?'車燈開啟':'車燈關閉',.96)}
+$('weatherSelect').onclick=weatherPanel;
+$('beam').onclick=lightToggle;
+$('wash').onclick=()=>{coats[selected]=0;dirtAmount.value=0;lastChoice=-1;$('wash').hidden=true};
+weatherUI()

@@ -1,0 +1,64 @@
+function mat(c){
+ if(c.isMaterial)return c;
+ if(!materials.has(c))materials.set(c,new T.MeshPhongMaterial({color:c,flatShading:true,shininess:32,specular:[steel,chrome,gold].includes(c)?0x777777:0x161616}));
+ return materials.get(c)
+}
+function put(p,obj,x=0,y=0,z=0){p.add(obj);obj.position.set(x,y,z);return obj}
+function group(p,x,y,z){return put(p,new T.Group(),x,y,z)}
+function mesh(p,g,c,x,y,z){return put(p,new T.Mesh(g,mat(c)),x,y,z)}
+function box(p,c,x,y,z,w,h,d,rx=0,ry=0,rz=0){
+ let o=mesh(p,boxGeo,c,x,y,z);o.scale.set(w,h,d);o.rotation.set(rx,ry,rz);return o
+}
+function blob(p,c,x,y,z,w,h,d){let o=mesh(p,blobGeo,c,x,y,z);o.scale.set(w,h,d);return o}
+function cylGeo(n,t=1){let id=n+':'+t;if(!geos.has(id))geos.set(id,new T.CylinderGeometry(t,1,1,n));return geos.get(id)}
+function rod(p,c,a,b,r,r2=r,n=8){
+ const v=V(...b).sub(V(...a)),o=mesh(p,cylGeo(n,r2/r),c);
+ o.position.copy(v).multiplyScalar(.5).add(V(...a));o.scale.set(r,v.length(),r);o.quaternion.setFromUnitVectors(V(0,1,0),v.normalize());return o
+}
+function pipe(p,c,points,r,n=8){for(let i=1;i<points.length;i++)rod(p,c,points[i-1],points[i],r,r,n)}
+function ring(p,c,x,y,z,r,t,n=32){
+ let id='t'+[r,t,n];if(!geos.has(id))geos.set(id,new T.TorusGeometry(r,t,8,n));
+ let o=mesh(p,geos.get(id),c,x,y,z);o.rotation.y=PI/2;return o
+}
+function axle(p,c,x,y,z,r,w,n=16){return rod(p,c,[x-w/2,y,z],[x+w/2,y,z],r,r,n)}
+function texture(c){let t=new T.CanvasTexture(c);t.colorSpace=T.SRGBColorSpace;t.anisotropy=4;return t}
+function label(p,text,color,x,y,z,w,h,side=1,tilt=0,bg='',font='italic 900 85px Arial'){
+ let cn=canvas(512,128),g=cn.getContext('2d');
+ if(bg){g.fillStyle=bg;g.fillRect(0,0,512,128)}
+ g.font=font;g.fillStyle=color;g.textAlign='center';g.textBaseline='middle';
+ g.scale(462/g.measureText(text).width,1.15);g.fillText(text,256*g.measureText(text).width/462,60);
+ let o=mesh(p,new T.PlaneGeometry(w,h),new T.MeshBasicMaterial({map:texture(cn),transparent:true,depthWrite:false,side:T.DoubleSide}),x,y,z);
+ o.rotation.order='YXZ';o.rotation.y=side*PI/2;o.rotation.z=tilt;return o
+}
+// 以車側剖面擠出整流罩，橫向為 X，向前為 -Z
+function fair(p,c,pts,w,center=0,bevel=.012){
+ let sh=new T.Shape();pts.forEach(([f,y],i)=>i?sh.lineTo(f,y):sh.moveTo(f,y));sh.closePath();
+ let geo=new T.ExtrudeGeometry(sh,{depth:w,bevelEnabled:!!bevel,bevelSegments:1,steps:1,bevelSize:bevel,bevelThickness:bevel});
+ let o=mesh(p,geo,c,center-w/2,0,0);o.rotation.y=PI/2;return o
+}
+// 把沒有相對運動的幾何合併，保留輪組和懸吊的獨立節點
+const solid=new T.MeshPhongMaterial({vertexColors:true,flatShading:true,specular:0x202020,shininess:38});
+function bake(parent){
+ let xyz=[],color=[],remove=[];
+ for(let o of parent.children)if(o.isMesh&&!o.material.map&&o.material.type==='MeshPhongMaterial'&&!o.material.vertexColors&&!o.material.transparent){
+  o.updateMatrix();let g=o.geometry,v=V(),a=g.attributes.position,idx=g.index,c=o.material.color;
+  for(let i=0;i<(idx?idx.count:a.count);i++){v.fromBufferAttribute(a,idx?idx.getX(i):i).applyMatrix4(o.matrix);xyz.push(v.x,v.y,v.z);color.push(c.r,c.g,c.b)}
+  remove.push(o)
+ }
+ if(!remove.length)return;
+ parent.remove(...remove);mesh(parent,geoData(xyz,color),solid)
+}
+function geoData(xyz,color,uv,deferNormals=false){
+ let geo=new T.BufferGeometry();
+ for(let [id,values,size] of [['position',xyz,3],['color',color,3],['uv',uv,2]])if(values)geo.setAttribute(id,new T.Float32BufferAttribute(values,size));
+ if(!deferNormals)geo.computeVertexNormals();return geo
+}
+function shadowTex(){
+ let c=canvas(128,128),g=c.getContext('2d'),f=g.createRadialGradient(64,64,0,64,64,64);
+ f.addColorStop(0,'#090b0df0');f.addColorStop(.58,'#090b0d9a');f.addColorStop(1,'#090b0d00');g.fillStyle=f;g.fillRect(0,0,128,128);return texture(c)
+}
+const shadeTexture=shadowTex();
+function shadow(p,x,z,w,d,alpha){
+ let m=new T.MeshBasicMaterial({map:shadeTexture,transparent:true,opacity:alpha,depthWrite:false});
+ let o=mesh(p,new T.PlaneGeometry(w,d),m,x,.003,z);o.rotation.x=-PI/2;return o
+}

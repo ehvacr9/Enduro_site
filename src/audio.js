@@ -1,0 +1,473 @@
+function voiceFor(s){return voices[s.code]}
+function cadence(s){return voiceFor(s).kind==='single'?120:60}
+function motorConfig(s){
+ const {code,idle,rev,curve,peakNm,kw,cut,drag,spool,response,shiftAt}=s;
+ return {code,idle,rev,curve,peakNm,kw,cut,drag,spool,response,shiftAt,voice:voiceFor(s)}
+}
+function soundLinks(s){
+ const v=voiceFor(s),labels=v.labels;
+ const link=(url,title)=>'<a target="_blank" rel="noopener noreferrer" href="'+url.replaceAll('&','&amp;')+'">'+title+' ↗</a>';
+ const video=(id,label)=>link('https://www.youtube.com/watch?v='+id,label);
+ return video(v.film,labels[0])+(v.second?video(v.second,labels[1]):'')+(v.manual?link(v.manual,'怠速資料'):'')
+}
+
+
+// 每一個取樣點積分曲軸相位。車庫的輸入序列和道路的即時狀態共用同一顆合成器。
+// 此類別也會用 toString 送入 AudioWorklet，除 engineNm 與 mix 外不依賴視窗全域物件。
+class PressureMotor{
+ constructor(sr){
+  this.rate=sr;this.dt=1/sr;this.id=null;this.seed=137903;
+  this.pipe=new Float32Array(32768);this.rooms=new Float32Array(32768);
+  this.rings=Array.from({length:5},()=>new Float64Array(5));
+  this.samples=0;this.fires=0;this.changeCount=0;this.popCount=0;this.lastL=this.lastR=0;
+ }
+ noise(){this.seed=(Math.imul(this.seed,1664525)+1013904223)>>>0;return this.seed/2147483648-1}
+ init(s){
+  this.s=s;this.id=s.code;this.v=s.voice;this.two=this.v.kind==='two';this.dual=this.v.kind==='boxer';
+  this.bandCount=this.v.shell?5:4;
+  this.div=this.two||this.dual?60:120;this.rpm=this.goal=s.idle;
+  this.pipe.fill(0);this.rooms.fill(0);for(let band of this.rings)band.fill(0);
+  this.offset=0;this.phase=.925;this.bank=1;this.lag=0;this.samples=0;this.fires=0;this.popCount=0;this.changeCount=0;
+  this.load=this.thr=this.targetThr=this.slope=this.street=this.helmet=this.near=this.engineBrake=0;
+  this.drive=this.flow=this.jitter=this.hush=this.rf=this.wind=this.metal=0;
+  this.catch=this.crack=this.bite=this.clack=this.blip=this.quick=this.breath=0;
+  this.pending=0;this.delay=0;this.cut=0;this.gap=0;this.armed=0;
+  this.jerk=this.press=this.rustle=this.dc=this.helmetLow=0;
+  this.cylinder=this.mist=this.block=this.tickTail=this.rumb=this.rumb2=this.drift=this.thud=0;
+  this.carb=['DR-Z','XR','VR','YZ125','DT125','XR650L'].includes(s.code);
+  this.bridgeL=this.lastL;this.bridgeR=this.lastR;this.fade=0;this.prevShift=0;
+  const d=this.dt,hz=f=>1-Math.exp(-6.2831853*f*d),fall=t=>Math.exp(-d/t);
+  this.k={rpm:1-fall(.011),change:1-fall(.0065),thr:1-fall(.013),load:1-fall(.024),mic:1-fall(.085),
+   transient:fall(.052),reopen:fall(.038),release:fall(.127),fire:fall(this.two?.00122:.00238),puff:fall(.0062),
+   tap:fall(.00148),mist:hz(890),rumble:hz(this.v.bass*1.8),block:hz(3260),fast:hz(6800),mid:hz(1940),slow:hz(360),dc:hz(25),helmet:hz(1820),
+   decr:fall(.0034),tick:fall(.012),thud:fall(.008),spark:fall(.0114),intake:fall(.0049),tail:fall(.024)};
+  this.exhaustHP=hz(this.v.shell?.cutoff||25);this.residual=0;
+  this.echo=Math.round(s.voice.ms*.001*this.rate);
+  this.reflectA=Math.round(this.rate*.0239);this.reflectB=Math.round(this.rate*.0347);
+ }
+ setup(m){
+  if(m.reset||!this.id||this.id!==m.s.code)this.init(m.s);
+  this.play=m.track||null;this.start=m.offset||0;this.cursor=0;this.prevShift=0;
+  if(this.play){this.readDemo(true);this.rpm=this.goal;this.thr=this.targetThr;return}
+  this.update(m)
+ }
+ update(m){
+  this.goal=m.rpm;this.targetThr=m.throttle;this.street=m.load;
+  this.slope=m.coast;this.helmet=m.helmet?1:0;
+  if(m.shift)this.gearChange(m.shift.up,m.shift.seconds)
+ }
+ gearChange(up,seconds){
+  this.changeCount++;this.cut=this.gap=seconds;this.up=up;this.blip=up?0:.34;
+  this.clack=up?.57:.38;this.pending=0;this.delay=0;this.armed=0
+ }
+ readDemo(first){
+  const index=Math.min(this.play.length/6-1,(this.start+Math.floor(this.cursor*120/this.rate)));
+  const j=index*6,track=this.play;
+  this.goal=track[j];this.targetThr=track[j+1];this.street=track[j+2];this.slope=track[j+3];
+  if(track[j+4]>0&&!this.prevShift)this.gearChange(true,this.s.cut*.001);
+  this.prevShift=track[j+4];
+  if(first)this.helmet=0
+ }
+ tune(){
+  const s=this.s,v=this.v,dt=this.dt,boost=this.rpm/s.rev;
+  const torque=engineNm(s,this.rpm);
+  this.nm=torque/s.peakNm;this.kw=torque*this.rpm/(9550*s.kw);
+  // 排氣閥開啟區隨引擎及轉速帶而異。氣缸充填率主要跟扭力，進氣流量則跟功率。
+  const band=1/(1+Math.exp(-(boost-v.band)*(this.two?25:13)));
+  this.power=band*(.32+.68*this.kw);
+  const lo=1-boost,t=this.samples*dt;
+  this.waver=.64*Math.sin(t*10.51)+.36*Math.sin(t*24.81+.69);
+  this.unsteady=v.unstable*(.05+lo*lo);
+  this.pressureK=1-Math.exp(-dt*6.2831853*v.lp*(.67+.36*this.load+.43*this.power));
+  this.lag=Math.round(this.echo*(1-.058*boost-.028*this.load));
+  this.fireSpeed=(1+this.jitter+this.waver*this.unsteady*.28)*dt/this.div;
+  const heat=1+.077*boost+.029*this.load+.004*this.bank;
+  for(let i=0;i<this.bandCount;i++){
+   const r=this.rings[i],f=(i===0?v.bass:i===1?v.mid:i===2?v.edge*(1+(this.two?.21:.1)*this.power):i===3?v.box:v.shell.hz)*heat;
+   const a=6.2831853*f*dt;
+   const lowBand=v.shell?1+(1-this.power)*(v.shell.sustain-1):1;
+   const dur=i===4?v.shell.decay:i===3?.0041:i===0?v.tail*.001*lowBand:i===1?v.tail*.000417*lowBand:v.tail*(this.two?.00025:.000119);
+   const damping=Math.exp(-dt*(1+.96*boost)/dur);
+   r[2]=Math.cos(a)*damping;r[3]=Math.sin(a)*damping;r[4]=f
+  }
+  // 收油須先在負載下蓄積熱量。短補油、切檔和限轉都不會誤觸連續放炮。
+  if(this.thr>.53&&this.kw>.43&&this.street>.33&&this.cut<=0)this.armed=1;
+  if(this.armed&&this.thr<.25){
+   this.armed=0;
+   if(this.cut<=0&&this.rpm>s.idle*1.7&&this.slope>.08){
+    this.hush=this.kw;
+    if(this.noise()<Math.min(.93,3.3*v.pop+.36*this.kw)-.47){
+     this.pending=this.noise()>.61&&v.pop>.18?2:1;
+     this.delay=.054+.028*this.noise()
+    }
+   }
+  }
+  if(this.targetThr>.4)this.pending=0;
+ }
+ render(l,r){
+  if(!this.id){l.fill(0);r.fill(0);return}
+  const s=this.s,v=this.v,k=this.k,dt=this.dt,two=this.two,dual=this.dual,pipe=this.pipe,room=this.rooms;
+  const sampleStep=120/this.rate,port=two?.67:dual?.39:.459;
+  for(let n=0;n<l.length;n++){
+   if(this.play){
+    if(Math.floor(this.cursor*sampleStep)!==Math.floor((this.cursor-1)*sampleStep))this.readDemo(false);
+    this.cursor++
+   }
+   const old=this.thr;
+   this.thr+=k.thr*(this.targetThr-old);
+   this.jerk=Math.min(1,this.jerk*k.transient+Math.max(0,this.thr-old)*2.35);
+   this.load+=k.load*(this.street-this.load);this.near+=k.mic*(this.helmet-this.near);
+   this.engineBrake+=k.load*(this.slope-this.engineBrake);
+   this.rpm+=(this.goal-this.rpm)*(this.cut>0?k.change:k.rpm);
+   if((this.samples++&31)===0)this.tune();
+   const boost=this.rpm/s.rev,lo=1-boost;
+   const throttle=Math.min(1,this.thr+this.blip),work=throttle*(.49+.51*this.load);
+   const fullness=.77*this.nm+.23*this.kw;
+   const breath=work*(.31+.69*fullness);
+   const coast=this.engineBrake;
+   let hit=0,suck=0;
+   if(this.cut>0){
+    this.cut-=dt;
+    if(this.cut<=0){this.catch=this.up?v.snap*this.thr:0;this.clack=.46;this.blip=0}
+   }
+   // 點火相位持續積分。水平對臥每轉交替，四行程單缸每兩轉一次。
+   const prev=this.phase;
+   this.phase+=this.rpm*this.fireSpeed;
+   if(this.phase>=1){
+    this.phase-=1;this.fires++;this.bank=dual?-this.bank:1;
+    this.jitter=this.unsteady*(1.29*this.noise()+this.drift)+this.noise()*(.002+.002*two);
+    const weak=two&&throttle<.18&&this.noise()>((v.weakGate??.19)+.33*boost);
+    this.drift=.67*this.drift+.33*this.noise();
+    const cycle=(1+(this.dual?.064:0)*this.bank)*(1+this.noise()*(.065+v.unstable*4.45*lo*lo)+.058*lo*this.waver);
+    const idle=.43-.19*boost;
+    hit=v.pressure*(idle+.76*breath+v.hit*this.jerk+.48*this.catch)*cycle;
+    if(weak)hit*=v.weakGain??.24;
+    if(coast>0)hit*=1-coast*(two?.39:.51);
+    if(two)hit*=.84+.31*this.power;
+    if(this.cut>0){
+     const end=this.cut/this.gap;
+     hit*=this.up?(end>.26?.024:1-end*3.7):.42+.29*(1-end)
+    }
+    if(boost>.992&&this.fires%3===1&&throttle>.8)hit*=.08;
+    this.drive=hit;this.flow=hit*(1+.21*this.noise());this.rf=hit;
+    this.thud=hit*(.8+.2*this.noise());this.cylinder=hit*(.86+.22*this.noise());
+    this.metal+=.42+.4*boost;
+    this.bite=hit*(.46+.61*boost+.38*this.power)
+   }
+   if(this.pending>0&&(this.delay-=dt)<=0){
+    this.popCount++;
+    const pop=v.pop*(.71+.48*this.noise())*(1+this.hush);
+    this.crack=pop;this.rf+=pop;this.thud+=pop;hit+=pop;
+    this.pending--;this.delay=.112+.047*this.noise()
+   }
+   if(prev<port&&this.phase>=port){
+    this.breath=(.09+throttle*(.44+.67*this.kw))*(this.cut>0?.48:1);
+    suck=this.breath*(.63+.24*this.load+.44*this.jerk);
+    this.metal+=two?.18:.48
+   }
+   if(!two&&prev<.792&&this.phase>=.792)this.metal+=.32;
+   this.thud*=k.thud;this.tickTail+=k.mid*(this.metal-this.tickTail);this.cylinder*=k.tick;this.metal*=k.tap;this.flow*=k.fire;this.bite*=k.decr;this.rf*=k.puff;this.breath*=k.intake;
+   this.crack*=k.spark;this.hush*=k.release;this.catch*=k.reopen;this.blip*=k.tail;this.clack*=k.puff;
+   const wn=this.noise();
+   this.wind+=k.slow*(wn-this.wind);this.rustle+=k.mid*(wn-this.rustle);this.quick+=k.fast*(wn-this.quick);
+   this.mist+=k.mist*(wn-this.mist);this.block+=k.block*(wn-this.block);
+   const turbulent=this.rustle-this.wind,high=this.quick-this.rustle;
+   const mist=this.mist-this.wind,clatter=this.block-this.rustle;
+   // 分離缸壓、膨脹室、消音器與吸氣箱。噪聲激發寬頻共振，保留各拍之間的空隙。
+   let chamber=0,box=0;
+   for(let j=0;j<this.bandCount;j++){
+    const band=this.rings[j];
+    const input=j===3?suck+turbulent*.19*this.breath:hit*(1+.125*wn)+wn*(this.flow*(j===2?.144:.055)+this.cylinder*(j===0?.029:.013));
+    const real=band[0]+input,imag=band[1];
+    const q=imag*band[2]+real*band[3];
+    band[0]=real*band[2]-imag*band[3];band[1]=q;
+    if(j===3)box=q;
+    // 附加的排氣管共鳴只在缸壓脈衝到來時受激。大單缸保留較長低尾音，兩台二行程按負載改變泛音。
+    else if(j===4)chamber+=q*v.shell.gain*(1+v.shell.rise*this.power);
+    else chamber+=q*(j===0?(two?.47-.19*this.power:dual?.95:.77):j===1?(two?.51+.27*this.power:.36+.065*boost):v.rasp*(.42+.51*boost+.55*this.power))
+   }
+   const a=this.phase,opening=Math.max(0,1-a/(two?.205:.148));
+   const compression=a<.148?1-opening:a<.43?(.43-a)/.282:0;
+   const pumping=this.drive*(opening-.343*compression);
+   const exhaustNoise=turbulent*(.025*work+.55*this.rf+1.34*this.crack+.094*this.hush)+high*(.125*this.bite+.4*this.crack);
+   // 缸頭氣流和機殼傳出的低頻衝擊，與排氣管的音調分離。
+   this.rumb+=k.rumble*(this.thud*(.9+1.1*wn)-this.rumb);
+   this.rumb2+=k.rumble*(this.rumb-this.rumb2);
+   const lowPulse=(this.rumb-this.rumb2)*(dual?1.48:two?.59:1.11);
+   const flutter=(this.carb?.105:.062)*this.drift*(1+coast);
+   const wave=(.608*chamber+.228*pumping+.138*this.flow+exhaustNoise+lowPulse+
+    mist*(this.cylinder*(.88+v.rasp)+.147*this.load+.27*this.hush))*(1+flutter);
+   this.press+=(wave-this.press)*this.pressureK;
+   const pos=this.offset,lag=this.lag;
+   const forward=pipe[(pos-lag)&32767],back=pipe[(pos-Math.round(lag*(two?1.65:1.31)))&32767];
+   const tail=this.press+forward*v.echo-back*(two?.153+.122*this.power:dual?-.085:.061);
+   pipe[pos]=tail;
+   const induction=v.air*(box*(.25+.24*work+.20*this.power)+turbulent*(.82*this.breath+.063*work+.148*this.jerk))*(1+.61*this.near);
+   const gearNoise=(turbulent*.69+high*.62)*this.clack;
+   // 進氣口朝上與小排量引擎的金屬聲，依吸氣量及騎士聽音位置改變。
+   const airRush=mist*(.17+.83*this.kw)*v.air*(.18+work*.97+this.jerk*.52);
+   const caseSound=this.tickTail*clatter*(.7+1.71*v.valves)+this.cylinder*high*v.rasp*.27;
+   const chamberNoise=(this.wind-this.mist)*(.06+.205*boost+.11*coast);
+   const mechanics=v.valves*(high*(.025+.255*this.metal+.072*boost+.11*coast)+turbulent*.23*this.metal)*(1+.42*this.near);
+   // 凸輪與曲軸在減速時仍在轉動，壓縮阻力依車輛本身的引擎煞車係數調整。
+   const braking=coast*s.drag*((opening-compression*.47)*.154+this.metal*.052+turbulent*.035);
+   const rec=tail*(.98-.22*boost)*(1-.23*this.near)+induction+mechanics+braking+.19*gearNoise+
+    caseSound*(.55+.59*this.near)+airRush*(.86+.55*this.near)+chamberNoise;
+
+   this.dc+=this.exhaustHP*(rec-this.dc);let dry=rec-this.dc;
+   // 以排氣出口與小容積消音器的低頻衰減，控制低轉脈衝尾端的能量。
+   if(v.shell){
+    this.residual+=this.exhaustHP*(dry-this.residual);
+    dry-=this.residual*v.shell.rolloff
+   }
+   this.helmetLow+=k.helmet*(dry-this.helmetLow);
+   const pre=(dry+.52*this.near*(this.helmetLow-dry))*v.trim*(two?1-.108*this.power:1);
+   const mono=pre/(1+.16*pre*pre);
+   room[pos]=mono;
+   const pan=dual?this.bank*this.flow*.132:0;
+   this.fade=Math.min(1,this.fade+dt*91);
+   l[n]=this.lastL=this.bridgeL*(1-this.fade)+this.fade*(mono+pan+room[(pos-this.reflectA)&32767]*.069);
+   r[n]=this.lastR=this.bridgeR*(1-this.fade)+this.fade*(mono-pan+room[(pos-this.reflectB)&32767]*.065);
+   this.offset=(pos+1)&32767
+  }
+ }
+}
+
+
+// 試聽台用與騎乘相同的 120 Hz、扭力曲線、檔位、傳動損耗與換檔點。
+// 兩次升檔的斷油與轉速落點各自計算，三檔加速後收油、分離離合器。
+const demoNames=['怠速','補油','一檔','二檔','三檔','收油'],demoCache=new Map();
+function buildDemo(s){
+ if(demoCache.has(s))return demoCache.get(s);
+ const h=1/120,tape=[],marks=[],rpmOf=v=>v*s.rev/s.road[0];
+ let rpm=s.idle,throttle=0,v=0,gear=1;
+ function mark(i){marks[i]=tape.length/6}
+ function frame(goal,t,load,coast,cut=0,rate=s.spool){
+  throttle=approach(throttle,t,t>throttle?s.response:14+.32*s.response,h);
+  rpm=approach(rpm,clamp(goal,s.idle,s.rev),rate,h);
+  tape.push(rpm,meteredThrottle(s,throttle,rpm),load,coast,cut,gear)
+ }
+ mark(0);for(let i=0;i<170;i++)frame(s.idle,0,0,0);
+ mark(1);
+ for(let i=0;i<228;i++){
+  const t=i*h,open=t<.216?.56:t>.63&&t<.94?.78:0;
+  const ratio=engineNm(s,rpm)/s.peakNm;
+  const target=open?mix(s.idle,s.rev,(.62+.32*ratio)*open):s.idle;
+  frame(target,open,.09,open?0:.56*smooth(s.idle*1.2,s.rev*.5,rpm),0,open?.52*s.spool:2.25+s.drag*.92+.082*s.spool)
+ }
+ mark(2);
+ // 測功滾輪給予額外慣性，讓高馬力車也聽得完第一檔。引擎扭力決定每一小段的爬升速度。
+ const peak=s.peakNm*s.eff*s.ratios[0]/(s.back*s.movingMass);
+ const roller=clamp(peak/s.road[0]*2.04,1.14,3.45);
+ v=s.road[0]*s.idle/s.rev;
+ for(let i=0;i<540&&rpmOf(v)<s.shiftAt;i++){
+  // 逐漸放開離合器。保留接合區的轉速上升，避免補滿油後長時間停在同一個音高。
+  const slip=1-smooth(s.idle,.92*s.shiftAt,rpmOf(v));
+  const target=rpmOf(v)+.55*slip*((s.launchRpm??s.clutch)-s.idle)*throttle;
+  frame(target,1,.83,0);
+  v+=h*engineNm(s,rpm)/s.peakNm*peak*meteredThrottle(s,throttle,rpm)/roller
+ }
+ const shifts=[];
+ for(let next=1;next<=2;next++){
+  for(let i=0;i<80&&rpm<s.shiftAt-20;i++)frame(s.shiftAt,1,.9,0);
+  const before=rpm,after=shiftLanding(s,next);
+  mark(next+2);gear=next+1;
+  for(let i=0;i<Math.ceil(.001*s.cut/h);i++)frame(after,1,.16,0,1,46);
+  shifts.push({before,after,drop:rpm});
+  const road=s.road[next],limit=next===1?s.shiftAt:mix(after,s.shiftAt,.92);
+  v=after*road/s.rev;
+  for(let i=0;i<600&&v*s.rev/road<limit;i++){
+   frame(v*s.rev/road,1,.89,0);
+   v+=h*engineNm(s,rpm)*s.eff*s.ratios[next]*meteredThrottle(s,throttle,rpm)/(s.back*s.movingMass*roller)
+  }
+ }
+ mark(5);
+ const exit=rpm,duration=1.31+.61/s.drag**.48;
+ for(let i=0;i<round(duration/h);i++){
+  const f=i*h/duration,connected=1-smooth(.58,.945,f);
+  const rpmNow=mix(s.idle,exit,(1-f)**(1.01+.34*s.drag)*connected);
+  frame(rpmNow,0,.03,connected,0,s.spool)
+ }
+ for(let i=0;i<104;i++)frame(s.idle,0,0,0);
+ const d={tape:new Float32Array(tape),marks,shifts,end:tape.length/6};
+ demoCache.set(s,d);return d
+}
+let auditionStart=0,auditionOffset=0,awaitDemo=false,listenFrom=0;
+function startListening(stage=0){
+ muted=false;const d=buildDemo(b);testTime=0;listenFrom=stage;
+ // 保留換檔或收油前幾拍，聽得到斷油落差，也讓高負載收油具備正確的排氣初始狀態。
+ auditionOffset=d.marks[stage]-(stage===3||stage===4?45:stage===5?36:0);
+ awaitDemo=true;startAudio();auditionFrame()
+}
+function stopListening(){if(mode==='garage'&&models[selected]){benchMeter(models[selected]);lastChoice=-1}awaitDemo=false;testTime=-1;soundSet()}
+function listenStage(stage=0){
+ if(testTime>=0&&stage===-1)stopListening();else startListening(max(0,stage))
+}
+function auditionFrame(){
+ if(testTime<0||!audio||!engineNode||muted||mode!=='garage')return;
+ const demo=buildDemo(b);
+ if(awaitDemo){
+  awaitDemo=false;auditionStart=audio.currentTime;
+  silenceWeather();sendEngine({s:motorConfig(b),track:demo.tape,offset:auditionOffset,reset:true});
+  lastMotor='';lastRide=null
+ }
+ // 由聲卡時鐘讀進度，顯示幀率不會改變補油或斷油時長。
+ testTime=max(0,audio.currentTime-auditionStart);
+ const f=floor(testTime*120)+auditionOffset;
+ if(f>=demo.end){stopListening();return}
+ const rpm=round(demo.tape[f*6]);
+ let stepID=0;
+ while(stepID+1<demo.marks.length&&demo.marks[stepID+1]<=f)stepID++;
+ const inGear=stepID>=2&&stepID<=4;
+ const cut=!!demo.tape[f*6+4],gear=demo.tape[f*6+5];
+ const coupled=inGear||(stepID===5&&rpm>b.idle*1.08);
+ const speed=coupled?round(3.6*b.road[gear-1]*(cut?demo.shifts[gear-2].after:rpm)/b.rev):0;
+ benchMeter(models[selected],rpm,coupled?gear:'N',speed,demo.tape[f*6+1],cut);
+ lastChoice=-1;
+ const desc=cut?(gear===2?'一升二':'二升三'):demoNames[stepID];
+ if($('listenRPM')){$('listenRPM').textContent=desc+'  '+rpm+' rpm';$('audition').style.setProperty('--pct',100*f/demo.end+'%')}
+ if(!$('modal').hidden&&$('soundReading')){
+  $('soundReading').textContent=desc+' · '+rpm.toLocaleString('en-US')+' rpm';
+  $('soundReading').title=inGear?'第 '+demo.tape[f*6+5]+' 檔':'';
+  demoNames.forEach((_,i)=>$('listen'+i).classList.toggle('playing',i===stepID));
+  const cursor=$('soundCursor');
+  if(cursor){cursor.style.display='';cursor.setAttribute('transform','translate('+(44+397*clamp((rpm-b.idle)/(b.rev-b.idle)))+' 0)')}
+ }
+}
+function voicePanel(s){
+ const v=voiceFor(s),d=buildDemo(s);
+ const landings=d.shifts.map(({after},i)=>'<span>'+['一升二','二升三'][i]+' <b>'+round(after).toLocaleString('en-US')+'</b> rpm</span>').join('');
+ return '<section id="soundPanel"><div class="soundTitle"><button id="fullDemo">'+icon('sound')+'試聽聲浪</button><b id="soundReading">'+s.idle.toLocaleString('en-US')+' rpm · 怠速</b></div>'+
+ '<div class="listenBar">'+demoNames.map((n,i)=>'<button id="listen'+i+'" title="從'+n+'開始試聽">'+n+'</button>').join('')+'</div>'+
+ '<div class="soundData">'+landings+'<span>斷油 '+s.cut+' ms</span></div>'+
+ '<p>'+(['DT125','XR650L','EC300'].includes(s.code)?'怠速 '+v.labels[2]+' rpm。<br>':'')+v.labels[3]+'</p><div class="testLinks">'+soundLinks(s)+'</div></section>'
+}
+function wireVoicePanel(){
+ refreshDemo();
+ $('fullDemo').onclick=()=>listenStage(-1);
+ demoNames.forEach((_,i)=>$('listen'+i).onclick=()=>listenStage(i));
+ if(testTime>=0)auditionFrame()
+}
+function refreshDemo(){
+ if(!$('soundPanel'))return;
+ const live=testTime>=0;
+ $('fullDemo').innerHTML=icon(live?'pause':'sound')+(live?'停止試聽':'試聽聲浪');
+ if(!live){
+  $('soundReading').textContent=b.idle.toLocaleString('en-US')+' rpm · 怠速';
+  $('soundCursor').style.display='none';
+  demoNames.forEach((_,i)=>$('listen'+i).classList.remove('playing'))
+ }
+}
+
+
+let rainGain,rainFilter,scrubGain,scrubFilter;let audio,master,noiseBuffer,wind,air,engineNode,processor,engineIn,engineReady,idleTimer,testTime=-1;
+function soundSet(){
+ let preview=testTime>=0;refreshDemo();
+ document.querySelectorAll('.sound').forEach(el=>{el.innerHTML=icon(muted?'mute':'sound');el.title=muted?'開啟聲音 (B)':'關閉聲音 (B)';el.setAttribute('aria-pressed',!muted)});
+ $('audition').innerHTML=icon(preview?'pause':'sound')+(preview?'<span id="listenRPM">停止試聽</span>':'試聽聲浪');
+ $('audition').title=preview?'停止試聽':'試聽怠速、補油、一檔加速到三檔與收油';
+ if(audio){
+  clearTimeout(idleTimer);
+  if((mode==='ride'||preview)&&!muted){if(audio.state==='suspended')audio.resume().catch(()=>{})}
+  else idleTimer=setTimeout(()=>{if(audio&&(muted||mode!=='ride'&&testTime<0))audio.suspend().catch(()=>{})},190);
+  master.gain.cancelScheduledValues(audio.currentTime);
+  master.gain.setTargetAtTime((mode==='ride'||preview)&&!muted?.53:0,audio.currentTime,.025)
+ }
+}
+async function connectMotor(){
+ if(audio.audioWorklet&&window.AudioWorkletNode){
+  let uri;
+  try{
+   const source='const mix=(a,b,t)=>a+(b-a)*t;\n'+engineNm.toString()+'\n'+PressureMotor.toString()+'\nclass MotorWork extends AudioWorkletProcessor{constructor(){super();this.synth=new PressureMotor(sampleRate);this.port.onmessage=e=>e.data.s?this.synth.setup(e.data):this.synth.update(e.data)}process(ins,outs){this.synth.render(outs[0][0],outs[0][1]);return true}}registerProcessor("gh-engine",MotorWork)';
+   uri=URL.createObjectURL(new Blob([source],{type:'text/javascript'}));await audio.audioWorklet.addModule(uri);
+   engineNode=new AudioWorkletNode(audio,'gh-engine',{numberOfInputs:0,numberOfOutputs:1,outputChannelCount:[2]});
+   engineNode.connect(engineIn);return
+  }catch(err){console.info('使用本機音訊緩衝器',err.message)}finally{if(uri)URL.revokeObjectURL(uri)}
+ }
+ processor=new PressureMotor(audio.sampleRate);
+ engineNode=audio.createScriptProcessor(1024,0,2);
+ engineNode.onaudioprocess=e=>processor.render(e.outputBuffer.getChannelData(0),e.outputBuffer.getChannelData(1));
+ engineNode.connect(engineIn)
+}
+function startAudio(){
+ try{
+  if(!audio){
+   audio=new (window.AudioContext||window.webkitAudioContext)();
+   master=audio.createGain();master.gain.value=0;
+   let limit=audio.createDynamicsCompressor();limit.threshold.value=-13;limit.ratio.value=4.6;limit.attack.value=.006;limit.release.value=.135;
+   master.connect(limit).connect(audio.destination);
+   let drive=audio.createWaveShaper(),curve=new Float32Array(4096);
+   for(let i=0;i<curve.length;i++){let x=2*i/(curve.length-1)-1;curve[i]=Math.tanh((x+.064*x*x)*1.49)*.89}
+   drive.curve=curve;drive.oversample='2x';
+   let lowcut=audio.createBiquadFilter();lowcut.type='highpass';lowcut.frequency.value=29;
+   let pipe=audio.createBiquadFilter();pipe.type='peaking';pipe.frequency.value=208;pipe.Q.value=.91;pipe.gain.value=1.15;
+   let body=audio.createBiquadFilter();body.type='lowpass';body.frequency.value=7200;
+   engineIn=audio.createGain();engineIn.connect(lowcut).connect(drive).connect(pipe).connect(body).connect(master);
+   noiseBuffer=audio.createBuffer(1,audio.sampleRate*2,audio.sampleRate);
+   let array=noiseBuffer.getChannelData(0);for(let i=0;i<array.length;i++)array[i]=Math.random()*2-1;
+   wind=audio.createGain();wind.gain.value=0;air=audio.createBiquadFilter();air.type='bandpass';air.frequency.value=725;
+   let source=audio.createBufferSource();source.buffer=noiseBuffer;source.loop=true;source.connect(air).connect(wind).connect(master);
+   scrubGain=audio.createGain();scrubGain.gain.value=0;scrubFilter=audio.createBiquadFilter();scrubFilter.type='bandpass';scrubFilter.Q.value=1.1;
+   source.connect(scrubFilter).connect(scrubGain).connect(master);
+   rainFilter=audio.createBiquadFilter();rainFilter.type='lowpass';rainFilter.frequency.value=3810;
+   rainGain=audio.createGain();rainGain.gain.value=0;source.connect(rainFilter).connect(rainGain).connect(master);source.start();
+   engineReady=connectMotor()
+  }
+  audio.resume().catch(()=>{});lastRide=null;lastMotor='';soundSet()
+ }catch(e){muted=true;testTime=-1;soundSet();tell('音訊未啟用',2)}
+}
+let lastMotor='',lastRide=null;
+function silenceWeather(){
+ if(!audio)return;
+ for(const gain of [wind,scrubGain,rainGain]){
+  gain.gain.cancelScheduledValues(audio.currentTime);
+  gain.gain.setTargetAtTime(0,audio.currentTime,.012)
+ }
+}
+function sendEngine(state){
+ if(processor){if(state.s)processor.setup(state);else processor.update(state)}
+ else engineNode.port.postMessage(state)
+}
+function soundTick(){
+ if(!engineNode||!audio||muted||mode!=='ride'){p.gearEvent=null;return}
+ const now=audio.currentTime,road=p.surface,velocity=p.v;
+ const slope=sin(p.roadPitch),wheel=clamp(p.contactLoad||0);
+ const connected=!p.air&&!p.walk.hold;
+ const resistance=.37+.34*wheel+.65*slope+.34*p.depth+.14*wx.mire+.07*(p.gear-1);
+ const throttle=meteredThrottle(b,p.throttle,p.rpm);
+ const load=connected?clamp(resistance*(1-.67*p.spinLoss)*smooth(.01,.65,throttle),.035,1):.029;
+ const coast=connected?(1-throttle)*smooth(b.idle*1.1,b.rev*.51,p.rpm)*smooth(.4,2.7,p.v):0;
+ const shift=p.gearEvent||null;p.gearEvent=null;
+ const data={rpm:p.walk.hold?b.idle:p.rpm,throttle,load,coast,shift,helmet:firstView};
+ if(lastMotor!==b.code||p!==lastRide){data.s=motorConfig(b);data.reset=true;lastRide=p;lastMotor=b.code}
+ sendEngine(data);
+ rainGain.gain.setTargetAtTime(wx.rain*(firstView?.12:.092),now,.14);
+ rainFilter.frequency.setTargetAtTime(firstView?2340:3900,now,.18);
+ scrubFilter.frequency.setTargetAtTime([410,1240,630,2170,1670,2510][road]+380*(p.brush||0)*sin(now*27),now,.034);
+ scrubGain.gain.setTargetAtTime(clamp(abs(velocity)*.11)*([.014,.085,.079,.077,.086,.119][road]+.043*wx.mire+.097*(p.depth||0)+.11*(p.spinLoss||0)+.122*(p.scrub||0)+.12*(p.brakeSlip||0)+(p.brush||0)*(.162+.043*cos(now*37))),now,.048);
+ wind.gain.setTargetAtTime(abs(velocity)*.00345*(road===1?1.44:1),now,.068);
+ air.frequency.setTargetAtTime(355+abs(velocity)*32,now,.08)
+}
+$('audition').onclick=()=>listenStage(-1);
+document.querySelectorAll('.sound').forEach(e=>e.onclick=()=>{
+ muted=!muted;if(muted)testTime=-1;
+ if(!muted&&mode==='ride')startAudio();else soundSet()
+});
+soundSet();
+
+function hit(type,power=1){
+ if(!audio||muted)return;
+ const t=audio.currentTime,g=audio.createGain(),f=audio.createBiquadFilter(),s=audio.createBufferSource();
+ let [freq,dur,vol]=({sole:[385,.145,.62],trunk:[115,.36,3.7],wood:[232,.19,2.1],grass:[2360,.22,.48],water:[1450,.58,.83],land:[128,.24,1.4],grit:[2100,.1,.2],shift:[284,.08,.48],fall:[244,.57,1.1]})[type];
+ s.buffer=noiseBuffer;f.type='bandpass';f.frequency.setValueAtTime(freq,t);f.frequency.exponentialRampToValueAtTime(freq*.29,t+dur);
+ g.gain.setValueAtTime(.001,t);g.gain.exponentialRampToValueAtTime(max(.01,power*vol),t+.01);g.gain.exponentialRampToValueAtTime(.001,t+dur);
+ s.connect(f).connect(g).connect(master);s.start(t,Math.random());s.stop(t+dur+.02);
+ if(type==='trunk')hit('wood',power*.84)
+}
+function chime(finish=false){
+ if(!audio||muted)return;
+ (finish?[440,554,659,880]:[660,880]).forEach((hz,i)=>{
+  let o=audio.createOscillator(),g=audio.createGain(),t=audio.currentTime+i*.108;
+  o.frequency.value=hz;g.gain.setValueAtTime(.2,t);g.gain.exponentialRampToValueAtTime(.001,t+.31);o.connect(g).connect(master);o.start(t);o.stop(t+.33)
+ })
+}

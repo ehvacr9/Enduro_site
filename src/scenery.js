@@ -1,0 +1,874 @@
+function groundMap(){
+ let cn=canvas(768,1536),g=cn.getContext('2d');
+ g.fillStyle='#f5eee3';g.fillRect(0,0,768,1536);
+ for(let j=0;j<5500;j++){
+  let x=rand()*768,y=rand()*1536,r=range(1,6);
+  g.fillStyle=pick(['#71411c2a','#542d2224','#ffffff5b','#83593f35']);
+  g.beginPath();g.moveTo(x,y);g.lineTo(x+r,y+r*.45);g.lineTo(x+.46*r,y+r*1.44);g.fill()
+ }
+
+ let t=texture(cn);t.wrapS=t.wrapT=T.RepeatWrapping;return t
+}
+async function landTiles(){
+ const lod=new Uint8Array(rows*cols);
+ const litter=C(0x785535),whiteRock=C(0xbcbab1),red=C(0x995e3b),yellow=C(0xe1ac72),moss=C(0x607a38),bank=C(0x997039),grassy=C(0x455f33),mud=C(0x76462d),dirt=C(0xa59074);
+ for(let j=0;j<rows;j++)for(let i=0;i<cols;i++){
+  if(!i&&j%8===0)await paintLoading(22+round(27*j/rows),"鋪設紅土與碎石路面");
+  let pos=[],clr=[],uv=[],faces=[],shade=[];
+  // 林道保留 0.5 m 細節。離路較遠處使用 2 m 網格，邊界以相鄰低解析度的邊線收口。
+  const dense=(i,j)=>{
+   if(i<0||i>=cols||j<0||j>=rows)return false;
+   const id=j*cols+i;if(lod[id])return lod[id]===1;
+   for(let a=0;a<=64;a+=8)for(let b=0;b<=64;b+=8)if(D[i*64+a+(j*64+b)*N]<10.4){lod[id]=1;return true}
+   lod[id]=2;return false
+  };
+  const step=dense(i,j)?1:4,rowSize=64/step+1,west=!dense(i-1,j),east=!dense(i+1,j),north=!dense(i,j-1),south=!dense(i,j+1);
+  for(let v=0;v<=64;v+=step)for(let u=0;u<=64;u+=step){
+   let a=i*64+u,b=j*64+v,k=a+b*N,x=X0+a*.5,z=Z0+b*.5,h=H[k],dist=D[k],s=S[k],id=roadID(s),c=moss.clone();
+   if(step===1){
+    if(u===0&&west||u===64&&east){let f=v%4;if(f)h=mix(H[k-f*N],H[k+(4-f)*N],f/4)}
+    if(v===0&&north||v===64&&south){let f=u%4;if(f)h=mix(H[k-f],H[k+4-f],f/4)}
+   }
+   let canopy=0,light=range(.90,1.09)*(.94+.08*sin(x*.5+z*.44)+.052*cos(z*.91));
+   if(dist<10.5){
+    let cover=trailCover(s),dry=leafSlope(s),trail=single(s),edge=dist-width(s)+.155*sin(x*3+z*2.95)+.14*cover;
+    canopy=(.36+.48*cover+.24*dry)*(1-smooth(6.8,10.5,dist))*smooth(start+12,start+41,s)*(1-towerPad(x,z));
+    c.copy(red).lerp(yellow,.26+.18*sin(.039*s)+.09*trail);
+    if(trail>.32)c.lerp(mud,.23*trail*(1-smooth(.02,.49,dist)));
+    if(s<start+26)c.lerp(dirt,1-smooth(start+12,start+25,s));
+    for(let [from,to] of stones)if(s>from-3&&s<to+3)c.lerp(whiteRock,.57*smooth(from-3,from+1,s)*smooth(to+3,to-1,s));
+    if(!id&&segment(s)===5)c.lerp(mud,.71);
+    if(id===1)c.lerp(mud,.24);
+    if(id===11&&s>span(11,.65)||id===12&&s<span(12,.08))c.lerp(dirt,.42);
+    if(id===6||!id&&s>pin.base&&s<marks[60])c.lerp(yellow,.4);
+    if(!id&&s>=marks[114]&&s<marks[118]||id>=26){
+     const face=id===26?.8:id?0:kidsFace(s);
+     c.lerp(yellow,.27+.28*face);
+     c.lerp(mud,(.22+.17*face)*(1-smooth(.09,.5,dist)));
+     if(!id&&s>marks[117])c.lerp(grassy,.82*smooth(.3,.9,dist)*patchZone(s,marks[117]+3,marks[118]-1,2))
+    }
+    if(id===10)c.lerp(grassy,smooth(.41,.93,dist)*.62);
+    if(!id&&s>finish-10)c.lerp(dirt,.84*smooth(finish-10,finish-4,s));
+    if(edge>-.38){
+     c.lerp(bank,smooth(-.38,.32,edge)*.86);
+     c.lerp(id===3||!id&&[3,4].includes(segment(s))?bank:moss,smooth(.04,1.1,edge)*.94);
+     c.lerp(grassy,smooth(1.4,6.5,edge)*.96)
+    }
+    if(dry>0)c.lerp(litter,dry*smooth(-.64,.21,edge)*.91);
+    if(cover>0)c.lerp(grassy,cover*smooth(-.12,.91,edge)*.68);
+    let lane=glassLane(s),rockFan=fan(s);
+    if(rockFan)c.lerp(yellow,.69*rockFan*(1-smooth(-.3,.7,edge)));
+    if(lane){
+     canopy*=1-lane*.86;
+     c.lerp(yellow,.86*lane);
+     c.lerp(grassy,lane*smooth(.24,.71,dist+.083*sin(s*.93)))
+    }
+    if(gorge(s)>.01)c.lerp(grassy,gorge(s)*smooth(.34,.94,dist)*.77)
+   }else c.copy(grassy);
+   shade.push(round(canopy*255));
+   if(dist>width(s)+1.04)c.lerp(litter,smooth(-.14,.34,litterField(x,z))*.79*smooth(1.04,2.35,dist-width(s)));if(dist>1){const pad=towerPad(x,z);if(pad>0)c.lerp(yellow,pad*.74)}c.multiplyScalar(light);clr.push(c.r,c.g,c.b);pos.push(x,h,z);uv.push(x/6,z/8);
+   if(u<64&&v<64){let r=v/step*rowSize+u/step;faces.push(r,r+rowSize,r+1,r+1,r+rowSize,r+rowSize+1)}
+  }
+  let geo=geoData(pos,clr,uv,true);geo.setIndex(faces);geo.setAttribute('cover',new T.BufferAttribute(new Uint8Array(shade),1,true));geo.computeVertexNormals();geo.computeBoundingSphere();
+  let patch=mesh(world,geo,trailMat);patch.receiveShadow=true;chunks.push(patch)
+ }
+}
+let trackMat;
+function rutTexture(){
+ let c=canvas(64,256),g=c.getContext('2d');
+ let grad=g.createLinearGradient(0,0,64,0);grad.addColorStop(0,'#39190800');grad.addColorStop(.32,'#361c124e');grad.addColorStop(.69,'#42251a4e');grad.addColorStop(1,'#3a221400');
+ g.fillStyle=grad;g.fillRect(0,0,64,256);
+ for(let i=0;i<16;i++){g.fillStyle='#2817115f';g.fillRect(21,i*16,23,4);g.fillRect(i%2?16:41,7+i*16,8,4)}
+ let t=texture(c);t.wrapT=T.RepeatWrapping;return t
+}
+// 在各林道起點恢復獨立的植被亂數序列，避免改動兒童坡連帶改變別段的樹幹與碎石。
+const terrainSeeds=[710307079,3621266125,3512814457,3212975251,3979505784,3746658011,3336773998,4122223812,4152664798,4292546926,3111594989,2287807456,3728221053,2103453510,189741222,1368518310,2573052330,3793725363,448223919,185263308,3142140735,2521062691,716449792,4120261143,4207882511,1147393045,3836995036,2297449696,4074537505,4057640500,4023771602];
+const mainForestSeeds=[710307079,76192671,3510376097,3911384415,2658552285,2880505007,286683801,778002779,2858050080,1372449274,209068138,3812516322,2860843558,1776449054,2053605259,1461517323,1328738381,2415724549,3553596196,2340514713,3258760919,1789189858,1476408561,3847740603,511654531,4011487085,2891263638,245786333,3538131308,2156056931,3089394373,2029036227,2149166403,2857455734,1646065229,1100642614,4090846992,3680807753,2183853640,2935281505,4163424697,3513045810,4249466086,3674595050,4089984184,2760844397,2466923326,3973515931,2561238284,4278586085,41369058,4183390855,3298467671,1581255103,1189338702,4172275166,2617290288,2452809361,2403025580,1521784537,372563130,2064757021,208713126,3658966127,856849221,3526682295,762613200,2964670339,2831513678,3604995973,1305380477,772117037,2173555618,1933706310,1792133795,3506207007,4236041576,857162133,35355092,4152014378,228863451,2759766579,4184356461,3150873444,98829392,1960454587,4054544461,2739595192,2448418658,2425366571,2734738255,3550662173,3944617124,64743276,4142094495,3787363161,3913081078,2241780902,1481066459,3701364745,2347499760,3307863302,4119426625,1004051626,3718195698,1328427548,116216867,382364881,1366749300,911922188,2966959194,3808963961,1128239702,3782289292,2409774992];
+function ground(A,B){
+ if(A<STRIDE&&Number.isInteger(A/34)&&A/34<mainForestSeeds.length)seed=mainForestSeeds[A/34];
+ else if(A===tracks[roadID(A)].from)seed=terrainSeeds[roadID(A)];
+ let detail=new Batch(),ruts=new Batch(),n=Math.ceil((B-A)*2.6);
+ for(let sign of [-1,1]){
+  let last;
+  for(let i=0;i<=n;i++){
+   let s=mix(A,B,i/n),space=gauge(s);
+   if(sign>0&&space<.065){last=null;continue}
+   let d=sign*space+rutOffset(s),r=.222+.036*cutStrength(s),a=xyz(s,d-r,.014),b=xyz(s,d+r,.014);
+   if(last){let [x,y,t]=last,c=C(0xffffff);
+    ruts.tri(x,y,a,c,[0,t/1.8,1,t/1.8,0,s/1.8]);ruts.tri(y,b,a,c,[1,t/1.8,1,s/1.8,0,s/1.8])
+   }
+   last=[a,b,s]
+  }
+ }
+ ruts.finish(trackMat);
+ for(let i=1;i<=n;i++){
+  let s=mix(A,B,i/n);
+
+
+  let count=gravel(s)?10:3;
+  if(s>start+16){
+   let dry=leafSlope(s),leaves=round((4+4*single(s)+10*dry)*(1-.94*glassLane(s)));
+   if(dry>.35&&rand()<.43){
+    let w=pick([-1,1]),a=range(.81,1.65),off=width(s)*w*a;
+    let fr=xyz(s,off,.014),to=xyz(s+range(.18,.64),off+range(-.34,.34),.009);
+    detail.log(fr,to,.014,.005,0x594134,3)
+   }
+   for(let j=0;j<leaves;j++){
+    let d=width(s)*pick([-1,1])*range(.65-.35*dry,1.57+.43*dry),[x,y,z]=xyz(s,d,.018),l=range(.04,.127);
+    let a=range(-1,1);
+    detail.tri([x-l,y,z-l*a],[x+.01,y+.024,z+.041],[x+l,y+.004,z+l*a],pick([0xb99061,0xa37752,0x865c38,0xd6b57f,0x6b4934,0x976643]))
+   }
+  }
+  for(let j=0;j<count;j++){
+   let d=range(-1,1)*width(s),p=xyz(s,d,.009),r=range(.02,gravel(s)?(roadID(s)===2?.21:.142):.075);
+   if(water(s,d)||glassLane(s)>.57&&j>0)continue;
+   let color=gravel(s)?pick([0x75746e,0xb9b3a5,0xe2ded2,0x93948a]):pick([0x906040,0xaa7f50,0x765239,0xe8b479,0x775131]);
+   if(fan(s)>.05)color=pick([0x99724d,0xaa8456,0xcda375,0x926640,0xdeba87]);
+   if(j<1||gravel(s)&&j<4)detail.rock(p,r,r*range(.2,.55),r*.83,color,rand()*3);
+   else detail.tri(p,[p[0]+r,p[1]+.016,p[2]+r],[p[0]-r,p[1]+.01,p[2]+r],color)
+  }
+ }
+ // 延續原林道每個水坑的亂數序列，以保留舊版沿線樹木位置。水面由天候系統產生。
+ for(let [s] of pools)if(s>=A&&s<B)for(let j=0;j<320;j++)rand();
+ let bed=detail.finish();if(bed&&bed.userData)bed.userData.bed=true
+}
+function skyWorld(){
+ world.background=C(0xfbe9c9);world.fog=new T.FogExp2(0xe4ebce,.0167);
+ let sky=new T.Mesh(new T.SphereGeometry(202,32,16),new T.ShaderMaterial({
+  side:T.BackSide,depthWrite:false,
+  vertexShader:'varying vec3 v;void main(){v=position;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',
+  fragmentShader:'varying vec3 v;void main(){vec3 d=normalize(v);float t=smoothstep(-.08,.62,d.y);vec3 c=mix(vec3(.99,.91,.75),vec3(.41,.72,.84),t);float a=distance(d,normalize(vec3(.47,.39,-.89)));c+=.19*exp(-a*5.)+.46*(1.-smoothstep(.057,.062,a));gl_FragColor=vec4(c,1.);}'
+ }));
+ world.add(sky);
+ horizon(sky);
+ return sky
+}
+
+
+// 樹根與倒木的關節各自貼合地表。圓截面、分叉與末端切面共用碰撞資料。
+function timberArt(){
+ for(let run of woodRuns){
+  let b=new Batch(),{type,strands,sign}=run;
+  for(let line of strands){
+   let prev;
+   for(let j=0;j<line.length;j++){
+    let a=line[j],q=line[min(j+1,line.length-1)],r=line[max(j-1,0)],ang=atan2(q.z-r.z,q.x-r.x);
+    let cross=(theta,k=1,cap=0)=>[a.x-sin(ang)*a.r*k*sin(theta)+cap*cos(ang),a.y+a.r*k*cos(theta),a.z+cos(ang)*a.r*k*sin(theta)+cap*sin(ang)];
+    let count=type?12:9,ring=[];
+    for(let i=0;i<count;i++)ring.push(cross(TAU*i/count,1+.045*sin(21*i+j*.31)));
+    if(prev)for(let i=0;i<count;i++){
+     let n=(i+1)%count,tint=type?[0x81502d,0x6d442a,0x533121,0x75523a,0x67412d,0x513021]:[0x8a623d,0x724c30,0x604129,0x825035,0x684129];
+     let color=type&&j<line.length*.42&&i%5===0?0x687438:tint[(i+floor(j/7))%tint.length];
+     b.tri(prev[i],prev[n],ring[i],color);b.tri(ring[i],prev[n],ring[n],color)
+    }
+    if(j===line.length-1||j===0)for(let i=0;i<count;i++){
+     let n=(i+1)%count;
+     b.tri([a.x,a.y,a.z],ring[i],ring[n],type?0xf1bd77:0x684629);
+     if(type){
+      let dir=j===0?-1:1;
+      for(let rad of [.47,.85]){
+       let f=(ii,k)=>cross(TAU*ii/count,k,dir*.002);
+       b.tri(f(i,rad),f(n,rad),f(i,rad+.08),0xb5733c);b.tri(f(n,rad),f(n,rad+.08),f(i,rad+.08),0xb5733c)
+      }
+     }
+    }
+    prev=ring;
+    if(type&&j>0&&j%8===1){
+     let v=[a.x,a.y,a.z],tip=[a.x+.069,a.y+a.r*1.2,a.z+.11];
+     b.log(v,tip,a.r*.34,.014,0x604029);
+     b.rock(tip,.02,.017,.023,0xc09662)
+    }
+   }
+  }
+  let a=strands[0][0];
+  if(!type){
+   // 一小段向上收尖的樹幹連接外露的板根。
+   let x=a.x,z=a.z,y=a.g;
+   let bot=[x,y-.36,z],top=[x+.26*sign,y+5.64,z+.31];
+   b.log(bot,top,.239,.107,0x56412e,8);trunk(bot,top,.239,.107);
+   b.rock(top,2.51,1.66,2.35,0x476128);
+   for(let j=0;j<6;j++){
+    let u=j*1.06,ex=x+.73*sin(u),ez=z+.77*cos(u);
+    b.log([x,y+.39,z],[ex,getHeight(ex,ez)-.037,ez],.126,.048,0x69442a,6)
+   }
+  }else{
+   b.rock([a.x,a.g+.05,a.z],.36,.28,.34,0x553521);
+   for(let i=0;i<6;i++){
+    let v=i*1.043,xx=a.x+.38*sin(v),zz=a.z+.38*cos(v);
+    b.log([a.x,a.y,a.z],[xx,getHeight(xx,zz)+.06,zz],.112,.017,0x543926,5)
+   }
+  }
+  b.finish().castShadow=true
+ }
+}
+// 合併的草葉使用頂點屬性保存根部，車輪掃過後在短時間內回彈。
+let brushMaterial=flat.clone();
+let brushPath=Array.from({length:6},()=>new T.Vector3(999,999,0)),lastBend=-1;
+brushMaterial.onBeforeCompile=shader=>{
+ canopyMaterial.onBeforeCompile(shader);
+ shader.uniforms.wheelTrail={value:brushPath};
+ shader.vertexShader='uniform vec3 wheelTrail[6];attribute float bladeFlex;\n'+shader.vertexShader.replace('#include <begin_vertex>',`
+ #include <begin_vertex>
+ vec2 spread=vec2(0.);
+ for(int i=0;i<6;i++){
+  vec2 q=position.xz-wheelTrail[i].xy;
+  float d=length(q);
+  float gain=(1.-smoothstep(.12,1.32,d))*wheelTrail[i].z;
+  spread+=q/max(.2,d)*gain;
+ }
+ float force=min(1.,length(spread));
+ transformed.xz+=bladeFlex*.71*spread/max(1.,length(spread));
+ transformed.y-=bladeFlex*.59*force;
+ `)
+};
+function bendBrush(){
+ let now=performance.now()*.001;
+ if(now-lastBend>.069){
+  for(let i=5;i>0;i--)brushPath[i].copy(brushPath[i-1]);
+  lastBend=now
+ }
+ brushPath[0].set(p.x+.61*sin(p.heading),p.z-.61*cos(p.heading),1);
+ for(let i=1;i<6;i++)brushPath[i].z=.58*(1-i/6);
+}
+function softMesh(batch){
+ let o=batch.finish(brushMaterial);if(!o)return;
+ let g=o.geometry,a=g.attributes.position,flex=new Float32Array(a.count);
+ for(let j=0;j<a.count;j++)flex[j]=clamp(a.getY(j)-getHeight(a.getX(j),a.getZ(j)),0,1.35);
+ g.setAttribute('bladeFlex',new T.BufferAttribute(flex,1));o.receiveShadow=true;o.castShadow=true
+}
+function foliageFloor(){
+ // 林道之外仍可騎乘。為遠處林冠建樹幹，保留林下通行空間。
+ for(let j=0;j<rows;j++)for(let i=0;i<cols;i++){
+  let far=new Batch();
+  for(let u=0;u<4;u++)for(let v=0;v<4;v++){
+   let x=X0+(i+(u+range(.17,.83))/4)*32,z=Z0+(j+(v+range(.17,.83))/4)*32;
+   if(x>-74&&x<-34&&z>1001&&z<1075){
+    const q=nearest(x,z,true);
+    if(glassLane(q.s)>.01&&q.d>0&&q.dist<22)continue
+   }
+   if(D[round((x-X0)*2)+round((z-Z0)*2)*N]<10.2||rand()<.24||towerPad(x,z)>.14)continue;
+   let y=getHeight(x,z),h=range(5.7,10),a=[x,y-.6,z],b=[x+range(-.7,.7),y+h,z+range(-.65,.65)],r=range(.18,.38);
+   far.log(a,b,r,.096,0x594332,6);trunk(a,b,r,.096);
+   far.rock(b,range(3.2,4.7),h*.37,range(3.4,4.6),pick([0x2e522d,0x436633,0x335435,0x6c8539,0x597338]),rand()*6);
+   if(litterField(x,z)>.08)for(let l=0;l<5;l++){
+    let px=x+range(-2,2),pz=z+range(-2,2),py=getHeight(px,pz)+.016;
+    far.tri([px-.11,py,pz],[px+.1,py+.02,pz-.05],[px,py,pz+.07],pick([0xab7935,0x985e28,0xb29a48]))
+   }
+  }
+  let o=far.finish(canopyMaterial);if(o)o.castShadow=true
+ }
+}
+
+
+// 遠景丘陵、林下底色與環境反光
+function horizon(sky){
+ for(let j=0;j<3;j++){
+  let ring=new Batch(),D=83+j*45;
+  function point(i,y){
+   let a=TAU*i/144,s=sin(a*3+j)+.51*sin(a*7-j*2)+.37*cos(a*15+j)+.17*sin(a*38+j);
+   return [D*sin(a),y?D*((j-1)*.087+.055+.057*s): -60,D*cos(a)]
+  }
+  for(let i=0;i<144;i++){
+   let a=point(i,1),b=point(i+1,1),c=point(i,0),d=point(i+1,0),t=C([0x87a494,0xa8bbb0,0xd3d9bd][j]);
+   ring.tri(a,b,c,t);ring.tri(b,d,c,t)
+  }
+  let o=ring.finish(new T.MeshBasicMaterial({side:T.DoubleSide,fog:false}));chunks.pop();sky.add(o)
+ }
+}
+const ripple={value:0},mirror=new T.PerspectiveCamera(),reflection=new T.WebGLRenderTarget(512,288,{depthBuffer:true}),
+ projection={value:new T.Matrix4()},reflectFactor={value:0},clipWater=new T.Plane(V(0,1,0),0);
+function reflectTrail(){
+ let closest=100,body;
+ for(let w of pools)if(abs(w[0]-p.s)<closest){closest=abs(w[0]-p.s);body=w}
+ reflectFactor.value=1-smooth(16,29,closest);
+ if(!reflectFactor.value)return;
+ let y=at(body[0]).y+.008+wx.level*.152;
+ let eye=camera.position.clone(),look=camera.getWorldDirection(V()),up=V(0,1,0).applyQuaternion(camera.quaternion);
+ if(eye.y<=y+.07){reflectFactor.value=0;return}
+ eye.y=2*y-eye.y;look.y*=-1;up.y*=-1;
+ mirror.position.copy(eye);mirror.up.copy(up);mirror.lookAt(eye.clone().add(look));
+ mirror.projectionMatrix.copy(camera.projectionMatrix);mirror.updateMatrixWorld();
+ projection.value.multiplyMatrices(mirror.projectionMatrix,mirror.matrixWorldInverse);
+ clipWater.constant=-y+.015;
+ renderer.clippingPlanes=[clipWater];renderer.setRenderTarget(reflection);renderer.shadowMap.autoUpdate=false;
+ liquid.visible=false;sky.position.copy(eye);
+ renderer.render(world,mirror);
+ sky.position.copy(camera.position);liquid.visible=true;renderer.shadowMap.autoUpdate=true;renderer.setRenderTarget(null);renderer.clippingPlanes=[]
+}
+function waterMat(){
+ let m=new T.MeshPhongMaterial({vertexColors:true,shininess:40,side:T.DoubleSide,transparent:true,opacity:.95});
+ m.onBeforeCompile=shader=>{
+  Object.assign(shader.uniforms,weatherUniform);shader.uniforms.clockTime=ripple;shader.uniforms.refMap={value:reflection.texture};shader.uniforms.refProj=projection;shader.uniforms.amount=reflectFactor;
+  shader.vertexShader='varying vec3 pond;\n'+shader.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\npond=position;');
+  shader.fragmentShader='varying vec3 pond;uniform float clockTime,night,rain,mud;uniform sampler2D refMap;uniform mat4 refProj;uniform float amount;\n'+shader.fragmentShader.replace('#include <opaque_fragment>',`
+   vec3 eye=normalize(cameraPosition-pond);
+   float swirl=sin(pond.x*5.+cos(pond.z*4.-clockTime))*2.+sin(pond.z*12.+clockTime);
+   float waves=sin(pond.z*19.+pond.x*3.+clockTime*1.7+swirl)+cos(pond.x*11.+clockTime*1.5+pond.z*27.+sin(pond.x*14.))*.39;
+   waves+=rain*(sin(pond.x*41.-clockTime*13.)+sin(pond.z*37.+clockTime*11.));
+   vec3 norm=normalize(vec3(.021*waves,1.,.016*cos(pond.z*21.+clockTime)));
+   vec3 ref=reflect(-eye,norm);
+   float sheen=pow(1.-abs(dot(eye,norm)),2.);
+   float skyEdge=smoothstep(.12,.28,ref.y+.135*sin(ref.x*21.+ref.z*10.)+.057*waves);
+   vec3 reflected=mix(vec3(.065,.108,.065),vec3(.72,.82,.76),skyEdge);
+   vec4 projected=refProj*vec4(pond,1.);
+   vec2 uv=projected.xy/projected.w*.5+.5+vec2(waves*.002,swirl*.002+waves*.009);
+   vec3 trees=texture2D(refMap,clamp(uv,vec2(.001),vec2(.999))).rgb;
+   reflected=mix(reflected*.53,trees,amount);
+   float flashes=smoothstep(1.31,1.39,waves)*smoothstep(.1,1.,sin(pond.x*7.+pond.z*1.77));
+   outgoingLight=mix(outgoingLight*vec3(.95,.82,.79),reflected*(1.-.69*night),.32+sheen*.53-mud*.084)+vec3(.33,.27,.19)*flashes*(1.-night*.89);
+   #include <opaque_fragment>
+  `)
+ };
+ return m
+}
+function followSun(){
+ let v=shadowLight.target.position,focus=camera.position.clone().add(V(sin(sightYaw)*8,-1.6,-cos(sightYaw)*8));
+ if(v.distanceToSquared(focus)>6.25||camReset||!renderer.shadowMap.enabled){
+  v.copy(focus);
+  shadowLight.position.copy(v).add(V(15,24,11));
+  shadowLight.target.updateMatrixWorld()
+ }
+ ripple.value=performance.now()*.001
+}
+
+
+function clearRoad(x,z,extra){let r=nearest(x,z,true);return r.dist>width(r.s)+extra}
+function forest(A,B){
+ let forest=new Batch(),small=new Batch();
+ function tree(x,y,z,h,k,near){
+  let t=pick([0x61584c,0x584938,0x454131,0x776352,0x615c51]),sx=range(-.18,.18)*h,sz=range(-.14,.14)*h;
+  let a=[x,y-1.16,z],b=[x+sx*.52,y+h*.48,z+sz*.48],c=[x+sx,y+h*.87,z+sz];
+  trunk(a,b,k*1.38,k*.73);trunk(b,c,k*.78,k*.32,2);forest.log(a,b,k*1.38,k*.73,t);forest.log(b,c,k*.78,k*.32,t);
+  let leaf=pick([0x527633,0x709337,0x486931,0x698632,0x496828,0x406032]);
+  forest.rock(c,h*.39,h*.259,h*.36,leaf,rand()*3);
+  for(let j=0;j<(near?3:1);j++){
+   let angle=j*2.3+sx*2,d=range(.15,.39)*h,v=[b[0]+d*cos(angle),y+h*range(.61,.89),b[2]+d*sin(angle)];
+   forest.log(b,v,k*.68,.043,t,4);forest.rock(v,h*.23,h*.169,h*.24,pick([leaf,0x769336,0x385c30,0x3b632d,0x839d3b]));
+   if(near)forest.log([x,y+.36,z],[x+cos(angle)*.81,y-.16,z+sin(angle)*.78],k*.8,.041,t)
+  }
+ }
+ function bamboo(x,y,z){
+  for(let j=0;j<5;j++){
+   let dx=range(-1,1),dz=range(-1,1),h=range(4.5,8.3),k=range(.043,.077),X=x+dx*.33,Z=z+dz*.33;
+   trunk([X,y-.52,Z],[X+dx*1.75,y+h,Z+dz*1.75],k,k*.6,1);
+   forest.log([X,y-.52,Z],[X+dx*1.75,y+h,Z+dz*1.75],k,k*.6,pick([0x839637,0x63772e,0x64742d,0x455f25]));
+   for(let n=1;n<8;n++){
+    let a=.112*n,P=X+dx*a*1.75,H=y+h*a,Q=Z+dz*a*1.75;
+    forest.log([P,H,Q],[P,H+.042,Q],k*1.09,k*1.09,0x344c22,4);
+    if(n>2)for(let t=0;t<5;t++){
+     let u=range(-1,1),v=range(-1,1);
+     forest.tri([P,H,Q],[P+u*.6+.1,H+.17,Q+v*.55],[P+u*1.33,H+range(-.44,.35),Q+v*1.31],pick([0x597324,0x86a139,0x3a571e]))
+    }
+   }
+  }
+ }
+ // 林下羽狀蕨。羽片從拱形中軸兩側向外張，末端向下垂。
+ function fern(x,y,z,h,facing){
+  registerBrush(x,z,.74*h,h,.38);
+  let base=range(0,TAU);
+  for(let j=0;j<5;j++){
+   let theta=j===0?facing+range(-.34,.34):base+j*2.4,dx=cos(theta),dz=sin(theta);
+   let L=h*range(.75,1.19),rise=range(.84,1.25),tint=pick([0x497927,0x456829,0x5a8c35,0x68953a,0x326039,0x78a436]);
+   let point=(u,v=0,bend=0)=>[x+L*(dx*u-dz*v),y+L*(rise*(2.37*u-1.87*u*u)-.04-bend),z+L*(dz*u+dx*v)];
+   let v=point(0),a=point(.29,-.016),b=point(.29,.016);
+   small.tri(v,a,b,0x8caa56);
+   for(let m=0;m<5;m++){
+    let t=.29+m*.125,n=t+.125,w=.19-.021*m,c=point(n,-.011),d=point(n,.011);
+    small.tri(a,b,c,tint);small.tri(c,b,d,tint);
+    for(let dir of [-1,1]){
+     let tip=point(t+range(.155,.215),dir*w,.043+.013*m);
+     small.tri(dir<0?a:b,dir<0?c:d,tip,dir<0?tint:C(tint).multiplyScalar(1.21))
+    }
+    a=c;b=d
+   }
+   small.tri(a,b,point(1.062,0,.026),tint)
+  }
+ }
+ // 闊葉叢的盾形葉身往外下垂，葉脈和兩側折面在林下仍可辨認。
+ function broadleaf(x,y,z,h){
+  registerBrush(x,z,h*.73,h*1.17,.51);
+  for(let j=0;j<4;j++){
+   let a=j*2.4+x,dx=cos(a),dz=sin(a),l=h*range(.73,1.23);
+   const pt=(u,v,dy)=>[x+l*(dx*u-dz*v),y+l*dy,z+l*(dz*u+dx*v)];
+   let root=pt(0,0,-.07),neck=pt(.33,0,1.02),mid=pt(.63,0,.978),tip=pt(1.01,0,.643);
+   let col=C(pick([0x215132,0x346238,0x376728,0x4b8035,0x2d6339]));
+   small.tri(root,pt(.37,.042,1.02),pt(.32,-.027,1.02),0x779841);
+   for(let side of [-1,1]){
+    let a=pt(.18,.167*side,.93),b=pt(.47,.3*side,.856),c=pt(.75,.192*side,.765);
+    small.tri(neck,a,b,col);small.tri(neck,b,mid,col.clone().multiplyScalar(1.29));small.tri(mid,b,c,col);
+    small.tri(mid,c,tip,col.clone().multiplyScalar(.86))
+   }
+   small.tri(neck,pt(.63,.021,.984),mid,0x90af61);small.tri(mid,pt(.63,.021,.984),tip,0x87ad65)
+  }
+ }
+ function saplings(x,y,z,h){
+  for(let j=0;j<3;j++){
+   let dx=range(-1,1),dz=range(-1,1),a=[x+dx*.34,y-.46,z+dz*.34],b=[x+dx*1.74,y+h*range(.7,1.12),z+dz*1.74];
+   forest.log(a,b,.072,.031,pick([0x605742,0x766952,0x594f38,0x5b534b]),5);trunk(a,b,.072,.031,1);
+   forest.rock(b,1.45,1,1.48,pick([0x537831,0x426429,0x618638]))
+  }
+ }
+ function bush(x,y,z,r){
+  registerBrush(x,z,r*.91,r*.96,.22+r*.42);
+  for(let i=0;i<8;i++){
+   let a=range(-PI,PI),h=range(.58,1.44)*r,dx=sin(a)*r,dz=cos(a)*r;
+   let low=[x,y-.072,z],v=[x+dx*.34,y+h*.77,z+dz*.34];
+   let top=[x+dx,y+h*.52,z+dz],q=[x+dx*.64,y+h*.85,z+dz*.64];
+   let c=C(pick([0x528233,0x618a3a,0x3d652b,0x618139,0x354e22,0x729336]));
+   for(let sign of [-1,1]){
+    let l=sign*r*.119,wing=[x+dx*.54+cos(a)*l,y+h*.717,z+dz*.54-sin(a)*l];
+    small.tri(low,v,wing,c);small.tri(v,q,wing,c);small.tri(wing,q,top,c);c.multiplyScalar(.78)
+   }
+  }
+ }
+ // 以細木與矮樹補上路肩和高樹林之間的空隙，讓坡側仍看得見下方林線。
+ function understorey(side){
+  let saved=seed;seed=(11577+round(A*23)+side*2753)>>>0;
+  for(let s=A;s<B;s+=range(2.5,5.25)){
+   if(s<start+30||!roadID(s)&&s>finish-24||leafSlope(s)>.77)continue;
+   let [x,y,z]=xyz(s,side*range(4.6,9.5));
+   if(glassLane(s)>.06&&side===1||!clearRoad(x,z,3.14)||towerPad(x,z)>.12)continue;
+   let h=range(1.2,2.9),dx=range(-.46,.46),dz=range(-.46,.46);
+   let a=[x,y-.56,z],b=[x+dx,y+h*.79,z+dz];
+   forest.log(a,b,.071,.042,0x65533d,4);trunk(a,b,.071,.042,1);
+   for(let j=0;j<3;j++){
+    let phi=2.39*j+s,p=[b[0]+.73*cos(phi),b[1]-.44*j,b[2]+.74*sin(phi)];
+    forest.rock(p,range(.81,1.6),range(.63,1.07),range(.74,1.53),pick([0x315c37,0x456c30,0x406b3a,0x597836]),phi)
+   }
+  }
+  seed=saved
+ }
+ understorey(1);understorey(-1);
+ // 每個岔口的兩線包住一段樹島，島上的樹木也參與碰撞。
+ let road=roadID(A);
+ // 兒童坡：主轍左側兩株細樹、坡肩的樹島、停車區前伸向路心的樹冠。
+ if(road===26&&A===tracks[26].from){
+  const saved=seed;seed=624159;
+  const landmarks=[
+   [83,56.25,.14,7.8],[78,55.4,.107,6.8],[76,58.5,.16,7.7],
+   [66,49.5,.16,8],[61,50.8,.195,9.1],[57.5,51.25,.21,9.6],
+   [56.3,55.7,.215,9.2],[36.4,55.7,.20,8.3],[27,50,.185,7.7],
+   [14,33,.30,8.7],[13.75,29.7,.38,9.6]
+  ];
+  for(let [x,z,r,h] of landmarks){
+   const y=getHeight(x,z),arch=x<15,a=[x,y-.52,z],b=[x+.05,y+h*.30,z+.14],c=[x+(arch?-.96:.29),y+h*.65,z+.29];
+   const tone=pick([0x554638,0x675847,0x51463c]);
+   function limb(u,v,r0,r1,kind=0){
+    forest.log(u,v,r0,r1,tone,7);trunk(u,v,r0,r1,kind)
+   }
+   limb(a,b,r*1.26,r*.86);limb(b,c,r*.9,r*.62,2);
+   for(let n=0;n<5;n++){
+    let phi=n*2.4+x*.23,reach=1.8+rand()*1.5;
+    const tip=[c[0]+cos(phi)*reach,y+h*(.79+.16*rand()),c[2]+sin(phi)*reach];
+    if(arch&&n<2){tip[0]=x-4.7;tip[1]=y+4.84+n*.78;tip[2]=z-1+n*2.2}
+    limb(n<2?b:c,tip,r*.58,.035,2);
+    forest.rock(tip,2.12,1.49,2.22,pick([0x52712f,0x36532a,0x708b3a,0x4c692f]),phi);
+    let x1=x+.92*cos(phi),z1=z+.92*sin(phi);
+    if(clearRoad(x1,z1,.06))forest.log([x,y+.31,z],[x1,getHeight(x1,z1)-.055,z1],r*.75,.031,tone,5);
+    if(n<2&&clearRoad(x1,z1,.23))fern(x1,getHeight(x1,z1),z1,arch?1.3:.67,phi)
+   }
+   if(arch||x===66||x===36.4)broadleaf(x,y,z,arch?1.56:1.03)
+  }
+  for(let t=marks[117]+4;t<marks[118]-1;t+=1.48){
+   let side=rand()<.5?-1:1,[x,y,z]=xyz(t,side*range(1.18,1.44));
+   if(clearRoad(x,z,.25))fern(x,y,z,range(.88,1.34),at(t).heading+side*1.52)
+  }
+  seed=saved
+ }
+ if(road>=6&&road<9){
+  let [id,k]=twinLines[road-6],tr=tracks[id];
+  for(let t of [.28,.54,.74]){
+   if(span(road,t)<A||span(road,t)>=B)continue;
+   let low=at(mix(tr.pins[k],tr.pins[k+1],t)),high=at(span(road,t));
+   let x=(low.x+high.x)*.5,z=(low.z+high.z)*.5,y=getHeight(x,z);
+   if(!clearRoad(x,z,.83))continue;
+   if(road===7&&t>.52)bamboo(x,y,z);
+   else tree(x,y,z,range(6,8.5),t===.54?.21:.14,true);
+   if(road!==6)fern(x,y,z,.89,low.heading)
+  }
+ }
+ for(let side of [-1,1]){
+  for(let s=A;s<B;s+=range(3.15,5.25)){
+   let w=width(s),cover=trailCover(s),open=(s>after(1,.48)&&s<after(1,.58))||s>after(2,.27)&&s<after(2,.345);
+   for(let m=0;m<(rand()<.50?2:1);m++){
+    let d=w+range(1.14,3.43)+m*range(2.8,4.06),[x,y,z]=xyz(s,d*side);
+    if(glassLane(s)>.06&&side===1||towerPad(x,z)>.13||!clearRoad(x,z,1.05)||open||!road&&m===0&&(s<start+5||s>finish-10))continue;
+    let cane=(road===12&&s<span(12,.24)||road===11&&s>span(11,.85)||!road&&abs(s-marks[54])<22)?.76:road===1||road===7?.41:!road&&s>pin.join&&s<pin.south?.18:!road&&segment(s)===5?.13:.025;
+    if(!m&&rand()<cane)bamboo(x,y,z);
+    else if(rand()<cover*.32)saplings(x,y,z,range(5.7,8.4));
+    else tree(x,y,z,range(6.4,10.9),range(.117,.25)*(1-.22*cover),!m)
+   }
+  }
+  for(let s=A;s<B;s+=range(.58,1.09)){
+   let cover=trailCover(s),dry=leafSlope(s),cut=cutStrength(s),bed=cover*(.71+.17*sin(.29*s+side)+.12*cos(.68*s-2*side));
+   let isFern=bed>.34&&rand()<.97*bed,shoulder=isFern?range(.21,.97):range(.05,1.53);
+   let d=(width(s)+shoulder)*side,p=xyz(s,d),open=(s>after(1,.48)&&s<after(1,.58))||s>after(2,.27)&&s<after(2,.345);
+   if(glassLane(s)>.25&&side===1||towerPad(p[0],p[2])>.15||!clearRoad(p[0],p[2],.02))continue;
+   if(rand()<.14+.27*cut)small.rock(p,range(.13,.54),range(.09,.32),.37,pick([0x756a56,0x615748,0x998368,0x7a6956]));
+   if(isFern){
+    let h=range(.74,1.24)*(.8+.35*bed),v=at(s);
+    if(sin(s*.116+side)>.57&&rand()<.51)broadleaf(...p,h*1.09);
+    else fern(...p,h,atan2(-side*v.fx,side*v.fz));
+   }else if(rand()>.82*dry){
+    let size=range(.18,.65)*(1+cover*.57);
+    if(shoulder>.39&&sin(s*.381+side*2)>.68)size*=1.82;
+    bush(...p,size)
+   }
+   if(rand()<.32+.31*bed-.26*dry){
+    let q=xyz(s,d+side*range(1.02,1.7));
+    if(clearRoad(q[0],q[2],.81)&&towerPad(q[0],q[2])<.14)bush(...q,range(.77,1.42))
+   }
+   for(let j=0;j<(open?11:5-4*dry);j++){
+    let [x,y,z]=xyz(s+rand(),side*(width(s)+range(-.17,.72))),h=range(.11,.39)*(open?2.25:1);
+    small.tri([x,y-.068,z],[x+.126,y-.048,z+.065],[x+range(-.27,.29),y+h,z+range(-.15,.15)],pick([0x82973e,0x93b642,0x547023,0x65812b]))
+   }
+  }
+ }
+ // 低處蕨葉朝路面內探，暗處夾著弓形細枝。
+ const oldSeed=seed;seed=751+round(A*41);
+ for(let s=A;s<B;s+=range(.51,.88)){
+  let density=gorge(s);if(density<.14)continue;
+  let q=at(s);
+  for(let side of [-1,1]){
+   if(rand()>density*.88)continue;
+   let d=side*range(1.04,1.58),a=xyz(s,d);
+   if(!clearRoad(a[0],a[2],.055))continue;
+   fern(...a,range(.83,1.37),atan2(-side*q.fx,side*q.fz));
+   if(rand()<.062){
+    let b=xyz(s,side*1.95),v=xyz(s+.92,side*.89),w=xyz(s+1.7,-side*.9);
+    v[1]=b[1]+3.25;w[1]=b[1]+3.69;forest.log(b,v,.078,.068,0x67543e);
+    trunk(b,v,.078,.068,1);forest.log(v,w,.069,.02,0x6d5b4a);
+    forest.rock(w,1.22,.43,.9,0x416332)
+   }
+  }
+ }
+ seed=oldSeed;
+ let trees=forest.finish(canopyMaterial);if(trees)trees.castShadow=true;softMesh(small)
+}
+function furniture(){
+ let posts=group(world),wire=new Batch();
+ function orient(s,d){
+  let p=at(s),g=group(posts,...xyz(s,d));g.rotation.y=-p.heading;sections.push(g);return g
+ }
+ function cone(s,d){
+  let g=orient(s,d);box(g,0x2e2921,0,.039,0,.42,.077,.42);
+  for(let i=0;i<4;i++)rod(g,i===2?white:0xfb5415,[0,.068+i*.139,0],[0,.207+i*.139,0],.177-i*.038,.139-i*.038,8);
+  bake(g)
+ }
+ function board(s,d,text,dir=0){
+  let g=orient(s,d);
+  box(g,0x594434,0,.79,0,.112,1.88,.12);
+  box(g,0x463322,0,1.51,0,1.78,.65,.12);
+  box(g,0xef732c,0,1.78,.067,1.764,.075,.024);
+  label(g,text,'#fffae5',0,1.48,.066,1.58,.415,0,0,'','bold 80px "Microsoft JhengHei",sans-serif');
+  g.rotation.y+=dir;bake(g)
+ }
+ for(let s of [start+3,start+10,start+16,start+21,finish-9,finish+2])
+  for(let sign of [-1,1])cone(s,sign*min(3.5,width(s)-.23));
+ board(start+8,-3.55,'光華坑林道',.22);
+ board(start+21,2.45,'林道入口  ↑',-.15);
+ board(gates[1]-7.2,width(gates[1]-7.2)+.58,'右線 XC  →',-.18);
+ board(gates[3]+12,-width(gates[3]+12)-.28,'陡坡慢行');
+ board(gates[4]-31,-width(gates[4]-31)-.27,'保線路上坡');
+ board(gates[5]+8,width(gates[5]+8)+.2,'低窪積水');
+ for(let j=7;j<gates.length;j++){
+  let s=gates[j],w=width(s)+.28,g=orient(s,0),end=j===7;
+  for(let a of [-w,w]){
+   box(g,dark,a,1.71,0,.105,3.9,.113);
+   box(g,end?white:0xff5a12,a,2.44,0,.47,2.42,.078);
+   for(let u=0;u<3;u++)box(g,dark,a,2.92-u*.42,.06,.47,.129,.034,0,0,-.29);
+   label(g,end?'FIN':pad(j),end?'#18242a':'#fff9e5',a,1.672,.061,.39,.313,0);
+  }
+  if(end){
+   box(g,0x182123,0,3.47,0,2*w,.873,.16);
+   for(let a of [-1,1])for(let u=0;u<7;u++)for(let v=0;v<3;v++)if((u+v)%2===0)box(g,white,a*(w-.19-u*.29),3.18+.29*v,.091,.29,.29,.028);
+   label(g,'FINISH','#fff9e5',0,3.47,.1,3.48,.855,0)
+  }
+  bake(g)
+ }
+ // 灰色電桿、警示色帶與下垂的電線
+ let previous;
+ for(let t of [start-5,start+14,start+39,start+66]){
+  let d=width(t)+.86,g=orient(t,d);
+  rod(g,0x807f77,[0,-.38,0],[0,7.45,0],.157,.099);
+  box(g,steel,0,6.78,0,1.94,.103,.1);
+  for(let j=0;j<8;j++)rod(g,j%2?0x171a16:0xf1b729,[0,j*.2,0],[0,j*.2+.203,0],.168);
+  for(let a of [-.79,0,.79]){
+   rod(g,dark,[a,6.78,0],[a,7.047,0],.057);
+   if(previous){
+    let A=previous.clone().add(V(a,7,0)),B=g.position.clone().add(V(a,7,0)),p=A;
+    for(let j=1;j<=8;j++){let q=A.clone().lerp(B,j/8);q.y-=.824*sin(PI*j/8);wire.log(p.toArray(),q.toArray(),.017,.017,dark,3);p=q}
+   }
+  }
+  previous=g.position;bake(g)
+ }
+ // 依 OSM 鐵塔位置串接線段。塔腳就地貼坡，避開可騎行路寬。
+ for(const [index,[x,z]] of towerXY.entries()){
+  const baseH=getHeight(x,z),steelwork=new Batch(),height=24+(index%4)*1.56;
+  if(!clearRoad(x,z,2.7))continue;
+  let previousRing;
+  for(let i=0;i<=9;i++){
+   const h=baseH+i*height/9,w=.6+2.4*(1-i/9)**2;
+   let pts=[[-1,-1],[1,-1],[1,1],[-1,1]].map(([a,b])=>[x+w*a,i?h:getHeight(x+w*a,z+w*b)-.32,z+w*b]);
+   let paint=i%2?0x939699:0x828788;
+   for(let j=0;j<4;j++){
+    let k=(j+1)%4;steelwork.log(pts[j],pts[k],.063,.064,paint);
+    if(previousRing){
+     steelwork.log(previousRing[j],pts[j],.134,.115,paint);
+     if(i===1)trunk(previousRing[j],pts[j],.134,.115);
+     for(let [a,b] of [[j,k],[k,j]])steelwork.log(previousRing[a],pts[b],.049,.049,paint,4)
+    }
+   }
+   if(i>=7)for(let a of [-1,1]){
+    let tip=[x+a*4.7,h-.82,z];steelwork.log([x,h,z],tip,.107,.079,paint);
+    steelwork.log([x,h-.82,z],tip,.11,.083,paint);
+    steelwork.log(tip,[tip[0],h-1.68,z],.099,.109,0x223033)
+   }
+   previousRing=pts
+  }
+  let tower=steelwork.finish();if(tower){tower.castShadow=true;tower.userData.mast=true}
+ }
+ for(let [i,j] of powerLines){
+  const net=new Batch();
+  const cable=(i,a,h)=>{let [x,z]=towerXY[i];return V(x+a*4.7,getHeight(x,z)+(24+(i%4)*1.56)*h/9-1.68,z)};
+  for(let side of [-1,1])for(let h of [7,8,9]){
+   let a=cable(i,side,h),b=cable(j,side,h),start=a;
+   for(let k=1;k<=16;k++){let t=k/16,v=a.clone().lerp(b,t);v.y-=sin(PI*t)*min(7,a.distanceTo(b)*.021);
+    net.log(start.toArray(),v.toArray(),.028,.028,0x383a33,3);start=v}
+  }
+  const aerialWire=net.finish();if(aerialWire)aerialWire.userData.mast=true
+ }
+ // 林口兩側打開的鐵門，細目網片、斜撐和風化鉸鏈
+ for(let sign of [-1,1]){
+  let s=start+23.1,d=sign*(width(s)+.48),gate=orient(s,d),x=sign*.49;
+  const post=xyz(s,d);
+  const shade=0x777464;
+  rod(gate,0x665444,[0,-.3,0],[0,1.97,0],.103,.097);
+  trunk(post,[post[0],post[1]+1.97,post[2]],.105,.097);
+  const panel=group(gate);panel.rotation.y=-sign*.18;
+  for(let h of [.2,.95,1.72])box(panel,shade,0,h,-.97,.064,.062,1.94);
+  for(let i=0;i<=12;i++)box(panel,i===12?0x58473a:shade,0,.96,-1.94*i/12,.036,1.53,i%6===0?.08:.019);
+  rod(panel,0x654d39,[0,.21,0],[0,1.72,-1.94],.04,.04);
+  for(let h of [.32,1.54])box(gate,0x835437,0,h,0,.26,.16,.262);
+  bake(gate)
+ }
+ wire.finish();
+ for(let s=start+37;s<finish-14;s+=13){
+  if(splits.some(q=>abs(s-q.s)<18)||gates.some(g=>abs(g-s)<10))continue;
+  let turn=delta(at(s+12).heading-at(s-6).heading);
+  if(abs(turn)<.36)continue;
+  let d=-Math.sign(turn)*(width(s)+.37),g=orient(s,d);
+  box(g,dark,0,.543,-.055,.081,1.23,.082);
+  box(g,0xffb227,0,1.14,0,.686,.685,.064);
+  for(let a of [-1,1])box(g,dark,0,1.14+a*.123,.059,.371,.118,.031,0,0,-Math.sign(turn)*a*.769);
+  bake(g)
+ }
+}
+let sky;
+async function paintLoading(percent,title){
+ $('status').textContent=title+'　'+percent+'%';
+ $('loadBar').style.width=percent+'%';
+ await new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve)))
+}
+async function prepare(){
+ if(worldReady)return;
+ await paintLoading(4,"建立山稜與溪谷");seed=695;buildField();buildTimber();sky=skyWorld();
+ trailMat=new T.MeshLambertMaterial({map:groundMap(),vertexColors:true,side:T.DoubleSide});
+ liquid=waterMat();
+ trackMat=new T.MeshBasicMaterial({map:rutTexture(),side:T.DoubleSide,transparent:true,depthWrite:false,polygonOffset:true,polygonOffsetFactor:-1,polygonOffsetUnits:-1});
+ await landTiles();
+ let laid=0,progress=0;
+ for(let tr of tracks)for(let s=tr.from;s<tr.to;s+=34){
+  let end=min(tr.to,s+34);ground(s,end);forest(s,end);laid+=end-s;
+  if(laid-progress>1050){progress=laid;await paintLoading(49+round(31*laid/networkLength),"建立林冠與林下植被")}
+ }
+ await paintLoading(81,"架設電塔與路標");furniture();junctions();timberArt();foliageFloor();fieldDetails();
+ await paintLoading(89,"設定地面材質與天氣");world.traverse(o=>{if(o.isMesh&&o.parent!==world&&o.parent!==sky&&!o.material.transparent){o.castShadow=true;o.receiveShadow=true}});createGuide();shadeDirt();setSky();weatherAssets();worldReady=true
+}
+function cull(){
+ followSun();sky.position.copy(camera.position);
+ for(let m of chunks){let q=m.geometry.boundingSphere;m.visible=q.center.distanceToSquared(camera.position)<(q.radius+99)**2}
+ for(let m of sections)m.visible=m.position.distanceToSquared(camera.position)<105**2
+}
+
+
+// 林下侵蝕留下不連續的圓石帶。碰撞與外觀來自同一批實體資料。
+function fieldDetails(){
+ const prev=seed;seed=730121;
+ const gravelTone=[0xbc9261,0xc09c71,0xc5a279,0xa87b49,0x917453,0xa77b56,0xd3ac78];
+ for(const [s0,s1,dir] of [[marks[61]-10,marks[61]+3,1],[marks[62]-5,marks[62]+7,-1],[span(3,.314),span(3,.38),1],[span(11,.32),span(11,.37),1],[span(11,.52),span(11,.56),-1],[span(9,.862),span(9,.9),1]]){
+  const stones=new Batch(),placed=[];
+  for(let i=0;i<150;i++){
+   let s=range(s0,s1),w=width(s),e=dir*(.30*sin((s-s0)*.52)+.37),d=range(-1.04,1.04)*w;
+   let k=smooth(.21,.89,abs(d+e)),r=range(.06,.128)+k*range(.02,.135);
+   if(abs(d+e)<.37&&rand()<.84||abs(d)<.36&&r>.16)continue;
+   const [x,y,z]=xyz(s,d);
+   if(placed.some(q=>(x-q.x)**2+(z-q.z)**2<(.89*(q.r+r))**2))continue;
+   if(logs.some(v=>abs(s-v.s)<1.4)||rootDist(s,d)<r+.26)continue;
+   const height=r*range(.55,.81),sink=height*.32;
+   const q={x,z,r,top:y+height*.95-sink};
+   placed.push(q);indexArea(cobbleGrid,q,x,z,r+.5);
+   stones.rock([x,y-sink,z],r,height,r*.95,pick(gravelTone),range(0,PI))
+  }
+  const deck=stones.finish();if(deck)deck.castShadow=true
+ }
+ // 坡上裸根旁的枯枝和褐色落葉。保留通過兩條坡線的空間。
+ for(let [startAt,endAt] of [[marks[59],marks[60]],[marks[61]+5,marks[62]-6],[span(3,.2),span(3,.63)],[marks[115]+3,marks[116]],[span(26,.12),span(26,.89)]]){
+  const bed=new Batch();
+  for(let s=startAt;s<endAt;s+=.29){
+   const side=sin(s*.36)>.07?1:-1;
+   for(let j=0;j<14;j++){
+    const d=side*(width(s)+range(-.41,1.67)),l=range(.061,.18),u=range(-.7,.7),t=s+range(-.18,.17);
+    const a=xyz(t-l,d-u*l,.023),b=xyz(t,d+.044,.04),c=xyz(t+l,d+u*l,.026),v=xyz(t,d-.037,.027);
+    bed.tri(a,b,c,pick([0x9a784a,0x865538,0xaf7749,0xad8358]));bed.tri(a,c,v,pick([0xc49560,0x9a6846,0x6e4834]))
+   }
+  }
+  bed.finish()
+ }
+ farmShelter();bambooPass();rootBank();
+ seed=prev
+}
+
+// 竹叢朝對面彎曲，枝幹下方保留淨高。節間與側枝共用同一條曲線。
+function bambooPass(){
+ const culms=new Batch(),leaf=new Batch();
+ let mouth=span(11,1)-21;
+ for(let side of [-1,1])for(let row=0;row<2;row++){
+  let s=mouth-1.75*row+.73*side,d=side*(2.27+.3*row),q=at(s);
+  for(let j=0;j<12;j++){
+   const a=TAU*j/12,spread=range(.23,.88),rise=range(6.8,10.3);
+   let [x,y,z]=xyz(s+spread*cos(a),d+spread*.51*sin(a));
+   if(!clearRoad(x,z,.35))continue;
+   let col=pick([0x576a33,0x445c32,0x7e803c,0x4d5a23,0x77824e]);
+   let dx=q.fx*cos(a)*2.1-q.fz*side*sin(a)*2,dz=q.fz*cos(a)*2.1+q.fx*side*sin(a)*2;
+   const node=t=>[x+t*dx+q.fz*side*2.73*t*t,y-.24+rise*t,z+t*dz-q.fx*side*2.73*t*t];
+   const radius=range(.042,.076);
+   for(let n=0;n<15;n++){
+    let t=n/15,u=node(t),v=node(t+1/15),r=radius*(1-.47*t);
+    culms.log(u,v,r,r*.967,col,6);culms.log(u,node(t+.003),r*1.2,r*1.22,0x373b24,6);
+    if(n<6)trunk(u,v,r,r*.967,1);
+    if(n>4&&rand()<.5){
+     let stem=[v[0]+range(-1.34,1.34),v[1]+range(-.45,.39),v[2]+range(-1,1)];
+     culms.log(u,stem,.016,.005,0x756138,4);
+     for(let k=0;k<8;k++){
+      let p=stem.map((z,i)=>mix(z,u[i],k/9)),m=range(-.44,.44),w=range(-.45,.45);
+      leaf.tri(p,[p[0]+m*.4+.042,p[1]+.038,p[2]+w*.4-.042],[p[0]+m,p[1]-.16,p[2]+w],pick([0x425820,0x5d7b2f,0x71963a]))
+     }
+    }
+   }
+  }
+ }
+ culms.finish();leaf.finish()
+}
+// XC 的右壁是一小段侵蝕面，讓圓石與根系沿著壁面突出，車轍內只保留少量碎石。
+function rootBank(){
+ const cut=new Batch();
+ for(let k=0;k<98;k++){
+  let s=range(marks[26]-4,marks[27]+10),r=range(.08,.245);
+  let a=xyz(s,width(s)+range(.35,1.42),-.04);
+  cut.rock(a,r,r*1.2,r*.86,pick([0xa99176,0x7b6d5d,0x84654d,0x91816b]),s)
+ }
+ for(let k=0;k<17;k++){
+  let s=range(marks[26],marks[27]+9),w=range(1.45,2.3);
+  let p=xyz(s,width(s)+w,.036),slant=range(-.9,.9);
+  for(let i=1;i<=13;i++){
+   let t=i/13,a=s+slant*t+.16*sin(k+t*10),d=width(a)+w*(1-t)+.14;
+   let q=xyz(a,d,.045),r=.075-.053*t;
+   cut.log(p,q,r,r*.92,0x5b422d,6);
+   if(i===7)cut.log(q,xyz(a+.51,d-.33,.02),.039,.009,0x624a34,5);
+   p=q
+  }
+ }
+ cut.finish()
+}
+// 棚架沿右側田邊延伸，柱腳逐支落地。
+function farmShelter(){
+ const shed=new Batch(),reeds=new Batch(),posts=new Batch(),green=new Batch();
+ const s0=marks[65]+3.2,s1=marks[67]-4.1,P=at(s0),Q=at(s1);
+ const L=hypot(Q.x-P.x,Q.z-P.z),dx=(Q.x-P.x)/L,dz=(Q.z-P.z)/L;
+ function local(u,v,h=0){
+  let x=P.x+dx*u-dz*v,z=P.z+dz*u+dx*v;
+  return [x,getHeight(x,z)+h,z]
+ }
+ const floorA=local(0,6.4)[1],floorB=local(L,6.4)[1];
+ function point(u,v,h){
+  let a=local(u,v);a[1]=mix(floorA,floorB,u/L)+h;return a
+ }
+ function quad(a,b,c,d,t){shed.tri(a,b,d,t);shed.tri(b,c,d,t)}
+ const bays=16,n=18;
+ for(let row=0;row<2;row++){
+  const off=3.81+row*7.9;
+  function arch(j,k,out=0){
+   const theta=PI*k/n;
+   return point(L*j/bays,off+3.79-(3.79+out)*cos(theta),1.81+(2.18+out)*sin(theta))
+  }
+  for(let j=0;j<=bays;j++){
+   for(let i=0;i<n;i++){
+    posts.log(arch(j,i,.023),arch(j,i+1,.023),.036,.036,0x767e78,6);
+    if(j<bays)quad(arch(j,i),arch(j+1,i),arch(j+1,i+1),arch(j,i+1),j%3?0xc1c9bb:0xb9c3b7);
+    if(!j||j===bays)shed.tri(arch(j,i),arch(j,i+1),point(L*j/bays,off+3.79,1.79),0xaab2a5)
+   }
+   for(const side of [0,7.58]){
+    let u=j*L/bays,v=off+side;
+    posts.log(local(u,v,-.44),point(u,v,1.87),.052,.049,0x737a74);
+    if(j<bays){
+     let b=(j+1)*L/bays;
+     quad(local(u,v,-.63),point(u,v,1.8),point(b,v,1.8),local(b,v,-.63),0x8d9b87)
+    }
+   }
+  }
+  for(let end of [0,L]){
+   quad(local(end,off,-.45),point(end,off,1.81),point(end,off+7.58,1.81),local(end,off+7.58,-.45),0x9da899);
+   for(let k=-1;k<=1;k++)posts.log(local(end,off+3.79+k*1.25,-.22),point(end,off+3.79+k*1.25,2.91),.052,.046,0x68716b)
+  }
+ }
+ // 圍網也參與碰撞。格網在單一批次內繪製，減少透明排序和閃爍。
+ for(let j=0;j<=22;j++){
+  let u=L*j/22;
+  posts.log(local(u,2.76,-.24),local(u,2.76,1.69),.041,.036,j%4?0x555e50:0x795238);
+  if(j===22)break;
+  for(let k=0;k<9;k++){
+   let h=.11+k*.174;
+   posts.log(local(u,2.76,h),local(u+L/22,2.76,h),k===8?.016:.008,.008,0x4d5447,3);
+   let t=u+k*(L/198);posts.log(local(t,2.76,.03),local(t,2.76,1.52),.008,.008,0x464e41,3)
+  }
+ }
+ const solidLine=(x,z,X,Z)=>{
+  let count=Math.ceil(hypot(X-x,Z-z)/.29);
+  for(let j=0;j<=count;j++){
+   let a=local(mix(x,X,j/count),mix(z,Z,j/count),-.5);
+   trunk(a,[a[0],a[1]+3.55,a[2]],.102,.102,3)
+  }
+ };
+ solidLine(0,2.76,L,2.76);solidLine(0,19.3,L,19.3);
+ for(let u of [0,L])solidLine(u,2.76,u,19.3);
+ for(let u=0;u<L;u+=.69){
+  if(rand()<.46){
+   const a=local(u,2.38),size=range(.4,1.09);
+   green.rock([a[0],a[1]+.52*size,a[2]],.54,size*.79,.67,pick([0x658338,0x476532,0x506b38]));
+   registerBrush(a[0],a[2],.59,size,.44)
+  }
+  for(let j=0;j<10;j++){
+   const v=range(1.5,2.66),a=local(u+rand()*.69,v,-.036),h=range(.53,1.62);
+   for(let k=0;k<6;k++){
+    const t=range(0,TAU),X=cos(t)*h,Z=sin(t)*h;
+    const b=[a[0]+X*.18,a[1]+h*.68,a[2]+Z*.18],c=[b[0]+.029,b[1],b[2]+.022];
+    reeds.tri(a,b,c,0x65743b);reeds.tri(b,c,[a[0]+X*.57,a[1]+h*range(.51,1),a[2]+Z*.57],pick([0x819448,0xa79d59,0x73813d]))
+   }
+  }
+ }
+ for(let s=s0-9;s<s1+9;s+=.11)for(let side of [-1,1]){
+  let d=(range(.45,1.2)+.11*sin(s))*side;
+  for(let j=0;j<4;j++){
+   let [x,y,z]=xyz(s+rand()*.15,d+side*j*.124,-.04);
+   reeds.tri([x-.042,y,z],[x+.066,y,z+.04],[x+range(-.1,.1),y+range(.10,.28),z+range(-.08,.09)],pick([0x6c8b30,0x7e943d,0x4e7630]))
+  }
+ }
+ posts.finish();green.finish(canopyMaterial);const roof=shed.finish();roof.castShadow=true;softMesh(reeds)
+}
+
+
+const twinSpurs=twinLines.map(([id,index],i)=>{
+ let a=tracks[id].pins[index],b=tracks[id].pins[index+1];
+ return {id:6+i,a,b,mid:at((a+b)/2),half:(b-a)*.5}
+});

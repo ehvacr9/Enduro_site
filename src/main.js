@@ -1,0 +1,176 @@
+let hudTimer=0;
+function hud(t){
+ $('clock').textContent=format(elapsed);
+ if(notice>0){notice-=t;if(notice<=0)$('toast').hidden=true}
+ if(!atlasState.open&&mode==='ride')updateMini(performance.now());
+ const reading=dialSample();
+ $('km').textContent=reading.km;$('gear').textContent=reading.gear;
+ $('rpm').textContent=reading.rpm;$('rpmbar').style.transform='scaleX('+clamp(reading.rpm/b.rev)+')';
+ hudTimer-=t;if(hudTimer>0)return;hudTimer=.054;
+ let s=segment(p.s),slope=round(Math.tan(p.roadPitch)*100),speed=reading.km;
+ $('progress').style.width=clamp((p.s-start)/length)*100+'%';
+ $('segment').textContent=p.distance>width(p.s)+.6?'林間草坡':fieldName(p.s);
+ $('road').textContent=(p.woodTime>0?p.woodName:p.brush>.37?'草叢':surfaceData[p.surface][0])+'　'+(slope>0?'+':'')+slope+'%　'+(p.air?'騰空':p.lift>.16?'孤輪':p.bal===-1?'前傾':p.bal===1?'後移':'手動');
+ let bend=plan.free||!p.nav||p.nav.dist>5?0:delta(along(p.nav.metres+clamp(abs(p.v)*1.8,12,31)).heading-along(p.nav.metres+4).heading);
+ if(speed>43&&abs(bend)>.59&&notice<=0&&p.v>0)tell(bend>0?'右彎　收油減速  →':'←  左彎　收油減速',.8);
+ modeHUD();navHUD();
+ $('hud').classList.toggle('helmet',helmetActive());
+ $('hud').classList.toggle('still',!started);
+ $('camLabel').textContent=helmetActive()?'第一人稱':'第三人稱';
+ const w=p.walk;
+ $('walkLab').hidden=!w.hold;
+ if(w.hold){
+  $('prints').className=w.active&&!w.blocked?(w.phase%1<.5?'left':'right'):'';
+  $('walkLabel').textContent=w.blocked?'後輪受阻　R 救援':w.active?(helmetActive()?'回看後方　蹬地後退':'蹬地後退　鬆開即停'):'雙腳落地　按住後退'
+ }
+ if(started&&notice<=0&&!p.backTime)warnLog();
+ $('guide').innerHTML=helmetActive()?'<kbd>S</kbd> 煞車／蹬退':innerWidth<741||innerHeight<=540?'<kbd>S</kbd> 煞車／蹬退　<kbd>R</kbd> 救援':started?'<kbd>A D</kbd> 轉向　<kbd>S</kbd> 煞車／蹬退　<kbd>Space</kbd> 抬輪　<kbd>R</kbd> 救援':'<kbd>W</kbd> 起步　<kbd>A D</kbd> 轉向　<kbd>S</kbd> 煞車／蹬退';
+
+}
+// 所有連續騎乘動作都按事件時間在固定步讀入，選單、救援和視角按鍵仍立即生效。
+const steeringKeys=new Set(['KeyA','KeyD','ArrowLeft','ArrowRight','KeyW','KeyS','ArrowUp','ArrowDown','KeyE','KeyQ','ShiftLeft','ShiftRight','Space']);
+const steeringEvents=[],heldAt=new Map();
+function recordSteering(e,down){
+ const now=performance.now();
+ let at=Number.isFinite(e.timeStamp)&&abs(now-e.timeStamp)<3000?e.timeStamp:now;
+ if(down)heldAt.set(e.code,at);
+ else{
+  if(heldAt.has(e.code))at=max(at,heldAt.get(e.code)+step*1000);
+  heldAt.delete(e.code)
+ }
+ let i=steeringEvents.length;while(i>0&&steeringEvents[i-1].at>at)i--;
+ steeringEvents.splice(i,0,{at,code:e.code,down})
+}
+function readSteering(at){
+ while(steeringEvents.length&&steeringEvents[0].at<=at+1e-6){
+  const e=steeringEvents.shift();
+  if(e.down)keys[e.code]=true;else delete keys[e.code]
+ }
+}
+function clearKeys(){heldAt.clear();steeringEvents.length=0;for(let k in keys)delete keys[k]}
+// 從起跑到完騎使用同一份設定，包含尚未催油、暫停與救援期間。
+let runConfig=null;
+function begin(){
+ if(mode!=='garage'&&mode!=='done')return;
+ if(wheelFocus)focusParts(0);
+ // 只在新的一趟重設，救援、暫停和飛行返回時保留 V 切換的視角。
+ firstView=false;camReset=true;
+ runConfig=Object.freeze({route:selectedTrail,title:plan.short,weather:wx.id,rainPercent:round(wx.rain*100),weatherText:weatherText(wx),bike:selected});
+ mode='loading';testTime=-1;mileage=0;previousFlag=-1;clearKeys();startAudio();$('modal').hidden=true;$('loader').hidden=false;$('loadBar').style.width='1%';$('status').textContent='正在準備 '+plan.short+'　'+kmText(plan);
+ requestAnimationFrame(()=>requestAnimationFrame(async()=>{
+  try{
+   await prepare();await paintLoading(94,'設定車轍與雨量');record={bestLift:0,bestTime:0,loops:0,coat:coats[selected]};
+   treadMemory.clear();clearWeatherTrack();wipeLens();changeSky();renderer.shadowMap.enabled=true;renderer.shadowMap.type=T.PCFSoftShadowMap;elapsed=check=rescues=accum=hudTimer=0;started=false;clearSpray();
+   await paintLoading(99,'準備出發');mode='ride';model=models[selected];model.root.traverse(o=>{if(o.isMesh&&!o.material.transparent){o.castShadow=true;o.receiveShadow=true}});world.add(model.root);resetState(start);resetTrip();soundSet();
+   $('loader').hidden=$('menu').hidden=$('back').hidden=true;$('hud').hidden=false;
+   resize();hud(0);view(.01);tell(plan.free?'自由探索　R 返回最近林道':'W 起步　A / D 輕點微調、按住轉彎',3);
+   last=performance.now()
+  }catch(e){$('loader').hidden=false;$('status').textContent='載入失敗　'+e.message;console.error(e)}
+ }))
+}
+function garageMode(){
+ closeAtlas();mode='garage';runConfig=null;renderer.shadowMap.enabled=false;clearKeys();soundSet();$('modal').hidden=$('hud').hidden=true;
+ $('menu').hidden=$('back').hidden=false;choose(selected);resize()
+}
+function complete(){
+ if(mode!=='ride'||!runConfig||!started||plan.free||check!==plan.targets.length||elapsed<=0)return;
+ closeAtlas();mode='done';hudTimer=0;clearKeys();
+ if(audio){
+  master.gain.setTargetAtTime(0,audio.currentTime+.62,.07);
+  clearTimeout(idleTimer);idleTimer=setTimeout(()=>{if(mode==='done')audio.suspend().catch(()=>{})},1100)
+ }
+ showFinish()
+}
+$('keys').onclick=$('pause').onclick=controls;$('start').onclick=begin;$('info').onclick=info;$('home').onclick=garageMode;
+window.addEventListener('keydown',e=>{
+ let k=e.code;
+ if(e.isComposing||e.keyCode===229)return;
+ if(mode==='fly'||mode==='plan'){surveyKey(e);return}
+ if(!e.metaKey&&!e.altKey&&!e.ctrlKey&&$('modal').hidden&&(mode==='garage'||mode==='ride')){
+  if(k==='KeyF'){e.preventDefault();if(!e.repeat)enterFlight();return}
+  if(k==='KeyM'&&mode==='garage'){e.preventDefault();if(!e.repeat)openPlanner(true);return}
+ }
+ if(mode==='ride'&&$('modal').hidden&&!e.metaKey&&!e.altKey&&!e.ctrlKey&&(k==='Comma'||k==='Period')){
+  e.preventDefault();if(e.repeat)return;
+  if(!model.tail.kit.kind){tell('此車未配備方向燈',1);return}
+  const dir=k==='Comma'?-1:1;
+  p.signal=p.signal===dir?0:dir;p.signalSince=performance.now();
+  tell(p.signal===0?'方向燈已關閉':dir<0?'←  左方向燈':'右方向燈  →',.95);return
+ }
+ if(mode==='ride'&&atlasState.open&&!e.metaKey&&!e.ctrlKey&&!e.altKey){
+  if(['Escape','Equal','Minus','NumpadAdd','NumpadSubtract','Digit0'].includes(k)){
+   e.preventDefault();if(e.repeat)return;
+   if(k==='Escape')closeAtlas();
+   else if(k==='Digit0')fitAtlas();
+   else zoomAtlas(k==='Equal'||k==='NumpadAdd'?1.45:1/1.45);
+   return
+  }
+  if(k==='Enter'&&$('atlas').contains(e.target))return
+ }
+ if(k==='Enter'&&mode==='ride'&&e.target.tagName==='BUTTON'&&$('mapbox').contains(e.target))return;
+ if(!$('modal').hidden&&$('bikeReport')){
+  if((k==='ArrowLeft'||k==='ArrowRight')&&!e.altKey&&!e.ctrlKey&&!e.metaKey){e.preventDefault();if(!e.repeat)reportBike(k==='ArrowLeft'?-1:1);return}
+  if(k==='Enter'&&e.target.tagName==='A')return
+ }
+ if(e.target.tagName==='SELECT')return;
+ if(e.target.tagName==='INPUT'&&k!=='Escape'&&k!=='Enter')return;
+ if(e.metaKey||e.altKey||e.ctrlKey||!['Space','ShiftLeft','ShiftRight','KeyW','KeyA','KeyS','KeyD','KeyQ','KeyE','KeyR','KeyM','KeyH','KeyB','KeyN','KeyT','KeyL','KeyV','KeyX','ArrowUp','ArrowDown','ArrowLeft','ArrowRight','Enter','Escape'].includes(k))return;
+ if(e.target.tagName==='BUTTON'&&['Enter','Space'].includes(k)&&mode!=='ride')return;
+ e.preventDefault();
+ if(e.repeat)return;
+ if(!$('modal').hidden){if(k==='Escape')hideBox();else if(k==='Enter')$('accept').click();return}
+ if(k==='KeyT'||k==='KeyN'){
+  if(mode==='garage'){if(k==='KeyT')weatherPanel();else routePanel()}
+  else if(mode==='ride')tell('路線與天氣已鎖定，請回到主畫面調整',1.65);
+  return
+ }
+ if(k==='KeyH'){if(mode==='ride')switchMapAxis();return}
+ if(k==='KeyM'){if(mode==='ride'){if(atlasState.open)closeAtlas();else openAtlas()}return}
+ if(k==='KeyB'){document.querySelector('.sound').click();return}
+ if(mode==='garage'){
+  if(k==='Escape'&&wheelFocus)focusParts(0);
+  if(k==='Enter')begin();
+  if(k==='KeyV'&&!e.repeat)inspectBars();
+  if(k==='ArrowRight'||k==='KeyD')choose(selected+1);
+  if(k==='ArrowLeft'||k==='KeyA')choose(selected-1)
+ }else if(mode==='ride'){
+  if(steeringKeys.has(k)){recordSteering(e,true);return}
+  keys[k]=true;
+  if(k==='Escape')controls();
+  if(k==='KeyL')lightToggle();
+  if(k==='KeyV')changeView();
+  if(k==='KeyX'&&helmetActive()){wipeLens();tell('已擦拭風鏡',.8)}
+  if(k==='KeyR'){rescue();recordTrip()}
+ }
+});
+window.addEventListener('keyup',e=>{
+ if(mode==='ride'&&steeringKeys.has(e.code))recordSteering(e,false);
+ else delete keys[e.code]
+});
+function loseFocus(){clearKeys();if(testTime>=0)stopListening();if(!$('air').hidden)releaseAirMouse();if(mode==='fly')stopFlightMotion();if(mode==='ride'&&started)controls()}
+window.addEventListener('blur',loseFocus);document.addEventListener('visibilitychange',()=>{if(document.hidden)loseFocus()});
+$('routeSelect').onclick=routePanel;switchRoute(0);thumbnails();choose(0);resize();$('loader').hidden=true;
+let last=performance.now(),lastAz=NaN,lastChoice=-1;
+function tick(time){
+ let h=clamp((time-last)/1000,0,.125);last=time;
+ if(mode==='fly'){lastChoice=-1;flyFrame(h,time)}
+ else if(mode==='plan')animatePlanTurn(time);
+ else if(mode==='garage'){
+  auditionFrame();
+  if(wheelFocus&&demoPlaying&&$('modal').hidden||azimuth!==lastAz||lastChoice!==selected||abs(spin)>.0001||mouse!==null){
+   displayGarage(h);lastAz=azimuth;lastChoice=selected
+  }
+ }else if(mode==='ride'){
+  lastChoice=-1;
+  accum+=h;
+  while(accum+1e-10>=step&&mode==='ride'){
+   readSteering(time-(accum-step*.5)*1000);
+   rememberRide();if(started)elapsed+=step;
+   simulate(step);recordTrip();easeMapHeading(step);accum-=step
+  }
+  animateSpray(h);view(h,rideSample(accum/step));forecastFrame(h);soundTick();hud(h);applyCoat(model,record.coat);reflectTrail();reflectBars(time);renderRide(h);if(atlasState.open)updateAtlas(time)
+ }
+ requestAnimationFrame(tick)
+}
+window.addEventListener('resize',()=>{lastChoice=-1;if(mode==='pause'){view(.01);renderer.render(world,camera)}});
+requestAnimationFrame(tick);

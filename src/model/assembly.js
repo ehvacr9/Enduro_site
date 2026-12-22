@@ -1,0 +1,156 @@
+function makeBike(i){
+ let adv=i===12,spec=bikes[i],{base,seat,width:w,paint:[red,second,third]}=spec,l=base/2,fat=i===5,mx=i===1||i===11,kt=i===2,
+ root=new T.Group(),lean=group(root),frame=group(lean),y=seat-.89,frontR=spec.front,rearR=spec.back,old=[7,8,9,10].includes(i),xg=i===7,xr=i===8,ser=i===9;
+ const front=group(lean,0,frontR,-l),back=group(lean,0,rearR,l),steer=group(frame,0,max(1.03+y,2*frontR+(fat?.368:.313)),-l+.216);
+ const barSet=group(steer),fw=wheel(front,i,true,frontR),bw=wheel(back,i,false,rearR);
+ const fork=installFork(frame,steer,front,i);
+ const rear=rearAssembly(lean,frame,i,l),swing=rear.swing;
+ runningGear(frame,i,spec,fork,rear);
+ powerplant(frame,i,spec);
+ exhaustSystem(frame,i,spec);
+ dressedBody(frame,i,spec);
+ saddle(frame,i,spec);
+ const tail=rearTrim(frame,i,spec);
+ const carrier=fat?group(frame,0,steer.position.y,steer.position.z):steer;
+ const guards=installGuards(carrier,front,i);
+ 
+ const optics=lampCluster(frame,steer,carrier,i,tail);
+ bake(barSet);bake(steer);bake(front);bake(back);
+ if(fat)bake(carrier);
+ bake(frame);
+ let model={optics,fork,rear,carrier,barSet,guards,tail,root,frame,lean,front,back,steer,fw,bw,swing,l,frontR,rearR,seat};
+ installDrive(model,i);rearPedalSet(model,i);
+ makeCockpit(model,i);
+ pose(model,0,0,0,0,0,0,0);
+ return model
+}
+function pose(m,pitch,roll,rise,cf,cr,turn,spin){
+ m.lean.rotation.set(pitch,0,-roll,'XYZ');
+ m.frame.position.y=rise-(cf+cr)*.5;
+ m.frame.rotation.x=(cr-cf)/(2*m.l);
+ m.frame.position.z=-.52*sin(m.frame.rotation.x);
+ poseChassis(m,turn);
+ m.fw.rotation.x=-spin*m.rearR/m.frontR;m.bw.rotation.x=-spin;updateDrive(m)
+}
+function makeRider(m,i){
+ let torso=group(m.frame),suit=i===9?0x166043:bikes[i].paint[0],accent=i===5?0x2855af:white;
+ let h=m.seat;
+ blob(torso,dark,0,.17,0,.235,.306,.159);
+ box(torso,suit,0,.315,0,.395,.241,.226);
+ box(torso,0x24292c,0,.241,.12,.322,.376,.077,.06);
+ box(torso,0x343b40,0,.256,.168,.235,.25,.024,.03);
+ label(torso,'69','#fff9ec',0,.27,.186,.18,.155,0);
+ for(let s of [-1,1])box(torso,accent,.142*s,.223,.157,.027,.232,.031,.1);
+ shellBody(torso,0x393e43,[[-.166,.344,.094,.086],[-.106,.327,.194,.145],[.074,.291,.178,.12]]);
+ for(let s of [-1,1]){
+  blob(torso,accent,s*.187,.371,.009,.102,.072,.097);
+  rod(torso,0x25292a,[s*.168,.33,.154],[s*.158,.437,.049],.024);
+  for(let j=0;j<3;j++)box(torso,steel,s*.118,.129+j*.045,.17,.019,.024,.009)
+ }
+ blob(torso,dark,0,.451,0,.111,.109,.104);
+ let helm=group(torso,0,.61,-.069);
+ blob(helm,white,0,0,0,.193,.208,.205);box(helm,black,0,-.026,-.098,.343,.116,.226);
+ blob(helm,0xffab36,0,-.023,-.174,.18,.081,.055);
+ shellBody(helm,suit,[[-.311,.107,.152,.013],[-.221,.115,.196,.019],[-.119,.101,.174,.034],[.011,.102,.126,.033]]);
+ shellBody(helm,0x1c2328,[[-.266,-.118,.105,.036],[-.202,-.123,.148,.052],[-.057,-.127,.129,.053]]);
+ shellBody(helm,0x182023,[[-.139,.009,.159,.042],[0,.001,.189,.035],[.182,-.012,.077,.029]]);
+ blob(helm,0xf49e27,0,-.014,-.208,.156,.059,.044);
+ for(let j=-1;j<=1;j++)box(helm,steel,.038*j,-.122,-.266,.021,.033,.013);
+ for(let s of [-1,1])rod(helm,suit,[s*.14,-.067,.091],[s*.114,-.128,-.227],.031);
+ 
+ blob(helm,suit,0,-.107,-.126,.156,.077,.132);
+ for(let s of [-1,1]){
+  box(helm,suit,s*.064,.073,.14,.053,.149,.051,.541);
+  box(helm,dark,s*.145,-.007,.095,.055,.063,.17,.032,s*.5)
+ }
+ box(helm,dark,0,-.04,.169,.183,.05,.04);bake(helm);bake(torso);
+ let limbs=group(m.frame),arms=[],legs=[];
+ for(let s of [-1,1]){
+  let a=rod(limbs,suit,[0,0,0],[0,1,0],.085,.072),c=rod(limbs,dark,[0,0,0],[0,1,0],.066,.051);
+  arms.push({a,c,el:blob(limbs,accent,0,0,0,.078,.084,.074),glove:blob(limbs,dark,0,0,0,.059,.064,.072),s});
+  // 髖、膝與靴子各自有活動節點，鞋底在踩地段固定於世界座標。
+  let thigh=rod(limbs,dark,[0,0,0],[0,1,0],.106,.082,9);
+  let shin=rod(limbs,white,[0,0,0],[0,1,0],.078,.058,9);
+  let knee=group(limbs),boot=group(limbs);
+  blob(knee,suit,0,0,0,.094,.1,.093);
+  blob(knee,0x373e45,s*.01,-.01,-.052,.078,.086,.06);
+  box(knee,accent,s*.059,-.025,-.064,.041,.038,.058,.1);
+  bake(knee);
+  shellBody(boot,0x272b30,[[-.205,-.047,.037,.016],[-.18,-.04,.045,.023],[-.15,-.039,.049,.022],[-.077,-.016,.058,.044],[-.03,.001,.056,.058],[.059,0,.052,.058],[.081,-.018,.046,.037]],10);
+  shellBody(boot,0x15191c,[[-.2,-.068,.041,.011],[-.156,-.068,.051,.011],[-.097,-.068,.057,.011],[.062,-.068,.055,.011],[.082,-.068,.044,.011]],12);
+  for(let q=0;q<11;q++)box(boot,0x252728,0,-.078,-.185+q*.025,q<3?.089+q*.004:.104,.004,.016);
+  box(boot,suit,0,.034,.036,.106,.044,.081,-.24);
+  box(boot,steel,0,-.046,-.198,.087,.016,.016);
+  for(let q=0;q<3;q++)box(boot,dark,0,-.023,-.166+.012*q,.084,.009,.007);
+  axle(boot,iron30,s*.052,.002,0,.032,.012,10);
+  axle(boot,accent,s*.059,.002,0,.022,.006,8);
+  box(boot,white,s*.052,-.02,-.084,.009,.019,.074,.224);
+  bake(boot);
+  let buckles=[.52,.725].map(()=>rod(limbs,0x383b3d,[0,0,0],[0,1,0],.078,.075,9));
+  legs.push({s,thigh,shin,knee,boot,buckles})
+ }
+ m.rider={torso,limbs,arms,legs,helm};installCockpit(m,i)
+}
+// 求兩節腿的膝蓋位置。腳背先抬離腳踏，再向後探出、踏實、推地和收回。
+function positionFeet(m,move,p){
+ let w=p.walk,drop=smooth(0,1,w.drop),r=m.rider;
+ const action=footAction(m,p,drop);
+ let inverse=drop?m.frame.getWorldQuaternion(new T.Quaternion()).invert():null;
+ let fx=sin(p.heading),fz=-cos(p.heading);
+ for(let [index,leg] of r.legs.entries()){
+  let {s,thigh,shin,knee,boot,buckles}=leg;
+  let hip=V(s*.123,.02,.015).add(r.torso.position);
+  let ankle=bootPivot(m,index,boot,action);
+  if(drop>0){
+   let cycle=w.phase+index*.5,f=cycle%1,swing=clamp((f-.565)/.435);
+   let contact=floor(cycle),back=.339-.756*min(.565,f)+.42714*smooth(0,1,swing);
+   let side=(selected===5?.392:.333)*s+sin(PI*swing)*s*.044;
+   let x=p.x-fx*back-fz*side,z=p.z-fz*back+fx*side;
+   if(swing===0&&w.active){
+    let pin=w.pins[index];
+    if(!pin||pin.contact!==contact)pin=w.pins[index]={x,z,contact};
+    x=pin.x;z=pin.z
+   }else w.pins[index]=null;
+   const floorAt=(dx,dz)=>footprint(x-fz*dx+fx*dz,z+fx*dx+fz*dz,.026).y;
+   let toe=floorAt(0,.168),heel=floorAt(0,-.065),mid=floorAt(0,0);
+   let slope=clamp(atan2(toe-heel,.233),-.68,.68),roll=clamp(atan2(floorAt(.052,0)-floorAt(-.052,0),.104),-.48,.48);
+   let y=max(mid,mix(heel,toe,.279))+.081+.128*sin(PI*swing);
+   let target=m.frame.worldToLocal(V(x,y,z));
+   ankle.lerp(target,drop);ankle.x+=s*.053*sin(drop*PI);
+   let q=new T.Quaternion().setFromEuler(new T.Euler(slope+.11*sin(PI*swing),-p.heading-s*.093,roll,'YXZ'));
+   boot.quaternion.slerp(q.premultiply(inverse),drop);
+  }
+  boot.position.copy(ankle);
+  let line=ankle.clone().sub(hip),d=max(.001,line.length());line.divideScalar(d);
+  let front=V(s*(.308+.36*drop),0,-1);
+  front.addScaledVector(line,-line.dot(front)).normalize();
+  let len=mix(.366,clamp((m.seat+.038)*.5,.416,.5),drop);
+  let reach=sqrt(max(.0028,len*len-d*d*.25));
+  knee.position.copy(hip).lerp(ankle,.5).addScaledVector(front,reach);
+  knee.rotation.y=-s*(.16+.19*drop);
+  move(thigh,hip,knee.position);move(shin,knee.position,ankle);
+  buckles.forEach((o,k)=>{
+   o.position.copy(knee.position).lerp(ankle,.51+k*.225);
+   o.quaternion.copy(shin.quaternion);o.scale.y=.026
+  })
+ }
+}
+function riderPose(m,weight,roll,drop,stunt=0,state=p){
+ const pView=state;
+ let {torso,limbs,arms}=m.rider;
+ torso.visible=limbs.visible=true;
+ torso.position.set(0,m.seat+.031-drop+.046*stunt,.137+.087*weight-.045*stunt);
+ let walk=smooth(0,1,pView.walk.drop),stride=pView.walk.phase*TAU,look=pView.walk.look;
+ torso.position.x+=.043*walk*sin(stride)-.034*look;torso.position.y-=walk*(.027+.014*cos(2*stride));
+ torso.position.z+=.046*walk;
+ torso.rotation.set(-.31+.31*weight-.31*stunt+walk*(.164+.052*cos(2*stride)),.075*walk*sin(stride)+.544*look,-roll*.49-.042*walk*sin(stride)+.102*look,'YXZ');
+ m.rider.helm.rotation.set(-.26*stunt-.108*look,1.549*look,.067*sin(PI*look),'YXZ');
+ function move(o,a,b){let v=b.clone().sub(a);o.position.copy(a).lerp(b,.5);o.scale.y=v.length();o.quaternion.setFromUnitVectors(V(0,1,0),v.normalize())}
+ positionFeet(m,move,pView);
+ for(let {a,c,el,glove,s} of arms){
+  let shoulder=V(s*.19,.34,0).applyQuaternion(torso.quaternion).add(torso.position);
+  glove.position.copy(m.instruments.grips[s<0?0:1].anchor.position).applyQuaternion(m.steer.quaternion).add(m.steer.position);
+  el.position.copy(shoulder).lerp(glove.position,.46);el.position.x+=s*.13;el.position.y-=.119;
+  move(a,shoulder,el.position);move(c,el.position,glove.position)
+ }
+}

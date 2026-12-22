@@ -1,0 +1,295 @@
+let armLength=0,camVelocity=V(),springEye=V(),avoidSide=0,avoidY=0;
+let sightYaw=0,prevHelmet=false,firstView=false,headPitch=0,headRoll=0,eyeY=0;
+function helmetActive(){return firstView&&!p.backTime&&!p.fall}
+function changeView(){
+ if(mode!=='ride')return;
+ firstView=!firstView;camReset=true;hudTimer=0;
+ tell(firstView?'第一人稱・安全帽':'第三人稱・遠景',1.12)
+}
+$('pov').onclick=changeView;
+function installCockpit(m,i){
+ for(let arm of m.rider.arms){
+  let hand=group(m.rider.limbs);arm.knuckles=hand;
+  const coat=bikes[i].paint[0];
+  arm.glove.scale.set(.052,.041,.046);
+  arm.fingers=[];
+  for(let j=0;j<4;j++){
+   const x=(j-1.5)*.021;
+   box(hand,j===0?coat:0x41474e,x,.038,-.01,.018,.014,.041,.12);
+   if(arm.s*x<0){
+    let link=(c,r)=>rod(m.rider.limbs,c,[0,0,0],[0,1,0],r,r*.92,7);
+    arm.fingers.push({x,upper:link(0x383f46,.0102),tip:link(0x1b2026,.0095)})
+   }else rod(hand,0x242629,[x,.028,-.021],[x,.001,-.041],.011);
+   box(hand,0x202328,x,.022,-.029,.017,.011,.019,-.71)
+  }
+  box(hand,coat,0,.036,.019,.082,.012,.018,-.235);
+  box(hand,0x1c2127,0,.003,.045,.094,.067,.025,-.25);
+  for(let n=0;n<3;n++)box(hand,coat,.009*n,.039,.042,.005,.003,.016,-.175,.29);
+  bake(hand)
+ }
+}
+function moveControls(m,brake,clutch,open,h){
+ const d=m.instruments;
+ d.brake=approach(d.brake,brake,24,h);d.clutch=approach(d.clutch,clutch,34,h);
+ for(let a of d.levers)a.lever.rotation.y=-a.s*(a.s===1?d.brake:d.clutch)*.285;
+ // 車頭在局部 -Z，開油時握把頂面應往騎士 (+Z) 捲回。
+ for(let a of d.grips)a.tube.rotation.x=a.s>0?clamp(open)*.57:0;
+}
+// 食指與中指從指節延伸到拉桿，指尖跟著拉桿樞軸移動。
+function coverLever(m,arm){
+ const side=arm.s>0?1:0,d=m.instruments,{lever,L}=d.levers[side],grip=d.grips[side].anchor;
+ const q=m.steer.quaternion,up=V(0,1,0);
+ function link(o,u,v){
+  const diff=v.clone().sub(u);o.position.copy(u).lerp(v,.5);o.scale.y=diff.length();
+  o.quaternion.setFromUnitVectors(up,diff.normalize())
+ }
+ for(let f of arm.fingers){
+  const base=V(f.x,.029,-.017).applyQuaternion(arm.knuckles.quaternion).add(arm.knuckles.position);
+  const span=abs(grip.position.x)-abs(lever.position.x)-abs(f.x);
+  const target=V(arm.s*span,-.013,mix(-.017,-.002,clamp((span-.055)/(.79*L-.055))));
+  target.applyQuaternion(lever.quaternion).add(lever.position);
+  const hinge=target.clone().add(V(0,.021,.005)).applyQuaternion(q).add(m.steer.position);
+  const end=target.clone().add(V(0,-.003,-.012)).applyQuaternion(q).add(m.steer.position);
+  link(f.upper,base,hinge);link(f.tip,hinge,end)
+ }
+}
+function dashboard(m,h){
+ const snap=dialSample();snap.signal=m.tail.active||0;
+ const squeeze=keys.KeyS||keys.ArrowDown;
+ moveControls(m,squeeze&&!p.walk.active?1:0,p.walk.hold||p.shift>0?1:p.v<.46?.42:0,p.throttle,h);
+ for(let a of m.rider.arms){
+  const {anchor,tube}=m.instruments.grips[a.s<0?0:1];
+  a.knuckles.position.copy(a.glove.position);
+  a.knuckles.quaternion.copy(m.steer.quaternion).multiply(anchor.quaternion);
+  a.knuckles.rotateX(a.s>0?tube.rotation.x*(.39/.57)-m.instruments.brake*.12:m.instruments.clutch*.13);
+  coverLever(m,a)
+ }
+ if(helmetActive()||m.instruments.lastGear!==snap.gear||!m.instruments.nextDraw||elapsed>=m.instruments.nextDraw){
+  dialFace(m.instruments,snap);m.instruments.lastGear=snap.gear;m.instruments.nextDraw=elapsed+.12
+ }
+}
+// 兩面鏡共用一張後視廣角畫面，分別反轉對應視野，避免重畫兩遍場景。
+let rearBuffer,rearCamera,mirrorStamp=-100,mirrorOwner=null;
+function setGlass(d,live){
+ for(let {s,w,h,glass,src,matl} of d.mirrors){
+  let uv=glass.geometry.attributes.uv;
+  for(let n=0;n<uv.count;n++){
+   let a=src[n*2],b=src[n*2+1];
+   uv.setXY(n,live?.5-s*.183-(a-.5)*.352:a,live?.5+(b-.5)*.824*h/w:b)
+  }
+  uv.needsUpdate=true;matl.map=live?rearBuffer.texture:studioGlass()
+ }
+}
+function reflectBars(now){
+ const d=model.instruments;
+ if(!helmetActive()||!d.mirrors.length||p.walk.look>.34){mirrorStamp=-100;return}
+ if(mirrorOwner===d&&now-mirrorStamp<68)return;
+ if(!rearBuffer){
+  rearBuffer=new T.WebGLRenderTarget(384,164,{depthBuffer:true});rearBuffer.texture.colorSpace=T.SRGBColorSpace;
+  rearCamera=new T.PerspectiveCamera(39,384/164,.09,112)
+ }
+ const c=rearCamera,theta=p.heading+.39*p.forkTurn;
+ c.position.copy(camera.position);
+ c.position.y-=.21;
+ const dy=-.1-p.pitch*.74;
+ c.lookAt(c.position.x-sin(theta),c.position.y+dy,c.position.z+cos(theta));
+ c.rotateZ(p.lean*.28);
+ const prev=renderer.getRenderTarget(),stamp=renderer.shadowMap.autoUpdate,old=sky.position.clone(),vis=model.root.visible;
+ try{
+  model.root.visible=false;sky.position.copy(c.position);renderer.shadowMap.autoUpdate=false;
+  renderer.setRenderTarget(rearBuffer);renderer.render(world,c)
+ }finally{
+  renderer.setRenderTarget(prev);model.root.visible=vis;renderer.shadowMap.autoUpdate=stamp;sky.position.copy(old)
+ }
+ if(mirrorOwner!==d){setGlass(d,true);mirrorOwner=d}
+ mirrorStamp=now
+}
+// 樹冠和竹葉若橫跨追尾鏡頭，只淡化擋在鏡頭與騎士之間的部份。
+const canopyMaterial=flat.clone(),chasePivot=V();
+canopyMaterial.onBeforeCompile=shader=>{
+ shader.uniforms.riderAnchor={value:chasePivot};
+ shader.vertexShader='varying vec3 limbPoint;\n'+shader.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\nlimbPoint=position;');
+ shader.fragmentShader='varying vec3 limbPoint;uniform vec3 riderAnchor;\n'+shader.fragmentShader.replace('#include <clipping_planes_fragment>',`
+  #include <clipping_planes_fragment>
+  vec3 ray=riderAnchor-cameraPosition;
+  vec3 pt=limbPoint-cameraPosition;
+  float travel=dot(ray,pt)/max(.0001,dot(ray,ray));
+  if(dot(ray,ray)>3. && dot(pt,pt)<1.82)discard;
+  if(travel>=0.&&travel<.997){
+   float d=length(pt-travel*ray);
+   float width=mix(1.18,.83,travel);
+   float bayer=fract(52.982*fract(dot(gl_FragCoord.xy,vec2(.06711,.00584))));
+   if(d<width+.37*bayer||length(pt)<1.06)discard;
+  }
+ `)
+};
+// 相機掃出一個帶半徑的視線通道。碰到土坡或樹幹立即內收，離開時再緩慢釋放。
+function clearSight(pivot,end){
+ let ray=end.clone().sub(pivot),length=ray.length();
+ if(length<.001)return length;
+ let cnt=Math.ceil(length/.094);
+ for(let i=1;i<=cnt;i++){
+  let f=i/cnt,x=pivot.x+ray.x*f,y=pivot.y+ray.y*f,z=pivot.z+ray.z*f;
+  let gap=min(.25,.13+length*f*.09);
+  if(y<getHeight(x,z)+gap+.12)return max(0,length*(i-1)/cnt-.065);
+  for(let t of nearby(forestGrid,x,z)){
+   if(y<t.y-.23||y>t.y+t.dy+.23)continue;
+   let q=clamp((y-t.y)/t.dy),r=mix(t.r,t.end,q)+gap;
+   if((x-t.x-t.dx*q)**2+(z-t.z-t.dz*q)**2<r*r)return max(0,length*(i-1)/cnt-.05)
+  }
+ }
+ return length
+}
+function springPosition(target,h){
+ // 封閉解的臨界阻尼彈簧，在低幀率下也不會超調。
+ let k=24,e=exp(-k*h);
+ if(camReset){springEye.copy(target);camVelocity.set(0,0,0);return}
+ for(let a of ['x','y','z']){
+  let v=camVelocity[a],dx=springEye[a]-target[a],f=v+k*dx;
+  springEye[a]=target[a]+(dx+f*h)*e;camVelocity[a]=(v-k*f*h)*e
+ }
+}
+// 只為畫面內插姿態。計時、撞擊、車轍與檢查點始終讀取固定步的狀態。
+const displayFields=['x','z','height','rear','front','spin','frontSpin','lift','pitch','lean','forkTurn','slip','cf','cr','weight','acc','kickYaw','v','braking'];
+let prevRide={},poseFrame=null,poseOwner=null;
+function rememberRide(){
+ if(poseOwner!==p){poseOwner=p;poseFrame=Object.create(p)}
+ prevRide.heading=p.heading;
+ for(let i=0;i<displayFields.length;i++){
+  const k=displayFields[i];prevRide[k]=p[k]
+ }
+}
+function rideSample(alpha=1){
+ if(alpha>=1||poseOwner!==p||camReset||p.fall||p.backTime||p.stun)return p;
+ const f=poseFrame;alpha=clamp(alpha);
+ for(let i=0;i<displayFields.length;i++){
+  const k=displayFields[i];f[k]=mix(prevRide[k],p[k],alpha)
+ }
+ f.heading=prevRide.heading+delta(p.heading-prevRide.heading)*alpha;
+ return f
+}
+// 眼位相對上三角台，俯角與視野依各車坐姿、把距及錶罩高度設定。
+const riderSight={
+ DT125:{down:.402,fov:77,scan:.028,pitch:.66,bank:.31,settle:21,forward:.031,studio:.774},
+ XR650L:{down:.39,fov:78.8,scan:.033,pitch:.59,bank:.241,settle:18,forward:.028,studio:.762},
+ EC300:{down:.412,fov:78.5,scan:.032,pitch:.63,bank:.308,settle:22,forward:.042,studio:.81}
+};
+function view(h,p=rideSample()){
+ if(prevHelmet!==helmetActive()){camReset=true;prevHelmet=helmetActive()}
+ let now=performance.now()*.001;
+ const m=model,shake=p.kick*(.42+.58*p.kick),flip=p.backTime?1-p.backTime/1.31:0,stunt=clamp(p.lift/.96);
+ const roll=p.backTime?mix(p.lean,1.32,smooth(.24,.69,flip)):p.lean+(p.fall?p.fallSide*1.29*smooth(.78,.27,p.fall):0);
+ let pitch=p.pitch+p.lift+.044*shake*cos(57*now),groundY=max(p.height,p.rear+sin(pitch)*m.l,p.front-sin(pitch)*m.l);
+ let height=groundY+max(m.rearR,m.frontR)*(1-cos(roll)*cos(pitch));
+ // 抬輪時固定後輪軸心。後翻先繞後輪旋轉，再以車尾和側面著地。
+ let rearShift=stunt*(m.rearR*cos(roll)*sin(pitch)+m.l*(cos(pitch)-1));
+ if(p.backTime){
+  pitch=mix(p.pitch+p.turnOver,2.55,smooth(0,.59,flip))-.18*sin(23*flip)*smooth(.72,.51,flip);
+  rearShift=m.rearR*cos(roll)*sin(pitch)+m.l*(cos(pitch)-1);
+  height=p.rear+m.rearR*(1-cos(roll)*cos(pitch))+m.l*sin(pitch);
+  height+=.15*max(0,sin((flip-.5)*PI*6))*smooth(.47,.6,flip)*(1-smooth(.65,.88,flip))
+ }
+ m.root.position.set(p.x+sin(p.heading)*rearShift,height,p.z-cos(p.heading)*rearShift);m.root.rotation.y=-p.heading;
+ let steer=p.forkTurn+p.kickYaw*.038;
+ pose(m,pitch,roll,.014,p.cf,p.cr,steer,p.spin);
+ m.fw.rotation.x=-p.frontSpin;
+ m.lean.position.y=0;
+ riderPose(m,p.weight,roll,clamp((p.cf+p.cr)*.43,-.04,.054),stunt,p);
+ dashboard(m,h);m.rider.torso.visible=!helmetActive();bendBrush();
+ bikeShade.position.set(p.x,(p.front+p.rear)*.5+.048,p.z);
+ bikeShade.rotation.set(-PI/2+p.roadPitch,-p.heading,0,'YXZ');bikeShade.material.opacity=clamp(.79-(p.height-(p.front+p.rear)/2)*.39,.05,.79);
+ // 第三人稱追尾鏡頭，水平距離約 6.6 至 7.5 公尺。用前方地勢修正俯角，保持地平線平穩。
+ const speed=p.v+p.walk.speed,d=6.58+min(speed,26)*.034+stunt*.33;
+ const heading=p.heading-.24*p.slip;
+ viewHeading=camReset?heading:viewHeading+delta(heading-viewHeading)*(1-exp(-h*(helmetActive()?27:10.5)));
+ let fx=sin(viewHeading),fz=-cos(viewHeading);
+ let ground=getHeight(p.x,p.z);
+ let slope=clamp(Math.atan2(getHeight(p.x+fx*6,p.z+fz*6)-ground,6),-.49,.49);
+ viewSlope=camReset?slope:approach(viewSlope,slope,6.4,h);
+ if(helmetActive()){
+  const w=p.walk,look=w.look,stride=TAU*w.phase;
+  // 與車頭方向分離。肩膀、頸部和眼睛一起往左，保留車輛真實朝向。
+  const sweep=sin(look*PI),gaze=look*(2.81+.009*w.drop*sin(stride));
+  sightYaw=viewHeading-gaze;
+  const gx=sin(sightYaw),gz=-cos(sightYaw);
+  const rise=clamp(p.lift,0,1.39),aspect=camera.aspect;
+  // 以各車的上三角台為基準，統一視線至把手的淨距，避震、重心與壓車仍傳至頭部。
+  const neck=m.frame.worldToLocal(m.rider.helm.localToWorld(V(0,0,0)));
+  const sight=riderSight[bikes[selected].code],pace=smooth(2.4,16,speed);
+  const profile=barLayout[selected],baseEye=m.steer.position.y+profile[10]*.001;
+  let anchor=V(
+   neck.x*.48-.204*look-.064*sweep,
+   baseEye+(sight?sight.forward*pace*(1-look)*.47:0)+clamp((neck.y-m.seat-.59)*.48,-.058,.038)-.064*look-.018*sweep,
+   mix(m.steer.position.z+profile[11]*.001-(sight?sight.forward*pace:0)+clamp(.048*p.weight,-.049,.043),.236,look)
+  );
+  anchor.y+=.009*look*w.drop*sin(stride*2);
+  let head=m.frame.localToWorld(anchor);
+  head.y+=rise*(.374+.149*rise);
+  head.x+=.117*rise*fx-.27*stunt*fz;
+  head.z+=.117*rise*fz+.27*stunt*fx;
+  let dx=head.x-p.x,dz=head.z-p.z;
+  let fore=dx*fx+dz*fz,side=clamp((-fz*dx+fx*dz)*mix(.80,1,look),-.90,.90);
+  let jitter=.0023*clamp(speed/21)+.0035*p.brush*clamp(speed/7);
+  let pivot=V(p.x,height+m.seat+.56,p.z);
+  let eyeTarget=max(head.y,getHeight(head.x,head.z)+.54);
+  eyeY=camReset?eyeTarget:clamp(approach(eyeY,eyeTarget,sight?.settle??24,h),eyeTarget-.060,eyeTarget+.060);
+  let eye=V(p.x+fx*fore-side*fz,eyeY+jitter*sin(67*now)+shake*.046*sin(58*now),p.z+fz*fore+side*fx);
+  let l=clearSight(pivot,eye);
+  camera.position.copy(eye).sub(pivot).clampLength(0,l).add(pivot);
+  // 側看經過肩膀時略抬眼，轉到車尾再看向後方路面。俯仰不沿用反向的坡度。
+  let behind=look>0?clamp(atan2(getHeight(p.x+gx*4.2,p.z+gz*4.2)-ground,4.2),-.44,.44):0;
+  const sense=sight?.pitch??.67,down=sight?sight.down-sight.scan*pace:.449;
+  let forward=viewSlope*(1-sense)+pitch*sense-down-.365*p.lift+clamp(p.acc*.0023,-.033,.024);
+  let targetPitch=mix(forward,.62*behind-.412,look)+.132*sweep;
+  let targetRoll=p.lean*(sight?.bank??.28)+.049*sweep+.019*look;
+  headPitch=camReset?targetPitch:approach(headPitch,targetPitch,15.5,h);
+  headRoll=camReset?targetRoll:approach(headRoll,targetRoll,10,h);
+  let tilt=clamp(headPitch+.44*jitter*sin(81*now)+shake*.029*sin(60*now),-1.26,1.26);
+  camera.lookAt(camera.position.x+gx*8,camera.position.y+8*Math.tan(tilt),camera.position.z+gz*8);
+  camera.rotateZ(-headRoll+shake*.021*cos(45*now));chasePivot.copy(pivot);
+  let fov=(sight?.fov??78.3)+min(4,speed*.165)+clamp((1.44-aspect)*29,0,32)-4*look;
+  if(sight)fov=max(fov,min(112,360/PI*Math.atan(.866/aspect)));
+  if(abs(camera.fov-fov)>.025){camera.fov=fov;camera.updateProjectionMatrix()}
+  updateGuide(now);camReset=false;cull();return
+ }
+ sightYaw=viewHeading;
+ const followY=mix(ground,height,.66),pivot=chasePivot.set(p.x,followY+1.23,p.z);
+ let cx=p.x-fx*d,cz=p.z-fz*d;
+ let cy=max(followY+3.48-d*viewSlope*.79,getHeight(cx,cz)+1.2);
+ let desired=V(cx,cy,cz);
+ let clear=clearSight(pivot,desired),best=clear,side=0,rise=0;
+ // 先嘗試從樹幹旁或山壁上方取景，無法繞開時才收短鏡臂。
+ if(clear<d-.2){
+  let first=avoidSide<0?-1:1;
+  for(let [x,y] of [[0,1.34],[first*1.14,.37],[-first*1.14,.37],[first*2.32,.63],[-first*2.32,.63],[0,2.85]]){
+   let alt=V(cx-x*fz,cy+y,cz+x*fx);
+   let gap=clearSight(pivot,alt),score=min(gap,d)-.24*abs(x)-y*.21;
+   if(score>best+.09){best=score;side=x;rise=y}
+   if(best>d-.32)break
+  }
+ }
+ avoidSide=camReset?side:approach(avoidSide,side,side?9:3.6,h);
+ avoidY=camReset?rise:approach(avoidY,rise,rise?9:3.6,h);
+ desired.x-=fz*avoidSide;desired.z+=fx*avoidSide;desired.y+=avoidY;
+ springPosition(desired,h);
+ let target=springEye.clone().add(V(.051*shake*sin(47*now),.076*shake*sin(61*now),.044*shake*cos(51*now)));
+ let room=clearSight(pivot,target);
+ if(room<3.4){
+  // 極近的遮擋改為沿後上方抬高，維持鏡頭在騎士外圍。
+  for(let [back,up] of [[3.85,3.1],[2.32,3.7],[1.04,4.1],[.53,3.2]]){
+   let rise=V(p.x-fx*back,pivot.y+up,p.z-fz*back);
+   let gap=clearSight(pivot,rise);
+   if(gap>room){target=rise;room=gap}
+   if(room>3.6)break
+  }
+ }
+ armLength=camReset||room<armLength?room:approach(armLength,room,4.8,h);
+ camera.position.copy(target).sub(pivot).setLength(max(2.31,armLength)).add(pivot);
+ camera.position.y=max(camera.position.y,getHeight(camera.position.x,camera.position.z)+.48);
+ let lead=3.53*smooth(2.6,6.25,armLength);
+ camera.lookAt(p.x+fx*lead,followY+.71+lead*viewSlope*.85,p.z+fz*lead);
+ camera.rotateZ(-p.lean*.029+shake*.016*sin(53*now));
+ let fov=55.5+speed*.19+max(0,1.35-camera.aspect)*7.2;
+ if(abs(camera.fov-fov)>.05){camera.fov=fov;camera.updateProjectionMatrix()}
+ updateGuide(now);camReset=false;cull()
+}

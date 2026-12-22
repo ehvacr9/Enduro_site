@@ -1,0 +1,193 @@
+// 兩條坡線的里程各自取樣，導引箭頭會跟隨騎士選的車轍，兩端仍共用同一組檢查點。
+function kidsJoin(id,last){
+ const p=last?tracks[id].list.at(-1):tracks[id].list[0];
+ return tracks[0].list.find(q=>q.s>=marks[114]&&hypot(q.x-p.x,q.z-p.z)<.001).s
+}
+for(const id of [26,27,30]){
+ const a=kidsJoin(id,false),b=kidsJoin(id,true);
+ twinSpurs.push({id,a,b,mid:at((a+b)/2),half:(b-a)/2})
+}
+const splits=[...[...Object.values(pin),marks[54],marks[60],marks[68],marks[90],marks[114],marks[118]].map(at),at(span(5,.5)),...twinSpurs.flatMap(q=>[at(q.a),at(q.b)])];
+// 只影響畫面，計時、檢查點以及騎士輸入仍由原本的邏輯處理。
+function spurDetail(rider){
+ let focus=0;
+ for(let line of twinSpurs)focus=max(focus,1-smooth(11,64,hypot(rider.x-line.mid.x,rider.z-line.mid.z)-line.half));
+ return focus
+}
+function chosenSpur(rider){
+ let line=twinSpurs.find(q=>q.id===roadID(rider.s));
+ if(!line||rider.distance>width(rider.s)+1.1)return null;
+ let stage=plan.stages.find(t=>t.a<=line.a&&t.b>=line.b);
+ if(!stage)return null;
+ return {...line,m0:stage.begin+line.a-stage.a,m1:stage.begin+line.b-stage.a}
+}
+function guidePoint(m,line){
+ if(line&&m>=line.m0&&m<=line.m1)return at(span(line.id,(m-line.m0)/(line.m1-line.m0)));
+ return along(m)
+}
+// 共用實體路段。計時路線自行定義順序及騎乘方向。
+const whole=(id,reverse=false)=>[span(id,Number(reverse)),span(id,Number(!reverse))];
+const raceLegs=[[start,pin.drop],whole(9),[pin.low,marks[60]],whole(10),[marks[61],marks[68]],whole(11),whole(12),whole(4,true),whole(13),whole(14),[tracks[3].pins[7],span(3,1)],[pin.crown,marks[90]],whole(15),[marks[114],finish]];
+const trails=[
+ {title:'新手主線 XC-1 / XC-2',short:'新手主線',note:'兩段 XC 後，萊爾富下坡取右線。繞右岸上龜兔坡，下電塔回竹林，再爬逃生坡，經奶瓶、阿華與鬼爪 XC 回停車場。',parts:raceLegs,
+ cp:[pin.fork,marks[12],pin.join,marks[28],pin.south,pin.drop,span(9,.33),span(9,.79),pin.low,pin.base,marks[60],tracks[10].pins[5],marks[61],marks[62],marks[65],marks[68],span(11,.32),tracks[11].pins[18],span(12,0),span(12,.45),span(4,1),span(4,.62),span(4,.23),span(4,0),tracks[13].pins[9],tracks[14].pins[4],span(14,.68),pin.crown,marks[83],pin.east,tracks[15].pins[3],marks[114],marks[118],finish]},
+ {title:'萊爾富陡坡挑戰',short:'萊爾富陡坡',note:'萊爾富下坡取右線，到谷底收油迴轉。上坡走左側繞樹線，龜兔坡走右溝，沿保線路接東側迴圈。',parts:[[start,pin.drop],whole(9),[pin.low,marks[59]],whole(6),[marks[60],marks[61]],whole(8),[marks[62],finish]],
+ cp:[pin.fork,pin.join,pin.ridge,pin.south,pin.drop,span(9,.46),pin.low,pin.base,span(6,.52),marks[60],marks[61],span(8,.69),marks[63],marks[68],pin.crown,pin.east,pin.turn,pin.exit,finish]},
+ {title:'竹林與電塔溪床',short:'竹林溪床',note:'入口直走，繞竹林坡接西稜。萊爾富下坡走左側林徑，經竹林休息區到谷底，循東側溪床回程。',parts:[[start,pin.fork],whole(1),[pin.join,pin.base],whole(2),[pin.turn,finish]],cp:[pin.fork,span(1,.25),span(1,.71),pin.join,pin.ridge,pin.south,pin.drop,pin.split,marks[54],pin.low,pin.base,span(2,.23),span(2,.46),span(2,.74),pin.turn,pin.exit,finish]},
+ {title:'逃生坡捷徑',short:'逃生坡捷徑',note:'從西稜反向下逃生坡，沿谷地爬鬼爪陡坡，接回主線大電塔與東側迴圈。',parts:[[start,pin.ridge],whole(4),[pin.spur,pin.split],whole(3),[pin.crown,finish]],cp:[pin.fork,pin.join,pin.ridge,span(4,.25),span(4,.72),pin.spur,pin.split,span(3,.52),pin.crown,pin.east,pin.turn,pin.exit,finish]},
+ {title:'自由探索',short:'自由探索',note:'沿西稜、溪床或竹林自由選線。無檢查點，不計時。',parts:[],cp:[],free:true}
+];
+function directedAt(s,dir){
+ const q=at(s);
+ if(dir<0){q.fx*=-1;q.fz*=-1;q.heading=delta(q.heading+PI);q.reversePath=true}
+ return q
+}
+let selectedTrail=0,plan=trails[0],mileage=0,guideGroup,activeFlag,ribbonMats=[],previousFlag=-1;
+for(let path of trails){
+ let len=0;path.nodes=[];path.stages=[];
+ for(let [a,b] of path.parts){
+  const dist=abs(b-a),dir=Math.sign(b-a),n=Math.ceil(dist/1.32);
+  for(let i=0;i<=n;i++){
+   const t=i/n;
+   path.nodes.push({...directedAt(mix(a,b,t),dir),metres:len+t*dist})
+  }
+  path.stages.push({a,b,dir,begin:len,end:len+dist});len+=dist
+ }
+ path.len=len;
+ let passed=-1;
+ path.targets=path.cp.map(s=>{
+  let stage=path.stages.find(t=>s>=min(t.a,t.b)-1e-6&&s<=max(t.a,t.b)+1e-6&&t.begin+abs(s-t.a)>passed+1);
+  if(!stage)throw Error('檢查點順序 '+s);
+  passed=stage.begin+abs(s-stage.a);
+  return {...directedAt(s,stage.dir),metres:passed}
+ })
+}
+// 路牌顯示岔口可到達的地點，轉向提示只按本趟里程出現，不改變車頭方向。
+const cuePoints=[
+ [[pin.fork,'↱','右線 XC'],[marks[6],'↖','XC 內線'],[marks[30],'↑','西稜內線'],[pin.ridge,'↑','沿西稜'],[pin.south,'↖','山腰彎'],[marks[35],'↖','沿山腰'],[pin.drop,'↱','下坡右線'],[pin.base,'↰','萊爾富上坡'],[marks[60],'↗','右岸'],[marks[61],'↱','龜兔坡'],[marks[68],'↖','下電塔'],[span(12,0),'↱','竹林 XC'],[span(4,1),'↗','上逃生坡'],[span(4,0),'↱','奶瓶下坡'],[pin.east,'↱','大電塔'],[marks[90],'↖','ADV 電塔'],[tracks[15].pins[3],'↰','入林'],[marks[114],'↰','兒童坡'],[marks[115],'↑','過橫徑直上'],[marks[116],'↖','坡頂左彎'],[marks[117],'↱','中線回停車場']],
+ [[pin.fork,'↱','右線 XC'],[marks[6],'↖','XC 內線'],[marks[30],'↑','西稜內線'],[pin.ridge,'↑','沿西稜'],[pin.south,'↖','山腰彎'],[marks[35],'↖','沿山腰'],[pin.drop,'↱','下坡右線'],[pin.base,'↰','萊爾富上坡'],[marks[59],'↖','左側繞樹'],[marks[60],'↖','直通線'],[marks[61],'↗','龜兔右溝'],[marks[68],'↑','保線路'],[pin.east,'↱','大電塔'],[marks[90],'↗','東側迴圈']],
+ [[pin.fork,'↑','竹林迴圈'],[marks[30],'↑','西稜內線'],[pin.south,'↖','山腰彎'],[marks[35],'↖','沿山腰'],[pin.drop,'↰','谷地左線'],[pin.split,'↱','往谷底'],[pin.base,'↖','東側溪谷']],
+ [[pin.fork,'↱','右線 XC'],[marks[6],'↖','XC 內線'],[pin.ridge,'↰','下逃生坡'],[pin.split,'↑','鬼爪陡坡'],[pin.east,'↱','大電塔'],[marks[90],'↗','東側迴圈']]
+];
+for(let [i,list] of cuePoints.entries()){
+ let route=trails[i];
+ if(i>0)list.push([marks[114],'↑','兒童坡'],[marks[115],'↑','過橫徑直上'],[marks[116],'↖','坡頂左彎'],[marks[117],'↱','中線回停車場']);
+ route.cues=list.map(([s,character,caption])=>{
+  const leg=route.stages.find(t=>s>=min(t.a,t.b)-1e-6&&s<=max(t.a,t.b)+1e-6);
+  return {character,caption,metres:leg.begin+abs(s-leg.a)}
+ }).sort((a,b)=>a.metres-b.metres)
+}
+function nextTurn(nav){
+ if(!nav||plan.free||nav.dist>7)return '';
+ let u=plan.cues.find(t=>t.metres>nav.metres-2.5);
+ if(!u||u.metres-nav.metres>clamp(p.v*3.5,23,48))return '';
+ return '　'+u.character+' '+u.caption
+}
+const networkLength=tracks.reduce((n,t)=>n+t.to-t.from,0);
+function kmText(r){return ((r.free?networkLength:r.len)/1000).toFixed(2)+' km'}
+function along(m){
+ m=clamp(m,0,plan.len);
+ for(let t of plan.stages)if(m<t.end)return directedAt(t.a+(m-t.begin)*t.dir,t.dir);
+ return at(finish)
+}
+function closestRoute(x,z,bounded=true){
+ let dist=Infinity,node=plan.nodes[0],until=bounded?(plan.targets[check]?.metres??plan.len)+4:Infinity;
+ for(let n of plan.nodes){
+  if(n.metres>until)break;
+  if(bounded&&check>0&&n.metres<plan.targets[check-1].metres-24)continue;
+  let d=(x-n.x)**2+(z-n.z)**2;
+  if(d<dist){dist=d;node=n}
+ }
+ return {metres:node.metres,dist:sqrt(dist),s:node.s,heading:node.heading}
+}
+function switchRoute(id){
+ if(mode!=='garage'||!trails[id])return;
+ selectedTrail=id;plan=trails[id];
+ $('routeLabel').textContent=plan.short;$('routeDist').textContent=kmText(plan);
+}
+function routePanel(){openPlanner()}
+function junctions(){
+ for(let [index,[d,name,side]] of [[pin.fork,'竹林直行',-1],[marks[6],'XC 西側線',1],[marks[30],'西稜外線',1],[marks[35],'山腰聯絡道',1],[marks[41],'南溝折返',1],[tracks[3].pins[6],'鬼爪東支',1],[pin.ridge,'逃生坡捷徑',-1],[pin.south,'西稜延伸',1],[pin.drop,'萊爾富下坡',1],[pin.split,'鬼爪直行',-1],[pin.split,'谷底',1],[pin.base,'萊爾富上坡',-1],[pin.east,'主線大電塔',1],[marks[59],'繞樹線',-1],[tracks[1].pins[9],'竹林坡',1],[marks[60],'右岸',1],[tracks[10].to,'龜兔坡',1],[marks[68],'下電塔',-1],[tracks[11].to,'竹林休息區',1],[tracks[12].to,'逃生坡',1],[marks[90],'ADV 電塔',1],[marks[115],'兒童坡',1],[marks[117],'回停車場',-1],[tracks[4].from,'奶瓶下坡',1],[tracks[13].pins[9],'阿華坡',-1],[tracks[14].pins[3],'鬼爪 XC',1]].entries()){
+  let dir=d===tracks[4].from?-1:1,q=directedAt(d-dir*8.2,dir),sign=group(world,...xyz(q.s,dir*(width(q.s)+.78)*side));sections.push(sign);sign.rotation.y=-q.heading-side*.22;
+  box(sign,0x533b23,0,1,0,.126,2.37,.123);box(sign,0x563723,0,1.67,0,2.32,.53,.12);
+  label(sign,d===marks[90]?'ADV 電塔 ↑':d===pin.split&&side<0?'鬼爪陡坡 ↑':d===tracks[13].pins[9]||d===tracks[14].pins[3]?name+' ↑':d===pin.fork?'竹林迴圈 ↑':d===marks[115]?'兒童坡 ↑':d===marks[117]?'回停車場 ↗':d===tracks[12].to?'逃生坡 ↗':side<0?'← '+name:name+' →','#ffedc1',0,1.67,.068,2.04,.4,0,0,'','bold 80px "Microsoft JhengHei"');
+  box(sign,0x77f9d2,0,1.998,0,2.25,.058,.124);
+  for(let a of [-.78,.78]){
+   let x=a;
+   for(let j=0;j<5;j++){
+    let yaw=sin(j*1.34+index)*.62;
+    box(sign,j%2?0xfb6735:0xffb25d,x,1.346-j*.138,.018,.09,.164,.025,.02,0,yaw);x+=.114*sin(yaw)
+   }
+  }
+  bake(sign)
+ }
+}
+function createGuide(){
+ guideGroup=group(world);
+ let c=canvas(128,128),g=c.getContext('2d');g.lineCap=g.lineJoin='round';
+ for(let [size,shade] of [[44,'#23ffd749'],[29,'#075f5dc1'],[23,'#04ffc6eb'],[12,'#f1fffc']]){
+  g.strokeStyle=shade;g.lineWidth=size;g.shadowColor='#0de6bf';g.shadowBlur=11;
+  g.beginPath();g.moveTo(22,89);g.lineTo(64,42);g.lineTo(106,89);g.stroke()
+ }
+ let surface=texture(c),plane=new T.PlaneGeometry(1.32,1.69);
+ for(let i=0;i<19;i++){
+  let mat=new T.MeshBasicMaterial({map:surface,transparent:true,depthWrite:false,polygonOffset:true,polygonOffsetFactor:-2,polygonOffsetUnits:-3,side:T.DoubleSide});
+  let o=mesh(guideGroup,plane,mat);ribbonMats.push(o);o.rotation.order='YXZ';o.renderOrder=3
+ }
+ let tag=canvas(256,192),mt=new T.SpriteMaterial({map:texture(tag),transparent:true,depthTest:true,depthWrite:false});
+ activeFlag=put(guideGroup,new T.Sprite(mt));activeFlag.scale.set(2.6,1.95,1)
+}
+function updateGuide(time){
+ if(!worldReady)return;
+ guideGroup.visible=!plan.free&&check<plan.targets.length;
+ if(!guideGroup.visible)return;
+ let branch=chosenSpur(p),cp=plan.targets[check],q=p.nav||closestRoute(p.x,p.z),from=max(0,floor(q.metres/4.9)-1);
+ ribbonMats.forEach((o,i)=>{
+  let m=(from+i)*4.9;o.visible=m<plan.len&&m<=cp.metres+9;
+  if(!o.visible)return;
+  let a=arrowPoint(guidePoint(m,branch)),d=hypot(a.x-p.x,a.z-p.z);o.visible=d<65&&d>1.45;
+  if(!o.visible)return;
+  let y=footprint(a.x,a.z,.025).y;
+  let depth=puddle(a.s,a.d||0);if(depth>.001)y=max(y,getHeight(a.x,a.z)+depth+.039);
+  let l=guidePoint(m-.55,branch),r=guidePoint(m+.55,branch),theta=Math.atan((getHeight(r.x,r.z)-getHeight(l.x,l.z))/1.1);
+  o.position.set(a.x,y+.083,a.z);o.rotation.set(-PI/2+theta,-a.heading,0,'YXZ');
+  o.material.opacity=(.71+.155*cos(time*3.9-m*.31))*(1-smooth(36,65,d))
+ });
+ if(previousFlag!==check){
+  let c=activeFlag.material.map.image,g=c.getContext('2d');g.clearRect(0,0,256,192);
+  g.fillStyle='#0b2928ea';g.strokeStyle='#65ffe1';g.lineWidth=7;g.beginPath();g.roundRect(13,18,230,103,23);g.fill();g.stroke();
+  g.textAlign='center';g.fillStyle='#eaffe6';g.font='bold 58px Arial';g.fillText('CP '+pad(check+1),128,91);
+  g.fillStyle='#65ffe1';g.beginPath();g.moveTo(86,140);g.lineTo(170,140);g.lineTo(128,181);g.fill();
+  activeFlag.material.map.needsUpdate=true;previousFlag=check
+ }
+ let dist=hypot(cp.x-p.x,cp.z-p.z),k=clamp(.62+dist*.026,.71,2.44);
+ activeFlag.position.set(cp.x,getHeight(cp.x,cp.z)+1.4+k+.15*sin(time*2.9),cp.z);activeFlag.scale.set(2.5*k,1.875*k,1);
+ activeFlag.material.opacity=1-smooth(60,103,dist)
+}
+function navigate(h){
+ mileage+=(p.v+p.walk.speed)*h;
+ if(plan.free)return;
+ p.nav=closestRoute(p.x,p.z);
+ let cp=plan.targets[check];
+ if(!cp)return;
+ let dx=p.x-cp.x,dz=p.z-cp.z;
+ // 最後一關要穿過終點門，其他路口保留轉彎餘裕。
+ const finalGate=check===plan.targets.length-1;
+ const narrow=roadID(cp.s)===6||roadID(cp.s)===8?2.22:max(4.1,width(cp.s)+1);
+ const passed=finalGate?abs(dx*cp.fx+dz*cp.fz)<.49&&abs(dx*cp.fz-dz*cp.fx)<width(cp.s)+.26:hypot(dx,dz)<narrow;
+ if(passed){
+  check++;p.nav=closestRoute(p.x,p.z);
+  if(check===plan.targets.length){chime(true);complete();return}
+  chime();tell('通過 '+pad(check)+'　'+fieldName(plan.targets[check].s),1.48)
+ }
+}
+function navHUD(){
+ let cp=plan.targets[check];$('bearing').hidden=!cp;
+ $('meters').textContent=plan.free?'探索 '+round(mileage)+' m':plan.short+'　'+kmText(plan);
+ $('progress').style.width=plan.free?'0%':clamp(check/plan.targets.length)*100+'%';
+ $('checks').textContent=(plan.free?'自由探索':'檢查點 '+check+' / '+plan.targets.length)+'　救援 '+rescues;
+ if(cp){
+  $('needle').style.transform='rotate('+delta(atan2(cp.x-p.x,p.z-cp.z)-(helmetActive()?sightYaw:p.heading))+'rad)';
+  $('targetDist').textContent='CP '+pad(check+1)+'　'+round(hypot(p.x-cp.x,p.z-cp.z))+' m'+nextTurn(p.nav)
+ }
+}

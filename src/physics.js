@@ -1,0 +1,402 @@
+const step=1/120;
+let p={},accum=0,model,viewHeading=0,viewSlope=0,camReset=true;
+function resetState(s){
+ let a=at(s);
+ p={walk:footState(),toeAge:1,toeDir:0,inFirst:false,braking:0,brakeSlip:0,scrub:0,tireUse:0,splash:0,x:a.x,z:a.z,s,d:0,heading:a.heading,v:0,steer:0,steerTravel:0,forkTurn:0,rollRate:0,slip:0,throttle:0,lean:0,bal:0,weight:0,activeLift:false,pitchRate:0,shiftBody:0,liftCool:0,backTime:0,runTime:0,runDist:0,oldDepth:0,depth:0,rut:0,traction:1,rpm:b.idle,gear:1,shift:0,lift:0,burst:-1,
+    vx:0,vz:0,vy:0,height:a.y,roadPitch:0,pitch:0,acc:0,spin:0,front:0,rear:0,cf:0,cr:0,vf:0,vr:0,wasUp:false,air:false,fall:0,off:0,
+    surface:surfaceAt(s,0,0,a.x,a.z),spray:0,grit:0,
+    brush:0,leaves:0,rootGrip:1,spinLoss:0,frontSpin:0,kick:0,kickYaw:0,stun:0,bumpLock:0,fallSide:1,pinned:0,releaseTime:0,woodTime:0,logLock:0,logCue:0,knock:0};
+ p.nav=plan.free?null:closestRoute(p.x,p.z);p.distance=0;p.gearWait=0;contactRide(0,true);camReset=true
+}
+function rescue(automatic=false){
+ let node=plan.free?nearest(p.x,p.z):closestRoute(p.x,p.z);
+ let facing=p.heading,backwards=cos((plan.free?facing:node.heading)-at(node.s).heading)<0;
+ let safe=node.s;
+ for(let o of logs)if(o.type===2&&abs(safe-o.s)<2.4)safe=o.s+(backwards?3.5:-3.5);
+ rescues++;resetState(safe);
+ if(backwards){p.heading=delta(p.heading+PI);contactRide(0,true)}
+ clearSpray();tell((automatic?'扶正車身':'已救援')+'　'+fieldName(node.s),1.6)
+}
+function contactRide(h,init=false){
+ const l=model.l,dx=sin(p.heading)*l,dz=-cos(p.heading)*l;
+ const fw=footprint(p.x+dx,p.z+dz,model.frontR),rw=footprint(p.x-dx,p.z-dz,model.rearR);
+ const a=fw.y,z=rw.y;
+ // 起輪時高於前輪接觸面的木材才會碰到前輪。地面坡度仍從前後輪跡取得。
+ const noseLight=smooth(.055,.29,p.lift);
+ const supportF=a-noseLight*fw.penetration;
+ const angle=Math.atan((supportF-z)/(l*2)),base=(supportF+z)*.5;
+ if(init){
+  p.height=base;p.pitch=p.roadPitch=angle;p.front=a;p.rear=z;
+  p.support=base;p.supportV=0;p.touchdown=0;return
+ }
+ woodResponse(fw,rw,h);
+ // 對地速度要從連續兩次的地面高度算，不能拿上一步懸空的車身當作地面。
+ const wasAir=p.air,groundRate=clamp((base-p.support)/h,-8,8);
+ const frontRate=clamp((a-p.front)/h,-5,5)*(1-noseLight),rearRate=clamp((z-p.rear)/h,-5,5);
+ const rateLimit=fw.wood||rw.wood?2.05:6.8;
+ p.supportV=approach(p.supportV,clamp(groundRate,-6.8,rateLimit),46,h);
+ p.support=base;p.touchdown=max(0,p.touchdown-h);
+ const g=11.8;
+ p.height+=h*(p.vy-.5*g*h);p.vy-=g*h;
+ if(p.height<=base+.004){
+  const impact=clamp(.67*p.supportV+.33*groundRate-p.vy,0,10);
+  if(wasAir&&impact>1.27&&!p.touchdown){
+   const frontShare=clamp(.5+(angle-p.pitch)*1.45-.39*noseLight-.09*p.weight,.12,.88);
+   const impulse=min(2.4,.29*impact)*clamp((b.mass/142)**.13,.92,1.13);
+   p.vf+=impulse*(.41+1.18*frontShare);
+   p.vr+=impulse*(1.59-1.18*frontShare);
+   p.kick=max(p.kick,clamp((impact-1.2)*.059,0,.53));
+   p.touchdown=.132;hit('land',clamp((impact-.65)*.161,.12,1.28))
+  }
+  p.height=base;p.vy=p.supportV;p.air=false
+ }else if(p.height-base>.039)p.air=true;
+ // 壓縮與伸張使用不同阻尼，行程末段逐漸增加彈力。前後負載由加減速、坡度和騎士姿勢分配。
+ const load=clamp((p.acc+9.81*sin(p.roadPitch))*.0048,-.069,.05);
+ const inertia=pow(217/b.movingMass,.33);
+ for(let front of [true,false]){
+  const u=front?'cf':'cr',r=front?'vf':'vr';
+  // cf、cr 是相對下沉量的車模位移。按行程縮放，保留輪胎與上三角台的視覺安全間隙。
+  const span=(front?b.fTravel:b.rTravel)*.001;
+  const limit=min(.109,span*.35),droop=min(.082,span*.26);
+  const k=front?b.kF:b.kR,stiff=(front?154:169)*k*inertia;
+  let target=(front?-load*b.dive-p.weight*.025:load+p.weight*.025)/k;
+  if(!p.air){
+   target+=clamp((front?frontRate:rearRate)-p.supportV,-3.6,3.6)*.012/sqrt(k);
+   target=front?mix(target,-droop*.8,noseLight):target+.023*noseLight
+  }else target=-droop*.82;
+  const compression=clamp(p[u]/limit);
+  const progressive=smooth(!front&&b.code==='EXC'?.42:!front&&b.code==='EC300'?.50:.58,1,compression);
+  const rebound=front?b.dF:b.dR;
+  const damping=sqrt(stiff)*(p[r]>0?1.12*sqrt(rebound):1.55*rebound);
+  p[r]+=h*(stiff*(target-p[u]-limit*progressive*.82)-damping*p[r]);
+  p[u]+=p[r]*h;
+  if(p[u]<-droop){p[u]=-droop;p[r]=max(0,p[r])}
+  if(p[u]>limit){
+   if(p[r]>.34)p.kick=max(p.kick,clamp(.12+.15*p[r],0,.52));
+   p[u]=limit;p[r]=min(0,p[r])
+  }
+ }
+ p.front=a;p.rear=z;
+ if(!p.air)p.roadPitch=approach(p.roadPitch,angle,10.5,h);
+ if(p.air)p.pitch=clamp(p.pitch+h*(.24*p.bal+.115*p.throttle-.185-.27*p.braking),-.72,.73);
+ else p.pitch=approach(p.pitch,angle,26,h);
+ p.weight=approach(p.weight,clamp(p.bal-p.roadPitch*1.75,-1,1),8,h)
+}
+// 手動轉向。以 1/120 秒步進，把按鍵行程、前輪舵角和車體傾角分開處理。
+function steeringInput(h,key,speed){
+ const fast=smooth(3,18,speed);
+ const mass=mix(1,b.steeringLoad,.73+.27*fast);
+ const hand=b.rollIn?mix(b.rollIn[0],b.rollIn[1],fast):1;
+ const travelTime=mix(.289,.449,fast)*hand*mass/pow(b.turn,.12);
+ let x=p.steerTravel,dt=h;
+ // 鬆鍵時以有預壓的衰減回到零。換邊先收回原舵角，再用剩餘時間往另一側施力。
+ if(x!==0&&x*key<=0){
+  let preload=key?.44:.17,rate=(key?24.8:16.6+fast*2)/mass;
+  let untilCenter=Math.log1p(abs(x)/preload)/rate;
+  if(untilCenter<=dt){x=0;dt-=untilCenter}
+  else{x=Math.sign(x)*max(0,(abs(x)+preload)*exp(-rate*dt)-preload);dt=0}
+ }
+ if(key)x=clamp(x+key*dt/travelTime,-1,1);
+ p.steerTravel=x;
+ // 三次曲線兩側對稱，輕點有小幅回應，持續壓住才逐漸用滿舵角。
+ const u=abs(x),slope=mix(.52,.387,fast);
+ p.steer=x*(slope+u*(3-2*slope+(slope-2)*u));
+ return fast
+}
+function wheelTurn(v,grip){
+ // 低速半徑由軸距與舵角決定，逐漸過渡到轉向角速度和側向加速度的限制。
+ const crawl=1-smooth(2.7,7.5,v);
+ const travelLock=b.lock*mix(.754,1,crawl);
+ const k=Math.tan(travelLock)/b.base;
+ const rate=1.59*pow(b.turn,.81)/sqrt(b.steeringLoad),side=12.3*pow(b.turn,.37)/pow(b.steeringLoad,.29);
+ const speedLimit=pow(1+pow(v*k/rate,4)+pow(v*v*k/side,4),-.25);
+ const lock=Math.atan(b.base*k*speedLimit);
+ p.forkTurn=lock*p.steer;
+ const yaw=v*Math.tan(p.forkTurn)/b.base;
+ return yaw*(.69+.31*grip)*(1-.41*clamp(p.lift))*(p.air?.19:1)
+}
+function leanResponse(h,yaw,terrainRoll,fast,turn){
+ const aim=p.air?p.lean:clamp(Math.atan(yaw*p.v*.078)+terrainRoll,-.79,.79);
+ // 臨界阻尼使騎士與車架平順入彎、扶正，傾角不會回饋到車頭方向。
+ const w=(turn?mix(19.5,15.8,fast):mix(23.5,21,fast))/pow(b.steeringLoad,.84);
+ const error=p.lean-aim,q=p.rollRate+w*error,decay=exp(-w*h);
+ p.lean=aim+(error+q*h)*decay;
+ p.rollRate=(p.rollRate-w*q*h)*decay;
+ if(!aim&&abs(p.lean)<.00008&&abs(p.rollRate)<.001)p.lean=p.rollRate=0
+}
+// 後退由鞋底和地面的接觸推動。p.v 永遠是向前的輪速，倒推另計。
+function footState(){
+ return {look:0,lookRate:0,hold:0,drop:0,phase:0,speed:0,active:false,blocked:0,pins:[null,null]}
+}
+// 左肩回望只讀蹬地狀態。限速的臨界阻尼讓回望途中鬆鍵、重新按下時也保持連續。
+function shoulderCheck(h,accelerating){
+ const w=p.walk,target=w.hold>=.134?1:0;
+ if(w.look===target&&!w.lookRate)return;
+ const k=target?17:accelerating?22:19,limit=target?.248:accelerating?.245:.23;
+ const dx=clamp(w.look-target,-limit,limit),f=w.lookRate+k*dx,damp=exp(-k*h);
+ w.look=clamp(w.look-dx+(dx+f*h)*damp);
+ w.lookRate=(w.lookRate-k*f*h)*damp;
+ if(abs(w.look-target)<.00048&&abs(w.lookRate)<.009){w.look=target;w.lookRate=0}
+}
+function groundPush(h,held,soil){
+ const w=p.walk;
+ const eligible=held&&p.v===0&&!p.air&&!p.stun&&!p.activeLift&&!p.backTime&&!p.fall&&abs(p.lean)<.24;
+ w.blocked=max(0,w.blocked-h);
+ if(!eligible){
+  w.hold=0;w.active=false;w.speed=0;
+  w.drop=max(0,w.drop-h*3.45);
+  if(!w.drop){w.phase=0;w.pins=[null,null]}
+  return
+ }
+ w.hold+=h;
+ w.drop=min(1,w.drop+h*2.86);
+ w.active=w.hold>=.425-1e-9;
+ p.throttle=0;p.burst=-1;p.gear=1;p.shift=0;p.spinLoss=0;p.slip=0;
+ if(!w.active){w.speed=0;return}
+ // 單次蹬地有明顯的推、滑、換腳三段。前輪朝上坡時向後較容易。
+ let mass=pow(139/b.mass,.41),grade=sin(p.roadPitch);
+ let footing=clamp(.48+.52*soil.traction-.31*soil.sub-.11*soil.mud-.12*p.brush,.34,1);
+ let effort=clamp(1+1.87*grade,.27,1.19);
+ let pulse=1-.32*cos(w.phase*TAU*2+.32);
+ let goal=.865*mass*effort*footing*pulse;
+ if(w.blocked>0)goal=0;
+ w.speed=approach(w.speed,clamp(goal,0,1.22),10.4,h);
+ let back=model.l+h*w.speed,ox=p.x-sin(p.heading)*back,oz=p.z+cos(p.heading)*back;
+ let rear=footprint(ox,oz,model.rearR);
+ if(rear.barrier&&rear.penetration>.025||rear.y-p.rear>.18){
+  if(!w.blocked)tell('後輪受阻　按 R 返回林道',1.55);
+  w.speed=0;w.blocked=.64
+ }
+}
+function pushStep(h,blocked){
+ let w=p.walk;
+ if(!w.active)return;
+ if(blocked){
+  if(!w.blocked)tell('後方受阻　按 R 脫困',1.6);
+  w.blocked=.55;w.speed=0;p.vx=p.vz=0;return
+ }
+ const old=floor(w.phase*2);
+ w.phase+=h*w.speed/.756;
+ if(floor(w.phase*2)!==old){
+  hit(p.depth>.025?'water':'sole',.41+.18*w.speed);
+  p.vr+=.045;
+ }
+}
+// 模擬離合器在低速半聯動。換檔依地速決定，不因泥地空轉或騰空而誤升檔。
+function windDrag(v){return .39*v*v/b.movingMass}
+function driveTrain(h,v,soil){
+ p.toeAge=min(1,(p.toeAge??1)+h);
+ if((v<.12&&p.throttle<.02)||p.walk.hold)p.inFirst=false;
+ if(!p.inFirst&&v>=.14&&!p.walk.hold&&p.gear===1){p.toeAge=0;p.toeDir=-1;p.inFirst=true}
+ p.shift=max(0,p.shift-h);p.gearWait=max(0,p.gearWait-h);
+ if(v<.47||p.walk.hold){p.gear=1;p.gearWait=p.shift=0}
+ let g=p.gear-1;
+ const rpm=g=>v*b.rev/b.road[g];
+ if(!p.air&&!p.walk.hold&&!p.gearWait&&v>.47){
+  // 下一檔至少有足夠的輪上力克服坡度和滾阻，避免陡坡來回跳檔。
+  const next=g+1;
+  const load=9.81*sin(p.roadPitch)+surfaceData[p.surface][5]+v*surfaceData[p.surface][4]+windDrag(v)+.18;
+  const spare=next<b.count?driveAccel(next,rpm(next))-load:0;
+  let canPull=spare>.12;
+  if(b.code==='VR'&&next===4&&p.surface===0&&rpm(g)>=b.shiftAt){
+   // VR 的 5 檔用來巡航。在 4 檔換檔速度的 95% 檢查能否維持車速，
+   // 和全油門 90% 退檔門檻保留間隔。泥阻、草叢及爬坡都會延後進檔。
+   const cruise=.95*b.road[g]*b.shiftAt/b.rev,mat=surfaceData[0];
+   const resistance=9.81*sin(p.roadPitch)+mat[5]+cruise*(mat[4]+soil.viscous)+windDrag(cruise)+p.brush*(.42+.31*cruise);
+   canPull=driveAccel(next,cruise*b.rev/b.road[next])*mat[3]>=resistance
+  }
+  const up=next<b.count&&rpm(g)>=b.shiftAt&&(canPull||p.throttle<.2);
+  const down=g>0&&rpm(g-1)<b.shiftAt*(p.braking>.1?.84:p.throttle>.3?.9:.72);
+  if(up||down){
+   g+=up?1:-1;p.gear=g+1;p.shift=up?b.cut*.001:.065;
+   p.gearWait=p.shift+.134;
+   // 保留換檔事件到音訊更新，畫格低於 15 fps 時也不遺失短暫斷油。
+   p.toeDir=up?1:-1;p.toeAge=0;
+   p.gearEvent={up,seconds:p.shift,from:p.rpm,gear:p.gear};
+   hit('shift',up?.48:.38)
+  }
+ }
+ // VR150 大油門起步時模擬半離合，輪速隨新的 36/13 配齒接上引擎後即恢復全接合。
+ // 小油門、跳躍和其他檔位維持原本的接合方式。傳到地面的推力仍由當下轉速和總減速比決定。
+ const launch=b.launchRpm&&g===0&&!p.air&&!p.walk.hold?smooth(.55,1,p.throttle):0;
+ const clutch=mix(b.idle,launch?mix(b.clutch,b.launchRpm,launch):b.clutch,p.throttle);
+ const rolling=rpm(g)*(1+.44*p.spinLoss)*(1-.36*p.brakeSlip);
+ let goal=max(clutch,rolling);
+ if(p.air)goal=mix(goal,mix(b.idle,b.rev,p.throttle),.56);
+ p.rpm=approach(p.rpm,clamp(goal,b.idle,b.rev),p.shift?46:b.spool,h)
+}
+function driveAccel(g,rpm){
+ return engineNm(b,rpm)*b.eff*b.ratios[g]/(b.back*b.movingMass)
+}
+// 輪胎可用抓地力隨溼度與負重改變。用同一個橢圓限制縱向加減速與側向轉彎，單位為 m/s²。
+function resolveTires(h,go,brake,up,v,mat,soil,soft,loose){
+ const slope=sin(p.roadPitch),normal=cos(p.roadPitch);
+ const weight=clamp((p.acc+9.81*slope)*.023+.092*p.weight+.19*slope+.34*p.lift,-.31,.43);
+ const bite=clamp(1-weight*.54,.72,1.14);
+ const offroad=loose&&(selected===2||selected===9||selected===15);
+ const rubber=b.grip*p.rootGrip*soil.traction;
+ const grip=clamp(rubber*(soft&&selected===5?.46:mat[1])*(1-.21*p.lift),.12,1.22);
+ const full=driveAccel(p.gear-1,p.rpm);
+ const limiter=1-smooth(.973,1.013,v/b.road[p.gear-1]);
+ const engage=p.shift>0?mix(.18,1,1-smooth(0,.042,p.shift)):1;
+ const opening=meteredThrottle(b,p.throttle,p.rpm);
+ let power=full*opening*engage*limiter;
+ if(up&&p.burst>0)power+=min(6.4,2.25+full*.52)*limiter;
+ if(slope>0)power*=1-slope*max(-.42,p.weight*.98);
+ const throttleForce=power*(offroad?.98:soft&&selected===5?.61:mat[3]);
+ const rearLoad=clamp(1+.67*weight,.79,1.24);
+ const driveCap=11.8*grip*rearLoad*normal*(offroad?1.08:1);
+ const brakeCap=(b.drum?9.12:11.7)*mat[2]*soil.traction*p.rootGrip*normal*pow(b.grip,.42)*
+   clamp(1+max(0,-slope)*p.weight*.56-.055*abs(p.lift),.81,1.13);
+ const drive=min(throttleForce,driveCap);
+ // 送到排氣模型的負載。懸空與空轉時，扭力傳至地面的比例較小。
+ const xForce=brake?-brakeCap*(.23+.77*p.braking):drive;
+ const manual=wheelTurn(p.walk.speed>0?-p.walk.speed:v,grip);
+ const sideCap=max(1.25,12.5*grip*normal*bite);
+ const side=abs(manual)*v/sideCap,alongTire=abs(xForce)/max(.1,brake?brakeCap:driveCap);
+ const demand=sqrt(side*side+alongTire*alongTire);
+ const share=1/max(1,demand);
+ p.contactLoad=go&&!p.air?clamp((drive*share)/max(.1,throttleForce)):0;
+ const driveSlip=clamp((throttleForce-drive*share)/max(2,throttleForce));
+ // 車速接近步行時仍可控制離合器在陡坡起步，離開低速區後平滑交還輪胎與引擎。
+ let resist=mat[5]+windDrag(v)+soil.viscous*v+v*(soft&&selected===5?1.04:mat[4])*(soft?1-.59*p.lift:1)+p.brush*(.42+.31*v);
+ if(!go&&!brake)resist+=b.drag*mix(.88,2.22,clamp(p.rpm/b.rev))*(1-p.throttle)*smooth(.65,2,v)*pow(b.road[0]/b.road[p.gear-1],.24);
+ let accel=xForce*share-9.81*slope-resist;
+ if(go&&!p.stun){
+  const crawl=(1-smooth(1.25,3.4,v))*smooth(.04,.41,p.throttle);
+  accel=mix(accel,max(accel,1.42*clamp(grip+.34,.58,1)),crawl)
+ }
+ if(brake)accel=min(accel,-1.96);
+ if(p.air)accel=0;
+ p.v=clamp(v+h*accel,0,b.top*1.07);
+ if((brake&&p.v<.14)||(!go&&(v===0||p.v<.045)&&p.burst<=0))p.v=0;
+ p.acc=approach(p.acc,(p.v-v)/h,15,h);
+ // 油門越過後輪抓地限度才增加空轉。煞車時不用引擎的打滑量模擬鎖輪。
+ const loss=brake?0:p.throttle*((mat[6]+soil.slide)*(.29+.46*p.throttle+.22*abs(p.steer))+.55*driveSlip);
+ p.spinLoss=approach(p.spinLoss,clamp(loss,0,.95),loss>p.spinLoss?13:20,h);
+ const usage=p.air||p.walk.active?0:clamp(sqrt(side*side+(brake?alongTire:throttleForce/max(.1,driveCap))**2))*smooth(.1,1.1,v);
+ p.tireUse=approach(p.tireUse,usage,usage>p.tireUse?19:11,h);
+ p.scrub=approach(p.scrub,p.air?0:clamp(1-share+.14*side+.21*driveSlip),14,h);
+ p.brakeSlip=approach(p.brakeSlip,brake&&!p.air?clamp(p.braking*(.035+.41*(1-share)+.14*(1-grip)),0,.42):0,20,h);
+ // 低速時以實際移動速度為準，蹬地倒退也沿前輪舵角行走。
+ const yaw=manual*share*(v>.001?min(1,p.v/v):1);
+ return {grip,yaw,side,share}
+}
+function cornerStep(h,turn,fast,soil,tire){
+ const v=p.v,travel=v-p.walk.speed,grip=tire.grip;
+ const rutTug=soil.rut.depth*clamp(v*.15)*sin(5.6*p.s+p.d);
+ const brushRoll=clamp(v*.23)*p.brush*(.27*sin(elapsed*15)+.15*cos(elapsed*31));
+ let yaw=tire.yaw+p.kickYaw*clamp(v*1.5);
+ p.kickYaw*=exp(-5*h);
+ if(p.air){
+  // 在空中偏轉車身時保留起跳的水平速度方向，著地才重新建立側向力。
+  p.slip=delta(p.slip+yaw*h)
+ }else if(!p.walk.speed){
+  const speed=smooth(.85,6.3,v);
+  const side=clamp(tire.side,0,1.4);
+  const drift=.029+.131*max(0,1-grip)+.161*p.spinLoss+.148*(1-tire.share)+.081*p.brakeSlip;
+  const target=clamp(speed*(Math.sign(p.steer)*side*drift+rutTug*p.steer),-.43,.43);
+  // 反打時前輪先恢復側向抓地。回正、收油會縮短甩尾，鬆軟地面仍需較長時間。
+  const catching=turn*p.slip<0;
+  const rate=((catching?17:turn?8.35:12.8)+2.7*(1-p.throttle))*(.39+.61*min(grip,1.1))+12*(1-speed);
+  p.slip=approach(p.slip,target,rate,h);
+  if(!target&&abs(p.slip)<.00005)p.slip=0
+ }
+ if(yaw)p.heading=delta(p.heading+yaw*h);
+ leanResponse(h,yaw,brushRoll*.19+rutTug*.62,fast,turn);
+ const actual=p.heading-p.slip;
+ p.vx=travel*sin(actual);p.vz=-travel*cos(actual);
+ p.x+=h*p.vx;p.z+=h*p.vz;
+ return travel
+}
+function simulate(h){
+ const count=max(1,Math.ceil((p.v+16*h)*h/.16));
+ for(let i=0;i<count&&mode==='ride';i++)rideStep(h/count)
+}
+function rideStep(h){
+ p.kick*=exp(-h*9);if(p.backTime){turnOverStep(h);return}
+ if(p.fall>0){p.fall-=h;if(p.fall<=0)rescue(true);return}
+ let go=!!(keys.KeyW||keys.ArrowUp),brake=!!(keys.KeyS||keys.ArrowDown),up=!!(keys.Space||keys.ShiftLeft||keys.ShiftRight);
+ let turn=Number(!!(keys.KeyD||keys.ArrowRight))-Number(!!(keys.KeyA||keys.ArrowLeft));
+ const requestPush=brake&&!go&&!up;
+ if(brake)go=up=false;
+ if(go||up||brake)started=true;
+ if(!started)return;
+ for(let timer of ['stun','logLock','logCue','bumpLock','woodTime','knock','liftCool'])p[timer]=max(0,p[timer]-h);
+ if(p.stun){go=up=false}
+ p.rootGrip=approach(p.rootGrip,1,7,h);
+ p.bal=Number(!!keys.KeyE)-Number(!!keys.KeyQ);
+ let v=abs(p.v),old=p.surface;p.surface=surfaceAt(p.s,p.d,p.distance,p.x,p.z);
+ let off=p.surface>=3,soft=p.surface===2,loose=p.surface===1,mat=surfaceData[p.surface];
+ let soil=trailForces(h,v);
+ let [density,leaves]=undergrowth(p.x,p.z);
+ p.brush=approach(p.brush,density,14,h);p.leaves=approach(p.leaves,leaves,15,h);
+ if(off&&old<3&&v>2)hit('grass',.52);
+ if(soft&&old!==2&&v>1)hit('water',min(1.3,v*.128));
+ p.grit-=h;if((loose||soft)&&v>3&&p.grit<0){hit(soft?'water':'grit',soft?.31:.52);p.grit=soft?.28:.131}
+ const fast=steeringInput(h,turn,v);
+ p.throttle=approach(p.throttle,go?1:0,go?b.response:brake?36:14+.32*b.response,h);
+ p.braking=approach(p.braking,brake?1:0,brake?(b.brakeRise??(b.drum?15:21)):37,h);
+ if(up&&!p.wasUp&&p.burst<=-.7)p.burst=.39;
+ 
+ p.wasUp=up;p.burst=max(-1,p.burst-h);
+ driveTrain(h,v,soil);
+ onRearWheel(h,up,brake,v);
+ if(p.backTime)return;
+ 
+ const tire=resolveTires(h,go,brake,up,v,mat,soil,soft,loose);
+ groundPush(h,requestPush,soil);shoulderCheck(h,go);
+ if(!p.v)tire.yaw=p.walk.speed?wheelTurn(-p.walk.speed,tire.grip):0;
+ const travel=cornerStep(h,turn,fast,soil,tire);
+ const blocked=travel!==0&&trunkPush();
+ pushStep(h,blocked);
+ if(blocked&&p.releaseTime<=0){p.pinX=p.x;p.pinZ=p.z}
+ p.releaseTime=blocked?.72:max(0,p.releaseTime-h);
+ // 兩株樹幹夾住時也能脫困。放掉控制或已經移開便停止累計。
+ if(!p.releaseTime||hypot(p.x-p.pinX,p.z-p.pinZ)>.98||!(keys.KeyW||keys.ArrowUp)){
+  p.pinned=0;p.pinX=p.x;p.pinZ=p.z
+  }else if((p.pinned+=h)>.76){tell('受困時按 R　返回最近路線節點',2.5);p.pinned=-1.9}
+ let near=nearest(p.x,p.z);
+ p.s=near.s;p.d=near.d;
+ p.distance=near.dist;
+ if(p.x<X0+9||p.x>X0+cols*side-9||p.z<Z0+9||p.z>Z0+rows*side-9){
+  p.fall=.48;hit('fall');tell('已到林區邊界　返回最近節點',1.2);return
+ }
+ if(off&&v>12&&abs(p.lean)>.64&&abs(p.slip)>.26&&selected!==7)p.off+=h;else p.off=0;
+ if(p.off>.52){p.fall=.76;hit('fall');tell('失去抓地　扶正車身',1);return}
+ p.frontSpin+=(p.v-p.walk.speed)*h/model.frontR*(1-.71*clamp(p.lift))*(1-p.brakeSlip);p.spin+=(p.v-p.walk.speed)*h/model.rearR*(1+abs(p.slip)*.63+p.spinLoss)*(1-p.brakeSlip*1.29);
+ contactRide(h);
+ navigate(h);if(mode!=='ride')return;
+ if(!p.air&&v>2){
+  p.spray+=h*v*(soft?8+soil.sub*10:loose?3.7:off?3.4+7*p.spinLoss:1.28+abs(p.slip)*8+soil.mud*4.6+3.2*p.scrub);
+  while(p.spray>=1){p.spray--;spray(!off&&!soft&&rand()<wx.mire*.83?6:p.surface)}
+ }
+}
+let particles=[],ptr=0,bikeShade=shadow(world,0,0,1.26,2.87,.74);
+function spray(kind){
+ let a=particles[ptr];
+ if(!a){
+  a={mesh:mesh(world,blobGeo,new T.MeshBasicMaterial({transparent:true,depthWrite:false})),life:0};
+  particles.push(a)
+ }
+ ptr=(ptr+1)%115;
+ let dx=sin(p.heading),dz=-cos(p.heading),r=range(-1,1)*(kind===2?4+p.depth*7:2),k=range(.38,3.24);
+ if(kind===2&&rand()<.38){dx*=-1;dz*=-1;r*=1.24;k*=.37}
+ a.mesh.position.set(p.x-dx*.76,(dx*sin(p.heading)-dz*cos(p.heading)<0?p.front:p.rear)+.09+(kind===2?p.depth:0),p.z-dz*.76);
+ a.vx=-k*dx-r*dz;a.vz=-k*dz+r*dx;a.vy=range(.63,kind===2?4.9+5*p.depth:kind===6?3.34:2.32);
+ a.kind=kind;a.mesh.material.color.set(kind===6?pick([0x392518,0x6a4025,0x895239,0x855736]):kind>=3?(rand()<.29?pick([0x4d3728,0x7a5237]):kind===5?pick([0xb4763c,0xda9c4f,0x876135]):pick([0x486530,0x8fa437,0xa2bd39])):kind===1?pick([0x897968,0xaea799,0x645f51]):kind===2?pick([0xdcc098,0xa18b74,0x67462e,0xede0bf]):0xdba570);
+ if(wx.night)a.mesh.material.color.multiplyScalar(kind===2&&beamOn?.27:.091);
+ a.life=a.full=range(.3,.74);a.size=range(.043,.11)*(kind===1?.61:1);a.mesh.visible=true
+}
+function animateSpray(dt){
+ for(let a of particles)if(a.life>0){
+  let m=a.mesh;a.life-=dt;
+  if(a.life<=0){m.visible=false;continue}
+  m.position.x+=a.vx*dt;m.position.z+=a.vz*dt;m.position.y+=a.vy*dt;a.vy-=(a.kind?10:2.61)*dt;
+  let k=a.life/a.full;m.scale.setScalar(a.size*(a.kind?1:1+(1-k)*2.67));
+  if(a.kind>=3&&a.kind<6){m.scale.y*=.18;m.scale.z*=.54;m.rotation.z+=dt*8}
+  if(a.kind===6)m.scale.y*=1.49;
+  m.rotation.x+=dt*4;m.material.opacity=a.kind?k:.41*k
+ }
+}
+function clearSpray(){for(let a of particles){a.mesh.visible=false;a.life=0}}

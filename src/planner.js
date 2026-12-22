@@ -1,0 +1,282 @@
+// 行前選路。暫選路線和鏡頭座標均與騎乘狀態分開，確認時才切換路線。
+const scout={index:0,x:-150,z:671,scale:0,fit:0,w:0,h:0,facing:0,steps:0,angle:0,turn:null,wheel:null,full:true,pinch:null,points:[],target:null,pan:new Map(),raised:false};
+const landSigns=[
+ [marks[14],'右線 XC-1'],[marks[30],'右線 XC-2'],[marks[115]+7,'兒童坡'],[pin.drop,'萊爾富下坡'],
+ [marks[59],'萊爾富上坡'],[span(4,.42),'逃生坡'],[marks[62],'龜兔坡'],[span(14,.55),'鬼爪 XC'],[span(2,.56),'東側溪谷'],
+ [tracks[12].from,'竹林休息區'],[span(13,.32),'奶瓶下坡'],[tracks[11].pins[18],'電塔底'],[span(1,.58),'竹林坡'],
+ [pin.east,'大電塔'],[tracks[15].pins[3],'ADV 電塔'],[span(11,.29),'下電塔'],[span(13,.94),'阿華坡'],
+ [span(19,.63),'西稜'],[span(3,.53),'鬼爪坡'],[span(10,.54),'右岸'],[marks[66],'溫室草徑'],[pin.low,'谷底'],
+ [span(5,.6),'西稜延伸'],[span(17,.45),'XC 西側線'],[span(23,.57),'東塔迴圈']
+].map(([s,name])=>({...at(s),name}));
+function surveyPaths(route){
+ if(!scout.roads){
+  scout.roads=new Path2D();
+  const pathOf=nodes=>{let path=new Path2D();for(let i=0;i<nodes.length;i+=2)path.lineTo(nodes[i].x,nodes[i].z);let q=nodes.at(-1);path.lineTo(q.x,q.z);return path};
+  // 全圖用最遠的路點決定涵蓋半徑，所有角度共用同一個比例尺。
+  scout.radius=1;
+  for(const r of tracks){
+   scout.roads.addPath(pathOf(r.list));
+   for(const q of r.list)scout.radius=max(scout.radius,hypot(q.x+150,q.z-664))
+  }
+  for(let r of trails)if(!r.free)r.previewInk=pathOf(r.nodes)
+ }
+ return route.previewInk
+}
+function spotList(route){
+ const t=[{...at(start),name:'停車場起點'}];
+ if(route.free)t.push(...landSigns);
+ else route.targets.forEach((q,i)=>t.push({...q,name:'CP '+pad(i+1)+'　'+(i===route.targets.length-1?'終點':route===trails[0]?cpClips[i][0]:fieldName(q.s))}));
+ return t
+}
+function fillSpots(id,route,initial){
+ scout.points=spotList(route);
+ $(id).innerHTML='<option value="-1">'+initial+'</option>'+scout.points.map((q,i)=>'<option value="'+i+'">'+q.name+'</option>').join('')
+}
+function openPlanner(big=false){
+ if(mode!=='garage')return;
+ testTime=-1;clearKeys();mode='plan';soundSet();mouse=null;spin=0;
+ $('menu').hidden=$('back').hidden=true;$('planner').hidden=false;scout.index=selectedTrail;scout.facing=scout.steps=scout.angle=0;scout.turn=null;cancelPlanInput();
+ $('routes').innerHTML=trails.map((r,i)=>'<button data-route="'+i+'"><b>'+r.title+'</b><span>'+kmText(r)+'</span></button>').join('');
+ for(let item of $('routes').children)item.onclick=()=>selectPlan(Number(item.dataset.route));
+ setExpand(big,false);selectPlan(selectedTrail)
+}
+function leavePlan(commit=false){
+ if(mode!=='plan')return;
+ mode='garage';$('planner').hidden=true;$('menu').hidden=$('back').hidden=false;
+ if(commit)switchRoute(scout.index);
+ settlePlanTurn();cancelPlanInput();lastChoice=-1;resize();$('routeSelect').focus({preventScroll:true})
+}
+function selectPlan(i){
+ const r=trails[i];scout.index=i;scout.target=null;surveyPaths(r);
+ for(const btn of $('routes').children)btn.setAttribute('aria-pressed',Number(btn.dataset.route)===i);
+ $('routeNote').textContent=r.note;
+ const heights=(r.free?tracks.flatMap(t=>t.list):r.nodes).map(q=>q.y+247);
+ $('planNums').innerHTML='<span>'+(r.free?'全路網':r.targets.length+' 個檢查點')+'</span><span>海拔 '+round(min(...heights))+'–'+round(max(...heights))+' m</span>';
+ $('planKey').textContent=r.short+'　'+kmText(r);fillSpots('planSpot',r,r.free?'定位地標':'定位檢查點');
+ resizePlan(true)
+}
+function setExpand(v,repaint=true){
+ $('planner').classList.toggle('expand',v);$('planExpand').setAttribute('aria-pressed',v);
+ $('planExpand').title=v?'返回選路 (M)':'展開地圖 (M)';$('planExpand').setAttribute('aria-label',v?'返回選路':'展開地圖');
+ if(repaint)resizePlan()
+}
+function surveyCanvas(c,w,h){
+ let k=min(2,devicePixelRatio||1);
+ if(c.width!==round(w*k)||c.height!==round(h*k)){c.width=max(1,round(w*k));c.height=max(1,round(h*k))}
+ let g=c.getContext('2d');g.setTransform(k,0,0,k,0,0);g.clearRect(0,0,w,h);return g
+}
+// 羅盤與畫布共用角度。旋轉不重算縮放下限，也不移動目前的檢視中心。
+function planDial(){
+ const u=scout;
+ northDial('plan',u.angle);
+ if(!u.turn)$('planNorth').setAttribute('aria-description','北方在地圖'+['上方','左側','下方','右側'][u.facing])
+}
+function resizePlan(reset=false){
+ if(mode!=='plan')return;
+ const u=scout,box=$('boardMap').getBoundingClientRect();
+ if(reset||u.w!==box.width||u.h!==box.height)u.wheel=null;
+ u.w=box.width;u.h=box.height;
+ u.occlusion=['planCompass','planZoom'].map(id=>{
+  const q=$(id).getBoundingClientRect();
+  return [q.left-box.left-5,q.top-box.top-6,q.right-box.left+5,q.bottom-box.top+6]
+ });
+ const top=$('planSpot').getBoundingClientRect().bottom-box.top+10;
+ const bottom=box.bottom-$('planBottom').getBoundingClientRect().top+9;
+ u.minY=top+9;u.maxY=u.h-bottom-9;
+ u.cy=u.h*.5;
+ const marginX=min(u.w*.21,u.w-u.occlusion[1][0]+9);
+ const radius=min(u.w*.5-marginX,u.cy-max(top,bottom)-9);
+ u.fit=max(.01,radius/u.radius);
+ if(reset||u.full)return fitPlan();
+ u.scale=clamp(u.scale,u.fit,12);drawPlan()
+}
+function fitPlan(){
+ Object.assign(scout,{x:-150,z:664,scale:scout.fit,target:null,full:true,wheel:null});$('planSpot').value='-1';drawPlan()
+}
+// 復用行車地圖的正逆變換，明確傳入選路角度以隔離車頭朝上設定。
+function planFrame(){
+ const u=scout;return mapFrame(u.w,u.cy*2,u.x,u.z,u.scale,u.angle)
+}
+function planOffset(x,y){return planFrame().inverse(x,y)}
+function planPoint(x,y){
+ const u=scout,[dx,dz]=planOffset(x-u.w/2,y-u.cy);
+ return {x:u.x+dx,z:u.z+dz}
+}
+// 目標以 90° 為單位累加，畫面和指標讀取同一個連續角度。
+function settlePlanTurn(){
+ const u=scout;
+ u.turn=null;u.steps%=4;u.angle=u.steps*PI/2
+}
+function turnPlan(step){
+ if(mode!=='plan'||![-1,0,1].includes(step))return;
+ const u=scout;
+ if(!step&&!u.turn&&!u.facing)return;
+ cancelPlanInput();
+ // 連按時由目前畫面接續旋轉。回北從目前的角度走最短弧。
+ u.steps=step?u.steps+step:4*round(u.angle/TAU);
+ u.facing=(4-u.steps%4)%4;
+ const to=u.steps*PI/2,quarters=abs(to-u.angle)*2/PI;
+ const reduced=window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
+ u.turn={from:u.angle,to,start:performance.now(),ms:reduced?110:clamp(380*sqrt(quarters),120,650)};
+ if(quarters<1e-7)animatePlanTurn(u.turn.start+u.turn.ms+1)
+}
+function animatePlanTurn(time){
+ const u=scout,t=u.turn;
+ if(mode!=='plan'||(!t&&!u.wheel))return;
+ if(t){
+  const k=clamp((time-t.start)/t.ms);
+  if(k>=1)settlePlanTurn();
+  else u.angle=mix(t.from,t.to,smooth(0,1,k))
+ }
+ if(u.wheel)u.scale=stepMapWheel(u,planFrame(),time,u.scale);
+ drawPlan()
+}
+function movePlanCenter(x,z){
+ const u=scout;u.wheel=null;
+ u.x=clamp(x,min(X0,u.x),max(X0+1088,u.x));
+ u.z=clamp(z,min(Z0,u.z),max(Z0+1536,u.z))
+}
+function planZoom(k,x=scout.w/2,y=scout.cy){
+ const u=scout,q=planPoint(x,y);u.wheel=null;
+ u.scale=clamp(u.scale*k,u.fit,12);
+ if(u.scale<=u.fit+.00001)return fitPlan();
+ u.full=false;
+ let v=planPoint(x,y);movePlanCenter(u.x+q.x-v.x,u.z+q.z-v.z);drawPlan()
+}
+function planLocate(q,zoom=true){
+ if(!q)return fitPlan();
+ scout.full=false;movePlanCenter(q.x,q.z);scout.target=q;
+ if(zoom)scout.scale=max(scout.scale,2.65);
+ drawPlan()
+}
+function drawPlan(){
+ if(mode!=='plan')return;
+ const u=scout,w=u.w,h=u.h,s=u.scale,r=trails[u.index],g=surveyCanvas($('netmap'),w,h);
+ planDial();
+ const frame=planFrame(),xy=frame.xy;
+ const covered=(x,y,half)=>u.occlusion.some(([l,t,r,b])=>x+half>l&&x-half<r&&y+12>t&&y-12<b);
+ g.lineJoin=g.lineCap='round';g.fillStyle='#102728';g.fillRect(0,0,w,h);
+ g.save();frame.apply(g);
+ g.drawImage(topoTile(),X0,Z0,1088,1536);
+ let step=[2,5,10,20,50,100,250,500,1000,2000].find(n=>n*s>56)||2000;
+ const left=u.x-frame.bw/2,right=u.x+frame.bw/2,top=u.z-frame.bh/2,bottom=u.z+frame.bh/2;
+ g.beginPath();
+ for(let x=floor(left/step)*step;x<=right;x+=step){g.moveTo(x,top);g.lineTo(x,bottom)}
+ for(let z=floor(top/step)*step;z<=bottom;z+=step){g.moveTo(left,z);g.lineTo(right,z)}
+ g.strokeStyle='#b6edd91a';g.lineWidth=1/s;g.stroke();
+ let weight=clamp(1.72+s*.91,2,7);
+ geoStroke(g,u.roads,s,'#091b1cd9',r.free?weight+1:weight,r.free?'#73efd0':'#aec2b9a8',2.3);
+ if(!r.free){
+  geoStroke(g,r.previewInk,s,'#0d2525',weight+2.5,'#5ff7d4',3.2);
+  let next=48/s;
+  for(let q of r.nodes)if(q.metres>=next){
+   next=q.metres+77/s;g.save();g.translate(q.x,q.z);g.rotate(q.heading);g.scale(1/s,1/s);
+   g.beginPath();g.moveTo(-3.2,2);g.lineTo(0,-3);g.lineTo(3.2,2);g.lineWidth=2;g.strokeStyle='#125d50';g.stroke();g.restore()
+  }
+ }
+ g.restore();
+ const boxes=[],inMap=(x,y,m=0)=>x>=m&&x<=w-m&&y>=m&&y<=h-m;
+ function tag(q,caption,selected=false){
+  let [x,y]=xy(q);if(!inMap(x,y,0))return;
+  g.font='700 '+(w<540?11:13)+'px "Microsoft JhengHei",sans-serif';
+  let half=g.measureText(caption).width/2+7;
+  for(let [dx,dy] of [[0,-21],[0,22],[half+12,0],[-half-12,0],[-half-11,22],[half+11,-21]]){
+   let a=x+dx,b=y+dy;
+   if(a<half+6||a>w-half-6||b<u.minY||b>u.maxY||covered(a,b,half)||boxes.some(t=>abs(a-t[0])<t[2]+half+4&&abs(b-t[1])<24))continue;
+   boxes.push([a,b,half]);g.fillStyle=selected?'#ffc280':'#0a2022e3';g.beginPath();g.roundRect(a-half,b-10.5,2*half,21,5);g.fill();
+   g.fillStyle=selected?'#132b28':'#ecf7ec';g.textAlign='center';g.textBaseline='middle';g.fillText(caption,a,b+.3);break
+  }
+ }
+ for(let i=0;i<r.targets.length-1;i++){
+  let q=r.targets[i],[x,y]=xy(q);if(!inMap(x,y))continue;
+  g.fillStyle='#fff6d4';g.strokeStyle='#0e2926';g.lineWidth=1.8;g.beginPath();g.arc(x,y,s<.66?3.3:4.3,0,TAU);g.fill();g.stroke()
+ }
+ const flags=r.free?[false]:[false,true],edgeTop=u.minY,edgeBottom=u.maxY;
+ for(let end of flags){
+  let [x,y]=xy(at(end?finish:start));if(!inMap(x,y))continue;
+  const direction=(end?1:-1)*(xy(at(finish))[0]>=xy(at(start))[0]?1:-1);
+  let X,Y;
+  for(let [dx,dy] of [[direction*43,23],[direction*43,-24],[direction*51,0],[0,direction*36],[0,-direction*36],[-direction*48,24],[-direction*48,-24],[-direction*49,0],[0,62],[direction*52,57],[-direction*52,57],[direction*52,-57],[-direction*52,-57],[0,-72],[0,90]]){
+   X=clamp(x+dx,35,w-35);Y=clamp(y+dy,edgeTop,edgeBottom);
+   if(!covered(X,Y,30)&&!boxes.some(t=>abs(X-t[0])<61&&abs(Y-t[1])<26))break
+  }
+  boxes.push([X,Y,29]);trailPin(g,x,y,X,Y,end,w<550?.92:1.08)
+ }
+ if(u.target){
+  let [x,y]=xy(u.target);g.beginPath();g.arc(x,y,9.5,0,TAU);g.lineWidth=2.8;g.strokeStyle='#ffab63';g.stroke();
+  tag(u.target,u.target.name||'俯瞰位置',true)
+ }
+ if(s>.85)r.targets.slice(0,-1).forEach((q,i)=>{if(!u.target||u.target.s!==q.s)tag(q,'CP '+pad(i+1))});
+ for(let t of landSigns.slice(0,s>u.fit*1.25?99:w<540?8:13))tag(t,t.name);
+ $('planScale').textContent=step+' m';$('planScale').style.width=step*s+'px';$('zoomLess').disabled=s<=u.fit+.00001;$('zoomMore').disabled=s>=12;
+}
+const netmap=$('netmap');
+function pointerUV(e,node){let rect=node.getBoundingClientRect();return {x:e.clientX-rect.left,y:e.clientY-rect.top}}
+function pairTouch(list){
+ let [a,b]=list.values();if(!b)return null;
+ return {x:(a.x+b.x)/2,y:(a.y+b.y)/2,gap:max(1,hypot(b.x-a.x,b.y-a.y))}
+}
+netmap.addEventListener('wheel',e=>{
+ e.preventDefault();
+ const u=scout;
+ if(mode!=='plan'||u.pan.size)return;
+ if(beginMapWheel(u,planFrame(),netmap,e,u.scale,u.fit,12))u.full=false
+},{passive:false});
+netmap.onpointerdown=e=>{
+ if(e.button!==0||scout.pan.size>=2)return;
+ const u=scout,q=pointerUV(e,netmap);u.wheel=null;
+ netmap.setPointerCapture(e.pointerId);
+ u.pan.set(e.pointerId,q);u.tap=u.pan.size===1?q:null;
+ if(u.pan.size===2){
+  const pair=pairTouch(u.pan);
+  u.pinch={gap:pair.gap,wasFull:u.full,scale:u.scale,anchor:planPoint(pair.x,pair.y)}
+ }
+};
+function movePlanPinch(pair){
+ const u=scout,t=u.pinch;
+ const ratio=pair.gap/t.gap;
+ if(t.wasFull&&ratio<=1.035)return fitPlan();
+ const scale=t.wasFull?u.fit*ratio/1.035:t.scale*ratio;
+ if(scale<u.fit&&ratio<.999)return fitPlan();
+ u.scale=clamp(scale,u.fit,12);
+ const [dx,dz]=planOffset(pair.x-u.w*.5,pair.y-u.cy);
+ movePlanCenter(t.anchor.x-dx,t.anchor.z-dz);
+ u.full=false;drawPlan()
+}
+netmap.onpointermove=e=>{
+ const u=scout;
+ let q=u.pan.get(e.pointerId);if(!q)return;
+ const cur=pointerUV(e,netmap);
+ u.pan.set(e.pointerId,cur);
+ if(u.pinch)return movePlanPinch(pairTouch(u.pan));
+ if(u.tap&&hypot(u.tap.x-cur.x,u.tap.y-cur.y)<3)return;
+ if(u.tap)q=u.tap;u.tap=null;
+ const [dx,dz]=planOffset(q.x-cur.x,q.y-cur.y);
+ movePlanCenter(u.x+dx,u.z+dz);u.full=false;u.target=null;$('planSpot').value='-1';drawPlan()
+};
+function releasePlanPointer(e){
+ const u=scout;
+ if(!u.pan.delete(e.pointerId))return null;
+ const tap=u.tap;u.pinch=u.tap=null;return tap
+}
+function cancelPlanInput(){
+ scout.pan.clear();scout.wheel=scout.tap=scout.pinch=null
+}
+netmap.onpointerup=e=>{
+ const u=scout,tap=releasePlanPointer(e);if(!tap)return;
+ let q=planPoint(tap.x,tap.y),found=null,d=16;
+ for(let t of [...u.points,...landSigns]){let k=hypot(t.x-q.x,t.z-q.z)*u.scale;if(k<d){found=t;d=k}}
+ const i=u.points.indexOf(found);$('planSpot').value=String(i);planLocate(found||q,!!found)
+};
+netmap.onpointercancel=netmap.onlostpointercapture=releasePlanPointer;
+window.addEventListener('blur',cancelPlanInput);
+$('planLeft').onclick=()=>turnPlan(-1);
+$('planRight').onclick=()=>turnPlan(1);
+$('planNorth').onclick=()=>turnPlan(0);
+netmap.ondblclick=()=>planZoom(1.95);
+$('planSpot').onchange=e=>{planLocate(scout.points[Number(e.target.value)]);e.target.blur()};
+$('zoomAll').onclick=fitPlan;$('zoomLess').onclick=()=>planZoom(.64);$('zoomMore').onclick=()=>planZoom(1.6);
+$('planExpand').onclick=()=>setExpand(!$('planner').classList.contains('expand'));
+$('planCancel').onclick=()=>leavePlan(false);$('lockRoute').onclick=()=>leavePlan(true);
+$('planFly').onclick=$('skyLaunch').onclick=$('rideFly').onclick=e=>enterFlight(e.pointerType!=='touch'&&e.pointerType!=='pen'&&!e.sourceCapabilities?.firesTouchEvents);
+window.addEventListener('resize',()=>{if(mode==='plan')resizePlan();if(mode==='fly')sizeFlight()});

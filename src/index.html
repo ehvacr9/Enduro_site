@@ -1,0 +1,183 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<title>光華坑林道  /  GUANGHUA ENDURO 54</title>
+<link rel="stylesheet" href="styles.css">
+</head>
+<body>
+<canvas id="back"></canvas><canvas id="scene"></canvas>
+<div id="menu">
+<div id="drag"><div id="spin"><i data-icon="rotate"></i>左右旋轉　上下俯仰　滾輪縮放</div>
+<div id="wheelInfo" hidden></div>
+<div id="chassisBar" hidden>
+<div class="scrub"><span id="motionName"></span><input type="range" id="motionTime" min="0" max="1000" value="0" aria-label="慢動作進度"><span id="motionValue"></span></div>
+<div class="actions"><button id="showShock">後避震</button><button id="showShifter">打檔</button><button id="showStopper">後煞</button><button id="showStand">側柱</button><button id="showTail" title="車尾燈具與後土除">車尾</button>
+<button id="motionPlay">暫停</button><button id="motionCut">看整車</button><button id="motionExit">回全車</button></div>
+</div>
+<div id="wheelBar" aria-label="檢視輪組與傳動" hidden>
+<button id="seeFront">前輪</button><button id="seeRear">後輪</button><button id="seeDrive">傳動</button>
+<button id="turnWheel">暫停</button><button id="stripWheel">拆外殼</button><button id="exitWheels">回全車</button>
+</div></div>
+<header id="brand"><div class="eyebrow cap"><i class="slash"></i>GUANGHUA ENDURO　/　54</div><h1>光華坑林道</h1><div class="loc"><i data-icon="pin"></i>桃園・龜山<span>25.033748° N　121.361296° E</span></div></header>
+<div id="tools"><button id="skyLaunch" title="3D 自由飛行 (F)" aria-label="3D 自由飛行"><i data-icon="fly"></i><span>3D 飛行</span></button><button id="weatherSelect" title="騎乘環境 (T)" aria-label="騎乘環境"></button><button id="info" aria-label="路線情報" title="路線情報"><i data-icon="map"></i><span>路線情報</span></button><button id="keys" aria-label="操作說明" title="操作說明"><i data-icon="keys"></i><span>操作說明</span></button><button class="sound square" aria-label="聲音開關"></button><button id="full" class="square" aria-label="切換全螢幕" title="切換全螢幕"><i data-icon="full"></i></button></div>
+<button id="routeSelect" title="路線鎖定 (N)"><i data-icon="map"></i><span><small>路線鎖定　<span id="routeDist"></span></small><b id="routeLabel"></b></span><i data-icon="right"></i></button>
+<div id="soundTools"><button id="chassisOpen" title="檢視後避震、打檔桿、後煞踏板、側柱與車尾">底盤與車尾</button><button id="wheelOpen" title="輪組與傳動慢轉展示">看輪組</button><button id="cockpit" title="查看車把與儀表（V）" aria-pressed="false">看座艙</button><button id="wash" hidden><i data-icon="wash"></i>清洗車身</button><button id="audition">試聽聲浪</button></div>
+<aside id="spec">
+<div class="row"><strong id="category"></strong><span id="counter"></span></div>
+<div id="maker"></div><div id="model"></div><div id="family"><span id="motorType"></span><button id="dynoButton" title="查看車身細節、動力曲線、分段試聽與實車影片"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 3v18h18M6 15l5-7 4 3 6-6"/></svg>規格與曲線</button></div><div id="desc"></div>
+<div id="stats"></div>
+<div id="launch">
+<button id="start" class="cta">開始騎乘 <i data-icon="go"></i></button>
+</div>
+</aside>
+<nav id="rack" aria-label="車庫選車"><button id="prev" class="arrow" aria-label="上一台"><i data-icon="left"></i></button><div id="list"></div><button id="next" class="arrow" aria-label="下一台"><i data-icon="right"></i></button></nav>
+</div>
+<div id="hud" hidden>
+<div id="dash" class="glass"><div class="row"><span id="km">0</span><span id="speedUnit" class="cap">km/h<svg id="signalLamp" aria-label="方向燈" viewBox="0 0 24 16"><path d="M1 5h12V1l10 7-10 7v-4H1z"/></svg></span><span id="gear">N</span></div><div class="bar"><i id="rpmbar"></i></div><div class="row cap"><span id="rpm"></span><span>RPM</span></div><div id="loadMeter" title="油門、轉向與煞車共用輪胎抓地力"><span id="loadLabel">輪胎負荷</span><div><i id="loadInk"></i></div></div><div id="soilLab" hidden></div><div id="weatherKeys"><div id="weatherReadout"></div><button id="beam" title="車燈 (L)" aria-label="車燈"><i data-icon="beam"></i></button></div></div>
+<div id="tiltLab" class="glass" hidden><div class="row"><b id="angle"></b><span id="wheelText"></span><span id="metreLift"></span></div><div id="tiltTrack"><i id="tiltNeedle"></i></div></div>
+<div id="course" class="glass"><div id="segment"></div><div id="road"></div><div id="bearing"><svg id="needle" viewBox="0 0 24 24"><path d="M12 1L22 22 12 17 2 22Z"/></svg><span id="targetDist"></span></div><div id="progress"></div></div>
+<div id="timebox" class="glass"><div id="clock">00:00.00</div><div id="checks"></div><div id="actions"><button class="sound" aria-label="聲音開關"></button><button id="rideFly" aria-label="3D 自由飛行" title="暫停騎乘，進入 3D 自由飛行 (F)"><i data-icon="fly"></i> F</button><button id="pause" title="暫停與操作說明 (Esc)" aria-label="暫停"><i data-icon="pause"></i></button><button id="home" title="結束本次騎乘並回到主畫面"><i data-icon="home"></i>回到主畫面</button></div></div>
+<div id="mapbox" class="glass">
+ <button id="miniAxis" class="mapAxis" aria-keyshortcuts="H" aria-label="切換地圖朝向" type="button"><svg class="northCompass" aria-hidden="true" viewBox="0 0 56 56">
+     <circle cx="28" cy="28" r="25.5" fill="#183336" stroke="#668788" stroke-width="1"/>
+     <path d="M28 4v4m0 40v4M4 28h4m40 0h4" stroke="#d5ebe6" stroke-width="1.8"/>
+     <path d="M28 4v3m0 42v3M4 28h3m42 0h3" stroke="#82a9a4" stroke-width="1.5" transform="rotate(45 28 28)"/>
+     <g class="compassRotor" id="miniNeedle">
+      <path fill="#ff712e" d="M28 14 34.5 28H21.5Z"/><path fill="#ffb26a" d="M28 14V28H21.5Z"/>
+      <path fill="#d2ebe7" d="M28 42 34.5 28H21.5Z"/><path fill="#8bb8b2" d="M28 42V28H21.5Z"/>
+      <circle cx="28" cy="28" r="3.2" fill="#13292c" stroke="#f4f4df" stroke-width="1.3"/>
+      <g class="compassLetter" id="miniNorthLetter">
+       <circle cx="28" cy="8" r="7.3" fill="#183336"/>
+       <text x="28" y="12.5" text-anchor="middle" font-family="Arial,sans-serif" font-weight="900" font-size="13" fill="#fff3db">N</text>
+      </g>
+     </g>
+    </svg></button>
+ <button id="miniOpen" aria-label="開啟大地圖" aria-controls="atlas" aria-expanded="false" title="開啟即時地圖 (M)"><canvas id="map" width="420" height="360"></canvas><kbd><i data-icon="map"></i>M</kbd><span id="meters"></span></button>
+</div>
+<button id="pov" class="glass" title="切換第一、第三人稱 (V)" aria-label="切換視角"><i data-icon="camera"></i><span id="camLabel">第三人稱</span><kbd>V</kbd></button>
+<div class="glass" id="walkLab" hidden><span id="prints"><i></i><i></i></span><span id="walkLabel"></span></div>
+<div id="guide" class="glass"></div><div id="toast" hidden></div>
+</div>
+<aside id="atlas" aria-label="即時林道地圖" hidden>
+<section id="chart">
+ <header>
+  <div><h2><i class="slash"></i><span id="mapTitle"></span></h2>
+   <div id="mapStats"><span id="mapDistance"></span><span id="mapTarget"></span></div>
+  </div>
+  <button id="atlasAxis" class="mapAxis" aria-keyshortcuts="H" aria-label="切換地圖朝向" type="button"><svg class="northCompass" aria-hidden="true" viewBox="0 0 56 56">
+     <circle cx="28" cy="28" r="25.5" fill="#183336" stroke="#668788" stroke-width="1"/>
+     <path d="M28 4v4m0 40v4M4 28h4m40 0h4" stroke="#d5ebe6" stroke-width="1.8"/>
+     <path d="M28 4v3m0 42v3M4 28h3m42 0h3" stroke="#82a9a4" stroke-width="1.5" transform="rotate(45 28 28)"/>
+     <g class="compassRotor" id="atlasNeedle">
+      <path fill="#ff712e" d="M28 14 34.5 28H21.5Z"/><path fill="#ffb26a" d="M28 14V28H21.5Z"/>
+      <path fill="#d2ebe7" d="M28 42 34.5 28H21.5Z"/><path fill="#8bb8b2" d="M28 42V28H21.5Z"/>
+      <circle cx="28" cy="28" r="3.2" fill="#13292c" stroke="#f4f4df" stroke-width="1.3"/>
+      <g class="compassLetter" id="atlasNorthLetter">
+       <circle cx="28" cy="8" r="7.3" fill="#183336"/>
+       <text x="28" y="12.5" text-anchor="middle" font-family="Arial,sans-serif" font-weight="900" font-size="13" fill="#fff3db">N</text>
+      </g>
+     </g>
+    </svg></button>
+  <button id="atlasExit" aria-label="收起大地圖" title="收起地圖 (M / Esc)"><kbd>M</kbd><i data-icon="close"></i></button>
+ </header>
+ <div id="fieldMap">
+  <canvas id="trailChart" aria-label="即時車頭方向與本趟軌跡，可拖曳及以游標為中心滾輪縮放，點跟隨回到車輛"></canvas>
+ </div>
+ <footer>
+  <div id="mapKey">
+   <span class="positionKey"><i class="meMark"></i>車頭</span>
+   <span><i></i>本趟軌跡</span>
+   <span class="timedItem"><i class="activeLine"></i>鎖定路線</span>
+  </div>
+  <div class="mapTools">
+   <button id="mapFit" title="顯示全圖 (0)" aria-pressed="false"><i data-icon="map"></i>全圖</button>
+   <button id="mapHere" title="定位並跟隨車輛" aria-pressed="true"><i data-icon="pin"></i>跟隨</button>
+   <button class="stepZoom" id="mapOut" aria-label="縮小地圖">−</button>
+   <button class="stepZoom" id="mapIn" aria-label="放大地圖">+</button>
+  </div>
+ </footer>
+</section>
+</aside>
+<section id="planner" hidden aria-label="路線鎖定">
+ <aside id="routePane">
+  <header><div class="cap">GUANGHUA　/　ROUTE</div><h2><i class="slash"></i>路線鎖定</h2></header>
+  <div id="routes"></div>
+  <div id="planDetail"><div id="planNums"></div><p id="routeNote"></p></div>
+  <button class="cta" id="lockRoute"><i data-icon="lock"></i>確認路線</button>
+ </aside>
+ <div id="boardMap">
+  <canvas id="netmap" aria-label="選路地圖，拖曳平移，以游標為中心滾輪縮放，雙指縮放，Q、E 每次旋轉 90 度，N 回到北方朝上，點選地圖定位"></canvas>
+  <div class="surveyTop"><select id="planSpot" aria-label="定位檢查點"></select><div class="surveyButtons">
+   <button class="airBtn" id="planFly" title="飛到目前地圖位置 (F)"><i data-icon="fly"></i>3D 飛行<kbd>F</kbd></button>
+   <button id="planExpand" title="展開地圖 (M)" aria-label="展開地圖" aria-pressed="false"><i data-icon="full"></i></button>
+   <button id="planCancel" title="取消並返回車庫 (Esc)" aria-label="取消並返回車庫"><i data-icon="close"></i></button></div>
+  </div>
+  <div id="planCompass" role="group" aria-label="選路地圖羅盤">
+   <button type="button" id="planLeft" title="逆時針旋轉 90° (Q)" aria-label="逆時針旋轉地圖 90 度" aria-keyshortcuts="Q"><i data-icon="turnCCW"></i></button>
+   <button type="button" id="planNorth" title="回正北 (N)" aria-keyshortcuts="N" aria-label="回正北">
+    <svg class="northCompass" aria-hidden="true" viewBox="0 0 56 56">
+     <circle cx="28" cy="28" r="25.5" fill="#183336" stroke="#668788" stroke-width="1"/>
+     <path d="M28 4v4m0 40v4M4 28h4m40 0h4" stroke="#d5ebe6" stroke-width="1.8"/>
+     <path d="M28 4v3m0 42v3M4 28h3m42 0h3" stroke="#82a9a4" stroke-width="1.5" transform="rotate(45 28 28)"/>
+     <g class="compassRotor" id="planNeedle">
+      <path fill="#ff712e" d="M28 14 34.5 28H21.5Z"/><path fill="#ffb26a" d="M28 14V28H21.5Z"/>
+      <path fill="#d2ebe7" d="M28 42 34.5 28H21.5Z"/><path fill="#8bb8b2" d="M28 42V28H21.5Z"/>
+      <circle cx="28" cy="28" r="3.2" fill="#13292c" stroke="#f4f4df" stroke-width="1.3"/>
+      <g class="compassLetter" id="planNorthLetter">
+       <circle cx="28" cy="8" r="7.3" fill="#183336"/>
+       <text x="28" y="12.5" text-anchor="middle" font-family="Arial,sans-serif" font-weight="900" font-size="13" fill="#fff3db">N</text>
+      </g>
+     </g>
+    </svg>
+   </button>
+   <button type="button" id="planRight" title="順時針旋轉 90° (E)" aria-label="順時針旋轉地圖 90 度" aria-keyshortcuts="E"><i data-icon="turnCW"></i></button>
+  </div>
+  <div id="planZoom" class="surveyStack"><button id="zoomMore" aria-label="放大選路地圖">+</button><button id="zoomLess" aria-label="縮小選路地圖">−</button><button id="zoomAll" title="全圖 (0)" aria-label="顯示完整路線"><i data-icon="aim"></i></button></div>
+  <div id="planBottom"><b id="planKey"></b><span id="planHelp">拖曳平移　滾輪定點縮放　Q / E 旋轉 90°　N 回正北</span><b id="planScale"></b></div>
+ </div>
+</section>
+<section id="air" hidden aria-label="3D 自由飛行">
+ <canvas id="airLook" aria-label="移動滑鼠轉向，Esc 釋放游標，點場景鎖定滑鼠。W A S D 飛行，空白鍵上升，Q 下降"></canvas>
+ <div class="surveyTop"><div id="airName"><span class="cap"><i data-icon="fly"></i>自由飛行</span><span id="airRoute"></span></div>
+ <div class="surveyButtons">
+  <button id="airLines" aria-pressed="true" title="切換路線與地標 (G)"><i data-icon="map"></i><span>路線</span></button>
+  <button id="airTop" title="切換垂直俯瞰 (T)" aria-label="垂直俯瞰"><i data-icon="down"></i><span>俯瞰</span></button>
+  <button id="airBack"><i data-icon="left"></i><span>返回</span><kbd>F</kbd></button>
+ </div></div>
+ <div id="airRead"><span id="airPlace"></span><div><i data-icon="mountain"></i><span id="airHigh"></span></div></div>
+ <div id="airPad" class="surveyStack"><button data-fly="KeyE" title="上升 (Space / E)" aria-label="上升">↑</button><button data-fly="KeyQ" title="下降 (Q)" aria-label="下降">↓</button><button id="airReset" title="返回初始視角 (R)" aria-label="返回初始視角"><i data-icon="aim"></i></button></div>
+ <div id="airIndex"><canvas id="airMini" aria-label="點選小地圖移動飛行位置"></canvas><select id="airSpot" aria-label="飛往檢查點"></select></div>
+ <div id="airHints"><span><kbd>WASD</kbd> 移動　<kbd>Space / Q</kbd> 升降　<kbd>Shift</kbd> 加速　滾輪縮放</span>
+  <span id="mouseHint" role="status" aria-live="polite" data-state="free"><svg viewBox="0 0 18 22" aria-hidden="true"><rect x="2" y="1" width="14" height="20" rx="7"/><path d="M9 5v5" stroke-linecap="round"/></svg><span>點一下場景鎖定滑鼠</span><b hidden><kbd>Esc</kbd> 釋放游標</b></span>
+ </div>
+ <div id="airTouch"><button data-fly="KeyW" aria-label="往前">↑</button><button data-fly="KeyA" aria-label="往左">←</button><button data-fly="KeyS" aria-label="往後">↓</button><button data-fly="KeyD" aria-label="往右">→</button></div>
+</section>
+<div id="modal" class="overlay" hidden><section class="dialog" role="dialog" aria-modal="true" aria-labelledby="heading"><div class="row"><h2 id="heading"></h2><button id="close" aria-label="關閉"><i data-icon="close"></i></button></div><div id="details"></div><button class="cta" id="accept"></button></section></div>
+<div id="loader"><b>GUANGHUA ENDURO</b><span id="status">正在準備車庫…</span><div id="loadRail"><div id="loadBar"></div></div></div>
+<!--
+Three.js r160 | MIT License | Copyright (c) 2010-2023 Three.js Authors
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in
+all copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN
+THE SOFTWARE.
+-->
+<script src="three.min.js"></script>
+<script src="game.js"></script>
+</body>
+</html>
