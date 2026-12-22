@@ -304,6 +304,7 @@ function horizon(sky){
 const ripple={value:0},mirror=new T.PerspectiveCamera(),reflection=new T.WebGLRenderTarget(512,288,{depthBuffer:true}),
  projection={value:new T.Matrix4()},reflectFactor={value:0},clipWater=new T.Plane(V(0,1,0),0);
 function reflectTrail(){
+ if(!quality.shadow){reflectFactor.value=0;return}
  let closest=100,body;
  for(let w of pools)if(abs(w[0]-p.s)<closest){closest=abs(w[0]-p.s);body=w}
  reflectFactor.value=1-smooth(16,29,closest);

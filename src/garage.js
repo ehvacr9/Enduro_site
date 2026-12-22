@@ -184,7 +184,7 @@ function resize(){
  }
  pixel=min(devicePixelRatio,1.7,sqrt(2450000/(W*H)));
  const riding=mode==='ride'||mode==='pause'||mode==='loading'||mode==='countdown'||mode==='fly';
- renderer.setDrawingBufferSize(W,H,pixel*(riding?quality.scale:1));
+ renderer.setDrawingBufferSize(W,H,pixel*(riding?rideScale:1));
  camera.aspect=W/H;camera.updateProjectionMatrix()
 }
 function displayGarage(dt){
