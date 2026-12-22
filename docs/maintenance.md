@@ -1,5 +1,9 @@
 # 開發與部署指南
 
+## 喇叭回歸測試
+
+執行 `node build.mjs` 後，使用已安裝 Playwright 與 Chrome 的環境執行 `node horn-test.cjs`。測試會等待全圖建置及倒數完成，確認 460 Hz 音源在按鍵重複、鍵盤與滑鼠同時按住、觸控輕點、靜音和暫停時能正確啟停。
+
 [玩家指南](guide.md) · [專案首頁](../README.md) · [部署紀錄](https://github.com/ehvacr9/Enduro_site/actions)
 
 ## 修改前先找對檔案
