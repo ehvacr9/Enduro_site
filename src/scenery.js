@@ -38,11 +38,12 @@ function terrainTileBuilder(){
    lod[id]=2;return false
   };
   const step=dense(i,j)?1:4,rowSize=64/step+1,west=!dense(i-1,j),east=!dense(i+1,j),north=!dense(i,j-1),south=!dense(i,j+1);
+  const nearPad=landings.some(([x,z])=>abs(x-X0-i*32-16)<31&&abs(z-Z0-j*32-16)<31);
   const count=rowSize*rowSize,geo=new T.BufferGeometry();
-  const pos=new Float32Array(count*3),clr=new Float32Array(count*3),uv=new Float32Array(count*2),shade=new Uint8Array(count);
+  const pos=new Float32Array(count*3),clr=new Uint8Array(count*3),uv=new Float32Array(count*2),shade=new Uint8Array(count);
   let index=0;
   for(let v=0;v<=64;v+=step)for(let u=0;u<=64;u+=step){
-   let a=i*64+u,b=j*64+v,k=a+b*N,x=X0+a*.5,z=Z0+b*.5,h=H[k],dist=D[k],s=S[k],id=roadID(s),roadWidth=width(s),pad=towerPad(x,z);
+   let a=i*64+u,b=j*64+v,k=a+b*N,x=X0+a*.5,z=Z0+b*.5,h=H[k],dist=D[k],s=S[k],id=roadID(s),roadWidth=width(s),pad=nearPad?towerPad(x,z):0;
    if(step===1){
     if(u===0&&west||u===64&&east){let f=v%4;if(f)h=mix(H[k-f*N],H[k+(4-f)*N],f/4)}
     if(v===0&&north||v===64&&south){let f=u%4;if(f)h=mix(H[k-f],H[k+4-f],f/4)}
@@ -86,13 +87,15 @@ function terrainTileBuilder(){
    shade[index]=round(canopy*255);
    if(dist>roadWidth+1.04)c.lerp(litter,smooth(-.14,.34,litterField(x,z))*.79*smooth(1.04,2.35,dist-roadWidth));
    if(dist>1&&pad>0)c.lerp(yellow,pad*.74);
-   c.multiplyScalar(light).toArray(clr,index*3);
+   clr[index*3]=round(255*clamp(c.r*light));
+   clr[index*3+1]=round(255*clamp(c.g*light));
+   clr[index*3+2]=round(255*clamp(c.b*light));
    pos[index*3]=x;pos[index*3+1]=h;pos[index*3+2]=z;
    uv[index*2]=x/6;uv[index*2+1]=z/8;
    index++;
   }
   geo.setAttribute('position',new T.BufferAttribute(pos,3));
-  geo.setAttribute('color',new T.BufferAttribute(clr,3));
+  geo.setAttribute('color',new T.BufferAttribute(clr,3,true));
   geo.setAttribute('uv',new T.BufferAttribute(uv,2));
   geo.setIndex(tileIndex(rowSize));
   geo.setAttribute('cover',new T.BufferAttribute(shade,1,true));geo.computeVertexNormals();geo.computeBoundingSphere();
@@ -238,13 +241,14 @@ brushMaterial.onBeforeCompile=shader=>{
  vec2 spread=vec2(0.);
  for(int i=0;i<6;i++){
   vec2 q=position.xz-wheelTrail[i].xy;
+  if(dot(q,q)>1.7424) continue;
   float d=length(q);
   float gain=(1.-smoothstep(.12,1.32,d))*wheelTrail[i].z;
   spread+=q/max(.2,d)*gain;
  }
  float force=min(1.,length(spread));
- transformed.xz+=bladeFlex*.71*spread/max(1.,length(spread));
- transformed.y-=bladeFlex*.59*force;
+ transformed.xz+=bladeFlex*1.35*.71*spread/max(1.,length(spread));
+ transformed.y-=bladeFlex*1.35*.59*force;
  `)
 };
 function bendBrush(){
@@ -258,9 +262,9 @@ function bendBrush(){
 }
 function softMesh(batch){
  let o=batch.finish(brushMaterial);if(!o)return;
- let g=o.geometry,a=g.attributes.position,flex=new Float32Array(a.count);
- for(let j=0;j<a.count;j++)flex[j]=clamp(a.getY(j)-getHeight(a.getX(j),a.getZ(j)),0,1.35);
- g.setAttribute('bladeFlex',new T.BufferAttribute(flex,1));o.receiveShadow=true;o.castShadow=true
+ let g=o.geometry,a=g.attributes.position,flex=new Uint8Array(a.count);
+ for(let j=0;j<a.count;j++)flex[j]=round(255*clamp((a.getY(j)-getHeight(a.getX(j),a.getZ(j)))/1.35));
+ g.setAttribute('bladeFlex',new T.BufferAttribute(flex,1,true));o.receiveShadow=true;o.castShadow=true
 }
 function foliageFloor(i,j){
  // 林道之外仍可騎乘。為遠處林冠建樹幹，保留林下通行空間。
@@ -317,10 +321,12 @@ function reflectTrail(){
  mirror.projectionMatrix.copy(camera.projectionMatrix);mirror.updateMatrixWorld();
  projection.value.multiplyMatrices(mirror.projectionMatrix,mirror.matrixWorldInverse);
  clipWater.constant=-y+.015;
+ if(quality===qualityModes.high)mirror.layers.enable(1);else mirror.layers.disable(1);
+ const auto=renderer.shadowMap.autoUpdate;
  renderer.clippingPlanes=[clipWater];renderer.setRenderTarget(reflection);renderer.shadowMap.autoUpdate=false;
  liquid.visible=false;sky.position.copy(eye);
  renderer.render(world,mirror);
- sky.position.copy(camera.position);liquid.visible=true;renderer.shadowMap.autoUpdate=true;renderer.setRenderTarget(null);renderer.clippingPlanes=[]
+ sky.position.copy(camera.position);liquid.visible=true;renderer.shadowMap.autoUpdate=auto;renderer.setRenderTarget(null);renderer.clippingPlanes=[]
 }
 function waterMat(){
  let m=new T.MeshPhongMaterial({vertexColors:true,shininess:40,side:T.DoubleSide,transparent:true,opacity:.95});
@@ -348,10 +354,11 @@ function waterMat(){
  };
  return m
 }
+let shadowMoved=true;
 function followSun(){
  let v=shadowLight.target.position,focus=camera.position.clone().add(V(sin(sightYaw)*8,-1.6,-cos(sightYaw)*8));
  if(v.distanceToSquared(focus)>6.25||camReset||!renderer.shadowMap.enabled){
-  v.copy(focus);
+  shadowMoved=true;v.copy(focus);
   shadowLight.position.copy(v).add(V(15,24,11));
   shadowLight.target.updateMatrixWorld()
  }
@@ -692,26 +699,22 @@ function furniture(){
  }
 }
 let sky;
-async function paintLoading(percent,title){
- $('status').textContent=title+'　'+percent+'%';
- $('loadBar').style.width=percent+'%';
- await new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve)))
-}
 async function prepare(){
  if(worldReady)return;
  await paintLoading(4,"建立山稜與溪谷");seed=695;await prepareField();buildTimber();sky=skyWorld();
  trailMat=new T.MeshLambertMaterial({map:groundMap(),vertexColors:true,side:T.DoubleSide});
  liquid=waterMat();
  trackMat=new T.MeshBasicMaterial({map:rutTexture(),side:T.DoubleSide,transparent:true,depthWrite:false,polygonOffset:true,polygonOffsetFactor:-1,polygonOffsetUnits:-1});
- await paintLoading(46,"建立全圖地表與林木");
+ await paintLoading(18,"建立全圖地表與林木");
  await buildAllRegions();
- await paintLoading(86,"架設電塔與路標");furniture();junctions();timberArt();fieldDetails();
- await paintLoading(89,"設定地面材質與天氣");world.traverse(o=>{if(o.isMesh&&o.parent!==world&&o.parent!==sky&&!o.material.transparent){o.castShadow=true;o.receiveShadow=true}});createGuide();shadeDirt();setSky();weatherAssets();
+ await paintLoading(83,"架設電塔與路標");furniture();junctions();timberArt();fieldDetails();
+ await paintLoading(86,"設定地面材質與天氣");world.traverse(o=>{if(o.isMesh&&o.parent!==world&&o.parent!==sky&&!o.material.transparent){o.castShadow=true;o.receiveShadow=true}});createGuide();shadeDirt();setSky();weatherAssets();
  // Tile vertices already use world coordinates. No per-frame transform rebuild.
  for(const tile of chunks){
   if(tile.material===trailMat&&tile.geometry.attributes.position.count===65*65)tile.userData.fullIndex=tile.geometry.index;
   tile.updateMatrix();tile.matrixAutoUpdate=false
  }
+ indexScenery();
  worldReady=true
 }
 // Keep all border vertices to avoid cracks where the near and far tiles meet.
@@ -734,18 +737,38 @@ function distantTileIndex(){
  return new T.BufferAttribute(new Uint16Array(faces),1)
 }
 const distantIndex=distantTileIndex();
+// Cull entire cells before visiting their members. Each bound includes objects
+// crossing a cell edge, so tall trees and long structures stay visible.
+const cells=new Map(),lastCull=V(Infinity,0,0);
+function indexScenery(){
+ camera.layers.enable(1);airCam.layers.enable(1);
+ world.matrixAutoUpdate=false;
+ for(const m of chunks){
+  const {center,radius}=m.geometry.boundingSphere;
+  const x=64*floor(center.x/64)+32,z=64*floor(center.z/64)+32,key=x+','+z;
+  if(!cells.has(key))cells.set(key,{node:group(world),x,z,r:0});
+  const cell=cells.get(key);
+  cell.r=max(cell.r,hypot(center.x-x,center.z-z)+radius);
+  cell.node.matrixAutoUpdate=false;cell.node.add(m);
+  if(m.material===brushMaterial||m.userData.bed||m.material===trackMat)m.layers.set(1)
+ }
+}
 function cull(){
  followSun();sky.position.copy(camera.position);
- // Shorten the range of small foliage first. Terrain and landmarks stay intact.
- const brushRange=quality.brush;
- for(const m of chunks){
-  const q=m.geometry.boundingSphere;
-  const range=m.material===brushMaterial?brushRange:m.userData.bed?quality.details:99;
-  const distance=q.center.distanceToSquared(camera.position);
-  m.visible=distance<(q.radius+range)**2;
-  if(m.visible&&m.userData.fullIndex){
-   const next=distance>(q.radius+quality.terrain)**2?distantIndex:m.userData.fullIndex;
-   if(m.geometry.index!==next)m.geometry.setIndex(next)
+ if(mode==='ride'&&lastCull.distanceToSquared(camera.position)<.09)return;
+ lastCull.copy(camera.position);
+ for(const {node,x,z,r} of cells.values()){
+  node.visible=(x-lastCull.x)**2+(z-lastCull.z)**2<(99+r)**2;
+  if(!node.visible)continue;
+  for(const m of node.children){
+   const q=m.geometry.boundingSphere;
+   const range=m.material===brushMaterial?quality.brush:m.userData.bed?quality.details:99;
+   const distance=q.center.distanceToSquared(camera.position);
+   m.visible=distance<(q.radius+range)**2;
+   if(m.visible&&m.userData.fullIndex){
+    const next=distance>(q.radius+quality.terrain)**2?distantIndex:m.userData.fullIndex;
+    if(m.geometry.index!==next)m.geometry.setIndex(next)
+   }
   }
  }
  for(let m of sections)m.visible=m.position.distanceToSquared(camera.position)<105**2

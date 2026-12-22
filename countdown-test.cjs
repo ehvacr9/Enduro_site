@@ -9,7 +9,7 @@ const {pathToFileURL}=require('node:url');
   const errors=[];
   page.on('pageerror',e=>errors.push(e.message));
   await page.addInitScript(()=>{
-   window.cues=[];window.beats=[];
+   window.cues=[];window.beats=[];window.stagesSeen=[];
    const start=OscillatorNode.prototype.start;
    OscillatorNode.prototype.start=function(...args){
     if(this.frequency.value===620||this.frequency.value===1040)cues.push([this.frequency.value,this.context.state,performance.now()]);
@@ -17,14 +17,16 @@ const {pathToFileURL}=require('node:url');
    };
    document.addEventListener('DOMContentLoaded',()=>{
     const el=document.getElementById('countValue');
-    new MutationObserver(()=>beats.push([el.textContent,performance.now(),document.getElementById('hud').hidden])).observe(el,{childList:true});
+    new MutationObserver(()=>beats.push([el.textContent,performance.now(),document.getElementById('hud').hidden,document.querySelectorAll('#startLamps .lit').length])).observe(el,{childList:true});
+    const rail=document.getElementById('loadRail');
+    new MutationObserver(()=>stagesSeen.push(Number(rail.getAttribute('aria-valuenow')))).observe(rail,{attributes:true,attributeFilter:['aria-valuenow']});
    })
   });
   await page.goto(pathToFileURL('dist/index.html').href);
   await page.waitForSelector('#loader',{state:'hidden'});
   for(const mute of [false,true]){
    if(mute)await page.click('#menu .sound');
-   await page.evaluate(()=>{beats.length=cues.length=0});
+   await page.evaluate(()=>{beats.length=cues.length=stagesSeen.length=0});
    await page.click('#start');
    await page.waitForSelector('#countdown');
    await page.keyboard.press('w');
@@ -32,6 +34,10 @@ const {pathToFileURL}=require('node:url');
    await page.waitForSelector('#countdown',{state:'hidden'});
    const data=await page.evaluate(()=>({beats,cues,clock:document.getElementById('clock').textContent}));
    console.log(data);
+   const progress=await page.evaluate(()=>stagesSeen);
+   assert.equal(progress.at(-1),100);
+   assert.ok(progress.every((v,i)=>v>=1&&v<=100&&(!i||v>=progress[i-1])));
+   assert.deepEqual(data.beats.map(b=>b[3]),[1,2,3,3]);
    assert.deepEqual(data.beats.map(b=>b[0]),['3','2','1','GO']);
    assert.deepEqual(data.beats.map(b=>b[2]),[true,true,true,false]);
    assert.deepEqual(data.cues.map(c=>c[0]),mute?[]:[620,620,620,1040]);

@@ -1,7 +1,7 @@
 const qualityModes={
  high:{scale:1,minScale:1,shadow:1536,brush:99,details:99,terrain:99},
- balanced:{scale:.85,minScale:.65,shadow:1024,brush:52,details:45,terrain:42},
- performance:{scale:.7,minScale:.55,shadow:0,brush:32,details:26,terrain:28}
+ balanced:{scale:.85,minScale:.65,shadow:1024,brush:40,details:36,terrain:36},
+ performance:{scale:.7,minScale:.55,shadow:0,brush:27,details:22,terrain:24}
 };
 const qualityPicker=$('quality');
 let quality=qualityModes.balanced,rideScale=quality.scale;
@@ -33,10 +33,10 @@ function setRideViewport(riding){
 let fpsStart=0,fpsFrames=0,slowWindows=0,fastWindows=0;
 function tuneFrameRate(fps){
  if(quality.minScale===quality.scale)return;
- slowWindows=fps<32?slowWindows+1:0;
+ slowWindows=fps<40?slowWindows+1:0;
  fastWindows=fps>54?fastWindows+1:0;
- if(slowWindows<3&&fastWindows<10)return;
- const scale=clamp(rideScale+(slowWindows>=3?-.1:.05),quality.minScale,quality.scale);
+ if(slowWindows<2&&fastWindows<10)return;
+ const scale=clamp(rideScale+(slowWindows>=2?-.1:.05),quality.minScale,quality.scale);
  slowWindows=fastWindows=0;
  if(abs(rideScale-scale)<.001)return;
  rideScale=scale;

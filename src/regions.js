@@ -13,7 +13,7 @@ function prepareField(){
    worker=new Worker(url,{name:'enduro-field'});
    worker.onmessage=({data})=>{
     if(data.progress!=null){
-     if(mode==='loading')$('loadBar').style.width=data.progress+'%';
+     if(mode==='loading')setLoading(round(data.progress*.4),'計算山稜與溪谷');
      return
     }
     stop();
@@ -44,7 +44,8 @@ async function buildAllRegions(){
   seed=(695+Math.imul(builtRegions,2654435761))>>>0
  }
  async function progress(label){
-  const percent=46+round(39*builtRegions/regionCount);
+  const percent=builtRegions<=tileCount?18+round(26*builtRegions/tileCount)
+   :44+round(38*(builtRegions-tileCount)/(regionCount-tileCount));
   await paintLoading(percent,label+' '+builtRegions+' / '+regionCount);
   lastPaint=performance.now()
  }
@@ -53,14 +54,14 @@ async function buildAllRegions(){
    regionSeed();
    makeTile(i,j);foliageFloor(i,j);
    builtRegions++;
-   if(performance.now()-lastPaint>120)await progress('建立全圖地表與林木')
+   if(performance.now()-lastPaint>72)await progress('建立全圖地表與林木')
   }
   for(const track of tracks)for(let s=track.from;s<track.to;s+=34){
    const end=min(track.to,s+34);
    regionSeed();
    ground(s,end);forest(s,end);
    builtRegions++;
-   if(performance.now()-lastPaint>120)await progress('建立全線車轍與植被')
+   if(performance.now()-lastPaint>72)await progress('建立全線車轍與植被')
   }
   if(builtRegions!==regionCount)throw Error('場景數量不符');
   await progress('全圖建置完成')

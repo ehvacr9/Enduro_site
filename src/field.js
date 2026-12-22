@@ -8,16 +8,16 @@ function at(s){
 }
 function offset(p,d){return [p.x-p.fz*d,p.z+p.fx*d]}
 function nearest(x,z,localOnly=false){
- let best=Infinity,s=0,d=0,y=0,head=0,idx=grid.get(cellKey(x,z));
+ let best=Infinity,s=0,d=0,y=0,closest,idx=grid.get(cellKey(x,z));
  function test(list){
   for(let q of list){
    let a=x-q.x,b=z-q.z,t=clamp(a*q.fx+b*q.fz,0,q.size),r=(a-q.fx*t)**2+(b-q.fz*t)**2;
-   if(r<best){best=r;s=q.s+t;d=-a*q.fz+b*q.fx;y=q.y+q.rise*t;head=atan2(q.fx,-q.fz)}
+   if(r<best){best=r;s=q.s+t;d=-a*q.fz+b*q.fx;y=q.y+q.rise*t;closest=q}
   }
  }
  if(idx)test(idx);
  if(!localOnly&&best>110)test(allLinks);
- return {s,d,y,head,dist:sqrt(best)}
+ return {s,d,y,head:closest?atan2(closest.fx,-closest.fz):0,dist:sqrt(best)}
 }
 function span(i,t){return mix(tracks[i].from,tracks[i].to,t)}
 function fieldName(s){

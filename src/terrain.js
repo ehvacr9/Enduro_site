@@ -340,33 +340,71 @@ function woodResponse(front,rear,h){
 // 分段合併路面、植被與路側物件，遠處依霧距裁剪。
 let chunks=[],sections=[],liquid,trailMat;
 const flat=new T.MeshLambertMaterial({vertexColors:true,flatShading:true,side:T.DoubleSide});
+// All rocks and crowns use this same dodecahedron. Weld once before scaling,
+// so weather deformation and GPU uploads touch 20 positions instead of 108.
+const rockShape=(()=>{
+ const points=[],faces=[],lookup=new Map(),src=blobGeo.attributes.position;
+ for(let i=0;i<src.count;i++){
+  const p=[src.getX(i),src.getY(i),src.getZ(i)],key=p.join(',');
+  if(!lookup.has(key)){lookup.set(key,points.length);points.push(p)}
+  faces.push(lookup.get(key))
+ }
+ return {points,faces}
+})();
+const batchPalette=new Map(),rings=new Map();
+function batchColor(t){
+ if(t.isColor)return t;
+ if(!batchPalette.has(t))batchPalette.set(t,C(t));
+ return batchPalette.get(t)
+}
 class Batch{
- constructor(){this.p=[];this.c=[];this.u=[]}
+ constructor(){this.p=[];this.c=[];this.u=[];this.faces=[]}
+ vertex(x,y,z,t){
+  this.p.push(x,y,z);
+  this.c.push(round(clamp(t.r)*255),round(clamp(t.g)*255),round(clamp(t.b)*255))
+ }
  tri(a,b,c,t,uv){
-  this.p.push(...a,...b,...c);
-  if(!t.isColor)t=C(t);
-  for(let i=0;i<3;i++)this.c.push(t.r,t.g,t.b);
+  const i=this.p.length/3;
+  t=batchColor(t);
+  this.vertex(a[0],a[1],a[2],t);this.vertex(b[0],b[1],b[2],t);this.vertex(c[0],c[1],c[2],t);
+  this.faces.push(i,i+1,i+2);
   if(uv)this.u.push(...uv)
  }
  rock(p,w,h,d,col,rot=0){
-  let a=blobGeo.attributes.position,t=C(col),co=cos(rot),si=sin(rot);
-  const vertex=j=>{let x=a.getX(j)*w,z=a.getZ(j)*d;return [p[0]+x*co-z*si,p[1]+a.getY(j)*h,p[2]+x*si+z*co]};
-  for(let i=0;i<a.count;i+=3)this.tri(vertex(i),vertex(i+1),vertex(i+2),t)
+  const t=batchColor(col),co=cos(rot),si=sin(rot),base=this.p.length/3;
+  for(const a of rockShape.points){
+   const x=a[0]*w,z=a[2]*d;
+   this.vertex(p[0]+x*co-z*si,p[1]+a[1]*h,p[2]+x*si+z*co,t)
+  }
+  for(const i of rockShape.faces)this.faces.push(base+i)
  }
  log(a,b,r,t,col,n=5){
   let v=V(...b).sub(V(...a)).normalize(),q=V(0,1,0);
   if(abs(v.y)>.96)q=V(1,0,0);
   let j=q.cross(v).normalize(),k=v.clone().cross(j);
-  let f=(p,r,h)=>[p[0]+(j.x*cos(h)+k.x*sin(h))*r,p[1]+(j.y*cos(h)+k.y*sin(h))*r,p[2]+(j.z*cos(h)+k.z*sin(h))*r];
+  const base=this.p.length/3,color=batchColor(col);
+  if(!rings.has(n))rings.set(n,Array.from({length:n},(_,i)=>[cos(TAU*i/n),sin(TAU*i/n)]));
+  const ring=rings.get(n);
   for(let i=0;i<n;i++){
-   let z=TAU*i/n,u=TAU*(i+1)/n;
-   let x=f(a,r,z),y=f(a,r,u),d=f(b,t,z),e=f(b,t,u);
-   this.tri(x,y,d,col);this.tri(y,e,d,col)
+   const [c,s]=ring[i],x=j.x*c+k.x*s,y=j.y*c+k.y*s,z=j.z*c+k.z*s;
+   this.vertex(a[0]+x*r,a[1]+y*r,a[2]+z*r,color);
+   this.vertex(b[0]+x*t,b[1]+y*t,b[2]+z*t,color);
+   const l=base+2*i,next=base+2*((i+1)%n);
+   this.faces.push(l,next,l+1,next,next+1,l+1)
   }
  }
  finish(material=flat){
   if(!this.p.length)return;
-  let g=geoData(this.p,this.c,this.u.length?this.u:null);
+  const g=geoData(this.p,null,this.u.length?this.u:null,true);
+  if(this.faces.length!==this.p.length/3)g.setIndex(this.faces);
+  if(material.vertexColors)g.setAttribute('color',new T.Uint8BufferAttribute(this.c,3,true));
+  if(!material.isMeshBasicMaterial){
+   g.computeVertexNormals();
+   // Static props use normalized direction vectors. Keep positions at full precision.
+   const src=g.attributes.normal.array,normal=new Int8Array(src.length);
+   for(let i=0;i<src.length;i++)normal[i]=round(src[i]*127);
+   g.setAttribute('normal',new T.BufferAttribute(normal,3,true))
+  }
   g.computeBoundingSphere();let o=mesh(world,g,material);o.receiveShadow=material===flat||material===trailMat;chunks.push(o);return o
  }
 }

@@ -58,10 +58,14 @@ let countNumber=0,nextBeat=0;
 function showBeat(number){
  const panel=$('countdown'),value=$('countValue');
  panel.hidden=false;
+ panel.getAnimations().forEach(a=>a.cancel());
  panel.classList.toggle('go',number===0);
  value.textContent=number||'GO';
+ $('startHint').textContent=number?'準備起步':'W　加速';
+ Array.from($('startLamps').children).forEach((lamp,i)=>lamp.classList.toggle('lit',i<4-number));
  if(!matchMedia('(prefers-reduced-motion: reduce)').matches){
-  value.animate([{transform:'scale(1.22)'},{transform:'scale(1)'}],{duration:210,easing:'ease-out'})
+  value.animate([{opacity:.35,transform:'translateY(-.12em) scale(1.14)'},{opacity:1,transform:'none'}],{duration:190,easing:'ease-out'});
+  if(!number)panel.animate([{opacity:1,offset:.52},{opacity:0}],{duration:650,fill:'forwards'});
  }
  startCue(number===0)
 }
@@ -69,7 +73,7 @@ function countStart(time){
  if(document.hidden||time<nextBeat)return;
  showBeat(countNumber);
  if(countNumber>0){
-  countNumber--;nextBeat=time+1000;
+  countNumber--;nextBeat=nextBeat?max(time+940,nextBeat+1000):time+1000;
   return
  }
  mode='ride';soundSet();$('hud').hidden=false;
@@ -82,16 +86,22 @@ function begin(){
  // 只在新的一趟重設，救援、暫停和飛行返回時保留 V 切換的視角。
  firstView=true;camReset=true;
  runConfig=Object.freeze({route:selectedTrail,title:plan.short,weather:wx.id,rainPercent:round(wx.rain*100),weatherText:weatherText(wx),bike:selected});
- mode='loading';rideScale=quality.scale;testTime=-1;mileage=0;previousFlag=-1;clearKeys();startAudio();$('modal').hidden=true;$('loader').hidden=false;$('loadBar').style.width='1%';$('status').textContent='正在準備 '+plan.short+'　'+kmText(plan);
+ mode='loading';rideScale=quality.scale;testTime=-1;mileage=0;previousFlag=-1;clearKeys();startAudio();$('modal').hidden=true;startLoading();
  requestAnimationFrame(()=>requestAnimationFrame(async()=>{
   try{
-   await prepare();await paintLoading(94,'設定車轍與雨量');record={bestLift:0,bestTime:0,loops:0,coat:coats[selected]};
+   await prepare();await paintLoading(89,'設定車轍與雨量');record={bestLift:0,bestTime:0,loops:0,coat:coats[selected]};
    treadMemory.clear();clearWeatherTrack();wipeLens();changeSky();renderer.shadowMap.enabled=quality.shadow>0;renderer.shadowMap.type=T.PCFSoftShadowMap;elapsed=check=rescues=accum=hudTimer=0;started=false;clearSpray();
-   await paintLoading(99,'繪製起點');model=models[selected];model.root.traverse(o=>{if(o.isMesh&&!o.material.transparent){o.castShadow=true;o.receiveShadow=true}});world.add(model.root);resetState(start);resetTrip();
+   await paintLoading(94,'繪製起點');model=models[selected];model.root.traverse(o=>{if(o.isMesh&&!o.material.transparent){o.castShadow=true;o.receiveShadow=true}});world.add(model.root);resetState(start);resetTrip();
    // Warm the actual start view (including shadow shaders) before accepting input.
    $('menu').hidden=$('back').hidden=true;
    resize();view(.01);forecastFrame(0);applyCoat(model,record.coat);
-   reflectTrail();reflectBars(performance.now());renderRide(0);
+   await paintLoading(95,'準備光影材質');
+   // Link shaders in parallel when the browser supports KHR_parallel_shader_compile.
+   await renderer.compileAsync(world,camera);
+   await paintLoading(96,'調整後視鏡與水面倒影');
+   reflectTrail();reflectBars(performance.now());
+   await paintLoading(98,'繪製起點與儀表');renderRide(0);
+   await paintLoading(100,'起點就緒');
    // Loading can outlast the audio idle timeout. Never block a silent start.
    clearTimeout(idleTimer);
    if(audio&&!muted&&audio.state==='suspended'){
@@ -99,7 +109,7 @@ function begin(){
    }
    countNumber=3;nextBeat=0;mode='countdown';soundSet();
    $('loader').hidden=true
-  }catch(e){$('loader').hidden=false;$('status').textContent='載入失敗　'+e.message;console.error(e)}
+  }catch(e){$('retryLoad').hidden=false;$('loader').hidden=false;$('status').textContent='載入失敗　'+e.message;console.error(e)}
  }))
 }
 function garageMode(){
@@ -183,8 +193,13 @@ window.addEventListener('keyup',e=>{
  if(mode==='ride'&&steeringKeys.has(e.code))recordSteering(e,false);
  else delete keys[e.code]
 });
-function loseFocus(){clearKeys();if(testTime>=0)stopListening();if(!$('air').hidden)releaseAirMouse();if(mode==='fly')stopFlightMotion();if(mode==='ride'&&started)controls()}
-window.addEventListener('blur',loseFocus);document.addEventListener('visibilitychange',()=>{if(document.hidden)loseFocus()});
+function loseFocus(){stopHornDemo();clearKeys();if(testTime>=0)stopListening();if(!$('air').hidden)releaseAirMouse();if(mode==='fly')stopFlightMotion();if(mode==='ride'&&started)controls()}
+window.addEventListener('blur',loseFocus);
+let hiddenAt=0;
+document.addEventListener('visibilitychange',()=>{
+ if(document.hidden){hiddenAt=performance.now();loseFocus()}
+ else if(mode==='countdown'&&nextBeat)nextBeat+=performance.now()-hiddenAt
+});
 $('routeSelect').onclick=routePanel;switchRoute(0);thumbnails();choose(0);resize();
 $('loader').hidden=true;
 requestAnimationFrame(()=>prepareField());

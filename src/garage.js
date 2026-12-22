@@ -152,8 +152,9 @@ function motorLabel(){
 }
 function choose(i){
  if(mode!=='garage')return;
+ stopHornDemo();
  const old=models[selected];if(old){resetHardware(old);old.root.removeFromParent()}
- selected=(i+bikes.length)%bikes.length;b=bikes[selected];const m=garageBike(selected);
+ selected=(i+bikes.length)%bikes.length;b=bikes[selected];labelHorn();const m=garageBike(selected);
  m.root.position.set(0,0,0);m.root.rotation.set(0,0,0);
  if(mirrorOwner===m.instruments)mirrorOwner=null;setGlass(m.instruments,false);benchMeter(m);inspectZoom=1;
  m.optics.lens.color.set(0xfff3d0);illuminateAft(m.tail,false,false);m.headGlare.visible=m.tailGlare.visible=false;if(m.auxLamp)m.auxLamp.visible=false;

@@ -83,12 +83,15 @@ function setGlass(d,live){
 function reflectBars(now){
  const d=model.instruments;
  if(!helmetActive()||!d.mirrors.length||p.walk.look>.34){mirrorStamp=-100;return}
- if(mirrorOwner===d&&now-mirrorStamp<68)return;
+ const high=quality===qualityModes.high;
+ const interval=high?68:!started?240:quality.shadow?115:160;
+ if(mode==='ride'&&mirrorOwner===d&&now-mirrorStamp<interval)return;
  if(!rearBuffer){
   rearBuffer=new T.WebGLRenderTarget(384,164,{depthBuffer:true});rearBuffer.texture.colorSpace=T.SRGBColorSpace;
   rearCamera=new T.PerspectiveCamera(39,384/164,.09,112)
  }
  const c=rearCamera,theta=p.heading+.39*p.forkTurn;
+ if(high)c.layers.enable(1);else c.layers.disable(1);
  c.position.copy(camera.position);
  c.position.y-=.21;
  const dy=-.1-p.pitch*.74;

@@ -294,6 +294,7 @@ function buildDemo(s){
 }
 let auditionStart=0,auditionOffset=0,awaitDemo=false,listenFrom=0;
 function startListening(stage=0){
+ stopHornDemo();
  muted=false;const d=buildDemo(b);testTime=0;listenFrom=stage;
  // 保留換檔或收油前幾拍，聽得到斷油落差，也讓高負載收油具備正確的排氣初始狀態。
  auditionOffset=d.marks[stage]-(stage===3||stage===4?45:stage===5?36:0);
@@ -340,11 +341,12 @@ function voicePanel(s){
  return '<section id="soundPanel"><div class="soundTitle"><button id="fullDemo">'+icon('sound')+'試聽聲浪</button><b id="soundReading">'+s.idle.toLocaleString('en-US')+' rpm · 怠速</b></div>'+
  '<div class="listenBar">'+demoNames.map((n,i)=>'<button id="listen'+i+'" title="從'+n+'開始試聽">'+n+'</button>').join('')+'</div>'+
  '<div class="soundData">'+landings+'<span>斷油 '+s.cut+' ms</span></div>'+
- '<p>'+(['DT125','XR650L','EC300'].includes(s.code)?'怠速 '+v.labels[2]+' rpm。<br>':'')+v.labels[3]+'</p><div class="testLinks">'+soundLinks(s)+'</div></section>'
+ '<p>'+(['DT125','XR650L','EC300'].includes(s.code)?'怠速 '+v.labels[2]+' rpm。<br>':'')+v.labels[3]+'</p><div class="testLinks">'+soundLinks(s)+'</div>'+hornControls(s.code)+'</section>'
 }
 function wireVoicePanel(){
  refreshDemo();
  $('fullDemo').onclick=()=>listenStage(-1);
+ $('hornDemo').onclick=playHornDemo;
  demoNames.forEach((_,i)=>$('listen'+i).onclick=()=>listenStage(i));
  if(testTime>=0)auditionFrame()
 }
@@ -362,6 +364,11 @@ function refreshDemo(){
 
 let rainGain,rainFilter,scrubGain,scrubFilter;let audio,master,noiseBuffer,wind,air,engineNode,processor,engineIn,engineReady,idleTimer,testTime=-1;
 function soundSet(){
+ hornButton.classList.toggle('silent',muted);
+ if($('hornDemo')){
+  $('hornDemo').disabled=muted;
+  $('hornDemo').textContent=muted?'喇叭已靜音':'試聽喇叭'
+ }
  if(muted||mode!=='ride')stopHorn();
  let preview=testTime>=0;refreshDemo();
  document.querySelectorAll('.sound').forEach(el=>{el.innerHTML=icon(muted?'mute':'sound');el.title=muted?'開啟聲音 (B)':'關閉聲音 (B)';el.setAttribute('aria-pressed',!muted)});
@@ -468,13 +475,16 @@ function hit(type,power=1){
 // Keep the engine bus silent until GO. Each cue starts on its visual beat.
 function startCue(go){
  if(!audio||muted)return;
- const t=audio.currentTime,duration=go?.36:.15;
+ const t=audio.currentTime,duration=go?.42:.17;
  const tone=audio.createOscillator(),gain=audio.createGain();
+ tone.setPeriodicWave(audio.createPeriodicWave(new Float32Array(4),Float32Array.of(0,1,.18,.07)));
  tone.frequency.value=go?1040:620;
  gain.gain.setValueAtTime(0,t);
- gain.gain.linearRampToValueAtTime(.105,t+.008);
+ gain.gain.linearRampToValueAtTime(.095,t+.006);
+ gain.gain.linearRampToValueAtTime(.073,t+(go?.21:.063));
  gain.gain.exponentialRampToValueAtTime(.0001,t+duration);
  tone.connect(gain).connect(audio.destination);
+ tone.onended=()=>{tone.disconnect();gain.disconnect()};
  tone.start(t);tone.stop(t+duration+.01)
 }
 function chime(finish=false){

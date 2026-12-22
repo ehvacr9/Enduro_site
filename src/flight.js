@@ -201,12 +201,12 @@ async function enterFlight(withMouse=true){
  if(!['plan','ride','garage'].includes(mode)||!$('modal').hidden)return;
  const a=flight;a.from=mode;a.index=mode==='plan'?scout.index:selectedTrail;
  a.restoreMap=atlasState.open;a.point=null;cancelPlanInput();settlePlanTurn();closeAtlas();testTime=-1;clearKeys();spin=0;mouse=null;
- mode='loading';soundSet();$('loader').hidden=false;$('loadBar').style.width='2%';$('status').textContent='準備飛行視角';
+ mode='loading';soundSet();startLoading(true);
  try{
   $('air').hidden=false;
   if(withMouse)requestAirMouse();else mouseMode('free');
   await prepare();
-  if(!a.land)await paintLoading(94,'建立遠景林冠與等高地形');
+  await paintLoading(94,a.land?'設定飛行視角':'建立遠景林冠與等高地形');
   if(a.from!=='ride')changeSky();
   makeHills();
   const r=trails[a.index];surveyPaths(r);
@@ -219,6 +219,8 @@ async function enterFlight(withMouse=true){
    show:sky.children.map(c=>c.visible),guide:guideGroup.visible,trace:wetTrace.visible,rain:streams.visible,
    sun:worldSun.position.clone(),target:worldSun.target.position.clone(),mirror:reflectFactor.value,code:firstView};
   if(a.from==='ride'&&firstView){firstView=false;camReset=true;view(.01)}
+  for(const {node} of cells.values())node.visible=true;
+  lastCull.x=Infinity;
   renderer.shadowMap.enabled=false;guideGroup.visible=false;streams.visible=false;
   wetTrace.visible=a.from==='ride'&&a.saved.trace;reflectFactor.value=0;
   sky.scale.setScalar(21);for(let obj of sky.children)obj.visible=false;
@@ -229,7 +231,7 @@ async function enterFlight(withMouse=true){
   fillSpots('airSpot',r,'飛往地標');$('airReset').title=a.from==='ride'?'回到車輛 (R)':'初始飛行位置 (R)';
   a.lines=true;$('airLines').setAttribute('aria-pressed',true);
   mode='fly';resize();sizeFlight();airHome();last=performance.now();a.lastDraw=0;flyFrame(0,last);
-  $('loader').hidden=true
+  setLoading(100,'飛行視角就緒');$('loader').hidden=true
  }catch(err){
   console.error(err);$('loader').hidden=true;
   if(mode==='fly')leaveFlight();else{releaseAirMouse();$('air').hidden=true;mode=a.from}

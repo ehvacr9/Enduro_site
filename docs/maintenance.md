@@ -2,11 +2,11 @@
 
 ## 喇叭回歸測試
 
-獨立試聽頁使用根目錄的 `horns.html`，建置時一併複製到 `dist/`。修改 `samples` 前先核對 [影片與量測紀錄](horns.md)。`bike` 是從零開始的車庫圖檔編號，`hz` 是試聽基頻，`amps` 依序從基音列到各次諧波的相對振幅。保留來源連結，請勿把影片音軌打包進遊戲。
+獨立試聽頁使用根目錄的 `horns.html`，建置時將 `src/data/horns.js` 分別嵌入試聽頁與遊戲，兩者均可離線使用。修改 `hornProfiles` 前先核對 [影片與量測紀錄](horns.md)。`code` 是遊戲選音用的車款代號，未指定代號的預設音色放最後。`bike` 是從零開始的車庫圖檔編號，`hz` 是試聽基頻，`amps` 依序從基音列到各次諧波的相對振幅。保留來源連結，請勿把影片音軌打包進遊戲。
 
-執行 `node build.mjs` 後，以 `node horn-listen-test.cjs` 檢查試聽頁。此測試需要 Playwright 和 Chrome，會驗證車圖、手機與桌面寬度、播放順序及停止功能。更動車款或頻率時，同步更新測試預期值。只調整試聽頁不會改動 `src/horn.js` 的遊戲設定。
+執行 `node build.mjs` 後，以 `node horn-listen-test.cjs` 檢查試聽頁。此測試需要 Playwright 和 Chrome，會驗證車圖、手機與桌面寬度、播放順序及停止功能。更動車款或頻率時，同步更新測試預期值。`node check.mjs` 另會核對 16 款車的音色、縮圖編號及諧波振幅。
 
-執行 `node build.mjs` 後，使用已安裝 Playwright 與 Chrome 的環境執行 `node horn-test.cjs`。測試會等待全圖建置及倒數完成，確認 460 Hz 音源在按鍵重複、鍵盤與滑鼠同時按住、觸控輕點、靜音和暫停時能正確啟停。
+執行 `node build.mjs` 後，使用已安裝 Playwright 與 Chrome 的環境執行 `node horn-test.cjs`。測試會在車庫逐車試聽，並實際進入騎乘核對六種音色。另確認 CRF300L 在按鍵重複、鍵盤與滑鼠同時按住、觸控輕點、靜音和暫停時能正確啟停。
 
 [玩家指南](guide.md) · [專案首頁](../README.md) · [部署紀錄](https://github.com/ehvacr9/Enduro_site/actions)
 
@@ -15,11 +15,11 @@
 | 要修改的內容 | 檔案 | 連動檢查 |
 | --- | --- | --- |
 | 畫面結構、樣式 | src/index.html、src/styles.css | 保留程式依賴的元素 ID，檢查窄螢幕 |
-| 入口、場景及共用狀態 | src/boot.js、core.js、state.js、main.js | 啟動、切換場景、快捷鍵與更新迴圈 |
+| 入口、場景及共用狀態 | src/boot.js、core.js、state.js、loading.js、main.js | 啟動、切換場景、快捷鍵與更新迴圈 |
 | 車款、齒比及扭力 | src/data/bikes.js、src/powertrain.js | 車庫圖表、轉速、換檔與實際騎乘 |
 | 車身、車輪、避震與儀表 | src/model/ | 部件動畫、第一人稱及車庫特寫 |
 | 車庫與規格表 | src/garage.js、src/specs.js | 切換車款、試聽及規格視窗 |
-| 聲音 | src/data/voices.js、src/audio.js | 使用相同車款代號，檢查怠速與加速 |
+| 聲音 | src/data/voices.js、src/audio.js、src/data/horns.js、src/horn.js | 使用相同車款代號，檢查怠速與加速 |
 | 地形與路線 | src/data/terrain.js、src/routes.js、src/field.js、src/terrain.js、src/regions.js、src/scenery.js、src/navigation.js | 高度場、道路、旗門與沿線物件 |
 | 行前地圖、飛行與即時地圖 | src/planner.js、src/flight.js、src/map.js | 取消與確認選路、視角和朝向 |
 | 騎乘與環境 | src/physics.js、src/camera.js、src/weather.js | 固定步長 1/120 秒，檢查乾濕路面及鏡頭 |
@@ -82,10 +82,11 @@ measure.cjs 使用 1280 × 720 的無頭 Chrome，記錄車庫與起跑準備時
 
 - build.mjs 將 math、datum、field 合成 Web Worker 並內嵌於 game.js。車庫開啟後開始計算全圖高度、最近路段里程與距離。完成後轉移三個陣列並結束 Worker。若無法啟動則由主執行緒計算。
 - 從 0.0.6 起，prepare 會等待 buildAllRegions 建好 1,632 個地塊和 356 個林道路段，包括林木、車轍及碰撞索引。首次騎乘和飛行共用這道載入程序。建置中分批更新進度，後續移動只切換顯示範圍與遠近細節。
+- 0.0.9 起樹冠、石塊與樹幹共用同一物件內的重複頂點。位置維持浮點精度，顏色、靜態物件法線和葉片彎曲量使用正規化的 8 位元屬性。以 64 公尺方格先排除遠處物件，再對近處物件按包圍球判斷。飛行開啟時須解除方格隱藏，返回騎乘再重算。平衡模式降低陰影及後視鏡更新頻率，鏡中省略細草與車轍貼花。
 - 改變天氣時以乾燥地面為基準更新對應頂點和碰撞高度。執行 node mesh-test.cjs 可驗證地塊接縫，以及乾地、泥地再回乾地的高度一致性。
-- quality.js 提供三種畫質，控制繪圖比例、陰影與小型植被顯示距離。物理仍以每秒 120 步計算，小地圖最多每秒更新 30 次。0.0.4 起平衡與效能模式會在連續三個半秒視窗低於 32 FPS 時下調繪圖比例，連續十個視窗超過 54 FPS 才上調。0.0.5 起調整的是畫布內的繪製範圍，避免在騎乘途中反覆重新配置顯示記憶體。高畫質保持固定。效能模式略過陰影與水面反射的額外繪製。
+- quality.js 提供三種畫質，控制繪圖比例、陰影與小型植被顯示距離。物理仍以每秒 120 步計算，小地圖最多每秒更新 30 次。0.0.9 起平衡與效能模式會在連續兩個半秒視窗低於 40 FPS 時下調繪圖比例，連續十個視窗超過 54 FPS 才上調。0.0.5 起調整的是畫布內的繪製範圍，避免在騎乘途中反覆重新配置顯示記憶體。高畫質保持固定。效能模式略過陰影與水面反射的額外繪製。
 - 安裝上述測試工具後執行 `node regions-test.cjs`，檢查背景運算、三種解析度、FPS、第一次倒數前的完整建置、騎乘與飛行時的場景重用。
 
 ## 起跑倒數
 
-起點完成繪製後進入 countdown 狀態，逐秒顯示 3、2、1，再切換到 ride 並顯示 GO。倒數不執行騎乘物理或累加成績。提示音使用 Web Audio 合成，遵循遊戲靜音設定。建置後執行 `node countdown-test.cjs` 可檢查一般與靜音起跑、提示音與畫面同步，以及倒數期間的計時。
+建置進度由 loading.js 顯示。首次乾地不建立濕地車轍對照表。先以 Three.js 的 compileAsync 準備著色器，再繪製視鏡和起點。完成後進入 countdown 狀態，逐秒顯示 3、2、1，再切換到 ride 並顯示 GO。倒數不執行騎乘物理或累加成績。提示音使用 Web Audio 合成，遵循遊戲靜音設定。建置後執行 `node countdown-test.cjs` 可檢查載入百分比、三盞起跑燈、一般與靜音起跑、提示音與畫面同步，以及倒數期間的計時。

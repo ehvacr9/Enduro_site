@@ -51,9 +51,9 @@ function updateBeam(){
  handsLight.intensity=wx.night?.35:0;
  handsLight.position.copy(m.frame.localToWorld(V(0,m.seat+.75,-.23)))
 }
-let lastGroove,pondGroup,restH,grooveEntries=[];
+let lastGroove=0,pondGroup,restH,grooveEntries=[];
 function terrainWeather(){
- if(!restH){
+ if(!restH&&wx.groove>0){
   restH=H.slice();
   for(let j=0;j<size;j++){
    let d=D[j],s=S[j];
@@ -377,7 +377,14 @@ function addDroplet(splash=false){
  lensDrops.push({x,y,mud,r,dx:(Math.random()-.5)*.05,dy:splash?.12+Math.random()*.49:0,age:0,life:mud?5+Math.random()*3:1.9+Math.random()*4,shape:(mud?1.1:0)+Math.random()*.96});
  if(lensDrops.length>294)lensDrops.shift()
 }
+let shadowStamp=-Infinity;
 function renderRide(h){
+ // Keep the shadow texture between updates. Secondary views never consume an update.
+ const now=performance.now(),shadows=renderer.shadowMap;
+ shadows.autoUpdate=quality===qualityModes.high;
+ if(shadows.enabled&&(h===0||shadowMoved||now-shadowStamp>=(started?64:180))){
+  shadows.needsUpdate=true;shadowStamp=now;shadowMoved=false
+ }
  coats[selected]=record.coat;
  if(!helmetActive()){p.splash=0;renderer.render(world,camera);return}
  if(wx.rain>0){

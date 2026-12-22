@@ -24,6 +24,7 @@
   "scenery",
   "navigation",
   "data/voices",
+  "data/horns",
   "horn",
   "audio",
   "physics",
@@ -35,5 +36,6 @@
   "flight",
   "help",
   "quality",
+  "loading",
   "main"
 ]

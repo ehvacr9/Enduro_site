@@ -1,10 +1,12 @@
-# 光華坑林道 · Guanghua Enduro 0.0.8
+# 光華坑林道 · Guanghua Enduro 0.0.9
 
 [16 款車的喇叭考證與原廠零件圖](docs/horns.md) · [比較五款實車的合成喇叭聲](https://ehvacr9.github.io/Enduro_site/horns.html)
 
 [開始騎乘](https://ehvacr9.github.io/Enduro_site/) · [官方操作指南](docs/guide.md) · [開發與部署指南](docs/maintenance.md)
 
 在瀏覽器中選擇 16 款越野與多用途機車，從車庫查看輪組、傳動和懸吊，或先飛到路線上空看地形，再進入林道騎乘。
+
+**0.0.9**　在車庫點「規格與曲線」可試聽喇叭。五款車依實車影片合成音色，其餘 11 款使用加裝喇叭。起跑前顯示全圖建置進度，倒數燈轉綠即可出發。騎乘時按住 C 鳴笛。
 
 **第一次玩**可選 Honda CRF300L，按 N 選「新手主線」，按「確認路線」回到車庫，再按「開始騎乘」。用 W 起步、A 和 D 轉向、S 煞車。按 Esc 可暫停並查閱操作說明。
 
