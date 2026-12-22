@@ -621,3 +621,6 @@ body:has(#menu.wheelMode:not([hidden])) #scene{background:radial-gradient(ellips
 #countValue{display:grid;place-items:center;width:1.65em;aspect-ratio:1;border:.047em solid var(--fire);border-radius:50%;background:#102223cc;color:var(--milk);font:900 clamp(60px,15vmin,154px)/1 var(--num);box-shadow:0 .08em .35em #0005;transform:skewX(-5deg)}
 #countdown.go{background:none}
 #countdown.go #countValue{border-color:#a4fbc5;color:#a4fbc5;letter-spacing:-.04em;width:2.05em}
+
+/* Avoid compositing a fresh backdrop blur on every riding frame. */
+#hud.opaqueGauges .glass{background:#101c1dee;backdrop-filter:none}

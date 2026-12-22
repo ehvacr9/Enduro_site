@@ -9,7 +9,7 @@ try{
  p.on('console',m=>{if(/Terrain|Error|fail/.test(m.text()))console.log(m.text().slice(0,200))});
  p.on('worker',()=>console.log('Worker started'));
  const code=fs.readFileSync('dist/game.js','utf8');
- await p.route('**/game.js',r=>r.fulfill({contentType:'text/javascript',body:code.replace('thumbnails();choose(0);',`window.stats=()=>({field:document.documentElement.dataset.field,mode,loaded:resident.size,total:regions.length,shadow:shadowLight.shadow.mapSize.x,width:renderer.domElement.width,stems:stems.length,fps:$('fps').textContent});
+ await p.route(/\/game\.js(?:\?.*)?$/,r=>r.fulfill({contentType:'text/javascript',body:code.replace('thumbnails();choose(0);',`window.stats=()=>({field:document.documentElement.dataset.field,mode,loaded:resident.size,total:regions.length,shadow:shadowLight.shadow.mapSize.x,width:renderer.domElement.width,stems:stems.length,fps:$('fps').textContent});
  window.roundTrip=async()=>{
   const here=at(start),far=regions.find(r=>hypot(r.x-here.x,r.z-here.z)>650);
   const sample=()=>[resident.size,stems.length,forestGrid.size,bushGrid.size,chunks.length];

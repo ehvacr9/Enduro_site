@@ -712,6 +712,26 @@ async function prepare(){
  }
  worldReady=true
 }
+// Keep all border vertices to avoid cracks where the near and far tiles meet.
+// Only the triangle index changes. Heights, normals and physics stay at full resolution.
+function distantTileIndex(){
+ const n=65,edge=n-1,faces=[];
+ for(let z=0;z<edge;z+=2)for(let x=0;x<edge;x+=2){
+  const a=z*n+x,b=a+2*n,c=b+2,d=a+2;
+  if(x&&z&&x+2<edge&&z+2<edge){
+   faces.push(a,b,d,d,b,c);
+   continue
+  }
+  const center=a+n+1;
+  function side(i,j,split){
+   if(split)faces.push(i,(i+j)/2,center,(i+j)/2,j,center);
+   else faces.push(i,j,center)
+  }
+  side(a,b,!x);side(b,c,z+2===edge);side(c,d,x+2===edge);side(d,a,!z)
+ }
+ return new T.BufferAttribute(new Uint16Array(faces),1)
+}
+const distantIndex=distantTileIndex();
 function cull(){
  streamRegions(camera.position);
  followSun();sky.position.copy(camera.position);
@@ -719,8 +739,13 @@ function cull(){
  const brushRange=quality.brush;
  for(const m of chunks){
   const q=m.geometry.boundingSphere;
-  const range=m.material===brushMaterial?brushRange:99;
-  m.visible=q.center.distanceToSquared(camera.position)<(q.radius+range)**2
+  const range=m.material===brushMaterial?brushRange:m.userData.bed?quality.details:99;
+  const distance=q.center.distanceToSquared(camera.position);
+  m.visible=distance<(q.radius+range)**2;
+  if(m.visible&&m.userData.fullIndex){
+   const next=distance>(q.radius+quality.terrain)**2?distantIndex:m.userData.fullIndex;
+   if(m.geometry.index!==next)m.geometry.setIndex(next)
+  }
  }
  for(let m of sections)m.visible=m.position.distanceToSquared(camera.position)<105**2
 }

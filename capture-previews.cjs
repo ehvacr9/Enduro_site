@@ -25,7 +25,7 @@ function captureGarage(){
   const source=fs.readFileSync('dist/game.js','utf8');
   const marker='thumbnails();choose(0);';
   if(!source.includes(marker))throw Error('Garage startup changed');
-  await page.route('**/game.js',route=>route.fulfill({
+  await page.route(/\/game\.js(?:\?.*)?$/,route=>route.fulfill({
    contentType:'text/javascript',
    body:source.replace(marker,()=> '('+captureGarage.toString()+')();return;')
   }));

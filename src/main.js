@@ -1,22 +1,25 @@
-let hudTimer=0;
+let hudTimer=0,guideMarkup='';
+function hudText(id,value){
+ const element=$(id),text=String(value);
+ if(element.textContent!==text)element.textContent=text
+}
 function hud(t){
- $('clock').textContent=format(elapsed);
+ hudText('clock',format(elapsed));
  if(notice>0){notice-=t;if(notice<=0)$('toast').hidden=true}
  if(!atlasState.open&&mode==='ride')updateMini(performance.now());
  const reading=dialSample();
- $('km').textContent=reading.km;$('gear').textContent=reading.gear;
- $('rpm').textContent=reading.rpm;$('rpmbar').style.transform='scaleX('+clamp(reading.rpm/b.rev)+')';
+ hudText('km',reading.km);hudText('gear',reading.gear);
+ hudText('rpm',reading.rpm);$('rpmbar').style.transform='scaleX('+clamp(reading.rpm/b.rev)+')';
  hudTimer-=t;if(hudTimer>0)return;hudTimer=.054;
  let s=segment(p.s),slope=round(Math.tan(p.roadPitch)*100),speed=reading.km;
- $('progress').style.width=clamp((p.s-start)/length)*100+'%';
- $('segment').textContent=p.distance>width(p.s)+.6?'林間草坡':fieldName(p.s);
- $('road').textContent=(p.woodTime>0?p.woodName:p.brush>.37?'草叢':surfaceData[p.surface][0])+'　'+(slope>0?'+':'')+slope+'%　'+(p.air?'騰空':p.lift>.16?'孤輪':p.bal===-1?'前傾':p.bal===1?'後移':'手動');
+ hudText('segment',p.distance>width(p.s)+.6?'林間草坡':fieldName(p.s));
+ hudText('road',(p.woodTime>0?p.woodName:p.brush>.37?'草叢':surfaceData[p.surface][0])+'　'+(slope>0?'+':'')+slope+'%　'+(p.air?'騰空':p.lift>.16?'孤輪':p.bal===-1?'前傾':p.bal===1?'後移':'手動'));
  let bend=plan.free||!p.nav||p.nav.dist>5?0:delta(along(p.nav.metres+clamp(abs(p.v)*1.8,12,31)).heading-along(p.nav.metres+4).heading);
  if(speed>43&&abs(bend)>.59&&notice<=0&&p.v>0)tell(bend>0?'右彎　收油減速  →':'←  左彎　收油減速',.8);
  modeHUD();navHUD();
  $('hud').classList.toggle('helmet',helmetActive());
  $('hud').classList.toggle('still',!started);
- $('camLabel').textContent=helmetActive()?'第一人稱':'第三人稱';
+ hudText('camLabel',helmetActive()?'第一人稱':'第三人稱');
  const w=p.walk;
  $('walkLab').hidden=!w.hold;
  if(w.hold){
@@ -24,7 +27,8 @@ function hud(t){
   $('walkLabel').textContent=w.blocked?'後輪受阻　R 救援':w.active?(helmetActive()?'回看後方　蹬地後退':'蹬地後退　鬆開即停'):'雙腳落地　按住後退'
  }
  if(started&&notice<=0&&!p.backTime)warnLog();
- $('guide').innerHTML=helmetActive()?'<kbd>S</kbd> 煞車／蹬退':innerWidth<741||innerHeight<=540?'<kbd>S</kbd> 煞車／蹬退　<kbd>R</kbd> 救援':started?'<kbd>A D</kbd> 轉向　<kbd>S</kbd> 煞車／蹬退　<kbd>Space</kbd> 抬輪　<kbd>R</kbd> 救援':'<kbd>W</kbd> 起步　<kbd>A D</kbd> 轉向　<kbd>S</kbd> 煞車／蹬退';
+ const guide=helmetActive()?'<kbd>S</kbd> 煞車／蹬退':innerWidth<741||innerHeight<=540?'<kbd>S</kbd> 煞車／蹬退　<kbd>R</kbd> 救援':started?'<kbd>A D</kbd> 轉向　<kbd>S</kbd> 煞車／蹬退　<kbd>Space</kbd> 抬輪　<kbd>R</kbd> 救援':'<kbd>W</kbd> 起步　<kbd>A D</kbd> 轉向　<kbd>S</kbd> 煞車／蹬退';
+ if(guide!==guideMarkup){$('guide').innerHTML=guide;guideMarkup=guide}
 
 }
 // 所有連續騎乘動作都按事件時間在固定步讀入，選單、救援和視角按鍵仍立即生效。

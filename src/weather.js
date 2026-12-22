@@ -68,6 +68,12 @@ function terrainWeather(){
  if(lastGroove!==wx.groove){
   clearRegions();
   for(let [j,v] of grooveEntries)H[j]=restH[j]-wx.groove*v;
+  if(regionWorker){
+   const changes=new Float32Array(grooveEntries.length*2);
+   let cursor=0;
+   for(const [j] of grooveEntries){changes[cursor++]=j;changes[cursor++]=H[j]}
+   regionWorker.postMessage({changes},[changes.buffer])
+  }
   lastGroove=wx.groove
  }
  trackMat.color.set(0xffffff).lerp(C(0x451f0e),wx.mire*.84);
@@ -458,14 +464,14 @@ function modeHUD(){
  $('tiltLab').hidden=!p.activeLift&&!p.backTime;
  if(!$('tiltLab').hidden){
   $('tiltLab').classList.toggle('danger',near>.79||p.backTime>0);
-  $('wheelText').textContent=status;
-  $('angle').textContent=tilt+'°';$('metreLift').textContent=p.runDist.toFixed(1)+' m';
+  hudText('wheelText',status);
+  hudText('angle',tilt+'°');hudText('metreLift',p.runDist.toFixed(1)+' m');
   $('tiltNeedle').style.left=clamp(near)*100+'%'
  }
  const use=p.tireUse;
  $('loadMeter').classList.toggle('limit',use>.88);
  $('loadInk').style.transform='scaleX('+use+')';
- $('loadLabel').textContent=p.air?'騰空':p.walk.active?'蹬退':abs(p.slip)>.113?'側滑 '+round(abs(p.slip)/degree)+'°':p.spinLoss>.35&&p.v>.9?'空轉':p.braking>.34&&p.v>.05?'煞車':'輪胎負荷';
+ hudText('loadLabel',p.air?'騰空':p.walk.active?'蹬退':abs(p.slip)>.113?'側滑 '+round(abs(p.slip)/degree)+'°':p.spinLoss>.35&&p.v>.9?'空轉':p.braking>.34&&p.v>.05?'煞車':'輪胎負荷');
  $('soilLab').hidden=!(wx.mire||p.depth>.01);
  if(!$('soilLab').hidden){
   $('soilLab').textContent=p.depth>.01?'涉水 '+round(p.depth*100)+' cm　抓地 '+round(p.traction*100)+'%':'沾泥 '+round(record.coat*100)+'%　打滑 '+round(p.spinLoss*100)+'%'

@@ -183,11 +183,11 @@ function navigate(h){
 }
 function navHUD(){
  let cp=plan.targets[check];$('bearing').hidden=!cp;
- $('meters').textContent=plan.free?'探索 '+round(mileage)+' m':plan.short+'　'+kmText(plan);
+ hudText('meters',plan.free?'探索 '+round(mileage)+' m':plan.short+'　'+kmText(plan));
  $('progress').style.width=plan.free?'0%':clamp(check/plan.targets.length)*100+'%';
- $('checks').textContent=(plan.free?'自由探索':'檢查點 '+check+' / '+plan.targets.length)+'　救援 '+rescues;
+ hudText('checks',(plan.free?'自由探索':'檢查點 '+check+' / '+plan.targets.length)+'　救援 '+rescues);
  if(cp){
   $('needle').style.transform='rotate('+delta(atan2(cp.x-p.x,p.z-cp.z)-(helmetActive()?sightYaw:p.heading))+'rad)';
-  $('targetDist').textContent='CP '+pad(check+1)+'　'+round(hypot(p.x-cp.x,p.z-cp.z))+' m'+nextTurn(p.nav)
+  hudText('targetDist','CP '+pad(check+1)+'　'+round(hypot(p.x-cp.x,p.z-cp.z))+' m'+nextTurn(p.nav))
  }
 }
