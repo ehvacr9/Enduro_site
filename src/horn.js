@@ -1,5 +1,6 @@
 // Cache wavetables per context. Each press gets its own click-free envelope.
 const hornWaves=new WeakMap();
+let liveHornTones=0;
 function discHorn(ctx,output,profile,volume=.30){
  let waves=hornWaves.get(ctx);
  if(!waves)hornWaves.set(ctx,waves=new Map());
@@ -15,8 +16,12 @@ function discHorn(ctx,output,profile,volume=.30){
  level.gain.linearRampToValueAtTime(volume*1.2,start+.012);
  level.gain.linearRampToValueAtTime(volume,start+.045);
  tone.connect(level).connect(output);
- tone.onended=()=>{tone.disconnect();level.disconnect()};
+ tone.onended=()=>{
+  tone.disconnect();level.disconnect();
+  if(ctx===audio&&--liveHornTones===0&&audioIdle())scheduleAudioIdle()
+ };
  tone.start(start);
+ if(ctx===audio)liveHornTones++;
  return ()=>{
   // A quick tap should remain audible even within one audio block.
   const end=Math.max(ctx.currentTime,start+.045);
@@ -65,7 +70,7 @@ function animateHorn(horn,h){
 }
 function labelHorn(){
  const sound=hornProfile(b.code);
- hornButton.title=b.name+' · '+sound.hz+' Hz · '+(sound.code?'實車參考合成':'模擬加裝 S70')+'　按住鳴笛 (C)';
+ hornButton.title=b.name+' · '+sound.hz+' Hz · '+(sound.code?sound.tag+' · 合成音':'模擬加裝 S70')+'　按住鳴笛 (C)';
  hornButton.setAttribute('aria-label',b.name+' 按住鳴笛，'+sound.hz+' 赫茲')
 }
 function pressHorn(input){

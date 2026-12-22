@@ -82,11 +82,11 @@ function countStart(time){
 }
 function begin(){
  if(mode!=='garage'&&mode!=='done')return;
- if(wheelFocus)focusParts(0);
+ leaveGaragePreview();
  // 只在新的一趟重設，救援、暫停和飛行返回時保留 V 切換的視角。
  firstView=true;camReset=true;
  runConfig=Object.freeze({route:selectedTrail,title:plan.short,weather:wx.id,rainPercent:round(wx.rain*100),weatherText:weatherText(wx),bike:selected});
- mode='loading';rideScale=quality.scale;testTime=-1;mileage=0;previousFlag=-1;clearKeys();startAudio();$('modal').hidden=true;startLoading();
+ mode='loading';rideScale=quality.scale;mileage=0;previousFlag=-1;clearKeys();startAudio();$('modal').hidden=true;startLoading();
  requestAnimationFrame(()=>requestAnimationFrame(async()=>{
   try{
    await prepare();await paintLoading(89,'設定車轍與雨量');record={bestLift:0,bestTime:0,loops:0,coat:coats[selected]};
@@ -105,14 +105,14 @@ function begin(){
    if(wx.rain>0)addDroplet();
    renderRide(0);
    await paintLoading(100,'起點就緒');
-   // Loading can outlast the audio idle timeout. Never block a silent start.
+   // Recover from browser suspension without blocking a silent start.
    clearTimeout(idleTimer);
    if(audio&&!muted&&audio.state==='suspended'){
     await Promise.race([audio.resume().catch(()=>{}),new Promise(resolve=>setTimeout(resolve,350))])
    }
    countNumber=3;nextBeat=0;mode='countdown';soundSet();
    $('loader').hidden=true
-  }catch(e){$('retryLoad').hidden=false;$('loader').hidden=false;$('status').textContent='載入失敗　'+e.message;console.error(e)}
+  }catch(e){runConfig=null;soundSet();$('retryLoad').hidden=false;$('loader').hidden=false;$('status').textContent='載入失敗　'+e.message;console.error(e)}
  }))
 }
 function garageMode(){
@@ -176,7 +176,7 @@ window.addEventListener('keydown',e=>{
  if(k==='KeyM'){if(mode==='ride'){if(atlasState.open)closeAtlas();else openAtlas()}return}
  if(k==='KeyB'){document.querySelector('.sound').click();return}
  if(mode==='garage'){
-  if(k==='Escape'&&wheelFocus)focusParts(0);
+  if(k==='Escape')leaveGaragePreview();
   if(k==='Enter')begin();
   if(k==='KeyV'&&!e.repeat)inspectBars();
   if(k==='ArrowRight'||k==='KeyD')choose(selected+1);
@@ -216,7 +216,8 @@ function tick(time){
  else if(mode==='plan')animatePlanTurn(time);
  else if(mode==='garage'){
   auditionFrame();
-  if(wheelFocus&&demoPlaying&&$('modal').hidden||azimuth!==lastAz||lastChoice!==selected||abs(spin)>.0001||mouse!==null){
+  const changed=tour?.playing&&$('modal').hidden&&advanceTour(h);
+  if(changed||azimuth!==lastAz||lastChoice!==selected||abs(spin)>.0001||mouse!==null){
    displayGarage(h);lastAz=azimuth;lastChoice=selected
   }
  }else if(mode==='ride'){

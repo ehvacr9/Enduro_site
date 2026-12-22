@@ -194,7 +194,7 @@ function wheelPlate(p,color,x,depth,N,radius,bore){
  }
  return {hole,slot,make}
 }
-function discX(i,front){return front?(i===5?.076:i===12?.065:forkTypes[i][2]-.032):i===5?.088:i===12?.1:.084}
+function discX(i,front){return front?(i===5?.076:i===12?.065:forkTypes[i].span-.032):i===5?.088:i===12?.1:.084}
 function makeDisc(wh,i,front,s){
  const k=wheelKit[i],gs=i===5,adv=i===12,R=(front?k.fd:k.rd)*.0005,x=s*discX(i,front),floating=(gs||adv)&&front,
   wave=(front?[0,1,2,4,6,11]:[0,1,2,6,11]).includes(i),n=gs?5:adv?6:[0,6,8,10].includes(i)?4:6,
@@ -253,7 +253,7 @@ function fixedBrake(parent,i,front,s){
  for(let d of [-1,1]){
   box(cl,tone,0,.019,d*span*.54,.027,.012,.016);
   axle(cl,chrome,s*.033,.01,d*span*.76,.005,.01,6);
-  let ax=front?s*forkTypes[i][2]:gs?-.143:s*(i===12?.144:.125);
+  let ax=front?s*forkTypes[i].span:gs?-.143:s*(i===12?.144:.125);
   rod(parent,0x686e71,[ax,front?(d>0?.022:.093):gs?.018:.031,front?(d>0?.023:.064):gs?-.071:-.066],[x+.018*s,y-d*span*.77*sin(rot),z+d*span*.77*cos(rot)],.009,.011,8)
  }
  rod(cl,steel,[s*.024,.008,-span*.76],[s*.024,.029,-span*.76],.004);

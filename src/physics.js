@@ -1,4 +1,6 @@
 const step=1/120;
+// 展示與騎乘共用壓縮上限，避開輪胎與上三角台碰撞。span 為公尺。
+function compressionLimit(span){return min(.109,span*.35)}
 let p={},accum=0,model,viewHeading=0,viewSlope=0,camReset=true;
 function resetState(s){
  let a=at(s);
@@ -57,7 +59,7 @@ function contactRide(h,init=false){
   const u=front?'cf':'cr',r=front?'vf':'vr';
   // cf、cr 是相對下沉量的車模位移。按行程縮放，保留輪胎與上三角台的視覺安全間隙。
   const span=(front?b.fTravel:b.rTravel)*.001;
-  const limit=min(.109,span*.35),droop=min(.082,span*.26);
+  const limit=compressionLimit(span),droop=min(.082,span*.26);
   const k=front?b.kF:b.kR,stiff=(front?154:169)*k*inertia;
   let target=(front?-load*b.dive-p.weight*.025:load+p.weight*.025)/k;
   if(!p.air){

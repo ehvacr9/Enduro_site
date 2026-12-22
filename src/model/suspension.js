@@ -1,5 +1,5 @@
 // R 1250 GS，左側單搖臂、中空輪轂、上拉桿與 32:11 傘齒終傳。
-// 外殼與內部傳動分群，車庫可以掀開外殼看傳動軸轉動。
+// 外殼與內部傳動分群，單搖臂與平行拉桿跟隨後避震作動。
 function paralever(m){
  const {swing,rear:{P,len},back,bw}=m,x=-.153;
  const arm=group(swing),shaft=group(swing,x,0,0),caseBody=group(back),cover=group(caseBody),
@@ -425,26 +425,29 @@ function bootPivot(m,j,boot,a){
 
 // 以車架、輪軸、搖臂三個座標系描述懸吊。所有長度用公尺。
 const forkTypes=[
- // 形式、內管直徑 mm、半叉距、外筒、護片/防塵套、上段長度
- ['usd',43,.096,0xe6af43,0xe62623,.338],
- ['usd',48,.101,0xab955f,0x1742d2,.375],
- ['usd',48,.101,0x36383c,0xff5712,.369],
- ['boot',49,.104,0xbec4c6,0x222427,.278],
- ['boot',37,.091,0x939b9f,0x17191a,.232],
- ['tele',37,.110,0x737b87,0x252931,.378],
- ['usd',37,.089,0xf3b331,0xe3241e,.312],
- ['plain',35,.087,0xa0a5a6,0x24272a,.246],
- ['boot',43,.099,0xb4b7b9,0x232326,.282],
- ['boot',35,.091,0xc6c8c4,0x202227,.236],
- ['boot',37,.091,0xb4bbbe,0x25292c,.234],
- ['usd',48,.098,0xaf996c,0x123db3,.365],
- ['usd',43,.096,0x343b41,0x222734,.329],
- ['boot',35,.089,0x9da6a8,0x24292d,.227],
- ['boot',43,.101,0xc3c7c8,0x22272a,.284],
- ['usd',48,.102,0xbec3c7,0xe81024,.361]
-];
+ // 半叉距、外筒、護片/防塵套、上段長度
+ [.096,0xe6af43,0xe62623,.338],
+ [.101,0xab955f,0x1742d2,.375],
+ [.101,0x36383c,0xff5712,.369],
+ [.104,0xbec4c6,0x222427,.278],
+ [.091,0x939b9f,0x17191a,.232],
+ [.110,0x737b87,0x252931,.378],
+ [.089,0xf3b331,0xe3241e,.312],
+ [.087,0xa0a5a6,0x24272a,.246],
+ [.099,0xb4b7b9,0x232326,.282],
+ [.091,0xc6c8c4,0x202227,.236],
+ [.091,0xb4bbbe,0x25292c,.234],
+ [.098,0xaf996c,0x123db3,.365],
+ [.096,0x343b41,0x222734,.329],
+ [.089,0x9da6a8,0x24292d,.227],
+ [.101,0xc3c7c8,0x22272a,.284],
+ [.102,0xbec3c7,0xe81024,.361]
+].map(([span,housing,boot,spanY],i)=>{
+ const {kind,tube}=suspensionSpecs[bikes[i].code];
+ return {kind,tube,span,housing,boot,spanY}
+});
 function installFork(frame,steer,front,i){
- const b=bikes[i],[kind,d,span,housing,boot,spanY]=forkTypes[i],usd=kind==='usd',gs=i===5,
+ const b=bikes[i],{kind,tube:d,span,housing,boot,spanY}=forkTypes[i],usd=kind==='usd',gs=kind==='tele',
  r=d/2000,k=Math.tan(b.rake*PI/180),lead=gs||i===12?0:i===7?.012:usd?.031:.026,
  axis=V(0,1,k).normalize(),h=steer.position.y-b.front,baseZ=-b.base/2+h*k+lead,
  sleeves=group(front),sleeveBottom=spanY+.01;

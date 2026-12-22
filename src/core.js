@@ -23,9 +23,9 @@ const icons={
  sound:'M3 9h4l5-5v16l-5-5H3zM16 8q4 4 0 8m3-11q7 7 0 14',
  mute:'M3 9h4l5-5v16l-5-5H3zM16 9l6 6m0-6-6 6',
  go:'M4 5l7 7-7 7M13 5l7 7-7 7',left:'M15 5l-7 7 7 7',right:'M9 5l7 7-7 7',
- pause:'M8 5v14M16 5v14',close:'M5 5l14 14M19 5 5 19'
+ play:'M6 4 20 12 6 20Z',stop:'M5 5H19V19H5Z',pause:'M8 5v14M16 5v14',close:'M5 5l14 14M19 5 5 19'
 };
-const icon=n=>'<svg viewBox="0 0 24 24" aria-hidden="true"><path d="'+icons[n]+'"/></svg>';
+const icon=n=>'<svg class="icon-'+n+'" viewBox="0 0 24 24" aria-hidden="true"><path d="'+icons[n]+'"/></svg>';
 document.querySelectorAll('[data-icon]').forEach(e=>e.outerHTML=icon(e.dataset.icon));
 const V=(x=0,y=0,z=0)=>new T.Vector3(x,y,z),C=c=>new T.Color(c),pad=n=>('0'+n).slice(-2),key=i=>String(i).padStart(2,'0');
 let seed=153;

@@ -653,13 +653,13 @@ function makeCockpit(m,i){
    const offset=i===14||i===13?.044:.057;
    rod(p,color,[0,Y+.004,Z-offset],[s*(k-.006),Y+.001,Z-.056],.0075)
   }
-  let cap=group(p,s*forkTypes[i][2], .066,.066*m.fork.k);cap.rotation.x=Math.atan(m.fork.k);
+  let cap=group(p,s*forkTypes[i].span, .066,.066*m.fork.k);cap.rotation.x=Math.atan(m.fork.k);
   if(i>=13&&i<=15){
    if(i!==15){
     cap.position.y+=.012;cap.position.z+=.012*m.fork.k;
-    rod(cap,chrome,[0,-.019,0],[0,.002,0],forkTypes[i][1]*.0005)
+    rod(cap,chrome,[0,-.019,0],[0,.002,0],forkTypes[i].tube*.0005)
    }
-   crownDetail(cap,i,s,forkTypes[i][1]*.0005)
+   crownDetail(cap,i,s,forkTypes[i].tube*.0005)
   }
   else{
   for(let [r,h,c,n] of [[.026,.004,steel,16],[.021,.008,chrome,6],[.013,.011,gs?0x34383c:i===15?0xc22025:ex?0xfb6423:mx?0x2350ac:0x757986,12],[.007,.014,steel,8]])

@@ -19,16 +19,18 @@ const assert=require('node:assert/strict');
    }
   });
   await page.goto(pathToFileURL('dist/horns.html').href);
+  const expected=[360,441,427,413,436,412,400,460];
   for(const width of [1280,820,360,320]){
    await page.setViewportSize({width,height:800});
    assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));
-   assert.equal(await page.locator('article img').evaluateAll(ims=>ims.filter(im=>im.naturalWidth>0).length),5)
+   assert.equal(await page.locator('article img').evaluateAll(ims=>ims.filter(im=>im.naturalWidth>0).length),expected.length-1)
   }
   const buttons=page.locator('article button'),all=page.locator('#all');
-  assert.equal(await buttons.count(),6);
+  assert.equal(await buttons.count(),expected.length);
+  assert.equal(await all.innerText(),'▶ 依序比較 '+expected.length+' 聲');
   await all.click();
-  await page.waitForFunction(()=>played.length===6&&played.every(n=>n.done),null,{timeout:9000});
-  assert.deepEqual(await page.evaluate(()=>played.map(n=>n.hz)),[360,441,427,413,436,460]);
+  await page.waitForFunction(n=>played.length===n&&played.every(n=>n.done),expected.length,{timeout:2000*expected.length});
+  assert.deepEqual(await page.evaluate(()=>played.map(n=>n.hz)),expected);
   assert.equal(await all.getAttribute('aria-pressed'),'false');
   await buttons.nth(0).click();
   await buttons.nth(1).click();

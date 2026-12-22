@@ -12,7 +12,7 @@ const {pathToFileURL}=require('node:url');
    window.horns=[];
    const start=OscillatorNode.prototype.start;
    OscillatorNode.prototype.start=function(...args){
-    if(this.type==='custom'&&[441,360,413,436,427,460].includes(this.frequency.value)){
+    if(this.context instanceof AudioContext&&this.type==='custom'&&[441,360,413,436,427,412,400,460].includes(this.frequency.value)){
      const h={ended:false,hz:this.frequency.value};
      horns.push(h);
      this.addEventListener('ended',()=>h.ended=true)
@@ -22,6 +22,21 @@ const {pathToFileURL}=require('node:url');
   });
   const code=require('node:fs').readFileSync('dist/game.js','utf8');
   await page.route(/\/game\.js(?:\?.*)?$/,r=>r.fulfill({contentType:'text/javascript',body:code.replace('thumbnails();choose(0);',`
+  // Render the actual riding synthesizer. Measure 250 ms of sustained tone
+  // (an integer number of cycles at both 412 Hz and 400 Hz).
+  window.measureHorn=async code=>{
+   const ctx=new OfflineAudioContext(1,18000,48000),profile=hornProfile(code);
+   discHorn(ctx,ctx.destination,profile);
+   const x=(await ctx.startRendering()).getChannelData(0);
+   const peaks=profile.amps.map((_,i)=>{
+    let a=0,b=0;
+    const step=2*Math.PI*profile.hz*(i+1)/ctx.sampleRate;
+    for(let j=4800;j<16800;j++){a+=x[j]*Math.cos(j*step);b+=x[j]*Math.sin(j*step)}
+    return Math.hypot(a,b)
+   });
+   return peaks.map(v=>Math.round(100*v/Math.max(...peaks)))
+  };
+  window.silentGarage=()=>audio.state==='suspended'&&liveHornTones===0;
   window.thumbState=()=>{
    const {cap,tip,b,restZ,phase}=model.instruments.horn;
    const finger=tip.localToWorld(V(0,b,0)),target=cap.localToWorld(V(0,0,.017));
@@ -47,15 +62,17 @@ const {pathToFileURL}=require('node:url');
   thumbnails();choose(0);`)}));
   await page.goto(pathToFileURL('dist/index.html').href);
   await page.waitForSelector('#loader',{state:'hidden'});
+  assert.deepEqual(await page.evaluate(()=>measureHorn('KLX')),[20,1,0,1,2,21,44,100,23,2,0]);
+  assert.deepEqual(await page.evaluate(()=>measureHorn('390')),[35,5,3,8,6,6,100,32,34,6,4]);
   await page.click('#dynoButton');
-  const expected=[441,460,460,460,460,360,413,460,460,436,460,460,460,460,427,460];
+  const expected=[441,460,460,460,412,360,413,460,460,436,460,460,400,460,427,460];
   for(const hz of expected){
    assert.ok((await page.textContent('.hornDemo')).includes(hz+' Hz'));
    await page.click('#hornDemo');
    await page.click('#reportNext')
   }
   await page.keyboard.press('Escape');
-  await page.waitForFunction(()=>horns.every(h=>h.ended),null,{timeout:5000});
+  await page.waitForFunction(()=>silentGarage()&&horns.every(h=>h.ended),null,{timeout:5000});
   assert.deepEqual(await page.evaluate(()=>horns.splice(0).map(h=>h.hz)),expected);
   const hands=await page.evaluate(()=>checkHands());
   assert.equal(hands.length,16);
@@ -92,7 +109,7 @@ const {pathToFileURL}=require('node:url');
   await key.down('c');await pressed();await key.up('c');await check(3,false);await rested();await key.press('b');
   await key.down('c');await check(4,true);await pressed();await key.press('Escape');await check(4,false);await key.up('c');await rested();
   await page.click('#pauseHome');
-  for(const id of [5,6,9,14,1]){
+  for(const id of [5,6,9,14,4,12,1]){
    await page.locator('#list button').nth(id).click();
    await page.click('#start');
    await page.waitForSelector('#hud');
@@ -104,6 +121,6 @@ const {pathToFileURL}=require('node:url');
    await page.click('#home')
   }
   assert.deepEqual(errors,[]);
-  console.log('Verified 16 thumb joints and garage previews, all six riding sounds, repeat, simultaneous inputs, touch, mute and pause')
+  console.log('Verified 16 thumb joints and garage previews, all riding sounds, repeat, simultaneous inputs, touch, mute and pause')
  }finally{await browser.close()}
 })();

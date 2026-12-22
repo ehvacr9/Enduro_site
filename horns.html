@@ -42,7 +42,7 @@ footer a{font-weight:700}
 <header>
 <div><h1>林道喇叭試聽室</h1>
 <p>依實車影片的音高和諧波合成，每聲約半秒。先調低音量，再點選試聽。</p></div>
-<button id="all" aria-pressed="false">▶ 依序比較 6 聲</button>
+<button id="all" aria-pressed="false">▶ 依序比較</button>
 </header>
 <p id="notice" role="status"></p>
 <section aria-label="車款與遊戲參考音"></section>
@@ -74,7 +74,7 @@ function display(){
   button.textContent=on?'■ 停止':'▶ 試聽';
   button.setAttribute('aria-label',(on?'停止 ':'試聽 ')+samples[i].name)
  });
- all.textContent=sequence?'■ 停止比較':'▶ 依序比較 6 聲';
+ all.textContent=sequence?'■ 停止比較':'▶ 依序比較 '+samples.length+' 聲';
  all.setAttribute('aria-pressed',String(sequence))
 }
 function stopSample(){

@@ -121,7 +121,7 @@ function garageBike(i){
 let cockpitView=false,inspectZoom=1;
 const benchView=new T.PerspectiveCamera(40,1,.02,12);
 function inspectBars(){
- if(wheelFocus)focusParts(0);
+ stopTour();
  cockpitView=!cockpitView;lastChoice=-1;spin=0;mouse=null;inspectZoom=1;
  $('cockpit').textContent=cockpitView?'看全車':'看座艙';
  $('cockpit').setAttribute('aria-pressed',String(cockpitView));
@@ -157,22 +157,21 @@ function choose(i){
  selected=(i+bikes.length)%bikes.length;b=bikes[selected];labelHorn();const m=garageBike(selected);
  m.root.position.set(0,0,0);m.root.rotation.set(0,0,0);
  if(mirrorOwner===m.instruments)mirrorOwner=null;setGlass(m.instruments,false);benchMeter(m);inspectZoom=1;
- m.optics.lens.color.set(0xfff3d0);illuminateAft(m.tail,false,false);m.headGlare.visible=m.tailGlare.visible=false;if(m.auxLamp)m.auxLamp.visible=false;
  $('wash').hidden=coats[selected]<.01;
  resetHardware(m);pose(m,0,0,0,0,0,0,0);
- garage.add(m.root);contact.forEach((s,j)=>s.position.z=(j?1:-1)*m.l);
+ garage.add(m.root);
  for(let [j,btn]of Array.from($('list').children).entries()){btn.classList.toggle('selected',j===selected);btn.setAttribute('aria-pressed',selected===j)}
  $('category').textContent=b.tag;$('counter').innerHTML=pad(selected+1)+' <span style="opacity:.48">/ '+bikes.length+'</span>';
  $('maker').innerHTML=b.make.toUpperCase()+'<span id="paint">'+b.paint.map(c=>'<i style="background:#'+C(c).getHexString()+'"></i>').join('')+'</span>';
  $('model').classList.toggle('long',b.name.length>9);$('model').classList.toggle('adv',selected===12);
  motorLabel()
- if(testTime>=0)startListening(listenFrom)
  const rack=$('list'),card=rack.children[selected];
  rack.scrollLeft+=card.getBoundingClientRect().left-rack.getBoundingClientRect().left-(rack.clientWidth-card.offsetWidth)/2;
  $('model').textContent=b.name;$('desc').textContent=b.desc;
  $('stats').innerHTML=b.stat.map((v,j)=>'<div class="stat"><span>'+['馬力','扭力','車重','避震','操控'][j]+'</span><div class="bar"><i style="width:'+(j===2?v/2.6:v)+'%"></i></div><b>'+v+(j===2?'<small> kg</small>':'')+'</b></div>').join('');
  azimuth=-2.102;spin=0;focusZoom=1;studioElevation=.179;
- if(wheelFocus)focusParts(wheelFocus,true)
+ if(tour)startTour(tour.type);
+ else if(testTime>=0)startListening(listenFrom)
 }
 let studioElevation=.179,dragY=0,focusZoom=1,previewW,previewH,previewX,previewY,pixel;
 function resize(){
@@ -197,18 +196,19 @@ function displayGarage(dt){
  if(!mouse){azimuth+=spin*dt;spin*=exp(-dt*4)}
  let W=innerWidth,H=innerHeight;
  if(cockpitView){showBars(W,H);return}
- if(wheelFocus){wheelStudio(W,H,dt);return}
+ const bike=models[selected];
+ contact[0].position.z=bike.front.position.z;contact[1].position.z=bike.back.position.z;
  let scale=focusZoom*min(previewW*.369,previewH*.406),dist=H/(2*Math.tan(studio.fov*PI/360)*scale);
  studio.aspect=W/H;studio.setViewOffset(W,H,W*.5-previewX,H*.5-previewY,W,H);
  // 固定在兩輪之間的車身中心。滾輪只改變距離，拖曳只改變方位角。
  const el=studioElevation,centerY=.65,radius=dist*cos(el);
  studio.position.set(-sin(azimuth)*radius,centerY+dist*sin(el),cos(azimuth)*radius);
  studio.lookAt(0,centerY,0);
- applyCoat(models[selected],coats[selected]);renderer.render(garage,studio)
+ applyCoat(bike,coats[selected]);renderer.render(garage,studio)
 }
 $('drag').addEventListener('wheel',e=>{
  if(mode!=='garage'||!$('modal').hidden)return;
- e.preventDefault();if(wheelFocus){wheelZoom=clamp(wheelZoom*exp(-.0012*clamp(e.deltaY,-380,380)),.7,3);spin=0;lastChoice=-1;return}if(cockpitView){inspectZoom=clamp(inspectZoom*exp(-.00112*clamp(e.deltaY,-380,380)),.9,2.35);lastChoice=-1;return}focusZoom=clamp(focusZoom*exp(-.00112*clamp(e.deltaY,-380,380)),1,2.74);lastChoice=-1;spin=0
+ e.preventDefault();if(cockpitView){inspectZoom=clamp(inspectZoom*exp(-.00112*clamp(e.deltaY,-380,380)),.9,2.35);lastChoice=-1;return}focusZoom=clamp(focusZoom*exp(-.00112*clamp(e.deltaY,-380,380)),1,2.74);lastChoice=-1;spin=0
 },{passive:false});
 $('drag').onpointerdown=e=>{if(cockpitView)return;mouse=e.clientX;dragY=e.clientY;spin=0;e.target.setPointerCapture(e.pointerId)};
 $('drag').onpointermove=e=>{if(mouse!==null){let a=(e.clientX-mouse)*.011;azimuth+=a;studioElevation=clamp(studioElevation+(e.clientY-dragY)*.006,-.085,.97);dragY=e.clientY;lastChoice=-1;spin=clamp(a*35,-3.8,3.8);mouse=e.clientX}};
@@ -216,200 +216,3 @@ $('drag').onlostpointercapture=$('drag').onpointercancel=$('drag').onpointerup=(
 $('prev').onclick=()=>choose(selected-1);$('next').onclick=()=>choose(selected+1);
 $('full').onclick=()=>{if(document.fullscreenElement)document.exitFullscreen();else document.documentElement.requestFullscreen?.().catch(()=>{})};
 window.addEventListener('resize',resize);
-
-// 車庫專用近看模式。平時的滾輪仍鎖定整車幾何中心。
-let wheelFocus=0,demoPlaying=true,treadView=false,showInternals=false,demoAngle=0,wheelZoom=1,wholeBikeView;
-function focusParts(part,changingBike=false){
- if(part&&cockpitView)inspectBars();
- if(!wheelFocus||changingBike)wholeBikeView=[azimuth,studioElevation,focusZoom];
- spin=0;mouse=null;lastChoice=-1;
- const old=wheelFocus;wheelFocus=part;
- $('menu').classList.toggle('wheelMode',!!part);
- $('wheelBar').hidden=!part||part>=4;
- $('chassisBar').hidden=part<4;$('wheelInfo').hidden=!part;
- resetHardware(models[selected]);
- if(!part){
-  treadView=showInternals=false;
-  [azimuth,studioElevation,focusZoom]=wholeBikeView;
-  pose(models[selected],0,0,0,0,0,0,0);return
- }
- if(!old){demoAngle=0;demoPlaying=true}
- if(!changingBike){showInternals=false;treadView=false}
- if(part>=4){setupHardware(part,changingBike);return}
- wheelZoom=1;azimuth=treadView?(part===1?PI-.28:-.28):part===2&&selected!==5?-1.43:part===1?1.95:1.46;studioElevation=.084;
- wheelCaption()
-}
-function wheelCaption(){
- const drive=wheelFocus===3,F=wheelFocus===1,k=wheelKit[selected],gs=selected===5;
- const title=drive?(gs?'Paralever　32 : 11':k.chain+' 鏈條　'+k.n+'T / '+k.N+'T'):(F?'前輪　':'後輪　')+(F?k.ft:k.rt);
- const sub=drive?(gs?'萬向接頭・傳動軸・傘齒輪':'後輪一圈　前齒盤 '+(k.N/k.n).toFixed(2)+' 圈'):(F?k.f:k.r)+' 吋輪框　'+(bikes[selected].drum?'機械鼓煞':(gs&&F?'雙碟':'單碟')+' Ø'+(F?k.fd:k.rd)+' mm');
- $('wheelInfo').innerHTML='<b>'+title+'</b>'+sub+'<small>拖曳旋轉　滾輪縮放</small>';
- ['seeFront','seeRear','seeDrive'].forEach((id,j)=>$(id).setAttribute('aria-pressed',j===wheelFocus-1));
- $('stripWheel').textContent=!drive?(treadView?'裝回車身':'看胎面'):showInternals?'裝回車身':gs?'拆外殼':'單看傳動';
- $('stripWheel').setAttribute('aria-pressed',drive?showInternals:treadView);
- $('turnWheel').textContent=demoPlaying?'暫停':'慢轉';lastChoice=-1
-}
-$('wheelBar').onpointerdown=e=>e.stopPropagation();
-$('wheelOpen').onclick=()=>focusParts(1);
-['seeFront','seeRear','seeDrive'].forEach((id,j)=>$(id).onclick=()=>focusParts(j+1));
-$('exitWheels').onclick=()=>focusParts(0);
-$('turnWheel').onclick=()=>{demoPlaying=!demoPlaying;wheelCaption()};
-$('stripWheel').onclick=()=>{
- if(wheelFocus===3){showInternals=!showInternals;wheelCaption();return}
- treadView=!treadView;spin=0;
- azimuth=treadView?(wheelFocus===1?PI-.28:-.28):wheelFocus===2&&selected!==5?-1.43:1.95;
- studioElevation=treadView?.23:.084;wheelZoom=treadView?1.24:1;wheelCaption()
-};
-function wheelStudio(W,H,dt){
- if(wheelFocus>=4){showHardware(W,H,dt);return}
- const m=models[selected],d=m.drive,F=wheelFocus===1,drive=wheelFocus===3,cut=drive&&showInternals;
- if(demoPlaying)demoAngle+=min(dt,.08)*.69;
- pose(m,0,0,0,0,0,0,demoAngle);
- const scale=wheelZoom*min(previewW*(drive?.85:1.05),previewH*(drive?1.1:.987)),
-  dist=H/(2*Math.tan(studio.fov*PI/360)*scale),el=studioElevation,radius=dist*cos(el),
-  target=F?m.front.position:m.back.position,z=target.z-(drive?.222:0),y=target.y+(drive?.033:0),x=drive?(d.shaft?-.139:-.092):0;
- studio.aspect=W/H;studio.setViewOffset(W,H,W*.5-previewX,H*.5-previewH*(drive?.454:.49),W,H);
- studio.position.set(x-sin(azimuth)*radius,y+dist*sin(el),z+cos(azimuth)*radius);
- studio.lookAt(x,y,z);
- const hidden=[],hide=o=>{if(o&&o.visible){hidden.push(o);o.visible=false}};
- if(treadView){
-  const hub=F?m.front:m.back,rim=F?m.fw:m.bw;
-  for(let o of m.lean.children)if(o!==hub)hide(o);
-  for(let o of hub.children)if(o!==rim)hide(o);
-  hide(d.crown)
- }
- if(cut){
-  for(let o of m.lean.children)if(o!==m.back&&o!==d.counter&&o!==(d.shaft?m.swing:null)&&!d.pieces?.includes(o))hide(o);
-  hide(m.back.userData.caliper);hide(d.cover);
-  if(d.shaft)for(let o of m.swing.children)if(o!==d.shaft)hide(o)
- }
- hide(gShadow);
- try{applyCoat(m,cut?0:coats[selected]);renderer.render(garage,studio)}
- finally{for(const o of hidden)o.visible=true}
-}
-
-
-// 車庫的分解展示只切換當幀可見性，使用與騎乘完全相同的懸吊與騎士姿勢解算。
-let benchCycle=0,isolated=true,bootsShown=true,frontLamps=false;
-const benchControls=['showShock','showShifter','showStopper','showStand','showTail'];
-const benchWalk={drop:0,phase:0,look:0};
-function resetHardware(m){
- illuminateAft(m.tail,false,false);m.optics.lens.color.set(0xfff3d0);
- m.rider.torso.visible=m.rider.limbs.visible=false;
- setSupport(m.pedals.stand,0);pedalMotion(m,0,0,0)
-}
-function setupHardware(part,swap){
- const mx=models[selected].pedals.stand.mx;
- if(!swap){benchCycle=0;demoPlaying=true;isolated=true;bootsShown=true}
- $('showStand').textContent=mx?'停車架':'側柱';
- wheelZoom=1;
- if(!swap||!models[selected].tail.kit.kind)frontLamps=false;
- azimuth=[-1.31,1.96,-2,1.27,frontLamps?PI+.36:mx?-1.08:-.54][part-4];studioElevation=[.092,.225,.148,.144,mx?.31:.176][part-4];
- benchControls.forEach((id,j)=>$(id).setAttribute('aria-pressed',j+4===part));
- const name=[rearKits[selected][0],'左腳打檔桿','右腳後煞車',mx?'可拆式停車架':'左側駐車柱',aftKits[selected].title][part-4];
- const msg=[(models[selected].rear.link?'連桿式':'直連式')+'　後輪行程 '+bikes[selected].rTravel+' mm','上勾升檔　下踩退檔',b.drum?'踏板・拉桿・鼓煞凸輪':'踏板・推桿・後煞總泵',mx?'從後輪軸插入，騎乘時拆下':'樞軸・回位彈簧・接地板',
-  mx?'後土除・內襯・後輪行程':selected===8?'高位紅色燈罩・白色後土除':'尾燈・煞車燈・左右方向燈'][part-4];
- $('wheelInfo').innerHTML='<b>'+name+'</b>'+msg+'<small>拖曳旋轉　滾輪縮放</small>';
- benchCaption()
-}
-function benchCaption(){
- $('motionPlay').textContent=demoPlaying?'暫停':'播放';
- $('motionCut').hidden=wheelFocus===7||(wheelFocus===8&&!models[selected].tail.kit.kind);
- $('motionCut').textContent=wheelFocus===4?(isolated?'裝回車身':'看連桿'):(bootsShown?'隱藏騎士':'顯示騎士');
- if(wheelFocus===8)$('motionCut').textContent=frontLamps?'看車尾':'看前燈';
- if(wheelFocus===4&&!isolated&&!models[selected].rear.link)$('motionCut').textContent='看避震';
- lastChoice=-1
-}
-$('chassisOpen').onclick=()=>focusParts(4);
-$('chassisBar').onpointerdown=e=>e.stopPropagation();
-benchControls.forEach((id,j)=>$(id).onclick=()=>focusParts(j+4));
-$('motionExit').onclick=()=>focusParts(0);
-$('motionCut').onclick=()=>{if(wheelFocus===8){
-  frontLamps=!frontLamps;wheelZoom=1;spin=0;
-  azimuth=frontLamps?PI+.36:-.54;studioElevation=.176
- }else if(wheelFocus===4)isolated=!isolated;else bootsShown=!bootsShown;benchCaption()};
-$('motionPlay').onclick=()=>{demoPlaying=!demoPlaying;benchCaption()};
-$('motionTime').oninput=e=>{demoPlaying=false;benchCycle=e.target.valueAsNumber/1000;benchCaption()};
-function showHardware(W,H,dt){
- const m=models[selected],r=m.rear,F=m.pedals,kind=wheelFocus,stand=kind===7,shock=kind===4,shift=kind===5,mx=F.stand.mx;
- if(demoPlaying)benchCycle=(benchCycle+min(dt,.09)/[3.3,4.8,2.8,3.6,mx?3.3:selected===8?3.5:7][kind-4])%1;
- const t=benchCycle,f=.5-.5*cos(TAU*t),press=smooth(.06,.4,t)*(1-smooth(.57,.92,t)),
-  cr=shock||kind===8&&mx?b.rTravel*.001*mix(-.247,.335,f):0,cf=shock?cr*.16:0;
- pose(m,0,0,0,cf,cr,0,0);
- const hidden=[],hide=o=>{if(o&&o.visible){hidden.push(o);o.visible=false}};
- let x=0,y=.55,z=.22,vsize=.68,hsize=.94,label='',value='';
- hide(gShadow);
- if(kind===8){
-  const c=m.tail.kit;
-  const high=selected===8,brake=c.kind?t>=.2&&t<.4:t>.4&&t<.82;
-  const signal=!c.kind||t<.4?0:t<.7?-1:1;
-  const flash=signal&&((t-(signal<0?.4:.7))*7%.7)<.35;
-  illuminateAft(m.tail,true,brake,signal,flash);
-  if(mx){
-   label=t<.5?'壓縮':'回彈';value='後輪行程 '+b.rTravel+' mm';
-   y=b.seat-.086;z=.733;vsize=.678;hsize=.89
-  }else{
-   label=signal?(signal<0?'左方向燈':'右方向燈'):brake?'煞車燈':'尾燈';
-   value=signal?(flash?'亮起':'熄滅'):brake?'煞車加亮':c.led?'LED 燈組':'燈泡式燈組';
-   y=b.seat+(high?.06:-.007);z=tailSizes[selected][0]*.001-.071;
-   vsize=high?.481:selected===5||selected===12?.588:.518;hsize=.81;
-   if(frontLamps){
-    z=-m.l+.044;y=m.steer.position.y;
-    hsize=.94;vsize=.637;
-    if(!signal){label='頭燈';value='前方向燈待機'}
-   }
-  }
- }else if(shock){
-  let A=r.spring.root.position,B=framePoint(V(),m.frame,r.mount);
-  y=.5*(A.y+B.y)-.05;z=.5*(A.z+B.z)+.033;
-  vsize=max(.645,r.spring.nominal+.244);hsize=.84;
-  if(isolated){
-   hide(r.brackets);
-   if(!m.drive.shaft)hide(r.bosses);
-   else{z+=.096;vsize+=.09;hsize+=.21}
-   for(let o of m.lean.children)if(![m.frame,m.swing,r.spring.root,r.rocker,r.link,m.back,m.drive.brace].includes(o))hide(o);
-   for(let o of m.frame.children)if(o!==r.fixtures)hide(o);
-   // 讓懸吊中心不受外側搖臂及傳動蓋遮擋
-   for(let o of m.swing.children)if(o!==r.carrier&&o!==m.drive.arm)hide(o);
-   if(!m.drive.shaft)hide(m.back);
-   else{hide(m.bw);hide(m.back.userData.caliper)}
-  }
-  label=t<.5?'壓縮':'回彈';
-  value='避震眼距 '+round(r.spring.length*1000)+' mm'
- }else if(stand){
-  let deploy=smooth(.045,.36,t)*(1-smooth(.61,.96,t));
-  setSupport(F.stand,deploy);if(m.instruments.i===14)benchMeter(m);
-  label=mx?(deploy>.99?'已架起':deploy<=.02?'已拆下':t<.5?'裝入':'拆下'):(deploy>.997?'已放下':deploy<.003?'已收起':t<.5?'放下':'收起');
-  value=mx?'後輪軸支撐':'展開 '+round(deploy*100)+'%';
-  x=mx?-.216:-.195;z=mx?m.back.position.z-.08:F.stand.node.position.z+.13;y=mx?.247:F.k.y*.68;
-  vsize=.736;hsize=1.06;
-  gShadow.visible=true
- }else{
-  const j=shift?0:1,A=F.arms[j].axis;
-  const state={walk:benchWalk,heading:0,braking:shift?0:press,toeDir:shift?(t<.5?1:-1):0,toeAge:shift?(2*t%1)*.19:1};
-  riderPose(m,0,0,0,0,state);
-  if(!bootsShown){hide(m.rider.limbs);hide(m.rider.torso)}
-  else for(let arm of m.rider.arms){
-   hide(arm.knuckles);
-   for(let finger of arm.fingers){hide(finger.upper);hide(finger.tip)}
-  }
-  if(!shift)illuminateAft(m.tail,true,press>.18);
-  label=shift?(t<.5?'升檔':'退檔'):(t<.4?'踩下後煞':t<.57?'保持':'鬆開後煞');
-  const lift=round((F.arms[j].point.y-F.k.y-F.k.dy[j])*1000);
-  value='踏點 '+(lift>0?'+':'')+lift+' mm';
-  x=A.x;y=A.y+.065;z=A.z-.058;vsize=.397;hsize=.6
- }
- $('motionName').textContent=label;$('motionValue').textContent=value;
- $('motionTime').value=round(t*1000);$('motionTime').setAttribute('aria-valuetext',label+'，'+value);
- const scale=wheelZoom*min(previewW/hsize,previewH*.846/vsize),D=H/(2*Math.tan(studio.fov*PI/360)*scale),
- rr=D*cos(studioElevation);
- studio.aspect=W/H;studio.setViewOffset(W,H,W*.5-previewX,H*.5-previewH*.437,W,H);
- studio.position.set(x-sin(azimuth)*rr,y+D*sin(studioElevation),z+cos(azimuth)*rr);
- studio.lookAt(x,y,z);
- try{applyCoat(m,0);renderer.render(garage,studio)}
- finally{
-  for(let o of hidden)o.visible=true;
-  m.rider.limbs.visible=m.rider.torso.visible=false;
-  setSupport(F.stand,0)
- }
-}

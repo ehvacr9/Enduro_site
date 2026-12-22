@@ -294,13 +294,19 @@ function buildDemo(s){
 }
 let auditionStart=0,auditionOffset=0,awaitDemo=false,listenFrom=0;
 function startListening(stage=0){
- stopHornDemo();
+ stopHornDemo();stopTour();
  muted=false;const d=buildDemo(b);testTime=0;listenFrom=stage;
  // 保留換檔或收油前幾拍，聽得到斷油落差，也讓高負載收油具備正確的排氣初始狀態。
  auditionOffset=d.marks[stage]-(stage===3||stage===4?45:stage===5?36:0);
  awaitDemo=true;startAudio();auditionFrame()
 }
-function stopListening(){if(mode==='garage'&&models[selected]){benchMeter(models[selected]);lastChoice=-1}awaitDemo=false;testTime=-1;soundSet()}
+function stopListening(){
+ if(mode==='garage'&&models[selected]){
+  const m=models[selected];
+  benchMeter(m);pedalMotion(m,0,0,0);lastChoice=-1
+ }
+ awaitDemo=false;testTime=-1;soundSet()
+}
 function listenStage(stage=0){
  if(testTime>=0&&stage===-1)stopListening();else startListening(max(0,stage))
 }
@@ -323,6 +329,7 @@ function auditionFrame(){
  const cut=!!demo.tape[f*6+4],gear=demo.tape[f*6+5];
  const coupled=inGear||(stepID===5&&rpm>b.idle*1.08);
  const speed=coupled?round(3.6*b.road[gear-1]*(cut?demo.shifts[gear-2].after:rpm)/b.rev):0;
+ animateShifter(models[selected],demo,testTime*120+auditionOffset);
  benchMeter(models[selected],rpm,coupled?gear:'N',speed,demo.tape[f*6+1],cut);
  lastChoice=-1;
  const desc=cut?(gear===2?'一升二':'二升三'):demoNames[stepID];
@@ -338,7 +345,7 @@ function auditionFrame(){
 function voicePanel(s){
  const v=voiceFor(s),d=buildDemo(s);
  const landings=d.shifts.map(({after},i)=>'<span>'+['一升二','二升三'][i]+' <b>'+round(after).toLocaleString('en-US')+'</b> rpm</span>').join('');
- return '<section id="soundPanel"><div class="soundTitle"><button id="fullDemo">'+icon('sound')+'試聽聲浪</button><b id="soundReading">'+s.idle.toLocaleString('en-US')+' rpm · 怠速</b></div>'+
+ return '<section id="soundPanel"><div class="soundTitle"><button id="fullDemo">'+icon('play')+'試聽聲浪</button><b id="soundReading">'+s.idle.toLocaleString('en-US')+' rpm · 怠速</b></div>'+
  '<div class="listenBar">'+demoNames.map((n,i)=>'<button id="listen'+i+'" title="從'+n+'開始試聽">'+n+'</button>').join('')+'</div>'+
  '<div class="soundData">'+landings+'<span>斷油 '+s.cut+' ms</span></div>'+
  '<p>'+(['DT125','XR650L','EC300'].includes(s.code)?'怠速 '+v.labels[2]+' rpm。<br>':'')+v.labels[3]+'</p><div class="testLinks">'+soundLinks(s)+'</div>'+hornControls(s.code)+'</section>'
@@ -353,7 +360,7 @@ function wireVoicePanel(){
 function refreshDemo(){
  if(!$('soundPanel'))return;
  const live=testTime>=0;
- $('fullDemo').innerHTML=icon(live?'pause':'sound')+(live?'停止試聽':'試聽聲浪');
+ $('fullDemo').innerHTML=icon(live?'stop':'play')+(live?'停止試聽':'試聽聲浪');
  if(!live){
   $('soundReading').textContent=b.idle.toLocaleString('en-US')+' rpm · 怠速';
   $('soundCursor').style.display='none';
@@ -363,6 +370,19 @@ function refreshDemo(){
 
 
 let rainGain,rainFilter,scrubGain,scrubFilter;let audio,master,noiseBuffer,wind,air,engineNode,processor,engineIn,engineReady,idleTimer,testTime=-1;
+// 按下開始後維持音訊時鐘運作，載入與倒數期間引擎音量仍為零。
+function audioIdle(){
+ const preparingRide=mode==='loading'&&runConfig!==null;
+ return muted||!preparingRide&&mode!=='ride'&&mode!=='countdown'&&testTime<0
+}
+// 瀏覽器負載高時，音訊時鐘可能落後於計時器。等最後一聲的 onended 再休眠。
+function scheduleAudioIdle(){
+ clearTimeout(idleTimer);
+ if(liveHornTones)return;
+ idleTimer=setTimeout(()=>{
+  if(!liveHornTones&&audioIdle())audio.suspend().catch(()=>{})
+ },190)
+}
 function soundSet(){
  hornButton.classList.toggle('silent',muted);
  if($('hornDemo')){
@@ -372,12 +392,14 @@ function soundSet(){
  if(muted||mode!=='ride')stopHorn();
  let preview=testTime>=0;refreshDemo();
  document.querySelectorAll('.sound').forEach(el=>{el.innerHTML=icon(muted?'mute':'sound');el.title=muted?'開啟聲音 (B)':'關閉聲音 (B)';el.setAttribute('aria-pressed',!muted)});
- $('audition').innerHTML=icon(preview?'pause':'sound')+(preview?'<span id="listenRPM">停止試聽</span>':'試聽聲浪');
+ $('audition').innerHTML=icon(preview?'stop':'play')+(preview?'<span id="listenRPM">停止試聽</span>':'試聽聲浪');
+ $('audition').setAttribute('aria-label',preview?'停止試聽':'試聽聲浪');
+ $('audition').setAttribute('aria-pressed',String(preview));
  $('audition').title=preview?'停止試聽':'試聽怠速、補油、一檔加速到三檔與收油';
  if(audio){
   clearTimeout(idleTimer);
-  if((mode==='ride'||mode==='countdown'||preview)&&!muted){if(audio.state==='suspended')audio.resume().catch(()=>{})}
-  else idleTimer=setTimeout(()=>{if(audio&&(muted||mode!=='ride'&&testTime<0))audio.suspend().catch(()=>{})},190);
+  if(audioIdle())scheduleAudioIdle();
+  else if(audio.state==='suspended')audio.resume().catch(()=>{});
   master.gain.cancelScheduledValues(audio.currentTime);
   master.gain.setTargetAtTime((mode==='ride'||preview)&&!muted?.53:0,audio.currentTime,.025)
  }
@@ -422,7 +444,7 @@ function startAudio(){
    engineReady=connectMotor()
   }
   audio.resume().catch(()=>{});lastRide=null;lastMotor='';soundSet()
- }catch(e){muted=true;testTime=-1;soundSet();tell('音訊未啟用',2)}
+ }catch(e){muted=true;if(testTime>=0)stopListening();else soundSet();tell('音訊未啟用',2)}
 }
 let lastMotor='',lastRide=null;
 function silenceWeather(){
@@ -458,7 +480,7 @@ function soundTick(){
 }
 $('audition').onclick=()=>listenStage(-1);
 document.querySelectorAll('.sound').forEach(e=>e.onclick=()=>{
- muted=!muted;if(muted)testTime=-1;
+ muted=!muted;if(muted&&testTime>=0){stopListening();return}
  if(!muted&&mode==='ride')startAudio();else soundSet()
 });
 soundSet();

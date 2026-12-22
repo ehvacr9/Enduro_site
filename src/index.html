@@ -11,21 +11,20 @@
 <body>
 <canvas id="back"></canvas><canvas id="scene"></canvas>
 <div id="menu">
-<div id="drag"><div id="spin"><i data-icon="rotate"></i>左右旋轉　上下俯仰　滾輪縮放</div>
-<div id="wheelInfo" hidden></div>
-<div id="chassisBar" hidden>
-<div class="scrub"><span id="motionName"></span><input type="range" id="motionTime" min="0" max="1000" value="0" aria-label="慢動作進度"><span id="motionValue"></span></div>
-<div class="actions"><button id="showShock">後避震</button><button id="showShifter">打檔</button><button id="showStopper">後煞</button><button id="showStand">側柱</button><button id="showTail" title="車尾燈具與後土除">車尾</button>
-<button id="motionPlay">暫停</button><button id="motionCut">看整車</button><button id="motionExit">回全車</button></div>
-</div>
-<div id="wheelBar" aria-label="檢視輪組與傳動" hidden>
-<button id="seeFront">前輪</button><button id="seeRear">後輪</button><button id="seeDrive">傳動</button>
-<button id="turnWheel">暫停</button><button id="stripWheel">拆外殼</button><button id="exitWheels">回全車</button>
-</div></div>
+<div id="drag"></div>
 <header id="brand"><div class="eyebrow cap"><i class="slash"></i>GUANGHUA ENDURO　/　{{VERSION}}</div><h1>光華坑林道</h1><div class="loc"><i data-icon="pin"></i>桃園・龜山<span>25.033748° N　121.361296° E</span></div></header>
 <div id="tools"><button id="skyLaunch" title="3D 自由飛行 (F)" aria-label="3D 自由飛行"><i data-icon="fly"></i><span>3D 飛行</span></button><button id="weatherSelect" title="騎乘環境 (T)" aria-label="騎乘環境"></button><button id="info" aria-label="路線情報" title="路線情報"><i data-icon="map"></i><span>路線情報</span></button><button id="keys" aria-label="操作說明" title="操作說明"><i data-icon="keys"></i><span>操作說明</span></button><button class="sound square" aria-label="聲音開關"></button><button id="full" class="square" aria-label="切換全螢幕" title="切換全螢幕"><i data-icon="full"></i></button></div>
+<div id="garageBar">
+<div id="spin"><i data-icon="rotate"></i><span>左右旋轉　上下俯仰　滾輪縮放</span></div>
 <button id="routeSelect" title="路線鎖定 (N)"><i data-icon="map"></i><span><small>路線鎖定　<span id="routeDist"></span></small><b id="routeLabel"></b></span><i data-icon="right"></i></button>
-<div id="soundTools"><button id="chassisOpen" title="檢視後避震、打檔桿、後煞踏板、側柱與車尾">底盤與車尾</button><button id="wheelOpen" title="輪組與傳動慢轉展示">看輪組</button><button id="cockpit" title="查看車把與儀表（V）" aria-pressed="false">看座艙</button><button id="wash" hidden><i data-icon="wash"></i>清洗車身</button><button id="audition">試聽聲浪</button></div>
+<button id="wash" hidden title="清洗車身" aria-label="清洗車身"><i data-icon="wash"></i><span>清洗車身</span></button>
+<div id="soundTools">
+ <button id="tourExit" hidden title="結束展示（Esc）" aria-label="結束展示"><i data-icon="stop"></i></button>
+ <button id="suspensionOpen" title="播放前、後避震的壓縮與回彈" aria-pressed="false"><i data-icon="play"></i>看避震</button>
+ <button id="lightsOpen" title="播放大燈、尾燈、煞車燈與左右方向燈，拖曳可轉到車尾" aria-pressed="false"><i data-icon="play"></i>看燈號</button>
+ <button id="cockpit" title="查看車把與儀表（V）" aria-pressed="false">看座艙</button>
+ <button id="audition">試聽聲浪</button>
+</div></div>
 <aside id="spec">
 <div class="row"><strong id="category"></strong><span id="counter"></span></div>
 <div id="maker"></div><div id="model"></div><div id="family"><span id="motorType"></span><button id="dynoButton" title="查看車身細節、動力曲線、分段試聽與實車影片"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 3v18h18M6 15l5-7 4 3 6-6"/></svg>規格與曲線</button></div><div id="desc"></div>

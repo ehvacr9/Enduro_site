@@ -1,14 +1,26 @@
 # 開發與部署指南
 
+## 車庫展示測試
+
+執行 `node build.mjs` 後，以安裝了 Playwright 和 Chrome 的環境執行 `node garage-test.cjs`。測試會核對 16 款車打檔桿的移動方向與回位、前後避震行程、燈具配備和左右方向燈，再實際播放聲浪和展示，檢查換車、靜音、暫停、座艙切換、全車鏡頭位置與不同寬度的操作提示。
+
+`audio.js` 的 `buildDemo` 以每秒 120 格記錄試聽。正常播放與分段跳播共用 `marks[2..4]`，分別代表一檔接合和兩次升檔。`showcase.js` 的 `animateShifter` 依音訊時鐘計算踏桿位置。`advanceTour` 只更新車模與播放按鈕，統一由 `garage.js` 的 `displayGarage` 繪製全車。展示使用 `pose` 和 `illuminateAft` 驅動原車模，並按 `tail.lens` 和 `tail.kit.kind` 略過缺少的燈具。
+
+## 前後避震
+
+在 `src/data/bikes.js` 維護行程 `fTravel`、`rTravel`（毫米）。`src/data/suspension.js` 依車型代碼記錄前叉形式、管徑、前後結構和來源。`tubeEstimated` 標記參照油封內徑推定的模型管徑。變更資料時同步更新[逐車考證](suspension.md)。
+
+`physics.js` 的 `compressionLimit` 接收公尺數值，供騎乘與車庫共用。展示依 `kF/kR` 與 `dF/dR` 調整壓縮量及回彈速度。這些係數是遊戲參數。執行 `node check.mjs` 核對代碼與資料，建置後以 `node garage-test.cjs` 檢查各車前叉、後連桿、規格連結、切換回位，以及 1600 與 1601 像素的提示顯示條件。
+
 ## 喇叭回歸測試
 
 獨立試聽頁使用根目錄的 `horns.html`，建置時將 `src/data/horns.js` 分別嵌入試聽頁與遊戲，兩者均可離線使用。修改 `hornProfiles` 前先核對 [影片與量測紀錄](horns.md)。`code` 是遊戲選音用的車款代號，未指定代號的預設音色放最後。`bike` 是從零開始的車庫圖檔編號，`hz` 是試聽基頻，`amps` 依序從基音列到各次諧波的相對振幅。保留來源連結，請勿把影片音軌打包進遊戲。
 
 執行 `node build.mjs` 後，以 `node horn-listen-test.cjs` 檢查試聽頁。此測試需要 Playwright 和 Chrome，會驗證車圖、手機與桌面寬度、播放順序及停止功能。更動車款或頻率時，同步更新測試預期值。`node check.mjs` 另會核對 16 款車的音色、縮圖編號及諧波振幅。
 
-執行 `node build.mjs` 後，使用已安裝 Playwright 與 Chrome 的環境執行 `node horn-test.cjs`。測試會在車庫逐車試聽，並實際進入騎乘核對六種音色。測試會檢查 16 款車的拇指指節與按鍵對位，另確認 CRF300L 在按鍵重複、轉向、鍵盤與滑鼠同時按住、觸控輕點、靜音和暫停時能正確啟停。
+執行 `node build.mjs` 後，使用已安裝 Playwright 與 Chrome 的環境執行 `node horn-test.cjs`。測試會在車庫逐車試聽，並實際進入騎乘核對七款車的合成音與一組共用音。另以 `OfflineAudioContext` 實際合成 KLX230 與 390 Adventure 的聲音，在穩定發聲的 250 毫秒內檢查前 11 個諧波的相對振幅。測試會檢查 16 款車的拇指指節與按鍵對位，另確認 CRF300L 在按鍵重複、轉向、鍵盤與滑鼠同時按住、觸控輕點、靜音和暫停時能正確啟停。
 
-`model/cockpit.js` 將按鈕接觸點轉到左握把的局部座標。按鈕行程 4 mm 與指節長度是遊戲動畫參數。修改開關位置時用 `camera.js` 的 `poseHorn` 檢查指腹與按鈕的距離。`horn.js` 分開處理輸入、動畫與聲音，短按保留一次完整行程，暫停、回車庫或視窗失焦時直接復位。
+`model/cockpit.js` 將按鈕接觸點轉到左握把的局部座標。按鈕行程 4 mm 與指節長度是遊戲動畫參數。修改開關位置時用 `camera.js` 的 `poseHorn` 檢查指腹與按鈕的距離。`horn.js` 分開處理輸入、動畫與聲音，短按保留一次完整行程，暫停、回車庫或視窗失焦時直接復位。車庫試聽時，`audio.js` 會等最後一聲喇叭觸發 `onended` 才安排音訊休眠，避免快速換車時截斷尾音。
 
 [玩家指南](guide.md) · [專案首頁](../README.md) · [部署紀錄](https://github.com/ehvacr9/Enduro_site/actions)
 
@@ -19,8 +31,9 @@
 | 畫面結構、樣式 | src/index.html、src/styles.css | 保留程式依賴的元素 ID，檢查窄螢幕 |
 | 入口、場景及共用狀態 | src/boot.js、core.js、state.js、loading.js、main.js | 啟動、切換場景、快捷鍵與更新迴圈 |
 | 車款、齒比及扭力 | src/data/bikes.js、src/powertrain.js | 車庫圖表、轉速、換檔與實際騎乘 |
-| 車身、車輪、避震與儀表 | src/model/ | 部件動畫、第一人稱及車庫特寫 |
-| 車庫與規格表 | src/garage.js、src/specs.js | 切換車款、試聽及規格視窗 |
+| 前後避震資料 | src/data/suspension.js、src/data/bikes.js | 前叉、輪軸、座艙上蓋、展示壓縮量及規格來源 |
+| 車身、車輪、避震與儀表 | src/model/ | 部件動畫、第一人稱及車庫全車展示 |
+| 車庫與規格表 | src/garage.js、src/showcase.js、src/specs.js | 切換車款、試聽、避震與燈號展示及規格視窗 |
 | 聲音 | src/data/voices.js、src/audio.js、src/data/horns.js、src/horn.js | 使用相同車款代號，檢查怠速與加速 |
 | 地形與路線 | src/data/terrain.js、src/routes.js、src/field.js、src/terrain.js、src/regions.js、src/scenery.js、src/navigation.js | 高度場、道路、旗門與沿線物件 |
 | 行前地圖、飛行與即時地圖 | src/planner.js、src/flight.js、src/map.js | 取消與確認選路、視角和朝向 |

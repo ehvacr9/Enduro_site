@@ -64,7 +64,7 @@ const calibrations=[
 {code:"150",edition:"印尼規格・CRF150L",mass:122,wb:1375,seatMM:869,fTravel:225,rTravel:207,rake:27,trail:105,front:0.347,back:0.329,rev:9070,shiftAt:8380,clutch:4170,primary:3.350,gearSet:[3.076,1.944,1.409,1.120,.937],finalDrive:49/15,
   curve:[[1400,5.4],[2500,7.5],[3800,9.45],[5000,11],[6500,12.43],[7400,12.1],[8000,11.35],[9070,8.6]],
   eff:0.865,response:13.6,spool:20,drag:0.97,grip:1.055,turn:1.17,lockDeg:36,kF:0.95,kR:0.92,dF:1,dR:1.06,dive:0.98,pull:0.949,cut:117,
-  output:"原廠 9.51 kW／8,000 rpm，12.43 Nm／6,500 rpm",notes:"採原廠標示的空車重，後行程推估。低檔順暢，窄車身換向輕鬆。長坡要保持轉速，勿過早收油。",
+  output:"原廠 9.51 kW／8,000 rpm，12.43 Nm／6,500 rpm",notes:"採原廠標示的空車重。印尼型錄列前叉行程 225 mm、後輪軸行程 207 mm。低檔順暢，窄車身換向輕鬆。長坡要保持轉速，勿過早收油。",
   refs:["https://imagewebsite.astra-honda.com/uploads/download/fa-honda-flyer-crf150-a4-bk-01-1-28072025-064859.pdf#page=2","https://www.gridoto.com/amp/221004140/keunggulan-suspensi-honda-crf150l-terasa-di-trek-berbatu-enggak-dak-dik-duk","https://www.youtube.com/watch?v=15Jy0SO_OL0"]},
 {code:"XG",edition:"2018・日規 Tricker",mass:127,wb:1330,seatMM:810,fTravel:180,rTravel:172,rake:25.17,trail:92,front:0.321,back:0.311,finalDrive:3,rev:8560,shiftAt:7820,clutch:3100,primary:3.083,gearSet:[2.846,1.812,1.318,1.035,.821],
   curve:[[1400,10.1],[2300,14.1],[3500,16.7],[4800,18.6],[6000,20],[6800,19.3],[7500,17.83],[8050,15.7],[8560,12.4]],

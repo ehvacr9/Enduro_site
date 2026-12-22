@@ -34,7 +34,7 @@ function fillSpots(id,route,initial){
 }
 function openPlanner(big=false){
  if(mode!=='garage')return;
- testTime=-1;clearKeys();mode='plan';soundSet();mouse=null;spin=0;
+ leaveGaragePreview();clearKeys();mode='plan';soundSet();mouse=null;spin=0;
  $('menu').hidden=$('back').hidden=true;$('planner').hidden=false;scout.index=selectedTrail;scout.facing=scout.steps=scout.angle=0;scout.turn=null;cancelPlanInput();
  $('routes').innerHTML=trails.map((r,i)=>'<button data-route="'+i+'"><b>'+r.title+'</b><span>'+kmText(r)+'</span></button>').join('');
  for(let item of $('routes').children)item.onclick=()=>selectPlan(Number(item.dataset.route));

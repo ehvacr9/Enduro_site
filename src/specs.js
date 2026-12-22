@@ -107,7 +107,7 @@ function gearingPanel(b){
 
 function specSheet(){
  if(mode!=='garage')return;
- const cols=[['車重',(['EXC','390','XR650L','EC300'].includes(b.code)?'約 ':'')+b.mass+' kg'],['軸距',b.wb+' mm'],['座高',b.seatMM+' mm'],['前／後行程',b.fTravel+' / '+b.rTravel+' mm']];
+ const cols=[['車重',(['EXC','390','XR650L','EC300'].includes(b.code)?'約 ':'')+b.mass+' kg'],['軸距',b.wb+' mm'],['座高',b.seatMM+' mm'],[b.code==='VR'?'前／後行程估值':'前／後行程',b.fTravel+' / '+b.rTravel+' mm']];
  const cue=[[314,"前叉下沉"],[261,"低轉與入彎"],[315,"低轉跨木"],[585,"偏硬的懸吊設定"],[477,"六檔與爬坡"],[2218,"高檔再加速"],null,[312,"慢速林道"],null,[485,"低速控油"],null,[135,"測功數值"],[283,"落地行程極限"],[350,"草地試騎"],[289,"林間控車"],[164,"低轉出彎"]][selected];
  const names=['車型規格',['試騎報導','後輪測功','試騎報導','後輪測功','試騎報導','實測報導','避震試騎','林道試騎','車型評測','試騎報導','車友心得','測功評測','引擎規格','車身與懸吊','後輪測功','同代試騎'][selected],cue?'試騎影片 '+floor(cue[0]/60)+':'+pad(cue[0]%60):'試騎影片','補充資料'];
  const curveNote={DT125:'依 Yamaha 原廠峰值推算曲線',XR650L:'依同代 Dirt Rider 後輪測功峰值推算曲線',EC300:'依同代試騎推估後輪輸出與曲線'}[b.code];
@@ -122,10 +122,11 @@ function specSheet(){
  $('reportPrev').onclick=()=>reportBike(-1);$('reportNext').onclick=()=>reportBike(1)
 }
 function reportBike(direction){
- const showGears=$('gearDetail').open;
+ const expanded=['gearDetail','mountDetail'].filter(id=>$(id).open);
  const dialog=document.querySelector('#modal .dialog'),scroll=dialog.scrollTop;
  choose(selected+direction);specSheet();
- if(showGears){$('gearDetail').open=true;dialog.scrollTop=scroll}
+ for(const id of expanded)$(id).open=true;
+ if(expanded.length)dialog.scrollTop=scroll;
  $(direction>0?'reportNext':'reportPrev').focus({preventScroll:true})
 }
 $('dynoButton').onclick=specSheet;
@@ -134,6 +135,16 @@ function wheelPanel(i){
  let desc=['黑框、中央單雙交錯胎塊與前後波浪碟。','藍色輪框、深方塊胎與加寬的後輪。','寬胎肩、錯列耐力胎塊與深色後齒盤。採手冊的 14／45 配置。','黑框、較密的兩用胎與圓形打孔碟。','前花瓣碟加輪速感應環，後輪用圓碟。','金色輪框的交叉輻條接到對側外緣，左側以中空輪轂連接單搖臂。','窄斷面兩用胎、銀色輪轂與小徑波浪碟。','橘色小徑輪框和大塊狀胎紋，配小徑圓碟。','銀色輪框、深胎塊與簡潔的圓盤煞車。','前窄後寬，後無內胎輪圈設中央輻條座。','依台規高版前後輪零件圖搭配銀框。採 17／47 終傳，碟盤直徑按照片估算。','藍色窄後輪框，胎肩加上二階方塊。','採 SW 鋼絲輪框與大徑前碟，配四活塞卡鉗。','前後 130 mm 機械鼓煞、銀色鋼絲框與窄幅胎。後煞車踏板以拉桿帶動鼓煞搖臂。','黑色鋼絲框、前雙活塞卡鉗及 15／45 終傳。','銀色鋼絲輪框搭配分列胎塊及 14／45 終傳。'][i];
  const links=wheelSources[i].map((url,j)=>'<a href="'+url.replaceAll('&','&amp;')+'" target="_blank" rel="noopener noreferrer">'+['規格資料','零件與規格','外觀參考','傳動資料'][j]+' ↗</a>').join('');
  return '<details id="wheelDetail"><summary>輪組、煞車與終傳</summary><p>'+desc+'</p><p>前胎　'+k.ft+'　／　後胎　'+k.rt+'<br>'+(bikes[i].drum?'煞車　前後機械鼓煞':'碟盤　前 '+k.fd+(gs?' × 2':'')+'　／　後 '+k.rd+' mm')+'<br>'+ (gs?'軸傳動　32 : 11　｜　2.91 倍':k.chain+' 鏈條・'+k.links+' 目　前 '+k.n+' 齒　／　後 '+k.N+' 齒')+'</p><div class="testLinks">'+links+'</div><small>表列為模型設定。胎紋、鋼絲編法、鏈節數與配色按照片和車架比例調整，參考車的年式與市場版本可能不同。</small></details>'
+}
+function suspensionPanel(bike){
+ const spec=suspensionSpecs[bike.code];
+ const tube=(spec.tubeEstimated?'模型管徑':spec.kind==='tele'?'導管':'內管')+' '+spec.tube+' mm';
+ const axis=(label,mm,basis,description)=>'<div><strong>'+label+'　'+mm+' mm</strong><span>'+basis+'</span>'+description+'</div>';
+ const links=spec.refs.map(([title,url])=>'<a href="'+url.replaceAll('&','&amp;')+'" target="_blank" rel="noopener noreferrer">'+title+' ↗</a>');
+ return '<div class="suspensionPair">'+
+  axis('前避震',bike.fTravel,spec.frontBasis,spec.front+'・'+tube)+
+  axis('後避震',bike.rTravel,spec.rearBasis,spec.rear)+
+  '</div><p>'+spec.note+'</p><div class="testLinks">'+links.join('')+'</div>'
 }
 function mountPanel(i){
  const info=[
@@ -155,6 +166,7 @@ function mountPanel(i){
   'WP XACT 單槍搭配下置連桿與鋸齒踏板。相較 300 EXC 的直連 PDS，底盤下方可看見作動的搖架。'
  ][i];
  const names=i===10?['後避震總成','側柱零件','車主實拍','踏板零件']:['懸吊規格','避震參考','左側零件','腳控參考','延伸資料'];
- const links=hardwareRefs[i].map((url,j)=>'<a href="'+url.replaceAll('&','&amp;')+'" target="_blank" rel="noopener noreferrer">'+names[j]+' ↗</a>').join('');
- return '<details id="mountDetail"><summary>後懸吊、腳控與駐車架</summary><p>'+rearKits[i][0]+'　／　後輪行程 '+bikes[i].rTravel+' mm</p><p>'+info+([1,11].includes(i)?' 競賽車使用可拆式後輪軸三角架。':'')+'</p><div class="testLinks">'+links+'</div><small>展示與騎乘使用同一組活動軸。各支點位置、踏桿行程和配色依公開照片及現有車架比例調整。部分資料含其他年式或選配件。</small></details>'
+ const sources=suspensionSpecs[bikes[i].code].refs;
+ const links=hardwareRefs[i].map((url,j)=>sources.some(([,ref])=>ref===url)?'':'<a href="'+url.replaceAll('&','&amp;')+'" target="_blank" rel="noopener noreferrer">'+names[j]+' ↗</a>').join('');
+ return '<details id="mountDetail"><summary>前後避震、腳控與駐車架</summary>'+suspensionPanel(bikes[i])+'<small>車模與腳控</small><p>'+info+([1,11].includes(i)?' 競賽車使用可拆式後輪軸三角架。':'')+'</p><div class="testLinks">'+links+'</div><small>展示與騎乘共用活動軸。彈簧硬度、阻尼與展示壓縮量依遊戲調校。支點、踏桿與配色依照片和模型比例調整，部分參考車的年式或配備不同。</small></details>'
 }

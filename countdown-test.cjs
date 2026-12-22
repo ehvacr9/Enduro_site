@@ -10,6 +10,12 @@ const {pathToFileURL}=require('node:url');
   page.on('pageerror',e=>errors.push(e.message));
   await page.addInitScript(()=>{
    window.cues=[];window.beats=[];window.stagesSeen=[];
+   window.suspensions=0;
+   const suspend=AudioContext.prototype.suspend;
+   AudioContext.prototype.suspend=function(...args){
+    suspensions++;
+    return suspend.apply(this,args)
+   };
    const start=OscillatorNode.prototype.start;
    OscillatorNode.prototype.start=function(...args){
     if(this.frequency.value===620||this.frequency.value===1040)cues.push([this.frequency.value,this.context.state,performance.now()]);
@@ -26,7 +32,7 @@ const {pathToFileURL}=require('node:url');
   await page.waitForSelector('#loader',{state:'hidden'});
   for(const mute of [false,true]){
    if(mute)await page.click('#menu .sound');
-   await page.evaluate(()=>{beats.length=cues.length=stagesSeen.length=0});
+   await page.evaluate(()=>{beats.length=cues.length=stagesSeen.length=suspensions=0});
    await page.click('#start');
    await page.waitForSelector('#countdown');
    await page.keyboard.press('w');
@@ -35,6 +41,7 @@ const {pathToFileURL}=require('node:url');
    const data=await page.evaluate(()=>({beats,cues,clock:document.getElementById('clock').textContent}));
    console.log(data);
    const progress=await page.evaluate(()=>stagesSeen);
+   if(!mute)assert.equal(await page.evaluate(()=>suspensions),0,'audio suspended before GO');
    assert.equal(progress.at(-1),100);
    assert.ok(progress.every((v,i)=>v>=1&&v<=100&&(!i||v>=progress[i-1])));
    assert.deepEqual(data.beats.map(b=>b[3]),[1,2,3,3]);
