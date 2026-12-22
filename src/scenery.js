@@ -9,12 +9,27 @@ function groundMap(){
 
  let t=texture(cn);t.wrapS=t.wrapT=T.RepeatWrapping;return t
 }
-async function landTiles(){
+function terrainTileBuilder(){
  const lod=new Uint8Array(rows*cols);
+ // All tiles at one resolution have the same triangle topology.
+ const indices=new Map();
+ function tileIndex(n){
+  if(!indices.has(n)){
+   const data=new Uint16Array(6*(n-1)**2);
+   let k=0;
+   for(let j=0;j<n-1;j++)for(let i=0;i<n-1;i++){
+    const r=j*n+i;
+    data[k++]=r;data[k++]=r+n;data[k++]=r+1;
+    data[k++]=r+1;data[k++]=r+n;data[k++]=r+n+1;
+   }
+   indices.set(n,new T.BufferAttribute(data,1))
+  }
+  return indices.get(n)
+ }
+ const c=new T.Color();
  const litter=C(0x785535),whiteRock=C(0xbcbab1),red=C(0x995e3b),yellow=C(0xe1ac72),moss=C(0x607a38),bank=C(0x997039),grassy=C(0x455f33),mud=C(0x76462d),dirt=C(0xa59074);
- for(let j=0;j<rows;j++)for(let i=0;i<cols;i++){
-  if(!i&&j%8===0)await paintLoading(22+round(27*j/rows),"鋪設紅土與碎石路面");
-  let pos=[],clr=[],uv=[],faces=[],shade=[];
+ return function buildTile(i,j){
+
   // 林道保留 0.5 m 細節。離路較遠處使用 2 m 網格，邊界以相鄰低解析度的邊線收口。
   const dense=(i,j)=>{
    if(i<0||i>=cols||j<0||j>=rows)return false;
@@ -23,16 +38,19 @@ async function landTiles(){
    lod[id]=2;return false
   };
   const step=dense(i,j)?1:4,rowSize=64/step+1,west=!dense(i-1,j),east=!dense(i+1,j),north=!dense(i,j-1),south=!dense(i,j+1);
+  const count=rowSize*rowSize,geo=new T.BufferGeometry();
+  const pos=new Float32Array(count*3),clr=new Float32Array(count*3),uv=new Float32Array(count*2),shade=new Uint8Array(count);
+  let index=0;
   for(let v=0;v<=64;v+=step)for(let u=0;u<=64;u+=step){
-   let a=i*64+u,b=j*64+v,k=a+b*N,x=X0+a*.5,z=Z0+b*.5,h=H[k],dist=D[k],s=S[k],id=roadID(s),c=moss.clone();
+   let a=i*64+u,b=j*64+v,k=a+b*N,x=X0+a*.5,z=Z0+b*.5,h=H[k],dist=D[k],s=S[k],id=roadID(s),roadWidth=width(s),pad=towerPad(x,z);
    if(step===1){
     if(u===0&&west||u===64&&east){let f=v%4;if(f)h=mix(H[k-f*N],H[k+(4-f)*N],f/4)}
     if(v===0&&north||v===64&&south){let f=u%4;if(f)h=mix(H[k-f],H[k+4-f],f/4)}
    }
    let canopy=0,light=range(.90,1.09)*(.94+.08*sin(x*.5+z*.44)+.052*cos(z*.91));
    if(dist<10.5){
-    let cover=trailCover(s),dry=leafSlope(s),trail=single(s),edge=dist-width(s)+.155*sin(x*3+z*2.95)+.14*cover;
-    canopy=(.36+.48*cover+.24*dry)*(1-smooth(6.8,10.5,dist))*smooth(start+12,start+41,s)*(1-towerPad(x,z));
+    let cover=trailCover(s),dry=leafSlope(s),trail=single(s),edge=dist-roadWidth+.155*sin(x*3+z*2.95)+.14*cover;
+    canopy=(.36+.48*cover+.24*dry)*(1-smooth(6.8,10.5,dist))*smooth(start+12,start+41,s)*(1-pad);
     c.copy(red).lerp(yellow,.26+.18*sin(.039*s)+.09*trail);
     if(trail>.32)c.lerp(mud,.23*trail*(1-smooth(.02,.49,dist)));
     if(s<start+26)c.lerp(dirt,1-smooth(start+12,start+25,s));
@@ -65,11 +83,19 @@ async function landTiles(){
     }
     if(gorge(s)>.01)c.lerp(grassy,gorge(s)*smooth(.34,.94,dist)*.77)
    }else c.copy(grassy);
-   shade.push(round(canopy*255));
-   if(dist>width(s)+1.04)c.lerp(litter,smooth(-.14,.34,litterField(x,z))*.79*smooth(1.04,2.35,dist-width(s)));if(dist>1){const pad=towerPad(x,z);if(pad>0)c.lerp(yellow,pad*.74)}c.multiplyScalar(light);clr.push(c.r,c.g,c.b);pos.push(x,h,z);uv.push(x/6,z/8);
-   if(u<64&&v<64){let r=v/step*rowSize+u/step;faces.push(r,r+rowSize,r+1,r+1,r+rowSize,r+rowSize+1)}
+   shade[index]=round(canopy*255);
+   if(dist>roadWidth+1.04)c.lerp(litter,smooth(-.14,.34,litterField(x,z))*.79*smooth(1.04,2.35,dist-roadWidth));
+   if(dist>1&&pad>0)c.lerp(yellow,pad*.74);
+   c.multiplyScalar(light).toArray(clr,index*3);
+   pos[index*3]=x;pos[index*3+1]=h;pos[index*3+2]=z;
+   uv[index*2]=x/6;uv[index*2+1]=z/8;
+   index++;
   }
-  let geo=geoData(pos,clr,uv,true);geo.setIndex(faces);geo.setAttribute('cover',new T.BufferAttribute(new Uint8Array(shade),1,true));geo.computeVertexNormals();geo.computeBoundingSphere();
+  geo.setAttribute('position',new T.BufferAttribute(pos,3));
+  geo.setAttribute('color',new T.BufferAttribute(clr,3));
+  geo.setAttribute('uv',new T.BufferAttribute(uv,2));
+  geo.setIndex(tileIndex(rowSize));
+  geo.setAttribute('cover',new T.BufferAttribute(shade,1,true));geo.computeVertexNormals();geo.computeBoundingSphere();
   let patch=mesh(world,geo,trailMat);patch.receiveShadow=true;chunks.push(patch)
  }
 }
@@ -236,9 +262,9 @@ function softMesh(batch){
  for(let j=0;j<a.count;j++)flex[j]=clamp(a.getY(j)-getHeight(a.getX(j),a.getZ(j)),0,1.35);
  g.setAttribute('bladeFlex',new T.BufferAttribute(flex,1));o.receiveShadow=true;o.castShadow=true
 }
-function foliageFloor(){
+function foliageFloor(i,j){
  // 林道之外仍可騎乘。為遠處林冠建樹幹，保留林下通行空間。
- for(let j=0;j<rows;j++)for(let i=0;i<cols;i++){
+ {
   let far=new Batch();
   for(let u=0;u<4;u++)for(let v=0;v<4;v++){
    let x=X0+(i+(u+range(.17,.83))/4)*32,z=Z0+(j+(v+range(.17,.83))/4)*32;
@@ -672,22 +698,30 @@ async function paintLoading(percent,title){
 }
 async function prepare(){
  if(worldReady)return;
- await paintLoading(4,"建立山稜與溪谷");seed=695;buildField();buildTimber();sky=skyWorld();
+ await paintLoading(4,"建立山稜與溪谷");seed=695;await prepareField();buildTimber();sky=skyWorld();
  trailMat=new T.MeshLambertMaterial({map:groundMap(),vertexColors:true,side:T.DoubleSide});
  liquid=waterMat();
  trackMat=new T.MeshBasicMaterial({map:rutTexture(),side:T.DoubleSide,transparent:true,depthWrite:false,polygonOffset:true,polygonOffsetFactor:-1,polygonOffsetUnits:-1});
- await landTiles();
- let laid=0,progress=0;
- for(let tr of tracks)for(let s=tr.from;s<tr.to;s+=34){
-  let end=min(tr.to,s+34);ground(s,end);forest(s,end);laid+=end-s;
-  if(laid-progress>1050){progress=laid;await paintLoading(49+round(31*laid/networkLength),"建立林冠與林下植被")}
+ await paintLoading(56,"建立地景索引");
+ initRegions();
+ await paintLoading(81,"架設電塔與路標");furniture();junctions();timberArt();fieldDetails();
+ await paintLoading(89,"設定地面材質與天氣");world.traverse(o=>{if(o.isMesh&&o.parent!==world&&o.parent!==sky&&!o.material.transparent){o.castShadow=true;o.receiveShadow=true}});createGuide();shadeDirt();setSky();weatherAssets();
+ // Tile vertices already use world coordinates. No per-frame transform rebuild.
+ for(const tile of chunks){
+  tile.updateMatrix();tile.matrixAutoUpdate=false
  }
- await paintLoading(81,"架設電塔與路標");furniture();junctions();timberArt();foliageFloor();fieldDetails();
- await paintLoading(89,"設定地面材質與天氣");world.traverse(o=>{if(o.isMesh&&o.parent!==world&&o.parent!==sky&&!o.material.transparent){o.castShadow=true;o.receiveShadow=true}});createGuide();shadeDirt();setSky();weatherAssets();worldReady=true
+ worldReady=true
 }
 function cull(){
+ streamRegions(camera.position);
  followSun();sky.position.copy(camera.position);
- for(let m of chunks){let q=m.geometry.boundingSphere;m.visible=q.center.distanceToSquared(camera.position)<(q.radius+99)**2}
+ // Shorten the range of small foliage first. Terrain and landmarks stay intact.
+ const brushRange=quality.brush;
+ for(const m of chunks){
+  const q=m.geometry.boundingSphere;
+  const range=m.material===brushMaterial?brushRange:99;
+  m.visible=q.center.distanceToSquared(camera.position)<(q.radius+range)**2
+ }
  for(let m of sections)m.visible=m.position.distanceToSquared(camera.position)<105**2
 }
 

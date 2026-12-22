@@ -51,7 +51,7 @@ function updateBeam(){
  handsLight.intensity=wx.night?.35:0;
  handsLight.position.copy(m.frame.localToWorld(V(0,m.seat+.75,-.23)))
 }
-let pondGroup,restH,grooveEntries=[];
+let lastGroove,pondGroup,restH,grooveEntries=[];
 function terrainWeather(){
  if(!restH){
   restH=H.slice();
@@ -63,44 +63,12 @@ function terrainWeather(){
    let weight=treadAt(s,cross).track;
    if(weight>.002)grooveEntries.push([j,weight])
   }
-  for(let o of chunks){
-   if(o.material!==trailMat&&o.material!==trackMat&&!o.userData.bed)continue;
-   let a=o.geometry.attributes.position;
-   if(o.material===trailMat){
-    let arr=[];for(let i=0;i<a.count;i++){
-     let j=round((a.getX(i)-X0)*2)+round((a.getZ(i)-Z0)*2)*N;
-     if(D[j]<1.42)arr.push(i,j)
-    }
-    if(arr.length)o.userData.vert=arr
-   }
-  }
-  // 運用地形三角網的插值量移動車轍貼花、小石與落葉。
-  for(let [j,v] of grooveEntries)H[j]=restH[j]-v;
-  let deltaH=H;H=restH;
-  let props=chunks.filter(o=>o.material===trackMat||o.userData.bed);
-  for(let o of props){
-   let a=o.geometry.attributes.position,indices=[],strata=[];
-   for(let i=0;i<a.count;i++){
-    let x=a.getX(i),z=a.getZ(i),index=round((x-X0)*2)+round((z-Z0)*2)*N;
-    if(D[index]>1.92)continue;
-    let u=clamp((x-X0)*2,0,N-1.001),v=clamp((z-Z0)*2,0,M-1.001),j=floor(u)+floor(v)*N;u%=1;v%=1;
-    let below=u+v<1?deltaH[j]*(1-u-v)+deltaH[j+1]*u+deltaH[j+N]*v:deltaH[j+1+N]*(u+v-1)+deltaH[j+N]*(1-u)+deltaH[j+1]*(1-v);
-    let sinking=getHeight(x,z)-below;
-    if(sinking>.002){indices.push(i);strata.push(a.getY(i),sinking)}
-   }
-   if(indices.length){o.userData.indices=new Uint32Array(indices);o.userData.strata=new Float32Array(strata)}
-  }
-  H=deltaH
  }
- for(let [j,v] of grooveEntries)H[j]=restH[j]-wx.groove*v;
- for(let o of chunks){
-  let {vert,indices,strata}=o.userData;if(!vert&&!indices)continue;
-  let a=o.geometry.attributes.position;
-  if(vert){
-   for(let i=0;i<vert.length;i+=2)a.setY(vert[i],H[vert[i+1]]);
-   o.geometry.computeVertexNormals()
-  }else for(let i=0;i<indices.length;i++)a.setY(indices[i],strata[2*i]-wx.groove*strata[2*i+1]);
-  a.needsUpdate=true
+ // Rebuild only nearby geometry when the rut depth changes.
+ if(lastGroove!==wx.groove){
+  clearRegions();
+  for(let [j,v] of grooveEntries)H[j]=restH[j]-wx.groove*v;
+  lastGroove=wx.groove
  }
  trackMat.color.set(0xffffff).lerp(C(0x451f0e),wx.mire*.84);
  trackMat.opacity=.82+.18*wx.soak;

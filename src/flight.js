@@ -228,7 +228,7 @@ async function enterFlight(withMouse=true){
   $('airBack').querySelector('span').textContent=a.from==='ride'?'返回騎乘':a.from==='plan'?'返回選路':'返回車庫';
   fillSpots('airSpot',r,'飛往地標');$('airReset').title=a.from==='ride'?'回到車輛 (R)':'初始飛行位置 (R)';
   a.lines=true;$('airLines').setAttribute('aria-pressed',true);
-  mode='fly';sizeFlight();airHome();last=performance.now();a.lastDraw=0;flyFrame(0,last);
+  mode='fly';resize();sizeFlight();airHome();last=performance.now();a.lastDraw=0;flyFrame(0,last);
   $('loader').hidden=true
  }catch(err){
   console.error(err);$('loader').hidden=true;
@@ -357,6 +357,7 @@ function flyFrame(h,time){
  let ang=held('ArrowRight')-held('ArrowLeft'),tilt=held('ArrowDown')-held('ArrowUp');
  let height=v.y-airFloor(v.x,v.z),base=clamp(8.4+.33*height,9,145),m=(held('ShiftLeft')||held('ShiftRight')?2.85:1)*base/max(1,hypot(x,z));
  if(ang||tilt||x||z||y)a.dirty=true;
+ if(streamRegions(v))a.dirty=true;
  if(!a.dirty&&a.vel.lengthSq()<.0001&&abs(a.vPitch)+abs(a.vYaw)<.0001&&abs(a.lift)<.001)return;
  if(tilt||ang)setBird(false);
  if((x||z)&&a.point){a.point=null;$('airSpot').value='-1'}

@@ -368,7 +368,7 @@ function soundSet(){
  $('audition').title=preview?'停止試聽':'試聽怠速、補油、一檔加速到三檔與收油';
  if(audio){
   clearTimeout(idleTimer);
-  if((mode==='ride'||preview)&&!muted){if(audio.state==='suspended')audio.resume().catch(()=>{})}
+  if((mode==='ride'||mode==='countdown'||preview)&&!muted){if(audio.state==='suspended')audio.resume().catch(()=>{})}
   else idleTimer=setTimeout(()=>{if(audio&&(muted||mode!=='ride'&&testTime<0))audio.suspend().catch(()=>{})},190);
   master.gain.cancelScheduledValues(audio.currentTime);
   master.gain.setTargetAtTime((mode==='ride'||preview)&&!muted?.53:0,audio.currentTime,.025)
@@ -463,6 +463,18 @@ function hit(type,power=1){
  g.gain.setValueAtTime(.001,t);g.gain.exponentialRampToValueAtTime(max(.01,power*vol),t+.01);g.gain.exponentialRampToValueAtTime(.001,t+dur);
  s.connect(f).connect(g).connect(master);s.start(t,Math.random());s.stop(t+dur+.02);
  if(type==='trunk')hit('wood',power*.84)
+}
+// Keep the engine bus silent until GO. Each cue starts on its visual beat.
+function startCue(go){
+ if(!audio||muted)return;
+ const t=audio.currentTime,duration=go?.36:.15;
+ const tone=audio.createOscillator(),gain=audio.createGain();
+ tone.frequency.value=go?1040:620;
+ gain.gain.setValueAtTime(0,t);
+ gain.gain.linearRampToValueAtTime(.105,t+.008);
+ gain.gain.exponentialRampToValueAtTime(.0001,t+duration);
+ tone.connect(gain).connect(audio.destination);
+ tone.start(t);tone.stop(t+duration+.01)
 }
 function chime(finish=false){
  if(!audio||muted)return;

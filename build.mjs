@@ -1,4 +1,4 @@
-import {readFileSync,writeFileSync,mkdirSync,copyFileSync} from 'node:fs';
+import {cpSync,readFileSync,writeFileSync,mkdirSync,copyFileSync} from 'node:fs';
 import {Script} from 'node:vm';
 import assert from 'node:assert/strict';
 
@@ -11,11 +11,20 @@ const modules = order.map(name => {
   new Script(source, {filename:file});
   return '// --- ' + file + ' ---\n' + source;
 });
-const game = read('src/boot.js') + '\nfunction game(T) {\n' + modules.join('\n') + '\n}\n';
+// Embed a worker for file:// and Pages. Both contexts run the same field code.
+const worker = "'use strict';\nself.onmessage=({data:{tracks,STRIDE,topo,towerXY,pinsByName,filmingRoads}})=>{\n" +
+  ['math','datum','field'].map(name=>read('src/'+name+'.js')).join('\n') +
+  '\nbuildField(progress=>self.postMessage({progress}));self.postMessage({H,S,D},[H.buffer,S.buffer,D.buffer]);};';
+new Script(worker, {filename:'field-worker.js'});
+const game = read('src/boot.js') + 'function workerCode(){return '+JSON.stringify(worker)+ ';}\n' + '\nfunction game(T) {\n' + modules.join('\n') + '\n}\n';
 new Script(game, {filename:'game.js'});
 mkdirSync('dist',{recursive:true});
-for (const path of ['src/index.html','src/styles.css','vendor/three.min.js']) {
+const version=read('VERSION').trim();
+assert.match(version,/^0\.0\.(0|[1-9]\d*)$/);
+writeFileSync('dist/index.html',read('src/index.html').replaceAll('{{VERSION}}',version));
+for (const path of ['src/styles.css','vendor/three.min.js']) {
   copyFileSync(path, 'dist/' + path.split('/').pop());
 }
+cpSync('previews','dist/previews',{recursive:true});
 writeFileSync('dist/game.js',game);
 console.log('Built dist/index.html from', order.length, 'game components');

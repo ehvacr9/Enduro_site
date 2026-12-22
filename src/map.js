@@ -290,7 +290,7 @@ function drawRoads(g,f,mini=false){
 const miniState={last:-Infinity};
 function updateMini(time,force=false){
  const m=miniState;
- if(!force&&time-m.last<1000/60-.5)return;
+ if(!force&&time-m.last<1000/30-.5)return;
  if(!force&&m.version===trip.version&&m.heading===p.heading&&m.check===check&&m.up===headUp&&m.yaw===mapYaw()&&m.lead===mapLead()&&m.blend===mapMotion.hold?.k)return;
  m.last=time;m.version=trip.version;m.heading=p.heading;m.check=check;m.up=headUp;m.yaw=mapYaw();m.lead=mapLead();m.blend=mapMotion.hold?.k;
  const c=$('map'),g=c.getContext('2d'),w=c.width,h=c.height;

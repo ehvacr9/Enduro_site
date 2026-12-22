@@ -50,6 +50,28 @@ function readSteering(at){
 function clearKeys(){heldAt.clear();steeringEvents.length=0;for(let k in keys)delete keys[k]}
 // 從起跑到完騎使用同一份設定，包含尚未催油、暫停與救援期間。
 let runConfig=null;
+let countNumber=0,nextBeat=0;
+function showBeat(number){
+ const panel=$('countdown'),value=$('countValue');
+ panel.hidden=false;
+ panel.classList.toggle('go',number===0);
+ value.textContent=number||'GO';
+ if(!matchMedia('(prefers-reduced-motion: reduce)').matches){
+  value.animate([{transform:'scale(1.22)'},{transform:'scale(1)'}],{duration:210,easing:'ease-out'})
+ }
+ startCue(number===0)
+}
+function countStart(time){
+ if(document.hidden||time<nextBeat)return;
+ showBeat(countNumber);
+ if(countNumber>0){
+  countNumber--;nextBeat=time+1000;
+  return
+ }
+ mode='ride';soundSet();$('hud').hidden=false;
+ hud(0);tell(plan.free?'自由探索　R 返回最近林道':'W 起步　A / D 輕點微調、按住轉彎',3);
+ last=time;nextBeat=time+650
+}
 function begin(){
  if(mode!=='garage'&&mode!=='done')return;
  if(wheelFocus)focusParts(0);
@@ -61,10 +83,19 @@ function begin(){
   try{
    await prepare();await paintLoading(94,'設定車轍與雨量');record={bestLift:0,bestTime:0,loops:0,coat:coats[selected]};
    treadMemory.clear();clearWeatherTrack();wipeLens();changeSky();renderer.shadowMap.enabled=true;renderer.shadowMap.type=T.PCFSoftShadowMap;elapsed=check=rescues=accum=hudTimer=0;started=false;clearSpray();
-   await paintLoading(99,'準備出發');mode='ride';model=models[selected];model.root.traverse(o=>{if(o.isMesh&&!o.material.transparent){o.castShadow=true;o.receiveShadow=true}});world.add(model.root);resetState(start);resetTrip();soundSet();
-   $('loader').hidden=$('menu').hidden=$('back').hidden=true;$('hud').hidden=false;
-   resize();hud(0);view(.01);tell(plan.free?'自由探索　R 返回最近林道':'W 起步　A / D 輕點微調、按住轉彎',3);
-   last=performance.now()
+   await warmRegions(at(start));
+   await paintLoading(99,'繪製起點');model=models[selected];model.root.traverse(o=>{if(o.isMesh&&!o.material.transparent){o.castShadow=true;o.receiveShadow=true}});world.add(model.root);resetState(start);resetTrip();
+   // Warm the actual start view (including shadow shaders) before accepting input.
+   $('menu').hidden=$('back').hidden=true;
+   resize();view(.01);forecastFrame(0);applyCoat(model,record.coat);
+   reflectTrail();renderRide(0);
+   // Loading can outlast the audio idle timeout. Never block a silent start.
+   clearTimeout(idleTimer);
+   if(audio&&!muted&&audio.state==='suspended'){
+    await Promise.race([audio.resume().catch(()=>{}),new Promise(resolve=>setTimeout(resolve,350))])
+   }
+   countNumber=3;nextBeat=0;mode='countdown';soundSet();
+   $('loader').hidden=true
   }catch(e){$('loader').hidden=false;$('status').textContent='載入失敗　'+e.message;console.error(e)}
  }))
 }
@@ -149,11 +180,16 @@ window.addEventListener('keyup',e=>{
 });
 function loseFocus(){clearKeys();if(testTime>=0)stopListening();if(!$('air').hidden)releaseAirMouse();if(mode==='fly')stopFlightMotion();if(mode==='ride'&&started)controls()}
 window.addEventListener('blur',loseFocus);document.addEventListener('visibilitychange',()=>{if(document.hidden)loseFocus()});
-$('routeSelect').onclick=routePanel;switchRoute(0);thumbnails();choose(0);resize();$('loader').hidden=true;
+$('routeSelect').onclick=routePanel;switchRoute(0);thumbnails();choose(0);resize();
+$('loader').hidden=true;
+requestAnimationFrame(()=>prepareField());
 let last=performance.now(),lastAz=NaN,lastChoice=-1;
 function tick(time){
- let h=clamp((time-last)/1000,0,.125);last=time;
- if(mode==='fly'){lastChoice=-1;flyFrame(h,time)}
+ if(!$('countdown').hidden&&mode!=='countdown'&&(mode!=='ride'||time>=nextBeat))$('countdown').hidden=true;
+ updateFPS(time);
+ const h=clamp((time-last)/1000,0,.125);last=time;
+ if(mode==='countdown')countStart(time);
+ else if(mode==='fly'){lastChoice=-1;flyFrame(h,time)}
  else if(mode==='plan')animatePlanTurn(time);
  else if(mode==='garage'){
   auditionFrame();
@@ -162,6 +198,7 @@ function tick(time){
   }
  }else if(mode==='ride'){
   lastChoice=-1;
+
   accum+=h;
   while(accum+1e-10>=step&&mode==='ride'){
    readSteering(time-(accum-step*.5)*1000);
@@ -172,5 +209,5 @@ function tick(time){
  }
  requestAnimationFrame(tick)
 }
-window.addEventListener('resize',()=>{lastChoice=-1;if(mode==='pause'){view(.01);renderer.render(world,camera)}});
+window.addEventListener('resize',()=>{lastChoice=-1;if(mode==='pause'||mode==='countdown'){view(.01);renderer.render(world,camera)}});
 requestAnimationFrame(tick);

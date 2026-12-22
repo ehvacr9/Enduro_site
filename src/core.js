@@ -27,10 +27,7 @@ const icons={
 };
 const icon=n=>'<svg viewBox="0 0 24 24" aria-hidden="true"><path d="'+icons[n]+'"/></svg>';
 document.querySelectorAll('[data-icon]').forEach(e=>e.outerHTML=icon(e.dataset.icon));
-const PI=Math.PI,TAU=2*PI,{sin,cos,atan2,abs,sqrt,exp,hypot,min,max,floor,round,pow}=Math,
- clamp=(v,a=0,b=1)=>min(b,max(a,v)),mix=(a,b,k)=>a+(b-a)*k,smooth=(a,b,x)=>{let f=clamp((x-a)/(b-a));return f*f*(3-2*f)},
- approach=(v,t,k,h)=>mix(v,t,1-exp(-k*h)),delta=a=>atan2(sin(a),cos(a)),
- V=(x=0,y=0,z=0)=>new T.Vector3(x,y,z),C=c=>new T.Color(c),pad=n=>('0'+n).slice(-2),key=i=>String(i).padStart(2,'0');
+const V=(x=0,y=0,z=0)=>new T.Vector3(x,y,z),C=c=>new T.Color(c),pad=n=>('0'+n).slice(-2),key=i=>String(i).padStart(2,'0');
 let seed=153;
 function rand(){seed=(Math.imul(seed,1664525)+1013904223)>>>0;return seed/4294967296}
 const range=(a,b)=>mix(a,b,rand()),pick=a=>a[floor(rand()*a.length)];

@@ -1,0 +1,270 @@
+const line=tracks[0].list,marks=tracks[0].pins,total=tracks[0].to;
+function roadID(s){return clamp(floor(s/STRIDE),0,tracks.length-1)}
+function at(s){
+ let tr=tracks[roadID(s)],pts=tr.list; s=clamp(s,tr.from,tr.to);let a=0,b=pts.length-1;
+ while(a+1<b){let j=(a+b)>>1;if(pts[j].s<=s)a=j;else b=j}
+ let q=pts[a],k=s-q.s;
+ return {x:q.x+q.fx*k,y:q.y+q.rise*k,z:q.z+q.fz*k,s,fx:q.fx,fz:q.fz,heading:atan2(q.fx,-q.fz)}
+}
+function offset(p,d){return [p.x-p.fz*d,p.z+p.fx*d]}
+function nearest(x,z,localOnly=false){
+ let best=Infinity,s=0,d=0,y=0,head=0,idx=grid.get(cellKey(x,z));
+ function test(list){
+  for(let q of list){
+   let a=x-q.x,b=z-q.z,t=clamp(a*q.fx+b*q.fz,0,q.size),r=(a-q.fx*t)**2+(b-q.fz*t)**2;
+   if(r<best){best=r;s=q.s+t;d=-a*q.fz+b*q.fx;y=q.y+q.rise*t;head=atan2(q.fx,-q.fz)}
+  }
+ }
+ if(idx)test(idx);
+ if(!localOnly&&best>110)test(allLinks);
+ return {s,d,y,head,dist:sqrt(best)}
+}
+function span(i,t){return mix(tracks[i].from,tracks[i].to,t)}
+function fieldName(s){
+ let id=roadID(s);
+ if(id===11&&s>=tracks[11].pins[16]&&s<tracks[11].to-27)return s<tracks[11].pins[23]?'電塔底空地':'龜兔坡底・回竹林';
+ if(id===12&&s<tracks[12].pins[2])return '竹林坡休息區';
+ if(id===13&&s>=tracks[13].pins[9]||id===14&&s<tracks[14].pins[3])return '阿華坡';
+ if(id===3&&s>=tracks[3].pins[7])return '鬼爪 XC';
+ if(id===4)return '逃生坡';
+ if(id===11&&s>=tracks[11].to-27)return '竹林坡休息區';
+ if(id===0&&s>=pin.south&&s<marks[35])return '西稜・山腰彎';
+ if(id===1&&s>tracks[1].pins[8]&&s<tracks[1].pins[11])return '竹林坡';
+ if(id)return roadNames[id];
+ if(s>pin.fork&&s<marks[28])return '右線 XC-1';
+ if(s>=marks[28]&&s<pin.south)return '右線 XC-2';
+ if(s>=pin.crown&&s<marks[88])return '鬼爪 XC・回大電塔';
+ if(s>=pin.turn&&s<marks[114])return '東側迴圈';
+ if(s>=marks[114]&&s<marks[118]){
+  if(s<marks[115]-3)return '兒童坡・下切';
+  if(s<marks[115]+3)return '兒童坡・橫徑';
+  if(s<marks[116])return '兒童坡・直上';
+  if(s<marks[117]+1)return '兒童坡・坡頂左彎';
+  return '兒童坡・林緣單轍'
+ }
+ if(s>=marks[118])return '停車場・終點';
+ if(s>=marks[88]&&s<marks[90]+4)return '主線大電塔';
+ if(s>=marks[63]&&s<=marks[68]+2&&glassLane(s)<.42)return s>=marks[68]-17?'電塔下坡入口':'龜兔坡頂・林徑';
+ if(s>marks[68]+2&&s<pin.crown)return '稜線保線路';
+ if(s>=marks[58]&&s<marks[60])return '萊爾富上坡';
+ if(glassLane(s)>.42)return '溫室旁草徑';
+ if(s>=marks[60]&&s<marks[61])return '右岸・直通線';
+ if(s>=marks[61]&&s<marks[63])return '龜兔坡';
+ if(abs(s-marks[54])<11)return '竹林坡休息區';
+ if(s>pin.split&&s<pin.base)return '萊爾富・谷底';
+ return names[segment(s)]
+}
+
+
+const pin=Object.fromEntries(Object.entries(pinsByName).map(([k,v])=>[k,marks[v]]));
+const gates=[marks[1],pin.fork,pin.join,pin.south,pin.base,pin.crown,pin.turn,marks.at(-2)],start=gates[0],finish=gates.at(-1),length=finish-start,
+ names=['停車場・林道入口','右線 XC-1','右線 XC-2','萊爾富下坡','萊爾富上坡','電塔林徑・泥濘低窪','終點區'],
+ hints=['沿三角錐進入林道','靠右入林，留意碎石','稜線窄彎，提早收油','重心後移，留意沖溝','沿保線路上坡，保持油門','留意積水與車轍','穿越旗門返回停車場'];
+function segment(s){let i=0;while(i<6&&s>=gates[i+1])i++;return i}
+// 塔下空地對照現地照片，塔心依圖資。
+const landings=[4,8,9,10,15,21,22].map(i=>towerXY[i]);
+function towerPad(x,z){
+ let d=300;
+ for(let j=0;j<landings.length;j++){
+  let dx=x-landings[j][0],dz=z-landings[j][1];
+  d=min(d,.94*dx*dx+1.07*dz*dz+.19*dx*dz)
+ }
+ return 1-smooth(54,144,d)
+}
+// 稜線轉平後的草徑。保留原有定位點和路線里程，改變橫截面及路肩。
+function glassLane(s){return s<marks[65]-11||s>marks[67]+11?0:patchZone(s,marks[65]-3,marks[67]+3,8)}
+function fan(s){return s<marks[60]||s>marks[63]?0:max(patchZone(s,marks[61]-9,marks[61]+3,4),patchZone(s,marks[62]-4,marks[62]+7,3))}
+function gorge(s){return s<marks[4]||s>marks[72]?0:max(patchZone(s,marks[7]+4,marks[9],8),patchZone(s,marks[24],marks[27]-12,8),patchZone(s,marks[67]+10,marks[69],8))}
+function kidsFace(s){return patchZone(s,marks[115]+3,marks[116]-1,2.5)}
+function single(s){
+ if(s>=marks[114]&&s<=marks[118]+3)return .92-.32*patchZone(s,marks[116]+3,marks[117],3);
+ let id=roadID(s);
+ if(id>=9)return filmingRoads[id-9][1];
+ return id?([0,.8,.81,.66,1,.82,.18,.94,.96][id]):max(glassLane(s),gorge(s),
+  smooth(start+26,start+57,s)*(1-smooth(pin.south-28,pin.south+22,s)),
+  smooth(marks[59]-6,marks[59]+2,s)*(1-smooth(marks[63],marks[63]+13,s)),
+  .98*smooth(pin.south-28,pin.south+22,s)*(1-smooth(pin.split-30,pin.split+12,s)),
+  smooth(pin.east-20,pin.east+25,s)*(1-smooth(finish-64,finish-36,s)))
+}
+function width(s){
+ let r=roadID(s);
+ if(r>=9){
+  const tr=tracks[r],u=tr.pins;
+  let w=filmingRoads[r-9][0]+.092*sin(s*.17);
+  if(r===9)w+=1.03*(1-smooth(tr.from,tr.from+20,s));
+  if(r===10)w+=1.02*patchZone(s,u[12],u[14],7)+.38*patchZone(s,u[7],u[9],4);
+  if(r===11)w+=2.1*smooth(tr.to-14,tr.to,s)+3.55*patchZone(s,u[17],u[19],10)-.58*smooth(u[20],u[21],s)+.56*patchZone(s,u[1],u[4],9);
+  if(r===15)w+=2.13*patchZone(s,u[2],u[4],10)+.63*smooth(u[8],u[10],s);
+  if(r===12)w+=2.21*(1-smooth(u[0],u[1]+1,s));
+  if(r===14)w+=.53*patchZone(s,u[1],u[4],5);
+  if(r===13)w+=2.6*(1-smooth(0,12,s-tr.from))+.63*patchZone(s,u[9],u[14],6);
+  return w
+ }
+ if(!r&&s>=marks[114]&&s<finish+1){
+  const base=1.19+.075*sin(.63*s);
+  return base+.81*(1-smooth(marks[114]+1,marks[114]+7,s))+
+   .75*patchZone(s,marks[115]-3,marks[115]+3,2.9)+1.07*patchZone(s,marks[116]+1,marks[117],3.8)-
+   .42*patchZone(s,marks[117]+4,marks[118]-2,2.8)+3.25*smooth(marks[118]-1,marks[118]+5,s)
+ }
+ if(roadID(s)===4&&s<tracks[4].from+76)return 1.04+2.94*(1-smooth(6,24,s-tracks[4].from))+.65*(1-smooth(47,76,s-tracks[4].from));
+ if(roadID(s))return [0,1.12,1.12,1.29,1.03,1.14,1.65,.91,.91][roadID(s)]+.092*sin(s*.17);
+ return 1.73+.15*sin(s*.083)+.079*sin(s*.155)+3.3*(1-smooth(start+7,start+30,s))
+  -.79*single(s)+.61*patchZone(s,pin.fork-3,pin.fork+3,5)+2.83*patchZone(s,pin.ridge-5,pin.ridge+5,11)+1.69*patchZone(s,pin.east-3,pin.east+8,9)+.92*smooth(marks[114]-7,marks[114],s)+.63*patchZone(s,marks[28],marks[30],6)+.46*patchZone(s,pin.drop-6,pin.drop+4,5)-.15*gorge(s)-.21*glassLane(s)+.77*fan(s)+.54*smooth(pin.split,pin.split+22,s)*(1-smooth(pin.base-17,pin.base+12,s))
+  +2.42*smooth(finish-13,finish-4,s)+1.86*patchZone(s,marks[54]-5,marks[54]+5,5)+.66*patchZone(s,marks[58]-3,marks[59]+4,6)
+}
+const after=(a,t)=>mix(gates[a],gates[a+1],t),
+ stones=[[tracks[9].pins[8],tracks[9].pins[10]],[tracks[13].pins[11],tracks[13].pins[13]],[tracks[14].pins[1],tracks[14].pins[2]],[after(1,.32),after(1,.55)],[after(3,.35),after(3,.65)],[marks[61]-9,marks[61]+5],[marks[62]-8,marks[62]+10],[after(4,.23),marks[64]+16],[after(6,.25),after(6,.48)]],
+ pools=[[after(1,.76),.48,5.2,1.28],[after(3,.96),0,4,1.8],[after(5,.18),-.35,5.2,1.82],[after(5,.31),.63,6.1,1.57],[after(5,.54),-.18,7.2,2.32],[after(5,.73),.19,5.9,2.13]],
+ roots=[[tracks[14].pins[2]+4,.39],[tracks[10].pins[12],-.32],[after(1,.26),.35],[after(2,.13),-.32],[after(2,.4),.37],[after(2,.43),-.29],[after(2,.81),.23],[after(3,.23),.42],[after(4,.13),-.49],[after(4,.55),.31],[after(4,.65),-.28]],
+ bumps=[[after(1,.19),.65],[after(1,.65),1.04],[after(2,.61),.54],[after(3,.29),.41],[after(4,.73),.83],[after(5,.84),.7],[after(6,.18),.72]];
+function water(s,d){for(let [c,x,l,r] of pools)if(abs(s-c)<l&&((s-c)/l)**2+((d-x)/r)**2<1)return true;return false}
+function gravel(s){return stones.some(([a,b])=>s>a&&s<b)}
+function rootDist(s,d){let r=10;for(let [c,k] of roots)if(abs(s-c)<3)r=min(r,abs(s-c-k*d-.11*sin(d*3)));return r}
+// 讓胎痕、泥濘阻力和地面的凹槽遵循同一條線。
+function rutOffset(s){return .14*sin(s*.19)+.068*sin(.49*s+.7)+.045*sin(.081*s)}
+function gauge(s){return .64*max(0,1-single(s)*1.17)}
+function grooveDistance(s,d){return abs(abs(d-rutOffset(s))-gauge(s))}
+function patchZone(s,a,b,fade){return smooth(a-fade,a+fade,s)*(1-smooth(b-fade,b+fade,s))}
+function trailCover(s){
+ if(s>=marks[114]&&s<=marks[118]+4)return .53+.46*patchZone(s,marks[117]+1,marks[118],3);
+ let id=roadID(s);
+ if(id>=9)return filmingRoads[id-9][2];
+ if(id)return [0,.81,.34,.59,.91,.48,.06,.46,.51][id];
+ return max(patchZone(s,marks[4],marks[20],14)*.92,patchZone(s,marks[22],marks[37],12),
+  patchZone(s,marks[44],marks[47],8)*.62,patchZone(s,marks[60],marks[61],6),
+  patchZone(s,marks[64],marks[70],7)*.77,patchZone(s,marks[80],marks[87],8)*.81,
+  patchZone(s,marks[92],marks[109],6)*.73)
+}
+function leafSlope(s){
+ if(s>=marks[114]&&s<=marks[118]+3)return .77-.41*patchZone(s,marks[117]+2,marks[118]+2,2);
+ if(roadID(s)>=9)return filmingRoads[roadID(s)-9][3];
+ if(roadID(s))return roadID(s)===6||roadID(s)===8?.88:roadID(s)===7?.69:.09;
+ return max(patchZone(s,marks[37],marks[44],9),patchZone(s,marks[56],marks[60],6),
+  patchZone(s,marks[61],marks[64],5)*.89,patchZone(s,marks[70],pin.crown,10)*.71)
+}
+function cutStrength(s){
+ if(s>=marks[114]&&s<=marks[118]+2)return .16+.61*kidsFace(s)+.25*patchZone(s,marks[117],marks[118],3);
+ if(roadID(s)>=9)return filmingRoads[roadID(s)-9][4];
+ if(roadID(s)===8)return .94;
+ if(roadID(s)===4)return .7;
+ return max(patchZone(s,marks[6],marks[11],9)*.78,patchZone(s,marks[26],marks[30],10)*.88,
+  patchZone(s,marks[38],marks[45],10),patchZone(s,marks[59],marks[64],5)*.88)
+}
+function hill(s,d,y){
+ let edge=abs(d)-width(s),t=roadID(s)?1:smooth(start+10,start+38,s)*(1-smooth(finish-40,finish-2,s));
+ let rut=grooveDistance(s,d),cut=cutStrength(s);
+ let h=.066*sin(s*.48)+.046*sin(.97*s+.35*d)+.027*sin(1.86*s+1.5*d)-(.035+.116*cut)*exp(-rut*rut*7.6);
+ if(gravel(s))h+=.046*sin(4*s+d)*cos(3.2*d);
+ if(s>marks[61]&&s<marks[62]){
+  const g=patchZone(s,marks[61]+7,marks[62]-5,4);
+  const r=d-.27*sin(s*.31)-.23;
+  h+=g*(.088*smooth(.3,.93,abs(r))-.084*exp(-10*r*r))
+ }
+ if(s>marks[115]&&s<marks[116]){
+  // 沖刷的主轍和坡肩土唇，不以跳台代替爬坡。
+  h+=kidsFace(s)*(.105*smooth(.43,1.3,abs(d))-.057*exp(-rut*rut*9))+
+     .076*exp(-((s-marks[116]+1.6)**2)/.99)
+ }
+ if(glassLane(s)>0)h*=1-.64*glassLane(s);
+ // 木質障礙物以獨立截面覆蓋地形，由輪胎接觸函式取樣。
+ for(let [c,k] of bumps)if(abs(s-c)<4.6)h+=k*(.5+.5*cos((s-c)*PI/4.6));
+ for(let [c,x,l,r] of pools)if(abs(s-c)<l+.8){
+  let a=((s-c)/l)**2+((d-x)/r)**2;h-=.145*(1-smooth(.15,1.15,a))
+ }
+ h+=d*.032*sin(s*.127);
+ const wash=mix(sin(s*.044)*.31+.14*sin(.28*s),rutOffset(s),cut);
+ h-=(.052+.07*smooth(.2,.8,sin(s*.095)))*smooth(.10,.29,abs(grade(s)))*exp(-((d-wash)**2)*8);
+ let bank=max(edge,0),side=Math.sign(d),slant=.22+.26*sin(s*.027+side*1.4)+.18*sin(s*.072+side);
+ // 斜切山腰，坡上側收進土壁，外側留較低路肩。
+ let profile=sin(s*.042+1.64)+.36*cos(s*.17);
+ if(s>marks[25]&&s<marks[28])profile=mix(profile,1,patchZone(s,marks[26]-4,marks[27]+10,6));
+ if(roadID(s)===9)profile=mix(-.8,1,smooth(span(9,.24),span(9,.34),s));
+ if(roadID(s)===10)profile=.86;
+ let uphill=smooth(-.43,.43,profile*side);
+ if(s>marks[25]&&s<marks[28]&&side>0)h+=.72*patchZone(s,marks[26]-4,marks[27]+10,5)*smooth(.02,1.46,edge);
+ h+=cut*((.74*uphill-.21)*smooth(-.19,1.7,edge)+.095*smooth(-.62,.21,edge))*(.91+.09*cos(s*1.72));
+ h+=min(4.9,bank)*slant+min(bank,1.6)*(.095*sin(s*1.17+d)+.13*cos(s*.46));
+ return y+t*h
+}
+// 林徑碎岩集中在坡腳，裸根在陡面與繞樹線交會。
+roots.push([marks[27]+6.3,.23],[marks[27]+10.9,-.37],[marks[40]+7.7,.41],
+ [marks[59]+11.5,-.33],[marks[61]+14,.49],[marks[61]+18.3,-.25],[marks[61]+34.1,.34],
+ [span(8,.35),.36],[span(8,.52),-.23],[span(8,.72),.31],[span(7,.39),.36]);
+stones.push([marks[28]-9,marks[28]+13],[span(5,.56),span(5,.85)],[span(2,.42),span(2,.89)],[span(3,.3),span(3,.48)],[span(4,.29),span(4,.44)]);
+pools.push([span(1,.4),.1,4.1,1.31],[span(2,.665),0,4.5,1.42],[span(4,.32),.31,4.1,1.39]);
+roots.push([span(5,.36),-.38],[span(5,.66),.38],[span(1,.455),.38],[span(1,.62),-.4],[span(3,.29),.28],[span(3,.37),-.33],[span(3,.52),.3]);
+bumps.push([span(1,.3),.63],[span(2,.29),.39],[span(3,.63),.47],[span(4,.71),.81]);
+stones.push([span(17,.35),span(17,.5)],[span(19,.74),span(19,.8)],[span(23,.66),span(23,.81)]);
+roots.push([span(17,.42),-.26],[span(18,.19),.38],[span(19,.12),-.34],[span(20,.66),.22],[span(21,.39),.44],[span(22,.18),-.28],[span(24,.45),-.39]);
+pools.push([span(19,.43),.43,3.2,.8],[span(21,.22),-.32,3.6,.98],[span(23,.88),.09,4.3,.84]);
+stones.push([span(11,.12),span(11,.65)],[span(11,.73),span(11,.79)],[span(9,.86),span(9,.93)],[span(13,.68),span(13,.75)]);
+roots.push([span(9,.19),-.42],[span(9,.88),.36],[span(10,.73),.47],[span(11,.47),.28],[span(12,.3),-.29],[span(12,.56),.43],[span(13,.81),-.31],[span(14,.54),.35],[marks[118]-4,.36],[marks[116]-2,-.27]);
+pools.push([span(10,.43),-.22,3.1,.84],[span(11,.745),.65,3.8,.89],[span(12,.21),.16,4.3,.85]);
+// 共用半公尺三角網格，渲染、胎面、樹根及相機使用同一片三角形。
+const side=32,cols=34,rows=48,X0=-672,Z0=-96,N=cols*side*2+1,M=rows*side*2+1,size=N*M;
+let H,S,D,worldBuilt=false;
+function getHeight(x,z){
+ let u=clamp((x-X0)*2,0,N-1.001),v=clamp((z-Z0)*2,0,M-1.001),i=floor(u),j=floor(v),k=i+j*N;
+ u-=i;v-=j;
+ return u+v<1?H[k]*(1-u-v)+H[k+1]*u+H[k+N]*v:H[k+1+N]*(u+v-1)+H[k+N]*(1-u)+H[k+1]*(1-v)
+}
+function xyz(s,d,h=0){let q=at(s),[x,z]=offset(q,d);return [x,getHeight(x,z)+h,z]}
+function grade(s){let r=tracks[roadID(s)];return (at(min(r.to,s+2)).y-at(max(r.from,s-2)).y)*.25}
+// 路口間以公尺計，稜線和溪谷由同一份高程資料驅動。
+function buildField(report=()=>{}){
+ if(worldBuilt)return;
+ H=new Float32Array(size);S=new Float32Array(size);D=new Float32Array(size);
+ D.fill(1000);
+ for(let j=0;j<M;j+=8)for(let i=0;i<N;i+=8){
+  let x=X0+i*.5,z=Z0+j*.5;
+  H[i+j*N]=terrainDatum(x,z)+.22*sin(x*.18+z*.055)+.18*cos(z*.29)+.12*sin((x-z)*.4)
+ }
+ for(let j=0;j<M;j++)for(let i=0;i<N;i++){
+  let k=i+j*N,lo=(i&~7)+(j&~7)*N,t=(i%8)/8,u=(j%8)/8;
+  if(t||u){
+   let a=lo+(t?8:0),b=lo+(u?8*N:0);
+   H[k]=mix(mix(H[lo],H[a],t),mix(H[b],H[b+a-lo],t),u)
+  }
+ }
+ // 只沿實際道路走廊計算細部車轍與路基，路口以平滑加權接合。
+ let sd=new Float32Array(size),ls=new Float32Array(size),blend=new Float32Array(size),acc=new Float32Array(size);
+ sd.fill(200);
+ for(let tr of tracks){
+  report(10+round(30*tr.id/tracks.length));
+  let touched=[];
+  for(let q of tr.list){
+   if(!q.size)continue;
+   let ix=round((q.x-X0)*2),iz=round((q.z-Z0)*2);
+   for(let j=iz-23;j<=iz+23;j++){
+    let dz=Z0+j*.5-q.z;
+    for(let i=ix-23;i<=ix+23;i++){
+     let k=j*N+i,dx=X0+i*.5-q.x;
+     if(dx*dx+dz*dz>sd[k]+5)continue;
+     let r=clamp(dx*q.fx+dz*q.fz,0,q.size);
+     let d=(dx-q.fx*r)**2+(dz-q.fz*r)**2;
+     if(d<110&&d<sd[k]){if(sd[k]===200)touched.push(k);sd[k]=d;ls[k]=q.s+r}
+    }
+   }
+  }
+  for(let k of touched){
+   let s=ls[k],q=at(s),dist=sqrt(sd[k]),x=X0+(k%N)*.5,z=Z0+floor(k/N)*.5,d=(x-q.x)*-q.fz+(z-q.z)*q.fx;
+   let w=(1-smooth(6,10.48,dist))/(.48+sd[k])**1.37;
+   acc[k]+=hill(s,d,q.y)*w;blend[k]+=w;
+   if(dist<D[k]){D[k]=dist;S[k]=s}
+   sd[k]=200
+  }
+ }
+ // Reuse the scratch array to cache smoothing eligibility for all passes.
+ report(42);
+ for(let i=0;i<size;i++)if(D[i]<11){
+  const w=width(S[i]);
+  if(blend[i]>0)H[i]=mix(acc[i]/blend[i],H[i],smooth(.14,7.2,D[i]-w));
+  ls[i]=D[i]>w-.02?1:0
+ }else ls[i]=0;
+ for(let n=0;n<3;n++){
+  sd.set(H);
+  for(let k=N+1;k<size-N-1;k++)if(ls[k])
+   H[k]=.42*sd[k]+.145*(sd[k-1]+sd[k+1]+sd[k-N]+sd[k+N])
+ }
+ worldBuilt=true
+}

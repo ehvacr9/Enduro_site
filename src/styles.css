@@ -611,3 +611,13 @@ body:has(#menu.wheelMode:not([hidden])) #scene{background:radial-gradient(ellips
  .choice img{width:104%;left:-2%;height:60%}
 }
 @media(min-width:1581px){#list{gap:.5vw}.choice:nth-child(8) b{font-size:clamp(10px,.76vw,16px)}}
+
+#quality{font:inherit;font-size:14px;font-weight:800;color:#fff9e7;background:#172828eb;border:1px solid #fff4;border-radius:10px;padding:0 9px;height:38px;cursor:pointer}
+#fps{display:block;color:#a3edbc;font:700 14px/1.5 Consolas,monospace;font-variant-numeric:tabular-nums}
+@media(max-width:1050px),(max-height:650px){#quality{height:30px;font-size:12px;padding:0 3px}}
+@media(max-width:670px){#quality{position:absolute;right:0;top:calc(100% + 5px)}}
+
+#countdown{position:fixed;inset:0;z-index:4;pointer-events:none;display:grid;place-items:center;background:radial-gradient(circle,#07151542,transparent 60%)}
+#countValue{display:grid;place-items:center;width:1.65em;aspect-ratio:1;border:.047em solid var(--fire);border-radius:50%;background:#102223cc;color:var(--milk);font:900 clamp(60px,15vmin,154px)/1 var(--num);box-shadow:0 .08em .35em #0005;transform:skewX(-5deg)}
+#countdown.go{background:none}
+#countdown.go #countValue{border-color:#a4fbc5;color:#a4fbc5;letter-spacing:-.04em;width:2.05em}

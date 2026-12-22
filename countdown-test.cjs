@@ -1,0 +1,45 @@
+﻿const {chromium}=require('playwright');
+const assert=require('node:assert/strict');
+const {pathToFileURL}=require('node:url');
+(async()=>{
+ const browser=await chromium.launch({channel:'chrome',args:['--enable-unsafe-swiftshader']});
+ try{
+  const page=await browser.newPage();
+  page.setDefaultTimeout(120000);
+  const errors=[];
+  page.on('pageerror',e=>errors.push(e.message));
+  await page.addInitScript(()=>{
+   window.cues=[];window.beats=[];
+   const start=OscillatorNode.prototype.start;
+   OscillatorNode.prototype.start=function(...args){
+    if(this.frequency.value===620||this.frequency.value===1040)cues.push([this.frequency.value,this.context.state,performance.now()]);
+    return start.apply(this,args)
+   };
+   document.addEventListener('DOMContentLoaded',()=>{
+    const el=document.getElementById('countValue');
+    new MutationObserver(()=>beats.push([el.textContent,performance.now(),document.getElementById('hud').hidden])).observe(el,{childList:true});
+   })
+  });
+  await page.goto(pathToFileURL('dist/index.html').href);
+  await page.waitForSelector('#loader',{state:'hidden'});
+  for(const mute of [false,true]){
+   if(mute)await page.click('#menu .sound');
+   await page.evaluate(()=>{beats.length=cues.length=0});
+   await page.click('#start');
+   await page.waitForSelector('#countdown');
+   await page.keyboard.press('w');
+   await page.waitForSelector('#hud');
+   await page.waitForSelector('#countdown',{state:'hidden'});
+   const data=await page.evaluate(()=>({beats,cues,clock:document.getElementById('clock').textContent}));
+   console.log(data);
+   assert.deepEqual(data.beats.map(b=>b[0]),['3','2','1','GO']);
+   assert.deepEqual(data.beats.map(b=>b[2]),[true,true,true,false]);
+   assert.deepEqual(data.cues.map(c=>c[0]),mute?[]:[620,620,620,1040]);
+   assert.ok(data.cues.every((c,i)=>c[1]==='running'&&Math.abs(c[2]-data.beats[i][1])<100));
+   assert.ok(data.beats.slice(1).every((b,i)=>b[1]-data.beats[i][1]>900));
+   assert.match(data.clock,/^[0:.]+$/);
+   await page.click('#home');
+  }
+  assert.deepEqual(errors,[]);
+ }finally{await browser.close()}
+})();

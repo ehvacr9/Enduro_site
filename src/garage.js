@@ -99,19 +99,24 @@ function backdrop(w,h){
 let gShadow=group(garage);
 shadow(gShadow,-.09,.07,1.08,2.8,.66);shadow(gShadow,-.35,.12,.95,2.5,.33);
 let contact=[-1,1].map(s=>shadow(gShadow,0,.73*s,.34,.68,.98));
+// Preview images are captured from the original garage camera.
 function thumbnails(){
- $('list').style.setProperty('--bike-count',bikes.length);
- renderer.setSize(420,230,false);renderer.setPixelRatio(1);
- const preview=new T.OrthographicCamera(-1.36,1.36,.75,-.75,.01,25);preview.position.set(6,1.35,-1.5);preview.lookAt(0,.637,0);
- gShadow.visible=false;
+ const list=$('list');
+ list.style.setProperty('--bike-count',bikes.length);
  bikes.forEach((spec,i)=>{
-  const m=makeBike(i);models.push(m);garage.add(m.root);renderer.render(garage,preview);
-  let el=document.createElement('button');el.className='choice';
-  el.innerHTML='<img draggable="false" alt="" src="'+renderer.domElement.toDataURL()+'"><small>'+spec.make.toUpperCase()+'</small><b>'+(i===12?'390 ADV':spec.name)+'</b>';
+  const el=document.createElement('button');el.className='choice';
+  el.innerHTML='<img draggable="false" alt="" decoding="async" src="previews/'+i+'.webp"><small>'+spec.make.toUpperCase()+'</small><b>'+(i===12?'390 ADV':spec.name)+'</b>';
   if(i===12)el.title='KTM 390 Adventure SW · 2024';
-  el.onclick=()=>choose(i);$('list').append(el);garage.remove(m.root);makeRider(m,i);paintMud(m,i);m.rider.torso.visible=m.rider.limbs.visible=false
+  el.onclick=()=>choose(i);list.append(el)
  });
- gShadow.visible=true
+}
+function garageBike(i){
+ if(models[i])return models[i];
+ const m=makeBike(i);
+ makeRider(m,i);paintMud(m,i);
+ m.rider.torso.visible=m.rider.limbs.visible=false;
+ models[i]=m;
+ return m
 }
 let cockpitView=false,inspectZoom=1;
 const benchView=new T.PerspectiveCamera(40,1,.02,12);
@@ -147,8 +152,8 @@ function motorLabel(){
 }
 function choose(i){
  if(mode!=='garage')return;
- let old=models[selected];resetHardware(old);old.root.removeFromParent();
- selected=(i+bikes.length)%bikes.length;b=bikes[selected];let m=models[selected];
+ const old=models[selected];if(old){resetHardware(old);old.root.removeFromParent()}
+ selected=(i+bikes.length)%bikes.length;b=bikes[selected];const m=garageBike(selected);
  m.root.position.set(0,0,0);m.root.rotation.set(0,0,0);
  if(mirrorOwner===m.instruments)mirrorOwner=null;setGlass(m.instruments,false);benchMeter(m);inspectZoom=1;
  m.optics.lens.color.set(0xfff3d0);illuminateAft(m.tail,false,false);m.headGlare.visible=m.tailGlare.visible=false;if(m.auxLamp)m.auxLamp.visible=false;
@@ -178,7 +183,9 @@ function resize(){
   backdrop(previewW,previewH)
  }
  pixel=min(devicePixelRatio,1.7,sqrt(2450000/(W*H)));
- renderer.setPixelRatio(pixel);renderer.setSize(W,H,false);camera.aspect=W/H;camera.updateProjectionMatrix()
+ const riding=mode==='ride'||mode==='pause'||mode==='loading'||mode==='countdown'||mode==='fly';
+ renderer.setDrawingBufferSize(W,H,pixel*(riding?quality.scale:1));
+ camera.aspect=W/H;camera.updateProjectionMatrix()
 }
 function displayGarage(dt){
  $('menu').classList.toggle('detail',focusZoom>1.45);

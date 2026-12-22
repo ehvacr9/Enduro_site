@@ -12,7 +12,7 @@
 | 車身、車輪、避震與儀表 | src/model/ | 部件動畫、第一人稱及車庫特寫 |
 | 車庫與規格表 | src/garage.js、src/specs.js | 切換車款、試聽及規格視窗 |
 | 聲音 | src/data/voices.js、src/audio.js | 使用相同車款代號，檢查怠速與加速 |
-| 地形與路線 | src/data/terrain.js、src/terrain.js、src/scenery.js、src/navigation.js | 高度場、道路、旗門與沿線物件 |
+| 地形與路線 | src/data/terrain.js、src/routes.js、src/field.js、src/terrain.js、src/regions.js、src/scenery.js、src/navigation.js | 高度場、道路、旗門與沿線物件 |
 | 行前地圖、飛行與即時地圖 | src/planner.js、src/flight.js、src/map.js | 取消與確認選路、視角和朝向 |
 | 騎乘與環境 | src/physics.js、src/camera.js、src/weather.js | 固定步長 1/120 秒，檢查乾濕路面及鏡頭 |
 | 操作說明 | src/help.js、docs/guide.md | 快捷鍵改動時同步更新兩處 |
@@ -28,7 +28,7 @@ node build.mjs
 
 第一步比對車款代號、聲音、扭力曲線、齒比與地形格網。第二步依 [order.json](../src/order.json) 順序檢查各檔語法，組裝到同一個 game(T) 函式內，再檢查整體語法。車款、地形與音色資料分別由工廠函式提供。其餘功能檔仍共用遊戲作用域，新增頂層變數時要避免重名。新檔必須在清單中加入一次，初始化運算依賴的資料需先建立。
 
-輸出為 dist/index.html、styles.css、three.min.js 與 game.js。直接開啟 dist/index.html 預覽。修改原始碼後要重新建置。dist 由 Git 忽略，請勿直接編輯。Three.js 隨站點提供，遊戲啟動無須 CDN，外部文件與參考影片仍需網路。
+輸出為 dist/index.html、styles.css、three.min.js、game.js 與 previews/。直接開啟 dist/index.html 預覽。修改原始碼後要重新建置。dist 由 Git 忽略，請勿直接編輯。Three.js 隨站點提供，遊戲啟動無須 CDN，外部文件與參考影片仍需網路。
 
 ## 範例：調整一台車的扭力
 
@@ -54,3 +54,29 @@ node smoke.cjs
 3. 查看 [Deploy to GitHub Pages](https://github.com/ehvacr9/Enduro_site/actions/workflows/pages.yml)。工作流程用 Node.js 22 檢查並建置，僅發布 dist。Markdown 文件在 GitHub 閱讀，可從遊戲操作說明開啟。
 4. 部署成功後開啟[正式網站](https://ehvacr9.github.io/Enduro_site/)，確認本次變更。若仍看到舊版，可用 Ctrl + F5 重新載入。
 5. 若新版本異常，先查失敗步驟。需要回復時，在 History 對有問題的提交選 Revert changes in commit，檢查後再推送。這會建立回復提交並重新部署。
+
+## 效能與車款縮圖
+
+車庫從 previews 載入 WebP 縮圖，第一次選取車款才建立 3D 模型。同一頁再次選取會沿用模型。修改車身外觀、塗裝或車款順序後，請使用上節的 Chrome 和 Playwright 重新產生縮圖，並一起提交 previews。
+
+```sh
+node build.mjs
+node capture-previews.cjs
+node build.mjs
+node measure.cjs
+```
+
+measure.cjs 使用 1280 × 720 的無頭 Chrome，記錄車庫與起跑準備時間（毫秒）、騎乘頭兩幀的間隔，以及略過前 20 幀後的 100 個更新間隔。ms 依序顯示中位數、第 95 百分位與最大值。fps 為動畫回呼的平均頻率。若要比較其他版本，可在命令後附上該版本的本機 index.html 路徑。建議同一台電腦、同一視窗尺寸分次執行，避免同時跑兩個測試。實際遊玩結果會受 GPU、背景負載和天氣影響。
+
+## 分區、畫質和版本
+
+版本號來自根目錄 VERSION，格式為 0.0.x。發布時遞增末位，更新 README 與玩家指南後重建。建置會將版本寫入頁面標題與車庫。
+
+- build.mjs 將 math、datum、field 合成 Web Worker 程式並內嵌於 game.js。車庫開啟後，Worker 接收路徑資料，算出全圖高度、最近路段里程與距離，再以可轉移緩衝區送回。若 Worker 無法啟動，改由主執行緒計算。
+- regions.js 管理 32 公尺地塊與最長 34 公尺的路段。距分區邊界 132 公尺內排入佇列，超過 184 公尺後移除模型與碰撞索引。飛行時保留騎士附近的區域。車轍深度改變會讓舊網格失效。全圖高程、固定地標、道路導航及飛行遠景另行保留。
+- quality.js 提供三種固定畫質，控制繪圖比例、陰影與小型植被顯示距離。物理仍以每秒 120 步計算，小地圖最多每秒更新 30 次。
+- 安裝上述測試工具後執行 `node regions-test.cjs`，檢查背景運算、三種解析度、FPS、飛行與遠距離往返後的分區及碰撞資料回收。
+
+## 起跑倒數
+
+起點完成繪製後進入 countdown 狀態，逐秒顯示 3、2、1，再切換到 ride 並顯示 GO。倒數不執行騎乘物理或累加成績。提示音使用 Web Audio 合成，遵循遊戲靜音設定。建置後執行 `node countdown-test.cjs` 可檢查一般與靜音起跑、提示音與畫面同步，以及倒數期間的計時。
