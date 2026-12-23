@@ -4,8 +4,10 @@ function tipOver(message,direction,kind='impact',grip=.72){
  if(p.crash||p.recovery)return;
  const side=Math.sign(direction)||1,front=kind==='front',rear=kind==='rear';
  const speed=min(p.v,hypot(p.vx,p.vz)),angle=p.heading-p.slip;
- p.crash={kind,side,age:0,down:0,grip,omega:clamp(p.rollRate*side,-.2,2)+(kind==='tip'?.48:1.36),
-  yaw:side*(rear?1.45:front?-.58:.13)*smooth(1,7,speed),grounded:false};
+ const rearSlip=clamp(p.spinLoss+.72*abs(p.slip)),load=clamp(.75*p.brakeSlip+.55*p.braking);
+ p.crash={kind,side,age:0,down:0,grip,leg:p.leg,load,rearSlip,
+  omega:clamp(p.rollRate*side,-.2,2)+(kind==='tip'?.38:rear?.63:front?1.56+load*.37:1.36),
+  yaw:side*(rear?1.72+.64*rearSlip:front?-.64-.21*load:0)*smooth(1,7,speed),grounded:false};
  p.fall=1;p.pilot=null;p.leg=p.throttle=p.impulse=p.pitchRate=p.lift=0;
  p.vx=sin(angle)*speed;p.vz=-cos(angle)*speed;p.v=speed;
  p.activeLift=p.rearSliding=p.standing=false;
@@ -18,15 +20,24 @@ function crashStep(h){
  const gx=getHeight(p.x+.5,p.z)-getHeight(p.x-.5,p.z);
  const gz=getHeight(p.x,p.z+.5)-getHeight(p.x,p.z-.5);
  const normal=9.81/sqrt(1+gx*gx+gz*gz);
+ const front=kind==='front',rear=kind==='rear',tip=kind==='tip';
+ // 後輪橫滑時前輪尚有側向力，帶出短暫反打。前輪先滑時則沿原切線向彎外走。
+ const counter=rear?smooth(.075,.21,c.age)*(1-smooth(.23,.46,c.age)):0;
+ const dab=tip?smooth(.015,.15,c.age)*(1-smooth(.23,.41,c.age)):0;
  if(p.v>.025){
   p.vx-=gx*normal*h;p.vz-=gz*normal*h;
+  if(!c.grounded&&p.v>.6&&(front||rear)){
+   const force=(front?-.095*(1-c.grip*.4):.15*counter)*normal*side;
+   p.vx+=cos(p.heading)*force*h;p.vz+=sin(p.heading)*force*h
+  }
   const speed=hypot(p.vx,p.vz);
-  const mu=clamp((c.grounded?.41:.19)+.4*c.grip-.14*wx.mire+.085*p.brush,.25,1.1);
+  const mu=clamp(.11*dab+(c.grounded?.41:.19)+.4*c.grip-.14*wx.mire+.085*p.brush,.25,1.1);
   const fade=max(0,1-(mu*normal+.013*speed*speed)*h/max(speed,.001));
   p.vx*=fade;p.vz*=fade;
   p.x+=p.vx*h;p.z+=p.vz*h
  }else p.vx=p.vz=0;
- p.heading=delta(p.heading+h*c.yaw);c.yaw*=exp(-h*(c.grounded?4.1:1.65));
+ p.heading=delta(p.heading+h*c.yaw);
+ c.yaw*=exp(-h*(c.grounded?4.1:rear?1.2+3.6*counter:1.65));
  p.v=hypot(p.vx,p.vz);
  if(trunkPush())c.yaw*=.25;
  confineRide(h);
@@ -39,7 +50,8 @@ function crashStep(h){
  const bank=clamp(Math.atan((-gx*fz+gz*fx)*side),-.16,.22);
  const stop=1.36-bank,arm=.54+.12*p.stand+.0005*b.mass;
  let roll=p.lean*side;
- c.omega+=h*(normal/arm*sin(clamp(roll+bank,.18,1.56))-.83*c.omega);
+ const support=1-.89*dab-.57*counter;
+ c.omega+=h*(normal/arm*sin(clamp(roll+bank,.18,1.56))*support-(.83+6.8*dab+counter)*c.omega);
  roll+=h*c.omega;
  if(roll>=stop){
   roll=stop;
@@ -51,12 +63,14 @@ function crashStep(h){
   c.omega=c.omega>.6?-.19*c.omega:0
  }
  p.lean=side*roll;
- p.stand=approach(p.stand,0,6.4,h);p.weight=approach(p.weight,kind==='front'?-.48:.05,8,h);
- p.forkTurn=approach(p.forkTurn,side*(kind==='front'?.57:kind==='rear'?-.28:.22),8,h);
+ p.stand=approach(p.stand,0,front?9:5,h);p.weight=approach(p.weight,front?-.54:rear?.32*counter:.05,8,h);
+ p.forkTurn=approach(p.forkTurn,side*(front?.58:rear?-.12-.46*counter:.22+.13*dab),front?14:9,h);
  p.spinSpeed*=exp(-h*5);p.spin+=(p.v+p.spinSpeed)*h/model.rearR;
  p.frontSpin+=p.v*h/model.frontR*(kind==='front'?.18:.82);
  p.rpm=approach(p.rpm,b.idle,7,h);p.kickYaw*=exp(-h*8);
- for(const axis of [b.frontAxis,b.rearAxis])advanceSuspension(p,axis,c.grounded?-.012:0,h);
+ const dive=front?(.036+.023*c.load)*(1-smooth(.08,.27,c.age)):0;
+ advanceSuspension(p,b.frontAxis,c.grounded?-.012:dive,h);
+ advanceSuspension(p,b.rearAxis,c.grounded?-.012:.026*counter-.3*dive,h);
  if(c.grounded){
   c.down+=h;
   p.surface=surfaceAt(p.s,p.d,p.distance,p.x,p.z);
@@ -64,6 +78,30 @@ function crashStep(h){
   while(p.spray>=1){p.spray--;spray(p.surface===0&&wx.mire>.5?6:p.surface)}
   if(c.down>.64&&(p.v<.11||c.down>1.9))rescue(true)
  }
+}
+// 手腳動作與頭部共用物理時鐘。手動伸腿仍決定能否救回，失衡後才播放反射動作。
+function fallPose(p,roll){
+ const r=p.recovery,c=p.crash||r?.from.crash;
+ if(!c)return null;
+ const fade=r?1-smooth(.28,2.24,r.age):1;
+ const {kind,age,side,down}=c,tip=kind==='tip',rear=kind==='rear',front=kind==='front';
+ const low=smooth(.42,1.32,abs(roll));
+ const loss=smooth(0,tip?.23:rear?.32:.145,age)*fade;
+ const settle=smooth(.04,.52,down),impact=down?.5*sin(PI*clamp(down/.23)):0;
+ const support=tip?smooth(.01,.17,age)*(1-smooth(.34,.73,age)):0;
+ const catchBar=rear?smooth(.03,.18,age)*(1-smooth(.22,.53,age)):0;
+ // 後輪滑移時肩膀先朝行進方向回正，前輪滑脫時身體隨突然縮短的前叉俯下。
+ const twist=side*(.55*catchBar+.18*low-.12*support)*loss;
+ const dive=((front?.30:rear?.09:.035)*(1-.6*settle)+.13*impact)*loss;
+ const reach=(tip?.88:front?.72:.46)*smooth(.54,1.28,abs(roll))*loss;
+ return {side,tip,front,rear,low,loss,twist,dive,reach,
+  brace:(.32+.31*support+.13*catchBar+.085*settle)*loss,
+  plant:(support+(1-support)*low*.69)*loss,
+  tuck:(rear?.97:front?.83:.52)*low*loss,
+  shift:(.094*catchBar+.062*support-.052*low)*loss,
+  yaw:side*(.14*support-.21*catchBar-.095*low)*loss,
+  dip:(.24*support+.48*dive-.083*settle*low+.17*impact)*loss,
+  horizon:((tip?.58:rear?.76:.87)-.105*settle)*loss}
 }
 const recoverySeconds=7;
 function rescue(automatic=false){
@@ -88,7 +126,7 @@ function rescue(automatic=false){
  if(cos(facing-p.heading)<0){p.heading=delta(p.heading+PI);contactRide(0,true)}
  camReset=reset;
  p.recovery={age:0,x:p.x,z:p.z,heading:p.heading,front:p.front,rear:p.rear,base:p.height,pitch:p.pitch,
-  from:{x:from.x,z:from.z,heading:from.heading,height:from.height,front:from.front,rear:from.rear,
+  from:{crash:from.crash,x:from.x,z:from.z,heading:from.heading,height:from.height,front:from.front,rear:from.rear,
    lean:from.downed?1.32:from.lean,pitch:from.downed?2.55:from.pitch+from.lift,
    stand:from.stand,steer:from.forkTurn,look:from.walk.look}};
  recoveryStep(0);tell(automatic?'自動救援':'呼叫救援',.82)

@@ -15,6 +15,20 @@ function observe(){
   check=plan.targets.length;elapsed=1200.42;rescues=0;started=true;
   record.splits=plan.targets.map((_,i)=>Math.floor(120042*(i+1)/check));complete()
  };
+ window.lookAngles=()=>[rideLook.yaw,rideLook.pitch];
+ window.checkRemote=()=>{
+  for(const i of [8,13,4]){
+   const r=flight.beacons[i];
+   placeFlight({x:r.x-r.point.fx*4,y:getHeight(r.x,r.z)+2.6,z:r.z-r.point.fz*4,yaw:r.point.heading,pitch:.33});
+   flyFrame(.02,performance.now());
+   if(!r.rig?.root.visible||r.rig.owner!==r||r.rig.root.position.distanceTo(airCam.position)>9)return false
+  }
+  return true
+ };
+ window.garageBeacons=async()=>{
+  await enterFlight(false);const visible=checkRemote();leaveFlight();
+  return visible&&mode==='garage'&&trailTraffic.pool.every(r=>!r.owner&&!r.root.visible)
+ };
  window.beaconCheck=()=>flight.beacons===trailTraffic.riders&&flight.beacons.length===22;
  window.waitingRiders=()=>trailTraffic.riders.filter(r=>r.yielding>0).length;
  window.rescueTest=()=>{
@@ -80,7 +94,7 @@ function observe(){
  window.flightWallTest=async()=>{
   const before=[p.x,p.z,p.kick,elapsed,...readRide().traffic];
   await enterFlight(false);
-  if(mode!=='fly'||!beaconCheck())throw Error('Flight beacons unavailable');
+  if(mode!=='fly'||!beaconCheck()||!checkRemote())throw Error('Flight beacons unavailable');
   const {left,right,top,bottom}=flightBounds,v=airCam.position;
   placeFlight({x:rideBounds.left-300,z:rideBounds.top-300,y:200,yaw:0,pitch:.28});
   clipFlight(.08);
@@ -166,6 +180,7 @@ function observe(){
   await page.selectOption('#cpPicker','33');
   assert.equal(await page.locator('#clipNow a[href*="qC-eynA1sfY"][href*="2093s"]').count(),1);
   await page.click('#close');
+  assert.ok(await page.evaluate(()=>garageBeacons()));
   await page.click('#start');await page.waitForSelector('#hud');
   await page.waitForSelector('#countdown',{state:'hidden'});
   const park=await page.evaluate(()=>parkingCheck());
@@ -175,6 +190,21 @@ function observe(){
   const state=()=>page.evaluate(()=>readRide()),k=page.keyboard;
   const still=await state();
   assert.ok(Math.abs(still.z+17.77)<.2&&still.traffic.length===18);
+  const drag=async(x,y,x2,y2)=>{
+   await page.mouse.move(x,y);await page.mouse.down();await page.mouse.move(x2,y2,{steps:4});await page.mouse.up()
+  };
+  await drag(200,430,965,140);
+  await page.waitForFunction(()=>lookAngles()[0]>1.28&&lookAngles()[1]>.76);
+  const limits=await page.evaluate(()=>lookAngles());
+  assert.ok(limits[0]<=75*Math.PI/180&&limits[1]<=Math.PI/4);
+  await drag(975,108,140,660);
+  await page.waitForFunction(()=>lookAngles()[0]<-1.28&&lookAngles()[1]<-.81);
+  await k.press('v');await drag(210,400,800,400);
+  await page.waitForFunction(()=>lookAngles()[0]>4.55);
+  await drag(210,400,560,400);await page.waitForFunction(()=>lookAngles()[0]<1.4&&lookAngles()[0]>1);
+  await page.mouse.dblclick(580,420);await page.waitForFunction(()=>Math.abs(lookAngles()[0])<.025);
+  await k.press('v');assert.ok((await state()).view);
+  console.log('Passed garage beacons, neck limits, 360 orbit and recenter');
   assert.ok(await page.evaluate(()=>rescueTest()));
   assert.deepEqual(await page.evaluate(()=>crashTest()),[true,true,true,true]);
   assert.ok(await page.evaluate(()=>audible()>0));
@@ -270,6 +300,8 @@ function observe(){
   await k.press('Escape');
   await k.press('u');await page.waitForFunction(()=>readRide().auto);
   await page.waitForFunction(()=>readRide().trip>3);
+  await k.press('p');assert.ok((await state()).auto);
+  assert.equal(await page.innerText('#pilot'),'自動駕駛 U');
   await k.press('u');assert.ok(!(await state()).auto&&(await state()).assisted);
   await k.press('r');assert.ok((await state()).assisted);
   await page.evaluate(()=>mockResult());
@@ -290,7 +322,7 @@ function observe(){
    assert.ok(await page.evaluate(()=>{
     const f=document.querySelector('#board footer'),list=document.querySelector('.rankScroll');
     const y=f.getBoundingClientRect().bottom;list.scrollTop=list.scrollHeight;
-     if(innerWidth===390&&list.scrollWidth>list.clientWidth)return false;
+    if(innerWidth===390&&list.scrollWidth>list.clientWidth)return false;
     return Math.abs(y-innerHeight)<2&&f.getBoundingClientRect().bottom===y&&list.clientHeight>0
    }))
   }

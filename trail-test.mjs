@@ -343,6 +343,42 @@ source.push(`
  for(let n=0;n<44;n++)t.move(.05);
  assert.ok(!lead.yielding&&lead.speed>.5);
  t.clear();
+ // 路肩停讓要有過渡，並且在窄徑與彎道都能讓自駕通過，無須等 7.5 秒逾時。
+ for(const distance of [0,85,147,410,600,1340,2320,4250]){
+  check=plan.targets.filter(q=>q.metres<distance).length;
+  const node=plan.nodes.find(q=>q.metres>=distance);
+  setup(0,node.s);p.heading=node.heading;t.startRide();togglePilot();
+  const other=t.riders[0],q=t.routePoint(plan,distance+6);
+  t.riders.splice(1);t.update();
+  Object.assign(other,{d:distance+6,side:0,x:q.x,z:q.z,point:q,speed:2,wait:0});
+  p.height=q.y; // 本測試的地形接觸為平面，請求時對齊實際路線高程。
+  assert.equal(t.yieldToHorn(),1);
+  let stopped=false,passed=false,closest=100,maxStep=0;
+  for(let i=0;i<1000;i++){
+   const x=other.x,z=other.z;
+   simulate(step);if(!(i%4))t.update();
+   assert.ok(p.pilot&&!p.fall&&record.assisted);
+   if(i<29)assert.equal(other.side,0);
+   maxStep=max(maxStep,hypot(other.x-x,other.z-z));
+   closest=min(closest,hypot(p.x-other.x,p.z-other.z));
+   if(other.stopped)stopped=true;
+   if(p.pilot.d>other.d+2){passed=!!other.yielding;break}
+  }
+  assert.ok(stopped&&passed&&maxStep<.075&&closest>1.03,[distance,closest,maxStep,passed,stopped].join());
+  t.clear()
+ }
+ check=0;
+ // 飛行時不改變路線里程，模型要跟著鏡頭出現在遠方信標的位置。
+ setup(0,launchS);t.startRide();
+ const saved=t.riders.map(r=>r.d);
+ for(const rider of t.riders){
+  t.update({x:rider.x,y:rider.point.y+3,z:rider.z},t.riders);
+  assert.ok(rider.rig?.root.visible&&rider.rig.opacity===1)
+ }
+ t.update();assert.deepEqual(t.riders.map(r=>r.d),saved);
+ assert.ok(t.riders[0].rig?.root.visible&&!t.riders[8].rig);
+ t.clear();
+ console.log('Passed horn yield, autopilot pass, flight beacon allocation and return');
  // 預讀正負坡、短木、石緣與出彎。傳動事件由腳踏板與聲浪共用。
  function clearRoad(){return true}
  buildTimber();
@@ -382,6 +418,20 @@ source.push(`
   for(;n<480&&p.fall;n++){rideStep(step);peak=max(peak,p.lean)}
   assert.ok(peak>1.27&&n>90&&p.recovery);
   return {distance:hypot(p.x-x,p.z-z),yaw:delta(p.heading-heading)}
+ }
+ // 同一個傾角、車速與地面下，應有不同的前輪收折、後輪反打與伸腳支撐。
+ function phase(kind,side){
+  setup(0,launchS);
+  p.lean=side*.32;p.v=4;p.vz=4;
+  tipOver('test',side,kind,.56);
+  for(let j=0;j<27;j++)crashStep(step);
+  return {pose:fallPose(p,p.lean),roll:p.lean,turn:p.forkTurn}
+ }
+ for(const side of [-1,1]){
+  const a=phase('front',side),b=phase('rear',side),c=phase('tip',side);
+  assert.ok(side*a.turn>.4&&side*b.turn<-.2&&side*a.roll>side*b.roll&&side*b.roll>side*c.roll);
+  assert.ok(a.pose.dive>b.pose.dive&&side*b.pose.twist>.22&&c.pose.plant>.9);
+  assert.ok(c.pose.dip>b.pose.dip&&side*b.pose.yaw<0)
  }
  const slowDrop=slide('tip',1,.84),frontDrop=slide('front',9,.82),rearDrop=slide('rear',9,.28);
  console.log('Fall travel and yaw',slowDrop,frontDrop,rearDrop);

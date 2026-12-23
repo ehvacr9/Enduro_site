@@ -83,11 +83,12 @@ function makeTrailRider(paint,jersey){
  root.traverse(o=>{if(o.material===solid)o.material=shell});
  root.visible=false;
  function pose(r,opacity){
-  const q=r.point,v=r.speed,lean=r.lean;
-  const a=footprint(r.x+q.fx*.71,r.z+q.fz*.71,.34).y,b=footprint(r.x-q.fx*.71,r.z-q.fz*.71,.34).y;
+  const q=r.point,v=r.speed,lean=r.lean,heading=q.heading+r.bearing;
+  const fx=sin(heading),fz=-cos(heading);
+  const a=footprint(r.x+fx*.71,r.z+fz*.71,.34).y,b=footprint(r.x-fx*.71,r.z-fz*.71,.34).y;
   const pitch=atan2(a-b,1.42),rise=r.stand;
   root.position.set(r.x,(a+b)*.5+.023,r.z);
-  root.rotation.set(pitch,-q.heading,-lean,'YXZ');
+  root.rotation.set(pitch,-heading,-lean,'YXZ');
   ground.position.y=.012;ground.rotation.set(-PI/2,0,lean,'ZXY');
   shell.opacity=opacity;ground.material.opacity=opacity*.62;tail.visible=opacity>.55;
   tail.material.color.setHex(r.brake?0xff3c17:0x921c15);

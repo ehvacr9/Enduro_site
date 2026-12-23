@@ -290,6 +290,8 @@ function leaveFlight(){
  world.fog.density=r.fog;worldSun.position.copy(r.sun);worldSun.target.position.copy(r.target);
  renderer.shadowMap.enabled=r.shadow;guideGroup.visible=r.guide;wetTrace.visible=r.trace;streams.visible=r.rain;reflectFactor.value=r.mirror;
  $('air').hidden=true;mode=a.from;firstView=r.code;lastChoice=-1;
+ if(mode==='ride')trailTraffic.update();else trailTraffic.clear();
+ a.beacons=[];
  if(mode==='ride'){
   $('hud').hidden=false;camReset=true;hudTimer=0;view(.01);hud(0);showBoundary();
   if(a.restoreMap)openAtlas()
@@ -356,7 +358,10 @@ function airOverlay(){
  }
  // 信標投影與路線圖分開。垂直俯視時保留底部光環，避免光柱縮成一個點。
  function beacon(vehicle,mine){
-  const {x,z}=vehicle,q={x,z,y:getHeight(x,z)+.65},base=project(q);
+  const {x,z}=vehicle;
+  // 接近時把信標底端抬到安全帽上方，保留騎士輪廓。
+  const near=!mine&&vehicle.rig?1-smooth(7,21,hypot(x-v.x,z-v.z,height)):0;
+  const q={x,z,y:getHeight(x,z)+.65+near*1.24},base=project(q);
   if(!base)return;
   const dy=clamp(hypot(x-v.x,z-v.z,height)*.14,3.8,93);
   let top=project(q,dy);
@@ -442,6 +447,8 @@ function flyFrame(h,time){
   o.visible=!!o.userData.mast||b.center.distanceToSquared(v)<(b.radius+100)**2
  }
  for(let o of sections)o.visible=o.position.distanceToSquared(v)<150**2;
+ // 暫停中的車流不前進。鏡頭飛到遠處時，將同一組車模調到信標旁。
+ trailTraffic.update(v,a.beacons);
  renderer.render(world,cam);airOverlay();a.dirty=false
 }
 function setBird(on){

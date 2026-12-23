@@ -92,20 +92,22 @@ function makeRider(m,i){
  m.rider={torso,limbs,arms,legs,helm};installCockpit(m,i)
 }
 // 求兩節腿的膝蓋位置。腳背先抬離腳踏，再向後探出、踏實、推地和收回。
-function positionFeet(m,move,p){
+function positionFeet(m,move,p,fall=null){
  let w=p.walk,drop=smooth(0,1,w.drop),r=m.rider;
  const action=footAction(m,p,drop);
- let inverse=drop||p.leg?m.frame.getWorldQuaternion(new T.Quaternion()).invert():null;
+ let inverse=drop||p.leg||fall?m.frame.getWorldQuaternion(new T.Quaternion()).invert():null;
  let fx=sin(p.heading),fz=-cos(p.heading);
  for(let [index,leg] of r.legs.entries()){
   let {s,thigh,shin,knee,boot,buckles}=leg;
   let hip=V(s*.123,.02,.015).add(r.torso.position);
   let ankle=bootPivot(m,index,boot,action);
-  const out=smooth(0,1,s*p.leg)*(1-drop);
+  const inside=fall&&s===fall.side;
+  const recoverLeg=fall?max(s*(p.crash?.leg||0)*(1-smooth(0,.17,p.crash?.age||0)),inside?fall.plant:0):0;
+  const out=smooth(0,1,max(s*p.leg,recoverLeg))*(1-drop);
   if(out>0){
    // 鞋尖向前，彎內腳越過腳踏。停穩時落地，行進中保留鞋底與路面的間隙。
-   const reach=smooth(0,4.5,p.v),side=s*((selected===5?.41:.35)+.13*reach);
-   const ahead=.055+.29*reach,x=p.x+fx*ahead-fz*side,z=p.z+fz*ahead+fx*side;
+   const reach=smooth(0,4.5,p.v),side=s*((selected===5?.41:.35)+.13*reach+(fall?.low||0)*.62);
+   const ahead=.055+.29*reach+(fall?.tip?.14:0),x=p.x+fx*ahead-fz*side,z=p.z+fz*ahead+fx*side;
    const y=footprint(x,z,.04).y+.088+.19*reach;
    const target=m.frame.worldToLocal(V(x,y,z));
    const span=target.sub(hip).clampLength(0,clamp(m.seat+.018,.84,.96));
@@ -132,6 +134,11 @@ function positionFeet(m,move,p){
    let q=new T.Quaternion().setFromEuler(new T.Euler(slope+.11*sin(PI*swing),-p.heading-s*.093,roll,'YXZ'));
    boot.quaternion.slerp(q.premultiply(inverse),drop);
   }
+  if(fall&&!inside){
+   // 外側靴子抬離腳踏，膝蓋屈曲，不與內側腳同時穿過車架。
+   ankle.x+=s*.16*fall.tuck;ankle.y+=.115*fall.tuck;
+   ankle.z+=.24*fall.tuck;boot.rotateX(-.39*fall.tuck)
+  }
   boot.position.copy(ankle);
   let line=ankle.clone().sub(hip),d=max(.001,line.length());line.divideScalar(d);
   const extended=max(drop,out);
@@ -148,7 +155,7 @@ function positionFeet(m,move,p){
   })
  }
 }
-function riderPose(m,weight,roll,drop,stunt=0,state=p){
+function riderPose(m,weight,roll,drop,stunt=0,state=p,fall=null){
  const pView=state;
  let {torso,limbs,arms}=m.rider;
  torso.visible=limbs.visible=true;
@@ -159,18 +166,35 @@ function riderPose(m,weight,roll,drop,stunt=0,state=p){
  torso.position.z+=.046*walk;
  torso.rotation.set(-.31-.16*rise+.31*weight-.31*stunt+walk*(.164+.052*cos(2*stride)),.075*walk*sin(stride)+.544*look,-roll*(.49+.27*rise)-.042*walk*sin(stride)+.102*look,'YXZ');
  if(pView.fall||pView.recovery||pView.backTime){
-  const brace=smooth(.32,1.26,abs(roll));
-  torso.rotation.z=mix(torso.rotation.z,roll*.29,brace);
+  const brace=fall?fall.loss:smooth(.32,1.26,abs(roll));
+  torso.rotation.z=mix(torso.rotation.z,roll*(fall?.brace??.29),brace);
+  torso.rotation.y+=fall?.twist||0;torso.rotation.x-=fall?.dive||0;
   torso.position.z-=.084*brace;
-  torso.position.x-=Math.sign(roll)*.055*brace
+  torso.position.x-=Math.sign(roll)*(.055*brace+(fall?.shift||0))
  }
- m.rider.helm.rotation.set(.14*rise-.26*stunt-.108*look,1.549*look,.067*sin(PI*look),'YXZ');
+ m.rider.helm.rotation.set(.14*rise-.26*stunt-.108*look+(fall?.dive||0)*.48,
+  1.549*look-(fall?.yaw||0),.067*sin(PI*look)+roll*(fall?.brace||0)*.32,'YXZ');
  function move(o,a,b){let v=b.clone().sub(a);o.position.copy(a).lerp(b,.5);o.scale.y=v.length();o.quaternion.setFromUnitVectors(V(0,1,0),v.normalize())}
- positionFeet(m,move,pView);
+ positionFeet(m,move,pView,fall);
  for(let {a,c,el,glove,s} of arms){
   let shoulder=V(s*.19,.34,0).applyQuaternion(torso.quaternion).add(torso.position);
   glove.position.copy(m.instruments.grips[s<0?0:1].anchor.position).applyQuaternion(m.steer.quaternion).add(m.steer.position);
+  if(fall&&fall.side===s&&fall.reach>0){
+   // 靠地側手臂鬆開把手，手肘吸收位移；限制肩腕距離，依坡面高度找落點。
+   const target=m.frame.localToWorld(shoulder.clone().add(V(s*.27,.23,-.24)));
+   target.y=getHeight(target.x,target.z)+.076;
+   const hand=m.frame.worldToLocal(target).sub(shoulder).clampLength(0,.67).add(shoulder);
+   glove.position.lerp(hand,fall.reach)
+  }
   el.position.copy(shoulder).lerp(glove.position,.46);el.position.x+=s*.13;el.position.y-=.119-.069*rise;
+  if(fall){
+   const arm=glove.position.clone().sub(shoulder),len=max(.001,arm.length());
+   arm.divideScalar(len);
+   const hinge=V(s*(.86+.54*fall.brace),-1,.36);
+   hinge.addScaledVector(arm,-hinge.dot(arm)).normalize();
+   const elbow=shoulder.clone().lerp(glove.position,.5).addScaledVector(hinge,sqrt(max(.002,.345**2-len*len*.25)));
+   el.position.lerp(elbow,fall.loss)
+  }
   move(a,shoulder,el.position);move(c,el.position,glove.position)
  }
 }

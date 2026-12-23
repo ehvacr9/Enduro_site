@@ -4,6 +4,8 @@ body{margin:0;background:#dce1c9;font:600 15px/1.5 "Segoe UI","Microsoft JhengHe
 [hidden]{display:none!important}
 #scene,#back,#menu,#hud,.overlay{position:fixed;inset:0;width:100%;height:100%}
 #scene{pointer-events:none}
+body:has(#hud:not([hidden])) #scene{pointer-events:auto;touch-action:none;cursor:grab}
+body:has(#hud:not([hidden])) #scene.looking{cursor:grabbing}
 button,a{font:inherit;color:inherit}
 button{cursor:pointer;background:none;border:0;display:inline-flex;align-items:center;justify-content:center;gap:8px;border-radius:6px;transition:background .16s,color .16s,transform .16s;padding:0}
 button:hover{background:#ffffff25}button:active{transform:translateY(2px)}
@@ -708,7 +710,7 @@ body:is([data-sky=rain],[data-sky=night]) #tools button{background-color:#142429
 #pauseKeys{width:100%;padding:11px;background:#ffffff0c;border:1px solid #ffffff29;margin-top:8px}
 #pauseKeys:hover{background:#ffffff21}
 .dialog:has(#runSummary){width:min(92vw,430px)}
-.dialog:has(#keyGuide){width:min(96vw,1190px);padding:clamp(14px,2vw,28px);background:#101d20;touch-action:pan-y pan-x}
+.dialog:has(#keyGuide){width:min(97vw,1480px);max-height:96dvh;padding:clamp(13px,1.7vw,30px);background:#101d20;touch-action:pan-y pan-x}
 .dialog:has(#keyGuide) #accept{margin:14px 0 0 auto;display:flex;width:min(100%,220px);height:43px}
 .keyManual{float:left;font-size:13px;line-height:43px;margin-top:14px;text-decoration:none}
 @media(max-width:460px){.keyManual{float:none;display:block;line-height:1.5}.dialog:has(#keyGuide) #accept{width:100%}}
@@ -716,12 +718,12 @@ body:is([data-sky=rain],[data-sky=night]) #tools button{background-color:#142429
 .keyTabs button{font-size:14px;padding:9px 17px;border-radius:5px 5px 0 0;color:#c5d2d1;border-bottom:3px solid transparent}
 .keyTabs button[aria-pressed=true]{border-color:#ff793b;background:#ffffff0c;color:#fff}
 .keyScroll{overflow-x:auto;padding:5px 2px 10px;touch-action:pan-x pan-y;scrollbar-color:#5b7c7a #112125}
-.keyBoard{display:grid;grid-template-columns:15fr 3fr 4fr;gap:5px 13px;min-width:866px;--kh:clamp(43px,6.5vh,55px)}
+.keyBoard{display:grid;grid-template-columns:15fr 3fr 4fr;gap:5px 13px;min-width:866px;--kh:clamp(46px,7.35vh,72px)}
 .keyBoard>div{display:flex;height:var(--kh);gap:4px}
-.keyBoard>div:nth-child(-n+3){height:30px;margin-bottom:7px}
+.keyBoard>div:nth-child(-n+3){height:clamp(31px,4.4vh,42px);margin-bottom:7px}
 .keyCap{display:flex;align-items:center;justify-content:center;flex-direction:column;gap:0;min-width:0;border-radius:5px;color:#91a5a6;background:#223236;border:1px solid #ffffff0f;box-shadow:0 2px 0 #030b0c;line-height:1.18;font:bold 11px Consolas,monospace}
-.keyCap b{font:800 15px/1.12 "Segoe UI",sans-serif}
-.keyCap small{font:700 11px/1.18 "Microsoft JhengHei",sans-serif;margin-top:3px}
+.keyCap b{font:800 clamp(15px,1.24vw,19px)/1.12 "Segoe UI",sans-serif}
+.keyCap small{font:700 clamp(11px,.96vw,14px)/1.18 "Microsoft JhengHei",sans-serif;margin-top:3px}
 .keyBoard>div:nth-child(1) .keyCap{flex-direction:row;gap:4px}
 .keyBoard>div:nth-child(1) .keyCap b{font-size:11px}
 .keyBoard>div:nth-child(1) .keyCap small{margin:0;font-size:10px}
@@ -731,8 +733,20 @@ body:is([data-sky=rain],[data-sky=night]) #tools button{background-color:#142429
 .keyCap.tone3{background:#283f53;border-color:#46627b;color:#c3e7ff}
 button.keyCap:hover,button.keyCap:focus-visible{background:#ec682f;color:white;border-color:#ffad73}
 #keyTip{margin-top:6px;background:#203134;border-left:3px solid #ff7135;padding:11px 14px;color:#fff3df;line-height:1.6;font-size:14px}
-#keyNotes{display:flex;gap:15px 24px;color:#c2d2d2;font-size:13px;margin-top:12px}
+#keyNotes{display:flex;flex-wrap:wrap;gap:6px 24px;color:#c2d2d2;font-size:clamp(13px,1.06vw,16px);margin-top:12px}
 #keyNotes b{color:#86ebd1;margin-right:5px}
+@media(min-width:1150px) and (min-height:750px){
+ .dialog:has(#keyGuide) #heading{font-size:26px}
+ .keyTabs button,#keyTip{font-size:16px}
+ .keyBoard>div:nth-child(1) .keyCap b,.keyBoard>div:nth-child(1) .keyCap small{font-size:13px}
+ .keyManual{font-size:15px}
+}
+@media(max-height:760px){.dialog:has(#keyGuide){padding-block:12px}.keyTabs{margin:7px 0} .keyBoard{--kh:clamp(46px,7.1vh,54px)}}
+@media(min-width:1050px){
+ #keyNotes{display:grid;grid-template-columns:1fr 1fr;font-size:clamp(14px,1.06vw,16px)}
+ .keyCap b{font-size:clamp(17px,1.24vw,19px)}
+ .keyCap small{font-size:clamp(12px,.96vw,14px)}
+}
 @media(max-width:970px){#actions #rideKeys span{display:none}.keyTabs button{font-size:12px;padding:8px 7px}.keyTabs{margin:8px 0}.keyScroll:before{display:block;content:'左右滑動查看完整鍵盤';font-size:11px;color:#b5c8c7;margin-bottom:7px}#keyNotes{display:grid;gap:5px}#keyTip{font-size:13px}}
 
 #airRead #beaconKey{color:#7eeaff;font-size:11px;gap:10px;white-space:nowrap;margin-top:5px}

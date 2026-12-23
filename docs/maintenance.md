@@ -97,6 +97,12 @@ node build.mjs
 - `standings.js` 在起跑後立即非同步取憑證。`navigation.js` 在各關卡記下分段時間。啟用自駕會撤銷憑證，完騎也再次檢查資格。排行榜由獨立的 [Worker 和 D1](../leaderboard/README.md) 提供，GitHub Pages 只發布遊戲前端。
 - `recovery.js` 以 120 Hz 更新滑行、觸地與救援。修改時長時同步核對服務端的救援時間下限、鍵盤提示與測試。用 `node trail-test.mjs` 對照失衡、前滑與後滑，再用 `node ride-test.cjs` 核對第一人稱及榜單。
 
+### 視角、車流與失衡測試
+
+- `camera.js` 中的 `rideLook` 只接收騎乘畫布的拖曳。切換視角重設偏角，暫停時釋放指標。`recovery.js` 的 `fallPose` 用相同的側倒時間和觸地時間驅動鏡頭與 `model/assembly.js` 的手腳。
+- `traffic.js` 把鳴笛停讓、橫移、判斷通行空間分開。飛行時將 `airCam.position` 與信標陣列傳入 `trailTraffic.update`，暫停車流模擬，沿用六組近景模型。離開時改回騎士位置或清掉預覽模型。
+- `node trail-test.mjs` 測左右三種滑倒、八處路段的停讓與通過、遠端信標和里程。建置後用 `node ride-test.cjs` 測實際滑鼠拖曳、回正、車庫與騎乘飛行、回到騎乘和排行榜資格。
+
 ### 手排、姿勢與車流聲音
 
 - `main.js` 依按鍵時間排序處理油門、離合器、手動換檔和出腿。`physics.js` 的 `manualShift` 檢查離合器、換檔時間與轉速，和自動駕駛共用 `selectGear` 的斷油、踏桿與音效。站姿參與輪荷與失穩計算，另在 `model/assembly.js` 和 `camera.js` 更新肢體和眼位。

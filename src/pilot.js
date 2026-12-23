@@ -22,7 +22,7 @@ function pilotStep(h){
  p.braking=approach(p.braking,r.brake?.71:0,12,h);
  p.bal=-r.weight;p.stand=r.stand;p.leg=r.foot;p.lean=r.lean;
  p.steer=r.yaw;p.forkTurn=r.yaw*.45;
- const heading=r.d>=2?r.point.heading:r.point.heading+delta(launchPoint().heading-r.point.heading)*(1-smooth(0,2,r.d));
+ const heading=r.point.heading+r.bearing+delta(launchPoint().heading-r.point.heading)*(1-smooth(0,2,r.d));
  p.heading=delta(p.heading+clamp(delta(heading-p.heading),-3.2*h,3.2*h));
  // 接管當下、經過路口或碰撞後，限制每一步的追線距離。
  const dx=r.x-p.x,dz=r.z-p.z,gap=hypot(dx,dz);
