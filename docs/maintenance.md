@@ -6,7 +6,7 @@
 
 `data/equipment.js` 依車型代碼記錄燈具、參考來源及喇叭零件。`weather.js` 建車時把光色寫入 `m.beam`，供車庫和騎乘共用。新增喇叭資料時，把原廠配備和實際影片車的證據分開寫。每組音色保存基頻、相對振幅及影片連結，加裝與跨年式參照請標清楚。
 
-`data/horns.js` 的 `code` 決定各車預設值。`option` 表示 2018 EXC 可選樣本。S70 位於陣列最後，供未指定個別預設的車款使用。`hornChoices` 只在這次開啟網頁期間記錄選擇。修改後先建置，再依次執行 `node horn-test.cjs` 及 `node horn-listen-test.cjs`，驗證諧波、換車、按鍵和試聽頁。
+`data/horns.js` 的 `code` 決定各車預設值。`option` 的 `exc` 表示 2018 EXC 選用音色，`kit` 表示通用加裝音色。`hornOptions(code)` 傳回各車選單，首項應為該車預設音色。試聽卡片用 `bike` 取得車圖，單品用 `badge` 顯示型號。S70 位於陣列最後，供未指定個別預設的車款使用。`hornChoices` 只在這次開啟網頁期間記錄選擇。修改後先建置，再依次執行 `node horn-test.cjs` 及 `node horn-listen-test.cjs`，驗證諧波、換車、按鍵和試聽頁。
 
 執行 `node build.mjs` 後，以安裝了 Playwright 和 Chrome 的環境執行 `node garage-test.cjs`。測試會核對 16 款車打檔桿的移動方向與回位、前後避震行程、燈具配備和左右方向燈，再實際播放聲浪和展示，檢查四個播放鍵的圖示和字色、同鍵停止、換車、靜音、座艙切換、全車鏡頭位置與不同寬度的操作提示。
 

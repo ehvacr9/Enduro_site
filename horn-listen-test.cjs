@@ -19,11 +19,12 @@ const assert=require('node:assert/strict');
    }
   });
   await page.goto(pathToFileURL('dist/horns.html').href);
-  const expected=[360,441,427,413,436,412,400,440,397,431,425,465,460];
+  const expected=[360,441,427,413,436,412,400,440,397,431,435,430,425,465,457,419,519,460];
   for(const width of [1280,820,360,320]){
    await page.setViewportSize({width,height:800});
    assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));
-   assert.equal(await page.locator('article img').evaluateAll(ims=>ims.filter(im=>im.naturalWidth>0).length),expected.length-1)
+   assert.equal(await page.locator('article img').evaluateAll(ims=>ims.filter(im=>im.naturalWidth>0).length),14);
+   assert.deepEqual(await page.locator('article svg text').allTextContents(),['96227','MHO-1','MHO-2','S70'])
   }
   const buttons=page.locator('article button'),all=page.locator('#all');
   assert.equal(await buttons.count(),expected.length);

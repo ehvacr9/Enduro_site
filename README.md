@@ -1,10 +1,12 @@
-# 光華坑林道 · Guanghua Enduro 0.0.22
+# 光華坑林道 · Guanghua Enduro 0.0.23
 
-[16 款車的喇叭考證與原廠零件圖](docs/horns.md) · [比較 13 種合成喇叭聲](https://ehvacr9.github.io/Enduro_site/horns.html)
+[16 款車的喇叭考證與原廠零件圖](docs/horns.md) · [比較 18 種合成喇叭聲](https://ehvacr9.github.io/Enduro_site/horns.html)
 
 [開始騎乘](https://ehvacr9.github.io/Enduro_site/) · [官方操作指南](docs/guide.md) · [開發與部署指南](docs/maintenance.md)
 
 在瀏覽器中選擇 16 款越野與多用途機車，在車庫聽聲浪與喇叭、看避震和燈號，或先飛到路線上空看地形，再進入林道騎乘。
+
+**0.0.23**　XR400R 預設採用 Tusk 燈組展示車的 435 Hz 短鳴，VR150H 參照尼泊爾路試的 430 Hz 短鳴。兩車與 YZ250F、YZ125 可在「規格與曲線」選用 Daytona 及 PIAA 三款加裝音色。兩款競賽版 YZ 仍預設使用 S70。[查看影片、頻譜與判讀限制](docs/horns.md)
 
 **0.0.22**　DR-Z400S、Tricker 和 DT125 各有新的影片參照音色。300 EXC 與 EC 300 可在「規格與曲線」選用兩種舊款 EXC 試鳴。原廠音高未確認的車款預設使用重新調音的 HELLA S70。[查看影片、頻譜與限制](docs/horns.md)
 

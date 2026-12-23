@@ -64,10 +64,11 @@ function playHornDemo(fromBar=false){
 }
 hornListen.onclick=()=>playHornDemo(true);
 function hornControls(code){
- const profile=hornProfile(code),compare=code==='EXC'||code==='EC300';
- const selector=compare?'<label class="hornChoice">遊戲喇叭<select id="hornChoice">'+
-  enduroHorns.map((p,i)=>'<option value="'+i+'"'+(profile===p?' selected':'')+'>'+(p.option?p.tag:'S70 加裝')+' · '+p.hz+' Hz</option>').join('')+
-  '</select></label><small>2018 EXC 的兩組試鳴供選用。此車原廠音高未確認，選擇只保留到重新整理。</small>':'';
+ const profile=hornProfile(code),options=hornOptions(code);
+ const hint=options===enduroHorns?'兩組試鳴來自 2018 EXC。':'加裝音色供遊戲模擬，未確認原廠音高。';
+ const selector=options?'<label class="hornChoice">遊戲喇叭<select id="hornChoice">'+
+  options.map((p,i)=>'<option value="'+i+'"'+(profile===p?' selected':'')+'>'+p.tag+' · '+p.hz+' Hz</option>').join('')+
+  '</select></label><small>'+hint+'各車分開記錄，重新整理後恢復預設。</small>':'';
  return '<div class="hornDemo"><button id="hornDemo" aria-pressed="false"'+(muted?' disabled':'')+'>'+
   (muted?'喇叭已靜音':'試聽喇叭')+'</button><span id="hornSummary">'+hornSummary(profile)+
   '</span><a href="horns.html" target="_blank" rel="noopener">比較音色 ↗</a></div>'+
@@ -75,15 +76,16 @@ function hornControls(code){
   '<div class="testLinks"><a id="hornSource" href="https://www.youtube.com/'+profile.link.replaceAll('&','&amp;')+'" target="_blank" rel="noopener noreferrer">'+profile.label+' ↗</a></div>'
 }
 function hornSummary(profile){
- return profile.hz+' Hz · '+(profile===referenceHorn?'S70 加裝':profile.tag)+' · 合成音'
+ return profile.hz+' Hz · '+profile.tag+' · 合成音'
 }
 function wireHornPanel(){
  $('hornDemo').onclick=()=>playHornDemo();
  const choice=$('hornChoice');
  if(!choice)return;
+ const options=hornOptions(b.code);
  choice.onchange=()=>{
   stopHornDemo();
-  const profile=enduroHorns[choice.selectedIndex];
+  const profile=options[choice.selectedIndex];
   hornChoices.set(b.code,profile);
   $('hornSummary').textContent=hornSummary(profile);
   $('hornEvidence').textContent=profile.note;

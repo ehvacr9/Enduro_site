@@ -52,12 +52,12 @@ footer a{font-weight:700}
 <script src="src/data/horns.js"></script>
 <script>
 const samples=hornProfiles;
-const disc='<svg viewBox="0 0 260 148" aria-hidden="true"><g transform="translate(130 74)"><circle r="61" fill="#15392e" stroke="#77837a" stroke-width="3"/><circle r="49" fill="none" stroke="#041a14" stroke-width="12" stroke-dasharray="43 8.31"/><circle r="32" fill="#ffbd55"/><text y="7" text-anchor="middle" fill="#14382d" font-size="20" font-weight="800">S70</text><circle r="57" fill="none" stroke="#f2ebc7" stroke-width="2" stroke-dasharray="1 58.69" stroke-linecap="round"/></g></svg>';
+const disc=badge=>'<svg viewBox="0 0 260 148" aria-hidden="true"><g transform="translate(130 74)"><circle r="61" fill="#15392e" stroke="#77837a" stroke-width="3"/><circle r="49" fill="none" stroke="#041a14" stroke-width="12" stroke-dasharray="43 8.31"/><circle r="32" fill="#ffbd55"/><text y="7" text-anchor="middle" fill="#14382d" font-size="'+(badge.length>3?15:20)+'" font-weight="800">'+badge+'</text><circle r="57" fill="none" stroke="#f2ebc7" stroke-width="2" stroke-dasharray="1 58.69" stroke-linecap="round"/></g></svg>';
 const section=document.querySelector('section'),all=document.querySelector('#all');
 const cards=samples.map((s,i)=>{
  const card=document.createElement('article');
  card.innerHTML='<div class="meta"><span>'+s.tag+'</span><b>'+s.hz+' Hz</b></div>'+
-  (s.bike===undefined?disc:'<img alt="" src="previews/'+s.bike+'.webp">')+
+  (s.badge?disc(s.badge):'<img alt="" src="previews/'+s.bike+'.webp">')+
   '<h2>'+s.name+'</h2><p>'+s.note+'</p><div class="controls"><button type="button"></button>'+
   '<a target="_blank" rel="noopener" href="'+('https://www.youtube.com/'+s.link.replaceAll('&','&amp;'))+'">'+s.label+' ↗</a></div>';
  const button=card.querySelector('button');

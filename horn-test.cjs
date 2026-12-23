@@ -12,7 +12,7 @@ const {pathToFileURL}=require('node:url');
    window.horns=[];
    const start=OscillatorNode.prototype.start;
    OscillatorNode.prototype.start=function(...args){
-    if(this.context instanceof AudioContext&&this.type==='custom'&&[441,360,413,436,427,412,400,440,397,431,425,465,460].includes(this.frequency.value)){
+    if(this.context instanceof AudioContext&&this.type==='custom'&&[441,360,413,436,427,412,400,440,397,431,435,430,425,465,457,419,519,460].includes(this.frequency.value)){
      const h={ended:false,hz:this.frequency.value};
      horns.push(h);
      this.addEventListener('ended',()=>h.ended=true)
@@ -66,9 +66,10 @@ const {pathToFileURL}=require('node:url');
   assert.deepEqual(await page.evaluate(()=>measureHorn('DR-Z')),[100,25,2,0,8,19,17,63,11,25,26,0]);
   assert.deepEqual(await page.evaluate(()=>measureHorn('XG')),[23,13,0,0,0,12,7,100,25,33,9,13]);
   assert.deepEqual(await page.evaluate(()=>measureHorn('DT125')),[43,8,3,3,3,39,100,77,30,9,6,0]);
-  assert.deepEqual(await page.evaluate(()=>measureHorn('VR')),[27,23,8,3,28,100,62,89,16,13,12,15]);
+  assert.deepEqual(await page.evaluate(()=>measureHorn('XR')),[13,3,4,6,4,14,100,14,19,4,5,2]);
+  assert.deepEqual(await page.evaluate(()=>measureHorn('VR')),[100,6,21,0,4,52,32,14,16,33,0,0]);
   await page.click('#dynoButton');
-  const expected=[441,460,460,440,412,360,413,397,460,436,460,460,400,431,427,460];
+  const expected=[441,460,460,440,412,360,413,397,435,436,430,460,400,431,427,460];
   for(const hz of expected){
    assert.ok((await page.textContent('.hornDemo')).includes(hz+' Hz'));
    await page.click('#hornDemo');
@@ -115,6 +116,42 @@ const {pathToFileURL}=require('node:url');
   await page.keyboard.press('Escape');
   await page.waitForFunction(()=>horns.every(h=>h.ended));
   assert.deepEqual(await page.evaluate(()=>horns.splice(0).map(h=>h.hz)),[465,425]);
+  // 四車各自記住加裝音色。XR 可切回舊的 S70，再還原為影片參照音。
+  await page.click('#dynoButton');
+  await page.setViewportSize({width:360,height:760});
+  const kits=[
+   [1,'YZ','2',419,'beSa2b-QVYE',[54,100,88,56,22,8,21,5,1,4,9,6]],
+   [8,'XR','1',460,'YXGxoJS6RGQ',[27,23,8,3,28,100,62,89,16,13,12,15]],
+   [10,'VR','2',457,'Og_ybYs51sw',[18,5,3,1,18,100,30,24,15,9,4,2]],
+   [11,'YZ125','3',519,'S0XsuqjyjVY',[100,82,57,46,25,14,4,2,3,0,0,0]]
+  ];
+  let current=0;
+  for(const [index,code,choice,hz,source,amps] of kits){
+   while(current<index){await page.click('#reportNext');current++}
+   assert.equal(await page.inputValue('#hornChoice'),'0');
+   assert.equal(await page.locator('#hornChoice option').count(),['XR','VR'].includes(code)?5:4);
+   assert.ok(await page.locator('.hornChoice').evaluate(e=>e.scrollWidth<=e.clientWidth+1));
+   await page.selectOption('#hornChoice',choice);
+   assert.ok((await page.getAttribute('#hornSource','href')).includes(source));
+   assert.ok((await page.textContent('#hornSummary')).includes(hz+' Hz'));
+   assert.deepEqual(await page.evaluate(c=>measureHorn(c),code),amps);
+   await page.click('#hornDemo');
+   assert.equal(await page.evaluate(()=>horns.at(-1).hz),hz);
+   if(code==='XR'){
+    await page.selectOption('#hornChoice','0');
+    assert.match(await page.getAttribute('#hornSource','href'),/KpkeKxPTeeg/);
+    assert.equal(await page.getAttribute('#hornDemo','aria-pressed'),'false')
+   }
+  }
+  await page.click('#reportPrev'); // VR
+  assert.equal(await page.inputValue('#hornChoice'),'2');
+  await page.keyboard.press('Escape');
+  await page.click('#hornListen');
+  assert.equal(await page.evaluate(()=>horns.at(-1).hz),457);
+  for(let i=10;i<expected.length;i++)await page.keyboard.press('ArrowRight');
+  await page.setViewportSize({width:1280,height:720});
+  await page.waitForFunction(()=>garageIdling()&&horns.every(h=>h.ended));
+  assert.deepEqual(await page.evaluate(()=>horns.splice(0).map(h=>h.hz)),[419,460,457,519,457]);
   const hands=await page.evaluate(()=>checkHands());
   assert.equal(hands.length,16);
   hands.forEach((error,i)=>assert.ok(error<1e-6,'Thumb misaligned on bike '+i+' by '+error));
@@ -151,6 +188,7 @@ const {pathToFileURL}=require('node:url');
   await key.down('c');await check(4,true);await pressed();await key.press('Escape');await check(4,false);await key.up('c');await rested();
   await page.click('#pauseHome');
   const riding=expected.slice();
+  riding[1]=419;riding[10]=457;riding[11]=519;
   riding[2]=465;riding[15]=425; // EXC and EC 300 choices survive switching bikes.
   for(let id=1;id<riding.length;id++){
    await page.locator('#list button').nth(id).click();

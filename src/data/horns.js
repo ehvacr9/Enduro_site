@@ -20,16 +20,34 @@ const hornProfiles=[
   note:'約 29.8 秒的短鳴，第 8 次諧波最強。影片可辨認噴射版 Tricker，未核實年式及原廠料號。',link:'watch?v=_O12HbQ5Hro&t=28s',label:'原片 0:28'},
  {name:'Yamaha DT125',tag:'電裝整理後試鳴',code:'DT125',bike:13,hz:431,amps:[43,8,3,3,3,39,100,77,30,9,6,0],
   note:'約 28 秒操作左把手時短鳴。以第 7、8 次諧波估算，未確認影片車的供電規格與喇叭料號。',link:'watch?v=UNzGSEIKIR8&t=27s',label:'原片 0:27'},
+ {name:'Honda XR400R',tag:'XR400 · Tusk 加裝',code:'XR',bike:8,hz:435,amps:[13,3,4,6,4,14,100,14,19,4,5,2],
+  note:'XR400 展示 Tusk 燈組時的短鳴，第 7 次諧波最強。未核實影片車的年式、喇叭料號或日規出廠音高。',link:'watch?v=KpkeKxPTeeg&t=38s',label:'原片 0:38'},
+ {name:'Hartford VR150H',tag:'VR150H · 路試參照',code:'VR',bike:10,hz:430,amps:[100,6,21,0,4,52,32,14,16,33,0,0],
+  note:'尼泊爾路試約 9:47.9 的短鳴，基音與第 6 次諧波突出。左手按鍵未入鏡，無法確證聲源或台規原件音高。',link:'watch?v=rtTlvTqgJqE&t=586s',label:'原片 9:46'},
  // 兩支影片均為 2018 EXC 安裝示範，只供比較或選裝，不推定 79711060033 的標稱頻率。
- {name:'2018 KTM EXC · Ryan Hawker',tag:'2018 EXC · A',option:true,bike:2,hz:425,amps:[3,3,0,0,0,5,38,100,7,5,0,0],
+ {name:'2018 KTM EXC · Ryan Hawker',tag:'2018 EXC · A',option:'exc',bike:2,hz:425,amps:[3,3,0,0,0,5,38,100,7,5,0,0],
   note:'約 2:46 的短鳴，第 8 次諧波最強。這是舊款 EXC 的選用音色，未確認與現行總成相同。',link:'watch?v=g2zRfKkaG6Y&t=164s',label:'原片 2:44'},
- {name:'2018 KTM EXC · therealgabber',tag:'2018 EXC · B',option:true,bike:2,hz:465,amps:[2,2,3,0,3,60,100,2,0,0,0,0],
+ {name:'2018 KTM EXC · therealgabber',tag:'2018 EXC · B',option:'exc',bike:2,hz:465,amps:[2,2,3,0,3,60,100,2,0,0,0,0],
   note:'約 3:20–3:22 連按，第 6、7 次諧波突出。與另一輛 2018 EXC 的音高相差約 40 Hz。',link:'watch?v=l4lFy5YI9hU&t=198s',label:'原片 3:18'},
- {name:'HELLA S70',tag:'模擬加裝',hz:460,amps:[27,23,8,3,28,100,62,89,16,13,12,15],
+ // 機車通用加裝音色取自畫面有型號的試鳴，沒有指定為任何一款車的原廠音。
+ {name:'Daytona 96227',tag:'96227 加裝',option:'kit',badge:'96227',hz:457,amps:[18,5,3,1,18,100,30,24,15,9,4,2],
+  note:'70 mm 碟式喇叭。依 Daytona 示範的兩短一長估算，第 6 次諧波最強。另一輛車的同型喇叭約 487 Hz。',link:'watch?v=Og_ybYs51sw&t=30s',label:'原片 0:30'},
+ {name:'PIAA MHO-1',tag:'MHO-1 加裝',option:'kit',badge:'MHO-1',hz:419,amps:[54,100,88,56,22,8,21,5,1,4,9,6],
+  note:'標稱 400 Hz。採用片尾換裝後約 419 Hz 的短鳴，第 2、3 次諧波比基音強。',link:'watch?v=beSa2b-QVYE&t=14s',label:'原片 0:14'},
+ {name:'PIAA MHO-2',tag:'MHO-2 加裝',option:'kit',badge:'MHO-2',hz:519,amps:[100,82,57,46,25,14,4,2,3,0,0,0],
+  note:'標稱 500 Hz。採用畫面標示 PIAA 時約 519 Hz 的短鳴，基音最強。前一聲未採用。',link:'watch?v=S0XsuqjyjVY&t=12s',label:'原片 0:12'},
+ {name:'HELLA S70',tag:'S70 加裝',badge:'S70',hz:460,amps:[27,23,8,3,28,100,62,89,16,13,12,15],
   note:'採 012588061 的標稱 460 Hz。以單體試鳴的相對諧波重建音色，供缺少原車錄音的車款使用。',label:'單體試鳴',link:'watch?v=YXGxoJS6RGQ&t=1s'}
 ];
 const referenceHorn=hornProfiles.at(-1);
-const enduroHorns=[referenceHorn,...hornProfiles.filter(p=>p.option)];
+const enduroHorns=[referenceHorn,...hornProfiles.filter(p=>p.option==='exc')];
+const kitHorns=[referenceHorn,...hornProfiles.filter(p=>p.option==='kit')];
+function hornOptions(code){
+ if(code==='EXC'||code==='EC300')return enduroHorns;
+ if(code==='YZ'||code==='YZ125')return kitHorns;
+ if(code==='XR'||code==='VR')return [hornProfiles.find(p=>p.code===code),...kitHorns];
+ return null
+}
 const hornChoices=new Map();
 function hornProfile(code){
  return hornChoices.get(code)||hornProfiles.find(profile=>profile.code===code)||referenceHorn

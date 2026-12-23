@@ -1,6 +1,6 @@
 # 16 款林道車的原廠喇叭考證
 
-本報告依 [車庫設定](../src/data/bikes.js) 的順序核對年式、地區與版本。此次更新對應遊戲 0.0.22。若遊戲沒有指定年式或市場，下表會標明拿來比對的樣車。
+本報告依 [車庫設定](../src/data/bikes.js) 的順序核對年式、地區與版本。此次更新對應遊戲 0.0.23。若遊戲沒有指定年式或市場，下表會標明拿來比對的樣車。
 
 **最有把握的共用案例是歐規 300 EXC 和 EC 300。** 兩本零件圖都列同一個總成。反過來說，Tricker 和 Serow 即使有相近的引擎，喇叭卻各有料號。原廠供應商可能只改支架、端子或線長就另編料號，因此兩者的音高差異仍待量測。
 
@@ -26,6 +26,56 @@
 | Yamaha DT125 國際氣冷雙鼓煞 | 參照 | 18G-83371-10 | [2002 年 3TT9 電裝圖](https://oem-bike-parts.com/en/parts/yamaha/motor-robogo/125cc-349cc/dt-125/dt125-3tt9-2002/electrical-2) 與 [DT125／175 合冊圖 37 第 1 項](https://bikes4ngo.com/wp-content/uploads/2019/06/DT125-175-PARTS-CATALOGUE.pdf#page=53) 交叉核對。車庫未指定型式，不能推廣到所有 DT125。[氣冷舊版手冊](https://www.scribd.com/document/423007930/DT-125-175-pdf) 的電裝表另列 6 V 系統、單只平面式 NIKKO MF-6，沒有足夠資料把兩者連成同一零件。遊戲 S70 僅作音色參照。 |
 | Honda XR650L 2025 美規 | 對應 | 38110-KL3-673 | [適用清單 XR650L2S](https://www.bike-parts-honda.ca/honda-motorcycle/assignment_spare_parts/38110KL3673) 標 HIGH。[當年美規圖](https://www.motosport.com/dirtbike/oem-parts/honda/2025/xr650l/headlight) 把喇叭編在 HEADLIGHT，查線束圖可能漏掉。 |
 | GASGAS EC 300 2025 TBI 標準版 | 對應歐規 | 79711060033 | [EU 線束第 12 項](https://parts.mpemotorcycles.com/partFinder/fiche/gasgas/2025/ec-300-eu/wiring-harness) 列一組。[2025 手冊](https://manualzz.com/doc/81301004/gasgas-ec-250-2025-owner-s-manual) 列 EC 300 EU F0403Y7，[§6.4 索引](https://www.manuals.co.uk/gasgas/ec-300-2025/manual?p=4) 將鳴笛按鈕列在 EU 車型。未據此推定日本交車配備。 |
+
+## 0.0.23 追查的四款車
+
+### Honda XR400R
+
+[Jim Rust 的 XR400 Tusk 燈組展示，從 0:38 聽](https://www.youtube.com/watch?v=KpkeKxPTeeg&t=38s)在約 39.0–39.5 秒出現短鳴。此時鏡頭朝向車把，能看到亮起的指示燈，沒有拍清左手按鍵。約 39.35 秒可辨認 434.4、1,738.9、2,608.9、3,043.2、3,478.2、3,913.4 Hz。用最清楚的三個高頻峰分別除以 7、8、9，結果落在 434.7–434.9 Hz。XR400R 預設改採 **435 Hz**，第 7 次諧波最突出。也能選回 S70。
+
+- 影片標題標為 XR400，年式、銷售地和喇叭本體未確認。[Tusk 照明套件](https://www.rockymountainatvmc.com/parts/tusk-motorcycle-enduro-lighting-kit-p?v=19601)列有喇叭，[Tusk 通用件](https://www.rockymountainatvmc.com/parts/tusk-universal-horn-p?v=11333)標示 12 V、1.5 A。影片無法確認是哪一顆，435 Hz 僅用於模擬影片車。
+- [2001 年 DK／ED／U 線束圖](https://www.hcmc.com.au/partFinder/fiche/honda/2001/xr400r/wire-harness-ignition-coil-dk-ed-u)與[2004 年線束圖](https://www.hcmc.com.au/partFinder/fiche/honda/2004/xr400r/wire-harness-ignition-coil)列 38110-KBB-890。這些市場與[日規競技版](https://global.honda/jp/news/1997/2970703.html)的配備應分開判讀。
+- 另抽查[加州掛牌車介紹](https://www.youtube.com/watch?v=eyqtb-4eSXo)、[直流燈系改裝後段](https://www.youtube.com/watch?v=ZDuZucfeJ74&t=130s)及[無電瓶頭燈展示後段](https://www.youtube.com/watch?v=07rz5cdLADw&t=321s)，未辨認出另一段足以確認原裝音高的獨立試鳴。
+
+### Yamaha YZ250F 與 YZ125
+
+| 車款 | 核對的電裝與影片 | 遊戲處理 |
+|---|---|---|
+| YZ250F | [2024 車用改裝線組](https://oemdirtbikeparts.com/product/dirt-bike-street-legal-wiring-switches/yamaha-2024-yz250f/)列有喇叭與電池。[Ciscos 套件](https://ciscos.com.au/yamaha-yz250f-2019-2023-rec-rego-lighting-kit-with-vface-headlight/)限 2019–2023 年。[MOPBOYZ 上集後段](https://www.youtube.com/watch?v=XpSZJpkm_nA&t=600s)與[下集後段](https://www.youtube.com/watch?v=9VdLoRBSw-c&t=562s)的改裝車為 2008 年式，抽查段無法分離單獨鳴笛。 | 維持 S70，另提供三種有型號與實車示範的加裝音色。 |
+| YZ125 | [2024 加裝燈組](https://oemdirtbikeparts.com/product/dirt-bike-head-light-complete-led-upgrade-front-cowl-plastic-led/yamaha-2024-yz125/)提供電池或發電機供電的配置，品項包括喇叭。[YZ125 燈具短片](https://www.youtube.com/watch?v=4ttPVBpPcXA)未取得可用的試鳴。[Hayes 無電瓶示範](https://www.youtube.com/watch?v=I0v9r2Ims7w)是 YZ250，不能推定 YZ125 使用同一喇叭。 | 維持 S70，可獨立選裝。未把外加電源當成競賽版標配。 |
+
+兩台車的原廠配備依上方電路圖和零件圖判讀。改裝品清單不能確認喇叭型號或音高。下列選項只模擬聲音，未查證實車的支架、供電或安裝相容性。
+
+### Hartford VR150H
+
+[VR 150H 尼泊爾油耗路試，從 9:46 聽](https://www.youtube.com/watch?v=rtTlvTqgJqE&t=586s)在 9:47.9 附近出現一聲短鳴。騎士正接近路旁居民，隨後舉起左手，畫面內未見其他行駛中的車。約 587.915 秒，2,580.9、3,007.5、4,294.4 Hz 分別對應約 430.2、429.6、429.4 Hz 的第 6、7、10 次諧波。重播同一段得到相近的峰值，屬同一聲的複查。遊戲暫取 **430 Hz**。按鍵未入鏡，無法排除畫外聲源，也未核對這台車與台規高版是否同件。
+
+- [台規 C6](https://www.hartfordbuy.com.tw/zh-TW/part/part-part-detail?pk=11ef-6349-a458-0242ac110003-858926fd)列 HYF-366B-12V。[雅同 HYF-366 型錄](https://www.yarton.com.tw/en/product/hyf-366.html)列 72 mm、12 V、1 A 的單高音碟式喇叭，沒有 B 尾碼，也沒有標示頻率。不能把 366 當成 Hz。
+- [VR150 把手整理](https://www.youtube.com/watch?v=OVJkN_0VLFg)有多段隨配樂週期重現的音高，未找到能與按鍵對上的單獨鳴笛。[加德滿都市區騎乘約 0:52](https://www.youtube.com/watch?v=gggygKY89-g&t=50s)出現約 525–530 Hz 的高音，恰有對向機車經過。同片約 2:10 與 3:04 雖都有約 419 Hz 的峰距，最強分量分別在第 8、3 次，無法確定出自同一輛車。這些片段均未採用。
+
+### 四車可選的通用音色
+
+在「規格與曲線」選擇「遊戲喇叭」。XR400R 與 VR150H 可在路試或展示音色和加裝音色間切換，YZ250F 與 YZ125 只列加裝音色。每車各自記錄到重新整理。既有 S70 和下列三款均可在車庫或林道播放。
+
+| 選項 | 畫面與聲音的對照 |
+|---|---|
+| Daytona 96227 · 457 Hz | [廠商規格](https://www.daytona.co.jp/products/detail/96227/)列 70 mm、12 V、1 A。[官方多款試鳴](https://www.youtube.com/watch?v=Og_ybYs51sw&t=30s)約 30.6、31.5、32.3 秒起的兩短一長都標 96227。長鳴中段約 2,742、3,199、3,656 Hz，對應第 6–8 次諧波。前段銀色 96225 未採用。[另一輛車的 96227](https://www.youtube.com/watch?v=beSa2b-QVYE&t=10s)約 11.4 秒有 2,435 和 2,924 Hz 的峰，約 487 Hz。遊戲採用官方三聲的結果，保留不同樣本的差異。 |
+| PIAA MHO-1 · 419 Hz | [PIAA 機車型錄](https://www.piaa.co.jp/2rin/2rin-horn/)與[實車換裝片尾](https://www.youtube.com/watch?v=beSa2b-QVYE&t=14s)標稱 400 Hz。15.44 秒的 418.9、838、1,256.1、1,675.4 Hz 指向約 419 Hz。沒有混入先前的原車及 Daytona 短鳴。 |
+| PIAA MHO-2 · 519 Hz | [V-TWIN PUNX 的實車對照](https://www.youtube.com/watch?v=S0XsuqjyjVY&t=12s)可見 500 Hz 標示。只採畫面寫 PIAA 時約 12.94 秒的短鳴，前三個峰為 519.1、1,037.7、1,557.9 Hz。約 8.6 秒的前一聲接近 438 Hz，已排除。 |
+
+PIAA 的遊戲基頻取自影片，和產品標稱值有差異。沒有足夠資料區分個體差異、錄音及剪輯的影響。
+
+### 0.0.23 合成參數
+
+沿用下方的 48 kHz 頻譜分析方法。每次在目標倍頻上下 12 Hz 內選峰，保留峰值距該聲最強峰 8 dB 以內的視窗，再逐次計算振幅均方根。數列從基音排到第 12 次諧波，最強分量為 100，0 代表未取到或四捨五入為零。短鳴的分析視窗有重疊，視窗數無法代表獨立樣本數。
+
+| 音色 | 相對振幅 |
+|---|---|
+| XR400R · 435 Hz | `13,3,4,6,4,14,100,14,19,4,5,2` |
+| VR150H · 430 Hz | `100,6,21,0,4,52,32,14,16,33,0,0` |
+| 96227 · 457 Hz | `18,5,3,1,18,100,30,24,15,9,4,2` |
+| MHO-1 · 419 Hz | `54,100,88,56,22,8,21,5,1,4,9,6` |
+| MHO-2 · 519 Hz | `100,82,57,46,25,14,4,2,3,0,0,0` |
 
 ## 0.0.22 新增的試鳴樣本
 
@@ -72,7 +122,7 @@
 
 ## 截至 0.0.12 的七種實車參考音
 
-[開啟喇叭試聽頁](https://ehvacr9.github.io/Enduro_site/horns.html) 目前可比較 10 組車款參照音、兩種 2018 EXC 選用音色及 S70 加裝音。想聽真車，請點各段的影片連結。時間是方便定位的起聽點，已留少許前導。**建議先調低音量**，部分影片後半會突然切到改裝喇叭。
+[開啟喇叭試聽頁](https://ehvacr9.github.io/Enduro_site/horns.html) 目前可比較 12 組車款參照音、兩種 2018 EXC 選用音色及四款通用加裝音。想聽真車，請點各段的影片連結。時間是方便定位的起聽點，已留少許前導。**建議先調低音量**，部分影片後半會突然切到改裝喇叭。
 
 | 試聽對象 | 影片估計基頻 | 可重查的頻譜特徵 | 能支持的結論 |
 |---|---:|---|---|

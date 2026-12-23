@@ -3,9 +3,9 @@ import {readFileSync} from 'node:fs';
 import {runInNewContext} from 'node:vm';
 
 const read = name => readFileSync('src/'+name+'.js','utf8');
-const {bikes,groups,calibrations,suspensionSpecs,suspensionTuning,advanceSuspension,dampingForce,springDeflection,voices,topo,powerLines,towerXY,hornProfile,hornProfiles,buildDemo,motorConfig,PressureMotor,equipment,beamFor,ledBeam,bulbBeam} = runInNewContext(
+const {bikes,groups,calibrations,suspensionSpecs,suspensionTuning,advanceSuspension,dampingForce,springDeflection,voices,topo,powerLines,towerXY,hornProfile,hornProfiles,hornOptions,buildDemo,motorConfig,PressureMotor,equipment,beamFor,ledBeam,bulbBeam} = runInNewContext(
   ['math','data/bikes','data/equipment','data/suspension','data/damping','suspension','powertrain','data/voices','data/terrain','data/horns'].map(read).join('\n') + '\n'+read('audio').split('function startListening(')[0] +
-  '\n;({bikes,groups,calibrations,suspensionSpecs,suspensionTuning,advanceSuspension,dampingForce,springDeflection,voices,topo,powerLines,towerXY,hornProfile,hornProfiles,buildDemo,motorConfig,PressureMotor,equipment,beamFor,ledBeam,bulbBeam})'
+  '\n;({bikes,groups,calibrations,suspensionSpecs,suspensionTuning,advanceSuspension,dampingForce,springDeflection,voices,topo,powerLines,towerXY,hornProfile,hornProfiles,hornOptions,buildDemo,motorConfig,PressureMotor,equipment,beamFor,ledBeam,bulbBeam})'
 );
 // 跨車款驗證所有升檔，並讓遊戲內的聲音處理器實際合成每次換檔。
 const sixSpeed=new Set(['CRF','EXC','KLX','GS','YZ125','390','DT125','EC300']);
@@ -136,13 +136,22 @@ assert.ok(axisOf('YZ').k>axisOf('YZ125').k&&axisOf('YZ125').k>axisOf('CRF').k);
 assert.ok(axisOf('EC300').high<axisOf('EXC').high);
 assert.ok(axisOf('XG').extra>0&&bikes.find(b=>b.code==='DT125').rearAxis.extra>0);
 console.log('Verified spring and damping response on',2*bikes.length,'axes');
-const hornHz={GS:360,CRF:441,XR650L:427,'150':413,SEROW:436,KLX:412,'390':400,'DR-Z':440,XG:397,DT125:431};
+const hornHz={GS:360,CRF:441,XR650L:427,'150':413,SEROW:436,KLX:412,'390':400,'DR-Z':440,XG:397,DT125:431,XR:435,VR:430};
 const hornReport=readFileSync('docs/horns.md','utf8');
 const variants=hornProfiles.filter(p=>p.option);
-assert.deepEqual(Array.from(variants,p=>p.hz),[425,465]);
+assert.deepEqual(Array.from(variants,p=>p.hz),[425,465,457,419,519]);
+for(const code of codes){
+ const options=hornOptions(code);
+ const kit=[460,457,419,519];
+ const expected=['XR','VR'].includes(code)?[hornHz[code],...kit]:['YZ','YZ125'].includes(code)?kit:
+  ['EXC','EC300'].includes(code)?[460,425,465]:[];
+ assert.deepEqual(Array.from(options||[],p=>p.hz),expected,code);
+ if(options)assert.equal(options[0],hornProfile(code),code);
+}
 assert.equal(hornProfiles.length,Object.keys(hornHz).length+1+variants.length);
 assert.equal(new Set(hornProfiles.map(p=>p.link)).size,hornProfiles.length);
 for(const p of hornProfiles){
+ assert.ok(p.bike===undefined?p.badge:bikes[p.bike]);
  assert.match(p.link,/^(watch\?v=|shorts\/)[\w-]{11}(&t=\d+s)?$/);
  assert.ok(hornReport.includes('https://www.youtube.com/'+p.link),p.name+' source');
  if(p.amps.length===12)assert.ok(hornReport.includes('`'+p.amps.join(',')+'`'),p.name+' harmonics');
