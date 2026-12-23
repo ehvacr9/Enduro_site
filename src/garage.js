@@ -121,6 +121,7 @@ function garageBike(i){
 let cockpitView=false,inspectZoom=1;
 const benchView=new T.PerspectiveCamera(40,1,.02,12);
 function inspectBars(){
+ endWash();
  cockpitView=!cockpitView;lastChoice=-1;spin=0;mouse=null;
  $('cockpit').textContent=cockpitView?'看全車':'看座艙';
  $('cockpit').setAttribute('aria-pressed',String(cockpitView));
@@ -152,11 +153,11 @@ function motorLabel(){
 function choose(i){
  if(mode!=='garage')return;
  stopHornDemo();
+ endWash();
  const old=models[selected];if(old){resetHardware(old);old.root.removeFromParent()}
  selected=(i+bikes.length)%bikes.length;b=bikes[selected];labelHorn();const m=garageBike(selected);
  m.root.position.set(0,0,0);m.root.rotation.set(0,0,0);
  if(mirrorOwner===m.instruments)mirrorOwner=null;setGlass(m.instruments,false);inspectZoom=1;
- $('wash').hidden=coats[selected]<.01;
  resetHardware(m);pose(m,0,0,0,0,0,0,0);benchMeter(m);
  garage.add(m.root);
  for(let [j,btn]of Array.from($('list').children).entries()){btn.classList.toggle('selected',j===selected);btn.setAttribute('aria-pressed',selected===j)}
@@ -195,6 +196,7 @@ function displayGarage(dt){
  $('menu').classList.toggle('detail',focusZoom>1.45);
  if(!mouse){azimuth+=spin*dt;spin*=exp(-dt*4)}
  let W=innerWidth,H=innerHeight;
+ plume.cloud.visible=plume.wand.visible=false;
  if(cockpitView){showBars(W,H);return}
  const bike=models[selected];
  contact[0].position.z=bike.front.position.z;contact[1].position.z=bike.back.position.z;
@@ -204,7 +206,7 @@ function displayGarage(dt){
  const el=studioElevation,centerY=.65,radius=dist*cos(el);
  studio.position.set(-sin(azimuth)*radius,centerY+dist*sin(el),cos(azimuth)*radius);
  studio.lookAt(0,centerY,0);
- applyCoat(bike,coats[selected]);renderer.render(garage,studio)
+ plume.draw(bike);applyCoat(bike,coats[selected]);renderer.render(garage,studio)
 }
 $('drag').addEventListener('wheel',e=>{
  if(mode!=='garage'||!$('modal').hidden)return;

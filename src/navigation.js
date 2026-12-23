@@ -171,7 +171,7 @@ function navigate(h){
  let cp=plan.targets[check];
  if(!cp)return;
  let dx=p.x-cp.x,dz=p.z-cp.z;
- // 最後一關要穿過終點門，其他路口保留轉彎餘裕。
+ // 最後一關要穿過停車場計時線，其他路口保留轉彎餘裕。
  const finalGate=check===plan.targets.length-1;
  const narrow=roadID(cp.s)===6||roadID(cp.s)===8?2.22:max(4.1,width(cp.s)+1);
  const passed=finalGate?abs(dx*cp.fx+dz*cp.fz)<.49&&abs(dx*cp.fz-dz*cp.fx)<width(cp.s)+.26:hypot(dx,dz)<narrow;

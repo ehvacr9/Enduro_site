@@ -296,7 +296,7 @@ function paintMud(m,i){
   if(!mudMats.has(orig)){
    let mat=orig.clone();
    mat.onBeforeCompile=s=>{
-    s.uniforms.stainMap={value:filmTex};s.uniforms.coat=dirtAmount;s.uniforms.toBike=localBike;
+    s.uniforms.washPass=washPass;s.uniforms.stainMap={value:filmTex};s.uniforms.coat=dirtAmount;s.uniforms.toBike=localBike;
     s.vertexShader='uniform mat4 toBike;varying vec3 bikeLocal;varying vec3 speck;\n'+s.vertexShader.replace('#include <project_vertex>',`
      vec4 objectPoint=vec4(transformed,1.);
      #ifdef USE_INSTANCING
@@ -307,9 +307,10 @@ function paintMud(m,i){
      #endif
      bikeLocal=(toBike*modelMatrix*objectPoint).xyz;
      #include <project_vertex>`);
-    s.fragmentShader='uniform sampler2D stainMap;uniform float coat;varying vec3 bikeLocal;varying vec3 speck;\n'+s.fragmentShader.replace('#include <color_fragment>',`
+    s.fragmentShader='uniform sampler2D stainMap;uniform float coat,washPass;varying vec3 bikeLocal;varying vec3 speck;\n'+s.fragmentShader.replace('#include <color_fragment>',`
      #include <color_fragment>
-     if(coat>.001){
+      vec3 cleanPaint=diffuseColor.rgb;
+      if(coat>.001){
       vec2 uv1=vec2(speck.z+.87*speck.x,speck.y+.41*speck.x-.17*speck.z)*1.19;
       float splat=texture2D(stainMap,uv1).r;
       float micro=texture2D(stainMap,uv1*2.45+.13).r;
@@ -319,7 +320,21 @@ function paintMud(m,i){
       float mark=smoothstep(.942,.995,coat*weight+max(splat*.854,micro*.735));
       float coverage=min(.95,mark*.83+coat*weight*.36);
       diffuseColor.rgb=mix(diffuseColor.rgb,mix(vec3(.061,.024,.009),vec3(.27,.132,.055),.19+.44*micro+.28*splat),coverage);
-     }`)
+      }
+      if(washPass>=0.){
+       float section=clamp((bikeLocal.z+1.15)/2.3,.0,1.);
+       vec2 uv=bikeLocal.zy+vec2(bikeLocal.x*.52,-.08*washPass);
+       float bubble=texture2D(stainMap,uv*2.1).r;
+       float grain=texture2D(stainMap,uv*5.2).r;
+       float edge=section*.79+.1+.047*(bubble-.5);
+       float wet=smoothstep(edge-.08,edge+.08,washPass)*(1.-smoothstep(3.92-edge,4.08-edge,washPass));
+       float foam=smoothstep(1.94-edge,2.06-edge,washPass)*(1.-smoothstep(1.94+edge,2.06+edge,washPass));
+       float rinse=smoothstep(1.94+edge,2.06+edge,washPass);
+       diffuseColor.rgb=mix(diffuseColor.rgb,cleanPaint,rinse+.35*wet*(1.-rinse));
+       diffuseColor.rgb*=1.-.18*wet;
+       diffuseColor.rgb+=wet*.16*smoothstep(.75,.99,grain)*vec3(.5,.85,1.);
+       diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.76,.88,.96)*(.79+.22*bubble+.1*grain),foam*(.83+.16*grain));
+      }`)
    };
    mudMats.set(orig,mat)
   }
@@ -526,5 +541,5 @@ function modeHUD(){
 function lightToggle(){beamOn=!beamOn;weatherUI();tell(beamOn?'車燈開啟':'車燈關閉',.96)}
 $('weatherSelect').onclick=weatherPanel;
 $('beam').onclick=lightToggle;
-$('wash').onclick=()=>{coats[selected]=0;dirtAmount.value=0;lastChoice=-1;$('wash').hidden=true};
+
 weatherUI()

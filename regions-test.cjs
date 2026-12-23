@@ -43,7 +43,7 @@ try{
   assert.equal(countdown.elapsed,0);
   assert.equal(countdown.scale,.85);
   if(rain)assert.deepEqual(countdown.lens,[1088,1088,1088]);
-  assert.equal(countdown.loaded,1988);
+  assert.ok(countdown.total>1988);assert.equal(countdown.loaded,countdown.total);
   assert.equal(data.loaded,data.total);
   const sample=await p.evaluate(()=>sceneSample());
   initial??=sample;assert.deepEqual(sample,initial);

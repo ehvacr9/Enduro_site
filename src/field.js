@@ -22,6 +22,7 @@ function nearest(x,z,localOnly=false){
 function span(i,t){return mix(tracks[i].from,tracks[i].to,t)}
 function fieldName(s){
  let id=roadID(s);
+ if(id===31&&s<tracks[31].pins[2])return '停車場・入口土坪';
  if(id===11&&s>=tracks[11].pins[16]&&s<tracks[11].to-27)return s<tracks[11].pins[23]?'電塔底空地':'龜兔坡底・回竹林';
  if(id===12&&s<tracks[12].pins[2])return '竹林坡休息區';
  if(id===13&&s>=tracks[13].pins[9]||id===14&&s<tracks[14].pins[3])return '阿華坡';
@@ -59,7 +60,7 @@ function fieldName(s){
 const pin=Object.fromEntries(Object.entries(pinsByName).map(([k,v])=>[k,marks[v]]));
 const gates=[marks[1],pin.fork,pin.join,pin.south,pin.base,pin.crown,pin.turn,marks.at(-2)],start=gates[0],finish=gates.at(-1),length=finish-start,
  names=['停車場・林道入口','右線 XC-1','右線 XC-2','萊爾富下坡','萊爾富上坡','電塔林徑・泥濘低窪','終點區'],
- hints=['沿樹蔭進入林道','靠右入林，留意碎石','稜線窄彎，提早收油','重心後移，留意沖溝','沿保線路上坡，保持油門','留意積水與車轍','穿越旗門返回停車場'];
+ hints=['沿樹蔭進入林道','靠右入林，留意碎石','稜線窄彎，提早收油','重心後移，留意沖溝','沿保線路上坡，保持油門','留意積水與車轍','通過停車場計時線'];
 function segment(s){let i=0;while(i<6&&s>=gates[i+1])i++;return i}
 // 塔下空地對照現地照片，塔心依圖資。
 const landings=[4,8,9,10,15,21,22].map(i=>towerXY[i]);
@@ -122,7 +123,10 @@ function gravel(s){return stones.some(([a,b])=>s>a&&s<b)}
 function rootDist(s,d){let r=10;for(let [c,k] of roots)if(abs(s-c)<3)r=min(r,abs(s-c-k*d-.11*sin(d*3)));return r}
 // 讓胎痕、泥濘阻力和地面的凹槽遵循同一條線。
 function rutOffset(s){return .14*sin(s*.19)+.068*sin(.49*s+.7)+.045*sin(.081*s)}
-function gauge(s){return splitGroove(s)+.64*max(0,1-single(s)*1.17)}
+function gauge(s){
+ if(roadID(s)===31)return 0;
+ if(roadID(s)===1)return .31*patchZone(s,span(1,.48),span(1,.63),5)+.04;
+ return splitGroove(s)+.64*max(0,1-single(s)*1.17)}
 function grooveDistance(s,d){return abs(abs(d-rutOffset(s))-gauge(s))}
 function patchZone(s,a,b,fade){return smooth(a-fade,a+fade,s)*(1-smooth(b-fade,b+fade,s))}
 function trailCover(s){
@@ -151,6 +155,7 @@ function cutStrength(s){
   patchZone(s,marks[38],marks[45],10),patchZone(s,marks[59],marks[64],5)*.88)
 }
 function hill(s,d,y){
+ if(roadID(s)===31)return y-.012*min(4,abs(d))+.11*smooth(3,5,abs(d));
  let edge=abs(d)-width(s),t=roadID(s)?1:smooth(start+10,start+38,s)*(1-smooth(finish-40,finish-2,s));
  let rut=grooveDistance(s,d),cut=cutStrength(s);
  let h=.066*sin(s*.48)+.046*sin(.97*s+.35*d)+.027*sin(1.86*s+1.5*d)-(.035+.116*cut)*exp(-rut*rut*7.6);
@@ -206,6 +211,11 @@ roots.push([marks[10]+8,-.33],[marks[18]+7,.28],[marks[30]+18,.31],[marks[37]+8,
  [span(9,.42),.34],[span(10,.22),-.29],[span(10,.58),.39],[marks[61]+31,-.16],
  [marks[63]+8,.27],[span(12,.73),.33],[span(4,.14),-.29],[span(4,.43),.37],
  [span(13,.38),-.31],[span(14,.13),-.21],[span(14,.79),.27],[span(15,.67),-.38]);
+// 竹林側線有露根，溪底兩側的石頭間留出可選的通行線。
+roots.push([span(1,.52),.3],[span(1,.58),-.34],[span(7,.66),-.27],[span(8,.24),-.35],
+ [span(2,.47),.23],[span(2,.8),-.34],[span(5,.52),.26],[span(19,.22),-.32],
+ [span(3,.13),-.29],[span(20,.51),.26],[span(25,.4),-.26],[span(30,.57),.2]);
+stones.push([span(8,.09),span(8,.29)],[span(22,.24),span(22,.37)],[span(21,.31),span(21,.38)]);
 // 共用半公尺三角網格，渲染、胎面、樹根及相機使用同一片三角形。
 const side=32,cols=34,rows=48,X0=-672,Z0=-96,N=cols*side*2+1,M=rows*side*2+1,size=N*M;
 let H,S,D,worldBuilt=false;

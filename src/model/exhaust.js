@@ -142,10 +142,12 @@ function exhaustSystem(frame,i,b){
    blob(can,steel,rx*cos(alpha)*1.023,ry*sin(alpha)*1.025,t*L,.004,.004,.004)
   }
  }
+ const vents=[];
  for(let H of gs?[-.041,.041]:[0]){
   const R=gs?.033:kt?.014:yz?.012:adv?.026:mx?.023:i===6||i===10?.016:.02;
   rod(can,black,[0,H,L*.987],[0,H,.992*L],R*1.48,R*1.43,16);
   const lip=L+(i===14?.046:.004);
+  vents.push({point:framePoint(V(),can,V(0,H,lip+.01)),axis:V(0,0,1).applyQuaternion(can.quaternion),radius:R});
   if(i===14)rod(can,0x232425,[0,H,L*.967],[0,H,lip],.029,.023,16);
   let wall=mesh(can,new T.CylinderGeometry(R,R,.034,18,1,true),steel,0,H,lip-.014);wall.rotation.x=PI/2;
   mesh(can,new T.TorusGeometry(R,.003,6,18),chrome,0,H,lip+.003);
@@ -170,7 +172,7 @@ function exhaustSystem(frame,i,b){
   rod(frame,0x535961,[x-rx*.71,y,z],[.086,b.seat-.118+z*.172,z-.045],.014,.016);
   axle(can,steel,.014,ry*.925,L*t,.008,.032,8)
  }
- bake(can)
+ bake(can);return vents
 }
 
 

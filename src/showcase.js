@@ -9,6 +9,7 @@ function resetHardware(m){
  setSupport(m.pedals.stand,0);pedalMotion(m,0,0,0)
 }
 function leaveGaragePreview(){
+ endWash();
  stopHornDemo();
  if(testTime>=0)stopListening();
  stopTour()

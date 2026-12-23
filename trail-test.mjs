@@ -55,7 +55,16 @@ source.push(`
  }
  console.log('34 sections, 16 bikes, dry/rain/mud. Midpoint pace', (course.len*3.6/seconds).toFixed(2),'km/h');
  assert.ok(course.len*3.6/seconds>12&&course.len*3.6/seconds<15);
- assert.equal(sectionAt(span(1,.5)),null);
+ assert.equal(sectionAt(span(1,.5)),branchSoil.bambooFace);
+ assert.equal(sectionAt(span(2,.6)),branchSoil.creek);
+ assert.equal(sectionAt(span(31,.6)),branchSoil.road);
+ for(const track of tracks){
+  for(const point of track.list)assert.ok(sectionAt(point.s),roadNames[track.id]);
+ }
+ for(const sector of Object.values(branchSoil)){
+  assert.ok(sector.low<sector.high);
+  for(const bike of bikes)assert.ok(!trailPace(sector,bike,wx).includes('NaN'))
+ }
  assert.equal(sectionAt(span(4,.12)),xcSections[24]);
  assert.ok(!gravel(span(11,.22))&&gravel(span(11,.54)));
  const twin=marks[61]+19;
@@ -130,15 +139,19 @@ source.push(`
  assert.ok(corner(11,1).fall);
  assert.deepEqual(corner(11,1),corner(11,0));
  setup(0,narrow);
- keys.KeyZ=true;
- for(let i=0;i<30;i++)extendLeg(step,-1,false,false);
- assert.equal(p.leg,-1);
- p.air=true;
- for(let i=0;i<30;i++)extendLeg(step,-1,false,false);
+ const leanAt=(angle,v=4.1)=>{
+  p.lean=angle*degree;p.v=v;
+  for(let i=0;i<30;i++)extendLeg(step,false,false);
+  return p.leg
+ };
+ assert.equal(leanAt(-10),0);assert.equal(leanAt(-13),-1);
+ assert.equal(leanAt(-9),-1);assert.equal(leanAt(-6),0);
+ assert.equal(leanAt(15),1);assert.equal(leanAt(15,8),0);
+ assert.equal(leanAt(15,0),0);p.air=true;assert.equal(leanAt(-15),0);
+ p.air=false;assert.equal(leanAt(-15),-1);
+ for(let i=0;i<48;i++)extendLeg(step,true,false);
  assert.equal(p.leg,0);
- p.air=false;p.v=8;
- extendLeg(step,1,false,false);
- assert.equal(p.leg,0);
+ assert.ok(sample(span(2,.55),4).chatter>sample(span(31,.5),4).chatter);
  function tree(speed){
   setup(0,narrow);p.heading=0;p.v=speed;p.vz=-speed;
   forestGrid.clear();

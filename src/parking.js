@@ -32,17 +32,46 @@ function parkingArea(){
   leaves.tri([x-u,y,z-v],[x+v*.39,y+.017,z-u*.39],[x+u,y,z+v],pick([0x977753,0xc89f65,0xb28b57,0x765743,0x66492e]))
  }
  leaves.finish().userData.bed=true;
- // 北面水泥圍牆，牆角向東延伸。回程線到牆前仍有煞停空間。
- const wall=group(world,4,getHeight(4,-16),-16);sections.push(wall);
- for(let i=-3;i<=5;i++){
-  const x=i*3.15,y=getHeight(4+x,-16)-wall.position.y;
-  box(wall,i%2?0xb4b3a5:0xc3c1b3,x,y+.97,0,3.15,2.7,.21);
-  box(wall,0x787c74,x,y+.18,.04,3.15,.59,.21);
-  box(wall,0x92988b,x-1.54,y+1.02,0,.23,2.84,.36);
-  box(wall,0xd5d4c4,x,y+2.34,0,3.18,.14,.32);
-  for(const dx of [-1.26,-.63,0,.63,1.26])trunk([4+x+dx,y+wall.position.y-.28,-16],[4+x+dx,y+wall.position.y+2.35,-16],.21,.21,5)
+ // 頂湖六街東側圍牆轉向東，路口保留一片無門架的土坪。
+ const wall=group(world,-2,getHeight(-2,-22),-22);sections.push(wall);
+ function panel(x,z,along,part){
+  const y=getHeight(x,z),tilt=along?PI/2:0;
+  const piece=group(wall,x+2,y-wall.position.y,z+22);piece.rotation.y=tilt;
+  const concrete=part===3||part===4?0xb8b9b1:pick([0x8d9089,0x979993,0xa6a79e]);
+  box(piece,concrete,0,1.31,0,3.04,3.26,.24);
+  box(piece,0x656961,0,.25,.02,3.04,.91,.26);
+  box(piece,0x99998e,-1.46,1.39,0,.22,3.31,.38);
+  box(piece,0xc5c6bc,0,2.98,0,3.06,.14,.38);
+  for(const a of [-.128,.128]){
+   for(let j=0;j<4;j++)box(piece,0x777a74,0,.95+.52*j,a,3,.014,.007);
+   for(let j=0;j<6;j++)box(piece,0x494f47,-1.13+.41*j,.38,a*1.22,.09,.077,.013)
+  }
+  for(const dx of [-1.25,-.625,0,.625,1.25]){
+   const a=x+(along?0:dx),b=z+(along?dx:0);
+   trunk([a,y-.3,b],[a,y+3.06,b],.23,.23,5)
+  }
+ }
+ for(let i=0;i<20;i++)panel(-2,-23.5-i*3,true,i);
+ for(let i=0;i<9;i++)panel(-.5+i*3,-22,false,i);
+ // 牆基排水溝和分段格柵，低於路緣，主通道保留雙向淨寬。
+ for(let i=0;i<60;i++){
+  const z=-22.5-i,x=-2.54,y=getHeight(x,z)-wall.position.y;
+  box(wall,0x464a47,x+2,y+.019,z+22,.48,.045,1.02);
+  box(wall,0x999d92,x+1.73,y+.037,z+22,.104,.109,1.02);
+  if(i%5===0)for(let n=0;n<8;n++)box(wall,0x848984,x+2,y+.058,z+21.56+n*.124,.5,.037,.054)
  }
  bake(wall);
+ const bank=new Batch();
+ for(let i=0;i<54;i++){
+  const z=-22-i*1.11,x=range(-10.5,-9.55),y=getHeight(x,z);
+  for(let j=0;j<4;j++)bank.rock([x-rand(),y+range(.18,.67),z+rand()],range(.38,.99),range(.41,.84),.67,pick(green),rand()*PI);
+  if(i%3===0){
+   const foot=[x-1.48,y-.4,z],tip=[x-1.12,y+range(4.2,7.9),z+.63];
+   bank.log(foot,tip,.26,.12,pick(bark),8);trunk(foot,tip,.26,.12);
+   for(let n=0;n<4;n++)bank.rock([tip[0]+range(-1.8,1.8),tip[1]+rand(),z+range(-2,2)],2.7,1.8,2.5,pick(green),rand()*PI)
+  }
+ }
+ bank.finish().castShadow=true;
  function park(d,z,yaw,van){
   const x=d-.224*z,l=van?1.36:.71,dx=sin(yaw),dz=cos(yaw);
   const level=t=>getHeight(x+t*dx,z+t*dz),y=(level(-l)+level(l))*.5;

@@ -7,7 +7,7 @@ function makeBike(i){
  const rear=rearAssembly(lean,frame,i,l),swing=rear.swing;
  runningGear(frame,i,spec,fork,rear);
  powerplant(frame,i,spec);
- exhaustSystem(frame,i,spec);
+ const vents=exhaustSystem(frame,i,spec);
  dressedBody(frame,i,spec);
  saddle(frame,i,spec);
  const tail=rearTrim(frame,i,spec);
@@ -18,7 +18,7 @@ function makeBike(i){
  bake(barSet);bake(steer);bake(front);bake(back);
  if(fat)bake(carrier);
  bake(frame);
- let model={optics,fork,rear,carrier,barSet,guards,tail,root,frame,lean,front,back,steer,fw,bw,swing,l,frontR,rearR,seat};
+ let model={vents,optics,fork,rear,carrier,barSet,guards,tail,root,frame,lean,front,back,steer,fw,bw,swing,l,frontR,rearR,seat};
  installDrive(model,i);rearPedalSet(model,i);
  makeCockpit(model,i);
  pose(model,0,0,0,0,0,0,0);

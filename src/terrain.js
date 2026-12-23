@@ -19,7 +19,7 @@ function puddle(s,d){
  return 0
 }
 function treadAt(s,d){
- let deviation=grooveDistance(s,d);
+ let deviation=roadID(s)===31?1:grooveDistance(s,d);
  let key=floor(s*2)*32+clamp(round(d*4)+16,0,31);
  let pressed=treadMemory.get(key)||0;
  let track=(1-smooth(.028,.294,deviation))*(.74+.16*cos(2.1*s)+.18*cutStrength(s));
@@ -32,7 +32,7 @@ function paceScale(sector,climate){
 function trailForces(h,v){
  let type=p.surface,soft=type===2;
  let waterDepth=soft?puddle(p.s,p.d):0,sub=waterDepth/.293;
- let rut=treadAt(p.s,p.d),muddy=type===0&&(segment(p.s)===5||roadID(p.s)===1);
+ let rut=treadAt(p.s,p.d),muddy=type===0&&((!roadID(p.s)&&segment(p.s)===5)||roadID(p.s)===1);
  let mud=wx.mire*(muddy?1:type===1?.38:type===2?1:.74);
  let wetDrag=wx.film*dirtCurve[type]+mud*.092+sub*.15+rut.depth*.93;
  // 窄轍的連續起伏使輪胎卸載並消耗動能。損失隨速度平方增加，寬闊硬地仍可拉高檔位。
@@ -54,12 +54,12 @@ function trailForces(h,v){
  let viscous=dragCurve[type]*wx.mire+sub*(.21+.35*wx.level)+rut.depth*1.37+.43*loose;
  p.depth=waterDepth;p.rut=rut.depth;p.traction=traction;
  if(v>.52&&!p.air){
-  if(wx.mire>.01&&type<3){
+  if(wx.mire>.01&&type<3&&roadID(p.s)!==31){
    let press=clamp(rut.pressed+h*v*(.64+.37*p.spinLoss)*wx.mire);
    treadMemory.set(rut.key,press);
   }
   let mudRate=(mud*(.0044+.005*p.spinLoss)+sub*.055+.00022*(type===0?1:0))*(.7+.3*clamp(v/9));
-  record.coat=clamp(record.coat+h*v*mudRate);
+  if(sector!==branchSoil.road)record.coat=clamp(record.coat+h*v*mudRate);
   if(soft&&p.oldDepth<.014&&waterDepth>=.014&&v>2){p.splash+=min(1.5,.17+v*.064);p.vf+=min(.46,v*.026)}
  }
  p.oldDepth=waterDepth;
@@ -93,7 +93,8 @@ function onRearWheel(h,up,brake,v){
  p.pitchRate=clamp(p.pitchRate+a*h,-3.9,3.55);
  p.lift+=h*p.pitchRate;
  if(p.lift>9*degree&&!p.air){
-  p.runTime+=h;p.runDist+=v*h;record.bestLift=max(record.bestLift,p.runDist);record.bestTime=max(record.bestTime,p.runTime)
+  if(!plan.free)p.runTime+=h;
+  p.runDist+=v*h;record.bestLift=max(record.bestLift,p.runDist);record.bestTime=max(record.bestTime,p.runTime)
  }
  if(p.lift>ceilingAngle()){
   p.backTime=1.31;p.turnOver=p.lift;p.activeLift=false;p.throttle=0;
@@ -104,7 +105,7 @@ function onRearWheel(h,up,brake,v){
   if(p.pitchRate<-.75){
    let impact=clamp(-p.pitchRate*.26);p.vf+=impact*1.54;p.kick=max(p.kick,impact*.22);hit('land',impact)
   }
-  if(p.runDist>6&&p.woodTime<.06)tell('孤輪 '+p.runDist.toFixed(1)+' m　'+p.runTime.toFixed(1)+' 秒',1.5);
+  if(p.runDist>6&&p.woodTime<.06)tell('孤輪 '+p.runDist.toFixed(1)+' m'+(plan.free?'':'　'+p.runTime.toFixed(1)+' 秒'),1.5);
   p.lift=p.pitchRate=0;p.activeLift=false;p.liftCool=.34;p.runDist=p.runTime=0
  }
 }
@@ -163,16 +164,21 @@ function undergrowth(x,z){
 // 只在窄徑穿插短障礙。避開岔口、既有木料和水坑，保留一側車轍可繞行。
 // 同一份座標交給碰撞和模型，固定間距變化不消耗植被亂數。
 const rockBeds=[
+ ...[[2,.44,1],[2,.49,-1],[2,.55,1],[2,.62,-1],[2,.7,1],[2,.775,-1],
+     [3,.27,1],[5,.63,-1],[8,.18,1],[17,.41,1],[19,.76,-1],[21,.35,1],[22,.31,-1],[23,.68,1]]
+   .map(([id,u,side])=>[span(id,u)-2,span(id,u)+2,side]),
  [span(9,.38),span(9,.38)+4,-1],[pin.base-23,pin.base-19,1],
  [span(11,.42),span(11,.42)+4,-1],[span(11,.61),span(11,.61)+4,1],
  [span(12,.66),span(12,.66)+4,-1],[span(4,.37),span(4,.37)+4,1]
 ];
 function scatterTrailObstacles(zones,layout){
  for(const track of tracks){
+  // 主線、沿牆路和鬼爪 XC 合流後保留人工配置的障礙。
+  if(!track.id||track.id===31||(track.id>=9&&track.id<=15))continue;
   let i=0;
   for(let s=track.from+31;s<track.to-19;s+=42+29*(.5+.5*sin(s*4.31))){
    const w=width(s);
-   if(sectionAt(s)||w>1.85||abs(grade(s))>.42||glassLane(s)>.1||track.pins.some(t=>abs(t-s)<6))continue;
+   if((track.id===3&&s>=track.pins[7])||w>1.85||abs(grade(s))>.42||glassLane(s)>.1||track.pins.some(t=>abs(t-s)<6))continue;
    if(pools.some(([t,,l])=>abs(s-t)<l+5)||zones.some(([t])=>abs(s-t)<7)||layout.some(([t])=>abs(s-t)<8))continue;
    const kind=(i+roadID(s))%4,sign=kind%2?1:-1,k=sign*(.22+.2*abs(sin(s)));
    i++;

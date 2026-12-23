@@ -1,4 +1,4 @@
-// 選線圖與騎乘大地圖共用旗標。引線指向真正的起跑線及最後旗門。
+// 選線圖與騎乘大地圖共用旗標。引線指向真正的起跑線及終點計時線。
 function trailPin(ctx,x,y,lx,ly,finishFlag,k=1){
  const color=finishFlag?'#ffc071':'#63f6cf';
  ctx.save();ctx.lineCap='round';ctx.beginPath();ctx.moveTo(x,y);ctx.lineTo(lx,ly);
@@ -252,6 +252,18 @@ function drawTrip(g,f,mini=false){
  if(u&&(u.x!==trip.x||u.z!==trip.z)){ink.moveTo(u.x,u.z);ink.lineTo(trip.x,trip.z)}
  geoStroke(g,ink,f.s,'#391730',mini?5.3:clamp(2.6+f.s*.45,2.8,4.6),trailPink,mini?2.4:1.6)
 }
+function parkingInk(g,s){
+ if(s<.65)return;
+ // 地圖以公尺繪製。路網中心線由同一份 tracks 投影，額外標示柏油路寬和牆角。
+ g.save();
+ g.fillStyle='#997b54aa';g.beginPath();g.ellipse(2,1,8.6,17,.18,0,TAU);g.fill();
+ g.beginPath();
+ for(const q of tracks[31].list)if(q.s>=tracks[31].pins[2])g.lineTo(q.x,q.z);
+ g.strokeStyle='#838c95';g.lineWidth=width(span(31,.55))*2;g.stroke();
+ g.strokeStyle='#ffda91';g.lineWidth=max(.4,1.2/s);
+ g.beginPath();g.moveTo(-2,-82);g.lineTo(-2,-22);g.lineTo(25,-22);g.stroke();
+ g.restore()
+}
 function drawRoads(g,f,mini=false){
  const a=atlasState,{s,x,z}=f;
  g.save();f.apply(g);g.lineJoin='round';g.lineCap='round';
@@ -264,6 +276,7 @@ function drawRoads(g,f,mini=false){
   for(let j=floor(t/step)*step;j<=b;j+=step){g.moveTo(l,j);g.lineTo(r,j)}
   g.strokeStyle='#ebffea23';g.lineWidth=1/s;g.stroke()
  }
+ parkingInk(g,s);
  const weight=clamp(1.6+s*.84,1.75,5.3);
  geoStroke(g,f.ink(a.roads),s,'#0a2023ce',mini?6.7:weight,mini?'#adbbb6':'#d7e7e6c9',2);
  if(!plan.free){
@@ -416,7 +429,7 @@ function paintAtlas(){
   if(!flag)startCard=[tx,ty];
   trailPin(g,x,y,tx,ty,flag,.98);add(tx,ty,28,13)
  }
- let items=[[marks[14],'右線 XC-1',-1],[marks[31],'右線 XC-2',1],[span(1,.64),'竹林坡',-1],
+ let items=[[span(31,.58),'頂湖六街',1],[marks[14],'右線 XC-1',-1],[marks[31],'右線 XC-2',1],[span(1,.64),'竹林坡',-1],
   [marks[41],'萊爾富下坡',1],[marks[59],'萊爾富上坡',-1],[span(2,.55),'東側溪谷',-1],
   [span(3,.44),'鬼爪坡',-1],[span(4,.53),'逃生坡',1],[marks[83],'電塔林徑',1],[span(5,.54),'西稜',1],
   [marks[66],'溫室草徑',-1],[marks[62],'龜兔坡',1],[pin.low,'谷底',1],[span(10,.48),'右岸',-1],

@@ -1,6 +1,7 @@
 // 行前選路。暫選路線和鏡頭座標均與騎乘狀態分開，確認時才切換路線。
 const scout={index:0,x:-150,z:671,scale:0,fit:0,w:0,h:0,facing:0,steps:0,angle:0,turn:null,wheel:null,full:true,pinch:null,points:[],target:null,pan:new Map(),raised:false};
 const landSigns=[
+ [span(31,.58),'頂湖六街・沿牆柏油路'],
  [marks[14],'右線 XC-1'],[marks[30],'右線 XC-2'],[marks[115]+7,'兒童坡'],[pin.drop,'萊爾富下坡'],
  [marks[59],'萊爾富上坡'],[span(4,.42),'逃生坡'],[marks[62],'龜兔坡'],[span(14,.55),'鬼爪 XC'],[span(2,.56),'東側溪谷'],
  [tracks[12].from,'竹林休息區'],[span(13,.32),'奶瓶下坡'],[tracks[11].pins[18],'電塔底'],[span(1,.58),'竹林坡'],
@@ -164,6 +165,7 @@ function drawPlan(){
  for(let x=floor(left/step)*step;x<=right;x+=step){g.moveTo(x,top);g.lineTo(x,bottom)}
  for(let z=floor(top/step)*step;z<=bottom;z+=step){g.moveTo(left,z);g.lineTo(right,z)}
  g.strokeStyle='#b6edd91a';g.lineWidth=1/s;g.stroke();
+ parkingInk(g,s);
  let weight=clamp(1.72+s*.91,2,7);
  geoStroke(g,u.roads,s,'#091b1cd9',r.free?weight+1:weight,r.free?'#73efd0':'#aec2b9a8',2.3);
  if(!r.free){

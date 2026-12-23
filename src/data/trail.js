@@ -41,13 +41,38 @@ const xcSections=[
  trailSection('橫徑短坡',  7,15,.72,.04,.10,.026),
  trailSection('林口硬土',  6,12,0,0,0,0)
 ];
-// 每組為該路段的終點及所屬新手主線 CP。其餘路段沿用原本的坡度和材質。
+// 支線按實際路段定位。無法由地標逐一確認的外線依相近地貌、遊戲坡度與路寬建模。
+const branchSoil={
+ bamboo:trailSection('竹間單轍',8,15,.48,.04,.11,.019),
+ bambooFace:trailSection('竹根分轍',6,12,.73,.06,.16,.043),
+ creekIn:trailSection('溪岸淺溝',7,14,.59,.06,.13,.035),
+ creek:trailSection('溪床圓石',4,10,.94,.08,.12,.041),
+ creekOut:trailSection('溪岸根階',6,13,.77,.06,.14,.039),
+ claw:trailSection('鬼爪深溝',5,11,.91,.09,.13,.075),
+ clawHigh:trailSection('繞樹陡面',8,15,.69,.05,.12,.041),
+ ridge:trailSection('稜線硬土',12,21,.31,.02,.07,.011),
+ shale:trailSection('坡肩碎石',7,14,.79,.06,.13,.032),
+ fork:trailSection('樹間土坎',8,16,.65,.04,.10,.036),
+ gully:trailSection('右溝根石',6,13,.88,.06,.14,.060),
+ side:trailSection('山腰單轍',8,15,.55,.04,.13,.026),
+ shade:trailSection('林下落葉',7,14,.54,.06,.17,.016),
+ mud:trailSection('谷地泥轍',6,13,.70,.07,.16,.046),
+ tower:trailSection('保線草徑',11,20,.37,.03,.08,.014),
+ edge:trailSection('塔腳外彎',9,17,.44,.04,.09,.019),
+ step:trailSection('橫徑土階',6,12,.74,.06,.12,.039),
+ road:trailSection('沿牆柏油',12,24,0,0,.035,0),
+ entry:trailSection('入口土坪',6,13,.19,.02,.06,.004)
+};
 const trailBands={
  0:[[pin.fork,1],[marks[12],2],[pin.join,3],[marks[28],4],[pin.south,5],[pin.drop,6],
-    [pin.low,0],[pin.base,10],[marks[60],11],[marks[61],0],[marks[62],14],[marks[65],15],
-    [marks[68],16],[pin.crown,0],[marks[83],29],[pin.east,30],[marks[90],31],
-    [marks[114],0],[marks[118],33],[span(0,1),34]],
- 3:[[tracks[3].pins[7],0],[span(3,1),28]],
+    [pin.split,branchSoil.side],[marks[54],branchSoil.shade],[pin.low,branchSoil.mud],[pin.base,10],[marks[60],11],[marks[61],branchSoil.side],[marks[62],14],[marks[65],15],
+    [marks[68],16],[marks[73],branchSoil.tower],[pin.crown,branchSoil.ridge],[marks[83],29],[pin.east,30],[marks[90],31],
+    [pin.turn,branchSoil.tower],[pin.exit,branchSoil.mud],[marks[114],branchSoil.shade],[marks[118],33],[span(0,1),34]],
+ 1:[[span(1,.44),branchSoil.bamboo],[span(1,.68),branchSoil.bambooFace],[span(1,1),branchSoil.shade]],
+ 2:[[span(2,.42),branchSoil.creekIn],[span(2,.83),branchSoil.creek],[span(2,1),branchSoil.creekOut]],
+ 3:[[span(3,.45),branchSoil.claw],[tracks[3].pins[7],branchSoil.clawHigh],[span(3,1),28]],
+ 5:[[span(5,.48),branchSoil.ridge],[span(5,.86),branchSoil.shale],[span(5,1),branchSoil.side]],
+ 6:[[span(6,1),branchSoil.fork]],7:[[span(7,1),branchSoil.bambooFace]],8:[[span(8,1),branchSoil.gully]],
  4:[[span(4,.23),24],[span(4,.62),23],[span(4,1),22]],
  9:[[span(9,.33),7],[span(9,.79),8],[span(9,1),9]],
  10:[[tracks[10].pins[5],12],[span(10,1),13]],
@@ -55,7 +80,19 @@ const trailBands={
  12:[[span(12,.45),20],[span(12,1),21]],
  13:[[tracks[13].pins[9],25],[span(13,1),26]],
  14:[[tracks[14].pins[4],26],[span(14,.68),27],[span(14,1),28]],
- 15:[[tracks[15].pins[3],31],[span(15,1),32]]
+ 15:[[tracks[15].pins[3],31],[span(15,1),32]],
+ 16:[[span(16,1),branchSoil.bamboo]],
+ 17:[[span(17,.32),branchSoil.side],[span(17,.62),branchSoil.shale],[span(17,1),branchSoil.shade]],
+ 18:[[span(18,.45),branchSoil.edge],[span(18,1),branchSoil.fork]],
+ 19:[[span(19,.37),branchSoil.ridge],[span(19,.67),branchSoil.mud],[span(19,1),branchSoil.shale]],
+ 20:[[span(20,1),branchSoil.side]],
+ 21:[[span(21,.44),branchSoil.mud],[span(21,1),branchSoil.clawHigh]],
+ 22:[[span(22,.53),branchSoil.claw],[span(22,1),branchSoil.clawHigh]],
+ 23:[[span(23,.59),branchSoil.tower],[span(23,1),branchSoil.shale]],
+ 24:[[span(24,1),branchSoil.shade]],25:[[span(25,1),branchSoil.fork]],
+ 26:[[span(26,1),branchSoil.fork]],27:[[span(27,1),branchSoil.shade]],
+ 28:[[span(28,1),branchSoil.step]],29:[[span(29,1),branchSoil.step]],30:[[span(30,1),branchSoil.bamboo]],
+ 31:[[tracks[31].pins[2],branchSoil.entry],[span(31,1),branchSoil.road]]
 };
 function sectionAt(s){
  const bands=trailBands[roadID(s)];
@@ -63,9 +100,10 @@ function sectionAt(s){
  let a=0,b=bands.length-1;
  while(a<b){
   const i=(a+b)>>1;
-  if(s<bands[i][0]||s===bands[i][0]&&bands[i][1])b=i;else a=i+1
+  if(s<bands[i][0]||s===bands[i][0]&&typeof bands[i][1]==='number')b=i;else a=i+1
  }
- return xcSections[bands[a][1]]
+ const key=bands[a][1];
+ return typeof key==='number'?xcSections[key]:key
 }
 // 龜兔坡進坡分轍，接近橫根時匯合。土唇與沖溝都在地形網格上，兩輪使用同一表面。
 function splitGroove(s){

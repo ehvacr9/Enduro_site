@@ -9,10 +9,17 @@ function observe(){
   signal:p.signal,signalAge:p.signalAge,view:firstView,brake:p.braking,
   feet:model.rider.legs.map(l=>l.boot.position.toArray()),risk:p.risk
  });
+ window.leanTest=angle=>{
+  p.lean=angle*degree;p.v=angle?4:0;
+  for(let j=0;j<48;j++)extendLeg(step,false,false);
+  positionFeet(model,()=>{},p);
+  return readRide()
+ };
+ window.freeClock=()=>[elapsed,dialSample().seconds,plan.free,$('clock').hidden,$('progress').hidden];
  window.parkingCheck=()=>{
   const report={vansAndBikes:stems.filter(t=>t.kind===4).length,rockBeds:rockBeds.length,roots:woodRuns.length-logs.length};
   const blocked=[];
-  for(const [from,to] of [[start,start+22],[finish-16,finish+5]]){
+  for(const [from,to] of [[start-11,start+22],[finish-16,finish+5],[span(31,0),span(31,1)]]){
    for(let s=from;s<=to;s+=.25){
     const {x,z}=at(s);
     for(const stem of nearby(forestGrid,x,z)){
@@ -39,6 +46,8 @@ function observe(){
   await page.goto(pathToFileURL('dist/index.html').href);
   await page.click('#info');
   assert.equal(await page.locator('#filmGuide .filmPace').count(),34);
+  assert.equal(await page.locator('#branchGuide .filmLine').count(),9);
+  assert.match(await page.textContent('#branchGuide'),/溪床圓石/);
   await page.selectOption('#cpPicker','13');
   assert.match(await page.innerText('#clipNow .filmPace'),/雙轍橫根/);
   assert.equal(await page.locator('#clipNow a[href*="Eu36-luZzT8"]').count(),1);
@@ -54,15 +63,13 @@ function observe(){
   assert.deepEqual(park.blocked,[]);
   const state=()=>page.evaluate(()=>readRide()),k=page.keyboard;
   const still=await state();
-  await k.down('z');await page.waitForFunction(()=>readRide().leg===-1);
-  const left=await state();
+  await k.press('z');assert.equal((await state()).leg,0);
+  const [left,right,returned]=await page.evaluate(()=>[-16,16,0].map(leanTest));
+  assert.equal(left.leg,-1);assert.equal(right.leg,1);assert.equal(returned.leg,0);
   assert.ok(left.feet[0][0]<still.feet[0][0]-.05);
   assert.deepEqual(left.feet[1],still.feet[1]);
-  await k.down('d');await page.waitForFunction(()=>readRide().leg===1);
-  const right=await state();
   assert.ok(right.feet[1][0]>still.feet[1][0]+.05);
   assert.deepEqual(right.feet[0],still.feet[0]);
-  await k.up('d');await k.up('z');await page.waitForFunction(()=>readRide().leg===0);
   await k.press(',');await k.down('w');await page.waitForFunction(()=>readRide().v>1);
   await k.press('m');
   const frozen=await state();
@@ -89,6 +96,14 @@ function observe(){
   assert.equal((await state()).mode,'ride');
   await k.press('m');await k.press('m');
   assert.equal((await state()).mode,'ride');
+  await page.setViewportSize({width:1200,height:720});
+  await k.press('Escape');await page.click('#pauseHome');
+  await page.click('#routeSelect');await page.click('[data-route="4"]');await page.click('#lockRoute');
+  await page.click('#start');await page.waitForSelector('#hud');await page.waitForSelector('#countdown',{state:'hidden'});
+  await k.down('w');await page.waitForFunction(()=>readRide().trip>2);
+  await k.up('w');await k.press('m');
+  assert.deepEqual(await page.evaluate(()=>freeClock()),[0,null,true,true,true]);
+  await k.press('Escape');assert.equal((await state()).mode,'ride');
   assert.deepEqual(errors,[]);
   console.log('Passed parking clearance, rider feet, map, input, sound and clock pause/resume')
  }finally{await browser.close()}

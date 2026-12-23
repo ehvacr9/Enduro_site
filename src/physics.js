@@ -101,11 +101,13 @@ function wheelTurn(v,grip){
  const yaw=v*Math.tan(p.forkTurn)/b.base;
  return yaw*(.69+.31*grip)*(1-.41*clamp(p.lift))*(p.air?.19:1)
 }
-// Z 跟隨彎內側。先收再換邊，離地、起輪、倒推時腳回到腳踏。
-function extendLeg(h,turn,up,brake){
- const side=turn||Math.sign(p.steer)||Math.sign(p.leg)||-1;
- const allowed=keys.KeyZ&&!up&&!p.air&&!p.stun&&!p.walk.drop&&p.lift<.06&&!(brake&&p.v<.2);
- const target=allowed?side*(1-smooth(4.5,7,p.v)):0;
+// 車身實際傾角決定彎內腳，回正門檻較低，避免連續彎與轍壁振動造成反覆伸縮。
+function extendLeg(h,up,brake){
+ const side=Math.sign(p.lean),engaged=p.leg*side>0;
+ const allowed=p.v>.65&&p.v<7&&!up&&!p.air&&!p.stun&&!p.walk.drop&&!p.walk.hold&&
+   !p.fall&&!p.activeLift&&!p.backTime&&p.lift<.06&&!(brake&&p.v<1.1);
+ const deploy=allowed&&p.leg*side>=0&&abs(p.lean)>=(engaged?7:12)*degree;
+ const target=deploy?side*(1-smooth(4.5,7,p.v)):0;
  p.leg+=clamp(target-p.leg,-h*5.8,h*5.8)
 }
 function insideSupport(){
@@ -326,7 +328,7 @@ function resolveTires(h,go,brake,up,v,mat,soil,soft,loose){
 function cornerStep(h,turn,fast,soil,tire){
  const v=p.v,travel=v-p.walk.speed,grip=tire.grip;
  const rutTug=clamp(v*.15)*(soil.rut.depth*sin(5.6*p.s+p.d)+soil.rut.wall*p.steer);
- const brushRoll=clamp(v*.23)*p.brush*(.27*sin(elapsed*15)+.15*cos(elapsed*31));
+ const brushRoll=clamp(v*.23)*p.brush*(.27*sin(p.s*3)+.15*cos(p.s*6.2));
  let yaw=tire.yaw+p.kickYaw*clamp(v*1.5);
  p.kickYaw*=exp(-5*h);
  if(p.air){
@@ -362,7 +364,7 @@ function rideStep(h){
  const requestPush=brake&&!go&&!up;
  if(brake)go=up=false;
  if(go||up||brake)started=true;
- extendLeg(h,turn,up,brake);
+ extendLeg(h,up,brake);
  if(!started)return;
  for(let timer of ['stun','logLock','logCue','bumpLock','woodTime','knock','liftCool'])p[timer]=max(0,p[timer]-h);
  if(p.stun){go=up=false}
@@ -410,7 +412,7 @@ function rideStep(h){
  balanceStep(h,soil,tire);
  if(p.fall)return;
  navigate(h);if(mode!=='ride')return;
- if(!p.air&&v>2){
+ if(!p.air&&v>2&&(soil.sector!==branchSoil.road||off)){
   p.spray+=h*v*(soft?8+soil.sub*10:loose?3.7:off?3.4+7*p.spinLoss:1.28+abs(p.slip)*8+soil.mud*4.6+3.2*p.scrub);
   while(p.spray>=1){p.spray--;spray(!off&&!soft&&rand()<wx.mire*.83?6:p.surface)}
  }

@@ -27,7 +27,7 @@ function terrainTileBuilder(){
   return indices.get(n)
  }
  const c=new T.Color();
- const lot=C(0xb59974),shoulder=C(0x765f45),litter=C(0x785535),whiteRock=C(0xbcbab1),red=C(0x995e3b),yellow=C(0xe1ac72),moss=C(0x607a38),bank=C(0x997039),grassy=C(0x455f33),mud=C(0x76462d),dirt=C(0xa59074);
+ const asphalt=C(0x515557),lot=C(0xb59974),shoulder=C(0x765f45),litter=C(0x785535),whiteRock=C(0xbcbab1),red=C(0x995e3b),yellow=C(0xe1ac72),moss=C(0x607a38),bank=C(0x997039),grassy=C(0x455f33),mud=C(0x76462d),dirt=C(0xa59074);
  return function buildTile(i,j){
 
   // 林道保留 0.5 m 細節。離路較遠處使用 2 m 網格，邊界以相鄰低解析度的邊線收口。
@@ -63,7 +63,7 @@ function terrainTileBuilder(){
     if(id===1)c.lerp(mud,.24);
     if(id===11&&s>span(11,.65)||id===12&&s<span(12,.08))c.lerp(dirt,.42);
     if(id===6||!id&&s>pin.base&&s<marks[60])c.lerp(yellow,.4);
-    if(!id&&s>=marks[114]&&s<marks[118]||id>=26){
+    if(!id&&s>=marks[114]&&s<marks[118]||id>=26&&id<=30){
      const face=id===26?.8:id?0:kidsFace(s);
      c.lerp(yellow,.27+.28*face);
      c.lerp(mud,(.22+.17*face)*(1-smooth(.09,.5,dist)));
@@ -94,6 +94,12 @@ function terrainTileBuilder(){
      canopy=mix(canopy,.65+.14*cos(.72*z+.6*x),area);
      light*=1+area*(.07*sin(x*3+z)*cos(2*z)-.06)
     }
+   }
+   if(id===31&&dist<5){
+    const shoulder=1-smooth(roadWidth-.3,roadWidth+.25,dist+.07*sin(2*x+z));
+    const paved=smooth(tracks[31].pins[2]-1,tracks[31].pins[2]+1,s);
+    c.lerp(lot,shoulder).lerp(asphalt,shoulder*paved);
+    light*=1-.09*paved*shoulder*(1-smooth(.12,.59,abs(dist-1.03)));
    }
    shade[index]=round(canopy*255);
    if(dist>roadWidth+1.04)c.lerp(litter,smooth(-.14,.34,litterField(x,z))*.79*smooth(1.04,2.35,dist-roadWidth));
@@ -680,28 +686,13 @@ function furniture(){
   g.rotation.y+=dir;bake(g)
  }
  parkingArea();
- for(let s of [start+21,finish-9,finish+2])
+ for(let s of [start+21])
   for(let sign of [-1,1])cone(s,sign*min(3.5,width(s)-.23));
  board(start+21,2.45,'林道入口  ↑',-.15);
  board(gates[1]-7.2,width(gates[1]-7.2)+.58,'右線 XC  →',-.18);
  board(gates[3]+12,-width(gates[3]+12)-.28,'陡坡慢行');
  board(gates[4]-31,-width(gates[4]-31)-.27,'保線路上坡');
  board(gates[5]+8,width(gates[5]+8)+.2,'低窪積水');
- for(let j=7;j<gates.length;j++){
-  let s=gates[j],w=width(s)+.28,g=orient(s,0),end=j===7;
-  for(let a of [-w,w]){
-   box(g,dark,a,1.71,0,.105,3.9,.113);
-   box(g,end?white:0xff5a12,a,2.44,0,.47,2.42,.078);
-   for(let u=0;u<3;u++)box(g,dark,a,2.92-u*.42,.06,.47,.129,.034,0,0,-.29);
-   label(g,end?'FIN':pad(j),end?'#18242a':'#fff9e5',a,1.672,.061,.39,.313,0);
-  }
-  if(end){
-   box(g,0x182123,0,3.47,0,2*w,.873,.16);
-   for(let a of [-1,1])for(let u=0;u<7;u++)for(let v=0;v<3;v++)if((u+v)%2===0)box(g,white,a*(w-.19-u*.29),3.18+.29*v,.091,.29,.29,.028);
-   label(g,'FINISH','#fff9e5',0,3.47,.1,3.48,.855,0)
-  }
-  bake(g)
- }
  // 灰色電桿、警示色帶與下垂的電線
  let previous;
  for(let t of [start+39,start+66]){

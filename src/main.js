@@ -4,7 +4,7 @@ function hudText(id,value){
  if(element.textContent!==text)element.textContent=text
 }
 function hud(t){
- hudText('clock',format(elapsed));
+ if(!plan.free)hudText('clock',format(elapsed));
  if(notice>0){notice-=t;if(notice<=0)$('toast').hidden=true}
  if(!atlasState.open&&mode==='ride')updateMini(performance.now());
  const reading=dialSample();
@@ -34,12 +34,12 @@ function hud(t){
   warnLog();
   if(notice<=0&&p.risk>.34&&!p.fall)tell('車身失穩　收油、回正',.72)
  }
- const guide=helmetActive()?'<kbd>S</kbd> 煞車／蹬退　<kbd>Z</kbd> 出腿':innerWidth<741||innerHeight<=540?'<kbd>S</kbd> 煞車／蹬退　<kbd>R</kbd> 救援':started?'<kbd>A D</kbd> 轉向　<kbd>S</kbd> 煞車／蹬退　<kbd>Z</kbd> 出腿　<kbd>Space</kbd> 抬輪　<kbd>R</kbd> 救援':'<kbd>W</kbd> 起步　<kbd>A D</kbd> 轉向　<kbd>S</kbd> 煞車／蹬退';
+ const guide=helmetActive()?'<kbd>S</kbd> 煞車／蹬退　壓車自動出腳':innerWidth<741||innerHeight<=540?'<kbd>S</kbd> 煞車／蹬退　<kbd>R</kbd> 救援':started?'<kbd>A D</kbd> 轉向　<kbd>S</kbd> 煞車／蹬退　壓車自動出腳　<kbd>Space</kbd> 抬輪　<kbd>R</kbd> 救援':'<kbd>W</kbd> 起步　<kbd>A D</kbd> 轉向　<kbd>S</kbd> 煞車／蹬退';
  if(guide!==guideMarkup){$('guide').innerHTML=guide;guideMarkup=guide}
 
 }
 // 所有連續騎乘動作都按事件時間在固定步讀入，選單、救援和視角按鍵仍立即生效。
-const steeringKeys=new Set(['KeyA','KeyD','ArrowLeft','ArrowRight','KeyW','KeyS','ArrowUp','ArrowDown','KeyE','KeyQ','KeyZ','ShiftLeft','ShiftRight','Space']);
+const steeringKeys=new Set(['KeyA','KeyD','ArrowLeft','ArrowRight','KeyW','KeyS','ArrowUp','ArrowDown','KeyE','KeyQ','ShiftLeft','ShiftRight','Space']);
 const steeringEvents=[],heldAt=new Map();
 function recordSteering(e,down){
  const now=performance.now();
@@ -83,7 +83,7 @@ function countStart(time){
   countNumber--;nextBeat=nextBeat?max(time+940,nextBeat+1000):time+1000;
   return
  }
- mode='ride';soundSet();$('hud').hidden=false;
+ mode='ride';soundSet();$('clock').hidden=$('progress').hidden=!!plan.free;$('hud').hidden=false;
  hud(0);tell(plan.free?'自由探索　R 返回最近林道':'W 起步　A / D 輕點微調、按住轉彎',3);
  last=time;nextBeat=time+650
 }
@@ -175,7 +175,7 @@ window.addEventListener('keydown',e=>{
  }
  if(e.target.tagName==='SELECT')return;
  if(e.target.tagName==='INPUT'&&k!=='Escape'&&k!=='Enter')return;
- if(e.metaKey||e.altKey||e.ctrlKey||!['Space','ShiftLeft','ShiftRight','KeyW','KeyA','KeyS','KeyD','KeyQ','KeyE','KeyR','KeyM','KeyH','KeyC','KeyB','KeyN','KeyT','KeyL','KeyV','KeyX','KeyZ','ArrowUp','ArrowDown','ArrowLeft','ArrowRight','Enter','Escape'].includes(k))return;
+ if(e.metaKey||e.altKey||e.ctrlKey||!['Space','ShiftLeft','ShiftRight','KeyW','KeyA','KeyS','KeyD','KeyQ','KeyE','KeyR','KeyM','KeyH','KeyC','KeyB','KeyN','KeyT','KeyL','KeyV','KeyX','ArrowUp','ArrowDown','ArrowLeft','ArrowRight','Enter','Escape'].includes(k))return;
  if(e.target.tagName==='BUTTON'&&['Enter','Space'].includes(k)&&mode!=='ride')return;
  e.preventDefault();
  if(e.repeat)return;
@@ -237,7 +237,7 @@ function tick(time){
  else if(mode==='garage'){
   auditionFrame();
   const changed=tour&&$('modal').hidden&&advanceTour(h);
-  if(changed||azimuth!==lastAz||lastChoice!==selected||abs(spin)>.0001||mouse!==null){
+  if(garageFxStep(h,time)||changed||azimuth!==lastAz||lastChoice!==selected||abs(spin)>.0001||mouse!==null){
    displayGarage(h);lastAz=azimuth;lastChoice=selected
   }
  }else if(mode==='ride'){
@@ -246,7 +246,7 @@ function tick(time){
   accum+=h;
   while(accum+1e-10>=step&&mode==='ride'){
    readSteering(time-(accum-step*.5)*1000);
-   rememberRide();if(started)elapsed+=step;
+   rememberRide();if(started&&!plan.free)elapsed+=step;
    simulate(step);recordTrip();easeMapHeading(step);accum-=step
   }
   animateSpray(h);view(h,rideSample(accum/step));forecastFrame(h);soundTick();hud(h);applyCoat(model,record.coat);reflectTrail(time);reflectBars(time);renderRide(h)

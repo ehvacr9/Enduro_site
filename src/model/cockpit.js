@@ -1,11 +1,11 @@
 // 騎乘讀數直接取自固定步長的動力系統，HUD 和車上儀表使用同一筆資料。
 function dialSample(){
  const km=round((p.v+p.walk.speed)*3.6);
- return {km,gear:p.walk.hold||km===0?'N':p.gear,rpm:round(p.rpm),distance:trip.metres,seconds:elapsed,light:beamOn,night:!!wx.night,cut:p.shift>0}
+ return {km,gear:p.walk.hold||km===0?'N':p.gear,rpm:round(p.rpm),distance:trip.metres,seconds:plan.free?null:elapsed,light:beamOn,night:!!wx.night,cut:p.shift>0}
 }
 function dialFace(d,data){
  const {i,ctx:g,tex}=d,{km,gear,rpm,distance,seconds,light,night,cut}=data;
- const odo=(i===15?(floor(distance*.01)%10000)/10:distance*.001).toFixed(1),clock=pad(floor(seconds/60)%100)+':'+pad(floor(seconds)%60);
+ const odo=(i===15?(floor(distance*.01)%10000)/10:distance*.001).toFixed(1),clock=seconds===null?'--:--':pad(floor(seconds/60)%100)+':'+pad(floor(seconds)%60);
  const key=[km,gear,rpm,odo,clock,light,night,cut,data.signal,data.stand,i===14?floor(distance/160.9344):0].join('/');
  if(key===d.last)return;
  d.last=key;

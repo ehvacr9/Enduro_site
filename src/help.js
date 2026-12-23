@@ -12,7 +12,7 @@ function showFinish(){
  $('return').onclick=garageMode
 }
 function tell(text,d=2){$('toast').textContent=text;notice=d;$('toast').hidden=false}
-const controlList=[['W / ↑','油門'],['S / ↓','煞車，停穩後按住蹬地後退'],['V','切換第一、第三人稱'],['X','擦拭風鏡'],['Z','按住向彎內出腿，A／D 選邊，放開收腿'],['A D / ← →','漸進轉向與壓車'],['Space / Shift','起輪與短暫衝刺'],['C','左手拇指按喇叭，按住持續鳴笛'],['L','車燈開關'],[', / .','左／右方向燈，同鍵取消。GS 短撥可自動取消，長按改依里程取消'],['Q / E','重心前傾 / 後移'],['R','回最近路線節點'],['M','放大選路地圖／暫停看圖，M 或 Esc 繼續騎乘'],['F','進入或離開 3D 自由飛行'],['H','車頭朝上 / 北方朝上'],['B / Esc','聲音 / 暫停']];
+const controlList=[['W / ↑','油門'],['S / ↓','煞車，停穩後按住蹬地後退'],['V','切換第一、第三人稱'],['X','擦拭風鏡'],['A D / ← →','漸進轉向與壓車'],['Space / Shift','起輪與短暫衝刺'],['C','左手拇指按喇叭，按住持續鳴笛'],['L','車燈開關'],[', / .','左／右方向燈，同鍵取消。GS 短撥可自動取消，長按改依里程取消'],['Q / E','重心前傾 / 後移'],['R','回最近路線節點'],['M','放大選路地圖／暫停看圖，M 或 Esc 繼續騎乘'],['F','進入或離開 3D 自由飛行'],['H','車頭朝上 / 北方朝上'],['B / Esc','聲音 / 暫停']];
 function showBox(title,body,action,go){
  stopHornDemo();
  if(testTime>=0&&!body.includes('id="bikeReport"'))stopListening()
@@ -31,7 +31,7 @@ function controls(){
  showBox(mode==='pause'?'已暫停':'操作說明',
   (mode==='pause'?'<div id="runSummary"><div><b>'+icon('lock')+runConfig.title+'</b><small>'+runConfig.weatherText+'　／　'+b.name+'</small></div><button id="pauseHome">'+icon('home')+'回到主畫面</button></div>':'<div class="row"><span>主畫面選擇路線與天氣</span><kbd>N / T</kbd></div>')+
   controlList.map(([k,x])=>'<div class="row"><span>'+x+'</span><kbd>'+k+'</kbd></div>').join('')+
-  '<p><a href="https://github.com/ehvacr9/Enduro_site/blob/main/docs/guide.md" target="_blank" rel="noopener">光華坑林道官方指南 ↗</a></p><p class="orange">輕點 A / D 微調方向，按住逐漸加大壓車角度，鬆開讓車把回正。直線先煞車，入彎逐漸放開 S，出彎再補油。輪胎負荷變橘色時，放鬆油門和舵角可恢復抓地。若後輪外滑，短按反方向修正，再放開回正。</p><p>窄徑以低檔循跡，裸根、碎石與深轍都會增加失穩風險。低速入彎按住 Z 伸出彎內腳，直行時預設左腳。速度過快、離地或起輪時會收腿，無法抵銷撞樹。</p><p>後退時按住 S 或 ↓，煞停約 0.43 秒後，騎士會在空檔交替蹬地。第一人稱會越過左肩看向車後。用 A / D 轉動車把，放開 S 即停，視線會平順回到前方。車身越重、泥越深，後退越費力。</p><p>孤輪練習　先按 W 加速至 15 km/h 以上，再點按空白鍵。放開空白鍵，繼續補油。短按 E 提高角度，收油、Q 或 S 讓車頭下降。紅區會向後翻車。</p><p>主畫面按 N 選路，按 M 展開地圖。地圖預設北方朝上，滾輪縮放、拖曳平移、點地圖定位。點羅盤兩側的箭頭或按 Q / E，地圖每次轉 90°，在北、東、南、西之間切換。N 跟著橘色指針標示北方，點羅盤中心或按 N 回正北，按 0 顯示完整路網。雙指可縮放地圖。按 F 進入 3D 自由飛行。用 W A S D 平移，空白鍵或 E 上升，Q 下降，Shift 加速。移動滑鼠就能轉向，滾輪可拉近或拉遠。按 Esc 釋放游標即可操作地圖，點一下 3D 場景重新鎖定。觸控螢幕可拖曳轉向。按 T 垂直俯瞰、R 回到出發位置、G 開關導引。騎乘中飛行會暫停車輛及計時，再按 F 返回原處。</p><p>按 M 或點小地圖開啟置中大地圖，騎乘和計時同時暫停。兩張地圖可同步切換「車頭朝上」和「北方朝上」。車頭朝上時，地圖會平順跟著轉彎，將騎士放在中央偏下，方便看清前方路線。兩張地圖的 N 都跟著橘色指針指向北方。點羅盤或按 H 可切換朝向。蹬退時仍以車頭為準。粉紅線是本趟實際軌跡，青綠線是鎖定路線。拖曳可移動地圖，按「跟隨」回到車輛位置。按 M 或 Esc 收起並繼續，重新按下油門或方向鍵即可操作。青色箭頭只提示路線，請手動轉向通過檢查點。受困時按 R 返回最近節點。爬坡按 Q，陡降按 E。自由探索會隱藏導引。</p><p>斜壓裸根會滑移。小枯木可直接越過，粗倒木請跟箭頭繞行，或提前加油並按住空白鍵正向抬輪。草坡和落葉層要提早煞車。</p>',
+  '<p><a href="https://github.com/ehvacr9/Enduro_site/blob/main/docs/guide.md" target="_blank" rel="noopener">光華坑林道官方指南 ↗</a></p><p class="orange">輕點 A / D 微調方向，按住逐漸加大壓車角度，鬆開讓車把回正。直線先煞車，入彎逐漸放開 S，出彎再補油。輪胎負荷變橘色時，放鬆油門和舵角可恢復抓地。若後輪外滑，短按反方向修正，再放開回正。</p><p>窄徑以低檔循跡，裸根、碎石與深轍都會增加失穩風險。低速入彎傾角達 12° 會自動伸出彎內腳，回正至 7° 以下收腳。速度過快、離地或起輪時會收腿，無法抵銷撞樹。</p><p>後退時按住 S 或 ↓，煞停約 0.43 秒後，騎士會在空檔交替蹬地。第一人稱會越過左肩看向車後。用 A / D 轉動車把，放開 S 即停，視線會平順回到前方。車身越重、泥越深，後退越費力。</p><p>孤輪練習　先按 W 加速至 15 km/h 以上，再點按空白鍵。放開空白鍵，繼續補油。短按 E 提高角度，收油、Q 或 S 讓車頭下降。紅區會向後翻車。</p><p>主畫面按 N 選路，按 M 展開地圖。地圖預設北方朝上，滾輪縮放、拖曳平移、點地圖定位。點羅盤兩側的箭頭或按 Q / E，地圖每次轉 90°，在北、東、南、西之間切換。N 跟著橘色指針標示北方，點羅盤中心或按 N 回正北，按 0 顯示完整路網。雙指可縮放地圖。按 F 進入 3D 自由飛行。用 W A S D 平移，空白鍵或 E 上升，Q 下降，Shift 加速。移動滑鼠就能轉向，滾輪可拉近或拉遠。按 Esc 釋放游標即可操作地圖，點一下 3D 場景重新鎖定。觸控螢幕可拖曳轉向。按 T 垂直俯瞰、R 回到出發位置、G 開關導引。騎乘中飛行會暫停車輛及計時，再按 F 返回原處。</p><p>按 M 或點小地圖開啟置中大地圖，騎乘和計時同時暫停。兩張地圖可同步切換「車頭朝上」和「北方朝上」。車頭朝上時，地圖會平順跟著轉彎，將騎士放在中央偏下，方便看清前方路線。兩張地圖的 N 都跟著橘色指針指向北方。點羅盤或按 H 可切換朝向。蹬退時仍以車頭為準。粉紅線是本趟實際軌跡，青綠線是鎖定路線。拖曳可移動地圖，按「跟隨」回到車輛位置。按 M 或 Esc 收起並繼續，重新按下油門或方向鍵即可操作。青色箭頭只提示路線，請手動轉向通過檢查點。受困時按 R 返回最近節點。爬坡按 Q，陡降按 E。自由探索會隱藏導引。</p><p>斜壓裸根會滑移。小枯木可直接越過，粗倒木請跟箭頭繞行，或提前加油並按住空白鍵正向抬輪。草坡和落葉層要提早煞車。</p>',
   mode==='pause'?'繼續騎乘':'回到主畫面',hideBox);
  if(mode==='pause')$('pauseHome').onclick=garageMode;
 
@@ -80,6 +80,36 @@ const moreFootage={
  18:['qC-eynA1sfY',1126,'謝小胖跟拍'],26:['0ai-imN9_rU',13,'阿華坡側拍'],
  31:['qC-eynA1sfY',2015,'謝小胖跟拍'],32:['qC-eynA1sfY',2067,'謝小胖跟拍']
 };
+function paceLine(sector){
+ return '<div class="filmPace"><b>'+sector.name+'</b><span>模擬 '+trailPace(sector,bikes[selected],wx)+'</span></div>'
+}
+function branchGuide(video){
+ const families=[
+  [[1,7],'竹林坡與林側線','進竹林後兩轍分開，短根橫過輪跡。外線貼著落葉坡。','XIJze8Rg6Sc',13],
+  [[2],'東側溪谷','淺溝接圓石，兩側石群交錯，出溪床時有根階。','ML158Ee4SZs',2050],
+  [[3,22],'鬼爪陡坡與東支','低處是深槽，旁邊有裸根。往坡肩繞樹，再接林下彎。','bxRl9y3nJZk',7],
+  [[6,8],'萊爾富與龜兔側線','萊爾富兩樹間有土坎，龜兔右溝混合圓石和橫根。','POFVnHra2No',12],
+  [[5,19,20,24],'西稜與山腰','稜線硬土轉入坡肩碎石，西稜外線低處有泥轍與積水。','CdHAyd5zOl4',109],
+  [[16,17,18],'入口、西側與塔腳','林間窄線穿過樹島，外側急彎與浮石交錯。','VJ8LlQcz7tg',609],
+  [[21,23],'南溝與東塔','谷底積水後接陡面，東塔草徑轉入碎石下坡。','ML158Ee4SZs',1860],
+  [[25,26,27,28,29,30],'奶瓶與兒童坡岔線','兩側繞樹線穿過短土坎，坡底橫徑與坡頂草徑的速度不同。','Eu36-luZzT8',2185],
+  [[31],'停車場外圍','從停車場北側土坪轉入沿牆柏油路。','lhTdqe_3Tx8',63]
+ ];
+ const groups=families.map(([ids,title,note,film,t])=>{
+  const roads=ids.map(id=>{
+   const track=tracks[id];
+   let prev=track.from;
+   const list=trailBands[id].map(([end])=>{
+    const zone=sectionAt((prev+end)/2);prev=end;
+    return paceLine(zone)
+   }).join('');
+   return '<div class="filmText">'+roadNames[id]+' · '+round(track.to-track.from)+' m</div>'+list
+  }).join('');
+  return '<section class="filmLine"><b>'+title+'</b><div class="filmText">'+note+'</div><div class="filmLinks">'+
+   video(film+'&t='+t+'s','對照影像 '+floor(t/60)+':'+pad(t%60))+'</div>'+roads+'</section>'
+ }).join('');
+ return '<details id="branchGuide"><summary>支線路況與沿牆道路</summary><p>依道路里程列出地表變化。影像含相似地形比對，部分外線的位置與障礙為遊戲重建。速度和檔位為目前車款與天氣下的推估。</p>'+groups+'</details>'
+}
 function filmGuide(route,video){
  const main=route===trails[0],latest='pQAQDQ-rf7c';
  const race='GLw9U5cx7ZQ',wet='wVlt8ubs0NI',slope='POFVnHra2No';
@@ -97,11 +127,11 @@ function filmGuide(route,video){
  ['ADV 電塔、兒童坡','下切後過橫徑，從樹間爬坡。坡頂左彎後循單轍出林。',[wet,1530],[race,1289],[race,1308],[wet,1575]],
  ['竹林坡支線','竹叢旁兩線分開，外線繞樹後回到同一坡頂。',['XIJze8Rg6Sc',3]],
  ['龜兔坡右溝','取右側窄線，沿圓石和樹根之間的溝槽向上。',['wf3nVS6IA1w',182],[wet,714]],
- ['東側溪谷與回程','沿溪床碎石路上行，經東側迴圈回停車場。'],
- ['鬼爪陡坡','從溪溝上切，接鬼爪 XC 末段，再向大電塔前進。',[race,1073]],
+ ['東側溪谷與回程','由淺溝進入交錯圓石，經根階上岸後接東側迴圈。',['ML158Ee4SZs',2050,'上班止癢'],['bacRC9WvbVg',6,'放蕩不羈']],
+ ['鬼爪陡坡','從溪溝上切，繞樹後接鬼爪 XC 末段，再向大電塔前進。',['bxRl9y3nJZk',7,'鬼爪溪地貌'],[race,1073]],
  ['入口與西稜','入口右轉進 XC，西稜分岔時切往逃生坡。',[race,11],['QnjyXV2nUPo',250]],
  ['左側谷地林徑','下坡後沿林間小徑接竹林休息區，從谷底進東側溪谷。',[wet,295],[wet,995]],
- ['東側迴圈','保線路往東繞行，回到兒童坡前接回停車場。'],
+ ['東側迴圈','保線路往東繞行，過泥轍後接兒童坡。',['ML158Ee4SZs',1860,'林下窄徑']],
  ['右線 XC-2','沿稜線穿過窄林，遇到外側支線時留在稜線上。',[race,160],['QnjyXV2nUPo',250]],
  ['西稜山腰彎','從西稜切向東南側山腰，提前減速，準備進下坡岔口。',[race,252]],
  ['稜線保線路','從坡頂經過高草和電塔，沿稜線往北。']
@@ -120,9 +150,14 @@ function filmGuide(route,video){
   let pace='';
   if(main){
    const sector=xcSections[i+1];
-   pace='<div class="filmPace"><b>'+sector.name+'</b><span>模擬 '+trailPace(sector,bikes[selected],wx)+'</span></div>';
+   pace=paceLine(sector);
    if(pongoTimes[i]!=null)refs.push(['Eu36-luZzT8',pongoTimes[i],'Pongo']);
    if(moreFootage[i+1])refs.push(moreFootage[i+1])
+  }else{
+   // 挑出該段不同的地表，依實際通過順序排列，反騎時也使用同一組路況。
+   const zones=new Set();
+   for(const q of route.nodes)if(q.metres>from+.01&&q.metres<to-.01)zones.add(sectionAt(q.s));
+   pace=Array.from(zones,paceLine).join('')
   }
   const links=refs.map(([id,t,author])=>video(id+'&t='+t+'s',(author||(id===latest||id===race||id==='wf3nVS6IA1w'?'謝小胖':'羅傑'))+' '+stamp(t))).join('');
   return '<section class="filmLine"><button type="button" aria-pressed="'+(!n)+'" data-from="'+from+'" data-to="'+to+'"><span>'+(a?'CP '+pad(a):'起點')+' – CP '+pad(b)+'</span><b>'+title+'</b><span>'+round(to-from)+' m</span></button>'+pace+'<div class="filmText">'+note+'</div>'+(links?'<div class="filmLinks">'+links+'</div>':'')+'</section>'
@@ -286,13 +321,13 @@ function info(){
  '<div id="fieldNotes"><strong>'+route.short+'　'+kmText(route)+'</strong>'+(route===trails[0]?'<button type="button" id="kidsJump">兒童坡　↗</button>':'')+'<canvas id="profile" width="840" height="292"></canvas>'+
  '<div class="elevRow"><span>全程最低 <b>'+round(low)+' m</b></span><span>最高 <b>'+round(high)+' m</b></span><span>爬升約 <b>'+round(climb)+' m</b></span></div>'+
  '<p>'+route.note+(plan.free?' 自由探索時顯示主線剖面。':'')+'</p>'+
- (route===trails[0]?'<p class="paceKey">'+bikes[selected].name+' · '+wx.name+'　速度與檔位為遊戲推估，影片供比對地形。</p>':'')+
+ '<p class="paceKey">'+bikes[selected].name+' · '+wx.name+'　速度與檔位為遊戲推估，影片供比對地形。</p>'+
  '<div class="cpBar"><button type="button" id="cpPrev" aria-label="上一段">‹</button><select aria-label="選擇檢查點區間" id="cpPicker"></select><button type="button" id="cpNext" aria-label="下一段">›</button></div>'+
  '<div id="sectionReadout" aria-live="polite"></div><canvas width="860" height="364" id="sectionPlan" aria-label="目前路段的地形圖，北方朝左。點選彎道查看遊戲半徑和海拔。"></canvas><div id="sectionStats"></div><div class="guideKey"><i></i>進入<i></i>離開　點彎道看半徑與海拔</div><div id="clipNow"></div>'+
- filmGuide(route,video)+
+ branchGuide(video)+filmGuide(route,video)+
  '<details><summary>表速與檔位怎麼估算？</summary>'+
  '<p>宏太的 G 310 GS 在林間窄徑減速時，表速約 12 → 9 → 7 km/h，檔位欄可辨為一檔。草徑上另可見約 17 km/h。這些片段用來比對相似地形，無法精確定位到每個 CP。</p>'+
- '<div class="refrow">'+video('lhTdqe_3Tx8&t=165s','緩彎 2:45')+video('lhTdqe_3Tx8&t=514s','窄徑 8:34')+video('lhTdqe_3Tx8&t=1030s','草徑 17:10')+'</div>'+
+ '<div class="refrow">'+video('lhTdqe_3Tx8&t=165s','緩彎 2:45')+video('lhTdqe_3Tx8&t=514s','窄徑 8:34')+video('lhTdqe_3Tx8&t=1030s','草徑 17:10')+video('I3_EyQOQFXU&t=286s','林下慢行 4:46')+'</div>'+
  '<p>遊戲用分段路況和天氣估算移動速度，再依各車齒比換算輕油門檔位。全油門、爬坡或煞車時，實際檔位可能不同。</p></details>'+
  '<details><summary>羅傑 Roger　／　光華坑騎乘實錄</summary>'+
  '<p>沿 XC 看蕨叢和切坡，進入竹林後留意繞樹岔路。萊爾富坡的寬線較平順，窄線有沖溝。龜兔坡兩側的樹根高度不同，進坡前先選線。</p>'+

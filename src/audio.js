@@ -297,6 +297,7 @@ function buildDemo(s){
 const blipStage=1;
 let auditionStart=0,auditionOffset=0,awaitDemo=false,listenFrom=blipStage;
 function startListening(stage=blipStage){
+ endWash();
  stopHornDemo();stopTour();
  muted=false;const d=buildDemo(b);testTime=0;listenFrom=stage;
  // 保留換檔或收油前幾拍，聽得到斷油落差，也讓高負載收油具備正確的排氣初始狀態。
