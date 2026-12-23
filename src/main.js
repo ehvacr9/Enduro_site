@@ -18,7 +18,7 @@ function hud(t){
  const sector=p.surface===0?sectionAt(p.s):null;
  let s=segment(p.s),slope=round(Math.tan(p.roadPitch)*100),speed=reading.km;
  hudText('segment',p.distance>width(p.s)+.6?'林間草坡':fieldName(p.s));
- hudText('road',(p.woodTime>0?p.woodName:p.brush>.37?'草叢':sector?.name||surfaceData[p.surface][0])+'　'+(slope>0?'+':'')+slope+'%　'+(p.recovery?'救援中':p.fall?'倒車':p.air?'騰空':p.stalled?'熄火':p.lift>.12?p.liftKind:p.bal===-1?'前傾':p.bal===1?'後移':p.clutch>.2?'離合器':p.stand>.55?'站立':p.neutral?'空檔':driving?'自駕':''));
+ hudText('road',(p.woodTime>0?p.woodName:p.brush>.37?'草叢':sector?.name||surfaceData[p.surface][0])+'　'+(slope>0?'+':'')+slope+'%　'+(p.recovery?'救援中':p.fall?'倒車':p.air?'騰空':p.stalled?'熄火':p.lift>.12?p.liftKind:p.bal===-1?'前傾':p.bal===1?'後移':p.clutch>.2?'離合器':p.stand>.55?'站立':p.neutral?'空檔':''));
  let bend=plan.free||!p.nav||p.nav.dist>5?0:delta(along(p.nav.metres+clamp(abs(p.v)*1.8,12,31)).heading-along(p.nav.metres+4).heading);
  if(speed>29&&abs(bend)>.53&&notice<=0&&p.v>0)tell(bend>0?'右彎　收油減速  →':'←  左彎　收油減速',.8);
  modeHUD();navHUD();
@@ -47,7 +47,7 @@ function hud(t){
   warnLog();
   if(notice<=0&&p.risk>.34&&!p.fall)tell(p.v<6&&abs(p.lean)>.17?(p.lean<0?'← 左腳支撐':'右腳支撐 →'):'車身失穩　收油、回正',.72)
  }
- const guide=p.pilot?'自動駕駛　<kbd>U</kbd> 關閉':p.stalled?'<kbd>Space</kbd> 拉離合器　<kbd>I</kbd> 重新發動':p.neutral?'空檔　<kbd>Space</kbd> + <kbd>↑</kbd> 入一檔　<kbd>W</kbd> 油門':'<kbd>Space</kbd> 離合器　<kbd>↑</kbd> 升檔　<kbd>↓</kbd> 降檔';
+ const guide=p.pilot?'自動駕駛　<kbd>U</kbd> 關閉':p.stalled?'<kbd>Space</kbd> 拉離合器　<kbd>I</kbd> 重新發動':p.neutral?'空檔　<kbd>Space</kbd> + <kbd>W</kbd> 入一檔　<kbd>↑</kbd> 油門':'<kbd>Space</kbd> 離合器　<kbd>W</kbd> 升檔　<kbd>S</kbd> 降檔';
  if(guide!==guideMarkup){$('guide').innerHTML=guide;guideMarkup=guide}
 
 }
@@ -69,8 +69,8 @@ function readSteering(at){
  while(steeringEvents.length&&steeringEvents[0].at<=at+1e-6){
   const e=steeringEvents.shift();
   if(e.code==='KeyI'){if(e.down)restartMotor();continue}
-  if(e.code==='ArrowUp'||e.code==='ArrowDown'){
-   if(e.down)manualShift(e.code==='ArrowUp');continue
+  if(e.code==='KeyW'||e.code==='KeyS'){
+   if(e.down)manualShift(e.code==='KeyW');continue
   }
   if(e.down)keys[e.code]=true;else delete keys[e.code]
  }
@@ -85,7 +85,7 @@ function showBeat(number){
  panel.getAnimations().forEach(a=>a.cancel());
  panel.classList.toggle('go',number===0);
  value.textContent=number||'GO';
- $('startHint').textContent=number?'準備起步':'空白鍵 + ↑　入一檔';
+ $('startHint').textContent=number?'準備起步':'空白鍵 + W　入一檔';
  Array.from($('startLamps').children).forEach((lamp,i)=>lamp.classList.toggle('lit',i<4-number));
  if(!matchMedia('(prefers-reduced-motion: reduce)').matches){
   value.animate([{opacity:.35,transform:'translateY(-.12em) scale(1.14)'},{opacity:1,transform:'none'}],{duration:190,easing:'ease-out'});
@@ -101,7 +101,7 @@ function countStart(time){
   return
  }
  mode='ride';standings.start();soundSet();$('clock').hidden=$('progress').hidden=!!plan.free;$('hud').hidden=false;
- hud(0);tell('空白鍵 + ↑ 入一檔　補油 W 並放開離合器',4);
+ hud(0);tell('空白鍵 + W 入一檔　按 ↑ 補油並放開離合器',4);
  last=time;nextBeat=time+650
 }
 function begin(){

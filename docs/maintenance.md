@@ -4,7 +4,7 @@
 
 - `src/field.js` 定義可騎邊界。變更路網時，以 `node trail-test.mjs` 核對淨空、正撞、擦邊、角落和蹬退。碰撞在 `src/physics.js` 處理，`src/boundary.js` 依接觸時間顯示光紋。另以 `node ride-test.cjs` 核對兩種視角、淡出、救援次數和 M 地圖文字。
 
-- `node trail-test.mjs` 使用專案內的 Three.js 及 120 Hz 物理函式，比較全車系在窄徑與寬地的換檔、傾倒和出腿反應。驗證 16 款車以空白鍵控制離合器、↑ / ↓ 手動換檔、排入 N 檔、熄火與發動、三種孤輪及 Shift 無效，另測煞車、重複輸入、前後輪負荷、滑移和收油恢復。同步驗證 34 段路況與道路位置、16 款車的晴雨泥檔位範圍、雙轍和滾阻。調整分段資料後請一併更新[主線路書](field-study.md)與[支線路書](branches.md)。測試條件見[場景說明](trail.md)。
+- `node trail-test.mjs` 使用專案內的 Three.js 及 120 Hz 物理函式，比較全車系在窄徑與寬地的換檔、傾倒和出腿反應。驗證 16 款車以空白鍵控制離合器、W / S 手動換檔、↑ 油門與 ↓ 煞車、排入 N 檔、熄火與發動、三種孤輪及 Shift 無效，另測煞車、重複輸入、前後輪負荷、滑移和收油恢復。同步驗證 34 段路況與道路位置、16 款車的晴雨泥檔位範圍、雙轍和滾阻。調整分段資料後請一併更新[主線路書](field-study.md)與[支線路書](branches.md)。測試條件見[場景說明](trail.md)。
 - 建置後執行 `node ride-test.cjs`，檢查停車場通道和兩側路面淨空、離合器、熄火重啟、左右腳姿態、行進中按 M 暫停、橫豎螢幕尺寸、音訊休眠與恢復。開啟時使用原生對話框隔離焦點，`atlas` 模式只更新地圖，不進入物理迴圈。收起時重設計時基準。
 - `src/parking.js` 在場景建置階段合併靜態物件。`src/terrain.js` 的 `scatterTrailObstacles` 產生各路段障礙，渲染與碰撞共用相同位置。增減障礙後請再跑 `node regions-test.cjs`。
 
@@ -96,7 +96,7 @@ node build.mjs
 - `pilot.js` 共用 `traffic.js` 的路線預讀和換檔。騎乘接管狀態放在 `p.pilot`，取消排名則記在 `record.assisted`，只有新一趟出發才清除。自駕使用導引線跟隨，仍更新地形接觸、聲音與檢查點。
 - `standings.js` 在起跑後立即非同步取憑證。`navigation.js` 在各關卡記下分段時間。啟用自駕會撤銷憑證，完騎也再次檢查資格。排行榜由獨立的 [Worker 和 D1](../leaderboard/README.md) 提供，GitHub Pages 只發布遊戲前端。
 - `main.js` 在視窗失焦時釋放操作鍵。騎乘分頁隱藏時，計時器接替繪圖迴圈呼叫 `advanceRide`，兩者共用同一個時鐘。單次背景補算上限為 1.25 秒，避免電腦喚醒時一次模擬整段休眠時間。
-- `recovery.js` 以 120 Hz 更新滑行、觸地與救援。按 R 時依 `p.pilot` 判斷是否延續自駕，在落地點重建原路線的行駛狀態。`record.assisted` 只用於排名。修改時長時同步核對服務端的救援時間下限、鍵盤提示與測試。用 `node trail-test.mjs` 對照失衡、前滑與後滑，再用 `node ride-test.cjs` 核對第一人稱及榜單。
+- `recovery.js` 以 120 Hz 更新滑行、觸地與救援。倒車期間保留 `p.pilot`，先執行滑行及救援，落地才恢復路線跟隨。自動救援和 R 救援共用這段流程。`record.assisted` 只用於排名。修改時長時同步核對服務端的救援時間下限、鍵盤提示與測試。用 `node trail-test.mjs` 對照失衡、前滑與後滑，再用 `node ride-test.cjs` 核對第一人稱及榜單。
 
 ### 視角、車流與失衡測試
 

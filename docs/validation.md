@@ -2,6 +2,20 @@
 
 [操作指南](guide.md) · [排氣量與潤滑規格](exhaust.md) · [齒比與換檔](fleet.md) · [喇叭原件及頻譜](horns.md) · [方向燈開關](signals.md)
 
+## 熄火與重新發動
+
+| 實車參考 | 聽辨重點 | 遊戲對應 |
+| --- | --- | --- |
+| Suzuki 離合器教學 [5:42](https://www.youtube.com/watch?v=lWrBFN0mGLQ&t=342s) 和 [9:09](https://www.youtube.com/watch?v=lWrBFN0mGLQ&t=549s) | 放離合器後，原本連續的排氣聲突然中斷，伴隨短促的機械聲。第二段可聽到停轉、再次帶轉和怠速恢復。 | 入檔低速停住、離合器接合後，最後幾拍的間隔逐漸拉長，接著出現短暫的頓挫和回彈。 |
+| [KTM 390 Adventure 1:03](https://www.youtube.com/watch?v=gMT3ohqb3wE&t=63s) | 補油後有不規則的幾拍，接著停轉。影片在處理一輛有故障的車。 | 僅參考停轉尾音。遊戲不會因這個案例，讓正常補油的 390 隨機熄火。 |
+| [Honda CRF300L Rally 原廠管 0:10](https://www.youtube.com/watch?v=Au--DH-6IiU&t=10s) | 起動馬達有幾次短促的快慢起伏，點火後接上規律的單缸聲。 | 四行程單缸的電發以壓縮負載調變馬達轉速。Rally 版用於比較啟動節奏。 |
+| [BMW R 1250 GS 原廠管 0:22](https://www.youtube.com/watch?v=j1-a2BNvpaA&t=22s) | 快速帶轉，接著低頻引擎聲變得連續。 | 較短的電發聲，著火後回到水平對臥雙缸交替點火的節拍。 |
+| [Yamaha YZ125 0:33](https://www.youtube.com/watch?v=p-PWegVXEFw&t=33s) 和 [0:50](https://www.youtube.com/watch?v=p-PWegVXEFw&t=50s) | 可比較踩動、回彈和已運轉的二行程聲音。影片拍攝的是 2012 年車款。 | 一次踩發帶動曲軸，省去電動馬達齒輪聲。遊戲假設熱車一次成功。 |
+
+**車型依據**　腳發組包含 [Honda XR400R](https://global.honda/jp/news/1997/2970703.html)、[Yamaha YZ125](https://global.yamaha-motor.com/jp/news/2021/0730/yz125.html) 及 [氣冷 DT125](https://global.yamaha-motor.com/business/omdo/products/dt/)。其餘 13 款在遊戲中選用電發，車型資料可對照 [Honda CRF300L 規格](https://www.honda.co.uk/motorcycles/range/adventure/crf300l/specifications.html) 和 [Hartford VR-150 起動馬達零件圖 E7](https://www.hartfordbuy.com.tw/zh-TW/part/part-assy-list?id=12)。配備會因市場及年式而異。
+
+**合成與檢查**　以上片段用來比較事件順序和音色。冷車片段只用於分辨啟動機構，遊戲採熱車重啟。帶轉約 0.22 至 0.45 秒，時長、音量、共鳴和轉速回升幅度都是模擬值。引擎熄火後車流、風聲和雨聲仍可聽見。執行 `node check.mjs` 會以 44.1 和 48 kHz 檢查 16 款車的停轉、靜音、帶轉、點火、回穩與輸出峰值。
+
 ## 如何看影片
 
 連結跳至觀察片段附近。先看鏡頭能否同時拍到排氣口和後方背景，再看油門與聲音的變化。管口在畫面外時，只用聲音判斷節奏。畫面裡看不出煙，只表示在當時光線及背景下無法辨認。遊戲採正常暖車狀態。沒有從影片擷取音檔放進遊戲。

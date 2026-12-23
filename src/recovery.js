@@ -8,7 +8,8 @@ function tipOver(message,direction,kind='impact',grip=.72){
  p.crash={kind,side,age:0,down:0,grip,leg:p.leg,load,rearSlip,
   omega:clamp(p.rollRate*side,-.2,2)+(kind==='tip'?.38:rear?.63:front?1.56+load*.37:1.36),
   yaw:side*(rear?1.72+.64*rearSlip:front?-.64-.21*load:0)*smooth(1,7,speed),grounded:false};
- p.fall=1;p.pilot=null;p.leg=p.throttle=p.impulse=p.pitchRate=p.lift=0;
+ // 倒車、吊運優先於 pilotStep，保留當下的路線及里程供自動救援使用。
+ p.fall=1;p.leg=p.throttle=p.impulse=p.pitchRate=p.lift=0;
  p.vx=sin(angle)*speed;p.vz=-cos(angle)*speed;p.v=speed;
  p.activeLift=p.rearSliding=p.standing=false;
  clearKeys();tell(message,1.4)
@@ -159,6 +160,6 @@ function recoveryStep(h){
  if(t>=recoverySeconds-1e-8){
   p.recovery=null;contactRide(0,true);clearKeys();
   if(p.pilot){p.neutral=false;tell('救援完成　繼續自動駕駛',2)}
-  else tell('救援完成　空白鍵 + ↑ 入一檔',2)
+  else tell('救援完成　空白鍵 + W 入一檔',2)
  }
 }

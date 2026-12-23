@@ -237,12 +237,12 @@ function selectGear(up){
 }
 function manualShift(up){
  if(p.fall||p.backTime||p.recovery||p.walk.hold||p.shift>0)return;
- if(!keys.Space){tell('按住空白鍵拉離合器，再按 ↑ 或 ↓',1.45);return}
+ if(!keys.Space){tell('按住空白鍵拉離合器，再按 W 或 S',1.45);return}
  if(p.neutral||(!up&&p.gear===1)){
   if(p.neutral&&!up){tell('已在空檔',.85);return}
   if(!p.neutral&&p.v>2){tell('請先減速再切入空檔',1);return}
   if(p.neutral&&p.v>b.road[0]*.975){tell('轉速過高，減速後再入檔',1.2);return}
-  // 鍵盤由 N 向上選一檔，實體踏桿則由空檔向下踩入一檔。
+  // 鍵盤按 W 由 N 選一檔，實體踏桿則由空檔向下踩入一檔。
   p.neutral=!up;p.shift=.095;p.toeAge=0;p.toeDir=up?-1:1;
   p.impulse=0;hit('shift',.37);return
  }
@@ -255,14 +255,14 @@ function restartMotor(){
  if(!p.stalled||p.fall||p.backTime||p.recovery)return;
  if(!p.neutral&&!keys.Space){tell('拉住空白鍵，再按 I 發動',1.55);return}
  p.stalled=false;p.stallTime=0;p.rpm=b.idle*.64;
- hit('shift',.26);tell('引擎已發動',.92)
+ tell('引擎已發動',.92)
 }
 function clutchStep(h,brake){
  // 只在離合器從全開釋放的那一刻，取樣曲軸與輪速對應的轉速差。
  if(keys.Space){
   p.clutch=1;p.heldClutch+=h;p.impulse=0
  }else{
-  if(p.heldClutch>.095&&!p.shift&&!p.neutral&&!p.stalled&&!brake&&keys.KeyW){
+  if(p.heldClutch>.095&&!p.shift&&!p.neutral&&!p.stalled&&!brake&&keys.ArrowUp){
    const wheelRpm=(p.v+p.spinSpeed)*b.rev/b.road[p.gear-1];
    p.impulse=smooth(.24,.74,(p.rpm-max(b.idle,wheelRpm))/b.rev)*p.throttle
   }
@@ -426,7 +426,7 @@ function confineRide(h){
   p.slip=clamp(delta(p.heading-alongWall)*.78,-.34,.34);
   p.heading=delta(alongWall+p.slip)
  }
- if(fresh)tell(back?'已到林區邊界　向前騎離':p.v?'林區邊界　沿邊減速':'已到林區邊界　按住 S 蹬退',1.55)
+ if(fresh)tell(back?'已到林區邊界　向前騎離':p.v?'林區邊界　沿邊減速':'已到林區邊界　按住 ↓ 蹬退',1.55)
 }
 function simulate(h){
  const count=max(1,Math.ceil((p.v+16*h)*h/.16));
@@ -438,11 +438,11 @@ function rideStep(h){
  if(p.recovery){recoveryStep(h);return}
  if(p.fall){crashStep(h);return}
  if(p.pilot){pilotStep(h);return}
- const brake=!!keys.KeyS;
+ const brake=!!keys.ArrowDown;
  clutchStep(h,brake);
- let go=!!keys.KeyW&&!brake&&!p.stalled;
+ let go=!!keys.ArrowUp&&!brake&&!p.stalled;
  const turn=Number(!!keys.KeyD)-Number(!!keys.KeyA);
- const requestPush=brake&&!keys.KeyW&&!keys.Space;
+ const requestPush=brake&&!keys.ArrowUp&&!keys.Space;
  if((go&&!p.neutral&&p.clutch<1)||brake)started=true;
  extendLeg(h);
  if(!started){
@@ -480,7 +480,7 @@ function rideStep(h){
  if(blocked&&p.releaseTime<=0){p.pinX=p.x;p.pinZ=p.z}
  p.releaseTime=blocked?.72:max(0,p.releaseTime-h);
  // 兩株樹幹夾住時也能脫困。放掉控制或已經移開便停止累計。
- if(!p.releaseTime||hypot(p.x-p.pinX,p.z-p.pinZ)>.98||!keys.KeyW){
+ if(!p.releaseTime||hypot(p.x-p.pinX,p.z-p.pinZ)>.98||!keys.ArrowUp){
   p.pinned=0;p.pinX=p.x;p.pinZ=p.z
   }else if((p.pinned+=h)>.76){tell('受困時按 R　返回最近路線節點',2.5);p.pinned=-1.9}
  let near=nearest(p.x,p.z);

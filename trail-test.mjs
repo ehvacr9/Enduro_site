@@ -175,29 +175,29 @@ source.push(`
  confineRide(step);
  assert.ok(!p.fall&&p.v===8&&p.vz===8&&!p.vx);
  setup(0,start);Object.assign(p,{x:-6,z:top+1.15,v:16,heading:0});
- contactRide(0,true);keys.KeyW=true;
+ contactRide(0,true);keys.ArrowUp=true;
  for(let j=0;j<100;j++)simulate(step);
  const wallZ=p.z;
  assert.ok(!p.fall&&p.v===0&&p.walls[1].age>.65&&p.stalled&&p.walls[1].quiet>.3);
- delete keys.KeyW;keys.KeyS=true;
+ delete keys.ArrowUp;keys.ArrowDown=true;
  for(let j=0;j<180;j++)simulate(step);
  assert.ok(p.z>wallZ+.1&&p.walls[1].quiet>1.12);
  p.heading=PI;p.z=wallZ;
  for(let j=0;j<100;j++)simulate(step);
  assert.ok(p.z===wallZ&&p.walk.atEdge&&!p.walk.speed&&!p.fall);
- delete keys.KeyS;keys.KeyW=true;keys.Space=true;restartMotor();delete keys.Space;
+ delete keys.ArrowDown;keys.ArrowUp=true;keys.Space=true;restartMotor();delete keys.Space;
  for(let j=0;j<60;j++)simulate(step);
  assert.ok(p.z>wallZ+.05&&!p.walk.atEdge);
- delete keys.KeyW;
+ delete keys.ArrowUp;
  console.log('Passed route clearance, four walls, corner, grazing, sustained input, backing and escape');
  function launch(i,kind){
-  setup(i,launchS);keys.KeyW=true;keys.KeyE=kind>0;p.standing=kind===2;
+  setup(i,launchS);keys.ArrowUp=true;keys.KeyE=kind>0;p.standing=kind===2;
   if(kind===3){
    keys.Space=true;
    for(let j=0;j<80;j++)rideStep(step);
    delete keys.Space
   }
-  if(kind===4)keys.KeyS=true;
+  if(kind===4)keys.ArrowDown=true;
   if(kind===5){keys.KeyE=false;keys.ShiftLeft=true}
   let peak=0;
   for(let n=0;n<225&&!p.backTime;n++){rideStep(step);peak=max(peak,p.lift)}
@@ -211,10 +211,10 @@ source.push(`
  assert.equal(launch(2,0),'動力孤輪');assert.equal(launch(6,0),'');
  assert.equal(launch(4,1),'');assert.equal(launch(4,2),'站孤');
  assert.equal(launch(4,3),'彈離合器孤輪');
- resetState(launchS);keys.KeyW=true;
+ resetState(launchS);keys.ArrowUp=true;
  for(let i=0;i<100;i++)rideStep(step);
  assert.ok(p.neutral&&p.v===0&&!p.stalled&&p.rpm>b.idle);
- delete keys.KeyW;keys.Space=true;manualShift(true);
+ delete keys.ArrowUp;keys.Space=true;manualShift(true);
  for(let i=0;i<100;i++)rideStep(step);
  assert.ok(!p.neutral&&!p.stalled);
  delete keys.Space;
@@ -239,7 +239,7 @@ source.push(`
   setup(i,launchS);p.throttle=1;
   const soil=trailForces(step,0);
   manualShift(true);assert.equal(p.gear,1);
-  keys.Space=true;keys.KeyW=true;
+  keys.Space=true;keys.ArrowUp=true;
   for(let j=0;j<75;j++)rideStep(step);
   assert.ok(p.v===0&&p.rpm>b.idle*1.4&&p.clutch===1&&p.lift===0);
   for(let g=2;g<=b.count;g++){
@@ -255,7 +255,7 @@ source.push(`
   }
   delete keys.Space;
   for(let j=0;j<36;j++)rideStep(step);
-  assert.ok(p.v>0&&p.clutch===0);delete keys.KeyW;
+  assert.ok(p.v>0&&p.clutch===0);delete keys.ArrowUp;
   assert.equal(accelerate(i,launchS,5).gear,1)
  }
  console.log('Passed manual gearbox, clutch, overrev guard and assisted starts on 16 bikes');
@@ -402,9 +402,14 @@ source.push(`
  setup(1,launchS);t.startRide();togglePilot();
  for(let i=0;i<480;i++)simulate(step);
  assert.ok(p.pilot&&p.v>1&&p.pilot.d>5&&record.assisted);
- function rescuePilot(){
-  const previous=p.pilot,gate=check,total=rescues;
-  rescue();rescue();
+ function rescuePilot(kind){
+  const previous=p.pilot,gate=check,total=rescues,progress=previous.d;
+  if(kind){
+   tipOver('倒車',1,kind,.52);
+   for(let i=0;i<480&&p.fall;i++)simulate(step);
+   assert.equal(previous.d,progress);
+   assert.ok(p.recovery&&p.recovery.from.crash.kind===kind)
+  }else{rescue();rescue()}
   assert.ok(p.recovery&&p.pilot&&p.pilot!==previous&&record.assisted);
   assert.ok(p.pilot.course===previous.course&&p.pilot.d<=previous.d&&p.pilot.speed===0);
   const landing=p.pilot.d;
@@ -415,7 +420,7 @@ source.push(`
   for(let i=0;i<240;i++)simulate(step);
   assert.ok(p.pilot.d>landing+1&&p.v>1&&record.assisted)
  }
- rescuePilot();
+ rescuePilot();rescuePilot('impact');rescuePilot('rear');
  togglePilot();assert.ok(!p.pilot);resetState(launchS);
  elapsed=1200;check=plan.targets.length;assert.equal(standings.finish(),undefined);
  assert.equal(store.size,0);
@@ -454,11 +459,11 @@ source.push(`
  const count=rescues;
  rescue();assert.equal(rescues,count);
  for(let i=0;i<839;i++){
-  keys.KeyW=true;rideStep(step);
+  keys.ArrowUp=true;rideStep(step);
   assert.ok(p.recovery&&!p.v&&check===0);
   if(i===430)assert.ok(p.height>p.support+.8&&p.air)
  }
- rideStep(step);assert.ok(!p.recovery&&!p.air&&p.neutral&&p.height===p.support&&!keys.KeyW);
+ rideStep(step);assert.ok(!p.recovery&&!p.air&&p.neutral&&p.height===p.support&&!keys.ArrowUp);
  setup(0,launchS);started=false;record.assisted=true;rescue();
  assert.ok(started&&record.assisted&&p.recovery&&rescues===count+1);
  for(let i=0;i<840;i++)simulate(step);
@@ -466,7 +471,7 @@ source.push(`
  plan=trails.at(-1);check=0;assert.equal(standings.finish(),undefined);
  // 自由探索從竹林支線出發，救援後沿同一環線繼續。
  setup(1,span(1,.45));togglePilot();assert.equal(p.pilot.course,trails[2]);
- rescuePilot();
+ rescuePilot();rescuePilot('tip');rescuePilot('front');
  console.log('Passed timed and free ride autopilot rescue, manual recovery and ranking exclusion');
  console.log('Passed yielding, grade, turn, obstacle, autopilot, eligibility, slip and timed recovery checks')
 

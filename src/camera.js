@@ -129,7 +129,7 @@ function coverLever(m,arm){
 function dashboard(m,h){
  rideSignal(m,h);
  const snap=dialSample();snap.signal=m.tail.active||0;
- const squeeze=p.pilot?p.pilot.brake:keys.KeyS;
+ const squeeze=p.pilot?!p.fall&&p.pilot.brake:keys.ArrowDown;
  moveControls(m,squeeze&&!p.walk.active?1:0,p.shift>0?1:p.clutch,p.throttle,h);
  for(let a of m.rider.arms){
   const {anchor,tube}=m.instruments.grips[a.s<0?0:1];

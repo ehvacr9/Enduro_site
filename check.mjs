@@ -57,7 +57,27 @@ for(const b of bikes){
   m.update({rpm:b.shiftAt*.8,throttle:.75,load:.8,coast:0,helmet:false});
   m.render(l,r);
   assert.ok(rms(l)>steady&&rms(r)>steady,b.code+' acceleration');
-  for(const a of [l,r])assert.ok(a.every(x=>Math.abs(x)<1),b.code+' peak '+Math.max(...a.map(Math.abs)))
+  for(const a of [l,r])assert.ok(a.every(x=>Math.abs(x)<1),b.code+' peak '+Math.max(...a.map(Math.abs)));
+  // 重複送入狀態，確認不會逐幀重播。兩種輸出取樣率的帶轉時間應相同。
+  const idleFrame={rpm:b.idle,throttle:0,load:.029,coast:0,helmet:true};
+  const stalled={...idleFrame,rpm:0,stalled:true};
+  m.update({...idleFrame,rpm:b.idle*.48});m.render(l,r);
+  m.update(stalled);m.render(l,r);
+  assert.ok(rms(l.subarray(0,rate*.14))>.004&&rms(r.subarray(rate*.23))===0,b.code+' stops');
+  m.update(stalled);m.render(l,r);
+  assert.ok(m.rpm===0&&!rms(l)&&!rms(r),b.code+' silent after stall');
+  m.update(idleFrame);
+  assert.equal(m.kickStart,['XR','YZ125','DT125'].includes(b.code));
+  const split=Math.floor(rate*m.spinTime);
+  m.render(l.subarray(0,split),r.subarray(0,split));
+  assert.ok(!m.fires&&rms(l.subarray(0,split))>.005,b.code+' cranks without firing');
+  m.update(idleFrame);m.render(l.subarray(split),r.subarray(split));
+  assert.ok(m.fires>0&&rms(l.subarray(split))>.005,b.code+' ignition');
+  for(const a of [l,r])assert.ok(a.every(x=>Math.abs(x)<1),b.code+' restart peak');
+  m.render(l,r);m.render(l.subarray(0,rate*.1),r.subarray(0,rate*.1));
+  assert.ok(Math.abs(m.rpm-b.idle)<6&&m.startAge===-1,b.code+' settles to idle');
+  m.setup({...stalled,s:motorConfig(b),reset:true});m.render(l,r);
+  assert.ok(!rms(l)&&!rms(r),b.code+' no replay when sound is re-enabled')
  }
  assert.ok(b.cc>=123&&b.cc<=1254&&blip.jet>idle.jet&&blip.alpha>idle.alpha,b.code);
  assert.ok(closed.alpha<idle.alpha,b.code+' coast');
@@ -84,6 +104,7 @@ for(const b of bikes){
  }
 }
 assert.equal(changes,72);
+console.log('Verified stalls, silent stops, cranking and ignition at 44.1/48 kHz on',bikes.length,'bikes');
 console.log('Verified',changes,'upshifts in sound and exhaust');
 assert.ok(powerLines.length && towerXY.length);
 assert.equal(topo.cm.length,topo.n*topo.m);
