@@ -57,7 +57,7 @@ function garageChecks(){
      const peak=sample(1.3);
      check(peak>sample(1.85)&&sample(1.3)===peak,'rebound and replay')
     }
-    for(const k of [2,3,4]){
+    for(let k=2;k<demo.coast;k++){
      const marker=demo.marks[k],dir=k===2?-1:1;
      animateShifter(m,demo,marker);checkView();
      check((arm.point.y-rest)*dir>.018,'lever direction at '+k);
@@ -96,7 +96,9 @@ function garageChecks(){
      check(tour.button.textContent===['大燈','尾燈','煞車燈','左方向燈','右方向燈'][k],'lamp order');
      if(k===0){
       check(!m.headGlare.visible,'head off');
-      advanceTour(.6);check(m.headGlare.visible&&(!m.auxLamp||m.auxLamp.visible),'head on')
+      advanceTour(.6);check(m.headGlare.visible&&(!m.auxLamp||m.auxLamp.visible),'head on');
+      check(m.optics.lens.color.getHex()===beamFor(b.code).lens&&!!m.auxLamp===(equipment[b.code].type==='aux'),'headlamp type');
+      check(aftPanel(i).includes(equipment[b.code].light)&&hornControls(b.code).includes(equipment[b.code].horn),'equipment notes')
      }else if(k<3){
       check(!m.headGlare.visible&&m.tail.level===k-1,'lamp before');
       advanceTour(.6);check(m.tail.level===k,'rear intensity')
@@ -229,7 +231,7 @@ function garageChecks(){
   await page.click('#audition');
   assert.ok(await page.isVisible('#audition .icon-stop'));
   const audioView=(await state()).view;
-  for(const gear of [1,2,3]){
+  for(const gear of [1,2,3,4,5,6]){
    await page.waitForFunction(g=>previewState().gear===g,gear);
    assert.deepEqual((await state()).view,audioView);
    assert.ok(await page.isHidden('#spin'));

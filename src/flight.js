@@ -234,7 +234,7 @@ async function enterFlight(withMouse=true){
   setLoading(100,'飛行視角就緒');$('loader').hidden=true
  }catch(err){
   console.error(err);$('loader').hidden=true;
-  if(mode==='fly')leaveFlight();else{releaseAirMouse();$('air').hidden=true;mode=a.from}
+  if(mode==='fly')leaveFlight();else{releaseAirMouse();$('air').hidden=true;mode=a.from;soundSet()}
   if(mode==='ride')tell('飛行視角載入失敗，請返回主畫面重試');
   else{if(mode==='plan')leavePlan();showBox('無法開啟飛行視角','<p>請重新整理網頁，再試一次。</p>','返回',hideBox)}
  }

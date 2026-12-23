@@ -209,10 +209,14 @@ window.addEventListener('blur',loseFocus);
 let hiddenAt=0;
 document.addEventListener('visibilitychange',()=>{
  if(document.hidden){hiddenAt=performance.now();loseFocus()}
- else if(mode==='countdown'&&nextBeat)nextBeat+=performance.now()-hiddenAt
+ else if(mode==='countdown'&&nextBeat)nextBeat+=performance.now()-hiddenAt;
+ if(mode==='garage'){
+  if(audio)updateAudioMix();else wakeGarage()
+ }
 });
 $('routeSelect').onclick=routePanel;switchRoute(0);thumbnails();choose(0);resize();
 $('loader').hidden=true;
+wakeGarage();
 requestAnimationFrame(()=>prepareField());
 let last=performance.now(),lastAz=NaN,lastChoice=-1;
 function tick(time){

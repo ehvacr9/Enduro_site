@@ -36,7 +36,7 @@ const {pathToFileURL}=require('node:url');
    });
    return peaks.map(v=>Math.round(100*v/Math.max(...peaks)))
   };
-  window.silentGarage=()=>audio.state==='suspended'&&liveHornTones===0;
+  window.garageIdling=()=>audio.state==='running'&&lastMotor===b.code&&testTime<0&&liveHornTones===0;
   window.thumbState=()=>{
    const {cap,tip,b,restZ,phase}=model.instruments.horn;
    const finger=tip.localToWorld(V(0,b,0)),target=cap.localToWorld(V(0,0,.017));
@@ -72,7 +72,7 @@ const {pathToFileURL}=require('node:url');
    await page.click('#reportNext')
   }
   await page.keyboard.press('Escape');
-  await page.waitForFunction(()=>silentGarage()&&horns.every(h=>h.ended),null,{timeout:5000});
+  await page.waitForFunction(()=>garageIdling()&&horns.every(h=>h.ended),null,{timeout:5000});
   assert.deepEqual(await page.evaluate(()=>horns.splice(0).map(h=>h.hz)),expected);
   // 車庫快捷鍵應與規格頁使用同一份車款音色，換車會立即放開開關。
   for(const hz of expected){
@@ -81,7 +81,7 @@ const {pathToFileURL}=require('node:url');
    await page.keyboard.press('ArrowRight');
    assert.equal(await page.getAttribute('#hornListen','aria-pressed'),'false')
   }
-  await page.waitForFunction(()=>silentGarage()&&horns.every(h=>h.ended),null,{timeout:5000});
+  await page.waitForFunction(()=>garageIdling()&&horns.every(h=>h.ended),null,{timeout:5000});
   assert.deepEqual(await page.evaluate(()=>horns.splice(0).map(h=>h.hz)),expected);
   const hands=await page.evaluate(()=>checkHands());
   assert.equal(hands.length,16);

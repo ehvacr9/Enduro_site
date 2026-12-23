@@ -17,7 +17,7 @@ function leaveGaragePreview(){
 // 試聽用同一條 120 Hz 音軌的檔位標記，跳播與換車都不需另排計時器。
 function animateShifter(m,demo,frame){
  let movement=0;
- for(let stage=2;stage<=4;stage++){
+ for(let stage=2;stage<demo.coast;stage++){
   const age=(frame-demo.marks[stage])/120;
   if(age<-.12||age>.20)continue;
   // 斷油時踏點已到位，回位彈簧在接合後把踏點送回中央。
@@ -63,7 +63,9 @@ function tourCaption(){
  if(tour.type==='suspension'){
   const spec=suspensionSpecs[b.code],front=step.part==='fork';
   button.title+=' · 緩壓 → 快壓 · '+(front?spec.front:spec.rear)+' '+(front?b.fTravel:b.rTravel)+' mm（'+(front?spec.frontBasis:spec.rearBasis)+'）'
- }
+  const axis=front?suspensionTuning[b.code].front:suspensionTuning[b.code].rear;
+  if(axis.rate)button.title+=' · 參考簧率 '+axis.rate+(axis.second?' → '+axis.second:'')+' N/mm'+(front&&axis.count!==1?'（每支）':'')
+ }else if(step.part==='head')button.title+=' · '+equipment[b.code].light;
  button.setAttribute('aria-label','停止'+button.dataset.label.slice(1)+'展示，'+step.name)
 }
 function startTour(type){
@@ -78,7 +80,7 @@ function stopTour(){
  const m=models[selected];
  playback(tour.button,false);
  tour=null;resetHardware(m);pose(m,0,0,0,0,0,0,0);benchMeter(m);lastChoice=-1;
- if(audio&&audioIdle())scheduleAudioIdle()
+ updateAudioMix()
 }
 for(const [type,button] of Object.entries(tourButtons)){
  button.onclick=()=>tour?.type===type?stopTour():startTour(type)
@@ -132,7 +134,7 @@ function advanceTour(dt){
  if(tour.lastLamp===step&&tour.lampOn===on)return moved;
  tour.lastLamp=step;tour.lampOn=on;
  const brake=step.part==='brake'&&on,tail=!head&&(step.part!=='tail'||on);
- m.optics.lens.color.set(head&&on?0xfffeef:0x687276);
+ m.optics.lens.color.set(head&&on?m.beam.lens:0x687276);
  m.headGlare.visible=head&&on;m.headGlare.material.opacity=.78;
  if(m.auxLamp)m.auxLamp.visible=head&&on;
  illuminateAft(m.tail,tail,brake);

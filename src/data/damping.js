@@ -19,7 +19,7 @@ const suspensionTuning={
  'YZ':{
   front:{rate:4.7,low:1.19,high:1.07,rebound:1.06},
   rear:{rate:56,motionRatio:0.42,low:1.16,high:1.08,rebound:1.11},
-  settings:'Keefer 的 2024 基準為前 4.7、後 56 N/mm。試車團隊另調阻尼，格數只供對照。',
+  settings:'Keefer 的 2024 基準為前 4.7、後 56 N/mm。該團隊採後輪騎乘下沉 105 mm，屬試車設定。',
   feel:'前後都保留較強支撐，落地時可較快收住車身。',
   refs:[
    ['Keefer 基準','https://www.keeferinctesting.com/2024-250-mx-baseline-suspension-settings/'],
@@ -33,7 +33,7 @@ const suspensionTuning={
  'EXC':{
   front:{rate:4.4,low:1.04,high:0.89,rebound:1.01},
   rear:{rate:69,motionRatio:0.35,low:1.02,high:0.92,rebound:1.07,progressStart:0.42},
-  settings:'2024 手冊 75–85 kg 級距。前壓縮 15、回彈 17 格。後低速 15 格、高速 2 圈、回彈 15 格。',
+  settings:'2024 手冊 75–85 kg 級距。後輪靜態下沉 38 mm，載人 110 mm。前壓縮 15、回彈 17 格。後低速 15 格、高速 2 圈、回彈 15 格。',
   feel:'前端能跟隨碎石，PDS 後端較早增加深行程支撐。',
   refs:[
    ['前叉設定','https://ownersmanuals2.com/ktm/300-exc-2024-owners-manual-98006/page-156'],
@@ -172,9 +172,10 @@ const suspensionTuning={
  '390':{
   front:{rate:5.7,low:1.13,high:0.87,rebound:1.08},
   rear:{rate:150,motionRatio:0.27,low:1.12,high:0.89,rebound:1.12},
-  settings:'同代 2023 SW 手冊列前壓縮、回彈各 15 格，後回彈 10 格。後預載 3 格另計。',
+  settings:'2024 手冊 §23.7–8 列前壓縮與回彈各 15 格，後回彈 10 格、預載 3 格。靜態下沉 12 mm，載人 34 mm。',
   feel:'短行程保留初段支撐，快速遇坎時容許車輪退讓。',
   refs:[
+   ['2024 手冊 §23','https://www.notice-facile.com/en/manual/3003577/ktm%2B390-adventure-2024'],
    ['SW 技術表','https://ownersmanuals2.com/ktm/390-adventure-spoked-wheels-2023-owners-manual-98213/page-129'],
    ['2024 對照','https://www.teknikmotorsport.com/bike-suspension-parts/ktm/390-adventure/2024/']
   ],
@@ -213,7 +214,7 @@ const suspensionTuning={
  'EC300':{
   front:{rate:4.6,low:0.92,high:0.71,rebound:0.98},
   rear:{rate:45,motionRatio:0.4,low:0.99,high:0.84,rebound:1.04,progressStart:0.5},
-  settings:'2025 手冊 75–85 kg 級距。前壓縮與回彈各 15 格。後低速 15 格、高速 2 圈、回彈 15 格。',
+  settings:'2025 手冊 75–85 kg 級距。後輪靜態下沉 40 mm，載人 110 mm。前壓縮與回彈各 15 格。後低速 15 格、高速 2 圈、回彈 15 格。',
   feel:'前叉在碎石上柔順，快速衝擊時比 300 EXC 更易壓深。',
   refs:[
    ['2025 手冊','https://manualzz.com/doc/81301004/gasgas-ec-250-2025-owner-s-manual'],

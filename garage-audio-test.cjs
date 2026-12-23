@@ -1,0 +1,102 @@
+const {chromium}=require('playwright');
+const {pathToFileURL}=require('node:url');
+const {readFileSync}=require('node:fs');
+const assert=require('node:assert/strict');
+
+// 只在測試頁觀察合成器的輸入和主音量之後的波形。
+function inspectAudio(){
+ const send=sendEngine;
+ let analyser,command;
+ sendEngine=data=>{
+  if(data.s){
+   const demo=buildDemo(b);
+   command={code:data.s.code,rpm:data.rpm,stage:data.track?demo.marks.findIndex((m,i)=>m-(i===demo.coast?36:i>=3?45:0)===data.offset):null};
+  }
+  send(data)
+ };
+ window.garageAudio=()=>{
+  if(!audio||!command)return {};
+  if(!analyser){
+   analyser=audio.createAnalyser();analyser.fftSize=4096;
+   master.connect(analyser)
+  }
+  const samples=new Float32Array(analyser.fftSize);
+  analyser.getFloatTimeDomainData(samples);
+  return {state:audio.state,code:b.code,idle:b.idle,meter:models[selected].instruments.last.split('/')[2],
+   command,peak:Math.max(...samples),gain:master.gain.value}
+ };
+ window.suspendGarage=()=>audio.suspend()
+}
+
+(async()=>{
+ const browser=await chromium.launch({channel:'chrome',args:['--enable-unsafe-swiftshader','--autoplay-policy=no-user-gesture-required']});
+ try{
+  const page=await browser.newPage({viewport:{width:1024,height:700}});
+  const errors=[];
+  page.on('pageerror',e=>errors.push(e.message));
+  const code=readFileSync('dist/game.js','utf8').replace('thumbnails();choose(0);',
+   '('+inspectAudio.toString()+')();thumbnails();choose(0);');
+  await page.route(/\/game\.js(?:\?.*)?$/,r=>r.fulfill({contentType:'text/javascript',body:code}));
+  await page.goto(pathToFileURL('dist/index.html').href);
+  const state=()=>page.evaluate(()=>garageAudio());
+  async function idling(){
+   await page.waitForFunction(()=>{
+    const s=garageAudio();
+    return s.state==='running'&&s.command.stage===null&&s.peak>.001&&s.gain>.2&&s.gain<.3
+   });
+   const s=await state();
+   assert.equal(s.command.code,s.code);
+   assert.equal(s.command.rpm,s.idle);
+   assert.equal(Number(s.meter),s.idle);
+   return s.code
+  }
+  const first=await idling();
+  await page.evaluate(()=>suspendGarage());
+  await page.click('#next');
+  assert.notEqual(await idling(),first);
+  await page.click('#audition');
+  assert.equal((await state()).command.stage,1);
+  await page.click('#audition');await idling();
+  await page.click('#dynoButton');
+  await page.click('#fullDemo');assert.equal((await state()).command.stage,1);
+  await page.click('#listen0');assert.equal((await state()).command.stage,0);
+  // 八或九個分段鍵及所有升檔落點須留在面板內。
+  async function checkPanel(gears){
+   assert.equal(await page.locator('.listenBar button').count(),gears+3);
+   assert.equal(await page.locator('.soundData b').count(),gears-1);
+   for(const width of [360,480,1024]){
+    await page.setViewportSize({width,height:700});
+    assert.ok(await page.evaluate(()=>[...document.querySelectorAll('.listenBar,.soundData,.listenBar button')]
+     .every(el=>el.scrollWidth<=el.clientWidth+1)),gears+' speed at '+width)
+   }
+  }
+  await checkPanel(5);
+  // YZ 的收油和 CRF 的六檔同為索引 7。換車時須保留意圖。
+  await page.click('#reportPrev');
+  await checkPanel(6);
+  assert.equal(await page.innerText('#listen7'),'六檔');
+  await page.click('#listen7');assert.equal((await state()).command.stage,7);
+  await page.click('#reportNext');assert.equal((await state()).command.stage,6);
+  assert.equal(await page.innerText('#listen6'),'五檔');
+  await page.click('#reportPrev');assert.equal((await state()).command.stage,7);
+  await page.click('#reportNext');await page.click('#listen7');
+  assert.equal((await state()).command.stage,7);
+  await page.click('#reportPrev');assert.equal((await state()).command.stage,8);
+  await page.click('#reportNext');
+  await page.keyboard.press('Escape');await idling();
+  await page.keyboard.press('b');
+  await page.waitForFunction(()=>garageAudio().state==='suspended');
+  await page.click('#prev');assert.equal((await state()).state,'suspended');
+  await page.keyboard.press('b');assert.equal(await idling(),first);
+  await page.click('#routeSelect');
+  await page.waitForFunction(()=>garageAudio().state==='suspended');
+  await page.click('#lockRoute');await idling();
+  await page.click('#lightsOpen');
+  await page.waitForFunction(()=>garageAudio().gain<.1);
+  await page.click('#lightsOpen');await idling();
+  await page.click('#audition');
+  await page.waitForSelector('#audition .icon-play',{timeout:60000});
+  await idling();assert.deepEqual(errors,[]);
+  console.log('Passed garage idle waveform, wake, bike changes, mute, route selection, lamps, throttle blips and return to idle');
+ }finally{await browser.close()}
+})().catch(e=>{console.error(e);process.exitCode=1});

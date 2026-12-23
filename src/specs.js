@@ -79,20 +79,20 @@ function gearingPanel(b){
  const [desc,manual,label='參考手冊']={
   'CRF':['一升二的轉速落差最大，四檔之後各檔銜接較密。','https://cdn.powersports.honda.com/documentum/MWOM/ml.remawmom.2022_crf300l_la_owner_s_manual.pdf#page=136','同代美規手冊'],
   'YZ':['五速密齒比，一升二仍能保留八成以上轉速。','https://tr-yamaha-motor.com/user_manual/2024/YZ250F-KULLANICI-EL-KITABI-%282024%29.pdf#page=34','2024 車主手冊'],
-  'EXC':['這台與 EC 300 採相同的六速齒比與 14／45 終傳，升檔設定不同。','https://ownersmanuals2.com/ktm/300-exc-2024-owners-manual-98006/page-152','2024 車主手冊'],
+  'EXC':['這台與 EC 300 採相同的六速齒比與 14／45 終傳，升檔設定不同。','https://ownersmanuals2.com/ktm/300-exc-2024-owners-manual-98006/page-153','2024 車主手冊'],
   'DR-Z':['三升四與四升五的轉速落差接近，連續加速時節奏相近。','https://www.moto4.ru/downloads/Suzuki_drz-400s_service_manual_eng.pdf#page=24','S 版維修手冊'],
-  'KLX':['一檔適合低速爬坡。三檔以後，每次升檔約保留八成轉速。','https://www.kawasaki1ban.com/news_topics/38717/','日規齒比資料'],
+  'KLX':['一檔適合低速爬坡。三檔以後，每次升檔約保留八成轉速。','https://www.kawasaki1ban.com/news_topics/38017/','日規齒比資料'],
   'GS':['總減速比已計入變速箱的輸入與輸出齒輪，以及 32／11 軸傳動。','https://manuals.bmw-motorrad.com/manuals/BA-Extern/IN/BA-INTERNET-COM/PDF/R_0M01_RM_0620_R1250GS_01.pdf#page=246','同代車主手冊'],
   '150':['一升二的檔距較大，長坡上若輪上推力不足，遊戲會延後升檔。','https://2rom-prd-data.hondamotopub.com/om/HPI/CRF150L/2020/CRF150L_32K84A100_0.pdf#page=107','同代車主手冊'],
   'XG':['與 Serow 250 共用五速齒比，升檔轉速落點相同。終傳與後輪尺寸會影響各檔車速。','https://global.yamaha-motor.com/jp/news/2018/0828/tricker.html','Yamaha 原廠規格'],
   'XR':['二檔到四檔逐步縮小檔距，四升五仍能保留八成以上轉速。','https://global.honda/jp/news/1997/2970703.html','Honda 原廠規格'],
   'SEROW':['與 Tricker 的升檔落點相同。終傳為 3.200，搭配較大的後輪。','https://global.yamaha-motor.com/jp/news/2018/0725/serow.html','Yamaha 原廠規格'],
-  'VR':['一升二的轉速落差最大。紅土平路可用五檔巡航，爬坡時會延後升檔。','https://manualzz.com/doc/6272707/hartford-cg-125--cg-150-motorcycle-engine-service-manual','CG 一次減速 §2.4.2'],
+  'VR':['一升二的轉速落差最大。紅土平路可用五檔巡航，爬坡時會延後升檔。','https://www.hartfordbuy.com.tw/en-US/part/part-part-detail?pk=11ef-6349-a458-0242ac110003-876d45dc','高版 E10 齒數'],
   'YZ125':['六速密齒比。五升六仍保留接近九成轉速，方便維持二行程的高轉出力。','https://tr-yamaha-motor.com/user_manual/2024/YZ125LC-KULLANICI-EL-KITABI-%282024%29.pdf#page=30','2024 車主手冊'],
   '390':['一、二檔的檔距較大，五升六的轉速落差最小。','https://manualzz.com/doc/76884597/ktm-390-adventure-bike-2024-owner-manual','2024 車主手冊'],
   DT125:['一檔較短，二檔轉速會落到主力區下緣。連續上坡可提早補油，入彎則為鼓煞多留一點距離。','https://www.scribd.com/document/423007930/DT-125-175-pdf'],
   XR650L:['一升二的檔距較大，升檔後仍有充足中段推力。彎前先收油減速，留時間讓車身換邊。','https://cdn.powersports.honda.com/documentum/MWOM/ml.remawmom.2022_xr650l_owner_s_manual.pdf#page=103'],
-  EC300:['一、二檔銜接較密，慢速過根時用短按油門控制後輪。軟前叉在連續重煞時下沉較深。','https://manualzz.com/doc/81301004/gasgas-ec-250-2025-owner-s-manual']
+  EC300:['一升二落差最大，保留約 74% 轉速。五升六則保留約 85%，與 300 EXC 相同。','https://manualzz.com/doc/81301004/gasgas-ec-250-2025-owner-s-manual']
  }[b.code];
  const r=x=>round(x).toLocaleString('en-US'),fmt=x=>x.toFixed(3);
  const vr=b.code==='VR';
@@ -106,7 +106,7 @@ function gearingPanel(b){
  }).join('');
  const source=(url,text)=>'<a href="'+url.replaceAll('&','&amp;')+'" target="_blank" rel="noopener noreferrer">'+text+' ↗</a>';
  const extra=b.code==='XR'?source('https://www.motorcyclespecs.co.za/model/Honda/honda_xr400r_98.html','一次減速參考'):vr?
-  source('https://www.hartfordbuy.com.tw/zh-TW/part/part-part-detail?pk=11ef-6349-a458-0242ac110003-85830b16','VR150 傳動')+source('https://www.hartfordbuy.com.tw/zh-TW/part/part-part-detail?pk=11ef-6349-a458-0242ac110003-858cf674','後齒盤與輪胎')+source('https://ku-motor.blogspot.com/2012/11/honda-ftr233-vr150.html','引擎辨識'):'';
+  source('https://manualzz.com/doc/6272707/hartford-cg-125--cg-150-motorcycle-engine-service-manual','CG 一次減速 §2.4.2')+source('https://www.hartfordbuy.com.tw/zh-TW/part/part-part-detail?pk=11ef-6349-a458-0242ac110003-85830b16','VR150 傳動')+source('https://www.hartfordbuy.com.tw/zh-TW/part/part-part-detail?pk=11ef-6349-a458-0242ac110003-858cf674','後齒盤與輪胎')+source('https://ku-motor.blogspot.com/2012/11/honda-ftr233-vr150.html','引擎辨識'):'';
 
  return '<details id="gearDetail"><summary>齒比與升檔落點</summary>'+
  '<p class="shiftInfo">'+b.count+' 速　以 <b>'+r(b.shiftAt)+' rpm</b> 升檔'+(vr?'<span class="gearOrigin">台規高版　前 17 齒／後 47 齒</span>':'')+'</p>'+
@@ -133,7 +133,7 @@ function specSheet(){
  $('reportPrev').onclick=()=>reportBike(-1);$('reportNext').onclick=()=>reportBike(1)
 }
 function reportBike(direction){
- const expanded=['gearDetail','mountDetail','dampingDetail','signalDetail'].filter(id=>$(id).open);
+ const expanded=['gearDetail','mountDetail','dampingDetail','signalDetail','aftDetail'].filter(id=>$(id).open);
  const dialog=document.querySelector('#modal .dialog'),scroll=dialog.scrollTop;
  choose(selected+direction);specSheet();
  for(const id of expanded)$(id).open=true;

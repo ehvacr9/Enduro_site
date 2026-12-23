@@ -42,7 +42,7 @@ function openPlanner(big=false){
 }
 function leavePlan(commit=false){
  if(mode!=='plan')return;
- mode='garage';$('planner').hidden=true;$('menu').hidden=$('back').hidden=false;
+ mode='garage';soundSet();$('planner').hidden=true;$('menu').hidden=$('back').hidden=false;
  if(commit)switchRoute(scout.index);
  settlePlanTurn();cancelPlanInput();lastChoice=-1;resize();$('routeSelect').focus({preventScroll:true})
 }

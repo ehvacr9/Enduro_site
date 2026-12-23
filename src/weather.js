@@ -6,10 +6,12 @@ const lampMain=new T.SpotLight(0xffefc7,0,61,.397,.69,1.56),lampFill=new T.SpotL
  stopLight=new T.PointLight(0xff3014,0,2.7,1.85),handsLight=new T.PointLight(0xffd19d,0,1.6,1.5);
 world.add(lampMain,lampMain.target,lampFill,lampFill.target,stopLight,handsLight);
 function enhanceBikeLights(m,i){
+ m.beam=beamFor(bikes[i].code);
  let c=canvas(128,128),g=c.getContext('2d'),r=g.createRadialGradient(64,64,1,64,64,64);
  r.addColorStop(0,'#fffdeaf0');r.addColorStop(.19,'#fff7dbc2');r.addColorStop(.5,'#ffea9c33');r.addColorStop(1,'#fed39200');
  g.fillStyle=r;g.fillRect(0,0,128,128);
  let lamp=put(m.optics.shell,new T.Sprite(new T.SpriteMaterial({map:texture(c),blending:T.AdditiveBlending,depthWrite:false})),...m.optics.exit.toArray());
+ lamp.material.color.set(m.beam.main);
  lamp.scale.set(.65,.51,1);lamp.visible=false;
  let tail=put(m.frame,new T.Sprite(new T.SpriteMaterial({map:lamp.material.map,color:0xff3013,blending:T.AdditiveBlending,depthWrite:false})),...m.tail.anchor);
  tail.scale.set(.43,.28,1);tail.visible=false;
@@ -17,10 +19,10 @@ function enhanceBikeLights(m,i){
   const blink=put(socket.head,new T.Sprite(new T.SpriteMaterial({map:lamp.material.map,color:0xff8c16,opacity:.84,blending:T.AdditiveBlending,depthWrite:false})),0,0,.024);
   blink.scale.set(.145,.098,1);blink.visible=false;socket.glow=blink
  }
- if(i===1||i===11){
+ if(equipment[bikes[i].code].type==='aux'){
   let spot=group(m.optics.shell,0,.12,-.055);
   box(spot,black,0,0,0,.157,.056,.048);
-  for(let a=0;a<5;a++)box(spot,new T.MeshBasicMaterial({color:0xfff4cc}),-.058+.029*a,0,-.025,.022,.031,.005);
+  for(let a=0;a<5;a++)box(spot,new T.MeshBasicMaterial({color:m.beam.lens}),-.058+.029*a,0,-.025,.022,.031,.005);
   spot.visible=false;m.auxLamp=spot;lamp.position.set(0,.12,-.095);m.optics.exit.copy(lamp.position)
  }
  m.headGlare=lamp;m.tailGlare=tail
@@ -28,8 +30,9 @@ function enhanceBikeLights(m,i){
 function updateBeam(){
  const m=model,lit=beamOn&&!p.backTime,coef=wx.night?1:.56;
  lampMain.intensity=lit?376*coef:0;lampFill.intensity=lit?56*coef:0;
- m.optics.lens.color.set(lit?0xfffeef:0xd1d6d6);
+ m.optics.lens.color.set(lit?m.beam.lens:0xd1d6d6);
  if(lit){
+  lampMain.color.set(m.beam.main);lampFill.color.set(m.beam.fill);
   const ang=p.heading-p.slip*.19+(selected===5||selected===12?0:p.forkTurn*.56),fx=sin(ang),fz=-cos(ang);
   const gradeAhead=Math.atan2(getHeight(p.x+fx*10,p.z+fz*10)-getHeight(p.x,p.z),10);
   const from=m.optics.shell.localToWorld(m.optics.exit.clone());

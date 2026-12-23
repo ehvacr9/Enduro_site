@@ -18,7 +18,7 @@ function discHorn(ctx,output,profile,volume=.30){
  tone.connect(level).connect(output);
  tone.onended=()=>{
   tone.disconnect();level.disconnect();
-  if(ctx===audio&&--liveHornTones===0&&audioIdle())scheduleAudioIdle()
+  if(ctx===audio&&--liveHornTones===0&&shouldSuspendAudio())scheduleAudioIdle()
  };
  tone.start(start);
  if(ctx===audio)liveHornTones++;
@@ -51,8 +51,8 @@ function playHornDemo(fromBar=false){
  if(muted||!audio)return;
  // 主畫面與規格頁共用騎乘音色。規格頁維持原本的短鳴，主畫面預留手動停止時間。
  const duration=fromBar?1200:450;
- clearTimeout(idleTimer);
  hornDemo=discHorn(audio,audio.destination,hornProfile(b.code),.095);
+ updateAudioMix();
  poseHorn(models[selected].instruments.horn,1);lastChoice=-1;
  hornListen.style.setProperty('--duration',duration+'ms');
  playback(hornListen,true,'停止');
@@ -66,8 +66,9 @@ hornListen.onclick=()=>playHornDemo(true);
 function hornControls(code){
  const profile=hornProfile(code);
  return '<div class="hornDemo"><button id="hornDemo" aria-pressed="false"'+(muted?' disabled':'')+'>'+
-  (muted?'喇叭已靜音':'試聽喇叭')+'</button><span>'+profile.hz+' Hz · '+(profile.code?profile.tag:'模擬加裝 S70')+
-  '</span><a href="horns.html" target="_blank" rel="noopener">比較音色 ↗</a></div>'
+  (muted?'喇叭已靜音':'試聽喇叭')+'</button><span>'+profile.hz+' Hz · '+(profile.code?'影片合成 · '+profile.tag:'S70 參考合成')+
+  '</span><a href="horns.html" target="_blank" rel="noopener">比較音色 ↗</a></div>'+
+  '<p>'+equipment[code].horn+(profile.code?'音高取自影片估算。':'缺少可核實的原車音高，遊戲使用參考音。')+'</p>'
 }
 const hornButton=$('horn'),hornInputs=new Set();
 let releaseHorn=null,activeHorn=null,hornPhase=0,hornTap=false;

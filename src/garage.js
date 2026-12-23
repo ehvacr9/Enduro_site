@@ -128,7 +128,7 @@ function inspectBars(){
  $('cockpit').title=(cockpitView?'返回整車預覽':'查看車把與儀表')+'（V）';
 }
 $('cockpit').onclick=inspectBars;
-function benchMeter(m,rpm=0,gear='N',km=0,gas=0,cut=false){
+function benchMeter(m,rpm=b.idle,gear='N',km=0,gas=0,cut=false){
  const d=m.instruments,showing=tour?.type==='lights';
  dialFace(d,{rpm,gear,km,distance:0,seconds:0,night:!!wx.night,light:showing?m.headGlare.visible:beamOn,cut,stand:m.pedals.stand.body?.rotation.x>-.85,signal:m.tail.active||0});
  moveControls(m,showing&&m.tail.level===2?1:0,cut?1:0,gas,1);
@@ -170,7 +170,8 @@ function choose(i){
  $('stats').innerHTML=b.stat.map((v,j)=>'<div class="stat"><span>'+['馬力','扭力','車重','避震','操控'][j]+'</span><div class="bar"><i style="width:'+(j===2?v/2.6:v)+'%"></i></div><b>'+v+(j===2?'<small> kg</small>':'')+'</b></div>').join('');
  azimuth=-2.102;spin=0;focusZoom=1;studioElevation=.179;
  if(tour)startTour(tour.type);
- else if(testTime>=0)startListening(listenFrom)
+ else if(testTime>=0)startListening(listenFrom);
+ syncGarageIdle()
 }
 let studioElevation=.179,dragY=0,focusZoom=1,previewW,previewH,previewX,previewY,pixel;
 function resize(){

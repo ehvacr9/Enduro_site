@@ -3,14 +3,56 @@ import {readFileSync} from 'node:fs';
 import {runInNewContext} from 'node:vm';
 
 const read = name => readFileSync('src/'+name+'.js','utf8');
-const {bikes,groups,calibrations,suspensionSpecs,suspensionTuning,advanceSuspension,dampingForce,springDeflection,voices,topo,powerLines,towerXY,hornProfile,hornProfiles} = runInNewContext(
-  ['math','data/bikes','data/suspension','data/damping','suspension','powertrain','data/voices','data/terrain','data/horns'].map(read).join('\n') +
-  '\n;({bikes,groups,calibrations,suspensionSpecs,suspensionTuning,advanceSuspension,dampingForce,springDeflection,voices,topo,powerLines,towerXY,hornProfile,hornProfiles})'
+const {bikes,groups,calibrations,suspensionSpecs,suspensionTuning,advanceSuspension,dampingForce,springDeflection,voices,topo,powerLines,towerXY,hornProfile,hornProfiles,buildDemo,motorConfig,PressureMotor,equipment,beamFor,ledBeam,bulbBeam} = runInNewContext(
+  ['math','data/bikes','data/equipment','data/suspension','data/damping','suspension','powertrain','data/voices','data/terrain','data/horns'].map(read).join('\n') + '\n'+read('audio').split('function startListening(')[0] +
+  '\n;({bikes,groups,calibrations,suspensionSpecs,suspensionTuning,advanceSuspension,dampingForce,springDeflection,voices,topo,powerLines,towerXY,hornProfile,hornProfiles,buildDemo,motorConfig,PressureMotor,equipment,beamFor,ledBeam,bulbBeam})'
 );
+// 跨車款驗證所有升檔，並讓遊戲內的聲音處理器實際合成每次換檔。
+const sixSpeed=new Set(['CRF','EXC','KLX','GS','YZ125','390','DT125','EC300']);
+const fleet=readFileSync('docs/fleet.md','utf8');
+let changes=0;
+for(const b of bikes){
+ const d=buildDemo(b),n=sixSpeed.has(b.code)?6:5;
+ assert.equal(b.count,n,b.code);
+ assert.equal(d.coast,n+2);
+ assert.equal(d.marks.length,d.names.length);
+ assert.equal(d.shifts.length,n-1);
+ assert.equal(d.names.at(-2),n===6?'六檔':'五檔');
+ assert.ok(d.tape.every(Number.isFinite));
+ const last=d.shifts.at(-1),row=b.gearSet.map(g=>g.toFixed(3)).join(' / ');
+ assert.ok(fleet.includes('| '+row+' | '+last.label+' | '+b.shiftAt+' → '+Math.round(last.after)+' |'),b.code+' gearbox documentation');
+ assert.equal(d.tape.at(-1),n);
+ assert.ok(Math.abs(d.tape.at(-6)-b.idle)<1);
+ for(let i=1;i<n;i++){
+  const mark=d.marks[i+2],k=mark*6,shift=d.shifts[i-1];
+  assert.equal(d.tape[k-1],i);
+  assert.equal(d.tape[k+5],i+1);
+  assert.equal(d.tape[k+4],1);
+  assert.ok(Math.abs(b.shiftAt-shift.before)<=20);
+  assert.ok(Math.abs(shift.after-b.shiftAt*b.gearSet[i]/b.gearSet[i-1])<.01,b.code);
+  assert.ok(d.tape[d.marks[i+3]*6-6]>shift.after,b.code);
+  const sr=44100,m=new PressureMotor(sr),l=new Float32Array(Math.ceil(sr*(.1+b.cut/1000))),r=new Float32Array(l.length);
+  m.setup({s:motorConfig(b),track:d.tape,offset:mark-2,reset:true});
+  m.render(l,r);
+  assert.equal(m.changeCount,1,b.code);
+  for(const a of [l,r])assert.ok(a.every(Number.isFinite)&&a.some(x=>Math.abs(x)>.001),b.code);
+  changes++;
+ }
+}
+assert.equal(changes,72);
+console.log('Verified',changes,'audible upshifts');
 assert.ok(powerLines.length && towerXY.length);
 assert.equal(topo.cm.length,topo.n*topo.m);
 assert.equal(groups.length,bikes.length);
 const codes=bikes.map(b=>b.code);
+assert.deepEqual(Object.keys(equipment).sort(),[...codes].sort());
+for(const code of codes){
+ const e=equipment[code],beam=beamFor(code);
+ assert.ok(['aux','bulb','led'].includes(e.type)&&e.light&&e.horn&&new URL(e.ref).protocol==='https:',code);
+ assert.ok(fleet.includes(e.light+'[資料]('+e.ref+') | '+e.horn),code+' equipment documentation');
+ assert.equal(beam===ledBeam,['EXC','GS','390','EC300','YZ','YZ125'].includes(code),code);
+ assert.equal(beam===bulbBeam,beam!==ledBeam,code)
+}
 const {signalSpecs,signalVoices,signalSample,comfortCancel}=runInNewContext(
  ['math','data/signals','signals'].map(read).join('\n')+'\n;({signalSpecs,signalVoices,signalSample,comfortCancel})'
 );

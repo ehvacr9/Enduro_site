@@ -235,10 +235,11 @@ class PressureMotor{
 
 
 // 試聽台用與騎乘相同的 120 Hz、扭力曲線、檔位、傳動損耗與換檔點。
-// 兩次升檔的斷油與轉速落點各自計算，三檔加速後收油、分離離合器。
-const demoNames=['怠速','補油','一檔','二檔','三檔','收油'],demoCache=new Map();
+// 試聽沿用騎乘的變速箱，最後一檔加速完再收油。
+const gearDigits='一二三四五六',demoCache=new Map();
 function buildDemo(s){
  if(demoCache.has(s))return demoCache.get(s);
+ const names=['怠速','補油',...s.gearSet.map((_,i)=>gearDigits[i]+'檔'),'收油'],coast=names.length-1;
  const h=1/120,tape=[],marks=[],rpmOf=v=>v*s.rev/s.road[0];
  let rpm=s.idle,throttle=0,v=0,gear=1;
  function mark(i){marks[i]=tape.length/6}
@@ -268,20 +269,20 @@ function buildDemo(s){
   v+=h*engineNm(s,rpm)/s.peakNm*peak*meteredThrottle(s,throttle,rpm)/roller
  }
  const shifts=[];
- for(let next=1;next<=2;next++){
+ for(let next=1;next<s.count;next++){
   for(let i=0;i<80&&rpm<s.shiftAt-20;i++)frame(s.shiftAt,1,.9,0);
   const before=rpm,after=shiftLanding(s,next);
   mark(next+2);gear=next+1;
   for(let i=0;i<Math.ceil(.001*s.cut/h);i++)frame(after,1,.16,0,1,46);
-  shifts.push({before,after,drop:rpm});
-  const road=s.road[next],limit=next===1?s.shiftAt:mix(after,s.shiftAt,.92);
+  shifts.push({before,after,drop:rpm,label:gearDigits[next-1]+'升'+gearDigits[next]});
+  const road=s.road[next],limit=next<s.count-1?s.shiftAt:mix(after,s.shiftAt,.92);
   v=after*road/s.rev;
-  for(let i=0;i<600&&v*s.rev/road<limit;i++){
+  for(let i=0;i<1200&&v*s.rev/road<limit;i++){
    frame(v*s.rev/road,1,.89,0);
    v+=h*engineNm(s,rpm)*s.eff*s.ratios[next]*meteredThrottle(s,throttle,rpm)/(s.back*s.movingMass*roller)
   }
  }
- mark(5);
+ mark(coast);
  const exit=rpm,duration=1.31+.61/s.drag**.48;
  for(let i=0;i<round(duration/h);i++){
   const f=i*h/duration,connected=1-smooth(.58,.945,f);
@@ -289,15 +290,19 @@ function buildDemo(s){
   frame(rpmNow,0,.03,connected,0,s.spool)
  }
  for(let i=0;i<104;i++)frame(s.idle,0,0,0);
- const d={tape:new Float32Array(tape),marks,shifts,end:tape.length/6};
+ const d={tape:new Float32Array(tape),marks,shifts,names,coast,end:tape.length/6};
  demoCache.set(s,d);return d
 }
-let auditionStart=0,auditionOffset=0,awaitDemo=false,listenFrom=0;
-function startListening(stage=0){
+// 完整試聽接續車庫怠速，直接從補油開始。規格頁仍可手動選第 0 段。
+const blipStage=1;
+let auditionStart=0,auditionOffset=0,awaitDemo=false,listenFrom=blipStage;
+function startListening(stage=blipStage){
  stopHornDemo();stopTour();
  muted=false;const d=buildDemo(b);testTime=0;listenFrom=stage;
  // 保留換檔或收油前幾拍，聽得到斷油落差，也讓高負載收油具備正確的排氣初始狀態。
- auditionOffset=d.marks[stage]-(stage===3||stage===4?45:stage===5?36:0);
+ // 換車時保留原本指定的檔位，五速車的收油與六速車的六檔共用同一個索引。
+ const pos=stage==='coast'?d.coast:min(stage,d.coast-1);
+ auditionOffset=d.marks[pos]-(pos===d.coast?36:pos>=3?45:0);
  awaitDemo=true;startAudio();auditionFrame()
 }
 function stopListening(){
@@ -307,15 +312,17 @@ function stopListening(){
  }
  awaitDemo=false;testTime=-1;soundSet()
 }
-function listenStage(stage=0){
- if(testTime>=0&&stage===-1)stopListening();else startListening(max(0,stage))
+function toggleListening(){
+ if(testTime>=0)stopListening();else startListening()
 }
 function auditionFrame(){
  if(testTime<0||!audio||!engineNode||muted||mode!=='garage')return;
  const demo=buildDemo(b);
  if(awaitDemo){
   awaitDemo=false;auditionStart=audio.currentTime;
-  silenceWeather();sendEngine({s:motorConfig(b),track:demo.tape,offset:auditionOffset,reset:true});
+  // 從同一輛車的怠速接上補油時，保留曲軸相位與排氣共鳴。
+  const fromIdle=listenFrom===blipStage&&lastMotor===b.code&&lastRide===null;
+  silenceWeather();sendEngine({s:motorConfig(b),track:demo.tape,offset:auditionOffset,reset:!fromIdle});
   lastMotor='';lastRide=null
  }
  // 由聲卡時鐘讀進度，顯示幀率不會改變補油或斷油時長。
@@ -325,40 +332,41 @@ function auditionFrame(){
  const rpm=round(demo.tape[f*6]);
  let stepID=0;
  while(stepID+1<demo.marks.length&&demo.marks[stepID+1]<=f)stepID++;
- const inGear=stepID>=2&&stepID<=4;
+ const inGear=stepID>=2&&stepID<demo.coast;
  const cut=!!demo.tape[f*6+4],gear=demo.tape[f*6+5];
- const coupled=inGear||(stepID===5&&rpm>b.idle*1.08);
+ const coupled=inGear||(stepID===demo.coast&&rpm>b.idle*1.08);
  const speed=coupled?round(3.6*b.road[gear-1]*(cut?demo.shifts[gear-2].after:rpm)/b.rev):0;
  animateShifter(models[selected],demo,testTime*120+auditionOffset);
  benchMeter(models[selected],rpm,coupled?gear:'N',speed,demo.tape[f*6+1],cut);
  lastChoice=-1;
- const desc=cut?(gear===2?'一升二':'二升三'):demoNames[stepID];
+ const desc=cut?demo.shifts[gear-2].label:demo.names[stepID];
  if($('listenRPM')){
   hudText('listenStep',desc+' ');
   hudText('listenSpeed',rpm);
-  $('audition').style.setProperty('--progress',f/demo.end)
+  $('audition').style.setProperty('--progress',(f-auditionOffset)/(demo.end-auditionOffset))
  }
  if(!$('modal').hidden&&$('soundReading')){
   $('soundReading').textContent=desc+' · '+rpm.toLocaleString('en-US')+' rpm';
   $('soundReading').title=inGear?'第 '+demo.tape[f*6+5]+' 檔':'';
-  demoNames.forEach((_,i)=>$('listen'+i).classList.toggle('playing',i===stepID));
+  demo.names.forEach((_,i)=>$('listen'+i)?.classList.toggle('playing',i===stepID));
   const cursor=$('soundCursor');
   if(cursor){cursor.style.display='';cursor.setAttribute('transform','translate('+(44+397*clamp((rpm-b.idle)/(b.rev-b.idle)))+' 0)')}
  }
 }
 function voicePanel(s){
  const v=voiceFor(s),d=buildDemo(s);
- const landings=d.shifts.map(({after},i)=>'<span>'+['一升二','二升三'][i]+' <b>'+round(after).toLocaleString('en-US')+'</b> rpm</span>').join('');
+ const landings=d.shifts.map(({after,label})=>'<span>'+label+' <b>'+round(after).toLocaleString('en-US')+'</b> rpm</span>').join('');
  return '<section id="soundPanel"><div class="soundTitle"><button id="fullDemo">'+icon('play')+'聽聲浪</button><b id="soundReading">'+s.idle.toLocaleString('en-US')+' rpm · 怠速</b></div>'+
- '<div class="listenBar">'+demoNames.map((n,i)=>'<button id="listen'+i+'" title="從'+n+'開始試聽">'+n+'</button>').join('')+'</div>'+
+ '<div class="listenBar">'+d.names.map((n,i)=>'<button id="listen'+i+'" title="從'+n+'開始試聽">'+n+'</button>').join('')+'</div>'+
  '<div class="soundData">'+landings+'<span>斷油 '+s.cut+' ms</span></div>'+
  '<p>'+(['DT125','XR650L','EC300'].includes(s.code)?'怠速 '+v.labels[2]+' rpm。<br>':'')+v.labels[3]+'</p><div class="testLinks">'+soundLinks(s)+'</div>'+hornControls(s.code)+'</section>'
 }
 function wireVoicePanel(){
  refreshDemo();
- $('fullDemo').onclick=()=>listenStage(-1);
+ $('fullDemo').onclick=toggleListening;
  $('hornDemo').onclick=()=>playHornDemo();
- demoNames.forEach((_,i)=>$('listen'+i).onclick=()=>listenStage(i));
+ const d=buildDemo(b);
+ d.names.forEach((_,i)=>$('listen'+i).onclick=()=>startListening(i===d.coast?'coast':i));
  if(testTime>=0)auditionFrame()
 }
 function refreshDemo(){
@@ -368,24 +376,32 @@ function refreshDemo(){
  if(!live){
   $('soundReading').textContent=b.idle.toLocaleString('en-US')+' rpm · 怠速';
   $('soundCursor').style.display='none';
-  demoNames.forEach((_,i)=>$('listen'+i).classList.remove('playing'))
+  document.querySelectorAll('.listenBar .playing').forEach(el=>el.classList.remove('playing'))
  }
 }
 
 
 let rainGain,rainFilter,scrubGain,scrubFilter;let audio,master,noiseBuffer,wind,air,engineNode,processor,engineIn,engineReady,idleTimer,testTime=-1;
-// 按下開始後維持音訊時鐘運作，載入與倒數期間引擎音量仍為零。
-function audioIdle(){
- const preparingRide=mode==='loading'&&runConfig!==null;
- const signalDemo=tour?.type==='lights'&&models[selected].instruments.turn;
- return muted||!preparingRide&&!signalDemo&&mode!=='ride'&&mode!=='countdown'&&testTime<0
+// 車庫與騎乘共用一顆引擎。怠速不用播放循環音檔，也不用逐幀傳送轉速。
+function syncGarageIdle(){
+ if(!engineNode||mode!=='garage'||testTime>=0||muted||document.hidden)return;
+ if(lastMotor===b.code&&lastRide===null)return;
+ silenceWeather();
+ sendEngine({s:motorConfig(b),rpm:b.idle,throttle:0,load:0,coast:0,helmet:false,reset:true});
+ lastMotor=b.code;lastRide=null
+}
+function shouldSuspendAudio(){
+ if(muted)return true;
+ if(mode==='garage')return document.hidden;
+ // 起跑準備與倒數仍需要音訊時鐘，但要關閉引擎音量。
+ return mode!=='ride'&&mode!=='countdown'&&!(mode==='loading'&&runConfig!==null)
 }
 // 瀏覽器負載高時，音訊時鐘可能落後於計時器。等最後一聲的 onended 再休眠。
 function scheduleAudioIdle(delay=190){
  clearTimeout(idleTimer);
  if(liveHornTones)return;
  idleTimer=setTimeout(()=>{
-  if(!liveHornTones&&audioIdle())audio.suspend().catch(()=>{})
+  if(!liveHornTones&&shouldSuspendAudio())audio.suspend().catch(()=>{})
  },delay)
 }
 function soundSet(){
@@ -398,13 +414,22 @@ function soundSet(){
  let preview=testTime>=0;refreshDemo();
  document.querySelectorAll('.sound').forEach(el=>{el.innerHTML=icon(muted?'mute':'sound');el.title=muted?'開啟聲音 (B)':'關閉聲音 (B)';el.setAttribute('aria-pressed',!muted)});
  playback($('audition'),preview,'<span id="listenRPM"><span id="listenStep"></span><span id="listenSpeed">'+b.idle+'</span><span id="listenUnit"> rpm</span></span>');
- if(audio){
-  clearTimeout(idleTimer);
-  if(audioIdle())scheduleAudioIdle();
-  else if(audio.state==='suspended')audio.resume().catch(()=>{});
-  master.gain.cancelScheduledValues(audio.currentTime);
-  master.gain.setTargetAtTime((mode==='ride'||preview)&&!muted?.53:0,audio.currentTime,.025)
- }
+ updateAudioMix()
+}
+function updateAudioMix(){
+ if(!audio)return;
+ clearTimeout(idleTimer);
+ const sleeping=shouldSuspendAudio();
+ if(sleeping)scheduleAudioIdle();
+ else if(audio.state==='suspended')audio.resume().catch(()=>{});
+ syncGarageIdle();
+ // 試聽喇叭與方向燈時壓低怠速，保留開關的短促聲音。
+ const background=hornDemo||tour?.type==='lights'&&models[selected].instruments.turn;
+ let volume=0;
+ if(mode==='ride'||testTime>=0)volume=.53;
+ else if(mode==='garage')volume=background?.08:.26;
+ master.gain.cancelScheduledValues(audio.currentTime);
+ master.gain.setTargetAtTime(sleeping?0:volume,audio.currentTime,.025)
 }
 async function connectMotor(){
  if(audio.audioWorklet&&window.AudioWorkletNode){
@@ -443,12 +468,11 @@ function startAudio(){
    source.connect(scrubFilter).connect(scrubGain).connect(master);
    rainFilter=audio.createBiquadFilter();rainFilter.type='lowpass';rainFilter.frequency.value=3810;
    rainGain=audio.createGain();rainGain.gain.value=0;source.connect(rainFilter).connect(rainGain).connect(master);source.start();
-   engineReady=connectMotor()
+   engineReady=connectMotor().then(syncGarageIdle)
   }
-  // 短鳴時引擎仍休眠，其餘播放由 soundSet 喚醒音訊。
-  if(audioIdle()&&audio.state==='suspended')audio.resume().catch(()=>{});
   if(mode==='loading'||mode==='ride'||tour?.type==='lights')prepareSignalSounds(models[selected]?.instruments.turn);
-  lastRide=null;lastMotor='';soundSet()
+  if(mode==='ride'||mode==='loading'){lastRide=null;lastMotor=''}
+  soundSet()
  }catch(e){muted=true;if(testTime>=0)stopListening();else soundSet();tell('音訊未啟用',2)}
 }
 let lastMotor='',lastRide=null;
@@ -483,13 +507,21 @@ function soundTick(){
  wind.gain.setTargetAtTime(abs(velocity)*.00345*(road===1?1.44:1),now,.068);
  air.frequency.setTargetAtTime(355+abs(velocity)*32,now,.08)
 }
-$('audition').onclick=()=>listenStage(-1);
+$('audition').onclick=toggleListening;
 document.querySelectorAll('.sound').forEach(e=>e.onclick=()=>{
  muted=!muted;if(muted&&hornDemo){stopHornDemo();return}
  if(muted&&testTime>=0){stopListening();return}
- if(!muted&&(mode==='ride'||tour?.type==='lights'&&models[selected].instruments.turn))startAudio();else soundSet()
+ if(!muted&&(mode==='ride'||mode==='garage'))startAudio();else soundSet()
 });
 soundSet();
+
+// 瀏覽器若要求先有使用者操作，在第一次有效的滑鼠、觸控或鍵盤事件內喚醒。
+function wakeGarage(){
+ if(mode!=='garage'||document.hidden||muted)return;
+ if(!audio)startAudio();
+ else if(audio.state==='suspended')audio.resume().catch(()=>{})
+}
+for(const event of ['pointerdown','pointerup','keydown'])window.addEventListener(event,wakeGarage,true);
 
 function hit(type,power=1){
  if(!audio||muted)return;

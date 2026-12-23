@@ -164,8 +164,8 @@ const aftReferences=[
  "https://global.yamaha-motor.com/business/omdo/products/dt/feature.html","https://www.dirtrider.com/dirt-bikes/honda-xr650l-technical-information/","https://www.gasgas.com/en-jp/models/enduro/2-stroke/ec-300-2025.html"
 ];
 function aftPanel(i){
- const c=aftKits[i];
- return '<details id="aftDetail"><summary>車尾、燈具與載物結構</summary><p>'+c.note+'</p><div class="testLinks"><a href="'+aftReferences[i].replaceAll('&','&amp;')+'" target="_blank" rel="noopener noreferrer">車尾參考資料 ↗</a></div><small>比例、燈面紋理與固定件依車模估算，部分圖例來自其他市場或年式。牌面使用虛構編號。</small></details>'
+ const c=aftKits[i],e=equipment[bikes[i].code];
+ return '<details id="aftDetail"><summary>車尾、燈具與載物結構</summary><p>'+c.note+'</p><p>'+e.light+'</p><div class="testLinks"><a href="'+e.ref.replaceAll('&','&amp;')+'" target="_blank" rel="noopener noreferrer">燈具與車型資料 ↗</a><a href="'+aftReferences[i].replaceAll('&','&amp;')+'" target="_blank" rel="noopener noreferrer">車尾參考資料 ↗</a></div><small>比例、燈面紋理與固定件依車模估算，部分圖例來自其他市場或年式。牌面使用虛構編號。</small></details>'
 }
 function tailSignalPair(p,t,front,x,y,z){
  const {kind}=t.kit;

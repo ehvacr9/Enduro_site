@@ -2,6 +2,7 @@
   "math",
   "core",
   "data/bikes",
+  "data/equipment",
   "data/signals",
   "data/suspension",
   "data/damping",

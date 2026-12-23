@@ -2,9 +2,15 @@
 
 ## 車庫展示測試
 
+執行 `node check.mjs` 可檢查 16 款車的 72 次升檔，包括斷油標記、轉速保留率、實際合成波形與頭燈分組。接著執行 `node suspension-test.mjs` 驗證懸吊反應及考證文件連結。改動齒比、燈具或簧率時同步核對 [逐車資料](fleet.md)。
+
+`data/equipment.js` 依車型代碼記錄燈具、參考來源及喇叭零件。`weather.js` 建車時把光色寫入 `m.beam`，供車庫和騎乘共用。新增料號時，只有能辨認原車鳴笛的音源才可用於修訂 `data/horns.js` 的音色。
+
 執行 `node build.mjs` 後，以安裝了 Playwright 和 Chrome 的環境執行 `node garage-test.cjs`。測試會核對 16 款車打檔桿的移動方向與回位、前後避震行程、燈具配備和左右方向燈，再實際播放聲浪和展示，檢查四個播放鍵的圖示和字色、同鍵停止、換車、靜音、座艙切換、全車鏡頭位置與不同寬度的操作提示。
 
-`audio.js` 的 `buildDemo` 以每秒 120 格記錄試聽。正常播放與分段跳播共用 `marks[2..4]`，分別代表一檔接合和兩次升檔。`showcase.js` 的 `animateShifter` 依音訊時鐘計算踏桿位置。`advanceTour` 只更新車模與播放按鈕，由 `garage.js` 的 `displayGarage` 依目前視角繪製座艙或全車。展示使用 `pose` 和 `illuminateAft` 驅動原車模，並按 `tail.lens` 和 `tail.kit.kind` 略過缺少的燈具。
+車庫使用同一個引擎合成器播放怠速、試聽與騎乘音效。`syncGarageIdle` 在音訊就緒、換車或試聽結束時傳送當前車款的怠速轉速與零油門。車庫和規格頁的「聽聲浪」從 `marks[1]` 補油段開始，手動選取怠速仍從 `marks[0]` 開始。執行 `node garage-audio-test.cjs` 可核對主音量輸出的波形、儀表、試聽起點、換車、靜音、選路與播放結束的行為。
+
+`audio.js` 的 `buildDemo` 以每秒 120 格記錄試聽。正常播放與跳播共用 `marks`。第 0 段為怠速，1 為補油，2 為一檔，後續依 `gearSet` 逐檔建立，`coast = count + 2` 為收油。切換車型時保留收油的語意，選擇的檔位超過最高檔則播放最高檔。`showcase.js` 的 `animateShifter` 依音訊時鐘計算踏桿位置。`advanceTour` 只更新車模與播放按鈕，由 `garage.js` 的 `displayGarage` 依目前視角繪製座艙或全車。展示使用 `pose` 和 `illuminateAft` 驅動原車模，並按 `tail.lens` 和 `tail.kit.kind` 略過缺少的燈具。
 
 `node signal-test.cjs` 在 Chrome 實際騎乘，檢查切換方向與取消時的拇指接觸、儀表、HUD、前後燈具、音訊事件，以及暫停、靜音與未配備車款。
 
@@ -30,7 +36,7 @@
 
 執行 `node build.mjs` 後，使用已安裝 Playwright 與 Chrome 的環境執行 `node horn-test.cjs`。測試會在車庫主畫面和規格頁逐車試聽，並實際進入騎乘核對七款車的合成音與一組共用音。另以 `OfflineAudioContext` 實際合成 KLX230 與 390 Adventure 的聲音，在穩定發聲的 250 毫秒內檢查前 11 個諧波的相對振幅。測試會檢查 16 款車的拇指指節與按鍵對位，另確認 CRF300L 在按鍵重複、轉向、鍵盤與滑鼠同時按住、觸控輕點、靜音和暫停時能正確啟停。
 
-`model/cockpit.js` 將按鈕接觸點轉到左握把的局部座標。按鈕行程 4 mm 與指節長度是遊戲動畫參數。修改開關位置時用 `camera.js` 的 `poseHorn` 檢查指腹與按鈕的距離。`horn.js` 分開處理輸入、動畫與聲音，短按保留一次完整行程，暫停、回車庫或視窗失焦時直接復位。車庫試聽時，`audio.js` 會等最後一聲喇叭觸發 `onended` 才安排音訊休眠，避免快速換車時截斷尾音。
+`model/cockpit.js` 將按鈕接觸點轉到左握把的局部座標。按鈕行程 4 mm 與指節長度是遊戲動畫參數。修改開關位置時用 `camera.js` 的 `poseHorn` 檢查指腹與按鈕的距離。`horn.js` 分開處理輸入、動畫與聲音，短按保留一次完整行程，暫停、回車庫或視窗失焦時直接復位。聽喇叭或展示配有方向燈的車款燈號時會降低怠速音量。關閉音效或離開車庫時，若需讓音訊休眠，會等最後一聲喇叭觸發 `onended` 才安排休眠。
 
 [玩家指南](guide.md) · [專案首頁](../README.md) · [部署紀錄](https://github.com/ehvacr9/Enduro_site/actions)
 
