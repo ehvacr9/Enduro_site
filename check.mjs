@@ -136,36 +136,31 @@ assert.ok(axisOf('YZ').k>axisOf('YZ125').k&&axisOf('YZ125').k>axisOf('CRF').k);
 assert.ok(axisOf('EC300').high<axisOf('EXC').high);
 assert.ok(axisOf('XG').extra>0&&bikes.find(b=>b.code==='DT125').rearAxis.extra>0);
 console.log('Verified spring and damping response on',2*bikes.length,'axes');
-const hornHz={GS:360,CRF:441,XR650L:427,'150':413,SEROW:436,KLX:412,'390':400,'DR-Z':440,XG:397,DT125:431,XR:435,VR:430,YZ:3151,YZ125:450};
+const hornHz={GS:360,CRF:441,XR650L:427,'150':413,SEROW:436,KLX:412,'390':400,'DR-Z':315,XG:397,DT125:431,XR:441,VR:430,YZ:406,YZ125:406,EXC:465,EC300:465};
 const hornReport=readFileSync('docs/horns.md','utf8');
-const variants=hornProfiles.filter(p=>p.option);
-assert.deepEqual(Array.from(variants,p=>p.hz),[425,465,457,419,519]);
+const kitHz=[460,457,419,519];
+const menuHz={YZ:[406,...kitHz],YZ125:[406,450,...kitHz],XR:[441,435,...kitHz],VR:[430,...kitHz],
+ 'DR-Z':[315,440],EXC:[465,425,460],EC300:[465,425,460]};
+const references={XR:'CRF',YZ125:'YZ',EC300:'EXC'};
 for(const code of codes){
- const options=hornOptions(code);
- const kit=[460,457,419,519];
- const expected=['XR','VR','YZ','YZ125'].includes(code)?[hornHz[code],...kit]:
-  ['EXC','EC300'].includes(code)?[460,425,465]:[];
- assert.deepEqual(Array.from(options||[],p=>p.hz),expected,code);
- if(options)assert.equal(options[0],hornProfile(code),code);
+ const options=hornOptions(code),p=hornProfile(code);
+ assert.deepEqual(Array.from(options||[],v=>v.hz),menuHz[code]||[],code);
+ if(options)assert.equal(options[0],p,code);
+ assert.equal(p.hz,hornHz[code],code);
+ assert.equal(p.code,references[code]||code,code);
+ assert.equal(p.bike,codes.indexOf(p.code),code);
+ assert.ok(!p.option,code+' must not default to an accessory');
 }
-assert.equal(hornProfiles.length,Object.keys(hornHz).length+1+variants.length);
+assert.equal(hornProfiles.length,21);
 assert.equal(new Set(hornProfiles.map(p=>p.link)).size,hornProfiles.length);
 for(const p of hornProfiles){
  assert.ok(p.bike===undefined?p.badge:bikes[p.bike]);
  assert.match(p.link,/^(watch\?v=|shorts\/)[\w-]{11}(&t=\d+s)?$/);
  assert.ok(hornReport.includes('https://www.youtube.com/'+p.link),p.name+' source');
- if(p.amps.length===12||p.code==='YZ')assert.ok(hornReport.includes('`'+p.amps.join(',')+'`'),p.name+' harmonics');
- assert.ok(p.code==='YZ'?p.amps.length===2:p.amps.length>=10);
+ if(p.amps.length===12)assert.ok(hornReport.includes('`'+p.amps.join(',')+'`'),p.name+' harmonics');
+ assert.ok(p.amps.length>=10&&p.hz<1000,p.name);
  assert.ok(p.hz*p.amps.length<22050&&(p.trim??1)>0&&(p.trim??1)<=1,p.name);
  assert.ok(p.note&&p.tag&&p.label&&Math.max(...p.amps)===100&&p.amps.every(v=>v>=0));
-}
-for(const [i,code] of codes.entries()){
- const {bike,hz,code:assigned}=hornProfile(code);
- if(hornHz[code]){
-  assert.equal(assigned,code);
- }else assert.equal(assigned,undefined);
- assert.equal(hz,hornHz[code]??460,code);
- assert.equal(bike,hornHz[code]?i:undefined,code);
 }
 for (const spec of calibrations) {
   assert.ok(spec.gearSet.every(g=>g>0),spec.code);

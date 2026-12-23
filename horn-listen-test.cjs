@@ -25,11 +25,11 @@ const assert=require('node:assert/strict');
    }
   });
   await page.goto(pathToFileURL('dist/horns.html').href);
-  const expected=[360,441,427,413,436,412,400,440,397,431,435,430,3151,450,425,465,457,419,519,460];
+  const expected=[360,441,427,413,436,412,400,315,440,397,431,435,430,406,450,425,465,457,419,519,460];
   for(const width of [1280,820,360,320]){
    await page.setViewportSize({width,height:800});
    assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));
-   assert.equal(await page.locator('article img').evaluateAll(ims=>ims.filter(im=>im.naturalWidth>0).length),16);
+   assert.equal(await page.locator('article img').evaluateAll(ims=>ims.filter(im=>im.naturalWidth>0).length),17);
    assert.deepEqual(await page.locator('article svg text').allTextContents(),['96227','MHO-1','MHO-2','S70'])
   }
   const buttons=page.locator('article button'),all=page.locator('#all');
@@ -40,7 +40,7 @@ const assert=require('node:assert/strict');
   assert.deepEqual(await page.evaluate(()=>played.map(n=>n.hz)),expected);
   const levels=await page.evaluate(()=>ramps);
   assert.deepEqual(levels,expected.flatMap(hz=>{
-   const trim=hz===3151 ? .32 : 1;
+   const trim=({406:.44,425:.55,465:.65})[hz]??1;
    return [.115*trim,.095*trim]
   }));
   assert.equal(await all.getAttribute('aria-pressed'),'false');

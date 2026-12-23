@@ -1,10 +1,12 @@
-# 光華坑林道 · Guanghua Enduro 0.0.24
+# 光華坑林道 · Guanghua Enduro 0.0.25
 
-[16 款車的喇叭考證與原廠零件圖](docs/horns.md) · [比較 20 種合成喇叭聲](https://ehvacr9.github.io/Enduro_site/horns.html)
+[16 款車的喇叭考證與原廠零件圖](docs/horns.md) · [比較 21 種合成喇叭聲](https://ehvacr9.github.io/Enduro_site/horns.html)
 
 [開始騎乘](https://ehvacr9.github.io/Enduro_site/) · [官方操作指南](docs/guide.md) · [開發與部署指南](docs/maintenance.md)
 
 在瀏覽器中選擇 16 款越野與多用途機車，在車庫聽聲浪與喇叭、看避震和燈號，或先飛到路線上空看地形，再進入林道騎乘。
+
+**0.0.25**　喇叭優先採用原車試鳴。移除 YZ250F 的高頻蜂鳴器，兩款 YZ 改用以 406 Hz 基音為主的 TT250 參照音。缺乏原車錄音時，選單會標明參照車款。改裝件保留為選項。[查看音色來源和適用限制](docs/horns.md)
 
 **0.0.24**　YZ250F 和 YZ125 各有獨立的預設喇叭。YZ250F 採用 Hayes MC 加裝車的 3,151 Hz 電子蜂鳴聲，YZ125 採用車主改裝車的 450 Hz 短鳴。兩車皆可在「規格與曲線」選回 S70。[查看兩車各五次試鳴的影片、頻譜與限制](docs/horns.md)
 

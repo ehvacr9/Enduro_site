@@ -12,7 +12,7 @@ const {pathToFileURL}=require('node:url');
    window.horns=[];
    const start=OscillatorNode.prototype.start;
    OscillatorNode.prototype.start=function(...args){
-    if(this.context instanceof AudioContext&&this.type==='custom'&&[441,360,413,436,427,412,400,440,397,431,435,430,3151,450,425,465,457,419,519,460].includes(this.frequency.value)){
+    if(this.context instanceof AudioContext&&this.type==='custom'&&[441,360,413,436,427,412,400,315,440,397,431,435,430,406,450,425,465,457,419,519,460].includes(this.frequency.value)){
      const h={ended:false,hz:this.frequency.value};
      horns.push(h);
      this.addEventListener('ended',()=>h.ended=true)
@@ -66,22 +66,23 @@ const {pathToFileURL}=require('node:url');
   await page.waitForSelector('#loader',{state:'hidden'});
   assert.deepEqual(await page.evaluate(()=>measureHorn('KLX')),[20,1,0,1,2,21,44,100,23,2,0]);
   assert.deepEqual(await page.evaluate(()=>measureHorn('390')),[35,5,3,8,6,6,100,32,34,6,4]);
-  assert.deepEqual(await page.evaluate(()=>measureHorn('DR-Z')),[100,25,2,0,8,19,17,63,11,25,26,0]);
+  assert.deepEqual(await page.evaluate(()=>measureHorn('DR-Z')),[94,24,8,4,9,11,19,55,100,52,56,2]);
   assert.deepEqual(await page.evaluate(()=>measureHorn('XG')),[23,13,0,0,0,12,7,100,25,33,9,13]);
   assert.deepEqual(await page.evaluate(()=>measureHorn('DT125')),[43,8,3,3,3,39,100,77,30,9,6,0]);
-  assert.deepEqual(await page.evaluate(()=>measureHorn('XR')),[13,3,4,6,4,14,100,14,19,4,5,2]);
+  assert.deepEqual(await page.evaluate(()=>measureHorn('XR')),[100,27,7,4,3,18,25,25,3,2,3]);
   assert.deepEqual(await page.evaluate(()=>measureHorn('VR')),[100,6,21,0,4,52,32,14,16,33,0,0]);
   for(const rate of [44100,48000]){
-   const [buzzer,custom,reference]=await page.evaluate(rate=>Promise.all(
-    ['YZ','YZ125','EXC'].map(code=>measureHorn(code,rate,true))),rate);
-   assert.deepEqual(buzzer.amps,[100,2]);
-   assert.deepEqual(custom.amps,[13,7,4,0,3,38,54,100,87,31,21,3]);
-   const ratio=buzzer.rms/reference.rms;
-   assert.ok(ratio>.60&&ratio<.76,'Unexpected buzzer level at '+rate+' Hz: '+ratio);
-   console.log('YZ horn RMS at',rate,'Hz',buzzer.rms,custom.rms,reference.rms)
+   const [yz,small]=await page.evaluate(rate=>Promise.all(
+    ['YZ','YZ125'].map(code=>measureHorn(code,rate,true))),rate);
+   assert.deepEqual(yz.amps,[100,3,2,1,0,9,41,20,3,11,6,1]);
+   assert.deepEqual(small,yz);
+   const energy=a=>a.reduce((s,v)=>s+v*v,0);
+   assert.ok(energy(yz.amps.slice(4))/energy(yz.amps)<.2);
+   assert.ok(yz.rms>.055&&yz.rms<.10,'Unexpected YZ level at '+rate+' Hz: '+yz.rms);
+   console.log('YZ horn RMS at',rate,'Hz',yz.rms)
   }
   await page.click('#dynoButton');
-  const expected=[441,3151,460,440,412,360,413,397,435,436,430,450,400,431,427,460];
+  const expected=[441,406,465,315,412,360,413,397,441,436,430,406,400,431,427,465];
   for(const hz of expected){
    assert.ok((await page.textContent('.hornDemo')).includes(hz+' Hz'));
    await page.click('#hornDemo');
@@ -103,7 +104,7 @@ const {pathToFileURL}=require('node:url');
   await page.click('#dynoButton');
   assert.equal(await page.locator('#hornChoice').count(),0);
   await page.click('#reportPrev'); // EC 300
-  await page.selectOption('#hornChoice','2');
+  assert.equal(await page.inputValue('#hornChoice'),'0');
   assert.match(await page.getAttribute('#hornSource','href'),/l4lFy5YI9hU/);
   assert.deepEqual(await page.evaluate(()=>measureHorn('EC300')),[2,2,3,0,3,60,100,2,0,0,0,0]);
   await page.click('#hornDemo');
@@ -118,7 +119,7 @@ const {pathToFileURL}=require('node:url');
   assert.equal(await page.inputValue('#hornChoice'),'0');
   await page.selectOption('#hornChoice','1');
   assert.deepEqual(await page.evaluate(()=>measureHorn('EXC')),[3,3,0,0,0,5,38,100,7,5,0,0]);
-  await page.selectOption('#hornChoice','2');
+  await page.selectOption('#hornChoice','0');
   await page.setViewportSize({width:360,height:760});
   assert.ok(await page.evaluate(()=>['.hornDemo','.hornChoice'].every(s=>{
    const e=document.querySelector(s);return e.scrollWidth<=e.clientWidth+1
@@ -128,20 +129,21 @@ const {pathToFileURL}=require('node:url');
   await page.keyboard.press('Escape');
   await page.waitForFunction(()=>horns.every(h=>h.ended));
   assert.deepEqual(await page.evaluate(()=>horns.splice(0).map(h=>h.hz)),[465,425]);
-  // 四車各自記住加裝音色。XR 可切回舊的 S70，再還原為影片參照音。
+  // 各車獨立記錄選裝，XR 可還原同廠參照音。
   await page.click('#dynoButton');
   await page.setViewportSize({width:360,height:760});
   const kits=[
    [1,'YZ','3',419,'beSa2b-QVYE',[54,100,88,56,22,8,21,5,1,4,9,6]],
-   [8,'XR','1',460,'YXGxoJS6RGQ',[27,23,8,3,28,100,62,89,16,13,12,15]],
+   [3,'DR-Z','1',440,'9I27uHD4nz8',[100,25,2,0,8,19,17,63,11,25,26,0]],
+   [8,'XR','1',435,'KpkeKxPTeeg',[13,3,4,6,4,14,100,14,19,4,5,2]],
    [10,'VR','2',457,'Og_ybYs51sw',[18,5,3,1,18,100,30,24,15,9,4,2]],
-   [11,'YZ125','4',519,'S0XsuqjyjVY',[100,82,57,46,25,14,4,2,3,0,0,0]]
+   [11,'YZ125','5',519,'S0XsuqjyjVY',[100,82,57,46,25,14,4,2,3,0,0,0]]
   ];
   let current=0;
   for(const [index,code,choice,hz,source,amps] of kits){
    while(current<index){await page.click('#reportNext');current++}
    assert.equal(await page.inputValue('#hornChoice'),'0');
-   assert.equal(await page.locator('#hornChoice option').count(),5);
+   assert.equal(await page.locator('#hornChoice option').count(),({'DR-Z':2,XR:6,YZ125:6})[code]||5);
    assert.ok(await page.locator('.hornChoice').evaluate(e=>e.scrollWidth<=e.clientWidth+1));
    await page.selectOption('#hornChoice',choice);
    assert.ok((await page.getAttribute('#hornSource','href')).includes(source));
@@ -151,7 +153,7 @@ const {pathToFileURL}=require('node:url');
    assert.equal(await page.evaluate(()=>horns.at(-1).hz),hz);
    if(code==='XR'){
     await page.selectOption('#hornChoice','0');
-    assert.match(await page.getAttribute('#hornSource','href'),/KpkeKxPTeeg/);
+    assert.match(await page.getAttribute('#hornSource','href'),/Qw37ef_Q-Mg/);
     assert.equal(await page.getAttribute('#hornDemo','aria-pressed'),'false')
    }
   }
@@ -163,7 +165,7 @@ const {pathToFileURL}=require('node:url');
   for(let i=10;i<expected.length;i++)await page.keyboard.press('ArrowRight');
   await page.setViewportSize({width:1280,height:720});
   await page.waitForFunction(()=>garageIdling()&&horns.every(h=>h.ended));
-  assert.deepEqual(await page.evaluate(()=>horns.splice(0).map(h=>h.hz)),[419,460,457,519,457]);
+  assert.deepEqual(await page.evaluate(()=>horns.splice(0).map(h=>h.hz)),[419,440,435,457,519,457]);
   const hands=await page.evaluate(()=>checkHands());
   assert.equal(hands.length,16);
   hands.forEach((error,i)=>assert.ok(error<1e-6,'Thumb misaligned on bike '+i+' by '+error));
@@ -200,7 +202,7 @@ const {pathToFileURL}=require('node:url');
   await key.down('c');await check(4,true);await pressed();await key.press('Escape');await check(4,false);await key.up('c');await rested();
   await page.click('#pauseHome');
   const riding=expected.slice();
-  riding[1]=419;riding[10]=457;riding[11]=519;
+  riding[1]=419;riding[3]=440;riding[10]=457;riding[11]=519;
   riding[2]=465;riding[15]=425; // EXC and EC 300 choices survive switching bikes.
   async function rideHorn(id,hz){
    await page.click('#start');
@@ -216,8 +218,8 @@ const {pathToFileURL}=require('node:url');
    await page.locator('#list button').nth(id).click();
    await rideHorn(id,riding[id])
   }
-  // Verify the two researched defaults on the trail after riding with the alternatives.
-  for(const [id,source] of [[1,'000eIEEN8Co'],[11,'OKiYnUcPQJc']]){
+  // Verify the reference sounds on the trail after riding with the alternatives.
+  for(const [id,source] of [[1,'yQsJzRa8Q6s'],[11,'yQsJzRa8Q6s'],[3,'adoUAqleqAo']]){
    await page.locator('#list button').nth(id).click();
    await page.click('#dynoButton');
    await page.selectOption('#hornChoice','0');

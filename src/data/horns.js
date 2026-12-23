@@ -14,26 +14,28 @@ const hornProfiles=[
   note:'示範喇叭連動時連按兩次，第 8 諧波最強。影片車的年式與喇叭料號未確認。',link:'watch?v=ZE8y0LNfjRw&t=55s',label:'原片 0:55'},
  {name:'KTM 390 Adventure SW',tag:'Adventure 車系參照',code:'390',bike:12,hz:400,amps:[35,5,3,8,6,6,100,32,34,6,4],
   note:'採用換裝前的單音，第 7 諧波最強。影片同列 250 和 390，所查兩款共用料號，未確認影片車為 SW。',link:'watch?v=dDtWsGbCFDk&t=58s',label:'原片 0:58'},
- {name:'Suzuki DR-Z400S',tag:'SM 換裝實車參照',code:'DR-Z',bike:3,hz:440,amps:[100,25,2,0,8,19,17,63,11,25,26,0],
+ {name:'Suzuki DR-Z400S',tag:'DR650SE 原車參照',code:'DR-Z',bike:3,hz:315,amps:[94,24,8,4,9,11,19,55,100,52,56,2],
+  note:'取自 2006 DR650SE 約 8–10 秒換裝前的兩聲。用於模擬同廠林道車音色，未確認與 DR-Z400S 共用零件。',link:'watch?v=adoUAqleqAo&t=7s',label:'原片 0:07'},
+ {name:'Suzuki DR-Z400SM',tag:'SM 換裝參照',option:'DR-Z',bike:3,hz:440,amps:[100,25,2,0,8,19,17,63,11,25,26,0],
   note:'取自 DR-Z400SM 換裝後的兩次短鳴，約 439–440 Hz。未確認替換件料號，不能視為 S 版的原廠音高。',link:'watch?v=9I27uHD4nz8&t=58s',label:'原片 0:58'},
  {name:'Yamaha XG250 Tricker',tag:'噴射版電裝示範',code:'XG',bike:7,hz:397,amps:[23,13,0,0,0,12,7,100,25,33,9,13],
   note:'約 29.8 秒的短鳴，第 8 次諧波最強。影片可辨認噴射版 Tricker，未核實年式及原廠料號。',link:'watch?v=_O12HbQ5Hro&t=28s',label:'原片 0:28'},
  {name:'Yamaha DT125',tag:'電裝整理後試鳴',code:'DT125',bike:13,hz:431,amps:[43,8,3,3,3,39,100,77,30,9,6,0],
   note:'約 28 秒操作左把手時短鳴。以第 7、8 次諧波估算，未確認影片車的供電規格與喇叭料號。',link:'watch?v=UNzGSEIKIR8&t=27s',label:'原片 0:27'},
- {name:'Honda XR400R',tag:'XR400 · Tusk 加裝',code:'XR',bike:8,hz:435,amps:[13,3,4,6,4,14,100,14,19,4,5,2],
+ {name:'Honda XR400R',tag:'XR400 · Tusk 加裝',option:'XR',bike:8,hz:435,amps:[13,3,4,6,4,14,100,14,19,4,5,2],
   note:'XR400 展示 Tusk 燈組時的短鳴，第 7 次諧波最強。未核實影片車的年式、喇叭料號或日規出廠音高。',link:'watch?v=KpkeKxPTeeg&t=38s',label:'原片 0:38'},
  {name:'Hartford VR150H',tag:'VR150H · 路試參照',code:'VR',bike:10,hz:430,amps:[100,6,21,0,4,52,32,14,16,33,0,0],
   note:'尼泊爾路試約 9:47.9 的短鳴，基音與第 6 次諧波突出。左手按鍵未入鏡，無法確證聲源或台規原件音高。',link:'watch?v=rtTlvTqgJqE&t=586s',label:'原片 9:46'},
- // 兩台 YZ 都參照車主或店家加裝的喇叭。電子蜂鳴器只保留可辨識的前兩個分量。
- {name:'Yamaha YZ250F',tag:'Hayes 電子蜂鳴器',code:'YZ',bike:1,hz:3151,amps:[100,2],trim:.32,
-  note:'Hayes MC 在 2020 YZ250F 加裝直流套件，約 39 秒及 52 秒共試按五次。接近單音，遊戲已調低音量。',link:'watch?v=000eIEEN8Co&t=37s',label:'原片 0:37'},
- {name:'Yamaha YZ125',tag:'車主加裝喇叭',code:'YZ125',bike:11,hz:450,amps:[13,7,4,0,3,38,54,100,87,31,21,3],
+ // 兩款 MX 的配線圖均未列喇叭。保留遊戲按鍵，借用同廠林道車的實車音色。
+ {name:'Yamaha YZ250F / YZ125',tag:'TT250 林道車參照',code:'YZ',bike:1,hz:406,amps:[100,3,2,1,0,9,41,20,3,11,6,1],trim:.44,
+  note:'參照 TT250 約 10.7–13.4 秒的試鳴，以低音為主。兩款 YZ 的 2024 配線圖都未列喇叭，此為遊戲模擬。',link:'watch?v=yQsJzRa8Q6s&t=10s',label:'原片 0:10'},
+ {name:'Yamaha YZ125',tag:'車主加裝喇叭',option:'YZ125',bike:11,hz:450,amps:[13,7,4,0,3,38,54,100,87,31,21,3],
   note:'2012 年上傳的改裝車影片，約 31 秒可見左手操作。綜合五次試鳴，第 8、9 次諧波突出。年式與零件型號未確認。',link:'watch?v=OKiYnUcPQJc&t=30s',label:'原片 0:30'},
  // 兩支影片均為 2018 EXC 安裝示範，只供比較或選裝，不推定 79711060033 的標稱頻率。
- {name:'2018 KTM EXC · Ryan Hawker',tag:'2018 EXC · A',option:'exc',bike:2,hz:425,amps:[3,3,0,0,0,5,38,100,7,5,0,0],
+ {name:'2018 KTM EXC · Ryan Hawker',tag:'2018 EXC · A',option:'exc',bike:2,trim:.55,hz:425,amps:[3,3,0,0,0,5,38,100,7,5,0,0],
   note:'約 2:46 的短鳴，第 8 次諧波最強。這是舊款 EXC 的選用音色，未確認與現行總成相同。',link:'watch?v=g2zRfKkaG6Y&t=164s',label:'原片 2:44'},
- {name:'2018 KTM EXC · therealgabber',tag:'2018 EXC · B',option:'exc',bike:2,hz:465,amps:[2,2,3,0,3,60,100,2,0,0,0,0],
-  note:'約 3:20–3:22 連按，第 6、7 次諧波突出。與另一輛 2018 EXC 的音高相差約 40 Hz。',link:'watch?v=l4lFy5YI9hU&t=198s',label:'原片 3:18'},
+ {name:'2018 KTM EXC · therealgabber',tag:'2018 EXC · B',code:'EXC',bike:2,trim:.65,hz:465,amps:[2,2,3,0,3,60,100,2,0,0,0,0],
+  note:'約 3:20–3:22 連按，第 6、7 次諧波突出。供兩款歐規耐力車參照，未確認與現行總成相同。',link:'watch?v=l4lFy5YI9hU&t=198s',label:'原片 3:18'},
  // 機車通用加裝音色取自畫面有型號的試鳴，沒有指定為任何一款車的原廠音。
  {name:'Daytona 96227',tag:'96227 加裝',option:'kit',badge:'96227',hz:457,amps:[18,5,3,1,18,100,30,24,15,9,4,2],
   note:'70 mm 碟式喇叭。依 Daytona 示範的兩短一長估算，第 6 次諧波最強。另一輛車的同型喇叭約 487 Hz。',link:'watch?v=Og_ybYs51sw&t=30s',label:'原片 0:30'},
@@ -42,17 +44,26 @@ const hornProfiles=[
  {name:'PIAA MHO-2',tag:'MHO-2 加裝',option:'kit',badge:'MHO-2',hz:519,amps:[100,82,57,46,25,14,4,2,3,0,0,0],
   note:'標稱 500 Hz。採用畫面標示 PIAA 時約 519 Hz 的短鳴，基音最強。前一聲未採用。',link:'watch?v=S0XsuqjyjVY&t=12s',label:'原片 0:12'},
  {name:'HELLA S70',tag:'S70 加裝',badge:'S70',hz:460,amps:[27,23,8,3,28,100,62,89,16,13,12,15],
-  note:'採 012588061 的標稱 460 Hz。以單體試鳴的相對諧波重建音色，供缺少原車錄音的車款使用。',label:'單體試鳴',link:'watch?v=YXGxoJS6RGQ&t=1s'}
+  note:'採 012588061 的標稱 460 Hz。以單體試鳴的相對諧波重建音色，供選裝比較。',label:'單體試鳴',link:'watch?v=YXGxoJS6RGQ&t=1s'}
 ];
-const referenceHorn=hornProfiles.at(-1);
-const enduroHorns=[referenceHorn,...hornProfiles.filter(p=>p.option==='exc')];
-const kitHorns=[referenceHorn,...hornProfiles.filter(p=>p.option==='kit')];
-function hornOptions(code){
- if(code==='EXC'||code==='EC300')return enduroHorns;
- if(['YZ','YZ125','XR','VR'].includes(code))return [hornProfiles.find(p=>p.code===code),...kitHorns];
- return null
-}
+// 每個選單的第一項也是該車的預設音。跨車型參照沿用同一份頻譜和來源。
+const primaryHorns=new Map(hornProfiles.filter(p=>p.code).map(p=>[p.code,p]));
+const alternate=code=>hornProfiles.find(p=>p.option===code);
+const s70=hornProfiles.at(-1);
+const kits=[s70,...hornProfiles.filter(p=>p.option==='kit')];
+const enduroHorns=[primaryHorns.get('EXC'),alternate('exc'),s70];
+const xrReference={...primaryHorns.get('CRF'),tag:'CRF300L Rally 參照',
+ note:'取自 Honda CRF300L Rally 試鳴，供 XR400R 模擬同廠林道車的聲音。未確認兩車喇叭相同。'};
+const hornMenus=new Map([
+ ['YZ',[primaryHorns.get('YZ'),...kits]],
+ ['YZ125',[primaryHorns.get('YZ'),alternate('YZ125'),...kits]],
+ ['XR',[xrReference,alternate('XR'),...kits]],
+ ['VR',[primaryHorns.get('VR'),...kits]],
+ ['DR-Z',[primaryHorns.get('DR-Z'),alternate('DR-Z')]],
+ ['EXC',enduroHorns],['EC300',enduroHorns]
+]);
 const hornChoices=new Map();
+function hornOptions(code){return hornMenus.get(code)}
 function hornProfile(code){
- return hornChoices.get(code)||hornProfiles.find(profile=>profile.code===code)||referenceHorn
+ return hornChoices.get(code)||hornOptions(code)?.[0]||primaryHorns.get(code)
 }

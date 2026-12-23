@@ -1,4 +1,4 @@
-# 光華坑林道 0.0.24｜官方操作指南
+# 光華坑林道 0.0.25｜官方操作指南
 
 [開啟遊戲](https://ehvacr9.github.io/Enduro_site/) · [專案首頁](../README.md) · [維護指南](maintenance.md)
 
@@ -17,7 +17,7 @@
 
 按橘色 ▶ 開始播放，再按同一鍵的 ■ 或按 Esc 停止。切換到其他展示會先停止原本的播放。從座艙或全車開始展示都會保留目前的視角與縮放。播放中按 V 切換視角，可繼續看同一段。兩種視角都能用滾輪縮放，全車畫面另可左右拖曳旋轉、上下拖曳俯仰。全車畫面只在視窗寬度超過 1600 像素時顯示操作提示。聽聲浪或喇叭時也會隱藏提示，仍可照常拖曳與縮放。
 
-- **聽喇叭**　播放所選車款的合成喇叭聲，約 1.2 秒後自動停止。換車、按 B 靜音或切換展示會中斷試聽。14 款車預設使用實車影片參照音色，300 EXC 和 EC 300 預設使用 S70 加裝音色。
+- **聽喇叭**　播放所選車款的合成喇叭聲，約 1.2 秒後自動停止。換車、按 B 靜音或切換展示會中斷試聽。預設優先採用原車錄音重建的音色。若使用其他車款的試鳴，會在「規格與曲線」標明來源。
 - **聽聲浪**　從補油開始，逐檔加速到該車的五檔或六檔再收油。按停止或播放結束後回到怠速。「規格與曲線」內的「聽聲浪」也從補油開始，另可點「怠速」從第一段播放。拖曳到車身左側就能看到打檔桿。入一檔時下踩，之後每升一檔上勾一次，隨後回位。按鈕會顯示試聽階段與轉速，窄螢幕只顯示轉速數字。若從座艙開始試聽，則保留儀表視角。
 - **看避震**　先播放前避震，再播放後避震。每端會先緩壓、再快壓，回到靜止位置後換到另一端。從側面可看清前叉和車尾的壓縮與回彈。
 - **看燈號**　依序播放大燈、尾燈、煞車燈、左方向燈、右方向燈。在座艙可看到各車左把手的撥桿或翹板動作，儀表箭頭和前後方向燈同步閃爍。選邊與取消各有短音，部分車款另有較輕的閃爍提示聲，按 B 可靜音。切到全車畫面可拖曳到車尾比較煞車前後的亮度。XR400R 沒有方向燈，YZ250F 與 YZ125 只展示遊戲加裝的前燈。
@@ -74,7 +74,7 @@
 
 [逐車查閱 16 款喇叭的原廠料號、市場差異與聲音考證](horns.md)
 
-在車庫按「聽喇叭」，或在「規格與曲線」按「試聽喇叭」聽一次短鳴。用左右方向鍵換車，也可開啟[喇叭試聽頁](https://ehvacr9.github.io/Enduro_site/horns.html) 依序比較 20 種音色與 YouTube 原片。試聽頁、車庫與騎乘共用同一份頻率和諧波資料。
+在車庫按「聽喇叭」，或在「規格與曲線」按「試聽喇叭」聽一次短鳴。用左右方向鍵換車，也可開啟[喇叭試聽頁](https://ehvacr9.github.io/Enduro_site/horns.html) 依序比較 21 種音色與 YouTube 原片。試聽頁、車庫與騎乘共用同一份頻率和諧波資料。
 
 在第一人稱視角看左握把內側的黃色按鈕。輕按 C 或點一下計時器下方的喇叭圖示，左手拇指會伸出、按下按鈕再收回。長按時拇指會停在按鈕上，放開即停止鳴笛。按 B 靜音後仍可看到這個動作。
 
@@ -87,21 +87,20 @@
 | Yamaha Serow 250 | 436 Hz | 調整後的短鳴 |
 | Kawasaki KLX230 | 412 Hz | [輔助燈連動的兩次試按](https://www.youtube.com/watch?v=ZE8y0LNfjRw&t=55s)，未確認年式 |
 | KTM 390 Adventure SW | 400 Hz | [Adventure 車系改裝前試按](https://www.youtube.com/watch?v=dDtWsGbCFDk&t=58s)，以共用料號車型參照，未確認為 SW |
-| Suzuki DR-Z400S | 440 Hz | [SM 車主換裝後兩次試按](https://www.youtube.com/watch?v=9I27uHD4nz8&t=58s)，未核實替換件料號 |
+| Suzuki DR-Z400S | 預設 315 Hz | 參照 [DR650SE 更換前試鳴](https://www.youtube.com/watch?v=adoUAqleqAo&t=7s)，另可選 DR-Z400SM 的 440 Hz 換裝音 |
 | Yamaha XG250 Tricker | 397 Hz | [噴射版實車電裝示範](https://www.youtube.com/watch?v=_O12HbQ5Hro&t=28s)，未核實年式 |
 | Yamaha DT125 | 431 Hz | [電裝整理後操作左把手](https://www.youtube.com/watch?v=UNzGSEIKIR8&t=27s)，未核實供電規格 |
-| KTM 300 EXC、GASGAS EC 300 | 預設 460 Hz | 可選 [2018 EXC A · 425 Hz](https://www.youtube.com/watch?v=g2zRfKkaG6Y&t=164s) 或 [2018 EXC B · 465 Hz](https://www.youtube.com/watch?v=l4lFy5YI9hU&t=198s) |
-| Honda XR400R | 預設 435 Hz | [XR400 Tusk 燈組展示車](https://www.youtube.com/watch?v=KpkeKxPTeeg&t=38s)，日規競技版原廠音高待查 |
+| KTM 300 EXC、GASGAS EC 300 | 預設 465 Hz | [2018 EXC B](https://www.youtube.com/watch?v=l4lFy5YI9hU&t=198s) 舊款參照，可選 [2018 EXC A · 425 Hz](https://www.youtube.com/watch?v=g2zRfKkaG6Y&t=164s) 或 S70 |
+| Honda XR400R | 預設 441 Hz | 參照 CRF300L Rally，另可選 [XR400 Tusk 燈組展示車的 435 Hz](https://www.youtube.com/watch?v=KpkeKxPTeeg&t=38s) |
 | Hartford VR150H | 預設 430 Hz | [尼泊爾路試的短鳴](https://www.youtube.com/watch?v=rtTlvTqgJqE&t=586s)，未拍清按鍵，未核實台規喇叭 |
-| Yamaha YZ250F | 預設 3,151 Hz | [Hayes MC 的 2020 YZ250F 加裝電子蜂鳴器](https://www.youtube.com/watch?v=000eIEEN8Co&t=37s)，高音已調低音量 |
-| Yamaha YZ125 | 預設 450 Hz | [車主改裝示範](https://www.youtube.com/watch?v=OKiYnUcPQJc&t=30s)，綜合五次短鳴，未核實年式 |
+| Yamaha YZ250F、YZ125 | 預設 406 Hz | [TT250 試鳴參照](https://www.youtube.com/watch?v=yQsJzRa8Q6s&t=10s)。兩車配線圖未列道路喇叭。YZ125 另可選 450 Hz 車主改裝音 |
 
 **換喇叭**　選車後開啟「規格與曲線」，在「遊戲喇叭」切換音色，按「試聽喇叭」即可比較。每台車各自記錄，車庫和林道共用。重新整理後恢復表內預設值。
 
 - **XR400R、VR150H、YZ250F、YZ125** 可選 [HELLA S70（460 Hz）](https://www.hella.com/horns/assets/documents/2245_Product-Information-Sheets_Horns_CSA_HELLA_EN_S70.pdf#page=1)、Daytona 96227（457 Hz）、PIAA MHO-1（419 Hz）及 MHO-2（519 Hz）。後三者依[加裝示範的錄音](horns.md)合成。沒有確認這四款車出廠時使用這些零件。
-- **300 EXC、EC 300** 可選兩種 2018 EXC 示範音。未確認 2024 EXC 或 2025 EC 的原廠音高。
+- **300 EXC、EC 300** 共用相同選單，切換音色只影響當前車款。未確認 2024 EXC 或 2025 EC 的原廠音高。
 
-按鍵操作參考 [Honda CRF300L 車主手冊](https://cdn.powersports.honda.com/documentum/MWOM/ml.remawmom.2022_crf300l_la_owner_s_manual.pdf#page=46)。[試聽室](https://ehvacr9.github.io/Enduro_site/horns.html) 提供 20 種合成音。片段只用來估計音高與諧波，無法代表所有年式或原廠聲壓。遊戲不下載或播放影片音軌。
+按鍵操作參考 [Honda CRF300L 車主手冊](https://cdn.powersports.honda.com/documentum/MWOM/ml.remawmom.2022_crf300l_la_owner_s_manual.pdf#page=46)。[試聽室](https://ehvacr9.github.io/Enduro_site/horns.html) 提供 21 種合成音。片段只用來估計音高與諧波，無法代表所有年式或原廠聲壓。遊戲不下載或播放影片音軌。
 
 ## 林道植被與實騎對照
 

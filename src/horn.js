@@ -12,7 +12,7 @@ function discHorn(ctx,output,profile,volume=.30){
  tone.setPeriodicWave(waves.get(profile));
  tone.frequency.value=profile.hz;
  const start=ctx.currentTime;
- // A nearly pure buzzer has more RMS energy at equal peak than the disc horns.
+ // Match playback levels across profiles with different harmonic content.
  volume*=profile.trim??1;
  level.gain.setValueAtTime(0,start);
  level.gain.linearRampToValueAtTime(volume*1.2,start+.012);
@@ -67,9 +67,9 @@ function playHornDemo(fromBar=false){
 hornListen.onclick=()=>playHornDemo(true);
 function hornControls(code){
  const profile=hornProfile(code),options=hornOptions(code);
- const hint=options===enduroHorns?'兩組試鳴來自 2018 EXC。':'加裝音色供遊戲模擬，未確認原廠音高。';
+ const hint='首項為預設，跨車型參照不代表原廠配備。';
  const selector=options?'<label class="hornChoice">遊戲喇叭<select id="hornChoice">'+
-  options.map((p,i)=>'<option value="'+i+'"'+(profile===p?' selected':'')+'>'+p.tag+' · '+p.hz+' Hz</option>').join('')+
+  options.map((p,i)=>'<option value="'+i+'"'+(profile===p?' selected':'')+'>'+(i===0?'預設 · ':'')+p.tag+' · '+p.hz+' Hz</option>').join('')+
   '</select></label><small>'+hint+'各車分開記錄，重新整理後恢復預設。</small>':'';
  return '<div class="hornDemo"><button id="hornDemo" aria-pressed="false"'+(muted?' disabled':'')+'>'+
   (muted?'喇叭已靜音':'試聽喇叭')+'</button><span id="hornSummary">'+hornSummary(profile)+
