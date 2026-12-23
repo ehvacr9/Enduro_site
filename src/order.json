@@ -39,6 +39,8 @@
   "physics",
   "model/trail-rider",
   "traffic",
+  "traffic-audio",
+  "keyboard",
   "camera",
   "weather",
   "exhaust",

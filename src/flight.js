@@ -195,10 +195,11 @@ function placeFlight(spot){
  }
  $('airTop').setAttribute('aria-pressed','false');a.dirty=true
 }
+const flightBounds={left:rideBounds.left-400,right:rideBounds.right+400,top:rideBounds.top-400,bottom:rideBounds.bottom+400};
 function clipFlight(h){
  const v=airCam.position,a=flight,pad=1.45;
- const x=clamp(v.x,rideBounds.left+pad,rideBounds.right-pad);
- const z=clamp(v.z,rideBounds.top+pad,rideBounds.bottom-pad);
+ const x=clamp(v.x,flightBounds.left+pad,flightBounds.right-pad);
+ const z=clamp(v.z,flightBounds.top+pad,flightBounds.bottom-pad);
  const dx=v.x-x,dz=v.z-z;
  v.set(x,clamp(v.y,airFloor(x,z)+1.85,1650),z);
  if(!h)return;
@@ -217,7 +218,7 @@ function airImpact(g,w,h){
  const a=flight;
  for(let i=0;i<2;i++){
   const e=a.walls[i];if(e.quiet>=1.12)continue;
-  const normal=i?(abs(e.z-rideBounds.top)<.01?0:PI):(abs(e.x-rideBounds.left)<.01?-PI/2:PI/2);
+  const normal=i?(abs(e.z-flightBounds.top)<.01?0:PI):(abs(e.x-flightBounds.left)<.01?-PI/2:PI/2);
   const d=normal-a.yaw;
   const r=clamp(min(w,h)*.14,46,115);
   g.save();g.translate(w/2,h/2);g.globalAlpha=1-smooth(.32,1.12,e.quiet);

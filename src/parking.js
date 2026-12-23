@@ -21,7 +21,7 @@ function parkingArea(){
   for(const z of [-7.4,-1.5,3.3,10.9,15.7,20.8]){
    if(side<0&&z>15)continue;
    if(side===1&&z===15.7)continue;
-   const x=side===1&&z>20?5.88:-.224*z+side*(5.35-.069*max(0,z-8)),y=getHeight(x,z),tone=pick(bark);
+   const x=side===1&&z>20?5.88:-.224*z+side*(5.35+(z===-1.5?1.78:0)-.069*max(0,z-8)),y=getHeight(x,z),tone=pick(bark);
    const foot=[x,y-.22,z],fork=[x-.24*side,y+range(1.55,2.21),z+.14];
    grove.log(foot,fork,.44,.30,tone,10);trunk(foot,fork,.44,.3);
    for(let i=0;i<7;i++){
@@ -368,27 +368,71 @@ function parkingArea(){
  hatch(-2.47,-4.51,-.23,0x404644);
  // 騎出林口時右前方是藍色廂型車，左側有淺色車輛，留出中間集結區。
  hatch(-6.6,17.9,-.16,0xe7e5da);
- const van=park(-3.51,7,.21,true),pane=0x222f35,paint=0x315467;
- box(van,paint,0,.79,0,1.83,.93,4.49);
- box(van,pane,0,1.49,.096,1.77,.64,4.16);
- box(van,paint,0,1.89,.1,1.82,.18,4.24);
- box(van,pane,0,1.43,-2.039,1.73,.7,.08,-.28);
- for(let s of [-1,1]){
-  box(van,dark,0,.41,s*2.27,1.87,.175,.12);
-  box(van,dark,0,.73,s*2.256,.45,.17,.028);
-  box(van,0xf9f1d1,s*.63,.88,-2.26,.46,.2,.04);
-  box(van,0xb42818,s*.799,.99,2.26,.17,.44,.04);
-  box(van,dark,s*.99,1.31,-1.76,.21,.18,.17);
-  box(van,0x465051,s*.924,.61,0,.018,.07,4.42);
-  for(const z of [-1.94,-.81,.59,1.97])box(van,paint,s*.888,1.49,z,.06,.68,.123);
-  for(const z of [-.98,.41])box(van,dark,s*.931,1.08,z,.038,.043,.26);
-  for(const z of [-1.36,1.36]){
-   axle(van,black,s*.868,.327,z,.34,.181);
-   axle(van,steel,s*.974,.327,z,.2,.042);
-   axle(van,dark,s*1.001,.327,z,.081,.017)
+ // 集結區兩側留出橫向卸車空間。小貨車的開放貨斗、輪拱、尾板和綁帶分開建模。
+ function flatbed(x,z,yaw){
+  const m=park(x+.224*z,z,yaw,true),white=0xe2e2d5,glass=0x253942,rail=0x7d8985;
+  box(m,dark,0,.39,0,1.39,.17,4.11);
+  box(m,white,0,.839,-1.36,1.68,.91,1.59);
+  box(m,glass,0,1.53,-1.29,1.64,.74,1.41);
+  box(m,glass,0,1.53,-1.991,1.62,.723,.09,-.235);
+  box(m,white,0,1.941,-1.25,1.7,.105,1.46);
+  box(m,rail,0,.724,.807,1.72,.146,2.65);
+  box(m,0x454e4c,0,.806,.807,1.64,.035,2.52);
+  box(m,white,0,.972,2.121,1.748,.457,.066);
+  box(m,dark,0,.905,-2.166,.82,.21,.036);
+  for(let n=-3;n<=3;n++){
+   box(m,rail,n*.197,.836,.807,.036,.035,2.51);
+   box(m,white,n*.21,1.435,-.514,.027,.72,.034)
   }
+  for(const s of [-1,1]){
+   box(m,dark,0,.47,s*2.162,1.7,.164,.14);
+   box(m,0xffedbe,s*.624,.945,-2.168,.32,.206,.03);
+   box(m,0xcb3423,s*.655,.604,2.156,.335,.124,.026);
+   box(m,white,s*.82,1.556,-1.964,.056,.775,.077,-.235);
+   box(m,white,s*.81,1.56,-.63,.084,.8,.119);
+   box(m,dark,s*.926,1.489,-1.904,.168,.188,.133);
+   box(m,white,s*.84,.981,.807,.062,.448,2.63);
+   box(m,rail,s*.874,1.207,.807,.054,.042,2.66);
+   for(const t of [-.41,.28,1.38,2.05])box(m,rail,s*.874,.966,t,.038,.356,.055);
+   for(const t of [-1.31,1.331]){
+    axle(m,black,s*.792,.326,t,.335,.182);
+    axle(m,steel,s*.89,.326,t,.19,.038);
+    axle(m,dark,s*.917,.326,t,.085,.026)
+   }
+  }
+  box(m,white,0,1.79,-.504,1.63,.052,.068);
+  box(m,0xe3ab54,0,.53,-2.251,.368,.151,.02);
+  box(m,white,0,.507,2.235,.39,.14,.018);
+  box(m,0x30454a,-.28,1.035,.147,.718,.402,.719);
+  for(const t of [-.51,-.09])box(m,0xe87324,t,1.239,.147,.043,.025,.763);
+  bake(m)
+ }
+ flatbed(5.42,-.69,-.21);
+ function boxVan(x,z,yaw,paint){
+  const van=park(x+.224*z,z,yaw,true),pane=0x222f35;
+  box(van,paint,0,.79,0,1.83,.93,4.49);
+  box(van,pane,0,1.49,.096,1.77,.64,4.16);
+  box(van,paint,0,1.89,.1,1.82,.18,4.24);
+  box(van,pane,0,1.43,-2.039,1.73,.7,.08,-.28);
+  for(let s of [-1,1]){
+   box(van,dark,0,.41,s*2.27,1.87,.175,.12);
+   box(van,dark,0,.73,s*2.256,.45,.17,.028);
+   box(van,0xf9f1d1,s*.63,.88,-2.26,.46,.2,.04);
+   box(van,0xb42818,s*.799,.99,2.26,.17,.44,.04);
+   box(van,dark,s*.99,1.31,-1.76,.21,.18,.17);
+   box(van,0x465051,s*.924,.61,0,.018,.07,4.42);
+   for(const z of [-1.94,-.81,.59,1.97])box(van,paint,s*.888,1.49,z,.06,.68,.123);
+   for(const z of [-.98,.41])box(van,dark,s*.931,1.08,z,.038,.043,.26);
+   for(const z of [-1.36,1.36]){
+    axle(van,black,s*.868,.327,z,.34,.181);
+    axle(van,steel,s*.974,.327,z,.2,.042);
+    axle(van,dark,s*1.001,.327,z,.081,.017)
+   }
  }
  bake(van);
+ }
+ boxVan(-5.078,7,.21,0x315467);
+ boxVan(-4.18,1.04,-.12,0xbbbeb5);
  for(const [d,z,yaw,col] of [[3.62,5.5,1.07,0xff681c],[3.75,7.05,.97,0xcc3523],[3.6,8.62,1.16,0xe2e1d0],[-3.47,13.52,-1.13,0x325db8]]){
   const m=park(d,z,yaw,false);
   for(const t of [-.71,.71]){

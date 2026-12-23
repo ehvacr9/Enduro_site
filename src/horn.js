@@ -146,8 +146,8 @@ hornButton.onclick=e=>{
  if(!e.pointerType&&e.detail===0){pressHorn('click');stopHorn('click')}
 };
 hornButton.onkeydown=e=>{
- if(!['Enter','Space'].includes(e.code))return;
+ if(e.code!=='Enter')return;
  e.preventDefault();e.stopPropagation();
  if(!e.repeat)pressHorn(e.code)
 };
-hornButton.onblur=()=>{stopHorn('Enter');stopHorn('Space')};
+hornButton.onblur=()=>stopHorn('Enter');

@@ -5,16 +5,16 @@ const {readFileSync}=require('node:fs');
 
 function observe(){
  window.readRide=()=>({
-  mode,elapsed,check,rescues,trip:trip.metres,x:p.x,z:p.z,v:p.v,gear:p.gear,leg:p.leg,
+  mode,elapsed,check,rescues,automatic,stand:p.stand,clutch:p.clutch,trip:trip.metres,x:p.x,z:p.z,v:p.v,gear:p.gear,leg:p.leg,
   signal:p.signal,signalAge:p.signalAge,view:firstView,brake:p.braking,
   lift:p.lift,rpm:p.rpm,traffic:trailTraffic.riders.map(r=>r.d),
   feet:model.rider.legs.map(l=>l.boot.position.toArray()),risk:p.risk
  });
  window.rescueTest=()=>{rescue();return cos(p.heading-launchPoint().heading)>.99};
  window.leanTest=angle=>{
-  p.lean=angle*degree;p.v=angle?4:0;
+  p.lean=angle*degree;p.v=angle?4:0;keys.ArrowLeft=angle<0;keys.ArrowRight=angle>0;
   for(let j=0;j<48;j++)extendLeg(step,false,false);
-  positionFeet(model,()=>{},p);
+  delete keys.ArrowLeft;delete keys.ArrowRight;positionFeet(model,()=>{},p);
   return readRide()
  };
  window.freeClock=()=>[elapsed,dialSample().seconds,plan.free,$('clock').hidden,$('progress').hidden];
@@ -56,7 +56,11 @@ function observe(){
   const before=[p.x,p.z,p.kick,elapsed,...readRide().traffic];
   await enterFlight(false);
   if(mode!=='fly')throw Error('Flight unavailable');
-  const {left,right,top,bottom}=rideBounds,v=airCam.position;
+  const {left,right,top,bottom}=flightBounds,v=airCam.position;
+  placeFlight({x:rideBounds.left-300,z:rideBounds.top-300,y:200,yaw:0,pitch:.28});
+  clipFlight(.08);
+  if(v.x!==rideBounds.left-300||v.z!==rideBounds.top-300||flight.walls.some(w=>w.quiet===0))throw Error('inner barrier');
+  if(left!==rideBounds.left-400||right!==rideBounds.right+400||top!==rideBounds.top-400||bottom!==rideBounds.bottom+400)throw Error('outer limits');
   placeFlight({x:right+20,z:top-30,y:200,yaw:0,pitch:.28});
   const placed=v.x<right&&v.z>top&&boundaryPanels.every(o=>!o.visible);
   keys.KeyW=keys.KeyD=true;flyFrame(.08,performance.now());
@@ -83,6 +87,7 @@ function observe(){
   confineRide(1.2);showBoundary();
   return [front,rear,!hit.visible,before,!p.fall&&p.v===0&&tally===rescues]
  };
+ window.audible=()=>trailTraffic.pool.filter(r=>r.voice?.owner).length;
  window.mapSound=()=>audio?.state;
  window.cleanInput=()=>steeringEvents.length===0&&!heldAt.size&&!Object.keys(keys).length&&!hornInputs.size;
 }
@@ -92,11 +97,23 @@ function observe(){
   const page=await browser.newPage({viewport:{width:1200,height:720}});
   page.setDefaultTimeout(150000);
   const errors=[];
-  page.on('pageerror',e=>errors.push(e.message));
+  page.on('pageerror',e=>{errors.push(e.message);console.error(e.message)});
+  // 真正的 Web Audio 混音節點，獨立離線輸出左右聲道以避免玩家引擎或風聲干擾。
+  const mixTest=`window.measureTraffic=async(distance,yaw,rpm,gas,cut)=>{
+    const audio=new OfflineAudioContext(2,16384,32000),master=audio.createGain();
+    master.connect(audio.destination);
+    const r={bike:bikes[0],x:p.x+distance,z:p.z,point:{fx:0,fz:1},rpm,speed:0,throttle:gas,cut,range:distance**2};
+    const trailTraffic={pool:[{owner:r}]},sightYaw=yaw;
+    ${readFileSync('src/traffic-audio.js','utf8')}
+    mixTraffic();
+    const result=await audio.startRendering();
+    const level=i=>Math.sqrt(result.getChannelData(i).slice(8192).reduce((s,x)=>s+x*x,0)/8192);
+    return [level(0),level(1),trafficSound(r,yaw).hz]
+  };`;
   const code=readFileSync('dist/game.js','utf8')
-   .replace('return {startRide,clear,update}', 'return {startRide,clear,update,riders,routePoint}')
+   .replace('return {startRide,clear,move,update,contact,pool}', 'return {startRide,clear,move,update,contact,pool,riders,routePoint,motor}')
    .replace('thumbnails();choose(0);',
-   'thumbnails();choose(0);('+observe.toString()+')();');
+   'thumbnails();choose(0);'+mixTest+'('+observe.toString()+')();');
   await page.route(/\/game\.js(?:\?.*)?$/,r=>r.fulfill({contentType:'text/javascript',body:code}));
   await page.goto(pathToFileURL('dist/index.html').href);
   await page.click('#info');
@@ -117,12 +134,44 @@ function observe(){
   await page.waitForSelector('#countdown',{state:'hidden'});
   const park=await page.evaluate(()=>parkingCheck());
   console.log(park);
-  assert.ok(park.rockBeds>10&&park.roots>50&&park.vansAndBikes>0);
+  assert.ok(park.rockBeds>10&&park.roots>50&&park.vansAndBikes>=55);
   assert.deepEqual(park.blocked,[]);
   const state=()=>page.evaluate(()=>readRide()),k=page.keyboard;
   const still=await state();
   assert.ok(Math.abs(still.z+17.77)<.2&&still.traffic.length===18);
   assert.ok(await page.evaluate(()=>rescueTest()));
+  assert.ok(await page.evaluate(()=>audible()>0));
+  const [near,away,reverse,loud,cut]=await page.evaluate(()=>Promise.all([
+   measureTraffic(3,0,3600,.15,0),measureTraffic(27,0,3600,.15,0),measureTraffic(3,Math.PI,3600,.15,0),
+   measureTraffic(3,0,6500,1,0),measureTraffic(3,0,4200,1,.05)
+  ]));
+  console.log('Traffic stereo RMS / firing Hz',[near,away,reverse,loud,cut].map(f=>f.map(v=>+v.toFixed(4))));
+  assert.ok(near[1]>.001&&near[1]>near[0]*3&&reverse[0]>reverse[1]*3&&near[1]>away[1]*3);
+  assert.ok(loud[1]>near[1]&&loud[1]>cut[1]&&loud[2]>cut[2]);
+  await page.click('#rideKeys');await page.waitForSelector('#keyGuide');
+  assert.equal((await state()).mode,'pause');
+  const paused=await state();assert.equal(await page.evaluate(()=>audible()),0);
+  assert.equal(await page.locator('.keyCap').count(),104);
+  await page.click('[data-key="Space"]');
+  assert.match(await page.innerText('#keyTip'),/離合/);
+  await page.click('[data-page="3"]');assert.match(await page.innerText('#keyTip'),/400/);
+  await page.click('[data-page="0"]');assert.deepEqual(await state(),paused);
+  await k.press('Escape');assert.equal((await state()).mode,'ride');
+  await k.press('k');await page.waitForSelector('#keyGuide');await k.press('k');
+  await k.press('ArrowUp');assert.equal((await state()).gear,1);
+  await k.down('Space');await k.down('w');
+  await page.waitForFunction(()=>readRide().rpm>2700);
+  assert.equal((await state()).v,0);
+  await k.press('ArrowUp');await page.waitForFunction(()=>readRide().gear===2);
+  await k.up('w');await page.waitForFunction(()=>readRide().rpm<2100);
+  await k.press('ArrowDown');await page.waitForFunction(()=>readRide().gear===1);
+  await k.up('Space');await page.waitForFunction(()=>readRide().clutch===0);
+  await k.press('g');assert.equal((await state()).automatic,true);await k.press('g');
+  await k.press('c');await page.waitForFunction(()=>readRide().stand>.9);
+  await k.down('ArrowLeft');await page.waitForFunction(()=>readRide().leg<-.8&&readRide().stand<.1);
+  await k.up('ArrowLeft');await page.waitForFunction(()=>readRide().stand>.9);
+  await k.press('c');await page.waitForFunction(()=>readRide().stand<.01);
+  console.log('Passed keyboard layout and freeze, manual shifts, clutch, leg and standing input');
   await k.press('z');assert.equal((await state()).leg,0);
   const [left,right,returned]=await page.evaluate(()=>[-16,16,0].map(leanTest));
   assert.equal(left.leg,-1);assert.equal(right.leg,1);assert.equal(returned.leg,0);
@@ -131,11 +180,11 @@ function observe(){
   assert.ok(right.feet[1][0]>still.feet[1][0]+.05);
   assert.deepEqual(right.feet[0],still.feet[0]);
   await k.press(',');await k.down('w');
-  await page.waitForFunction(()=>readRide().v>4.2);
+  await page.waitForFunction(()=>readRide().v>4.2,null,{timeout:15000});
   assert.equal((await state()).lift,0);
-  await k.down('Space');
-  await page.waitForFunction(()=>readRide().lift>.12);
-  await k.up('Space');
+  await k.down('Shift');
+  await page.waitForFunction(()=>readRide().lift>.12,null,{timeout:15000});
+  await k.up('Shift');
   await k.press('m');
   const frozen=await state();
   const labels=await page.evaluate(()=>atlasText());

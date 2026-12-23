@@ -1,0 +1,70 @@
+// 104 鍵 ANSI 配置。每一列的數字為鍵帽寬度，數字區跨列鍵另由 CSS 處理。
+const keyLayout=[
+ ['Esc _1 F1 F2 F3 F4 _.5 F5 F6 F7 F8 _.5 F9 F10 F11 F12','PrtSc ScrLk Pause',''],
+ ['~ 1 2 3 4 5 6 7 8 9 0 - = Back:2','Ins Home PgUp','Num ÷ × Num-'],
+ ['Tab:1.5 Q W E R T Y U I O P [ ] ＼:1.5','Del End PgDn','7n 8n 9n Num+'],
+ ['Caps:1.75 A S D F G H J K L ; ’ Enter:2.25','','4n 5n 6n _1'],
+ ['Shift:2.25 Z X C V B N M , . / Shift:2.75','_1 ↑ _1','1n 2n 3n NumEnter'],
+ ['Ctrl:1.25 Win:1.25 Alt:1.25 Space:6.25 Alt:1.25 Win:1.25 Menu:1.25 Ctrl:1.25','← ↓ →','0n:2 Num. _1']
+];
+const keyMaps=[
+ ['騎乘','手排起步已掛一檔。按住空白鍵拉離合器，輕按 ↑ 或 ↓ 換一檔，放開空白鍵接合。按 G 可切換自排。',
+  {W:'油門',A:'左轉',S:'煞車',D:'右轉',Shift:'抬輪',Q:'前傾',E:'後移',C:'站立',R:'救援'},
+  {Space:'離合器','↑':'升檔','↓':'降檔','←':'左腿','→':'右腿',G:'自排'},
+  {P:'喇叭',L:'車燈',',':'左燈','.':'右燈',V:'視角',X:'擦拭',B:'聲音',F:'飛行',M:'地圖',H:'朝向',K:'說明',Esc:'暫停'}],
+ ['車庫','用滑鼠拖曳旋轉、滾輪縮放。選好路線與天氣後，按 Enter 開始騎乘。',
+  {A:'前車',D:'後車','←':'前車','→':'後車',V:'座艙',Enter:'出發'},
+  {N:'選路',T:'天氣',M:'地圖',F:'飛行'},{K:'說明',Esc:'返回',B:'聲音'}],
+ ['行前地圖','拖曳平移、滾輪縮放。騎乘中按 M 開啟的暫停地圖另用 H 切換朝向，M 或 Esc 關閉。',
+  {'←':'向左','→':'向右','↑':'向上','↓':'向下',Q:'左轉',E:'右轉',N:'北向'},
+  {'0':'全圖','=':'放大','-':'縮小','Num+':'放大','Num-':'縮小',M:'展開'},
+  {Enter:'確認',Esc:'返回',F:'飛行'}],
+ ['自由飛行','點畫面鎖定滑鼠，移動滑鼠轉向。滾輪拉近或拉遠。飛行可越過騎乘邊界約 400 公尺。',
+  {W:'前進',A:'左移',S:'後退',D:'右移',Shift:'加速',Space:'上升',Q:'下降',E:'上升'},
+  {'←':'左看','→':'右看','↑':'仰視','↓':'俯視','=':'拉近','-':'拉遠','Num+':'拉近','Num-':'拉遠'},
+  {F:'離開',Esc:'游標',G:'導引',T:'俯瞰',R:'復位'}]
+];
+const ridingTips={
+ W:'按住加速，鬆開收油。拉住離合器可原地補油。',S:'按住煞車，停穩後繼續按住可交替蹬地後退。',
+ A:'輕點微調，按住向左轉向與壓車。',D:'輕點微調，按住向右轉向與壓車。',
+ C:'按一下站上腳踏，屈膝吸收顛簸。再按一次回座。出腿時會暫時坐下。',
+ G:'切換手排與自排。自排依車速、油門與負載升降檔。',Shift:'行進中按下抬輪。收油、按 Q 或煞車可壓低車頭。',
+ '←':'按住伸左腳，放開收回。低速左彎可用左腳支撐，速度過高時腳會收回。',
+ '→':'按住伸右腳，放開收回。低速右彎可用右腳支撐，速度過高時腳會收回。',
+ '↑':'手排時按住空白鍵，再按 ↑ 升一檔。', '↓':'手排時按住空白鍵，再按 ↓ 降一檔。轉速過高時須先減速。',
+ R:'將機車扶正並移到鄰近路線節點。',M:'暫停並展開地圖。按 M 或 Esc 返回騎乘。',H:'在車頭朝上和北方朝上之間切換。',P:'按住持續鳴笛，放開停止。',V:'第一人稱與第三人稱切換。',X:'第一人稱擦拭風鏡。',F:'暫停騎乘並進入自由飛行，再按 F 返回。',',':'依配備開啟左方向燈，再按一次取消。','.':'依配備開啟右方向燈，再按一次取消。'
+};
+function showKeys(){
+ pauseRide();
+ showBox('操作說明','<div id="keyGuide"><div class="keyTabs">'+keyMaps.map(([label],i)=>'<button data-page="'+i+'">'+label+'</button>').join('')+
+  '</div><div class="keyScroll"><div class="keyBoard" aria-label="完整鍵盤"></div></div><div id="keyTip" aria-live="polite"></div><div id="keyNotes"></div><a class="keyManual" href="https://github.com/ehvacr9/Enduro_site/blob/main/docs/guide.md" target="_blank" rel="noopener">完整操作指南 ↗</a></div>',mode==='pause'?'繼續騎乘':'返回車庫',hideBox);
+ const el=$('keyGuide'),board=el.querySelector('.keyBoard'),tabs=el.querySelectorAll('[data-page]');
+ function show(index){
+  const [,note,...groups]=keyMaps[index],all=Object.assign({},...groups);
+  const intro=!index&&automatic?'目前為自排。按 G 切回手排，按住空白鍵搭配 ↑ 或 ↓ 換檔。':note;
+  if(!index)all.G=automatic?'手排':'自排';
+  tabs.forEach((tab,i)=>tab.setAttribute('aria-pressed',i===index));
+  function block(row){
+   if(!row)return '<div></div>';
+   return '<div>'+row.split(' ').map(key=>{
+    const [id,span]=key.split(':');
+    if(id.startsWith('_'))return '<i style="flex:'+id.slice(1)+'"></i>';
+    const label=all[id],type=groups.findIndex(g=>g[id])+1;
+    const name=id.replace(/^(\d)n$/,'$1').replace(/^Num(?=.)/,'');
+    const attrs='style="flex:'+(span||1)+'" data-key="'+id+'" class="keyCap tone'+type+'"';
+    return label?'<button '+attrs+'><b>'+name+'</b><small>'+label+'</small></button>':'<span '+attrs+'>'+name+'</span>'
+   }).join('')+'</div>'
+  }
+  board.innerHTML=keyLayout.flatMap(row=>row.map(block)).join('');
+  $('keyTip').textContent=intro;
+  $('keyNotes').innerHTML=index?'選取彩色鍵帽可查看功能。':'<span><b>壓車</b> 低速急彎按住彎內側方向鍵伸腿，放開收腿。失衡可能倒車。</span><span><b>站姿</b> 按 C 切換。出腿時暫時回座。</span><span><b>後退</b> 持續按 S 煞停後蹬地後退。</span>';
+  for(const key of board.querySelectorAll('button')){
+   key.onclick=()=>{
+    const id=key.dataset.key;
+    const tip=!index&&(ridingTips[id]||(id==='Space'&&'按住空白鍵拉離合器，後輪動力中斷，可補油或換檔。放開後逐步接合。'));
+    $('keyTip').textContent=tip||key.querySelector('b').textContent+'　'+all[id]+'　·　'+intro
+   }
+  }
+ }
+ tabs.forEach((tab,i)=>tab.onclick=()=>show(i));show(0)
+}

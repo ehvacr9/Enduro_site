@@ -92,8 +92,8 @@ function coverLever(m,arm){
 function dashboard(m,h){
  rideSignal(m,h);
  const snap=dialSample();snap.signal=m.tail.active||0;
- const squeeze=keys.KeyS||keys.ArrowDown;
- moveControls(m,squeeze&&!p.walk.active?1:0,p.walk.hold||p.shift>0?1:p.v<.46?.42:0,p.throttle,h);
+ const squeeze=keys.KeyS;
+ moveControls(m,squeeze&&!p.walk.active?1:0,p.walk.hold||p.shift>0?1:max(p.clutch,p.v<.46?.42:0),p.throttle,h);
  for(let a of m.rider.arms){
   const {anchor,tube}=m.instruments.grips[a.s<0?0:1];
   a.knuckles.position.copy(a.glove.position);
@@ -184,6 +184,8 @@ function clearSight(pivot,end){
  for(let i=1;i<=cnt;i++){
   let f=i/cnt,x=pivot.x+ray.x*f,y=pivot.y+ray.y*f,z=pivot.z+ray.z*f;
   let gap=min(.25,.13+length*f*.09);
+  // 丁字路口牆內有橋墩與挑梁，追尾鏡頭不能越過牆頂插進梁底。
+  if(x>-2.2&&x<8&&z<-20.4&&z>-31&&z<southWall(x)+.52)return max(0,length*(i-1)/cnt-.08);
   if(y<getHeight(x,z)+gap+.12)return max(0,length*(i-1)/cnt-.065);
   for(let t of nearby(forestGrid,x,z)){
    if(y<t.y-.23||y>t.y+t.dy+.23)continue;
@@ -203,7 +205,7 @@ function springPosition(target,h){
  }
 }
 // 只為畫面內插姿態。計時、撞擊、車轍與檢查點始終讀取固定步的狀態。
-const displayFields=['x','z','height','rear','front','spin','frontSpin','lift','pitch','lean','forkTurn','slip','cf','cr','weight','acc','kickYaw','v','braking','leg'];
+const displayFields=['x','z','height','rear','front','spin','frontSpin','lift','pitch','lean','forkTurn','slip','cf','cr','weight','acc','kickYaw','v','braking','leg','stand','clutch'];
 let prevRide={},poseFrame=null,poseOwner=null;
 function rememberRide(){
  if(poseOwner!==p){poseOwner=p;poseFrame=Object.create(p)}
@@ -275,7 +277,7 @@ function view(h,p=rideSample()){
    baseEye+(sight?sight.forward*pace*(1-look)*.47:0)+clamp((neck.y-m.seat-.59)*.48,-.058,.038)-.064*look-.018*sweep,
    mix(m.steer.position.z+profile[11]*.001-(sight?sight.forward*pace:0)+clamp(.048*p.weight,-.049,.043),.236,look)
   );
-  anchor.y+=.009*look*w.drop*sin(stride*2);
+  anchor.y+=.145*p.stand+.009*look*w.drop*sin(stride*2);
   let head=m.frame.localToWorld(anchor);
   head.y+=rise*(.374+.149*rise);
   head.x+=.117*rise*fx-.27*stunt*fz;
@@ -292,9 +294,9 @@ function view(h,p=rideSample()){
   // 側看經過肩膀時略抬眼，轉到車尾再看向後方路面。俯仰不沿用反向的坡度。
   let behind=look>0?clamp(atan2(getHeight(p.x+gx*4.2,p.z+gz*4.2)-ground,4.2),-.44,.44):0;
   const sense=sight?.pitch??.67,down=sight?sight.down-sight.scan*pace:.449;
-  let forward=viewSlope*(1-sense)+pitch*sense-down-.365*p.lift+clamp(p.acc*.0023,-.033,.024);
+  let forward=-.044*p.stand+viewSlope*(1-sense)+pitch*sense-down-.365*p.lift+clamp(p.acc*.0023,-.033,.024);
   let targetPitch=mix(forward,.62*behind-.412,look)+.132*sweep;
-  let targetRoll=p.lean*(sight?.bank??.28)+.049*sweep+.019*look;
+  let targetRoll=(1-.33*p.stand)*p.lean*(sight?.bank??.28)+.049*sweep+.019*look;
   headPitch=camReset?targetPitch:approach(headPitch,targetPitch,15.5,h);
   headRoll=camReset?targetRoll:approach(headRoll,targetRoll,10,h);
   let tilt=clamp(headPitch+.44*jitter*sin(81*now)+shake*.029*sin(60*now),-1.26,1.26);

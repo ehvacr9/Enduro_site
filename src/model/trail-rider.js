@@ -89,16 +89,18 @@ function makeTrailRider(paint,jersey){
   shell.opacity=opacity;ground.material.opacity=opacity*.62;tail.visible=opacity>.55;
   tail.material.color.setHex(r.brake?0xff3c17:0x921c15);
   for(const w of wheels)w.rotation.x=-r.wheel;
-  const travel=.021*sin(r.wheel*1.6)*r.rough-.043*Number(r.brake);
+  const travel=.026*sin(r.wheel*1.6)*r.rough-.044*max(0,r.nod);
+  chassis.rotation.x=-.046*r.nod;wheels[0].rotation.order='YXZ';wheels[0].rotation.y=-.39*r.yaw;
   chassis.position.y=travel;
-  const hip=.963+.145*rise,z=.114-.083*rise;
+  const hip=.963+.156*rise-travel*rise*.68,z=.114-.083*rise-.044*r.nod;
   torso.position.set(-.115*lean,hip,z);
+  torso.rotation.set(-.14*rise-.108*r.nod,-.33*r.yaw,.57*lean,'YXZ');
   for(const {side:s,arm,thigh,boot} of limbs){
-   const foot=s===-1?1-smooth(.18,1.45,v):0;
+   const foot=max(0,s*r.foot);
    const kneeZ=-.179+.092*rise+.104*foot,kneeY=.694+.044*rise-.143*foot,kneeX=s*(.21+.092*foot);
    thigh(.117*s-.115*lean,hip,z,kneeX,kneeY,kneeZ);
-   boot(kneeX,kneeY,kneeZ,s*(.197+.21*foot),.356-.26*foot,.031-.102*foot);
-   arm(.325*s-.115*lean,hip+.221,z-.021,s*.362,1.11,-.32)
+   boot(kneeX,kneeY,kneeZ,s*(.197+.21*foot),.356-foot*(.26-.116*smooth(.6,2.7,v)),.031-foot*(.102+.158*smooth(.6,2.7,v)));
+   arm(.325*s-.115*lean,hip+.221,z-.021+s*.11*r.yaw-.034*rise,s*.362,1.11,-.32)
   }
  }
  return {root,pose,tail,torso,wheels}

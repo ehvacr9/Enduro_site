@@ -702,3 +702,35 @@ body:is([data-sky=rain],[data-sky=night]) #tools button{background-color:#142429
 
 /* Avoid compositing a fresh backdrop blur on every riding frame. */
 #hud .glass{background:#101c1dee;backdrop-filter:none}
+/* 騎乘暫停和完整按鍵圖 */
+#actions #rideKeys{flex:none;font-size:12px;font-weight:750;gap:4px;white-space:nowrap}
+#actions #home{padding:0 7px}
+#pauseKeys{width:100%;padding:11px;background:#ffffff0c;border:1px solid #ffffff29;margin-top:8px}
+#pauseKeys:hover{background:#ffffff21}
+.dialog:has(#runSummary){width:min(92vw,430px)}
+.dialog:has(#keyGuide){width:min(96vw,1190px);padding:clamp(14px,2vw,28px);background:#101d20;touch-action:pan-y pan-x}
+.dialog:has(#keyGuide) #accept{margin:14px 0 0 auto;display:flex;width:min(100%,220px);height:43px}
+.keyManual{float:left;font-size:13px;line-height:43px;margin-top:14px;text-decoration:none}
+@media(max-width:460px){.keyManual{float:none;display:block;line-height:1.5}.dialog:has(#keyGuide) #accept{width:100%}}
+.keyTabs{display:flex;gap:6px;margin:13px 0 16px;border-bottom:1px solid #ffffff21}
+.keyTabs button{font-size:14px;padding:9px 17px;border-radius:5px 5px 0 0;color:#c5d2d1;border-bottom:3px solid transparent}
+.keyTabs button[aria-pressed=true]{border-color:#ff793b;background:#ffffff0c;color:#fff}
+.keyScroll{overflow-x:auto;padding:5px 2px 10px;touch-action:pan-x pan-y;scrollbar-color:#5b7c7a #112125}
+.keyBoard{display:grid;grid-template-columns:15fr 3fr 4fr;gap:5px 13px;min-width:866px;--kh:clamp(43px,6.5vh,55px)}
+.keyBoard>div{display:flex;height:var(--kh);gap:4px}
+.keyBoard>div:nth-child(-n+3){height:30px;margin-bottom:7px}
+.keyCap{display:flex;align-items:center;justify-content:center;flex-direction:column;gap:0;min-width:0;border-radius:5px;color:#91a5a6;background:#223236;border:1px solid #ffffff0f;box-shadow:0 2px 0 #030b0c;line-height:1.18;font:bold 11px Consolas,monospace}
+.keyCap b{font:800 15px/1.12 "Segoe UI",sans-serif}
+.keyCap small{font:700 11px/1.18 "Microsoft JhengHei",sans-serif;margin-top:3px}
+.keyBoard>div:nth-child(1) .keyCap{flex-direction:row;gap:4px}
+.keyBoard>div:nth-child(1) .keyCap b{font-size:11px}
+.keyBoard>div:nth-child(1) .keyCap small{margin:0;font-size:10px}
+.keyCap[data-key="Num+"],.keyCap[data-key="NumEnter"]{height:calc(var(--kh)*2 + 5px)}
+.keyCap.tone1{background:#234e48;border-color:#428378;color:#adffe6}
+.keyCap.tone2{background:#663724;border-color:#bb6740;color:#ffceb0}
+.keyCap.tone3{background:#283f53;border-color:#46627b;color:#c3e7ff}
+button.keyCap:hover,button.keyCap:focus-visible{background:#ec682f;color:white;border-color:#ffad73}
+#keyTip{margin-top:6px;background:#203134;border-left:3px solid #ff7135;padding:11px 14px;color:#fff3df;line-height:1.6;font-size:14px}
+#keyNotes{display:flex;gap:15px 24px;color:#c2d2d2;font-size:13px;margin-top:12px}
+#keyNotes b{color:#86ebd1;margin-right:5px}
+@media(max-width:970px){#actions #rideKeys span{display:none}.keyTabs button{font-size:12px;padding:8px 7px}.keyTabs{margin:8px 0}.keyScroll:before{display:block;content:'左右滑動查看完整鍵盤';font-size:11px;color:#b5c8c7;margin-bottom:7px}#keyNotes{display:grid;gap:5px}#keyTip{font-size:13px}}

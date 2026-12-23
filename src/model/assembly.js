@@ -152,18 +152,19 @@ function riderPose(m,weight,roll,drop,stunt=0,state=p){
  const pView=state;
  let {torso,limbs,arms}=m.rider;
  torso.visible=limbs.visible=true;
- torso.position.set(0,m.seat+.031-drop+.046*stunt,.137+.087*weight-.045*stunt);
+ const rise=pView.stand||0;
+ torso.position.set(0,m.seat+.031-drop*(1+.84*rise)+.046*stunt+.18*rise,.137+.087*weight-.045*stunt-.087*rise);
  let walk=smooth(0,1,pView.walk.drop),stride=pView.walk.phase*TAU,look=pView.walk.look;
  torso.position.x+=.039*pView.leg+.043*walk*sin(stride)-.034*look;torso.position.y-=walk*(.027+.014*cos(2*stride));
  torso.position.z+=.046*walk;
- torso.rotation.set(-.31+.31*weight-.31*stunt+walk*(.164+.052*cos(2*stride)),.075*walk*sin(stride)+.544*look,-roll*.49-.042*walk*sin(stride)+.102*look,'YXZ');
- m.rider.helm.rotation.set(-.26*stunt-.108*look,1.549*look,.067*sin(PI*look),'YXZ');
+ torso.rotation.set(-.31-.16*rise+.31*weight-.31*stunt+walk*(.164+.052*cos(2*stride)),.075*walk*sin(stride)+.544*look,-roll*(.49+.27*rise)-.042*walk*sin(stride)+.102*look,'YXZ');
+ m.rider.helm.rotation.set(.14*rise-.26*stunt-.108*look,1.549*look,.067*sin(PI*look),'YXZ');
  function move(o,a,b){let v=b.clone().sub(a);o.position.copy(a).lerp(b,.5);o.scale.y=v.length();o.quaternion.setFromUnitVectors(V(0,1,0),v.normalize())}
  positionFeet(m,move,pView);
  for(let {a,c,el,glove,s} of arms){
   let shoulder=V(s*.19,.34,0).applyQuaternion(torso.quaternion).add(torso.position);
   glove.position.copy(m.instruments.grips[s<0?0:1].anchor.position).applyQuaternion(m.steer.quaternion).add(m.steer.position);
-  el.position.copy(shoulder).lerp(glove.position,.46);el.position.x+=s*.13;el.position.y-=.119;
+  el.position.copy(shoulder).lerp(glove.position,.46);el.position.x+=s*.13;el.position.y-=.119-.069*rise;
   move(a,shoulder,el.position);move(c,el.position,glove.position)
  }
 }

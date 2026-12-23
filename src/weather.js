@@ -44,7 +44,7 @@ function updateBeam(){
  }
  m.headGlare.visible=lit&&!helmetActive();m.headGlare.material.opacity=.42;
  if(m.auxLamp)m.auxLamp.visible=lit&&!helmetActive();
- let brake=(keys.KeyS||keys.ArrowDown)&&!p.walk.active;
+ let brake=keys.KeyS&&!p.walk.active;
  const equipped=!!m.tail.lens;
  illuminateAft(m.tail,lit,brake);
  const lamp=$('signalLamp'),dir=String(m.tail.active);

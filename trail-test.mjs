@@ -11,9 +11,11 @@ const nav=read('navigation');
 source.push(nav.slice(nav.indexOf('const whole='),nav.indexOf('const cuePoints=')));
 source.push(nav.slice(nav.indexOf('function closestRoute('),nav.indexOf('function switchRoute(')),
  nav.slice(nav.indexOf('function navigate('),nav.indexOf('function navHUD(')));
-source.push(read('traffic').replace('return {startRide,clear,update}', 'return {startRide,clear,update,riders,pool,routePoint}'));
+source.push(read('traffic').replace('return {startRide,clear,move,update,contact,pool}', 'return {startRide,clear,move,update,contact,pool,riders,routePoint,motor}'));
 source.push(`
- function makeTrailRider(){return {root:{},pose(){}}}
+ function makeTrailRider(){return {root:{},pose(r,alpha){this.opacity=alpha}}}
+ assert.equal(automatic,false);
+ automatic=true;
  const keys={};plan=trails.find(r=>r.free);
  let b,selected,elapsed=0;
  function resetSignal(){}
@@ -160,8 +162,8 @@ source.push(`
   return {slip:p.slip,fall:!!p.fall}
  }
  const slow=corner(4.4,0),supported=corner(4.4,1);
- assert.ok(!slow.fall&&supported.slip<slow.slip);
- assert.equal(corner(4.4,-1).slip,slow.slip);
+ assert.ok(slow.fall&&!supported.fall);
+ assert.ok(corner(4.4,-1).fall);
  assert.ok(corner(11,1).fall);
  assert.deepEqual(corner(11,1),corner(11,0));
  setup(0,narrow);
@@ -170,11 +172,13 @@ source.push(`
   for(let i=0;i<30;i++)extendLeg(step,false,false);
   return p.leg
  };
- assert.equal(leanAt(-10),0);assert.equal(leanAt(-13),-1);
- assert.equal(leanAt(-9),-1);assert.equal(leanAt(-6),0);
- assert.equal(leanAt(15),1);assert.equal(leanAt(15,8),0);
- assert.equal(leanAt(15,0),0);p.air=true;assert.equal(leanAt(-15),0);
- p.air=false;assert.equal(leanAt(-15),-1);
+ assert.equal(leanAt(-16),0);assert.equal(leanAt(16),0);
+ keys.ArrowLeft=true;assert.equal(leanAt(-9),-1);
+ delete keys.ArrowLeft;assert.equal(leanAt(-16),0);
+ keys.ArrowRight=true;assert.equal(leanAt(0),1);assert.equal(leanAt(15,8),0);
+ assert.equal(leanAt(15,0),1);p.air=true;assert.equal(leanAt(-15),0);
+ p.air=false;delete keys.ArrowRight;p.standing=true;leanAt(0);
+ assert.ok(p.stand>.8);keys.ArrowLeft=true;leanAt(-15);assert.ok(p.stand<.1);delete keys.ArrowLeft;
  for(let i=0;i<48;i++)extendLeg(step,true,false);
  assert.equal(p.leg,0);
  assert.ok(sample(span(2,.55),4).chatter>sample(span(31,.5),4).chatter);
@@ -229,21 +233,21 @@ source.push(`
   return peak
  }
  for(const [i,bike] of bikes.entries()){
-  const peak=rollingLift(i,'Space');
+  const peak=rollingLift(i,'ShiftLeft');
   assert.ok(peak>9*degree&&p.activeLift,bike.code);
-  assert.equal(rollingLift(i,'ShiftLeft'),peak);
+  assert.equal(rollingLift(i,'Space'),0);
   assert.equal(rollingLift(i,'ShiftRight'),peak);
-  assert.equal(rollingLift(i,'Space',true),0)
+  assert.equal(rollingLift(i,'ShiftLeft',true),0)
  }
  setup(0,start);p.v=5;p.throttle=.82;keys.KeyW=true;
  for(let i=0;i<30;i++)rideStep(step);
  assert.ok(!p.activeLift&&p.lift===0);
- keys.Space=true;rideStep(step);
+ keys.ShiftRight=true;rideStep(step);
  assert.ok(p.activeLift&&p.lift>0&&p.burst>0);
  const first=p.burst;
- delete keys.Space;rideStep(step);keys.Space=true;rideStep(step);
+ delete keys.ShiftRight;rideStep(step);keys.ShiftRight=true;rideStep(step);
  assert.ok(p.burst<first);
- delete keys.Space;delete keys.KeyW;
+ delete keys.ShiftRight;delete keys.KeyW;
  setup(0,start);
  const neutral=rearShare();
  p.weight=-1;assert.ok(rearShare()<neutral);p.weight=1;assert.ok(rearShare()>neutral);
@@ -255,6 +259,31 @@ source.push(`
  p.throttle=0;
  for(let j=0;j<120;j++)resolveTires(step,false,false,false,p.v,surfaceData[2],trailForces(step,p.v),true,false);
  assert.ok(!p.rearSliding&&p.spinLoss<.01);
+ automatic=false;
+ for(const [i,bike] of bikes.entries()){
+  setup(i,launchS);p.throttle=1;
+  const soil=trailForces(step,0);
+  manualShift(true);assert.equal(p.gear,1);
+  keys.Space=true;keys.KeyW=true;
+  for(let j=0;j<75;j++)rideStep(step);
+  assert.ok(p.v===0&&p.rpm>b.idle*1.4&&p.clutch===1&&p.lift===0);
+  for(let g=2;g<=b.count;g++){
+   manualShift(true);assert.equal(p.gear,g);
+   for(let j=0;j<48;j++)driveTrain(step,0,soil)
+  }
+  manualShift(true);assert.equal(p.gear,b.count);
+  p.v=b.road[b.count-2];manualShift(false);assert.equal(p.gear,b.count);
+  p.v=0;
+  for(let g=b.count-1;g>0;g--){
+   manualShift(false);assert.equal(p.gear,g);
+   for(let j=0;j<48;j++)driveTrain(step,0,soil)
+  }
+  delete keys.Space;
+  for(let j=0;j<36;j++)rideStep(step);
+  assert.ok(p.v>0&&p.clutch===0);delete keys.KeyW;
+  assert.equal(accelerate(i,launchS,5).gear,1)
+ }
+ console.log('Passed manual gearbox, clutch, overrev guard and assisted starts on 16 bikes');
  console.log('Passed 16 rolling wheelies, both Shift keys, braking, repeat input, weight transfer and rear slip');
  function tree(speed){
   setup(0,narrow);p.heading=0;p.v=speed;p.vz=-speed;
@@ -297,11 +326,36 @@ source.push(`
    const a=routePoint(route,stage.begin-.01),b=routePoint(route,stage.begin);
    assert.ok(hypot(a.x-b.x,a.z-b.z)<.05,route.title+' junction')
   }
-  for(let n=0;n<500;n++)trailTraffic.update(.1);
+  for(let n=0;n<500;n++){trailTraffic.move(.1);trailTraffic.update()}
   assert.ok(riders.every(r=>Number.isFinite(r.x+r.z+r.speed+r.lean+r.stand)&&r.speed>=0));
   assert.ok(riders[0].d>35&&riders[1].d>35&&riders[2].d<500,route.title+' lot turn');
   trailTraffic.clear();assert.ok(!riders.length&&pool.every(o=>!o.root.visible&&!o.owner))
  }
+ // 在同一車速下跨越升檔點，確認斷油、轉速落差和減速退檔。
+ setup(0,launchS);trailTraffic.startRide();
+ const other=trailTraffic.riders[2],bike=other.bike;
+ other.load=.42;other.speed=bike.road[0]*bike.shiftAt*.71/bike.rev;
+ other.rpm=other.speed*bike.rev/bike.road[0];const preShift=other.rpm;
+ trailTraffic.motor(other,step);
+ assert.ok(other.gear===2&&other.cut>0&&other.rpm<preShift);
+ for(let i=0;i<72;i++)trailTraffic.motor(other,step);
+ assert.ok(other.gear===2&&!other.cut&&other.throttle>.35);
+ other.speed=other.load=0;trailTraffic.motor(other,step);
+ assert.equal(other.gear,1);
+ // 朝北追撞車尾、同向低速與橫向擦撞。貼近時仍完整繪製。
+ function impactTest(speed,side=0){
+  setup(0,launchS);trailTraffic.startRide();
+  const r=trailTraffic.riders[0];
+  Object.assign(p,{x:0,z:0,height:0,v:speed,vz:-speed,heading:0});
+  Object.assign(r,{x:side,z:-1.93,speed:0,point:{fx:0,fz:-1}});
+  trailTraffic.update();assert.equal(r.rig.opacity,1);
+  trailTraffic.contact(step);
+  return [p.v,p.kick,p.fall]
+ }
+ const bump=impactTest(3.6);assert.ok(bump[0]<1&&bump[1]>0&&!bump[2]);
+ assert.ok(impactTest(9)[2]);assert.equal(impactTest(6,2)[0],6);
+ assert.ok(impactTest(5,.32)[0]>impactTest(5)[0]);
+ trailTraffic.clear();
  console.log('Passed traffic movement, junctions, parking loop and cleanup on all routes')
 `);
 runInNewContext(source.join('\n'),{T,V:(...x)=>new T.Vector3(...x),console,assert});

@@ -427,6 +427,7 @@ function soundSet(){
 function updateAudioMix(){
  if(!audio)return;
  clearTimeout(idleTimer);
+ if(mode!=='ride'||muted)mixTraffic();
  const sleeping=shouldSuspendAudio();
  if(sleeping)scheduleAudioIdle();
  else if(audio.state==='suspended')audio.resume().catch(()=>{});
@@ -498,7 +499,7 @@ function sendEngine(state){
 // 排氣和聲浪共用當下的負載，靜音時也能依油門、坡度和檔位驅動排氣。
 function rideMotorFrame(){
  const slope=sin(p.roadPitch),wheel=clamp(p.contactLoad||0);
- const connected=!p.air&&!p.walk.hold;
+ const connected=!p.air&&!p.walk.hold&&p.clutch<.95;
  const resistance=.37+.34*wheel+.65*slope+.34*p.depth+.14*wx.mire+.07*(p.gear-1);
  const throttle=meteredThrottle(b,p.throttle,p.rpm);
  const load=connected?clamp(resistance*(1-.67*p.spinLoss)*smooth(.01,.65,throttle),.035,1):.029;
@@ -506,6 +507,7 @@ function rideMotorFrame(){
  return {rpm:p.walk.hold?b.idle:p.rpm,throttle,load,coast,shift:p.gearEvent||null,helmet:firstView}
 }
 function soundTick(data){
+ mixTraffic();
  p.gearEvent=null;
  if(!engineNode||!audio||muted||mode!=='ride')return;
  const now=audio.currentTime,road=p.surface,velocity=p.v;

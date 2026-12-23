@@ -14,7 +14,7 @@ function hud(t){
  const sector=p.surface===0?sectionAt(p.s):null;
  let s=segment(p.s),slope=round(Math.tan(p.roadPitch)*100),speed=reading.km;
  hudText('segment',p.distance>width(p.s)+.6?'林間草坡':fieldName(p.s));
- hudText('road',(p.woodTime>0?p.woodName:p.brush>.37?'草叢':sector?.name||surfaceData[p.surface][0])+'　'+(slope>0?'+':'')+slope+'%　'+(p.air?'騰空':p.lift>.16?'孤輪':p.bal===-1?'前傾':p.bal===1?'後移':'自動換檔'));
+ hudText('road',(p.woodTime>0?p.woodName:p.brush>.37?'草叢':sector?.name||surfaceData[p.surface][0])+'　'+(slope>0?'+':'')+slope+'%　'+(p.air?'騰空':p.lift>.16?'孤輪':p.bal===-1?'前傾':p.bal===1?'後移':p.clutch>.2?'離合器':p.stand>.55?'站立':automatic?'自排':'手排'));
  let bend=plan.free||!p.nav||p.nav.dist>5?0:delta(along(p.nav.metres+clamp(abs(p.v)*1.8,12,31)).heading-along(p.nav.metres+4).heading);
  if(speed>29&&abs(bend)>.53&&notice<=0&&p.v>0)tell(bend>0?'右彎　收油減速  →':'←  左彎　收油減速',.8);
  modeHUD();navHUD();
@@ -32,9 +32,9 @@ function hud(t){
  }
  if(started&&notice<=0&&!p.backTime){
   warnLog();
-  if(notice<=0&&p.risk>.34&&!p.fall)tell('車身失穩　收油、回正',.72)
+  if(notice<=0&&p.risk>.34&&!p.fall)tell(p.v<6&&abs(p.lean)>.17?(p.lean<0?'← 左腳支撐':'右腳支撐 →'):'車身失穩　收油、回正',.72)
  }
- const guide=helmetActive()?'<kbd>S</kbd> 煞車／蹬退　<kbd>Space</kbd> 抬輪　壓車自動出腳':innerWidth<741||innerHeight<=540?'<kbd>S</kbd> 煞車／蹬退　<kbd>R</kbd> 救援':started?'<kbd>A D</kbd> 轉向　<kbd>S</kbd> 煞車／蹬退　壓車自動出腳　<kbd>Space</kbd> 抬輪　<kbd>R</kbd> 救援':'<kbd>W</kbd> 起步　<kbd>A D</kbd> 轉向　<kbd>S</kbd> 煞車／蹬退';
+ const guide=automatic?'自排　<kbd>G</kbd> 切換手排':'手排　<kbd>Space</kbd> 離合器　<kbd>↑</kbd> 升檔　<kbd>↓</kbd> 降檔';
  if(guide!==guideMarkup){$('guide').innerHTML=guide;guideMarkup=guide}
 
 }
@@ -55,6 +55,9 @@ function recordSteering(e,down){
 function readSteering(at){
  while(steeringEvents.length&&steeringEvents[0].at<=at+1e-6){
   const e=steeringEvents.shift();
+  if(e.code==='ArrowUp'||e.code==='ArrowDown'){
+   if(e.down)manualShift(e.code==='ArrowUp');continue
+  }
   if(e.down)keys[e.code]=true;else delete keys[e.code]
  }
 }
@@ -136,14 +139,14 @@ function garageMode(){
 }
 function complete(){
  if(mode!=='ride'||!runConfig||!started||plan.free||check!==plan.targets.length||elapsed<=0)return;
- closeAtlas();mode='done';hudTimer=0;clearKeys();
+ closeAtlas();mode='done';mixTraffic();hudTimer=0;clearKeys();
  if(audio){
   master.gain.setTargetAtTime(0,audio.currentTime+.62,.07);
   clearTimeout(idleTimer);idleTimer=setTimeout(()=>{if(mode==='done')audio.suspend().catch(()=>{})},1100)
  }
  showFinish()
 }
-$('keys').onclick=$('pause').onclick=controls;$('start').onclick=begin;$('info').onclick=info;$('home').onclick=garageMode;
+$('keys').onclick=$('rideKeys').onclick=showKeys;$('pause').onclick=controls;$('start').onclick=begin;$('info').onclick=info;$('home').onclick=garageMode;
 window.addEventListener('keydown',e=>{
  let k=e.code;
  if(e.isComposing||e.keyCode===229)return;
@@ -176,11 +179,12 @@ window.addEventListener('keydown',e=>{
  }
  if(e.target.tagName==='SELECT')return;
  if(e.target.tagName==='INPUT'&&k!=='Escape'&&k!=='Enter')return;
- if(e.metaKey||e.altKey||e.ctrlKey||!['Space','ShiftLeft','ShiftRight','KeyW','KeyA','KeyS','KeyD','KeyQ','KeyE','KeyR','KeyM','KeyH','KeyP','KeyB','KeyN','KeyT','KeyL','KeyV','KeyX','ArrowUp','ArrowDown','ArrowLeft','ArrowRight','Enter','Escape'].includes(k))return;
+ if(e.metaKey||e.altKey||e.ctrlKey||!['Space','ShiftLeft','ShiftRight','KeyW','KeyA','KeyS','KeyD','KeyQ','KeyE','KeyR','KeyM','KeyH','KeyP','KeyB','KeyN','KeyT','KeyL','KeyV','KeyX','KeyC','KeyG','KeyK','ArrowUp','ArrowDown','ArrowLeft','ArrowRight','Enter','Escape'].includes(k))return;
  if(e.target.tagName==='BUTTON'&&['Enter','Space'].includes(k)&&mode!=='ride')return;
  e.preventDefault();
  if(e.repeat)return;
- if(!$('modal').hidden){if(k==='Escape')hideBox();else if(k==='Enter')$('accept').click();return}
+ if(!$('modal').hidden){if(k==='Escape'||(k==='KeyK'&&$('keyGuide')))hideBox();else if(k==='Enter')$('accept').click();return}
+ if(k==='KeyK'&&(mode==='ride'||mode==='garage')){showKeys();return}
  if(k==='KeyT'||k==='KeyN'){
   if(mode==='garage'){if(k==='KeyT')weatherPanel();else routePanel()}
   else if(mode==='ride')tell('路線與天氣已鎖定，請回到主畫面調整',1.65);
@@ -197,6 +201,8 @@ window.addEventListener('keydown',e=>{
   if(k==='ArrowRight'||k==='KeyD')choose(selected+1);
   if(k==='ArrowLeft'||k==='KeyA')choose(selected-1)
  }else if(mode==='ride'){
+  if(k==='KeyC'){p.standing=!p.standing;tell(p.standing?'站立騎乘':'坐姿騎乘',.9);return}
+  if(k==='KeyG'){automatic=!automatic;tell(automatic?'自動換檔':'手排　空白鍵 + ↑ / ↓ 換檔',1.45);return}
   if(steeringKeys.has(k)){recordSteering(e,true);return}
   keys[k]=true;
   if(k==='Escape')controls();
@@ -250,7 +256,7 @@ function tick(time){
    rememberRide();if(started&&!plan.free)elapsed+=step;
    simulate(step);recordTrip();easeMapHeading(step);accum-=step
   }
-  trailTraffic.update(h);animateSpray(h);view(h,rideSample(accum/step));forecastFrame(h);
+  trailTraffic.update();animateSpray(h);view(h,rideSample(accum/step));forecastFrame(h);
   const motor=rideMotorFrame();
   plume.ride(h,motor);showBoundary();soundTick(motor);hud(h);applyCoat(model,record.coat);reflectTrail(time);reflectBars(time);renderRide(h)
  }
