@@ -5,7 +5,7 @@ const {readFileSync}=require('node:fs');
 
 function observe(){
  window.readRide=()=>({
-  mode,elapsed,check,rescues,assisted:record.assisted,auto:!!p.pilot,neutral:p.neutral,stalled:p.stalled,stand:p.stand,clutch:p.clutch,trip:trip.metres,x:p.x,z:p.z,v:p.v,gear:p.gear,leg:p.leg,
+  mode,elapsed,check,rescues,assisted:record.assisted,auto:!!p.pilot,recovering:!!p.recovery,neutral:p.neutral,stalled:p.stalled,stand:p.stand,clutch:p.clutch,trip:trip.metres,x:p.x,z:p.z,v:p.v,gear:p.gear,leg:p.leg,
   signal:p.signal,signalAge:p.signalAge,view:firstView,brake:p.braking,
   lift:p.lift,rpm:p.rpm,traffic:trailTraffic.riders.map(r=>r.d),
   feet:model.rider.legs.map(l=>l.boot.position.toArray()),risk:p.risk
@@ -188,6 +188,11 @@ function observe(){
   assert.ok(park.rockBeds>10&&park.roots>50&&park.vansAndBikes>=55);
   assert.deepEqual(park.blocked,[]);
   const state=()=>page.evaluate(()=>readRide()),k=page.keyboard;
+  const setHidden=hidden=>page.evaluate(value=>{
+   if(value)Object.defineProperty(document,'hidden',{configurable:true,value:true});
+   else delete document.hidden;
+   document.dispatchEvent(new Event('visibilitychange'))
+  },hidden);
   const still=await state();
   assert.ok(Math.abs(still.z+17.77)<.2&&still.traffic.length===18);
   const drag=async(x,y,x2,y2)=>{
@@ -215,9 +220,15 @@ function observe(){
   console.log('Traffic stereo RMS / firing Hz',[near,away,reverse,loud,cut].map(f=>f.map(v=>+v.toFixed(4))));
   assert.ok(near[1]>.001&&near[1]>near[0]*3&&reverse[0]>reverse[1]*3&&near[1]>away[1]*3);
   assert.ok(loud[1]>near[1]&&loud[1]>cut[1]&&loud[2]>cut[2]);
+  await k.down('w');
+  const beforeBlur=await state();
+  await page.evaluate(()=>window.dispatchEvent(new Event('blur')));
+  assert.equal((await state()).mode,'ride');assert.ok(await page.evaluate(()=>cleanInput()));
+  await k.up('w');await page.waitForFunction(t=>readRide().elapsed>t,beforeBlur.elapsed);
   await page.click('#rideKeys');await page.waitForSelector('#keyGuide');
   assert.equal((await state()).mode,'pause');
   const paused=await state();assert.equal(await page.evaluate(()=>audible()),0);
+  await setHidden(true);await setHidden(false);
   assert.equal(await page.locator('.keyCap').count(),104);
   await page.click('[data-key="Space"]');
   assert.match(await page.innerText('#keyTip'),/離合/);
@@ -302,8 +313,20 @@ function observe(){
   await page.waitForFunction(()=>readRide().trip>3);
   await k.press('p');assert.ok((await state()).auto);
   assert.equal(await page.innerText('#pilot'),'自動駕駛 U');
+  await k.press('r');
+  const lifting=await state();
+  assert.ok(lifting.auto&&lifting.recovering&&lifting.assisted);
+  await setHidden(true);
+  await page.waitForFunction(()=>!readRide().recovering&&readRide().v>.5,null,{polling:100,timeout:20000});
+  const resumed=await state();
+  assert.ok(resumed.auto&&!resumed.neutral&&resumed.assisted&&resumed.elapsed>lifting.elapsed+6);
+  assert.ok(resumed.trip>lifting.trip);assert.notDeepEqual(resumed.traffic,lifting.traffic);
+  await setHidden(false);
+  await page.waitForFunction(t=>readRide().elapsed>t,resumed.elapsed);
+  assert.equal(await page.getAttribute('#pilot','aria-pressed'),'true');
+  console.log('Passed window blur, explicit pause, background rescue and automatic restart');
   await k.press('u');assert.ok(!(await state()).auto&&(await state()).assisted);
-  await k.press('r');assert.ok((await state()).assisted);
+  await k.press('r');assert.ok((await state()).assisted&&!(await state()).auto);
   await page.evaluate(()=>mockResult());
   assert.match(await page.innerText('#rankResult'),/不列入排名/);
   await page.click('#finishRanks');await page.waitForSelector('#board .rankEmpty');

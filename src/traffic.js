@@ -59,9 +59,11 @@ const trailTraffic=(()=>{
     if(d<best){best=d;route=line;node=n}
    }
   }else node=closestRoute(p.x,p.z);
-  const q=routePoint(route,node.metres);
-  if(hypot(q.x-p.x,q.z-p.z)>max(5,width(q.s)+1.2))return null;
-  const r=rider(0,route,node.metres);
+  const r=driverAt(route,node.metres),q=r.point;
+  return hypot(q.x-p.x,q.z-p.z)>max(5,width(q.s)+1.2)?null:r
+ }
+ function driverAt(route,metres){
+  const r=rider(0,route,metres),q=r.point;
   return Object.assign(r,{pilot:true,bike:b,gear:p.gear,rpm:max(b.idle,p.rpm),pace:1,
    x:p.x,z:p.z,speed:p.v,throttle:p.throttle,stand:p.stand,lean:p.lean,
    side:-(p.x-q.x)*q.fz+(p.z-q.z)*q.fx})
@@ -336,5 +338,5 @@ const trailTraffic=(()=>{
    r.rig.pose(r,flying?1-smooth(125,180,sqrt(r.range)):1-smooth(57,78,sqrt(r.range)))
   }
  }
- return {startRide,clear,move,update,contact,advance,driver,lineup,pool,riders,yieldToHorn,routePoint,readLine,motor}
+ return {startRide,clear,move,update,contact,advance,driver,driverAt,lineup,pool,riders,yieldToHorn,routePoint,readLine,motor}
 })();

@@ -106,25 +106,29 @@ function fallPose(p,roll){
 const recoverySeconds=7;
 function rescue(automatic=false){
  if(p.recovery||(!automatic&&(p.fall||p.backTime)))return;
- const from=p;
- let node=plan.free?nearest(p.x,p.z):(p.lastOnLine||p.nav||closestRoute(p.x,p.z));
- // 不把滑行、離線或下一個未過的關卡當成前進捷徑。
- if(!plan.free){
-  const limit=min(node.metres,(plan.targets[check]?.metres??plan.len)-5);
-  for(let i=plan.nodes.length-1;i>=0;i--){
-   const q=plan.nodes[i];if(q.metres>max(0,limit))continue;
+ const from=p,route=from.pilot?.course||plan;
+ let node;
+ if(route.free)node=nearest(p.x,p.z);
+ else{
+  // 自駕沿原路線回退，避免在交會處換線。計時路線仍須停在下一關之前。
+  const progress=from.pilot?.d??(p.lastOnLine||p.nav||closestRoute(p.x,p.z)).metres;
+  const limit=plan.free?progress:min(progress,(plan.targets[check]?.metres??plan.len)-5);
+  for(let i=route.nodes.length-1;i>=0;i--){
+   const q=route.nodes[i];if(q.metres>max(0,limit))continue;
    node=q;
    if(!logs.some(o=>o.type===2&&abs(q.s-o.s)<2.7))break
   }
  }
- const facing=plan.free?p.heading:node.heading;
+ const facing=route.free?p.heading:node.heading;
  let safe=node.s;
- if(plan.free)for(const o of logs)if(o.type===2&&abs(safe-o.s)<2.4)safe=o.s+(cos(facing-spawnAt(safe).heading)<0?3.5:-3.5);
+ if(route.free)for(const o of logs)if(o.type===2&&abs(safe-o.s)<2.4)safe=o.s+(cos(facing-spawnAt(safe).heading)<0?3.5:-3.5);
  clearKeys();clearSpray();rescues++;started=true;
  const reset=camReset;
  resetState(safe);
  if(cos(facing-p.heading)<0){p.heading=delta(p.heading+PI);contactRide(0,true)}
  camReset=reset;
+ // 以落地點與靜止車速重建自駕，吊運期間由 recoveryStep 控制車身。
+ if(from.pilot)p.pilot=trailTraffic.driverAt(route,node.metres);
  p.recovery={age:0,x:p.x,z:p.z,heading:p.heading,front:p.front,rear:p.rear,base:p.height,pitch:p.pitch,
   from:{crash:from.crash,x:from.x,z:from.z,heading:from.heading,height:from.height,front:from.front,rear:from.rear,
    lean:from.downed?1.32:from.lean,pitch:from.downed?2.55:from.pitch+from.lift,
@@ -154,6 +158,7 @@ function recoveryStep(h){
  }
  if(t>=recoverySeconds-1e-8){
   p.recovery=null;contactRide(0,true);clearKeys();
-  tell('救援完成　空白鍵 + ↑ 入一檔',2)
+  if(p.pilot){p.neutral=false;tell('救援完成　繼續自動駕駛',2)}
+  else tell('救援完成　空白鍵 + ↑ 入一檔',2)
  }
 }

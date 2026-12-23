@@ -240,12 +240,26 @@ window.addEventListener('keyup',e=>{
  if(mode==='ride'&&steeringKeys.has(e.code))recordSteering(e,false);
  else delete keys[e.code]
 });
-function loseFocus(){stopHornDemo();clearKeys();if(testTime>=0)stopListening();if(!$('air').hidden)releaseAirMouse();if(mode==='fly')stopFlightMotion();if(mode==='ride'&&started)controls()}
+function loseFocus(){stopHornDemo();clearKeys();if(testTime>=0)stopListening();if(!$('air').hidden)releaseAirMouse();if(mode==='fly')stopFlightMotion()}
 window.addEventListener('blur',loseFocus);
-let hiddenAt=0;
+let hiddenAt=0,rideTimer=null;
+// 背景分頁可能停止繪圖。沿用同一個物理時鐘，限制休眠後單次補算的時間。
+function backgroundRide(){
+ if(mode==='ride'){
+  const now=performance.now(),h=clamp((now-last)/1000,0,1.25);
+  last=now;advanceRide(h,now);soundTick(rideMotorFrame())
+ }
+ if(!document.hidden||mode!=='ride'){
+  clearInterval(rideTimer);rideTimer=null
+ }
+}
 document.addEventListener('visibilitychange',()=>{
- if(document.hidden){hiddenAt=performance.now();loseFocus()}
- else if(mode==='countdown'&&nextBeat)nextBeat+=performance.now()-hiddenAt;
+ if(document.hidden){
+  hiddenAt=performance.now();loseFocus();
+  if(mode==='ride'&&rideTimer===null)rideTimer=setInterval(backgroundRide,250)
+ }else if(rideTimer!==null){
+  backgroundRide();camReset=true;hudTimer=0
+ }else if(mode==='countdown'&&nextBeat)nextBeat+=performance.now()-hiddenAt;
  if(mode==='garage'){
   if(audio)updateAudioMix();else wakeGarage()
  }
@@ -255,10 +269,20 @@ $('loader').hidden=true;
 wakeGarage();
 requestAnimationFrame(()=>prepareField());
 let last=performance.now(),lastAz=NaN,lastChoice=-1;
+function advanceRide(h,time){
+ accum+=h;
+ while(accum+1e-10>=step&&mode==='ride'){
+  readSteering(time-(accum-step*.5)*1000);
+  rememberRide();if(started&&!plan.free)elapsed+=step;
+  simulate(step);recordTrip();easeMapHeading(step);accum-=step
+ }
+ trailTraffic.update();animateSpray(h)
+}
 function tick(time){
+ if(rideTimer!==null){requestAnimationFrame(tick);return}
  if(!$('countdown').hidden&&mode!=='countdown'&&(mode!=='ride'||time>=nextBeat))$('countdown').hidden=true;
  updateFPS(time);
- const h=clamp((time-last)/1000,0,.125);last=time;
+ const h=clamp((time-last)/1000,0,.125);last=max(last,time);
  if(mode==='countdown')countStart(time);
  else if(mode==='fly'){lastChoice=-1;flyFrame(h,time)}
  else if(mode==='plan')animatePlanTurn(time);
@@ -271,14 +295,7 @@ function tick(time){
   }
  }else if(mode==='ride'){
   lastChoice=-1;
-
-  accum+=h;
-  while(accum+1e-10>=step&&mode==='ride'){
-   readSteering(time-(accum-step*.5)*1000);
-   rememberRide();if(started&&!plan.free)elapsed+=step;
-   simulate(step);recordTrip();easeMapHeading(step);accum-=step
-  }
-  trailTraffic.update();animateSpray(h);view(h,rideSample(accum/step));forecastFrame(h);
+  advanceRide(h,time);view(h,rideSample(accum/step));forecastFrame(h);
   const motor=rideMotorFrame();
   plume.ride(h,motor);showBoundary();soundTick(motor);hud(h);applyCoat(model,record.coat);reflectTrail(time);reflectBars(time);renderRide(h)
  }

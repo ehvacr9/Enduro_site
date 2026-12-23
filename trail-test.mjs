@@ -402,6 +402,20 @@ source.push(`
  setup(1,launchS);t.startRide();togglePilot();
  for(let i=0;i<480;i++)simulate(step);
  assert.ok(p.pilot&&p.v>1&&p.pilot.d>5&&record.assisted);
+ function rescuePilot(){
+  const previous=p.pilot,gate=check,total=rescues;
+  rescue();rescue();
+  assert.ok(p.recovery&&p.pilot&&p.pilot!==previous&&record.assisted);
+  assert.ok(p.pilot.course===previous.course&&p.pilot.d<=previous.d&&p.pilot.speed===0);
+  const landing=p.pilot.d;
+  for(let i=0;i<839;i++)simulate(step);
+  assert.ok(p.recovery&&p.pilot.d===landing&&p.neutral&&rescues===total+1);
+  simulate(step);
+  assert.ok(!p.recovery&&!p.neutral&&p.gear===1&&p.v===0&&check===gate);
+  for(let i=0;i<240;i++)simulate(step);
+  assert.ok(p.pilot.d>landing+1&&p.v>1&&record.assisted)
+ }
+ rescuePilot();
  togglePilot();assert.ok(!p.pilot);resetState(launchS);
  elapsed=1200;check=plan.targets.length;assert.equal(standings.finish(),undefined);
  assert.equal(store.size,0);
@@ -448,8 +462,12 @@ source.push(`
  setup(0,launchS);started=false;record.assisted=true;rescue();
  assert.ok(started&&record.assisted&&p.recovery&&rescues===count+1);
  for(let i=0;i<840;i++)simulate(step);
- assert.ok(p.neutral&&!p.recovery&&record.assisted);
+ assert.ok(p.neutral&&!p.recovery&&!p.pilot&&record.assisted);
  plan=trails.at(-1);check=0;assert.equal(standings.finish(),undefined);
+ // 自由探索從竹林支線出發，救援後沿同一環線繼續。
+ setup(1,span(1,.45));togglePilot();assert.equal(p.pilot.course,trails[2]);
+ rescuePilot();
+ console.log('Passed timed and free ride autopilot rescue, manual recovery and ranking exclusion');
  console.log('Passed yielding, grade, turn, obstacle, autopilot, eligibility, slip and timed recovery checks')
 
 `);

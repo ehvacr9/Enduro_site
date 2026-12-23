@@ -95,7 +95,8 @@ node build.mjs
 
 - `pilot.js` 共用 `traffic.js` 的路線預讀和換檔。騎乘接管狀態放在 `p.pilot`，取消排名則記在 `record.assisted`，只有新一趟出發才清除。自駕使用導引線跟隨，仍更新地形接觸、聲音與檢查點。
 - `standings.js` 在起跑後立即非同步取憑證。`navigation.js` 在各關卡記下分段時間。啟用自駕會撤銷憑證，完騎也再次檢查資格。排行榜由獨立的 [Worker 和 D1](../leaderboard/README.md) 提供，GitHub Pages 只發布遊戲前端。
-- `recovery.js` 以 120 Hz 更新滑行、觸地與救援。修改時長時同步核對服務端的救援時間下限、鍵盤提示與測試。用 `node trail-test.mjs` 對照失衡、前滑與後滑，再用 `node ride-test.cjs` 核對第一人稱及榜單。
+- `main.js` 在視窗失焦時釋放操作鍵。騎乘分頁隱藏時，計時器接替繪圖迴圈呼叫 `advanceRide`，兩者共用同一個時鐘。單次背景補算上限為 1.25 秒，避免電腦喚醒時一次模擬整段休眠時間。
+- `recovery.js` 以 120 Hz 更新滑行、觸地與救援。按 R 時依 `p.pilot` 判斷是否延續自駕，在落地點重建原路線的行駛狀態。`record.assisted` 只用於排名。修改時長時同步核對服務端的救援時間下限、鍵盤提示與測試。用 `node trail-test.mjs` 對照失衡、前滑與後滑，再用 `node ride-test.cjs` 核對第一人稱及榜單。
 
 ### 視角、車流與失衡測試
 
