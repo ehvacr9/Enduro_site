@@ -31,25 +31,38 @@ function discHorn(ctx,output,profile,volume=.30){
  }
 }
 let hornDemo=null,hornTimer;
+const hornListen=$('hornListen');
 function stopHornDemo(){
  if(!hornDemo)return;
  clearTimeout(hornTimer);
  hornDemo();hornDemo=null;
+ poseHorn(models[selected].instruments.horn,0);lastChoice=-1;
+ playback(hornListen,false);
  $('hornDemo')?.setAttribute('aria-pressed','false');
  soundSet()
 }
-function playHornDemo(){
- if(muted||mode!=='garage')return;
- stopHornDemo();
- if(testTime>=0)stopListening();
+function playHornDemo(fromBar=false){
+ if(mode!=='garage')return;
+ if(hornDemo){stopHornDemo();return}
+ if(fromBar)muted=false;
+ if(muted)return;
+ leaveGaragePreview();
  startAudio();
  if(muted||!audio)return;
- // Preview directly at listening-guide level while the engine bus stays muted.
+ // 主畫面與規格頁共用騎乘音色。規格頁維持原本的短鳴，主畫面預留手動停止時間。
+ const duration=fromBar?1200:450;
  clearTimeout(idleTimer);
  hornDemo=discHorn(audio,audio.destination,hornProfile(b.code),.095);
- $('hornDemo').setAttribute('aria-pressed','true');
- hornTimer=setTimeout(stopHornDemo,450)
+ poseHorn(models[selected].instruments.horn,1);lastChoice=-1;
+ hornListen.style.setProperty('--duration',duration+'ms');
+ playback(hornListen,true,'停止');
+ if($('hornDemo')){
+  $('hornDemo').setAttribute('aria-pressed','true');
+  $('hornDemo').textContent='停止喇叭'
+ }
+ hornTimer=setTimeout(stopHornDemo,duration)
 }
+hornListen.onclick=()=>playHornDemo(true);
 function hornControls(code){
  const profile=hornProfile(code);
  return '<div class="hornDemo"><button id="hornDemo" aria-pressed="false"'+(muted?' disabled':'')+'>'+
@@ -70,6 +83,7 @@ function animateHorn(horn,h){
 }
 function labelHorn(){
  const sound=hornProfile(b.code);
+ hornListen.title=hornListen.dataset.hint='聽喇叭 · '+b.name+' · '+sound.hz+' Hz · '+(sound.code?sound.tag+' · 合成音':'模擬加裝 S70');
  hornButton.title=b.name+' · '+sound.hz+' Hz · '+(sound.code?sound.tag+' · 合成音':'模擬加裝 S70')+'　按住鳴笛 (C)';
  hornButton.setAttribute('aria-label',b.name+' 按住鳴笛，'+sound.hz+' 赫茲')
 }

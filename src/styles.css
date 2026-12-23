@@ -535,9 +535,6 @@ body:is([data-sky=rain],[data-sky=night]) #tools button{background-color:#142429
 #hornDemo:disabled{color:#9cacaa}
 #hornDemo:enabled:hover,#hornDemo[aria-pressed=true]{color:var(--ink);background:#ffbe8d}
 #bikeReport .hornDemo a{margin:0 0 0 auto;color:#8ae6d2}
-#listenRPM{font-variant-numeric:tabular-nums}
-#audition:has(#listenRPM){overflow:hidden;position:relative}
-#audition:has(#listenRPM)::after{content:"";position:absolute;height:2px;bottom:0;left:0;width:var(--pct);background:#83f0cd}
 .dialog:has(#bikeReport){width:min(94vw,626px);padding:18px 23px}
 .dialog:has(#bikeReport) #heading{font-size:22px}
 #bikeReport .dynoPicker{margin:7px auto}
@@ -590,26 +587,28 @@ body:is([data-sky=rain],[data-sky=night]) #tools button{background-color:#142429
 #routeSelect{grid-area:route;justify-self:start;text-align:left}
 #spin{grid-area:hint;justify-self:center;display:flex;align-items:center;gap:8px;font-size:13px;font-weight:800;letter-spacing:1.2px;text-shadow:0 1px 4px #f6e4ca;white-space:nowrap}
 #spin svg{width:24px;height:24px}
-#menu.inSeat #spin,#menu:has(#listenRPM) #spin{display:none}
+#menu.inSeat #spin,#menu:has(#listenRPM,#hornListen[aria-pressed=true]) #spin{display:none}
 @media(max-width:1600px){#spin{display:none}}
 #wash{position:absolute;bottom:calc(100% + 6px);right:0;padding:6px 10px;color:var(--milk)}
 #soundTools{grid-area:actions;display:flex;align-items:center;justify-content:end;gap:6px}
 #soundTools button{height:46px;background:#112022ed;color:#a7f5d9;border:1px solid #ffedce40;padding:0 12px;gap:6px;font-weight:700;font-size:14px;box-shadow:0 3px 12px #19241526}
 #soundTools button:hover{background:#234542}
-#soundTools :is(#audition,#tourExit){color:var(--milk)}
-#soundTools :is(#audition,#tourExit) svg{color:#ff995f}
-#soundTools .active,#cockpit[aria-pressed=true]{background:#14423e;color:#abffe9;border-color:#a7f5d98a}
-#soundTools .active{position:relative;overflow:hidden}
-#soundTools .active::after{content:"";position:absolute;bottom:0;left:0;height:2px;width:100%;background:#83f0cd;transform-origin:left;transform:scaleX(var(--progress,0))}
+#soundTools .playback{color:#fff;position:relative;overflow:hidden}
+#soundTools .playback svg{color:#ff995f}
+#soundTools .playback[aria-pressed=true]{border-color:#ff995fc2}
+#soundTools .playback[aria-pressed=true]::after{content:"";position:absolute;bottom:0;left:0;height:2px;width:100%;background:#ff995f;transform-origin:left;transform:scaleX(var(--progress,0))}
+#hornListen[aria-pressed=true]{letter-spacing:.33em}
+#hornListen[aria-pressed=true]::after{animation:hornTime var(--duration) linear forwards}
+@keyframes hornTime{from{transform:scaleX(0)}to{transform:scaleX(1)}}
+#cockpit[aria-pressed=true]{background:#14423e;color:#abffe9;border-color:#a7f5d98a}
 #soundTools svg{width:1.14em;height:1.14em}
 .icon-play,.icon-stop{fill:currentColor;stroke-width:1}
 .icon-pause{stroke-width:3.8}
-#soundTools #tourExit{padding:0 8px}
-@media(max-width:1150px){
+@media(max-width:1230px){
  #soundTools{gap:4px}
  #soundTools button{height:39px;padding:0 8px;gap:4px;font-size:12px}
 }
-@media(max-width:940px){
+@media(max-width:1090px){
  #garageBar{grid-template-areas:"route hint clean" "actions actions actions";gap:5px}
  #routeSelect{height:32px;padding:3px 8px;gap:4px}
  #routeSelect small{display:none}
@@ -628,14 +627,28 @@ body:is([data-sky=rain],[data-sky=night]) #tools button{background-color:#142429
 @media(max-height:665px) and (orientation:landscape){
  #garageBar{bottom:calc(var(--tray) + 9px)}
 }
-@media(max-width:415px),(max-height:480px) and (max-width:680px){
+@media(max-width:430px),(orientation:landscape) and (max-width:765px){
  #garageBar{gap:4px}
  #soundTools{gap:3px}
- #soundTools button,#soundTools #tourExit{font-size:11px;padding-inline:4px;gap:3px}
+ #soundTools button{font-size:11px;padding-inline:4px;gap:3px}
  #soundTools #listenRPM{font-size:10px;letter-spacing:0}
  #routeSelect{padding:3px 5px}
  #routeLabel{font-size:11px;letter-spacing:0}
  #garageBar:has(#wash:not([hidden])) #routeSelect>svg{display:none}
+}
+@media(max-width:380px),(orientation:landscape) and (max-width:700px){
+ #soundTools button{padding-inline:2px;gap:2px}
+ #soundTools svg{width:12px}
+ #listenStep,#listenUnit{display:none}
+}
+@media(max-width:350px) and (orientation:portrait){
+ #brand .eyebrow{visibility:hidden}
+ #tools{top:5px}
+ #soundTools button{font-size:10px}
+}
+@media(max-width:600px) and (orientation:landscape){
+ #soundTools{flex-wrap:wrap}
+ #soundTools button{min-width:max-content;height:29px}
 }
 @media(max-width:560px){
  #course{top:102px;min-width:152px;max-width:53vw;padding:5px 6px}

@@ -6,6 +6,11 @@ const {readFileSync}=require('node:fs');
 function trackSignals(){
  const play=AudioBufferSourceNode.prototype.start,draw=updateBeam;
  window.clicks=[];window.samples=[];
+ window.addEventListener('keydown',event=>{
+  if(event.code==='Comma'&&!event.repeat&&mode==='ride'){
+   window.atKeydown={played:clicks.slice(),state:audio.state}
+  }
+ });
  AudioBufferSourceNode.prototype.start=function(...args){
   const sound=[...signalSamples].find(([,buffer])=>buffer===this.buffer)?.[0];
   if(sound)clicks.push(sound);
@@ -25,6 +30,7 @@ function trackSignals(){
   samples.push(frame)
  };
  window.simulateDistance=metres=>{p.signalOrigin=trip.metres-metres};
+ window.readySounds=()=>Array.from(signalSamples.keys());
  window.getSignal=()=>({age:p.signalAge,dir:model.tail.active,count:clicks.length,muted})
 }
 
@@ -47,7 +53,9 @@ function trackSignals(){
   };
   const key=page.keyboard;
   await start();
+  assert.deepEqual(await page.evaluate(()=>readySounds()),['honda/select','honda/cancel','honda/on','honda/off']);
   await key.down(',');await key.down(',');await key.up(',');
+  assert.deepEqual(await page.evaluate(()=>window.atKeydown),{played:['honda/select','honda/on'],state:'running'});
   await page.waitForFunction(()=>clicks.length>=4);
   assert.deepEqual(await page.evaluate(()=>clicks.slice(0,4)),['honda/select','honda/on','honda/off','honda/on']);
   await key.press('Escape');await page.waitForSelector('#pauseHome');

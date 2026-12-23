@@ -233,22 +233,26 @@ function timberArt(){
 // 合併的草葉使用頂點屬性保存根部，車輪掃過後在短時間內回彈。
 let brushMaterial=flat.clone();
 let brushPath=Array.from({length:6},()=>new T.Vector3(999,999,0)),lastBend=-1;
+const wheelCenter=new T.Vector2(),wheelSpan=new T.Vector2();
 brushMaterial.onBeforeCompile=shader=>{
  canopyMaterial.onBeforeCompile(shader);
  shader.uniforms.wheelTrail={value:brushPath};
- shader.vertexShader='uniform vec3 wheelTrail[6];attribute float bladeFlex;\n'+shader.vertexShader.replace('#include <begin_vertex>',`
+ shader.uniforms.wheelCenter={value:wheelCenter};shader.uniforms.wheelSpan={value:wheelSpan};
+ shader.vertexShader='uniform vec2 wheelCenter,wheelSpan;uniform vec3 wheelTrail[6];attribute float bladeFlex;\n'+shader.vertexShader.replace('#include <begin_vertex>',`
  #include <begin_vertex>
- vec2 spread=vec2(0.);
- for(int i=0;i<6;i++){
-  vec2 q=position.xz-wheelTrail[i].xy;
-  if(dot(q,q)>1.7424) continue;
-  float d=length(q);
-  float gain=(1.-smoothstep(.12,1.32,d))*wheelTrail[i].z;
-  spread+=q/max(.2,d)*gain;
+ if(bladeFlex>0.&&all(lessThan(abs(position.xz-wheelCenter),wheelSpan))){
+  vec2 spread=vec2(0.);
+  for(int i=0;i<6;i++){
+   vec2 q=position.xz-wheelTrail[i].xy;
+   if(dot(q,q)>1.7424) continue;
+   float d=length(q);
+   float gain=(1.-smoothstep(.12,1.32,d))*wheelTrail[i].z;
+   spread+=q/max(.2,d)*gain;
+  }
+  float force=length(spread);
+  transformed.xz+=bladeFlex*1.35*.71*spread/max(1.,force);
+  transformed.y-=bladeFlex*1.35*.59*min(1.,force);
  }
- float force=min(1.,length(spread));
- transformed.xz+=bladeFlex*1.35*.71*spread/max(1.,length(spread));
- transformed.y-=bladeFlex*1.35*.59*force;
  `)
 };
 function bendBrush(){
@@ -258,7 +262,17 @@ function bendBrush(){
   lastBend=now
  }
  brushPath[0].set(p.x+.61*sin(p.heading),p.z-.61*cos(p.heading),1);
- for(let i=1;i<6;i++)brushPath[i].z=.58*(1-i/6);
+ // 超出最近六次輪跡的包圍盒就略過彎折計算。
+ const front=brushPath[0];
+ wheelCenter.set(front.x,front.y);wheelSpan.set(0,0);
+ for(let i=1;i<6;i++){
+  const w=brushPath[i];
+  if(!w.z)w.copy(front);
+  w.z=.58*(1-i/6);
+  wheelSpan.x=max(wheelSpan.x,abs(w.x-front.x));
+  wheelSpan.y=max(wheelSpan.y,abs(w.y-front.y))
+ }
+ wheelSpan.addScalar(1.32);
 }
 function softMesh(batch){
  let o=batch.finish(brushMaterial);if(!o)return;
@@ -305,30 +319,62 @@ function horizon(sky){
   let o=ring.finish(new T.MeshBasicMaterial({side:T.DoubleSide,fog:false}));chunks.pop();sky.add(o)
  }
 }
-const ripple={value:0},mirror=new T.PerspectiveCamera(),reflection=new T.WebGLRenderTarget(512,288,{depthBuffer:true}),
- projection={value:new T.Matrix4()},reflectFactor={value:0},clipWater=new T.Plane(V(0,1,0),0);
+const ripple={value:0},mirror=new T.PerspectiveCamera(),reflection=new T.WebGLRenderTarget(384,216,{depthBuffer:true}),
+ projection={value:new T.Matrix4()},reflectFactor={value:0},clipWater=new T.Plane(),waterPlane=new T.Vector4(),
+ waterFrustum=new T.Frustum(),waterView=new T.Matrix4(),mirrorLook=V(),skyHome=V();
 let reflectedPool=null,waterStamp=-Infinity;
-function reflectTrail(now=performance.now()){
- let closest=100,body;
- for(let w of pools)if(abs(w[0]-p.s)<closest){closest=abs(w[0]-p.s);body=w}
+function visiblePool(){
+ let closest=29,body=null;
+ for(let i=0;i<pools.length;i++){
+  const w=pools[i],distance=abs(w[0]-p.s);
+  if(distance>=closest)continue;
+  if(!body){
+   camera.updateMatrixWorld();
+   waterFrustum.setFromProjectionMatrix(waterView.multiplyMatrices(camera.projectionMatrix,camera.matrixWorldInverse))
+  }
+  if(!waterFrustum.intersectsObject(pondGroup.children[i]))continue;
+  closest=distance;body=w
+ }
  reflectFactor.value=1-smooth(16,29,closest);
- if(!reflectFactor.value){reflectedPool=null;return}
- let y=at(body[0]).y+.008+wx.level*.152;
- let eye=camera.position.clone(),look=camera.getWorldDirection(V()),up=V(0,1,0).applyQuaternion(camera.quaternion);
- if(eye.y<=y+.07){reflectFactor.value=0;reflectedPool=null;return}
- // 反射貼圖與投影矩陣一起更新，波紋仍每幀計算。
- if(mode==='ride'&&body===reflectedPool&&now-waterStamp<(rideScale<.75?83:50))return;
- reflectedPool=body;waterStamp=now;
- eye.y=2*y-eye.y;look.y*=-1;up.y*=-1;
- mirror.position.copy(eye);mirror.up.copy(up);mirror.lookAt(eye.clone().add(look));
- mirror.projectionMatrix.copy(camera.projectionMatrix);mirror.updateMatrixWorld();
+ return body
+}
+function reflectTrail(now,preload=false){
+ const body=visiblePool();
+ if(!body&&!preload){reflectedPool=null;return}
+ // 起點附近沒有水面時，以相機下方的平面預繪一次，避免首次靠近水坑才建立繪圖資源。
+ let y=body?at(body[0]).y+.008+wx.level*.152:camera.position.y-1.5;
+ if(camera.position.y<=y+.07){
+  reflectFactor.value=0;reflectedPool=null;
+  if(!preload)return;
+  y=camera.position.y-1.5
+ }
+ if(!preload&&body===reflectedPool&&now-waterStamp<(rideScale<.75?100:66))return;
+ const eye=mirror.position.copy(camera.position);
+ eye.y=2*y-eye.y;
+ camera.getWorldDirection(mirrorLook);mirrorLook.y*=-1;
+ mirror.up.set(0,1,0).applyQuaternion(camera.quaternion);mirror.up.y*=-1;
+ mirror.lookAt(mirrorLook.add(eye));mirror.updateMatrixWorld();
+ // 將水面設為倒影相機的斜近裁切面。只改投影矩陣的深度列，
+ // 避免開關全域 clippingPlanes 使整片林道重新編譯另一套材質。
+ mirror.projectionMatrix.copy(camera.projectionMatrix);
+ clipWater.setComponents(0,1,0,-y+.015).applyMatrix4(mirror.matrixWorldInverse);
+ const n=clipWater.normal,c=waterPlane.set(n.x,n.y,n.z,clipWater.constant),a=mirror.projectionMatrix.elements;
+ const dot=(abs(c.x)+c.x*a[8])/a[0]+(abs(c.y)+c.y*a[9])/a[5]-c.z+c.w*(1+a[10])/a[14];
+ if(dot<.0001){reflectFactor.value=0;reflectedPool=null;return}
+ c.multiplyScalar(2/dot);
+ a[2]=c.x;a[6]=c.y;a[10]=c.z+1;a[14]=c.w;
+ mirror.projectionMatrixInverse.copy(mirror.projectionMatrix).invert();
  projection.value.multiplyMatrices(mirror.projectionMatrix,mirror.matrixWorldInverse);
- clipWater.constant=-y+.015;
- const auto=renderer.shadowMap.autoUpdate;
- renderer.clippingPlanes=[clipWater];renderer.setRenderTarget(reflection);renderer.shadowMap.autoUpdate=false;
- liquid.visible=false;sky.position.copy(eye);
- renderer.render(world,mirror);
- sky.position.copy(camera.position);liquid.visible=true;renderer.shadowMap.autoUpdate=auto;renderer.setRenderTarget(null);renderer.clippingPlanes=[]
+ const auto=renderer.shadowMap.autoUpdate,target=renderer.getRenderTarget(),visible=liquid.visible;
+ skyHome.copy(sky.position);
+ try{
+  liquid.visible=false;sky.position.copy(eye);renderer.shadowMap.autoUpdate=false;
+  renderer.setRenderTarget(reflection);renderer.render(world,mirror);
+  reflectedPool=body;waterStamp=now
+ }finally{
+  renderer.setRenderTarget(target);renderer.shadowMap.autoUpdate=auto;
+  sky.position.copy(skyHome);liquid.visible=visible
+ }
 }
 function waterMat(){
  let m=new T.MeshPhongMaterial({vertexColors:true,shininess:40,side:T.DoubleSide,transparent:true,opacity:.95});
@@ -733,7 +779,7 @@ async function prepare(){
  await paintLoading(18,"建立全圖地表與林木");
  await buildAllRegions();
  await paintLoading(83,"架設電塔與路標");furniture();junctions();timberArt();fieldDetails();
- await paintLoading(86,"設定地面材質與天氣");world.traverse(o=>{if(o.isMesh&&o.parent!==world&&o.parent!==sky&&!o.material.transparent){o.castShadow=true;o.receiveShadow=true}});createGuide();shadeDirt();setSky();weatherAssets();
+ await paintLoading(86,"設定地面材質與天氣");world.traverse(o=>{if(o.isMesh&&o.parent!==world&&o.parent!==sky&&!o.material.transparent){o.castShadow=true;o.receiveShadow=true}});createGuide();shadeDirt();setSky();weatherAssets();prepareSpray();
  // Tile vertices already use world coordinates. No per-frame transform rebuild.
  for(const tile of chunks){
   if(tile.material===trailMat&&tile.geometry.attributes.position.count===65*65)tile.userData.fullIndex=tile.geometry.index;
@@ -744,24 +790,24 @@ async function prepare(){
 }
 // Keep all border vertices to avoid cracks where the near and far tiles meet.
 // Only the triangle index changes. Heights, normals and physics stay at full resolution.
-function distantTileIndex(){
+function distantTileIndex(stride){
  const n=65,edge=n-1,faces=[];
- for(let z=0;z<edge;z+=2)for(let x=0;x<edge;x+=2){
-  const a=z*n+x,b=a+2*n,c=b+2,d=a+2;
-  if(x&&z&&x+2<edge&&z+2<edge){
+ for(let z=0;z<edge;z+=stride)for(let x=0;x<edge;x+=stride){
+  const a=z*n+x,b=a+stride*n,c=b+stride,d=a+stride;
+  if(x&&z&&x+stride<edge&&z+stride<edge){
    faces.push(a,b,d,d,b,c);
    continue
   }
-  const center=a+n+1;
+  const center=(a+c)/2;
   function side(i,j,split){
-   if(split)faces.push(i,(i+j)/2,center,(i+j)/2,j,center);
-   else faces.push(i,j,center)
+   const count=split?stride:1,step=(j-i)/count;
+   for(let k=0;k<count;k++)faces.push(i+k*step,i+(k+1)*step,center)
   }
-  side(a,b,!x);side(b,c,z+2===edge);side(c,d,x+2===edge);side(d,a,!z)
+  side(a,b,!x);side(b,c,z+stride===edge);side(c,d,x+stride===edge);side(d,a,!z)
  }
  return new T.BufferAttribute(new Uint16Array(faces),1)
 }
-const distantIndex=distantTileIndex();
+const distantIndex=distantTileIndex(2),farIndex=distantTileIndex(4);
 // Cull entire cells before visiting their members. Each bound includes objects
 // crossing a cell edge, so tall trees and long structures stay visible.
 const cells=new Map(),lastCull=V(Infinity,0,0);
@@ -791,7 +837,7 @@ function cull(){
    const distance=q.center.distanceToSquared(camera.position);
    m.visible=distance<(q.radius+range)**2;
    if(m.visible&&m.userData.fullIndex){
-    const next=distance>(q.radius+quality.terrain)**2?distantIndex:m.userData.fullIndex;
+    const next=distance>(q.radius+56)**2?farIndex:distance>(q.radius+quality.terrain)**2?distantIndex:m.userData.fullIndex;
     if(m.geometry.index!==next)m.geometry.setIndex(next)
    }
   }

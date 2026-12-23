@@ -12,7 +12,7 @@ function garageChecks(){
   if(id){
    const kind=id.split('/')[1];
    const data=this.buffer.getChannelData(0);
-   const event={kind,dir:models[selected].tail.active,peak:Math.max(...data),ended:false};
+   const event={kind,running:this.context.state==='running',dir:models[selected].tail.active,peak:Math.max(...data),ended:false};
    this.addEventListener('ended',()=>event.ended=true);
    clicks.push(event)
   }
@@ -21,7 +21,7 @@ function garageChecks(){
  window.previewState=()=>({
   cockpit:[inspectZoom,benchView.fov,...benchView.position.toArray(),...benchView.quaternion.toArray()],
   dir:models[selected].tail.active,clicks:clicks.length,
-  selected,time:tour?.time,playing:tour?.playing,part:tour?.steps[tour.index].part,
+  selected,time:tour?.time,horn:!!hornDemo,part:tour?.steps[tour.index].part,
   angle:models[selected].pedals.arms[0].theta,preview:testTime,seat:cockpitView,
   view:[azimuth,studioElevation,focusZoom,...studio.position.toArray()],
   gear:testTime<0?0:buildDemo(b).tape[(Math.floor(testTime*120)+auditionOffset)*6+5]
@@ -150,16 +150,27 @@ function garageChecks(){
   const state=()=>page.evaluate(()=>previewState());
   const wait=part=>page.waitForFunction(p=>previewState().part===p,part);
   assert.equal(await page.evaluate(()=>checkFleet()),16);
+  const buttons=await page.locator('#soundTools .playback').evaluateAll(buttons=>buttons.map(btn=>[
+   btn.textContent,getComputedStyle(btn).color,getComputedStyle(btn.querySelector('.icon-play')).color
+  ]));
+  assert.deepEqual(buttons,['看避震','看燈號','聽喇叭','聽聲浪'].map(label=>[label,'rgb(255, 255, 255)','rgb(255, 153, 95)']));
+  await page.click('#hornListen');
+  assert.ok(await page.isVisible('#hornListen .icon-stop'));
+  await page.click('#hornListen');
+  assert.equal((await state()).horn,false);
+  await page.click('#hornListen');await page.waitForSelector('#hornListen .icon-play');
+  await page.click('#hornListen');await page.keyboard.press('Escape');
+  assert.equal((await state()).horn,false);
   console.log('16 bikes passed shifter, suspension, light sequence and reset checks');
   await page.mouse.move(315,280);await page.mouse.wheel(0,-180);
   await page.waitForFunction(()=>previewState().view[2]>1);
   const original=(await state()).view;
   await page.click('#suspensionOpen');await wait('fork');
   assert.deepEqual((await state()).view,original);
-  assert.ok(await page.isVisible('#suspensionOpen .icon-pause'));
+  assert.ok(await page.isVisible('#suspensionOpen .icon-stop'));
   await page.click('#suspensionOpen');
-  const paused=await state();assert.equal(paused.playing,false);
-  await page.waitForTimeout(240);assert.equal((await state()).time,paused.time);
+  assert.equal((await state()).part,undefined);
+  assert.ok(await page.isVisible('#suspensionOpen .icon-play'));
   await page.click('#suspensionOpen');await wait('shock');
   assert.deepEqual((await state()).view,original);
   await page.keyboard.press('Escape');assert.deepEqual((await state()).view,original);
@@ -181,11 +192,11 @@ function garageChecks(){
   const side=['select','on','off','on','off','on','cancel','off'];
   assert.deepEqual(events.map(x=>x.kind),side.concat(side));
   assert.deepEqual(events.map(x=>x.dir),[-1,-1,0,-1,0,-1,0,0,1,1,0,1,0,1,0,0]);
-  assert.ok(events.every(x=>x.peak>.1&&x.peak<1));
+  assert.ok(events.every(x=>x.peak>.1&&x.peak<1&&x.running));
   await page.keyboard.press('ArrowRight');
   await page.waitForFunction(()=>previewState().selected===1);
   assert.equal(await page.textContent('#lightsOpen'),'大燈');
-  await page.click('#tourExit');await page.keyboard.press('ArrowLeft');
+  await page.click('#lightsOpen');await page.keyboard.press('ArrowLeft');
   await page.click('#cockpit');
   await page.mouse.move(300,270);await page.mouse.wheel(0,-165);
   await page.waitForFunction(()=>previewState().cockpit[0]>1);
@@ -195,13 +206,16 @@ function garageChecks(){
    assert.ok(snap.seat);
    assert.deepEqual(snap.cockpit,seat)
   }
+  await page.click('#hornListen');await checkSeat();
+  assert.equal((await state()).horn,true);
   await page.click('#suspensionOpen');await wait('fork');await checkSeat();
+  assert.equal((await state()).horn,false);
   await page.waitForFunction(()=>previewState().time>.5);await checkSeat();
   await page.click('#lightsOpen');await wait('head');await checkSeat();
   await wait('left');await checkSeat();
   await page.click('#lightsOpen');
   const frozen=await state();
-  assert.equal(frozen.playing,false);
+  assert.equal(frozen.part,undefined);assert.equal(frozen.dir,0);
   await page.keyboard.press('v');assert.ok(!(await state()).seat);
   await page.waitForTimeout(440);
   await page.keyboard.press('v');await checkSeat();
@@ -209,10 +223,11 @@ function garageChecks(){
   await page.keyboard.press('b');await page.click('#lightsOpen');
   await wait('right');await checkSeat();
   assert.equal((await state()).clicks,frozen.clicks);
-  await page.click('#tourExit');await checkSeat();
+  await page.click('#lightsOpen');await checkSeat();
   assert.equal((await state()).dir,0);
   await page.keyboard.press('b');await page.click('#cockpit');
   await page.click('#audition');
+  assert.ok(await page.isVisible('#audition .icon-stop'));
   const audioView=(await state()).view;
   for(const gear of [1,2,3]){
    await page.waitForFunction(g=>previewState().gear===g,gear);
@@ -248,12 +263,12 @@ function garageChecks(){
   await page.keyboard.press('b');assert.equal((await state()).preview,-1);
   await page.click('#audition');await page.click('#lightsOpen');
   assert.equal((await state()).preview,-1);
-  await page.click('#tourExit');
+  await page.click('#lightsOpen');
   for(const [width,height] of [[1920,1080],[1601,900],[1600,900],[1440,900],[1152,720],[1024,720],[944,700],[820,620],[740,400],[540,820],[390,844],[320,650]]){
    await page.setViewportSize({width,height});
    const layout=()=>page.evaluate(()=>{
     const hint=document.querySelector('#spin');
-    const expected=innerWidth>1600&&!document.querySelector('#listenRPM')&&!document.querySelector('#menu.inSeat');
+    const expected=innerWidth>1600&&!document.querySelector('#listenRPM,#hornListen[aria-pressed=true]')&&!document.querySelector('#menu.inSeat');
     if(!!hint.offsetWidth!==expected||expected&&!hint.innerText.includes('左右旋轉　上下俯仰　滾輪縮放'))return 'hint visibility';
     const rects=[...document.querySelectorAll('#garageBar button,#spin,#spec')]
      .filter(el=>el.offsetWidth).map(el=>[el.id,el.getBoundingClientRect()]);
@@ -264,15 +279,17 @@ function garageChecks(){
     return 'ok'
    });
    assert.equal(await layout(),'ok','garage '+width);
+   await page.click('#hornListen');
+   assert.equal(await layout(),'ok','horn '+width);
    await page.click('#audition');await page.waitForSelector('#listenRPM');
    assert.equal(await layout(),'ok','audio '+width);
    await page.click('#suspensionOpen');
    assert.equal(await layout(),'ok','suspension '+width);
    await page.click('#lightsOpen');
    assert.equal(await layout(),'ok','lights '+width);
-   await page.click('#tourExit')
+   await page.click('#lightsOpen')
   }
   assert.deepEqual(errors,[]);
-  console.log('Passed live playback, pause, vehicle switching, cockpit, mute and layout checks')
+  console.log('Passed live playback, stop, vehicle switching, cockpit, mute and layout checks')
  }finally{await browser.close()}
 })().catch(e=>{console.error(e);process.exitCode=1});

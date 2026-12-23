@@ -9,6 +9,7 @@ function resetHardware(m){
  setSupport(m.pedals.stand,0);pedalMotion(m,0,0,0)
 }
 function leaveGaragePreview(){
+ stopHornDemo();
  if(testTime>=0)stopListening();
  stopTour()
 }
@@ -38,50 +39,52 @@ function tourSequence(m,type){
  if(m.tail.kit.kind)steps.push({part:'left',name:'左方向燈',dir:-1,duration:2.1},{part:'right',name:'右方向燈',dir:1,duration:2.1});
  return steps
 }
+// 四個展示鍵共用播放與停止狀態。播放中保留目前段落，輔助名稱說明再次按下的作用。
+for(const button of document.querySelectorAll('#soundTools .playback')){
+ button.dataset.label=button.textContent;
+ button.dataset.hint=button.title
+}
+function playback(button,active,caption){
+ const {label,hint}=button.dataset;
+ button.innerHTML=icon(active?'stop':'play')+(active?caption:label);
+ button.title=active?'停止'+label.slice(1)+'播放（Esc）':hint;
+ button.setAttribute('aria-pressed',String(active));
+ if(active)button.setAttribute('aria-label',button.title);
+ else{
+  button.removeAttribute('aria-label');
+  button.style.removeProperty('--progress')
+ }
+}
 const tourButtons={suspension:$('suspensionOpen'),lights:$('lightsOpen')};
 function tourCaption(){
- const {button,steps,index,playing}=tour,step=steps[index];
- button.innerHTML=icon(playing?'pause':'play')+'<span>'+step.name+'</span>';
- const action=playing?'暫停':'繼續';
- button.title=action+'播放 · '+step.name+' '+(index+1)+' / '+steps.length;
+ const {button,steps,index}=tour,step=steps[index];
+ playback(button,true,'<span>'+step.name+'</span>');
+ button.title+=' · '+step.name+' '+(index+1)+' / '+steps.length;
  if(tour.type==='suspension'){
   const spec=suspensionSpecs[b.code],front=step.part==='fork';
   button.title+=' · 緩壓 → 快壓 · '+(front?spec.front:spec.rear)+' '+(front?b.fTravel:b.rTravel)+' mm（'+(front?spec.frontBasis:spec.rearBasis)+'）'
  }
- button.setAttribute('aria-label',action+button.dataset.label.slice(1)+'展示，'+step.name);
- button.setAttribute('aria-pressed',String(playing))
+ button.setAttribute('aria-label','停止'+button.dataset.label.slice(1)+'展示，'+step.name)
 }
 function startTour(type){
- if(testTime>=0)stopListening();
- stopTour();
+ leaveGaragePreview();
  const m=models[selected],button=tourButtons[type];
- tour={type,button,steps:tourSequence(m,type),index:0,time:0,playing:true};
- if(type==='lights'&&m.instruments.turn&&!audio&&!muted)startAudio();
- button.classList.add('active');
- $('tourExit').hidden=false;
+ tour={type,button,steps:tourSequence(m,type),index:0,time:0};
+ if(type==='lights'&&m.instruments.turn&&!muted)startAudio();
  tourCaption();advanceTour(0);lastChoice=-1
 }
 function stopTour(){
  if(!tour)return;
- const {button}=tour,m=models[selected];
- button.classList.remove('active');
- button.innerHTML=icon('play')+button.dataset.label;
- button.title=button.dataset.hint;button.removeAttribute('aria-label');
- button.setAttribute('aria-pressed','false');
- $('tourExit').hidden=true;
- tour=null;resetHardware(m);pose(m,0,0,0,0,0,0,0);benchMeter(m);lastChoice=-1
+ const m=models[selected];
+ playback(tour.button,false);
+ tour=null;resetHardware(m);pose(m,0,0,0,0,0,0,0);benchMeter(m);lastChoice=-1;
+ if(audio&&audioIdle())scheduleAudioIdle()
 }
 for(const [type,button] of Object.entries(tourButtons)){
- button.dataset.label=button.textContent;
- button.dataset.hint=button.title;
- button.onclick=()=>{
-  if(tour?.type!==type){startTour(type);return}
-  tour.playing=!tour.playing;tourCaption()
- }
+ button.onclick=()=>tour?.type===type?stopTour():startTour(type)
 }
-$('tourExit').onclick=stopTour;
 
-// 每端先緩壓、再快速加載。用騎乘的固定步長預先計算並快取，暫停和低幀率不改變動作。
+// 每端先緩壓、再快速加載。用騎乘的固定步長預先計算並快取。
 const suspensionDemos=new WeakMap();
 function demoCompression(bike,front,fraction){
  const axis=front?bike.frontAxis:bike.rearAxis;
@@ -122,7 +125,7 @@ function advanceTour(dt){
   return true
  }
  const head=step.part==='head',dir=step.dir||0;
- // 第三次熄燈時，示範按入或撥回中央。沒有獨立計時器，暫停時手把也停住。
+ // 第三次熄燈時，示範按入或撥回中央。開關與燈號使用同一條時間軸。
  const cancelAt=5*signalHalfPeriod;
  const moved=dir&&tour.time>=cancelAt?driveSignal(m,0,tour.time-cancelAt):driveSignal(m,dir,dir?tour.time:Infinity);
  const on=dir?!!m.tail.active:tour.time>.32&&tour.time<step.duration-.23;

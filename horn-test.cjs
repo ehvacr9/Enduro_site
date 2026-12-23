@@ -74,6 +74,15 @@ const {pathToFileURL}=require('node:url');
   await page.keyboard.press('Escape');
   await page.waitForFunction(()=>silentGarage()&&horns.every(h=>h.ended),null,{timeout:5000});
   assert.deepEqual(await page.evaluate(()=>horns.splice(0).map(h=>h.hz)),expected);
+  // 車庫快捷鍵應與規格頁使用同一份車款音色，換車會立即放開開關。
+  for(const hz of expected){
+   await page.click('#hornListen');
+   assert.equal(await page.evaluate(()=>horns.at(-1)?.hz),hz);
+   await page.keyboard.press('ArrowRight');
+   assert.equal(await page.getAttribute('#hornListen','aria-pressed'),'false')
+  }
+  await page.waitForFunction(()=>silentGarage()&&horns.every(h=>h.ended),null,{timeout:5000});
+  assert.deepEqual(await page.evaluate(()=>horns.splice(0).map(h=>h.hz)),expected);
   const hands=await page.evaluate(()=>checkHands());
   assert.equal(hands.length,16);
   hands.forEach((error,i)=>assert.ok(error<1e-6,'Thumb misaligned on bike '+i+' by '+error));

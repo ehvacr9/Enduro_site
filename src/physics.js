@@ -358,31 +358,46 @@ function rideStep(h){
   while(p.spray>=1){p.spray--;spray(!off&&!soft&&rand()<wx.mire*.83?6:p.surface)}
  }
 }
-let particles=[],ptr=0,bikeShade=shadow(world,0,0,1.26,2.87,.74);
+const bikeShade=shadow(world,0,0,1.26,2.87,.74);
+// 飛濺的泥水、落葉與塵土共用一次繪製。每個實例保留自己的顏色、透明度和運動。
+const sprayLimit=115;
+let particles,sprayTint,sprayCloud,ptr=0;
+function prepareSpray(){
+ particles=Array.from({length:sprayLimit},()=>({pose:new T.Object3D(),color:new T.Color(),life:0}));
+ sprayTint=new T.InstancedBufferAttribute(new Float32Array(sprayLimit*4),4).setUsage(T.DynamicDrawUsage);
+ sprayCloud=new T.InstancedMesh(blobGeo.clone().setAttribute('color',sprayTint),
+  new T.MeshBasicMaterial({vertexColors:true,transparent:true,depthWrite:false}),sprayLimit);
+ sprayCloud.instanceMatrix.setUsage(T.DynamicDrawUsage);
+ sprayCloud.frustumCulled=false;sprayCloud.count=0;world.add(sprayCloud)
+}
 function spray(kind){
- let a=particles[ptr];
- if(!a){
-  a={mesh:mesh(world,blobGeo,new T.MeshBasicMaterial({transparent:true,depthWrite:false})),life:0};
-  particles.push(a)
- }
- ptr=(ptr+1)%115;
+ const a=particles[ptr];
+ ptr=(ptr+1)%sprayLimit;
  let dx=sin(p.heading),dz=-cos(p.heading),r=range(-1,1)*(kind===2?4+p.depth*7:2),k=range(.38,3.24);
  if(kind===2&&rand()<.38){dx*=-1;dz*=-1;r*=1.24;k*=.37}
- a.mesh.position.set(p.x-dx*.76,(dx*sin(p.heading)-dz*cos(p.heading)<0?p.front:p.rear)+.09+(kind===2?p.depth:0),p.z-dz*.76);
+ a.pose.position.set(p.x-dx*.76,(dx*sin(p.heading)-dz*cos(p.heading)<0?p.front:p.rear)+.09+(kind===2?p.depth:0),p.z-dz*.76);
  a.vx=-k*dx-r*dz;a.vz=-k*dz+r*dx;a.vy=range(.63,kind===2?4.9+5*p.depth:kind===6?3.34:2.32);
- a.kind=kind;a.mesh.material.color.set(kind===6?pick([0x392518,0x6a4025,0x895239,0x855736]):kind>=3?(rand()<.29?pick([0x4d3728,0x7a5237]):kind===5?pick([0xb4763c,0xda9c4f,0x876135]):pick([0x486530,0x8fa437,0xa2bd39])):kind===1?pick([0x897968,0xaea799,0x645f51]):kind===2?pick([0xdcc098,0xa18b74,0x67462e,0xede0bf]):0xdba570);
- if(wx.night)a.mesh.material.color.multiplyScalar(kind===2&&beamOn?.27:.091);
- a.life=a.full=range(.3,.74);a.size=range(.043,.11)*(kind===1?.61:1);a.mesh.visible=true
+ a.kind=kind;a.color.set(kind===6?pick([0x392518,0x6a4025,0x895239,0x855736]):kind>=3?(rand()<.29?pick([0x4d3728,0x7a5237]):kind===5?pick([0xb4763c,0xda9c4f,0x876135]):pick([0x486530,0x8fa437,0xa2bd39])):kind===1?pick([0x897968,0xaea799,0x645f51]):kind===2?pick([0xdcc098,0xa18b74,0x67462e,0xede0bf]):0xdba570);
+ if(wx.night)a.color.multiplyScalar(kind===2&&beamOn?.27:.091);
+ a.life=a.full=range(.3,.74);a.size=range(.043,.11)*(kind===1?.61:1)
 }
 function animateSpray(dt){
- for(let a of particles)if(a.life>0){
-  let m=a.mesh;a.life-=dt;
-  if(a.life<=0){m.visible=false;continue}
+ let count=0;
+ for(const a of particles)if(a.life>0){
+  const m=a.pose;a.life-=dt;
+  if(a.life<=0)continue;
   m.position.x+=a.vx*dt;m.position.z+=a.vz*dt;m.position.y+=a.vy*dt;a.vy-=(a.kind?10:2.61)*dt;
   let k=a.life/a.full;m.scale.setScalar(a.size*(a.kind?1:1+(1-k)*2.67));
   if(a.kind>=3&&a.kind<6){m.scale.y*=.18;m.scale.z*=.54;m.rotation.z+=dt*8}
   if(a.kind===6)m.scale.y*=1.49;
-  m.rotation.x+=dt*4;m.material.opacity=a.kind?k:.41*k
+  m.rotation.x+=dt*4;m.updateMatrix();
+  sprayCloud.setMatrixAt(count,m.matrix);
+  sprayTint.setXYZW(count++,a.color.r,a.color.g,a.color.b,a.kind?k:.41*k)
  }
+ sprayCloud.count=count;
+ if(count)sprayCloud.instanceMatrix.needsUpdate=sprayTint.needsUpdate=true
 }
-function clearSpray(){for(let a of particles){a.mesh.visible=false;a.life=0}}
+function clearSpray(){
+ for(const a of particles)a.life=0;
+ ptr=sprayCloud.count=0
+}

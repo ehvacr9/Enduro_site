@@ -43,7 +43,9 @@ function driveSignal(m,dir,time,gesture=time){
 function selectSignal(dir,key){
  p.signal=p.signal===dir?0:dir;p.signalAge=0;
  p.signalKey=p.signal?key:null;p.signalLong=false;p.signalGesture=0;
- p.signalOrigin=trip.metres;p.signalSpeed=p.v
+ p.signalOrigin=trip.metres;p.signalSpeed=p.v;
+ // 按鍵事件內就觸發撥鍵與首個亮滅聲，下一幀見到相同狀態不會重播。
+ driveSignal(model,p.signal,0)
 }
 // R 1250 GS 舒適方向燈。中速距離、加速門檻與長按秒數是近似值。
 function comfortCancel(speed,distance,gain,age,longPress){
@@ -102,9 +104,18 @@ function signalSample(ctx,voice,event){
  }
  return buffer
 }
+// 提前建好本車會用到的短音，避免第一下在繪圖迴圈中才合成波形。
+function prepareSignalSounds(turn){
+ if(!turn||!audio)return;
+ const sound=turn.spec.sound,voice=signalVoices[sound];
+ for(const event of voice.pulse?['select','cancel','on','off']:['select','cancel']){
+  const id=sound+'/'+event;
+  if(!signalSamples.has(id))signalSamples.set(id,signalSample(audio,voice,event))
+ }
+}
 function signalClick(spec,event){
  if(muted||!audio||document.hidden||!$('modal').hidden)return;
- if(mode!=='ride'&&!(mode==='garage'&&tour?.playing))return;
+ if(mode!=='ride'&&!(mode==='garage'&&tour?.type==='lights'))return;
  const voice=signalVoices[spec.sound],pulse=event==='on'||event==='off';
  if(pulse&&!voice.pulse)return;
  if(audio.state==='suspended')audio.resume().catch(()=>{});
@@ -116,6 +127,5 @@ function signalClick(spec,event){
  gain.gain.value=pulse?voice.pulse*windMask:.87;
  source.connect(gain).connect(audio.destination);
  source.onended=()=>{source.disconnect();gain.disconnect()};
- source.start();
- if(audioIdle())scheduleAudioIdle(650)
+ source.start()
 }

@@ -4,9 +4,9 @@ const {pathToFileURL}=require('node:url');
 const fs=require('node:fs');
 const assert=require('node:assert/strict');
 
-async function compareMeshes(){
+function checkTileIndex(indices){
  // Coarser terrain must cover the tile once and match every full-resolution edge.
- const indices=distantIndex.array,edges=new Set();
+ const edges=new Set();
  let area=0;
  for(let k=0;k<indices.length;k+=3){
   const [a,b,c]=indices.subarray(k,k+3);
@@ -20,6 +20,9 @@ async function compareMeshes(){
   }
  }
  if(area!==4096||edges.size!==256)throw Error('Inconsistent terrain boundary');
+}
+async function compareMeshes(){
+ checkTileIndex(distantIndex.array);checkTileIndex(farIndex.array);
  await prepareField();
  if(document.documentElement.dataset.field!=='worker')throw Error('Worker fallback');
  await prepare();
@@ -69,7 +72,7 @@ async function compareMeshes(){
  try{
   const page=await browser.newPage();
   const code=fs.readFileSync('dist/game.js','utf8');
-  await page.route(/\/game\.js(?:\?.*)?$/,r=>r.fulfill({contentType:'text/javascript',body:code.replace('thumbnails();choose(0);',()=> 'window.compareMeshes='+compareMeshes.toString()+';return;')}));
+  await page.route(/\/game\.js(?:\?.*)?$/,r=>r.fulfill({contentType:'text/javascript',body:code.replace('thumbnails();choose(0);',()=> checkTileIndex.toString()+';window.compareMeshes='+compareMeshes.toString()+';return;')}));
   page.on('console',m=>{if(/worker|Verified vegetation/.test(m.text()))console.log(m.text())});
   await page.goto(pathToFileURL('dist/index.html').href);
   const count=await page.evaluate(()=>window.compareMeshes());

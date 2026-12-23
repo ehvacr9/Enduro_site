@@ -96,14 +96,21 @@ function begin(){
    $('menu').hidden=$('back').hidden=true;
    resize();view(.01);forecastFrame(0);applyCoat(model,record.coat);
    await paintLoading(95,'準備光影材質');
-   // Link shaders in parallel when the browser supports KHR_parallel_shader_compile.
-   await renderer.compileAsync(world,camera);
+   // 螢幕與離屏貼圖使用不同輸出色彩空間。先提交兩組編譯工作，再一起等待。
+   if(!lensBuffer)prepareLens();
+   const shaders=[renderer.compileAsync(world,camera),renderer.compileAsync(lensWorld,lensCam)];
+   const target=renderer.getRenderTarget();
+   try{
+    renderer.setRenderTarget(reflection);
+    shaders.push(renderer.compileAsync(world,camera))
+   }finally{renderer.setRenderTarget(target)}
+   await Promise.all(shaders);
    await paintLoading(96,'調整後視鏡與水面倒影');
-   reflectTrail();reflectBars(performance.now());
+   reflectTrail(performance.now(),true);reflectBars(performance.now());
    await paintLoading(98,'繪製起點與儀表');
-   // 讓雨天第一幀在倒數前就完成風鏡著色器編譯與緩衝區配置。
-   if(wx.rain>0)addDroplet();
-   renderRide(0);
+   // 晴天也會濺水。先走過完整的離屏繪製與風鏡折射，再清除測試水滴。
+   addDroplet();renderRide(0);
+   if(!wx.rain){wipeLens();renderer.render(world,camera)}
    await paintLoading(100,'起點就緒');
    // Recover from browser suspension without blocking a silent start.
    clearTimeout(idleTimer);
@@ -217,7 +224,7 @@ function tick(time){
  else if(mode==='plan')animatePlanTurn(time);
  else if(mode==='garage'){
   auditionFrame();
-  const changed=tour?.playing&&$('modal').hidden&&advanceTour(h);
+  const changed=tour&&$('modal').hidden&&advanceTour(h);
   if(changed||azimuth!==lastAz||lastChoice!==selected||abs(spin)>.0001||mouse!==null){
    displayGarage(h);lastAz=azimuth;lastChoice=selected
   }

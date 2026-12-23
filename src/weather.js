@@ -26,16 +26,18 @@ function enhanceBikeLights(m,i){
  m.headGlare=lamp;m.tailGlare=tail
 }
 function updateBeam(){
- let lit=beamOn&&!p.backTime,coef=wx.night?1:.56;
+ const m=model,lit=beamOn&&!p.backTime,coef=wx.night?1:.56;
  lampMain.intensity=lit?376*coef:0;lampFill.intensity=lit?56*coef:0;
- const m=model,ang=p.heading-p.slip*.19+([5,12].includes(selected)?0:p.forkTurn*.56),fx=sin(ang),fz=-cos(ang);
- const gradeAhead=Math.atan2(getHeight(p.x+fx*10,p.z+fz*10)-getHeight(p.x,p.z),10);
- const from=m.optics.shell.localToWorld(m.optics.exit.clone());
  m.optics.lens.color.set(lit?0xfffeef:0xd1d6d6);
- let pitch=clamp(.55*gradeAhead+.45*p.pitch+p.lift*.85,-.82,1.28);
- for(let l of [lampMain,lampFill]){
-  l.position.copy(from);
-  l.target.position.set(from.x+fx*14,from.y+14*Math.tan(pitch-(l===lampMain?.072:.208+p.lift*.79)),from.z+fz*14)
+ if(lit){
+  const ang=p.heading-p.slip*.19+(selected===5||selected===12?0:p.forkTurn*.56),fx=sin(ang),fz=-cos(ang);
+  const gradeAhead=Math.atan2(getHeight(p.x+fx*10,p.z+fz*10)-getHeight(p.x,p.z),10);
+  const from=m.optics.shell.localToWorld(m.optics.exit.clone());
+  const pitch=clamp(.55*gradeAhead+.45*p.pitch+p.lift*.85,-.82,1.28);
+  for(const l of [lampMain,lampFill]){
+   l.position.copy(from);
+   l.target.position.set(from.x+fx*14,from.y+14*Math.tan(pitch-(l===lampMain?.072:.208+p.lift*.79)),from.z+fz*14)
+  }
  }
  m.headGlare.visible=lit&&!helmetActive();m.headGlare.material.opacity=.42;
  if(m.auxLamp)m.auxLamp.visible=lit&&!helmetActive();
@@ -45,10 +47,10 @@ function updateBeam(){
  const lamp=$('signalLamp'),dir=String(m.tail.active);
  if(lamp.dataset.dir!==dir)lamp.dataset.dir=dir;
  m.tailGlare.visible=equipped&&(lit||!!brake);m.tailGlare.material.opacity=brake?.85:.33;
- if(equipped)stopLight.position.copy(m.frame.localToWorld(V(...m.tail.anchor)));
+ if(equipped&&(brake||lit))stopLight.position.copy(m.frame.localToWorld(V(...m.tail.anchor)));
  stopLight.intensity=equipped?(brake?1.56:lit?.31:0):0;
  handsLight.intensity=wx.night?.35:0;
- handsLight.position.copy(m.frame.localToWorld(V(0,m.seat+.75,-.23)))
+ if(wx.night)handsLight.position.copy(m.frame.localToWorld(V(0,m.seat+.75,-.23)))
 }
 let lastGroove=0,pondGroup,restH,grooveEntries=[];
 function terrainWeather(){
@@ -134,7 +136,7 @@ function shadeDirt(){
   Object.assign(s.uniforms,weatherUniform,{ticks:ripple});
   s.vertexShader='attribute float cover;varying float canopyShade;varying vec3 land;\n'+s.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\nland=position;canopyShade=cover;');
   s.fragmentShader='varying float canopyShade;varying vec3 land;uniform float wet,mud,night,ticks,rain,storm;\n'+s.fragmentShader.replace('#include <opaque_fragment>',`
-   if(canopyShade>.01){
+   if(canopyShade>.01&&night<1.&&dot(vViewPosition,vViewPosition)<3136.){
     vec2 t=land.xz-land.y*vec2(.625,.458);
     float branch=sin(dot(t,vec2(.78,1.07))+.83*sin(t.x*2.73))+.66*cos(t.x*1.54-t.y*.35);
     float leaflet=sin(t.x*6.33+t.y*4.74)*sin(t.y*7.71-t.x*2.98)+.35*cos(t.x*17.6+t.y*13.49);
@@ -395,7 +397,6 @@ function renderRide(h){
   p.splash=0
  }
  if(!lensDrops.length){renderer.render(world,camera);return}
- if(!lensBuffer)prepareLens();
  let w=renderer.domElement.width,hg=renderer.domElement.height;
  lensBuffer.setSize(w,hg);
  const ratio=rideScale/quality.scale;
