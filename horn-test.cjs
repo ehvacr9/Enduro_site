@@ -12,7 +12,7 @@ const {pathToFileURL}=require('node:url');
    window.horns=[];
    const start=OscillatorNode.prototype.start;
    OscillatorNode.prototype.start=function(...args){
-    if(this.context instanceof AudioContext&&this.type==='custom'&&[441,360,413,436,427,412,400,460].includes(this.frequency.value)){
+    if(this.context instanceof AudioContext&&this.type==='custom'&&[441,360,413,436,427,412,400,440,397,431,425,465,460].includes(this.frequency.value)){
      const h={ended:false,hz:this.frequency.value};
      horns.push(h);
      this.addEventListener('ended',()=>h.ended=true)
@@ -22,16 +22,15 @@ const {pathToFileURL}=require('node:url');
   });
   const code=require('node:fs').readFileSync('dist/game.js','utf8');
   await page.route(/\/game\.js(?:\?.*)?$/,r=>r.fulfill({contentType:'text/javascript',body:code.replace('thumbnails();choose(0);',`
-  // Render the actual riding synthesizer. Measure 250 ms of sustained tone
-  // (an integer number of cycles at both 412 Hz and 400 Hz).
+  // One second contains an integer number of cycles for every profile.
   window.measureHorn=async code=>{
-   const ctx=new OfflineAudioContext(1,18000,48000),profile=hornProfile(code);
+   const ctx=new OfflineAudioContext(1,54000,48000),profile=hornProfile(code);
    discHorn(ctx,ctx.destination,profile);
    const x=(await ctx.startRendering()).getChannelData(0);
    const peaks=profile.amps.map((_,i)=>{
     let a=0,b=0;
     const step=2*Math.PI*profile.hz*(i+1)/ctx.sampleRate;
-    for(let j=4800;j<16800;j++){a+=x[j]*Math.cos(j*step);b+=x[j]*Math.sin(j*step)}
+    for(let j=4800;j<52800;j++){a+=x[j]*Math.cos(j*step);b+=x[j]*Math.sin(j*step)}
     return Math.hypot(a,b)
    });
    return peaks.map(v=>Math.round(100*v/Math.max(...peaks)))
@@ -64,8 +63,12 @@ const {pathToFileURL}=require('node:url');
   await page.waitForSelector('#loader',{state:'hidden'});
   assert.deepEqual(await page.evaluate(()=>measureHorn('KLX')),[20,1,0,1,2,21,44,100,23,2,0]);
   assert.deepEqual(await page.evaluate(()=>measureHorn('390')),[35,5,3,8,6,6,100,32,34,6,4]);
+  assert.deepEqual(await page.evaluate(()=>measureHorn('DR-Z')),[100,25,2,0,8,19,17,63,11,25,26,0]);
+  assert.deepEqual(await page.evaluate(()=>measureHorn('XG')),[23,13,0,0,0,12,7,100,25,33,9,13]);
+  assert.deepEqual(await page.evaluate(()=>measureHorn('DT125')),[43,8,3,3,3,39,100,77,30,9,6,0]);
+  assert.deepEqual(await page.evaluate(()=>measureHorn('VR')),[27,23,8,3,28,100,62,89,16,13,12,15]);
   await page.click('#dynoButton');
-  const expected=[441,460,460,460,412,360,413,460,460,436,460,460,400,460,427,460];
+  const expected=[441,460,460,440,412,360,413,397,460,436,460,460,400,431,427,460];
   for(const hz of expected){
    assert.ok((await page.textContent('.hornDemo')).includes(hz+' Hz'));
    await page.click('#hornDemo');
@@ -83,6 +86,35 @@ const {pathToFileURL}=require('node:url');
   }
   await page.waitForFunction(()=>garageIdling()&&horns.every(h=>h.ended),null,{timeout:5000});
   assert.deepEqual(await page.evaluate(()=>horns.splice(0).map(h=>h.hz)),expected);
+  // 兩車共用原廠總成，但比較過的舊款錄音只套用到當下選取的車。
+  await page.click('#dynoButton');
+  assert.equal(await page.locator('#hornChoice').count(),0);
+  await page.click('#reportPrev'); // EC 300
+  await page.selectOption('#hornChoice','2');
+  assert.match(await page.getAttribute('#hornSource','href'),/l4lFy5YI9hU/);
+  assert.deepEqual(await page.evaluate(()=>measureHorn('EC300')),[2,2,3,0,3,60,100,2,0,0,0,0]);
+  await page.click('#hornDemo');
+  await page.selectOption('#hornChoice','1');
+  assert.equal(await page.getAttribute('#hornDemo','aria-pressed'),'false');
+  await page.keyboard.press('Escape');
+  await page.click('#hornListen');
+  assert.equal(await page.evaluate(()=>horns.at(-1).hz),425);
+  await page.keyboard.press('ArrowRight');
+  await page.click('#dynoButton');
+  await page.click('#reportNext');await page.click('#reportNext'); // 300 EXC
+  assert.equal(await page.inputValue('#hornChoice'),'0');
+  await page.selectOption('#hornChoice','1');
+  assert.deepEqual(await page.evaluate(()=>measureHorn('EXC')),[3,3,0,0,0,5,38,100,7,5,0,0]);
+  await page.selectOption('#hornChoice','2');
+  await page.setViewportSize({width:360,height:760});
+  assert.ok(await page.evaluate(()=>['.hornDemo','.hornChoice'].every(s=>{
+   const e=document.querySelector(s);return e.scrollWidth<=e.clientWidth+1
+  })));
+  await page.setViewportSize({width:1280,height:720});
+  await page.click('#reportPrev');await page.click('#reportPrev');
+  await page.keyboard.press('Escape');
+  await page.waitForFunction(()=>horns.every(h=>h.ended));
+  assert.deepEqual(await page.evaluate(()=>horns.splice(0).map(h=>h.hz)),[465,425]);
   const hands=await page.evaluate(()=>checkHands());
   assert.equal(hands.length,16);
   hands.forEach((error,i)=>assert.ok(error<1e-6,'Thumb misaligned on bike '+i+' by '+error));
@@ -118,7 +150,9 @@ const {pathToFileURL}=require('node:url');
   await key.down('c');await pressed();await key.up('c');await check(3,false);await rested();await key.press('b');
   await key.down('c');await check(4,true);await pressed();await key.press('Escape');await check(4,false);await key.up('c');await rested();
   await page.click('#pauseHome');
-  for(const id of [5,6,9,14,4,12,1]){
+  const riding=expected.slice();
+  riding[2]=465;riding[15]=425; // EXC and EC 300 choices survive switching bikes.
+  for(let id=1;id<riding.length;id++){
    await page.locator('#list button').nth(id).click();
    await page.click('#start');
    await page.waitForSelector('#hud');
@@ -126,7 +160,7 @@ const {pathToFileURL}=require('node:url');
    await key.down('c');await pressed();await key.up('c');
    assert.equal(await page.evaluate(()=>horns.length),1,'Expected one horn on bike '+id);
    await page.waitForFunction(()=>horns.length===1&&horns[0].ended,null,{timeout:5000});
-   assert.equal(await page.evaluate(()=>horns[0].hz),expected[id]);
+   assert.equal(await page.evaluate(()=>horns[0].hz),riding[id]);
    await page.click('#home')
   }
   assert.deepEqual(errors,[]);

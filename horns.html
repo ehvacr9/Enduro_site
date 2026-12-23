@@ -41,7 +41,7 @@ footer a{font-weight:700}
 <main>
 <header>
 <div><h1>林道喇叭試聽室</h1>
-<p>依實車影片的音高和諧波合成，每聲約半秒。先調低音量，再點選試聽。</p></div>
+<p>依實車和喇叭單體影片合成，每聲約半秒。先調低音量，再點選試聽。</p></div>
 <button id="all" aria-pressed="false">▶ 依序比較</button>
 </header>
 <p id="notice" role="status"></p>
@@ -59,7 +59,7 @@ const cards=samples.map((s,i)=>{
  card.innerHTML='<div class="meta"><span>'+s.tag+'</span><b>'+s.hz+' Hz</b></div>'+
   (s.bike===undefined?disc:'<img alt="" src="previews/'+s.bike+'.webp">')+
   '<h2>'+s.name+'</h2><p>'+s.note+'</p><div class="controls"><button type="button"></button>'+
-  '<a target="_blank" rel="noopener" href="'+(s.source||'https://www.youtube.com/'+s.link)+'">'+s.label+' ↗</a></div>';
+  '<a target="_blank" rel="noopener" href="'+('https://www.youtube.com/'+s.link.replaceAll('&','&amp;'))+'">'+s.label+' ↗</a></div>';
  const button=card.querySelector('button');
  button.onclick=()=>play(i);
  section.append(card);

@@ -19,7 +19,7 @@ const assert=require('node:assert/strict');
    }
   });
   await page.goto(pathToFileURL('dist/horns.html').href);
-  const expected=[360,441,427,413,436,412,400,460];
+  const expected=[360,441,427,413,436,412,400,440,397,431,425,465,460];
   for(const width of [1280,820,360,320]){
    await page.setViewportSize({width,height:800});
    assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));

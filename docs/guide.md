@@ -1,4 +1,4 @@
-# 光華坑林道 0.0.21｜官方操作指南
+# 光華坑林道 0.0.22｜官方操作指南
 
 [開啟遊戲](https://ehvacr9.github.io/Enduro_site/) · [專案首頁](../README.md) · [維護指南](maintenance.md)
 
@@ -17,7 +17,7 @@
 
 按橘色 ▶ 開始播放，再按同一鍵的 ■ 或按 Esc 停止。切換到其他展示會先停止原本的播放。從座艙或全車開始展示都會保留目前的視角與縮放。播放中按 V 切換視角，可繼續看同一段。兩種視角都能用滾輪縮放，全車畫面另可左右拖曳旋轉、上下拖曳俯仰。全車畫面只在視窗寬度超過 1600 像素時顯示操作提示。聽聲浪或喇叭時也會隱藏提示，仍可照常拖曳與縮放。
 
-- **聽喇叭**　播放所選車款的合成喇叭聲，約 1.2 秒後自動停止。換車、按 B 靜音或切換展示會中斷試聽。七款車使用各自的音色，其餘車款共用模擬加裝喇叭。
+- **聽喇叭**　播放所選車款的合成喇叭聲，約 1.2 秒後自動停止。換車、按 B 靜音或切換展示會中斷試聽。10 款車預設使用實車影片參照音色，另外 6 款預設使用 S70 加裝音色。
 - **聽聲浪**　從補油開始，逐檔加速到該車的五檔或六檔再收油。按停止或播放結束後回到怠速。「規格與曲線」內的「聽聲浪」也從補油開始，另可點「怠速」從第一段播放。拖曳到車身左側就能看到打檔桿。入一檔時下踩，之後每升一檔上勾一次，隨後回位。按鈕會顯示試聽階段與轉速，窄螢幕只顯示轉速數字。若從座艙開始試聽，則保留儀表視角。
 - **看避震**　先播放前避震，再播放後避震。每端會先緩壓、再快壓，回到靜止位置後換到另一端。從側面可看清前叉和車尾的壓縮與回彈。
 - **看燈號**　依序播放大燈、尾燈、煞車燈、左方向燈、右方向燈。在座艙可看到各車左把手的撥桿或翹板動作，儀表箭頭和前後方向燈同步閃爍。選邊與取消各有短音，部分車款另有較輕的閃爍提示聲，按 B 可靜音。切到全車畫面可拖曳到車尾比較煞車前後的亮度。XR400R 沒有方向燈，YZ250F 與 YZ125 只展示遊戲加裝的前燈。
@@ -87,9 +87,15 @@
 | Yamaha Serow 250 | 436 Hz | 調整後的短鳴 |
 | Kawasaki KLX230 | 412 Hz | [輔助燈連動的兩次試按](https://www.youtube.com/watch?v=ZE8y0LNfjRw&t=55s)，未確認年式 |
 | KTM 390 Adventure SW | 400 Hz | [Adventure 車系改裝前試按](https://www.youtube.com/watch?v=dDtWsGbCFDk&t=58s)，以共用料號車型參照，未確認為 SW |
-| 其餘 9 款 | 460 Hz | 模擬加裝 [HELLA S70](https://www.hella.com/horns/assets/documents/2245_Product-Information-Sheets_Horns_CSA_HELLA_EN_S70.pdf#page=1) |
+| Suzuki DR-Z400S | 440 Hz | [SM 車主換裝後兩次試按](https://www.youtube.com/watch?v=9I27uHD4nz8&t=58s)，未核實替換件料號 |
+| Yamaha XG250 Tricker | 397 Hz | [噴射版實車電裝示範](https://www.youtube.com/watch?v=_O12HbQ5Hro&t=28s)，未核實年式 |
+| Yamaha DT125 | 431 Hz | [電裝整理後操作左把手](https://www.youtube.com/watch?v=UNzGSEIKIR8&t=27s)，未核實供電規格 |
+| KTM 300 EXC、GASGAS EC 300 | 預設 460 Hz | 可選 [2018 EXC A · 425 Hz](https://www.youtube.com/watch?v=g2zRfKkaG6Y&t=164s) 或 [2018 EXC B · 465 Hz](https://www.youtube.com/watch?v=l4lFy5YI9hU&t=198s) |
+| YZ250F、YZ125、XR400R、VR150H | 460 Hz | 模擬加裝 [HELLA S70](https://www.hella.com/horns/assets/documents/2245_Product-Information-Sheets_Horns_CSA_HELLA_EN_S70.pdf#page=1) |
 
-按鍵操作參考 [Honda CRF300L 車主手冊](https://cdn.powersports.honda.com/documentum/MWOM/ml.remawmom.2022_crf300l_la_owner_s_manual.pdf#page=46)。七組音色依影片估計，無法代表所有年式或原廠聲壓。遊戲不下載或播放影片音軌。
+選 300 EXC 或 EC 300，開啟「規格與曲線」，在「遊戲喇叭」選擇音色，再按「試聽喇叭」。兩車的選擇分開記錄，會帶入車庫及林道。重新整理後恢復 S70。兩支安裝示範只確認為 2018 EXC，無法用來判定 2024 EXC 或 2025 EC 的原廠頻率。
+
+按鍵操作參考 [Honda CRF300L 車主手冊](https://cdn.powersports.honda.com/documentum/MWOM/ml.remawmom.2022_crf300l_la_owner_s_manual.pdf#page=46)。[試聽室](https://ehvacr9.github.io/Enduro_site/horns.html) 提供 13 種合成音。片段只用來估計音高與諧波，無法代表所有年式或原廠聲壓。遊戲不下載或播放影片音軌。
 
 ## 林道植被與實騎對照
 

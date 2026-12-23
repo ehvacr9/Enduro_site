@@ -1,10 +1,12 @@
-# 光華坑林道 · Guanghua Enduro 0.0.21
+# 光華坑林道 · Guanghua Enduro 0.0.22
 
-[16 款車的喇叭考證與原廠零件圖](docs/horns.md) · [比較七款車的合成喇叭聲](https://ehvacr9.github.io/Enduro_site/horns.html)
+[16 款車的喇叭考證與原廠零件圖](docs/horns.md) · [比較 13 種合成喇叭聲](https://ehvacr9.github.io/Enduro_site/horns.html)
 
 [開始騎乘](https://ehvacr9.github.io/Enduro_site/) · [官方操作指南](docs/guide.md) · [開發與部署指南](docs/maintenance.md)
 
 在瀏覽器中選擇 16 款越野與多用途機車，在車庫聽聲浪與喇叭、看避震和燈號，或先飛到路線上空看地形，再進入林道騎乘。
+
+**0.0.22**　DR-Z400S、Tricker 和 DT125 各有新的影片參照音色。300 EXC 與 EC 300 可在「規格與曲線」選用兩種舊款 EXC 試鳴。原廠音高未確認的車款預設使用重新調音的 HELLA S70。[查看影片、頻譜與限制](docs/horns.md)
 
 **0.0.21**　16 款車從補油逐檔加速至五檔或六檔，升檔聲、踏桿和儀表同步。規格頁可直接試聽任一檔、查看各次升檔的轉速落點。頭燈依車型呈現不同光色，另附[傳動、燈具、喇叭與避震考證](docs/fleet.md)。
 

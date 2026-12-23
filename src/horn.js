@@ -64,11 +64,33 @@ function playHornDemo(fromBar=false){
 }
 hornListen.onclick=()=>playHornDemo(true);
 function hornControls(code){
- const profile=hornProfile(code);
+ const profile=hornProfile(code),compare=code==='EXC'||code==='EC300';
+ const selector=compare?'<label class="hornChoice">遊戲喇叭<select id="hornChoice">'+
+  enduroHorns.map((p,i)=>'<option value="'+i+'"'+(profile===p?' selected':'')+'>'+(p.option?p.tag:'S70 加裝')+' · '+p.hz+' Hz</option>').join('')+
+  '</select></label><small>2018 EXC 的兩組試鳴供選用。此車原廠音高未確認，選擇只保留到重新整理。</small>':'';
  return '<div class="hornDemo"><button id="hornDemo" aria-pressed="false"'+(muted?' disabled':'')+'>'+
-  (muted?'喇叭已靜音':'試聽喇叭')+'</button><span>'+profile.hz+' Hz · '+(profile.code?'影片合成 · '+profile.tag:'S70 參考合成')+
+  (muted?'喇叭已靜音':'試聽喇叭')+'</button><span id="hornSummary">'+hornSummary(profile)+
   '</span><a href="horns.html" target="_blank" rel="noopener">比較音色 ↗</a></div>'+
-  '<p>'+equipment[code].horn+(profile.code?'音高取自影片估算。':'缺少可核實的原車音高，遊戲使用參考音。')+'</p>'
+  selector+'<p>'+equipment[code].horn+'<span id="hornEvidence">'+profile.note+'</span></p>'+
+  '<div class="testLinks"><a id="hornSource" href="https://www.youtube.com/'+profile.link.replaceAll('&','&amp;')+'" target="_blank" rel="noopener noreferrer">'+profile.label+' ↗</a></div>'
+}
+function hornSummary(profile){
+ return profile.hz+' Hz · '+(profile===referenceHorn?'S70 加裝':profile.tag)+' · 合成音'
+}
+function wireHornPanel(){
+ $('hornDemo').onclick=()=>playHornDemo();
+ const choice=$('hornChoice');
+ if(!choice)return;
+ choice.onchange=()=>{
+  stopHornDemo();
+  const profile=enduroHorns[choice.selectedIndex];
+  hornChoices.set(b.code,profile);
+  $('hornSummary').textContent=hornSummary(profile);
+  $('hornEvidence').textContent=profile.note;
+  $('hornSource').href='https://www.youtube.com/'+profile.link;
+  $('hornSource').textContent=profile.label+' ↗';
+  labelHorn()
+ }
 }
 const hornButton=$('horn'),hornInputs=new Set();
 let releaseHorn=null,activeHorn=null,hornPhase=0,hornTap=false;
@@ -84,8 +106,8 @@ function animateHorn(horn,h){
 }
 function labelHorn(){
  const sound=hornProfile(b.code);
- hornListen.title=hornListen.dataset.hint='聽喇叭 · '+b.name+' · '+sound.hz+' Hz · '+(sound.code?sound.tag+' · 合成音':'模擬加裝 S70');
- hornButton.title=b.name+' · '+sound.hz+' Hz · '+(sound.code?sound.tag+' · 合成音':'模擬加裝 S70')+'　按住鳴笛 (C)';
+ hornListen.title=hornListen.dataset.hint='聽喇叭 · '+b.name+' · '+hornSummary(sound);
+ hornButton.title=b.name+' · '+hornSummary(sound)+'　按住鳴笛 (C)';
  hornButton.setAttribute('aria-label',b.name+' 按住鳴笛，'+sound.hz+' 赫茲')
 }
 function pressHorn(input){

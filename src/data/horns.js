@@ -14,10 +14,23 @@ const hornProfiles=[
   note:'示範喇叭連動時連按兩次，第 8 諧波最強。影片車的年式與喇叭料號未確認。',link:'watch?v=ZE8y0LNfjRw&t=55s',label:'原片 0:55'},
  {name:'KTM 390 Adventure SW',tag:'Adventure 車系參照',code:'390',bike:12,hz:400,amps:[35,5,3,8,6,6,100,32,34,6,4],
   note:'採用換裝前的單音，第 7 諧波最強。影片同列 250 和 390，所查兩款共用料號，未確認影片車為 SW。',link:'watch?v=dDtWsGbCFDk&t=58s',label:'原片 0:58'},
- {name:'HELLA S70',tag:'其餘 9 款共用',hz:460,amps:[100,62,36,77,57,41,29,9,5,2.5],
-  note:'音高尚待確認的車款採用模擬加裝喇叭。頻率依產品規格，諧波為遊戲設定。',label:'規格表',
-  source:'https://www.hella.com/horns/assets/documents/2245_Product-Information-Sheets_Horns_CSA_HELLA_EN_S70.pdf'}
+ {name:'Suzuki DR-Z400S',tag:'SM 換裝實車參照',code:'DR-Z',bike:3,hz:440,amps:[100,25,2,0,8,19,17,63,11,25,26,0],
+  note:'取自 DR-Z400SM 換裝後的兩次短鳴，約 439–440 Hz。未確認替換件料號，不能視為 S 版的原廠音高。',link:'watch?v=9I27uHD4nz8&t=58s',label:'原片 0:58'},
+ {name:'Yamaha XG250 Tricker',tag:'噴射版電裝示範',code:'XG',bike:7,hz:397,amps:[23,13,0,0,0,12,7,100,25,33,9,13],
+  note:'約 29.8 秒的短鳴，第 8 次諧波最強。影片可辨認噴射版 Tricker，未核實年式及原廠料號。',link:'watch?v=_O12HbQ5Hro&t=28s',label:'原片 0:28'},
+ {name:'Yamaha DT125',tag:'電裝整理後試鳴',code:'DT125',bike:13,hz:431,amps:[43,8,3,3,3,39,100,77,30,9,6,0],
+  note:'約 28 秒操作左把手時短鳴。以第 7、8 次諧波估算，未確認影片車的供電規格與喇叭料號。',link:'watch?v=UNzGSEIKIR8&t=27s',label:'原片 0:27'},
+ // 兩支影片均為 2018 EXC 安裝示範，只供比較或選裝，不推定 79711060033 的標稱頻率。
+ {name:'2018 KTM EXC · Ryan Hawker',tag:'2018 EXC · A',option:true,bike:2,hz:425,amps:[3,3,0,0,0,5,38,100,7,5,0,0],
+  note:'約 2:46 的短鳴，第 8 次諧波最強。這是舊款 EXC 的選用音色，未確認與現行總成相同。',link:'watch?v=g2zRfKkaG6Y&t=164s',label:'原片 2:44'},
+ {name:'2018 KTM EXC · therealgabber',tag:'2018 EXC · B',option:true,bike:2,hz:465,amps:[2,2,3,0,3,60,100,2,0,0,0,0],
+  note:'約 3:20–3:22 連按，第 6、7 次諧波突出。與另一輛 2018 EXC 的音高相差約 40 Hz。',link:'watch?v=l4lFy5YI9hU&t=198s',label:'原片 3:18'},
+ {name:'HELLA S70',tag:'模擬加裝',hz:460,amps:[27,23,8,3,28,100,62,89,16,13,12,15],
+  note:'採 012588061 的標稱 460 Hz。以單體試鳴的相對諧波重建音色，供缺少原車錄音的車款使用。',label:'單體試鳴',link:'watch?v=YXGxoJS6RGQ&t=1s'}
 ];
+const referenceHorn=hornProfiles.at(-1);
+const enduroHorns=[referenceHorn,...hornProfiles.filter(p=>p.option)];
+const hornChoices=new Map();
 function hornProfile(code){
- return hornProfiles.find(profile=>profile.code===code)||hornProfiles.at(-1)
+ return hornChoices.get(code)||hornProfiles.find(profile=>profile.code===code)||referenceHorn
 }

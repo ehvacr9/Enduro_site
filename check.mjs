@@ -136,17 +136,25 @@ assert.ok(axisOf('YZ').k>axisOf('YZ125').k&&axisOf('YZ125').k>axisOf('CRF').k);
 assert.ok(axisOf('EC300').high<axisOf('EXC').high);
 assert.ok(axisOf('XG').extra>0&&bikes.find(b=>b.code==='DT125').rearAxis.extra>0);
 console.log('Verified spring and damping response on',2*bikes.length,'axes');
-const hornHz={GS:360,CRF:441,XR650L:427,'150':413,SEROW:436,KLX:412,'390':400};
-assert.equal(hornProfiles.length,Object.keys(hornHz).length+1);
+const hornHz={GS:360,CRF:441,XR650L:427,'150':413,SEROW:436,KLX:412,'390':400,'DR-Z':440,XG:397,DT125:431};
+const hornReport=readFileSync('docs/horns.md','utf8');
+const variants=hornProfiles.filter(p=>p.option);
+assert.deepEqual(Array.from(variants,p=>p.hz),[425,465]);
+assert.equal(hornProfiles.length,Object.keys(hornHz).length+1+variants.length);
+assert.equal(new Set(hornProfiles.map(p=>p.link)).size,hornProfiles.length);
+for(const p of hornProfiles){
+ assert.match(p.link,/^(watch\?v=|shorts\/)[\w-]{11}(&t=\d+s)?$/);
+ assert.ok(hornReport.includes('https://www.youtube.com/'+p.link),p.name+' source');
+ if(p.amps.length===12)assert.ok(hornReport.includes('`'+p.amps.join(',')+'`'),p.name+' harmonics');
+ assert.ok(p.note&&p.tag&&p.label&&p.amps.length>=10&&Math.max(...p.amps)===100&&p.amps.every(v=>v>=0));
+}
 for(const [i,code] of codes.entries()){
- const {bike,hz,amps,link,code:assigned}=hornProfile(code);
+ const {bike,hz,code:assigned}=hornProfile(code);
  if(hornHz[code]){
   assert.equal(assigned,code);
-  assert.match(link,/^(watch\?v=|shorts\/)[\w-]{11}(&t=\d+s)?$/)
  }else assert.equal(assigned,undefined);
  assert.equal(hz,hornHz[code]??460,code);
  assert.equal(bike,hornHz[code]?i:undefined,code);
- assert.ok(amps.length>=10&&Math.max(...amps)===100&&amps.every(v=>v>=0));
 }
 for (const spec of calibrations) {
   assert.ok(spec.gearSet.every(g=>g>0),spec.code);

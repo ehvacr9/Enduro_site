@@ -1,6 +1,6 @@
 # 16 款林道車的原廠喇叭考證
 
-本報告依 [車庫設定](../src/data/bikes.js) 的順序核對年式、地區與版本。查核基準為遊戲 0.0.12。若遊戲沒有指定年式或市場，下表會標明拿來比對的樣車。
+本報告依 [車庫設定](../src/data/bikes.js) 的順序核對年式、地區與版本。此次更新對應遊戲 0.0.22。若遊戲沒有指定年式或市場，下表會標明拿來比對的樣車。
 
 **最有把握的共用案例是歐規 300 EXC 和 EC 300。** 兩本零件圖都列同一個總成。反過來說，Tricker 和 Serow 即使有相近的引擎，喇叭卻各有料號。原廠供應商可能只改支架、端子或線長就另編料號，因此兩者的音高差異仍待量測。
 
@@ -27,9 +27,52 @@
 | Honda XR650L 2025 美規 | 對應 | 38110-KL3-673 | [適用清單 XR650L2S](https://www.bike-parts-honda.ca/honda-motorcycle/assignment_spare_parts/38110KL3673) 標 HIGH。[當年美規圖](https://www.motosport.com/dirtbike/oem-parts/honda/2025/xr650l/headlight) 把喇叭編在 HEADLIGHT，查線束圖可能漏掉。 |
 | GASGAS EC 300 2025 TBI 標準版 | 對應歐規 | 79711060033 | [EU 線束第 12 項](https://parts.mpemotorcycles.com/partFinder/fiche/gasgas/2025/ec-300-eu/wiring-harness) 列一組。[2025 手冊](https://manualzz.com/doc/81301004/gasgas-ec-250-2025-owner-s-manual) 列 EC 300 EU F0403Y7，[§6.4 索引](https://www.manuals.co.uk/gasgas/ec-300-2025/manual?p=4) 將鳴笛按鈕列在 EU 車型。未據此推定日本交車配備。 |
 
-## 從 YouTube 聽到的七種實車參考音
+## 0.0.22 新增的試鳴樣本
 
-[開啟喇叭試聽頁](https://ehvacr9.github.io/Enduro_site/horns.html) 可比較七組合成音與另 9 款車使用的 460 Hz 加裝音色。想聽真車，請點各段的影片連結。時間是方便定位的起聽點，已留少許前導。**建議先調低音量**，部分影片後半會突然切到改裝喇叭。
+9 款待查車中，3 款找到可定位的實車試鳴，另 2 款可在「規格與曲線」選用舊款 EXC 音色。其餘 4 款保留 S70。下表區分影片車、加裝件與遊戲對應車。頻率是合成器設定，未把任何一段影片當成原廠聲壓測試。
+
+### 新增三款預設音色
+
+| 車款 | 影片與時間 | 交叉核對 | 套用與限制 |
+|---|---|---|---|
+| Suzuki DR-Z400S | [PilotGT3 的 DR-Z400SM，從 0:58 聽](https://www.youtube.com/watch?v=9I27uHD4nz8&t=58s) | 開頭手持的舊件已拆下。約 0:54 可見散熱器旁的黑色替換件，約 59.36、59.79 秒有兩次短鳴。第 8 次峰約 3,516、3,522 Hz，第 10 次約 4,394、4,406 Hz。 | **440 Hz，SM 換裝參照**。[2024 S](https://www.suzuki-parts.ca/suzuki-motorcycle/400-MOTO/DR-Z/2024/DR-Z400S-2024-M4/ELECTRICAL/WIRING-HARNESS-DR-Z400SE33-/2928000000/2928221832/E/13075) 與 [2024 SM](https://www.oemmotorparts.com/en/model/suzuki/dr-z400s-e03-e28-m4/2024/drawing/wiring-harness-dr-z400sm-e03-e28) 線束圖可核對 38500-29F01。影片沒有確認替換件料號，不能把 440 Hz 歸給這顆原廠件。 |
+| Yamaha XG250 Tricker | [T 的噴射版拍賣展示，從 0:28 聽](https://www.youtube.com/watch?v=_O12HbQ5Hro&t=28s) | 由儀表移到左把手。29.8 秒附近出現約 398、3,176、3,969 Hz 短音。第 8、10 次峰分別推回 397.0、396.9 Hz。另一個約 3,518 Hz 的峰偏離整數倍，未用來決定音高。 | **397 Hz，噴射版參照**。畫面可核對操作情境，不能確認年式或 [B8C-83371-00](https://www.webike.net/sd/24898710/)。另查 [第二輛 Tricker](https://www.youtube.com/watch?v=AQSXSO6DxD8)，未取得可重複比對的單獨鳴笛。 |
+| Yamaha DT125 | [Camilo_200 電裝整理，從 0:27 聽](https://www.youtube.com/watch?v=UNzGSEIKIR8&t=27s) | 27.9–28.3 秒操作左把手，放手後高頻峰消失。第 7 次約 3,013–3,019 Hz，第 8 次約 3,432–3,452 Hz，另有約 2,584 Hz 的第 6 次峰。排除 30 秒後沒有這組倍頻的低音。 | **431 Hz，電裝整理後參照**。標題指 DT125，標籤也有 DT175。影片無法核對排量銘牌、供電電壓或喇叭總成，不能將此音高套到所有 NIKKO MF-6。 |
+
+### KTM 300 EXC 和 GASGAS EC 300 的兩個選用音色
+
+- [Ryan Hawker Moto 的安裝片，從 2:44 聽](https://www.youtube.com/watch?v=g2zRfKkaG6Y&t=164s)。約 165.98 秒，2,974 ÷ 7 與 3,397 ÷ 8 都接近 425 Hz，第 8 次最強。設為 **2018 EXC A**。
+- [therealgabber 的安裝片，從 3:18 聽](https://www.youtube.com/watch?v=l4lFy5YI9hU&t=198s)。這次確認片尾能播放。3:20–3:22 左手操作開關並多次鳴笛，主要峰值約 2,789、3,253 Hz，除以 6、7 約 465 Hz。設為 **2018 EXC B**。兩支影片音高與最強諧波皆有別，因此分別保留。
+- [2018 EXC 圖冊](https://www.ktmshop.se/bike-manuals/F7403R7_EN.pdf#page=24) 喇叭與支架分列，單體為 50311060200。[2021](https://www.ktmshop.se/bike-manuals/F7403U7_EN.pdf#page=24) 和 [2022](https://www.ktmshop.se/bike-manuals/F7403V7_EN.pdf#page=24) 的 300 EXC TPI 已列 79711060033。上表 2024 KTM 與 2025 GASGAS 歐規資料支持共用新總成，但沒有證據確認 2018 實車安裝的單體相同。兩款車預設維持 S70，只在玩家選用時套用舊款示範音，兩車各自記錄到重新整理為止。
+- [Enduro addicts 的 TPI 2018–19 道路套件，9:14 起](https://www.youtube.com/watch?v=8qvhLamOvLs&t=554s)在 9:15.7 有間距約 376 Hz 的窄峰，當時畫面朝向車尾，無法核對按鍵與喇叭本體。[Mitchell MX 的 2024 EC 300](https://www.youtube.com/watch?v=jkFebMcH9Qk) 開頭抽查約 35 秒，峰值隨引擎轉速改變。兩者未作為新總成的校準依據。
+
+### 其餘四款與共用參考音
+
+| 車款 | 新查核的影片 | 保留加裝音效的理由 |
+|---|---|---|
+| Hartford VR150H | [武荖坑林道](https://www.youtube.com/watch?v=Qr3zu90wBbQ)、[MGR VLOG 車輛介紹](https://www.youtube.com/watch?v=rWoBSoyeKpQ)及[南台中店 2002 VR 150](https://www.youtube.com/watch?v=SeQBcQNWC1Q) | 抽查前兩片開頭各約 40 秒。武荖坑片約 12.8 秒的高頻聲對應河景，無法辨識是否由騎士按鍵發出。店家影片在本次播放取樣中沒有可分析的訊號。不能據此推算 HYF-366B 的音高。 |
+| Honda XR400R | [Mud Puppy 道路改裝，6:45 起](https://www.youtube.com/watch?v=2WcfnJhQ6mA&t=405s) | 片尾未分離出能確認身分的單獨試鳴。自行改裝的道路套件也不能證明日規 1998 場地版具備同樣喇叭。 |
+| Yamaha YZ250F | [MOPBOYZ 燈具安裝](https://www.youtube.com/watch?v=XpSZJpkm_nA)、[Tusk 套件，8:55 起](https://www.youtube.com/watch?v=_DoJ7IpImKU&t=535s) | [套件清單](https://www.rockymountainatvmc.com/parts/tusk-motorcycle-enduro-lighting-kit-p?v=19601)包含喇叭，但不能確認影片中的 YZ250F 使用這一組。YZ250F 影片約 6 秒的高頻聲跨越片頭多個鏡頭，未對應喇叭開關。兩片抽查段都未取得可辨認料號的單獨試按。 |
+| Yamaha YZ125 | [Street legal YZ125](https://www.youtube.com/watch?v=jHwvHVZktq4) | 抽查整段約 12 秒，聲音跟隨音樂，無法辨認加裝件。未挪用 YZ250、YZ250X 影片。 |
+
+**S70 校準**　[HELLA 012588061 官方示範](https://www.youtube.com/watch?v=uXqp5np9kJo)標示 460 Hz，但約 6 秒處的 1,503、3,006、4,509 Hz 峰間關係指向約 501 Hz。[Indo Utama Otoparts 的單體試鳴](https://www.youtube.com/watch?v=YXGxoJS6RGQ&t=1s)在 1.8–3.5 秒及 7–10 秒都可見第 6、7、8 次峰，約 2,700、3,150、3,600 Hz，對應約 450 Hz。兩段錄音都以第 6 次最強。遊戲保留製造商標稱的 460 Hz，取後一支影片兩個時段的相對振幅平均來調整音色。沒有足夠資料解釋兩片的音高差異。
+
+### 0.0.22 的合成資料
+
+以瀏覽器正常速度播放公開影片，從播放器的 Web Audio 輸出分析 48 kHz 單聲道訊號。每次取 8,192 點 Hann 窗，每 2,048 點移動一次，頻格約 5.86 Hz。局部峰值以對數振幅插值，再按多個諧波回推基頻。同一短鳴的重疊視窗只算一次按鍵。抓取目標倍頻附近的峰值，對主要發聲視窗取振幅均方根並將最大者設為 100。零代表該分量未採用或四捨五入為零。下列數值供合成器重現相對音色，未保存或嵌入影片音軌。
+
+| 遊戲設定 | 第 1 到第 12 次諧波的相對振幅 |
+|---|---|
+| DR-Z400S · 440 Hz | `100,25,2,0,8,19,17,63,11,25,26,0` |
+| Tricker · 397 Hz | `23,13,0,0,0,12,7,100,25,33,9,13` |
+| DT125 · 431 Hz | `43,8,3,3,3,39,100,77,30,9,6,0` |
+| 2018 EXC A · 425 Hz | `3,3,0,0,0,5,38,100,7,5,0,0` |
+| 2018 EXC B · 465 Hz | `2,2,3,0,3,60,100,2,0,0,0,0` |
+| S70 · 460 Hz | `27,23,8,3,28,100,62,89,16,13,12,15` |
+
+## 截至 0.0.12 的七種實車參考音
+
+[開啟喇叭試聽頁](https://ehvacr9.github.io/Enduro_site/horns.html) 目前可比較 10 組車款參照音、兩種 2018 EXC 選用音色及 S70 加裝音。想聽真車，請點各段的影片連結。時間是方便定位的起聽點，已留少許前導。**建議先調低音量**，部分影片後半會突然切到改裝喇叭。
 
 | 試聽對象 | 影片估計基頻 | 可重查的頻譜特徵 | 能支持的結論 |
 |---|---:|---|---|
@@ -104,7 +147,7 @@
 
 ### 0.0.12 仍保留模擬加裝音色的九款車
 
-以下記錄本輪篩選到的線索。片段抽查無法證明整支影片沒有鳴笛。只有片名或說明可核對的項目另外註明。
+以下保留 0.0.12 的歷史判讀。DR-Z、Tricker、DT125、兩台歐規耐力車及 S70 的最新結果見上方 0.0.22 段落。片段抽查無法證明整支影片沒有鳴笛。只有片名或說明可核對的項目另外註明。
 
 | 車款 | 參考來源 | 暫不更換的原因 |
 | --- | --- | --- |
@@ -118,7 +161,7 @@
 | Yamaha YZ250F | [YZ250F 道路化展示](https://www.youtube.com/shorts/MondbUEq0TM) | 可聽見發動聲，未能辨識喇叭型號或獨立鳴笛。避免混用二行程 YZ250。 |
 | Yamaha YZ125 | [Street legal YZ125](https://www.youtube.com/shorts/jHwvHVZktq4) | 抽查片段使用歌曲，無法測量車上的加裝喇叭或確認原廠配備。 |
 
-### 量測方法與限制
+### 早期量測方法與限制
 
 試聽時以 24 kHz 雙聲道系統輸出取左右平均。只採納能從影片解說或動作定位的聲音，排除其他播放器、廣告及遊戲試聽音。
 
@@ -127,7 +170,7 @@
 
 短音、反射、剪輯、風切、麥克風頻響與自動增益都會影響讀值。分貝數不能從影片音量直接換算。
 
-試聽頁依各代表片段前 11 個諧波附近的相對振幅做加法合成，統一起音、收音與播放長度，方便比較。相位、環境音和實車聲壓未重現。未收錄、散布或載入任何影片音軌。
+早期七款依各代表片段前 11 個諧波附近的相對振幅做加法合成，統一起音、收音與播放長度，方便比較。相位、環境音和實車聲壓未重現。未收錄、散布或載入任何影片音軌。
 
 ## 如何解讀配備資料
 - **Honda 的 HIGH 只表達音別。** 三台 Honda 用了不同料號。HIGH 沒有指定統一的 Hz，也不能單靠字樣推論車上另有 LOW。總成數量、內部發聲元件數和錄音中的頻譜峰值是三件事。
@@ -139,7 +182,7 @@
 
 0.0.12 新增 KLX230（412 Hz）與 390 Adventure SW（400 Hz）。前者為同車型參考，後者為共用料號的車系參考。兩者的頻率與振幅皆為遊戲重建值。
 
-其餘 9 款的模擬加裝喇叭採 [HELLA S70 單音 3AL 012 588-061](https://www.hella.com/horns/assets/documents/2245_Product-Information-Sheets_Horns_CSA_HELLA_EN_S70.pdf#page=1) 的 460 Hz。第 4 到 7 次諧波分別為 1,840、2,300、2,760、3,220 Hz。這些是合成器設定的整數倍頻。[UN R28 §6.4.1](https://unece.org/fileadmin/DAM/trans/main/wp29/wp29regs/r028e.pdf) 的 1,800 至 3,550 Hz 頻帶只供調音參考，無法反推任何一台原車的基頻。按下後 12 ms 達峰值、45 ms 進入持續音、放開後約 55 ms 淡出，也都是遊戲參數。
+0.0.22 有 6 款車預設採用模擬加裝喇叭，頻率取自 [HELLA S70 單音 3AL 012 588-061](https://www.hella.com/horns/assets/documents/2245_Product-Information-Sheets_Horns_CSA_HELLA_EN_S70.pdf#page=1) 的 460 Hz。第 4 到 7 次諧波分別為 1,840、2,300、2,760、3,220 Hz。這些是合成器設定的整數倍頻。[UN R28 §6.4.1](https://unece.org/fileadmin/DAM/trans/main/wp29/wp29regs/r028e.pdf) 的 1,800 至 3,550 Hz 頻帶只供調音參考，無法反推任何一台原車的基頻。按下後 12 ms 達峰值、45 ms 進入持續音、放開後約 55 ms 淡出，也都是遊戲參數。
 
 ## 下一步如何取得可用的實測值
 

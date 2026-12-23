@@ -534,6 +534,8 @@ body:is([data-sky=rain],[data-sky=night]) #tools button{background-color:#142429
 #bikeReport #soundPanel p{font-size:13px;color:#e2e8e3;line-height:1.57;margin:6px 0 8px}
 #bikeReport .testLinks a{margin:0}
 .hornDemo{margin-top:8px;border-top:1px solid #fff2;padding-top:8px;display:flex;align-items:center;gap:6px 10px;flex-wrap:wrap;color:#dde8e3;font-size:12px}
+.hornChoice{display:flex;align-items:center;flex-wrap:wrap;gap:5px 10px;font-size:13px;color:#e2e8e3;margin:9px 0 5px}
+.hornChoice select{font:inherit;max-width:100%;padding:6px 9px;background:#243538;color:#ffbe8d;border:1px solid #79928b;border-radius:6px}
 #hornDemo{color:#ffbe8d;padding:6px 10px;background:#ffb46a19;font-weight:700}
 #hornDemo:disabled{color:#9cacaa}
 #hornDemo:enabled:hover,#hornDemo[aria-pressed=true]{color:var(--ink);background:#ffbe8d}

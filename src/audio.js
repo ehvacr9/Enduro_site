@@ -364,7 +364,7 @@ function voicePanel(s){
 function wireVoicePanel(){
  refreshDemo();
  $('fullDemo').onclick=toggleListening;
- $('hornDemo').onclick=()=>playHornDemo();
+ wireHornPanel();
  const d=buildDemo(b);
  d.names.forEach((_,i)=>$('listen'+i).onclick=()=>startListening(i===d.coast?'coast':i));
  if(testTime>=0)auditionFrame()
