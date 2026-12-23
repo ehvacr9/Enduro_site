@@ -23,7 +23,11 @@ function treadAt(s,d){
  let key=floor(s*2)*32+clamp(round(d*4)+16,0,31);
  let pressed=treadMemory.get(key)||0;
  let track=(1-smooth(.028,.294,deviation))*(.74+.16*cos(2.1*s)+.18*cutStrength(s));
- return {key,pressed,depth:wx.groove*clamp(track+pressed*1.11),track}
+ return {key,pressed,deviation,depth:wx.groove*clamp(track+pressed*1.11),track}
+}
+// 供路書和輪胎模型共用的天候修正。
+function paceScale(sector,climate){
+ return 1-climate.level*(.08+sector.wetLoss+sector.roughness*.055)
 }
 function trailForces(h,v){
  let type=p.surface,soft=type===2;
@@ -33,12 +37,21 @@ function trailForces(h,v){
  let wetDrag=wx.film*dirtCurve[type]+mud*.092+sub*.15+rut.depth*.93;
  // 窄轍的連續起伏使輪胎卸載並消耗動能。損失隨速度平方增加，寬闊硬地仍可拉高檔位。
  const narrow=1-smooth(1.12,2.24,width(p.s));
- const rough=clamp(.56*narrow+.21*cutStrength(p.s)+.18*single(p.s)+
+ const sector=type<3?sectionAt(p.s):null;
+ const loose=sector?sector.loose+wx.film*sector.wetLoss:0;
+ const texture=.56*narrow+.21*cutStrength(p.s)+.18*single(p.s);
+ const rough=clamp((sector?.roughness?mix(texture,sector.roughness,.64):texture)+
    (type>=3?.62:type===1?.34:sub*.35)+rut.depth*2.1);
- const chatter=rough*v*v*(.012+.051*smooth(4,12,v));
- let traction=clamp(1-wetDrag-.23*rough*smooth(4,12,v),.39,1);
- let slide=clamp(.50*wetDrag+.087*wx.rain+.127*sub);
- let viscous=dragCurve[type]*wx.mire+sub*(.21+.35*wx.level)+rut.depth*1.37;
+ // 跨出主轍時才有較大的側向反應，循轍直行保留抓地力。
+ const channel=sector?.channel||0;
+ rut.wall=channel?channel*4*exp(-32*(rut.deviation-.25)**2):0;
+ // 浮土與顛簸讓輪胎間歇卸載。窄徑在較低車速就開始跳動，沒有指定極速或強制煞車。
+ const onset=sector?.roughness?sector.high*paceScale(sector,wx)/3.6:6;
+ const bounce=sector?.roughness?smooth(.73*onset,1.83*onset,v):smooth(4,12,v);
+ const chatter=rough*v*v*(.012+(.051+.079*(sector?.roughness||0))*bounce);
+ let traction=clamp(1-wetDrag-loose-.23*rough*bounce,.36,1);
+ let slide=clamp(.50*wetDrag+.087*wx.rain+.127*sub+.68*loose);
+ let viscous=dragCurve[type]*wx.mire+sub*(.21+.35*wx.level)+rut.depth*1.37+.43*loose;
  p.depth=waterDepth;p.rut=rut.depth;p.traction=traction;
  if(v>.52&&!p.air){
   if(wx.mire>.01&&type<3){
@@ -50,7 +63,7 @@ function trailForces(h,v){
   if(soft&&p.oldDepth<.014&&waterDepth>=.014&&v>2){p.splash+=min(1.5,.17+v*.064);p.vf+=min(.46,v*.026)}
  }
  p.oldDepth=waterDepth;
- return {traction,slide,viscous,mud,sub,rut,rough,chatter}
+ return {traction,slide,viscous,mud,sub,rut,rough,chatter,sector}
 }
 const degree=PI/180;
 function ceilingAngle(){
@@ -149,13 +162,17 @@ function undergrowth(x,z){
 }
 // 只在窄徑穿插短障礙。避開岔口、既有木料和水坑，保留一側車轍可繞行。
 // 同一份座標交給碰撞和模型，固定間距變化不消耗植被亂數。
-const rockBeds=[];
+const rockBeds=[
+ [span(9,.38),span(9,.38)+4,-1],[pin.base-23,pin.base-19,1],
+ [span(11,.42),span(11,.42)+4,-1],[span(11,.61),span(11,.61)+4,1],
+ [span(12,.66),span(12,.66)+4,-1],[span(4,.37),span(4,.37)+4,1]
+];
 function scatterTrailObstacles(zones,layout){
  for(const track of tracks){
   let i=0;
   for(let s=track.from+31;s<track.to-19;s+=42+29*(.5+.5*sin(s*4.31))){
    const w=width(s);
-   if(w>1.85||abs(grade(s))>.42||glassLane(s)>.1||track.pins.some(t=>abs(t-s)<6))continue;
+   if(sectionAt(s)||w>1.85||abs(grade(s))>.42||glassLane(s)>.1||track.pins.some(t=>abs(t-s)<6))continue;
    if(pools.some(([t,,l])=>abs(s-t)<l+5)||zones.some(([t])=>abs(s-t)<7)||layout.some(([t])=>abs(s-t)<8))continue;
    const kind=(i+roadID(s))%4,sign=kind%2?1:-1,k=sign*(.22+.2*abs(sin(s)));
    i++;

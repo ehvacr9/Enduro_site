@@ -43,18 +43,18 @@ const cpClips=[["入口塔腳",5,5,"從停車點出發，過塔腳後右轉進 X
  ["草坡與塔腳",134,157,"沿右側土坎穿出樹蔭，經過塔旁草地再入林。"],
  ["右線 XC-2",200,222,"穿過兩樹夾出的窄徑，先左彎再往右進蕨叢。"],
  ["西稜山腰",272,267,"從樹島旁離開稜線，沿山腰下行，準備取右。"],
- ["萊爾富右岔",312,null,"在岔路取右，沿土坎下切，避開左側谷地線。"],
+ ["萊爾富右岔",312,null,"取右線沿土坎下切，落葉下有短溝，緊接著要繞樹。"],
  ["蕨叢石坡",331,null,"切坡逐漸變窄，過樹再下碎石。"],
  ["坡腳緩彎",343,null,"靠林緣繞過樹幹，坡度逐漸趨緩。"],
  ["谷底迴轉",353,null,"越過零散石塊，向左折返，對正上坡線。"],
  ["萊爾富衝坡",363,360,"從坡腳加速，選擇樹幹兩側的爬坡線。"],
  ["往右岸",383,490,"爬過坡肩，接上蕨叢間的狹窄土路。"],
  ["右岸繞回",428,550,"沿單轍向左繞回，出林到空地再右切。"],
- ["龜兔坡",774,695,"從林間空地右轉，繞樹沿有沖溝的坡面爬升。"],
+ ["龜兔坡",774,695,"從林間空地右轉，雙轍間有草脊，接近橫根時兩線併回。"],
  ["龜兔上肩",822,758,"過樹幹後向右修正，再回到坡面中線。"],
  ["稜線草徑",854,821,"坡頂轉平，收油準備切入電塔坡。"],
- ["下電塔",885,865,"過開闊的左彎，順著碎石坡下降。"],
- ["塔底空地",943,910,"沿側坡下降，過緩彎切入空地。"],
+ ["下電塔",885,865,"先走草邊硬土線，出林後開始有零散浮石。"],
+ ["塔底空地",943,910,"碎石成片，兩側輪跡交錯。過陡降和緩彎後進入塔底空地。"],
  ["折返竹林",1000,955,"塔底向左繞行，從空地回到林下窄路。"],
  ["竹林休息區",1074,995,"在竹林出口取右，沿起伏的窄徑穿過竹叢。"],
  ["谷地聯絡道",1139,1025,"林下越溝，沿地勢轉向逃生坡。"],
@@ -62,7 +62,7 @@ const cpClips=[["入口塔腳",5,5,"從停車點出發，過塔腳後右轉進 X
  ["逃生坡中段",1224,1130,"沿裸土溝槽爬升，從坡邊繞樹。"],
  ["逃生坡頂",1243,1165,"最後一段陡升，過坡肩進入開闊休息區。"],
  ["奶瓶下坡",1346,1215,"從草徑向右下切，沿樹島旁的單轍繞回。"],
- ["阿華上坡",1444,1305,"在谷底回正，接裸根土坡往上爬。"],
+ ["阿華上坡",1444,1305,"谷底回正後遇到鬆土和根階，坡肩收窄，留意兩側樹幹。"],
  ["鬼爪蕨徑",1502,1346,"沿蕨叢窄線入林，左右繞過樹根。"],
  ["鬼爪林下彎",1574,1406,"從落葉彎下切，繞過谷頭再爬回稜線。"],
  ["回稜單轍",1634,1459,"林徑逐漸拉直，兩側轉為高草。"],
@@ -71,6 +71,15 @@ const cpClips=[["入口塔腳",5,5,"從停車點出發，過塔腳後右轉進 X
  ["ADV 電塔",1758,1555,"從塔腳空地再切入密林，下探兒童坡前岔口。"],
  ["兒童坡",1780,1575,"先下切，越過坡底橫徑，取樹島左側直上。過坡肩先向左，再靠右走中間的草徑，從大樹下出林。"],
  ["回停車場",1799,1590,"過最後的右彎，回正車頭後通過終點。"]];
+// 影片章節長短不一，連結指向相應地貌，與遊戲 CP 沒有逐秒對應。
+const pongoTimes=[56,60,100,null,268,291,437,453,469,505,516,null,635,1004,1015,null,1175,1300,1427,1444,1490,null,null,1615,1701,1806,1830,1939,2070,2098,null,2152,2185,2195];
+const moreFootage={
+ 1:['6763BRi4cdI',6,'羅傑兩圈'],
+ 5:['qC-eynA1sfY',242,'謝小胖跟拍'],7:['qC-eynA1sfY',420,'早期下坡'],
+ 14:['qC-eynA1sfY',917,'謝小胖跟拍'],17:['Eu36-luZzT8',1220,'Pongo 出林'],
+ 18:['qC-eynA1sfY',1126,'謝小胖跟拍'],26:['0ai-imN9_rU',13,'阿華坡側拍'],
+ 31:['qC-eynA1sfY',2015,'謝小胖跟拍'],32:['qC-eynA1sfY',2067,'謝小胖跟拍']
+};
 function filmGuide(route,video){
  const main=route===trails[0],latest='pQAQDQ-rf7c';
  const race='GLw9U5cx7ZQ',wet='wVlt8ubs0NI',slope='POFVnHra2No';
@@ -80,7 +89,7 @@ function filmGuide(route,video){
  ['萊爾富上坡','坡腳先留助跑空間，裸土坡面分成兩線，中間隔著樹幹。',[race,329],[wet,360],[slope,2]],
  ['右岸、龜兔坡','窄徑繞回坡腳再右轉，碎石和沖溝集中在爬坡線。',[race,382],[wet,550],[race,523],[wet,695]],
  ['溫室旁草徑','沿右側棚架和圍網騎行，草徑緩向左彎，轉入林蔭。',['gIA_7LTR13M',661]],
- ['電塔下坡','先下切碎石寬坡，經過塔底空地再折回龜兔坡下方。',[race,598],[wet,865],[race,723],[wet,955]],
+ ['電塔下坡','從硬土線下切碎石寬坡，經過塔底空地再折回龜兔坡下方。',[race,598],[wet,865],[race,723],[wet,955]],
  ['竹林坡休息區','穿過相向的竹叢，右彎出空地，再接林下小徑。',[race,767],[wet,995],[wet,1025]],
  ['逃生坡','順著落葉坡穿過疏林，從谷地切回稜線。選擇捷徑時，騎乘方向與比賽相反。',[race,900],[wet,1165]],
  ['奶瓶、阿華坡','下坡到蕨叢間的分岔，繞過樹島後合流，再沿石坡往上。',[race,945],[wet,1215],[race,1033],[wet,1305]],
@@ -108,10 +117,17 @@ function filmGuide(route,video){
  const mainFilms=cpClips.map(([name,t,v,note])=>[name,note,[latest,t],...(v===null?[]:[[wet,v]])]);
  let content=rowList.map(([i,a,b],n)=>{
   const [title,note,...refs]=(main?mainFilms:clips)[i],from=a?route.targets[a-1].metres:0,to=route.targets[b-1].metres;
-  const links=refs.map(([id,t])=>video(id+'&t='+t+'s',(id===latest||id===race||id==='wf3nVS6IA1w'?'謝小胖':'羅傑')+' '+stamp(t))).join('');
-  return '<section class="filmLine"><button type="button" aria-pressed="'+(!n)+'" data-from="'+from+'" data-to="'+to+'"><span>'+(a?'CP '+pad(a):'起點')+' – CP '+pad(b)+'</span><b>'+title+'</b><span>'+round(to-from)+' m</span></button><div class="filmText">'+note+'</div>'+(links?'<div class="filmLinks">'+links+'</div>':'')+'</section>'
+  let pace='';
+  if(main){
+   const sector=xcSections[i+1];
+   pace='<div class="filmPace"><b>'+sector.name+'</b><span>模擬 '+trailPace(sector,bikes[selected],wx)+'</span></div>';
+   if(pongoTimes[i]!=null)refs.push(['Eu36-luZzT8',pongoTimes[i],'Pongo']);
+   if(moreFootage[i+1])refs.push(moreFootage[i+1])
+  }
+  const links=refs.map(([id,t,author])=>video(id+'&t='+t+'s',(author||(id===latest||id===race||id==='wf3nVS6IA1w'?'謝小胖':'羅傑'))+' '+stamp(t))).join('');
+  return '<section class="filmLine"><button type="button" aria-pressed="'+(!n)+'" data-from="'+from+'" data-to="'+to+'"><span>'+(a?'CP '+pad(a):'起點')+' – CP '+pad(b)+'</span><b>'+title+'</b><span>'+round(to-from)+' m</span></button>'+pace+'<div class="filmText">'+note+'</div>'+(links?'<div class="filmLinks">'+links+'</div>':'')+'</section>'
  }).join('');
- return '<details open id="filmGuide"><summary>路段與影片對照</summary><p>'+(main?'依謝小胖 2025/6/26 新手組路線分段，羅傑影片輔助辨認地形。萊爾富下坡以謝小胖右線為準。':'')+'點時間可在 YouTube 查看附近地標。時間僅供定位，並非實測過點時間。彎向、半徑和高程皆依遊戲路線計算。</p>'+content+'</details>'
+ return '<details open id="filmGuide"><summary>路段與影片對照</summary><p>'+(main?'依謝小胖的新手組右線分段，對照 Pongo 領騎和羅傑濕滑版。速度與檔位按所選車款、天氣和輕油門估算，實際換檔還受坡度及負載影響。':'')+'點時間可在 YouTube 查看附近地標。時間僅供定位，並非實測過點時間。彎向、半徑和高程皆依遊戲路線計算。</p>'+content+'</details>'
 }
 // 分段路書。從實際計時線取出當前區間，不對路線和物理狀態做任何寫入。
 // 以當前計時線取樣坡底、坡肩和出口。實拍時間標記供人工查閱，不用秒數換算距離。
@@ -270,12 +286,17 @@ function info(){
  '<div id="fieldNotes"><strong>'+route.short+'　'+kmText(route)+'</strong>'+(route===trails[0]?'<button type="button" id="kidsJump">兒童坡　↗</button>':'')+'<canvas id="profile" width="840" height="292"></canvas>'+
  '<div class="elevRow"><span>全程最低 <b>'+round(low)+' m</b></span><span>最高 <b>'+round(high)+' m</b></span><span>爬升約 <b>'+round(climb)+' m</b></span></div>'+
  '<p>'+route.note+(plan.free?' 自由探索時顯示主線剖面。':'')+'</p>'+
+ (route===trails[0]?'<p class="paceKey">'+bikes[selected].name+' · '+wx.name+'　速度與檔位為遊戲推估，影片供比對地形。</p>':'')+
  '<div class="cpBar"><button type="button" id="cpPrev" aria-label="上一段">‹</button><select aria-label="選擇檢查點區間" id="cpPicker"></select><button type="button" id="cpNext" aria-label="下一段">›</button></div>'+
  '<div id="sectionReadout" aria-live="polite"></div><canvas width="860" height="364" id="sectionPlan" aria-label="目前路段的地形圖，北方朝左。點選彎道查看遊戲半徑和海拔。"></canvas><div id="sectionStats"></div><div class="guideKey"><i></i>進入<i></i>離開　點彎道看半徑與海拔</div><div id="clipNow"></div>'+
  filmGuide(route,video)+
+ '<details><summary>表速與檔位怎麼估算？</summary>'+
+ '<p>宏太的 G 310 GS 在林間窄徑減速時，表速約 12 → 9 → 7 km/h，檔位欄可辨為一檔。草徑上另可見約 17 km/h。這些片段用來比對相似地形，無法精確定位到每個 CP。</p>'+
+ '<div class="refrow">'+video('lhTdqe_3Tx8&t=165s','緩彎 2:45')+video('lhTdqe_3Tx8&t=514s','窄徑 8:34')+video('lhTdqe_3Tx8&t=1030s','草徑 17:10')+'</div>'+
+ '<p>遊戲用分段路況和天氣估算移動速度，再依各車齒比換算輕油門檔位。全油門、爬坡或煞車時，實際檔位可能不同。</p></details>'+
  '<details><summary>羅傑 Roger　／　光華坑騎乘實錄</summary>'+
  '<p>沿 XC 看蕨叢和切坡，進入竹林後留意繞樹岔路。萊爾富坡的寬線較平順，窄線有沖溝。龜兔坡兩側的樹根高度不同，進坡前先選線。</p>'+
- '<div class="refrow">'+link('https://www.youtube.com/@xcllro/videos','羅傑 Roger')+video('6763BRi4cdI&t=2235s','新手組兩圈 · 37:15')+video('QnjyXV2nUPo&t=250s','XC 切坡 · 4:10')+video('XIJze8Rg6Sc&t=3s','竹林坡 · 0:03')+video('POFVnHra2No&t=2s','萊爾富坡 · 0:02')+video('wVlt8ubs0NI&t=714s','龜兔坡 · 11:54')+'</div></details>'+
+ '<div class="refrow">'+link('https://www.youtube.com/@xcllro/videos','羅傑 Roger')+video('6763BRi4cdI&t=1184s','第一圈塔腳 · 19:44')+video('6763BRi4cdI&t=2440s','第二圈塔腳 · 40:40')+video('QnjyXV2nUPo&t=250s','XC 切坡 · 4:10')+video('XIJze8Rg6Sc&t=3s','竹林坡 · 0:03')+video('POFVnHra2No&t=2s','萊爾富坡 · 0:02')+video('wVlt8ubs0NI&t=714s','龜兔坡 · 11:54')+'</div></details>'+
  '<details><summary>林間路況與騎乘影像</summary>'+
  '<p>龜兔坡散布圓石，兩側抓地力不同。越過坡頂後，草徑沿著右側棚架前進，再鑽進蕨叢。進入林蔭前先看清下一個彎。</p>'+
  '<p>看地面連續的土色輪跡。林下兩側常有蕨叢，轉到草徑時高草靠近車把，中央仍可辨認細窄的通行線。</p>'+
@@ -324,7 +345,7 @@ function info(){
   for(let q of bands)q.setAttribute('aria-pressed',q===item?'true':'false');
   const kids=route===trails[0]&&i===32;
   if(kids){
-   $('clipNow').innerHTML='<div class="filmText">'+item.parentNode.querySelector('.filmText').textContent+'</div>'+childReview(video)
+   $('clipNow').insertAdjacentHTML('beforeend',childReview(video))
   }
   if($('kidsJump'))$('kidsJump').textContent=kids?'回全程　↖':'兒童坡　↗';
   chart(Number(item.dataset.from),Number(item.dataset.to),item.querySelector('b').textContent);

@@ -485,6 +485,8 @@ function updateAtlas(time,force=false){
  }
  let cp=plan.targets[check];
  mapText('mapDistance','已騎 '+round(trip.metres)+' m');
+ const sector=p.distance<=width(p.s)?sectionAt(p.s):null;
+ mapText('mapPace',sector?sector.name+' · 模擬 '+trailPace(sector,b,wx):'');
  mapText('mapTarget',cp?'CP '+pad(check+1)+'　'+round(hypot(p.x-cp.x,p.z-cp.z))+' m':fieldName(p.s));
  paintAtlas()
 }

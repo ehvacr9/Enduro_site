@@ -57,6 +57,9 @@ function terrainTileBuilder(){
     if(s<start+26)c.lerp(dirt,1-smooth(start+12,start+25,s));
     for(let [from,to] of stones)if(s>from-3&&s<to+3)c.lerp(whiteRock,.57*smooth(from-3,from+1,s)*smooth(to+3,to-1,s));
     if(!id&&segment(s)===5)c.lerp(mud,.71);
+    if(id===11&&s<span(11,.32))c.lerp(yellow,.29*(1-smooth(.21,.88,dist)));
+    if((id===13&&s>tracks[13].pins[9])||(id===14&&s<tracks[14].pins[4]))c.lerp(yellow,.34);
+    if(!id&&s>=marks[61]&&s<marks[62])c.lerp(grassy,.63*splitGroove(s)*(1-smooth(.02,.32,dist)));
     if(id===1)c.lerp(mud,.24);
     if(id===11&&s>span(11,.65)||id===12&&s<span(12,.08))c.lerp(dirt,.42);
     if(id===6||!id&&s>pin.base&&s<marks[60])c.lerp(yellow,.4);

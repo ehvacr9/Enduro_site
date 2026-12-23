@@ -3,7 +3,7 @@ let p={},accum=0,model,viewHeading=0,viewSlope=0,camReset=true;
 function resetState(s){
  resetSignal(model);
  let a=at(s);
- p={signal:0,signalAge:Infinity,walk:footState(),leg:0,risk:0,toeAge:1,toeDir:0,inFirst:false,braking:0,brakeSlip:0,scrub:0,tireUse:0,splash:0,x:a.x,z:a.z,s,d:0,heading:a.heading,v:0,steer:0,steerTravel:0,forkTurn:0,rollRate:0,slip:0,throttle:0,lean:0,bal:0,weight:0,activeLift:false,pitchRate:0,shiftBody:0,liftCool:0,backTime:0,runTime:0,runDist:0,oldDepth:0,depth:0,rut:0,traction:1,rpm:b.idle,gear:1,shift:0,lift:0,burst:-1,
+ p={signal:0,signalAge:Infinity,walk:footState(),leg:0,risk:0,driveDemand:0,toeAge:1,toeDir:0,inFirst:false,braking:0,brakeSlip:0,scrub:0,tireUse:0,splash:0,x:a.x,z:a.z,s,d:0,heading:a.heading,v:0,steer:0,steerTravel:0,forkTurn:0,rollRate:0,slip:0,throttle:0,lean:0,bal:0,weight:0,activeLift:false,pitchRate:0,shiftBody:0,liftCool:0,backTime:0,runTime:0,runDist:0,oldDepth:0,depth:0,rut:0,traction:1,rpm:b.idle,gear:1,shift:0,lift:0,burst:-1,
     vx:0,vz:0,vy:0,height:a.y,roadPitch:0,pitch:0,acc:0,spin:0,front:0,rear:0,cf:0,cr:0,vf:0,vr:0,wasUp:false,air:false,fall:0,
     surface:surfaceAt(s,0,0,a.x,a.z),spray:0,grit:0,
     brush:0,leaves:0,rootGrip:1,spinLoss:0,frontSpin:0,kick:0,kickYaw:0,stun:0,bumpLock:0,fallSide:1,pinned:0,releaseTime:0,woodTime:0,logLock:0,logCue:0,knock:0};
@@ -164,7 +164,7 @@ function groundPush(h,held,soil){
  w.hold+=h;
  w.drop=min(1,w.drop+h*2.86);
  w.active=w.hold>=.425-1e-9;
- p.throttle=0;p.burst=-1;p.gear=1;p.shift=0;p.spinLoss=0;p.slip=0;
+ p.throttle=p.driveDemand=0;p.burst=-1;p.gear=1;p.shift=0;p.spinLoss=0;p.slip=0;
  if(!w.active){w.speed=0;return}
  // 單次蹬地有明顯的推、滑、換腳三段。前輪朝上坡時向後較容易。
  let mass=pow(139/b.mass,.41),grade=sin(p.roadPitch);
@@ -197,7 +197,31 @@ function pushStep(h,blocked){
 }
 // 模擬離合器在低速半聯動。換檔依地速決定，不因泥地空轉或騰空而誤升檔。
 function windDrag(v){return .39*v*v/b.movingMass}
+// 以一段時間的油門需求區分巡航與全力加速，鍵盤點放油門時保留換檔遲滯。
+function trailShift(sector,demand){
+ if(!sector?.roughness)return 1;
+ return mix(.68+.15*sector.roughness,1,smooth(.48,.96,demand))
+}
+function trailPace(sector,bike,climate){
+ const factor=paceScale(sector,climate);
+ // 顯示輕油門、未受陡坡負載阻擋時的換檔區間。road 已含遊戲的傳動縮放。
+ const speed=g=>bike.road[g]*3.6*bike.shiftAt/bike.rev*trailShift(sector,.45);
+ function gearAt(kmh){
+  let g=0;
+  while(g+1<bike.count&&kmh>=speed(g))g++;
+  return g+1
+ }
+ const low=round(sector.low*factor),high=round(sector.high*factor);
+ const a=gearAt(low),b=gearAt(high);
+ return low+'–'+high+' km/h · '+a+(a===b?'':'–'+b)+' 檔'
+}
+function rollingLoad(v,mat,soil){
+ const soft=p.surface===2;
+ return mat[5]+windDrag(v)+soil.chatter+soil.viscous*v+
+   v*(soft&&selected===5?1.04:mat[4])*(soft?1-.59*p.lift:1)+p.brush*(.42+.31*v)
+}
 function driveTrain(h,v,soil){
+ p.driveDemand=approach(p.driveDemand,p.throttle,4,h);
  p.toeAge=min(1,(p.toeAge??1)+h);
  if((v<.12&&p.throttle<.02)||p.walk.hold)p.inFirst=false;
  if(!p.inFirst&&v>=.14&&!p.walk.hold&&p.gear===1){p.toeAge=0;p.toeDir=-1;p.inFirst=true}
@@ -208,18 +232,22 @@ function driveTrain(h,v,soil){
  if(!p.air&&!p.walk.hold&&!p.gearWait&&v>.47){
   // 下一檔至少有足夠的輪上力克服坡度和滾阻，避免陡坡來回跳檔。
   const next=g+1;
-  const load=9.81*sin(p.roadPitch)+surfaceData[p.surface][5]+v*surfaceData[p.surface][4]+windDrag(v)+.18;
-  const spare=next<b.count?driveAccel(next,rpm(next))-load:0;
+  const mat=surfaceData[p.surface],slope=9.81*sin(p.roadPitch);
+  const load=slope+rollingLoad(v,mat,soil)+.18;
+  const spare=next<b.count?driveAccel(next,rpm(next))*mat[3]-load:0;
   let canPull=spare>.12;
   if(b.code==='VR'&&next===4&&p.surface===0&&rpm(g)>=b.shiftAt){
    // VR 的 5 檔用來巡航。在 4 檔換檔速度的 95% 檢查能否維持車速，
    // 和全油門 90% 退檔門檻保留間隔。泥阻、草叢及爬坡都會延後進檔。
    const cruise=.95*b.road[g]*b.shiftAt/b.rev,mat=surfaceData[0];
-   const resistance=9.81*sin(p.roadPitch)+mat[5]+cruise*(mat[4]+soil.viscous)+windDrag(cruise)+p.brush*(.42+.31*cruise);
+   const resistance=slope+rollingLoad(cruise,mat,soil);
    canPull=driveAccel(next,cruise*b.rev/b.road[next])*mat[3]>=resistance
   }
-  const up=next<b.count&&rpm(g)>=b.shiftAt&&(canPull||p.throttle<.2);
-  const down=g>0&&rpm(g-1)<b.shiftAt*(p.braking>.1?.84:p.throttle>.3?.9:.72);
+  const band=b.shiftAt*trailShift(soil.sector,p.driveDemand);
+  // 下坡煞車期間保留引擎煞車，逼近轉速上限才保護性升檔。
+  const overrun=p.throttle<.2&&rpm(g)>=(p.braking>.1?max(.975*b.rev,b.shiftAt):b.shiftAt);
+  const up=next<b.count&&(overrun||rpm(g)>=band&&canPull&&p.throttle>=.2&&p.braking<.1);
+  const down=g>0&&rpm(g-1)<band*(p.braking>.1?.84:p.throttle>.3?.9:.72);
   if(up||down){
    g+=up?1:-1;p.gear=g+1;p.shift=up?b.cut*.001:.065;
    p.gearWait=p.shift+.134;
@@ -272,7 +300,7 @@ function resolveTires(h,go,brake,up,v,mat,soil,soft,loose){
  p.contactLoad=go&&!p.air?clamp((drive*share)/max(.1,throttleForce)):0;
  const driveSlip=clamp((throttleForce-drive*share)/max(2,throttleForce));
  // 車速接近步行時仍可控制離合器在陡坡起步，離開低速區後平滑交還輪胎與引擎。
- let resist=mat[5]+windDrag(v)+soil.chatter+soil.viscous*v+v*(soft&&selected===5?1.04:mat[4])*(soft?1-.59*p.lift:1)+p.brush*(.42+.31*v);
+ let resist=rollingLoad(v,mat,soil);
  if(!go&&!brake)resist+=b.drag*mix(.88,2.22,clamp(p.rpm/b.rev))*(1-p.throttle)*smooth(.65,2,v)*pow(b.road[0]/b.road[p.gear-1],.24);
  let accel=xForce*share-9.81*slope-resist;
  if(go&&!p.stun){
@@ -297,7 +325,7 @@ function resolveTires(h,go,brake,up,v,mat,soil,soft,loose){
 }
 function cornerStep(h,turn,fast,soil,tire){
  const v=p.v,travel=v-p.walk.speed,grip=tire.grip;
- const rutTug=soil.rut.depth*clamp(v*.15)*sin(5.6*p.s+p.d);
+ const rutTug=clamp(v*.15)*(soil.rut.depth*sin(5.6*p.s+p.d)+soil.rut.wall*p.steer);
  const brushRoll=clamp(v*.23)*p.brush*(.27*sin(elapsed*15)+.15*cos(elapsed*31));
  let yaw=tire.yaw+p.kickYaw*clamp(v*1.5);
  p.kickYaw*=exp(-5*h);
@@ -308,7 +336,7 @@ function cornerStep(h,turn,fast,soil,tire){
   const speed=smooth(.85,6.3,v);
   const side=clamp(tire.side,0,1.4);
   const drift=.029+.131*max(0,1-grip)+.161*p.spinLoss+.148*(1-tire.share)+.081*p.brakeSlip;
-  const target=clamp(speed*(1-.32*insideSupport())*(Math.sign(p.steer)*side*drift+rutTug*p.steer),-.43,.43);
+  const target=clamp(speed*(1-.32*insideSupport())*(Math.sign(p.steer)*side*drift+rutTug*abs(p.steer)),-.43,.43);
   // 反打時前輪先恢復側向抓地。回正、收油會縮短甩尾，鬆軟地面仍需較長時間。
   const catching=turn*p.slip<0;
   const rate=((catching?17:turn?8.35:12.8)+2.7*(1-p.throttle))*(.39+.61*min(grip,1.1))+12*(1-speed);

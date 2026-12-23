@@ -2,7 +2,7 @@
 
 ## 騎乘與地圖測試
 
-- `node trail-test.mjs` 使用專案內的 Three.js 及 120 Hz 物理函式，比較全車系在窄徑與寬地的換檔、傾倒和出腿反應。測試條件見[場景說明](trail.md)。
+- `node trail-test.mjs` 使用專案內的 Three.js 及 120 Hz 物理函式，比較全車系在窄徑與寬地的換檔、傾倒和出腿反應。同步驗證 34 段路況與道路位置、16 款車的晴雨泥檔位範圍、雙轍和滾阻。調整分段資料後請一併更新[路書與考證](field-study.md)。測試條件見[場景說明](trail.md)。
 - 建置後執行 `node ride-test.cjs`，檢查停車場通道、左右腳姿態、行進中按 M 暫停、橫豎螢幕尺寸、音訊休眠與恢復。開啟時使用原生對話框隔離焦點，`atlas` 模式只更新地圖，不進入物理迴圈。收起時重設計時基準。
 - `src/parking.js` 在場景建置階段合併靜態物件。`src/terrain.js` 的 `scatterTrailObstacles` 產生各路段障礙，渲染與碰撞共用相同位置。增減障礙後請再跑 `node regions-test.cjs`。
 
@@ -59,7 +59,7 @@
 | 車身、車輪、避震與儀表 | src/model/ | 部件動畫、第一人稱及車庫全車展示 |
 | 車庫與規格表 | src/garage.js、src/showcase.js、src/specs.js | 切換車款、試聽、避震與燈號展示及規格視窗 |
 | 聲音 | src/data/voices.js、src/audio.js、src/data/horns.js、src/horn.js | 使用相同車款代號，檢查怠速與加速 |
-| 地形與路線 | src/data/terrain.js、src/routes.js、src/field.js、src/terrain.js、src/regions.js、src/scenery.js、src/navigation.js | 高度場、道路、旗門與沿線物件 |
+| 地形與路線 | src/data/terrain.js、src/routes.js、src/field.js、src/data/trail.js、src/terrain.js、src/regions.js、src/scenery.js、src/navigation.js | 高度場、道路、旗門與沿線物件 |
 | 行前地圖、飛行與暫停地圖 | src/planner.js、src/flight.js、src/map.js | 取消與確認選路、視角和朝向 |
 | 騎乘與環境 | src/physics.js、src/camera.js、src/weather.js | 固定步長 1/120 秒，檢查乾濕路面及鏡頭 |
 | 操作說明 | src/help.js、docs/guide.md | 快捷鍵改動時同步更新兩處 |
@@ -119,7 +119,7 @@ measure.cjs 使用 1280 × 720 的無頭 Chrome，記錄車庫與起跑準備時
 
 版本號來自根目錄 VERSION，格式為 0.0.x。發布時遞增末位，更新 README 與玩家指南後重建。建置會將版本寫入頁面標題與車庫。
 
-- build.mjs 將 math、datum、field 合成 Web Worker 並內嵌於 game.js。車庫開啟後開始計算全圖高度、最近路段里程與距離。完成後轉移三個陣列並結束 Worker。若無法啟動則由主執行緒計算。
+- build.mjs 將 math、datum、field、data/trail 合成 Web Worker 並內嵌於 game.js。車庫開啟後開始計算全圖高度、最近路段里程與距離。完成後轉移三個陣列並結束 Worker。若無法啟動則由主執行緒計算。
 - 從 0.0.6 起，prepare 會等待 buildAllRegions 建好 1,632 個地塊和 356 個林道路段，包括林木、車轍及碰撞索引。首次騎乘和飛行共用這道載入程序。建置中分批更新進度，後續移動只切換顯示範圍與遠近細節。
 - 0.0.9 起樹冠、石塊與樹幹共用同一物件內的重複頂點。位置維持浮點精度，顏色、靜態物件法線和葉片彎曲量使用正規化的 8 位元屬性。以 64 公尺方格先排除遠處物件，再對近處物件按包圍球判斷。飛行開啟時須解除方格隱藏，返回騎乘再重算。後視鏡共用一張貼圖，鏡中省略細草與車轍貼花。
 - 0.0.10 起，`vergeSize` 依最近道路、單雙轍及葉尖半徑限制貼路植物大小。`brushContact` 由場景和騎乘物理共用。改短草分布時保留每株亂數取樣次數，避免改變後段樹木位置。`node mesh-test.cjs` 每 0.5 公尺檢查中心線、路內輪跡與路肩，確認輪跡暢通且路旁仍有植被阻力。

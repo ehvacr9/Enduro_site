@@ -267,6 +267,10 @@ body:is([data-sky=rain],[data-sky=night]) #tools button{background-color:#142429
 #filmGuide .filmLine button:hover{background:#294442}
 #filmGuide .filmLine button[aria-pressed=true]{border-color:#ffbb7b;color:#ffc28c;background:#3b3029}
 .filmLine button span{font:600 12px Consolas,monospace}
+.filmPace{display:flex;flex-wrap:wrap;align-items:baseline;gap:2px 12px;margin:6px 6px 0;font-size:13px;color:#e8f3ed;font-variant-numeric:tabular-nums}
+.filmPace b,#mapPace{color:#a2e7d1}
+#mapPace:empty{display:none}
+#fieldNotes .paceKey{font-size:13px;color:#b0dfd1}
 .filmText,.filmLinks{font-size:13px;line-height:1.55;padding:5px 6px 0;color:#c4d4cf}
 .filmLinks{display:flex;flex-wrap:wrap;gap:4px 16px}
 #details #sectionPlan{display:block;width:100%;height:auto;border-radius:9px;cursor:crosshair;box-shadow:0 0 0 1px #c8eede19}

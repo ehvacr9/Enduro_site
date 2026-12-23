@@ -37,6 +37,15 @@ function observe(){
    'thumbnails();choose(0);('+observe.toString()+')();');
   await page.route(/\/game\.js(?:\?.*)?$/,r=>r.fulfill({contentType:'text/javascript',body:code}));
   await page.goto(pathToFileURL('dist/index.html').href);
+  await page.click('#info');
+  assert.equal(await page.locator('#filmGuide .filmPace').count(),34);
+  await page.selectOption('#cpPicker','13');
+  assert.match(await page.innerText('#clipNow .filmPace'),/雙轍橫根/);
+  assert.equal(await page.locator('#clipNow a[href*="Eu36-luZzT8"]').count(),1);
+  await page.selectOption('#cpPicker','32');
+  assert.match(await page.innerText('#clipNow .filmPace'),/km\/h/);
+  assert.equal(await page.locator('#clipNow .slopeLinks > div').count(),6);
+  await page.click('#close');
   await page.click('#start');await page.waitForSelector('#hud');
   await page.waitForSelector('#countdown',{state:'hidden'});
   const park=await page.evaluate(()=>parkingCheck());
@@ -60,6 +69,7 @@ function observe(){
   assert.equal(frozen.mode,'atlas');assert.ok(frozen.v>0&&frozen.elapsed>0);
   await k.up('w');
   await page.waitForFunction(()=>mapSound()==='suspended');
+  assert.match(await page.innerText('#mapPace'),/模擬 .*km\/h .*檔/);
   for(const key of ['v','r','f','.','c','z','w','d','s','Shift','h','0','=','-'])await k.press(key);
   for(const [width,height] of [[1200,720],[390,760],[740,360]]){
    await page.setViewportSize({width,height});

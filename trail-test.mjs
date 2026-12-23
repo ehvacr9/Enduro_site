@@ -5,10 +5,12 @@ import {runInNewContext} from 'node:vm';
 import assert from 'node:assert/strict';
 const T=createRequire(import.meta.url)('./vendor/three.min.js');
 const read=name=>readFileSync('src/'+name+'.js','utf8');
-const source=['math','data/bikes','data/equipment','data/suspension','data/damping','suspension','powertrain','data/terrain','datum','routes','field'].map(read);
+const source=['math','data/bikes','data/equipment','data/suspension','data/damping','suspension','powertrain','data/terrain','datum','routes','field','data/trail'].map(read);
 source.push(read('terrain').split('// 分段合併路面')[0],read('physics').split('const bikeShade=')[0]);
+const nav=read('navigation');
+source.push(nav.slice(nav.indexOf('const whole='),nav.indexOf('const cuePoints=')));
 source.push(`
- const keys={},plan={free:true};
+ const keys={};plan=trails.find(r=>r.free);
  let b,selected,elapsed=0;
  function resetSignal(){}
  function hit(){}
@@ -33,6 +35,75 @@ source.push(`
   }
   return {gear,speed:round(peak),fell:!!p.fall}
  }
+ // 全線依物理位置查表。跨越道路接點的 CP 也須對到同一組條件。
+ const course=trails[0];
+ assert.equal(course.targets.length,34);
+ assert.equal(xcSections.length,course.targets.length+1);
+ let begin=0,seconds=0;
+ for(const [i,target] of course.targets.entries()){
+  const sector=xcSections[i+1];
+  const samples=course.nodes.filter(q=>q.metres>begin+.01&&q.metres<target.metres-.01);
+  assert.ok(samples.length>0&&samples.every(q=>sectionAt(q.s)===sector),'CP '+(i+1));
+  seconds+=7.2*(target.metres-begin)/(sector.low+sector.high);
+  begin=target.metres;
+  for(const bike of bikes){
+   for(const weather of [wx,climateFor(1,.8),climateFor(2,0)]){
+    const label=trailPace(sector,bike,weather);
+    assert.match(label,/^[0-9]+–[0-9]+ km[/]h · [1-3](–[2-3])? 檔$/);
+   }
+  }
+ }
+ console.log('34 sections, 16 bikes, dry/rain/mud. Midpoint pace', (course.len*3.6/seconds).toFixed(2),'km/h');
+ assert.ok(course.len*3.6/seconds>12&&course.len*3.6/seconds<15);
+ assert.equal(sectionAt(span(1,.5)),null);
+ assert.equal(sectionAt(span(4,.12)),xcSections[24]);
+ assert.ok(!gravel(span(11,.22))&&gravel(span(11,.54)));
+ const twin=marks[61]+19;
+ assert.ok(gauge(twin)>.3&&gauge(marks[61]+39)<.05);
+ function sample(s,v,d=0){
+  setup(0,s);p.d=d;
+  return trailForces(step,v)
+ }
+ const center=rutOffset(twin)+gauge(twin);
+ assert.ok(sample(twin,4,center+.25).rut.wall>sample(twin,4,center).rut.wall);
+ assert.ok(hill(twin,center,0)<hill(twin,rutOffset(twin),0));
+ const straight=span(11,.22),rocks=span(11,.54);
+ const ledge=sample(rocks,6),flow=sample(straight,6);
+ assert.ok(ledge.chatter>flow.chatter&&ledge.traction<flow.traction);
+ const leaf=sample(marks[16],4);
+ wx=climateFor(1,.8);
+ const soaked=sample(marks[16],4);
+ assert.ok(soaked.traction<leaf.traction&&soaked.viscous>leaf.viscous);
+ assert.ok(soaked.traction<sample(marks[24],4).traction);
+ wx=climateFor(0,0);
+ // 同速、同車，輕油門巡航可進二檔。加大油門、阻力或坡度後保留低檔。
+ function shiftAtSpeed(s,demand,slope=0,extra=0){
+  const v=18/3.6,soil=sample(s,v);
+  p.throttle=p.driveDemand=demand;p.roadPitch=slope;
+  soil.chatter+=extra;
+  driveTrain(step,v,soil);
+  return p.gear
+ }
+ assert.equal(shiftAtSpeed(marks[24],.45),2);
+ assert.equal(shiftAtSpeed(marks[24],1),1);
+ assert.equal(shiftAtSpeed(marks[24],.45,0,20),1);
+ assert.equal(shiftAtSpeed(twin,.45),1);
+ const coast=bikes[0].road[0]*bikes[0].shiftAt/bikes[0].rev*1.001;
+ let downhill=sample(rocks,coast);
+ p.braking=.65;p.roadPitch=-.3;
+ driveTrain(step,coast,downhill);assert.equal(p.gear,1);
+ p.braking=0;driveTrain(step,coast,downhill);assert.equal(p.gear,2);
+ for(const bike of [0,5,6,12]){
+  const terrain=sample(span(10,.66),7/3.6);
+  b=bikes[bike];p.throttle=p.driveDemand=.45;
+  driveTrain(step,7/3.6,terrain);assert.equal(p.gear,1)
+ }
+ for(let i=0;i<bikes.length;i++){
+  const dirt=accelerate(i,straight,8),descent=accelerate(i,rocks,8),bank=accelerate(i,span(10,.62),8);
+  assert.ok(descent.speed<dirt.speed&&bank.speed<dirt.speed,bikes[i].code);
+  assert.ok(descent.gear<=3&&bank.gear<=3,bikes[i].code)
+ }
+ console.log('Passed section mapping, split rut, wet traction, gear load and relative speeds');
  const gears=[];
  for(const [i,bike] of bikes.entries()){
   const trail=accelerate(i,narrow,12),open=accelerate(i,start,12),paced=accelerate(i,narrow,12,7.7);

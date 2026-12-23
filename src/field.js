@@ -113,7 +113,7 @@ function width(s){
   +2.42*smooth(finish-13,finish-4,s)+1.86*patchZone(s,marks[54]-5,marks[54]+5,5)+.66*patchZone(s,marks[58]-3,marks[59]+4,6)
 }
 const after=(a,t)=>mix(gates[a],gates[a+1],t),
- stones=[[tracks[9].pins[8],tracks[9].pins[10]],[tracks[13].pins[11],tracks[13].pins[13]],[tracks[14].pins[1],tracks[14].pins[2]],[after(1,.32),after(1,.55)],[after(3,.35),after(3,.65)],[marks[61]-9,marks[61]+5],[marks[62]-8,marks[62]+10],[after(4,.23),marks[64]+16],[after(6,.25),after(6,.48)]],
+ stones=[[tracks[9].pins[8],tracks[9].pins[10]],[tracks[14].pins[1],tracks[14].pins[1]+6],[after(1,.36),after(1,.39)],[after(1,.49),after(1,.52)],[after(3,.35),after(3,.65)],[marks[61]-9,marks[61]+5],[marks[62]-8,marks[62]+10],[after(4,.23),marks[64]+16],[after(6,.25),after(6,.48)]],
  pools=[[after(1,.76),.48,5.2,1.28],[after(3,.96),0,4,1.8],[after(5,.18),-.35,5.2,1.82],[after(5,.31),.63,6.1,1.57],[after(5,.54),-.18,7.2,2.32],[after(5,.73),.19,5.9,2.13]],
  roots=[[tracks[14].pins[2]+4,.39],[tracks[10].pins[12],-.32],[after(1,.26),.35],[after(2,.13),-.32],[after(2,.4),.37],[after(2,.43),-.29],[after(2,.81),.23],[after(3,.23),.42],[after(4,.13),-.49],[after(4,.55),.31],[after(4,.65),-.28]],
  bumps=[[after(1,.19),.65],[after(1,.65),1.04],[after(2,.61),.54],[after(3,.29),.41],[after(4,.73),.83],[after(5,.84),.7],[after(6,.18),.72]];
@@ -122,7 +122,7 @@ function gravel(s){return stones.some(([a,b])=>s>a&&s<b)}
 function rootDist(s,d){let r=10;for(let [c,k] of roots)if(abs(s-c)<3)r=min(r,abs(s-c-k*d-.11*sin(d*3)));return r}
 // 讓胎痕、泥濘阻力和地面的凹槽遵循同一條線。
 function rutOffset(s){return .14*sin(s*.19)+.068*sin(.49*s+.7)+.045*sin(.081*s)}
-function gauge(s){return .64*max(0,1-single(s)*1.17)}
+function gauge(s){return splitGroove(s)+.64*max(0,1-single(s)*1.17)}
 function grooveDistance(s,d){return abs(abs(d-rutOffset(s))-gauge(s))}
 function patchZone(s,a,b,fade){return smooth(a-fade,a+fade,s)*(1-smooth(b-fade,b+fade,s))}
 function trailCover(s){
@@ -154,11 +154,12 @@ function hill(s,d,y){
  let edge=abs(d)-width(s),t=roadID(s)?1:smooth(start+10,start+38,s)*(1-smooth(finish-40,finish-2,s));
  let rut=grooveDistance(s,d),cut=cutStrength(s);
  let h=.066*sin(s*.48)+.046*sin(.97*s+.35*d)+.027*sin(1.86*s+1.5*d)-(.035+.116*cut)*exp(-rut*rut*7.6);
+ h+=trailRelief(s,d,rut);
  if(gravel(s))h+=.046*sin(4*s+d)*cos(3.2*d);
  if(s>marks[61]&&s<marks[62]){
   const g=patchZone(s,marks[61]+7,marks[62]-5,4);
   const r=d-.27*sin(s*.31)-.23;
-  h+=g*(.088*smooth(.3,.93,abs(r))-.084*exp(-10*r*r))
+  h+=g*(.088*smooth(.3,.93,abs(r))-.084*exp(-10*r*r)*(1-splitGroove(s)/.37))
  }
  if(s>marks[115]&&s<marks[116]){
   // 沖刷的主轍和坡肩土唇，不以跳台代替爬坡。
@@ -197,9 +198,14 @@ bumps.push([span(1,.3),.63],[span(2,.29),.39],[span(3,.63),.47],[span(4,.71),.81
 stones.push([span(17,.35),span(17,.5)],[span(19,.74),span(19,.8)],[span(23,.66),span(23,.81)]);
 roots.push([span(17,.42),-.26],[span(18,.19),.38],[span(19,.12),-.34],[span(20,.66),.22],[span(21,.39),.44],[span(22,.18),-.28],[span(24,.45),-.39]);
 pools.push([span(19,.43),.43,3.2,.8],[span(21,.22),-.32,3.6,.98],[span(23,.88),.09,4.3,.84]);
-stones.push([span(11,.12),span(11,.65)],[span(11,.73),span(11,.79)],[span(9,.86),span(9,.93)],[span(13,.68),span(13,.75)]);
+stones.push([span(11,.32),span(11,.39)],[span(11,.50),span(11,.61)],[span(11,.65),span(11,.68)],[span(9,.86),span(9,.93)],[span(13,.68),span(13,.75)]);
 roots.push([span(9,.19),-.42],[span(9,.88),.36],[span(10,.73),.47],[span(11,.47),.28],[span(12,.3),-.29],[span(12,.56),.43],[span(13,.81),-.31],[span(14,.54),.35],[marks[118]-4,.36],[marks[116]-2,-.27]);
 pools.push([span(10,.43),-.22,3.1,.84],[span(11,.745),.65,3.8,.89],[span(12,.21),.16,4.3,.85]);
+// 參照右岸、龜兔、逃生與鬼爪實騎安排短根群。電塔坡前段留土線，後段分區落石。
+roots.push([marks[10]+8,-.33],[marks[18]+7,.28],[marks[30]+18,.31],[marks[37]+8,-.37],
+ [span(9,.42),.34],[span(10,.22),-.29],[span(10,.58),.39],[marks[61]+31,-.16],
+ [marks[63]+8,.27],[span(12,.73),.33],[span(4,.14),-.29],[span(4,.43),.37],
+ [span(13,.38),-.31],[span(14,.13),-.21],[span(14,.79),.27],[span(15,.67),-.38]);
 // 共用半公尺三角網格，渲染、胎面、樹根及相機使用同一片三角形。
 const side=32,cols=34,rows=48,X0=-672,Z0=-96,N=cols*side*2+1,M=rows*side*2+1,size=N*M;
 let H,S,D,worldBuilt=false;

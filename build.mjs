@@ -13,7 +13,7 @@ const modules = order.map(name => {
 });
 // Embed a worker for file:// and Pages. Both contexts run the same field code.
 const worker = "'use strict';\nself.onmessage=({data:{tracks,STRIDE,topo,towerXY,pinsByName,filmingRoads}})=>{\n" +
-  ['math','datum','field'].map(name=>read('src/'+name+'.js')).join('\n') +
+  ['math','datum','field','data/trail'].map(name=>read('src/'+name+'.js')).join('\n') +
   '\nbuildField(progress=>self.postMessage({progress}));self.postMessage({H,S,D},[H.buffer,S.buffer,D.buffer]);};';
 new Script(worker, {filename:'field-worker.js'});
 const game = read('src/boot.js') + 'function workerCode(){return '+JSON.stringify(worker)+ ';}\n' + '\nfunction game(T) {\n' + modules.join('\n') + '\n}\n';
