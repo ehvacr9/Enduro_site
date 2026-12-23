@@ -84,7 +84,7 @@ const plume=(()=>{
   else exhaust(m,garageFxTime,null);
   show(garage,studio)
  },ride(h,drive){
-  if(firstView||p.stalled||p.fall||p.backTime){clear();return}
+  if(firstView||p.stalled||p.recovery||p.fall||p.backTime){clear();return}
   n=0;rideTime+=h;
   exhaust(model,rideTime,drive);show(world,camera)
  }}

@@ -762,7 +762,6 @@ button.keyCap:hover,button.keyCap:focus-visible{background:#ec682f;color:white;b
 .rankRow time,.rankLabels span:last-child,.rankRow small{text-align:right;font-variant-numeric:tabular-nums}
 .rankRow time,.rankRow b{font:700 16px Consolas,monospace}
 .rankRow b,.rankRow small{color:#aac1bf}
-.rankScroll .rankRow:nth-child(-n+5) b{color:#ffbd83}
 .rankScroll .rankLabels{height:26px;font-size:11px;letter-spacing:.075em;border-color:#ffffff29}
 #board footer{padding:10px 26px max(14px,env(safe-area-inset-bottom));background:#192e2f;border-top:1px solid #82edc855;box-shadow:0 -6px 18px #0002}
 #board h3{display:flex;align-items:center;justify-content:space-between;margin:0 0 6px;font-size:14px}
@@ -784,4 +783,37 @@ button.keyCap:hover,button.keyCap:focus-visible{background:#ec682f;color:white;b
 @media(max-height:520px){
  .dialog:has(#board)>.row{padding-top:5px}.rankHeading{padding-block:2px 4px}
  #board footer{padding-block:4px}#board h3{margin:0}#board footer .rankRow{height:24px}
+}
+
+.rankControls{display:flex;align-items:stretch;gap:6px}
+#board input,#board button{font:inherit;font-size:13px;min-height:34px;color:#f2f7f4;padding:5px 10px;border-radius:7px;border:1px solid #95cbbe40;background:#243b3b}
+#board input{flex:1;min-width:0;background:#0a191b}
+#board input::placeholder{color:#9aafab}
+#board button{white-space:nowrap;font-weight:700}
+#board button:hover{border-color:#f3b287}
+#board button.rankPrimary{background:#ff9763;color:#251305}
+#rankFeedback,#syncPanel,#scoreState{color:#bed4d0;font-size:12px;line-height:1.5;padding:5px 0}
+#scoreState:not(:empty){color:#ffba85}#scoreState:empty{display:none}
+#scoreState button,.rankEmpty button{margin-left:8px}
+#syncPanel{margin:4px 0 10px;padding:10px;background:#162c2b;border-radius:10px}
+#syncPanel p{margin:0 0 8px}#myCode{margin-bottom:6px}
+#rankList .rankRow:nth-child(-n+3) b{color:#ffbd83}
+.rankRow strong,#board h3 small{overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+.rankRow{grid-template-columns:46px minmax(0,1fr) minmax(0,1.3fr) 96px}
+#board footer .rankRow{grid-template-columns:46px minmax(0,1fr) minmax(0,1.3fr) 96px 85px}
+@media(max-width:600px){
+ #board button,#board input{padding:5px 6px;font-size:12px}.rankControls{gap:4px}
+ .rankRow{grid-template-columns:34px minmax(0,1fr) minmax(0,1fr) 76px}
+ #board footer .rankRow{grid-template-columns:34px minmax(0,1fr) 76px 70px}
+ #board footer .rankRow span{display:none}
+}
+@media(max-width:365px){#rankForm .rankControls{display:grid;grid-template-columns:1fr 1fr 1fr}#rankName{grid-column:1/-1}}
+
+#recovery{position:absolute;left:50%;top:38%;transform:translate(-50%,-50%);display:flex;align-items:center;justify-content:space-between;min-width:192px;gap:26px;color:#f6fbf9;background:#0c1c1de8;box-shadow:0 7px 30px #0004;padding:12px 17px 15px;border-radius:9px;overflow:hidden;font-size:14px}
+#recovery time{font:700 17px Consolas,monospace;color:#ffb07a}
+#recovery i{position:absolute;inset:auto 0 0;height:3px;background:var(--fire);transform-origin:left;transform:scaleX(var(--progress))}
+#hud:has(#recovery:not([hidden])) :is(#guide,#toast,#bearing){visibility:hidden}
+#hud.fallen :is(#guide,#bearing){visibility:hidden}
+@media(max-width:600px) and (min-height:620px){
+ #rankList .rankRow{height:clamp(30px,calc(10vh - 41px),46px)}
 }

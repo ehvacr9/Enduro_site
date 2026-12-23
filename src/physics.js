@@ -7,17 +7,8 @@ function resetState(s){
  p={clutch:0,stand:0,standing:false,contactDelay:0,walls:[{age:Infinity,quiet:Infinity},{age:Infinity,quiet:Infinity}],signal:0,signalAge:Infinity,walk:footState(),leg:0,risk:0,neutral:true,stalled:false,stallTime:0,heldClutch:0,impulse:0,liftKind:"",toeAge:1,toeDir:0,braking:0,brakeSlip:0,scrub:0,tireUse:0,splash:0,x:a.x,z:a.z,s,d:0,heading:a.heading,v:0,steer:0,steerTravel:0,forkTurn:0,rollRate:0,slip:0,throttle:0,lean:0,bal:0,weight:0,activeLift:false,pitchRate:0,shiftBody:0,liftCool:0,backTime:0,runTime:0,runDist:0,oldDepth:0,depth:0,rut:0,traction:1,rpm:b.idle,gear:1,shift:0,lift:0,rearShare:.52,spinSpeed:0,rearSliding:false,
     vx:0,vz:0,vy:0,height:a.y,roadPitch:0,pitch:0,acc:0,spin:0,front:0,rear:0,cf:0,cr:0,vf:0,vr:0,air:false,fall:0,
     surface:surfaceAt(s,0,0,a.x,a.z),spray:0,grit:0,
-    brush:0,leaves:0,rootGrip:1,spinLoss:0,frontSpin:0,kick:0,kickYaw:0,stun:0,bumpLock:0,fallSide:1,pinned:0,releaseTime:0,woodTime:0,logLock:0,logCue:0,knock:0};
+    brush:0,leaves:0,rootGrip:1,spinLoss:0,frontSpin:0,kick:0,kickYaw:0,stun:0,bumpLock:0,pinned:0,releaseTime:0,woodTime:0,logLock:0,logCue:0,knock:0};
  p.rearShare=rearShare();p.nav=plan.free?null:closestRoute(p.x,p.z);p.distance=0;contactRide(0,true);camReset=true
-}
-function rescue(recovering=false){
- let node=plan.free?nearest(p.x,p.z):closestRoute(p.x,p.z);
- let facing=p.heading,backwards=cos((plan.free?facing:node.heading)-spawnAt(node.s).heading)<0;
- let safe=node.s;
- for(let o of logs)if(o.type===2&&abs(safe-o.s)<2.4)safe=o.s+(backwards?3.5:-3.5);
- rescues++;resetState(safe);
- if(backwards){p.heading=delta(p.heading+PI);contactRide(0,true)}
- clearSpray();tell((recovering?'扶正車身':'已救援')+'　'+fieldName(node.s),1.6)
 }
 function contactRide(h,init=false){
  const l=model.l,dx=sin(p.heading)*l,dz=-cos(p.heading)*l;
@@ -130,13 +121,10 @@ function balanceStep(h,soil,tire){
    smooth(.65,1.7,p.v)*(1-smooth(4.6,6.3,p.v))*smooth(.54,.93,abs(p.steer))*
    smooth(.18,.34,abs(p.lean))*(1-.97*support);
  p.risk=clamp(p.risk+h*(gain+2.54*imbalance-.58-.9*(1-speed)-.48*support));
- if(p.risk>=1)tipOver(imbalance>.4?'低速失衡　正在扶正':'失去抓地　正在扶正',p.lean||p.slip)
-}
-function tipOver(message,direction){
- p.fall=.79;p.fallSide=Math.sign(direction)||1;p.leg=0;
- p.impulse=0;p.spinLoss=p.spinSpeed=0;p.rearSliding=false;
- p.v=p.vx=p.vz=p.throttle=0;p.activeLift=false;p.lift=p.pitchRate=0;
- hit('fall');tell(message,1.4)
+ if(p.risk>=1){
+  const kind=imbalance>.4?'tip':p.spinLoss+.5*abs(p.slip)>.2+p.brakeSlip?'rear':'front';
+  tipOver(kind==='tip'?'低速失衡':kind==='rear'?'後輪側滑':'前輪失去抓地',p.lean||p.slip,kind,tire.grip)
+ }
 }
 function leanResponse(h,yaw,terrainRoll,fast,turn){
  const aim=p.air?p.lean:clamp(Math.atan(yaw*p.v*.078)*(1-.16*insideSupport())+terrainRoll,-.79,.79);
@@ -248,7 +236,7 @@ function selectGear(up){
  hit('shift',up?.48:.38)
 }
 function manualShift(up){
- if(p.fall||p.backTime||p.walk.hold||p.shift>0)return;
+ if(p.fall||p.backTime||p.recovery||p.walk.hold||p.shift>0)return;
  if(!keys.Space){tell('按住空白鍵拉離合器，再按 ↑ 或 ↓',1.45);return}
  if(p.neutral||(!up&&p.gear===1)){
   if(p.neutral&&!up){tell('已在空檔',.85);return}
@@ -264,7 +252,7 @@ function manualShift(up){
  selectGear(up)
 }
 function restartMotor(){
- if(!p.stalled||p.fall||p.backTime)return;
+ if(!p.stalled||p.fall||p.backTime||p.recovery)return;
  if(!p.neutral&&!keys.Space){tell('拉住空白鍵，再按 I 發動',1.55);return}
  p.stalled=false;p.stallTime=0;p.rpm=b.idle*.64;
  hit('shift',.26);tell('引擎已發動',.92)
@@ -447,7 +435,8 @@ function simulate(h){
 function rideStep(h){
  trailTraffic.move(h);
  p.kick*=exp(-h*9);if(p.backTime){turnOverStep(h);return}
- if(p.fall>0){p.fall-=h;if(p.fall<=0)rescue(true);return}
+ if(p.recovery){recoveryStep(h);return}
+ if(p.fall){crashStep(h);return}
  if(p.pilot){pilotStep(h);return}
  const brake=!!keys.KeyS;
  clutchStep(h,brake);

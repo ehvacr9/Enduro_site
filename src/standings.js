@@ -1,76 +1,192 @@
-// GitHub Pages 沒有帳號服務。各路線與天氣使用獨立的瀏覽器紀錄，虛擬成績可重現。
+// 公開榜只讀取線上成績。同步碼只放在本機與 HTTPS 請求正文，不寫入網址。
 const standings=(()=>{
- const memory=new Map();
- let temporary=false;
- function key(route,weather){
-  return ['ghk','time-v1',trails.indexOf(route),weather.id,round(weather.rain*100)].join('/')
+ const service='https://guanghua-enduro-ranks.fairaura1.chatgpt.site/v1/';
+ const online=typeof location!=='undefined'&&location.origin==='https://ehvacr9.github.io';
+ const identityKey='ghk/rider-v1';
+ let rider,temporary=false;
+ try{
+  const saved=JSON.parse(localStorage.getItem(identityKey));
+  if(saved?.name&&/^[0-9a-f]{32}$/.test(saved.code))rider=saved
+ }catch{}
+ function remember(user){
+  rider=user;
+  try{localStorage.setItem(identityKey,JSON.stringify(user));temporary=false}catch{temporary=true}
  }
- function best(id){
+ const errors={nickname:'限 1 到 14 字，至少一個文字或數字。可用空格、點、底線和短橫線。',taken:'暱稱已被使用。若是你的紀錄，請用同步碼取回。',code:'無法辨識同步碼，請檢查後重試。',busy:'請求過於頻繁，請稍後再試。',ticket:'本輪憑證已失效。',ride:'成績未通過時間與檢查點驗證。'};
+ async function api(action,data){
+  if(!online)throw Error('請到正式網站使用線上排名。');
   try{
-   const saved=JSON.parse(localStorage.getItem(id));
-   if(Number.isSafeInteger(saved?.time)&&saved.time>0&&Number.isInteger(saved.bike)&&bikes[saved.bike]&&
-      (!memory.has(id)||saved.time<memory.get(id).time))memory.set(id,saved)
-  }catch{temporary=true}
-  return memory.get(id)
+   const response=await fetch(service+action,{credentials:'omit',cache:'no-store',redirect:'error',
+    signal:AbortSignal.timeout(10500),...(data?{method:'POST',body:JSON.stringify(data)}:{})});
+   const value=await response.json();
+   if(response.ok)return value;
+   throw {reason:errors[value.error]}
+  }catch(e){throw Error(e.reason||'無法連上排行榜，請稍後再試。')}
+ }
+ function start(){
+  if(plan.free)return;
+  if(!online){record.offline=true;return}
+  const {route,weather,rainPercent:rain,bike}=runConfig;
+  const run=record;
+  run.ticket=api('start',{route,weather,rain,bike}).then(r=>r.ticket,()=>{
+   if(record===run&&!run.assisted){
+    run.offline=true;
+    if(mode==='ride')tell('排行榜未連線，本輪不排名',3)
+   }
+   return null
+  })
+ }
+ function cancel(){
+  record.ticket?.then(ticket=>ticket&&api('cancel',{ticket})).catch(()=>{});
+  record.ticket=null
+ }
+ const stamp=t=>String(floor(t/6000)).padStart(2,'0')+':'+pad(floor(t/100)%60)+'.'+pad(t%100);
+ function report(r){
+  if(record.result!==r)return;
+  if($('rankResult'))$('rankResult').textContent=r.note;
+  if(!$('modal').hidden)$('board')?.dispatchEvent(new Event('score'))
+ }
+ async function send(r){
+  if(!rider||r.saving||r.saved||!r.ticket)return;
+  const code=rider.code;
+  r.note='正在登錄成績…';r.saving=true;
+  try{
+   const ticket=await r.ticket;
+   if(!ticket){r.note='出發時未連上排行榜，本輪沒有計時憑證。';r.ticket=null;return}
+   const result=await api('finish',{...r.ride,ticket,code});
+   r.saved=true;r.note=result.improved?'已上榜　個人最佳':'已登錄　保留較快的成績';
+   if(rider?.code===code)remember({code,name:result.name})
+  }catch(e){r.note=e.message}
+  finally{r.saving=false;report(r)}
  }
  function finish(){
   if(plan.free||record.assisted||check!==plan.targets.length||!Number.isFinite(elapsed)||elapsed<=0)return;
-  const id=key(plan,wx),prev=best(id),time=round(elapsed*100)+rescues*500;
-  const improved=!prev||time<prev.time;
-  if(improved){
-   const run={time,bike:runConfig.bike};
-   memory.set(id,run);
-   try{localStorage.setItem(id,JSON.stringify(run))}catch{temporary=true}
-  }
-  return {time,improved}
+  const time=floor(elapsed*100+1e-6);
+  const result={time,ticket:record.offline?null:record.ticket,ride:{time,rescues,splits:record.splits,assisted:false},
+   note:!record.offline&&record.ticket?'開啟排行榜設定暱稱，即可登錄本輪。':'本輪未連線，成績未登錄。'};
+  send(result);return result
  }
- // 沿實際節點積分各段建議速度，依個別騎士配速、坡度、轉角與天氣調整。
- function table(route,weather){
-  const grid=trailTraffic.lineup(route);
-  let base=0;
-  for(let i=1;i<route.nodes.length;i++){
-   const q=route.nodes[i],a=route.nodes[i-1],ds=q.metres-a.metres;
-   if(ds<=0)continue;
-   const sector=sectionAt(q.s),speed=(sector.low*.29+sector.high*.71)*paceScale(sector,weather);
-   base+=3.6*(ds+.96*abs(q.y-a.y)+2.8*abs(delta(q.heading-a.heading)))/speed
-  }
-  const rows=grid.map(r=>({number:r.i+1,bike:r.bike,
-   time:round(100*(base/r.pace*(1+.043*sin(1.9*r.i+route.len))+r.wait))}));
-  const mine=best(key(route,weather));
-  if(mine)rows.push({mine:true,time:mine.time,bike:bikes[mine.bike]});
-  rows.sort((a,b)=>a.time-b.time);
-  return rows
- }
- const stamp=t=>String(floor(t/6000)).padStart(2,'0')+':'+pad(floor(t/100)%60)+'.'+pad(t%100);
  function show(){
-  const done=mode==='done';
+  const done=mode==='done',score=done&&record.result;
   if(mode==='ride')pauseRide();
-  const close=done?showFinish:hideBox;
-  showBox('排行榜','<section id="board"></section>','返回',close);
+  const close=()=>{if(done)showFinish();else{hideBox();root.remove()}};
+  showBox('線上排行榜','<section id="board"></section>','返回',close);
   $('close').onclick=close;
   const root=$('board');
-  function draw(route){
-   const rows=table(route,wx),own=rows.findIndex(r=>r.mine);
-   const line=(i,delta=false)=>{
-    const r=rows[i];
-    if(!r)return '';
-    const gap=delta&&!r.mine?(r.time-rows[own].time)/100:0;
-    const tag=delta?(r.mine?'個人最佳':(gap>0?'+':'')+gap.toFixed(2)+' s'):'';
-    return '<div class="rankRow'+(r.mine?' mine':'')+'"><b>'+pad(i+1)+'</b><strong>'+
-     (r.mine?'我':'騎士 '+pad(r.number))+'</strong><span>'+r.bike.name+'</span><time>'+stamp(r.time)+'</time>'+
-     (delta?'<small>'+tag+'</small>':'')+'</div>'
-   };
-   const entries=rows.slice(0,10).map((_,i)=>line(i)).join('');
-   const nearby=own<0?'<div class="rankEmpty">尚未排名　·　手動完成這條路線即可上榜</div>':
-    [own-1,own,own+1].map(i=>line(i,true)).join('');
-   root.innerHTML='<div class="rankHeading"><b>TOP 10</b><span>'+weatherText(wx)+'</span><select aria-label="排行榜路線">'+
-    trails.map((t,i)=>t.free?'':'<option value="'+i+'"'+(route===t?' selected':'')+'>'+t.short+'</option>').join('')+
-    '</select></div><div class="rankScroll" tabindex="0"><div class="rankRules">本機最佳與 18 位虛擬騎士的模擬成績。依完騎時間排序，每次救援加 5 秒，同分先登錄者優先。自由探索及使用過自駕的整輪不計。</div>'+
-    '<div class="rankRow rankLabels"><span>名次</span><span>騎士</span><span>車款</span><span>總時間</span></div>'+entries+
-    '</div><footer><h3>我的排名 <small>'+(temporary?'僅本次工作階段':'本機')+'　／　'+route.short+'</small></h3>'+nearby+'</footer>';
-   root.querySelector('select').onchange=e=>draw(trails[+e.target.value])
+  root.innerHTML=`
+   <div class="rankHeading"><b>TOP 10</b><span></span><select aria-label="排行榜路線"></select></div>
+   <div class="rankScroll" tabindex="0">
+    <form id="rankForm">
+     <div class="rankControls"><input id="rankName" aria-label="公開暱稱" maxlength="28" placeholder="輸入公開暱稱" autocomplete="off" required>
+      <button class="rankPrimary" id="rankSave">設定暱稱</button><button type="button" id="rankLookup">查排名</button>
+      <button type="button" id="rankSync" aria-expanded="false">跨裝置</button></div>
+     <div id="rankFeedback" role="status"></div>
+    </form>
+    <div id="syncPanel" hidden>
+     <p>在原裝置複製同步碼，到新裝置貼上即可延續成績。持有者能改名及登錄成績，請私下保存。</p>
+     <div class="rankControls" id="myCode"><input aria-label="我的同步碼" type="password" readonly autocomplete="off">
+      <button id="revealCode">顯示</button><button id="copyCode">複製同步碼</button></div>
+     <form class="rankControls" id="restoreForm"><input id="rankCode" type="password" required autocomplete="off" placeholder="貼上另一裝置的同步碼" aria-label="貼上同步碼">
+      <button class="rankPrimary">同步成績</button></form>
+    </div>
+    <div id="scoreState" role="status"></div>
+    <div class="rankRules">同路線、天氣和雨量取個人最快完騎時間，同分先登錄者優先。救援時計時繼續。自駕與自由探索不列入排名。</div>
+    <div class="rankRow rankLabels"><span>名次</span><span>暱稱</span><span>車款</span><span>時間</span></div>
+    <div id="rankList" aria-live="polite"></div>
+   </div>
+   <footer><h3>我的排名 <small></small></h3><div id="rankNear"></div></footer>`;
+  const selector=root.querySelector('select'),input=$('rankName'),msg=$('rankFeedback');
+  const info=$('scoreState'),list=$('rankList'),near=$('rankNear');
+  const codeBox=$('myCode').querySelector('input');
+  let focus='',request=0;
+  root.querySelector('.rankHeading span').textContent=weatherText(wx);
+  trails.forEach((t,i)=>{if(!t.free)selector.add(new Option(t.short,i,false,t===plan))});
+  const current=()=>root===$('board')&&!$('modal').hidden;
+  function profile(){
+   focus=input.value=rider?.name||'';
+   $('rankSave').textContent=rider?'更新暱稱':'設定暱稱';
+   $('myCode').hidden=!rider;
+   codeBox.type='password';codeBox.value='';$('revealCode').textContent='顯示';
+   msg.textContent=temporary?'瀏覽器無法保存身分，請立即複製同步碼。':rider?'目前使用「'+rider.name+'」':'設定後，暱稱、車款和完騎時間將公開。'
   }
-  draw(plan.free?trails[0]:plan)
+  function row(r,anchor){
+   const line=document.createElement('div');line.className='rankRow'+(r.focus?' mine':'');
+   const put=(tag,value)=>{const el=document.createElement(tag);el.textContent=value;line.append(el)};
+   put('b',String(r.place).padStart(2,'0'));put('strong',r.name);put('span',bikes[r.bike].name);put('time',stamp(r.time));
+   if(anchor){
+    const gap=(r.time-anchor.time)/100;
+    put('small',r.focus?'個人最佳':(gap>0?'+':'')+gap.toFixed(2)+' s')
+   }
+   return line
+  }
+  function empty(target,label){
+   const el=document.createElement('div');el.className='rankEmpty';el.textContent=label;target.replaceChildren(el)
+  }
+  async function draw(){
+   const seq=++request;
+   const own=!focus||focus===rider?.name;
+   root.querySelector('h3').firstChild.textContent=own?'我的排名':'查詢排名';
+   root.querySelector('h3 small').textContent=focus;
+   empty(list,'正在讀取成績…');near.replaceChildren();
+   info.replaceChildren();
+   if(score){
+    info.textContent=score.note;
+    if(rider&&score.ticket&&!score.saving&&!score.saved){
+     const retry=document.createElement('button');retry.textContent='重新登錄';retry.onclick=()=>{retry.disabled=true;send(score)};info.append(retry)
+    }
+   }
+   const q=new URLSearchParams({route:selector.value,weather:wx.id,rain:round(wx.rain*100),name:focus});
+   try{
+    const {rows}=await api('board?'+q);
+    if(seq!==request||!current())return;
+    const anchor=rows.find(r=>r.focus);
+    if(!rows.length)empty(list,'還沒有人完騎，等你寫下第一筆成績。');
+    else list.replaceChildren(...rows.filter(r=>r.place<=10).map(r=>row(r)));
+    if(anchor)near.replaceChildren(...rows.filter(r=>abs(r.place-anchor.place)<=1).map(r=>row(r,anchor)));
+    else empty(near,focus?'這個暱稱在本組尚無成績':'設定暱稱或使用同步碼後，在這裡查看名次。')
+   }catch(e){
+    if(seq!==request||!current())return;
+    empty(list,e.message);const again=document.createElement('button');again.textContent='重新整理';again.onclick=draw;list.firstChild.append(again)
+   }
+  }
+  async function identify(e){
+   e.preventDefault();
+   const restore=e.target.id==='restoreForm';
+   const code=restore?$('rankCode').value.trim().toLowerCase():rider?.code||crypto.randomUUID().replaceAll('-','');
+   const controls=root.querySelectorAll('form button');controls.forEach(el=>el.disabled=true);
+   try{
+    const {name}=await api(restore?'restore':'player',{code,name:input.value});
+    remember({name,code});
+    if(!current())return;
+    $('rankCode').value='';$('syncPanel').hidden=true;$('rankSync').setAttribute('aria-expanded','false');
+    profile();if(score)send(score);draw()
+   }catch(e){msg.textContent=e.message}
+   finally{controls.forEach(el=>el.disabled=false)}
+  }
+  $('rankForm').onsubmit=$('restoreForm').onsubmit=identify;
+  $('rankLookup').onclick=()=>{focus=input.value.trim()||rider?.name||'';draw()};
+  $('rankSync').onclick=e=>{
+   const panel=$('syncPanel');panel.hidden=!panel.hidden;e.target.setAttribute('aria-expanded',String(!panel.hidden));
+   codeBox.value=panel.hidden?'':rider?.code||'';codeBox.type='password';$('revealCode').textContent='顯示'
+  };
+  $('revealCode').onclick=e=>{
+   const show=codeBox.type==='password';codeBox.type=show?'text':'password';e.target.textContent=show?'隱藏':'顯示'
+  };
+  $('copyCode').onclick=async()=>{
+   try{await navigator.clipboard.writeText(rider.code);msg.textContent='同步碼已複製，請妥善保存。'}
+   catch{msg.textContent='請按顯示，再選取並複製同步碼。'}
+  };
+  root.addEventListener('score',()=>{if(score.saved)profile();draw()});
+  selector.onchange=draw;profile();draw();
+  // 在另一部裝置改名後，刷新原裝置上的公開名稱，不覆蓋正在輸入的查詢。
+  if(rider){
+   const initial=rider;
+   api('restore',{code:initial.code}).then(({name})=>{
+    if(initial!==rider||initial.name===name)return;
+    remember({name,code:initial.code});
+    if(current()&&input.value===initial.name&&$('syncPanel').hidden){profile();draw()}
+   }).catch(()=>{})
+  }
  }
- return {finish,show,table,stamp}
+ return {start,cancel,finish,show}
 })();

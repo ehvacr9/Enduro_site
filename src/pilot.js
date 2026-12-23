@@ -1,13 +1,13 @@
 // 自駕共用陪騎路線預讀、齒比、前後輪接觸與檢查點。資格存於本輪，救援不會清除。
 function togglePilot(){
- if(mode!=='ride'||p.fall||p.backTime)return;
+ if(mode!=='ride'||p.fall||p.backTime||p.recovery)return;
  if(p.pilot){
   p.pilot=null;p.standing=p.stand>.5;clearKeys();tell('已接手　本輪不列入排名',1.8);return
  }
  if(p.air||p.activeLift||p.walk.hold){tell('車身穩定後再啟用自動駕駛',1.4);return}
  const guide=trailTraffic.driver();
  if(!guide){tell('請回到路線旁再啟用自駕，可按 R 救援',2);return}
- clearKeys();record.assisted=true;p.pilot=guide;started=true;
+ clearKeys();record.assisted=true;standings.cancel();p.pilot=guide;started=true;
  p.neutral=p.stalled=false;p.stallTime=p.spinLoss=p.spinSpeed=p.risk=p.slip=0;
  p.rearSliding=false;
  tell('自動駕駛　'+guide.course.short+'　不計排名',2.1)

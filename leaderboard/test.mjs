@@ -1,0 +1,51 @@
+import assert from 'node:assert/strict';
+import {createBoard} from './fixture.mjs';
+const {db,send}=createBoard();
+const group={route:0,weather:0,rain:0,bike:2},alice='a'.repeat(32);
+const query='board?route=0&weather=0&rain=0';
+async function call(path,body,status=200){
+ const response=await send(path,body);
+ const data=await response.json();
+ assert.equal(response.status,status,path+' '+JSON.stringify(data));return data
+}
+assert.equal((await send('start',group,'https://untrusted.invalid')).status,403);
+await call('start',{...group,route:4},400);
+await call('start',{...group,rain:10},400);
+await call('player',{code:alice,name:'<img>'},400);
+await call('player',{code:alice,name:'騎士Ａ'});
+await call('player',{code:'b'.repeat(32),name:'騎士a'},409);
+assert.equal((await call('restore',{code:alice})).name,'騎士A');
+await call('restore',{code:'c'.repeat(32)},403);
+async function attempt(code,time,accelerate=true){
+ const {ticket}=await call('start',group);
+ if(accelerate)db.prepare('UPDATE runs SET started=started-2400000 WHERE ticket=?').run(ticket);
+ return {code,time,ticket,splits:Array.from({length:34},(_,i)=>Math.round(time*(i+1)/34)),rescues:0,assisted:false}
+}
+const run=await attempt(alice,120000);
+await call('finish',await attempt(alice,120000,false),400);
+await call('finish',{...run,assisted:true},400);
+await call('finish',{...run,splits:run.splits.slice(1)},400);
+await call('finish',{...run,splits:run.splits.map(()=>run.time)},400);
+await call('cancel',{ticket:run.ticket});await call('finish',run,400);
+assert.deepEqual((await call(query)).rows,[]);
+const good=await attempt(alice,119000);
+assert.ok((await call('finish',good)).improved);
+assert.ok(!(await call('finish',good)).improved);
+await call('finish',{...good,time:119001,splits:[...good.splits.slice(0,-1),119001]},409);
+assert.ok(!(await call('finish',await attempt(alice,120000))).improved);
+assert.ok((await call('finish',await attempt(alice,118000))).improved);
+for(let i=1;i<=15;i++){
+ const code=i.toString(16).padStart(32,'0');
+ await call('player',{code,name:'車友'+i});
+ await call('finish',await attempt(code,104500+i*1000))
+}
+await call('player',{code:alice,name:'車友5'},409);
+await call('player',{code:alice,name:'光華'});
+const {rows}=await call(query+'&name=光華');
+assert.equal(rows.length,13);assert.deepEqual(rows.slice(-3).map(r=>r.place),[13,14,15]);
+assert.equal(rows.find(r=>r.focus).time,118000);
+assert.equal((await call(query)).rows.length,10);
+assert.equal((await call(query.replace('route=0','route=1'))).rows.length,0);
+assert.equal((await call(query.replace('weather=0&rain=0','weather=1&rain=50'))).rows.length,0);
+assert.doesNotMatch(JSON.stringify(rows),/digest|ticket|code|player/i);
+console.log('Passed nickname ownership, restore, ranking, divisions, assisted cancellation and ticket checks');

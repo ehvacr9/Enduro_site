@@ -8,8 +8,9 @@ function showFinish(){
   '<div class="finishTime"><strong>'+format(elapsed)+'</strong><span>'+icon('flag')+kmText(plan)+'</span></div>'+
   '<div class="row">檢查點 '+check+' / '+plan.targets.length+'<span>救援 '+rescues+' 次</span></div>'+
   '<div class="row">最長孤輪 '+record.bestLift.toFixed(1)+' m<span>後翻 '+record.loops+' 次</span></div>'+
-  '<div id="rankResult">'+(record.result?(record.result.improved?'個人最佳':'本輪成績')+'　'+standings.stamp(record.result.time)+'　含救援加時 '+(rescues*5)+' 秒':'本輪使用過自動駕駛，不列入排名')+'</div>'+
+  '<div id="rankResult" role="status"></div>'+
   '<div id="finishNav"><button id="finishRanks">'+icon('cup')+'排行榜</button><button id="return">'+icon('home')+'回到主畫面</button></div>','再跑一次',begin);
+ $('rankResult').textContent=record.result?.note||'本輪使用過自動駕駛，不列入排名';
  $('finishRanks').onclick=standings.show;$('return').onclick=garageMode
 }
 function tell(text,d=2){$('toast').textContent=text;notice=d;$('toast').hidden=false}

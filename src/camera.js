@@ -1,6 +1,6 @@
 let armLength=0,camVelocity=V(),springEye=V(),avoidSide=0,avoidY=0;
 let sightYaw=0,prevHelmet=false,firstView=false,headPitch=0,headRoll=0,eyeY=0;
-function helmetActive(){return firstView&&!p.backTime&&!p.fall}
+function helmetActive(){return firstView}
 function changeView(){
  if(mode!=='ride')return;
  firstView=!firstView;camReset=true;hudTimer=0;
@@ -233,7 +233,7 @@ function view(h,p=rideSample()){
  if(prevHelmet!==helmetActive()){camReset=true;prevHelmet=helmetActive()}
  let now=performance.now()*.001;
  const m=model,shake=p.kick*(.42+.58*p.kick),flip=p.backTime?1-p.backTime/1.31:0,stunt=clamp(p.lift/.96);
- const roll=p.backTime?mix(p.lean,1.32,smooth(.24,.69,flip)):p.fall?mix(p.lean,p.fallSide*1.39,smooth(.78,.21,p.fall)):p.lean;
+ const roll=p.backTime?mix(p.lean,1.32,smooth(.24,.69,flip)):p.lean;
  let pitch=p.pitch+p.lift+.044*shake*cos(57*now),groundY=max(p.height,p.rear+sin(pitch)*m.l,p.front-sin(pitch)*m.l);
  let height=groundY+max(m.rearR,m.frontR)*(1-cos(roll)*cos(pitch));
  // 抬輪時固定後輪軸心。後翻先繞後輪旋轉，再以車尾和側面著地。
@@ -263,6 +263,7 @@ function view(h,p=rideSample()){
  viewSlope=camReset?slope:approach(viewSlope,slope,6.4,h);
  if(helmetActive()){
   const w=p.walk,look=w.look,stride=TAU*w.phase;
+  const fallen=p.fall||p.backTime||p.recovery?smooth(.28,1.27,abs(roll)):0;
   // 與車頭方向分離。肩膀、頸部和眼睛一起往左，保留車輛真實朝向。
   const sweep=sin(look*PI),gaze=look*(2.81+.009*w.drop*sin(stride));
   sightYaw=viewHeading-gaze;
@@ -284,9 +285,12 @@ function view(h,p=rideSample()){
   head.z+=.117*rise*fz+.27*stunt*fx;
   let dx=head.x-p.x,dz=head.z-p.z;
   let fore=dx*fx+dz*fz,side=clamp((-fz*dx+fx*dz)*mix(.80,1,look),-.90,.90);
+  // 肩膀滑到車身外側，避免倒地時眼位陷入油箱；仍由視線掃掠避開樹幹。
+  side=mix(side,Math.sign(roll)*1.44,fallen);
+  fore+=.14*fallen;
   let jitter=.0023*clamp(speed/21)+.0035*p.brush*clamp(speed/7);
   let pivot=V(p.x,height+m.seat+.56,p.z);
-  let eyeTarget=max(head.y,getHeight(head.x,head.z)+.54);
+  let eyeTarget=max(head.y-.085*fallen,getHeight(head.x,head.z)+.54-.14*fallen);
   eyeY=camReset?eyeTarget:clamp(approach(eyeY,eyeTarget,sight?.settle??24,h),eyeTarget-.060,eyeTarget+.060);
   let eye=V(p.x+fx*fore-side*fz,eyeY+jitter*sin(67*now)+shake*.046*sin(58*now),p.z+fz*fore+side*fx);
   let l=clearSight(pivot,eye);
@@ -296,7 +300,10 @@ function view(h,p=rideSample()){
   const sense=sight?.pitch??.67,down=sight?sight.down-sight.scan*pace:.449;
   let forward=-.044*p.stand+viewSlope*(1-sense)+pitch*sense-down-.365*p.lift+clamp(p.acc*.0023,-.033,.024);
   let targetPitch=mix(forward,.62*behind-.412,look)+.132*sweep;
-  let targetRoll=(1-.33*p.stand)*p.lean*(sight?.bank??.28)+.049*sweep+.019*look;
+  // 頭部先跟隨車身，再貼近斜坡；落地後保留第一人稱與視線淨空。
+  targetPitch=mix(targetPitch,viewSlope*.55-.23-.13*shake,fallen);
+  let targetRoll=mix((1-.33*p.stand)*p.lean*(sight?.bank??.28),roll*.86,fallen)+.049*sweep+.019*look;
+  if(fallen)camera.position.y=max(camera.position.y,getHeight(camera.position.x,camera.position.z)+.29);
   headPitch=camReset?targetPitch:approach(headPitch,targetPitch,15.5,h);
   headRoll=camReset?targetRoll:approach(headRoll,targetRoll,10,h);
   let tilt=clamp(headPitch+.44*jitter*sin(81*now)+shake*.029*sin(60*now),-1.26,1.26);

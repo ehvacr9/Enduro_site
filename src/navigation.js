@@ -171,6 +171,7 @@ function navigate(h){
  mileage+=(p.v+p.walk.speed)*h;
  if(plan.free)return;
  p.nav=closestRoute(p.x,p.z);
+ if(p.nav.dist<max(1.6,width(p.nav.s))&&!p.air)p.lastOnLine=p.nav;
  let cp=plan.targets[check];
  if(!cp)return;
  let dx=p.x-cp.x,dz=p.z-cp.z;
@@ -179,6 +180,7 @@ function navigate(h){
  const narrow=roadID(cp.s)===6||roadID(cp.s)===8?2.22:max(4.1,width(cp.s)+1);
  const passed=finalGate?abs(dx*cp.fx+dz*cp.fz)<.49&&abs(dx*cp.fz-dz*cp.fx)<width(cp.s)+.26:hypot(dx,dz)<narrow;
  if(passed){
+  record.splits?.push(floor(elapsed*100+1e-6));
   check++;p.nav=closestRoute(p.x,p.z);
   if(check===plan.targets.length){chime(true);complete();return}
   chime();tell('通過 '+pad(check)+'　'+fieldName(plan.targets[check].s),1.48)

@@ -11,7 +11,7 @@ const nav=read('navigation');
 source.push(nav.slice(nav.indexOf('const whole='),nav.indexOf('const cuePoints=')));
 source.push(nav.slice(nav.indexOf('function closestRoute('),nav.indexOf('function switchRoute(')),
  nav.slice(nav.indexOf('function navigate('),nav.indexOf('function navHUD(')));
-source.push(read('traffic'),read('pilot'),read('standings'));
+source.push(read('recovery'),read('traffic'),read('pilot'),read('standings'));
 source.push(`
  function makeTrailRider(){return {root:{},pose(r,alpha){this.opacity=alpha}}}
  function clearKeys(){for(const k in keys)delete keys[k]}
@@ -154,6 +154,7 @@ source.push(`
  assert.ok(sample(span(2,.55),4).chatter>sample(span(31,.5),4).chatter);
  let started=false,mode='ride';
  function spray(){}
+ function clearSpray(){}
  function rand(){return .5}
  // 全部路線仍在空氣牆內，測試最大車身、四個方向、角落及逆向推行。
  const {left,right,top,bottom}=rideBounds;
@@ -369,17 +370,37 @@ source.push(`
  elapsed=1200;check=plan.targets.length;assert.equal(standings.finish(),undefined);
  assert.equal(store.size,0);
  record.assisted=false;check--;assert.equal(standings.finish(),undefined);check++;
- const paceList=standings.table(plan,wx);
- assert.equal(paceList.length,18);assert.ok(paceList.every(r=>isFinite(r.time)&&r.time>0));
- rescues=2;elapsed=paceList[10].time/100-10.01;
- const pb=standings.finish();assert.equal(pb.time,paceList[10].time-1);assert.ok(pb.improved);
- elapsed+=15;assert.ok(!standings.finish().improved);
- const ranked=standings.table(plan,wx);
- assert.equal(ranked.findIndex(r=>r.mine),10);assert.equal(ranked[10].time,pb.time);
- assert.equal(standings.table(plan,climateFor(1,.5)).length,18);
- assert.equal(standings.table(trails[1],wx).length,18);
+ rescues=2;elapsed=1200.16;assert.equal(standings.finish().time,120016);
+ assert.deepEqual(trails.filter(t=>!t.free).map(t=>t.targets.length),[34,19,17,13]);
+ check=0;forestGrid.clear();trailTraffic.clear();
+ function slide(kind,v,grip){
+  setup(0,launchS);started=true;
+  Object.assign(p,{v,vx:v*sin(p.heading),vz:-v*cos(p.heading),lean:.35});
+  const x=p.x,z=p.z,heading=p.heading;
+  tipOver('test',1,kind,grip);
+  let peak=0,n=0;
+  for(;n<480&&p.fall;n++){rideStep(step);peak=max(peak,p.lean)}
+  assert.ok(peak>1.27&&n>90&&p.recovery);
+  return {distance:hypot(p.x-x,p.z-z),yaw:delta(p.heading-heading)}
+ }
+ const slowDrop=slide('tip',1,.84),frontDrop=slide('front',9,.82),rearDrop=slide('rear',9,.28);
+ console.log('Fall travel and yaw',slowDrop,frontDrop,rearDrop);
+ assert.ok(slowDrop.distance<.5&&frontDrop.distance>4&&rearDrop.distance>frontDrop.distance);
+ assert.ok(frontDrop.yaw<0&&rearDrop.yaw>0);
+ const count=rescues;
+ rescue();assert.equal(rescues,count);
+ for(let i=0;i<839;i++){
+  keys.KeyW=true;rideStep(step);
+  assert.ok(p.recovery&&!p.v&&check===0);
+  if(i===430)assert.ok(p.height>p.support+.8&&p.air)
+ }
+ rideStep(step);assert.ok(!p.recovery&&!p.air&&p.neutral&&p.height===p.support&&!keys.KeyW);
+ setup(0,launchS);started=false;record.assisted=true;rescue();
+ assert.ok(started&&record.assisted&&p.recovery&&rescues===count+1);
+ for(let i=0;i<840;i++)simulate(step);
+ assert.ok(p.neutral&&!p.recovery&&record.assisted);
  plan=trails.at(-1);check=0;assert.equal(standings.finish(),undefined);
- console.log('Passed yielding, grade, turn, obstacle, autopilot and local ranking checks')
+ console.log('Passed yielding, grade, turn, obstacle, autopilot, eligibility, slip and timed recovery checks')
 
 `);
 runInNewContext(source.join('\n'),{T,V:(...x)=>new T.Vector3(...x),console,assert});

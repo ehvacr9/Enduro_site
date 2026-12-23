@@ -12,12 +12,30 @@ function observe(){
  });
  // 先放在第十一名，用實際完賽流程檢查固定的個人排名區。
  window.mockResult=()=>{
-  const target=standings.table(plan,wx)[10].time;
-  check=plan.targets.length;elapsed=(target-1)/100;rescues=0;started=true;complete()
+  check=plan.targets.length;elapsed=1200.42;rescues=0;started=true;
+  record.splits=plan.targets.map((_,i)=>Math.floor(120042*(i+1)/check));complete()
  };
  window.beaconCheck=()=>flight.beacons===trailTraffic.riders&&flight.beacons.length===22;
  window.waitingRiders=()=>trailTraffic.riders.filter(r=>r.yielding>0).length;
- window.rescueTest=()=>{rescue();return cos(p.heading-launchPoint().heading)>.99};
+ window.rescueTest=()=>{
+  const start=elapsed;
+  rescue();
+  for(let i=0;i<840;i++){
+   elapsed+=step;simulate(step);recordTrip();
+   if(i===400&&(!p.air||p.height-p.support<.8||!helmetActive()))return false
+  }
+  return !p.recovery&&cos(p.heading-launchPoint().heading)>.99&&abs(elapsed-start-7)<.0001
+ };
+ window.crashTest=()=>{
+  p.lean=.35;tipOver('失去抓地',1,'front',.53);
+  for(let i=0;i<108;i++){
+   elapsed+=step;simulate(step);
+   if(i%6===0)view(.05,p)
+  }
+  const inside=p.fall&&helmetActive()&&!model.rider.torso.visible&&headRoll>.8&&camera.position.y>=getHeight(camera.position.x,camera.position.z)+.28;
+  for(let i=0;i<1150&&(p.fall||p.recovery);i++){elapsed+=step;simulate(step);recordTrip()}
+  view(.05,p);return [!!inside,helmetActive(),!p.recovery,p.neutral]
+ };
  window.leanTest=angle=>{
   p.lean=angle*degree;p.v=angle?4:0;keys.ArrowLeft=angle<0;keys.ArrowRight=angle>0;
   for(let j=0;j<48;j++)extendLeg(step,false,false);
@@ -117,7 +135,19 @@ function observe(){
     const level=i=>Math.sqrt(result.getChannelData(i).slice(8192).reduce((s,x)=>s+x*x,0)/8192);
     return [level(0),level(1),trafficSound(r,yaw).hz]
   };`;
-  const code=readFileSync('dist/game.js','utf8')
+  const {createBoard}=await import('./leaderboard/fixture.mjs');
+  const {db,send}=createBoard();
+  for(let i=1;i<=14;i++){
+   const id=Number(db.prepare('INSERT INTO players(digest,nickname,lookup) VALUES(?,?,?)').run('test'+i,'車手'+i,'車手'+i).lastInsertRowid);
+   db.prepare('INSERT INTO best VALUES(?,?,?,?,?)').run('0/0/0',id,i,119000+i*100,1)
+  }
+  await page.route('https://guanghua-enduro-ranks.fairaura1.chatgpt.site/v1/**',async r=>{
+   const req=r.request(),path=req.url().split('/v1/')[1];
+   const response=await send(path,JSON.parse(req.postData()||'null'));
+   if(path==='start')db.exec('UPDATE runs SET started=started-1600000');
+   await r.fulfill({status:response.status,headers:{'access-control-allow-origin':'*'},contentType:'application/json',body:await response.text()})
+  });
+  const code=readFileSync('dist/game.js','utf8').replace("location.origin==='https://ehvacr9.github.io'","true")
    .replace('thumbnails();choose(0);',
    'thumbnails();choose(0);'+mixTest+'('+observe.toString()+')();');
   await page.route(/\/game\.js(?:\?.*)?$/,r=>r.fulfill({contentType:'text/javascript',body:code}));
@@ -146,6 +176,7 @@ function observe(){
   const still=await state();
   assert.ok(Math.abs(still.z+17.77)<.2&&still.traffic.length===18);
   assert.ok(await page.evaluate(()=>rescueTest()));
+  assert.deepEqual(await page.evaluate(()=>crashTest()),[true,true,true,true]);
   assert.ok(await page.evaluate(()=>audible()>0));
   const [near,away,reverse,loud,cut]=await page.evaluate(()=>Promise.all([
    measureTraffic(3,0,3600,.15,0),measureTraffic(27,0,3600,.15,0),measureTraffic(3,Math.PI,3600,.15,0),
@@ -225,7 +256,16 @@ function observe(){
   await page.setViewportSize({width:1200,height:720});
   await page.click('#rideRanks');
   assert.equal((await state()).mode,'pause');
+  await page.waitForSelector('#rankList time',{timeout:10000});
   assert.equal(await page.locator('.rankScroll time').count(),10);
+  await page.fill('#rankName','阿杰');await page.press('#rankName','Enter');
+  await page.waitForFunction(()=>document.querySelector('#rankFeedback').textContent.includes('阿杰'));
+  await page.click('#rankSync');await page.click('#revealCode');
+  const syncCode=await page.inputValue('#myCode input');
+  assert.equal(syncCode.length,32);
+  await page.fill('#rankCode',syncCode);await page.click('#restoreForm button');
+  await page.waitForSelector('#syncPanel',{state:'hidden'});
+  assert.equal(await page.inputValue('#rankName'),'阿杰');
   assert.ok(await page.locator('#board .rankEmpty').isVisible());
   await k.press('Escape');
   await k.press('u');await page.waitForFunction(()=>readRide().auto);
@@ -234,12 +274,15 @@ function observe(){
   await k.press('r');assert.ok((await state()).assisted);
   await page.evaluate(()=>mockResult());
   assert.match(await page.innerText('#rankResult'),/不列入排名/);
-  await page.click('#finishRanks');assert.ok(await page.locator('#board .rankEmpty').isVisible());
+  await page.click('#finishRanks');await page.waitForSelector('#board .rankEmpty');
   await page.click('#close');await page.click('#return');
   await page.click('#start');await page.waitForSelector('#hud');await page.waitForSelector('#countdown',{state:'hidden'});
   await k.press('p');await page.waitForFunction(()=>waitingRiders()>0);
   assert.ok(!(await state()).assisted);
   await page.evaluate(()=>mockResult());await page.click('#finishRanks');
+  await page.waitForSelector('#rankNear .mine',{timeout:10000});
+  assert.equal(db.prepare('SELECT count(*) AS n FROM best').get().n,15);
+  assert.equal(db.prepare('SELECT count(*) AS n FROM runs').get().n,1);
   assert.deepEqual(await page.locator('#board footer b').allTextContents(),['10','11','12']);
   assert.equal(await page.innerText('#board .mine b'),'11');
   for(const [width,height] of [[1200,720],[390,760],[740,360]]){
@@ -247,12 +290,13 @@ function observe(){
    assert.ok(await page.evaluate(()=>{
     const f=document.querySelector('#board footer'),list=document.querySelector('.rankScroll');
     const y=f.getBoundingClientRect().bottom;list.scrollTop=list.scrollHeight;
+     if(innerWidth===390&&list.scrollWidth>list.clientWidth)return false;
     return Math.abs(y-innerHeight)<2&&f.getBoundingClientRect().bottom===y&&list.clientHeight>0
    }))
   }
   await page.setViewportSize({width:1200,height:720});
   await page.click('#close');await page.click('#return');
-  console.log('Passed takeover, rescue exclusion, horn, result, top ten and pinned neighbours');
+  console.log('Passed takeover, timed recovery, first-person fall, nickname, horn, result, top ten and pinned neighbours');
   await page.click('#routeSelect');await page.click('[data-route="4"]');await page.click('#lockRoute');
   await page.click('#start');await page.waitForSelector('#hud');await page.waitForSelector('#countdown',{state:'hidden'});
   await k.down('Space');await k.press('ArrowUp');await k.down('w');await k.up('Space');await page.waitForFunction(()=>readRide().trip>2);

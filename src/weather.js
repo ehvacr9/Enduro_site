@@ -537,7 +537,7 @@ function modeHUD(){
  $('rearInk').style.transform='scaleX('+(free?.5:p.rearShare)+')';
  $('loadMeter').classList.toggle('limit',use>.88||p.rearSliding);
  $('loadInk').style.transform='scaleX('+use+')';
- hudText('loadLabel',p.air?'騰空':p.walk.active?'蹬退':
+ hudText('loadLabel',p.recovery?'救援中':p.fall?'倒車':p.air?'騰空':p.walk.active?'蹬退':
   p.rearSliding?'後輪滑移 '+round(100*p.spinLoss)+'%':abs(p.slip)>.113?'側滑 '+round(abs(p.slip)/degree)+'°':
   p.braking>.34&&p.v>.05?'煞車':'輪胎負荷');
  $('soilLab').hidden=!(wx.mire||p.depth>.01);

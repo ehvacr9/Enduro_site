@@ -37,6 +37,7 @@
   "signals",
   "audio",
   "physics",
+  "recovery",
   "model/trail-rider",
   "traffic",
   "traffic-audio",

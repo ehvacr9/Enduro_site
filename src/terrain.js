@@ -118,7 +118,7 @@ function onRearWheel(h,brake,v,tire){
 function turnOverStep(h){
  p.backTime=max(0,p.backTime-h);p.v*=exp(-7*h);p.rpm=approach(p.rpm,b.idle,12,h);
  if(!p.downed&&p.backTime<.68){p.downed=true;p.kick=.944;hit('fall',1.31)}
- if(!p.backTime){keys.Space=false;rescue(true);tell('已扶正　提早收油或按 Q 壓低車頭',2.35)}
+ if(!p.backTime){keys.Space=false;rescue(true)}
 }
 
 
@@ -318,6 +318,12 @@ function trunkPush(){
  if(!blocked||!impact)return false;
  if(p.walk.speed>0)return true;
  let {nx,nz,vn}=impact,v=p.v;
+ if(p.crash){
+  // 滑倒後仍與樹幹、護欄和停車碰撞，只去掉深入障礙的速度。
+  p.vx+=vn*nx;p.vz+=vn*nz;p.v=hypot(p.vx,p.vz);
+  if(vn>1.5){p.kick=max(p.kick,clamp(vn*.12));hit('trunk',min(1.2,vn*.12))}
+  return true
+ }
  if(vn<.035)return true;
  let direct=clamp(vn/max(.1,v)),head=atan2(nx,-nz),away=delta(head-p.heading);
  // 斜擦時保留沿樹幹切線的速度，只消除朝樹內的速度。短時間反覆接觸不重複扣速。
@@ -346,8 +352,9 @@ function trunkPush(){
  if(heavy){
   p.v=p.vx=p.vz=0;p.stun=crash?.77:.40;
   const object=impact.t.kind===3?'圍網':impact.t.kind===4?'停放車輛':impact.t.kind===5?'圍牆':'樹幹';
-  hit('trunk',min(1.5,vn*.115));tell('撞上'+object+(crash?'　正在扶正':'　按住 S 蹬地後退'),1.45);
-  if(crash){p.fall=.79;p.fallSide=sign;p.leg=0}
+  hit('trunk',min(1.5,vn*.115));
+  if(crash)tipOver('撞上'+object,sign);
+  else tell('撞上'+object+'　按住 S 蹬地後退',1.45)
  }else{
   if(direct>.84){p.v=p.vx=p.vz=0;p.stun=.24}
   else p.v*=clamp(.85-.58*direct,.28,.88);
@@ -376,7 +383,7 @@ function woodResponse(front,rear,h){
    p.kick=max(p.kick,clamp(v*.093,.31,.88));p.vf+=1.9;p.vr-=.65;
    p.kickYaw=(bar.run.sign>0?-1:1)*(bar.c<.67?2.85:1.57);
    p.slip+=.11*bar.run.sign;hit('wood',min(1.35,.64+v*.08));
-   if(v>6.9)tipOver('前輪撞上倒木　正在扶正',bar.run.sign);
+   if(v>6.9)tipOver('前輪撞上倒木',bar.run.sign);
    else tell('前輪受阻　按住 S 蹬退後再繞行',2)
   }
  }

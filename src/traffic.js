@@ -248,7 +248,7 @@ const trailTraffic=(()=>{
    if(impact<.34||p.contactDelay>0)continue;
    p.contactDelay=.42;r.hit=.63;r.brake=true;
    p.kick=max(p.kick,clamp(.16+.082*impact));p.kickYaw+=clamp(impact*.14,0,1.18)*(-nx*fz+nz*fx);
-   if(impact>6.9){tipOver('碰撞倒車　正在扶正',nx*fz-nz*fx);return}
+   if(impact>6.9){tipOver('碰撞倒車',nx*fz-nz*fx);return}
    hit('trunk',clamp(.12+.064*impact));p.stun=max(p.stun,min(.34,impact*.044));
    tell(impact>2.7?'車輛碰撞　減速':'擦碰車輛',.86)
   }

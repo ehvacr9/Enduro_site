@@ -36,6 +36,7 @@ function putTrailPoint(x,z){
  if(u.x!==x||u.z!==z)extendInk(u,x,z)
 }
 function recordTrip(){
+ if(p.recovery)return;
  let t=trip;
  // resetState 每次都建立新車輛狀態，包括按 R、後翻、碰撞和超出邊界的自動救援。
  if(t.vehicle!==p){

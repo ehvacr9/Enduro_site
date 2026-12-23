@@ -14,16 +14,17 @@ function hud(t){
  const driving=!!p.pilot;
  if($('pilot').getAttribute('aria-pressed')!==String(driving))$('pilot').setAttribute('aria-pressed',String(driving));
  hudText('pilot',driving?'接手駕駛 U':'自動駕駛 U');
- hudText('eligibility',plan.free||record.assisted?'不計排名':'');
+ hudText('eligibility',plan.free||record.assisted||record.offline?'不計排名':'');
  const sector=p.surface===0?sectionAt(p.s):null;
  let s=segment(p.s),slope=round(Math.tan(p.roadPitch)*100),speed=reading.km;
  hudText('segment',p.distance>width(p.s)+.6?'林間草坡':fieldName(p.s));
- hudText('road',(p.woodTime>0?p.woodName:p.brush>.37?'草叢':sector?.name||surfaceData[p.surface][0])+'　'+(slope>0?'+':'')+slope+'%　'+(p.air?'騰空':p.stalled?'熄火':p.lift>.12?p.liftKind:p.bal===-1?'前傾':p.bal===1?'後移':p.clutch>.2?'離合器':p.stand>.55?'站立':p.neutral?'空檔':driving?'自駕':'手排'));
+ hudText('road',(p.woodTime>0?p.woodName:p.brush>.37?'草叢':sector?.name||surfaceData[p.surface][0])+'　'+(slope>0?'+':'')+slope+'%　'+(p.recovery?'救援中':p.fall?'倒車':p.air?'騰空':p.stalled?'熄火':p.lift>.12?p.liftKind:p.bal===-1?'前傾':p.bal===1?'後移':p.clutch>.2?'離合器':p.stand>.55?'站立':p.neutral?'空檔':driving?'自駕':''));
  let bend=plan.free||!p.nav||p.nav.dist>5?0:delta(along(p.nav.metres+clamp(abs(p.v)*1.8,12,31)).heading-along(p.nav.metres+4).heading);
  if(speed>29&&abs(bend)>.53&&notice<=0&&p.v>0)tell(bend>0?'右彎　收油減速  →':'←  左彎　收油減速',.8);
  modeHUD();navHUD();
  $('hud').classList.toggle('helmet',helmetActive());
  $('hud').classList.toggle('still',!started||p.stalled||p.neutral);
+ $('hud').classList.toggle('fallen',!!p.fall||!!p.backTime);
  hudText('camLabel',helmetActive()?'第一人稱':'第三人稱');
  const w=p.walk,leg=abs(p.leg)>.08;
  $('walkLab').hidden=!w.hold&&!leg;
@@ -34,11 +35,19 @@ function hud(t){
   $('prints').className=p.leg<0?'left':'right';
   hudText('walkLabel',p.leg<0?'左腿前伸':'右腿前伸')
  }
- if(started&&notice<=0&&!p.backTime){
+ const rescueBar=$('recovery');
+ rescueBar.hidden=!p.recovery;
+ if(p.recovery){
+  const t=p.recovery.age;
+  hudText('recoveryStage',t<2.44?'吊起車輛':t<5.05?'移回路線':t<6.38?'緩降中':'落地回穩');
+  hudText('recoveryTime',(recoverySeconds-t).toFixed(1)+' s');
+  rescueBar.style.setProperty('--progress',t/recoverySeconds)
+ }
+ if(started&&notice<=0&&!p.backTime&&!p.fall&&!p.recovery){
   warnLog();
   if(notice<=0&&p.risk>.34&&!p.fall)tell(p.v<6&&abs(p.lean)>.17?(p.lean<0?'← 左腳支撐':'右腳支撐 →'):'車身失穩　收油、回正',.72)
  }
- const guide=p.pilot?'自動駕駛　<kbd>U</kbd> 接手':p.stalled?'<kbd>Space</kbd> 拉離合器　<kbd>I</kbd> 重新發動':p.neutral?'空檔　<kbd>Space</kbd> + <kbd>↑</kbd> 入一檔　<kbd>W</kbd> 油門':'手排　<kbd>Space</kbd> 離合器　<kbd>↑</kbd> 升檔　<kbd>↓</kbd> 降檔';
+ const guide=p.pilot?'自動駕駛　<kbd>U</kbd> 接手':p.stalled?'<kbd>Space</kbd> 拉離合器　<kbd>I</kbd> 重新發動':p.neutral?'空檔　<kbd>Space</kbd> + <kbd>↑</kbd> 入一檔　<kbd>W</kbd> 油門':'<kbd>Space</kbd> 離合器　<kbd>↑</kbd> 升檔　<kbd>↓</kbd> 降檔';
  if(guide!==guideMarkup){$('guide').innerHTML=guide;guideMarkup=guide}
 
 }
@@ -91,7 +100,7 @@ function countStart(time){
   countNumber--;nextBeat=nextBeat?max(time+940,nextBeat+1000):time+1000;
   return
  }
- mode='ride';soundSet();$('clock').hidden=$('progress').hidden=!!plan.free;$('hud').hidden=false;
+ mode='ride';standings.start();soundSet();$('clock').hidden=$('progress').hidden=!!plan.free;$('hud').hidden=false;
  hud(0);tell('空白鍵 + ↑ 入一檔　補油 W 並放開離合器',4);
  last=time;nextBeat=time+650
 }
@@ -104,7 +113,7 @@ function begin(){
  mode='loading';rideScale=quality.scale;mileage=0;previousFlag=-1;clearKeys();startAudio();$('modal').hidden=true;startLoading();
  requestAnimationFrame(()=>requestAnimationFrame(async()=>{
   try{
-   await prepare();await paintLoading(89,'設定車轍與雨量');record={assisted:false,bestLift:0,bestTime:0,loops:0,coat:coats[selected]};
+   await prepare();await paintLoading(89,'設定車轍與雨量');record={assisted:false,splits:[],bestLift:0,bestTime:0,loops:0,coat:coats[selected]};
    treadMemory.clear();clearWeatherTrack();wipeLens();changeSky();renderer.shadowMap.enabled=true;renderer.shadowMap.type=T.PCFSoftShadowMap;elapsed=check=rescues=accum=hudTimer=0;started=false;clearSpray();
    await paintLoading(94,'繪製起點');model=models[selected];model.root.traverse(o=>{if(o.isMesh&&!o.material.transparent){o.castShadow=true;o.receiveShadow=true}});world.add(model.root);resetState(launchS);resetTrip();trailTraffic.startRide();
    // Warm the actual start view (including shadow shaders) before accepting input.
@@ -156,6 +165,10 @@ $('keys').onclick=$('rideKeys').onclick=showKeys;$('pause').onclick=controls;$('
 window.addEventListener('keydown',e=>{
  let k=e.code;
  if(e.isComposing||e.keyCode===229)return;
+ if(!$('modal').hidden&&$('board')){
+  if(k==='Escape'||(k==='KeyJ'&&!['INPUT','SELECT'].includes(e.target.tagName))){e.preventDefault();if(!e.repeat)$('close').click()}
+  return
+ }
  if(mode==='fly'||mode==='plan'){surveyKey(e);return}
  if(mode==='atlas'){
   if(e.metaKey||e.ctrlKey||e.altKey||k==='Tab'||k==='Enter'||(k==='Space'&&e.target.tagName==='BUTTON'))return;
@@ -183,13 +196,12 @@ window.addEventListener('keydown',e=>{
   if((k==='ArrowLeft'||k==='ArrowRight')&&!e.altKey&&!e.ctrlKey&&!e.metaKey){e.preventDefault();if(!e.repeat)reportBike(k==='ArrowLeft'?-1:1);return}
   if(k==='Enter'&&e.target.tagName==='A')return
  }
- if(e.target.tagName==='SELECT'&&!(k==='Escape'&&$('board')))return;
+ if(e.target.tagName==='SELECT')return;
  if(e.target.tagName==='INPUT'&&k!=='Escape'&&k!=='Enter')return;
  if(e.metaKey||e.altKey||e.ctrlKey||!['Space','KeyW','KeyA','KeyS','KeyD','KeyQ','KeyE','KeyR','KeyM','KeyH','KeyP','KeyB','KeyN','KeyT','KeyL','KeyV','KeyX','KeyC','KeyI','KeyU','KeyJ','KeyK','ArrowUp','ArrowDown','ArrowLeft','ArrowRight','Enter','Escape'].includes(k))return;
  if(e.target.tagName==='BUTTON'&&['Enter','Space'].includes(k)&&mode!=='ride')return;
  e.preventDefault();
  if(e.repeat)return;
- if(!$('modal').hidden&&$('board')){if(k==='Escape'||k==='KeyJ'||k==='Enter')$('close').click();return}
  if(k==='KeyJ'&&$('modal').hidden&&(mode==='garage'||mode==='ride')){standings.show();return}
  if(!$('modal').hidden){if(k==='Escape'||(k==='KeyK'&&$('keyGuide')))hideBox();else if(k==='Enter')$('accept').click();return}
  if(k==='KeyK'&&(mode==='ride'||mode==='garage')){showKeys();return}
@@ -209,6 +221,7 @@ window.addEventListener('keydown',e=>{
   if(k==='ArrowRight'||k==='KeyD')choose(selected+1);
   if(k==='ArrowLeft'||k==='KeyA')choose(selected-1)
  }else if(mode==='ride'){
+  if((p.fall||p.backTime||p.recovery)&&(steeringKeys.has(k)||k==='KeyC'||k==='KeyR'))return;
   if(k==='KeyU'){togglePilot();return}
   if(p.pilot&&(steeringKeys.has(k)||k==='KeyC'))togglePilot();
   if(k==='KeyC'){p.standing=!p.standing;tell(p.standing?'站立騎乘':'坐姿騎乘',.9);return}

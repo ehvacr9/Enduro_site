@@ -158,6 +158,12 @@ function riderPose(m,weight,roll,drop,stunt=0,state=p){
  torso.position.x+=.039*pView.leg+.043*walk*sin(stride)-.034*look;torso.position.y-=walk*(.027+.014*cos(2*stride));
  torso.position.z+=.046*walk;
  torso.rotation.set(-.31-.16*rise+.31*weight-.31*stunt+walk*(.164+.052*cos(2*stride)),.075*walk*sin(stride)+.544*look,-roll*(.49+.27*rise)-.042*walk*sin(stride)+.102*look,'YXZ');
+ if(pView.fall||pView.recovery||pView.backTime){
+  const brace=smooth(.32,1.26,abs(roll));
+  torso.rotation.z=mix(torso.rotation.z,roll*.29,brace);
+  torso.position.z-=.084*brace;
+  torso.position.x-=Math.sign(roll)*.055*brace
+ }
  m.rider.helm.rotation.set(.14*rise-.26*stunt-.108*look,1.549*look,.067*sin(PI*look),'YXZ');
  function move(o,a,b){let v=b.clone().sub(a);o.position.copy(a).lerp(b,.5);o.scale.y=v.length();o.quaternion.setFromUnitVectors(V(0,1,0),v.normalize())}
  positionFeet(m,move,pView);
