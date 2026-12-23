@@ -4,8 +4,8 @@
 
 - `src/field.js` 定義可騎邊界。變更路網時，以 `node trail-test.mjs` 核對淨空、正撞、擦邊、角落和蹬退。碰撞在 `src/physics.js` 處理，`src/boundary.js` 依接觸時間顯示光紋。另以 `node ride-test.cjs` 核對兩種視角、淡出、救援次數和 M 地圖文字。
 
-- `node trail-test.mjs` 使用專案內的 Three.js 及 120 Hz 物理函式，比較全車系在窄徑與寬地的換檔、傾倒和出腿反應。驗證 16 款車以空白鍵控制離合器、↑ / ↓ 手動換檔、左右 Shift 行進間抬輪，另測煞車、重複輸入、前後輪負荷、滑移和收油恢復。同步驗證 34 段路況與道路位置、16 款車的晴雨泥檔位範圍、雙轍和滾阻。調整分段資料後請一併更新[主線路書](field-study.md)與[支線路書](branches.md)。測試條件見[場景說明](trail.md)。
-- 建置後執行 `node ride-test.cjs`，檢查停車場通道和兩側路面淨空、行進間抬輪、左右腳姿態、行進中按 M 暫停、橫豎螢幕尺寸、音訊休眠與恢復。開啟時使用原生對話框隔離焦點，`atlas` 模式只更新地圖，不進入物理迴圈。收起時重設計時基準。
+- `node trail-test.mjs` 使用專案內的 Three.js 及 120 Hz 物理函式，比較全車系在窄徑與寬地的換檔、傾倒和出腿反應。驗證 16 款車以空白鍵控制離合器、↑ / ↓ 手動換檔、排入 N 檔、熄火與發動、三種孤輪及 Shift 無效，另測煞車、重複輸入、前後輪負荷、滑移和收油恢復。同步驗證 34 段路況與道路位置、16 款車的晴雨泥檔位範圍、雙轍和滾阻。調整分段資料後請一併更新[主線路書](field-study.md)與[支線路書](branches.md)。測試條件見[場景說明](trail.md)。
+- 建置後執行 `node ride-test.cjs`，檢查停車場通道和兩側路面淨空、離合器、熄火重啟、左右腳姿態、行進中按 M 暫停、橫豎螢幕尺寸、音訊休眠與恢復。開啟時使用原生對話框隔離焦點，`atlas` 模式只更新地圖，不進入物理迴圈。收起時重設計時基準。
 - `src/parking.js` 在場景建置階段合併靜態物件。`src/terrain.js` 的 `scatterTrailObstacles` 產生各路段障礙，渲染與碰撞共用相同位置。增減障礙後請再跑 `node regions-test.cjs`。
 
 ## 車庫展示測試
@@ -91,9 +91,14 @@ node build.mjs
 
 先執行 `node build.mjs`。執行 `node check.mjs` 核對怠速節奏、升檔、尾氣累積、峰值與方向燈遠近。用 `node trail-test.mjs` 驗證四條計時路線的出發和完賽判定，再用 `node ride-test.cjs` 檢查實際場景中的樹幹、車輛及通行空間。改動排氣參數時同步檢查[固定工況表](validation.md)。
 
+### 自駕與計時成績
+
+- `pilot.js` 共用 `traffic.js` 的路線預讀和換檔。騎乘接管狀態放在 `p.pilot`，取消排名則記在 `record.assisted`，只有新一趟出發才清除。自駕使用導引線跟隨，仍更新地形接觸、聲音與檢查點。
+- `standings.js` 只寫入手動完騎的本機最佳成績。以路線編號、天氣與雨量為索引，單位為百分之一秒。若路線順序或計分規則改變，請同步檢查 `time-v1` 的相容性。飛行信標直接使用車流位置，非騎乘時以 `lineup` 預覽出發配置。
+
 ### 手排、姿勢與車流聲音
 
-- `main.js` 依按鍵時間排序處理油門、離合器、手動換檔和出腿。`physics.js` 的 `manualShift` 檢查離合器、換檔時間與轉速，和自排共用 `selectGear` 的斷油、踏桿與音效。站姿參與輪荷與失穩計算，另在 `model/assembly.js` 和 `camera.js` 更新肢體和眼位。
+- `main.js` 依按鍵時間排序處理油門、離合器、手動換檔和出腿。`physics.js` 的 `manualShift` 檢查離合器、換檔時間與轉速，和自動駕駛共用 `selectGear` 的斷油、踏桿與音效。站姿參與輪荷與失穩計算，另在 `model/assembly.js` 和 `camera.js` 更新肢體和眼位。
 - `keyboard.js` 的 `keyLayout`、`keyMaps` 和 `ridingTips` 決定完整鍵盤和說明。改按鍵時一併更新遊戲事件、標註及玩家指南。`help.js` 的暫停和操作說明共用 `pauseRide`，但各有獨立畫面。
 - `traffic.js` 在物理步進內處理車流、碰撞和動力，每幀更新一次模型。`traffic-audio.js` 依鏡頭方向、距離、相對速度和引擎狀態控制合成器。音源接到現有主音量與壓縮器。`ride-test.cjs` 用 OfflineAudioContext 比較左右聲道、車距、補油和換檔，另測遊戲暫停時停用近車音源。
 

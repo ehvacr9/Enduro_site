@@ -7,10 +7,12 @@ function trafficSound(r,yaw){
  const radial=((r.speed*r.point.fx-p.vx)*dx+(r.speed*r.point.fz-p.vz)*dz)/distance;
  const hz=r.rpm/cadence(r.bike)*clamp(343/(343+radial),.89,1.13);
  const facing=clamp((dx*r.point.fx+dz*r.point.fz)/distance,-1,1);
- const effort=r.throttle*(r.cut?.14:1),rpm=clamp(r.rpm/r.bike.rev);
+ const rpm=clamp(r.rpm/r.bike.rev),cut=r.cut&&r.pedal>=0;
+ const overrun=(1-r.throttle)*smooth(.2,.62,rpm)*clamp(-r.slope*3+.55*r.brake);
+ const effort=r.throttle*(cut?.14:1)*(.84+.32*r.load+.28*max(0,r.slope));
  const attenuation=(1-smooth(36,54,distance))/(1+(distance/6.2)**1.54);
- const gain=attenuation*(.109+.127*effort+.065*rpm)*(.89+.11*front)*(.9+.1*facing)*(r.cut?.52:1);
- const cutoff=(620+1660*effort+1240*rpm)*(.78+.22*front)/(1+.032*distance);
+ const gain=attenuation*(.109+.127*effort+.065*rpm+.048*overrun)*(.89+.11*front)*(.9+.1*facing)*(cut?.48:1);
+ const cutoff=(620+1660*effort+1240*rpm-410*overrun)*(.78+.22*front)/(1+.032*distance);
  return {gain,hz,cutoff,pan:lateral*.94}
 }
 function makeTrafficVoice(){
@@ -52,7 +54,7 @@ function mixTraffic(){
    voice.osc.setPeriodicWave(trafficWave(r.bike));voice.owner=r;
    voice.osc.frequency.setValueAtTime(f.hz,now)
   }
-  voice.osc.frequency.setTargetAtTime(f.hz,now,.027);
+  voice.osc.frequency.setTargetAtTime(f.hz,now,r.pedal?.014:.027);
   voice.stereo.pan.setTargetAtTime(f.pan,now,.032);
   voice.filter.frequency.setTargetAtTime(f.cutoff,now,.041);
   voice.gain.gain.setTargetAtTime(f.gain,now,r.cut?.014:.044)

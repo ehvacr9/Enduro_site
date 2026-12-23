@@ -8,8 +8,9 @@ function showFinish(){
   '<div class="finishTime"><strong>'+format(elapsed)+'</strong><span>'+icon('flag')+kmText(plan)+'</span></div>'+
   '<div class="row">檢查點 '+check+' / '+plan.targets.length+'<span>救援 '+rescues+' 次</span></div>'+
   '<div class="row">最長孤輪 '+record.bestLift.toFixed(1)+' m<span>後翻 '+record.loops+' 次</span></div>'+
-  '<div id="finishNav"><button id="return">'+icon('home')+'回到主畫面</button></div>','再跑一次',begin);
- $('return').onclick=garageMode
+  '<div id="rankResult">'+(record.result?(record.result.improved?'個人最佳':'本輪成績')+'　'+standings.stamp(record.result.time)+'　含救援加時 '+(rescues*5)+' 秒':'本輪使用過自動駕駛，不列入排名')+'</div>'+
+  '<div id="finishNav"><button id="finishRanks">'+icon('cup')+'排行榜</button><button id="return">'+icon('home')+'回到主畫面</button></div>','再跑一次',begin);
+ $('finishRanks').onclick=standings.show;$('return').onclick=garageMode
 }
 function tell(text,d=2){$('toast').textContent=text;notice=d;$('toast').hidden=false}
 function showBox(title,body,action,go){
@@ -31,8 +32,8 @@ function pauseRide(){
 function controls(){
  if(mode!=='ride')return;
  pauseRide();
- showBox('已暫停','<div id="runSummary"><div><b>'+icon('lock')+runConfig.title+'</b><small>'+runConfig.weatherText+'　／　'+b.name+'</small></div><button id="pauseHome">'+icon('home')+'回到主畫面</button></div><button id="pauseKeys">'+icon('keys')+'操作說明</button>','繼續騎乘',hideBox);
- $('pauseHome').onclick=garageMode;$('pauseKeys').onclick=showKeys
+ showBox('已暫停','<div id="runSummary"><div><b>'+icon('lock')+runConfig.title+'</b><small>'+runConfig.weatherText+'　／　'+b.name+'</small></div><button id="pauseHome">'+icon('home')+'回到主畫面</button></div><button id="pauseRanks">'+icon('cup')+'排行榜</button><button id="pauseKeys">'+icon('keys')+'操作說明</button>','繼續騎乘',hideBox);
+ $('pauseRanks').onclick=standings.show;$('pauseHome').onclick=garageMode;$('pauseKeys').onclick=showKeys
 }
 // 配對章節與路段，不把影片秒數當作騎乘距離。點選一列會在上方剖面標出相同區間。
 const cpClips=[["入口塔腳",5,5,"從柏油路穿過停車土坪及白板開口，過塔腳後右轉進 XC。"],

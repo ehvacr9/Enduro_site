@@ -11,15 +11,19 @@ function hud(t){
  hudText('km',reading.km);hudText('gear',reading.gear);
  hudText('rpm',reading.rpm);$('rpmbar').style.transform='scaleX('+clamp(reading.rpm/b.rev)+')';
  hudTimer-=t;if(hudTimer>0)return;hudTimer=.054;
+ const driving=!!p.pilot;
+ if($('pilot').getAttribute('aria-pressed')!==String(driving))$('pilot').setAttribute('aria-pressed',String(driving));
+ hudText('pilot',driving?'接手駕駛 U':'自動駕駛 U');
+ hudText('eligibility',plan.free||record.assisted?'不計排名':'');
  const sector=p.surface===0?sectionAt(p.s):null;
  let s=segment(p.s),slope=round(Math.tan(p.roadPitch)*100),speed=reading.km;
  hudText('segment',p.distance>width(p.s)+.6?'林間草坡':fieldName(p.s));
- hudText('road',(p.woodTime>0?p.woodName:p.brush>.37?'草叢':sector?.name||surfaceData[p.surface][0])+'　'+(slope>0?'+':'')+slope+'%　'+(p.air?'騰空':p.lift>.16?'孤輪':p.bal===-1?'前傾':p.bal===1?'後移':p.clutch>.2?'離合器':p.stand>.55?'站立':automatic?'自排':'手排'));
+ hudText('road',(p.woodTime>0?p.woodName:p.brush>.37?'草叢':sector?.name||surfaceData[p.surface][0])+'　'+(slope>0?'+':'')+slope+'%　'+(p.air?'騰空':p.stalled?'熄火':p.lift>.12?p.liftKind:p.bal===-1?'前傾':p.bal===1?'後移':p.clutch>.2?'離合器':p.stand>.55?'站立':p.neutral?'空檔':driving?'自駕':'手排'));
  let bend=plan.free||!p.nav||p.nav.dist>5?0:delta(along(p.nav.metres+clamp(abs(p.v)*1.8,12,31)).heading-along(p.nav.metres+4).heading);
  if(speed>29&&abs(bend)>.53&&notice<=0&&p.v>0)tell(bend>0?'右彎　收油減速  →':'←  左彎　收油減速',.8);
  modeHUD();navHUD();
  $('hud').classList.toggle('helmet',helmetActive());
- $('hud').classList.toggle('still',!started);
+ $('hud').classList.toggle('still',!started||p.stalled||p.neutral);
  hudText('camLabel',helmetActive()?'第一人稱':'第三人稱');
  const w=p.walk,leg=abs(p.leg)>.08;
  $('walkLab').hidden=!w.hold&&!leg;
@@ -34,12 +38,12 @@ function hud(t){
   warnLog();
   if(notice<=0&&p.risk>.34&&!p.fall)tell(p.v<6&&abs(p.lean)>.17?(p.lean<0?'← 左腳支撐':'右腳支撐 →'):'車身失穩　收油、回正',.72)
  }
- const guide=automatic?'自排　<kbd>G</kbd> 切換手排':'手排　<kbd>Space</kbd> 離合器　<kbd>↑</kbd> 升檔　<kbd>↓</kbd> 降檔';
+ const guide=p.pilot?'自動駕駛　<kbd>U</kbd> 接手':p.stalled?'<kbd>Space</kbd> 拉離合器　<kbd>I</kbd> 重新發動':p.neutral?'空檔　<kbd>Space</kbd> + <kbd>↑</kbd> 入一檔　<kbd>W</kbd> 油門':'手排　<kbd>Space</kbd> 離合器　<kbd>↑</kbd> 升檔　<kbd>↓</kbd> 降檔';
  if(guide!==guideMarkup){$('guide').innerHTML=guide;guideMarkup=guide}
 
 }
 // 所有連續騎乘動作都按事件時間在固定步讀入，選單、救援和視角按鍵仍立即生效。
-const steeringKeys=new Set(['KeyA','KeyD','ArrowLeft','ArrowRight','KeyW','KeyS','ArrowUp','ArrowDown','KeyE','KeyQ','ShiftLeft','ShiftRight','Space']);
+const steeringKeys=new Set(['KeyA','KeyD','ArrowLeft','ArrowRight','KeyW','KeyS','ArrowUp','ArrowDown','KeyE','KeyQ','KeyI','Space']);
 const steeringEvents=[],heldAt=new Map();
 function recordSteering(e,down){
  const now=performance.now();
@@ -55,13 +59,14 @@ function recordSteering(e,down){
 function readSteering(at){
  while(steeringEvents.length&&steeringEvents[0].at<=at+1e-6){
   const e=steeringEvents.shift();
+  if(e.code==='KeyI'){if(e.down)restartMotor();continue}
   if(e.code==='ArrowUp'||e.code==='ArrowDown'){
    if(e.down)manualShift(e.code==='ArrowUp');continue
   }
   if(e.down)keys[e.code]=true;else delete keys[e.code]
  }
 }
-function clearKeys(){p.burst=-1;p.wasUp=false;p.signalKey=null;stopHorn();heldAt.clear();steeringEvents.length=0;for(let k in keys)delete keys[k]}
+function clearKeys(){p.impulse=p.heldClutch=0;p.signalKey=null;stopHorn();heldAt.clear();steeringEvents.length=0;for(let k in keys)delete keys[k]}
 // 從起跑到完騎使用同一份設定，包含尚未催油、暫停與救援期間。
 let runConfig=null;
 let countNumber=0,nextBeat=0;
@@ -71,7 +76,7 @@ function showBeat(number){
  panel.getAnimations().forEach(a=>a.cancel());
  panel.classList.toggle('go',number===0);
  value.textContent=number||'GO';
- $('startHint').textContent=number?'準備起步':'W　加速';
+ $('startHint').textContent=number?'準備起步':'空白鍵 + ↑　入一檔';
  Array.from($('startLamps').children).forEach((lamp,i)=>lamp.classList.toggle('lit',i<4-number));
  if(!matchMedia('(prefers-reduced-motion: reduce)').matches){
   value.animate([{opacity:.35,transform:'translateY(-.12em) scale(1.14)'},{opacity:1,transform:'none'}],{duration:190,easing:'ease-out'});
@@ -87,7 +92,7 @@ function countStart(time){
   return
  }
  mode='ride';soundSet();$('clock').hidden=$('progress').hidden=!!plan.free;$('hud').hidden=false;
- hud(0);tell(plan.free?'自由探索　R 返回最近林道':'W 起步　A / D 輕點微調、按住轉彎',3);
+ hud(0);tell('空白鍵 + ↑ 入一檔　補油 W 並放開離合器',4);
  last=time;nextBeat=time+650
 }
 function begin(){
@@ -99,7 +104,7 @@ function begin(){
  mode='loading';rideScale=quality.scale;mileage=0;previousFlag=-1;clearKeys();startAudio();$('modal').hidden=true;startLoading();
  requestAnimationFrame(()=>requestAnimationFrame(async()=>{
   try{
-   await prepare();await paintLoading(89,'設定車轍與雨量');record={bestLift:0,bestTime:0,loops:0,coat:coats[selected]};
+   await prepare();await paintLoading(89,'設定車轍與雨量');record={assisted:false,bestLift:0,bestTime:0,loops:0,coat:coats[selected]};
    treadMemory.clear();clearWeatherTrack();wipeLens();changeSky();renderer.shadowMap.enabled=true;renderer.shadowMap.type=T.PCFSoftShadowMap;elapsed=check=rescues=accum=hudTimer=0;started=false;clearSpray();
    await paintLoading(94,'繪製起點');model=models[selected];model.root.traverse(o=>{if(o.isMesh&&!o.material.transparent){o.castShadow=true;o.receiveShadow=true}});world.add(model.root);resetState(launchS);resetTrip();trailTraffic.startRide();
    // Warm the actual start view (including shadow shaders) before accepting input.
@@ -144,8 +149,9 @@ function complete(){
   master.gain.setTargetAtTime(0,audio.currentTime+.62,.07);
   clearTimeout(idleTimer);idleTimer=setTimeout(()=>{if(mode==='done')audio.suspend().catch(()=>{})},1100)
  }
- showFinish()
+ record.result=standings.finish();showFinish()
 }
+$('ranks').onclick=$('rideRanks').onclick=standings.show;$('pilot').onclick=togglePilot;
 $('keys').onclick=$('rideKeys').onclick=showKeys;$('pause').onclick=controls;$('start').onclick=begin;$('info').onclick=info;$('home').onclick=garageMode;
 window.addEventListener('keydown',e=>{
  let k=e.code;
@@ -177,12 +183,14 @@ window.addEventListener('keydown',e=>{
   if((k==='ArrowLeft'||k==='ArrowRight')&&!e.altKey&&!e.ctrlKey&&!e.metaKey){e.preventDefault();if(!e.repeat)reportBike(k==='ArrowLeft'?-1:1);return}
   if(k==='Enter'&&e.target.tagName==='A')return
  }
- if(e.target.tagName==='SELECT')return;
+ if(e.target.tagName==='SELECT'&&!(k==='Escape'&&$('board')))return;
  if(e.target.tagName==='INPUT'&&k!=='Escape'&&k!=='Enter')return;
- if(e.metaKey||e.altKey||e.ctrlKey||!['Space','ShiftLeft','ShiftRight','KeyW','KeyA','KeyS','KeyD','KeyQ','KeyE','KeyR','KeyM','KeyH','KeyP','KeyB','KeyN','KeyT','KeyL','KeyV','KeyX','KeyC','KeyG','KeyK','ArrowUp','ArrowDown','ArrowLeft','ArrowRight','Enter','Escape'].includes(k))return;
+ if(e.metaKey||e.altKey||e.ctrlKey||!['Space','KeyW','KeyA','KeyS','KeyD','KeyQ','KeyE','KeyR','KeyM','KeyH','KeyP','KeyB','KeyN','KeyT','KeyL','KeyV','KeyX','KeyC','KeyI','KeyU','KeyJ','KeyK','ArrowUp','ArrowDown','ArrowLeft','ArrowRight','Enter','Escape'].includes(k))return;
  if(e.target.tagName==='BUTTON'&&['Enter','Space'].includes(k)&&mode!=='ride')return;
  e.preventDefault();
  if(e.repeat)return;
+ if(!$('modal').hidden&&$('board')){if(k==='Escape'||k==='KeyJ'||k==='Enter')$('close').click();return}
+ if(k==='KeyJ'&&$('modal').hidden&&(mode==='garage'||mode==='ride')){standings.show();return}
  if(!$('modal').hidden){if(k==='Escape'||(k==='KeyK'&&$('keyGuide')))hideBox();else if(k==='Enter')$('accept').click();return}
  if(k==='KeyK'&&(mode==='ride'||mode==='garage')){showKeys();return}
  if(k==='KeyT'||k==='KeyN'){
@@ -201,8 +209,9 @@ window.addEventListener('keydown',e=>{
   if(k==='ArrowRight'||k==='KeyD')choose(selected+1);
   if(k==='ArrowLeft'||k==='KeyA')choose(selected-1)
  }else if(mode==='ride'){
+  if(k==='KeyU'){togglePilot();return}
+  if(p.pilot&&(steeringKeys.has(k)||k==='KeyC'))togglePilot();
   if(k==='KeyC'){p.standing=!p.standing;tell(p.standing?'站立騎乘':'坐姿騎乘',.9);return}
-  if(k==='KeyG'){automatic=!automatic;tell(automatic?'自動換檔':'手排　空白鍵 + ↑ / ↓ 換檔',1.45);return}
   if(steeringKeys.has(k)){recordSteering(e,true);return}
   keys[k]=true;
   if(k==='Escape')controls();

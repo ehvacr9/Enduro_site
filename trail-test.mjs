@@ -11,11 +11,12 @@ const nav=read('navigation');
 source.push(nav.slice(nav.indexOf('const whole='),nav.indexOf('const cuePoints=')));
 source.push(nav.slice(nav.indexOf('function closestRoute('),nav.indexOf('function switchRoute(')),
  nav.slice(nav.indexOf('function navigate('),nav.indexOf('function navHUD(')));
-source.push(read('traffic').replace('return {startRide,clear,move,update,contact,pool}', 'return {startRide,clear,move,update,contact,pool,riders,routePoint,motor}'));
+source.push(read('traffic'),read('pilot'),read('standings'));
 source.push(`
  function makeTrailRider(){return {root:{},pose(r,alpha){this.opacity=alpha}}}
- assert.equal(automatic,false);
- automatic=true;
+ function clearKeys(){for(const k in keys)delete keys[k]}
+ function pad(n){return String(n).padStart(2,'0')}
+ const store=new Map(),localStorage={setItem:(k,v)=>store.set(k,v),getItem:k=>store.get(k)||null};
  const keys={};plan=trails.find(r=>r.free);
  let b,selected,elapsed=0;
  function resetSignal(){}
@@ -35,7 +36,7 @@ source.push(`
  const narrow=span(1,.39);
  function setup(index,s){
   selected=index;b=bikes[index];model={l:b.base/2,frontR:b.front,rearR:b.back};
-  resetState(s);p.surface=0
+  resetState(s);p.neutral=false;p.surface=0
  }
  function accelerate(i,s,seconds,limit=Infinity){
   setup(i,s);
@@ -44,12 +45,12 @@ source.push(`
    const go=p.v<limit,soil=trailForces(step,p.v);
    p.throttle=approach(p.throttle,go?1:0,b.response,step);
    driveTrain(step,p.v,soil);
-   const tires=resolveTires(step,go,false,false,p.v,surfaceData[0],soil,false,false);
+   const tires=resolveTires(step,go,false,p.v,surfaceData[0],soil,false,false);
    balanceStep(step,soil,tires);
    peak=max(peak,p.v*3.6);gear=max(gear,p.gear);
    if(p.fall)break
   }
-  return {gear,speed:round(peak),fell:!!p.fall}
+  return {gear,speed:peak,fell:!!p.fall}
  }
  // 全線依物理位置查表。跨越道路接點的 CP 也須對到同一組條件。
  const course=trails[0];
@@ -106,57 +107,26 @@ source.push(`
  assert.ok(soaked.traction<leaf.traction&&soaked.viscous>leaf.viscous);
  assert.ok(soaked.traction<sample(marks[24],4).traction);
  wx=climateFor(0,0);
- // 同速、同車，輕油門巡航可進二檔。加大油門、阻力或坡度後保留低檔。
- function shiftAtSpeed(s,demand,slope=0,extra=0){
-  const v=18/3.6,soil=sample(s,v);
-  p.throttle=p.driveDemand=demand;p.roadPitch=slope;
-  soil.chatter+=extra;
-  driveTrain(step,v,soil);
-  return p.gear
- }
- assert.equal(shiftAtSpeed(marks[24],.45),2);
- assert.equal(shiftAtSpeed(marks[24],1),1);
- assert.equal(shiftAtSpeed(marks[24],.45,0,20),1);
- assert.equal(shiftAtSpeed(twin,.45),2);
- const coast=bikes[0].road[0]*bikes[0].shiftAt/bikes[0].rev*1.001;
- let downhill=sample(rocks,coast);
- p.braking=.65;p.roadPitch=-.3;
- driveTrain(step,coast,downhill);assert.equal(p.gear,1);
- p.braking=0;driveTrain(step,coast,downhill);assert.equal(p.gear,2);
- for(const bike of [0,5,6,12]){
-  const terrain=sample(span(10,.66),7/3.6);
-  b=bikes[bike];p.throttle=p.driveDemand=.45;
-  driveTrain(step,7/3.6,terrain);assert.equal(p.gear,1)
- }
+ // 手排即使超過原本的升檔點也保持當前檔位。
+ setup(0,launchS);p.throttle=1;
+ for(let n=0;n<120;n++)driveTrain(step,b.road[0]);
+ assert.equal(p.gear,1);
  for(let i=0;i<bikes.length;i++){
   const dirt=accelerate(i,straight,8),descent=accelerate(i,rocks,8),bank=accelerate(i,span(10,.62),8);
   assert.ok(descent.speed<dirt.speed&&bank.speed<dirt.speed,bikes[i].code);
  }
  console.log('Passed section mapping, split rut, wet traction, gear load and relative speeds');
- const gears=[];
- for(const [i,bike] of bikes.entries()){
-  const trail=accelerate(i,narrow,14),open=accelerate(i,launchS,30);
-  gears.push(trail.gear);
-  assert.ok(trail.speed<=open.speed+1&&trail.gear<=bike.count,bike.code);
-  assert.equal(open.gear,bike.count,bike.code+' top gear on level pavement');
-  const seen=new Set([p.gear]);
-  for(let j=0;j<20/step&&p.v>0;j++){
-   p.throttle=0;p.braking=1;
-   const soil=trailForces(step,p.v);
-   driveTrain(step,p.v,soil);seen.add(p.gear);
-   resolveTires(step,false,true,false,p.v,surfaceData[0],soil,false,false)
-  }
-  assert.ok(p.gear===1&&p.v===0&&seen.size===bike.count,bike.code+' automatic downshift')
+ for(const i of bikes.keys()){
+  assert.equal(accelerate(i,launchS,12).gear,1);
+  assert.ok(p.v<b.road[0]*1.04)
  }
- assert.ok(gears.some(g=>g>3));
- console.log('Passed full automatic gear range. Narrow trail peak gears',gears.join(', '));
  function corner(v,leg){
   setup(0,narrow);p.v=v;p.steer=.94;p.leg=leg;
   let tire;
   for(let i=0;i<240&&!p.fall;i++){
    p.v=v;
    let soil=trailForces(step,v);
-   tire=resolveTires(step,false,false,false,v,surfaceData[0],soil,false,false);
+   tire=resolveTires(step,false,false,v,surfaceData[0],soil,false,false);
    cornerStep(step,1,1,soil,tire);balanceStep(step,soil,tire)
   }
   return {slip:p.slip,fall:!!p.fall}
@@ -182,7 +152,6 @@ source.push(`
  for(let i=0;i<48;i++)extendLeg(step,true,false);
  assert.equal(p.leg,0);
  assert.ok(sample(span(2,.55),4).chatter>sample(span(31,.5),4).chatter);
- // 以 0.0.28 的行進中抬輪操作檢查所有車種。
  let started=false,mode='ride';
  function spray(){}
  function rand(){return .5}
@@ -208,58 +177,63 @@ source.push(`
  contactRide(0,true);keys.KeyW=true;
  for(let j=0;j<100;j++)simulate(step);
  const wallZ=p.z;
- assert.ok(!p.fall&&p.v===0&&p.walls[1].age>.65&&p.walls[1].quiet<.05);
+ assert.ok(!p.fall&&p.v===0&&p.walls[1].age>.65&&p.stalled&&p.walls[1].quiet>.3);
  delete keys.KeyW;keys.KeyS=true;
  for(let j=0;j<180;j++)simulate(step);
  assert.ok(p.z>wallZ+.1&&p.walls[1].quiet>1.12);
  p.heading=PI;p.z=wallZ;
  for(let j=0;j<100;j++)simulate(step);
  assert.ok(p.z===wallZ&&p.walk.atEdge&&!p.walk.speed&&!p.fall);
- delete keys.KeyS;keys.KeyW=true;
+ delete keys.KeyS;keys.KeyW=true;keys.Space=true;restartMotor();delete keys.Space;
  for(let j=0;j<60;j++)simulate(step);
  assert.ok(p.z>wallZ+.05&&!p.walk.atEdge);
  delete keys.KeyW;
  console.log('Passed route clearance, four walls, corner, grazing, sustained input, backing and escape');
- function rollingLift(i,key,braking=false){
-  setup(i,start);p.v=5;p.throttle=.72;
-  keys.KeyW=true;keys[key]=true;keys.KeyS=braking;
-  let peak=0;
-  for(let j=0;j<54;j++){
-   if(j===6)delete keys[key];
-   rideStep(step);
-   peak=max(peak,p.lift)
+ function launch(i,kind){
+  setup(i,launchS);keys.KeyW=true;keys.KeyE=kind>0;p.standing=kind===2;
+  if(kind===3){
+   keys.Space=true;
+   for(let j=0;j<80;j++)rideStep(step);
+   delete keys.Space
   }
-  delete keys.KeyW;delete keys.KeyS;
-  return peak
+  if(kind===4)keys.KeyS=true;
+  if(kind===5){keys.KeyE=false;keys.ShiftLeft=true}
+  let peak=0;
+  for(let n=0;n<225&&!p.backTime;n++){rideStep(step);peak=max(peak,p.lift)}
+  for(const key of Object.keys(keys))delete keys[key];
+  return peak>.12?p.liftKind:''
  }
- for(const [i,bike] of bikes.entries()){
-  const peak=rollingLift(i,'ShiftLeft');
-  assert.ok(peak>9*degree&&p.activeLift,bike.code);
-  assert.equal(rollingLift(i,'Space'),0);
-  assert.equal(rollingLift(i,'ShiftRight'),peak);
-  assert.equal(rollingLift(i,'ShiftLeft',true),0)
+ for(const i of bikes.keys()){
+  assert.equal(launch(i,0),launch(i,5));
+  assert.equal(launch(i,4),'')
  }
- setup(0,start);p.v=5;p.throttle=.82;keys.KeyW=true;
- for(let i=0;i<30;i++)rideStep(step);
- assert.ok(!p.activeLift&&p.lift===0);
- keys.ShiftRight=true;rideStep(step);
- assert.ok(p.activeLift&&p.lift>0&&p.burst>0);
- const first=p.burst;
- delete keys.ShiftRight;rideStep(step);keys.ShiftRight=true;rideStep(step);
- assert.ok(p.burst<first);
- delete keys.ShiftRight;delete keys.KeyW;
+ assert.equal(launch(2,0),'動力孤輪');assert.equal(launch(6,0),'');
+ assert.equal(launch(4,1),'');assert.equal(launch(4,2),'站孤');
+ assert.equal(launch(4,3),'彈離合器孤輪');
+ resetState(launchS);keys.KeyW=true;
+ for(let i=0;i<100;i++)rideStep(step);
+ assert.ok(p.neutral&&p.v===0&&!p.stalled&&p.rpm>b.idle);
+ delete keys.KeyW;keys.Space=true;manualShift(true);
+ for(let i=0;i<100;i++)rideStep(step);
+ assert.ok(!p.neutral&&!p.stalled);
+ delete keys.Space;
+ for(let i=0;i<100;i++)rideStep(step);
+ assert.ok(p.stalled&&p.rpm===0);restartMotor();assert.ok(p.stalled);
+ keys.Space=true;restartMotor();assert.ok(!p.stalled&&p.rpm>0);
+ manualShift(false);delete keys.Space;
+ for(let i=0;i<100;i++)rideStep(step);
+ assert.ok(p.neutral&&!p.stalled);
  setup(0,start);
  const neutral=rearShare();
  p.weight=-1;assert.ok(rearShare()<neutral);p.weight=1;assert.ok(rearShare()>neutral);
  p.weight=0;p.acc=3;assert.ok(rearShare()>neutral);p.acc=-3;assert.ok(rearShare()<neutral);
  p.acc=0;p.roadPitch=.1;assert.ok(rearShare()>neutral);p.roadPitch=-.1;assert.ok(rearShare()<neutral);
  setup(2,narrow);p.surface=2;p.v=3;p.throttle=1;p.rpm=b.shiftAt*.85;
- for(let j=0;j<32;j++)resolveTires(step,true,false,false,p.v,surfaceData[2],trailForces(step,p.v),true,false);
+ for(let j=0;j<32;j++)resolveTires(step,true,false,p.v,surfaceData[2],trailForces(step,p.v),true,false);
  assert.ok(p.rearSliding&&p.spinSpeed>1);
  p.throttle=0;
- for(let j=0;j<120;j++)resolveTires(step,false,false,false,p.v,surfaceData[2],trailForces(step,p.v),true,false);
+ for(let j=0;j<120;j++)resolveTires(step,false,false,p.v,surfaceData[2],trailForces(step,p.v),true,false);
  assert.ok(!p.rearSliding&&p.spinLoss<.01);
- automatic=false;
  for(const [i,bike] of bikes.entries()){
   setup(i,launchS);p.throttle=1;
   const soil=trailForces(step,0);
@@ -284,7 +258,7 @@ source.push(`
   assert.equal(accelerate(i,launchS,5).gear,1)
  }
  console.log('Passed manual gearbox, clutch, overrev guard and assisted starts on 16 bikes');
- console.log('Passed 16 rolling wheelies, both Shift keys, braking, repeat input, weight transfer and rear slip');
+ console.log('Passed 16 manual gearboxes, neutral, restart, three lift methods, rear slip and weight transfer');
  function tree(speed){
   setup(0,narrow);p.heading=0;p.v=speed;p.vz=-speed;
   forestGrid.clear();
@@ -299,7 +273,7 @@ source.push(`
   assert.equal(p.v,0)
  }
  console.log('Passed leg support, turn, trunk and log hazards');
- let check=0,completed=false;
+ let check=0,completed=false,rescues=0,runConfig={bike:0};
  function chime(){}
  function complete(){completed=true}
  for(const route of trails.filter(t=>!t.free)){
@@ -337,11 +311,11 @@ source.push(`
  other.load=.42;other.speed=bike.road[0]*bike.shiftAt*.71/bike.rev;
  other.rpm=other.speed*bike.rev/bike.road[0];const preShift=other.rpm;
  trailTraffic.motor(other,step);
- assert.ok(other.gear===2&&other.cut>0&&other.rpm<preShift);
+ assert.ok(other.gear===2&&other.pedal>0&&other.cut>0&&other.rpm<preShift);
  for(let i=0;i<72;i++)trailTraffic.motor(other,step);
  assert.ok(other.gear===2&&!other.cut&&other.throttle>.35);
  other.speed=other.load=0;trailTraffic.motor(other,step);
- assert.equal(other.gear,1);
+ assert.equal(other.gear,1);assert.ok(other.pedal<0);
  // 朝北追撞車尾、同向低速與橫向擦撞。貼近時仍完整繪製。
  function impactTest(speed,side=0){
   setup(0,launchS);trailTraffic.startRide();
@@ -357,5 +331,55 @@ source.push(`
  assert.ok(impactTest(5,.32)[0]>impactTest(5)[0]);
  trailTraffic.clear();
  console.log('Passed traffic movement, junctions, parking loop and cleanup on all routes')
+ // 鳴笛後前車停讓，遠車保持行進。超過並留出距離後起步。
+ plan=trails[0];check=0;setup(0,launchS);trailTraffic.startRide();
+ const t=trailTraffic,lead=t.riders[0];
+ for(let n=0;n<50;n++)t.move(.05);
+ assert.ok(lead.speed>.2&&t.yieldToHorn()>0&&lead.yielding&&!t.riders[6].yielding);
+ for(let n=0;n<90;n++)t.move(.05);
+ assert.ok(lead.brake&&lead.speed<.08&&abs(lead.side)>.7&&lead.foot<-.8&&abs(lead.rpm-lead.bike.idle)<15);
+ p.x=lead.x+lead.point.fx*8;p.z=lead.z+lead.point.fz*8;
+ for(let n=0;n<44;n++)t.move(.05);
+ assert.ok(!lead.yielding&&lead.speed>.5);
+ t.clear();
+ // 預讀正負坡、短木、石緣與出彎。傳動事件由腳踏板與聲浪共用。
+ function clearRoad(){return true}
+ buildTimber();
+ const actor=t.lineup(plan)[0];actor.speed=3;actor.wait=0;
+ let climb=0,down=0,turning=0,over=0;
+ for(let i=0;i<plan.len;i+=.6){
+  actor.d=i;actor.point=t.routePoint(plan,i);
+  const line=t.readLine(actor);
+  if(!climb&&line.slope>.2||!down&&line.slope<-.2||!turning&&abs(line.turn)>.58||!over&&line.obstacle>.55){
+   actor.speed=2.45;actor.foot=actor.weight=actor.pedal=0;
+   t.advance(actor,.1);
+   if(line.slope>.2&&actor.weight>.1)climb++;
+   if(line.slope<-.2&&actor.weight<-.1)down++;
+   if(abs(line.turn)>.58&&abs(actor.foot)>.09)turning++;
+   if(line.obstacle>.55&&actor.stand>.1)over++
+  }
+  if(climb&&down&&turning&&over)break
+ }
+ assert.ok(climb&&down&&turning&&over,[climb,down,turning,over].join());
+ // 自駕交還、救援後仍不列入排名，手動成績只保留同場次最快紀錄。
+ setup(1,launchS);t.startRide();togglePilot();
+ for(let i=0;i<480;i++)simulate(step);
+ assert.ok(p.pilot&&p.v>1&&p.pilot.d>5&&record.assisted);
+ togglePilot();assert.ok(!p.pilot);resetState(launchS);
+ elapsed=1200;check=plan.targets.length;assert.equal(standings.finish(),undefined);
+ assert.equal(store.size,0);
+ record.assisted=false;check--;assert.equal(standings.finish(),undefined);check++;
+ const paceList=standings.table(plan,wx);
+ assert.equal(paceList.length,18);assert.ok(paceList.every(r=>isFinite(r.time)&&r.time>0));
+ rescues=2;elapsed=paceList[10].time/100-10.01;
+ const pb=standings.finish();assert.equal(pb.time,paceList[10].time-1);assert.ok(pb.improved);
+ elapsed+=15;assert.ok(!standings.finish().improved);
+ const ranked=standings.table(plan,wx);
+ assert.equal(ranked.findIndex(r=>r.mine),10);assert.equal(ranked[10].time,pb.time);
+ assert.equal(standings.table(plan,climateFor(1,.5)).length,18);
+ assert.equal(standings.table(trails[1],wx).length,18);
+ plan=trails.at(-1);check=0;assert.equal(standings.finish(),undefined);
+ console.log('Passed yielding, grade, turn, obstacle, autopilot and local ranking checks')
+
 `);
 runInNewContext(source.join('\n'),{T,V:(...x)=>new T.Vector3(...x),console,assert});

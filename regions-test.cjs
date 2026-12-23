@@ -50,7 +50,7 @@ try{
   if(!rain){
    const scales=await p.evaluate(()=>[tune(60,80),tune(30,1),tune(30,1),tune(25,14),tune(60,9),tune(60,1),tune(60,70)]);
    assert.deepEqual(scales,[85,85,77,61,61,65,85].map(s=>[s,1088]));
-   await p.keyboard.down('w');
+   await p.keyboard.down('Space');await p.keyboard.press('ArrowUp');await p.keyboard.up('Space');await p.keyboard.down('w');
    await p.waitForFunction(()=>stats().elapsed>2);
    await p.keyboard.up('w');
    assert.deepEqual(await p.evaluate(()=>sceneSample()),initial);

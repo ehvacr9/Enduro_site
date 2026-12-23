@@ -69,25 +69,31 @@ const degree=PI/180;
 function ceilingAngle(){
  return (73-clamp(p.roadPitch/degree,-16,22)*.44-3.5*max(p.shiftBody,0))*degree
 }
-function onRearWheel(h,up,brake,v){
- // 由後軸起算的角速度。抬輪動作只給起始衝量，之後由驅動、重心、阻尼與重力共同決定。
+function onRearWheel(h,brake,v,tire){
  p.shiftBody=approach(p.shiftBody,p.bal,8.7,h);
- let pull=b.pull*(.893+.127*engineNm(b,p.rpm)/b.peakNm);
- let inertia=clamp((b.mass/139)**.29*(b.base/1.45),.856,1.27);
- let launch=p.v>1.15&&!p.air&&!p.stun&&!brake&&(up||p.burst>.075);
- if(launch&&!p.activeLift&&!p.liftCool){
-  p.activeLift=true;
-  p.pitchRate=(1.47+.68*p.throttle+.38*p.shiftBody)*pull*sqrt(p.traction)/inertia;
+ const rider=riderMass/b.movingMass;
+ const height=b.seat*(.60+.53*rider)+.16*rider*p.stand;
+ const x=b.base*.49-rider*(.054+.28*p.shiftBody-.055*p.stand);
+ // 後輪接地點的力矩平衡。縱向推力經摩擦橢圓限幅。估算站姿下向後移身的幅度。
+ const standMove=p.stand*max(0,p.shiftBody);
+ const threshold=9.81*cos(p.roadPitch)*(x-.23*rider*standMove)/height;
+ const pull=tire.thrust/max(.1,threshold);
+ const pop=p.impulse>.11,standing=standMove>.48;
+ const gas=p.stalled||p.neutral?0:p.throttle*(1-p.clutch)*(p.shift>0?.35:1);
+ const inertia=clamp((b.movingMass/214)**.44*(b.base/1.45)**2,.74,1.55);
+ if(!p.activeLift){
+  if(p.liftCool||p.air||p.stun||brake||p.walk.drop||abs(p.leg)>.15||abs(p.lean)>.33||
+    p.shift||gas<.46||p.shiftBody<-.2||p.spinLoss>.64||pull<1||
+    (pop?v<.21:v<1.8)||(!pop&&!standing&&p.shiftBody<.16&&pull<1.14))return;
+  p.activeLift=true;p.liftKind=pop?'彈離合器孤輪':standing?'站孤':'動力孤輪';
+  p.pitchRate=(.68+min(.81,(pull-1)*2.1)+1.44*p.impulse+.55*standMove)/inertia;
   p.runDist=p.runTime=0
  }
- if(!p.activeLift)return;
- let gas=p.throttle*(p.shift>0?.63:1);
- let load=clamp(.66+.34*p.traction-.09*p.spinLoss,.70,1);
- let moving=smooth(.75,4.05,p.v),rearTorque=gas*moving*pull*load;
- let liftTorque=10.41*rearTorque+(up?.65:0)*moving+p.shiftBody*5.75*max(.52,moving);
- let gravity=2.62+10.05*p.lift+3.4*(1-moving)-clamp(p.roadPitch*2.2,-.81,.65);
- let pastBalance=smooth(.94,1.35,p.lift)*2.36;
- let damp=4.46*sqrt(inertia)*p.pitchRate;
+ const moving=smooth(.35,3.24,p.v);
+ const liftTorque=9.6*min(1.43,pull)*moving+p.shiftBody*4.25*max(.52,moving);
+ const gravity=4.75+8.6*p.lift+2.25*(1-moving)-clamp(p.roadPitch*2.2,-.81,.65);
+ const pastBalance=smooth(.94,1.35,p.lift)*2.36;
+ const damp=4.46*sqrt(inertia)*p.pitchRate;
  let a=(liftTorque-gravity+pastBalance-damp-(brake?14.1:0)-p.depth*2.45)/inertia;
  if(p.air)a=1.55*(gas-.42)+p.shiftBody*2-p.pitchRate*1.7;
  p.pitchRate=clamp(p.pitchRate+a*h,-3.9,3.55);
@@ -98,7 +104,7 @@ function onRearWheel(h,up,brake,v){
  }
  if(p.lift>ceilingAngle()){
   p.backTime=1.31;p.turnOver=p.lift;p.activeLift=false;p.throttle=0;
-  p.kick=.51;p.burst=-1;p.slip=0;p.v*=.35;record.loops++;
+  p.kick=.51;p.impulse=0;p.slip=0;p.v*=.35;record.loops++;
   hit('wood',.86);tell('向後翻車　正在返回路線',1.37);camReset=true;return
  }
  if(p.lift<=0){
@@ -112,7 +118,7 @@ function onRearWheel(h,up,brake,v){
 function turnOverStep(h){
  p.backTime=max(0,p.backTime-h);p.v*=exp(-7*h);p.rpm=approach(p.rpm,b.idle,12,h);
  if(!p.downed&&p.backTime<.68){p.downed=true;p.kick=.944;hit('fall',1.31)}
- if(!p.backTime){keys.Space=keys.ShiftRight=keys.ShiftLeft=false;rescue(true);tell('已扶正　提早收油或按 Q 壓低車頭',2.35)}
+ if(!p.backTime){keys.Space=false;rescue(true);tell('已扶正　提早收油或按 Q 壓低車頭',2.35)}
 }
 
 

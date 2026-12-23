@@ -23,7 +23,7 @@ console.log('garage',await page.evaluate(()=>loaderAt));
 await page.evaluate(()=>{window.clickAt=performance.now();document.querySelector('#start').click()});
 await page.waitForSelector('#hud',{timeout:120000});
 console.log('ride',await page.evaluate(()=>hudAt-clickAt));
-await page.keyboard.down('w');
+await page.keyboard.down('Space');await page.keyboard.press('ArrowUp');await page.keyboard.up('Space');await page.keyboard.down('w');
 await page.waitForFunction(()=>framesMs.length>=121,null,{timeout:150000});
 console.log(await page.evaluate(()=>({first:framesMs[1]-framesMs[0],width:document.querySelector('#scene').width,ms:framesMs.slice(21,121).map((t,i)=>Math.round(t-framesMs[i+20])).sort((a,b)=>a-b).filter((v,i)=>[49,94,99].includes(i)),fps:100000/(framesMs[120]-framesMs[20])})));
 await page.keyboard.up('w');

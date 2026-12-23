@@ -1,4 +1,5 @@
 const icons={
+ cup:'M6 3h12v5a6 6 0 0 1-12 0Zm0 2H2q0 6 5 6m11-6h4q0 6-5 6m-5 3v6m-4 1h8',
  turnCCW:'M4 4v6h6M4.5 10a8 8 0 1 1 1 7',
  turnCW:'M20 4v6h-6M19.5 10a8 8 0 1 0-1 7',
  fly:'M2 10 22 2 14 22l-3-9-9-3zM11 13 22 2',

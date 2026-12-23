@@ -5,11 +5,18 @@ const {readFileSync}=require('node:fs');
 
 function observe(){
  window.readRide=()=>({
-  mode,elapsed,check,rescues,automatic,stand:p.stand,clutch:p.clutch,trip:trip.metres,x:p.x,z:p.z,v:p.v,gear:p.gear,leg:p.leg,
+  mode,elapsed,check,rescues,assisted:record.assisted,auto:!!p.pilot,neutral:p.neutral,stalled:p.stalled,stand:p.stand,clutch:p.clutch,trip:trip.metres,x:p.x,z:p.z,v:p.v,gear:p.gear,leg:p.leg,
   signal:p.signal,signalAge:p.signalAge,view:firstView,brake:p.braking,
   lift:p.lift,rpm:p.rpm,traffic:trailTraffic.riders.map(r=>r.d),
   feet:model.rider.legs.map(l=>l.boot.position.toArray()),risk:p.risk
  });
+ // 先放在第十一名，用實際完賽流程檢查固定的個人排名區。
+ window.mockResult=()=>{
+  const target=standings.table(plan,wx)[10].time;
+  check=plan.targets.length;elapsed=(target-1)/100;rescues=0;started=true;complete()
+ };
+ window.beaconCheck=()=>flight.beacons===trailTraffic.riders&&flight.beacons.length===22;
+ window.waitingRiders=()=>trailTraffic.riders.filter(r=>r.yielding>0).length;
  window.rescueTest=()=>{rescue();return cos(p.heading-launchPoint().heading)>.99};
  window.leanTest=angle=>{
   p.lean=angle*degree;p.v=angle?4:0;keys.ArrowLeft=angle<0;keys.ArrowRight=angle>0;
@@ -55,7 +62,7 @@ function observe(){
  window.flightWallTest=async()=>{
   const before=[p.x,p.z,p.kick,elapsed,...readRide().traffic];
   await enterFlight(false);
-  if(mode!=='fly')throw Error('Flight unavailable');
+  if(mode!=='fly'||!beaconCheck())throw Error('Flight beacons unavailable');
   const {left,right,top,bottom}=flightBounds,v=airCam.position;
   placeFlight({x:rideBounds.left-300,z:rideBounds.top-300,y:200,yaw:0,pitch:.28});
   clipFlight(.08);
@@ -102,7 +109,7 @@ function observe(){
   const mixTest=`window.measureTraffic=async(distance,yaw,rpm,gas,cut)=>{
     const audio=new OfflineAudioContext(2,16384,32000),master=audio.createGain();
     master.connect(audio.destination);
-    const r={bike:bikes[0],x:p.x+distance,z:p.z,point:{fx:0,fz:1},rpm,speed:0,throttle:gas,cut,range:distance**2};
+    const r={bike:bikes[0],x:p.x+distance,z:p.z,point:{fx:0,fz:1},rpm,speed:0,throttle:gas,load:gas,brake:false,slope:0,pedal:cut?1:0,cut,range:distance**2};
     const trailTraffic={pool:[{owner:r}]},sightYaw=yaw;
     ${readFileSync('src/traffic-audio.js','utf8')}
     mixTraffic();
@@ -111,7 +118,6 @@ function observe(){
     return [level(0),level(1),trafficSound(r,yaw).hz]
   };`;
   const code=readFileSync('dist/game.js','utf8')
-   .replace('return {startRide,clear,move,update,contact,pool}', 'return {startRide,clear,move,update,contact,pool,riders,routePoint,motor}')
    .replace('thumbnails();choose(0);',
    'thumbnails();choose(0);'+mixTest+'('+observe.toString()+')();');
   await page.route(/\/game\.js(?:\?.*)?$/,r=>r.fulfill({contentType:'text/javascript',body:code}));
@@ -158,15 +164,18 @@ function observe(){
   await page.click('[data-page="0"]');assert.deepEqual(await state(),paused);
   await k.press('Escape');assert.equal((await state()).mode,'ride');
   await k.press('k');await page.waitForSelector('#keyGuide');await k.press('k');
-  await k.press('ArrowUp');assert.equal((await state()).gear,1);
-  await k.down('Space');await k.down('w');
+  await k.press('ArrowUp');assert.equal((await state()).neutral,true);
+  await k.down('Space');await k.press('ArrowUp');await page.waitForFunction(()=>!readRide().neutral);
+  await k.up('Space');await page.waitForFunction(()=>readRide().stalled&&readRide().rpm===0);
+  await k.press('i');assert.ok((await state()).stalled);
+  await k.down('Space');await k.press('i');await page.waitForFunction(()=>!readRide().stalled);
+  await k.down('w');
   await page.waitForFunction(()=>readRide().rpm>2700);
   assert.equal((await state()).v,0);
   await k.press('ArrowUp');await page.waitForFunction(()=>readRide().gear===2);
   await k.up('w');await page.waitForFunction(()=>readRide().rpm<2100);
   await k.press('ArrowDown');await page.waitForFunction(()=>readRide().gear===1);
-  await k.up('Space');await page.waitForFunction(()=>readRide().clutch===0);
-  await k.press('g');assert.equal((await state()).automatic,true);await k.press('g');
+  await k.press('g');assert.equal((await state()).auto,false);
   await k.press('c');await page.waitForFunction(()=>readRide().stand>.9);
   await k.down('ArrowLeft');await page.waitForFunction(()=>readRide().leg<-.8&&readRide().stand<.1);
   await k.up('ArrowLeft');await page.waitForFunction(()=>readRide().stand>.9);
@@ -179,11 +188,11 @@ function observe(){
   assert.deepEqual(left.feet[1],still.feet[1]);
   assert.ok(right.feet[1][0]>still.feet[1][0]+.05);
   assert.deepEqual(right.feet[0],still.feet[0]);
-  await k.press(',');await k.down('w');
+  await k.press(',');await k.down('w');await k.up('Space');
   await page.waitForFunction(()=>readRide().v>4.2,null,{timeout:15000});
   assert.equal((await state()).lift,0);
   await k.down('Shift');
-  await page.waitForFunction(()=>readRide().lift>.12,null,{timeout:15000});
+  assert.equal((await state()).lift,0);
   await k.up('Shift');
   await k.press('m');
   const frozen=await state();
@@ -214,10 +223,39 @@ function observe(){
   await k.press('m');await k.press('m');
   assert.equal((await state()).mode,'ride');
   await page.setViewportSize({width:1200,height:720});
-  await k.press('Escape');await page.click('#pauseHome');
+  await page.click('#rideRanks');
+  assert.equal((await state()).mode,'pause');
+  assert.equal(await page.locator('.rankScroll time').count(),10);
+  assert.ok(await page.locator('#board .rankEmpty').isVisible());
+  await k.press('Escape');
+  await k.press('u');await page.waitForFunction(()=>readRide().auto);
+  await page.waitForFunction(()=>readRide().trip>3);
+  await k.press('u');assert.ok(!(await state()).auto&&(await state()).assisted);
+  await k.press('r');assert.ok((await state()).assisted);
+  await page.evaluate(()=>mockResult());
+  assert.match(await page.innerText('#rankResult'),/不列入排名/);
+  await page.click('#finishRanks');assert.ok(await page.locator('#board .rankEmpty').isVisible());
+  await page.click('#close');await page.click('#return');
+  await page.click('#start');await page.waitForSelector('#hud');await page.waitForSelector('#countdown',{state:'hidden'});
+  await k.press('p');await page.waitForFunction(()=>waitingRiders()>0);
+  assert.ok(!(await state()).assisted);
+  await page.evaluate(()=>mockResult());await page.click('#finishRanks');
+  assert.deepEqual(await page.locator('#board footer b').allTextContents(),['10','11','12']);
+  assert.equal(await page.innerText('#board .mine b'),'11');
+  for(const [width,height] of [[1200,720],[390,760],[740,360]]){
+   await page.setViewportSize({width,height});
+   assert.ok(await page.evaluate(()=>{
+    const f=document.querySelector('#board footer'),list=document.querySelector('.rankScroll');
+    const y=f.getBoundingClientRect().bottom;list.scrollTop=list.scrollHeight;
+    return Math.abs(y-innerHeight)<2&&f.getBoundingClientRect().bottom===y&&list.clientHeight>0
+   }))
+  }
+  await page.setViewportSize({width:1200,height:720});
+  await page.click('#close');await page.click('#return');
+  console.log('Passed takeover, rescue exclusion, horn, result, top ten and pinned neighbours');
   await page.click('#routeSelect');await page.click('[data-route="4"]');await page.click('#lockRoute');
   await page.click('#start');await page.waitForSelector('#hud');await page.waitForSelector('#countdown',{state:'hidden'});
-  await k.down('w');await page.waitForFunction(()=>readRide().trip>2);
+  await k.down('Space');await k.press('ArrowUp');await k.down('w');await k.up('Space');await page.waitForFunction(()=>readRide().trip>2);
   await k.up('w');await k.press('m');
   assert.deepEqual(await page.evaluate(()=>freeClock()),[0,null,true,true,true]);
   await k.press('Escape');assert.equal((await state()).mode,'ride');

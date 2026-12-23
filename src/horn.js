@@ -118,8 +118,9 @@ function pressHorn(input){
  if(mode!=='ride'||!$('modal').hidden||hornInputs.has(input))return;
  hornInputs.add(input);
  hornTap=true;
+ if(hornInputs.size===1&&trailTraffic.yieldToHorn())tell("前車靠邊停讓",1.25);
  hornButton.setAttribute('aria-pressed','true');
- if(muted){tell('已靜音，按 B 開啟聲音',1);return}
+ if(muted)return;
  if(!audio||audio.state==='suspended')startAudio();
  if(!audio||!master||muted)return;
  if(!releaseHorn)releaseHorn=discHorn(audio,master,hornProfile(b.code))

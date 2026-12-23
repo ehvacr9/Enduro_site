@@ -248,6 +248,7 @@ async function enterFlight(withMouse=true){
   if(a.from!=='ride')changeSky();
   makeHills();
   const r=trails[a.index];surveyPaths(r);
+  a.beacons=a.from==='ride'?trailTraffic.riders:trailTraffic.lineup(r);
   a.initial= a.from==='ride'?flightSpots(p,'rider'):
     a.from==='plan'&&(scout.target||scout.scale>scout.fit*1.015||hypot(scout.x+150,scout.z-664)>10)?
      flightSpots(scout.target||scout,scout.target?.heading!=null?'cp':scout.scale<.8?'wide':'point'):
@@ -264,7 +265,7 @@ async function enterFlight(withMouse=true){
   sky.scale.setScalar(21);for(let obj of sky.children)obj.visible=false;
   worldSun.target.position.set(0,0,0);worldSun.position.set(15,24,11);a.land.visible=true;
   for(let id of ['menu','hud','back','planner'])$(id).hidden=true;
-  $('airRoute').textContent=r.short+(a.from==='ride'?'　·　計時暫停':'　·　'+kmText(r));
+  $('airRoute').textContent=r.short+(a.from==='ride'?'　·　已暫停':'　·　'+kmText(r));
   $('airBack').querySelector('span').textContent=a.from==='ride'?'返回騎乘':a.from==='plan'?'返回選路':'返回車庫';
   fillSpots('airSpot',r,'飛往地標');$('airReset').title=a.from==='ride'?'回到車輛 (R)':'初始飛行位置 (R)';
   a.lines=true;$('airLines').setAttribute('aria-pressed',true);
@@ -347,13 +348,34 @@ function airOverlay(){
    }
   }
   g.restore();
-  if(a.from==='ride')badge({x:p.x,y:p.height+2,z:p.z},'我的車','#ffae6f',0,true);
   if(a.point)badge(a.point,a.point.name,'#ffcc77',0,true);
   if(height>12){
    badge(at(launchS),'起點','#75ffce',-47);if(!r.free)badge(at(finish),'終點','#ffbf71',48);
    for(let q of landSigns.slice(0,height>310?12:50))if(hypot(q.x-v.x,q.z-v.z)<max(126,height*2.8)&&!a.point?.name?.includes(q.name))badge(q,q.name)
   }
  }
+ // 信標投影與路線圖分開。垂直俯視時保留底部光環，避免光柱縮成一個點。
+ function beacon(vehicle,mine){
+  const {x,z}=vehicle,q={x,z,y:getHeight(x,z)+.65},base=project(q);
+  if(!base)return;
+  const dy=clamp(hypot(x-v.x,z-v.z,height)*.14,3.8,93);
+  let top=project(q,dy);
+  if(!top)top=project(q,dy*.38)||base;
+  const color=mine?'#ff964b':'#58e9ff',radius=mine?6:3.8;
+  g.save();g.lineCap='round';
+  for(const [size,alpha] of [[radius*3,.12],[radius*1.6,.32],[radius*.72,.95],[1.25,1]]){
+   g.strokeStyle=size===1.25?'#ffffff':color;
+   g.globalAlpha=alpha;g.lineWidth=size;
+   g.beginPath();g.moveTo(...base);g.lineTo(...top);g.stroke()
+  }
+  g.lineWidth=2;g.strokeStyle=color;g.fillStyle='#0a222bd9';
+  g.beginPath();g.arc(...base,radius,0,TAU);g.fill();g.stroke();
+  g.translate(...top);g.rotate(PI/4);g.fillStyle=color;
+  g.fillRect(-radius*.6,-radius*.6,radius*1.2,radius*1.2);g.restore();
+  if(mine)badge(q,'我的車','#ffbd8b',-43,true)
+ }
+ for(const rider of a.beacons)beacon(rider,false);
+ beacon(a.from==='ride'?p:launchPoint(),true);
  airImpact(g,w,h);
  const dir=(round(a.yaw*180/PI)%360+360)%360;
  g.save();g.translate(w*.5,w<730?82:44);

@@ -734,3 +734,54 @@ button.keyCap:hover,button.keyCap:focus-visible{background:#ec682f;color:white;b
 #keyNotes{display:flex;gap:15px 24px;color:#c2d2d2;font-size:13px;margin-top:12px}
 #keyNotes b{color:#86ebd1;margin-right:5px}
 @media(max-width:970px){#actions #rideKeys span{display:none}.keyTabs button{font-size:12px;padding:8px 7px}.keyTabs{margin:8px 0}.keyScroll:before{display:block;content:'左右滑動查看完整鍵盤';font-size:11px;color:#b5c8c7;margin-bottom:7px}#keyNotes{display:grid;gap:5px}#keyTip{font-size:13px}}
+
+#airRead #beaconKey{color:#7eeaff;font-size:11px;gap:10px;white-space:nowrap;margin-top:5px}
+#beaconKey span:first-child{color:#ffbd8b}
+@media(max-width:600px){#airRead #beaconKey{gap:5px;font-size:10px}}
+/* 路線計時與固定的個人排名 */
+#raceTools{display:flex;align-items:center;gap:6px;margin-bottom:5px}
+#raceTools button,#pauseRanks{padding:5px 10px;font-size:12px;font-weight:750;border:1px solid #ffffff30;background:#ffffff0b}
+#raceTools button:hover,#pauseRanks:hover{background:#ffffff24}
+#raceTools button[aria-pressed=true]{background:#ffb06c;color:#132021}
+#eligibility{margin-left:auto;font-size:11px;color:#ffc08e;letter-spacing:.05em}
+#pauseRanks{width:100%;padding:10px;margin-top:8px;font-size:14px}
+#rankResult{padding:11px 0;text-align:center;color:#ffbd84}
+#modal:has(#board){background:#091617db;align-items:end}
+.dialog:has(#board){display:flex;flex-direction:column;width:min(100%,710px);height:min(100%,900px);max-height:100%;overflow:hidden;padding:0;border-radius:16px 16px 0 0;background:#112122;box-shadow:0 12px 64px #0005}
+.dialog:has(#board)>.row{padding:16px 26px 0}
+.dialog:has(#board) #heading{font-size:21px}
+.dialog:has(#board) #accept{display:none}
+.dialog:has(#board) #details,#board{display:flex;flex-direction:column;flex:1;min-height:0}
+.rankHeading{display:flex;gap:14px;align-items:center;padding:4px 26px 12px;color:#a7c0bf;font-size:13px}
+.rankHeading b{font:italic 900 31px/1.1 Arial,sans-serif;letter-spacing:-1.5px;color:#ff9565;white-space:nowrap}
+.rankHeading select{font:inherit;color:var(--milk);background:#203638;border-radius:7px;padding:7px 9px;border:1px solid #ffffff38;margin-left:auto;max-width:45%}
+.rankScroll{flex:1;min-height:0;overflow:auto;padding:0 26px 8px;touch-action:pan-y}
+.rankRules{line-height:1.55;color:#b4c9c6;font-size:12px;margin-bottom:8px}
+.rankRow{display:grid;grid-template-columns:48px 1fr 2fr 100px;align-items:center;padding:0 12px;border-bottom:1px solid #ffffff12;height:clamp(31px,5.15vh,50px);gap:8px;font-size:14px}
+.rankRow span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;color:#abc1be;font-weight:500}
+.rankRow time,.rankLabels span:last-child,.rankRow small{text-align:right;font-variant-numeric:tabular-nums}
+.rankRow time,.rankRow b{font:700 16px Consolas,monospace}
+.rankRow b,.rankRow small{color:#aac1bf}
+.rankScroll .rankRow:nth-child(-n+5) b{color:#ffbd83}
+.rankScroll .rankLabels{height:26px;font-size:11px;letter-spacing:.075em;border-color:#ffffff29}
+#board footer{padding:10px 26px max(14px,env(safe-area-inset-bottom));background:#192e2f;border-top:1px solid #82edc855;box-shadow:0 -6px 18px #0002}
+#board h3{display:flex;align-items:center;justify-content:space-between;margin:0 0 6px;font-size:14px}
+#board h3 small{color:#abc4c1}
+#board footer .rankRow{grid-template-columns:48px 1fr 2fr 100px 85px;height:clamp(28px,4.7vh,44px)}
+#board .mine{background:#77ffd51b;border-radius:6px;box-shadow:inset 3px 0 #77ffd5;color:#83ffda}
+#board .mine>*{color:inherit}
+.rankEmpty{text-align:center;padding:14px 0;font-size:13px;color:#83ffda}
+@media(max-width:1080px){#tools #ranks span{display:none}#tools #ranks{padding-inline:6px}}
+@media(max-width:620px){
+ .rankHeading,.rankScroll,#board footer,.dialog:has(#board)>.row{padding-inline:12px}
+ .rankHeading{font-size:11px;gap:7px}.rankHeading b{font-size:24px}
+ .rankRow{grid-template-columns:30px 64px minmax(0,1fr) 74px;padding:0 5px;gap:4px;font-size:12px}
+ #board footer .rankRow{grid-template-columns:30px 1fr 76px 68px}
+ #board footer .rankRow span{display:none}
+ .rankRow time,.rankRow b{font-size:13px}
+ #raceTools button{padding:3px 4px;font-size:11px}
+}
+@media(max-height:520px){
+ .dialog:has(#board)>.row{padding-top:5px}.rankHeading{padding-block:2px 4px}
+ #board footer{padding-block:4px}#board h3{margin:0}#board footer .rankRow{height:24px}
+}

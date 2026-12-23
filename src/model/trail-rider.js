@@ -37,6 +37,9 @@ function makeTrailRider(paint,jersey){
  axle(frame,suit,0,1.11,-.32,.022,.86);
  bake(frame);
  const tail=box(chassis,new T.MeshBasicMaterial({color:0xff3923}),0,.912,.917,.165,.049,.032);
+ const lever=group(chassis,-.176,.342,.044);
+ rod(lever,rim,[0,0,0],[0,.018,-.18],.014);
+ axle(lever,tire,-.034,.018,-.18,.018,.086);bake(lever);
  const torso=group(chassis);
  // 以髖為原點，護甲、背包和安全帽隨站姿前移。護目鏡與下巴護具保留不同輪廓。
  box(torso,suit,0,.008,.015,.308,.173,.294,.04);
@@ -81,7 +84,7 @@ function makeTrailRider(paint,jersey){
  root.visible=false;
  function pose(r,opacity){
   const q=r.point,v=r.speed,lean=r.lean;
-  const a=getHeight(r.x+q.fx*.71,r.z+q.fz*.71),b=getHeight(r.x-q.fx*.71,r.z-q.fz*.71);
+  const a=footprint(r.x+q.fx*.71,r.z+q.fz*.71,.34).y,b=footprint(r.x-q.fx*.71,r.z-q.fz*.71,.34).y;
   const pitch=atan2(a-b,1.42),rise=r.stand;
   root.position.set(r.x,(a+b)*.5+.023,r.z);
   root.rotation.set(pitch,-q.heading,-lean,'YXZ');
@@ -89,18 +92,20 @@ function makeTrailRider(paint,jersey){
   shell.opacity=opacity;ground.material.opacity=opacity*.62;tail.visible=opacity>.55;
   tail.material.color.setHex(r.brake?0xff3c17:0x921c15);
   for(const w of wheels)w.rotation.x=-r.wheel;
-  const travel=.026*sin(r.wheel*1.6)*r.rough-.044*max(0,r.nod);
+  const toe=Math.sign(r.pedal)*sin(abs(r.pedal)*PI);
+  lever.rotation.x=.28*toe;
+  const travel=-.037*r.bump+.026*sin(r.wheel*1.6)*r.rough-.044*max(0,r.nod);
   chassis.rotation.x=-.046*r.nod;wheels[0].rotation.order='YXZ';wheels[0].rotation.y=-.39*r.yaw;
   chassis.position.y=travel;
-  const hip=.963+.156*rise-travel*rise*.68,z=.114-.083*rise-.044*r.nod;
+  const hip=.963+.156*rise-travel*rise*.68,z=.114-.083*rise-.044*r.nod-.103*r.weight;
   torso.position.set(-.115*lean,hip,z);
-  torso.rotation.set(-.14*rise-.108*r.nod,-.33*r.yaw,.57*lean,'YXZ');
+  torso.rotation.set(-.14*rise-.108*r.nod-.165*r.weight,-.33*r.yaw,.57*lean,'YXZ');
   for(const {side:s,arm,thigh,boot} of limbs){
    const foot=max(0,s*r.foot);
-   const kneeZ=-.179+.092*rise+.104*foot,kneeY=.694+.044*rise-.143*foot,kneeX=s*(.21+.092*foot);
+   const kneeZ=-.179-.059*r.weight+.092*rise+.104*foot,kneeY=.694+.044*rise-.143*foot,kneeX=s*(.21+.092*foot);
    thigh(.117*s-.115*lean,hip,z,kneeX,kneeY,kneeZ);
-   boot(kneeX,kneeY,kneeZ,s*(.197+.21*foot),.356-foot*(.26-.116*smooth(.6,2.7,v)),.031-foot*(.102+.158*smooth(.6,2.7,v)));
-   arm(.325*s-.115*lean,hip+.221,z-.021+s*.11*r.yaw-.034*rise,s*.362,1.11,-.32)
+   boot(kneeX,kneeY,kneeZ,s*(.197+.21*foot),.356+(s<0?.057*toe:0)-foot*(.26-.116*smooth(.6,2.7,v)),.031-foot*(.102+.158*smooth(.6,2.7,v)));
+   arm(.325*s-.115*lean,hip+.221,z-.021+s*.11*r.yaw-.034*rise-.038*r.weight,s*.362,1.11,-.32)
   }
  }
  return {root,pose,tail,torso,wheels}
