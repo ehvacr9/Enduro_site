@@ -2,11 +2,13 @@
 const trailTraffic=(()=>{
  const colors=[[0xe94720,0x243340],[0x368bd7,0xe5e4cf],[0xffb71e,0x2a444d],
   [0xe3dfd1,0x982f21],[0x57b354,0x303b45],[0x193d79,0xf68b38]];
- const riders=[],pool=[],visible=[],fleet=[2,1,0,11,6,4];
+ const riders=[],pool=[],airPool=[],visible=[],fleet=[2,1,0,11,6,4];
  let clock=0,lotTurn,exitMetres;
+ function releaseRigs(rigs){
+  for(const rig of rigs){if(rig.owner)rig.owner.rig=null;rig.owner=null;rig.root.visible=false}
+ }
  function clear(){
-  for(const rig of pool){if(rig.owner)rig.owner.rig=null;rig.owner=null;rig.root.visible=false}
-  riders.length=0
+  releaseRigs(pool);releaseRigs(airPool);riders.length=0
  }
  function routePoint(route,d){
   if(d>=route.len){
@@ -324,11 +326,20 @@ const trailTraffic=(()=>{
  // 優先配置最近的車輛。碰撞與音源只對應實際顯示的車。
  function update(eye=p,actors=riders){
   const flying=eye!==p;
-  if(flying)preparePool();
+  if(flying){
+   preparePool();releaseRigs(pool);releaseRigs(airPool);
+   actors.forEach((r,i)=>{
+    const color=i%colors.length;
+    const rig=airPool[i]??=makeTrailRider(...colors[color]);
+    rig.owner=r;r.rig=rig;rig.root.visible=true;rig.pose(r,1)
+   });
+   return
+  }
+  if(airPool[0]?.owner)releaseRigs(airPool);
   visible.length=0;
   for(const r of actors){
-   r.range=(r.x-eye.x)**2+(r.z-eye.z)**2+(flying?(r.point.y-eye.y)**2:0);
-   if(r.range<(flying?180**2:78**2))visible.push(r)
+   r.range=(r.x-eye.x)**2+(r.z-eye.z)**2;
+   if(r.range<78**2)visible.push(r)
   }
   visible.sort((a,b)=>a.range-b.range);
   if(visible.length>pool.length)visible.length=pool.length;
@@ -340,7 +351,7 @@ const trailTraffic=(()=>{
     r.rig=pool.find(o=>!o.owner);r.rig.owner=r
    }
    r.rig.root.visible=true;
-   r.rig.pose(r,flying?1-smooth(125,180,sqrt(r.range)):1-smooth(57,78,sqrt(r.range)))
+   r.rig.pose(r,1-smooth(57,78,sqrt(r.range)))
   }
  }
  return {startRide,clear,move,update,contact,advance,driver,driverAt,lineup,pool,riders,yieldToHorn,routePoint,readLine,motor}

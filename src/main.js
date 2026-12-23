@@ -18,7 +18,7 @@ function hud(t){
  const sector=p.surface===0?sectionAt(p.s):null;
  let s=segment(p.s),slope=round(Math.tan(p.roadPitch)*100),speed=reading.km;
  hudText('segment',p.distance>width(p.s)+.6?'林間草坡':fieldName(p.s));
- hudText('road',(p.woodTime>0?p.woodName:p.brush>.37?'草叢':sector?.name||surfaceData[p.surface][0])+'　'+(slope>0?'+':'')+slope+'%　'+(p.recovery?'救援中':p.fall?'倒車':p.air?'騰空':p.stalled?'熄火':p.lift>.12?p.liftKind:p.bal===-1?'前傾':p.bal===1?'後移':p.clutch>.2?'離合器':p.stand>.55?'站立':p.neutral?'空檔':''));
+ hudText('road',(p.woodTime>0?p.woodName:p.brush>.37?'草叢':sector?.name||surfaceData[p.surface][0])+'　'+(slope>0?'+':'')+slope+'%　'+(p.recovery?'救援中':p.fall?'倒車':p.air?'騰空':p.stalled?'熄火':p.lift>.12?p.liftKind:p.bal===-1?'前傾':p.bal===1?'後傾':p.clutch>.2?'離合器':p.stand>.55?'站立':p.neutral?'空檔':''));
  let bend=plan.free||!p.nav||p.nav.dist>5?0:delta(along(p.nav.metres+clamp(abs(p.v)*1.8,12,31)).heading-along(p.nav.metres+4).heading);
  if(speed>29&&abs(bend)>.53&&notice<=0&&p.v>0)tell(bend>0?'右彎　收油減速  →':'←  左彎　收油減速',.8);
  modeHUD();navHUD();
@@ -45,14 +45,14 @@ function hud(t){
  }
  if(started&&notice<=0&&!p.backTime&&!p.fall&&!p.recovery){
   warnLog();
-  if(notice<=0&&p.risk>.34&&!p.fall)tell(p.v<6&&abs(p.lean)>.17?(p.lean<0?'← 左腳支撐':'右腳支撐 →'):'車身失穩　收油、回正',.72)
+  if(notice<=0&&p.risk>.34&&!p.fall)tell(p.v<6&&abs(p.lean)>.17?(p.lean<0?'A 左腳支撐':'D 右腳支撐'):'車身失穩　收油、回正',.72)
  }
- const guide=p.pilot?'自動駕駛　<kbd>U</kbd> 關閉':p.stalled?'<kbd>Space</kbd> 拉離合器　<kbd>I</kbd> 重新發動':p.neutral?'空檔　<kbd>Space</kbd> + <kbd>W</kbd> 入一檔　<kbd>↑</kbd> 油門':'<kbd>Space</kbd> 離合器　<kbd>W</kbd> 升檔　<kbd>S</kbd> 降檔';
+ const guide=p.pilot?'自動駕駛　<kbd>U</kbd> 關閉':p.stalled?'<kbd>Space</kbd> 拉離合器　<kbd>I</kbd> 重新發動':p.neutral?'空檔　<kbd>Space</kbd> + <kbd>左 Shift</kbd> 入一檔　<kbd>↑</kbd> 油門':'<kbd>Space</kbd> 離合器　<kbd>左 Shift</kbd> 升檔　<kbd>左 Ctrl</kbd> 降檔';
  if(guide!==guideMarkup){$('guide').innerHTML=guide;guideMarkup=guide}
 
 }
 // 所有連續騎乘動作都按事件時間在固定步讀入，選單、救援和視角按鍵仍立即生效。
-const steeringKeys=new Set(['KeyA','KeyD','ArrowLeft','ArrowRight','KeyW','KeyS','ArrowUp','ArrowDown','KeyE','KeyQ','KeyI','Space']);
+const steeringKeys=new Set(['KeyA','KeyD','ArrowLeft','ArrowRight','KeyW','KeyS','ArrowUp','ArrowDown','ShiftLeft','ControlLeft','KeyI','Space']);
 const steeringEvents=[],heldAt=new Map();
 function recordSteering(e,down){
  const now=performance.now();
@@ -69,8 +69,8 @@ function readSteering(at){
  while(steeringEvents.length&&steeringEvents[0].at<=at+1e-6){
   const e=steeringEvents.shift();
   if(e.code==='KeyI'){if(e.down)restartMotor();continue}
-  if(e.code==='KeyW'||e.code==='KeyS'){
-   if(e.down)manualShift(e.code==='KeyW');continue
+  if(e.code==='ShiftLeft'||e.code==='ControlLeft'){
+   if(e.down)manualShift(e.code==='ShiftLeft');continue
   }
   if(e.down)keys[e.code]=true;else delete keys[e.code]
  }
@@ -101,7 +101,7 @@ function countStart(time){
   return
  }
  mode='ride';standings.start();soundSet();$('clock').hidden=$('progress').hidden=!!plan.free;$('hud').hidden=false;
- hud(0);tell('空白鍵 + W 入一檔　按 ↑ 補油並放開離合器',4);
+ hud(0);tell('空白鍵 + 左 Shift 入一檔　按 ↑ 補油並放開離合器',4);
  last=time;nextBeat=time+650
 }
 function begin(){
@@ -160,13 +160,19 @@ function complete(){
   master.gain.setTargetAtTime(0,audio.currentTime+.62,.07);
   clearTimeout(idleTimer);idleTimer=setTimeout(()=>{if(mode==='done')audio.suspend().catch(()=>{})},1100)
  }
+ record.collection=globes.award(runConfig);
  record.result=standings.finish();showFinish()
 }
+$('collect').onclick=globes.show;
 $('ranks').onclick=$('rideRanks').onclick=standings.show;$('pilot').onclick=togglePilot;
 $('keys').onclick=$('rideKeys').onclick=showKeys;$('pause').onclick=controls;$('start').onclick=begin;$('info').onclick=info;$('home').onclick=garageMode;
 window.addEventListener('keydown',e=>{
  let k=e.code;
  if(e.isComposing||e.keyCode===229)return;
+ if(!$('modal').hidden&&$('collection')){
+  if(k==='Escape'){e.preventDefault();if(!e.repeat)$('close').click()}
+  return
+ }
  if(!$('modal').hidden&&$('board')){
   if(k==='Escape'||(k==='KeyJ'&&!['INPUT','SELECT'].includes(e.target.tagName))){e.preventDefault();if(!e.repeat)$('close').click()}
   return
@@ -200,7 +206,10 @@ window.addEventListener('keydown',e=>{
  }
  if(e.target.tagName==='SELECT')return;
  if(e.target.tagName==='INPUT'&&k!=='Escape'&&k!=='Enter')return;
- if(e.metaKey||e.altKey||e.ctrlKey||!['Space','KeyW','KeyA','KeyS','KeyD','KeyQ','KeyE','KeyR','KeyM','KeyH','KeyP','KeyB','KeyN','KeyT','KeyL','KeyV','KeyX','KeyC','KeyI','KeyU','KeyJ','KeyK','ArrowUp','ArrowDown','ArrowLeft','ArrowRight','Enter','Escape'].includes(k))return;
+ // 僅騎乘接收左側換檔鍵。按住左 Ctrl 降檔時仍可煞車、轉向與拉離合器。
+ const riding=mode==='ride'&&$('modal').hidden&&steeringKeys.has(k);
+ if(e.metaKey||e.altKey||e.ctrlKey&&!(riding&&(k==='ControlLeft'||heldAt.has('ControlLeft'))))return;
+ if(!riding&&!['Space','KeyA','KeyD','KeyR','KeyM','KeyH','KeyP','KeyB','KeyN','KeyT','KeyL','KeyV','KeyX','KeyC','KeyU','KeyJ','KeyK','ArrowUp','ArrowDown','ArrowLeft','ArrowRight','Enter','Escape'].includes(k))return;
  if(e.target.tagName==='BUTTON'&&['Enter','Space'].includes(k)&&mode!=='ride')return;
  e.preventDefault();
  if(e.repeat)return;

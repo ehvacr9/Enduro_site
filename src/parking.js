@@ -40,7 +40,7 @@ function parkingArea(){
    }
   }
  }
- grove.finish(canopyMaterial).castShadow=true;
+ const groveMesh=grove.finish(canopyMaterial);groveMesh.castShadow=groveMesh.userData.parking=true;
  for(let j=0;j<1450;j++){
   const z=range(-9,21),d=(rand()>.5?1:-1)*(5.36-5.24*rand()**2.7);
   const x=d-.224*z,y=getHeight(x,z)+.014,a=range(0,PI),u=cos(a)*.086,v=sin(a)*.086;
@@ -330,7 +330,7 @@ function parkingArea(){
   }
  }
  seed=vergeSeed;
- bank.finish(canopyMaterial).castShadow=true;
+ const bankMesh=bank.finish(canopyMaterial);bankMesh.castShadow=bankMesh.userData.parking=true;
  function park(d,z,yaw,van){
   const x=d-.224*z,l=van?1.36:.71,dx=sin(yaw),dz=cos(yaw);
   const level=t=>getHeight(x+t*dx,z+t*dz),y=(level(-l)+level(l))*.5;

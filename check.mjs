@@ -70,6 +70,10 @@ for(const b of bikes){
   assert.equal(m.kickStart,['XR','YZ125','DT125'].includes(b.code));
   const spec=voices[b.code].ignition;
   assert.equal(m.spinTime,spec.spinMs*.001);
+  const bikeName=b.code==='390'?'KTM 390 Adventure':name;
+  assert.ok(validation.includes('| '+bikeName+' | '+spec.spinMs+' | '+spec.stopMs+' | '),b.code+' ignition documentation');
+  assert.ok(spec.pickup.every(g=>g>=.65&&g<=1.25)&&spec.settleMs>60&&spec.settleMs<180);
+  assert.ok(spec.bounce>0&&spec.stopMs*(1+spec.bounce)<175&&spec.releaseGain>0&&spec.releaseGain<2);
   assert.ok(spec.stopMs>30&&spec.stopMs<95&&spec.spinMs>200&&spec.spinMs<460);
   assert.ok(m.kickStart?spec.meshHz===0:spec.meshHz>500);
   assert.ok(spec.rebound>0&&spec.rebound<1&&spec.pulses>1&&spec.drag<1);

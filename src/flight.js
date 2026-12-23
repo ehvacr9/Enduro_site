@@ -1,5 +1,5 @@
 
-// 飛行和騎乘使用同一張高度場。保留近處的林道、樹木與路牌，遠處才用縮減的網格與合併的樹冠。
+// 飛行與騎乘共用高度場。空中視角的地形與林冠在出發前固定，不隨相機距離移動。
 const airCam=new T.PerspectiveCamera(59,1,.22,5250);
 const flight={walls:[{age:Infinity,quiet:Infinity},{age:Infinity,quiet:Infinity}],lines:true,drag:new Map(),from:'garage',index:0,dirty:true,yaw:0,pitch:0,vel:V(),vYaw:0,vPitch:0,lift:0,home:null,top:false,labels:[],held:new Map()};
 const flyCanvas=$('airLook');
@@ -67,72 +67,81 @@ function airFloor(x,z){
  let k=smooth(0,230,r);
  return mix(getHeight(X,Z),-30+24*sin(x*.014)*cos(z*.01)+19*cos(z*.023+x*.008)+13*sin(z*.035-x*.033)+smooth(120,1120,r)*95,k)
 }
+// 每 128 m 合併一次地表。林道取樣 1 m，遠離路線用 4 m，保留原始邊界接縫。
+function flightGround(far,tiles){
+ // 兩種固定網格只排一次索引。稀疏區在交界仍保留每個 2 m 頂點。
+ const sparse=distantTileIndex(2,17).array,dense=[];
+ for(let k=0;k<33*33;k++)if(k>=33&&k%33)dense.push(k-34,k-1,k-33,k-33,k-1,k);
+ for(let j=0;j<rows;j+=4)for(let i=0;i<cols;i+=4){
+  const group=[];
+  let size=0,faces=0;
+  for(let z=j;z<min(rows,j+4);z++)for(let x=i;x<min(cols,i+4);x++){
+   const a=tiles[z*cols+x].geometry.attributes;
+   const n=a.position.count===65*65?33:17;
+   const pattern=n===33?dense:sparse;
+   group.push({a,n,pattern});size+=n*n;faces+=pattern.length
+  }
+  const xyz=new Float32Array(size*3),colors=new Uint8Array(size*3),uv=new Float32Array(size*2);
+  const cover=new Uint8Array(size),index=new Uint16Array(faces);
+  let k=0,t=0;
+  for(const {a,n,pattern} of group){
+   for(const node of pattern)index[t++]=k+node;
+   const stride=n===33?2:1,line=n===33?65:17;
+   for(let z=0;z<n;z++)for(let x=0;x<n;x++,k++){
+    const src=(x+z*line)*stride;
+    for(let c=0;c<3;c++){
+     xyz[k*3+c]=a.position.array[src*3+c];colors[k*3+c]=a.color.array[src*3+c]
+    }
+    uv[k*2]=a.uv.array[src*2];uv[k*2+1]=a.uv.array[src*2+1];cover[k]=a.cover.array[src];
+   }
+  }
+  const g=new T.BufferGeometry();
+  g.setAttribute('position',new T.BufferAttribute(xyz,3));
+  g.setAttribute('color',new T.BufferAttribute(colors,3,true));
+  g.setAttribute('cover',new T.BufferAttribute(cover,1,true));
+  g.setAttribute('uv',new T.BufferAttribute(uv,2));
+  g.setIndex(new T.BufferAttribute(index,1));g.computeVertexNormals();g.computeBoundingSphere();
+  far.add(new T.Mesh(g,trailMat))
+ }
+}
 function makeHills(){
  if(flight.land)return;
  const far=flight.land=group(world);far.visible=false;
- // 遠景道路與造林從遊戲座標產生，使用獨立亂數，不會影響騎乘場景。
+ flightGround(far,chunks.filter(o=>o.material===trailMat));
  let source=722311;const rand=()=>((source=(1664525*source+1013904223)>>>0)/4294967296);
- const tile=canvas(2176,3072),pen=tile.getContext('2d');
- pen.fillStyle='#71824a';pen.fillRect(0,0,tile.width,tile.height);
- pen.scale(2,2);pen.translate(-X0,-Z0);pen.lineJoin=pen.lineCap='round';
- const cover=new T.InstancedMesh(new T.IcosahedronGeometry(1,0),new T.MeshLambertMaterial({flatShading:true}),58000);
- const wood=new T.InstancedMesh(new T.CylinderGeometry(.095,.19,1,4,1,true),new T.MeshLambertMaterial({color:0x615141}),58000);
- const dummy=new T.Object3D(),tone=C(0x6f963e);
- let count=0;
+ // 固定林木座標，每區共用兩組實例。轉向時只略過視野以外的區塊。
+ const groves=new Map();
  function crown(x,z,h,r){
-  if(count>=58000)return;
-  const y=airFloor(x,z);
-  dummy.position.set(x,y+h*.38-.46,z);dummy.rotation.set(0,0,0);dummy.scale.set(1,h*.88,1);dummy.updateMatrix();wood.setMatrixAt(count,dummy.matrix);
-  dummy.position.set(x,y+h*.75,z);dummy.rotation.set(.37*rand(),6.28*rand(),.48*rand());dummy.scale.set(r,h*(.31+.1*rand()),r*(.77+.35*rand()));dummy.updateMatrix();cover.setMatrixAt(count,dummy.matrix);
-  const tint=sin(x*.047+z*.011)*.5+.5*cos(z*.031-x*.024);
-  tone.setHSL(.208+.044*tint+.048*rand(),.26+rand()*.27,.211+.12*rand()+.032*tint);
-  cover.setColorAt(count,tone);count++;
-  if(x>X0+5&&x<X0+1083&&z>Z0+4&&z<Z0+1532){
-   pen.fillStyle='#1f342785';pen.beginPath();pen.ellipse(x-1.8,z-1,r*1.25,r,0,0,TAU);pen.fill()
-  }
+  const key=floor(x/192)+','+floor(z/192);
+  if(!groves.has(key))groves.set(key,[]);
+  groves.get(key).push({x,z,y:airFloor(x,z),h,r})
  }
- for(let z=Z0;z<Z0+1536;z+=7.3)for(let x=X0;x<X0+1088;x+=7.3){
-  let X=x+rand()*7,Z=z+rand()*7,idx=clamp(round((Z-Z0)*2),0,M-1)*N+clamp(round((X-X0)*2),0,N-1);
-  let dist=D[idx],radius=2.7+rand()*2.55;
-  if(dist<width(S[idx])+radius+.5||towerPad(X,Z)>.02)continue;
-  if(sin(X*.021)+cos(Z*.035)+sin((X-Z)*.015)>1.48&&rand()>.32)continue;
-  crown(X,Z,6+6*rand(),radius)
+ for(const t of stems){
+  if(t.kind!==0||t.dy<2.45||t.y>getHeight(t.x,t.z)+.8||t.r<.095)continue;
+  if(t.x>-19&&t.x<19&&t.z>-24&&t.z<25)continue;
+  const q=nearest(t.x,t.z,true),gap=q.dist-width(q.s);
+  if(gap>.38)crown(t.x,t.z,clamp(t.dy*1.38,5.4,10.4),clamp(gap+.86,1.3,3.25+rand()*1.35))
  }
- // 沿著實際林蔭位置補上較小的遠景樹冠。
- for(let t of stems){
-  if(t.kind!==0||t.dy<2.45||t.y>getHeight(t.x,t.z)+.8||t.r<.095||rand()>.55)continue;
-  let q=nearest(t.x,t.z,true);
-  if(q.dist>width(q.s)+1.35)crown(t.x,t.z,clamp(t.dy*1.72,4.9,9.4),min(q.dist-.62,1.6+rand()*1.25))
- }
- // 讓樹冠在地圖外逐漸變稀，近郊以疏林延伸到遠山。
+ // 補上騎乘範圍以外的近郊疏林。
  for(let z=Z0-320;z<Z0+1856;z+=11)for(let x=X0-320;x<X0+1408;x+=11){
-  let X=x+rand()*10,Z=z+rand()*10;
-  let d=max(X0-X,X-X0-1088,Z0-Z,Z-Z0-1536);
-  if(d<=0||rand()<smooth(72,310,d+36*sin(X*.037)+42*cos(Z*.027))*.98)continue;
-  crown(X,Z,7+rand()*9,4+rand()*4.4)
+  const X=x+rand()*10,Z=z+rand()*10,d=max(X0-X,X-X0-1088,Z0-Z,Z-Z0-1536);
+  if(d>0&&rand()>=smooth(72,310,d+36*sin(X*.037)+42*cos(Z*.027))*.98)crown(X,Z,7+rand()*9,4+rand()*4.4)
  }
- cover.count=wood.count=count;cover.frustumCulled=wood.frustumCulled=false;far.add(cover,wood);
- // 空中遠景靠近相機時自動縮回地面，避免和原來的近景樹冠重疊。
- for(let o of [cover,wood])o.material.onBeforeCompile=sh=>{
-  sh.vertexShader=sh.vertexShader.replace('#include <begin_vertex>',`#include <begin_vertex>
-   vec3 worldPoint=(modelMatrix*instanceMatrix*vec4(0.,0.,0.,1.)).xyz;
-   float keep=smoothstep(60.,110.,distance(worldPoint,cameraPosition));
-   transformed.y -= (1.-keep)*9.;`)
- };
- for(let d of [1,0]){
-  pen.strokeStyle=d?'#58432fc7':'#ce9b62';
-  for(let road of tracks){
-   let list=road.list;
-   for(let i=0;i<list.length-1;i+=34){
-    pen.lineWidth=max(2.3,2.27*width(list[i].s))+d*2;
-    pen.beginPath();for(let j=i;j<=min(i+34,list.length-1);j+=2)pen.lineTo(list[j].x,list[j].z);
-    let q=list[min(i+34,list.length-1)];pen.lineTo(q.x,q.z);pen.stroke()
-   }
-  }
+ const canopy=new T.IcosahedronGeometry(1,0),trunks=new T.CylinderGeometry(.095,.19,1,4,1,true);
+ const leaf=new T.MeshLambertMaterial({flatShading:true}),bark=new T.MeshLambertMaterial({color:0x615141});
+ const dummy=new T.Object3D(),tone=C(0x6f963e);
+ for(const trees of groves.values()){
+  const cover=new T.InstancedMesh(canopy,leaf,trees.length),wood=new T.InstancedMesh(trunks,bark,trees.length);
+  trees.forEach(({x,y,z,h,r},i)=>{
+   dummy.position.set(x,y+h*.38-.46,z);dummy.rotation.set(0,0,0);dummy.scale.set(1,h*.88,1);dummy.updateMatrix();wood.setMatrixAt(i,dummy.matrix);
+   dummy.position.set(x,y+h*.75,z);dummy.rotation.set(.37*rand(),6.28*rand(),.48*rand());dummy.scale.set(r,h*(.31+.1*rand()),r*(.77+.35*rand()));dummy.updateMatrix();cover.setMatrixAt(i,dummy.matrix);
+   const tint=sin(x*.047+z*.011)*.5+.5*cos(z*.031-x*.024);
+   tone.setHSL(.208+.044*tint+.048*rand(),.26+rand()*.27,.211+.12*rand()+.032*tint);
+   cover.setColorAt(i,tone)
+  });
+  cover.computeBoundingSphere();wood.computeBoundingSphere();far.add(cover,wood)
  }
- const groundTexture=new T.CanvasTexture(tile);groundTexture.colorSpace=T.SRGBColorSpace;
- groundTexture.anisotropy=min(4,renderer.capabilities.getMaxAnisotropy());
- // 地圖外側另鋪循環遠山材質，保留原路網的精確 UV。
+ // 外圈遠山獨立鋪設，不與林道網格重疊。
  const hill=canvas(512,512),ctx=hill.getContext('2d');
  ctx.fillStyle='#536b3a';ctx.fillRect(0,0,512,512);
  for(let i=0;i<29000;i++){
@@ -147,30 +156,69 @@ function makeHills(){
  const extension=d=>Math.sign(d)*(min(abs(d),30)*10+max(0,abs(d)-30)*49);
  for(let i=-72;i<=272+72;i++)xs.push(X0+clamp(i,0,272)*4+extension(i-clamp(i,0,272)));
  for(let j=-72;j<=384+72;j++)zs.push(Z0+clamp(j,0,384)*4+extension(j-clamp(j,0,384)));
- const n=xs.length;
- for(let j=0;j<zs.length;j++)for(let i=0;i<n;i++){
-  let x=xs[i],z=zs[j],y=airFloor(x,z),l=.74+.086*sin(x*.045+z*.019)+.06*cos(x*.063-z*.08)+rand()*.09+.045*sin(z*.025);
-  positions.push(x,y-.14,z);uv.push((x-X0)/1088,1-(z-Z0)/1536);
+ // 遠山網格只建立外圈。邊緣補上場內地形每隔 2 m 的中點，避免山坡出現裂縫。
+ function vertex(x,z){
+  const l=.74+.086*sin(x*.045+z*.019)+.06*cos(x*.063-z*.08)+rand()*.09+.045*sin(z*.025);
+  positions.push(x,airFloor(x,z),z);uv.push((x-X0)/256,(z-Z0)/256);
   color.push(l,l+.035,l-.028);
-  if(i&&j){let k=i+j*n;indices.push(k-n-1,k-1,k-n,k-n,k-1,k)}
+  return positions.length/3-1
+ }
+ const right=X0+1088,bottom=Z0+1536,prev=new Int32Array(xs.length);
+ for(let j=0;j<zs.length;j++){
+  const z=zs[j],z0=zs[j-1];
+  let a,b;
+  for(let i=0;i<xs.length;i++){
+   const x=xs[i],x0=xs[i-1],d=prev[i];
+   const c=x>X0&&x<right&&z>Z0&&z<bottom?-1:vertex(x,z);
+   prev[i]=c;
+   if(i&&j&&(x<=X0||x0>=right||z<=Z0||z0>=bottom)){
+    const vertical=z0>=Z0&&z<=bottom,horizontal=x0>=X0&&x<=right;
+    if(vertical&&x0===right){const m=vertex(x0,z-2);indices.push(a,m,d,m,b,d)}
+    else if(horizontal&&z0===bottom){const m=vertex(x-2,z0);indices.push(a,b,m,m,b,d)}
+    else indices.push(a,b,d);
+    if(vertical&&x===X0){const m=vertex(x,z-2);indices.push(d,b,m,m,b,c)}
+    else if(horizontal&&z===Z0){const m=vertex(x-2,z);indices.push(d,b,m,d,m,c)}
+    else indices.push(d,b,c)
+   }
+   a=d;b=c
+  }
  }
  let geo=geoData(positions,color,uv,true);geo.setIndex(indices);geo.computeVertexNormals();
- let mat=new T.MeshLambertMaterial({map:groundTexture,vertexColors:true,side:T.DoubleSide});
- mat.onBeforeCompile=sh=>{
-  sh.uniforms.edgeTex={value:edgeTex};
-  sh.vertexShader=sh.vertexShader.replace('#include <begin_vertex>',`#include <begin_vertex>
-   float inner=min(min(uv.x,1.-uv.x)*1088.,min(uv.y,1.-uv.y)*1536.);
-   transformed.y-=4.*smoothstep(0.,16.,inner)*(1.-smoothstep(65.,98.,distance(position,cameraPosition)));`);
-  sh.fragmentShader='uniform sampler2D edgeTex;\n'+sh.fragmentShader.replace('#include <map_fragment>',`#include <map_fragment>
-   vec2 blendDst=min(vMapUv,1.-vMapUv)*vec2(1088.,1536.);
-   float edge=smoothstep(0.,28.,min(blendDst.x,blendDst.y));
-   vec3 tint=texture2D(edgeTex,vMapUv*vec2(4.25,6.)).rgb;
-   diffuseColor.rgb=mix(tint,diffuseColor.rgb,edge);`)
- };
- far.add(new T.Mesh(geo,mat));
- for(let o of chunks){
-  if(o.userData.mast)continue;
-  if(!o.geometry.boundingSphere)o.geometry.computeBoundingSphere()
+ far.add(new T.Mesh(geo,new T.MeshLambertMaterial({map:edgeTex,vertexColors:true,side:T.DoubleSide})));
+ // 停車場、地標、倒木和車轍沿用實景模型，林下細草、碎石留給騎乘鏡頭。
+ for(const {node} of cells.values()){
+  node.userData.air=node.children.filter(o=>!o.userData.bed&&(o.material===flat||o.material===trackMat||o.userData.mast||o.userData.parking))
+ }
+ far.traverse(o=>{o.updateMatrix();o.matrixAutoUpdate=false})
+}
+function setAirScene(active){
+ flight.land.visible=active;lastCull.x=Infinity;
+ if(!active)return;
+ for(const {node} of cells.values()){
+  node.visible=node.userData.air.length>0;
+  if(!node.visible)continue;
+  for(const m of node.children)m.visible=false;
+  for(const m of node.userData.air)m.visible=true
+ }
+ for(const o of sections)o.visible=true
+}
+async function prepareFlight(){
+ await paintLoading(87,'建立飛行地形與林冠');
+ makeHills();
+ await paintLoading(88,'預載飛行材質與車隊');
+ // 在載入畫面下先畫一張涵蓋全圖的小圖，連同區塊頂點、貼圖及車模一起送至 GPU。
+ const viewport=renderer.getViewport(new T.Vector4()),shadows=renderer.shadowMap.enabled;
+ const warm=airCam.clone();warm.aspect=1;warm.updateProjectionMatrix();
+ warm.position.set(X0+544,3000,Z0+768);warm.rotation.x=-PI/2;
+ try{
+  setAirScene(true);renderer.shadowMap.enabled=false;
+  trailTraffic.update(warm.position,trailTraffic.lineup(trails.find(t=>t.free)));
+  renderer.setViewport(0,0,8,8);
+  await renderer.compileAsync(world,warm);
+  renderer.render(world,warm)
+ }finally{
+  renderer.setViewport(viewport);renderer.shadowMap.enabled=shadows;
+  trailTraffic.clear();setAirScene(false)
  }
 }
 function flightSpots(q,kind){
@@ -244,9 +292,7 @@ async function enterFlight(withMouse=true){
   $('air').hidden=false;
   if(withMouse)requestAirMouse();else mouseMode('free');
   await prepare();
-  await paintLoading(94,a.land?'設定飛行視角':'建立遠景林冠與等高地形');
-  if(a.from!=='ride')changeSky();
-  makeHills();
+   if(a.from!=='ride')changeSky();
   const r=trails[a.index];surveyPaths(r);
   a.beacons=a.from==='ride'?trailTraffic.riders:trailTraffic.lineup(r);
   a.initial= a.from==='ride'?flightSpots(p,'rider'):
@@ -258,12 +304,12 @@ async function enterFlight(withMouse=true){
    show:sky.children.map(c=>c.visible),guide:guideGroup.visible,trace:wetTrace.visible,rain:streams.visible,
    sun:worldSun.position.clone(),target:worldSun.target.position.clone(),mirror:reflectFactor.value,code:firstView};
   if(a.from==='ride'&&firstView){firstView=false;camReset=true;view(.01)}
-  for(const {node} of cells.values())node.visible=true;
-  lastCull.x=Infinity;
+   setAirScene(true);
+   trailTraffic.update(airCam.position,a.beacons);
   renderer.shadowMap.enabled=false;guideGroup.visible=false;streams.visible=false;
   wetTrace.visible=a.from==='ride'&&a.saved.trace;reflectFactor.value=0;
   sky.scale.setScalar(21);for(let obj of sky.children)obj.visible=false;
-  worldSun.target.position.set(0,0,0);worldSun.position.set(15,24,11);a.land.visible=true;
+  worldSun.target.position.set(0,0,0);worldSun.position.set(15,24,11);
   for(let id of ['menu','hud','back','planner'])$(id).hidden=true;
   $('airRoute').textContent=r.short+(a.from==='ride'?'　·　已暫停':'　·　'+kmText(r));
   $('airBack').querySelector('span').textContent=a.from==='ride'?'返回騎乘':a.from==='plan'?'返回選路':'返回車庫';
@@ -286,7 +332,7 @@ function leaveFlight(){
  if(mode!=='fly')return;
  releaseAirMouse();stopFlightMotion();hideBoundary();
  const a=flight,r=a.saved;
- a.land.visible=false;sky.scale.setScalar(r.sky);sky.children.forEach((c,i)=>c.visible=r.show[i]);
+ setAirScene(false);sky.scale.setScalar(r.sky);sky.children.forEach((c,i)=>c.visible=r.show[i]);
  world.fog.density=r.fog;worldSun.position.copy(r.sun);worldSun.target.position.copy(r.target);
  renderer.shadowMap.enabled=r.shadow;guideGroup.visible=r.guide;wetTrace.visible=r.trace;streams.visible=r.rain;reflectFactor.value=r.mirror;
  $('air').hidden=true;mode=a.from;firstView=r.code;lastChoice=-1;
@@ -442,13 +488,7 @@ function flyFrame(h,time){
  clipFlight(h);showBoundary(a.walls);
  cam.rotation.set(-a.pitch,-a.yaw,0,'YXZ');cam.updateMatrixWorld();
  sky.position.copy(v);world.fog.density=(wx.night?.00145:.00099+wx.rain*.00045)/(1+height*.00175);
- for(let o of chunks){
-  const b=o.geometry.boundingSphere;
-  o.visible=!!o.userData.mast||b.center.distanceToSquared(v)<(b.radius+100)**2
- }
- for(let o of sections)o.visible=o.position.distanceToSquared(v)<150**2;
- // 暫停中的車流不前進。鏡頭飛到遠處時，將同一組車模調到信標旁。
- trailTraffic.update(v,a.beacons);
+ // 場景和車隊在進入飛行時就定位，移動期間不更換模型或地表索引。
  renderer.render(world,cam);airOverlay();a.dirty=false
 }
 function setBird(on){

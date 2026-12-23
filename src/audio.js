@@ -29,6 +29,7 @@ class PressureMotor{
   this.startSpec=this.v.ignition;
   this.kickStart=this.startSpec.meshHz===0;
   this.spinTime=this.startSpec.spinMs*.001;
+  this.startDecay=1000/this.startSpec.settleMs;
   this.div=this.two||this.dual?60:120;this.rpm=this.goal=s.idle;
   this.pipe.fill(0);this.rooms.fill(0);for(let band of this.rings)band.fill(0);
   this.offset=0;this.phase=.925;this.bank=1;this.lag=0;this.samples=0;this.fires=0;this.popCount=0;this.changeCount=0;
@@ -99,7 +100,7 @@ class PressureMotor{
   const release=t-this.spinTime*(kick?.62:.89);
   const ratchet=release>0?(.15*metal+.14*rasp+.17*Math.sin(6.2831853*(72+this.v.bass*.63)*release))*Math.exp(-release*(kick?51:92)):0;
   const motor=turn*(pump+gear+rasp*(kick?.067:.076)+metal*(kick?.04:.122)*(1-load));
-  return this.peakLimit((engage+ratchet+motor)*Math.min(1,(1-x)*16)*(this.helmet?.81:1))
+  return this.peakLimit((engage+ratchet*spec.releaseGain+motor)*Math.min(1,(1-x)*16)*(this.helmet?.81:1))
  }
  gearChange(up,seconds){
   this.changeCount++;this.cut=this.gap=seconds;this.up=up;this.blip=up?0:.34;
@@ -178,7 +179,7 @@ class PressureMotor{
     const t=age-this.spinTime;
     if(t<dt){this.rpm=s.idle*.64;this.catch=this.startSpec.catchGain;this.fade=1;this.jerk=.16;this.near=this.helmet}
     // 著火後短暫抬轉，收回該車的怠速。若已補油，直接跟隨油門。
-    flare=s.idle*this.startSpec.flare*Math.exp(-t*8)*(1-this.targetThr);
+    flare=s.idle*this.startSpec.flare*Math.exp(-t*this.startDecay)*(1-this.targetThr);
     if(t>.62)this.startAge=-1
    }
    const old=this.thr;
@@ -213,7 +214,10 @@ class PressureMotor{
     const idle=.43-.19*boost;
     hit=v.pressure*(idle+.76*breath+v.hit*this.jerk+.48*this.catch)*cycle;
     if(this.stalled)hit*=.42;
-    if(weak)hit*=1-(1-v.weakGain)*irregular;
+    // 初次燃燒按實際點火次數過渡，收油時最明顯。避免二行程隨機弱拍再削弱同一拍。
+    const pickup=this.startAge>=0?this.startSpec.pickup[this.fires-1]:undefined;
+    if(pickup!==undefined)hit+=hit*(pickup-1)*(1-throttle);
+    else if(weak)hit*=1-(1-v.weakGain)*irregular;
     if(coast>0)hit*=1-coast*(two?.39:.51);
     if(two)hit*=.84+.31*this.power;
     if(this.cut>0){
@@ -300,7 +304,7 @@ class PressureMotor{
     const stop=this.startSpec.stopMs*.001,t=this.stopAge-stop;
     mono*=Math.max(0,1-this.stopAge/(stop*1.97));
     if(t>0)mono+=Math.exp(-t*2.66/stop)*(.205*Math.sin(6.2831853*v.bass*t)+.086*clatter+.105*turbulent);
-    const bounce=t-stop*.65;
+    const bounce=t-stop*this.startSpec.bounce;
     if(bounce>0)mono+=this.startSpec.rebound*Math.exp(-bounce*74)*(.15*Math.sin(6.2831853*v.mid*bounce)+.105*clatter);
     mono*=Math.min(1,Math.max(0,(.192-this.stopAge)*90))
    }

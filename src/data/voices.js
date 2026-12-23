@@ -53,25 +53,26 @@ const voices={
 };
 // 熱車成功一次的估值，片段及限制見 docs/validation.md。meshHz 為零代表腳發。
 // pulses 是合成的壓縮包絡數，會隨起動阻力改變，不等於實測曲軸轉數。
-function ignition(spinMs,meshHz,pulses,drag,flare,catchGain,stopMs,rebound){
- return {spinMs,meshHz,pulses,drag,flare,catchGain,stopMs,rebound}
+// pickup 只修正熱車初次接火的前幾拍。settleMs 是抬轉衰減的時間常數，bounce 控制停轉回響間隔。
+function ignition(spinMs,meshHz,pulses,drag,flare,catchGain,stopMs,rebound,{pickup=[],settleMs=125,bounce=.65,releaseGain=1}={}){
+ return {spinMs,meshHz,pulses,drag,flare,catchGain,stopMs,rebound,pickup,settleMs,bounce,releaseGain}
 }
 const starts={
  CRF:    ignition(338,746,3.5,.38,.26,.51,62,.54),
  YZ:     ignition(315,903,4.4,.43,.33,.63,51,.76),
  EXC:    ignition(278,850,3.9,.32,.38,.63,46,.56),
  'DR-Z': ignition(416,706,4.6,.48,.28,.62,73,.82),
- KLX:    ignition(306,805,3.6,.31,.24,.46,56,.48),
+ KLX:    ignition(389,873,3.9,.42,.17,.58,56,.48,{pickup:[1,.86,1.04],settleMs:86}),
  GS:     ignition(285,615,3.0,.26,.20,.47,80,.41),
  '150':  ignition(296,868,2.9,.35,.27,.51,54,.64),
- XG:     ignition(352,771,3.7,.39,.25,.50,61,.57),
+ XG:     ignition(318,809,2.8,.41,.16,.58,61,.57,{pickup:[1.02,.94,1],settleMs:104,releaseGain:1.55}),
  XR:     ignition(284,  0,1.8,.49,.32,.76,78,.91),
- SEROW:  ignition(363,760,3.7,.39,.23,.48,64,.58),
- VR:     ignition(378,796,3.9,.40,.28,.54,60,.75),
+ SEROW:  ignition(401,729,3.2,.46,.18,.58,72,.79,{pickup:[.84,.96,1.06],settleMs:117,bounce:.86}),
+ VR:     ignition(378,796,3.9,.40,.16,.50,60,.75,{pickup:[.89,1.04,.96,1.02],settleMs:102}),
  YZ125:  ignition(213,  0,1.7,.24,.48,.65,38,.62),
- '390':  ignition(366,737,3.6,.47,.32,.61,68,.93),
- DT125:  ignition(253,  0,1.8,.30,.39,.55,45,.65),
- XR650L: ignition(442,594,3.8,.53,.24,.69,86,.97),
+ '390':  ignition(343,832,3.8,.46,.15,.63,68,.93,{pickup:[1,.92,1],settleMs:91}),
+ DT125:  ignition(265,  0,1.9,.32,.26,.63,45,.65,{pickup:[1.06,.71,1.11,.83,1.02],settleMs:115}),
+ XR650L: ignition(455,683,4.7,.56,.21,.78,86,.97,{pickup:[1.12,.84,1.04],settleMs:149,bounce:.78}),
  EC300:  ignition(247,816,3.3,.29,.38,.61,49,.53)
 };
 for(const code in voices)voices[code].ignition=starts[code];

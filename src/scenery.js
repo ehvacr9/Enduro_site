@@ -807,12 +807,13 @@ async function prepare(){
   tile.updateMatrix();tile.matrixAutoUpdate=false
  }
  indexScenery();
+ await prepareFlight();
  worldReady=true
 }
 // Keep all border vertices to avoid cracks where the near and far tiles meet.
 // Only the triangle index changes. Heights, normals and physics stay at full resolution.
-function distantTileIndex(stride){
- const n=65,edge=n-1,faces=[];
+function distantTileIndex(stride,n=65){
+ const edge=n-1,faces=[];
  for(let z=0;z<edge;z+=stride)for(let x=0;x<edge;x+=stride){
   const a=z*n+x,b=a+stride*n,c=b+stride,d=a+stride;
   if(x&&z&&x+stride<edge&&z+stride<edge){

@@ -521,7 +521,7 @@ function weatherUI(){
  $('beam').setAttribute('aria-pressed',beamOn);$('beam').title=beamOn?'關閉車燈 (L)':'開啟車燈 (L)'
 }
 function modeHUD(){
- let tilt=round(p.lift/degree),near=p.lift/ceilingAngle(),status=p.backTime?'後翻':near>.79?'收油 / Q':p.lift>.53?'穩住油門':'抬輪';
+ let tilt=round(p.lift/degree),near=p.lift/ceilingAngle(),status=p.backTime?'後翻':near>.79?'收油 / W':p.lift>.53?'穩住油門':'抬輪';
  $('tiltLab').hidden=!p.activeLift&&!p.backTime;
  if(!$('tiltLab').hidden){
   $('tiltLab').classList.toggle('danger',near>.79||p.backTime>0);

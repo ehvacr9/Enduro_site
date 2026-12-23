@@ -35,7 +35,7 @@ const {pathToFileURL}=require('node:url');
    await page.evaluate(()=>{beats.length=cues.length=stagesSeen.length=suspensions=0});
    await page.click('#start');
    await page.waitForSelector('#countdown');
-   await page.keyboard.press('w');await page.keyboard.press('ArrowUp');
+   await page.keyboard.press('ShiftLeft');await page.keyboard.press('ArrowUp');
    await page.waitForSelector('#hud');
    await page.waitForSelector('#countdown',{state:'hidden'});
    const data=await page.evaluate(()=>({beats,cues,clock:document.getElementById('clock').textContent}));

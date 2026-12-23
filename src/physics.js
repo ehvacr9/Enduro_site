@@ -96,7 +96,7 @@ function wheelTurn(v,grip){
 }
 // 車手主動選邊。換腳先收回，出腳和蹬退時回座，騰空或高速時收腳。
 function extendLeg(h){
- const side=Number(!!keys.ArrowRight)-Number(!!keys.ArrowLeft);
+ const side=Number(!!keys.KeyD)-Number(!!keys.KeyA);
  const allowed=p.v<7&&!p.air&&!p.stun&&!p.walk.drop&&!p.walk.hold&&
    !p.fall&&!p.activeLift&&!p.backTime&&p.lift<.06;
  const target=allowed&&p.leg*side>=0?side*(1-smooth(4.5,7,p.v)):0;
@@ -238,12 +238,12 @@ function selectGear(up){
 }
 function manualShift(up){
  if(p.fall||p.backTime||p.recovery||p.walk.hold||p.shift>0)return;
- if(!keys.Space){tell('按住空白鍵拉離合器，再按 W 或 S',1.45);return}
+ if(!keys.Space){tell('按住空白鍵拉離合器，再按左 Shift 或左 Ctrl',1.45);return}
  if(p.neutral||(!up&&p.gear===1)){
   if(p.neutral&&!up){tell('已在空檔',.85);return}
   if(!p.neutral&&p.v>2){tell('請先減速再切入空檔',1);return}
   if(p.neutral&&p.v>b.road[0]*.975){tell('轉速過高，減速後再入檔',1.2);return}
-  // 鍵盤按 W 由 N 選一檔，實體踏桿則由空檔向下踩入一檔。
+  // 鍵盤按左 Shift 由 N 選一檔，實體踏桿則由空檔向下踩入一檔。
   p.neutral=!up;p.shift=.095;p.toeAge=0;p.toeDir=up?-1:1;
   p.impulse=0;hit('shift',.37);return
  }
@@ -442,7 +442,7 @@ function rideStep(h){
  const brake=!!keys.ArrowDown;
  clutchStep(h,brake);
  let go=!!keys.ArrowUp&&!brake&&!p.stalled;
- const turn=Number(!!keys.KeyD)-Number(!!keys.KeyA);
+ const turn=Number(!!keys.ArrowRight)-Number(!!keys.ArrowLeft);
  const requestPush=brake&&!keys.ArrowUp&&!keys.Space;
  if((go&&!p.neutral&&p.clutch<1)||brake)started=true;
  extendLeg(h);
@@ -454,7 +454,7 @@ function rideStep(h){
  for(let timer of ['stun','logLock','logCue','bumpLock','woodTime','knock','liftCool'])p[timer]=max(0,p[timer]-h);
  if(p.stun)go=false;
  p.rootGrip=approach(p.rootGrip,1,7,h);
- p.bal=Number(!!keys.KeyE)-Number(!!keys.KeyQ);
+ p.bal=Number(!!keys.KeyS)-Number(!!keys.KeyW);
  let v=abs(p.v),old=p.surface;p.surface=surfaceAt(p.s,p.d,p.distance,p.x,p.z);
  let off=p.surface>=3,soft=p.surface===2,loose=p.surface===1,mat=surfaceData[p.surface];
  let soil=trailForces(h,v);

@@ -11,7 +11,19 @@ try{
  await p.addInitScript(()=>localStorage.setItem('enduro-quality','performance'));
  const code=fs.readFileSync('dist/game.js','utf8');
  await p.route(/\/game\.js(?:\?.*)?$/,r=>r.fulfill({contentType:'text/javascript',body:code.replace('thumbnails();choose(0);',`window.stats=()=>({field:document.documentElement.dataset.field,mode,loaded:builtRegions,total:regionCount,width:renderer.domElement.width,scale:rideScale,enabled:renderer.shadowMap.enabled,stems:stems.length,fps:$('fps').textContent,meshes:chunks.length,elapsed});
- window.sceneSample=()=>[builtRegions,stems.length,forestGrid.size,bushGrid.size,chunks.length,chunks[0].uuid,chunks.at(-1).uuid];
+ window.airCheck=()=>{
+  const snapshot=()=>[...flight.land.children.map(m=>[m.id,m.visible,m.geometry.id,m.geometry.index?.count]),
+   ...flight.beacons.map(r=>[r.rig.root.id,r.rig.root.visible]),
+   ...[...cells.values()].filter(c=>c.node.visible).map(c=>c.node.children.filter(o=>o.visible).map(o=>o.id))];
+  const before=JSON.stringify(snapshot());
+  for(const kind of ['world','cp','rider']){
+   placeFlight(flightSpots(p,kind));flyFrame(.016,performance.now());
+   if(before!==JSON.stringify(snapshot()))return false
+  }
+  return flight.land.visible&&flight.beacons.length>0&&flight.beacons.every(r=>r.rig.root.visible)
+    &&![...cells.values()].some(c=>c.node.visible&&c.node.children.some(o=>o.visible&&o.userData.bed))
+ };
+ window.sceneSample=()=>[builtRegions,stems.length,forestGrid.size,bushGrid.size,chunks.length,chunks[0].uuid,chunks.at(-1).uuid,flight.land.uuid,flight.land.children.length];
  window.tune=(fps,n)=>{
   for(let i=0;i<n;i++)tuneFrameRate(fps);
   return [round(100*rideScale),renderer.domElement.width]
@@ -19,7 +31,7 @@ try{
  window.lensSize=()=>lensDrops.length&&lensBuffer&&[lensBuffer.viewport.z,lensBuffer.width,
    round(lensBuffer.texture.repeat.x*lensBuffer.width)];
  const show=showBeat;
- showBeat=n=>{if(n===3)window.atCountdown={...stats(),lens:lensSize()};show(n)};
+ showBeat=n=>{if(n===3)window.atCountdown={...stats(),lens:lensSize(),ground:flight.land.children.filter(m=>m.material===trailMat).length};show(n)};
  thumbnails();choose(0);`)}));
  await p.goto(require('url').pathToFileURL('dist/index.html').href);
  await p.waitForSelector('#loader',{state:'hidden'});
@@ -41,6 +53,7 @@ try{
   const countdown=await p.evaluate(()=>window.atCountdown);
   assert.equal(countdown.mode,'countdown');
   assert.equal(countdown.elapsed,0);
+  assert.equal(countdown.ground,108);
   assert.equal(countdown.scale,.85);
   if(rain)assert.deepEqual(countdown.lens,[1088,1088,1088]);
   assert.ok(countdown.total>1988);assert.equal(countdown.loaded,countdown.total);
@@ -50,7 +63,7 @@ try{
   if(!rain){
    const scales=await p.evaluate(()=>[tune(60,80),tune(30,1),tune(30,1),tune(25,14),tune(60,9),tune(60,1),tune(60,70)]);
    assert.deepEqual(scales,[85,85,77,61,61,65,85].map(s=>[s,1088]));
-   await p.keyboard.down('Space');await p.keyboard.press('w');await p.keyboard.up('Space');await p.keyboard.down('ArrowUp');
+   await p.keyboard.down('Space');await p.keyboard.press('ShiftLeft');await p.keyboard.up('Space');await p.keyboard.down('ArrowUp');
    await p.waitForFunction(()=>stats().elapsed>2);
    await p.keyboard.up('ArrowUp');
    assert.deepEqual(await p.evaluate(()=>sceneSample()),initial);
@@ -63,6 +76,8 @@ try{
    assert.equal(total,1088);assert.equal(used,sampleWidth);
    console.log('Rain rendering viewport',used,'of',total);
    await p.click('#rideFly');await p.waitForFunction(()=>stats().mode==='fly');
+   assert.ok(await p.evaluate(()=>airCheck()));
+   assert.deepEqual(await p.evaluate(()=>sceneSample()),initial);
    await p.keyboard.press('f');await p.waitForFunction(()=>stats().mode==='ride');
   }
   await p.click('#home');await p.waitForSelector('#menu');

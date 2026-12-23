@@ -143,12 +143,12 @@ source.push(`
   return p.leg
  };
  assert.equal(leanAt(-16),0);assert.equal(leanAt(16),0);
- keys.ArrowLeft=true;assert.equal(leanAt(-9),-1);
- delete keys.ArrowLeft;assert.equal(leanAt(-16),0);
- keys.ArrowRight=true;assert.equal(leanAt(0),1);assert.equal(leanAt(15,8),0);
+ keys.KeyA=true;assert.equal(leanAt(-9),-1);
+ delete keys.KeyA;assert.equal(leanAt(-16),0);
+ keys.KeyD=true;assert.equal(leanAt(0),1);assert.equal(leanAt(15,8),0);
  assert.equal(leanAt(15,0),1);p.air=true;assert.equal(leanAt(-15),0);
- p.air=false;delete keys.ArrowRight;p.standing=true;leanAt(0);
- assert.ok(p.stand>.8);keys.ArrowLeft=true;leanAt(-15);assert.ok(p.stand<.1);delete keys.ArrowLeft;
+ p.air=false;delete keys.KeyD;p.standing=true;leanAt(0);
+ assert.ok(p.stand>.8);keys.KeyA=true;leanAt(-15);assert.ok(p.stand<.1);delete keys.KeyA;
  for(let i=0;i<48;i++)extendLeg(step,true,false);
  assert.equal(p.leg,0);
  assert.ok(sample(span(2,.55),4).chatter>sample(span(31,.5),4).chatter);
@@ -192,14 +192,14 @@ source.push(`
  delete keys.ArrowUp;
  console.log('Passed route clearance, four walls, corner, grazing, sustained input, backing and escape');
  function launch(i,kind){
-  setup(i,launchS);keys.ArrowUp=true;keys.KeyE=kind>0;p.standing=kind===2;
+  setup(i,launchS);keys.ArrowUp=true;keys.KeyS=kind>0;p.standing=kind===2;
   if(kind===3){
    keys.Space=true;
    for(let j=0;j<80;j++)rideStep(step);
    delete keys.Space
   }
   if(kind===4)keys.ArrowDown=true;
-  if(kind===5){keys.KeyE=false;keys.ShiftLeft=true}
+  if(kind===5){keys.KeyS=false;keys.ShiftLeft=true}
   let peak=0;
   for(let n=0;n<225&&!p.backTime;n++){rideStep(step);peak=max(peak,p.lift)}
   for(const key of Object.keys(keys))delete keys[key];

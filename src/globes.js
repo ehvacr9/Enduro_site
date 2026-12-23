@@ -1,0 +1,98 @@
+// 成就與排行榜獨立。每一格獨立儲存，兩個分頁完騎不同組合時不會互相覆蓋。
+const globes=(()=>{
+ const courses=trails.map((route,id)=>({...route,id})).filter(route=>!route.free);
+ const perBike=courses.length*climateNames.length,total=perBike*bikes.length;
+ const key=(bike,route,weather)=>'ghk/globes-v1/'+bikes[bike].code+'/'+route+'/'+weather;
+ const memory=new Map();
+ let temporary=false;
+ function earned(id){
+  if(memory.has(id))return memory.get(id);
+  try{
+   const time=Number(localStorage.getItem(id));
+   if(Number.isFinite(time)&&time>0&&time<8640000000000000){memory.set(id,time);return time}
+  }catch{temporary=true}
+  return 0
+ }
+ function award({bike,route,weather}){
+  if(!courses.some(c=>c.id===route)||!bikes[bike]||!climateNames[weather])return;
+  const id=key(bike,route,weather);
+  if(earned(id))return '已收藏';
+  const time=Date.now();memory.set(id,time);
+  try{localStorage.setItem(id,String(time))}catch{temporary=true}
+  return '新收藏'
+ }
+ function count(i){
+  let n=0;
+  for(const c of courses)for(let w=0;w<climateNames.length;w++)if(earned(key(i,c.id,w)))n++;
+  return n
+ }
+ // 使用車庫的透明車模預覽圖，讓整座收藏架不需建立額外 WebGL 場景。
+ function globe(i,route,w){
+  return '<span class="orb '+weatherLabel(w)+'" aria-hidden="true"><span class="glassBall">'+
+   '<i class="horizon"></i><i class="pines"></i><i class="globeTrail"></i><img alt="" draggable="false" src="previews/'+i+'.webp">'+
+   '<i class="globeAir"></i></span><span class="plinth"><b>'+trails[route].short+'</b></span></span>'
+ }
+ function show(){
+  const done=mode==='done';
+  if(!done&&mode!=='garage')return;
+  let i=done?runConfig.bike:selected,w=done?runConfig.weather:wx.id,r=done?runConfig.route:selectedTrail;
+  if(trails[r].free)r=courses[0].id;
+  const counts=bikes.map((_,j)=>count(j)),all=counts.reduce((a,b)=>a+b,0);
+  const close=()=>{if(done)showFinish();else{hideBox();$('collection').remove();$('collect').focus()}};
+  showBox('水晶球收藏架',`
+   <section id="collection">
+    <div class="shelfTop">
+     <div class="bikePick"><button id="shelfPrev" aria-label="上一款車">${icon('left')}</button>
+      <select id="shelfBike" aria-label="選擇車款">${bikes.map((b,j)=>'<option value="'+j+'">'+b.make+' '+b.name+'　'+counts[j]+' / '+perBike+'</option>').join('')}</select>
+      <button id="shelfNext" aria-label="下一款車">${icon('right')}</button>
+     </div>
+     <label class="allGlobes">全部收藏 <strong>${all}</strong> / ${total}<progress value="${all}" max="${total}"></progress></label>
+    </div>
+    <div class="displayCase">
+     <div class="cabinet">
+      <div class="climateRow"><span>路線</span>${climateNames.map((name,id)=>'<span>'+icon(weatherLabel(id))+name+'</span>').join('')}</div>
+      <div id="shelves"></div>
+     </div>
+     <div class="globeInfo"><div id="exhibit" aria-live="polite"></div>
+      ${done?'':'<button id="useGlobe" class="cta">套用到車庫 '+icon('go')+'</button>'}
+     </div>
+    </div>
+    <div class="shelfNote">每款車在各路線、天氣完騎一次即可收藏，雨量不另計。自動駕駛可收藏，自由探索不計。
+     <span>${temporary?'無法寫入瀏覽器，新增收藏僅保留至本次關閉。':'進度儲存於本機瀏覽器。'}</span>
+    </div>
+   </section>`,done?'返回完騎紀錄':'返回車庫',close);
+  $('close').onclick=close;
+  function inspect(){
+   const id=key(i,r,w),stamp=earned(id);
+   for(const slot of $('shelves').querySelectorAll('button'))slot.setAttribute('aria-pressed',slot.dataset.slot===id);
+   $('exhibit').innerHTML='<span class="globeStatus">'+(stamp?'已收藏':'未收藏・預覽')+'</span>'+globe(i,r,w)+
+    '<div class="globeDesc"><strong>'+bikes[i].make+' '+bikes[i].name+'</strong>'+
+    '<span>'+trails[r].short+'　'+icon(weatherLabel(w))+climateNames[w]+'</span>'+
+    '<small>'+(stamp?'首次完騎　'+new Date(stamp).toLocaleDateString('zh-TW'):'完騎後放入指定空位')+'</small></div>'
+  }
+  function render(){
+   $('shelfBike').value=i;
+   $('shelves').innerHTML=courses.map(c=>'<div class="shelf"><span class="shelfLabel"><small>'+pad(c.id+1)+'</small>'+c.short+'</span>'+
+    climateNames.map((climate,j)=>{
+     const id=key(i,c.id,j),has=earned(id);
+     const label=c.short+'・'+climate+'・'+(has?'已收藏':'未收藏');
+     return '<button data-slot="'+id+'" data-route-id="'+c.id+'" data-weather-id="'+j+'" title="'+label+'" aria-label="'+label+'">'+
+      (has?globe(i,c.id,j):'<span class="emptySocket">'+icon('lock')+'</span>')+'</button>'
+    }).join('')+'</div>').join('');
+   inspect()
+  }
+  $('shelves').onclick=e=>{
+   const slot=e.target.closest('button');if(!slot)return;
+   r=Number(slot.dataset.routeId);w=Number(slot.dataset.weatherId);inspect()
+  };
+  $('shelfBike').onchange=e=>{i=Number(e.target.value);render()};
+  $('shelfPrev').onclick=()=>{i=(i+bikes.length-1)%bikes.length;render()};
+  $('shelfNext').onclick=()=>{i=(i+1)%bikes.length;render()};
+  if(!done)$('useGlobe').onclick=()=>{
+   close();switchRoute(r);wx=climateFor(w,setupRain[w]);beamOn=wx.night||w===1;
+   weatherUI();choose(i)
+  };
+  render();$('shelfBike').focus()
+ }
+ return {show,award,globe}
+})();

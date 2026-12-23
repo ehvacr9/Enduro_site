@@ -7,7 +7,7 @@ function observe(){
  window.readRide=()=>({
   mode,elapsed,check,rescues,assisted:record.assisted,auto:!!p.pilot,recovering:!!p.recovery,neutral:p.neutral,stalled:p.stalled,stand:p.stand,clutch:p.clutch,trip:trip.metres,x:p.x,z:p.z,v:p.v,gear:p.gear,leg:p.leg,
   signal:p.signal,signalAge:p.signalAge,view:firstView,brake:p.braking,
-  lift:p.lift,rpm:p.rpm,traffic:trailTraffic.riders.map(r=>r.d),
+  bal:p.bal,steer:p.steer,lift:p.lift,rpm:p.rpm,traffic:trailTraffic.riders.map(r=>r.d),
   feet:model.rider.legs.map(l=>l.boot.position.toArray()),risk:p.risk
  });
  // 先放在第十一名，用實際完賽流程檢查固定的個人排名區。
@@ -82,9 +82,9 @@ function observe(){
   view(.05,p);return [!!inside,helmetActive(),!p.recovery,p.neutral]
  };
  window.leanTest=angle=>{
-  p.lean=angle*degree;p.v=angle?4:0;keys.ArrowLeft=angle<0;keys.ArrowRight=angle>0;
+  p.lean=angle*degree;p.v=angle?4:0;keys.KeyA=angle<0;keys.KeyD=angle>0;
   for(let j=0;j<48;j++)extendLeg(step,false,false);
-  delete keys.ArrowLeft;delete keys.ArrowRight;positionFeet(model,()=>{},p);
+  delete keys.KeyA;delete keys.KeyD;positionFeet(model,()=>{},p);
   return readRide()
  };
  window.freeClock=()=>[elapsed,dialSample().seconds,plan.free,$('clock').hidden,$('progress').hidden];
@@ -270,7 +270,7 @@ function observe(){
   const paused=await state();assert.equal(await page.evaluate(()=>audible()),0);
   await setHidden(true);await setHidden(false);
   assert.equal(await page.locator('.keyCap').count(),104);
-  for(const [key,label] of Object.entries({W:'升檔',S:'降檔','↑':'油門','↓':'煞車'})){
+  for(const [key,label] of Object.entries({ShiftLeft:'升檔',ControlLeft:'降檔',W:'前傾',S:'後傾',A:'左腿',D:'右腿','←':'左轉','→':'右轉','↑':'油門','↓':'煞車'})){
    assert.equal(await page.innerText('[data-key="'+key+'"] small'),label)
   }
   await page.click('[data-key="Space"]');
@@ -279,24 +279,33 @@ function observe(){
   await page.click('[data-page="0"]');assert.deepEqual(await state(),paused);
   await k.press('Escape');assert.equal((await state()).mode,'ride');
   await k.press('k');await page.waitForSelector('#keyGuide');await k.press('k');
-  assert.match(await page.innerText('#guide'),/W.*入一檔.*↑.*油門/);
-  await k.press('w');assert.equal((await state()).neutral,true);
-  await k.down('Space');await k.press('w');await page.waitForFunction(()=>!readRide().neutral);
+  assert.match(await page.innerText('#guide'),/左 Shift.*入一檔.*↑.*油門/);
+  await k.press('ShiftLeft');assert.equal((await state()).neutral,true);
+  await k.down('Space');await k.press('ShiftRight');assert.ok((await state()).neutral);
+  await k.down('w');await page.waitForFunction(()=>readRide().bal===-1);await k.up('w');
+  await k.down('s');await page.waitForFunction(()=>readRide().bal===1);await k.up('s');
+  await k.down('ArrowLeft');await page.waitForFunction(()=>readRide().steer<-.15&&readRide().leg===0);await k.up('ArrowLeft');
+  await k.down('ArrowRight');await page.waitForFunction(()=>readRide().steer>.15&&readRide().leg===0);await k.up('ArrowRight');
+  assert.ok((await state()).neutral);
+  await k.press('ShiftLeft');await page.waitForFunction(()=>!readRide().neutral);
   await k.up('Space');await page.waitForFunction(()=>readRide().stalled&&readRide().rpm===0);
   await k.press('i');assert.ok((await state()).stalled);
   await k.down('Space');await k.press('i');await page.waitForFunction(()=>!readRide().stalled);
   await k.down('ArrowUp');
   await page.waitForFunction(()=>readRide().rpm>2700);
   assert.equal((await state()).v,0);
-  await k.press('w');await page.waitForFunction(()=>readRide().gear===2);
+  await k.press('ShiftLeft');await page.waitForFunction(()=>readRide().gear===2);
   await k.up('ArrowUp');await page.waitForFunction(()=>readRide().rpm<2100);
-  await k.press('s');await page.waitForFunction(()=>readRide().gear===1);
+  await k.press('ControlRight');assert.equal((await state()).gear,2);
+  await k.down('ControlLeft');await page.waitForFunction(()=>readRide().gear===1);
+  await k.down('ArrowDown');await page.waitForFunction(()=>readRide().brake>.35);
+  await k.up('ArrowDown');await k.up('ControlLeft');
   await k.down('ArrowDown');await page.waitForFunction(()=>readRide().brake>.35);
   assert.equal((await state()).neutral,false);await k.up('ArrowDown');
   await k.press('g');assert.equal((await state()).auto,false);
   await k.press('c');await page.waitForFunction(()=>readRide().stand>.9);
-  await k.down('ArrowLeft');await page.waitForFunction(()=>readRide().leg<-.8&&readRide().stand<.1);
-  await k.up('ArrowLeft');await page.waitForFunction(()=>readRide().stand>.9);
+  await k.down('a');await page.waitForFunction(()=>readRide().leg<-.8&&readRide().stand<.1);
+  await k.up('a');await page.waitForFunction(()=>readRide().stand>.9);
   await k.press('c');await page.waitForFunction(()=>readRide().stand<.01);
   console.log('Passed keyboard layout and freeze, manual shifts, clutch, leg and standing input');
   await k.press('z');assert.equal((await state()).leg,0);
@@ -382,12 +391,20 @@ function observe(){
   await k.press('r');assert.ok((await state()).assisted&&!(await state()).auto);
   await page.evaluate(()=>mockResult());
   assert.match(await page.innerText('#rankResult'),/不列入排名/);
+  assert.match(await page.innerText('#globePrize'),/新收藏/);
+  await page.click('#globePrize');
+  assert.equal(await page.locator('#shelves .emptySocket').count(),15);
+  assert.equal(await page.locator('#shelves [aria-pressed=true] .plinth').count(),1);
+  assert.equal(await page.locator('#useGlobe').count(),0);
+  await k.press('Escape');
   await page.click('#finishRanks');await page.waitForSelector('#board .rankEmpty');
   await page.click('#close');await page.click('#return');
   await page.click('#start');await page.waitForSelector('#hud');await page.waitForSelector('#countdown',{state:'hidden'});
   await k.press('p');await page.waitForFunction(()=>waitingRiders()>0);
   assert.ok(!(await state()).assisted);
-  await page.evaluate(()=>mockResult());await page.click('#finishRanks');
+  await page.evaluate(()=>mockResult());
+  assert.match(await page.innerText('#globePrize'),/已收藏/);
+  await page.click('#finishRanks');
   await page.waitForSelector('#rankNear .mine',{timeout:10000});
   assert.equal(db.prepare('SELECT count(*) AS n FROM best').get().n,15);
   assert.equal(db.prepare('SELECT count(*) AS n FROM runs').get().n,1);
@@ -407,7 +424,7 @@ function observe(){
   console.log('Passed takeover, timed recovery, first-person fall, nickname, horn, result, top ten and pinned neighbours');
   await page.click('#routeSelect');await page.click('[data-route="4"]');await page.click('#lockRoute');
   await page.click('#start');await page.waitForSelector('#hud');await page.waitForSelector('#countdown',{state:'hidden'});
-  await k.down('Space');await k.press('w');await k.down('ArrowUp');await k.up('Space');await page.waitForFunction(()=>readRide().trip>2);
+  await k.down('Space');await k.press('ShiftLeft');await k.down('ArrowUp');await k.up('Space');await page.waitForFunction(()=>readRide().trip>2);
   await k.up('ArrowUp');await k.press('m');
   assert.deepEqual(await page.evaluate(()=>freeClock()),[0,null,true,true,true]);
   await k.press('Escape');assert.equal((await state()).mode,'ride');
