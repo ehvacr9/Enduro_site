@@ -12,6 +12,8 @@ function discHorn(ctx,output,profile,volume=.30){
  tone.setPeriodicWave(waves.get(profile));
  tone.frequency.value=profile.hz;
  const start=ctx.currentTime;
+ // A nearly pure buzzer has more RMS energy at equal peak than the disc horns.
+ volume*=profile.trim??1;
  level.gain.setValueAtTime(0,start);
  level.gain.linearRampToValueAtTime(volume*1.2,start+.012);
  level.gain.linearRampToValueAtTime(volume,start+.045);

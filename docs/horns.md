@@ -1,6 +1,6 @@
 # 16 款林道車的原廠喇叭考證
 
-本報告依 [車庫設定](../src/data/bikes.js) 的順序核對年式、地區與版本。此次更新對應遊戲 0.0.23。若遊戲沒有指定年式或市場，下表會標明拿來比對的樣車。
+本報告依 [車庫設定](../src/data/bikes.js) 的順序核對年式、地區與版本。此次更新對應遊戲 0.0.24。若遊戲沒有指定年式或市場，下表會標明拿來比對的樣車。
 
 **最有把握的共用案例是歐規 300 EXC 和 EC 300。** 兩本零件圖都列同一個總成。反過來說，Tricker 和 Serow 即使有相近的引擎，喇叭卻各有料號。原廠供應商可能只改支架、端子或線長就另編料號，因此兩者的音高差異仍待量測。
 
@@ -11,7 +11,7 @@
 | 車庫車款 | 判定 | 喇叭本體或總成 | 可核對的依據與限制 |
 |---|---|---|---|
 | Honda CRF300L 英規標準版 | 對應 | 38110-KPP-T01 | [英規 2024 CRF300LAP 線束圖 F38](https://www.bike-parts-honda.com/honda-motorcycle/300-MOTO/CRF/2024/CRF300LAP/Frame/WIRE-HARNESS/105833/F38/2/52064) 與 [Honda 2023 圖冊 F-38 第 14 項](https://2rom-prd-data.hondamotopub.com/pc/HPI/CRF300L/2023/CRF300_13K1TP01_1.pdf#page=124) 相符。圖冊標 HIGH。沒有把 Rally 的圖位套用到標準版。 |
-| Yamaha YZ250F 2024 MX | 競技 | 未確認 | [Yamaha 2024 BMF3 手冊電路圖](https://www2.yamaha-motor.co.jp/jp/manual/pdf/mc/2024BMF3.pdf#page=160) 未見喇叭或鳴笛開關。電瓶和電啟動系統的存在不能證明有鳴笛回路。 |
+| Yamaha YZ250F 2024 MX | 競技 | 未確認 | [Yamaha 2024 BMF3 手冊電路圖](https://www2.yamaha-motor.co.jp/jp/manual/pdf/mc/2024BMF3.pdf#page=155) 未見喇叭或鳴笛開關。電瓶和電啟動系統的存在不能證明有鳴笛回路。 |
 | KTM 300 EXC 2024 TBI 標準版 | 對應歐規 | 79711060033 | [標準版 EU 線束第 12 項](https://www.mototech.com.au/partFinder/fiche/ktm/2024/300-exc-eu/wiring-harness) 列一組。[使用手冊 §6.4](https://ownersmanuals2.com/ktm/300-exc-2024-owners-manual-98006/page-18) 說明 EXC 左把手按鈕。料號限所查歐規，未用 Hardenduro 特仕版代替。 |
 | Suzuki DR-Z400S 2024 美規 | 對應 | 38500-29F01-000 | [M4、S 版 E33 線束](https://www.suzuki-parts.ca/suzuki-motorcycle/400-MOTO/DR-Z/2024/DR-Z400S-2024-M4/ELECTRICAL/WIRING-HARNESS-DR-Z400SE33-/2928000000/2928221832/E/13075) 列 HORN ASSY。E33 為美國加州樣本，保留目錄末尾的 000。[Suzuki 經銷商的替代料號紀錄](https://shop.faymyers.com/products/suzuki/38500-29f01/horn-assy) 列出前身 38500-29F00，也列有 2024 SM。比對影片時仍要核對車上的實物，換料記錄不能證明兩代聲音相同。 |
 | Kawasaki KLX230 2020 日規 | 對應 | 27003-0155 | [日本目錄](https://kawasaki-onlineshop.jp/shop/partscatalog/modellist.aspx?booknumber=99908-1491-01&category=1&p=56&ps=10&searchtype=model) 列 KLX230ALF、圖冊 99908-1291-01。[日本原廠車體電裝圖 F2760](https://kawasaki-onlineshop.jp/shop/partscatalog/partsillust.aspx?booknumber=99908-1291-01&illustnumber=F2760&marketingcode=KLX230ALF) 確認圖位 27003、數量一，與[同年美規 BLF](https://www.kawasaki.com/en-us/owner-center/parts/244000/2020/KLX230BLF) 相同。 |
@@ -21,11 +21,44 @@
 | Honda XR400R 1998 日規 | 競技 | 未確認 | [Honda 日本發表資料](https://global.honda/jp/news/1997/2970703.html) 確認限量 200 台、場地專用。此資料只能證明用途。即使有車燈，也不能據此判斷有無喇叭。需補日規線路圖。 |
 | Yamaha Serow 250 2018 日規 | 參照 | B7C-83371-00 | [Webike 日本 2BK-DG31J 零件清單](https://www.webike.net/md/949/kt/3796/tab/parts/br/3274//o80l40c0/) 列 B7C 喇叭。查車時要區分舊型 DG17J 與本代 DG31J。 |
 | Hartford VR150H 台規 21 吋 | 對應 | 0130601000 | [英文 H2 清單](https://www.hartfordbuy.com.tw/en-US/part/part-part-detail?pk=11ef-6349-a458-0242ac110003-878dbfc8) 也列 HYF-366B-12V，但數量欄是 0。台規高版的判斷採下列繁中表。 [原廠 C6 轉向主桿第 1 項](https://www.hartfordbuy.com.tw/zh-TW/part/part-part-detail?pk=11ef-6349-a458-0242ac110003-858926fd) 列 HYF-366B-12V，H、X、Z 各一只。[2002 年高版圖文](https://forum.jorsindo.com/thread-2486685-1-1.html) 可核對左側按鈕。 |
-| Yamaha YZ125 2024 二行程 MX | 競技 | 未確認 | [2024 YZ125R 電裝圖](https://www.bike-parts-yam.com/yamaha-motorcycle/125-MOTO/2024/YZ/YZ125R/ELECTRICAL-1/2020_82010-82010/38/0/87754) 和 [手把開關圖](https://www.yamaha-parts.ca/yamaha-motorcycle/125-MOTO/2024/YZ/YZ125R/SWITCH--LEVER/2020_82010-82010/37/0/87754) 未找到原裝喇叭證據。[日規手冊 B4X-28199-J2](https://www2.yamaha-motor.co.jp/jp/manual/pdf/mc/2024B4XK.pdf) 可核對版本。另需區分 YZ125X 和加裝林道套件。 |
+| Yamaha YZ125 2024 二行程 MX | 競技 | 未確認 | [2024 YZ125R 電裝圖](https://www.bike-parts-yam.com/yamaha-motorcycle/125-MOTO/2024/YZ/YZ125R/ELECTRICAL-1/2020_82010-82010/38/0/87754) 和 [手把開關圖](https://www.yamaha-parts.ca/yamaha-motorcycle/125-MOTO/2024/YZ/YZ125R/SWITCH--LEVER/2020_82010-82010/37/0/87754) 未找到原裝喇叭證據。[日規手冊 B4X-28199-J2](https://www2.yamaha-motor.co.jp/jp/manual/pdf/mc/2024B4XK.pdf#page=106) 可核對配線。另需區分 YZ125X 和加裝林道套件。 |
 | KTM 390 Adventure SW 2024 | 對應美規 | 95811060000 | [歐規鋼絲輪版線束第 14 項](https://mototech.com.au/partFinder/fiche/ktm/2024/390-adventure-spoke-w-orange-nhd-b-d-24-eu/wiring-harness) 列一只。[KTM World 2024 美國鋼絲輪版線束](https://www.ktmworld.com/apps/partsfinder/oem/ktm/2024/390-adventure-spoke-w-orange-b-d-us-1003088519/wiring-harness-59712) 與 [SW 圖第 14 項](https://www.ktm-parts.ca/ktm-motorcycle/390_Moto/2024/Adventure/390-ADVENTURE-SW-orange/WIRING-HARNESS/5268/17/0/5268) 也列此料號。和同廠 EXC 的總成不同。 |
 | Yamaha DT125 國際氣冷雙鼓煞 | 參照 | 18G-83371-10 | [2002 年 3TT9 電裝圖](https://oem-bike-parts.com/en/parts/yamaha/motor-robogo/125cc-349cc/dt-125/dt125-3tt9-2002/electrical-2) 與 [DT125／175 合冊圖 37 第 1 項](https://bikes4ngo.com/wp-content/uploads/2019/06/DT125-175-PARTS-CATALOGUE.pdf#page=53) 交叉核對。車庫未指定型式，不能推廣到所有 DT125。[氣冷舊版手冊](https://www.scribd.com/document/423007930/DT-125-175-pdf) 的電裝表另列 6 V 系統、單只平面式 NIKKO MF-6，沒有足夠資料把兩者連成同一零件。遊戲 S70 僅作音色參照。 |
 | Honda XR650L 2025 美規 | 對應 | 38110-KL3-673 | [適用清單 XR650L2S](https://www.bike-parts-honda.ca/honda-motorcycle/assignment_spare_parts/38110KL3673) 標 HIGH。[當年美規圖](https://www.motosport.com/dirtbike/oem-parts/honda/2025/xr650l/headlight) 把喇叭編在 HEADLIGHT，查線束圖可能漏掉。 |
 | GASGAS EC 300 2025 TBI 標準版 | 對應歐規 | 79711060033 | [EU 線束第 12 項](https://parts.mpemotorcycles.com/partFinder/fiche/gasgas/2025/ec-300-eu/wiring-harness) 列一組。[2025 手冊](https://manualzz.com/doc/81301004/gasgas-ec-250-2025-owner-s-manual) 列 EC 300 EU F0403Y7，[§6.4 索引](https://www.manuals.co.uk/gasgas/ec-300-2025/manual?p=4) 將鳴笛按鈕列在 EU 車型。未據此推定日本交車配備。 |
+
+## 0.0.24 兩款 Yamaha 競賽車的加裝喇叭
+
+車庫與騎乘現在預設使用兩輛改裝實車的試鳴音色。兩支影片都能對照左手操作與重複短鳴。兩車仍可在「規格與曲線」選回 S70 或其餘三種加裝音色。下列頻率是遊戲合成值，兩款 2024 MX 的原廠資料都未確認配有道路喇叭。
+
+### YZ250F　Hayes MC 電子蜂鳴器
+
+[Hayes MC 實車展示，從 0:37 聽](https://www.youtube.com/watch?v=000eIEEN8Co&t=37s)的說明明列 **2020 YZ250F**、電啟動和電池供電的直流套件。畫面可見操作左把手，38.8–39.5 秒有三聲，[51.7–52.1 秒又按兩次](https://www.youtube.com/watch?v=000eIEEN8Co&t=50s)。兩組都是同一輛車。
+
+- **辨別聲音來源**　[安裝說明的 DC KITS 段落](https://www.hayesmc.com.au/pages/rec-reg-kit-instructions)列出喇叭與按鈕的獨立接線。[套件清單](https://www.hayesmc.com.au/products/rec-reg-kit-ac-dc-recreational-registration-nil-headlight)有電子喇叭，[零件頁](https://www.hayesmc.com.au/collections/recreational-registration-kit)另列 12 V 蜂鳴器。影片未拍清零件銘牌，無法確認目前販售品與當時版本相同。
+- **音高與音色**　兩段的主峰均在 3,151 Hz 附近。另有很弱的 6,302 Hz 分量，未見同時起落的 450 Hz 等間距諧波群。以最強主峰下 8 dB 為門檻，保留 20 個重疊視窗，主峰範圍 3,150.2–3,152.2 Hz，中位數 3,151.3 Hz。第二諧波的均方根振幅約為主峰的 1.7%。合成器保留兩個分量，其他微弱峰值不納入。
+- **同店對照**　[另一台 YZ250 約 0:11](https://www.youtube.com/watch?v=JXfSerZ8vLs&t=10s)也能看到左手操作，約 11 和 31 秒的主峰接近 3,025 Hz。車型、頻譜都不同，未與 YZ250F 平均。[另一支 Yamaha 燈組展示](https://www.youtube.com/watch?v=z6Ky8Tuqcq8)未分離出同樣的短鳴。
+- **2024 年式**　[日規配線圖的元件表](https://www2.yamaha-motor.co.jp/jp/manual/pdf/mc/2024BMF3.pdf#page=155)列出電瓶、左右把手開關、模式、熄火與啟動開關，未列鳴笛回路。遊戲以 2020 年式改裝實例模擬加裝效果。
+
+### YZ125　車主加裝喇叭
+
+[josh-hingley lee-harper 的改裝展示，從 0:30 看按鍵](https://www.youtube.com/watch?v=OKiYnUcPQJc&t=30s)於 2012 年上傳，作者在說明中表示自行加裝喇叭。可看到戴手套的手指按下左把手的紅色開關，與 31 秒附近的兩聲相符。車型依作者標示，未確認年式、供電與喇叭品牌。
+
+- [約 12.9、13.5 秒的第一組](https://www.youtube.com/watch?v=OKiYnUcPQJc&t=12s)以第 8 次諧波最強。第一聲中段有 900.1、3,152.4、3,600.3、4,051.2 Hz 的峰值。
+- 約 31.1 與 31.5 秒再按兩次。前一聲中段有 2,700.2、3,149.4、3,599.8、4,049.3 Hz，分別對應約 450 Hz 的第 6 至 9 次諧波。[約 34.7 秒的第五聲](https://www.youtube.com/watch?v=OKiYnUcPQJc&t=34s)則以第 9 次最強。
+- 每個視窗用第 6 至 10 次的明顯峰值除以對應倍數，再取中位數。五聲分別約 449.0、450.0、449.9、450.4、448.5 Hz，整體取中位數並四捨五入為 **450 Hz**。每聲單獨正規化後等權平均，再把最強分量縮放至 100，避免單次錄得特別響的聲音主導音色。
+- [Dirt Bike Magazine 的 2024 YZ125 試車](https://www.youtube.com/watch?v=CROOWoAR6Pw)用來對照車型，沒有用引擎聲推算喇叭。[Yamaha 2024 YZ125 配線圖](https://www2.yamaha-motor.co.jp/jp/manual/pdf/mc/2024B4XK.pdf#page=106)標明 2 號為熄火開關，未列喇叭。影片上的紅色開關僅代表該車的改裝。
+
+### 合成與重播
+
+用正常速度播放影片分析 48 kHz 單聲道，採 8,192 點 Hann 窗、2,048 點步距。頻格約 5.86 Hz，文中小數為局部峰值插值結果，不能視為儀器量測精度。振幅從基頻依次列出，只儲存合成參數。沒有將影片音軌打包進遊戲。
+
+| 車款 | 遊戲基頻 | 相對振幅 |
+|---|---:|---|
+| YZ250F | 3,151 Hz | `100,2` |
+| YZ125 | 450 Hz | `13,7,4,0,3,38,54,100,87,31,21,3` |
+
+電子蜂鳴器的能量集中在窄頻。相同峰值下，持續音的均方根振幅約為 S70 的 2.1 倍。車庫、騎乘與試聽室均把這組音量乘以 0.32，調整後約為 S70 的 68%。這是遊戲混音設定，不代表實車聲壓。
 
 ## 0.0.23 追查的四款車
 
@@ -37,7 +70,9 @@
 - [2001 年 DK／ED／U 線束圖](https://www.hcmc.com.au/partFinder/fiche/honda/2001/xr400r/wire-harness-ignition-coil-dk-ed-u)與[2004 年線束圖](https://www.hcmc.com.au/partFinder/fiche/honda/2004/xr400r/wire-harness-ignition-coil)列 38110-KBB-890。這些市場與[日規競技版](https://global.honda/jp/news/1997/2970703.html)的配備應分開判讀。
 - 另抽查[加州掛牌車介紹](https://www.youtube.com/watch?v=eyqtb-4eSXo)、[直流燈系改裝後段](https://www.youtube.com/watch?v=ZDuZucfeJ74&t=130s)及[無電瓶頭燈展示後段](https://www.youtube.com/watch?v=07rz5cdLADw&t=321s)，未辨認出另一段足以確認原裝音高的獨立試鳴。
 
-### Yamaha YZ250F 與 YZ125
+### Yamaha YZ250F 與 YZ125 的先前紀錄
+
+以下記錄 0.0.23 的判讀，兩車預設值已於 0.0.24 更新。
 
 | 車款 | 核對的電裝與影片 | 遊戲處理 |
 |---|---|---|
@@ -122,7 +157,7 @@ PIAA 的遊戲基頻取自影片，和產品標稱值有差異。沒有足夠資
 
 ## 截至 0.0.12 的七種實車參考音
 
-[開啟喇叭試聽頁](https://ehvacr9.github.io/Enduro_site/horns.html) 目前可比較 12 組車款參照音、兩種 2018 EXC 選用音色及四款通用加裝音。想聽真車，請點各段的影片連結。時間是方便定位的起聽點，已留少許前導。**建議先調低音量**，部分影片後半會突然切到改裝喇叭。
+[開啟喇叭試聽頁](https://ehvacr9.github.io/Enduro_site/horns.html) 目前可比較 14 組車款參照音、兩種 2018 EXC 選用音色及四款通用加裝音。想聽真車，請點各段的影片連結。時間是方便定位的起聽點，已留少許前導。**建議先調低音量**，部分影片後半會突然切到改裝喇叭。
 
 | 試聽對象 | 影片估計基頻 | 可重查的頻譜特徵 | 能支持的結論 |
 |---|---:|---|---|

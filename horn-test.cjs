@@ -12,7 +12,7 @@ const {pathToFileURL}=require('node:url');
    window.horns=[];
    const start=OscillatorNode.prototype.start;
    OscillatorNode.prototype.start=function(...args){
-    if(this.context instanceof AudioContext&&this.type==='custom'&&[441,360,413,436,427,412,400,440,397,431,435,430,425,465,457,419,519,460].includes(this.frequency.value)){
+    if(this.context instanceof AudioContext&&this.type==='custom'&&[441,360,413,436,427,412,400,440,397,431,435,430,3151,450,425,465,457,419,519,460].includes(this.frequency.value)){
      const h={ended:false,hz:this.frequency.value};
      horns.push(h);
      this.addEventListener('ended',()=>h.ended=true)
@@ -23,17 +23,20 @@ const {pathToFileURL}=require('node:url');
   const code=require('node:fs').readFileSync('dist/game.js','utf8');
   await page.route(/\/game\.js(?:\?.*)?$/,r=>r.fulfill({contentType:'text/javascript',body:code.replace('thumbnails();choose(0);',`
   // One second contains an integer number of cycles for every profile.
-  window.measureHorn=async code=>{
-   const ctx=new OfflineAudioContext(1,54000,48000),profile=hornProfile(code);
+  window.measureHorn=async (code,rate=48000,withLevel=false)=>{
+   const offset=rate/10,ctx=new OfflineAudioContext(1,offset+rate,rate),profile=hornProfile(code);
    discHorn(ctx,ctx.destination,profile);
    const x=(await ctx.startRendering()).getChannelData(0);
    const peaks=profile.amps.map((_,i)=>{
     let a=0,b=0;
     const step=2*Math.PI*profile.hz*(i+1)/ctx.sampleRate;
-    for(let j=4800;j<52800;j++){a+=x[j]*Math.cos(j*step);b+=x[j]*Math.sin(j*step)}
+    for(let j=offset;j<x.length;j++){a+=x[j]*Math.cos(j*step);b+=x[j]*Math.sin(j*step)}
     return Math.hypot(a,b)
    });
-   return peaks.map(v=>Math.round(100*v/Math.max(...peaks)))
+   const amps=peaks.map(v=>Math.round(100*v/Math.max(...peaks)));
+   if(!withLevel)return amps;
+   const rms=Math.sqrt(x.subarray(offset).reduce((sum,y)=>sum+y*y,0)/rate);
+   return {amps,rms}
   };
   window.garageIdling=()=>audio.state==='running'&&lastMotor===b.code&&testTime<0&&liveHornTones===0;
   window.thumbState=()=>{
@@ -68,8 +71,17 @@ const {pathToFileURL}=require('node:url');
   assert.deepEqual(await page.evaluate(()=>measureHorn('DT125')),[43,8,3,3,3,39,100,77,30,9,6,0]);
   assert.deepEqual(await page.evaluate(()=>measureHorn('XR')),[13,3,4,6,4,14,100,14,19,4,5,2]);
   assert.deepEqual(await page.evaluate(()=>measureHorn('VR')),[100,6,21,0,4,52,32,14,16,33,0,0]);
+  for(const rate of [44100,48000]){
+   const [buzzer,custom,reference]=await page.evaluate(rate=>Promise.all(
+    ['YZ','YZ125','EXC'].map(code=>measureHorn(code,rate,true))),rate);
+   assert.deepEqual(buzzer.amps,[100,2]);
+   assert.deepEqual(custom.amps,[13,7,4,0,3,38,54,100,87,31,21,3]);
+   const ratio=buzzer.rms/reference.rms;
+   assert.ok(ratio>.60&&ratio<.76,'Unexpected buzzer level at '+rate+' Hz: '+ratio);
+   console.log('YZ horn RMS at',rate,'Hz',buzzer.rms,custom.rms,reference.rms)
+  }
   await page.click('#dynoButton');
-  const expected=[441,460,460,440,412,360,413,397,435,436,430,460,400,431,427,460];
+  const expected=[441,3151,460,440,412,360,413,397,435,436,430,450,400,431,427,460];
   for(const hz of expected){
    assert.ok((await page.textContent('.hornDemo')).includes(hz+' Hz'));
    await page.click('#hornDemo');
@@ -120,16 +132,16 @@ const {pathToFileURL}=require('node:url');
   await page.click('#dynoButton');
   await page.setViewportSize({width:360,height:760});
   const kits=[
-   [1,'YZ','2',419,'beSa2b-QVYE',[54,100,88,56,22,8,21,5,1,4,9,6]],
+   [1,'YZ','3',419,'beSa2b-QVYE',[54,100,88,56,22,8,21,5,1,4,9,6]],
    [8,'XR','1',460,'YXGxoJS6RGQ',[27,23,8,3,28,100,62,89,16,13,12,15]],
    [10,'VR','2',457,'Og_ybYs51sw',[18,5,3,1,18,100,30,24,15,9,4,2]],
-   [11,'YZ125','3',519,'S0XsuqjyjVY',[100,82,57,46,25,14,4,2,3,0,0,0]]
+   [11,'YZ125','4',519,'S0XsuqjyjVY',[100,82,57,46,25,14,4,2,3,0,0,0]]
   ];
   let current=0;
   for(const [index,code,choice,hz,source,amps] of kits){
    while(current<index){await page.click('#reportNext');current++}
    assert.equal(await page.inputValue('#hornChoice'),'0');
-   assert.equal(await page.locator('#hornChoice option').count(),['XR','VR'].includes(code)?5:4);
+   assert.equal(await page.locator('#hornChoice option').count(),5);
    assert.ok(await page.locator('.hornChoice').evaluate(e=>e.scrollWidth<=e.clientWidth+1));
    await page.selectOption('#hornChoice',choice);
    assert.ok((await page.getAttribute('#hornSource','href')).includes(source));
@@ -190,16 +202,28 @@ const {pathToFileURL}=require('node:url');
   const riding=expected.slice();
   riding[1]=419;riding[10]=457;riding[11]=519;
   riding[2]=465;riding[15]=425; // EXC and EC 300 choices survive switching bikes.
-  for(let id=1;id<riding.length;id++){
-   await page.locator('#list button').nth(id).click();
+  async function rideHorn(id,hz){
    await page.click('#start');
    await page.waitForSelector('#hud');
    await page.evaluate(()=>{horns.length=0});
    await key.down('c');await pressed();await key.up('c');
    assert.equal(await page.evaluate(()=>horns.length),1,'Expected one horn on bike '+id);
    await page.waitForFunction(()=>horns.length===1&&horns[0].ended,null,{timeout:5000});
-   assert.equal(await page.evaluate(()=>horns[0].hz),riding[id]);
+   assert.equal(await page.evaluate(()=>horns[0].hz),hz);
    await page.click('#home')
+  }
+  for(let id=1;id<riding.length;id++){
+   await page.locator('#list button').nth(id).click();
+   await rideHorn(id,riding[id])
+  }
+  // Verify the two researched defaults on the trail after riding with the alternatives.
+  for(const [id,source] of [[1,'000eIEEN8Co'],[11,'OKiYnUcPQJc']]){
+   await page.locator('#list button').nth(id).click();
+   await page.click('#dynoButton');
+   await page.selectOption('#hornChoice','0');
+   assert.ok((await page.getAttribute('#hornSource','href')).includes(source));
+   await page.keyboard.press('Escape');
+   await rideHorn(id,expected[id])
   }
   assert.deepEqual(errors,[]);
   console.log('Verified 16 thumb joints and garage previews, all riding sounds, repeat, simultaneous inputs, touch, mute and pause')

@@ -10,6 +10,12 @@ const assert=require('node:assert/strict');
   page.on('pageerror',e=>errors.push(e.message));
   await page.addInitScript(()=>{
    window.played=[];
+   window.ramps=[];
+   const ramp=AudioParam.prototype.linearRampToValueAtTime;
+   AudioParam.prototype.linearRampToValueAtTime=function(value,time){
+    ramps.push(value);
+    return ramp.call(this,value,time)
+   };
    const start=OscillatorNode.prototype.start;
    OscillatorNode.prototype.start=function(...args){
     const note={hz:this.frequency.value,done:false};
@@ -19,11 +25,11 @@ const assert=require('node:assert/strict');
    }
   });
   await page.goto(pathToFileURL('dist/horns.html').href);
-  const expected=[360,441,427,413,436,412,400,440,397,431,435,430,425,465,457,419,519,460];
+  const expected=[360,441,427,413,436,412,400,440,397,431,435,430,3151,450,425,465,457,419,519,460];
   for(const width of [1280,820,360,320]){
    await page.setViewportSize({width,height:800});
    assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));
-   assert.equal(await page.locator('article img').evaluateAll(ims=>ims.filter(im=>im.naturalWidth>0).length),14);
+   assert.equal(await page.locator('article img').evaluateAll(ims=>ims.filter(im=>im.naturalWidth>0).length),16);
    assert.deepEqual(await page.locator('article svg text').allTextContents(),['96227','MHO-1','MHO-2','S70'])
   }
   const buttons=page.locator('article button'),all=page.locator('#all');
@@ -32,6 +38,11 @@ const assert=require('node:assert/strict');
   await all.click();
   await page.waitForFunction(n=>played.length===n&&played.every(n=>n.done),expected.length,{timeout:2000*expected.length});
   assert.deepEqual(await page.evaluate(()=>played.map(n=>n.hz)),expected);
+  const levels=await page.evaluate(()=>ramps);
+  assert.deepEqual(levels,expected.flatMap(hz=>{
+   const trim=hz===3151 ? .32 : 1;
+   return [.115*trim,.095*trim]
+  }));
   assert.equal(await all.getAttribute('aria-pressed'),'false');
   await buttons.nth(0).click();
   await buttons.nth(1).click();

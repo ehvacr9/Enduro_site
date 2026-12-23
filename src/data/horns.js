@@ -24,6 +24,11 @@ const hornProfiles=[
   note:'XR400 展示 Tusk 燈組時的短鳴，第 7 次諧波最強。未核實影片車的年式、喇叭料號或日規出廠音高。',link:'watch?v=KpkeKxPTeeg&t=38s',label:'原片 0:38'},
  {name:'Hartford VR150H',tag:'VR150H · 路試參照',code:'VR',bike:10,hz:430,amps:[100,6,21,0,4,52,32,14,16,33,0,0],
   note:'尼泊爾路試約 9:47.9 的短鳴，基音與第 6 次諧波突出。左手按鍵未入鏡，無法確證聲源或台規原件音高。',link:'watch?v=rtTlvTqgJqE&t=586s',label:'原片 9:46'},
+ // 兩台 YZ 都參照車主或店家加裝的喇叭。電子蜂鳴器只保留可辨識的前兩個分量。
+ {name:'Yamaha YZ250F',tag:'Hayes 電子蜂鳴器',code:'YZ',bike:1,hz:3151,amps:[100,2],trim:.32,
+  note:'Hayes MC 在 2020 YZ250F 加裝直流套件，約 39 秒及 52 秒共試按五次。接近單音，遊戲已調低音量。',link:'watch?v=000eIEEN8Co&t=37s',label:'原片 0:37'},
+ {name:'Yamaha YZ125',tag:'車主加裝喇叭',code:'YZ125',bike:11,hz:450,amps:[13,7,4,0,3,38,54,100,87,31,21,3],
+  note:'2012 年上傳的改裝車影片，約 31 秒可見左手操作。綜合五次試鳴，第 8、9 次諧波突出。年式與零件型號未確認。',link:'watch?v=OKiYnUcPQJc&t=30s',label:'原片 0:30'},
  // 兩支影片均為 2018 EXC 安裝示範，只供比較或選裝，不推定 79711060033 的標稱頻率。
  {name:'2018 KTM EXC · Ryan Hawker',tag:'2018 EXC · A',option:'exc',bike:2,hz:425,amps:[3,3,0,0,0,5,38,100,7,5,0,0],
   note:'約 2:46 的短鳴，第 8 次諧波最強。這是舊款 EXC 的選用音色，未確認與現行總成相同。',link:'watch?v=g2zRfKkaG6Y&t=164s',label:'原片 2:44'},
@@ -44,8 +49,7 @@ const enduroHorns=[referenceHorn,...hornProfiles.filter(p=>p.option==='exc')];
 const kitHorns=[referenceHorn,...hornProfiles.filter(p=>p.option==='kit')];
 function hornOptions(code){
  if(code==='EXC'||code==='EC300')return enduroHorns;
- if(code==='YZ'||code==='YZ125')return kitHorns;
- if(code==='XR'||code==='VR')return [hornProfiles.find(p=>p.code===code),...kitHorns];
+ if(['YZ','YZ125','XR','VR'].includes(code))return [hornProfiles.find(p=>p.code===code),...kitHorns];
  return null
 }
 const hornChoices=new Map();

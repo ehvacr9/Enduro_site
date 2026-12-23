@@ -136,14 +136,14 @@ assert.ok(axisOf('YZ').k>axisOf('YZ125').k&&axisOf('YZ125').k>axisOf('CRF').k);
 assert.ok(axisOf('EC300').high<axisOf('EXC').high);
 assert.ok(axisOf('XG').extra>0&&bikes.find(b=>b.code==='DT125').rearAxis.extra>0);
 console.log('Verified spring and damping response on',2*bikes.length,'axes');
-const hornHz={GS:360,CRF:441,XR650L:427,'150':413,SEROW:436,KLX:412,'390':400,'DR-Z':440,XG:397,DT125:431,XR:435,VR:430};
+const hornHz={GS:360,CRF:441,XR650L:427,'150':413,SEROW:436,KLX:412,'390':400,'DR-Z':440,XG:397,DT125:431,XR:435,VR:430,YZ:3151,YZ125:450};
 const hornReport=readFileSync('docs/horns.md','utf8');
 const variants=hornProfiles.filter(p=>p.option);
 assert.deepEqual(Array.from(variants,p=>p.hz),[425,465,457,419,519]);
 for(const code of codes){
  const options=hornOptions(code);
  const kit=[460,457,419,519];
- const expected=['XR','VR'].includes(code)?[hornHz[code],...kit]:['YZ','YZ125'].includes(code)?kit:
+ const expected=['XR','VR','YZ','YZ125'].includes(code)?[hornHz[code],...kit]:
   ['EXC','EC300'].includes(code)?[460,425,465]:[];
  assert.deepEqual(Array.from(options||[],p=>p.hz),expected,code);
  if(options)assert.equal(options[0],hornProfile(code),code);
@@ -154,8 +154,10 @@ for(const p of hornProfiles){
  assert.ok(p.bike===undefined?p.badge:bikes[p.bike]);
  assert.match(p.link,/^(watch\?v=|shorts\/)[\w-]{11}(&t=\d+s)?$/);
  assert.ok(hornReport.includes('https://www.youtube.com/'+p.link),p.name+' source');
- if(p.amps.length===12)assert.ok(hornReport.includes('`'+p.amps.join(',')+'`'),p.name+' harmonics');
- assert.ok(p.note&&p.tag&&p.label&&p.amps.length>=10&&Math.max(...p.amps)===100&&p.amps.every(v=>v>=0));
+ if(p.amps.length===12||p.code==='YZ')assert.ok(hornReport.includes('`'+p.amps.join(',')+'`'),p.name+' harmonics');
+ assert.ok(p.code==='YZ'?p.amps.length===2:p.amps.length>=10);
+ assert.ok(p.hz*p.amps.length<22050&&(p.trim??1)>0&&(p.trim??1)<=1,p.name);
+ assert.ok(p.note&&p.tag&&p.label&&Math.max(...p.amps)===100&&p.amps.every(v=>v>=0));
 }
 for(const [i,code] of codes.entries()){
  const {bike,hz,code:assigned}=hornProfile(code);

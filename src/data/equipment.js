@@ -8,7 +8,7 @@ const equipment={
  'YZ':{
   type:'aux',light:'MX 競賽配置。夜騎時使用遊戲加裝的 LED 輔助燈，無道路尾燈。',
   horn:'競賽版未確認原廠道路喇叭。',
-  ref:'https://www2.yamaha-motor.co.jp/jp/manual/pdf/mc/2024BMF3.pdf#page=160'
+  ref:'https://www2.yamaha-motor.co.jp/jp/manual/pdf/mc/2024BMF3.pdf#page=155'
  },
  'EXC':{
   type:'led',light:'2024 EXC 採 LED 頭燈。方向燈與牌照照明依歐規道路版配置。',
