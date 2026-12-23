@@ -119,7 +119,7 @@ node smoke.cjs
 
 1. 選 Enduro_site 和 main，先 Fetch origin，若有遠端更新先同步。
 2. 檢查 Changes，只提交相關原始碼、文件、測試與部署設定。填寫摘要，按 Commit to main，再按 Push origin。
-3. 查看 [Deploy to GitHub Pages](https://github.com/ehvacr9/Enduro_site/actions/workflows/pages.yml)。工作流程用 Node.js 22 檢查並建置，僅發布 dist。Markdown 文件在 GitHub 閱讀，可從遊戲操作說明開啟。
+3. 查看 [Deploy to GitHub Pages](https://github.com/ehvacr9/Enduro_site/actions/workflows/pages.yml)。`build` 工作以 Node.js 22 檢查、建置並上傳 dist。`deploy` 會等待 `build` 成功後才部署同次的 github-pages 封裝檔。只有發布工作可寫入 Pages。Markdown 文件在 GitHub 閱讀，可從遊戲操作說明開啟。
 4. 部署成功後開啟[正式網站](https://ehvacr9.github.io/Enduro_site/)，確認本次變更。若仍看到舊版，可用 Ctrl + F5 重新載入。
 5. 若新版本異常，先查失敗步驟。需要回復時，在 History 對有問題的提交選 Revert changes in commit，檢查後再推送。這會建立回復提交並重新部署。
 
