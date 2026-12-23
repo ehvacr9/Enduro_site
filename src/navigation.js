@@ -108,7 +108,7 @@ function switchRoute(id){
 function routePanel(){openPlanner()}
 function junctions(){
  for(let [index,[d,name,side]] of [[pin.fork,'竹林直行',-1],[marks[6],'XC 西側線',1],[marks[30],'西稜外線',1],[marks[35],'山腰聯絡道',1],[marks[41],'南溝折返',1],[tracks[3].pins[6],'鬼爪東支',1],[pin.ridge,'逃生坡捷徑',-1],[pin.south,'西稜延伸',1],[pin.drop,'萊爾富下坡',1],[pin.split,'鬼爪直行',-1],[pin.split,'谷底',1],[pin.base,'萊爾富上坡',-1],[pin.east,'主線大電塔',1],[marks[59],'繞樹線',-1],[tracks[1].pins[9],'竹林坡',1],[marks[60],'右岸',1],[tracks[10].to,'龜兔坡',1],[marks[68],'下電塔',-1],[tracks[11].to,'竹林休息區',1],[tracks[12].to,'逃生坡',1],[marks[90],'ADV 電塔',1],[marks[115],'兒童坡',1],[marks[117],'回停車場',-1],[tracks[4].from,'奶瓶下坡',1],[tracks[13].pins[9],'阿華坡',-1],[tracks[14].pins[3],'鬼爪 XC',1]].entries()){
-  let dir=d===tracks[4].from?-1:1,q=directedAt(d-dir*8.2,dir),sign=group(world,...xyz(q.s,dir*(width(q.s)+.78)*side));sections.push(sign);sign.rotation.y=-q.heading-side*.22;
+  let dir=d===tracks[4].from?-1:1,q=directedAt(d-dir*(d===pin.fork?3.8:8.2),dir),sign=group(world,...xyz(q.s,dir*(width(q.s)+.78)*side));sections.push(sign);sign.rotation.y=-q.heading-side*.22;
   box(sign,0x533b23,0,1,0,.126,2.37,.123);box(sign,0x563723,0,1.67,0,2.32,.53,.12);
   label(sign,d===marks[90]?'ADV 電塔 ↑':d===pin.split&&side<0?'鬼爪陡坡 ↑':d===tracks[13].pins[9]||d===tracks[14].pins[3]?name+' ↑':d===pin.fork?'竹林迴圈 ↑':d===marks[115]?'兒童坡 ↑':d===marks[117]?'回停車場 ↗':d===tracks[12].to?'逃生坡 ↗':side<0?'← '+name:name+' →','#ffedc1',0,1.67,.068,2.04,.4,0,0,'','bold 80px "Microsoft JhengHei"');
   box(sign,0x77f9d2,0,1.998,0,2.25,.058,.124);

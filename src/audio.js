@@ -492,7 +492,7 @@ function soundTick(){
  if(!engineNode||!audio||muted||mode!=='ride'){p.gearEvent=null;return}
  const now=audio.currentTime,road=p.surface,velocity=p.v;
  const slope=sin(p.roadPitch),wheel=clamp(p.contactLoad||0);
- const connected=!p.air&&!p.walk.hold;
+ const connected=!p.air&&!p.walk.hold&&!p.clutched;
  const resistance=.37+.34*wheel+.65*slope+.34*p.depth+.14*wx.mire+.07*(p.gear-1);
  const throttle=meteredThrottle(b,p.throttle,p.rpm);
  const load=connected?clamp(resistance*(1-.67*p.spinLoss)*smooth(.01,.65,throttle),.035,1):.029;
@@ -504,7 +504,7 @@ function soundTick(){
  rainGain.gain.setTargetAtTime(wx.rain*(firstView?.12:.092),now,.14);
  rainFilter.frequency.setTargetAtTime(firstView?2340:3900,now,.18);
  scrubFilter.frequency.setTargetAtTime([410,1240,630,2170,1670,2510][road]+380*(p.brush||0)*sin(now*27),now,.034);
- scrubGain.gain.setTargetAtTime(clamp(abs(velocity)*.11)*([.014,.085,.079,.077,.086,.119][road]+.043*wx.mire+.097*(p.depth||0)+.11*(p.spinLoss||0)+.122*(p.scrub||0)+.12*(p.brakeSlip||0)+(p.brush||0)*(.162+.043*cos(now*37))),now,.048);
+ scrubGain.gain.setTargetAtTime(clamp((abs(velocity)+(p.spinSpeed||0))*.11)*([.014,.085,.079,.077,.086,.119][road]+.043*wx.mire+.097*(p.depth||0)+.11*(p.spinLoss||0)+.122*(p.scrub||0)+.12*(p.brakeSlip||0)+(p.brush||0)*(.162+.043*cos(now*37))),now,.048);
  wind.gain.setTargetAtTime(abs(velocity)*.00345*(road===1?1.44:1),now,.068);
  air.frequency.setTargetAtTime(355+abs(velocity)*32,now,.08)
 }

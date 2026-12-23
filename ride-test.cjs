@@ -7,6 +7,7 @@ function observe(){
  window.readRide=()=>({
   mode,elapsed,check,rescues,trip:trip.metres,x:p.x,z:p.z,v:p.v,gear:p.gear,leg:p.leg,
   signal:p.signal,signalAge:p.signalAge,view:firstView,brake:p.braking,
+  lift:p.lift,clutched:p.clutched,rpm:p.rpm,lever:model.instruments.clutch,
   feet:model.rider.legs.map(l=>l.boot.position.toArray()),risk:p.risk
  });
  window.leanTest=angle=>{
@@ -19,13 +20,18 @@ function observe(){
  window.parkingCheck=()=>{
   const report={vansAndBikes:stems.filter(t=>t.kind===4).length,rockBeds:rockBeds.length,roots:woodRuns.length-logs.length};
   const blocked=[];
-  for(const [from,to] of [[start-11,start+22],[finish-16,finish+5],[span(31,0),span(31,1)]]){
+  for(const [from,to] of [[start-11,start+22],[finish-16,finish+5],[span(31,0),span(31,1)],[span(32,0),span(32,1)]]){
    for(let s=from;s<=to;s+=.25){
     const {x,z}=at(s);
     for(const stem of nearby(forestGrid,x,z)){
      if(stem.kind===2)continue;
      if(hypot(x-stem.x,z-stem.z)<stem.r+.86)blocked.push([s,stem.kind])
     }
+   }
+  }
+  for(let z=16;z<27;z+=.25){
+   for(const stem of nearby(forestGrid,2.55,z)){
+    if(stem.kind!==2&&hypot(2.55-stem.x,z-stem.z)<stem.r+.72)blocked.push([z,stem.kind])
    }
   }
   return {...report,blocked}
@@ -70,7 +76,13 @@ function observe(){
   assert.deepEqual(left.feet[1],still.feet[1]);
   assert.ok(right.feet[1][0]>still.feet[1][0]+.05);
   assert.deepEqual(right.feet[0],still.feet[0]);
-  await k.press(',');await k.down('w');await page.waitForFunction(()=>readRide().v>1);
+  await k.press(',');await k.down('Space');await k.down('w');
+  await page.waitForFunction(()=>readRide().lever>.93&&readRide().rpm>5500);
+  assert.ok((await state()).clutched);assert.equal((await state()).v,0);
+  await page.waitForFunction(()=>document.getElementById('loadLabel').textContent==='放離合');
+  assert.equal(await page.innerText('#gear'),'1');
+  await k.up('Space');await page.waitForFunction(()=>readRide().lift>.12&&readRide().lever<.45);
+  await page.waitForFunction(()=>readRide().v>1);
   await k.press('m');
   const frozen=await state();
   assert.equal(frozen.mode,'atlas');assert.ok(frozen.v>0&&frozen.elapsed>0);

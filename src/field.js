@@ -92,6 +92,7 @@ function width(s){
  if(r>=9){
   const tr=tracks[r],u=tr.pins;
   let w=filmingRoads[r-9][0]+.092*sin(s*.17);
+  if(r>=31)return 2.78+(r===31?.85*(1-smooth(u[2],u[4],s)):.75*(1-smooth(0,5,s-tr.from)))
   if(r===9)w+=1.03*(1-smooth(tr.from,tr.from+20,s));
   if(r===10)w+=1.02*patchZone(s,u[12],u[14],7)+.38*patchZone(s,u[7],u[9],4);
   if(r===11)w+=2.1*smooth(tr.to-14,tr.to,s)+3.55*patchZone(s,u[17],u[19],10)-.58*smooth(u[20],u[21],s)+.56*patchZone(s,u[1],u[4],9);
@@ -124,7 +125,7 @@ function rootDist(s,d){let r=10;for(let [c,k] of roots)if(abs(s-c)<3)r=min(r,abs
 // 讓胎痕、泥濘阻力和地面的凹槽遵循同一條線。
 function rutOffset(s){return .14*sin(s*.19)+.068*sin(.49*s+.7)+.045*sin(.081*s)}
 function gauge(s){
- if(roadID(s)===31)return 0;
+ if(roadID(s)>=31)return 0;
  if(roadID(s)===1)return .31*patchZone(s,span(1,.48),span(1,.63),5)+.04;
  return splitGroove(s)+.64*max(0,1-single(s)*1.17)}
 function grooveDistance(s,d){return abs(abs(d-rutOffset(s))-gauge(s))}
@@ -155,7 +156,7 @@ function cutStrength(s){
   patchZone(s,marks[38],marks[45],10),patchZone(s,marks[59],marks[64],5)*.88)
 }
 function hill(s,d,y){
- if(roadID(s)===31)return y-.012*min(4,abs(d))+.11*smooth(3,5,abs(d));
+ if(roadID(s)>=31)return y-.012*min(4,abs(d))+.11*smooth(3,5,abs(d));
  let edge=abs(d)-width(s),t=roadID(s)?1:smooth(start+10,start+38,s)*(1-smooth(finish-40,finish-2,s));
  let rut=grooveDistance(s,d),cut=cutStrength(s);
  let h=.066*sin(s*.48)+.046*sin(.97*s+.35*d)+.027*sin(1.86*s+1.5*d)-(.035+.116*cut)*exp(-rut*rut*7.6);

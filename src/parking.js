@@ -6,7 +6,7 @@ function parkingArea(){
  const bark=[0x665845,0x75644c,0x574d3e],green=[0x456432,0x6a803d,0x4f743a,0x36532d];
  for(const side of [-1,1]){
   for(const z of [-7.4,-1.5,3.3,10.9,15.7,20.8]){
-   const x=-.224*z+side*(5.35-.069*max(0,z-8)),y=getHeight(x,z),tone=pick(bark);
+   const x=side===1&&z>20?5.88:-.224*z+side*(5.35-.069*max(0,z-8)),y=getHeight(x,z),tone=pick(bark);
    const foot=[x,y-.22,z],fork=[x-.24*side,y+range(1.55,2.21),z+.14];
    grove.log(foot,fork,.44,.30,tone,10);trunk(foot,fork,.44,.3);
    for(let i=0;i<7;i++){
@@ -32,36 +32,122 @@ function parkingArea(){
   leaves.tri([x-u,y,z-v],[x+v*.39,y+.017,z-u*.39],[x+u,y,z+v],pick([0x977753,0xc89f65,0xb28b57,0x765743,0x66492e]))
  }
  leaves.finish().userData.bed=true;
- // 頂湖六街東側圍牆轉向東，路口保留一片無門架的土坪。
+ // 沿西、南兩面建立同一組牆片。南側最後兩個折點跟隨柏油路外緣。
  const wall=group(world,-2,getHeight(-2,-22),-22);sections.push(wall);
- function panel(x,z,along,part){
-  const y=getHeight(x,z),tilt=along?PI/2:0;
+ const bank=new Batch();
+ function panel(x,z,tilt,part){
+  const y=getHeight(x,z),dx=cos(tilt),dz=-sin(tilt);
   const piece=group(wall,x+2,y-wall.position.y,z+22);piece.rotation.y=tilt;
-  const concrete=part===3||part===4?0xb8b9b1:pick([0x8d9089,0x979993,0xa6a79e]);
-  box(piece,concrete,0,1.31,0,3.04,3.26,.24);
-  box(piece,0x656961,0,.25,.02,3.04,.91,.26);
-  box(piece,0x99998e,-1.46,1.39,0,.22,3.31,.38);
-  box(piece,0xc5c6bc,0,2.98,0,3.06,.14,.38);
-  for(const a of [-.128,.128]){
-   for(let j=0;j<4;j++)box(piece,0x777a74,0,.95+.52*j,a,3,.014,.007);
-   for(let j=0;j<6;j++)box(piece,0x494f47,-1.13+.41*j,.38,a*1.22,.09,.077,.013)
+  const concrete=part<4?0xbcbcb5:pick([0x92918c,0x82817e,0x979793]);
+  box(piece,concrete,0,1.31,0,3.08,3.26,.24);
+  box(piece,part<4?0x858480:0x514f4b,0,.44,.02,3.08,1.41,.26);
+  box(piece,0x8d8c83,-1.46,1.39,0,.22,3.31,.38);
+  box(piece,0xb5b4a9,0,2.98,0,3.08,.14,.38);
+  for(let j=0;j<5;j++)box(piece,0x666561,0,1.21+.36*j,.126,3,.013,.009);
+  // 牆面雨痕、防護網與牆腳排水邊溝。近路口的幾片牆較淺。
+  for(let j=0;j<4;j++){
+   const h=range(.1,.76);
+   box(piece,part<4?0x9fa09b:0x74746d,range(-1.3,1.3),2.89-h/2,.13,range(.018,.072),h,.01)
   }
-  for(const dx of [-1.25,-.625,0,.625,1.25]){
-   const a=x+(along?0:dx),b=z+(along?dx:0);
+  box(piece,0x4c5050,-1.45,3.39,0,.033,.87,.033);
+  for(let j=0;j<4;j++)box(piece,0x565953,0,3.18+.19*j,0,3.06,.011,.011);
+  box(piece,0x4a4944,0,.005,.39,3.06,.048,.46);
+  box(piece,0x929185,0,.029,.62,3.06,.14,.11);
+  if(part%3===1)for(let n=0;n<7;n++)box(piece,0x85877d,-.38+n*.122,.052,.39,.05,.044,.47);
+  for(const t of [-1.25,-.625,0,.625,1.25]){
+   const a=x+dx*t,b=z+dz*t;
    trunk([a,y-.3,b],[a,y+3.06,b],.23,.23,5)
   }
  }
- for(let i=0;i<20;i++)panel(-2,-23.5-i*3,true,i);
- for(let i=0;i<9;i++)panel(-.5+i*3,-22,false,i);
- // 牆基排水溝和分段格柵，低於路緣，主通道保留雙向淨寬。
- for(let i=0;i<60;i++){
-  const z=-22.5-i,x=-2.54,y=getHeight(x,z)-wall.position.y;
-  box(wall,0x464a47,x+2,y+.019,z+22,.48,.045,1.02);
-  box(wall,0x999d92,x+1.73,y+.037,z+22,.104,.109,1.02);
-  if(i%5===0)for(let n=0;n<8;n++)box(wall,0x848984,x+2,y+.058,z+21.56+n*.124,.5,.037,.054)
+ for(let i=0;i<20;i++)panel(-2,-23.5-i*3,-PI/2,i);
+ function southWall(x){
+  return -22+clamp((x-44)/15)*1.5+clamp((x-59)/15)*2.9+clamp((x-74)/12)*1.1
+ }
+ for(let i=0;i<29;i++){
+  const x=-.5+i*3;
+  panel(x,southWall(x),-Math.atan((southWall(x+1.5)-southWall(x-1.5))/3),i)
+ }
+ // 西側溝沿有分離的方形水泥護塊，轉角保留樹下開口。
+ for(let i=0;i<34;i++){
+  const x=-9.09,z=-23-i*1.7,y=getHeight(x,z);
+  box(wall,0x77776b,x+2,y-wall.position.y+.18,z+22,.42,.56,.69);
+  box(wall,0xaca997,x+2,y-wall.position.y+.45,z+22,.45,.055,.71);
+  trunk([x,y-.15,z],[x,y+.48,z],.37,.37,5)
+ }
+ // 街景可見的混凝土支承和挑梁，位於轉角牆內，翼板跨過牆頂。
+ const pier=group(wall,3.42,0,-3.48);
+ rod(pier,0xbcbab0,[0,-1.1,0],[0,6.18,0],2.26,2.26,24);
+ for(const h of [3.57,4.56,5.58]){
+  rod(pier,0x9c9c93,[0,h,0],[0,h+.042,0],2.29,2.29,24);
+  box(pier,0xb76f5b,0,h+.23,2.266,1.1,.19,.04);
+  box(pier,0xb76f5b,-2.266,h+.23,0,.04,.19,1.1)
+ }
+ box(pier,0xb0afa6,0,6.36,0,10.6,1.06,9.66);
+ for(let i=-2;i<=2;i++){
+  box(pier,0xb5b2a6,0,5.96,i*1.88,12.4,.81,.5);
+  box(pier,0xcecabd,0,6.81,i*1.88,12.45,.42,1.91)
+ }
+ box(wall,0x383735,-.27,2.6,-1.5,.16,.49,.44);
+ box(wall,0xefe8cf,-.36,2.6,-1.5,.032,.37,.3);
+ // 南側靠林的矮護塊，中段留兩輛車長的缺口。
+ for(let i=0;i<39;i++){
+  const x=14+1.8*i;if(x>40&&x<60)continue;
+  const z=southWall(x)+6.98,y=getHeight(x,z);
+  box(wall,0x827c69,x+2,y-wall.position.y+.19,z+22,.58,.55,.4);
+  trunk([x,y-.1,z],[x,y+.46,z],.32,.32,5)
+ }
+ // 進入土坪前可見方形鑄鐵水蓋。
+ const cover=group(wall,5.43,getHeight(3.43,-14.6)-wall.position.y+.025,7.4);
+ cover.rotation.x=-.047;
+ box(cover,0x4d4842,0,0,0,.71,.035,.74);
+ for(let i=0;i<9;i++)box(cover,0x776e61,0,.019,-.3+.075*i,.61,.018,.034);
+ // 南向林道口。車友照片中的兩段鏽斑板牆、舊箭頭，右側另有通往林下的土線。
+ for(const [a,b] of [[-1.2,1.3],[3.8,7]]){
+  const y=getHeight((a+b)/2,24),w=b-a;
+  const sheet=group(wall,2+(a+b)/2,y-wall.position.y,46);
+  box(sheet,0xc7c8be,0,.87,0,w,2.47,.108);
+  box(sheet,0x979686,0,1.25,-.064,w,.054,.042);
+  for(let i=0;i<18;i++){
+   const h=range(.11,1.06);
+   box(sheet,pick([0xb2a699,0xab8a70,0x98806e]),range(-.45,.45)*w,1.25-h/2,-.06,range(.01,.062),h,.014)
+  }
+  for(let x=a+.2;x<b;x+=.4)trunk([x,y-.25,24],[x,y+2.1,24],.22,.22,5)
+ }
+ const arrow=group(wall,2.56,getHeight(.05,24)-wall.position.y+1.51,45.91);
+ box(arrow,0x955843,0,0,0,.043,.84,.013);
+ for(const k of [-1,1])box(arrow,0x955843,k*.17,.26,0,.045,.49,.016,0,0,k*.81);
+ for(let i=0;i<65;i++){
+  const x=range(-2.6,-.92),z=range(24,26),y=getHeight(x,z)+range(.3,2.42);
+  bank.rock([x,y,z],.56,.5,.59,pick(green),x);
+  bank.rock([x,y+.25,z-.41],.2,.16,.18,pick([0xb64776,0xce668f,0x933f65]),x)
  }
  bake(wall);
- const bank=new Batch();
+ // 沿南牆行駛時，非靠牆一側是樹蔭與可短暫停車的路肩。
+ for(let i=0;i<57;i++){
+  const x=8+i*1.41,z=southWall(x)+range(8.1,9.3),y=getHeight(x,z);
+  for(let j=0;j<4;j++)bank.rock([x+rand(),y+range(.16,.66),z+rand()],.81,range(.39,1.05),.78,pick(green),rand()*PI);
+  if(i%3)continue;
+  const foot=[x,y-.43,z],fork=[x+.32,y+2.7,z-.47];
+  bank.log(foot,fork,.31,.19,pick(bark),7);trunk(foot,fork,.31,.19);
+  for(let k of [-1,1]){
+   const tip=[x+k*1.8,y+range(4.7,7.4),z-range(1.8,4.6)];
+   bank.log(fork,tip,.19,.095,pick(bark),6);
+   bank.rock(tip,3.4,2.04,3.43,pick(green),k)
+  }
+ }
+ // 停車場北口延伸的兩株樹與林側灌木，避開入口的水蓋和車道。
+ for(const [x,z] of [[-1.6,-12.2],[8.15,-12.3]]){
+  const y=getHeight(x,z),foot=[x,y-.27,z],fork=[x+.18,y+1.76,z];
+  bank.log(foot,fork,.29,.205,pick(bark),8);trunk(foot,fork,.29,.205);
+  for(let i=0;i<7;i++){
+   const a=i*TAU/7,tip=[x+2.8*cos(a),y+range(4.67,6.23),z+2.67*sin(a)];
+   bank.log(fork,tip,.178,.064,pick(bark),6);bank.rock(tip,2.2,1.36,2.28,pick(green),a)
+  }
+ }
+ for(let j=0;j<36;j++){
+  const x=range(-10,-4),z=range(-14.5,-9.8);
+  bank.rock([x,getHeight(x,z)+.39,z],.81,.66,.66,pick(green),x)
+ }
  for(let i=0;i<54;i++){
   const z=-22-i*1.11,x=range(-10.5,-9.55),y=getHeight(x,z);
   for(let j=0;j<4;j++)bank.rock([x-rand(),y+range(.18,.67),z+rand()],range(.38,.99),range(.41,.84),.67,pick(green),rand()*PI);
@@ -85,6 +171,33 @@ function parkingArea(){
   shadow(m,0,0,van?3.1:1.12,van?5.86:2.67,.66).position.y=.034;
   return m
  }
+ // 路肩車輛依沿南牆往西的街景排列，保留路中央通行空間。
+ function hatch(x,z,yaw,paint){
+  const m=park(x+.224*z,z,yaw,true);
+  box(m,0x202327,0,.345,0,1.68,.24,3.78);
+  box(m,0x333b40,0,.398,2.047,1.78,.157,.164);
+  box(m,0xc9c8bc,0,.621,2.078,.462,.172,.028);
+  box(m,0x1c2023,0,1.402,1.68,1.69,.067,.22);
+  box(m,paint,0,.611,0,1.79,.69,4.13);
+  box(m,0x223038,0,1.074,.26,1.63,.63,2.73);
+  box(m,0x28373e,0,1.103,-1.18,1.61,.094,1.06,-.63);
+  box(m,paint,0,1.426,.29,1.67,.125,2.72);
+  box(m,0x2b2d2d,0,.49,-2.085,.97,.32,.065);
+  for(const s of [-1,1]){
+   box(m,0xffedd1,.63*s,.791,-2.08,.47,.137,.048);
+   box(m,0xb53d32,.66*s,.79,2.083,.42,.19,.047);
+   box(m,paint,.94*s,1.06,-.87,.195,.14,.21);
+   for(const t of [-1.08,.26,1.57])box(m,paint,s*.821,1.14,t,.073,.53,.093);
+   for(const t of [-1.3,1.28]){
+    axle(m,black,s*.86,.307,t,.32,.167);axle(m,steel,s*.959,.307,t,.183,.028);
+    axle(m,0x343a3c,s*.98,.307,t,.073,.034)
+   }
+  }
+  bake(m)
+ }
+ hatch(54,southWall(54)+5.96,-1.68,0x345065);
+ hatch(46,southWall(46)+5.96,-1.65,0x9b352b);
+ hatch(-2.47,-4.51,-.23,0x404644);
  const van=park(-3.51,7,.21,true),pane=0x293943,paint=0xeae9e0;
  box(van,paint,0,.79,0,1.83,.93,4.49);
  box(van,pane,0,1.49,.096,1.77,.64,4.16);

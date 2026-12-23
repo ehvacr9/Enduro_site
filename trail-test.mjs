@@ -28,7 +28,7 @@ source.push(`
    const go=p.v<limit,soil=trailForces(step,p.v);
    p.throttle=approach(p.throttle,go?1:0,b.response,step);
    driveTrain(step,p.v,soil);
-   const tires=resolveTires(step,go,false,false,p.v,surfaceData[0],soil,false,false);
+   const tires=resolveTires(step,go,false,p.v,surfaceData[0],soil,false,false);
    balanceStep(step,soil,tires);
    peak=max(peak,p.v*3.6);gear=max(gear,p.gear);
    if(p.fall)break
@@ -58,6 +58,9 @@ source.push(`
  assert.equal(sectionAt(span(1,.5)),branchSoil.bambooFace);
  assert.equal(sectionAt(span(2,.6)),branchSoil.creek);
  assert.equal(sectionAt(span(31,.6)),branchSoil.road);
+ assert.equal(sectionAt(span(32,.6)),branchSoil.road);
+ const cornerAt=at(tracks[31].pins[2]),eastAt=at(span(32,0));
+ assert.ok(hypot(cornerAt.x-eastAt.x,cornerAt.z-eastAt.z)<.01&&abs(cornerAt.y-eastAt.y)<.01);
  for(const track of tracks){
   for(const point of track.list)assert.ok(sectionAt(point.s),roadNames[track.id]);
  }
@@ -128,7 +131,7 @@ source.push(`
   for(let i=0;i<240&&!p.fall;i++){
    p.v=v;
    let soil=trailForces(step,v);
-   tire=resolveTires(step,false,false,false,v,surfaceData[0],soil,false,false);
+   tire=resolveTires(step,false,false,v,surfaceData[0],soil,false,false);
    cornerStep(step,1,1,soil,tire);balanceStep(step,soil,tire)
   }
   return {slip:p.slip,fall:!!p.fall}
@@ -152,6 +155,53 @@ source.push(`
  for(let i=0;i<48;i++)extendLeg(step,true,false);
  assert.equal(p.leg,0);
  assert.ok(sample(span(2,.55),4).chatter>sample(span(31,.5),4).chatter);
+ // 低速一檔的離合器只在放開的一步傳遞起輪衝量。
+ function launch(i,s,type,held=60,body=0,stop=false){
+  setup(i,s);p.surface=type;p.weight=p.bal=body;
+  let peak=0,spin=0,pulses=0;
+  for(let j=0;j<held+168;j++){
+   const go=!stop||j<held,pull=j<held;
+   const soil=trailForces(step,p.v),speed=p.v;
+   p.throttle=approach(p.throttle,go?1:0,b.response,step);
+   clutchStep(step,pull,go,!go);
+   driveTrain(step,speed,soil);
+   if(p.pop)pulses++;
+   const tire=resolveTires(step,go,!go,speed,surfaceData[type],soil,type===2,type===1);
+   onRearWheel(step,!go,speed,tire.grip);
+   if(pull){assert.equal(p.v,0);assert.equal(p.spinSpeed,0);assert.equal(p.lift,0)}
+   peak=max(peak,p.lift/degree);spin=max(spin,p.spinLoss);
+   if(p.backTime)break
+  }
+  return [round(peak),round(100*spin),pulses]
+ }
+ for(const [i,bike] of bikes.entries()){
+  const dryLaunch=launch(i,start,0),wetLaunch=launch(i,narrow,2);
+  assert.ok(dryLaunch[0]>9&&dryLaunch[2]===1,bike.code);
+  assert.ok(wetLaunch[0]<dryLaunch[0]&&wetLaunch[1]>=dryLaunch[1],bike.code)
+ }
+ assert.equal(launch(0,start,0,9)[0],0);
+ assert.equal(launch(0,start,0,60,0,true)[0],0);
+ assert.ok(launch(0,start,0,60,-1)[0]<launch(0,start,0,60,1)[0]);
+ setup(0,start);
+ const neutral=rearShare();
+ p.weight=-1;assert.ok(rearShare()<neutral);p.weight=1;assert.ok(rearShare()>neutral);
+ p.weight=0;p.acc=3;assert.ok(rearShare()>neutral);p.acc=-3;assert.ok(rearShare()<neutral);
+ p.acc=0;p.roadPitch=.1;assert.ok(rearShare()>neutral);p.roadPitch=-.1;assert.ok(rearShare()<neutral);
+ setup(0,start);p.throttle=1;p.rpm=b.shiftAt;p.v=7;
+ for(let j=0;j<160;j++){
+  clutchStep(step,j%24<18,true,false);
+  assert.ok(!p.clutched&&!p.pop&&!p.snap)
+ }
+ p.v=0;clutchStep(step,true,true,false);assert.ok(!p.clutched);
+ clutchStep(step,false,true,false);clutchStep(step,true,true,false);assert.ok(p.clutched);
+ cancelClutch();clutchStep(step,false,true,false);assert.equal(p.pop,0);
+ setup(2,narrow);p.surface=2;p.v=3;p.throttle=1;p.rpm=b.shiftAt*.85;
+ for(let j=0;j<32;j++)resolveTires(step,true,false,p.v,surfaceData[2],trailForces(step,p.v),true,false);
+ assert.ok(p.rearSliding&&p.spinSpeed>1);
+ p.throttle=0;
+ for(let j=0;j<120;j++)resolveTires(step,false,false,p.v,surfaceData[2],trailForces(step,p.v),true,false);
+ assert.ok(!p.rearSliding&&p.spinLoss<.01);
+ console.log('Passed 16 disengaged starts, weight transfer, rear slip, clutch release and speed lockout');
  function tree(speed){
   setup(0,narrow);p.heading=0;p.v=speed;p.vz=-speed;
   forestGrid.clear();

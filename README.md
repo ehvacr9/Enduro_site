@@ -1,10 +1,12 @@
-# 光華坑林道 · Guanghua Enduro 0.0.28
+# 光華坑林道 · Guanghua Enduro 0.0.29
 
 [16 款車的喇叭考證與原廠零件圖](docs/horns.md) · [比較 21 種合成喇叭聲](https://ehvacr9.github.io/Enduro_site/horns.html)
 
 [開始騎乘](https://ehvacr9.github.io/Enduro_site/) · [官方操作指南](docs/guide.md) · [開發與部署指南](docs/maintenance.md)
 
 在瀏覽器中選擇 16 款越野與多用途機車，在車庫聽聲浪與喇叭、看避震和燈號，或先飛到路線上空看地形，再進入林道騎乘。
+
+**0.0.29**　[頂湖六街與停車場實景對照](docs/parking.md)　補上沿南牆通往入口的直路、護塊和林下板牆。儀表新增前後輪負荷及後輪滑移率。孤輪改為起步時拉離合、按 W 補油，再鬆開離合。空白鍵或 Shift 在行進中不再提供衝刺。[遊戲操作](docs/guide.md)
 
 **0.0.28**　[支線實騎對照與分段路書](docs/branches.md)　依實騎畫面調整竹林分轍、溪床圓石、鬼爪深溝和繞樹土坎。停車場北側可騎上沿牆柏油路，移除終點桁架。自由探索不計時，低速壓車自動出腳。車庫新增怠速排氣與四階段洗車。
 

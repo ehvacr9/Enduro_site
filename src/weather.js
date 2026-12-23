@@ -530,12 +530,20 @@ function modeHUD(){
   $('tiltNeedle').style.left=clamp(near)*100+'%'
  }
  const use=p.tireUse;
- $('loadMeter').classList.toggle('limit',use>.88);
+ const rear=round(100*p.rearShare),free=p.air||p.backTime>0||p.fall>0;
+ $('axles').classList.toggle('idle',free);
+ hudText('frontWeight',free?'前 —':'前 '+(100-rear)+'%');
+ hudText('rearWeight',free?'後 —':'後 '+rear+'%');
+ $('rearInk').style.transform='scaleX('+(free?.5:p.rearShare)+')';
+ $('loadMeter').classList.toggle('limit',use>.88||p.rearSliding);
  $('loadInk').style.transform='scaleX('+use+')';
- hudText('loadLabel',p.air?'騰空':p.walk.active?'蹬退':abs(p.slip)>.113?'側滑 '+round(abs(p.slip)/degree)+'°':p.spinLoss>.35&&p.v>.9?'空轉':p.braking>.34&&p.v>.05?'煞車':'輪胎負荷');
+ const clutchTip=p.throttle>.42&&p.clutchAge>=.12&&p.rpm>b.idle+.42*(b.rev-b.idle)?'放離合':'離合 · W 補油';
+ hudText('loadLabel',p.air?'騰空':p.walk.active?'蹬退':p.clutched?clutchTip:
+  p.rearSliding?'後輪滑移 '+round(100*p.spinLoss)+'%':abs(p.slip)>.113?'側滑 '+round(abs(p.slip)/degree)+'°':
+  p.braking>.34&&p.v>.05?'煞車':'輪胎負荷');
  $('soilLab').hidden=!(wx.mire||p.depth>.01);
  if(!$('soilLab').hidden){
-  $('soilLab').textContent=p.depth>.01?'涉水 '+round(p.depth*100)+' cm　抓地 '+round(p.traction*100)+'%':'沾泥 '+round(record.coat*100)+'%　打滑 '+round(p.spinLoss*100)+'%'
+  $('soilLab').textContent=p.depth>.01?'涉水 '+round(p.depth*100)+' cm　抓地 '+round(p.traction*100)+'%':'沾泥 '+round(record.coat*100)+'%　抓地 '+round(p.traction*100)+'%'
  }
 }
 function lightToggle(){beamOn=!beamOn;weatherUI();tell(beamOn?'車燈開啟':'車燈關閉',.96)}

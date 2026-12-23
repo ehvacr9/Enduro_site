@@ -92,13 +92,17 @@ function terrainTileBuilder(){
     if(area){
      c.lerp(lot,area*.91).lerp(shoulder,area*smooth(1.6,4.6,d)*.87);
      canopy=mix(canopy,.65+.14*cos(.72*z+.6*x),area);
+     c.lerp(asphalt,.35*area*(1-smooth(.6,2.1,d))*(1-smooth(9,21,z)));
      light*=1+area*(.07*sin(x*3+z)*cos(2*z)-.06)
     }
    }
-   if(id===31&&dist<5){
+   if(panelOpening(x,z))c.lerp(lot,(1-smooth(.61,1.13,abs(x-2.55)))*smooth(14,18,z)*(1-smooth(26,29,z)));
+   if(id>=31&&dist<5){
     const shoulder=1-smooth(roadWidth-.3,roadWidth+.25,dist+.07*sin(2*x+z));
-    const paved=smooth(tracks[31].pins[2]-1,tracks[31].pins[2]+1,s);
-    c.lerp(lot,shoulder).lerp(asphalt,shoulder*paved);
+    const paved=id===32?1:smooth(tracks[31].pins[2]-2.6,tracks[31].pins[2]-.8,s);
+    const apron=id===31?1-smooth(-15,-11.5,z):0;
+    c.lerp(lot,shoulder).lerp(asphalt,shoulder*(paved+.31*apron*(1-paved)));
+    light*=1+.69*apron*shoulder*(1-paved);
     light*=1-.09*paved*shoulder*(1-smooth(.12,.59,abs(dist-1.03)));
    }
    shade[index]=round(canopy*255);
@@ -297,6 +301,8 @@ function softMesh(batch){
  for(let j=0;j<a.count;j++)flex[j]=round(255*clamp((a.getY(j)-getHeight(a.getX(j),a.getZ(j)))/1.35));
  g.setAttribute('bladeFlex',new T.BufferAttribute(flex,1,true));o.receiveShadow=true;o.castShadow=true
 }
+// 白色板牆之間的入口接回林地。清除會擋住開口的隨機樹幹和林下植被。
+function panelOpening(x,z){return x>.4&&x<4.84&&z>14&&z<29}
 function foliageFloor(i,j){
  // 林道之外仍可騎乘。為遠處林冠建樹幹，保留林下通行空間。
  {
@@ -307,6 +313,7 @@ function foliageFloor(i,j){
     const q=nearest(x,z,true);
     if(glassLane(q.s)>.01&&q.d>0&&q.dist<22)continue
    }
+   if(x>-2&&x<89&&z<-22||panelOpening(x,z))continue;
    if(D[round((x-X0)*2)+round((z-Z0)*2)*N]<10.2||rand()<.24||towerPad(x,z)>.14)continue;
    let y=getHeight(x,z),h=range(5.7,10),a=[x,y-.6,z],b=[x+range(-.7,.7),y+h,z+range(-.65,.65)],r=range(.18,.38);
    far.log(a,b,r,.096,0x594332,6);trunk(a,b,r,.096);
@@ -542,7 +549,7 @@ function forest(A,B){
   for(let s=A;s<B;s+=range(2.5,5.25)){
    if(s<start+30||!roadID(s)&&s>finish-24||leafSlope(s)>.77)continue;
    let [x,y,z]=xyz(s,side*range(4.6,9.5));
-   if(glassLane(s)>.06&&side===1||!clearRoad(x,z,3.14)||towerPad(x,z)>.12)continue;
+   if(panelOpening(x,z)||glassLane(s)>.06&&side===1||!clearRoad(x,z,3.14)||towerPad(x,z)>.12)continue;
    let h=range(1.2,2.9),dx=range(-.46,.46),dz=range(-.46,.46);
    let a=[x,y-.56,z],b=[x+dx,y+h*.79,z+dz];
    forest.log(a,b,.071,.042,0x65533d,4);trunk(a,b,.071,.042,1);
@@ -607,7 +614,7 @@ function forest(A,B){
    let w=width(s),cover=trailCover(s),open=(s>after(1,.48)&&s<after(1,.58))||s>after(2,.27)&&s<after(2,.345);
    for(let m=0;m<(rand()<.50?2:1);m++){
     let d=w+range(1.14,3.43)+m*range(2.8,4.06),[x,y,z]=xyz(s,d*side);
-    if(glassLane(s)>.06&&side===1||towerPad(x,z)>.13||!clearRoad(x,z,1.05)||open||!road&&m===0&&(s<start+5||s>finish-10))continue;
+    if(panelOpening(x,z)||glassLane(s)>.06&&side===1||towerPad(x,z)>.13||!clearRoad(x,z,1.05)||open||!road&&m===0&&(s<start+5||s>finish-10))continue;
     let cane=(road===12&&s<span(12,.24)||road===11&&s>span(11,.85)||!road&&abs(s-marks[54])<22)?.76:road===1||road===7?.41:!road&&s>pin.join&&s<pin.south?.18:!road&&segment(s)===5?.13:.025;
     if(!m&&rand()<cane)bamboo(x,y,z);
     else if(rand()<cover*.32)saplings(x,y,z,range(5.7,8.4));
@@ -618,7 +625,7 @@ function forest(A,B){
    let cover=trailCover(s),dry=leafSlope(s),cut=cutStrength(s),bed=cover*(.71+.17*sin(.29*s+side)+.12*cos(.68*s-2*side));
    let isFern=bed>.34&&rand()<.97*bed,shoulder=isFern?range(.21,.97):range(.05,1.53);
    let d=(width(s)+shoulder)*side,p=xyz(s,d),open=(s>after(1,.48)&&s<after(1,.58))||s>after(2,.27)&&s<after(2,.345);
-   if(glassLane(s)>.25&&side===1||towerPad(p[0],p[2])>.15||!clearRoad(p[0],p[2],.02))continue;
+   if(panelOpening(p[0],p[2])||glassLane(s)>.25&&side===1||towerPad(p[0],p[2])>.15||!clearRoad(p[0],p[2],.02))continue;
    if(rand()<.14+.27*cut)small.rock(p,range(.13,.54),range(.09,.32),.37,pick([0x756a56,0x615748,0x998368,0x7a6956]));
    if(isFern){
     let h=range(.74,1.24)*(.8+.35*bed),v=at(s);
@@ -631,7 +638,7 @@ function forest(A,B){
    }
    if(rand()<.32+.31*bed-.26*dry){
     let q=xyz(s,d+side*range(1.02,1.7));
-    if(clearRoad(q[0],q[2],.81)&&towerPad(q[0],q[2])<.14)bush(...q,range(.77,1.42))
+    if(!panelOpening(q[0],q[2])&&clearRoad(q[0],q[2],.81)&&towerPad(q[0],q[2])<.14)bush(...q,range(.77,1.42))
    }
    // 短草斷續生長，裸土與落葉之間留空。保留原本每株的六次取樣。
    const fringe=.5+.28*sin(s*.69+side)+.22*cos(s*.31-side);
@@ -672,11 +679,6 @@ function furniture(){
  function orient(s,d){
   let p=at(s),g=group(posts,...xyz(s,d));g.rotation.y=-p.heading;sections.push(g);return g
  }
- function cone(s,d){
-  let g=orient(s,d);box(g,0x2e2921,0,.039,0,.42,.077,.42);
-  for(let i=0;i<4;i++)rod(g,i===2?white:0xfb5415,[0,.068+i*.139,0],[0,.207+i*.139,0],.177-i*.038,.139-i*.038,8);
-  bake(g)
- }
  function board(s,d,text,dir=0){
   let g=orient(s,d);
   box(g,0x594434,0,.79,0,.112,1.88,.12);
@@ -686,9 +688,6 @@ function furniture(){
   g.rotation.y+=dir;bake(g)
  }
  parkingArea();
- for(let s of [start+21])
-  for(let sign of [-1,1])cone(s,sign*min(3.5,width(s)-.23));
- board(start+21,2.45,'林道入口  ↑',-.15);
  board(gates[1]-7.2,width(gates[1]-7.2)+.58,'右線 XC  →',-.18);
  board(gates[3]+12,-width(gates[3]+12)-.28,'陡坡慢行');
  board(gates[4]-31,-width(gates[4]-31)-.27,'保線路上坡');
@@ -710,7 +709,8 @@ function furniture(){
   previous=g.position;bake(g)
  }
  // 依 OSM 鐵塔位置串接線段。塔腳就地貼坡，避開可騎行路寬。
- for(const [index,[x,z]] of towerXY.entries()){
+ // 入口圍牆後的鋼塔為街景定位參考，獨立於林道上方的輸電線索引。
+ for(const [index,[x,z]] of [...towerXY,[9,-34],[49,-37]].entries()){
   const baseH=getHeight(x,z),steelwork=new Batch(),height=24+(index%4)*1.56;
   if(!clearRoad(x,z,2.7))continue;
   let previousRing;
@@ -744,20 +744,6 @@ function furniture(){
     net.log(start.toArray(),v.toArray(),.028,.028,0x383a33,3);start=v}
   }
   const aerialWire=net.finish();if(aerialWire)aerialWire.userData.mast=true
- }
- // 林口兩側打開的鐵門，細目網片、斜撐和風化鉸鏈
- for(let sign of [-1,1]){
-  let s=start+23.1,d=sign*(width(s)+.48),gate=orient(s,d),x=sign*.49;
-  const post=xyz(s,d);
-  const shade=0x777464;
-  rod(gate,0x665444,[0,-.3,0],[0,1.97,0],.103,.097);
-  trunk(post,[post[0],post[1]+1.97,post[2]],.105,.097);
-  const panel=group(gate);panel.rotation.y=-sign*.18;
-  for(let h of [.2,.95,1.72])box(panel,shade,0,h,-.97,.064,.062,1.94);
-  for(let i=0;i<=12;i++)box(panel,i===12?0x58473a:shade,0,.96,-1.94*i/12,.036,1.53,i%6===0?.08:.019);
-  rod(panel,0x654d39,[0,.21,0],[0,1.72,-1.94],.04,.04);
-  for(let h of [.32,1.54])box(gate,0x835437,0,h,0,.26,.16,.262);
-  bake(gate)
  }
  wire.finish();
  for(let s=start+37;s<finish-14;s+=13){

@@ -59,7 +59,7 @@ async function buildAllRegions(){
   for(const track of tracks)for(let s=track.from;s<track.to;s+=34){
    const end=min(track.to,s+34);
    regionSeed();
-   if(track.id!==31){ground(s,end);forest(s,end)}
+   if(track.id<31){ground(s,end);forest(s,end)}
    builtRegions++;
    if(performance.now()-lastPaint>72)await progress('建立全線車轍與植被')
   }

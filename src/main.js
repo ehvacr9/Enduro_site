@@ -5,7 +5,7 @@ function hudText(id,value){
 }
 function hud(t){
  if(!plan.free)hudText('clock',format(elapsed));
- if(notice>0){notice-=t;if(notice<=0)$('toast').hidden=true}
+ if(notice>0){notice=p.clutched?0:notice-t;if(notice<=0)$('toast').hidden=true}
  if(!atlasState.open&&mode==='ride')updateMini(performance.now());
  const reading=dialSample();
  hudText('km',reading.km);hudText('gear',reading.gear);
@@ -34,7 +34,7 @@ function hud(t){
   warnLog();
   if(notice<=0&&p.risk>.34&&!p.fall)tell('車身失穩　收油、回正',.72)
  }
- const guide=helmetActive()?'<kbd>S</kbd> 煞車／蹬退　壓車自動出腳':innerWidth<741||innerHeight<=540?'<kbd>S</kbd> 煞車／蹬退　<kbd>R</kbd> 救援':started?'<kbd>A D</kbd> 轉向　<kbd>S</kbd> 煞車／蹬退　壓車自動出腳　<kbd>Space</kbd> 抬輪　<kbd>R</kbd> 救援':'<kbd>W</kbd> 起步　<kbd>A D</kbd> 轉向　<kbd>S</kbd> 煞車／蹬退';
+ const guide=p.clutched?'<kbd>W</kbd> 補油　鬆開離合起步':helmetActive()?'<kbd>S</kbd> 煞車／蹬退　<kbd>Space</kbd> 起步離合　壓車自動出腳':innerWidth<741||innerHeight<=540?'<kbd>S</kbd> 煞車／蹬退　<kbd>R</kbd> 救援':started?'<kbd>A D</kbd> 轉向　<kbd>S</kbd> 煞車／蹬退　壓車自動出腳　<kbd>Space</kbd> 起步離合　<kbd>R</kbd> 救援':'<kbd>W</kbd> 起步　<kbd>A D</kbd> 轉向　<kbd>S</kbd> 煞車／蹬退';
  if(guide!==guideMarkup){$('guide').innerHTML=guide;guideMarkup=guide}
 
 }
@@ -58,7 +58,7 @@ function readSteering(at){
   if(e.down)keys[e.code]=true;else delete keys[e.code]
  }
 }
-function clearKeys(){p.signalKey=null;stopHorn();heldAt.clear();steeringEvents.length=0;for(let k in keys)delete keys[k]}
+function clearKeys(){cancelClutch();p.wasUp=false;p.signalKey=null;stopHorn();heldAt.clear();steeringEvents.length=0;for(let k in keys)delete keys[k]}
 // 從起跑到完騎使用同一份設定，包含尚未催油、暫停與救援期間。
 let runConfig=null;
 let countNumber=0,nextBeat=0;

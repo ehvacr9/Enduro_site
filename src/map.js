@@ -258,10 +258,15 @@ function parkingInk(g,s){
  g.save();
  g.fillStyle='#997b54aa';g.beginPath();g.ellipse(2,1,8.6,17,.18,0,TAU);g.fill();
  g.beginPath();
- for(const q of tracks[31].list)if(q.s>=tracks[31].pins[2])g.lineTo(q.x,q.z);
+ const west=tracks[31];
+ for(let i=west.list.length-1;i>=0&&west.list[i].s>=west.pins[2];i--){
+  const q=west.list[i];g.lineTo(q.x,q.z)
+ }
+ for(const q of tracks[32].list)g.lineTo(q.x,q.z);
  g.strokeStyle='#838c95';g.lineWidth=width(span(31,.55))*2;g.stroke();
  g.strokeStyle='#ffda91';g.lineWidth=max(.4,1.2/s);
- g.beginPath();g.moveTo(-2,-82);g.lineTo(-2,-22);g.lineTo(25,-22);g.stroke();
+ g.beginPath();g.moveTo(-2,-82);g.lineTo(-2,-22);g.lineTo(44,-22);g.lineTo(59,-20.5);g.lineTo(74,-17.6);g.lineTo(86,-16.5);g.stroke();
+ g.beginPath();g.moveTo(-1.2,24);g.lineTo(1.3,24);g.moveTo(3.8,24);g.lineTo(7,24);g.stroke();
  g.restore()
 }
 function drawRoads(g,f,mini=false){

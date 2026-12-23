@@ -19,7 +19,7 @@ function puddle(s,d){
  return 0
 }
 function treadAt(s,d){
- let deviation=roadID(s)===31?1:grooveDistance(s,d);
+ let deviation=roadID(s)>=31?1:grooveDistance(s,d);
  let key=floor(s*2)*32+clamp(round(d*4)+16,0,31);
  let pressed=treadMemory.get(key)||0;
  let track=(1-smooth(.028,.294,deviation))*(.74+.16*cos(2.1*s)+.18*cutStrength(s));
@@ -33,8 +33,9 @@ function trailForces(h,v){
  let type=p.surface,soft=type===2;
  let waterDepth=soft?puddle(p.s,p.d):0,sub=waterDepth/.293;
  let rut=treadAt(p.s,p.d),muddy=type===0&&((!roadID(p.s)&&segment(p.s)===5)||roadID(p.s)===1);
- let mud=wx.mire*(muddy?1:type===1?.38:type===2?1:.74);
- let wetDrag=wx.film*dirtCurve[type]+mud*.092+sub*.15+rut.depth*.93;
+ const asphalt=type===0&&sectionAt(p.s)===branchSoil.road;
+ let mud=asphalt?0:wx.mire*(muddy?1:type===1?.38:type===2?1:.74);
+ let wetDrag=wx.film*(asphalt?.095:dirtCurve[type])+mud*.092+sub*.15+rut.depth*.93;
  // 窄轍的連續起伏使輪胎卸載並消耗動能。損失隨速度平方增加，寬闊硬地仍可拉高檔位。
  const narrow=1-smooth(1.12,2.24,width(p.s));
  const sector=type<3?sectionAt(p.s):null;
@@ -51,10 +52,10 @@ function trailForces(h,v){
  const chatter=rough*v*v*(.012+(.051+.079*(sector?.roughness||0))*bounce);
  let traction=clamp(1-wetDrag-loose-.23*rough*bounce,.36,1);
  let slide=clamp(.50*wetDrag+.087*wx.rain+.127*sub+.68*loose);
- let viscous=dragCurve[type]*wx.mire+sub*(.21+.35*wx.level)+rut.depth*1.37+.43*loose;
+ let viscous=(asphalt?0:dragCurve[type])*wx.mire+sub*(.21+.35*wx.level)+rut.depth*1.37+.43*loose;
  p.depth=waterDepth;p.rut=rut.depth;p.traction=traction;
  if(v>.52&&!p.air){
-  if(wx.mire>.01&&type<3&&roadID(p.s)!==31){
+  if(wx.mire>.01&&type<3&&roadID(p.s)<31){
    let press=clamp(rut.pressed+h*v*(.64+.37*p.spinLoss)*wx.mire);
    treadMemory.set(rut.key,press);
   }
@@ -69,22 +70,25 @@ const degree=PI/180;
 function ceilingAngle(){
  return (73-clamp(p.roadPitch/degree,-16,22)*.44-3.5*max(p.shiftBody,0))*degree
 }
-function onRearWheel(h,up,brake,v){
+function onRearWheel(h,brake,v,grip){
  // 由後軸起算的角速度。抬輪動作只給起始衝量，之後由驅動、重心、阻尼與重力共同決定。
  p.shiftBody=approach(p.shiftBody,p.bal,8.7,h);
  let pull=b.pull*(.893+.127*engineNm(b,p.rpm)/b.peakNm);
  let inertia=clamp((b.mass/139)**.29*(b.base/1.45),.856,1.27);
- let launch=p.v>1.15&&!p.air&&!p.stun&&!brake&&(up||p.burst>.075);
- if(launch&&!p.activeLift&&!p.liftCool){
+ // 接合衝量由後輪承受。低抓地、斜壓、過度前傾只會消耗轉速或產生滑移。
+ const transfer=clamp(grip*(1-.64*p.spinLoss)*(.74+.52*p.rearShare),0,1);
+ const impulse=p.pop*transfer*pull*(1+.32*p.shiftBody)/inertia;
+ p.pop=0;
+ if(impulse>.43&&!p.activeLift&&abs(p.lean)<.2&&abs(p.steer)<.32&&!p.air&&!brake){
   p.activeLift=true;
-  p.pitchRate=(1.47+.68*p.throttle+.38*p.shiftBody)*pull*sqrt(p.traction)/inertia;
+  p.pitchRate=clamp(3.02*impulse,0,3.55);
   p.runDist=p.runTime=0
  }
  if(!p.activeLift)return;
  let gas=p.throttle*(p.shift>0?.63:1);
- let load=clamp(.66+.34*p.traction-.09*p.spinLoss,.70,1);
- let moving=smooth(.75,4.05,p.v),rearTorque=gas*moving*pull*load;
- let liftTorque=10.41*rearTorque+(up?.65:0)*moving+p.shiftBody*5.75*max(.52,moving);
+ let load=clamp(.35+.65*grip-.5*p.spinLoss,.12,1);
+ let moving=smooth(.15,2.8,p.v),rearTorque=gas*moving*pull*load*(1-smooth(.75,1,p.rpm/b.rev))*(1-smooth(1,3,p.gear));
+ let liftTorque=10.41*rearTorque+p.shiftBody*5.75*moving;
  let gravity=2.62+10.05*p.lift+3.4*(1-moving)-clamp(p.roadPitch*2.2,-.81,.65);
  let pastBalance=smooth(.94,1.35,p.lift)*2.36;
  let damp=4.46*sqrt(inertia)*p.pitchRate;
@@ -98,7 +102,7 @@ function onRearWheel(h,up,brake,v){
  }
  if(p.lift>ceilingAngle()){
   p.backTime=1.31;p.turnOver=p.lift;p.activeLift=false;p.throttle=0;
-  p.kick=.51;p.burst=-1;p.slip=0;p.v*=.35;record.loops++;
+  p.kick=.51;cancelClutch();p.slip=0;p.v*=.35;record.loops++;
   hit('wood',.86);tell('向後翻車　正在返回路線',1.37);camReset=true;return
  }
  if(p.lift<=0){
@@ -174,7 +178,7 @@ const rockBeds=[
 function scatterTrailObstacles(zones,layout){
  for(const track of tracks){
   // 主線、沿牆路和鬼爪 XC 合流後保留人工配置的障礙。
-  if(!track.id||track.id===31||(track.id>=9&&track.id<=15))continue;
+  if(!track.id||track.id>=31||(track.id>=9&&track.id<=15))continue;
   let i=0;
   for(let s=track.from+31;s<track.to-19;s+=42+29*(.5+.5*sin(s*4.31))){
    const w=width(s);
@@ -281,7 +285,7 @@ function warnLog(){
   let gap=(o.s-p.s)*dir;
   if(gap<3||gap>clamp(abs(p.v)*2.2,12,32)||o.type!==2||o===p.warned)continue;
   p.warned=o;p.logCue=2.3;
-  tell('粗倒木　'+(o.sign*dir>0?'靠左繞行':'靠右繞行')+' 或補油抬輪',2.3);break
+  tell('粗倒木　'+(o.sign*dir>0?'靠左繞行':'靠右繞行')+'，提早減速',2.3);break
  }
 }
 
