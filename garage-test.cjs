@@ -32,6 +32,16 @@ function garageChecks(){
     check([spec.front,spec.rear,spec.frontBasis,spec.rearBasis,'前避震　'+b.fTravel+' mm','後避震　'+b.rTravel+' mm'].every(s=>report.includes(s)),'suspension report');
     check(spec.refs.every(([label,url])=>report.includes(label)&&report.includes(url.replaceAll('&','&amp;'))),'source links');
     check(report.includes('模型管徑')===!!spec.tubeEstimated,'estimated diameter');
+    const tune=suspensionTuning[b.code];
+    check(report.includes(tune.settings)&&report.includes(tune.feel),'damping report');
+    check([...tune.refs,...tune.videos].every(([,url])=>report.includes(url.replaceAll('&','&amp;'))),'damping sources');
+    for(const front of [true,false]){
+     const sample=t=>demoCompression(b,front,t/suspensionDuration);
+     check(sample(0)===0&&sample(2.6)===0&&sample(5.2)===0,'repeatable rest');
+     check(sample(.8)>.01&&sample(3.4)===0&&sample(3.8)>.01,'slow and fast presses');
+     const peak=sample(1.3);
+     check(peak>sample(1.85)&&sample(1.3)===peak,'rebound and replay')
+    }
     for(const k of [2,3,4]){
      const marker=demo.marks[k],dir=k===2?-1:1;
      animateShifter(m,demo,marker);checkView();
@@ -137,12 +147,17 @@ function garageChecks(){
   }
   await page.waitForFunction(()=>previewState().preview<0);
   assert.equal((await state()).angle,0);
-  await page.click('#dynoButton');await page.click('#mountDetail summary');
+  await page.click('#dynoButton');await page.click('#mountDetail > summary');
   assert.ok(await page.isVisible('.suspensionPair'));
   assert.match(await page.innerText('.suspensionPair'),/Showa Pro-Link/);
+  await page.click('#dampingDetail summary');
+  assert.ok(await page.isVisible('#dampingDetail table'));
+  assert.match(await page.innerText('#dampingDetail'),/單側一支/);
   await page.click('#reportNext');
+  assert.ok(await page.isVisible('#dampingDetail table'));
+  assert.match(await page.innerText('#dampingDetail'),/Keefer/);
   assert.match(await page.innerText('.suspensionPair'),/KYB SSS/);
-  await page.click('#reportPrev');await page.click('#mountDetail summary');
+  await page.click('#reportPrev');await page.click('#mountDetail > summary');
   await page.click('#listen3');
   await page.waitForFunction(()=>previewState().gear===2);
   await page.keyboard.press('ArrowRight');

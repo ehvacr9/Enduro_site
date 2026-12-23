@@ -122,7 +122,7 @@ function specSheet(){
  $('reportPrev').onclick=()=>reportBike(-1);$('reportNext').onclick=()=>reportBike(1)
 }
 function reportBike(direction){
- const expanded=['gearDetail','mountDetail'].filter(id=>$(id).open);
+ const expanded=['gearDetail','mountDetail','dampingDetail'].filter(id=>$(id).open);
  const dialog=document.querySelector('#modal .dialog'),scroll=dialog.scrollTop;
  choose(selected+direction);specSheet();
  for(const id of expanded)$(id).open=true;
@@ -136,15 +136,28 @@ function wheelPanel(i){
  const links=wheelSources[i].map((url,j)=>'<a href="'+url.replaceAll('&','&amp;')+'" target="_blank" rel="noopener noreferrer">'+['規格資料','零件與規格','外觀參考','傳動資料'][j]+' ↗</a>').join('');
  return '<details id="wheelDetail"><summary>輪組、煞車與終傳</summary><p>'+desc+'</p><p>前胎　'+k.ft+'　／　後胎　'+k.rt+'<br>'+(bikes[i].drum?'煞車　前後機械鼓煞':'碟盤　前 '+k.fd+(gs?' × 2':'')+'　／　後 '+k.rd+' mm')+'<br>'+ (gs?'軸傳動　32 : 11　｜　2.91 倍':k.chain+' 鏈條・'+k.links+' 目　前 '+k.n+' 齒　／　後 '+k.N+' 齒')+'</p><div class="testLinks">'+links+'</div><small>表列為模型設定。胎紋、鋼絲編法、鏈節數與配色按照片和車架比例調整，參考車的年式與市場版本可能不同。</small></details>'
 }
+function dampingPanel(bike,tune){
+ const row=(label,axis,a)=>'<tr><th scope="row">'+label+'</th>'+
+  [axis.k,a.low,a.high,a.rebound].map(n=>'<td>'+n.toFixed(2)+'</td>').join('')+'</tr>';
+ const links=items=>items.map(([label,url])=>'<a href="'+url.replaceAll('&','&amp;')+'" target="_blank" rel="noopener noreferrer">'+label+' ↗</a>').join('');
+ return '<details id="dampingDetail"><summary>彈簧與阻尼 · 實車試騎</summary>'+
+  '<p>'+tune.settings+'</p><div class="testLinks">'+links(tune.refs)+'</div>'+
+  '<table><caption>遊戲相對倍率</caption><thead><tr><th>位置</th><th>支撐</th><th>低速壓縮</th><th>高速壓縮</th><th>回彈</th></tr></thead>'+
+  '<tbody>'+row('前',bike.frontAxis,tune.front)+row('後',bike.rearAxis,tune.rear)+'</tbody></table>'+
+  '<small>低速、高速指避震器作動速度。倍率為遊戲推估，旋鈕格數只供參照。部分影片含不同年式或改裝設定。</small>'+
+  '<div class="testLinks">'+links(tune.videos.map(([name,url])=>['▶ '+name,url]))+'</div></details>'
+}
 function suspensionPanel(bike){
- const spec=suspensionSpecs[bike.code];
+ const spec=suspensionSpecs[bike.code],tune=suspensionTuning[bike.code];
  const tube=(spec.tubeEstimated?'模型管徑':spec.kind==='tele'?'導管':'內管')+' '+spec.tube+' mm';
- const axis=(label,mm,basis,description)=>'<div><strong>'+label+'　'+mm+' mm</strong><span>'+basis+'</span>'+description+'</div>';
+ const spring=a=>a.rate?'參考簧率 '+a.rate+(a.second?' → '+a.second:'')+' N/mm':'簧率未核實・採遊戲估值';
+ const axis=(label,mm,basis,description,a)=>'<div><strong>'+label+'　'+mm+' mm</strong><span>'+basis+'</span>'+description+'<small>'+spring(a)+'</small></div>';
  const links=spec.refs.map(([title,url])=>'<a href="'+url.replaceAll('&','&amp;')+'" target="_blank" rel="noopener noreferrer">'+title+' ↗</a>');
  return '<div class="suspensionPair">'+
-  axis('前避震',bike.fTravel,spec.frontBasis,spec.front+'・'+tube)+
-  axis('後避震',bike.rTravel,spec.rearBasis,spec.rear)+
-  '</div><p>'+spec.note+'</p><div class="testLinks">'+links.join('')+'</div>'
+  axis('前避震',bike.fTravel,spec.frontBasis,spec.front+'・'+tube,tune.front)+
+  axis('後避震',bike.rTravel,spec.rearBasis,spec.rear,tune.rear)+
+  '</div><p>'+tune.feel+'</p>'+dampingPanel(bike,tune)+
+  '<p>'+spec.note+'</p><div class="testLinks">'+links.join('')+'</div>'
 }
 function mountPanel(i){
  const info=[
@@ -168,5 +181,5 @@ function mountPanel(i){
  const names=i===10?['後避震總成','側柱零件','車主實拍','踏板零件']:['懸吊規格','避震參考','左側零件','腳控參考','延伸資料'];
  const sources=suspensionSpecs[bikes[i].code].refs;
  const links=hardwareRefs[i].map((url,j)=>sources.some(([,ref])=>ref===url)?'':'<a href="'+url.replaceAll('&','&amp;')+'" target="_blank" rel="noopener noreferrer">'+names[j]+' ↗</a>').join('');
- return '<details id="mountDetail"><summary>前後避震、腳控與駐車架</summary>'+suspensionPanel(bikes[i])+'<small>車模與腳控</small><p>'+info+([1,11].includes(i)?' 競賽車使用可拆式後輪軸三角架。':'')+'</p><div class="testLinks">'+links+'</div><small>展示與騎乘共用活動軸。彈簧硬度、阻尼與展示壓縮量依遊戲調校。支點、踏桿與配色依照片和模型比例調整，部分參考車的年式或配備不同。</small></details>'
+ return '<details id="mountDetail"><summary>前後避震、腳控與駐車架</summary>'+suspensionPanel(bikes[i])+'<small>車模與腳控</small><p>'+info+([1,11].includes(i)?' 競賽車使用可拆式後輪軸三角架。':'')+'</p><div class="testLinks">'+links+'</div><small>展示與騎乘共用活動軸。可查的簧率取自手冊或車系資料。輪端支撐、阻尼與展示壓縮量依遊戲調校。支點、踏桿與配色依照片和模型比例調整，部分參考車的年式或配備不同。</small></details>'
 }

@@ -10,7 +10,11 @@
 
 在 `src/data/bikes.js` 維護行程 `fTravel`、`rTravel`（毫米）。`src/data/suspension.js` 依車型代碼記錄前叉形式、管徑、前後結構和來源。`tubeEstimated` 標記參照油封內徑推定的模型管徑。變更資料時同步更新[逐車考證](suspension.md)。
 
-`physics.js` 的 `compressionLimit` 接收公尺數值，供騎乘與車庫共用。展示依 `kF/kR` 與 `dF/dR` 調整壓縮量及回彈速度。這些係數是遊戲參數。執行 `node check.mjs` 核對代碼與資料，建置後以 `node garage-test.cjs` 檢查各車前叉、後連桿、規格連結、切換回位，以及 1600 與 1601 像素的提示顯示條件。
+`src/data/damping.js` 記錄參考簧率、遊戲阻尼倍率、來源與影片。`src/suspension.js` 先以 `suspensionAxis` 計算輪端支撐及阻尼參數。`physics.js` 與 `showcase.js` 共用 `advanceSuspension`。車庫在第一次展示時預先計算兩種施力的反應，暫停與續播只需依時間取樣。
+
+- `node check.mjs` 核對 16 個車型代碼、兩端資料、阻尼方向及行程限制。
+- `node suspension-test.mjs` 以平地測試煞車、加速、離地、落地及回穩，也會核對[模擬對照表](damping.md#遊戲內的比較實驗)和來源連結。調整簧率、質量或阻尼後，一併更新實驗數據。
+- 建置後以 `node garage-test.cjs` 檢查前叉、後連桿、兩次按壓、規格連結、切換回位，以及 1600 與 1601 像素的操作提示。
 
 ## 喇叭回歸測試
 
@@ -31,7 +35,7 @@
 | 畫面結構、樣式 | src/index.html、src/styles.css | 保留程式依賴的元素 ID，檢查窄螢幕 |
 | 入口、場景及共用狀態 | src/boot.js、core.js、state.js、loading.js、main.js | 啟動、切換場景、快捷鍵與更新迴圈 |
 | 車款、齒比及扭力 | src/data/bikes.js、src/powertrain.js | 車庫圖表、轉速、換檔與實際騎乘 |
-| 前後避震資料 | src/data/suspension.js、src/data/bikes.js | 前叉、輪軸、座艙上蓋、展示壓縮量及規格來源 |
+| 前後避震資料 | src/data/suspension.js、src/data/damping.js、src/suspension.js、src/data/bikes.js | 前叉、輪軸、座艙上蓋、展示壓縮量及規格來源 |
 | 車身、車輪、避震與儀表 | src/model/ | 部件動畫、第一人稱及車庫全車展示 |
 | 車庫與規格表 | src/garage.js、src/showcase.js、src/specs.js | 切換車款、試聽、避震與燈號展示及規格視窗 |
 | 聲音 | src/data/voices.js、src/audio.js、src/data/horns.js、src/horn.js | 使用相同車款代號，檢查怠速與加速 |

@@ -3,9 +3,9 @@ import {readFileSync} from 'node:fs';
 import {runInNewContext} from 'node:vm';
 
 const read = name => readFileSync('src/'+name+'.js','utf8');
-const {bikes,groups,calibrations,suspensionSpecs,voices,topo,powerLines,towerXY,hornProfile,hornProfiles} = runInNewContext(
-  ['data/bikes','data/suspension','data/voices','data/terrain','data/horns'].map(read).join('\n') +
-  '\n;({bikes,groups,calibrations,suspensionSpecs,voices,topo,powerLines,towerXY,hornProfile,hornProfiles})'
+const {bikes,groups,calibrations,suspensionSpecs,suspensionTuning,advanceSuspension,dampingForce,springDeflection,voices,topo,powerLines,towerXY,hornProfile,hornProfiles} = runInNewContext(
+  ['math','data/bikes','data/suspension','data/damping','suspension','powertrain','data/voices','data/terrain','data/horns'].map(read).join('\n') +
+  '\n;({bikes,groups,calibrations,suspensionSpecs,suspensionTuning,advanceSuspension,dampingForce,springDeflection,voices,topo,powerLines,towerXY,hornProfile,hornProfiles})'
 );
 assert.ok(powerLines.length && towerXY.length);
 assert.equal(topo.cm.length,topo.n*topo.m);
@@ -18,14 +18,49 @@ assert.deepEqual([...codes].sort(),Object.keys(suspensionSpecs).sort());
 assert.equal(suspensionSpecs['150'].rearBasis,'原廠後軸行程');
 assert.equal(suspensionSpecs.VR.frontBasis,'遊戲估值');
 assert.equal(suspensionSpecs.VR.rearBasis,'遊戲估值');
-for(const {code,fTravel,rTravel,kF,kR,dF,dR} of calibrations){
+assert.deepEqual([...codes].sort(),Object.keys(suspensionTuning).sort());
+for(const {code,fTravel,rTravel,frontAxis,rearAxis} of bikes){
  const s=suspensionSpecs[code];
- assert.ok([fTravel,rTravel,kF,kR,dF,dR].every(n=>Number.isFinite(n)&&n>0),code);
+ const tune=suspensionTuning[code];
+ assert.ok(tune.settings&&tune.feel&&tune.refs.length&&tune.videos.length,code);
+ for(const [label,url] of tune.refs)assert.ok(label&&new URL(url).protocol==='https:',code);
+ for(const [label,url] of tune.videos)assert.ok(label&&/^https:\/\/www\.youtube\.com\/watch\?v=[\w-]{11}(&t=\d+s)?$/.test(url),code);
+ for(const axis of [frontAxis,rearAxis]){
+  const data=axis.front?tune.front:tune.rear;
+  assert.notEqual(!!data.rate,!!data.support,code);
+  assert.ok([fTravel,rTravel,data.rate??data.support,axis.k,axis.stiff,axis.low,axis.high,axis.rebound].every(n=>Number.isFinite(n)&&n>0),code);
+  if(data.rate&&!axis.front)assert.ok(data.motionRatio>0&&data.motionRatio<1,code);
+  if(data.second)assert.ok(data.second>data.rate&&data.transition>0&&data.transition<1,code);
+  assert.equal(dampingForce(axis,-.5),-.5*axis.rebound);
+  assert.equal(dampingForce(axis,.1),.1*axis.low);
+  assert.ok(Math.abs(dampingForce(axis,.5)-(.24*axis.low+.26*axis.high))<1e-8,code);
+  assert.equal(springDeflection(axis,0),0);
+  assert.ok(springDeflection(axis,axis.limit)>axis.limit,code);
+  // 從靜止到連續落差，再卸載。檢查方向、觸底、伸張極限和回穩。
+  const state={cf:0,cr:0,vf:0,vr:0,kick:0};
+  const run=target=>{
+   advanceSuspension(state,axis,target,1/120);
+   assert.ok(state[axis.u]>=-axis.droop&&state[axis.u]<=axis.limit&&Number.isFinite(state[axis.v]),code)
+  };
+  for(let i=0;i<120;i++)run(.02/axis.k);
+  assert.ok(Math.abs(state[axis.u]-.02/axis.k)<.001,code);
+  for(let i=0;i<480;i++){
+   if(i%80===0)state[axis.v]+=2.4;
+   run(i%80<35?axis.limit*2:-axis.droop*1.1)
+  }
+  for(let i=0;i<240;i++)run(0);
+  assert.ok(Math.abs(state[axis.u])<.0001&&Math.abs(state[axis.v])<.001,code)
+ }
  assert.ok(['usd','boot','plain','tele'].includes(s.kind)&&s.tube>0,code);
  assert.equal(!!s.tubeEstimated,['VR','DT125'].includes(code),code);
  assert.ok(s.front&&s.rear&&s.frontBasis&&s.rearBasis&&s.note,code);
  assert.ok(s.refs.length&&s.refs.every(([label,url])=>label&&new URL(url).protocol==='https:'),code);
 }
+const axisOf=code=>bikes.find(b=>b.code===code).frontAxis;
+assert.ok(axisOf('YZ').k>axisOf('YZ125').k&&axisOf('YZ125').k>axisOf('CRF').k);
+assert.ok(axisOf('EC300').high<axisOf('EXC').high);
+assert.ok(axisOf('XG').extra>0&&bikes.find(b=>b.code==='DT125').rearAxis.extra>0);
+console.log('Verified spring and damping response on',2*bikes.length,'axes');
 const hornHz={GS:360,CRF:441,XR650L:427,'150':413,SEROW:436,KLX:412,'390':400};
 assert.equal(hornProfiles.length,Object.keys(hornHz).length+1);
 for(const [i,code] of codes.entries()){

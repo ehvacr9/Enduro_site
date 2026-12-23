@@ -29,6 +29,7 @@ bikes.forEach((bike,i)=>{
  const base=a.wb*.001,seat=a.seatMM*.001,movingMass=a.mass+riderMass;
  const peakNm=max(...a.curve.map(pt=>pt[1])),kw=max(...a.curve.map(pt=>pt[0]*pt[1]/9550));
  const steeringLoad=clamp(pow(movingMass/217,.42)*pow(a.trail/109,.39)*pow(a.rake/27,.59)*pow(base/1.45,.52)*pow(a.front/.355,.62),.79,1.24);
- const stat=[round(100*pow(kw/100,.46)),round(100*pow(peakNm/143,.41)),a.mass,round(clamp((a.fTravel+a.rTravel)/660*pow((a.kF+a.kR)*.5,.17))*100),round(clamp(.79*pow(a.turn/steeringLoad,.42)*pow(a.lockDeg/32,.37))*100)];
- Object.assign(bike,a,transmission(a),{base,seat,movingMass,steeringLoad,lock:a.lockDeg*PI/180,peakNm,kw,stat,family:groups[i]})
+ const frontAxis=suspensionAxis(a,movingMass,true),rearAxis=suspensionAxis(a,movingMass,false);
+ const stat=[round(100*pow(kw/100,.46)),round(100*pow(peakNm/143,.41)),a.mass,round(clamp((a.fTravel+a.rTravel)/660*pow((frontAxis.k+rearAxis.k)*.5,.17))*100),round(clamp(.79*pow(a.turn/steeringLoad,.42)*pow(a.lockDeg/32,.37))*100)];
+ Object.assign(bike,a,transmission(a),{base,seat,movingMass,frontAxis,rearAxis,steeringLoad,lock:a.lockDeg*PI/180,peakNm,kw,stat,family:groups[i]})
 });

@@ -553,6 +553,14 @@ body:is([data-sky=rain],[data-sky=night]) #tools button{background-color:#142429
 .suspensionPair>div{border-left:2px solid #86e1c5;padding-left:10px}
 .suspensionPair strong{display:block;font-size:15px;color:#fff9ea}
 .suspensionPair span{display:block;font-size:12px;color:#8ae6d2;margin:1px 0 4px}
+#bikeReport .suspensionPair small{margin:3px 0 0;color:#ffce9e}
+#dampingDetail{margin:8px 0 12px;padding:9px 11px;background:#ffffff08;border-radius:6px}
+#bikeReport #dampingDetail summary{color:#a0f1d9;font-size:13px}
+#dampingDetail table{font-size:12px;width:100%;border-collapse:collapse;text-align:center;font-variant-numeric:tabular-nums}
+#dampingDetail caption{text-align:left;color:#ffce9e;margin:11px 0 4px}
+#dampingDetail th,#dampingDetail td{padding:4px 1px;border-bottom:1px solid #ffffff1c}
+#dampingDetail th{color:#bbd5d1}
+#dampingDetail small+.testLinks{margin-top:7px}
 @media(max-width:480px){.suspensionPair{grid-template-columns:1fr}}
 #gearDetail table{width:100%;font-size:13px;font-variant-numeric:tabular-nums;border-collapse:collapse;color:#deebe6}
 #gearDetail :is(td,th){text-align:right;padding:5px 3px;border-bottom:1px solid #fff1}

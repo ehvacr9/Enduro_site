@@ -3,6 +3,8 @@
   "core",
   "data/bikes",
   "data/suspension",
+  "data/damping",
+  "suspension",
   "powertrain",
   "state",
   "model/geometry",

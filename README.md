@@ -1,10 +1,12 @@
-# 光華坑林道 · Guanghua Enduro 0.0.15
+# 光華坑林道 · Guanghua Enduro 0.0.16
 
 [16 款車的喇叭考證與原廠零件圖](docs/horns.md) · [比較七款車的合成喇叭聲](https://ehvacr9.github.io/Enduro_site/horns.html)
 
 [開始騎乘](https://ehvacr9.github.io/Enduro_site/) · [官方操作指南](docs/guide.md) · [開發與部署指南](docs/maintenance.md)
 
 在瀏覽器中選擇 16 款越野與多用途機車，在車庫試聽換檔聲浪、看避震和燈號，或先飛到路線上空看地形，再進入林道騎乘。
+
+**0.0.16**　前後避震分開模擬低速壓縮、高速壓縮和回彈。在車庫按「看避震」比較緩壓與快壓，或查看 [16 款車的彈簧率、阻尼判讀與 27 支實車參考影片](docs/damping.md)。
 
 **0.0.15**　在「規格與曲線」查看 [16 款車的前後避震、行程與來源](docs/suspension.md)。車庫展示依車款調整壓縮與回彈，前後切換前先回位。視窗寬度在 1600 像素以下（含）或試聽聲浪時，隱藏旋轉、俯仰與縮放提示。
 

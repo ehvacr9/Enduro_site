@@ -1,6 +1,4 @@
 const step=1/120;
-// 展示與騎乘共用壓縮上限，避開輪胎與上三角台碰撞。span 為公尺。
-function compressionLimit(span){return min(.109,span*.35)}
 let p={},accum=0,model,viewHeading=0,viewSlope=0,camReset=true;
 function resetState(s){
  let a=at(s);
@@ -54,29 +52,14 @@ function contactRide(h,init=false){
  }else if(p.height-base>.039)p.air=true;
  // 壓縮與伸張使用不同阻尼，行程末段逐漸增加彈力。前後負載由加減速、坡度和騎士姿勢分配。
  const load=clamp((p.acc+9.81*sin(p.roadPitch))*.0048,-.069,.05);
- const inertia=pow(217/b.movingMass,.33);
- for(let front of [true,false]){
-  const u=front?'cf':'cr',r=front?'vf':'vr';
-  // cf、cr 是相對下沉量的車模位移。按行程縮放，保留輪胎與上三角台的視覺安全間隙。
-  const span=(front?b.fTravel:b.rTravel)*.001;
-  const limit=compressionLimit(span),droop=min(.082,span*.26);
-  const k=front?b.kF:b.kR,stiff=(front?154:169)*k*inertia;
+ for(let j=0;j<2;j++){
+  const axis=j===0?b.frontAxis:b.rearAxis,{front,k,droop}=axis;
   let target=(front?-load*b.dive-p.weight*.025:load+p.weight*.025)/k;
   if(!p.air){
    target+=clamp((front?frontRate:rearRate)-p.supportV,-3.6,3.6)*.012/sqrt(k);
    target=front?mix(target,-droop*.8,noseLight):target+.023*noseLight
   }else target=-droop*.82;
-  const compression=clamp(p[u]/limit);
-  const progressive=smooth(!front&&b.code==='EXC'?.42:!front&&b.code==='EC300'?.50:.58,1,compression);
-  const rebound=front?b.dF:b.dR;
-  const damping=sqrt(stiff)*(p[r]>0?1.12*sqrt(rebound):1.55*rebound);
-  p[r]+=h*(stiff*(target-p[u]-limit*progressive*.82)-damping*p[r]);
-  p[u]+=p[r]*h;
-  if(p[u]<-droop){p[u]=-droop;p[r]=max(0,p[r])}
-  if(p[u]>limit){
-   if(p[r]>.34)p.kick=max(p.kick,clamp(.12+.15*p[r],0,.52));
-   p[u]=limit;p[r]=min(0,p[r])
-  }
+  advanceSuspension(p,axis,target,h)
  }
  p.front=a;p.rear=z;
  if(!p.air)p.roadPitch=approach(p.roadPitch,angle,10.5,h);

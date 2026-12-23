@@ -26,10 +26,11 @@ function animateShifter(m,demo,frame){
  pedalMotion(m,max(movement,0),max(-movement,0),0)
 }
 
+const suspensionDuration=5.2;
 function tourSequence(m,type){
  if(type==='suspension')return [
-  {part:'fork',name:'前避震',duration:5.2},
-  {part:'shock',name:'後避震',duration:5.2}
+  {part:'fork',name:'前避震',duration:suspensionDuration},
+  {part:'shock',name:'後避震',duration:suspensionDuration}
  ];
  const steps=[{part:'head',name:'大燈',duration:2.45}];
  if(m.tail.lens)steps.push({part:'tail',name:'尾燈',duration:2.1},{part:'brake',name:'煞車燈',duration:2.45});
@@ -44,7 +45,7 @@ function tourCaption(){
  button.title=action+'播放 · '+step.name+' '+(index+1)+' / '+steps.length;
  if(tour.type==='suspension'){
   const spec=suspensionSpecs[b.code],front=step.part==='fork';
-  button.title+=' · '+(front?spec.front:spec.rear)+' '+(front?b.fTravel:b.rTravel)+' mm（'+(front?spec.frontBasis:spec.rearBasis)+'）'
+  button.title+=' · 緩壓 → 快壓 · '+(front?spec.front:spec.rear)+' '+(front?b.fTravel:b.rTravel)+' mm（'+(front?spec.frontBasis:spec.rearBasis)+'）'
  }
  button.setAttribute('aria-label',action+button.dataset.label.slice(1)+'展示，'+step.name);
  button.setAttribute('aria-pressed',String(playing))
@@ -79,14 +80,28 @@ for(const [type,button] of Object.entries(tourButtons)){
 }
 $('tourExit').onclick=stopTour;
 
-// 每段按壓兩次。從靜止開始，回彈後留出停頓再切換軸，避免瞬間跳動。
+// 每端先緩壓、再快速加載。用騎乘的固定步長預先計算並快取，暫停和低幀率不改變動作。
+const suspensionDemos=new WeakMap();
 function demoCompression(bike,front,fraction){
- const span=(front?bike.fTravel:bike.rTravel)*.001,k=front?bike.kF:bike.kR,d=front?bike.dF:bike.dR;
- const peak=compressionLimit(span)*min(1,.94/sqrt(k)),t=fraction*2%1;
- const release=.80+.10*(d-1);
- const press=smooth(.025,.44,t)*(1-smooth(.44,release,t));
- const rebound=smooth(release-.06,release+.035,t)*(1-smooth(release+.035,.99,t));
- return peak*(press-.05*rebound/d)
+ const axis=front?bike.frontAxis:bike.rearAxis;
+ let samples=suspensionDemos.get(axis);
+ if(!samples){
+  const state={cf:0,cr:0,vf:0,vr:0,kick:0},half=suspensionDuration/2;
+  const n=round(suspensionDuration/step);
+  samples=new Float32Array(n+1);
+  for(let i=1;i<=n;i++){
+   if(i===n/2||i===n){state[axis.u]=state[axis.v]=0;continue}
+   const time=i*step,t=time%half;
+   const press=time<half?smooth(.10,1.04,t):smooth(.96,1.04,t);
+   const load=press*(1-smooth(1.25,1.35,t));
+   advanceSuspension(state,axis,.78*axis.limit*load/axis.k,step);
+   // 回位後消除肉眼不可見的數值殘量，讓切換與循環從靜止開始。
+   samples[i]=state[axis.u]*(1-smooth(half-.15,half-.03,t))
+  }
+  suspensionDemos.set(axis,samples)
+ }
+ const at=clamp(fraction)*(samples.length-1),i=min(floor(at),samples.length-2);
+ return mix(samples[i],samples[i+1],at-i)
 }
 
 // 回傳車模是否有變化。燈光亮度不變時仍可更新進度條，不必每幀重畫 3D 場景。
