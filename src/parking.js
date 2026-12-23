@@ -1,4 +1,4 @@
-// 入口朝南，左側是回程線。座標與街景、車友影像的對照見 docs/trail.md。
+// 入口朝南，左側是回程線。座標與街景、車友影像的對照見 docs/parking.md。
 // 南牆的轉折點供地圖、牆片、路肩及植被共用。
 const southEdge=geoNodes[32].filter(([x])=>x>=44).map(([x,z])=>[x,z-3.7]);
 const eastEnd=southEdge.at(-1)[0];
@@ -20,6 +20,7 @@ function parkingArea(){
  for(const side of [-1,1]){
   for(const z of [-7.4,-1.5,3.3,10.9,15.7,20.8]){
    if(side<0&&z>15)continue;
+   if(side===1&&z===15.7)continue;
    const x=side===1&&z>20?5.88:-.224*z+side*(5.35-.069*max(0,z-8)),y=getHeight(x,z),tone=pick(bark);
    const foot=[x,y-.22,z],fork=[x-.24*side,y+range(1.55,2.21),z+.14];
    grove.log(foot,fork,.44,.30,tone,10);trunk(foot,fork,.44,.3);
@@ -249,6 +250,38 @@ function parkingArea(){
    for(let n=0;n<4;n++)bank.rock([tip[0]+range(-1.8,1.8),tip[1]+rand(),z+range(-2,2)],2.7,1.8,2.5,pick(green),rand()*PI)
   }
  }
+ // 實拍的板牆下緣埋在草叢中。只沿兩邊長蕨叢，中央單轍和左側回程口均留空。
+ const vergeSeed=seed;
+ for(let i=0;i<100;i++){
+  const side=i%2?1:-1,z=range(21.8,30.8);
+  const x=2.55+side*range(1.46,3.56)-.18*max(0,z-26);
+  const q=nearest(x,z,true);
+  if(q.dist<1.26||x<-.9&&z<24)continue;
+  const y=getHeight(x,z),h=range(.21,.57),tone=pick([0x537036,0x405e2a,0x688840,0x6a7837]);
+  for(let j=0;j<6;j++){
+   const a=i+j*2.4,ux=cos(a)*h,uz=sin(a)*h;
+   const root=[x,y-.04,z],tip=[x+ux,y+h*(.36+.071*j),z+uz];
+   const ridge=[x+ux*.49,y+h*(.69+.064*j),z+uz*.49];
+   for(let k of [-1,1]){
+    const rib=[ridge[0]+uz*.14*k,ridge[1]-.05,ridge[2]-ux*.14*k];
+    bank.tri(root,ridge,rib,tone);bank.tri(rib,ridge,tip,tone)
+   }
+  }
+ }
+ // 回程窄線兩側有土肩與露根。林下樹枝朝土坪伸展，保持下坡的視線。
+ for(const [x,z,dir] of [[7.6,28,-1],[13.6,27,1],[12.6,20,1],[10.7,16.5,1],[8.6,12,1]]){
+  const y=getHeight(x,z),root=[x,y-.23,z],fork=[x+dir*.18,y+1.69,z+.2];
+  bank.log(root,fork,.29,.17,pick(bark),9);trunk(root,fork,.29,.17);
+  for(let j=0;j<6;j++){
+   const a=j*1.047+z*.7,u=x+cos(a),v=z+sin(a);
+   bank.log([x,y+.26,z],[u,getHeight(u,v)-.05,v],.103,.023,pick(bark),5);
+   const joint=[x+1.28*cos(a),y+3.7,z+1.51*sin(a)];
+   const tip=[x+3.63*cos(a)-.62*dir,y+range(5.3,6.65),z+3.31*sin(a)];
+   bank.log(fork,joint,.16,.094,pick(bark),7);bank.log(joint,tip,.096,.019,pick(bark),5);
+   bank.rock(tip,1.91,1.09,2.37,pick(green),a)
+  }
+ }
+ seed=vergeSeed;
  bank.finish().castShadow=true;
  function park(d,z,yaw,van){
   const x=d-.224*z,l=van?1.36:.71,dx=sin(yaw),dz=cos(yaw);

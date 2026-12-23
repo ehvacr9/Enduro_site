@@ -1,25 +1,39 @@
 // 熱車後可見的尾氣示意。流量只作相對縮放，不是排放量或空燃比量測。
+// 相對可見度與色偏依潤滑方式分組。係數是暖車畫面的調校值，詳見 docs/exhaust.md。
+const mistProfiles={
+ premix:  {base:.46,work:.16,stored:.41,blue:.72},
+ separate:{base:.31,work:.14,stored:.32,blue:.55},
+ pump:    {base:.13,work:.24,stored:.14,blue:.37}
+};
 function exhaustDescription(s){
  const oil={premix:'預混潤滑',separate:'分離潤滑',pump:'機油泵供油'};
  const type=s.oil?'二行程單缸 · '+oil[s.oil]:voiceFor(s).kind==='boxer'?'四行程水平對臥雙缸':'四行程單缸';
- return s.cc+' cc · '+type+'。'+(s.oil?'尾氣帶淡藍灰，補油時短暫加深。':'暖機後尾氣接近透明，補油時可見短暫氣流。')
+ return s.cc+' cc · '+type+'。'+(s.oil?(s.oil==='pump'?'負載上升時略帶藍灰。':'怠速一段時間後首次補油，藍灰霧較明顯。'):'暖機後尾氣接近透明，補油時可見短暫氣流。')
 }
 
 // 單缸四行程每兩轉排氣一次。雙缸的 cc 已含兩缸，脈衝加倍但排量不再乘二。
-function exhaustPulse(out,s,ports,rpm,gas,load,coast,cut,flare){
+// 低轉、小開度時累積，流量上升後逐漸清掉。升檔的短暫斷油不視為怠速。
+function oilHistory(value,rpmRatio,gas,cut,dt){
+ if(cut)return value;
+ const idle=(1-smooth(.04,.26,gas))*(1-smooth(1.15,2.2,rpmRatio));
+ const rate=.33+5.4*gas+1.2*smooth(1.3,3.5,rpmRatio);
+ return idle+(value-idle)*exp(-dt*rate)
+}
+function exhaustPulse(out,s,ports,rpm,gas,load,coast,cut,flare,residue=0){
  const two=voiceFor(s).kind==='two';
  const charge=(.12+gas*(.61+.27*load))*(1-.74*coast)*(cut?.22:1);
  const flux=s.cc*rpm*charge/((two?60000:120000)*ports);
  const flow=Math.log1p(flux*2)/4.7;
  const power=gas*(.56+.44*load);
  // 二行程機油霧的可見度按供油方式分組。正常四行程只留接近透明的擾流。
- const haze=two?(s.oil==='premix'?.82:s.oil==='separate'?.65:.38+.20*power):0;
- const oil=haze*(.93+.16*flare-.14*power);
+ const mist=mistProfiles[s.oil];
+ const clearing=residue*(.24+.76*flare);
+ const oil=mist?mist.base+mist.work*power+mist.stored*clearing:0;
  out.jet=.52+2.98*flow+.68*flare;
  out.spread=.21+.31*flow+.09*flare;
- out.alpha=(.044+.072*flow+.058*flare+oil*(.158+.14*flow))*
+ out.alpha=(.008+.022*flow+.023*flare+oil*(.115+.095*flow))*
    (1-.75*coast)*(cut?.14:1)/sqrt(ports);
- out.blue=oil;
+ out.blue=mist?mist.blue*(.78+.22*clearing-.13*power):0;
  return out
 }
 
@@ -28,12 +42,13 @@ function exhaustTrail(put){
  const rate=80,count=58,life=count/rate;
  const pool=Array.from({length:count},()=>({axis:V(),origin:V()}));
  const origin=V(),axis=V(),prev=V(),lastAxis=V();
- let cursor=0,wasGas=0,phase=0,flare=0,previousTime=-1;
+ let cursor=0,wasGas=0,phase=0,flare=0,residue=0,previousTime=-1;
  return function emit(m,vent,t,reset,drive){
   origin.copy(vent.point).applyMatrix4(m.frame.matrixWorld);
   axis.copy(vent.axis).transformDirection(m.frame.matrixWorld);
   const now=floor(t*rate);
   if(reset||previousTime<0||t-previousTime>=life){
+   if(reset||previousTime<0)residue=0;
    prev.copy(origin);lastAxis.copy(axis);previousTime=t;
    cursor=now-count;phase=flare=wasGas=0
   }
@@ -59,7 +74,8 @@ function exhaustTrail(put){
    }
    flare=cut?0:clamp(flare*exp(-10/rate)+max(0,gas-wasGas)*1.6);
    wasGas=gas;
-   exhaustPulse(puff,b,m.vents.length,rpm,gas,load,coast,cut,flare);
+   if(b.oil)residue=oilHistory(residue,rpm/b.idle,gas,cut,1/rate);
+   exhaustPulse(puff,b,m.vents.length,rpm,gas,load,coast,cut,flare,residue);
    // 高於取樣頻寬的點火只保留平均值，避免高速時看似倒轉或閃爍。
    const hz=rpm/cadence(b);
    phase=(phase+hz/rate)%1;

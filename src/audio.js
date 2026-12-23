@@ -104,10 +104,15 @@ class PressureMotor{
   }
   if(this.targetThr>.4)this.pending=0;
  }
+ // 只壓縮反射聲與點火疊加的尖峰，讓一般脈衝保留原來的動態。
+ peakLimit(x){
+  const over=Math.abs(x)-.82;
+  return over<=0?x:Math.sign(x)*(.82+over/(1+over/.16))
+ }
  render(l,r){
   if(!this.id){l.fill(0);r.fill(0);return}
   const s=this.s,v=this.v,k=this.k,dt=this.dt,two=this.two,dual=this.dual,pipe=this.pipe,room=this.rooms;
-  const sampleStep=120/this.rate,port=two?.67:dual?.39:.459;
+  const sampleStep=120/this.rate,port=two?.67:dual?.39:.459,openEnd=two?.205:.148;
   for(let n=0;n<l.length;n++){
    if(this.play){
     if(Math.floor(this.cursor*sampleStep)!==Math.floor((this.cursor-1)*sampleStep))this.readDemo(false);
@@ -136,12 +141,14 @@ class PressureMotor{
    if(this.phase>=1){
     this.phase-=1;this.fires++;this.bank=dual?-this.bank:1;
     this.jitter=this.unsteady*(1.29*this.noise()+this.drift)+this.noise()*(.002+.002*two);
-    const weak=two&&throttle<.18&&this.noise()>((v.weakGate??.19)+.33*boost);
+    // 二行程低負載的弱脈衝隨油門、轉速與負載漸退，避免跨過固定開度時音色跳變。
+    const irregular=two?Math.max(0,1-throttle*(3.7+this.load)-boost*.62):0;
+    const weak=two&&this.noise()>v.weakGate;
     this.drift=.67*this.drift+.33*this.noise();
     const cycle=(1+(this.dual?.064:0)*this.bank)*(1+this.noise()*(.065+v.unstable*4.45*lo*lo)+.058*lo*this.waver);
     const idle=.43-.19*boost;
     hit=v.pressure*(idle+.76*breath+v.hit*this.jerk+.48*this.catch)*cycle;
-    if(weak)hit*=v.weakGain??.24;
+    if(weak)hit*=1-(1-v.weakGain)*irregular;
     if(coast>0)hit*=1-coast*(two?.39:.51);
     if(two)hit*=.84+.31*this.power;
     if(this.cut>0){
@@ -186,8 +193,8 @@ class PressureMotor{
     else if(j===4)chamber+=q*v.shell.gain*(1+v.shell.rise*this.power);
     else chamber+=q*(j===0?(two?.47-.19*this.power:dual?.95:.77):j===1?(two?.51+.27*this.power:.36+.065*boost):v.rasp*(.42+.51*boost+.55*this.power))
    }
-   const a=this.phase,opening=Math.max(0,1-a/(two?.205:.148));
-   const compression=a<.148?1-opening:a<.43?(.43-a)/.282:0;
+   const a=this.phase,opening=Math.max(0,1-a/openEnd);
+   const compression=a<openEnd?1-opening:a<.43?(.43-a)/(.43-openEnd):0;
    const pumping=this.drive*(opening-.343*compression);
    const exhaustNoise=turbulent*(.025*work+.55*this.rf+1.34*this.crack+.094*this.hush)+high*(.125*this.bite+.4*this.crack);
    // 缸頭氣流和機殼傳出的低頻衝擊，與排氣管的音調分離。
@@ -226,8 +233,8 @@ class PressureMotor{
    room[pos]=mono;
    const pan=dual?this.bank*this.flow*.132:0;
    this.fade=Math.min(1,this.fade+dt*91);
-   l[n]=this.lastL=this.bridgeL*(1-this.fade)+this.fade*(mono+pan+room[(pos-this.reflectA)&32767]*.069);
-   r[n]=this.lastR=this.bridgeR*(1-this.fade)+this.fade*(mono-pan+room[(pos-this.reflectB)&32767]*.065);
+   l[n]=this.lastL=this.bridgeL*(1-this.fade)+this.fade*this.peakLimit(mono+pan+room[(pos-this.reflectA)&32767]*.069);
+   r[n]=this.lastR=this.bridgeR*(1-this.fade)+this.fade*this.peakLimit(mono-pan+room[(pos-this.reflectB)&32767]*.065);
    this.offset=(pos+1)&32767
   }
  }

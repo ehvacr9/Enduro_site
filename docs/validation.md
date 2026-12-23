@@ -1,0 +1,82 @@
+# 16 款車的排氣與聲音核對
+
+[操作指南](guide.md) · [排氣量與潤滑規格](exhaust.md) · [齒比與換檔](fleet.md) · [喇叭原件及頻譜](horns.md) · [方向燈開關](signals.md)
+
+## 如何看影片
+
+連結跳至觀察片段附近。先看鏡頭能否同時拍到排氣口和後方背景，再看油門與聲音的變化。管口在畫面外時，只用聲音判斷節奏。畫面裡看不出煙，只表示在當時光線及背景下無法辨認。遊戲採正常暖車狀態。沒有從影片擷取音檔放進遊戲。
+
+| 車款 | 實車片段和限制 | 遊戲採用方式 |
+|---|---|---|
+| Honda CRF300L | [Rally 0:14](https://www.youtube.com/watch?v=Au--DH-6IiU&t=14s) 聲音圓而規律，標題畫面看不到出口。[林道 0:31](https://www.youtube.com/watch?v=y3g2V9nIJqw&t=31s) 有明顯風聲。 | 中性近透明。用四行程單缸節奏，保留換檔時的短暫落轉。 |
+| Yamaha YZ250F | [原廠管對照 0:02](https://www.youtube.com/watch?v=4-MMMgBSCiY&t=2s) 聲音明亮、節拍快，尾端不完整。 | 中性近透明。高轉加強進氣和流速，與二行程 YZ125 分開。 |
+| KTM 300 EXC | [2023 車尾 0:18](https://www.youtube.com/watch?v=RJeUN7et6kM&t=18s) 低轉每拍強弱不一。[2024 TBI 0:26](https://www.youtube.com/watch?v=8Yy6PVl7Tr0&t=26s) 連續補油，側面看不到持續濃煙，管件已改裝。 | 機油泵組，淡藍灰隨負載略增。後一段只比對補油反應。 |
+| Suzuki DR-Z400S | [DR-Z400 0:08](https://www.youtube.com/watch?v=-rGHAgbTyb4&t=8s) 原廠管一段可聽怠速、補油、回落，出口周圍沒有明顯長煙柱。 | 中性近透明。保留化油器單缸偏厚的脈衝。 |
+| Kawasaki KLX230 | [尾管近拍 1:06](https://www.youtube.com/watch?v=SRZkq1wG07Y&t=66s) 發動段節拍較快，管口旁未見明顯濃霧。 | 中性近透明。發動段的響度不套到熱怠速。 |
+| BMW R 1250 GS | [尾管 0:24](https://www.youtube.com/watch?v=864WlhpuiUw&t=24s) 上下兩孔，低頻飽滿，出口輪廓清楚。[車載 1:36](https://www.youtube.com/watch?v=y_qCQporrww&t=96s) 可聽到負載改變。 | 中性近透明。兩缸交替、兩孔分流，總排氣量只計一次。 |
+| Honda CRF150L | [手把 0:25](https://www.youtube.com/watch?v=uQZNhSI2CcY&t=25s) 短促兩次補油，沒有尾管視角。 | 中性近透明，煙色依結構推估。保留小排量單缸短脈衝。 |
+| Yamaha XG250 Tricker | [2018 DG32J 2:06](https://www.youtube.com/watch?v=0jpRKInHFGA&t=126s) 晴天從車後看得到排氣口，怠速規律，未見持續煙柱。 | 中性近透明。與 Serow 同排量、同怠速，共用霧量，進氣音色各自設定。 |
+| Honda XR400R | [側面 0:39](https://www.youtube.com/watch?v=BoiaCetJr9s&t=39s) 原地低轉各拍可辨，無明顯長煙柱。 | 中性近透明。單缸脈衝間隔較長，收油時保留壓縮感。 |
+| Yamaha Serow 250 | [YSP 2:31](https://www.youtube.com/watch?v=U_co7Xy8ZXM&t=151s) 機件聲與規律怠速重疊，靠近引擎而非管口。 | 中性近透明，煙色依結構及同系參照。 |
+| Hartford VR150H | [VR150 林道 2:03](https://www.youtube.com/watch?v=1Fj-TWhNt9Y&t=123s) 有配樂、戶外雜聲，無乾淨的尾管特寫。 | 中性近透明。OHV 單缸聲、怠速與霧量均屬推估。 |
+| Yamaha YZ125 | [2022 冷車 0:54](https://www.youtube.com/watch?v=rfBJMrA42XE&t=54s) 管後短暫出現半透明淡藍灰霧。[1:30](https://www.youtube.com/watch?v=rfBJMrA42XE&t=90s) 聽得到補油，鏡頭已轉向油箱。[2012 冷車 1:11](https://www.youtube.com/watch?v=p-PWegVXEFw&t=71s) 淺色背景對比不足。 | 預混組。只取煙色色系，熱車比冷車淡。[騎乘 1:16](https://www.youtube.com/watch?v=xY5KaNNRmTs&t=76s) 拉轉時節拍迅速變密。 |
+| KTM 390 Adventure SW | [373 cc 1:05](https://www.youtube.com/watch?v=WmG3COTVg94&t=65s) 兩次補油升降清楚，鏡頭在前。[車載 0:55](https://www.youtube.com/watch?v=fP775vvdUcU&t=55s) 負載起伏伴隨風聲。 | 中性近透明。依同代單缸推估，保留補油前緣。 |
+| Yamaha DT125 | [尾管 0:02](https://www.youtube.com/watch?v=cCKQG2ZK414&t=2s) 中空的脈衝很清楚，管內暗色不能判定煙色。[1980 車載 0:15](https://www.youtube.com/watch?v=ymIVFd9o_uQ&t=15s) 無車後視角。 | 分離潤滑組。藍灰程度介於預混與電子泵組之間，排序是遊戲假設。 |
+| Honda XR650L | [換裝前 0:17](https://www.youtube.com/watch?v=QlwK8Xgq-84&t=17s) 後側可聽到低沉脈衝至熄火，無明顯煙柱。 | 中性近透明。排量增加主要反映在氣流距離。 |
+| GASGAS EC 300 | [2024 車載 2:44](https://www.youtube.com/watch?v=H-KKUQGTwqY&t=164s) 有拉轉及旁白，看不到車後。 | 依 2025 機油泵規格推估。與 EXC 同組，保留各自的共鳴和轉速設定。 |
+
+### 加速與換檔
+
+以 [CRF300L 加速測試 0:11](https://www.youtube.com/watch?v=ErfLwXAxekI&t=11s) 對照儀表與聲音，拉轉之間會短暫落轉，再繼續上升。[另一部 CRF300L 加速測試 0:06](https://www.youtube.com/watch?v=6r67zEmbPEY&t=6s) 的片頭混有音樂，只參考儀表。車載鏡頭無法證實換檔時的煙色，也無法把所有音高變化都歸因於換檔。各車換檔後的轉速按該車相鄰齒比計算，短暫斷油和重新接合共用聲浪試聽的時間軸。
+
+## 遊戲中的相對可見度
+
+下表是 0.0.32 的 [exhaustPulse](../src/exhaust.js) 輸出。每個值是**單一出口、單一粒子的基礎不透明度百分比**，尚未套用脈衝、距離、粒子重疊和消散。BMW 數值代表其中一個出口。這組數字用來重現遊戲調校，無法換算成實車煙度或污染物濃度。
+
+| 車款 | 怠速 8 秒 | 首次補油 | 持續加速 | 升檔斷油 |
+|---|---:|---:|---:|---:|
+| Honda CRF300L | 1.08 | 3.80 | 2.33 | 0.24 |
+| Yamaha YZ250F | 1.12 | 3.88 | 2.45 | 0.25 |
+| KTM 300 EXC | 3.44 | 10.38 | 8.34 | 0.95 |
+| Suzuki DR-Z400S | 1.17 | 3.96 | 2.47 | 0.25 |
+| Kawasaki KLX230 | 1.08 | 3.80 | 2.18 | 0.22 |
+| BMW R 1250 GS | 0.84 | 2.83 | 1.87 | 0.19 |
+| Honda CRF150L | 0.96 | 3.53 | 2.01 | 0.20 |
+| Yamaha XG250 Tricker | 1.05 | 3.73 | 2.21 | 0.22 |
+| Honda XR400R | 1.13 | 3.89 | 2.41 | 0.25 |
+| Yamaha Serow 250 | 1.05 | 3.73 | 2.21 | 0.22 |
+| Hartford VR150H | 0.97 | 3.54 | 2.03 | 0.20 |
+| Yamaha YZ125 | 8.16 | 17.98 | 12.84 | 1.48 |
+| KTM 390 Adventure SW | 1.18 | 3.98 | 2.47 | 0.25 |
+| Yamaha DT125 | 5.82 | 13.72 | 9.25 | 1.05 |
+| Honda XR650L | 1.26 | 4.10 | 2.55 | 0.26 |
+| GASGAS EC 300 | 3.44 | 10.38 | 8.32 | 0.95 |
+
+計算時先從零累積 8 秒熱怠速。首次補油取怠速轉速的 2 倍、70% 油門、30% 負載，瞬態係數 0.85，保留先前的累積量。持續加速取各車升檔轉速的 80%、75% 油門、80% 負載，累積量及瞬態係數歸零。最後一欄固定同一個加速狀態，只切換斷油，方便隔離這個變因。實際遊戲中轉速、油門和累積量逐步變化。
+
+## 聲浪、喇叭與方向燈
+
+怠速欄是合成器的目標 rpm。每秒脈衝數按工作循環計算，與耳朵聽到的主要音高不同。二行程低負載時有些脈衝較弱，補油後逐漸變得規律。喇叭欄列出遊戲預設基頻估值，點選可回到來源。部分喇叭最響的是高次諧波。錄音增益、風聲、距離和改裝狀態不明，不能由這些影片校準絕對聲壓。
+
+| 車款 | 怠速 rpm | 每秒脈衝 | 預設喇叭 Hz 與依據 | 方向燈聲音依據 |
+|---|---:|---:|---|---|
+| Honda CRF300L | 1450 | 12.1 | [441](https://www.youtube.com/watch?v=Qw37ef_Q-Mg&t=2s) Rally 共用料號 | 低位撥鍵 |
+| Yamaha YZ250F | 2000 | 16.7 | [406](https://www.youtube.com/watch?v=yQsJzRa8Q6s&t=10s) TT250 代用，降低音量 | 無 |
+| KTM 300 EXC | 1450 | 24.2 | [465](https://www.youtube.com/watch?v=l4lFy5YI9hU&t=198s) 2018 EXC 跨年式 | 道路套件 |
+| Suzuki DR-Z400S | 1500 | 12.5 | [315](https://www.youtube.com/watch?v=adoUAqleqAo&t=7s) DR650SE 代用 | Suzuki 撥鍵 |
+| Kawasaki KLX230 | 1800 | 15.0 | [412](https://www.youtube.com/watch?v=ZE8y0LNfjRw&t=55s) 同車系，料號未明 | 跨年式亮滅節奏 |
+| BMW R 1250 GS | 1050 | 17.5 | [360](https://www.youtube.com/watch?v=kSZduhEXYBo&t=531s) 畫面標示原車 | 僅選邊及手動取消 |
+| Honda CRF150L | 1400 | 11.7 | [413](https://www.youtube.com/watch?v=3v4phiHqqQQ&t=227s) 維修後試鳴 | 低位撥鍵 |
+| Yamaha XG250 Tricker | 1400 | 11.7 | [397](https://www.youtube.com/watch?v=_O12HbQ5Hro&t=28s) 噴射版試鳴 | 日規滑鍵 |
+| Honda XR400R | 1300 | 10.8 | [441](https://www.youtube.com/watch?v=Qw37ef_Q-Mg&t=2s) 借用 CRF Rally | 無 |
+| Yamaha Serow 250 | 1400 | 11.7 | [436](https://www.youtube.com/watch?v=lGmQG3avh3g&t=41s) 調整後短鳴 | 日規滑鍵 |
+| Hartford VR150H | 1450 | 12.1 | [430](https://www.youtube.com/watch?v=rtTlvTqgJqE&t=586s) 路試，聲源未確定 | 傳統撥鍵推估 |
+| Yamaha YZ125 | 1800 | 30.0 | [406](https://www.youtube.com/watch?v=yQsJzRa8Q6s&t=10s) TT250 代用，降低音量 | 無 |
+| KTM 390 Adventure SW | 1680 | 14.0 | [400](https://www.youtube.com/watch?v=dDtWsGbCFDk&t=58s) Adventure 換裝前 | 選單組撥鍵 |
+| Yamaha DT125 | 1350 | 22.5 | [431](https://www.youtube.com/watch?v=UNzGSEIKIR8&t=27s) 電裝整理後 | 傳統滑鍵 |
+| Honda XR650L | 1300 | 10.8 | [427](https://www.youtube.com/shorts/43g3Lo3dkEw) 賽道試鳴，原件未明 | 傳統撥鍵 |
+| GASGAS EC 300 | 1450 | 24.2 | [465](https://www.youtube.com/watch?v=l4lFy5YI9hU&t=198s) 2018 EXC 代用 | 道路套件 |
+
+- **喇叭**　[BMW 8:51](https://www.youtube.com/watch?v=kSZduhEXYBo&t=531s) 有原車字幕，可分開前後兩組試鳴。[Rally 0:02](https://www.youtube.com/watch?v=Qw37ef_Q-Mg&t=2s) 可辨識穩定單音。本輪沒有足夠證據替換原有基頻。兩款 YZ 競技車沒有出廠喇叭資料，保留音量較低的 TT250 模擬選項。XR400R、DR-Z400S、EC 300 的預設音也來自其他車款。完整的零件及影片交叉比對見[喇叭紀錄](horns.md)。
+- **方向燈**　[GS 左把手 8:24](https://www.youtube.com/watch?v=IyDBPhi7x1o&t=504s) 可對照左右撥動與回中，旁白干擾下無法確認固定繼電器節拍。[Honda 控制示範 0:37](https://www.youtube.com/watch?v=FSLlTiYjOVc&t=37s) 也有解說。GS 僅選邊和手動取消有聲。其他 12 款配備方向燈的車保留較輕的閃爍提示，無法據此認定原廠每次閃爍都會發聲。三款競技設定沒有方向燈，也不播開關聲。
+- **回歸測試**　[引擎及方向燈](../check.mjs) 在 44.1 和 48 kHz 檢查點火節奏、波形、加速音量、峰值、撥鍵和提示音，另對照 72 次升檔。用[喇叭測試](../horn-test.cjs) 在瀏覽器逐車合成並比對每次諧波與相對音量，確認程式重現設定。合成測試只能驗證實作，原件可信度仍須查看上表。

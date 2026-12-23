@@ -121,6 +121,12 @@ function prepareSignalSounds(turn){
   if(!signalSamples.has(id))signalSamples.set(id,signalSample(audio,voice,event))
  }
 }
+// 開關就在左手邊，車外視角與風聲都會降低它的存在感。閃爍節拍只作弱提示。
+function signalGain(voice,pulse,rider,outside){
+ const windMask=rider?1/(1+abs(rider.v)*.089+.28*rider.throttle):1;
+ const proximity=(rider&&outside) ? .55 : 1;
+ return proximity*(pulse?voice.pulse*.65*windMask:.87*sqrt(windMask))
+}
 function signalClick(spec,event){
  if(muted||!audio||document.hidden||!$('modal').hidden)return;
  if(mode!=='ride'&&!(mode==='garage'&&tour?.type==='lights'))return;
@@ -131,8 +137,7 @@ function signalClick(spec,event){
  if(!signalSamples.has(id))signalSamples.set(id,signalSample(audio,voice,event));
  const source=audio.createBufferSource(),gain=audio.createGain();
  source.buffer=signalSamples.get(id);
- const windMask=mode==='ride'?1/(1+p.v*.089+.28*p.throttle):1;
- gain.gain.value=pulse?voice.pulse*windMask:.87;
+ gain.gain.value=signalGain(voice,pulse,mode==='ride'?p:null,!firstView);
  source.connect(gain).connect(audio.destination);
  source.onended=()=>{source.disconnect();gain.disconnect()};
  source.start()

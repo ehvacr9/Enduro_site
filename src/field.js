@@ -102,11 +102,15 @@ function width(s){
   if(r===13)w+=2.6*(1-smooth(0,12,s-tr.from))+.63*patchZone(s,u[9],u[14],6);
   return w
  }
- if(!r&&s>=marks[114]&&s<finish+1){
+ if(!r&&s<marks[3]){
+  // 入口從停車土坪收窄到白板間的單線，過板後才在竹林岔口展開。
+  return 5.08-4.23*smooth(start+10,marks[2]-1,s)+1.23*smooth(marks[2]+2,marks[3],s)
+ }
+ if(!r&&s>=marks[114]){
   const base=1.19+.075*sin(.63*s);
   return base+.81*(1-smooth(marks[114]+1,marks[114]+7,s))+
    .75*patchZone(s,marks[115]-3,marks[115]+3,2.9)+1.07*patchZone(s,marks[116]+1,marks[117],3.8)-
-   .42*patchZone(s,marks[117]+4,marks[118]-2,2.8)+3.25*smooth(marks[118]-1,marks[118]+5,s)
+   .42*patchZone(s,marks[117]+4,marks[118]-2,2.8)-.31*smooth(marks[118]-2,marks[118]+2,s)+3.45*smooth(finish-9,finish-1,s)
  }
  if(roadID(s)===4&&s<tracks[4].from+76)return 1.04+2.94*(1-smooth(6,24,s-tracks[4].from))+.65*(1-smooth(47,76,s-tracks[4].from));
  if(roadID(s))return [0,1.12,1.12,1.29,1.03,1.14,1.65,.91,.91][roadID(s)]+.092*sin(s*.17);
@@ -191,6 +195,7 @@ function hill(s,d,y){
  if(s>marks[25]&&s<marks[28]&&side>0)h+=.72*patchZone(s,marks[26]-4,marks[27]+10,5)*smooth(.02,1.46,edge);
  h+=cut*((.74*uphill-.21)*smooth(-.19,1.7,edge)+.095*smooth(-.62,.21,edge))*(.91+.09*cos(s*1.72));
  h+=min(4.9,bank)*slant+min(bank,1.6)*(.095*sin(s*1.17+d)+.13*cos(s*.46));
+ if(!roadID(s)&&s>marks[118]-3)h+=.24*smooth(.55,1.52,abs(d))*patchZone(s,marks[118],finish-9,3);
  return y+t*h
 }
 // 林徑碎岩集中在坡腳，裸根在陡面與繞樹線交會。

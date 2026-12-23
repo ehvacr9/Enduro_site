@@ -38,6 +38,14 @@ const {pathToFileURL}=require('node:url');
    const rms=Math.sqrt(x.subarray(offset).reduce((sum,y)=>sum+y*y,0)/rate);
    return {amps,rms}
   };
+  window.auditHorns=async rate=>{
+   const results=[];
+   for(const {code} of bikes){
+    const {amps,rms}=await measureHorn(code,rate,true);
+    results.push({code,amps,rms,reference:hornProfile(code).amps})
+   }
+   return results
+  };
   window.garageIdling=()=>audio.state==='running'&&lastMotor===b.code&&testTime<0&&liveHornTones===0;
   window.thumbState=()=>{
    const {cap,tip,b,restZ,phase}=model.instruments.horn;
@@ -72,6 +80,12 @@ const {pathToFileURL}=require('node:url');
   assert.deepEqual(await page.evaluate(()=>measureHorn('XR')),[100,27,7,4,3,18,25,25,3,2,3]);
   assert.deepEqual(await page.evaluate(()=>measureHorn('VR')),[100,6,21,0,4,52,32,14,16,33,0,0]);
   for(const rate of [44100,48000]){
+   const fleet=await page.evaluate(rate=>auditHorns(rate),rate);
+   assert.equal(fleet.length,16);
+   for(const {code,amps,rms,reference} of fleet){
+    assert.deepEqual(amps,reference,code+' spectrum '+rate);
+    assert.ok(rms>.02&&rms<.24,code+' level '+rms)
+   }
    const [yz,small]=await page.evaluate(rate=>Promise.all(
     ['YZ','YZ125'].map(code=>measureHorn(code,rate,true))),rate);
    assert.deepEqual(yz.amps,[100,3,2,1,0,9,41,20,3,11,6,1]);

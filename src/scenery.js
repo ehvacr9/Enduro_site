@@ -96,6 +96,13 @@ function terrainTileBuilder(){
      light*=1+area*(.07*sin(x*3+z)*cos(2*z)-.06)
     }
    }
+   // 入口落葉止於單轍兩側。回程從窄線下到同一片壓實的土坪。
+   if(!id&&(s<marks[3]||s>marks[118]-3)){
+    const belt=s<marks[3]?patchZone(s,marks[2]-3,marks[2]+4,4):patchZone(s,marks[118],finish-9,3);
+    c.lerp(shoulder,belt*smooth(.4,1.08,dist)*.8);
+    c.lerp(lot,(1-smooth(.36,.78,dist))*belt*.75);
+    if(s>finish-9)c.lerp(lot,.9*smooth(finish-9,finish-2,s)*(1-smooth(1.8,4.8,dist)))
+   }
    if(x>0&&panelOpening(x,z))c.lerp(lot,(1-smooth(.61,1.13,abs(x-2.55)))*smooth(14,18,z)*(1-smooth(26,29,z)));
    if(x>-14&&x<1&&z>12&&z<27){
     const patch=(1-smooth(3.7,5.9,abs(z-20+.14*(x+6))))*(1-smooth(3.5,5.8,abs(x+6)));
@@ -714,13 +721,18 @@ function furniture(){
  }
  // 依 OSM 鐵塔位置串接線段。塔腳就地貼坡，避開可騎行路寬。
  // 入口圍牆後的鋼塔為街景定位參考，獨立於林道上方的輸電線索引。
- for(const [index,[x,z]] of [...towerXY,[9,-34],[49,-37],[138,-26]].entries()){
+ for(const [index,[x,z]] of [...towerXY,[9,-34],[49,-37],[138,-26],[-9,41]].entries()){
   const baseH=getHeight(x,z),steelwork=new Batch(),height=24+(index%4)*1.56;
   if(!clearRoad(x,z,2.7))continue;
   let previousRing;
   for(let i=0;i<=9;i++){
    const h=baseH+i*height/9,w=.6+2.4*(1-i/9)**2;
    let pts=[[-1,-1],[1,-1],[1,1],[-1,1]].map(([a,b])=>[x+w*a,i?h:getHeight(x+w*a,z+w*b)-.32,z+w*b]);
+   // 入口鋼架依實拍作相對定位。方形混凝土基腳包住四支立柱。
+   if(!i&&x===-9&&z===41)for(const [u,v,w] of pts){
+    steelwork.log([u,v,w],[u,v+.75,w],.51,.46,0x89877c,4);
+    trunk([u,v,w],[u,v+.75,w],.46,.43)
+   }
    let paint=i%2?0x939699:0x828788;
    for(let j=0;j<4;j++){
     let k=(j+1)%4;steelwork.log(pts[j],pts[k],.063,.064,paint);

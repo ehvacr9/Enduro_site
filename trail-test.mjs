@@ -9,6 +9,8 @@ const source=['math','data/bikes','data/equipment','data/suspension','data/dampi
 source.push(read('terrain').split('// 分段合併路面')[0],read('physics').split('const bikeShade=')[0]);
 const nav=read('navigation');
 source.push(nav.slice(nav.indexOf('const whole='),nav.indexOf('const cuePoints=')));
+source.push(nav.slice(nav.indexOf('function closestRoute('),nav.indexOf('function switchRoute(')),
+ nav.slice(nav.indexOf('function navigate('),nav.indexOf('function navHUD(')));
 source.push(`
  const keys={};plan=trails.find(r=>r.free);
  let b,selected,elapsed=0;
@@ -16,6 +18,13 @@ source.push(`
  function hit(){}
  function tell(){}
  H=new Float32Array(size);
+ // 主線須穿過兩片白板的空隙，回程穿越土肩後回到停車坪。
+ const gate=at(marks[2]),apron=at(finish),bank=at(finish-16);
+ assert.ok(gate.x>2&&gate.x<3&&abs(gate.z-24)<.5&&width(gate.s)<1);
+ assert.ok(width(start)>4&&width(finish)>4&&width(bank.s)<1.2);
+ assert.ok(apron.z>11&&apron.z<14&&abs(apron.x)<1&&bank.y-apron.y>1);
+ assert.ok(abs(nearest(apron.x,apron.z).s-finish)<.1);
+ assert.ok(abs(nearest(at(start).x,at(start).z).s-start)<.1);
  const narrow=span(1,.39);
  function setup(index,s){
   selected=index;b=bikes[index];model={l:b.base/2,frontR:b.front,rearR:b.back};
@@ -159,7 +168,6 @@ source.push(`
  assert.ok(sample(span(2,.55),4).chatter>sample(span(31,.5),4).chatter);
  // 以 0.0.28 的行進中抬輪操作檢查所有車種。
  let started=false,mode='ride';
- function navigate(){}
  function spray(){}
  function rand(){return .5}
  // 全部路線仍在空氣牆內，測試最大車身、四個方向、角落及逆向推行。
@@ -249,6 +257,23 @@ source.push(`
   assert.equal(!!p.fall,v===10);
   assert.equal(p.v,0)
  }
- console.log('Passed leg support, turn, trunk and log hazards')
+ console.log('Passed leg support, turn, trunk and log hazards');
+ let check=0,completed=false;
+ function chime(){}
+ function complete(){completed=true}
+ for(const route of trails.filter(t=>!t.free)){
+  setup(0,start);plan=route;completed=false;check=0;
+  for(let s=start;s<=start+26;s+=.25){
+   const q=at(s);p.x=q.x;p.z=q.z;navigate(step);
+   assert.ok(!completed&&p.nav.metres<35,route.title+' outbound')
+  }
+  check=route.targets.length-1;
+  for(let s=finish-22;s<=finish&&!completed;s+=.25){
+   const q=at(s);p.x=q.x;p.z=q.z;navigate(step);
+   assert.equal(completed,s>finish-.5,route.title+' return')
+  }
+  assert.ok(completed)
+ }
+ console.log('Passed outbound and finish tracking for all timed routes')
 `);
 runInNewContext(source.join('\n'),{T,V:(...x)=>new T.Vector3(...x),console,assert});

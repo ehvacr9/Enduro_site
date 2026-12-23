@@ -22,7 +22,7 @@ const plume=(()=>{
     float r=dot(d,d);
     if(r>1.)discard;
     float soft=1.-smoothstep(.0,1.,r);
-    vec3 c=tint.y<.5?mix(vec3(.84,.86,.87),vec3(.52,.69,.89),-tint.y)
+    vec3 c=tint.y<.5?mix(vec3(.84,.85,.85),vec3(.53,.65,.78),-tint.y)
                         :mix(vec3(.47,.83,1.),vec3(.99,1.,1.),tint.y-1.);
     float alpha=tint.y<.5?soft*soft:1.-smoothstep(.27,1.,r);
     gl_FragColor=vec4(c,tint.x*alpha);

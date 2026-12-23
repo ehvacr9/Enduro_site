@@ -23,7 +23,7 @@ function observe(){
    if(landSigns.some(item=>item.name.includes('頂湖六街')))blocked.push('extra street label');
    const end=at(span(32,.95));
    if(!sections.some(o=>o.children.length&&hypot(o.position.x-end.x,o.position.z-end.z)<24))blocked.push('missing wall at east end');
-  for(const [from,to] of [[start-11,start+22],[finish-16,finish+5],[span(31,0),span(31,1)],[span(32,0),span(32,1)]]){
+  for(const [from,to] of [[start-11,start+36],[finish-27,finish+4],[span(31,0),span(31,1)],[span(32,0),span(32,1)]]){
    for(let s=from;s<=to;s+=.25){
     const {x,z}=at(s);
     for(const stem of nearby(forestGrid,x,z)){

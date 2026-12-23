@@ -3,14 +3,21 @@ import {readFileSync} from 'node:fs';
 import {runInNewContext} from 'node:vm';
 
 const read = name => readFileSync('src/'+name+'.js','utf8');
-const {bikes,groups,calibrations,suspensionSpecs,suspensionTuning,advanceSuspension,dampingForce,springDeflection,voices,topo,powerLines,towerXY,hornProfile,hornProfiles,hornOptions,buildDemo,motorConfig,PressureMotor,exhaustPulse,equipment,beamFor,ledBeam,bulbBeam} = runInNewContext(
+const {bikes,groups,calibrations,suspensionSpecs,suspensionTuning,advanceSuspension,dampingForce,springDeflection,voices,topo,powerLines,towerXY,hornProfile,hornProfiles,hornOptions,buildDemo,motorConfig,PressureMotor,exhaustPulse,oilHistory,equipment,beamFor,ledBeam,bulbBeam} = runInNewContext(
   ['math','data/bikes','data/equipment','data/suspension','data/damping','suspension','powertrain','data/voices','exhaust','data/terrain','data/horns'].map(read).join('\n') + '\n'+read('audio').split('function startListening(')[0] +
-  '\n;({bikes,groups,calibrations,suspensionSpecs,suspensionTuning,advanceSuspension,dampingForce,springDeflection,voices,topo,powerLines,towerXY,hornProfile,hornProfiles,hornOptions,buildDemo,motorConfig,PressureMotor,exhaustPulse,equipment,beamFor,ledBeam,bulbBeam})'
+  '\n;({bikes,groups,calibrations,suspensionSpecs,suspensionTuning,advanceSuspension,dampingForce,springDeflection,voices,topo,powerLines,towerXY,hornProfile,hornProfiles,hornOptions,buildDemo,motorConfig,PressureMotor,exhaustPulse,oilHistory,equipment,beamFor,ledBeam,bulbBeam})'
 );
 // 跨車款驗證所有升檔，並讓遊戲內的聲音處理器實際合成每次換檔。
 const sixSpeed=new Set(['CRF','EXC','KLX','GS','YZ125','390','DT125','EC300']);
 const fleet=readFileSync('docs/fleet.md','utf8');
+const validation=readFileSync('docs/validation.md','utf8');
 let changes=0;
+const stored=oilHistory(0,1,0,false,8),purged=oilHistory(stored,3,.85,false,.9);
+assert.ok(stored>.9&&purged<.01);
+assert.equal(oilHistory(stored,1,0,true,.08),stored);
+let accumulated=0;
+for(let i=0;i<8*80;i++)accumulated=oilHistory(accumulated,1,0,false,1/80);
+assert.ok(Math.abs(stored-accumulated)<1e-10);
 for(const b of bikes){
  const d=buildDemo(b),n=sixSpeed.has(b.code)?6:5;
  assert.equal(b.count,n,b.code);
@@ -26,6 +33,32 @@ for(const b of bikes){
  assert.equal(!!b.oil,two,b.code);
  assert.equal(voices[b.code].kind==='two',two,b.code);
  assert.equal(idle.blue>0,two,b.code);
+ const reopen=h=>exhaustPulse({},b,ports,2*b.idle,.7,.3,0,false,.85,h);
+ const first=reopen(stored),repeat=reopen(purged);
+ assert.equal(first.alpha>repeat.alpha,two,b.code+' throttle after idle');
+ assert.equal(first.blue>repeat.blue,two,b.code+' tint');
+ assert.ok(two?first.blue<.8&&first.alpha<.24:idle.alpha<.02&&first.alpha<.05,b.code);
+ // 固定工況與喇叭來源須和逐車核對表一致，包含使用同系替代音的車款。
+ const name=b.make+' '+({XR:'XR400R',VR:'VR150H','390':'390 Adventure SW'}[b.code]||b.name);
+ const steadyGas=cut=>exhaustPulse({},b,ports,b.shiftAt*.8,.75,.8,0,cut,0);
+ const levels=[exhaustPulse({},b,ports,b.idle,0,0,0,false,0,stored),first,steadyGas(false),steadyGas(true)];
+ assert.ok(validation.includes('| '+name+' | '+levels.map(p=>(100*p.alpha).toFixed(2)).join(' | ')+' |'),b.code+' smoke table');
+ const horn=hornProfile(b.code),hz=(b.idle/(two||b.code==='GS'?60:120)).toFixed(1);
+ assert.ok(validation.includes('| '+name+' | '+b.idle+' | '+hz+' | ['+horn.hz+'](https://www.youtube.com/'+horn.link+')'),b.code+' sound table');
+ for(const rate of [44100,48000]){
+  const m=new PressureMotor(rate),l=new Float32Array(rate/2),r=new Float32Array(l.length);
+  m.setup({s:motorConfig(b),rpm:b.idle,throttle:0,load:0,coast:0,helmet:false,reset:true});
+  m.render(l,r);
+  const expected=b.idle*.5/(two||b.code==='GS'?60:120);
+  assert.ok(Math.abs(m.fires-expected)<1.5,b.code+' idle cadence '+m.fires);
+  const rms=a=>Math.sqrt(a.reduce((n,x)=>n+x*x,0)/a.length);
+  const steady=rms(l);
+  assert.ok(steady>.001&&steady<.5&&rms(r)>.001,b.code+' idle '+steady);
+  m.update({rpm:b.shiftAt*.8,throttle:.75,load:.8,coast:0,helmet:false});
+  m.render(l,r);
+  assert.ok(rms(l)>steady&&rms(r)>steady,b.code+' acceleration');
+  for(const a of [l,r])assert.ok(a.every(x=>Math.abs(x)<1),b.code+' peak '+Math.max(...a.map(Math.abs)))
+ }
  assert.ok(b.cc>=123&&b.cc<=1254&&blip.jet>idle.jet&&blip.alpha>idle.alpha,b.code);
  assert.ok(closed.alpha<idle.alpha,b.code+' coast');
  const last=d.shifts.at(-1),row=b.gearSet.map(g=>g.toFixed(3)).join(' / ');
@@ -64,8 +97,8 @@ for(const code of codes){
  assert.equal(beam===ledBeam,['EXC','GS','390','EC300','YZ','YZ125'].includes(code),code);
  assert.equal(beam===bulbBeam,beam!==ledBeam,code)
 }
-const {signalSpecs,signalVoices,signalSample,comfortCancel,blinkTiming,signalCancelTime}=runInNewContext(
- ['math','data/signals','signals'].map(read).join('\n')+'\n;({signalSpecs,signalVoices,signalSample,comfortCancel,blinkTiming,signalCancelTime})'
+const {signalSpecs,signalVoices,signalSample,signalGain,comfortCancel,blinkTiming,signalCancelTime}=runInNewContext(
+ ['math','data/signals','signals'].map(read).join('\n')+'\n;({signalSpecs,signalVoices,signalSample,signalGain,comfortCancel,blinkTiming,signalCancelTime})'
 );
 const equipped=[...codes].filter(code=>!['YZ','YZ125','XR'].includes(code));
 assert.deepEqual(Object.keys(signalSpecs).sort(),equipped.sort());
@@ -87,6 +120,12 @@ assert.equal(signalSpecs.GS.layout,'comfort');
 assert.equal(signalVoices[signalSpecs.GS.sound].pulse,0);
 for(const [name,voice] of Object.entries(signalVoices)){
  assert.ok(voice.pulse>=0&&voice.pulse<=.18,name);
+ const moving={v:12,throttle:.65};
+ for(const pulse of [false,true]){
+  const near=signalGain(voice,pulse,moving,false),far=signalGain(voice,pulse,moving,true);
+  if(pulse&&!voice.pulse)assert.equal(near+far,0);
+  else assert.ok(far>0&&far<near&&near<signalGain(voice,pulse,null,false),name+' perspective')
+ }
  for(const sampleRate of [44100,48000]){
   const ctx={sampleRate,createBuffer:(c,n)=>{const data=new Float32Array(n);return {getChannelData:()=>data}}};
   const samples=event=>signalSample(ctx,voice,event).getChannelData(0);
