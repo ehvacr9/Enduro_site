@@ -31,7 +31,26 @@ function probeWater(){
  trailForces(step,p.v);
  sample('crossing',()=>renderRide(.016));
  wipeLens();
- return {stats,initial,skipped,err:gl.getError(),restored:renderer.getRenderTarget()===null&&liquid.visible&&!lensDrops.length}
+ firstView=false;clearSpray();
+ const [s,,length]=pools[0];
+ resetState(s-length);p.v=5;trailForces(step,p.v);
+ const entry=p.wakes[0].wet&&!p.wakes[1].wet;
+ clearSpray();resetState(s+length);p.v=5;trailForces(step,p.v);
+ const exit=!p.wakes[0].wet&&p.wakes[1].wet;
+ clearSpray();resetState(s);p.v=5;
+ trailForces(step,p.v);view(.016);animateSpray(.016);
+ const wet=()=>p.wakes.every(w=>w.wet)&&sprayCloud.count>0&&tyreRipples.value.filter(v=>v.z<.64).length>=2;
+ const manual=wet();
+ sample('chase',()=>renderRide(.016));
+ clearSpray();resetState(pools[0][0]);p.v=5;
+ const node=plan.nodes.reduce((a,n)=>abs(n.s-p.s)<abs(a.s-p.s)?n:a);
+ p.pilot=trailTraffic.driverAt(plan,node.metres);
+ pilotStep(step);
+ animateSpray(.016);
+ const pilot=!!p.pilot&&wet()&&p.surface===2;
+ animateSpray(1);
+ const dry=!sprayCloud.count&&tyreRipples.value.every(v=>v.z>=.64);
+ return {entry,exit,manual,pilot,dry,stats,initial,skipped,err:gl.getError(),restored:renderer.getRenderTarget()===null&&liquid.visible&&!lensDrops.length}
 }
 (async()=>{
  const browser=await chromium.launch({channel:'chrome',args:['--enable-unsafe-swiftshader']});
@@ -48,8 +67,9 @@ function probeWater(){
   await page.waitForSelector('#loader',{state:'hidden'});
   const time=Date.now();
   await page.click('#start');await page.waitForSelector('#hud');
+  await page.waitForSelector('#countdown',{state:'hidden'});
   console.log('Ready ms',Date.now()-time);
-  const {stats,initial,skipped,err,restored}=await page.evaluate(()=>window.probeWater());
+  const {entry,exit,manual,pilot,dry,stats,initial,skipped,err,restored}=await page.evaluate(()=>window.probeWater());
   console.table(stats);
   const sample=name=>stats.find(row=>row.label===name);
   assert.ok(initial.w>16&&initial.h>16&&initial.drops===0,'sunny visor not ready or dirty');
@@ -63,6 +83,9 @@ function probeWater(){
    assert.equal(row.programs,stats[0].programs,'late shader in '+row.label);
    assert.equal(row.textures,stats[0].textures,'late texture in '+row.label)
   }
+  assert.ok(entry&&exit,JSON.stringify({entry,exit}));
+  assert.ok(manual&&pilot&&dry,JSON.stringify({manual,pilot,dry}));
+  assert.equal(sample('chase').drops,0);
   assert.equal(err,0);assert.ok(restored);assert.deepEqual(errors,[]);
  }finally{await browser.close()}
 })();

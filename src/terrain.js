@@ -53,6 +53,7 @@ function trailForces(h,v){
  let slide=clamp(.50*wetDrag+.087*wx.rain+.127*sub+.68*loose);
  let viscous=(asphalt?0:dragCurve[type])*wx.mire+sub*(.21+.35*wx.level)+rut.depth*1.37+.43*loose;
  p.depth=waterDepth;p.rut=rut.depth;p.traction=traction;
+ wheelWater(h,v);
  if(v>.52&&!p.air){
   if(wx.mire>.01&&type<3&&roadID(p.s)<31){
    let press=clamp(rut.pressed+h*v*(.64+.37*p.spinLoss)*wx.mire);

@@ -416,16 +416,28 @@ function reflectTrail(now,preload=false){
   sky.position.copy(skyHome);liquid.visible=visible
  }
 }
+// 每輪保留最近約半秒的入水點，與反射共用水面材質。
+const tyreRipples={value:Array.from({length:8},()=>new T.Vector4(0,0,1,0))};
+let rippleIndex=0;
 function waterMat(){
  let m=new T.MeshPhongMaterial({vertexColors:true,shininess:40,side:T.DoubleSide,transparent:true,opacity:.95});
  m.onBeforeCompile=shader=>{
-  Object.assign(shader.uniforms,weatherUniform);shader.uniforms.clockTime=ripple;shader.uniforms.refMap={value:reflection.texture};shader.uniforms.refProj=projection;shader.uniforms.amount=reflectFactor;
+  Object.assign(shader.uniforms,weatherUniform);shader.uniforms.tyreRipples=tyreRipples;shader.uniforms.clockTime=ripple;shader.uniforms.refMap={value:reflection.texture};shader.uniforms.refProj=projection;shader.uniforms.amount=reflectFactor;
   shader.vertexShader='varying vec3 pond;\n'+shader.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\npond=position;');
-  shader.fragmentShader='varying vec3 pond;uniform float clockTime,night,rain,mud;uniform sampler2D refMap;uniform mat4 refProj;uniform float amount;\n'+shader.fragmentShader.replace('#include <opaque_fragment>',`
+  shader.fragmentShader='varying vec3 pond;uniform vec4 tyreRipples[8];uniform float clockTime,night,rain,mud;uniform sampler2D refMap;uniform mat4 refProj;uniform float amount;\n'+shader.fragmentShader.replace('#include <opaque_fragment>',`
    vec3 eye=normalize(cameraPosition-pond);
    float swirl=sin(pond.x*5.+cos(pond.z*4.-clockTime))*2.+sin(pond.z*12.+clockTime);
    float waves=sin(pond.z*19.+pond.x*3.+clockTime*1.7+swirl)+cos(pond.x*11.+clockTime*1.5+pond.z*27.+sin(pond.x*14.))*.39;
    waves+=rain*(sin(pond.x*41.-clockTime*13.)+sin(pond.z*37.+clockTime*11.));
+   float foam=0.;
+   for(int i=0;i<8;i++){
+    vec4 wake=tyreRipples[i];
+    if(wake.z>=.64)continue;
+    float r=distance(pond.xz,wake.xy)-.08-1.85*wake.z;
+    float crest=wake.w*(1.-smoothstep(.04,.29,abs(r)))*(1.-smoothstep(.06,.64,wake.z));
+    waves+=3.6*crest*sin(28.*r);
+    foam+=crest;
+   }
    vec3 norm=normalize(vec3(.021*waves,1.,.016*cos(pond.z*21.+clockTime)));
    vec3 ref=reflect(-eye,norm);
    float sheen=pow(1.-abs(dot(eye,norm)),2.);
@@ -436,7 +448,7 @@ function waterMat(){
    vec3 trees=texture2D(refMap,clamp(uv,vec2(.001),vec2(.999))).rgb;
    reflected=mix(reflected*.53,trees,amount);
    float flashes=smoothstep(1.31,1.39,waves)*smoothstep(.1,1.,sin(pond.x*7.+pond.z*1.77));
-   outgoingLight=mix(outgoingLight*vec3(.95,.82,.79),reflected*(1.-.69*night),.32+sheen*.53-mud*.084)+vec3(.33,.27,.19)*flashes*(1.-night*.89);
+   outgoingLight=mix(outgoingLight*vec3(.95,.82,.79),reflected*(1.-.69*night),.32+sheen*.53-mud*.084)+vec3(.33,.27,.19)*(flashes+min(1.,foam)*.82)*(1.-night*.89);
    #include <opaque_fragment>
   `)
  };
@@ -923,7 +935,7 @@ function bambooPass(){
    }
   }
  }
- culms.finish();leaf.finish()
+ culms.finish(canopyMaterial);leaf.finish(canopyMaterial)
 }
 // XC 的右壁是一小段侵蝕面，讓圓石與根系沿著壁面突出，車轍內只保留少量碎石。
 function rootBank(){

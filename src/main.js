@@ -122,6 +122,8 @@ function begin(){
    await paintLoading(95,'準備光影材質');
    // 螢幕與離屏貼圖使用不同輸出色彩空間。先提交兩組編譯工作，再一起等待。
    if(!lensBuffer)prepareLens();
+   // 預設第一人稱會隱藏背號，先上傳貼圖，避免第一次切換追尾視角才建立。
+   model.rider.torso.traverse(o=>{if(o.material?.map)renderer.initTexture(o.material.map)});
    const shaders=[renderer.compileAsync(world,camera),renderer.compileAsync(lensWorld,lensCam)];
    const target=renderer.getRenderTarget();
    try{

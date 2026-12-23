@@ -40,7 +40,7 @@ function parkingArea(){
    }
   }
  }
- grove.finish().castShadow=true;
+ grove.finish(canopyMaterial).castShadow=true;
  for(let j=0;j<1450;j++){
   const z=range(-9,21),d=(rand()>.5?1:-1)*(5.36-5.24*rand()**2.7);
   const x=d-.224*z,y=getHeight(x,z)+.014,a=range(0,PI),u=cos(a)*.086,v=sin(a)*.086;
@@ -214,7 +214,12 @@ function parkingArea(){
   strips.get(key).attach(part)
  }
  world.remove(wall);
- for(const strip of strips.values())bake(strip);
+ // 追尾鏡頭從牆外看向起點時，沿用樹幹的局部遮擋處理。
+ const concrete=solid.clone();concrete.onBeforeCompile=canopyMaterial.onBeforeCompile;
+ for(const strip of strips.values()){
+  bake(strip);
+  for(const o of strip.children)if(o.material===solid)o.material=concrete
+ }
  // 沿南牆行駛時，非靠牆一側是樹蔭與可短暫停車的路肩。
  for(let i=0;8+i*1.41<eastEnd;i++){
   const x=8+i*1.41,z=southWall(x)+range(8.1,9.3),y=getHeight(x,z);
@@ -325,7 +330,7 @@ function parkingArea(){
   }
  }
  seed=vergeSeed;
- bank.finish().castShadow=true;
+ bank.finish(canopyMaterial).castShadow=true;
  function park(d,z,yaw,van){
   const x=d-.224*z,l=van?1.36:.71,dx=sin(yaw),dz=cos(yaw);
   const level=t=>getHeight(x+t*dx,z+t*dz),y=(level(-l)+level(l))*.5;

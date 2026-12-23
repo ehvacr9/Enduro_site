@@ -1,8 +1,9 @@
-let armLength=0,camVelocity=V(),springEye=V(),avoidSide=0,avoidY=0;
+let terrainLift=0;
 let sightYaw=0,prevHelmet=false,firstView=false,headPitch=0,headRoll=0,eyeY=0;
 // 視線偏移只套用到相機。第三人稱保留連續角度，可多次拖曳越過 ±π。
 const rideLook=(()=>{
- const canvas=$('scene'),rad=PI/180;
+ const canvas=$('scene'),rad=PI/180,defaultRadius=6.95;
+ let radius=defaultRadius,zoom=radius;
  let id=null,x=0,y=0,yaw=0,pitch=0,aim=0,tilt=0;
  function release(){
   if(id!==null&&canvas.hasPointerCapture(id))canvas.releasePointerCapture(id);
@@ -30,18 +31,25 @@ const rideLook=(()=>{
  for(const name of ['pointerup','pointercancel','lostpointercapture'])canvas.addEventListener(name,e=>{
   if(id===e.pointerId)release()
  });
- canvas.addEventListener('dblclick',()=>{if(mode==='ride')center()});
+ canvas.addEventListener('wheel',e=>{
+  if(mode!=='ride'||firstView||e.ctrlKey||e.metaKey||!$('modal').hidden)return;
+  e.preventDefault();
+  const pixels=e.deltaY*(e.deltaMode===1?16:e.deltaMode===2?canvas.clientHeight:1);
+  zoom=clamp(zoom*exp(clamp(pixels*.0012,-.32,.32)),3.2,11.5)
+ },{passive:false});
+ canvas.addEventListener('dblclick',()=>{if(mode==='ride'){center();if(!firstView)zoom=defaultRadius}});
  function step(h){
+  radius=approach(radius,zoom,12,h);
   yaw=approach(yaw,aim,18,h);pitch=approach(pitch,tilt,18,h);
   if(!firstView&&abs(yaw)>TAU){const shift=Math.trunc(yaw/TAU)*TAU;aim-=shift;yaw-=shift}
  }
- return {step,center,release,get yaw(){return yaw},get pitch(){return pitch}}
+ return {step,center,release,get radius(){return radius},get yaw(){return yaw},get pitch(){return pitch}}
 })();
 function helmetActive(){return firstView}
 function changeView(){
  if(mode!=='ride')return;
  firstView=!firstView;rideLook.center(true);camReset=true;hudTimer=0;
- tell(firstView?'第一人稱・安全帽':'第三人稱・遠景',1.12)
+ tell(firstView?'第一人稱・安全帽':'第三人稱・滾輪縮放',1.12)
 }
 $('pov').onclick=changeView;
 function installCockpit(m,i){
@@ -198,7 +206,7 @@ function reflectBars(now){
 const canopyMaterial=flat.clone(),chasePivot=V();
 canopyMaterial.onBeforeCompile=shader=>{
  shader.uniforms.riderAnchor={value:chasePivot};
- shader.vertexShader='varying vec3 limbPoint;\n'+shader.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\nlimbPoint=position;');
+ shader.vertexShader='varying vec3 limbPoint;\n'+shader.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\nlimbPoint=(modelMatrix*vec4(position,1.)).xyz;');
  shader.fragmentShader='varying vec3 limbPoint;uniform vec3 riderAnchor;\n'+shader.fragmentShader.replace('#include <clipping_planes_fragment>',`
   #include <clipping_planes_fragment>
   vec3 ray=riderAnchor-cameraPosition;
@@ -213,7 +221,7 @@ canopyMaterial.onBeforeCompile=shader=>{
   }
  `)
 };
-// 相機掃出一個帶半徑的視線通道。碰到土坡或樹幹立即內收，離開時再緩慢釋放。
+// 第一人稱轉頭、倒車時檢查頭部與地形、樹幹之間的空間。
 function clearSight(pivot,end){
  let ray=end.clone().sub(pivot),length=ray.length();
  if(length<.001)return length;
@@ -221,7 +229,7 @@ function clearSight(pivot,end){
  for(let i=1;i<=cnt;i++){
   let f=i/cnt,x=pivot.x+ray.x*f,y=pivot.y+ray.y*f,z=pivot.z+ray.z*f;
   let gap=min(.25,.13+length*f*.09);
-  // 丁字路口牆內有橋墩與挑梁，追尾鏡頭不能越過牆頂插進梁底。
+  // 丁字路口牆內有橋墩與挑梁。
   if(x>-2.2&&x<8&&z<-20.4&&z>-31&&z<southWall(x)+.52)return max(0,length*(i-1)/cnt-.08);
   if(y<getHeight(x,z)+gap+.12)return max(0,length*(i-1)/cnt-.065);
   for(let t of nearby(forestGrid,x,z)){
@@ -232,14 +240,17 @@ function clearSight(pivot,end){
  }
  return length
 }
-function springPosition(target,h){
- // 封閉解的臨界阻尼彈簧，在低幀率下也不會超調。
- let k=24,e=exp(-k*h);
- if(camReset){springEye.copy(target);camVelocity.set(0,0,0);return}
- for(let a of ['x','y','z']){
-  let v=camVelocity[a],dx=springEye[a]-target[a],f=v+k*dx;
-  springEye[a]=target[a]+(dx+f*h)*e;camVelocity[a]=(v-k*f*h)*e
+// 沿球面抬高越過地形，只平滑回落，避免跟車時切過圓弧、縮短鏡距。
+function orbitHeight(pivot,fx,fz,radius,elevation,h){
+ let floorAngle=-.12;
+ const reach=radius*cos(elevation),steps=Math.ceil(reach/.28);
+ for(let i=1;i<=steps;i++){
+  const run=reach*i/steps;
+  const y=getHeight(pivot.x-run*fx,pivot.z-run*fz)+.46;
+  floorAngle=max(floorAngle,atan2(y-pivot.y,run))
  }
+ terrainLift=camReset?floorAngle:max(floorAngle,approach(terrainLift,floorAngle,5,h));
+ return max(terrainLift,elevation)
 }
 // 只為畫面內插姿態。計時、撞擊、車轍與檢查點始終讀取固定步的狀態。
 const displayFields=['x','z','height','rear','front','spin','frontSpin','lift','pitch','lean','forkTurn','slip','cf','cr','weight','acc','kickYaw','v','braking','leg','stand','clutch'];
@@ -292,8 +303,7 @@ function view(h,p=rideSample()){
  dashboard(m,h);m.rider.torso.visible=!helmetActive();bendBrush();
  bikeShade.position.set(p.x,(p.front+p.rear)*.5+.048,p.z);
  bikeShade.rotation.set(-PI/2+p.roadPitch,-p.heading,0,'YXZ');bikeShade.material.opacity=clamp(.79-(p.height-(p.front+p.rear)/2)*.39,.05,.79);
- // 第三人稱追尾鏡頭，水平距離約 6.6 至 7.5 公尺。用前方地勢修正俯角，保持地平線平穩。
- const speed=p.v+p.walk.speed,d=6.58+min(speed,26)*.034+stunt*.33;
+ const speed=p.v+p.walk.speed;
  const heading=p.heading-.24*p.slip;
  viewHeading=camReset?heading:viewHeading+delta(heading-viewHeading)*(1-exp(-h*(helmetActive()?27:10.5)));
  let fx=sin(viewHeading),fz=-cos(viewHeading);
@@ -316,7 +326,7 @@ function view(h,p=rideSample()){
   let anchor=V(
    neck.x*.48-.204*look-.064*sweep,
    baseEye+(sight?sight.forward*pace*(1-look)*.47:0)+clamp((neck.y-m.seat-.59)*.48,-.058,.038)-.064*look-.018*sweep,
-   mix(m.steer.position.z+profile[11]*.001-(sight?sight.forward*pace:0)+clamp(.048*p.weight,-.049,.043),.236,look)
+   mix(m.steer.position.z+profile[11]*.001+.04+.055*p.stand-(sight?sight.forward*pace:0)+clamp(.048*p.weight,-.049,.043),.236,look)
   );
   anchor.y+=.145*p.stand+.009*look*w.drop*sin(stride*2);
   let head=m.frame.localToWorld(anchor);
@@ -360,46 +370,15 @@ function view(h,p=rideSample()){
  sightYaw=viewHeading+rideLook.yaw;
  fx=sin(sightYaw);fz=-cos(sightYaw);
  const orbit=smooth(.01,.65,abs(delta(rideLook.yaw))+abs(rideLook.pitch)*2);
- const followY=mix(ground,height,.66),pivot=chasePivot.set(p.x,followY+1.23,p.z);
- const dy=2.25-d*viewSlope*.79*(1-orbit),radius=hypot(d,dy);
- const elevation=clamp(atan2(dy,d)+rideLook.pitch,-.12,1.36);
- const reach=radius*cos(elevation);
- let cx=p.x-fx*reach,cz=p.z-fz*reach;
- let cy=max(pivot.y+radius*sin(elevation),getHeight(cx,cz)+1.2);
- let desired=V(cx,cy,cz);
- let clear=clearSight(pivot,desired),best=clear,side=0,rise=0;
- // 先嘗試從樹幹旁或山壁上方取景，無法繞開時才收短鏡臂。
- if(clear<d-.2){
-  let first=avoidSide<0?-1:1;
-  for(let [x,y] of [[0,1.34],[first*1.14,.37],[-first*1.14,.37],[first*2.32,.63],[-first*2.32,.63],[0,2.85]]){
-   let alt=V(cx-x*fz,cy+y,cz+x*fx);
-   let gap=clearSight(pivot,alt),score=min(gap,d)-.24*abs(x)-y*.21;
-   if(score>best+.09){best=score;side=x;rise=y}
-   if(best>d-.32)break
-  }
- }
- avoidSide=camReset?side:approach(avoidSide,side,side?9:3.6,h);
- avoidY=camReset?rise:approach(avoidY,rise,rise?9:3.6,h);
- desired.x-=fz*avoidSide;desired.z+=fx*avoidSide;desired.y+=avoidY;
- springPosition(desired,h);
- let target=springEye.clone().add(V(.051*shake*sin(47*now),.076*shake*sin(61*now),.044*shake*cos(51*now)));
- let room=clearSight(pivot,target);
- if(room<3.4){
-  // 極近的遮擋改為沿後上方抬高，維持鏡頭在騎士外圍。
-  for(let [back,up] of [[3.85,3.1],[2.32,3.7],[1.04,4.1],[.53,3.2]]){
-   let rise=V(p.x-fx*back,pivot.y+up,p.z-fz*back);
-   let gap=clearSight(pivot,rise);
-   if(gap>room){target=rise;room=gap}
-   if(room>3.6)break
-  }
- }
- armLength=camReset||room<armLength?room:approach(armLength,room,4.8,h);
- camera.position.copy(target).sub(pivot).setLength(max(2.31,armLength)).add(pivot);
- camera.position.y=max(camera.position.y,getHeight(camera.position.x,camera.position.z)+.48);
- let lead=3.53*smooth(2.6,6.25,armLength)*(1-orbit);
- camera.lookAt(p.x+fx*lead,followY+.71+lead*viewSlope*.85,p.z+fz*lead);
+ const pivot=chasePivot.set(p.x,mix(ground,height,.66)+1.16,p.z),radius=rideLook.radius;
+ const tilt=clamp(.32+rideLook.pitch-viewSlope*.65*(1-orbit),-.12,1.36);
+ const elevation=orbitHeight(pivot,fx,fz,radius,tilt,h),reach=radius*cos(elevation);
+ camera.position.set(pivot.x-fx*reach,pivot.y+radius*sin(elevation),pivot.z-fz*reach);
+ // 保留前方路面，不隨車速、轉頭角度或障礙物改變焦距。
+ camera.lookAt(pivot);
+ camera.rotateX(.046);
  camera.rotateZ(-p.lean*.029+shake*.016*sin(53*now));
- let fov=55.5+speed*.19+max(0,1.35-camera.aspect)*7.2;
+ let fov=56+max(0,1.35-camera.aspect)*7.2;
  if(abs(camera.fov-fov)>.05){camera.fov=fov;camera.updateProjectionMatrix()}
  updateGuide(now);camReset=false;cull()
 }

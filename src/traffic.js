@@ -95,8 +95,13 @@ const trailTraffic=(()=>{
    }
   }
   const pace=(sector.low*.29+sector.high*.71)*r.pace*paceScale(sector,wx)/3.6;
-  const target=(apron?2.52:pace)/(1+.82*abs(turn)+.96*abs(slope)+.58*obstacle);
-  return {turn,slope,apron,sector,lot,obstacle,bump,avoid,target}
+  const caution=.82*abs(turn)+.96*abs(slope)+.58*obstacle;
+  // 開闊路段也讓慢速領騎者稍微提速，避免整列車受限。保留原有跟車距離與煞停判斷。
+  const extra=r.pilot?.16:max(0,.96-r.pace)*.58;
+  const open=extra&&!apron&&!puddle(q.s,q.reversePath?-r.side:r.side)?1-smooth(.06,.58,caution):0;
+  const boost=open*clamp(sector.high/3.6-pace,0,extra*pace);
+  const target=(apron?2.52:pace+boost)/(1+caution);
+  return {turn,slope,apron,sector,lot,obstacle,bump,avoid,target,open}
  }
  function yieldToHorn(){
   let count=0;
@@ -190,7 +195,7 @@ const trailTraffic=(()=>{
  }
  function advance(r,h){
   const q=r.point,course=r.course;
-  const {turn,slope,apron,sector,lot,obstacle,bump,avoid,target}=readLine(r);
+  const {turn,slope,apron,sector,lot,obstacle,bump,avoid,target,open}=readLine(r);
   const metreWidth=lot?2:width(q.s);
   let desired=target,side=apron?0:avoid+.15*sin(r.d*.22+r.i);
   const dx=p.x-r.x,dz=p.z-r.z,ahead=dx*q.fx+dz*q.fz,lateral=-dx*q.fz+dz*q.fx;
@@ -226,7 +231,7 @@ const trailTraffic=(()=>{
   r.hit=max(0,r.hit-h);
   if(r.hit>.24)desired=0;
   // 進彎先收油，出彎再加速。跟車和坡度影響油門，煞車時上身往前。
-  const acc=clamp((desired-r.speed)*2.2,-3.9,1.84);
+  const acc=clamp((desired-r.speed)*2.2,-3.9,1.84+(r.pilot?.22*open:0));
   r.speed=max(0,r.speed+acc*h);
   r.slope=slope;r.bump=bump;r.obstacle=obstacle;
   r.rough=apron?0:sector.roughness;

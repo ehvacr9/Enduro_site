@@ -7,6 +7,7 @@ function resetState(s){
  p={clutch:0,stand:0,standing:false,contactDelay:0,walls:[{age:Infinity,quiet:Infinity},{age:Infinity,quiet:Infinity}],signal:0,signalAge:Infinity,walk:footState(),leg:0,risk:0,neutral:true,stalled:false,stallTime:0,heldClutch:0,impulse:0,liftKind:"",toeAge:1,toeDir:0,braking:0,brakeSlip:0,scrub:0,tireUse:0,splash:0,x:a.x,z:a.z,s,d:0,heading:a.heading,v:0,steer:0,steerTravel:0,forkTurn:0,rollRate:0,slip:0,throttle:0,lean:0,bal:0,weight:0,activeLift:false,pitchRate:0,shiftBody:0,liftCool:0,backTime:0,runTime:0,runDist:0,oldDepth:0,depth:0,rut:0,traction:1,rpm:b.idle,gear:1,shift:0,lift:0,rearShare:.52,spinSpeed:0,rearSliding:false,
     vx:0,vz:0,vy:0,height:a.y,roadPitch:0,pitch:0,acc:0,spin:0,front:0,rear:0,cf:0,cr:0,vf:0,vr:0,air:false,fall:0,
     surface:surfaceAt(s,0,0,a.x,a.z),spray:0,grit:0,
+    wakes:[1,-1].map(side=>({side,wet:false,drops:0,age:0,fan:side})),
     brush:0,leaves:0,rootGrip:1,spinLoss:0,frontSpin:0,kick:0,kickYaw:0,stun:0,bumpLock:0,pinned:0,releaseTime:0,woodTime:0,logLock:0,logCue:0,knock:0};
  p.rearShare=rearShare();p.nav=plan.free?null:closestRoute(p.x,p.z);p.distance=0;contactRide(0,true);camReset=true
 }
@@ -58,7 +59,7 @@ function contactRide(h,init=false){
  if(!p.air)p.roadPitch=approach(p.roadPitch,angle,10.5,h);
  if(p.air)p.pitch=clamp(p.pitch+h*(.24*p.bal+.115*p.throttle-.185-.27*p.braking),-.72,.73);
  else p.pitch=approach(p.pitch,angle,26,h);
- p.weight=approach(p.weight,clamp(p.bal-p.roadPitch*1.75,-1,1),8,h)
+ p.weight=approach(p.weight,clamp(p.bal-(p.pilot?0:p.roadPitch*1.75),-1,1),8,h)
 }
 // 手動轉向。以 1/120 秒步進，把按鍵行程、前輪舵角和車體傾角分開處理。
 function steeringInput(h,key,speed){
@@ -221,7 +222,7 @@ function rollingLoad(v,mat,soil){
 function rearShare(){
  const rider=(b.movingMass-b.mass)/b.movingMass;
  const height=b.seatMM*.001*(.60+.53*rider)+.16*rider*p.stand;
- const x=b.base*.49-rider*(.054+.28*p.weight-.055*p.stand+.23*p.stand*max(0,p.weight));
+ const x=b.base*.49-rider*(.08+.28*p.weight-.026*p.stand-.035*abs(p.lean)+.23*p.stand*max(0,p.weight));
  const slope=p.roadPitch;
  const transfer=height*(p.acc+9.81*sin(slope))/(9.81*max(.52,cos(slope)));
  const fraction=clamp(1-(x-transfer)/b.base,.055,.98);
@@ -460,8 +461,7 @@ function rideStep(h){
  let [density,leaves]=undergrowth(p.x,p.z);
  p.brush=approach(p.brush,density,14,h);p.leaves=approach(p.leaves,leaves,15,h);
  if(off&&old<3&&v>2)hit('grass',.52);
- if(soft&&old!==2&&v>1)hit('water',min(1.3,v*.128));
- p.grit-=h;if((loose||soft)&&v>3&&p.grit<0){hit(soft?'water':'grit',soft?.31:.52);p.grit=soft?.28:.131}
+ p.grit-=h;if(loose&&v>3&&p.grit<0){hit('grit',.52);p.grit=.131}
  const fast=steeringInput(h,turn,v);
  p.throttle=approach(p.throttle,go?1:0,go?b.response:brake?36:14+.32*b.response,h);
  p.braking=approach(p.braking,brake?1:0,brake?(b.brakeRise??(b.drum?15:21)):37,h);
@@ -491,9 +491,9 @@ function rideStep(h){
  balanceStep(h,soil,tire);
  if(p.fall)return;
  navigate(h);if(mode!=='ride')return;
- if(!p.air&&(v>2||p.rearSliding)&&(soil.sector!==branchSoil.road||off)){
-  p.spray+=h*(v+p.spinSpeed)*(soft?8+soil.sub*10:loose?3.7:off?3.4+7*p.spinLoss:1.28+abs(p.slip)*8+soil.mud*4.6+3.2*p.scrub);
-  while(p.spray>=1){p.spray--;spray(!off&&!soft&&rand()<wx.mire*.83?6:p.surface)}
+ if(!soft&&!p.wakes[1].wet&&!p.air&&(v>2||p.rearSliding)&&(soil.sector!==branchSoil.road||off)){
+  p.spray+=h*(v+p.spinSpeed)*(loose?3.7:off?3.4+7*p.spinLoss:1.28+abs(p.slip)*8+soil.mud*4.6+3.2*p.scrub);
+  while(p.spray>=1){p.spray--;spray(!off&&rand()<wx.mire*.83?6:p.surface)}
  }
 }
 const bikeShade=shadow(world,0,0,1.26,2.87,.74);
@@ -508,18 +508,53 @@ function prepareSpray(){
  sprayCloud.instanceMatrix.setUsage(T.DynamicDrawUsage);
  sprayCloud.frustumCulled=false;sprayCloud.count=0;world.add(sprayCloud)
 }
-function spray(kind){
+// 前輪破水、後輪拋水。以輪胎接地點判斷，手動與自駕都經過此處。
+function wheelWater(h,v){
+ const moving=!p.air&&v>.45;
+ if(!moving||!pools.some(([s,,length])=>abs(p.s-s)<length*1.28+model.l)){
+  for(const w of p.wakes)w.wet=false;
+  return
+ }
+ const dx=sin(p.heading)*model.l,dz=-cos(p.heading)*model.l;
+ for(const w of p.wakes){
+  const x=p.x+w.side*dx,z=p.z+w.side*dz,near=nearest(x,z,true);
+  const depth=near.dist<4?puddle(near.s,near.d):0;
+  if(depth<.004||w.side>0&&p.lift>.06){w.wet=false;continue}
+  const force=clamp(.13+.54*sqrt(depth/.293)+.33*min(1,(v+(w.side<0?p.spinSpeed:0))/9));
+  if(!w.wet){
+   if(w.side>0&&v>1)hit('water',min(1.3,v*.128));
+   w.drops=2+4*force;w.age=0;w.wet=true
+  }
+  w.age-=h;
+  if(w.age<=0){
+   tyreRipples.value[rippleIndex].set(x,z,0,force);
+   rippleIndex=(rippleIndex+1)%tyreRipples.value.length;
+   if(w.side<0&&v>2)hit('water',.36*force);
+   w.age=clamp(.95/v,.14,.26)
+  }
+  w.drops+=h*min(95,v*(w.side>0?13:17)*force);
+  while(w.drops>=1){
+   w.drops--;w.fan=-w.fan;
+   spray(2,w.side,depth,force,w.fan)
+  }
+ }
+}
+function spray(kind,side=-1,depth=p.depth,force=1,fan=1){
  const a=particles[ptr];
  ptr=(ptr+1)%sprayLimit;
- let dx=sin(p.heading),dz=-cos(p.heading),r=range(-1,1)*(kind===2?4+p.depth*7:2),k=range(.38,3.24);
- if(kind===2&&rand()<.38){dx*=-1;dz*=-1;r*=1.24;k*=.37}
- a.pose.position.set(p.x-dx*.76,(dx*sin(p.heading)-dz*cos(p.heading)<0?p.front:p.rear)+.09+(kind===2?p.depth:0),p.z-dz*.76);
- a.vx=-k*dx-r*dz;a.vz=-k*dz+r*dx;a.vy=range(.63,kind===2?4.9+5*p.depth:kind===6?3.34:2.32);
+ const dx=sin(p.heading),dz=-cos(p.heading),water=kind===2;
+ const r=water?fan*range(1.6,5.9)*force:range(-2,2);
+ const k=water?(side>0?-p.v*range(.18,.5):range(.8,4.3)*force):range(.38,3.24);
+ const offset=water?side*model.l:-.76;
+ a.pose.position.set(p.x+dx*offset,(side>0?p.front:p.rear)+.09+(water?depth:0),p.z+dz*offset);
+ a.vx=-k*dx-r*dz;a.vz=-k*dz+r*dx;
+ a.vy=water?range(.95,side>0?3.9:5.15)*force:range(.63,kind===6?3.34:2.32);
  a.kind=kind;a.color.set(kind===6?pick([0x392518,0x6a4025,0x895239,0x855736]):kind>=3?(rand()<.29?pick([0x4d3728,0x7a5237]):kind===5?pick([0xb4763c,0xda9c4f,0x876135]):pick([0x486530,0x8fa437,0xa2bd39])):kind===1?pick([0x897968,0xaea799,0x645f51]):kind===2?pick([0xdcc098,0xa18b74,0x67462e,0xede0bf]):0xdba570);
  if(wx.night)a.color.multiplyScalar(kind===2&&beamOn?.27:.091);
- a.life=a.full=range(.3,.74);a.size=range(.043,.11)*(kind===1?.61:1)
+ a.life=a.full=range(.3,.74);a.size=range(.043,.11)*(water?.72:kind===1?.61:1)
 }
 function animateSpray(dt){
+ for(const wave of tyreRipples.value)if(wave.z<1)wave.z+=dt;
  let count=0;
  for(const a of particles)if(a.life>0){
   const m=a.pose;a.life-=dt;
@@ -528,6 +563,7 @@ function animateSpray(dt){
   let k=a.life/a.full;m.scale.setScalar(a.size*(a.kind?1:1+(1-k)*2.67));
   if(a.kind>=3&&a.kind<6){m.scale.y*=.18;m.scale.z*=.54;m.rotation.z+=dt*8}
   if(a.kind===6)m.scale.y*=1.49;
+  if(a.kind===2)m.scale.y*=1.31;
   m.rotation.x+=dt*4;m.updateMatrix();
   sprayCloud.setMatrixAt(count,m.matrix);
   sprayTint.setXYZW(count++,a.color.r,a.color.g,a.color.b,a.kind?k:.41*k)
@@ -536,6 +572,7 @@ function animateSpray(dt){
  if(count)sprayCloud.instanceMatrix.needsUpdate=sprayTint.needsUpdate=true
 }
 function clearSpray(){
+ for(const wave of tyreRipples.value)wave.z=1;
  for(const a of particles)a.life=0;
  ptr=sprayCloud.count=0
 }

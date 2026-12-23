@@ -26,10 +26,9 @@ class PressureMotor{
   this.s=s;this.id=s.code;this.v=s.voice;this.two=this.v.kind==='two';this.dual=this.v.kind==='boxer';
   this.bandCount=this.v.shell?5:4;
   this.stalled=false;this.stopAge=0;this.startAge=-1;
-  this.kickStart=['XR','YZ125','DT125'].includes(s.code);
-  this.size=Math.sqrt(s.cc/(this.dual?2:1)/650);
-  // 熱車一次成功的遊戲時長。參考原廠管 CRF 的幾次帶轉和 GS 較快的接火。
-  this.spinTime=(this.kickStart?.158:this.two?.202:this.dual?.19:.296)+.146*this.size;
+  this.startSpec=this.v.ignition;
+  this.kickStart=this.startSpec.meshHz===0;
+  this.spinTime=this.startSpec.spinMs*.001;
   this.div=this.two||this.dual?60:120;this.rpm=this.goal=s.idle;
   this.pipe.fill(0);this.rooms.fill(0);for(let band of this.rings)band.fill(0);
   this.offset=0;this.phase=.925;this.bank=1;this.lag=0;this.samples=0;this.fires=0;this.popCount=0;this.changeCount=0;
@@ -79,23 +78,27 @@ class PressureMotor{
   }
  }
  starter(t){
-  const x=t/this.spinTime,kick=this.kickStart,dt=this.dt;
+  const x=t/this.spinTime,kick=this.kickStart,dt=this.dt,spec=this.startSpec;
   const noise=this.noise();
   this.rustle+=this.k.mid*(noise-this.rustle);this.wind+=this.k.slow*(noise-this.wind);
   this.starterHigh+=this.k.block*(noise-this.starterHigh);
   const rasp=this.rustle-this.wind,metal=this.starterHigh-this.rustle;
   // 電發有繼電器和齒輪，腳發只有一次踩踏、壓縮和棘輪回彈。
-  const engage=t<.028?(.19*rasp+.1*Math.sin(4100*t)+.07*Math.sin(1020*t))*Math.exp(-t*163):0;
+  const engage=t<.028?(.19*rasp+.1*Math.sin((kick?2580:4100)*t)+.07*Math.sin(1020*t))*Math.exp(-t*163):0;
   const travel=Math.max(0,x-.05)/.95,stroke=Math.sin(Math.PI*travel);
-  const load=.5-.5*Math.cos(this.rotor),turn=kick?stroke:Math.min(1,travel*9)*(1-.39*load);
-  this.rotor+=6.2831853*turn*dt*(kick?1.64:this.two?3.8:this.dual?3.1:3.45)/this.spinTime;
-  this.mesh+=6.2831853*dt*turn*(570+this.v.mid*.63-93*this.size);
-  const gear=kick?0:(.049*Math.sin(this.mesh)+.028*Math.sin(2*this.mesh+.7)+.017*Math.sin(this.mesh*.27))*(1+.71*rasp);
+  const load=.5-.5*Math.cos(this.rotor);
+  const turn=(kick?stroke:Math.min(1,travel*9))*(1-spec.drag*load);
+  this.rotor+=6.2831853*turn*dt*spec.pulses/this.spinTime;
+  this.mesh+=6.2831853*dt*turn*spec.meshHz;
+  const gear=kick?0:(.034*Math.sin(this.mesh)+.018*Math.sin(2*this.mesh+.7)+.024*Math.sin(this.mesh*.27))*(1+.71*rasp);
   this.starterLow+=this.k.rumble*(this.wind-this.starterLow);
-  const pump=(this.wind-this.starterLow)*(.065+.47*load)+.035*this.starterLow;
+  // 壓縮上止點附近馬達變慢，短促低頻撞擊與齒輪高頻交替。
+  const compression=load*load*spec.drag;
+  const pump=(this.wind-this.starterLow)*(.06+1.12*compression)+.035*this.starterLow
+   +.13*compression*Math.sin(6.2831853*t*(this.v.bass+37));
   const release=t-this.spinTime*(kick?.62:.89);
-  const ratchet=release>0?(.22*metal+.21*rasp+.17*Math.sin(790*release))*Math.exp(-release*(kick?51:92)):0;
-  const motor=turn*(pump+gear+rasp*(kick?.088:.084)+metal*(kick?.05:.14)*(1-load));
+  const ratchet=release>0?(.15*metal+.14*rasp+.17*Math.sin(6.2831853*(72+this.v.bass*.63)*release))*Math.exp(-release*(kick?51:92)):0;
+  const motor=turn*(pump+gear+rasp*(kick?.067:.076)+metal*(kick?.04:.122)*(1-load));
   return this.peakLimit((engage+ratchet+motor)*Math.min(1,(1-x)*16)*(this.helmet?.81:1))
  }
  gearChange(up,seconds){
@@ -173,9 +176,9 @@ class PressureMotor{
      l[n]=r[n]=this.lastL=this.lastR=crank;continue
     }
     const t=age-this.spinTime;
-    if(t<dt){this.rpm=s.idle*.64;this.catch=.56;this.fade=1;this.jerk=.16;this.near=this.helmet}
+    if(t<dt){this.rpm=s.idle*.64;this.catch=this.startSpec.catchGain;this.fade=1;this.jerk=.16;this.near=this.helmet}
     // 著火後短暫抬轉，收回該車的怠速。若已補油，直接跟隨油門。
-    flare=s.idle*(two?.43:.31)*Math.exp(-t*8)*(1-this.targetThr);
+    flare=s.idle*this.startSpec.flare*Math.exp(-t*8)*(1-this.targetThr);
     if(t>.62)this.startAge=-1
    }
    const old=this.thr;
@@ -183,7 +186,7 @@ class PressureMotor{
    this.jerk=Math.min(1,this.jerk*k.transient+Math.max(0,this.thr-old)*2.35);
    this.load+=k.load*(this.street-this.load);this.near+=k.mic*(this.helmet-this.near);
    this.engineBrake+=k.load*(this.slope-this.engineBrake);
-   this.rpm+=(this.goal+flare-this.rpm)*(this.stalled?dt*17:this.cut>0?k.change:k.rpm);
+   this.rpm+=(this.goal+flare-this.rpm)*(this.stalled?dt*1080/this.startSpec.stopMs:this.cut>0?k.change:k.rpm);
    if((this.samples++&31)===0)this.tune();
    const boost=this.rpm/s.rev,lo=1-boost;
    const throttle=Math.min(1,this.thr+this.blip),work=throttle*(.49+.51*this.load);
@@ -294,11 +297,12 @@ class PressureMotor{
    let mono=pre/(1+.16*pre*pre);
    if(this.stalled){
     // 最後一拍被負載拖停，傳動間隙收緊時留下一聲短促的機械頓挫。
-    const t=this.stopAge-(two?.041:.056)-.022*this.size;
-    mono*=Math.max(0,1-this.stopAge/.17);
-    if(t>0)mono+=Math.exp(-t*43)*(.17*Math.sin(6.2831853*v.bass*t)+.11*clatter+.16*turbulent);
-    const bounce=t-.031-.027*this.size;
-    if(bounce>0)mono+=Math.exp(-bounce*74)*(.11*Math.sin(6.2831853*v.mid*bounce)+.12*clatter)
+    const stop=this.startSpec.stopMs*.001,t=this.stopAge-stop;
+    mono*=Math.max(0,1-this.stopAge/(stop*1.97));
+    if(t>0)mono+=Math.exp(-t*2.66/stop)*(.205*Math.sin(6.2831853*v.bass*t)+.086*clatter+.105*turbulent);
+    const bounce=t-stop*.65;
+    if(bounce>0)mono+=this.startSpec.rebound*Math.exp(-bounce*74)*(.15*Math.sin(6.2831853*v.mid*bounce)+.105*clatter);
+    mono*=Math.min(1,Math.max(0,(.192-this.stopAge)*90))
    }
    room[pos]=mono;
    const pan=dual?this.bank*this.flow*.132:0;

@@ -14,7 +14,30 @@
 
 **車型依據**　腳發組包含 [Honda XR400R](https://global.honda/jp/news/1997/2970703.html)、[Yamaha YZ125](https://global.yamaha-motor.com/jp/news/2021/0730/yz125.html) 及 [氣冷 DT125](https://global.yamaha-motor.com/business/omdo/products/dt/)。其餘 13 款在遊戲中選用電發，車型資料可對照 [Honda CRF300L 規格](https://www.honda.co.uk/motorcycles/range/adventure/crf300l/specifications.html) 和 [Hartford VR-150 起動馬達零件圖 E7](https://www.hartfordbuy.com.tw/zh-TW/part/part-assy-list?id=12)。配備會因市場及年式而異。
 
-**合成與檢查**　以上片段用來比較事件順序和音色。冷車片段只用於分辨啟動機構，遊戲採熱車重啟。帶轉約 0.22 至 0.45 秒，時長、音量、共鳴和轉速回升幅度都是模擬值。引擎熄火後車流、風聲和雨聲仍可聽見。執行 `node check.mjs` 會以 44.1 和 48 kHz 檢查 16 款車的停轉、靜音、帶轉、點火、回穩與輸出峰值。
+### 逐車調音紀錄
+
+下表列出遊戲的**熱車重啟帶轉時間**和**停轉後機械聲出現時間**，單位皆為毫秒。後者從進入熄火狀態起算，不含熄火前轉速被拖低的時間。兩欄都是為了遊戲操作與聽感設定的參數，不能當作實車量測結果。影片連結從事件附近開始，停機、負載熄火、冷車發動與穩定運轉分開判讀。未聽清的停轉依上表的離合器負載示範、該車低轉節拍和引擎結構推估。
+
+| 車款 | 帶轉 | 機械聲 | 影片、限制與遊戲處理 |
+| --- | ---: | ---: | --- |
+| Honda CRF300L | 338 | 62 | [Rally 版 0:10](https://www.youtube.com/watch?v=Au--DH-6IiU&t=10s) 短促帶轉有幾次快慢起伏。保留輕微壓縮起伏，接火後平順降至怠速。 |
+| Yamaha YZ250F | 315 | 51 | [2019 年車 0:17](https://www.youtube.com/watch?v=5xMOEPfAllE&t=17s) 啟動前先有零碎的操作聲，隨後一串較亮的帶轉聲迅速轉為密集排氣。取節奏，保留遊戲 2024 車款的怠速。 |
+| KTM 300 EXC | 278 | 46 | [2024 TBI 1:04](https://www.youtube.com/watch?v=QjPc8TSSojo&t=64s) 配樂停止後有短而亮的帶轉聲，接上二行程脈衝和補油。加強第一拍，熄火時較快收尾。 |
+| Suzuki DR-Z400S | 416 | 73 | [DR-Z400 原廠管冷車 1:55](https://www.youtube.com/watch?v=bLy2P6uyEz0&t=115s) 開阻風門後有明顯反覆的拖轉與突然接火。保留較重的壓縮感，縮短冷車等待。 |
+| Kawasaki KLX230 | 306 | 56 | [原廠管 1:02](https://www.youtube.com/watch?v=SRZkq1wG07Y&t=62s) 可聽到平穩的底聲再拉轉。以此限制著火後的起伏，馬達聲採小單缸估值。 |
+| BMW R 1250 GS | 285 | 80 | [原廠管 0:22](https://www.youtube.com/watch?v=j1-a2BNvpaA&t=22s) 接火很快。降低馬達起伏和回彈，低頻逐步交給左右缸交替的排氣聲。 |
+| Honda CRF150L | 296 | 54 | [排氣比較 0:05](https://www.youtube.com/watch?v=uQZNhSI2CcY&t=5s) 先有開關聲和一段空隙，再有短促的馬達聲，接火後才補油。縮短帶轉，保留小單缸清脆的第一拍。 |
+| Yamaha XG250 Tricker | 352 | 61 | [DG32J 2:01](https://www.youtube.com/watch?v=0jpRKInHFGA&t=121s) 已有連續、圓潤的低轉脈衝。與 Serow 使用接近的帶轉節奏，回穩時略有抬轉。 |
+| Honda XR400R | 284 | 78 | [實車示範 0:13](https://www.youtube.com/watch?v=BoiaCetJr9s&t=13s) 操作時有幾聲金屬輕響，踩下後轉為低沉的引擎聲。腳發組中壓縮阻力與接火力度最大。 |
+| Yamaha Serow 250 | 363 | 64 | [DG17J 開頭與末段](https://www.youtube.com/watch?v=Qlf9Cy0y_q0) 已在運轉，片尾切斷，不能把剪接當成熄火。參照 [YSP 車輛](https://www.youtube.com/watch?v=U_co7Xy8ZXM&t=146s) 的低轉節奏，調低接火後的抬轉幅度。 |
+| Hartford VR150H | 378 | 60 | [VR150 林道 2:03](https://www.youtube.com/watch?v=1Fj-TWhNt9Y&t=123s) 配樂、風聲和車聲重疊，無法分離單車起停。依起動馬達零件圖與氣冷 OHV 單缸模擬，可信度較低。 |
+| Yamaha YZ125 | 213 | 38 | [2012 車 0:33](https://www.youtube.com/watch?v=p-PWegVXEFw&t=33s) 可辨踩發及回彈。[0:50](https://www.youtube.com/watch?v=p-PWegVXEFw&t=50s) 低轉強弱拍明顯。縮短腳發行程聲，接火稍抬轉。 |
+| KTM 390 Adventure | 366 | 68 | [故障車停轉 1:03](https://www.youtube.com/watch?v=gMT3ohqb3wE&t=63s) 收尾有明顯頓挫，保留較清楚的二次回響。正常運轉參照 [373 cc 原廠管](https://www.youtube.com/watch?v=WmG3COTVg94&t=65s)。 |
+| Yamaha DT125 | 253 | 45 | [排氣口近錄](https://www.youtube.com/watch?v=cCKQG2ZK414) 低轉敲擊中空而不均。氣冷版依原廠規格採腳發，踩踏比 YZ125 略慢，沒有齒輪馬達音。 |
+| Honda XR650L | 442 | 86 | [原廠消音器比較 0:16](https://www.youtube.com/watch?v=QlwK8Xgq-84&t=16s) 低頻脈衝停下，有清楚機械收尾。這是停機，不能確定負載熄火。提高大單缸拖轉阻力與回彈聲。 |
+| GASGAS EC 300 | 247 | 49 | [2024 展示 0:13](https://www.youtube.com/watch?v=87KNPDOrj4M&t=13s) 介紹聲中可辨短促帶轉，接著快速補油，再落到密集低轉。縮短電發，保留首拍回應。 |
+
+**合成與檢查**　[逐車參數](../src/data/voices.js)控制壓縮起伏、馬達齒音、接火力度、抬轉、停轉頓挫與回彈。音效由[遊戲引擎](../src/audio.js)即時計算，沒有重播影片音軌。引擎熄火後仍可聽見車流、風聲和雨聲。執行 `node check.mjs` 會以 44.1 和 48 kHz 檢查 16 款車的停轉、靜音、帶轉、點火、回穩與輸出峰值。
 
 ## 如何看影片
 

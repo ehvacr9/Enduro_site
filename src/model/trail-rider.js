@@ -56,12 +56,12 @@ function makeTrailRider(paint,jersey){
  box(torso,suit,0,.739,-.396,.312,.027,.221,.10);
  for(const s of [-1,1]){
   box(torso,suit,s*.147,.643,-.232,.028,.056,.212);
-  rod(torso,jersey,[s*.17,.398,-.142],[s*.325,.221,-.021],.076,.055);
-  rod(torso,ivory,[s*.26,.295,-.077],[s*.298,.255,-.043],.067,.062);
-  blob(torso,suit,s*.326,.222,-.021,.062,.065,.068)
+  rod(torso,jersey,[s*.17,.398,-.142],[s*.395,.321,-.062],.076,.055);
+  rod(torso,ivory,[s*.29,.357,-.099],[s*.347,.337,-.079],.067,.062);
+  blob(torso,suit,s*.395,.321,-.062,.062,.065,.068)
  }
  bake(torso);
- const up=V(0,1,0),dir=V();
+ const up=V(0,1,0),dir=V(),elbow=V();
  function limb(shade,r,t,boot=false){
   const part=group(chassis);
   rod(part,shade,[0,0,0],[0,1,0],r,t,6);
@@ -98,15 +98,16 @@ function makeTrailRider(paint,jersey){
   const travel=-.037*r.bump+.026*sin(r.wheel*1.6)*r.rough-.044*max(0,r.nod);
   chassis.rotation.x=-.046*r.nod;wheels[0].rotation.order='YXZ';wheels[0].rotation.y=-.39*r.yaw;
   chassis.position.y=travel;
-  const hip=.963+.156*rise-travel*rise*.68,z=.114-.083*rise-.044*r.nod-.103*r.weight;
+  const hip=.963+.156*rise-travel*rise*.68,z=.163+.036*rise-.044*r.nod-.103*r.weight;
   torso.position.set(-.115*lean,hip,z);
-  torso.rotation.set(-.14*rise-.108*r.nod-.165*r.weight,-.33*r.yaw,.57*lean,'YXZ');
+  torso.rotation.set(-.19*rise-.108*r.nod-.165*r.weight,-.33*r.yaw,.57*lean,'YXZ');
   for(const {side:s,arm,thigh,boot} of limbs){
    const foot=max(0,s*r.foot);
    const kneeZ=-.179-.059*r.weight+.092*rise+.104*foot,kneeY=.694+.044*rise-.143*foot,kneeX=s*(.21+.092*foot);
    thigh(.117*s-.115*lean,hip,z,kneeX,kneeY,kneeZ);
    boot(kneeX,kneeY,kneeZ,s*(.197+.21*foot),.356+(s<0?.057*toe:0)-foot*(.26-.116*smooth(.6,2.7,v)),.031-foot*(.102+.158*smooth(.6,2.7,v)));
-   arm(.325*s-.115*lean,hip+.221,z-.021+s*.11*r.yaw-.034*rise-.038*r.weight,s*.362,1.11,-.32)
+   elbow.set(s*.395,.321,-.062).applyQuaternion(torso.quaternion).add(torso.position);
+   arm(elbow.x,elbow.y,elbow.z,s*.362,1.11,-.32)
   }
  }
  return {root,pose,tail,torso,wheels}

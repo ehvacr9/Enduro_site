@@ -34,7 +34,7 @@ function pilotStep(h){
  p.frontSpin+=h*p.v/model.frontR;p.spin+=h*p.v/model.rearR;
  p.kickYaw*=exp(-8*h);p.stun=max(0,p.stun-h);p.logLock=max(0,p.logLock-h);
  p.woodTime=max(0,p.woodTime-h);p.knock=max(0,p.knock-h);
- trailForces(h,p.v);contactRide(h);
+ trailForces(h,p.v);contactRide(h);p.rearShare=rearShare();
  trailTraffic.contact(h);r.speed=min(r.speed,p.v);
  if(!p.fall)navigate(h)
 }

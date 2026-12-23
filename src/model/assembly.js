@@ -144,7 +144,7 @@ function positionFeet(m,move,p,fall=null){
   const extended=max(drop,out);
   let front=V(s*(.308+.36*extended),0,-1);
   front.addScaledVector(line,-line.dot(front)).normalize();
-  let len=mix(.366,clamp((m.seat+.038)*.5,.416,.5),extended);
+  let len=mix(.38,clamp((m.seat+.038)*.5,.416,.5),extended);
   let reach=sqrt(max(.0028,len*len-d*d*.25));
   knee.position.copy(hip).lerp(ankle,.5).addScaledVector(front,reach);
   knee.rotation.y=-s*(.16+.19*extended);
@@ -160,11 +160,14 @@ function riderPose(m,weight,roll,drop,stunt=0,state=p,fall=null){
  let {torso,limbs,arms}=m.rider;
  torso.visible=limbs.visible=true;
  const rise=pView.stand||0;
- torso.position.set(0,m.seat+.031-drop*(1+.84*rise)+.046*stunt+.18*rise,.137+.087*weight-.045*stunt-.087*rise);
+ // 坐骨以腳踏為基準。起身時髖部稍後收、膝蓋留行程，上身從髖關節前傾。
+ const peg=m.pedals.k,lift=clamp(.76-m.seat+peg.y,.13,.205);
+ const seatZ=peg.z+.012+.034*rise+(.105+.035*rise)*weight-.032*stunt-.035*abs(roll);
+ torso.position.set(0,m.seat+.031-drop*(1+.84*rise)+.046*stunt+lift*rise,seatZ);
  let walk=smooth(0,1,pView.walk.drop),stride=pView.walk.phase*TAU,look=pView.walk.look;
  torso.position.x+=.039*pView.leg+.043*walk*sin(stride)-.034*look;torso.position.y-=walk*(.027+.014*cos(2*stride));
  torso.position.z+=.046*walk;
- torso.rotation.set(-.31-.16*rise+.31*weight-.31*stunt+walk*(.164+.052*cos(2*stride)),.075*walk*sin(stride)+.544*look,-roll*(.49+.27*rise)-.042*walk*sin(stride)+.102*look,'YXZ');
+ torso.rotation.set(-.24-.26*rise+.29*weight-.31*stunt+walk*(.164+.052*cos(2*stride)),.075*walk*sin(stride)+.544*look,-roll*(.49+.27*rise)-.042*walk*sin(stride)+.102*look,'YXZ');
  if(pView.fall||pView.recovery||pView.backTime){
   const brace=fall?fall.loss:smooth(.32,1.26,abs(roll));
   torso.rotation.z=mix(torso.rotation.z,roll*(fall?.brace??.29),brace);
@@ -186,7 +189,13 @@ function riderPose(m,weight,roll,drop,stunt=0,state=p,fall=null){
    const hand=m.frame.worldToLocal(target).sub(shoulder).clampLength(0,.67).add(shoulder);
    glove.position.lerp(hand,fall.reach)
   }
-  el.position.copy(shoulder).lerp(glove.position,.46);el.position.x+=s*.13;el.position.y-=.119-.069*rise;
+  // 肩與握把決定肘彎角度，彎曲平面朝外，站姿稍微抬肘。
+  const axis=glove.position.clone().sub(shoulder),span=max(.001,axis.length());
+  axis.divideScalar(span);
+  const pole=V(s,-.34+.19*rise,.34);
+  pole.addScaledVector(axis,-pole.dot(axis)).normalize();
+  const upper=.303,forearm=.349,along=.5*(span+(upper**2-forearm**2)/span);
+  el.position.copy(shoulder).addScaledVector(axis,along).addScaledVector(pole,sqrt(max(.004,upper**2-along**2)));
   if(fall){
    const arm=glove.position.clone().sub(shoulder),len=max(.001,arm.length());
    arm.divideScalar(len);

@@ -68,6 +68,11 @@ for(const b of bikes){
   assert.ok(m.rpm===0&&!rms(l)&&!rms(r),b.code+' silent after stall');
   m.update(idleFrame);
   assert.equal(m.kickStart,['XR','YZ125','DT125'].includes(b.code));
+  const spec=voices[b.code].ignition;
+  assert.equal(m.spinTime,spec.spinMs*.001);
+  assert.ok(spec.stopMs>30&&spec.stopMs<95&&spec.spinMs>200&&spec.spinMs<460);
+  assert.ok(m.kickStart?spec.meshHz===0:spec.meshHz>500);
+  assert.ok(spec.rebound>0&&spec.rebound<1&&spec.pulses>1&&spec.drag<1);
   const split=Math.floor(rate*m.spinTime);
   m.render(l.subarray(0,split),r.subarray(0,split));
   assert.ok(!m.fires&&rms(l.subarray(0,split))>.005,b.code+' cranks without firing');

@@ -15,7 +15,38 @@ function observe(){
   check=plan.targets.length;elapsed=1200.42;rescues=0;started=true;
   record.splits=plan.targets.map((_,i)=>Math.floor(120042*(i+1)/check));complete()
  };
- window.lookAngles=()=>[rideLook.yaw,rideLook.pitch];
+ window.lookAngles=()=>[rideLook.yaw,rideLook.pitch,camera.position.distanceTo(chasePivot),camera.fov];
+ // 改變車速、航向和坡度後，視角仍在同一球面上。包含起點圍牆及林地。
+ window.chaseCheck=()=>{
+  const radius=rideLook.radius,fov=camera.fov;
+  for(const s of [launchS,pools[0][0],pools[2][0]]){
+   resetState(s);
+   for(let i=0;i<20;i++){
+    p.heading+=.31;p.v=i;p.slip=.18*sin(i);view(.06,p);
+    const eye=camera.position;
+    if(abs(eye.distanceTo(chasePivot)-radius)>.001||abs(fov-camera.fov)>.01||
+     eye.y<getHeight(eye.x,eye.z)+.25)return false
+   }
+  }
+  resetState(launchS);view(.01,p);return true
+ };
+ window.checkPosture=()=>bikes.flatMap((b,i)=>{
+  const m=garageBike(i),{torso,arms,legs}=m.rider;
+  const errors=[];
+  for(const stand of [0,1]){
+   riderPose(m,0,0,0,0,{...p,stand});
+   const back=torso.position.z-m.pedals.k.z;
+   if(!(back>=0&&back<.065&&torso.rotation.x<0))errors.push(b.code+' hip');
+   for(const {el,s,glove,a,c} of arms){
+    const grip=m.instruments.grips[s<0?0:1].anchor.position.clone().applyQuaternion(m.steer.quaternion).add(m.steer.position);
+    if(!(glove.position.distanceTo(grip)<.001&&el.position.x*s>.38&&el.position.y>glove.position.y-.11&&
+     a.scale.y<.36&&c.scale.y<.39))errors.push(b.code+' arm '+s+' '+stand)
+   }
+   for(const l of legs)if(!(l.knee.position.z<l.boot.position.z&&l.shin.scale.y<.41))errors.push(b.code+' knee')
+  }
+  torso.visible=m.rider.limbs.visible=false;
+  return errors
+ });
  window.checkRemote=()=>{
   for(const i of [8,13,4]){
    const r=flight.beacons[i];
@@ -207,9 +238,18 @@ function observe(){
   await k.press('v');await drag(210,400,800,400);
   await page.waitForFunction(()=>lookAngles()[0]>4.55);
   await drag(210,400,560,400);await page.waitForFunction(()=>lookAngles()[0]<1.4&&lookAngles()[0]>1);
+  await page.waitForFunction(()=>Math.abs(lookAngles()[2]-6.95)<.001);
+  const fov=await page.evaluate(()=>lookAngles()[3]);
+  assert.ok(await page.evaluate(()=>chaseCheck()));
+  await page.mouse.wheel(0,-240);
+  await page.waitForFunction(()=>lookAngles()[2]<5.4);
+  await page.mouse.wheel(0,320);
+  await page.waitForFunction(()=>lookAngles()[2]>7.1);
+  assert.equal(await page.evaluate(()=>lookAngles()[3]),fov);
   await page.mouse.dblclick(580,420);await page.waitForFunction(()=>Math.abs(lookAngles()[0])<.025);
+  await page.waitForFunction(()=>Math.abs(lookAngles()[2]-6.95)<.01);
   await k.press('v');assert.ok((await state()).view);
-  console.log('Passed garage beacons, neck limits, 360 orbit and recenter');
+  console.log('Passed garage beacons, neck limits, 360 orbit, zoom and recenter');
   assert.ok(await page.evaluate(()=>rescueTest()));
   assert.deepEqual(await page.evaluate(()=>crashTest()),[true,true,true,true]);
   assert.ok(await page.evaluate(()=>audible()>0));
@@ -374,6 +414,8 @@ function observe(){
   assert.equal((await state()).traffic.length,22);
   assert.deepEqual(await page.evaluate(()=>flightWallTest()),[true,true,true,true,true]);
   assert.deepEqual(await page.evaluate(()=>wallTest()),[true,true,true,0,true]);
+  assert.deepEqual(await page.evaluate(()=>checkPosture()),[]);
+  console.log('Passed seated and standing rider geometry on all bikes');
   assert.deepEqual(errors,[]);
   console.log('Passed parking clearance, rescue, traffic, ride/flight walls, rider feet, map, input, sound and clock pause/resume')
  }finally{await browser.close()}

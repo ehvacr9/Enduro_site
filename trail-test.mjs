@@ -154,6 +154,7 @@ source.push(`
  assert.ok(sample(span(2,.55),4).chatter>sample(span(31,.5),4).chatter);
  let started=false,mode='ride';
  function spray(){}
+ function wheelWater(){}
  function clearSpray(){}
  function rand(){return .5}
  // 全部路線仍在空氣牆內，測試最大車身、四個方向、角落及逆向推行。
@@ -398,6 +399,26 @@ source.push(`
   if(climb&&down&&turning&&over)break
  }
  assert.ok(climb&&down&&turning&&over,[climb,down,turning,over].join());
+ // 比較同一路線、同一視距與路況，只切換是否套用自駕配速。
+ let baseTime=0,rideTime=0,raised=0;
+ const probe={...actor,rig:true,pace:1,speed:3,side:0};
+ for(let d=0;d<plan.len;d+=2){
+  probe.d=d;probe.point=t.routePoint(plan,d);probe.pilot=false;
+  const normal=t.readLine(probe);
+  probe.pilot=true;
+  const assisted=t.readLine(probe).target;
+  assert.ok(assisted>=normal.target&&assisted<=normal.target*1.161);
+  if(normal.apron||normal.obstacle===1||puddle(probe.point.s,0))assert.equal(assisted,normal.target);
+  if(assisted>normal.target){
+   raised++;
+   const slow=t.readLine({...probe,pilot:false,pace:.78}).target;
+   assert.ok(slow>normal.target*.78&&slow<normal.target*.87);
+   assert.equal(t.readLine({...probe,pilot:false,pace:1.05}).open,0)
+  }
+  baseTime+=2/normal.target;rideTime+=2/assisted
+ }
+ assert.ok(raised>0&&rideTime<baseTime);
+ console.log('Autopilot target pace gain',((baseTime/rideTime-1)*100).toFixed(1)+'%');
  // 自駕交還、救援後仍不列入排名，手動成績只保留同場次最快紀錄。
  setup(1,launchS);t.startRide();togglePilot();
  for(let i=0;i<480;i++)simulate(step);
