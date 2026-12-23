@@ -95,12 +95,24 @@ function makeRider(m,i){
 function positionFeet(m,move,p){
  let w=p.walk,drop=smooth(0,1,w.drop),r=m.rider;
  const action=footAction(m,p,drop);
- let inverse=drop?m.frame.getWorldQuaternion(new T.Quaternion()).invert():null;
+ let inverse=drop||p.leg?m.frame.getWorldQuaternion(new T.Quaternion()).invert():null;
  let fx=sin(p.heading),fz=-cos(p.heading);
  for(let [index,leg] of r.legs.entries()){
   let {s,thigh,shin,knee,boot,buckles}=leg;
   let hip=V(s*.123,.02,.015).add(r.torso.position);
   let ankle=bootPivot(m,index,boot,action);
+  const out=smooth(0,1,s*p.leg)*(1-drop);
+  if(out>0){
+   // 鞋尖向前，彎內腳越過腳踏。停穩時落地，行進中保留鞋底與路面的間隙。
+   const reach=smooth(0,4.5,p.v),side=s*((selected===5?.41:.35)+.13*reach);
+   const ahead=.055+.29*reach,x=p.x+fx*ahead-fz*side,z=p.z+fz*ahead+fx*side;
+   const y=footprint(x,z,.04).y+.088+.19*reach;
+   const target=m.frame.worldToLocal(V(x,y,z));
+   const span=target.sub(hip).clampLength(0,clamp(m.seat+.018,.84,.96));
+   ankle.lerp(span.add(hip),out);ankle.y+=.09*sin(PI*out);
+   const q=new T.Quaternion().setFromEuler(new T.Euler(.19*reach,-p.heading-s*.14,0,'YXZ'));
+   boot.quaternion.slerp(q.premultiply(inverse),out)
+  }
   if(drop>0){
    let cycle=w.phase+index*.5,f=cycle%1,swing=clamp((f-.565)/.435);
    let contact=floor(cycle),back=.339-.756*min(.565,f)+.42714*smooth(0,1,swing);
@@ -122,12 +134,13 @@ function positionFeet(m,move,p){
   }
   boot.position.copy(ankle);
   let line=ankle.clone().sub(hip),d=max(.001,line.length());line.divideScalar(d);
-  let front=V(s*(.308+.36*drop),0,-1);
+  const extended=max(drop,out);
+  let front=V(s*(.308+.36*extended),0,-1);
   front.addScaledVector(line,-line.dot(front)).normalize();
-  let len=mix(.366,clamp((m.seat+.038)*.5,.416,.5),drop);
+  let len=mix(.366,clamp((m.seat+.038)*.5,.416,.5),extended);
   let reach=sqrt(max(.0028,len*len-d*d*.25));
   knee.position.copy(hip).lerp(ankle,.5).addScaledVector(front,reach);
-  knee.rotation.y=-s*(.16+.19*drop);
+  knee.rotation.y=-s*(.16+.19*extended);
   move(thigh,hip,knee.position);move(shin,knee.position,ankle);
   buckles.forEach((o,k)=>{
    o.position.copy(knee.position).lerp(ankle,.51+k*.225);
@@ -141,7 +154,7 @@ function riderPose(m,weight,roll,drop,stunt=0,state=p){
  torso.visible=limbs.visible=true;
  torso.position.set(0,m.seat+.031-drop+.046*stunt,.137+.087*weight-.045*stunt);
  let walk=smooth(0,1,pView.walk.drop),stride=pView.walk.phase*TAU,look=pView.walk.look;
- torso.position.x+=.043*walk*sin(stride)-.034*look;torso.position.y-=walk*(.027+.014*cos(2*stride));
+ torso.position.x+=.039*pView.leg+.043*walk*sin(stride)-.034*look;torso.position.y-=walk*(.027+.014*cos(2*stride));
  torso.position.z+=.046*walk;
  torso.rotation.set(-.31+.31*weight-.31*stunt+walk*(.164+.052*cos(2*stride)),.075*walk*sin(stride)+.544*look,-roll*.49-.042*walk*sin(stride)+.102*look,'YXZ');
  m.rider.helm.rotation.set(-.26*stunt-.108*look,1.549*look,.067*sin(PI*look),'YXZ');

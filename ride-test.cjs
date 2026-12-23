@@ -1,0 +1,85 @@
+const {chromium}=require('playwright');
+const assert=require('node:assert/strict');
+const {pathToFileURL}=require('node:url');
+const {readFileSync}=require('node:fs');
+
+function observe(){
+ window.readRide=()=>({
+  mode,elapsed,check,rescues,trip:trip.metres,x:p.x,z:p.z,v:p.v,gear:p.gear,leg:p.leg,
+  signal:p.signal,signalAge:p.signalAge,view:firstView,brake:p.braking,
+  feet:model.rider.legs.map(l=>l.boot.position.toArray()),risk:p.risk
+ });
+ window.parkingCheck=()=>{
+  const report={vansAndBikes:stems.filter(t=>t.kind===4).length,rockBeds:rockBeds.length,roots:woodRuns.length-logs.length};
+  const blocked=[];
+  for(const [from,to] of [[start,start+22],[finish-16,finish+5]]){
+   for(let s=from;s<=to;s+=.25){
+    const {x,z}=at(s);
+    for(const stem of nearby(forestGrid,x,z)){
+     if(stem.kind===2)continue;
+     if(hypot(x-stem.x,z-stem.z)<stem.r+.86)blocked.push([s,stem.kind])
+    }
+   }
+  }
+  return {...report,blocked}
+ };
+ window.mapSound=()=>audio?.state;
+ window.cleanInput=()=>steeringEvents.length===0&&!heldAt.size&&!Object.keys(keys).length&&!hornInputs.size;
+}
+(async()=>{
+ const browser=await chromium.launch({channel:'chrome',args:['--enable-unsafe-swiftshader']});
+ try{
+  const page=await browser.newPage({viewport:{width:1200,height:720}});
+  page.setDefaultTimeout(150000);
+  const errors=[];
+  page.on('pageerror',e=>errors.push(e.message));
+  const code=readFileSync('dist/game.js','utf8').replace('thumbnails();choose(0);',
+   'thumbnails();choose(0);('+observe.toString()+')();');
+  await page.route(/\/game\.js(?:\?.*)?$/,r=>r.fulfill({contentType:'text/javascript',body:code}));
+  await page.goto(pathToFileURL('dist/index.html').href);
+  await page.click('#start');await page.waitForSelector('#hud');
+  await page.waitForSelector('#countdown',{state:'hidden'});
+  const park=await page.evaluate(()=>parkingCheck());
+  console.log(park);
+  assert.ok(park.rockBeds>10&&park.roots>50&&park.vansAndBikes>0);
+  assert.deepEqual(park.blocked,[]);
+  const state=()=>page.evaluate(()=>readRide()),k=page.keyboard;
+  const still=await state();
+  await k.down('z');await page.waitForFunction(()=>readRide().leg===-1);
+  const left=await state();
+  assert.ok(left.feet[0][0]<still.feet[0][0]-.05);
+  assert.deepEqual(left.feet[1],still.feet[1]);
+  await k.down('d');await page.waitForFunction(()=>readRide().leg===1);
+  const right=await state();
+  assert.ok(right.feet[1][0]>still.feet[1][0]+.05);
+  assert.deepEqual(right.feet[0],still.feet[0]);
+  await k.up('d');await k.up('z');await page.waitForFunction(()=>readRide().leg===0);
+  await k.press(',');await k.down('w');await page.waitForFunction(()=>readRide().v>1);
+  await k.press('m');
+  const frozen=await state();
+  assert.equal(frozen.mode,'atlas');assert.ok(frozen.v>0&&frozen.elapsed>0);
+  await k.up('w');
+  await page.waitForFunction(()=>mapSound()==='suspended');
+  for(const key of ['v','r','f','.','c','z','w','d','s','Shift','h','0','=','-'])await k.press(key);
+  for(const [width,height] of [[1200,720],[390,760],[740,360]]){
+   await page.setViewportSize({width,height});
+   const rect=await page.locator('#atlas').boundingBox();
+   assert.ok(rect.width>=.89*width&&rect.height>=.88*height);
+   assert.ok(Math.abs(rect.x*2+rect.width-width)<2&&Math.abs(rect.y*2+rect.height-height)<2);
+   assert.ok((await page.locator('#trailChart').boundingBox()).height>height*.5);
+   await page.click('#mapHere');await page.click('#mapFit');
+   assert.equal(await page.locator('#mapFit').getAttribute('aria-pressed'),'true')
+  }
+  assert.deepEqual(await state(),frozen);
+  assert.ok(await page.evaluate(()=>cleanInput()));
+  await k.press('Escape');
+  await page.waitForFunction(t=>readRide().elapsed>t&&mapSound()==='running',frozen.elapsed);
+  assert.equal((await state()).mode,'ride');
+  await page.click('#miniOpen');await page.click('#atlasExit');
+  assert.equal((await state()).mode,'ride');
+  await k.press('m');await k.press('m');
+  assert.equal((await state()).mode,'ride');
+  assert.deepEqual(errors,[]);
+  console.log('Passed parking clearance, rider feet, map, input, sound and clock pause/resume')
+ }finally{await browser.close()}
+})().catch(e=>{console.error(e);process.exitCode=1});

@@ -36,7 +36,10 @@ function tourSequence(m,type){
  ];
  const steps=[{part:'head',name:'大燈',duration:2.45}];
  if(m.tail.lens)steps.push({part:'tail',name:'尾燈',duration:2.1},{part:'brake',name:'煞車燈',duration:2.45});
- if(m.tail.kit.kind)steps.push({part:'left',name:'左方向燈',dir:-1,duration:2.1},{part:'right',name:'右方向燈',dir:1,duration:2.1});
+ if(m.tail.kit.kind){
+  const cancelAt=signalCancelTime(m.instruments.turn.spec),duration=cancelAt+.44;
+  steps.push({part:'left',name:'左方向燈',dir:-1,cancelAt,duration},{part:'right',name:'右方向燈',dir:1,cancelAt,duration})
+ }
  return steps
 }
 // 四個展示鍵共用播放與停止狀態。播放中保留目前段落，輔助名稱說明再次按下的作用。
@@ -101,7 +104,7 @@ function demoCompression(bike,front,fraction){
    const press=time<half?smooth(.10,1.04,t):smooth(.96,1.04,t);
    const load=press*(1-smooth(1.25,1.35,t));
    advanceSuspension(state,axis,.78*axis.limit*load/axis.k,step);
-   // 回位後消除肉眼不可見的數值殘量，讓切換與循環從靜止開始。
+   // 回位後消除肉眼不可見的數值殘量，讓切換與重播從靜止開始。
    samples[i]=state[axis.u]*(1-smooth(half-.15,half-.03,t))
   }
   suspensionDemos.set(axis,samples)
@@ -114,9 +117,9 @@ function demoCompression(bike,front,fraction){
 function advanceTour(dt){
  const m=models[selected],{steps}=tour;
  tour.time+=dt;
- const duration=steps[tour.index].duration;
- if(tour.time>=duration){
-  tour.time-=duration;tour.index=(tour.index+1)%steps.length;
+ while(tour.time>=steps[tour.index].duration){
+  tour.time-=steps[tour.index].duration;
+  if(++tour.index===steps.length){stopTour();return true}
   tourCaption()
  }
  const step=steps[tour.index],fraction=tour.time/step.duration;
@@ -128,7 +131,7 @@ function advanceTour(dt){
  }
  const head=step.part==='head',dir=step.dir||0;
  // 第三次熄燈時，示範按入或撥回中央。開關與燈號使用同一條時間軸。
- const cancelAt=5*signalHalfPeriod;
+ const cancelAt=step.cancelAt;
  const moved=dir&&tour.time>=cancelAt?driveSignal(m,0,tour.time-cancelAt):driveSignal(m,dir,dir?tour.time:Infinity);
  const on=dir?!!m.tail.active:tour.time>.32&&tour.time<step.duration-.23;
  if(tour.lastLamp===step&&tour.lampOn===on)return moved;

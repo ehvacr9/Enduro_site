@@ -53,8 +53,8 @@ for(const code of codes){
  assert.equal(beam===ledBeam,['EXC','GS','390','EC300','YZ','YZ125'].includes(code),code);
  assert.equal(beam===bulbBeam,beam!==ledBeam,code)
 }
-const {signalSpecs,signalVoices,signalSample,comfortCancel}=runInNewContext(
- ['math','data/signals','signals'].map(read).join('\n')+'\n;({signalSpecs,signalVoices,signalSample,comfortCancel})'
+const {signalSpecs,signalVoices,signalSample,comfortCancel,blinkTiming,signalCancelTime}=runInNewContext(
+ ['math','data/signals','signals'].map(read).join('\n')+'\n;({signalSpecs,signalVoices,signalSample,comfortCancel,blinkTiming,signalCancelTime})'
 );
 const equipped=[...codes].filter(code=>!['YZ','YZ125','XR'].includes(code));
 assert.deepEqual(Object.keys(signalSpecs).sort(),equipped.sort());
@@ -66,9 +66,16 @@ for(const code of equipped){
  for(const [,url] of s.videos)assert.match(url,/^https:\/\/www\.youtube\.com\/watch\?v=[\w-]{11}(&t=\d+s)?$/);
 }
 assert.equal(signalSpecs.EXC.sound,signalSpecs.EC300.sound);
+for(const [code,spec] of Object.entries(signalSpecs)){
+ const {period,lit}=blinkTiming(spec);
+ assert.equal(period,code==='KLX'?.61:.70);
+ assert.equal(lit,code==='KLX'?.40:.35);
+ assert.equal(signalCancelTime(spec),period*2+lit)
+}
 assert.equal(signalSpecs.GS.layout,'comfort');
 assert.equal(signalVoices[signalSpecs.GS.sound].pulse,0);
 for(const [name,voice] of Object.entries(signalVoices)){
+ assert.ok(voice.pulse>=0&&voice.pulse<=.18,name);
  for(const sampleRate of [44100,48000]){
   const ctx={sampleRate,createBuffer:(c,n)=>{const data=new Float32Array(n);return {getChannelData:()=>data}}};
   const samples=event=>signalSample(ctx,voice,event).getChannelData(0);

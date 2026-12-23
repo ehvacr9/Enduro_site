@@ -1,5 +1,10 @@
-// 亮滅仍各 350 ms。手冊未列實測頻率，開關行程與聲音皆採遊戲估值。
-const signalHalfPeriod=.35;
+// KLX 參考 Kawasaki 操作影片的燈光，其他車沿用 350 ms 亮、350 ms 滅。
+const standardBlink={period:.70,lit:.35};
+function blinkTiming(spec){return spec.blink??standardBlink}
+function signalCancelTime(spec){
+ const {period,lit}=blinkTiming(spec);
+ return period*2+lit
+}
 function resetSignal(m){
  const {turn,horn}=m.instruments;
  if(!turn)return;
@@ -21,7 +26,8 @@ function driveSignal(m,dir,time,gesture=time){
  const turn=m.instruments.turn;
  if(!turn)return false;
  const {spec,slider}=turn,pos=slider.position;
- const active=dir&&floor(time/signalHalfPeriod)%2===0?dir:0;
+ const {period,lit}=blinkTiming(spec);
+ const active=dir&&time%period<lit?dir:0;
  const changed=turn.dir!==dir,edge=m.tail.active!==active;
  if(edge)setTurnLamps(m.tail,active);
  if(changed){
@@ -51,7 +57,7 @@ function selectSignal(dir,key){
 function comfortCancel(speed,distance,gain,age,longPress){
  const range=mix(50,150,clamp((speed-30)/70));
  if(longPress||speed<30)return distance>=range;
- if(speed>100)return age>=9*signalHalfPeriod;
+ if(speed>100)return age>=4.5*standardBlink.period;
  return distance>=range||gain>=10
 }
 function rideSignal(m,h){
@@ -75,32 +81,34 @@ function rideSignal(m,h){
 // tap、ring 是合成器共鳴頻率，tail 是衰減時間（秒），pulse 是閃光提示的混音量。
 // 零件號只能辨認總成，無法還原聲壓或頻譜。相同套件共用取樣，GS 僅留操作聲。
 const signalVoices={
- honda:{tap:1830,ring:960,tail:.006,pulse:.31,note:'輕短的撥鍵聲，閃爍時保留較輕的提示。'},
- enduro:{tap:1580,ring:1120,tail:.007,pulse:.27,note:'獨立開關的定位聲較清楚，回中時再響一次。'},
- suzuki:{tap:1430,ring:850,tail:.008,pulse:.32,note:'撥鍵的低頻敲擊較明顯，閃爍聲較輕。'},
- kawasaki:{tap:1720,ring:1030,tail:.006,pulse:.30,note:'短行程的清脆撥鍵聲，取消聲較低。'},
- bmw:{tap:1220,ring:0,tail:.005,pulse:0,note:'保留選邊及手動取消的按鍵聲，自動熄燈不加按鍵聲。'},
- yamaha:{tap:1670,ring:1050,tail:.007,pulse:.28,note:'滑鍵有短促的回彈聲，與另一款日規 Yamaha 共用提示音。'},
- classic:{tap:1420,ring:880,tail:.009,pulse:.40,note:'較厚的撥鍵聲與較低的交替提示音。'},
- ktm:{tap:1930,ring:1140,tail:.005,pulse:.25,note:'選單組下方的撥鍵回中聲短，閃爍提示較輕。'}
+ honda:{tap:1250,upper:2640,ring:960,tail:.005,pulse:.12,note:'撥鍵參考 CRF300L 影片 0:38 至 0:40 附近的短音，兩車共用估值。'},
+ enduro:{tap:1580,ring:1120,tail:.007,pulse:.095,note:'獨立開關的定位聲較清楚，回中時再響一次。'},
+ suzuki:{tap:1430,ring:850,tail:.008,pulse:.14,note:'撥鍵的低頻敲擊較明顯，閃爍聲較輕。'},
+ kawasaki:{tap:1720,ring:1030,tail:.006,pulse:.105,note:'燈光節拍參考新版 KLX230 教學，聲音只保留短撥鍵與微弱提示。'},
+ bmw:{tap:1480,upper:3160,ring:0,tail:.004,pulse:0,note:'參考 GS 影片 8:24 至 8:26 的瞬態。僅選邊及手動取消有聲。'},
+ yamaha:{tap:1670,ring:1050,tail:.007,pulse:.10,note:'滑鍵有短促的回彈聲，與另一款日規 Yamaha 共用提示音。'},
+ classic:{tap:1420,ring:880,tail:.009,pulse:.18,note:'較厚的撥鍵聲與較低的交替提示音。'},
+ ktm:{tap:1930,ring:1140,tail:.005,pulse:.085,note:'選單組下方的撥鍵回中聲短，閃爍提示較輕。'}
 };
 const signalSamples=new Map();
 function signalSample(ctx,voice,event){
  const pulse=event==='on'||event==='off',low=event==='off'||event==='cancel';
- const hz=(pulse?voice.ring:voice.tap)*(low?.76:1);
+ const pitch=low?(pulse?.81:.87):1;
+ const hz=(pulse?voice.ring:voice.tap)*pitch;
+ const upper=!pulse&&voice.upper?voice.upper*pitch:hz*2.29;
  const rate=ctx.sampleRate,buffer=ctx.createBuffer(1,round(rate*.065),rate);
- const data=buffer.getChannelData(0),decay=pulse?.006:voice.tail;
+ const data=buffer.getChannelData(0),decay=pulse?.0038:voice.tail;
  // 同一個外殼有一次撞擊及較輕的接點彈跳。不要改變遊戲地形使用的亂數狀態。
  let seed=round(hz*37);
  function impact(t){
   seed=(Math.imul(1664525,seed)+1013904223)>>>0;
-  const noise=(seed/2147483648-1)*exp(-620*t);
-  const metal=(sin(TAU*hz*t)+.46*sin(TAU*hz*2.29*t))*exp(-t/decay);
-  return (.22*noise+.145*metal+.066*sin(TAU*hz*.42*t)*exp(-86*t))*min(1,t*7200)
+  const noise=(seed/2147483648-1)*exp(-480*t);
+  const metal=(sin(TAU*hz*t)+.46*sin(TAU*upper*t))*exp(-t/decay);
+  return (.24*noise+.124*metal+.054*sin(TAU*hz*.42*t)*exp(-154*t))*min(1,t*7200)
  }
  for(let i=0;i<data.length;i++){
-  const t=i/rate,echo=t-decay*1.6;
-  data[i]=(impact(t)+(!pulse&&echo>0?.36*impact(echo):0))*min(1,(.065-t)*500)
+  const t=i/rate,echo=t-decay*(low?1.22:1.84);
+  data[i]=(impact(t)+(!pulse&&echo>0?(low?.21:.31)*impact(echo):0))*min(1,(.065-t)*500)
  }
  return buffer
 }
@@ -123,7 +131,7 @@ function signalClick(spec,event){
  if(!signalSamples.has(id))signalSamples.set(id,signalSample(audio,voice,event));
  const source=audio.createBufferSource(),gain=audio.createGain();
  source.buffer=signalSamples.get(id);
- const windMask=mode==='ride'?1/(1+p.v*.045):1;
+ const windMask=mode==='ride'?1/(1+p.v*.089+.28*p.throttle):1;
  gain.gain.value=pulse?voice.pulse*windMask:.87;
  source.connect(gain).connect(audio.destination);
  source.onended=()=>{source.disconnect();gain.disconnect()};

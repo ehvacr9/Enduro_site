@@ -1,10 +1,12 @@
-# 光華坑林道 · Guanghua Enduro 0.0.25
+# 光華坑林道 · Guanghua Enduro 0.0.26
 
 [16 款車的喇叭考證與原廠零件圖](docs/horns.md) · [比較 21 種合成喇叭聲](https://ehvacr9.github.io/Enduro_site/horns.html)
 
 [開始騎乘](https://ehvacr9.github.io/Enduro_site/) · [官方操作指南](docs/guide.md) · [開發與部署指南](docs/maintenance.md)
 
 在瀏覽器中選擇 16 款越野與多用途機車，在車庫聽聲浪與喇叭、看避震和燈號，或先飛到路線上空看地形，再進入林道騎乘。
+
+**0.0.26**　按 **M** 暫停看大地圖，按 **M／Esc** 繼續。低速按住 **Z** 向彎內出腿。窄徑增加斜根、碎石與失穩風險，起點依街景、活動照片和車友實拍重建。車庫「看避震」「看燈號」各播一次，方向燈重新校音。[場景與騎乘測試](docs/trail.md) · [方向燈依據](docs/signals.md)
 
 **0.0.25**　喇叭優先採用原車試鳴。移除 YZ250F 的高頻蜂鳴器，兩款 YZ 改用以 406 Hz 基音為主的 TT250 參照音。缺乏原車錄音時，選單會標明參照車款。改裝件保留為選項。[查看音色來源和適用限制](docs/horns.md)
 

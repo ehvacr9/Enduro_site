@@ -3,8 +3,8 @@ let p={},accum=0,model,viewHeading=0,viewSlope=0,camReset=true;
 function resetState(s){
  resetSignal(model);
  let a=at(s);
- p={signal:0,signalAge:Infinity,walk:footState(),toeAge:1,toeDir:0,inFirst:false,braking:0,brakeSlip:0,scrub:0,tireUse:0,splash:0,x:a.x,z:a.z,s,d:0,heading:a.heading,v:0,steer:0,steerTravel:0,forkTurn:0,rollRate:0,slip:0,throttle:0,lean:0,bal:0,weight:0,activeLift:false,pitchRate:0,shiftBody:0,liftCool:0,backTime:0,runTime:0,runDist:0,oldDepth:0,depth:0,rut:0,traction:1,rpm:b.idle,gear:1,shift:0,lift:0,burst:-1,
-    vx:0,vz:0,vy:0,height:a.y,roadPitch:0,pitch:0,acc:0,spin:0,front:0,rear:0,cf:0,cr:0,vf:0,vr:0,wasUp:false,air:false,fall:0,off:0,
+ p={signal:0,signalAge:Infinity,walk:footState(),leg:0,risk:0,toeAge:1,toeDir:0,inFirst:false,braking:0,brakeSlip:0,scrub:0,tireUse:0,splash:0,x:a.x,z:a.z,s,d:0,heading:a.heading,v:0,steer:0,steerTravel:0,forkTurn:0,rollRate:0,slip:0,throttle:0,lean:0,bal:0,weight:0,activeLift:false,pitchRate:0,shiftBody:0,liftCool:0,backTime:0,runTime:0,runDist:0,oldDepth:0,depth:0,rut:0,traction:1,rpm:b.idle,gear:1,shift:0,lift:0,burst:-1,
+    vx:0,vz:0,vy:0,height:a.y,roadPitch:0,pitch:0,acc:0,spin:0,front:0,rear:0,cf:0,cr:0,vf:0,vr:0,wasUp:false,air:false,fall:0,
     surface:surfaceAt(s,0,0,a.x,a.z),spray:0,grit:0,
     brush:0,leaves:0,rootGrip:1,spinLoss:0,frontSpin:0,kick:0,kickYaw:0,stun:0,bumpLock:0,fallSide:1,pinned:0,releaseTime:0,woodTime:0,logLock:0,logCue:0,knock:0};
  p.nav=plan.free?null:closestRoute(p.x,p.z);p.distance=0;p.gearWait=0;contactRide(0,true);camReset=true
@@ -101,8 +101,35 @@ function wheelTurn(v,grip){
  const yaw=v*Math.tan(p.forkTurn)/b.base;
  return yaw*(.69+.31*grip)*(1-.41*clamp(p.lift))*(p.air?.19:1)
 }
+// Z 跟隨彎內側。先收再換邊，離地、起輪、倒推時腳回到腳踏。
+function extendLeg(h,turn,up,brake){
+ const side=turn||Math.sign(p.steer)||Math.sign(p.leg)||-1;
+ const allowed=keys.KeyZ&&!up&&!p.air&&!p.stun&&!p.walk.drop&&p.lift<.06&&!(brake&&p.v<.2);
+ const target=allowed?side*(1-smooth(4.5,7,p.v)):0;
+ p.leg+=clamp(target-p.leg,-h*5.8,h*5.8)
+}
+function insideSupport(){
+ if(p.air||p.walk.drop||p.lift>.06||p.v>=7)return 0;
+ return max(0,p.leg*p.steer)*(1-smooth(4.5,7,p.v))
+}
+// 持續推過前輪抓地極限、帶速斜切障礙才累積失穩。減速和回正留出救車時間。
+function balanceStep(h,soil,tire){
+ if(p.fall)return;
+ const speed=smooth(3,10,p.v),fast=smooth(6.7,12,p.v);
+ const corner=clamp((tire.side-.53)*1.6)+.75*clamp((abs(p.slip)-.115)*5);
+ const overload=corner*(.43+.95*(1-tire.share)+.91*fast);
+ const upset=soil.rough*fast*(.63+.61*p.scrub+.66*abs(p.steer));
+ const support=insideSupport(),gain=p.air?0:speed*(overload+upset)*(1-.48*support);
+ p.risk=clamp(p.risk+h*(gain-.58-.9*(1-speed)-.48*support));
+ if(p.risk>=1)tipOver('失去抓地　正在扶正',p.lean||p.slip)
+}
+function tipOver(message,direction){
+ p.fall=.79;p.fallSide=Math.sign(direction)||1;p.leg=0;
+ p.v=p.vx=p.vz=p.throttle=0;p.activeLift=false;p.lift=p.pitchRate=0;
+ hit('fall');tell(message,1.4)
+}
 function leanResponse(h,yaw,terrainRoll,fast,turn){
- const aim=p.air?p.lean:clamp(Math.atan(yaw*p.v*.078)+terrainRoll,-.79,.79);
+ const aim=p.air?p.lean:clamp(Math.atan(yaw*p.v*.078)*(1-.16*insideSupport())+terrainRoll,-.79,.79);
  // 臨界阻尼使騎士與車架平順入彎、扶正，傾角不會回饋到車頭方向。
  const w=(turn?mix(19.5,15.8,fast):mix(23.5,21,fast))/pow(b.steeringLoad,.84);
  const error=p.lean-aim,q=p.rollRate+w*error,decay=exp(-w*h);
@@ -245,7 +272,7 @@ function resolveTires(h,go,brake,up,v,mat,soil,soft,loose){
  p.contactLoad=go&&!p.air?clamp((drive*share)/max(.1,throttleForce)):0;
  const driveSlip=clamp((throttleForce-drive*share)/max(2,throttleForce));
  // 車速接近步行時仍可控制離合器在陡坡起步，離開低速區後平滑交還輪胎與引擎。
- let resist=mat[5]+windDrag(v)+soil.viscous*v+v*(soft&&selected===5?1.04:mat[4])*(soft?1-.59*p.lift:1)+p.brush*(.42+.31*v);
+ let resist=mat[5]+windDrag(v)+soil.chatter+soil.viscous*v+v*(soft&&selected===5?1.04:mat[4])*(soft?1-.59*p.lift:1)+p.brush*(.42+.31*v);
  if(!go&&!brake)resist+=b.drag*mix(.88,2.22,clamp(p.rpm/b.rev))*(1-p.throttle)*smooth(.65,2,v)*pow(b.road[0]/b.road[p.gear-1],.24);
  let accel=xForce*share-9.81*slope-resist;
  if(go&&!p.stun){
@@ -281,7 +308,7 @@ function cornerStep(h,turn,fast,soil,tire){
   const speed=smooth(.85,6.3,v);
   const side=clamp(tire.side,0,1.4);
   const drift=.029+.131*max(0,1-grip)+.161*p.spinLoss+.148*(1-tire.share)+.081*p.brakeSlip;
-  const target=clamp(speed*(Math.sign(p.steer)*side*drift+rutTug*p.steer),-.43,.43);
+  const target=clamp(speed*(1-.32*insideSupport())*(Math.sign(p.steer)*side*drift+rutTug*p.steer),-.43,.43);
   // 反打時前輪先恢復側向抓地。回正、收油會縮短甩尾，鬆軟地面仍需較長時間。
   const catching=turn*p.slip<0;
   const rate=((catching?17:turn?8.35:12.8)+2.7*(1-p.throttle))*(.39+.61*min(grip,1.1))+12*(1-speed);
@@ -307,6 +334,7 @@ function rideStep(h){
  const requestPush=brake&&!go&&!up;
  if(brake)go=up=false;
  if(go||up||brake)started=true;
+ extendLeg(h,turn,up,brake);
  if(!started)return;
  for(let timer of ['stun','logLock','logCue','bumpLock','woodTime','knock','liftCool'])p[timer]=max(0,p[timer]-h);
  if(p.stun){go=up=false}
@@ -335,6 +363,7 @@ function rideStep(h){
  if(!p.v)tire.yaw=p.walk.speed?wheelTurn(-p.walk.speed,tire.grip):0;
  const travel=cornerStep(h,turn,fast,soil,tire);
  const blocked=travel!==0&&trunkPush();
+ if(p.fall)return;
  pushStep(h,blocked);
  if(blocked&&p.releaseTime<=0){p.pinX=p.x;p.pinZ=p.z}
  p.releaseTime=blocked?.72:max(0,p.releaseTime-h);
@@ -348,10 +377,10 @@ function rideStep(h){
  if(p.x<X0+9||p.x>X0+cols*side-9||p.z<Z0+9||p.z>Z0+rows*side-9){
   p.fall=.48;hit('fall');tell('已到林區邊界　返回最近節點',1.2);return
  }
- if(off&&v>12&&abs(p.lean)>.64&&abs(p.slip)>.26&&selected!==7)p.off+=h;else p.off=0;
- if(p.off>.52){p.fall=.76;hit('fall');tell('失去抓地　扶正車身',1);return}
  p.frontSpin+=(p.v-p.walk.speed)*h/model.frontR*(1-.71*clamp(p.lift))*(1-p.brakeSlip);p.spin+=(p.v-p.walk.speed)*h/model.rearR*(1+abs(p.slip)*.63+p.spinLoss)*(1-p.brakeSlip*1.29);
  contactRide(h);
+ balanceStep(h,soil,tire);
+ if(p.fall)return;
  navigate(h);if(mode!=='ride')return;
  if(!p.air&&v>2){
   p.spray+=h*v*(soft?8+soil.sub*10:loose?3.7:off?3.4+7*p.spinLoss:1.28+abs(p.slip)*8+soil.mud*4.6+3.2*p.scrub);

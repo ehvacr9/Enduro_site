@@ -220,7 +220,7 @@ function showAxis(){
  }
 }
 function switchMapAxis(){
- if(mode!=='ride'||!$('modal').hidden)return;
+ if((mode!=='ride'&&mode!=='atlas')||!$('modal').hidden)return;
  const a=atlasState,from=mapYaw(),initial=mapLead();a.wheel=null;
  // 凍結當前視窗的世界座標中心。全圖和手動平移的地圖原本就不跟車。
  const mini=a.open?null:miniState.frame;
@@ -465,7 +465,7 @@ function paintAtlas(){
 function mapText(id,value){let el=$(id);if(el.textContent!==value)el.textContent=value}
 function updateAtlas(time,force=false){
  const a=atlasState;
- if(!a.open||mode!=='ride')return;
+ if(!a.open)return;
  if(!force&&time-a.lastDraw<1000/60-.5)return;
  if(a.wheel){
   const first=a.zoom===1||a.zoom===a.limit;
@@ -498,7 +498,8 @@ function refreshAtlas(){
 }
 function openAtlas(){
  if(mode!=='ride'||!$('modal').hidden||atlasState.open)return;
- atlasState.open=true;$('atlas').hidden=false;$('mapbox').hidden=true;
+ clearKeys();mode='atlas';soundSet();
+ atlasState.open=true;$('atlas').hidden=false;$('atlas').showModal();$('mapbox').hidden=true;
  $('miniOpen').setAttribute('aria-expanded','true');$('atlas').classList.toggle('roaming',!!plan.free);
  $('mapTitle').textContent=plan.short+'　'+kmText(plan);
  sizeAtlas()
@@ -506,9 +507,12 @@ function openAtlas(){
 function closeAtlas(){
  if(!atlasState.open)return;
  atlasState.open=false;atlasState.wheel=atlasState.pan=null;
- $('atlas').hidden=true;$('mapbox').hidden=false;$('miniOpen').setAttribute('aria-expanded','false');hudTimer=0;
- if(mode==='ride')updateMini(performance.now(),true)
+ $('mapbox').hidden=false;$('atlas').close();$('atlas').hidden=true;$('miniOpen').setAttribute('aria-expanded','false');hudTimer=0;
+ if(mode==='atlas'){
+  clearKeys();mode='ride';last=performance.now();soundSet();updateMini(last,true)
+ }
 }
+$('atlas').oncancel=e=>{e.preventDefault();closeAtlas()};
 $('atlasExit').onclick=closeAtlas;
 $('miniOpen').onclick=openAtlas;
 $('mapFit').onclick=fitAtlas;
@@ -517,7 +521,7 @@ $('mapIn').onclick=()=>zoomAtlas(1.52);$('mapOut').onclick=()=>zoomAtlas(1/1.52)
 chartCanvas.addEventListener('wheel',e=>{
  e.preventDefault();
  const a=atlasState;
- if(mode!=='ride'||!a.open||a.pan)return;
+ if(!a.open||a.pan)return;
  // 跟拖曳一樣進入手動檢視，避免自動跟隨把游標下的目標拉回車身。
  if(beginMapWheel(a,atlasFrame(a.yaw),chartCanvas,e,a.zoom,1,a.limit)){
   a.follow=a.full=false;

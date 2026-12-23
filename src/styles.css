@@ -336,8 +336,10 @@ body:is([data-sky=rain],[data-sky=night]) #tools button{background-color:#142429
 @media(max-width:1160px){#chart header{gap:5px}}
 @media(max-width:740px),(max-height:480px){#chart #atlasAxis{width:39px;height:39px}#chart .mapAxis .northCompass{width:38px;height:38px}#chart header{gap:4px}}
 @media(max-width:390px){#chart #mapStats{font-size:10px;gap:2px 4px}#chart h2{font-size:11px}}
-#atlas{position:fixed;z-index:2;left:2vw;bottom:3vh;width:clamp(318px,35vw,610px);height:min(68vh,calc(94vh - 206px),800px);color:#fff9ed;pointer-events:none;--aqua:#61f9dc;--rose:#ff65bb;text-shadow:0 1px 3px #000a}
-#chart{width:100%;height:100%;display:grid;grid-template-rows:auto minmax(0,1fr) auto;overflow:hidden;border:1px solid #effff765;border-radius:13px;background:#061a1d38;box-shadow:0 6px 24px #0003}
+#atlas{position:fixed;inset:0;margin:auto;padding:0;border:0;background:transparent;overflow:hidden;width:92vw;height:90vh;height:90dvh;max-width:100%;max-height:100%;color:#fff9ed;--aqua:#61f9dc;--rose:#ff65bb;text-shadow:0 1px 3px #000a}
+#atlas::backdrop{background:#020b0ec2}
+#mapStats strong{color:var(--aqua);white-space:nowrap}
+#chart{width:100%;height:100%;display:grid;grid-template-rows:auto minmax(0,1fr) auto;overflow:hidden;border:1px solid #effff765;border-radius:13px;background:#092123f7;box-shadow:0 6px 24px #0003}
 #chart header,#chart footer,.mapTools,#mapKey,#mapStats{display:flex;align-items:center;gap:9px}
 #chart header,#chart footer{justify-content:space-between;background:#0a2022b8;padding:10px 13px}
 #chart header{border-bottom:1px solid #c1f6e746}
@@ -365,11 +367,11 @@ body:is([data-sky=rain],[data-sky=night]) #tools button{background-color:#142429
 #mapKey .meMark{height:14px;width:12px;clip-path:polygon(50% 0%,100% 100%,50% 77%,0% 100%);background:#ff773e;border-radius:0}
 #atlas.roaming .timedItem{display:none}
 @media(max-width:1160px){#chart header{padding:8px 10px}#chart footer{padding:7px 9px}#mapKey{font-size:11px}#chart button{height:29px;padding:0 6px}#chart .stepZoom{min-width:28px}#chart .mapTools{gap:4px}#mapStats{font-size:11px}}
-@media(max-width:900px){#atlas{width:40vw;height:min(61vh,calc(94vh - 175px))}#mapKey{gap:4px 10px}#chart h2{font-size:13px}}
-@media(max-width:740px){#atlas{width:min(62vw,316px);height:min(48vh,calc(95vh - 138px));bottom:3vh}#chart header,#chart footer{padding:6px 8px}#chart footer{gap:5px}#chart .mapTools{width:100%}#chart #mapOut{margin-left:auto}#chart h2 .slash{display:none}#chart #atlasExit{min-width:26px;padding:0 5px}#atlasExit kbd{display:none}#mapStats{gap:3px 7px}#chart{border-radius:9px}#hud:has(#mapbox[hidden]) #guide{display:none}}
-@media(max-width:480px) and (orientation:portrait){#atlas{width:min(69vw,287px);bottom:2vh;height:min(45vh,395px)}#chart{background:#061c1c12}#chart #fieldMap{background:#0418150c}#chart #trailChart{opacity:.9}#hud:has(#mapbox[hidden]) #pov{bottom:2vh;right:1vw;padding-inline:5px;gap:3px}#hud:has(#mapbox[hidden]) #pov kbd{display:none}}
-@media(orientation:landscape) and (max-height:600px){#atlas{height:calc(94vh - 142px);width:39vw}#chart header,#chart footer{padding:5px 8px}#mapKey{font-size:10px;gap:6px}#mapKey i{width:9px}#chart button{height:25px;min-width:25px}#chart #mapFit svg,#chart #mapHere svg{display:none}#chart h2{font-size:12px}#mapStats{margin:0;font-size:11px;gap:6px}#chart .mapTools{width:auto}#chart #mapOut{margin:0}}
-@media(orientation:landscape) and (max-height:425px){#atlas{height:calc(94vh - 110px);width:43vw}#chart header{padding-block:3px}#chart footer{gap:3px;padding-block:4px}#chart h2,#mapKey .positionKey{display:none}#chart #mapStats{font-size:10px}#chart button{font-size:11px;min-width:22px}#chart .stepZoom{min-width:22px;font-size:17px}}
+@media(max-width:900px){#mapKey{gap:4px 10px}#chart h2{font-size:13px}}
+@media(max-width:740px){#chart header,#chart footer{padding:6px 8px}#chart footer{gap:5px}#chart .mapTools{width:100%}#chart #mapOut{margin-left:auto}#chart h2 .slash{display:none}#chart #atlasExit{min-width:26px;padding:0 5px}#atlasExit kbd{display:none}#mapStats{gap:3px 7px}#chart{border-radius:9px}}
+@media(max-width:740px),(max-height:540px){#atlas{width:96vw;height:96vh;height:96dvh}}
+@media(orientation:landscape) and (max-height:600px){#chart header,#chart footer{padding:5px 8px}#mapKey{font-size:10px;gap:6px}#mapKey i{width:9px}#chart button{height:25px;min-width:25px}#chart #mapFit svg,#chart #mapHere svg{display:none}#chart h2{font-size:12px}#mapStats{margin:0;font-size:11px;gap:6px}#chart .mapTools{width:auto}#chart #mapOut{margin:0}}
+@media(orientation:landscape) and (max-height:425px){#chart header{padding-block:3px}#chart footer{gap:3px;padding-block:4px}#chart h2,#mapKey .positionKey{display:none}#chart #mapStats{font-size:10px}#chart button{font-size:11px;min-width:22px}#chart .stepZoom{min-width:22px;font-size:17px}}
 #model.adv{font-size:clamp(22px,min(2.72vw,5.4vh),48px);letter-spacing:-.032em}
 @media(min-width:901px) and (max-width:1230px){#list{gap:3px}.choice b{font-size:clamp(8px,.9vw,11px)}.choice:nth-child(8) b{font-size:clamp(8px,.79vw,10px)}}
 @media(max-width:740px) and (orientation:portrait){#model.adv{font-size:clamp(16px,4vw,24px)}.choice b{font-size:clamp(7px,1.62vw,10px)}.choice:nth-child(8) b{font-size:clamp(6px,1.45vw,10px)}}

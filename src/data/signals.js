@@ -22,9 +22,9 @@ const signalSpecs={
   videos:[["DR-Z 閃光器更換","https://www.youtube.com/watch?v=ZBQtO46jIvg"]]
  },
  'KLX':{
-  market:'Kawasaki KLX230／2020 日規',layout:'standard',y:-3,stroke:8,sound:'kawasaki',
+  market:'Kawasaki KLX230／2020 日規',layout:'standard',y:-3,stroke:8,sound:'kawasaki',blink:{period:.61,lit:.40},
   operation:'左側黑色撥桿在遠近燈與喇叭之間。撥向行進方向，按進去取消。',
-  basis:'KLX230 手冊標示 A／B／C。新版快速指南可核對排列，2020 美規電裝圖列 27002-0031，日規料號待確認。',
+  basis:'KLX230 手冊標示 A／B／C。新版快速指南可核對排列，教學畫面亮燈間距約 0.61 秒，作為跨年式參考。2020 美規電裝圖列 27002-0031，日規料號待確認。',
   refs:[["KLX230 手冊","https://www.notice-facile.com/en/manual/3047264/kawasaki%2Bklx-r-230"],["美規電裝圖","https://www.kawasaki.com/en-us/owner-center/parts/244000/2020/KLX230BLF"]],
   videos:[["Kawasaki 左把手教學 1:48","https://www.youtube.com/watch?v=ZLjmHbHmXKQ&t=108s"],["KLX230 前燈改裝","https://www.youtube.com/watch?v=f0wON1327PU"]]
  },

@@ -31,7 +31,12 @@ function trailForces(h,v){
  let rut=treadAt(p.s,p.d),muddy=type===0&&(segment(p.s)===5||roadID(p.s)===1);
  let mud=wx.mire*(muddy?1:type===1?.38:type===2?1:.74);
  let wetDrag=wx.film*dirtCurve[type]+mud*.092+sub*.15+rut.depth*.93;
- let traction=clamp(1-wetDrag,.45,1);
+ // 窄轍的連續起伏使輪胎卸載並消耗動能。損失隨速度平方增加，寬闊硬地仍可拉高檔位。
+ const narrow=1-smooth(1.12,2.24,width(p.s));
+ const rough=clamp(.56*narrow+.21*cutStrength(p.s)+.18*single(p.s)+
+   (type>=3?.62:type===1?.34:sub*.35)+rut.depth*2.1);
+ const chatter=rough*v*v*(.012+.051*smooth(4,12,v));
+ let traction=clamp(1-wetDrag-.23*rough*smooth(4,12,v),.39,1);
  let slide=clamp(.50*wetDrag+.087*wx.rain+.127*sub);
  let viscous=dragCurve[type]*wx.mire+sub*(.21+.35*wx.level)+rut.depth*1.37;
  p.depth=waterDepth;p.rut=rut.depth;p.traction=traction;
@@ -45,7 +50,7 @@ function trailForces(h,v){
   if(soft&&p.oldDepth<.014&&waterDepth>=.014&&v>2){p.splash+=min(1.5,.17+v*.064);p.vf+=min(.46,v*.026)}
  }
  p.oldDepth=waterDepth;
- return {traction,slide,viscous,mud,sub,rut}
+ return {traction,slide,viscous,mud,sub,rut,rough,chatter}
 }
 const degree=PI/180;
 function ceilingAngle(){
@@ -142,6 +147,26 @@ function undergrowth(x,z){
  }
  return [clamp(brush),clamp(tall/1.25)]
 }
+// 只在窄徑穿插短障礙。避開岔口、既有木料和水坑，保留一側車轍可繞行。
+// 同一份座標交給碰撞和模型，固定間距變化不消耗植被亂數。
+const rockBeds=[];
+function scatterTrailObstacles(zones,layout){
+ for(const track of tracks){
+  let i=0;
+  for(let s=track.from+31;s<track.to-19;s+=42+29*(.5+.5*sin(s*4.31))){
+   const w=width(s);
+   if(w>1.85||abs(grade(s))>.42||glassLane(s)>.1||track.pins.some(t=>abs(t-s)<6))continue;
+   if(pools.some(([t,,l])=>abs(s-t)<l+5)||zones.some(([t])=>abs(s-t)<7)||layout.some(([t])=>abs(s-t)<8))continue;
+   const kind=(i+roadID(s))%4,sign=kind%2?1:-1,k=sign*(.22+.2*abs(sin(s)));
+   i++;
+   if(kind===0){
+    const side=zones.length%3===1?1:-1,[x,z]=offset(at(s+k*side*(w+.72)),side*(w+.72));
+    if(clearRoad(x,z,.42))zones.push([s,k])
+   }else if(kind===1)layout.push([s,1,sign,k,.053+.015*abs(cos(s))]);
+   else rockBeds.push([s-2.4,s+2.4,sign])
+  }
+ }
+}
 function buildTimber(){
  if(woodRuns.length)return;
  // 依路段選定的樹根群。起點在坡肩，粗主根逐漸分成兩三股。
@@ -159,6 +184,18 @@ function buildTimber(){
   // 留少量埋深，跨過不同地形三角形時截面下緣仍接土。
   return {x,y:g+embed*r-.009,z,r,g,s,d}
  }
+ // 小枯木跨越車轍。粗木由單側伸到路心，另一側留出淨寬。
+ const layout=[
+  [after(1,.575),1,1,.23,.071],[after(1,.931),2,-1,-.21,.172],
+  [after(2,.253),1,-1,-.38,.081],[after(2,.706),2,1,.24,.166],
+  [after(3,.752),1,1,.33,.069],[after(4,.176),2,-1,-.32,.193],[after(4,.61),1,1,-.26,.085],
+  [after(5,.405),1,-1,.18,.065],[span(1,.23),1,1,-.32,.075],[span(1,.769),2,-1,.34,.171],
+  [span(2,.369),2,1,.28,.179],[span(2,.755),1,-1,.17,.078],
+  [span(3,.222),1,1,.29,.085],[span(3,.443),2,-1,-.17,.199],
+  [span(4,.254),2,1,-.28,.177],[span(4,.805),1,-1,.25,.076],
+  [span(9,.816),1,-1,.27,.064],[span(12,.49),1,1,-.33,.075],[span(14,.46),2,-1,.31,.161]
+ ];
+ scatterTrailObstacles(zones,layout);
  for(let [i,[s,k]] of zones.entries()){
   let sign=i%3===1?1:-1,w=width(s),origin=sign*(w+.72),tip=-sign*w*(i%4===0?.26:i%4===2?.63:1.035);
   let run={s,type:0,k,sign,strands:[],index:woodRuns.length};
@@ -175,17 +212,6 @@ function buildTimber(){
   }
   woodRuns.push(run)
  }
- // 小枯木跨越車轍。粗木由單側伸到路心，另一側留出淨寬。
- const layout=[
-  [after(1,.575),1,1,.23,.071],[after(1,.931),2,-1,-.21,.172],
-  [after(2,.253),1,-1,-.38,.081],[after(2,.706),2,1,.24,.166],
-  [after(3,.752),1,1,.33,.069],[after(4,.176),2,-1,-.32,.193],[after(4,.61),1,1,-.26,.085],
-  [after(5,.405),1,-1,.18,.065],[span(1,.23),1,1,-.32,.075],[span(1,.769),2,-1,.34,.171],
-  [span(2,.369),2,1,.28,.179],[span(2,.755),1,-1,.17,.078],
-  [span(3,.222),1,1,.29,.085],[span(3,.443),2,-1,-.17,.199],
-  [span(4,.254),2,1,-.28,.177],[span(4,.805),1,-1,.25,.076],
-  [span(9,.816),1,-1,.27,.064],[span(12,.49),1,1,-.33,.075],[span(14,.46),2,-1,.31,.161]
- ];
  for(let [s,type,sign,k,r] of layout){
   let w=width(s),to=type===2?-sign*min(.41,w-1.54):-sign*(w+.14);
   let run={s,k,sign,type,r,index:woodRuns.length,strands:[],gap:w+sign*to,avoid:type===2?(to-sign*w)*.5:0};
@@ -199,7 +225,7 @@ function buildTimber(){
 }
 // 球形輪緣與漸縮圓段的上方包絡，取得前後輪獨立的支撐高度。
 function footprint(x,z,R){
- let y=getHeight(x,z);
+ let y=getHeight(x,z),ground=y;
  for(let rock of nearby(cobbleGrid,x,z)){
   let d2=(x-rock.x)**2+(z-rock.z)**2,rad=rock.r+R;
   if(d2<rad*rad)y=max(y,rock.top+sqrt(rad*rad-d2)-rad)
@@ -217,7 +243,7 @@ function footprint(x,z,R){
    angle=(sin(p.heading)*dx-cos(p.heading)*dz)*(cos(p.heading)*dx+sin(p.heading)*dz)/(len*len)
   }
  }
- return {y:h,wood:contact,penetration:h-y,touch,angle,barrier}
+ return {y:h,stone:y-ground,wood:contact,penetration:h-y,touch,angle,barrier}
 }
 function arrowPoint(q){
  let off=0;
@@ -266,7 +292,7 @@ function trunkPush(){
  if(vn<.035)return true;
  let direct=clamp(vn/max(.1,v)),head=atan2(nx,-nz),away=delta(head-p.heading);
  // 斜擦時保留沿樹幹切線的速度，只消除朝樹內的速度。短時間反覆接觸不重複扣速。
- if(direct<.54&&v>.34){
+ if(direct<.54&&vn<5.6&&v>.34){
   const out=vn*1.09+.06,tx=p.vx+out*nx,tz=p.vz+out*nz;
   const deflect=delta(atan2(tx,-tz)-p.heading);
   if(p.bumpLock<=0){
@@ -280,9 +306,9 @@ function trunkPush(){
   p.vx=p.v*sin(p.heading-p.slip);p.vz=-p.v*cos(p.heading-p.slip);
   return true
  }
- if(p.bumpLock>0&&direct<.82)return true;
+ if(p.bumpLock>0&&direct<.82&&vn<5.6)return true;
  let sign=abs(abs(away)-PI)<.07?(p.steer<0?-1:1):Math.sign(away)||1;
- let heavy=vn>=6.1,crash=vn>10.4&&direct>.67;
+ let heavy=vn>=4.6,crash=vn>7.1||vn>5.6&&abs(p.lean)>.4;
  p.bumpLock=.31;p.kick=max(p.kick,clamp(vn/10,.11,1));
  p.vf+=min(2.1,vn*.31);p.vr-=min(.88,vn*.14);
  p.kickYaw=sign*(.65+direct*1.7);
@@ -290,8 +316,9 @@ function trunkPush(){
  p.activeLift=false;p.lift=p.pitchRate=0;p.liftCool=.58;
  if(heavy){
   p.v=p.vx=p.vz=0;p.stun=crash?.77:.40;
-  hit('trunk',min(1.5,vn*.115));tell(impact.t.kind===3?(crash?'撞上圍網　正在扶正':'圍網阻擋　按住 S 蹬地後退'):crash?'正面撞樹　正在扶正':'撞擊樹幹　按住 S 蹬地後退',1.45);
-  if(crash){p.fall=.79;p.fallSide=sign}
+  const object=impact.t.kind===3?'圍網':impact.t.kind===4?'停放車輛':impact.t.kind===5?'圍牆':'樹幹';
+  hit('trunk',min(1.5,vn*.115));tell('撞上'+object+(crash?'　正在扶正':'　按住 S 蹬地後退'),1.45);
+  if(crash){p.fall=.79;p.fallSide=sign;p.leg=0}
  }else{
   if(direct>.84){p.v=p.vx=p.vz=0;p.stun=.24}
   else p.v*=clamp(.85-.58*direct,.28,.88);
@@ -302,6 +329,15 @@ function trunkPush(){
 }
 function woodResponse(front,rear,h){
  let v=abs(p.v),bar=front.barrier;
+ // 石塊的碰撞取自胎面高度，每次抬上石緣只算一次，跳過時略過。
+ if(!p.air&&p.lift<.12&&front.stone>.025){
+  if(!p.onStone){
+   const impact=clamp(front.stone/.085)*smooth(4.5,11,v);
+   p.risk+=impact*(.33+.53*abs(p.lean));p.v*=1-.06*impact;
+   p.kick=max(p.kick,.21*impact);p.rootGrip=min(p.rootGrip,1-.32*impact)
+  }
+  p.onStone=true
+ }else if(front.stone<.006)p.onStone=false;
  if(p.over&&(!bar||bar.run!==p.over)&&rear.wood===p.over)p.over=null;
  if(bar&&bar.run!==p.over&&p.v>.14){
   let lifted=p.lift>.186&&v>2.4&&bar.c>.52,airborne=p.air&&p.height>front.y+.18;
@@ -311,7 +347,8 @@ function woodResponse(front,rear,h){
    p.kick=max(p.kick,clamp(v*.093,.31,.88));p.vf+=1.9;p.vr-=.65;
    p.kickYaw=(bar.run.sign>0?-1:1)*(bar.c<.67?2.85:1.57);
    p.slip+=.11*bar.run.sign;hit('wood',min(1.35,.64+v*.08));
-   tell('前輪受阻　按住 S 蹬退後再繞行',2)
+   if(v>6.9)tipOver('前輪撞上倒木　正在扶正',bar.run.sign);
+   else tell('前輪受阻　按住 S 蹬退後再繞行',2)
   }
  }
  if(!front.barrier&&!rear.barrier&&p.over){
@@ -326,10 +363,12 @@ function woodResponse(front,rear,h){
   if(root)p.rootGrip=min(p.rootGrip,.52+.31*w.touch);
   if(p[key]===run||v<.25)continue;
   p[key]=run;
+  const impact=smooth(5.4,12.5,v)*(root?.41:.78)*(1.26-w.touch*.63+.6*abs(p.lean));
+  p.risk+=impact*(a?.43:1);
   let power=clamp(v*.083,.23,1)*(root?.53:run.type===1?.79:1);
   if(a)p.vr+=1.69*power;else p.vf+=1.97*power;
   p.kick=max(p.kick,power*.23);p.woodName=root?'裸根':run.type===1?'枯木':'倒木';p.woodTime=.38;
-  p.v*=1-(root?.032:run.type===1?.068:.17)*power;
+  p.v*=1-(root?.042:run.type===1?.094:.17)*power-.058*impact;
   if(root){
    let slip=w.angle*power*(a?.41:.25)/b.grip;
    p.slip=clamp(p.slip-slip,-.51,.51);p.kickYaw+=slip*1.34

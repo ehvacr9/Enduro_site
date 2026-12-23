@@ -15,24 +15,30 @@ function hud(t){
  hudText('segment',p.distance>width(p.s)+.6?'林間草坡':fieldName(p.s));
  hudText('road',(p.woodTime>0?p.woodName:p.brush>.37?'草叢':surfaceData[p.surface][0])+'　'+(slope>0?'+':'')+slope+'%　'+(p.air?'騰空':p.lift>.16?'孤輪':p.bal===-1?'前傾':p.bal===1?'後移':'手動'));
  let bend=plan.free||!p.nav||p.nav.dist>5?0:delta(along(p.nav.metres+clamp(abs(p.v)*1.8,12,31)).heading-along(p.nav.metres+4).heading);
- if(speed>43&&abs(bend)>.59&&notice<=0&&p.v>0)tell(bend>0?'右彎　收油減速  →':'←  左彎　收油減速',.8);
+ if(speed>29&&abs(bend)>.53&&notice<=0&&p.v>0)tell(bend>0?'右彎　收油減速  →':'←  左彎　收油減速',.8);
  modeHUD();navHUD();
  $('hud').classList.toggle('helmet',helmetActive());
  $('hud').classList.toggle('still',!started);
  hudText('camLabel',helmetActive()?'第一人稱':'第三人稱');
- const w=p.walk;
- $('walkLab').hidden=!w.hold;
+ const w=p.walk,leg=abs(p.leg)>.08;
+ $('walkLab').hidden=!w.hold&&!leg;
  if(w.hold){
   $('prints').className=w.active&&!w.blocked?(w.phase%1<.5?'left':'right'):'';
   $('walkLabel').textContent=w.blocked?'後輪受阻　R 救援':w.active?(helmetActive()?'回看後方　蹬地後退':'蹬地後退　鬆開即停'):'雙腳落地　按住後退'
+ }else if(leg){
+  $('prints').className=p.leg<0?'left':'right';
+  hudText('walkLabel',p.leg<0?'左腿前伸':'右腿前伸')
  }
- if(started&&notice<=0&&!p.backTime)warnLog();
- const guide=helmetActive()?'<kbd>S</kbd> 煞車／蹬退':innerWidth<741||innerHeight<=540?'<kbd>S</kbd> 煞車／蹬退　<kbd>R</kbd> 救援':started?'<kbd>A D</kbd> 轉向　<kbd>S</kbd> 煞車／蹬退　<kbd>Space</kbd> 抬輪　<kbd>R</kbd> 救援':'<kbd>W</kbd> 起步　<kbd>A D</kbd> 轉向　<kbd>S</kbd> 煞車／蹬退';
+ if(started&&notice<=0&&!p.backTime){
+  warnLog();
+  if(notice<=0&&p.risk>.34&&!p.fall)tell('車身失穩　收油、回正',.72)
+ }
+ const guide=helmetActive()?'<kbd>S</kbd> 煞車／蹬退　<kbd>Z</kbd> 出腿':innerWidth<741||innerHeight<=540?'<kbd>S</kbd> 煞車／蹬退　<kbd>R</kbd> 救援':started?'<kbd>A D</kbd> 轉向　<kbd>S</kbd> 煞車／蹬退　<kbd>Z</kbd> 出腿　<kbd>Space</kbd> 抬輪　<kbd>R</kbd> 救援':'<kbd>W</kbd> 起步　<kbd>A D</kbd> 轉向　<kbd>S</kbd> 煞車／蹬退';
  if(guide!==guideMarkup){$('guide').innerHTML=guide;guideMarkup=guide}
 
 }
 // 所有連續騎乘動作都按事件時間在固定步讀入，選單、救援和視角按鍵仍立即生效。
-const steeringKeys=new Set(['KeyA','KeyD','ArrowLeft','ArrowRight','KeyW','KeyS','ArrowUp','ArrowDown','KeyE','KeyQ','ShiftLeft','ShiftRight','Space']);
+const steeringKeys=new Set(['KeyA','KeyD','ArrowLeft','ArrowRight','KeyW','KeyS','ArrowUp','ArrowDown','KeyE','KeyQ','KeyZ','ShiftLeft','ShiftRight','Space']);
 const steeringEvents=[],heldAt=new Map();
 function recordSteering(e,down){
  const now=performance.now();
@@ -140,6 +146,16 @@ window.addEventListener('keydown',e=>{
  let k=e.code;
  if(e.isComposing||e.keyCode===229)return;
  if(mode==='fly'||mode==='plan'){surveyKey(e);return}
+ if(mode==='atlas'){
+  if(e.metaKey||e.ctrlKey||e.altKey||k==='Tab'||k==='Enter'||(k==='Space'&&e.target.tagName==='BUTTON'))return;
+  e.preventDefault();if(e.repeat)return;
+  if(k==='Escape'||k==='KeyM')closeAtlas();
+  else if(k==='KeyH')switchMapAxis();
+  else if(k==='Digit0')fitAtlas();
+  else if(k==='Equal'||k==='NumpadAdd')zoomAtlas(1.45);
+  else if(k==='Minus'||k==='NumpadSubtract')zoomAtlas(1/1.45);
+  return
+ }
  if(!e.metaKey&&!e.altKey&&!e.ctrlKey&&$('modal').hidden&&(mode==='garage'||mode==='ride')){
   if(k==='KeyF'){e.preventDefault();if(!e.repeat)enterFlight();return}
   if(k==='KeyM'&&mode==='garage'){e.preventDefault();if(!e.repeat)openPlanner(true);return}
@@ -151,16 +167,6 @@ window.addEventListener('keydown',e=>{
   selectSignal(dir,k);
   tell(p.signal===0?'方向燈已關閉':dir<0?'←  左方向燈':'右方向燈  →',.95);return
  }
- if(mode==='ride'&&atlasState.open&&!e.metaKey&&!e.ctrlKey&&!e.altKey){
-  if(['Escape','Equal','Minus','NumpadAdd','NumpadSubtract','Digit0'].includes(k)){
-   e.preventDefault();if(e.repeat)return;
-   if(k==='Escape')closeAtlas();
-   else if(k==='Digit0')fitAtlas();
-   else zoomAtlas(k==='Equal'||k==='NumpadAdd'?1.45:1/1.45);
-   return
-  }
-  if(k==='Enter'&&$('atlas').contains(e.target))return
- }
  if(k==='Enter'&&mode==='ride'&&e.target.tagName==='BUTTON'&&$('mapbox').contains(e.target))return;
  if(!$('modal').hidden&&$('bikeReport')){
   if((k==='ArrowLeft'||k==='ArrowRight')&&!e.altKey&&!e.ctrlKey&&!e.metaKey){e.preventDefault();if(!e.repeat)reportBike(k==='ArrowLeft'?-1:1);return}
@@ -168,7 +174,7 @@ window.addEventListener('keydown',e=>{
  }
  if(e.target.tagName==='SELECT')return;
  if(e.target.tagName==='INPUT'&&k!=='Escape'&&k!=='Enter')return;
- if(e.metaKey||e.altKey||e.ctrlKey||!['Space','ShiftLeft','ShiftRight','KeyW','KeyA','KeyS','KeyD','KeyQ','KeyE','KeyR','KeyM','KeyH','KeyC','KeyB','KeyN','KeyT','KeyL','KeyV','KeyX','ArrowUp','ArrowDown','ArrowLeft','ArrowRight','Enter','Escape'].includes(k))return;
+ if(e.metaKey||e.altKey||e.ctrlKey||!['Space','ShiftLeft','ShiftRight','KeyW','KeyA','KeyS','KeyD','KeyQ','KeyE','KeyR','KeyM','KeyH','KeyC','KeyB','KeyN','KeyT','KeyL','KeyV','KeyX','KeyZ','ArrowUp','ArrowDown','ArrowLeft','ArrowRight','Enter','Escape'].includes(k))return;
  if(e.target.tagName==='BUTTON'&&['Enter','Space'].includes(k)&&mode!=='ride')return;
  e.preventDefault();
  if(e.repeat)return;
@@ -180,7 +186,7 @@ window.addEventListener('keydown',e=>{
  }
  if(k==='KeyC'){pressHorn(k);return}
  if(k==='KeyH'){if(mode==='ride')switchMapAxis();return}
- if(k==='KeyM'){if(mode==='ride'){if(atlasState.open)closeAtlas();else openAtlas()}return}
+ if(k==='KeyM'){if(mode==='ride')openAtlas();return}
  if(k==='KeyB'){document.querySelector('.sound').click();return}
  if(mode==='garage'){
   if(k==='Escape')leaveGaragePreview();
@@ -226,6 +232,7 @@ function tick(time){
  if(mode==='countdown')countStart(time);
  else if(mode==='fly'){lastChoice=-1;flyFrame(h,time)}
  else if(mode==='plan')animatePlanTurn(time);
+ else if(mode==='atlas'){easeMapHeading(h);updateAtlas(time)}
  else if(mode==='garage'){
   auditionFrame();
   const changed=tour&&$('modal').hidden&&advanceTour(h);
@@ -241,9 +248,13 @@ function tick(time){
    rememberRide();if(started)elapsed+=step;
    simulate(step);recordTrip();easeMapHeading(step);accum-=step
   }
-  animateSpray(h);view(h,rideSample(accum/step));forecastFrame(h);soundTick();hud(h);applyCoat(model,record.coat);reflectTrail(time);reflectBars(time);renderRide(h);if(atlasState.open)updateAtlas(time)
+  animateSpray(h);view(h,rideSample(accum/step));forecastFrame(h);soundTick();hud(h);applyCoat(model,record.coat);reflectTrail(time);reflectBars(time);renderRide(h)
  }
  requestAnimationFrame(tick)
 }
-window.addEventListener('resize',()=>{lastChoice=-1;if(mode==='pause'||mode==='countdown'){view(.01);renderer.render(world,camera)}});
+window.addEventListener('resize',()=>{
+ lastChoice=-1;
+ if(mode==='atlas')renderer.render(world,camera);
+ else if(mode==='pause'||mode==='countdown'){view(.01);renderer.render(world,camera)}
+});
 requestAnimationFrame(tick);

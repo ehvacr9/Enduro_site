@@ -203,7 +203,7 @@ function springPosition(target,h){
  }
 }
 // 只為畫面內插姿態。計時、撞擊、車轍與檢查點始終讀取固定步的狀態。
-const displayFields=['x','z','height','rear','front','spin','frontSpin','lift','pitch','lean','forkTurn','slip','cf','cr','weight','acc','kickYaw','v','braking'];
+const displayFields=['x','z','height','rear','front','spin','frontSpin','lift','pitch','lean','forkTurn','slip','cf','cr','weight','acc','kickYaw','v','braking','leg'];
 let prevRide={},poseFrame=null,poseOwner=null;
 function rememberRide(){
  if(poseOwner!==p){poseOwner=p;poseFrame=Object.create(p)}
@@ -231,7 +231,7 @@ function view(h,p=rideSample()){
  if(prevHelmet!==helmetActive()){camReset=true;prevHelmet=helmetActive()}
  let now=performance.now()*.001;
  const m=model,shake=p.kick*(.42+.58*p.kick),flip=p.backTime?1-p.backTime/1.31:0,stunt=clamp(p.lift/.96);
- const roll=p.backTime?mix(p.lean,1.32,smooth(.24,.69,flip)):p.lean+(p.fall?p.fallSide*1.29*smooth(.78,.27,p.fall):0);
+ const roll=p.backTime?mix(p.lean,1.32,smooth(.24,.69,flip)):p.fall?mix(p.lean,p.fallSide*1.39,smooth(.78,.21,p.fall)):p.lean;
  let pitch=p.pitch+p.lift+.044*shake*cos(57*now),groundY=max(p.height,p.rear+sin(pitch)*m.l,p.front-sin(pitch)*m.l);
  let height=groundY+max(m.rearR,m.frontR)*(1-cos(roll)*cos(pitch));
  // 抬輪時固定後輪軸心。後翻先繞後輪旋轉，再以車尾和側面著地。

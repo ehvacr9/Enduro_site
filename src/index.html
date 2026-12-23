@@ -62,17 +62,17 @@
       </g>
      </g>
     </svg></button>
- <button id="miniOpen" aria-label="開啟大地圖" aria-controls="atlas" aria-expanded="false" title="開啟即時地圖 (M)"><canvas id="map" width="420" height="360"></canvas><kbd><i data-icon="map"></i>M</kbd><span id="meters"></span></button>
+ <button id="miniOpen" aria-label="開啟大地圖" aria-controls="atlas" aria-expanded="false" title="暫停並開啟地圖 (M)"><canvas id="map" width="420" height="360"></canvas><kbd><i data-icon="map"></i>M</kbd><span id="meters"></span></button>
 </div>
 <button id="pov" class="glass" title="切換第一、第三人稱 (V)" aria-label="切換視角"><i data-icon="camera"></i><span id="camLabel">第一人稱</span><kbd>V</kbd></button>
 <div class="glass" id="walkLab" hidden><span id="prints"><i></i><i></i></span><span id="walkLabel"></span></div>
 <div id="guide" class="glass"></div><div id="toast" hidden></div>
 </div>
-<aside id="atlas" aria-label="即時林道地圖" hidden>
+<dialog id="atlas" aria-label="林道地圖，騎乘已暫停" hidden>
 <section id="chart">
  <header>
   <div><h2><i class="slash"></i><span id="mapTitle"></span></h2>
-   <div id="mapStats"><span id="mapDistance"></span><span id="mapTarget"></span></div>
+   <div id="mapStats"><strong>Ⅱ 已暫停</strong><span id="mapDistance"></span><span id="mapTarget"></span></div>
   </div>
   <button id="atlasAxis" class="mapAxis" aria-keyshortcuts="H" aria-label="切換地圖朝向" type="button"><svg class="northCompass" aria-hidden="true" viewBox="0 0 56 56">
      <circle cx="28" cy="28" r="25.5" fill="#183336" stroke="#668788" stroke-width="1"/>
@@ -88,10 +88,10 @@
       </g>
      </g>
     </svg></button>
-  <button id="atlasExit" aria-label="收起大地圖" title="收起地圖 (M / Esc)"><kbd>M</kbd><i data-icon="close"></i></button>
+  <button id="atlasExit" aria-label="收起地圖並繼續騎乘" title="繼續騎乘 (M / Esc)"><kbd>M</kbd><i data-icon="close"></i></button>
  </header>
  <div id="fieldMap">
-  <canvas id="trailChart" aria-label="即時車頭方向與本趟軌跡，可拖曳及以游標為中心滾輪縮放，點跟隨回到車輛"></canvas>
+  <canvas id="trailChart" tabindex="-1" autofocus aria-label="即時車頭方向與本趟軌跡，可拖曳及以游標為中心滾輪縮放，點跟隨回到車輛"></canvas>
  </div>
  <footer>
   <div id="mapKey">
@@ -107,7 +107,7 @@
   </div>
  </footer>
 </section>
-</aside>
+</dialog>
 <section id="planner" hidden aria-label="路線鎖定">
  <aside id="routePane">
   <header><div class="cap">GUANGHUA　/　ROUTE</div><h2><i class="slash"></i>路線鎖定</h2></header>

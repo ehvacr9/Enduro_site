@@ -59,7 +59,7 @@ function fieldName(s){
 const pin=Object.fromEntries(Object.entries(pinsByName).map(([k,v])=>[k,marks[v]]));
 const gates=[marks[1],pin.fork,pin.join,pin.south,pin.base,pin.crown,pin.turn,marks.at(-2)],start=gates[0],finish=gates.at(-1),length=finish-start,
  names=['停車場・林道入口','右線 XC-1','右線 XC-2','萊爾富下坡','萊爾富上坡','電塔林徑・泥濘低窪','終點區'],
- hints=['沿三角錐進入林道','靠右入林，留意碎石','稜線窄彎，提早收油','重心後移，留意沖溝','沿保線路上坡，保持油門','留意積水與車轍','穿越旗門返回停車場'];
+ hints=['沿樹蔭進入林道','靠右入林，留意碎石','稜線窄彎，提早收油','重心後移，留意沖溝','沿保線路上坡，保持油門','留意積水與車轍','穿越旗門返回停車場'];
 function segment(s){let i=0;while(i<6&&s>=gates[i+1])i++;return i}
 // 塔下空地對照現地照片，塔心依圖資。
 const landings=[4,8,9,10,15,21,22].map(i=>towerXY[i]);

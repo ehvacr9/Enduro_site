@@ -1,5 +1,11 @@
 # 開發與部署指南
 
+## 騎乘與地圖測試
+
+- `node trail-test.mjs` 使用專案內的 Three.js 及 120 Hz 物理函式，比較全車系在窄徑與寬地的換檔、傾倒和出腿反應。測試條件見[場景說明](trail.md)。
+- 建置後執行 `node ride-test.cjs`，檢查停車場通道、左右腳姿態、行進中按 M 暫停、橫豎螢幕尺寸、音訊休眠與恢復。開啟時使用原生對話框隔離焦點，`atlas` 模式只更新地圖，不進入物理迴圈。收起時重設計時基準。
+- `src/parking.js` 在場景建置階段合併靜態物件。`src/terrain.js` 的 `scatterTrailObstacles` 產生各路段障礙，渲染與碰撞共用相同位置。增減障礙後請再跑 `node regions-test.cjs`。
+
 ## 車庫展示測試
 
 執行 `node check.mjs` 可檢查 16 款車的 72 次升檔，包括斷油標記、轉速保留率、實際合成波形與頭燈分組。接著執行 `node suspension-test.mjs` 驗證懸吊反應及考證文件連結。改動齒比、燈具或簧率時同步核對 [逐車資料](fleet.md)。
@@ -18,7 +24,7 @@
 
 `src/data/signals.js` 依車型代碼記錄開關位置、行程或轉角、定位方式、聲音組別及資料來源。更動資料時同步更新[逐車考證](signals.md)。`node check.mjs` 會檢查 13 款車的配備、連結格式、44.1 與 48 kHz 合成波形及 GS 取消條件。
 
-`src/signals.js` 的 `driveSignal` 使用展示段落時間或騎乘中的 `signalAge` 同步撥桿、前後方向燈及操作聲。`signalGesture` 另外處理 GS 按住與放開的手勢。亮滅各 350 毫秒。進入燈號展示或開始騎乘時，先合成本車會用到的短音。配備方向燈的車在燈號展示中保持音訊時鐘運作。騎乘時在按鍵事件中呼叫 `driveSignal`，首聲與燈態立即觸發，下一幀只在狀態改變時發聲。左手優先操作喇叭。車庫只在開關移動或燈態改變時重畫靜止的車模。
+`src/signals.js` 的 `driveSignal` 使用展示段落時間或騎乘中的 `signalAge` 同步撥桿、前後方向燈及操作聲。`signalGesture` 另外處理 GS 按住與放開的手勢。預設亮滅各 350 毫秒，KLX230 採用 610 毫秒週期。第三次熄燈後展示取消動作，右側播完後自動停止。進入燈號展示或開始騎乘時，先合成本車會用到的短音。配備方向燈的車在燈號展示中保持音訊時鐘運作。騎乘時在按鍵事件中呼叫 `driveSignal`，首聲與燈態立即觸發，下一幀只在狀態改變時發聲。左手優先操作喇叭。車庫只在開關移動或燈態改變時重畫靜止的車模。
 
 ## 前後避震
 
@@ -54,7 +60,7 @@
 | 車庫與規格表 | src/garage.js、src/showcase.js、src/specs.js | 切換車款、試聽、避震與燈號展示及規格視窗 |
 | 聲音 | src/data/voices.js、src/audio.js、src/data/horns.js、src/horn.js | 使用相同車款代號，檢查怠速與加速 |
 | 地形與路線 | src/data/terrain.js、src/routes.js、src/field.js、src/terrain.js、src/regions.js、src/scenery.js、src/navigation.js | 高度場、道路、旗門與沿線物件 |
-| 行前地圖、飛行與即時地圖 | src/planner.js、src/flight.js、src/map.js | 取消與確認選路、視角和朝向 |
+| 行前地圖、飛行與暫停地圖 | src/planner.js、src/flight.js、src/map.js | 取消與確認選路、視角和朝向 |
 | 騎乘與環境 | src/physics.js、src/camera.js、src/weather.js | 固定步長 1/120 秒，檢查乾濕路面及鏡頭 |
 | 操作說明 | src/help.js、docs/guide.md | 快捷鍵改動時同步更新兩處 |
 

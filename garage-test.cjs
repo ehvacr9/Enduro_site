@@ -79,8 +79,8 @@ function garageChecks(){
     advanceTour(1.3);checkView();
     check(length-m.rear.spring.length>.002,'shock compression');
     check(m.frame.rotation.x>0&&tour.button.title.includes(spec.rear),'rear motion');
-    advance();checkRest();check(tour.index===0,'suspension loop');
-    stopTour();check(m.frame.position.y===0&&m.frame.rotation.x===0,'rest pose');
+    advance();checkRest();check(!tour&&tourButtons.suspension.getAttribute('aria-pressed')==='false','suspension end');
+    check(m.frame.position.y===0&&m.frame.rotation.x===0,'rest pose');
     startTour('lights');
     const count=[1,11].includes(i)?1:i===8?3:5;
     const controls=signalPanel(b);
@@ -125,14 +125,14 @@ function garageChecks(){
       const held=spec.latched?travel:0;
       check(Math.abs(displacement()-held)<1e-6,'switch rest');
       advanceTour(.35);check(m.tail.active===sign&&Math.abs(displacement()-held)<1e-6,'blink without repeated switch');
-      advanceTour(1.16);
+      advanceTour(signalCancelTime(spec)+.17-tour.time);
       check(!m.tail.active&&displacement()===0,'cancel to centre');
       check((slider.position.z<turn.restZ)===!spec.latched,'push vs slide cancel')
      }
      advance()
     }
-    check(tour.index===0,'lamp loop');
-    advanceTour(.6);stopTour();
+    check(!tour&&tourButtons.lights.getAttribute('aria-pressed')==='false','lights end');
+    startTour('lights');advanceTour(.6);stopTour();
     check(!m.headGlare.visible&&!m.auxLamp?.visible&&!m.tailGlare.visible&&!m.tail.active&&!tour,'exit')
    }
    choose(0);return bikes.length
@@ -184,18 +184,20 @@ function garageChecks(){
   await page.waitForFunction(z=>previewState().view[2]<z,original[2]);
   const turned=(await state()).view;
   assert.notEqual(turned[0],original[0]);assert.notEqual(turned[1],original[1]);
-  for(const part of ['tail','brake','left','right','head']){
+  for(const part of ['tail','brake','left','right']){
    await wait(part);
    assert.deepEqual((await state()).view.slice(0,3),turned.slice(0,3));
    assert.ok(await page.isHidden('#spin span'))
   }
+  await page.waitForSelector('#lightsOpen .icon-play');
+  assert.equal((await state()).part,undefined);
   await page.waitForFunction(()=>clicks.length>=16&&clicks.every(x=>x.ended));
   const events=await page.evaluate(()=>clicks);
   const side=['select','on','off','on','off','on','cancel','off'];
   assert.deepEqual(events.map(x=>x.kind),side.concat(side));
   assert.deepEqual(events.map(x=>x.dir),[-1,-1,0,-1,0,-1,0,0,1,1,0,1,0,1,0,0]);
   assert.ok(events.every(x=>x.peak>.1&&x.peak<1&&x.running));
-  await page.keyboard.press('ArrowRight');
+  await page.click('#lightsOpen');await page.keyboard.press('ArrowRight');
   await page.waitForFunction(()=>previewState().selected===1);
   assert.equal(await page.textContent('#lightsOpen'),'大燈');
   await page.click('#lightsOpen');await page.keyboard.press('ArrowLeft');

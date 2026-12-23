@@ -404,10 +404,11 @@ function setSupport(s,f){
 // 升檔時先把靴頭滑入桿下，退檔則由上方踩入。腳掌繞腳踏接觸點轉，踝關節帶動小腿。
 function footAction(m,state,drop){
  const u=clamp((state.toeAge??1)/.19),dir=state.toeDir||0,avail=1-smooth(.008,.32,drop);
- const press=smooth(.265,.451,u)*(1-smooth(.532,.79,u))*avail;
- const aim=smooth(0,.16,u)*(1-smooth(.865,1,u))*avail;
- const slide=smooth(.118,.30,u)*(1-smooth(.74,.887,u))*avail;
- const rear=clamp(state.braking||0)*avail;
+ const shiftFoot=avail*(1-smooth(.05,.42,-(state.leg||0)));
+ const press=smooth(.265,.451,u)*(1-smooth(.532,.79,u))*shiftFoot;
+ const aim=smooth(0,.16,u)*(1-smooth(.865,1,u))*shiftFoot;
+ const slide=smooth(.118,.30,u)*(1-smooth(.74,.887,u))*shiftFoot;
+ const rear=clamp(state.braking||0)*avail*(1-smooth(.05,.42,state.leg||0));
  pedalMotion(m,dir>0?press:0,dir<0?press:0,rear);
  return {aim:dir?aim:0,slide:dir?slide:0,up:dir>0,rear}
 }

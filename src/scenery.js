@@ -27,7 +27,7 @@ function terrainTileBuilder(){
   return indices.get(n)
  }
  const c=new T.Color();
- const litter=C(0x785535),whiteRock=C(0xbcbab1),red=C(0x995e3b),yellow=C(0xe1ac72),moss=C(0x607a38),bank=C(0x997039),grassy=C(0x455f33),mud=C(0x76462d),dirt=C(0xa59074);
+ const lot=C(0xb59974),shoulder=C(0x765f45),litter=C(0x785535),whiteRock=C(0xbcbab1),red=C(0x995e3b),yellow=C(0xe1ac72),moss=C(0x607a38),bank=C(0x997039),grassy=C(0x455f33),mud=C(0x76462d),dirt=C(0xa59074);
  return function buildTile(i,j){
 
   // 林道保留 0.5 m 細節。離路較遠處使用 2 m 網格，邊界以相鄰低解析度的邊線收口。
@@ -84,6 +84,14 @@ function terrainTileBuilder(){
     }
     if(gorge(s)>.01)c.lerp(grassy,gorge(s)*smooth(.34,.94,dist)*.77)
    }else c.copy(grassy);
+   if(z>-14&&z<27&&abs(x)<16){
+    const d=abs(x+.224*z),area=(1-smooth(4.4,6.3,d))*smooth(-14,-8,z)*(1-smooth(16,26,z));
+    if(area){
+     c.lerp(lot,area*.91).lerp(shoulder,area*smooth(1.6,4.6,d)*.87);
+     canopy=mix(canopy,.65+.14*cos(.72*z+.6*x),area);
+     light*=1+area*(.07*sin(x*3+z)*cos(2*z)-.06)
+    }
+   }
    shade[index]=round(canopy*255);
    if(dist>roadWidth+1.04)c.lerp(litter,smooth(-.14,.34,litterField(x,z))*.79*smooth(1.04,2.35,dist-roadWidth));
    if(dist>1&&pad>0)c.lerp(yellow,pad*.74);
@@ -668,9 +676,9 @@ function furniture(){
   label(g,text,'#fffae5',0,1.48,.066,1.58,.415,0,0,'','bold 80px "Microsoft JhengHei",sans-serif');
   g.rotation.y+=dir;bake(g)
  }
- for(let s of [start+3,start+10,start+16,start+21,finish-9,finish+2])
+ parkingArea();
+ for(let s of [start+21,finish-9,finish+2])
   for(let sign of [-1,1])cone(s,sign*min(3.5,width(s)-.23));
- board(start+8,-3.55,'光華坑林道',.22);
  board(start+21,2.45,'林道入口  ↑',-.15);
  board(gates[1]-7.2,width(gates[1]-7.2)+.58,'右線 XC  →',-.18);
  board(gates[3]+12,-width(gates[3]+12)-.28,'陡坡慢行');
@@ -693,7 +701,7 @@ function furniture(){
  }
  // 灰色電桿、警示色帶與下垂的電線
  let previous;
- for(let t of [start-5,start+14,start+39,start+66]){
+ for(let t of [start+39,start+66]){
   let d=width(t)+.86,g=orient(t,d);
   rod(g,0x807f77,[0,-.38,0],[0,7.45,0],.157,.099);
   box(g,steel,0,6.78,0,1.94,.103,.1);
@@ -850,10 +858,12 @@ function cull(){
 function fieldDetails(){
  const prev=seed;seed=730121;
  const gravelTone=[0xbc9261,0xc09c71,0xc5a279,0xa87b49,0x917453,0xa77b56,0xd3ac78];
- for(const [s0,s1,dir] of [[marks[61]-10,marks[61]+3,1],[marks[62]-5,marks[62]+7,-1],[span(3,.314),span(3,.38),1],[span(11,.32),span(11,.37),1],[span(11,.52),span(11,.56),-1],[span(9,.862),span(9,.9),1]]){
+ for(const [s0,s1,dir] of [[marks[61]-10,marks[61]+3,1],[marks[62]-5,marks[62]+7,-1],[span(3,.314),span(3,.38),1],[span(11,.32),span(11,.37),1],[span(11,.52),span(11,.56),-1],[span(9,.862),span(9,.9),1],...rockBeds]){
   const stones=new Batch(),placed=[];
-  for(let i=0;i<150;i++){
+  const pocket=s1-s0<5;
+  for(let i=0;i<(pocket?34:150);i++){
    let s=range(s0,s1),w=width(s),e=dir*(.30*sin((s-s0)*.52)+.37),d=range(-1.04,1.04)*w;
+   if(pocket)d=dir*range(-.11,w*.97);
    let k=smooth(.21,.89,abs(d+e)),r=range(.06,.128)+k*range(.02,.135);
    if(abs(d+e)<.37&&rand()<.84||abs(d)<.36&&r>.16)continue;
    const [x,y,z]=xyz(s,d);
