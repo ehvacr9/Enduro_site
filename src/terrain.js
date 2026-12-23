@@ -46,11 +46,10 @@ function trailForces(h,v){
  // 跨出主轍時才有較大的側向反應，循轍直行保留抓地力。
  const channel=sector?.channel||0;
  rut.wall=channel?channel*4*exp(-32*(rut.deviation-.25)**2):0;
- // 浮土與顛簸讓輪胎間歇卸載。窄徑在較低車速就開始跳動，沒有指定極速或強制煞車。
- const onset=sector?.roughness?sector.high*paceScale(sector,wx)/3.6:6;
- const bounce=sector?.roughness?smooth(.73*onset,1.83*onset,v):smooth(4,12,v);
- const chatter=rough*v*v*(.012+(.051+.079*(sector?.roughness||0))*bounce);
- let traction=clamp(1-wetDrag-loose-.23*rough*bounce,.36,1);
+ // 浮土和顛簸仍會卸載輪胎。路書建議速度只供顯示，阻力依路面起伏與輪速估算。
+ const bounce=smooth(4,15,v)*rough;
+ const chatter=asphalt?0:rough*v*v*(.0025+.0055*bounce);
+ let traction=clamp(1-wetDrag-loose-.19*bounce,.36,1);
  let slide=clamp(.50*wetDrag+.087*wx.rain+.127*sub+.68*loose);
  let viscous=(asphalt?0:dragCurve[type])*wx.mire+sub*(.21+.35*wx.level)+rut.depth*1.37+.43*loose;
  p.depth=waterDepth;p.rut=rut.depth;p.traction=traction;

@@ -91,6 +91,13 @@ node build.mjs
 
 先執行 `node build.mjs`。執行 `node check.mjs` 核對怠速節奏、升檔、尾氣累積、峰值與方向燈遠近。用 `node trail-test.mjs` 驗證四條計時路線的出發和完賽判定，再用 `node ride-test.cjs` 檢查實際場景中的樹幹、車輛及通行空間。改動排氣參數時同步檢查[固定工況表](validation.md)。
 
+### 起點、車流與飛行邊界
+
+- `launchS` 是外圍路網的柏油起點，`start` 仍是停車土坪內的地形基準。`navigation.js` 先反向走 31 號道路的一小段，再接到主線。改起點時一併確認救援方向、地圖、飛行地標和 CP 01 里程。
+- `traffic.js` 依計時路線與土坪迴轉曲線推進每位騎士。`model/trail-rider.js` 建立六組可重用的近景模型。遠處降低更新頻率。車流只隨騎乘更新，離開騎乘回車庫時釋放模型占用。
+- 騎乘和飛行共用 `rideBounds`、`edgeContact` 和兩片蜂巢牆，各自保存撞擊時間。飛行依鏡頭高度顯示牆面，另在俯視畫面標示撞擊方向。跳轉地標時只限制位置。
+- `node trail-test.mjs` 另測全車種升降檔、五種路線的車流接點、土坪迴轉及清場。`node ride-test.cjs` 用實際瀏覽器檢查起點救援、地圖暫停車流、飛行兩個對角的撞牆及淡出，並確認返回時車輛與時鐘沒有改變。
+
 ## 回歸測試
 
 可選用已安裝的 Chrome 和 Playwright 做瀏覽器測試。第一次使用且尚未安裝 Playwright 時，執行第一行。

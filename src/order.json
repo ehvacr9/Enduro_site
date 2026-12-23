@@ -37,6 +37,8 @@
   "signals",
   "audio",
   "physics",
+  "model/trail-rider",
+  "traffic",
   "camera",
   "weather",
   "exhaust",

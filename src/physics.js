@@ -1,8 +1,9 @@
 const step=1/120;
 let p={},accum=0,model,viewHeading=0,viewSlope=0,camReset=true;
+function spawnAt(s){return s===launchS?launchPoint():at(s)}
 function resetState(s){
  resetSignal(model);
- let a=at(s);
+ const a=spawnAt(s);
  p={walls:[{age:Infinity,quiet:Infinity},{age:Infinity,quiet:Infinity}],signal:0,signalAge:Infinity,walk:footState(),leg:0,risk:0,driveDemand:0,toeAge:1,toeDir:0,inFirst:false,braking:0,brakeSlip:0,scrub:0,tireUse:0,splash:0,x:a.x,z:a.z,s,d:0,heading:a.heading,v:0,steer:0,steerTravel:0,forkTurn:0,rollRate:0,slip:0,throttle:0,lean:0,bal:0,weight:0,activeLift:false,pitchRate:0,shiftBody:0,liftCool:0,backTime:0,runTime:0,runDist:0,oldDepth:0,depth:0,rut:0,traction:1,rpm:b.idle,gear:1,shift:0,lift:0,burst:-1,rearShare:.52,spinSpeed:0,rearSliding:false,
     vx:0,vz:0,vy:0,height:a.y,roadPitch:0,pitch:0,acc:0,spin:0,front:0,rear:0,cf:0,cr:0,vf:0,vr:0,wasUp:false,air:false,fall:0,
     surface:surfaceAt(s,0,0,a.x,a.z),spray:0,grit:0,
@@ -11,7 +12,7 @@ function resetState(s){
 }
 function rescue(automatic=false){
  let node=plan.free?nearest(p.x,p.z):closestRoute(p.x,p.z);
- let facing=p.heading,backwards=cos((plan.free?facing:node.heading)-at(node.s).heading)<0;
+ let facing=p.heading,backwards=cos((plan.free?facing:node.heading)-spawnAt(node.s).heading)<0;
  let safe=node.s;
  for(let o of logs)if(o.type===2&&abs(safe-o.s)<2.4)safe=o.s+(backwards?3.5:-3.5);
  rescues++;resetState(safe);
@@ -202,14 +203,13 @@ function pushStep(h,blocked){
 // 模擬離合器在低速半聯動。換檔依地速決定，不因泥地空轉或騰空而誤升檔。
 function windDrag(v){return .39*v*v/b.movingMass}
 // 以一段時間的油門需求區分巡航與全力加速，鍵盤點放油門時保留換檔遲滯。
-function trailShift(sector,demand){
- if(!sector?.roughness)return 1;
- return mix(.68+.15*sector.roughness,1,smooth(.48,.96,demand))
+function shiftFactor(demand){
+ return mix(.69,1,smooth(.43,.96,demand))
 }
 function trailPace(sector,bike,climate){
  const factor=paceScale(sector,climate);
  // 顯示輕油門、未受陡坡負載阻擋時的換檔區間。road 已含遊戲的傳動縮放。
- const speed=g=>bike.road[g]*3.6*bike.shiftAt/bike.rev*trailShift(sector,.45);
+ const speed=g=>bike.road[g]*3.6*bike.shiftAt/bike.rev*shiftFactor(.45);
  function gearAt(kmh){
   let g=0;
   while(g+1<bike.count&&kmh>=speed(g))g++;
@@ -247,20 +247,14 @@ function driveTrain(h,v,soil){
   // 下一檔至少有足夠的輪上力克服坡度和滾阻，避免陡坡來回跳檔。
   const next=g+1;
   const mat=surfaceData[p.surface],slope=9.81*sin(p.roadPitch);
-  const load=slope+rollingLoad(v,mat,soil)+.18;
-  const spare=next<b.count?driveAccel(next,rpm(next))*mat[3]-load:0;
-  let canPull=spare>.12;
-  if(b.code==='VR'&&next===4&&p.surface===0&&rpm(g)>=b.shiftAt){
-   // VR 的 5 檔用來巡航。在 4 檔換檔速度的 95% 檢查能否維持車速，
-   // 和全油門 90% 退檔門檻保留間隔。泥阻、草叢及爬坡都會延後進檔。
-   const cruise=.95*b.road[g]*b.shiftAt/b.rev,mat=surfaceData[0];
-   const resistance=slope+rollingLoad(cruise,mat,soil);
-   canPull=driveAccel(next,cruise*b.rev/b.road[next])*mat[3]>=resistance
-  }
-  const band=b.shiftAt*trailShift(soil.sector,p.driveDemand);
+  const band=b.shiftAt*shiftFactor(p.driveDemand);
+  // 允許接合時小幅掉速。所有檔位都依下一檔扭力與實際阻力判斷，退檔點另留遲滯。
+  const cruise=.95*v;
+  const canPull=next<b.count&&rpm(g)>=band&&
+   driveAccel(next,.95*rpm(next))*mat[3]>=slope+rollingLoad(cruise,mat,soil);
   // 下坡煞車期間保留引擎煞車，逼近轉速上限才保護性升檔。
   const overrun=p.throttle<.2&&rpm(g)>=(p.braking>.1?max(.975*b.rev,b.shiftAt):b.shiftAt);
-  const up=next<b.count&&(overrun||rpm(g)>=band&&canPull&&p.throttle>=.2&&p.braking<.1);
+  const up=next<b.count&&(overrun||canPull&&p.throttle>=.2&&p.braking<.1);
   const down=g>0&&rpm(g-1)<band*(p.braking>.1?.84:p.throttle>.3?.9:.72);
   if(up||down){
    g+=up?1:-1;p.gear=g+1;p.shift=up?b.cut*.001:.065;
@@ -372,13 +366,13 @@ function cornerStep(h,turn,fast,soil,tire){
 }
 // 邊界以兩輪外緣保留車長，轉向時不因車身投影改變而將車推來推去。
 // x、z 各留一筆接觸，角落可以同時顯示兩面波紋。
-function edgeContact(edge,x,z,speed){
+function edgeContact(edge,x,z,speed,flightY){
  const fresh=edge.quiet>.26;
  if(fresh){
   edge.age=0;edge.strength=clamp(speed/9,.25,1);
-  p.kick=max(p.kick,.25*edge.strength)
+  if(flightY==null)p.kick=max(p.kick,.25*edge.strength)
  }
- edge.x=x;edge.y=p.height+1.12;edge.z=z;edge.quiet=0;
+ edge.x=x;edge.y=flightY??(p.height+1.12);edge.z=z;edge.quiet=0;
  return fresh
 }
 function confineRide(h){

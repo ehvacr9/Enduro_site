@@ -269,7 +269,7 @@ function parkingArea(){
   }
  }
  // 回程窄線兩側有土肩與露根。林下樹枝朝土坪伸展，保持下坡的視線。
- for(const [x,z,dir] of [[7.6,28,-1],[13.6,27,1],[12.6,20,1],[10.7,16.5,1],[8.6,12,1]]){
+ for(const [x,z,dir] of [[11.65,29,-1],[17.5,23,1],[10.58,23.6,-1],[13.96,16.9,1],[6.28,17.7,-1],[8.6,12,1]]){
   const y=getHeight(x,z),root=[x,y-.23,z],fork=[x+dir*.18,y+1.69,z+.2];
   bank.log(root,fork,.29,.17,pick(bark),9);trunk(root,fork,.29,.17);
   for(let j=0;j<6;j++){
@@ -279,6 +279,49 @@ function parkingArea(){
    const tip=[x+3.63*cos(a)-.62*dir,y+range(5.3,6.65),z+3.31*sin(a)];
    bank.log(fork,joint,.16,.094,pick(bark),7);bank.log(joint,tip,.096,.019,pick(bark),5);
    bank.rock(tip,1.91,1.09,2.37,pick(green),a)
+  }
+ }
+ // 35:07–35:12，林口短坎。低矮地被逐漸轉成有葉脈的大葉叢，中央保留一條裸土轍。
+ for(let i=0;i<128;i++){
+  const left=range(5.7,25.3),q=at(finish-left),side=i%2?1:-1;
+  const [x,z]=offset(q,side*range(1.03,2.32));
+  const clear=nearest(x,z,true).dist;
+  if(clear<.95)continue;
+  const y=getHeight(x,z),tall=left<13&&i%3===1;
+  const h=tall?min(range(.96,1.58),(clear-.6)/.77):range(.14,.53);
+  const root=[x,y-.05,z];
+  for(let j=0;j<4;j++){
+   const a=i+j*2.4,ux=cos(a)*h,uz=sin(a)*h;
+   const stalk=[x+ux*.24,y+h*(.72+j*.09),z+uz*.24];
+   const spine=[x+ux*.48,stalk[1]+.056,z+uz*.48];
+   const tip=[x+ux*.77,stalk[1]-.22*h,z+uz*.77];
+   const tone=pick([0x3d693d,0x467c46,0x5a883c,0x366334,0x718d44]);
+   if(tall)bank.log(root,stalk,.018,.011,0x718438,4);
+   for(const k of [-1,1]){
+    const edge=[spine[0]+uz*.21*k,spine[1]-.1*h,spine[2]-ux*.21*k];
+    const lobe=[stalk[0]+uz*.17*k,stalk[1]-.06*h,stalk[2]-ux*.17*k];
+    const base=tall?stalk:root;
+    bank.tri(base,lobe,edge,tone);bank.tri(base,edge,spine,tone);bank.tri(spine,edge,tip,tone)
+   }
+   if(tall)bank.log(stalk,tip,.012,.003,0x91ab69,3)
+  }
+ }
+ // 土坎右側大樹伸向車道，枝幹高過戴安全帽的站姿騎士。
+ const fanY=getHeight(8.6,12);
+ for(let i=0;i<8;i++){
+  const a=[8.6,fanY+1.7,12.2],b=[7.4+.34*i,fanY+3.7+i*.12,14.2];
+  const c=[4.7+.64*i,fanY+4.05+.32*(i%3),16.3+.4*i];
+  bank.log(a,b,.16,.108,0x544331,7);bank.log(b,c,.105,.036,0x615039,6);
+  bank.rock(c,1.8,.74,1.64,pick(green),i)
+ }
+ for(const left of [9.4,10.6,12.8]){
+  const q=at(finish-left),w=left===10.6?1:-1;
+  let last;
+  for(let j=0;j<=7;j++){
+   const [x,z]=offset(at(q.s+.05*j),w*(1.18-j*.156));
+   const tip=[x,getHeight(x,z)+.012*sin(3*j),z];
+   if(last)bank.log(last,tip,.047-j*.004,.043-j*.004,0x75563b,6);
+   last=tip
   }
  }
  seed=vergeSeed;
@@ -323,7 +366,9 @@ function parkingArea(){
  hatch(54,southWall(54)+5.96,-1.68,0x345065);
  hatch(46,southWall(46)+5.96,-1.65,0x9b352b);
  hatch(-2.47,-4.51,-.23,0x404644);
- const van=park(-3.51,7,.21,true),pane=0x293943,paint=0xeae9e0;
+ // 騎出林口時右前方是藍色廂型車，左側有淺色車輛，留出中間集結區。
+ hatch(-6.6,17.9,-.16,0xe7e5da);
+ const van=park(-3.51,7,.21,true),pane=0x222f35,paint=0x315467;
  box(van,paint,0,.79,0,1.83,.93,4.49);
  box(van,pane,0,1.49,.096,1.77,.64,4.16);
  box(van,paint,0,1.89,.1,1.82,.18,4.24);

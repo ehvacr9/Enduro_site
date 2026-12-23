@@ -23,7 +23,7 @@ function surveyPaths(route){
  return route.previewInk
 }
 function spotList(route){
- const t=[{...at(start),name:'停車場起點'}];
+ const t=[{...launchPoint(),name:'柏油路起點'}];
  if(route.free)t.push(...landSigns);
  else route.targets.forEach((q,i)=>t.push({...q,name:'CP '+pad(i+1)+'　'+(i===route.targets.length-1?'終點':route===trails[0]?cpClips[i][0]:fieldName(q.s))}));
  return t
@@ -194,8 +194,8 @@ function drawPlan(){
  }
  const flags=r.free?[false]:[false,true],edgeTop=u.minY,edgeBottom=u.maxY;
  for(let end of flags){
-  let [x,y]=xy(at(end?finish:start));if(!inMap(x,y))continue;
-  const direction=(end?1:-1)*(xy(at(finish))[0]>=xy(at(start))[0]?1:-1);
+  let [x,y]=xy(at(end?finish:launchS));if(!inMap(x,y))continue;
+  const direction=(end?1:-1)*(xy(at(finish))[0]>=xy(at(launchS))[0]?1:-1);
   let X,Y;
   for(let [dx,dy] of [[direction*43,23],[direction*43,-24],[direction*51,0],[0,direction*36],[0,-direction*36],[-direction*48,24],[-direction*48,-24],[-direction*49,0],[0,62],[direction*52,57],[-direction*52,57],[direction*52,-57],[-direction*52,-57],[0,-72],[0,90]]){
    X=clamp(x+dx,35,w-35);Y=clamp(y+dy,edgeTop,edgeBottom);

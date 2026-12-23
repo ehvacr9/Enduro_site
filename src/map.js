@@ -423,10 +423,10 @@ function paintAtlas(){
   add(x,y,6,6)
  }
  let startCard;
- const [startX,startY]=xy(at(start)),[endX,endY]=xy(at(finish));
+ const [startX,startY]=xy(at(launchS)),[endX,endY]=xy(at(finish));
  const flagSide=endX>=startX?1:-1;
  for(let flag of (plan.free?[false]:[false,true])){
-  let [x,y]=xy(at(flag?finish:start));
+  let [x,y]=xy(at(flag?finish:launchS));
   if(!inside(x,y))continue;
   let dir=flag?flagSide:-flagSide,dx=dir*46,dy=y<48?34:y>h-48?-35:y>=py?35:-35;
   let tx=clamp(x+dx,32,w-32),ty=clamp(y+dy,17,h-17);

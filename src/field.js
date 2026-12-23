@@ -1,4 +1,11 @@
 const line=tracks[0].list,marks=tracks[0].pins,total=tracks[0].to;
+// 從柏油丁字路口面向停車道。外圍道路的里程方向與起步相反。
+const launchS=tracks[31].pins[2];
+function launchPoint(){
+ const q=at(launchS),mouth=at(tracks[31].from);
+ q.heading=atan2(mouth.x-q.x,q.z-mouth.z);
+ q.fx=sin(q.heading);q.fz=-cos(q.heading);return q
+}
 function roadID(s){return clamp(floor(s/STRIDE),0,tracks.length-1)}
 function at(s){
  let tr=tracks[roadID(s)],pts=tr.list; s=clamp(s,tr.from,tr.to);let a=0,b=pts.length-1;
@@ -22,7 +29,8 @@ function nearest(x,z,localOnly=false){
 function span(i,t){return mix(tracks[i].from,tracks[i].to,t)}
 function fieldName(s){
  let id=roadID(s);
- if(id===31&&s<tracks[31].pins[2])return '停車場・入口土坪';
+ if(id===31&&abs(s-launchS)<3.8)return '柏油路・起點';
+ if(id===31&&s<launchS)return '停車場・入口土坪';
  if(id===11&&s>=tracks[11].pins[16]&&s<tracks[11].to-27)return s<tracks[11].pins[23]?'電塔底空地':'龜兔坡底・回竹林';
  if(id===12&&s<tracks[12].pins[2])return '竹林坡休息區';
  if(id===13&&s>=tracks[13].pins[9]||id===14&&s<tracks[14].pins[3])return '阿華坡';
@@ -43,7 +51,7 @@ function fieldName(s){
   if(s<marks[117]+1)return '兒童坡・坡頂左彎';
   return '兒童坡・林緣單轍'
  }
- if(s>=marks[118])return '停車場・終點';
+ if(s>=marks[118])return s<finish-5?'林口・下土坎':'停車場・終點';
  if(s>=marks[88]&&s<marks[90]+4)return '主線大電塔';
  if(s>=marks[63]&&s<=marks[68]+2&&glassLane(s)<.42)return s>=marks[68]-17?'電塔下坡入口':'龜兔坡頂・林徑';
  if(s>marks[68]+2&&s<pin.crown)return '稜線保線路';
@@ -78,6 +86,7 @@ function fan(s){return s<marks[60]||s>marks[63]?0:max(patchZone(s,marks[61]-9,ma
 function gorge(s){return s<marks[4]||s>marks[72]?0:max(patchZone(s,marks[7]+4,marks[9],8),patchZone(s,marks[24],marks[27]-12,8),patchZone(s,marks[67]+10,marks[69],8))}
 function kidsFace(s){return patchZone(s,marks[115]+3,marks[116]-1,2.5)}
 function single(s){
+ if(!roadID(s)&&s>=marks[118])return .95*(1-smooth(finish-6,finish-3,s));
  if(s>=marks[114]&&s<=marks[118]+3)return .92-.32*patchZone(s,marks[116]+3,marks[117],3);
  let id=roadID(s);
  if(id>=9)return filmingRoads[id-9][1];
@@ -110,7 +119,7 @@ function width(s){
   const base=1.19+.075*sin(.63*s);
   return base+.81*(1-smooth(marks[114]+1,marks[114]+7,s))+
    .75*patchZone(s,marks[115]-3,marks[115]+3,2.9)+1.07*patchZone(s,marks[116]+1,marks[117],3.8)-
-   .42*patchZone(s,marks[117]+4,marks[118]-2,2.8)-.31*smooth(marks[118]-2,marks[118]+2,s)+3.45*smooth(finish-9,finish-1,s)
+   .42*patchZone(s,marks[117]+4,marks[118]-2,2.8)-.46*smooth(marks[118]-2,marks[118]+2,s)+3.56*smooth(finish-6,finish-1.5,s)
  }
  if(roadID(s)===4&&s<tracks[4].from+76)return 1.04+2.94*(1-smooth(6,24,s-tracks[4].from))+.65*(1-smooth(47,76,s-tracks[4].from));
  if(roadID(s))return [0,1.12,1.12,1.29,1.03,1.14,1.65,.91,.91][roadID(s)]+.092*sin(s*.17);
@@ -195,7 +204,7 @@ function hill(s,d,y){
  if(s>marks[25]&&s<marks[28]&&side>0)h+=.72*patchZone(s,marks[26]-4,marks[27]+10,5)*smooth(.02,1.46,edge);
  h+=cut*((.74*uphill-.21)*smooth(-.19,1.7,edge)+.095*smooth(-.62,.21,edge))*(.91+.09*cos(s*1.72));
  h+=min(4.9,bank)*slant+min(bank,1.6)*(.095*sin(s*1.17+d)+.13*cos(s*.46));
- if(!roadID(s)&&s>marks[118]-3)h+=.24*smooth(.55,1.52,abs(d))*patchZone(s,marks[118],finish-9,3);
+ if(!roadID(s)&&s>marks[118]-3)h+=.26*smooth(.39,1.18,abs(d))*patchZone(s,marks[118],finish-6,2);
  return y+t*h
 }
 // 林徑碎岩集中在坡腳，裸根在陡面與繞樹線交會。

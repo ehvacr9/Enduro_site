@@ -38,12 +38,15 @@ const trails=[
  {title:'自由探索',short:'自由探索',note:'沿西稜、溪床或竹林自由選線。無檢查點，不計時。',parts:[],cp:[],free:true}
 ];
 function directedAt(s,dir){
+ if(s===launchS&&dir<0)return {...launchPoint(),reversePath:true};
  const q=at(s);
  if(dir<0){q.fx*=-1;q.fz*=-1;q.heading=delta(q.heading+PI);q.reversePath=true}
  return q
 }
 let selectedTrail=0,plan=trails[0],mileage=0,guideGroup,activeFlag,ribbonMats=[],previousFlag=-1;
 for(let path of trails){
+ // 共用外圍路網，不重疊鋪設第二條柏油路。
+ if(!path.free)path.parts.unshift([launchS,tracks[31].from],[marks[0],start]);
  let len=0;path.nodes=[];path.stages=[];
  for(let [a,b] of path.parts){
   const dist=abs(b-a),dir=Math.sign(b-a),n=Math.ceil(dist/1.32);

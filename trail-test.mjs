@@ -11,7 +11,9 @@ const nav=read('navigation');
 source.push(nav.slice(nav.indexOf('const whole='),nav.indexOf('const cuePoints=')));
 source.push(nav.slice(nav.indexOf('function closestRoute('),nav.indexOf('function switchRoute(')),
  nav.slice(nav.indexOf('function navigate('),nav.indexOf('function navHUD(')));
+source.push(read('traffic').replace('return {startRide,clear,update}', 'return {startRide,clear,update,riders,pool,routePoint}'));
 source.push(`
+ function makeTrailRider(){return {root:{},pose(){}}}
  const keys={};plan=trails.find(r=>r.free);
  let b,selected,elapsed=0;
  function resetSignal(){}
@@ -19,6 +21,9 @@ source.push(`
  function tell(){}
  H=new Float32Array(size);
  // 主線須穿過兩片白板的空隙，回程穿越土肩後回到停車坪。
+ const spawn=launchPoint();
+ assert.equal(sectionAt(launchS),branchSoil.road);
+ assert.ok(spawn.z<-16&&spawn.fz>.98);
  const gate=at(marks[2]),apron=at(finish),bank=at(finish-16);
  assert.ok(gate.x>2&&gate.x<3&&abs(gate.z-24)<.5&&width(gate.s)<1);
  assert.ok(width(start)>4&&width(finish)>4&&width(bank.s)<1.2);
@@ -52,13 +57,13 @@ source.push(`
  for(const [i,target] of course.targets.entries()){
   const sector=xcSections[i+1];
   const samples=course.nodes.filter(q=>q.metres>begin+.01&&q.metres<target.metres-.01);
-  assert.ok(samples.length>0&&samples.every(q=>sectionAt(q.s)===sector),'CP '+(i+1));
+  assert.ok(samples.length>0&&samples.every(q=>sectionAt(q.s)===sector||i===0&&roadID(q.s)===31&&[branchSoil.road,branchSoil.entry].includes(sectionAt(q.s))),'CP '+(i+1));
   seconds+=7.2*(target.metres-begin)/(sector.low+sector.high);
   begin=target.metres;
   for(const bike of bikes){
    for(const weather of [wx,climateFor(1,.8),climateFor(2,0)]){
     const label=trailPace(sector,bike,weather);
-    assert.match(label,/^[0-9]+–[0-9]+ km[/]h · [1-3](–[2-3])? 檔$/);
+    assert.match(label,/^[0-9]+–[0-9]+ km[/]h · [1-6](–[2-6])? 檔$/);
    }
   }
  }
@@ -110,7 +115,7 @@ source.push(`
  assert.equal(shiftAtSpeed(marks[24],.45),2);
  assert.equal(shiftAtSpeed(marks[24],1),1);
  assert.equal(shiftAtSpeed(marks[24],.45,0,20),1);
- assert.equal(shiftAtSpeed(twin,.45),1);
+ assert.equal(shiftAtSpeed(twin,.45),2);
  const coast=bikes[0].road[0]*bikes[0].shiftAt/bikes[0].rev*1.001;
  let downhill=sample(rocks,coast);
  p.braking=.65;p.roadPitch=-.3;
@@ -124,18 +129,25 @@ source.push(`
  for(let i=0;i<bikes.length;i++){
   const dirt=accelerate(i,straight,8),descent=accelerate(i,rocks,8),bank=accelerate(i,span(10,.62),8);
   assert.ok(descent.speed<dirt.speed&&bank.speed<dirt.speed,bikes[i].code);
-  assert.ok(descent.gear<=3&&bank.gear<=3,bikes[i].code)
  }
  console.log('Passed section mapping, split rut, wet traction, gear load and relative speeds');
  const gears=[];
  for(const [i,bike] of bikes.entries()){
-  const trail=accelerate(i,narrow,12),open=accelerate(i,start,12),paced=accelerate(i,narrow,12,7.7);
+  const trail=accelerate(i,narrow,14),open=accelerate(i,launchS,30);
   gears.push(trail.gear);
-  assert.ok(trail.gear<=3&&!trail.fell&&open.gear>3,bike.code);
-  assert.ok(paced.gear<=3&&!paced.fell&&paced.speed>20,bike.code);
-  assert.ok(open.speed>trail.speed,bike.code)
+  assert.ok(trail.speed<=open.speed+1&&trail.gear<=bike.count,bike.code);
+  assert.equal(open.gear,bike.count,bike.code+' top gear on level pavement');
+  const seen=new Set([p.gear]);
+  for(let j=0;j<20/step&&p.v>0;j++){
+   p.throttle=0;p.braking=1;
+   const soil=trailForces(step,p.v);
+   driveTrain(step,p.v,soil);seen.add(p.gear);
+   resolveTires(step,false,true,false,p.v,surfaceData[0],soil,false,false)
+  }
+  assert.ok(p.gear===1&&p.v===0&&seen.size===bike.count,bike.code+' automatic downshift')
  }
- console.log('Peak trail gears in fleet order',gears.join(', '));
+ assert.ok(gears.some(g=>g>3));
+ console.log('Passed full automatic gear range. Narrow trail peak gears',gears.join(', '));
  function corner(v,leg){
   setup(0,narrow);p.v=v;p.steer=.94;p.leg=leg;
   let tire;
@@ -263,17 +275,33 @@ source.push(`
  function complete(){completed=true}
  for(const route of trails.filter(t=>!t.free)){
   setup(0,start);plan=route;completed=false;check=0;
-  for(let s=start;s<=start+26;s+=.25){
-   const q=at(s);p.x=q.x;p.z=q.z;navigate(step);
-   assert.ok(!completed&&p.nav.metres<35,route.title+' outbound')
+  assert.equal(plan.nodes[0].s,launchS);
+  for(const q of plan.nodes.filter(q=>q.metres<45)){
+   p.x=q.x;p.z=q.z;navigate(step);
+   assert.ok(!completed&&p.nav.metres<47,route.title+' outbound')
   }
   check=route.targets.length-1;
-  for(let s=finish-22;s<=finish&&!completed;s+=.25){
+  for(let s=marks[118];s<=finish&&!completed;s+=.25){
    const q=at(s);p.x=q.x;p.z=q.z;navigate(step);
    assert.equal(completed,s>finish-.5,route.title+' return')
   }
   assert.ok(completed)
  }
  console.log('Passed outbound and finish tracking for all timed routes')
+ for(const route of trails){
+  plan=route;setup(0,launchS);trailTraffic.startRide();
+  const {riders,pool,routePoint}=trailTraffic;
+  assert.equal(riders.length,route.free?22:18);
+  assert.equal(pool.length,6);
+  for(const stage of route.stages.slice(1)){
+   const a=routePoint(route,stage.begin-.01),b=routePoint(route,stage.begin);
+   assert.ok(hypot(a.x-b.x,a.z-b.z)<.05,route.title+' junction')
+  }
+  for(let n=0;n<500;n++)trailTraffic.update(.1);
+  assert.ok(riders.every(r=>Number.isFinite(r.x+r.z+r.speed+r.lean+r.stand)&&r.speed>=0));
+  assert.ok(riders[0].d>35&&riders[1].d>35&&riders[2].d<500,route.title+' lot turn');
+  trailTraffic.clear();assert.ok(!riders.length&&pool.every(o=>!o.root.visible&&!o.owner))
+ }
+ console.log('Passed traffic movement, junctions, parking loop and cleanup on all routes')
 `);
 runInNewContext(source.join('\n'),{T,V:(...x)=>new T.Vector3(...x),console,assert});

@@ -7,9 +7,10 @@ function observe(){
  window.readRide=()=>({
   mode,elapsed,check,rescues,trip:trip.metres,x:p.x,z:p.z,v:p.v,gear:p.gear,leg:p.leg,
   signal:p.signal,signalAge:p.signalAge,view:firstView,brake:p.braking,
-  lift:p.lift,rpm:p.rpm,
+  lift:p.lift,rpm:p.rpm,traffic:trailTraffic.riders.map(r=>r.d),
   feet:model.rider.legs.map(l=>l.boot.position.toArray()),risk:p.risk
  });
+ window.rescueTest=()=>{rescue();return cos(p.heading-launchPoint().heading)>.99};
  window.leanTest=angle=>{
   p.lean=angle*degree;p.v=angle?4:0;
   for(let j=0;j<48;j++)extendLeg(step,false,false);
@@ -23,7 +24,7 @@ function observe(){
    if(landSigns.some(item=>item.name.includes('頂湖六街')))blocked.push('extra street label');
    const end=at(span(32,.95));
    if(!sections.some(o=>o.children.length&&hypot(o.position.x-end.x,o.position.z-end.z)<24))blocked.push('missing wall at east end');
-  for(const [from,to] of [[start-11,start+36],[finish-27,finish+4],[span(31,0),span(31,1)],[span(32,0),span(32,1)]]){
+  for(const [from,to] of [[marks[0],start+36],[finish-32,finish+4],[span(31,0),span(31,1)],[span(32,0),span(32,1)]]){
    for(let s=from;s<=to;s+=.25){
     const {x,z}=at(s);
     for(const stem of nearby(forestGrid,x,z)){
@@ -37,6 +38,12 @@ function observe(){
     if(stem.kind!==2&&hypot(2.55-stem.x,z-stem.z)<stem.r+.72)blocked.push([z,stem.kind])
    }
   }
+  for(let d=0;d<=30;d+=.25){
+   const {x,z}=trailTraffic.routePoint(plan,plan.len+d);
+   for(const stem of nearby(forestGrid,x,z)){
+    if(stem.kind!==2&&hypot(x-stem.x,z-stem.z)<stem.r+.52)blocked.push(['lot turn',d,stem.kind,x,z])
+   }
+  }
   return {...report,blocked}
  };
  window.atlasText=()=>{
@@ -44,6 +51,24 @@ function observe(){
   g.fillText=function(s,...args){labels.push(s);paint.call(this,s,...args)};
   try{paintAtlas()}finally{g.fillText=paint}
   return labels.join(' ')
+ };
+ window.flightWallTest=async()=>{
+  const before=[p.x,p.z,p.kick,elapsed,...readRide().traffic];
+  await enterFlight(false);
+  if(mode!=='fly')throw Error('Flight unavailable');
+  const {left,right,top,bottom}=rideBounds,v=airCam.position;
+  placeFlight({x:right+20,z:top-30,y:200,yaw:0,pitch:.28});
+  const placed=v.x<right&&v.z>top&&boundaryPanels.every(o=>!o.visible);
+  keys.KeyW=keys.KeyD=true;flyFrame(.08,performance.now());
+  const ne=v.x<right&&v.z>top&&flight.vel.lengthSq()===0&&boundaryPanels.every(o=>o.visible&&o.position.y===v.y);
+  placeFlight({x:left,z:bottom,y:510,yaw:0,pitch:PI/2});
+  keys.KeyS=keys.KeyA=true;flyFrame(.08,performance.now());
+  const sw=v.x>left&&v.z<bottom&&flight.vel.lengthSq()===0&&boundaryPanels.every(o=>o.visible&&o.position.y===v.y);
+  stopFlightMotion();clipFlight(1.2);showBoundary(flight.walls);
+  const faded=boundaryPanels.every(o=>!o.visible);
+  leaveFlight();
+  const after=[p.x,p.z,p.kick,elapsed,...readRide().traffic];
+  return [placed,ne,sw,faded,mode==='ride'&&before.every((n,i)=>n===after[i])]
  };
  window.wallTest=()=>{
   const tally=rescues;
@@ -68,7 +93,9 @@ function observe(){
   page.setDefaultTimeout(150000);
   const errors=[];
   page.on('pageerror',e=>errors.push(e.message));
-  const code=readFileSync('dist/game.js','utf8').replace('thumbnails();choose(0);',
+  const code=readFileSync('dist/game.js','utf8')
+   .replace('return {startRide,clear,update}', 'return {startRide,clear,update,riders,routePoint}')
+   .replace('thumbnails();choose(0);',
    'thumbnails();choose(0);('+observe.toString()+')();');
   await page.route(/\/game\.js(?:\?.*)?$/,r=>r.fulfill({contentType:'text/javascript',body:code}));
   await page.goto(pathToFileURL('dist/index.html').href);
@@ -83,6 +110,8 @@ function observe(){
   await page.selectOption('#cpPicker','32');
   assert.match(await page.innerText('#clipNow .filmPace'),/km\/h/);
   assert.equal(await page.locator('#clipNow .slopeLinks > div').count(),6);
+  await page.selectOption('#cpPicker','33');
+  assert.equal(await page.locator('#clipNow a[href*="qC-eynA1sfY"][href*="2093s"]').count(),1);
   await page.click('#close');
   await page.click('#start');await page.waitForSelector('#hud');
   await page.waitForSelector('#countdown',{state:'hidden'});
@@ -92,6 +121,8 @@ function observe(){
   assert.deepEqual(park.blocked,[]);
   const state=()=>page.evaluate(()=>readRide()),k=page.keyboard;
   const still=await state();
+  assert.ok(Math.abs(still.z+17.77)<.2&&still.traffic.length===18);
+  assert.ok(await page.evaluate(()=>rescueTest()));
   await k.press('z');assert.equal((await state()).leg,0);
   const [left,right,returned]=await page.evaluate(()=>[-16,16,0].map(leanTest));
   assert.equal(left.leg,-1);assert.equal(right.leg,1);assert.equal(returned.leg,0);
@@ -109,6 +140,7 @@ function observe(){
   const frozen=await state();
   const labels=await page.evaluate(()=>atlasText());
   assert.ok(labels.length>0);assert.doesNotMatch(labels,/頂湖六街|沿牆柏油路/);
+  assert.ok(frozen.traffic[1]>still.traffic[1]);
   assert.equal(frozen.mode,'atlas');assert.ok(frozen.v>0&&frozen.elapsed>0);
   await k.up('w');
   await page.waitForFunction(()=>mapSound()==='suspended');
@@ -140,8 +172,10 @@ function observe(){
   await k.up('w');await k.press('m');
   assert.deepEqual(await page.evaluate(()=>freeClock()),[0,null,true,true,true]);
   await k.press('Escape');assert.equal((await state()).mode,'ride');
+  assert.equal((await state()).traffic.length,22);
+  assert.deepEqual(await page.evaluate(()=>flightWallTest()),[true,true,true,true,true]);
   assert.deepEqual(await page.evaluate(()=>wallTest()),[true,true,true,0,true]);
   assert.deepEqual(errors,[]);
-  console.log('Passed parking clearance, rider feet, map, input, sound and clock pause/resume')
+  console.log('Passed parking clearance, rescue, traffic, ride/flight walls, rider feet, map, input, sound and clock pause/resume')
  }finally{await browser.close()}
 })().catch(e=>{console.error(e);process.exitCode=1});

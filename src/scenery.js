@@ -70,7 +70,7 @@ function terrainTileBuilder(){
      if(!id&&s>marks[117])c.lerp(grassy,.82*smooth(.3,.9,dist)*patchZone(s,marks[117]+3,marks[118]-1,2))
     }
     if(id===10)c.lerp(grassy,smooth(.41,.93,dist)*.62);
-    if(!id&&s>finish-10)c.lerp(dirt,.84*smooth(finish-10,finish-4,s));
+    if(!id&&s>finish-6)c.lerp(dirt,.84*smooth(finish-6,finish-2,s));
     if(edge>-.38){
      c.lerp(bank,smooth(-.38,.32,edge)*.86);
      c.lerp(id===3||!id&&[3,4].includes(segment(s))?bank:moss,smooth(.04,1.1,edge)*.94);
@@ -98,10 +98,15 @@ function terrainTileBuilder(){
    }
    // 入口落葉止於單轍兩側。回程從窄線下到同一片壓實的土坪。
    if(!id&&(s<marks[3]||s>marks[118]-3)){
-    const belt=s<marks[3]?patchZone(s,marks[2]-3,marks[2]+4,4):patchZone(s,marks[118],finish-9,3);
-    c.lerp(shoulder,belt*smooth(.4,1.08,dist)*.8);
+    const belt=s<marks[3]?patchZone(s,marks[2]-3,marks[2]+4,4):patchZone(s,marks[118],finish-5,2);
+    c.lerp(s<marks[3]?shoulder:grassy,belt*smooth(.35,.92,dist)*.83);
     c.lerp(lot,(1-smooth(.36,.78,dist))*belt*.75);
-    if(s>finish-9)c.lerp(lot,.9*smooth(finish-9,finish-2,s)*(1-smooth(1.8,4.8,dist)))
+    if(s>finish-6)c.lerp(lot,.9*smooth(finish-6,finish-2,s)*(1-smooth(1.8,4.8,dist)))
+   }
+   // 坡頂兩條短轍繞過樹島，過樹後匯回同一條窄線。
+   if(z>24.8&&z<34&&x>13&&x<21){
+    const k=(z-24.8)/9.2,spur=abs(x-(14.89-.84*k+3.94*sin(PI*k)));
+    c.lerp(lot,.83*(1-smooth(.19,.59,spur)))
    }
    if(x>0&&panelOpening(x,z))c.lerp(lot,(1-smooth(.61,1.13,abs(x-2.55)))*smooth(14,18,z)*(1-smooth(26,29,z)));
    if(x>-14&&x<1&&z>12&&z<27){
@@ -110,7 +115,7 @@ function terrainTileBuilder(){
    }
    if(id>=31&&dist<5){
     const shoulder=1-smooth(roadWidth-.3,roadWidth+.25,dist+.07*sin(2*x+z));
-    const paved=id===32?1:smooth(tracks[31].pins[2]-2.6,tracks[31].pins[2]-.8,s);
+    const paved=id===32?1:smooth(launchS-4.85,launchS-3.12,s);
     const apron=id===31?1-smooth(-15,-11.5,z):0;
     c.lerp(lot,shoulder).lerp(asphalt,shoulder*(paved+.31*apron*(1-paved)));
     light*=1+.69*apron*shoulder*(1-paved);
@@ -581,7 +586,7 @@ function forest(A,B){
    [83,56.25,.14,7.8],[78,55.4,.107,6.8],[76,58.5,.16,7.7],
    [66,49.5,.16,8],[61,50.8,.195,9.1],[57.5,51.25,.21,9.6],
    [56.3,55.7,.215,9.2],[36.4,55.7,.20,8.3],[27,50,.185,7.7],
-   [14,33,.30,8.7],[13.75,29.7,.38,9.6]
+   [11.45,33,.30,8.7],[16.25,30.85,.38,9.6]
   ];
   for(let [x,z,r,h] of landmarks){
    const y=getHeight(x,z),arch=x<15,a=[x,y-.52,z],b=[x+.05,y+h*.30,z+.14],c=[x+(arch?-.96:.29),y+h*.65,z+.29];

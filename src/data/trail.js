@@ -92,7 +92,7 @@ const trailBands={
  24:[[span(24,1),branchSoil.shade]],25:[[span(25,1),branchSoil.fork]],
  26:[[span(26,1),branchSoil.fork]],27:[[span(27,1),branchSoil.shade]],
  28:[[span(28,1),branchSoil.step]],29:[[span(29,1),branchSoil.step]],30:[[span(30,1),branchSoil.bamboo]],
- 31:[[tracks[31].pins[2],branchSoil.entry],[span(31,1),branchSoil.road]],
+ 31:[[launchS-3.8,branchSoil.entry],[span(31,1),branchSoil.road]],
  32:[[span(32,1),branchSoil.road]]
 };
 function sectionAt(s){

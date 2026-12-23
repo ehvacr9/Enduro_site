@@ -1,0 +1,105 @@
+// 林道陪騎模型。車架、車輪、上身和各肢段分別合併。整場重用同一組物件。
+function makeTrailRider(paint,jersey){
+ const tire=0x262321,suit=0x20252b,ivory=0xe8e6d9,rim=0xaaa9a1,visor=0x162e3d;
+ const root=group(world),chassis=group(root),frame=group(chassis);
+ const ground=shadow(root,0,0,1.28,2.62,.6);
+ const wheels=[];
+ for(const sign of [-1,1]){
+  const wheel=group(root,0,.34,sign*.71);
+  ring(wheel,tire,0,0,0,.287,.057,24);
+  ring(wheel,rim,0,0,0,.231,.014,22);
+  axle(wheel,0x55504a,0,0,0,.07,.158);
+  for(let i=0;i<20;i++){
+   const a=i*PI/10;
+   box(wheel,0x382f27,0,.34*cos(a),.34*sin(a),.118,.018,.044,a);
+   if(!(i%2))rod(wheel,rim,[0,0,0],[0,.23*cos(a),.23*sin(a)],.007,.006,4)
+  }
+  bake(wheel);wheels.push(wheel);
+  rod(frame,0xc59a5c,[sign*.094,.34,-.71],[sign*.094,1.092,-.39],.033,.031);
+  rod(frame,rim,[sign*.094,.34,.71],[sign*.094,.45,.018],.032);
+  rod(frame,0x3b4142,[sign*.115,.39,.09],[sign*.11,.92,-.34],.033);
+  box(frame,paint,sign*.152,.78,-.25,.055,.26,.398,-.32);
+  box(frame,ivory,sign*.123,.789,.427,.046,.18,.402,-.19);
+  box(frame,paint,sign*.362,1.108,-.398,.174,.086,.072);
+  box(frame,tire,sign*.41,1.11,-.32,.076,.046,.048)
+ }
+ axle(frame,0x585d5b,0,.531,.015,.175,.31);
+ box(frame,0x4f5050,0,.641,-.136,.28,.241,.22,-.24);
+ box(frame,paint,0,.845,-.16,.30,.195,.49,.11);
+ box(frame,suit,0,.921,.21,.242,.092,.758,.035);
+ box(frame,paint,0,.946,.695,.208,.061,.483,.095);
+ box(frame,paint,0,.777,-.777,.185,.066,.558,-.015);
+ box(frame,ivory,0,.937,-.518,.244,.235,.078,-.26);
+ box(frame,0xfff2c4,0,.931,-.561,.15,.095,.012,-.26);
+ box(frame,tire,0,.816,.821,.126,.17,.062,-.26);
+ rod(frame,rim,[.139,.569,.118],[.167,.829,.762],.037,.067);
+ rod(frame,tire,[.167,.829,.762],[.167,.84,.793],.046);
+ axle(frame,suit,0,1.11,-.32,.022,.86);
+ bake(frame);
+ const tail=box(chassis,new T.MeshBasicMaterial({color:0xff3923}),0,.912,.917,.165,.049,.032);
+ const torso=group(chassis);
+ // 以髖為原點，護甲、背包和安全帽隨站姿前移。護目鏡與下巴護具保留不同輪廓。
+ box(torso,suit,0,.008,.015,.308,.173,.294,.04);
+ blob(torso,jersey,0,.25,-.1,.213,.322,.154);
+ box(torso,jersey,0,.35,-.132,.403,.226,.241,-.36);
+ box(torso,0x303639,0,.251,.065,.30,.397,.129,-.34);
+ box(torso,0x4c5250,0,.205,.155,.239,.195,.051,-.34);
+ box(torso,ivory,0,.357,.097,.162,.025,.049,-.34);
+ rod(torso,suit,[0,.39,-.16],[0,.557,-.204],.089);
+ blob(torso,paint,0,.637,-.213,.164,.17,.19);
+ box(torso,ivory,0,.766,-.222,.08,.045,.218);
+ box(torso,visor,0,.635,-.353,.289,.102,.105,.12);
+ box(torso,paint,0,.54,-.348,.209,.079,.166,.27);
+ box(torso,suit,0,.739,-.396,.312,.027,.221,.10);
+ for(const s of [-1,1]){
+  box(torso,suit,s*.147,.643,-.232,.028,.056,.212);
+  rod(torso,jersey,[s*.17,.398,-.142],[s*.325,.221,-.021],.076,.055);
+  rod(torso,ivory,[s*.26,.295,-.077],[s*.298,.255,-.043],.067,.062);
+  blob(torso,suit,s*.326,.222,-.021,.062,.065,.068)
+ }
+ bake(torso);
+ const up=V(0,1,0),dir=V();
+ function limb(shade,r,t,boot=false){
+  const part=group(chassis);
+  rod(part,shade,[0,0,0],[0,1,0],r,t,6);
+  if(boot){
+   box(part,ivory,0,.49,-.032,.121,.52,.085);
+   box(part,tire,0,.955,.053,.14,.22,.234);
+   box(part,ivory,0,.927,.116,.136,.158,.119)
+  }
+  bake(part);
+  return (x,y,z,u,v,w)=>{
+   part.position.set(x,y,z);
+   part.scale.y=dir.set(u-x,v-y,w-z).length();
+   part.quaternion.setFromUnitVectors(up,dir.normalize())
+  }
+ }
+ const limbs=[-1,1].map(side=>({side,arm:limb(jersey,.052,.039),thigh:limb(suit,.101,.068),boot:limb(tire,.077,.05,true)}));
+ const shell=solid.clone();
+ shell.transparent=true;
+ root.traverse(o=>{if(o.material===solid)o.material=shell});
+ root.visible=false;
+ function pose(r,opacity){
+  const q=r.point,v=r.speed,lean=r.lean;
+  const a=getHeight(r.x+q.fx*.71,r.z+q.fz*.71),b=getHeight(r.x-q.fx*.71,r.z-q.fz*.71);
+  const pitch=atan2(a-b,1.42),rise=r.stand;
+  root.position.set(r.x,(a+b)*.5+.023,r.z);
+  root.rotation.set(pitch,-q.heading,-lean,'YXZ');
+  ground.position.y=.012;ground.rotation.set(-PI/2,0,lean,'ZXY');
+  shell.opacity=opacity;ground.material.opacity=opacity*.62;tail.visible=opacity>.55;
+  tail.material.color.setHex(r.brake?0xff3c17:0x921c15);
+  for(const w of wheels)w.rotation.x=-r.wheel;
+  const travel=.021*sin(r.wheel*1.6)*r.rough-.043*Number(r.brake);
+  chassis.position.y=travel;
+  const hip=.963+.145*rise,z=.114-.083*rise;
+  torso.position.set(-.115*lean,hip,z);
+  for(const {side:s,arm,thigh,boot} of limbs){
+   const foot=s===-1?1-smooth(.18,1.45,v):0;
+   const kneeZ=-.179+.092*rise+.104*foot,kneeY=.694+.044*rise-.143*foot,kneeX=s*(.21+.092*foot);
+   thigh(.117*s-.115*lean,hip,z,kneeX,kneeY,kneeZ);
+   boot(kneeX,kneeY,kneeZ,s*(.197+.21*foot),.356-.26*foot,.031-.102*foot);
+   arm(.325*s-.115*lean,hip+.221,z-.021,s*.362,1.11,-.32)
+  }
+ }
+ return {root,pose,tail,torso,wheels}
+}

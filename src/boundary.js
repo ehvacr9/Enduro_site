@@ -40,9 +40,9 @@ const boundaryPanels=(()=>{
 function hideBoundary(){
  for(const panel of boundaryPanels)panel.visible=false
 }
-function showBoundary(){
+function showBoundary(walls=p.walls){
  for(let i=0;i<2;i++){
-  const edge=p.walls[i],panel=boundaryPanels[i];
+  const edge=walls[i],panel=boundaryPanels[i];
   panel.visible=edge.quiet<1.12;
   if(!panel.visible)continue;
   panel.position.set(edge.x,edge.y,edge.z);

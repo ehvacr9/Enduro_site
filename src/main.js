@@ -14,7 +14,7 @@ function hud(t){
  const sector=p.surface===0?sectionAt(p.s):null;
  let s=segment(p.s),slope=round(Math.tan(p.roadPitch)*100),speed=reading.km;
  hudText('segment',p.distance>width(p.s)+.6?'林間草坡':fieldName(p.s));
- hudText('road',(p.woodTime>0?p.woodName:p.brush>.37?'草叢':sector?.name||surfaceData[p.surface][0])+'　'+(slope>0?'+':'')+slope+'%　'+(p.air?'騰空':p.lift>.16?'孤輪':p.bal===-1?'前傾':p.bal===1?'後移':'手動'));
+ hudText('road',(p.woodTime>0?p.woodName:p.brush>.37?'草叢':sector?.name||surfaceData[p.surface][0])+'　'+(slope>0?'+':'')+slope+'%　'+(p.air?'騰空':p.lift>.16?'孤輪':p.bal===-1?'前傾':p.bal===1?'後移':'自動換檔'));
  let bend=plan.free||!p.nav||p.nav.dist>5?0:delta(along(p.nav.metres+clamp(abs(p.v)*1.8,12,31)).heading-along(p.nav.metres+4).heading);
  if(speed>29&&abs(bend)>.53&&notice<=0&&p.v>0)tell(bend>0?'右彎　收油減速  →':'←  左彎　收油減速',.8);
  modeHUD();navHUD();
@@ -98,7 +98,7 @@ function begin(){
   try{
    await prepare();await paintLoading(89,'設定車轍與雨量');record={bestLift:0,bestTime:0,loops:0,coat:coats[selected]};
    treadMemory.clear();clearWeatherTrack();wipeLens();changeSky();renderer.shadowMap.enabled=true;renderer.shadowMap.type=T.PCFSoftShadowMap;elapsed=check=rescues=accum=hudTimer=0;started=false;clearSpray();
-   await paintLoading(94,'繪製起點');model=models[selected];model.root.traverse(o=>{if(o.isMesh&&!o.material.transparent){o.castShadow=true;o.receiveShadow=true}});world.add(model.root);resetState(start);resetTrip();
+   await paintLoading(94,'繪製起點');model=models[selected];model.root.traverse(o=>{if(o.isMesh&&!o.material.transparent){o.castShadow=true;o.receiveShadow=true}});world.add(model.root);resetState(launchS);resetTrip();trailTraffic.startRide();
    // Warm the actual start view (including shadow shaders) before accepting input.
    $('menu').hidden=$('back').hidden=true;
    resize();view(.01);forecastFrame(0);applyCoat(model,record.coat);
@@ -130,6 +130,7 @@ function begin(){
  }))
 }
 function garageMode(){
+ trailTraffic.clear();
  plume.clear();hideBoundary();closeAtlas();mode='garage';runConfig=null;renderer.shadowMap.enabled=false;clearKeys();soundSet();$('modal').hidden=$('hud').hidden=true;
  $('menu').hidden=$('back').hidden=false;choose(selected);resize()
 }
@@ -249,7 +250,7 @@ function tick(time){
    rememberRide();if(started&&!plan.free)elapsed+=step;
    simulate(step);recordTrip();easeMapHeading(step);accum-=step
   }
-  animateSpray(h);view(h,rideSample(accum/step));forecastFrame(h);
+  trailTraffic.update(h);animateSpray(h);view(h,rideSample(accum/step));forecastFrame(h);
   const motor=rideMotorFrame();
   plume.ride(h,motor);showBoundary();soundTick(motor);hud(h);applyCoat(model,record.coat);reflectTrail(time);reflectBars(time);renderRide(h)
  }
