@@ -1,4 +1,4 @@
-// 車庫特效只有一個粒子批次，獨立於車模。車輛進入林道時不帶入粒子或洗車材質狀態。
+// 車庫與騎乘共用一個粒子批次，換車、洗車或轉場時捨棄上一段尾氣。
 const washPass={value:-1},washSteps=['沖水','泡沫','沖水','吹乾'],washDuration=2.15;
 let washClock=-1,garageFxTime=0,nextGarageFx=0;
 const plume=(()=>{
@@ -22,7 +22,8 @@ const plume=(()=>{
     float r=dot(d,d);
     if(r>1.)discard;
     float soft=1.-smoothstep(.0,1.,r);
-    vec3 c=tint.y<.5?vec3(.72,.81,.87):mix(vec3(.47,.83,1.),vec3(.99,1.,1.),tint.y-1.);
+    vec3 c=tint.y<.5?mix(vec3(.84,.86,.87),vec3(.52,.69,.89),-tint.y)
+                        :mix(vec3(.47,.83,1.),vec3(.99,1.,1.),tint.y-1.);
     float alpha=tint.y<.5?soft*soft:1.-smoothstep(.27,1.,r);
     gl_FragColor=vec4(c,tint.x*alpha);
    }`
@@ -36,28 +37,16 @@ const plume=(()=>{
  rod(wand,steel,[0,0,.13],[0,0,1.8],.018,.018,12);
  rod(wand,0x20272c,[0,0,.34],[0,0,.58],.038,.035,12);
  bake(wand);wand.visible=false;
- const start=V(),direction=V();
- let n;
+ let n,owner=null,rideTime=0;
+ const trails=[exhaustTrail(put),exhaustTrail(put)];
  function put(x,y,z,size,opacity,kind){
   pos.setXYZ(n,x,y,z);attr.setXYZ(n++,size,opacity,kind)
  }
- function idle(m,t){
+ function exhaust(m,t,drive){
+  const next=drive?p:m;
   m.frame.updateWorldMatrix(true,false);
-  const hz=b.idle/cadence(b),two=[2,10,11,13,15].includes(selected);
-  for(const vent of m.vents){
-   start.copy(vent.point).applyMatrix4(m.frame.matrixWorld);
-   direction.copy(vent.axis).transformDirection(m.frame.matrixWorld);
-   // 排氣在離口後膨脹上浮。按點火節奏分團，低更新率下仍保持連續的流向。
-   for(let j=0;j<58;j++){
-    const age=(t+j*.617)%1,phase=(t-age)*hz,swirl=j*2.4+t*1.9;
-    const d=age*(.74+.07*sin(j)),spread=age*(.033+.047*age);
-    const puff=.66+.34*sin((t-age)*12.3);
-    const opacity=(two?.34:.26)*smooth(0,.04,age)*(1-smooth(.15,.98,age))*puff*(.81+.19*cos(TAU*phase));
-    put(start.x+direction.x*d+spread*cos(swirl),
-     start.y+direction.y*d+.19*age*age+spread*sin(swirl),
-     start.z+direction.z*d,vent.radius*2.5+.38*age,opacity,0)
-   }
-  }
+  for(let i=0;i<m.vents.length;i++)trails[i](m,m.vents[i],t,next!==owner,drive);
+  owner=next
  }
  function sprayWater(t){
   const phase=floor(t),u=t-phase,foam=phase===1,dry=phase===3;
@@ -81,13 +70,23 @@ const plume=(()=>{
    }
   }
  }
- return {cloud,wand,draw(m){
+ function show(scene,cam){
+  if(cloud.parent!==scene)scene.add(cloud);
+  geometry.setDrawRange(0,n);pos.needsUpdate=attr.needsUpdate=true;
+  scale.value=renderer.domElement.height*.5*cam.projectionMatrix.elements[5];
+  cloud.visible=true
+ }
+ function clear(){cloud.visible=wand.visible=false;owner=null}
+ return {cloud,wand,clear,draw(m){
   wand.visible=washClock>=0&&washPass.value<3;
   n=0;
-  if(washClock>=0)sprayWater(washPass.value);else idle(m,garageFxTime);
-  geometry.setDrawRange(0,n);pos.needsUpdate=attr.needsUpdate=true;
-  scale.value=renderer.domElement.height*.5*studio.projectionMatrix.elements[5];
-  cloud.visible=true
+  if(washClock>=0){owner=null;sprayWater(washPass.value)}
+  else exhaust(m,garageFxTime,null);
+  show(garage,studio)
+ },ride(h,drive){
+  if(firstView||p.fall||p.backTime){clear();return}
+  n=0;rideTime+=h;
+  exhaust(model,rideTime,drive);show(world,camera)
  }}
 })();
 function washLabel(phase){

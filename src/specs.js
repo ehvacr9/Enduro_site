@@ -126,7 +126,7 @@ function specSheet(){
  '<span>'+pad(selected+1)+' / '+bikes.length+'　'+b.edition+'</span><button id="reportNext" aria-label="查看下一款">'+icon('right')+'</button></div>'+
  '<div class="measure">'+cols.map(([k,v])=>'<div>'+k+'<strong>'+v+'</strong></div>').join('')+'</div>'+
  '<div class="chartKey"><strong>扭力</strong><strong>功率</strong><span>升檔參考　'+b.shiftAt.toLocaleString('en-US')+' rpm</span></div>'+
- engineChart(b)+(curveNote?'<div class="calibration">'+curveNote+'</div>':'')+gearingPanel(b)+aftPanel(selected)+signalPanel(b)+mountPanel(selected)+wheelPanel(selected)+voicePanel(b)+barsPanel(selected)+trimPanel(selected)+'<details id="machineDetail"><summary>引擎輸出與試騎資料</summary><div class="referencePeak">'+b.output+'</div><p>'+b.notes+'</p>'+
+ engineChart(b)+(curveNote?'<div class="calibration">'+curveNote+'</div>':'')+gearingPanel(b)+aftPanel(selected)+signalPanel(b)+mountPanel(selected)+wheelPanel(selected)+voicePanel(b)+barsPanel(selected)+trimPanel(selected)+'<details id="machineDetail"><summary>引擎輸出與試騎資料</summary><p>'+exhaustDescription(b)+'</p><div class="referencePeak">'+b.output+'</div><p>'+b.notes+'</p>'+
  '<div class="testLinks">'+b.refs.map((u,i)=>'<a href="'+(i===2&&cue?u+'&t='+cue[0]+'s':u).replaceAll('&','&amp;')+'" target="_blank" rel="noopener noreferrer">'+names[i]+(i===2&&cue?' · '+cue[1]:'')+' ↗</a>').join('')+'</div>'+
  '<small>曲線依峰值與試騎資料推算，兩條線各自以峰值為 100%。車庫量表除重量外皆為遊戲評分。預設騎士 75 kg，檔速、舵角和阻尼依林道玩法調整。測功位置及參考車年式可能不同。</small></details></section>';
  showBox(b.make+' '+b.name,txt,'返回車庫',hideBox);wireVoicePanel();

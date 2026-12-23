@@ -60,7 +60,7 @@ const branchSoil={
  tower:trailSection('保線草徑',11,20,.37,.03,.08,.014),
  edge:trailSection('塔腳外彎',9,17,.44,.04,.09,.019),
  step:trailSection('橫徑土階',6,12,.74,.06,.12,.039),
- road:trailSection('沿牆柏油',12,24,0,0,.035,0),
+ road:trailSection('柏油路',12,24,0,0,.035,0),
  entry:trailSection('入口土坪',6,13,.19,.02,.06,.004)
 };
 const trailBands={

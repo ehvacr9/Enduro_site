@@ -7,7 +7,7 @@ function observe(){
  window.readRide=()=>({
   mode,elapsed,check,rescues,trip:trip.metres,x:p.x,z:p.z,v:p.v,gear:p.gear,leg:p.leg,
   signal:p.signal,signalAge:p.signalAge,view:firstView,brake:p.braking,
-  lift:p.lift,clutched:p.clutched,rpm:p.rpm,lever:model.instruments.clutch,
+  lift:p.lift,rpm:p.rpm,
   feet:model.rider.legs.map(l=>l.boot.position.toArray()),risk:p.risk
  });
  window.leanTest=angle=>{
@@ -20,6 +20,9 @@ function observe(){
  window.parkingCheck=()=>{
   const report={vansAndBikes:stems.filter(t=>t.kind===4).length,rockBeds:rockBeds.length,roots:woodRuns.length-logs.length};
   const blocked=[];
+   if(landSigns.some(item=>item.name.includes('頂湖六街')))blocked.push('extra street label');
+   const end=at(span(32,.95));
+   if(!sections.some(o=>o.children.length&&hypot(o.position.x-end.x,o.position.z-end.z)<24))blocked.push('missing wall at east end');
   for(const [from,to] of [[start-11,start+22],[finish-16,finish+5],[span(31,0),span(31,1)],[span(32,0),span(32,1)]]){
    for(let s=from;s<=to;s+=.25){
     const {x,z}=at(s);
@@ -35,6 +38,25 @@ function observe(){
    }
   }
   return {...report,blocked}
+ };
+ window.atlasText=()=>{
+  const g=chartCanvas.getContext('2d'),paint=g.fillText,labels=[];
+  g.fillText=function(s,...args){labels.push(s);paint.call(this,s,...args)};
+  try{paintAtlas()}finally{g.fillText=paint}
+  return labels.join(' ')
+ };
+ window.wallTest=()=>{
+  const tally=rescues;
+  resetState(tracks[31].to);p.z=rideBounds.top+.5;p.v=9;p.vz=-9;p.heading=0;
+  confineRide(step);contactRide(0,true);
+  firstView=true;camReset=true;view(.01);
+  showBoundary();plume.ride(.05,rideMotorFrame());renderer.render(world,camera);
+  const hit=boundaryPanels[1],front=hit.visible&&hit.position.z===rideBounds.top&&!plume.cloud.visible;
+  firstView=false;camReset=true;view(.01);plume.ride(.05,rideMotorFrame());renderer.render(world,camera);
+  const rear=plume.cloud.visible&&plume.cloud.parent===world;
+  const before=p.walls[1].quiet;
+  confineRide(1.2);showBoundary();
+  return [front,rear,!hit.visible,before,!p.fall&&p.v===0&&tally===rescues]
  };
  window.mapSound=()=>audio?.state;
  window.cleanInput=()=>steeringEvents.length===0&&!heldAt.size&&!Object.keys(keys).length&&!hornInputs.size;
@@ -52,7 +74,8 @@ function observe(){
   await page.goto(pathToFileURL('dist/index.html').href);
   await page.click('#info');
   assert.equal(await page.locator('#filmGuide .filmPace').count(),34);
-  assert.equal(await page.locator('#branchGuide .filmLine').count(),9);
+  assert.equal(await page.locator('#branchGuide .filmLine').count(),8);
+  assert.doesNotMatch(await page.textContent('#branchGuide'),/頂湖六街|沿牆柏油路/);
   assert.match(await page.textContent('#branchGuide'),/溪床圓石/);
   await page.selectOption('#cpPicker','13');
   assert.match(await page.innerText('#clipNow .filmPace'),/雙轍橫根/);
@@ -76,20 +99,21 @@ function observe(){
   assert.deepEqual(left.feet[1],still.feet[1]);
   assert.ok(right.feet[1][0]>still.feet[1][0]+.05);
   assert.deepEqual(right.feet[0],still.feet[0]);
-  await k.press(',');await k.down('Space');await k.down('w');
-  await page.waitForFunction(()=>readRide().lever>.93&&readRide().rpm>5500);
-  assert.ok((await state()).clutched);assert.equal((await state()).v,0);
-  await page.waitForFunction(()=>document.getElementById('loadLabel').textContent==='放離合');
-  assert.equal(await page.innerText('#gear'),'1');
-  await k.up('Space');await page.waitForFunction(()=>readRide().lift>.12&&readRide().lever<.45);
-  await page.waitForFunction(()=>readRide().v>1);
+  await k.press(',');await k.down('w');
+  await page.waitForFunction(()=>readRide().v>4.2);
+  assert.equal((await state()).lift,0);
+  await k.down('Space');
+  await page.waitForFunction(()=>readRide().lift>.12);
+  await k.up('Space');
   await k.press('m');
   const frozen=await state();
+  const labels=await page.evaluate(()=>atlasText());
+  assert.ok(labels.length>0);assert.doesNotMatch(labels,/頂湖六街|沿牆柏油路/);
   assert.equal(frozen.mode,'atlas');assert.ok(frozen.v>0&&frozen.elapsed>0);
   await k.up('w');
   await page.waitForFunction(()=>mapSound()==='suspended');
   assert.match(await page.innerText('#mapPace'),/模擬 .*km\/h .*檔/);
-  for(const key of ['v','r','f','.','c','z','w','d','s','Shift','h','0','=','-'])await k.press(key);
+  for(const key of ['v','r','f','.','p','z','w','d','s','Shift','h','0','=','-'])await k.press(key);
   for(const [width,height] of [[1200,720],[390,760],[740,360]]){
    await page.setViewportSize({width,height});
    const rect=await page.locator('#atlas').boundingBox();
@@ -116,6 +140,7 @@ function observe(){
   await k.up('w');await k.press('m');
   assert.deepEqual(await page.evaluate(()=>freeClock()),[0,null,true,true,true]);
   await k.press('Escape');assert.equal((await state()).mode,'ride');
+  assert.deepEqual(await page.evaluate(()=>wallTest()),[true,true,true,0,true]);
   assert.deepEqual(errors,[]);
   console.log('Passed parking clearance, rider feet, map, input, sound and clock pause/resume')
  }finally{await browser.close()}

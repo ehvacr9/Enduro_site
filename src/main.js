@@ -5,7 +5,7 @@ function hudText(id,value){
 }
 function hud(t){
  if(!plan.free)hudText('clock',format(elapsed));
- if(notice>0){notice=p.clutched?0:notice-t;if(notice<=0)$('toast').hidden=true}
+ if(notice>0){notice-=t;if(notice<=0)$('toast').hidden=true}
  if(!atlasState.open&&mode==='ride')updateMini(performance.now());
  const reading=dialSample();
  hudText('km',reading.km);hudText('gear',reading.gear);
@@ -24,8 +24,8 @@ function hud(t){
  const w=p.walk,leg=abs(p.leg)>.08;
  $('walkLab').hidden=!w.hold&&!leg;
  if(w.hold){
-  $('prints').className=w.active&&!w.blocked?(w.phase%1<.5?'left':'right'):'';
-  $('walkLabel').textContent=w.blocked?'後輪受阻　R 救援':w.active?(helmetActive()?'回看後方　蹬地後退':'蹬地後退　鬆開即停'):'雙腳落地　按住後退'
+  $('prints').className=w.active&&!w.blocked&&!w.atEdge?(w.phase%1<.5?'left':'right'):'';
+  $('walkLabel').textContent=w.atEdge?'林區邊界　向前騎離':w.blocked?'後輪受阻　R 救援':w.active?(helmetActive()?'回看後方　蹬地後退':'蹬地後退　鬆開即停'):'雙腳落地　按住後退'
  }else if(leg){
   $('prints').className=p.leg<0?'left':'right';
   hudText('walkLabel',p.leg<0?'左腿前伸':'右腿前伸')
@@ -34,7 +34,7 @@ function hud(t){
   warnLog();
   if(notice<=0&&p.risk>.34&&!p.fall)tell('車身失穩　收油、回正',.72)
  }
- const guide=p.clutched?'<kbd>W</kbd> 補油　鬆開離合起步':helmetActive()?'<kbd>S</kbd> 煞車／蹬退　<kbd>Space</kbd> 起步離合　壓車自動出腳':innerWidth<741||innerHeight<=540?'<kbd>S</kbd> 煞車／蹬退　<kbd>R</kbd> 救援':started?'<kbd>A D</kbd> 轉向　<kbd>S</kbd> 煞車／蹬退　壓車自動出腳　<kbd>Space</kbd> 起步離合　<kbd>R</kbd> 救援':'<kbd>W</kbd> 起步　<kbd>A D</kbd> 轉向　<kbd>S</kbd> 煞車／蹬退';
+ const guide=helmetActive()?'<kbd>S</kbd> 煞車／蹬退　<kbd>Space</kbd> 抬輪　壓車自動出腳':innerWidth<741||innerHeight<=540?'<kbd>S</kbd> 煞車／蹬退　<kbd>R</kbd> 救援':started?'<kbd>A D</kbd> 轉向　<kbd>S</kbd> 煞車／蹬退　壓車自動出腳　<kbd>Space</kbd> 抬輪　<kbd>R</kbd> 救援':'<kbd>W</kbd> 起步　<kbd>A D</kbd> 轉向　<kbd>S</kbd> 煞車／蹬退';
  if(guide!==guideMarkup){$('guide').innerHTML=guide;guideMarkup=guide}
 
 }
@@ -58,7 +58,7 @@ function readSteering(at){
   if(e.down)keys[e.code]=true;else delete keys[e.code]
  }
 }
-function clearKeys(){cancelClutch();p.wasUp=false;p.signalKey=null;stopHorn();heldAt.clear();steeringEvents.length=0;for(let k in keys)delete keys[k]}
+function clearKeys(){p.burst=-1;p.wasUp=false;p.signalKey=null;stopHorn();heldAt.clear();steeringEvents.length=0;for(let k in keys)delete keys[k]}
 // 從起跑到完騎使用同一份設定，包含尚未催油、暫停與救援期間。
 let runConfig=null;
 let countNumber=0,nextBeat=0;
@@ -91,7 +91,7 @@ function begin(){
  if(mode!=='garage'&&mode!=='done')return;
  leaveGaragePreview();
  // 只在新的一趟重設，救援、暫停和飛行返回時保留 V 切換的視角。
- firstView=true;camReset=true;
+ firstView=true;camReset=true;plume.clear();hideBoundary();
  runConfig=Object.freeze({route:selectedTrail,title:plan.short,weather:wx.id,rainPercent:round(wx.rain*100),weatherText:weatherText(wx),bike:selected});
  mode='loading';rideScale=quality.scale;mileage=0;previousFlag=-1;clearKeys();startAudio();$('modal').hidden=true;startLoading();
  requestAnimationFrame(()=>requestAnimationFrame(async()=>{
@@ -130,7 +130,7 @@ function begin(){
  }))
 }
 function garageMode(){
- closeAtlas();mode='garage';runConfig=null;renderer.shadowMap.enabled=false;clearKeys();soundSet();$('modal').hidden=$('hud').hidden=true;
+ plume.clear();hideBoundary();closeAtlas();mode='garage';runConfig=null;renderer.shadowMap.enabled=false;clearKeys();soundSet();$('modal').hidden=$('hud').hidden=true;
  $('menu').hidden=$('back').hidden=false;choose(selected);resize()
 }
 function complete(){
@@ -175,7 +175,7 @@ window.addEventListener('keydown',e=>{
  }
  if(e.target.tagName==='SELECT')return;
  if(e.target.tagName==='INPUT'&&k!=='Escape'&&k!=='Enter')return;
- if(e.metaKey||e.altKey||e.ctrlKey||!['Space','ShiftLeft','ShiftRight','KeyW','KeyA','KeyS','KeyD','KeyQ','KeyE','KeyR','KeyM','KeyH','KeyC','KeyB','KeyN','KeyT','KeyL','KeyV','KeyX','ArrowUp','ArrowDown','ArrowLeft','ArrowRight','Enter','Escape'].includes(k))return;
+ if(e.metaKey||e.altKey||e.ctrlKey||!['Space','ShiftLeft','ShiftRight','KeyW','KeyA','KeyS','KeyD','KeyQ','KeyE','KeyR','KeyM','KeyH','KeyP','KeyB','KeyN','KeyT','KeyL','KeyV','KeyX','ArrowUp','ArrowDown','ArrowLeft','ArrowRight','Enter','Escape'].includes(k))return;
  if(e.target.tagName==='BUTTON'&&['Enter','Space'].includes(k)&&mode!=='ride')return;
  e.preventDefault();
  if(e.repeat)return;
@@ -185,7 +185,7 @@ window.addEventListener('keydown',e=>{
   else if(mode==='ride')tell('路線與天氣已鎖定，請回到主畫面調整',1.65);
   return
  }
- if(k==='KeyC'){pressHorn(k);return}
+ if(k==='KeyP'){pressHorn(k);return}
  if(k==='KeyH'){if(mode==='ride')switchMapAxis();return}
  if(k==='KeyM'){if(mode==='ride')openAtlas();return}
  if(k==='KeyB'){document.querySelector('.sound').click();return}
@@ -249,7 +249,9 @@ function tick(time){
    rememberRide();if(started&&!plan.free)elapsed+=step;
    simulate(step);recordTrip();easeMapHeading(step);accum-=step
   }
-  animateSpray(h);view(h,rideSample(accum/step));forecastFrame(h);soundTick();hud(h);applyCoat(model,record.coat);reflectTrail(time);reflectBars(time);renderRide(h)
+  animateSpray(h);view(h,rideSample(accum/step));forecastFrame(h);
+  const motor=rideMotorFrame();
+  plume.ride(h,motor);showBoundary();soundTick(motor);hud(h);applyCoat(model,record.coat);reflectTrail(time);reflectBars(time);renderRide(h)
  }
  requestAnimationFrame(tick)
 }

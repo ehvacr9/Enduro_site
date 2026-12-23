@@ -537,8 +537,7 @@ function modeHUD(){
  $('rearInk').style.transform='scaleX('+(free?.5:p.rearShare)+')';
  $('loadMeter').classList.toggle('limit',use>.88||p.rearSliding);
  $('loadInk').style.transform='scaleX('+use+')';
- const clutchTip=p.throttle>.42&&p.clutchAge>=.12&&p.rpm>b.idle+.42*(b.rev-b.idle)?'放離合':'離合 · W 補油';
- hudText('loadLabel',p.air?'騰空':p.walk.active?'蹬退':p.clutched?clutchTip:
+ hudText('loadLabel',p.air?'騰空':p.walk.active?'蹬退':
   p.rearSliding?'後輪滑移 '+round(100*p.spinLoss)+'%':abs(p.slip)>.113?'側滑 '+round(abs(p.slip)/degree)+'°':
   p.braking>.34&&p.v>.05?'煞車':'輪胎負荷');
  $('soilLab').hidden=!(wx.mire||p.depth>.01);

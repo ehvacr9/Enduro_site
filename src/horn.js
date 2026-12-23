@@ -111,7 +111,7 @@ function animateHorn(horn,h){
 function labelHorn(){
  const sound=hornProfile(b.code);
  hornListen.title=hornListen.dataset.hint='聽喇叭 · '+b.name+' · '+hornSummary(sound);
- hornButton.title=b.name+' · '+hornSummary(sound)+'　按住鳴笛 (C)';
+ hornButton.title=b.name+' · '+hornSummary(sound)+'　按住鳴笛 (P)';
  hornButton.setAttribute('aria-label',b.name+' 按住鳴笛，'+sound.hz+' 赫茲')
 }
 function pressHorn(input){

@@ -1,4 +1,4 @@
-# 頂湖六街與光華坑停車場 · 0.0.29
+# 光華坑停車場與周邊道路 · 0.0.30
 
 在「自由探索」出發後迴轉往北，就能從土坪回到丁字路口。右轉是沿南牆的直路，左轉後順著牆角往北是西側彎道。繞回路口往南，有一段淺色鋪面，通過樹蔭下的停車區就會看到白色板牆。遊戲主線從板牆旁的土徑出發。
 
@@ -14,6 +14,12 @@
 | 25.0338087, 121.3613194 | [土坪向北](https://www.google.com/maps/@?api=1&map_action=pano&pano=sghQlJew-OqxuIHeXjzybA&heading=357&pitch=-8)及[入口右上方](https://www.google.com/maps/@?api=1&map_action=pano&pano=sghQlJew-OqxuIHeXjzybA&heading=36&pitch=14)，正前方是牆面，路口鋪面較亮，有方形排水蓋與路邊樹木 | 加入鋪面轉換、方蓋與入口兩側的分叉樹。由東往西抵達路口，向左轉進入停車區 |
 | 25.0337146, 121.3613235 | [停車區向北](https://www.google.com/maps/@?api=1&map_action=pano&pano=XE5gutyhrVOZhn85ASuNAQ&heading=352&pitch=-8)和[向南](https://www.google.com/maps/@?api=1&map_action=pano&pano=XE5gutyhrVOZhn85ASuNAQ&heading=171&pitch=-8)，兩側樹冠交疊，中央較平整，邊緣有落葉、根系和土坡 | 林下停車帶兩側配置車輛，路中央調成深色壓實面，保留露根及落葉 |
 
+## 停車場另一端
+
+從[停車場西向街景](https://www.google.com/maps/@?api=1&map_action=pano&pano=TzXYr0YmxDJr8DaNydKjvg&heading=255.02&pitch=-10.85)可看到金屬伸縮門、兩側深色矮牆與門前兩方一圓的蓋板。從同一個位置[轉向南面](https://www.google.com/maps/@?api=1&map_action=pano&pano=TzXYr0YmxDJr8DaNydKjvg&heading=170&pitch=-10.85)才是白色板牆和窄徑。[朝北看](https://www.google.com/maps/@?api=1&map_action=pano&pano=TzXYr0YmxDJr8DaNydKjvg&heading=350&pitch=-10.85)則是通往路口的樹蔭通道。為保留遊戲主線與既有檢查點，伸縮門靠西側配置，位置依遊戲停車區縮放。
+
+從停車區向外右轉，沿[較東側的街景](https://www.google.com/maps/@?api=1&map_action=pano&pano=LUfTlsnxGxq29VjX_mw-FA&heading=91&pitch=-10.85)仍能看見圍牆、樹蔭和分段護塊。這段延伸約 62 公尺，地圖只畫道路與圍牆，不再額外掛上街名。
+
 ## 不同日期的實拍對照
 
 - [宏太 0:44–1:14](https://www.youtube.com/watch?v=lhTdqe_3Tx8&t=44s) 往西時圍牆在右手邊。到轉角後左轉，越過方蓋才進停車區。[1:42–1:54](https://www.youtube.com/watch?v=lhTdqe_3Tx8&t=102s) 前車從白色板牆旁的樹間進入窄徑。
@@ -23,6 +29,6 @@
 
 ## 模型的取捨
 
-遊戲道路長度從模型中心線計算。入口土坪約 7 公尺、西側彎道約 68 公尺、南側直路約 84 公尺，兩側柏油路的標稱路寬約 5.6 公尺。牆高、坡度、護塊間距、車輛位置和柱梁尺寸均從畫面估算。外圍道路只重建靠近入口的一段，沒有延伸到完整街區。遊戲使用程式繪製模型，沒有內嵌街景或車友影像。
+遊戲道路長度從模型中心線計算。入口土坪約 7 公尺、西側彎道約 68 公尺、南側直路約 146 公尺，兩側柏油路的標稱路寬約 5.6 公尺。牆高、坡度、護塊間距、車輛位置和柱梁尺寸均從畫面估算。外圍道路只重建靠近入口的一段，沒有延伸到完整街區。遊戲使用程式繪製模型，沒有內嵌街景或車友影像。
 
 [查看分段路書](branches.md) · [查看騎乘操作](guide.md) · [場景程式](../src/parking.js)

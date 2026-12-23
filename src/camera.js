@@ -93,7 +93,7 @@ function dashboard(m,h){
  rideSignal(m,h);
  const snap=dialSample();snap.signal=m.tail.active||0;
  const squeeze=keys.KeyS||keys.ArrowDown;
- moveControls(m,squeeze&&!p.walk.active?1:0,p.clutched||p.walk.hold||p.shift>0?1:p.snap>0?0:p.v<.46?.42:0,p.throttle,h);
+ moveControls(m,squeeze&&!p.walk.active?1:0,p.walk.hold||p.shift>0?1:p.v<.46?.42:0,p.throttle,h);
  for(let a of m.rider.arms){
   const {anchor,tube}=m.instruments.grips[a.s<0?0:1];
   a.knuckles.position.copy(a.glove.position);

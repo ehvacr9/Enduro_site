@@ -3,7 +3,7 @@ let p={},accum=0,model,viewHeading=0,viewSlope=0,camReset=true;
 function resetState(s){
  resetSignal(model);
  let a=at(s);
- p={signal:0,signalAge:Infinity,walk:footState(),leg:0,risk:0,driveDemand:0,toeAge:1,toeDir:0,inFirst:false,braking:0,brakeSlip:0,scrub:0,tireUse:0,splash:0,x:a.x,z:a.z,s,d:0,heading:a.heading,v:0,steer:0,steerTravel:0,forkTurn:0,rollRate:0,slip:0,throttle:0,lean:0,bal:0,weight:0,activeLift:false,pitchRate:0,shiftBody:0,liftCool:0,backTime:0,runTime:0,runDist:0,oldDepth:0,depth:0,rut:0,traction:1,rpm:b.idle,gear:1,shift:0,lift:0,clutched:false,clutchAge:0,pop:0,snap:0,rearShare:.52,spinSpeed:0,rearSliding:false,
+ p={walls:[{age:Infinity,quiet:Infinity},{age:Infinity,quiet:Infinity}],signal:0,signalAge:Infinity,walk:footState(),leg:0,risk:0,driveDemand:0,toeAge:1,toeDir:0,inFirst:false,braking:0,brakeSlip:0,scrub:0,tireUse:0,splash:0,x:a.x,z:a.z,s,d:0,heading:a.heading,v:0,steer:0,steerTravel:0,forkTurn:0,rollRate:0,slip:0,throttle:0,lean:0,bal:0,weight:0,activeLift:false,pitchRate:0,shiftBody:0,liftCool:0,backTime:0,runTime:0,runDist:0,oldDepth:0,depth:0,rut:0,traction:1,rpm:b.idle,gear:1,shift:0,lift:0,burst:-1,rearShare:.52,spinSpeed:0,rearSliding:false,
     vx:0,vz:0,vy:0,height:a.y,roadPitch:0,pitch:0,acc:0,spin:0,front:0,rear:0,cf:0,cr:0,vf:0,vr:0,wasUp:false,air:false,fall:0,
     surface:surfaceAt(s,0,0,a.x,a.z),spray:0,grit:0,
     brush:0,leaves:0,rootGrip:1,spinLoss:0,frontSpin:0,kick:0,kickYaw:0,stun:0,bumpLock:0,fallSide:1,pinned:0,releaseTime:0,woodTime:0,logLock:0,logCue:0,knock:0};
@@ -128,7 +128,7 @@ function balanceStep(h,soil,tire){
 }
 function tipOver(message,direction){
  p.fall=.79;p.fallSide=Math.sign(direction)||1;p.leg=0;
- cancelClutch();p.spinLoss=p.spinSpeed=0;p.rearSliding=false;
+ p.burst=-1;p.spinLoss=p.spinSpeed=0;p.rearSliding=false;
  p.v=p.vx=p.vz=p.throttle=0;p.activeLift=false;p.lift=p.pitchRate=0;
  hit('fall');tell(message,1.4)
 }
@@ -168,7 +168,7 @@ function groundPush(h,held,soil){
  w.hold+=h;
  w.drop=min(1,w.drop+h*2.86);
  w.active=w.hold>=.425-1e-9;
- p.throttle=p.driveDemand=0;cancelClutch();p.gear=1;p.shift=0;p.spinLoss=0;p.slip=0;
+ p.throttle=p.driveDemand=0;p.burst=-1;p.gear=1;p.shift=0;p.spinLoss=0;p.slip=0;
  if(!w.active){w.speed=0;return}
  // 單次蹬地有明顯的推、滑、換腳三段。前輪朝上坡時向後較容易。
  let mass=pow(139/b.mass,.41),grade=sin(p.roadPitch);
@@ -224,36 +224,6 @@ function rollingLoad(v,mat,soil){
  return mat[5]+windDrag(v)+soil.chatter+soil.viscous*v+
    v*(soft&&selected===5?1.04:mat[4])*(soft?1-.59*p.lift:1)+p.brush*(.42+.31*v)
 }
-// Space / Shift 是低速的一檔起步離合。按下時切開驅動，放開的邊緣只取一次轉速差。
-function cancelClutch(){
- p.clutched=false;p.clutchAge=p.pop=p.snap=0
-}
-function clutchStep(h,held,go,brake){
- const edge=held&&!p.wasUp;
- p.wasUp=held;p.pop=0;p.snap=max(0,p.snap-h);
- const ready=!brake&&!p.air&&!p.fall&&!p.stun&&!p.walk.drop&&!p.walk.hold&&
-   !p.activeLift&&!p.backTime&&!p.liftCool&&!p.shift&&p.gear===1&&p.v<=1.1;
- if(!ready){
-  p.clutched=false;p.clutchAge=0;
-  if(brake||p.air||p.stun||p.fall)p.snap=0;
-  if(edge&&p.v>1.1&&!p.activeLift)tell('起步離合　請先降到 4 km/h 以下',1.45);
-  return
- }
- if(edge){
-  p.clutched=true;p.clutchAge=0;
-  if(!p.inFirst){p.inFirst=true;p.toeAge=0;p.toeDir=-1}
- }
- if(!p.clutched)return;
- if(held){p.clutchAge+=h;return}
- p.clutched=false;
- const charge=smooth(b.idle+.22*(b.rev-b.idle),b.idle+.68*(b.rev-b.idle),p.rpm);
- if(go&&p.clutchAge>=.12&&p.throttle>.42&&charge>.12){
-  p.pop=charge*p.throttle;p.snap=.12*p.pop;
-  p.liftCool=.75;
-  hit('shift',.32+.36*p.pop)
- }
- p.clutchAge=0
-}
 // 由後輪接地點量到人車合成重心。依車重、座高、軸距估算，騎士質量沿用動力模型。
 function rearShare(){
  const rider=(b.movingMass-b.mass)/b.movingMass;
@@ -267,7 +237,7 @@ function rearShare(){
 function driveTrain(h,v,soil){
  p.driveDemand=approach(p.driveDemand,p.throttle,4,h);
  p.toeAge=min(1,(p.toeAge??1)+h);
- if((v<.12&&p.throttle<.02&&!p.clutched)||p.walk.hold)p.inFirst=false;
+ if((v<.12&&p.throttle<.02)||p.walk.hold)p.inFirst=false;
  if(!p.inFirst&&v>=.14&&!p.walk.hold&&p.gear===1){p.toeAge=0;p.toeDir=-1;p.inFirst=true}
  p.shift=max(0,p.shift-h);p.gearWait=max(0,p.gearWait-h);
  if(v<.47||p.walk.hold){p.gear=1;p.gearWait=p.shift=0}
@@ -307,15 +277,14 @@ function driveTrain(h,v,soil){
  const clutch=mix(b.idle,launch?mix(b.clutch,b.launchRpm,launch):b.clutch,p.throttle);
  const rolling=(v+p.spinSpeed)*b.rev/b.road[g]*(1-.36*p.brakeSlip);
  let goal=max(clutch,rolling);
- if(p.clutched)goal=mix(b.idle,.85*b.rev,p.throttle);
- else if(p.air)goal=mix(goal,mix(b.idle,b.rev,p.throttle),.56);
+ if(p.air)goal=mix(goal,mix(b.idle,b.rev,p.throttle),.56);
  p.rpm=approach(p.rpm,clamp(goal,b.idle,b.rev),p.shift?46:b.spool,h)
 }
 function driveAccel(g,rpm){
  return engineNm(b,rpm)*b.eff*b.ratios[g]/(b.back*b.movingMass)
 }
 // 輪胎可用抓地力隨溼度與負重改變。用同一個橢圓限制縱向加減速與側向轉彎，單位為 m/s²。
-function resolveTires(h,go,brake,v,mat,soil,soft,loose){
+function resolveTires(h,go,brake,up,v,mat,soil,soft,loose){
  const slope=sin(p.roadPitch),normal=cos(p.roadPitch);
  p.rearShare=rearShare();
  const bite=clamp(1-(p.rearShare-.52)*.67,.68,1.14);
@@ -327,8 +296,7 @@ function resolveTires(h,go,brake,v,mat,soil,soft,loose){
  const engage=p.shift>0?mix(.18,1,1-smooth(0,.042,p.shift)):1;
  const opening=meteredThrottle(b,p.throttle,p.rpm);
  let power=full*opening*engage*limiter;
- if(p.clutched)power=0;
- else if(p.snap>0&&go)power+=min(4,full*.39)*p.snap/.12;
+ if(up&&p.burst>0)power+=min(6.4,2.25+full*.52)*limiter;
  if(slope>0)power*=1-slope*max(-.42,p.weight*.98);
  const throttleForce=power*(offroad?.98:soft&&selected===5?.61:mat[3]);
  const driveCap=9.81*grip*p.rearShare*normal*(offroad?1.08:1)*(1-.14*p.spinLoss);
@@ -346,24 +314,24 @@ function resolveTires(h,go,brake,v,mat,soil,soft,loose){
  const driveSlip=clamp((throttleForce-drive*share)/max(2,throttleForce));
  // 車速接近步行時仍可控制離合器在陡坡起步，離開低速區後平滑交還輪胎與引擎。
  let resist=rollingLoad(v,mat,soil);
- if(!go&&!brake&&!p.clutched)resist+=b.drag*mix(.88,2.22,clamp(p.rpm/b.rev))*(1-p.throttle)*smooth(.65,2,v)*pow(b.road[0]/b.road[p.gear-1],.24);
+ if(!go&&!brake)resist+=b.drag*mix(.88,2.22,clamp(p.rpm/b.rev))*(1-p.throttle)*smooth(.65,2,v)*pow(b.road[0]/b.road[p.gear-1],.24);
  let accel=xForce*share-9.81*slope-resist;
- if(go&&!p.stun&&!p.clutched){
+ if(go&&!p.stun){
   const crawl=(1-smooth(1.25,3.4,v))*smooth(.04,.41,p.throttle);
   accel=mix(accel,max(accel,1.42*clamp(grip+.34,.58,1)),crawl)
  }
  if(brake)accel=min(accel,-1.96);
  if(p.air)accel=0;
  p.v=clamp(v+h*accel,0,b.top*1.07);
- if((brake&&p.v<.14)||((!go||p.clutched)&&(v===0||p.v<.045)))p.v=0;
+ if((brake&&p.v<.14)||(!go&&(v===0||p.v<.045)&&p.burst<=0))p.v=0;
  p.acc=approach(p.acc,(p.v-v)/h,15,h);
  // 過量扭矩帶動後輪空轉。周速差以 m/s 積分，在收油或回復抓地後衰減。
- const driven=!brake&&!p.air&&!p.clutched&&!p.walk.hold&&go;
+ const driven=!brake&&!p.air&&!p.walk.hold&&go;
  const excess=driven?max(0,throttleForce-drive*share):0;
  const freeSpeed=max(0,b.road[p.gear-1]-p.v);
  const spinRate=excess>.06?6.5:mix(7,16,clamp(grip));
  p.spinSpeed=approach(p.spinSpeed,min(freeSpeed,excess*(.72+soil.slide)),spinRate,h);
- if(p.air||p.walk.active||p.clutched||p.spinSpeed<.006)p.spinSpeed=0;
+ if(p.air||p.walk.active||p.spinSpeed<.006)p.spinSpeed=0;
  p.spinLoss=clamp(p.spinSpeed/max(1.4,p.v+p.spinSpeed));
  // 回復門檻低於開始打滑的門檻，避免 HUD 隨輪速小幅波動閃爍。
  p.rearSliding=p.spinLoss>(p.rearSliding?.085:.17)&&p.spinSpeed>.37;
@@ -402,6 +370,51 @@ function cornerStep(h,turn,fast,soil,tire){
  p.x+=h*p.vx;p.z+=h*p.vz;
  return travel
 }
+// 邊界以兩輪外緣保留車長，轉向時不因車身投影改變而將車推來推去。
+// x、z 各留一筆接觸，角落可以同時顯示兩面波紋。
+function edgeContact(edge,x,z,speed){
+ const fresh=edge.quiet>.26;
+ if(fresh){
+  edge.age=0;edge.strength=clamp(speed/9,.25,1);
+  p.kick=max(p.kick,.25*edge.strength)
+ }
+ edge.x=x;edge.y=p.height+1.12;edge.z=z;edge.quiet=0;
+ return fresh
+}
+function confineRide(h){
+ const ex=p.walls[0],ez=p.walls[1];
+ ex.age+=h;ez.age+=h;ex.quiet+=h;ez.quiet+=h;
+ const pad=model.l+max(model.frontR,model.rearR);
+ const x=clamp(p.x,rideBounds.left+pad,rideBounds.right-pad);
+ const z=clamp(p.z,rideBounds.top+pad,rideBounds.bottom-pad);
+ const dx=p.x-x,dz=p.z-z;
+ p.walk.atEdge=false;
+ if(!dx&&!dz)return;
+ p.x=x;p.z=z;
+ const back=p.walk.speed>0;
+ let fresh=false;
+ if(dx){
+  fresh=edgeContact(ex,x+Math.sign(dx)*pad,z,abs(p.vx));
+  if(dx*p.vx>0)p.vx=0
+ }
+ if(dz){
+  fresh=edgeContact(ez,x,z+Math.sign(dz)*pad,abs(p.vz))||fresh;
+  if(dz*p.vz>0)p.vz=0
+ }
+ // 正撞停住，斜擦只消去法向分量。保留原朝向讓正撞後可以直接蹬退。
+ const tangent=hypot(p.vx,p.vz);
+ if(back||tangent<max(.06,p.v*.58)){
+  p.v=p.vx=p.vz=p.slip=p.walk.speed=0;p.walk.atEdge=back;
+  p.activeLift=false;p.lift=p.pitchRate=0;p.burst=-1;
+  p.spinLoss=p.spinSpeed=0;p.rearSliding=false
+ }else{
+  p.v=tangent;
+  const alongWall=atan2(p.vx,-p.vz);
+  p.slip=clamp(delta(p.heading-alongWall)*.78,-.34,.34);
+  p.heading=delta(alongWall+p.slip)
+ }
+ if(fresh)tell(back?'已到林區邊界　向前騎離':p.v?'林區邊界　沿邊減速':'已到林區邊界　按住 S 蹬退',1.55)
+}
 function simulate(h){
  const count=max(1,Math.ceil((p.v+16*h)*h/.16));
  for(let i=0;i<count&&mode==='ride';i++)rideStep(h/count)
@@ -414,7 +427,7 @@ function rideStep(h){
  const requestPush=brake&&!go&&!up;
  if(brake)go=up=false;
  if(go||up||brake)started=true;
- extendLeg(h,up&&(p.clutched||p.v<=1.1),brake);
+ extendLeg(h,up,brake);
  if(!started)return;
  for(let timer of ['stun','logLock','logCue','bumpLock','woodTime','knock','liftCool'])p[timer]=max(0,p[timer]-h);
  if(p.stun){go=up=false}
@@ -431,15 +444,19 @@ function rideStep(h){
  const fast=steeringInput(h,turn,v);
  p.throttle=approach(p.throttle,go?1:0,go?b.response:brake?36:14+.32*b.response,h);
  p.braking=approach(p.braking,brake?1:0,brake?(b.brakeRise??(b.drum?15:21)):37,h);
- clutchStep(h,up,go,brake);
+ if(up&&!p.wasUp&&p.burst<=-.7)p.burst=.39;
+
+ p.wasUp=up;p.burst=max(-1,p.burst-h);
  driveTrain(h,v,soil);
- const tire=resolveTires(h,go,brake,v,mat,soil,soft,loose);
- onRearWheel(h,brake,v,tire.grip);
+ onRearWheel(h,up,brake,v);
  if(p.backTime)return;
+
+ const tire=resolveTires(h,go,brake,up,v,mat,soil,soft,loose);
  groundPush(h,requestPush,soil);shoulderCheck(h,go);
  if(!p.v)tire.yaw=p.walk.speed?wheelTurn(-p.walk.speed,tire.grip):0;
  const travel=cornerStep(h,turn,fast,soil,tire);
  const blocked=travel!==0&&trunkPush();
+ confineRide(h);
  if(p.fall)return;
  pushStep(h,blocked);
  if(blocked&&p.releaseTime<=0){p.pinX=p.x;p.pinZ=p.z}
@@ -451,9 +468,6 @@ function rideStep(h){
  let near=nearest(p.x,p.z);
  p.s=near.s;p.d=near.d;
  p.distance=near.dist;
- if(p.x<X0+9||p.x>X0+cols*side-9||p.z<Z0+9||p.z>Z0+rows*side-9){
-  p.fall=.48;hit('fall');tell('已到林區邊界　返回最近節點',1.2);return
- }
  p.frontSpin+=(p.v-p.walk.speed)*h/model.frontR*(1-.71*clamp(p.lift))*(1-p.brakeSlip);p.spin+=(p.v-p.walk.speed+p.spinSpeed)*h/model.rearR*(1-p.brakeSlip*1.29);
  contactRide(h);
  balanceStep(h,soil,tire);

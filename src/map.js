@@ -265,7 +265,9 @@ function parkingInk(g,s){
  for(const q of tracks[32].list)g.lineTo(q.x,q.z);
  g.strokeStyle='#838c95';g.lineWidth=width(span(31,.55))*2;g.stroke();
  g.strokeStyle='#ffda91';g.lineWidth=max(.4,1.2/s);
- g.beginPath();g.moveTo(-2,-82);g.lineTo(-2,-22);g.lineTo(44,-22);g.lineTo(59,-20.5);g.lineTo(74,-17.6);g.lineTo(86,-16.5);g.stroke();
+ g.beginPath();g.moveTo(-2,-82);g.lineTo(-2,-22);for(const [x,z] of southEdge)g.lineTo(x,z);
+ g.stroke();
+ g.beginPath();g.moveTo(-10.46,15.3);g.lineTo(-8.24,24.6);g.stroke();
  g.beginPath();g.moveTo(-1.2,24);g.lineTo(1.3,24);g.moveTo(3.8,24);g.lineTo(7,24);g.stroke();
  g.restore()
 }
@@ -434,7 +436,7 @@ function paintAtlas(){
   if(!flag)startCard=[tx,ty];
   trailPin(g,x,y,tx,ty,flag,.98);add(tx,ty,28,13)
  }
- let items=[[span(31,.58),'頂湖六街',1],[marks[14],'右線 XC-1',-1],[marks[31],'右線 XC-2',1],[span(1,.64),'竹林坡',-1],
+ let items=[[marks[14],'右線 XC-1',-1],[marks[31],'右線 XC-2',1],[span(1,.64),'竹林坡',-1],
   [marks[41],'萊爾富下坡',1],[marks[59],'萊爾富上坡',-1],[span(2,.55),'東側溪谷',-1],
   [span(3,.44),'鬼爪坡',-1],[span(4,.53),'逃生坡',1],[marks[83],'電塔林徑',1],[span(5,.54),'西稜',1],
   [marks[66],'溫室草徑',-1],[marks[62],'龜兔坡',1],[pin.low,'谷底',1],[span(10,.48),'右岸',-1],

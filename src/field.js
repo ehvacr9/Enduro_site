@@ -219,6 +219,8 @@ roots.push([span(1,.52),.3],[span(1,.58),-.34],[span(7,.66),-.27],[span(8,.24),-
 stones.push([span(8,.09),span(8,.29)],[span(22,.24),span(22,.37)],[span(21,.31),span(21,.38)]);
 // 共用半公尺三角網格，渲染、胎面、樹根及相機使用同一片三角形。
 const side=32,cols=34,rows=48,X0=-672,Z0=-96,N=cols*side*2+1,M=rows*side*2+1,size=N*M;
+// 留下九公尺地形供鏡頭後退及地面取樣，與林道、外圍道路範圍分開。
+const rideBounds={left:X0+9,right:X0+cols*side-9,top:Z0+9,bottom:Z0+rows*side-9};
 let H,S,D,worldBuilt=false;
 function getHeight(x,z){
  let u=clamp((x-X0)*2,0,N-1.001),v=clamp((z-Z0)*2,0,M-1.001),i=floor(u),j=floor(v),k=i+j*N;
@@ -282,6 +284,12 @@ function buildField(report=()=>{}){
   sd.set(H);
   for(let k=N+1;k<size-N-1;k++)if(ls[k])
    H[k]=.42*sd[k]+.145*(sd[k-1]+sd[k+1]+sd[k-N]+sd[k+N])
+ }
+ // 門前的舊鋪面略向林道傾斜。只整平局部網格，邊緣與周圍土坡漸接。
+ for(let z=12;z<=27;z+=.5)for(let x=-15;x<=1;x+=.5){
+  const i=round((z-Z0)*2)*N+round((x-X0)*2);
+  const f=(1-smooth(4.8,7.4,abs(z-19.9)))*(1-smooth(4.3,7,abs(x+6)));
+  H[i]=mix(H[i],1.01+.031*(z-20)-.009*(x+5),f)
  }
  worldBuilt=true
 }

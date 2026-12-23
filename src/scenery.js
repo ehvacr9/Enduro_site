@@ -96,7 +96,11 @@ function terrainTileBuilder(){
      light*=1+area*(.07*sin(x*3+z)*cos(2*z)-.06)
     }
    }
-   if(panelOpening(x,z))c.lerp(lot,(1-smooth(.61,1.13,abs(x-2.55)))*smooth(14,18,z)*(1-smooth(26,29,z)));
+   if(x>0&&panelOpening(x,z))c.lerp(lot,(1-smooth(.61,1.13,abs(x-2.55)))*smooth(14,18,z)*(1-smooth(26,29,z)));
+   if(x>-14&&x<1&&z>12&&z<27){
+    const patch=(1-smooth(3.7,5.9,abs(z-20+.14*(x+6))))*(1-smooth(3.5,5.8,abs(x+6)));
+    c.lerp(lot,.6*patch).lerp(asphalt,.48*patch);light*=1+.54*patch;
+   }
    if(id>=31&&dist<5){
     const shoulder=1-smooth(roadWidth-.3,roadWidth+.25,dist+.07*sin(2*x+z));
     const paved=id===32?1:smooth(tracks[31].pins[2]-2.6,tracks[31].pins[2]-.8,s);
@@ -302,7 +306,7 @@ function softMesh(batch){
  g.setAttribute('bladeFlex',new T.BufferAttribute(flex,1,true));o.receiveShadow=true;o.castShadow=true
 }
 // 白色板牆之間的入口接回林地。清除會擋住開口的隨機樹幹和林下植被。
-function panelOpening(x,z){return x>.4&&x<4.84&&z>14&&z<29}
+function panelOpening(x,z){return z>14&&z<29&&(x>.4&&x<4.84||x>-15&&x<-.6&&z<25)}
 function foliageFloor(i,j){
  // 林道之外仍可騎乘。為遠處林冠建樹幹，保留林下通行空間。
  {
@@ -313,7 +317,7 @@ function foliageFloor(i,j){
     const q=nearest(x,z,true);
     if(glassLane(q.s)>.01&&q.d>0&&q.dist<22)continue
    }
-   if(x>-2&&x<89&&z<-22||panelOpening(x,z))continue;
+   if(x>-2&&x<eastEnd&&z<southWall(x)||panelOpening(x,z))continue;
    if(D[round((x-X0)*2)+round((z-Z0)*2)*N]<10.2||rand()<.24||towerPad(x,z)>.14)continue;
    let y=getHeight(x,z),h=range(5.7,10),a=[x,y-.6,z],b=[x+range(-.7,.7),y+h,z+range(-.65,.65)],r=range(.18,.38);
    far.log(a,b,r,.096,0x594332,6);trunk(a,b,r,.096);
@@ -710,7 +714,7 @@ function furniture(){
  }
  // 依 OSM 鐵塔位置串接線段。塔腳就地貼坡，避開可騎行路寬。
  // 入口圍牆後的鋼塔為街景定位參考，獨立於林道上方的輸電線索引。
- for(const [index,[x,z]] of [...towerXY,[9,-34],[49,-37]].entries()){
+ for(const [index,[x,z]] of [...towerXY,[9,-34],[49,-37],[138,-26]].entries()){
   const baseH=getHeight(x,z),steelwork=new Batch(),height=24+(index%4)*1.56;
   if(!clearRoad(x,z,2.7))continue;
   let previousRing;

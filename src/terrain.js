@@ -70,25 +70,22 @@ const degree=PI/180;
 function ceilingAngle(){
  return (73-clamp(p.roadPitch/degree,-16,22)*.44-3.5*max(p.shiftBody,0))*degree
 }
-function onRearWheel(h,brake,v,grip){
+function onRearWheel(h,up,brake,v){
  // 由後軸起算的角速度。抬輪動作只給起始衝量，之後由驅動、重心、阻尼與重力共同決定。
  p.shiftBody=approach(p.shiftBody,p.bal,8.7,h);
  let pull=b.pull*(.893+.127*engineNm(b,p.rpm)/b.peakNm);
  let inertia=clamp((b.mass/139)**.29*(b.base/1.45),.856,1.27);
- // 接合衝量由後輪承受。低抓地、斜壓、過度前傾只會消耗轉速或產生滑移。
- const transfer=clamp(grip*(1-.64*p.spinLoss)*(.74+.52*p.rearShare),0,1);
- const impulse=p.pop*transfer*pull*(1+.32*p.shiftBody)/inertia;
- p.pop=0;
- if(impulse>.43&&!p.activeLift&&abs(p.lean)<.2&&abs(p.steer)<.32&&!p.air&&!brake){
+ let launch=p.v>1.15&&!p.air&&!p.stun&&!brake&&(up||p.burst>.075);
+ if(launch&&!p.activeLift&&!p.liftCool){
   p.activeLift=true;
-  p.pitchRate=clamp(3.02*impulse,0,3.55);
+  p.pitchRate=(1.47+.68*p.throttle+.38*p.shiftBody)*pull*sqrt(p.traction)/inertia;
   p.runDist=p.runTime=0
  }
  if(!p.activeLift)return;
  let gas=p.throttle*(p.shift>0?.63:1);
- let load=clamp(.35+.65*grip-.5*p.spinLoss,.12,1);
- let moving=smooth(.15,2.8,p.v),rearTorque=gas*moving*pull*load*(1-smooth(.75,1,p.rpm/b.rev))*(1-smooth(1,3,p.gear));
- let liftTorque=10.41*rearTorque+p.shiftBody*5.75*moving;
+ let load=clamp(.66+.34*p.traction-.09*p.spinLoss,.70,1);
+ let moving=smooth(.75,4.05,p.v),rearTorque=gas*moving*pull*load;
+ let liftTorque=10.41*rearTorque+(up?.65:0)*moving+p.shiftBody*5.75*max(.52,moving);
  let gravity=2.62+10.05*p.lift+3.4*(1-moving)-clamp(p.roadPitch*2.2,-.81,.65);
  let pastBalance=smooth(.94,1.35,p.lift)*2.36;
  let damp=4.46*sqrt(inertia)*p.pitchRate;
@@ -102,7 +99,7 @@ function onRearWheel(h,brake,v,grip){
  }
  if(p.lift>ceilingAngle()){
   p.backTime=1.31;p.turnOver=p.lift;p.activeLift=false;p.throttle=0;
-  p.kick=.51;cancelClutch();p.slip=0;p.v*=.35;record.loops++;
+  p.kick=.51;p.burst=-1;p.slip=0;p.v*=.35;record.loops++;
   hit('wood',.86);tell('向後翻車　正在返回路線',1.37);camReset=true;return
  }
  if(p.lift<=0){
@@ -285,7 +282,7 @@ function warnLog(){
   let gap=(o.s-p.s)*dir;
   if(gap<3||gap>clamp(abs(p.v)*2.2,12,32)||o.type!==2||o===p.warned)continue;
   p.warned=o;p.logCue=2.3;
-  tell('粗倒木　'+(o.sign*dir>0?'靠左繞行':'靠右繞行')+'，提早減速',2.3);break
+  tell('粗倒木　'+(o.sign*dir>0?'靠左繞行':'靠右繞行')+' 或補油抬輪',2.3);break
  }
 }
 

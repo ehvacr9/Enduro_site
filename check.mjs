@@ -3,9 +3,9 @@ import {readFileSync} from 'node:fs';
 import {runInNewContext} from 'node:vm';
 
 const read = name => readFileSync('src/'+name+'.js','utf8');
-const {bikes,groups,calibrations,suspensionSpecs,suspensionTuning,advanceSuspension,dampingForce,springDeflection,voices,topo,powerLines,towerXY,hornProfile,hornProfiles,hornOptions,buildDemo,motorConfig,PressureMotor,equipment,beamFor,ledBeam,bulbBeam} = runInNewContext(
-  ['math','data/bikes','data/equipment','data/suspension','data/damping','suspension','powertrain','data/voices','data/terrain','data/horns'].map(read).join('\n') + '\n'+read('audio').split('function startListening(')[0] +
-  '\n;({bikes,groups,calibrations,suspensionSpecs,suspensionTuning,advanceSuspension,dampingForce,springDeflection,voices,topo,powerLines,towerXY,hornProfile,hornProfiles,hornOptions,buildDemo,motorConfig,PressureMotor,equipment,beamFor,ledBeam,bulbBeam})'
+const {bikes,groups,calibrations,suspensionSpecs,suspensionTuning,advanceSuspension,dampingForce,springDeflection,voices,topo,powerLines,towerXY,hornProfile,hornProfiles,hornOptions,buildDemo,motorConfig,PressureMotor,exhaustPulse,equipment,beamFor,ledBeam,bulbBeam} = runInNewContext(
+  ['math','data/bikes','data/equipment','data/suspension','data/damping','suspension','powertrain','data/voices','exhaust','data/terrain','data/horns'].map(read).join('\n') + '\n'+read('audio').split('function startListening(')[0] +
+  '\n;({bikes,groups,calibrations,suspensionSpecs,suspensionTuning,advanceSuspension,dampingForce,springDeflection,voices,topo,powerLines,towerXY,hornProfile,hornProfiles,hornOptions,buildDemo,motorConfig,PressureMotor,exhaustPulse,equipment,beamFor,ledBeam,bulbBeam})'
 );
 // 跨車款驗證所有升檔，並讓遊戲內的聲音處理器實際合成每次換檔。
 const sixSpeed=new Set(['CRF','EXC','KLX','GS','YZ125','390','DT125','EC300']);
@@ -19,12 +19,23 @@ for(const b of bikes){
  assert.equal(d.shifts.length,n-1);
  assert.equal(d.names.at(-2),n===6?'六檔':'五檔');
  assert.ok(d.tape.every(Number.isFinite));
+ const ports=b.code==='GS'?2:1;
+ const pulse=i=>exhaustPulse({},b,ports,...d.tape.subarray(i*6,i*6+5),0);
+ const idle=pulse(0),blip=pulse(d.marks[1]+19),closed=pulse(d.marks[d.coast]+60);
+ const two=['EXC','DT125','YZ125','EC300'].includes(b.code);
+ assert.equal(!!b.oil,two,b.code);
+ assert.equal(voices[b.code].kind==='two',two,b.code);
+ assert.equal(idle.blue>0,two,b.code);
+ assert.ok(b.cc>=123&&b.cc<=1254&&blip.jet>idle.jet&&blip.alpha>idle.alpha,b.code);
+ assert.ok(closed.alpha<idle.alpha,b.code+' coast');
  const last=d.shifts.at(-1),row=b.gearSet.map(g=>g.toFixed(3)).join(' / ');
  assert.ok(fleet.includes('| '+row+' | '+last.label+' | '+b.shiftAt+' → '+Math.round(last.after)+' |'),b.code+' gearbox documentation');
  assert.equal(d.tape.at(-1),n);
  assert.ok(Math.abs(d.tape.at(-6)-b.idle)<1);
  for(let i=1;i<n;i++){
   const mark=d.marks[i+2],k=mark*6,shift=d.shifts[i-1];
+  const cut=pulse(mark),before=pulse(mark-1),after=pulse(mark+Math.ceil(b.cut*.12));
+  assert.ok(cut.alpha<before.alpha*.25&&cut.jet<before.jet&&after.alpha>cut.alpha*3,b.code+' exhaust '+i);
   assert.equal(d.tape[k-1],i);
   assert.equal(d.tape[k+5],i+1);
   assert.equal(d.tape[k+4],1);
@@ -40,7 +51,7 @@ for(const b of bikes){
  }
 }
 assert.equal(changes,72);
-console.log('Verified',changes,'audible upshifts');
+console.log('Verified',changes,'upshifts in sound and exhaust');
 assert.ok(powerLines.length && towerXY.length);
 assert.equal(topo.cm.length,topo.n*topo.m);
 assert.equal(groups.length,bikes.length);

@@ -201,7 +201,7 @@ async function enterFlight(withMouse=true){
  if(!['plan','ride','garage'].includes(mode)||!$('modal').hidden)return;
  const a=flight;a.from=mode;a.index=mode==='plan'?scout.index:selectedTrail;
  a.restoreMap=atlasState.open;a.point=null;cancelPlanInput();settlePlanTurn();closeAtlas();leaveGaragePreview();clearKeys();spin=0;mouse=null;
- mode='loading';soundSet();startLoading(true);
+ plume.clear();hideBoundary();mode='loading';soundSet();startLoading(true);
  try{
   $('air').hidden=false;
   if(withMouse)requestAirMouse();else mouseMode('free');

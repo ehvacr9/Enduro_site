@@ -1,11 +1,25 @@
 // 入口朝南，左側是回程線。座標與街景、車友影像的對照見 docs/trail.md。
-// 僅建置一次。合併靜態車輛，樹幹與車身共用林道的近距離碰撞索引。
+// 南牆的轉折點供地圖、牆片、路肩及植被共用。
+const southEdge=geoNodes[32].filter(([x])=>x>=44).map(([x,z])=>[x,z-3.7]);
+const eastEnd=southEdge.at(-1)[0];
+function southWall(x){
+ if(x<=southEdge[0][0])return southEdge[0][1];
+ for(let i=1;i<southEdge.length;i++){
+  const [to,b]=southEdge[i];
+  if(x<=to){
+   const [from,a]=southEdge[i-1];
+   return mix(a,b,(x-from)/(to-from))
+  }
+ }
+ return southEdge.at(-1)[1]
+}
 function parkingArea(){
  const saved=seed;seed=82419;
  const grove=new Batch(),leaves=new Batch();
  const bark=[0x665845,0x75644c,0x574d3e],green=[0x456432,0x6a803d,0x4f743a,0x36532d];
  for(const side of [-1,1]){
   for(const z of [-7.4,-1.5,3.3,10.9,15.7,20.8]){
+   if(side<0&&z>15)continue;
    const x=side===1&&z>20?5.88:-.224*z+side*(5.35-.069*max(0,z-8)),y=getHeight(x,z),tone=pick(bark);
    const foot=[x,y-.22,z],fork=[x-.24*side,y+range(1.55,2.21),z+.14];
    grove.log(foot,fork,.44,.30,tone,10);trunk(foot,fork,.44,.3);
@@ -32,8 +46,8 @@ function parkingArea(){
   leaves.tri([x-u,y,z-v],[x+v*.39,y+.017,z-u*.39],[x+u,y,z+v],pick([0x977753,0xc89f65,0xb28b57,0x765743,0x66492e]))
  }
  leaves.finish().userData.bed=true;
- // 沿西、南兩面建立同一組牆片。南側最後兩個折點跟隨柏油路外緣。
- const wall=group(world,-2,getHeight(-2,-22),-22);sections.push(wall);
+ // 沿西、南兩面建立牆片，南側折點跟隨柏油路外緣。
+ const wall=group(world,-2,getHeight(-2,-22),-22);
  const bank=new Batch();
  function panel(x,z,tilt,part){
   const y=getHeight(x,z),dx=cos(tilt),dz=-sin(tilt);
@@ -43,7 +57,10 @@ function parkingArea(){
   box(piece,part<4?0x858480:0x514f4b,0,.44,.02,3.08,1.41,.26);
   box(piece,0x8d8c83,-1.46,1.39,0,.22,3.31,.38);
   box(piece,0xb5b4a9,0,2.98,0,3.08,.14,.38);
-  for(let j=0;j<5;j++)box(piece,0x666561,0,1.21+.36*j,.126,3,.013,.009);
+  for(let j=0;j<5;j++){
+   box(piece,0x666561,0,1.21+.36*j,.126,3,.013,.009);
+   for(let k=0;k<3;k++)box(piece,0x77756e,-1.12+.88*k+(j%2)*.44,1.39+.36*j,.126,.012,.352,.008)
+  }
   // 牆面雨痕、防護網與牆腳排水邊溝。近路口的幾片牆較淺。
   for(let j=0;j<4;j++){
    const h=range(.1,.76);
@@ -60,10 +77,7 @@ function parkingArea(){
   }
  }
  for(let i=0;i<20;i++)panel(-2,-23.5-i*3,-PI/2,i);
- function southWall(x){
-  return -22+clamp((x-44)/15)*1.5+clamp((x-59)/15)*2.9+clamp((x-74)/12)*1.1
- }
- for(let i=0;i<29;i++){
+ for(let i=0;-.5+i*3<eastEnd;i++){
   const x=-.5+i*3;
   panel(x,southWall(x),-Math.atan((southWall(x+1.5)-southWall(x-1.5))/3),i)
  }
@@ -90,7 +104,7 @@ function parkingArea(){
  box(wall,0x383735,-.27,2.6,-1.5,.16,.49,.44);
  box(wall,0xefe8cf,-.36,2.6,-1.5,.032,.37,.3);
  // 南側靠林的矮護塊，中段留兩輛車長的缺口。
- for(let i=0;i<39;i++){
+ for(let i=0;14+1.8*i<eastEnd;i++){
   const x=14+1.8*i;if(x>40&&x<60)continue;
   const z=southWall(x)+6.98,y=getHeight(x,z);
   box(wall,0x827c69,x+2,y-wall.position.y+.19,z+22,.58,.55,.4);
@@ -101,6 +115,70 @@ function parkingArea(){
  cover.rotation.x=-.047;
  box(cover,0x4d4842,0,0,0,.71,.035,.74);
  for(let i=0;i<9;i++)box(cover,0x776e61,0,.019,-.3+.075*i,.61,.018,.034);
+ // 由停車區西望的深色門墩、交叉伸縮門與門前檢修蓋。主線從門外繞行。
+ const gate=group(world,-9.35,getHeight(-9.35,19.95),19.95);
+ gate.rotation.y=PI/2+.23;
+ sections.push(gate);
+ const grille=0x858782,rail=0x50544e;
+ for(const sign of [-1,1]){
+  const mid=sign*3.5;
+  box(gate,0x504b47,mid,.59,0,2.58,1.76,.28);
+  box(gate,0x796f63,mid,1.48,0,2.6,.065,.35);
+  box(gate,0x3c4140,sign*2.18,.72,0,.09,1.58,.15);
+  for(let j=0;j<4;j++){
+   box(gate,0x6a6c61,mid,1.61+.17*j,0,2.6,.013,.013);
+   box(gate,rail,sign*(2.24+.82*j),1.82,0,.038,.83,.038)
+  }
+  // 兩側圍網退入樹列。
+  for(let j=0;j<4;j++){
+   box(gate,rail,sign*4.75,1,-.22-j*2.34,.047,2.68,.047);
+   box(gate,rail,sign*4.75,.58,-1.31-j*2.34,.106,1.62,2.4)
+  }
+  for(let j=0;j<5;j++)box(gate,rail,sign*4.75,1.49+.18*j,-4.74,.014,.015,9.5);
+  const post=sign*2.65;
+  box(gate,0x383934,post,1.06,.16,.21,.25,.076);
+  box(gate,0xcabf9f,post,1.06,.213,.16,.185,.032)
+ }
+ for(let j=0;j<=13;j++){
+  const x=-2.145+j*.33;
+  for(const k of [-1,1])rod(gate,grille,[x-.144*k,.064,.04],[x+.144*k,1.216,.04],.018,.018,5);
+  rod(gate,0xb8b9ac,[x,.099,.066],[x,1.284,.066],.02,.02,5);
+  if(j<13){
+   rod(gate,grille,[x,1.267,.066],[x+.165,1.36,.066],.023,.023,5);
+   rod(gate,grille,[x+.165,1.36,.066],[x+.33,1.267,.066],.023,.023,5);
+   for(let k of [-1,1])rod(gate,rail,[x,.62+k*.42,.09],[x+.33,.62-k*.42,.09],.014,.014,4)
+  }
+ }
+ box(gate,rail,0,.08,0,4.44,.072,.135);
+ rod(gate,0x4f514d,[2.96,0,-.4],[2.96,4.48,-.4],.063,.049,7);
+ rod(gate,rail,[2.96,4.34,-.4],[2.42,4.46,.15],.029,.029,6);
+ box(gate,0x4b504b,2.36,4.446,.19,.34,.081,.17);
+ for(let i=-11;i<=11;i++){
+  const d=i*.425,x=-9.35-sin(.23)*d,z=19.95-cos(.23)*d;
+  trunk([x,gate.position.y-.25,z],[x,gate.position.y+1.48,z],.23,.23,5)
+ }
+ bake(gate);
+ // 鋪面與蓋板共用坡度，微幅抬高避免深度閃爍。
+ for(let j=-1;j<=1;j++){
+  const x=-5.46-.35*j,z=19.2-1.55*j;
+  const plate=group(wall,x+2,getHeight(x,z)-wall.position.y+.016,z+22);
+  plate.rotation.set(-.031,0,-.009);
+  box(plate,0xa19989,0,0,0,.99,.022,1.03);
+  if(!j){
+   rod(plate,0x444843,[0,.012,0],[0,.023,0],.402,.402,24);
+   rod(plate,0x72736c,[0,.022,0],[0,.027,0],.36,.36,24)
+  }else box(plate,0x565b56,0,.018,0,.59,.014,.76);
+  for(let k=-5;k<=5;k++){
+   const length=j?.72:2*sqrt(.35**2-(.05*k)**2);
+   box(plate,j?0x939488:0x4f534e,k*.05,.03,0,.016,.006,length);
+   if(!j)box(plate,0x4f534e,0,.03,k*.05,length,.006,.016)
+  }
+ }
+ for(let i=0;i<6;i++){
+  const x=-13.3-i*2.2,z=14.8+i*.53,y=getHeight(x,z);
+  bank.log([x,y-.1,z],[x,y+3.4,z],.15,.086,pick(bark),6);
+  bank.rock([x,y+3.72,z],1.15,2.37,1.27,0x405a32,.05)
+ }
  // 南向林道口。車友照片中的兩段鏽斑板牆、舊箭頭，右側另有通往林下的土線。
  for(const [a,b] of [[-1.2,1.3],[3.8,7]]){
   const y=getHeight((a+b)/2,24),w=b-a;
@@ -121,9 +199,23 @@ function parkingArea(){
   bank.rock([x,y,z],.56,.5,.59,pick(green),x);
   bank.rock([x,y+.25,z-.41],.2,.16,.18,pick([0xb64776,0xce668f,0x933f65]),x)
  }
- bake(wall);
+ // 依每個物件的世界位置分區後合併，遠端路段不再以入口當作可見性判斷中心。
+ const pieces=[],strips=new Map();
+ wall.updateMatrixWorld(true);
+ wall.traverse(o=>{if(o.isMesh)pieces.push(o)});
+ for(const part of pieces){
+  const e=part.matrixWorld.elements,x=32*floor(e[12]/32)+16,z=32*floor(e[14]/32)+16;
+  const key=x+','+z;
+  if(!strips.has(key)){
+   const strip=group(world,x,0,z);
+   strips.set(key,strip);sections.push(strip)
+  }
+  strips.get(key).attach(part)
+ }
+ world.remove(wall);
+ for(const strip of strips.values())bake(strip);
  // 沿南牆行駛時，非靠牆一側是樹蔭與可短暫停車的路肩。
- for(let i=0;i<57;i++){
+ for(let i=0;8+i*1.41<eastEnd;i++){
   const x=8+i*1.41,z=southWall(x)+range(8.1,9.3),y=getHeight(x,z);
   for(let j=0;j<4;j++)bank.rock([x+rand(),y+range(.16,.66),z+rand()],.81,range(.39,1.05),.78,pick(green),rand()*PI);
   if(i%3)continue;
