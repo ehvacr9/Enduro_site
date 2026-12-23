@@ -4,7 +4,11 @@
 
 執行 `node build.mjs` 後，以安裝了 Playwright 和 Chrome 的環境執行 `node garage-test.cjs`。測試會核對 16 款車打檔桿的移動方向與回位、前後避震行程、燈具配備和左右方向燈，再實際播放聲浪和展示，檢查換車、靜音、暫停、座艙切換、全車鏡頭位置與不同寬度的操作提示。
 
-`audio.js` 的 `buildDemo` 以每秒 120 格記錄試聽。正常播放與分段跳播共用 `marks[2..4]`，分別代表一檔接合和兩次升檔。`showcase.js` 的 `animateShifter` 依音訊時鐘計算踏桿位置。`advanceTour` 只更新車模與播放按鈕，統一由 `garage.js` 的 `displayGarage` 繪製全車。展示使用 `pose` 和 `illuminateAft` 驅動原車模，並按 `tail.lens` 和 `tail.kit.kind` 略過缺少的燈具。
+`audio.js` 的 `buildDemo` 以每秒 120 格記錄試聽。正常播放與分段跳播共用 `marks[2..4]`，分別代表一檔接合和兩次升檔。`showcase.js` 的 `animateShifter` 依音訊時鐘計算踏桿位置。`advanceTour` 只更新車模與播放按鈕，由 `garage.js` 的 `displayGarage` 依目前視角繪製座艙或全車。展示使用 `pose` 和 `illuminateAft` 驅動原車模，並按 `tail.lens` 和 `tail.kit.kind` 略過缺少的燈具。
+
+`node signal-test.cjs` 在 Chrome 實際騎乘，檢查切換方向與取消時的拇指接觸、儀表、HUD、前後燈具、音訊事件，以及暫停、靜音與未配備車款。
+
+`src/signals.js` 的 `driveSignal` 使用展示段落時間或騎乘中的 `signalAge` 同步撥桿、前後方向燈與兩種短音。亮滅各 350 毫秒。騎乘時在儀表更新前處理燈態，左手優先操作喇叭。車庫只在開關移動或燈態改變時重畫靜止的車模。
 
 ## 前後避震
 

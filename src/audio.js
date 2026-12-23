@@ -376,12 +376,12 @@ function audioIdle(){
  return muted||!preparingRide&&mode!=='ride'&&mode!=='countdown'&&testTime<0
 }
 // 瀏覽器負載高時，音訊時鐘可能落後於計時器。等最後一聲的 onended 再休眠。
-function scheduleAudioIdle(){
+function scheduleAudioIdle(delay=190){
  clearTimeout(idleTimer);
  if(liveHornTones)return;
  idleTimer=setTimeout(()=>{
   if(!liveHornTones&&audioIdle())audio.suspend().catch(()=>{})
- },190)
+ },delay)
 }
 function soundSet(){
  hornButton.classList.toggle('silent',muted);
@@ -481,7 +481,7 @@ function soundTick(){
 $('audition').onclick=()=>listenStage(-1);
 document.querySelectorAll('.sound').forEach(e=>e.onclick=()=>{
  muted=!muted;if(muted&&testTime>=0){stopListening();return}
- if(!muted&&mode==='ride')startAudio();else soundSet()
+ if(!muted&&(mode==='ride'||tour?.type==='lights'&&models[selected].instruments.turn))startAudio();else soundSet()
 });
 soundSet();
 

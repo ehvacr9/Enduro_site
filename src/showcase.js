@@ -1,6 +1,7 @@
-// 展示只改車模和按鈕，鏡頭、背景與全車檢視共用。
+// 展示只改車模和按鈕，保留目前的視角和縮放。
 let tour=null;
 function resetHardware(m){
+ resetSignal(m);
  illuminateAft(m.tail,false,false);m.optics.lens.color.set(0xfff3d0);
  m.headGlare.visible=m.tailGlare.visible=false;
  if(m.auxLamp)m.auxLamp.visible=false;
@@ -52,10 +53,10 @@ function tourCaption(){
 }
 function startTour(type){
  if(testTime>=0)stopListening();
- if(cockpitView)inspectBars();
  stopTour();
  const m=models[selected],button=tourButtons[type];
  tour={type,button,steps:tourSequence(m,type),index:0,time:0,playing:true};
+ if(type==='lights'&&m.instruments.turn&&!audio&&!muted)startAudio();
  button.classList.add('active');
  $('tourExit').hidden=false;
  tourCaption();advanceTour(0);lastChoice=-1
@@ -68,7 +69,7 @@ function stopTour(){
  button.title=button.dataset.hint;button.removeAttribute('aria-label');
  button.setAttribute('aria-pressed','false');
  $('tourExit').hidden=true;
- tour=null;resetHardware(m);pose(m,0,0,0,0,0,0,0);lastChoice=-1
+ tour=null;resetHardware(m);pose(m,0,0,0,0,0,0,0);benchMeter(m);lastChoice=-1
 }
 for(const [type,button] of Object.entries(tourButtons)){
  button.dataset.label=button.textContent;
@@ -121,14 +122,16 @@ function advanceTour(dt){
   return true
  }
  const head=step.part==='head',dir=step.dir||0;
- const on=dir?tour.time%.7<.35:tour.time>.32&&tour.time<step.duration-.23;
- if(tour.lastLamp===step&&tour.lampOn===on)return false;
+ const moved=driveSignal(m,dir,dir?tour.time:Infinity);
+ const on=dir?!!m.tail.active:tour.time>.32&&tour.time<step.duration-.23;
+ if(tour.lastLamp===step&&tour.lampOn===on)return moved;
  tour.lastLamp=step;tour.lampOn=on;
  const brake=step.part==='brake'&&on,tail=!head&&(step.part!=='tail'||on);
  m.optics.lens.color.set(head&&on?0xfffeef:0x687276);
  m.headGlare.visible=head&&on;m.headGlare.material.opacity=.78;
  if(m.auxLamp)m.auxLamp.visible=head&&on;
- illuminateAft(m.tail,tail,brake,dir,on);
+ illuminateAft(m.tail,tail,brake);
+ benchMeter(m);
  m.tailGlare.visible=tail;m.tailGlare.material.opacity=brake?.93:.24;
  pedalMotion(m,0,0,brake?1:0);
  return true

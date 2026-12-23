@@ -1,8 +1,9 @@
 const step=1/120;
 let p={},accum=0,model,viewHeading=0,viewSlope=0,camReset=true;
 function resetState(s){
+ resetSignal(model);
  let a=at(s);
- p={walk:footState(),toeAge:1,toeDir:0,inFirst:false,braking:0,brakeSlip:0,scrub:0,tireUse:0,splash:0,x:a.x,z:a.z,s,d:0,heading:a.heading,v:0,steer:0,steerTravel:0,forkTurn:0,rollRate:0,slip:0,throttle:0,lean:0,bal:0,weight:0,activeLift:false,pitchRate:0,shiftBody:0,liftCool:0,backTime:0,runTime:0,runDist:0,oldDepth:0,depth:0,rut:0,traction:1,rpm:b.idle,gear:1,shift:0,lift:0,burst:-1,
+ p={signal:0,signalAge:Infinity,walk:footState(),toeAge:1,toeDir:0,inFirst:false,braking:0,brakeSlip:0,scrub:0,tireUse:0,splash:0,x:a.x,z:a.z,s,d:0,heading:a.heading,v:0,steer:0,steerTravel:0,forkTurn:0,rollRate:0,slip:0,throttle:0,lean:0,bal:0,weight:0,activeLift:false,pitchRate:0,shiftBody:0,liftCool:0,backTime:0,runTime:0,runDist:0,oldDepth:0,depth:0,rut:0,traction:1,rpm:b.idle,gear:1,shift:0,lift:0,burst:-1,
     vx:0,vz:0,vy:0,height:a.y,roadPitch:0,pitch:0,acc:0,spin:0,front:0,rear:0,cf:0,cr:0,vf:0,vr:0,wasUp:false,air:false,fall:0,off:0,
     surface:surfaceAt(s,0,0,a.x,a.z),spray:0,grit:0,
     brush:0,leaves:0,rootGrip:1,spinLoss:0,frontSpin:0,kick:0,kickYaw:0,stun:0,bumpLock:0,fallSide:1,pinned:0,releaseTime:0,woodTime:0,logLock:0,logCue:0,knock:0};

@@ -46,9 +46,13 @@ function installThumb(horn,hand,coat){
 function poseHorn(horn,phase){
  if(horn.phase===phase)return;
  horn.phase=phase;
- const {base,tip,a,b,cap,restZ,normal,contact}=horn;
+ const {cap,restZ,contact}=horn;
  const reach=smooth(0,.78,phase),travel=.004*smooth(.78,1,phase);
  cap.position.z=restZ-travel;
+ poseThumb(horn,contact,reach,travel)
+}
+function poseThumb(horn,contact,reach,travel){
+ const {base,tip,a,b,normal}=horn;
  const end=V(.046,-.025,.018).lerp(contact,reach).addScaledVector(normal,-travel);
  end.z+=.012*sin(PI*reach);
  const axis=end.clone().sub(base.position),span=axis.length();
@@ -86,6 +90,7 @@ function coverLever(m,arm){
  }
 }
 function dashboard(m,h){
+ rideSignal(m,h);
  const snap=dialSample();snap.signal=m.tail.active||0;
  const squeeze=keys.KeyS||keys.ArrowDown;
  moveControls(m,squeeze&&!p.walk.active?1:0,p.walk.hold||p.shift>0?1:p.v<.46?.42:0,p.throttle,h);
@@ -95,9 +100,15 @@ function dashboard(m,h){
   a.knuckles.quaternion.copy(m.steer.quaternion).multiply(anchor.quaternion);
   a.knuckles.rotateX(a.s>0?tube.rotation.x*(.39/.57)-m.instruments.brake*.12:m.instruments.clutch*.13);
   if(a.s<0){
-   const horn=m.instruments.horn;
+   const {horn,turn}=m.instruments;
    horn.root.rotation.x=-m.instruments.clutch*.13;
-   animateHorn(horn,h)
+   // 同一隻拇指，鳴笛優先。鬆開後再回到方向開關或握把。
+   if(hornPhase||hornTap||hornInputs.size)animateHorn(horn,h);
+   else if(turn?.reach){
+    const pos=turn.slider.position;
+    horn.phase=null;
+    poseThumb(horn,turn.pad.clone().addScaledVector(turn.axis,pos.x),turn.reach,turn.restZ-pos.z)
+   }else poseHorn(horn,0)
   }
   coverLever(m,a)
  }

@@ -5,7 +5,21 @@ const {readFileSync}=require('node:fs');
 
 // Run inside the bundled game so production code needs no test-only globals.
 function garageChecks(){
+ window.clicks=[];
+ const start=AudioBufferSourceNode.prototype.start;
+ AudioBufferSourceNode.prototype.start=function(...args){
+  const kind=relaySounds.indexOf(this.buffer);
+  if(kind>=0){
+   const data=this.buffer.getChannelData(0);
+   const event={kind,dir:models[selected].tail.active,peak:Math.max(...data),ended:false};
+   this.addEventListener('ended',()=>event.ended=true);
+   clicks.push(event)
+  }
+  return start.apply(this,args)
+ };
  window.previewState=()=>({
+  cockpit:[inspectZoom,benchView.fov,...benchView.position.toArray(),...benchView.quaternion.toArray()],
+  dir:models[selected].tail.active,clicks:clicks.length,
   selected,time:tour?.time,playing:tour?.playing,part:tour?.steps[tour.index].part,
   angle:models[selected].pedals.arms[0].theta,preview:testTime,seat:cockpitView,
   view:[azimuth,studioElevation,focusZoom,...studio.position.toArray()],
@@ -13,7 +27,7 @@ function garageChecks(){
  });
  window.checkFleet=()=>{
   const check=(ok,what)=>{if(!ok)throw Error(b.name+' '+what)};
-  const draw=renderer.render;
+  const draw=renderer.render,soundOff=muted;muted=true;
   const checkView=()=>{
    const {view}=previewState();
    displayGarage(0);
@@ -68,7 +82,7 @@ function garageChecks(){
     stopTour();check(m.frame.position.y===0&&m.frame.rotation.x===0,'rest pose');
     startTour('lights');
     const count=[1,11].includes(i)?1:i===8?3:5;
-    check(tour.steps.length===count,'equipment');
+    check(tour.steps.length===count&&!!m.instruments.turn===(count===5),'equipment');
     for(let k=0;k<count;k++){
      checkView();
      check(tour.button.textContent===['大燈','尾燈','煞車燈','左方向燈','右方向燈'][k],'lamp order');
@@ -82,8 +96,15 @@ function garageChecks(){
       const sign=k===3?-1:1;
       check(m.tail.level===1&&m.tail.active===sign,'blinker direction');
       check(m.tail.housings.filter(o=>o.glow.visible&&o.s===sign).length===2,'paired signals');
-      advanceTour(.4);check(!m.tail.active,'blink off');
-      advanceTour(.35);check(m.tail.active===sign,'blink on')
+      const {turn,horn,tex}=m.instruments;
+      const version=tex.version;
+      check(advanceTour(.17)&&turn.slider.position.x*sign>.008,'switch direction');
+      check(tex.version===version,'switch alone should not redraw meter');
+      const target=turn.pad.clone().addScaledVector(turn.axis,turn.slider.position.x);
+      check(target.distanceTo(horn.base.position)<horn.a+horn.b,'thumb reach');
+      advanceTour(.23);check(!m.tail.active&&tex.version>version,'blink off');
+      check(turn.slider.position.x===0,'switch return');
+      advanceTour(.35);check(m.tail.active===sign&&turn.slider.position.x===0,'blink without repeated switch')
      }
      advance()
     }
@@ -92,7 +113,7 @@ function garageChecks(){
     check(!m.headGlare.visible&&!m.auxLamp?.visible&&!m.tailGlare.visible&&!m.tail.active&&!tour,'exit')
    }
    choose(0);return bikes.length
-  }finally{renderer.render=draw;lastChoice=-1}
+  }finally{renderer.render=draw;muted=soundOff;lastChoice=-1}
  }
 }
 (async()=>{
@@ -134,10 +155,41 @@ function garageChecks(){
    assert.deepEqual((await state()).view.slice(0,3),turned.slice(0,3));
    assert.ok(await page.isHidden('#spin span'))
   }
+  await page.waitForFunction(()=>clicks.length>=12&&clicks.every(x=>x.ended));
+  const events=await page.evaluate(()=>clicks);
+  assert.deepEqual(events.map(x=>x.kind),[1,0,1,0,1,0,1,0,1,0,1,0]);
+  assert.deepEqual(events.map(x=>x.dir),[-1,0,-1,0,-1,0,1,0,1,0,1,0]);
+  assert.ok(events.every(x=>x.peak>.1&&x.peak<1));
   await page.keyboard.press('ArrowRight');
   await page.waitForFunction(()=>previewState().selected===1);
   assert.equal(await page.textContent('#lightsOpen'),'大燈');
   await page.click('#tourExit');await page.keyboard.press('ArrowLeft');
+  await page.click('#cockpit');
+  await page.mouse.move(300,270);await page.mouse.wheel(0,-165);
+  await page.waitForFunction(()=>previewState().cockpit[0]>1);
+  const seat=(await state()).cockpit;
+  async function checkSeat(){
+   const snap=await state();
+   assert.ok(snap.seat);
+   assert.deepEqual(snap.cockpit,seat)
+  }
+  await page.click('#suspensionOpen');await wait('fork');await checkSeat();
+  await page.waitForFunction(()=>previewState().time>.5);await checkSeat();
+  await page.click('#lightsOpen');await wait('head');await checkSeat();
+  await wait('left');await checkSeat();
+  await page.click('#lightsOpen');
+  const frozen=await state();
+  assert.equal(frozen.playing,false);
+  await page.keyboard.press('v');assert.ok(!(await state()).seat);
+  await page.waitForTimeout(440);
+  await page.keyboard.press('v');await checkSeat();
+  assert.deepEqual(await state(),frozen);
+  await page.keyboard.press('b');await page.click('#lightsOpen');
+  await wait('right');await checkSeat();
+  assert.equal((await state()).clicks,frozen.clicks);
+  await page.click('#tourExit');await checkSeat();
+  assert.equal((await state()).dir,0);
+  await page.keyboard.press('b');await page.click('#cockpit');
   await page.click('#audition');
   const audioView=(await state()).view;
   for(const gear of [1,2,3]){

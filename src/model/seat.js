@@ -197,7 +197,7 @@ function tailSignalPair(p,t,front,x,y,z){
   bake(head)
  }
 }
-function illuminateAft(t,night,brake,signal=0,pulse=false){
+function illuminateAft(t,night,brake){
  if(!t.lens)return;
  const state=brake?2:night?1:0;
  if(t.level!==state){
@@ -208,7 +208,8 @@ function illuminateAft(t,night,brake,signal=0,pulse=false){
  if(t.plateLight&&t.night!==night){
   t.night=night;t.plateLight.color.set(night?0xfff9d7:0xb6bdaf)
  }
- const active=signal&&pulse?signal:0;
+}
+function setTurnLamps(t,active){
  if(t.active!==active){
   t.active=active;
   for(const {glow,s} of t.housings)if(glow)glow.visible=active===s;

@@ -36,6 +36,13 @@ function dialFace(d,data){
   g.restore()
  }
  function led(x,y,n,on,c){circle(on?c:'#434946',x,y,16);text(n,x,y,23,on?ink:'#79837f','center',28)}
+ function indicator(x,y,r=23){
+  const side=data.signal||0;
+  circle(side?'#0b3727':'#293733',x,y,r);
+  if(!side){text('↔',x,y,r*1.32,'#728079');return}
+  g.save();g.translate(x,y);g.scale(side*r/20,r/20);
+  poly('#62ff9c',-16,-5,0,-5,0,-14,17,0,0,14,0,5,-16,5);g.restore()
+ }
  function neutral(x,y){led(x,y,'N',gear==='N','#74fc8b')}
  function segments(x,y,w,h,fg,bg,n=32,level=ratio){
   for(let j=0;j<n;j++)fill(j+.45<n*level?(j/n>.84?pink:fg):bg,x+j*w/n,y,w/n-3,h)
@@ -86,7 +93,7 @@ function dialFace(d,data){
  g.save();if(!d.display)g.scale(2/3,2/3);fill(ink,0,0,720,360);
  if(i===0){
   fill(lcd,10,50,700,299);
-  neutral(354,25);led(415,25,'D',light,'#71caff');text('HONDA',100,26,23,'#b7c2bd');
+  indicator(282,25,22);neutral(354,25);led(415,25,'D',light,'#71caff');text('HONDA',100,26,23,'#b7c2bd');
   for(let j=0;j<=11;j++)text(j,36+j*59,72,21);
   segments(28,92,660,29,ink,'#a9b39e',44,clamp(rpm/11000));
   digits(km,412,209,135);text('km/h',480,250,33);
@@ -126,6 +133,7 @@ function dialFace(d,data){
    fill(on?'#ffffff6e':'#ffffff1b',x+2,y+2,w-4,3);
    text(title,x+w*.5,y+h*.54,title.length>2?h*.55:h*.73,on?'#111919':'#acb3ad','center',w*.93)
   }
+  const arrow=data.signal<0?'←':data.signal>0?'→':'↔';
   if(dt){
    fill('#292c30',0,0,720,360);
    const tach=(x,y,r,lim,val,tachometer)=>{
@@ -145,7 +153,7 @@ function dialFace(d,data){
    text('km/h',176,153,16,lit);tach(176,191,116,28,km,false);
    lamp(414,91,57,22,'HIGH',light,'#649ffd');
    lamp(478,91,47,22,'N',gear==='N','#60ee87');
-   lamp(410,150,48,34,'↔',data.signal,'#ffb119');
+   lamp(410,150,48,34,arrow,data.signal,'#ffb119');
    text('TURN',433,196,10,lit);text('×1000 r/min',576,174,13,lit);
    tach(577,202,86,24,rpm*.001,true);
    fill('#c2c6c43b',56,54,232,3);fill('#c2c6c43b',416,77,245,3)
@@ -169,7 +177,7 @@ function dialFace(d,data){
    text('TRIP',175,267,10,lit);
    text('mph',291,240,16,lit);text('km/h',291,261,11,'#71e99a');
    pointer(175,189,105,origin+arc*clamp(km/1.609344/115),night?'#ffbf60':'#f9fcfa');
-   const lamps=[['↔',data.signal,'#ffb23a'],['',light,'#68baff'],['N',gear==='N','#79f35a'],['STAND',data.stand,'#ffab3f']];
+   const lamps=[[arrow,data.signal,'#ffb23a'],['',light,'#68baff'],['N',gear==='N','#79f35a'],['STAND',data.stand,'#ffab3f']];
    lamps.forEach(([title,on,tone],n)=>lamp(370+n*80,62,76,58,title,on,tone));
    const beam=light?'#112c37':'#aab1b4';
    g.strokeStyle=beam;g.lineWidth=3;g.beginPath();g.arc(490,91,15,-PI/2,PI/2);g.closePath();g.stroke();
@@ -177,11 +185,12 @@ function dialFace(d,data){
   }else{
    fill('#222426',0,0,720,360);
    fill('#626765',99,55,520,236);fill(lcd,108,64,502,218);
-   digits(km,380,164,143);text('km/h',453,112,22,ink);
+   digits(km,380,164,143);text('km/h',513,112,22,ink);
    text('TR1',458,169,24,ink);
    text(odo,592,223,54,ink,'right',178,'Consolas',600);
    line('#444b41',2,413,137,594,137);
-   for(let n=0;n<4;n++)circle([data.signal,light,cut,gear==='N'][n]?['#ffae25','#66c1ff','#ff7141','#67ed91'][n]:'#494c47',211+100*n,43,8)
+   for(let n=0;n<3;n++)circle([light,cut,gear==='N'][n]?['#66c1ff','#ff7141','#67ed91'][n]:'#494c47',311+100*n,48,8);
+   indicator(426,106,24)
   }
   const aux=d.telemetry;
   aux.fillStyle='#0c1317';aux.fillRect(0,0,384,80);
@@ -196,20 +205,20 @@ function dialFace(d,data){
  }else if(i===2){
   fill(lcd,39,12,644,207);digits(km,325,116,144);text('KM/H',394,157,27);
   line(ink,446,35,446,195);text(odo,556,98,67,ink,'center',186,'Consolas');text('TR1   KM',563,169,22);
-  aux(40,224,641,133)
+  indicator(397,63,27);aux(40,224,641,133)
  }else if(i===3){
-  neutral(38,70);led(38,123,'D',light,'#67c7fc');led(38,176,'↔',false,'');
+  neutral(38,70);led(38,123,'D',light,'#67c7fc');indicator(38,176);
   fill(lcd,79,8,630,233);digits(km,427,117,153);
   text('km/h',488,190,27);text(clock,592,68,49,ink,'center',180,'Consolas');
   text(odo,600,146,50,ink);text('TRIP  A',606,201,23);aux(81,247,626,108)
  }else if(i===4){
   poly(lcd,78,15,619,15,686,94,637,238,116,238,52,173);
-  neutral(29,110);led(684,45,'D',light,'#6cbdff');
+  indicator(659,197,21);neutral(29,110);led(684,45,'D',light,'#6cbdff');
   digits(km,552,115,128);text('km/h',616,181,25);text(clock,206,75,43);
   for(let j=0;j<5;j++)fill(ink,124+16*j,129+j*16,21,11);
   text(odo+' km',295,201,27);aux(87,244,555,112)
  }else if(i===5){
-  fill('#151b20',0,0,720,360);text('ENDURO',580,35,31,'#d8dada');
+  fill('#151b20',0,0,720,360);indicator(367,36,29);text('ENDURO',580,35,31,'#d8dada');
   text('TRIP   '+odo+' km',165,35,27,'#dfe6ea');
   // BMW 的轉速帶沿左側彎起，最後向右延伸至紅區。
   function path(t){let r=min(t/.382,1)*PI*.5;return [205-116*cos(r)+max(t-.382,0)*608,237-118*sin(r)]}
@@ -224,11 +233,11 @@ function dialFace(d,data){
   poly(lcd,25,87,101,19,608,19,687,83,646,214,64,214);digits(km,371,115,128);
   text('km/h',439,175,29);text(odo,557,82,52);
   for(let j=0;j<7;j++)fill(ink,473+j*21,171-j*5,16,21+j*5);
-  neutral(606,237);led(556,237,'D',light,'#72caff');aux(72,252,575,106)
+  indicator(490,233,19);neutral(606,237);led(556,237,'D',light,'#72caff');aux(72,252,575,106)
  }else if(i===7){
   fill(charcoal,300,30,415,222);dial(180,178,166,140,km,'round','km/h');
   text(km,179,243,49,ice,'center',125,'Consolas');
-  led(412,96,'↔',false,'');neutral(504,96);led(594,96,'D',light,'#67bafa');aux(364,144,351,139)
+  indicator(412,96);neutral(504,96);led(594,96,'D',light,'#67bafa');aux(364,144,351,139)
  }else if(i===8){
   fill('#282828',4,4,370,348);dial(188,179,164,160,km,'xr','km/h');
   fill('#0c1218',97,238,182,41);text(km,184,257,43,ice,'center',120,'Consolas');
@@ -236,7 +245,7 @@ function dialFace(d,data){
   aux(389,102,326,183);text('HONDA',556,324,23,'#e1ded9')
  }else if(i===9){
   poly(charcoal,0,56,343,0,716,77,705,354,278,354,183,197,0,199);
-  neutral(153,132);led(85,132,'D',light,'#70cdfb');text('YAMAHA',385,36,22,ice);
+  indicator(218,132);neutral(153,132);led(85,132,'D',light,'#70cdfb');text('YAMAHA',385,36,22,ice);
   fill(lcd,266,65,414,211);digits(km,527,152,116);text('km/h',570,205,24);text(odo,448,247,36);
   text(clock,605,107,26);aux(231,267,461,91)
  }else if(i===10){
@@ -246,10 +255,10 @@ function dialFace(d,data){
    for(let n=0;n<17;n++)for(let k=0;k<12;k++)if((n+k)%2)fill('#414549',x-169+20*n,10+20*k,20,20);
    dial(x,214,124,j?12:160,j?rpm/1000:km,'vr',j?'×1000 r/min':'km/h',j?9:Infinity)
   }
-  neutral(410,35);led(467,35,'D',light,'#64b5f9');aux(20,252,680,103,true)
+  indicator(530,35);neutral(410,35);led(467,35,'D',light,'#64b5f9');aux(20,252,680,103,true)
  }else{
   const col=night?'#121721':'#e9eef6',fg=night?'#f1f5fa':'#152442';fill(col,0,0,720,360);
-  fill(night?'#bb431e':'#ff7825',0,0,720,9);text('OFFROAD',125,61,31,fg);text('TRIP',121,137,24,fg);text(odo,125,189,41,fg);
+  fill(night?'#bb431e':'#ff7825',0,0,720,9);indicator(285,57,28);text('OFFROAD',125,61,31,fg);text('TRIP',121,137,24,fg);text(odo,125,189,41,fg);
   text(clock,122,279,35,fg);tachSweep(469,239,163,PI*.904,PI*.92,36,fg,night?'#47576a':'#a6afba',11);
   text(km,492,226,128,fg,'center',223);text('km/h',538,299,23,fg);text(gear,662,65,96,gear==='N'?'#00b355':fg);
   text(rpm+' rpm',391,333,38,fg)
@@ -709,7 +718,7 @@ function makeCockpit(m,i){
     label(unit,'×','#fff',0,.013,.036,.011,.013,0);
     label(unit,'●','#fff',0,-.013,.036,.008,.009,0)
    }else{
-    box(unit,0x34383b,0,.007,.031,.024,.026,.011);
+    box(unit,0x34383b,0,.014,.031,.024,.018,.011);
     box(unit,0x285887,0,.012,.037,.016,.01,.004)
    }
   }else if(i===14||i===13){
@@ -722,9 +731,7 @@ function makeCockpit(m,i){
     box(unit,0x33383b,-.004,.012,.03,.017,.021,.012);
     for(let k=-1;k<=1;k++)box(unit,0x505457,-.005,.011+.004*k,.037,.013,.001,.002);
     box(unit,i===14?0x336790:0x292a2b,-.004,.024,.028,.022,.005,.01);
-    box(unit,0x44464a,0,-.004,.033,.025,.009,.009);
-    label(unit,'HI','#eee',.014,.015,.032,.009,.008,0);
-    label(unit,'←  →','#fff',0,-.002,.039,.022,.007,0)
+    label(unit,'HI','#eee',.014,.015,.032,.009,.008,0)
    }
   }else if(short){
    box(unit,s>0?i===11||i===8?0x303337:0xe13325:i===1?0x245bdc:0xb5302b,0,.011,.03,.021,.02,.011);
@@ -739,13 +746,12 @@ function makeCockpit(m,i){
     axle(unit,dark,-.032,0,0,.034,.018);
     for(let k=0;k<18;k++)axle(unit,0x5e6267,-.033,.033*cos(k*TAU/18),.033*sin(k*TAU/18),.002,.017,6)
    }
-   for(let [u,v] of [[0,.021],[-.012,.008],[.012,.008],[0,-.005]]){
+   for(let [u,v] of [[0,.021],[-.012,.01],[.012,.01]]){
     box(unit,0x42494f,u,v,.031,.014,.011,.012);
     box(unit,0xc9ceca,u,v,.038,.005,.002,.002)
    }
   }else{
-   for(let j=0;j<2;j++)box(unit,0x43494e,0,.017-j*.017,.033,.026-j*.003,.012,.009);
-   for(let t of [-1,1])box(unit,white,.016*t,0,.031,.004,.002,.003)
+   box(unit,0x43494e,0,.017,.033,.026,.012,.009)
   }
   if(s<0){
    // 左手開關的下緣，按鈕沿外殼法線內縮，指腹接觸點轉為握把座標。
@@ -760,16 +766,27 @@ function makeCockpit(m,i){
    const normal=V(0,0,1).applyQuaternion(unit.quaternion).applyQuaternion(inv);
    const contact=cap.position.clone().applyQuaternion(unit.quaternion).add(unit.position)
     .sub(grip.position).applyQuaternion(inv).addScaledVector(normal,.017);
-   d.horn={cap,restZ:cap.position.z,normal,contact}
+   d.horn={cap,restZ:cap.position.z,normal,contact};
+   if(m.tail.kit.kind){
+    // 左右撥動、自動回中，再向內按壓取消。滑塊獨立於固定座。
+    box(unit,0x13171b,0,-.002,.031,.043,.015,.008);
+    for(let side of [-1,1])for(let a of [-1,1])
+     box(unit,0xe5ebe6,side*.017,-.002+a*.002,.0355,.006,.0016,.001,0,0,-side*a*.7);
+    const slider=group(unit,0,-.002,.039);
+    box(slider,0x596168,0,0,0,.021,.012,.01);
+    for(let n of [-1,0,1])box(slider,n?0x262d34:0xf3f4df,n*.005,0,.005,.002,.009,.002);
+    bake(slider);
+    const axis=V(1,0,0).applyQuaternion(unit.quaternion).applyQuaternion(inv);
+    const pad=slider.position.clone().applyQuaternion(unit.quaternion).add(unit.position)
+     .sub(grip.position).applyQuaternion(inv).addScaledVector(normal,.016).addScaledVector(axis,-.0145);
+    d.turn={slider,restZ:slider.position.z,axis,pad,reach:0}
+   }
   }
   bake(unit);
   if(tint)handGuard(p,s,i,X-.092,Y,Z-.035,tint);
   if(!short&&i<13){
    const u=group(p,s*(X-.145),Y+.018,Z-.017);u.rotation.order='YXZ';u.rotation.y=-s*.253;u.rotation.x=-.59;
-   if(s<0&&!(gs||adv)){
-    for(let a of [-1,1])box(u,0xf0edde,.004*a,.014,.013,.007,.002,.001,0,0,-a*.48);
-    box(u,0xc5d0cf,0,-.001,.013,.013,.002,.001)
-   }
+   if(s<0&&!(gs||adv))for(let a of [-1,1])box(u,0xf0edde,.004*a,.014,.013,.007,.002,.001,0,0,-a*.48);
    if(s>0)box(u,white,0,.009,.014,.003,.008,.002);
    bake(u)
   }

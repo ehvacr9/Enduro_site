@@ -30,6 +30,7 @@
   "data/voices",
   "data/horns",
   "horn",
+  "signals",
   "audio",
   "physics",
   "camera",

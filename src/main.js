@@ -141,7 +141,7 @@ window.addEventListener('keydown',e=>{
   e.preventDefault();if(e.repeat)return;
   if(!model.tail.kit.kind){tell('此車未配備方向燈',1);return}
   const dir=k==='Comma'?-1:1;
-  p.signal=p.signal===dir?0:dir;p.signalSince=performance.now();
+  p.signal=p.signal===dir?0:dir;p.signalAge=0;
   tell(p.signal===0?'方向燈已關閉':dir<0?'←  左方向燈':'右方向燈  →',.95);return
  }
  if(mode==='ride'&&atlasState.open&&!e.metaKey&&!e.ctrlKey&&!e.altKey){

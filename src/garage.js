@@ -121,8 +121,7 @@ function garageBike(i){
 let cockpitView=false,inspectZoom=1;
 const benchView=new T.PerspectiveCamera(40,1,.02,12);
 function inspectBars(){
- stopTour();
- cockpitView=!cockpitView;lastChoice=-1;spin=0;mouse=null;inspectZoom=1;
+ cockpitView=!cockpitView;lastChoice=-1;spin=0;mouse=null;
  $('cockpit').textContent=cockpitView?'看全車':'看座艙';
  $('cockpit').setAttribute('aria-pressed',String(cockpitView));
  $('menu').classList.toggle('inSeat',cockpitView);
@@ -130,9 +129,9 @@ function inspectBars(){
 }
 $('cockpit').onclick=inspectBars;
 function benchMeter(m,rpm=0,gear='N',km=0,gas=0,cut=false){
- const d=m.instruments;
- dialFace(d,{rpm,gear,km,distance:0,seconds:0,night:!!wx.night,light:beamOn,cut,stand:m.pedals.stand.body?.rotation.x>-.85,signal:m.tail.active||0});
- moveControls(m,0,cut?1:0,gas,1);
+ const d=m.instruments,showing=tour?.type==='lights';
+ dialFace(d,{rpm,gear,km,distance:0,seconds:0,night:!!wx.night,light:showing?m.headGlare.visible:beamOn,cut,stand:m.pedals.stand.body?.rotation.x>-.85,signal:m.tail.active||0});
+ moveControls(m,showing&&m.tail.level===2?1:0,cut?1:0,gas,1);
 }
 function showBars(W,H){
  const m=models[selected],rec=barLayout[selected],c=benchView;
@@ -156,9 +155,9 @@ function choose(i){
  const old=models[selected];if(old){resetHardware(old);old.root.removeFromParent()}
  selected=(i+bikes.length)%bikes.length;b=bikes[selected];labelHorn();const m=garageBike(selected);
  m.root.position.set(0,0,0);m.root.rotation.set(0,0,0);
- if(mirrorOwner===m.instruments)mirrorOwner=null;setGlass(m.instruments,false);benchMeter(m);inspectZoom=1;
+ if(mirrorOwner===m.instruments)mirrorOwner=null;setGlass(m.instruments,false);inspectZoom=1;
  $('wash').hidden=coats[selected]<.01;
- resetHardware(m);pose(m,0,0,0,0,0,0,0);
+ resetHardware(m);pose(m,0,0,0,0,0,0,0);benchMeter(m);
  garage.add(m.root);
  for(let [j,btn]of Array.from($('list').children).entries()){btn.classList.toggle('selected',j===selected);btn.setAttribute('aria-pressed',selected===j)}
  $('category').textContent=b.tag;$('counter').innerHTML=pad(selected+1)+' <span style="opacity:.48">/ '+bikes.length+'</span>';
