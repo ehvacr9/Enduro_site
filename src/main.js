@@ -51,7 +51,7 @@ function readSteering(at){
   if(e.down)keys[e.code]=true;else delete keys[e.code]
  }
 }
-function clearKeys(){stopHorn();heldAt.clear();steeringEvents.length=0;for(let k in keys)delete keys[k]}
+function clearKeys(){p.signalKey=null;stopHorn();heldAt.clear();steeringEvents.length=0;for(let k in keys)delete keys[k]}
 // 從起跑到完騎使用同一份設定，包含尚未催油、暫停與救援期間。
 let runConfig=null;
 let countNumber=0,nextBeat=0;
@@ -141,7 +141,7 @@ window.addEventListener('keydown',e=>{
   e.preventDefault();if(e.repeat)return;
   if(!model.tail.kit.kind){tell('此車未配備方向燈',1);return}
   const dir=k==='Comma'?-1:1;
-  p.signal=p.signal===dir?0:dir;p.signalAge=0;
+  selectSignal(dir,k);
   tell(p.signal===0?'方向燈已關閉':dir<0?'←  左方向燈':'右方向燈  →',.95);return
  }
  if(mode==='ride'&&atlasState.open&&!e.metaKey&&!e.ctrlKey&&!e.altKey){
@@ -192,6 +192,7 @@ window.addEventListener('keydown',e=>{
  }
 });
 window.addEventListener('keyup',e=>{
+ if(p.signalKey===e.code)p.signalKey=null;
  if(hornInputs.has(e.code))stopHorn(e.code);
  if(mode==='ride'&&steeringKeys.has(e.code))recordSteering(e,false);
  else delete keys[e.code]

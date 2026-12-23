@@ -11,6 +11,39 @@ assert.ok(powerLines.length && towerXY.length);
 assert.equal(topo.cm.length,topo.n*topo.m);
 assert.equal(groups.length,bikes.length);
 const codes=bikes.map(b=>b.code);
+const {signalSpecs,signalVoices,signalSample,comfortCancel}=runInNewContext(
+ ['math','data/signals','signals'].map(read).join('\n')+'\n;({signalSpecs,signalVoices,signalSample,comfortCancel})'
+);
+const equipped=[...codes].filter(code=>!['YZ','YZ125','XR'].includes(code));
+assert.deepEqual(Object.keys(signalSpecs).sort(),equipped.sort());
+for(const code of equipped){
+ const s=signalSpecs[code];
+ assert.ok(signalVoices[s.sound]&&s.operation&&s.basis&&s.refs.length&&s.videos.length,code);
+ assert.ok(s.y<0&&!!s.stroke!==!!s.tilt,code);
+ for(const [,url] of s.refs)assert.equal(new URL(url).protocol,'https:');
+ for(const [,url] of s.videos)assert.match(url,/^https:\/\/www\.youtube\.com\/watch\?v=[\w-]{11}(&t=\d+s)?$/);
+}
+assert.equal(signalSpecs.EXC.sound,signalSpecs.EC300.sound);
+assert.equal(signalSpecs.GS.layout,'comfort');
+assert.equal(signalVoices[signalSpecs.GS.sound].pulse,0);
+for(const [name,voice] of Object.entries(signalVoices)){
+ for(const sampleRate of [44100,48000]){
+  const ctx={sampleRate,createBuffer:(c,n)=>{const data=new Float32Array(n);return {getChannelData:()=>data}}};
+  const samples=event=>signalSample(ctx,voice,event).getChannelData(0);
+  const select=samples('select'),cancel=samples('cancel');
+  assert.notDeepEqual(select,cancel);
+  for(const a of [select,cancel,...(voice.pulse?[samples('on'),samples('off')]:[])]){
+   const peak=Math.max(...a.map(Math.abs));
+   assert.ok(peak>.08&&peak<.65&&a[0]===0&&Math.abs(a.at(-1))<.0001,name)
+  }
+ }
+}
+assert.ok(!comfortCancel(29,49,15,8,false)&&comfortCancel(29,50,0,8,false));
+assert.ok(!comfortCancel(65,99,0,5,false)&&comfortCancel(65,100,0,5,false));
+assert.ok(comfortCancel(65,45,10,5,false)&&!comfortCancel(65,45,10,5,true));
+assert.ok(!comfortCancel(101,90,0,3,false)&&comfortCancel(101,95,0,3.16,false));
+assert.ok(!comfortCancel(101,95,0,3.16,true)&&comfortCancel(101,150,0,5,true));
+console.log('Verified 13 switch profiles, synthetic clicks and GS short/long press thresholds');
 assert.equal(new Set(codes).size,bikes.length);
 assert.deepEqual([...codes].sort(),Object.keys(voices).sort());
 assert.deepEqual([...codes].sort(),Array.from(calibrations,b=>b.code).sort());

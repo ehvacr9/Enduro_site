@@ -7,8 +7,8 @@ function trackSignals(){
  const play=AudioBufferSourceNode.prototype.start,draw=updateBeam;
  window.clicks=[];window.samples=[];
  AudioBufferSourceNode.prototype.start=function(...args){
-  const sound=relaySounds.indexOf(this.buffer);
-  if(sound>=0)clicks.push(sound);
+  const sound=[...signalSamples].find(([,buffer])=>buffer===this.buffer)?.[0];
+  if(sound)clicks.push(sound);
   return play.apply(this,args)
  };
  updateBeam=()=>{
@@ -24,6 +24,7 @@ function trackSignals(){
   }
   samples.push(frame)
  };
+ window.simulateDistance=metres=>{p.signalOrigin=trip.metres-metres};
  window.getSignal=()=>({age:p.signalAge,dir:model.tail.active,count:clicks.length,muted})
 }
 
@@ -47,8 +48,8 @@ function trackSignals(){
   const key=page.keyboard;
   await start();
   await key.down(',');await key.down(',');await key.up(',');
-  await page.waitForFunction(()=>clicks.length>=3);
-  assert.deepEqual(await page.evaluate(()=>clicks.slice(0,3)),[1,0,1]);
+  await page.waitForFunction(()=>clicks.length>=4);
+  assert.deepEqual(await page.evaluate(()=>clicks.slice(0,4)),['honda/select','honda/on','honda/off','honda/on']);
   await key.press('Escape');await page.waitForSelector('#pauseHome');
   const pause=await state();
   await page.waitForTimeout(430);assert.deepEqual(await state(),pause);
@@ -74,6 +75,18 @@ function trackSignals(){
   await key.press('r');
   await page.waitForFunction(()=>getSignal().age===Infinity);
   assert.equal((await state()).dir,0,'rescue should turn off the lamps');
+  await key.press('Escape');await page.click('#pauseHome');
+  await page.locator('#list button').nth(5).click();await start();
+  await key.down(',');await page.waitForFunction(()=>getSignal().age>.7);
+  assert.ok((await page.evaluate(()=>samples.at(-1).lever))<-.006);
+  await key.up(',');await page.waitForFunction(()=>samples.at(-1).lever===0);
+  await key.press(',');await page.waitForFunction(()=>getSignal().age===Infinity);
+  assert.deepEqual(await page.evaluate(()=>clicks),['bmw/select','bmw/cancel']);
+  await key.press('.');await page.waitForFunction(()=>getSignal().dir===1);
+  await page.evaluate(()=>simulateDistance(51));
+  await page.waitForFunction(()=>getSignal().age===Infinity);
+  assert.equal((await state()).dir,0);
+  assert.deepEqual(await page.evaluate(()=>clicks),['bmw/select','bmw/cancel','bmw/select']);
   await key.press('Escape');await page.click('#pauseHome');
   await page.locator('#list button').nth(1).click();await start();
   await key.press('.');await page.waitForFunction(()=>samples.length>4);

@@ -632,6 +632,61 @@ function handGuard(p,s,i,x,y,z,tint){
  if(adv)bendPipe(p,0x26292b,[[s*(x+.093),y,z+.038],[s*(x+.111),y,z+.028],[s*(x+.108),y-.012,z-.055],[s*(x+.052),y-.014,z-.1]],.012,9);
  bake(q)
 }
+// 撥桿和喇叭各自保留局部座標。將指腹接觸點轉回握把座標，左右轉向時也能對準。
+function leftSwitches(d,unit,grip,spec){
+ const layout=spec?.layout,kit=layout==='kit',low=kit||layout==='low';
+ const inv=grip.quaternion.clone().invert();
+ const local=v=>v.applyQuaternion(unit.quaternion).applyQuaternion(inv);
+ const normal=local(V(0,0,1)),axis=local(V(1,0,0));
+ const touch=(key,depth)=>key.position.clone().applyQuaternion(unit.quaternion).add(unit.position)
+  .sub(grip.position).applyQuaternion(inv).addScaledVector(normal,depth);
+ const y=low?0:-.019,x=low||layout==='comfort'?-.005:0;
+ box(unit,0x101418,x,y,.029,.028,.017,.006);
+ const cap=group(unit,x,y,.036);
+ const color=kit?0x24529f:layout==='low'?0x9da5a9:!spec||d.i===14?0xeaa128:0x2e3338;
+ const mark=color===0x2e3338||kit?0xf2f4ed:0x262421;
+ box(cap,color,0,0,0,kit?.018:.025,.014,.009);
+ box(cap,mark,-.003,0,.0046,.009,.004,.001);
+ for(let t of [-1,1])box(cap,mark,.003,t*.0026,.0046,.008,.0016,.001,0,0,t*.49);
+ box(cap,mark,.006,0,.0046,.0015,.009,.001);
+ bake(cap);
+ d.horn={cap,restZ:cap.position.z,normal,contact:touch(cap,.017)};
+ if(!spec)return;
+ const sy=spec.y*.001,classic=layout==='classic',gs=layout==='comfort';
+ const offset=kit?-.007:0;
+ if(kit)box(unit,0x34383d,offset,sy,.015,.039,.021,.032);
+ if(layout==='hazard'){
+  box(unit,0x973437,.017,.016,.032,.011,.012,.008);
+  label(unit,'△','#fff',.017,.016,.0365,.008,.007,0)
+ }
+ box(unit,0x13171b,offset,sy,.031,kit?.04:.043,.015,.008);
+ const slider=group(unit,offset,sy,.039);
+ if(classic){
+  label(unit,'L','#f6f3df',-.016,sy+.004,.036,.005,.005,0);
+  label(unit,'R','#f6f3df',.016,sy+.004,.036,.005,.005,0)
+ }else if(!gs){
+  for(let side of [-1,1])for(let a of [-1,1])
+   box(unit,0xe5ebe6,offset+side*(kit?.016:.017),sy+a*.002,.0355,.006,.0016,.001,0,0,-side*a*.7)
+ }
+ const shade=classic?0xb8b19f:kit?0x858990:layout==='low'||d.i===4?0x25292f:0x484e53;
+ box(slider,shade,0,0,0,gs?.026:classic?.016:.021,.012,.01);
+ if(gs){
+  for(let side of [-1,1]){
+   box(slider,0xf2f4e9,side*.005,.002,.0055,.007,.0013,.001);
+   for(let a of [-1,1])box(slider,0xf2f4e9,side*.008,.002+a*.0014,.0055,.0045,.0012,.001,0,0,-side*a*.72)
+  }
+  label(slider,'OFF','#f2f4e9',0,-.003,.0055,.008,.003,0)
+ }else if(kit){
+  for(let side of [-1,1])box(slider,0x555b61,side*.008,0,.005,.003,.012,.004)
+ }else if(d.i===4){
+  box(slider,0x181b20,0,-.001,.005,.013,.012,.004);
+  label(slider,'OFF','#fbfbf1',0,.003,.0075,.009,.004,0)
+ }else{
+  for(let n of [-1,0,1])box(slider,n?0x262d34:classic?0x635e52:0xf3f4df,n*.005,0,.005,.002,.009,.002)
+ }
+ bake(slider);
+ d.turn={spec,slider,restZ:slider.position.z,axis,origin:touch(slider,0),normal,reach:0}
+}
 function makeCockpit(m,i){
  const p=m.barSet,rec=barLayout[i],[width,height,pull,color,style,mh,tint]=rec;
  const X=width*.001,Y=height*.001,Z=pull*.001,mid=Y-(i===1||i===11?.031:.048),stem=Z-(i===13||i===14?.042:.067);
@@ -711,16 +766,14 @@ function makeCockpit(m,i){
   // 開關總成：熄火開關、方向開關、地圖按鍵、GS 多功能滾輪
   const unit=group(p,s*(X-.145),Y,Z-.039);unit.rotation.y=-s*.253;unit.rotation.x=-.59;
   box(unit,0x202328,0,0,0,short?.029:.049,.056,.054);
-  if(i===15){
-   if(s>0){
-    box(unit,0xa6101a,0,.013,.031,.023,.023,.009);
-    box(unit,0x33865a,0,-.013,.031,.023,.021,.009);
-    label(unit,'×','#fff',0,.013,.036,.011,.013,0);
-    label(unit,'●','#fff',0,-.013,.036,.008,.009,0)
-   }else{
-    box(unit,0x34383b,0,.014,.031,.024,.018,.011);
-    box(unit,0x285887,0,.012,.037,.016,.01,.004)
-   }
+  if(s<0&&ex){
+   axle(unit,0x92989a,0,.019,.031,.009,.022,10);
+   box(unit,0x20252a,.015,.012,.026,.015,.029,.013)
+  }else if(i===15){
+   box(unit,0xa6101a,0,.013,.031,.023,.023,.009);
+   box(unit,0x33865a,0,-.013,.031,.023,.021,.009);
+   label(unit,'×','#fff',0,.013,.036,.011,.013,0);
+   label(unit,'●','#fff',0,-.013,.036,.008,.009,0)
   }else if(i===14||i===13){
    if(s>0){
     box(unit,0xc92016,0,.017,.03,.027,.015,.01,-.3);
@@ -748,40 +801,16 @@ function makeCockpit(m,i){
    }
    for(let [u,v] of [[0,.021],[-.012,.01],[.012,.01]]){
     box(unit,0x42494f,u,v,.031,.014,.011,.012);
-    box(unit,0xc9ceca,u,v,.038,.005,.002,.002)
+    if(gs&&u<0)label(unit,'MENU','#f2f4e9',u,v,.0375,.012,.004,0);
+    else box(unit,0xc9ceca,u,v,.038,.005,.002,.002)
    }
   }else{
-   box(unit,0x43494e,0,.017,.033,.026,.012,.009)
+   if(i===4){
+    box(unit,0x14181a,-.007,.016,.033,.017,.019,.01);
+    for(let n of [-1,0,1])box(unit,0x6a6e72,-.007+n*.004,.011,.039,.002,.002,.002)
+   }else box(unit,0x43494e,i===9?-.006:0,.017,.033,.026,.012,.009)
   }
-  if(s<0){
-   // 左手開關的下緣，按鈕沿外殼法線內縮，指腹接觸點轉為握把座標。
-   box(unit,0x101418,0,-.018,.029,.028,.018,.006);
-   const cap=group(unit,0,-.018,.036);
-   box(cap,0xeaa128,0,0,0,.025,.014,.009);
-   box(cap,0x262421,-.003,0,.0046,.009,.004,.001);
-   for(let t of [-1,1])box(cap,0x262421,.003,t*.0026,.0046,.008,.0016,.001,0,0,t*.49);
-   box(cap,0x262421,.006,0,.0046,.0015,.009,.001);
-   bake(cap);
-   const inv=grip.quaternion.clone().invert();
-   const normal=V(0,0,1).applyQuaternion(unit.quaternion).applyQuaternion(inv);
-   const contact=cap.position.clone().applyQuaternion(unit.quaternion).add(unit.position)
-    .sub(grip.position).applyQuaternion(inv).addScaledVector(normal,.017);
-   d.horn={cap,restZ:cap.position.z,normal,contact};
-   if(m.tail.kit.kind){
-    // 左右撥動、自動回中，再向內按壓取消。滑塊獨立於固定座。
-    box(unit,0x13171b,0,-.002,.031,.043,.015,.008);
-    for(let side of [-1,1])for(let a of [-1,1])
-     box(unit,0xe5ebe6,side*.017,-.002+a*.002,.0355,.006,.0016,.001,0,0,-side*a*.7);
-    const slider=group(unit,0,-.002,.039);
-    box(slider,0x596168,0,0,0,.021,.012,.01);
-    for(let n of [-1,0,1])box(slider,n?0x262d34:0xf3f4df,n*.005,0,.005,.002,.009,.002);
-    bake(slider);
-    const axis=V(1,0,0).applyQuaternion(unit.quaternion).applyQuaternion(inv);
-    const pad=slider.position.clone().applyQuaternion(unit.quaternion).add(unit.position)
-     .sub(grip.position).applyQuaternion(inv).addScaledVector(normal,.016).addScaledVector(axis,-.0145);
-    d.turn={slider,restZ:slider.position.z,axis,pad,reach:0}
-   }
-  }
+  if(s<0)leftSwitches(d,unit,grip,signalSpecs[bikes[i].code]);
   bake(unit);
   if(tint)handGuard(p,s,i,X-.092,Y,Z-.035,tint);
   if(!short&&i<13){

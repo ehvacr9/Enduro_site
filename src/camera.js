@@ -105,9 +105,8 @@ function dashboard(m,h){
    // 同一隻拇指，鳴笛優先。鬆開後再回到方向開關或握把。
    if(hornPhase||hornTap||hornInputs.size)animateHorn(horn,h);
    else if(turn?.reach){
-    const pos=turn.slider.position;
     horn.phase=null;
-    poseThumb(horn,turn.pad.clone().addScaledVector(turn.axis,pos.x),turn.reach,turn.restZ-pos.z)
+    poseThumb(horn,switchContact(turn),turn.reach,0)
    }else poseHorn(horn,0)
   }
   coverLever(m,a)

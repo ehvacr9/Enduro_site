@@ -1,10 +1,12 @@
-# 光華坑林道 · Guanghua Enduro 0.0.17
+# 光華坑林道 · Guanghua Enduro 0.0.18
 
 [16 款車的喇叭考證與原廠零件圖](docs/horns.md) · [比較七款車的合成喇叭聲](https://ehvacr9.github.io/Enduro_site/horns.html)
 
 [開始騎乘](https://ehvacr9.github.io/Enduro_site/) · [官方操作指南](docs/guide.md) · [開發與部署指南](docs/maintenance.md)
 
 在瀏覽器中選擇 16 款越野與多用途機車，在車庫試聽換檔聲浪、看避震和燈號，或先飛到路線上空看地形，再進入林道騎乘。
+
+**0.0.18**　[13 款車的方向燈考證與 YouTube 片段](docs/signals.md)。按 V 查看左把手的撥桿或翹板。車庫與騎乘共用開關動畫及合成聲，R 1250 GS 加入舒適方向燈自動取消。
 
 **0.0.17**　「看避震」與「看燈號」保留座艙視角和縮放，播放中按 V 可切換全車與座艙。13 款配有方向燈的車加入撥桿動作、儀表箭頭和同步的開關聲，騎乘時也能看到左手拇指操作。
 

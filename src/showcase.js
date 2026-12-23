@@ -122,7 +122,9 @@ function advanceTour(dt){
   return true
  }
  const head=step.part==='head',dir=step.dir||0;
- const moved=driveSignal(m,dir,dir?tour.time:Infinity);
+ // 第三次熄燈時，示範按入或撥回中央。沒有獨立計時器，暫停時手把也停住。
+ const cancelAt=5*signalHalfPeriod;
+ const moved=dir&&tour.time>=cancelAt?driveSignal(m,0,tour.time-cancelAt):driveSignal(m,dir,dir?tour.time:Infinity);
  const on=dir?!!m.tail.active:tour.time>.32&&tour.time<step.duration-.23;
  if(tour.lastLamp===step&&tour.lampOn===on)return moved;
  tour.lastLamp=step;tour.lampOn=on;

@@ -53,6 +53,17 @@ const barSources=[
  ["美規黑色橫桿、白色護弓、多角後照鏡與弧形煞車管。左錶外圈英里、內圈公里。右列依序為方向、頭燈、空檔及側柱燈。採同代原廠配置。","https://powersports.honda.com/motorcycle/dual-sport/-/media/products/family/xr650l/gallery/extended/xr650l/2024/2024-xr650l-gallery-01-2400xauto.jpg","k9S9DeQ6fdc&t=797s"],
  ["銀色 Neken 車把、紅色護墊、雙油門線與小型液晶錶。依原廠照片採無鏡、無護弓配置。液晶錶顯示車速和本趟里程，參考同代 2024 年式試騎。","https://cdpcdn.dx1app.com/products/USA/GG/2025/MC/OR/EC_300/50/RED/2000000015.jpg","H-KKUQGTwqY&t=164s"]
 ];
+function signalPanel(bike){
+ const s=signalSpecs[bike.code];
+ const title='<details id="signalDetail"><summary>方向燈開關與聲音</summary>';
+ if(!s)return title+'<p>此車的遊戲配置未裝方向燈。</p></details>';
+ const links=items=>items.map(([label,url])=>'<a href="'+url.replaceAll('&','&amp;')+'" target="_blank" rel="noopener noreferrer">'+label+' ↗</a>').join('');
+ return title+'<p><strong>'+s.market+'</strong>　'+s.operation+'</p><p>'+s.basis+'</p>'+
+  '<div class="testLinks">'+links(s.refs)+'</div>'+
+  '<p>騎乘按 , 或 . 選邊，同鍵取消。車庫按「看座艙」再播放「看燈號」查看撥桿。</p>'+
+  '<small>'+signalVoices[s.sound].note+' 開關與閃燈聲均為遊戲合成，未量測原廠音量與音高。影片含其他年式或改裝車。</small>'+
+  '<div class="testLinks">'+links(s.videos.map(([label,url])=>['▶ '+label,url]))+'</div></details>'
+}
 function barsPanel(id){
  const [words,details,ride]=barSources[id];
  return '<details id="barDetail"><summary>騎士視角與儀表參考</summary><p>'+words+'</p><div class="testLinks"><a target="_blank" rel="noopener noreferrer" href="'+details.replaceAll('&','&amp;')+'">車款參考資料 ↗</a><a target="_blank" rel="noopener noreferrer" href="https://www.youtube.com/watch?v='+ride.replaceAll('&','&amp;')+'">騎乘影片 ↗</a></div><small>車庫按 V 預覽，滾輪可縮放。影片中的改裝及年式可能不同。'+(id>=13?'車把上的獨立數字條為遊戲輔助顯示，里程從每趟起點累計。':'遊戲另補齊時速、轉速與檔位。')+'試聽時顯示模擬滾輪速度。</small></details>'
@@ -115,14 +126,14 @@ function specSheet(){
  '<span>'+pad(selected+1)+' / '+bikes.length+'　'+b.edition+'</span><button id="reportNext" aria-label="查看下一款">'+icon('right')+'</button></div>'+
  '<div class="measure">'+cols.map(([k,v])=>'<div>'+k+'<strong>'+v+'</strong></div>').join('')+'</div>'+
  '<div class="chartKey"><strong>扭力</strong><strong>功率</strong><span>升檔參考　'+b.shiftAt.toLocaleString('en-US')+' rpm</span></div>'+
- engineChart(b)+(curveNote?'<div class="calibration">'+curveNote+'</div>':'')+gearingPanel(b)+aftPanel(selected)+mountPanel(selected)+wheelPanel(selected)+voicePanel(b)+barsPanel(selected)+trimPanel(selected)+'<details id="machineDetail"><summary>引擎輸出與試騎資料</summary><div class="referencePeak">'+b.output+'</div><p>'+b.notes+'</p>'+
+ engineChart(b)+(curveNote?'<div class="calibration">'+curveNote+'</div>':'')+gearingPanel(b)+aftPanel(selected)+signalPanel(b)+mountPanel(selected)+wheelPanel(selected)+voicePanel(b)+barsPanel(selected)+trimPanel(selected)+'<details id="machineDetail"><summary>引擎輸出與試騎資料</summary><div class="referencePeak">'+b.output+'</div><p>'+b.notes+'</p>'+
  '<div class="testLinks">'+b.refs.map((u,i)=>'<a href="'+(i===2&&cue?u+'&t='+cue[0]+'s':u).replaceAll('&','&amp;')+'" target="_blank" rel="noopener noreferrer">'+names[i]+(i===2&&cue?' · '+cue[1]:'')+' ↗</a>').join('')+'</div>'+
  '<small>曲線依峰值與試騎資料推算，兩條線各自以峰值為 100%。車庫量表除重量外皆為遊戲評分。預設騎士 75 kg，檔速、舵角和阻尼依林道玩法調整。測功位置及參考車年式可能不同。</small></details></section>';
  showBox(b.make+' '+b.name,txt,'返回車庫',hideBox);wireVoicePanel();
  $('reportPrev').onclick=()=>reportBike(-1);$('reportNext').onclick=()=>reportBike(1)
 }
 function reportBike(direction){
- const expanded=['gearDetail','mountDetail','dampingDetail'].filter(id=>$(id).open);
+ const expanded=['gearDetail','mountDetail','dampingDetail','signalDetail'].filter(id=>$(id).open);
  const dialog=document.querySelector('#modal .dialog'),scroll=dialog.scrollTop;
  choose(selected+direction);specSheet();
  for(const id of expanded)$(id).open=true;

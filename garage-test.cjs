@@ -8,8 +8,9 @@ function garageChecks(){
  window.clicks=[];
  const start=AudioBufferSourceNode.prototype.start;
  AudioBufferSourceNode.prototype.start=function(...args){
-  const kind=relaySounds.indexOf(this.buffer);
-  if(kind>=0){
+  const id=[...signalSamples].find(([,buffer])=>buffer===this.buffer)?.[0];
+  if(id){
+   const kind=id.split('/')[1];
    const data=this.buffer.getChannelData(0);
    const event={kind,dir:models[selected].tail.active,peak:Math.max(...data),ended:false};
    this.addEventListener('ended',()=>event.ended=true);
@@ -82,6 +83,13 @@ function garageChecks(){
     stopTour();check(m.frame.position.y===0&&m.frame.rotation.x===0,'rest pose');
     startTour('lights');
     const count=[1,11].includes(i)?1:i===8?3:5;
+    const controls=signalPanel(b);
+    check(!!signalSpecs[b.code]===(count===5),'profile equipment');
+    if(count===5){
+     const spec=signalSpecs[b.code];
+     check(controls.includes(spec.operation)&&controls.includes(signalVoices[spec.sound].note),'switch guide');
+     check([...spec.refs,...spec.videos].every(([,url])=>controls.includes(url.replaceAll('&','&amp;'))),'signal links')
+    }
     check(tour.steps.length===count&&!!m.instruments.turn===(count===5),'equipment');
     for(let k=0;k<count;k++){
      checkView();
@@ -98,13 +106,26 @@ function garageChecks(){
       check(m.tail.housings.filter(o=>o.glow.visible&&o.s===sign).length===2,'paired signals');
       const {turn,horn,tex}=m.instruments;
       const version=tex.version;
-      check(advanceTour(.17)&&turn.slider.position.x*sign>.008,'switch direction');
+      const {spec,slider}=turn;
+      const travel=(spec.tilt||spec.stroke*.001)*sign;
+      const displacement=()=>spec.tilt?slider.rotation.y:slider.position.x;
+      check(Math.abs(slider.position.y-spec.y*.001)<1e-6,'mount height');
+      check((slider.position.y<horn.cap.position.y)===['CRF','150','EXC','EC300'].includes(b.code),'switch order');
+      check(advanceTour(.17)&&Math.abs(displacement()-travel)<1e-6,'switch direction');
       check(tex.version===version,'switch alone should not redraw meter');
-      const target=turn.pad.clone().addScaledVector(turn.axis,turn.slider.position.x);
+      const target=switchContact(turn);
       check(target.distanceTo(horn.base.position)<horn.a+horn.b,'thumb reach');
+      poseThumb(horn,target,turn.reach,0);
+      const tip=V(0,horn.b,0).applyQuaternion(horn.tip.quaternion).add(horn.tip.position);
+      check(tip.distanceTo(target)<1e-6,'contact at full stroke');
+      horn.phase=null;poseHorn(horn,0);
       advanceTour(.23);check(!m.tail.active&&tex.version>version,'blink off');
-      check(turn.slider.position.x===0,'switch return');
-      advanceTour(.35);check(m.tail.active===sign&&turn.slider.position.x===0,'blink without repeated switch')
+      const held=spec.latched?travel:0;
+      check(Math.abs(displacement()-held)<1e-6,'switch rest');
+      advanceTour(.35);check(m.tail.active===sign&&Math.abs(displacement()-held)<1e-6,'blink without repeated switch');
+      advanceTour(1.16);
+      check(!m.tail.active&&displacement()===0,'cancel to centre');
+      check((slider.position.z<turn.restZ)===!spec.latched,'push vs slide cancel')
      }
      advance()
     }
@@ -155,10 +176,11 @@ function garageChecks(){
    assert.deepEqual((await state()).view.slice(0,3),turned.slice(0,3));
    assert.ok(await page.isHidden('#spin span'))
   }
-  await page.waitForFunction(()=>clicks.length>=12&&clicks.every(x=>x.ended));
+  await page.waitForFunction(()=>clicks.length>=16&&clicks.every(x=>x.ended));
   const events=await page.evaluate(()=>clicks);
-  assert.deepEqual(events.map(x=>x.kind),[1,0,1,0,1,0,1,0,1,0,1,0]);
-  assert.deepEqual(events.map(x=>x.dir),[-1,0,-1,0,-1,0,1,0,1,0,1,0]);
+  const side=['select','on','off','on','off','on','cancel','off'];
+  assert.deepEqual(events.map(x=>x.kind),side.concat(side));
+  assert.deepEqual(events.map(x=>x.dir),[-1,-1,0,-1,0,-1,0,0,1,1,0,1,0,1,0,0]);
   assert.ok(events.every(x=>x.peak>.1&&x.peak<1));
   await page.keyboard.press('ArrowRight');
   await page.waitForFunction(()=>previewState().selected===1);
@@ -199,7 +221,11 @@ function garageChecks(){
   }
   await page.waitForFunction(()=>previewState().preview<0);
   assert.equal((await state()).angle,0);
-  await page.click('#dynoButton');await page.click('#mountDetail > summary');
+  await page.click('#dynoButton');await page.click('#signalDetail > summary');
+  assert.match(await page.innerText('#signalDetail'),/38301-KYJ-641/);
+  await page.click('#reportNext');assert.match(await page.innerText('#signalDetail'),/未裝方向燈/);
+  await page.click('#reportPrev');await page.click('#signalDetail > summary');
+  await page.click('#mountDetail > summary');
   assert.ok(await page.isVisible('.suspensionPair'));
   assert.match(await page.innerText('.suspensionPair'),/Showa Pro-Link/);
   await page.click('#dampingDetail summary');
