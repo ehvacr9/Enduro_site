@@ -34,7 +34,7 @@ const voices={
   labels:["2018 YSP 試乘車","道路試騎","1,400，參照同系 XT250","低轉平順、進氣變化緩和，與 Tricker 相比，補油和退回怠速都更從容。"]},
  "VR":{kind:'single',bass:102,mid:256,edge:732,tail:13.9,pressure:0.927,rasp:0.17,air:0.205,unstable:0.069,ms:4.69,echo:0.21,valves:0.315,box:339,pop:0.24,trim:1.095,lp:1790,band:0.68,snap:0.21,hit:0.179,
   film:'1Fj-TWhNt9Y',second:'',manual:"",
-  labels:["謝小胖・花蓮野牛林道","","1,450，遊戲估值","依 OHV 單缸模擬推桿喀答聲，升轉較慢。僅有林道實騎參考，排氣管配置及暖機轉速未確認。"]},
+  labels:["謝小胖・花蓮野牛林道","","1,450，遊戲估值","依 OHV 單缸模擬推桿喀答聲，升轉較慢。車主近錄可辨低轉節拍。起停依原廠起動齒輪及車型推估。"]},
  "YZ125":{kind:'two',weakGate:.19,weakGain:.24,bass:158,mid:605,edge:2190,tail:7.15,pressure:0.93,rasp:0.575,air:0.511,unstable:0.08,ms:2.28,echo:0.44,valves:0.104,box:678,pop:0.032,trim:0.976,lp:4210,band:0.602,snap:0.62,hit:0.55,
   film:'xY5KaNNRmTs',second:'DoXBa4ZCvDQ',manual:"https://www.notice-facile.com/en/manual/2338092/yamaha%2Byz125n2",
   labels:["二行程林道實錄","原廠管與改裝管","1,700–1,900","小排量二行程，怠速清脆。越過 7,500 rpm 後膨脹室的亮音迅速增強，密齒換檔後仍保持高轉。"]},
@@ -53,26 +53,27 @@ const voices={
 };
 // 熱車成功一次的估值，片段及限制見 docs/validation.md。meshHz 為零代表腳發。
 // pulses 是合成的壓縮包絡數，會隨起動阻力改變，不等於實測曲軸轉數。
+// parkGapMs 僅在停車斷電時使用，從第一響算至第二響，不延長騎乘失速。
 // pickup 只修正熱車初次接火的前幾拍。settleMs 是抬轉衰減的時間常數，bounce 控制停轉回響間隔。
-function ignition(spinMs,meshHz,pulses,drag,flare,catchGain,stopMs,rebound,{pickup=[],settleMs=125,bounce=.65,releaseGain=1}={}){
- return {spinMs,meshHz,pulses,drag,flare,catchGain,stopMs,rebound,pickup,settleMs,bounce,releaseGain}
+function ignition(spinMs,meshHz,pulses,drag,flare,catchGain,stopMs,rebound,{pickup=[],settleMs=125,bounce=.65,releaseGain=1,parkGapMs=0}={}){
+ return {spinMs,meshHz,pulses,drag,flare,catchGain,stopMs,rebound,pickup,settleMs,bounce,releaseGain,parkGapMs}
 }
 const starts={
- CRF:    ignition(338,746,3.5,.38,.26,.51,62,.54),
+ CRF:    ignition(382,746,3.8,.48,.23,.55,62,.54,{pickup:[1.1,.97,1.02],settleMs:115}),
  YZ:     ignition(315,903,4.4,.43,.33,.63,51,.76),
  EXC:    ignition(278,850,3.9,.32,.38,.63,46,.56),
- 'DR-Z': ignition(416,706,4.6,.48,.28,.62,73,.82),
+ 'DR-Z': ignition(416,706,4.6,.48,.25,.62,73,.82,{pickup:[1.09,.96,1.04,1],settleMs:118}),
  KLX:    ignition(389,873,3.9,.42,.17,.58,56,.48,{pickup:[1,.86,1.04],settleMs:86}),
  GS:     ignition(285,615,3.0,.26,.20,.47,80,.41),
  '150':  ignition(296,868,2.9,.35,.27,.51,54,.64),
  XG:     ignition(318,809,2.8,.41,.16,.58,61,.57,{pickup:[1.02,.94,1],settleMs:104,releaseGain:1.55}),
  XR:     ignition(284,  0,1.8,.49,.32,.76,78,.91),
- SEROW:  ignition(401,729,3.2,.46,.18,.58,72,.79,{pickup:[.84,.96,1.06],settleMs:117,bounce:.86}),
- VR:     ignition(378,796,3.9,.40,.16,.50,60,.75,{pickup:[.89,1.04,.96,1.02],settleMs:102}),
+ SEROW:  ignition(401,729,3.2,.46,.18,.58,72,.79,{pickup:[.84,.96,1.06],settleMs:117,bounce:.86,parkGapMs:226}),
+ VR:     ignition(378,796,3.9,.43,.12,.48,60,.56,{pickup:[.88,1.06,.95,1.02],settleMs:89,releaseGain:1.19,parkGapMs:68}),
  YZ125:  ignition(213,  0,1.7,.24,.48,.65,38,.62),
  '390':  ignition(343,832,3.8,.46,.15,.63,68,.93,{pickup:[1,.92,1],settleMs:91}),
  DT125:  ignition(265,  0,1.9,.32,.26,.63,45,.65,{pickup:[1.06,.71,1.11,.83,1.02],settleMs:115}),
- XR650L: ignition(455,683,4.7,.56,.21,.78,86,.97,{pickup:[1.12,.84,1.04],settleMs:149,bounce:.78}),
+ XR650L: ignition(455,683,4.7,.56,.21,.78,86,.97,{pickup:[1.12,.84,1.04],settleMs:149,bounce:.78,parkGapMs:154}),
  EC300:  ignition(247,816,3.3,.29,.38,.61,49,.53)
 };
 for(const code in voices)voices[code].ignition=starts[code];

@@ -1,7 +1,102 @@
+// 門外小景使用門框的局部座標。與騎乘共用天候設定，不在車庫建置整座林場。
+function washYard(wall,entrance){
+ const yard=group(wall),land=group(yard),road=group(yard),lights=group(yard),wet=group(yard);
+ lights.name='Street lights';wet.name='Puddles';road.name='Asphalt';
+ yard.name=entrance?'Wash entrance yard':'Wash exit yard';
+ const sky=mesh(yard,new T.PlaneGeometry(76,25),new T.MeshBasicMaterial(),-27,9,0);
+ sky.rotation.y=PI/2;
+ const crown=new T.IcosahedronGeometry(1,0);
+ let seed=entrance?738:249;
+ const rand=()=>((seed=(seed*1664525+1013904223)>>>0)/4294967296);
+ function rock(parent,c,x,y,z,w,h,d){
+  const obj=mesh(parent,crown,c,x,y,z);
+  obj.scale.set(w,h,d);obj.rotation.y=rand()*PI
+ }
+ for(let j=-5;j<=5;j++){
+  rock(land,0x709781,-21,0,j*4,4,4+rand()*2.4,7);
+  rock(land,0x406f55,-16,0,j*3,3,1.8+rand()*2.2,4)
+ }
+ box(land,0x718844,-15,-.14,0,10,.27,40);
+ for(let i=0;i<24;i++){
+  const z=(i-12)*1.25+rand(),x=-11-rand()*3,h=2+rand()*2;
+  rod(land,0x604d39,[x,0,z],[x+.22,h,z-.14],.14,.067,6);
+  for(let j=0;j<3;j++)rock(land,[0x27543a,0x4d793d,0x84a74f][j],x+.35*j,h+j*.37-.5,z+rand()-.5,1.42,1.14,1.52);
+  rock(land,i%2?0x72953f:0x3a6534,-10.8,.26,z,1,.46+rand()*.47,1.34)
+ }
+ box(road,0x7e827e,-6.53,-.061,0,7.25,.098,34);
+ for(const s of [-1,1]){
+  box(road,0xf3c056,-4.07,-.008,s*1.17,2.36,.012,.059);
+  box(road,0xf1eedb,-7.65+s*2.02,-.009,0,.075,.012,32)
+ }
+ for(let i=-7;i<=7;i++){
+  box(road,0xffc662,-7.7,-.008,i*2,.077,.01,1.08);
+  box(land,0x75858b,-10.19,.32,i*2,.106,.65,.13);
+  box(land,0xf8aa36,-10.03,.64,i*2,.055,.102,.14)
+ }
+ box(land,0xc4c9bc,-10.12,.53,0,.095,.19,32);
+ box(land,0xe6e7c9,-10.07,.617,0,.06,.04,32);
+ // 路燈和燈下的暖色反光留在室外，避免改變洗車間的工作燈。
+ for(let i=-1;i<=1;i++){
+  const z=i*7+(entrance?-3.16:3.16);
+  box(land,0x47565d,-9.92,1.29,z,.12,2.58,.12);
+  box(land,0x47565d,-9.28,2.55,z,1.36,.083,.11);
+  box(land,0x253339,-8.66,2.51,z,.92,.12,.31);
+  box(lights,0xffe5a5,-8.66,2.43,z,.84,.055,.27);
+  for(let j=0;j<3;j++)box(land,j%2?0x20262b:0xffb944,-9.91,.55+j*.21,z,.14,.205,.14);
+  for(let j=0;j<5;j++)rock(lights,0xffb960,-8.7+j*.86,-.002,z+(rand()-.5)*.4,.25,.007,(5-j)*.126)
+ }
+ for(let j=0;j<34;j++){
+  const x=-3.62-rand()*5.9,z=(rand()-.5)*14;
+  rock(wet,0x98bac6,x,-.006,z,.15+rand()*.54,.006,.18+rand()*.59);
+  rock(wet,0xdfe8dc,x+.08,-.002,z,.03,.005,.12+rand()*.22)
+ }
+ for(const batch of [land,road,lights,wet]){
+  bake(batch);
+  const mesh=batch.children[0];
+  mesh.material=new T.MeshBasicMaterial({vertexColors:true});
+  if(batch===land){
+   // 把迎光面及樹冠下方的明暗差烘焙成頂點色，不增加即時光源。
+   const {normal,color}=mesh.geometry.attributes;
+   for(let i=0;i<color.count;i++){
+    const light=.54+.46*max(0,.37*normal.getX(i)+.84*normal.getY(i)-.39*normal.getZ(i));
+    color.setXYZ(i,color.getX(i)*light,color.getY(i)*light,color.getZ(i)*light)
+   }
+  }
+ }
+ const paint=batch=>batch.children[0].material;
+ const count=460,geo=new T.BufferGeometry(),v=new T.BufferAttribute(new Float32Array(count*6),3);
+ geo.setAttribute('position',v.setUsage(T.DynamicDrawUsage));
+ for(let i=0;i<count;i++)v.setXYZ(i*2,-3.28-rand()*7,rand()*4,rand()*13-6.5);
+ const rain=put(yard,new T.LineSegments(geo,new T.LineBasicMaterial({transparent:true,depthWrite:false})));
+ rain.frustumCulled=false;
+ function weather(w){
+  const {night,rain:r,film}=w,mud=w.id===2;
+  sky.material.color.set(night?0x132342:mud?0xc6d6ce:0x87d3ff).lerp(C(night?0x0a1023:0x879ba9),r);
+  paint(land).color.set(night?0x3d5288:mud?0xd1d9bf:0xffffff).lerp(C(night?0x243657:0x95abc4),r);
+  paint(road).color.set(night?0x475777:mud?0xc48d69:0xffffff).lerp(C(night?0x27384b:0x556780),r);
+  wet.visible=film>0;
+  paint(wet).color.set(night?0x42537a:mud?0xcca37a:0xa1b9ca);
+  lights.visible=night;
+  rain.visible=r>0;
+  geo.setDrawRange(0,2*round(count*r));
+  rain.material.color.set(night?0xb4d5fc:0xeffbff);
+  rain.material.opacity=(night?.39:.48)+r*.23
+ }
+ function display(open,dt){
+  yard.visible=open>0;
+  if(!yard.visible||!rain.visible||!wall.visible||!dt)return;
+  for(let i=0;i<geo.drawRange.count;i+=2){
+   const y=(v.getY(i)+4-dt*(6+i%5))%4;
+   v.setY(i,y);v.setXYZ(i+1,v.getX(i),y+.25,v.getZ(i)+.056)
+  }
+  v.needsUpdate=true
+ }
+ return {weather,display}
+}
 // 洗車間為單向動線。入口在 +Z、出口在 -Z。門片在門框後方滑行，升起時由上方牆體遮住。
 function rollUpDoor(wall,entrance){
  const top=2.62,wide=2.78;
- // 切開牆體，僅保留左右立牆與門楣。門檻外是一段有燈光和地面標線的車道。
+ const yard=washYard(wall,entrance);
  for(const s of [-1,1]){
   box(wall,0x456268,-2.94,1.9,s*2.24,.12,3.8,1.64);
   for(let j=1;j<=13;j++)box(wall,0x385259,-2.87,j*.27,s*2.24,.012,.009,1.6);
@@ -9,23 +104,7 @@ function rollUpDoor(wall,entrance){
   box(wall,0xf18a48,-2.84,.6,s*2.24,.09,.052,1.6);
   box(wall,0x132a31,-2.91,1.34,s*1.395,.24,2.68,.115);
   box(wall,0x9caeb0,-2.782,1.34,s*1.395,.026,2.68,.045);
-  box(wall,0x39545b,-5.85,1.55,s*1.7,5.76,3.1,.12);
-  box(wall,0xc17f40,-5.85,.61,s*1.627,5.76,.072,.025);
-  box(wall,0xe0aa5b,-5.74,-.003,s*1.17,5.72,.013,.05);
-  for(let j=0;j<3;j++){
-   const x=-3.9-j*1.9;
-   box(wall,0x243a42,x,1.5,s*1.59,.16,3,.1);
-   box(wall,0xe4fff8,x,1.52,s*1.526,.063,1.8,.032)
-  }
  }
- box(wall,0x304649,-5.81,-.062,0,5.78,.094,3.41);
- box(wall,0x20363b,-5.84,3.04,0,5.72,.11,3.41);
- for(let j=0;j<3;j++){
-  box(wall,0xe7fef4,-3.97-j*1.9,2.969,0,.22,.04,2.48);
-  box(wall,0x24383c,-4.5-j*1.47,-.011,0,.02,.004,3.2)
- }
- box(wall,0x48646a,-8.7,1.53,0,.16,3.1,3.5);
- label(wall,'GARAGE','#d4f4ee',-8.58,1.56,0,1.14,.28,1,0,'#243c40','bold 76px Arial');
  box(wall,0x334d54,-2.85,4.12,0,.1,3,3.1);
  box(wall,0x162932,-2.81,2.8,0,.4,.36,3.14);
  box(wall,0x637779,-2.595,2.975,0,.04,.04,3.14);
@@ -50,11 +129,12 @@ function rollUpDoor(wall,entrance){
  box(curtain,0xf29446,-2.875,.16,0,.035,.115,wide);
  for(let j=-8;j<=8;j++)box(curtain,0x263b43,-2.851,.16,j*.158,.013,.131,.072,-.54);
  bake(curtain);
- return fraction=>{
+ return {weather:yard.weather,move(fraction,dt){
+  yard.display(fraction,dt);
   curtain.position.y=fraction*(top+.03);
   curtain.visible=fraction<1;
   signal.material.color.setHex(fraction>=1?0x72f6ae:fraction<=0?0x71888a:0xffac49)
- }
+ }}
 }
 // 四面固定牆體。相機走到外側時只隱藏相機穿越的那面牆。
 function makeWashRoom(){
@@ -115,7 +195,8 @@ function makeWashRoom(){
   }
   bake(wall)
  }
- return {bay,setDoors(entry,exit){doors[0](entry);doors[1](exit)},display(camera,active){
+ return {bay,weather(w){for(const door of doors)door.weather(w)},
+  setDoors(entry,exit,dt=0){doors[0].move(entry,dt);doors[1].move(exit,dt)},display(camera,active){
   walls.forEach(w=>{w.visible=camera.position.x*cos(w.rotation.y)-camera.position.z*sin(w.rotation.y)>-2.25});
   racks.forEach(({edge},i)=>edge.visible=i===active)
  },hit(camera,x,y,id){

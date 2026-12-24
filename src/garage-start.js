@@ -2,7 +2,7 @@
 // 按鍵速率、按鍵音量、啟動前間隔 ms、起動機構速率與音量。帶轉長度沿用引擎設定。
 const garageCues=(()=>{
  const mixByBike={
-  CRF:   [1.06,.78, 85,1.02,.84],
+  CRF:   [1.06,.78, 85,1.07,.87],
   YZ:    [1.18,.74, 60,1.14,.88],
   EXC:   [1.16,.70, 58,1.16,.79],
   'DR-Z':[ .92,.86,110, .92,.96],
@@ -12,7 +12,7 @@ const garageCues=(()=>{
   XG:    [1.02,.74,105,1.09,.83],
   XR:    [ .94,.79,180, .88,.91],
   SEROW: [ .99,.78,118, .97,.89],
-  VR:    [ .96,.77, 97,1.01,.80],
+  VR:    [ .96,.77, 97,1.04,.75],
   YZ125: [1.22,.70,110,1.24,.72],
   390:   [1.04,.76, 75,1.11,.88],
   DT125: [1.03,.80,145,1.06,.76],
@@ -24,7 +24,7 @@ const garageCues=(()=>{
  function prepare(){
   if(!audio||decoding||muted)return;
   decoding=true;
-  for(const [name,data] of Object.entries(ignitionClips)){
+  for(const [name,data] of Object.entries(garageClips)){
    const bytes=Uint8Array.from(atob(data),c=>c.charCodeAt(0));
    audio.decodeAudioData(bytes.buffer).then(clip=>{clips[name]=clip}).catch(()=>{})
   }
@@ -55,6 +55,10 @@ const garageCues=(()=>{
   // 電發齒輪在接火時收掉，腳發讓踏桿回彈的尾音延續到第一拍。
   return play(meshHz?'starter':'kick',speed,level,spinMs*.001+(meshHz?.012:.15))
  }
+ function shutter(open){
+  // 門片抵達終點時保留短暫的煞停或落地餘響。
+  return play(open?'shutter-up':'shutter-down',1,open?.64:.55,open?1.59:1.70)
+ }
  function stop(){for(const src of live)src.stop();live.clear()}
- return {prepare,button,drive,stop,get lead(){return mixByBike[b.code][2]*.001}}
+ return {prepare,button,drive,shutter,stop,get lead(){return mixByBike[b.code][2]*.001}}
 })();

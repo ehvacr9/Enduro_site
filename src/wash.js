@@ -131,7 +131,7 @@ const washBay=(()=>{
   refresh()
  }
  function start(){
-  room??=makeWashRoom();
+  room??=makeWashRoom();room.weather(wx);
   original={azimuth,studioElevation,focusZoom,fov:studio.fov};spin=0;mouse=null;
   const initial=coats[selected];
   job=jobs[selected];
@@ -161,11 +161,11 @@ const washBay=(()=>{
  }
  function departBay(){
   stopSpray();run=turn=drag=null;
-  const still=reduced.matches,crankAt=still?.21:1.55;
+  const still=reduced.matches,crankAt=still?.82:1.55;
   const wait=motorOff?(voiceFor(b).ignition.spinMs+130)*.001:0;
   const rollAt=max(still?.21:1.93,crankAt+wait);
   exit={t:0,angle:az,zoom:focusZoom,elevation:studioElevation,
-   reduced:still,lift,crankAt,pressed:false,rollAt,duration:rollAt+(still?.08:1.5)};
+   reduced:still,lift,crankAt,pressed:false,rollAt,duration:still?1.62:rollAt+1.5};
   refresh()
  }
  function reset(){
@@ -326,8 +326,9 @@ const washBay=(()=>{
  function step(h){
   const m=models[selected];
   if(exit){
-   const e=exit;
+   const e=exit,was=e.t;
    e.t=min(e.duration,e.t+h);
+   if(e.reduced?was===0:was<.68&&e.t>=.68)garageCues.shutter(true);
    const orient=smooth(0,.85,e.t),open=e.reduced?1:smooth(.68,1.93,e.t);
    const roll=open===1?smooth(e.rollAt,e.duration,e.t):0;
    if(!e.reduced){
@@ -336,7 +337,7 @@ const washBay=(()=>{
     lift=mix(e.lift,.44,orient);focusZoom=mix(e.zoom,.69,orient);
     if(roll>0)moveBike(m,-4.48*roll)
    }
-   room.setDoors(e.reduced?0:entranceAt(entry+e.t/entryTime),open);
+   room.setDoors(e.reduced?0:entranceAt(entry+e.t/entryTime),open,h);
    if(motorOff){
     if(!e.pressed&&e.t>=e.crankAt-garageCues.lead){
      e.pressed=true;garageCues.button(false)
@@ -356,11 +357,12 @@ const washBay=(()=>{
   }
   if(entry<1){
    const before=entry,still=reduced.matches;
-   entry=clamp(entry+h/(still?.64:entryTime));
+   entry=clamp(entry+h/(still?1.75:entryTime));
    // 整車已經在門內才放下門片。視角先對向入口，門關好後回到車側。
    const approach=still?1:smooth(0,.5,entry),side=still?1:smooth(.73,1,entry);
    moveBike(m,4.42*(1-approach));
-   room.setDoors(still?0:entranceAt(entry),0);
+   room.setDoors(still?0:entranceAt(entry),0,h);
+   if(still?before<.1&&entry>=.1:before<.46&&entry>=.46)garageCues.shutter(false);
    az=-1.04*(1-side);azimuth=az-quarter;
    lift=.44*(1-side);studioElevation=.23+.015*(1-side);focusZoom=.69+.21*side;
    if(returnAt===.5&&entry>=.5){departBay();return true}

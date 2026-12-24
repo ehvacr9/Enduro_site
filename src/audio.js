@@ -30,6 +30,11 @@ class PressureMotor{
   this.kickStart=this.startSpec.meshHz===0;
   this.spinTime=this.startSpec.spinMs*.001;
   this.startDecay=1000/this.startSpec.settleMs;
+  this.parkRate=this.two?.86:this.dual?.67:.72;
+  // 停車時引擎尾音放慢。換算成同一個時鐘，讓兩次機械聲相隔設定的毫秒數。
+  const spec=this.startSpec;
+  this.parkGap=(spec.parkGapMs?spec.parkGapMs*this.parkRate:spec.stopMs*spec.bounce)*.001;
+  this.parkEnd=Math.max(.192,spec.stopMs*.001+this.parkGap+.052);
   this.div=this.two||this.dual?60:120;this.rpm=this.goal=s.idle;
   this.pipe.fill(0);this.rooms.fill(0);for(let band of this.rings)band.fill(0);
   this.offset=0;this.phase=.925;this.bank=1;this.lag=0;this.samples=0;this.fires=0;this.popCount=0;this.changeCount=0;
@@ -169,11 +174,11 @@ class PressureMotor{
    }
    let flare=0;
    if(this.stalled){
-    if(this.stopAge>=.22){
+    if(this.stopAge>=(this.parked?this.parkEnd+.028:.22)){
      l.fill(0,n);r.fill(0,n);this.lastL=this.lastR=this.rpm=0;return
     }
     // 停妥後斷電，沿用該車的尾音，讓機械回彈比帶檔熄火稍晚收尾。
-    this.stopAge+=dt*(this.parked?(two?.86:dual?.67:.72):1)
+    this.stopAge+=dt*(this.parked?this.parkRate:1)
    }else if(this.startAge>=0){
     const age=this.startAge;this.startAge+=dt;
     if(age<this.spinTime){
@@ -308,11 +313,13 @@ class PressureMotor{
     // 最後一拍被負載拖停，傳動間隙收緊時留下一聲短促的機械頓挫。
     const stop=this.startSpec.stopMs*.001,t=this.stopAge-stop;
     mono*=Math.max(0,1-this.stopAge/(stop*1.97));
-    if(t>0)mono+=Math.exp(-t*2.66/stop)*(.205*Math.sin(6.2831853*v.bass*t)+.086*clatter+.105*turbulent);
-    const bounce=t-stop*this.startSpec.bounce;
+    // 有獨立回響的車款先收掉第一響的低頻，避免兩次聲音黏在一起。
+    const decay=this.parked&&this.startSpec.parkGapMs>100?4.05:2.66;
+    if(t>0)mono+=Math.exp(-t*decay/stop)*(.205*Math.sin(6.2831853*v.bass*t)+.086*clatter+.105*turbulent);
+    const bounce=t-(this.parked?this.parkGap:stop*this.startSpec.bounce);
     if(bounce>0)mono+=this.startSpec.rebound*Math.exp(-bounce*74)*(.15*Math.sin(6.2831853*v.mid*bounce)+.105*clatter);
     if(this.parked)mono*=1+.36*Math.min(1,this.stopAge/stop);
-    mono*=Math.min(1,Math.max(0,(.192-this.stopAge)*90))
+    mono*=Math.min(1,Math.max(0,((this.parked?this.parkEnd:.192)-this.stopAge)*90))
    }
    room[pos]=mono;
    const pan=dual?this.bank*this.flow*.132:0;

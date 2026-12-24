@@ -90,7 +90,16 @@ for(const b of bikes){
   m.setup({...idleGarage,reset:true});m.render(l,r);
   m.update({stalled:true,rpm:0,parked:true});m.render(l,r);
   assert.ok(m.parked&&rms(l.subarray(0,rate*.14))>.004,b.code+' parking tail');
-  assert.ok(!rms(l.subarray(rate*.34))&&!rms(r.subarray(rate*.34)),b.code+' quiet in bay');
+  // 分開檢查停車後的第二響與完全靜音，不把剪接空白當作停轉。
+  const gap={XR650L:154,SEROW:226,VR:68}[b.code];
+  if(gap){
+   const t=(spec.stopMs/.72+gap)*.001;
+   assert.equal(spec.parkGapMs,gap);
+   assert.ok(rms(l.subarray(rate*t,rate*(t+.018)))>.008,b.code+' second mechanical sound');
+   if(gap>100)assert.ok(rms(l.subarray(rate*(t-.038),rate*(t-.002)))<.005,b.code+' gap before second sound')
+  }
+  const quiet=rate*(gap>100?.45:.34);
+  assert.ok(!rms(l.subarray(quiet))&&!rms(r.subarray(quiet)),b.code+' quiet in bay');
   m.setup({...idleGarage,reset:false,garageStart:true});
   m.render(l.subarray(0,split),r.subarray(0,split));
   assert.ok(m.garageStart&&!m.fires&&rms(l.subarray(0,split))>.005,b.code+' departure starter');

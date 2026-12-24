@@ -5,7 +5,7 @@ const {pathToFileURL}=require('node:url');
 
 function observeMap(){
  window.mapAudit=()=>{
-  const f=planFrame(),route=garageRoutes[scout.index],nodes=route.free?scout.network:route.nodes;
+  const f=planFrame(),route=garageRoutes[scout.index],nodes=scout.boundsNodes;
   let x0=Infinity,x1=-Infinity,y0=Infinity,y1=-Infinity;
   for(const q of nodes){
    const [x,y]=f.xy(q);
@@ -16,26 +16,21 @@ function observeMap(){
   return [scout.facing,round(100*max((x1-x0)/f.w,(y1-y0)/(scout.maxY-scout.minY)))]
  };
  window.checkMapRoutes=()=>garageRoutes.map((_,index)=>{
-  selectPlan(index);if(scout.travel)animatePlanTurn(scout.travel.start+900);return mapAudit()
+  selectPlan(index);return mapAudit()
  });
- window.turned=()=>!scout.turn&&!scout.travel;
+ window.turned=()=>!scout.turn;
  window.zoomState=()=>[scout.scale,scout.fit,scout.angle,!!scout.wheel,scout.x,scout.z];
  window.zoomTest=()=>{
   selectPlan(0);
   const base=zoomState().join();
-  for(let i=1;i<5;i++){
+  for(const i of [1,2,3,4,5,1,5,0]){
    selectPlan(i);
-   if(scout.travel||zoomState().join()!==base)return false
+   if(zoomState().join()!==base)return false;
+   animatePlanTurn(performance.now()+240);
+   if(zoomState().join()!==base)return false
   }
-  selectPlan(5);
-  const {from,to,start,ms}=scout.travel;
-  animatePlanTurn(start+ms*.44);
-  const wide=scout.scale,mid=scout.x,blend=scout.travel.blend;
-  animatePlanTurn(start+ms);
-  const ok=blend>0&&blend<1&&wide<min(from.scale,to.scale)&&mid!==from.x&&mid!==to.x&&scout.scale===to.scale&&scout.angle===0;
-  selectPlan(1);selectPlan(5);animatePlanTurn(scout.travel.start+180);
-  selectPlan(2);
-  return ok&&!scout.travel&&zoomState().join()===base
+  planZoom(2);turnPlan(1);selectPlan(5);
+  return !scout.turn&&zoomState().join()===base
  };
 }
 (async()=>{
@@ -74,9 +69,8 @@ function observeMap(){
    await page.setViewportSize({width,height});
    const routes=await page.evaluate(()=>checkMapRoutes());
    console.log(width,height,routes.map(a=>a[1]));
-   // 五條林道使用同一取景，覆蓋率以整張路網及教學環線分別檢查。
-   assert.ok(routes.length===6&&routes.every(a=>a[0]===0));
-   assert.ok(routes[4][1]>=65&&routes[5][1]>=65)
+   assert.ok(routes.length===6&&routes.every(a=>a[0]===0&&a[1]>=65));
+   assert.ok(await page.evaluate(()=>zoomTest()))
   }
   await page.keyboard.press('n');await page.waitForFunction(()=>turned());
   assert.equal((await page.evaluate(()=>mapAudit()))[0],0);
@@ -88,6 +82,6 @@ function observeMap(){
   await page.click('[data-route="1"]');assert.ok(await page.evaluate(()=>turned()));
   await page.click('#lockRoute');assert.match(await page.innerText('#routeLabel'),/萊爾富/);
   assert.deepEqual(errors,[]);
-  console.log('Passed planner fit, orientation, transitions, zoom, expand and reduced motion')
+  console.log('Passed planner fit, orientation, fixed framing, zoom, expand and reduced motion')
  }finally{await browser.close()}
 })().catch(e=>{console.error(e);process.exitCode=1});

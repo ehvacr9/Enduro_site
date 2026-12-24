@@ -21,6 +21,20 @@
 - [Honda CRF300L 手冊](https://cdn.powersports.honda.com/documentum/MWOM/ml.remawmom.2021_crf300l_owner_s_manual__2_.pdf#page=50)、[BMW R 1250 GS 手冊](https://manuals.bmw-motorrad.com/manuals/BA-Extern/IN/BA-INTERNET-COM/PDF/R_0M01_RM_0620_R1250GS_01.pdf#page=142)與 [KTM 300 EXC HARDENDURO 開關圖](https://sparepartsfinder.ktm.com/ComponentGroupTemplate/PrintComponentGroupTemplate/68056?culture=en&modelidentifier=1003029342&tenantId=1#page=1)用來核對起動控制。遊戲沿用下表的各車熱車時間，電發車保留繼電器和齒輪帶轉。腳發車則保留踩踏、壓縮和回彈，可對照 [XR400R 冷車發動](https://www.youtube.com/watch?v=uWMmNhDrsZ4)及 [YZ125 實車影片](https://www.youtube.com/watch?v=p-PWegVXEFw)。冷車影片只供動作參考。
 - [CRF300L 車主描述的熄火尾音](https://www.reddit.com/r/CRF300L/comments/1gz1ooy)只作單一案例參考。機械回彈的成因及音量無法由該描述驗證。遊戲沿用原有 16 組引擎聲，調整停轉尾音長度、起動聲增益和動畫時點。音量及時長屬遊戲調音，未擷取影片聲音或新增實車錄音。
 
+### 0.0.54 起動與停機複核
+
+判斷停機時先聽排氣是否消失，再看是否還有連續的環境音或操作聲。若錄影在引擎運轉中斷掉，就只採用先前的低轉節奏。以下時間是方便重聽的索引。遊戲中的毫秒數、增益與音高是模擬參數，錄音距離、風噪、改裝及拍攝環境都會影響結果。
+
+| 車款 | 影片及可聽辨範圍 | 本版套用 |
+| --- | --- | --- |
+| Honda CRF300L | [2023 ABS 冷車約 0:12 起](https://www.youtube.com/watch?v=6EBpnmnrMck&t=12s) 可聽到操作聲、短暫高音、停頓及連續幾拍馬達帶轉，接火後很快穩定。[末段](https://www.youtube.com/watch?v=6EBpnmnrMck&t=48s) 仍在怠速。 | 熱車帶轉調至 382 毫秒，壓縮起伏較明顯，第一拍稍強。略去冷車等待，保留原有熄火設定。 |
+| Honda XR650L | [拆除消音器前約 0:09 起](https://www.youtube.com/watch?v=QlwK8Xgq-84&t=9s) 近錄可聽到幾次補油回落，排氣停下後有短響及較重的一聲，隨後仍有說話聲。 | 洗車斷電後收短第一聲低頻，第二響相隔 154 毫秒。未將拆除後的音色混入。 |
+| Yamaha Serow 250 | [DG17J-006 約 1:54 起](https://www.youtube.com/watch?v=zfgA-bKFgHU&t=114s) 收油後有間隔較大的兩聲，其後仍有操作聲和風聲。[另一輛 DG17J-000](https://www.youtube.com/watch?v=Qlf9Cy0y_q0&t=39s) 則一直運轉到片尾。 | 停車時兩響相隔 226 毫秒。鏡頭未確定每聲的機械來源，騎乘失速沿用較短的原設定。 |
+| Suzuki DR-Z400S | [2004 年車約 2:59 起](https://www.youtube.com/watch?v=dr6EX0WEZEU&t=179s) 機件聲密集，接近片尾仍有連續低轉。搭配下表原廠管冷車片判斷。 | 接火後第一拍稍重、第二拍稍弱，縮短抬轉持續時間。未採用[故障車的金屬敲擊聲](https://www.youtube.com/watch?v=2U5ayks2crQ)。 |
+| Hartford VR150H | [車主近錄](https://www.youtube.com/watch?v=ztlgxzTHfD4) 開頭已在運轉，[約 0:21 起](https://www.youtube.com/watch?v=ztlgxzTHfD4&t=21s) 連續補油後迅速回落，低轉仍有細密機件聲。[台灣展示車](https://www.youtube.com/shorts/Al2yHJT_gEw) 可比對車款，仍缺同年式原廠車完整的發動、斷電近錄。 | 參照[原廠 E7](https://www.hartfordbuy.com.tw/zh-TW/part/part-part-detail?pk=11ef-6349-a458-0242ac110003-85810a2a) 的減速齒輪、馬達及起動齒輪，略強化帶轉結束的齒輪短響，收斂抬轉和停機回彈。洗車第二響間隔 68 毫秒屬推估。[E10](https://www.hartfordbuy.com.tw/zh-TW/part/part-part-detail?pk=11ef-6349-a458-0242ac110003-85830b16) 也列有起動桿，本遊戲選擇電發。 |
+
+另核對 [BMW R 1250 GSA 冷車片尾](https://www.youtube.com/watch?v=shKb23RGuTk&t=140s)，補油後仍可聽到怠速，不能由影片結束推斷斷電時刻。以上片段只供聽辨，網站沒有收錄 YouTube 音軌。
+
 ### 0.0.53 洗車間機械聲
 
 本版為開關、電發馬達和腳發桿各製作一個獨立音檔，使用 Sound 生成後剪輯。16 款車共用這三個素材，依車型調整音量、音高和啟動時間，再混入各車原有的壓縮、點火和排氣聲。停車時先聽見按鍵聲，再切斷點火。回程的電發聲在接火時淡出，腳發桿則可在接火後繼續回彈。
@@ -54,7 +68,7 @@
 
 | 車款 | 帶轉 | 機械聲 | 影片、限制與遊戲處理 |
 | --- | ---: | ---: | --- |
-| Honda CRF300L | 338 | 62 | [Rally 版 0:10](https://www.youtube.com/watch?v=Au--DH-6IiU&t=10s) 短促帶轉有幾次快慢起伏。保留輕微壓縮起伏，接火後平順降至怠速。 |
+| Honda CRF300L | 382 | 62 | [Rally 版 0:10](https://www.youtube.com/watch?v=Au--DH-6IiU&t=10s) 短促帶轉有幾次快慢起伏。保留壓縮起伏，接火後平順降至怠速。 |
 | Yamaha YZ250F | 315 | 51 | [2019 年車 0:17](https://www.youtube.com/watch?v=5xMOEPfAllE&t=17s) 啟動前先有零碎的操作聲，隨後一串較亮的帶轉聲迅速轉為密集排氣。取節奏，保留遊戲 2024 車款的怠速。 |
 | KTM 300 EXC | 278 | 46 | [2024 TBI 1:04](https://www.youtube.com/watch?v=QjPc8TSSojo&t=64s) 配樂停止後有短而亮的帶轉聲，接上二行程脈衝和補油。加強第一拍，熄火時較快收尾。 |
 | Suzuki DR-Z400S | 416 | 73 | [DR-Z400 原廠管冷車 1:55](https://www.youtube.com/watch?v=bLy2P6uyEz0&t=115s) 開阻風門後有明顯反覆的拖轉與突然接火。保留較重的壓縮感，縮短冷車等待。 |

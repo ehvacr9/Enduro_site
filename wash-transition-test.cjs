@@ -9,7 +9,7 @@ function inspectPassage(){
  AudioBufferSourceNode.prototype.start=function(...args){
   if(!this.loop&&this.buffer){
    const d=this.buffer.duration;
-   events.push([d<.25?'switch':d<.59?'kick':'starter',this.playbackRate.value])
+   events.push([d<.25?'switch':d<.59?'kick':d<1?'starter':d<1.66?'up':'down',this.playbackRate.value])
   }
   return play.apply(this,args)
  };
@@ -20,6 +20,30 @@ function inspectPassage(){
   send(data)
  };
  window.bayReady=()=>!!engineNode&&audio?.state==='running'&&lastMotor===b.code;
+ window.checkYard=(id,amount)=>{
+  const original=wx;
+  wx=climateFor(id,amount);
+  $('wash').click();
+  const inlet=garage.getObjectByName('Wash entrance yard'),outlet=garage.getObjectByName('Wash exit yard');
+  const view=yard=>{
+   const rain=yard.children.find(o=>o.isLineSegments);
+   return {night:yard.getObjectByName('Street lights').visible,wet:yard.getObjectByName('Puddles').visible,
+    asphalt:yard.getObjectByName('Asphalt').children[0].material.color.getHex(),
+    rain:rain.visible?rain.geometry.drawRange.count:0}
+  };
+  if(!inlet.visible||outlet.visible)throw Error('wrong initial yard');
+  const initial=view(inlet);
+  for(let i=0;i<67;i++)garageFxStep(.05,0);
+  if(inlet.visible||outlet.visible)throw Error('closed shutters still drawing outdoors');
+  $('washExit').click();
+  for(let i=0;i<40;i++)garageFxStep(.05,0);
+  if(inlet.visible||!outlet.visible)throw Error('wrong departure yard');
+  const final=view(outlet);
+  for(let i=0;i<45&&washBay.active;i++)garageFxStep(.05,0);
+  if(washBay.active)throw Error('failed to leave yard');
+  wx=original;
+  return [initial,final]
+ };
  window.testPassage=(i,cancelAt=Infinity)=>{
   choose(i);events.length=0;$('wash').click();
   const m=models[i],bounds=new T.Box3().setFromObject(m.root,true);
@@ -78,7 +102,7 @@ function inspectPassage(){
   for(let i=0;i<16;i++){
    const {events}=await page.evaluate(i=>testPassage(i),i);
    const kick=[8,11,13].includes(i);
-   const expected=['switch','park'];
+   const expected=['down','switch','park','up'];
    if(i!==8&&i!==11)expected.push('switch');
    expected.push(kick?'kick':'starter','fire');
    assert.deepEqual(events.map(([kind])=>kind),expected,'bike '+i);
@@ -87,9 +111,20 @@ function inspectPassage(){
   assert.ok(profiles.size>=12);
   for(const cancel of [1,51,91,97,98,101,114,140]){
    const {events}=await page.evaluate(at=>testPassage(0,at),cancel);
-   assert.deepEqual(events.map(([kind])=>kind),cancel<=97?[]:['switch','park','switch','starter','fire'])
+   assert.deepEqual(events.map(([kind])=>kind),cancel<=97?['down','up']:['down','switch','park','up','switch','starter','fire'])
   }
+  const views=[];
+  for(const [id,rain] of [[0,0],[1,.2],[1,1],[2,0],[3,0],[3,.65],[0,0]]){
+   const [entry,exit]=await page.evaluate(pair=>checkYard(...pair),[id,rain]);
+   assert.deepEqual(entry,exit);
+   assert.equal(entry.night,id===3);assert.equal(entry.wet,!!rain||id===2);
+   assert.equal(entry.rain>0,rain>0);
+   views.push(entry)
+  }
+  assert.ok(views[1].rain<views[2].rain);
+  assert.equal(new Set(views.map(w=>w.asphalt)).size,6);
+  assert.deepEqual(views.at(-1),views[0]);
   assert.deepEqual(errors,[]);
-  console.log('Verified shutter clearances, 16 switch sequences, 13 electric starters, 3 kickstarts and early returns')
+  console.log('Verified 6 weather settings, opening and closing sounds, shutter clearances, 16 switch sequences, 13 electric starters, 3 kickstarts and early returns')
  }finally{await browser.close()}
 })().catch(e=>{console.error(e);process.exitCode=1});
