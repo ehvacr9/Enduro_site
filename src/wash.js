@@ -1,4 +1,4 @@
-// 音檔只解碼一次，放開扳機、換面、靜音與離開時淡出同一個音源。
+// 音檔只解碼一次，換面、靜音與離開時淡出同一個音源。
 const washAudio=(()=>{
  let buffers,voice=null,request=-1;
  function prepare(){
@@ -16,344 +16,279 @@ const washAudio=(()=>{
   if(muted||document.hidden||request===i)return;
   stop();prepare();if(!buffers)return;
   request=i;
-  const clip=await buffers[i];
+  const clip=await buffers[[0,1,0,2,3,4][i]];
   if(!clip||muted||document.hidden||request!==i||voice)return;
   const source=audio.createBufferSource(),gain=audio.createGain();
   source.buffer=clip;source.loop=true;
+  if(i===2)source.playbackRate.value=.81;
   gain.gain.value=0;source.connect(gain).connect(master);
-  gain.gain.setTargetAtTime([1.65,1.9,2.5,6,2.1][i],audio.currentTime,.015);
+  gain.gain.setTargetAtTime([1.65,1.9,1.04,2.5,6,2.1][i],audio.currentTime,.015);
   source.onended=()=>{source.disconnect();gain.disconnect()};
   voice={source,gain,started:audio.currentTime};source.start()
  }
  return {prepare,play,stop,get playing(){return !!voice}}
 })();
 const washTime={value:0};
+// 乾淨或僅有薄塵的車輕沖即可。回到洗車間續用當次車況，下一次出發才重新評估。
+function washPlan(dirt){
+ return [...(dirt>=.45?[0]:[]),...(dirt>=.15?[1]:[]),2,3,4,5]
+}
 const washBay=(()=>{
- // 四面各存一張浮點遮罩，RGBA 依序為水分、泡沫、洗淨量及泡沫浸潤度。
- const W=36,H=20,coverage=new Float32Array(W*H*4*4),shown=new Uint8Array(coverage.length);
+ const stages=[
+  ['高壓水槍','預沖泥塊','先沖掉擋泥板與車輪的厚泥',3.25],
+  ['泡沫槍','覆蓋泡沫','以泡沫軟化附著的泥污',3.1],
+  ['低壓水槍','沖淨車身','用低壓水流帶走殘泡和灰塵',3.55],
+  ['高壓風槍','吹乾水珠','吹掉接縫及車身上的水珠',2.85],
+  ['上油潤滑','上油潤滑'],['防鏽保養','防鏽保養']
+ ];
+ const faces=['washRight','washRear','washLeft','washFront'],quarter=PI/2;
+ const reduced=matchMedia('(prefers-reduced-motion: reduce)');
+ const W=36,H=20,size=W*H*4,shown=new Uint8Array(size*4);
  const mask=new T.DataTexture(shown,W,H*4,T.RGBAFormat);
  mask.magFilter=mask.minFilter=T.LinearFilter;mask.needsUpdate=true;
- const bay=group(garage),matte=0x334c52;
- const spray={hit:-1,depth:.14,z:0,y:.6,tipZ:0,tipY:.6,force:0,pulse:0,gun:0,end:false,pressed:false,mud:0,soap:0};
- const guns=[$('waterGun'),$('foamGun'),$('airGun')],service=[$('lube'),$('rust')];
- const serviced=new Uint8Array(bikes.length),doses=new Float32Array(4);
- const equipment=[...guns,...service],cursor={};
- const states=Array.from({length:4},()=>({}));
- const coarse=matchMedia('(pointer: coarse)');
- const reduced=matchMedia('(prefers-reduced-motion: reduce)');
- let entry=0,exit=null,original,side=0,tool=-1,pointer=null,turn=null,prevZ,prevY,pending=false,nextDrop=0;
- let baseCoat=0,dirt=0,points=[],care=0,nextRead=0;
- const cells=Array.from({length:W*H},(_,i)=>{
-  const z=((i%W+.5)/W-.5)*2.5,y=(floor(i/W)+.5)*1.52/H;
-  const wheel=(abs(z)-.73)**2+(y-.34)**2<.355**2;
-  const body=wheel||(abs(z)<.54&&y>.26&&y<.98)||(abs(z)<1.03&&y>.76&&y<.97)||(z<-.25&&z>-.7&&y>.58&&y<1.25);
-  const end=abs(z)<(y<.64?.14:y<1.05?.265:.39)&&y<1.29;
-  return {z,y,body,end}
- });
- const counts=['body','end'].map(key=>cells.filter(c=>c[key]).length);
- bay.visible=false;
- function build(){
-  // 排水柵、止滑地坪、牆磚、燈條與捲管。
-  box(bay,0x526566,0,-.06,0,12,.09,18);
-  for(let d=-6;d<=6;d+=.48){
-   box(bay,0x354b50,0,-.011,d,10,.009,.009);
-   box(bay,0x354b50,d,-.011,0,.009,.009,12)
-  }
-  for(const side of [-1,1]){
-   box(bay,0x243135,side*.73,-.006,0,.27,.01,5);
-   for(let j=-36;j<=36;j++)box(bay,0x768c8a,side*.73,0,j*.068,.24,.012,.034);
-   box(bay,0xe8ab46,side*1.03,-.003,0,.05,.012,6)
-  }
-  box(bay,matte,-1.86,2,0,.12,4.5,20);
-  for(let i=-10;i<=10;i++){
-   box(bay,0x607879,-1.796,1.7,i*.52,.02,3.4,.51);
-   if(i%4===0){
-    box(bay,0x162b33,-1.72,1.5,i*.52,.16,3.2,.18);
-    box(bay,0xb7fcff,-1.625,1.7,i*.52,.03,1.95,.055)
-   }
-  }
-  for(let j=0;j<=14;j++)box(bay,matte,-1.777,j*.26,0,.012,.009,12);
-  box(bay,0x263f46,-1.75,.28,0,.08,.56,14);
-  box(bay,0xf18a48,-1.735,.6,0,.09,.06,14);
-  for(const side of [-1,1]){
-   const z=side*1.67;
-   box(bay,0x243440,-1.61,1.29,z,.23,.72,.47);
-   box(bay,0x90d9d7,-1.483,1.48,z,.03,.17,.29);
-   for(let j=0;j<3;j++)box(bay,j===0?0xf78145:0x68b1c3,-1.483,1.29,z-.1+j*.1,.05,.056,.06);
-   let prev;
-   for(let j=0;j<=32;j++){
-    const a=PI*2*j/32;
-    const pt=[-1.4,.83+.36*cos(a),z+sin(a)*.15];
-    if(prev)rod(bay,0x202d34,prev,pt,.018,.018,6);
-    prev=pt
-   }
-  }
-  bake(bay)
+ const spray={force:0,pressed:false,hit:-1,gun:0,angle:0,z:0,y:0,tipZ:0,tipY:0};
+ const jobs=[],icons=$('washIcons').content.querySelectorAll('svg');
+ let room,job,original,entry=0,exit,turn,drag,manual=false,run=null,targets,points=[],az=0;
+ const active=()=>job.order[job.index]??-1;
+ const pct=v=>floor(clamp(v)*100+.00001)+'%';
+ const sideNow=()=>((round(az/quarter)%4)+4)%4;
+ const moving=()=>entry<1||!!exit;
+ const finished=()=>active()<0;
+ function progress(){
+  const id=active();
+  if(id<0)return 1;
+  if(id<4)return job.t/(4*stages[id][3]);
+  return (job.done.length+(run?.progress||0))/2
  }
- const faces=[['washRight','右側'],['washRear','車尾'],['washLeft','左側'],['washFront','車頭']];
- const cursors=equipment.map(gun=>{
-  const svg=gun.querySelector('svg').cloneNode(true);
-  svg.setAttribute('width',72);svg.setAttribute('height',48);
-  svg.setAttribute('style','stroke:#fff;stroke-width:2;stroke-linejoin:round;stroke-linecap:round;fill:none;filter:drop-shadow(0 1px 2px #102629)');
-  const data=encodeURIComponent(new XMLSerializer().serializeToString(svg));
-  return 'url("data:image/svg+xml,'+data+'") 4 16, crosshair'
- });
- const pct=v=>floor(v*100+.0001)+'%';
- const action=['沖洗','覆上泡沫','吹乾'];
- function update(){
-  const moving=entry<1||!!turn||!!exit;
-  let clean=0,wet=0,soap=0,progress=0;
-  faces.forEach(([id,label],i)=>{
-   const f=states[i],btn=$(id);
-   clean+=f.clean/4;wet+=f.wet/4;soap+=f.soap/4;progress+=f.progress/4;
-   hudText(id,label+' '+pct(f.progress));
-   btn.setAttribute('aria-pressed',String(i===(turn?.to??side)));
-   btn.classList.toggle('done',f.progress===1);
-   btn.disabled=moving
+ function readout(){
+  const n=progress();
+  washPass.value=4*(job.index+n*(finished()?0:1))/job.order.length;
+  $('washProgress').value=n*100;
+  hudText('washPercent',pct(n));
+  hudText('washDirt','髒污 '+round(job.remaining*100)+'%');
+  $('washDirt').classList.toggle('clean',job.remaining<.005)
+ }
+ function buildFlow(){
+  $('washFlow').replaceChildren(...job.order.map((id,i)=>{
+   const row=document.createElement('li'),btn=document.createElement('button');
+   btn.innerHTML='<i></i><b>'+stages[id][0]+'</b><small></small>';
+   btn.children[0].after(icons[id].cloneNode(true));
+   btn.dataset.tool=id;
+   btn.onclick=()=>{if(i===job.index)confirm()};
+   row.append(btn);return row
+  }))
+ }
+ function refresh(){
+  const id=active(),care=id>=4,ready=!moving()&&!run;
+  Array.from($('washFlow').children).forEach((row,i)=>{
+   const btn=row.firstChild,here=i===job.index,done=i<job.index;
+   row.classList.toggle('done',done);
+   if(here)btn.setAttribute('aria-current','step');else btn.removeAttribute('aria-current');
+   btn.disabled=!here||!ready||care;
+   btn.firstChild.textContent=done?'✓':i+1;
+   btn.lastChild.textContent=done?'完成':here&&run?'作業中':here&&care?'選擇位置':job.order[i]>=4?'2 處':i===0&&id===2&&job.initial<.15?'輕沖':stages[job.order[i]][1].slice(0,2)
   });
-  dirt=baseCoat*(1-clean);
-  washPass.value=progress*4;
-  hudText('washDirt','髒污 '+round(dirt*100)+'%');
-  hudText('washPercent',pct(progress));
-  hudText('washSoap','泡沫 '+round(soap*100)+'%');
-  hudText('washWet','水分 '+round(wet*100)+'%');
-  $('washProgress').value=floor(100*progress+.0001);
-  const f=states[side],mud=baseCoat*(1-f.clean);
-  // 建議只取決於當前車面的狀況。清水也能洗淨泥土，先用泡沫可加快清洗。
-  let need=0,hint='水槍沖洗';
-  if(progress===1){need=-1;hint='清洗完成，可選保養或去越野'}
-  else if(f.progress===1){need=-1;hint='這面完成了，請選另一面'}
-  else if(tool===1&&f.soap>0&&f.soap<.58){need=1;hint='泡沫槍均勻覆蓋'}
-  else if(f.soap>0){hint='水槍沖掉泡沫'}
-  else if(f.clean===1){need=2;hint='空氣槍吹乾水珠'}
-  else if(mud>.32&&f.wet>.29&&f.soak<.24){need=1;hint='泡沫槍軟化泥污'}
-  else if(mud>.32)hint='水槍預沖泥污';
-  if(need>=0)hint='建議用'+hint;
-  if(tool>=0&&tool===need)hint=(coarse.matches?'拖曳':'按住左鍵拖曳')+action[tool];
-  if(tool>=3)hint=points.every((_,i)=>care&bit(i))?['上油潤滑','防鏽'][tool-3]+'完成':
-   '對準＋標記，按住'+(coarse.matches?'':'左鍵')+'噴灑';
-  $('washTurn').classList.toggle('ready',f.progress===1&&progress<1&&!moving);
-  guns.forEach((gun,i)=>{
-   gun.disabled=!!exit;
-   gun.classList.toggle('suggest',i===need&&tool<3);
-   gun.setAttribute('aria-pressed',String(i===tool))
-  });
-  service.forEach((btn,i)=>{
-   btn.disabled=entry<1||!!exit||!!turn&&tool!==3+i;
-   btn.setAttribute('aria-pressed',String(tool===3+i));
-   const count=((care>>(i*2))&1)+((care>>(i*2+1))&1);
-   btn.classList.toggle('done',count===2);
-   btn.querySelector('small').textContent=count+'/2'
-  });
-  $('rewash').disabled=moving;$('washExit').disabled=!!exit;
-  $('carePoints').hidden=moving||tool<3;
-  $('drag').style.setProperty('--gun',!moving&&cursors[tool]||'default');
-  const label=exit?'正在返回車庫…':turn?'轉向'+faces[turn.to][1]:entry<1?'車輛進場中…':hint;
-  if($('washStatus').textContent!==label){
-   hudText('washStatus',label);
-   if(!reduced.matches)$('washStatus').animate([{opacity:.35,transform:'translateY(3px)'},{opacity:1,transform:'none'}],{duration:170})
+  for(const name of faces)$(name).disabled=moving();
+  $('washExit').disabled=!!exit;
+  $('washConfirm').hidden=care||finished();$('washConfirm').disabled=!ready;
+  $('careChoices').hidden=!care;
+  hudText('washConfirm',run?'作業中…':job.t>0?'繼續作業':'確認');
+  hudText('washStep',finished()?'保養完成':stages[id][1]);
+  const hint=exit?'正在返回車庫…':entry<1?'正在檢查車況…':finished()?'車身已乾燥，保養完成。可以去越野了！':
+   care?(run?points[run.index].hint:'點選車上的 ＋ 或下方位置進行保養'):
+   run?'自動作業中，可拖曳畫面繞車查看':stages[id][2];
+  hudText('washStatus',hint);
+  $('carePoints').hidden=!care||moving();
+  for(const [i,btn] of Array.from($('careChoices').children).entries()){
+   const done=job.done.includes(i);
+   btn.textContent=(done?'✓ ':'')+points[i].name;btn.disabled=!ready||done;
+   const target=$('carePoints').children[i];
+   target.disabled=btn.disabled;
+   target.classList.toggle('done',done);
+   target.classList.toggle('busy',run?.index===i)
   }
+  readout();lastChoice=-1
  }
- function stopSpray(){
-  release();spray.force=spray.pulse=0
- }
- function rewash(){
-  stopSpray();doses.fill(0);tool=-1;care=serviced[selected];nextRead=0;
-  coverage.fill(0);shown.fill(0);mask.needsUpdate=true;
-  for(const f of states)Object.assign(f,{clean:0,soap:0,wet:0,soak:0,progress:0});
-  pending=false;nextDrop=washTime.value=0;
-  update()
+ function prepareStep(){
+  const id=active();
+  points=id>=4?targets[id-4]:[];
+  $('carePoints').classList.toggle('protect',id===5);
+  $('carePoints').replaceChildren();$('careChoices').replaceChildren();
+  points.forEach((pt,i)=>{
+   const marker=document.createElement('button'),btn=document.createElement('button');
+   marker.className='target';marker.innerHTML='<i></i><span>'+pt.name+'</span>';
+   marker.onclick=btn.onclick=()=>maintain(i);
+   $('carePoints').append(marker);$('careChoices').append(btn)
+  });
+  if(id>=4)face(2);
+  refresh()
  }
  function start(){
-  if(!bay.children.length)build();
-  original={azimuth,studioElevation,focusZoom};spin=0;mouse=null;
-  baseCoat=coats[selected];entry=side=0;
-  bay.visible=true;$('menu').classList.add('washing');
-  rewash();resize();washAudio.prepare();syncGarageIdle()
+  room??=makeWashRoom();
+  original={azimuth,studioElevation,focusZoom,fov:studio.fov};spin=0;mouse=null;
+  const initial=coats[selected];
+  job=jobs[selected];
+  if(!job||abs(job.remaining-initial)>.00001){
+   job=jobs[selected]={initial,remaining:initial,order:washPlan(initial),index:0,t:0,done:[],layer:new Uint8Array(shown.length)}
+  }
+  shown.set(job.layer);mask.needsUpdate=true;
+  entry=washTime.value=az=0;turn=exit=drag=run=null;manual=false;
+  room.bay.visible=true;$('menu').classList.add('washing');
+  targets=bikeCare(models[selected],bikes[selected].code);
+  buildFlow();prepareStep();resize();washAudio.prepare();syncGarageIdle()
+ }
+ function stopSpray(){
+  spray.pressed=false;spray.hit=-1;spray.force=0;washAudio.stop()
  }
  function leave(){
-  if(!bay.visible||exit)return;
-  stopSpray();turn=null;
-  exit={t:0,angle:delta(models[selected].root.rotation.y),z:models[selected].root.position.z,zoom:focusZoom};
-  update()
+  if(!room?.bay.visible||exit)return;
+  stopSpray();run=turn=drag=null;
+  exit={t:0,angle:delta(az),z:models[selected].root.position.z,zoom:focusZoom};
+  refresh()
  }
  function reset(){
   const m=models[selected];
   ({azimuth,studioElevation,focusZoom}=original);
-  m.root.position.z=gShadow.position.z=m.bw.rotation.x=m.fw.rotation.x=bay.position.z=0;
-  m.root.rotation.y=gShadow.rotation.y=0;
-  dirt=baseCoat*(1-states.reduce((v,f)=>v+f.clean/4,0));
-  coats[selected]=record.coat=dirtAmount.value=dirt;
-  serviced[selected]=care;
-  stopSpray();exit=turn=original=null;bay.visible=false;washPass.value=-1;
+  studio.fov=original.fov;
+  moveBike(m,0);
+  job.layer.set(shown);
+  coats[selected]=record.coat=dirtAmount.value=job.remaining;
+  stopSpray();exit=turn=original=null;room.bay.visible=false;washPass.value=-1;
   $('bayCurtain').style.opacity=0;
-  $('carePoints').hidden=true;$('drag').style.removeProperty('--gun');
+  $('carePoints').hidden=true;
   $('menu').classList.remove('washing');resize();syncGarageIdle()
  }
  function face(to){
-  if(!bay.visible||turn||entry<1||exit||to===side)return;
-  stopSpray();
-  turn={dir:(to-side+5)%4-1,t:0,to};update()
+  if(!room?.bay.visible||moving())return;
+  if(run?.care&&run.progress===0)return;
+  manual=true;
+  const arc=delta(to*quarter-az);
+  if(abs(arc)<.001||reduced.matches){turn=null;az+=arc;lastChoice=-1;return}
+  turn={start:az,arc,t:0,duration:.32+.29*abs(arc)}
  }
- faces.forEach(([id],to)=>$(id).onclick=()=>{
-  if(tool>=3)equip(-1);
-  face(to)
- });
- $('rewash').onclick=rewash;
+ faces.forEach((name,i)=>$(name).onclick=()=>face(i));
  $('washExit').onclick=leave;
- function release(e){
-  if(e&&e.pointerId!==pointer)return;
-  pointer=null;spray.hit=-1;spray.pressed=false;washAudio.stop();lastChoice=-1
- }
- function equip(i){
-  if(!bay.visible||exit||i===tool)return;
-  stopSpray();tool=i;
-  if(i>=3){prepareCare(i);face(i===3?2:0)}
-  update();lastChoice=-1
- }
- // 可點選後在車上拖曳，也可從工具架直接拖到車上。
- equipment.forEach((gun,i)=>{
-  gun.onclick=()=>equip(i);
-  gun.onpointerdown=e=>{
-   if(!e.isPrimary||e.button!==0||gun.disabled)return;
-   equip(i);down(e)
-  };
-  gun.onpointermove=aim;
-  gun.onlostpointercapture=gun.onpointercancel=gun.onpointerup=release
- });
+ $('washConfirm').onclick=confirm;
  function down(e){
-  if(!e.isPrimary||e.button!==0||pointer!==null||exit||tool<0||turn&&tool<3)return;
-  pointer=e.pointerId;e.currentTarget.setPointerCapture(pointer);aim(e)
+  if(!e.isPrimary||e.button!==0||moving()||run?.care&&run.progress===0)return;
+  drag={x:e.clientX,y:e.clientY,az,id:e.pointerId,moved:false};
+  e.currentTarget.setPointerCapture(e.pointerId)
  }
  function aim(e){
-  if(e.pointerId!==pointer||entry<1)return;
-  if(e!==cursor){cursor.pointerId=pointer;cursor.clientX=e.clientX;cursor.clientY=e.clientY}
-  if(turn)return;
-  if(e.clientX>previewW||e.clientY>previewH||e.clientX<0||e.clientY<0){
-   spray.hit=-1;spray.pressed=false;washAudio.stop();lastChoice=-1;return
-  }
-  const v=V(2*e.clientX/innerWidth-1,1-2*e.clientY/innerHeight,.5).unproject(studio);
-  v.sub(studio.position);
-  const end=side%2===1;
-  const radius=coarse.matches?34:25;
-  spray.hit=tool<3?-1:points.findIndex(pt=>hypot(e.clientX-pt.x,e.clientY-pt.y)<=radius);
-  spray.depth=spray.hit>=0?points[spray.hit].depth:end?.83:.13;
-  v.multiplyScalar((spray.depth-studio.position.x)/v.x).add(studio.position);
-  if(abs(v.z)>(end?.92:1.63)||v.y<-.36||v.y>1.91){spray.pressed=false;washAudio.stop();lastChoice=-1;return}
-  const z=clamp(v.z,-1.32,1.32),y=clamp(v.y,0,1.52);
-  if(!spray.pressed){
-   prevZ=z;prevY=y;spray.pulse=.075;spray.gun=tool;spray.end=end;
-   if(!spray.force){spray.tipZ=z-.16;spray.tipY=y+.1}
-   washAudio.play(tool)
-  }
-  spray.pressed=true;spray.z=z;spray.y=y
+  if(!drag||drag.id!==e.pointerId)return;
+  const dx=e.clientX-drag.x,dy=e.clientY-drag.y;
+  if(!drag.moved&&hypot(dx,dy)<5)return;
+  drag.moved=manual=true;turn=null;az=drag.az+dx*.008;lastChoice=-1
  }
- // 用實際噴灑秒數累積每格的作用量。快速劃過一整面會攤薄水量。
- function paint(h){
-  const flip=side===1||side===2?-1:1,z0=flip*prevZ,y0=prevY;
-  const dz=flip*spray.z-z0,dy=spray.y-y0,length2=dz*dz+dy*dy;
-  const offset=4*side*W*H,gun=spray.gun,f=states[side];
-  const dose=h/(1+sqrt(length2)/.57);
-  prevZ=spray.z;prevY=spray.y;
-  let clean=0,wet=0,foam=0,soak=0;
-  spray.mud=baseCoat*(1-f.clean);spray.soap=f.soap;
-  for(let i=0;i<cells.length;i++){
-   const {z,y,body,end}=cells[i],k=offset+4*i;
-   const along=length2?clamp(((z-z0)*dz+(y-y0)*dy)/length2):0;
-   const d2=(z-z0-dz*along)**2+(y-y0-dy*along)**2;
-   if(d2<.204){
-    const dt=dose*(1-smooth(.035,.204,d2));
-    if(gun===0){
-     coverage[k]=min(1,coverage[k]+dt*2.65);
-     coverage[k+1]=max(0,coverage[k+1]-dt*1.12);
-     coverage[k+2]=min(1,coverage[k+2]+dt*(.61-.32*baseCoat+.9*coverage[k+3]));
-     coverage[k+3]=max(0,coverage[k+3]-dt*.38)
-    }else if(gun===1){
-     coverage[k]=min(1,coverage[k]+dt*1.7);
-     coverage[k+1]=min(1,coverage[k+1]+dt*1.32);
-     coverage[k+3]=min(1,coverage[k+3]+dt*(.86+.44*coverage[k]))
-    }else coverage[k]=max(0,coverage[k]-dt*1.06)
-   }
-   if(side%2?end:body){
-    wet+=coverage[k];foam+=coverage[k+1];clean+=coverage[k+2];soak+=coverage[k+3]
-   }
-  }
-  const count=counts[side%2];
-  // 輪圈、輻條間有空隙，足夠覆蓋後補齊細小死角。
-  const rinsed=gun===0&&clean/count>=.90&&foam/count<.05;
-  const dry=gun===2&&wet/count<.065;
-  if(rinsed||dry)for(let k=offset;k<offset+4*cells.length;k+=4){
-   if(rinsed){coverage[k+1]=coverage[k+3]=0;coverage[k+2]=1}
-   if(dry)coverage[k]=0
-  }
-  f.clean=rinsed?1:clean/count;f.soak=rinsed?0:soak/count;
-  f.wet=dry?0:wet/count;f.soap=rinsed?0:foam/count;
-  f.progress=f.clean*(1-.25*f.wet)*(1-.35*f.soap);
-  pending=true;nextRead-=h;
-  if(nextRead<=0||!spray.pressed){nextRead=.075;update()}
+ function release(e){
+  if(!drag||e&&e.pointerId!==drag.id)return;
+  const tap=!drag.moved&&e?.type==='pointerup';
+  drag=null;
+  if(tap&&!run&&room.hit(studio,e.clientX,e.clientY,active()))confirm()
  }
- // 保養位置取自實車結構對應的模型節點。固定件只保護外露頭部，詳見 docs/care.md。
- const pivots={CRF:'clutch',YZ:'peg',EXC:'peg','DR-Z':'clutch',KLX:'stand',GS:'clutch',
-  150:'stand',XG:'stand',XR:'clutch',SEROW:'stand',VR:'clutch',YZ125:'peg',
-  390:'stand',DT125:'clutch',XR650L:'stand',EC300:'peg'};
- function careTargets(m,code,protect){
-  const {stand,k,pegX}=m.pedals;
-  if(protect){
-   const {x,y,z}=m.fork.bolt;
-   return [
-    [y>0?'上三角台螺栓':'下三角台螺栓',m.steer,x,y,z,1.75],
-    ['腳踏座螺栓',m.frame,pegX+.012,k.y+.015,mix(m.rear.P.z,k.z,.5),1.75]
-   ]
-  }
-  const support=['側柱樞軸',stand.body,0,0,0,1.45];
-  const pivot=pivots[code]==='stand'?support:pivots[code]==='peg'?
-   ['左腳踏樞軸',m.frame,-pegX,k.y-.014,k.z,1.45]:
-   ['離合器拉桿樞軸',m.instruments.levers.find(l=>l.s<0).lever,0,0,0,1.45];
-  if(m.drive.shaft)return [pivot,support];
-  // 找實際下鏈段靠近後齒盤的鏈節，跟隨各車的軸距、齒盤和鏈條下垂量。
-  const {points:a,X}=m.drive,B=m.back.position;
-  let j=0,best=Infinity;
-  for(let n=0;n<a.length;n+=2){
-   const d=abs(a[n+1]-(B.z-.19));
-   if(a[n]<B.y&&d<best){best=d;j=n}
-  }
-  return [pivot,[code==='XR'?'鏈條內側・齒輪油':'傳動鏈條內側',m.lean,X,a[j],a[j+1],2.1]]
+ // 跨面時提早起步、過彎後再放慢。續洗從當前視角走到作業面。
+ function walkAngle(phase){
+  let side=job.first;
+  for(let n=1;n<=3;n++)side+=smooth(n-.4,n+.4,phase);
+  return quarter*side
  }
- function bit(i){return 1<<((tool-3)*2+i)}
- function prepareCare(i){
-  points=careTargets(models[selected],bikes[selected].code,i===4);
-  $('carePoints').classList.toggle('protect',i===4);
-  $('carePoints').replaceChildren(...points.map(()=>{
-   const el=document.createElement('div');
-   el.className='target';el.innerHTML='<i></i><span></span>';return el
-  }))
+ function confirm(){
+  const id=active();
+  if(moving()||run||id<0||id>=4)return;
+  washAudio.prepare();
+  if(!job.t)job.first=sideNow();
+  manual=reduced.matches;turn=null;
+  run={care:false,offset:delta(az-walkAngle(job.t/stages[id][3])),time:0};
+  refresh()
+ }
+ function maintain(index){
+  if(moving()||run||active()<4||job.done.includes(index))return;
+  washAudio.prepare();
+  face(2);drag=null;
+  run={care:true,index,time:0,progress:0};
+  refresh()
+ }
+ function finishStep(){
+  stopSpray();run=null;job.index++;job.t=0;job.done=[];
+  prepareStep()
+ }
+ // 每一格以噴頭走過的時間計算覆蓋，避免幀率影響作業結果。
+ // 正側與前後端分別用車身 Z、X 取樣，與 weather.js 的車身局部座標一致。
+ const sweeps=Array.from({length:4},(_,side)=>{
+  const end=side%2,sign=side===1||side===2?-1:1;
+  return Float32Array.from({length:W*H},(_,i)=>{
+   const z=((i%W+.5)/W-.5)*2.5*sign,y=(floor(i/W)+.5)*1.52/H;
+   const row=clamp(floor((1.38-y)/.45),0,2),u=clamp(.5+z/(end?.73:2.18));
+   return .055+.89*(row+(row===1?1-u:u))/3
+  })
+ });
+ function coatFace(id,side,t){
+  const a=sweeps[side],start=side*size,pre=job.initial>=.45,foam=job.initial>=.15;
+  for(let i=0;i<a.length;i++){
+   const k=start+i*4,u=smooth(a[i]-.055,a[i]+.055,t);
+   shown[k]=round(255*(id===3?1-u:id===0||id===1&&!pre||id===2&&!foam?u:1));
+   shown[k+1]=round(255*(id===1?u:id===2&&foam?1-u:0));
+   shown[k+2]=round(255*(id===3?1:id===2?mix(pre?.54:0,1,u):pre?.54*(id===0?u:1):0))
+  }
+  mask.needsUpdate=true
+ }
+ function flow(id,force){
+  spray.gun=id;spray.force=force;spray.pressed=force>.02;
+  // 乾擦不播噴罐聲。防護劑只在開始時短暫施於布面。
+  const audible=id!==5||(spray.method!=='dry'&&run.time<.35);
+  if(spray.pressed&&audible)washAudio.play(id);else washAudio.stop()
+ }
+ function automate(h){
+  const id=active(),seconds=stages[id][3],before=job.t;
+  run.time+=h;job.t=min(seconds*4,job.t+h);
+  const seq=min(3,floor(job.t/seconds)),side=(job.first+seq)%4;
+  if(seq>floor(before/seconds))coatFace(id,(side+3)%4,1);
+  const u=job.t/seconds-seq,t=clamp((u-.076)/.848),arc=smooth(.9,1,u);
+  const angle=quarter*(job.first+seq+arc);
+  if(!manual)az=walkAngle(job.t/seconds)+run.offset*(1-smooth(0,1.15,run.time));
+  coatFace(id,side,t);
+  // 每面從上往下來回三趟。到轉角收槍，讓水柱不會穿過整台車。
+  const end=!!(side%2),row=min(2,floor(3*t)),z=(2*(3*t-row)-1)*(row===1?-1:1)*(end?.36:1.08);
+  const height=end?.94:.97+.16*smooth(.25,.67,-z);
+  const y=mix(height,.29,.5*(smooth(.26,.4,t)+smooth(.59,.73,t)));
+  Object.assign(spray,{angle,end,y,z,tipZ:z,tipY:y,hit:-1,soap:job.initial>=.15&&id===2?1:0,mud:job.remaining});
+  const fraction=job.t/(4*seconds),removed=id===0?.54*fraction:id===1?(job.initial>=.45?.54:0):
+   id===2?mix(job.initial>=.45?.54:0,1,fraction):1;
+  job.remaining=job.initial*(1-removed);
+  flow(id,smooth(0,.085,u)*(1-smooth(.91,1,u))*smooth(0,.18,run.time));
+  readout();
+  if(fraction>=1)finishStep()
+ }
+ function service(h){
+  if(turn&&!run.progress)return;
+  const id=active(),i=run.index,pt=points[i];
+  run.time+=h;
+  run.progress=clamp(run.time/(pt.method==='grease'?2.55:2.12));
+  const u=run.progress,v=pt.node.localToWorld(pt.world.copy(pt.local));
+  // 保養工具位於車輛左側。擦拭只在目標表面移動，絕不向輪組噴霧。
+  const wipe=id===5,stroke=wipe?.043*sin(u*TAU*3):0;
+  const z=-v.z+stroke,y=v.y+(wipe?.016*cos(u*TAU*3):0);
+  Object.assign(spray,{angle:PI,depth:-v.x,hit:i,method:pt.method,z,y,tipZ:z,tipY:y});
+  flow(id,smooth(0,.15,u)*(1-smooth(.85,1,u)));
+  readout();
+  if(u>=1){
+   job.done.push(i);run=null;stopSpray();
+   if(job.done.length===points.length)finishStep();else refresh()
+  }
  }
  function positionCare(camera){
   if($('carePoints').hidden)return;
+  const screen=V();
   points.forEach((pt,i)=>{
-   const node=$('carePoints').children[i];
-   const v=V(pt[2],pt[3],pt[4]).applyMatrix4(pt[1].matrixWorld);
-   pt.depth=v.x;v.project(camera);
-   pt.x=(1+v.x)*innerWidth/2;pt.y=(1-v.y)*innerHeight/2;
-   node.style.left=pt.x+'px';node.style.top=pt.y+'px';
-   const done=!!(care&bit(i)),busy=spray.pressed&&spray.hit===i&&!done;
-   const amount=done?1:doses[(tool-3)*2+i];
-   node.classList.toggle('busy',busy);node.classList.toggle('done',done);
-   const label=pt[0]+(done?' ✓':' '+pct(amount));
-   if(node.lastChild.textContent!==label){
-    node.style.setProperty('--pct',pct(amount));
-    node.lastChild.textContent=label
-   }
-  });
-  // 拖著噴罐轉到作業面或更改視窗尺寸後，以更新過的投影重新判斷命中。
-  if(pointer!==null)aim(cursor)
- }
- function applyCare(h){
-  const i=spray.hit;
-  if(i<0||care&bit(i))return;
-  const j=(tool-3)*2+i;
-  doses[j]=clamp(doses[j]+h/points[i][5]);
-  if(doses[j]>=1){care|=bit(i);update()}
+   const el=$('carePoints').children[i],busy=run?.index===i;
+   screen.copy(pt.local).applyMatrix4(pt.node.matrixWorld).project(camera);
+   const x=(1+screen.x)*innerWidth/2,y=(1-screen.y)*innerHeight/2;
+   el.hidden=abs(delta(az-PI))>1.16||x<18||x>previewW-18||y<24||y>previewH-19;
+   if(el.hidden)return;
+   el.style.left=x+'px';el.style.top=y+'px';
+   el.classList.toggle('above',y>previewH-78);
+   el.style.setProperty('--pct',pct(job.done.includes(i)?1:busy?run.progress:0))
+  })
  }
  function moveBike(m,distance){
   m.root.position.z=gShadow.position.z=distance;
@@ -364,13 +299,12 @@ const washBay=(()=>{
   if(exit){
    exit.t=clamp(exit.t+h/(reduced.matches?.26:1.42));
    const u=exit.t,roll=smooth(.26,1,u);
-   m.root.rotation.y=gShadow.rotation.y=exit.angle*(1-smooth(0,.57,u));
+   az=exit.angle*(1-smooth(0,.57,u));azimuth=az-quarter;
    if(!reduced.matches){
     moveBike(m,mix(exit.z,-2.85,roll));
     focusZoom=mix(exit.zoom,.78,roll)
    }
-   const shade=$('bayCurtain');
-   shade.style.opacity=smooth(.58,.98,u);
+   const shade=$('bayCurtain');shade.style.opacity=smooth(.58,.98,u);
    if(u===1){
     endWash();
     if(!reduced.matches)shade.animate([{opacity:1},{opacity:0}],{duration:510,easing:'ease-out'})
@@ -379,55 +313,38 @@ const washBay=(()=>{
   }
   if(entry<1){
    entry=clamp(entry+h/(reduced.matches?.12:1.42));
-   const u=smooth(0,1,entry),distance=2.7*(1-u);
-   bay.position.z=-distance*.75;
-   moveBike(m,distance);
-   azimuth=-PI/2-.27*(1-u);studioElevation=.16+.07*(1-u);focusZoom=.82+.15*u;
-   if(entry===1)update();
+   const u=smooth(0,1,entry);
+   moveBike(m,reduced.matches?0:2.7*(1-u));
+   azimuth=-quarter-.27*(1-u);studioElevation=.23+.055*(1-u);focusZoom=.8+.1*u;
+   if(entry===1)prepareStep();
    return true
   }
-  let changed=false;
+  let changed=!!turn||!!run||azimuth!==az-quarter;
   if(turn){
-   turn.t=reduced.matches?1:clamp(turn.t+h/(abs(turn.dir)===2?.96:.66));
-   const u=smooth(0,1,turn.t);
-   m.root.rotation.y=gShadow.rotation.y=PI*.5*(side+turn.dir*u);
-   focusZoom=.97+.11*sin(m.root.rotation.y)**2;
-   if(turn.t===1){
-    side=turn.to;turn=null;
-    m.root.rotation.y=gShadow.rotation.y=PI*.5*side;update()
-   }
-   changed=true
+   turn.t=clamp(turn.t+h/turn.duration);
+   az=turn.start+turn.arc*smooth(0,1,turn.t);
+   if(turn.t>=1)turn=null
   }
-  const flow=spray.pressed||spray.pulse>0;
-  if(!flow&&nextRead>0){nextRead=0;update()}
-  if(flow&&tool<3)paint(spray.pressed?h:min(h,spray.pulse));
-  if(spray.pressed&&tool>=3)applyCare(h);
-  spray.pulse=max(0,spray.pulse-h);
-  if(spray.pressed&&!washAudio.playing)washAudio.play(spray.gun);
-  if(flow||spray.force>0){
-   spray.force=approach(spray.force,flow?1:0,flow?23:12,h);
-   if(!flow&&spray.force<.008)spray.force=0;
-   spray.tipZ=approach(spray.tipZ,spray.z,24,h);spray.tipY=approach(spray.tipY,spray.y,24,h);
-   changed=true
+  if(run){
+   if(run.care)service(h);else automate(h)
   }
-  // 計分用的目標遮罩與實際渲染分開。泥水先鬆動、泡沫稍慢堆起，收槍仍有短暫尾流。
-  if(pending){
-   pending=false;
-   const rate=1-exp(-h*11);
-   for(let i=0;i<coverage.length;i++){
-    const gap=round(coverage[i]*255)-shown[i];
-    if(!gap)continue;
-    const jump=Math.ceil(abs(gap)*rate);
-    shown[i]+=Math.sign(gap)*jump;
-    if(jump<abs(gap))pending=true
-   }
-   mask.needsUpdate=true;changed=true
-  }
-  if(states.some(f=>f.wet>0||f.soap>0)){
-   washTime.value+=h;
-   if(washTime.value>=nextDrop){nextDrop=washTime.value+.05;changed=true}
+  azimuth=az-quarter;
+  studioElevation=.23+.017*sin(az*2)+.006*sin(az*9);
+  focusZoom=.9+.098*sin(az)**2;
+  if(!finished()&&active()<=3&&job.index+job.t>0){
+   const prev=floor(washTime.value*20);washTime.value+=h;
+   if(floor(washTime.value*20)!==prev)changed=true
   }
   return changed
  }
- return {mask,spray,start,reset,leave,step,down,aim,release,positionCare,depart(){serviced[selected]=0},get active(){return bay.visible}}
+ function frame(camera){
+  room.display(camera,!moving()&&!run?active():-1);
+  const side=sideNow();
+  faces.forEach((id,i)=>{
+   const value=String(side===i);
+   if($(id).getAttribute('aria-pressed')!==value)$(id).setAttribute('aria-pressed',value)
+  })
+ }
+ return {mask,spray,start,reset,leave,step,down,aim,release,frame,positionCare,depart(){jobs[selected]=null},
+  get initial(){return job.initial},get active(){return !!room?.bay.visible}}
 })();

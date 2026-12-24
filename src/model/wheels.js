@@ -156,6 +156,7 @@ function lacedRim(wh,i,front,B,u){
  for(let j=0;j<n;j++){
   const s=j%2?1:-1,dir=(j&2)?1:-1,a=TAU*j/n,theta=a+dir*(gs?.61:front?1.02:.91),
    A=V(s*(hx+dir*.004),hubR*cos(theta),hubR*sin(theta)),B1=V((gs?-s:s)*dx,(B-(gs?.004:tubeless?.021:.013))*cos(a),(B-(gs?.004:tubeless?.021:.013))*sin(a));
+  if(front&&j===n-(gs?7:6))wh.userData.spokeTip=B1.clone();
   let end=B1.clone().lerp(A,.053);
   rod(wh,i===2||i===12?0x4f5256:0xb8bec2,A.toArray(),B1.toArray(),gs?.0025:.00205,gs?.00245:.00188,5);
   rod(wh,gs?k.rim:steel,B1.toArray(),end.toArray(),band,band*.83,6);

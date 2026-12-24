@@ -34,7 +34,7 @@ const plume=(()=>{
  const cloud=new T.Points(geometry,material);
  cloud.frustumCulled=false;cloud.visible=false;cloud.renderOrder=8;garage.add(cloud);
  // 水槍與風槍都朝著這一幀的車身碰撞點。
- const wand=group(garage),lance=group(wand);
+ const mount=group(garage),wand=group(mount),lance=group(wand);
  rod(lance,0x282e33,[0,0,0],[0,0,.13],.027,.046,14);
  rod(lance,0xf8732d,[0,0,.089],[0,0,.115],.046,.047,14);
  rod(lance,steel,[0,0,.13],[0,0,.92],.018,.018,12);
@@ -43,7 +43,7 @@ const plume=(()=>{
  rod(lance,0x20272c,[0,0,1.03],[0,-.22,1.08],.055,.042);
  rod(lance,0xf87828,[0,-.035,.94],[0,-.11,.96],.013);
  for(let j=0;j<9;j++){
-  const hose=t=>[.026*t,-.22-.34*t+.013*t*t,1.08+.058*t*t];
+  const hose=t=>[.026*t,-.22-.34*t+.013*t*t,1.08+.016*t*t];
   rod(lance,0x252935,hose(j),hose(j+1),.019,.019,7)
  }
  rod(lance,0x20272c,[0,0,.34],[0,0,.58],.038,.035,12);
@@ -54,36 +54,54 @@ const plume=(()=>{
  rod(bottle,0xe8fff9,[0,-.13,.19],[0,-.34,.19],.1,.1,16);
  rod(bottle,0x299b78,[0,-.18,.19],[0,-.26,.19],.102,.102,16);
  bake(bottle);
- const cans=[0xe38326,0x18897f].map((color,i)=>{
-  const can=group(wand),z=i?.045:.20;
-  rod(can,i?steel:0xe53820,[0,0,0],[0,0,z],i?.016:.006);
-  box(can,0x272f35,0,0,z,.047,.044,.05);
-  rod(can,steel,[0,-.02,z],[0,-.05,z],.04,.064,18);
-  rod(can,color,[0,-.05,z],[0,-.285,z],.065,.065,20);
-  for(const y of [-.057,-.23,-.28])rod(can,0xdee4db,[0,y,z],[0,y-.012,z],.067,.067,20);
-  rod(can,0x283538,[0,-.105,z],[0,-.185,z],.066,.066,20);
-  bake(can);return can
- });
+ const can=group(wand);
+ rod(can,0xd94923,[0,0,0],[0,0,.20],.006);
+ box(can,0x272f35,0,0,.20,.047,.044,.05);
+ rod(can,steel,[0,-.02,.2],[0,-.05,.2],.04,.064,18);
+ rod(can,0xe38326,[0,-.05,.2],[0,-.285,.2],.065,.065,20);
+ for(const y of [-.057,-.23,-.28])rod(can,0xdee4db,[0,y,.2],[0,y-.012,.2],.067,.067,20);
+ rod(can,0x283538,[0,-.105,.2],[0,-.185,.2],.066,.066,20);
+ bake(can);
+ const injector=group(wand);
+ rod(injector,steel,[0,0,0],[0,0,.18],.009,.012);
+ rod(injector,0xe57921,[0,0,.18],[0,0,.43],.036,.036,14);
+ for(const z of [.18,.41])rod(injector,0x293a42,[0,0,z],[0,0,z+.03],.038);
+ rod(injector,steel,[0,0,.43],[0,0,.54],.01);
+ box(injector,0x222e34,0,0,.54,.084,.058,.016);bake(injector);
+ const pad=group(wand);
+ for(let j=0;j<5;j++)box(pad,j%2?0x3cae9f:0x84dfcd,0,-.016+j*.009,.02+j*.008,.137,.027,.117,0,.08*j,.07*j);
+ bake(pad);
+ const lowTip=group(wand);
+ rod(lowTip,0x32ab9d,[0,0,-.02],[0,0,.1],.066,.044,18);
+ rod(lowTip,steel,[0,0,-.036],[0,0,-.015],.066,.066,16);
+ bake(lowTip);
+ // 工具與粒子先在作業面的局部座標對齊，再一起繞固定車身轉到該面。
+ const pose=new T.Matrix4(),handle=V();
+ function pointTool(x,y,z){
+  pose.lookAt(handle.set(x,y,z),wand.position,wand.up);
+  wand.quaternion.setFromRotationMatrix(pose)
+ }
  function sprayCare(s){
-  const {gun,depth,force,hit,tipY,tipZ,y,z}=s,oil=gun===3;
-  const reach=oil?.36:.53,lift=.17+.17*(1-force);
-  wand.scale.setScalar(smooth(0,.38,force));
-  wand.position.set(depth+reach,tipY+lift,tipZ-.31);
-  wand.lookAt(depth+reach*2,tipY+lift*2,tipZ-.62);
-  // 細管集中出油，防鏽噴頭則呈錐形散開，命中時在表面凝成油珠。
-  const count=oil?96:224;
-  for(let j=0;j<count;j++){
-   const t=(garageFxTime*(oil?2.7:3.6)+j*.618034)%1;
-   const w=(oil?.013:.092)*t*sin(j*31.6),a=j*2.4;
-   put(mix(wand.position.x,depth,t),mix(wand.position.y,y,t)+w*cos(a)+(oil?.09:0)*t*(1-t),
-    mix(wand.position.z,z,t)+w*sin(a),oil?.013:.018+.058*t,
-    force*(oil?.82:.24*(1-t*.78)),oil?4:5)
+  const {depth,force,y,z,method}=s,grease=method==='grease',wipe=s.gun===5;
+  wand.scale.setScalar(smooth(0,.5,force));
+  const reach=(wipe?.042:grease?.015:.23)+.24*(1-force);
+  wand.position.set(depth+reach,y+reach*.55,z-reach*.8);
+  pointTool(depth+reach+.5,y+reach*.55+.275,z-reach*.8-.4);
+  if(wipe){
+   pad.rotation.set(.35*sin(garageFxTime*6),.48,.6);
+   // 用布擦乾輻條頭。金屬保護膜只顯示局部反光。
+   if(method==='dry')return;
+   for(let j=0;j<12;j++)put(depth+.02,y+.024*cos(j*5),z+.021*sin(j*3),.018,force*.42,5);
+   return
   }
-  if(hit<0)return;
-  for(let j=0;j<36;j++){
-   const t=(garageFxTime*1.55+j*.382)%1,w=(oil?.038:.082)*sin(j*7.8);
-   put(depth+.03+t*.04,y+w*cos(j)-(oil?.13:.03)*t*t,z+w*sin(j),
-    oil?.018:.041,.76*force*(1-t),oil?4:5)
+  for(let j=0;j<86;j++){
+   const t=(garageFxTime*2.7+j*.618034)%1;
+   put(mix(wand.position.x,depth,t),mix(wand.position.y,y,t)+.046*t*(1-t),
+    mix(wand.position.z,z,t),grease?.021:.012,force*.82,4)
+  }
+  for(let j=0;j<20;j++){
+   const t=(garageFxTime*1.55+j*.382)%1,w=.025*sin(j*7.8);
+   put(depth+.012+t*.02,y+w*cos(j)-(grease?0:.062)*t*t,z+w*sin(j),.017,.76*force*(1-t),4)
   }
  }
  let n,owner=null,rideTime=0;
@@ -92,6 +110,7 @@ const plume=(()=>{
   pos.setXYZ(n,x,y,z);attr.setXYZ(n++,size,opacity,kind)
  }
  function exhaust(m,t,drive){
+  cloud.rotation.y=0;
   const next=drive?p:m;
   m.frame.updateWorldMatrix(true,false);
   for(let i=0;i<m.vents.length;i++)trails[i](m,m.vents[i],t,next!==owner,drive);
@@ -99,23 +118,23 @@ const plume=(()=>{
  }
  function sprayWater(){
   const {z,y:target,tipZ,tipY,gun,force,end}=washBay.spray;
-  const foam=gun===1,dry=gun===2,depth=end?.79:.14;
+  const foam=gun===1,low=gun===2,dry=gun===3,depth=end?.79:.14;
   const lift=1-force;
-  wand.scale.setScalar(smooth(0,.33,force)*(.65+force*.35));wand.scale.z*=dry?.48:foam?.8:1;
-  wand.position.set(depth+.83+.24*lift,tipY+.41+.22*lift,tipZ-.44-.13*lift);
-  wand.lookAt(depth+1.92,tipY+.93+.22*lift,tipZ-1.01-.13*lift);
+  wand.scale.setScalar(smooth(0,.33,force)*(.65+force*.35));wand.scale.z*=dry?.48:low?.65:foam?.8:1;
+  wand.position.set(depth+.69+.24*lift,tipY+.29+.22*lift,tipZ-.34-.13*lift);
+  pointTool(depth+1.78,tipY+.81+.22*lift,tipZ-.91-.13*lift);
   for(let j=0;j<660;j++){
-   const age=(garageFxTime*(dry?3.8:foam?1.85:3.5)+j*.618034)%1;
-   const spread=sin(j*13.15),side=cos(j*2.46),hit=z+.21*spread;
+   const age=(garageFxTime*(dry?3.8:low?1.92:foam?1.85:3.5)+j*.618034)%1;
+   const spread=sin(j*13.15),side=cos(j*2.46),hit=z+(low?.29:.21)*spread;
    const x=depth+.10*side,y=max(.02,target+.32*sin(j*1.87+garageFxTime*2.2));
    if(j<420){
     // 扇形水柱收束到車身，靠近前後輪時瞄準較低的輪胎。
     const height=y;
-    put(mix(wand.position.x,x,age),mix(wand.position.y,height,age)+(dry?0:.16)*age*(1-age),
-     mix(wand.position.z,hit,age),foam?.024+.028*age:dry?.013:.011+.012*age,force*(dry?.115*age:.25+.5*age),foam?2:1)
+    put(mix(wand.position.x,x,age),mix(wand.position.y,height,age)+(dry?0:low?.51:.16)*age*(1-age),
+     mix(wand.position.z,hit,age),foam?.024+.028*age:dry?.013:low?.023+.011*age:.011+.012*age,force*(dry?.115*age:.25+.5*age),foam?2:1)
    }else{
-    const dirt=!gun&&j%10<washBay.spray.mud*6;
-    const suds=foam||!gun&&washBay.spray.soap>.05&&j%4===0;
+    const dirt=(!gun||low)&&j%10<washBay.spray.mud*6;
+    const suds=foam||low&&washBay.spray.soap>.05&&j%4===0;
     const fall=dry?.51:suds?1.1:dirt?2.5:1.8;
     const drop=y+age*(.21+.42*side)-fall*age*age;
     put(x+age*(dry?.92:.37)*side,max(.015,drop),
@@ -137,9 +156,11 @@ const plume=(()=>{
    owner=null;
    if(wand.visible){
     const s=washBay.spray;
-    lance.visible=s.gun<3;bottle.visible=s.gun===1;
-    cans[0].visible=s.gun===3;cans[1].visible=s.gun===4;
-    if(s.gun<3)sprayWater();else sprayCare(s)
+    mount.rotation.y=cloud.rotation.y=-s.angle;
+    lance.visible=s.gun<4;bottle.visible=s.gun===1;lowTip.visible=s.gun===2;
+    injector.visible=s.gun===4&&s.method==='grease';
+    can.visible=s.gun===4&&!injector.visible;pad.visible=s.gun===5;
+    if(s.gun<4)sprayWater();else sprayCare(s)
    }
   }
   else exhaust(m,garageFxTime,null);

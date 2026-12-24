@@ -202,12 +202,18 @@ function displayGarage(dt){
  const bike=models[selected];
  contact[0].position.z=bike.front.position.z;contact[1].position.z=bike.back.position.z;
  let scale=focusZoom*min(previewW*.369,previewH*.406),dist=H/(2*Math.tan(studio.fov*PI/360)*scale);
+ if(washBay.active){
+  // 保留車庫的取景比例，縮短觀察距離，沿固定半徑繞行，讓近處格柵與遠牆呈現視差。
+  dist=3.55;
+  studio.fov=2*Math.atan(H/(2*dist*scale))*180/PI
+ }
  studio.aspect=W/H;studio.setViewOffset(W,H,W*.5-previewX,H*.5-previewY,W,H);
  // 固定在兩輪之間的車身中心。滾輪只改變距離，拖曳只改變方位角。
  const el=studioElevation,centerY=.65,radius=dist*cos(el);
  studio.position.set(-sin(azimuth)*radius,centerY+dist*sin(el),cos(azimuth)*radius);
  studio.lookAt(0,centerY,0);
- plume.draw(bike);applyCoat(bike,coats[selected]);renderer.render(garage,studio);
+ if(washBay.active)washBay.frame(studio);
+ plume.draw(bike);applyCoat(bike,washBay.active?washBay.initial:coats[selected]);renderer.render(garage,studio);
  if(washBay.active)washBay.positionCare(studio)
 }
 $('drag').addEventListener('wheel',e=>{

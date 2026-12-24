@@ -55,7 +55,7 @@ function inspectAudio(){
   }
   const first=await idling();
   await page.click('#wash');
-  await page.waitForSelector('#lube:enabled');
+  await page.waitForSelector('#washConfirm:enabled');
   await page.waitForFunction(()=>garageAudio().peak<.00001);
   assert.ok((await state()).gain>.2,'washing keeps equipment audio available');
   await page.keyboard.press('b');await page.waitForFunction(()=>garageAudio().state==='suspended');

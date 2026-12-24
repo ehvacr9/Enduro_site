@@ -203,6 +203,11 @@ function suspensionRig(lean,frame,swing,P,i,b,len){
   eyeBolt(rocker,0,r.rad,0,.017,.094);
   eyeBolt(rocker,0,0,0,.018,.058);
   eyeBolt(rocker,0,r.eye.y,r.eye.z,.016,.04);
+  if(i===14){
+   r.greasePort=V(-.044,-.014,0);
+   rod(rocker,steel,[-.025,0,0],r.greasePort.toArray(),.006,.004,6);
+   blob(rocker,chrome,...r.greasePort.toArray(),.005,.005,.005)
+  }
   for(let o of [rocker,link])compressParts(o)
  }
  eyeBolt(carrier,lower.x,lower.y,lower.z,.019,i===5?.092:.114);
@@ -453,7 +458,12 @@ function installFork(frame,steer,front,i){
  axis=V(0,1,k).normalize(),h=steer.position.y-b.front,baseZ=-b.base/2+h*k+lead,
  sleeves=group(front),sleeveBottom=spanY+.01;
  steer.position.z=baseZ;
- const bolt=V();
+ let lock;
+ if(i===2){
+  lock=V(-.054,steer.position.y-.073,baseZ+.055-k*.073);
+  axle(frame,steel,lock.x+.01,lock.y,lock.z,.014,.022);
+  box(frame,0x17232a,lock.x-.002,lock.y,lock.z,.003,.014,.003)
+ }
  const crown=gs?0x3f4347:i===2||i===14?0x282e35:i===13||i===15?0xb0b6b6:0x68737b;
  rod(frame,crown,[0,steer.position.y-.18,baseZ+.055-k*.18],[0,steer.position.y+.015,baseZ+.055+k*.015],.049,.042,12);
  
@@ -464,10 +474,7 @@ function installFork(frame,steer,front,i){
    let size=usd?r+.018:r+.013;
    collar(steer,S,crown,y,.031,size);
    rod(steer,crown,[0,y+.016,.063+k*y],S(y+.016),.027,.022,10);
-   for(let a of [.008,.024]){
-    bolt.set(x+s*size,y+a,(y+a)*k);
-    axle(steer,chrome,bolt.x,bolt.y,bolt.z,.006,.009,6)
-   }
+   for(let a of [.008,.024])axle(steer,chrome,x+s*size,y+a,(y+a)*k,.006,.009,6);
   }
   collar(steer,S,usd?housing:chrome,usd?-spanY:-h+.09,usd?spanY+.055:h-.035,usd?r+.006:r);
   collar(steer,S,steel,.047,.015,r+.004);
@@ -535,7 +542,7 @@ function installFork(frame,steer,front,i){
  bake(sleeves);
  sleeves.position.set(0,sleeveBottom,lead+sleeveBottom*k);
  sleeves.rotation.x=Math.atan(k);
- return {axis,k,lead,bolt,sleeves,sleeveBottom,h,kind,center:V(0,steer.position.y,baseZ),offset:max(0,b.front*k-lead-b.trail*.001)}
+ return {axis,k,lead,lock,sleeves,sleeveBottom,h,kind,center:V(0,steer.position.y,baseZ),offset:max(0,b.front*k-lead-b.trail*.001)}
 }
 // 局部 +Y 軸連接兩端。連桿與彈簧可獨立更新，不重新建構網格。
 function telescope(obj,A,B){

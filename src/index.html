@@ -25,67 +25,63 @@
  <button id="hornListen" class="playback" title="播放所選車款的喇叭聲" aria-pressed="false"><i data-icon="play"></i>聽喇叭</button>
  <button id="audition" class="playback" title="從補油開始，逐檔加速到最高檔再收油" aria-pressed="false"><i data-icon="play"></i>聽聲浪</button>
 </div></div>
-<div id="washTurn" role="group" aria-label="選擇清洗面">
+<div id="washTurn" role="group" aria-label="繞車視角">
  <button id="washFront">車頭</button><button id="washRight">右側</button>
  <button id="washRear">車尾</button><button id="washLeft">左側</button>
 </div>
 <div id="carePoints" aria-label="保養位置" role="group" hidden></div>
 <aside id="washStation" aria-label="洗車間">
- <div class="washHeading"><h2>洗車間</h2><b id="washDirt">髒污 0%</b></div>
- <div>
-  <div class="washRead"><span>清洗進度</span><b id="washPercent">0%</b></div>
-  <progress id="washProgress" aria-label="洗車總進度" max="100" value="0"></progress>
-  <div id="washSteps"><span id="washSoap">泡沫 0%</span><span id="washWet">水分 0%</span></div>
+ <div class="washHeading"><h2>洗車間</h2><b id="washDirt"></b></div>
+ <ol id="washFlow" aria-label="本次流程"></ol>
+ <div id="washNow">
+  <div class="washRead"><b id="washStep"></b><b id="washPercent"></b></div>
+  <progress id="washProgress" aria-label="目前步驟進度" max="100" value="0"></progress>
+  <p id="washStatus" role="status"></p>
  </div>
- <p id="washStatus" role="status"></p>
- <div id="washGuns" role="group" aria-label="拿取設備">
-  <button id="waterGun" aria-pressed="false">
+ <div id="washActions">
+  <button id="washExit" title="返回車庫主畫面（Esc）">去越野</button>
+  <button id="washConfirm" class="cta">確認</button>
+  <div id="careChoices" hidden></div>
+ </div>
+</aside>
+<template id="washIcons">
    <svg viewBox="0 0 84 54" aria-hidden="true">
     <path stroke="#9ce3ff" d="m17 15-12-6m12 9H2m15 3L5 27"/>
     <path stroke="#c6d5d4" stroke-width="4" d="M22 18h35"/>
     <path fill="#4aaccf" d="M20 14h6v8h-6zM40 14h7v8h-7z"/>
     <path fill="#23779d" d="M53 11h22l5 13-9 1 6 17-9 2-8-20H49v-9z"/>
     <path d="m52 25 3 8h8m-6-8 2 4m2-13h11"/>
-   </svg>水槍
-  </button>
-  <button id="foamGun" aria-pressed="false">
+   </svg>
    <svg viewBox="0 0 84 54" aria-hidden="true">
     <g stroke="#c2f5e0"><circle cx="8" cy="16" r="4"/><circle cx="16" cy="9" r="2"/><circle cx="14" cy="24" r="3"/></g>
     <path fill="#309576" d="M23 12h12v-2h5v3h12V9h22l5 14h-9l6 17-9 2-8-19h-8v-4H23z"/>
     <path d="M30 20v6h10v-6M54 24l2 7h6m-2-17h10"/>
     <path fill="#d5fff4" d="M28 26h14l4 5v16H24V31z"/>
     <path stroke="#45b597" stroke-width="5" d="M27 37h16"/>
-   </svg>泡沫槍
-  </button>
-  <button id="airGun" aria-pressed="false">
+   </svg>
+   <svg viewBox="0 0 84 54" aria-hidden="true">
+    <path d="M24 19 4 15m19 8L4 25m20 2L9 35m16-4L13 43" stroke="#97dbf3" stroke-dasharray="4 4" stroke-width="3"/>
+    <path fill="#3b8fa7" d="M25 15h12v16H25zm12 4h21v9H37z"/>
+    <path fill="#279f94" d="M53 13h22l5 12-9 1 5 17-10 1-8-19h-5z"/>
+    <path d="m50 28 3 7h8m-2-16h10"/>
+   </svg>
    <svg viewBox="0 0 84 54" aria-hidden="true">
     <path stroke="#ffd692" d="M20 13h-9a3 3 0 1 1 3-3m6 7H3m17 4H9a3 3 0 1 0 3 3"/>
     <path stroke="#d1dfdf" stroke-width="4" d="M25 17h12l14 6m16 18 1 5"/>
     <path fill="#c17c38" d="m48 17 11 1 12-3 5 8-10 4 6 13-10 2-6-16-11-2z"/>
     <path d="M58 19 51 7l18 4M51 28l-4 7m14-13 7-2"/>
-   </svg>空氣槍
-  </button>
- </div>
- <div id="washCare" role="group" aria-label="保養服務">
-  <button id="lube" aria-pressed="false">
+   </svg>
    <svg viewBox="0 0 84 54" aria-hidden="true">
     <path d="M4 18h5m5 0h31v-6h10v8h-6" stroke="#ffc269" stroke-width="3"/>
     <path fill="#df7d22" d="M42 23h19l5 6v21H37V29z"/>
     <path d="M43 23v-4h16v4M51 30q-11 13 0 14 11-1 0-14" fill="#fff3ca"/>
-   </svg>上油潤滑<small>0/2</small></button>
-  <button id="rust" aria-pressed="false">
+   </svg>
    <svg viewBox="0 0 84 54" aria-hidden="true">
     <path stroke="#b2fff4" stroke-width="3" stroke-dasharray="2 6" d="M4 18h32M9 6l26 10M9 30l26-10"/>
     <path fill="#c8f3ec" d="M37 14h18v8H37zM38 22h16l7 5H31z"/>
     <path fill="#187c76" d="M31 27h30v23H31z"/>
-    <path fill="#acf7da" d="m46 30-7 3q0 10 7 13 7-3 7-13z"/>
-   </svg>防鏽<small>0/2</small></button>
- </div>
- <div id="washActions">
-  <button id="rewash" title="還原進場時的車況，重新清洗"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 10a8 8 0 1 1 2 8M4 4v6h6"/></svg>重洗</button>
-  <button id="washExit" class="cta" title="返回車庫主畫面（Esc）">去越野 <i data-icon="go"></i></button>
- </div>
-</aside>
+    <path fill="#acf7da" d="m46 30-7 3q0 10 7 13 7-3 7-13z"/></svg>
+</template>
 <aside id="spec">
 <div class="row"><strong id="category"></strong><span id="counter"></span></div>
 <div id="maker"></div><div id="model"></div><div id="family"><span id="motorType"></span><button id="dynoButton" title="查看車身細節、動力曲線、分段試聽與實車影片"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 3v18h18M6 15l5-7 4 3 6-6"/></svg>規格與曲線</button></div><div id="desc"></div>
