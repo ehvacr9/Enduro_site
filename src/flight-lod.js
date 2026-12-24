@@ -92,15 +92,17 @@ function restoreFlightDetail(){
  a.lastTile.x=Infinity
 }
 // 依鏡頭至包圍球最近處的距離決定細節。進入和離開的門檻錯開，避免邊緣閃動。
-function flightDetail(v){
+function flightDetail(v,farPlane){
  const a=flight;
- if(a.lastTile.distanceToSquared(v)<9&&abs(a.lastFar-airCam.far)<10)return;
- a.lastTile.copy(v);a.lastFar=airCam.far;
+ if(a.lastTile.distanceToSquared(v)<9&&abs(a.lastFar-farPlane)<10)return;
+ a.lastTile.copy(v);a.lastFar=farPlane;
  const size=clamp(innerHeight*renderer.getPixelRatio()/612,1,1.8);
  // 遠山網格環繞整幅場景，當整個視錐都在林道範圍內時，略過這層外圈。
  const edge=min(v.x-X0,X0+landWidth-v.x,v.z-Z0,Z0+landDepth-v.z);
- const reach=airCam.far*sqrt(1+(1+airCam.aspect**2)*Math.tan(airCam.fov*PI/360)**2)+24;
+ const reach=farPlane*sqrt(1+(1+airCam.aspect**2)*Math.tan(airCam.fov*PI/360)**2)+24;
  a.hills.visible=edge<reach;
+ // 整格都超出最遠視錐角才跳過。留出反射及兩次更新之間的移動距離。
+ for(const {x,z,node,r} of cells.values())node.visible=(x-v.x)**2+(z-v.z)**2<(reach+r)**2;
  for(const m of a.trunks)m.visible=m.boundingSphere.distanceToPoint(v)<(m.visible?290:250)*size;
  // 信標獨立繪製，遠處保留車友位置和模型所有權，不必送出每個肢段。
  for(const r of a.beacons){

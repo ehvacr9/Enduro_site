@@ -285,6 +285,18 @@ function sizeFlight(){
  flight.scale=quality.scale;flight.spent=flight.frames=0;setRideViewport(true,flight.scale);
  if($('airAtlas').open)drawAirMap(true)
 }
+
+// 池水、車模與燈光要等選定天氣和出發配置後才就緒。這時才有完整的螢幕著色器組合。
+// 低空陰影和中空無陰影的版本都先編譯，避免第一次旋轉或升降時同步連結。
+async function warmLighting(){
+ const shadow=renderer.shadowMap,enabled=shadow.enabled;
+ try{
+  for(const cast of [true,false]){
+   shadow.enabled=cast;
+   await renderer.compileAsync(world,airCam)
+  }
+ }finally{shadow.enabled=enabled}
+}
 async function enterFlight(withMouse=true){
  if(!['plan','ride','garage'].includes(mode)||!$('modal').hidden)return;
  const a=flight;a.from=mode;a.index=mode==='plan'?scout.index:garageRouteIndex();
@@ -314,6 +326,10 @@ async function enterFlight(withMouse=true){
   wetTrace.visible=a.from==='ride'&&a.saved.trace;reflectFactor.value=0;
   sky.scale.setScalar(21);for(let obj of sky.children)obj.visible=false;
   worldSun.target.position.set(0,0,0);worldSun.position.set(15,24,11);
+  await paintLoading(96,'準備高空地景');
+  await aerial.prepare();
+  await paintLoading(98,'預備近地光影');await warmLighting();
+  world.updateMatrixWorld(true);
   for(let id of ['menu','hud','back','planner'])$(id).hidden=true;
   $('airRoute').textContent=r.short+(a.from==='ride'?'　·　已暫停':'　·　'+kmText(r));
   $('airBack').querySelector('span').textContent=a.from==='ride'?'返回騎乘':a.from==='plan'?'返回選路':'返回車庫';
@@ -356,18 +372,22 @@ function airOverlay(){
  const a=flight,cam=airCam,r=garageRoutes[a.index],v=cam.position,w=innerWidth,h=innerHeight;
  const g=surveyCanvas(flyCanvas,w,h),height=v.y-airFloor(v.x,v.z);
  const vector=V(),mat=new T.Matrix4().multiplyMatrices(cam.projectionMatrix,cam.matrixWorldInverse);
- function project(q,dy=0){
-  if(abs(v.x-q.x)+abs(v.z-q.z)>max(365,height*5+90))return null;
+ const reach=max(365,height*5+90);
+ function inView(q,dy){
+  if(abs(v.x-q.x)+abs(v.z-q.z)>reach)return false;
   vector.set(q.x,q.y+dy,q.z).applyMatrix4(mat);
-  if(vector.z>=1||vector.z<0||abs(vector.x)>1.28||abs(vector.y)>1.3)return null;
+  return vector.z<1&&vector.z>=0&&abs(vector.x)<=1.28&&abs(vector.y)<=1.3
+ }
+ function project(q,dy=0){
+  if(!inView(q,dy))return null;
   return [(.5+.5*vector.x)*w,(.5-.5*vector.y)*h]
  }
  function trace(nodes,inc){
   let on=false;
   for(let i=0;i<nodes.length;i+=inc){
-   let q=nodes[i],b=project(q,.25);
-   if(!b){on=false;continue}
-   if(on)g.lineTo(...b);else g.moveTo(...b);
+   if(!inView(nodes[i],.25)){on=false;continue}
+   const x=(.5+.5*vector.x)*w,y=(.5-.5*vector.y)*h;
+   if(on)g.lineTo(x,y);else g.moveTo(x,y);
    on=true
   }
  }
@@ -393,7 +413,7 @@ function airOverlay(){
    g.beginPath();for(let t of tracks)trace(t.list,height>240?12:5);
    g.lineWidth=2;g.strokeStyle='#76ffd0cc';g.stroke()
   }else{
-   g.beginPath();trace(r.nodes,height>380?2:1);
+   g.beginPath();trace(r.nodes,height>380?4:height>105?2:1);
    g.strokeStyle='#0a2826ba';g.lineWidth=6;g.stroke();g.strokeStyle='#57ffcd';g.lineWidth=3.25;g.stroke();
    for(let i=0;i<r.targets.length-1;i++){
     let b=project(r.targets[i],.32);if(!b)continue;
@@ -600,7 +620,8 @@ function flyFrame(h,time){
  world.fog.density=mix(a.saved.fog,(wx.night?.00145:.00099+wx.rain*.00045)/(1+height*.00175),high);
  // 低空時在指數平方霧已遮蔽超過 99.6% 顏色處裁切。
  airCam.far=min(5250,2.38/world.fog.density);airCam.updateProjectionMatrix();
- sky.scale.setScalar(min(21,airCam.far/210));
+ const wasHigh=aerial.active,useAtlas=aerial.select(height),near=aerial.nearView(cam,height);
+ sky.scale.setScalar(min(21,near.far/210));
  guideGroup.visible=a.from==='ride'&&a.saved.guide&&a.lines;
  rainFrame(h,v.x,v.y,v.z,0,0);
  if(!renderer.shadowMap.enabled&&height<41)shadowMoved=true;
@@ -611,10 +632,22 @@ function flyFrame(h,time){
    renderer.shadowMap.needsUpdate=true;shadowStamp=time;shadowMoved=false
   }
  }
- flightDetail(v);
- if(height<28)reflectTrail(time,false,cam);else reflectFactor.value=0;
+ if(!useAtlas||!wasHigh)flightDetail(v,near.far);
  flightViewport(time);
- renderer.render(world,cam);airOverlay();a.dirty=false
+ if(useAtlas){reflectFactor.value=0;aerial.draw(cam)}
+ else{
+  if(height<28)reflectTrail(time,false,cam);else reflectFactor.value=0;
+  // 飛行中車隊和騎乘時鐘暫停，只有天空、日照與邊界會變動。
+  const auto=world.matrixWorldAutoUpdate;
+  world.matrixWorldAutoUpdate=false;
+  try{
+   sky.updateMatrixWorld();worldSun.updateMatrixWorld();
+   for(const panel of boundaryPanels)if(panel.visible)panel.updateMatrixWorld();
+   aerial.renderNear(near,near!==cam)
+  }finally{world.matrixWorldAutoUpdate=auto}
+  if(near!==cam)aerial.draw(cam,true)
+ }
+ airOverlay();a.dirty=false
 }
 function setBird(on){
  flight.top=on;$('airTop').setAttribute('aria-pressed',on)

@@ -15,10 +15,11 @@ try{
   const snapshot=()=>[...flight.land.children.map(m=>m.id),
    ...flight.beacons.map(r=>r.rig.root.id),
    ...[...cells.values()].map(c=>c.node.children.map(o=>o.id))];
-  const before=JSON.stringify(snapshot());
+  const before=JSON.stringify(snapshot()),auto=world.matrixWorldAutoUpdate;
   for(const kind of ['world','cp','rider','world','rider']){
    placeFlight(flightSpots(p,kind));flyFrame(.016,performance.now());
-   if(before!==JSON.stringify(snapshot()))return false;
+   if(before!==JSON.stringify(snapshot())||auto!==world.matrixWorldAutoUpdate||!renderer.autoClear||
+     aerial.active!==(kind==='world')||streams.visible!==(wx.rain>.005))return false;
    if(kind==='world'&&(!flight.tiles.some(m=>m.geometry.index!==m.userData.fullIndex)||
       !flight.details.some(o=>o.geo.index===o.far)))return false;
    const v=airCam.position;
@@ -41,7 +42,7 @@ try{
   }
   return !chaseCut.value&&flight.land.visible&&flight.beacons.length>0&&flight.beacons.every(r=>r.rig.owner===r&&(r.rig.root.visible||r.rig.root.position.distanceTo(airCam.position)>200))
     &&flight.tiles.every(m=>[m.userData.fullIndex,distantIndex,farIndex].includes(m.geometry.index))
-    &&streams.visible&&sections.every(o=>o.visible)
+    &&sections.every(o=>o.visible)
  };
  window.sceneSample=()=>[builtRegions,stems.length,forestGrid.size,bushGrid.size,chunks.length,chunks[0].uuid,chunks.at(-1).uuid,flight.land.uuid,flight.land.children.length];
  window.tune=(fps,n)=>{
@@ -96,12 +97,12 @@ try{
    const [used,total,sampleWidth]=await p.evaluate(()=>lensSize());
    assert.equal(total,1088);assert.equal(used,sampleWidth);
    console.log('Rain rendering viewport',used,'of',total);
-   await p.click('#rideFly');await p.waitForFunction(()=>stats().mode==='fly');
-   assert.ok(await p.evaluate(()=>airCheck()));
-   assert.deepEqual(await p.evaluate(()=>sceneSample()),initial);
-   await p.keyboard.press('f');await p.waitForFunction(()=>stats().mode==='ride');
-   assert.ok(await p.evaluate(()=>stats().chaseCut&&stats().restored));
   }
+  await p.click('#rideFly');await p.waitForFunction(()=>stats().mode==='fly');
+  assert.ok(await p.evaluate(()=>airCheck()));
+  assert.deepEqual(await p.evaluate(()=>sceneSample()),initial);
+  await p.keyboard.press('f');await p.waitForFunction(()=>stats().mode==='ride');
+  assert.ok(await p.evaluate(()=>stats().chaseCut&&stats().restored));
   await p.click('#home');await p.waitForSelector('#menu');
  }
  assert.deepEqual(await p.evaluate(()=>sceneSample()),initial);
