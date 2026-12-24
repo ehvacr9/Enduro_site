@@ -23,19 +23,19 @@ function airRoute(m,side){
   [1,-l-.23,f*.84,.075,-.3]
  ].map(([t,z,y,x,d])=>[t,z*sign,y,x,d*sign])
 }
-function airTarget(path,t,out){
+function washTarget(path,t,out){
  let i=1;while(i<path.length-1&&path[i][0]<t)i++;
  const a=path[i-1],b=path[i],u=clamp((t-a[0])/(b[0]-a[0]));
  // 在接縫放慢，仍保留一點手腕移動速度。
  const k=mix(u,u*u*(3-2*u),.72);
  out.z=mix(a[1],b[1],k);out.y=mix(a[2],b[2],k);
- out.depth=mix(a[3],b[3],k);out.slant=mix(a[4],b[4],k);
+ out.depth=mix(a[3],b[3],k);out.slant=mix(a[4]||0,b[4]||0,k);
  return out
 }
-// 以同一條軌跡預算乾燥時間和離開車身的水珠。暫離後續洗不會重新抽樣。
-function dryFace(m,side,w,h){
- const path=airRoute(m,side),sign=side===1||side===2?-1:1;
- const samples=Array.from({length:81},(_,i)=>airTarget(path,i/80,{}));
+// 用相同的槍口路徑預算低壓潤濕或風槍乾燥的時間。暫離後續洗不會重新抽樣。
+function faceSweep(path,side,w,h){
+ const sign=side===1||side===2?-1:1;
+ const samples=Array.from({length:81},(_,i)=>washTarget(path,i/80,{}));
  const direction=new Uint8Array(w*h);
  const sweep=Float32Array.from({length:w*h},(_,i)=>{
   const z=((i%w+.5)/w-.5)*2.5*sign,y=(floor(i/w)+.5)*1.52/h;
@@ -47,16 +47,19 @@ function dryFace(m,side,w,h){
   direction[i]=round(127.5*(1+sign*samples[at].slant));
   return clamp(.025+.85*at/80+.16*sqrt(best),.055,.945)
  });
- const drops=[];
+ return {sweep,direction}
+}
+function dryFace(m,side,w,h){
+ const path=airRoute(m,side),drops=[];
  for(let i=0;i<240;i++){
-  const t=.94*(i+.5)/240,p=airTarget(path,t,{});
+  const t=.94*(i+.5)/240,p=washTarget(path,t,{});
   const size=(i*.618034)%1,spread=sin(i*13.81);
   // 殘水從接縫飛出，較大的水珠較重，少量細滴飛得遠。
   drops.push({t,x:p.depth+.012,y:p.y+.033*spread,z:p.z+.034*cos(i*2.44),
    vx:.26+.58*(1-size),vy:.49*sin(i*2.25)-.25,
    vz:p.slant*(.56+1.15*(1-size))+.55*spread,r:.006+.011*size,life:.14+.19*size})
  }
- return {path,sweep,direction,drops}
+ return {path,drops,...faceSweep(path,side,w,h)}
 }
 
 // 自助洗車場的短握把、細金屬管、護套、扳機與快接頭。槍口在原點。
@@ -77,8 +80,8 @@ function airPistol(parent){
 }
 
 // 氣管接在握把下方，垂向地板。共用一份網格，換方向時不跟著噴嘴向上翹。
-function airLine(mount){
- const geo=new T.CylinderGeometry(.009,.009,1,8,16,true),hose=mesh(mount,geo,0xd64426);
+function washHose(mount,color=0xd64426){
+ const geo=new T.CylinderGeometry(.009,.009,1,8,16,true),hose=mesh(mount,geo,color);
  const pos=geo.attributes.position,base=pos.array.slice(),joint=V();
  pos.setUsage(T.DynamicDrawUsage);hose.frustumCulled=false;
  function follow(wand,clock){

@@ -179,14 +179,14 @@ function makeWashRoom(){
    box(rack,c,.091,.35,0,.016,.054,.51);
    label(rack,names[j],'#effffd',.095,.21,0,.44,.12,1,0,'#193237','bold 85px Arial');
    const tool=group(rack);tool.name='Rack tool '+j;
-   for(let k=0;k<2;k++)ring(tool,j===3?0xd64426:0x1a2328,.098+.036*k,-.62,0,.234,.024);
-   if(j===3){
-    const gun=airPistol(tool);
+   for(let k=0;k<2;k++)ring(tool,j===3?0xd64426:j===2?0x239f99:0x1a2328,.098+.036*k,-.62,0,.234,.024);
+   if(j===3||j===2){
+    const gun=j===2?rinsePistol(tool):airPistol(tool);
     gun.position.set(.13,.03,-.16);gun.rotation.x=.32;
-    pipe(tool,0xd64426,[[.13,-.22,.084],[.13,-.34,.13],[.13,-.42,.12]],.01)
+    pipe(tool,j===2?0x239f99:0xd64426,[[.13,-.22,.084],[.13,-.34,.13],[.13,-.42,.12]],.01)
    }else{
     rod(tool,steel,[.13,.04,.19],[.13,-.08,-.065],.018);
-    rod(tool,c,[.13,.04,.19],[.13,.065,.234],j===2?.04:.024);
+    rod(tool,c,[.13,.04,.19],[.13,.065,.234],.024);
     box(tool,c,.13,-.085,-.074,.083,.097,.19,.34);
     rod(tool,0x161e23,[.13,-.1,-.12],[.13,-.31,-.09],.034);
     if(j===1)rod(tool,0xefffea,[.13,-.04,.1],[.13,-.25,.1],.049,.075);

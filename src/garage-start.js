@@ -64,7 +64,7 @@ const garageCues=(()=>{
  function button(off,volume=1){
   if(!off&&(b.code==='XR'||b.code==='YZ125'))return false;
   const [speed,level]=mixByBike[b.code];
-  return play('switch',speed*(off?.94:1.06),level*(off?1:.78)*volume,.16)
+  return play('switch',speed*(off?.94:1.06),level*(off?.5:.78)*volume,.16)
  }
  function drive(ride=false,cold=false){
   const spec=voiceFor(b).ignition,{meshHz,spinMs,releaseMs,crank}=spec;
@@ -73,13 +73,13 @@ const garageCues=(()=>{
   if(crank){
    const delay=ride?crank.leadMs*.001:0;
    const span=PressureMotor.spinSeconds(spec,cold)-delay;
-   return play('starter',speed,level*(ride?.7:1),span,releaseMs*.001,delay,crank)
+   return play('starter',speed,level*.7,span,releaseMs*.001,delay,crank)
   }
   return play(meshHz?'starter':'kick',speed,level,spinMs*.001+(meshHz?.012:.15))
  }
  function shutter(open){
   // 門片抵達終點時保留短暫的煞停或落地餘響。
-  return play(open?'shutter-up':'shutter-down',1,open?.64:.55,open?1.59:1.70)
+  return play(open?'shutter-up':'shutter-down',1,open?.32:.275,open?1.59:1.70)
  }
  function stop(){for(const src of live)src.stop();live.clear()}
  return {prepare,button,drive,shutter,stop,get lead(){return mixByBike[b.code][2]*.001}}

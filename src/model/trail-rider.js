@@ -1,6 +1,6 @@
 // 林道陪騎模型。車架、車輪、上身和各肢段分別合併。整場重用同一組物件。
 function makeTrailRider(paint,jersey){
- const tire=0x262321,suit=0x20252b,ivory=0xe8e6d9,rim=0xaaa9a1,visor=0x162e3d;
+ const tire=0x262321,suit=0x20252b,ivory=0xe8e6d9,rim=0xaaa9a1;
  const root=group(world),chassis=group(root),frame=group(chassis);
  const ground=shadow(root,0,0,1.28,2.62,.6);
  const wheels=[];
@@ -50,19 +50,16 @@ function makeTrailRider(paint,jersey){
  box(torso,ivory,0,.357,.097,.162,.025,.049,-.34);
  rod(torso,suit,[0,.39,-.16],[0,.557,-.204],.089);
  const head=group(torso,0,.55,-.204);
- blob(head,paint,0,.087,-.009,.164,.17,.19);
- box(head,ivory,0,.216,-.018,.08,.045,.218);
- box(head,visor,0,.085,-.149,.289,.102,.105,.12);
- box(head,paint,0,-.01,-.144,.209,.079,.166,.27);
- box(head,suit,0,.189,-.192,.312,.027,.221,.10);
+ const gear=group(head,0,.087,-.009);
+ gear.scale.set(.86,.83,.88);
+ enduroHelmet(gear,ivory,paint,true);
  const sleeves=group(person),relaxed=group(person);
  for(const s of [-1,1]){
-  box(head,suit,s*.147,.093,-.028,.028,.056,.212);
   rod(sleeves,jersey,[s*.17,.398,-.142],[s*.395,.321,-.062],.076,.055);
   rod(sleeves,ivory,[s*.29,.357,-.099],[s*.347,.337,-.079],.067,.062);
   blob(sleeves,suit,s*.395,.321,-.062,.062,.065,.068);
  }
- bake(torso);bake(head);bake(sleeves);
+ bake(torso);bake(sleeves);
  const braid=group(torso);
  rod(braid,0x3a2921,[0,.57,-.048],[.045,.43,.061],.044,.032,7);
  rod(braid,0x422f24,[.045,.43,.061],[.083,.29,.14],.033,.016,7);

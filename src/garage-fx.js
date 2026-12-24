@@ -48,7 +48,7 @@ const plume=(()=>{
  }
  rod(lance,0x20272c,[0,0,.34],[0,0,.58],.038,.035,12);
  bake(lance);wand.visible=false;
- const pistol=airPistol(wand),airHose=airLine(mount);
+ const pistol=airPistol(wand),airHose=washHose(mount);
  pistol.name='Air pistol';airHose.hose.name='Air hose';
  const bottle=group(wand);
  rod(bottle,0x299b78,[0,0,.19],[0,-.08,.19],.05,.045,12);
@@ -73,10 +73,8 @@ const plume=(()=>{
  const pad=group(wand);
  for(let j=0;j<5;j++)box(pad,j%2?0x3cae9f:0x84dfcd,0,-.016+j*.009,.02+j*.008,.137,.027,.117,0,.08*j,.07*j);
  bake(pad);
- const lowTip=group(wand);
- rod(lowTip,0x32ab9d,[0,0,-.02],[0,0,.1],.066,.044,18);
- rod(lowTip,steel,[0,0,-.036],[0,0,-.015],.066,.066,16);
- bake(lowTip);
+ const lowTip=rinsePistol(wand),lowHose=washHose(mount,0x239f99);
+ const jet=rinseJet(mount,wand,pointTool,put);
  // 工具與粒子先在作業面的局部座標對齊，再一起繞固定車身轉到該面。
  const pose=new T.Matrix4(),handle=V();
  function pointTool(x,y,z){
@@ -119,7 +117,7 @@ const plume=(()=>{
   owner=next
  }
  function blowAir(s){
-  const {depth,z,y,slant,force,airTime,airSeconds}=s;
+  const {depth,z,y,slant,force,passTime,passSeconds}=s;
   const pull=1-force,dx=.24+.12*pull,dy=.12+.09*pull,dz=-.21*slant;
   wand.scale.setScalar(smooth(0,.32,force));
   wand.position.set(depth+dx,y+dy,z+dz);
@@ -127,7 +125,7 @@ const plume=(()=>{
   airHose.follow(wand,garageFxTime);
   // 氣流不可見。僅繪出已從濕表面脫離的水珠，飛行中不再跟著槍口移動。
   for(const drop of s.drops){
-   const age=(airTime-drop.t)*airSeconds;
+   const age=(passTime-drop.t)*passSeconds;
    if(age<0)break;
    if(age>=drop.life)continue;
    const height=drop.y+drop.vy*age-4.905*age*age;
@@ -139,23 +137,23 @@ const plume=(()=>{
  }
  function sprayWater(){
   const {z,y:target,tipZ,tipY,gun,force,end}=washBay.spray;
-  const high=gun===0,foam=gun===1,low=gun===2,depth=end?.79:.14;
+  const high=gun===0,foam=gun===1,depth=end?.79:.14;
   const lift=1-force;
   wand.scale.setScalar(smooth(0,.33,force)*(.65+force*.35)*(high?.76:1));
-  wand.scale.z*=low?.65:foam?.8:1;
+  wand.scale.z*=foam?.8:1;
   wand.position.set(depth+(high?.87:.69)+.24*lift,tipY+.29+.22*lift,tipZ-.34-.13*lift);
   pointTool(depth+1.78,tipY+.81+.22*lift,tipZ-.91-.13*lift);
   for(let j=0;j<660;j++){
-   const age=(garageFxTime*(low?1.92:foam?1.85:3.5)+j*.618034)%1;
-   const spread=sin(j*13.15),side=cos(j*2.46),hit=z+(high?.33:low?.17:.21)*spread;
+   const age=(garageFxTime*(foam?1.85:3.5)+j*.618034)%1;
+   const spread=sin(j*13.15),side=cos(j*2.46),hit=z+(high?.33:.21)*spread;
    const x=depth+.10*side,y=max(.02,target+(high&&j<420?.13:.32)*sin(j*1.87+garageFxTime*2.2));
    if(j<420){
-    // 高壓槍從稍遠處以寬扇面帶走泡沫，低壓預沖的水流較緩、弧度較大。
+    // 高壓槍從稍遠處以寬扇面帶走泡沫。
     const height=y;
-    put(mix(wand.position.x,x,age),mix(wand.position.y,height,age)+(low?.51:.16)*age*(1-age),
-     mix(wand.position.z,hit,age),foam?.024+.028*age:low?.023+.011*age:.014+.012*age,force*(.25+.5*age),foam?2:1)
+    put(mix(wand.position.x,x,age),mix(wand.position.y,height,age)+.16*age*(1-age),
+     mix(wand.position.z,hit,age),foam?.024+.028*age:.014+.012*age,force*(.25+.5*age),foam?2:1)
    }else{
-    const dirt=(high||low)&&j%10<washBay.spray.mud*6;
+    const dirt=high&&j%10<washBay.spray.mud*6;
     const suds=foam||high&&j%3===0;
     const fall=suds?1.1:dirt?2.5:1.8;
     const drop=y+age*(.21+.42*side)-fall*age*age;
@@ -170,20 +168,21 @@ const plume=(()=>{
   scale.value=renderer.domElement.height*.5*cam.projectionMatrix.elements[5];
   cloud.visible=true
  }
- function clear(){cloud.visible=wand.visible=airHose.hose.visible=false;owner=null}
+ function clear(){cloud.visible=wand.visible=lowHose.hose.visible=jet.stream.visible=airHose.hose.visible=false;owner=null}
  return {cloud,wand,clear,draw(m){
   wand.visible=washBay.active&&washBay.spray.force>0;
-  n=0;airHose.hose.visible=false;
+  n=0;lowHose.hose.visible=jet.stream.visible=airHose.hose.visible=false;
   if(washBay.active){
    owner=null;
    if(wand.visible){
     const s=washBay.spray;
     mount.rotation.y=cloud.rotation.y=-s.angle;
     pistol.visible=airHose.hose.visible=s.gun===3;
-    lance.visible=s.gun<3;bottle.visible=s.gun===1;lowTip.visible=s.gun===2;
+    lance.visible=s.gun<2;bottle.visible=s.gun===1;lowTip.visible=lowHose.hose.visible=s.gun===2;
     injector.visible=s.gun===4&&s.method==='grease';
     can.visible=s.gun===4&&!injector.visible;pad.visible=s.gun===5;
-    if(s.gun===3)blowAir(s);else if(s.gun<3)sprayWater();else sprayCare(s)
+    if(s.gun===2){jet.draw(s,garageFxTime);lowHose.follow(wand,garageFxTime)}
+    else if(s.gun===3)blowAir(s);else if(s.gun<2)sprayWater();else sprayCare(s)
    }
   }
   else exhaust(m,garageFxTime,null);

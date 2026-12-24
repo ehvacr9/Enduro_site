@@ -49,21 +49,7 @@ function makeRider(m,i){
  }
  blob(torso,dark,0,.451,0,.111,.109,.104);
  let helm=group(torso,0,.61,-.069);
- blob(helm,white,0,0,0,.193,.208,.205);box(helm,black,0,-.026,-.098,.343,.116,.226);
- blob(helm,0xffab36,0,-.023,-.174,.18,.081,.055);
- shellBody(helm,suit,[[-.311,.107,.152,.013],[-.221,.115,.196,.019],[-.119,.101,.174,.034],[.011,.102,.126,.033]]);
- shellBody(helm,0x1c2328,[[-.266,-.118,.105,.036],[-.202,-.123,.148,.052],[-.057,-.127,.129,.053]]);
- shellBody(helm,0x182023,[[-.139,.009,.159,.042],[0,.001,.189,.035],[.182,-.012,.077,.029]]);
- blob(helm,0xf49e27,0,-.014,-.208,.156,.059,.044);
- for(let j=-1;j<=1;j++)box(helm,steel,.038*j,-.122,-.266,.021,.033,.013);
- for(let s of [-1,1])rod(helm,suit,[s*.14,-.067,.091],[s*.114,-.128,-.227],.031);
- 
- blob(helm,suit,0,-.107,-.126,.156,.077,.132);
- for(let s of [-1,1]){
-  box(helm,suit,s*.064,.073,.14,.053,.149,.051,.541);
-  box(helm,dark,s*.145,-.007,.095,.055,.063,.17,.032,s*.5)
- }
- box(helm,dark,0,-.04,.169,.183,.05,.04);bake(helm);bake(torso);
+ enduroHelmet(helm,white,suit);bake(torso);
  let limbs=group(m.frame),arms=[],legs=[];
  for(let s of [-1,1]){
   let a=rod(limbs,suit,[0,0,0],[0,1,0],.085,.072),c=rod(limbs,dark,[0,0,0],[0,1,0],.066,.051);

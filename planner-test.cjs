@@ -16,7 +16,11 @@ function observeMap(){
   return [scout.facing,round(100*max((x1-x0)/f.w,(y1-y0)/(scout.maxY-scout.minY)))]
  };
  window.checkMapRoutes=()=>garageRoutes.map((_,index)=>{
-  selectPlan(index);return mapAudit()
+  selectPlan(index);
+  const pressed=document.querySelectorAll('#routes [aria-pressed="true"]');
+  if(pressed.length!==1||Number(pressed[0].dataset.route)!==index)throw Error('route selection mismatch');
+  if(getComputedStyle($('routes').querySelector('.lesson b'),'::before').content!=='none')throw Error('fixed lesson marker');
+  return mapAudit()
  });
  window.turned=()=>!scout.turn;
  window.zoomState=()=>[scout.scale,scout.fit,scout.angle,!!scout.wheel,scout.x,scout.z];

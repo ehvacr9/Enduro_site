@@ -242,6 +242,8 @@ body:is([data-sky=rain],[data-sky=night]) #tools button{background-color:#142429
 #hud:has(#walkLab:not([hidden])) #guide{visibility:hidden}
 @media(max-width:740px),(max-height:540px){#pov{padding:7px 10px;bottom:calc(3vh + 42px);gap:6px;font-size:12px}#walkLab{padding:8px 11px;font-size:12px}}
 @media(max-width:540px){#walkLab{bottom:22vh}#pov{bottom:calc(3vh + 44px)}}
+#goggleRim{display:none;stroke:none;position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
+#hud.helmet #goggleRim{display:block}
 #hud.helmet #guide{display:none}
 #hud.helmet.still #guide{display:block;bottom:calc(3vh + 54px);padding:8px 12px;font-size:12px}
 @media(max-width:740px){#hud.helmet.still #guide{display:none}}
@@ -1021,7 +1023,6 @@ button.keyCap:hover,button.keyCap:focus-visible{background:#ec682f;color:white;b
  .historyCard .bestStats dd{font-size:15px}
 }
 /* 教學從車庫進入，課程指引固定於騎乘視野下緣。 */
-#routes button.lesson b:before{content:"";display:inline-block;width:7px;height:7px;border-radius:50%;background:#88e8c7;margin-right:.5em}
 @media(max-width:740px) and (orientation:portrait){#routes button:first-child{grid-column:auto}#routes button{flex-wrap:wrap}}
 #lessonIntro{margin-top:18px;line-height:1.7;color:#d0e2d9}
 #lessonIntro svg{display:block;width:100%;max-height:25vh;background:radial-gradient(ellipse at center,#23443e,#0d1e22);border-radius:10px}
@@ -1075,14 +1076,12 @@ button.keyCap:hover,button.keyCap:focus-visible{background:#ec682f;color:white;b
 #washStatus{margin:.55em 0 0;font-size:.94em;color:#c5d8d5;line-height:1.5}
 #washActions{display:grid;grid-template-columns:1fr 1.7fr;gap:8px}
 #washActions button{height:clamp(44px,6.6vh,70px);font-weight:850}
-#washExit,#careChoices button{border:1px solid #ffffff3b;background:#ffffff0f}
-#washExit:enabled:hover,#careChoices button:enabled:hover{background:#ffffff23}
+#washExit{border:1px solid #ffffff3b;background:#ffffff0f}
+#washExit:enabled:hover{background:#ffffff23}
 #washConfirm{font-size:1.05em;letter-spacing:.03em}
 #washActions button:disabled{opacity:.64;cursor:default}
 #washActions:has(#washConfirm[hidden]){grid-template-columns:1fr}
 #washActions:has(#washConfirm[hidden]) #washExit{background:var(--fire);color:#141f21}
-#careChoices{display:flex;gap:6px;grid-row:1}
-#careChoices button{flex:1;font-size:.94em;line-height:1.2;color:#98f5d9}
 #carePoints{position:absolute;inset:0;pointer-events:none;z-index:2}
 #carePoints .target{--pct:0%;position:absolute;transform:translate(-50%,-50%);width:44px;height:44px;border-radius:50%;background:conic-gradient(#87ffda var(--pct),#ff944f 0);box-shadow:0 0 0 2px #0b2427,0 4px 18px #06151066;pointer-events:auto;color:#ffb373}
 #carePoints .target:enabled:hover i{background:#7c391e}

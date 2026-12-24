@@ -50,7 +50,7 @@ function inspectAudio(){
   async function idling(){
    await page.waitForFunction(()=>{
     const s=garageAudio();
-    return s.state==='running'&&s.command.stage===null&&s.peak>.001&&s.gain>.2&&s.gain<.3
+    return s.state==='running'&&s.command.stage===null&&s.peak>.001&&Math.abs(s.gain-.53)<.01
    });
    const s=await state();
    assert.equal(s.command.code,s.code);

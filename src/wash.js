@@ -17,7 +17,7 @@ const washAudio=(()=>{
   if(request===i){
    if(i===3&&voice&&abs(voice.pressure-pressure)>.035){
     voice.pressure=pressure;
-    voice.gain.gain.setTargetAtTime(2.5*pressure,audio.currentTime,.038)
+    voice.gain.gain.setTargetAtTime(1.25*pressure,audio.currentTime,.038)
    }
    return
   }
@@ -29,7 +29,7 @@ const washAudio=(()=>{
   source.buffer=clip;source.loop=true;
   if(i===2)source.playbackRate.value=.81;
   gain.gain.value=0;source.connect(gain).connect(master);
-  gain.gain.setTargetAtTime([1.65,1.9,1.04,2.5*pressure,6,2.1][i],audio.currentTime,.015);
+  gain.gain.setTargetAtTime([1.65,1.9,1.04,2.5*pressure,6,2.1][i]*.5,audio.currentTime,.015);
   source.onended=()=>{source.disconnect();gain.disconnect()};
   voice={source,gain,pressure,started:audio.currentTime};source.start()
  }
@@ -56,7 +56,7 @@ const washBay=(()=>{
  mask.magFilter=mask.minFilter=T.LinearFilter;mask.needsUpdate=true;
  const spray={force:0,pressed:false,hit:-1,gun:0,angle:0,z:0,y:0,tipZ:0,tipY:0};
  const jobs=[],icons=$('washIcons').content.querySelectorAll('svg');
- let airFaces,room,job,original,entry=0,exit,turn,drag,manual=false,run=null,targets,points=[],az=0;
+ let workFaces,room,job,original,entry=0,exit,turn,drag,manual=false,run=null,targets,points=[],az=0;
  const entryTime=3.22,entranceAt=t=>1-smooth(.46,.84,t);
  let motorOff=false,returnAt=0,lift=0;
  const active=()=>job.order[job.index]??-1;
@@ -100,24 +100,21 @@ const washBay=(()=>{
    if(here)btn.setAttribute('aria-current','step');else btn.removeAttribute('aria-current');
    btn.disabled=!here||!ready||care;
    btn.firstChild.textContent=done?'✓':i+1;
-   btn.lastChild.textContent=done?'完成':here&&run?'作業中':here&&care?'選擇位置':job.order[i]>=4?'2 處':action(job.order[i]).slice(0,2)
+   btn.lastChild.textContent=done?'完成':here&&run?'作業中':here&&care?'待保養':job.order[i]>=4?'2 處':action(job.order[i]).slice(0,2)
   });
   for(const name of faces)$(name).disabled=moving();
   $('washExit').disabled=!!exit;
-  $('washConfirm').hidden=care||finished();$('washConfirm').disabled=!ready;
-  $('careChoices').hidden=!care;
+  $('washConfirm').hidden=finished();$('washConfirm').disabled=!ready;
   hudText('washConfirm',run?'作業中…':job.t>0?'繼續作業':'確認');
   hudText('washStep',finished()?'保養完成':action(id));
   const hint=exit?'正在開啟出口…':entry<1?'正在駛入洗車間…':finished()?'車身已乾燥，保養完成。可以去越野了！':
-   care?(run?points[run.index].hint:'點選車上的 ＋ 或下方位置進行保養'):
+   care?(run?points[run.index].hint:'按確認依序保養，或點車上的 ＋ 單獨處理'):
    run?'自動作業中，可拖曳畫面繞車查看':lightRinse(id)?'用低壓水流帶走表面的浮塵':stages[id][2];
   hudText('washStatus',hint);
   $('carePoints').hidden=!care||moving();
-  for(const [i,btn] of Array.from($('careChoices').children).entries()){
+  for(const [i,target] of Array.from($('carePoints').children).entries()){
    const done=job.done.includes(i);
-   btn.textContent=(done?'✓ ':'')+points[i].name;btn.disabled=!ready||done;
-   const target=$('carePoints').children[i];
-   target.disabled=btn.disabled;
+   target.disabled=!ready||done;
    target.classList.toggle('done',done);
    target.classList.toggle('busy',run?.index===i)
   }
@@ -127,12 +124,12 @@ const washBay=(()=>{
   const id=active();
   points=id>=4?targets[id-4]:[];
   $('carePoints').classList.toggle('protect',id===5);
-  $('carePoints').replaceChildren();$('careChoices').replaceChildren();
+  $('carePoints').replaceChildren();
   points.forEach((pt,i)=>{
-   const marker=document.createElement('button'),btn=document.createElement('button');
+   const marker=document.createElement('button');
    marker.className='target';marker.innerHTML='<i></i><span>'+pt.name+'</span>';
-   marker.onclick=btn.onclick=()=>maintain(i);
-   $('carePoints').append(marker);$('careChoices').append(btn)
+   marker.onclick=()=>maintain(i);
+   $('carePoints').append(marker)
   });
   if(id>=4)face(2);
   refresh()
@@ -224,19 +221,27 @@ const washBay=(()=>{
  }
  function confirm(){
   const id=active();
-  if(moving()||run||id<0||id>=4)return;
+  if(moving()||run||id<0)return;
+  if(id>=4)return maintainNext();
   washAudio.prepare();
   if(!job.t)job.first=sideNow();
-  if(id===3)airFaces=faces.map((_,side)=>dryFace(models[selected],side,W,H));
+  if(id===2||id===3){
+   const sample=id===2?rinseFace:dryFace;
+   workFaces=faces.map((_,side)=>sample(models[selected],side,W,H))
+  }
   manual=reduced.matches;turn=null;
   run={care:false,offset:delta(az-walkAngle(job.t/secondsFor(id))),time:0};
   refresh()
  }
- function maintain(index){
+ function maintainNext(){
+  const next=points.findIndex((_,i)=>!job.done.includes(i));
+  if(next>=0)maintain(next,true)
+ }
+ function maintain(index,auto=false){
   if(moving()||run||active()<4||job.done.includes(index))return;
   washAudio.prepare();
   face(2);drag=null;
-  run={care:true,index,time:0,progress:0};
+  run={care:true,index,auto,time:0,progress:0};
   refresh()
  }
  function finishStep(){
@@ -261,13 +266,13 @@ const washBay=(()=>{
   return id===0?mix(pre,1,u):1
  }
  function coatFace(id,side,t){
-  const air=id===3?airFaces[side]:null,a=air?air.sweep:sweeps[side],start=side*size;
+  const face=id===2||id===3?workFaces[side]:null,a=face?face.sweep:sweeps[side],start=side*size;
   for(let i=0;i<a.length;i++){
    const k=start+i*4,u=smooth(a[i]-.055,a[i]+.055,t);
    shown[k]=round(255*(id===3?1-u:id===2?u:1));
    shown[k+1]=round(255*(id===1?u:id===0?1-u:0));
    shown[k+2]=round(255*rinsed(id,u));
-   shown[k+3]=air?air.direction[i]:0
+   shown[k+3]=id===3?face.direction[i]:0
   }
   mask.needsUpdate=true
  }
@@ -286,10 +291,10 @@ const washBay=(()=>{
   const angle=quarter*(job.first+seq+arc);
   if(!manual)az=walkAngle(job.t/seconds)+run.offset*(1-smooth(0,1.15,run.time));
   coatFace(id,side,t);
-  if(id===3){
-   const face=airFaces[side];
-   airTarget(face.path,t,spray);
-   Object.assign(spray,{angle:quarter*side,hit:-1,drops:face.drops,airTime:(u-.076)/.848,airSeconds:seconds*.848})
+  if(id===2||id===3){
+   const face=workFaces[side];
+   washTarget(face.path,t,spray);
+   Object.assign(spray,{angle:quarter*side,hit:-1,drops:face.drops,passTime:(u-.076)/.848,passSeconds:seconds*.848,mud:job.remaining})
   }else{
    // 每面從上往下來回三趟。到轉角收槍，讓水柱不會穿過整台車。
    const end=!!(side%2),row=min(2,floor(3*t)),z=(2*(3*t-row)-1)*(row===1?-1:1)*(end?.36:1.08);
@@ -317,8 +322,11 @@ const washBay=(()=>{
   flow(id,smooth(0,.15,u)*(1-smooth(.85,1,u)));
   readout();
   if(u>=1){
+   const auto=run.auto;
    job.done.push(i);run=null;stopSpray();
-   if(job.done.length===points.length)finishStep();else refresh()
+   if(job.done.length===points.length)finishStep();
+   else if(auto)maintainNext();
+   else refresh()
   }
  }
  function positionCare(camera){
@@ -356,7 +364,7 @@ const washBay=(()=>{
    room.setDoors(e.reduced?0:entranceAt(entry+e.t/entryTime),open,h);
    if(motorOff){
     if(!e.pressed&&e.t>=e.crankAt-garageCues.lead){
-     e.pressed=true;garageCues.button(false)
+     e.pressed=true;garageCues.button(false,.7)
     }
     if(e.t>=e.crankAt){
      motorOff=false;syncGarageIdle('leave');

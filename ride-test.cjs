@@ -242,6 +242,7 @@ function observe(){
   assert.ok(await page.evaluate(()=>garageBeacons()));
   await page.click('#start');await page.waitForSelector('#hud');
   await page.waitForSelector('#countdown',{state:'hidden'});
+  assert.ok(await page.isVisible('#goggleRim'));
   const park=await page.evaluate(()=>parkingCheck());
   console.log(park);
   assert.ok(park.rockBeds>10&&park.roots>50&&park.vansAndBikes>=55);
@@ -266,6 +267,7 @@ function observe(){
   await drag(975,108,140,660);
   await page.waitForFunction(()=>lookAngles()[0]<-1.28&&lookAngles()[1]<-.81);
   await k.press('v');await drag(210,400,800,400);
+  assert.ok(await page.isHidden('#goggleRim'));
   await page.waitForFunction(()=>lookAngles()[0]>4.55);
   await drag(210,400,560,400);await page.waitForFunction(()=>lookAngles()[0]<1.4&&lookAngles()[0]>1);
   await page.waitForFunction(()=>Math.abs(lookAngles()[2]-6.95)<.001);

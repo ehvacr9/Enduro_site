@@ -142,6 +142,10 @@ function terrainTileBuilder(){
     const road=1-smooth(-.22,.22,dinghu.edge(d,t));
     if(road){c.lerp(asphalt,road);shade[index]*=1-road;light=mix(light,.98,road*.64)}
    }
+   if(dist>4&&insideYard(x,z)){
+    yardGravel(x,z,c,dirt,whiteRock,asphalt,grassy);
+    light*=.91;shade[index]=0
+   }
    if(dist>1&&pad>0)c.lerp(yellow,pad*.74);
    clr[index*3]=round(255*clamp(c.r*light));
    clr[index*3+1]=round(255*clamp(c.g*light));
@@ -348,7 +352,7 @@ function foliageFloor(i,j){
     const q=nearest(x,z,true);
     if(glassLane(q.s)>.01&&q.d>0&&q.dist<22)continue
    }
-   if(x>-2&&x<eastEnd&&z<southWall(x)||panelOpening(x,z))continue;
+   if(x>-2&&x<eastEnd&&z<southWall(x)||insideYard(x,z)||panelOpening(x,z))continue;
    if(D[round((x-X0)*2)+round((z-Z0)*2)*N]<10.2||rand()<.24||towerPad(x,z)>.14)continue;
    let y=getHeight(x,z),h=range(5.7,10),a=[x,y-.6,z],b=[x+range(-.7,.7),y+h,z+range(-.65,.65)],r=range(.18,.38);
    far.log(a,b,r,.096,0x594332,6);trunk(a,b,r,.096);
@@ -734,7 +738,7 @@ function furniture(){
   label(g,text,'#fffae5',0,1.48,.066,1.58,.415,0,0,'','bold 80px "Microsoft JhengHei",sans-serif');
   g.rotation.y+=dir;bake(g)
  }
- parkingArea();
+ parkingArea();yardScenery();
  board(gates[1]-7.2,width(gates[1]-7.2)+.58,'右線 XC  →',-.18);
  board(gates[3]+12,-width(gates[3]+12)-.28,'陡坡慢行');
  board(gates[4]-31,-width(gates[4]-31)-.27,'保線路上坡');

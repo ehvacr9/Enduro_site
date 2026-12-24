@@ -129,6 +129,16 @@ for(const b of bikes){
   const m=new PressureMotor(rate),l=new Float32Array(rate/2),r=new Float32Array(l.length);
   m.setup({s:motorConfig(b),rpm:b.idle,throttle:0,load:0,coast:0,helmet:false,reset:true});
   m.render(l,r);
+  // 以相同初始相位比較試聽帶、騎乘資料與視角切換，不包含路面及天氣混音。
+  const demoMotor=new PressureMotor(rate),rideMotor=new PressureMotor(rate);
+  demoMotor.setup({s:motorConfig(b),track:d.tape,reset:true});
+  rideMotor.setup({s:motorConfig(b),rpm:b.idle,throttle:0,load:0,coast:0,helmet:true,reset:true});
+  function compareMix(motor,stage){
+   const left=new Float32Array(l.length),right=new Float32Array(r.length);
+   motor.render(left,right);
+   assert.ok(l.every((v,i)=>left[i]===v&&right[i]===r[i]),b.code+' '+stage+' mix '+rate)
+  }
+  compareMix(demoMotor,'garage');compareMix(rideMotor,'idle');
   const expected=b.idle*.5/(two||b.code==='GS'?60:120);
   assert.ok(Math.abs(m.fires-expected)<1.5,b.code+' idle cadence '+m.fires);
   const rms=a=>Math.sqrt(a.reduce((n,x)=>n+x*x,0)/a.length);
@@ -136,6 +146,8 @@ for(const b of bikes){
   assert.ok(steady>.001&&steady<.5&&rms(r)>.001,b.code+' idle '+steady);
   m.update({rpm:b.shiftAt*.8,throttle:.75,load:.8,coast:0,helmet:false});
   m.render(l,r);
+  rideMotor.update({rpm:b.shiftAt*.8,throttle:.75,load:.8,coast:0,helmet:true});
+  compareMix(rideMotor,'acceleration');
   assert.ok(rms(l)>steady&&rms(r)>steady,b.code+' acceleration');
   for(const a of [l,r])assert.ok(a.every(x=>Math.abs(x)<1),b.code+' peak '+Math.max(...a.map(Math.abs)));
   // 重複送入狀態，確認不會逐幀重播。兩種輸出取樣率的帶轉時間應相同。

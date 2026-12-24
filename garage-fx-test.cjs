@@ -39,6 +39,15 @@ function observeGarage(){
    layer:[0,1,2].map(c=>Array.from({length:4},(_,side)=>mask.slice(side*2880,(side+1)*2880).filter((v,i)=>i%4===c).reduce((a,b)=>a+b,0)/720)),
    step:$('washStep').innerText,pct:$('washProgress').value,gun:washBay.spray.gun,sound:washAudio.playing,fx:plume.cloud.geometry.drawRange.count}
  };
+ window.checkRinse=()=>{
+  const stream=garage.getObjectByName('Rinse stream'),s=washBay.spray;
+  if(!stream.visible||s.gun!==2||garage.getObjectByName('Rack tool 2').visible)return false;
+  const p=stream.geometry.attributes.position;
+  const center=(i,axis)=>(p[axis](i*8)+p[axis](i*8+4))/2;
+  return p.array.every(Number.isFinite)&&plume.cloud.geometry.drawRange.count<=680&&
+   Math.abs(center(20,'getX')-s.depth)<.001&&Math.abs(center(20,'getY')-s.y)<.001&&
+   Math.abs(center(20,'getZ')-s.z)<.001&&center(10,'getY')>(center(0,'getY')+s.y)/2+.01
+ };
  // 檢查實際繪製的飛沫。風槍只從車面帶出少量水珠，沒有水槍的扇形水柱。
  window.checkDrying=()=>{
   const rack=garage.getObjectByName('Rack tool 3'),gun=garage.getObjectByName('Air pistol');
@@ -51,7 +60,7 @@ function observeGarage(){
    const water=wet();
    if(water>last)throw Error('rewet during drying');
    last=water;
-   if(spray.airTime<.1||spray.airTime>.9)continue;
+   if(spray.passTime<.1||spray.passTime>.9)continue;
    sides.add(spray.angle);
    if(!hose.visible||!hose.geometry.attributes.position.array.every(Number.isFinite))throw Error('air line');
    if(state.fx<1||state.fx>38)throw Error('air burst size '+state.fx);
@@ -133,6 +142,7 @@ function observeGarage(){
   await page.mouse.click(...await page.evaluate(()=>wallTool()));
   await page.waitForFunction(()=>washFrame(0).sound,null,{timeout:6000});
   const partial=await frame(22);frozen(partial);
+  assert.ok(await page.evaluate(()=>checkRinse()));
   assert.ok(partial.pct>0&&partial.pct<60&&partial.fx>0);
   await page.mouse.move(235,321);await page.mouse.down();await page.mouse.move(425,321);await page.mouse.up();
   const drag=await frame(6);frozen(drag);
@@ -163,9 +173,10 @@ function observeGarage(){
   assert.ok((await frame(14)).fx>0);assert.equal((await frame(60)).pct,50);
   await page.keyboard.press('Escape');await frame();
   await page.click('#wash');await frame();await frame();
-  assert.equal(await page.locator('#careChoices button:enabled').count(),1);
-  await page.click('#careChoices button:enabled');assert.equal((await frame(70)).step,'防鏽保養');
-  for(let i=0;i<2;i++){await page.locator('#careChoices button:enabled').first().click();await frame(65)}
+  assert.equal(await page.locator('#careChoices').count(),0);
+  assert.equal(await page.locator('#carePoints button:enabled').count(),1);
+  await page.click('#washConfirm');assert.equal((await frame(70)).step,'防鏽保養');
+  await page.click('#washConfirm');await frame(140)
   assert.equal((await frame()).step,'保養完成');
   await page.click('#washExit');await frame();
   await page.click('#wash');assert.equal((await frame()).step,'保養完成');
@@ -193,6 +204,6 @@ function observeGarage(){
   await page.click('#cockpit');await page.click('#wash');await frame();await page.keyboard.press('Escape');await frame();
   assert.equal((await page.evaluate(()=>garageState()))[0],-1);
   assert.deepEqual(errors,[]);
-  console.log('Passed exhaust, fixed bike, camera orbit, wall rack, air pistol, droplet motion, automatic coverage, resume and 64 care targets')
+  console.log('Passed exhaust, fixed bike, camera orbit, wall rack, curved low-pressure stream, air pistol, droplet motion, automatic coverage, resume, automatic/manual care and 64 care targets')
  }finally{await browser.close()}
 })().catch(e=>{console.error(e);process.exitCode=1});
