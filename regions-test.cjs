@@ -10,7 +10,7 @@ try{
  p.on('worker',()=>console.log('Worker started'));
  await p.addInitScript(()=>localStorage.setItem('enduro-quality','performance'));
  const code=fs.readFileSync('dist/game.js','utf8');
- await p.route(/\/game\.js(?:\?.*)?$/,r=>r.fulfill({contentType:'text/javascript',body:code.replace('thumbnails();choose(0);',`window.stats=()=>({chaseCut:chaseCut.value,field:document.documentElement.dataset.field,mode,loaded:builtRegions,total:regionCount,width:renderer.domElement.width,scale:rideScale,enabled:renderer.shadowMap.enabled,stems:stems.length,fps:$('fps').textContent,meshes:chunks.length,elapsed});
+ await p.route(/\/game\.js(?:\?.*)?$/,r=>r.fulfill({contentType:'text/javascript',body:code.replace('thumbnails();choose(0);',`window.stats=()=>({chaseCut:chaseCut.value,restored:flight.details?.every(o=>o.geo.index===o.full),field:document.documentElement.dataset.field,mode,loaded:builtRegions,total:regionCount,width:renderer.domElement.width,scale:rideScale,enabled:renderer.shadowMap.enabled,stems:stems.length,fps:$('fps').textContent,meshes:chunks.length,elapsed});
  window.airCheck=()=>{
   const snapshot=()=>[...flight.land.children.map(m=>[m.id,m.visible,m.geometry.id,m.geometry.index?.count]),
    ...flight.beacons.map(r=>[r.rig.root.id,r.rig.root.visible]),
@@ -18,10 +18,20 @@ try{
   const before=JSON.stringify(snapshot());
   for(const kind of ['world','cp','rider']){
    placeFlight(flightSpots(p,kind));flyFrame(.016,performance.now());
-   if(before!==JSON.stringify(snapshot()))return false
+   if(before!==JSON.stringify(snapshot()))return false;
+   if(kind==='world'&&(!flight.tiles.some(m=>m.geometry.index!==m.userData.fullIndex)||
+      !flight.details.some(o=>o.geo.index===o.far)))return false;
+   for(const {geo,full} of flight.details){
+    const q=geo.boundingSphere;
+    if(q.center.distanceTo(airCam.position)<q.radius+145&&geo.index!==full)return false
+   }
+   for(const m of flight.tiles){
+    const q=m.geometry.boundingSphere;
+    if(q.center.distanceTo(airCam.position)<q.radius+100&&m.geometry.index!==m.userData.fullIndex)return false
+   }
   }
   return !chaseCut.value&&flight.land.visible&&flight.beacons.length>0&&flight.beacons.every(r=>r.rig.root.visible)
-    &&chunks.every(m=>m.visible&&m.parent.visible&&(!m.userData.fullIndex||m.geometry.index===m.userData.fullIndex))
+    &&chunks.every(m=>m.visible&&m.parent.visible&&(!m.userData.fullIndex||[m.userData.fullIndex,distantIndex,farIndex].includes(m.geometry.index)))
     &&streams.visible&&sections.every(o=>o.visible)
  };
  window.sceneSample=()=>[builtRegions,stems.length,forestGrid.size,bushGrid.size,chunks.length,chunks[0].uuid,chunks.at(-1).uuid,flight.land.uuid,flight.land.children.length];
@@ -55,7 +65,7 @@ try{
   const countdown=await p.evaluate(()=>window.atCountdown);
   assert.equal(countdown.mode,'countdown');
   assert.equal(countdown.elapsed,0);
-  assert.equal(countdown.ground,37*58);
+  assert.equal(countdown.ground,39*59);
   assert.equal(countdown.scale,.85);
   if(rain)assert.deepEqual(countdown.lens,[1088,1088,1088]);
   assert.ok(countdown.total>1988);assert.equal(countdown.loaded,countdown.total);
@@ -81,7 +91,7 @@ try{
    assert.ok(await p.evaluate(()=>airCheck()));
    assert.deepEqual(await p.evaluate(()=>sceneSample()),initial);
    await p.keyboard.press('f');await p.waitForFunction(()=>stats().mode==='ride');
-   assert.ok(await p.evaluate(()=>stats().chaseCut));
+   assert.ok(await p.evaluate(()=>stats().chaseCut&&stats().restored));
   }
   await p.click('#home');await p.waitForSelector('#menu');
  }

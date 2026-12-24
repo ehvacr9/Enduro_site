@@ -342,7 +342,20 @@ function softMesh(batch){
 }
 // 白色板牆之間的入口接回林地。清除會擋住開口的隨機樹幹和林下植被。
 function panelOpening(x,z){return z>14&&z<29&&(x>.4&&x<4.84||x>-15&&x<-.6&&z<25)}
-function foliageFloor(i,j){
+// 北側原先整排留白，現在只保留場坪、工廠、幹道和兩側的裝卸空間。
+function northClearing(x,z){
+ if(insideYard(x,z))return true;
+ if(x>=-4&&x<=382&&z<-346&&z>-405)return true;
+ if(x>=-12&&x<18&&z<-78&&z>=-350)return true;
+ if(x>=0&&x<357&&z>=-350&&z<-12&&x>max(-z*.043,0)&&z<min(-12,southWall(min(146,x))))return true;
+ if(x>315&&z<-111){
+  const d=dinghu.lateral(x,z),t=dinghu.along(x,z);
+  if(t>-37&&t<275&&abs(d)<(d<0?39:42)||abs(t)<21&&d<=0&&d>-67)return true
+ }
+ // 76 巷外側的廠房與轉角。樹冠不覆蓋淺色屋頂。
+ return x>321&&x<410&&z>-180&&z<-58
+}
+function foliageFloor(i,j,north=false){
  // 林道之外仍可騎乘。為遠處林冠建樹幹，保留林下通行空間。
  {
   let far=new Batch();
@@ -352,7 +365,7 @@ function foliageFloor(i,j){
     const q=nearest(x,z,true);
     if(glassLane(q.s)>.01&&q.d>0&&q.dist<22)continue
    }
-   if(x>-2&&x<eastEnd&&z<southWall(x)||insideYard(x,z)||panelOpening(x,z))continue;
+   if(panelOpening(x,z)||(north?northClearing(x,z):x>-2&&x<eastEnd&&z<southWall(x)||insideYard(x,z)))continue;
    if(D[round((x-X0)*2)+round((z-Z0)*2)*N]<10.2||rand()<.24||towerPad(x,z)>.14)continue;
    let y=getHeight(x,z),h=range(5.7,10),a=[x,y-.6,z],b=[x+range(-.7,.7),y+h,z+range(-.65,.65)],r=range(.18,.38);
    far.log(a,b,r,.096,0x594332,6);trunk(a,b,r,.096);

@@ -470,6 +470,18 @@ body:is([data-sky=rain],[data-sky=night]) #tools button{background-color:#142429
 #mouseHint b{margin-left:6px;color:#f0f4eb}
 #mouseHint[data-state=free]{color:#ffce8f}
 #airIndex{position:absolute;bottom:var(--panelGap);left:var(--panelGap);padding:5px;flex-direction:column;gap:5px}
+#airAtlas{width:min(94vw,1200px);height:92dvh;max-height:96dvh;padding:0;margin:auto;color:#f3fbf8;background:#0c1d20;border:1px solid #9bdac452;border-radius:15px;box-shadow:0 22px 80px #0009;overflow:hidden}
+#airAtlas[open]{display:grid;grid-template-rows:auto minmax(0,1fr) auto}
+#airAtlas::backdrop{background:#031012b8}
+#airAtlas header,#airAtlas footer{display:flex;align-items:center;padding:8px 14px;gap:6px;font-size:14px}
+#airAtlas footer span,#airAtlas header strong{margin-right:auto}
+#airAtlas footer b{color:#ff9a55}#airAtlas footer em{color:#7acaff;font-style:normal}
+#airAtlas button{color:#edfff9;padding:0 11px;height:34px;border-radius:7px;background:#203d3d}
+#airAtlas button:hover{background:#38605b}
+#airAtlas #airChartBack{background:#b9481b;font-weight:bold}
+#airChart{display:block;width:100%;height:100%;min-height:0;touch-action:none;cursor:grab}
+#airChart:active{cursor:grabbing}
+@media(max-width:520px){#airAtlas header,#airAtlas footer{padding:6px 8px;font-size:12px}#airMap kbd{display:none}#airAtlas button{padding:0 7px}}
 #airMini{display:block;width:clamp(142px,14vw,225px);height:clamp(136px,25vh,248px);cursor:crosshair;border-radius:5px}
 #airSpot{max-width:clamp(142px,14vw,225px);width:100%;font-size:12px;height:32px;padding:0 4px}
 #airTouch{display:none;position:absolute;right:var(--panelGap);bottom:var(--panelGap);grid-template-columns:repeat(3,41px);gap:4px}
@@ -488,7 +500,7 @@ body:is([data-sky=rain],[data-sky=night]) #tools button{background-color:#142429
 }
 @media(max-width:700px),(max-height:500px){
  #air,#planner{--panelGap:9px}.surveyTop,.surveyButtons{gap:5px}.surveyButtons button,.surveyStack button,#planSpot{font-size:13px;padding-inline:8px;min-width:34px;height:36px}
- #airLines span,#airTop span,#airRoute{display:none}#airName{padding:8px}#airName .cap{font-size:12px;letter-spacing:0}
+ #airMap span,#airLines span,#airTop span,#airRoute{display:none}#airName{padding:8px}#airName .cap{font-size:12px;letter-spacing:0}
  .surveyStack button{font-size:22px;width:35px}#airRead{top:52px;font-size:12px}#airRead div{font-size:10px}
  #airMini{width:137px;height:110px}#airSpot{width:137px;font-size:11px}
  #airPad{top:44%}#airIndex{padding:3px}#planBottom{font-size:10px}#planKey{font-size:11px}

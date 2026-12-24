@@ -332,7 +332,7 @@ source.push(`
    const r=stopped[i],q=at(s);
    assert.ok(hypot(q.x-r.x,q.z-r.z)<18&&nearest(r.seatU,r.seatV).dist>1.6);
    const tangent=routePoint(r.course,r.d);
-   assert.ok(abs(delta(r.point.heading-tangent.heading))>.19&&r.lean<0&&r.yaw>0);
+   assert.ok(abs(delta(r.point.heading-tangent.heading))>.19&&r.lean<0&&r.yaw<0,'front wheel turned toward the deployed left stand');
    for(const t of [-.71,.71])assert.ok(nearest(r.x+r.point.fx*t,r.z+r.point.fz*t).dist>=1.55);
    assert.ok(r.feet.length===2&&r.feet.every(f=>abs(f.height)<=.13))
   }
@@ -392,10 +392,11 @@ source.push(`
   plan=trails[0];setup(0,launchS);trailTraffic.startRide();
   const t=trailTraffic,parked=t.riders.filter(o=>o.rest),r=t.riders[2],rig=t.pool[r.i];
   const bays=new Set(parked.map(o=>o.stop));
-  let arrived=false,sipped=false,left=false,wrapped=false,walked=false;
+  let arrived=false,sipped=false,left=false,wrapped=false,walked=false,looked=false,checked=false,settled=false;
   for(let i=0;i<2000;i++){
-   const {x,z,point,d}=r;
+   const {x,z,point,d,offBike=0,drink=0}=r;
    t.move(.1);t.update();
+   if(r.d>r.course.len&&abs(r.gaze)>.55)looked=true;
    if(i<450){
     assert.ok(hypot(x-r.x,z-r.z)<.43,'parking movement');
     assert.ok(abs(delta(r.point.heading-point.heading))<.2,'parking yaw');
@@ -407,12 +408,16 @@ source.push(`
    assert.ok(taken.every(s=>bays.has(s)));
    if(r.rest){
     assert.equal(r.speed,0);assert.ok(r.stay>=60&&r.stay<=120);
+    if(!arrived&&r.offBike===0)settled=true;
     arrived=true;
+    assert.ok(abs(r.offBike-offBike)<.025&&abs(r.drink-drink)<.17);
+    if(r.restAge>r.stay&&r.offBike<.1&&abs(r.gaze)>.75)checked=true;
     if(r.offBike>.1&&r.offBike<.9)walked=true;
     if(r.drink>.95&&r.offBike===1)sipped=true
    }
    if(arrived&&r.arc?.leaving)left=true
   }
+  assert.ok(looked&&checked&&settled,'look through turn, settle and check before merging');
   assert.ok(wrapped&&arrived&&walked&&sipped&&left&&r.breaks>=1);
   assert.ok(parked.length===6&&parked.every(o=>o.breaks>=1));
   t.clear();

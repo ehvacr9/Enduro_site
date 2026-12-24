@@ -222,6 +222,7 @@
  <canvas id="airLook" aria-label="移動滑鼠轉向，Esc 釋放游標，點場景鎖定滑鼠。W A S D 飛行，空白鍵上升，Q 下降"></canvas>
  <div class="surveyTop"><div id="airName"><span class="cap"><i data-icon="fly"></i>自由飛行</span><span id="airRoute"></span></div>
  <div class="surveyButtons">
+  <button id="airMap" title="飛行地圖 (M)" aria-label="飛行地圖 (M)" aria-haspopup="dialog"><i data-icon="map"></i><span>地圖</span><kbd>M</kbd></button>
   <button id="airLines" aria-pressed="true" title="切換路線與地標 (G)"><i data-icon="map"></i><span>路線</span></button>
   <button id="airTop" title="切換垂直俯瞰 (T)" aria-label="垂直俯瞰"><i data-icon="down"></i><span>俯瞰</span></button>
   <button id="airBack"><i data-icon="left"></i><span>返回</span><kbd>F</kbd></button>
@@ -234,6 +235,12 @@
  </div>
  <div id="airTouch"><button data-fly="KeyW" aria-label="往前">↑</button><button data-fly="KeyA" aria-label="往左">←</button><button data-fly="KeyS" aria-label="往後">↓</button><button data-fly="KeyD" aria-label="往右">→</button></div>
 </section>
+<dialog id="airAtlas" aria-labelledby="airChartTitle">
+ <header><strong id="airChartTitle"></strong><button id="airChartBack">返回飛行 <kbd>M</kbd></button></header>
+ <canvas id="airChart" aria-label="北朝上，拖曳平移，滾輪縮放"></canvas>
+ <footer><span><b>▲</b> 視角　● 我的車　<em>●</em> 車友</span>
+ <button id="airMinus" aria-label="縮小">−</button><button id="airFit">全圖</button><button id="airPlus" aria-label="放大">＋</button></footer>
+</dialog>
 <div id="modal" class="overlay" hidden><section class="dialog" role="dialog" aria-modal="true" aria-labelledby="heading"><div class="row"><h2 id="heading"></h2><button id="close" aria-label="關閉"><i data-icon="close"></i></button></div><div id="details"></div><button class="cta" id="accept"></button></section></div>
 <div id="loader">
  <div class="stage">

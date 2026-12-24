@@ -107,7 +107,7 @@ const dinghu=(()=>{
  function lateral(x0,z0){return (z0-z)*fx-(x0-x)*fz}
  // 路側停車格、六街東側的小巷與西側的聯外道路。
  function edge(d,t){
-  return min(abs(d)-8.5,max(abs(t)-(d>0?5.6:3.05),d-21))
+  return min(max(abs(d)-8.5,-t-31,t-269),max(abs(t)-(d>0?5.6:3.05),d-21,-d-57))
  }
  return {length,fx,fz,point,along,lateral,edge}
 })();
@@ -259,7 +259,7 @@ roots.push([span(1,.52),.3],[span(1,.58),-.34],[span(7,.66),-.27],[span(8,.24),-
  [span(3,.13),-.29],[span(20,.51),.26],[span(25,.4),-.26],[span(30,.57),.2]);
 stones.push([span(8,.09),span(8,.29)],[span(22,.24),span(22,.37)],[span(21,.31),span(21,.38)]);
 // 共用半公尺三角網格，渲染、胎面、樹根及相機使用同一片三角形。
-const side=32,cols=37,rows=58,X0=-672,Z0=-416,landWidth=cols*side,landDepth=rows*side,N=cols*side*2+1,M=rows*side*2+1,size=N*M;
+const side=32,cols=39,rows=59,X0=-672,Z0=-448,landWidth=cols*side,landDepth=rows*side,N=cols*side*2+1,M=rows*side*2+1,size=N*M;
 // 留下九公尺地形供鏡頭後退及地面取樣，與林道、外圍道路範圍分開。
 const rideBounds={left:X0+9,right:X0+cols*side-9,top:Z0+9,bottom:Z0+rows*side-9};
 let H,S,D,worldBuilt=false;

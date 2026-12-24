@@ -51,10 +51,11 @@ async function buildAllRegions(){
  }
  try{
   for(let j=0;j<rows;j++)for(let i=0;i<cols;i++){
-   const original=i<34&&j>=10;
-   regionSeed(original?(j-10)*34+i:5000+builtRegions);
+   // 舊地塊依原座標取種子，向北、向東擴圖不改變已存在的樹木與路面。
+   const oldRow=j-1,original=i<34&&oldRow>=10;
+   regionSeed(original?(oldRow-10)*34+i:oldRow>=0&&i<37?5000+oldRow*37+i:9000+builtRegions);
    makeTile(i,j);
-   if(original||i>=34&&j>=15)foliageFloor(i,j);
+   foliageFloor(i,j,!original&&(i<34||oldRow<15||i>=37));
    builtRegions++;
    if(performance.now()-lastPaint>72)await progress('建立全圖地表與林木')
   }

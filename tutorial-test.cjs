@@ -6,6 +6,13 @@ const fs=require('node:fs'),{chromium}=require('playwright'),assert=require('nod
   page.on('pageerror',e=>{errors.push(e.message);console.error(e.message)});
   page.setDefaultTimeout(200000);
   const script=fs.readFileSync('dist/game.js','utf8').replace('thumbnails();choose(0);',`
+   window.flying=()=>[mode,check,flight.yaw,flight.pitch,...airCam.position.toArray()];
+   window.driftProbe=()=>{
+    const before=flying();
+    document.dispatchEvent(new MouseEvent('mousemove',{movementX:1334,movementY:-850}));
+    flyFrame(.08,performance.now());
+    return JSON.stringify(before)===JSON.stringify(flying())
+   };
    window.roadAudit=()=>{
     let clearance=Infinity,slope=0,gap=0;
     const nodes=plan.nodes;
@@ -48,8 +55,8 @@ const fs=require('node:fs'),{chromium}=require('playwright'),assert=require('nod
     p.x=3;p.z=-5;confineRide(step);
     if(abs(p.z+6)>.001)throw Error('停車場入口封線');
     const u=tracks[33].pins,checks=[];
-    // 沿牆窄路、頂湖路、76 巷，兩邊都能稍微吃到路肩，繼續越界則有波紋。
-    for(const s of [span(33,.11),(u[13]+u[17])/2,(u[18]+u[19])/2]){
+    // 沿牆窄路、北側直路、76 巷，兩邊都能稍微吃到路肩，繼續越界則有波紋。
+    for(const s of [span(33,.11),u[8],(u[18]+u[19])/2]){
      const q=at(s);
      for(const sign of [-1,1]){
       resetState(q.s);
@@ -63,6 +70,14 @@ const fs=require('node:fs'),{chromium}=require('playwright'),assert=require('nod
       const edge=nearest(p.x,p.z);
       checks.push([edge.dist-width(edge.s),boundaryPanels[0].visible])
      }
+    }
+    // 兩側人行道、六街路口延伸線和 76 巷以南皆可到達，越界才觸發。
+    for(const [d,t,edgeD,edgeT] of [[-10,100], [10,100],[-7,-27],[6,264],[-50,0],
+     [-12,100,-10.72,100],[12,100,10.72,100],[0,-32,0,-30],[0,270,0,268],[-57,0,-56,0]]){
+     resetState(u[15]);[p.x,p.z]=dinghu.point(d,t);p.v=3;
+     confineRide(step);showBoundary();
+     const [x,z]=dinghu.point(edgeD??d,edgeT??t);
+     if(hypot(x-p.x,z-p.z)>.01||boundaryPanels[0].visible!==(edgeD!=null))throw Error('頂湖路 '+[d,t,p.x,p.z,x,z])
     }
     return checks
    };
@@ -132,6 +147,18 @@ const fs=require('node:fs'),{chromium}=require('playwright'),assert=require('nod
    if(button)await page.click('#rideFly');else await k.press('f');
    await page.waitForSelector('#air');await page.waitForSelector('#loader',{state:'hidden'});
    assert.ok(await page.isHidden('#hud'));
+   assert.ok(await page.evaluate(()=>driftProbe()));
+   if(!button){
+    await k.down('w');await k.press('m');await page.waitForSelector('#airAtlas[open]');
+    const saved=await page.evaluate(()=>flying());
+    await k.up('w');await k.press('a');await k.press('Equal');
+    await page.click('#airFit');await k.press('m');
+    await page.waitForSelector('#airAtlas',{state:'hidden'});
+    assert.deepEqual(await page.evaluate(()=>flying()),saved);
+    await page.click('#airMap');await k.press('Escape');
+    await page.waitForSelector('#airAtlas',{state:'hidden'});
+    assert.deepEqual(await page.evaluate(()=>flying()),saved)
+   }
    if(button){
     await k.press('Escape');
     await page.waitForFunction(()=>!document.pointerLockElement);

@@ -118,7 +118,7 @@ const trailTraffic=(()=>{
    const person=people[i%people.length].slice();
    if(i>=people.length)person[0]=names[i-people.length];
    return {i,person,personality:chatter[(i+floor(i/people.length))%chatter.length],course,d,point:q,speed:wait?0:3.2,pace:.78+.09*(i*7%5),wait,side,
-    weight:0,slope:0,bump:0,obstacle:0,pedal:0,yielding:0,stopped:0,bike,gear:1,rpm:bike.idle,throttle:0,cut:0,waitGear:0,foot:0,yaw:0,load:0,nod:0,shove:0,hit:0,
+    gaze:0,weight:0,slope:0,bump:0,obstacle:0,pedal:0,yielding:0,stopped:0,bike,gear:1,rpm:bike.idle,throttle:0,cut:0,waitGear:0,foot:0,yaw:0,load:0,nod:0,shove:0,hit:0,
     x:q.x-q.fz*side,z:q.z+q.fx*side,bay:0,bearing:0,lateralSpeed:0,lean:0,stand:0,brake:!!wait,wheel:i,rough:0,rig:null,lag:0,hold:0}
  }
  function addRestStops(grid){
@@ -175,7 +175,7 @@ const trailTraffic=(()=>{
      const palmHeight=getHeight(u+sign*.29*cos(seatYaw)+.235*sin(seatYaw),v-sign*.29*sin(seatYaw)+.235*cos(seatYaw))-seat;
      if(pose==='recline'&&abs(palmHeight)>.08)continue;
      score=cost;
-     best={site,d,side,point:{...q,heading,fx,fz},yaw:.7,rest:true,speed:0,brake:false,lean:-.15,
+     best={site,d,side,point:{...q,heading,fx,fz},yaw:-.55,rest:true,speed:0,brake:false,lean:-.15,
       seatHeight:seat,seatYaw,palmHeight,feet,seatU:u,seatV:v,pose,restTime:0,look:0,greetAt:-Infinity}
     }
    }
@@ -187,7 +187,7 @@ const trailTraffic=(()=>{
   const slots=grid.filter(r=>r.rest).map((r,i)=>{
    const slot={...r.stop,x:r.x,z:r.z};
    r.stop=slot;r.offBike=1;r.restAge=0;r.drink=0;
-   r.stay=18+17*i+(i%2)*11;
+   r.stay=15+17*i+(i%2)*11;
    return slot
   });
   const plans=new Map();
@@ -246,8 +246,9 @@ const trailTraffic=(()=>{
   const a=r.arc,left=a.length-a.progress;
   const next=a.curve.getPointAt(min(1,(a.progress+1.22)/a.length));
   const clear=gapFree(r,next.x,next.z,1.17);
-  const target=clear?(a.leaving?2.1:min(2.25,sqrt(3.5*left))):0;
-  const change=clamp(target-r.speed,-3.4*h,1.35*h);
+  const launch=smooth(0,1.45,a.progress);
+  const target=clear?(a.leaving?1.03+1.12*launch:min(2.24,sqrt(2.64*left),.19+1.72*left)):0;
+  const change=clamp(target-r.speed,-(clear?2.62:3.8)*h,(a.leaving?.9+.54*launch:1.3)*h);
   r.speed=max(0,r.speed+change);
   const travel=min(left,r.speed*h);
   a.progress+=travel;
@@ -259,8 +260,11 @@ const trailTraffic=(()=>{
   r.load=change>0?.31:.05;r.brake=change<0||!clear;
   r.yaw=approach(r.yaw,clamp(turn*1.4/max(.01,travel),-.68,.68),6,h);
   r.lean=approach(r.lean,r.yaw*.16*smooth(.22,1.5,r.speed),6,h);
-  r.foot=approach(r.foot,r.speed<1.15?-1:0,7,h);
-  r.stand=approach(r.stand,0,7,h);r.nod=approach(r.nod,r.brake?.21:0,6,h);
+  const planted=(1-smooth(.36,1.48,r.speed))*Math.sign(r.stop.side);
+  r.foot=approach(r.foot,planted,9,h);
+  const ahead=a.curve.getTangentAt(min(1,t+1.55/a.length));
+  r.gaze=approach(r.gaze,clamp(-delta(atan2(ahead.x,-ahead.z)-heading),-.62,.62),6,h);
+  r.stand=approach(r.stand,0,7,h);r.nod=approach(r.nod,r.brake?.19*smooth(.06,1.8,r.speed):0,7,h);
   r.weight=approach(r.weight,0,5,h);r.bump=r.obstacle=r.slope=r.rough=0;
   motor(r,h);
   if(left-travel>1e-5)return;
@@ -270,23 +274,34 @@ const trailTraffic=(()=>{
    r.point=routePoint(r.course,r.d)
   }else{
    Object.assign(r,r.stop,{d:a.to,lean:r.lean,yaw:r.yaw,restAge:0,restTime:clock,offBike:0,drink:0,throttle:0,
-    stay:60+(r.i*29+r.breaks*17)%61,gear:1,rpm:r.bike.idle,pedal:0,nod:0,foot:-1})
+    stay:60+(r.i*29+r.breaks*17)%61,gear:1,rpm:r.bike.idle,pedal:0,foot:Math.sign(r.stop.side)})
   }
  }
  function takeBreak(r,h){
   r.restTime=clock;
   r.restAge+=h;
-  r.lean=-.15*smooth(0,.32,r.offBike);r.yaw=.7*smooth(0,.34,r.offBike);
+  const leaving=r.restAge>=r.stay;
+  const depart=max(0,r.restAge-r.stay),sign=Math.sign(r.side);
+  // 停車後先撐穩，再下側柱。重回車上先扶正、看後方，再等路口空出來。
+  const duration=4.95+.16*(r.i%4);
+  if(!leaving){
+   if(r.restAge>.56)r.offBike=min(1,r.offBike+h/duration)
+  }else r.offBike=max(0,r.offBike-h/duration);
+  const planted=smooth(.04,.21,r.offBike);
+  r.lean=approach(r.lean,-.15*planted,12,h);
+  r.yaw=approach(r.yaw,-.55*planted,7,h);
+  r.nod=approach(r.nod,0,8,h);
+  r.brake=!leaving&&r.restAge<.55||leaving&&r.offBike<.18;
   const x=p.x-r.seatU,z=p.z-r.seatV,focus=1-smooth(4,11,hypot(x,z));
   const turn=focus?clamp(delta(atan2(-x,z)-r.seatYaw),-.95,.95):0;
   r.look=approach(r.look,focus*turn,3.2,h);
-  const sip=(r.restAge+r.i%3*1.1)%34;
-  r.drink=smooth(6,7.2,sip)*(1-smooth(9.4,10.6,sip))*smooth(2,2.5,clock-r.greetAt)*(1-smooth(r.stay-1.5,r.stay,r.restAge));
-  if(r.restAge<r.stay){
-   r.offBike=min(1,r.offBike+h/4.6);return
-  }
-  r.drink=0;
-  if(r.offBike>0){r.offBike=max(0,r.offBike-h/4.6);return}
+  const sip=(r.restAge+r.i%3*.9)%(28+3*(r.i%5));
+  const drinking=smooth(7,8.4,sip)*(1-smooth(10.5,11.8,sip))*
+   smooth(2,2.5,clock-r.greetAt)*(1-smooth(r.stay-1.5,r.stay,r.restAge));
+  r.drink+=clamp(drinking-r.drink,-1.6*h,1.6*h);
+  const check=leaving?(1-smooth(.06,.23,r.offBike))*(1-smooth(duration+.28,duration+.97,depart)):0;
+  r.gaze=approach(r.gaze,sign*check,8,h);
+  if(!leaving||r.offBike>0||depart<duration+1.04)return;
   // 起身收腳架，觀察來車。車道未清空就繼續等待，不把車放到玩家前面。
   if(r.retry>clock)return;
   r.retry=clock+.45;
@@ -298,7 +313,7 @@ const trailTraffic=(()=>{
    const mid=arc.curve.getPointAt(.55);
    if(!gapFree(r,mid.x,mid.z,2.45))continue;
    if(riders.some(o=>o!==r&&!o.rest&&o.course===r.course&&o.d<r.d+span&&o.d>r.d-3-o.speed*2.4))return;
-   r.arc=arc;r.rest=false;r.foot=-1;r.side=0;r.lean=0;r.restAge=0;r.brake=true;
+   r.arc=arc;r.rest=false;r.foot=sign;r.side=0;r.lean=0;r.restAge=0;r.brake=true;
    return
   }
  }
@@ -507,7 +522,12 @@ const trailTraffic=(()=>{
   if(r.yielding)({desired,side}=pullOver(r,h,q,metreWidth,obstacle,desired,side));
   if(!r.yielding)side=clamp(side,-room-.2,room+.2);
   if(!lot&&r.d>course.len-10)desired=min(desired,1.96);
-  if(lot)desired=min(desired,2.18-.87*smooth(.28,.97,abs(turn)));
+  if(lot){
+   // 入彎前看出口，彎心保留一點動力，回正後再加速。
+   const ahead=routePoint(course,r.d+2.9),bend=abs(delta(ahead.heading-q.heading));
+   desired=min(desired,2.16-.82*smooth(.25,1.31,bend));
+   r.gaze=approach(r.gaze,clamp(-.63*delta(ahead.heading-q.heading),-.86,.86),5.6,h)
+  }else r.gaze=approach(r.gaze,0,6,h);
   r.hit=max(0,r.hit-h);
   if(r.hit>.24)desired=0;
   // 進彎先收油，出彎再加速。跟車和坡度影響油門，煞車時上身往前。
@@ -525,11 +545,11 @@ const trailTraffic=(()=>{
   r.load=clamp(.23+.39*acc+1.48*slope+.08*r.rough+obstacle*(.12+.33*pulse));
   motor(r,h);
   r.brake=desired<r.speed-.22||r.speed<.25;
-  const lean=clamp(turn*(.133+.074*r.speed)+steer*.42,-.53,.53);
+  const lean=lot?clamp(atan2(turn*r.speed*r.speed,1.65*9.81)+steer*.26,-.29,.29):clamp(turn*(.133+.074*r.speed)+steer*.42,-.53,.53);
   r.lean=approach(r.lean,lean*smooth(.17,1.18,r.speed)+(r.stopped?-.094:0),5,h);
   const inner=Math.sign(turn)*smooth(.24,.78,abs(turn))*(1-smooth(2.8,4.7,r.speed));
   const dab=r.speed<1.15&&(!r.yielding||r.speed<.54)?-1:obstacle>.49&&r.speed<2.2?(turn>0?1:-1):inner;
-  r.foot=approach(r.foot,r.pedal&&dab<0?0:dab,10,h);
+  r.foot=approach(r.foot,r.pedal&&dab<0?0:lot&&r.speed>.85?inner:dab,lot?5.6:10,h);
   const raised=clamp(.47*r.rough+abs(slope)*2.35+.94*obstacle+((!lot&&course.len-r.d<17)?.59:0));
   r.stand=approach(r.stand,raised*smooth(.44,1.73,r.speed)*(1-abs(r.foot))*(1-.61*abs(inner)),7,h);
   const travel=r.speed*h;

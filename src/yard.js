@@ -8,13 +8,14 @@ function insideYard(x,z){
   mix(310,250,(z+40)/30);
  return x>west&&x<east&&(x>148?z<mix(-15,-10,clamp((x-148)/102)):z<southWall(x)-.8)
 }
-const yardRows=[[-294,44,5],[-251,42,10],[-204,42,10],[-151,43,10],[-100,40,9],[-57,30,8]];
+const yardRows=[[-300,48,6],[-259,46,11],[-206,45,12],[-150,51,8],[-116,52,8],[-92,52,8]];
 // 灰褐色碎石坪之間留出淺色鋪面，靠牆轉成土坡與不連續的草帶。
 function yardGravel(x,z,c,dirt,stone,asphalt,grass){
  const patch=sin(.078*x+.051*z)*cos(.19*z)+.51*sin(.17*x-.24*z);
  const edge=min(x-11+z*.028,-z-19,z+346,355-x+.27*(z+218));
- const green=1-smooth(-3,13,edge+6*patch);
- c.copy(dirt).lerp(asphalt,.37+.1*patch).lerp(grass,.71*green);
+ const green=max(1-smooth(-3,13,edge+6*patch),smooth(-62,-21,z)*.79,smooth(287,337,x)*(1-smooth(160,204,-z)));
+ c.copy(dirt).lerp(asphalt,.47+.1*patch).lerp(grass,.85*green);
+ if(z>-65||x<31)return;
  for(const [line,left,n] of yardRows){
   const d=z-line,u=x-left;
   if(d< -14||d>26||u< -4||u>28*n+4)continue;
@@ -30,7 +31,7 @@ function yardGravel(x,z,c,dirt,stone,asphalt,grass){
 function yardScenery(){
  // 遠景共用靜態批次，每列可獨立剔除。沒有碰撞體或額外通行路線。
  const cement=0xb1ada0,alloy=0x909493,shadowSteel=0x646b6c;
- for(const [x,z,w,d,h] of [[259,-319,53,28,9.8],[304,-311,19,20,6.5],[355,-266,18,34,7.3]]){
+ for(const [x,z,w,d,h] of [[257,-313,51,20,9.2],[226,-314,9,21,6.2],[308,-318,17,13,5.4],[344,-284,23,19,6.8]]){
   const block=new T.Group();
   box(block,0xbeb9aa,0,h*.5-1,0,w,h+2,d);
   box(block,0x89877f,0,h,0,w+.72,.55,d+.72);
@@ -41,6 +42,12 @@ function yardScenery(){
    for(let i=-w*.5+1;i<w*.5;i+=4.4)box(block,cement,i,h*.5,s*d*.5,.46,h,.49);
    box(block,0xd3cfc1,s*w*.5,h-.49,0,.24,.45,d)
   }
+  // 平屋頂女兒牆、側翼雨棚與較深的窗帶，避免遠看只剩同色方塊。
+  for(const s of [-1,1]){
+   box(block,0xd3cfc0,0,h+.55,s*(d*.5-.34),w,.58,.34);
+   box(block,0xd3cfc0,s*(w*.5-.34),h+.55,0,.34,.58,d)
+  }
+  box(block,0xbbb4a1,-w*.11,h*.43,d*.5+1.2,w*.6,.24,2.7);
   bake(block);
   const building=block.children[0];
   building.name='Yard roof';building.userData.parking=true;building.castShadow=building.receiveShadow=true;
@@ -60,11 +67,15 @@ function yardScenery(){
      row.log([x+s*.59,h,z],[x-s*.63,h-3,z],.083,.083,shadowSteel,4)
     }
    }
-   if(j===bays)continue;
+   if(j===bays||x>287&&x<306)continue;
    for(let k=0;k<=1;k++)row.log([x,top-k,z],[x+28,top-k,z],.14,.14,alloy,4);
    for(let k=0;k<12;k++){
     const p=x+k*28/12;
     row.log([p,top-k%2,z],[p+28/12,top-1+k%2,z],.073,.073,shadowSteel,3)
+   }
+   if((j+1)%4!==0)for(const p of [x+5,x+14,x+23]){
+    row.log([p,top-1,z],[p,top-2.45,z],.19,.17,0x4e544e,5);
+    row.log([p,top-2.45,z],[p,top-2.6,z],.32,.32,0xb4afa6,5)
    }
    // 深色底座和橫向剪影，讓俯瞰時仍能辨識列與列之間的空地。
    const floorY=getHeight(x+14,z+8),cap=floorY+(j%3===1?2.25:1.2);
@@ -86,6 +97,35 @@ function yardScenery(){
   }
   row.finish().name='Yard skyline'
  }
+ // 由上空可辨識的鋪面和樹列。長邊斷開，讓橫向碎石通道連到場地邊緣。
+ const strips=new Batch();
+ function paving(x1,z1,x2,z2,color){
+  const u=[x1,getHeight(x1,z1)+.09,z1],v=[x2,getHeight(x2,z1)+.09,z1],
+   a=[x1,getHeight(x1,z2)+.09,z2],b=[x2,getHeight(x2,z2)+.09,z2];
+  strips.tri(u,a,v,color);strips.tri(a,b,v,color)
+ }
+ for(let z=-314;z<-32;z+=4){
+  paving(23,z,29,z+4,0xb4ad98);
+  if(z<-76)paving(302,z,308,z+4,0xaaa599)
+ }
+ for(let x=24;x<301;x+=4){
+  for(const z of [-222,-166,-71])paving(x,z,x+4,z+5,0xbab5a4)
+ }
+ for(let x=18;x<59;x+=4)for(let z=-43;z<-24;z+=4)paving(x,z,x+4,z+4,0xab6c49);
+ strips.finish().name='Yard aprons';
+ const green=new Batch();
+ function verge(x,z,k,i){
+  const y=getHeight(x,z);
+  green.log([x,y-.45,z],[x,y+k*.94,z],.23,.14,0x605143,5);
+  green.rock([x,y+k,z],k*.62,k*.69,k*.73,i%3?0x425e37:0x698040,i*1.2);
+  green.rock([x+1.6,y+k*.74,z-.89],k*.56,k*.53,k*.45,0x567039,i)
+ }
+ for(let i=0;i<36;i++){
+  if(i%7>1)verge(74+i*6.2,-27-3*sin(i*.4),3.6+1.2*cos(i),i);
+  if(i<24)verge(318+4*sin(i*.72),-71-i*5.7,4.9+1.4*sin(i),i);
+  if(i%6>1)verge(40+6.5*i,-339+2.4*cos(i*.7),3.9+.6*sin(i),i)
+ }
+ green.finish(canopyMaterial).name='Yard green belts';
  // 牆背的低植栽留出轉角混凝土挑梁，避免在車道中央生樹。
  const edge=new Batch();
  for(let i=0;i<39;i++){

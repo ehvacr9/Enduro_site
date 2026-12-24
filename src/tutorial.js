@@ -30,7 +30,7 @@ function lessonHint(){
  if(p.ignitionPending)return '目前在 N 檔　按 E 發動引擎';
  if(p.stalled)return '熄火了　按住空白鍵，再按 E 發動';
  if(p.neutral)return keys.Space?'按左 Shift 入一檔':'按住空白鍵拉離合器，再按左 Shift 入一檔';
- if(nav.dist>6||abs(delta(p.heading-nav.heading))>2.12)return '偏離路線　按 R 返回，跟隨綠色箭頭';
+ if(nav.dist>6&&dinghuMargin(p.x,p.z).dist>0||abs(delta(p.heading-nav.heading))>2.12)return '偏離路線　按 R 返回，跟隨綠色箭頭';
  if(p.v<.6)return keys.ArrowDown?'放開 ↓，按住空白鍵準備起步':'按住 ↑ 補油，放開空白鍵起步';
  if(last&&remaining<12)return '沿箭頭進入停車場，抵達終點即可完成教學';
  const down=p.gear>1&&p.v>b.road[p.gear-2]*.975?'先按 ↓ 減速，再拉離合器按左 Ctrl 降檔':'試著按住空白鍵，按左 Ctrl 降一檔';
@@ -68,7 +68,7 @@ function lessonStep(cp,dist){
   if(dist>5.8)return
  }else{
   // 檢查點涵蓋整個路幅。必須沿正向通過，轉彎切內線也能被偵測。
-  if(p.nav.metres<cp.metres-3||p.nav.dist>width(cp.s)+.8||cos(p.heading-cp.heading)<-.15)return
+  if(p.nav.metres<cp.metres-3||(p.nav.dist>width(cp.s)+.8&&dinghuMargin(p.x,p.z).dist>0)||cos(p.heading-cp.heading)<-.15)return
  }
  check++;chime(last);
  if(!last){p.nav=closestRoute(p.x,p.z);return}
@@ -79,14 +79,27 @@ function lessonStep(cp,dist){
 }
 // 教學外環允許車身中心稍微越過路肩，保留停車場入口往林道的封線。
 const lessonShoulder=.55;
+// 車轍只描出轉彎所走的那一線。兩個路口之間另依完整幹道和東側巷口取界。
+// 外推到標線、人行道與路側建物結束處，仍沿用其他路段原有的路肩。
+function dinghuMargin(x,z){
+ const d=dinghu.lateral(x,z),t=dinghu.along(x,z);
+ let dd=d-clamp(d,-10.72,10.72),dt=t-clamp(t,-30,268);
+ const lane=d-clamp(d,-56,0),end=t-clamp(t,-3.25,3.25);
+ if(lane*lane+end*end<dd*dd+dt*dt){dd=lane;dt=end}
+ return {x:dt*dinghu.fx-dd*dinghu.fz,z:dt*dinghu.fz+dd*dinghu.fx,dist:hypot(dd,dt)}
+}
 function lessonFence(ex){
  const q=nearest(p.x,p.z);
- const over=q.dist-width(q.s)-lessonShoulder;
- // 76 巷的彎道也延伸到 z = -6，只在停車場入口封住往林道的出口。
  const mouth=p.z>-6&&abs(p.x-3)<12;
- if(!mouth&&over<=0)return;
- const a=at(q.s),nx=mouth?0:(p.x-a.x)/q.dist,nz=mouth?1:(p.z-a.z)/q.dist;
- const d=mouth?p.z+6:over;
+ let d=mouth?p.z+6:q.dist-width(q.s)-lessonShoulder;
+ if(d<=0)return;
+ const a=at(q.s);
+ let nx=mouth?0:(p.x-a.x)/q.dist,nz=mouth?1:(p.z-a.z)/q.dist;
+ if(p.x>334&&p.z<-120){
+  const edge=dinghuMargin(p.x,p.z);
+  if(!edge.dist)return;
+  if(edge.dist<d){d=edge.dist;nx=edge.x/d;nz=edge.z/d}
+ }
  p.x-=nx*d;p.z-=nz*d;
  const impact=max(0,p.vx*nx+p.vz*nz);
  ex.angle=atan2(nx,nz);

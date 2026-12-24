@@ -28,10 +28,16 @@ async function compareMeshes(){
  await prepare();
  changeSky();
  const yard=chunks.filter(o=>o.name==='Yard roof'||o.name==='Yard skyline');
- if(yard.length!==9||yard.some(o=>{
+ if(yard.length!==10||yard.some(o=>{
   const {x,z}=o.geometry.boundingSphere.center;
   return !o.parent.visible||!o.visible||!insideYard(x,z)||!o.geometry.attributes.position.array.every(Number.isFinite)
  }))throw Error('Yard placement');
+ const canopy=stems.filter(o=>o.z<-110&&o.x<-35);
+ if(canopy.length<1600||!chunks.some(o=>o.name==='Yard green belts')||!chunks.some(o=>o.name==='Yard aprons'))throw Error('North scenery '+canopy.length);
+ for(const t of [-26,0,48,110,209,263])for(const d of [-7,0,7]){
+  const [x,z]=dinghu.point(d,t);
+  if(x>=rideBounds.right-1||z<=rideBounds.top+1||nearby(forestGrid,x,z).some(o=>hypot(o.x-x,o.z-z)<1.2&&o.r>.12))throw Error('Trunk on Dinghu '+[d,t])
+ }
  const groundTiles=chunks.filter(o=>o.material===trailMat);
  if(groundTiles.length!==tileCount||builtRegions!==regionCount)throw Error('Missing scenery');
  // Check the centreline, actual rut offsets and brush response outside the trail.
@@ -81,7 +87,7 @@ async function compareMeshes(){
   page.on('console',m=>{if(/worker|Verified vegetation/.test(m.text()))console.log(m.text())});
   await page.goto(pathToFileURL('dist/index.html').href);
   const count=await page.evaluate(()=>window.compareMeshes());
-  assert.equal(count,37*58);
+  assert.equal(count,39*59);
   console.log('Verified dry/mud/dry transitions on',count,'tiles');
  }finally{await browser.close()}
 })();

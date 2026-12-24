@@ -120,12 +120,15 @@ function makeTrailRider(paint,jersey){
  const hose=group(torso),nozzle=group(torso),tube=[];
  for(let j=0;j<5;j++)tube.push(limb(0x48bbda,.011,.011,false,hose));
  rod(nozzle,suit,[0,0,0],[0,.04,-.018],.018,.013);bake(nozzle);
- const sipEnd=V(),mountPose=new T.Quaternion();
+ const sipEnd=V(),anklePoint=V(),mountPose=new T.Quaternion();
  function hydration(r){
   const drink=r.drink||0;
   hose.visible=nozzle.visible=drink>0;
   if(!hose.visible)return;
-  sipEnd.set(.14-.105*drink,.26+.231*drink,-.261-.098*drink);
+  // 手先到胸前勾住吸嘴，再抬到護顎。喝水時咬嘴跟著頭，不穿過風鏡。
+  sipEnd.set(.031,-.069,-.148).applyQuaternion(head.quaternion).add(head.position)
+   .lerp(bend.set(.155,.277,-.269),1-smooth(.26,1,drink));
+  sipEnd.x+=.042*sin(PI*drink);
   nozzle.position.copy(sipEnd);
   let a=[.144,.34,.06];
   for(let i=0;i<tube.length;i++){
@@ -137,31 +140,41 @@ function makeTrailRider(paint,jersey){
  }
  // 下車時先踩地跨出，再沿車側走到座位屈膝坐下。起身回到車上走相反順序。
  function walkBike(r,size,height,opacity){
-  const u=r.offBike,s=Math.sign(r.side),step=smooth(.16,.76,u),cross=smooth(.02,.30,u);
-  const down=smooth(.76,1,u);
+  const u=r.offBike,s=Math.sign(r.side),step=smooth(.30,.76,u),cross=smooth(.085,.34,u);
+  const down=smooth(.76,1,u),swing=sin(PI*cross);
+  // 先用一腳撐穩，肩膀向把手靠，另一腿從後土除上方越過。腳落地才轉身。
   person.position.multiplyScalar(step);
-  person.position.x+=s*.57*cross*(1-step);
-  person.quaternion.slerp(mountPose,1-step);
+  person.position.x+=s*(.54*cross+.043*sin(step*PI*4))*(1-step);
+  person.quaternion.slerp(mountPose,1-smooth(.29,.73,u));
   if(u>=.76)return sit(r,size,height,opacity,down);
-  const hip=mix(.963,.835*height,cross)+.123*sin(PI*cross);
+  const walk=sin(step*PI),phase=step*TAU*2;
+  const hip=mix(.963,.835*height,cross)+.115*swing-.028*walk*cos(phase*2);
   torso.position.set(0,hip,mix(.163,.018,cross));
-  torso.rotation.set(.14*sin(PI*cross),0,0);
-  head.rotation.set(0,0,0);
+  torso.rotation.set(-.28*swing-.046*walk,s*(.18*swing-.063*walk*sin(phase)),.055*s*swing,'YXZ');
+  head.rotation.set(.11*swing,(r.gaze||0)*(1-cross)+s*.38*sin(PI*smooth(.2,.61,u)),0,'YXZ');
+  const inverse=seatedRotation.copy(person.quaternion).invert();
   for(const link of limbs){
    const {side,thigh,boot,hand}=link;
-   const phase=step*TAU*1.65+(side>0?0:PI),stride=sin(PI*step);
-   const swing=side===s?0:sin(PI*cross);
-   // 外腿先沿車側向後抬，靴底越過椅墊才落地。
-   const x=side*.19-s*.137*swing;
-   const z=.031+.22*stride*sin(phase)+.64*swing;
-   const y=mix(side<0?.096:.356,.073,cross)+.994*swing+.083*stride*max(0,cos(phase));
+   const lateral=side===s,pass=lateral?0:swing;
+   const gait=phase+(lateral?PI:0),lift=.091*walk*max(0,cos(gait));
+   const plant=smooth(.02,.16,u),bootY=lateral?.096-.018*plant:.356;
+   const x=side*(.19+(lateral?.217*(1-cross):0))-s*.137*pass;
+   const z=.031+.172*walk*sin(gait)+.64*pass-(lateral?.102*(1-cross):0);
+   const ground=anklePoint.set(x,0,z).applyQuaternion(person.quaternion).add(person.position)
+    .applyQuaternion(root.quaternion).add(root.position);
+   const rise=clamp(getHeight(ground.x,ground.z)-ground.y,-.19,.19);
+   const y=mix(bootY,.073,cross)+rise*smooth(.11,.32,u)*(1-pass)+.994*pass+lift;
    const crouch=max(.01,(height*.417)**2-((hip-y)**2+z*z)*.25);
-   const kx=side*(.21+.16*swing),ky=(hip+y)*.5-z*.28+.245*swing,kz=z*.5-sqrt(crouch)*(1-swing);
+   const kx=side*(.21+.16*pass),ky=(hip+y)*.5-z*.28+.245*pass,kz=z*.5-sqrt(crouch)*(1-pass);
    thigh(side*.115,hip,torso.position.z,kx,ky,kz,size);
    boot(kx,ky,kz,x,y,z,size);
-   wrist.set(mix(side*.362,side*.24,cross),mix(1.11,hip-.08,cross),mix(-.32,.13*stride*sin(phase),cross));
+   // 掌心保留在把手的車身座標，跨完腿才依序鬆手。
+   const release=smooth(lateral?.265:.175,lateral?.39:.312,u);
+   wrist.set(side*.362,1.11,-.32).sub(person.position).applyQuaternion(inverse)
+    .lerp(bend.set(side*.24,hip-.08+.025*walk,-.14*walk*sin(gait)),release);
    hand.rotation.x=0;placeArm(link,size,height);
-   link.contact.material.opacity=0
+   link.contact.position.set(x,rise+.018,z);
+   link.contact.material.opacity=.31*opacity*smooth(.3,.41,u)*(1-smooth(.015,.085,lift))
   }
   seatShadow.material.opacity=0
  }
@@ -171,12 +184,14 @@ function makeTrailRider(paint,jersey){
   const s=Math.sign(r.side),y=.093*height,back=r.pose==='recline',gloves=r.pose==='gloves';
   const time=r.restTime,t=time+r.i*2.17,breath=sin(t*1.68),age=time-r.greetAt;
   const wave=smooth(.14,.61,age)*(1-smooth(1.48,2,age));
-  const adjust=smooth(.64,.96,sin(t*.71))*(1-wave);
+  const adjust=smooth(.64,.96,sin(t*.71))*(1-wave)*(1-(r.drink||0));
   const drink=r.drink||0,look=(r.look+.15*sin(t*.74)+.06*sin(t*1.67))*(1-drink);
   torso.position.set(0,mix(standing,y,down),.018);
   torso.rotation.set((back?.65:gloves?.035:.24)+.022*breath+.04*wave,.21*look,s*(back?.093:.025)*cos(.71*t),'YXZ');
   head.rotation.set((back?-.55:gloves?-.21:.015)+.044*breath+.13*wave+.064*sin(6*time)*wave,.78*look,-.06*sin(t),'YXZ');
-  head.rotation.x=mix(head.rotation.x,-.22,drink);
+  head.rotation.x=mix(head.rotation.x,-.17+.028*sin(t*5.4),drink);
+  torso.rotation.x+=.07*drink+.063*smooth(.44,.99,sin(t*.33))*(1-drink);
+  hydration(r);
   if(down<1){
    torso.quaternion.slerp(mountPose,1-down);torso.rotation.x+=.25*rise;
    head.quaternion.slerp(mountPose,1-down);head.rotation.x-=.12*rise
@@ -211,8 +226,10 @@ function makeTrailRider(paint,jersey){
    }
    if(side===1&&drink){
     bend.copy(sipEnd).multiply(torso.scale).applyQuaternion(torso.quaternion).add(torso.position);
-    wrist.lerp(bend,smooth(0,.62,drink))
+    wrist.lerp(bend,smooth(0,.26,drink))
    }
+   const brace=sin(PI*down);
+   if(side===s)wrist.lerp(bend.set(side*.31,torso.position.y-.12,.115),.75*brace);
    wrist.lerp(bend.set(side*.24,standing-.08,0),1-down);
    wrist.y+=.12*rise;
    placeArm(link,size,height)
@@ -222,8 +239,9 @@ function makeTrailRider(paint,jersey){
   const q=r.point,v=r.speed,lean=r.lean,heading=q.heading+r.bearing;
   const [,gender,size,height]=r.person;
   torso.scale.set(size,height,size);braid.visible=gender==='女';
-  hydration(r);
-  stand.visible=!!r.rest&&r.offBike>.12;
+  hose.visible=nozzle.visible=false;
+  const deploy=r.rest?smooth(.018,.125,r.offBike):0;
+  stand.visible=deploy>0;
   seatShadow.visible=relaxed.visible=!!r.rest;sleeves.visible=!r.rest;
   function alignArms(arms){
    arms.position.copy(torso.position);arms.quaternion.copy(torso.quaternion);arms.scale.copy(torso.scale)
@@ -235,7 +253,7 @@ function makeTrailRider(paint,jersey){
   root.rotation.set(pitch,-heading,-lean,'YXZ');
   ground.position.y=.012;ground.rotation.set(-PI/2,0,lean,'ZXY');
   shell.opacity=opacity;ground.material.opacity=opacity*.62;tail.visible=opacity>.55;
-  tail.material.color.setHex(!r.rest&&r.brake?0xff3c17:0x921c15);
+  tail.material.color.setHex(r.brake?0xff3c17:0x921c15);
   for(const w of wheels)w.rotation.x=-r.wheel;
   const toe=Math.sign(r.pedal)*sin(abs(r.pedal)*PI);
   lever.rotation.x=.28*toe;
@@ -248,6 +266,8 @@ function makeTrailRider(paint,jersey){
    pad.position.set(-.425,.04,.21).applyQuaternion(root.quaternion).add(root.position);
    pad.position.y=getHeight(pad.position.x,pad.position.z)+.01;
    pad.position.sub(root.position).applyQuaternion(seatedRotation.copy(root.quaternion).invert());
+   pad.position.lerp(anklePoint.set(-.205,.327,.501),1-deploy);
+   pad.position.y-=.045*sin(PI*deploy);
    brace(-.163,.345,.078,pad.position.x,pad.position.y,pad.position.z);
    seatShadow.material.opacity=opacity*.57;
    seatShadow.position.y=.032;
@@ -259,10 +279,11 @@ function makeTrailRider(paint,jersey){
    walkBike(r,size,height,opacity);
    return
   }
-  head.rotation.set(0,0,0);
+  const glance=r.gaze||0;
+  head.rotation.set(-.06*abs(glance),.78*glance,.39*lean*abs(glance),'YXZ');
   const hip=.963+.156*rise-travel*rise*.68,z=.163+.036*rise-.044*r.nod-.103*r.weight;
-  torso.position.set(-.115*lean,hip,z);
-  torso.rotation.set(-.19*rise-.108*r.nod-.165*r.weight,-.33*r.yaw,.57*lean,'YXZ');alignArms(sleeves);
+  torso.position.set(-(.115+.21*abs(glance))*lean,hip,z);
+  torso.rotation.set(-.19*rise-.108*r.nod-.165*r.weight,-.33*r.yaw+.14*glance,(.57+.33*abs(glance))*lean,'YXZ');alignArms(sleeves);
   for(const {side:s,arm,thigh,boot} of limbs){
    const foot=max(0,s*r.foot);
    const kneeZ=-.179-.059*r.weight+.092*rise+.104*foot,kneeY=.694+.044*rise-.143*foot,kneeX=s*(.21+.092*foot);

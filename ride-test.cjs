@@ -66,8 +66,15 @@ function observe(){
   const rig=trailTraffic.pool[0],owner=rig.owner;
   const result=trailTraffic.riders.filter(r=>r.rest).every(r=>{
    const seated={...r,restTime:1,greetAt:-Infinity,drink:0,offBike:1};
+   rig.pose({...seated,offBike:0,gaze:.84},1);
+   if(rig.stand.visible||abs(rig.head.rotation.y)<.65)return false;
+   const palmAtBar=rig.limbs.find(l=>l.side===Math.sign(r.side)).hand;
+   const grip=palmAtBar.getWorldPosition(V());
+   rig.pose({...seated,offBike:.21},1);
+   if(!rig.stand.visible||grip.distanceTo(palmAtBar.getWorldPosition(V()))>.005)return false;
    rig.pose({...seated,drink:1},1);
-   if(!rig.hose.visible)return false;
+   const handAtMouth=rig.limbs[1].hand.getWorldPosition(V());
+   if(!rig.hose.visible||handAtMouth.distanceTo(rig.head.getWorldPosition(V()))>.23)return false;
    rig.pose({...seated,offBike:.51},1);
    const walking=rig.torso.getWorldPosition(V());
    if(rig.hose.visible||walking.y<r.seatHeight+.43)return false;

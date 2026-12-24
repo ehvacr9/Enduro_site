@@ -3,8 +3,8 @@ const quality={scale:.85,minScale:.61,brush:32,details:30,terrain:28};
 let rideScale=quality.scale;
 // Changing the drawing buffer while riding reallocates GPU attachments.
 // Instead, draw into the lower-left viewport and let the compositor scale it.
-function setRideViewport(riding){
- const ratio=riding?rideScale/quality.scale:1;
+function setRideViewport(riding,scale=rideScale){
+ const ratio=riding?scale/quality.scale:1;
  renderer.setViewport(0,0,innerWidth*ratio,innerHeight*ratio);
  renderer.domElement.style.transformOrigin='left bottom';
  renderer.domElement.style.transform=ratio===1?'none':'scale('+(1/ratio)+')'
