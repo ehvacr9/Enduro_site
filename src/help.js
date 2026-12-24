@@ -2,18 +2,33 @@ function format(t){
  const ticks=floor(t*100+1e-6);
  return String(floor(ticks/6000)).padStart(2,'0')+':'+pad(floor(ticks/100)%60)+'.'+pad(ticks%100)
 }
+function finishBest(){
+ const target=$('finishBest'),result=record.personal;
+ if(!result){target.textContent='正在儲存完騎紀錄…';return}
+ const {card,improved,previous,temporary}=result;
+ const best=card.best,now=floor(elapsed*100+1e-6);
+ const label=record.assisted?'自動駕駛，僅累計完騎次數':
+  improved?(previous?'刷新最佳　快了 '+format((previous-now)/100):'首次個人最佳'):
+  now===best.time?'追平個人最佳':'比最佳慢 '+format((now-best.time)/100);
+ target.innerHTML='<div><strong>'+label+'</strong><span>累計完騎 '+card.count+' 次</span></div>'+
+  (best?'<div>個人最佳 <b>'+format(best.time/100)+'</b></div>':'')+
+  (temporary?'<small>無法永久儲存，本次紀錄僅保留在此頁。</small>':'');
+ if(improved)$('globePrize').querySelector('.orb').outerHTML=globes.globe(runConfig.bike,runConfig.route,runConfig.weather);
+ $('globePrize').classList.toggle('newBest',improved)
+}
 function showFinish(){
  showBox('完騎・'+runConfig.title,
   '<div class="finishChip"><b>'+b.make+' '+b.name+'</b><span>'+runConfig.weatherText+'</span></div>'+
   '<div class="finishTime"><strong>'+format(elapsed)+'</strong><span>'+icon('flag')+kmText(plan)+'</span></div>'+
   '<div class="row">檢查點 '+check+' / '+plan.targets.length+'<span>救援 '+rescues+' 次</span></div>'+
   '<div class="row">最長孤輪 '+record.bestLift.toFixed(1)+' m<span>後翻 '+record.loops+' 次</span></div>'+
+  '<div id="finishBest" role="status"></div>'+
   '<button id="globePrize">'+globes.globe(runConfig.bike,runConfig.route,runConfig.weather)+
   '<span><small>'+record.collection+'　·　'+climateNames[runConfig.weather]+'</small>水晶球收藏架</span>'+icon('right')+'</button>'+
   '<div id="rankResult" role="status"></div>'+
   '<div id="finishNav"><button id="finishRanks">'+icon('cup')+'排行榜</button><button id="return">'+icon('home')+'回到主畫面</button></div>','再跑一次',begin);
  $('rankResult').textContent=record.result?.note||'本輪使用過自動駕駛，不列入排名';
- $('globePrize').onclick=globes.show;
+ finishBest();$('globePrize').onclick=globes.show;
  $('finishRanks').onclick=standings.show;$('return').onclick=garageMode
 }
 function tell(text,d=2){$('toast').textContent=text;notice=d;$('toast').hidden=false}

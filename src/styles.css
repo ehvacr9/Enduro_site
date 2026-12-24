@@ -913,3 +913,97 @@ button.keyCap:hover,button.keyCap:focus-visible{background:#ec682f;color:white;b
 }
 @media(max-width:480px){#brand{top:46px}}
 @media(max-width:440px){#tools{gap:2px}#tools button,#tools .square{min-width:25px}#brand .eyebrow{letter-spacing:0;font-size:8px}}
+
+/* 完騎與水晶球共用同一張個人最佳紀錄。 */
+#finishBest{margin-top:12px;font-size:13px;line-height:1.7;color:#c9d8d1}
+#finishBest div{display:flex;align-items:center;justify-content:space-between;gap:4px;flex-wrap:wrap}
+#finishBest strong{color:#ffce89}
+#finishBest b{font:800 19px Consolas,monospace;color:#fff8e8}
+#globePrize.newBest{border-color:#ffcb83;background:linear-gradient(110deg,#704422,#443323 55%,#2b2c23)}
+@media(prefers-reduced-motion:no-preference){
+ #globePrize.newBest .orb{animation:bestGlow 1.5s ease-in-out}
+ @keyframes bestGlow{40%{filter:drop-shadow(0 0 10px #ffe289) drop-shadow(0 0 15px #ff852b);transform:translateY(-4px) scale(1.08)}}
+}
+.plinth:has(time){height:25%;inset-inline:6%}
+.plinth b:has(time){font-size:8.4cqw;line-height:1.18;padding:1cqw 0;min-width:85%}
+.plinth time{display:block;font:bold 9.5cqw/1.07 Consolas,monospace;letter-spacing:-.045em}
+.noBest{text-align:center;color:#bed1ca;font-size:12px;line-height:1.8}
+.globeInfo:has(.hasBest){gap:10px;background:radial-gradient(ellipse at 8% 4%,#32514e,transparent 48%),#101e1e}
+#exhibit.hasBest{display:grid;grid-template-columns:32% minmax(0,1fr);gap:10px 12px;text-align:left}
+#exhibit.hasBest .orb{width:100%;grid-row:1;grid-column:1}
+.hasBest .globeDesc{grid-row:1;gap:3px;font-size:13px}
+.hasBest .globeDesc strong{font-size:16px;line-height:1.3}
+.hasBest .globeDesc small{font-size:11px}
+.hasBest .globeStatus{display:none}
+.bestStats,#openPath{grid-column:1/-1;width:100%}
+.bestStats{border-top:1px solid #d5ead024;padding:10px 0 0;font-variant-numeric:tabular-nums}
+.bestStamp{display:flex;align-items:center;justify-content:space-between;color:#ffc385;font-weight:800;font-size:13px}
+.bestStamp svg{margin-right:6px}
+.bestStamp time{font-size:12px;color:#b1c2bb;font-weight:600}
+.bestStats strong{display:block;font:bold clamp(31px,3vw,42px)/1.25 Consolas,monospace;color:#ffd195;letter-spacing:-.05em}
+.bestStats dl{display:grid;grid-template-columns:1fr 1fr;gap:5px 14px;margin:6px 0 0}
+.bestStats dl div{border-top:1px solid #d9fdda1a;padding-top:6px}
+.bestStats dt,.historyBike small,.historyCard label{color:#aec3bb;font-size:12px}
+.bestStats dd{margin:0;color:#fff9ea;font-size:18px;line-height:1.3;font-weight:800}
+.bestStats dd small{font-size:11px;color:#bcd2c7;font-weight:600}
+#openPath,#backToShelf{height:40px;border:1px solid #89e2c067;color:#93f5d3;background:#24433e;font-weight:800;font-size:14px}
+#openPath:hover,#backToShelf:hover{background:#30594f}
+.hasBest+.cta{margin:0!important}
+#collection .globeInfo:has(.hasBest) #useGlobe{width:100%;margin:0}
+.historyHead,.historyHead>span,.historyBike,.pathLegend,.pathLegend span{display:flex;align-items:center;gap:8px}
+.historyHead{margin:12px 0;gap:14px;flex-wrap:wrap}
+.historyHead>span{font-size:14px;color:#c5dfd4}
+#backToShelf{padding:0 12px 0 7px;height:34px}
+.historyGrid{display:grid;grid-template-columns:minmax(0,1fr) 32%;gap:16px}
+.historyMap,.historyCard{border-radius:10px;border:1px solid #bcd7be26;overflow:hidden;background:#0f2020}
+.historyMap{display:flex;flex-direction:column}
+.historyPlot{position:relative;min-height:clamp(370px,59vh,670px);flex:1}
+#details #bestMap{position:absolute;inset:0;width:100%;height:100%;cursor:crosshair;touch-action:none}
+#bestMap:active{cursor:grabbing}
+.historyZoom,.historyNorth{position:absolute;top:12px;display:grid;gap:4px;justify-items:center}
+.historyNorth{left:14px;font:bold 11px Arial;pointer-events:none}
+.historyNorth svg{width:20px;height:20px;fill:#fbf5dd}
+.historyZoom{right:10px}
+.historyZoom button{background:#091c1cee;width:34px;height:34px;font-size:20px;border:1px solid #f0f5e128}
+.historyZoom button:hover{background:#315553}
+.historyZoom svg{width:16px}
+.pathLegend{justify-content:center;gap:8px 20px;padding:10px 5px;color:#d7e3da;font-size:12px;flex-wrap:wrap}
+.pathLegend span:before{content:'';width:18px;height:3px;background:#ff65bb;border-radius:4px}
+.pathLegend span:nth-child(2):before{background:#74ddc4}
+.pathLegend span:nth-child(3):before{background:#ff9563;width:9px;height:9px;border-radius:50%}
+.pathLegend span:nth-child(4):before{content:'+';font:bold 18px/1 Arial;color:#fff5b9;width:auto;height:auto;background:none}
+.historyCard{display:flex;flex-direction:column;justify-content:center;gap:12px;padding:16px}
+.historyBike .orb{width:30%;flex:none}
+.historyBike b,.historyBike small{display:block}
+.historyCard select{font:inherit;width:100%;background:#203737;color:#fff9ea;padding:7px;border-radius:5px;border:1px solid #bdddca33;margin-top:-6px}
+#pointReading{color:#a4f2d8;font-size:13px;min-height:2.95em;font-variant-numeric:tabular-nums}
+@media(max-width:910px){
+ .historyGrid{grid-template-columns:minmax(0,1fr) minmax(250px,35%);gap:8px}
+ .displayCase:has(.hasBest){grid-template-columns:minmax(0,1fr) 36%;gap:10px}
+ .hasBest .globeDesc strong{font-size:13px}.hasBest .globeDesc small{font-size:10px}
+ .pathLegend,.pathLegend span{gap:6px;font-size:11px}
+ .historyCard{padding:10px}
+}
+@media(max-width:760px){
+ .displayCase:has(.hasBest),.historyGrid{grid-template-columns:1fr}
+ .globeInfo:has(.hasBest){display:flex;gap:6px}
+ #exhibit.hasBest{grid-template-columns:20% minmax(0,1fr);gap:5px 8px}
+ .hasBest .globeDesc{font-size:12px}
+ .hasBest .bestStats{padding-top:6px}
+ .hasBest .bestStats strong{font-size:25px}
+ .hasBest dl{grid-template-columns:repeat(3,1fr);gap:3px}
+ .hasBest dl div{padding-top:3px}
+ .hasBest dt,.hasBest dd small{font-size:10px}.hasBest dd{font-size:14px}
+ .globeInfo:has(.noBest){display:block}.noBest{grid-column:1/-1;font-size:11px;line-height:1.5}
+ #collection .globeInfo:has(.noBest) #useGlobe{width:100%;margin-top:7px}
+ #collection .globeInfo:has(.hasBest) #useGlobe,#openPath{height:34px;font-size:13px}
+ .historyHead{margin:8px 0;gap:5px 10px;font-size:13px}.historyHead>span{font-size:12px}
+ #backToShelf{font-size:12px}
+ .historyPlot{min-height:clamp(265px,45vh,465px)}
+ .historyCard{display:grid;grid-template-columns:1fr;gap:8px}
+ .historyCard label,.historyCard select,#pointReading{grid-column:1;grid-row:1}
+ .historyCard label{display:none}.historyCard select{margin:0;font-size:13px}
+ #pointReading{grid-row:2;min-height:auto;font-size:12px}
+ .historyBike .orb{width:62px}.historyCard .bestStats dl{grid-template-columns:repeat(3,1fr)}
+ .historyCard .bestStats dd{font-size:15px}
+}

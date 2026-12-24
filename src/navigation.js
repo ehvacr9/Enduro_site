@@ -181,6 +181,7 @@ function navigate(h){
  const passed=finalGate?abs(dx*cp.fx+dz*cp.fz)<.49&&abs(dx*cp.fz-dz*cp.fx)<width(cp.s)+.26:hypot(dx,dz)<narrow;
  if(passed){
   record.splits?.push(floor(elapsed*100+1e-6));
+  if(!finalGate)record.trace?.sample(p,elapsed,0,true);
   check++;p.nav=closestRoute(p.x,p.z);
   if(check===plan.targets.length){chime(true);complete();return}
   chime();tell('通過 '+pad(check)+'　'+fieldName(plan.targets[check].s),1.48)

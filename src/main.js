@@ -85,7 +85,7 @@ function showBeat(number){
  panel.getAnimations().forEach(a=>a.cancel());
  panel.classList.toggle('go',number===0);
  value.textContent=number||'GO';
- $('startHint').textContent=number?'準備起步':'空白鍵 + W　入一檔';
+ $('startHint').textContent=number?'準備起步':'空白鍵 + 左 Shift　入一檔';
  Array.from($('startLamps').children).forEach((lamp,i)=>lamp.classList.toggle('lit',i<4-number));
  if(!matchMedia('(prefers-reduced-motion: reduce)').matches){
   value.animate([{opacity:.35,transform:'translateY(-.12em) scale(1.14)'},{opacity:1,transform:'none'}],{duration:190,easing:'ease-out'});
@@ -113,7 +113,7 @@ function begin(){
  mode='loading';rideScale=quality.scale;mileage=0;previousFlag=-1;clearKeys();startAudio();$('modal').hidden=true;startLoading();
  requestAnimationFrame(()=>requestAnimationFrame(async()=>{
   try{
-   await prepare();await paintLoading(89,'設定車轍與雨量');record={assisted:false,splits:[],bestLift:0,bestTime:0,loops:0,coat:coats[selected]};
+   await prepare();await paintLoading(89,'設定車轍與雨量');record={trace:plan.free?null:new RideTrace(),assisted:false,splits:[],bestLift:0,bestTime:0,loops:0,coat:coats[selected]};
    treadMemory.clear();clearWeatherTrack();wipeLens();changeSky();renderer.shadowMap.enabled=true;renderer.shadowMap.type=T.PCFSoftShadowMap;elapsed=check=rescues=accum=hudTimer=0;started=false;clearSpray();
    await paintLoading(94,'繪製起點');model=models[selected];model.root.traverse(o=>{if(o.isMesh&&!o.material.transparent){o.castShadow=true;o.receiveShadow=true}});world.add(model.root);resetState(launchS);resetTrip();trailTraffic.startRide();
    // Warm the actual start view (including shadow shaders) before accepting input.
@@ -149,18 +149,24 @@ function begin(){
  }))
 }
 function garageMode(){
- trailTraffic.clear();
+ record.trace=null;trailTraffic.clear();
  plume.clear();hideBoundary();closeAtlas();mode='garage';runConfig=null;renderer.shadowMap.enabled=false;clearKeys();soundSet();$('modal').hidden=$('hud').hidden=true;
  $('menu').hidden=$('back').hidden=false;choose(selected);resize()
 }
 function complete(){
- if(mode!=='ride'||!runConfig||!started||plan.free||check!==plan.targets.length||elapsed<=0)return;
+ if(mode!=='ride'||!runConfig||!started||plan.free||check!==plan.targets.length||!Number.isFinite(elapsed)||elapsed<=0)return;
  closeAtlas();mode='done';mixTraffic();hudTimer=0;clearKeys();
  if(audio){
   master.gain.setTargetAtTime(0,audio.currentTime+.62,.07);
   clearTimeout(idleTimer);idleTimer=setTimeout(()=>{if(mode==='done')audio.suspend().catch(()=>{})},1100)
  }
  record.collection=globes.award(runConfig);
+ const finished=record;
+ finished.saved=rideHistory.finish(runConfig,globes.first(runConfig));
+ finished.saved.then(result=>{
+  finished.personal=result;
+  if(record===finished&&mode==='done'&&$('finishBest'))finishBest()
+ });
  record.result=standings.finish();showFinish()
 }
 $('collect').onclick=globes.show;

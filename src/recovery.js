@@ -9,6 +9,7 @@ function tipOver(message,direction,kind='impact',grip=.72){
   omega:clamp(p.rollRate*side,-.2,2)+(kind==='tip'?.38:rear?.63:front?1.56+load*.37:1.36),
   yaw:side*(rear?1.72+.64*rearSlip:front?-.64-.21*load:0)*smooth(1,7,speed),grounded:false};
  // 倒車、吊運優先於 pilotStep，保留當下的路線及里程供自動救援使用。
+ record.trace?.sample(p,elapsed,fallPoint);
  p.fall=1;p.leg=p.throttle=p.impulse=p.pitchRate=p.lift=0;
  p.vx=sin(angle)*speed;p.vz=-cos(angle)*speed;p.v=speed;
  p.activeLift=p.rearSliding=p.standing=false;
@@ -123,6 +124,7 @@ function rescue(automatic=false){
  const facing=route.free?p.heading:node.heading;
  let safe=node.s;
  if(route.free)for(const o of logs)if(o.type===2&&abs(safe-o.s)<2.4)safe=o.s+(cos(facing-spawnAt(safe).heading)<0?3.5:-3.5);
+ record.trace?.sample(p,elapsed,rescuePoint);
  clearKeys();clearSpray();rescues++;started=true;
  const reset=camReset;
  resetState(safe);
@@ -160,6 +162,6 @@ function recoveryStep(h){
  if(t>=recoverySeconds-1e-8){
   p.recovery=null;contactRide(0,true);clearKeys();
   if(p.pilot){p.neutral=false;tell('救援完成　繼續自動駕駛',2)}
-  else tell('救援完成　空白鍵 + W 入一檔',2)
+  else tell('救援完成　空白鍵 + 左 Shift 入一檔',2)
  }
 }

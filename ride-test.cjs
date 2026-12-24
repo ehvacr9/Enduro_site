@@ -392,8 +392,10 @@ function observe(){
   await page.evaluate(()=>mockResult());
   assert.match(await page.innerText('#rankResult'),/不列入排名/);
   assert.match(await page.innerText('#globePrize'),/新收藏/);
+  await page.waitForFunction(()=>document.querySelector('#finishBest')?.innerText.includes('自動駕駛'));
   await page.click('#globePrize');
   assert.equal(await page.locator('#shelves .emptySocket').count(),15);
+  assert.match(await page.innerText('#exhibit .noBest'),/累計完騎 1 次.*尚無個人最佳/);
   assert.equal(await page.locator('#shelves [aria-pressed=true] .plinth').count(),1);
   assert.equal(await page.locator('#useGlobe').count(),0);
   await k.press('Escape');
@@ -404,6 +406,12 @@ function observe(){
   assert.ok(!(await state()).assisted);
   await page.evaluate(()=>mockResult());
   assert.match(await page.innerText('#globePrize'),/已收藏/);
+  await page.waitForFunction(()=>document.querySelector('#finishBest')?.innerText.includes('首次個人最佳'));
+  assert.equal(await page.innerText('#globePrize time'),'20:00.42');
+  assert.match(await page.innerText('#finishBest'),/累計完騎 2 次/);
+  await page.click('#globePrize');await page.click('#openPath');
+  assert.equal(await page.innerText('#bestView .bestStats strong'),'20:00.42');
+  await k.press('Escape');await k.press('Escape');
   await page.click('#finishRanks');
   await page.waitForSelector('#rankNear .mine',{timeout:10000});
   assert.equal(db.prepare('SELECT count(*) AS n FROM best').get().n,15);

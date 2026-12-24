@@ -42,6 +42,7 @@ function recordTrip(){
  if(t.vehicle!==p){
   if(t.run)putTrailPoint(t.x,t.z);
   t.vehicle=p;t.x=p.x;t.z=p.z;t.run=null;t.version++;
+  record.trace?.sample(p,elapsed,segmentStart);
   mapMotion.turn=mapMotion.hold=miniState.frame=null;alignMapHeading();
   if(atlasState.follow){atlasState.x=p.x;atlasState.z=p.z}
   return
@@ -51,7 +52,9 @@ function recordTrip(){
  const dx=p.x-t.x,dz=p.z-t.z,oldX=t.x-t.run.x,oldZ=t.z-t.run.z;
  t.metres+=hypot(dx,dz);t.version++;
  // 約半公尺一道線段，急轉或蹬地折返時保留轉折點。
- if(oldX*dx+oldZ*dz<0||abs(oldX*dz-oldZ*dx)>.085*hypot(dx,dz))putTrailPoint(t.x,t.z);
+ const corner=oldX*dx+oldZ*dz<0||abs(oldX*dz-oldZ*dx)>.085*hypot(dx,dz);
+ if(corner)putTrailPoint(t.x,t.z);
+ record.trace?.sample(p,elapsed,0,corner);
  t.x=p.x;t.z=p.z;
  if((p.x-t.run.x)**2+(p.z-t.run.z)**2>=.25)putTrailPoint(p.x,p.z)
 }
