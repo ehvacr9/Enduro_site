@@ -21,7 +21,20 @@ const fs=require('node:fs'),{chromium}=require('playwright'),assert=require('nod
       clearance=min(clearance,hypot(dx-k*t.dx,dz-k*t.dz)-t.r)
      }
     }
-    return {slope,clearance,gap,length:plan.len,stages:plan.targets.length}
+    // 雙黃線為零，南向外側車道在 3.23 到 6.33 公尺間。順向進出兩個缺口。
+    const u=tracks[33].pins;
+    let laneMin=Infinity,laneMax=-Infinity;
+    for(let s=u[13]+16;s<u[17]-16;s+=.5){
+     const q=at(s),d=dinghu.lateral(q.x,q.z);
+     laneMin=min(laneMin,d);laneMax=max(laneMax,d)
+    }
+    for(let t=12;t<dinghu.length-9;t+=4)for(const d of [-7.4,-4.8,-1.6,1.6,4.8,7.4]){
+     const [x,z]=dinghu.point(d,t),q=nearest(x,z);
+     if(surfaceAt(q.s,q.d,q.dist,x,z)!==0||abs(getHeight(x,z)-getHeight(...dinghu.point(0,t)))>.08)
+      throw Error('幹道橫斷面中斷 '+t+' / '+d)
+    }
+    return {slope,clearance,gap,length:plan.len,stages:plan.targets.length,laneMin,laneMax,
+     wall:width(u[2]),street:width(u[11]),alley:width(u[18])}
    };
    window.garageBikeReady=()=>{
     const m=models[selected];return mode==='garage'&&m.root.parent===garage&&m.root.visible&&m.root.position.length()<.001&&previewW>0&&previewH>0&&
@@ -41,7 +54,7 @@ const fs=require('node:fs'),{chromium}=require('playwright'),assert=require('nod
    window.practiceLap=()=>{
      check=0;resetState(plan.nodes[0].s);clearKeys();
      keys.Space=true;manualShift(true);
-     let worst=0,peak=0,maxJump=0,m=0;
+     let worst=0,peak=0,maxJump=0,m=0,entry=null,exit=null;
      for(let i=0;i<67000&&mode==='ride';i++){
       const nav=p.nav,d=nav.metres,end=plan.len-d;
       const target=along(d+clamp(p.v*.84,2.6,5)),error=delta(atan2(target.x-p.x,p.z-target.z)-p.heading);
@@ -52,12 +65,17 @@ const fs=require('node:fs'),{chromium}=require('playwright'),assert=require('nod
       keys.ArrowDown=goal===0||p.v>goal+1.7;keys.Space=i<18||goal===0;
       const px=p.x,pz=p.z;
       simulate(step);
+      if(abs(dinghu.lateral(p.x,p.z)-9.5)<.05){
+       const t=dinghu.along(p.x,p.z);
+       if(abs(t)<12)entry=t;
+       if(abs(t-dinghu.length)<12)exit=t-dinghu.length
+      }
       worst=max(worst,p.nav.dist);peak=max(peak,p.v);
       maxJump=max(maxJump,hypot(px-p.x,pz-p.z));
       if(p.stalled||p.fall||p.recovery||p.backTime)break;
       if(i%600===599){if(abs(d-m)<.1)break;m=d}
      }
-     return {check,mode,x:p.x,z:p.z,h:p.heading,speed:p.v,worst,peak,d:p.nav.metres,stalled:p.stalled,maxJump,elapsed}
+     return {check,mode,x:p.x,z:p.z,h:p.heading,speed:p.v,worst,peak,entry,exit,d:p.nav.metres,stalled:p.stalled,maxJump,elapsed}
     };
    thumbnails();choose(0);`);
   await page.route(/\/game\.js(?:\?.*)?$/,r=>r.fulfill({contentType:'text/javascript',body:script}));
@@ -70,6 +88,8 @@ const fs=require('node:fs'),{chromium}=require('playwright'),assert=require('nod
   await page.waitForSelector('#hud');await page.waitForSelector('#countdown',{state:'hidden'});
   const audit=await page.evaluate(()=>roadAudit());console.log(audit);
   assert.equal(audit.stages,12);assert.ok(audit.length>1450&&audit.length<1510);
+  assert.ok(audit.laneMin>3.23&&audit.laneMax<6.33);
+  assert.ok(audit.wall<audit.alley&&audit.alley<audit.street);
   assert.ok(audit.slope<.22&&audit.gap<.05&&audit.clearance>.7);
   assert.ok(await page.isVisible('#coach'));assert.ok(!await page.isVisible('#clock'));
   await k.press('u');await k.press('f');
@@ -84,6 +104,8 @@ const fs=require('node:fs'),{chromium}=require('playwright'),assert=require('nod
   const result=await page.evaluate(()=>practiceLap());
   console.log(result);
   assert.deepEqual([result.mode,result.check,result.elapsed],['pause',12,0]);
+  assert.ok(result.entry!==null&&Math.abs(result.entry)<5.6,'clear the green corner at the traffic light');
+  assert.ok(result.exit!==null&&result.exit>-4.35&&result.exit<2.5,'enter 76 without cutting across the sidewalk');
   assert.ok(result.d>1470&&result.maxJump<.2&&result.worst<4&&result.speed<=.32);
   assert.match(await page.innerText('#heading'),/完成新手教學/);
   await page.click('#accept');await page.waitForSelector('#menu');

@@ -97,12 +97,36 @@ function single(s){
   .98*smooth(pin.south-28,pin.south+22,s)*(1-smooth(pin.split-30,pin.split+12,s)),
   smooth(pin.east-20,pin.east+25,s)*(1-smooth(finish-64,finish-36,s)))
 }
+// 教學線沿桃 11 南向外側車道。幹道另用雙黃線為橫向原點，t 往南，d 往右。
+// 兩個路口間的方向取自 33 號路的轉角。渲染、地形工作執行緒與地圖共用這組座標。
+const dinghu=(()=>{
+ const length=hypot(89,184),fx=89/length,fz=184/length,lane=4.65;
+ const x=389+fz*lane,z=-389-fx*lane;
+ function point(d,t){return [x+fx*t-fz*d,z+fz*t+fx*d]}
+ function along(x0,z0){return (x0-x)*fx+(z0-z)*fz}
+ function lateral(x0,z0){return (z0-z)*fx-(x0-x)*fz}
+ // 路側停車格、六街東側的小巷與西側的聯外道路。
+ function edge(d,t){
+  return min(abs(d)-8.5,max(abs(t)-(d>0?5.6:3.05),d-21))
+ }
+ return {length,fx,fz,point,along,lateral,edge}
+})();
+// 北側裝卸區和 76 巷側門的鋪面只向廠房一側展開，不放寬練習邊界。
+function loadingApron(s,u){
+ return max(patchZone(s,u[6]+3,u[8]+53,9),patchZone(s,u[19]-3,u[19]+10,3))
+}
+function loopWidth(s,u){
+ if(s<u[5])return 2.78-1.1*patchZone(s,u[0]+60,u[4]-14,23);
+ if(s<u[13])return 2.78+2.82*smooth(u[8]-17,u[9],s);
+ if(s<u[17])return 5.6-1.6*smooth(u[13],u[13]+14,s);
+ return 4-1.96*smooth(u[17],u[17]+16,s)+.74*smooth(u[21],u[24],s)
+}
 function width(s){
  let r=roadID(s);
  if(r>=9){
   const tr=tracks[r],u=tr.pins;
   let w=filmingRoads[r-9][0]+.092*sin(s*.17);
-  if(r===33)return 3.12+1.32*patchZone(s,u[13],u[17],16);
+  if(r===33)return loopWidth(s,u);
   if(r>=31)return 2.78+(r===31?.85*(1-smooth(u[2],u[4],s)):.75*(1-smooth(0,5,s-tr.from)))
   if(r===9)w+=1.03*(1-smooth(tr.from,tr.from+20,s));
   if(r===10)w+=1.02*patchZone(s,u[12],u[14],7)+.38*patchZone(s,u[7],u[9],4);
@@ -171,6 +195,7 @@ function cutStrength(s){
   patchZone(s,marks[38],marks[45],10),patchZone(s,marks[59],marks[64],5)*.88)
 }
 function hill(s,d,y){
+ if(roadID(s)===33)return y-.009*min(width(s),abs(d));
  if(roadID(s)>=31)return y-.012*min(4,abs(d))+.11*smooth(3,5,abs(d));
  let edge=abs(d)-width(s),t=roadID(s)?1:smooth(start+10,start+38,s)*(1-smooth(finish-40,finish-2,s));
  let rut=grooveDistance(s,d),cut=cutStrength(s);
@@ -293,13 +318,25 @@ function buildField(report=()=>{}){
  report(42);
  for(let i=0;i<size;i++)if(D[i]<11){
   const w=width(S[i]);
-  if(blend[i]>0)H[i]=mix(acc[i]/blend[i],H[i],smooth(.14,7.2,D[i]-w));
+  const shoulder=roadID(S[i])===33?loadingApron(S[i],tracks[33].pins):0;
+  if(blend[i]>0)H[i]=mix(acc[i]/blend[i],H[i],smooth(.14+3.5*shoulder,7.2,D[i]-w));
   ls[i]=D[i]>w-.02?1:0
  }else ls[i]=0;
  for(let n=0;n<3;n++){
   sd.set(H);
   for(let k=N+1;k<size-N-1;k++)if(ls[k])
    H[k]=.42*sd[k]+.145*(sd[k-1]+sd[k+1]+sd[k-N]+sd[k+N])
+ }
+ // 頂湖路左右都有車道、停車格和人行道，超出原本以行車線為中心的地形取樣帶。
+ // 先消除格網邊緣陡坡，再讓兩側工業用地逐漸接回地表。
+ const u=tracks[33].pins,entry=at(u[13]).y,exit=at(u[17]).y;
+ for(let z=Z0;z<-124;z+=.5)for(let x=335;x<X0+landWidth;x+=.5){
+  const d=dinghu.lateral(x,z),t=dinghu.along(x,z);
+  const f=1-smooth(14,34,abs(d));
+  if(!f)continue;
+  const k=round((z-Z0)*2)*N+round((x-X0)*2);
+  const level=mix(entry,exit,t/dinghu.length)-.006*min(abs(d),8);
+  H[k]=mix(H[k],level,f)
  }
  // 門前的舊鋪面略向林道傾斜。只整平局部網格，邊緣與周圍土坡漸接。
  for(let z=12;z<=27;z+=.5)for(let x=-15;x<=1;x+=.5){

@@ -156,6 +156,7 @@ const surfaceData=[
  ['雜草邊坡',.69,.70,.82,.144,1.03,.19],['草地',.57,.57,.74,.157,1.08,.28],['林下落葉',.465,.48,.69,.169,1.18,.346]
 ];
 function surfaceAt(s,d,dist,x,z){
+ if(x>335&&z<-124&&dinghu.edge(dinghu.lateral(x,z),dinghu.along(x,z))<=0)return 0;
  let gap=dist-width(s);
  if(gap>.015){
   if(leafSlope(s)>.59&&gap<2.45)return 5;

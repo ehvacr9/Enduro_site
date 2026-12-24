@@ -262,8 +262,19 @@ function parkingInk(g,s){
  g.save();
  g.fillStyle='#997b54aa';g.beginPath();g.ellipse(2,1,8.6,17,.18,0,TAU);g.fill();
  g.beginPath();
- for(const q of tracks[33].list)g.lineTo(q.x,q.z);
- g.strokeStyle='#838c95';g.lineWidth=6.24;g.stroke();g.beginPath();
+ // 教學的引導線走外側車道。底圖顯示兩側路幅和主線延伸，支路仍用原本的里程。
+ const outer=tracks[33];
+ g.fillStyle='#838c95';
+ for(let i=0;i<outer.list.length;i+=6){
+  const q=outer.list[i];g.lineTo(...offset(q,width(q.s)))
+ }
+ for(let i=outer.list.length-1;i>=0;i-=6){
+  const q=outer.list[i];g.lineTo(...offset(q,-width(q.s)))
+ }
+ g.closePath();g.fill();g.beginPath();
+ g.moveTo(...dinghu.point(0,-20));g.lineTo(...dinghu.point(0,dinghu.length+39));
+ g.strokeStyle='#838c95';g.lineWidth=17;g.lineCap='butt';g.stroke();g.beginPath();
+ g.moveTo(...dinghu.point(-36,0));g.lineTo(...dinghu.point(0,0));g.lineWidth=6.1;g.stroke();g.beginPath();
  const west=tracks[31];
  for(let i=west.list.length-1;i>=0&&west.list[i].s>=west.pins[2];i--){
   const q=west.list[i];g.lineTo(q.x,q.z)

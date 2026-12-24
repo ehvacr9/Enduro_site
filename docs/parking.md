@@ -1,4 +1,4 @@
-# 光華坑停車場與周邊道路 · 0.0.45
+# 光華坑停車場與周邊道路 · 0.0.46
 
 起點從停車土坪沿路往後移約 18 公尺，設在丁字路口的柏油路面上。車頭朝南，正對停車場入口。在「自由探索」可從這裡左轉往東走沿南牆的直路，或右轉往西再順牆角往北。繞回路口往南，有一段淺色鋪面，通過樹蔭下的停車區就會看到白色板牆。遊戲主線從兩片白板間的開口進入林道。
 
@@ -6,7 +6,34 @@
 
 0.0.43 以既有入口為起算基準，對齊 [OpenStreetMap 的沿牆西段](https://www.openstreetmap.org/way/787966996)、[頂湖六街](https://www.openstreetmap.org/way/540313269)、[頂湖路](https://www.openstreetmap.org/way/25439948)及[頂湖路 76 巷](https://www.openstreetmap.org/way/577759080)。[變電所圍牆與路口報導](https://n.yam.com/Article/20230225189297)也提到頂湖六街與頂湖路交會。教學從入口西北側起步，循北牆往東、右轉上頂湖路，再轉入 76 巷回到南牆與停車場。
 
-道路幾何參考 © [OpenStreetMap 貢獻者](https://www.openstreetmap.org/copyright)，依 ODbL 授權。[外環中心線資料](../src/routes.js)保留路口與彎道，與既有路面接合時做了平滑調整。教學模型約 1.48 公里。原高程格網以外的坡度、牆面、植栽、路燈及廠房以遊戲比例模擬。外環也可在自由探索中騎乘。
+道路幾何參考 © [OpenStreetMap 貢獻者](https://www.openstreetmap.org/copyright)，依 ODbL 授權。[外環中心線資料](../src/routes.js)保留路口與彎道，與既有路面接合時做了平滑調整。教學模型約 1.49 公里。原高程格網以外的坡度、牆面、植栽、路燈及廠房以遊戲比例模擬。外環也可在自由探索中騎乘。
+
+### 0.0.46 街景與實騎比對
+
+2025 年 11 月街景顯示，環線上的兩個右轉口相差很大。從六街看過去有號誌和黃網，轉進 76 巷則要找右側高牆的末端。以下連結固定拍攝點和朝向，方便重查。標線、建物和車輛由遊戲繪製，沒有把影像嵌入遊戲。
+
+**遊戲場景預覽**　以下從車手高度取景，隱藏儀表和車身，方便和下表拍攝方向對照。
+
+| 沿牆往東 | 右轉上頂湖路 |
+| --- | --- |
+| ![北側藍頂裝卸棚、貨車與排水柵](dinghu/warehouse.jpg) | ![六街號誌與黃網線](dinghu/crossing.jpg) |
+| **頂湖路南向外側車道** | **右轉進 76 巷** |
+| ![雙黃線、50 標字與紅色人行道](dinghu/avenue.jpg) | ![黃白廠房、窄巷短柱及高牆](dinghu/lane76.jpg) |
+
+| 循教學方向 | 影像可辨認的特徵與場景處理 |
+| --- | --- |
+| [西牆北行](https://www.google.com/maps/@?api=1&map_action=pano&pano=2FVMbf42-MiKyLAwBnwQzA&heading=2&pitch=-7) → [西北角](https://www.google.com/maps/@?api=1&map_action=pano&pano=Dl-wcObwPg1mJBb6uBMmow&heading=50&pitch=-7) | 樹叢和高牆把中段夾窄，左側低擋牆在接近轉角時變成分開的水泥塊。出彎可看到藍色鋼梁裝卸棚。移除這段的虛線。 |
+| [北牆貨櫃](https://www.google.com/maps/@?api=1&map_action=pano&pano=pkRwf4uoy7P_9-4-QT-XhA&heading=90&pitch=-7) → [車列](https://www.google.com/maps/@?api=1&map_action=pano&pano=kXjOv-SSa5t_7MWWY5RMTA&heading=89&pitch=-7) → [接近路口](https://www.google.com/maps/@?api=1&map_action=pano&pano=ZIcUD9xqfxEe_hYcDbAnTg&heading=64&pitch=-7) | 靠牆有長條排水柵，另一側先是停放的白色貨櫃，向東逐漸變寬。加入兩側貨車、牆後鋼塔與路面圓蓋，路口前保留視距。 |
+| [六街往東](https://www.google.com/maps/@?api=1&map_action=pano&pano=OQXzG5H-5t0a3OvRq4CBcw&heading=65&pitch=-7) ↔ [頂湖路往南](https://www.google.com/maps/@?api=1&map_action=pano&pano=dZEaWYElUAF9aBvpMppZiw&heading=155&pitch=-7) | 對面兩間廠房中間有巷口，兩旁樓高和屋頂顏色不同。路面依影像分開畫黃網線、三面行穿線、停止線、綠色轉角和紅線，另有橫向號誌及藍色直式招牌。 |
+| [剛右轉](https://www.google.com/maps/@?api=1&map_action=pano&pano=DjGkLNlgNWzmeGmWEyUixg&heading=160&pitch=-7) → [頂湖路中段](https://www.google.com/maps/@?api=1&map_action=pano&pano=hpR5SB3pa8cTpADvzsborQ&heading=154&pitch=-7) | 雙黃線兩側各有兩車道，南向兩車道都畫有黃色「50」。外側白線旁有車格、紅褐色人行道、弧形路燈。東側有玻璃窗帶與鐵皮廠房。教學箭頭沿南向外側車道通過。 |
+| [接近 76 巷](https://www.google.com/maps/@?api=1&map_action=pano&pano=7Py7rIzgFBYnptImizrbaA&heading=201&pitch=-7) ↔ [由對街看入口](https://www.google.com/maps/@?api=1&map_action=pano&pano=ZmKK5TCPPnXEWNsELRQWPg&heading=265&pitch=-7) | 黃白色廠房、縮減車道警告牌、高牆和短柱可作為辨識點。移除原有行穿線，將路緣與停車格截斷，幹道的雙黃線繼續往南，白色「慢」字留在幹道上。 |
+| [巷內向西南](https://www.google.com/maps/@?api=1&map_action=pano&pano=t3UAGejkfy0lSMXn5nEZUQ&heading=245&pitch=-7) → [廠房側門](https://www.google.com/maps/@?api=1&map_action=pano&pano=fdFGadvbX1SeL2OssmqeBg&heading=217&pitch=-7) → [林側](https://www.google.com/maps/@?api=1&map_action=pano&pano=q8uWuNaSqYEEpV1t_STIVw&heading=199&pitch=-7) → [南牆](https://www.google.com/maps/@?api=1&map_action=pano&pano=IiuSZCMsbrVqTsl_Fu2Msg&heading=274&pitch=-7) | 巷內沒有中央標線。左側依序安排路錐、樹蔭、廠區伸縮門、溝蓋和分離護塊。右側牆分成深色基座、淺色砌塊與上方護網，往南牆逐漸降低。 |
+
+**交叉核對**　這次以 YouTube 進度列的公開預覽判讀順序。[宏太 0:10](https://www.youtube.com/watch?v=lhTdqe_3Tx8&t=10s) 可見幹道白色車道線，[0:22](https://www.youtube.com/watch?v=lhTdqe_3Tx8&t=22s) 可見路側車格和轉角後方的黃白廠房，[0:32](https://www.youtube.com/watch?v=lhTdqe_3Tx8&t=32s) 到 [1:02](https://www.youtube.com/watch?v=lhTdqe_3Tx8&t=62s) 轉為右側高牆、左側林木的無標線窄路，[1:12](https://www.youtube.com/watch?v=lhTdqe_3Tx8&t=72s) 轉入林蔭。另看了[謝小胖停車場出發段](https://www.youtube.com/watch?v=pQAQDQ-rf7c&t=11s)，只用來比對林緣植被。[NK 的桃 11 鄉道騎乘](https://www.youtube.com/watch?v=ONXYIsEBmLU)片段無法確定是這兩個路口，未用來定位標線。
+
+[獨步山林間 2011 年的紀錄及照片](https://www.waytogo.cc/user/kenny/2011/w1060/index2.htm)顯示 109 號旁的白色門片、樹帶和電塔。[地方社團照片經桃園電子報轉載](https://n.yam.com/Article/20230225189297)可辨認深色牆腳、分段牆柱和上緣護網。照片中的臨時堆置物未列為固定障礙，舊照的門片也不當作今天的巷口。
+
+**模型範圍**　街景和影片用於判讀外觀與相對位置。路幅、坡度、號誌燈色、停車數量與立面尺寸是遊戲設定，沒有實測。號誌為靜態地標，未模擬交通時相。幹道兩端與對面小巷只作遠景，教學仍限制在原來的 12 個練習點內。縮小轉入 76 巷的圓弧後，模型里程約 1,485 公尺。
 
 ### 0.0.45 分段比對
 

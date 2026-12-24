@@ -39,7 +39,7 @@ const geoNodes=[
  // © OpenStreetMap contributors，ODbL。頂湖六街、頂湖路、頂湖路 76 巷，接回既有南牆。
  [[-6,-81],[-4,-146],[-1,-222],[3,-300],[7,-348],[15,-359],[27,-368],[53,-369],
   [133,-366],[200,-364],[245,-367],[325,-363],[341,-367],[389,-389],
-  [405,-357],[428,-309],[452,-255],[478,-205],[412,-173],[348,-141],[315,-35],
+  [405,-357],[428,-309],[453.7,-255],[478,-205],[412,-173],[348,-141],[315,-35],
   [254,-6],[205,-8],[164,-10],[148,-10.5]]
 ];
 const pinsByName={"fork":3,"join":21,"ridge":31,"south":33,"drop":43,"spur":47,"split":48,"low":56,"base":58,"crown":77,"east":89,"turn":100,"exit":112};
@@ -126,6 +126,8 @@ function localCurve(id,points){
     const measured=hypot(v.x-u.x,v.z-u.z)/(2*max(.00001,abs(sin(turn))));
     const radius=typical*Math.pow(max(.38,.55*measured/typical),.68);
     cut=min(.455*min(enter,leave),radius*tangent,5.2+min(enter,leave)*.14);
+    // 76 巷口貼著圍牆，縮短切線，避免引導線提前跨上人行道。
+    if(id===33&&i===17)cut=min(cut,8.9);
     r=cut/tangent;arc=r*abs(turn);
    }
   }
