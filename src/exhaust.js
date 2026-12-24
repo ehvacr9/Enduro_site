@@ -67,6 +67,8 @@ function exhaustTrail(put){
       gas=clamp(gas+.34*exp(-24*(p.toeAge-age)));load*=.45;coast*=.3
      }
     }
+   }else if(demo&&startPreview&&testTime>=age){
+    rpm=startPreviewRpm(testTime-age)
    }else if(demo&&testTime>=age){
     // 回查這團氣體排出時的 120 Hz 聲浪樣本。低幀率也不會漏掉短暫的升檔斷油。
     const i=6*min(demo.end-1,auditionOffset+floor((testTime-age)*120)),a=demo.tape;
@@ -76,6 +78,7 @@ function exhaustTrail(put){
    wasGas=gas;
    if(b.oil)residue=oilHistory(residue,rpm/b.idle,gas,cut,1/rate);
    exhaustPulse(puff,b,m.vents.length,rpm,gas,load,coast,cut,flare,residue);
+   if(!drive&&startPreview&&!rpm)puff.alpha=0;
    // 高於取樣頻寬的點火只保留平均值，避免高速時看似倒轉或閃爍。
    const hz=rpm/cadence(b);
    phase=(phase+hz/rate)%1;

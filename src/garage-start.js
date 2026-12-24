@@ -32,16 +32,31 @@ const garageCues=(()=>{
   }
  }
  // 只在事件當下播放已就緒的片段。延遲解碼或解除靜音均不重播。
- function play(name,speed,level,span,fade,delay=0){
+ function play(name,speed,level,span,fade,delay=0,crank=null){
   const clip=clips[name];
   if(!clip||muted||document.hidden||audio.state!=='running')return false;
   const src=audio.createBufferSource(),vol=audio.createGain(),t=audio.currentTime+delay;
   src.buffer=clip;src.playbackRate.value=speed;
   const length=min(span,clip.duration/speed);
-  vol.gain.setValueAtTime(level,t);
-  vol.gain.setValueAtTime(level,t+length-min(length,fade||min(.042,.18*length)));
-  vol.gain.linearRampToValueAtTime(0,t+length);
-  src.connect(vol).connect(master);live.add(src);
+  if(crank){
+   // 從按鍵開始計時，與引擎音軌對齊。最後一次強峰之後先卸載，再接火。
+   const levels=new Float32Array(Math.ceil(length*1000)+1);
+   for(let i=0;i<levels.length-1;i++){
+    const at=i*length/(levels.length-1);
+    levels[i]=level*PressureMotor.crankGain(crank,at+delay)*min(1,(length-at)/fade)
+   }
+   vol.gain.setValueCurveAtTime(levels,t,length)
+  }else{
+   vol.gain.setValueAtTime(level,t);
+   vol.gain.setValueAtTime(level,t+length-min(length,fade||min(.042,.18*length)));
+   vol.gain.linearRampToValueAtTime(0,t+length)
+  }
+  if(crank){
+   const filter=audio.createBiquadFilter();
+   filter.type='highpass';filter.frequency.value=520;filter.Q.value=.7;
+   src.connect(filter).connect(vol)
+  }else src.connect(vol);
+  vol.connect(master);live.add(src);
   src.onended=()=>{live.delete(src);src.disconnect();vol.disconnect()};
   src.start(t);src.stop(t+length);
   return true
@@ -51,14 +66,14 @@ const garageCues=(()=>{
   const [speed,level]=mixByBike[b.code];
   return play('switch',speed*(off?.94:1.06),level*(off?1:.78)*volume,.16)
  }
- function drive(ride=false){
-  const {meshHz,spinMs,releaseMs}=voiceFor(b).ignition;
+ function drive(ride=false,cold=false){
+  const spec=voiceFor(b).ignition,{meshHz,spinMs,releaseMs,crank}=spec;
   const [,,,speed,level]=mixByBike[b.code];
   // 電發齒輪在接火時收掉，腳發讓踏桿回彈的尾音延續到第一拍。
-  if(releaseMs){
-   // 騎乘時按鍵與帶轉共用一次更新，對齊引擎前 5% 的空行程。車庫過場已提前按鍵。
-   const delay=ride?spinMs*.001*.05:0;
-   return play('starter',speed,level*(ride?.7:1),spinMs*.001-delay,releaseMs*.001,delay)
+  if(crank){
+   const delay=ride?crank.leadMs*.001:0;
+   const span=PressureMotor.spinSeconds(spec,cold)-delay;
+   return play('starter',speed,level*(ride?.7:1),span,releaseMs*.001,delay,crank)
   }
   return play(meshHz?'starter':'kick',speed,level,spinMs*.001+(meshHz?.012:.15))
  }

@@ -8,8 +8,11 @@ function inspectAudio(){
  const send=sendEngine;
  window.garageStops=[];
  window.parkEvents=[];
+ window.startEvents=[];
+ window.selectVR=()=>choose(bikes.findIndex(s=>s.code==='VR'));
  let analyser,command;
  sendEngine=data=>{
+  if(data.previewStart)startEvents.push([data.coldStart,data.layered]);
   if(data.parked||data.garageStart)parkEvents.push([data.parked?'off':'on',washBay.active,models[selected].root.position.z]);
   if(data.stalled)garageStops.push('stop');
   if(data.s&&garageStops.at(-1)==='stop'&&data.reset===false)garageStops.push('start');
@@ -120,5 +123,25 @@ function inspectAudio(){
   await page.waitForSelector('#audition .icon-play',{timeout:60000});
   await idling();assert.deepEqual(errors,[]);
   console.log('Passed garage idle waveform, wake, bike changes, mute, route selection, lamps, throttle blips and return to idle');
+  // VR150H 比較試聽共用實際引擎，停止後不可繼續帶轉或跳入補油。
+  await page.evaluate(()=>selectVR());await idling();
+  await page.click('#dynoButton');
+  for(const width of [360,1024]){
+   await page.setViewportSize({width,height:700});
+   assert.ok(await page.evaluate(()=>[...document.querySelectorAll('.startCompare,.startCompare button')]
+    .every(el=>el.scrollWidth<=el.clientWidth+1)),'VR starter comparison width '+width)
+  }
+  await page.click('#coldStart');
+  await page.waitForSelector('#coldStart[aria-pressed=true]');
+  await page.waitForFunction(()=>document.getElementById('soundReading').textContent.startsWith('怠速'));
+  await page.waitForSelector('#coldStart[aria-pressed=false]');
+  await idling();
+  await page.click('#warmStart');await page.waitForSelector('#warmStart[aria-pressed=true]');
+  await page.click('#warmStart');await idling();
+  assert.deepEqual(await page.evaluate(()=>startEvents),[[true,true],[false,true]]);
+  await page.click('#coldStart');await page.click('#reportNext');
+  assert.equal(await page.locator('.startCompare').count(),0);
+  await idling();assert.deepEqual(errors,[]);
+  console.log('Passed VR cold/warm start playback, automatic idle, cancellation and bike changes');
  }finally{await browser.close()}
 })().catch(e=>{console.error(e);process.exitCode=1});

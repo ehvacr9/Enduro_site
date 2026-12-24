@@ -22,21 +22,37 @@ assert.ok(Math.abs(stored-accumulated)<1e-10);
 function checkVRStart(b,rate){
  const block=128,l=new Float32Array(block),r=new Float32Array(block);
  const frame={s:motorConfig(b),rpm:b.idle,throttle:0,load:0,coast:0,helmet:false};
- for(const mode of ['ride','wash','throttle']){
+ for(const mode of ['ride','wash','cold','throttle','coldThrottle']){
+  const cold=mode.startsWith('cold'),gas=mode.toLowerCase().includes('throttle');
+  const spin=cold?504:410,energy=new Float64Array(Math.ceil(spin/5));
+  const filter=1-Math.exp(-12663/rate);let mid=0;
   const motor=new PressureMotor(rate),hits=[];
-  const state=mode==='throttle'?{...frame,rpm:b.idle*3,throttle:1}:frame;
+  const state=gas?{...frame,rpm:b.idle*3,throttle:1}:frame;
   motor.setup({...frame,reset:true,stalled:true});
-  motor.setup({...state,garageStart:mode==='wash',layered:mode==='wash'});
-  for(let i=0;i<rate;i+=block){
+  motor.setup({...state,coldStart:cold,garageStart:mode==='wash',layered:mode==='wash'});
+  for(let i=0;i<rate*2.25;i+=block){
    if(i%(block*6)===0)motor.update(state);
    const count=motor.fires;
    motor.render(l,r);
+   for(let j=0;j<block&&(i+j)*1000<spin*rate;j++){
+    mid+=filter*(l[j]-mid);energy[Math.floor((i+j)*200/rate)]+=(l[j]-mid)**2
+   }
    if(motor.fires>count)hits.push(1000*i/rate)
   }
-  assert.ok(Math.abs(hits[0]-378)<3,'VR first firing '+mode);
+  assert.ok(Math.abs(hits[0]-spin)<3,'VR first firing '+mode);
+  // 直接量輸出的強弱，冷車應在相同間距上多一次起伏。
+  for(let t=55;t<spin;t+=94){
+   const a=Math.round(t/5),peak=Math.max(...energy.slice(a-2,a+3));
+   assert.ok(peak>4*energy[a+8]&&peak>4*energy[a-8],'VR motor peak '+mode+' '+t)
+  }
   const interval=hits[1]-hits[0];
-  if(mode==='throttle')assert.ok(interval<50,'VR throttle overrides pickup');
-  else assert.ok(Math.abs(interval-110)<9,'VR pickup '+mode+' '+interval);
+  if(gas)assert.ok(interval<50,'VR throttle overrides pickup');
+  else{
+   assert.ok(Math.abs(interval-118)<12,'VR pickup '+mode+' '+interval);
+   assert.ok((hits[6]-hits[4])/2<(cold?130:99),'VR warm settles earlier');
+   if(cold)assert.ok((hits[6]-hits[4])/2>105,'VR cold pickup');
+   assert.ok(Math.abs((hits.at(-1)-hits.at(-4))/3-120000/b.idle)<8,'VR stable idle')
+  }
   assert.ok(Math.abs(motor.rpm-state.rpm)<2,'VR running rpm');
   // 在接近下次點火的時刻斷電。曲軸還能轉，燃燒次數不能增加。
   const count=motor.fires;

@@ -543,6 +543,12 @@ body:is([data-sky=rain],[data-sky=night]) #tools button{background-color:#142429
 #fullDemo{font-weight:700;background:#f7834c;color:#182729;font-size:14px;padding:7px 13px}
 #fullDemo:hover{background:#ff9d63}
 #soundReading{font:700 14px Consolas,monospace;color:#93f1d7;font-variant-numeric:tabular-nums}
+.startCompare{display:flex;align-items:center;gap:6px;margin-top:10px;font-size:13px;color:#bdd0cd}
+.startCompare span{margin-right:4px}
+.startCompare button{display:flex;align-items:center;justify-content:center;gap:5px;flex:1;min-height:33px;padding:5px 6px;background:#243538;color:#fff;font-size:13px;font-weight:700}
+.startCompare button svg{color:#ff955c;width:14px;height:14px}
+.startCompare button:hover{background:#344e4e}
+.startCompare button[aria-pressed=true]{background:#205045;color:#84f9d6;box-shadow:inset 0 -2px #71d5b6}
 .listenBar{margin:10px 0 8px}
 .listenBar button{flex:1;background:#243538;font-weight:600;color:#e2ebe6;padding:7px 1px;font-size:13px;white-space:nowrap}
 .listenBar button:hover{background:#344e4e}

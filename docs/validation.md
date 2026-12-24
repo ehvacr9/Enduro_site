@@ -21,6 +21,28 @@
 - [Honda CRF300L 手冊](https://cdn.powersports.honda.com/documentum/MWOM/ml.remawmom.2021_crf300l_owner_s_manual__2_.pdf#page=50)、[BMW R 1250 GS 手冊](https://manuals.bmw-motorrad.com/manuals/BA-Extern/IN/BA-INTERNET-COM/PDF/R_0M01_RM_0620_R1250GS_01.pdf#page=142)與 [KTM 300 EXC HARDENDURO 開關圖](https://sparepartsfinder.ktm.com/ComponentGroupTemplate/PrintComponentGroupTemplate/68056?culture=en&modelidentifier=1003029342&tenantId=1#page=1)用來核對起動控制。遊戲沿用下表的各車熱車時間，電發車保留繼電器和齒輪帶轉。腳發車則保留踩踏、壓縮和回彈，可對照 [XR400R 冷車發動](https://www.youtube.com/watch?v=uWMmNhDrsZ4)及 [YZ125 實車影片](https://www.youtube.com/watch?v=p-PWegVXEFw)。冷車影片只供動作參考。
 - [CRF300L 車主描述的熄火尾音](https://www.reddit.com/r/CRF300L/comments/1gz1ooy)只作單一案例參考。機械回彈的成因及音量無法由該描述驗證。遊戲沿用原有 16 組引擎聲，調整停轉尾音長度、起動聲增益和動畫時點。音量及時長屬遊戲調音，未擷取影片聲音或新增實車錄音。
 
+### 0.0.59 哈特佛 VR150H 電發
+
+在車庫選擇 **哈特佛 VR150H → 規格與曲線 → 電發試聽**，按「冷車」或「熱車」即可比較。兩段共用騎乘時的按鈕、起動馬達與引擎聲，聽到怠速後會自動結束。原來的「聽聲浪」仍從補油起播。
+
+**找到的實車片段**　[@goldenkoirala3257《Vr 150 1 tab start》](https://www.youtube.com/shorts/V3l5OPBtDbc)約第 3 秒能看見手指按向右把手下方的按鍵，接著可聽見短促的起動聲和連續的低頻運轉聲。這是本次最連貫的一段。片頭有其他引擎聲，無法單獨辨認按鈕接點，也無法確認拍攝地、H 版、排氣配置或車溫。**目前仍缺可核實台灣原廠 VR150H 同車冷、熱對照的完整錄音。**
+
+| 台灣資料 | 能核對的內容 |
+| --- | --- |
+| [貳輪嶼南台中店 VR150H](https://www.youtube.com/shorts/Al2yHJT_gEw) | 頭罩可見 VR150H，後半段有人踩發並提及拉阻風門。用於辨別起動方式，不採用踩發的時間或聲音。 |
+| [老巴《VR150：打不死的蟑螂》](https://www.youtube.com/watch?v=xGjgpMMyO3k&t=14s)、[Tako BlueRinged《第一次騎越野車 vr150!》](https://www.youtube.com/watch?v=Xi6My2mg2zc&t=1s) | 前者抽查的片段是越野行駛或車身近景，後者開頭已經運轉。後者低轉時約 110 毫秒的拍距只用於核對接火之後的節奏。 |
+| [哈特佛 C3 手柄拉桿、開關與導線](https://www.hartfordbuy.com.tw/zh-TW/part/part-part-detail?pk=11ef-6349-a458-0242ac110003-858757f9)、[台灣車主對 VR-150H 左把手的說明](https://www.mobile01.com/topicdetail.php?f=655&p=2&t=700872) | 原廠列出阻風門線 0130336000，車友提到手動阻風門與冷車發動。這支持區分冷熱起動情境，無法從中得到兩者的時間差。 |
+| [2002 年 VR150H 試駕](https://forum.jorsindo.com/thread-2486685-1-1.html)、[原廠 E7 起動機構](https://www.hartfordbuy.com.tw/zh-TW/part/part-part-detail?pk=11ef-6349-a458-0242ac110003-85810a2a) | 右把手啟動鈕、起動馬達與減速齒輪，作為按鍵、帶轉和接火分段的依據。 |
+
+**量測方式**　對同一次起動重播兩次，沿用下節 24 kHz、每 5 毫秒比較高低頻能量的方式。以帶轉前緣明顯升起的高頻峰為零點，較強的四個峰分別約在 50、145、240、335 毫秒與 55、145、240、335 毫秒。高頻快速減弱，約 410 毫秒後出現第一個明顯低頻峰。接下來數拍的間距約 110～130 毫秒，之後縮至約 100～110 毫秒。這些峰值用來對齊強弱與速度變化，無法直接認定為曲軸壓縮次數、精確點火時刻或原廠怠速。
+
+| 遊戲情境 | 帶轉設定 | 接火後的處理 |
+| --- | --- | --- |
+| 熱車試聽、騎乘失速後按 E、洗車後駛回車庫 | 410 毫秒，四次強弱起伏 | 約 0.55 秒回到遊戲怠速 |
+| 冷車試聽、新手教學首次按 E | 504 毫秒，多一次起伏 | 約 1.48 秒回到遊戲怠速 |
+
+取 94 毫秒作為帶轉聲強峰的間距，降低起動機低頻，最後 42 毫秒收掉齒輪聲。收油接火時先以約 118 毫秒一拍起步，再漸進回到遊戲的 1,450 rpm。補油會直接跟隨騎乘轉速。冷車多一拍與回穩時間都是為了比較聽感而設的估值，沒有模擬實際缸溫、增加起動失敗或限制操作。洗車離場沿用門片動畫的按鈕提前量。所有聲音均沿用遊戲既有素材與引擎模型，未收錄影片音軌。
+
 ### 0.0.58 哈特佛 VR150H 電發與停轉
 
 這次找到台灣車主的 **VR150 停轉片段**。影片一開始引擎已在運轉，沒拍清楚熄火時的開關動作。仍缺一段能確認為台規 VR150H，且引擎和排氣管均維持原廠，從按下電發、接火、穩定怠速連續錄到熄火的近錄。遊戲只採用可辨認的節奏，沒有收錄影片音軌。
@@ -91,7 +113,7 @@
 | Yamaha XG250 Tricker | 按鈕＋電發 | 105 | [DG16J 噴射版](https://www.youtube.com/watch?v=TIuGhE6S9xw)核對車型。依下表噴射版片段保留起動前短響，熱車略去長時間電門準備。 |
 | Honda XR400R | 直接腳發 | — | [Honda 手冊](https://owners.honda.com/assets/OWNERLINK/model/own_man/powersports/2004/2004_XR400R.pdf#page=43)與[冷車示範 0:44 起](https://www.youtube.com/watch?v=uWMmNhDrsZ4&t=44s)。按住熄火鈕停機。回程只踩發，壓縮感較重，省略冷車多次預踩。 |
 | Yamaha Serow 250 | 按鈕＋電發 | 118 | [DG17J 起動](https://www.youtube.com/watch?v=Qlf9Cy0y_q0)及下表另一輛車的片尾。開關與馬達聲間隔較大，保留帶轉末段的負載變化。 |
-| Hartford VR150H | 按鈕＋電發 | 97 | [原廠 VR-150 起動馬達](https://www.hartfordbuy.com.tw/zh-TW/part/part-part-detail?pk=11ef-6349-a458-0242ac110003-85810a2a)與[車主林道影片](https://www.youtube.com/watch?v=1Fj-TWhNt9Y)。未找到 VR150H 可清楚分離的起停原音，依同系零件與單缸模型估計。 |
+| Hartford VR150H | 按鈕＋電發 | 97 | [原廠 VR-150 起動馬達](https://www.hartfordbuy.com.tw/zh-TW/part/part-part-detail?pk=11ef-6349-a458-0242ac110003-85810a2a)與[車主林道影片](https://www.youtube.com/watch?v=1Fj-TWhNt9Y)。另參考 [VR150 電發片段](https://www.youtube.com/shorts/V3l5OPBtDbc)的帶轉節奏。按鈕提前量供過場動畫使用。 |
 | Yamaha YZ125 | 直接腳發 | — | [Yamaha 手冊](https://www.yamahacity.com.au/pub/4a02c700/editor-uploaded-file/YZ125%20OWNERS%20SERVICE%20MANUAL.compressed.pdf#page=21)與[二行程實車展示](https://www.youtube.com/watch?v=W7tq1eE5QXA)。按住熄火鈕，回程直接踩發。踏桿聲最短，回彈與首拍交疊。 |
 | KTM 390 Adventure | 按鈕＋電發 | 75 | [2020 原廠排氣](https://www.youtube.com/watch?v=WmG3COTVg94)與下表展示車。短按後齒音靠前，接火即淡出，排除故障車的拖轉。 |
 | Yamaha DT125 | 電門＋腳發 | 145 | [氣冷版規格](https://www.japanmotors.com/yamaha/media/brochures/DT125%20brochure.pdf#page=3)與下表腳發片。遊戲保留電門聲，跟著一次踩發。[1983 LC](https://www.youtube.com/watch?v=ZilykcMAIOQ)為不同版本，未用來校準音色。 |
@@ -114,7 +136,7 @@
 | Yamaha XG250 Tricker | 318 | 61 | [噴射版約 0:39](https://www.youtube.com/watch?v=VFFK9eUjWPE&t=39s) 持續的高音停止後有一段空隙，接著短促帶轉、清脆的機械聲、接火與補油。熱車重啟省去開電門準備，縮短帶轉並突出接火前的短響。參照 [DG32J 低轉](https://www.youtube.com/watch?v=0jpRKInHFGA&t=121s) 回穩。[DG16J 2:09](https://www.youtube.com/watch?v=TIuGhE6S9xw&t=129s) 運轉中切入配樂，停轉仍採推估。 |
 | Honda XR400R | 284 | 78 | [實車示範 0:13](https://www.youtube.com/watch?v=BoiaCetJr9s&t=13s) 操作時有幾聲金屬輕響，踩下後轉為低沉的引擎聲。腳發組中壓縮阻力與接火力度最大。 |
 | Yamaha Serow 250 | 401 | 72 | [DG17J 啟動約 0:07](https://www.youtube.com/watch?v=zfgA-bKFgHU&t=7s) 短暫機械聲後再帶轉，前幾拍較弱。[末段約 2:00](https://www.youtube.com/watch?v=zfgA-bKFgHU&t=120s) 收油後脈衝消失，短響分開。拉開回響間距。風噪、操作聲明顯，不能確定停機原因。[YSP 2:26](https://www.youtube.com/watch?v=U_co7Xy8ZXM&t=146s) 用於比對回穩節奏。 |
-| Hartford VR150H | 378 | 60 | [車主標示 VR150H 的近車片](https://www.youtube.com/shorts/ztlgxzTHfD4) 可聽清連續補油間的快速回落和低轉的機械拍點。降低接火抬轉，保留輕微強弱差。[台灣林道 2:03](https://www.youtube.com/watch?v=1Fj-TWhNt9Y&t=123s) 混有配樂和風聲。起停仍依馬達零件圖與 OHV 單缸推估，不能確認兩車的排氣管配置相同。 |
+| Hartford VR150H | 410 | 60 | [電發片段與冷熱車設定](#0059-哈特佛-vr150h-電發)。 [車主標示 VR150H 的近車片](https://www.youtube.com/shorts/ztlgxzTHfD4) 可聽清連續補油間的快速回落和低轉的機械拍點。降低接火抬轉，保留輕微強弱差。[台灣林道 2:03](https://www.youtube.com/watch?v=1Fj-TWhNt9Y&t=123s) 混有配樂和風聲。起停仍依馬達零件圖與 OHV 單缸推估，不能確認兩車的排氣管配置相同。 |
 | Yamaha YZ125 | 213 | 38 | [2012 車 0:33](https://www.youtube.com/watch?v=p-PWegVXEFw&t=33s) 可辨踩發及回彈。[0:50](https://www.youtube.com/watch?v=p-PWegVXEFw&t=50s) 低轉強弱拍明顯。縮短腳發行程聲，接火稍抬轉。 |
 | KTM 390 Adventure | 343 | 68 | [馬來西亞展示約 2:10](https://www.youtube.com/watch?v=L1b_ySmlNN4&t=130s) 亮而短的齒音過後有數秒平穩怠速，之後才補油。縮短帶轉並減少自動抬轉。[故障車 1:03](https://www.youtube.com/watch?v=gMT3ohqb3wE&t=63s) 僅取停轉頓挫。 |
 | Yamaha DT125 | 265 | 45 | [DT125 踩發](https://www.youtube.com/shorts/_Lt2Kik9m9o) 先有操作聲，幾拍不均的排氣後才拉轉。對照 [1975 DT125B](https://www.youtube.com/shorts/YB9BsMt1ExI) 的接火和[低轉近錄](https://www.youtube.com/shorts/aeSaoZKXL50)，前五拍強弱交錯，降低接火抬轉。年份與起動機構可能不同，遊戲氣冷版採腳發，未採用舊車的起動機構聲。 |

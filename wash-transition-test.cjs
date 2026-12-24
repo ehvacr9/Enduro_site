@@ -113,7 +113,7 @@ function inspectPassage(){
    if(i!==8&&i!==11)expected.push('switch');
    expected.push(kick?'kick':'starter','fire');
    assert.deepEqual(events.map(([kind])=>kind),expected,'bike '+i);
-   if(i===10)assert.equal(events.at(-2)[2],378,'VR starter ends at first ignition');
+   if(i===10)assert.equal(events.at(-2)[2],410,'VR starter ends at first ignition');
    profiles.add(events.at(-2)[1])
   }
   assert.ok(profiles.size>=12);
