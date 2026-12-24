@@ -7,8 +7,10 @@ const assert=require('node:assert/strict');
 function inspectAudio(){
  const send=sendEngine;
  window.garageStops=[];
+ window.parkEvents=[];
  let analyser,command;
  sendEngine=data=>{
+  if(data.parked||data.garageStart)parkEvents.push([data.parked?'off':'on',washBay.active,models[selected].root.position.z]);
   if(data.stalled)garageStops.push('stop');
   if(data.s&&garageStops.at(-1)==='stop'&&data.reset===false)garageStops.push('start');
   if(data.s){
@@ -65,7 +67,12 @@ function inspectAudio(){
   await page.click('#washExit');
   await page.waitForSelector('#start');await idling();
   assert.deepEqual(await page.evaluate(()=>garageStops),['stop','start']);
-  console.log('Passed garage shutdown, silence during wash, mute and restart');
+  assert.deepEqual(await page.evaluate(()=>parkEvents),[['off',true,0],['on',true,0]]);
+  // 進場未停妥便返回，不應送出多餘的熄火、起動命令。
+  await page.evaluate(()=>{document.querySelector('#wash').click();document.querySelector('#washExit').click()});
+  await page.waitForSelector('#start');await idling();
+  assert.deepEqual(await page.evaluate(()=>garageStops),['stop','start']);
+  console.log('Passed garage stop at rest, wash silence, mute, departure ignition and early exit');
   await page.evaluate(()=>suspendGarage());
   await page.click('#next');
   assert.notEqual(await idling(),first);

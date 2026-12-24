@@ -78,7 +78,7 @@ function leavePlan(commit=false){
  settlePlanTurn();cancelPlanInput();scout.travel=null;lastChoice=-1;resize();$('routeSelect').focus({preventScroll:true})
 }
 function selectPlan(i){
- const u=scout,animate=u.index!==i&&!matchMedia('(prefers-reduced-motion: reduce)').matches;
+ const u=scout,animate=garageRoutes[i].lesson&&u.index!==i&&!matchMedia('(prefers-reduced-motion: reduce)').matches;
  const from={x:u.x,z:u.z,scale:u.scale,angle:delta(u.angle),
   index:u.travel&&u.travel.blend<.5?u.travel.from.index:u.index};
  cancelPlanInput();u.turn=u.travel=null;u.steps=u.facing=u.angle=0;
@@ -91,7 +91,7 @@ function selectPlan(i){
  resizePlan(true);
  if(animate){
   const to={x:u.x,z:u.z,scale:u.scale};
-  // 在同一張地形圖上移動鏡頭。路線相近時仍有輕微拉遠，跳到遠處則多容納兩點間的距離。
+  // 只有進入新手教學時，才從林道全圖移到柏油環線。
   const distance=hypot(from.x-to.x,from.z-to.z);
   const base=min(from.scale,to.scale);
   const wide=max(base*.82/(1+.26*distance*base/u.h),min(base,.45*u.h/landDepth));
@@ -130,12 +130,18 @@ function resizePlan(reset=false){
  u.cy=u.h*.5;
  if(reset||u.full)return fitPlan();
  u.fit=routeView(u.angle).scale;
- u.scale=clamp(u.scale,u.fit,12);drawPlan()
+ u.scale=clamp(u.scale,planMinScale(),planMaxScale());drawPlan()
 }
-// 只用選取路線的實際邊界取景。自由探索才需要包含整張路網。
+// 預設全圖是重置位置。手動縮放可以越過它，看見路網外圍或放大到局部。
+function planMinScale(){
+ const u=scout;
+ return min(u.fit*.5,.85*min(u.w/landWidth,u.h/landDepth))
+}
+function planMaxScale(){return max(12,scout.fit*2)}
+// 五條林道路線共用同一個滿幅範圍，切換時只換亮起的車轍。
 function routeView(angle){
  const u=scout,C=cos(angle),S=sin(angle),route=garageRoutes[u.index];
- const nodes=route.free?u.network:route.nodes;
+ const nodes=route.lesson?route.nodes:u.network;
  let x0=Infinity,x1=-Infinity,y0=Infinity,y1=-Infinity;
  for(const q of nodes){
   const x=C*q.x-S*q.z,y=S*q.x+C*q.z;
@@ -220,14 +226,8 @@ function animatePlanTurn(time){
   else u.angle=mix(t.from,t.to,smooth(0,1,k))
  }
  if(t&&u.full)return fitPlan(true);
- if(t&&!u.turn){
-  u.fit=routeView(u.angle).scale;
-  if(u.scale<u.fit&&!u.target)return fitPlan()
- }
- if(u.wheel){
-  u.scale=stepMapWheel(u,planFrame(),time,u.scale);
-  if(!u.wheel&&u.scale<=u.fit+.00001)return fitPlan()
- }
+ if(t&&!u.turn)u.fit=routeView(u.angle).scale;
+ if(u.wheel)u.scale=stepMapWheel(u,planFrame(),time,u.scale);
  drawPlan()
 }
 function movePlanCenter(x,z){
@@ -238,8 +238,9 @@ function movePlanCenter(x,z){
 function planZoom(k,x=scout.w/2,y=scout.cy){
  const u=scout;if(u.travel)fitPlan();
  const q=planPoint(x,y);u.wheel=null;
- u.scale=clamp(u.scale*k,u.fit,12);
- if(u.scale<=u.fit+.00001)return fitPlan();
+ const next=clamp(u.scale*k,planMinScale(),planMaxScale());
+ if(next===u.scale)return;
+ u.scale=next;
  u.full=false;
  let v=planPoint(x,y);movePlanCenter(u.x+q.x-v.x,u.z+q.z-v.z);drawPlan()
 }
@@ -322,7 +323,7 @@ function drawPlan(){
  if(s>.85)r.targets.slice(0,-1).forEach((q,i)=>{if(!u.target||u.target.s!==q.s)tag(q,'CP '+pad(i+1))});
  for(let t of landSigns.slice(0,s>u.fit*1.25?99:w<540?8:13))tag(t,t.name);
  g.globalAlpha=1;
- $('planScale').textContent=step+' m';$('planScale').style.width=step*s+'px';$('zoomLess').disabled=s<=u.fit+.00001;$('zoomMore').disabled=s>=12;
+ $('planScale').textContent=step+' m';$('planScale').style.width=step*s+'px';$('zoomLess').disabled=s<=planMinScale();$('zoomMore').disabled=s>=planMaxScale();
 }
 const netmap=$('netmap');
 function pointerUV(e,node){let rect=node.getBoundingClientRect();return {x:e.clientX-rect.left,y:e.clientY-rect.top}}
@@ -330,12 +331,13 @@ function pairTouch(list){
  let [a,b]=list.values();if(!b)return null;
  return {x:(a.x+b.x)/2,y:(a.y+b.y)/2,gap:max(1,hypot(b.x-a.x,b.y-a.y))}
 }
-netmap.addEventListener('wheel',e=>{
+$('boardMap').addEventListener('wheel',e=>{
+ if(e.target.closest('select'))return;
  e.preventDefault();
  const u=scout;
  if(mode!=='plan'||u.pan.size)return;
  if(u.travel)fitPlan();
- if(beginMapWheel(u,planFrame(),netmap,e,u.scale,u.fit,12))u.full=false
+ if(beginMapWheel(u,planFrame(),netmap,e,u.scale,planMinScale(),planMaxScale()))u.full=false
 },{passive:false});
 netmap.onpointerdown=e=>{
  if(e.button!==0||scout.pan.size>=2)return;
@@ -345,16 +347,13 @@ netmap.onpointerdown=e=>{
  u.pan.set(e.pointerId,q);u.tap=u.pan.size===1?q:null;
  if(u.pan.size===2){
   const pair=pairTouch(u.pan);
-  u.pinch={gap:pair.gap,wasFull:u.full,scale:u.scale,anchor:planPoint(pair.x,pair.y)}
+  u.pinch={gap:pair.gap,scale:u.scale,anchor:planPoint(pair.x,pair.y)}
  }
 };
 function movePlanPinch(pair){
  const u=scout,t=u.pinch;
  const ratio=pair.gap/t.gap;
- if(t.wasFull&&ratio<=1.035)return fitPlan();
- const scale=t.wasFull?u.fit*ratio/1.035:t.scale*ratio;
- if(scale<u.fit&&ratio<.999)return fitPlan();
- u.scale=clamp(scale,u.fit,12);
+ u.scale=clamp(t.scale*ratio,planMinScale(),planMaxScale());
  const [dx,dz]=planOffset(pair.x-u.w*.5,pair.y-u.cy);
  movePlanCenter(t.anchor.x-dx,t.anchor.z-dz);
  u.full=false;drawPlan()

@@ -25,7 +25,7 @@ class PressureMotor{
  init(s){
   this.s=s;this.id=s.code;this.v=s.voice;this.two=this.v.kind==='two';this.dual=this.v.kind==='boxer';
   this.bandCount=this.v.shell?5:4;
-  this.stalled=false;this.stopAge=0;this.startAge=-1;
+  this.stalled=false;this.stopAge=0;this.startAge=-1;this.parked=false;this.garageStart=false;
   this.startSpec=this.v.ignition;
   this.kickStart=this.startSpec.meshHz===0;
   this.spinTime=this.startSpec.spinMs*.001;
@@ -60,7 +60,10 @@ class PressureMotor{
   this.update(m)
  }
  update(m){
+  const starting=this.stalled&&!m.stalled;
   this.ignition(!!m.stalled);
+  if(starting)this.garageStart=!!m.garageStart;
+  this.parked=!!m.parked;
   if(this.stalled){this.goal=this.targetThr=this.street=this.slope=0;return}
   this.goal=m.rpm;this.targetThr=m.throttle;this.street=m.load;
   this.slope=m.coast;this.helmet=m.helmet?1:0;
@@ -169,11 +172,13 @@ class PressureMotor{
     if(this.stopAge>=.22){
      l.fill(0,n);r.fill(0,n);this.lastL=this.lastR=this.rpm=0;return
     }
-    this.stopAge+=dt
+    // 停妥後斷電，沿用該車的尾音，讓機械回彈比帶檔熄火稍晚收尾。
+    this.stopAge+=dt*(this.parked?(two?.86:dual?.67:.72):1)
    }else if(this.startAge>=0){
     const age=this.startAge;this.startAge+=dt;
     if(age<this.spinTime){
-     const crank=this.starter(age);
+     // 洗車間近距離收音只拉高原有的帶轉段，接火後仍用該車的怠速音量。
+     const crank=this.starter(age)*(this.garageStart?(this.kickStart?1.35:1.55):1);
      l[n]=r[n]=this.lastL=this.lastR=crank;continue
     }
     const t=age-this.spinTime;
@@ -306,6 +311,7 @@ class PressureMotor{
     if(t>0)mono+=Math.exp(-t*2.66/stop)*(.205*Math.sin(6.2831853*v.bass*t)+.086*clatter+.105*turbulent);
     const bounce=t-stop*this.startSpec.bounce;
     if(bounce>0)mono+=this.startSpec.rebound*Math.exp(-bounce*74)*(.15*Math.sin(6.2831853*v.mid*bounce)+.105*clatter);
+    if(this.parked)mono*=1+.36*Math.min(1,this.stopAge/stop);
     mono*=Math.min(1,Math.max(0,(.192-this.stopAge)*90))
    }
    room[pos]=mono;
@@ -469,17 +475,21 @@ function refreshDemo(){
 
 let rainGain,rainFilter,scrubGain,scrubFilter;let audio,master,noiseBuffer,wind,air,engineNode,processor,engineIn,engineReady,idleTimer,testTime=-1;
 // 車庫與騎乘共用一顆引擎。怠速不用播放循環音檔，也不用逐幀傳送轉速。
-function syncGarageIdle(){
+function syncGarageIdle(cue){
  if(!engineNode||mode!=='garage'||testTime>=0||muted||document.hidden)return;
- // 洗車間沿用騎乘的停機及起動狀態，設備音仍可通過主音量。
- const off=washBay.active,source=off?washBay:null;
+ // 以實際停車及準備駛離為準。靜音或切換分頁後只同步穩定狀態，避免補播過場。
+ const off=washBay.parked,source=off?washBay:null;
  if(lastMotor===b.code&&lastRide===source)return;
  silenceWeather();
  const idle={s:motorConfig(b),rpm:b.idle,throttle:0,load:0,coast:0,helmet:false};
+ const same=lastMotor===b.code;
  if(off){
-  if(lastMotor!==b.code||lastRide!==null)sendEngine({...idle,reset:true});
-  sendEngine({stalled:true,rpm:0})
- }else sendEngine({...idle,reset:lastRide!==washBay||lastMotor!==b.code});
+  if(cue==='park'&&same&&lastRide===null)sendEngine({stalled:true,rpm:0,parked:true});
+  else sendEngine({...idle,reset:true,stalled:true,rpm:0})
+ }else{
+  const garageStart=cue==='leave'&&same&&lastRide===washBay;
+  sendEngine({...idle,reset:!garageStart,garageStart})
+ }
  lastMotor=b.code;lastRide=source
 }
 function shouldSuspendAudio(){

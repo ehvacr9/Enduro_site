@@ -85,6 +85,20 @@ for(const b of bikes){
   for(const a of [l,r])assert.ok(a.every(x=>Math.abs(x)<1),b.code+' restart peak');
   m.render(l,r);m.render(l.subarray(0,rate*.1),r.subarray(0,rate*.1));
   assert.ok(Math.abs(m.rpm-b.idle)<6&&m.startAge===-1,b.code+' settles to idle');
+  // 洗車間從正常怠速斷電、停妥靜音，再依這台車的帶轉長度接火。
+  const idleGarage={...idleFrame,s:motorConfig(b),helmet:false,load:0};
+  m.setup({...idleGarage,reset:true});m.render(l,r);
+  m.update({stalled:true,rpm:0,parked:true});m.render(l,r);
+  assert.ok(m.parked&&rms(l.subarray(0,rate*.14))>.004,b.code+' parking tail');
+  assert.ok(!rms(l.subarray(rate*.34))&&!rms(r.subarray(rate*.34)),b.code+' quiet in bay');
+  m.setup({...idleGarage,reset:false,garageStart:true});
+  m.render(l.subarray(0,split),r.subarray(0,split));
+  assert.ok(m.garageStart&&!m.fires&&rms(l.subarray(0,split))>.005,b.code+' departure starter');
+  m.render(l.subarray(split),r.subarray(split));
+  assert.ok(m.fires>0&&rms(l.subarray(split))>.005,b.code+' garage pickup');
+  for(const a of [l,r])assert.ok(a.every(x=>Math.abs(x)<1),b.code+' garage peak');
+  m.render(l,r);m.render(l.subarray(0,rate*.1),r.subarray(0,rate*.1));
+  assert.ok(Math.abs(m.rpm-b.idle)<6&&m.startAge===-1,b.code+' garage idle');
   m.setup({...stalled,s:motorConfig(b),reset:true});m.render(l,r);
   assert.ok(!rms(l)&&!rms(r),b.code+' no replay when sound is re-enabled')
  }
@@ -113,7 +127,7 @@ for(const b of bikes){
  }
 }
 assert.equal(changes,72);
-console.log('Verified stalls, silent stops, cranking and ignition at 44.1/48 kHz on',bikes.length,'bikes');
+console.log('Verified ride and garage stalls, silent stops, cranking and ignition at 44.1/48 kHz on',bikes.length,'bikes');
 console.log('Verified',changes,'upshifts in sound and exhaust');
 assert.ok(powerLines.length && towerXY.length);
 assert.equal(topo.cm.length,topo.n*topo.m);

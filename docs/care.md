@@ -31,8 +31,14 @@
 | Honda XR650L | 後連桿黃油嘴、鏈條內側 | 側柱彈簧、外鏈片 | [Honda 零件圖](https://www.partzilla.com/catalog/honda/motorcycle/2025/xr650l2-ac-xr650l/swingarm)列有 96201-80000 黃油嘴。車模取一處 Pro-Link 接頭表現補脂，另見[側柱彈簧檢查](https://cdn.powersports.honda.com/documentum/MWOM/ml.remawmom.2022_xr650l_owner_s_manual.pdf#page=64)與[傳動鏈](https://cdn.powersports.honda.com/documentum/MWOM/ml.remawmom.2022_xr650l_owner_s_manual.pdf#page=50)。 [連桿與搖臂注脂點](https://www.youtube.com/watch?v=cEGVK_77g1Q) |
 | GASGAS EC 300 | 左腳踏銷、鏈條內側 | 腳踏彈簧、外鏈片 | [EC 300 清洗](https://gasgas.com.ru/assets/media/files/manuals/enduro/EC%20300%202022.pdf#page=134)及[裸露金屬防護](https://gasgas.com.ru/assets/media/files/manuals/enduro/EC%20300%202022.pdf#page=135)分開處理。折疊銷為遊戲選點，另查[原廠 ISDE 整備](https://www.youtube.com/watch?v=m43FO_23V_Q)，GP 車只作賽事參照。 [EC 300 賽前整備](https://www.youtube.com/watch?v=c8ZEc74Dufg) |
 
+## 水槍用途
+
+[Honda CRF300L 手冊](https://cdn.powersports.honda.com/documentum/MWOM/ml.remawmom.2021_31k1tc00_crf300l_rally.pdf#page=114)說明低壓水可先帶走鬆散泥土。[Muc-Off 雪泡說明](https://us.muc-off.com/collections/motorcycle-off-road-range/products/snow-foam)建議預洗、泡沫及沖淨的順序。[Kärcher 機車清洗說明](https://www.karcher.com/us/en/home-and-garden/know-how/motorcycle-cleaning-c2192)強調調低壓力及保持距離。遊戲用低壓水槍預沖，以後退一點的寬扇形高壓水槍沖掉泡沫。薄塵車略過泡沫和高壓沖洗。
+
+**實車限制**　不同原廠的清洗限制優先於設備的通用說明。[Honda CRF300L 的注意事項](https://cdn.powersports.honda.com/documentum/MWOM/ml.remawmom.2021_31k1tc00_crf300l_rally.pdf#page=115)明確要求避免使用高壓清洗機。遊戲的步驟與水流效果僅供操作回饋，請勿視為全部車型的實車保養建議。
+
 ## 模擬範圍
 
-[Dirt Bike TV 洗後整備](https://www.youtube.com/watch?v=XDC02VVWfk4&t=225s)可對照擦乾、車把與傳動區的作業順序。遊戲把清洗時間、噴幅、油量、光澤和拆裝過程簡化，沒有模擬油封內部、扭力或保養週期。高壓水槍是遊戲中的預沖效果。實車請依各年式手冊的清洗限制與用品標示操作，避免高壓水破壞密封，油劑應遠離輪胎、煞車摩擦面、握把和腳踏踩踏面。參考 [Honda 清洗注意事項](https://cdn.powersports.honda.com/documentum/MWOM/ml.remawmom.2022_crf300l_la_owner_s_manual.pdf#page=116)及 [KTM 外露金屬防護說明](https://ownersmanuals2.com/ktm/300-exc-2024-owners-manual-98006/page-144)。
+[Dirt Bike TV 洗後整備](https://www.youtube.com/watch?v=XDC02VVWfk4&t=225s)可對照擦乾、車把與傳動區的作業順序。遊戲把清洗時間、噴幅、油量、光澤和拆裝過程簡化，沒有模擬油封內部、扭力或保養週期。實車請依各年式手冊的清洗限制與用品標示操作，避免高壓水破壞密封，油劑應遠離輪胎、煞車摩擦面、握把和腳踏踩踏面。參考 [Honda 清洗注意事項](https://cdn.powersports.honda.com/documentum/MWOM/ml.remawmom.2022_crf300l_la_owner_s_manual.pdf#page=116)及 [KTM 外露金屬防護說明](https://ownersmanuals2.com/ktm/300-exc-2024-owners-manual-98006/page-144)。
 
 [返回操作指南](guide.md#洗車與保養)

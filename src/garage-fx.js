@@ -118,23 +118,24 @@ const plume=(()=>{
  }
  function sprayWater(){
   const {z,y:target,tipZ,tipY,gun,force,end}=washBay.spray;
-  const foam=gun===1,low=gun===2,dry=gun===3,depth=end?.79:.14;
+  const high=gun===0,foam=gun===1,low=gun===2,dry=gun===3,depth=end?.79:.14;
   const lift=1-force;
-  wand.scale.setScalar(smooth(0,.33,force)*(.65+force*.35));wand.scale.z*=dry?.48:low?.65:foam?.8:1;
-  wand.position.set(depth+.69+.24*lift,tipY+.29+.22*lift,tipZ-.34-.13*lift);
+  wand.scale.setScalar(smooth(0,.33,force)*(.65+force*.35)*(high?.76:1));
+  wand.scale.z*=dry?.48:low?.65:foam?.8:1;
+  wand.position.set(depth+(high?.87:.69)+.24*lift,tipY+.29+.22*lift,tipZ-.34-.13*lift);
   pointTool(depth+1.78,tipY+.81+.22*lift,tipZ-.91-.13*lift);
   for(let j=0;j<660;j++){
    const age=(garageFxTime*(dry?3.8:low?1.92:foam?1.85:3.5)+j*.618034)%1;
-   const spread=sin(j*13.15),side=cos(j*2.46),hit=z+(low?.29:.21)*spread;
-   const x=depth+.10*side,y=max(.02,target+.32*sin(j*1.87+garageFxTime*2.2));
+   const spread=sin(j*13.15),side=cos(j*2.46),hit=z+(high?.33:low?.17:.21)*spread;
+   const x=depth+.10*side,y=max(.02,target+(high&&j<420?.13:.32)*sin(j*1.87+garageFxTime*2.2));
    if(j<420){
-    // 扇形水柱收束到車身，靠近前後輪時瞄準較低的輪胎。
+    // 高壓槍從稍遠處以寬扇面帶走泡沫，低壓預沖的水流較緩、弧度較大。
     const height=y;
     put(mix(wand.position.x,x,age),mix(wand.position.y,height,age)+(dry?0:low?.51:.16)*age*(1-age),
-     mix(wand.position.z,hit,age),foam?.024+.028*age:dry?.013:low?.023+.011*age:.011+.012*age,force*(dry?.115*age:.25+.5*age),foam?2:1)
+     mix(wand.position.z,hit,age),foam?.024+.028*age:dry?.013:low?.023+.011*age:.014+.012*age,force*(dry?.115*age:.25+.5*age),foam?2:1)
    }else{
-    const dirt=(!gun||low)&&j%10<washBay.spray.mud*6;
-    const suds=foam||low&&washBay.spray.soap>.05&&j%4===0;
+    const dirt=(high||low)&&j%10<washBay.spray.mud*6;
+    const suds=foam||high&&j%3===0;
     const fall=dry?.51:suds?1.1:dirt?2.5:1.8;
     const drop=y+age*(.21+.42*side)-fall*age*age;
     put(x+age*(dry?.92:.37)*side,max(.015,drop),

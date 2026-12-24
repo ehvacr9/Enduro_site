@@ -14,9 +14,16 @@
 
 **車型依據**　腳發組包含 [Honda XR400R](https://global.honda/jp/news/1997/2970703.html)、[Yamaha YZ125](https://global.yamaha-motor.com/jp/news/2021/0730/yz125.html) 及 [氣冷 DT125](https://global.yamaha-motor.com/business/omdo/products/dt/)。其餘 13 款在遊戲中選用電發，車型資料可對照 [Honda CRF300L 規格](https://www.honda.co.uk/motorcycles/range/adventure/crf300l/specifications.html) 和 [Hartford VR-150 起動馬達零件圖 E7](https://www.hartfordbuy.com.tw/zh-TW/part/part-assy-list?id=12)。配備會因市場及年式而異。
 
+### 洗車間進出場
+
+進場時持續使用當前車款的怠速，車輪停穩才切斷點火。遊戲把停妥後的熄火與帶檔低速熄火分開處理，前者從怠速收尾，保留短促的機械回彈。洗車期間保持引擎靜音。選「去越野」時先起動，帶轉結束後再留 130 毫秒給第一拍，才開始駛離。按下離場時若車子尚未停妥，直接帶著怠速返回。
+
+- [Honda CRF300L 手冊](https://cdn.powersports.honda.com/documentum/MWOM/ml.remawmom.2021_crf300l_owner_s_manual__2_.pdf#page=50)、[BMW R 1250 GS 手冊](https://manuals.bmw-motorrad.com/manuals/BA-Extern/IN/BA-INTERNET-COM/PDF/R_0M01_RM_0620_R1250GS_01.pdf#page=142)與 [KTM 300 EXC HARDENDURO 開關圖](https://sparepartsfinder.ktm.com/ComponentGroupTemplate/PrintComponentGroupTemplate/68056?culture=en&modelidentifier=1003029342&tenantId=1#page=1)用來核對起動控制。遊戲沿用下表的各車熱車時間，電發車保留繼電器和齒輪帶轉。腳發車則保留踩踏、壓縮和回彈，可對照 [XR400R 冷車發動](https://www.youtube.com/watch?v=uWMmNhDrsZ4)及 [YZ125 實車影片](https://www.youtube.com/watch?v=p-PWegVXEFw)。冷車影片只供動作參考。
+- [CRF300L 車主描述的熄火尾音](https://www.reddit.com/r/CRF300L/comments/1gz1ooy)只作單一案例參考。機械回彈的成因及音量無法由該描述驗證。遊戲沿用原有 16 組引擎聲，調整停轉尾音長度、起動聲增益和動畫時點。音量及時長屬遊戲調音，未擷取影片聲音或新增實車錄音。
+
 ### 逐車調音紀錄
 
-下表列出遊戲的**熱車重啟帶轉時間**和**停轉後機械聲出現時間**，單位皆為毫秒。後者從進入熄火狀態起算，不含熄火前轉速被拖低的時間。兩欄都是為了遊戲操作與聽感設定的參數，不能當作實車量測結果。影片連結從事件附近開始，停機、負載熄火、冷車發動與穩定運轉分開判讀。未聽清的停轉依上表的離合器負載示範、該車低轉節拍和引擎結構推估。
+下表列出遊戲的**熱車重啟帶轉時間**和**停轉後機械聲出現時間**，單位皆為毫秒。後者從騎乘時進入熄火狀態起算，不含熄火前轉速被拖低的時間。停妥進入洗車間時，尾音播放速度依二行程、水平對臥雙缸、四行程單缸分別調為 86%、67%、72%。兩欄都是為了遊戲操作與聽感設定的參數，不能當作實車量測結果。影片連結從事件附近開始，停機、負載熄火、冷車發動與穩定運轉分開判讀。未聽清的停轉依上表的離合器負載示範、該車低轉節拍和引擎結構推估。
 
 | 車款 | 帶轉 | 機械聲 | 影片、限制與遊戲處理 |
 | --- | ---: | ---: | --- |
