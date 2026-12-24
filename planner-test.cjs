@@ -22,7 +22,21 @@ function observeMap(){
   if(getComputedStyle($('routes').querySelector('.lesson b'),'::before').content!=='none')throw Error('fixed lesson marker');
   return mapAudit()
  });
- window.turned=()=>!scout.turn;
+ window.auditHeadings=()=>{
+  const corners=[];
+  for(let i=0;i<4;i++){
+   turnPlan(1);animatePlanTurn(performance.now()+800);
+   const base=zoomState().join();
+   for(let j=0;j<6;j++){
+    selectPlan(j);
+    if(!turned()||base!==zoomState().join())throw Error('unexpected camera change');
+    mapAudit()
+   }
+   corners.push(scout.facing)
+  }
+  return corners
+ };
+ window.turned=()=>!scout.turn&&!scout.refit;
  window.zoomState=()=>[scout.scale,scout.fit,scout.angle,!!scout.wheel,scout.x,scout.z];
  window.zoomTest=()=>{
   selectPlan(0);
@@ -33,8 +47,27 @@ function observeMap(){
    animatePlanTurn(performance.now()+240);
    if(zoomState().join()!==base)return false
   }
-  planZoom(2);turnPlan(1);selectPlan(5);
-  return !scout.turn&&zoomState().join()===base
+  for(const k of [8,.6]){
+   planZoom(k,scout.w*.42,scout.cy*.81);
+   const before=zoomState(),same=scout.index;
+   selectPlan(k<1?same:5);
+   if(!scout.refit||zoomState().join()!==before.join())return false;
+   const {start,ms}=scout.refit;
+   let last=before[0];
+   for(const t of [.25,.5,.75,1]){
+    animatePlanTurn(start+ms*t+0.01);
+    if((scout.scale-last)*(k-1)>=0||scout.angle!==before[2])return false;
+    last=scout.scale
+   }
+   if(!turned()||zoomState().join()!==base)return false
+  }
+  planZoom(2);selectPlan(3);planZoom(1.2);
+  if(scout.refit)return false;
+  turnPlan(1);selectPlan(5);
+  if(!scout.turn||!scout.refit)return false;
+  animatePlanTurn(performance.now()+800);mapAudit();
+  turnPlan(-1);animatePlanTurn(performance.now()+800);
+  return turned()&&zoomState().join()===base
  };
 }
 (async()=>{
@@ -69,6 +102,11 @@ function observeMap(){
   const facing=(await zoom())[2];assert.notEqual(facing,0);
   await page.click('#zoomLess');assert.equal((await zoom())[2],facing);
   await page.click('#zoomAll');
+  assert.equal((await zoom())[2],facing);
+  await page.click('#zoomMore');await page.click('[data-route="4"]');await page.waitForFunction(()=>turned());
+  assert.equal((await zoom())[2],facing);await page.evaluate(()=>mapAudit());
+  await page.click('#planCancel');await page.click('#routeSelect');assert.equal((await zoom())[2],facing);
+  await page.click('#planNorth');await page.waitForFunction(()=>turned());
   for(const [width,height] of [[1280,720],[1920,1080],[390,844],[844,390],[1024,768]]){
    await page.setViewportSize({width,height});
    const routes=await page.evaluate(()=>checkMapRoutes());
@@ -76,13 +114,16 @@ function observeMap(){
    assert.ok(routes.length===6&&routes.every(a=>a[0]===0&&a[1]>=65));
    assert.ok(await page.evaluate(()=>zoomTest()))
   }
+  const headings=await page.evaluate(()=>auditHeadings());
+  assert.deepEqual(headings,[3,2,1,0]);
+  await page.click('#planRight');await page.waitForFunction(()=>turned());
   await page.keyboard.press('n');await page.waitForFunction(()=>turned());
   assert.equal((await page.evaluate(()=>mapAudit()))[0],0);
   await page.click('#planLeft');await page.waitForFunction(()=>turned());
-  await page.click('#zoomMore');await page.click('#zoomAll');assert.equal((await page.evaluate(()=>mapAudit()))[0],0);
+  await page.click('#zoomMore');await page.click('#zoomAll');assert.notEqual((await page.evaluate(()=>mapAudit()))[0],0);
   await page.click('#planExpand');await page.evaluate(()=>mapAudit());
   await page.click('#planExpand');await page.emulateMedia({reducedMotion:'reduce'});
-  await page.click('[data-route="1"]');await page.click('[data-route="5"]');assert.ok(await page.evaluate(()=>turned()));
+  await page.click('#zoomMore');await page.click('[data-route="1"]');await page.click('[data-route="5"]');assert.ok(await page.evaluate(()=>turned()));
   await page.click('[data-route="1"]');assert.ok(await page.evaluate(()=>turned()));
   await page.click('#lockRoute');assert.match(await page.innerText('#routeLabel'),/萊爾富/);
   assert.deepEqual(errors,[]);

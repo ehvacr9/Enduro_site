@@ -437,7 +437,7 @@ function visiblePool(eye){
  reflectFactor.value=1-smooth(16,29,closest);
  return body
 }
-function reflectTrail(now,preload=false,viewCamera=camera){
+function reflectTrail(now,preload=false,viewCamera=camera,delay=1){
  const body=visiblePool(viewCamera);
  if(!body&&!preload){reflectedPool=null;return}
  // 起點附近沒有水面時，以相機下方的平面預繪一次，避免首次靠近水坑才建立繪圖資源。
@@ -447,7 +447,11 @@ function reflectTrail(now,preload=false,viewCamera=camera){
   if(!preload)return;
   y=viewCamera.position.y-1.5
  }
- if(!preload&&body===reflectedPool&&now-waterStamp<secondaryPeriod(rideScale<.75?100:66,4,150))return;
+ // 同一水坑才可借用上一張倒影，儀表上傳或繪製吃緊時最多多等約一幀。
+ if(!preload&&body===reflectedPool){
+  const period=secondaryPeriod(rideScale<.75?100:66,4,150);
+  if(now-waterStamp<period+min(rideFrameMs,period*(delay-1)))return
+ }
  const eye=mirror.position.copy(viewCamera.position);
  eye.y=2*y-eye.y;
  viewCamera.getWorldDirection(mirrorLook);mirrorLook.y*=-1;

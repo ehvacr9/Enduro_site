@@ -190,7 +190,8 @@ function reflectBars(now,delay=1){
  // 倒影和後視鏡分幀重繪。低幀率時最多延後一個更新週期。
  // 小地圖或儀表在上傳時只等到下一個空檔，不拖過半個更新週期。
  if(waterStamp===now)delay=2;
- if(mode==='ride'&&mirrorOwner===d&&now-mirrorStamp<interval*delay)return;
+ if(mode==='ride'&&mirrorOwner===d&&mirrorStamp>=0&&
+    now-mirrorStamp<interval*(restFrame?2:delay))return;
  if(!rearBuffer){
   rearBuffer=new T.WebGLRenderTarget(384,164,{depthBuffer:true});rearBuffer.texture.colorSpace=T.SRGBColorSpace;
   rearCamera=new T.PerspectiveCamera(39,384/164,.09,112)

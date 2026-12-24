@@ -335,7 +335,7 @@ function backgroundRide(){
 }
 document.addEventListener('visibilitychange',()=>{
  if(document.hidden){
-  hiddenAt=performance.now();loseFocus();garageCues.stop();
+  resetFrameRate();hiddenAt=performance.now();loseFocus();garageCues.stop();
   if(mode==='ride'&&rideTimer===null)rideTimer=setInterval(backgroundRide,250)
  }else if(rideTimer!==null){
   backgroundRide();camReset=true;hudTimer=0
@@ -372,14 +372,14 @@ function drawRideFrame(h,time,displayBusy=false){
   // 到相同的期限，連續塞車時反而常把陰影、後視鏡和儀表排回同一幀。
   const late=performance.now()-time>9||wx.rain&&h>.022;
   const delay=displayBusy?1.5:late?1.15:1;
-  reflectTrail(time);reflectBars(time,delay);
+  reflectTrail(time,false,camera,delay);reflectBars(time,delay);
   renderRide(h,waterStamp===time||mirrorStamp===time,delay)
  }finally{trafficDetails?.restore();world.matrixWorldAutoUpdate=auto}
 }
 function tick(time){
  if(rideTimer!==null){requestAnimationFrame(tick);return}
  if(!$('countdown').hidden&&mode!=='countdown'&&(mode!=='ride'||time>=nextBeat))$('countdown').hidden=true;
- updateFPS(time);
+ updateFPS(performance.now());
  const h=clamp((time-last)/1000,0,.125);last=max(last,time);
  if(mode==='countdown')countStart(time);
  else if(mode==='fly'){lastChoice=-1;flyFrame(h,time)}

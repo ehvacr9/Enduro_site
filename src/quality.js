@@ -1,9 +1,12 @@
 // 單一設定。只調整 3D 繪圖範圍，保留 HUD 解析度與固定步長的物理計算。
 const quality={scale:.85,minScale:.61,brush:32,details:30,terrain:28};
 let rideScale=quality.scale,rideFrameMs=1000/60;
+let gapWindows=0,restFrame=false,restUntil=0;
 // 低幀率時若只看毫秒，每幀都可能重畫第二個視角。以近期的幀間隔錯開工作。
 function secondaryPeriod(base,frames,limit){
- return mode==='ride'?clamp(frames*rideFrameMs,base,limit):base
+ if(mode!=='ride')return base;
+ // 一段時間內反覆跳幀時，額外留一幀空間給主視角，兩段平穩後恢復。
+ return min(limit,max(base,frames*rideFrameMs)+(gapWindows?rideFrameMs:0))
 }
 // Changing the drawing buffer while riding reallocates GPU attachments.
 // Instead, draw into the lower-left viewport and let the compositor scale it.
@@ -29,12 +32,19 @@ function denseTraffic(){
  for(const r of trailTraffic.riders)if(r.range<35*35&&++near>=5)return true;
  return false
 }
-let fpsStart=0,fpsFrames=0,slowWindows=0,fastWindows=0;
+let fpsStart=0,fpsFrames=0,slowWindows=0,fastWindows=0,lastCallback=0,lateFrames=0;
+function resetFrameRate(){
+ restFrame=false;gapWindows=restUntil=0;
+ rideFrameMs=1000/60;fpsStart=fpsFrames=slowWindows=fastWindows=lastCallback=lateFrames=0
+}
 function tuneFrameRate(fps){
- // 連續兩個視窗都跟不上才調整，避免單一慢幀觸發縮放。維持原本的上下限。
+ // 每半秒看回呼間隔。連續兩段都反覆跳幀才減輕負擔，平穩的 45 或 50 Hz
+ // 不會只因低於 60 就持續降解析度。回升前留五秒穩定餘裕。
  const crowded=wx.rain&&denseTraffic();
- slowWindows=fps<(crowded?59:wx.rain?57.5:54)?slowWindows+1:0;
- fastWindows=fps>(crowded?59.6:wx.rain?59:58)?fastWindows+1:0;
+ const uneven=lateFrames>=2||fps<40;
+ gapWindows=uneven?2:max(0,gapWindows-1);
+ slowWindows=uneven?slowWindows+1:0;
+ fastWindows=!lateFrames&&fps>=55?fastWindows+1:0;
  if(slowWindows<2&&fastWindows<10)return;
  const scale=clamp(rideScale+(slowWindows>=2?-.08:.04),quality.minScale,quality.scale);
  slowWindows=fastWindows=0;
@@ -46,15 +56,24 @@ function tuneFrameRate(fps){
  rideScale=scale;
  setRideViewport(true)
 }
-function updateFPS(time){
- if(mode!=='ride'||document.hidden){rideFrameMs=1000/60;fpsStart=fpsFrames=slowWindows=fastWindows=0;return}
- if(!fpsStart){fpsStart=time;$('fps').textContent='— FPS';return}
- fpsFrames++;
- const duration=time-fpsStart;
+function updateFPS(now){
+ if(mode!=='ride'||document.hidden){resetFrameRate();return}
+ if(!fpsStart){
+  // 開始騎乘或切回前景後，重新累積完整樣本。
+  resetFrameRate();lastCallback=fpsStart=now;$('fps').textContent='— FPS';return
+ }
+ // 使用回呼實際到達時間，包含遊戲繪製以外的等候。模擬仍沿用 RAF 時鐘。
+ const gap=now-lastCallback;
+ if(gap>25)lateFrames++;
+ // 剛錯過一次完整畫面時讓主視角先追上進度，避免在補算物理時又畫副視角。
+ restFrame=gap>max(32,rideFrameMs*1.6)&&now>=restUntil;
+ if(restFrame)restUntil=now+150;
+ lastCallback=now;fpsFrames++;
+ const duration=now-fpsStart;
  if(duration<500)return;
  const fps=1000*fpsFrames/duration;
- if(duration<1000)rideFrameMs=mix(rideFrameMs,duration/fpsFrames,.55);
+ rideFrameMs=mix(rideFrameMs,min(50,duration/fpsFrames),.55);
  $('fps').textContent=round(fps)+' FPS';
- if(duration<1000)tuneFrameRate(fps)
- fpsStart=time;fpsFrames=0
+ tuneFrameRate(fps);
+ fpsStart=now;fpsFrames=lateFrames=0
 }

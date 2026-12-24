@@ -49,7 +49,7 @@ function observeGarage(){
   });
   for(const m of models)for(let side=0;side<4;side++){
    const {path,drops}=rinseFace(m,side,36,20);
-   for(const sec of [2.15,3.25]){
+   for(const sec of [washSeconds(2,0),washSeconds(2,1)]){
     const before=seen;
     for(let i=0;i<=40;i++){
      s={passTime:i/40,passSeconds:sec*.848,drops,mud:.4,force:1};
@@ -100,6 +100,40 @@ function observeGarage(){
  window.wallTool=()=>{
   const p=V(-2.6,1.33,-1.48).project(studio);return [(1+p.x)*innerWidth/2,(1-p.y)*innerHeight/2]
  };
+ window.checkDuration=()=>{
+  for(let id=0;id<6;id++)for(const method of id===4?['oil','grease']:id===5?['wipe','dry']:[undefined]){
+   let prev=0;
+   for(const d of [0,.14,.15,.25,.45,.8,1]){
+    const seconds=washSeconds(id,d,method);
+    if(!(seconds>prev&&seconds<5))throw Error('timing '+id+' '+d);
+    prev=seconds
+   }
+  }
+  // 同一車款在相同的作業時間後，泥量愈高，實際完成比例愈低。
+  return [.05,.26,.8,1].map(d=>{
+   washBay.depart();soilBike(d);$('wash').click();washFrame();
+   $('washConfirm').click();const pct=washFrame(60).pct;
+   if(abs(pct-75/washSeconds(2,d))>.01)throw Error('rinse progress '+d+' '+pct);
+   $('washExit').click();washFrame();
+   return pct
+  })
+ };
+ window.autoCare=()=>{
+  selectBike(5);washBay.depart();soilBike(.1);$('wash').click();washFrame(85);
+  for(let j=0;j<2;j++){$('washConfirm').click();washFrame(300)}
+  const sides=[];
+  $('washConfirm').click();
+  for(let j=0;j<240;j++){
+   garageFxStep(.05,0);
+   const s=washBay.spray;
+   if(s.pressed&&s.angle!==sides.at(-1))sides.push(s.angle)
+  }
+  if(washFrame(0).step!=='防鏽保養')throw Error('auto rotation stalled');
+  $('washConfirm').click();
+  if(washFrame(220).step!=='保養完成')throw Error('auto protection stalled');
+  $('washExit').click();washFrame(100);
+  selectBike(0);return sides
+ };
  window.checkCare=()=>{
   const audit=[];
   for(let i=0;i<bikes.length;i++){
@@ -109,12 +143,16 @@ function observeGarage(){
    washFrame();
    const labels=[];
    for(let j=0;j<2;j++){
-    for(let id=0;id<2;id++){
+    if($('carePoints').children.length!==3)throw Error('missing sites '+i);
+    for(let id=0;id<3;id++){
+     washFrame(30);
      const el=$('carePoints').children[id],rect=el.getBoundingClientRect();
      const at=document.elementFromPoint(rect.x+rect.width/2,rect.y+rect.height/2);
      if(!at||!el.contains(at))throw Error('unreachable '+i+' '+el.innerText);
      labels.push(el.innerText);el.click();
-     const mid=washFrame(24);
+     const mid=washFrame(16);
+     if(!washBay.spray.pressed||washBay.spray.hit!==id||washBay.spray.angle!==(el.innerText.includes('前煞車')?0:PI))
+      throw Error('wrong tool side '+i+' '+id);
      if(el.innerText.includes('輻條')&&(mid.sound||mid.fx!==0))throw Error('spoke should be dry');
      washFrame(41)
     }
@@ -185,7 +223,7 @@ function observeGarage(){
    const flow=await frame(15);assert.equal(flow.gun,heavy[i]);assert.ok(flow.fx>0);
    assert.ok(await page.isDisabled('#washConfirm'));
    if(i===3)assert.equal(await page.evaluate(()=>checkDrying()),4);
-   const s=await frame(320);
+   const s=await frame(370);
    if(i===3)assert.ok(await page.evaluate(()=>rackRestored()));
    frozen(s);assert.equal(s.step,next[i]);assert.equal(s.sound,false);
    assert.ok(s.layer[0].every(w=>w===(i===3?0:255)));
@@ -195,31 +233,42 @@ function observeGarage(){
   assert.equal(await page.innerText('#washDirt'),'髒污 0%');
   assert.equal((await frame()).pct,0,'care awaits explicit selection');
   await page.locator('#carePoints button').first().click();
-  assert.ok((await frame(14)).fx>0);assert.equal((await frame(60)).pct,50);
+  assert.ok((await frame(14)).fx>0);assert.ok(Math.abs((await frame(60)).pct-100/3)<.001);
   await page.keyboard.press('Escape');await frame();
   await page.click('#wash');await frame();await frame();
   assert.equal(await page.locator('#careChoices').count(),0);
-  assert.equal(await page.locator('#carePoints button:enabled').count(),1);
-  await page.click('#washConfirm');assert.equal((await frame(70)).step,'防鏽保養');
-  await page.click('#washConfirm');await frame(140)
+  assert.equal(await page.locator('#carePoints button:enabled').count(),2);
+  await page.click('#washConfirm');assert.equal((await frame(130)).step,'防鏽保養');
+  await page.click('#washConfirm');await frame(180)
   assert.equal((await frame()).step,'保養完成');
   await page.click('#washExit');await frame();
   await page.click('#wash');assert.equal((await frame()).step,'保養完成');
   await page.click('#washExit');await frame();
+  assert.deepEqual(await page.evaluate(()=>autoCare()),[Math.PI,0]);
   await page.emulateMedia({reducedMotion:'reduce'});
   // 普通泥量預沖較短，四面的清洗量須保持到高壓沖掉泡沫。
   await page.evaluate(()=>soilBike(.26));await page.click('#wash');await frame();
   await page.click('#washConfirm');
-  const pre=await frame(184);assert.equal(pre.step,'覆蓋泡沫');
+  const pre=await frame(210);assert.equal(pre.step,'覆蓋泡沫');
   assert.ok(pre.layer[2].every(v=>v===61));
   await page.click('#washConfirm');const foam=await frame(255);
   assert.deepEqual(foam.layer[2],pre.layer[2]);assert.ok(foam.layer[1].every(v=>v===255));
   await page.click('#washConfirm');const rinse=await frame(290);
   assert.ok(rinse.layer[2].every(v=>v===255)&&rinse.layer[1].every(v=>v===0));
   await page.click('#washExit');await frame();
+  const samples=await page.evaluate(()=>checkDuration());
+  assert.ok(samples.every((v,i)=>!i||v<samples[i-1]));
   const points=await page.evaluate(()=>checkCare());
-  points.forEach(([p,d,r,a],i)=>{
-   assert.ok(![p,d,r,a].some(n=>n.includes('螺栓')));
+  for(const [width,height] of [[390,844],[844,390]]){
+   await page.setViewportSize({width,height});
+   assert.deepEqual(await page.evaluate(()=>checkCare()),points)
+  }
+  await page.setViewportSize({width:1366,height:800});
+  assert.equal(points.length,16);
+  points.forEach(([p,d,l,r,a,s],i)=>{
+   assert.match(l,[3,4,5,14].includes(i)?/前煞車/:[0,2,10,13].includes(i)?/側柱/:/離合器/);
+   assert.match(s,/後輪輻條/);
+   assert.ok(![p,d,l,r,a,s].some(n=>n.includes('螺栓')));
    assert.match(d,i===5?/側柱/:i===8?/齒輪油/:/鏈條/);
    assert.match(a,i===5?/輻條/:/外鏈片/);
    if(i===2)assert.match(p,/轉向鎖/);
@@ -229,6 +278,6 @@ function observeGarage(){
   await page.click('#cockpit');await page.click('#wash');await frame();await page.keyboard.press('Escape');await frame();
   assert.equal((await page.evaluate(()=>garageState()))[0],-1);
   assert.deepEqual(errors,[]);
-  console.log('Passed exhaust, fixed bike, camera orbit, wall rack, curved low-pressure stream, air pistol, droplet motion, automatic coverage, resume, automatic/manual care and 64 care targets')
+  console.log('Passed exhaust, fixed bike, camera orbit, wall rack, curved low-pressure stream, air pistol, droplet motion, automatic coverage, resume, automatic/manual care and 96 care targets with variable durations')
  }finally{await browser.close()}
 })().catch(e=>{console.error(e);process.exitCode=1});

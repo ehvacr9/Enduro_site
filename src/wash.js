@@ -41,12 +41,18 @@ function washPlan(dirt){
  const rinse=dirt<.15?[2]:[2,1,0];
  return [...rinse,3,4,5]
 }
+// 每面清洗或每個保養點所需秒數。固定採入場泥量，清洗中或續洗時進度不會跳動。
+const washTimes=[[2.45,4.35],[2.15,3.8],[1.7,4.4],[2.55,4.1],[1.55,2.4],[1.45,2.25]];
+function washSeconds(id,dirt,method){
+ const [light,heavy]=washTimes[id],seconds=mix(light,heavy,clamp(dirt));
+ return seconds*(method==='grease'?1.18:method==='dry'?.9:1)
+}
 const washBay=(()=>{
  const stages=[
-  ['高壓水槍','沖淨泡沫','用寬扇形水流沖掉泡沫與殘泥',3.55],
-  ['泡沫槍','覆蓋泡沫','以泡沫軟化附著的泥污',3.1],
-  ['低壓水槍','預沖鬆泥','先潤濕車身，帶走鬆散的泥沙',3.25],
-  ['高壓風槍','吹乾水珠','沿燈殼、座墊與輪圈斜吹接縫積水',3.65],
+  ['高壓水槍','沖淨泡沫','用寬扇形水流沖掉泡沫與殘泥'],
+  ['泡沫槍','覆蓋泡沫','以泡沫軟化附著的泥污'],
+  ['低壓水槍','預沖鬆泥','先潤濕車身，帶走鬆散的泥沙'],
+  ['高壓風槍','吹乾水珠','沿燈殼、座墊與輪圈斜吹接縫積水'],
   ['上油潤滑','上油潤滑'],['防鏽保養','防鏽保養']
  ];
  const faces=['washRight','washRear','washLeft','washFront'],quarter=PI/2;
@@ -61,7 +67,7 @@ const washBay=(()=>{
  let motorOff=false,returnAt=0,lift=0;
  const active=()=>job.order[job.index]??-1;
  // 厚泥延長預沖。薄塵可在低壓步驟完成全部清潔。
- const secondsFor=id=>id===2&&job.initial<.45?2.15:stages[id][3];
+ const secondsFor=(id,pt)=>washSeconds(id,job.initial,pt?.method);
  const lightRinse=id=>id===2&&job.initial<.15;
  const action=id=>lightRinse(id)?'輕沖浮塵':stages[id][1];
  const pct=v=>floor(clamp(v)*100+.00001)+'%';
@@ -72,10 +78,12 @@ const washBay=(()=>{
   const id=active();
   if(id<0)return 1;
   if(id<4)return job.t/(4*secondsFor(id));
-  return (job.done.length+(run?.progress||0))/2
+  return (job.done.length+(run?.progress||0))/points.length
  }
  function readout(){
-  const n=progress();
+  const n=progress(),id=active();
+  const left=id<0?'':id>=4?job.done.length+' / '+points.length+' 處':Math.ceil(max(0,4*secondsFor(id)-job.t))+' 秒';
+  hudText('washLeftTime',left);
   washPass.value=4*(job.index+n*(finished()?0:1))/job.order.length;
   $('washProgress').value=n*100;
   hudText('washPercent',pct(n));
@@ -100,7 +108,7 @@ const washBay=(()=>{
    if(here)btn.setAttribute('aria-current','step');else btn.removeAttribute('aria-current');
    btn.disabled=!here||!ready||care;
    btn.firstChild.textContent=done?'✓':i+1;
-   btn.lastChild.textContent=done?'完成':here&&run?'作業中':here&&care?'待保養':job.order[i]>=4?'2 處':action(job.order[i]).slice(0,2)
+   btn.lastChild.textContent=done?'完成':here&&run?'作業中':job.order[i]>=4?targets[job.order[i]-4].length+' 處':action(job.order[i]).slice(0,2)
   });
   for(const name of faces)$(name).disabled=moving();
   $('washExit').disabled=!!exit;
@@ -108,7 +116,8 @@ const washBay=(()=>{
   hudText('washConfirm',run?'作業中…':job.t>0?'繼續作業':'確認');
   hudText('washStep',finished()?'保養完成':action(id));
   const hint=exit?'正在開啟出口…':entry<1?'正在駛入洗車間…':finished()?'車身已乾燥，保養完成。可以去越野了！':
-   care?(run?points[run.index].hint:'按確認依序保養，或點車上的 ＋ 單獨處理'):
+   care?(run?points[run.index].hint:points.some((p,i)=>p.side===0&&!job.done.includes(i))?
+    '右側也有保養點，可繞車點 ＋ 或按確認依序處理':'按確認依序保養，或點車上的 ＋ 單獨處理'):
    run?'自動作業中，可拖曳畫面繞車查看':lightRinse(id)?'用低壓水流帶走表面的浮塵':stages[id][2];
   hudText('washStatus',hint);
   $('carePoints').hidden=!care||moving();
@@ -128,10 +137,11 @@ const washBay=(()=>{
   points.forEach((pt,i)=>{
    const marker=document.createElement('button');
    marker.className='target';marker.innerHTML='<i></i><span>'+pt.name+'</span>';
+   marker.setAttribute('aria-label',(pt.side===0?'右側':'左側')+pt.name);
    marker.onclick=()=>maintain(i);
    $('carePoints').append(marker)
   });
-  if(id>=4)face(2);
+  if(id>=4)face(points[nextPoint()].side);
   refresh()
  }
  function start(){
@@ -233,15 +243,18 @@ const washBay=(()=>{
   run={care:false,offset:delta(az-walkAngle(job.t/secondsFor(id))),time:0};
   refresh()
  }
+ function nextPoint(){
+  return points.findIndex((_,i)=>!job.done.includes(i))
+ }
  function maintainNext(){
-  const next=points.findIndex((_,i)=>!job.done.includes(i));
+  const next=nextPoint();
   if(next>=0)maintain(next,true)
  }
  function maintain(index,auto=false){
   if(moving()||run||active()<4||job.done.includes(index))return;
   washAudio.prepare();
-  face(2);drag=null;
-  run={care:true,index,auto,time:0,progress:0};
+  face(points[index].side);drag=null;
+  run={care:true,index,auto,time:0,progress:0,seconds:secondsFor(active(),points[index])};
   refresh()
  }
  function finishStep(){
@@ -313,12 +326,12 @@ const washBay=(()=>{
   if(turn&&!run.progress)return;
   const id=active(),i=run.index,pt=points[i];
   run.time+=h;
-  run.progress=clamp(run.time/(pt.method==='grease'?2.55:2.12));
+  run.progress=clamp(run.time/run.seconds);
   const u=run.progress,v=pt.node.localToWorld(pt.world.copy(pt.local));
-  // 保養工具位於車輛左側。擦拭只在目標表面移動，絕不向輪組噴霧。
+  // 工具從零件所在側接近。擦拭只在目標表面移動，絕不向輪組噴霧。
   const wipe=id===5,stroke=wipe?.043*sin(u*TAU*3):0;
-  const z=-v.z+stroke,y=v.y+(wipe?.016*cos(u*TAU*3):0);
-  Object.assign(spray,{angle:PI,depth:-v.x,hit:i,method:pt.method,z,y,tipZ:z,tipY:y});
+  const sign=pt.side===2?-1:1,z=sign*v.z+stroke,y=v.y+(wipe?.016*cos(u*TAU*3):0);
+  Object.assign(spray,{angle:pt.side*quarter,depth:sign*v.x,hit:i,method:pt.method,z,y,tipZ:z,tipY:y});
   flow(id,smooth(0,.15,u)*(1-smooth(.85,1,u)));
   readout();
   if(u>=1){
@@ -326,7 +339,10 @@ const washBay=(()=>{
    job.done.push(i);run=null;stopSpray();
    if(job.done.length===points.length)finishStep();
    else if(auto)maintainNext();
-   else refresh()
+   else{
+    if(!points.some((p,j)=>p.side===pt.side&&!job.done.includes(j)))face(points[nextPoint()].side);
+    refresh()
+   }
   }
  }
  function positionCare(camera){
@@ -336,10 +352,11 @@ const washBay=(()=>{
    const el=$('carePoints').children[i],busy=run?.index===i;
    screen.copy(pt.local).applyMatrix4(pt.node.matrixWorld).project(camera);
    const x=(1+screen.x)*innerWidth/2,y=(1-screen.y)*innerHeight/2;
-   el.hidden=abs(delta(az-PI))>1.16||x<18||x>previewW-18||y<24||y>previewH-19;
+   el.hidden=abs(delta(az-pt.side*quarter))>1.16||x<18||x>previewW-18||y<24||y>previewH-19;
    if(el.hidden)return;
    el.style.left=x+'px';el.style.top=y+'px';
-   el.classList.toggle('above',y>previewH-78);
+   // 讓側柱／腳踏、輻條的名稱位於上方，為旁邊的鏈條標記留空間。
+   el.classList.toggle('above',y>previewH-78||y>78&&(pt.method==='dry'||i!==1&&y>previewH*.5));
    el.style.setProperty('--pct',pct(job.done.includes(i)?1:busy?run.progress:0))
   })
  }

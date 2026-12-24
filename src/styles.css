@@ -1084,6 +1084,7 @@ button.keyCap:hover,button.keyCap:focus-visible{background:#ec682f;color:white;b
 #washFlow button[aria-current] small{color:#ffd1ab}
 #washFlow button:enabled:hover{background:#744026}
 #washNow{background:#0c191ca1;border-radius:9px;padding:.78em .93em}
+#washLeftTime{margin-left:auto;margin-right:.75em;font-variant-numeric:tabular-nums;color:#b7d0cb}
 #washPercent{color:#8aefd2;font:italic 900 1.28em/1 Arial,sans-serif}
 #washProgress{display:block;appearance:none;width:100%;height:7px;border:0;border-radius:4px;overflow:hidden;background:#425251;accent-color:#77f4d5}
 #washProgress::-webkit-progress-bar{background:#425251}
@@ -1104,7 +1105,7 @@ button.keyCap:hover,button.keyCap:focus-visible{background:#ec682f;color:white;b
 #carePoints.protect .target{background:conic-gradient(#87ffda var(--pct),#42a6b9 0);color:#a7fff3}
 #carePoints i{display:grid;place-items:center;width:38px;height:38px;border-radius:100%;background:#122626eb}
 #carePoints i::before{content:'+';font:700 25px/1 Arial}
-#carePoints span{position:absolute;top:calc(100% + 6px);background:#0c2021f5;border-radius:5px;padding:3px 8px;color:#fff9ea;font-size:13px;white-space:nowrap}
+#carePoints span{position:absolute;pointer-events:none;top:calc(100% + 6px);background:#0c2021f5;border-radius:5px;padding:3px 8px;color:#fff9ea;font-size:13px;white-space:nowrap}
 #carePoints .target.busy{background:transparent;pointer-events:none;box-shadow:0 0 0 2px #0b2427aa,0 0 18px #87ffda70}
 #carePoints .busy i{width:100%;height:100%;background:conic-gradient(#87ffda var(--pct),#14272490 0);mask:radial-gradient(circle closest-side,transparent calc(100% - 4px),black calc(100% - 3px))}
 #carePoints .busy i::before{content:none}

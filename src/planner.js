@@ -1,5 +1,5 @@
 // 行前選路。暫選路線和鏡頭座標均與騎乘狀態分開，確認時才切換路線。
-const scout={index:0,x:-150,z:671,scale:0,fit:0,w:0,h:0,facing:0,steps:0,angle:0,turn:null,wheel:null,full:true,pinch:null,points:[],target:null,pan:new Map(),raised:false};
+const scout={index:0,x:-150,z:671,scale:0,fit:0,w:0,h:0,facing:0,steps:0,angle:0,turn:null,refit:null,wheel:null,full:true,pinch:null,points:[],target:null,pan:new Map(),raised:false};
 const landSigns=[
  [marks[14],'右線 XC-1'],[marks[30],'右線 XC-2'],[marks[115]+7,'兒童坡'],[pin.drop,'萊爾富下坡'],
  [marks[59],'萊爾富上坡'],[span(4,.42),'逃生坡'],[marks[62],'龜兔坡'],[span(14,.55),'鬼爪 XC'],[span(2,.56),'東側溪谷'],
@@ -26,7 +26,7 @@ function drawTrackLayout(route){
  for(const line of lines)for(const {x,z} of line){
   x0=min(x0,x);x1=max(x1,x);z0=min(z0,z);z1=max(z1,z)
  }
- // 車庫縮圖與選路地圖共用北朝上的方位。
+ // 車庫縮圖固定北朝上，選路方位由玩家控制。
  const k=min(148/(x1-x0),96/(z1-z0));
  function point(q){
   const dx=(q.x-(x0+x1)/2)*k,dz=(q.z-(z0+z1)/2)*k;
@@ -67,10 +67,10 @@ function fillSpots(id,route,initial){
 function openPlanner(big=false){
  if(mode!=='garage')return;
  leaveGaragePreview();clearKeys();mode='plan';soundSet();mouse=null;spin=0;
- $('menu').hidden=$('back').hidden=true;$('planner').hidden=false;scout.index=garageRouteIndex();scout.facing=scout.steps=scout.angle=0;scout.turn=null;cancelPlanInput();
+ $('menu').hidden=$('back').hidden=true;$('planner').hidden=false;scout.index=garageRouteIndex();cancelPlanInput();
  $('routes').innerHTML=[lessonRoute,...trails].map(r=>'<button class="'+(r.lesson?'lesson':'')+'" data-route="'+garageRoutes.indexOf(r)+'"><b>'+r.title+'</b><span>'+kmText(r)+'</span></button>').join('');
  for(let item of $('routes').children)item.onclick=()=>selectPlan(Number(item.dataset.route));
- setExpand(big,false);selectPlan(garageRouteIndex())
+ setExpand(big,false);selectPlan(garageRouteIndex(),false)
 }
 function leavePlan(commit=false){
  if(mode!=='plan')return;
@@ -78,16 +78,15 @@ function leavePlan(commit=false){
  if(commit)switchRoute(scout.index);
  settlePlanTurn();cancelPlanInput();lastChoice=-1;resize();$('routeSelect').focus({preventScroll:true})
 }
-function selectPlan(i){
- const u=scout;
- cancelPlanInput();u.turn=null;u.steps=u.facing=u.angle=0;
+function selectPlan(i,animate=true){
+ cancelPlanInput();
  const r=garageRoutes[i];scout.index=i;scout.target=null;surveyPaths(r);
  for(const btn of $('routes').children)btn.setAttribute('aria-pressed',Number(btn.dataset.route)===i);
  $('routeNote').textContent=r.note;
  const heights=(r.free?tracks.flatMap(t=>t.list):r.nodes).map(q=>q.y+247);
  $('planNums').innerHTML='<span>'+(r.free?'全路網':r.targets.length+' 個檢查點')+'</span><span>海拔 '+round(min(...heights))+'–'+round(max(...heights))+' m</span>';
  $('planKey').textContent=r.short+'　'+kmText(r);fillSpots('planSpot',r,r.free?'定位地標':'定位檢查點');
- resizePlan(true);
+ resizePlan(true,animate);
 }
 function setExpand(v,repaint=true){
  $('planner').classList.toggle('expand',v);$('planExpand').setAttribute('aria-pressed',v);
@@ -99,13 +98,13 @@ function surveyCanvas(c,w,h){
  if(c.width!==round(w*k)||c.height!==round(h*k)){c.width=max(1,round(w*k));c.height=max(1,round(h*k))}
  let g=c.getContext('2d');g.setTransform(k,0,0,k,0,0);g.clearRect(0,0,w,h);return g
 }
-// 自動取景一律北朝上。Q / E 手動旋轉只影響當前檢視。
+// 選路和全圖沿用目前方位，只有 N 和羅盤主動回北。
 function planDial(){
  const u=scout;
  northDial('plan',u.angle);
  if(!u.turn)$('planNorth').setAttribute('aria-description','北方在地圖'+['上方','左側','下方','右側'][u.facing])
 }
-function resizePlan(reset=false){
+function resizePlan(reset=false,animate=false){
  if(mode!=='plan')return;
  const u=scout,box=$('boardMap').getBoundingClientRect();
  if(reset||u.w!==box.width||u.h!==box.height)u.wheel=null;
@@ -118,7 +117,7 @@ function resizePlan(reset=false){
  const bottom=box.bottom-$('planBottom').getBoundingClientRect().top+9;
  u.minY=top+9;u.maxY=u.h-bottom-9;
  u.cy=u.h*.5;
- if(reset||u.full)return fitPlan();
+ if(reset||u.full||u.refit)return fitPlan(animate);
  u.fit=routeView(u.angle).scale;
  u.scale=clamp(u.scale,planMinScale(),planMaxScale());drawPlan()
 }
@@ -163,11 +162,25 @@ function routeView(angle){
  }
  return view
 }
-function fitPlan(keepAngle=false){
+function fitPlan(animate=false){
  const u=scout;
- if(keepAngle!==true){u.turn=null;u.facing=u.steps=u.angle=0}
- const view=routeView(u.angle);
- Object.assign(u,view,{fit:view.scale,target:null,full:true,wheel:null});$('planSpot').value='-1';drawPlan()
+ u.wheel=u.target=u.refit=null;$('planSpot').value='-1';
+ const glide=animate&&!u.full&&!window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
+ const to=routeView(glide&&u.turn?u.turn.to:u.angle);
+ u.fit=to.scale;
+ if(glide&&(abs(u.scale-to.scale)>.00001||hypot(u.x-to.x,u.z-to.z)*u.scale>.5)){
+  const start=performance.now(),ms=max(360,u.turn?u.turn.start+u.turn.ms-start:0);
+  u.refit={x:u.x,z:u.z,scale:u.scale,to,start,ms}
+ }else Object.assign(u,to,{full:true});
+ drawPlan()
+}
+function stepPlanFit(u,time){
+ const a=u.refit,b=a.to,k=clamp((time-a.start)/a.ms);
+ if(k>=1){Object.assign(u,b,{refit:null,full:true});return}
+ // 依畫面上的距離移動中心，避免深度放大時先把整張地圖甩出畫面。
+ const t=smooth(0,1,k),ratio=b.scale/a.scale,s=ratio**t;
+ const w=abs(ratio-1)<1e-6?t:ratio*(1-s)/(s*(1-ratio));
+ u.scale=a.scale*s;u.x=mix(a.x,b.x,w);u.z=mix(a.z,b.z,w)
 }
 // 復用行車地圖的正逆變換，明確傳入選路角度以隔離車頭朝上設定。
 function planFrame(){
@@ -199,25 +212,26 @@ function turnPlan(step){
 function animatePlanTurn(time){
  const u=scout,t=u.turn;
  if(mode!=='plan')return;
- if(!t&&!u.wheel)return;
+ if(!t&&!u.wheel&&!u.refit)return;
  if(t){
   const k=clamp((time-t.start)/t.ms);
   if(k>=1)settlePlanTurn();
   else u.angle=mix(t.from,t.to,smooth(0,1,k))
  }
- if(t&&u.full)return fitPlan(true);
+ if(t&&u.full)return fitPlan();
+ if(u.refit)stepPlanFit(u,time);
  if(t&&!u.turn)u.fit=routeView(u.angle).scale;
  if(u.wheel)u.scale=stepMapWheel(u,planFrame(),time,u.scale);
  drawPlan()
 }
 function movePlanCenter(x,z){
- const u=scout;u.wheel=null;
+ const u=scout;u.wheel=u.refit=null;
  u.x=clamp(x,min(X0,u.x),max(X0+landWidth,u.x));
  u.z=clamp(z,min(Z0,u.z),max(Z0+landDepth,u.z))
 }
 function planZoom(k,x=scout.w/2,y=scout.cy){
  const u=scout;
- const q=planPoint(x,y);u.wheel=null;
+ const q=planPoint(x,y);u.wheel=u.refit=null;
  const next=clamp(u.scale*k,planMinScale(),planMaxScale());
  if(next===u.scale)return;
  u.scale=next;
@@ -306,12 +320,12 @@ $('boardMap').addEventListener('wheel',e=>{
  e.preventDefault();
  const u=scout;
  if(mode!=='plan'||u.pan.size)return;
- if(beginMapWheel(u,planFrame(),netmap,e,u.scale,planMinScale(),planMaxScale()))u.full=false
+ if(beginMapWheel(u,planFrame(),netmap,e,u.scale,planMinScale(),planMaxScale())){u.refit=null;u.full=false}
 },{passive:false});
 netmap.onpointerdown=e=>{
  if(e.button!==0||scout.pan.size>=2)return;
  const u=scout;
- const q=pointerUV(e,netmap);u.wheel=null;
+ const q=pointerUV(e,netmap);u.wheel=u.refit=null;
  netmap.setPointerCapture(e.pointerId);
  u.pan.set(e.pointerId,q);u.tap=u.pan.size===1?q:null;
  if(u.pan.size===2){
@@ -344,7 +358,7 @@ function releasePlanPointer(e){
  const tap=u.tap;u.pinch=u.tap=null;return tap
 }
 function cancelPlanInput(){
- scout.pan.clear();scout.wheel=scout.tap=scout.pinch=null
+ scout.pan.clear();scout.refit=scout.wheel=scout.tap=scout.pinch=null
 }
 netmap.onpointerup=e=>{
  const u=scout,tap=releasePlanPointer(e);if(!tap)return;
