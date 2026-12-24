@@ -224,5 +224,26 @@ const suspensionTuning={
    ['長測與改裝','https://www.youtube.com/watch?v=4Q68SyGpLJg&t=295s'],
    ['原廠阻尼教學','https://www.youtube.com/watch?v=hMmMeodFImI&t=331s']
   ]
+ },
+ 'TE300':{
+  front:{support:1.022,low:1.01,high:.87,rebound:1.03},
+  rear:{support:1.015,low:1,high:.85,rebound:1.03,progressStart:.49},
+  settings:'2025 標準版前後 300 mm，未核實這版原廠彈簧，採同級連桿車的相對支撐。',
+  feel:'前後支撐接近，連續越過樹根時可觀察後輪回彈。',
+  refs:[["規格與手冊","https://www.husqvarna-motorcycles.com/en-za/models/enduro/2-stroke/te-300-2025.html"],["跨年式齒比","https://www.cyclenews.com/2025/08/article/2026-husqvarna-te-150-te-250-te-300-fe-450-specs/"]],videos:[["試騎介紹","https://www.youtube.com/watch?v=kjtA8Gfo7gQ"],["車款對照","https://www.youtube.com/watch?v=dA6jYvKE0BY"]]
+ },
+ 'RALLY':{
+  front:{rate:6,low:1.14,high:1.04,rebound:1.09},
+  rear:{rate:60,motionRatio:.38,low:1.11,high:.98,rebound:1.11,progressStart:.47},
+  settings:'手冊 §22 的 75–85 kg 級距，前 6.0、後 60 N/mm。靜態下沉 46 mm，載人 108 mm。',
+  feel:'重煞時前叉支撐較強，連續急轉需要預留換向時間。',
+  refs:[["規格與手冊","https://manualzz.com/doc/81264872/ktm-450-rally-replica-bike-2025-owner-manual"],["原廠技術介紹","https://press.ktm.com/news-the-2025-ktm-450-rally-replica-brings-major-updates-to-the-dunes?id=198290&l=international&menueid=3050"]],videos:[["原廠展示","https://www.youtube.com/watch?v=NJ6kTrETftI"],["車款對照","https://www.youtube.com/watch?v=xuVc8rtf-xI"]]
+ },
+ 'SE300':{
+  front:{rate:4.2,low:.97,high:.78,rebound:1.01},
+  rear:{rate:48,motionRatio:.386,low:.98,high:.82,rebound:1.05,progressStart:.52},
+  settings:'規格頁 75–85 kg 級距。前壓縮／回彈 12／12 格，後低速 14 格、高速 1.5 圈、回彈 13 格。前後簧率依規格頁，後簧與保養頁標示不同。',
+  feel:'長後輪行程吸收落差，深壓縮時漸進增加支撐。',
+  refs:[["規格與手冊","https://www.sherco.com/wp-content/uploads/OWNER_MANUAL_250-300_SE-2025.pdf#page=86"],["試騎報導","https://www.dirtrider.com/tests/sherco-300-se-factory-first-ride-review/"]],videos:[["林道試騎","https://www.youtube.com/watch?v=85sJ_HMu4ZE"],["車款對照","https://www.youtube.com/watch?v=ZBRkRguAWNQ"]]
  }
 };

@@ -29,10 +29,10 @@ const fs=require('fs'),{chromium}=require('playwright'),assert=require('node:ass
   assert.equal(await p.locator('#shelves .night .plinth').innerText(),'竹林溪床');
   await p.click('#close');
   await p.evaluate(()=>{
-   for(let i=0;i<16;i++)for(let r=0;r<4;r++)for(let w=0;w<4;w++)earn(i,r,w)
+   for(let i=0;i<19;i++)for(let r=0;r<4;r++)for(let w=0;w<4;w++)earn(i,r,w)
   });
   await p.reload();await p.click('#collect');
-  assert.equal(await count(),256);
+  assert.equal(await count(),304);
   for(const width of [1280,390,320]){
    await p.setViewportSize({width,height:760});
    await p.click('#shelfNext');
@@ -49,6 +49,6 @@ const fs=require('fs'),{chromium}=require('playwright'),assert=require('node:ass
   await p.evaluate(()=>earn(0,0,0));
   await p.click('#collect');assert.equal(await count(),1);
   assert.deepEqual(errors,[]);
-  console.log('256 combinations, preview, setup, storage, duplicates, disabled storage and mobile layout passed')
+  console.log('304 combinations, preview, setup, storage, duplicates, disabled storage and mobile layout passed')
  }finally{await browser.close()}
 })();

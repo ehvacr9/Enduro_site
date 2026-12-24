@@ -44,7 +44,7 @@ const fs=require('node:fs'),{chromium}=require('playwright'),assert=require('nod
    window.demoFinish=()=>{mode='done';check=plan.targets.length;showFinish()};
    window.globesOld=()=>globes.award({bike:0,route:2,weather:1});
    window.oldAward=()=>localStorage.setItem(rideKey({bike:0,route:0,weather:0}),String(1650000000000));
-   window.peek=()=>rideHistory.get(rideKey({bike:0,route:0,weather:0}));
+   window.peek=(bike=0,route=0,weather=0)=>rideHistory.get(rideKey({bike,route,weather}));
    thumbnails();choose(0);`);
   await ctx.route(/\/game\.js(?:\?.*)?$/,r=>r.fulfill({contentType:'text/javascript',body:script}));
   const game=async()=>{
@@ -87,6 +87,17 @@ const fs=require('node:fs'),{chromium}=require('playwright'),assert=require('nod
   assert.equal((await a.evaluate(()=>peek())).count,2);
   await a.click('#openPath');assert.equal(await a.innerText('#bestView .bestStats strong'),'12:33.35');
   await a.keyboard.press('Escape');await a.keyboard.press('Escape');
+  // 保留最早的紀錄，同步新車的最後一格到另一台裝置。
+  await b.keyboard.press('Escape');
+  for(const bike of [16,17,18])await a.evaluate(i=>demo(830+i,8,false,i,3,3),bike);
+  await a.click('#collect');await synced(a);
+  await a.waitForFunction(()=>peek(18,3,3)?.best?.time===84800);
+  await a.keyboard.press('Escape');
+  await b.reload();await b.click('#collect');await synced(b);
+  await b.waitForFunction(()=>peek(18,3,3)?.best?.time===84800);
+  assert.deepEqual(await b.evaluate(()=>[16,17,18].map(i=>peek(i,3,3).best.time)),[84600,84700,84800]);
+  assert.equal((await b.evaluate(()=>peek())).best.time,75335);
+  assert.equal(await b.innerText('.allGlobes strong'),'6');
   const other='a'.repeat(32);await send('player',{code:other,name:'另一位'});
   await a.click('#ranks');await a.click('#rankSync');await a.fill('#rankCode',other);await a.click('#restoreForm button');
   await a.waitForFunction(()=>document.querySelector('#rankName').value==='另一位');

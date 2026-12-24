@@ -150,5 +150,20 @@ const suspensionSpecs={
   refs:[
    ['GASGAS 標準版','https://www.gasgas.com/en-jp/models/enduro/2-stroke/ec-300-2025.html']
   ]
+ },
+ 'TE300':{
+  kind:'usd',tube:48,front:'WP XACT 封閉式卡匣前叉',rear:'WP XACT 連桿單槍',
+  frontBasis:'原廠規格',rearBasis:'原廠規格',
+  note:'後輪採下置連桿，與同排氣量 KTM EXC 的直連結構不同。',refs:[["規格與手冊","https://www.husqvarna-motorcycles.com/en-za/models/enduro/2-stroke/te-300-2025.html"],["跨年式齒比","https://www.cyclenews.com/2025/08/article/2026-husqvarna-te-150-te-250-te-300-fe-450-specs/"]]
+ },
+ 'RALLY':{
+  kind:'usd',tube:48,front:'WP XACT PRO 7548 Cone Valve 前叉',rear:'WP XACT PRO 7750 拉力單槍',
+  frontBasis:'原廠規格',rearBasis:'原廠規格',
+  note:'長軸距與較硬的彈簧支撐三油箱拉力車，後輪行程短於前叉。',refs:[["規格與手冊","https://manualzz.com/doc/81264872/ktm-450-rally-replica-bike-2025-owner-manual"],["原廠技術介紹","https://press.ktm.com/news-the-2025-ktm-450-rally-replica-brings-major-updates-to-the-dunes?id=198290&l=international&menueid=3050"]]
+ },
+ 'SE300':{
+  kind:'usd',tube:48,front:'KYB 封閉式卡匣倒叉',rear:'KYB 外掛氣瓶連桿單槍',
+  frontBasis:'原廠規格',rearBasis:'原廠規格',
+  note:'採 Factory 封閉式前叉，Racing 版則為開筒設定。',refs:[["規格與手冊","https://www.sherco.com/wp-content/uploads/OWNER_MANUAL_250-300_SE-2025.pdf#page=86"],["試騎報導","https://www.dirtrider.com/tests/sherco-300-se-factory-first-ride-review/"]]
  }
 };

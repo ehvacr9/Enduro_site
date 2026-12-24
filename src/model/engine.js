@@ -21,10 +21,10 @@ function railCasting(g,i,s,head,P,y,paint){
 function runningGear(frame,i,b,fork,rear){
  let g=group(frame),y=b.seat,p=rear.P,top=fork.center.clone(),mx=i===1||i===11,gs=i===5;
  g.name=b.code+' / chassis';
- const tint=[0xc4c9c9,0xc1c4c6,0x25282a,0x373c40,0xc4c8c7,0xaab1b5,0x23272a,0x202326,0x91979a,0x292d2c,0xb8bcc0,0xc9cccc,0xfa600b,0x23272c,0xb0b5b6,0xd20e1c][i],
- x0=[.127,.133,.12,.129,.114,.131,.101,.1,.121,.108,.104,.12,.15,.107,.133,.119][i];
+ const tint=[0xc4c9c9,0xc1c4c6,0x25282a,0x373c40,0xc4c8c7,0xaab1b5,0x23272a,0x202326,0x91979a,0x292d2c,0xb8bcc0,0xc9cccc,0xfa600b,0x23272c,0xb0b5b6,0xd20e1c,0x182849,0xff5c09,0x1d4bba][i],
+ x0=[.127,.133,.12,.129,.114,.131,.101,.1,.121,.108,.104,.12,.15,.107,.133,.119,.12,.132,.121][i];
  const head=[0,top.y-.113,top.z-.006];
- const base=[.288,.333,.327,.303,.26,.25,.265,.247,.306,.267,.255,.321,.214,.26,.301,.321][i];
+ const base=[.288,.333,.327,.303,.26,.25,.265,.247,.306,.267,.255,.321,.214,.26,.301,.321,.322,.306,.321][i];
  for(let s of [-1,1]){
   let x=x0*s,P=[x,p.y,p.z];
   if(i===12){
@@ -40,9 +40,9 @@ function runningGear(frame,i,b,fork,rear){
    axle(g,steel,x+.03*s,.732,.127,.012,.009,6)
   }else{
    const narrow=i===13||i===7||i===9||i===6||i===10,lead=i===1?.319:i===2?.302:narrow?.261:.29;
-   if(i>=13&&i<=15){
+   if(i>=13){
     // 分岔的搖籃管繞開排氣口，兩側在汽缸上緣才向車頭合攏。
-    const dt=i===13,ec=i===15,low=dt?.128:ec?.176:.19,rail=dt?.068:ec?.09:.116;
+    const dt=i===13,ec=i===15||i===16||i===18,low=dt?.128:ec?.176:.19,rail=dt?.068:ec?.09:.116;
     const join=[s*(dt?.078:.11),dt?.641:ec?.706:.759,dt?-.196:ec?-.228:-.236];
     bendPipe(g,tint,[P,[x*.8,base+.014,.068],[rail*s,base,-low*.65],[rail*s,base+.036,-low],[rail*s,dt?.493:.531,-low],join],dt?.014:.017,24);
     rod(g,tint,join,head,dt?.018:.022,.027);
@@ -134,18 +134,21 @@ const cylinderSpec=[
  [.47,.262,.161,.187,.112,0x37393e,0x272a2e,0],
  [.448,.191,.208,.14,.08,0x2e3033,0x25272a,9],
  [.505,.276,.199,.206,.122,0xbabdb8,0xa7a9ab,14],
- [.494,.231,.149,.159,.098,0x898c88,0x242628,0]
+ [.494,.231,.149,.159,.098,0x898c88,0x242628,0],
+ [.495,.231,.15,.159,.098,0x93908a,0x282929,0],
+ [.487,.258,.238,.183,.102,0x7b7a75,0x575656,0],
+ [.492,.226,.147,.159,.097,0x999992,0x23272c,0]
 ];
 // 讓汽缸端的法蘭與排氣管使用相同的安裝點，單位為公尺。
 const headPorts={
  13:[[.015,.577,-.179]],
  14:[[-.056,.695,-.258],[.087,.695,-.258]],
- 15:[[-.018,.641,-.204]]
+ 15:[[-.018,.641,-.204]],16:[[-.018,.641,-.204]],18:[[.036,.62,-.213]]
 };
 function powerplant(frame,i,b){
  let g=group(frame);g.name=b.code+' / power unit';
  if(i===5){boxerUnit(g);bake(g);return}
- let [y,h,a,d,r,cast,cover,fins]=cylinderSpec[i],two=[2,11,13,15].includes(i),adv=i===12,
+ let [y,h,a,d,r,cast,cover,fins]=cylinderSpec[i],two=!!b.oil,adv=i===12,
  cy=y-.046,z=i===1?-.048:two?-.079:-.102,x=d*.71;
  const barrel=group(g,0,y,z);barrel.rotation.x=-a;
  const stack=(c,u,v,r,R=r,n=12)=>rod(barrel,c,[0,u,0],[0,v,0],r,R,n);
@@ -238,7 +241,11 @@ function powerplant(frame,i,b){
    rod(g,0x363b40,[-.096,.632,.068],[-.096,.658,-.036],.028,.031,12);
    rod(g,steel,[-.096,.642,.025],[-.096,.644,.017],.032)
   }
-  const t=i===2||i===15?.075:.064;
+  const t=i===2||i>=15?.075:.064;
+  if(i===18){
+   box(g,0xa1a095,0,y+.042,t,.088,.033,.074);
+   for(let s of [-1,1])bendPipe(g,0xb49365,[[s*.041,y+.067,t],[s*.063,y+.052,t+.016],[s*.071,y-.093,t+.046]],.003)
+  }
   rod(g,0x787874,[0,y+.054,t],[0,y+.133,t],.046,.037);
   rod(g,0x4f5251,[0,y+.128,t],[0,y+.14,t],.041);
   axle(g,steel,.051,y+.089,t,.022,.029,8);

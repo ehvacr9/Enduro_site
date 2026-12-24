@@ -10,6 +10,11 @@ async function call(path,body,status=200){
 }
 assert.equal((await send('start',group,'https://untrusted.invalid')).status,403);
 await call('start',{...group,route:4},400);
+for(const bike of [16,17,18]){
+ const {ticket}=await call('start',{...group,bike});
+ await call('cancel',{ticket})
+}
+await call('start',{...group,bike:19},400);
 await call('start',{...group,rain:10},400);
 await call('player',{code:alice,name:'<img>'},400);
 await call('player',{code:alice,name:'騎士Ａ'});
@@ -58,7 +63,7 @@ const [cell,legacy]=(await book(device,[[0,270,2]])).entries;
 assert.deepEqual(cell,{slot:0,first:120,total:4,own:3,best:null});
 assert.equal(legacy.total,0);
 assert.equal((await book(device,[],bob)).entries.length,0);
-await call('collection',{code:alice,device,entries:[[256,1,1]]},400);
+await call('collection',{code:alice,device,entries:[[304,1,1]]},400);
 const upload=time=>{
  const bytes=Buffer.alloc(20*9000);bytes[10]=16;bytes.writeUInt32LE(time,bytes.length-16);
  return {code:alice,slot:0,best:{time,date:777,rain:0,metres:4855,peak:49,falls:2,rescues:3,
@@ -75,4 +80,10 @@ const restored=await call('journey',{code:alice,slot:0});
 assert.equal(restored.path,two.path);assert.equal(restored.best.time,two.best.time);
 assert.deepEqual((await book(second,[])).entries[0].best,restored.best);
 assert.deepEqual((await call(query+'&name=光華')).rows,rows);
+const all=Array.from({length:304},(_,slot)=>[slot,777,1]);
+assert.equal((await book(device,all)).entries.length,304);
+assert.equal((await book(second,[])).entries.at(-1).slot,303);
+const extra={...two,slot:18*16};
+assert.equal((await call('record',extra)).accepted,true);
+assert.equal((await call('journey',{code:alice,slot:288})).path,two.path);
 console.log('Passed private library, replay-safe counters, legacy awards, faster-only trace and player isolation');

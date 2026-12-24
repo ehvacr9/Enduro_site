@@ -288,6 +288,9 @@ function rideSample(alpha=1){
 const riderSight={
  DT125:{down:.402,fov:77,scan:.028,pitch:.66,bank:.31,settle:21,forward:.031,studio:.774},
  XR650L:{down:.39,fov:78.8,scan:.033,pitch:.59,bank:.241,settle:18,forward:.028,studio:.762},
+ TE300:{down:.405,fov:78,scan:.034,pitch:.65,bank:.306,settle:22,forward:.041,studio:.814},
+ RALLY:{down:.378,fov:79,scan:.029,pitch:.56,bank:.255,settle:19,forward:.035,studio:.79},
+ SE300:{down:.416,fov:78.5,scan:.032,pitch:.64,bank:.31,settle:22,forward:.04,studio:.81},
  EC300:{down:.412,fov:78.5,scan:.032,pitch:.63,bank:.308,settle:22,forward:.042,studio:.81}
 };
 function view(h,p=rideSample()){

@@ -1,16 +1,16 @@
 // 騎乘讀數直接取自固定步長的動力系統，HUD 和車上儀表使用同一筆資料。
 function dialSample(){
  const km=round((p.v+p.walk.speed)*3.6);
- return {km,gear:p.neutral?'N':p.gear,rpm:round(p.rpm),distance:trip.metres,seconds:plan.free?null:elapsed,light:beamOn,night:!!wx.night,cut:p.shift>0}
+ return {km,bearing:selected===17?round((p.heading*180/PI%360+360)%360)%360:null,gear:p.neutral?'N':p.gear,rpm:round(p.rpm),distance:trip.metres,seconds:plan.free?null:elapsed,light:beamOn,night:!!wx.night,cut:p.shift>0}
 }
 function dialFace(d,data){
  const {i,ctx:g,tex}=d,{km,gear,rpm,distance,seconds,light,night,cut}=data;
  const odo=(i===15?(floor(distance*.01)%10000)/10:distance*.001).toFixed(1),clock=seconds===null?'--:--':pad(floor(seconds/60)%100)+':'+pad(floor(seconds)%60);
- const key=[km,gear,rpm,odo,clock,light,night,cut,data.signal,data.stand,i===14?floor(distance/160.9344):0].join('/');
+ const key=[km,gear,rpm,data.bearing,odo,clock,light,night,cut,data.signal,data.stand,i===14?floor(distance/160.9344):0].join('/');
  if(key===d.last)return;
  d.last=key;
  const ratio=clamp(rpm/bikes[i].rev),pink='#ff492d',ice='#f1f8f5',ink='#10181a',charcoal='#202428',
- lcd=night?([2,3,6,15].includes(i)?'#ffaf54':'#b0e1e0'):['#d6dfbf',0,'#c3ccad','#f2cf88','#c1d0c9',0,'#efd39b',0,0,'#ccdbad',0,0,0,0,0,'#cfd8ba'][i],
+ lcd=night?([2,3,6,15].includes(i)?'#ffaf54':'#b0e1e0'):['#d6dfbf',0,'#c3ccad','#f2cf88','#c1d0c9',0,'#efd39b',0,0,'#ccdbad',0,0,0,0,0,'#cfd8ba','#d6dfc4','#dfebe9','#c5d4c6'][i],
  hi=gear==='N'?'#76ff97':cut?pink:ice;
  const fill=(color,x,y,w,h)=>{g.fillStyle=color;g.fillRect(x,y,w,h)};
  function text(t,x,y,sz,color=ink,align='center',w=680,font='Arial',weight=800){
@@ -109,7 +109,7 @@ function dialFace(d,data){
   digits(km,361,215,139,ice);text('km/h',447,273,40,ice);
   fill('#2a3e50',530,137,160,191);text(gear,610,230,153,hi);
   text(rpm+' RPM',289,323,45,accent,'center',310,'Consolas')
- }else if(i===13||i===14||i===15){
+ }else if(i>=13){
   const dt=i===13,xr=i===14;
   const lit=night?'#ffda8c':'#f3f1de',orange=night?'#ff8936':'#ffb236',off='#313738';
   function pointer(x,y,r,a,col){
@@ -182,6 +182,17 @@ function dialFace(d,data){
    const beam=light?'#112c37':'#aab1b4';
    g.strokeStyle=beam;g.lineWidth=3;g.beginPath();g.arc(490,91,15,-PI/2,PI/2);g.closePath();g.stroke();
    for(let n=-1;n<=1;n++)line(beam,467,91+n*8,485,91+n*8,3);
+  }else if(i===17){
+   // 拉力儀表以車頭方向讀取與 MAP 相同的方位角。
+   fill('#151e2d',0,0,720,360);
+   fill(night?'#d87a37':'#eff4ed',86,75,548,192);
+   fill('#ff6414',86,75,548,9);
+   digits(km,351,163,122);text('km/h',281,242,30);
+   line('#626c72',388,103,388,247,4);
+   text(data.bearing==null?'---°':String(data.bearing).padStart(3,'0')+'°',512,139,70,ink);
+   text('TRIP   '+odo,511,218,37,ink,'center',204,'Consolas');
+   indicator(121,116,33);
+   for(let n=0;n<3;n++)circle([light,cut,gear==='N'][n]?['#66c1ff','#ff7141','#67ed91'][n]:'#49596b',310+50*n,56,9)
   }else{
    fill('#222426',0,0,720,360);
    fill('#626765',99,55,520,236);fill(lcd,108,64,502,218);
@@ -285,7 +296,10 @@ const barLayout=[
  [439,139,155,0x34383a,'ktm',359,0x22262b,202,181,145,630,486],
  [397,128,134,0x181a1c,'dtMirror',298,0,232,123,57,628,444],
  [414,136,137,0x1d2025,'xrMirror',307,0xf3f3ee,187,121,61,649,465],
- [408,116,119,0xbcbfc1,'',0,0,122,139,56,649,456]
+ [408,116,119,0xbcbfc1,'',0,0,122,139,56,649,456],
+ [410,115,118,0x323539,'',0,0xf6f6f1,124,140,56,649,458],
+ [413,118,124,0x27282a,'',0,0xff5c09,201,153,58,662,459],
+ [410,116,117,0xa8adaf,'',0,0x1d4acc,121,138,57,647,457]
 ];
 function blockProfile(p,pts,z,thick,c,bv=.002){
  const sh=new T.Shape(pts.map(([x,y])=>new T.Vector2(x,y)));
@@ -303,9 +317,10 @@ function panelPatch(p,outline,z,matl,w,h,offsetX=0,offsetY=0){
 }
 // 三車以錶座中心為原點。每個錶框依自己的形狀裁切同一張動態錶面，保留錶殼間的空隙。
 function trailCluster(m,i,d){
- const dt=i===13,xr=i===14,ec=i===15,rec=barLayout[i],p=m.barSet,w=rec[7]*.001,h=w*.5;
+ const dt=i===13,xr=i===14,ec=i>=15,rec=barLayout[i],p=i===17?m.optics.shell:m.barSet,w=rec[7]*.001,h=w*.5;
  const deck=d.deck=group(p,0,rec[8]*.001,-rec[9]*.001);
- deck.name=bikes[i].code+' / meter carrier';deck.rotation.x=dt?-.72:xr?-.747:-.816;
+ if(i===17)deck.position.set(0,.143,.131);
+ deck.name=bikes[i].code+' / meter carrier';deck.rotation.x=i===17?-.69:dt?-.72:xr?-.747:-.816;
  const front=d.face=group(deck);
  const cn=canvas(720,360),tex=texture(cn);
  tex.generateMipmaps=false;tex.minFilter=T.LinearFilter;
@@ -351,7 +366,7 @@ function trailCluster(m,i,d){
  }else{
   pod([[52,56],[80,39],[643,39],[668,57],[689,134],[674,277],[647,303],[70,303],[48,284],[30,133]],360,170,0x3b4043,.03);
   for(let side of [-1,1]){
-   const x=side*.055;
+   const x=i===17?side*.087:side*.055;
    rod(deck,0x202329,[x,0,-.016],[x,0,.003],.006,.005,12);
    rod(deck,0x464b4d,[x,0,.003],[x,0,.004],.0045,.004,12);
    box(deck,steel,x,0,.0046,.004,.0009,.0005);
@@ -359,10 +374,11 @@ function trailCluster(m,i,d){
   }
  }
  // 燈罩的折邊、後壁和儀表架。保留向下看時露出的叉頂。
+ if(i!==17){
  const lip=dt?.127:xr?.136:.115,top=rec[8]*.001+(dt?.033:xr?.025:.019),z=-rec[9]*.001-(ec?.067:.061);
  const hood=group(p,0,top,z);
  for(let s of [-1,1]){
-  const c=ec?0xcd1023:0xe9eae9;
+  const c=ec?bikes[i].paint[0]:0xe9eae9;
   rod(p,0x282d30,[s*.046,.034,.009],[s*.05,rec[8]*.001-.041,-rec[9]*.001-.026],.008);
   bendPipe(p,0x26282a,[[s*.04,.02,-.033],[s*.058,.051,-.082],[s*(w*.39),rec[8]*.001,-rec[9]*.001-.035]],.008,10);
   rod(hood,c,[s*lip,-.042,.019],[s*(lip-.026),.003,0],.005,.004,10);
@@ -395,10 +411,12 @@ function trailCluster(m,i,d){
   if(j){const a=j*2;tri.push(a-2,a-1,a,a,a-1,a+1)}
  }
  const geo=geoData(positions,null,null,true);geo.setIndex(tri);geo.computeVertexNormals();
- mesh(hood,geo,new T.MeshPhongMaterial({color:ec?0xcd1427:0xe8e9e8,side:T.DoubleSide}));
+ mesh(hood,geo,new T.MeshPhongMaterial({color:ec?bikes[i].paint[0]:0xe8e9e8,side:T.DoubleSide}));
  bake(hood);
+ }
  // 補充資訊獨立於原廠錶面，沒有轉速錶的車種也可在遊戲內讀取即時檔位與引擎轉速。
  const overlay=group(p,0,ec?.113:dt?.084:.089,ec?-.019:dt?.121:.129);
+ if(i===17)overlay.position.set(0,.09,.149);
  overlay.name='Ride telemetry';overlay.rotation.x=ec?-.803:-.99;
  const aw=dt?.085:xr?.097:.087,ah=aw*.209;
  blockProfile(overlay,chamfer(aw+.006,ah+.005,.003),-.008,.008,0x181d20,.0014);
@@ -411,7 +429,7 @@ function trailCluster(m,i,d){
  dialFace(d,{km:0,gear:'N',rpm:0,seconds:0,distance:0,light:false,night:false,cut:false})
 }
 function mountGauge(m,i,d){
- if(i===13||i===14||i===15)return trailCluster(m,i,d);
+ if(i>=13)return trailCluster(m,i,d);
  const [, , , , , , ,width,height,offset]=barLayout[i],w=width*.001,h=w*([7,8,10].includes(i)?.501:i===5||i===12?.54:i===2||i===15?.435:.485),fixed=i===5||i===12;
  const mount=fixed?m.frame:m.barSet;
  const deck=group(mount,0,height*.001+(fixed?m.steer.position.y:0),-offset*.001+(fixed?m.steer.position.z:0));
@@ -690,7 +708,7 @@ function leftSwitches(d,unit,grip,spec){
 function makeCockpit(m,i){
  const p=m.barSet,rec=barLayout[i],[width,height,pull,color,style,mh,tint]=rec;
  const X=width*.001,Y=height*.001,Z=pull*.001,mid=Y-(i===1||i===11?.031:.048),stem=Z-(i===13||i===14?.042:.067);
- const mx=i===1||i===11,ex=i===2||i===15,gs=i===5,adv=i===12,brace=[0,3,4,6,8,10,13,14].includes(i);
+ const mx=i===1||i===11,ex=i===2||i>=15,gs=i===5,adv=i===12,brace=[0,3,4,6,8,10,13,14].includes(i);
  const d=m.instruments={i,mirrors:[],grips:[],levers:[],last:'',brake:0,clutch:0};
  p.name=bikes[i].code+' / controls';
  mountGauge(m,i,d);
@@ -769,7 +787,7 @@ function makeCockpit(m,i){
   if(s<0&&ex){
    axle(unit,0x92989a,0,.019,.031,.009,.022,10);
    box(unit,0x20252a,.015,.012,.026,.015,.029,.013)
-  }else if(i===15){
+  }else if(i>=15){
    box(unit,0xa6101a,0,.013,.031,.023,.023,.009);
    box(unit,0x33865a,0,-.013,.031,.023,.021,.009);
    label(unit,'×','#fff',0,.013,.036,.011,.013,0);
@@ -835,8 +853,8 @@ function makeCockpit(m,i){
   const pw=ex?.169:i===11?.131:.143;
   blockProfile(pad,chamfer(pw,.075,.013),-.035,.047,0x1b1d20,.004);
   blockProfile(pad,chamfer(pw-.012,.061,.009),.013,.004,i===15?0xcd0d25:ex?0x242426:0x243478,.002);
-  label(pad,i===15?'GASGAS':ex?'KTM':'YAMAHA',i===15?'#fff':ex?'#ff6819':'#fff',0,0,.021,pw*.74,ex?.032:.022,0);
-  for(let s of [-1,1])box(pad,i===15?0xffffff:ex?0xe25311:0x7bbcff,s*(pw*.416),0,.021,.002,.044,.002);
+  label(pad,i>=15?bikes[i].make.toUpperCase():ex?'KTM':'YAMAHA',i===16||i===18?'#e5f92a':i===15?'#fff':ex?'#ff6819':'#fff',0,0,.021,pw*.74,ex?.032:.022,0);
+  for(let s of [-1,1])box(pad,i>=15?bikes[i].paint[0]:ex?0xe25311:0x7bbcff,s*(pw*.416),0,.021,.002,.044,.002);
   bake(pad)
  }else{
   const pKey=group(p,i===7?0:i===6||i===0?.051:-.026,.07,.018);pKey.rotation.x=-.51;

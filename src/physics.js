@@ -302,7 +302,7 @@ function resolveTires(h,go,brake,v,mat,soil,soft,loose){
  const slope=sin(p.roadPitch),normal=cos(p.roadPitch);
  p.rearShare=rearShare();
  const bite=clamp(1-(p.rearShare-.52)*.67,.68,1.14);
- const offroad=loose&&(selected===2||selected===9||selected===15);
+ const offroad=loose&&(selected===2||selected===9||selected===15||selected===16||selected===18);
  const rubber=b.grip*p.rootGrip*soil.traction;
  const grip=clamp(rubber*(soft&&selected===5?.46:mat[1])*(1-.21*p.lift),.12,1.22);
  const full=driveAccel(p.gear-1,p.rpm);

@@ -1,6 +1,6 @@
-# 16 款車的升檔聲浪與車庫配備
+# 19 款車的升檔聲浪與車庫配備
 
-車庫有 8 款五速車、8 款六速車。按「聽聲浪」從補油開始，接著入一檔、逐檔加速、最高檔收油，最後回到怠速。在「規格與曲線」按單一檔位，可以從該次換檔前開始聽。
+車庫有 8 款五速車、11 款六速車。按「聽聲浪」從補油開始，接著入一檔、逐檔加速、最高檔收油，最後回到怠速。在「規格與曲線」按單一檔位，可以從該次換檔前開始聽。
 
 ## 逐檔齒比與升檔落點
 
@@ -24,6 +24,11 @@
 | DT125 | 3.182 / 1.933 / 1.368 / 1.091 / 0.957 / 0.840 | 五升六 | 7380 → 6481 | [氣冷版手冊](https://www.scribd.com/document/423007930/DT-125-175-pdf) · [國際車型](https://global.yamaha-motor.com/business/omdo/products/dt/) |
 | XR650L | 2.666 / 1.647 / 1.250 / 1.000 / 0.840 | 四升五 | 6450 → 5418 | [同代美規手冊](https://cdn.powersports.honda.com/documentum/MWOM/ml.remawmom.2022_xr650l_owner_s_manual.pdf#page=103) · [2025 規格](https://powersports.honda.com/motorcycle/dual-sport/xr650l/2025/xr650l) |
 | EC 300 | 2.538 / 1.875 / 1.444 / 1.182 / 1.000 / 0.846 | 五升六 | 8280 → 7006 | [2025 合冊](https://manualzz.com/doc/81301004/gasgas-ec-250-2025-owner-s-manual) · [EC 300 規格](https://www.gasgas.com/en-jp/models/enduro/2-stroke/ec-300-2025.html) |
+| Husqvarna TE 300 | 2.538 / 1.875 / 1.444 / 1.182 / 1.000 / 0.846 | 五升六 | 8410 → 7116 | [同代齒比](https://www.cyclenews.com/2025/08/article/2026-husqvarna-te-150-te-250-te-300-fe-450-specs/) |
+| KTM 450 Rally | 2.000 / 1.667 / 1.400 / 1.182 / 1.000 / 0.852 | 五升六 | 9680 → 8246 | [2025 手冊 §22](https://manualzz.com/doc/81264872/ktm-450-rally-replica-bike-2025-owner-manual) |
+| Sherco 300 SE Factory | 2.286 / 1.625 / 1.421 / 1.143 / 0.957 / 0.840 | 五升六 | 8140 → 7148 | [2025 手冊](https://www.sherco.com/wp-content/uploads/OWNER_MANUAL_250-300_SE-2025.pdf#page=86)、[早期 SE 齒輪零件表](https://www.sherco.com/wp-content/uploads/SPARE-PARTS_END_SM_250-300_SE-R_FACTORY_2020.pdf#page=27) |
+
+[三款 2025 年式的版本選擇與估值](enduro-2025.md)列出每台車的齒數來源。
 
 在相同輪速下，升檔後目標轉速為「升檔前轉速 × 新檔齒比 ÷ 原檔齒比」。例如 YZ125 五升六保留約 89.7% 轉速，XR650L 四升五保留 84%。引擎聲取自車款的合成器，並隨轉速與負載改變。表中使用遊戲設定的升檔點，實際合成會平滑接合，斷油長度及每一檔加速時間都是模擬。這些轉速並非原廠建議的換檔時機。
 
@@ -60,6 +65,9 @@
 | DT125 | 氣冷版舊手冊列 6 V、頭燈 35/35 W、煞車燈與尾燈 17/5.3 W，每分鐘閃爍 75–95 次。[資料](https://www.scribd.com/document/423007930/DT-125-175-pdf) | 舊手冊列 NIKKO MF-6。未證實與後期 3TT9 的 18G-83371-10 相同。 | 電裝整理後 431 Hz |
 | XR650L | 同代美規手冊列頭燈 60/55 W、煞車燈與尾燈 27/8 W、後方向燈每顆 23 W。[資料](https://cdn.powersports.honda.com/documentum/MWOM/ml.remawmom.2022_xr650l_owner_s_manual.pdf#page=105) | 美規適用料號 38110-KL3-673。 | 影片估計 427 Hz |
 | EC 300 | 2025 原廠介紹列 LED 頭燈，方向燈採歐規道路配置。[資料](https://manualzz.com/doc/81301004/gasgas-ec-250-2025-owner-s-manual) | 歐規線束列 79711060033，與 300 EXC 共用總成。 | 預設 2018 EXC B 參照 465 Hz，可選 A 425 Hz 或 S70 |
+| Husqvarna TE 300 | TE 300 LED 頭燈，搭配歐規道路方向燈。[資料](https://www.husqvarna-motorcycles.com/en-za/models/enduro/2-stroke/te-300-2025.html) | 遊戲以 EXC 的短鳴作同類車參照，未確認本車原廠頻譜。 |
+| KTM 450 Rally | 固定式拉力頭罩、LED 燈組與手冊所示的方向燈。[資料](https://press.ktm.com/news-the-2025-ktm-450-rally-replica-brings-major-updates-to-the-dunes?id=198290&l=international&menueid=3050) | 遊戲以 EXC 的短鳴作同類車參照，未確認本車原廠頻譜。 |
+| Sherco 300 SE Factory | Factory 手冊列 LED 頭尾燈與 R10W 方向燈。[資料](https://www.sherco.com/wp-content/uploads/OWNER_MANUAL_250-300_SE-2025.pdf#page=86) | 遊戲以 EXC 的短鳴作同類車參照，未確認本車原廠頻譜。 |
 
 預設優先參照原車試鳴。表中若列出其他車款，表示遊戲借用該車音色，未確認共用零件。XR400R、VR150H 及兩款 YZ 可選 S70、Daytona 96227（457 Hz）與 PIAA MHO-1／MHO-2（419／519 Hz）。[影片與判讀限制](horns.md)記錄各組音色來源。兩款歐規耐力車共用 2018 EXC 參照音。零件圖只能確認總成或適用性。車主可能更換喇叭、調整螺絲或更動線束，無法從料號、電壓或車款直接求得基頻。S70 表示遊戲音色，並不代表實車安裝或供電相容性。
 
@@ -91,5 +99,8 @@
 | DT125 | 200 / 155 | 2.94 / 35.79 → 57.27 | 手冊轉載有小數點辨識問題。依前 0.30、後 3.65 → 5.84 kgf/mm 換算，均列為推定。[DT 維修手冊](https://www.scribd.com/document/423007930/DT-125-175-pdf) |
 | XR650L | 295 / 279 | 4.31 / 102.97 | 零件商列前 0.44、後 10.5 kgf/mm。同代 Honda 手冊列前壓縮約 2 格，後回彈約 13–17 格。[原車彈簧](https://procycle.us/model/honda/xr650l/suspension) |
 | EC 300 | 300 / 300 | 4.6 / 45 | 2025 手冊 75–85 kg 級距。後輪靜態下沉 40 mm，載人 110 mm。前壓縮與回彈各 15 格。後低速 15 格、高速 2 圈、回彈 15 格。[2025 手冊](https://manualzz.com/doc/81301004/gasgas-ec-250-2025-owner-s-manual) |
+| Husqvarna TE 300 | 300 / 300 | 估計支撐 | 2025 標準版前後 300 mm，未核實這版原廠彈簧，採同級連桿車的相對支撐。[來源](https://www.husqvarna-motorcycles.com/en-za/models/enduro/2-stroke/te-300-2025.html) |
+| KTM 450 Rally | 310 / 300 | 6.0 / 60 | 手冊 §22 的 75–85 kg 級距，前 6.0、後 60 N/mm。靜態下沉 46 mm，載人 108 mm。[來源](https://manualzz.com/doc/81264872/ktm-450-rally-replica-bike-2025-owner-manual) |
+| Sherco 300 SE Factory | 300 / 330 | 4.2 / 48 | 規格頁 75–85 kg 級距。前壓縮／回彈 12／12 格，後低速 14 格、高速 1.5 圈、回彈 13 格。前後簧率依規格頁，後簧與保養頁標示不同。[來源](https://www.sherco.com/wp-content/uploads/OWNER_MANUAL_250-300_SE-2025.pdf#page=86) |
 
 前後避震結構與市場差異見[硬體對照](suspension.md)。簧率、阻尼格數、試騎片段和模型反應見[簧率與阻尼](damping.md)。手冊下沉量供比較，車庫的緩壓與快壓採相同負載腳本，從下沉後的位置起算。格數無法直接換算為阻尼力曲線。

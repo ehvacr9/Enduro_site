@@ -8,7 +8,7 @@ function soundLinks(s){
  const v=voiceFor(s),labels=v.labels;
  const link=(url,title)=>'<a target="_blank" rel="noopener noreferrer" href="'+url.replaceAll('&','&amp;')+'">'+title+' ↗</a>';
  const video=(id,label)=>link('https://www.youtube.com/watch?v='+id,label);
- return video(v.film,labels[0])+(v.second?video(v.second,labels[1]):'')+(v.manual?link(v.manual,'怠速資料'):'')
+ return video(v.film,labels[0])+(v.second?video(v.second,labels[1]):'')+(v.manual?link(v.manual,s.code==='TE300'?'原廠車型資料':'怠速資料'):'')
 }
 
 
@@ -547,7 +547,7 @@ function voicePanel(s){
  (v.ignition.crank?'<div class="startCompare"><span>電發試聽</span><button id="coldStart">'+icon('play')+'冷車</button><button id="warmStart">'+icon('play')+'熱車</button></div>':'')+
  '<div class="listenBar">'+d.names.map((n,i)=>'<button id="listen'+i+'" title="從'+n+'開始試聽">'+n+'</button>').join('')+'</div>'+
  '<div class="soundData">'+landings+'<span>斷油 '+s.cut+' ms</span></div>'+
- '<p>'+(['DT125','XR650L','EC300'].includes(s.code)?'怠速 '+v.labels[2]+' rpm。<br>':'')+v.labels[3]+'</p><div class="testLinks">'+soundLinks(s)+'</div>'+hornControls(s.code)+'</section>'
+ '<p>'+(['DT125','XR650L','EC300','TE300','RALLY','SE300'].includes(s.code)?'怠速 '+v.labels[2]+' rpm。<br>':'')+v.labels[3]+'</p><div class="testLinks">'+soundLinks(s)+'</div>'+hornControls(s.code)+'</section>'
 }
 function wireVoicePanel(){
  refreshDemo();

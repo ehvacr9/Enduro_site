@@ -70,7 +70,7 @@ source.push(`
    }
   }
  }
- console.log('34 sections, 16 bikes, dry/rain/mud. Midpoint pace', (course.len*3.6/seconds).toFixed(2),'km/h');
+ console.log('34 sections,',bikes.length,'bikes, dry/rain/mud. Midpoint pace', (course.len*3.6/seconds).toFixed(2),'km/h');
  assert.ok(course.len*3.6/seconds>12&&course.len*3.6/seconds<15);
  assert.equal(sectionAt(span(1,.5)),branchSoil.bambooFace);
  assert.equal(sectionAt(span(2,.6)),branchSoil.creek);
@@ -259,8 +259,8 @@ source.push(`
   assert.ok(p.v>0&&p.clutch===0);delete keys.ArrowUp;
   assert.equal(accelerate(i,launchS,5).gear,1)
  }
- console.log('Passed manual gearbox, clutch, overrev guard and assisted starts on 16 bikes');
- console.log('Passed 16 manual gearboxes, neutral, restart, three lift methods, rear slip and weight transfer');
+ console.log('Passed manual gearbox, clutch, overrev guard and assisted starts on',bikes.length,'bikes');
+ console.log('Passed',bikes.length,'manual gearboxes, neutral, restart, three lift methods, rear slip and weight transfer');
  for(const i of bikes.keys()){
   for(let g=0;g<=bikes[i].count;g++){
    clearKeys();setup(i,launchS);
@@ -286,7 +286,7 @@ source.push(`
   }
  }
  clearKeys();
- console.log('Passed clutch braking to rest and foot reverse in every gear on 16 bikes');
+ console.log('Passed clutch braking to rest and foot reverse in every gear on',bikes.length,'bikes');
  function tree(speed){
   setup(0,narrow);p.heading=0;p.v=speed;p.vz=-speed;
   forestGrid.clear();

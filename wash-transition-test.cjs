@@ -106,7 +106,7 @@ function inspectPassage(){
   await page.click('#wash');await page.waitForSelector('#washConfirm:enabled');
   await page.click('#washExit');await page.waitForSelector('#start');
   const profiles=new Set();
-  for(let i=0;i<16;i++){
+  for(let i=0;i<19;i++){
    const {events}=await page.evaluate(i=>testPassage(i),i);
    const kick=[8,11,13].includes(i);
    const expected=['down','switch','park','up'];
@@ -133,6 +133,6 @@ function inspectPassage(){
   assert.equal(new Set(views.map(w=>w.asphalt)).size,6);
   assert.deepEqual(views.at(-1),views[0]);
   assert.deepEqual(errors,[]);
-  console.log('Verified 6 weather settings, opening and closing sounds, shutter clearances, 16 switch sequences, 13 electric starters, 3 kickstarts and early returns')
+  console.log('Verified 6 weather settings, opening and closing sounds, shutter clearances, 19 switch sequences, 16 electric starters, 3 kickstarts and early returns')
  }finally{await browser.close()}
 })().catch(e=>{console.error(e);process.exitCode=1});

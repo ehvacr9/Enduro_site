@@ -105,7 +105,8 @@ function thumbnails(){
  list.style.setProperty('--bike-count',bikes.length);
  bikes.forEach((spec,i)=>{
   const el=document.createElement('button');el.className='choice';
-  el.innerHTML='<img draggable="false" alt="" decoding="async" src="previews/'+i+'.webp"><small>'+spec.make.toUpperCase()+'</small><b>'+(i===12?'390 ADV':spec.name)+'</b>';
+  el.innerHTML='<img draggable="false" alt="" decoding="async" src="previews/'+i+'.webp"><small>'+spec.make.toUpperCase()+'</small><b>'+(i===12?'390 ADV':i===18?'300 SE':spec.name)+'</b>';
+  if(i>=16)el.title=spec.make+' '+spec.edition;
   if(i===12)el.title='KTM 390 Adventure SW · 2024';
   el.onclick=()=>choose(i);list.append(el)
  });
@@ -163,7 +164,7 @@ function choose(i){
  for(let [j,btn]of Array.from($('list').children).entries()){btn.classList.toggle('selected',j===selected);btn.setAttribute('aria-pressed',selected===j)}
  $('category').textContent=b.tag;$('counter').innerHTML=pad(selected+1)+' <span style="opacity:.48">/ '+bikes.length+'</span>';
  $('maker').innerHTML=b.make.toUpperCase()+'<span id="paint">'+b.paint.map(c=>'<i style="background:#'+C(c).getHexString()+'"></i>').join('')+'</span>';
- $('model').classList.toggle('long',b.name.length>9);$('model').classList.toggle('adv',selected===12);
+ $('model').classList.toggle('long',b.name.length>9);$('model').classList.toggle('adv',selected===12||selected===18);
  motorLabel()
  const rack=$('list'),card=rack.children[selected];
  rack.scrollLeft+=card.getBoundingClientRect().left-rack.getBoundingClientRect().left-(rack.clientWidth-card.offsetWidth)/2;

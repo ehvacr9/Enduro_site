@@ -17,7 +17,7 @@ function shiftLanding(spec,to,rpm=spec.shiftAt){
 }
 const riderMass=75,trailScale=.575;
 function transmission(a,finalDrive=a.finalDrive){
- // 16 台車均使用分段齒比。BMW 的變速箱另有輸入與輸出齒輪。
+ // 所有車款均使用分段齒比。BMW 的變速箱另有輸入與輸出齒輪。
  const wheelSpeed=a.rev*TAU/60*a.back;
  const ratios=a.gearSet.map(g=>a.primary*(a.inputRatio??1)*g*(a.outputRatio??1)*finalDrive);
  const gears=ratios.map(n=>wheelSpeed/n),count=ratios.length;

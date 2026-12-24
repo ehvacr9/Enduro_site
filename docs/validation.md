@@ -1,4 +1,4 @@
-# 16 款車的排氣與聲音核對
+# 19 款車的排氣與聲音核對
 
 [操作指南](guide.md) · [排氣量與潤滑規格](exhaust.md) · [齒比與換檔](fleet.md) · [喇叭原件及頻譜](horns.md) · [方向燈開關](signals.md)
 
@@ -127,6 +127,9 @@
 | Yamaha DT125 | 電門＋腳發 | 145 | [氣冷版規格](https://www.japanmotors.com/yamaha/media/brochures/DT125%20brochure.pdf#page=3)與下表腳發片。遊戲保留電門聲，跟著一次踩發。[1983 LC](https://www.youtube.com/watch?v=ZilykcMAIOQ)為不同版本，未用來校準音色。 |
 | Honda XR650L | 按鈕＋電發 | 130 | [起動馬達拆解](https://www.youtube.com/watch?v=cQ_-LRWeQU8)與下表冷車片。大單缸採較低沉的長帶轉，略去失敗重試。 |
 | GASGAS EC 300 | 按鈕＋電發 | 56 | [2024 EC 300 起動](https://www.youtube.com/watch?v=87KNPDOrj4M)及[原廠 GP 整備影片](https://www.youtube.com/watch?v=m43FO_23V_Q)。GP 影片只作同系參考。採輕按、短促電發，保留二行程第一拍。 |
+| Husqvarna TE 300 | 按鈕＋電發 | 53 | [車型資料](https://www.husqvarna-motorcycles.com/en-za/models/enduro/2-stroke/te-300-2025.html)。遊戲按鈕間距採估值。 |
+| KTM 450 Rally | 按鈕＋電發 | 64 | [車型資料](https://manualzz.com/doc/81264872/ktm-450-rally-replica-bike-2025-owner-manual)。遊戲按鈕間距採估值。 |
+| Sherco 300 SE Factory | 按鈕＋電發 | 49 | [車型資料](https://www.sherco.com/wp-content/uploads/OWNER_MANUAL_250-300_SE-2025.pdf#page=86)。遊戲按鈕間距採估值。 |
 
 ### 逐車調音紀錄
 
@@ -150,6 +153,9 @@
 | Yamaha DT125 | 265 | 45 | [DT125 踩發](https://www.youtube.com/shorts/_Lt2Kik9m9o) 先有操作聲，幾拍不均的排氣後才拉轉。對照 [1975 DT125B](https://www.youtube.com/shorts/YB9BsMt1ExI) 的接火和[低轉近錄](https://www.youtube.com/shorts/aeSaoZKXL50)，前五拍強弱交錯，降低接火抬轉。年份與起動機構可能不同，遊戲氣冷版採腳發，未採用舊車的起動機構聲。 |
 | Honda XR650L | 455 | 86 | [冷車約 0:11](https://www.youtube.com/watch?v=Gwdlemfi08E&t=11s) 第一串長帶轉後有間隔，再帶轉才接上重拍。取成功那次的壓縮起伏，省略失敗重試。未確認消音器，配樂不作音色依據。[原廠消音器 0:16](https://www.youtube.com/watch?v=QlwK8Xgq-84&t=16s) 以機械回響收尾，停機原因不明。 |
 | GASGAS EC 300 | 247 | 49 | [2024 展示 0:13](https://www.youtube.com/watch?v=87KNPDOrj4M&t=13s) 介紹聲中可辨短促帶轉，接著快速補油，再落到密集低轉。縮短電發，保留首拍回應。 |
+| Husqvarna TE 300 | 253 | 47 | TBI 二行程短帶轉。遊戲估值，未取得可分離的原廠錄音。 |
+| KTM 450 Rally | 354 | 61 | 拉力四行程，較長的帶轉與較慢的停轉。遊戲估值，未取得可分離的原廠錄音。 |
+| Sherco 300 SE Factory | 291 | 51 | 化油器二行程，接火轉速短暫起伏。遊戲估值，未取得可分離的原廠錄音。 |
 
 **0.0.41 的判讀範圍**　這輪補到 KLX230、Tricker、Serow 250、390 Adventure、DT125 與 XR650L 的起動或接火參考。能辨認起動不代表錄到了負載熄火。VR150H 仍缺可獨立辨認的起停，[台灣 VR150 展車](https://www.youtube.com/shorts/SeQBcQNWC1Q) 也沒有聽清馬達帶轉。因此這款只調整接火後回穩的部分。影片中的補油、失敗重試、背景音樂和剪接都排除。遊戲以熱車一次接火為準，依點火次數調整前幾拍強弱，隨玩家開油逐步交給油門控制。沒有將影片當成精確頻率、音量或毫秒的量測。
 
@@ -177,6 +183,9 @@
 | Yamaha DT125 | [尾管 0:02](https://www.youtube.com/watch?v=cCKQG2ZK414&t=2s) 中空的脈衝很清楚，管內暗色不能判定煙色。[1980 車載 0:15](https://www.youtube.com/watch?v=ymIVFd9o_uQ&t=15s) 無車後視角。 | 分離潤滑組。藍灰程度介於預混與電子泵組之間，排序是遊戲假設。 |
 | Honda XR650L | [換裝前 0:17](https://www.youtube.com/watch?v=QlwK8Xgq-84&t=17s) 後側可聽到低沉脈衝至熄火，無明顯煙柱。 | 中性近透明。排量增加主要反映在氣流距離。 |
 | GASGAS EC 300 | [2024 車載 2:44](https://www.youtube.com/watch?v=H-KKUQGTwqY&t=164s) 有拉轉及旁白，看不到車後。 | 依 2025 機油泵規格推估。與 EXC 同組，保留各自的共鳴和轉速設定。 |
+| Husqvarna TE 300 | [車型參考](https://www.husqvarna-motorcycles.com/en-za/models/enduro/2-stroke/te-300-2025.html) | TBI 機油泵，短補油顯色。 |
+| KTM 450 Rally | [車型參考](https://manualzz.com/doc/81264872/ktm-450-rally-replica-bike-2025-owner-manual) | 四行程，暖車排氣接近透明。 |
+| Sherco 300 SE Factory | [車型參考](https://www.sherco.com/wp-content/uploads/OWNER_MANUAL_250-300_SE-2025.pdf#page=86) | 2% 預混油，怠速積油後補油時浮現較濃的藍灰色。 |
 
 ### 加速與換檔
 
@@ -204,6 +213,9 @@
 | Yamaha DT125 | 5.82 | 13.72 | 9.25 | 1.05 |
 | Honda XR650L | 1.26 | 4.10 | 2.55 | 0.26 |
 | GASGAS EC 300 | 3.44 | 10.38 | 8.32 | 0.95 |
+| Husqvarna TE 300 | 3.44 | 10.38 | 8.33 | 0.95 |
+| KTM 450 Rally | 1.32 | 4.19 | 2.57 | 0.27 |
+| Sherco 300 SE Factory | 9.05 | 19.98 | 13.62 | 1.58 |
 
 計算時先從零累積 8 秒熱怠速。首次補油取怠速轉速的 2 倍、70% 油門、30% 負載，瞬態係數 0.85，保留先前的累積量。持續加速取各車升檔轉速的 80%、75% 油門、80% 負載，累積量及瞬態係數歸零。最後一欄固定同一個加速狀態，只切換斷油，方便隔離這個變因。實際遊戲中轉速、油門和累積量逐步變化。
 
@@ -229,6 +241,9 @@
 | Yamaha DT125 | 1350 | 22.5 | [431](https://www.youtube.com/watch?v=UNzGSEIKIR8&t=27s) 電裝整理後 | 傳統滑鍵 |
 | Honda XR650L | 1300 | 10.8 | [427](https://www.youtube.com/shorts/43g3Lo3dkEw) 賽道試鳴，原件未明 | 傳統撥鍵 |
 | GASGAS EC 300 | 1450 | 24.2 | [465](https://www.youtube.com/watch?v=l4lFy5YI9hU&t=198s) 2018 EXC 代用 | 道路套件 |
+| Husqvarna TE 300 | 1450 | 24.2 | [465](https://www.youtube.com/watch?v=l4lFy5YI9hU&t=198s) 2018 EXC 代用 | 道路套件 |
+| KTM 450 Rally | 2250 | 18.8 | [465](https://www.youtube.com/watch?v=l4lFy5YI9hU&t=198s) 2018 EXC 代用 | 道路套件 |
+| Sherco 300 SE Factory | 2000 | 33.3 | [465](https://www.youtube.com/watch?v=l4lFy5YI9hU&t=198s) 2018 EXC 代用 | 道路套件 |
 
 - **喇叭**　[BMW 8:51](https://www.youtube.com/watch?v=kSZduhEXYBo&t=531s) 有原車字幕，可分開前後兩組試鳴。[Rally 0:02](https://www.youtube.com/watch?v=Qw37ef_Q-Mg&t=2s) 可辨識穩定單音。本輪沒有足夠證據替換原有基頻。兩款 YZ 競技車沒有出廠喇叭資料，保留音量較低的 TT250 模擬選項。XR400R、DR-Z400S、EC 300 的預設音也來自其他車款。完整的零件及影片交叉比對見[喇叭紀錄](horns.md)。
 - **方向燈**　[GS 左把手 8:24](https://www.youtube.com/watch?v=IyDBPhi7x1o&t=504s) 可對照左右撥動與回中，旁白干擾下無法確認固定繼電器節拍。[Honda 控制示範 0:37](https://www.youtube.com/watch?v=FSLlTiYjOVc&t=37s) 也有解說。GS 僅選邊和手動取消有聲。其他 12 款配備方向燈的車保留較輕的閃爍提示，無法據此認定原廠每次閃爍都會發聲。三款競技設定沒有方向燈，也不播開關聲。

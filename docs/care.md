@@ -1,6 +1,6 @@
-# 洗車間的 16 款車保養位置
+# 洗車間的 19 款車保養位置
 
-吹乾後按「確認」，依序處理當前步驟剩下的部位。也可以點車上的「＋」單獨保養。鏡頭會移到作業側，動畫結束後出現「✓」。每車有三個潤滑點與三個防鏽檢查點，共 96 處。所有位置都跟著車上零件投影，取消先前通用的三角台與腳踏座螺栓。
+吹乾後按「確認」，依序處理當前步驟剩下的部位。也可以點車上的「＋」單獨保養。鏡頭會移到作業側，動畫結束後出現「✓」。每車有三個潤滑點與三個防鏽檢查點，共 114 處。所有位置都跟著車上零件投影，取消先前通用的三角台與腳踏座螺栓。
 
 ## 低壓水槍
 
@@ -53,6 +53,9 @@
 | Yamaha DT125 | 離合器拉桿、鏈條內側、側柱樞軸 | 前輪輻條頭、外鏈片、後輪輻條頭 | [舊款保養表](https://www.legends-yamaha-enduros.com/_files/ugd/f5d852_0bac4c60383746d9a7f42fd310650594.pdf?index=true#page=4)確認鏈條。[DT125R 拉桿圖](https://www.dt125.cz/download/Owners_Manual-DT125R.pdf#page=65)為跨版參照，未移植影片中的後連桿配置。 [DT 搖臂翻修](https://www.youtube.com/watch?v=QpvskGX2UVM) |
 | Honda XR650L | 後連桿黃油嘴、鏈條內側、前煞車拉桿 | 側柱彈簧、外鏈片、後輪輻條頭 | [Honda 零件圖](https://www.partzilla.com/catalog/honda/motorcycle/2025/xr650l2-ac-xr650l/swingarm)列有 96201-80000 黃油嘴。車模取一處 Pro-Link 接頭表現補脂，另見[側柱彈簧檢查](https://cdn.powersports.honda.com/documentum/MWOM/ml.remawmom.2022_xr650l_owner_s_manual.pdf#page=64)與[傳動鏈](https://cdn.powersports.honda.com/documentum/MWOM/ml.remawmom.2022_xr650l_owner_s_manual.pdf#page=50)。 [連桿與搖臂注脂點](https://www.youtube.com/watch?v=cEGVK_77g1Q) |
 | GASGAS EC 300 | 左腳踏銷、鏈條內側、離合器拉桿 | 腳踏彈簧、外鏈片、後輪輻條頭 | [EC 300 清洗](https://gasgas.com.ru/assets/media/files/manuals/enduro/EC%20300%202022.pdf#page=134)及[裸露金屬防護](https://gasgas.com.ru/assets/media/files/manuals/enduro/EC%20300%202022.pdf#page=135)分開處理。折疊銷為遊戲選點，另查[原廠 ISDE 整備](https://www.youtube.com/watch?v=m43FO_23V_Q)，GP 車只作賽事參照。 [EC 300 賽前整備](https://www.youtube.com/watch?v=c8ZEc74Dufg) |
+| Husqvarna TE 300 | 左腳踏銷、鏈條內側、離合器拉桿 | 側柱彈簧、外鏈片、後輪輻條頭 | [2025 標準版](https://www.husqvarna-motorcycles.com/en-za/models/enduro/2-stroke/te-300-2025.html)車身與鏈傳動，折疊腳踏採遊戲選點。 |
+| KTM 450 Rally | 側柱樞軸、鏈條內側、前煞車拉桿 | 前輪輻條頭、外鏈片、後輪輻條頭 | [Replica 手冊](https://manualzz.com/doc/81264872/ktm-450-rally-replica-bike-2025-owner-manual)。遊戲處理右側拉桿轉軸，輪組採擦乾檢查。 |
+| Sherco 300 SE Factory | 左腳踏銷、鏈條內側、離合器拉桿 | 腳踏彈簧、外鏈片、後輪輻條頭 | [Factory 手冊](https://www.sherco.com/wp-content/uploads/OWNER_MANUAL_250-300_SE-2025.pdf#page=86)。車身與傳動配置供定位參考，折疊銷與回位彈簧為遊戲選點。 |
 
 ## 水槍用途
 

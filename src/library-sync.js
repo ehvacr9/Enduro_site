@@ -44,13 +44,13 @@ const librarySync=(()=>{
    await rideHistory.load();
    if(rideHistory.temporary)throw Error('storage');
    const entries=[];
-   for(let slot=0;slot<256;slot++){
+   for(let slot=0;slot<bikes.length*16;slot++){
     const config=configOf(slot,user.shelf),id=rideKey(config),card=rideHistory.get(id);
     const first=globes.first(config);
     if(first)entries.push([slot,first,card?.here??card?.count??0])
    }
    const data=await standings.privateData('collection',{device,entries},user);
-   const rows=data.entries.map(row=>({...row,id:rideKey(configOf(row.slot,user.shelf))}));
+   const rows=data.entries.filter(row=>Number.isInteger(row.slot)&&row.slot>=0&&row.slot<bikes.length*16).map(row=>({...row,id:rideKey(configOf(row.slot,user.shelf))}));
    await rideHistory.merge(rows);
    $('shelves')?.dispatchEvent(new Event('library'));
    let uploads=0;

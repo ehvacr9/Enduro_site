@@ -41,6 +41,20 @@ function garageChecks(){
    for(let i=0;i<bikes.length;i++){
     choose(i);azimuth=.41;studioElevation=.34;focusZoom=1.24;displayGarage(0);
     const m=models[i],arm=m.pedals.arms[0],rest=arm.point.y,demo=buildDemo(b);
+    if(i>=16){
+     const tower=b.code==='RALLY';
+     check(m.optics.shell.parent===(tower?m.frame:m.steer),'headlight mount');
+     check(m.instruments.deck.parent===(tower?m.optics.shell:m.barSet),'instrument mount');
+     pose(m,0,0,0,0,0,.42,0);m.root.updateMatrixWorld(true);
+     m.root.traverse(o=>{
+      check(o.matrixWorld.elements.every(Number.isFinite),'pose '+o.name);
+      if(o.geometry)check(o.geometry.attributes.position.array.every(Number.isFinite),'mesh '+o.name)
+     });
+     pose(m,0,0,0,0,0,0,0);
+     specSheet();
+     check(!/undefined|NaN|null/.test($('bikeReport').textContent),'incomplete report');
+     hideBox()
+    }
     const spec=suspensionSpecs[b.code],report=mountPanel(i);
     check(m.fork.kind===spec.kind&&!!m.rear.tele===(b.code==='GS'),'front suspension layout');
     check(!!m.rear.link===!['EXC','GS','390','DT125'].includes(b.code),'rear linkage');
@@ -112,7 +126,7 @@ function garageChecks(){
       const travel=(spec.tilt||spec.stroke*.001)*sign;
       const displacement=()=>spec.tilt?slider.rotation.y:slider.position.x;
       check(Math.abs(slider.position.y-spec.y*.001)<1e-6,'mount height');
-      check((slider.position.y<horn.cap.position.y)===['CRF','150','EXC','EC300'].includes(b.code),'switch order');
+      check((slider.position.y<horn.cap.position.y)===['CRF','150','EXC','EC300','TE300','RALLY','SE300'].includes(b.code),'switch order');
       check(advanceTour(.17)&&Math.abs(displacement()-travel)<1e-6,'switch direction');
       check(tex.version===version,'switch alone should not redraw meter');
       const target=switchContact(turn);
@@ -151,7 +165,7 @@ function garageChecks(){
   await page.goto(pathToFileURL('dist/index.html').href);
   const state=()=>page.evaluate(()=>previewState());
   const wait=part=>page.waitForFunction(p=>previewState().part===p,part);
-  assert.equal(await page.evaluate(()=>checkFleet()),16);
+  assert.equal(await page.evaluate(()=>checkFleet()),19);
   const buttons=await page.locator('#soundTools .playback').evaluateAll(buttons=>buttons.map(btn=>[
    btn.textContent,getComputedStyle(btn).color,getComputedStyle(btn.querySelector('.icon-play')).color
   ]));
@@ -163,7 +177,7 @@ function garageChecks(){
   await page.click('#hornListen');await page.waitForSelector('#hornListen .icon-play');
   await page.click('#hornListen');await page.keyboard.press('Escape');
   assert.equal((await state()).horn,false);
-  console.log('16 bikes passed shifter, suspension, light sequence and reset checks');
+  console.log('19 bikes passed shifter, suspension, light sequence and reset checks');
   await page.mouse.move(315,280);await page.mouse.wheel(0,-180);
   await page.waitForFunction(()=>previewState().view[2]>1);
   const original=(await state()).view;

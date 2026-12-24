@@ -1,6 +1,7 @@
 // Standalone ES module Worker. The game has no database credentials.
 const game='https://ehvacr9.github.io';
 const tracks=[[34,4843],[19,3783],[17,3741],[13,2796]];
+const bikeCount=19,collectionSlots=bikeCount*tracks.length*4;
 const lifetime=86400000;
 const requests=new Map();
 function limit(request,now){
@@ -44,12 +45,12 @@ async function board(db,url){
 }
 // 私人收藏不參與公開排名。每個裝置只回報自己累積的次數，重試不重複加總。
 function checkSlot(slot){
- if(!integer(slot,0,255))fail('slot')
+ if(!integer(slot,0,collectionSlots-1))fail('slot')
 }
 function validDate(n){return integer(n,1,8640000000000000)}
 async function collection(db,player,b){
  const {device,entries}=b;
- if(!/^[0-9a-f]{32}$/.test(device)||typeof device!=='string'||!Array.isArray(entries)||entries.length>256)fail('library');
+ if(!/^[0-9a-f]{32}$/.test(device)||typeof device!=='string'||!Array.isArray(entries)||entries.length>collectionSlots)fail('library');
  const seen=new Set();
  for(const row of entries){
   if(!Array.isArray(row)||row.length!==3)fail('library');
@@ -133,7 +134,7 @@ async function handle(request,db,url){
  const b=await readBody(request,path==='/v1/record'?1800000:path==='/v1/collection'?24576:4096);
  const sql=(query,...args)=>db.prepare(query).bind(...args);
  if(path==='/v1/start'){
-  if(!integer(b.bike,0,15))fail('bike');
+  if(!integer(b.bike,0,bikeCount-1))fail('bike');
   const ticket=crypto.randomUUID();
   await db.batch([sql('DELETE FROM runs WHERE started<?',now-lifetime),
    sql('INSERT INTO runs(ticket,division,bike,started) VALUES(?,?,?,?)',ticket,division(b),b.bike,now)]);

@@ -90,5 +90,23 @@ const signalSpecs={
   basis:'歐規手冊 §6.7 和套件表確認 78111029000，與 EXC 共用。裝設高度、回中方式及聲音依共用套件推估。',
   refs:[["GASGAS 2025 §6.7","https://manualzz.com/doc/81301004/gasgas-ec-250-2025-owner-s-manual"],["EC 300 EU 套件","https://www.mpemotorcycles.com/partFinder/fiche/gasgas/2025/ec-300-eu/accessory-pack"],["開關外觀","https://www.ebay.fr/p/22051230241"]],
   videos:[["GASGAS 組裝示範 0:41","https://www.youtube.com/watch?v=-wD6qxOdi_Y&t=41s"],["同件號 EXC 安裝參照 4:46","https://www.youtube.com/watch?v=pxPOnSmvMZE&t=286s"]]
+ },
+ 'TE300':{
+  market:'TE 300 歐規道路套件',layout:'kit',y:-19,tilt:0.183,sound:'enduro',latched:true,
+  operation:'左把手撥向轉彎側，回中央取消。',
+  basis:'參考同系左手道路開關。位置細節、行程與聲響為遊戲估值。',
+  refs:[["規格與手冊","https://www.husqvarna-motorcycles.com/en-za/models/enduro/2-stroke/te-300-2025.html"],["跨年式齒比","https://www.cyclenews.com/2025/08/article/2026-husqvarna-te-150-te-250-te-300-fe-450-specs/"]],videos:[["試騎介紹","https://www.youtube.com/watch?v=kjtA8Gfo7gQ"],["車款對照","https://www.youtube.com/watch?v=dA6jYvKE0BY"]]
+ },
+ 'RALLY':{
+  market:'450 Rally Replica 道路配備',layout:'kit',y:-21,tilt:0.16,sound:'enduro',latched:true,
+  operation:'左把手撥向轉彎側，回中央取消。',
+  basis:'手冊 §6 圖示方向開關與喇叭按鈕。位置細節、行程與聲響為遊戲估值。',
+  refs:[["規格與手冊","https://manualzz.com/doc/81264872/ktm-450-rally-replica-bike-2025-owner-manual"],["原廠技術介紹","https://press.ktm.com/news-the-2025-ktm-450-rally-replica-brings-major-updates-to-the-dunes?id=198290&l=international&menueid=3050"]],videos:[["原廠展示","https://www.youtube.com/watch?v=NJ6kTrETftI"],["車款對照","https://www.youtube.com/watch?v=xuVc8rtf-xI"]]
+ },
+ 'SE300':{
+  market:'300 SE Factory 道路套件',layout:'kit',y:-17,tilt:0.192,sound:'enduro',latched:true,
+  operation:'左把手撥向轉彎側，回中央取消。',
+  basis:'手冊電裝表列前後閃燈，外形參照越野道路組。位置細節、行程與聲響為遊戲估值。',
+  refs:[["規格與手冊","https://www.sherco.com/wp-content/uploads/OWNER_MANUAL_250-300_SE-2025.pdf#page=86"],["試騎報導","https://www.dirtrider.com/tests/sherco-300-se-factory-first-ride-review/"]],videos:[["林道試騎","https://www.youtube.com/watch?v=85sJ_HMu4ZE"],["車款對照","https://www.youtube.com/watch?v=ZBRkRguAWNQ"]]
  }
 };

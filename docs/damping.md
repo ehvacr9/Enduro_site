@@ -28,6 +28,9 @@
 | Yamaha DT125 國際氣冷雙鼓煞版 | 2.94 | 35.79 → 57.27 | 手冊轉載換算，後簧雙段 |
 | Honda XR650L 2025 美規 | 4.31 | 102.97 | 零件商原車對照 |
 | GASGAS EC 300 2025 TBI | 4.6 | 45 | 2025 手冊，75–85 kg |
+| Husqvarna TE 300 | 未確認 | 未確認 | 2025 TBI，直接估支撐 |
+| KTM 450 Rally | 6.0 | 60 | 2025 Replica，75–85 kg |
+| Sherco 300 SE Factory | 4.2 | 48 | 2025 Factory 規格頁，75–85 kg |
 
 ## 如何判讀阻尼
 
@@ -229,6 +232,26 @@ YouTube　[原車過坎 29:03](https://www.youtube.com/watch?v=k9S9DeQ6fdc&t=174
 
 YouTube　[長測與改裝 4:55](https://www.youtube.com/watch?v=4Q68SyGpLJg&t=295s) · [原廠阻尼教學 5:31](https://www.youtube.com/watch?v=hMmMeodFImI&t=331s)
 
+### Husqvarna TE 300 2025
+
+2025 標準版前後 300 mm，未核實這版原廠彈簧，採同級連桿車的相對支撐。透過連桿傳遞後輪位移，前後分別估算阻尼。
+
+[規格與手冊](https://www.husqvarna-motorcycles.com/en-za/models/enduro/2-stroke/te-300-2025.html)、[跨年式齒比](https://www.cyclenews.com/2025/08/article/2026-husqvarna-te-150-te-250-te-300-fe-450-specs/)、[試騎介紹](https://www.youtube.com/watch?v=kjtA8Gfo7gQ)、[車款對照](https://www.youtube.com/watch?v=dA6jYvKE0BY)
+
+### KTM 450 Rally 2025
+
+手冊 §22 的 75–85 kg 級距，前 6.0、後 60 N/mm。靜態下沉 46 mm，載人 108 mm。採 WP XACT PRO 7548 與 7750。依手冊下沉量檢查支撐，連桿比為遊戲假設。
+
+[規格與手冊](https://manualzz.com/doc/81264872/ktm-450-rally-replica-bike-2025-owner-manual)、[原廠技術介紹](https://press.ktm.com/news-the-2025-ktm-450-rally-replica-brings-major-updates-to-the-dunes?id=198290&l=international&menueid=3050)、[原廠展示](https://www.youtube.com/watch?v=NJ6kTrETftI)、[車款對照](https://www.youtube.com/watch?v=xuVc8rtf-xI)
+
+### Sherco 300 SE Factory 2025
+
+規格頁 75–85 kg 級距。前壓縮／回彈 12／12 格，後低速 14 格、高速 1.5 圈、回彈 13 格。前後簧率依規格頁，後簧與保養頁標示不同。採 Factory 版閉式前叉。手冊第 88 頁與第 119 頁分別列出 48 和 46 N/mm，採規格表的 48。
+
+[規格與手冊](https://www.sherco.com/wp-content/uploads/OWNER_MANUAL_250-300_SE-2025.pdf#page=86)、[試騎報導](https://www.dirtrider.com/tests/sherco-300-se-factory-first-ride-review/)、[林道試騎](https://www.youtube.com/watch?v=85sJ_HMu4ZE)、[車款對照](https://www.youtube.com/watch?v=ZBRkRguAWNQ)
+
+以上影片為車型參考連結。遊戲阻尼係數未經實車測功台驗證。
+
 ## 遊戲內的比較實驗
 
 下表是模擬輸出。將單端從靜止位置給予 1 m/s 初始壓縮速度，撤去額外負載，以每秒 120 步運算兩秒。峰值列最大壓縮量，回穩時間取最後一次超出 ±1 mm 後的下一步。前／後順序一致。彈簧、阻尼、車重和行程都會影響結果。
@@ -251,6 +274,9 @@ YouTube　[長測與改裝 4:55](https://www.youtube.com/watch?v=4Q68SyGpLJg&t=2
 | Yamaha DT125 國際氣冷雙鼓煞版 | 0.78 / 1.40 | 84/155 | 49 / 33 | 600 / 300 |
 | Honda XR650L 2025 美規 | 1.02 / 1.02 | 0.29 | 39 / 36 | 425 / 425 |
 | GASGAS EC 300 2025 TBI | 1.20 / 0.94 | 0.4 | 39 / 39 | 350 / 400 |
+| Husqvarna TE 300 | 1.02 / 1.01 | 直接估支撐 | 39 / 37 | 392 / 375 |
+| KTM 450 Rally | 1.45 / 1.06 | 0.38 | 29 / 34 | 350 / 400 |
+| Sherco 300 SE Factory | 1.10 / 0.94 | 0.386 | 39 / 40 | 375 / 408 |
 
 ### 計算方式與限制
 

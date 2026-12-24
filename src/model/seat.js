@@ -86,7 +86,8 @@ const tailSizes=[
  [993,125,104,73,0xffd31a],[929,111,109,56,0x71da16],[944,153,103,102,0x292e36],
  [931,107,114,61,0xe52126],[797,91,77,52,0x262729],[1007,127,124,75,0xfff6e8],
  [1004,118,94,65,0xf9f9ed],[948,113,107,65,0xfaf9f4],[945,107,139,39,0x153ddc],[955,146,113,91,0x24262a],
- [1027,102,62,64,0xf7f7f4],[1045,121,88,84,0xf9f9f1],[941,102,96,44,0xe51324]
+ [1027,102,62,64,0xf7f7f4],[1045,121,88,84,0xf9f9f1],[941,102,96,44,0xe51324],
+ [957,103,102,47,0xf3f4ee],[995,117,97,56,0xff5c0c],[967,102,104,44,0x1246c7]
 ];
 function rearTrim(frame,i,b){
  const [z,W,H,E,coat]=tailSizes[i],L=z*.001,h=H*.001,w=W*.001,e=E*.001,
@@ -107,13 +108,13 @@ function rearTrim(frame,i,b){
   }
  }
  // 競賽薄殼的兩側向下折，中央升起肋脊，兩台 YZ 使用各自的收尾寬度。
- if(mx||i===2||i===15)for(const row of rows){
+ if(mx||i===2||i>=15)for(const row of rows){
   const q=clamp((L-row[0])/.29);
-  row[2]*=mix(i===11?.82:i===2||i===15?.94:1.15,1,smooth(0,.78,q));
+  row[2]*=mix(i===11?.82:i===2||i>=15?.94:1.15,1,smooth(0,.78,q));
   row[3]*=mix(.84,1.17,sin(q*PI))
  }
  const surface=guardLoft(p,'Tail / '+b.code,rows,coat,coat,mx?.007:.011,[3,7,8,9,13,14].includes(i)?.76:.18,.4);
- if(mx||i===2||i===15){
+ if(mx||i===2||i>=15){
   const g=surface.geometry,{cols,rows:n}=surface.userData,attr=g.attributes.position;
   for(let j=0;j<2*n*cols;j++){
    const x=abs(attr.getX(j)),z=attr.getZ(j),k=smooth(L-.32,L-.23,z)*(1-smooth(L-.057,L,z));
@@ -145,7 +146,10 @@ const aftKits=[
  {title:'390 ADV　雙側扶手',note:'階梯座墊後端以黑色扶手銜接行李平台。尾燈採折角排列，長牌架上分開安裝方向燈和牌照燈。',cut:[[0,20],[48,28],[83,24],[76,7],[55,-13],[20,-22],[0,-22]],span:186,kind:'sport',drop:208,tilt:32,dy:53,led:9},
  {title:'DT125　平面鋼管貨架',note:'黑色貨架以兩道斜撐固定，搭配寬紅色尾燈、獨立燈座及橘色方向燈。',cut:[[0,27],[51,27],[65,17],[65,-16],[55,-25],[0,-25]],span:185,kind:'block',drop:166,tilt:24,dy:47},
  {title:'XR650L　寬面尾燈',note:'白色後土除上有工具包與架高的黑色燈座，燈罩內有直條刻紋，兩側各有一支琥珀色方向燈。',cut:[[0,32],[54,32],[68,24],[70,-20],[61,-31],[0,-32]],span:201,kind:'round',drop:189,tilt:22,dy:55},
- {title:'EC 300　窄尾殼',note:'紅色窄尾殼下採短燈座與小型 LED 燈列。遊戲採加裝道路燈組的配置，含前後方向燈與牌架。',cut:[[0,13],[34,13],[48,6],[39,-9],[24,-13],[0,-15]],span:152,kind:'sport',drop:124,tilt:35,dy:33,led:9}
+ {title:'EC 300　窄尾殼',note:'紅色窄尾殼下採短燈座與小型 LED 燈列。遊戲採加裝道路燈組的配置，含前後方向燈與牌架。',cut:[[0,13],[34,13],[48,6],[39,-9],[24,-13],[0,-15]],span:152,kind:'sport',drop:124,tilt:35,dy:33,led:9},
+ {title:'TE 300　輕量窄尾',note:'白色後土除下收進短 LED 尾燈，搭配林道道路燈組。',cut:[[0,13],[32,12],[46,4],[36,-10],[21,-14],[0,-15]],span:150,kind:'sport',drop:122,tilt:34,dy:32,led:9},
+ {title:'450 Rally　後油箱',note:'雙前油箱以外，座墊後方另有 15.8 L 油箱。尾端採短燈座與競賽用窄尾。',cut:[[0,16],[38,16],[53,7],[43,-10],[25,-16],[0,-16]],span:163,kind:'sport',drop:137,tilt:30,dy:36,led:11},
+ {title:'300 SE　藍色窄尾',note:'短 LED 尾燈配道路方向燈，牌架隨後土除上揚。',cut:[[0,12],[31,11],[47,7],[37,-8],[24,-12],[0,-13]],span:151,kind:'amber',drop:132,tilt:36,dy:32,led:9}
 ];
 const aftReferences=[
  "https://2rom-prd-data.hondamotopub.com/pc/HPI/CRF300L/2023/CRF300_13K1TP01_1.pdf#page=121",
@@ -161,7 +165,8 @@ const aftReferences=[
  "https://www.hartfordbuy.com.tw/zh-TW/part/part-assy-list?id=13",
  "https://www.partzilla.com/product/yamaha/B4X-21610-01-00",
  "https://mobil.ktmshop.se/bike-manuals/F5303X9_EN.pdf#page=30",
- "https://global.yamaha-motor.com/business/omdo/products/dt/feature.html","https://www.dirtrider.com/dirt-bikes/honda-xr650l-technical-information/","https://www.gasgas.com/en-jp/models/enduro/2-stroke/ec-300-2025.html"
+ "https://global.yamaha-motor.com/business/omdo/products/dt/feature.html","https://www.dirtrider.com/dirt-bikes/honda-xr650l-technical-information/","https://www.gasgas.com/en-jp/models/enduro/2-stroke/ec-300-2025.html",
+ "https://www.husqvarna-motorcycles.com/en-za/models/enduro/2-stroke/te-300-2025.html","https://manualzz.com/doc/81264872/ktm-450-rally-replica-bike-2025-owner-manual","https://www.sherco.com/wp-content/uploads/OWNER_MANUAL_250-300_SE-2025.pdf#page=86"
 ];
 function aftPanel(i){
  const c=aftKits[i],e=equipment[bikes[i].code];
@@ -222,7 +227,7 @@ function rearHanger(p,t,L,h){
  const y=h-c.dy*.001-.015;
  const strut=group(p,0,y,z);
  strut.rotation.x=-c.tilt*PI/180;
- const W=i===2||i===7||i===15?.076:i===5||i===12?.103:.091;
+ const W=i===2||i===7||i>=15?.076:i===5||i===12?.103:.091;
  const outline=[[47,31],[64,8],[53,-47],[W*920,-d*530],[W*910,-d*794],[41,-d*975],[0,-d*1000]];
  const sym=outline.concat(outline.slice(0,-1).reverse().map(([x,y])=>[-x,y]));
  fascia(strut,0x23272a,sym,-.02,.024,.003);
@@ -334,7 +339,7 @@ function tailHardware(p,i,b,L,h,surface){
   rod(p,0x353940,[x,y-.014,z],[x,y+.002,z],.009,.009,12);
   rod(p,steel,[x,y+.002,z],[x,y+.005,z],.006,.006,6);
   rod(p,dark,[x,y+.005,z],[x,y+.0057,z],.0028,.0028,6);
-  if(c.race||i===2||i===15){
+  if(c.race||i===2||i>=15){
    const line=[];
    for(let j=0;j<13;j++){
     const [a,b,c]=onSkin(s*(.02+j*.003),L-.03-j*.019);

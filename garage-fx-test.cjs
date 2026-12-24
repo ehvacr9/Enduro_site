@@ -175,11 +175,11 @@ function observeGarage(){
   await page.route(/\/game\.js(?:\?.*)?$/,r=>r.fulfill({contentType:'text/javascript',body:code}));
   await page.goto(pathToFileURL('dist/index.html').href);
   await page.waitForFunction(()=>window.garageState&&garageState()[3]);
-  for(let i=15;i>=0;i--){
+  for(let i=18;i>=0;i--){
    const count=i===5?2:1;
    assert.deepEqual(await page.evaluate(i=>selectBike(i),i),[count,count*58,true],'bike '+i);
    const [idle,loaded,end]=await page.evaluate(()=>readTail());
-   assert.equal(idle.blue>0,[2,11,13,15].includes(i),'smoke '+i);
+   assert.equal(idle.blue>0,[2,11,13,15,16,18].includes(i),'smoke '+i);
    assert.ok(loaded.reach>idle.reach*1.5&&Math.abs(end.reach-idle.reach)<.01,'flow '+i+' '+JSON.stringify({idle,loaded,end}))
   }
   assert.ok(await page.evaluate(()=>localRinse()));
@@ -264,9 +264,9 @@ function observeGarage(){
    assert.deepEqual(await page.evaluate(()=>checkCare()),points)
   }
   await page.setViewportSize({width:1366,height:800});
-  assert.equal(points.length,16);
+  assert.equal(points.length,19);
   points.forEach(([p,d,l,r,a,s],i)=>{
-   assert.match(l,[3,4,5,14].includes(i)?/前煞車/:[0,2,10,13].includes(i)?/側柱/:/離合器/);
+   assert.match(l,[3,4,5,14,17].includes(i)?/前煞車/:[0,2,10,13].includes(i)?/側柱/:/離合器/);
    assert.match(s,/後輪輻條/);
    assert.ok(![p,d,l,r,a,s].some(n=>n.includes('螺栓')));
    assert.match(d,i===5?/側柱/:i===8?/齒輪油/:/鏈條/);
@@ -278,6 +278,6 @@ function observeGarage(){
   await page.click('#cockpit');await page.click('#wash');await frame();await page.keyboard.press('Escape');await frame();
   assert.equal((await page.evaluate(()=>garageState()))[0],-1);
   assert.deepEqual(errors,[]);
-  console.log('Passed exhaust, fixed bike, camera orbit, wall rack, curved low-pressure stream, air pistol, droplet motion, automatic coverage, resume, automatic/manual care and 96 care targets with variable durations')
+  console.log('Passed exhaust, fixed bike, camera orbit, wall rack, curved low-pressure stream, air pistol, droplet motion, automatic coverage, resume, automatic/manual care and 114 care targets with variable durations')
  }finally{await browser.close()}
 })().catch(e=>{console.error(e);process.exitCode=1});

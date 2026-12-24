@@ -33,7 +33,10 @@ const trimReferences=[
  ["2024 390 Adventure SW。風鏡下是中央分隔的直立燈組。黑橘油箱側殼下露出橘色編織鋼管車架和深色水冷引擎，階梯雙座後接扶手與尾架。",["原廠介紹","https://www.ktm.com/en-us/models/adventure/2024-ktm-390-adventuresw.html"],["後叉分解圖","https://www.ktmshop.se/bike-manuals/F5303X6_EN.pdf#page=13"],["實車圖集","https://www.ktm-shop24.de/KTM-390-Adventure-Spoke-W-Orange-2024"],["外觀細節","https://www.bikewale.com/ktm-bikes/390-adventure-2024/images/390-adventure-projector-headlight-513031/"]],
  ["國際版 DT125。藍色油箱、白色土除、長黑座、黑色高繞膨脹管、氣冷散熱鰭和踩發桿。座尾另設管狀貨架。",["國際版","https://global.yamaha-motor.com/business/omdo/products/dt/"],["配備","https://global.yamaha-motor.com/business/omdo/products/dt/feature.html"],["車身照片","https://yamaha-moto.cfaomobility-gambia.com/media/gamme/modeles/files/FP_228_DT125_CFAO_en_BD-1.pdf#page=1"]],
  ["2025 年式 XR650L。白色油箱配黑色 XR 字樣、紅藍斜紋與白色導風罩，座後附工具包。鋼製車架兼作機油儲槽，氣冷 RFVC 缸頭下接雙排氣頭段。",["美規照片","https://powersports.honda.com/api/custom/downloads/specs?category=dual+sport&segment=motorcycle&trim=XR650L2S&year=2025#page=1"],["引擎近照","https://www.dirtrider.com/dirt-bikes/honda-xr650l-technical-information/"]],
- ["2025 標準 EC 300。紅底深色字護罩、紅色止滑座墊、鋁合金副車架。水冷二行程引擎配大容積膨脹室，保留耐力賽 LED 頭燈，另配道路燈組。",["原廠圖集","https://www.gasgas.com/en-jp/models/enduro/2-stroke/ec-300-2025.html"],["同代試騎","https://adbmag.com.au/editorial/enduro-test-2024-gasgas-ec-300/"]]
+ ["2025 標準 EC 300。紅底深色字護罩、紅色止滑座墊、鋁合金副車架。水冷二行程引擎配大容積膨脹室，保留耐力賽 LED 頭燈，另配道路燈組。",["原廠圖集","https://www.gasgas.com/en-jp/models/enduro/2-stroke/ec-300-2025.html"],["同代試騎","https://adbmag.com.au/editorial/enduro-test-2024-gasgas-ec-300/"]],
+ ["白色護罩、深藍座墊與黃綠切線。39 mm TBI 二行程搭配獨立機油泵與連桿後避震。",["原廠圖集","https://www.husqvarna-motorcycles.com/en-za/models/enduro/2-stroke/te-300-2025.html"],["跨年式規格","https://www.cyclenews.com/2025/08/article/2026-husqvarna-te-150-te-250-te-300-fe-450-specs/"]],
+ ["依 2025 Rally Replica 製作。左右兩具前油箱各 9.1 L，後油箱 15.8 L，共 34 L。固定導航塔前方搭配透明風鏡與 LED 燈組。",["車主手冊","https://manualzz.com/doc/81264872/ktm-450-rally-replica-bike-2025-owner-manual"],["原廠發表","https://press.ktm.com/news-the-2025-ktm-450-rally-replica-brings-major-updates-to-the-dunes?id=198290&l=international&menueid=3050"]],
+ ["Factory 藍色護罩配黃綠圖紋。PWK 36 化油器、預混油二行程與高位尾管，後輪行程比前輪多 30 mm。",["車主手冊","https://www.sherco.com/wp-content/uploads/OWNER_MANUAL_250-300_SE-2025.pdf#page=86"],["試騎報導","https://www.dirtrider.com/tests/sherco-300-se-factory-first-ride-review/"]]
 ];
 const barSources=[
  ["泰規騎乘影片的紅色護弓、黑色有橫桿車把及高拱油管。液晶錶上緣顯示分段轉速，中央為時速、右側是檔位。","https://hondanews.eu/gb/en/motorcycles/media/pressreleases/432385/23ym-honda-crf300l-8","y3g2V9nIJqw"],
@@ -51,7 +54,10 @@ const barSources=[
  ["採第一代 SW 配置，固定於風鏡後方的彩色 TFT 有日夜配色。高折角鏡桿、黑色護弓及左手方向鍵隨把手轉動。","https://www.bikewale.com/ktm-bikes/390-adventure/images/390-adventure-tft-instrument-cluster-513071/","QP4e-_FPVNs"],
  ["黑色鋼把與鍍鉻長桿圓鏡，左側為機械時速錶，右側為轉速錶和燈號。兩個梯形錶殼的輪廓參考同系車儀表照片與 1995 年式實騎。","https://motoverdeweb.com.ar/productos/tablero-yamaha-dt-125-175-completo/","x80TtGQLktY&t=5s"],
  ["美規黑色橫桿、白色護弓、多角後照鏡與弧形煞車管。左錶外圈英里、內圈公里。右列依序為方向、頭燈、空檔及側柱燈。採同代原廠配置。","https://powersports.honda.com/motorcycle/dual-sport/-/media/products/family/xr650l/gallery/extended/xr650l/2024/2024-xr650l-gallery-01-2400xauto.jpg","k9S9DeQ6fdc&t=797s"],
- ["銀色 Neken 車把、紅色護墊、雙油門線與小型液晶錶。依原廠照片採無鏡、無護弓配置。液晶錶顯示車速和本趟里程，參考同代 2024 年式試騎。","https://cdpcdn.dx1app.com/products/USA/GG/2025/MC/OR/EC_300/50/RED/2000000015.jpg","H-KKUQGTwqY&t=164s"]
+ ["銀色 Neken 車把、紅色護墊、雙油門線與小型液晶錶。依原廠照片採無鏡、無護弓配置。液晶錶顯示車速和本趟里程，參考同代 2024 年式試騎。","https://cdpcdn.dx1app.com/products/USA/GG/2025/MC/OR/EC_300/50/RED/2000000015.jpg","H-KKUQGTwqY&t=164s"],
+ ["深色把手與白色護弓，中央配置小型液晶錶。車速與里程隨騎乘更新。","https://www.husqvarna-motorcycles.com/en-za/models/enduro/2-stroke/te-300-2025.html","kjtA8Gfo7gQ"],
+ ["導航塔固定在車架上。遊戲將數位路書座簡化為大尺寸方位、里程與車速顯示，轉把時讀數面板保持朝前。","https://press.ktm.com/news-the-2025-ktm-450-rally-replica-brings-major-updates-to-the-dunes?id=198290&l=international&menueid=3050","NJ6kTrETftI"],
+ ["藍色護弓、銀色把手與緊湊型液晶錶。中央護墊保留黃色廠名字樣。","https://www.sherco.com/wp-content/uploads/OWNER_MANUAL_250-300_SE-2025.pdf#page=86","85sJ_HMu4ZE"]
 ];
 function signalPanel(bike){
  const s=signalSpecs[bike.code];
@@ -92,7 +98,10 @@ function gearingPanel(b){
   '390':['一、二檔的檔距較大，五升六的轉速落差最小。','https://manualzz.com/doc/76884597/ktm-390-adventure-bike-2024-owner-manual','2024 車主手冊'],
   DT125:['一檔較短，二檔轉速會落到主力區下緣。連續上坡可提早補油，入彎則為鼓煞多留一點距離。','https://www.scribd.com/document/423007930/DT-125-175-pdf'],
   XR650L:['一升二的檔距較大，升檔後仍有充足中段推力。彎前先收油減速，留時間讓車身換邊。','https://cdn.powersports.honda.com/documentum/MWOM/ml.remawmom.2022_xr650l_owner_s_manual.pdf#page=103'],
-  EC300:['一升二落差最大，保留約 74% 轉速。五升六則保留約 85%，與 300 EXC 相同。','https://manualzz.com/doc/81301004/gasgas-ec-250-2025-owner-s-manual']
+  EC300:['一升二落差最大，保留約 74% 轉速。五升六則保留約 85%，與 300 EXC 相同。','https://manualzz.com/doc/81301004/gasgas-ec-250-2025-owner-s-manual'],
+  TE300:['採六檔寬齒比與 14／45 終傳。內部齒比參考同代 2026 規格。','https://www.cyclenews.com/2025/08/article/2026-husqvarna-te-150-te-250-te-300-fe-450-specs/'],
+  RALLY:['依 2025 手冊採 14／51 終傳，五檔為直接檔，六檔為超比檔。','https://manualzz.com/doc/81264872/ktm-450-rally-replica-bike-2025-owner-manual'],
+  SE300:['13／48 終傳，內部齒比參考早期同系列 Factory 零件圖。','https://www.sherco.com/wp-content/uploads/SPARE-PARTS_END_SM_250-300_SE-R_FACTORY_2020.pdf#page=27']
  }[b.code];
  const r=x=>round(x).toLocaleString('en-US'),fmt=x=>x.toFixed(3);
  const vr=b.code==='VR';
@@ -118,10 +127,10 @@ function gearingPanel(b){
 
 function specSheet(){
  if(mode!=='garage')return;
- const cols=[['車重',(['EXC','390','XR650L','EC300'].includes(b.code)?'約 ':'')+b.mass+' kg'],['軸距',b.wb+' mm'],['座高',b.seatMM+' mm'],[b.code==='VR'?'前／後行程估值':'前／後行程',b.fTravel+' / '+b.rTravel+' mm']];
+ const cols=[['車重',(['EXC','390','XR650L','EC300','TE300','SE300'].includes(b.code)?'約 ':'')+b.mass+' kg'],['軸距',b.wb+' mm'],['座高',b.seatMM+' mm'],[b.code==='VR'?'前／後行程估值':'前／後行程',b.fTravel+' / '+b.rTravel+' mm']];
  const cue=[[314,"前叉下沉"],[261,"低轉與入彎"],[315,"低轉跨木"],[585,"偏硬的懸吊設定"],[477,"六檔與爬坡"],[2218,"高檔再加速"],null,[312,"慢速林道"],null,[485,"低速控油"],null,[135,"測功數值"],[283,"落地行程極限"],[350,"草地試騎"],[289,"林間控車"],[164,"低轉出彎"]][selected];
- const names=['車型規格',['試騎報導','後輪測功','試騎報導','後輪測功','試騎報導','實測報導','避震試騎','林道試騎','車型評測','試騎報導','車友心得','測功評測','引擎規格','車身與懸吊','後輪測功','同代試騎'][selected],cue?'試騎影片 '+floor(cue[0]/60)+':'+pad(cue[0]%60):'試騎影片','補充資料'];
- const curveNote={DT125:'依 Yamaha 原廠峰值推算曲線',XR650L:'依同代 Dirt Rider 後輪測功峰值推算曲線',EC300:'依同代試騎推估後輪輸出與曲線'}[b.code];
+ const names=['車型規格',['試騎報導','後輪測功','試騎報導','後輪測功','試騎報導','實測報導','避震試騎','林道試騎','車型評測','試騎報導','車友心得','測功評測','引擎規格','車身與懸吊','後輪測功','同代試騎','跨年式傳動','原廠發表','試騎報導'][selected],cue?'試騎影片 '+floor(cue[0]/60)+':'+pad(cue[0]%60):'試騎影片','補充資料'];
+ const curveNote={TE300:'依 TBI 二行程低轉反應推估後輪曲線',RALLY:'依拉力四行程工作轉速估算後輪曲線',SE300:'依化油器二行程試騎特性推估後輪曲線',DT125:'依 Yamaha 原廠峰值推算曲線',XR650L:'依同代 Dirt Rider 後輪測功峰值推算曲線',EC300:'依同代試騎推估後輪輸出與曲線'}[b.code];
  const txt='<section id="bikeReport"><div class="dynoPicker"><button id="reportPrev" aria-label="查看上一款">'+icon('left')+'</button>'+
  '<span>'+pad(selected+1)+' / '+bikes.length+'　'+b.edition+'</span><button id="reportNext" aria-label="查看下一款">'+icon('right')+'</button></div>'+
  '<div class="measure">'+cols.map(([k,v])=>'<div>'+k+'<strong>'+v+'</strong></div>').join('')+'</div>'+
@@ -143,8 +152,9 @@ function reportBike(direction){
 $('dynoButton').onclick=specSheet;
 function wheelPanel(i){
  const k=wheelKit[i],gs=i===5;
- let desc=['黑框、中央單雙交錯胎塊與前後波浪碟。','藍色輪框、深方塊胎與加寬的後輪。','寬胎肩、錯列耐力胎塊與深色後齒盤。採手冊的 14／45 配置。','黑框、較密的兩用胎與圓形打孔碟。','前花瓣碟加輪速感應環，後輪用圓碟。','金色輪框的交叉輻條接到對側外緣，左側以中空輪轂連接單搖臂。','窄斷面兩用胎、銀色輪轂與小徑波浪碟。','橘色小徑輪框和大塊狀胎紋，配小徑圓碟。','銀色輪框、深胎塊與簡潔的圓盤煞車。','前窄後寬，後無內胎輪圈設中央輻條座。','依台規高版前後輪零件圖搭配銀框。採 17／47 終傳，碟盤直徑按照片估算。','藍色窄後輪框，胎肩加上二階方塊。','採 SW 鋼絲輪框與大徑前碟，配四活塞卡鉗。','前後 130 mm 機械鼓煞、銀色鋼絲框與窄幅胎。後煞車踏板以拉桿帶動鼓煞搖臂。','黑色鋼絲框、前雙活塞卡鉗及 15／45 終傳。','銀色鋼絲輪框搭配分列胎塊及 14／45 終傳。'][i];
- const links=wheelSources[i].map((url,j)=>'<a href="'+url.replaceAll('&','&amp;')+'" target="_blank" rel="noopener noreferrer">'+['規格資料','零件與規格','外觀參考','傳動資料'][j]+' ↗</a>').join('');
+ let desc=['黑框、中央單雙交錯胎塊與前後波浪碟。','藍色輪框、深方塊胎與加寬的後輪。','寬胎肩、錯列耐力胎塊與深色後齒盤。採手冊的 14／45 配置。','黑框、較密的兩用胎與圓形打孔碟。','前花瓣碟加輪速感應環，後輪用圓碟。','金色輪框的交叉輻條接到對側外緣，左側以中空輪轂連接單搖臂。','窄斷面兩用胎、銀色輪轂與小徑波浪碟。','橘色小徑輪框和大塊狀胎紋，配小徑圓碟。','銀色輪框、深胎塊與簡潔的圓盤煞車。','前窄後寬，後無內胎輪圈設中央輻條座。','依台規高版前後輪零件圖搭配銀框。採 17／47 終傳，碟盤直徑按照片估算。','藍色窄後輪框，胎肩加上二階方塊。','採 SW 鋼絲輪框與大徑前碟，配四活塞卡鉗。','前後 130 mm 機械鼓煞、銀色鋼絲框與窄幅胎。後煞車踏板以拉桿帶動鼓煞搖臂。','黑色鋼絲框、前雙活塞卡鉗及 15／45 終傳。','銀色鋼絲輪框搭配分列胎塊及 14／45 終傳。','黑色鋼絲框，前後碟盤 260／220 mm。採 14／45 終傳。','21／18 吋黑框、寬塊拉力胎，前 300 mm、後 240 mm 碟盤。','深色輪框與耐力胎，前後碟盤 260／220 mm。採 13／48 終傳。'][i];
+ const sourceNames=i>=16?['車型規格','延伸資料','影片對照','試騎報導']:['規格資料','零件與規格','外觀參考','傳動資料'];
+ const links=wheelSources[i].map((url,j)=>'<a href="'+url.replaceAll('&','&amp;')+'" target="_blank" rel="noopener noreferrer">'+sourceNames[j]+' ↗</a>').join('');
  return '<details id="wheelDetail"><summary>輪組、煞車與終傳</summary><p>'+desc+'</p><p>前胎　'+k.ft+'　／　後胎　'+k.rt+'<br>'+(bikes[i].drum?'煞車　前後機械鼓煞':'碟盤　前 '+k.fd+(gs?' × 2':'')+'　／　後 '+k.rd+' mm')+'<br>'+ (gs?'軸傳動　32 : 11　｜　2.91 倍':k.chain+' 鏈條・'+k.links+' 目　前 '+k.n+' 齒　／　後 '+k.N+' 齒')+'</p><div class="testLinks">'+links+'</div><small>表列為模型設定。胎紋、鋼絲編法、鏈節數與配色按照片和車架比例調整，參考車的年式與市場版本可能不同。</small></details>'
 }
 function dampingPanel(bike,tune){
@@ -187,9 +197,12 @@ function mountPanel(i){
   '白色直連彈簧、深色踏臂與橡膠嵌塊。換檔桿以短拉桿連接變速軸。',
   '斜置 Monocross 避震器直連搖臂，配窄腳踏與機械式後鼓煞拉桿。',
   'Showa Pro-Link 單槍配下置搖架，側柱較長。前叉採正立式與黑色防塵套。',
-  'WP XACT 單槍搭配下置連桿與鋸齒踏板。相較 300 EXC 的直連 PDS，底盤下方可看見作動的搖架。'
+  'WP XACT 單槍搭配下置連桿與鋸齒踏板。相較 300 EXC 的直連 PDS，底盤下方可看見作動的搖架。',
+  'WP XACT 閉式前叉與連桿後避震，前後行程都是 300 mm。',
+  'WP XACT PRO 7548 錐閥前叉，後方 7750 搭配連桿，前後行程 310／300 mm。',
+  'KYB 48 mm 閉式前叉與 KYB 連桿單槍。後輪 330 mm 行程用於連續落差。'
  ][i];
- const names=i===10?['後避震總成','側柱零件','車主實拍','踏板零件']:['懸吊規格','避震參考','左側零件','腳控參考','延伸資料'];
+ const names=i>=16?['車型規格','延伸資料','影片對照','試騎報導']:i===10?['後避震總成','側柱零件','車主實拍','踏板零件']:['懸吊規格','避震參考','左側零件','腳控參考','延伸資料'];
  const sources=suspensionSpecs[bikes[i].code].refs;
  const links=hardwareRefs[i].map((url,j)=>sources.some(([,ref])=>ref===url)?'':'<a href="'+url.replaceAll('&','&amp;')+'" target="_blank" rel="noopener noreferrer">'+names[j]+' ↗</a>').join('');
  return '<details id="mountDetail"><summary>前後避震、腳控與駐車架</summary>'+suspensionPanel(bikes[i])+'<small>車模與腳控</small><p>'+info+([1,11].includes(i)?' 競賽車使用可拆式後輪軸三角架。':'')+'</p><div class="testLinks">'+links+'</div><small>展示與騎乘共用活動軸。可查的簧率取自手冊或車系資料。輪端支撐、阻尼與展示壓縮量依遊戲調校。支點、踏桿與配色依照片和模型比例調整，部分參考車的年式或配備不同。</small></details>'

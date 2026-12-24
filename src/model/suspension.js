@@ -78,10 +78,14 @@ const rearKits=[
  ['WP APEX',0xf5f3ef,44,7.6,0x282b2e,0,98,114,43,201],
  ['Monocross',0x27282a,39,7.1,0x797e80,0,115,-50,92,166],
  ['Showa Pro-Link',0xb3292a,47,7.9,0xb59a62,-1,94,142,-34,151,-101,-6,63,131,-37,39],
- ['WP XACT',0xecece6,46,7.25,0xaf987a,1,94,146,-20,151,-81,7,72,109,75,-64,1]
+ ['WP XACT',0xecece6,46,7.25,0xaf987a,1,94,146,-20,151,-81,7,72,109,75,-64,1],
+ ['WP XACT',0xf1f2ea,46,7.25,0xae987a,1,94,146,-20,151,-81,7,72,109,75,-64,1],
+ ['WP XACT PRO 7750',0xf56819,51,7.5,0x938779,1,96,154,-24,159,-83,8,75,114,78,-67,1],
+ ['KYB',0x2655b9,48,7.5,0xaca698,1,93,149,-17,155,-80,7,74,111,74,-66,1]
 ];
 const hardwareRefs=[["https://hondanews.eu/eu/en/motorcycles/media/pressreleases/430364/23ym-honda-crf300l-8","https://gearjunkie.com/motors/2024-honda-crf300l-review","https://www.checkraka.com/motorcycle/honda/crf/1460913/","https://lings.com/products/6611-honda-crf300l?srsltid=AfmBOorzHjxVd-1qhnUEybGBtt9zUi73YxymUIlOiZDLu_8Tq17Cn1a5","https://2rom-prd-data.hondamotopub.com/pc/HPI/CRF300L/2023/CRF300_13K1TP01_1.pdf#page=116"],["https://cdn2.yamaha-motor.eu/prod/product-assets/2024/YZ250F/Factsheets/2024-YZ250F_en.pdf#page=3","https://www.ebay.com/itm/186666643467","https://mxlocker.com/product/2024-oem-yamaha-yz250f-yz450f-shift-lever-fits-2020-2024-fQ2IQ","https://www.andardemoto.pt/moto-news/67487-yamaha-yz250f-com-versao-requintada-para-2024/","https://mxlocker.com/product/new-2009-2025-yamaha-yz250f-yz450f-yz-250f-450f-oem-triangle-ehZc5"],["https://press.ktm.com/news-challenge-accepted-the-2024-ktm-exc-range-is-here-to-redefine-limits?id=179901&l=uk&menueid=5904","https://enduro21.com/en/bikes/latest/first-look-mani-lettenbichler-s-2024-hard-enduro-world-championship-ktm-300-exc","https://www.ktmonlineparts.com.au/partFinder/fiche/ktm/2024/300-exc-eu/frame","https://www.ktm.com/en-si/models/enduro/2-stroke/ktm-300-exc-erzbergrodeo2023.html","https://www.ktm.com/es-mx/models/enduro/2-tiempos/2024-ktm-300-exc/especificaciones-tecnicas.html"],["https://suzukicycles.com/DualSport/2024/DR-Z400S","https://www.ebay.com/itm/144926584090","https://embarrados.com/enduro/viewtopic.php?t=33670","https://www.motoscout24.ch/fr/s/mo-dr-z-400/mk-suzuki","https://jaxeadv.com/wp-content/uploads/2022/01/DRZ400S-parts-list.pdf#page=92"],["https://www.kawasaki.com/en-us/products/ProductSpecSheetPDF/2020-KLX230-ABS?cm_re=VDP-_-2020-KLX230-ABS%3ASPECS-_-DOWNLOADSPECSHEET#page=1","https://www.bikewale.com/kawasaki-bikes/klx230-2024/images/klx-rear-suspension-spring-preload-setting-640975/","https://www.off1.jp/_ct/17582010","https://www.dirtfreak.co.jp/custom-machine/detail/37/","https://www.kawasaki.com/en-us/ownercenter/downloaddiagrampdf/243980?modelcode=KLX230BLF&modelyear=2020#page=1"],["https://manuals.bmw-motorrad.com/manuals/BA-Extern/IN/BA-INTERNET-COM/PDF/R_0M01_RM_0620_R1250GS_01.pdf#page=249","https://www.press.bmwgroup.com/global/photo/detail/P90322878/bmw-r-1250-gs-hp-09/2018","https://www.globalintltd.com/stock/detail/T120643","https://collectingcars.com/for-sale/2018-bmw-r-1250-gs-adventure","https://www.bmwmotorcycle.com/wp-content/uploads/2019/08/EMAIL_R_1250_GS_Accessory_Overview.pdf#page=10"],["https://imagewebsite.astra-honda.com/uploads/download/fa-honda-flyer-crf150-a4-bk-01-1-28072025-064859.pdf#page=2","https://www.oto.com/en/motor-baru/honda/crf-150l/gambar","https://offroadvietnam.com/motorcycle-rentals/dirt-bikes/honda-crf150l","https://www.gridoto.com/read/221009230/biaya-upgrade-mesin-crf150l-totalnya-sekitar-5-juta","https://imgcdn.oto.com/brochures/73/1263/honda-crf-150l-488631.pdf#page=1"],["https://global.yamaha-motor.com/jp/news/2018/0828/tricker.html","https://imp.webike.net/diary/148859/","https://irl.grandado.com/products/xg250-shift-lever-shifter-rod-for-yamaha-tricker-xg-250?variant=UHJvZHVjdFZhcmlhbnQ6MTE5MDUxNDcy","https://response.jp/article/img/2018/08/28/313411/1333137.html","https://global.yamaha-motor.com/jp/stories/history/products/img/mc/AP000014376.pdf#page=2"],["https://www.partzilla.com/catalog/honda/motorcycle/1998/xr400r-a/rear-shock-absorber","https://www.ebay.com/itm/276503489167","https://www.beforward.jp/honda/xr400r/mc0109/id/619392","https://www.mecum.com/lots/1106106/1997-honda-xr400r/","https://davestestsandarticles.weebly.com/uploads/4/8/4/5/4845046/_dbikenov99xr400r.pdf#page=6"],["https://global.yamaha-motor.com/jp/stories/history/products/img/mc/AP000191551.pdf#page=5","https://ameblo.jp/ricoland-kashiwa-restore/entry-12711866762.html","https://www.bikekan.jp/buy/detail/293010","https://www.off1.jp/_ct/17371467/p3","https://global.yamaha-motor.com/jp/news/2005/0317/serow.html"],["https://www.hartfordbuy.com.tw/zh-TW/part/part-part-detail?pk=11ef-6349-a458-0242ac110003-85937fbe","https://www.hartfordbuy.com.tw/zh-TW/part/part-part-detail?pk=11ef-6349-a458-0242ac110003-85922547","https://www.mobile01.com/topicdetail.php?f=655&t=700872","https://www.hartfordbuy.com.tw/zh-TW/part/part-part-detail?pk=11ef-6349-a458-0242ac110003-8590dd61"],["https://cdn2.yamaha-motor.eu/prod/product-assets/2024/YZ125LC/Factsheets/2024-YZ125LC_en-GB.pdf#page=4","https://www.motopark.cz/yamaha-yz125-2024-v-edici-k-50-vyroci-p698631/","https://www.getor.de/Palanca-de-cambio-original-para-Yamaha-YZ-125-96-03-YZ-250-2T-96-4SS-18110-00","https://www.youngpowersportsxl.com/New-Inventory-2025-Yamaha-Motorcycle-Scooter-YZ125-Team-Yamaha-Blue-Powersports-XL-16489341","https://www.bike-parts-yam.com/yamaha-motorcycle/125-MOTO/2024/YZ/YZ125/STAND--FOOTREST/2020_81568-81568/34/0/87309"],["https://www.dirtrider.com/ktm/390-adventure-sw/","https://www.ktm.com/en-ph/models/adventure/ktm-390-adventure2021.html","https://www.autocarindia.com/bike-reviews/ktm-390-adventure-review-test-ride-415767","https://www.bikewale.com/ktm-bikes/390-adventure-2024/images/390-adventure-battery-compartment-512933/","https://www.motorcyclistonline.com/story/reviews/2020-ktm-390-adventure-review-first-ride/"],
- ["https://global.yamaha-motor.com/business/omdo/products/dt/","https://global.yamaha-motor.com/business/omdo/products/dt/feature.html"],["https://powersports.honda.com/motorcycle/dual-sport/xr650l/2025/xr650l","https://www.dirtrider.com/dirt-bikes/honda-xr650l-technical-information/"],["https://www.gasgas.com/en-jp/models/enduro/2-stroke/ec-300-2025.html","https://www.cyclenews.com/2023/08/article/2024-gasgas-ec-300-review/"]
+ ["https://global.yamaha-motor.com/business/omdo/products/dt/","https://global.yamaha-motor.com/business/omdo/products/dt/feature.html"],["https://powersports.honda.com/motorcycle/dual-sport/xr650l/2025/xr650l","https://www.dirtrider.com/dirt-bikes/honda-xr650l-technical-information/"],["https://www.gasgas.com/en-jp/models/enduro/2-stroke/ec-300-2025.html","https://www.cyclenews.com/2023/08/article/2024-gasgas-ec-300-review/"],
+ ...bikes.slice(16).map(b=>b.refs)
 ];
 function eyeBolt(node,x,y,z,r,w,body=0x666d70){
  axle(node,body,x,y,z,r,w,16);
@@ -254,7 +258,10 @@ const footKits=[
  [340,148,250,52,156,22,165,-5,2,0x525859,0x282b2d],
  [334,147,208,41,142,22,154,0,0,0x444747,0x23282d],
  [389,171,233,47,152,26,169,-2,0,0x83878a,0x202224],
- [401,181,225,58,154,26,162,-2,1,0x8a9092,0xb8bcbb]
+ [401,181,225,58,154,26,162,-2,1,0x8a9092,0xb8bcbb],
+ [404,183,228,59,156,26,162,-3,1,0x8f9496,0xbfc1c3],
+ [412,190,242,58,159,29,170,-4,1,0x888e94,0xadadae],
+ [401,185,226,57,151,25,165,-3,1,0x92979c,0xb9b9b9]
 ].map(([y,z,x,w,a,b,c,d,kind,cast,stand])=>({y:y/1000,z:z/1000,x:x/1000,w:w/1000,dist:[a/1000,c/1000],dy:[b/1000,d/1000],kind,cast,stand}));
 function platformPeg(g,k,i,s,inner){
  const {x,y,z,w,kind,cast}=k,L=x-inner;
@@ -447,7 +454,10 @@ const forkTypes=[
  [.096,0x343b41,0x222734,.329],
  [.089,0x9da6a8,0x24292d,.227],
  [.101,0xc3c7c8,0x22272a,.284],
- [.102,0xbec3c7,0xe81024,.361]
+ [.102,0xbec3c7,0xe81024,.361],
+ [.103,0xc3c6c7,0xf3f4ef,.362],
+ [.106,0xc1a875,0xff570a,.374],
+ [.102,0xb9ae94,0x1248cd,.36]
 ].map(([span,housing,boot,spanY],i)=>{
  const {kind,tube}=suspensionSpecs[bikes[i].code];
  return {kind,tube,span,housing,boot,spanY}
@@ -562,7 +572,7 @@ function damper(parent,r,color){
 }
 function rearAssembly(lean,frame,i,l){
  const b=bikes[i],gs=i===5,adv=i===12,
- P=V(0,[.469,.487,.491,.473,.451,.463,.441,.42,.481,.439,.436,.484,.451,.422,.482,.49][i],gs?.132:i===13?.143:i===7?.146:.164),
+ P=V(0,[.469,.487,.491,.473,.451,.463,.441,.42,.481,.439,.436,.484,.451,.422,.482,.49,.489,.486,.488][i],gs?.132:i===13?.143:i===7?.146:.164),
  len=hypot(l-P.z,P.y-b.back),swing=group(lean),width=adv?.144:.125;
  swing.name=gs?'Paralever':'Swingarm / '+b.code;
  axle(frame,steel,0,P.y,P.z,.038,width*2+.042);

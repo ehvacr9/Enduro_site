@@ -1,4 +1,4 @@
-function jScale(i){return [1,1,.964,1.05,.932,1,.897,.932,1.06,.919,.916,.921,1.055,.883,1.104,.981][i]}
+function jScale(i){return [1,1,.964,1.05,.932,1,.897,.932,1.06,.919,.916,.921,1.055,.883,1.104,.981,.986,1.032,.985][i]}
 function stackBolt(p,r,t,y){
  rod(p,chrome,[r*cos(t),y-.01,r*sin(t)],[r*cos(t),y+.008,r*sin(t)],.006,.006,6)
 }
@@ -80,14 +80,28 @@ function boltRib(p,s,coat){
  rod(p,coat,[s*.082,-.07,.013],[s*.096,.014,.025],.01,.014,6)
 }
 function lampCluster(frame,steer,carrier,i,tail){
- const mx=i===1||i===11,gs=i===5,adv=i===12,red=bikes[i].paint[0],
-  lens=new T.MeshBasicMaterial({color:0xfff3d0}),owner=gs?carrier:adv?frame:steer;
- const shell=group(owner,0,adv?1.054:gs?.003:0,adv?-.736:gs?-.251:-.165);
+ const mx=i===1||i===11,gs=i===5,adv=i===12,rally=i===17,red=bikes[i].paint[0],
+  lens=new T.MeshBasicMaterial({color:0xfff3d0}),owner=gs?carrier:adv||rally?frame:steer;
+ const shell=group(owner,0,rally?1.115:adv?1.054:gs?.003:0,rally?-.764:adv?-.736:gs?-.251:-.165);
  shell.name=bikes[i].code+' / front';
  shell.rotation.x=gs||adv?.05:.176;
  const bolt=(x,y,z,r=.006)=>lamp(shell,x,y,z,r,.004,steel);
  const sym=pts=>[...pts,...pts.slice().reverse().map(([x,y])=>[-x,y])];
- if(mx){
+ if(rally){
+  // 導航架鎖在車架上，透明風鏡與雙燈不隨前叉轉向。
+  fascia(shell,0x161e2e,sym([[95,117],[138,60],[95,-135],[60,-152]]),-.065,.112);
+  for(let s of [-1,1]){
+   fascia(shell,red,[[s*108,118],[s*159,59],[s*137,-56],[s*69,-161],[s*82,-61]],-.071,.091);
+   rod(shell,0x343634,[s*.089,.089,.031],[s*.053,-.137,.322],.014);
+   rod(shell,0x212329,[s*.082,.048,.031],[s*.092,.192,.113],.009);
+   for(let h of [-.027,.073])bolt(s*.104,h,-.078)
+  }
+  for(let y of [.048,-.069])discLamp(shell,0,y,-.116,.049,lens);
+  const screen=fascia(shell,headGlass,sym([[104,276],[143,188],[152,47],[101,-94],[72,-143]]),-.138,.004,0);
+  screen.rotation.x=.19;
+  box(shell,0x171e2e,0,.119,-.062,.126,.041,.027);
+  label(shell,'KTM','#ff5b0a',0,.119,-.079,.098,.031,2)
+ }else if(mx){
   const plate=sym(i===1?[[67,146],[129,115],[123,29],[101,-97],[63,-127]]:[[89,143],[124,106],[111,6],[98,-106],[76,-121]]);
   maskSkin(shell,plate,red,.025,true);
   fascia(shell,0x2249d8,plate.map(([x,y])=>[x*.81,y*.951]),-.021,.008);
@@ -149,8 +163,8 @@ function lampCluster(frame,steer,carrier,i,tail){
    for(let s of [-1,1])rod(shell,dark,[s*.096,.022,.142],[s*.084,.005,-.016],.01)
   }
   discLamp(shell,0,ser?-.016:.004,-.06,ser?.069:.074,lens);
- }else if(i===13||i===14||i===15){
-  const ec=i===15,dt=i===13;
+ }else if(i>=13){
+  const ec=i>=15,dt=i===13;
   const outline=sym(ec?[[84,132],[117,83],[109,27],[81,-88],[59,-122]]:dt?[[98,113],[121,80],[118,-64],[90,-109],[61,-112]]:[[114,134],[135,91],[131,-53],[96,-113],[72,-128]]);
   maskSkin(shell,outline,dt?0xf6f6f4:red,.065);
   const aperture=ec?[[71,41],[67,-6],[43,-75],[23,-98]]:dt?[[68,32],[77,23],[77,-58],[65,-66]]:[[77,39],[87,29],[87,-59],[76,-72]];
@@ -159,7 +173,7 @@ function lampCluster(frame,steer,carrier,i,tail){
   if(ec){
    for(let s of [-1,1]){
     rod(shell,pearl,[s*.058,.029,-.075],[s*.029,-.062,-.075],.004);
-    fascia(shell,0x9e0e20,[[s*81,69],[s*113,82],[s*89,-33]],-.023)
+    fascia(shell,i===16?0x142852:i===18?0xe4fa16:0x9e0e20,[[s*81,69],[s*113,82],[s*89,-33]],-.023)
    }
    for(let y of [.013,-.012,-.035])rod(shell,pearl,[-.028,y,-.074],[.028,y,-.074],.006)
   }else{
@@ -173,7 +187,7 @@ function lampCluster(frame,steer,carrier,i,tail){
     box(shell,0x21272b,n*.048,y,-.032,.041,.008,.006);
     box(shell,0xcececa,n*.048,y+.004,-.036,.043,.002,.006)
    }
-  }else label(shell,ec?'GASGAS':'HONDA',ec?'#201e1f':'#131721',0,ec?.086:.078,-.036,ec?.121:.106,.023,2);
+  }else label(shell,ec?bikes[i].make.toUpperCase():'HONDA',i===18?'#fff':ec?'#201e1f':'#131721',0,ec?.086:.078,-.036,ec?.121:.106,.023,2);
   for(let s of [-1,1])bolt(s*.096,.066,-.03)
  }else if(i===10){
   fascia(shell,0xe5251c,sym([[89,127],[133,62],[135,-22],[104,-113],[70,-126]]),-.026,.103,.009);
@@ -221,7 +235,7 @@ function lampCluster(frame,steer,carrier,i,tail){
   label(shell,name,EX?'#431e0c':'#151b22',0,isXR?.019:DR?.069:kl?.082:EX?.097:cr?.062:.055,-.032,.097,.024,2);
   for(let s of [-1,1])bolt(s*.091,.083,-.023)
  }
- tailSignalPair(shell,tail,true,gs||adv?.231:i===10?.19:i===2||i===15?.158:i===14?.208:.176,gs?-.024:i===7?.029:.011,.032);
+ tailSignalPair(shell,tail,true,gs||adv?.231:i===10?.19:i===2||i>=15?.158:i===14?.208:.176,gs?-.024:i===7?.029:.011,.032);
  bake(shell);
- return {shell,lens,exit:V(0,i===8?-.049:gs?.003:-.017,adv?-.163:gs?-.149:-.083)}
+ return {shell,lens,exit:V(0,i===8?-.049:gs?.003:-.017,rally?-.14:adv?-.163:gs?-.149:-.083)}
 }

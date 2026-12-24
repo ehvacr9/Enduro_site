@@ -36,7 +36,7 @@ await page.click('#pauseHome');
 await page.waitForSelector('#menu');
 await page.evaluate(()=>{
  const cards=[...document.querySelectorAll('#list button')];
- if(cards.length!==16||cards.some(card=>!card.querySelector('img').naturalWidth))throw Error('Missing thumbnails');
+ if(cards.length!==19||cards.some(card=>!card.querySelector('img').naturalWidth))throw Error('Missing thumbnails');
  for(const card of cards)card.click();
  cards[0].click();
 });

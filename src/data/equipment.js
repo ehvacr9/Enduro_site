@@ -79,6 +79,18 @@ const equipment={
   type:'led',light:'2025 原廠介紹列 LED 頭燈，方向燈採歐規道路配置。',
   horn:'歐規線束列 79711060033，與 300 EXC 共用總成。',
   ref:'https://manualzz.com/doc/81301004/gasgas-ec-250-2025-owner-s-manual'
+ },
+ 'TE300':{
+  type:'led',light:'TE 300 LED 頭燈，搭配歐規道路方向燈。',
+  horn:'遊戲以 EXC 的短鳴作同類車參照，未確認本車原廠頻譜。',ref:'https://www.husqvarna-motorcycles.com/en-za/models/enduro/2-stroke/te-300-2025.html'
+ },
+ 'RALLY':{
+  type:'led',light:'固定式拉力頭罩、LED 燈組與手冊所示的方向燈。',
+  horn:'遊戲以 EXC 的短鳴作同類車參照，未確認本車原廠頻譜。',ref:'https://press.ktm.com/news-the-2025-ktm-450-rally-replica-brings-major-updates-to-the-dunes?id=198290&l=international&menueid=3050'
+ },
+ 'SE300':{
+  type:'led',light:'Factory 手冊列 LED 頭尾燈與 R10W 方向燈。',
+  horn:'遊戲以 EXC 的短鳴作同類車參照，未確認本車原廠頻譜。',ref:'https://www.sherco.com/wp-content/uploads/OWNER_MANUAL_250-300_SE-2025.pdf#page=86'
  }
 };
 // 兩款 MX 的輔助燈為遊戲配備。

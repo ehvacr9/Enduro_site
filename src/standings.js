@@ -128,7 +128,7 @@ const standings=(()=>{
   function row(r,anchor){
    const line=document.createElement('div');line.className='rankRow'+(r.focus?' mine':'');
    const put=(tag,value)=>{const el=document.createElement(tag);el.textContent=value;line.append(el)};
-   put('b',String(r.place).padStart(2,'0'));put('strong',r.name);put('span',bikes[r.bike].name);put('time',stamp(r.time));
+   put('b',String(r.place).padStart(2,'0'));put('strong',r.name);put('span',bikes[r.bike]?.name??'其他車款');put('time',stamp(r.time));
    if(anchor){
     const gap=(r.time-anchor.time)/100;
     put('small',r.focus?'個人最佳':(gap>0?'+':'')+gap.toFixed(2)+' s')

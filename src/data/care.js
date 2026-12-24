@@ -6,7 +6,8 @@ const careProfiles={
  150:['stand','clutch','spoke'], XG:['stand','clutch','standSpring'], XR:['stand','clutch','arm'],
  SEROW:['stand','clutch','spoke'], VR:['clutch','stand','standSpring'], YZ125:['peg','clutch','pegSpring'],
  390:['stand','clutch','standSpring'], DT125:['clutch','stand','spoke'], XR650L:['nipple','brake','standSpring'],
- EC300:['peg','clutch','pegSpring']
+ EC300:['peg','clutch','pegSpring'],
+ TE300:['peg','clutch','standSpring'],RALLY:['stand','brake','spoke'],SE300:['peg','clutch','pegSpring']
 };
 function bikeCare(m,code){
  const [pivot,extra,protection]=careProfiles[code],{k,pegX,stand}=m.pedals;

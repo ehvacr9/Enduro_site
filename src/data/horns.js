@@ -60,7 +60,8 @@ const hornMenus=new Map([
  ['XR',[xrReference,alternate('XR'),...kits]],
  ['VR',[primaryHorns.get('VR'),...kits]],
  ['DR-Z',[primaryHorns.get('DR-Z'),alternate('DR-Z')]],
- ['EXC',enduroHorns],['EC300',enduroHorns]
+ ['EXC',enduroHorns],['EC300',enduroHorns],
+ ...['TE300','RALLY','SE300'].map(code=>[code,[{...enduroHorns[0],tag:'同級越野車參照',note:'沿用 EXC 的實車短鳴輪廓。沒有此車型可確認的原廠單獨鳴笛。'},...enduroHorns.slice(1)]])
 ]);
 const hornChoices=new Map();
 function hornOptions(code){return hornMenus.get(code)}

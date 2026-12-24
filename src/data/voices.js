@@ -49,7 +49,13 @@ const voices={
   film:'0gfFR4mJUzA',second:'MHDtdxqfHkw',manual:'https://cdn.powersports.honda.com/documentum/MWOM/ml.remawmom.2022_xr650l_owner_s_manual.pdf#page=103',labels:['2023 原廠管怠速','原廠管駛過','1,300，同代手冊 1,300 ± 100','四行程每兩轉點火一次。依原廠管錄音延長約 60–100 Hz 的低頻脈衝，補油時帶出進氣和氣門聲。']},
  "EC300":{kind:'two',bass:89,mid:244,edge:1517,shell:{hz:179,decay:.0081,gain:.365,rise:.32,cutoff:49,rolloff:.76,sustain:1.085},weakGate:.48,weakGain:.41,
   tail:10.93,pressure:1.012,rasp:.418,air:.363,unstable:.053,ms:3.74,echo:.372,valves:.088,box:479,pop:.009,trim:.967,lp:3530,band:.664,snap:.41,hit:.354,
-  film:'H-KKUQGTwqY&t=164s',second:'WSN1-XHYVWI&t=1365s',manual:'https://manualzz.com/doc/81301004/gasgas-ec-250-2025-owner-s-manual',labels:['2024 林道負載','2025 GP 上坡','1,450，手冊範圍 1,400–1,500','TBI 二行程低轉點火較均勻，負載上升時強化 180–260 Hz 附近的共鳴，減少收油放炮。錄音來自同代車與 GP 版，僅用來比對聽感。']}
+  film:'H-KKUQGTwqY&t=164s',second:'WSN1-XHYVWI&t=1365s',manual:'https://manualzz.com/doc/81301004/gasgas-ec-250-2025-owner-s-manual',labels:['2024 林道負載','2025 GP 上坡','1,450，手冊範圍 1,400–1,500','TBI 二行程低轉點火較均勻，負載上升時強化 180–260 Hz 附近的共鳴，減少收油放炮。錄音來自同代車與 GP 版，僅用來比對聽感。']},
+ "TE300":{kind:'two',bass:102,mid:291,edge:1604,shell:{hz:184,decay:.0082,gain:.36,rise:.31,cutoff:51,rolloff:.76,sustain:1.06},weakGate:.46,weakGain:.39,tail:10.15,pressure:1.022,rasp:.422,air:.352,unstable:.057,ms:3.58,echo:.38,valves:.091,box:496,pop:.016,trim:.965,lp:3400,band:.63,snap:.435,hit:.395,
+  film:'kjtA8Gfo7gQ',second:'dA6jYvKE0BY',manual:'https://www.husqvarna-motorcycles.com/en-za/models/enduro/2-stroke/te-300-2025.html',labels:['車款試騎','車輛介紹','約 1,450','依 TBI 單缸設定較平順的低轉點火與中段膨脹室共鳴。遊戲合成參數為估值。']},
+ "RALLY":{kind:'single',bass:92,mid:292,edge:1100,tail:13.2,pressure:1.025,rasp:.285,air:.58,unstable:.036,ms:4.86,echo:.244,valves:.222,box:394,pop:.198,trim:.963,lp:2450,band:.65,snap:.392,hit:.285,
+  film:'NJ6kTrETftI',second:'xuVc8rtf-xI',manual:'https://manualzz.com/doc/81264872/ktm-450-rally-replica-bike-2025-owner-manual',labels:['原廠展示','車輛介紹','2,200–2,300','四行程每兩轉點火，較高怠速配長尾管與收油減速聲。遊戲合成參數為估值。']},
+ "SE300":{kind:'two',bass:114,mid:374,edge:1715,shell:{hz:191,decay:.0088,gain:.379,rise:.36,cutoff:50,rolloff:.8,sustain:1.08},weakGate:.54,weakGain:.45,tail:9.49,pressure:1.031,rasp:.477,air:.42,unstable:.082,ms:3.31,echo:.403,valves:.092,box:519,pop:.038,trim:.954,lp:3590,band:.594,snap:.491,hit:.446,
+  film:'85sJ_HMu4ZE',second:'ZBRkRguAWNQ',manual:'https://www.sherco.com/wp-content/uploads/OWNER_MANUAL_250-300_SE-2025.pdf#page=86',labels:['林道試騎','車輛介紹','2,000 ± 100','PWK 化油器二行程，小開度脈動較不均，補油時強化進氣與膨脹室的聲音。遊戲合成參數為估值。']}
 };
 // 熱車成功一次的估值，片段及限制見 docs/validation.md。meshHz 為零代表腳發。
 // pulses 是合成的壓縮包絡數，會隨起動阻力改變，不等於實測曲軸轉數。
@@ -81,6 +87,9 @@ const starts={
  '390':  ignition(343,832,3.8,.46,.15,.63,68,.93,{pickup:[1,.92,1],settleMs:91}),
  DT125:  ignition(265,  0,1.9,.32,.26,.63,45,.65,{pickup:[1.06,.71,1.11,.83,1.02],settleMs:115}),
  XR650L: ignition(455,683,4.7,.56,.21,.78,86,.97,{pickup:[1.12,.84,1.04],settleMs:149,bounce:.78,parkGapMs:154}),
+ TE300:  ignition(253,841,3.5,.31,.35,.6,47,.55),
+ RALLY:  ignition(354,781,4.3,.54,.18,.64,61,.72,{pickup:[1.08,.94,1.015],settleMs:112}),
+ SE300:  ignition(291,874,3.8,.33,.32,.62,51,.51,{pickup:[1.14,.86,1.065],settleMs:137}),
  EC300:  ignition(247,816,3.3,.29,.38,.61,49,.53)
 };
 for(const code in voices)voices[code].ignition=starts[code];

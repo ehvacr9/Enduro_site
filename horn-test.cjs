@@ -81,7 +81,7 @@ const {pathToFileURL}=require('node:url');
   assert.deepEqual(await page.evaluate(()=>measureHorn('VR')),[100,6,21,0,4,52,32,14,16,33,0,0]);
   for(const rate of [44100,48000]){
    const fleet=await page.evaluate(rate=>auditHorns(rate),rate);
-   assert.equal(fleet.length,16);
+   assert.equal(fleet.length,19);
    for(const {code,amps,rms,reference} of fleet){
     assert.deepEqual(amps,reference,code+' spectrum '+rate);
     assert.ok(rms>.02&&rms<.24,code+' level '+rms)
@@ -96,7 +96,7 @@ const {pathToFileURL}=require('node:url');
    console.log('YZ horn RMS at',rate,'Hz',yz.rms)
   }
   await page.click('#dynoButton');
-  const expected=[441,406,465,315,412,360,413,397,441,436,430,406,400,431,427,465];
+  const expected=[441,406,465,315,412,360,413,397,441,436,430,406,400,431,427,465,465,465,465];
   for(const hz of expected){
    assert.ok((await page.textContent('.hornDemo')).includes(hz+' Hz'));
    await page.click('#hornDemo');
@@ -117,7 +117,7 @@ const {pathToFileURL}=require('node:url');
   // 兩車共用原廠總成，但比較過的舊款錄音只套用到當下選取的車。
   await page.click('#dynoButton');
   assert.equal(await page.locator('#hornChoice').count(),0);
-  await page.click('#reportPrev'); // EC 300
+  for(let i=expected.length;i>15;i--)await page.click('#reportPrev'); // EC 300
   assert.equal(await page.inputValue('#hornChoice'),'0');
   assert.match(await page.getAttribute('#hornSource','href'),/l4lFy5YI9hU/);
   assert.deepEqual(await page.evaluate(()=>measureHorn('EC300')),[2,2,3,0,3,60,100,2,0,0,0,0]);
@@ -127,7 +127,7 @@ const {pathToFileURL}=require('node:url');
   await page.keyboard.press('Escape');
   await page.click('#hornListen');
   assert.equal(await page.evaluate(()=>horns.at(-1).hz),425);
-  await page.keyboard.press('ArrowRight');
+  for(let i=15;i<expected.length;i++)await page.keyboard.press('ArrowRight');
   await page.click('#dynoButton');
   await page.click('#reportNext');await page.click('#reportNext'); // 300 EXC
   assert.equal(await page.inputValue('#hornChoice'),'0');
@@ -181,7 +181,7 @@ const {pathToFileURL}=require('node:url');
   await page.waitForFunction(()=>garageIdling()&&horns.every(h=>h.ended));
   assert.deepEqual(await page.evaluate(()=>horns.splice(0).map(h=>h.hz)),[419,440,435,457,519,457]);
   const hands=await page.evaluate(()=>checkHands());
-  assert.equal(hands.length,16);
+  assert.equal(hands.length,19);
   hands.forEach((error,i)=>assert.ok(error<1e-6,'Thumb misaligned on bike '+i+' by '+error));
   await page.click('#routeSelect');await page.click('[data-route="0"]');await page.click('#lockRoute');
   await page.click('#start');
@@ -247,6 +247,6 @@ const {pathToFileURL}=require('node:url');
    await rideHorn(id,expected[id])
   }
   assert.deepEqual(errors,[]);
-  console.log('Verified 16 thumb joints and garage previews, all riding sounds, repeat, simultaneous inputs, touch, mute and pause')
+  console.log('Verified 19 thumb joints and garage previews, all riding sounds, repeat, simultaneous inputs, touch, mute and pause')
  }finally{await browser.close()}
 })();

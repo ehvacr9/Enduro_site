@@ -15,10 +15,13 @@ const bikes=[
  {make:'KTM',name:'390 Adventure',tag:'輕型冒險 ADV',desc:'鋼絲輪版，373 cc 水冷單缸。中高轉補油俐落，長直線穩定。過圓石坡先放慢，讓前輪越過石脊。',paint:[0xff5906,0x222731,0xf2f0db],width:1.095,idle:1680,code:'390'},
  {make:'Yamaha',name:'DT125',tag:'輕巧二行程',desc:'短軸距、低座高，林間小彎好掉頭。上坡前保留轉速，前後鼓煞要提早收油。',paint:[0x2152cb,0xf5f7fd,0x16253b],width:.854,idle:1350,code:'DT125'},
  {make:'Honda',name:'XR650L',tag:'大單缸雙用途',desc:'644 cc 氣冷單缸，低中轉推力厚實。高座墊和長行程適合碎石長坡，進窄彎前先減速。',paint:[0xf7f7f2,0xe51e32,0x1749aa],width:1.083,idle:1300,code:'XR650L'},
- {make:'GASGAS',name:'EC 300',tag:'二行程耐力',desc:'低轉補油柔順，連桿後避震貼地。用小油門攀過斜根，出彎拉高轉速時留意後輪空轉。',paint:[0xe21024,0xfff8ed,0x71091b],width:.947,idle:1450,code:'EC300'}
+ {make:'GASGAS',name:'EC 300',tag:'二行程耐力',desc:'低轉補油柔順，連桿後避震貼地。用小油門攀過斜根，出彎拉高轉速時留意後輪空轉。',paint:[0xe21024,0xfff8ed,0x71091b],width:.947,idle:1450,code:'EC300'},
+ {make:'Husqvarna',name:'TE 300',tag:'TBI 耐力',desc:'39 mm 節流閥噴射與電子機油泵，窄車身配連桿後避震。小油門越過樹根，進彎前用煞車收速。',paint:[0xf3f5f0,0x142852,0xe5ed29],width:.94,idle:1450,code:'TE300'},
+ {make:'KTM',name:'450 Rally',tag:'長程拉力',desc:'Rally Replica 的三油箱、固定導航塔與長軸距適合高速碎石路。入窄彎提早煞車，利用四行程收油減速。',paint:[0xff570a,0x151e37,0xf3f4ef],width:1.02,idle:2250,code:'RALLY'},
+ {make:'Sherco',name:'300 SE Factory',tag:'化油器耐力',desc:'PWK 36 化油器與 2% 預混油。短終傳搭配 330 mm 後輪行程，濕滑路段可提早升檔，減少後輪空轉。',paint:[0x1148ca,0xe4fa16,0x112051],width:.932,idle:2000,code:'SE300'}
 ];
 const groups=['水冷單缸','高轉單缸','二行程','水冷單缸','氣冷單缸','水平對臥','氣冷單缸','氣冷單缸','氣冷單缸','氣冷單缸','氣冷單缸','二行程單缸','水冷單缸',
- '氣冷二行程','氣冷單缸','水冷二行程'
+ '氣冷二行程','氣冷單缸','水冷二行程','水冷二行程','水冷單缸','水冷二行程'
 ];
 // cc 為原廠或同版規格的總排氣量。二行程另列機油供應方式，出處見 docs/exhaust.md。
 // 車架尺寸與行程用 mm，轉速 rpm。扭力曲線每點為 [rpm, Nm]。後輪資料已含傳動損耗。
@@ -118,7 +121,22 @@ const calibrations=[
   eff:1,response:12.62,spool:21.65,drag:.37,grip:1.144,turn:1.059,lockDeg:34,dive:1.06,pull:1.026,cut:89,
   rollIn:[.976,1.028],meter:.31,
   output:"後輪模擬峰值約 31.5 kW、38.7 Nm，依同代 TBI 試騎推估。",notes:"未加油 107.6 kg，滿油約 114 kg。歐規 14／45 終傳。低轉小開度循序出力，過中轉後逐漸增強。依同級對測調軟 WP XPLOR 前叉，後輪由 XACT 連桿避震在深壓縮時加強支撐。",
-  refs:["https://www.gasgas.com/en-jp/models/enduro/2-stroke/ec-300-2025.html","https://adbmag.com.au/editorial/shootout-300cc-two-stroke-trail-shootout/","https://www.youtube.com/watch?v=H-KKUQGTwqY"]}
+  refs:["https://www.gasgas.com/en-jp/models/enduro/2-stroke/ec-300-2025.html","https://adbmag.com.au/editorial/shootout-300cc-two-stroke-trail-shootout/","https://www.youtube.com/watch?v=H-KKUQGTwqY"]},
+ {code:"TE300",cc:293.2,oil:'pump',edition:"2025・TE 300 標準版",mass:113,wb:1489,seatMM:952,fTravel:300,rTravel:300,rake:26.1,trail:110,front:.365,back:.345,rev:9440,shiftAt:8410,clutch:2740,
+  primary:72/26,gearSet:[33/13,30/16,26/18,26/22,23/23,22/26],finalDrive:45/14,
+  curve:[[1450,15],[2100,21.9],[2900,26.2],[3850,29.1],[4800,31.7],[5700,34.1],[6550,37.5],[7440,40.2],[8000,39.4],[8410,36.7],[9000,27.4],[9440,19.6]],
+  eff:1,response:14.8,spool:23.5,drag:.4,grip:1.152,turn:1.092,lockDeg:34,dive:1,pull:1.063,cut:84,rollIn:[.98,1.028],meter:.31,
+  output:"後輪模擬峰值約 33 kW、40.2 Nm",notes:"原廠未加油 107 kg，8.5 L 滿油約 113 kg。72 × 72 mm，TBI 二行程。六檔齒比參考同代 2026 資料，14／45 依 2025 Heritage 歐規。扭力曲線為同系引擎估值。",refs:["https://www.husqvarna-motorcycles.com/en-za/models/enduro/2-stroke/te-300-2025.html","https://www.cyclenews.com/2025/08/article/2026-husqvarna-te-150-te-250-te-300-fe-450-specs/","https://www.youtube.com/watch?v=kjtA8Gfo7gQ"]},
+ {code:"RALLY",cc:449.9,edition:"2025・450 Rally Replica",mass:140,wb:1530,seatMM:947,fTravel:310,rTravel:300,rake:27.5,trail:119,front:.364,back:.344,rev:11000,shiftAt:9680,clutch:3420,
+  primary:76/31,gearSet:[32/16,30/18,28/20,26/22,24/24,23/27],finalDrive:51/14,
+  curve:[[2250,18],[2900,24.5],[3750,29.6],[4600,33.8],[5500,38.1],[6500,40.9],[7300,42],[8100,41.2],[8950,40.3],[9680,38.4],[10300,34.1],[11000,24.2]],
+  eff:1,response:12.15,spool:17.2,drag:1.23,grip:1.028,turn:.934,lockDeg:30,dive:.92,pull:1.022,cut:103,rollIn:[1.12,1.09],meter:.08,
+  output:"後輪模擬峰值約 39 kW、42 Nm",notes:"以量產賽車 Replica 的手冊為準。95 × 63.4 mm，前雙油箱各 9.1 L，後油箱 15.8 L。採手冊約 140 kg 的就緒重量，不另加滿箱油重。原廠 14／51 終傳，一檔偏長。",refs:["https://manualzz.com/doc/81264872/ktm-450-rally-replica-bike-2025-owner-manual","https://press.ktm.com/news-the-2025-ktm-450-rally-replica-brings-major-updates-to-the-dunes?id=198290&l=international&menueid=3050","https://www.youtube.com/watch?v=NJ6kTrETftI"]},
+ {code:"SE300",cc:293.14,oil:'premix',edition:"2025・300 SE Factory 2T",mass:112,wb:1480,seatMM:950,fTravel:300,rTravel:330,rake:26.7,trail:109,front:.364,back:.345,rev:9250,shiftAt:8140,clutch:2870,
+  primary:75/27,gearSet:[32/14,26/16,27/19,24/21,22/23,21/25],finalDrive:48/13,
+  curve:[[2000,20],[2400,24.4],[3200,27.9],[4200,30.9],[5100,32.5],[6000,35.8],[6950,39.6],[7380,40.3],[7750,39.1],[8140,36.7],[8730,26.3],[9250,18.6]],
+  eff:1,response:15.1,spool:22.7,drag:.36,grip:1.143,turn:1.11,lockDeg:35,dive:1.048,pull:1.061,cut:91,rollIn:[.963,1.013],meter:.295,
+  output:"後輪模擬峰值約 32 kW、40.3 Nm",notes:"72 × 72 mm，電發，10.4 L 油箱。手冊確認一次減速 75／27、終傳 48／13。六組內齒參考較早 250／300 SE 零件表，含油車重與輸出為估值。",refs:["https://www.sherco.com/wp-content/uploads/OWNER_MANUAL_250-300_SE-2025.pdf#page=86","https://www.dirtrider.com/tests/sherco-300-se-factory-first-ride-review/","https://www.youtube.com/watch?v=85sJ_HMu4ZE","https://adbmag.com.au/editorial/enduro-test-2025-sherco-300-se-factory/"]}
 ];
 return {bikes,groups,calibrations};
 }

@@ -1,4 +1,4 @@
-# 13 款林道車的方向燈與左把手開關
+# 16 款林道車的方向燈與左把手開關
 
 適用於 0.0.47。車庫先按「看座艙」，再按「看燈號」。大燈、尾燈和煞車燈播完後，左、右各閃三次。在座艙用滾輪放大可看清開關，按 V 轉到全車確認前後燈具。播放一次後自動結束，途中可按同一鍵的 ■ 停止。騎乘時按 `Z` 打左方向燈、`X` 打右方向燈，按同鍵取消。
 
@@ -10,6 +10,7 @@
 | DR-Z400S、KLX230、XG250、Serow 250、VR150H、XR650L、390 Adventure SW | 方向開關在喇叭上方 | 撥動後回中，按入取消。VR150H 的取消方式為推估 |
 | R 1250 GS | 滾輪旁、MENU 下方的雙箭頭鍵 | 手動按入取消，或依速度及里程自動取消 |
 | 300 EXC、EC 300 | 左側控制座下緣的獨立翹板 | 選邊後保持，回中取消。定位方式為推估 |
+| TE 300、450 Rally、300 SE Factory | 左側控制座下方，安裝高度依車款微調 | 採道路開關的翹板動作與定位聲，未確認各車原廠聲紋 |
 | DT125 | 左側組合開關 | 以三段滑動呈現，定位方式為推估 |
 
 遊戲採用的 YZ250F、YZ125 和 XR400R 無方向燈。這三款不播放方向燈動作與聲音。
@@ -158,6 +159,10 @@
 [Honda 美規手冊](https://cdn.powersports.honda.com/documentum/MWOM/ml.remawmom.amgw2525omen.pdf#page=24) · [線束第 7 項](https://www.partzilla.com/catalog/honda/motorcycle/2025/xr650l2-ac-xr650l/wire-harness)
 
 - [YouTube · XR650L 左開關維修 0:40](https://www.youtube.com/watch?v=6Kk2LPTozeU&t=40s)　0:40 有 L／R、淺色撥鍵與下方黃色按鈕近拍。故障聲不作正常運轉基準。
+
+### 2025 TE 300、450 Rally、300 SE Factory
+
+[TE 300](https://www.husqvarna-motorcycles.com/en-za/models/enduro/2-stroke/te-300-2025.html) 採道路套件的情境。[450 Rally Replica 手冊第 6 章](https://manualzz.com/doc/81264872/ktm-450-rally-replica-bike-2025-owner-manual)列出方向燈與喇叭開關，方向燈固定在拉力頭罩兩側。[Sherco 手冊電裝表](https://www.sherco.com/wp-content/uploads/OWNER_MANUAL_250-300_SE-2025.pdf#page=86)載有方向燈燈泡。三者採左手操作，按下後保持選邊。翹板位置、拇指行程與機械聲為遊戲估計。
 
 ### GASGAS EC 300／2025 EU 道路套件
 

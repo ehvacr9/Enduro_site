@@ -154,7 +154,7 @@ kbd{font:bold 13px Consolas,monospace;color:var(--milk);padding:3px 7px;border:1
 #routeSelect>svg:last-child{width:14px;transform:rotate(90deg);margin-left:8px}
 #routeSelect:hover{background:#243f3d}
 
-#list{grid-template-columns:repeat(var(--bike-count,16),minmax(0,1fr));width:0}
+#list{grid-template-columns:repeat(var(--bike-count,19),minmax(0,1fr));width:0}
 .choice b{font-size:clamp(11px,.94vw,16px);white-space:nowrap}
 .choice img{width:98%;left:1%;height:61%;top:4%}
 .choice small{font-size:clamp(9px,.7vw,13px)}
@@ -180,7 +180,7 @@ kbd{font:bold 13px Consolas,monospace;color:var(--milk);padding:3px 7px;border:1
  #model.long{font-size:32px}#timebox{transform:scale(.85);transform-origin:top right}#dash{transform:scale(.85);transform-origin:top left}
 }
 @media(max-width:740px) and (orientation:portrait){
- :root{--tray:18.5vh}#list{grid-template-columns:repeat(8,minmax(0,1fr));gap:4px}
+ :root{--tray:18.5vh}#list{grid-template-columns:repeat(7,minmax(0,1fr));gap:4px}
  #rack{padding:5px}#family{font-size:10px;margin:0 0 2px;grid-column:1}
  #stats{grid-row:1/6;margin:0;padding:0;gap:2px}#spec{padding:10px}
  #maker{margin-top:4px}#desc{font-size:10px;line-height:1.36}#model.long{font-size:clamp(18px,5.1vw,27px)}
@@ -393,7 +393,7 @@ body:is([data-sky=rain],[data-sky=night]) #tools button{background-color:#142429
 @media(orientation:landscape) and (max-height:425px){#chart header{padding-block:3px}#chart footer{gap:3px;padding-block:4px}#chart h2,#mapKey .positionKey{display:none}#chart #mapStats{font-size:10px}#chart button{font-size:11px;min-width:22px}#chart .stepZoom{min-width:22px;font-size:17px}}
 #model.adv{font-size:clamp(22px,min(2.72vw,5.4vh),48px);letter-spacing:-.032em}
 @media(min-width:901px) and (max-width:1230px){#list{gap:3px}.choice b{font-size:clamp(8px,.9vw,11px)}.choice:nth-child(8) b{font-size:clamp(8px,.79vw,10px)}}
-@media(max-width:740px) and (orientation:portrait){#model.adv{font-size:clamp(16px,4vw,24px)}.choice b{font-size:clamp(7px,1.62vw,10px)}.choice:nth-child(8) b{font-size:clamp(6px,1.45vw,10px)}}
+@media(max-width:740px) and (orientation:portrait){#list .choice:nth-child(15){grid-column:2}#model.adv{font-size:clamp(16px,4vw,24px)}.choice b{font-size:clamp(7px,1.62vw,10px)}.choice:nth-child(8) b{font-size:clamp(6px,1.45vw,10px)}}
 @media(max-width:740px) and (orientation:landscape){
  #rack{padding-inline:5px;gap:4px}
  #list{display:flex;overflow-x:auto;scrollbar-width:none;scroll-snap-type:x mandatory;touch-action:pan-x;gap:4px}
@@ -716,6 +716,13 @@ body:is([data-sky=rain],[data-sky=night]) #tools button{background-color:#142429
 }
 @media(min-width:1581px){#list{gap:.5vw}.choice:nth-child(8) b{font-size:clamp(10px,.76vw,16px)}}
 
+@media(min-width:1121px){
+ #list .choice{padding-inline:1px;container-type:inline-size}
+ #list .choice small{font-size:min(14cqw,13px);letter-spacing:.025em}
+ #list .choice:nth-child(17) small{font-size:min(12.8cqw,13px)}
+ #list .choice b{font-size:min(17cqw,16px);letter-spacing:0}
+ #list .choice:nth-child(8) b{font-size:min(14.2cqw,14px)}
+}
 #fps{display:block;color:#a3edbc;font:700 14px/1.5 Consolas,monospace;font-variant-numeric:tabular-nums}
 
 #countdown{position:fixed;inset:0;z-index:4;pointer-events:none;background:radial-gradient(ellipse 35vmin 28vmin at 50% 33%,#041313ca,transparent)}
@@ -1049,6 +1056,17 @@ button.keyCap:hover,button.keyCap:focus-visible{background:#ec682f;color:white;b
 #hud.training:has(#recovery:not([hidden])) #coach{display:none}
 @media(max-width:840px),(max-height:600px){#coach{width:min(400px,55vw);bottom:9vh;left:58%;padding:5px 8px}#coach span{font-size:13px}#coach b{font-size:11px}}
 @media(max-width:570px) and (orientation:portrait){#coach{bottom:30vh;left:50%;width:85vw}}
+/* 教學固定留在下方，抬輪時另闢讀數空間。 */
+#hud.training #tiltLab{bottom:calc(6vh + 88px)}
+@media(min-width:1050px) and (min-height:601px){
+ #hud.training #tiltLab{left:auto;right:2vw;bottom:calc(3vh + 58px);transform:none}
+}
+@media(max-width:840px),(max-height:600px){
+ #hud.training #tiltLab{left:58%;bottom:calc(9vh + 76px)}
+}
+@media(max-width:570px) and (orientation:portrait){
+ #hud.training #tiltLab{left:50%;bottom:calc(30vh - 72px)}
+}
 /* 洗車流程跟著車況變化，旋轉視角不會中斷本次作業。 */
 #menu:not(.washing) :is(#washStation,#washTurn),
 #menu.washing :is(#spec,#rack,#garageBar,#tools button:not(.square),#brand h1,#brand .loc){display:none}

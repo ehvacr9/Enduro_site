@@ -11,7 +11,7 @@ try{
  page.setDefaultTimeout(90000);
  await page.goto(process.argv[2]||pathToFileURL('dist/index.html').href);
  await page.waitForSelector('#loader',{state:'hidden'});
- assert.equal(await page.locator('#list > *').count(),16);
+ assert.equal(await page.locator('#list > *').count(),19);
  console.log('Garage ready');
  await page.click('#next');
  await page.click('#routeSelect');

@@ -8,7 +8,7 @@ const {bikes,groups,calibrations,suspensionSpecs,suspensionTuning,advanceSuspens
   '\n;({bikes,groups,calibrations,suspensionSpecs,suspensionTuning,advanceSuspension,dampingForce,springDeflection,voices,topo,powerLines,towerXY,hornProfile,hornProfiles,hornOptions,buildDemo,motorConfig,PressureMotor,exhaustPulse,oilHistory,equipment,beamFor,ledBeam,bulbBeam})'
 );
 // 跨車款驗證所有升檔，並讓遊戲內的聲音處理器實際合成每次換檔。
-const sixSpeed=new Set(['CRF','EXC','KLX','GS','YZ125','390','DT125','EC300']);
+const sixSpeed=new Set(['CRF','EXC','KLX','GS','YZ125','390','DT125','EC300','TE300','RALLY','SE300']);
 const fleet=readFileSync('docs/fleet.md','utf8');
 const validation=readFileSync('docs/validation.md','utf8');
 let changes=0;
@@ -108,7 +108,7 @@ for(const b of bikes){
  const ports=b.code==='GS'?2:1;
  const pulse=i=>exhaustPulse({},b,ports,...d.tape.subarray(i*6,i*6+5),0);
  const idle=pulse(0),blip=pulse(d.marks[1]+19),closed=pulse(d.marks[d.coast]+60);
- const two=['EXC','DT125','YZ125','EC300'].includes(b.code);
+ const two=['EXC','DT125','YZ125','EC300','TE300','SE300'].includes(b.code);
  assert.equal(!!b.oil,two,b.code);
  assert.equal(voices[b.code].kind==='two',two,b.code);
  assert.equal(idle.blue>0,two,b.code);
@@ -227,7 +227,7 @@ for(const b of bikes){
   changes++;
  }
 }
-assert.equal(changes,72);
+assert.equal(changes,87);
 console.log('Verified ride and garage stalls, silent stops, cranking and ignition at 44.1/48 kHz on',bikes.length,'bikes');
 console.log('Verified',changes,'upshifts in sound and exhaust');
 assert.ok(powerLines.length && towerXY.length);
@@ -239,7 +239,7 @@ for(const code of codes){
  const e=equipment[code],beam=beamFor(code);
  assert.ok(['aux','bulb','led'].includes(e.type)&&e.light&&e.horn&&new URL(e.ref).protocol==='https:',code);
  assert.ok(fleet.includes(e.light+'[資料]('+e.ref+') | '+e.horn),code+' equipment documentation');
- assert.equal(beam===ledBeam,['EXC','GS','390','EC300','YZ','YZ125'].includes(code),code);
+ assert.equal(beam===ledBeam,['EXC','GS','390','EC300','TE300','RALLY','SE300','YZ','YZ125'].includes(code),code);
  assert.equal(beam===bulbBeam,beam!==ledBeam,code)
 }
 const {signalSpecs,signalVoices,signalSample,signalGain,comfortCancel,blinkTiming,signalCancelTime}=runInNewContext(
@@ -287,7 +287,7 @@ assert.ok(!comfortCancel(65,99,0,5,false)&&comfortCancel(65,100,0,5,false));
 assert.ok(comfortCancel(65,45,10,5,false)&&!comfortCancel(65,45,10,5,true));
 assert.ok(!comfortCancel(101,90,0,3,false)&&comfortCancel(101,95,0,3.16,false));
 assert.ok(!comfortCancel(101,95,0,3.16,true)&&comfortCancel(101,150,0,5,true));
-console.log('Verified 13 switch profiles, synthetic clicks and GS short/long press thresholds');
+console.log('Verified',equipped.length,'switch profiles, synthetic clicks and GS short/long press thresholds');
 assert.equal(new Set(codes).size,bikes.length);
 assert.deepEqual([...codes].sort(),Object.keys(voices).sort());
 assert.deepEqual([...codes].sort(),Array.from(calibrations,b=>b.code).sort());
@@ -338,12 +338,12 @@ assert.ok(axisOf('YZ').k>axisOf('YZ125').k&&axisOf('YZ125').k>axisOf('CRF').k);
 assert.ok(axisOf('EC300').high<axisOf('EXC').high);
 assert.ok(axisOf('XG').extra>0&&bikes.find(b=>b.code==='DT125').rearAxis.extra>0);
 console.log('Verified spring and damping response on',2*bikes.length,'axes');
-const hornHz={GS:360,CRF:441,XR650L:427,'150':413,SEROW:436,KLX:412,'390':400,'DR-Z':315,XG:397,DT125:431,XR:441,VR:430,YZ:406,YZ125:406,EXC:465,EC300:465};
+const hornHz={GS:360,CRF:441,XR650L:427,'150':413,SEROW:436,KLX:412,'390':400,'DR-Z':315,XG:397,DT125:431,XR:441,VR:430,YZ:406,YZ125:406,EXC:465,EC300:465,TE300:465,RALLY:465,SE300:465};
 const hornReport=readFileSync('docs/horns.md','utf8');
 const kitHz=[460,457,419,519];
 const menuHz={YZ:[406,...kitHz],YZ125:[406,450,...kitHz],XR:[441,435,...kitHz],VR:[430,...kitHz],
- 'DR-Z':[315,440],EXC:[465,425,460],EC300:[465,425,460]};
-const references={XR:'CRF',YZ125:'YZ',EC300:'EXC'};
+ 'DR-Z':[315,440],EXC:[465,425,460],EC300:[465,425,460],TE300:[465,425,460],RALLY:[465,425,460],SE300:[465,425,460]};
+const references={XR:'CRF',YZ125:'YZ',EC300:'EXC',TE300:'EXC',RALLY:'EXC',SE300:'EXC'};
 for(const code of codes){
  const options=hornOptions(code),p=hornProfile(code);
  assert.deepEqual(Array.from(options||[],v=>v.hz),menuHz[code]||[],code);
