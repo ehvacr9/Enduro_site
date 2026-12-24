@@ -69,13 +69,7 @@ function makeTrailRider(paint,jersey){
  rod(braid,0x422f24,[.045,.43,.061],[.083,.29,.14],.033,.016,7);
  rod(braid,jersey,[.04,.448,.053],[.046,.426,.068],.037,.039,7);
  bake(braid);
- const stool=group(root);
- box(stool,0x52463c,0,.42,0,.405,.057,.344);
- for(const sign of [-1,1]){
-  rod(stool,rim,[sign*.16,.4,-.14],[sign*.16,.016,.155],.022);
-  rod(stool,rim,[sign*.16,.4,.14],[sign*.16,.016,-.155],.022)
- }
- bake(stool);
+ const seatedRotation=new T.Quaternion(),seatShadow=shadow(person,0,-.21,.98,1.48,.57);
  const up=V(0,1,0),dir=V(),elbow=V();
  function limb(shade,r,t,boot=false){
   const part=group(person);
@@ -102,7 +96,7 @@ function makeTrailRider(paint,jersey){
   const q=r.point,v=r.speed,lean=r.lean,heading=q.heading+r.bearing;
   const [,gender,size,height]=r.person;
   torso.scale.set(size,height,size);braid.visible=gender==='女';
-  stool.visible=relaxed.visible=!!r.rest;sleeves.visible=!r.rest;
+  seatShadow.visible=relaxed.visible=!!r.rest;sleeves.visible=!r.rest;
   function alignArms(arms){
    arms.position.copy(torso.position);arms.quaternion.copy(torso.quaternion);arms.scale.copy(torso.scale)
   }
@@ -122,19 +116,24 @@ function makeTrailRider(paint,jersey){
   chassis.position.y=travel;
   person.position.set(0,0,0);person.rotation.set(0,0,0);
   if(r.rest){
-   // 頭盔與背包留在身上，坐在車旁的折凳上，前臂自然搭在膝上。
-   const x=0,y=.52;
-   stool.position.set(r.seatX,r.seatHeight+1.34*sin(pitch),1.34);
-   person.position.copy(stool.position);person.position.y+=lean*r.seatX-travel;
-   person.rotation.set(-pitch,Math.sign(r.seatX)*2.36,lean,'ZXY');
-   torso.position.set(x,y,.018);
-   torso.rotation.set(-.11,-.21*Math.sign(r.seatX),0,'YXZ');alignArms(relaxed);
+   // 先消去停車側傾和地形俯仰，讓臀部坐在旁邊的實際地面。
+   const y=.093*height;
+   seatShadow.material.opacity=opacity*.57;
+   seatShadow.position.y=.032;
+   seatShadow.rotation.x=-PI/2+atan2(r.feet[0].height+r.feet[1].height,1.29);
+   person.quaternion.copy(root.quaternion).invert();
+   person.position.set(r.seatU,r.seatHeight,r.seatV).sub(root.position).applyQuaternion(person.quaternion);
+   person.position.y-=travel;
+   person.quaternion.multiply(seatedRotation.setFromAxisAngle(up,r.seatYaw));
+   torso.position.set(0,y,.018);
+   torso.rotation.set(.13,-.17*Math.sign(r.side),0,'YXZ');alignArms(relaxed);
    for(const {side:s,arm,thigh,boot} of limbs){
-    const knee=x+s*.185;
-    thigh(x+s*.11*size,y,0,knee,y-.031,-.363,size);
-    boot(knee,y-.031,-.363,knee,y-.422,-.424,size);
+    const {dx,dz,height:groundY,long}=r.feet[s<0?0:1];
+    const kneeX=s*(long?.18:.235),kneeY=y+(long?.135:.298)*height+groundY*.5,kneeZ=long?-.38:-.265;
+    thigh(s*.11*size,y,0,kneeX,kneeY,kneeZ,size);
+    boot(kneeX,kneeY,kneeZ,dx,groundY+.108*size,dz,size);
     elbow.set(s*.245,.156,-.221).multiply(torso.scale).applyQuaternion(torso.quaternion).add(torso.position);
-    arm(elbow.x,elbow.y,elbow.z,knee,y+.075,-.409,size)
+    arm(elbow.x,elbow.y,elbow.z,kneeX,kneeY+.061,kneeZ-.125,size)
    }
    return
   }

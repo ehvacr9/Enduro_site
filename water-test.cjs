@@ -66,6 +66,7 @@ function probeWater(){
   await page.goto(pathToFileURL('dist/index.html').href);
   await page.waitForSelector('#loader',{state:'hidden'});
   const time=Date.now();
+  await page.click('#routeSelect');await page.click('[data-route="0"]');await page.click('#lockRoute');
   await page.click('#start');await page.waitForSelector('#hud');
   await page.waitForSelector('#countdown',{state:'hidden'});
   console.log('Ready ms',Date.now()-time);

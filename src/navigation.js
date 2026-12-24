@@ -46,7 +46,7 @@ function directedAt(s,dir){
 let selectedTrail=0,plan=trails[0],mileage=0,guideGroup,activeFlag,ribbonMats=[],previousFlag=-1;
 // 順時針從停車場西北側起步，經頂湖路 76 巷回到入口土坪。
 const lessonRoute={
- lesson:true,short:'新手教學',title:'新手教學・柏油環線',note:'從停車場沿牆前往頂湖路，再經 76 巷返回。練習起步、換檔、轉向與煞停。沒有車流，不計時、排名或收藏。',cues:[],
+ lesson:true,short:'新手教學',title:'新手教學・柏油環線',note:'從停車場沿牆前往頂湖路，再經 76 巷返回。練習起步、升到三檔、轉向與煞停。沒有車流，不計時、排名或收藏。',cues:[],
  parts:[[tracks[31].pins[5],tracks[31].to],whole(33),whole(32,true),[launchS,tracks[31].from]],
  cp:[span(33,.03),tracks[33].pins[3],tracks[33].pins[7],tracks[33].pins[11],tracks[33].pins[14],
   tracks[33].pins[16],tracks[33].pins[18],tracks[33].pins[20],tracks[33].pins[22],span(32,.48),span(32,.095),tracks[31].from],
@@ -54,14 +54,14 @@ const lessonRoute={
   '直行練習　↑ 加速、↓ 煞車，點按 ← 或 → 修正方向',
   '升檔練習　收油，按住空白鍵再按左 Shift，入二檔後放開',
   '前方右彎　放開 ↑，減速後按 → 轉彎',
-  '靠右直行　按 Q 試鳴喇叭，按 C 練習站立與坐下',
-  '右轉上頂湖路　按 . 打右方向燈，減速後按 →',
-  '沿頂湖路練習收油　再按 . 關閉方向燈',
+  '直線升三檔　收油，按住空白鍵按左 Shift，放開後補油',
+  '右轉上頂湖路　按 X 打右方向燈，減速後按 →',
+  '沿頂湖路練習收油　再按 X 關閉方向燈',
   '減速右轉進 76 巷　拉住空白鍵按左 Ctrl 降一檔',
   '沿著 76 巷左彎　點按 ← 修正方向',
   '低速時可用 A 或 D 向左或右伸腿平衡',
   '沿牆返回　跟著綠色箭頭往停車場',
-  '準備左轉　按 , 打左方向燈，收油減速',
+  '準備左轉　按 Z 打左方向燈，收油減速',
   '左轉進入停車場　按住空白鍵與 ↓ 煞停'
  ]
 };
@@ -130,7 +130,7 @@ function closestRoute(x,z,bounded=true){
 function switchRoute(id){
  if(mode!=='garage'||!garageRoutes[id])return;
  plan=garageRoutes[id];if(!plan.lesson)selectedTrail=id;
- $('start').innerHTML=(plan.lesson?'開始練習':'開始騎乘')+' '+icon('go');
+ drawTrackLayout(plan);
  $('routeLabel').textContent=plan.short;$('routeDist').textContent=kmText(plan);
 }
 function routePanel(){openPlanner()}

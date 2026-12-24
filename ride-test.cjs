@@ -61,6 +61,7 @@ function observe(){
   return visible&&mode==='garage'&&trailTraffic.pool.every(r=>!r.owner&&!r.root.visible)
  };
  window.beaconCheck=()=>flight.beacons===trailTraffic.riders&&flight.beacons.length===33;
+ window.restSites=()=>trailTraffic.riders.filter(r=>r.rest).map(r=>r.site);
  window.waitingRiders=()=>trailTraffic.riders.filter(r=>r.yielding>0).length;
  window.rescueTest=()=>{
   const start=elapsed;
@@ -197,6 +198,7 @@ function observe(){
    'thumbnails();choose(0);'+mixTest+'('+observe.toString()+')();');
   await page.route(/\/game\.js(?:\?.*)?$/,r=>r.fulfill({contentType:'text/javascript',body:code}));
   await page.goto(pathToFileURL('dist/index.html').href);
+  await page.click('#routeSelect');await page.click('[data-route="0"]');await page.click('#lockRoute');
   await page.click('#info');
   assert.equal(await page.locator('#filmGuide .filmPace').count(),34);
   assert.equal(await page.locator('#branchGuide .filmLine').count(),8);
@@ -225,6 +227,7 @@ function observe(){
    document.dispatchEvent(new Event('visibilitychange'))
   },hidden);
   const still=await state();
+  assert.deepEqual(await page.evaluate(()=>window.restSites()),['入口土坪','電塔底','竹林坡底']);
   assert.ok(Math.abs(still.z+17.77)<.2&&still.traffic.length===29);
   const drag=async(x,y,x2,y2)=>{
    await page.mouse.move(x,y);await page.mouse.down();await page.mouse.move(x2,y2,{steps:4});await page.mouse.up()
@@ -270,7 +273,7 @@ function observe(){
   const paused=await state();assert.equal(await page.evaluate(()=>audible()),0);
   await setHidden(true);await setHidden(false);
   assert.equal(await page.locator('.keyCap').count(),104);
-  for(const [key,label] of Object.entries({ShiftLeft:'升檔',ControlLeft:'降檔',W:'前傾',S:'後傾',A:'左腿',D:'右腿','←':'左轉','→':'右轉','↑':'油門','↓':'煞車'})){
+  for(const [key,label] of Object.entries({Z:'左燈',X:'右燈',G:'擦拭',ShiftLeft:'升檔',ControlLeft:'降檔',W:'前傾',S:'後傾',A:'左腿',D:'右腿','←':'左轉','→':'右轉','↑':'油門','↓':'煞車'})){
    assert.equal(await page.innerText('[data-key="'+key+'"] small'),label)
   }
   await page.click('[data-key="Space"]');
@@ -308,14 +311,14 @@ function observe(){
   await k.up('a');await page.waitForFunction(()=>readRide().stand>.9);
   await k.press('c');await page.waitForFunction(()=>readRide().stand<.01);
   console.log('Passed keyboard layout and freeze, manual shifts, clutch, leg and standing input');
-  await k.press('z');assert.equal((await state()).leg,0);
+  await k.press('z');assert.equal((await state()).leg,0);assert.equal((await state()).signal,-1);await k.press('z');
   const [left,right,returned]=await page.evaluate(()=>[-16,16,0].map(leanTest));
   assert.equal(left.leg,-1);assert.equal(right.leg,1);assert.equal(returned.leg,0);
   assert.ok(left.feet[0][0]<still.feet[0][0]-.05);
   assert.deepEqual(left.feet[1],still.feet[1]);
   assert.ok(right.feet[1][0]>still.feet[1][0]+.05);
   assert.deepEqual(right.feet[0],still.feet[0]);
-  await k.press(',');await k.down('ArrowUp');await k.up('Space');
+  await k.press('z');await k.down('ArrowUp');await k.up('Space');
   await page.waitForFunction(()=>readRide().v>4.2,null,{timeout:15000});
   assert.equal((await state()).lift,0);
   await k.down('Shift');
@@ -330,7 +333,7 @@ function observe(){
   await k.up('ArrowUp');
   await page.waitForFunction(()=>mapSound()==='suspended');
   assert.match(await page.innerText('#mapPace'),/模擬 .*km\/h .*檔/);
-  for(const key of ['v','r','f','.','q','z','w','d','s','Shift','h','0','=','-'])await k.press(key);
+  for(const key of ['v','r','f','x','q','z','g','w','d','s','Shift','h','0','=','-'])await k.press(key);
   for(const [width,height] of [[1200,720],[390,760],[740,360]]){
    await page.setViewportSize({width,height});
    const rect=await page.locator('#atlas').boundingBox();

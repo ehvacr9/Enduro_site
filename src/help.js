@@ -26,7 +26,7 @@ function showFinish(){
   '<button id="globePrize">'+globes.globe(runConfig.bike,runConfig.route,runConfig.weather)+
   '<span><small>'+record.collection+'　·　'+climateNames[runConfig.weather]+'</small>水晶球收藏架</span>'+icon('right')+'</button>'+
   '<div id="rankResult" role="status"></div>'+
-  '<div id="finishNav"><button id="finishRanks">'+icon('cup')+'排行榜</button><button id="return">'+icon('home')+'回到主畫面</button></div>','再跑一次',begin);
+  '<div id="finishNav"><button id="finishRanks">'+icon('cup')+'排行榜</button><button id="return">'+icon('home')+'回到主畫面</button></div>','開始騎乘',begin);
  $('rankResult').textContent=record.result?.note||'本輪使用過自動駕駛，不列入排名';
  finishBest();$('globePrize').onclick=globes.show;
  $('finishRanks').onclick=standings.show;$('return').onclick=garageMode

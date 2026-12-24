@@ -16,7 +16,7 @@ try{
  await page.click('#next');
  await page.click('#routeSelect');
  await page.waitForSelector('#planner');
- await page.click('#lockRoute');
+ await page.click('[data-route="0"]');await page.click('#lockRoute');
  await page.click('#start');
  await page.waitForSelector('#hud');
  console.log('Ride ready');

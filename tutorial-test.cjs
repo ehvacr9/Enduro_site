@@ -40,7 +40,7 @@ const fs=require('node:fs'),{chromium}=require('playwright'),assert=require('nod
     const m=models[selected];return mode==='garage'&&m.root.parent===garage&&m.root.visible&&m.root.position.length()<.001&&previewW>0&&previewH>0&&
      m.frame.localToWorld(V()).project(studio).toArray().every(x=>Number.isFinite(x)&&abs(x)<=1)
    };
-   window.practiceState=()=>[mode,check,!!plan.lesson,!!p.pilot,elapsed,!!record.ticket,!!record.trace,p.gear,p.neutral];
+   window.practiceState=()=>[mode,check,!!plan.lesson,!!p.pilot,elapsed,!!record.ticket,!!record.trace,p.gear,p.neutral,p.walk.speed];
    window.checkFence=()=>{
     resetState(tracks[33].pins[21]);
     p.x=254;p.z=-5;confineRide(step);
@@ -54,7 +54,7 @@ const fs=require('node:fs'),{chromium}=require('playwright'),assert=require('nod
    window.practiceLap=()=>{
      check=0;resetState(plan.nodes[0].s);clearKeys();
      keys.Space=true;manualShift(true);
-     let worst=0,peak=0,maxJump=0,m=0,entry=null,exit=null;
+     let thirdHint=false,third=false,clutch=0,worst=0,peak=0,maxJump=0,m=0,entry=null,exit=null;
      for(let i=0;i<67000&&mode==='ride';i++){
       const nav=p.nav,d=nav.metres,end=plan.len-d;
       const target=along(d+clamp(p.v*.84,2.6,5)),error=delta(atan2(target.x-p.x,p.z-target.z)-p.heading);
@@ -63,6 +63,14 @@ const fs=require('node:fs'),{chromium}=require('playwright'),assert=require('nod
       keys.ArrowRight=error>.033;keys.ArrowLeft=error<-.033;
       keys.ArrowUp=goal>0&&p.v<goal;
       keys.ArrowDown=goal===0||p.v>goal+1.7;keys.Space=i<18||goal===0;
+      const hint=lessonHint();
+      if(!clutch&&!p.shift&&p.v>5&&((p.gear===1&&hint.includes('入二檔'))||(p.gear===2&&hint.includes('直線升三檔'))||(p.gear>1&&hint.includes('左 Ctrl')))){
+       const up=!hint.includes('左 Ctrl');
+       if(up&&p.gear===2)thirdHint=true;
+       keys.Space=true;manualShift(up);clutch=18
+      }
+      if(clutch>0){keys.Space=true;keys.ArrowUp=false;clutch--}
+      if(p.gear===3)third=true;
       const px=p.x,pz=p.z;
       simulate(step);
       if(abs(dinghu.lateral(p.x,p.z)-9.5)<.05){
@@ -75,15 +83,23 @@ const fs=require('node:fs'),{chromium}=require('playwright'),assert=require('nod
       if(p.stalled||p.fall||p.recovery||p.backTime)break;
       if(i%600===599){if(abs(d-m)<.1)break;m=d}
      }
-     return {check,mode,x:p.x,z:p.z,h:p.heading,speed:p.v,worst,peak,entry,exit,d:p.nav.metres,stalled:p.stalled,maxJump,elapsed}
+     return {thirdHint,third,check,mode,x:p.x,z:p.z,h:p.heading,speed:p.v,worst,peak,entry,exit,d:p.nav.metres,stalled:p.stalled,maxJump,elapsed}
     };
    thumbnails();choose(0);`);
   await page.route(/\/game\.js(?:\?.*)?$/,r=>r.fulfill({contentType:'text/javascript',body:script}));
   await page.goto(require('node:url').pathToFileURL('dist/index.html').href);
   const k=page.keyboard;
-  await page.click('#routeSelect');await page.click('#routes .lesson');
+  await page.waitForSelector('#loader',{state:'hidden'});
+  assert.equal(await page.innerText('#routeLabel'),'新手教學');
+  assert.match(await page.innerText('#start'),/開始騎乘/);
+  const layout=()=>page.locator('#trackLayout .trackLine').getAttribute('d');
+  const loop=await layout();
+  assert.ok(loop.startsWith('M')&&!loop.includes('NaN'));
+  await page.click('#trackLayout');
+  assert.equal(await page.getAttribute('#routes button:first-child.lesson','aria-pressed'),'true');
   assert.match(await page.innerText('#routeNote'),/76 巷/);
-  await page.click('#lockRoute');await page.click('#start');await page.click('#accept');
+  await page.click('#lockRoute');await page.click('#start');
+  assert.ok(await page.isHidden('#modal'));
   await page.waitForSelector('#countdown');await k.down('Space');
   await page.waitForSelector('#hud');await page.waitForSelector('#countdown',{state:'hidden'});
   const audit=await page.evaluate(()=>roadAudit());console.log(audit);
@@ -96,13 +112,17 @@ const fs=require('node:fs'),{chromium}=require('playwright'),assert=require('nod
   assert.deepEqual(await page.evaluate(()=>practiceState().slice(0,7)),['ride',0,true,false,0,false,false]);
   await page.waitForFunction(()=>document.querySelector('#lessonText').textContent==='按左 Shift 入一檔');
   await k.press('ShiftLeft');
-  await page.waitForFunction(()=>!practiceState()[8]);await k.down('ArrowUp');await k.up('Space');
+  await page.waitForFunction(()=>!practiceState()[8]);
+  await k.down('ArrowDown');await page.waitForFunction(()=>practiceState()[9]>.08);
+  await k.up('ArrowDown');assert.deepEqual(await page.evaluate(()=>practiceState().slice(7,9)),[1,false]);
+  await k.down('ArrowUp');await k.up('Space');
   await page.waitForFunction(()=>document.querySelector('#km').textContent>0);
   await k.up('ArrowUp');await k.press('m');await page.waitForSelector('#atlas');await k.press('Escape');
   const [delta,hit]=await page.evaluate(()=>checkFence());
   assert.ok(hit&&delta<.16);
   const result=await page.evaluate(()=>practiceLap());
   console.log(result);
+  assert.ok(result.thirdHint&&result.third);
   assert.deepEqual([result.mode,result.check,result.elapsed],['pause',12,0]);
   assert.ok(result.entry!==null&&Math.abs(result.entry)<5.6,'clear the green corner at the traffic light');
   assert.ok(result.exit!==null&&result.exit>-4.35&&result.exit<2.5,'enter 76 without cutting across the sidewalk');
@@ -111,6 +131,14 @@ const fs=require('node:fs'),{chromium}=require('playwright'),assert=require('nod
   await page.click('#accept');await page.waitForSelector('#menu');
   assert.equal((await page.evaluate(()=>practiceState()))[2],false);
   assert.ok(await page.evaluate(()=>garageBikeReady()));
+  const layouts=new Set([loop,await layout()]);
+  for(const id of [1,2,3,4]){
+   await page.click('#routeSelect');await page.click('[data-route="'+id+'"]');await page.click('#lockRoute');
+   const path=await layout();
+   assert.ok(path.startsWith('M')&&!/NaN|Infinity/.test(path));layouts.add(path)
+  }
+  assert.equal(layouts.size,6);
+  assert.match(await page.innerText('#start'),/開始騎乘/);
   await page.click('#collect');assert.equal(await page.innerText('.allGlobes strong'),'0');
   assert.deepEqual(errors,[]);
   console.log('Passed tutorial controls, asphalt clearance, boundary, checkpoints, stop and collection exclusion')

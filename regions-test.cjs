@@ -35,6 +35,7 @@ try{
  thumbnails();choose(0);`)}));
  await p.goto(require('url').pathToFileURL('dist/index.html').href);
  await p.waitForSelector('#loader',{state:'hidden'});
+ await p.click('#routeSelect');await p.click('[data-route="0"]');await p.click('#lockRoute');
  console.log(await p.evaluate(()=>stats()));
  let initial;
  assert.equal(await p.locator('#quality').count(),0);

@@ -12,14 +12,11 @@ function openLesson(){
    <text x="16" y="162">停車場</text><text x="307" y="55">頂湖路</text><text x="260" y="146">76 巷</text>
    <text x="128" y="90" fill="#b2cdc4">沿著綠色箭頭騎</text></g>
   </svg>
-  <p>騎乘 ${b.name} 練習入檔、起步、轉彎與煞停。這趟沒有車流，不計時、不排名，也不影響水晶球。</p>
+  <p>騎乘 ${b.name} 練習起步、升到三檔、轉彎與煞停。這趟沒有車流，不計時、不排名，也不影響水晶球。</p>
   <p>按住 <kbd>空白鍵</kbd> 拉離合器，按 <kbd>左 Shift</kbd> 入一檔。按住 <kbd>↑</kbd>，再放開空白鍵起步。卡住時按 <kbd>R</kbd> 回到路線。</p>
-  <small>道路參考 <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">© OpenStreetMap 貢獻者</a></small></div>`,'開始練習',()=>{
+  <small>道路參考 <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">© OpenStreetMap 貢獻者</a></small></div>`,'開始騎乘',()=>{
    $('modal').hidden=true;begin()
   })
-}
-function startRoute(){
- if(plan.lesson)openLesson();else begin()
 }
 // 以道路里程預告彎道。檢查點在過彎之後，兩者不能共用同一組觸發距離。
 const lessonTurns=[
@@ -40,15 +37,22 @@ function lessonHint(){
  if(turn&&turn.m-nav.metres<clamp(5*p.v,28,62)){
   const d=turn.m-nav.metres,right=turn.dir>0;
   const label=(right?'右轉':'左轉')+turn.name;
-  if(d>12&&model.tail.kit.kind&&p.signal!==turn.dir)return '前方'+label+'　按 '+(right?'.':',')+' 打方向燈';
+  if(d>12&&model.tail.kit.kind&&p.signal!==turn.dir)return '前方'+label+'　按 '+(right?'X':'Z')+' 打方向燈';
+  if(d>9&&p.gear>=3)return '前方'+label+'　收油，拉住空白鍵按左 Ctrl 降檔';
   if(d>9||p.v>6.5)return '前方'+label+'　收油，輕按 ↓ 減速';
   return '跟著箭頭按 '+(right?'→':'←')+' '+label
  }
- if(p.signal&&model.tail.kit.kind)return '轉彎完成　再按 '+(p.signal>0?'.':',')+' 關閉方向燈';
+ if(p.signal&&model.tail.kit.kind)return '轉彎完成　再按 '+(p.signal>0?'X':'Z')+' 關閉方向燈';
+ if(check===3&&p.gear<=3){
+  if(p.gear===1)return plan.instructions[1];
+  if(p.gear===2)return p.v<6&&!keys.Space?'穩住方向，按 ↑ 加速到 22 km/h 再升三檔':plan.instructions[3];
+  return p.v>10?'已入三檔　收油，輕按 ↓ 減速':'已入三檔　穩住方向，準備在彎前降檔'
+ }
  if(p.v>10)return '速度稍快，放開 ↑ 並輕按 ↓ 減速';
  if(check===1&&p.gear===1)return plan.instructions[1];
  if(check===6&&p.gear>1)return '按住空白鍵，按左 Ctrl 降一檔再放開';
- if(check===3||check===8)return plan.instructions[check];
+ if(check===2)return '靠右直行　按 Q 試鳴喇叭，按 C 練習站立與坐下';
+ if(check===8)return plan.instructions[check];
  if(check===5)return '沿頂湖路直行，放開 ↑ 試試引擎煞車';
  return check===0?plan.instructions[0]:'沿綠色箭頭前進　點按 ← 或 → 修正方向'
 }

@@ -22,6 +22,42 @@ function surveyPaths(route){
  }
  return route.previewInk
 }
+// 僅鎖定路線時重畫。依實際騎乘順序取樣，自由探索則保留各條獨立支線。
+function drawTrackLayout(route){
+ const lines=route.free?tracks.map(t=>t.list):[route.nodes];
+ let x0=Infinity,x1=-Infinity,z0=Infinity,z1=-Infinity;
+ for(const line of lines)for(const {x,z} of line){
+  x0=min(x0,x);x1=max(x1,x);z0=min(z0,z);z1=max(z1,z)
+ }
+ // 狹長的林道路線橫放，北向箭頭隨圖轉動。
+ const wide=z1-z0>(x1-x0)*1.35;
+ const k=wide?min(148/(z1-z0),96/(x1-x0)):min(148/(x1-x0),96/(z1-z0));
+ function point(q){
+  const dx=(q.x-(x0+x1)/2)*k,dz=(q.z-(z0+z1)/2)*k;
+  return wide?[86+dz,60-dx]:[86+dx,60+dz]
+ }
+ const paths=lines.map(line=>{
+  let path='',lastX=Infinity,lastY=Infinity;
+  for(const q of line){
+   const [x,y]=point(q);
+   if(q!==line.at(-1)&&hypot(x-lastX,y-lastY)<1.1)continue;
+   path+=(path?'L':'M')+x.toFixed(1)+' '+y.toFixed(1);lastX=x;lastY=y
+  }
+  return path
+ }).join('');
+ const [x,y]=point(route.free?launchPoint():route.nodes[0]);
+ let arrows='';
+ if(!route.free)for(const f of [.19,.6]){
+  const i=floor(route.nodes.length*f),[u,v]=point(route.nodes[i]);
+  const [a,b]=point(route.nodes[i+8]);
+  arrows+='<path transform="translate('+u+' '+v+') rotate('+atan2(b-v,a-u)*180/PI+')" d="M-5 -5L6 0L-5 5L-3 0Z" fill="#ff9b59" stroke="#182427" stroke-width="1"/>'
+ }
+ $('trackLayout').innerHTML='<svg viewBox="0 0 172 120" fill="none" stroke-linejoin="round" stroke-linecap="round">'+
+  '<g class="trackNorth" fill="#c3ded4" transform="translate(155 26)"><text y="-9" text-anchor="middle" font-size="11" font-weight="700">N</text><path transform="rotate('+(wide?-90:0)+')" d="M0 -6L4 5L0 3L-4 5Z"/></g>'+
+  '<path d="'+paths+'" stroke="#0c2326" stroke-width="'+(route.free?3.5:6.5)+'"/>'+
+  '<path class="trackLine" d="'+paths+'" stroke="#fff9e7" stroke-width="'+(route.free?1.5:route.lesson?3.3:2.6)+'"/>'+arrows+
+  '<circle cx="'+x+'" cy="'+y+'" r="4.5" fill="#65ffcd" stroke="#103031" stroke-width="2"/></svg>'
+}
 function spotList(route){
  const t=[{...(route.lesson?route.nodes[0]:launchPoint()),name:'柏油路起點'}];
  if(route.free)t.push(...landSigns);
@@ -36,7 +72,7 @@ function openPlanner(big=false){
  if(mode!=='garage')return;
  leaveGaragePreview();clearKeys();mode='plan';soundSet();mouse=null;spin=0;
  $('menu').hidden=$('back').hidden=true;$('planner').hidden=false;scout.index=garageRouteIndex();scout.facing=scout.steps=scout.angle=0;scout.turn=null;cancelPlanInput();
- $('routes').innerHTML=garageRoutes.map((r,i)=>'<button class="'+(r.lesson?'lesson':'')+'" data-route="'+i+'"><b>'+r.title+'</b><span>'+kmText(r)+'</span></button>').join('');
+ $('routes').innerHTML=[lessonRoute,...trails].map(r=>'<button class="'+(r.lesson?'lesson':'')+'" data-route="'+garageRoutes.indexOf(r)+'"><b>'+r.title+'</b><span>'+kmText(r)+'</span></button>').join('');
  for(let item of $('routes').children)item.onclick=()=>selectPlan(Number(item.dataset.route));
  setExpand(big,false);selectPlan(garageRouteIndex())
 }

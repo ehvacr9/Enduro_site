@@ -444,7 +444,8 @@ function rideStep(h){
  clutchStep(h,brake);
  let go=!!keys.ArrowUp&&!brake&&!p.stalled;
  const turn=Number(!!keys.ArrowRight)-Number(!!keys.ArrowLeft);
- const requestPush=brake&&!keys.ArrowUp&&!keys.Space&&!(plan.lesson&&check===plan.targets.length-1);
+ const parking=plan.lesson&&check===plan.targets.length-1&&hypot(p.x-plan.targets[check].x,p.z-plan.targets[check].z)<=5.8;
+ const requestPush=brake&&!keys.ArrowUp&&!parking;
  if((go&&!p.neutral&&p.clutch<1)||brake)started=true;
  extendLeg(h);
  if(!started){

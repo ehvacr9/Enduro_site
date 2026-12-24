@@ -2,6 +2,8 @@
 
 ## 騎乘與地圖測試
 
+`node tutorial-test.cjs` 驗證車庫預設、佈局圖、免確認起步、一檔拉離合器蹬退及全程 12 個練習點的升降檔與煞停。教學只在選單排第一，`trails` 和 `garageRoutes` 的編號保持不變，避免影響已同步的排行、軌跡與水晶球。測試計時路線時先確認 `data-route="0"`。
+
 - `src/field.js` 定義可騎邊界。變更路網時，以 `node trail-test.mjs` 核對淨空、正撞、擦邊、角落和蹬退。碰撞在 `src/physics.js` 處理，`src/boundary.js` 依接觸時間顯示光紋。另以 `node ride-test.cjs` 核對兩種視角、淡出、救援次數和 M 地圖文字。
 
 - `node trail-test.mjs` 使用專案內的 Three.js 及 120 Hz 物理函式，比較全車系在窄徑與寬地的換檔、傾倒和出腿反應。驗證 16 款車以空白鍵控制離合器、左 Shift / 左 Ctrl 換檔、↑ 油門與 ↓ 煞車、← / → 轉向、W / S 前後傾和 A / D 出腿、排入 N 檔、熄火與發動、三種孤輪及右側修飾鍵不換檔，另測煞車、重複輸入、前後輪負荷、滑移和收油恢復。同步驗證 34 段路況與道路位置、16 款車的晴雨泥檔位範圍、雙轍和滾阻。調整分段資料後請一併更新[主線路書](field-study.md)與[支線路書](branches.md)。測試條件見[場景說明](trail.md)。
@@ -10,7 +12,7 @@
 
 ## 車庫展示測試
 
-[排氣資料與校正方法](exhaust.md)對應 `src/exhaust.js`。執行 `node check.mjs` 檢查 16 款車的行程型式、補油、收油和 72 次升檔。建置後以 `node garage-fx-test.cjs` 檢查 16 款車的排氣口、色調、氣流距離、噴槍拿取、四階段的四面清洗進度及音效、旋轉和中途離開時的泥污保留。`src/garage-fx.js` 管理排氣與洗車粒子，`src/model/exhaust.js` 定位排氣口，`src/weather.js` 負責車身的泥污、泡沫與水膜。
+[排氣資料與校正方法](exhaust.md)對應 `src/exhaust.js`。執行 `node check.mjs` 檢查 16 款車的行程型式、補油、收油和 72 次升檔。建置後以 `node garage-fx-test.cjs` 檢查 16 款車的排氣口、色調、氣流距離、噴槍拿取、四階段的四面清洗進度及音效、指定車面、設備鎖定和中途離開時的泥污保留。`src/garage-fx.js` 管理排氣與洗車粒子，`src/model/exhaust.js` 定位排氣口，`src/weather.js` 負責車身的泥污、泡沫與水膜。
 
 執行 `node check.mjs` 可檢查 16 款車的 72 次升檔，包括斷油標記、轉速保留率、實際合成波形與頭燈分組。接著執行 `node suspension-test.mjs` 驗證懸吊反應及考證文件連結。改動齒比、燈具或簧率時同步核對 [逐車資料](fleet.md)。
 
@@ -123,7 +125,7 @@ node build.mjs
 ### 起點、車流與飛行邊界
 
 - `launchS` 是外圍路網的柏油起點，`start` 仍是停車土坪內的地形基準。`navigation.js` 先反向走 31 號道路的一小段，再接到主線。改起點時一併確認救援方向、地圖、飛行地標和 CP 01 里程。
-- `traffic.js` 依計時路線與土坪迴轉曲線推進每位騎士。`model/trail-rider.js` 建立八組可重用的近景模型。停車休息的車輛沒有引擎聲，摺椅與車身都會阻擋玩家。遠處降低更新頻率。車流只隨騎乘更新，離開騎乘回車庫時釋放模型占用。
+- `traffic.js` 依計時路線與土坪迴轉曲線推進每位騎士。`model/trail-rider.js` 建立八組可重用的近景模型。停車休息的車輛沒有引擎聲，[三處休息點](branches.md#騎士休息點)固定以主線地標定位。騎士臀部和靴子依地形取高，坐姿與車身都有碰撞判定。氣泡沿用車流時鐘，淡入 0.24 秒、停留 1.88 秒、淡出 0.43 秒，暫停時一併停止。遠處降低更新頻率。車流只隨騎乘更新，離開騎乘回車庫時釋放模型占用。
 - `flightBounds` 由 `rideBounds` 向四側各擴 400 公尺。騎乘和飛行共用 `edgeContact` 和兩片蜂巢牆，各自保存撞擊時間。飛行依鏡頭高度顯示牆面，另在俯視畫面標示撞擊方向。跳轉地標時只限制位置。
 - `node trail-test.mjs` 另測全車種升降檔、五種路線的車流接點、土坪迴轉及清場。`node ride-test.cjs` 用實際瀏覽器檢查起點救援、地圖暫停車流、飛行兩個對角的撞牆及淡出，並確認返回時車輛與時鐘沒有改變。
 
@@ -187,6 +189,8 @@ measure.cjs 使用 1280 × 720 的無頭 Chrome，記錄車庫與起跑準備時
 建置進度由 loading.js 顯示。首次乾地不建立濕地車轍對照表。先以 Three.js 的 compileAsync 並行準備螢幕、離屏貼圖與風鏡著色器，再繪製倒影、後視鏡和風鏡。晴天清除準備用的水滴，雨天保留第一滴雨水。完成後進入 countdown 狀態，逐秒顯示 3、2、1，再切換到 ride 並顯示 GO。倒數不執行騎乘物理或累加成績。提示音使用 Web Audio 合成，遵循遊戲靜音設定。建置後執行 `node countdown-test.cjs` 可檢查載入百分比、三盞起跑燈、一般與靜音起跑、提示音與畫面同步，以及倒數期間的計時。
 
 ## 洗車效果與素材
+
+`src/wash.js` 的四面遮罩依右、尾、左、頭儲存，按鈕用各自的 ID 對應車面。各步驟共用同一把指定工具。四面完成後等待顯示遮罩追上目標值，噴流消退才會解鎖下一步，避免切換設備後仍在更新上一步。
 
 [GasGas 450 實車清洗](https://www.youtube.com/watch?v=nzEhRMjE-Ts)的時間軸預覽可比對 [0:33 的泡沫罐](https://www.youtube.com/watch?v=nzEhRMjE-Ts&t=33s)、[1:04 的車身近景](https://www.youtube.com/watch?v=nzEhRMjE-Ts&t=64s)與 [1:30 的後輪和地面殘泡](https://www.youtube.com/watch?v=nzEhRMjE-Ts&t=90s)。另參考 [Ninja 400 雪泡清洗](https://www.youtube.com/watch?v=5DYsna1TsMY)和[壓縮空氣吹乾示範](https://www.youtube.com/watch?v=37dNLt3eQ_U)的公開文字說明，確認清洗順序和設備用途。噴幅、流速、泥水濃度和附著時間依遊戲手感調整。
 

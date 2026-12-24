@@ -24,18 +24,18 @@ const trailTraffic=(()=>{
   let index=floor(Math.random()*lines.length);
   if(lines[index]===r.lastLine)index=(index+1)%lines.length;
   r.lastLine=lines[index];r.chatAt=clock+12;nextTalk=clock+3.8;
-  speech={r,text:r.lastLine,horn:event==='horn',until:clock+2.75}
+  // 以開口當下的方位固定氣泡，超車時不會左右跳動。
+  const left=(r.x-p.x)*cos(p.heading)+(r.z-p.z)*sin(p.heading)<0;
+  speech={r,text:r.lastLine,left,horn:event==='horn',start:clock,until:clock+2.55}
  }
  function talkHUD(){
   const bubble=$('riderTalk');
   bubble.hidden=!speech||clock>=speech.until||!!p.fall||!!p.recovery;
   if(bubble.hidden)return;
-  const {r,text,until}=speech;
+  const {r,text,left,start,until}=speech;
   hudText('riderName',r.person[0]);hudText('riderWords',text);
-  bubble.style.opacity=clamp((until-clock)*5);
-  // 以畫面下緣顯示，超過車輛後仍能看完，避免文字穿進樹叢。
-  const side=(r.x-p.x)*cos(p.heading)+(r.z-p.z)*sin(p.heading);
-  bubble.classList.toggle('toLeft',side<0)
+  bubble.style.opacity=smooth(0,.24,clock-start)*smooth(0,.43,until-clock);
+  bubble.classList.toggle('toLeft',left)
  }
  function encounters(){
   let best,range=Infinity;
@@ -86,15 +86,22 @@ const trailTraffic=(()=>{
     weight:0,slope:0,bump:0,obstacle:0,pedal:0,yielding:0,stopped:0,bike,gear:1,rpm:bike.idle,throttle:0,cut:0,waitGear:0,foot:0,yaw:0,load:0,nod:0,shove:0,hit:0,
     x:q.x-q.fz*side,z:q.z+q.fx*side,bay:0,bearing:0,lateralSpeed:0,lean:0,stand:0,brake:!!wait,wheel:i,rough:0,rig:null,lag:0,hold:0}
  }
- function addRestStops(grid,course){
-  // 在實際路肩試放停車與摺椅，避開陡坡、樹幹、交會車道及路中央。
-  for(const marker of [127,course.len*.35,course.len*.72]){
+ function addRestStops(grid){
+  // 同一片林地共用三處集合點，以主線里程定位，即使改走捷徑也不搬動休息的人。
+  const course=trails[0];
+  for(const [site,s] of [['入口土坪',start+17],['電塔底',tracks[11].pins[18]],['竹林坡底',tracks[12].from]]){
+   const stage=course.stages.find(t=>s>=min(t.a,t.b)&&s<=max(t.a,t.b));
+   const marker=stage.begin+abs(s-stage.a);
    let found=false;
-   for(let k=0;k<55&&!found;k++){
-    const d=marker+3*k,q=routePoint(course,d);
-    if(abs(q.y-routePoint(course,d+2).y)>.34)continue;
-    for(const sign of [1,-1]){
-     const side=sign*max(1.9,width(q.s)+.42);
+   for(let k=0;k<41&&!found;k++){
+    const d=marker+(k%2?1:-1)*Math.ceil(k/2)*.8,q=routePoint(course,d);
+    // 入口保留土坪內的迴轉道，停在白板開口前的樹蔭側。
+    if(d<course.stages[2].begin+14||abs(q.y-routePoint(course,d+2).y)>.34)continue;
+    // 空地外緣常有樹叢。由外向內試停，保留中央車轍給行進中的人車。
+    const edge=max(2.35,width(q.s)+.32);
+    for(const side of [edge,-edge,edge-.65,.65-edge,edge-1.3,1.3-edge,2.35,-2.35]){
+     if(abs(side)<2.35)continue;
+     const sign=Math.sign(side);
      if(!openShoulder(null,q,side,true)||!openShoulder(null,q,side+sign*.9,true))continue;
      const [x,z]=offset(q,side);
      const u=x-q.fx*1.34-q.fz*sign*.19,v=z-q.fz*1.34+q.fx*sign*.19;
@@ -102,8 +109,18 @@ const trailTraffic=(()=>{
      if(typeof sections!=='undefined'&&sections.some(o=>hypot(o.position.x-u,o.position.z-v)<3.6))continue;
      if(nearby(forestGrid,x,z).some(o=>hypot(o.x-u,o.z-v)<1.16+o.r||hypot(o.x-x,o.z-z)<1.4+o.r))continue;
      if(abs(y-seat)>.22||nearest(x,z).dist<1.67||nearest(u,v).dist<1.65)continue;
+     // 面向路肩，靴子朝遠離車尾的一側伸出，兩腳的高度分別貼地。
+     const yaw=sign*1.99-q.heading,feet=[];
+     for(const leg of [-1,1]){
+      const long=leg===sign,dx=leg*(long?.23:.27),dz=long?-.78:-.51;
+      const footX=u+dx*cos(yaw)+dz*sin(yaw),footZ=v-dx*sin(yaw)+dz*cos(yaw);
+      const height=getHeight(footX,footZ)-seat;
+      if(abs(height)>.13||nearest(footX,footZ).dist<1.35)break;
+      feet.push({dx,dz,height,long})
+     }
+     if(feet.length<2)continue;
      const parked=rider(grid.length,course,d,0,side);
-     Object.assign(parked,{rest:true,speed:0,brake:false,lean:.1*sign,seatHeight:seat-y,seatX:.19*sign,seatU:u,seatV:v});
+     Object.assign(parked,{rest:true,speed:0,brake:false,lean:.1*sign,site,seatHeight:seat,seatYaw:yaw,feet,seatU:u,seatV:v});
      grid.push(parked);found=true;break
     }
    }
@@ -120,7 +137,7 @@ const trailTraffic=(()=>{
    const course=trails[index],t=course.stages.find(t=>roadID(t.a)===id);
    if(t)add(course,mix(t.begin,t.end,.36))
   }
-  addRestStops(grid,route);
+  addRestStops(grid);
   return grid
  }
  function driver(){

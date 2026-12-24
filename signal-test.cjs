@@ -7,7 +7,7 @@ function trackSignals(){
  const play=AudioBufferSourceNode.prototype.start,draw=updateBeam;
  window.clicks=[];window.samples=[];
  window.addEventListener('keydown',event=>{
-  if(event.code==='Comma'&&!event.repeat&&mode==='ride'){
+  if(event.code==='KeyZ'&&!event.repeat&&mode==='ride'){
    window.atKeydown={played:clicks.slice(),state:audio.state}
   }
  });
@@ -52,18 +52,19 @@ function trackSignals(){
    await page.evaluate(()=>{clicks.length=samples.length=0})
   };
   const key=page.keyboard;
+  await page.click('#routeSelect');await page.click('[data-route="0"]');await page.click('#lockRoute');
   await start();
   assert.deepEqual(await page.evaluate(()=>readySounds()),['honda/select','honda/cancel','honda/on','honda/off']);
-  await key.down(',');await key.down(',');await key.up(',');
+  await key.down('z');await key.down('z');await key.up('z');
   assert.deepEqual(await page.evaluate(()=>window.atKeydown),{played:['honda/select','honda/on'],state:'running'});
   await page.waitForFunction(()=>clicks.length>=4);
   assert.deepEqual(await page.evaluate(()=>clicks.slice(0,4)),['honda/select','honda/on','honda/off','honda/on']);
   await key.press('Escape');await page.waitForSelector('#pauseHome');
   const pause=await state();
   await page.waitForTimeout(430);assert.deepEqual(await state(),pause);
-  await key.press('Escape');await key.press('.');
+  await key.press('Escape');await key.press('x');
   await page.waitForFunction(()=>samples.some(f=>f.dir===1&&f.lever>.006));
-  await key.press('.');
+  await key.press('x');
   await page.waitForFunction(()=>samples.some(f=>f.cancel>.002)&&getSignal().age===Infinity);
   const off=await state();
   await page.waitForTimeout(510);assert.deepEqual(await state(),off);assert.equal(off.dir,0);
@@ -75,7 +76,7 @@ function trackSignals(){
   }
   for(const dir of [-1,0,1])assert.ok(samples.some(f=>f.error!=null&&f.state===dir),'thumb contact '+dir);
   assert.ok(samples.some(f=>f.lever<-.006));
-  await key.press('b');await key.press(',');
+  await key.press('b');await key.press('z');
   await page.waitForFunction(()=>getSignal().age>.75&&getSignal().dir===-1);
   assert.equal((await state()).count,off.count);
   await key.press('b');await page.waitForFunction(n=>clicks.length>n,off.count);
@@ -85,19 +86,19 @@ function trackSignals(){
   assert.equal((await state()).dir,0,'rescue should turn off the lamps');
   await key.press('Escape');await page.click('#pauseHome');
   await page.locator('#list button').nth(5).click();await start();
-  await key.down(',');await page.waitForFunction(()=>getSignal().age>.7);
+  await key.down('z');await page.waitForFunction(()=>getSignal().age>.7);
   assert.ok((await page.evaluate(()=>samples.at(-1).lever))<-.006);
-  await key.up(',');await page.waitForFunction(()=>samples.at(-1).lever===0);
-  await key.press(',');await page.waitForFunction(()=>getSignal().age===Infinity);
+  await key.up('z');await page.waitForFunction(()=>samples.at(-1).lever===0);
+  await key.press('z');await page.waitForFunction(()=>getSignal().age===Infinity);
   assert.deepEqual(await page.evaluate(()=>clicks),['bmw/select','bmw/cancel']);
-  await key.press('.');await page.waitForFunction(()=>getSignal().dir===1);
+  await key.press('x');await page.waitForFunction(()=>getSignal().dir===1);
   await page.evaluate(()=>simulateDistance(51));
   await page.waitForFunction(()=>getSignal().age===Infinity);
   assert.equal((await state()).dir,0);
   assert.deepEqual(await page.evaluate(()=>clicks),['bmw/select','bmw/cancel','bmw/select']);
   await key.press('Escape');await page.click('#pauseHome');
   await page.locator('#list button').nth(1).click();await start();
-  await key.press('.');await page.waitForFunction(()=>samples.length>4);
+  await key.press('x');await page.waitForFunction(()=>samples.length>4);
   assert.equal((await state()).count,0);assert.equal((await state()).dir,0);
   assert.deepEqual(errors,[]);
   console.log('Passed paired lights, cockpit, HUD, thumb contact, clicks, cancel, pause, mute and unequipped bike')

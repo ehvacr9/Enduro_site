@@ -35,7 +35,7 @@ const washBay=(()=>{
  mask.magFilter=mask.minFilter=T.LinearFilter;mask.needsUpdate=true;
  const bay=group(garage),matte=0x334c52;
  const spray={z:0,y:.6,tipZ:0,tipY:.6,force:0,pulse:0,gun:0,end:false,pressed:false};
- let pending=false,nextDrop=0;
+ let pending=false,finishing=false,nextDrop=0;
  const guns=[$('waterGun'),$('foamGun'),$('airGun')],steps=[guns[0],guns[1],guns[0],guns[2]];
  const progress=[0,0,0,0];
  let entry=0,original,phase=0,side=0,equipped=false,pointer=null,turn=null;
@@ -95,28 +95,33 @@ const washBay=(()=>{
   return 'url("data:image/svg+xml,'+data+'") 4 16, crosshair'
  });
  function showProgress(){
-  const total=floor(100*washPass.value/steps.length);
+  const total=phase===steps.length?100:min(99,floor(100*washPass.value/steps.length));
   hudText('washPercent',total+'%');
   if($('washProgress').value!==total)$('washProgress').value=total;
   faces.forEach(([id,label],i)=>hudText(id,label+' '+floor(progress[i]*100)+'%'))
  }
  function update(){
-  const complete=phase===steps.length,need=steps[phase],rotate=!complete&&progress[side]===1;
+  const complete=phase===steps.length,need=steps[phase],done=!complete&&progress[side]===1;
   showProgress();
   for(const [i,el] of [...$('washSteps').children].entries()){
    el.classList.toggle('current',i===phase);el.classList.toggle('done',i<phase)
   }
   for(const gun of guns){
-   gun.disabled=gun!==need;
+   gun.disabled=finishing||gun!==need;
    gun.setAttribute('aria-pressed',String(equipped&&gun===need))
   }
-  $('drag').style.setProperty('--gun',equipped&&!rotate&&!turn?cursors[guns.indexOf(need)]:'default');
-  faces.forEach(([id],i)=>$(id).classList.toggle('current',i===side));
-  $('turnRight').disabled=$('turnLeft').disabled=entry<1||!!turn;
-  $('washTurn').classList.toggle('ready',rotate&&!turn);
+  $('drag').style.setProperty('--gun',equipped&&!done&&!turn?cursors[guns.indexOf(need)]:'default');
+  faces.forEach(([id],i)=>{
+   const btn=$(id);
+   btn.setAttribute('aria-pressed',String(i===(turn?.to??side)));
+   btn.classList.toggle('done',progress[i]===1);
+   btn.disabled=entry<1||!!turn||finishing
+  });
+  $('washTurn').classList.toggle('ready',done&&!finishing&&!turn);
   const next=complete?'清洗完成，準備去越野！':
-   rotate?'這面完成了，請旋轉車身':
-   !equipped?'請拿取'+need.textContent.trim():
+   finishing?'四面已完成，正在收槍…':
+   done?'這面完成了，請點選下一面':
+   !equipped?'請拿取'+need.textContent.trim()+'，完成四面再換槍':
    (matchMedia('(pointer: coarse)').matches?'用手指拖曳，':'按住左鍵拖曳，')+['沖濕車身','噴上泡沫','沖掉泡沫','吹乾車身'][phase];
   const label=turn?'轉向'+faces[turn.to][1]:next;
   if($('washStatus').textContent!==label){
@@ -129,7 +134,7 @@ const washBay=(()=>{
   if(!bay.children.length)build();
   original={azimuth,studioElevation,focusZoom};spin=0;mouse=null;
   coverage.fill(0);shown.fill(0);mask.needsUpdate=true;
-  nextDrop=washTime.value=spray.force=spray.pulse=0;pending=false;washAudio.prepare();
+  nextDrop=washTime.value=spray.force=spray.pulse=0;pending=finishing=false;washAudio.prepare();
   entry=phase=side=washPass.value=0;progress.fill(0);equipped=false;
   bay.visible=true;$('menu').classList.add('washing');
   update();resize()
@@ -143,19 +148,21 @@ const washBay=(()=>{
   $('drag').style.removeProperty('--gun');
   $('menu').classList.remove('washing');resize()
  }
- function rotate(dir){
-  if(!bay.visible||turn||entry<1)return;
-  release();turn={dir,t:0,to:(side+dir+4)%4};update()
- }
- $('turnLeft').onclick=()=>rotate(-1);
- $('turnRight').onclick=()=>rotate(1);
+ faces.forEach(([id],to)=>{
+  $(id).onclick=()=>{
+   if(!bay.visible||turn||entry<1||finishing||to===side)return;
+   release();
+   const dir=(to-side+5)%4-1;
+   turn={dir,t:0,to};update()
+  }
+ });
  $('washExit').onclick=()=>endWash();
  function release(e){
   if(e&&e.pointerId!==pointer)return;
   pointer=null;spray.pressed=false;washAudio.stop();lastChoice=-1
  }
  function equip(gun){
-  if(!bay.visible||steps[phase]!==gun)return;
+  if(!bay.visible||finishing||steps[phase]!==gun)return;
   equipped=true;update()
  }
  // 可點選後在車上拖曳，也可從工具架直接拖到車上。
@@ -169,7 +176,7 @@ const washBay=(()=>{
   gun.onlostpointercapture=gun.onpointercancel=gun.onpointerup=release
  }
  function down(e){
-  if(!e.isPrimary||e.button!==0||pointer!==null||!equipped||turn||progress[side]===1)return;
+  if(!e.isPrimary||e.button!==0||pointer!==null||finishing||!equipped||turn||progress[side]===1)return;
   pointer=e.pointerId;e.currentTarget.setPointerCapture(pointer);aim(e)
  }
  function aim(e){
@@ -211,13 +218,9 @@ const washBay=(()=>{
   if(fraction===1){
    for(let i=0;i<cells.length;i++)coverage[offset+4*i]=255;
    release();
-   if(progress.every(v=>v===1)){
-    equipped=false;phase++;
-    if(phase===steps.length)coats[selected]=record.coat=dirtAmount.value=0;
-    else progress.fill(0)
-   }
+   if(progress.every(v=>v===1)){equipped=false;finishing=true}
   }
-  washPass.value=phase===steps.length?phase:phase+progress.reduce((a,b)=>a+b,0)/progress.length;
+  washPass.value=phase+progress.reduce((a,b)=>a+b,0)/progress.length;
   if(fraction===1)update();else showProgress()
  }
  function step(h){
@@ -234,10 +237,10 @@ const washBay=(()=>{
   }
   let changed=false;
   if(turn){
-   turn.t=clamp(turn.t+h/.66);
+   turn.t=clamp(turn.t+h/(abs(turn.dir)===2?.96:.66));
    const u=smooth(0,1,turn.t);
    m.root.rotation.y=gShadow.rotation.y=PI*.5*(side+turn.dir*u);
-   focusZoom=.97+.11*mix(side%2,turn.to%2,u);
+   focusZoom=.97+.11*sin(m.root.rotation.y)**2;
    if(turn.t===1){
     side=turn.to;turn=null;
     m.root.rotation.y=gShadow.rotation.y=PI*.5*side;update()
@@ -265,11 +268,18 @@ const washBay=(()=>{
    }
    mask.needsUpdate=true;changed=true
   }
+  // 四面的遮罩都已畫完、噴流也消退後，才開放下一步的設備。
+  if(finishing&&!pending&&!flow&&!spray.force){
+   finishing=false;phase++;
+   if(phase===steps.length)coats[selected]=record.coat=dirtAmount.value=0;
+   else progress.fill(0);
+   update();changed=true
+  }
   if(phase<steps.length&&washPass.value>0&&washPass.value<4){
    washTime.value+=h;
    if(washTime.value>=nextDrop){nextDrop=washTime.value+.05;changed=true}
   }
   return changed
  }
- return {mask,spray,start,reset,step,down,aim,release,rotate,get active(){return bay.visible}}
+ return {mask,spray,start,reset,step,down,aim,release,get active(){return bay.visible}}
 })();

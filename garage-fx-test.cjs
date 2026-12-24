@@ -94,13 +94,17 @@ function observeGarage(){
   assert.ok(await page.isVisible('#start')&&await page.isHidden('#washStation'));
   assert.deepEqual((await frame()).slice(0,2),[-1,Math.fround(.8)]);
   await page.click('#wash');await frame();
+  assert.deepEqual(await page.locator('#washTurn button').allTextContents(),['車頭 0%','右側 0%','車尾 0%','左側 0%']);
+  await page.keyboard.press('ArrowRight');await frame();assert.equal(await page.evaluate(()=>washAngle()),0);
+  const facesInOrder=['#washRight','#washRear','#washLeft','#washFront'];
+  const order=[0,2,1,3];
   for(const [i,[selector,name]] of [['#waterGun','水槍'],['#foamGun','泡沫槍'],['#waterGun','水槍'],['#airGun','空氣槍']].entries()){
    assert.match(await page.innerText('#washStatus'),new RegExp('請拿取'+name));
    await page.click(selector);
    assert.match(await page.locator('#drag').evaluate(e=>getComputedStyle(e).cursor),/svg/);
    assert.ok(await page.evaluate(()=>washTap()),'a tap lasting less than a frame still sprays');
    for(let j=0;j<4;j++){
-    const side=(j-i+8)%4;
+    const side=order[(j-i+8)%4];
     assert.equal(await page.evaluate(()=>washAngle()),side*Math.PI/2);
     const reach=side%2?.18:.96;
     await move(reach,.36);await page.mouse.down();
@@ -114,10 +118,14 @@ function observeGarage(){
     const faces=await page.evaluate(i=>washSides(i),i);
     assert.equal(faces.filter(Boolean).length,j+1);assert.ok(faces[side]);
     if(j===3)break;
-    assert.match(await page.innerText('#washStatus'),/旋轉/);
-    await page.click('#turnRight');await frame();
+    assert.match(await page.innerText('#washStatus'),/點選下一面/);
+    assert.deepEqual(await page.locator('#washGuns button:enabled').evaluateAll(a=>a.map(b=>'#'+b.id)),[selector]);
+    const target=facesInOrder[order[(j+1-i+8)%4]];
+    await page.click(target);await frame();
+    assert.equal(await page.getAttribute(target,'aria-pressed'),'true');
     assert.equal(await page.getAttribute(selector,'aria-pressed'),'true')
    }
+   for(let p=0;p<=i;p++)assert.deepEqual(await page.evaluate(p=>washSides(p),p),[true,true,true,true]);
    assert.equal(await page.innerText('#washPercent'),(i+1)*25+'%')
   }
   assert.match(await page.innerText('#washStatus'),/清洗完成/);

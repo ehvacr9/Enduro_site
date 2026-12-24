@@ -298,7 +298,13 @@ source.push(`
   const {riders,pool,routePoint}=trailTraffic;
   assert.equal(riders.length,route.free?33:29);
   assert.equal(pool.length,8);
-  assert.equal(riders.filter(r=>r.rest&&r.speed===0).length,3);
+  const stopped=riders.filter(r=>r.rest&&r.speed===0);
+  assert.deepEqual(stopped.map(r=>r.site),['入口土坪','電塔底','竹林坡底']);
+  for(const [i,s] of [start+17,tracks[11].pins[18],tracks[12].from].entries()){
+   const r=stopped[i],q=at(s);
+   assert.ok(hypot(q.x-r.x,q.z-r.z)<18&&nearest(r.seatU,r.seatV).dist>1.6);
+   assert.ok(r.feet.length===2&&r.feet.every(f=>abs(f.height)<=.13))
+  }
   assert.equal(new Set(riders.map(r=>r.person[1])).size,2);
   for(const stage of route.stages.slice(1)){
    const a=routePoint(route,stage.begin-.01),b=routePoint(route,stage.begin);
@@ -356,8 +362,17 @@ source.push(`
  }
  for(let n=0;n<50;n++)t.move(.05);
  assert.ok(lead.speed>.2&&t.yieldToHorn()>0&&lead.yielding&&!t.riders[6].yielding);
- for(let n=0;n<90;n++)t.move(.05);
+ const bubble={classList:{toggle(){}},style:{}};
+ function $(id){assert.equal(id,'riderTalk');return bubble}
+ function hudText(){}
+ for(let n=0;n<90;n++){
+  t.move(.05);t.talkHUD();
+  if(n===1||n===46)assert.ok(!bubble.hidden&&bubble.style.opacity>0&&bubble.style.opacity<1);
+  if(n===16)assert.equal(bubble.style.opacity,1);
+  if(n===53)assert.ok(bubble.hidden)
+ }
  assert.ok(t.speech?.horn&&t.speech.r.personality.horn.includes(t.speech.text));
+ assert.ok(t.speech.until-t.speech.start>=1.5&&t.speech.until-t.speech.start<=3);
  assert.ok(lead.brake&&lead.speed<.08&&abs(lead.side)>.7&&lead.foot<-.8&&abs(lead.rpm-lead.bike.idle)<15);
  p.x=lead.x+lead.point.fx*8;p.z=lead.z+lead.point.fz*8;
  for(let n=0;n<44;n++)t.move(.05);

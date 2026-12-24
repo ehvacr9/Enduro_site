@@ -179,15 +179,13 @@ function complete(){
 }
 $('collect').onclick=globes.show;
 $('ranks').onclick=$('rideRanks').onclick=standings.show;$('pilot').onclick=togglePilot;
-$('keys').onclick=$('rideKeys').onclick=showKeys;$('pause').onclick=controls;$('start').onclick=startRoute;$('info').onclick=info;$('home').onclick=garageMode;
+$('keys').onclick=$('rideKeys').onclick=showKeys;$('pause').onclick=controls;$('start').onclick=begin;$('info').onclick=info;$('home').onclick=garageMode;
 window.addEventListener('keydown',e=>{
  let k=e.code;
  if(e.isComposing||e.keyCode===229)return;
  if(mode==='garage'&&washBay.active){
   if(!e.repeat){
    if(k==='Escape')endWash();
-   if(k==='ArrowLeft'||k==='KeyA')washBay.rotate(-1);
-   if(k==='ArrowRight'||k==='KeyD')washBay.rotate(1);
    if(k==='KeyB')document.querySelector('.sound').click()
   }
   return
@@ -220,10 +218,10 @@ window.addEventListener('keydown',e=>{
   if(k==='KeyF'){e.preventDefault();if(!e.repeat)enterFlight();return}
   if(k==='KeyM'&&mode==='garage'){e.preventDefault();if(!e.repeat)openPlanner(true);return}
  }
- if(mode==='ride'&&$('modal').hidden&&!e.metaKey&&!e.altKey&&!e.ctrlKey&&(k==='Comma'||k==='Period')){
+ if(mode==='ride'&&$('modal').hidden&&!e.metaKey&&!e.altKey&&!e.ctrlKey&&(k==='KeyZ'||k==='KeyX')){
   e.preventDefault();if(e.repeat)return;
   if(!model.tail.kit.kind){tell('此車未配備方向燈',1);return}
-  const dir=k==='Comma'?-1:1;
+  const dir=k==='KeyZ'?-1:1;
   selectSignal(dir,k);
   tell(p.signal===0?'方向燈已關閉':dir<0?'←  左方向燈':'右方向燈  →',.95);return
  }
@@ -237,7 +235,7 @@ window.addEventListener('keydown',e=>{
  // 僅騎乘接收左側換檔鍵。按住左 Ctrl 降檔時仍可煞車、轉向與拉離合器。
  const riding=mode==='ride'&&$('modal').hidden&&steeringKeys.has(k);
  if(e.metaKey||e.altKey||e.ctrlKey&&!(riding&&(k==='ControlLeft'||heldAt.has('ControlLeft'))))return;
- if(!riding&&!['Space','KeyA','KeyD','KeyR','KeyM','KeyH','KeyQ','KeyB','KeyN','KeyT','KeyL','KeyV','KeyX','KeyC','KeyU','KeyJ','KeyK','ArrowUp','ArrowDown','ArrowLeft','ArrowRight','Enter','Escape'].includes(k))return;
+ if(!riding&&!['Space','KeyA','KeyD','KeyR','KeyM','KeyH','KeyQ','KeyB','KeyN','KeyT','KeyL','KeyV','KeyG','KeyC','KeyU','KeyJ','KeyK','ArrowUp','ArrowDown','ArrowLeft','ArrowRight','Enter','Escape'].includes(k))return;
  if(e.target.tagName==='BUTTON'&&['Enter','Space'].includes(k)&&mode!=='ride')return;
  e.preventDefault();
  if(e.repeat)return;
@@ -255,7 +253,7 @@ window.addEventListener('keydown',e=>{
  if(k==='KeyB'){document.querySelector('.sound').click();return}
  if(mode==='garage'){
   if(k==='Escape')leaveGaragePreview();
-  if(k==='Enter')startRoute();
+  if(k==='Enter')begin();
   if(k==='KeyV'&&!e.repeat)inspectBars();
   if(k==='ArrowRight'||k==='KeyD')choose(selected+1);
   if(k==='ArrowLeft'||k==='KeyA')choose(selected-1)
@@ -269,7 +267,7 @@ window.addEventListener('keydown',e=>{
   if(k==='Escape')controls();
   if(k==='KeyL')lightToggle();
   if(k==='KeyV')changeView();
-  if(k==='KeyX'&&helmetActive()){wipeLens();tell('已擦拭風鏡',.8)}
+  if(k==='KeyG'&&helmetActive()){wipeLens();tell('已擦拭風鏡',.8)}
   if(k==='KeyR'){rescue();recordTrip()}
  }
 });
@@ -303,7 +301,7 @@ document.addEventListener('visibilitychange',()=>{
   if(audio)updateAudioMix();else wakeGarage()
  }
 });
-$('routeSelect').onclick=routePanel;switchRoute(0);thumbnails();choose(0);resize();
+$('routeSelect').onclick=routePanel;switchRoute(trails.length);thumbnails();choose(0);resize();
 $('loader').hidden=true;
 wakeGarage();
 requestAnimationFrame(()=>prepareField());
