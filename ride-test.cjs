@@ -60,7 +60,7 @@ function observe(){
   await enterFlight(false);const visible=checkRemote();leaveFlight();
   return visible&&mode==='garage'&&trailTraffic.pool.every(r=>!r.owner&&!r.root.visible)
  };
- window.beaconCheck=()=>flight.beacons===trailTraffic.riders&&flight.beacons.length===22;
+ window.beaconCheck=()=>flight.beacons===trailTraffic.riders&&flight.beacons.length===33;
  window.waitingRiders=()=>trailTraffic.riders.filter(r=>r.yielding>0).length;
  window.rescueTest=()=>{
   const start=elapsed;
@@ -225,7 +225,7 @@ function observe(){
    document.dispatchEvent(new Event('visibilitychange'))
   },hidden);
   const still=await state();
-  assert.ok(Math.abs(still.z+17.77)<.2&&still.traffic.length===18);
+  assert.ok(Math.abs(still.z+17.77)<.2&&still.traffic.length===29);
   const drag=async(x,y,x2,y2)=>{
    await page.mouse.move(x,y);await page.mouse.down();await page.mouse.move(x2,y2,{steps:4});await page.mouse.up()
   };
@@ -437,7 +437,7 @@ function observe(){
   await k.up('ArrowUp');await k.press('m');
   assert.deepEqual(await page.evaluate(()=>freeClock()),[0,null,true,true,true]);
   await k.press('Escape');assert.equal((await state()).mode,'ride');
-  assert.equal((await state()).traffic.length,22);
+  assert.equal((await state()).traffic.length,33);
   assert.deepEqual(await page.evaluate(()=>flightWallTest()),[true,true,true,true,true]);
   assert.deepEqual(await page.evaluate(()=>wallTest()),[true,true,true,0,true]);
   assert.deepEqual(await page.evaluate(()=>checkPosture()),[]);

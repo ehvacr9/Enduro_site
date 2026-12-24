@@ -285,7 +285,7 @@ function sizeFlight(){
 }
 async function enterFlight(withMouse=true){
  if(!['plan','ride','garage'].includes(mode)||!$('modal').hidden)return;
- const a=flight;a.from=mode;a.index=mode==='plan'?scout.index:selectedTrail;
+ const a=flight;a.from=mode;a.index=mode==='plan'?scout.index:garageRouteIndex();
  a.restoreMap=atlasState.open;a.point=null;cancelPlanInput();settlePlanTurn();closeAtlas();leaveGaragePreview();clearKeys();spin=0;mouse=null;
  plume.clear();hideBoundary();mode='loading';soundSet();startLoading(true);
  try{
@@ -293,8 +293,8 @@ async function enterFlight(withMouse=true){
   if(withMouse)requestAirMouse();else mouseMode('free');
   await prepare();
    if(a.from!=='ride')changeSky();
-  const r=trails[a.index];surveyPaths(r);
-  a.beacons=a.from==='ride'?trailTraffic.riders:trailTraffic.lineup(r);
+  const r=garageRoutes[a.index];surveyPaths(r);
+  a.beacons=a.from==='ride'?trailTraffic.riders:r.lesson?[]:trailTraffic.lineup(r);
   a.initial= a.from==='ride'?flightSpots(p,'rider'):
     a.from==='plan'&&(scout.target||scout.scale>scout.fit*1.015||hypot(scout.x+150,scout.z-664)>10)?
      flightSpots(scout.target||scout,scout.target?.heading!=null?'cp':scout.scale<.8?'wide':'point'):
@@ -348,7 +348,7 @@ function leaveFlight(){
 }
 // 空中資訊圖層。標示沿實際三維節點投影，畫面後方及地平線以外的點不繪製。
 function airOverlay(){
- const a=flight,cam=airCam,r=trails[a.index],v=cam.position,w=innerWidth,h=innerHeight;
+ const a=flight,cam=airCam,r=garageRoutes[a.index],v=cam.position,w=innerWidth,h=innerHeight;
  const g=surveyCanvas(flyCanvas,w,h),height=v.y-airFloor(v.x,v.z);
  const vector=V(),mat=new T.Matrix4().multiplyMatrices(cam.projectionMatrix,cam.matrixWorldInverse);
  function project(q,dy=0){
@@ -398,7 +398,7 @@ function airOverlay(){
   g.restore();
   if(a.point)badge(a.point,a.point.name,'#ffcc77',0,true);
   if(height>12){
-   badge(at(launchS),'起點','#75ffce',-47);if(!r.free)badge(at(finish),'終點','#ffbf71',48);
+   badge(r.lesson?r.nodes[0]:at(launchS),'起點','#75ffce',-47);if(!r.free)badge(r.lesson?r.nodes.at(-1):at(finish),'終點','#ffbf71',48);
    for(let q of landSigns.slice(0,height>310?12:50))if(hypot(q.x-v.x,q.z-v.z)<max(126,height*2.8)&&!a.point?.name?.includes(q.name))badge(q,q.name)
   }
  }

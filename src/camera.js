@@ -233,8 +233,8 @@ function clearSight(pivot,end){
   if(x>-2.2&&x<8&&z<-20.4&&z>-31&&z<southWall(x)+.52)return max(0,length*(i-1)/cnt-.08);
   if(y<getHeight(x,z)+gap+.12)return max(0,length*(i-1)/cnt-.065);
   for(let t of nearby(forestGrid,x,z)){
-   if(y<t.y-.23||y>t.y+t.dy+.23)continue;
-   let q=clamp((y-t.y)/t.dy),r=mix(t.r,t.end,q)+gap;
+   if(y<t.y-(t.wall?.8:.23)||y>t.y+t.dy+(t.wall?2.22:.23))continue;
+   let q=obstacleFraction(t,x,y,z),r=mix(t.r,t.end,q)+gap;
    if((x-t.x-t.dx*q)**2+(z-t.z-t.dz*q)**2<r*r)return max(0,length*(i-1)/cnt-.05)
   }
  }

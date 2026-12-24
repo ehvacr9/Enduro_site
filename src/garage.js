@@ -156,7 +156,7 @@ function choose(i){
  endWash();
  const old=models[selected];if(old){resetHardware(old);old.root.removeFromParent()}
  selected=(i+bikes.length)%bikes.length;b=bikes[selected];labelHorn();const m=garageBike(selected);
- m.root.position.set(0,0,0);m.root.rotation.set(0,0,0);
+ m.root.visible=true;m.root.position.set(0,0,0);m.root.rotation.set(0,0,0);
  if(mirrorOwner===m.instruments)mirrorOwner=null;setGlass(m.instruments,false);inspectZoom=1;
  resetHardware(m);pose(m,0,0,0,0,0,0,0);benchMeter(m);
  garage.add(m.root);

@@ -1,14 +1,61 @@
 // 里程沿各條計時路線推進，不以玩家進度傳送車輛。離開可視範圍時只更新行進資料。
 const trailTraffic=(()=>{
  const colors=[[0xe94720,0x243340],[0x368bd7,0xe5e4cf],[0xffb71e,0x2a444d],
-  [0xe3dfd1,0x982f21],[0x57b354,0x303b45],[0x193d79,0xf68b38]];
+  [0xe3dfd1,0x982f21],[0x57b354,0x303b45],[0x193d79,0xf68b38],[0x7157ae,0xf1cd72],[0x11b4ac,0xeeeeee]];
  const riders=[],pool=[],airPool=[],visible=[],fleet=[2,1,0,11,6,4];
  let clock=0,lotTurn,exitMetres;
+ // 同一位騎士在換到另一具顯示模型後仍保留姓名、身形和說話風格。
+ const people=[
+  ['小敏','女',.91,1.01],['阿哲','男',1.18,1.05],['可欣','女',1.08,.96],['阿豪','男',.91,1.08],
+  ['大樹','男',1.22,1.03],['嘉玲','女',.98,1.05],['老杜','男',1.07,.97],['小葵','女',.86,.92],
+  ['子安','男',.94,1],['雅文','女',1.1,1.02],['山貓','男',1,.95],['阿珍','女',.91,.98]
+ ];
+ const chatter=[
+  {style:'熱情',pass:['很順耶，山下見！','漂亮！等我一下啊！','下一段一起騎！'],horn:['聽到啦，你先過！','收到！我找地方靠邊。']},
+  {style:'謹慎',pass:['過彎留點距離喔。','慢慢來，平安下山。'],horn:['等我停穩再過喔。','有聽見，等前面寬一點。']},
+  {style:'愛說笑',pass:['我的午餐都快被你追上了！','幫我跟前面的泥巴打個招呼！'],horn:['叭叭！我有帶耳朵啦。','好啦，借過借過！']},
+  {style:'寡言',pass:['嗯，山下見。','順喔。','走吧。'],horn:['收到。','好，你先。']}
+ ];
+ let speech=null,nextTalk=0,collisionTime=0;
+ function speak(r,event){
+  if(!r||event!=='horn'&&(clock<nextTalk||clock<(r.chatAt??0)))return;
+  if(event==='horn'&&speech?.horn&&clock<speech.until-.65)return;
+  const lines=event==='rest'?['我在這裡喝口水。','這裡有樹蔭，要不要休息？','你先走，待會追上！']:r.personality[event];
+  let index=floor(Math.random()*lines.length);
+  if(lines[index]===r.lastLine)index=(index+1)%lines.length;
+  r.lastLine=lines[index];r.chatAt=clock+12;nextTalk=clock+3.8;
+  speech={r,text:r.lastLine,horn:event==='horn',until:clock+2.75}
+ }
+ function talkHUD(){
+  const bubble=$('riderTalk');
+  bubble.hidden=!speech||clock>=speech.until||!!p.fall||!!p.recovery;
+  if(bubble.hidden)return;
+  const {r,text,until}=speech;
+  hudText('riderName',r.person[0]);hudText('riderWords',text);
+  bubble.style.opacity=clamp((until-clock)*5);
+  // 以畫面下緣顯示，超過車輛後仍能看完，避免文字穿進樹叢。
+  const side=(r.x-p.x)*cos(p.heading)+(r.z-p.z)*sin(p.heading);
+  bubble.classList.toggle('toLeft',side<0)
+ }
+ function encounters(){
+  let best,range=Infinity;
+  for(const r of riders){
+   const dx=r.x-p.x,dz=r.z-p.z,d=dx*dx+dz*dz;
+   if(d>12*12){r.ahead=null;continue}
+   const gap=dx*sin(p.heading)-dz*cos(p.heading);
+   if(p.v>1&&d<(r.rest?7:5.6)**2&&d<range&&(r.rest||r.ahead>0&&gap<=0)&&clock>=(r.chatAt??0)){
+    best=r;range=d
+   }
+   r.ahead=gap
+  }
+  if(best)speak(best,best.rest?'rest':'pass')
+ }
  function releaseRigs(rigs){
   for(const rig of rigs){if(rig.owner)rig.owner.rig=null;rig.owner=null;rig.root.visible=false}
  }
  function clear(){
-  releaseRigs(pool);releaseRigs(airPool);riders.length=0
+  releaseRigs(pool);releaseRigs(airPool);riders.length=0;
+  speech=null;nextTalk=collisionTime=0
  }
  function routePoint(route,d){
   if(d>=route.len){
@@ -35,20 +82,45 @@ const trailTraffic=(()=>{
  }
  function rider(i,course,d,wait=0,side=0){
    const q=routePoint(course,d),bike=bikes[fleet[i%fleet.length]];
-   return {i,course,d,point:q,speed:wait?0:3.2,pace:.78+.09*(i*7%5),wait,side,
+   return {i,person:people[i%people.length],personality:chatter[(i+floor(i/people.length))%chatter.length],course,d,point:q,speed:wait?0:3.2,pace:.78+.09*(i*7%5),wait,side,
     weight:0,slope:0,bump:0,obstacle:0,pedal:0,yielding:0,stopped:0,bike,gear:1,rpm:bike.idle,throttle:0,cut:0,waitGear:0,foot:0,yaw:0,load:0,nod:0,shove:0,hit:0,
     x:q.x-q.fz*side,z:q.z+q.fx*side,bay:0,bearing:0,lateralSpeed:0,lean:0,stand:0,brake:!!wait,wheel:i,rough:0,rig:null,lag:0,hold:0}
  }
+ function addRestStops(grid,course){
+  // 在實際路肩試放停車與摺椅，避開陡坡、樹幹、交會車道及路中央。
+  for(const marker of [127,course.len*.35,course.len*.72]){
+   let found=false;
+   for(let k=0;k<55&&!found;k++){
+    const d=marker+3*k,q=routePoint(course,d);
+    if(abs(q.y-routePoint(course,d+2).y)>.34)continue;
+    for(const sign of [1,-1]){
+     const side=sign*max(1.9,width(q.s)+.42);
+     if(!openShoulder(null,q,side,true)||!openShoulder(null,q,side+sign*.9,true))continue;
+     const [x,z]=offset(q,side);
+     const u=x-q.fx*1.34-q.fz*sign*.19,v=z-q.fz*1.34+q.fx*sign*.19;
+     const y=getHeight(x,z),seat=getHeight(u,v);
+     if(typeof sections!=='undefined'&&sections.some(o=>hypot(o.position.x-u,o.position.z-v)<3.6))continue;
+     if(nearby(forestGrid,x,z).some(o=>hypot(o.x-u,o.z-v)<1.16+o.r||hypot(o.x-x,o.z-z)<1.4+o.r))continue;
+     if(abs(y-seat)>.22||nearest(x,z).dist<1.67||nearest(u,v).dist<1.65)continue;
+     const parked=rider(grid.length,course,d,0,side);
+     Object.assign(parked,{rest:true,speed:0,brake:false,lean:.1*sign,seatHeight:seat-y,seatX:.19*sign,seatU:u,seatV:v});
+     grid.push(parked);found=true;break
+    }
+   }
+  }
+ }
  function lineup(path){
+  if(path.lesson)return [];
   const route=path.free?trails[0]:path,grid=[];
   function add(...args){grid.push(rider(grid.length,...args))}
   add(route,11,1.4,1.31);add(route,22,.32,-.62);add(route,route.len-19);
-  for(let i=1;i<16;i++)add(route,route.len*(i+.17*sin(i*8))/16);
+  for(let i=1;i<24;i++)add(route,route.len*(i+.17*sin(i*8))/24);
   // 自由探索時另有竹林、溪床與捷徑騎士。
   if(path.free)for(const [index,id] of [[2,1],[2,2],[3,3],[1,8]]){
    const course=trails[index],t=course.stages.find(t=>roadID(t.a)===id);
    if(t)add(course,mix(t.begin,t.end,.36))
   }
+  addRestStops(grid,route);
   return grid
  }
  function driver(){
@@ -106,11 +178,13 @@ const trailTraffic=(()=>{
   return {turn,slope,apron,sector,lot,obstacle,bump,avoid,target,open}
  }
  function yieldToHorn(){
-  let count=0;
+  let count=0,reply,resting,closest=Infinity;
   const fx=sin(p.heading),fz=-cos(p.heading);
   for(const r of riders){
    const x=r.x-p.x,z=r.z-p.z,gap=x*fx+z*fz;
    if(gap<-.5||gap>27||abs(x*fz-z*fx)>2.55+gap*.19||abs(r.point.y-p.height)>6)continue;
+   if(r.rest){if(gap<12)resting=r;continue}
+   if(gap<closest){closest=gap;reply=r}
    if(!r.yielding){
     const side=-x*r.point.fz+z*r.point.fx;
     r.edge=abs(r.side)>.32?Math.sign(r.side):abs(side)>.26?Math.sign(side):1;
@@ -118,6 +192,7 @@ const trailTraffic=(()=>{
    }
    count++
   }
+  if(reply)speak(reply,'horn');else if(resting)speak(resting,'rest');
   return count
  }
  // 先看路肩有沒有樹幹、落差或另一台等候車，找不到時沿著原轍慢行。
@@ -126,7 +201,7 @@ const trailTraffic=(()=>{
   if(abs(y-getHeight(q.x,q.z))>.48)return false;
   for(const tree of nearby(forestGrid,x,z)){
    if(tree.y>y+1.8||tree.y+tree.dy<y)continue;
-   const u=clamp((y+.8-tree.y)/max(.01,tree.dy));
+   const u=tree.wall?clamp(((x-tree.x)*tree.dx+(z-tree.z)*tree.dz)/tree.wall):clamp((y+.8-tree.y)/max(.01,tree.dy));
    const dx=tree.x+tree.dx*u-x,dz=tree.z+tree.dz*u-z;
    const d=clamp(dx*q.fx+dz*q.fz,-.72,.72);
    if(hypot(dx-d*q.fx,dz-d*q.fz)<.44+mix(tree.r,tree.end,u))return false
@@ -297,11 +372,18 @@ const trailTraffic=(()=>{
     if(depth<=overlap)continue;
     overlap=depth;nx=dist>.001?dx/dist:-fx;nz=dist>.001?dz/dist:-fz
    }
+   if(r.rest){
+    const h=clamp((r.seatU-p.x)*fx+(r.seatV-p.z)*fz,-model.l,model.l);
+    const x=p.x+fx*h-r.seatU,z=p.z+fz*h-r.seatV,d=hypot(x,z);
+    if(.79-d>overlap){
+     overlap=.79-d;nx=d>.001?x/d:-fx;nz=d>.001?z/d:-fz
+    }
+   }
    if(!overlap)continue;
    const normal=nx*fx+nz*fz,other=nx*q.fx+nz*q.fz,lateral=-nx*q.fz+nz*q.fx;
    const impact=max(0,r.speed*other-p.vx*nx-p.vz*nz);
    // 推開交疊部分，側擦保留切向速度，迎面或追撞則卸掉較多動能。
-   const shove=min(max(0,.55-abs(r.shove)),overlap*.46*abs(lateral));
+   const shove=r.rest?0:min(max(0,.55-abs(r.shove)),overlap*.46*abs(lateral));
    r.shove-=Math.sign(lateral)*shove;r.x+=q.fz*Math.sign(lateral)*shove;r.z-=q.fx*Math.sign(lateral)*shove;
    p.x+=nx*(overlap-shove*abs(lateral)+.002);p.z+=nz*(overlap-shove*abs(lateral)+.002);
    if(normal<0)p.v=max(0,p.v+impact*normal*.89);
@@ -315,13 +397,55 @@ const trailTraffic=(()=>{
    tell(impact>2.7?'車輛碰撞　減速':'擦碰車輛',.86)
   }
  }
+ // 先用包圍盒篩選，再用前輪、車身、後輪三個接觸區求法向衝量。
+ function separate(a,b){
+  if(a.rest&&b.rest||abs(a.x-b.x)>2.35||abs(a.z-b.z)>2.35||abs(a.point.y-b.point.y)>1.8)return;
+  const A=a.point,B=b.point;
+  let nx=0,nz=0,depth=0;
+  for(let i=-1;i<=1;i++)for(let j=-1;j<=1;j++){
+   const x=a.x-b.x+.71*(i*A.fx-j*B.fx),z=a.z-b.z+.71*(i*A.fz-j*B.fz);
+   const d2=x*x+z*z,reach=(i?.34:.47)+(j?.34:.47);
+   if(d2>=reach*reach)continue;
+   const d=sqrt(d2);
+   if(reach-d<=depth)continue;
+   depth=reach-d;nx=d>.0001?x/d:-A.fz;nz=d>.0001?z/d:A.fx
+  }
+  if(depth<=0)return;
+  const ma=a.rest?0:1/(a.bike.stat[2]+75*a.person[2]),mb=b.rest?0:1/(b.bike.stat[2]+75*b.person[2]);
+  const va=(A.fx*a.speed-A.fz*a.lateralSpeed)*nx+(A.fz*a.speed+A.fx*a.lateralSpeed)*nz;
+  const vb=(B.fx*b.speed-B.fz*b.lateralSpeed)*nx+(B.fz*b.speed+B.fx*b.lateralSpeed)*nz;
+  const closing=max(0,vb-va);
+  function push(r,sign,share){
+   if(!share)return;
+   const q=r.point,along=sign*(q.fx*nx+q.fz*nz),side=sign*(q.fx*nz-q.fz*nx);
+   const move=(depth+.002)*share,impulse=closing*share*1.09;
+   r.d=clamp(r.d+move*along,0,r.course.len+lotTurn.getLength()-.001);
+   r.side+=move*side;r.speed=max(0,r.speed+impulse*along);
+   r.lateralSpeed=clamp(r.lateralSpeed+impulse*side,-1.8,1.8);
+   if(closing>.32){
+    r.hit=max(r.hit,clamp(.21+closing*.07,.22,.72));r.brake=true;
+    r.lean=clamp(r.lean-side*impulse*.065,-.58,.58);
+    r.nod=clamp(r.nod-along*impulse*.09,-.65,.92)
+   }
+   r.point=routePoint(r.course,r.d);
+   r.x=r.point.x-r.point.fz*(r.side+r.shove);r.z=r.point.z+r.point.fx*(r.side+r.shove)
+  }
+  push(a,1,ma/(ma+mb));push(b,-1,mb/(ma+mb))
+ }
+ function resolveRiders(){
+  for(let i=0;i<riders.length;i++)for(let j=i+1;j<riders.length;j++)separate(riders[i],riders[j])
+ }
  function move(h){
+  if(!riders.length)return;
   clock+=h;
   for(const r of riders){
+   if(r.rest)continue;
    r.lag+=h;
-   if(h&&!r.yielding&&r.lag<(r.rig?1/60:.225))continue;
+   if(h&&!r.yielding&&r.lag<(r.rig?1/60:.085))continue;
    advance(r,r.lag);r.lag=0
   }
+  collisionTime+=h;
+  if(collisionTime>=1/60){collisionTime=0;resolveRiders();encounters()}
  }
  // 優先配置最近的車輛。碰撞與音源只對應實際顯示的車。
  function update(eye=p,actors=riders){
@@ -354,5 +478,5 @@ const trailTraffic=(()=>{
    r.rig.pose(r,1-smooth(57,78,sqrt(r.range)))
   }
  }
- return {startRide,clear,move,update,contact,advance,driver,driverAt,lineup,pool,riders,yieldToHorn,routePoint,readLine,motor}
+ return {startRide,clear,move,update,contact,separate,talkHUD,get speech(){return speech},advance,driver,driverAt,lineup,pool,riders,yieldToHorn,routePoint,readLine,motor}
 })();

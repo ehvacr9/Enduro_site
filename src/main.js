@@ -4,6 +4,7 @@ function hudText(id,value){
  if(element.textContent!==text)element.textContent=text
 }
 function hud(t){
+ trailTraffic.talkHUD();
  if(!plan.free)hudText('clock',format(elapsed));
  if(notice>0){notice-=t;if(notice<=0)$('toast').hidden=true}
  if(!atlasState.open&&mode==='ride')updateMini(performance.now());
@@ -85,7 +86,7 @@ function showBeat(number){
  panel.getAnimations().forEach(a=>a.cancel());
  panel.classList.toggle('go',number===0);
  value.textContent=number||'GO';
- $('startHint').textContent=number?'準備起步':'空白鍵 + 左 Shift　入一檔';
+ $('startHint').textContent=number?(plan.lesson?'按住空白鍵拉離合器':'準備起步'):'空白鍵 + 左 Shift　入一檔';
  Array.from($('startLamps').children).forEach((lamp,i)=>lamp.classList.toggle('lit',i<4-number));
  if(!matchMedia('(prefers-reduced-motion: reduce)').matches){
   value.animate([{opacity:.35,transform:'translateY(-.12em) scale(1.14)'},{opacity:1,transform:'none'}],{duration:190,easing:'ease-out'});
@@ -151,10 +152,14 @@ function begin(){
  }))
 }
 function garageMode(){
- if(plan.lesson)plan=trails[selectedTrail];
+ const practiced=plan.lesson;
  record.trace=null;trailTraffic.clear();
  plume.clear();hideBoundary();closeAtlas();mode='garage';runConfig=null;renderer.shadowMap.enabled=false;clearKeys();soundSet();$('modal').hidden=$('hud').hidden=true;
- $('menu').hidden=$('back').hidden=false;choose(selected);resize()
+ $('menu').hidden=$('back').hidden=false;
+ if(practiced)switchRoute(selectedTrail);
+ $('hud').classList.remove('training');$('coach').hidden=true;
+ check=0;accum=0;lastChoice=-1;mouse=null;
+ choose(selected);resize();displayGarage(0)
 }
 function complete(){
  if(mode!=='ride'||!runConfig||!started||plan.lesson||plan.free||check!==plan.targets.length||!Number.isFinite(elapsed)||elapsed<=0)return;
@@ -174,7 +179,7 @@ function complete(){
 }
 $('collect').onclick=globes.show;
 $('ranks').onclick=$('rideRanks').onclick=standings.show;$('pilot').onclick=togglePilot;
-$('keys').onclick=$('rideKeys').onclick=showKeys;$('pause').onclick=controls;$('start').onclick=begin;$('info').onclick=info;$('home').onclick=garageMode;
+$('keys').onclick=$('rideKeys').onclick=showKeys;$('pause').onclick=controls;$('start').onclick=startRoute;$('info').onclick=info;$('home').onclick=garageMode;
 window.addEventListener('keydown',e=>{
  let k=e.code;
  if(e.isComposing||e.keyCode===229)return;
@@ -194,6 +199,10 @@ window.addEventListener('keydown',e=>{
  if(!$('modal').hidden&&$('board')){
   if(k==='Escape'||(k==='KeyJ'&&!['INPUT','SELECT'].includes(e.target.tagName))){e.preventDefault();if(!e.repeat)$('close').click()}
   return
+ }
+ // 倒數時可以先拉住離合器，起步後第一個物理步會讀到它。
+ if(mode==='countdown'&&plan.lesson&&k==='Space'){
+  e.preventDefault();if(!e.repeat)recordSteering(e,true);return
  }
  if(mode==='ride'&&plan.lesson&&['KeyU','KeyF','KeyJ'].includes(k))return;
  if(mode==='fly'||mode==='plan'){surveyKey(e);return}
@@ -246,7 +255,7 @@ window.addEventListener('keydown',e=>{
  if(k==='KeyB'){document.querySelector('.sound').click();return}
  if(mode==='garage'){
   if(k==='Escape')leaveGaragePreview();
-  if(k==='Enter')begin();
+  if(k==='Enter')startRoute();
   if(k==='KeyV'&&!e.repeat)inspectBars();
   if(k==='ArrowRight'||k==='KeyD')choose(selected+1);
   if(k==='ArrowLeft'||k==='KeyA')choose(selected-1)
@@ -267,7 +276,7 @@ window.addEventListener('keydown',e=>{
 window.addEventListener('keyup',e=>{
  if(p.signalKey===e.code)p.signalKey=null;
  if(hornInputs.has(e.code))stopHorn(e.code);
- if(mode==='ride'&&steeringKeys.has(e.code))recordSteering(e,false);
+ if((mode==='ride'&&steeringKeys.has(e.code))||(mode==='countdown'&&plan.lesson&&e.code==='Space'))recordSteering(e,false);
  else delete keys[e.code]
 });
 function loseFocus(){if(washBay.active)washBay.release();stopHornDemo();clearKeys();if(testTime>=0)stopListening();if(!$('air').hidden)releaseAirMouse();if(mode==='fly')stopFlightMotion()}
@@ -325,7 +334,9 @@ function tick(time){
   }
  }else if(mode==='ride'){
   lastChoice=-1;
-  advanceRide(h,time);view(h,rideSample(accum/step));forecastFrame(h);
+  advanceRide(h,time);
+  if(mode!=='ride'){requestAnimationFrame(tick);return}
+  view(h,rideSample(accum/step));forecastFrame(h);
   const motor=rideMotorFrame();
   plume.ride(h,motor);showBoundary();soundTick(motor);hud(h);applyCoat(model,record.coat);reflectTrail(time);reflectBars(time);renderRide(h)
  }

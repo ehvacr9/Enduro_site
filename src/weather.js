@@ -296,7 +296,7 @@ function paintMud(m,i){
   if(!mudMats.has(orig)){
    let mat=orig.clone();
    mat.onBeforeCompile=s=>{
-    s.uniforms.washMask={value:washBay.mask};s.uniforms.washPass=washPass;s.uniforms.stainMap={value:filmTex};s.uniforms.coat=dirtAmount;s.uniforms.toBike=localBike;
+    s.uniforms.washMask={value:washBay.mask};s.uniforms.washPass=washPass;s.uniforms.washTime=washTime;s.uniforms.stainMap={value:filmTex};s.uniforms.coat=dirtAmount;s.uniforms.toBike=localBike;
     s.vertexShader='uniform mat4 toBike;varying vec3 bikeLocal;varying vec3 speck;\n'+s.vertexShader.replace('#include <project_vertex>',`
      vec4 objectPoint=vec4(transformed,1.);
      #ifdef USE_INSTANCING
@@ -307,7 +307,7 @@ function paintMud(m,i){
      #endif
      bikeLocal=(toBike*modelMatrix*objectPoint).xyz;
      #include <project_vertex>`);
-    s.fragmentShader='uniform sampler2D stainMap,washMask;uniform float coat,washPass;varying vec3 bikeLocal;varying vec3 speck;\n'+s.fragmentShader.replace('#include <color_fragment>',`
+    s.fragmentShader='uniform sampler2D stainMap,washMask;uniform float coat,washPass,washTime;varying vec3 bikeLocal;varying vec3 speck;\n'+s.fragmentShader.replace('#include <color_fragment>',`
      #include <color_fragment>
       vec3 cleanPaint=diffuseColor.rgb;
       if(coat>.001){
@@ -322,24 +322,32 @@ function paintMud(m,i){
       diffuseColor.rgb=mix(diffuseColor.rgb,mix(vec3(.061,.024,.009),vec3(.27,.132,.055),.19+.44*micro+.28*splat),coverage);
       }
       if(washPass>=0.){
-       vec2 uv=bikeLocal.zy+vec2(bikeLocal.x*.52,-.08*washPass);
+       // 車輪正面、燈殼、擋泥板等朝前後的片面採用車頭或車尾投影。
+       vec3 face=abs(normalize(cross(dFdx(bikeLocal),dFdy(bikeLocal))));
+       bool endCap=face.z>face.x+.06&&abs(bikeLocal.z)>.24;
+       float band=endCap?(bikeLocal.z<0.?3.:1.):(bikeLocal.x<0.?2.:0.);
+       vec2 uv=vec2(endCap?bikeLocal.x:bikeLocal.z,bikeLocal.y);
+       vec2 area=uv/vec2(2.5,1.52)+vec2(.5,0.);
+       vec2 edge=.5/vec2(textureSize(washMask,0))*vec2(1.,4.);
        float bubble=texture2D(stainMap,uv*2.1).r;
-       float grain=texture2D(stainMap,uv*5.2).r;
-       vec2 area=vec2(bikeLocal.z/2.5+.5,bikeLocal.y/1.52);
-       // 各面保留半個紋素的邊界，避免線性取樣混入另一面的進度。
-       vec2 edge=.5/vec2(textureSize(washMask,0))*vec2(1.,2.);
-       area=clamp(area+.018*(bubble-.5),edge,1.-edge);
-       area.y=area.y*.5+(bikeLocal.x<0.?.5:0.);
+       float grain=texture2D(stainMap,uv*6.3).r;
+       area=clamp(area+.026*(bubble-.5),edge,1.-edge);
+       area.y=(area.y+band)*.25;
        vec4 pass=texture2D(washMask,area);
+       float run=texture2D(stainMap,vec2(uv.x*8.+.12*bubble,uv.y*1.1+washTime*.44)).r;
+       float rivulet=smoothstep(.54,.92,run);
        float wet=pass.r*(1.-pass.a);
-       float foam=pass.g*(1.-pass.b);
-       float rinse=pass.b;
-       float drops=sin(uv.x*107.+grain*2.)*sin(uv.y*39.+bubble*6.);
-       diffuseColor.rgb+=.1*wet*max(.0,drops);
-       diffuseColor.rgb=mix(diffuseColor.rgb,cleanPaint,rinse+.35*wet*(1.-rinse));
-       diffuseColor.rgb*=1.-.18*wet;
-       diffuseColor.rgb+=wet*.16*smoothstep(.75,.99,grain)*vec3(.5,.85,1.);
-       diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.76,.88,.96)*(.79+.22*bubble+.1*grain),foam*(.83+.16*grain));
+       float rinse=smoothstep(.03,.98,pass.b+pass.b*(1.-pass.b)*(run-.4));
+       float foam=smoothstep(.05,.94,pass.g+.15*pass.g*(grain-.5))*(1.-rinse);
+       float soften=pass.r*(.26+.23*grain+.22*rivulet);
+       diffuseColor.rgb=mix(diffuseColor.rgb,cleanPaint,mix(soften,1.,rinse));
+       diffuseColor.rgb*=1.-.19*wet;
+       // 潮濕處的細珠被風推開後消失。泡沫的紋理留在車上，只有排水紋往下移。
+       vec2 bead=fract(uv*vec2(49.,37.)+vec2(pass.a*2.5,grain+washTime*.16*rivulet))-.5;
+       float drop=(1.-smoothstep(.05,.22,length(bead)))*smoothstep(.45,.75,grain);
+       diffuseColor.rgb+=wet*(.15*rivulet+.47*drop)*vec3(.67,.87,1.);
+       vec3 suds=vec3(.88,.94,.98)*(.73+.24*bubble+.17*grain-.11*rivulet);
+       diffuseColor.rgb=mix(diffuseColor.rgb,suds,foam*(.87+.1*grain));
       }`)
    };
    mudMats.set(orig,mat)

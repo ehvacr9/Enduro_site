@@ -26,9 +26,9 @@
  <button id="audition" class="playback" title="從補油開始，逐檔加速到最高檔再收油" aria-pressed="false"><i data-icon="play"></i>聽聲浪</button>
 </div></div>
 <div id="washTurn">
- <button id="turnLeft" aria-label="向左旋轉" title="向左旋轉（←）"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5 4 9l4 4M4 9h10a8 5 0 1 1 0 10H7"/></svg>左轉</button>
- <div><span id="washLeft"></span><span id="washRight"></span></div>
- <button id="turnRight" aria-label="向右旋轉" title="向右旋轉（→）">右轉<svg viewBox="0 0 24 24" aria-hidden="true"><path d="m16 5 4 4-4 4m4-4H10a8 5 0 1 0 0 10h7"/></svg></button>
+ <button id="turnLeft" aria-label="向左旋轉 90°" title="向左旋轉 90°（←）"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5 4 9l4 4M4 9h10a8 5 0 1 1 0 10H7"/></svg>左轉</button>
+ <div><span id="washFront"></span><span id="washRight"></span><span id="washRear"></span><span id="washLeft"></span></div>
+ <button id="turnRight" aria-label="向右旋轉 90°" title="向右旋轉 90°（→）">右轉<svg viewBox="0 0 24 24" aria-hidden="true"><path d="m16 5 4 4-4 4m4-4H10a8 5 0 1 0 0 10h7"/></svg></button>
 </div>
 <aside id="washStation" aria-label="洗車間">
  <div class="washHeading"><h2>洗車間</h2><b id="washPercent">0%</b></div>
@@ -72,7 +72,6 @@
 <div id="maker"></div><div id="model"></div><div id="family"><span id="motorType"></span><button id="dynoButton" title="查看車身細節、動力曲線、分段試聽與實車影片"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 3v18h18M6 15l5-7 4 3 6-6"/></svg>規格與曲線</button></div><div id="desc"></div>
 <div id="stats"></div>
 <div id="launch">
-<button id="tutorial">新手教學</button>
 <button id="start" class="cta">開始騎乘 <i data-icon="go"></i></button>
 </div>
 </aside>
@@ -86,6 +85,7 @@
  </div>
 </div>
 <div id="hud" hidden>
+<div id="riderTalk" hidden role="status"><b id="riderName"></b><span id="riderWords"></span></div>
 <div id="coach" hidden><b id="lessonTitle"></b><span id="lessonText" aria-live="polite"></span></div>
 <div id="dash" class="glass"><div class="row"><span id="km">0</span><span id="speedUnit" class="cap">km/h<svg id="signalLamp" aria-label="方向燈" viewBox="0 0 24 16"><path d="M1 5h12V1l10 7-10 7v-4H1z"/></svg></span><span id="gear">N</span></div><div class="bar"><i id="rpmbar"></i></div><div class="row cap"><span id="rpm"></span><span>RPM</span></div><div id="loadMeter" title="油門、轉向與煞車共用輪胎抓地力"><span id="loadLabel">輪胎負荷</span><div><i id="loadInk"></i></div></div><div id="axles" title="前後輪垂直負荷占比"><span id="frontWeight"></span><div><i id="rearInk"></i></div><span id="rearWeight"></span></div><div id="soilLab" hidden></div><div id="weatherKeys"><div id="weatherReadout"></div><button id="beam" title="車燈 (L)" aria-label="車燈"><i data-icon="beam"></i></button></div></div>
 <div id="tiltLab" class="glass" hidden><div class="row"><b id="angle"></b><span id="wheelText"></span><span id="metreLift"></span></div><div id="tiltTrack"><i id="tiltNeedle"></i></div></div>

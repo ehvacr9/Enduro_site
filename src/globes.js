@@ -59,7 +59,7 @@ const globes=(()=>{
       ${done?'':'<button id="useGlobe" class="cta">套用到車庫 '+icon('go')+'</button>'}
      </div>
     </div>
-    <div class="shelfNote">自動駕駛可收藏，僅全程自行騎乘能更新最佳。自由探索不計，雨量不分組。完騎次數從 0.0.42 起算。
+    <div class="shelfNote">自動駕駛可收藏，僅全程自行騎乘能更新最佳。自由探索不計，雨量不分組。
      <span id="storageNote" data-library>${temporary?'無法寫入瀏覽器，新增收藏僅保留至本次關閉。':librarySync.message||'到排行榜設定暱稱或輸入同步碼可跨裝置同步。'}</span>
     </div></div><div id="bestView" hidden></div>
    </section>`,done?'返回完騎紀錄':'返回車庫',close);

@@ -329,6 +329,7 @@ function routeDetail(route){
  }
 }
 function info(){
+ if(plan.lesson)return openLesson();
  const route=plan.free?trails[0]:plan,data=route.nodes,ys=data.map(q=>q.y+247);
  let climb=0,high=max(...ys),low=min(...ys);
  for(let i=1;i<data.length;i++)climb+=max(0,ys[i]-ys[i-1]);

@@ -31,7 +31,7 @@ function observeGarage(){
  window.soilBike=()=>{coats[selected]=.8;lastChoice=-1};
  window.garageState=()=>[washPass.value,coats[selected],plume.cloud.geometry.drawRange.count,plume.cloud.visible];
  window.washPoint=([z,y])=>{
-  const v=V(.13,y,z).project(studio);
+  const v=V(Math.abs(Math.sin(models[selected].root.rotation.y))>.5?.83:.13,y,z).project(studio);
   return [(v.x+1)*innerWidth/2,(1-v.y)*innerHeight/2]
  };
  window.washFrame=()=>{
@@ -41,8 +41,15 @@ function observeGarage(){
  };
  window.washSides=phase=>{
   const data=washBay.mask.image.data;
-  return [0,1].map(s=>data.subarray(s*data.length/2,(s+1)*data.length/2).every((n,i)=>i%4!==phase||n===255))
+  return [0,1,2,3].map(s=>data.subarray(s*data.length/4,(s+1)*data.length/4).every((n,i)=>i%4!==phase||n===255))
  };
+ window.washTap=()=>{
+  const [clientX,clientY]=washPoint([0,.67]);
+  const e={pointerId:1,isPrimary:true,button:0,clientX,clientY,currentTarget:{setPointerCapture(){}}};
+  washBay.down(e);washBay.release(e);garageFxStep(1/60,0);
+  return washBay.spray.force>0&&!washBay.spray.pressed
+ };
+ window.washSound=()=>washAudio.playing;
  window.washAngle=()=>models[selected].root.rotation.y;
 }
 (async()=>{
@@ -90,22 +97,27 @@ function observeGarage(){
   for(const [i,[selector,name]] of [['#waterGun','水槍'],['#foamGun','泡沫槍'],['#waterGun','水槍'],['#airGun','空氣槍']].entries()){
    assert.match(await page.innerText('#washStatus'),new RegExp('請拿取'+name));
    await page.click(selector);
-   await move(.67,.4);await page.mouse.down();
-   const [t,coat,n,visible]=await frame();
-   assert.equal(Math.floor(t),i);assert.ok(coat>.79&&visible&&n>=420);
-   if(process.env.GARAGE_SHOTS)await page.screenshot({path:'dist/wash-'+i+'.jpg'});
-   await page.mouse.up();
-   await sweep();
-   assert.equal((await frame())[0],i+.5);
-   assert.deepEqual(await page.evaluate(i=>washSides(i),i),i%2?[false,true]:[true,false]);
-   assert.match(await page.innerText('#washStatus'),/旋轉/);
-   await sweep();assert.equal((await frame())[0],i+.5);
-   await page.click(i%2?'#turnRight':'#turnLeft');await frame();
-   assert.equal(await page.evaluate(()=>washAngle()),i%2?0:Math.PI);
-   assert.equal(await page.getAttribute(selector,'aria-pressed'),'true');
-   await sweep();
-   assert.equal((await frame())[0],i+1);
-   assert.deepEqual(await page.evaluate(i=>washSides(i),i),[true,true]);
+   assert.match(await page.locator('#drag').evaluate(e=>getComputedStyle(e).cursor),/svg/);
+   assert.ok(await page.evaluate(()=>washTap()),'a tap lasting less than a frame still sprays');
+   for(let j=0;j<4;j++){
+    const side=(j-i+8)%4;
+    assert.equal(await page.evaluate(()=>washAngle()),side*Math.PI/2);
+    const reach=side%2?.18:.96;
+    await move(reach,.36);await page.mouse.down();
+    const [t,coat,n,visible]=await frame();
+    assert.equal(Math.floor(t),i);assert.ok(coat>.79&&visible&&n>=420);
+    await page.waitForFunction(()=>washSound());
+    if(process.env.GARAGE_SHOTS&&j===0)await page.screenshot({path:'dist/wash-'+i+'.jpg'});
+    await move(-reach,.35);await move(-reach,.91);await move(reach,.91);await page.mouse.up();
+    assert.equal((await frame())[0],i+(j+1)/4);
+    assert.equal(await page.evaluate(()=>washSound()),false);
+    const faces=await page.evaluate(i=>washSides(i),i);
+    assert.equal(faces.filter(Boolean).length,j+1);assert.ok(faces[side]);
+    if(j===3)break;
+    assert.match(await page.innerText('#washStatus'),/旋轉/);
+    await page.click('#turnRight');await frame();
+    assert.equal(await page.getAttribute(selector,'aria-pressed'),'true')
+   }
    assert.equal(await page.innerText('#washPercent'),(i+1)*25+'%')
   }
   assert.match(await page.innerText('#washStatus'),/清洗完成/);
@@ -118,6 +130,6 @@ function observeGarage(){
   await page.click('#wash');await page.waitForFunction(()=>garageState()[3]);
   await page.keyboard.press('Escape');assert.equal((await page.evaluate(()=>garageState()))[0],-1);
   assert.deepEqual(errors,[]);
-  console.log('Passed exhaust placement, tint, idle and full-load travel, manual guns and four two-sided wash phases, cleanup and interrupted wash')
+  console.log('Passed exhaust placement, tint, idle and full-load travel, manual guns and four angles per wash phase, sound, cursor, cleanup and interrupted wash')
  }finally{await browser.close()}
 })().catch(e=>{console.error(e);process.exitCode=1});

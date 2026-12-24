@@ -491,6 +491,7 @@ function scheduleAudioIdle(delay=190){
  },delay)
 }
 function soundSet(){
+ if(muted&&audio)washAudio.stop();
  hornButton.classList.toggle('silent',muted);
  if($('hornDemo')){
   $('hornDemo').disabled=muted;

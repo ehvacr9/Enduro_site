@@ -46,7 +46,7 @@ function directedAt(s,dir){
 let selectedTrail=0,plan=trails[0],mileage=0,guideGroup,activeFlag,ribbonMats=[],previousFlag=-1;
 // 順時針從停車場西北側起步，經頂湖路 76 巷回到入口土坪。
 const lessonRoute={
- lesson:true,short:'新手教學',title:'停車場外環',cues:[],
+ lesson:true,short:'新手教學',title:'新手教學・柏油環線',note:'從停車場沿牆前往頂湖路，再經 76 巷返回。練習起步、換檔、轉向與煞停。沒有車流，不計時、排名或收藏。',cues:[],
  parts:[[tracks[31].pins[5],tracks[31].to],whole(33),whole(32,true),[launchS,tracks[31].from]],
  cp:[span(33,.03),tracks[33].pins[3],tracks[33].pins[7],tracks[33].pins[11],tracks[33].pins[14],
   tracks[33].pins[16],tracks[33].pins[18],tracks[33].pins[20],tracks[33].pins[22],span(32,.48),span(32,.095),tracks[31].from],
@@ -59,13 +59,16 @@ const lessonRoute={
   '沿頂湖路練習收油　再按 . 關閉方向燈',
   '減速右轉進 76 巷　拉住空白鍵按左 Ctrl 降一檔',
   '沿著 76 巷左彎　點按 ← 修正方向',
-  '減速過右彎　低速時可用 A 或 D 伸腿平衡',
+  '低速時可用 A 或 D 向左或右伸腿平衡',
   '沿牆返回　跟著綠色箭頭往停車場',
   '準備左轉　按 , 打左方向燈，收油減速',
   '左轉進入停車場　按住空白鍵與 ↓ 煞停'
  ]
 };
-for(let path of [...trails,lessonRoute]){
+// 路線鎖定包含教學，排行榜和收藏仍只讀原來的路線編號。
+const garageRoutes=[...trails,lessonRoute];
+function garageRouteIndex(){return plan.lesson?trails.length:selectedTrail}
+for(let path of garageRoutes){
  // 共用外圍路網，不重疊鋪設第二條柏油路。
  if(!path.free&&!path.lesson)path.parts.unshift([launchS,tracks[31].from],[marks[0],start]);
  let len=0;path.nodes=[];path.stages=[];
@@ -115,7 +118,7 @@ function along(m){
  return plan.lesson?plan.nodes.at(-1):at(finish)
 }
 function closestRoute(x,z,bounded=true){
- let dist=Infinity,node=plan.nodes[0],until=bounded?(plan.targets[check]?.metres??plan.len)+4:Infinity;
+ let dist=Infinity,node=plan.nodes[0],until=bounded?(plan.targets[check]?.metres??plan.len)+(plan.lesson?16:4):Infinity;
  for(let n of plan.nodes){
   if(n.metres>until)break;
   if(bounded&&check>0&&n.metres<plan.targets[check-1].metres-24)continue;
@@ -125,8 +128,9 @@ function closestRoute(x,z,bounded=true){
  return {metres:node.metres,dist:sqrt(dist),s:node.s,heading:node.heading}
 }
 function switchRoute(id){
- if(mode!=='garage'||!trails[id])return;
- selectedTrail=id;plan=trails[id];
+ if(mode!=='garage'||!garageRoutes[id])return;
+ plan=garageRoutes[id];if(!plan.lesson)selectedTrail=id;
+ $('start').innerHTML=(plan.lesson?'開始練習':'開始騎乘')+' '+icon('go');
  $('routeLabel').textContent=plan.short;$('routeDist').textContent=kmText(plan);
 }
 function routePanel(){openPlanner()}

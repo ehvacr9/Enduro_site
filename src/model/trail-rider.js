@@ -40,7 +40,7 @@ function makeTrailRider(paint,jersey){
  const lever=group(chassis,-.176,.342,.044);
  rod(lever,rim,[0,0,0],[0,.018,-.18],.014);
  axle(lever,tire,-.034,.018,-.18,.018,.086);bake(lever);
- const torso=group(chassis);
+ const person=group(chassis),torso=group(person);
  // 以髖為原點，護甲、背包和安全帽隨站姿前移。護目鏡與下巴護具保留不同輪廓。
  box(torso,suit,0,.008,.015,.308,.173,.294,.04);
  blob(torso,jersey,0,.25,-.1,.213,.322,.154);
@@ -54,16 +54,31 @@ function makeTrailRider(paint,jersey){
  box(torso,visor,0,.635,-.353,.289,.102,.105,.12);
  box(torso,paint,0,.54,-.348,.209,.079,.166,.27);
  box(torso,suit,0,.739,-.396,.312,.027,.221,.10);
+ const sleeves=group(person),relaxed=group(person);
  for(const s of [-1,1]){
   box(torso,suit,s*.147,.643,-.232,.028,.056,.212);
-  rod(torso,jersey,[s*.17,.398,-.142],[s*.395,.321,-.062],.076,.055);
-  rod(torso,ivory,[s*.29,.357,-.099],[s*.347,.337,-.079],.067,.062);
-  blob(torso,suit,s*.395,.321,-.062,.062,.065,.068)
+  rod(sleeves,jersey,[s*.17,.398,-.142],[s*.395,.321,-.062],.076,.055);
+  rod(sleeves,ivory,[s*.29,.357,-.099],[s*.347,.337,-.079],.067,.062);
+  blob(sleeves,suit,s*.395,.321,-.062,.062,.065,.068);
+  rod(relaxed,jersey,[s*.17,.398,-.142],[s*.245,.156,-.221],.078,.058);
+  blob(relaxed,suit,s*.245,.156,-.221,.062,.065,.068)
  }
- bake(torso);
+ bake(torso);bake(sleeves);bake(relaxed);
+ const braid=group(torso);
+ rod(braid,0x3a2921,[0,.57,-.048],[.045,.43,.061],.044,.032,7);
+ rod(braid,0x422f24,[.045,.43,.061],[.083,.29,.14],.033,.016,7);
+ rod(braid,jersey,[.04,.448,.053],[.046,.426,.068],.037,.039,7);
+ bake(braid);
+ const stool=group(root);
+ box(stool,0x52463c,0,.42,0,.405,.057,.344);
+ for(const sign of [-1,1]){
+  rod(stool,rim,[sign*.16,.4,-.14],[sign*.16,.016,.155],.022);
+  rod(stool,rim,[sign*.16,.4,.14],[sign*.16,.016,-.155],.022)
+ }
+ bake(stool);
  const up=V(0,1,0),dir=V(),elbow=V();
  function limb(shade,r,t,boot=false){
-  const part=group(chassis);
+  const part=group(person);
   rod(part,shade,[0,0,0],[0,1,0],r,t,6);
   if(boot){
    box(part,ivory,0,.49,-.032,.121,.52,.085);
@@ -71,7 +86,8 @@ function makeTrailRider(paint,jersey){
    box(part,ivory,0,.927,.116,.136,.158,.119)
   }
   bake(part);
-  return (x,y,z,u,v,w)=>{
+  return (x,y,z,u,v,w,size=1)=>{
+   part.scale.x=part.scale.z=size;
    part.position.set(x,y,z);
    part.scale.y=dir.set(u-x,v-y,w-z).length();
    part.quaternion.setFromUnitVectors(up,dir.normalize())
@@ -84,6 +100,12 @@ function makeTrailRider(paint,jersey){
  root.visible=false;
  function pose(r,opacity){
   const q=r.point,v=r.speed,lean=r.lean,heading=q.heading+r.bearing;
+  const [,gender,size,height]=r.person;
+  torso.scale.set(size,height,size);braid.visible=gender==='女';
+  stool.visible=relaxed.visible=!!r.rest;sleeves.visible=!r.rest;
+  function alignArms(arms){
+   arms.position.copy(torso.position);arms.quaternion.copy(torso.quaternion);arms.scale.copy(torso.scale)
+  }
   const fx=sin(heading),fz=-cos(heading);
   const a=footprint(r.x+fx*.71,r.z+fz*.71,.34).y,b=footprint(r.x-fx*.71,r.z-fz*.71,.34).y;
   const pitch=atan2(a-b,1.42),rise=r.stand;
@@ -98,16 +120,34 @@ function makeTrailRider(paint,jersey){
   const travel=-.037*r.bump+.026*sin(r.wheel*1.6)*r.rough-.044*max(0,r.nod);
   chassis.rotation.x=-.046*r.nod;wheels[0].rotation.order='YXZ';wheels[0].rotation.y=-.39*r.yaw;
   chassis.position.y=travel;
+  person.position.set(0,0,0);person.rotation.set(0,0,0);
+  if(r.rest){
+   // 頭盔與背包留在身上，坐在車旁的折凳上，前臂自然搭在膝上。
+   const x=0,y=.52;
+   stool.position.set(r.seatX,r.seatHeight+1.34*sin(pitch),1.34);
+   person.position.copy(stool.position);person.position.y+=lean*r.seatX-travel;
+   person.rotation.set(-pitch,Math.sign(r.seatX)*2.36,lean,'ZXY');
+   torso.position.set(x,y,.018);
+   torso.rotation.set(-.11,-.21*Math.sign(r.seatX),0,'YXZ');alignArms(relaxed);
+   for(const {side:s,arm,thigh,boot} of limbs){
+    const knee=x+s*.185;
+    thigh(x+s*.11*size,y,0,knee,y-.031,-.363,size);
+    boot(knee,y-.031,-.363,knee,y-.422,-.424,size);
+    elbow.set(s*.245,.156,-.221).multiply(torso.scale).applyQuaternion(torso.quaternion).add(torso.position);
+    arm(elbow.x,elbow.y,elbow.z,knee,y+.075,-.409,size)
+   }
+   return
+  }
   const hip=.963+.156*rise-travel*rise*.68,z=.163+.036*rise-.044*r.nod-.103*r.weight;
   torso.position.set(-.115*lean,hip,z);
-  torso.rotation.set(-.19*rise-.108*r.nod-.165*r.weight,-.33*r.yaw,.57*lean,'YXZ');
+  torso.rotation.set(-.19*rise-.108*r.nod-.165*r.weight,-.33*r.yaw,.57*lean,'YXZ');alignArms(sleeves);
   for(const {side:s,arm,thigh,boot} of limbs){
    const foot=max(0,s*r.foot);
    const kneeZ=-.179-.059*r.weight+.092*rise+.104*foot,kneeY=.694+.044*rise-.143*foot,kneeX=s*(.21+.092*foot);
-   thigh(.117*s-.115*lean,hip,z,kneeX,kneeY,kneeZ);
-   boot(kneeX,kneeY,kneeZ,s*(.197+.21*foot),.356+(s<0?.057*toe:0)-foot*(.26-.116*smooth(.6,2.7,v)),.031-foot*(.102+.158*smooth(.6,2.7,v)));
-   elbow.set(s*.395,.321,-.062).applyQuaternion(torso.quaternion).add(torso.position);
-   arm(elbow.x,elbow.y,elbow.z,s*.362,1.11,-.32)
+   thigh(.117*size*s-.115*lean,hip,z,kneeX,kneeY,kneeZ,size);
+   boot(kneeX,kneeY,kneeZ,s*(.197+.21*foot),.356+(s<0?.057*toe:0)-foot*(.26-.116*smooth(.6,2.7,v)),.031-foot*(.102+.158*smooth(.6,2.7,v)),size);
+   elbow.set(s*.395,.321,-.062).multiply(torso.scale).applyQuaternion(torso.quaternion).add(torso.position);
+   arm(elbow.x,elbow.y,elbow.z,s*.362,1.11,-.32,size)
   }
  }
  return {root,pose,tail,torso,wheels}

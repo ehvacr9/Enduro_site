@@ -15,31 +15,56 @@ function openLesson(){
   <p>騎乘 ${b.name} 練習入檔、起步、轉彎與煞停。這趟沒有車流，不計時、不排名，也不影響水晶球。</p>
   <p>按住 <kbd>空白鍵</kbd> 拉離合器，按 <kbd>左 Shift</kbd> 入一檔。按住 <kbd>↑</kbd>，再放開空白鍵起步。卡住時按 <kbd>R</kbd> 回到路線。</p>
   <small>道路參考 <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">© OpenStreetMap 貢獻者</a></small></div>`,'開始練習',()=>{
-   $('modal').hidden=true;plan=lessonRoute;begin()
+   $('modal').hidden=true;begin()
   })
 }
-$('tutorial').onclick=openLesson;
+function startRoute(){
+ if(plan.lesson)openLesson();else begin()
+}
+// 以道路里程預告彎道。檢查點在過彎之後，兩者不能共用同一組觸發距離。
+const lessonTurns=[
+ [4,1,'沿牆轉彎'],[13,1,'進頂湖路'],[17,1,'進 76 巷'],[19,-1,'沿 76 巷'],[20,1,'往南牆']
+].map(([i,dir,name])=>({m:lessonRoute.stages[1].begin+tracks[33].pins[i]-tracks[33].from,dir,name}));
+lessonTurns.push({m:lessonRoute.stages[3].begin,dir:-1,name:'進停車場'});
+function lessonHint(){
+ const last=check===plan.targets.length-1,cp=plan.targets[check],nav=p.nav;
+ const remaining=plan.len-nav.metres;
+ if(p.recovery)return '落地後重新入一檔，繼續練習';
+ if(p.stalled)return '熄火了　按住空白鍵，再按 E 發動';
+ if(last&&hypot(p.x-cp.x,p.z-cp.z)<=5.8)return '已到停車場　按住空白鍵與 ↓ 煞停';
+ if(p.neutral)return keys.Space?'按左 Shift 入一檔':'按住空白鍵拉離合器，再按左 Shift 入一檔';
+ if(nav.dist>6||abs(delta(p.heading-nav.heading))>2.12)return '偏離路線　按 R 返回，跟隨綠色箭頭';
+ if(p.v<.6)return keys.ArrowDown?'放開 ↓，按住空白鍵準備起步':'按住 ↑ 補油，放開空白鍵起步';
+ if(last&&remaining<7)return '按住空白鍵與 ↓，在停車場煞停';
+ const turn=lessonTurns.find(t=>t.m>nav.metres-4);
+ if(turn&&turn.m-nav.metres<clamp(5*p.v,28,62)){
+  const d=turn.m-nav.metres,right=turn.dir>0;
+  const label=(right?'右轉':'左轉')+turn.name;
+  if(d>12&&model.tail.kit.kind&&p.signal!==turn.dir)return '前方'+label+'　按 '+(right?'.':',')+' 打方向燈';
+  if(d>9||p.v>6.5)return '前方'+label+'　收油，輕按 ↓ 減速';
+  return '跟著箭頭按 '+(right?'→':'←')+' '+label
+ }
+ if(p.signal&&model.tail.kit.kind)return '轉彎完成　再按 '+(p.signal>0?'.':',')+' 關閉方向燈';
+ if(p.v>10)return '速度稍快，放開 ↑ 並輕按 ↓ 減速';
+ if(check===1&&p.gear===1)return plan.instructions[1];
+ if(check===6&&p.gear>1)return '按住空白鍵，按左 Ctrl 降一檔再放開';
+ if(check===3||check===8)return plan.instructions[check];
+ if(check===5)return '沿頂湖路直行，放開 ↑ 試試引擎煞車';
+ return check===0?plan.instructions[0]:'沿綠色箭頭前進　點按 ← 或 → 修正方向'
+}
 function lessonHUD(){
- const last=check===plan.targets.length-1,cp=plan.targets[check];
- let text;
- if(p.recovery)text='落地後重新入一檔，繼續練習';
- else if(p.stalled)text='熄火了。按住空白鍵再按 E 發動';
- else if(last&&cp&&hypot(p.x-cp.x,p.z-cp.z)<5)text='已到停車場　按住空白鍵，再按 ↓ 煞停';
- else if(last&&p.z<-15)text='停車場在左側　減速按 ← 轉進入口';
- else if(p.neutral)text=keys.Space?'按左 Shift 入一檔':'按住空白鍵拉離合器，再按左 Shift 入一檔';
- else if(p.v<.6)text='按住 ↑ 補油，放開空白鍵起步';
- else if(p.nav&&abs(delta(p.heading-p.nav.heading))>2.12)text='方向相反　按 R 回到路線，跟隨綠色箭頭';
- else if(p.v>10)text='速度稍快，放開 ↑ 並輕按 ↓ 減速';
- else if(!model.tail.kit.kind&&check===4)text='前方右轉上頂湖路　減速後按 →';
- else if(!model.tail.kit.kind&&check===5)text='沿頂湖路直行，放開 ↑ 試試引擎煞車';
- else if(!model.tail.kit.kind&&check===10)text='收油減速，準備左轉返回停車場';
- else text=plan.instructions[check];
+ if(!plan.targets[check])return;
  hudText('lessonTitle','新手教學　'+pad(check+1)+' / '+pad(plan.targets.length));
- hudText('lessonText',text)
+ hudText('lessonText',lessonHint())
 }
 function lessonStep(cp,dist){
  const last=check===plan.targets.length-1;
- if(dist>(last?5:6.5)||last&&(p.v>.32||p.walk.speed>.32||p.stalled||!keys.ArrowDown))return;
+ if(last){
+  if(dist>5.8||p.v>.32||p.walk.speed>.32||p.stalled||!keys.ArrowDown||(!keys.Space&&!p.neutral))return
+ }else{
+  // 檢查點涵蓋整個路幅。必須沿正向通過，轉彎切內線也能被偵測。
+  if(p.nav.metres<cp.metres-3||p.nav.dist>width(cp.s)+.8||cos(p.heading-cp.heading)<-.15)return
+ }
  check++;chime(last);
  if(!last){p.nav=closestRoute(p.x,p.z);return}
  pauseRide();
@@ -49,11 +74,13 @@ function lessonStep(cp,dist){
 }
 // 以最近的柏油路中心線限制橫向活動，入口只開放到停車格前。
 function lessonFence(ex){
- const q=nearest(p.x,p.z,true);
+ const q=nearest(p.x,p.z);
  const over=q.dist-width(q.s)-.15;
- if(p.z<=-6&&over<=0)return;
- const a=at(q.s),nx=p.z>-6?0:(p.x-a.x)/q.dist,nz=p.z>-6?1:(p.z-a.z)/q.dist;
- const d=p.z>-6?p.z+6:over;
+ // 76 巷的彎道也延伸到 z = -6，只在停車場入口封住往林道的出口。
+ const mouth=p.z>-6&&abs(p.x-3)<12;
+ if(!mouth&&over<=0)return;
+ const a=at(q.s),nx=mouth?0:(p.x-a.x)/q.dist,nz=mouth?1:(p.z-a.z)/q.dist;
+ const d=mouth?p.z+6:over;
  p.x-=nx*d;p.z-=nz*d;
  const impact=max(0,p.vx*nx+p.vz*nz);
  ex.angle=atan2(nx,nz);

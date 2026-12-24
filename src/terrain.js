@@ -133,8 +133,15 @@ function indexArea(map,o,x,z,r){
   let k=i+j*10000;if(!map.has(k))map.set(k,[]);map.get(k).push(o);
  }
 }
+// 沿路鋪設的水平牆段由平面投影求接觸點，不能用極小或負的高差去估半徑。
+function obstacleFraction(t,x,y,z){
+ if(t.wall)return clamp(((x-t.x)*t.dx+(z-t.z)*t.dz)/t.wall);
+ return clamp((y-t.y)/max(.001,t.dy))
+}
 function trunk(a,b,r,end,kind=0){
+ if(a[1]>b[1]){[a,b]=[b,a];[r,end]=[end,r]}
  let t={x:a[0],y:a[1],z:a[2],dx:b[0]-a[0],dy:b[1]-a[1],dz:b[2]-a[2],r,end,kind};
+ if(kind===5&&hypot(t.dx,t.dz)>1)t.wall=t.dx*t.dx+t.dz*t.dz;
  stems.push(t);indexArea(forestGrid,t,t.x+t.dx*.5,t.z+t.dz*.5,2.1+r+.5*hypot(t.dx,t.dz))
 }
 const brushContact=.33;
@@ -302,9 +309,13 @@ function trunkPush(){
   let pushed=false,fx=sin(p.heading),fz=-cos(p.heading);
   for(let t of nearby(forestGrid,p.x,p.z)){
    let height=p.height+.76;
-   if(t.y>height+.74||t.y+t.dy<height-.79)continue;
-   let f=clamp((height-t.y)/t.dy),cx=t.x+t.dx*f,cz=t.z+t.dz*f;
-   let radius=mix(t.r,t.end,f)+.046+.65*min(.44,hypot(t.dx,t.dz)/t.dy);
+   if(t.y>height+(t.wall?1.52:.74)||t.y+t.dy<height-(t.wall?2.16:.79))continue;
+   let f=obstacleFraction(t,p.x,height,p.z),cx=t.x+t.dx*f,cz=t.z+t.dz*f;
+   if(t.wall){
+    const u=clamp((cx-p.x)*fx+(cz-p.z)*fz,-l,l);
+    f=obstacleFraction(t,p.x+fx*u,height,p.z+fz*u);cx=t.x+t.dx*f;cz=t.z+t.dz*f
+   }
+   const radius=mix(t.r,t.end,f)+.046+(t.wall?0:.65*min(.44,hypot(t.dx,t.dz)/max(.001,t.dy)));
    let h=clamp((cx-p.x)*fx+(cz-p.z)*fz,-l,l);
    let dx=p.x+fx*h-cx,dz=p.z+fz*h-cz,d2=dx*dx+dz*dz;
    let required=radius+mix(wide,.31,smooth(l*.35,l,h===0?0:abs(h)));

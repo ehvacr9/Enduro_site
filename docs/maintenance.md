@@ -10,7 +10,7 @@
 
 ## 車庫展示測試
 
-[排氣資料與校正方法](exhaust.md)對應 `src/exhaust.js`。執行 `node check.mjs` 檢查 16 款車的行程型式、補油、收油和 72 次升檔。建置後以 `node garage-fx-test.cjs` 檢查 16 款車的排氣口、色調、氣流距離、噴槍拿取、四階段的雙面清洗進度、旋轉和中途離開時的泥污保留。`src/garage-fx.js` 管理排氣與洗車粒子，`src/model/exhaust.js` 定位排氣口，`src/weather.js` 負責車身的泥污、泡沫與水膜。
+[排氣資料與校正方法](exhaust.md)對應 `src/exhaust.js`。執行 `node check.mjs` 檢查 16 款車的行程型式、補油、收油和 72 次升檔。建置後以 `node garage-fx-test.cjs` 檢查 16 款車的排氣口、色調、氣流距離、噴槍拿取、四階段的四面清洗進度及音效、旋轉和中途離開時的泥污保留。`src/garage-fx.js` 管理排氣與洗車粒子，`src/model/exhaust.js` 定位排氣口，`src/weather.js` 負責車身的泥污、泡沫與水膜。
 
 執行 `node check.mjs` 可檢查 16 款車的 72 次升檔，包括斷油標記、轉速保留率、實際合成波形與頭燈分組。接著執行 `node suspension-test.mjs` 驗證懸吊反應及考證文件連結。改動齒比、燈具或簧率時同步核對 [逐車資料](fleet.md)。
 
@@ -102,13 +102,13 @@ node build.mjs
 ### 視角、車流與失衡測試
 
 - `camera.js` 中的 `rideLook` 處理拖曳及第三人稱滾輪。追尾鏡頭依半徑與仰角定位，只在地形阻擋時抬高，樹幹和牆面共用局部遮擋材質。切換視角重設偏角，雙擊一併還原鏡距，暫停時釋放指標。`recovery.js` 的 `fallPose` 用相同的側倒時間和觸地時間驅動鏡頭與 `model/assembly.js` 的手腳。
-- 飛行入口呼叫一次 `trailTraffic.update(airCam.position, a.beacons)`。每位騎士沿用一個已預建的模型，暫停車流模擬，離開時改回騎乘用的六組近景模型。
+- 飛行入口呼叫一次 `trailTraffic.update(airCam.position, a.beacons)`。每位騎士沿用一個已預建的模型，暫停車流模擬，離開時改回騎乘用的八組近景模型。
 - `globes.js` 在 `complete()` 通過完騎條件後讀取出發時的 `runConfig`。收藏依車碼、路線索引與天氣索引分別存進 `ghk/globes-v1/`，數值為首次完騎日期的毫秒時間戳。重排路線或天氣前須遷移舊鍵。以 `node globes-test.cjs` 核對 256 種組合、空位、預覽、持久性與無儲存權限的情形。
 - `ride-history.js` 沿用每格的收藏鍵，將統計卡與最佳軌跡分存於 IndexedDB `ghk/ride-history` 的 `cards` 和 `paths`。每次完騎在同一筆讀寫交易中讀舊成績、累加次數，只有自行完騎且百分秒嚴格更快時才一併更新時間與路徑。開架只讀統計卡，開圖才同時讀取該格統計與軌跡。無法寫入時退回本頁記憶體。私人同步與公開榜的計時驗證分開處理。
 - `map.js` 的 `recordTrip()` 共用騎乘座標與累計距離。直線約每 0.6 公尺取樣，另記轉彎、檢查點、倒車及救援。救援落地後另起一段。每點 20 位元組，以 10 個 Int16 依序記錄 X、Z（分米）、百分秒低位及高位、時速（0.1 km/h）、檔位與旗標、航向、側傾、俯仰（毫弧度）和高度（分米）。低四位是檔位，位元 4 到 7 依序為新段、倒車、救援、站立。更動格式時須處理舊紀錄。自由探索不建立軌跡，啟用自動駕駛立即丟棄本輪取樣。
 - `library-sync.js` 沿用 `standings.js` 的身分。每格的編號是車款索引 × 16 加路線索引 × 4 加天氣索引。修改順序要遷移舊資料。用 `node sync-test.cjs` 核對兩個獨立瀏覽器環境的合併、下載與身分隔離。前端發布前先更新[排行榜服務](../leaderboard/README.md)。
-- `tutorial.js` 使用獨立的 `lessonRoute`，沿 31、33、32 號道路繞回入口，與四條計時路線分開。用 `node tutorial-test.cjs` 驗證路面連續性、起步、空氣牆、到站煞停與成就排除。新增地形時保留舊地塊的隨機種子。
-- `wash.js` 控制進場、選槍、拖曳與旋轉。覆蓋圖的上下兩半分別記錄右側和左側，每側用 RGBA 四通道記錄預沖、泡沫、沖淨和吹乾。`weather.js` 依車身局部座標取樣，`garage-fx.js` 沿用粒子批次呈現水柱和水滴。
+- `tutorial.js` 使用獨立的 `lessonRoute`，沿 31、33、32 號道路繞回入口，與四條計時路線分開。用 `node tutorial-test.cjs` 驗證選路、路面連續性、起步、空氣牆與整圈實際物理步進，檢查單步位移、煞停、返回車庫和成就排除。新增地形時保留舊地塊的隨機種子。
+- `wash.js` 控制進場、選槍、拖曳與旋轉。覆蓋圖由下至上分別記錄右側、車尾、左側與車頭，每面用 RGBA 四通道記錄預沖、泡沫、沖淨和吹乾。`weather.js` 依車身局部座標取樣，`garage-fx.js` 沿用粒子批次呈現水柱和水滴。
 - `ride-chart.js` 使用現有地形底圖與規劃路線繪製 2D 地圖。建置後用 `node history-test.cjs` 測試舊收藏、資格與同分、跨分頁更新、救援斷點、地圖縮放、手機排版和暫存模式。另以 `node ride-test.cjs` 驗證騎乘、結算、收藏架與排行榜的串接。
 - `node trail-test.mjs` 測左右三種滑倒、八處路段的停讓與通過、遠端信標和里程。建置後用 `node ride-test.cjs` 測實際滑鼠拖曳、縮放、回正、起點與林地繞車時的鏡距、16 款車的坐站握把和屈膝狀態、車庫與騎乘飛行、回到騎乘和排行榜資格。
 
@@ -122,7 +122,7 @@ node build.mjs
 ### 起點、車流與飛行邊界
 
 - `launchS` 是外圍路網的柏油起點，`start` 仍是停車土坪內的地形基準。`navigation.js` 先反向走 31 號道路的一小段，再接到主線。改起點時一併確認救援方向、地圖、飛行地標和 CP 01 里程。
-- `traffic.js` 依計時路線與土坪迴轉曲線推進每位騎士。`model/trail-rider.js` 建立六組可重用的近景模型。遠處降低更新頻率。車流只隨騎乘更新，離開騎乘回車庫時釋放模型占用。
+- `traffic.js` 依計時路線與土坪迴轉曲線推進每位騎士。`model/trail-rider.js` 建立八組可重用的近景模型。停車休息的車輛沒有引擎聲，摺椅與車身都會阻擋玩家。遠處降低更新頻率。車流只隨騎乘更新，離開騎乘回車庫時釋放模型占用。
 - `flightBounds` 由 `rideBounds` 向四側各擴 400 公尺。騎乘和飛行共用 `edgeContact` 和兩片蜂巢牆，各自保存撞擊時間。飛行依鏡頭高度顯示牆面，另在俯視畫面標示撞擊方向。跳轉地標時只限制位置。
 - `node trail-test.mjs` 另測全車種升降檔、五種路線的車流接點、土坪迴轉及清場。`node ride-test.cjs` 用實際瀏覽器檢查起點救援、地圖暫停車流、飛行兩個對角的撞牆及淡出，並確認返回時車輛與時鐘沒有改變。
 
@@ -184,3 +184,9 @@ measure.cjs 使用 1280 × 720 的無頭 Chrome，記錄車庫與起跑準備時
 ## 起跑倒數
 
 建置進度由 loading.js 顯示。首次乾地不建立濕地車轍對照表。先以 Three.js 的 compileAsync 並行準備螢幕、離屏貼圖與風鏡著色器，再繪製倒影、後視鏡和風鏡。晴天清除準備用的水滴，雨天保留第一滴雨水。完成後進入 countdown 狀態，逐秒顯示 3、2、1，再切換到 ride 並顯示 GO。倒數不執行騎乘物理或累加成績。提示音使用 Web Audio 合成，遵循遊戲靜音設定。建置後執行 `node countdown-test.cjs` 可檢查載入百分比、三盞起跑燈、一般與靜音起跑、提示音與畫面同步，以及倒數期間的計時。
+
+## 洗車效果與素材
+
+[GasGas 450 實車清洗](https://www.youtube.com/watch?v=nzEhRMjE-Ts)的時間軸預覽可比對 [0:33 的泡沫罐](https://www.youtube.com/watch?v=nzEhRMjE-Ts&t=33s)、[1:04 的車身近景](https://www.youtube.com/watch?v=nzEhRMjE-Ts&t=64s)與 [1:30 的後輪和地面殘泡](https://www.youtube.com/watch?v=nzEhRMjE-Ts&t=90s)。另參考 [Ninja 400 雪泡清洗](https://www.youtube.com/watch?v=5DYsna1TsMY)和[壓縮空氣吹乾示範](https://www.youtube.com/watch?v=37dNLt3eQ_U)的公開文字說明，確認清洗順序和設備用途。噴幅、流速、泥水濃度和附著時間依遊戲手感調整。
+
+三種設備聲由 Sound 分別生成，剪取連續片段並交疊淡化循環接縫。建置時將 `src/wash-audio/` 的單聲道 MP3 內嵌至遊戲，進入洗車間才解碼。沒有使用影片原聲或畫面。

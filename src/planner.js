@@ -18,12 +18,12 @@ function surveyPaths(route){
    scout.roads.addPath(pathOf(r.list));
    for(const q of r.list)scout.radius=max(scout.radius,hypot(q.x+150,q.z-664))
   }
-  for(let r of trails)if(!r.free)r.previewInk=pathOf(r.nodes)
+  for(let r of garageRoutes)if(!r.free)r.previewInk=pathOf(r.nodes)
  }
  return route.previewInk
 }
 function spotList(route){
- const t=[{...launchPoint(),name:'柏油路起點'}];
+ const t=[{...(route.lesson?route.nodes[0]:launchPoint()),name:'柏油路起點'}];
  if(route.free)t.push(...landSigns);
  else route.targets.forEach((q,i)=>t.push({...q,name:'CP '+pad(i+1)+'　'+(i===route.targets.length-1?'終點':route===trails[0]?cpClips[i][0]:fieldName(q.s))}));
  return t
@@ -35,10 +35,10 @@ function fillSpots(id,route,initial){
 function openPlanner(big=false){
  if(mode!=='garage')return;
  leaveGaragePreview();clearKeys();mode='plan';soundSet();mouse=null;spin=0;
- $('menu').hidden=$('back').hidden=true;$('planner').hidden=false;scout.index=selectedTrail;scout.facing=scout.steps=scout.angle=0;scout.turn=null;cancelPlanInput();
- $('routes').innerHTML=trails.map((r,i)=>'<button data-route="'+i+'"><b>'+r.title+'</b><span>'+kmText(r)+'</span></button>').join('');
+ $('menu').hidden=$('back').hidden=true;$('planner').hidden=false;scout.index=garageRouteIndex();scout.facing=scout.steps=scout.angle=0;scout.turn=null;cancelPlanInput();
+ $('routes').innerHTML=garageRoutes.map((r,i)=>'<button class="'+(r.lesson?'lesson':'')+'" data-route="'+i+'"><b>'+r.title+'</b><span>'+kmText(r)+'</span></button>').join('');
  for(let item of $('routes').children)item.onclick=()=>selectPlan(Number(item.dataset.route));
- setExpand(big,false);selectPlan(selectedTrail)
+ setExpand(big,false);selectPlan(garageRouteIndex())
 }
 function leavePlan(commit=false){
  if(mode!=='plan')return;
@@ -47,7 +47,7 @@ function leavePlan(commit=false){
  settlePlanTurn();cancelPlanInput();lastChoice=-1;resize();$('routeSelect').focus({preventScroll:true})
 }
 function selectPlan(i){
- const r=trails[i];scout.index=i;scout.target=null;surveyPaths(r);
+ const r=garageRoutes[i];scout.index=i;scout.target=null;surveyPaths(r);
  for(const btn of $('routes').children)btn.setAttribute('aria-pressed',Number(btn.dataset.route)===i);
  $('routeNote').textContent=r.note;
  const heights=(r.free?tracks.flatMap(t=>t.list):r.nodes).map(q=>q.y+247);
@@ -86,12 +86,13 @@ function resizePlan(reset=false){
  u.cy=u.h*.5;
  const marginX=min(u.w*.21,u.w-u.occlusion[1][0]+9);
  const radius=min(u.w*.5-marginX,u.cy-max(top,bottom)-9);
- u.fit=max(.01,radius/u.radius);
+ u.fit=max(.01,radius/(garageRoutes[u.index].lesson?328:u.radius));
  if(reset||u.full)return fitPlan();
  u.scale=clamp(u.scale,u.fit,12);drawPlan()
 }
 function fitPlan(){
- Object.assign(scout,{x:-150,z:664,scale:scout.fit,target:null,full:true,wheel:null});$('planSpot').value='-1';drawPlan()
+ const lesson=garageRoutes[scout.index].lesson;
+ Object.assign(scout,{x:lesson?236:-150,z:lesson?-196:664,scale:scout.fit,target:null,full:true,wheel:null});$('planSpot').value='-1';drawPlan()
 }
 // 復用行車地圖的正逆變換，明確傳入選路角度以隔離車頭朝上設定。
 function planFrame(){
@@ -151,7 +152,7 @@ function planLocate(q,zoom=true){
 }
 function drawPlan(){
  if(mode!=='plan')return;
- const u=scout,w=u.w,h=u.h,s=u.scale,r=trails[u.index],g=surveyCanvas($('netmap'),w,h);
+ const u=scout,w=u.w,h=u.h,s=u.scale,r=garageRoutes[u.index],g=surveyCanvas($('netmap'),w,h);
  planDial();
  const frame=planFrame(),xy=frame.xy;
  const covered=(x,y,half)=>u.occlusion.some(([l,t,r,b])=>x+half>l&&x-half<r&&y+12>t&&y-12<b);
@@ -192,9 +193,10 @@ function drawPlan(){
   let q=r.targets[i],[x,y]=xy(q);if(!inMap(x,y))continue;
   g.fillStyle='#fff6d4';g.strokeStyle='#0e2926';g.lineWidth=1.8;g.beginPath();g.arc(x,y,s<.66?3.3:4.3,0,TAU);g.fill();g.stroke()
  }
+ if(r.lesson)for(const [index,name] of [[2,'沿牆右彎'],[4,'頂湖路'],[6,'76 巷'],[9,'南牆']])tag(r.targets[index],name);
  const flags=r.free?[false]:[false,true],edgeTop=u.minY,edgeBottom=u.maxY;
  for(let end of flags){
-  let [x,y]=xy(at(end?finish:launchS));if(!inMap(x,y))continue;
+  let [x,y]=xy(r.lesson?(end?r.nodes.at(-1):r.nodes[0]):at(end?finish:launchS));if(!inMap(x,y))continue;
   const direction=(end?1:-1)*(xy(at(finish))[0]>=xy(at(launchS))[0]?1:-1);
   let X,Y;
   for(let [dx,dy] of [[direction*43,23],[direction*43,-24],[direction*51,0],[0,direction*36],[0,-direction*36],[-direction*48,24],[-direction*48,-24],[-direction*49,0],[0,62],[direction*52,57],[-direction*52,57],[direction*52,-57],[-direction*52,-57],[0,-72],[0,90]]){

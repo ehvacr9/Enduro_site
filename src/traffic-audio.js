@@ -47,7 +47,7 @@ function mixTraffic(){
  const now=audio.currentTime;
  for(const rig of trailTraffic.pool){
   const r=rig.owner;
-  if(mode!=='ride'||muted||!r||r.range>=54*54){quietTraffic(rig);continue}
+  if(mode!=='ride'||muted||!r||r.rest||r.range>=54*54){quietTraffic(rig);continue}
   const f=trafficSound(r,sightYaw);
   const voice=rig.voice??=makeTrafficVoice();
   if(voice.owner!==r){

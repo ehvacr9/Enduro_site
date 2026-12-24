@@ -296,8 +296,10 @@ source.push(`
  for(const route of trails){
   plan=route;setup(0,launchS);trailTraffic.startRide();
   const {riders,pool,routePoint}=trailTraffic;
-  assert.equal(riders.length,route.free?22:18);
-  assert.equal(pool.length,6);
+  assert.equal(riders.length,route.free?33:29);
+  assert.equal(pool.length,8);
+  assert.equal(riders.filter(r=>r.rest&&r.speed===0).length,3);
+  assert.equal(new Set(riders.map(r=>r.person[1])).size,2);
   for(const stage of route.stages.slice(1)){
    const a=routePoint(route,stage.begin-.01),b=routePoint(route,stage.begin);
    assert.ok(hypot(a.x-b.x,a.z-b.z)<.05,route.title+' junction')
@@ -336,13 +338,38 @@ source.push(`
  // 鳴笛後前車停讓，遠車保持行進。超過並留出距離後起步。
  plan=trails[0];check=0;setup(0,launchS);trailTraffic.startRide();
  const t=trailTraffic,lead=t.riders[0];
+ {
+  const [rear,front]=t.lineup(plan);
+  for(const [r,d,speed] of [[rear,75,7],[front,76.95,1]]){
+   const point=t.routePoint(plan,d);
+   Object.assign(r,{d,side:0,x:point.x,z:point.z,point,speed})
+  }
+  const gap=hypot(front.x-rear.x,front.z-rear.z);
+  t.separate(rear,front);
+  assert.ok(rear.speed<7&&front.speed>1&&rear.hit&&front.hit&&rear.brake&&front.brake);
+  assert.ok(hypot(front.x-rear.x,front.z-rear.z)>gap);
+  const parked=t.riders.find(r=>r.rest);
+  const {x,z}=parked;
+  Object.assign(rear,{x:x+.4,z,point:parked.point,d:parked.d,side:parked.side});
+  t.separate(parked,rear);assert.ok(parked.x===x&&parked.z===z&&parked.speed===0);
+  console.log('Passed rider pair separation, momentum transfer and stationary parking')
+ }
  for(let n=0;n<50;n++)t.move(.05);
  assert.ok(lead.speed>.2&&t.yieldToHorn()>0&&lead.yielding&&!t.riders[6].yielding);
  for(let n=0;n<90;n++)t.move(.05);
+ assert.ok(t.speech?.horn&&t.speech.r.personality.horn.includes(t.speech.text));
  assert.ok(lead.brake&&lead.speed<.08&&abs(lead.side)>.7&&lead.foot<-.8&&abs(lead.rpm-lead.bike.idle)<15);
  p.x=lead.x+lead.point.fx*8;p.z=lead.z+lead.point.fz*8;
  for(let n=0;n<44;n++)t.move(.05);
  assert.ok(!lead.yielding&&lead.speed>.5);
+ t.clear();
+ setup(0,launchS);t.startRide();
+ const greeting=t.riders[0];p.heading=greeting.point.heading;p.v=4;
+ for(const d of [-2,1]){
+  p.x=greeting.x+greeting.point.fx*d;p.z=greeting.z+greeting.point.fz*d;
+  t.move(.025)
+ }
+ assert.ok(t.speech?.r===greeting&&greeting.personality.pass.includes(t.speech.text));
  t.clear();
  // 路肩停讓要有過渡，並且在窄徑與彎道都能讓自駕通過，無須等 7.5 秒逾時。
  for(const distance of [0,85,147,410,600,1340,2320,4250]){
