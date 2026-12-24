@@ -116,15 +116,71 @@ function makeTrailRider(paint,jersey){
   arm(elbow.x,elbow.y,elbow.z,wrist.x,wrist.y,wrist.z,size);
   hand.position.copy(wrist);hand.scale.setScalar(size)
  }
- function sit(r,size,height,opacity){
+ // 水袋軟管從肩上拉到護顎下方。手腕、咬嘴和頭部共用喝水進度。
+ const hose=group(torso),nozzle=group(torso),tube=[];
+ for(let j=0;j<5;j++)tube.push(limb(0x48bbda,.011,.011,false,hose));
+ rod(nozzle,suit,[0,0,0],[0,.04,-.018],.018,.013);bake(nozzle);
+ const sipEnd=V(),mountPose=new T.Quaternion();
+ function hydration(r){
+  const drink=r.drink||0;
+  hose.visible=nozzle.visible=drink>0;
+  if(!hose.visible)return;
+  sipEnd.set(.14-.105*drink,.26+.231*drink,-.261-.098*drink);
+  nozzle.position.copy(sipEnd);
+  let a=[.144,.34,.06];
+  for(let i=0;i<tube.length;i++){
+   const t=(i+1)/tube.length;
+   const b=[mix(.144,sipEnd.x,t)+.062*sin(PI*t),mix(.34,sipEnd.y,t)+.087*sin(TAU*t),
+    mix(.06,sipEnd.z,t)-.115*sin(PI*t)];
+   tube[i](...a,...b);a=b
+  }
+ }
+ // 下車時先踩地跨出，再沿車側走到座位屈膝坐下。起身回到車上走相反順序。
+ function walkBike(r,size,height,opacity){
+  const u=r.offBike,s=Math.sign(r.side),step=smooth(.16,.76,u),cross=smooth(.02,.30,u);
+  const down=smooth(.76,1,u);
+  person.position.multiplyScalar(step);
+  person.position.x+=s*.57*cross*(1-step);
+  person.quaternion.slerp(mountPose,1-step);
+  if(u>=.76)return sit(r,size,height,opacity,down);
+  const hip=mix(.963,.835*height,cross)+.123*sin(PI*cross);
+  torso.position.set(0,hip,mix(.163,.018,cross));
+  torso.rotation.set(.14*sin(PI*cross),0,0);
+  head.rotation.set(0,0,0);
+  for(const link of limbs){
+   const {side,thigh,boot,hand}=link;
+   const phase=step*TAU*1.65+(side>0?0:PI),stride=sin(PI*step);
+   const swing=side===s?0:sin(PI*cross);
+   // 外腿先沿車側向後抬，靴底越過椅墊才落地。
+   const x=side*.19-s*.137*swing;
+   const z=.031+.22*stride*sin(phase)+.64*swing;
+   const y=mix(side<0?.096:.356,.073,cross)+.994*swing+.083*stride*max(0,cos(phase));
+   const crouch=max(.01,(height*.417)**2-((hip-y)**2+z*z)*.25);
+   const kx=side*(.21+.16*swing),ky=(hip+y)*.5-z*.28+.245*swing,kz=z*.5-sqrt(crouch)*(1-swing);
+   thigh(side*.115,hip,torso.position.z,kx,ky,kz,size);
+   boot(kx,ky,kz,x,y,z,size);
+   wrist.set(mix(side*.362,side*.24,cross),mix(1.11,hip-.08,cross),mix(-.32,.13*stride*sin(phase),cross));
+   hand.rotation.x=0;placeArm(link,size,height);
+   link.contact.material.opacity=0
+  }
+  seatShadow.material.opacity=0
+ }
+ function sit(r,size,height,opacity,down=1){
+  const standing=.835*height,rise=sin(PI*down);
+  seatShadow.material.opacity=opacity*.57*down;
   const s=Math.sign(r.side),y=.093*height,back=r.pose==='recline',gloves=r.pose==='gloves';
   const time=r.restTime,t=time+r.i*2.17,breath=sin(t*1.68),age=time-r.greetAt;
   const wave=smooth(.14,.61,age)*(1-smooth(1.48,2,age));
   const adjust=smooth(.64,.96,sin(t*.71))*(1-wave);
-  const look=r.look+.15*sin(t*.74)+.06*sin(t*1.67);
-  torso.position.set(0,y,.018);
+  const drink=r.drink||0,look=(r.look+.15*sin(t*.74)+.06*sin(t*1.67))*(1-drink);
+  torso.position.set(0,mix(standing,y,down),.018);
   torso.rotation.set((back?.65:gloves?.035:.24)+.022*breath+.04*wave,.21*look,s*(back?.093:.025)*cos(.71*t),'YXZ');
   head.rotation.set((back?-.55:gloves?-.21:.015)+.044*breath+.13*wave+.064*sin(6*time)*wave,.78*look,-.06*sin(t),'YXZ');
+  head.rotation.x=mix(head.rotation.x,-.22,drink);
+  if(down<1){
+   torso.quaternion.slerp(mountPose,1-down);torso.rotation.x+=.25*rise;
+   head.quaternion.slerp(mountPose,1-down);head.rotation.x-=.12*rise
+  }
   for(const link of limbs){
    const {side,thigh,boot}=link;
    const {dx,dz,height:groundY}=r.feet[side<0?0:1];
@@ -134,9 +190,12 @@ function makeTrailRider(paint,jersey){
    const shin=hypot(kneeX-dx,kneeY-groundY-.064,kneeZ-dz);
    const heel=(.064*abs(kneeZ)+.07*abs(kneeX-dx))*size/shin;
    const ankle=groundY+(heel+.065*(kneeY-groundY))/1.065;
-   link.contact.position.set(dx,groundY+.026,dz);link.contact.material.opacity=.4*opacity;
-   thigh(side*.11*size,y,0,kneeX,kneeY,kneeZ,size);
-   boot(kneeX,kneeY,kneeZ,dx,ankle,dz,size);
+   link.contact.position.set(dx,groundY+.026,dz);link.contact.material.opacity=.4*opacity*down;
+   // 由最後一步的落腳點屈膝，坐穩時兩腳跟和支撐手才完全貼地。
+   const kx=mix(side*.21,kneeX,down),ky=mix((standing+.073)*.5-.031*.28,kneeY,down);
+   const kz=mix(.0155-sqrt(max(.01,(height*.417)**2-((standing-.073)**2+.031**2)*.25)),kneeZ,down)-.18*rise;
+   thigh(side*mix(.115,.11*size,down),torso.position.y,.018*(1-down),kx,ky,kz,size);
+   boot(kx,ky,kz,mix(side*.19,dx,down),mix(.073,ankle,down),mix(.031,dz,down),size);
    wrist.set(kneeX*.68,kneeY+.055,kneeZ-.13);
    if(back&&side===s)wrist.set(side*.29,.046+r.palmHeight,.235);
    if(gloves)wrist.set(side*.058+.018*sin(t*3),kneeY+.073+.047*adjust,kneeZ-.105);
@@ -150,6 +209,12 @@ function makeTrailRider(paint,jersey){
     }
     if(wave)wrist.lerp(bend.set(side*(.41+.077*sin(age*11)),.751+.032*cos(age*11),-.245),wave)
    }
+   if(side===1&&drink){
+    bend.copy(sipEnd).multiply(torso.scale).applyQuaternion(torso.quaternion).add(torso.position);
+    wrist.lerp(bend,smooth(0,.62,drink))
+   }
+   wrist.lerp(bend.set(side*.24,standing-.08,0),1-down);
+   wrist.y+=.12*rise;
    placeArm(link,size,height)
   }
  }
@@ -157,7 +222,9 @@ function makeTrailRider(paint,jersey){
   const q=r.point,v=r.speed,lean=r.lean,heading=q.heading+r.bearing;
   const [,gender,size,height]=r.person;
   torso.scale.set(size,height,size);braid.visible=gender==='女';
-  stand.visible=seatShadow.visible=relaxed.visible=!!r.rest;sleeves.visible=!r.rest;
+  hydration(r);
+  stand.visible=!!r.rest&&r.offBike>.12;
+  seatShadow.visible=relaxed.visible=!!r.rest;sleeves.visible=!r.rest;
   function alignArms(arms){
    arms.position.copy(torso.position);arms.quaternion.copy(torso.quaternion);arms.scale.copy(torso.scale)
   }
@@ -189,7 +256,7 @@ function makeTrailRider(paint,jersey){
    person.position.set(r.seatU,r.seatHeight,r.seatV).sub(root.position).applyQuaternion(person.quaternion);
    person.position.y-=travel;
    person.quaternion.multiply(seatedRotation.setFromAxisAngle(up,r.seatYaw));
-   sit(r,size,height,opacity);
+   walkBike(r,size,height,opacity);
    return
   }
   head.rotation.set(0,0,0);
@@ -205,5 +272,5 @@ function makeTrailRider(paint,jersey){
    arm(elbow.x,elbow.y,elbow.z,s*.362,1.11,-.32,size)
   }
  }
- return {root,pose,tail,torso,wheels,head,stand,limbs}
+ return {root,pose,tail,torso,wheels,head,stand,limbs,hose}
 }

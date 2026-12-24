@@ -67,47 +67,10 @@ function airFloor(x,z){
  let k=smooth(0,230,r);
  return mix(getHeight(X,Z),-30+24*sin(x*.014)*cos(z*.01)+19*cos(z*.023+x*.008)+13*sin(z*.035-x*.033)+smooth(120,1120,r)*95,k)
 }
-// 每 128 m 合併一次地表。林道取樣 1 m，遠離路線用 4 m，保留原始邊界接縫。
-function flightGround(far,tiles){
- // 兩種固定網格只排一次索引。稀疏區在交界仍保留每個 2 m 頂點。
- const sparse=distantTileIndex(2,17).array,dense=[];
- for(let k=0;k<33*33;k++)if(k>=33&&k%33)dense.push(k-34,k-1,k-33,k-33,k-1,k);
- for(let j=0;j<rows;j+=4)for(let i=0;i<cols;i+=4){
-  const group=[];
-  let size=0,faces=0;
-  for(let z=j;z<min(rows,j+4);z++)for(let x=i;x<min(cols,i+4);x++){
-   const a=tiles[z*cols+x].geometry.attributes;
-   const n=a.position.count===65*65?33:17;
-   const pattern=n===33?dense:sparse;
-   group.push({a,n,pattern});size+=n*n;faces+=pattern.length
-  }
-  const xyz=new Float32Array(size*3),colors=new Uint8Array(size*3),uv=new Float32Array(size*2);
-  const cover=new Uint8Array(size),index=new Uint16Array(faces);
-  let k=0,t=0;
-  for(const {a,n,pattern} of group){
-   for(const node of pattern)index[t++]=k+node;
-   const stride=n===33?2:1,line=n===33?65:17;
-   for(let z=0;z<n;z++)for(let x=0;x<n;x++,k++){
-    const src=(x+z*line)*stride;
-    for(let c=0;c<3;c++){
-     xyz[k*3+c]=a.position.array[src*3+c];colors[k*3+c]=a.color.array[src*3+c]
-    }
-    uv[k*2]=a.uv.array[src*2];uv[k*2+1]=a.uv.array[src*2+1];cover[k]=a.cover.array[src];
-   }
-  }
-  const g=new T.BufferGeometry();
-  g.setAttribute('position',new T.BufferAttribute(xyz,3));
-  g.setAttribute('color',new T.BufferAttribute(colors,3,true));
-  g.setAttribute('cover',new T.BufferAttribute(cover,1,true));
-  g.setAttribute('uv',new T.BufferAttribute(uv,2));
-  g.setIndex(new T.BufferAttribute(index,1));g.computeVertexNormals();g.computeBoundingSphere();
-  far.add(new T.Mesh(g,trailMat))
- }
-}
+// 騎乘範圍內直接沿用原始場景。只在外圈補足飛行可抵達的遠山和樹林。
 function makeHills(){
  if(flight.land)return;
  const far=flight.land=group(world);far.visible=false;
- flightGround(far,chunks.filter(o=>o.material===trailMat));
  let source=722311;const rand=()=>((source=(1664525*source+1013904223)>>>0)/4294967296);
  // 固定林木座標，每區共用兩組實例。轉向時只略過視野以外的區塊。
  const groves=new Map();
@@ -115,12 +78,6 @@ function makeHills(){
   const key=floor(x/192)+','+floor(z/192);
   if(!groves.has(key))groves.set(key,[]);
   groves.get(key).push({x,z,y:airFloor(x,z),h,r})
- }
- for(const t of stems){
-  if(t.kind!==0||t.dy<2.45||t.y>getHeight(t.x,t.z)+.8||t.r<.095)continue;
-  if(t.x>-19&&t.x<19&&t.z>-24&&t.z<25)continue;
-  const q=nearest(t.x,t.z,true),gap=q.dist-width(q.s);
-  if(gap>.38)crown(t.x,t.z,clamp(t.dy*1.38,5.4,10.4),clamp(gap+.86,1.3,3.25+rand()*1.35))
  }
  // 補上騎乘範圍以外的近郊疏林。
  for(let z=Z0-320;z<Z0+landDepth+320;z+=11)for(let x=X0-320;x<X0+landWidth+320;x+=11){
@@ -185,27 +142,27 @@ function makeHills(){
  }
  let geo=geoData(positions,color,uv,true);geo.setIndex(indices);geo.computeVertexNormals();
  far.add(new T.Mesh(geo,new T.MeshLambertMaterial({map:edgeTex,vertexColors:true,side:T.DoubleSide})));
- // 停車場、地標、倒木和車轍沿用實景模型，林下細草、碎石留給騎乘鏡頭。
- for(const {node} of cells.values()){
-  node.userData.air=node.children.filter(o=>!o.userData.bed&&(o.material===flat||o.material===trackMat||o.userData.mast||o.userData.parking))
- }
  far.traverse(o=>{o.updateMatrix();o.matrixAutoUpdate=false})
 }
 function setAirScene(active){
+ // 飛行時不沿著鏡頭到玩家之間的連線挖空樹冠、草葉和圍牆。
+ chaseCut.value=!active;
  flight.land.visible=active;lastCull.x=Infinity;
  if(!active)return;
+ // 還原被騎乘鏡頭剔除的樹冠、草叢、落葉、路緣與地標，地形固定為原始索引。
  for(const {node} of cells.values()){
-  node.visible=node.userData.air.length>0;
-  if(!node.visible)continue;
-  for(const m of node.children)m.visible=false;
-  for(const m of node.userData.air)m.visible=true
+  node.visible=true;
+  for(const m of node.children){
+   m.visible=true;
+   if(m.userData.fullIndex&&m.geometry.index!==m.userData.fullIndex)m.geometry.setIndex(m.userData.fullIndex)
+  }
  }
  for(const o of sections)o.visible=true
 }
 async function prepareFlight(){
- await paintLoading(87,'建立飛行地形與林冠');
+ await paintLoading(87,'建立外圍山景');
  makeHills();
- await paintLoading(88,'預載飛行材質與車隊');
+ await paintLoading(88,'預載完整林道與車隊');
  // 在載入畫面下先畫一張涵蓋全圖的小圖，連同區塊頂點、貼圖及車模一起送至 GPU。
  const viewport=renderer.getViewport(new T.Vector4()),shadows=renderer.shadowMap.enabled;
  const warm=airCam.clone();warm.aspect=1;warm.updateProjectionMatrix();
@@ -292,10 +249,11 @@ async function enterFlight(withMouse=true){
   $('air').hidden=false;
   if(withMouse)requestAirMouse();else mouseMode('free');
   await prepare();
-   if(a.from!=='ride')changeSky();
+  if(a.from!=='ride')changeSky();
   const r=garageRoutes[a.index];surveyPaths(r);
   a.beacons=a.from==='ride'?trailTraffic.riders:r.lesson?[]:trailTraffic.lineup(r);
   a.initial= a.from==='ride'?flightSpots(p,'rider'):
+    a.from==='garage'&&r.lesson?flightSpots(r.nodes[0],'cp'):
     a.from==='plan'&&(!scout.full||r.lesson)?
      flightSpots(scout.target||scout,scout.target?.heading!=null?'cp':scout.scale<.8?'wide':'point'):
      flightSpots(innerWidth<innerHeight*1.04?{x:-150,z:730}:{x:-216,z:665},'world');
@@ -304,9 +262,9 @@ async function enterFlight(withMouse=true){
    show:sky.children.map(c=>c.visible),guide:guideGroup.visible,trace:wetTrace.visible,rain:streams.visible,
    sun:worldSun.position.clone(),target:worldSun.target.position.clone(),mirror:reflectFactor.value,code:firstView};
   if(a.from==='ride'&&firstView){firstView=false;camReset=true;view(.01)}
-   setAirScene(true);
-   trailTraffic.update(airCam.position,a.beacons);
-  renderer.shadowMap.enabled=false;guideGroup.visible=false;streams.visible=false;
+  setAirScene(true);
+  trailTraffic.update(airCam.position,a.beacons);
+  renderer.shadowMap.enabled=false;streams.visible=false;
   wetTrace.visible=a.from==='ride'&&a.saved.trace;reflectFactor.value=0;
   sky.scale.setScalar(21);for(let obj of sky.children)obj.visible=false;
   worldSun.target.position.set(0,0,0);worldSun.position.set(15,24,11);
@@ -332,7 +290,7 @@ function leaveFlight(){
  if(mode!=='fly')return;
  releaseAirMouse();stopFlightMotion();hideBoundary();
  const a=flight,r=a.saved;
- setAirScene(false);sky.scale.setScalar(r.sky);sky.children.forEach((c,i)=>c.visible=r.show[i]);
+ setAirScene(false);airCam.far=5250;airCam.updateProjectionMatrix();sky.scale.setScalar(r.sky);sky.children.forEach((c,i)=>c.visible=r.show[i]);
  world.fog.density=r.fog;worldSun.position.copy(r.sun);worldSun.target.position.copy(r.target);
  renderer.shadowMap.enabled=r.shadow;guideGroup.visible=r.guide;wetTrace.visible=r.trace;streams.visible=r.rain;reflectFactor.value=r.mirror;
  $('air').hidden=true;mode=a.from;firstView=r.code;lastChoice=-1;
@@ -471,7 +429,7 @@ function flyFrame(h,time){
  let ang=held('ArrowRight')-held('ArrowLeft'),tilt=held('ArrowDown')-held('ArrowUp');
  let height=v.y-airFloor(v.x,v.z),base=clamp(8.4+.33*height,9,145),m=(held('ShiftLeft')||held('ShiftRight')?2.85:1)*base/max(1,hypot(x,z));
  if(ang||tilt||x||z||y)a.dirty=true;
- if(!a.dirty&&a.walls.every(e=>e.quiet>=1.12)&&a.vel.lengthSq()<.0001&&abs(a.vPitch)+abs(a.vYaw)<.0001&&abs(a.lift)<.001)return;
+ if(!a.dirty&&wx.rain<=.005&&a.walls.every(e=>e.quiet>=1.12)&&a.vel.lengthSq()<.0001&&abs(a.vPitch)+abs(a.vYaw)<.0001&&abs(a.lift)<.001)return;
  if(tilt||ang)setBird(false);
  if((x||z)&&a.point){a.point=null;$('airSpot').value='-1'}
  a.vYaw=approach(a.vYaw,ang*1.39,12,h);a.vPitch=approach(a.vPitch,tilt,12,h);
@@ -487,7 +445,23 @@ function flyFrame(h,time){
  }
  clipFlight(h);showBoundary(a.walls);
  cam.rotation.set(-a.pitch,-a.yaw,0,'YXZ');cam.updateMatrixWorld();
- sky.position.copy(v);world.fog.density=(wx.night?.00145:.00099+wx.rain*.00045)/(1+height*.00175);
+ height=v.y-airFloor(v.x,v.z);
+ const high=smooth(5,85,height);
+ sky.position.copy(v);
+ world.fog.density=mix(a.saved.fog,(wx.night?.00145:.00099+wx.rain*.00045)/(1+height*.00175),high);
+ // 在低空只裁掉完全淹沒在霧後的物件，遠景不再替換林木和路面。
+ airCam.far=min(5250,3.2/world.fog.density);airCam.updateProjectionMatrix();
+ sky.scale.setScalar(min(21,airCam.far/210));
+ guideGroup.visible=a.from==='ride'&&a.saved.guide&&a.lines;
+ rainFrame(h,v.x,v.y,v.z,0,0);
+ renderer.shadowMap.enabled=height<45;
+ if(renderer.shadowMap.enabled){
+  followSun(cam,a.yaw);
+  if(shadowMoved||time-shadowStamp>160){
+   renderer.shadowMap.needsUpdate=true;shadowStamp=time;shadowMoved=false
+  }
+ }
+ if(height<28)reflectTrail(time,false,cam);else reflectFactor.value=0;
  // 場景和車隊在進入飛行時就定位，移動期間不更換模型或地表索引。
  renderer.render(world,cam);airOverlay();a.dirty=false
 }

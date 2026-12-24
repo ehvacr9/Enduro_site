@@ -203,21 +203,24 @@ function reflectBars(now){
  mirrorStamp=now
 }
 // 樹冠和竹葉若橫跨追尾鏡頭，只淡化擋在鏡頭與騎士之間的部份。
-const canopyMaterial=flat.clone(),chasePivot=V();
+const canopyMaterial=flat.clone(),chasePivot=V(),chaseCut={value:true};
 canopyMaterial.onBeforeCompile=shader=>{
  shader.uniforms.riderAnchor={value:chasePivot};
+ shader.uniforms.chaseCut=chaseCut;
  shader.vertexShader='varying vec3 limbPoint;\n'+shader.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\nlimbPoint=(modelMatrix*vec4(position,1.)).xyz;');
- shader.fragmentShader='varying vec3 limbPoint;uniform vec3 riderAnchor;\n'+shader.fragmentShader.replace('#include <clipping_planes_fragment>',`
+ shader.fragmentShader='varying vec3 limbPoint;uniform vec3 riderAnchor;uniform bool chaseCut;\n'+shader.fragmentShader.replace('#include <clipping_planes_fragment>',`
   #include <clipping_planes_fragment>
-  vec3 ray=riderAnchor-cameraPosition;
-  vec3 pt=limbPoint-cameraPosition;
-  float travel=dot(ray,pt)/max(.0001,dot(ray,ray));
-  if(dot(ray,ray)>3. && dot(pt,pt)<1.82)discard;
-  if(travel>=0.&&travel<.997){
-   float d=length(pt-travel*ray);
-   float width=mix(1.18,.83,travel);
-   float bayer=fract(52.982*fract(dot(gl_FragCoord.xy,vec2(.06711,.00584))));
-   if(d<width+.37*bayer||length(pt)<1.06)discard;
+  if(chaseCut){
+   vec3 ray=riderAnchor-cameraPosition;
+   vec3 pt=limbPoint-cameraPosition;
+   float travel=dot(ray,pt)/max(.0001,dot(ray,ray));
+   if(dot(ray,ray)>3. && dot(pt,pt)<1.82)discard;
+   if(travel>=0.&&travel<.997){
+    float d=length(pt-travel*ray);
+    float width=mix(1.18,.83,travel);
+    float bayer=fract(52.982*fract(dot(gl_FragCoord.xy,vec2(.06711,.00584))));
+    if(d<width+.37*bayer||length(pt)<1.06)discard;
+   }
   }
  `)
 };

@@ -126,7 +126,20 @@ const fs=require('node:fs'),{chromium}=require('playwright'),assert=require('nod
   assert.ok(audit.wall<audit.alley&&audit.alley<audit.street);
   assert.ok(audit.slope<.22&&audit.gap<.05&&audit.clearance>.7);
   assert.ok(await page.isVisible('#coach'));assert.ok(!await page.isVisible('#clock'));
-  await k.press('u');await k.press('f');
+  await k.press('u');
+  assert.ok(await page.isVisible('#rideFly'));
+  for(const button of [false,true]){
+   if(button)await page.click('#rideFly');else await k.press('f');
+   await page.waitForSelector('#air');await page.waitForSelector('#loader',{state:'hidden'});
+   assert.ok(await page.isHidden('#hud'));
+   if(button){
+    await k.press('Escape');
+    await page.waitForFunction(()=>!document.pointerLockElement);
+    await page.click('#airBack',{timeout:10000})
+   }else await k.press('f');
+   await page.waitForSelector('#hud')
+  }
+  await k.up('Space');await k.down('Space');
   assert.deepEqual(await page.evaluate(()=>practiceState().slice(0,7)),['ride',0,true,false,0,false,false]);
   assert.match(await page.innerText('#lessonText'),/E 發動引擎/);
   assert.match(await page.innerText('#lessonTitle'),/0 \/ 12/);

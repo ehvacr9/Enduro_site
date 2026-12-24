@@ -386,14 +386,20 @@ const ripple={value:0},mirror=new T.PerspectiveCamera(),reflection=new T.WebGLRe
  projection={value:new T.Matrix4()},reflectFactor={value:0},clipWater=new T.Plane(),waterPlane=new T.Vector4(),
  waterFrustum=new T.Frustum(),waterView=new T.Matrix4(),mirrorLook=V(),skyHome=V();
 let reflectedPool=null,waterStamp=-Infinity;
-function visiblePool(){
+function visiblePool(eye){
  let closest=29,body=null;
  for(let i=0;i<pools.length;i++){
-  const w=pools[i],distance=abs(w[0]-p.s);
+  const w=pools[i];
+  let distance;
+  if(eye===camera)distance=abs(w[0]-p.s);
+  else{
+   const centre=at(w[0]);
+   distance=hypot(centre.x-eye.position.x,centre.z-eye.position.z)
+  }
   if(distance>=closest)continue;
   if(!body){
-   camera.updateMatrixWorld();
-   waterFrustum.setFromProjectionMatrix(waterView.multiplyMatrices(camera.projectionMatrix,camera.matrixWorldInverse))
+   eye.updateMatrixWorld();
+   waterFrustum.setFromProjectionMatrix(waterView.multiplyMatrices(eye.projectionMatrix,eye.matrixWorldInverse))
   }
   if(!waterFrustum.intersectsObject(pondGroup.children[i]))continue;
   closest=distance;body=w
@@ -401,25 +407,25 @@ function visiblePool(){
  reflectFactor.value=1-smooth(16,29,closest);
  return body
 }
-function reflectTrail(now,preload=false){
- const body=visiblePool();
+function reflectTrail(now,preload=false,viewCamera=camera){
+ const body=visiblePool(viewCamera);
  if(!body&&!preload){reflectedPool=null;return}
  // 起點附近沒有水面時，以相機下方的平面預繪一次，避免首次靠近水坑才建立繪圖資源。
- let y=body?at(body[0]).y+.008+wx.level*.152:camera.position.y-1.5;
- if(camera.position.y<=y+.07){
+ let y=body?at(body[0]).y+.008+wx.level*.152:viewCamera.position.y-1.5;
+ if(viewCamera.position.y<=y+.07){
   reflectFactor.value=0;reflectedPool=null;
   if(!preload)return;
-  y=camera.position.y-1.5
+  y=viewCamera.position.y-1.5
  }
  if(!preload&&body===reflectedPool&&now-waterStamp<(rideScale<.75?100:66))return;
- const eye=mirror.position.copy(camera.position);
+ const eye=mirror.position.copy(viewCamera.position);
  eye.y=2*y-eye.y;
- camera.getWorldDirection(mirrorLook);mirrorLook.y*=-1;
- mirror.up.set(0,1,0).applyQuaternion(camera.quaternion);mirror.up.y*=-1;
+ viewCamera.getWorldDirection(mirrorLook);mirrorLook.y*=-1;
+ mirror.up.set(0,1,0).applyQuaternion(viewCamera.quaternion);mirror.up.y*=-1;
  mirror.lookAt(mirrorLook.add(eye));mirror.updateMatrixWorld();
  // 將水面設為倒影相機的斜近裁切面。只改投影矩陣的深度列，
  // 避免開關全域 clippingPlanes 使整片林道重新編譯另一套材質。
- mirror.projectionMatrix.copy(camera.projectionMatrix);
+ mirror.projectionMatrix.copy(viewCamera.projectionMatrix);
  clipWater.setComponents(0,1,0,-y+.015).applyMatrix4(mirror.matrixWorldInverse);
  const n=clipWater.normal,c=waterPlane.set(n.x,n.y,n.z,clipWater.constant),a=mirror.projectionMatrix.elements;
  const dot=(abs(c.x)+c.x*a[8])/a[0]+(abs(c.y)+c.y*a[9])/a[5]-c.z+c.w*(1+a[10])/a[14];
@@ -478,8 +484,8 @@ function waterMat(){
  return m
 }
 let shadowMoved=true;
-function followSun(){
- let v=shadowLight.target.position,focus=camera.position.clone().add(V(sin(sightYaw)*8,-1.6,-cos(sightYaw)*8));
+function followSun(eye=camera,yaw=sightYaw){
+ let v=shadowLight.target.position,focus=eye.position.clone().add(V(sin(yaw)*8,-1.6,-cos(yaw)*8));
  if(v.distanceToSquared(focus)>6.25||camReset||!renderer.shadowMap.enabled){
   shadowMoved=true;v.copy(focus);
   shadowLight.position.copy(v).add(V(15,24,11));

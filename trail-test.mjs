@@ -323,7 +323,7 @@ source.push(`
   plan=route;setup(0,launchS);trailTraffic.startRide();
   const {riders,pool,routePoint}=trailTraffic;
   assert.equal(riders.length,route.free?46:42);
-  assert.equal(pool.length,8);
+  assert.ok(pool.length>=riders.length);
   const stopped=riders.filter(r=>r.rest&&r.speed===0);
   assert.deepEqual(stopped.map(r=>r.site),['入口土坪','電塔底','竹林坡底','入口土坪','電塔底','竹林坡底']);
   assert.deepEqual(stopped.map(r=>r.pose),['visor','recline','gloves','gloves','visor','recline']);
@@ -387,6 +387,37 @@ source.push(`
  assert.ok(impactTest(5,.32)[0]>impactTest(5)[0]);
  trailTraffic.clear();
  console.log('Passed traffic movement, junctions, parking loop and cleanup on all routes')
+ // 從土坪回程開始追蹤同一輛車，完整跑過迴轉、入位、喝水和併回林道。
+ {
+  plan=trails[0];setup(0,launchS);trailTraffic.startRide();
+  const t=trailTraffic,parked=t.riders.filter(o=>o.rest),r=t.riders[2],rig=t.pool[r.i];
+  const bays=new Set(parked.map(o=>o.stop));
+  let arrived=false,sipped=false,left=false,wrapped=false,walked=false;
+  for(let i=0;i<2000;i++){
+   const {x,z,point,d}=r;
+   t.move(.1);t.update();
+   if(i<450){
+    assert.ok(hypot(x-r.x,z-r.z)<.43,'parking movement');
+    assert.ok(abs(delta(r.point.heading-point.heading))<.2,'parking yaw');
+    if(r.d<d)wrapped=true
+   }
+   if(r.rig)assert.equal(r.rig,rig);
+   const taken=t.riders.filter(o=>o.stop).map(o=>o.stop);
+   assert.equal(new Set(taken).size,taken.length);
+   assert.ok(taken.every(s=>bays.has(s)));
+   if(r.rest){
+    assert.equal(r.speed,0);assert.ok(r.stay>=60&&r.stay<=120);
+    arrived=true;
+    if(r.offBike>.1&&r.offBike<.9)walked=true;
+    if(r.drink>.95&&r.offBike===1)sipped=true
+   }
+   if(arrived&&r.arc?.leaving)left=true
+  }
+  assert.ok(wrapped&&arrived&&walked&&sipped&&left&&r.breaks>=1);
+  assert.ok(parked.length===6&&parked.every(o=>o.breaks>=1));
+  t.clear();
+  console.log('Passed continuous parking turns, exclusive rest bays, hydration and rejoining')
+ }
  // 鳴笛後前車停讓，遠車保持行進。超過並留出距離後起步。
  plan=trails[0];check=0;setup(0,launchS);trailTraffic.startRide();
  const t=trailTraffic,lead=t.riders[0];

@@ -250,18 +250,20 @@ function updateMarks(){
  lastTrace={x,z,left,right}
 }
 function forecastFrame(h){
- updateBeam();updateMarks();
+ updateBeam();updateMarks();rainFrame(h,p.x,p.height,p.z,p.vx,p.vz)
+}
+function rainFrame(h,eyeX,eyeY,eyeZ,vx,vz){
  streams.visible=wx.rain>.005;if(!streams.visible)return;
  let a=streams.geometry.attributes.position,count=floor(rainCount*wx.rain);
  streams.geometry.setDrawRange(0,count*2);
  streams.material.opacity=(wx.night?.27:.32)+wx.rain*.06;
  streams.material.color.set(wx.night?0x94b2cb:0xe6f3ff);
  for(let i=0;i<count;i++){
-  let s=streaks[i];s[0]+=h*2.3-p.vx*h;s[1]-=s[3]*h;s[2]+=h*.89-p.vz*h;
+  let s=streaks[i];s[0]+=h*2.3-vx*h;s[1]-=s[3]*h;s[2]+=h*.89-vz*h;
   if(s[1]<0)s[1]+=16;
   if(abs(s[0])>13.5)s[0]-=Math.sign(s[0])*27;
   if(abs(s[2])>13.5)s[2]-=Math.sign(s[2])*27;
-  let x=s[0]+p.x,y=s[1]+p.height-4.1,z=s[2]+p.z;
+  let x=s[0]+eyeX,y=s[1]+eyeY-4.1,z=s[2]+eyeZ;
   a.setXYZ(i*2,x,y,z);a.setXYZ(i*2+1,x-.043,y+.012*s[3],z-.017)
  }
  a.needsUpdate=true

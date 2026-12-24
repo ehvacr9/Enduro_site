@@ -2,9 +2,9 @@
 const trailTraffic=(()=>{
  const colors=[[0xe94720,0x243340],[0x368bd7,0xe5e4cf],[0xffb71e,0x2a444d],
   [0xe3dfd1,0x982f21],[0x57b354,0x303b45],[0x193d79,0xf68b38],[0x7157ae,0xf1cd72],[0x11b4ac,0xeeeeee]];
- const riders=[],pool=[],airPool=[],visible=[],fleet=[2,1,0,11,6,4];
+ const riders=[],pool=[],fleet=[2,1,0,11,6,4];
  let clock=0,lotTurn,exitMetres;
- // 同一位騎士在換到另一具顯示模型後仍保留姓名、身形和說話風格。
+ // 車友身形和說話風格在整趟騎乘中保持一致。
  const people=[
   ['小敏','女',.91,1.01],['阿哲','男',1.18,1.05],['可欣','女',1.08,.96],['阿豪','男',.91,1.08],
   ['大樹','男',1.22,1.03],['嘉玲','女',.98,1.05],['老杜','男',1.07,.97],['小葵','女',.86,.92],
@@ -70,25 +70,42 @@ const trailTraffic=(()=>{
   for(const rig of rigs){if(rig.owner)rig.owner.rig=null;rig.owner=null;rig.root.visible=false}
  }
  function clear(){
-  releaseRigs(pool);releaseRigs(airPool);riders.length=0;
+  releaseRigs(pool);riders.length=0;
   speech=null;nextTalk=collisionTime=0
  }
- function routePoint(route,d){
+ // 停車場出入口共用弧長，切換車轍時保留剩餘行程。預看點越過出口也會落在下一段路。
+ function rawPoint(route,d){
   if(d>=route.len){
-   const u=clamp((d-route.len)/lotTurn.getLength()),v=lotTurn.getPointAt(u),f=lotTurn.getTangentAt(u);
-   return {x:v.x,z:v.z,y:getHeight(v.x,v.z),fx:f.x,fz:f.z,heading:atan2(f.x,-f.z),s:start}
+   const length=lotTurn.getLength(),s=d-route.len;
+   if(s>=length)d=exitMetres+s-length;
+   else{
+    const u=s/length,v=lotTurn.getPointAt(u),f=lotTurn.getTangentAt(u);
+    return {x:v.x,z:v.z,y:getHeight(v.x,v.z),fx:f.x,fz:f.z,heading:atan2(f.x,-f.z),s:start}
+   }
   }
   for(const t of route.stages)if(d<t.end)return directedAt(t.a+(d-t.begin)*t.dir,t.dir);
   return at(finish)
  }
+ function routePoint(route,d){
+  const q=rawPoint(route,d);
+  // 前後輪跨接縫時以軸距取車身方向，消除分段切線造成的橫向跳動。
+  if(d>route.len-9||abs(d-exitMetres)<6){
+   const sample=t=>rawPoint(route,d>route.len-9||d<exitMetres||t>=exitMetres?t:route.len+lotTurn.getLength()+t-exitMetres);
+   const a=sample(d-.71),b=sample(d+.71);
+   const heading=atan2(b.x-a.x,a.z-b.z);
+   const weight=d>route.len-9?smooth(route.len-9,route.len-6,d):1-smooth(3,6,abs(d-exitMetres));
+   q.heading+=weight*delta(heading-q.heading);q.fx=sin(q.heading);q.fz=-cos(q.heading)
+  }
+  return q
+ }
  function preparePool(){
-  if(!pool.length){
-   for(const [paint,suit] of colors)pool.push(makeTrailRider(paint,suit));
-   // 回程繞過停車列，沿土坪另一側掉頭，重新接入出發車轍。
+  if(!lotTurn){
    const end=at(finish),out=at(start+8);
-   lotTurn=new T.CatmullRomCurve3([[end.x,end.z],[-1.9,12.2],[-3.05,9],[-2.73,5.7],[-1.4,1.4],
-    [.44,-1.25],[1.83,-.34],[1.35,2.33],[out.x,out.z]].map(([x,z])=>V(x,0,z)),false);
-   exitMetres=launchS-tracks[31].from+start+8
+   lotTurn=new T.CatmullRomCurve3([[end.x,end.z],[end.x+end.fx*1.25,end.z+end.fz*1.25],
+    [-2.55,10.3],[-3.28,6.4],[-2.48,2.21],[-1.14,-.61],[.66,-1.55],[2.31,-.46],[2.21,1.62],
+    [out.x-out.fx*2,out.z-out.fz*2],[out.x,out.z]].map(([x,z])=>V(x,0,z)),false);
+   exitMetres=launchS-tracks[31].from+out.s-marks[0];
+   lotTurn.updateArcLengths()
   }
  }
  function startRide(){
@@ -162,10 +179,131 @@ const trailTraffic=(()=>{
       seatHeight:seat,seatYaw,palmHeight,feet,seatU:u,seatV:v,pose,restTime:0,look:0,greetAt:-Infinity}
     }
    }
-   if(best)grid.push(Object.assign(rider(grid.length,course,best.d,0,best.side),best))
+   if(best)grid.push(Object.assign(rider(grid.length,course,best.d,0,best.side),best,{stop:best}))
+  }
+ }
+ // 只有位在本車前進方向的空地可停靠。以實際行進秒數累計，等待和禮讓不算。
+ function planBreaks(grid){
+  const slots=grid.filter(r=>r.rest).map((r,i)=>{
+   const slot={...r.stop,x:r.x,z:r.z};
+   r.stop=slot;r.offBike=1;r.restAge=0;r.drink=0;
+   r.stay=18+17*i+(i%2)*11;
+   return slot
+  });
+  const plans=new Map();
+  for(const r of grid){
+   if(!plans.has(r.course)){
+    const list=[];
+    for(const stop of slots){
+     const s=stop.point.s;
+     const leg=r.course.stages.find(t=>t.dir===1&&s>=t.a&&s<=t.b);
+     if(leg)list.push({stop,at:leg.begin+s-leg.a})
+    }
+    plans.set(r.course,list)
+   }
+   r.places=plans.get(r.course);
+   r.budget=480+(r.i*73)%301;
+   // 開局時車隊已分布在全線，回程車也可能已完成一段長騎。
+   r.effort=r.rest?0:r.budget*clamp(r.d/r.course.len+(r.i%5-2)*.08);
+   r.breaks=0
+  }
+ }
+ function gapFree(r,x,z,margin){
+  return hypot(p.x-x,p.z-z)>margin&&!riders.some(o=>o!==r&&hypot(o.x-x,o.z-z)<margin)
+ }
+ function parkingArc(r,stop,d,leaving){
+  const end=leaving?routePoint(r.course,d):stop.point;
+  const x=leaving?end.x:stop.x,z=leaving?end.z:stop.z;
+  const f=r.point.heading+r.bearing,k=clamp(hypot(x-r.x,z-r.z)*.33,1.1,3.7);
+  const curve=new T.CubicBezierCurve3(V(r.x,0,r.z),V(r.x+k*sin(f),0,r.z-k*cos(f)),
+   V(x-k*end.fx,0,z-k*end.fz),V(x,0,z));
+  curve.arcLengthDivisions=40;
+  const length=curve.getLength();
+  // 進出路徑也要容得下車寬，不從樹後或另一個座位切過來。
+  for(let i=1;i<12;i++){
+   const v=curve.getPointAt(i/12),t=curve.getTangentAt(i/12);
+   const q={x:v.x,z:v.z,fx:t.x,fz:t.z};
+   if(!openShoulder(r,q,0,true)||r.places.some(({stop:o})=>o!==stop&&
+    (hypot(o.x-v.x,o.z-v.z)<1.25||hypot(o.seatU-v.x,o.seatV-v.z)<1.15)))return null
+  }
+  return {leaving,curve,length,progress:0,from:r.d,to:d}
+ }
+ function seekBreak(r,h){
+  if(r.speed>.6)r.effort+=h*(1+.7*abs(r.slope)+.27*r.rough+.46*r.obstacle);
+  if(r.effort<r.budget||r.hit||r.yielding||r.hold||r.speed<.6||r.d>=r.course.len)return;
+  for(const {stop,at} of r.places){
+   const gap=at-r.d;
+   if(gap<4.4||gap>8.4||riders.some(o=>o.stop===stop)||!gapFree(r,stop.x,stop.z,2.45))continue;
+   if(r.retry>clock)return;
+   r.retry=clock+.27;
+   const arc=parkingArc(r,stop,at,false);
+   if(!arc)continue;
+   r.stop=stop;r.site=stop.site;r.arc=arc;r.side=r.shove=r.bearing=r.lateralSpeed=0;
+   return
+  }
+ }
+ function rollToBay(r,h){
+  const a=r.arc,left=a.length-a.progress;
+  const next=a.curve.getPointAt(min(1,(a.progress+1.22)/a.length));
+  const clear=gapFree(r,next.x,next.z,1.17);
+  const target=clear?(a.leaving?2.1:min(2.25,sqrt(3.5*left))):0;
+  const change=clamp(target-r.speed,-3.4*h,1.35*h);
+  r.speed=max(0,r.speed+change);
+  const travel=min(left,r.speed*h);
+  a.progress+=travel;
+  const t=clamp(a.progress/a.length),v=a.curve.getPointAt(t),u=a.curve.getTangentAt(t);
+  const heading=atan2(u.x,-u.z),turn=delta(heading-r.point.heading);
+  r.d=mix(a.from,a.to,t);r.x=v.x;r.z=v.z;
+  r.point={...routePoint(r.course,r.d),x:v.x,z:v.z,fx:u.x,fz:u.z,heading};
+  r.wheel=(r.wheel+travel/.34)%TAU;
+  r.load=change>0?.31:.05;r.brake=change<0||!clear;
+  r.yaw=approach(r.yaw,clamp(turn*1.4/max(.01,travel),-.68,.68),6,h);
+  r.lean=approach(r.lean,r.yaw*.16*smooth(.22,1.5,r.speed),6,h);
+  r.foot=approach(r.foot,r.speed<1.15?-1:0,7,h);
+  r.stand=approach(r.stand,0,7,h);r.nod=approach(r.nod,r.brake?.21:0,6,h);
+  r.weight=approach(r.weight,0,5,h);r.bump=r.obstacle=r.slope=r.rough=0;
+  motor(r,h);
+  if(left-travel>1e-5)return;
+  r.arc=null;
+  if(a.leaving){
+   r.stop=null;r.site=null;r.effort=0;r.breaks++;r.retry=0;
+   r.point=routePoint(r.course,r.d)
+  }else{
+   Object.assign(r,r.stop,{d:a.to,lean:r.lean,yaw:r.yaw,restAge:0,restTime:clock,offBike:0,drink:0,throttle:0,
+    stay:60+(r.i*29+r.breaks*17)%61,gear:1,rpm:r.bike.idle,pedal:0,nod:0,foot:-1})
+  }
+ }
+ function takeBreak(r,h){
+  r.restTime=clock;
+  r.restAge+=h;
+  r.lean=-.15*smooth(0,.32,r.offBike);r.yaw=.7*smooth(0,.34,r.offBike);
+  const x=p.x-r.seatU,z=p.z-r.seatV,focus=1-smooth(4,11,hypot(x,z));
+  const turn=focus?clamp(delta(atan2(-x,z)-r.seatYaw),-.95,.95):0;
+  r.look=approach(r.look,focus*turn,3.2,h);
+  const sip=(r.restAge+r.i%3*1.1)%34;
+  r.drink=smooth(6,7.2,sip)*(1-smooth(9.4,10.6,sip))*smooth(2,2.5,clock-r.greetAt)*(1-smooth(r.stay-1.5,r.stay,r.restAge));
+  if(r.restAge<r.stay){
+   r.offBike=min(1,r.offBike+h/4.6);return
+  }
+  r.drink=0;
+  if(r.offBike>0){r.offBike=max(0,r.offBike-h/4.6);return}
+  // 起身收腳架，觀察來車。車道未清空就繼續等待，不把車放到玩家前面。
+  if(r.retry>clock)return;
+  r.retry=clock+.45;
+  for(const span of [6.8,5.2,8.5,4.3]){
+   const q=routePoint(r.course,r.d+span);
+   if(!gapFree(r,q.x,q.z,3.4))continue;
+   const arc=parkingArc(r,r.stop,r.d+span,true);
+   if(!arc)continue;
+   const mid=arc.curve.getPointAt(.55);
+   if(!gapFree(r,mid.x,mid.z,2.45))continue;
+   if(riders.some(o=>o!==r&&!o.rest&&o.course===r.course&&o.d<r.d+span&&o.d>r.d-3-o.speed*2.4))return;
+   r.arc=arc;r.rest=false;r.foot=-1;r.side=0;r.lean=0;r.restAge=0;r.brake=true;
+   return
   }
  }
  function lineup(path){
+  preparePool();
   if(path.lesson)return [];
   const route=path.free?trails[0]:path,grid=[];
   function add(...args){grid.push(rider(grid.length,...args))}
@@ -176,7 +314,7 @@ const trailTraffic=(()=>{
    const course=trails[index],t=course.stages.find(t=>roadID(t.a)===id);
    if(t)add(course,mix(t.begin,t.end,.36))
   }
-  addRestStops(grid);
+  addRestStops(grid);planBreaks(grid);
   return grid
  }
  function driver(){
@@ -203,7 +341,7 @@ const trailTraffic=(()=>{
   const q=r.point,course=r.course,lot=r.d>=course.len;
   const span=clamp(2.3+r.speed*.77,3,8);
   const look=routePoint(course,r.d+span),near=routePoint(course,r.d+1.65);
-  const turn=delta(look.heading-q.heading)*smooth(0,1.5,r.d);
+  const turn=delta((lot?near:look).heading-q.heading)*smooth(0,1.5,r.d);
   const slope=lot?0:.58*(near.y-q.y)/1.65+.42*(look.y-q.y)/span;
   const sector=sectionAt(q.s),apron=lot||r.d<exitMetres||r.d>course.len-6;
   let obstacle=0,bump=0,avoid=0;
@@ -239,6 +377,7 @@ const trailTraffic=(()=>{
   for(const r of riders){
    const x=r.x-p.x,z=r.z-p.z,gap=x*fx+z*fz;
    if(gap<-.5||gap>27||abs(r.point.y-p.height)>6)continue;
+   if(r.arc)continue;
    if(r.rest){
     if(x*x+z*z<144){
      if(clock-r.greetAt>3)r.greetAt=clock;
@@ -339,7 +478,7 @@ const trailTraffic=(()=>{
   const metreWidth=lot?2:width(q.s);
   let desired=target,side=apron?0:avoid+.15*sin(r.d*.22+r.i);
   const dx=p.x-r.x,dz=p.z-r.z,ahead=dx*q.fx+dz*q.fz,lateral=-dx*q.fz+dz*q.fx;
-  const room=min(1.28,max(0,metreWidth-.58));
+  const room=lot?.68:min(1.28,max(0,metreWidth-.58));
   if(!r.pilot&&abs(lateral)<1.9&&ahead>-11&&ahead<10){
    // 窄轍跟車，寬處讓出行車線。有側向空間才繞過等候的玩家。
    if(room>.63)side=(lateral+r.side>.16?-1:1)*room;
@@ -368,6 +507,7 @@ const trailTraffic=(()=>{
   if(r.yielding)({desired,side}=pullOver(r,h,q,metreWidth,obstacle,desired,side));
   if(!r.yielding)side=clamp(side,-room-.2,room+.2);
   if(!lot&&r.d>course.len-10)desired=min(desired,1.96);
+  if(lot)desired=min(desired,2.18-.87*smooth(.28,.97,abs(turn)));
   r.hit=max(0,r.hit-h);
   if(r.hit>.24)desired=0;
   // 進彎先收油，出彎再加速。跟車和坡度影響油門，煞車時上身往前。
@@ -397,7 +537,7 @@ const trailTraffic=(()=>{
   r.d+=travel;
   if(r.pilot&&!plan.free)r.d=min(course.len,r.d);
   if(!lot&&r.d>=course.len)r.hold=1.2+.21*(r.i%4);
-  if(r.d>=course.len+lotTurn.getLength())r.d=exitMetres+r.d-course.len-lotTurn.getLength();
+  if(lot&&r.d>=course.len+lotTurn.getLength())r.d=exitMetres+(r.d-course.len-lotTurn.getLength());
   r.point=routePoint(course,r.d);
   r.shove*=exp(-h*2.7);
   const offsetM=r.side+r.shove;
@@ -436,8 +576,9 @@ const trailTraffic=(()=>{
     overlap=depth;nx=dist>.001?dx/dist:-fx;nz=dist>.001?dz/dist:-fz
    }
    if(r.rest){
-    const h=clamp((r.seatU-p.x)*fx+(r.seatV-p.z)*fz,-model.l,model.l);
-    const x=p.x+fx*h-r.seatU,z=p.z+fz*h-r.seatV,d=hypot(x,z);
+    const step=smooth(.16,.76,r.offBike),u=mix(r.x,r.seatU,step),v=mix(r.z,r.seatV,step);
+    const along=clamp((u-p.x)*fx+(v-p.z)*fz,-model.l,model.l);
+    const x=p.x+fx*along-u,z=p.z+fz*along-v,d=hypot(x,z);
     if(.79-d>overlap){
      overlap=.79-d;nx=d>.001?x/d:-fx;nz=d>.001?z/d:-fz
     }
@@ -446,7 +587,7 @@ const trailTraffic=(()=>{
    const normal=nx*fx+nz*fz,other=nx*q.fx+nz*q.fz,lateral=-nx*q.fz+nz*q.fx;
    const impact=max(0,r.speed*other-p.vx*nx-p.vz*nz);
    // 推開交疊部分，側擦保留切向速度，迎面或追撞則卸掉較多動能。
-   const shove=r.rest?0:min(max(0,.55-abs(r.shove)),overlap*.46*abs(lateral));
+   const shove=r.rest||r.arc?0:min(max(0,.55-abs(r.shove)),overlap*.46*abs(lateral));
    r.shove-=Math.sign(lateral)*shove;r.x+=q.fz*Math.sign(lateral)*shove;r.z-=q.fx*Math.sign(lateral)*shove;
    p.x+=nx*(overlap-shove*abs(lateral)+.002);p.z+=nz*(overlap-shove*abs(lateral)+.002);
    if(normal<0)p.v=max(0,p.v+impact*normal*.89);
@@ -462,7 +603,7 @@ const trailTraffic=(()=>{
  }
  // 先用包圍盒篩選，再用前輪、車身、後輪三個接觸區求法向衝量。
  function separate(a,b){
-  if(a.rest&&b.rest||abs(a.x-b.x)>2.35||abs(a.z-b.z)>2.35||abs(a.point.y-b.point.y)>1.8)return;
+  if((a.rest||a.arc)&&(b.rest||b.arc)||abs(a.x-b.x)>2.35||abs(a.z-b.z)>2.35||abs(a.point.y-b.point.y)>1.8)return;
   const A=a.point,B=b.point;
   let nx=0,nz=0,depth=0;
   for(let i=-1;i<=1;i++)for(let j=-1;j<=1;j++){
@@ -474,7 +615,7 @@ const trailTraffic=(()=>{
    depth=reach-d;nx=d>.0001?x/d:-A.fz;nz=d>.0001?z/d:A.fx
   }
   if(depth<=0)return;
-  const ma=a.rest?0:1/(a.bike.stat[2]+75*a.person[2]),mb=b.rest?0:1/(b.bike.stat[2]+75*b.person[2]);
+  const ma=a.rest||a.arc?0:1/(a.bike.stat[2]+75*a.person[2]),mb=b.rest||b.arc?0:1/(b.bike.stat[2]+75*b.person[2]);
   const va=(A.fx*a.speed-A.fz*a.lateralSpeed)*nx+(A.fz*a.speed+A.fx*a.lateralSpeed)*nz;
   const vb=(B.fx*b.speed-B.fz*b.lateralSpeed)*nx+(B.fz*b.speed+B.fx*b.lateralSpeed)*nz;
   const closing=max(0,vb-va);
@@ -502,50 +643,29 @@ const trailTraffic=(()=>{
   if(!riders.length)return;
   clock+=h;
   for(const r of riders){
-   if(r.rest){
-    r.restTime=clock;
-    const x=p.x-r.seatU,z=p.z-r.seatV;
-    const focus=1-smooth(4,11,hypot(x,z));
-    const turn=focus?clamp(delta(atan2(-x,z)-r.seatYaw),-.95,.95):0;
-    r.look=approach(r.look,focus*turn,3.2,h);
-    continue
-   }
+   if(r.rest){takeBreak(r,h);continue}
    r.lag+=h;
    if(h&&!r.yielding&&r.lag<(r.rig?1/60:.085))continue;
-   advance(r,r.lag);r.lag=0
+   if(!r.arc)seekBreak(r,r.lag);
+   if(r.arc)rollToBay(r,r.lag);else advance(r,r.lag);
+   r.lag=0
   }
   collisionTime+=h;
   if(collisionTime>=1/60){collisionTime=0;resolveRiders();encounters()}
  }
- // 優先配置最近的車輛。碰撞與音源只對應實際顯示的車。
+ // 騎乘、休息與飛行固定使用同一位車友的模型，不因距離排序把另一輛車換到眼前。
  function update(eye=p,actors=riders){
   const flying=eye!==p;
-  if(flying){
-   preparePool();releaseRigs(pool);releaseRigs(airPool);
-   actors.forEach((r,i)=>{
-    const color=i%colors.length;
-    const rig=airPool[i]??=makeTrailRider(...colors[color]);
-    rig.owner=r;r.rig=rig;rig.root.visible=true;rig.pose(r,1)
-   });
-   return
-  }
-  if(airPool[0]?.owner)releaseRigs(airPool);
-  visible.length=0;
-  for(const r of actors){
-   r.range=(r.x-eye.x)**2+(r.z-eye.z)**2;
-   if(r.range<78**2)visible.push(r)
-  }
-  visible.sort((a,b)=>a.range-b.range);
-  if(visible.length>pool.length)visible.length=pool.length;
-  for(const rig of pool)if(rig.owner&&!visible.includes(rig.owner)){
-   rig.root.visible=false;rig.owner.rig=null;rig.owner=null
-  }
-  for(const r of visible){
-   if(!r.rig){
-    r.rig=pool.find(o=>!o.owner);r.rig.owner=r
+  for(let i=0;i<max(actors.length,pool.length);i++){
+   const r=actors[i],rig=pool[i]??=makeTrailRider(...colors[i%colors.length]);
+   if(r)r.range=(r.x-eye.x)**2+(r.z-eye.z)**2;
+   if(rig.owner&&rig.owner!==r)rig.owner.rig=null;
+   if(!r||!flying&&r.range>=78**2){
+    if(r)r.rig=null;
+    rig.owner=null;rig.root.visible=false;continue
    }
-   r.rig.root.visible=true;
-   r.rig.pose(r,1-smooth(57,78,sqrt(r.range)))
+   rig.owner=r;r.rig=rig;rig.root.visible=true;
+   rig.pose(r,flying?1:1-smooth(57,78,sqrt(r.range)))
   }
  }
  return {startRide,clear,move,update,contact,separate,talkHUD,get speech(){return speech},advance,driver,driverAt,lineup,pool,riders,yieldToHorn,routePoint,readLine,motor}

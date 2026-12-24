@@ -30,7 +30,7 @@ async function compareMeshes(){
  const yard=chunks.filter(o=>o.name==='Yard roof'||o.name==='Yard skyline');
  if(yard.length!==9||yard.some(o=>{
   const {x,z}=o.geometry.boundingSphere.center;
-  return !o.parent.userData.air.includes(o)||!insideYard(x,z)||!o.geometry.attributes.position.array.every(Number.isFinite)
+  return !o.parent.visible||!o.visible||!insideYard(x,z)||!o.geometry.attributes.position.array.every(Number.isFinite)
  }))throw Error('Yard placement');
  const groundTiles=chunks.filter(o=>o.material===trailMat);
  if(groundTiles.length!==tileCount||builtRegions!==regionCount)throw Error('Missing scenery');

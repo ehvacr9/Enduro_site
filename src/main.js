@@ -203,7 +203,7 @@ window.addEventListener('keydown',e=>{
  if(mode==='countdown'&&plan.lesson&&k==='Space'){
   e.preventDefault();if(!e.repeat)recordSteering(e,true);return
  }
- if(mode==='ride'&&plan.lesson&&['KeyU','KeyF','KeyJ'].includes(k))return;
+ if(mode==='ride'&&plan.lesson&&['KeyU','KeyJ'].includes(k))return;
  if(mode==='fly'||mode==='plan'){surveyKey(e);return}
  if(mode==='atlas'){
   if(e.metaKey||e.ctrlKey||e.altKey||k==='Tab'||k==='Enter'||(k==='Space'&&e.target.tagName==='BUTTON'))return;
