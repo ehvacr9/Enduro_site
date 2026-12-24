@@ -11,8 +11,8 @@ function setRideViewport(riding,scale=rideScale){
 }
 let fpsStart=0,fpsFrames=0,slowWindows=0,fastWindows=0;
 function tuneFrameRate(fps){
- slowWindows=fps<45?slowWindows+1:0;
- fastWindows=fps>55?fastWindows+1:0;
+ slowWindows=fps<54?slowWindows+1:0;
+ fastWindows=fps>58?fastWindows+1:0;
  if(slowWindows<2&&fastWindows<10)return;
  const scale=clamp(rideScale+(slowWindows>=2?-.08:.04),quality.minScale,quality.scale);
  slowWindows=fastWindows=0;

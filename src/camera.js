@@ -194,10 +194,10 @@ function reflectBars(now){
  c.rotateZ(p.lean*.28);
  const prev=renderer.getRenderTarget(),stamp=renderer.shadowMap.autoUpdate,old=sky.position.clone(),vis=model.root.visible;
  try{
-  model.root.visible=false;sky.position.copy(c.position);renderer.shadowMap.autoUpdate=false;
-  renderer.setRenderTarget(rearBuffer);renderer.render(world,c)
+  model.root.visible=false;sky.position.copy(c.position);sky.updateMatrixWorld();renderer.shadowMap.autoUpdate=false;
+  renderer.setRenderTarget(rearBuffer);drawMirror(c)
  }finally{
-  renderer.setRenderTarget(prev);model.root.visible=vis;renderer.shadowMap.autoUpdate=stamp;sky.position.copy(old)
+  renderer.setRenderTarget(prev);model.root.visible=vis;renderer.shadowMap.autoUpdate=stamp;sky.position.copy(old);sky.updateMatrixWorld()
  }
  if(mirrorOwner!==d){setGlass(d,true);mirrorOwner=d}
  mirrorStamp=now

@@ -14,7 +14,8 @@ function hud(t){
  hudTimer-=t;if(hudTimer>0)return;hudTimer=.054;
  const driving=!!p.pilot;
  if($('pilot').getAttribute('aria-pressed')!==String(driving))$('pilot').setAttribute('aria-pressed',String(driving));
- $('pilot').title=driving?'關閉自動駕駛 (U)':'自動駕駛 (U) · 本輪不列入排名';
+ const pilotTitle=driving?'關閉自動駕駛 (U)':'自動駕駛 (U) · 本輪不列入排名';
+ if($('pilot').title!==pilotTitle)$('pilot').title=pilotTitle;
  hudText('eligibility',plan.free||record.assisted||record.offline?'不計排名':'');
  const sector=p.surface===0?sectionAt(p.s):null;
  let s=segment(p.s),slope=round(Math.tan(p.roadPitch)*100),speed=reading.km;
@@ -123,6 +124,7 @@ function begin(){
    // Warm the actual start view (including shadow shaders) before accepting input.
    $('menu').hidden=$('back').hidden=true;
    resize();view(.01);forecastFrame(0);applyCoat(model,record.coat);
+   world.updateMatrixWorld(true);
    await paintLoading(95,'準備光影材質');
    // 螢幕與離屏貼圖使用不同輸出色彩空間。先提交兩組編譯工作，再一起等待。
    if(!lensBuffer)prepareLens();
@@ -316,6 +318,18 @@ function advanceRide(h,time){
  }
  trailTraffic.update();animateSpray(h)
 }
+// 共用同一幀的動態物件位置。地形、路牌和停車場等固定物件在載入時已定位。
+function updateRideMatrices(){
+ for(const root of world.children)if(root.visible&&root.matrixAutoUpdate)root.updateMatrixWorld()
+}
+function drawRideFrame(h,time){
+ const auto=world.matrixWorldAutoUpdate;
+ world.matrixWorldAutoUpdate=false;
+ try{
+  updateRideMatrices();
+  reflectTrail(time);reflectBars(time);renderRide(h,waterStamp===time||mirrorStamp===time)
+ }finally{world.matrixWorldAutoUpdate=auto}
+}
 function tick(time){
  if(rideTimer!==null){requestAnimationFrame(tick);return}
  if(!$('countdown').hidden&&mode!=='countdown'&&(mode!=='ride'||time>=nextBeat))$('countdown').hidden=true;
@@ -337,7 +351,7 @@ function tick(time){
   if(mode!=='ride'){requestAnimationFrame(tick);return}
   view(h,rideSample(accum/step));forecastFrame(h);
   const motor=rideMotorFrame();
-  plume.ride(h,motor);showBoundary();soundTick(motor);hud(h);applyCoat(model,record.coat);reflectTrail(time);reflectBars(time);renderRide(h)
+  plume.ride(h,motor);showBoundary();soundTick(motor);hud(h);applyCoat(model,record.coat);drawRideFrame(h,time)
  }
  requestAnimationFrame(tick)
 }

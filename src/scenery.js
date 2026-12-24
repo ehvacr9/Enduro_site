@@ -450,12 +450,12 @@ function reflectTrail(now,preload=false,viewCamera=camera){
  const auto=renderer.shadowMap.autoUpdate,target=renderer.getRenderTarget(),visible=liquid.visible;
  skyHome.copy(sky.position);
  try{
-  liquid.visible=false;sky.position.copy(eye);renderer.shadowMap.autoUpdate=false;
-  renderer.setRenderTarget(reflection);renderer.render(world,mirror);
+  liquid.visible=false;sky.position.copy(eye);sky.updateMatrixWorld();renderer.shadowMap.autoUpdate=false;
+  renderer.setRenderTarget(reflection);drawMirror(mirror);
   reflectedPool=body;waterStamp=now
  }finally{
   renderer.setRenderTarget(target);renderer.shadowMap.autoUpdate=auto;
-  sky.position.copy(skyHome);liquid.visible=visible
+  sky.position.copy(skyHome);sky.updateMatrixWorld();liquid.visible=visible
  }
 }
 // 每輪保留最近約半秒的入水點，與反射共用水面材質。
@@ -746,7 +746,7 @@ function forest(A,B){
  let trees=forest.finish(canopyMaterial);if(trees)trees.castShadow=true;softMesh(small)
 }
 function furniture(){
- let posts=group(world),wire=new Batch();
+ let posts=group(world),wire=new Batch();posts.matrixAutoUpdate=false;
  function orient(s,d){
   let p=at(s),g=group(posts,...xyz(s,d));g.rotation.y=-p.heading;sections.push(g);return g
  }
@@ -838,8 +838,9 @@ async function prepare(){
  if(worldReady)return;
  await paintLoading(4,"建立山稜與溪谷");seed=695;await prepareField();buildTimber();sky=skyWorld();
  trailMat=new T.MeshLambertMaterial({map:groundMap(),vertexColors:true,side:T.DoubleSide});
- liquid=waterMat();
+ liquid=waterMat();liquid.forceSinglePass=true;
  trackMat=new T.MeshBasicMaterial({map:rutTexture(),side:T.DoubleSide,transparent:true,depthWrite:false,polygonOffset:true,polygonOffsetFactor:-1,polygonOffsetUnits:-1});
+ trackMat.forceSinglePass=true;
  await paintLoading(18,"建立全圖地表與林木");
  await buildAllRegions();
  await paintLoading(83,"架設電塔與路標");furniture();junctions();timberArt();fieldDetails();outerRoad();
@@ -850,6 +851,7 @@ async function prepare(){
   tile.updateMatrix();tile.matrixAutoUpdate=false
  }
  indexScenery();
+ await paintLoading(87,'建立乾濕車轍對照');prepareGrooves();
  await prepareFlight();
  worldReady=true
 }
@@ -889,19 +891,35 @@ function indexScenery(){
   if(m.material===brushMaterial||m.userData.bed||m.material===trackMat)m.layers.set(1)
  }
 }
+// 384 像素的後視鏡和水面共用遠景清單。只略過整塊都在遠處的林木與地面。
+const outsideMirrors=[];
+function drawMirror(eye){
+ if(mode!=='ride')return renderer.render(world,eye);
+ try{
+  for(const m of outsideMirrors)m.visible=false;
+  renderer.render(world,eye)
+ }finally{
+  for(const m of outsideMirrors)m.visible=true
+ }
+}
 function cull(){
  followSun();sky.position.copy(camera.position);
  if(mode==='ride'&&lastCull.distanceToSquared(camera.position)<.09)return;
  lastCull.copy(camera.position);
+ // 以晴天 99 公尺處的霧量為準。雨夜縮短遠景，近景與地面精度不變。
+ const reach=min(99,1.66/world.fog.density),mirrorRange=max(42,reach*.65);
+ outsideMirrors.length=0;
  for(const {node,x,z,r} of cells.values()){
-  node.visible=(x-lastCull.x)**2+(z-lastCull.z)**2<(99+r)**2;
+  node.visible=(x-lastCull.x)**2+(z-lastCull.z)**2<(reach+r)**2;
   if(!node.visible)continue;
   for(const m of node.children){
    const q=m.geometry.boundingSphere;
-   const range=m.material===brushMaterial?quality.brush:m.userData.bed?quality.details:99;
+   const range=m.material===brushMaterial?quality.brush:m.userData.bed?quality.details:reach;
    const distance=q.center.distanceToSquared(camera.position);
    m.visible=distance<(q.radius+range)**2;
-   if(m.visible&&m.userData.fullIndex){
+   if(!m.visible)continue;
+   if((m.material===canopyMaterial||m.material===trailMat)&&distance>(q.radius+mirrorRange)**2)outsideMirrors.push(m);
+   if(m.userData.fullIndex){
     const next=distance>(q.radius+56)**2?farIndex:distance>(q.radius+quality.terrain)**2?distantIndex:m.userData.fullIndex;
     if(m.geometry.index!==next)m.geometry.setIndex(next)
    }

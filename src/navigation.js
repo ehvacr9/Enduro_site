@@ -160,6 +160,7 @@ function createGuide(){
  let surface=texture(c),plane=new T.PlaneGeometry(1.32,1.69);
  for(let i=0;i<19;i++){
   let mat=new T.MeshBasicMaterial({map:surface,transparent:true,depthWrite:false,polygonOffset:true,polygonOffsetFactor:-2,polygonOffsetUnits:-3,side:T.DoubleSide});
+  mat.forceSinglePass=true;
   let o=mesh(guideGroup,plane,mat);ribbonMats.push(o);o.rotation.order='YXZ';o.renderOrder=3
  }
  let tag=canvas(256,192),mt=new T.SpriteMaterial({map:texture(tag),transparent:true,depthTest:true,depthWrite:false});

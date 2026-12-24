@@ -39,14 +39,27 @@ function fair(p,c,pts,w,center=0,bevel=.012){
 // 把沒有相對運動的幾何合併，保留輪組和懸吊的獨立節點
 const solid=new T.MeshPhongMaterial({vertexColors:true,flatShading:true,specular:0x202020,shininess:38});
 function bake(parent){
- let xyz=[],color=[],remove=[];
- for(let o of parent.children)if(o.isMesh&&!o.material.map&&o.material.type==='MeshPhongMaterial'&&!o.material.vertexColors&&!o.material.transparent){
-  o.updateMatrix();let g=o.geometry,v=V(),a=g.attributes.position,idx=g.index,c=o.material.color;
-  for(let i=0;i<(idx?idx.count:a.count);i++){v.fromBufferAttribute(a,idx?idx.getX(i):i).applyMatrix4(o.matrix);xyz.push(v.x,v.y,v.z);color.push(c.r,c.g,c.b)}
+ const xyz=[],color=[],faces=[],remove=[],v=V();
+ let indexed=false;
+ for(const o of parent.children)if(o.isMesh&&o.material.type==='MeshPhongMaterial'&&!o.material.map&&!o.material.vertexColors&&!o.material.transparent){
+  o.updateMatrix();
+  const {index,attributes}=o.geometry,a=attributes.position,c=o.material.color,base=xyz.length/3;
+  // 平面著色沿用原三角形及面向。共用頂點只變換和上傳一次。
+  for(let i=0;i<a.count;i++){
+   v.fromBufferAttribute(a,i).applyMatrix4(o.matrix);
+   xyz.push(v.x,v.y,v.z);color.push(c.r,c.g,c.b)
+  }
+  if(index){
+   indexed=true;
+   for(let i=0;i<index.count;i++)faces.push(base+index.getX(i))
+  }else for(let i=0;i<a.count;i++)faces.push(base+i);
   remove.push(o)
  }
  if(!remove.length)return;
- parent.remove(...remove);mesh(parent,geoData(xyz,color),solid)
+ const merged=geoData(xyz,color,null,true);
+ if(indexed)merged.setIndex(faces);
+ merged.computeVertexNormals();
+ parent.remove(...remove);mesh(parent,merged,solid)
 }
 function geoData(xyz,color,uv,deferNormals=false){
  let geo=new T.BufferGeometry();

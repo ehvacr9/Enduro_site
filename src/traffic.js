@@ -3,7 +3,7 @@ const trailTraffic=(()=>{
  const colors=[[0xe94720,0x243340],[0x368bd7,0xe5e4cf],[0xffb71e,0x2a444d],
   [0xe3dfd1,0x982f21],[0x57b354,0x303b45],[0x193d79,0xf68b38],[0x7157ae,0xf1cd72],[0x11b4ac,0xeeeeee]];
  const riders=[],pool=[],fleet=[2,1,0,11,6,4];
- let clock=0,lotTurn,exitMetres;
+ let clock=0,farPhase=0,lotTurn,exitMetres;
  // 車友身形和說話風格在整趟騎乘中保持一致。
  const people=[
   ['小敏','女',.91,1.01],['阿哲','男',1.18,1.05],['可欣','女',1.08,.96],['阿豪','男',.91,1.08],
@@ -109,7 +109,7 @@ const trailTraffic=(()=>{
   }
  }
  function startRide(){
-  clear();clock=0;preparePool();
+  clear();clock=farPhase=0;preparePool();
   riders.push(...lineup(plan));
   move(0);update()
  }
@@ -662,10 +662,12 @@ const trailTraffic=(()=>{
  function move(h){
   if(!riders.length)return;
   clock+=h;
+  // 遠車原本每 11 個物理步一起探路。依編號錯開，仍按實際累積時間前進。
+  if(h)farPhase=(farPhase+1)%11;
   for(const r of riders){
    if(r.rest){takeBreak(r,h);continue}
    r.lag+=h;
-   if(h&&!r.yielding&&r.lag<(r.rig?1/60:.085))continue;
+   if(h&&!r.yielding&&(r.rig?r.lag<1/60:r.i%11!==farPhase&&r.lag<.085))continue;
    if(!r.arc)seekBreak(r,r.lag);
    if(r.arc)rollToBay(r,r.lag);else advance(r,r.lag);
    r.lag=0

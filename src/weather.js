@@ -55,49 +55,54 @@ function updateBeam(){
  handsLight.intensity=wx.night?.35:0;
  if(wx.night)handsLight.position.copy(m.frame.localToWorld(V(0,m.seat+.75,-.23)))
 }
-let lastGroove=0,pondGroup,restH,grooveEntries=[];
-function terrainWeather(){
- if(!restH&&wx.groove>0){
-  restH=H.slice();
-  for(let j=0;j<size;j++){
-   let d=D[j],s=S[j];
-   if(d>1.39||woodRuns.some(q=>abs(q.s-s)<3.1))continue;
-   let f=at(s),x=X0+j%N*.5,z=Z0+floor(j/N)*.5;
-   let cross=(x-f.x)*-f.fz+(z-f.z)*f.fx;
-   let weight=treadAt(s,cross).track;
-   if(weight>.002)grooveEntries.push([j,weight])
+let lastGroove=0,pondGroup;
+const grooveEntries=[];
+// 只記住會隨天氣下陷的格點和原高，避免長駐第二份全圖高度。
+function prepareGrooves(){
+ const lowered=new Map();
+ for(let j=0;j<size;j++){
+  if(D[j]>1.39)continue;
+  const s=S[j];
+  if(woodRuns.some(q=>abs(q.s-s)<3.1))continue;
+  let f=at(s),x=X0+j%N*.5,z=Z0+floor(j/N)*.5;
+  let cross=(x-f.x)*-f.fz+(z-f.z)*f.fx;
+  let weight=treadAt(s,cross).track;
+  if(weight>.002){
+   grooveEntries.push([j,H[j],weight]);
+   lowered.set(j,Math.fround(H[j]-weight))
   }
-  for(let o of chunks){
-   if(o.material!==trailMat&&o.material!==trackMat&&!o.userData.bed)continue;
-   let a=o.geometry.attributes.position;
-   if(o.material===trailMat){
-    let arr=[];for(let i=0;i<a.count;i++){
-     let j=round((a.getX(i)-X0)*2)+round((a.getZ(i)-Z0)*2)*N;
-     if(D[j]<1.42)arr.push(i,j)
-    }
-    if(arr.length)o.userData.vert=arr
-   }
-  }
-  // 運用地形三角網的插值量移動車轍貼花、小石與落葉。
-  for(let [j,v] of grooveEntries)H[j]=restH[j]-v;
-  let deltaH=H;H=restH;
-  let props=chunks.filter(o=>o.material===trackMat||o.userData.bed);
-  for(let o of props){
-   let a=o.geometry.attributes.position,indices=[],strata=[];
-   for(let i=0;i<a.count;i++){
-    let x=a.getX(i),z=a.getZ(i),index=round((x-X0)*2)+round((z-Z0)*2)*N;
-    if(D[index]>1.92)continue;
-    let u=clamp((x-X0)*2,0,N-1.001),v=clamp((z-Z0)*2,0,M-1.001),j=floor(u)+floor(v)*N;u%=1;v%=1;
-    let below=u+v<1?deltaH[j]*(1-u-v)+deltaH[j+1]*u+deltaH[j+N]*v:deltaH[j+1+N]*(u+v-1)+deltaH[j+N]*(1-u)+deltaH[j+1]*(1-v);
-    let sinking=getHeight(x,z)-below;
-    if(sinking>.002){indices.push(i);strata.push(a.getY(i),sinking)}
-   }
-   if(indices.length){o.userData.indices=new Uint32Array(indices);o.userData.strata=new Float32Array(strata)}
-  }
-  H=deltaH
  }
+ for(let o of chunks){
+  if(o.material===trailMat){
+   const a=o.geometry.attributes.position;
+   let arr=[];for(let i=0;i<a.count;i++){
+    let j=round((a.getX(i)-X0)*2)+round((a.getZ(i)-Z0)*2)*N;
+    if(D[j]<1.42)arr.push(i,j)
+   }
+   if(arr.length)o.userData.vert=new Uint32Array(arr)
+  }
+ }
+ // 運用地形三角網的插值量移動車轍貼花、小石與落葉。
+ const bed=k=>lowered.get(k)??H[k];
+ let props=chunks.filter(o=>o.material===trackMat||o.userData.bed);
+ for(let o of props){
+  let a=o.geometry.attributes.position,indices=[],strata=[];
+  for(let i=0;i<a.count;i++){
+   let x=a.getX(i),z=a.getZ(i),index=round((x-X0)*2)+round((z-Z0)*2)*N;
+   if(D[index]>1.92)continue;
+   let u=clamp((x-X0)*2,0,N-1.001),v=clamp((z-Z0)*2,0,M-1.001),j=floor(u)+floor(v)*N;u%=1;v%=1;
+   let below=u+v<1?bed(j)*(1-u-v)+bed(j+1)*u+bed(j+N)*v:bed(j+1+N)*(u+v-1)+bed(j+N)*(1-u)+bed(j+1)*(1-v);
+   let sinking=getHeight(x,z)-below;
+   if(sinking>.002){indices.push(i);strata.push(a.getY(i),sinking)}
+  }
+  if(indices.length){o.userData.indices=new Uint32Array(indices);o.userData.strata=new Float32Array(strata)}
+ }
+ // 建場與車轍的對照完成後，騎乘取樣只需要 H。
+ S=D=null
+}
+function terrainWeather(){
  if(lastGroove!==wx.groove){
-  for(let [j,v] of grooveEntries)H[j]=restH[j]-wx.groove*v;
+  for(const [j,base,v] of grooveEntries)H[j]=base-wx.groove*v;
   for(let o of chunks){
    let {vert,indices,strata}=o.userData;if(!vert&&!indices)continue;
    let a=o.geometry.attributes.position;
@@ -225,11 +230,11 @@ function weatherAssets(){
  pen.fillStyle=gr;pen.fillRect(0,0,96,96);pen.fillStyle='#110900cf';
  for(let i=0;i<4;i++){pen.fillRect(23,24*i,25,9);pen.fillRect(48,24*i+7,22,9)}
  wetTrace=mesh(world,strip,new T.MeshBasicMaterial({map:texture(c),transparent:true,depthWrite:false,side:T.DoubleSide,polygonOffset:true,polygonOffsetUnits:-4,polygonOffsetFactor:-2}));
- wetTrace.frustumCulled=false;wetTrace.renderOrder=2
+ wetTrace.material.forceSinglePass=true;wetTrace.frustumCulled=false;wetTrace.renderOrder=2
 }
 function clearWeatherTrack(){
  lastTrace=null;cursor=0;tracePath=0;
- if(wetTrace){tracePos.array.fill(0);tracePos.needsUpdate=true;wetTrace.geometry.setDrawRange(0,0)}
+ if(wetTrace){tracePos.clearUpdateRanges();wetTrace.geometry.setDrawRange(0,0)}
 }
 function updateMarks(){
  wetTrace.visible=wx.mire>.02;
@@ -244,6 +249,7 @@ function updateMarks(){
  if(lastTrace&&dist<1.23){
   const b=tracePos.array,j=cursor*18;
   b.set(lastTrace.left,j);b.set(lastTrace.right,j+3);b.set(left,j+6);b.set(left,j+9);b.set(lastTrace.right,j+12);b.set(right,j+15);
+  tracePos.addUpdateRange(j,18);
   cursor=(cursor+1)%traceCount;tracePath=min(traceCount,tracePath+1);tracePos.needsUpdate=true;
   wetTrace.geometry.setDrawRange(0,6*tracePath)
  }
@@ -266,7 +272,7 @@ function rainFrame(h,eyeX,eyeY,eyeZ,vx,vz){
   let x=s[0]+eyeX,y=s[1]+eyeY-4.1,z=s[2]+eyeZ;
   a.setXYZ(i*2,x,y,z);a.setXYZ(i*2+1,x-.043,y+.012*s[3],z-.017)
  }
- a.needsUpdate=true
+ a.clearUpdateRanges();a.addUpdateRange(0,count*6);a.needsUpdate=true
 }
 
 
@@ -413,11 +419,13 @@ function addDroplet(splash=false){
  if(lensDrops.length>294)lensDrops.shift()
 }
 let shadowStamp=-Infinity;
-function renderRide(h){
+function renderRide(h,secondary=false){
  // Keep the shadow texture between updates. Secondary views never consume an update.
  const now=performance.now(),shadows=renderer.shadowMap;
  shadows.autoUpdate=false;
- if(shadows.enabled&&(h===0||shadowMoved||now-shadowStamp>=(started?80:200))){
+ // 避開剛畫完水面或後視鏡的幀，連續繁忙時仍有更新上限。
+ const age=now-shadowStamp,period=!started?200:rideScale<.75?108:80;
+ if(shadows.enabled&&(h===0||age>=period*1.5||!secondary&&(shadowMoved||age>=period))){
   shadows.needsUpdate=true;shadowStamp=now;shadowMoved=false
  }
  coats[selected]=record.coat;
@@ -558,7 +566,7 @@ function modeHUD(){
   p.braking>.34&&p.v>.05?'煞車':'輪胎負荷');
  $('soilLab').hidden=!(wx.mire||p.depth>.01);
  if(!$('soilLab').hidden){
-  $('soilLab').textContent=p.depth>.01?'涉水 '+round(p.depth*100)+' cm　抓地 '+round(p.traction*100)+'%':'沾泥 '+round(record.coat*100)+'%　抓地 '+round(p.traction*100)+'%'
+  hudText('soilLab',p.depth>.01?'涉水 '+round(p.depth*100)+' cm　抓地 '+round(p.traction*100)+'%':'沾泥 '+round(record.coat*100)+'%　抓地 '+round(p.traction*100)+'%')
  }
 }
 function lightToggle(){beamOn=!beamOn;weatherUI();tell(beamOn?'車燈開啟':'車燈關閉',.96)}

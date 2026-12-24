@@ -215,7 +215,20 @@ async function prepareFlight(){
   flight.tiles[0].geometry.setIndex(distantIndex);
   shadow.enabled=shadow.needsUpdate=true;shadow.type=T.PCFSoftShadowMap;
   await renderer.compileAsync(world,warm);
-  renderer.render(world,warm);
+  // 起點空地不一定有雙面樹冠投影。把既有的陰影預繪對準林地，避免上路才連結深度材質。
+  const sun=worldSun.position.clone(),target=worldSun.target.position.clone();
+  const woods=chunks.find(m=>m.material===canopyMaterial&&m.castShadow),visible=woods?.visible;
+  try{
+   if(woods){
+    woods.visible=true;
+    worldSun.target.position.copy(woods.geometry.boundingSphere.center);
+    worldSun.position.copy(worldSun.target.position).add(V(15,24,11))
+   }
+   renderer.render(world,warm)
+  }finally{
+   if(woods)woods.visible=visible;
+   worldSun.position.copy(sun);worldSun.target.position.copy(target)
+  }
  }finally{
   renderer.setViewport(viewport);Object.assign(shadow,{enabled,type,needsUpdate});
   trailTraffic.clear();setAirScene(false)

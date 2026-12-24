@@ -288,6 +288,38 @@ function parkingInk(g,s){
  g.beginPath();g.moveTo(-1.2,24);g.lineTo(1.3,24);g.moveTo(3.8,24);g.lineTo(7,24);g.stroke();
  g.restore()
 }
+function roadBase(g,f,mini,branch){
+ const {s}=f,a=atlasState;
+ parkingInk(g,s);
+ const weight=clamp(1.6+s*.84,1.75,5.3);
+ geoStroke(g,f.ink(a.roads),s,'#0a2023ce',mini?6.7:weight,mini?'#adbbb6':'#d7e7e6c9',2);
+ if(!plan.free){
+  const route=f.ink(plan.ink);
+  if(branch)route.addPath(a.spurs[branch.id]);
+  geoStroke(g,route,s,'#092a2ce0',mini?9:weight+2.6,'#5affdf',mini?4:2.7)
+ }
+}
+// 小地圖只在穩定比例下快取靜態道路。朝向、軌跡、箭頭與檢查點仍用本幀投影。
+function miniRoads(g,f,branch){
+ const m=miniState,{x,z,s}=f;
+ const same=m.lastScale===s;m.lastScale=s;
+ if(!same)return roadBase(g,f,true,branch);
+ const image=m.base??=canvas(960,960);
+ const diameter=768,span=diameter/s;
+ // 以對角線留出旋轉餘量。岔路或地圖比例改變時不沿用舊圖。
+ const margin=(diameter-hypot(f.w,f.h)-4)/(2*s);
+ if(m.route!==plan||m.branch!==branch?.id||m.scale!==s||abs(x-m.x)>margin||abs(z-m.z)>margin){
+  const context=image.getContext('2d');
+  context.clearRect(0,0,image.width,image.height);
+  context.save();context.scale(image.width/diameter,image.height/diameter);
+  const base=mapFrame(diameter,diameter,x,z,s,0);
+  base.apply(context);context.lineJoin='round';context.lineCap='round';
+  roadBase(context,base,true,branch);
+  context.restore();
+  m.route=plan;m.branch=branch?.id;m.scale=s;m.x=x;m.z=z
+ }
+ g.drawImage(image,m.x-span/2,m.z-span/2,span,span)
+}
 function drawRoads(g,f,mini=false){
  const a=atlasState,{s,x,z}=f;
  g.save();f.apply(g);g.lineJoin='round';g.lineCap='round';
@@ -300,18 +332,11 @@ function drawRoads(g,f,mini=false){
   for(let j=floor(t/step)*step;j<=b;j+=step){g.moveTo(l,j);g.lineTo(r,j)}
   g.strokeStyle='#ebffea23';g.lineWidth=1/s;g.stroke()
  }
- parkingInk(g,s);
- const weight=clamp(1.6+s*.84,1.75,5.3);
- geoStroke(g,f.ink(a.roads),s,'#0a2023ce',mini?6.7:weight,mini?'#adbbb6':'#d7e7e6c9',2);
- if(!plan.free){
-  const route=f.ink(plan.ink),branch=chosenSpur(p);
-  if(branch)route.addPath(a.spurs[branch.id]);
-  geoStroke(g,route,s,'#092a2ce0',mini?9:weight+2.6,'#5affdf',mini?4:2.7)
- }
+ const branch=plan.free?null:chosenSpur(p);
+ if(mini)miniRoads(g,f,branch);else roadBase(g,f,false,branch);
  drawTrip(g,f,mini);
  // 同一座岔路可從多處進入。用深色箭紋標記本次進度的下一小段，避免把折返誤認為去程。
  if(!plan.free&&p.nav&&s>.67){
-  const branch=chosenSpur(p);
   const interval=clamp((mini?52:38)/s,12,65);
   for(let i=1;i<=5;i++){
    let m=(floor(p.nav.metres/interval)+i)*interval;
@@ -329,9 +354,16 @@ function updateMini(time,force=false){
  const m=miniState;
  if(!force&&time-m.last<1000/30-.5)return;
  if(!force&&m.version===trip.version&&m.heading===p.heading&&m.check===check&&m.up===headUp&&m.yaw===mapYaw()&&m.lead===mapLead()&&m.blend===mapMotion.hold?.k)return;
+ const c=$('map'),w=c.width,h=c.height,old=m.frame;
+ const f=miniFrame(w,h,min(w,h)*mix(1/317,1/104,spurDetail(p))),s=f.s;
+ // 慢行時合併不到半個畫素的位移。轉向、縮放、過檢查點和切換方位仍立即重畫。
+ if(!force&&old&&time-m.last<100&&m.check===check&&m.up===headUp&&m.lead===mapLead()&&
+    old.s===s&&old.w===w&&old.h===h&&!mapMotion.hold&&!mapMotion.turn&&
+    abs(delta(m.heading-p.heading))<.003&&abs(delta(old.yaw-f.yaw))<.001&&
+    hypot(old.x-f.x,old.z-f.z)*s<.45)return;
+ m.frame=f;
  m.last=time;m.version=trip.version;m.heading=p.heading;m.check=check;m.up=headUp;m.yaw=mapYaw();m.lead=mapLead();m.blend=mapMotion.hold?.k;
- const c=$('map'),g=c.getContext('2d'),w=c.width,h=c.height;
- const f=m.frame=miniFrame(w,h,min(w,h)*mix(1/317,1/104,spurDetail(p))),s=f.s;
+ const g=c.getContext('2d');
  northDial('mini',f.yaw);
  g.clearRect(0,0,w,h);drawRoads(g,f,true);
  if(!plan.free)plan.targets.forEach((v,i)=>{

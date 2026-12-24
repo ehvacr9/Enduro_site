@@ -101,6 +101,25 @@ function observe(){
   return abs(tip-(1+helmet.x)*innerWidth/2)<9&&box.bottom<(1-helmet.y)*innerHeight/2
  };
  window.waitingRiders=()=>trailTraffic.riders.filter(r=>r.yielding>0).length;
+ // Compare the cached roads with vector drawing at different positions, headings and zoom.
+ window.miniCheck=()=>{
+  const w=420,h=360;
+  const draw=(frame,cached)=>{
+   const g=canvas(w,h).getContext('2d',{willReadFrequently:true});
+   frame.apply(g);g.lineJoin='round';g.lineCap='round';
+   if(cached)miniRoads(g,frame,null);else roadBase(g,frame,true,null);
+   return g.getImageData(0,0,w,h).data
+  };
+  const results=[];
+  for(const [dx,dz,s,yaw] of [[0,0,1.14,0],[12,8,1.14,.82],[-42,15,1.14,2.4],[6,8,3.4,-1.62],[8,3,3.4,.13]]){
+   const f=mapFrame(w,h,p.x+dx,p.z+dz,s,yaw);
+   const a=draw(f,false),b=draw(f,true);
+   let error=0,ink=0;
+   for(let i=3;i<a.length;i+=4){ink+=a[i];error+=abs(a[i]-b[i])}
+   results.push(ink?error/ink:1)
+  }
+  return results
+ };
  window.rescueTest=()=>{
   const start=elapsed;
   rescue();
@@ -255,6 +274,9 @@ function observe(){
   await page.click('#start');await page.waitForSelector('#hud');
   await page.waitForSelector('#countdown',{state:'hidden'});
   assert.ok(await page.isVisible('#goggleRim'));
+  const differences=await page.evaluate(()=>miniCheck());
+  console.log('Mini-map relative alpha error',differences);
+  assert.ok(differences.every(x=>x<.12));
   const park=await page.evaluate(()=>parkingCheck());
   console.log(park);
   assert.ok(park.rockBeds>10&&park.roots>50&&park.vansAndBikes>=55);
