@@ -51,7 +51,7 @@ function terrainTileBuilder(){
   const step=dense(i,j)?1:4,rowSize=64/step+1,west=!dense(i-1,j),east=!dense(i+1,j),north=!dense(i,j-1),south=!dense(i,j+1);
   const nearPad=landings.some(([x,z])=>abs(x-X0-i*32-16)<31&&abs(z-Z0-j*32-16)<31);
   const count=rowSize*rowSize,geo=new T.BufferGeometry();
-  const pos=new Float32Array(count*3),clr=new Uint8Array(count*3),shade=new Uint8Array(count);
+  const pos=new Float32Array(count*3),clr=new Uint8Array(count*4);
   let index=0;
   for(let v=0;v<=64;v+=step)for(let u=0;u<=64;u+=step){
    let a=i*64+u,b=j*64+v,k=a+b*N,x=X0+a*.5,z=Z0+b*.5,h=H[k],dist=D[k],s=S[k],id=roadID(s),roadWidth=width(s),pad=nearPad?towerPad(x,z):0;
@@ -146,28 +146,29 @@ function terrainTileBuilder(){
     light*=1+.69*apron*shoulder*(1-paved);
     light*=1-.09*paved*shoulder*(1-smooth(.12,.59,abs(dist-1.03)));
    }
-   shade[index]=round(canopy*255);
+   clr[index*4+3]=round(canopy*255);
    if(dist>roadWidth+1.04)c.lerp(litter,smooth(-.14,.34,litterField(x,z))*.79*smooth(1.04,2.35,dist-roadWidth));
    if(x>335&&z<-124){
     const d=dinghu.lateral(x,z),t=dinghu.along(x,z);
     const road=1-smooth(-.22,.22,dinghu.edge(d,t));
-    if(road){c.lerp(asphalt,road);shade[index]*=1-road;light=mix(light,.98,road*.64)}
+    if(road){c.lerp(asphalt,road);clr[index*4+3]*=1-road;light=mix(light,.98,road*.64)}
    }
    if(dist>4&&insideYard(x,z)){
     yardGravel(x,z,c,dirt,whiteRock,asphalt,grassy);
-    light*=.91;shade[index]=0
+    light*=.91;clr[index*4+3]=0
    }
    if(dist>1&&pad>0)c.lerp(yellow,pad*.74);
-   clr[index*3]=round(255*clamp(c.r*light));
-   clr[index*3+1]=round(255*clamp(c.g*light));
-   clr[index*3+2]=round(255*clamp(c.b*light));
+   clr[index*4]=round(255*clamp(c.r*light));
+   clr[index*4+1]=round(255*clamp(c.g*light));
+   clr[index*4+2]=round(255*clamp(c.b*light));
    pos[index*3]=x;pos[index*3+1]=h;pos[index*3+2]=z;
    index++;
   }
   geo.setAttribute('position',new T.BufferAttribute(pos,3));
-  geo.setAttribute('color',new T.BufferAttribute(clr,3,true));
+  // 第四通道保留樹蔭遮蔽量。與 RGB 共用一份四位元組對齊的頂點資料。
+  geo.setAttribute('color',new T.BufferAttribute(clr,4,true));
   geo.setIndex(tileIndex(rowSize));
-  geo.setAttribute('cover',new T.BufferAttribute(shade,1,true));tileNormals(geo);geo.computeBoundingSphere();
+  tileNormals(geo);geo.computeBoundingSphere();
   let patch=mesh(world,geo,trailMat);patch.receiveShadow=true;chunks.push(patch)
  }
 }
@@ -307,8 +308,9 @@ brushMaterial.onBeforeCompile=shader=>{
  canopyMaterial.onBeforeCompile(shader);
  shader.uniforms.wheelTrail={value:brushPath};
  shader.uniforms.wheelCenter={value:wheelCenter};shader.uniforms.wheelSpan={value:wheelSpan};
- shader.vertexShader='uniform vec2 wheelCenter,wheelSpan;uniform vec3 wheelTrail[6];attribute float bladeFlex;\n'+shader.vertexShader.replace('#include <begin_vertex>',`
+ shader.vertexShader='uniform vec2 wheelCenter,wheelSpan;uniform vec3 wheelTrail[6];\n'+shader.vertexShader.replace('#include <color_vertex>','#include <color_vertex>\n vColor.a=1.;').replace('#include <begin_vertex>',`
  #include <begin_vertex>
+ float bladeFlex=color.a;
  vec2 blade=(modelMatrix*vec4(position,1.)).xz;
  if(bladeFlex>0.&&all(lessThan(abs(blade-wheelCenter),wheelSpan))){
   float flex=bladeFlex*1.35/length(modelMatrix[0].xyz);
@@ -347,9 +349,13 @@ function bendBrush(){
 }
 function softMesh(batch){
  let o=batch.finish(brushMaterial);if(!o)return;
- let g=o.geometry,a=g.attributes.position,flex=new Uint8Array(a.count);
- for(let j=0;j<a.count;j++)flex[j]=round(255*clamp((a.getY(j)-getHeight(a.getX(j),a.getZ(j)))/1.35));
- g.setAttribute('bladeFlex',new T.BufferAttribute(flex,1,true));o.receiveShadow=true;o.castShadow=true
+ // 草葉彎折係數同樣使用第四通道，避免為每一片林地多綁一個緩衝區。
+ const g=o.geometry,a=g.attributes.position,rgb=g.attributes.color.array,rgba=new Uint8Array(a.count*4);
+ for(let j=0;j<a.count;j++){
+  rgba[4*j]=rgb[3*j];rgba[4*j+1]=rgb[3*j+1];rgba[4*j+2]=rgb[3*j+2];
+  rgba[4*j+3]=round(255*clamp((a.getY(j)-getHeight(a.getX(j),a.getZ(j)))/1.35))
+ }
+ g.setAttribute('color',new T.BufferAttribute(rgba,4,true));o.receiveShadow=true;o.castShadow=true
 }
 // 白色板牆之間的入口接回林地。清除會擋住開口的隨機樹幹和林下植被。
 function panelOpening(x,z){return z>14&&z<29&&(x>.4&&x<4.84||x>-15&&x<-.6&&z<25)}
@@ -861,7 +867,7 @@ async function prepare(){
   if(tile.material===trailMat&&tile.geometry.attributes.position.count===65*65)tile.userData.fullIndex=tile.geometry.index;
   tile.updateMatrix();tile.matrixAutoUpdate=false
  }
- indexScenery();
+ indexScenery();packStemCells();
  await paintLoading(87,'建立乾濕車轍對照');prepareGrooves();
  await prepareFlight();
  worldReady=true
@@ -918,8 +924,8 @@ function ridingBounds(m){
  // 在 packFoliage 前取值。保留量化、車轍變形及草葉受車輪推開的餘量。
  const pad=m.material===brushMaterial?1:(m.material===trailMat||m.material===trackMat||m.userData.bed) ? .5 : .002;
  const box=new T.Box3().setFromBufferAttribute(position).expandByScalar(pad);
- const blocks=[],step=256*3,index=g.index,count=index?.count??position.count;
- if((m.material===canopyMaterial||m.material===brushMaterial||m.userData.bed)&&count>2*step){
+ const blocks=[],step=(m.userData.fullIndex?512:256)*3,index=g.index,count=index?.count??position.count;
+ if((m.userData.fullIndex||m.material===canopyMaterial||m.material===brushMaterial||m.userData.bed)&&count>2*step){
   const v=V();
   for(let start=0;start<count;start+=step){
    const part=new T.Box3(),end=min(start+step,count);
@@ -929,17 +935,24 @@ function ridingBounds(m){
  }
  return {box,blocks,step}
 }
-function renderTrailView(){
- if(mode!=='ride')return renderer.render(world,camera);
- camera.updateMatrixWorld();
- rideFrustum.setFromProjectionMatrix(rideProjection.multiplyMatrices(camera.projectionMatrix,camera.matrixWorldInverse));
+// 雨天讓 GPU 先處理一批場景，CPU 可同時準備剩餘物件、風鏡和 HUD。
+// 只送出已排好的指令，沒有等待完成或讀回。倒影、後視鏡和飛行不額外送出。
+let tilesUntilFlush=0;
+function submitTerrainBatch(){
+ if(tilesUntilFlush>0&&--tilesUntilFlush===0)renderer.getContext().flush()
+}
+function renderTrailView(eye=camera){
+ if(mode!=='ride')return renderer.render(world,eye);
+ eye.updateMatrixWorld();
+ rideFrustum.setFromProjectionMatrix(rideProjection.multiplyMatrices(eye.projectionMatrix,eye.matrixWorldInverse));
  const shadow=renderer.shadowMap.needsUpdate;
  try{
   for(const m of rideTiles){
    if(!m.visible||shadow&&m.castShadow)continue;
    const {box,blocks,step}=m.userData.rideBounds;
    if(!rideFrustum.intersectsBox(box)){m.visible=false;rideHidden.push(m);continue}
-   if(!blocks.length)continue;
+   // 近景地形每四列一組。遠景索引的三角形順序不同，不可套用近景的範圍。
+   if(!blocks.length||m.userData.fullIndex&&m.geometry.index!==m.userData.fullIndex)continue;
    let a=0,b=blocks.length;
    while(a<b&&!rideFrustum.intersectsBox(blocks[a]))a++;
    if(a===b){m.visible=false;rideHidden.push(m);continue}
@@ -948,8 +961,10 @@ function renderTrailView(){
     m.geometry.setDrawRange(a*step,(b-a)*step);rideTrimmed.push(m)
    }
   }
-  renderer.render(world,camera)
+  if(eye===camera&&wx.rain)tilesUntilFlush=12;
+  renderer.render(world,eye)
  }finally{
+  tilesUntilFlush=0;
   for(const m of rideTrimmed)m.geometry.setDrawRange(0,Infinity);
   for(const m of rideHidden)m.visible=true;
   rideTrimmed.length=rideHidden.length=0
@@ -960,6 +975,7 @@ function indexScenery(){
  world.matrixAutoUpdate=false;
  for(const m of chunks){
   m.userData.rideBounds=ridingBounds(m);
+  m.onAfterRender=submitTerrainBatch;
   const {center,radius}=m.geometry.boundingSphere;
   const x=64*floor(center.x/64)+32,z=64*floor(center.z/64)+32,key=x+','+z;
   if(!cells.has(key))cells.set(key,{node:group(world),x,z,r:0});
@@ -975,7 +991,7 @@ function drawMirror(eye){
  if(mode!=='ride')return renderer.render(world,eye);
  try{
   for(const m of outsideMirrors)m.visible=false;
-  renderer.render(world,eye)
+  renderTrailView(eye)
  }finally{
   for(const m of outsideMirrors)m.visible=true
  }

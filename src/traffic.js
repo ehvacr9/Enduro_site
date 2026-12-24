@@ -45,12 +45,18 @@ const trailTraffic=(()=>{
   if(abs(crown.x)>1||abs(crown.y)>1||abs(crown.z)>1){bubble.hidden=true;return}
   const {r,text,start,until}=speech;
   const x=(1+crown.x)*innerWidth/2,y=(1-crown.y)*innerHeight/2-10;
-  hudText('riderName',r.person[0]);hudText('riderWords',text);
-  bubble.hidden=false;
-  const w=bubble.offsetWidth,left=clamp(x-w/2,6,innerWidth-w-6);
-  if(y<bubble.offsetHeight+3){bubble.hidden=true;return}
+  // 文字不換行、視窗尺寸未變時，移動氣泡不讀取版面，也不重設 hidden。
+  if(bubble.hidden||speech.width!==innerWidth||speech.height!==innerHeight||!speech.w){
+   hudText('riderName',r.person[0]);hudText('riderWords',text);
+   if(bubble.hidden)bubble.hidden=false;
+   speech.width=innerWidth;speech.height=innerHeight;
+   speech.w=bubble.offsetWidth;speech.h=bubble.offsetHeight
+  }
+  const w=speech.w,left=clamp(x-w/2,6,innerWidth-w-6);
+  if(y<speech.h+3){bubble.hidden=true;return}
   bubble.style.transform='translate3d('+left+'px,'+y+'px,0) translateY(-100%)';
-  bubble.style.setProperty('--tail',clamp(x-left,12,w-12)+'px');
+  const tail=round(clamp(x-left,12,w-12));
+  if(speech.tail!==tail){speech.tail=tail;bubble.style.setProperty('--tail',tail+'px')}
   bubble.style.opacity=smooth(0,.24,clock-start)*smooth(0,.43,until-clock)
  }
  function encounters(){
@@ -658,7 +664,14 @@ const trailTraffic=(()=>{
   push(a,1,ma/(ma+mb));push(b,-1,mb/(ma+mb))
  }
  function resolveRiders(){
-  for(let i=0;i<riders.length;i++)for(let j=i+1;j<riders.length;j++)separate(riders[i],riders[j])
+  // 先排除不可能接觸的遠車。依原順序讀取最新位置，避免漏掉前一對推擠造成的接觸。
+  for(let i=0;i<riders.length;i++){
+   const a=riders[i];
+   for(let j=i+1;j<riders.length;j++){
+    const b=riders[j];
+    if(abs(a.x-b.x)<=2.35&&abs(a.z-b.z)<=2.35)separate(a,b)
+   }
+  }
  }
  function move(h){
   if(!riders.length)return;

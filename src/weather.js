@@ -56,10 +56,10 @@ function updateBeam(){
  if(wx.night)handsLight.position.copy(m.frame.localToWorld(V(0,m.seat+.75,-.23)))
 }
 let lastGroove=0,pondGroup;
-const grooveEntries=[];
+let grooveEntries;
 // 只記住會隨天氣下陷的格點和原高，避免長駐第二份全圖高度。
 function prepareGrooves(){
- const lowered=new Map();
+ const lowered=new Map(),values=[];
  for(let j=0;j<size;j++){
   if(D[j]>1.39)continue;
   const s=S[j];
@@ -68,7 +68,7 @@ function prepareGrooves(){
   let cross=(x-f.x)*-f.fz+(z-f.z)*f.fx;
   let weight=treadAt(s,cross).track;
   if(weight>.002){
-   grooveEntries.push([j,H[j],weight]);
+   values.push(j,H[j],weight);
    lowered.set(j,Math.fround(H[j]-weight))
   }
  }
@@ -98,11 +98,12 @@ function prepareGrooves(){
   if(indices.length){o.userData.indices=new Uint32Array(indices);o.userData.strata=new Float32Array(strata)}
  }
  // 建場與車轍的對照完成後，騎乘取樣只需要 H。
+ grooveEntries=new Float64Array(values);
  S=D=null
 }
 function terrainWeather(){
  if(lastGroove!==wx.groove){
-  for(const [j,base,v] of grooveEntries)H[j]=base-wx.groove*v;
+  for(let i=0;i<grooveEntries.length;i+=3)H[grooveEntries[i]]=grooveEntries[i+1]-wx.groove*grooveEntries[i+2];
   for(let o of chunks){
    let {vert,indices,strata}=o.userData;if(!vert&&!indices)continue;
    let a=o.geometry.attributes.position;
@@ -147,7 +148,8 @@ function shadeDirt(){
   Object.assign(s.uniforms,weatherUniform,{ticks:ripple});
   // 所有地塊均用相同的世界座標投影，省去每個頂點的兩個浮點數。
   s.vertexShader=s.vertexShader.replace('#include <uv_vertex>','vMapUv=position.xz/vec2(6.,8.);');
-  s.vertexShader='attribute float cover;varying float canopyShade;varying vec3 land;\n'+s.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\nland=position;canopyShade=cover;');
+  s.vertexShader=s.vertexShader.replace('#include <color_vertex>','#include <color_vertex>\n vColor.a=1.;');
+  s.vertexShader='varying float canopyShade;varying vec3 land;\n'+s.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\nland=position;canopyShade=color.a;');
   s.fragmentShader='varying float canopyShade;varying vec3 land;uniform float wet,mud,night,ticks,rain,storm;\n'+s.fragmentShader.replace('#include <opaque_fragment>',`
    if(canopyShade>.01&&night<1.&&dot(vViewPosition,vViewPosition)<3136.){
     vec2 t=land.xz-land.y*vec2(.625,.458);
@@ -435,14 +437,14 @@ function addDroplet(splash=false){
  if(lensDrops.length>294)lensDrops.shift()
 }
 let shadowStamp=-Infinity;
-function renderRide(h,secondary=false,displayBusy=false){
+function renderRide(h,secondary=false,delay=1){
  // Keep the shadow texture between updates. Secondary views never consume an update.
  const now=performance.now(),shadows=renderer.shadowMap;
  shadows.autoUpdate=false;
  // 倒影／後視鏡優先於陰影。即使陰影已經等過一次儀表更新，也先等下一幀。
  // 若低幀率時每一幀都在畫副視角，仍保留最長等待時間。
  const age=now-shadowStamp,period=!started?200:secondaryPeriod(rideScale<.75?108:80,4,180);
- const due=secondary?age>=period*2.5:displayBusy?age>=period*1.5:shadowMoved||age>=period;
+ const due=secondary?age>=period*2.5:age>=period*delay||delay===1&&shadowMoved;
  if(shadows.enabled&&(mode==='loading'||due)){
   shadows.needsUpdate=true;shadowStamp=now;shadowMoved=false
  }
@@ -459,6 +461,9 @@ function renderRide(h,secondary=false,displayBusy=false){
  if(!lensDrops.length){renderTrailView();return}
  let w=renderer.domElement.width,hg=renderer.domElement.height;
  lensBuffer.setSize(w,hg);
+ // 本專案固定的 Three r160 使用這個旗標略過 MSAA 深度複製。
+ // 世界仍用完整深度做遮擋，風鏡合成只取色彩。重設尺寸會換掉 render target 的 properties。
+ if(lensBuffer.samples)renderer.properties.get(lensBuffer).__ignoreDepthValues=true;
  const ratio=rideScale/quality.scale;
  // 風鏡的背景與折射都只取用本幀繪製的區域，避免雨天仍以完整尺寸重畫場景。
  const rw=round(w*ratio),rh=round(hg*ratio);
@@ -565,7 +570,7 @@ function weatherUI(){
 }
 function modeHUD(){
  let tilt=round(p.lift/degree),near=p.lift/ceilingAngle(),status=p.backTime?'後翻':near>.79?'收油 / W':p.lift>.53?'穩住油門':'抬輪';
- $('tiltLab').hidden=!p.activeLift&&!p.backTime;
+ hudHidden('tiltLab',!p.activeLift&&!p.backTime);
  if(!$('tiltLab').hidden){
   $('tiltLab').classList.toggle('danger',near>.79||p.backTime>0);
   hudText('wheelText',status);
@@ -583,7 +588,7 @@ function modeHUD(){
  hudText('loadLabel',p.recovery?'救援中':p.fall?'倒車':p.air?'騰空':p.walk.active?'蹬退':
   p.rearSliding?'後輪滑移 '+round(100*p.spinLoss)+'%':abs(p.slip)>.113?'側滑 '+round(abs(p.slip)/degree)+'°':
   p.braking>.34&&p.v>.05?'煞車':'輪胎負荷');
- $('soilLab').hidden=!(wx.mire||p.depth>.01);
+ hudHidden('soilLab',!(wx.mire||p.depth>.01));
  if(!$('soilLab').hidden){
   hudText('soilLab',p.depth>.01?'涉水 '+round(p.depth*100)+' cm　抓地 '+round(p.traction*100)+'%':'沾泥 '+round(record.coat*100)+'%　抓地 '+round(p.traction*100)+'%')
  }

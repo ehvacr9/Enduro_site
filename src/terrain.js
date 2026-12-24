@@ -127,7 +127,35 @@ function turnOverStep(h){
 // 同一套資料驅動地面木材的幾何、接觸高度、輪胎作用力和視覺導引。
 const cobbleGrid=new Map(),forestGrid=new Map(),woodGrid=new Map(),bushGrid=new Map(),stems=[],woodPieces=[],woodRuns=[],logs=[];
 const block=(x,z)=>floor(x/4)+floor(z/4)*10000,emptyCell=[];
-function nearby(map,x,z){return map.get(block(x,z))||emptyCell}
+// 建置時每格逐筆加入樹幹。完成後只留一份連續的索引，保留每格原始順序與碰撞物件身分。
+// 近鄰查詢只展開最近用到的格子，避免常駐十多萬個小陣列供垃圾回收掃描。
+let stemIndex;
+const stemCells=new Map();
+function packStemCells(){
+ let count=forestGrid.size;
+ for(const list of forestGrid.values())count+=list.length;
+ const ids=new Map();
+ for(let i=0;i<stems.length;i++)ids.set(stems[i],i);
+ stemIndex=new Uint32Array(count);
+ let offset=0;
+ for(const [key,list] of forestGrid){
+  forestGrid.set(key,offset);
+  stemIndex[offset++]=list.length;
+  for(const t of list)stemIndex[offset++]=ids.get(t)
+ }
+}
+function nearby(map,x,z){
+ const cell=map.get(block(x,z));
+ if(typeof cell!=='number')return cell||emptyCell;
+ let list=stemCells.get(cell);
+ if(!list){
+  list=new Array(stemIndex[cell]);
+  for(let i=0;i<list.length;i++)list[i]=stems[stemIndex[cell+i+1]];
+  if(stemCells.size>=128)stemCells.delete(stemCells.keys().next().value);
+  stemCells.set(cell,list)
+ }
+ return list
+}
 function indexArea(map,o,x,z,r){
  for(let i=floor((x-r)/4);i<=floor((x+r)/4);i++)for(let j=floor((z-r)/4);j<=floor((z+r)/4);j++){
   let k=i+j*10000;if(!map.has(k))map.set(k,[]);map.get(k).push(o);

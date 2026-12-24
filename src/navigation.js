@@ -236,7 +236,7 @@ function navigate(h){
  }
 }
 function navHUD(){
- let cp=plan.targets[check];$('bearing').hidden=!cp;
+ let cp=plan.targets[check];hudHidden('bearing',!cp);
  hudText('meters',plan.free?'探索 '+round(mileage)+' m':plan.short+'　'+kmText(plan));
  $('progress').style.width=plan.free?'0%':clamp(check/plan.targets.length)*100+'%';
  if(plan.lesson)lessonHUD();

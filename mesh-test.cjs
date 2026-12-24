@@ -25,7 +25,22 @@ async function compareMeshes(){
  checkTileIndex(distantIndex.array);checkTileIndex(farIndex.array);
  await prepareField();
  if(document.documentElement.dataset.field!=='worker')throw Error('Worker fallback');
+ // 建置時的每一格都要能還原到相同順序的碰撞物件，包括位移 0 的首格。
+ const pack=packStemCells;
+ let packed=0;
+ packStemCells=()=>{
+  const cells=new Map(forestGrid);
+  pack();
+  for(const [key,list] of cells){
+   const offset=forestGrid.get(key);
+   if(stemIndex[offset]!==list.length||list.some((tree,i)=>tree!==stems[stemIndex[offset+i+1]]))
+    throw Error('Changed tree collision cell '+key)
+  }
+  packed=cells.size
+ };
  await prepare();
+ packStemCells=pack;
+ if(!packed)throw Error('Missing tree collision index');
  changeSky();
  let saved=0;
  for(const m of chunks){

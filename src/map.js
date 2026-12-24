@@ -366,11 +366,11 @@ function updateMini(time,force=false){
  if(!force&&m.version===trip.version&&m.heading===p.heading&&m.check===check&&m.up===headUp&&m.yaw===mapYaw()&&m.lead===mapLead()&&m.blend===mapMotion.hold?.k)return;
  const c=$('map'),w=c.width,h=c.height,old=m.frame;
  const f=miniFrame(w,h,min(w,h)*mix(1/317,1/104,spurDetail(p))),s=f.s;
- // 慢行時合併不到半個畫素的位移。轉向、縮放、過檢查點和切換方位仍立即重畫。
+ // 慢行時合併不到一個畫布像素的移動與微小轉向。縮放、過檢查點和切換方位仍立即重畫。
  if(!force&&old&&time-m.last<100&&m.check===check&&m.up===headUp&&m.lead===mapLead()&&
     old.s===s&&old.w===w&&old.h===h&&!mapMotion.hold&&!mapMotion.turn&&
-    abs(delta(m.heading-p.heading))<.003&&abs(delta(old.yaw-f.yaw))<.001&&
-    hypot(old.x-f.x,old.z-f.z)*s<.45)return;
+    abs(delta(m.heading-p.heading))<.004&&abs(delta(old.yaw-f.yaw))*hypot(w,h)<2&&
+    hypot(old.x-f.x,old.z-f.z)*s<1)return;
  m.frame=f;
  m.last=time;m.version=trip.version;m.heading=p.heading;m.check=check;m.up=headUp;m.yaw=mapYaw();m.lead=mapLead();m.blend=mapMotion.hold?.k;
  // 小地圖與底圖共用 CPU 畫布，避免繪製途中與 WebGL 來回等候。

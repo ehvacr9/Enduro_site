@@ -237,8 +237,9 @@ body:is([data-sky=rain],[data-sky=night]) #tools button{background-color:#142429
 @media(max-width:740px),(max-height:540px){#guide{display:block;font-size:11px;padding:7px 9px}}
 #pov{position:absolute;display:flex;align-items:center;right:2vw;bottom:calc(3vh + 54px);padding:9px 13px;gap:9px;pointer-events:auto;color:#fff9eb;font-weight:700;font-size:14px}#pov svg{width:21px;height:21px;color:#7cffe2}#pov kbd{font-size:13px}#pov:hover{background:#1b403c}
 #walkLab{position:absolute;left:50%;bottom:4.7vh;transform:translateX(-50%);display:flex;align-items:center;gap:12px;padding:10px 17px;font-size:14px;font-weight:700;white-space:nowrap}
-#prints{display:flex;gap:4px}#prints i{display:block;width:8px;height:18px;transform:rotate(-12deg);border-radius:45% 45% 38% 38%;background:linear-gradient(#80ffe2 59%,transparent 59% 71%,#80ffe2 71%);transition:opacity .1s}#prints i+i{transform:rotate(12deg)}
-#prints.left i+i,#prints.right i:first-child{opacity:.23}
+/* 靴底的前掌與鞋跟直接使用兩段輪廓，避免出腿時才組合漸層、圓角與旋轉。 */
+#prints svg{display:block;width:20px;height:18px;fill:#80ffe2}
+#prints.left path+path,#prints.right path:first-child{opacity:.23}
 #hud:has(#walkLab:not([hidden])) #guide{visibility:hidden}
 @media(max-width:740px),(max-height:540px){#pov{padding:7px 10px;bottom:calc(3vh + 42px);gap:6px;font-size:12px}#walkLab{padding:8px 11px;font-size:12px}}
 @media(max-width:540px){#walkLab{bottom:22vh}#pov{bottom:calc(3vh + 44px)}}

@@ -3,6 +3,10 @@ function hudText(id,value){
  const element=$(id),text=String(value);
  if(element.textContent!==text)element.textContent=text
 }
+function hudHidden(id,hidden){
+ const item=$(id);
+ if(item.hidden!==hidden)item.hidden=hidden
+}
 function hud(t){
  trailTraffic.talkHUD();
  if(notice>0){notice-=t;if(notice<=0)$('toast').hidden=true}
@@ -34,7 +38,7 @@ function hud(t){
  $('hud').classList.toggle('fallen',!!p.fall||!!p.backTime);
  hudText('camLabel',helmetActive()?'第一人稱':'第三人稱');
  const w=p.walk,leg=abs(p.leg)>.08;
- $('walkLab').hidden=!w.hold&&!leg;
+ hudHidden('walkLab',!w.hold&&!leg);
  if(w.hold){
   $('prints').className=w.active&&!w.blocked&&!w.atEdge?(w.phase%1<.5?'left':'right'):'';
   $('walkLabel').textContent=w.atEdge?'林區邊界　向前騎離':w.blocked?'後輪受阻　R 救援':w.active?(helmetActive()?'回看後方　蹬地後退':'蹬地後退　鬆開即停'):'雙腳落地　按住後退'
@@ -42,13 +46,12 @@ function hud(t){
   $('prints').className=p.leg<0?'left':'right';
   hudText('walkLabel',p.leg<0?'左腿前伸':'右腿前伸')
  }
- const rescueBar=$('recovery');
- rescueBar.hidden=!p.recovery;
+ hudHidden('recovery',!p.recovery);
  if(p.recovery){
   const t=p.recovery.age;
   hudText('recoveryStage',t<2.44?'吊起車輛':t<5.05?'移回路線':t<6.38?'緩降中':'落地回穩');
   hudText('recoveryTime',(recoverySeconds-t).toFixed(1)+' s');
-  rescueBar.style.setProperty('--progress',t/recoverySeconds)
+  $('recovery').style.setProperty('--progress',t/recoverySeconds)
  }
  if(started&&notice<=0&&!p.backTime&&!p.fall&&!p.recovery){
   warnLog();
@@ -116,6 +119,35 @@ function countStart(time){
  last=time;nextBeat=time+650
 }
 let trafficDetails;
+// 同車、同一批場景材質換線時，不再走訪整片林道做兩次編譯準備。
+let ridePrograms;
+renderer.domElement.addEventListener('webglcontextrestored',()=>{ridePrograms=null});
+async function prepareRidePrograms(){
+ if(ridePrograms?.bike===model&&ridePrograms.water===pondGroup&&ridePrograms.details===trafficDetails)return;
+ const target=renderer.getRenderTarget();
+ const shaders=[renderer.compileAsync(world,camera),renderer.compileAsync(lensWorld,lensCam)];
+ try{
+  renderer.setRenderTarget(reflection);
+  shaders.push(renderer.compileAsync(world,camera))
+ }finally{renderer.setRenderTarget(target)}
+ await Promise.all(shaders);
+ ridePrograms={bike:model,water:pondGroup,details:trafficDetails}
+}
+// 在載入畫面送完起點的繪圖指令。只在下一次動畫回呼非阻塞地輪詢，不在騎乘中等待。
+async function settleStartView(){
+ const gl=renderer.getContext();
+ if(!gl.fenceSync)return;
+ const sync=gl.fenceSync(gl.SYNC_GPU_COMMANDS_COMPLETE,0);
+ if(!sync)return;
+ const deadline=performance.now()+750;
+ try{
+  gl.flush();
+  do{
+   await new Promise(requestAnimationFrame);
+   if(gl.clientWaitSync(sync,0,0)!==gl.TIMEOUT_EXPIRED)break
+  }while(performance.now()<deadline)
+ }finally{gl.deleteSync(sync)}
+}
 function begin(){
  if(mode!=='garage'&&mode!=='done')return;
  leaveGaragePreview();
@@ -143,13 +175,7 @@ function begin(){
    if(!lensBuffer)prepareLens();
    // 預設第一人稱會隱藏背號，先上傳貼圖，避免第一次切換追尾視角才建立。
    model.rider.torso.traverse(o=>{if(o.material?.map)renderer.initTexture(o.material.map)});
-   const shaders=[renderer.compileAsync(world,camera),renderer.compileAsync(lensWorld,lensCam)];
-   const target=renderer.getRenderTarget();
-   try{
-    renderer.setRenderTarget(reflection);
-    shaders.push(renderer.compileAsync(world,camera))
-   }finally{renderer.setRenderTarget(target)}
-   await Promise.all(shaders);
+   await prepareRidePrograms();
    await paintLoading(96,'調整後視鏡與水面倒影');
    reflectTrail(performance.now(),true);reflectBars(performance.now());
    await paintLoading(98,'繪製起點與儀表');
@@ -157,6 +183,7 @@ function begin(){
    addDroplet();
    try{trafficDetails?.gather();renderRide(0)}finally{trafficDetails?.restore()}
    if(!wx.rain){wipeLens();renderer.render(world,camera)}
+   await settleStartView();
    await paintLoading(100,'起點就緒');
    // Recover from browser suspension without blocking a silent start.
    clearTimeout(idleTimer);
@@ -340,8 +367,13 @@ function drawRideFrame(h,time,displayBusy=false){
  world.matrixWorldAutoUpdate=false;
  try{
   updateRideMatrices();trafficDetails?.gather();
-  reflectTrail(time);reflectBars(time,displayBusy);
-  renderRide(h,waterStamp===time||mirrorStamp===time,displayBusy)
+  // 回呼進場已晚或本幀模擬較久時，沿用既有的副視角延後上限。
+  // 前一幀太久時仍優先利用沒有儀表上傳的空檔。若兩者都延後
+  // 到相同的期限，連續塞車時反而常把陰影、後視鏡和儀表排回同一幀。
+  const late=performance.now()-time>9||wx.rain&&h>.022;
+  const delay=displayBusy?1.5:late?1.15:1;
+  reflectTrail(time);reflectBars(time,delay);
+  renderRide(h,waterStamp===time||mirrorStamp===time,delay)
  }finally{trafficDetails?.restore();world.matrixWorldAutoUpdate=auto}
 }
 function tick(time){
@@ -363,11 +395,14 @@ function tick(time){
   lastChoice=-1;
   advanceRide(h,time);
   if(mode!=='ride'){requestAnimationFrame(tick);return}
-  const stamp=miniState.last,dial=model.instruments.tex?.version;
+  const hudDue=hudTimer<=h||(p.neutral?'N':p.gear)!==shownGear;
+  const dial=model.instruments.tex?.version;
   view(h,rideSample(accum/step));forecastFrame(h);
   const motor=rideMotorFrame();
-  plume.ride(h,motor);showBoundary();soundTick(motor);hud(h);applyCoat(model,record.coat);
-  drawRideFrame(h,time,stamp!==miniState.last||dial!==model.instruments.tex?.version)
+  plume.ride(h,motor);showBoundary();soundTick(motor);applyCoat(model,record.coat);
+  // 小地圖和文字不影響 3D 場景，同一回呼內先送出場景，最後更新介面。
+  drawRideFrame(h,time,hudDue||dial!==model.instruments.tex?.version);
+  hud(h)
  }
  requestAnimationFrame(tick)
 }

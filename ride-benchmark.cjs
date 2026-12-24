@@ -15,10 +15,58 @@ function cpuTimes(){
 }
 const {pathToFileURL}=require('node:url');
 
+// Optional trace for Chrome. Keep it separate from the release FPS runs.
+// A marker at the next RAF closes each interval. Use its actual timestamp,
+// not navigationStart or Date.now(), to correlate browser threads.
+async function traceRides(page){
+ const session=await page.context().newCDPSession(page);
+ const names=new Map(),markers=[],events=[];
+ session.on('Tracing.dataCollected',({value})=>{
+  for(const e of value){
+   if(e.name==='thread_name')names.set(e.tid,e.args.name);
+   if(e.name.startsWith('rideGap-')&&e.cat.includes('user_timing'))markers.push(e);
+   if(e.ph==='X'&&e.dur>=4000)events.push({name:e.name,tid:e.tid,start:e.ts,end:e.ts+e.dur,thread:e.tdur})
+  }
+ });
+ return {
+  async start(){
+   events.length=markers.length=0;
+   const categories=process.argv.includes('--gpu-events')?
+    '-*,blink.user_timing,devtools.timeline,gpu,disabled-by-default-gpu.service,disabled-by-default-gpu.decoder,toplevel':
+    '-*,blink.user_timing,devtools.timeline,disabled-by-default-devtools.timeline,v8,disabled-by-default-v8.gc,toplevel';
+   await session.send('Tracing.start',{categories,options:'record-as-much-as-possible'})
+  },
+  async stop(){
+   const finished=new Promise(resolve=>session.once('Tracing.tracingComplete',resolve));
+   await session.send('Tracing.end');
+   const {dataLossOccurred}=await finished;
+   const ms=us=>Math.round(us/100)/10;
+   const gaps=markers.map(mark=>{
+    const [,frame,duration]=mark.name.split('-'),start=mark.ts-Number(duration)*1000;
+    // Browser events can nest or start in the preceding frame. Report the
+    // intersection separately from the full duration, never add them up.
+    const work=[];
+    for(const e of events){
+     if(e.start>=mark.ts||e.end<=start)continue;
+     const overlap=ms(Math.min(e.end,mark.ts)-Math.max(e.start,start));
+     if(overlap<4||e.name==='ThreadControllerImpl::RunTask'||e.name==='ThreadPool_RunTask')continue;
+     const thread=e.tid===mark.tid?'main':names.get(e.tid);
+     if(thread==='GpuVSyncThread'||thread==='CrGpuMain'&&e.name==='RunTask')continue;
+     work.push({thread,name:e.name,offset:ms(e.start-start),elapsed:ms(e.end-e.start),overlap,
+      threadTime:e.thread==null?null:ms(e.thread)})
+    }
+    work.sort((a,b)=>b.overlap-a.overlap);
+    return {i:Number(frame),gap:Number(duration),tasks:work.slice(0,process.argv.includes('--gpu-events')?24:8)}
+   }).sort((a,b)=>b.gap-a.gap);
+   console.log('Trace',JSON.stringify({dataLossOccurred,gaps:gaps.filter((g,i)=>i<3||g.gap>100)}))
+  }
+ }
+}
+
 function installProbe(){
- const gameTick=tick,draw=drawRideFrame;
- tick=time=>{window.rideBegin?.(time);gameTick(time)};
- drawRideFrame=(h,time,...args)=>{draw(h,time,...args);window.rideEnd?.(time)};
+ // Include the HUD even when it follows the WebGL submission.
+ const gameTick=tick;
+ tick=time=>{window.rideBegin?.(time);gameTick(time);window.rideEnd?.(time)};
  window.installTiming=()=>{
   const gl=renderer.getContext(),ext=gl.getExtension('EXT_disjoint_timer_query_webgl2');
   // Time only already available GPU results. Never wait on readPixels or finish.
@@ -86,7 +134,7 @@ function installProbe(){
   return round([...buffers].reduce((sum,b)=>sum+b.byteLength,0)/1048576)
  };
  // 逐像素回歸只在 --pixels 開啟。它會等待 GPU，不能用這一輪代表流暢度。
- window.compareViews=()=>{
+ window.compareViews=withWater=>{
   const gl=renderer.getContext(),{width:w,height:h}=renderer.domElement;
   function photo(draw){
    draw();
@@ -107,9 +155,32 @@ function installProbe(){
   let details,bike;
   try{trafficDetails.gather();details=photo(renderTrailView)}finally{trafficDetails.restore()}
   try{rideParts(model,false);bike=photo(original)}finally{rideParts(model,true)}
-  return {pixels:w*h,scenery:compare(full,trimmed),traffic:compare(trimmed,details),cockpit:compare(bike,full)}
+  // 讓副視角也使用相同的遠景清單，比對它自己的視錐裁切。測試時仍在同一畫布讀回。
+  function secondary(eye){
+   if(!eye)return null;
+   const scene=()=>renderer.render(world,eye);
+   let baseline;
+   try{
+    for(const m of outsideMirrors)m.visible=false;
+    baseline=photo(scene)
+   }finally{for(const m of outsideMirrors)m.visible=true}
+   return compare(baseline,photo(()=>drawMirror(eye)))
+  }
+  const rear=secondary(rearCamera);
+  let water=null;
+  // 車輪離開水坑後 reflectedPool 會清空，倒影相機仍保留剛才使用的投影。
+  if(reflectedPool||withWater){
+   try{liquid.visible=false;water=secondary(mirror)}finally{liquid.visible=true}
+  }
+  return {pixels:w*h,scenery:compare(full,trimmed),rear,water,traffic:compare(trimmed,details),cockpit:compare(bike,full)}
  };
- window.pondGroupId=()=>pondGroup.uuid;
+ const programSets=new Set();
+ window.resources=()=>{
+  if(!ridePrograms||ridePrograms.bike!==model||ridePrograms.details!==trafficDetails||ridePrograms.water!==pondGroup)
+   throw Error('Wrong start programs');
+  programSets.add(ridePrograms);
+  return [pondGroup.uuid,programSets.size]
+ };
  window.rideInfo=()=>{
   const gl=renderer.getContext(),ext=gl.getExtension('WEBGL_debug_renderer_info');
   return [ext?gl.getParameter(ext.UNMASKED_RENDERER_WEBGL):gl.getParameter(gl.RENDERER),innerWidth,innerHeight,renderer.getPixelRatio(),mode,trailTraffic.riders.length,wx.rain,b.code,model.instruments.mirrors.length]
@@ -143,7 +214,7 @@ function installProbe(){
  }
  // Put the bike on the same line at the beginning of each scripted frame.
  // The live ride only observes. Both modes use the real clock and game loop.
- window.measureRide=(name,limit=0)=>new Promise((resolve,reject)=>{
+ window.measureRide=(name,limit=0,trace=false)=>new Promise((resolve,reject)=>{
   const live=name==='live',settle=live?0:24;
   let count=live?600:120,began;
   const [center,d,v,gear]=live?[]:{
@@ -168,6 +239,7 @@ function installProbe(){
    if(prev!=null){
     const dt=t-prev;
     if(window.noteFrame)window.noteFrame(i<=0?'entry':name,dt);
+    if(trace&&dt>40)performance.mark('rideGap-'+(i-1)+'-'+dt.toFixed(2));
     row.gap=dt;row.nextDelay=t-time;
     (i<=0?entry:rows).push(row)
    }
@@ -187,7 +259,7 @@ function installProbe(){
     const group=list=>{
      if(!list.length)return null;
      const avg=k=>list.reduce((a,b)=>a+b[k],0)/list.length;
-     return {n:list.length,cpu:+avg('cpu').toFixed(2),calls:round(avg('calls')),triangles:round(avg('triangles')),p95:pct(list,.95)}
+     return {n:list.length,cpu:+avg('cpu').toFixed(2),outside:+(avg('gap')-avg('cpu')).toFixed(2),calls:round(avg('calls')),triangles:round(avg('triangles')),p95:pct(list,.95)}
     };
     // 不重設騎士，依實際經過時間切段，檢查長騎後是否逐漸變慢。
     const windows=[];
@@ -202,6 +274,7 @@ function installProbe(){
       first=j+1;windowStart=elapsed
      }
     }
+    const passes=r=>['mirror','shadow','reflections','mini','dial'].filter(k=>r[k]);
     const breakdown=live?{
      windows,
      busy:group(busy),main:group(busy.filter(r=>!heavy(r)&&!r.mini&&!r.dial)),
@@ -214,7 +287,7 @@ function installProbe(){
       .map(({i,r})=>({
        i,near:r.near,ms:+r.gap.toFixed(1),cpu:+r.cpu.toFixed(1),outside:+(r.gap-r.cpu).toFixed(1),
        callbackDelay:+r.late.toFixed(1),nextDelay:+r.nextDelay.toFixed(1),calls:r.calls,
-       passes:['mirror','shadow','reflections','mini','dial'].filter(k=>r[k]),
+       passes:passes(r),priorPasses:i?passes(rows[i-1]):null,
        before:i?+rows[i-1].gap.toFixed(1):null,after:i+1<count?+rows[i+1].gap.toFixed(1):null
       }))
     }:undefined;
@@ -272,6 +345,9 @@ function installProbe(){
   await page.goto(pathToFileURL('dist/index.html').href);
   await page.waitForSelector('#loader',{state:'hidden'});
   const liveOnly=endurance||process.argv.includes('--live-only');
+  const trace=process.argv.includes('--trace')?await traceRides(page):null;
+  assert.ok(trace||!process.argv.includes('--gpu-events'),'--gpu-events requires --trace');
+  assert.ok(!trace||liveOnly,'--trace requires --live-only or --endurance');
   async function route(id){
    await page.click('#routeSelect');await page.click('[data-route="'+id+'"]');await page.click('#lockRoute')
   }
@@ -284,20 +360,34 @@ function installProbe(){
    return info
   }
   await route(liveOnly?0:4);
-  async function run(name){
+  async function run(name,startPilot=false){
+   // In diagnostics arm the observer at keydown, so a hitch between Playwright's
+   // key press and the next evaluate call cannot escape the trace.
+   if(trace){
+    await trace.start();
+    if(startPilot)await page.evaluate(ms=>{
+     window.startSample=new Promise(resolve=>addEventListener('keydown',()=>{
+      resolve(window.measureRide('live',ms,true))
+     },{once:true}))
+    },seconds*1000)
+   }
+   if(startPilot)await page.keyboard.press('u');
    const before=cpuTimes();
-   const result=await page.evaluate(([n,ms])=>window.measureRide(n,ms),[name,seconds*1000]);
+   const result=trace&&startPilot?await page.evaluate(()=>window.startSample):
+    await page.evaluate(args=>window.measureRide(...args),[name,seconds*1000,!!trace]);
    const after=cpuTimes(),elapsed=after.elapsed-before.elapsed;
    if(elapsed>0)result.hostBusyPercent=Math.round(100*(1-(after.idle-before.idle)/elapsed));
    result.availableMiB=Math.round(os.freemem()/1048576);
+   if(trace)await trace.stop();
    if(seconds)result.geometryMiB=await page.evaluate(()=>geometryMiB());
    console.log(JSON.stringify(result));
    assert.ok(result.fps>0&&result.triangles>0&&result.detail>0);
    assert.deepEqual(result.links,[],'Unexpected WebGL program change');
    if(process.argv.includes('--pixels')){
-    const image=await page.evaluate(()=>compareViews());
+    const image=await page.evaluate(wet=>compareViews(wet),result.reflections>0);
+    if(result.reflections)assert.ok(image.water,'Missing water view comparison');
     console.log('Pixel comparison',name,JSON.stringify(image));
-    assert.equal(image.scenery.peak,0,'Culling changed the image');
+    for(const key of ['scenery','rear','water'])if(image[key])assert.equal(image[key].peak,0,'Culling changed '+key);
     // 容許透明接地影排序與矩陣浮點精度在少數邊緣畫素產生差異。
     for(const k of ['traffic','cockpit'])assert.ok(image[k].changed/image.pixels<.001,k+' pixels changed')
    }
@@ -316,16 +406,15 @@ function installProbe(){
    assert.equal(info[5],liveOnly?42:46);assert.equal(info[6]>0,rain);
    if((liveOnly||!rain)&&process.argv.includes('--profile'))console.log('GPU timer available',await page.evaluate(()=>installTiming()));
    if(liveOnly){
-    const pond=await page.evaluate(()=>pondGroupId());
+    const initial=await page.evaluate(()=>resources());
     for(let i=0;i<(endurance?3:rounds);i++){
      if(endurance&&i){
       await page.click('#home');await route(i===1?4:0);
       const next=await startRide();
       assert.equal(next[5],i===1?46:42);assert.equal(next[6],info[6]);
-      assert.equal(await page.evaluate(()=>pondGroupId()),pond,'Rebuilt unchanged water')
+      assert.deepEqual(await page.evaluate(()=>resources()),initial,'Rebuilt unchanged water or shader set')
      }
-     if(endurance||!i)await page.keyboard.press('u');
-     await run('live')
+     await run('live',endurance||!i)
     }
    }else{
     for(let i=0;i<rounds;i++)for(const name of rain?['rain']:['fast','pool','group'])await run(name)

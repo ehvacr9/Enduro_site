@@ -160,8 +160,14 @@ function dashboard(m,h){
  // 儀表要把整張畫布傳到 GPU。數字限頻，檔位和燈號立即反映，手部仍逐幀更新。
  const d=m.instruments,prev=d.reading;
  d.drawIn=(d.drawIn||0)-h;
- if(camReset||d.drawIn<=0||!prev||prev.gear!==snap.gear||prev.signal!==snap.signal||
-    prev.light!==snap.light||prev.cut!==snap.cut||prev.night!==snap.night){
+ const immediate=camReset||!prev||prev.gear!==snap.gear||prev.signal!==snap.signal||
+    prev.light!==snap.light||prev.cut!==snap.cut||prev.night!==snap.night;
+ // 儀表貼圖和 HUD 同時到期時，只把一般讀數的上傳延後一幀。
+ if(!immediate&&d.drawIn<=0&&mode==='ride'&&hudTimer<=h&&!d.deferred){
+  d.deferred=true;return
+ }
+ if(immediate||d.drawIn<=0){
+  d.deferred=false;
   dialFace(d,snap);d.reading=snap;d.drawIn=helmetActive()?secondaryPeriod(50,3,80)*.001:.15
  }
 }
@@ -177,13 +183,13 @@ function setGlass(d,live){
   uv.needsUpdate=true;matl.map=live?rearBuffer.texture:studioGlass()
  }
 }
-function reflectBars(now,displayBusy=false){
+function reflectBars(now,delay=1){
  const d=model.instruments;
  if(!helmetActive()||!d.mirrors.length||p.walk.look>.34){mirrorStamp=-100;return}
  const interval=!started?240:secondaryPeriod(rideScale<.75?150:115,6,230);
  // 倒影和後視鏡分幀重繪。低幀率時最多延後一個更新週期。
  // 小地圖或儀表在上傳時只等到下一個空檔，不拖過半個更新週期。
- const delay=waterStamp===now?2:displayBusy?1.5:1;
+ if(waterStamp===now)delay=2;
  if(mode==='ride'&&mirrorOwner===d&&now-mirrorStamp<interval*delay)return;
  if(!rearBuffer){
   rearBuffer=new T.WebGLRenderTarget(384,164,{depthBuffer:true});rearBuffer.texture.colorSpace=T.SRGBColorSpace;
