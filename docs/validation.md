@@ -16,10 +16,37 @@
 
 ### 洗車間進出場
 
-進場時持續使用當前車款的怠速，車輪停穩才切斷點火。遊戲把停妥後的熄火與帶檔低速熄火分開處理，前者從怠速收尾，保留短促的機械回彈。洗車期間保持引擎靜音。選「去越野」時先起動，帶轉結束後再留 130 毫秒給第一拍，才開始駛離。按下離場時若車子尚未停妥，直接帶著怠速返回。
+入口初始開啟，車尾通過才放下鐵捲門。進場時持續使用當前車款的怠速，車輪停穩才切斷點火。遊戲把停妥後的熄火與帶檔低速熄火分開處理，前者從怠速收尾，保留短促的機械回彈。洗車期間保持引擎靜音。選「去越野」時出口捲門升起，引擎重新起動。車子等到門全開、接火至少 130 毫秒後才駛離。按下離場時若車子尚未停妥，直接帶著怠速返回。
 
 - [Honda CRF300L 手冊](https://cdn.powersports.honda.com/documentum/MWOM/ml.remawmom.2021_crf300l_owner_s_manual__2_.pdf#page=50)、[BMW R 1250 GS 手冊](https://manuals.bmw-motorrad.com/manuals/BA-Extern/IN/BA-INTERNET-COM/PDF/R_0M01_RM_0620_R1250GS_01.pdf#page=142)與 [KTM 300 EXC HARDENDURO 開關圖](https://sparepartsfinder.ktm.com/ComponentGroupTemplate/PrintComponentGroupTemplate/68056?culture=en&modelidentifier=1003029342&tenantId=1#page=1)用來核對起動控制。遊戲沿用下表的各車熱車時間，電發車保留繼電器和齒輪帶轉。腳發車則保留踩踏、壓縮和回彈，可對照 [XR400R 冷車發動](https://www.youtube.com/watch?v=uWMmNhDrsZ4)及 [YZ125 實車影片](https://www.youtube.com/watch?v=p-PWegVXEFw)。冷車影片只供動作參考。
 - [CRF300L 車主描述的熄火尾音](https://www.reddit.com/r/CRF300L/comments/1gz1ooy)只作單一案例參考。機械回彈的成因及音量無法由該描述驗證。遊戲沿用原有 16 組引擎聲，調整停轉尾音長度、起動聲增益和動畫時點。音量及時長屬遊戲調音，未擷取影片聲音或新增實車錄音。
+
+### 0.0.53 洗車間機械聲
+
+本版為開關、電發馬達和腳發桿各製作一個獨立音檔，使用 Sound 生成後剪輯。16 款車共用這三個素材，依車型調整音量、音高和啟動時間，再混入各車原有的壓縮、點火和排氣聲。停車時先聽見按鍵聲，再切斷點火。回程的電發聲在接火時淡出，腳發桿則可在接火後繼續回彈。
+
+這次另試聽了 BMW R 1250 GSA 和 XR400R 的冷車片段。前者可聽到起動後連續的引擎拍點，後者在解除減壓、找到壓縮位置後，能聽到機械輕響和一次有力的踩發。遊戲取最後一次成功起動的節奏。其餘影片依既有聽辨紀錄、公開標題與說明、車型資料交叉比對。無法從這些資料逐車量出按鈕音高或熄火音量。
+
+下表的間隔指遊戲中開關聲起點至馬達或踩發動作的毫秒數。直接踩發的車款沒有起動按鍵聲。各車帶轉時長另列於[逐車調音紀錄](#逐車調音紀錄)。
+
+| 車款 | 離場起動 | 間隔（毫秒） | 補充依據與取捨 |
+| --- | --- | ---: | --- |
+| Honda CRF300L | 按鈕＋電發 | 85 | [2023 ABS 冷車](https://www.youtube.com/watch?v=6EBpnmnrMck)與下表 Rally 版交叉參照。短按後以中等速度帶轉，不重現冷車預備時間。 |
+| Yamaha YZ250F | 按鈕＋電發 | 60 | [2019 實車測試](https://www.youtube.com/watch?v=7viOKeYKszM)與下表同年式啟動片段。採四行程 F 版，按鈕短，馬達聲較亮。 |
+| KTM 300 EXC | 按鈕＋電發 | 58 | [300 EXC TBI](https://www.youtube.com/watch?v=MaikbR5cX2Q)及上方 KTM 開關圖。縮短按鈕與馬達間隔，第一拍後快速收掉齒音。 |
+| Suzuki DR-Z400S | 按鈕＋電發 | 110 | [DR-Z400 多款排氣比較](https://www.youtube.com/watch?v=-rGHAgbTyb4)只能區分排氣差異。以原廠管冷車片的壓縮起伏為主，馬達偏低、帶轉較長。 |
+| Kawasaki KLX230 | 按鈕＋電發 | 83 | [Kawasaki 快速指南](https://www.youtube.com/watch?v=ZLjmHbHmXKQ)核對車系操作。配合下表展示車的起伏，開關較輕，電發略亮。 |
+| BMW R 1250 GS | 按鈕＋電發 | 95 | [GS 起動與怠速](https://www.youtube.com/watch?v=wvxJd3ITsCk)及 [GSA 冷車 0:47 起](https://www.youtube.com/watch?v=shKb23RGuTk&t=47s)。壓低短促的馬達聲，讓雙缸排氣接手。Adventure 版僅作旁證。 |
+| Honda CRF150L | 按鈕＋電發 | 125 | [GridOto 試騎](https://www.youtube.com/watch?v=15Jy0SO_OL0)與下表近車操作聲。採電發，按鍵後留較長空隙，帶轉較輕。 |
+| Yamaha XG250 Tricker | 按鈕＋電發 | 105 | [DG16J 噴射版](https://www.youtube.com/watch?v=TIuGhE6S9xw)核對車型。依下表噴射版片段保留起動前短響，熱車略去長時間電門準備。 |
+| Honda XR400R | 直接腳發 | — | [Honda 手冊](https://owners.honda.com/assets/OWNERLINK/model/own_man/powersports/2004/2004_XR400R.pdf#page=43)與[冷車示範 0:44 起](https://www.youtube.com/watch?v=uWMmNhDrsZ4&t=44s)。按住熄火鈕停機。回程只踩發，壓縮感較重，省略冷車多次預踩。 |
+| Yamaha Serow 250 | 按鈕＋電發 | 118 | [DG17J 起動](https://www.youtube.com/watch?v=Qlf9Cy0y_q0)及下表另一輛車的片尾。開關與馬達聲間隔較大，保留帶轉末段的負載變化。 |
+| Hartford VR150H | 按鈕＋電發 | 97 | [原廠 VR-150 起動馬達](https://www.hartfordbuy.com.tw/zh-TW/part/part-part-detail?pk=11ef-6349-a458-0242ac110003-85810a2a)與[車主林道影片](https://www.youtube.com/watch?v=1Fj-TWhNt9Y)。未找到 VR150H 可清楚分離的起停原音，依同系零件與單缸模型估計。 |
+| Yamaha YZ125 | 直接腳發 | — | [Yamaha 手冊](https://www.yamahacity.com.au/pub/4a02c700/editor-uploaded-file/YZ125%20OWNERS%20SERVICE%20MANUAL.compressed.pdf#page=21)與[二行程實車展示](https://www.youtube.com/watch?v=W7tq1eE5QXA)。按住熄火鈕，回程直接踩發。踏桿聲最短，回彈與首拍交疊。 |
+| KTM 390 Adventure | 按鈕＋電發 | 75 | [2020 原廠排氣](https://www.youtube.com/watch?v=WmG3COTVg94)與下表展示車。短按後齒音靠前，接火即淡出，排除故障車的拖轉。 |
+| Yamaha DT125 | 電門＋腳發 | 145 | [氣冷版規格](https://www.japanmotors.com/yamaha/media/brochures/DT125%20brochure.pdf#page=3)與下表腳發片。遊戲保留電門聲，跟著一次踩發。[1983 LC](https://www.youtube.com/watch?v=ZilykcMAIOQ)為不同版本，未用來校準音色。 |
+| Honda XR650L | 按鈕＋電發 | 130 | [起動馬達拆解](https://www.youtube.com/watch?v=cQ_-LRWeQU8)與下表冷車片。大單缸採較低沉的長帶轉，略去失敗重試。 |
+| GASGAS EC 300 | 按鈕＋電發 | 56 | [2024 EC 300 起動](https://www.youtube.com/watch?v=87KNPDOrj4M)及[原廠 GP 整備影片](https://www.youtube.com/watch?v=m43FO_23V_Q)。GP 影片只作同系參考。採輕按、短促電發，保留二行程第一拍。 |
 
 ### 逐車調音紀錄
 

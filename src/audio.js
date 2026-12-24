@@ -25,7 +25,7 @@ class PressureMotor{
  init(s){
   this.s=s;this.id=s.code;this.v=s.voice;this.two=this.v.kind==='two';this.dual=this.v.kind==='boxer';
   this.bandCount=this.v.shell?5:4;
-  this.stalled=false;this.stopAge=0;this.startAge=-1;this.parked=false;this.garageStart=false;
+  this.stalled=false;this.stopAge=0;this.startAge=-1;this.parked=false;this.garageStart=false;this.layered=false;
   this.startSpec=this.v.ignition;
   this.kickStart=this.startSpec.meshHz===0;
   this.spinTime=this.startSpec.spinMs*.001;
@@ -62,7 +62,7 @@ class PressureMotor{
  update(m){
   const starting=this.stalled&&!m.stalled;
   this.ignition(!!m.stalled);
-  if(starting)this.garageStart=!!m.garageStart;
+  if(starting){this.garageStart=!!m.garageStart;this.layered=!!m.layered}
   this.parked=!!m.parked;
   if(this.stalled){this.goal=this.targetThr=this.street=this.slope=0;return}
   this.goal=m.rpm;this.targetThr=m.throttle;this.street=m.load;
@@ -177,8 +177,8 @@ class PressureMotor{
    }else if(this.startAge>=0){
     const age=this.startAge;this.startAge+=dt;
     if(age<this.spinTime){
-     // 洗車間近距離收音只拉高原有的帶轉段，接火後仍用該車的怠速音量。
-     const crank=this.starter(age)*(this.garageStart?(this.kickStart?1.35:1.55):1);
+     // 獨立機構聲就緒時降低原有帶轉聲，保留各車的壓縮起伏及接火節奏。
+     const crank=this.starter(age)*(this.layered?.66:this.garageStart?(this.kickStart?1.35:1.55):1);
      l[n]=r[n]=this.lastL=this.lastR=crank;continue
     }
     const t=age-this.spinTime;
@@ -478,6 +478,7 @@ let rainGain,rainFilter,scrubGain,scrubFilter;let audio,master,noiseBuffer,wind,
 function syncGarageIdle(cue){
  if(!engineNode||mode!=='garage'||testTime>=0||muted||document.hidden)return;
  // 以實際停車及準備駛離為準。靜音或切換分頁後只同步穩定狀態，避免補播過場。
+ if(washBay.active)garageCues.prepare();
  const off=washBay.parked,source=off?washBay:null;
  if(lastMotor===b.code&&lastRide===source)return;
  silenceWeather();
@@ -488,7 +489,8 @@ function syncGarageIdle(cue){
   else sendEngine({...idle,reset:true,stalled:true,rpm:0})
  }else{
   const garageStart=cue==='leave'&&same&&lastRide===washBay;
-  sendEngine({...idle,reset:!garageStart,garageStart})
+  const layered=garageStart&&garageCues.drive();
+  sendEngine({...idle,reset:!garageStart,garageStart,layered})
  }
  lastMotor=b.code;lastRide=source
 }
@@ -507,7 +509,7 @@ function scheduleAudioIdle(delay=190){
  },delay)
 }
 function soundSet(){
- if(muted&&audio)washAudio.stop();
+ if(muted&&audio){washAudio.stop();garageCues.stop()}
  hornButton.classList.toggle('silent',muted);
  if($('hornDemo')){
   $('hornDemo').disabled=muted;

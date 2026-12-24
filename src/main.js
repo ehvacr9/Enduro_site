@@ -293,7 +293,7 @@ function backgroundRide(){
 }
 document.addEventListener('visibilitychange',()=>{
  if(document.hidden){
-  hiddenAt=performance.now();loseFocus();
+  hiddenAt=performance.now();loseFocus();garageCues.stop();
   if(mode==='ride'&&rideTimer===null)rideTimer=setInterval(backgroundRide,250)
  }else if(rideTimer!==null){
   backgroundRide();camReset=true;hudTimer=0

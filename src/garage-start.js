@@ -1,0 +1,60 @@
+// 各車洗車間機械聲混音。資料範圍與影片對照見 docs/validation.md。
+// 按鍵速率、按鍵音量、啟動前間隔 ms、起動機構速率與音量。帶轉長度沿用引擎設定。
+const garageCues=(()=>{
+ const mixByBike={
+  CRF:   [1.06,.78, 85,1.02,.84],
+  YZ:    [1.18,.74, 60,1.14,.88],
+  EXC:   [1.16,.70, 58,1.16,.79],
+  'DR-Z':[ .92,.86,110, .92,.96],
+  KLX:   [1.09,.72, 83,1.08,.83],
+  GS:    [ .88,.62, 95, .88,.77],
+  150:   [1.13,.83,125,1.17,.74],
+  XG:    [1.02,.74,105,1.09,.83],
+  XR:    [ .94,.79,180, .88,.91],
+  SEROW: [ .99,.78,118, .97,.89],
+  VR:    [ .96,.77, 97,1.01,.80],
+  YZ125: [1.22,.70,110,1.24,.72],
+  390:   [1.04,.76, 75,1.11,.88],
+  DT125: [1.03,.80,145,1.06,.76],
+  XR650L:[ .91,.87,130, .82,1.02],
+  EC300: [1.13,.71, 56,1.19,.75]
+ };
+ const clips={},live=new Set();
+ let decoding=false;
+ function prepare(){
+  if(!audio||decoding||muted)return;
+  decoding=true;
+  for(const [name,data] of Object.entries(ignitionClips)){
+   const bytes=Uint8Array.from(atob(data),c=>c.charCodeAt(0));
+   audio.decodeAudioData(bytes.buffer).then(clip=>{clips[name]=clip}).catch(()=>{})
+  }
+ }
+ // 只在事件當下播放已就緒的片段。延遲解碼或解除靜音均不重播。
+ function play(name,speed,level,span){
+  const clip=clips[name];
+  if(!clip||muted||document.hidden||audio.state!=='running')return false;
+  const src=audio.createBufferSource(),vol=audio.createGain(),t=audio.currentTime;
+  src.buffer=clip;src.playbackRate.value=speed;
+  const length=min(span,clip.duration/speed);
+  vol.gain.setValueAtTime(level,t);
+  vol.gain.setValueAtTime(level,t+length-min(.042,.18*length));
+  vol.gain.linearRampToValueAtTime(0,t+length);
+  src.connect(vol).connect(master);live.add(src);
+  src.onended=()=>{live.delete(src);src.disconnect();vol.disconnect()};
+  src.start(t);src.stop(t+length);
+  return true
+ }
+ function button(off){
+  if(!off&&(b.code==='XR'||b.code==='YZ125'))return false;
+  const [speed,level]=mixByBike[b.code];
+  return play('switch',speed*(off?.94:1.06),level*(off?1:.78),.16)
+ }
+ function drive(){
+  const {meshHz,spinMs}=voiceFor(b).ignition;
+  const [,,,speed,level]=mixByBike[b.code];
+  // 電發齒輪在接火時收掉，腳發讓踏桿回彈的尾音延續到第一拍。
+  return play(meshHz?'starter':'kick',speed,level,spinMs*.001+(meshHz?.012:.15))
+ }
+ function stop(){for(const src of live)src.stop();live.clear()}
+ return {prepare,button,drive,stop,get lead(){return mixByBike[b.code][2]*.001}}
+})();

@@ -86,7 +86,7 @@ function observeGarage(){
    assert.equal(idle.blue>0,[2,11,13,15].includes(i),'smoke '+i);
    assert.ok(loaded.reach>idle.reach*1.5&&Math.abs(end.reach-idle.reach)<.01,'flow '+i+' '+JSON.stringify({idle,loaded,end}))
   }
-  const frame=(n=40)=>page.evaluate(n=>washFrame(n),n);
+  const frame=(n=85)=>page.evaluate(n=>washFrame(n),n);
   const keys=()=>page.locator('#washFlow button').allTextContents();
   const frozen=s=>assert.ok(s.bike.every(x=>x===0),'bike stays parked '+s.bike);
   const light=[2,3,4,5],heavy=[2,1,0,3,4,5];

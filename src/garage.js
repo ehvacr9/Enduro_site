@@ -209,7 +209,7 @@ function displayGarage(dt){
  }
  studio.aspect=W/H;studio.setViewOffset(W,H,W*.5-previewX,H*.5-previewY,W,H);
  // 固定在兩輪之間的車身中心。滾輪只改變距離，拖曳只改變方位角。
- const el=studioElevation,centerY=.65,radius=dist*cos(el);
+ const el=studioElevation,centerY=.65+washBay.lift,radius=dist*cos(el);
  studio.position.set(-sin(azimuth)*radius,centerY+dist*sin(el),cos(azimuth)*radius);
  studio.lookAt(0,centerY,0);
  if(washBay.active)washBay.frame(studio);

@@ -1031,6 +1031,8 @@ button.keyCap:hover,button.keyCap:focus-visible{background:#ec682f;color:white;b
 #menu:not(.washing) :is(#washStation,#washTurn),
 #menu.washing :is(#spec,#rack,#garageBar,#tools button:not(.square),#brand h1,#brand .loc){display:none}
 #menu.washing #drag{inset:0 calc(var(--panel) + var(--pad)) 9vh 0;cursor:grab}
+#menu.washing #brand{transition:opacity .2s}
+#menu.washing:has(#washFront:disabled) #brand{opacity:0}
 #menu.washing :is(#brand,#tools button){color:#fff;text-shadow:0 1px 4px #101f24}
 #menu.washing #tools button{background:#192e30dc}
 #menu.washing #tools button:hover{background:#285053}

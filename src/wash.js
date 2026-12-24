@@ -50,8 +50,8 @@ const washBay=(()=>{
  const spray={force:0,pressed:false,hit:-1,gun:0,angle:0,z:0,y:0,tipZ:0,tipY:0};
  const jobs=[],icons=$('washIcons').content.querySelectorAll('svg');
  let room,job,original,entry=0,exit,turn,drag,manual=false,run=null,targets,points=[],az=0;
- const parkAt=.71;
- const parked=()=>!!room?.bay.visible&&!exit&&entry>=parkAt;
+ const entryTime=3.22,entranceAt=t=>1-smooth(.46,.84,t);
+ let motorOff=false,returnAt=0,lift=0;
  const active=()=>job.order[job.index]??-1;
  // 厚泥延長預沖。薄塵可在低壓步驟完成全部清潔。
  const secondsFor=id=>id===2&&job.initial<.45?2.15:stages[id][3];
@@ -101,7 +101,7 @@ const washBay=(()=>{
   $('careChoices').hidden=!care;
   hudText('washConfirm',run?'作業中…':job.t>0?'繼續作業':'確認');
   hudText('washStep',finished()?'保養完成':action(id));
-  const hint=exit?'正在返回車庫…':entry<1?'正在檢查車況…':finished()?'車身已乾燥，保養完成。可以去越野了！':
+  const hint=exit?'正在開啟出口…':entry<1?'正在駛入洗車間…':finished()?'車身已乾燥，保養完成。可以去越野了！':
    care?(run?points[run.index].hint:'點選車上的 ＋ 或下方位置進行保養'):
    run?'自動作業中，可拖曳畫面繞車查看':lightRinse(id)?'用低壓水流帶走表面的浮塵':stages[id][2];
   hudText('washStatus',hint);
@@ -140,7 +140,9 @@ const washBay=(()=>{
   }
   shown.set(job.layer);mask.needsUpdate=true;
   entry=washTime.value=az=0;turn=exit=drag=run=null;manual=false;
-  room.bay.visible=true;$('menu').classList.add('washing');
+  room.bay.visible=true;returnAt=0;motorOff=false;room.setDoors(1,0);
+  moveBike(models[selected],reduced.matches?0:4.42);
+  $('menu').classList.add('washing');
   targets=bikeCare(models[selected],bikes[selected].code);
   buildFlow();prepareStep();resize();washAudio.prepare();syncGarageIdle()
  }
@@ -148,12 +150,22 @@ const washBay=(()=>{
   spray.pressed=false;spray.hit=-1;spray.force=0;washAudio.stop()
  }
  function leave(){
-  if(!room?.bay.visible||exit)return;
+  if(!room?.bay.visible||exit||returnAt)return;
+  // 車子仍在門口時先走完進場路徑。熄火鈕已按下則等斷電後才重新起動。
+  if(entry<.525){
+   returnAt=entry<.5?.5:.525;
+   $('washExit').disabled=true;
+   return
+  }
+  departBay()
+ }
+ function departBay(){
   stopSpray();run=turn=drag=null;
-  // 離場先發動，帶轉與第一拍結束後才推進車輪。入場途中取消則沿用怠速。
-  const wait=parked()?(voiceFor(b).ignition.spinMs+130)*.001:0;
-  exit={t:0,angle:delta(az),z:models[selected].root.position.z,zoom:focusZoom,wait};
-  syncGarageIdle('leave');
+  const still=reduced.matches,crankAt=still?.21:1.55;
+  const wait=motorOff?(voiceFor(b).ignition.spinMs+130)*.001:0;
+  const rollAt=max(still?.21:1.93,crankAt+wait);
+  exit={t:0,angle:az,zoom:focusZoom,elevation:studioElevation,
+   reduced:still,lift,crankAt,pressed:false,rollAt,duration:rollAt+(still?.08:1.5)};
   refresh()
  }
  function reset(){
@@ -163,7 +175,8 @@ const washBay=(()=>{
   moveBike(m,0);
   job.layer.set(shown);
   coats[selected]=record.coat=dirtAmount.value=job.remaining;
-  stopSpray();exit=turn=original=null;room.bay.visible=false;washPass.value=-1;
+  stopSpray();garageCues.stop();exit=turn=original=null;room.bay.visible=false;washPass.value=-1;
+  motorOff=false;lift=0;room.setDoors(1,0);
   $('bayCurtain').style.opacity=0;
   $('carePoints').hidden=true;
   $('menu').classList.remove('washing');resize();syncGarageIdle()
@@ -313,27 +326,49 @@ const washBay=(()=>{
  function step(h){
   const m=models[selected];
   if(exit){
-   exit.t=clamp(exit.t+h/(reduced.matches?.26:1.42));
-   const u=exit.t,roll=smooth(exit.wait/1.42,1,u);
-   az=exit.angle*(1-smooth(0,.57,u));azimuth=az-quarter;
-   if(!reduced.matches){
-    moveBike(m,mix(exit.z,-2.85,roll));
-    focusZoom=mix(exit.zoom,.78,roll)
+   const e=exit;
+   e.t=min(e.duration,e.t+h);
+   const orient=smooth(0,.85,e.t),open=e.reduced?1:smooth(.68,1.93,e.t);
+   const roll=open===1?smooth(e.rollAt,e.duration,e.t):0;
+   if(!e.reduced){
+    az=e.angle+delta(1.02-e.angle)*orient;azimuth=az-quarter;
+    studioElevation=mix(e.elevation,.245,orient);
+    lift=mix(e.lift,.44,orient);focusZoom=mix(e.zoom,.69,orient);
+    if(roll>0)moveBike(m,-4.48*roll)
    }
-   const shade=$('bayCurtain');shade.style.opacity=smooth(.58,.98,u);
-   if(u===1){
+   room.setDoors(e.reduced?0:entranceAt(entry+e.t/entryTime),open);
+   if(motorOff){
+    if(!e.pressed&&e.t>=e.crankAt-garageCues.lead){
+     e.pressed=true;garageCues.button(false)
+    }
+    if(e.t>=e.crankAt){
+     motorOff=false;syncGarageIdle('leave');
+     hudText('washStatus','引擎發動中…')
+    }
+   }
+   if(roll>0)hudText('washStatus','正在返回車庫…');
+   const shade=$('bayCurtain');shade.style.opacity=e.reduced?0:smooth(.77,1,roll);
+   if(e.t===e.duration){
     endWash();
-    if(!reduced.matches)shade.animate([{opacity:1},{opacity:0}],{duration:510,easing:'ease-out'})
+    if(!e.reduced)shade.animate([{opacity:1},{opacity:0}],{duration:510,easing:'ease-out'})
    }
    return true
   }
   if(entry<1){
-   const movingIn=!parked();
-   entry=clamp(entry+h/(reduced.matches?.12:1.42));
-   const u=smooth(0,1,entry);
-   moveBike(m,reduced.matches?0:2.7*(1-smooth(0,parkAt,entry)));
-   if(movingIn&&parked())syncGarageIdle('park');
-   azimuth=-quarter-.27*(1-u);studioElevation=.23+.055*(1-u);focusZoom=.8+.1*u;
+   const before=entry,still=reduced.matches;
+   entry=clamp(entry+h/(still?.64:entryTime));
+   // 整車已經在門內才放下門片。視角先對向入口，門關好後回到車側。
+   const approach=still?1:smooth(0,.5,entry),side=still?1:smooth(.73,1,entry);
+   moveBike(m,4.42*(1-approach));
+   room.setDoors(still?0:entranceAt(entry),0);
+   az=-1.04*(1-side);azimuth=az-quarter;
+   lift=.44*(1-side);studioElevation=.23+.015*(1-side);focusZoom=.69+.21*side;
+   if(returnAt===.5&&entry>=.5){departBay();return true}
+   if(before<.5&&entry>=.5)garageCues.button(true);
+   if(!motorOff&&entry>=.525){
+    motorOff=true;syncGarageIdle('park');hudText('washStatus','已停妥，正在關閉入口…')
+   }
+   if(returnAt&&entry>=returnAt){departBay();return true}
    if(entry===1)prepareStep();
    return true
   }
@@ -364,5 +399,5 @@ const washBay=(()=>{
   })
  }
  return {mask,spray,start,reset,leave,step,down,aim,release,frame,positionCare,depart(){jobs[selected]=null},
-  get initial(){return job.initial},get parked(){return parked()},get active(){return !!room?.bay.visible}}
+  get initial(){return job.initial},get lift(){return lift},get parked(){return motorOff},get active(){return !!room?.bay.visible}}
 })();
