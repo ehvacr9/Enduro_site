@@ -16,6 +16,9 @@ function cpuTimes(){
 const {pathToFileURL}=require('node:url');
 
 function installProbe(){
+ const gameTick=tick,draw=drawRideFrame;
+ tick=time=>{window.rideBegin?.(time);gameTick(time)};
+ drawRideFrame=(h,time,...args)=>{draw(h,time,...args);window.rideEnd?.(time)};
  window.installTiming=()=>{
   const gl=renderer.getContext(),ext=gl.getExtension('EXT_disjoint_timer_query_webgl2');
   // Time only already available GPU results. Never wait on readPixels or finish.
@@ -82,6 +85,30 @@ function installProbe(){
   });
   return round([...buffers].reduce((sum,b)=>sum+b.byteLength,0)/1048576)
  };
+ // 逐像素回歸只在 --pixels 開啟。它會等待 GPU，不能用這一輪代表流暢度。
+ window.compareViews=()=>{
+  const gl=renderer.getContext(),{width:w,height:h}=renderer.domElement;
+  function photo(draw){
+   draw();
+   const rgb=new Uint8Array(w*h*4);
+   gl.readPixels(0,0,w,h,gl.RGBA,gl.UNSIGNED_BYTE,rgb);
+   return {rgb,triangles:renderer.info.render.triangles,calls:renderer.info.render.calls}
+  }
+  function compare(a,b){
+   let changed=0,peak=0;
+   for(let i=0;i<a.rgb.length;i+=4){
+    const d=max(abs(a.rgb[i]-b.rgb[i]),abs(a.rgb[i+1]-b.rgb[i+1]),abs(a.rgb[i+2]-b.rgb[i+2]));
+    changed+=+(d>2);peak=max(peak,d)
+   }
+   return {changed,peak,fewerCalls:a.calls-b.calls,fewerTriangles:a.triangles-b.triangles}
+  }
+  const original=()=>renderer.render(world,camera);
+  const full=photo(original),trimmed=photo(renderTrailView);
+  let details,bike;
+  try{trafficDetails.gather();details=photo(renderTrailView)}finally{trafficDetails.restore()}
+  try{rideParts(model,false);bike=photo(original)}finally{rideParts(model,true)}
+  return {pixels:w*h,scenery:compare(full,trimmed),traffic:compare(trimmed,details),cockpit:compare(bike,full)}
+ };
  window.pondGroupId=()=>pondGroup.uuid;
  window.rideInfo=()=>{
   const gl=renderer.getContext(),ext=gl.getExtension('WEBGL_debug_renderer_info');
@@ -89,11 +116,21 @@ function installProbe(){
  };
  // Outside the timed section, compare the shared transforms with a complete scene update.
  function verifyDetail(){
+  if(rideHidden.length||rideTrimmed.length||rideTiles.some(m=>m.geometry.drawRange.start!==0||m.geometry.drawRange.count!==Infinity))throw Error('Leaked cull range');
   if(!world.matrixWorldAutoUpdate||renderer.getRenderTarget()||!liquid.visible)throw Error('Render state leaked');
   const objects=[];
   world.traverseVisible(o=>objects.push([o,o.matrixWorld.clone()]));
   world.updateMatrixWorld(true);
   if(objects.some(([o,m])=>!m.equals(o.matrixWorld)))throw Error('Stale transform');
+  if(guideGroup.visible){
+   const {from,phase}=arrows.userData,branch=chosenSpur(p);
+   if(arrows.userData.plan!==plan||!arrows.count)throw Error('Missing guide');
+   for(let i=0;i<arrows.count;i++){
+    const m=(from+i)*4.9,a=arrowPoint(guidePoint(m,branch)),matrix=new T.Matrix4();
+    arrows.getMatrixAt(i,matrix);
+    if(abs(phase.getX(i)-m)>.001||hypot(matrix.elements[12]-a.x,matrix.elements[14]-a.z)>.001)throw Error('Guide position')
+   }
+  }
   let nearby=0;
   for(const m of chunks){
    if(tileBounds(m.geometry).distanceToPoint(camera.position)>27.5)continue;
@@ -123,14 +160,15 @@ function installProbe(){
    trailTraffic.startRide();keys.ArrowUp=true
   }
   const from=trip.metres;
-  let row;
-  window.rideBegin=()=>{
+  let row,shadowBefore,dialBefore,miniBefore;
+  // Frame i ends at the next RAF callback. Record the work done during that interval.
+  window.rideBegin=time=>{
    const t=performance.now();
    began??=t;
    if(prev!=null){
     const dt=t-prev;
     if(window.noteFrame)window.noteFrame(i<=0?'entry':name,dt);
-    row.gap=dt;
+    row.gap=dt;row.nextDelay=t-time;
     (i<=0?entry:rows).push(row)
    }
    if(mode!=='ride'){reject(Error('Left riding mode'));return}
@@ -145,7 +183,42 @@ function installProbe(){
     const busy=rows.filter(r=>r.near>=5);
     const crowd=busy.length?{n:busy.length,calls:round(busy.reduce((a,b)=>a+b.calls,0)/busy.length),
      fps:+(1000*busy.length/busy.reduce((a,b)=>a+b.gap,0)).toFixed(1),p95:pct(busy,.95)}:null;
-    resolve({name,crowd,secs:+(mean('gap')*count/1000).toFixed(1),count,links,detail,
+    const heavy=r=>r.mirror||r.reflections||r.shadow;
+    const group=list=>{
+     if(!list.length)return null;
+     const avg=k=>list.reduce((a,b)=>a+b[k],0)/list.length;
+     return {n:list.length,cpu:+avg('cpu').toFixed(2),calls:round(avg('calls')),triangles:round(avg('triangles')),p95:pct(list,.95)}
+    };
+    // 不重設騎士，依實際經過時間切段，檢查長騎後是否逐漸變慢。
+    const windows=[];
+    if(live&&limit){
+     let elapsed=0,windowStart=0,first=0;
+     for(let j=0;j<count;j++){
+      elapsed+=rows[j].gap;
+      if(elapsed<30000*(windows.length+1)&&j+1<count)continue;
+      const slice=rows.slice(first,j+1);
+      windows.push({to:round(elapsed/1000),fps:+(1000*slice.length/(elapsed-windowStart)).toFixed(1),
+       p95:pct(slice,.95),over100:slice.filter(r=>r.gap>100).length});
+      first=j+1;windowStart=elapsed
+     }
+    }
+    const breakdown=live?{
+     windows,
+     busy:group(busy),main:group(busy.filter(r=>!heavy(r)&&!r.mini&&!r.dial)),
+     mirror:group(busy.filter(r=>r.mirror)),shadow:group(busy.filter(r=>r.shadow)),
+     dial:group(busy.filter(r=>r.dial)),mini:group(busy.filter(r=>r.mini)),
+     sharedViews:rows.filter(r=>r.shadow&&(r.mirror||r.reflections)).length,
+     stacked:group(busy.filter(r=>heavy(r)&&(r.dial||r.mini))),
+     // Log the three slowest intervals even when there are no stalls.
+     worst:rows.map((r,i)=>({r,i})).sort((a,b)=>b.r.gap-a.r.gap).filter(({r},i)=>i<3||r.gap>100)
+      .map(({i,r})=>({
+       i,near:r.near,ms:+r.gap.toFixed(1),cpu:+r.cpu.toFixed(1),outside:+(r.gap-r.cpu).toFixed(1),
+       callbackDelay:+r.late.toFixed(1),nextDelay:+r.nextDelay.toFixed(1),calls:r.calls,
+       passes:['mirror','shadow','reflections','mini','dial'].filter(k=>r[k]),
+       before:i?+rows[i-1].gap.toFixed(1):null,after:i+1<count?+rows[i+1].gap.toFixed(1):null
+      }))
+    }:undefined;
+    resolve({name,crowd,breakdown,secs:+(mean('gap')*count/1000).toFixed(1),count,links,detail,
      tex:renderer.info.memory.textures,geo:renderer.info.memory.geometries,pilot:!!p.pilot,metres:round(trip.metres-from),
      warmMax:settle?pct(entry,1):0,warm50:entry.filter(r=>r.gap>50).length,warm100:entry.filter(r=>r.gap>100).length,
      fps:+(1000/mean('gap')).toFixed(1),p50:pct(rows,.5),p95:pct(rows,.95),p99:pct(rows,.99),max:pct(rows,1),
@@ -159,7 +232,7 @@ function installProbe(){
     if(i===-settle)contactRide(0,true);
     rememberRide()
    }
-   prev=t;
+   prev=t;shadowBefore=shadowStamp;dialBefore=model.instruments.tex?.version;miniBefore=miniState.last;
    renderer.info.autoReset=false;renderer.info.reset();
    if(window.startTiming)window.startTiming();
   };
@@ -171,6 +244,8 @@ function installProbe(){
     programs=renderer.info.programs.length
    }
    row={cpu:performance.now()-prev,calls:renderer.info.render.calls,triangles:renderer.info.render.triangles,
+    shadow:shadowStamp!==shadowBefore,mirror:mirrorStamp===time,mini:miniState.last!==miniBefore,
+    dial:model.instruments.tex?.version!==dialBefore,late:prev-time,
     scale:rideScale,kmh:3.6*p.v,near:trailTraffic.riders.filter(r=>r.range<35*35).length,
     wet:+p.wakes.some(w=>w.wet),drops:lensDrops.length,reflections:+(waterStamp===time)};
    i++
@@ -179,9 +254,10 @@ function installProbe(){
 }
 (async()=>{
  const endurance=process.argv.includes('--endurance');
- const seconds=Number(process.argv.find(arg=>arg.startsWith('--seconds='))?.slice(10)??90);
- assert.ok(!endurance||Number.isFinite(seconds)&&seconds>=10);
- const timeout=setTimeout(()=>{console.error('Ride benchmark timeout');process.exit(1)},480000+(endurance?3000*seconds:0));timeout.unref();
+ const duration=process.argv.find(arg=>arg.startsWith('--seconds='));
+ const seconds=duration?Number(duration.slice(10)):endurance?90:0;
+ assert.ok(!duration||Number.isFinite(seconds)&&seconds>=10&&(endurance||process.argv.includes('--live-only')));
+ const timeout=setTimeout(()=>{console.error('Ride benchmark timeout');process.exit(1)},480000+3000*seconds);timeout.unref();
  const browser=await chromium.launch({channel:'chrome',args:['--enable-unsafe-swiftshader']});
  try{
   const page=await browser.newPage({viewport:{width:1280,height:720}});
@@ -190,10 +266,8 @@ function installProbe(){
   page.on('console',m=>{if(m.type()==='error'&&/WebGL|shader/i.test(m.text()))errors.push(m.text().slice(0,512))});
   page.on('pageerror',e=>{console.error(e.message);errors.push(e.message)});
   const entry='thumbnails();choose(0);';
-  const code=fs.readFileSync('dist/game.js','utf8').replace('function tick(time){', 'function tick(time){if(window.rideBegin)window.rideBegin();')
-   .replace('applyCoat(model,record.coat);drawRideFrame(h,time)','applyCoat(model,record.coat);drawRideFrame(h,time);if(window.rideEnd)window.rideEnd(time)')
-   .replace(entry,()=>'('+installProbe.toString()+')();'+entry);
-  assert.ok(code.includes('window.rideBegin();')&&code.includes('window.rideEnd(time)')&&code.includes('window.measureRide='));
+  const code=fs.readFileSync('dist/game.js','utf8').replace(entry,()=>'('+installProbe.toString()+')();'+entry);
+  assert.ok(code.includes('window.measureRide='));
   await page.route(/\/game\.js(?:\?.*)?$/,r=>r.fulfill({contentType:'text/javascript',body:code}));
   await page.goto(pathToFileURL('dist/index.html').href);
   await page.waitForSelector('#loader',{state:'hidden'});
@@ -212,14 +286,21 @@ function installProbe(){
   await route(liveOnly?0:4);
   async function run(name){
    const before=cpuTimes();
-   const result=await page.evaluate(([n,ms])=>window.measureRide(n,ms),[name,endurance?seconds*1000:0]);
+   const result=await page.evaluate(([n,ms])=>window.measureRide(n,ms),[name,seconds*1000]);
    const after=cpuTimes(),elapsed=after.elapsed-before.elapsed;
    if(elapsed>0)result.hostBusyPercent=Math.round(100*(1-(after.idle-before.idle)/elapsed));
    result.availableMiB=Math.round(os.freemem()/1048576);
-   if(endurance)result.geometryMiB=await page.evaluate(()=>geometryMiB());
+   if(seconds)result.geometryMiB=await page.evaluate(()=>geometryMiB());
    console.log(JSON.stringify(result));
    assert.ok(result.fps>0&&result.triangles>0&&result.detail>0);
    assert.deepEqual(result.links,[],'Unexpected WebGL program change');
+   if(process.argv.includes('--pixels')){
+    const image=await page.evaluate(()=>compareViews());
+    console.log('Pixel comparison',name,JSON.stringify(image));
+    assert.equal(image.scenery.peak,0,'Culling changed the image');
+    // 容許透明接地影排序與矩陣浮點精度在少數邊緣畫素產生差異。
+    for(const k of ['traffic','cockpit'])assert.ok(image[k].changed/image.pixels<.001,k+' pixels changed')
+   }
    if(name==='fast')assert.ok(result.kmh>70);
    if(name==='group')assert.ok(result.near>=3);
    if(name==='pool'||name==='rain')assert.ok(result.wet>0&&result.drops>0&&result.reflections>0);

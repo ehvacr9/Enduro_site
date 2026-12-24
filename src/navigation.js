@@ -43,7 +43,7 @@ function directedAt(s,dir){
  if(dir<0){q.fx*=-1;q.fz*=-1;q.heading=delta(q.heading+PI);q.reversePath=true}
  return q
 }
-let selectedTrail=0,plan=trails[0],mileage=0,guideGroup,activeFlag,ribbonMats=[],previousFlag=-1;
+let selectedTrail=0,plan=trails[0],mileage=0,guideGroup,activeFlag,arrows,previousFlag=-1;
 // 順時針從停車場西北側起步，經頂湖路 76 巷回到入口土坪。
 const lessonRoute={
  lesson:true,short:'新手教學',title:'新手教學・柏油環線',note:'從停車場沿牆前往頂湖路，再經 76 巷返回。練習發動引擎、起步、升降檔與轉向。沒有車流，不計時、排名或收藏。',cues:[],
@@ -157,12 +157,26 @@ function createGuide(){
   g.strokeStyle=shade;g.lineWidth=size;g.shadowColor='#0de6bf';g.shadowBlur=11;
   g.beginPath();g.moveTo(22,89);g.lineTo(64,42);g.lineTo(106,89);g.stroke()
  }
- let surface=texture(c),plane=new T.PlaneGeometry(1.32,1.69);
- for(let i=0;i<19;i++){
-  let mat=new T.MeshBasicMaterial({map:surface,transparent:true,depthWrite:false,polygonOffset:true,polygonOffsetFactor:-2,polygonOffsetUnits:-3,side:T.DoubleSide});
-  mat.forceSinglePass=true;
-  let o=mesh(guideGroup,plane,mat);ribbonMats.push(o);o.rotation.order='YXZ';o.renderOrder=3
- }
+ // 共用指引箭頭的貼圖與材質，只有落點改變時才上傳矩陣。
+ const plane=new T.PlaneGeometry(1.32,1.69),count=19;
+ const mat=new T.MeshBasicMaterial({map:texture(c),transparent:true,depthWrite:false,polygonOffset:true,polygonOffsetFactor:-2,polygonOffsetUnits:-3,side:T.DoubleSide});
+ mat.forceSinglePass=true;
+ const phase=new T.InstancedBufferAttribute(new Float32Array(count),1);
+ plane.setAttribute('guidePhase',phase);
+ const eye=new T.Vector2(),clock={value:0};
+ mat.onBeforeCompile=s=>{
+  s.uniforms.guideClock=clock;s.uniforms.guideEye={value:eye};
+  s.vertexShader='uniform vec2 guideEye; uniform float guideClock; attribute float guidePhase; varying float pulse;\n'+s.vertexShader
+   .replace('#include <begin_vertex>',`
+    #include <begin_vertex>
+    float d=distance(guideEye,instanceMatrix[3].xz);
+    pulse=(.71+.155*cos(guideClock*3.9-guidePhase*.31))*(1.-smoothstep(36.,65.,d))*step(1.45,d);`);
+  s.fragmentShader='varying float pulse;\n'+s.fragmentShader
+   .replace('#include <color_fragment>','#include <color_fragment>\n diffuseColor.a*=pulse;')
+ };
+ arrows=new T.InstancedMesh(plane,mat,count);
+ arrows.userData={eye,clock,phase,marker:new T.Object3D()};
+ arrows.frustumCulled=false;arrows.renderOrder=3;guideGroup.add(arrows);
  let tag=canvas(256,192),mt=new T.SpriteMaterial({map:texture(tag),transparent:true,depthTest:true,depthWrite:false});
  activeFlag=put(guideGroup,new T.Sprite(mt));activeFlag.scale.set(2.6,1.95,1)
 }
@@ -171,23 +185,24 @@ function updateGuide(time){
  guideGroup.visible=!plan.free&&check<plan.targets.length;
  if(!guideGroup.visible)return;
  let branch=chosenSpur(p),cp=plan.targets[check],q=p.nav||closestRoute(p.x,p.z),from=max(0,floor(q.metres/4.9)-1);
- ribbonMats.forEach((o,i)=>{
-  let m=(from+i)*4.9;o.visible=m<plan.len&&m<=cp.metres+9;
-  if(!o.visible)return;
-  // 箭頭的落點與坡度只隨里程、岔路和天候改變。淡入淡出仍依當幀車距計算。
-  const cache=o.userData;
-  if(cache.plan!==plan||cache.m!==m||cache.spur!==branch?.id||cache.groove!==wx.groove||cache.level!==wx.level){
+ const cache=arrows.userData;
+ cache.eye.set(p.x,p.z);cache.clock.value=time;
+ if(cache.plan!==plan||cache.from!==from||cache.spur!==branch?.id||cache.cp!==cp||cache.groove!==wx.groove||cache.level!==wx.level){
+  const {marker,phase}=cache;
+  arrows.count=0;
+  for(let i=0;i<phase.count;i++){
+   const m=(from+i)*4.9;
+   if(m>=plan.len||m>cp.metres+9)break;
    const a=arrowPoint(guidePoint(m,branch));
    let y=footprint(a.x,a.z,.025).y;
    const depth=puddle(a.s,a.d||0);if(depth>.001)y=max(y,getHeight(a.x,a.z)+depth+.039);
    const l=guidePoint(m-.55,branch),r=guidePoint(m+.55,branch),theta=Math.atan((getHeight(r.x,r.z)-getHeight(l.x,l.z))/1.1);
-   o.position.set(a.x,y+.083,a.z);o.rotation.set(-PI/2+theta,-a.heading,0,'YXZ');
-   Object.assign(cache,{plan,m,spur:branch?.id,groove:wx.groove,level:wx.level})
+   marker.position.set(a.x,y+.083,a.z);marker.rotation.set(-PI/2+theta,-a.heading,0,'YXZ');
+   marker.updateMatrix();arrows.setMatrixAt(i,marker.matrix);phase.setX(i,m);arrows.count++
   }
-  const d=hypot(o.position.x-p.x,o.position.z-p.z);o.visible=d<65&&d>1.45;
-  if(!o.visible)return;
-  o.material.opacity=(.71+.155*cos(time*3.9-m*.31))*(1-smooth(36,65,d))
- });
+  phase.needsUpdate=arrows.instanceMatrix.needsUpdate=true;
+  Object.assign(cache,{plan,from,spur:branch?.id,cp,groove:wx.groove,level:wx.level})
+ }
  if(previousFlag!==check){
   let c=activeFlag.material.map.image,g=c.getContext('2d');g.clearRect(0,0,256,192);
   g.fillStyle='#0b2928ea';g.strokeStyle='#65ffe1';g.lineWidth=7;g.beginPath();g.roundRect(13,18,230,103,23);g.fill();g.stroke();

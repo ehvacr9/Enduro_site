@@ -13,13 +13,22 @@ function setRideViewport(riding,scale=rideScale){
  renderer.domElement.style.transformOrigin='left bottom';
  renderer.domElement.style.transform=ratio===1?'none':'scale('+(1/ratio)+')'
 }
+// 同一場雨換路線時沿用已找到的繪圖比例。視窗尺寸、螢幕或天氣改變則重新衡量。
+let rainSize;
+function initialRideScale(){
+ if(wx.rain&&rainSize&&rainSize.rain===wx.rain&&rainSize.width===innerWidth&&
+    rainSize.height===innerHeight&&rainSize.dpr===devicePixelRatio)return rainSize.scale;
+ return quality.scale
+}
 let fpsStart=0,fpsFrames=0,slowWindows=0,fastWindows=0;
 function tuneFrameRate(fps){
- slowWindows=fps<54?slowWindows+1:0;
- fastWindows=fps>58?fastWindows+1:0;
+ // 連續兩個視窗都跟不上才調整，避免單一慢幀觸發縮放。維持原本的上下限。
+ slowWindows=fps<(wx.rain?57.5:54)?slowWindows+1:0;
+ fastWindows=fps>(wx.rain?59:58)?fastWindows+1:0;
  if(slowWindows<2&&fastWindows<10)return;
  const scale=clamp(rideScale+(slowWindows>=2?-.08:.04),quality.minScale,quality.scale);
  slowWindows=fastWindows=0;
+ if(wx.rain)rainSize={scale,rain:wx.rain,width:innerWidth,height:innerHeight,dpr:devicePixelRatio};
  if(abs(rideScale-scale)<.001)return;
  rideScale=scale;
  setRideViewport(true)

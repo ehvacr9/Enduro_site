@@ -9,8 +9,13 @@ function riderShape(parts){
   const data=new Float32Array(3*count);
   let offset=0;
   for(const o of parts){
-   const a=o.geometry.attributes[name].array;
-   data.set(a,offset);offset+=a.length
+   if(name==='color'&&!o.material.vertexColors){
+    const end=offset+3*o.geometry.attributes.position.count;
+    for(;offset<end;offset+=3)o.material.color.toArray(data,offset)
+   }else{
+    const a=o.geometry.attributes[name].array;
+    data.set(a,offset);offset+=a.length
+   }
   }
   g.setAttribute(name,new T.BufferAttribute(data,3))
  }
@@ -298,6 +303,8 @@ function makeTrailRider(paint,jersey){
   }
  }
  const updatePose=batchRider(root,paint,jersey,shell);
+ // 停車喝水、等待出發或兩個物理步之間，車輪可能完全沒有移動。
+ let lastX,lastZ,lastHeading,lastGroove,frontY,rearY;
  function pose(r,opacity){
   updatePose();
   const q=r.point,v=r.speed,lean=r.lean,heading=q.heading+r.bearing;
@@ -310,10 +317,13 @@ function makeTrailRider(paint,jersey){
   function alignArms(arms){
    arms.position.copy(torso.position);arms.quaternion.copy(torso.quaternion);arms.scale.copy(torso.scale)
   }
-  const fx=sin(heading),fz=-cos(heading);
-  const a=footprint(r.x+fx*.71,r.z+fz*.71,.34).y,b=footprint(r.x-fx*.71,r.z-fz*.71,.34).y;
-  const pitch=atan2(a-b,1.42),rise=r.stand;
-  root.position.set(r.x,(a+b)*.5+(r.rest?.007:.023),r.z);
+  if(lastX!==r.x||lastZ!==r.z||lastHeading!==heading||lastGroove!==wx.groove){
+   const fx=sin(heading)*.71,fz=-cos(heading)*.71;
+   frontY=footprint(r.x+fx,r.z+fz,.34).y;rearY=footprint(r.x-fx,r.z-fz,.34).y;
+   lastX=r.x;lastZ=r.z;lastHeading=heading;lastGroove=wx.groove
+  }
+  const pitch=atan2(frontY-rearY,1.42),rise=r.stand;
+  root.position.set(r.x,(frontY+rearY)*.5+(r.rest?.007:.023),r.z);
   root.rotation.set(pitch,-heading,-lean,'YXZ');
   ground.position.y=.012;ground.rotation.set(-PI/2,0,lean,'ZXY');
   shell.opacity=opacity;ground.material.opacity=opacity*.62;tail.visible=opacity>.55;
@@ -357,5 +367,60 @@ function makeTrailRider(paint,jersey){
    arm(elbow.x,elbow.y,elbow.z,s*.362,1.11,-.32,size)
   }
  }
- return {root,pose,tail,torso,wheels,head,stand,limbs,hose}
+ const contacts=[ground,seatShadow,...limbs.map(l=>l.contact)];
+ return {root,pose,tail,torso,wheels,head,stand,limbs,hose,contacts}
+}
+
+// 同一幀的車友共用一批尾燈和一批接地影。車身、四肢、接觸點和煞車顏色仍取自各自的姿勢。
+// 只在騎乘的繪製區間啟用，與後視鏡、水面共用，交還飛行和暫停畫面前恢復原件。
+function riderDetails(pool){
+ const capacity=pool.length,plane=new T.PlaneGeometry(1,1);
+ const alpha=new T.InstancedBufferAttribute(new Float32Array(capacity*4),1).setUsage(T.DynamicDrawUsage);
+ plane.setAttribute('strength',alpha);
+ const shade=new T.MeshBasicMaterial({map:shadeTexture,transparent:true,depthWrite:false});
+ shade.onBeforeCompile=s=>{
+  s.vertexShader='attribute float strength; varying float weight;\n'+s.vertexShader
+   .replace('#include <begin_vertex>','#include <begin_vertex>\n weight=strength;');
+  s.fragmentShader='varying float weight;\n'+s.fragmentShader
+   .replace('#include <color_fragment>','#include <color_fragment>\n diffuseColor.a*=weight;')
+ };
+ const lamps=new T.InstancedMesh(boxGeo,new T.MeshBasicMaterial(),capacity);
+ const shadows=new T.InstancedMesh(plane,shade,alpha.count);
+ lamps.setColorAt(0,lamps.material.color);lamps.instanceColor.setUsage(T.DynamicDrawUsage);
+ for(const m of [lamps,shadows]){
+  m.visible=m.frustumCulled=m.matrixAutoUpdate=false;
+  m.instanceMatrix.setUsage(T.DynamicDrawUsage);world.add(m)
+ }
+ const hidden=[],matrix=new T.Matrix4(),size=V();
+ function hide(o){hidden.push(o);o.visible=false}
+ function gather(){
+  if(pool.length>capacity)return;
+  lamps.count=shadows.count=0;
+  for(const {root,owner,tail,contacts} of pool){
+   if(!owner||!root.visible)continue;
+   if(tail.visible){
+    lamps.setMatrixAt(lamps.count,tail.matrixWorld);
+    lamps.setColorAt(lamps.count++,tail.material.color);hide(tail)
+   }
+   // 只有席地休息、上下車時，坐姿下方與雙腳的影子才會顯示。
+   for(const o of contacts){
+    if(!o.visible||!o.parent.visible)continue;
+    const {width,height}=o.geometry.parameters;
+    if(o.material.opacity>0){
+     matrix.copy(o.matrixWorld).scale(size.set(width,height,1));
+     shadows.setMatrixAt(shadows.count,matrix);
+     alpha.setX(shadows.count++,o.material.opacity)
+    }
+    hide(o)
+   }
+  }
+  if(lamps.count)lamps.visible=lamps.instanceMatrix.needsUpdate=lamps.instanceColor.needsUpdate=true;
+  if(shadows.count)shadows.visible=shadows.instanceMatrix.needsUpdate=alpha.needsUpdate=true
+ }
+ function restore(){
+  lamps.visible=shadows.visible=false;
+  for(const o of hidden)o.visible=true;
+  hidden.length=0
+ }
+ return {gather,restore}
 }

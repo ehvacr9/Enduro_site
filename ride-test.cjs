@@ -32,9 +32,18 @@ function observe(){
  };
  window.checkPosture=()=>bikes.flatMap((b,i)=>{
   const m=garageBike(i),{torso,arms,legs}=m.rider;
-  const errors=[];
+  const errors=[],roots=[m.barSet,m.rider.limbs];
+  rideParts(m,true);
+  const batches=roots.flatMap(root=>root.children.filter(o=>o.originalParts));
+  if(!roots.every(root=>batches.some(o=>o.parent===root)))throw Error('Missing cockpit '+b.code);
   for(const stand of [0,1]){
    riderPose(m,0,0,0,0,{...p,stand});
+   moveControls(m,stand,stand,stand,.2);
+   for(const arm of arms)coverLever(m,arm);
+   for(const body of batches){
+    if(!body.visible||body.originalParts.some(o=>o.mesh.layers.mask))throw Error('Double render');
+    checkPose(body.parent,body,body.originalParts)
+   }
    const back=torso.position.z-m.pedals.k.z;
    if(!(back>=0&&back<.065&&torso.rotation.x<0))errors.push(b.code+' hip');
    for(const {el,s,glove,a,c} of arms){
@@ -44,6 +53,11 @@ function observe(){
    }
    for(const l of legs)if(!(l.knee.position.z<l.boot.position.z&&l.shin.scale.y<.41))errors.push(b.code+' knee')
   }
+  rideParts(m,false);
+  for(const body of batches){
+   if(body.visible||body.originalParts.some(o=>o.mesh.layers.mask!==o.mask))throw Error('Garage layers')
+  }
+  if(m===model)rideParts(m,true);
   torso.visible=m.rider.limbs.visible=false;
   return errors
  });
@@ -63,14 +77,18 @@ function observe(){
  window.beaconCheck=()=>flight.beacons===trailTraffic.riders&&flight.beacons.length===46;
  window.restSites=()=>trailTraffic.riders.filter(r=>r.rest).map(r=>r.site);
  // 與合併前各零件的位置、索引和可見狀態比對，包含坐下喝水時的手腕和軟管。
- function checkPose(rig){
-  const {root}=rig,body=root.children.find(o=>o.geometry?.attributes.riderPart);
-  const shader={uniforms:{},vertexShader:'#include <begin_vertex>'};
+ function checkPose(root,body=root.children.find(o=>o.geometry?.attributes.riderPart),parts=root.originalParts){
+  const shader={uniforms:{},vertexShader:'#include <begin_vertex>',fragmentShader:''};
   body.material.onBeforeCompile(shader);
   root.updateMatrixWorld(true);body.onBeforeRender();
   const pose=shader.uniforms.riderPose.value,g=body.geometry;
   let base=0,index=0;
-  for(const [i,o] of root.originalParts.entries()){
+  if(body.customDepthMaterial){
+   const shadow={uniforms:{},vertexShader:'#include <begin_vertex>'};
+   body.customDepthMaterial.onBeforeCompile(shadow);
+   if(shadow.uniforms.riderPose.value!==pose||body.onBeforeRender!==body.onBeforeShadow)throw Error('Shadow pose')
+  }
+  for(const [i,o] of parts.entries()){
    const {position}=o.mesh.geometry.attributes,a=o.mesh.geometry.index;
    const matrix=new T.Matrix4().fromArray(pose,i*16);
    let visible=true;
@@ -80,6 +98,8 @@ function observe(){
     if(worldPose.elements.some((v,j)=>!(abs(v-o.parent.matrixWorld.elements[j])<.0001)))throw Error('Incorrect joint '+i)
    }else if(matrix.elements.some(Boolean))throw Error('Hidden joint '+i);
    for(let j=0;j<position.count;j++){
+    const color=o.mesh.material.vertexColors?V().fromBufferAttribute(o.mesh.geometry.attributes.color,j):V().fromArray(o.mesh.material.color.toArray());
+    if(color.distanceTo(V().fromBufferAttribute(g.attributes.color,base+j))>1e-6)throw Error('Lost color');
     if(g.attributes.riderPart.getX(base+j)!==i||
        !V().fromBufferAttribute(position,j).equals(V().fromBufferAttribute(g.attributes.position,base+j)))throw Error('Lost rider vertex')
    }
@@ -98,7 +118,7 @@ function observe(){
    const grip=palmAtBar.getWorldPosition(V());
    rig.pose({...seated,offBike:.21},1);
    if(!rig.stand.visible||grip.distanceTo(palmAtBar.getWorldPosition(V()))>.005)return false;
-   rig.pose({...seated,drink:1},1);checkPose(rig);
+   rig.pose({...seated,drink:1},1);checkPose(rig.root);
    const handAtMouth=rig.limbs[1].hand.getWorldPosition(V());
    if(!rig.hose.visible||handAtMouth.distanceTo(rig.head.getWorldPosition(V()))>.23)return false;
    rig.pose({...seated,offBike:.51},1);
@@ -114,7 +134,7 @@ function observe(){
    return steady&&tilt>.2&&tilt<1.2&&hand.position.distanceTo(palm)>.17&&rig.stand.visible&&
     abs(hip.y-r.seatHeight-.093*r.person[3])<.002
   });
-  rig.pose(trailTraffic.riders[0],1);checkPose(rig);
+  rig.pose(trailTraffic.riders[0],1);checkPose(rig.root);
   const reset=!rig.stand.visible&&rig.head.quaternion.w===1;
   if(owner)rig.pose(owner,1);
   return result&&reset
@@ -277,6 +297,8 @@ function observe(){
    await r.fulfill({status:response.status,headers:{'access-control-allow-origin':'*'},contentType:'application/json',body:await response.text()})
   });
   const code=readFileSync('dist/game.js','utf8').replace("location.origin==='https://ehvacr9.github.io'","true")
+   .replace('body.customDepthMaterial=depth;',
+    'body.originalParts=parts.map(mesh=>({mesh,parent:mesh,mask:mesh.layers.mask}));body.customDepthMaterial=depth;')
    .replace('const joints=parts.map(o=>{',
     'if(!trailTraffic.pool.length)root.originalParts=parts.map(mesh=>({mesh,parent:mesh.parent}));const joints=parts.map(o=>{')
    .replace('thumbnails();choose(0);',
@@ -535,7 +557,7 @@ function observe(){
   assert.deepEqual(await page.evaluate(()=>flightWallTest()),[true,true,true,true,true]);
   assert.deepEqual(await page.evaluate(()=>wallTest()),[true,true,true,0,true]);
   assert.deepEqual(await page.evaluate(()=>checkPosture()),[]);
-  console.log('Passed seated and standing rider geometry on all bikes');
+  console.log('Passed cockpit batches, shadows and seated/standing rider geometry on all bikes');
   assert.deepEqual(errors,[]);
   console.log('Passed parking clearance, rescue, traffic, ride/flight walls, rider feet, map, input, sound and clock pause/resume')
  }finally{await browser.close()}

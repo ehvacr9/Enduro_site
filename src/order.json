@@ -43,6 +43,7 @@
   "physics",
   "recovery",
   "model/trail-rider",
+  "model/cockpit-batch",
   "traffic",
   "traffic-audio",
   "pilot",

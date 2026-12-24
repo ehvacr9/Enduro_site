@@ -212,7 +212,7 @@ function changeSky(){
  worldHemi.color.set(n?0x678cd4:rain?0xc4dcf1:0xfff7e6);worldHemi.groundColor.set(n?0x52607e:rain?0xababb3:0xd9c2c2);
  worldRim.intensity=n?.18:.59-.21*cloud;worldRim.color.set(n?0x6f9bea:0xe4f3ff);
  for(let [i,o]of sky.children.entries())if(o.material.color)o.material.color.set(n?[0x203246,0x192e44,0x17243b][i]:[0x87a494,0xa8bbb0,0xd3d9bd][i]).lerp(C(haze),.45*cloud);
- for(let o of ribbonMats)o.material.color.set(n?0x77dcca:0xffffff);
+ arrows.material.color.set(n?0x77dcca:0xffffff);
  terrainWeather()
 }
 
@@ -435,17 +435,19 @@ function addDroplet(splash=false){
  if(lensDrops.length>294)lensDrops.shift()
 }
 let shadowStamp=-Infinity;
-function renderRide(h,secondary=false){
+function renderRide(h,secondary=false,displayBusy=false){
  // Keep the shadow texture between updates. Secondary views never consume an update.
  const now=performance.now(),shadows=renderer.shadowMap;
  shadows.autoUpdate=false;
- // 避開剛畫完水面或後視鏡的幀，連續繁忙時仍有更新上限。
+ // 倒影／後視鏡優先於陰影。即使陰影已經等過一次儀表更新，也先等下一幀。
+ // 若低幀率時每一幀都在畫副視角，仍保留最長等待時間。
  const age=now-shadowStamp,period=!started?200:secondaryPeriod(rideScale<.75?108:80,4,180);
- if(shadows.enabled&&(h===0||age>=period*1.5||!secondary&&(shadowMoved||age>=period))){
+ const due=secondary?age>=period*2.5:displayBusy?age>=period*1.5:shadowMoved||age>=period;
+ if(shadows.enabled&&(mode==='loading'||due)){
   shadows.needsUpdate=true;shadowStamp=now;shadowMoved=false
  }
  coats[selected]=record.coat;
- if(!helmetActive()){p.splash=0;renderer.render(world,camera);return}
+ if(!helmetActive()){p.splash=0;renderTrailView();return}
  if(wx.rain>0){
   lensEmit+=h*wx.rain*(24+abs(p.v)*1.75);
   while(lensEmit>=1){addDroplet();lensEmit--}
@@ -454,7 +456,7 @@ function renderRide(h,secondary=false){
   for(let j=0;j<p.splash*27;j++)addDroplet(true);
   p.splash=0
  }
- if(!lensDrops.length){renderer.render(world,camera);return}
+ if(!lensDrops.length){renderTrailView();return}
  let w=renderer.domElement.width,hg=renderer.domElement.height;
  lensBuffer.setSize(w,hg);
  const ratio=rideScale/quality.scale;
@@ -476,7 +478,7 @@ function renderRide(h,secondary=false){
   pos.setXYZ(i,a.x,a.y,max(2,a.r*hg*ratio));shape.setXYZ(i,.89*smooth(a.life,a.life-.75,a.age),a.mud?0:smooth(.009,.027,a.r),a.shape)
  }
  dropGeometry.setDrawRange(0,lensDrops.length);pos.needsUpdate=shape.needsUpdate=true;
- renderer.setRenderTarget(lensBuffer);renderer.render(world,camera);
+ renderer.setRenderTarget(lensBuffer);renderTrailView();
  renderer.setRenderTarget(null);renderer.render(lensWorld,lensCam)
 }
 

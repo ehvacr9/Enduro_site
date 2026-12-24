@@ -1,0 +1,58 @@
+// 玩家雙手、護具和車把都有許多獨立的活動零件。只合併不透明的同材質網格。
+// 車庫仍用原件，騎乘時原節點繼續做動作，主畫面和影子使用相同的關節矩陣。
+function cockpitBatch(root,parts){
+ const original=parts[0].material,surface=original.clone(),depth=new T.MeshDepthMaterial({depthPacking:T.RGBADepthPacking});
+ surface.vertexColors=true;surface.color.set(0xffffff);
+ const body=mesh(root,riderShape(parts),surface);
+ body.customDepthMaterial=depth;
+ body.castShadow=body.receiveShadow=true;
+ const inv=new T.Matrix4(),joint=new T.Matrix4(),pose=new Float32Array(16*parts.length);
+ const masks=parts.map(o=>o.layers.mask);
+ function update(){
+  inv.copy(body.matrixWorld).invert();
+  for(let i=0;i<parts.length;i++){
+   const o=parts[i];
+   let n=o;
+   while(n!==root&&n.visible)n=n.parent;
+   if(n!==root)pose.fill(0,16*i,16*i+16);
+   else joint.multiplyMatrices(inv,o.matrixWorld).toArray(pose,i*16)
+  }
+ }
+ body.onBeforeRender=body.onBeforeShadow=update;
+ for(const mat of [surface,depth]){
+  mat.customProgramCacheKey=()=>'cockpit-'+parts.length;
+  mat.onBeforeCompile=(s,renderer)=>{
+   if(mat===surface)original.onBeforeCompile(s,renderer);
+   s.uniforms.riderPose={value:pose};
+   s.vertexShader='attribute float riderPart; uniform mat4 riderPose['+parts.length+'];\n'+s.vertexShader
+    .replace('#include <begin_vertex>','vec3 transformed=(riderPose[int(riderPart)]*vec4(position,1.)).xyz;')
+    .replace('#include <beginnormal_vertex>',`
+     #include <beginnormal_vertex>
+     mat3 basis=mat3(riderPose[int(riderPart)]);
+     vec3 length2=vec3(dot(basis[0],basis[0]),dot(basis[1],basis[1]),dot(basis[2],basis[2]));
+     objectNormal=basis*(objectNormal/max(length2,vec3(.0000001)));`)
+  }
+ }
+ return enabled=>{
+  body.visible=enabled;
+  for(let i=0;i<parts.length;i++)parts[i].layers.mask=enabled?0:masks[i]
+ }
+}
+function rideParts(m,enabled){
+ if(!m.rideParts&&enabled){
+  m.rideParts=[];
+  for(const root of [m.rider.limbs,m.barSet]){
+   const baked=[],plain=[];
+   root.traverse(o=>{
+    if(!o.isMesh||o.isInstancedMesh)return;
+    const mat=o.material;
+    if(mat===mudMats.get(solid))baked.push(o);
+    else if(root===m.rider.limbs&&mat.isMeshPhongMaterial&&!mat.transparent&&!mat.map&&!mat.vertexColors)plain.push(o)
+   });
+   for(const list of [baked,plain]){
+    for(let j=0;j<list.length;j+=28)m.rideParts.push(cockpitBatch(root,list.slice(j,j+28)))
+   }
+  }
+ }
+ if(m.rideParts)for(const toggle of m.rideParts)toggle(enabled)
+}

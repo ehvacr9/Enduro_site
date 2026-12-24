@@ -910,10 +910,56 @@ function packFoliage(){
  }
 }
 function tileBounds(g){return g.userData.worldSphere??g.boundingSphere}
+// 騎乘時地塊不動。先按世界座標記錄包圍盒，另把長條狀的路旁林木分成連續的三角形區段。
+// 只縮短前後完全在鏡頭外的範圍，中間仍一次繪完。沒有複製索引或變更三角形。
+const rideTiles=[],rideHidden=[],rideTrimmed=[],rideFrustum=new T.Frustum(),rideProjection=new T.Matrix4();
+function ridingBounds(m){
+ const g=m.geometry,{position}=g.attributes;
+ // 在 packFoliage 前取值。保留量化、車轍變形及草葉受車輪推開的餘量。
+ const pad=m.material===brushMaterial?1:(m.material===trailMat||m.material===trackMat||m.userData.bed) ? .5 : .002;
+ const box=new T.Box3().setFromBufferAttribute(position).expandByScalar(pad);
+ const blocks=[],step=256*3,index=g.index,count=index?.count??position.count;
+ if((m.material===canopyMaterial||m.material===brushMaterial||m.userData.bed)&&count>2*step){
+  const v=V();
+  for(let start=0;start<count;start+=step){
+   const part=new T.Box3(),end=min(start+step,count);
+   for(let j=start;j<end;j++)part.expandByPoint(v.fromBufferAttribute(position,index?index.getX(j):j));
+   blocks.push(part.expandByScalar(pad))
+  }
+ }
+ return {box,blocks,step}
+}
+function renderTrailView(){
+ if(mode!=='ride')return renderer.render(world,camera);
+ camera.updateMatrixWorld();
+ rideFrustum.setFromProjectionMatrix(rideProjection.multiplyMatrices(camera.projectionMatrix,camera.matrixWorldInverse));
+ const shadow=renderer.shadowMap.needsUpdate;
+ try{
+  for(const m of rideTiles){
+   if(!m.visible||shadow&&m.castShadow)continue;
+   const {box,blocks,step}=m.userData.rideBounds;
+   if(!rideFrustum.intersectsBox(box)){m.visible=false;rideHidden.push(m);continue}
+   if(!blocks.length)continue;
+   let a=0,b=blocks.length;
+   while(a<b&&!rideFrustum.intersectsBox(blocks[a]))a++;
+   if(a===b){m.visible=false;rideHidden.push(m);continue}
+   while(b>a+1&&!rideFrustum.intersectsBox(blocks[b-1]))b--;
+   if(a||b<blocks.length){
+    m.geometry.setDrawRange(a*step,(b-a)*step);rideTrimmed.push(m)
+   }
+  }
+  renderer.render(world,camera)
+ }finally{
+  for(const m of rideTrimmed)m.geometry.setDrawRange(0,Infinity);
+  for(const m of rideHidden)m.visible=true;
+  rideTrimmed.length=rideHidden.length=0
+ }
+}
 function indexScenery(){
  camera.layers.enable(1);airCam.layers.enable(1);
  world.matrixAutoUpdate=false;
  for(const m of chunks){
+  m.userData.rideBounds=ridingBounds(m);
   const {center,radius}=m.geometry.boundingSphere;
   const x=64*floor(center.x/64)+32,z=64*floor(center.z/64)+32,key=x+','+z;
   if(!cells.has(key))cells.set(key,{node:group(world),x,z,r:0});
@@ -940,7 +986,7 @@ function cull(){
  lastCull.copy(camera.position);
  // 以晴天 99 公尺處的霧量為準。雨夜縮短遠景，近景與地面精度不變。
  const reach=min(99,1.66/world.fog.density),mirrorRange=max(42,reach*.65);
- outsideMirrors.length=0;
+ outsideMirrors.length=rideTiles.length=0;
  for(const {node,x,z,r} of cells.values()){
   node.visible=(x-lastCull.x)**2+(z-lastCull.z)**2<(reach+r)**2;
   if(!node.visible)continue;
@@ -950,6 +996,7 @@ function cull(){
    const distance=q.center.distanceToSquared(camera.position);
    m.visible=distance<(q.radius+range)**2;
    if(!m.visible)continue;
+   rideTiles.push(m);
    if((m.material===canopyMaterial||m.material===trailMat)&&distance>(q.radius+mirrorRange)**2)outsideMirrors.push(m);
    if(m.userData.fullIndex){
     const next=distance>(q.radius+56)**2?farIndex:distance>(q.radius+quality.terrain)**2?distantIndex:m.userData.fullIndex;

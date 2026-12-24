@@ -117,20 +117,21 @@ function moveControls(m,brake,clutch,open,h){
  for(let a of d.grips)a.tube.rotation.x=a.s>0?clamp(open)*.57:0;
 }
 // 食指與中指從指節延伸到拉桿，指尖跟著拉桿樞軸移動。
+const fingerBase=V(),fingerTarget=V(),fingerHinge=V(),fingerEnd=V(),fingerAxis=V();
 function coverLever(m,arm){
  const side=arm.s>0?1:0,d=m.instruments,{lever,L}=d.levers[side],grip=d.grips[side].anchor;
  const q=m.steer.quaternion,up=V(0,1,0);
  function link(o,u,v){
-  const diff=v.clone().sub(u);o.position.copy(u).lerp(v,.5);o.scale.y=diff.length();
+  const diff=fingerAxis.subVectors(v,u);o.position.copy(u).lerp(v,.5);o.scale.y=diff.length();
   o.quaternion.setFromUnitVectors(up,diff.normalize())
  }
  for(let f of arm.fingers){
-  const base=V(f.x,.029,-.017).applyQuaternion(arm.knuckles.quaternion).add(arm.knuckles.position);
+  const base=fingerBase.set(f.x,.029,-.017).applyQuaternion(arm.knuckles.quaternion).add(arm.knuckles.position);
   const span=abs(grip.position.x)-abs(lever.position.x)-abs(f.x);
-  const target=V(arm.s*span,-.013,mix(-.017,-.002,clamp((span-.055)/(.79*L-.055))));
+  const target=fingerTarget.set(arm.s*span,-.013,mix(-.017,-.002,clamp((span-.055)/(.79*L-.055))));
   target.applyQuaternion(lever.quaternion).add(lever.position);
-  const hinge=target.clone().add(V(0,.021,.005)).applyQuaternion(q).add(m.steer.position);
-  const end=target.clone().add(V(0,-.003,-.012)).applyQuaternion(q).add(m.steer.position);
+  const hinge=fingerHinge.set(0,.021,.005).add(target).applyQuaternion(q).add(m.steer.position);
+  const end=fingerEnd.set(0,-.003,-.012).add(target).applyQuaternion(q).add(m.steer.position);
   link(f.upper,base,hinge);link(f.tip,hinge,end)
  }
 }
@@ -161,7 +162,7 @@ function dashboard(m,h){
  d.drawIn=(d.drawIn||0)-h;
  if(camReset||d.drawIn<=0||!prev||prev.gear!==snap.gear||prev.signal!==snap.signal||
     prev.light!==snap.light||prev.cut!==snap.cut||prev.night!==snap.night){
-  dialFace(d,snap);d.reading=snap;d.drawIn=helmetActive()?.05:.15
+  dialFace(d,snap);d.reading=snap;d.drawIn=helmetActive()?secondaryPeriod(50,3,80)*.001:.15
  }
 }
 // 兩面鏡共用一張後視廣角畫面，分別反轉對應視野，避免重畫兩遍場景。
@@ -176,12 +177,14 @@ function setGlass(d,live){
   uv.needsUpdate=true;matl.map=live?rearBuffer.texture:studioGlass()
  }
 }
-function reflectBars(now){
+function reflectBars(now,displayBusy=false){
  const d=model.instruments;
  if(!helmetActive()||!d.mirrors.length||p.walk.look>.34){mirrorStamp=-100;return}
  const interval=!started?240:secondaryPeriod(rideScale<.75?150:115,6,230);
  // 倒影和後視鏡分幀重繪。低幀率時最多延後一個更新週期。
- if(mode==='ride'&&mirrorOwner===d&&now-mirrorStamp<interval*(waterStamp===now?2:1))return;
+ // 小地圖或儀表在上傳時只等到下一個空檔，不拖過半個更新週期。
+ const delay=waterStamp===now?2:displayBusy?1.5:1;
+ if(mode==='ride'&&mirrorOwner===d&&now-mirrorStamp<interval*delay)return;
  if(!rearBuffer){
   rearBuffer=new T.WebGLRenderTarget(384,164,{depthBuffer:true});rearBuffer.texture.colorSpace=T.SRGBColorSpace;
   rearCamera=new T.PerspectiveCamera(39,384/164,.09,112)

@@ -10,7 +10,8 @@ function hud(t){
  const gear=p.neutral?'N':p.gear;
  hudTimer-=t;
  if(t&&hudTimer>0&&gear===shownGear)return;
- hudTimer=(gear!==shownGear||!t) ? .05 :max(0,hudTimer+.05);shownGear=gear;
+ const refresh=secondaryPeriod(50,3,80)*.001;
+ hudTimer=(gear!==shownGear||!t) ? refresh :max(0,hudTimer+refresh);shownGear=gear;
  if(!plan.free&&!plan.lesson)hudText('clock',format(elapsed));
  if(!atlasState.open&&mode==='ride')updateMini(performance.now());
  const reading=dialSample();
@@ -108,23 +109,31 @@ function countStart(time){
  }
  mode='ride';if(!plan.lesson)standings.start();soundSet();$('clock').hidden=!!(plan.free||plan.lesson);$('progress').hidden=!!plan.free;$('hud').hidden=false;
  if(p.ignitionPending)soundTick(rideMotorFrame());
+ // 倒數中場景沒有移動，起點已預繪的陰影和後視鏡可以沿用第一個週期。
+ if(mirrorOwner===model.instruments)mirrorStamp=time;
+ shadowStamp=performance.now();
  hud(0);if(!plan.lesson)tell('空白鍵 + 左 Shift 入一檔　按 ↑ 補油並放開離合器',4);
  last=time;nextBeat=time+650
 }
+let trafficDetails;
 function begin(){
  if(mode!=='garage'&&mode!=='done')return;
  leaveGaragePreview();
  // 只在新的一趟重設，救援、暫停和飛行返回時保留 V 切換的視角。
  firstView=true;rideLook.center(true);camReset=true;plume.clear();hideBoundary();
  runConfig=Object.freeze({route:selectedTrail,title:plan.short,weather:wx.id,rainPercent:round(wx.rain*100),weatherText:weatherText(wx),bike:selected});
- mode='loading';rideScale=quality.scale;mileage=0;previousFlag=-1;clearKeys();startAudio();$('modal').hidden=true;startLoading();
+ mode='loading';rideScale=initialRideScale();mileage=0;previousFlag=-1;clearKeys();startAudio();$('modal').hidden=true;startLoading();
  requestAnimationFrame(()=>requestAnimationFrame(async()=>{
   try{
    await prepare();await paintLoading(89,'設定車轍與雨量');record={trace:plan.free||plan.lesson?null:new RideTrace(),assisted:false,splits:[],bestLift:0,bestTime:0,loops:0,coat:coats[selected]};
    treadMemory.clear();clearWeatherTrack();wipeLens();changeSky();renderer.shadowMap.enabled=true;renderer.shadowMap.type=T.PCFSoftShadowMap;elapsed=check=rescues=accum=hudTimer=0;started=false;clearSpray();
-   await paintLoading(94,'繪製起點');model=models[selected];model.root.traverse(o=>{if(o.isMesh&&!o.material.transparent){o.castShadow=true;o.receiveShadow=true}});world.add(model.root);resetState(plan.lesson?plan.nodes[0].s:launchS,!!plan.lesson);resetTrip();
+   await paintLoading(94,'繪製起點');model=models[selected];rideParts(model,true);model.root.traverse(o=>{if(o.isMesh&&!o.material.transparent){o.castShadow=true;o.receiveShadow=true}});world.add(model.root);resetState(plan.lesson?plan.nodes[0].s:launchS,!!plan.lesson);resetTrip();
    $('hud').classList.toggle('training',!!plan.lesson);$('coach').hidden=!plan.lesson;
-   if(plan.lesson)trailTraffic.clear();else trailTraffic.startRide();
+   if(plan.lesson)trailTraffic.clear();
+   else{
+    trailTraffic.startRide();
+    trafficDetails??=riderDetails(trailTraffic.pool)
+   }
    // Warm the actual start view (including shadow shaders) before accepting input.
    $('menu').hidden=$('back').hidden=true;
    resize();view(.01);forecastFrame(0);applyCoat(model,record.coat);
@@ -145,7 +154,8 @@ function begin(){
    reflectTrail(performance.now(),true);reflectBars(performance.now());
    await paintLoading(98,'繪製起點與儀表');
    // 晴天也會濺水。先走過完整的離屏繪製與風鏡折射，再清除測試水滴。
-   addDroplet();renderRide(0);
+   addDroplet();
+   try{trafficDetails?.gather();renderRide(0)}finally{trafficDetails?.restore()}
    if(!wx.rain){wipeLens();renderer.render(world,camera)}
    await paintLoading(100,'起點就緒');
    // Recover from browser suspension without blocking a silent start.
@@ -155,10 +165,11 @@ function begin(){
    }
    washBay.depart();countNumber=3;nextBeat=0;mode='countdown';soundSet();
    $('loader').hidden=true
-  }catch(e){runConfig=null;soundSet();$('retryLoad').hidden=false;$('loader').hidden=false;$('status').textContent='載入失敗　'+e.message;console.error(e)}
+  }catch(e){if(model)rideParts(model,false);runConfig=null;soundSet();$('retryLoad').hidden=false;$('loader').hidden=false;$('status').textContent='載入失敗　'+e.message;console.error(e)}
  }))
 }
 function garageMode(){
+ if(model)rideParts(model,false);
  record.trace=null;trailTraffic.clear();
  plume.clear();hideBoundary();closeAtlas();mode='garage';runConfig=null;renderer.shadowMap.enabled=false;clearKeys();soundSet();$('modal').hidden=$('hud').hidden=true;
  $('menu').hidden=$('back').hidden=false;
@@ -324,13 +335,14 @@ function advanceRide(h,time){
 function updateRideMatrices(){
  for(const root of world.children)if(root.visible&&root.matrixAutoUpdate)root.updateMatrixWorld()
 }
-function drawRideFrame(h,time){
+function drawRideFrame(h,time,displayBusy=false){
  const auto=world.matrixWorldAutoUpdate;
  world.matrixWorldAutoUpdate=false;
  try{
-  updateRideMatrices();
-  reflectTrail(time);reflectBars(time);renderRide(h,waterStamp===time||mirrorStamp===time)
- }finally{world.matrixWorldAutoUpdate=auto}
+  updateRideMatrices();trafficDetails?.gather();
+  reflectTrail(time);reflectBars(time,displayBusy);
+  renderRide(h,waterStamp===time||mirrorStamp===time,displayBusy)
+ }finally{trafficDetails?.restore();world.matrixWorldAutoUpdate=auto}
 }
 function tick(time){
  if(rideTimer!==null){requestAnimationFrame(tick);return}
@@ -351,9 +363,11 @@ function tick(time){
   lastChoice=-1;
   advanceRide(h,time);
   if(mode!=='ride'){requestAnimationFrame(tick);return}
+  const stamp=miniState.last,dial=model.instruments.tex?.version;
   view(h,rideSample(accum/step));forecastFrame(h);
   const motor=rideMotorFrame();
-  plume.ride(h,motor);showBoundary();soundTick(motor);hud(h);applyCoat(model,record.coat);drawRideFrame(h,time)
+  plume.ride(h,motor);showBoundary();soundTick(motor);hud(h);applyCoat(model,record.coat);
+  drawRideFrame(h,time,stamp!==miniState.last||dial!==model.instruments.tex?.version)
  }
  requestAnimationFrame(tick)
 }
