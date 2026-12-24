@@ -176,6 +176,7 @@ function choose(i){
 }
 let studioElevation=.179,dragY=0,focusZoom=1,previewW,previewH,previewX,previewY,pixel;
 function resize(){
+ if(washBay.active)lastChoice=-1;
  let W=innerWidth,H=innerHeight;
  let drag=$('drag').getBoundingClientRect();
  if(mode==='garage'){
@@ -209,12 +210,12 @@ function displayGarage(dt){
  plume.draw(bike);applyCoat(bike,coats[selected]);renderer.render(garage,studio)
 }
 $('drag').addEventListener('wheel',e=>{
- if(mode!=='garage'||!$('modal').hidden||washClock>=0)return;
+ if(mode!=='garage'||!$('modal').hidden||washBay.active)return;
  e.preventDefault();if(cockpitView){inspectZoom=clamp(inspectZoom*exp(-.00112*clamp(e.deltaY,-380,380)),.9,2.35);lastChoice=-1;return}focusZoom=clamp(focusZoom*exp(-.00112*clamp(e.deltaY,-380,380)),1,2.74);lastChoice=-1;spin=0
 },{passive:false});
-$('drag').onpointerdown=e=>{if(washClock>=0)return washBay.down(e);if(cockpitView)return;mouse=e.clientX;dragY=e.clientY;spin=0;e.target.setPointerCapture(e.pointerId)};
-$('drag').onpointermove=e=>{if(washClock>=0&&washBay.spray.pressed)return washBay.aim(e);if(mouse!==null){let a=(e.clientX-mouse)*.011;azimuth+=a;studioElevation=clamp(studioElevation+(e.clientY-dragY)*.006,-.085,.97);dragY=e.clientY;lastChoice=-1;spin=clamp(a*35,-3.8,3.8);mouse=e.clientX}};
-$('drag').onlostpointercapture=$('drag').onpointercancel=$('drag').onpointerup=()=>{mouse=null;washBay.spray.pressed=false};
+$('drag').onpointerdown=e=>{if(washBay.active)return washBay.down(e);if(cockpitView)return;mouse=e.clientX;dragY=e.clientY;spin=0;e.target.setPointerCapture(e.pointerId)};
+$('drag').onpointermove=e=>{if(washBay.active)return washBay.aim(e);if(mouse!==null){let a=(e.clientX-mouse)*.011;azimuth+=a;studioElevation=clamp(studioElevation+(e.clientY-dragY)*.006,-.085,.97);dragY=e.clientY;lastChoice=-1;spin=clamp(a*35,-3.8,3.8);mouse=e.clientX}};
+$('drag').onlostpointercapture=$('drag').onpointercancel=$('drag').onpointerup=e=>{mouse=null;if(washBay.active)washBay.release(e)};
 $('prev').onclick=()=>choose(selected-1);$('next').onclick=()=>choose(selected+1);
 $('full').onclick=()=>{if(document.fullscreenElement)document.exitFullscreen();else document.documentElement.requestFullscreen?.().catch(()=>{})};
 window.addEventListener('resize',resize);

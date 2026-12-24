@@ -178,6 +178,15 @@ $('keys').onclick=$('rideKeys').onclick=showKeys;$('pause').onclick=controls;$('
 window.addEventListener('keydown',e=>{
  let k=e.code;
  if(e.isComposing||e.keyCode===229)return;
+ if(mode==='garage'&&washBay.active){
+  if(!e.repeat){
+   if(k==='Escape')endWash();
+   if(k==='ArrowLeft'||k==='KeyA')washBay.rotate(-1);
+   if(k==='ArrowRight'||k==='KeyD')washBay.rotate(1);
+   if(k==='KeyB')document.querySelector('.sound').click()
+  }
+  return
+ }
  if(!$('modal').hidden&&$('collection')){
   if(k==='Escape'){e.preventDefault();if(!e.repeat)$('close').click()}
   return
@@ -261,7 +270,7 @@ window.addEventListener('keyup',e=>{
  if(mode==='ride'&&steeringKeys.has(e.code))recordSteering(e,false);
  else delete keys[e.code]
 });
-function loseFocus(){stopHornDemo();clearKeys();if(testTime>=0)stopListening();if(!$('air').hidden)releaseAirMouse();if(mode==='fly')stopFlightMotion()}
+function loseFocus(){if(washBay.active)washBay.release();stopHornDemo();clearKeys();if(testTime>=0)stopListening();if(!$('air').hidden)releaseAirMouse();if(mode==='fly')stopFlightMotion()}
 window.addEventListener('blur',loseFocus);
 let hiddenAt=0,rideTimer=null;
 // 背景分頁可能停止繪圖。沿用同一個物理時鐘，限制休眠後單次補算的時間。

@@ -30,7 +30,20 @@ function observeGarage(){
  };
  window.soilBike=()=>{coats[selected]=.8;lastChoice=-1};
  window.garageState=()=>[washPass.value,coats[selected],plume.cloud.geometry.drawRange.count,plume.cloud.visible];
- window.washSample=t=>{for(let i=0;i<500&&washClock>=0&&washPass.value<t;i++)garageFxStep(.05,0);displayGarage(0);return garageState()};
+ window.washPoint=([z,y])=>{
+  const v=V(.13,y,z).project(studio);
+  return [(v.x+1)*innerWidth/2,(1-v.y)*innerHeight/2]
+ };
+ window.washFrame=()=>{
+  for(let i=0;i<45;i++)garageFxStep(.05,0);
+  displayGarage(0);
+  return garageState()
+ };
+ window.washSides=phase=>{
+  const data=washBay.mask.image.data;
+  return [0,1].map(s=>data.subarray(s*data.length/2,(s+1)*data.length/2).every((n,i)=>i%4!==phase||n===255))
+ };
+ window.washAngle=()=>models[selected].root.rotation.y;
 }
 (async()=>{
  const browser=await chromium.launch({channel:'chrome',args:['--enable-unsafe-swiftshader']});
@@ -51,30 +64,60 @@ function observeGarage(){
    assert.equal(idle.blue>0,[2,11,13,15].includes(i),'smoke '+i);
    assert.ok(loaded.reach>idle.reach*1.5&&Math.abs(end.reach-idle.reach)<.01,'flow '+i+' '+JSON.stringify({idle,loaded,end}))
   }
+  const frame=()=>page.evaluate(()=>washFrame());
+  const move=async(z,y)=>page.mouse.move(...await page.evaluate(x=>washPoint(x),[z,y]));
+  const sweep=async()=>{
+   await move(.96,.85);await page.mouse.down();
+   await move(-.96,.85);await move(-.96,.32);await move(.96,.32);await page.mouse.up()
+  };
   await page.evaluate(()=>soilBike());await page.click('#wash');
-  await page.waitForFunction(()=>garageState()[0]>.02);
-  await page.mouse.move(390,325);await page.mouse.down();await page.mouse.move(520,410,{steps:8});await page.mouse.up();
-  assert.equal(await page.innerText('#washAuto'),'自動完成');
-  const coverage=await page.evaluate(()=>garageState()[0]);
-  await page.waitForTimeout(160);
-  assert.equal(await page.evaluate(()=>garageState()[0]),coverage);
-  await page.click('#washAuto');
-  await page.click('#wash');assert.ok(await page.isHidden('#washPanel'));
-  await page.click('#wash');
-  for(const [i,caption] of ['沖水','泡沫','沖水','吹乾'].entries()){
-   const [t,coat,n,visible]=await page.evaluate(t=>washSample(t),i+.55);
+  assert.ok(await page.isHidden('#start')&&await page.isVisible('#washExit'));
+  assert.equal((await frame())[0],0);
+  await page.keyboard.press('Enter');
+  await sweep();
+  assert.equal((await frame())[0],0,'no cleaning without a gun');
+  assert.ok(await page.isDisabled('#foamGun'));
+  const water=await page.locator('#waterGun').boundingBox();
+  await page.mouse.move(water.x+20,water.y+20);await page.mouse.down();await move(0,.6);
+  const [coverage,,drops]=await frame();
+  assert.ok(coverage>0&&coverage<.5&&drops>420,'drag a gun directly off the rack');
+  await page.mouse.up();
+  assert.equal((await frame())[0],coverage,'no automatic progress');
+  await page.click('#washExit');
+  assert.ok(await page.isVisible('#start')&&await page.isHidden('#washStation'));
+  assert.deepEqual((await frame()).slice(0,2),[-1,Math.fround(.8)]);
+  await page.click('#wash');await frame();
+  for(const [i,[selector,name]] of [['#waterGun','水槍'],['#foamGun','泡沫槍'],['#waterGun','水槍'],['#airGun','空氣槍']].entries()){
+   assert.match(await page.innerText('#washStatus'),new RegExp('請拿取'+name));
+   await page.click(selector);
+   await move(.67,.4);await page.mouse.down();
+   const [t,coat,n,visible]=await frame();
    assert.equal(Math.floor(t),i);assert.ok(coat>.79&&visible&&n>=420);
-   assert.match(await page.innerText('#wash'),new RegExp(caption));
-   if(process.env.GARAGE_SHOTS)await page.screenshot({path:'dist/ui-wash28_'+i+'.jpg'})
+   if(process.env.GARAGE_SHOTS)await page.screenshot({path:'dist/wash-'+i+'.jpg'});
+   await page.mouse.up();
+   await sweep();
+   assert.equal((await frame())[0],i+.5);
+   assert.deepEqual(await page.evaluate(i=>washSides(i),i),i%2?[false,true]:[true,false]);
+   assert.match(await page.innerText('#washStatus'),/旋轉/);
+   await sweep();assert.equal((await frame())[0],i+.5);
+   await page.click(i%2?'#turnRight':'#turnLeft');await frame();
+   assert.equal(await page.evaluate(()=>washAngle()),i%2?0:Math.PI);
+   assert.equal(await page.getAttribute(selector,'aria-pressed'),'true');
+   await sweep();
+   assert.equal((await frame())[0],i+1);
+   assert.deepEqual(await page.evaluate(i=>washSides(i),i),[true,true]);
+   assert.equal(await page.innerText('#washPercent'),(i+1)*25+'%')
   }
-  assert.deepEqual(await page.evaluate(()=>washSample(4)),[-1,0,58,true]);
+  assert.match(await page.innerText('#washStatus'),/清洗完成/);
+  await page.click('#washExit');
+  assert.deepEqual(await frame(),[-1,0,58,true]);
   await page.evaluate(()=>soilBike());await page.click('#wash');
   await page.evaluate(()=>selectBike(1));assert.equal((await page.evaluate(()=>garageState()))[0],-1);
   await page.evaluate(()=>selectBike(0));assert.ok((await page.evaluate(()=>garageState()))[1]>.79);
   await page.click('#cockpit');await page.waitForFunction(()=>!garageState()[3]);
   await page.click('#wash');await page.waitForFunction(()=>garageState()[3]);
-  await page.click('#wash');assert.equal((await page.evaluate(()=>garageState()))[0],-1);
+  await page.keyboard.press('Escape');assert.equal((await page.evaluate(()=>garageState()))[0],-1);
   assert.deepEqual(errors,[]);
-  console.log('Passed exhaust placement, tint, idle and full-load travel, four wash phases, cleanup and interrupted wash')
+  console.log('Passed exhaust placement, tint, idle and full-load travel, manual guns and four two-sided wash phases, cleanup and interrupted wash')
  }finally{await browser.close()}
 })().catch(e=>{console.error(e);process.exitCode=1});

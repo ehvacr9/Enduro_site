@@ -15,10 +15,9 @@
 <header id="brand"><div class="eyebrow cap"><i class="slash"></i>GUANGHUA ENDURO　/　{{VERSION}}</div><h1>光華坑林道</h1><div class="loc"><i data-icon="pin"></i>桃園・龜山<span>25.033748° N　121.361296° E</span></div></header>
 <div id="tools"><button id="skyLaunch" title="3D 自由飛行 (F)" aria-label="3D 自由飛行"><i data-icon="fly"></i><span>3D 飛行</span></button><button id="weatherSelect" title="騎乘環境 (T)" aria-label="騎乘環境"></button><button id="collect" aria-label="水晶球成就" title="水晶球收藏架"><i data-icon="globe"></i><span>成就</span></button><button id="ranks" aria-label="排行榜" title="排行榜 (J)"><i data-icon="cup"></i><span>排行榜</span></button><button id="info" aria-label="路線情報" title="路線情報"><i data-icon="map"></i><span>路線情報</span></button><button id="keys" aria-label="操作說明" title="操作說明"><i data-icon="keys"></i><span>操作說明</span></button><button class="sound square" aria-label="聲音開關"></button><button id="full" class="square" aria-label="切換全螢幕" title="切換全螢幕"><i data-icon="full"></i></button></div>
 <div id="garageBar">
-<div id="washPanel" hidden><div><b id="washStatus"></b><progress id="washProgress" aria-label="本階段清洗進度" max="1" value="0"></progress></div><button id="washAuto">自行沖洗</button></div>
 <div id="spin"><i data-icon="rotate"></i><span>左右旋轉　上下俯仰　滾輪縮放</span></div>
 <button id="routeSelect" title="路線鎖定 (N)"><i data-icon="map"></i><span><small>路線鎖定　<span id="routeDist"></span></small><b id="routeLabel"></b></span><i data-icon="right"></i></button>
-<button id="wash" aria-pressed="false" title="去洗車" aria-label="去洗車"><i data-icon="wash"></i><span>去洗車</span></button>
+<button id="wash" title="去洗車" aria-label="去洗車"><i data-icon="wash"></i><span>去洗車</span></button>
 <div id="soundTools">
  <button id="cockpit" title="查看車把與儀表（V）" aria-pressed="false">看座艙</button>
  <button id="suspensionOpen" class="playback" title="播放前、後避震的壓縮與回彈" aria-pressed="false"><i data-icon="play"></i>看避震</button>
@@ -26,6 +25,48 @@
  <button id="hornListen" class="playback" title="播放所選車款的喇叭聲" aria-pressed="false"><i data-icon="play"></i>聽喇叭</button>
  <button id="audition" class="playback" title="從補油開始，逐檔加速到最高檔再收油" aria-pressed="false"><i data-icon="play"></i>聽聲浪</button>
 </div></div>
+<div id="washTurn">
+ <button id="turnLeft" aria-label="向左旋轉" title="向左旋轉（←）"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5 4 9l4 4M4 9h10a8 5 0 1 1 0 10H7"/></svg>左轉</button>
+ <div><span id="washLeft"></span><span id="washRight"></span></div>
+ <button id="turnRight" aria-label="向右旋轉" title="向右旋轉（→）">右轉<svg viewBox="0 0 24 24" aria-hidden="true"><path d="m16 5 4 4-4 4m4-4H10a8 5 0 1 0 0 10h7"/></svg></button>
+</div>
+<aside id="washStation" aria-label="洗車間">
+ <div class="washHeading"><h2>洗車間</h2><b id="washPercent">0%</b></div>
+ <div>
+  <progress id="washProgress" aria-label="洗車總進度" max="100" value="0"></progress>
+  <div id="washSteps"><span>預沖</span><span>泡沫</span><span>沖淨</span><span>吹乾</span></div>
+ </div>
+ <p id="washStatus" role="status"></p>
+ <div id="washGuns" role="group" aria-label="拿取設備">
+  <button id="waterGun" aria-pressed="false">
+   <svg viewBox="0 0 84 54" aria-hidden="true">
+    <path stroke="#9ce3ff" d="m17 15-12-6m12 9H2m15 3L5 27"/>
+    <path stroke="#c6d5d4" stroke-width="4" d="M22 18h35"/>
+    <path fill="#4aaccf" d="M20 14h6v8h-6zM40 14h7v8h-7z"/>
+    <path fill="#23779d" d="M53 11h22l5 13-9 1 6 17-9 2-8-20H49v-9z"/>
+    <path d="m52 25 3 8h8m-6-8 2 4m2-13h11"/>
+   </svg>水槍
+  </button>
+  <button id="foamGun" aria-pressed="false">
+   <svg viewBox="0 0 84 54" aria-hidden="true">
+    <g stroke="#c2f5e0"><circle cx="8" cy="16" r="4"/><circle cx="16" cy="9" r="2"/><circle cx="14" cy="24" r="3"/></g>
+    <path fill="#309576" d="M23 12h12v-2h5v3h12V9h22l5 14h-9l6 17-9 2-8-19h-8v-4H23z"/>
+    <path d="M30 20v6h10v-6M54 24l2 7h6m-2-17h10"/>
+    <path fill="#d5fff4" d="M28 26h14l4 5v16H24V31z"/>
+    <path stroke="#45b597" stroke-width="5" d="M27 37h16"/>
+   </svg>泡沫槍
+  </button>
+  <button id="airGun" aria-pressed="false">
+   <svg viewBox="0 0 84 54" aria-hidden="true">
+    <path stroke="#ffd692" d="M20 13h-9a3 3 0 1 1 3-3m6 7H3m17 4H9a3 3 0 1 0 3 3"/>
+    <path stroke="#d1dfdf" stroke-width="4" d="M25 17h12l14 6m16 18 1 5"/>
+    <path fill="#c17c38" d="m48 17 11 1 12-3 5 8-10 4 6 13-10 2-6-16-11-2z"/>
+    <path d="M58 19 51 7l18 4M51 28l-4 7m14-13 7-2"/>
+   </svg>空氣槍
+  </button>
+ </div>
+ <button id="washExit" class="cta" title="返回車庫主畫面（Esc）">去越野 <i data-icon="go"></i></button>
+</aside>
 <aside id="spec">
 <div class="row"><strong id="category"></strong><span id="counter"></span></div>
 <div id="maker"></div><div id="model"></div><div id="family"><span id="motorType"></span><button id="dynoButton" title="查看車身細節、動力曲線、分段試聽與實車影片"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 3v18h18M6 15l5-7 4 3 6-6"/></svg>規格與曲線</button></div><div id="desc"></div>

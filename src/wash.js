@@ -1,11 +1,20 @@
-// 洗車間只有一個固定場景。遮罩四個通道分別記錄沖濕、上泡、沖淨、吹乾的覆蓋位置。
+// 遮罩的上下兩半各存一側，RGBA 分別記錄預沖、泡沫、沖淨、吹乾。
 const washBay=(()=>{
- const W=36,H=20,coverage=new Uint8Array(W*H*4);
- const mask=new T.DataTexture(coverage,W,H,T.RGBAFormat);
+ const W=36,H=20,coverage=new Uint8Array(W*H*2*4);
+ const mask=new T.DataTexture(coverage,W,H*2,T.RGBAFormat);
  mask.magFilter=mask.minFilter=T.LinearFilter;mask.needsUpdate=true;
  const bay=group(garage),matte=0x334c52;
- const spray={z:0,y:.6,manual:false,pressed:false};
- let entry=0,exit=0,original,stepIndex=0;
+ const spray={z:0,y:.6,pressed:false};
+ const guns=[$('waterGun'),$('foamGun'),$('airGun')],steps=[guns[0],guns[1],guns[0],guns[2]];
+ const progress=[0,0];
+ let entry=0,original,phase=0,side=0,equipped=false,pointer=null,turn=null;
+ const cells=Array.from({length:W*H},(_,i)=>{
+  const z=((i%W+.5)/W-.5)*2.5,y=(floor(i/W)+.5)*1.52/H;
+  const wheel=(abs(z)-.73)**2+(y-.34)**2<.355**2;
+  const body=wheel||(abs(z)<.54&&y>.26&&y<.98)||(abs(z)<1.03&&y>.76&&y<.97)||(z<-.25&&z>-.7&&y>.58&&y<1.25);
+  return {z,y,body}
+ });
+ const bodyCount=cells.filter(c=>c.body).length;
  bay.visible=false;
  function build(){
   // 排水柵、止滑地坪、牆磚、燈條與捲管。
@@ -45,87 +54,142 @@ const washBay=(()=>{
   }
   bake(bay)
  }
+ function showProgress(){
+  const total=floor(100*washPass.value/steps.length);
+  hudText('washPercent',total+'%');
+  if($('washProgress').value!==total)$('washProgress').value=total;
+  hudText('washRight','右側 '+floor(progress[0]*100)+'%');
+  hudText('washLeft','左側 '+floor(progress[1]*100)+'%')
+ }
+ function update(){
+  const complete=phase===steps.length,need=steps[phase];
+  const rotate=!complete&&progress[side]===1;
+  showProgress();
+  for(const [i,el] of [...$('washSteps').children].entries()){
+   el.classList.toggle('current',i===phase);el.classList.toggle('done',i<phase)
+  }
+  for(const gun of guns){
+   gun.disabled=gun!==need;
+   gun.setAttribute('aria-pressed',String(equipped&&gun===need))
+  }
+  $('washRight').classList.toggle('current',side===0);
+  $('washLeft').classList.toggle('current',side===1);
+  $('turnRight').disabled=$('turnLeft').disabled=entry<1||!!turn;
+  $('washTurn').classList.toggle('ready',rotate&&!turn);
+  const next=complete?'清洗完成，準備去越野！':
+   rotate?'這面完成了，請旋轉車身':
+   !equipped?'請拿取'+need.textContent.trim():
+   '按住拖曳'+need.textContent.trim()+'，'+['沖濕車身','噴上泡沫','沖掉泡沫','吹乾車身'][phase];
+  hudText('washStatus',turn?'正在旋轉車身':next)
+ }
  function start(){
   if(!bay.children.length)build();
   original={azimuth,studioElevation,focusZoom};spin=0;mouse=null;
   coverage.fill(0);mask.needsUpdate=true;
-  entry=exit=stepIndex=0;spray.manual=spray.pressed=false;
+  entry=phase=side=washPass.value=0;progress.fill(0);equipped=false;
   bay.visible=true;$('menu').classList.add('washing');
-  $('washPanel').hidden=false;$('washAuto').disabled=false;
-  $('washAuto').textContent='自行沖洗';$('washStatus').textContent='駛入洗車間';
-  $('washProgress').value=0
+  update();resize()
  }
  function reset(){
   const m=models[selected];
-  if(original)({azimuth,studioElevation,focusZoom}=original);
+  ({azimuth,studioElevation,focusZoom}=original);
   m.root.position.z=gShadow.position.z=m.bw.rotation.x=m.fw.rotation.x=0;
-  original=null;spray.pressed=bay.visible=false;
-  $('menu').classList.remove('washing');$('washPanel').hidden=true
+  m.root.rotation.y=gShadow.rotation.y=0;
+  release();turn=original=null;bay.visible=false;washPass.value=-1;
+  $('menu').classList.remove('washing');resize()
  }
- function mode(manual){
-  spray.manual=manual;spray.pressed=false;
-  $('washAuto').textContent=manual?'自動完成':'自行沖洗'
+ function rotate(dir){
+  if(!bay.visible||turn||entry<1)return;
+  release();turn={dir,t:0};update()
  }
- $('washAuto').onclick=()=>mode(!spray.manual);
+ $('turnLeft').onclick=()=>rotate(-1);
+ $('turnRight').onclick=()=>rotate(1);
+ $('washExit').onclick=()=>endWash();
+ function release(e){
+  if(e&&e.pointerId!==pointer)return;
+  pointer=null;spray.pressed=false;lastChoice=-1
+ }
+ function equip(gun){
+  if(!bay.visible||steps[phase]!==gun)return;
+  equipped=true;update()
+ }
+ // 可點選後在車上拖曳，也可從工具架直接拖到車上。
+ for(const gun of guns){
+  gun.onclick=()=>equip(gun);
+  gun.onpointerdown=e=>{
+   if(!e.isPrimary||e.button!==0||gun.disabled)return;
+   equip(gun);down(e)
+  };
+  gun.onpointermove=aim;
+  gun.onlostpointercapture=gun.onpointercancel=gun.onpointerup=release
+ }
+ function down(e){
+  if(!e.isPrimary||e.button!==0||pointer!==null||!equipped||turn||progress[side]===1)return;
+  pointer=e.pointerId;e.currentTarget.setPointerCapture(pointer);aim(e)
+ }
  function aim(e){
+  if(e.pointerId!==pointer||entry<1)return;
   const v=V(2*e.clientX/innerWidth-1,1-2*e.clientY/innerHeight,.5).unproject(studio);
   v.sub(studio.position);
   v.multiplyScalar((.13-studio.position.x)/v.x).add(studio.position);
-  spray.z=clamp(v.z,-1.23,1.23);spray.y=clamp(v.y,.02,1.48)
+  if(abs(v.z)>1.63||v.y<-.36||v.y>1.91){spray.pressed=false;lastChoice=-1;return}
+  const z=clamp(v.z,-1.32,1.32),y=clamp(v.y,0,1.52);
+  const prevZ=spray.pressed?spray.z:z,prevY=spray.pressed?spray.y:y;
+  spray.pressed=true;spray.z=z;spray.y=y;
+  paint(prevZ,prevY)
  }
- function down(e){
-  if(!e.isPrimary||entry<1||exit||e.button!==0)return;
-  mode(true);spray.pressed=true;aim(e);$('drag').setPointerCapture(e.pointerId)
+ // 在車身座標中沿兩次指標事件間的線段掃過，快速拖曳也不會漏掉中間一截。
+ function paint(prevZ,prevY){
+  const flip=side?-1:1,z0=flip*prevZ,y0=prevY;
+  const dz=flip*spray.z-z0,dy=spray.y-y0,length2=dz*dz+dy*dy;
+  const offset=4*side*W*H+phase;
+  let sum=0;
+  for(let i=0;i<cells.length;i++){
+   const {z,y,body}=cells[i],k=offset+4*i;
+   const f=length2?clamp(((z-z0)*dz+(y-y0)*dy)/length2):0;
+   const d2=(z-z0-dz*f)**2+(y-y0-dy*f)**2;
+   if(d2<.22)coverage[k]=max(coverage[k],round(255*(1-smooth(.055,.22,d2))));
+   if(body)sum+=coverage[k]
+  }
+  mask.needsUpdate=true;
+  // 輪胎和車體覆蓋足夠便補齊邊緣，無須在空隙來回尋找最後幾個像素。
+  const fraction=clamp(sum/(255*bodyCount*.84));
+  if(fraction===progress[side])return;
+  progress[side]=fraction;
+  if(fraction===1){
+   for(let i=0;i<cells.length;i++)coverage[offset+4*i]=255;
+   release();
+   if(progress[1-side]===1){
+    equipped=false;phase++;
+    if(phase===steps.length)coats[selected]=record.coat=dirtAmount.value=0;
+    else progress.fill(0)
+   }
+  }
+  washPass.value=phase===steps.length?phase:phase+(progress[0]+progress[1])/2;
+  if(fraction===1)update();else showProgress()
  }
  function step(h){
   const m=models[selected];
   if(entry<1){
    entry=clamp(entry+h/1.42);
-   const u=smooth(0,1,entry);
-   const distance=2.7*(1-u);
+   const u=smooth(0,1,entry),distance=2.7*(1-u);
    bay.position.z=-distance*.75;
    m.root.position.z=gShadow.position.z=distance;
    m.fw.rotation.x=distance/m.frontR;m.bw.rotation.x=distance/m.rearR;
    azimuth=-PI/2-.27*(1-u);studioElevation=.16+.07*(1-u);focusZoom=.82+.15*u;
-   if(entry<1)return
+   if(entry===1)update();
+   return true
   }
-  if(exit){
-   exit+=h;
-   if(exit>.94)endWash(true);
-   return
+  if(turn){
+   turn.t=clamp(turn.t+h/.64);
+   m.root.rotation.y=gShadow.rotation.y=PI*(side+turn.dir*smooth(0,1,turn.t));
+   if(turn.t===1){
+    side=1-side;turn=null;
+    m.root.rotation.y=gShadow.rotation.y=PI*side;update()
+   }
+   return true
   }
-  const phase=stepIndex,auto=!spray.manual;
-  const u=clamp(washClock/washDuration-phase);
-  if(auto){
-   spray.z=(phase%2?1-u:u)*2.9-1.45;
-   spray.y=.74-.36*smooth(.58,1.15,abs(spray.z))+.26*sin(11*PI*u);
-   washClock+=h
-  }
-  let total=0,done=0;
-  for(let i=0;i<W*H;i++){
-   const z=((i%W+.5)/W-.5)*2.5,y=(floor(i/W)+.5)*1.52/H,k=4*i+phase;
-   const front=phase%2?z-spray.z:spray.z-z;
-   const dist=hypot((z-spray.z)/.36,(y-spray.y)/.44);
-   if(auto)coverage[k]=max(coverage[k],round(255*smooth(-.13,.13,front)));
-   else if(spray.pressed&&dist<1)coverage[k]=min(255,coverage[k]+Math.ceil(h*1570*(1-dist*dist)));
-   if(y<1.05||z<-.25&&y<1.36){total++;done+=coverage[k]/255}
-  }
-  mask.needsUpdate=true;
-  const fraction=done/total;
-  if(spray.manual)washClock=(phase+fraction*.98)*washDuration;
-  const pass=auto?min(.999,u):fraction*.98;
-  washPass.value=phase+pass;
-  $('washProgress').value=pass;
-  const label=(phase+1)+'/4　'+washSteps[phase]+'　'+round(pass*100)+'%';
-  $('washStatus').textContent=label+(auto?'　拖曳接手':'　按住拖曳掃過全車');
-  if(auto?washClock>=(phase+1)*washDuration:fraction>.84){
-   for(let i=phase;i<coverage.length;i+=4)coverage[i]=255;
-   washClock=++stepIndex*washDuration;
-   if(stepIndex===4){
-    exit=.001;washPass.value=3.999;$('washProgress').value=1;
-    $('washAuto').disabled=true;$('washStatus').textContent='清洗完成　返回車庫'
-   }else washLabel(stepIndex)
-  }
+  return spray.pressed
  }
- return {mask,spray,start,reset,step,down,aim,get spraying(){return entry>=1&&!exit&&(!spray.manual||spray.pressed)}}
+ return {mask,spray,start,reset,step,down,aim,release,rotate,get active(){return bay.visible}}
 })();

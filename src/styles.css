@@ -24,7 +24,7 @@ h1{margin:.09em 0 .18em;font-size:clamp(40px,min(5.1vw,8.4vh),100px);line-height
 #drag{position:absolute;inset:0 calc(var(--panel) + var(--pad)) var(--tray) 0;touch-action:none;cursor:grab}
 #drag:active{cursor:grabbing}
 
-#spec{position:absolute;right:var(--pad);top:calc((100% - var(--tray)) * .55);transform:translateY(-50%);width:var(--panel);padding:clamp(20px,2.15vw,40px);border-radius:12px;background:linear-gradient(122deg,#213031fa,#121c1cfa 92%);color:var(--milk);box-shadow:0 15px 34px #1924193b;border:1px solid #ffffff32;overflow:hidden}
+#spec,#washStation{position:absolute;right:var(--pad);top:calc((100% - var(--tray)) * .55);transform:translateY(-50%);width:var(--panel);padding:clamp(20px,2.15vw,40px);border-radius:12px;background:linear-gradient(122deg,#213031fa,#121c1cfa 92%);color:var(--milk);box-shadow:0 15px 34px #1924193b;border:1px solid #ffffff32;overflow:hidden}
 #spec:before{content:"";position:absolute;right:-22px;top:0;width:34%;height:37%;opacity:.038;transform:skew(-25deg);background:repeating-linear-gradient(90deg,#fff 0 22%,transparent 22% 33%);mask-image:linear-gradient(black,transparent);pointer-events:none}
 .row{display:flex;align-items:center;justify-content:space-between}
 #category{color:#ff9058;letter-spacing:.12em;font-size:clamp(13px,1vw,17px)}
@@ -607,7 +607,6 @@ body:is([data-sky=rain],[data-sky=night]) #tools button{background-color:#142429
 #spin svg{width:24px;height:24px}
 #menu.inSeat #spin,#menu:has(#listenRPM,#hornListen[aria-pressed=true]) #spin{display:none}
 @media(max-width:1600px){#spin{display:none}}
-#wash[aria-pressed=true]{color:#b9f5ff;border-color:#83cdda;background:#103548f0;font-variant-numeric:tabular-nums}
 #wash{position:absolute;bottom:calc(100% + 6px);right:0;padding:6px 10px;color:var(--milk)}
 #soundTools{grid-area:actions;display:flex;align-items:center;justify-content:end;gap:6px}
 #soundTools button{height:46px;background:#112022ed;color:#a7f5d9;border:1px solid #ffedce40;padding:0 12px;gap:6px;font-weight:700;font-size:14px;box-shadow:0 3px 12px #19241526}
@@ -635,9 +634,7 @@ body:is([data-sky=rain],[data-sky=night]) #tools button{background-color:#142429
  #routeSelect>svg:last-child{margin-left:2px}
  #routeLabel{font-size:12px}
  #wash{grid-area:clean;position:static;padding:4px 7px;min-height:32px}
- #wash:not([aria-pressed=true]) span{display:none}
- #wash[aria-pressed=true]{font-size:12px;gap:4px}
- #wash[aria-pressed=true] svg{display:none}
+ #wash span{display:none}
  #soundTools button{height:35px;flex:auto;padding-inline:5px}
 }
 @media(max-width:740px) and (orientation:portrait){
@@ -1023,17 +1020,76 @@ button.keyCap:hover,button.keyCap:focus-visible{background:#ec682f;color:white;b
 #hud.training:has(#recovery:not([hidden])) #coach{display:none}
 @media(max-width:840px),(max-height:600px){#tutorial{padding:4px 7px;font-size:12px}#coach{width:min(400px,55vw);bottom:9vh;left:58%;padding:5px 8px}#coach span{font-size:13px}#coach b{font-size:11px}}
 @media(max-width:570px) and (orientation:portrait){#coach{bottom:30vh;left:50%;width:85vw}}
-#menu.washing #drag{cursor:crosshair}
+/* 洗車時保留整個預覽區給觸控拖曳，車庫功能在返回後恢復。 */
+#menu:not(.washing) :is(#washStation,#washTurn),
+#menu.washing :is(#spec,#rack,#garageBar,#tools button:not(.square),#brand h1,#brand .loc){display:none}
+#menu.washing #drag{inset:0 calc(var(--panel) + var(--pad)) 9vh 0;cursor:crosshair}
 #menu.washing :is(#brand,#tools button){color:#fff;text-shadow:0 1px 4px #101f24}
 #menu.washing #tools button{background:#192e30dc}
-#menu.washing #garageBar{grid-template-columns:1fr auto;grid-template-areas:"washPanel clean"}
-#menu.washing :is(#routeSelect,#spin,#soundTools){display:none}
-#menu.washing #wash{position:static;grid-area:clean}
-#washPanel{grid-area:washPanel;background:#102325ee;color:#f3fff9;display:flex;align-items:center;gap:16px;padding:8px 12px;border-radius:10px;font-size:14px}
-#washPanel div{flex:1}
-#washProgress{display:block;width:100%;accent-color:#77f4d5;height:7px;margin-top:4px}
-#washAuto{background:#29524d;color:#c6fff2;font-size:14px;font-weight:bold;padding:8px}
-@media(max-width:670px){#washPanel{font-size:11px;gap:4px;padding:4px 6px}#washAuto{font-size:11px;padding:6px}#menu.washing #wash{font-size:11px}}
+#menu.washing #tools button:hover{background:#285053}
+#washStation{top:51%;display:grid;gap:clamp(16px,3vh,32px);font-size:clamp(14px,1.25vw,22px)}
+.washHeading,#washSteps{display:flex;align-items:center;justify-content:space-between}
+.washHeading h2{margin:0;font-size:1.65em;letter-spacing:.06em}
+#washPercent{color:#8aefd2;font:italic 900 2em/1 Arial,sans-serif}
+#washProgress{display:block;appearance:none;width:100%;height:7px;border:0;border-radius:4px;overflow:hidden;background:#425251;accent-color:#77f4d5}
+#washProgress::-webkit-progress-bar{background:#425251}
+#washProgress::-webkit-progress-value{background:#77f4d5}
+#washSteps{font-size:.9em;color:#abbab8;margin-top:.6em}
+#washSteps span.current{color:#ffa16a}
+#washSteps span.done{color:#8aefd2}
+#washStatus{margin:0;font-weight:800;text-align:center;letter-spacing:.035em}
+#washGuns{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:-.6em}
+#washGuns button{padding:.75em 0;flex-direction:column;gap:.4em;border:1px solid #ffffff3b;background:#ffffff0c;font-weight:800}
+#washGuns svg{width:82%;height:clamp(36px,6.5vh,76px);color:#e6f6f7}
+#washGuns button:disabled{cursor:default;color:#b1bfbe}
+#washGuns :disabled svg{opacity:.6}
+#washGuns button:enabled{background:#523524;color:#ffbe8d;border-color:#ff9459}
+#washGuns button:enabled:hover{background:#684430}
+#washGuns [aria-pressed=true]:enabled{background:#184b41;color:#a2ffe3;border-color:#8aefd2}
+#washTurn{position:absolute;left:0;right:calc(var(--panel) + var(--pad));bottom:5vh;display:flex;align-items:center;justify-content:center;gap:10px;color:white;font-variant-numeric:tabular-nums;pointer-events:none}
+#washTurn button,#washTurn div{background:#112425f2;border-radius:9px;border:1px solid #ffffff38;min-height:48px;display:flex;align-items:center;gap:8px;padding:0 16px}
+#washTurn button{pointer-events:auto;font-weight:800}
+#washTurn button:enabled:hover{background:#2d5552}
+#washTurn button:disabled{opacity:.6;cursor:default}
+#washTurn.ready button{color:#ffb789;border-color:#ff9459}
+#washTurn span{min-width:5.3em;text-align:center;color:#aababa}
+#washTurn span.current{color:#93ffe1;font-weight:900}
+#washTurn span+span{border-left:1px solid #ffffff36}
+@media(max-width:740px) and (orientation:portrait){
+ #menu.washing{padding:0 0 10px;grid-template-rows:minmax(0,1fr) auto auto;row-gap:10px}
+ #menu.washing #drag{position:relative;inset:auto;grid-row:1}
+ #washTurn{position:relative;inset:auto;grid-row:2}
+ #washStation{position:relative;inset:auto;transform:none;width:auto;margin:0 10px;grid-row:3}
+}
+@media(max-width:740px),(max-height:600px){
+ #washStation{gap:12px;padding:15px;font-size:14px}
+ #washGuns button{padding:7px 0;gap:1px}
+ #washGuns svg{height:40px}
+ #washGuns{margin-top:-4px}
+ #washExit{height:40px}
+ #washTurn{gap:5px;font-size:13px}
+ #washTurn button,#washTurn div{gap:4px;min-height:42px;padding:0 9px}
+}
+@media(max-height:460px),(orientation:portrait) and (max-height:690px),(max-width:580px) and (orientation:landscape){
+ #washStation{gap:8px;font-size:13px;padding:10px}
+ .washHeading h2,#washPercent{font-size:1.45em}
+ #washSteps{margin-top:4px}
+ #washGuns svg{height:32px}
+ #washGuns button{padding:3px 0}
+ #washExit{height:34px}
+ #washTurn button,#washTurn div{padding:0 6px;min-height:36px}
+}
+@media(max-height:460px) and (orientation:landscape){
+ #menu.washing #drag{bottom:13vh}
+ #washTurn{bottom:3vh}
+ #menu.washing #brand{top:6px}
+ #menu.washing #tools{top:5px}
+}
+@media(max-width:680px) and (orientation:landscape){
+ #menu.washing{--panel:39vw;--pad:8px}
+ #washTurn button{font-size:0;padding:0 12px;gap:0}
+ #washTurn svg{width:20px;height:20px}
+}
 @media(max-width:510px){
  #myCode{display:grid;grid-template-columns:auto 1fr 1fr}
  #myCode input{grid-column:1/-1;width:100%}

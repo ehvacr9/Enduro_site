@@ -1,6 +1,6 @@
 // 車庫與騎乘共用一個粒子批次，換車、洗車或轉場時捨棄上一段尾氣。
-const washPass={value:-1},washSteps=['預沖水','覆蓋泡沫','沖水洗淨','吹乾'],washDuration=3.2;
-let washClock=-1,garageFxTime=0,nextGarageFx=0;
+const washPass={value:-1};
+let garageFxTime=0,nextGarageFx=0;
 const plume=(()=>{
  const count=680,geometry=new T.BufferGeometry(),scale={value:1};
  const pos=new T.BufferAttribute(new Float32Array(count*3),3).setUsage(T.DynamicDrawUsage);
@@ -45,6 +45,12 @@ const plume=(()=>{
  }
  rod(wand,0x20272c,[0,0,.34],[0,0,.58],.038,.035,12);
  bake(wand);wand.visible=false;
+ const bottle=group(wand);
+ rod(bottle,0x299b78,[0,0,.19],[0,-.08,.19],.05,.045,12);
+ rod(bottle,0xe8fff9,[0,-.08,.19],[0,-.13,.19],.05,.1,16);
+ rod(bottle,0xe8fff9,[0,-.13,.19],[0,-.34,.19],.1,.1,16);
+ rod(bottle,0x299b78,[0,-.18,.19],[0,-.26,.19],.102,.102,16);
+ bake(bottle);
  let n,owner=null,rideTime=0;
  const trails=[exhaustTrail(put),exhaustTrail(put)];
  function put(x,y,z,size,opacity,kind){
@@ -57,24 +63,25 @@ const plume=(()=>{
   owner=next
  }
  function sprayWater(t){
-  const phase=floor(t),u=t-phase,foam=phase===1,dry=phase===3;
-  const {z,y:target,manual}=washBay.spray;
-  const source=1,amp=manual?1:smooth(0,.065,u)*(1-smooth(.94,1,u));
+  const phase=floor(t),foam=phase===1,dry=phase===3;
+  const {z,y:target}=washBay.spray;
+  bottle.visible=foam;
+  wand.scale.z=dry?.48:foam?.8:1;
   wand.position.set(1.03,target+.45,z-.48);
   wand.lookAt(2.12,target+.97,z-1.05);
   for(let j=0;j<660;j++){
    const age=(garageFxTime*(dry?3.8:foam?1.85:3.5)+j*.618034)%1;
    const spread=sin(j*13.15),side=cos(j*2.46),hit=z+.21*spread;
-   const x=source*(.155+.10*side),y=max(.02,target+.29*sin(j*1.87+.9*t));
+   const x=.155+.10*side,y=max(.02,target+.29*sin(j*1.87+.9*t));
    if(j<420&&!dry){
     // 扇形水柱收束到車身，靠近前後輪時瞄準較低的輪胎。
     const height=y;
     put(mix(wand.position.x,x,age),mix(wand.position.y,height,age)+.18*age*(1-age),
-     mix(wand.position.z,hit,age),foam?.023+.023*age:.011+.012*age,amp*(.25+.5*age),foam?2:1)
+     mix(wand.position.z,hit,age),foam?.023+.023*age:.011+.012*age,.25+.5*age,foam?2:1)
    }else{
     const fall=dry?.51:1.8,drop=y+age*(.21+.42*side)-fall*age*age;
-    put(x+age*source*(dry?.92:.37)*side,max(.015,drop),
-     hit+age*(dry?-.82:.32*spread),foam?.039:.008+.012*age,amp*(1-age)*.76,foam?2:1.35)
+    put(x+age*(dry?.92:.37)*side,max(.015,drop),
+     hit+age*(dry?-.82:.32*spread),foam?.039:.008+.012*age,(1-age)*.76,foam?2:1.35)
    }
   }
  }
@@ -86,9 +93,9 @@ const plume=(()=>{
  }
  function clear(){cloud.visible=wand.visible=false;owner=null}
  return {cloud,wand,clear,draw(m){
-  wand.visible=washClock>=0&&washBay.spraying;
+  wand.visible=washBay.active&&washBay.spray.pressed;
   n=0;
-  if(washClock>=0){owner=null;if(washBay.spraying)sprayWater(washPass.value)}
+  if(washBay.active){owner=null;if(wand.visible)sprayWater(washPass.value)}
   else exhaust(m,garageFxTime,null);
   show(garage,studio)
  },ride(h,drive){
@@ -97,31 +104,20 @@ const plume=(()=>{
   exhaust(model,rideTime,drive);show(world,camera)
  }}
 })();
-function washLabel(phase){
- const el=$('wash'),active=phase>=0;
- const label=active?washSteps[phase]+' · 停止':'去洗車';
- el.querySelector('span').textContent=label;
- el.title=active?label+' · 按一下停止':label;
- el.setAttribute('aria-label',el.title);el.setAttribute('aria-pressed',String(active))
-}
-function endWash(complete=false){
- if(washClock<0)return;
- if(complete){coats[selected]=0;record.coat=0;dirtAmount.value=0}
- washBay.reset();washPass.value=washClock=-1;washLabel(-1);lastChoice=-1
+function endWash(){
+ if(!washBay.active)return;
+ washBay.reset();lastChoice=-1
 }
 $('wash').onclick=()=>{
- if(washClock>=0){endWash();return}
+ if(washBay.active)return;
  leaveGaragePreview();
  if(cockpitView)inspectBars();
- spin=0;washClock=washPass.value=0;washBay.start();washLabel(0);lastChoice=-1
+ washBay.start()
 };
 function garageFxStep(h,time){
  if(document.hidden||!$('modal').hidden)return false;
  garageFxTime+=h;
- if(washClock>=0){
-  washBay.step(h);
-  return true
- }
+ if(washBay.active)return washBay.step(h);
  // 全車預覽以每秒至多 20 幀更新背景怠速特效。操作和車庫展演仍按原畫格繪製。
  if(cockpitView||time<nextGarageFx)return false;
  nextGarageFx=time+50;

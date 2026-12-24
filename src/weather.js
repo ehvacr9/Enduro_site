@@ -326,7 +326,11 @@ function paintMud(m,i){
        float bubble=texture2D(stainMap,uv*2.1).r;
        float grain=texture2D(stainMap,uv*5.2).r;
        vec2 area=vec2(bikeLocal.z/2.5+.5,bikeLocal.y/1.52);
-       vec4 pass=texture2D(washMask,area+.018*(bubble-.5));
+       // 各面保留半個紋素的邊界，避免線性取樣混入另一面的進度。
+       vec2 edge=.5/vec2(textureSize(washMask,0))*vec2(1.,2.);
+       area=clamp(area+.018*(bubble-.5),edge,1.-edge);
+       area.y=area.y*.5+(bikeLocal.x<0.?.5:0.);
+       vec4 pass=texture2D(washMask,area);
        float wet=pass.r*(1.-pass.a);
        float foam=pass.g*(1.-pass.b);
        float rinse=pass.b;
