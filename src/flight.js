@@ -296,7 +296,7 @@ async function enterFlight(withMouse=true){
   const r=garageRoutes[a.index];surveyPaths(r);
   a.beacons=a.from==='ride'?trailTraffic.riders:r.lesson?[]:trailTraffic.lineup(r);
   a.initial= a.from==='ride'?flightSpots(p,'rider'):
-    a.from==='plan'&&(scout.target||scout.scale>scout.fit*1.015||hypot(scout.x+150,scout.z-664)>10)?
+    a.from==='plan'&&(!scout.full||r.lesson)?
      flightSpots(scout.target||scout,scout.target?.heading!=null?'cp':scout.scale<.8?'wide':'point'):
      flightSpots(innerWidth<innerHeight*1.04?{x:-150,z:730}:{x:-216,z:665},'world');
   a.initialPoint=a.from==='plan'&&scout.target?{...scout.target,y:scout.target.y??airFloor(scout.target.x,scout.target.z),name:scout.target.name||'俯瞰位置'}:null;

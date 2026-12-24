@@ -81,8 +81,8 @@ const plume=(()=>{
     put(mix(wand.position.x,x,age),mix(wand.position.y,height,age)+(dry?0:.16)*age*(1-age),
      mix(wand.position.z,hit,age),foam?.024+.028*age:dry?.013:.011+.012*age,force*(dry?.115*age:.25+.5*age),foam?2:1)
    }else{
-    const dirt=!gun&&washPass.value<1&&j%10<coats[selected]*6;
-    const suds=foam||!gun&&washPass.value>=2&&j%4===0;
+    const dirt=!gun&&j%10<washBay.spray.mud*6;
+    const suds=foam||!gun&&washBay.spray.soap>.05&&j%4===0;
     const fall=dry?.51:suds?1.1:dirt?2.5:1.8;
     const drop=y+age*(.21+.42*side)-fall*age*age;
     put(x+age*(dry?.92:.37)*side,max(.015,drop),

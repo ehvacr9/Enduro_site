@@ -207,7 +207,8 @@ function displayGarage(dt){
  const el=studioElevation,centerY=.65,radius=dist*cos(el);
  studio.position.set(-sin(azimuth)*radius,centerY+dist*sin(el),cos(azimuth)*radius);
  studio.lookAt(0,centerY,0);
- plume.draw(bike);applyCoat(bike,coats[selected]);renderer.render(garage,studio)
+ plume.draw(bike);applyCoat(bike,coats[selected]);renderer.render(garage,studio);
+ if(washBay.active)washBay.positionCare(studio)
 }
 $('drag').addEventListener('wheel',e=>{
  if(mode!=='garage'||!$('modal').hidden||washBay.active)return;

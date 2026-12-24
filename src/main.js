@@ -147,7 +147,7 @@ function begin(){
    if(audio&&!muted&&audio.state==='suspended'){
     await Promise.race([audio.resume().catch(()=>{}),new Promise(resolve=>setTimeout(resolve,350))])
    }
-   countNumber=3;nextBeat=0;mode='countdown';soundSet();
+   washBay.depart();countNumber=3;nextBeat=0;mode='countdown';soundSet();
    $('loader').hidden=true
   }catch(e){runConfig=null;soundSet();$('retryLoad').hidden=false;$('loader').hidden=false;$('status').textContent='載入失敗　'+e.message;console.error(e)}
  }))
@@ -186,7 +186,7 @@ window.addEventListener('keydown',e=>{
  if(e.isComposing||e.keyCode===229)return;
  if(mode==='garage'&&washBay.active){
   if(!e.repeat){
-   if(k==='Escape')endWash();
+   if(k==='Escape')washBay.leave();
    if(k==='KeyB')document.querySelector('.sound').click()
   }
   return

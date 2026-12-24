@@ -9,7 +9,7 @@
 <link rel="preload" href="game.js?v={{VERSION}}" as="script">
 </head>
 <body>
-<canvas id="back"></canvas><canvas id="scene"></canvas>
+<div id="bayCurtain" aria-hidden="true"></div><canvas id="back"></canvas><canvas id="scene"></canvas>
 <div id="menu">
 <div id="drag"></div>
 <header id="brand"><div class="eyebrow cap"><i class="slash"></i>GUANGHUA ENDURO　/　{{VERSION}}</div><h1>光華坑林道</h1><div class="loc"><i data-icon="pin"></i>桃園・龜山<span>25.033748° N　121.361296° E</span></div></header>
@@ -29,11 +29,13 @@
  <button id="washFront">車頭</button><button id="washRight">右側</button>
  <button id="washRear">車尾</button><button id="washLeft">左側</button>
 </div>
+<div id="carePoints" aria-label="保養位置" role="group" hidden></div>
 <aside id="washStation" aria-label="洗車間">
- <div class="washHeading"><h2>洗車間</h2><b id="washPercent">0%</b></div>
+ <div class="washHeading"><h2>洗車間</h2><b id="washDirt">髒污 0%</b></div>
  <div>
+  <div class="washRead"><span>清洗進度</span><b id="washPercent">0%</b></div>
   <progress id="washProgress" aria-label="洗車總進度" max="100" value="0"></progress>
-  <div id="washSteps"><span>預沖</span><span>泡沫</span><span>沖淨</span><span>吹乾</span></div>
+  <div id="washSteps"><span id="washSoap">泡沫 0%</span><span id="washWet">水分 0%</span></div>
  </div>
  <p id="washStatus" role="status"></p>
  <div id="washGuns" role="group" aria-label="拿取設備">
@@ -64,7 +66,14 @@
    </svg>空氣槍
   </button>
  </div>
- <button id="washExit" class="cta" title="返回車庫主畫面（Esc）">去越野 <i data-icon="go"></i></button>
+ <div id="washCare" role="group" aria-label="保養服務">
+  <button id="lube" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2C9 7 5 11 5 15a7 7 0 0 0 14 0c0-4-4-8-7-13ZM9 15q0 3 3 3"/></svg>上油潤滑<small>0/2</small></button>
+  <button id="rust" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2 4 5v6q0 7 8 11 8-4 8-11V5ZM8 12l3 3 5-6"/></svg>防鏽<small>0/2</small></button>
+ </div>
+ <div id="washActions">
+  <button id="rewash" title="還原進場時的車況，重新清洗"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 10a8 8 0 1 1 2 8M4 4v6h6"/></svg>重洗</button>
+  <button id="washExit" class="cta" title="返回車庫主畫面（Esc）">去越野 <i data-icon="go"></i></button>
+ </div>
 </aside>
 <aside id="spec">
 <div class="row"><strong id="category"></strong><span id="counter"></span></div>

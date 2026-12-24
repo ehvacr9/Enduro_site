@@ -10,9 +10,11 @@
 - 建置後執行 `node ride-test.cjs`，檢查停車場通道和兩側路面淨空、離合器、熄火重啟、左右腳姿態、行進中按 M 暫停、橫豎螢幕尺寸、音訊休眠與恢復。開啟時使用原生對話框隔離焦點，`atlas` 模式只更新地圖，不進入物理迴圈。收起時重設計時基準。
 - `src/parking.js` 在場景建置階段合併靜態物件。`src/terrain.js` 的 `scatterTrailObstacles` 產生各路段障礙，渲染與碰撞共用相同位置。增減障礙後請再跑 `node regions-test.cjs`。
 
+執行 `node planner-test.cjs` 可檢查五種視窗尺寸下的六條路線、選路轉場、手動旋轉、縮放、展開和減少動態效果。路線取景以 `route.nodes` 為準，自由探索使用完整路網。切換路線時舊畫面僅供淡出，不接收指標事件。
+
 ## 車庫展示測試
 
-[排氣資料與校正方法](exhaust.md)對應 `src/exhaust.js`。執行 `node check.mjs` 檢查 16 款車的行程型式、補油、收油和 72 次升檔。建置後以 `node garage-fx-test.cjs` 檢查 16 款車的排氣口、色調、氣流距離、噴槍拿取、四階段的四面清洗進度及音效、指定車面、設備鎖定和中途離開時的泥污保留。`src/garage-fx.js` 管理排氣與洗車粒子，`src/model/exhaust.js` 定位排氣口，`src/weather.js` 負責車身的泥污、泡沫與水膜。
+[排氣資料與校正方法](exhaust.md)對應 `src/exhaust.js`。執行 `node check.mjs` 檢查 16 款車的行程型式、補油、收油和 72 次升檔。建置後以 `node garage-fx-test.cjs` 檢查 16 款車的排氣口、色調、氣流距離、噴槍切換、四面清潔進度及音效、指定車面、重洗、保養點和中途離開時的剩餘泥量。`src/garage-fx.js` 管理排氣與洗車粒子，`src/model/exhaust.js` 定位排氣口，`src/weather.js` 負責車身的泥污、泡沫與水膜。
 
 執行 `node check.mjs` 可檢查 16 款車的 72 次升檔，包括斷油標記、轉速保留率、實際合成波形與頭燈分組。接著執行 `node suspension-test.mjs` 驗證懸吊反應及考證文件連結。改動齒比、燈具或簧率時同步核對 [逐車資料](fleet.md)。
 
@@ -22,7 +24,7 @@
 
 執行 `node build.mjs` 後，以安裝了 Playwright 和 Chrome 的環境執行 `node garage-test.cjs`。測試會核對 16 款車打檔桿的移動方向與回位、前後避震行程、燈具配備和左右方向燈，再實際播放聲浪和展示，檢查四個播放鍵的圖示和字色、同鍵停止、換車、靜音、座艙切換、全車鏡頭位置與不同寬度的操作提示。
 
-車庫使用同一個引擎合成器播放怠速、試聽與騎乘音效。`syncGarageIdle` 在音訊就緒、換車或試聽結束時傳送當前車款的怠速轉速與零油門。車庫和規格頁的「聽聲浪」從 `marks[1]` 補油段開始，手動選取怠速仍從 `marks[0]` 開始。執行 `node garage-audio-test.cjs` 可核對主音量輸出的波形、儀表、試聽起點、換車、靜音、選路與播放結束的行為。
+車庫使用同一個引擎合成器播放怠速、試聽與騎乘音效。`syncGarageIdle` 在音訊就緒、換車或試聽結束時傳送當前車款的怠速轉速與零油門。洗車時傳送停機狀態，回車庫時保留同一個引擎狀態以觸發重新發動。`node garage-audio-test.cjs` 也檢查這段期間的主音量波形和靜音切換。車庫和規格頁的「聽聲浪」從 `marks[1]` 補油段開始，手動選取怠速仍從 `marks[0]` 開始。執行 `node garage-audio-test.cjs` 可核對主音量輸出的波形、儀表、試聽起點、換車、靜音、選路與播放結束的行為。
 
 `audio.js` 的 `buildDemo` 以每秒 120 格記錄試聽。正常播放與跳播共用 `marks`。第 0 段為怠速，1 為補油，2 為一檔，後續依 `gearSet` 逐檔建立，`coast = count + 2` 為收油。切換車型時保留收油的語意，選擇的檔位超過最高檔則播放最高檔。`showcase.js` 的 `animateShifter` 依音訊時鐘計算踏桿位置。`advanceTour` 只更新車模與播放按鈕，由 `garage.js` 的 `displayGarage` 依目前視角繪製座艙或全車。展示使用 `pose` 和 `illuminateAft` 驅動原車模，並按 `tail.lens` 和 `tail.kit.kind` 略過缺少的燈具。
 
@@ -111,7 +113,7 @@ node build.mjs
 - `library-sync.js` 沿用 `standings.js` 的身分。每格的編號是車款索引 × 16 加路線索引 × 4 加天氣索引。修改順序要遷移舊資料。用 `node sync-test.cjs` 核對兩個獨立瀏覽器環境的合併、下載與身分隔離。前端發布前先更新[排行榜服務](../leaderboard/README.md)。
 - `field.js` 的 `dinghu` 座標以雙黃線為基準，`t` 往南，`d` 往右。`loopWidth` 控制教學路線的半寬，`dinghu.edge` 控制幹道及路口的鋪面。`dinghu.js` 把標線、牆、建築及停車合併為靜態場景，沿用騎乘與飛行的區塊。路口照片及各段取捨見[外環比對](parking.md#0046-街景與實騎比對)。
 - `tutorial.js` 使用獨立的 `lessonRoute`，沿 31、33、32 號道路繞回入口，與四條計時路線分開。用 `node tutorial-test.cjs` 驗證選路、路面連續性、起步、空氣牆與整圈實際物理步進，檢查幹道橫坡及路面材質、引導線是否在外側車道、是否從兩處人行道開口出入、單步位移、12 / 12 提示、返回車庫和成就排除。新增地形時保留舊地塊的隨機種子。
-- `wash.js` 控制進場、選槍、拖曳與旋轉。覆蓋圖由下至上分別記錄右側、車尾、左側與車頭，每面用 RGBA 四通道記錄預沖、泡沫、沖淨和吹乾。`weather.js` 依車身局部座標取樣，`garage-fx.js` 沿用粒子批次呈現水柱和水滴。
+- `wash.js` 控制進場、選槍、拖曳與旋轉。覆蓋圖由下至上分別記錄右側、車尾、左側與車頭，每面用 RGBA 四通道記錄水分、泡沫、洗淨量和泡沫浸潤度。`weather.js` 依車身局部座標取樣，`garage-fx.js` 沿用粒子批次呈現水柱和水滴。
 - `ride-chart.js` 使用現有地形底圖與規劃路線繪製 2D 地圖。建置後用 `node history-test.cjs` 測試舊收藏、資格與同分、跨分頁更新、救援斷點、地圖縮放、手機排版和暫存模式。另以 `node ride-test.cjs` 驗證騎乘、結算、收藏架與排行榜的串接。
 - `node trail-test.mjs` 測左右三種滑倒、八處路段的停讓與通過、遠端信標和里程。建置後用 `node ride-test.cjs` 測實際滑鼠拖曳、縮放、回正、起點與林地繞車時的鏡距、16 款車的坐站握把和屈膝狀態、車庫與騎乘飛行、回到騎乘和排行榜資格。
 
@@ -190,7 +192,7 @@ measure.cjs 使用 1280 × 720 的無頭 Chrome，記錄車庫與起跑準備時
 
 ## 洗車效果與素材
 
-`src/wash.js` 的四面遮罩依右、尾、左、頭儲存，按鈕用各自的 ID 對應車面。各步驟共用同一把指定工具。四面完成後等待顯示遮罩追上目標值，噴流消退才會解鎖下一步，避免切換設備後仍在更新上一步。
+`src/wash.js` 的四面遮罩依右、尾、左、頭儲存，按鈕用各自的 ID 對應車面。洗淨量依噴灑時間和拖曳距離變化，水槍會沖掉泡沫，空氣槍只移除水分。換槍或換面時結束前一段噴流。進場時備份原始髒污，退出時依四面平均洗淨量回寫該車的泥量。保養點以車模部件或局部座標定位，完成狀態以每車四個位元保留至該車下次出發。
 
 [GasGas 450 實車清洗](https://www.youtube.com/watch?v=nzEhRMjE-Ts)的時間軸預覽可比對 [0:33 的泡沫罐](https://www.youtube.com/watch?v=nzEhRMjE-Ts&t=33s)、[1:04 的車身近景](https://www.youtube.com/watch?v=nzEhRMjE-Ts&t=64s)與 [1:30 的後輪和地面殘泡](https://www.youtube.com/watch?v=nzEhRMjE-Ts&t=90s)。另參考 [Ninja 400 雪泡清洗](https://www.youtube.com/watch?v=5DYsna1TsMY)和[壓縮空氣吹乾示範](https://www.youtube.com/watch?v=37dNLt3eQ_U)的公開文字說明，確認清洗順序和設備用途。噴幅、流速、泥水濃度和附著時間依遊戲手感調整。
 

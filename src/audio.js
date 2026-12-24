@@ -471,10 +471,16 @@ let rainGain,rainFilter,scrubGain,scrubFilter;let audio,master,noiseBuffer,wind,
 // 車庫與騎乘共用一顆引擎。怠速不用播放循環音檔，也不用逐幀傳送轉速。
 function syncGarageIdle(){
  if(!engineNode||mode!=='garage'||testTime>=0||muted||document.hidden)return;
- if(lastMotor===b.code&&lastRide===null)return;
+ // 洗車間沿用騎乘的停機及起動狀態，設備音仍可通過主音量。
+ const off=washBay.active,source=off?washBay:null;
+ if(lastMotor===b.code&&lastRide===source)return;
  silenceWeather();
- sendEngine({s:motorConfig(b),rpm:b.idle,throttle:0,load:0,coast:0,helmet:false,reset:true});
- lastMotor=b.code;lastRide=null
+ const idle={s:motorConfig(b),rpm:b.idle,throttle:0,load:0,coast:0,helmet:false};
+ if(off){
+  if(lastMotor!==b.code||lastRide!==null)sendEngine({...idle,reset:true});
+  sendEngine({stalled:true,rpm:0})
+ }else sendEngine({...idle,reset:lastRide!==washBay||lastMotor!==b.code});
+ lastMotor=b.code;lastRide=source
 }
 function shouldSuspendAudio(){
  if(muted)return true;

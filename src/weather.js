@@ -336,14 +336,13 @@ function paintMud(m,i){
        vec4 pass=texture2D(washMask,area);
        float run=texture2D(stainMap,vec2(uv.x*8.+.12*bubble,uv.y*1.1+washTime*.44)).r;
        float rivulet=smoothstep(.54,.92,run);
-       float wet=pass.r*(1.-pass.a);
-       float rinse=smoothstep(.03,.98,pass.b+pass.b*(1.-pass.b)*(run-.4));
-       float foam=smoothstep(.05,.94,pass.g+.15*pass.g*(grain-.5))*(1.-rinse);
-       float soften=pass.r*(.26+.23*grain+.22*rivulet);
-       diffuseColor.rgb=mix(diffuseColor.rgb,cleanPaint,mix(soften,1.,rinse));
+       float wet=pass.r;
+       float rinse=smoothstep(.02,1.,pass.b+pass.b*(1.-pass.b)*(.32*grain+.27*rivulet-.26));
+       float foam=smoothstep(.02,.91,pass.g+.2*pass.g*(grain-.5));
+       diffuseColor.rgb=mix(diffuseColor.rgb,cleanPaint,rinse);
        diffuseColor.rgb*=1.-.19*wet;
        // 潮濕處的細珠被風推開後消失。泡沫的紋理留在車上，只有排水紋往下移。
-       vec2 bead=fract(uv*vec2(49.,37.)+vec2(pass.a*2.5,grain+washTime*.16*rivulet))-.5;
+       vec2 bead=fract(uv*vec2(49.,37.)+vec2((1.-wet)*2.5,grain+washTime*.16*rivulet))-.5;
        float drop=(1.-smoothstep(.05,.22,length(bead)))*smoothstep(.45,.75,grain);
        diffuseColor.rgb+=wet*(.15*rivulet+.47*drop)*vec3(.67,.87,1.);
        vec3 suds=vec3(.88,.94,.98)*(.73+.24*bubble+.17*grain-.11*rivulet);

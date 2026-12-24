@@ -6,8 +6,11 @@ const assert=require('node:assert/strict');
 // 只在測試頁觀察合成器的輸入和主音量之後的波形。
 function inspectAudio(){
  const send=sendEngine;
+ window.garageStops=[];
  let analyser,command;
  sendEngine=data=>{
+  if(data.stalled)garageStops.push('stop');
+  if(data.s&&garageStops.at(-1)==='stop'&&data.reset===false)garageStops.push('start');
   if(data.s){
    const demo=buildDemo(b);
    command={code:data.s.code,rpm:data.rpm,stage:data.track?demo.marks.findIndex((m,i)=>m-(i===demo.coast?36:i>=3?45:0)===data.offset):null};
@@ -51,6 +54,18 @@ function inspectAudio(){
    return s.code
   }
   const first=await idling();
+  await page.click('#wash');
+  await page.waitForSelector('#lube:enabled');
+  await page.waitForFunction(()=>garageAudio().peak<.00001);
+  assert.ok((await state()).gain>.2,'washing keeps equipment audio available');
+  await page.keyboard.press('b');await page.waitForFunction(()=>garageAudio().state==='suspended');
+  await page.keyboard.press('b');await page.waitForFunction(()=>garageAudio().state==='running');
+  await page.waitForTimeout(480);
+  assert.ok((await state()).peak<.00001);
+  await page.click('#washExit');
+  await page.waitForSelector('#start');await idling();
+  assert.deepEqual(await page.evaluate(()=>garageStops),['stop','start']);
+  console.log('Passed garage shutdown, silence during wash, mute and restart');
   await page.evaluate(()=>suspendGarage());
   await page.click('#next');
   assert.notEqual(await idling(),first);

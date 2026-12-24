@@ -12,12 +12,8 @@ function surveyPaths(route){
  if(!scout.roads){
   scout.roads=new Path2D();
   const pathOf=nodes=>{let path=new Path2D();for(let i=0;i<nodes.length;i+=2)path.lineTo(nodes[i].x,nodes[i].z);let q=nodes.at(-1);path.lineTo(q.x,q.z);return path};
-  // 全圖用最遠的路點決定涵蓋半徑，所有角度共用同一個比例尺。
-  scout.radius=1;
-  for(const r of tracks){
-   scout.roads.addPath(pathOf(r.list));
-   for(const q of r.list)scout.radius=max(scout.radius,hypot(q.x+150,q.z-664))
-  }
+  scout.network=tracks.flatMap(t=>t.list);
+  for(const r of tracks)scout.roads.addPath(pathOf(r.list));
   for(let r of garageRoutes)if(!r.free)r.previewInk=pathOf(r.nodes)
  }
  return route.previewInk
@@ -71,7 +67,7 @@ function fillSpots(id,route,initial){
 function openPlanner(big=false){
  if(mode!=='garage')return;
  leaveGaragePreview();clearKeys();mode='plan';soundSet();mouse=null;spin=0;
- $('menu').hidden=$('back').hidden=true;$('planner').hidden=false;scout.index=garageRouteIndex();scout.facing=scout.steps=scout.angle=0;scout.turn=null;cancelPlanInput();
+ $('menu').hidden=$('back').hidden=true;$('planner').hidden=false;scout.index=garageRouteIndex();scout.facing=scout.steps=scout.angle=0;scout.turn=null;scout.manualNorth=false;cancelPlanInput();
  $('routes').innerHTML=[lessonRoute,...trails].map(r=>'<button class="'+(r.lesson?'lesson':'')+'" data-route="'+garageRoutes.indexOf(r)+'"><b>'+r.title+'</b><span>'+kmText(r)+'</span></button>').join('');
  for(let item of $('routes').children)item.onclick=()=>selectPlan(Number(item.dataset.route));
  setExpand(big,false);selectPlan(garageRouteIndex())
@@ -80,9 +76,20 @@ function leavePlan(commit=false){
  if(mode!=='plan')return;
  mode='garage';soundSet();$('planner').hidden=true;$('menu').hidden=$('back').hidden=false;
  if(commit)switchRoute(scout.index);
- settlePlanTurn();cancelPlanInput();lastChoice=-1;resize();$('routeSelect').focus({preventScroll:true})
+ settlePlanTurn();cancelPlanInput();scout.fade?.cancel();lastChoice=-1;resize();$('routeSelect').focus({preventScroll:true})
 }
 function selectPlan(i){
+ const changed=scout.index!==i;
+ scout.fade?.cancel();cancelPlanInput();settlePlanTurn();
+ if(changed&&!matchMedia('(prefers-reduced-motion: reduce)').matches){
+  // 製作一層即將淡出的舊圖。新圖和點選座標從第一幀就保持一致。
+  const old=canvas(netmap.width,netmap.height);
+  old.getContext('2d').drawImage(netmap,0,0);
+  old.className='planFade';old.setAttribute('aria-hidden','true');netmap.after(old);
+  const fade=scout.fade=old.animate([{opacity:1},{opacity:0,transform:'scale(1.055)'}],{duration:390,easing:'ease-out'});
+  fade.oncancel=fade.onfinish=()=>{old.remove();if(scout.fade===fade)scout.fade=null};
+  $('routeNote').animate([{opacity:0,transform:'translateY(6px)'},{opacity:1,transform:'none'}],{duration:300})
+ }
  const r=garageRoutes[i];scout.index=i;scout.target=null;surveyPaths(r);
  for(const btn of $('routes').children)btn.setAttribute('aria-pressed',Number(btn.dataset.route)===i);
  $('routeNote').textContent=r.note;
@@ -101,7 +108,7 @@ function surveyCanvas(c,w,h){
  if(c.width!==round(w*k)||c.height!==round(h*k)){c.width=max(1,round(w*k));c.height=max(1,round(h*k))}
  let g=c.getContext('2d');g.setTransform(k,0,0,k,0,0);g.clearRect(0,0,w,h);return g
 }
-// 羅盤與畫布共用角度。旋轉不重算縮放下限，也不移動目前的檢視中心。
+// 羅盤與畫布共用角度，手動轉向後切換路線仍保留指定方位。
 function planDial(){
  const u=scout;
  northDial('plan',u.angle);
@@ -120,15 +127,55 @@ function resizePlan(reset=false){
  const bottom=box.bottom-$('planBottom').getBoundingClientRect().top+9;
  u.minY=top+9;u.maxY=u.h-bottom-9;
  u.cy=u.h*.5;
- const marginX=min(u.w*.21,u.w-u.occlusion[1][0]+9);
- const radius=min(u.w*.5-marginX,u.cy-max(top,bottom)-9);
- u.fit=max(.01,radius/(garageRoutes[u.index].lesson?328:u.radius));
- if(reset||u.full)return fitPlan();
+ if(reset||u.full){
+  if(!u.manualNorth){
+   const wide=routeView(-PI/2).scale>routeView(0).scale*1.02;
+   u.steps=wide?-1:0;u.facing=wide?1:0;u.angle=u.steps*PI/2
+  }
+  return fitPlan()
+ }
+ u.fit=routeView(u.angle).scale;
  u.scale=clamp(u.scale,u.fit,12);drawPlan()
 }
+// 只用選取路線的實際邊界取景。自由探索才需要包含整張路網。
+function routeView(angle){
+ const u=scout,C=cos(angle),S=sin(angle),route=garageRoutes[u.index];
+ const nodes=route.free?u.network:route.nodes;
+ let x0=Infinity,x1=-Infinity,y0=Infinity,y1=-Infinity;
+ for(const q of nodes){
+  const x=C*q.x-S*q.z,y=S*q.x+C*q.z;
+  x0=min(x0,x);x1=max(x1,x);y0=min(y0,y);y1=max(y1,y)
+ }
+ const cx=(x0+x1)/2,cy=(y0+y1)/2,bottom=u.maxY-4;
+ let top=u.minY+4;
+ let left=14,right=u.w-14;
+ function fit(){
+  const scale=clamp(min((right-left)/max(1,x1-x0),(bottom-top)/max(1,y1-y0)),.01,12);
+  const x=cx+(u.w-left-right)*.5/scale,y=cy+(u.h-top-bottom)*.5/scale;
+  return {x:x*C+y*S,z:y*C-x*S,scale}
+ }
+ // 羅盤、縮放鍵只佔用局部。先嘗試滿幅，確有車轍落在按鈕下才讓出那一側。
+ let view=fit();
+ for(const i of [1,0,1]){
+  const [l,t,r,b]=u.occlusion[i];
+  if(i===0?left>=r+5:right<=l-5)continue;
+  if(nodes.some(q=>{
+   const dx=q.x-view.x,dz=q.z-view.z;
+   const x=u.w/2+(C*dx-S*dz)*view.scale,y=u.h/2+(S*dx+C*dz)*view.scale;
+   return x>l-5&&x<r+5&&y>t-5&&y<b+5
+  })){
+   // 狹長橫向路線通常挪到羅盤下方，比空出整條左欄更大。
+   if(i===1)right=l-6;
+   else if((bottom-b-6)/(y1-y0)>(right-r-6)/(x1-x0))top=b+6;
+   else left=r+6;
+   view=fit()
+  }
+ }
+ return view
+}
 function fitPlan(){
- const lesson=garageRoutes[scout.index].lesson;
- Object.assign(scout,{x:lesson?236:-150,z:lesson?-196:664,scale:scout.fit,target:null,full:true,wheel:null});$('planSpot').value='-1';drawPlan()
+ const u=scout,view=routeView(u.angle);
+ Object.assign(u,view,{fit:view.scale,target:null,full:true,wheel:null});$('planSpot').value='-1';drawPlan()
 }
 // 復用行車地圖的正逆變換，明確傳入選路角度以隔離車頭朝上設定。
 function planFrame(){
@@ -146,7 +193,7 @@ function settlePlanTurn(){
 }
 function turnPlan(step){
  if(mode!=='plan'||![-1,0,1].includes(step))return;
- const u=scout;
+ const u=scout;u.manualNorth=true;
  if(!step&&!u.turn&&!u.facing)return;
  cancelPlanInput();
  // 連按時由目前畫面接續旋轉。回北從目前的角度走最短弧。
@@ -165,7 +212,15 @@ function animatePlanTurn(time){
   if(k>=1)settlePlanTurn();
   else u.angle=mix(t.from,t.to,smooth(0,1,k))
  }
- if(u.wheel)u.scale=stepMapWheel(u,planFrame(),time,u.scale);
+ if(t&&u.full)return fitPlan();
+ if(t&&!u.turn){
+  u.fit=routeView(u.angle).scale;
+  if(u.scale<u.fit&&!u.target)return fitPlan()
+ }
+ if(u.wheel){
+  u.scale=stepMapWheel(u,planFrame(),time,u.scale);
+  if(!u.wheel&&u.scale<=u.fit+.00001)return fitPlan()
+ }
  drawPlan()
 }
 function movePlanCenter(x,z){
@@ -174,7 +229,7 @@ function movePlanCenter(x,z){
  u.z=clamp(z,min(Z0,u.z),max(Z0+landDepth,u.z))
 }
 function planZoom(k,x=scout.w/2,y=scout.cy){
- const u=scout,q=planPoint(x,y);u.wheel=null;
+ const u=scout,q=planPoint(x,y);u.wheel=null;u.fade?.cancel();
  u.scale=clamp(u.scale*k,u.fit,12);
  if(u.scale<=u.fit+.00001)return fitPlan();
  u.full=false;
@@ -259,11 +314,12 @@ netmap.addEventListener('wheel',e=>{
  e.preventDefault();
  const u=scout;
  if(mode!=='plan'||u.pan.size)return;
+ u.fade?.cancel();
  if(beginMapWheel(u,planFrame(),netmap,e,u.scale,u.fit,12))u.full=false
 },{passive:false});
 netmap.onpointerdown=e=>{
  if(e.button!==0||scout.pan.size>=2)return;
- const u=scout,q=pointerUV(e,netmap);u.wheel=null;
+ const u=scout,q=pointerUV(e,netmap);u.wheel=null;u.fade?.cancel();
  netmap.setPointerCapture(e.pointerId);
  u.pan.set(e.pointerId,q);u.tap=u.pan.size===1?q:null;
  if(u.pan.size===2){
