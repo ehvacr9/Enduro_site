@@ -127,7 +127,7 @@ function rescue(automatic=false){
  record.trace?.sample(p,elapsed,rescuePoint);
  clearKeys();clearSpray();rescues++;started=true;
  const reset=camReset;
- resetState(safe);
+ resetState(safe,p.ignitionPending);
  if(cos(facing-p.heading)<0){p.heading=delta(p.heading+PI);contactRide(0,true)}
  camReset=reset;
  // 以落地點與靜止車速重建自駕，吊運期間由 recoveryStep 控制車身。
@@ -162,6 +162,7 @@ function recoveryStep(h){
  if(t>=recoverySeconds-1e-8){
   p.recovery=null;contactRide(0,true);clearKeys();
   if(p.pilot){p.neutral=false;tell('救援完成　繼續自動駕駛',2)}
+  else if(p.ignitionPending)tell('救援完成　按 E 發動引擎',2);
   else tell('救援完成　空白鍵 + 左 Shift 入一檔',2)
  }
 }

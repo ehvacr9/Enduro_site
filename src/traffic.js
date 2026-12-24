@@ -87,43 +87,58 @@ const trailTraffic=(()=>{
     x:q.x-q.fz*side,z:q.z+q.fx*side,bay:0,bearing:0,lateralSpeed:0,lean:0,stand:0,brake:!!wait,wheel:i,rough:0,rig:null,lag:0,hold:0}
  }
  function addRestStops(grid){
-  // 同一片林地共用三處集合點，以主線里程定位，即使改走捷徑也不搬動休息的人。
+  // 以實騎影像中的空地為中心找平緩的路肩。各路線共用停車方向與坐姿。
   const course=trails[0];
-  for(const [site,s] of [['入口土坪',start+17],['電塔底',tracks[11].pins[18]],['竹林坡底',tracks[12].from]]){
+  const stops=[
+   {site:'入口土坪',s:start+17,angle:.31,yaw:1.91,pose:'visor',legs:[.76,.42]},
+   {site:'電塔底',s:tracks[11].pins[18],angle:.22,yaw:2.23,pose:'recline',legs:[.79,.69]},
+   {site:'竹林坡底',s:tracks[12].from,angle:.43,yaw:1.82,pose:'gloves',legs:[.56,.36]}
+  ];
+  for(const {site,s,angle,yaw,pose,legs} of stops){
    const stage=course.stages.find(t=>s>=min(t.a,t.b)&&s<=max(t.a,t.b));
    const marker=stage.begin+abs(s-stage.a);
-   let found=false;
-   for(let k=0;k<41&&!found;k++){
-    const d=marker+(k%2?1:-1)*Math.ceil(k/2)*.8,q=routePoint(course,d);
+   let best,score=Infinity;
+   for(let k=0;k<41;k++){
+    const deltaD=Math.ceil(k/2)*.8;
+    if(deltaD*.09>=score)break;
+    const d=marker+(k%2?deltaD:-deltaD),q=routePoint(course,d);
     // 入口保留土坪內的迴轉道，停在白板開口前的樹蔭側。
     if(d<course.stages[2].begin+14||abs(q.y-routePoint(course,d+2).y)>.34)continue;
-    // 空地外緣常有樹叢。由外向內試停，保留中央車轍給行進中的人車。
     const edge=max(2.35,width(q.s)+.32);
-    for(const side of [edge,-edge,edge-.65,.65-edge,edge-1.3,1.3-edge,2.35,-2.35]){
+    for(const side of new Set([edge,-edge,edge-.65,.65-edge,edge-1.3,1.3-edge,2.35,-2.35])){
      if(abs(side)<2.35)continue;
      const sign=Math.sign(side);
      if(!openShoulder(null,q,side,true)||!openShoulder(null,q,side+sign*.9,true))continue;
      const [x,z]=offset(q,side);
-     const u=x-q.fx*1.34-q.fz*sign*.19,v=z-q.fz*1.34+q.fx*sign*.19;
+     const u=x-q.fx*1.48-q.fz*sign*.24,v=z-q.fz*1.48+q.fx*sign*.24;
      const y=getHeight(x,z),seat=getHeight(u,v);
      if(typeof sections!=='undefined'&&sections.some(o=>hypot(o.position.x-u,o.position.z-v)<3.6))continue;
-     if(nearby(forestGrid,x,z).some(o=>hypot(o.x-u,o.z-v)<1.16+o.r||hypot(o.x-x,o.z-z)<1.4+o.r))continue;
+     const trees=nearby(forestGrid,x,z);
+     if(trees.some(o=>hypot(o.x-u,o.z-v)<1.16+o.r||hypot(o.x-x,o.z-z)<1.4+o.r))continue;
      if(abs(y-seat)>.22||nearest(x,z).dist<1.67||nearest(u,v).dist<1.65)continue;
-     // 面向路肩，靴子朝遠離車尾的一側伸出，兩腳的高度分別貼地。
-     const yaw=sign*1.99-q.heading,feet=[];
+     // 前輪斜向出口。兩輪與靴子各自取樣，避開相鄰車轍與高低差。
+     const heading=q.heading-sign*angle,fx=sin(heading),fz=-cos(heading);
+     const front=getHeight(x+fx*.71,z+fz*.71),rear=getHeight(x-fx*.71,z-fz*.71);
+     if(abs(front-rear)>.26||nearest(x+fx*.71,z+fz*.71).dist<1.55||nearest(x-fx*.71,z-fz*.71).dist<1.55)continue;
+     const seatYaw=sign*yaw-q.heading,feet=[];
      for(const leg of [-1,1]){
-      const long=leg===sign,dx=leg*(long?.23:.27),dz=long?-.78:-.51;
-      const footX=u+dx*cos(yaw)+dz*sin(yaw),footZ=v-dx*sin(yaw)+dz*cos(yaw);
+      const dx=leg*(leg===sign?.21:.27),dz=-legs[leg===sign?0:1];
+      const footX=u+dx*cos(seatYaw)+dz*sin(seatYaw),footZ=v-dx*sin(seatYaw)+dz*cos(seatYaw);
       const height=getHeight(footX,footZ)-seat;
       if(abs(height)>.13||nearest(footX,footZ).dist<1.35)break;
-      feet.push({dx,dz,height,long})
+      feet.push({dx,dz,height})
      }
      if(feet.length<2)continue;
-     const parked=rider(grid.length,course,d,0,side);
-     Object.assign(parked,{rest:true,speed:0,brake:false,lean:.1*sign,site,seatHeight:seat,seatYaw:yaw,feet,seatU:u,seatV:v});
-     grid.push(parked);found=true;break
+     const cost=deltaD*.09+(edge-abs(side))*.18+abs(front-rear)+abs(y-seat)+abs(feet[0].height)+abs(feet[1].height);
+     if(cost>=score)continue;
+     const palmHeight=getHeight(u+sign*.29*cos(seatYaw)+.235*sin(seatYaw),v-sign*.29*sin(seatYaw)+.235*cos(seatYaw))-seat;
+     if(pose==='recline'&&abs(palmHeight)>.08)continue;
+     score=cost;
+     best={site,d,side,point:{...q,heading,fx,fz},yaw:.7,rest:true,speed:0,brake:false,lean:-.15,
+      seatHeight:seat,seatYaw,palmHeight,feet,seatU:u,seatV:v,pose,restTime:0,look:0,greetAt:-Infinity}
     }
    }
+   if(best)grid.push(Object.assign(rider(grid.length,course,best.d,0,best.side),best))
   }
  }
  function lineup(path){
@@ -199,8 +214,15 @@ const trailTraffic=(()=>{
   const fx=sin(p.heading),fz=-cos(p.heading);
   for(const r of riders){
    const x=r.x-p.x,z=r.z-p.z,gap=x*fx+z*fz;
-   if(gap<-.5||gap>27||abs(x*fz-z*fx)>2.55+gap*.19||abs(r.point.y-p.height)>6)continue;
-   if(r.rest){if(gap<12)resting=r;continue}
+   if(gap<-.5||gap>27||abs(r.point.y-p.height)>6)continue;
+   if(r.rest){
+    if(x*x+z*z<144){
+     if(clock-r.greetAt>3)r.greetAt=clock;
+     resting=r
+    }
+    continue
+   }
+   if(abs(x*fz-z*fx)>2.55+gap*.19)continue;
    if(gap<closest){closest=gap;reply=r}
    if(!r.yielding){
     const side=-x*r.point.fz+z*r.point.fx;
@@ -456,7 +478,14 @@ const trailTraffic=(()=>{
   if(!riders.length)return;
   clock+=h;
   for(const r of riders){
-   if(r.rest)continue;
+   if(r.rest){
+    r.restTime=clock;
+    const x=p.x-r.seatU,z=p.z-r.seatV;
+    const focus=1-smooth(4,11,hypot(x,z));
+    const turn=focus?clamp(delta(atan2(-x,z)-r.seatYaw),-.95,.95):0;
+    r.look=approach(r.look,focus*turn,3.2,h);
+    continue
+   }
    r.lag+=h;
    if(h&&!r.yielding&&r.lag<(r.rig?1/60:.085))continue;
    advance(r,r.lag);r.lag=0

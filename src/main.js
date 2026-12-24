@@ -19,7 +19,7 @@ function hud(t){
  const sector=p.surface===0?sectionAt(p.s):null;
  let s=segment(p.s),slope=round(Math.tan(p.roadPitch)*100),speed=reading.km;
  hudText('segment',p.distance>width(p.s)+.6?'林間草坡':fieldName(p.s));
- hudText('road',(p.woodTime>0?p.woodName:p.brush>.37?'草叢':sector?.name||surfaceData[p.surface][0])+'　'+(slope>0?'+':'')+slope+'%　'+(p.recovery?'救援中':p.fall?'倒車':p.air?'騰空':p.stalled?'熄火':p.lift>.12?p.liftKind:p.bal===-1?'前傾':p.bal===1?'後傾':p.clutch>.2?'離合器':p.stand>.55?'站立':p.neutral?'空檔':''));
+ hudText('road',(p.woodTime>0?p.woodName:p.brush>.37?'草叢':sector?.name||surfaceData[p.surface][0])+'　'+(slope>0?'+':'')+slope+'%　'+(p.recovery?'救援中':p.fall?'倒車':p.air?'騰空':p.ignitionPending?'待發動':p.stalled?'熄火':p.lift>.12?p.liftKind:p.bal===-1?'前傾':p.bal===1?'後傾':p.clutch>.2?'離合器':p.stand>.55?'站立':p.neutral?'空檔':''));
  let bend=plan.free||!p.nav||p.nav.dist>5?0:delta(along(p.nav.metres+clamp(abs(p.v)*1.8,12,31)).heading-along(p.nav.metres+4).heading);
  if(speed>29&&abs(bend)>.53&&notice<=0&&p.v>0)tell(bend>0?'右彎　收油減速  →':'←  左彎　收油減速',.8);
  modeHUD();navHUD();
@@ -48,7 +48,7 @@ function hud(t){
   warnLog();
   if(notice<=0&&p.risk>.34&&!p.fall)tell(p.v<6&&abs(p.lean)>.17?(p.lean<0?'A 左腳支撐':'D 右腳支撐'):'車身失穩　收油、回正',.72)
  }
- const guide=p.pilot?'自動駕駛　<kbd>U</kbd> 關閉':p.stalled?'<kbd>Space</kbd> 拉離合器　<kbd>E</kbd> 重新發動':p.neutral?'空檔　<kbd>Space</kbd> + <kbd>左 Shift</kbd> 入一檔　<kbd>↑</kbd> 油門':'<kbd>Space</kbd> 離合器　<kbd>左 Shift</kbd> 升檔　<kbd>左 Ctrl</kbd> 降檔';
+ const guide=p.pilot?'自動駕駛　<kbd>U</kbd> 關閉':p.ignitionPending?'空檔　<kbd>E</kbd> 發動引擎':p.stalled?'<kbd>Space</kbd> 拉離合器　<kbd>E</kbd> 重新發動':p.neutral?'空檔　<kbd>Space</kbd> + <kbd>左 Shift</kbd> 入一檔　<kbd>↑</kbd> 油門':'<kbd>Space</kbd> 離合器　<kbd>左 Shift</kbd> 升檔　<kbd>左 Ctrl</kbd> 降檔';
  if(guide!==guideMarkup){$('guide').innerHTML=guide;guideMarkup=guide}
 
 }
@@ -86,7 +86,7 @@ function showBeat(number){
  panel.getAnimations().forEach(a=>a.cancel());
  panel.classList.toggle('go',number===0);
  value.textContent=number||'GO';
- $('startHint').textContent=number?(plan.lesson?'按住空白鍵拉離合器':'準備起步'):'空白鍵 + 左 Shift　入一檔';
+ $('startHint').textContent=plan.lesson?(number?'倒數後按 E 發動引擎':'按 E 發動引擎'):number?'準備起步':'空白鍵 + 左 Shift　入一檔';
  Array.from($('startLamps').children).forEach((lamp,i)=>lamp.classList.toggle('lit',i<4-number));
  if(!matchMedia('(prefers-reduced-motion: reduce)').matches){
   value.animate([{opacity:.35,transform:'translateY(-.12em) scale(1.14)'},{opacity:1,transform:'none'}],{duration:190,easing:'ease-out'});
@@ -102,6 +102,7 @@ function countStart(time){
   return
  }
  mode='ride';if(!plan.lesson)standings.start();soundSet();$('clock').hidden=!!(plan.free||plan.lesson);$('progress').hidden=!!plan.free;$('hud').hidden=false;
+ if(p.ignitionPending)soundTick(rideMotorFrame());
  hud(0);if(!plan.lesson)tell('空白鍵 + 左 Shift 入一檔　按 ↑ 補油並放開離合器',4);
  last=time;nextBeat=time+650
 }
@@ -116,7 +117,7 @@ function begin(){
   try{
    await prepare();await paintLoading(89,'設定車轍與雨量');record={trace:plan.free||plan.lesson?null:new RideTrace(),assisted:false,splits:[],bestLift:0,bestTime:0,loops:0,coat:coats[selected]};
    treadMemory.clear();clearWeatherTrack();wipeLens();changeSky();renderer.shadowMap.enabled=true;renderer.shadowMap.type=T.PCFSoftShadowMap;elapsed=check=rescues=accum=hudTimer=0;started=false;clearSpray();
-   await paintLoading(94,'繪製起點');model=models[selected];model.root.traverse(o=>{if(o.isMesh&&!o.material.transparent){o.castShadow=true;o.receiveShadow=true}});world.add(model.root);resetState(plan.lesson?plan.nodes[0].s:launchS);resetTrip();
+   await paintLoading(94,'繪製起點');model=models[selected];model.root.traverse(o=>{if(o.isMesh&&!o.material.transparent){o.castShadow=true;o.receiveShadow=true}});world.add(model.root);resetState(plan.lesson?plan.nodes[0].s:launchS,!!plan.lesson);resetTrip();
    $('hud').classList.toggle('training',!!plan.lesson);$('coach').hidden=!plan.lesson;
    if(plan.lesson)trailTraffic.clear();else trailTraffic.startRide();
    // Warm the actual start view (including shadow shaders) before accepting input.

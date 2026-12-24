@@ -40,7 +40,7 @@ const fs=require('node:fs'),{chromium}=require('playwright'),assert=require('nod
     const m=models[selected];return mode==='garage'&&m.root.parent===garage&&m.root.visible&&m.root.position.length()<.001&&previewW>0&&previewH>0&&
      m.frame.localToWorld(V()).project(studio).toArray().every(x=>Number.isFinite(x)&&abs(x)<=1)
    };
-   window.practiceState=()=>[mode,check,!!plan.lesson,!!p.pilot,elapsed,!!record.ticket,!!record.trace,p.gear,p.neutral,p.walk.speed];
+   window.practiceState=()=>[mode,check,!!plan.lesson,!!p.pilot,elapsed,!!record.ticket,!!record.trace,p.gear,p.neutral,p.walk.speed,p.ignitionPending,p.stalled,p.rpm];
    window.checkFence=()=>{
     resetState(tracks[33].pins[21]);
     p.x=254;p.z=-5;confineRide(step);
@@ -52,9 +52,9 @@ const fs=require('node:fs'),{chromium}=require('playwright'),assert=require('nod
    };
    // 從起點開始逐步送出油門、離合器、煞車、左右轉向，全程沿用實際碰撞與車輛物理。
    window.practiceLap=()=>{
-     check=0;resetState(plan.nodes[0].s);clearKeys();
+     check=0;resetState(plan.nodes[0].s,true);clearKeys();restartMotor();
      keys.Space=true;manualShift(true);
-     let thirdHint=false,third=false,clutch=0,worst=0,peak=0,maxJump=0,m=0,entry=null,exit=null;
+     let thirdHint=false,third=false,downshift=false,clutch=0,worst=0,peak=0,maxJump=0,m=0,entry=null,exit=null;
      for(let i=0;i<67000&&mode==='ride';i++){
       const nav=p.nav,d=nav.metres,end=plan.len-d;
       const target=along(d+clamp(p.v*.84,2.6,5)),error=delta(atan2(target.x-p.x,p.z-target.z)-p.heading);
@@ -64,10 +64,12 @@ const fs=require('node:fs'),{chromium}=require('playwright'),assert=require('nod
       keys.ArrowUp=goal>0&&p.v<goal;
       keys.ArrowDown=goal===0||p.v>goal+1.7;keys.Space=i<18||goal===0;
       const hint=lessonHint();
+      if(hint.includes('稍快'))throw Error(hint);
       if(!clutch&&!p.shift&&p.v>5&&((p.gear===1&&hint.includes('入二檔'))||(p.gear===2&&hint.includes('直線升三檔'))||(p.gear>1&&hint.includes('左 Ctrl')))){
        const up=!hint.includes('左 Ctrl');
        if(up&&p.gear===2)thirdHint=true;
-       keys.Space=true;manualShift(up);clutch=18
+       keys.Space=true;manualShift(up);clutch=18;
+       if(!up&&third&&p.gear===2)downshift=true
       }
       if(clutch>0){keys.Space=true;keys.ArrowUp=false;clutch--}
       if(p.gear===3)third=true;
@@ -83,7 +85,7 @@ const fs=require('node:fs'),{chromium}=require('playwright'),assert=require('nod
       if(p.stalled||p.fall||p.recovery||p.backTime)break;
       if(i%600===599){if(abs(d-m)<.1)break;m=d}
      }
-     return {thirdHint,third,check,mode,x:p.x,z:p.z,h:p.heading,speed:p.v,worst,peak,entry,exit,d:p.nav.metres,stalled:p.stalled,maxJump,elapsed}
+     return {thirdHint,third,downshift,check,mode,x:p.x,z:p.z,h:p.heading,speed:p.v,worst,peak,entry,exit,d:p.nav.metres,stalled:p.stalled,maxJump,elapsed}
     };
    thumbnails();choose(0);`);
   await page.route(/\/game\.js(?:\?.*)?$/,r=>r.fulfill({contentType:'text/javascript',body:script}));
@@ -110,6 +112,14 @@ const fs=require('node:fs'),{chromium}=require('playwright'),assert=require('nod
   assert.ok(await page.isVisible('#coach'));assert.ok(!await page.isVisible('#clock'));
   await k.press('u');await k.press('f');
   assert.deepEqual(await page.evaluate(()=>practiceState().slice(0,7)),['ride',0,true,false,0,false,false]);
+  assert.match(await page.innerText('#lessonText'),/E 發動引擎/);
+  assert.match(await page.innerText('#lessonTitle'),/0 \/ 12/);
+  await k.press('ShiftLeft');
+  assert.deepEqual(await page.evaluate(()=>practiceState().slice(8)),[true,0,true,true,0]);
+  await k.up('Space');await k.press('e');
+  await page.waitForFunction(()=>{const s=practiceState();return !s[10]&&!s[11]&&s[12]>0});
+  await page.waitForFunction(()=>document.querySelector('#lessonText').textContent.includes('按住空白鍵拉離合器'));
+  await k.down('Space');
   await page.waitForFunction(()=>document.querySelector('#lessonText').textContent==='按左 Shift 入一檔');
   await k.press('ShiftLeft');
   await page.waitForFunction(()=>!practiceState()[8]);
@@ -122,12 +132,16 @@ const fs=require('node:fs'),{chromium}=require('playwright'),assert=require('nod
   assert.ok(hit&&delta<.16);
   const result=await page.evaluate(()=>practiceLap());
   console.log(result);
-  assert.ok(result.thirdHint&&result.third);
+  assert.ok(result.thirdHint&&result.third&&result.downshift);
   assert.deepEqual([result.mode,result.check,result.elapsed],['pause',12,0]);
   assert.ok(result.entry!==null&&Math.abs(result.entry)<5.6,'clear the green corner at the traffic light');
   assert.ok(result.exit!==null&&result.exit>-4.35&&result.exit<2.5,'enter 76 without cutting across the sidewalk');
-  assert.ok(result.d>1470&&result.maxJump<.2&&result.worst<4&&result.speed<=.32);
-  assert.match(await page.innerText('#heading'),/完成新手教學/);
+  assert.ok(result.d>1470&&result.maxJump<.2&&result.worst<4&&result.speed>.32);
+  assert.match(await page.innerText('#heading'),/新手教學已完成/);
+  assert.match(await page.innerText('#details'),/12 \/ 12/);
+  assert.match(await page.textContent('#checks'),/12 \/ 12/);
+  assert.match(await page.textContent('#lessonText'),/已完成/);
+  assert.equal(await page.innerText('#accept'),'回到車庫');
   await page.click('#accept');await page.waitForSelector('#menu');
   assert.equal((await page.evaluate(()=>practiceState()))[2],false);
   assert.ok(await page.evaluate(()=>garageBikeReady()));
@@ -141,6 +155,6 @@ const fs=require('node:fs'),{chromium}=require('playwright'),assert=require('nod
   assert.match(await page.innerText('#start'),/開始騎乘/);
   await page.click('#collect');assert.equal(await page.innerText('.allGlobes strong'),'0');
   assert.deepEqual(errors,[]);
-  console.log('Passed tutorial controls, asphalt clearance, boundary, checkpoints, stop and collection exclusion')
+  console.log('Passed tutorial ignition, shifting, asphalt clearance, boundary, automatic finish and collection exclusion')
  }finally{await browser.close()}
 })();

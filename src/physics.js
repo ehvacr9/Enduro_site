@@ -1,10 +1,10 @@
 const step=1/120;
 let p={},accum=0,model,viewHeading=0,viewSlope=0,camReset=true;
 function spawnAt(s){return s===launchS?launchPoint():at(s)}
-function resetState(s){
+function resetState(s,ignitionPending=false){
  resetSignal(model);
  const a=spawnAt(s);
- p={clutch:0,stand:0,standing:false,contactDelay:0,walls:[{age:Infinity,quiet:Infinity},{age:Infinity,quiet:Infinity}],signal:0,signalAge:Infinity,walk:footState(),leg:0,risk:0,neutral:true,stalled:false,stallTime:0,heldClutch:0,impulse:0,liftKind:"",toeAge:1,toeDir:0,braking:0,brakeSlip:0,scrub:0,tireUse:0,splash:0,x:a.x,z:a.z,s,d:0,heading:a.heading,v:0,steer:0,steerTravel:0,forkTurn:0,rollRate:0,slip:0,throttle:0,lean:0,bal:0,weight:0,activeLift:false,pitchRate:0,shiftBody:0,liftCool:0,backTime:0,runTime:0,runDist:0,oldDepth:0,depth:0,rut:0,traction:1,rpm:b.idle,gear:1,shift:0,lift:0,rearShare:.52,spinSpeed:0,rearSliding:false,
+ p={clutch:0,stand:0,standing:false,contactDelay:0,walls:[{age:Infinity,quiet:Infinity},{age:Infinity,quiet:Infinity}],signal:0,signalAge:Infinity,walk:footState(),leg:0,risk:0,neutral:true,ignitionPending,stalled:ignitionPending,stallTime:0,heldClutch:0,impulse:0,liftKind:"",toeAge:1,toeDir:0,braking:0,brakeSlip:0,scrub:0,tireUse:0,splash:0,x:a.x,z:a.z,s,d:0,heading:a.heading,v:0,steer:0,steerTravel:0,forkTurn:0,rollRate:0,slip:0,throttle:0,lean:0,bal:0,weight:0,activeLift:false,pitchRate:0,shiftBody:0,liftCool:0,backTime:0,runTime:0,runDist:0,oldDepth:0,depth:0,rut:0,traction:1,rpm:ignitionPending?0:b.idle,gear:1,shift:0,lift:0,rearShare:.52,spinSpeed:0,rearSliding:false,
     vx:0,vz:0,vy:0,height:a.y,roadPitch:0,pitch:0,acc:0,spin:0,front:0,rear:0,cf:0,cr:0,vf:0,vr:0,air:false,fall:0,
     surface:surfaceAt(s,0,0,a.x,a.z),spray:0,grit:0,
     wakes:[1,-1].map(side=>({side,wet:false,drops:0,age:0,fan:side})),
@@ -163,7 +163,7 @@ function groundPush(h,held,soil){
  w.hold+=h;
  w.drop=min(1,w.drop+h*2.86);
  w.active=w.hold>=.425-1e-9;
- p.throttle=p.impulse=0;p.shift=0;p.spinLoss=0;p.slip=0;
+ p.throttle=p.impulse=0;p.spinLoss=0;p.slip=0;
  if(!w.active){w.speed=0;return}
  // 單次蹬地有明顯的推、滑、換腳三段。前輪朝上坡時向後較容易。
  let mass=pow(139/b.mass,.41),grade=sin(p.roadPitch);
@@ -237,7 +237,8 @@ function selectGear(up){
  hit('shift',up?.48:.38)
 }
 function manualShift(up){
- if(p.fall||p.backTime||p.recovery||p.walk.hold||p.shift>0)return;
+ if(p.fall||p.backTime||p.recovery||p.shift>0)return;
+ if(p.ignitionPending){tell('先按 E 發動引擎',1.2);return}
  if(!keys.Space){tell('按住空白鍵拉離合器，再按左 Shift 或左 Ctrl',1.45);return}
  if(p.neutral||(!up&&p.gear===1)){
   if(p.neutral&&!up){tell('已在空檔',.85);return}
@@ -255,7 +256,7 @@ function manualShift(up){
 function restartMotor(){
  if(!p.stalled||p.fall||p.backTime||p.recovery)return;
  if(!p.neutral&&!keys.Space){tell('拉住空白鍵，再按 E 發動',1.55);return}
- p.stalled=false;p.stallTime=0;p.rpm=b.idle*.64;
+ p.ignitionPending=false;p.stalled=false;p.stallTime=0;p.rpm=b.idle*.64;
  tell('引擎已發動',.92)
 }
 function clutchStep(h,brake){
@@ -444,8 +445,8 @@ function rideStep(h){
  clutchStep(h,brake);
  let go=!!keys.ArrowUp&&!brake&&!p.stalled;
  const turn=Number(!!keys.ArrowRight)-Number(!!keys.ArrowLeft);
- const parking=plan.lesson&&check===plan.targets.length-1&&hypot(p.x-plan.targets[check].x,p.z-plan.targets[check].z)<=5.8;
- const requestPush=brake&&!keys.ArrowUp&&!parking;
+ // 拉離合器後煞車優先於油門，所有檔位共用停穩後的蹬退流程。
+ const requestPush=brake&&(!keys.ArrowUp||keys.Space);
  if((go&&!p.neutral&&p.clutch<1)||brake)started=true;
  extendLeg(h);
  if(!started){

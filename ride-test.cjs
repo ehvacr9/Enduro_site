@@ -62,6 +62,25 @@ function observe(){
  };
  window.beaconCheck=()=>flight.beacons===trailTraffic.riders&&flight.beacons.length===33;
  window.restSites=()=>trailTraffic.riders.filter(r=>r.rest).map(r=>r.site);
+ window.restMotion=()=>{
+  const rig=trailTraffic.pool[0],owner=rig.owner;
+  const result=trailTraffic.riders.filter(r=>r.rest).every(r=>{
+   const seated={...r,restTime:1,greetAt:-Infinity};
+   rig.pose(seated,1);
+   const hand=rig.limbs.find(l=>l.side!==Math.sign(r.side)).hand;
+   const helmet=rig.head.quaternion.clone(),palm=hand.position.clone();
+   const hip=rig.torso.getWorldPosition(V());
+   rig.pose({...seated,restTime:2,look:.75,greetAt:1},1);
+   const steady=hip.distanceTo(rig.torso.getWorldPosition(V()))<.001;
+   const tilt=rig.head.quaternion.angleTo(helmet);
+   return steady&&tilt>.2&&tilt<1.2&&hand.position.distanceTo(palm)>.17&&rig.stand.visible&&
+    abs(hip.y-r.seatHeight-.093*r.person[3])<.002
+  });
+  rig.pose(trailTraffic.riders[0],1);
+  const reset=!rig.stand.visible&&rig.head.quaternion.w===1;
+  if(owner)rig.pose(owner,1);
+  return result&&reset
+ };
  window.waitingRiders=()=>trailTraffic.riders.filter(r=>r.yielding>0).length;
  window.rescueTest=()=>{
   const start=elapsed;
@@ -228,6 +247,7 @@ function observe(){
   },hidden);
   const still=await state();
   assert.deepEqual(await page.evaluate(()=>window.restSites()),['入口土坪','電塔底','竹林坡底']);
+  assert.ok(await page.evaluate(()=>restMotion()));
   assert.ok(Math.abs(still.z+17.77)<.2&&still.traffic.length===29);
   const drag=async(x,y,x2,y2)=>{
    await page.mouse.move(x,y);await page.mouse.down();await page.mouse.move(x2,y2,{steps:4});await page.mouse.up()

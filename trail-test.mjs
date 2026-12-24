@@ -261,6 +261,32 @@ source.push(`
  }
  console.log('Passed manual gearbox, clutch, overrev guard and assisted starts on 16 bikes');
  console.log('Passed 16 manual gearboxes, neutral, restart, three lift methods, rear slip and weight transfer');
+ for(const i of bikes.keys()){
+  for(let g=0;g<=bikes[i].count;g++){
+   clearKeys();setup(i,launchS);
+   p.gear=max(1,g);p.neutral=g===0;p.v=3.6;
+   p.vx=p.v*sin(p.heading);p.vz=-p.v*cos(p.heading);
+   keys.Space=keys.ArrowDown=true;
+   for(let n=0;n<300&&p.v>0;n++){rideStep(step);assert.equal(p.walk.speed,0)}
+   assert.equal(p.v,0);
+   const x=p.x,z=p.z;
+   for(let n=0;n<24;n++)rideStep(step);
+   assert.ok(!p.walk.active&&!p.walk.speed);
+   if(g===b.count)keys.ArrowUp=true;
+   for(let n=0;n<112;n++)rideStep(step);
+   assert.ok(p.walk.speed>0&&(x-p.x)*sin(p.heading)-(z-p.z)*cos(p.heading)>.2);
+   assert.ok(p.clutch===1&&!p.stalled&&p.v===0);
+   assert.equal(p.neutral?0:p.gear,g);
+   if(g===b.count){
+    manualShift(false);assert.equal(p.gear,g-1);
+    rideStep(step);assert.ok(p.walk.active&&p.shift>0);
+    manualShift(false);assert.equal(p.gear,g-1)
+   }
+   clearKeys();keys.Space=true;rideStep(step);assert.equal(p.walk.speed,0)
+  }
+ }
+ clearKeys();
+ console.log('Passed clutch braking to rest and foot reverse in every gear on 16 bikes');
  function tree(speed){
   setup(0,narrow);p.heading=0;p.v=speed;p.vz=-speed;
   forestGrid.clear();
@@ -300,9 +326,13 @@ source.push(`
   assert.equal(pool.length,8);
   const stopped=riders.filter(r=>r.rest&&r.speed===0);
   assert.deepEqual(stopped.map(r=>r.site),['入口土坪','電塔底','竹林坡底']);
+  assert.deepEqual(stopped.map(r=>r.pose),['visor','recline','gloves']);
   for(const [i,s] of [start+17,tracks[11].pins[18],tracks[12].from].entries()){
    const r=stopped[i],q=at(s);
    assert.ok(hypot(q.x-r.x,q.z-r.z)<18&&nearest(r.seatU,r.seatV).dist>1.6);
+   const tangent=routePoint(r.course,r.d);
+   assert.ok(abs(delta(r.point.heading-tangent.heading))>.19&&r.lean<0&&r.yaw>0);
+   for(const t of [-.71,.71])assert.ok(nearest(r.x+r.point.fx*t,r.z+r.point.fz*t).dist>=1.55);
    assert.ok(r.feet.length===2&&r.feet.every(f=>abs(f.height)<=.13))
   }
   assert.equal(new Set(riders.map(r=>r.person[1])).size,2);
@@ -315,6 +345,19 @@ source.push(`
   assert.ok(riders[0].d>35&&riders[1].d>35&&riders[2].d<500,route.title+' lot turn');
   trailTraffic.clear();assert.ok(!riders.length&&pool.every(o=>!o.root.visible&&!o.owner))
  }
+ // 從路面接近並鳴笛，回應動作隨車流計時。按第二次不應重播動作開頭。
+ setup(0,launchS);trailTraffic.startRide();
+ for(const r of trailTraffic.riders.filter(r=>r.rest)){
+  const q=trailTraffic.routePoint(r.course,r.d);
+  Object.assign(p,{x:q.x-q.fx*4,z:q.z-q.fz*4,height:q.y,heading:q.heading});
+  const x=r.x,z=r.z;
+  trailTraffic.yieldToHorn();const age=r.greetAt;
+  for(let i=0;i<70;i++)trailTraffic.move(step);
+  trailTraffic.yieldToHorn();
+  assert.ok(r.greetAt===age&&r.restTime-age>.5&&r.restTime-age<.6);
+  assert.ok(abs(r.look)>.01&&abs(r.look)<1&&r.x===x&&r.z===z&&!r.yielding&&!r.speed)
+ }
+ trailTraffic.clear();
  // 在同一車速下跨越升檔點，確認斷油、轉速落差和減速退檔。
  setup(0,launchS);trailTraffic.startRide();
  const other=trailTraffic.riders[2],bike=other.bike;
