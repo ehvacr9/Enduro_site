@@ -31,14 +31,33 @@
 
 較長的軸距和一檔齒比設定讓這台車在窄彎需要提早收油。從手冊的 2,200–2,300 rpm 取中點，每兩轉一次燃燒脈衝，怠速約 18.8 Hz。四行程收油減速比兩台二行程強。
 
+### 外觀與座艙
+
+由 [KTM 右側照片](https://press.ktm.com/Content/828293/f54f7cba-c1cc-4b01-b301-e712be168e39/1200/2400/.jpg)取兩輪中心作比例基準，再用[前側](https://press.ktm.com/Content/828294/bac76238-e64b-42e8-a9b6-519acba76853/1200/2400/.jpg)、[右後側](https://press.ktm.com/Content/828291/4eed3717-4655-47f3-aef3-ca9b2a8a2b22/1200/2400/.jpg)與[座艙照片](https://press.ktm.com/Content/828292/5dc4906c-eec2-4507-89e5-fc494be4acb6/1200/2400/.jpg)交叉核對。遊戲以幾何曲面重建，未使用原廠照片作為貼圖。
+
+- 白色高土除、銀色前叉與橘色三角台配白色下護罩，前輪轉向時，風鏡、頭燈與導航塔保持朝向車頭。
+- 前方兩個加油口接黃色通氣管，後方白色油箱承托較薄的黑色座墊。右側低繞排氣管從深色護板旁上揚到鈦色消音器。可對照[油箱與座墊分解圖](https://www.ktmshop.se/bike-manuals/F9399Y8_EN.pdf#page=17)。
+- 碳纖維導航塔採鏤空支撐。透明風鏡下方外擴，燈組藏在其中。左把保留路書控制器的外形，遊戲沒有新增路書按鍵功能。數位儀表顯示的是遊戲資料。
+
 ## Sherco 300 SE Factory
 
 依 [2025 年 250／300 SE 手冊第 86–88 頁](https://www.sherco.com/wp-content/uploads/OWNER_MANUAL_250-300_SE-2025.pdf#page=86)的 **300 SE** 欄選 13／48 齒盤，250 SE 欄為 13／50。Factory 採 KYB 48 mm 閉式前叉。手冊的後彈簧規格頁列 48 N/mm，[調校章節](https://www.sherco.com/wp-content/uploads/OWNER_MANUAL_250-300_SE-2025.pdf#page=119)則有 46 N/mm 的標示。遊戲以規格表 75–85 kg 的 48 N/mm 配前彈簧 4.2 N/mm。
 
 [ADB 的濕草地與林地試騎](https://adbmag.com.au/editorial/enduro-test-2025-sherco-300-se-factory/)記錄了提早升檔、用較高檔位維持牽引的騎法。遊戲在低轉保留扭力，玩家可在濕滑路段試著提早升二檔。同一份報導也指出 2025 的變速箱更新用於 250 SE。六組內齒依 [早期 Factory 零件表](https://www.sherco.com/wp-content/uploads/SPARE-PARTS_END_SM_250-300_SE-R_FACTORY_2020.pdf#page=27)推估。車重為遊戲估值。採手冊的 2% 預混設定，表現久怠速後首次補油較明顯的煙色，收油和換檔時縮短氣流。
 
+## 三車聲音核對
+
+| 車款 | 工作循環與暖車設定 | 聽聲浪與騎乘 | 電發與熄火 |
+|---|---|---|---|
+| [TE 300](https://www.husqvarna-motorcycles.com/en-za/models/enduro/2-stroke/te-300-2025.html) | 39 mm TBI 二行程。1,450 rpm，約 24.2 拍／秒 | 小開度減少弱拍，負載上升後以膨脹室中段共鳴為主。 | 帶轉 253 ms，接火前三拍收斂較快。 |
+| [450 Rally Replica](https://manualzz.com/doc/81264872/ktm-450-rally-replica-bike-2025-owner-manual) | SOHC 四行程。2,250 rpm，約 18.8 拍／秒 | 低繞鈦管採較長的回音，減少收油爆響，保留引擎煞車聲。 | 帶轉 354 ms，壓縮負載與關機回彈最明顯。 |
+| [300 SE Factory](https://www.sherco.com/wp-content/uploads/OWNER_MANUAL_250-300_SE-2025.pdf#page=86) | PWK 36 二行程。2,000 rpm，約 33.3 拍／秒 | 怠速強弱交錯，補油時進氣較突出，升檔後隨轉速回落。 | 帶轉 291 ms，接火前五拍強弱交錯，稍後回穩。 |
+
+脈衝率以每分鐘轉數除以 60 或 120 求得，並非主音高。TE 的怠速參照[同代 TBI 手冊](https://www.scribd.com/document/814659540/Husqvarna-TE300i-2024-TBI)取估值。KTM 與 Sherco 取各自手冊的中值。影片索引包含 [TE 試騎](https://www.youtube.com/watch?v=kjtA8Gfo7gQ)、[KTM 展示](https://www.youtube.com/watch?v=NJ6kTrETftI)和 [Sherco 試騎](https://www.youtube.com/watch?v=85sJ_HMu4ZE)。本次未取得可獨立量測的三車原廠錄音，帶轉時間、強弱拍、共鳴、收油及關機回彈皆為模擬值。
+
+斷電後立即停止新的燃燒脈衝，保留機件停轉尾音。洗車間停妥後保持靜音，離開時接續按鈕、馬達與接火。左把方向燈選邊及回中有定位聲，Rally 省略無法證實的繼電器聲，TE 和 Sherco 保留微弱遊戲節拍。喇叭的料號與參照音見[喇叭考證](horns.md)。
+
 ## 模擬範圍
 
 - 三款車的扭力曲線、轉速上限、轉向鎖角、阻尼與輪胎抓地都是遊戲校準值。車身以程式建模，外殼、開關位置與貼花為近似造型。
-- 電發、接火、熄火、排氣音色與方向燈定位聲採遊戲合成。未取得能分離這三台車原廠喇叭的錄音，預設沿用 [EXC 實車短鳴參照](https://www.youtube.com/watch?v=l4lFy5YI9hU&t=198s)。三車能分開選擇音色。
 - [避震資料](damping.md)列出各車的影片索引與來源。影片連結僅供車款對照，沒有從片中量測扭力、彈簧率或聲壓。洗車後的[六個保養點](care.md)依車身構造選取，供遊戲操作使用。

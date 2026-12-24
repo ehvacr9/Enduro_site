@@ -17,7 +17,7 @@ const bikes=[
  {make:'Honda',name:'XR650L',tag:'大單缸雙用途',desc:'644 cc 氣冷單缸，低中轉推力厚實。高座墊和長行程適合碎石長坡，進窄彎前先減速。',paint:[0xf7f7f2,0xe51e32,0x1749aa],width:1.083,idle:1300,code:'XR650L'},
  {make:'GASGAS',name:'EC 300',tag:'二行程耐力',desc:'低轉補油柔順，連桿後避震貼地。用小油門攀過斜根，出彎拉高轉速時留意後輪空轉。',paint:[0xe21024,0xfff8ed,0x71091b],width:.947,idle:1450,code:'EC300'},
  {make:'Husqvarna',name:'TE 300',tag:'TBI 耐力',desc:'39 mm 節流閥噴射與電子機油泵，窄車身配連桿後避震。小油門越過樹根，進彎前用煞車收速。',paint:[0xf3f5f0,0x142852,0xe5ed29],width:.94,idle:1450,code:'TE300'},
- {make:'KTM',name:'450 Rally',tag:'長程拉力',desc:'Rally Replica 的三油箱、固定導航塔與長軸距適合高速碎石路。入窄彎提早煞車，利用四行程收油減速。',paint:[0xff570a,0x151e37,0xf3f4ef],width:1.02,idle:2250,code:'RALLY'},
+ {make:'KTM',name:'450 Rally',tag:'長程拉力',desc:'Rally Replica 的三油箱、固定導航塔與長軸距適合高速碎石路。入窄彎提早煞車，利用四行程收油減速。',paint:[0xf8f8f7,0xff5b09,0x22252a],width:1.02,idle:2250,code:'RALLY'},
  {make:'Sherco',name:'300 SE Factory',tag:'化油器耐力',desc:'PWK 36 化油器與 2% 預混油。短終傳搭配 330 mm 後輪行程，濕滑路段可提早升檔，減少後輪空轉。',paint:[0x1148ca,0xe4fa16,0x112051],width:.932,idle:2000,code:'SE300'}
 ];
 const groups=['水冷單缸','高轉單缸','二行程','水冷單缸','氣冷單缸','水平對臥','氣冷單缸','氣冷單缸','氣冷單缸','氣冷單缸','氣冷單缸','二行程單缸','水冷單缸',

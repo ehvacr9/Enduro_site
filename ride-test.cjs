@@ -469,7 +469,7 @@ function observe(){
   await page.click('#rideRanks');
   assert.equal((await state()).mode,'pause');
   await page.waitForSelector('#rankList time',{timeout:10000});
-  assert.equal(await page.locator('.rankScroll time').count(),10);
+  assert.equal(await page.locator('.rankScroll time:not(.rankDay)').count(),10);
   await page.fill('#rankName','阿杰');await page.press('#rankName','Enter');
   await page.waitForFunction(()=>document.querySelector('#rankFeedback').textContent.includes('阿杰'));
   await page.click('#rankSync');await page.click('#revealCode');
@@ -534,6 +534,9 @@ function observe(){
   assert.equal(db.prepare('SELECT count(*) AS n FROM runs').get().n,1);
   assert.deepEqual(await page.locator('#board footer b').allTextContents(),['10','11','12']);
   assert.equal(await page.innerText('#board .mine b'),'11');
+  assert.equal(await page.locator('#rankList .rankDay').count(),10);
+  const dates=await page.locator('#rankNear .rankDay').allTextContents();
+  assert.ok(dates.length===3&&dates.every(s=>/^\d{4}\/\d\d\/\d\d$/.test(s)));
   for(const [width,height] of [[1200,720],[390,760],[740,360]]){
    await page.setViewportSize({width,height});
    assert.ok(await page.evaluate(()=>{

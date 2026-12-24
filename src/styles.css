@@ -798,7 +798,7 @@ button.keyCap:hover,button.keyCap:focus-visible{background:#ec682f;color:white;b
 #rankResult{padding:11px 0;text-align:center;color:#ffbd84}
 #modal:has(#board){background:#091617db;place-items:center}
 #syncState:not(:empty){color:#8adac2;font-size:13px;margin:5px 0 8px}
-.dialog:has(#board){display:flex;flex-direction:column;width:min(100%,710px);height:min(calc(100% - clamp(12px,5vh,56px)),900px);max-height:100%;overflow:hidden;padding:0;border-radius:16px;background:#112122;box-shadow:0 12px 64px #0005}
+.dialog:has(#board){display:flex;flex-direction:column;width:min(100%,790px);height:min(calc(100% - clamp(12px,5vh,56px)),900px);max-height:100%;overflow:hidden;padding:0;border-radius:16px;background:#112122;box-shadow:0 12px 64px #0005}
 .dialog:has(#board)>.row{padding:16px 26px 0}
 .dialog:has(#board) #heading{font-size:21px}
 .dialog:has(#board) #accept{display:none}
@@ -808,7 +808,7 @@ button.keyCap:hover,button.keyCap:focus-visible{background:#ec682f;color:white;b
 .rankHeading select{font:inherit;color:var(--milk);background:#203638;border-radius:7px;padding:7px 9px;border:1px solid #ffffff38;margin-left:auto;max-width:45%}
 .rankScroll{flex:1;min-height:0;overflow:auto;padding:0 26px 8px;touch-action:pan-y}
 .rankRules{line-height:1.55;color:#b4c9c6;font-size:12px;margin-bottom:8px}
-.rankRow{display:grid;grid-template-columns:48px 1fr 2fr 100px;align-items:center;padding:0 12px;border-bottom:1px solid #ffffff12;height:clamp(31px,5.15vh,50px);gap:8px;font-size:14px}
+.rankRow{display:grid;grid-template-columns:40px minmax(0,1fr) minmax(0,1.2fr) 96px 91px;align-items:center;padding:0 12px;border-bottom:1px solid #ffffff12;height:clamp(31px,5.15vh,50px);gap:8px;font-size:14px}
 .rankRow span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;color:#abc1be;font-weight:500}
 .rankRow time,.rankLabels span:last-child,.rankRow small{text-align:right;font-variant-numeric:tabular-nums}
 .rankRow time,.rankRow b{font:700 16px Consolas,monospace}
@@ -817,7 +817,7 @@ button.keyCap:hover,button.keyCap:focus-visible{background:#ec682f;color:white;b
 #board footer{padding:10px 26px max(14px,env(safe-area-inset-bottom));background:#192e2f;border-top:1px solid #82edc855;box-shadow:0 -6px 18px #0002}
 #board h3{display:flex;align-items:center;justify-content:space-between;margin:0 0 6px;font-size:14px}
 #board h3 small{color:#abc4c1}
-#board footer .rankRow{grid-template-columns:48px 1fr 2fr 100px 85px;height:clamp(28px,4.7vh,44px)}
+#board footer .rankRow{grid-template-columns:40px minmax(0,1fr) minmax(0,1.2fr) 96px 91px 76px;height:clamp(28px,4.7vh,44px)}
 #board .mine{background:#77ffd51b;border-radius:6px;box-shadow:inset 3px 0 #77ffd5;color:#83ffda}
 #board .mine>*{color:inherit}
 .rankEmpty{text-align:center;padding:14px 0;font-size:13px;color:#83ffda}
@@ -825,9 +825,6 @@ button.keyCap:hover,button.keyCap:focus-visible{background:#ec682f;color:white;b
 @media(max-width:620px){
  .rankHeading,.rankScroll,#board footer,.dialog:has(#board)>.row{padding-inline:12px}
  .rankHeading{font-size:11px;gap:7px}.rankHeading b{font-size:24px}
- .rankRow{grid-template-columns:30px 64px minmax(0,1fr) 74px;padding:0 5px;gap:4px;font-size:12px}
- #board footer .rankRow{grid-template-columns:30px 1fr 76px 68px}
- #board footer .rankRow span{display:none}
  .rankRow time,.rankRow b{font-size:13px}
  #raceTools button{padding:3px 4px;font-size:11px}
 }
@@ -850,13 +847,20 @@ button.keyCap:hover,button.keyCap:focus-visible{background:#ec682f;color:white;b
 #syncPanel p{margin:0 0 8px}#myCode{margin-bottom:6px}
 #rankList .rankRow:nth-child(-n+3) b{color:#ffbd83}
 .rankRow strong,#board h3 small{overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
-.rankRow{grid-template-columns:46px minmax(0,1fr) minmax(0,1.3fr) 96px}
-#board footer .rankRow{grid-template-columns:46px minmax(0,1fr) minmax(0,1.3fr) 96px 85px}
+#rankList .rankRow{height:clamp(28px,calc(7.5vh - 24px),50px)}
+.rankRow .rankDay{font-size:13px;font-weight:500;text-align:right;color:#a4c2bd}
 @media(max-width:600px){
  #board button,#board input{padding:5px 6px;font-size:12px}.rankControls{gap:4px}
- .rankRow{grid-template-columns:34px minmax(0,1fr) minmax(0,1fr) 76px}
+ .rankRow{grid-template-columns:34px minmax(0,1fr) minmax(0,1fr) 76px;padding:0 5px;gap:4px;font-size:12px}
  #board footer .rankRow{grid-template-columns:34px minmax(0,1fr) 76px 70px}
  #board footer .rankRow span{display:none}
+ .rankLabels .rankDay{display:none}
+ #board .rankRow:not(.rankLabels){grid-template-rows:1fr 1fr;row-gap:0;min-height:32px}
+ #board .rankRow:not(.rankLabels)>:is(b,strong,span,small){grid-row:1/3}
+ #board .rankRow time{grid-column:4;grid-row:1;line-height:1;align-self:end}
+ #board footer .rankRow time{grid-column:3}
+ #board .rankRow time.rankDay{grid-row:2;align-self:start;font-size:11px;margin-top:2px}
+ #board footer small{grid-column:4}
 }
 @media(max-width:365px){#rankForm .rankControls{display:grid;grid-template-columns:1fr 1fr 1fr}#rankName{grid-column:1/-1}}
 
@@ -865,8 +869,9 @@ button.keyCap:hover,button.keyCap:focus-visible{background:#ec682f;color:white;b
 #recovery i{position:absolute;inset:auto 0 0;height:3px;background:var(--fire);transform-origin:left;transform:scaleX(var(--progress))}
 #hud:has(#recovery:not([hidden])) :is(#guide,#toast,#bearing){visibility:hidden}
 #hud.fallen :is(#guide,#bearing){visibility:hidden}
-@media(max-width:600px) and (min-height:620px){
- #rankList .rankRow{height:clamp(30px,calc(10vh - 41px),46px)}
+@media(max-width:600px){
+ .rankHeading{padding-bottom:6px}#board footer{padding-top:6px;padding-bottom:max(8px,env(safe-area-inset-bottom))}
+ #rankList .rankRow{height:clamp(32px,calc(10vh - 44px),46px)}
 }
 
 /* 完騎水晶球。玻璃、天色與金屬底座可在完騎畫面和收藏架共用。 */

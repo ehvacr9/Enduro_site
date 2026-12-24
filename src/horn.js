@@ -15,7 +15,7 @@ function discHorn(ctx,output,profile,volume=.30){
  // Match playback levels across profiles with different harmonic content.
  volume*=profile.trim??1;
  level.gain.setValueAtTime(0,start);
- level.gain.linearRampToValueAtTime(volume*1.2,start+.012);
+ level.gain.linearRampToValueAtTime(volume*1.2,start+(profile.attack??.012));
  level.gain.linearRampToValueAtTime(volume,start+.045);
  tone.connect(level).connect(output);
  tone.onended=()=>{

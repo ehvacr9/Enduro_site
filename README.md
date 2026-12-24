@@ -1,10 +1,12 @@
-# 光華坑林道 · Guanghua Enduro 0.0.70
+# 光華坑林道 · Guanghua Enduro 0.0.71
 
-[16 款車的喇叭考證與原廠零件圖](docs/horns.md) · [比較 21 種合成喇叭聲](https://ehvacr9.github.io/Enduro_site/horns.html)
+[19 款車的喇叭考證與原廠零件圖](docs/horns.md) · [比較 21 種合成喇叭聲](https://ehvacr9.github.io/Enduro_site/horns.html)
 
 [開始騎乘](https://ehvacr9.github.io/Enduro_site/) · [官方操作指南](docs/guide.md) · [開發與部署指南](docs/maintenance.md)
 
 在瀏覽器中選擇 19 款越野與多用途機車，在車庫聽聲浪與喇叭、看避震和燈號，或先飛到路線上空看地形，再進入林道騎乘。
+
+**0.0.71**　更新 [19 款車的前土除](docs/fenders.md)，重做 [KTM 450 Rally 車身與座艙](docs/enduro-2025.md#外觀與座艙)，調整[三車的聲音](docs/enduro-2025.md#三車聲音核對)。線上排行榜的前十名與個人鄰位都列出最佳成績的完騎日期，採台灣時間。
 
 **0.0.70**　新增 [Husqvarna TE 300、KTM 450 Rally 與 Sherco 300 SE Factory](docs/enduro-2025.md)。車庫可比較兩種二行程供油方式與四行程拉力車。19 款車共有 304 格水晶球，沿用原同步碼。
 

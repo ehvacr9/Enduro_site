@@ -37,7 +37,8 @@ async function board(db,url){
  const lookup=q.get('name')?nameOf(q.get('name')).toLowerCase():'';
  const {results}=await db.prepare(`WITH ranked AS (
   SELECT ROW_NUMBER() OVER (ORDER BY score,finished,player) AS place,
-   nickname AS name, bike, score AS time, lookup=? AS focus
+   nickname AS name, bike, score AS time,
+   date(finished/1000,'unixepoch','+8 hours') AS date, lookup=? AS focus
    FROM best JOIN players ON best.player=players.id WHERE division=?
  ), target AS (SELECT place AS anchor FROM ranked WHERE focus=1)
  SELECT * FROM ranked WHERE place<=10 OR ABS(place-(SELECT anchor FROM target))<=1 ORDER BY place`).bind(lookup,group).all();

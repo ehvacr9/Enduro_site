@@ -35,7 +35,7 @@ const trimReferences=[
  ["2025 年式 XR650L。白色油箱配黑色 XR 字樣、紅藍斜紋與白色導風罩，座後附工具包。鋼製車架兼作機油儲槽，氣冷 RFVC 缸頭下接雙排氣頭段。",["美規照片","https://powersports.honda.com/api/custom/downloads/specs?category=dual+sport&segment=motorcycle&trim=XR650L2S&year=2025#page=1"],["引擎近照","https://www.dirtrider.com/dirt-bikes/honda-xr650l-technical-information/"]],
  ["2025 標準 EC 300。紅底深色字護罩、紅色止滑座墊、鋁合金副車架。水冷二行程引擎配大容積膨脹室，保留耐力賽 LED 頭燈，另配道路燈組。",["原廠圖集","https://www.gasgas.com/en-jp/models/enduro/2-stroke/ec-300-2025.html"],["同代試騎","https://adbmag.com.au/editorial/enduro-test-2024-gasgas-ec-300/"]],
  ["白色護罩、深藍座墊與黃綠切線。39 mm TBI 二行程搭配獨立機油泵與連桿後避震。",["原廠圖集","https://www.husqvarna-motorcycles.com/en-za/models/enduro/2-stroke/te-300-2025.html"],["跨年式規格","https://www.cyclenews.com/2025/08/article/2026-husqvarna-te-150-te-250-te-300-fe-450-specs/"]],
- ["依 2025 Rally Replica 製作。左右兩具前油箱各 9.1 L，後油箱 15.8 L，共 34 L。固定導航塔前方搭配透明風鏡與 LED 燈組。",["車主手冊","https://manualzz.com/doc/81264872/ktm-450-rally-replica-bike-2025-owner-manual"],["原廠發表","https://press.ktm.com/news-the-2025-ktm-450-rally-replica-brings-major-updates-to-the-dunes?id=198290&l=international&menueid=3050"]],
+ ["依 2025 Rally Replica 製作。左右兩具前油箱各 9.1 L，後油箱 15.8 L，共 34 L。白色高土除、橘色三角台與白色後油箱。鈦合金排氣管從引擎下方繞向右後側。",["車主手冊","https://manualzz.com/doc/81264872/ktm-450-rally-replica-bike-2025-owner-manual"],["原廠發表","https://press.ktm.com/news-the-2025-ktm-450-rally-replica-brings-major-updates-to-the-dunes?id=198290&l=international&menueid=3050"]],
  ["Factory 藍色護罩配黃綠圖紋。PWK 36 化油器、預混油二行程與高位尾管，後輪行程比前輪多 30 mm。",["車主手冊","https://www.sherco.com/wp-content/uploads/OWNER_MANUAL_250-300_SE-2025.pdf#page=86"],["試騎報導","https://www.dirtrider.com/tests/sherco-300-se-factory-first-ride-review/"]]
 ];
 const barSources=[
@@ -56,7 +56,7 @@ const barSources=[
  ["美規黑色橫桿、白色護弓、多角後照鏡與弧形煞車管。左錶外圈英里、內圈公里。右列依序為方向、頭燈、空檔及側柱燈。採同代原廠配置。","https://powersports.honda.com/motorcycle/dual-sport/-/media/products/family/xr650l/gallery/extended/xr650l/2024/2024-xr650l-gallery-01-2400xauto.jpg","k9S9DeQ6fdc&t=797s"],
  ["銀色 Neken 車把、紅色護墊、雙油門線與小型液晶錶。依原廠照片採無鏡、無護弓配置。液晶錶顯示車速和本趟里程，參考同代 2024 年式試騎。","https://cdpcdn.dx1app.com/products/USA/GG/2025/MC/OR/EC_300/50/RED/2000000015.jpg","H-KKUQGTwqY&t=164s"],
  ["深色把手與白色護弓，中央配置小型液晶錶。車速與里程隨騎乘更新。","https://www.husqvarna-motorcycles.com/en-za/models/enduro/2-stroke/te-300-2025.html","kjtA8Gfo7gQ"],
- ["導航塔固定在車架上。遊戲將數位路書座簡化為大尺寸方位、里程與車速顯示，轉把時讀數面板保持朝前。","https://press.ktm.com/news-the-2025-ktm-450-rally-replica-brings-major-updates-to-the-dunes?id=198290&l=international&menueid=3050","NJ6kTrETftI"],
+ ["透明風鏡內是固定於車架的碳纖維導航塔。左把配置路書按鈕，遊戲將上層路書螢幕改為方位、里程、車速，下層顯示轉速與檔位。","https://press.ktm.com/news-the-2025-ktm-450-rally-replica-brings-major-updates-to-the-dunes?id=198290&l=international&menueid=3050","NJ6kTrETftI"],
  ["藍色護弓、銀色把手與緊湊型液晶錶。中央護墊保留黃色廠名字樣。","https://www.sherco.com/wp-content/uploads/OWNER_MANUAL_250-300_SE-2025.pdf#page=86","85sJ_HMu4ZE"]
 ];
 function signalPanel(bike){

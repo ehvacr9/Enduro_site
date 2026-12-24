@@ -83,6 +83,8 @@ function rideSignal(m,h){
 const signalVoices={
  honda:{tap:1250,upper:2640,ring:960,tail:.005,pulse:.12,note:'撥鍵參考 CRF300L 影片 0:38 至 0:40 附近的短音，兩車共用估值。'},
  enduro:{tap:1580,ring:1120,tail:.007,pulse:.095,note:'獨立開關的定位聲較清楚，回中時再響一次。'},
+ rally:{tap:1490,upper:2750,ring:0,tail:.005,pulse:0,note:'左把開關選邊與回中有短定位聲。沒有可辨識的閃爍錄音，省略額外節拍。'},
+ sherco:{tap:1370,upper:2860,ring:947,tail:.006,pulse:.073,note:'左把組合開關的短撥鍵聲，搭配微弱的遊戲閃爍提示。'},
  suzuki:{tap:1430,ring:850,tail:.008,pulse:.14,note:'撥鍵的低頻敲擊較明顯，閃爍聲較輕。'},
  kawasaki:{tap:1720,ring:1030,tail:.006,pulse:.105,note:'燈光節拍參考新版 KLX230 教學，聲音只保留短撥鍵與微弱提示。'},
  bmw:{tap:1480,upper:3160,ring:0,tail:.004,pulse:0,note:'參考 GS 影片 8:24 至 8:26 的瞬態。僅選邊及手動取消有聲。'},

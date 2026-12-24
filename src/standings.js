@@ -106,8 +106,8 @@ const standings=(()=>{
     </div>
     <div id="syncState" role="status" data-library></div>
     <div id="scoreState" role="status"></div>
-    <div class="rankRules">同路線、天氣和雨量取個人最快完騎時間，同分先登錄者優先。救援時計時繼續。自駕與自由探索不列入排名。</div>
-    <div class="rankRow rankLabels"><span>名次</span><span>暱稱</span><span>車款</span><span>時間</span></div>
+    <div class="rankRules">同路線、天氣與雨量取個人最佳，同分先登錄者優先。日期採台灣時間。救援照常計時，自駕與自由探索不計排名。</div>
+    <div class="rankRow rankLabels"><span>名次</span><span>暱稱</span><span>車款</span><span class="rankDay">完騎日期</span><span>時間</span></div>
     <div id="rankList" aria-live="polite"></div>
    </div>
    <footer><h3>我的排名 <small></small></h3><div id="rankNear"></div></footer>`;
@@ -123,12 +123,16 @@ const standings=(()=>{
    $('rankSave').textContent=rider?'更新暱稱':'設定暱稱';
    $('myCode').hidden=!rider;
    codeBox.type='password';codeBox.value='';$('revealCode').textContent='顯示';
-   msg.textContent=temporary?'瀏覽器無法保存身分，請立即複製同步碼。':rider?'目前使用「'+rider.name+'」':'設定後公開暱稱、車款和成績，並私下同步收藏與最佳軌跡。'
+   msg.textContent=temporary?'瀏覽器無法保存身分，請立即複製同步碼。':rider?'目前使用「'+rider.name+'」':'公開暱稱、車款、完騎日期與成績。收藏與最佳軌跡僅供自己同步。'
   }
   function row(r,anchor){
    const line=document.createElement('div');line.className='rankRow'+(r.focus?' mine':'');
-   const put=(tag,value)=>{const el=document.createElement(tag);el.textContent=value;line.append(el)};
-   put('b',String(r.place).padStart(2,'0'));put('strong',r.name);put('span',bikes[r.bike]?.name??'其他車款');put('time',stamp(r.time));
+   const put=(tag,value)=>{const el=document.createElement(tag);el.textContent=value;line.append(el);return el};
+   put('b',String(r.place).padStart(2,'0'));put('strong',r.name);put('span',bikes[r.bike]?.name??'其他車款');
+   const date=put('time',r.date?.replaceAll('-','/')||'—');
+   date.className='rankDay';
+   if(r.date){date.dateTime=r.date;date.title='完騎日期（台灣時間）'}
+   put('time',stamp(r.time));
    if(anchor){
     const gap=(r.time-anchor.time)/100;
     put('small',r.focus?'個人最佳':(gap>0?'+':'')+gap.toFixed(2)+' s')

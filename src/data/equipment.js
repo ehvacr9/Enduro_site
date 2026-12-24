@@ -82,15 +82,15 @@ const equipment={
  },
  'TE300':{
   type:'led',light:'TE 300 LED 頭燈，搭配歐規道路方向燈。',
-  horn:'遊戲以 EXC 的短鳴作同類車參照，未確認本車原廠頻譜。',ref:'https://www.husqvarna-motorcycles.com/en-za/models/enduro/2-stroke/te-300-2025.html'
+  horn:'TE 300 EU 電系圖列 79711060033 喇叭總成。',ref:'https://www.husqvarna-motorcycles.com/en-za/models/enduro/2-stroke/te-300-2025.html'
  },
  'RALLY':{
   type:'led',light:'固定式拉力頭罩、LED 燈組與手冊所示的方向燈。',
-  horn:'遊戲以 EXC 的短鳴作同類車參照，未確認本車原廠頻譜。',ref:'https://press.ktm.com/news-the-2025-ktm-450-rally-replica-brings-major-updates-to-the-dunes?id=198290&l=international&menueid=3050'
+  horn:'Rally Replica 電系圖列 50311060100 L.E.B. 直流喇叭。',ref:'https://press.ktm.com/news-the-2025-ktm-450-rally-replica-brings-major-updates-to-the-dunes?id=198290&l=international&menueid=3050'
  },
  'SE300':{
   type:'led',light:'Factory 手冊列 LED 頭尾燈與 R10W 方向燈。',
-  horn:'遊戲以 EXC 的短鳴作同類車參照，未確認本車原廠頻譜。',ref:'https://www.sherco.com/wp-content/uploads/OWNER_MANUAL_250-300_SE-2025.pdf#page=86'
+  horn:'SE Factory 電系圖列 10301 喇叭。',ref:'https://www.sherco.com/wp-content/uploads/OWNER_MANUAL_250-300_SE-2025.pdf#page=86'
  }
 };
 // 兩款 MX 的輔助燈為遊戲配備。

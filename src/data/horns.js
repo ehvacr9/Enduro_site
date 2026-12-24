@@ -61,7 +61,10 @@ const hornMenus=new Map([
  ['VR',[primaryHorns.get('VR'),...kits]],
  ['DR-Z',[primaryHorns.get('DR-Z'),alternate('DR-Z')]],
  ['EXC',enduroHorns],['EC300',enduroHorns],
- ...['TE300','RALLY','SE300'].map(code=>[code,[{...enduroHorns[0],tag:'同級越野車參照',note:'沿用 EXC 的實車短鳴輪廓。沒有此車型可確認的原廠單獨鳴笛。'},...enduroHorns.slice(1)]])
+ // 料號可確認總成。保留既有 EXC 實錄參照的音高，依車頭遮蔽調整混音。
+ ['TE300',[{...enduroHorns[0],trim:.62,tag:'TE 300 參照',note:'原廠頻譜待確認。以 2018 EXC 短鳴模擬，保留清楚的起音。'},...enduroHorns.slice(1)]],
+ ['RALLY',[{...enduroHorns[0],trim:.56,attack:.016,tag:'Rally 參照',note:'原廠頻譜待確認。以 2018 EXC 短鳴模擬，經頭罩遮蔽後降低音量與起音強度。'},...enduroHorns.slice(1)]],
+ ['SE300',[{...enduroHorns[0],trim:.63,attack:.011,tag:'SE 參照',note:'原廠頻譜待確認。以 2018 EXC 短鳴模擬，起音略快。'},...enduroHorns.slice(1)]]
 ]);
 const hornChoices=new Map();
 function hornOptions(code){return hornMenus.get(code)}

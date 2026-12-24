@@ -41,6 +41,25 @@ function garageChecks(){
    for(let i=0;i<bikes.length;i++){
     choose(i);azimuth=.41;studioElevation=.34;focusZoom=1.24;displayGarage(0);
     const m=models[i],arm=m.pedals.arms[0],rest=arm.point.y,demo=buildDemo(b);
+    const {upper,lower}=m.guards;
+    check(!!upper===!['390','XG'].includes(b.code)&&!!lower===['390','XG','GS'].includes(b.code),'fender layout');
+    if(lower)check(lower.parent===m.front,'unsprung fender');
+    if(upper)check(upper.parent.parent===(b.code==='GS'?m.carrier:m.steer),'fender carrier');
+    // Check all shell vertices near the tread in front-axle coordinates.
+    for(const cf of [-b.frontAxis.droop,0,b.frontAxis.limit])for(const turn of [-.55,0,.55]){
+     pose(m,0,0,0,cf,0,turn,0);m.root.updateMatrixWorld(true);
+     for(const f of [upper,lower])if(f){
+      const mat=new T.Matrix4().copy(m.front.matrixWorld).invert().multiply(f.matrixWorld);
+      const a=f.geometry.attributes.position,v=V();
+      let gap=Infinity;
+      for(let k=0;k<a.count;k++){
+       v.fromBufferAttribute(a,k).applyMatrix4(mat);
+       if(abs(v.x)<.04)gap=min(gap,hypot(v.y,v.z)-m.frontR)
+      }
+      check(Number.isFinite(gap)&&gap>.008,'tire clearance '+gap)
+     }
+    }
+    pose(m,0,0,0,0,0,0,0);
     if(i>=16){
      const tower=b.code==='RALLY';
      check(m.optics.shell.parent===(tower?m.frame:m.steer),'headlight mount');

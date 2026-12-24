@@ -180,10 +180,15 @@ for(const b of bikes){
   // 洗車間從正常怠速斷電、停妥靜音，再依這台車的帶轉長度接火。
   const idleGarage={...idleFrame,s:motorConfig(b),helmet:false,load:0};
   m.setup({...idleGarage,reset:true});m.render(l,r);
+  const beforePark=m.fires;
   m.update({stalled:true,rpm:0,parked:true});m.render(l,r);
+  if(['TE300','RALLY','SE300'].includes(b.code)){
+   assert.equal(m.fires,beforePark,b.code+' spark after power off');
+   assert.ok(spec.releaseMs>0&&spec.releaseMs<spec.spinMs&&spec.pickup.length>=3)
+  }
   assert.ok(m.parked&&rms(l.subarray(0,rate*.14))>.004,b.code+' parking tail');
   // 分開檢查停車後的第二響與完全靜音，不把剪接空白當作停轉。
-  const gap={XR650L:154,SEROW:226,VR:128}[b.code];
+  const gap={XR650L:154,SEROW:226,VR:128,TE300:48,RALLY:87,SE300:57}[b.code];
   if(gap){
    const t=m.parkImpact/m.parkRate+gap*.001;
    assert.equal(spec.parkGapMs,gap);

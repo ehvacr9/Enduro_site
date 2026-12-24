@@ -37,7 +37,13 @@ const good=await attempt(alice,119000);
 assert.ok((await call('finish',good)).improved);
 assert.ok(!(await call('finish',good)).improved);
 await call('finish',{...good,time:119001,splits:[...good.splits.slice(0,-1),119001]},409);
+// 新舊成績都依台灣日界顯示。較慢的完騎不得更新原紀錄日期。
+const setDate=utc=>db.prepare('UPDATE best SET finished=?').run(Date.parse(utc));
+setDate('2026-09-30T15:59:59.999Z');
+assert.equal((await call(query)).rows[0].date,'2026-09-30');
+setDate('2026-09-30T16:00:00.000Z');
 assert.ok(!(await call('finish',await attempt(alice,120000))).improved);
+assert.equal((await call(query)).rows[0].date,'2026-10-01');
 assert.ok((await call('finish',await attempt(alice,118000))).improved);
 for(let i=1;i<=15;i++){
  const code=i.toString(16).padStart(32,'0');
@@ -48,7 +54,11 @@ await call('player',{code:alice,name:'車友5'},409);
 await call('player',{code:alice,name:'光華'});
 const {rows}=await call(query+'&name=光華');
 assert.equal(rows.length,13);assert.deepEqual(rows.slice(-3).map(r=>r.place),[13,14,15]);
-assert.equal(rows.find(r=>r.focus).time,118000);
+const mine=rows.find(r=>r.focus);
+assert.equal(mine.time,118000);
+const finished=db.prepare('SELECT finished FROM best WHERE score=118000').get().finished;
+assert.equal(mine.date,new Date(finished+8*3600000).toISOString().slice(0,10));
+assert.ok(rows.every(r=>/^\d{4}-\d\d-\d\d$/.test(r.date)&&!('finished' in r)));
 assert.equal((await call(query)).rows.length,10);
 assert.equal((await call(query.replace('route=0','route=1'))).rows.length,0);
 assert.equal((await call(query.replace('weather=0&rain=0','weather=1&rain=50'))).rows.length,0);

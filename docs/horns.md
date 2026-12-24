@@ -1,4 +1,16 @@
-# 16 款林道車的原廠喇叭考證
+# 19 款林道車的原廠喇叭考證
+
+## 2025 年式補充
+
+| 車款 | 電系圖 | 遊戲處理 |
+|---|---|---|
+| Husqvarna TE 300 EU | [79711060033，件 11](https://parts.mpemotorcycles.com/partFinder/fiche/husqvarna/2025/te-300-eu/wiring-harness) | 參照既有 EXC 短鳴。保留快速起音，稍收音量。 |
+| KTM 450 Rally Replica | [50311060100，件 22](https://www.ktmshop.se/bike-manuals/F9399Y8_EN.pdf#page=24) | L.E.B. 直流喇叭。把固定頭罩後方的聲音模擬得略輕，起音略慢。 |
+| Sherco 300 SE Factory | [10301，第 17 頁](https://schwabe-motorsport.com/files/Spare-parts_END_250-300_SE_FACTORY_2025.pdf#page=17) | [供應商目錄](https://www.shercoraw.com/en/klaxon/961571-horn-se-sef-24.html)亦列 SE／SEF 用件。使用較短的起音。 |
+
+上述三車沿用[舊款 EXC 的試鳴參照](https://www.youtube.com/watch?v=l4lFy5YI9hU&t=198s)。465 Hz 是這組參照音的設定。零件圖沒有標明三款原車的頻率，也缺少能辨識原廠狀態的獨立鳴笛錄音。起音和音量只為遊戲混音調整，不推定聲壓級。各車仍可分別選用另一組 EXC 試鳴或 HELLA S70。
+
+## 原有 16 款車
 
 本報告依 [車庫設定](../src/data/bikes.js) 的順序核對年式、地區與版本。此次更新對應遊戲 0.0.25。若遊戲沒有指定年式或市場，下表會標明拿來比對的樣車。
 

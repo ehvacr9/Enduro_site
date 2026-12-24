@@ -298,7 +298,7 @@ const barLayout=[
  [414,136,137,0x1d2025,'xrMirror',307,0xf3f3ee,187,121,61,649,465],
  [408,116,119,0xbcbfc1,'',0,0,122,139,56,649,456],
  [410,115,118,0x323539,'',0,0xf6f6f1,124,140,56,649,458],
- [413,118,124,0x27282a,'',0,0xff5c09,201,153,58,662,459],
+ [413,118,124,0x27282a,'',0,0xf9faf9,201,153,58,662,459],
  [410,116,117,0xa8adaf,'',0,0x1d4acc,121,138,57,647,457]
 ];
 function blockProfile(p,pts,z,thick,c,bv=.002){
@@ -319,8 +319,11 @@ function panelPatch(p,outline,z,matl,w,h,offsetX=0,offsetY=0){
 function trailCluster(m,i,d){
  const dt=i===13,xr=i===14,ec=i>=15,rec=barLayout[i],p=i===17?m.optics.shell:m.barSet,w=rec[7]*.001,h=w*.5;
  const deck=d.deck=group(p,0,rec[8]*.001,-rec[9]*.001);
- if(i===17)deck.position.set(0,.143,.131);
- deck.name=bikes[i].code+' / meter carrier';deck.rotation.x=i===17?-.69:dt?-.72:xr?-.747:-.816;
+ if(i===17){
+  deck.position.set(0,.142,.086);
+  box(deck,0x171a1f,0,0,-.024,.21,.127,.04)
+ }
+ deck.name=bikes[i].code+' / meter carrier';deck.rotation.x=i===17?-.51:dt?-.72:xr?-.747:-.816;
  const front=d.face=group(deck);
  const cn=canvas(720,360),tex=texture(cn);
  tex.generateMipmaps=false;tex.minFilter=T.LinearFilter;
@@ -366,7 +369,7 @@ function trailCluster(m,i,d){
  }else{
   pod([[52,56],[80,39],[643,39],[668,57],[689,134],[674,277],[647,303],[70,303],[48,284],[30,133]],360,170,0x3b4043,.03);
   for(let side of [-1,1]){
-   const x=i===17?side*.087:side*.055;
+   const x=i===17?side*.097:side*.055;
    rod(deck,0x202329,[x,0,-.016],[x,0,.003],.006,.005,12);
    rod(deck,0x464b4d,[x,0,.003],[x,0,.004],.0045,.004,12);
    box(deck,steel,x,0,.0046,.004,.0009,.0005);
@@ -416,9 +419,9 @@ function trailCluster(m,i,d){
  }
  // 補充資訊獨立於原廠錶面，沒有轉速錶的車種也可在遊戲內讀取即時檔位與引擎轉速。
  const overlay=group(p,0,ec?.113:dt?.084:.089,ec?-.019:dt?.121:.129);
- if(i===17)overlay.position.set(0,.09,.149);
- overlay.name='Ride telemetry';overlay.rotation.x=ec?-.803:-.99;
- const aw=dt?.085:xr?.097:.087,ah=aw*.209;
+ if(i===17)overlay.position.set(0,.055,.101);
+ overlay.name='Ride telemetry';overlay.rotation.x=i===17?-.51:ec?-.803:-.99;
+ const aw=i===17?.123:dt?.085:xr?.097:.087,ah=aw*.209;
  blockProfile(overlay,chamfer(aw+.006,ah+.005,.003),-.008,.008,0x181d20,.0014);
  const display=canvas(384,80),map=texture(display);
  map.generateMipmaps=false;map.minFilter=T.LinearFilter;
@@ -647,7 +650,8 @@ function handGuard(p,s,i,x,y,z,tint){
   if(i===2)rod(q,tint,[s*.023,.021,.007],[s*.081,.032,.02],.003)
  }
  bendPipe(p,0x282e32,[[s*(x-.114),y,z-.024],[s*(x-.121),y-.009,z-.078],[s*(x-.043),y-.014,z-.11]],.011,8);
- if(adv)bendPipe(p,0x26292b,[[s*(x+.093),y,z+.038],[s*(x+.111),y,z+.028],[s*(x+.108),y-.012,z-.055],[s*(x+.052),y-.014,z-.1]],.012,9);
+ if(i===17)blockProfile(q,[[-.084,-.018],[.106,-.012],[.073,-.036],[-.074,-.035]].map(([u,v])=>[u*s,v]),-.009,.011,0x1d1f21,.002);
+ if(adv||i===17)bendPipe(p,0x26292b,[[s*(x+.093),y,z+.038],[s*(x+.111),y,z+.028],[s*(x+.108),y-.012,z-.055],[s*(x+.052),y-.014,z-.1]],.012,9);
  bake(q)
 }
 // 撥桿和喇叭各自保留局部座標。將指腹接觸點轉回握把座標，左右轉向時也能對準。
@@ -828,7 +832,15 @@ function makeCockpit(m,i){
     for(let n of [-1,0,1])box(unit,0x6a6e72,-.007+n*.004,.011,.039,.002,.002,.002)
    }else box(unit,0x43494e,i===9?-.006:0,.017,.033,.026,.012,.009)
   }
-  if(s<0)leftSwitches(d,unit,grip,signalSpecs[bikes[i].code]);
+  if(s<0){
+   leftSwitches(d,unit,grip,signalSpecs[bikes[i].code]);
+   if(i===17){
+    const remote=group(p,-X+.164,Y+.009,Z+.023);
+    box(remote,0x141a21,0,0,0,.036,.071,.041);
+    for(let j=-1;j<=1;j++)rod(remote,0x214672,[0,j*.021,.02],[0,j*.021,.026],.008,.008,12);
+    bake(remote)
+   }
+  }
   bake(unit);
   if(tint)handGuard(p,s,i,X-.092,Y,Z-.035,tint);
   if(!short&&i<13){
@@ -850,7 +862,7 @@ function makeCockpit(m,i){
  }else bendPipe(p,black,[[X-.236,Y+.016,Z-.071],[.14,Y+.005,.035],[.123,.042,.044],[.041,.018,.004],[-.045,-.067,-.04]],.005,12);
  if(mx||ex){
   const pad=group(p,0,mid+.022,stem+.023);pad.rotation.x=-1.017;
-  const pw=ex?.169:i===11?.131:.143;
+  const pw=i===17?.112:ex?.169:i===11?.131:.143;
   blockProfile(pad,chamfer(pw,.075,.013),-.035,.047,0x1b1d20,.004);
   blockProfile(pad,chamfer(pw-.012,.061,.009),.013,.004,i===15?0xcd0d25:ex?0x242426:0x243478,.002);
   label(pad,i>=15?bikes[i].make.toUpperCase():ex?'KTM':'YAMAHA',i===16||i===18?'#e5f92a':i===15?'#fff':ex?'#ff6819':'#fff',0,0,.021,pw*.74,ex?.032:.022,0);

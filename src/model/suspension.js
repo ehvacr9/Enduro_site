@@ -456,7 +456,7 @@ const forkTypes=[
  [.101,0xc3c7c8,0x22272a,.284],
  [.102,0xbec3c7,0xe81024,.361],
  [.103,0xc3c6c7,0xf3f4ef,.362],
- [.106,0xc1a875,0xff570a,.374],
+ [.106,0xbfc2bf,0xf8f8f6,.374],
  [.102,0xb9ae94,0x1248cd,.36]
 ].map(([span,housing,boot,spanY],i)=>{
  const {kind,tube}=suspensionSpecs[bikes[i].code];
@@ -474,7 +474,7 @@ function installFork(frame,steer,front,i){
   axle(frame,steel,lock.x+.01,lock.y,lock.z,.014,.022);
   box(frame,0x17232a,lock.x-.002,lock.y,lock.z,.003,.014,.003)
  }
- const crown=gs?0x3f4347:i===2||i===14?0x282e35:i===13||i===15?0xb0b6b6:0x68737b;
+ const crown=i===17?0xf76410:gs?0x3f4347:i===2||i===14?0x282e35:i===13||i===15?0xb0b6b6:0x68737b;
  rod(frame,crown,[0,steer.position.y-.18,baseZ+.055-k*.18],[0,steer.position.y+.015,baseZ+.055+k*.015],.049,.042,12);
  
  for(let s of [-1,1]){
@@ -503,7 +503,8 @@ function installFork(frame,steer,front,i){
     mesh(shield,sh,new T.MeshStandardMaterial({color:boot,roughness:.41,side:T.DoubleSide}),0,len*.5+.014,-.006);
     for(let a of [-1,1])rod(shield,boot,[a*.032,.024,-.009],[a*.039,len+.013,-.008],.004);
     for(let a of [.04,.076])axle(shield,steel,s*.037,a,-.014,.006,.008,6);
-    let stripe=i===0||i===6?white:i===2||i===15?dark:0xe9f1ff;
+    if(i===17)fair(shield,0x242528,[[.029,len*.92],[-.02,len*.78],[-.022,len*.6],[.03,len*.85]],.004,s*.036,.001);
+    let stripe=i===17?0xff5c0a:i===0||i===6?white:i===2||i===15?dark:0xe9f1ff;
     fair(shield,stripe,[[.035,len*.9],[.032,len*.57],[.015,len*.31],[.018,len*.56]],.004,s*.035,.001);
     if(i===15){
      for(let n=0;n<2;n++)fair(shield,0x1b1d20,[[.028,len*(.91-.093*n)],[.006,len*(.83-.093*n)],[.006,len*(.79-.093*n)],[.03,len*(.85-.093*n)]],.003,s*.037,.0006);

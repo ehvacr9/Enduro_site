@@ -82,25 +82,45 @@ function boltRib(p,s,coat){
 function lampCluster(frame,steer,carrier,i,tail){
  const mx=i===1||i===11,gs=i===5,adv=i===12,rally=i===17,red=bikes[i].paint[0],
   lens=new T.MeshBasicMaterial({color:0xfff3d0}),owner=gs?carrier:adv||rally?frame:steer;
- const shell=group(owner,0,rally?1.115:adv?1.054:gs?.003:0,rally?-.764:adv?-.736:gs?-.251:-.165);
+ const shell=group(owner,0,rally?1.21:adv?1.054:gs?.003:0,rally?-.514:adv?-.736:gs?-.251:-.165);
  shell.name=bikes[i].code+' / front';
- shell.rotation.x=gs||adv?.05:.176;
+ shell.rotation.x=rally?0:gs||adv?.05:.176;
  const bolt=(x,y,z,r=.006)=>lamp(shell,x,y,z,r,.004,steel);
  const sym=pts=>[...pts,...pts.slice().reverse().map(([x,y])=>[-x,y])];
  if(rally){
-  // 導航架鎖在車架上，透明風鏡與雙燈不隨前叉轉向。
-  fascia(shell,0x161e2e,sym([[95,117],[138,60],[95,-135],[60,-152]]),-.065,.112);
+  // 固定式碳纖導航塔。兩側保持鏤空，風鏡下段向後包住燈座。
+  const carbon=0x22252a;
+  fascia(shell,carbon,sym([[48,86],[58,49],[54,-87],[34,-109]]),-.101,.05);
+  for(let y of [.028,-.051])discLamp(shell,0,y,-.103,.034,lens);
+  box(shell,pearl,0,.076,-.105,.071,.005,.005);
   for(let s of [-1,1]){
-   fascia(shell,red,[[s*108,118],[s*159,59],[s*137,-56],[s*69,-161],[s*82,-61]],-.071,.091);
-   rod(shell,0x343634,[s*.089,.089,.031],[s*.053,-.137,.322],.014);
-   rod(shell,0x212329,[s*.082,.048,.031],[s*.092,.192,.113],.009);
-   for(let h of [-.027,.073])bolt(s*.104,h,-.078)
+   const base=[s*.061,-.16,.19],upper=[s*.105,.223,.02],lampEnd=[s*.05,-.076,-.069];
+   rod(shell,carbon,base,lampEnd,.016);
+   rod(shell,carbon,base,upper,.011);
+   rod(shell,carbon,lampEnd,upper,.012);
+   rod(shell,carbon,[s*.052,.069,-.068],[s*.077,.105,.074],.009);
+   rod(shell,carbon,[s*.095,.193,.005],[s*.095,.193,.049],.009);
+   for(let h of [-.078,.052])bolt(s*.046,h,-.106)
   }
-  for(let y of [.048,-.069])discLamp(shell,0,y,-.116,.049,lens);
-  const screen=fascia(shell,headGlass,sym([[104,276],[143,188],[152,47],[101,-94],[72,-143]]),-.138,.004,0);
-  screen.rotation.x=.19;
-  box(shell,0x171e2e,0,.119,-.062,.126,.041,.027);
-  label(shell,'KTM','#ff5b0a',0,.119,-.079,.098,.031,2)
+  rod(shell,carbon,[-.112,.223,.02],[.112,.223,.02],.01);
+  const surface=[],tri=[],rim=[[],[]];
+  const sections=[[-183,141,-152,98],[-157,175,-154,111],[-67,153,-152,103],
+   [44,134,-142,94],[157,118,-97,72],[249,111,-62,66],[266,103,-55,62]];
+  for(const [row,[y,w,z,curve]] of sections.entries())for(let k=0;k<=12;k++){
+   const u=k/6-1,pt=[u*w*.001,y*.001,(z+curve*u*u)*.001],a=surface.length/3;
+   surface.push(...pt);
+   if(k===0||k===12)rim[k/12].push(pt);
+   if(k&&row)tri.push(a-14,a-1,a,a-14,a,a-13);
+   if(row===sections.length-1&&k)rod(shell,0xa6b5bf,surface.slice(-6,-3),pt,.0015)
+  }
+  for(const side of rim)bendPipe(shell,0x909da5,side,.0017,6);
+  const glass=geoData(surface,null,null,true);
+  glass.setIndex(tri);glass.computeVertexNormals();
+  mesh(shell,glass,headGlass,0,0,0);
+  for(let s of [-1,1])for(let [h,z] of [[-.085,-.135],[.056,-.119]]){
+   rod(shell,carbon,[s*.062,h,z],[s*.045,h,-.081],.005);
+   bolt(s*.062,h,z-.003,.006)
+  }
  }else if(mx){
   const plate=sym(i===1?[[67,146],[129,115],[123,29],[101,-97],[63,-127]]:[[89,143],[124,106],[111,6],[98,-106],[76,-121]]);
   maskSkin(shell,plate,red,.025,true);
@@ -237,5 +257,5 @@ function lampCluster(frame,steer,carrier,i,tail){
  }
  tailSignalPair(shell,tail,true,gs||adv?.231:i===10?.19:i===2||i>=15?.158:i===14?.208:.176,gs?-.024:i===7?.029:.011,.032);
  bake(shell);
- return {shell,lens,exit:V(0,i===8?-.049:gs?.003:-.017,rally?-.14:adv?-.163:gs?-.149:-.083)}
+ return {shell,lens,exit:V(0,i===8?-.049:gs?.003:-.017,rally?-.154:adv?-.163:gs?-.149:-.083)}
 }

@@ -65,9 +65,9 @@
 | DT125 | 氣冷版舊手冊列 6 V、頭燈 35/35 W、煞車燈與尾燈 17/5.3 W，每分鐘閃爍 75–95 次。[資料](https://www.scribd.com/document/423007930/DT-125-175-pdf) | 舊手冊列 NIKKO MF-6。未證實與後期 3TT9 的 18G-83371-10 相同。 | 電裝整理後 431 Hz |
 | XR650L | 同代美規手冊列頭燈 60/55 W、煞車燈與尾燈 27/8 W、後方向燈每顆 23 W。[資料](https://cdn.powersports.honda.com/documentum/MWOM/ml.remawmom.2022_xr650l_owner_s_manual.pdf#page=105) | 美規適用料號 38110-KL3-673。 | 影片估計 427 Hz |
 | EC 300 | 2025 原廠介紹列 LED 頭燈，方向燈採歐規道路配置。[資料](https://manualzz.com/doc/81301004/gasgas-ec-250-2025-owner-s-manual) | 歐規線束列 79711060033，與 300 EXC 共用總成。 | 預設 2018 EXC B 參照 465 Hz，可選 A 425 Hz 或 S70 |
-| Husqvarna TE 300 | TE 300 LED 頭燈，搭配歐規道路方向燈。[資料](https://www.husqvarna-motorcycles.com/en-za/models/enduro/2-stroke/te-300-2025.html) | 遊戲以 EXC 的短鳴作同類車參照，未確認本車原廠頻譜。 |
-| KTM 450 Rally | 固定式拉力頭罩、LED 燈組與手冊所示的方向燈。[資料](https://press.ktm.com/news-the-2025-ktm-450-rally-replica-brings-major-updates-to-the-dunes?id=198290&l=international&menueid=3050) | 遊戲以 EXC 的短鳴作同類車參照，未確認本車原廠頻譜。 |
-| Sherco 300 SE Factory | Factory 手冊列 LED 頭尾燈與 R10W 方向燈。[資料](https://www.sherco.com/wp-content/uploads/OWNER_MANUAL_250-300_SE-2025.pdf#page=86) | 遊戲以 EXC 的短鳴作同類車參照，未確認本車原廠頻譜。 |
+| Husqvarna TE 300 | TE 300 LED 頭燈，搭配歐規道路方向燈。[資料](https://www.husqvarna-motorcycles.com/en-za/models/enduro/2-stroke/te-300-2025.html) | TE 300 EU 電系圖列 79711060033 喇叭總成。 |
+| KTM 450 Rally | 固定式拉力頭罩、LED 燈組與手冊所示的方向燈。[資料](https://press.ktm.com/news-the-2025-ktm-450-rally-replica-brings-major-updates-to-the-dunes?id=198290&l=international&menueid=3050) | Rally Replica 電系圖列 50311060100 L.E.B. 直流喇叭。 |
+| Sherco 300 SE Factory | Factory 手冊列 LED 頭尾燈與 R10W 方向燈。[資料](https://www.sherco.com/wp-content/uploads/OWNER_MANUAL_250-300_SE-2025.pdf#page=86) | SE Factory 電系圖列 10301 喇叭。 |
 
 預設優先參照原車試鳴。表中若列出其他車款，表示遊戲借用該車音色，未確認共用零件。XR400R、VR150H 及兩款 YZ 可選 S70、Daytona 96227（457 Hz）與 PIAA MHO-1／MHO-2（419／519 Hz）。[影片與判讀限制](horns.md)記錄各組音色來源。兩款歐規耐力車共用 2018 EXC 參照音。零件圖只能確認總成或適用性。車主可能更換喇叭、調整螺絲或更動線束，無法從料號、電壓或車款直接求得基頻。S70 表示遊戲音色，並不代表實車安裝或供電相容性。
 
