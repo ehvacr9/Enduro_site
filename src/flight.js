@@ -1,7 +1,7 @@
 
 // 飛行與騎乘共用高度場。空中視角的地形與林冠在出發前固定，不隨相機距離移動。
 const airCam=new T.PerspectiveCamera(59,1,.22,5250);
-const flight={walls:[{age:Infinity,quiet:Infinity},{age:Infinity,quiet:Infinity}],lines:true,targetVel:V(),zoomAxis:V(),tiles:[],lastTile:V(),drag:new Map(),from:'garage',index:0,dirty:true,yaw:0,pitch:0,vel:V(),vYaw:0,vPitch:0,lift:0,home:null,top:false,labels:[],held:new Map()};
+const flight={walls:[{age:Infinity,quiet:Infinity},{age:Infinity,quiet:Infinity}],lines:true,lookX:0,lookY:0,targetVel:V(),zoomAxis:V(),tiles:[],lastTile:V(),drag:new Map(),from:'garage',index:0,dirty:true,yaw:0,pitch:0,vel:V(),vYaw:0,vPitch:0,lift:0,home:null,top:false,labels:[],held:new Map()};
 const flyCanvas=$('airLook');
 // 在按 F 或點擊的同一個事件裡請求鎖定，不等候地形載入完成。
 // 瀏覽器有時會自行攔下 Esc，故解除鎖定以 pointerlockchange 為準。
@@ -48,12 +48,12 @@ document.addEventListener('pointerlockerror',()=>{
  if(airMouse.state==='pending'&&document.pointerLockElement!==flyCanvas)mouseMode('window')
 });
 function turnFlight(dx,dy,gain){
- if((!dx&&!dy)||!Number.isFinite(dx+dy)||$('airAtlas').open)return;
- const a=flight;
- if(a.top)setBird(false);
- a.yaw=delta(a.yaw+dx*gain);
- a.pitch=clamp(a.pitch+dy*gain,-1.32,PI*.5-.0001);
- a.dirty=true
+ if((!dx&&!dy)||!Number.isFinite(dx+dy)||$('airAtlas').open||document.hidden)return;
+ // 鎖定、拖曳及觸控共用同一個跳點過濾器。每幀只消化一批事件，不留轉向餘量。
+ const n=hypot(dx,dy);
+ if(n>max(200,min(innerWidth,innerHeight)*.39))return;
+ const a=flight,step=gain*min(1,76/n);
+ a.lookX+=dx*step;a.lookY+=dy*step;a.dirty=true
 }
 document.addEventListener('mousemove',e=>{
  if(mode!=='fly')return;
@@ -61,9 +61,7 @@ document.addEventListener('mousemove',e=>{
  if(!locked||document.hidden)return;
  // 指標鎖定與螢幕切換時，瀏覽器可能送出一次游標回中的位移。
  if(airMouse.first){airMouse.first=false;return}
- const n=hypot(e.movementX,e.movementY);
- if(n>max(260,min(innerWidth,innerHeight)*.46))return;
- turnFlight(e.movementX,e.movementY,.00265*min(1,76/max(1,n)))
+ turnFlight(e.movementX,e.movementY,.00265)
 });
 window.addEventListener('pagehide',releaseAirMouse);
 function airFloor(x,z){
@@ -76,8 +74,8 @@ function makeHills(){
  if(flight.land)return;
  const far=flight.land=group(world);far.visible=false;
  let source=722311;const rand=()=>((source=(1664525*source+1013904223)>>>0)/4294967296);
- // 固定林木座標，每區共用兩組實例。轉向時只略過視野以外的區塊。
- const groves=new Map();
+ // 固定林木座標，每區分開繪製樹冠與近處樹幹。
+ const groves=new Map();flight.trunks=[];
  function crown(x,z,h,r){
   const key=floor(x/192)+','+floor(z/192);
   if(!groves.has(key))groves.set(key,[]);
@@ -97,10 +95,10 @@ function makeHills(){
    dummy.position.set(x,y+h*.38-.46,z);dummy.rotation.set(0,0,0);dummy.scale.set(1,h*.88,1);dummy.updateMatrix();wood.setMatrixAt(i,dummy.matrix);
    dummy.position.set(x,y+h*.75,z);dummy.rotation.set(.37*rand(),6.28*rand(),.48*rand());dummy.scale.set(r,h*(.31+.1*rand()),r*(.77+.35*rand()));dummy.updateMatrix();cover.setMatrixAt(i,dummy.matrix);
    const tint=sin(x*.047+z*.011)*.5+.5*cos(z*.031-x*.024);
-   tone.setHSL(.208+.044*tint+.048*rand(),.26+rand()*.27,.211+.12*rand()+.032*tint);
+   tone.setHSL(.208+.044*tint+.048*rand(),.26+rand()*.27,.227+.13*rand()+.032*tint,T.SRGBColorSpace);
    cover.setColorAt(i,tone)
   });
-  cover.computeBoundingSphere();wood.computeBoundingSphere();far.add(cover,wood)
+  cover.computeBoundingSphere();wood.computeBoundingSphere();far.add(cover,wood);flight.trunks.push(wood)
  }
  // 外圈遠山獨立鋪設，不與林道網格重疊。
  const hill=canvas(512,512),ctx=hill.getContext('2d');
@@ -146,7 +144,8 @@ function makeHills(){
   prev=ring
  }
  let geo=geoData(positions,color,uv,true);geo.setIndex(indices);geo.computeVertexNormals();
- far.add(new T.Mesh(geo,new T.MeshLambertMaterial({map:edgeTex,vertexColors:true,side:T.DoubleSide})));
+ flight.hills=new T.Mesh(geo,new T.MeshLambertMaterial({map:edgeTex,vertexColors:true,side:T.DoubleSide}));
+ far.add(flight.hills);
  far.traverse(o=>{o.updateMatrix();o.matrixAutoUpdate=false})
 }
 function setAirScene(active){
@@ -154,7 +153,7 @@ function setAirScene(active){
  chaseCut.value=!active;
  flight.land.visible=active;lastCull.x=Infinity;
  if(!active){
-  for(const {geo,full} of flight.details)if(geo.index!==full)geo.setIndex(full);
+  restoreFlightDetail();
   return
  }
  // 還原被騎乘鏡頭剔除的樹冠、草叢、落葉、路緣與地標，地形固定為原始索引。
@@ -167,8 +166,7 @@ function setAirScene(active){
  }
  for(const o of sections)o.visible=true
 }
-// 只為碎石和草葉建立遠景用的索引。篩掉面積小又短的三角形，
-// 樹幹、樹冠、建築、路面標線和車友完全沿用原模型。
+// 中距離的碎石和草葉仍沿用原頂點，只篩掉面積小又短的三角形。
 function prepareAirDetails(){
  const small=[];
  for(const m of chunks){
@@ -194,10 +192,11 @@ async function prepareFlight(){
  await paintLoading(87,'建立外圍山景');
  makeHills();
  flight.tiles=chunks.filter(m=>m.userData.fullIndex);
- prepareAirDetails();
+ prepareAirDetails();prepareAirBlocks();
  await paintLoading(88,'預載完整林道與車隊');
  // 在載入畫面下先畫一張涵蓋全圖的小圖，連同區塊頂點、貼圖及車模一起送至 GPU。
- const viewport=renderer.getViewport(new T.Vector4()),shadows=renderer.shadowMap.enabled;
+ const viewport=renderer.getViewport(new T.Vector4()),shadow=renderer.shadowMap;
+ const {enabled,type,needsUpdate}=shadow;
  const warm=airCam.clone();warm.aspect=1;warm.updateProjectionMatrix();
  warm.position.set(X0+landWidth/2,3000,Z0+landDepth/2);warm.rotation.x=-PI/2;
  try{
@@ -206,13 +205,19 @@ async function prepareFlight(){
   renderer.setViewport(0,0,8,8);
   await renderer.compileAsync(world,warm);
   renderer.render(world,warm);
-  // 只預繪縮小後的索引，避免升高到切換距離時才上傳緩衝區。
+  // 遠林、稀疏地面和兩組地形索引在第一次飛行前就送至 GPU。
+  for(const block of flight.blocks)useAirBlock(block,true);
   for(const {geo,far} of flight.details)geo.setIndex(far);
   for(const m of flight.tiles)m.geometry.setIndex(farIndex);
   renderer.render(world,warm);
-  for(const m of flight.tiles)m.geometry.setIndex(m.userData.fullIndex)
+  for(const b of flight.blocks)if(b.woods)b.view.geometry=flight.highCrown;
+  // 地形索引由所有密集地塊共用。順便預熱從車庫直接低飛時需要的陰影材質。
+  flight.tiles[0].geometry.setIndex(distantIndex);
+  shadow.enabled=shadow.needsUpdate=true;shadow.type=T.PCFSoftShadowMap;
+  await renderer.compileAsync(world,warm);
+  renderer.render(world,warm);
  }finally{
-  renderer.setViewport(viewport);renderer.shadowMap.enabled=shadows;
+  renderer.setViewport(viewport);Object.assign(shadow,{enabled,type,needsUpdate});
   trailTraffic.clear();setAirScene(false)
  }
 }
@@ -298,13 +303,14 @@ async function enterFlight(withMouse=true){
      flightSpots(scout.target||scout,scout.target?.heading!=null?'cp':scout.scale<.8?'wide':'point'):
      flightSpots(innerWidth<innerHeight*1.04?{x:-150,z:730}:{x:-216,z:665},'world');
   a.initialPoint=a.from==='plan'&&scout.target?{...scout.target,y:scout.target.y??airFloor(scout.target.x,scout.target.z),name:scout.target.name||'俯瞰位置'}:null;
-  a.saved={sky:sky.scale.x,fog:world.fog.density,shadow:renderer.shadowMap.enabled,
+  a.saved={sky:sky.scale.x,fog:world.fog.density,shadow:renderer.shadowMap.enabled,shadowAuto:renderer.shadowMap.autoUpdate,shadowType:renderer.shadowMap.type,
    show:sky.children.map(c=>c.visible),guide:guideGroup.visible,trace:wetTrace.visible,rain:streams.visible,
    sun:worldSun.position.clone(),target:worldSun.target.position.clone(),mirror:reflectFactor.value,code:firstView};
   if(a.from==='ride'&&firstView){firstView=false;camReset=true;view(.01)}
   setAirScene(true);
   trailTraffic.update(airCam.position,a.beacons);
-  renderer.shadowMap.enabled=false;streams.visible=false;
+  renderer.shadowMap.enabled=false;renderer.shadowMap.autoUpdate=false;renderer.shadowMap.type=T.PCFSoftShadowMap;
+  streams.visible=false;
   wetTrace.visible=a.from==='ride'&&a.saved.trace;reflectFactor.value=0;
   sky.scale.setScalar(21);for(let obj of sky.children)obj.visible=false;
   worldSun.target.position.set(0,0,0);worldSun.position.set(15,24,11);
@@ -323,7 +329,7 @@ async function enterFlight(withMouse=true){
  }
 }
 function stopFlightMotion(){
- flight.vel.set(0,0,0);flight.lift=flight.vYaw=flight.vPitch=0;flight.held.clear();flight.drag.clear();clearKeys();
+ flight.vel.set(0,0,0);flight.lookX=flight.lookY=flight.lift=flight.vYaw=flight.vPitch=0;flight.held.clear();flight.drag.clear();clearKeys();
  for(let e of document.querySelectorAll('[data-fly]'))e.classList.remove('down')
 }
 function leaveFlight(){
@@ -332,7 +338,8 @@ function leaveFlight(){
  const a=flight,r=a.saved;
  setAirScene(false);airCam.far=5250;airCam.updateProjectionMatrix();sky.scale.setScalar(r.sky);sky.children.forEach((c,i)=>c.visible=r.show[i]);
  world.fog.density=r.fog;worldSun.position.copy(r.sun);worldSun.target.position.copy(r.target);
- renderer.shadowMap.enabled=r.shadow;guideGroup.visible=r.guide;wetTrace.visible=r.trace;streams.visible=r.rain;reflectFactor.value=r.mirror;
+ renderer.shadowMap.enabled=r.shadow;renderer.shadowMap.autoUpdate=r.shadowAuto;renderer.shadowMap.type=r.shadowType;
+ guideGroup.visible=r.guide;wetTrace.visible=r.trace;streams.visible=r.rain;reflectFactor.value=r.mirror;
  $('air').hidden=true;mode=a.from;firstView=r.code;lastChoice=-1;
  if(mode==='ride'){setRideViewport(true);trailTraffic.update()}else trailTraffic.clear();
  a.beacons=[];
@@ -440,8 +447,8 @@ function airOverlay(){
  g.lineWidth=1.4;g.strokeStyle='#081d21c9';g.fillStyle='#ffffffee';g.beginPath();g.arc(w/2,h/2,2.65,0,TAU);g.fill();g.stroke();
  drawAirMap();
  const origin=lookPoint(),q=nearest(origin.x,origin.z,true);
- $('airPlace').textContent=a.point&&hypot(a.point.x-origin.x,a.point.z-origin.z)<8?a.point.name:q.dist<10.4?fieldName(q.s):'龜山丘陵';
- $('airHigh').textContent='離地 '+round(height)+' m　海拔 '+round(v.y+247)+' m'
+ hudText('airPlace',a.point&&hypot(a.point.x-origin.x,a.point.z-origin.z)<8?a.point.name:q.dist<10.4?fieldName(q.s):'龜山丘陵');
+ hudText('airHigh','離地 '+round(height)+' m　海拔 '+round(v.y+247)+' m')
 }
 // 飛行地圖以相機為準，車庫與行前地圖也可使用，不借用騎乘中的定位或進度。
 const airChart={x:0,z:0,zoom:1,pan:null,base:canvas(1,1)};
@@ -536,27 +543,6 @@ function lookPoint(){
  for(let i=0;i<3;i++)dist=clamp((v.y-airFloor(v.x+dist*d.x,v.z+dist*d.z))/-d.y,0,3000);
  return v.clone().addScaledVector(d,dist)
 }
-// 只重用載入時已存在的地形索引。原本的 0.5 m 格距在畫面上不到一個像素時，
-// 減少內部三角形，保留四邊全部頂點。進退採不同門檻，不換樹冠、車轍或車友。
-function flightDetail(v){
- const a=flight;
- if(a.lastTile.distanceToSquared(v)<36)return;
- a.lastTile.copy(v);
- const pixel=.5*innerHeight*renderer.getPixelRatio()/(2*Math.tan(airCam.fov*PI/360));
- for(const {geo,full,far} of a.details){
-  const {center,radius}=geo.boundingSphere;
-  const limit=max(155,pixel*(geo.index===full?2:1.76));
-  const next=center.distanceToSquared(v)>(radius+limit)**2?far:full;
-  if(geo.index!==next)geo.setIndex(next)
- }
- for(const m of a.tiles){
-  const {center,radius}=m.geometry.boundingSphere,index=m.geometry.index,full=m.userData.fullIndex;
-  const gap=center.distanceTo(v)-radius;
-  const next=gap>pixel*(index===farIndex?1.85:2.18)?farIndex:
-   gap>pixel*(index===full?1.12:.94)?distantIndex:full;
-  if(next!==index)m.geometry.setIndex(next)
- }
-}
 // 只依連續移動的畫格調整 3D 視口，保留文字、地圖和光柱的解析度。
 function flightViewport(time){
  const a=flight,dt=time-a.lastDraw;a.lastDraw=time;
@@ -579,18 +565,24 @@ function flyFrame(h,time){
  let height=v.y-airFloor(v.x,v.z),base=clamp(8.4+.33*height,9,145),m=(held('ShiftLeft')||held('ShiftRight')?2.85:1)*base/max(1,hypot(x,z));
  if(ang||tilt||x||z||y)a.dirty=true;
  if(!a.dirty&&wx.rain<=.005&&a.walls.every(e=>e.quiet>=1.12)&&a.vel.lengthSq()<.0001&&abs(a.vPitch)+abs(a.vYaw)<.0001&&abs(a.lift)<.001)return;
- if(tilt||ang)setBird(false);
+ if(a.top&&(tilt||ang||a.lookX||a.lookY))setBird(false);
  if((x||z)&&a.point){a.point=null;$('airSpot').value='-1'}
- const rate=ang||tilt?13:34;
- a.vYaw=approach(a.vYaw,ang*1.39,rate,h);a.vPitch=approach(a.vPitch,tilt,rate,h);
- if(abs(a.vYaw)<.0001)a.vYaw=0;
- if(abs(a.vPitch)<.0001)a.vPitch=0;
- if(a.vYaw)a.yaw=delta(a.yaw+a.vYaw*h);
- if(a.vPitch)a.pitch=clamp(a.pitch+a.vPitch*h,-1.32,PI*.5-.0001);
- // 精確積分指數收斂的速度，避免掉幀後把整幀的距離都套用到新的方向。
- // 放開按鍵時快速收住慣性，尤其是高空加速後。
+ // 鍵盤轉動與手勢同幀套用。慢幀也不追補轉向，避免滑鼠移動突然跳過目標。
+ a.vYaw=ang?approach(a.vYaw,ang*1.39,13,h):0;
+ a.vPitch=tilt?approach(a.vPitch,tilt,13,h):0;
+ const limit=clamp(h*8,.095,.28),gain=min(1,limit/max(.0001,hypot(a.lookX,a.lookY)));
+ if(a.vYaw||a.lookX)a.yaw=delta(a.yaw+a.vYaw*h+a.lookX*gain);
+ if(a.vPitch||a.lookY)a.pitch=clamp(a.pitch+a.vPitch*h+a.lookY*gain,-1.32,PI*.5-.0001);
+ a.lookX=a.lookY=0;
+ // 保留起步加速，鬆開移動鍵即停止該方向。旋轉時速度隨機頭轉向，避免高速側滑。
  const target=a.targetVel.set(m*(x*cos(a.yaw)+z*sin(a.yaw)),y*m*.86,m*(x*sin(a.yaw)-z*cos(a.yaw)));
- const damp=x||y||z?12:38,k=1-exp(-damp*h);
+ const damp=12,k=1-exp(-damp*h);
+ if(!x&&!z){a.vel.x=0;a.vel.z=0}
+ else{
+  const forward=max(0,a.vel.x*target.x+a.vel.z*target.z)/(target.x**2+target.z**2);
+  a.vel.x=target.x*forward;a.vel.z=target.z*forward
+ }
+ if(a.vel.y*y<=0)a.vel.y=0;
  v.addScaledVector(a.vel,k/damp).addScaledVector(target,h-k/damp);
  a.vel.lerp(target,k);
  if(a.vel.lengthSq()<.0001)a.vel.set(0,0,0);
@@ -606,11 +598,12 @@ function flyFrame(h,time){
  const high=smooth(5,85,height);
  sky.position.copy(v);
  world.fog.density=mix(a.saved.fog,(wx.night?.00145:.00099+wx.rain*.00045)/(1+height*.00175),high);
- // 在低空只裁掉完全淹沒在霧後的物件，遠景不再替換林木和路面。
- airCam.far=min(5250,3.2/world.fog.density);airCam.updateProjectionMatrix();
+ // 低空時在指數平方霧已遮蔽超過 99.6% 顏色處裁切。
+ airCam.far=min(5250,2.38/world.fog.density);airCam.updateProjectionMatrix();
  sky.scale.setScalar(min(21,airCam.far/210));
  guideGroup.visible=a.from==='ride'&&a.saved.guide&&a.lines;
  rainFrame(h,v.x,v.y,v.z,0,0);
+ if(!renderer.shadowMap.enabled&&height<41)shadowMoved=true;
  renderer.shadowMap.enabled=height<(renderer.shadowMap.enabled?51:41);
  if(renderer.shadowMap.enabled){
   followSun(cam,a.yaw);
@@ -618,8 +611,9 @@ function flyFrame(h,time){
    renderer.shadowMap.needsUpdate=true;shadowStamp=time;shadowMoved=false
   }
  }
+ flightDetail(v);
  if(height<28)reflectTrail(time,false,cam);else reflectFactor.value=0;
- flightDetail(v);flightViewport(time);
+ flightViewport(time);
  renderer.render(world,cam);airOverlay();a.dirty=false
 }
 function setBird(on){
@@ -640,10 +634,13 @@ function airHome(){
  flight.point=flight.initialPoint;$('airSpot').value=flight.point?String(scout.points.findIndex(q=>q.s===flight.point.s)):'-1';placeFlight(flight.initial)
 }
 function flyZoom(delta){
- const a=flight,v=airCam.position,base=max(5,v.y-airFloor(v.x,v.z)+a.lift);
- if(!Number.isFinite(delta)||!delta)return;
- const reach=clamp(cos(a.pitch)/max(.4,sin(a.pitch)),0,1.6);
- a.zoomAxis.set(-sin(a.yaw)*reach,1,cos(a.yaw)*reach);
+ if(!Number.isFinite(delta)||!delta||mode!=='fly'||$('airAtlas').open||document.hidden)return;
+ const a=flight,v=airCam.position,reach=clamp(cos(a.pitch)/max(.4,sin(a.pitch)),0,1.6);
+ const x=-sin(a.yaw)*reach,z=cos(a.yaw)*reach;
+ // 反向滾輪或轉頭再縮放時，不把上一次的剩餘距離套到新的方向。
+ if(delta*a.lift<0||hypot(x-a.zoomAxis.x,z-a.zoomAxis.z)>.12)a.lift=0;
+ const base=max(5,v.y-airFloor(v.x,v.z)+a.lift);
+ a.zoomAxis.set(x,1,z);
  const cap=min(95,.55*base);
  a.lift=clamp(a.lift+base*(exp(clamp(delta,-.28,.28))-1),-min(cap,max(0,v.y-airFloor(v.x,v.z)-1.85)),min(cap,1650-v.y));a.dirty=true
 }
@@ -678,9 +675,10 @@ flyCanvas.onpointerdown=e=>{
 };
 flyCanvas.onpointermove=e=>{
  const a=flight,t=a.drag.get(e.pointerId);if(!t)return;
+ if(e.pointerType==='mouse'&&!(e.buttons&1)){a.drag.delete(e.pointerId);return}
  const q=pointerUV(e,flyCanvas),before=pairTouch(a.drag);
  a.drag.set(e.pointerId,q);const after=pairTouch(a.drag);
- if(before&&after){if(min(before.gap,after.gap)>6)flyZoom(Math.log(before.gap/after.gap));return}
+ if(before&&after){if(min(before.gap,after.gap)>6&&max(before.gap,after.gap)<1.6*min(before.gap,after.gap))flyZoom(Math.log(before.gap/after.gap));return}
  turnFlight(q.x-t.x,q.y-t.y,.0046)
 };
 flyCanvas.onpointerup=flyCanvas.onpointercancel=flyCanvas.onlostpointercapture=e=>flight.drag.delete(e.pointerId);

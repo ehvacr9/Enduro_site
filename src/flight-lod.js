@@ -1,0 +1,137 @@
+// 飛行遠景只在建場時生成。記下同一棵樹的樹冠，不重抽位置或顏色。
+class ForestBatch extends Batch{
+ crowns=[];
+ crown(point,w,h,d,tone,rotation=0){
+  this.crowns.push({point,w,h,d,tone,rotation})
+ }
+ rock(...args){
+  this.crown(...args);super.rock(...args)
+ }
+ finish(material){
+  const m=super.finish(material);
+  if(m&&this.crowns.length)m.userData.crowns=this.crowns;
+  return m
+ }
+}
+// 每一片遠林共用一次繪製，近距離切回有樹幹、枝條及林下植被的原模型。
+function distantCrowns(parts,shape,leaf){
+ const count=parts.reduce((n,m)=>n+m.userData.crowns.length,0);
+ const view=new T.InstancedMesh(shape,leaf,count),pose=new T.Object3D();
+ let i=0;
+ for(const m of parts){
+  for(const {point,w,h,d,tone,rotation} of m.userData.crowns){
+   pose.position.set(...point);pose.rotation.y=-rotation;
+   pose.scale.set(w*1.08,h,d*1.08);pose.updateMatrix();
+   view.setMatrixAt(i,pose.matrix);view.setColorAt(i++,batchColor(tone))
+  }
+  delete m.userData.crowns
+ }
+ view.computeBoundingSphere();
+ return view
+}
+// 僅合併林道外的 17 × 17 地塊。沿用原材質、頂點屬性和每條接縫的全部頂點。
+// 林道內會隨天氣變形的 65 × 65 地塊始終共用騎乘的頂點緩衝區。
+function distantGround(parts,layout){
+ const geo=new T.BufferGeometry(),stride=layout.vertices.length;
+ for(const [name,attr] of Object.entries(parts[0].geometry.attributes)){
+  const n=attr.itemSize,values=new attr.array.constructor(parts.length*stride*n);
+  let k=0;
+  for(const m of parts){
+   const src=m.geometry.attributes[name].array;
+   for(const i of layout.vertices)for(let j=0;j<n;j++)values[k++]=src[i*n+j]
+  }
+  geo.setAttribute(name,new T.BufferAttribute(values,n,attr.normalized))
+ }
+ const faces=new Uint16Array(parts.length*layout.faces.length);
+ let k=0;
+ for(let p=0;p<parts.length;p++)for(const i of layout.faces)faces[k++]=p*stride+i;
+ geo.setIndex(new T.BufferAttribute(faces,1));geo.computeBoundingSphere();
+ return new T.Mesh(geo,trailMat)
+}
+function prepareAirBlocks(){
+ const groups=new Map(),a=flight;
+ const leaf=new T.MeshLambertMaterial({flatShading:true});
+ a.crown=new T.SphereGeometry(1,5,3);a.highCrown=new T.SphereGeometry(1,6,2);
+ const index=distantTileIndex(4,17).array;
+ const vertices=[...new Set(index)],layout={vertices,faces:index.map(i=>vertices.indexOf(i))};
+ a.blocks=[];a.fine=[];
+ for(const m of chunks){
+  if(m.material===brushMaterial||m.userData.bed||m.material===trackMat)a.fine.push(m);
+  const woods=!!m.userData.crowns;
+  if(!woods&&(m.material!==trailMat||m.geometry.attributes.position.count!==17*17))continue;
+  const q=m.geometry.boundingSphere,{x,z}=q.center;
+  const key=[woods,floor(x/96),floor(z/96)].join(',');
+  if(!groups.has(key))groups.set(key,{woods,parts:[],bounds:new T.Sphere()});
+  const block=groups.get(key);
+  block.parts.push(m);block.bounds.union(q)
+ }
+ for(const block of groups.values()){
+  const view=block.woods?distantCrowns(block.parts,a.crown,leaf):distantGround(block.parts,layout);
+  view.matrixAutoUpdate=false;view.visible=false;block.view=view;
+  a.land.add(view);a.blocks.push(block)
+ }
+}
+function useAirBlock(block,far){
+ if(block.view.visible===far)return;
+ block.view.visible=far;
+ for(const m of block.parts)m.visible=!far
+}
+function restoreFlightDetail(){
+ const a=flight;
+ for(const b of a.blocks){
+  useAirBlock(b,false);
+  if(b.woods)b.view.geometry=a.crown
+ }
+ for(const m of a.trunks)m.visible=true;
+ a.hills.visible=true;
+ for(const r of a.beacons||[])if(r.rig)r.rig.root.visible=true;
+ for(const {geo,full} of a.details)if(geo.index!==full)geo.setIndex(full);
+ for(const m of a.tiles)if(m.geometry.index!==m.userData.fullIndex)m.geometry.setIndex(m.userData.fullIndex);
+ for(const m of a.fine)m.visible=true;
+ for(const {node} of cells.values())node.visible=true;
+ a.lastTile.x=Infinity
+}
+// 依鏡頭至包圍球最近處的距離決定細節。進入和離開的門檻錯開，避免邊緣閃動。
+function flightDetail(v){
+ const a=flight;
+ if(a.lastTile.distanceToSquared(v)<9&&abs(a.lastFar-airCam.far)<10)return;
+ a.lastTile.copy(v);a.lastFar=airCam.far;
+ const size=clamp(innerHeight*renderer.getPixelRatio()/612,1,1.8);
+ // 遠山網格環繞整幅場景，當整個視錐都在林道範圍內時，略過這層外圈。
+ const edge=min(v.x-X0,X0+landWidth-v.x,v.z-Z0,Z0+landDepth-v.z);
+ const reach=airCam.far*sqrt(1+(1+airCam.aspect**2)*Math.tan(airCam.fov*PI/360)**2)+24;
+ a.hills.visible=edge<reach;
+ for(const m of a.trunks)m.visible=m.boundingSphere.distanceToPoint(v)<(m.visible?290:250)*size;
+ // 信標獨立繪製，遠處保留車友位置和模型所有權，不必送出每個肢段。
+ for(const r of a.beacons){
+  const root=r.rig.root;
+  root.visible=root.position.distanceToSquared(v)<((root.visible?240:210)*size)**2
+ }
+ for(const block of a.blocks){
+  const {center,radius}=block.bounds;
+  const limit=(block.woods?125:190)*size+(block.view.visible?0:28);
+  const d=center.distanceToSquared(v);
+  useAirBlock(block,d>(radius+limit)**2);
+  if(block.woods&&block.view.visible){
+   const high=d>(radius+size*(block.view.geometry===a.highCrown?365:425))**2;
+   block.view.geometry=high?a.highCrown:a.crown
+  }
+ }
+ for(const m of a.fine){
+  const {center,radius}=m.geometry.boundingSphere;
+  const range=m.material===trackMat?185:m.material===brushMaterial?112:82;
+  m.visible=center.distanceToSquared(v)<(radius+range*size+(m.visible?12:0))**2
+ }
+ for(const {geo,full,far} of a.details){
+  const {center,radius}=geo.boundingSphere;
+  const next=center.distanceToSquared(v)>(radius+size*(geo.index===full?62:52))**2?far:full;
+  if(geo.index!==next)geo.setIndex(next)
+ }
+ for(const m of a.tiles){
+  const {center,radius}=m.geometry.boundingSphere,index=m.geometry.index,full=m.userData.fullIndex;
+  const gap=center.distanceTo(v)-radius;
+  const next=gap>size*(index===farIndex?89:106)?farIndex:
+   gap>size*(index===full?55:44)?distantIndex:full;
+  if(next!==index)m.geometry.setIndex(next)
+ }
+}

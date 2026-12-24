@@ -10,28 +10,37 @@ try{
  p.on('worker',()=>console.log('Worker started'));
  await p.addInitScript(()=>localStorage.setItem('enduro-quality','performance'));
  const code=fs.readFileSync('dist/game.js','utf8');
- await p.route(/\/game\.js(?:\?.*)?$/,r=>r.fulfill({contentType:'text/javascript',body:code.replace('thumbnails();choose(0);',`window.stats=()=>({chaseCut:chaseCut.value,restored:flight.details?.every(o=>o.geo.index===o.full),field:document.documentElement.dataset.field,mode,loaded:builtRegions,total:regionCount,width:renderer.domElement.width,scale:rideScale,enabled:renderer.shadowMap.enabled,stems:stems.length,fps:$('fps').textContent,meshes:chunks.length,elapsed});
+ await p.route(/\/game\.js(?:\?.*)?$/,r=>r.fulfill({contentType:'text/javascript',body:code.replace('thumbnails();choose(0);',`window.stats=()=>({chaseCut:chaseCut.value,restored:flight.details?.every(o=>o.geo.index===o.full)&&flight.blocks.every(b=>!b.view.visible),field:document.documentElement.dataset.field,mode,loaded:builtRegions,total:regionCount,width:renderer.domElement.width,scale:rideScale,enabled:renderer.shadowMap.enabled,stems:stems.length,fps:$('fps').textContent,meshes:chunks.length,elapsed});
  window.airCheck=()=>{
-  const snapshot=()=>[...flight.land.children.map(m=>[m.id,m.visible,m.geometry.id,m.geometry.index?.count]),
-   ...flight.beacons.map(r=>[r.rig.root.id,r.rig.root.visible]),
-   ...[...cells.values()].filter(c=>c.node.visible).map(c=>c.node.children.filter(o=>o.visible).map(o=>o.id))];
+  const snapshot=()=>[...flight.land.children.map(m=>m.id),
+   ...flight.beacons.map(r=>r.rig.root.id),
+   ...[...cells.values()].map(c=>c.node.children.map(o=>o.id))];
   const before=JSON.stringify(snapshot());
-  for(const kind of ['world','cp','rider']){
+  for(const kind of ['world','cp','rider','world','rider']){
    placeFlight(flightSpots(p,kind));flyFrame(.016,performance.now());
    if(before!==JSON.stringify(snapshot()))return false;
    if(kind==='world'&&(!flight.tiles.some(m=>m.geometry.index!==m.userData.fullIndex)||
       !flight.details.some(o=>o.geo.index===o.far)))return false;
+   const v=airCam.position;
+   if(kind==='world'&&(!flight.blocks.some(b=>b.woods&&b.view.visible)||!flight.blocks.some(b=>!b.woods&&b.view.visible)))return false;
+   for(const {parts,view,bounds} of flight.blocks){
+    if(parts.some(m=>m.visible===view.visible)||view.visible&&bounds.distanceToPoint(v)<110)return false
+   }
+   for(const m of chunks){
+    const q=m.geometry.boundingSphere;
+    if(q.distanceToPoint(v)<70&&(!m.visible||!m.parent.visible))return false
+   }
    for(const {geo,full} of flight.details){
     const q=geo.boundingSphere;
-    if(q.center.distanceTo(airCam.position)<q.radius+145&&geo.index!==full)return false
+    if(q.center.distanceTo(airCam.position)<q.radius+45&&geo.index!==full)return false
    }
    for(const m of flight.tiles){
     const q=m.geometry.boundingSphere;
-    if(q.center.distanceTo(airCam.position)<q.radius+100&&m.geometry.index!==m.userData.fullIndex)return false
+    if(q.center.distanceTo(airCam.position)<q.radius+38&&m.geometry.index!==m.userData.fullIndex)return false
    }
   }
-  return !chaseCut.value&&flight.land.visible&&flight.beacons.length>0&&flight.beacons.every(r=>r.rig.root.visible)
-    &&chunks.every(m=>m.visible&&m.parent.visible&&(!m.userData.fullIndex||[m.userData.fullIndex,distantIndex,farIndex].includes(m.geometry.index)))
+  return !chaseCut.value&&flight.land.visible&&flight.beacons.length>0&&flight.beacons.every(r=>r.rig.owner===r&&(r.rig.root.visible||r.rig.root.position.distanceTo(airCam.position)>200))
+    &&flight.tiles.every(m=>[m.userData.fullIndex,distantIndex,farIndex].includes(m.geometry.index))
     &&streams.visible&&sections.every(o=>o.visible)
  };
  window.sceneSample=()=>[builtRegions,stems.length,forestGrid.size,bushGrid.size,chunks.length,chunks[0].uuid,chunks.at(-1).uuid,flight.land.uuid,flight.land.children.length];

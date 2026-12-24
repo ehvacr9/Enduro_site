@@ -358,7 +358,7 @@ function northClearing(x,z){
 function foliageFloor(i,j,north=false){
  // 林道之外仍可騎乘。為遠處林冠建樹幹，保留林下通行空間。
  {
-  let far=new Batch();
+  let far=new ForestBatch();
   for(let u=0;u<4;u++)for(let v=0;v<4;v++){
    let x=X0+(i+(u+range(.17,.83))/4)*32,z=Z0+(j+(v+range(.17,.83))/4)*32;
    if(x>-74&&x<-34&&z>1001&&z<1075){
@@ -499,7 +499,7 @@ function waterMat(){
 let shadowMoved=true;
 function followSun(eye=camera,yaw=sightYaw){
  let v=shadowLight.target.position,focus=eye.position.clone().add(V(sin(yaw)*8,-1.6,-cos(yaw)*8));
- if(v.distanceToSquared(focus)>6.25||camReset||!renderer.shadowMap.enabled){
+ if(v.distanceToSquared(focus)>6.25||(camReset&&eye===camera)||!renderer.shadowMap.enabled){
   shadowMoved=true;v.copy(focus);
   shadowLight.position.copy(v).add(V(15,24,11));
   shadowLight.target.updateMatrixWorld()
@@ -523,7 +523,7 @@ function vergeSize(x,z,size,spread,radius){
  return max(.06,min(size*scale,room/spread,(room-brushContact)/radius))
 }
 function forest(A,B){
- let forest=new Batch(),small=new Batch();
+ let forest=new ForestBatch(),small=new Batch();
  function tree(x,y,z,h,k,near){
   let t=pick([0x61584c,0x584938,0x454131,0x776352,0x615c51]),sx=range(-.18,.18)*h,sz=range(-.14,.14)*h;
   let a=[x,y-1.16,z],b=[x+sx*.52,y+h*.48,z+sz*.48],c=[x+sx,y+h*.87,z+sz];
@@ -539,6 +539,7 @@ function forest(A,B){
  function bamboo(x,y,z){
   for(let j=0;j<5;j++){
    let dx=range(-1,1),dz=range(-1,1),h=range(4.5,8.3),k=range(.043,.077),X=x+dx*.33,Z=z+dz*.33;
+   forest.crown([X+dx*1.18,y+h*.62,Z+dz*1.18],.95,h*.36,.95,0x698638);
    trunk([X,y-.52,Z],[X+dx*1.75,y+h,Z+dz*1.75],k,k*.6,1);
    forest.log([X,y-.52,Z],[X+dx*1.75,y+h,Z+dz*1.75],k,k*.6,pick([0x839637,0x63772e,0x64742d,0x455f25]));
    for(let n=1;n<8;n++){
