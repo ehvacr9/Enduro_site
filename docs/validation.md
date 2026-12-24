@@ -21,6 +21,22 @@
 - [Honda CRF300L 手冊](https://cdn.powersports.honda.com/documentum/MWOM/ml.remawmom.2021_crf300l_owner_s_manual__2_.pdf#page=50)、[BMW R 1250 GS 手冊](https://manuals.bmw-motorrad.com/manuals/BA-Extern/IN/BA-INTERNET-COM/PDF/R_0M01_RM_0620_R1250GS_01.pdf#page=142)與 [KTM 300 EXC HARDENDURO 開關圖](https://sparepartsfinder.ktm.com/ComponentGroupTemplate/PrintComponentGroupTemplate/68056?culture=en&modelidentifier=1003029342&tenantId=1#page=1)用來核對起動控制。遊戲沿用下表的各車熱車時間，電發車保留繼電器和齒輪帶轉。腳發車則保留踩踏、壓縮和回彈，可對照 [XR400R 冷車發動](https://www.youtube.com/watch?v=uWMmNhDrsZ4)及 [YZ125 實車影片](https://www.youtube.com/watch?v=p-PWegVXEFw)。冷車影片只供動作參考。
 - [CRF300L 車主描述的熄火尾音](https://www.reddit.com/r/CRF300L/comments/1gz1ooy)只作單一案例參考。機械回彈的成因及音量無法由該描述驗證。遊戲沿用原有 16 組引擎聲，調整停轉尾音長度、起動聲增益和動畫時點。音量及時長屬遊戲調音，未擷取影片聲音或新增實車錄音。
 
+### 0.0.57 哈特佛 VR150H 起停聲
+
+目前仍找不到能同時確認台灣 VR150H、原廠引擎與排氣管，並且從按下電發、接火、怠速連續錄到斷電停轉的清晰片段。以下只用影片判讀節奏與操作情境。遊戲沿用既有的聲音模型及開關、馬達音檔，未收錄影片音軌。
+
+| 來源 | 能辨認的內容 | 採用範圍 |
+| --- | --- | --- |
+| [Tako BlueRinged，第一次騎越野車 VR150，約 0:01–0:06](https://www.youtube.com/watch?v=Xi6My2mg2zc&t=1s) | 車旁低轉，開頭引擎已在運轉。將播放聲音按每毫秒計算均方根，逐秒比較 52–125 毫秒的自相關峰值，五段分別約 111、109、110、109、112 毫秒。 | 只把約 110 毫秒當作低轉節奏的參照。現場有風聲及其他聲音，無法由此確認車型後綴、原廠狀態或起動時間。 |
+| [AkimasaDO，龜山爬坡，約 0:03–0:12](https://www.youtube.com/watch?v=W5etpatMmqE&t=3s) | 引擎已有連續拍點，帶油後拍點變密，車輛往坡上駛離。 | 用於區分原地低轉及補油。車輛遠離造成的音量下降不當成熄火。 |
+| [邱子銓，三期 VR150 保養，約 0:45](https://www.youtube.com/watch?v=faqkSH53KK8&t=45s)及[過戶整備](https://www.youtube.com/watch?v=n0_iuP8KwYc) | 前者可見汽缸洩漏測試表及檢驗資料，後者有配樂及拆車照片。 | 僅供車系辨識。另排除[註明配樂的台北騎乘片](https://www.youtube.com/watch?v=xZgeg-tKTNU)、[改裝引擎試發](https://www.youtube.com/watch?v=LrfbU7Uli5Y)及[故障車維修中的異音](https://forum.jorsindo.com/thread-2558113-1-1.html)。 |
+
+**車型核對**　[台灣 2002 年 VR150H 試駕](https://forum.jorsindo.com/thread-2486685-1-1.html)列為四行程 OHV 單缸。哈特佛原廠 [E7 起動機構](https://www.hartfordbuy.com.tw/zh-TW/part/part-part-detail?pk=11ef-6349-a458-0242ac110003-85810a2a)列有馬達、減速齒輪及起動齒輪，[E12](https://www.hartfordbuy.com.tw/zh-TW/part/part-part-detail?pk=11ef-6349-a458-0242ac110003-858444c2)列出化油器，[C27](https://www.hartfordbuy.com.tw/zh-TW/part/part-part-detail?pk=11ef-6349-a458-0242ac110003-8596b77a)列出 CDI。零件表能核對機構，無法提供實際起停的音高和時長。
+
+- **發動**　使用電發，維持熱車帶轉 378 毫秒。接火前最後 42 毫秒逐漸收掉齒輪聲和洗車間的獨立馬達聲。收油時先用約 110 毫秒的間距銜接頭兩拍，再回到遊戲設定的 1,450 rpm，平均每拍約 83 毫秒。補油時依騎乘轉速縮短間距。
+- **熄火**　停車斷電與帶檔失速後都停止下一拍燃燒，讓排氣管內原有的餘音消退。機械聲依斷火時的轉速與曲軸位置調整，低轉拖停的回彈較輕。洗車間保留兩聲相隔 68 毫秒的設定。
+- **限制**　將運轉中的低轉節奏用於接火過渡屬於遊戲設計。帶轉、卸載、回彈與正常怠速仍是估值。這次只調整 VR150H 音效，騎乘物理及其他車款的起停設定維持原樣。
+
 ### 0.0.54 起動與停機複核
 
 判斷停機時先聽排氣是否消失，再看是否還有連續的環境音或操作聲。若錄影在引擎運轉中斷掉，就只採用先前的低轉節奏。以下時間是方便重聽的索引。遊戲中的毫秒數、增益與音高是模擬參數，錄音距離、風噪、改裝及拍攝環境都會影響結果。

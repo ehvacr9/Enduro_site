@@ -30,14 +30,14 @@ const garageCues=(()=>{
   }
  }
  // 只在事件當下播放已就緒的片段。延遲解碼或解除靜音均不重播。
- function play(name,speed,level,span){
+ function play(name,speed,level,span,fade){
   const clip=clips[name];
   if(!clip||muted||document.hidden||audio.state!=='running')return false;
   const src=audio.createBufferSource(),vol=audio.createGain(),t=audio.currentTime;
   src.buffer=clip;src.playbackRate.value=speed;
   const length=min(span,clip.duration/speed);
   vol.gain.setValueAtTime(level,t);
-  vol.gain.setValueAtTime(level,t+length-min(.042,.18*length));
+  vol.gain.setValueAtTime(level,t+length-min(length,fade||min(.042,.18*length)));
   vol.gain.linearRampToValueAtTime(0,t+length);
   src.connect(vol).connect(master);live.add(src);
   src.onended=()=>{live.delete(src);src.disconnect();vol.disconnect()};
@@ -50,9 +50,10 @@ const garageCues=(()=>{
   return play('switch',speed*(off?.94:1.06),level*(off?1:.78),.16)
  }
  function drive(){
-  const {meshHz,spinMs}=voiceFor(b).ignition;
+  const {meshHz,spinMs,releaseMs}=voiceFor(b).ignition;
   const [,,,speed,level]=mixByBike[b.code];
   // 電發齒輪在接火時收掉，腳發讓踏桿回彈的尾音延續到第一拍。
+  if(releaseMs)return play('starter',speed,level,spinMs*.001,releaseMs*.001);
   return play(meshHz?'starter':'kick',speed,level,spinMs*.001+(meshHz?.012:.15))
  }
  function shutter(open){

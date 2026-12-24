@@ -5,13 +5,20 @@ const {pathToFileURL}=require('node:url');
 const assert=require('node:assert/strict');
 
 function inspectPassage(){
- const events=[],play=AudioBufferSourceNode.prototype.start;
+ const events=[],play=AudioBufferSourceNode.prototype.start,stop=AudioBufferSourceNode.prototype.stop;
+ const starters=new WeakMap();
  AudioBufferSourceNode.prototype.start=function(...args){
   if(!this.loop&&this.buffer){
    const d=this.buffer.duration;
-   events.push([d<.25?'switch':d<.59?'kick':d<1?'starter':d<1.66?'up':'down',this.playbackRate.value])
+   events.push([d<.25?'switch':d<.59?'kick':d<1?'starter':d<1.66?'up':'down',this.playbackRate.value]);
+   if(events.at(-1)[0]==='starter')starters.set(this,{event:events.at(-1),at:args[0]})
   }
   return play.apply(this,args)
+ };
+ AudioBufferSourceNode.prototype.stop=function(...args){
+  const cue=starters.get(this);
+  if(cue&&args.length)cue.event[2]=Math.round(1000*(args[0]-cue.at));
+  return stop.apply(this,args)
  };
  const send=sendEngine;
  sendEngine=data=>{
@@ -106,6 +113,7 @@ function inspectPassage(){
    if(i!==8&&i!==11)expected.push('switch');
    expected.push(kick?'kick':'starter','fire');
    assert.deepEqual(events.map(([kind])=>kind),expected,'bike '+i);
+   if(i===10)assert.equal(events.at(-2)[2],378,'VR starter ends at first ignition');
    profiles.add(events.at(-2)[1])
   }
   assert.ok(profiles.size>=12);

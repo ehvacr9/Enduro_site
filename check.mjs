@@ -18,6 +18,37 @@ assert.equal(oilHistory(stored,1,0,true,.08),stored);
 let accumulated=0;
 for(let i=0;i<8*80;i++)accumulated=oilHistory(accumulated,1,0,false,1/80);
 assert.ok(Math.abs(stored-accumulated)<1e-10);
+// 以 AudioWorklet 的 128 點區塊量實際點火節拍。反覆更新輸入不應重新帶轉。
+function checkVRStart(b,rate){
+ const block=128,l=new Float32Array(block),r=new Float32Array(block);
+ const frame={s:motorConfig(b),rpm:b.idle,throttle:0,load:0,coast:0,helmet:false};
+ for(const mode of ['ride','wash','throttle']){
+  const motor=new PressureMotor(rate),hits=[];
+  const state=mode==='throttle'?{...frame,rpm:b.idle*3,throttle:1}:frame;
+  motor.setup({...frame,reset:true,stalled:true});
+  motor.setup({...state,garageStart:mode==='wash',layered:mode==='wash'});
+  for(let i=0;i<rate;i+=block){
+   if(i%(block*6)===0)motor.update(state);
+   const count=motor.fires;
+   motor.render(l,r);
+   if(motor.fires>count)hits.push(1000*i/rate)
+  }
+  assert.ok(Math.abs(hits[0]-378)<3,'VR first firing '+mode);
+  const interval=hits[1]-hits[0];
+  if(mode==='throttle')assert.ok(interval<50,'VR throttle overrides pickup');
+  else assert.ok(Math.abs(interval-110)<9,'VR pickup '+mode+' '+interval);
+  assert.ok(Math.abs(motor.rpm-state.rpm)<2,'VR running rpm');
+  // 在接近下次點火的時刻斷電。曲軸還能轉，燃燒次數不能增加。
+  const count=motor.fires;
+  motor.phase=.98;
+  motor.update({stalled:true,rpm:0,parked:mode==='wash'});
+  for(let i=0;i<rate*.4;i+=block)motor.render(l,r);
+  assert.equal(motor.fires,count,'VR firing after stop '+mode);
+  assert.equal(motor.popCount,0);
+  assert.ok(l.every(x=>x===0)&&r.every(x=>x===0),'VR tail ended')
+ }
+}
+
 for(const b of bikes){
  const d=buildDemo(b),n=sixSpeed.has(b.code)?6:5;
  assert.equal(b.count,n,b.code);
@@ -46,6 +77,7 @@ for(const b of bikes){
  const horn=hornProfile(b.code),hz=(b.idle/(two||b.code==='GS'?60:120)).toFixed(1);
  assert.ok(validation.includes('| '+name+' | '+b.idle+' | '+hz+' | ['+horn.hz+'](https://www.youtube.com/'+horn.link+')'),b.code+' sound table');
  for(const rate of [44100,48000]){
+  if(b.code==='VR')checkVRStart(b,rate);
   const m=new PressureMotor(rate),l=new Float32Array(rate/2),r=new Float32Array(l.length);
   m.setup({s:motorConfig(b),rpm:b.idle,throttle:0,load:0,coast:0,helmet:false,reset:true});
   m.render(l,r);

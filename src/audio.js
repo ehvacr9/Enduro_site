@@ -26,9 +26,10 @@ class PressureMotor{
   this.s=s;this.id=s.code;this.v=s.voice;this.two=this.v.kind==='two';this.dual=this.v.kind==='boxer';
   this.bandCount=this.v.shell?5:4;
   this.stalled=false;this.stopAge=0;this.startAge=-1;this.parked=false;this.garageStart=false;this.layered=false;
-  this.startSpec=this.v.ignition;
+  this.startSpec=this.v.ignition;this.stopLevel=1;
   this.kickStart=this.startSpec.meshHz===0;
   this.spinTime=this.startSpec.spinMs*.001;
+  this.firstCycle=this.startSpec.firstCycleMs*.001;
   this.startDecay=1000/this.startSpec.settleMs;
   this.parkRate=this.two?.86:this.dual?.67:.72;
   // 停車時引擎尾音放慢。換算成同一個時鐘，讓兩次機械聲相隔設定的毫秒數。
@@ -78,6 +79,8 @@ class PressureMotor{
  ignition(stalled){
   if(this.stalled===stalled)return;
   if(stalled){
+   // 斷火時依剩餘轉速與壓縮行程決定回彈輕重。帶檔已拖近停轉時較輕。
+   if(this.startSpec.cutSpark)this.stopLevel=Math.min(1,this.rpm/this.s.idle)*(.58+.28*this.phase);
    this.stalled=true;this.stopAge=0;this.startAge=-1;
    this.cut=this.clack=this.pending=this.armed=this.blip=0
   }else{
@@ -105,9 +108,11 @@ class PressureMotor{
   const compression=load*load*spec.drag;
   const pump=(this.wind-this.starterLow)*(.06+1.12*compression)+.035*this.starterLow
    +.13*compression*Math.sin(6.2831853*t*(this.v.bass+37));
-  const release=t-this.spinTime*(kick?.62:.89);
+  const release=spec.releaseMs?t-this.spinTime+spec.releaseMs*.001:t-this.spinTime*(kick?.62:.89);
+  // 獨立馬達片段與齒輪聲一起卸載，保留壓縮與脫開的短響。
+  const meshGain=spec.releaseMs&&release>0?Math.max(0,1-release*1000/spec.releaseMs):1;
   const ratchet=release>0?(.15*metal+.14*rasp+.17*Math.sin(6.2831853*(72+this.v.bass*.63)*release))*Math.exp(-release*(kick?51:92)):0;
-  const motor=turn*(pump+gear+rasp*(kick?.067:.076)+metal*(kick?.04:.122)*(1-load));
+  const motor=turn*(pump+gear*meshGain+rasp*(kick?.067:.076)+metal*(kick?.04:.122)*(1-load));
   return this.peakLimit((engage+ratchet*spec.releaseGain+motor)*Math.min(1,(1-x)*16)*(this.helmet?.81:1))
  }
  gearChange(up,seconds){
@@ -190,6 +195,12 @@ class PressureMotor{
     if(t<dt){this.rpm=s.idle*.64;this.catch=this.startSpec.catchGain;this.fade=1;this.jerk=.16;this.near=this.helmet}
     // 著火後短暫抬轉，收回該車的怠速。若已補油，直接跟隨油門。
     flare=s.idle*this.startSpec.flare*Math.exp(-t*this.startDecay)*(1-this.targetThr);
+    // 四行程單缸每兩轉一拍。只在低轉收油接火時拉開頭兩拍，補油仍跟隨騎乘轉速。
+    if(this.firstCycle&&t<this.firstCycle*1.65){
+     const u=Math.max(0,t/this.firstCycle-.65);
+     const blend=(1-u*u*(3-2*u))*(1-this.targetThr)*Math.min(1,Math.max(0,2-this.goal/s.idle));
+     flare+=(this.div/this.firstCycle-this.goal-flare)*blend
+    }
     if(t>.62)this.startAge=-1
    }
    const old=this.thr;
@@ -212,7 +223,10 @@ class PressureMotor{
    // 點火相位持續積分。水平對臥每轉交替，四行程單缸每兩轉一次。
    const prev=this.phase;
    this.phase+=this.rpm*this.fireSpeed;
-   if(this.phase>=1){
+   if(this.phase>=1&&this.stalled&&this.startSpec.cutSpark){
+    // 壓縮上止點停住，不跨回排氣行程，也不再觸發點火、噴氣或計數。
+    this.phase=1;this.rpm=0
+   }else if(this.phase>=1){
     if(this.stalled)this.rpm=0;
     this.phase-=1;this.fires++;this.bank=dual?-this.bank:1;
     this.jitter=this.unsteady*(1.29*this.noise()+this.drift)+this.noise()*(.002+.002*two);
@@ -315,9 +329,9 @@ class PressureMotor{
     mono*=Math.max(0,1-this.stopAge/(stop*1.97));
     // 有獨立回響的車款先收掉第一響的低頻，避免兩次聲音黏在一起。
     const decay=this.parked&&this.startSpec.parkGapMs>100?4.05:2.66;
-    if(t>0)mono+=Math.exp(-t*decay/stop)*(.205*Math.sin(6.2831853*v.bass*t)+.086*clatter+.105*turbulent);
+    if(t>0)mono+=this.stopLevel*Math.exp(-t*decay/stop)*(.205*Math.sin(6.2831853*v.bass*t)+.086*clatter+.105*turbulent);
     const bounce=t-(this.parked?this.parkGap:stop*this.startSpec.bounce);
-    if(bounce>0)mono+=this.startSpec.rebound*Math.exp(-bounce*74)*(.15*Math.sin(6.2831853*v.mid*bounce)+.105*clatter);
+    if(bounce>0)mono+=this.stopLevel*this.startSpec.rebound*Math.exp(-bounce*74)*(.15*Math.sin(6.2831853*v.mid*bounce)+.105*clatter);
     if(this.parked)mono*=1+.36*Math.min(1,this.stopAge/stop);
     mono*=Math.min(1,Math.max(0,((this.parked?this.parkEnd:.192)-this.stopAge)*90))
    }
