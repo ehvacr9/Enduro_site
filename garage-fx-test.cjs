@@ -39,6 +39,31 @@ function observeGarage(){
    layer:[0,1,2].map(c=>Array.from({length:4},(_,side)=>mask.slice(side*2880,(side+1)*2880).filter((v,i)=>i%4===c).reduce((a,b)=>a+b,0)/720)),
    step:$('washStep').innerText,pct:$('washProgress').value,gun:washBay.spray.gun,sound:washAudio.playing,fx:plume.cloud.geometry.drawRange.count}
  };
+ // 檢查實際繪製的飛沫。風槍只從車面帶出少量水珠，沒有水槍的扇形水柱。
+ window.checkDrying=()=>{
+  const rack=garage.getObjectByName('Rack tool 3'),gun=garage.getObjectByName('Air pistol');
+  const hose=garage.getObjectByName('Air hose'),g=plume.cloud.geometry;
+  const sides=new Set(),wet=()=>washBay.mask.image.data.filter((v,i)=>i%4===0).reduce((s,v)=>s+v,0);
+  let last=wet();
+  for(let i=0;i<12;i++){
+   const state=washFrame(i?22:0),spray=washBay.spray;
+   if(spray.gun!==3||rack.visible||!gun.visible)throw Error('air tool placement');
+   const water=wet();
+   if(water>last)throw Error('rewet during drying');
+   last=water;
+   if(spray.airTime<.1||spray.airTime>.9)continue;
+   sides.add(spray.angle);
+   if(!hose.visible||!hose.geometry.attributes.position.array.every(Number.isFinite))throw Error('air line');
+   if(state.fx<1||state.fx>38)throw Error('air burst size '+state.fx);
+   for(let j=0;j<state.fx;j++){
+    const p=g.attributes.position,kind=g.attributes.particle.getZ(j);
+    if(!(p.getY(j)>.01&&p.getX(j)>0&&Math.abs(p.getZ(j))<1.4&&Math.abs(kind-1.66)<.001))
+     throw Error('water stream or invalid drop')
+   }
+  }
+  return sides.size
+ };
+ window.rackRestored=()=>garage.getObjectByName('Rack tool 3').visible&&!garage.getObjectByName('Air hose').visible;
  window.wallTool=()=>{
   const p=V(-2.6,1.33,-1.48).project(studio);return [(1+p.x)*innerWidth/2,(1-p.y)*innerHeight/2]
  };
@@ -124,7 +149,9 @@ function observeGarage(){
    await page.click(i%2?'#washFlow button:enabled':'#washConfirm');
    const flow=await frame(15);assert.equal(flow.gun,heavy[i]);assert.ok(flow.fx>0);
    assert.ok(await page.isDisabled('#washConfirm'));
+   if(i===3)assert.equal(await page.evaluate(()=>checkDrying()),4);
    const s=await frame(320);
+   if(i===3)assert.ok(await page.evaluate(()=>rackRestored()));
    frozen(s);assert.equal(s.step,next[i]);assert.equal(s.sound,false);
    assert.ok(s.layer[0].every(w=>w===(i===3?0:255)));
    assert.ok(s.layer[1].every(w=>w===(i===1?255:0)));
@@ -166,6 +193,6 @@ function observeGarage(){
   await page.click('#cockpit');await page.click('#wash');await frame();await page.keyboard.press('Escape');await frame();
   assert.equal((await page.evaluate(()=>garageState()))[0],-1);
   assert.deepEqual(errors,[]);
-  console.log('Passed exhaust, fixed bike, camera orbit, wall rack, automatic coverage, resume and 64 care targets')
+  console.log('Passed exhaust, fixed bike, camera orbit, wall rack, air pistol, droplet motion, automatic coverage, resume and 64 care targets')
  }finally{await browser.close()}
 })().catch(e=>{console.error(e);process.exitCode=1});

@@ -2,6 +2,14 @@
 
 吹乾後，點車上的「＋」或流程圖下方的零件名稱。鏡頭會移到作業側，動畫結束後出現「✓」。每車都有兩個潤滑點與兩個防鏽檢查點。所有位置都跟著車上零件投影，取消先前通用的三角台與腳踏座螺栓。
 
+## 風槍吹水
+
+[寶傑的自助洗車場示範，6:12 起](https://www.youtube.com/watch?v=d1M-wOMBuNc&t=372s)可見細長噴嘴、握把下方的氣管，以及沿接縫移動的手勢。[K-WAX 約 0:29](https://www.youtube.com/watch?v=zGJvA4l_glQ&t=29s)可對照噴嘴掃過積水的近景。這兩段以汽車為例，用來比對工具和動作。
+
+機車上的水珠反應另參考 [K-WAX 機車前殼吹水](https://www.youtube.com/watch?v=U9c3fLQLyxA&t=3s)與 [HANSEN 重機油箱下緣及散熱鰭片](https://www.youtube.com/watch?v=ooTqMbesxMM&t=26s)。這兩段使用手持吹水機，僅比對積水位置和水滴散落，未套用其風量或槍型。[台灣自助洗機車流程](https://www.fubon.com/insurance/blog/information/motorcycle-wash.html)也提到以吸水布處理大面積水分，風槍處理縫隙。
+
+遊戲將乾燥簡化為一個自動步驟。槍口依車款的座高、軸距與輪徑移動。水滴從車體表面脫離後沿原方向飛散並下落，轉面時收槍。畫面上的吹拂時間與距離為動畫設定。
+
 ## 潤滑和防鏽怎麼區分
 
 - **傳動鏈**　參考 [RK 鏈條保養](https://global.rk-japan.co.jp/maintenance/)和[外鏈片防鏽說明](https://www.harley-davidson.com/us/en/content/expert-advice/motorcycle-chain-sprocket-maintenance-tips.html)，把下鏈段的滾子與內外鏈片之間的潤滑、後齒盤下弧的外鏈片薄擦分成兩個動作。兩點代表整圈鏈條。[實拍約 9 分 59 秒](https://www.youtube.com/watch?v=K0Qp3WolBEM&t=599s)可對照齒盤、鏈節與搖臂。BMW R 1250 GS 採軸傳，沒有鏈條任務。

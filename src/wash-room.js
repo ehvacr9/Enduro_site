@@ -178,16 +178,23 @@ function makeWashRoom(){
    box(rack,0x192e35,0,-.08,0,.17,.96,.54);
    box(rack,c,.091,.35,0,.016,.054,.51);
    label(rack,names[j],'#effffd',.095,.21,0,.44,.12,1,0,'#193237','bold 85px Arial');
-   for(let k=0;k<2;k++)ring(rack,0x1a2328,.098+.036*k,-.62,0,.234,.024);
-   rod(rack,steel,[.13,.04,.19],[.13,-.08,-.065],.018);
-   rod(rack,c,[.13,.04,.19],[.13,.065,.234],j===2?.04:.024);
-   box(rack,c,.13,-.085,-.074,.083,.097,.19,.34);
-   rod(rack,0x161e23,[.13,-.1,-.12],[.13,-.31,-.09],.034);
-   if(j===1)rod(rack,0xefffea,[.13,-.04,.1],[.13,-.25,.1],.049,.075);
-   bake(rack);
+   const tool=group(rack);tool.name='Rack tool '+j;
+   for(let k=0;k<2;k++)ring(tool,j===3?0xd64426:0x1a2328,.098+.036*k,-.62,0,.234,.024);
+   if(j===3){
+    const gun=airPistol(tool);
+    gun.position.set(.13,.03,-.16);gun.rotation.x=.32;
+    pipe(tool,0xd64426,[[.13,-.22,.084],[.13,-.34,.13],[.13,-.42,.12]],.01)
+   }else{
+    rod(tool,steel,[.13,.04,.19],[.13,-.08,-.065],.018);
+    rod(tool,c,[.13,.04,.19],[.13,.065,.234],j===2?.04:.024);
+    box(tool,c,.13,-.085,-.074,.083,.097,.19,.34);
+    rod(tool,0x161e23,[.13,-.1,-.12],[.13,-.31,-.09],.034);
+    if(j===1)rod(tool,0xefffea,[.13,-.04,.1],[.13,-.25,.1],.049,.075);
+   }
+   bake(tool);bake(rack);
    const edge=box(rack,new T.MeshBasicMaterial({color:0xff862d}),.11,-.5,0,.028,.05,.5);
    const hit=box(rack,new T.MeshBasicMaterial({visible:false}),.15,-.13,0,.18,1.08,.56);
-   racks.push({edge,hit})
+   racks.push({edge,hit,tool})
   }
   if(i===2){
    label(wall,'GH   /   01','#d3e3da',-2.87,1.75,-1.62,1.08,.35);
@@ -196,9 +203,9 @@ function makeWashRoom(){
   bake(wall)
  }
  return {bay,weather(w){for(const door of doors)door.weather(w)},
-  setDoors(entry,exit,dt=0){doors[0].move(entry,dt);doors[1].move(exit,dt)},display(camera,active){
+  setDoors(entry,exit,dt=0){doors[0].move(entry,dt);doors[1].move(exit,dt)},display(camera,active,inUse){
   walls.forEach(w=>{w.visible=camera.position.x*cos(w.rotation.y)-camera.position.z*sin(w.rotation.y)>-2.25});
-  racks.forEach(({edge},i)=>edge.visible=i===active)
+  racks.forEach(({edge,tool},i)=>{edge.visible=i===active;tool.visible=i!==inUse})
  },hit(camera,x,y,id){
   if(!walls[0].visible||!racks[id])return false;
   ray.setFromCamera({x:2*x/innerWidth-1,y:1-2*y/innerHeight},camera);

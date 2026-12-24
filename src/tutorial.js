@@ -77,10 +77,11 @@ function lessonStep(cp,dist){
   '<p>已繞行頂湖路並返回停車場。現在可以回到車庫，挑選林道路線。</p>','回到車庫',garageMode);
  $('close').onclick=garageMode
 }
-// 以最近的柏油路中心線限制橫向活動，入口只開放到停車格前。
+// 教學外環允許車身中心稍微越過路肩，保留停車場入口往林道的封線。
+const lessonShoulder=.55;
 function lessonFence(ex){
  const q=nearest(p.x,p.z);
- const over=q.dist-width(q.s)-.15;
+ const over=q.dist-width(q.s)-lessonShoulder;
  // 76 巷的彎道也延伸到 z = -6，只在停車場入口封住往林道的出口。
  const mouth=p.z>-6&&abs(p.x-3)<12;
  if(!mouth&&over<=0)return;

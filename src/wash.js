@@ -12,8 +12,15 @@ const washAudio=(()=>{
   const {source,gain,started}=voice,t=max(audio.currentTime,started+.065);voice=null;
   gain.gain.setTargetAtTime(0,t,.032);source.stop(t+.18)
  }
- async function play(i){
-  if(muted||document.hidden||request===i)return;
+ async function play(i,pressure=1){
+  if(muted||document.hidden)return;
+  if(request===i){
+   if(i===3&&voice&&abs(voice.pressure-pressure)>.035){
+    voice.pressure=pressure;
+    voice.gain.gain.setTargetAtTime(2.5*pressure,audio.currentTime,.038)
+   }
+   return
+  }
   stop();prepare();if(!buffers)return;
   request=i;
   const clip=await buffers[[0,1,0,2,3,4][i]];
@@ -22,9 +29,9 @@ const washAudio=(()=>{
   source.buffer=clip;source.loop=true;
   if(i===2)source.playbackRate.value=.81;
   gain.gain.value=0;source.connect(gain).connect(master);
-  gain.gain.setTargetAtTime([1.65,1.9,1.04,2.5,6,2.1][i],audio.currentTime,.015);
+  gain.gain.setTargetAtTime([1.65,1.9,1.04,2.5*pressure,6,2.1][i],audio.currentTime,.015);
   source.onended=()=>{source.disconnect();gain.disconnect()};
-  voice={source,gain,started:audio.currentTime};source.start()
+  voice={source,gain,pressure,started:audio.currentTime};source.start()
  }
  return {prepare,play,stop,get playing(){return !!voice}}
 })();
@@ -39,7 +46,7 @@ const washBay=(()=>{
   ['高壓水槍','沖淨泡沫','用寬扇形水流沖掉泡沫與殘泥',3.55],
   ['泡沫槍','覆蓋泡沫','以泡沫軟化附著的泥污',3.1],
   ['低壓水槍','預沖鬆泥','先潤濕車身，帶走鬆散的泥沙',3.25],
-  ['高壓風槍','吹乾水珠','吹掉接縫及車身上的水珠',2.85],
+  ['高壓風槍','吹乾水珠','沿燈殼、座墊與輪圈斜吹接縫積水',3.65],
   ['上油潤滑','上油潤滑'],['防鏽保養','防鏽保養']
  ];
  const faces=['washRight','washRear','washLeft','washFront'],quarter=PI/2;
@@ -49,7 +56,7 @@ const washBay=(()=>{
  mask.magFilter=mask.minFilter=T.LinearFilter;mask.needsUpdate=true;
  const spray={force:0,pressed:false,hit:-1,gun:0,angle:0,z:0,y:0,tipZ:0,tipY:0};
  const jobs=[],icons=$('washIcons').content.querySelectorAll('svg');
- let room,job,original,entry=0,exit,turn,drag,manual=false,run=null,targets,points=[],az=0;
+ let airFaces,room,job,original,entry=0,exit,turn,drag,manual=false,run=null,targets,points=[],az=0;
  const entryTime=3.22,entranceAt=t=>1-smooth(.46,.84,t);
  let motorOff=false,returnAt=0,lift=0;
  const active=()=>job.order[job.index]??-1;
@@ -220,6 +227,7 @@ const washBay=(()=>{
   if(moving()||run||id<0||id>=4)return;
   washAudio.prepare();
   if(!job.t)job.first=sideNow();
+  if(id===3)airFaces=faces.map((_,side)=>dryFace(models[selected],side,W,H));
   manual=reduced.matches;turn=null;
   run={care:false,offset:delta(az-walkAngle(job.t/secondsFor(id))),time:0};
   refresh()
@@ -253,12 +261,13 @@ const washBay=(()=>{
   return id===0?mix(pre,1,u):1
  }
  function coatFace(id,side,t){
-  const a=sweeps[side],start=side*size;
+  const air=id===3?airFaces[side]:null,a=air?air.sweep:sweeps[side],start=side*size;
   for(let i=0;i<a.length;i++){
    const k=start+i*4,u=smooth(a[i]-.055,a[i]+.055,t);
    shown[k]=round(255*(id===3?1-u:id===2?u:1));
    shown[k+1]=round(255*(id===1?u:id===0?1-u:0));
-   shown[k+2]=round(255*rinsed(id,u))
+   shown[k+2]=round(255*rinsed(id,u));
+   shown[k+3]=air?air.direction[i]:0
   }
   mask.needsUpdate=true
  }
@@ -266,7 +275,7 @@ const washBay=(()=>{
   spray.gun=id;spray.force=force;spray.pressed=force>.02;
   // 乾擦不播噴罐聲。防護劑只在開始時短暫施於布面。
   const audible=id!==5||(spray.method!=='dry'&&run.time<.35);
-  if(spray.pressed&&audible)washAudio.play(id);else washAudio.stop()
+  if(spray.pressed&&audible)washAudio.play(id,force);else washAudio.stop()
  }
  function automate(h){
   const id=active(),seconds=secondsFor(id),before=job.t;
@@ -277,14 +286,21 @@ const washBay=(()=>{
   const angle=quarter*(job.first+seq+arc);
   if(!manual)az=walkAngle(job.t/seconds)+run.offset*(1-smooth(0,1.15,run.time));
   coatFace(id,side,t);
-  // 每面從上往下來回三趟。到轉角收槍，讓水柱不會穿過整台車。
-  const end=!!(side%2),row=min(2,floor(3*t)),z=(2*(3*t-row)-1)*(row===1?-1:1)*(end?.36:1.08);
-  const height=end?.94:.97+.16*smooth(.25,.67,-z);
-  const y=mix(height,.29,.5*(smooth(.26,.4,t)+smooth(.59,.73,t)));
-  Object.assign(spray,{angle,end,y,z,tipZ:z,tipY:y,hit:-1,mud:job.remaining});
+  if(id===3){
+   const face=airFaces[side];
+   airTarget(face.path,t,spray);
+   Object.assign(spray,{angle:quarter*side,hit:-1,drops:face.drops,airTime:(u-.076)/.848,airSeconds:seconds*.848})
+  }else{
+   // 每面從上往下來回三趟。到轉角收槍，讓水柱不會穿過整台車。
+   const end=!!(side%2),row=min(2,floor(3*t)),z=(2*(3*t-row)-1)*(row===1?-1:1)*(end?.36:1.08);
+   const height=end?.94:.97+.16*smooth(.25,.67,-z);
+   const y=mix(height,.29,.5*(smooth(.26,.4,t)+smooth(.59,.73,t)));
+   Object.assign(spray,{angle,end,y,z,tipZ:z,tipY:y,hit:-1,mud:job.remaining});
+  }
   const fraction=job.t/(4*seconds);
   job.remaining=job.initial*(1-rinsed(id,fraction));
-  flow(id,smooth(0,.085,u)*(1-smooth(.91,1,u))*smooth(0,.18,run.time));
+  const pressure=id===3?.77+.23*abs(spray.slant):1;
+  flow(id,pressure*smooth(0,.085,u)*(1-smooth(.91,1,u))*smooth(0,.18,run.time));
   readout();
   if(fraction>=1)finishStep()
  }
@@ -393,7 +409,7 @@ const washBay=(()=>{
   return changed
  }
  function frame(camera){
-  room.display(camera,!moving()&&!run?active():-1);
+  room.display(camera,!moving()&&!run?active():-1,run?active():-1);
   const side=sideNow();
   faces.forEach((id,i)=>{
    const value=String(side===i);

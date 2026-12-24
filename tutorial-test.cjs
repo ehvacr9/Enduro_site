@@ -45,10 +45,26 @@ const fs=require('node:fs'),{chromium}=require('playwright'),assert=require('nod
     resetState(tracks[33].pins[21]);
     p.x=254;p.z=-5;confineRide(step);
     if(abs(p.z+5)>.001)throw Error('76 巷內側受到停車場邊界干擾');
-    const q=at(span(33,.11));resetState(q.s);
-    [p.x,p.z]=offset(q,7);p.vx=6;p.v=6;
-    confineRide(step);showBoundary();
-    return [nearest(p.x,p.z).dist-width(q.s),boundaryPanels[0].visible]
+    p.x=3;p.z=-5;confineRide(step);
+    if(abs(p.z+6)>.001)throw Error('停車場入口封線');
+    const u=tracks[33].pins,checks=[];
+    // 沿牆窄路、頂湖路、76 巷，兩邊都能稍微吃到路肩，繼續越界則有波紋。
+    for(const s of [span(33,.11),(u[13]+u[17])/2,(u[18]+u[19])/2]){
+     const q=at(s);
+     for(const sign of [-1,1]){
+      resetState(q.s);
+      [p.x,p.z]=offset(q,sign*(width(s)+.45));
+      const x=p.x,z=p.z;
+      confineRide(step);showBoundary();
+      if(hypot(p.x-x,p.z-z)>.001||boundaryPanels[0].visible)throw Error('路肩提前碰撞 '+s);
+      [p.x,p.z]=offset(q,sign*(width(s)+.85));
+      p.vx=-sign*6*q.fz;p.vz=sign*6*q.fx;p.v=6;
+      confineRide(step);showBoundary();
+      const edge=nearest(p.x,p.z);
+      checks.push([edge.dist-width(edge.s),boundaryPanels[0].visible])
+     }
+    }
+    return checks
    };
    // 從起點開始逐步送出油門、離合器、煞車、左右轉向，全程沿用實際碰撞與車輛物理。
    window.practiceLap=()=>{
@@ -128,8 +144,9 @@ const fs=require('node:fs'),{chromium}=require('playwright'),assert=require('nod
   await k.down('ArrowUp');await k.up('Space');
   await page.waitForFunction(()=>document.querySelector('#km').textContent>0);
   await k.up('ArrowUp');await k.press('m');await page.waitForSelector('#atlas');await k.press('Escape');
-  const [delta,hit]=await page.evaluate(()=>checkFence());
-  assert.ok(hit&&delta<.16);
+  const contacts=await page.evaluate(()=>checkFence());
+  assert.equal(contacts.length,6);
+  for(const [delta,hit] of contacts)assert.ok(hit&&Math.abs(delta-.55)<.01,'outer loop contact '+delta);
   const result=await page.evaluate(()=>practiceLap());
   console.log(result);
   assert.ok(result.thirdHint&&result.third&&result.downshift);

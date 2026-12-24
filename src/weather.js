@@ -342,7 +342,8 @@ function paintMud(m,i){
        diffuseColor.rgb=mix(diffuseColor.rgb,cleanPaint,rinse);
        diffuseColor.rgb*=1.-.19*wet;
        // 潮濕處的細珠被風推開後消失。泡沫的紋理留在車上，只有排水紋往下移。
-       vec2 bead=fract(uv*vec2(49.,37.)+vec2((1.-wet)*2.5,grain+washTime*.16*rivulet))-.5;
+       vec2 drift=(1.-wet)*vec2(2.5*(1.-2.*pass.a),1.6);
+       vec2 bead=fract(uv*vec2(49.,37.)+drift+vec2(0.,grain+washTime*.16*rivulet))-.5;
        float drop=(1.-smoothstep(.05,.22,length(bead)))*smoothstep(.45,.75,grain);
        diffuseColor.rgb+=wet*(.15*rivulet+.47*drop)*vec3(.67,.87,1.);
        vec3 suds=vec3(.88,.94,.98)*(.73+.24*bubble+.17*grain-.11*rivulet);
