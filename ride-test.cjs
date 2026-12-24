@@ -62,6 +62,32 @@ function observe(){
  };
  window.beaconCheck=()=>flight.beacons===trailTraffic.riders&&flight.beacons.length===46;
  window.restSites=()=>trailTraffic.riders.filter(r=>r.rest).map(r=>r.site);
+ // 與合併前各零件的位置、索引和可見狀態比對，包含坐下喝水時的手腕和軟管。
+ function checkPose(rig){
+  const {root}=rig,body=root.children.find(o=>o.geometry?.attributes.riderPart);
+  const shader={uniforms:{},vertexShader:'#include <begin_vertex>'};
+  body.material.onBeforeCompile(shader);
+  root.updateMatrixWorld(true);body.onBeforeRender();
+  const pose=shader.uniforms.riderPose.value,g=body.geometry;
+  let base=0,index=0;
+  for(const [i,o] of root.originalParts.entries()){
+   const {position}=o.mesh.geometry.attributes,a=o.mesh.geometry.index;
+   const matrix=new T.Matrix4().fromArray(pose,i*16);
+   let visible=true;
+   for(let node=o.parent;node!==root;node=node.parent)visible&&=node.visible;
+   if(visible){
+    const worldPose=root.matrixWorld.clone().multiply(matrix);
+    if(worldPose.elements.some((v,j)=>!(abs(v-o.parent.matrixWorld.elements[j])<.0001)))throw Error('Incorrect joint '+i)
+   }else if(matrix.elements.some(Boolean))throw Error('Hidden joint '+i);
+   for(let j=0;j<position.count;j++){
+    if(g.attributes.riderPart.getX(base+j)!==i||
+       !V().fromBufferAttribute(position,j).equals(V().fromBufferAttribute(g.attributes.position,base+j)))throw Error('Lost rider vertex')
+   }
+   for(let j=0;j<(a?.count??position.count);j++)if(g.index.getX(index++)!==base+(a?a.getX(j):j))throw Error('Lost rider face');
+   base+=position.count
+  }
+  if(base!==g.attributes.position.count||index!==g.index.count)throw Error('Unexpected geometry')
+ }
  window.restMotion=()=>{
   const rig=trailTraffic.pool[0],owner=rig.owner;
   const result=trailTraffic.riders.filter(r=>r.rest).every(r=>{
@@ -72,7 +98,7 @@ function observe(){
    const grip=palmAtBar.getWorldPosition(V());
    rig.pose({...seated,offBike:.21},1);
    if(!rig.stand.visible||grip.distanceTo(palmAtBar.getWorldPosition(V()))>.005)return false;
-   rig.pose({...seated,drink:1},1);
+   rig.pose({...seated,drink:1},1);checkPose(rig);
    const handAtMouth=rig.limbs[1].hand.getWorldPosition(V());
    if(!rig.hose.visible||handAtMouth.distanceTo(rig.head.getWorldPosition(V()))>.23)return false;
    rig.pose({...seated,offBike:.51},1);
@@ -88,7 +114,7 @@ function observe(){
    return steady&&tilt>.2&&tilt<1.2&&hand.position.distanceTo(palm)>.17&&rig.stand.visible&&
     abs(hip.y-r.seatHeight-.093*r.person[3])<.002
   });
-  rig.pose(trailTraffic.riders[0],1);
+  rig.pose(trailTraffic.riders[0],1);checkPose(rig);
   const reset=!rig.stand.visible&&rig.head.quaternion.w===1;
   if(owner)rig.pose(owner,1);
   return result&&reset
@@ -251,6 +277,8 @@ function observe(){
    await r.fulfill({status:response.status,headers:{'access-control-allow-origin':'*'},contentType:'application/json',body:await response.text()})
   });
   const code=readFileSync('dist/game.js','utf8').replace("location.origin==='https://ehvacr9.github.io'","true")
+   .replace('const joints=parts.map(o=>{',
+    'if(!trailTraffic.pool.length)root.originalParts=parts.map(mesh=>({mesh,parent:mesh.parent}));const joints=parts.map(o=>{')
    .replace('thumbnails();choose(0);',
    'thumbnails();choose(0);'+mixTest+'('+observe.toString()+')();');
   await page.route(/\/game\.js(?:\?.*)?$/,r=>r.fulfill({contentType:'text/javascript',body:code}));

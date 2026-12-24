@@ -192,7 +192,7 @@ async function prepareFlight(){
  await paintLoading(87,'建立外圍山景');
  makeHills();
  flight.tiles=chunks.filter(m=>m.userData.fullIndex);
- prepareAirDetails();prepareAirBlocks();
+ prepareAirDetails();prepareAirBlocks();packFoliage();
  await paintLoading(88,'預載完整林道與車隊');
  // 在載入畫面下先畫一張涵蓋全圖的小圖，連同區塊頂點、貼圖及車模一起送至 GPU。
  const viewport=renderer.getViewport(new T.Vector4()),shadow=renderer.shadowMap;
@@ -221,7 +221,7 @@ async function prepareFlight(){
   try{
    if(woods){
     woods.visible=true;
-    worldSun.target.position.copy(woods.geometry.boundingSphere.center);
+    worldSun.target.position.copy(tileBounds(woods.geometry).center);
     worldSun.position.copy(worldSun.target.position).add(V(15,24,11))
    }
    renderer.render(world,warm)

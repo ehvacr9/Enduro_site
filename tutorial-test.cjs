@@ -131,6 +131,18 @@ const fs=require('node:fs'),{chromium}=require('playwright'),assert=require('nod
   await page.click('#trackLayout');
   assert.equal(await page.getAttribute('#routes button:first-child.lesson','aria-pressed'),'true');
   assert.match(await page.innerText('#routeNote'),/76 巷/);
+  async function retainedLesson(){
+   assert.deepEqual(await page.evaluate(()=>practiceState().slice(0,3)),['garage',0,true]);
+   assert.equal(await page.innerText('#routeLabel'),'新手教學');
+   assert.equal(await layout(),loop);
+   assert.ok(await page.evaluate(()=>garageBikeReady()))
+  }
+  await page.click('#lockRoute');await page.click('#start');
+  await page.waitForSelector('#hud');await page.waitForSelector('#countdown',{state:'hidden'});
+  await page.click('#home');await page.waitForSelector('#menu');
+  await retainedLesson();
+  await page.click('#routeSelect');
+  assert.equal(await page.getAttribute('#routes button:first-child.lesson','aria-pressed'),'true');
   await page.click('#lockRoute');await page.click('#start');
   assert.ok(await page.isHidden('#modal'));
   await page.waitForSelector('#countdown');await k.down('Space');
@@ -200,10 +212,9 @@ const fs=require('node:fs'),{chromium}=require('playwright'),assert=require('nod
   assert.match(await page.textContent('#lessonText'),/已完成/);
   assert.equal(await page.innerText('#accept'),'回到車庫');
   await page.click('#accept');await page.waitForSelector('#menu');
-  assert.equal((await page.evaluate(()=>practiceState()))[2],false);
-  assert.ok(await page.evaluate(()=>garageBikeReady()));
-  const layouts=new Set([loop,await layout()]);
-  for(const id of [1,2,3,4]){
+  await retainedLesson();
+  const layouts=new Set([loop]);
+  for(const id of [0,1,2,3,4]){
    await page.click('#routeSelect');await page.click('[data-route="'+id+'"]');await page.click('#lockRoute');
    const path=await layout();
    assert.ok(path.startsWith('M')&&!/NaN|Infinity/.test(path));layouts.add(path)

@@ -179,7 +179,7 @@ function setGlass(d,live){
 function reflectBars(now){
  const d=model.instruments;
  if(!helmetActive()||!d.mirrors.length||p.walk.look>.34){mirrorStamp=-100;return}
- const interval=!started?240:rideScale<.75?150:115;
+ const interval=!started?240:secondaryPeriod(rideScale<.75?150:115,6,230);
  // 倒影和後視鏡分幀重繪。低幀率時最多延後一個更新週期。
  if(mode==='ride'&&mirrorOwner===d&&now-mirrorStamp<interval*(waterStamp===now?2:1))return;
  if(!rearBuffer){

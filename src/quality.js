@@ -1,6 +1,10 @@
 // 單一設定。只調整 3D 繪圖範圍，保留 HUD 解析度與固定步長的物理計算。
 const quality={scale:.85,minScale:.61,brush:32,details:30,terrain:28};
-let rideScale=quality.scale;
+let rideScale=quality.scale,rideFrameMs=1000/60;
+// 低幀率時若只看毫秒，每幀都可能重畫第二個視角。以近期的幀間隔錯開工作。
+function secondaryPeriod(base,frames,limit){
+ return mode==='ride'?clamp(frames*rideFrameMs,base,limit):base
+}
 // Changing the drawing buffer while riding reallocates GPU attachments.
 // Instead, draw into the lower-left viewport and let the compositor scale it.
 function setRideViewport(riding,scale=rideScale){
@@ -21,12 +25,13 @@ function tuneFrameRate(fps){
  setRideViewport(true)
 }
 function updateFPS(time){
- if(mode!=='ride'||document.hidden){fpsStart=fpsFrames=slowWindows=fastWindows=0;return}
+ if(mode!=='ride'||document.hidden){rideFrameMs=1000/60;fpsStart=fpsFrames=slowWindows=fastWindows=0;return}
  if(!fpsStart){fpsStart=time;$('fps').textContent='— FPS';return}
  fpsFrames++;
  const duration=time-fpsStart;
  if(duration<500)return;
  const fps=1000*fpsFrames/duration;
+ if(duration<1000)rideFrameMs=mix(rideFrameMs,duration/fpsFrames,.55);
  $('fps').textContent=round(fps)+' FPS';
  if(duration<1000)tuneFrameRate(fps)
  fpsStart=time;fpsFrames=0

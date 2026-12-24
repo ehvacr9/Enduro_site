@@ -309,7 +309,7 @@ function miniRoads(g,f,branch){
  // 以對角線留出旋轉餘量。岔路或地圖比例改變時不沿用舊圖。
  const margin=(diameter-hypot(f.w,f.h)-4)/(2*s);
  if(m.route!==plan||m.branch!==branch?.id||m.scale!==s||abs(x-m.x)>margin||abs(z-m.z)>margin){
-  const context=image.getContext('2d');
+  const context=image.getContext('2d',{willReadFrequently:true});
   context.clearRect(0,0,image.width,image.height);
   context.save();context.scale(image.width/diameter,image.height/diameter);
   const base=mapFrame(diameter,diameter,x,z,s,0);
@@ -349,7 +349,17 @@ function drawRoads(g,f,mini=false){
  }
  g.restore()
 }
-const miniState={last:-Infinity};
+const miniState={last:-Infinity,labels:new Map()};
+// 比例尺只有兩種。先在獨立畫布排字，避免每次更新都查詢 HUD 的字體及版面。
+function scaleLabel(scale){
+ const {labels}=miniState;
+ if(!labels.has(scale)){
+  const label=canvas(88,34),pen=label.getContext('2d');
+  pen.font='bold 23px Arial';pen.fillStyle='#f8fffc';
+  pen.fillText(scale+' m',0,25);labels.set(scale,label)
+ }
+ return labels.get(scale)
+}
 function updateMini(time,force=false){
  const m=miniState;
  if(!force&&time-m.last<1000/30-.5)return;
@@ -363,7 +373,8 @@ function updateMini(time,force=false){
     hypot(old.x-f.x,old.z-f.z)*s<.45)return;
  m.frame=f;
  m.last=time;m.version=trip.version;m.heading=p.heading;m.check=check;m.up=headUp;m.yaw=mapYaw();m.lead=mapLead();m.blend=mapMotion.hold?.k;
- const g=c.getContext('2d');
+ // 小地圖與底圖共用 CPU 畫布，避免繪製途中與 WebGL 來回等候。
+ const g=c.getContext('2d',{willReadFrequently:true});
  northDial('mini',f.yaw);
  g.clearRect(0,0,w,h);drawRoads(g,f,true);
  if(!plan.free)plan.targets.forEach((v,i)=>{
@@ -373,7 +384,7 @@ function updateMini(time,force=false){
  });
  let scale=s>2.45?20:50;
  g.save();g.fillStyle='#0d2224c9';g.beginPath();g.roundRect(6,h-61,scale*s+24,57,8);g.fill();
- g.textAlign='left';g.font='bold 23px Arial';g.fillStyle='#f8fffc';g.fillText(scale+' m',18,h-29);
+ g.drawImage(scaleLabel(scale),18,h-54);g.fillStyle='#f8fffc';
  g.fillRect(18,h-19,scale*s,4);
  // 箭頭在車頭朝上時保持直立，淡色光束仍提示真實前輪方向。
  g.translate(...f.xy(p));const bearingOnMap=playerBearing(f);g.rotate(bearingOnMap);

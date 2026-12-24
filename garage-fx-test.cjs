@@ -39,6 +39,30 @@ function observeGarage(){
    layer:[0,1,2].map(c=>Array.from({length:4},(_,side)=>mask.slice(side*2880,(side+1)*2880).filter((v,i)=>i%4===c).reduce((a,b)=>a+b,0)/720)),
    step:$('washStep').innerText,pct:$('washProgress').value,gun:washBay.spray.gun,sound:washAudio.playing,fx:plume.cloud.geometry.drawRange.count}
  };
+ // 短、長兩種預沖都只能在目前落點附近濺水。檢查四個面和收槍後的殘留。
+ window.localRinse=()=>{
+  let s,seen=0;
+  const jet=rinseJet(new T.Group(),new T.Group(),()=>{},(x,y,z,size,alpha,kind)=>{
+   if(kind===1.84)return; // 水柱本身
+   if(!(alpha>=0&&alpha<=1&&hypot(x-s.depth,y-s.y,z-s.z)<=.181))throw Error('Distant shower');
+   seen++
+  });
+  for(const m of models)for(let side=0;side<4;side++){
+   const {path,drops}=rinseFace(m,side,36,20);
+   for(const sec of [2.15,3.25]){
+    const before=seen;
+    for(let i=0;i<=40;i++){
+     s={passTime:i/40,passSeconds:sec*.848,drops,mud:.4,force:1};
+     washTarget(path,s.passTime,s);jet.draw(s,1)
+    }
+    if(seen===before)return false;
+    const tail=seen;s.passTime+=.17/s.passSeconds;jet.draw(s,1);
+    if(seen!==tail)return false
+   }
+  }
+  jet.stream.geometry.dispose();jet.stream.material.dispose();
+  return true
+ };
  window.checkRinse=()=>{
   const stream=garage.getObjectByName('Rinse stream'),s=washBay.spray;
   if(!stream.visible||s.gun!==2||garage.getObjectByName('Rack tool 2').visible)return false;
@@ -120,6 +144,7 @@ function observeGarage(){
    assert.equal(idle.blue>0,[2,11,13,15].includes(i),'smoke '+i);
    assert.ok(loaded.reach>idle.reach*1.5&&Math.abs(end.reach-idle.reach)<.01,'flow '+i+' '+JSON.stringify({idle,loaded,end}))
   }
+  assert.ok(await page.evaluate(()=>localRinse()));
   const frame=(n=85)=>page.evaluate(n=>washFrame(n),n);
   const keys=()=>page.locator('#washFlow button').allTextContents();
   const frozen=s=>assert.ok(s.bike.every(x=>x===0),'bike stays parked '+s.bike);

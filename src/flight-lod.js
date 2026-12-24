@@ -120,12 +120,12 @@ function flightDetail(v,farPlane){
   }
  }
  for(const m of a.fine){
-  const {center,radius}=m.geometry.boundingSphere;
+  const {center,radius}=tileBounds(m.geometry);
   const range=m.material===trackMat?185:m.material===brushMaterial?112:82;
   m.visible=center.distanceToSquared(v)<(radius+range*size+(m.visible?12:0))**2
  }
  for(const {geo,full,far} of a.details){
-  const {center,radius}=geo.boundingSphere;
+  const {center,radius}=tileBounds(geo);
   const next=center.distanceToSquared(v)>(radius+size*(geo.index===full?62:52))**2?far:full;
   if(geo.index!==next)geo.setIndex(next)
  }

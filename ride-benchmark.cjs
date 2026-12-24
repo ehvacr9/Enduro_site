@@ -73,6 +73,16 @@ function installProbe(){
   };
   return !!ext
  };
+ // Count shared attribute storage once, outside the timed ride.
+ window.geometryMiB=()=>{
+  const buffers=new Set();
+  world.traverse(o=>{
+   if(!o.geometry)return;
+   for(const a of [o.geometry.index,...Object.values(o.geometry.attributes)])if(a)buffers.add(a.array.buffer)
+  });
+  return round([...buffers].reduce((sum,b)=>sum+b.byteLength,0)/1048576)
+ };
+ window.pondGroupId=()=>pondGroup.uuid;
  window.rideInfo=()=>{
   const gl=renderer.getContext(),ext=gl.getExtension('WEBGL_debug_renderer_info');
   return [ext?gl.getParameter(ext.UNMASKED_RENDERER_WEBGL):gl.getParameter(gl.RENDERER),innerWidth,innerHeight,renderer.getPixelRatio(),mode,trailTraffic.riders.length,wx.rain,b.code,model.instruments.mirrors.length]
@@ -86,7 +96,7 @@ function installProbe(){
   if(objects.some(([o,m])=>!m.equals(o.matrixWorld)))throw Error('Stale transform');
   let nearby=0;
   for(const m of chunks){
-   if(m.geometry.boundingSphere.distanceToPoint(camera.position)>27.5)continue;
+   if(tileBounds(m.geometry).distanceToPoint(camera.position)>27.5)continue;
    if(!m.visible||!m.parent.visible||m.userData.fullIndex&&m.geometry.index!==m.userData.fullIndex)
     throw Error('Near scene detail lost');
    nearby++
@@ -96,8 +106,9 @@ function installProbe(){
  }
  // Put the bike on the same line at the beginning of each scripted frame.
  // The live ride only observes. Both modes use the real clock and game loop.
- window.measureRide=name=>new Promise((resolve,reject)=>{
-  const live=name==='live',count=live?600:120,settle=live?0:24;
+ window.measureRide=(name,limit=0)=>new Promise((resolve,reject)=>{
+  const live=name==='live',settle=live?0:24;
+  let count=live?600:120,began;
   const [center,d,v,gear]=live?[]:{
    fast:[tracks[33].pins[13]+26,0,22,5],
    pool:[pools[0][0],pools[0][1],8,2],
@@ -115,6 +126,7 @@ function installProbe(){
   let row;
   window.rideBegin=()=>{
    const t=performance.now();
+   began??=t;
    if(prev!=null){
     const dt=t-prev;
     if(window.noteFrame)window.noteFrame(i<=0?'entry':name,dt);
@@ -122,13 +134,20 @@ function installProbe(){
     (i<=0?entry:rows).push(row)
    }
    if(mode!=='ride'){reject(Error('Left riding mode'));return}
-   if(i===count){
+   if(live&&limit?t-began>=limit:i===count){
+    count=i;
     window.rideBegin=window.rideEnd=null;clearKeys();
     const mean=key=>rows.reduce((a,b)=>a+b[key],0)/count;
     const pct=(list,p)=>+list.map(r=>r.gap).sort((a,b)=>a-b)[Math.ceil(p*list.length)-1].toFixed(1);
     let detail;
     try{detail=verifyDetail()}catch(error){reject(error);return}
-    resolve({name,count,links,detail,pilot:!!p.pilot,metres:round(trip.metres-from),warmMax:settle?pct(entry,1):0,warm50:entry.filter(r=>r.gap>50).length,warm100:entry.filter(r=>r.gap>100).length,
+    // Group every frame with at least five other riders within 35 metres.
+    const busy=rows.filter(r=>r.near>=5);
+    const crowd=busy.length?{n:busy.length,calls:round(busy.reduce((a,b)=>a+b.calls,0)/busy.length),
+     fps:+(1000*busy.length/busy.reduce((a,b)=>a+b.gap,0)).toFixed(1),p95:pct(busy,.95)}:null;
+    resolve({name,crowd,secs:+(mean('gap')*count/1000).toFixed(1),count,links,detail,
+     tex:renderer.info.memory.textures,geo:renderer.info.memory.geometries,pilot:!!p.pilot,metres:round(trip.metres-from),
+     warmMax:settle?pct(entry,1):0,warm50:entry.filter(r=>r.gap>50).length,warm100:entry.filter(r=>r.gap>100).length,
      fps:+(1000/mean('gap')).toFixed(1),p50:pct(rows,.5),p95:pct(rows,.95),p99:pct(rows,.99),max:pct(rows,1),
      over50:rows.filter(r=>r.gap>50).length,over100:rows.filter(r=>r.gap>100).length,cpu:+mean('cpu').toFixed(2),
      calls:round(mean('calls')),triangles:round(mean('triangles')),scale:+mean('scale').toFixed(2),kmh:round(mean('kmh')),near:round(mean('near')),wet:round(mean('wet')*count),drops:round(mean('drops')),reflections:round(mean('reflections')*count)});
@@ -159,7 +178,10 @@ function installProbe(){
  });
 }
 (async()=>{
- const timeout=setTimeout(()=>{console.error('Ride benchmark timeout');process.exit(1)},480000);timeout.unref();
+ const endurance=process.argv.includes('--endurance');
+ const seconds=Number(process.argv.find(arg=>arg.startsWith('--seconds='))?.slice(10)??90);
+ assert.ok(!endurance||Number.isFinite(seconds)&&seconds>=10);
+ const timeout=setTimeout(()=>{console.error('Ride benchmark timeout');process.exit(1)},480000+(endurance?3000*seconds:0));timeout.unref();
  const browser=await chromium.launch({channel:'chrome',args:['--enable-unsafe-swiftshader']});
  try{
   const page=await browser.newPage({viewport:{width:1280,height:720}});
@@ -175,12 +197,14 @@ function installProbe(){
   await page.route(/\/game\.js(?:\?.*)?$/,r=>r.fulfill({contentType:'text/javascript',body:code}));
   await page.goto(pathToFileURL('dist/index.html').href);
   await page.waitForSelector('#loader',{state:'hidden'});
-  const liveOnly=process.argv.includes('--live-only');
+  const liveOnly=endurance||process.argv.includes('--live-only');
   async function route(id){
    await page.click('#routeSelect');await page.click('[data-route="'+id+'"]');await page.click('#lockRoute')
   }
   async function startRide(){
-   await page.click('#start');await page.waitForSelector('#hud');await page.waitForSelector('#countdown',{state:'hidden'});
+   await page.click('#start');await page.waitForSelector('#hud:visible,#retryLoad:visible');
+   if(await page.isVisible('#retryLoad'))throw Error(await page.innerText('#status'));
+   await page.waitForSelector('#countdown',{state:'hidden'});
    const info=await page.evaluate(()=>window.rideInfo());
    console.log(info);assert.equal(info[4],'ride');
    return info
@@ -188,10 +212,11 @@ function installProbe(){
   await route(liveOnly?0:4);
   async function run(name){
    const before=cpuTimes();
-   const result=await page.evaluate(n=>window.measureRide(n),name);
+   const result=await page.evaluate(([n,ms])=>window.measureRide(n,ms),[name,endurance?seconds*1000:0]);
    const after=cpuTimes(),elapsed=after.elapsed-before.elapsed;
    if(elapsed>0)result.hostBusyPercent=Math.round(100*(1-(after.idle-before.idle)/elapsed));
    result.availableMiB=Math.round(os.freemem()/1048576);
+   if(endurance)result.geometryMiB=await page.evaluate(()=>geometryMiB());
    console.log(JSON.stringify(result));
    assert.ok(result.fps>0&&result.triangles>0&&result.detail>0);
    assert.deepEqual(result.links,[],'Unexpected WebGL program change');
@@ -210,8 +235,17 @@ function installProbe(){
    assert.equal(info[5],liveOnly?42:46);assert.equal(info[6]>0,rain);
    if((liveOnly||!rain)&&process.argv.includes('--profile'))console.log('GPU timer available',await page.evaluate(()=>installTiming()));
    if(liveOnly){
-    await page.keyboard.press('u');
-    for(let i=0;i<rounds;i++)await run('live')
+    const pond=await page.evaluate(()=>pondGroupId());
+    for(let i=0;i<(endurance?3:rounds);i++){
+     if(endurance&&i){
+      await page.click('#home');await route(i===1?4:0);
+      const next=await startRide();
+      assert.equal(next[5],i===1?46:42);assert.equal(next[6],info[6]);
+      assert.equal(await page.evaluate(()=>pondGroupId()),pond,'Rebuilt unchanged water')
+     }
+     if(endurance||!i)await page.keyboard.press('u');
+     await run('live')
+    }
    }else{
     for(let i=0;i<rounds;i++)for(const name of rain?['rain']:['fast','pool','group'])await run(name)
    }

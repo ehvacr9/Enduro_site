@@ -67,14 +67,14 @@ function installProbe(){
     if(b.view.visible)far++;
    }
    for(const m of chunks){
-    const gap=m.geometry.boundingSphere.distanceToPoint(v);
+    const gap=tileBounds(m.geometry).distanceToPoint(v);
     if(gap<32){
      if(!m.visible||!m.parent.visible||m.userData.fullIndex&&m.geometry.index!==m.userData.fullIndex)throw Error('Near geometry lost');
      near++
     }
    }
    for(const {geo,full} of flight.details){
-    if(geo.boundingSphere.distanceToPoint(v)<35&&geo.index!==full)throw Error('Missing gravel/foliage')
+    if(tileBounds(geo).distanceToPoint(v)<35&&geo.index!==full)throw Error('Missing gravel/foliage')
    }
   }
   if(!wide||aerial.active)throw Error('Missing aerial transition');

@@ -1,3 +1,66 @@
+// 同一配色共用原始頂點和索引。每個頂點只跟一個關節，保持車輪和護具的硬邊。
+const riderShapes=new Map();
+function riderShape(parts){
+ const g=new T.BufferGeometry();
+ let count=0;
+ for(const o of parts)count+=o.geometry.attributes.position.count;
+ const ids=new Uint8Array(count),indices=[];
+ for(const name of ['position','normal','color']){
+  const data=new Float32Array(3*count);
+  let offset=0;
+  for(const o of parts){
+   const a=o.geometry.attributes[name].array;
+   data.set(a,offset);offset+=a.length
+  }
+  g.setAttribute(name,new T.BufferAttribute(data,3))
+ }
+ let base=0;
+ for(const [i,{geometry}] of parts.entries()){
+  const n=geometry.attributes.position.count,index=geometry.index;
+  ids.fill(i,base,base+n);
+  if(index)for(const j of index.array)indices.push(base+j);
+  else for(let j=0;j<n;j++)indices.push(base+j);
+  base+=n
+ }
+ g.setAttribute('riderPart',new T.BufferAttribute(ids,1));g.setIndex(indices);
+ // 包含下車後坐在車旁的騎士，不依尚未套用姿勢的頂點剔除。
+ g.boundingSphere=new T.Sphere(V(0,1,0),4.5);
+ return g
+}
+function batchRider(root,paint,jersey,shell){
+ const parts=[];
+ root.traverse(o=>{if(o.material===solid)parts.push(o)});
+ const key=paint+':'+jersey;
+ if(!riderShapes.has(key))riderShapes.set(key,riderShape(parts));
+ // bake() 產生的網格在父節點原點。保留關節及其動畫，尾燈和接地影仍獨立繪製。
+ const joints=parts.map(o=>{
+  const path=[];
+  for(let node=o.parent;node!==root;node=node.parent)path.push(node);
+  o.removeFromParent();
+  return path
+ });
+ const body=mesh(root,riderShapes.get(key),shell);
+ const palette=new Float32Array(16*joints.length),inverse=new T.Matrix4(),local=new T.Matrix4();
+ shell.customProgramCacheKey=()=>'rider-'+joints.length;
+ shell.onBeforeCompile=s=>{
+  s.uniforms.riderPose={value:palette};
+  s.vertexShader='attribute float riderPart; uniform mat4 riderPose['+joints.length+'];\n'+s.vertexShader
+   .replace('#include <begin_vertex>','vec3 transformed = (riderPose[int(riderPart)] * vec4(position,1.)).xyz;')
+ };
+ // 平面著色以變換後的位置計算法線。每次姿勢變更，只在第一次進入鏡頭時更新矩陣。
+ let dirty=true;
+ body.onBeforeRender=()=>{
+  if(!dirty)return;
+  dirty=false;inverse.copy(root.matrixWorld).invert();
+  for(let i=0;i<joints.length;i++){
+   const path=joints[i];
+   if(path.some(node=>!node.visible))palette.fill(0,16*i,16*i+16);
+   else local.multiplyMatrices(inverse,path[0].matrixWorld).toArray(palette,16*i)
+  }
+ };
+ return ()=>{dirty=true}
+}
+
 // 林道陪騎模型。車架、車輪、上身和各肢段分別合併。整場重用同一組物件。
 function makeTrailRider(paint,jersey){
  const tire=0x262321,suit=0x20252b,ivory=0xe8e6d9,rim=0xaaa9a1;
@@ -100,7 +163,6 @@ function makeTrailRider(paint,jersey){
  box(pad,tire,0,0,0,.085,.018,.068);bake(pad);
  const shell=solid.clone();
  shell.transparent=true;
- root.traverse(o=>{if(o.material===solid)o.material=shell});
  root.visible=false;
  // 手掌跟隨膝蓋、地面或護目鏡。把手肘往外帶，腕部移動時上臂和前臂一起彎曲。
  const shoulder=V(),wrist=V(),bend=V();
@@ -235,7 +297,9 @@ function makeTrailRider(paint,jersey){
    placeArm(link,size,height)
   }
  }
+ const updatePose=batchRider(root,paint,jersey,shell);
  function pose(r,opacity){
+  updatePose();
   const q=r.point,v=r.speed,lean=r.lean,heading=q.heading+r.bearing;
   const [,gender,size,height]=r.person;
   torso.scale.set(size,height,size);braid.visible=gender==='女';

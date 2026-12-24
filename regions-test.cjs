@@ -28,11 +28,11 @@ try{
     if(parts.some(m=>m.visible===view.visible)||view.visible&&bounds.distanceToPoint(v)<110)return false
    }
    for(const m of chunks){
-    const q=m.geometry.boundingSphere;
+    const q=tileBounds(m.geometry);
     if(q.distanceToPoint(v)<70&&(!m.visible||!m.parent.visible))return false
    }
    for(const {geo,full} of flight.details){
-    const q=geo.boundingSphere;
+    const q=tileBounds(geo);
     if(q.center.distanceTo(airCam.position)<q.radius+45&&geo.index!==full)return false
    }
    for(const m of flight.tiles){

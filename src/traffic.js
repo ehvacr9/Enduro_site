@@ -35,7 +35,8 @@ const trailTraffic=(()=>{
  function talkHUD(){
   const bubble=$('riderTalk'),rig=speech?.r.rig;
   if(!speech||clock>=speech.until||p.fall||p.recovery||!rig?.root.visible||rig.owner!==speech.r){
-   bubble.hidden=true;return
+   if(!bubble.hidden)bubble.hidden=true;
+   return
   }
   // 站姿、坐姿及席地休息共用安全帽中心，沿世界垂直方向留出帽頂高度。
   camera.updateMatrixWorld();

@@ -730,6 +730,8 @@ body:is([data-sky=rain],[data-sky=night]) #tools button{background-color:#142429
 
 /* Avoid compositing a fresh backdrop blur on every riding frame. */
 #hud .glass{background:#101c1dee;backdrop-filter:none}
+/* Keep the static visor separate from the changing instruments. */
+#hud :is(#goggleRim,#dash,#timebox,#mapbox,#course){will-change:transform}
 /* 騎乘暫停和完整按鍵圖 */
 #actions #rideKeys{flex:none;font-size:12px;font-weight:750;gap:4px;white-space:nowrap}
 #actions #home{padding:0 7px}

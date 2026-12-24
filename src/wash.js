@@ -410,7 +410,7 @@ const washBay=(()=>{
   azimuth=az-quarter;
   studioElevation=.23+.017*sin(az*2)+.006*sin(az*9);
   focusZoom=.9+.098*sin(az)**2;
-  if(!finished()&&active()<=3&&job.index+job.t>0){
+  if((active()===1&&job.t>0)||active()===0){
    const prev=floor(washTime.value*20);washTime.value+=h;
    if(floor(washTime.value*20)!==prev)changed=true
   }

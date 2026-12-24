@@ -174,12 +174,18 @@ function updateGuide(time){
  ribbonMats.forEach((o,i)=>{
   let m=(from+i)*4.9;o.visible=m<plan.len&&m<=cp.metres+9;
   if(!o.visible)return;
-  let a=arrowPoint(guidePoint(m,branch)),d=hypot(a.x-p.x,a.z-p.z);o.visible=d<65&&d>1.45;
+  // 箭頭的落點與坡度只隨里程、岔路和天候改變。淡入淡出仍依當幀車距計算。
+  const cache=o.userData;
+  if(cache.plan!==plan||cache.m!==m||cache.spur!==branch?.id||cache.groove!==wx.groove||cache.level!==wx.level){
+   const a=arrowPoint(guidePoint(m,branch));
+   let y=footprint(a.x,a.z,.025).y;
+   const depth=puddle(a.s,a.d||0);if(depth>.001)y=max(y,getHeight(a.x,a.z)+depth+.039);
+   const l=guidePoint(m-.55,branch),r=guidePoint(m+.55,branch),theta=Math.atan((getHeight(r.x,r.z)-getHeight(l.x,l.z))/1.1);
+   o.position.set(a.x,y+.083,a.z);o.rotation.set(-PI/2+theta,-a.heading,0,'YXZ');
+   Object.assign(cache,{plan,m,spur:branch?.id,groove:wx.groove,level:wx.level})
+  }
+  const d=hypot(o.position.x-p.x,o.position.z-p.z);o.visible=d<65&&d>1.45;
   if(!o.visible)return;
-  let y=footprint(a.x,a.z,.025).y;
-  let depth=puddle(a.s,a.d||0);if(depth>.001)y=max(y,getHeight(a.x,a.z)+depth+.039);
-  let l=guidePoint(m-.55,branch),r=guidePoint(m+.55,branch),theta=Math.atan((getHeight(r.x,r.z)-getHeight(l.x,l.z))/1.1);
-  o.position.set(a.x,y+.083,a.z);o.rotation.set(-PI/2+theta,-a.heading,0,'YXZ');
   o.material.opacity=(.71+.155*cos(time*3.9-m*.31))*(1-smooth(36,65,d))
  });
  if(previousFlag!==check){

@@ -1,17 +1,21 @@
-let hudTimer=0,guideMarkup='';
+let hudTimer=0,guideMarkup='',shownGear;
 function hudText(id,value){
  const element=$(id),text=String(value);
  if(element.textContent!==text)element.textContent=text
 }
 function hud(t){
  trailTraffic.talkHUD();
- if(!plan.free)hudText('clock',format(elapsed));
  if(notice>0){notice-=t;if(notice<=0)$('toast').hidden=true}
+ // 集中重繪儀表與地圖，讓瀏覽器在兩次讀值間沿用已畫好的面板。換檔立即顯示。
+ const gear=p.neutral?'N':p.gear;
+ hudTimer-=t;
+ if(t&&hudTimer>0&&gear===shownGear)return;
+ hudTimer=(gear!==shownGear||!t) ? .05 :max(0,hudTimer+.05);shownGear=gear;
+ if(!plan.free&&!plan.lesson)hudText('clock',format(elapsed));
  if(!atlasState.open&&mode==='ride')updateMini(performance.now());
  const reading=dialSample();
  hudText('km',reading.km);hudText('gear',reading.gear);
  hudText('rpm',reading.rpm);$('rpmbar').style.transform='scaleX('+clamp(reading.rpm/b.rev)+')';
- hudTimer-=t;if(hudTimer>0)return;hudTimer=.054;
  const driving=!!p.pilot;
  if($('pilot').getAttribute('aria-pressed')!==String(driving))$('pilot').setAttribute('aria-pressed',String(driving));
  const pilotTitle=driving?'關閉自動駕駛 (U)':'自動駕駛 (U) · 本輪不列入排名';
@@ -155,11 +159,9 @@ function begin(){
  }))
 }
 function garageMode(){
- const practiced=plan.lesson;
  record.trace=null;trailTraffic.clear();
  plume.clear();hideBoundary();closeAtlas();mode='garage';runConfig=null;renderer.shadowMap.enabled=false;clearKeys();soundSet();$('modal').hidden=$('hud').hidden=true;
  $('menu').hidden=$('back').hidden=false;
- if(practiced)switchRoute(selectedTrail);
  $('hud').classList.remove('training');$('coach').hidden=true;
  check=0;accum=0;lastChoice=-1;mouse=null;
  choose(selected);resize();displayGarage(0)

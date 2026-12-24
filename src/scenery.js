@@ -9,6 +9,17 @@ function groundMap(){
 
  let t=texture(cn);t.wrapS=t.wrapT=T.RepeatWrapping;return t
 }
+// 只以浮點暫存計算法線。所有地塊共用兩種尺寸，保留原始高度和索引。
+const normalScratch=new Map();
+function tileNormals(geo){
+ const count=geo.attributes.position.count;
+ if(!normalScratch.has(count))normalScratch.set(count,new T.BufferAttribute(new Float32Array(count*3),3));
+ const temp=normalScratch.get(count);
+ const packed=geo.attributes.normal??new T.BufferAttribute(new Int16Array(count*3),3,true);
+ geo.setAttribute('normal',temp);geo.computeVertexNormals();
+ for(let i=0;i<temp.array.length;i++)packed.array[i]=round(32767*temp.array[i]);
+ geo.setAttribute('normal',packed);packed.needsUpdate=true
+}
 function terrainTileBuilder(){
  const lod=new Uint8Array(rows*cols);
  // All tiles at one resolution have the same triangle topology.
@@ -40,7 +51,7 @@ function terrainTileBuilder(){
   const step=dense(i,j)?1:4,rowSize=64/step+1,west=!dense(i-1,j),east=!dense(i+1,j),north=!dense(i,j-1),south=!dense(i,j+1);
   const nearPad=landings.some(([x,z])=>abs(x-X0-i*32-16)<31&&abs(z-Z0-j*32-16)<31);
   const count=rowSize*rowSize,geo=new T.BufferGeometry();
-  const pos=new Float32Array(count*3),clr=new Uint8Array(count*3),uv=new Float32Array(count*2),shade=new Uint8Array(count);
+  const pos=new Float32Array(count*3),clr=new Uint8Array(count*3),shade=new Uint8Array(count);
   let index=0;
   for(let v=0;v<=64;v+=step)for(let u=0;u<=64;u+=step){
    let a=i*64+u,b=j*64+v,k=a+b*N,x=X0+a*.5,z=Z0+b*.5,h=H[k],dist=D[k],s=S[k],id=roadID(s),roadWidth=width(s),pad=nearPad?towerPad(x,z):0;
@@ -151,14 +162,12 @@ function terrainTileBuilder(){
    clr[index*3+1]=round(255*clamp(c.g*light));
    clr[index*3+2]=round(255*clamp(c.b*light));
    pos[index*3]=x;pos[index*3+1]=h;pos[index*3+2]=z;
-   uv[index*2]=x/6;uv[index*2+1]=z/8;
    index++;
   }
   geo.setAttribute('position',new T.BufferAttribute(pos,3));
   geo.setAttribute('color',new T.BufferAttribute(clr,3,true));
-  geo.setAttribute('uv',new T.BufferAttribute(uv,2));
   geo.setIndex(tileIndex(rowSize));
-  geo.setAttribute('cover',new T.BufferAttribute(shade,1,true));geo.computeVertexNormals();geo.computeBoundingSphere();
+  geo.setAttribute('cover',new T.BufferAttribute(shade,1,true));tileNormals(geo);geo.computeBoundingSphere();
   let patch=mesh(world,geo,trailMat);patch.receiveShadow=true;chunks.push(patch)
  }
 }
@@ -300,18 +309,20 @@ brushMaterial.onBeforeCompile=shader=>{
  shader.uniforms.wheelCenter={value:wheelCenter};shader.uniforms.wheelSpan={value:wheelSpan};
  shader.vertexShader='uniform vec2 wheelCenter,wheelSpan;uniform vec3 wheelTrail[6];attribute float bladeFlex;\n'+shader.vertexShader.replace('#include <begin_vertex>',`
  #include <begin_vertex>
- if(bladeFlex>0.&&all(lessThan(abs(position.xz-wheelCenter),wheelSpan))){
+ vec2 blade=(modelMatrix*vec4(position,1.)).xz;
+ if(bladeFlex>0.&&all(lessThan(abs(blade-wheelCenter),wheelSpan))){
+  float flex=bladeFlex*1.35/length(modelMatrix[0].xyz);
   vec2 spread=vec2(0.);
   for(int i=0;i<6;i++){
-   vec2 q=position.xz-wheelTrail[i].xy;
+   vec2 q=blade-wheelTrail[i].xy;
    if(dot(q,q)>1.7424) continue;
    float d=length(q);
    float gain=(1.-smoothstep(.12,1.32,d))*wheelTrail[i].z;
    spread+=q/max(.2,d)*gain;
   }
   float force=length(spread);
-  transformed.xz+=bladeFlex*1.35*.71*spread/max(1.,force);
-  transformed.y-=bladeFlex*1.35*.59*min(1.,force);
+  transformed.xz+=flex*.71*spread/max(1.,force);
+  transformed.y-=flex*.59*min(1.,force);
  }
  `)
 };
@@ -430,7 +441,7 @@ function reflectTrail(now,preload=false,viewCamera=camera){
   if(!preload)return;
   y=viewCamera.position.y-1.5
  }
- if(!preload&&body===reflectedPool&&now-waterStamp<(rideScale<.75?100:66))return;
+ if(!preload&&body===reflectedPool&&now-waterStamp<secondaryPeriod(rideScale<.75?100:66,4,150))return;
  const eye=mirror.position.copy(viewCamera.position);
  eye.y=2*y-eye.y;
  viewCamera.getWorldDirection(mirrorLook);mirrorLook.y*=-1;
@@ -878,6 +889,27 @@ const distantIndex=distantTileIndex(2),farIndex=distantTileIndex(4);
 // Cull entire cells before visiting their members. Each bound includes objects
 // crossing a cell edge, so tall trees and long structures stay visible.
 const cells=new Map(),lastCull=V(Infinity,0,0);
+// 固定草木以地塊中心為原點，每軸量化誤差最多 0.49 mm。保留所有三角形和原碰撞資料。
+function packFoliage(){
+ for(const m of chunks){
+  if(m.material!==canopyMaterial&&m.material!==brushMaterial)continue;
+  const g=m.geometry,bounds=g.boundingSphere;
+  if(bounds.radius>=31.99)continue;
+  const {array}=g.attributes.position,data=new Int16Array(array.length);
+  const {x,y,z}=bounds.center;
+  for(let i=0;i<data.length;i+=3){
+   data[i]=round(1024*(array[i]-x));
+   data[i+1]=round(1024*(array[i+1]-y));
+   data[i+2]=round(1024*(array[i+2]-z))
+  }
+  g.setAttribute('position',new T.BufferAttribute(data,3));
+  m.position.copy(bounds.center);m.scale.setScalar(1/1024);m.updateMatrix();
+  // Three.js 用局部包圍球進行視錐剔除。騎乘與飛行的距離判斷則使用世界座標。
+  g.userData.worldSphere=bounds;
+  g.boundingSphere=new T.Sphere(V(),bounds.radius*1024+1)
+ }
+}
+function tileBounds(g){return g.userData.worldSphere??g.boundingSphere}
 function indexScenery(){
  camera.layers.enable(1);airCam.layers.enable(1);
  world.matrixAutoUpdate=false;
@@ -913,7 +945,7 @@ function cull(){
   node.visible=(x-lastCull.x)**2+(z-lastCull.z)**2<(reach+r)**2;
   if(!node.visible)continue;
   for(const m of node.children){
-   const q=m.geometry.boundingSphere;
+   const q=tileBounds(m.geometry);
    const range=m.material===brushMaterial?quality.brush:m.userData.bed?quality.details:reach;
    const distance=q.center.distanceToSquared(camera.position);
    m.visible=distance<(q.radius+range)**2;

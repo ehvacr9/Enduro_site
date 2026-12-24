@@ -109,7 +109,7 @@ function terrainWeather(){
    if(vert){
     for(let i=0;i<vert.length;i+=2)a.setY(vert[i],H[vert[i+1]]);
     if(o.userData.fullIndex)o.geometry.setIndex(o.userData.fullIndex);
-    o.geometry.computeVertexNormals()
+    tileNormals(o.geometry)
    }else for(let i=0;i<indices.length;i++)a.setY(indices[i],strata[2*i]-wx.groove*strata[2*i+1]);
    a.needsUpdate=true
   }
@@ -117,8 +117,11 @@ function terrainWeather(){
  }
  trackMat.color.set(0xffffff).lerp(C(0x451f0e),wx.mire*.84);
  trackMat.opacity=.82+.18*wx.soak;
+ // 只換路線時，積水的形狀、顏色和高度都不變。
+ const waterKey=[wx.groove,wx.level,wx.mire].join('/');
+ if(pondGroup?.userData.waterKey===waterKey)return;
  if(pondGroup){for(let o of pondGroup.children)o.geometry.dispose();world.remove(pondGroup)}
- pondGroup=group(world);
+ pondGroup=group(world);pondGroup.userData.waterKey=waterKey;
  for(let [s,d,l,r] of pools){
   let verts=[],clr=[],idx=[],scale=1+.235*wx.level;
   for(let i=0;i<=52;i++){
@@ -142,6 +145,8 @@ function terrainWeather(){
 function shadeDirt(){
  trailMat.onBeforeCompile=s=>{
   Object.assign(s.uniforms,weatherUniform,{ticks:ripple});
+  // 所有地塊均用相同的世界座標投影，省去每個頂點的兩個浮點數。
+  s.vertexShader=s.vertexShader.replace('#include <uv_vertex>','vMapUv=position.xz/vec2(6.,8.);');
   s.vertexShader='attribute float cover;varying float canopyShade;varying vec3 land;\n'+s.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\nland=position;canopyShade=cover;');
   s.fragmentShader='varying float canopyShade;varying vec3 land;uniform float wet,mud,night,ticks,rain,storm;\n'+s.fragmentShader.replace('#include <opaque_fragment>',`
    if(canopyShade>.01&&night<1.&&dot(vViewPosition,vViewPosition)<3136.){
@@ -213,13 +218,30 @@ function changeSky(){
 
 
 // 雨線與道路在同一深度緩衝中繪製；新形成的輪跡由後輪沿途逐段壓出。
-let streams,streaks,wetTrace,tracePos,cursor=0,lastTrace=null,tracePath=0;
+let streams,wetTrace,tracePos,cursor=0,lastTrace=null,tracePath=0;
 const rainCount=2350,traceCount=1610;
+// 每條雨線只存初始位置、速度和端點。鏡頭移動及下落共用兩個向量。
+const rainOrigin=V(),rainShift=V();
+function rainLines(){
+ const g=new T.BufferGeometry(),seeds=new Float32Array(rainCount*6),ends=new Float32Array(rainCount*4);
+ for(let i=0;i<rainCount;i++){
+  const x=Math.random()*27,y=Math.random()*16,z=Math.random()*27,speed=13+round(Math.random()*160)/16;
+  seeds.set([x,y,z,x,y,z],6*i);ends.set([speed,0,speed,1],4*i)
+ }
+ g.setAttribute('position',new T.BufferAttribute(seeds,3));
+ g.setAttribute('rainEnd',new T.BufferAttribute(ends,2));
+ const material=new T.LineBasicMaterial({color:0xdeefff,opacity:.32,transparent:true,depthWrite:false});
+ material.onBeforeCompile=s=>{
+  s.uniforms.rainOrigin={value:rainOrigin};s.uniforms.rainShift={value:rainShift};
+  s.vertexShader='attribute vec2 rainEnd; uniform vec3 rainOrigin,rainShift;\n'+s.vertexShader.replace('#include <begin_vertex>',`
+   vec3 drift = rainShift * vec3(1.,-rainEnd.x,1.);
+   vec3 transformed = rainOrigin + mod(position + drift, vec3(27.,16.,27.))
+    + rainEnd.y * vec3(-.043,.012*rainEnd.x,-.017);`)
+ };
+ return new T.LineSegments(g,material)
+}
 function weatherAssets(){
- let g=new T.BufferGeometry(),a=new Float32Array(rainCount*6);
- streaks=Array.from({length:rainCount},()=>[Math.random()*27-13.5,Math.random()*16,Math.random()*27-13.5,13+Math.random()*10]);
- g.setAttribute('position',new T.BufferAttribute(a,3).setUsage(T.DynamicDrawUsage));
- streams=new T.LineSegments(g,new T.LineBasicMaterial({color:0xdeefff,opacity:.32,transparent:true,depthWrite:false}));
+ streams=rainLines();
  streams.frustumCulled=false;streams.renderOrder=4;world.add(streams);
  let strip=new T.BufferGeometry();tracePos=new T.BufferAttribute(new Float32Array(traceCount*18),3).setUsage(T.DynamicDrawUsage);
  strip.setAttribute('position',tracePos);let uv=new Float32Array(traceCount*12);
@@ -260,19 +282,13 @@ function forecastFrame(h){
 }
 function rainFrame(h,eyeX,eyeY,eyeZ,vx,vz){
  streams.visible=wx.rain>.005;if(!streams.visible)return;
- let a=streams.geometry.attributes.position,count=floor(rainCount*wx.rain);
+ const count=floor(rainCount*wx.rain);
  streams.geometry.setDrawRange(0,count*2);
  streams.material.opacity=(wx.night?.27:.32)+wx.rain*.06;
  streams.material.color.set(wx.night?0x94b2cb:0xe6f3ff);
- for(let i=0;i<count;i++){
-  let s=streaks[i];s[0]+=h*2.3-vx*h;s[1]-=s[3]*h;s[2]+=h*.89-vz*h;
-  if(s[1]<0)s[1]+=16;
-  if(abs(s[0])>13.5)s[0]-=Math.sign(s[0])*27;
-  if(abs(s[2])>13.5)s[2]-=Math.sign(s[2])*27;
-  let x=s[0]+eyeX,y=s[1]+eyeY-4.1,z=s[2]+eyeZ;
-  a.setXYZ(i*2,x,y,z);a.setXYZ(i*2+1,x-.043,y+.012*s[3],z-.017)
- }
- a.clearUpdateRanges();a.addUpdateRange(0,count*6);a.needsUpdate=true
+ // 速度以 1/16 公尺為單位。每 256 秒剛好走完整數個 16 公尺高度，長時間騎乘不累積浮點誤差。
+ rainOrigin.set(eyeX-13.5,eyeY-4.1,eyeZ-13.5);
+ rainShift.set((rainShift.x+(2.3-vx)*h)%27,(rainShift.y+h)%256,(rainShift.z+(.89-vz)*h)%27)
 }
 
 
@@ -342,18 +358,18 @@ function paintMud(m,i){
        area=clamp(area+.026*(bubble-.5),edge,1.-edge);
        area.y=(area.y+band)*.25;
        vec4 pass=texture2D(washMask,area);
-       float run=texture2D(stainMap,vec2(uv.x*8.+.12*bubble,uv.y*1.1+washTime*.44)).r;
+       float run=texture2D(stainMap,vec2(uv.x*8.+.12*bubble,uv.y*1.1+washTime*.16*pass.g)).r;
        float rivulet=smoothstep(.54,.92,run);
        float wet=pass.r;
        float rinse=smoothstep(.02,1.,pass.b+pass.b*(1.-pass.b)*(.32*grain+.27*rivulet-.26));
        float foam=smoothstep(.02,.91,pass.g+.2*pass.g*(grain-.5));
        diffuseColor.rgb=mix(diffuseColor.rgb,cleanPaint,rinse);
        diffuseColor.rgb*=1.-.19*wet;
-       // 潮濕處的細珠被風推開後消失。泡沫的紋理留在車上，只有排水紋往下移。
+       // 低壓水流留下附著的細珠。只讓泡沫慢慢排水，吹乾時才推開水珠。
        vec2 drift=(1.-wet)*vec2(2.5*(1.-2.*pass.a),1.6);
-       vec2 bead=fract(uv*vec2(49.,37.)+drift+vec2(0.,grain+washTime*.16*rivulet))-.5;
+       vec2 bead=fract(uv*vec2(49.,37.)+drift+vec2(0.,grain))-.5;
        float drop=(1.-smoothstep(.05,.22,length(bead)))*smoothstep(.45,.75,grain);
-       diffuseColor.rgb+=wet*(.15*rivulet+.47*drop)*vec3(.67,.87,1.);
+       diffuseColor.rgb+=wet*(.047*rivulet+.26*drop)*vec3(.67,.87,1.);
        vec3 suds=vec3(.88,.94,.98)*(.73+.24*bubble+.17*grain-.11*rivulet);
        diffuseColor.rgb=mix(diffuseColor.rgb,suds,foam*(.87+.1*grain));
       }`)
@@ -424,7 +440,7 @@ function renderRide(h,secondary=false){
  const now=performance.now(),shadows=renderer.shadowMap;
  shadows.autoUpdate=false;
  // 避開剛畫完水面或後視鏡的幀，連續繁忙時仍有更新上限。
- const age=now-shadowStamp,period=!started?200:rideScale<.75?108:80;
+ const age=now-shadowStamp,period=!started?200:secondaryPeriod(rideScale<.75?108:80,4,180);
  if(shadows.enabled&&(h===0||age>=period*1.5||!secondary&&(shadowMoved||age>=period))){
   shadows.needsUpdate=true;shadowStamp=now;shadowMoved=false
  }
@@ -445,6 +461,7 @@ function renderRide(h,secondary=false){
  // 風鏡的背景與折射都只取用本幀繪製的區域，避免雨天仍以完整尺寸重畫場景。
  const rw=round(w*ratio),rh=round(hg*ratio);
  lensBuffer.viewport.set(0,0,rw,rh);
+ lensBuffer.scissor.copy(lensBuffer.viewport);lensBuffer.scissorTest=rw<w||rh<hg;
  lensBuffer.texture.repeat.set(rw/w,rh/hg);
  dropShader.uniforms.resolution.value.set(rw,rh);dropShader.uniforms.tilt.value=p.lean;
  let pos=dropGeometry.attributes.position,shape=dropGeometry.attributes.form;
@@ -558,9 +575,9 @@ function modeHUD(){
  $('axles').classList.toggle('idle',free);
  hudText('frontWeight',free?'前 —':'前 '+(100-rear)+'%');
  hudText('rearWeight',free?'後 —':'後 '+rear+'%');
- $('rearInk').style.transform='scaleX('+(free?.5:p.rearShare)+')';
+ $('rearInk').style.transform='scaleX('+(free?.5:rear/100)+')';
  $('loadMeter').classList.toggle('limit',use>.88||p.rearSliding);
- $('loadInk').style.transform='scaleX('+use+')';
+ $('loadInk').style.transform='scaleX('+round(use*100)/100+')';
  hudText('loadLabel',p.recovery?'救援中':p.fall?'倒車':p.air?'騰空':p.walk.active?'蹬退':
   p.rearSliding?'後輪滑移 '+round(100*p.spinLoss)+'%':abs(p.slip)>.113?'側滑 '+round(abs(p.slip)/degree)+'°':
   p.braking>.34&&p.v>.05?'煞車':'輪胎負荷');

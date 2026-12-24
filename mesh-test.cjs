@@ -27,6 +27,17 @@ async function compareMeshes(){
  if(document.documentElement.dataset.field!=='worker')throw Error('Worker fallback');
  await prepare();
  changeSky();
+ let saved=0;
+ for(const m of chunks){
+  const g=m.geometry;
+  if(!g.userData.worldSphere)continue;
+  const {center,radius}=tileBounds(g),sphere=g.boundingSphere.clone().applyMatrix4(m.matrix);
+  if(!center.equals(sphere.center)||abs(sphere.radius-radius)>.001)throw Error('Bad foliage transform');
+  if(!(g.attributes.position.array instanceof Int16Array))throw Error('Unexpected foliage buffer');
+  saved+=g.attributes.position.array.byteLength
+ }
+ if(!saved)throw Error('Missing packed foliage');
+ console.log('Foliage bytes saved',saved);
  const yard=chunks.filter(o=>o.name==='Yard roof'||o.name==='Yard skyline');
  if(yard.length!==10||yard.some(o=>{
   const {x,z}=o.geometry.boundingSphere.center;

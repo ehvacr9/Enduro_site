@@ -33,12 +33,12 @@ function rinsePath(m,side){
 }
 function rinseFace(m,side,w,h){
  const path=rinsePath(m,side);
- // 水流離開落點後沿原位置下淌。預先取樣，避免飛濺跟著槍口橫移。
+ // 只在水柱碰到車殼時濺起小水珠。短暫保留舊落點，避免整排飛沫跟著槍移動。
  const drops=Array.from({length:420},(_,i)=>{
-  const t=i/420,p=washTarget(path,t,{}),splash=i%4===0;
-  return {t,x:p.depth+.014,y:p.y+.026*sin(i*4.31),z:p.z+.034*sin(i*7.9),
-   vx:splash?.23+.44*abs(sin(i*2.8)):.052,vy:splash?.59*cos(i*5.2):-.23,
-   vz:(splash?.58:.07)*sin(i*3.2),size:.008+.009*abs(sin(i*32.7)),splash}
+  const t=i/420,p=washTarget(path,t,{}),splash=i%3!==0;
+  return {t,x:p.depth+.008,y:p.y+.017*sin(i*4.31),z:p.z+.026*sin(i*7.9),
+   vx:splash?.14+.29*abs(sin(i*2.8)):.035,vy:splash?.42*cos(i*5.2):-.19,
+   vz:(splash?.4:.09)*sin(i*3.2),size:.006+.007*abs(sin(i*32.7)),life:splash?.127:.159}
  });
  return {path,drops,...faceSweep(path,side,w,h)}
 }
@@ -78,16 +78,12 @@ function rinseJet(mount,wand,pointTool,put){
   for(const d of drops){
    const a=(passTime-d.t)*passSeconds;
    if(a<0)break;
-   if(a>.66)continue;
-   const h=d.y+d.vy*a-(d.splash?4.905:2.85)*a*a;
-   const x=d.x+d.vx*a,zz=d.z+d.vz*a;
-   if(h<0){
-    if(h>-.23)put(x-h*.22,.012-h*(.23+h),zz,.016,force*.5,1.65);
-    continue
-   }
-   const kind=d.t%.1<s.mud*.025?3:1.63;
-   put(x,h,zz,d.size,force*.77,kind);
-   if(!d.splash)for(let k=1;k<=3;k++)put(x,h+k*(.006+.012*a),zz,d.size*.8,force*(.65-.13*k),kind)
+   if(a>=d.life)continue;
+   const h=d.y+d.vy*a-4.905*a*a,x=d.x+d.vx*a,zz=d.z+d.vz*a;
+   const dist=hypot(x-depth,h-y,zz-z);
+   if(h<0||dist>=.18)continue;
+   const alpha=.56*force*(1-smooth(.23,1,a/d.life))*(1-smooth(.075,.18,dist));
+   put(x,h,zz,d.size,alpha,d.t%.1<s.mud*.025?3:1.63)
   }
  }
  return {draw,stream}
