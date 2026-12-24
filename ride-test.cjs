@@ -60,7 +60,7 @@ function observe(){
   await enterFlight(false);const visible=checkRemote();leaveFlight();
   return visible&&mode==='garage'&&trailTraffic.pool.every(r=>!r.owner&&!r.root.visible)
  };
- window.beaconCheck=()=>flight.beacons===trailTraffic.riders&&flight.beacons.length===33;
+ window.beaconCheck=()=>flight.beacons===trailTraffic.riders&&flight.beacons.length===46;
  window.restSites=()=>trailTraffic.riders.filter(r=>r.rest).map(r=>r.site);
  window.restMotion=()=>{
   const rig=trailTraffic.pool[0],owner=rig.owner;
@@ -80,6 +80,13 @@ function observe(){
   const reset=!rig.stand.visible&&rig.head.quaternion.w===1;
   if(owner)rig.pose(owner,1);
   return result&&reset
+ };
+ window.bubbleAboveHelmet=()=>{
+  const r=trailTraffic.speech?.r,bubble=$('riderTalk');
+  if(!r?.rig||bubble.hidden||$('riderName').textContent!==r.person[0])return false;
+  const helmet=r.rig.head.getWorldPosition(V()).project(camera);
+  const box=bubble.getBoundingClientRect(),tip=box.left+parseFloat(bubble.style.getPropertyValue('--tail'));
+  return abs(tip-(1+helmet.x)*innerWidth/2)<9&&box.bottom<(1-helmet.y)*innerHeight/2
  };
  window.waitingRiders=()=>trailTraffic.riders.filter(r=>r.yielding>0).length;
  window.rescueTest=()=>{
@@ -246,9 +253,9 @@ function observe(){
    document.dispatchEvent(new Event('visibilitychange'))
   },hidden);
   const still=await state();
-  assert.deepEqual(await page.evaluate(()=>window.restSites()),['入口土坪','電塔底','竹林坡底']);
+  assert.deepEqual(await page.evaluate(()=>window.restSites()),['入口土坪','電塔底','竹林坡底','入口土坪','電塔底','竹林坡底']);
   assert.ok(await page.evaluate(()=>restMotion()));
-  assert.ok(Math.abs(still.z+17.77)<.2&&still.traffic.length===29);
+  assert.ok(Math.abs(still.z+17.77)<.2&&still.traffic.length===42);
   const drag=async(x,y,x2,y2)=>{
    await page.mouse.move(x,y);await page.mouse.down();await page.mouse.move(x2,y2,{steps:4});await page.mouse.up()
   };
@@ -425,7 +432,7 @@ function observe(){
   await page.click('#finishRanks');await page.waitForSelector('#board .rankEmpty');
   await page.click('#close');await page.click('#return');
   await page.click('#start');await page.waitForSelector('#hud');await page.waitForSelector('#countdown',{state:'hidden'});
-  await k.press('q');await page.waitForFunction(()=>waitingRiders()>0);
+  await k.press('q');await page.waitForFunction(()=>waitingRiders()>0&&bubbleAboveHelmet());
   assert.ok(!(await state()).assisted);
   await page.evaluate(()=>mockResult());
   assert.match(await page.innerText('#globePrize'),/已收藏/);
@@ -460,7 +467,7 @@ function observe(){
   await k.up('ArrowUp');await k.press('m');
   assert.deepEqual(await page.evaluate(()=>freeClock()),[0,null,true,true,true]);
   await k.press('Escape');assert.equal((await state()).mode,'ride');
-  assert.equal((await state()).traffic.length,33);
+  assert.equal((await state()).traffic.length,46);
   assert.deepEqual(await page.evaluate(()=>flightWallTest()),[true,true,true,true,true]);
   assert.deepEqual(await page.evaluate(()=>wallTest()),[true,true,true,0,true]);
   assert.deepEqual(await page.evaluate(()=>checkPosture()),[]);

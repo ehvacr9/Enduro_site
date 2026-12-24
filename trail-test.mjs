@@ -322,12 +322,13 @@ source.push(`
  for(const route of trails){
   plan=route;setup(0,launchS);trailTraffic.startRide();
   const {riders,pool,routePoint}=trailTraffic;
-  assert.equal(riders.length,route.free?33:29);
+  assert.equal(riders.length,route.free?46:42);
   assert.equal(pool.length,8);
   const stopped=riders.filter(r=>r.rest&&r.speed===0);
-  assert.deepEqual(stopped.map(r=>r.site),['入口土坪','電塔底','竹林坡底']);
-  assert.deepEqual(stopped.map(r=>r.pose),['visor','recline','gloves']);
-  for(const [i,s] of [start+17,tracks[11].pins[18],tracks[12].from].entries()){
+  assert.deepEqual(stopped.map(r=>r.site),['入口土坪','電塔底','竹林坡底','入口土坪','電塔底','竹林坡底']);
+  assert.deepEqual(stopped.map(r=>r.pose),['visor','recline','gloves','gloves','visor','recline']);
+  assert.equal(new Set(riders.map(r=>r.person[0])).size,riders.length);
+  for(const [i,s] of [start+17,tracks[11].pins[18],tracks[12].from,start+17,tracks[11].pins[18],tracks[12].from].entries()){
    const r=stopped[i],q=at(s);
    assert.ok(hypot(q.x-r.x,q.z-r.z)<18&&nearest(r.seatU,r.seatV).dist>1.6);
    const tangent=routePoint(r.course,r.d);
@@ -351,6 +352,8 @@ source.push(`
   const q=trailTraffic.routePoint(r.course,r.d);
   Object.assign(p,{x:q.x-q.fx*4,z:q.z-q.fz*4,height:q.y,heading:q.heading});
   const x=r.x,z=r.z;
+  // 同一休息點的同伴可能已經一起回應上一聲喇叭，先讓招呼動作播放完。
+  if(r.restTime-r.greetAt<=3)for(let j=0;j<400;j++)trailTraffic.move(step);
   trailTraffic.yieldToHorn();const age=r.greetAt;
   for(let i=0;i<70;i++)trailTraffic.move(step);
   trailTraffic.yieldToHorn();
@@ -405,13 +408,22 @@ source.push(`
  }
  for(let n=0;n<50;n++)t.move(.05);
  assert.ok(lead.speed>.2&&t.yieldToHorn()>0&&lead.yielding&&!t.riders[6].yielding);
- const bubble={classList:{toggle(){}},style:{}};
+ const bubble={offsetWidth:180,offsetHeight:32,style:{setProperty(){}}};
+ const camera=new T.PerspectiveCamera(60,16/9,.01,100),innerWidth=1280,innerHeight=720;
+ const speaker=t.speech.r.rig;
+ speaker.head=new T.Group();speaker.head.position.z=-4;
  function $(id){assert.equal(id,'riderTalk');return bubble}
  function hudText(){}
  for(let n=0;n<90;n++){
   t.move(.05);t.talkHUD();
   if(n===1||n===46)assert.ok(!bubble.hidden&&bubble.style.opacity>0&&bubble.style.opacity<1);
-  if(n===16)assert.equal(bubble.style.opacity,1);
+  if(n===16){
+   assert.equal(bubble.style.opacity,1);
+   const first=bubble.style.transform;
+   speaker.head.position.x=1;t.talkHUD();assert.notEqual(bubble.style.transform,first);
+   speaker.head.position.z=4;t.talkHUD();assert.ok(bubble.hidden);
+   speaker.head.position.z=-4
+  }
   if(n===53)assert.ok(bubble.hidden)
  }
  assert.ok(t.speech?.horn&&t.speech.r.personality.horn.includes(t.speech.text));

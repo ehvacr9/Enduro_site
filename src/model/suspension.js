@@ -251,8 +251,8 @@ const footKits=[
  [389,171,233,47,152,26,169,-2,0,0x83878a,0x202224],
  [401,181,225,58,154,26,162,-2,1,0x8a9092,0xb8bcbb]
 ].map(([y,z,x,w,a,b,c,d,kind,cast,stand])=>({y:y/1000,z:z/1000,x:x/1000,w:w/1000,dist:[a/1000,c/1000],dy:[b/1000,d/1000],kind,cast,stand}));
-function platformPeg(g,k,i,s){
- const {x,y,z,w,kind,cast}=k,L=kind===1?.086:kind===2?.087:.074,inner=x-L;
+function platformPeg(g,k,i,s,inner){
+ const {x,y,z,w,kind,cast}=k,L=x-inner;
  const peg=group(g,s*inner,y,z);peg.scale.x=s;
  const darkPad=kind===2,metal=i===2||i===1||i===11?0x969da0:cast;
  // 不對稱 D 形外框，內部留通泥孔，兩排鋸齒與獨立止滑肋。
@@ -278,10 +278,10 @@ function platformPeg(g,k,i,s){
 }
 function rearPedalSet(m,i){
  const k=footKits[i],{x,y,z,w,kind,cast}=k,P=m.rear.P,assembly=group(m.frame),footing=group(assembly),arms=[],gs=i===5,adv=i===12;
- assembly.name='Foot controls';const centre=x-(kind===2?.039:.032);
+ assembly.name='Foot controls';const centre=x-(kind===2?.039:.032),pegX=x-(kind===1?.086:kind===2?.087:.074);
  for(let s of [-1,1]){
-  const left=s<0,j=left?0:1,inner=x-(kind===1?.086:kind===2?.087:.074),px=inner*s;
-  platformPeg(assembly,k,i,s);
+  const left=s<0,j=left?0:1,px=pegX*s;
+  platformPeg(assembly,k,i,s,pegX);
   const col=gs?0xbfc4c9:adv||i===6?0x393e43:0x909799;
   fair(footing,col,[[-P.z+.024,P.y],[-P.z-.018,P.y+.008],[-z-.026,y-.018],[-z+.009,y-.029],[-z+.026,y+.01]],.018,px,.003);
   for(let Y of [P.y-.021,y+.015])axle(footing,chrome,px+s*.012,Y,mix(P.z,z,.5),.007,.011,6);
@@ -345,7 +345,7 @@ function rearPedalSet(m,i){
   compressParts(gearRod.node)
  }
  const stand=makeSideSupport(m,i,k);
- m.pedals={assembly,k,arms,master,press,cap,axis,gearRod,stand,tmp:V()};
+ m.pedals={assembly,k,pegX,arms,master,press,cap,axis,gearRod,stand,tmp:V()};
  pedalMotion(m,0,0,0)
 }
 const axisDrum=V(1,0,0);
@@ -453,6 +453,7 @@ function installFork(frame,steer,front,i){
  axis=V(0,1,k).normalize(),h=steer.position.y-b.front,baseZ=-b.base/2+h*k+lead,
  sleeves=group(front),sleeveBottom=spanY+.01;
  steer.position.z=baseZ;
+ const bolt=V();
  const crown=gs?0x3f4347:i===2||i===14?0x282e35:i===13||i===15?0xb0b6b6:0x68737b;
  rod(frame,crown,[0,steer.position.y-.18,baseZ+.055-k*.18],[0,steer.position.y+.015,baseZ+.055+k*.015],.049,.042,12);
  
@@ -463,7 +464,10 @@ function installFork(frame,steer,front,i){
    let size=usd?r+.018:r+.013;
    collar(steer,S,crown,y,.031,size);
    rod(steer,crown,[0,y+.016,.063+k*y],S(y+.016),.027,.022,10);
-   for(let a of [.008,.024])axle(steer,chrome,x+s*size,y+a,(y+a)*k,.006,.009,6);
+   for(let a of [.008,.024]){
+    bolt.set(x+s*size,y+a,(y+a)*k);
+    axle(steer,chrome,bolt.x,bolt.y,bolt.z,.006,.009,6)
+   }
   }
   collar(steer,S,usd?housing:chrome,usd?-spanY:-h+.09,usd?spanY+.055:h-.035,usd?r+.006:r);
   collar(steer,S,steel,.047,.015,r+.004);
@@ -531,7 +535,7 @@ function installFork(frame,steer,front,i){
  bake(sleeves);
  sleeves.position.set(0,sleeveBottom,lead+sleeveBottom*k);
  sleeves.rotation.x=Math.atan(k);
- return {axis,k,lead,sleeves,sleeveBottom,h,kind,center:V(0,steer.position.y,baseZ),offset:max(0,b.front*k-lead-b.trail*.001)}
+ return {axis,k,lead,bolt,sleeves,sleeveBottom,h,kind,center:V(0,steer.position.y,baseZ),offset:max(0,b.front*k-lead-b.trail*.001)}
 }
 // 局部 +Y 軸連接兩端。連桿與彈簧可獨立更新，不重新建構網格。
 function telescope(obj,A,B){

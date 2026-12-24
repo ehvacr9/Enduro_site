@@ -17,7 +17,7 @@ const worker = "'use strict';\nself.onmessage=({data:{tracks,STRIDE,topo,towerXY
   '\nbuildField(progress=>self.postMessage({progress}));self.postMessage({H,S,D},[H.buffer,S.buffer,D.buffer]);};';
 new Script(worker, {filename:'field-worker.js'});
 // 離線以 file:// 開啟時也能解碼工具聲，不依賴額外網路請求。
-const washAudio=['water','foam','air'].map(key=>readFileSync('src/wash-audio/'+key+'.mp3').toString('base64'));
+const washAudio=['water','foam','air','lube','rust'].map(key=>readFileSync('src/wash-audio/'+key+'.mp3').toString('base64'));
 const game = read('src/boot.js') + 'function workerCode(){return '+JSON.stringify(worker)+ ';}\n' + '\nfunction game(T) {\nconst washSounds='+JSON.stringify(washAudio)+';\n' + modules.join('\n') + '\n}\n';
 new Script(game, {filename:'game.js'});
 mkdirSync('dist',{recursive:true});

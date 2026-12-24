@@ -10,6 +10,11 @@ const trailTraffic=(()=>{
   ['大樹','男',1.22,1.03],['嘉玲','女',.98,1.05],['老杜','男',1.07,.97],['小葵','女',.86,.92],
   ['子安','男',.94,1],['雅文','女',1.1,1.02],['山貓','男',1,.95],['阿珍','女',.91,.98]
  ];
+ const names=[
+  '阿信','雨晴','小凱','阿杰','若涵','小游','小琦','阿翔','胖虎','小雲','佳玲','阿仁',
+  '大勇','阿彬','阿良','阿誠','藍莓','阿昌','小英','阿瑋','志明','阿芬','阿星','青蛙',
+  '小萱','阿倫','小雨','小安','大熊','阿蓉','阿凱','米粒','阿傑','小悠'
+ ];
  const chatter=[
   {style:'熱情',pass:['很順耶，山下見！','漂亮！等我一下啊！','下一段一起騎！'],horn:['聽到啦，你先過！','收到！我找地方靠邊。']},
   {style:'謹慎',pass:['過彎留點距離喔。','慢慢來，平安下山。'],horn:['等我停穩再過喔。','有聽見，等前面寬一點。']},
@@ -24,18 +29,28 @@ const trailTraffic=(()=>{
   let index=floor(Math.random()*lines.length);
   if(lines[index]===r.lastLine)index=(index+1)%lines.length;
   r.lastLine=lines[index];r.chatAt=clock+12;nextTalk=clock+3.8;
-  // 以開口當下的方位固定氣泡，超車時不會左右跳動。
-  const left=(r.x-p.x)*cos(p.heading)+(r.z-p.z)*sin(p.heading)<0;
-  speech={r,text:r.lastLine,left,horn:event==='horn',start:clock,until:clock+2.55}
+  speech={r,text:r.lastLine,horn:event==='horn',start:clock,until:clock+2.55}
  }
+ const crown=new T.Vector3();
  function talkHUD(){
-  const bubble=$('riderTalk');
-  bubble.hidden=!speech||clock>=speech.until||!!p.fall||!!p.recovery;
-  if(bubble.hidden)return;
-  const {r,text,left,start,until}=speech;
+  const bubble=$('riderTalk'),rig=speech?.r.rig;
+  if(!speech||clock>=speech.until||p.fall||p.recovery||!rig?.root.visible||rig.owner!==speech.r){
+   bubble.hidden=true;return
+  }
+  // 站姿、坐姿及席地休息共用安全帽中心，沿世界垂直方向留出帽頂高度。
+  camera.updateMatrixWorld();
+  rig.head.localToWorld(crown.set(0,.087,-.009));crown.y+=.21;
+  crown.project(camera);
+  if(abs(crown.x)>1||abs(crown.y)>1||abs(crown.z)>1){bubble.hidden=true;return}
+  const {r,text,start,until}=speech;
+  const x=(1+crown.x)*innerWidth/2,y=(1-crown.y)*innerHeight/2-10;
   hudText('riderName',r.person[0]);hudText('riderWords',text);
-  bubble.style.opacity=smooth(0,.24,clock-start)*smooth(0,.43,until-clock);
-  bubble.classList.toggle('toLeft',left)
+  bubble.hidden=false;
+  const w=bubble.offsetWidth,left=clamp(x-w/2,6,innerWidth-w-6);
+  if(y<bubble.offsetHeight+3){bubble.hidden=true;return}
+  bubble.style.transform='translate3d('+left+'px,'+y+'px,0) translateY(-100%)';
+  bubble.style.setProperty('--tail',clamp(x-left,12,w-12)+'px');
+  bubble.style.opacity=smooth(0,.24,clock-start)*smooth(0,.43,until-clock)
  }
  function encounters(){
   let best,range=Infinity;
@@ -43,7 +58,8 @@ const trailTraffic=(()=>{
    const dx=r.x-p.x,dz=r.z-p.z,d=dx*dx+dz*dz;
    if(d>12*12){r.ahead=null;continue}
    const gap=dx*sin(p.heading)-dz*cos(p.heading);
-   if(p.v>1&&d<(r.rest?7:5.6)**2&&d<range&&(r.rest||r.ahead>0&&gap<=0)&&clock>=(r.chatAt??0)){
+   const closing=r.ahead==null?gap<4:r.ahead>gap&&r.ahead>0;
+   if(p.v>1&&d<(r.rest?9:7.5)**2&&d<range&&gap>0&&(r.rest||closing)&&clock>=(r.chatAt??0)){
     best=r;range=d
    }
    r.ahead=gap
@@ -82,7 +98,9 @@ const trailTraffic=(()=>{
  }
  function rider(i,course,d,wait=0,side=0){
    const q=routePoint(course,d),bike=bikes[fleet[i%fleet.length]];
-   return {i,person:people[i%people.length],personality:chatter[(i+floor(i/people.length))%chatter.length],course,d,point:q,speed:wait?0:3.2,pace:.78+.09*(i*7%5),wait,side,
+   const person=people[i%people.length].slice();
+   if(i>=people.length)person[0]=names[i-people.length];
+   return {i,person,personality:chatter[(i+floor(i/people.length))%chatter.length],course,d,point:q,speed:wait?0:3.2,pace:.78+.09*(i*7%5),wait,side,
     weight:0,slope:0,bump:0,obstacle:0,pedal:0,yielding:0,stopped:0,bike,gear:1,rpm:bike.idle,throttle:0,cut:0,waitGear:0,foot:0,yaw:0,load:0,nod:0,shove:0,hit:0,
     x:q.x-q.fz*side,z:q.z+q.fx*side,bay:0,bearing:0,lateralSpeed:0,lean:0,stand:0,brake:!!wait,wheel:i,rough:0,rig:null,lag:0,hold:0}
  }
@@ -92,7 +110,10 @@ const trailTraffic=(()=>{
   const stops=[
    {site:'入口土坪',s:start+17,angle:.31,yaw:1.91,pose:'visor',legs:[.76,.42]},
    {site:'電塔底',s:tracks[11].pins[18],angle:.22,yaw:2.23,pose:'recline',legs:[.79,.69]},
-   {site:'竹林坡底',s:tracks[12].from,angle:.43,yaw:1.82,pose:'gloves',legs:[.56,.36]}
+   {site:'竹林坡底',s:tracks[12].from,angle:.43,yaw:1.82,pose:'gloves',legs:[.56,.36]},
+   {site:'入口土坪',s:start+17,angle:.41,yaw:2.2,pose:'gloves',legs:[.63,.47]},
+   {site:'電塔底',s:tracks[11].pins[18],angle:.33,yaw:1.92,pose:'visor',legs:[.71,.52]},
+   {site:'竹林坡底',s:tracks[12].from,angle:.27,yaw:2.15,pose:'recline',legs:[.73,.65]}
   ];
   for(const {site,s,angle,yaw,pose,legs} of stops){
    const stage=course.stages.find(t=>s>=min(t.a,t.b)&&s<=max(t.a,t.b));
@@ -111,6 +132,9 @@ const trailTraffic=(()=>{
      if(!openShoulder(null,q,side,true)||!openShoulder(null,q,side+sign*.9,true))continue;
      const [x,z]=offset(q,side);
      const u=x-q.fx*1.48-q.fz*sign*.24,v=z-q.fz*1.48+q.fx*sign*.24;
+     // 同一空地可以停兩車，保留座位、伸腿及進出側柱所需的空間。
+     if(grid.some(r=>r.rest&&(hypot(x-r.x,z-r.z)<2.65||hypot(u-r.seatU,v-r.seatV)<1.95||
+      hypot(u-r.x,v-r.z)<1.95||hypot(x-r.seatU,z-r.seatV)<1.95)))continue;
      const y=getHeight(x,z),seat=getHeight(u,v);
      if(typeof sections!=='undefined'&&sections.some(o=>hypot(o.position.x-u,o.position.z-v)<3.6))continue;
      const trees=nearby(forestGrid,x,z);
@@ -146,7 +170,7 @@ const trailTraffic=(()=>{
   const route=path.free?trails[0]:path,grid=[];
   function add(...args){grid.push(rider(grid.length,...args))}
   add(route,11,1.4,1.31);add(route,22,.32,-.62);add(route,route.len-19);
-  for(let i=1;i<24;i++)add(route,route.len*(i+.17*sin(i*8))/24);
+  for(let i=1;i<34;i++)add(route,route.len*(i+.17*sin(i*8))/34);
   // 自由探索時另有竹林、溪床與捷徑騎士。
   if(path.free)for(const [index,id] of [[2,1],[2,2],[3,3],[1,8]]){
    const course=trails[index],t=course.stages.find(t=>roadID(t.a)===id);
@@ -210,7 +234,7 @@ const trailTraffic=(()=>{
   return {turn,slope,apron,sector,lot,obstacle,bump,avoid,target,open}
  }
  function yieldToHorn(){
-  let count=0,reply,resting,closest=Infinity;
+  let count=0,reply,resting,closest=Infinity,seatRange=Infinity;
   const fx=sin(p.heading),fz=-cos(p.heading);
   for(const r of riders){
    const x=r.x-p.x,z=r.z-p.z,gap=x*fx+z*fz;
@@ -218,7 +242,7 @@ const trailTraffic=(()=>{
    if(r.rest){
     if(x*x+z*z<144){
      if(clock-r.greetAt>3)r.greetAt=clock;
-     resting=r
+     if(x*x+z*z<seatRange){seatRange=x*x+z*z;resting=r}
     }
     continue
    }

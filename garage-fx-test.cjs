@@ -34,8 +34,8 @@ function observeGarage(){
   const v=V(Math.abs(Math.sin(models[selected].root.rotation.y))>.5?.83:.13,y,z).project(studio);
   return [(v.x+1)*innerWidth/2,(1-v.y)*innerHeight/2]
  };
- window.washFrame=()=>{
-  for(let i=0;i<45;i++)garageFxStep(.05,0);
+ window.washFrame=(steps=45)=>{
+  for(let i=0;i<steps;i++)garageFxStep(.05,0);
   displayGarage(0);
   return garageState()
  };
@@ -145,18 +145,37 @@ function observeGarage(){
   assert.match(await page.innerText('#washStatus'),/清洗完成/);
   assert.equal(await page.innerText('#washDirt'),'髒污 0%');
   await page.click('#lube');await frame();
-  await page.locator('#carePoints button').first().click();
+  const spots=page.locator('#carePoints .target');
+  const target=async j=>{
+   const b=await spots.nth(j).boundingBox();
+   return [b.x+b.width/2,b.y+b.height/2]
+  };
+  await page.mouse.click(...await target(0));await frame();
+  assert.equal(await page.innerText('#lube small'),'0/2','a click cannot auto-complete care');
+  await move(0,.7);await page.mouse.down();await frame();await page.mouse.up();
+  assert.equal(await page.innerText('#lube small'),'0/2','missing both points');
+  // Drag directly from the rack, release partway, then switch tools and resume.
+  const oil=await page.locator('#lube').boundingBox();
+  await page.mouse.move(oil.x+16,oil.y+10);await page.mouse.down();
+  await page.mouse.move(...await target(1));
+  await page.evaluate(()=>washFrame(7));
+  await page.mouse.up();await frame();
+  const partialDose=await spots.nth(1).innerText();
+  assert.match(partialDose,/ [1-9][0-9]?%/);
   await page.click('#washLeft');await frame();
-  assert.equal(await page.innerText('#lube small'),'0/2','leaving a service cancels the unfinished task');
   for(const id of ['#lube','#rust']){
    await page.click(id);await frame();
-   const spots=page.locator('#carePoints button');
-   if(id==='#lube')assert.match(await spots.nth(1).innerText(),/傳動鏈條/);
+   if(id==='#lube')assert.equal(await spots.nth(1).innerText(),partialDose);
    for(let j=0;j<2;j++){
-    await spots.nth(j).click();await frame();
+    await page.mouse.move(...await target(j));await page.mouse.down();
+    await page.waitForFunction(()=>washSound(),null,{timeout:5000});
+    assert.equal((await frame())[2],id==='#lube'?132:260,'spray and on-target particles');
+    await page.mouse.up();await frame();
+    assert.equal(await page.evaluate(()=>washSound()),false);
     assert.equal(await page.locator(id+' small').innerText(),(j+1)+'/2')
    }
   }
+  assert.equal(await page.innerText('#washDirt'),'髒污 0%');
   await page.click('#washExit');assert.deepEqual(await frame(),[-1,0,58,true]);
   await page.click('#wash');await frame();assert.equal(await page.innerText('#lube small'),'2/2');
   await page.click('#washExit');await frame();
@@ -169,6 +188,29 @@ function observeGarage(){
   await page.click('#cockpit');await page.waitForFunction(()=>!garageState()[3]);
   await page.click('#wash');await frame();await page.keyboard.press('Escape');
   assert.equal((await frame())[0],-1);
+  const points=await page.evaluate(()=>{
+   const audit=[];
+   for(let i=0;i<16;i++){
+    selectBike(i);document.getElementById('wash').click();washFrame();
+    const labels=[];
+    for(const id of ['lube','rust']){
+     document.getElementById(id).click();washFrame();
+     for(const el of document.getElementById('carePoints').children){
+      const b=el.getBoundingClientRect();
+      if(document.elementFromPoint(b.x+b.width/2,b.y+b.height/2)!==document.getElementById('drag'))throw Error('unreachable '+i+' '+el.innerText);
+      labels.push(el.innerText.split(' ')[0])
+     }
+    }
+    audit.push(labels);document.getElementById('washExit').click();washFrame()
+   }
+   return audit
+  });
+  const pivots=['離合器','左腳踏','左腳踏','離合器','側柱','離合器','側柱','側柱','離合器','側柱','離合器','左腳踏','側柱','離合器','側柱','左腳踏'];
+  points.forEach(([pivot,drive,fork,peg],i)=>{
+   assert.ok(pivot.startsWith(pivots[i]));
+   assert.match(drive,i===5?/側柱/:i===8?/齒輪油/:/鏈條/);
+   assert.match(fork,i===5?/上三角台/:/下三角台/);assert.match(peg,/腳踏座/)
+  });
   assert.deepEqual(errors,[]);
   console.log('Passed exhaust, free equipment, timed washes, rewash, four faces, two services, sound, cursors, interrupted wash and return');
  }finally{await browser.close()}

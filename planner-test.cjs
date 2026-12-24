@@ -16,9 +16,23 @@ function observeMap(){
   return [scout.facing,round(100*max((x1-x0)/f.w,(y1-y0)/(scout.maxY-scout.minY)))]
  };
  window.checkMapRoutes=()=>garageRoutes.map((_,index)=>{
-  selectPlan(index);return mapAudit()
+  selectPlan(index);if(scout.travel)animatePlanTurn(scout.travel.start+900);return mapAudit()
  });
- window.turned=()=>!scout.turn;
+ window.turned=()=>!scout.turn&&!scout.travel;
+ window.zoomTest=()=>{
+  selectPlan(5);
+  const {from,to,start,ms}=scout.travel;
+  animatePlanTurn(start+ms*.44);
+  const wide=scout.scale,mid=scout.x,blend=scout.travel.blend;
+  animatePlanTurn(start+ms);
+  const ok=blend>0&&blend<1&&wide<min(from.scale,to.scale)&&mid!==from.x&&mid!==to.x&&scout.scale===to.scale&&scout.angle===0;
+  selectPlan(1);animatePlanTurn(scout.travel.start+180);
+  const x=scout.x,z=scout.z,s=scout.scale;
+  selectPlan(2);
+  const joined=scout.scale===s&&scout.x===x&&scout.z===z;
+  animatePlanTurn(scout.travel.start+900);
+  return ok&&joined&&scout.angle===0&&scout.scale===scout.fit
+ };
 }
 (async()=>{
  const browser=await chromium.launch({channel:'chrome',args:['--enable-unsafe-swiftshader']});
@@ -30,21 +44,20 @@ function observeMap(){
   await page.goto(pathToFileURL('dist/index.html').href);
   await page.waitForSelector('#loader',{state:'hidden'});await page.click('#routeSelect');
   await page.click('[data-route="0"]');
-  assert.ok(await page.evaluate(()=>!!document.querySelector('.planFade')));
-  await page.locator('.planFade').waitFor({state:'detached'});
+  await page.waitForFunction(()=>turned());assert.ok(await page.evaluate(()=>zoomTest()));
   for(const [width,height] of [[1280,720],[1920,1080],[390,844],[844,390],[1024,768]]){
    await page.setViewportSize({width,height});
    const routes=await page.evaluate(()=>checkMapRoutes());
    console.log(width,height,routes.map(a=>a[1]));
-   assert.ok(routes.length===6&&routes.every(a=>a[1]>=65))
+   assert.ok(routes.length===6&&routes.every(a=>a[0]===0&&a[1]>=65))
   }
   await page.keyboard.press('n');await page.waitForFunction(()=>turned());
   assert.equal((await page.evaluate(()=>mapAudit()))[0],0);
   await page.click('#planLeft');await page.waitForFunction(()=>turned());
-  await page.click('#zoomMore');await page.click('#zoomAll');await page.evaluate(()=>mapAudit());
+  await page.click('#zoomMore');await page.click('#zoomAll');assert.equal((await page.evaluate(()=>mapAudit()))[0],0);
   await page.click('#planExpand');await page.evaluate(()=>mapAudit());
   await page.click('#planExpand');await page.emulateMedia({reducedMotion:'reduce'});
-  await page.click('[data-route="1"]');assert.equal(await page.locator('.planFade').count(),0);
+  await page.click('[data-route="1"]');assert.ok(await page.evaluate(()=>turned()));
   await page.click('#lockRoute');assert.match(await page.innerText('#routeLabel'),/萊爾富/);
   assert.deepEqual(errors,[]);
   console.log('Passed planner fit, orientation, transitions, zoom, expand and reduced motion')
