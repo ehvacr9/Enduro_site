@@ -21,6 +21,26 @@
 - [Honda CRF300L 手冊](https://cdn.powersports.honda.com/documentum/MWOM/ml.remawmom.2021_crf300l_owner_s_manual__2_.pdf#page=50)、[BMW R 1250 GS 手冊](https://manuals.bmw-motorrad.com/manuals/BA-Extern/IN/BA-INTERNET-COM/PDF/R_0M01_RM_0620_R1250GS_01.pdf#page=142)與 [KTM 300 EXC HARDENDURO 開關圖](https://sparepartsfinder.ktm.com/ComponentGroupTemplate/PrintComponentGroupTemplate/68056?culture=en&modelidentifier=1003029342&tenantId=1#page=1)用來核對起動控制。遊戲沿用下表的各車熱車時間，電發車保留繼電器和齒輪帶轉。腳發車則保留踩踏、壓縮和回彈，可對照 [XR400R 冷車發動](https://www.youtube.com/watch?v=uWMmNhDrsZ4)及 [YZ125 實車影片](https://www.youtube.com/watch?v=p-PWegVXEFw)。冷車影片只供動作參考。
 - [CRF300L 車主描述的熄火尾音](https://www.reddit.com/r/CRF300L/comments/1gz1ooy)只作單一案例參考。機械回彈的成因及音量無法由該描述驗證。遊戲沿用原有 16 組引擎聲，調整停轉尾音長度、起動聲增益和動畫時點。音量及時長屬遊戲調音，未擷取影片聲音或新增實車錄音。
 
+### 0.0.58 哈特佛 VR150H 電發與停轉
+
+這次找到台灣車主的 **VR150 停轉片段**。影片一開始引擎已在運轉，沒拍清楚熄火時的開關動作。仍缺一段能確認為台規 VR150H，且引擎和排氣管均維持原廠，從按下電發、接火、穩定怠速連續錄到熄火的近錄。遊戲只採用可辨認的節奏，沒有收錄影片音軌。
+
+| 影片 | 聽辨與取捨 |
+| --- | --- |
+| Ching 蔡《曾經的VR150》[原地運轉](https://www.youtube.com/watch?v=0FM9LWgaKYs&t=23s)與[片尾停轉](https://www.youtube.com/watch?v=0FM9LWgaKYs&t=34s) | 補油回落後，低頻脈衝消失，隨後有一聲較高的短響，環境聲仍持續。片名只寫 VR150，無法確認年份、H 版或排氣管狀態。採用相對間距，短響可能包含手部操作或其他現場聲。 |
+| [《虎頭山 越野 VR150》開頭](https://www.youtube.com/watch?v=UqLydDRrUms)與[潘宥丞《VR150烏溪堤防越野》](https://www.youtube.com/watch?v=lp-_hGArURw) | 虎頭山片中車子帶油駛離時拍點變密，保留補油時縮短拍距的反應。烏溪片段以行駛為主，兩者都無法核實電發時長。 |
+| [M《VR150? 好車》約 0:14](https://www.youtube.com/watch?v=t3ng6t3sIpQ&t=14s)、[邱子銓《VR150 大整理 (1)》](https://www.youtube.com/shorts/2hiOZePMVLw) | 倒車現場有其他車的引擎聲和人聲，整修片有拆件照片。兩者都未用於熄火調音。 |
+
+**片尾怎麼量**　把同一段影片播放兩次，將 24 kHz 左右聲道平均，每 5 毫秒比較低頻與高頻能量。低頻使用約 256 Hz 的一階低通，高頻取扣除約 2 kHz 低通後的殘差。兩次播放的最後兩個明顯低頻峰分別相隔約 145、140 毫秒。從最後低頻峰往後 60 至 380 毫秒找最強高頻峰，分別落在約 125、130 毫秒處。這是同一次停轉的重複量測，無法據此推算開關延遲、絕對轉速或短響來自哪個零件。
+
+**套用到遊戲**
+
+- **停車熄火**　最後一次點火後約 142 毫秒安排低響，再過 128 毫秒保留一聲較輕、較短的高頻聲。從最後一次點火起算，斷電後不再多點火。帶檔失速沿用原本較短的拖停聲。
+- **按 E 發動**　[台灣 2002 年 VR150H 試駕](https://forum.jorsindo.com/thread-2486685-1-1.html)拍到右把手分設啟動鈕和熄火開關。哈特佛 [E13 零件表](https://www.hartfordbuy.com.tw/zh-TW/part/part-part-detail?pk=11ef-6349-a458-0242ac110003-8584e600)列有起動開關組 1241212000 及 CDI 0132702000，[E7](https://www.hartfordbuy.com.tw/zh-TW/part/part-part-detail?pk=11ef-6349-a458-0242ac110003-85810a2a)列有馬達與齒輪。騎乘時通過發動判定後，沿用車庫的按鍵和馬達聲。按鍵先響，約 19 毫秒後接上馬達，接火前 42 毫秒逐漸收聲。若音檔尚未解碼，立即沿用引擎模型，之後不補播。
+- **接火與怠速**　維持上版估計的熱車帶轉 378 毫秒、收油接火頭兩拍約 110 毫秒，以及 1,450 rpm 怠速。按鈕和馬達的相對音量與時間是遊戲混音設定，原廠零件表只用於確認機構。
+
+可用 `node check.mjs` 檢查 44.1 與 48 kHz 的接火、補油、停轉與靜音。測試會在不同怠速相位斷電，量測引擎輸出的兩次低頻峰及後續高頻短響。
+
 ### 0.0.57 哈特佛 VR150H 起停聲
 
 目前仍找不到能同時確認台灣 VR150H、原廠引擎與排氣管，並且從按下電發、接火、怠速連續錄到斷電停轉的清晰片段。以下只用影片判讀節奏與操作情境。遊戲沿用既有的聲音模型及開關、馬達音檔，未收錄影片音軌。

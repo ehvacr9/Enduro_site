@@ -256,7 +256,7 @@ function manualShift(up){
 function restartMotor(){
  if(!p.stalled||p.fall||p.backTime||p.recovery)return;
  if(!p.neutral&&!keys.Space){tell('拉住空白鍵，再按 E 發動',1.55);return}
- p.ignitionPending=false;p.stalled=false;p.stallTime=0;p.rpm=b.idle*.64;
+ p.ignitionPending=false;p.stalled=false;p.startEvent=true;p.stallTime=0;p.rpm=b.idle*.64;
  tell('引擎已發動',.92)
 }
 function clutchStep(h,brake){

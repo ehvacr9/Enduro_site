@@ -1,4 +1,4 @@
-// 各車洗車間機械聲混音。資料範圍與影片對照見 docs/validation.md。
+// 洗車間與騎乘發動的機械聲混音。資料範圍與影片對照見 docs/validation.md。
 // 按鍵速率、按鍵音量、啟動前間隔 ms、起動機構速率與音量。帶轉長度沿用引擎設定。
 const garageCues=(()=>{
  const mixByBike={
@@ -20,20 +20,22 @@ const garageCues=(()=>{
   EC300: [1.13,.71, 56,1.19,.75]
  };
  const clips={},live=new Set();
- let decoding=false;
- function prepare(){
-  if(!audio||decoding||muted)return;
-  decoding=true;
+ const decoding=new Set();
+ function prepare(ride=false){
+  if(!audio||muted)return;
   for(const [name,data] of Object.entries(garageClips)){
+   if(ride&&name!=='switch'&&name!=='starter')continue;
+   if(clips[name]||decoding.has(name))continue;
+   decoding.add(name);
    const bytes=Uint8Array.from(atob(data),c=>c.charCodeAt(0));
-   audio.decodeAudioData(bytes.buffer).then(clip=>{clips[name]=clip}).catch(()=>{})
+   audio.decodeAudioData(bytes.buffer).then(clip=>{clips[name]=clip}).catch(()=>{}).finally(()=>decoding.delete(name))
   }
  }
  // 只在事件當下播放已就緒的片段。延遲解碼或解除靜音均不重播。
- function play(name,speed,level,span,fade){
+ function play(name,speed,level,span,fade,delay=0){
   const clip=clips[name];
   if(!clip||muted||document.hidden||audio.state!=='running')return false;
-  const src=audio.createBufferSource(),vol=audio.createGain(),t=audio.currentTime;
+  const src=audio.createBufferSource(),vol=audio.createGain(),t=audio.currentTime+delay;
   src.buffer=clip;src.playbackRate.value=speed;
   const length=min(span,clip.duration/speed);
   vol.gain.setValueAtTime(level,t);
@@ -44,16 +46,20 @@ const garageCues=(()=>{
   src.start(t);src.stop(t+length);
   return true
  }
- function button(off){
+ function button(off,volume=1){
   if(!off&&(b.code==='XR'||b.code==='YZ125'))return false;
   const [speed,level]=mixByBike[b.code];
-  return play('switch',speed*(off?.94:1.06),level*(off?1:.78),.16)
+  return play('switch',speed*(off?.94:1.06),level*(off?1:.78)*volume,.16)
  }
- function drive(){
+ function drive(ride=false){
   const {meshHz,spinMs,releaseMs}=voiceFor(b).ignition;
   const [,,,speed,level]=mixByBike[b.code];
   // 電發齒輪在接火時收掉，腳發讓踏桿回彈的尾音延續到第一拍。
-  if(releaseMs)return play('starter',speed,level,spinMs*.001,releaseMs*.001);
+  if(releaseMs){
+   // 騎乘時按鍵與帶轉共用一次更新，對齊引擎前 5% 的空行程。車庫過場已提前按鍵。
+   const delay=ride?spinMs*.001*.05:0;
+   return play('starter',speed,level*(ride?.7:1),spinMs*.001-delay,releaseMs*.001,delay)
+  }
   return play(meshHz?'starter':'kick',speed,level,spinMs*.001+(meshHz?.012:.15))
  }
  function shutter(open){

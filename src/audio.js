@@ -35,7 +35,8 @@ class PressureMotor{
   // 停車時引擎尾音放慢。換算成同一個時鐘，讓兩次機械聲相隔設定的毫秒數。
   const spec=this.startSpec;
   this.parkGap=(spec.parkGapMs?spec.parkGapMs*this.parkRate:spec.stopMs*spec.bounce)*.001;
-  this.parkEnd=Math.max(.192,spec.stopMs*.001+this.parkGap+.052);
+  this.lastFire=-1;this.parkImpact=spec.stopMs*.001;
+  this.parkEnd=.192;
   this.div=this.two||this.dual?60:120;this.rpm=this.goal=s.idle;
   this.pipe.fill(0);this.rooms.fill(0);for(let band of this.rings)band.fill(0);
   this.offset=0;this.phase=.925;this.bank=1;this.lag=0;this.samples=0;this.fires=0;this.popCount=0;this.changeCount=0;
@@ -67,7 +68,7 @@ class PressureMotor{
  }
  update(m){
   const starting=this.stalled&&!m.stalled;
-  this.ignition(!!m.stalled);
+  this.ignition(!!m.stalled,!!m.parked);
   if(starting){this.garageStart=!!m.garageStart;this.layered=!!m.layered}
   this.parked=!!m.parked;
   if(this.stalled){this.goal=this.targetThr=this.street=this.slope=0;return}
@@ -76,11 +77,17 @@ class PressureMotor{
   if(m.shift)this.gearChange(m.shift.up,m.shift.seconds)
  }
  // 用取樣時鐘處理熄火及重新發動，跨畫格維持同一次動作。
- ignition(stalled){
+ ignition(stalled,parked){
   if(this.stalled===stalled)return;
   if(stalled){
    // 斷火時依剩餘轉速與壓縮行程決定回彈輕重。帶檔已拖近停轉時較輕。
    if(this.startSpec.cutSpark)this.stopLevel=Math.min(1,this.rpm/this.s.idle)*(.58+.28*this.phase);
+   // 停車收尾從最後一次點火起算，避免剛好在兩拍之間斷電時多等半拍。
+   if(parked&&this.startSpec.parkBeatMs&&this.lastFire>=0){
+    const elapsed=(this.samples-this.lastFire)*this.dt;
+    this.parkImpact=Math.max(.045,this.startSpec.parkBeatMs*.001-elapsed)*this.parkRate;
+   }
+   this.parkEnd=Math.max(.192,this.parkImpact+this.parkGap+.052);
    this.stalled=true;this.stopAge=0;this.startAge=-1;
    this.cut=this.clack=this.pending=this.armed=this.blip=0
   }else{
@@ -228,7 +235,7 @@ class PressureMotor{
     this.phase=1;this.rpm=0
    }else if(this.phase>=1){
     if(this.stalled)this.rpm=0;
-    this.phase-=1;this.fires++;this.bank=dual?-this.bank:1;
+    this.phase-=1;this.fires++;this.lastFire=this.samples;this.bank=dual?-this.bank:1;
     this.jitter=this.unsteady*(1.29*this.noise()+this.drift)+this.noise()*(.002+.002*two);
     // 二行程低負載的弱脈衝隨油門、轉速與負載漸退，避免跨過固定開度時音色跳變。
     const irregular=two?Math.max(0,1-throttle*(3.7+this.load)-boost*.62):0;
@@ -325,13 +332,17 @@ class PressureMotor{
    let mono=pre/(1+.16*pre*pre);
    if(this.stalled){
     // 最後一拍被負載拖停，傳動間隙收緊時留下一聲短促的機械頓挫。
-    const stop=this.startSpec.stopMs*.001,t=this.stopAge-stop;
+    const stop=this.startSpec.stopMs*.001,t=this.stopAge-this.parkImpact;
     mono*=Math.max(0,1-this.stopAge/(stop*1.97));
     // 有獨立回響的車款先收掉第一響的低頻，避免兩次聲音黏在一起。
     const decay=this.parked&&this.startSpec.parkGapMs>100?4.05:2.66;
     if(t>0)mono+=this.stopLevel*Math.exp(-t*decay/stop)*(.205*Math.sin(6.2831853*v.bass*t)+.086*clatter+.105*turbulent);
     const bounce=t-(this.parked?this.parkGap:stop*this.startSpec.bounce);
-    if(bounce>0)mono+=this.stopLevel*this.startSpec.rebound*Math.exp(-bounce*74)*(.15*Math.sin(6.2831853*v.mid*bounce)+.105*clatter);
+    if(bounce>0){
+     const bright=this.parked?this.startSpec.parkBright:0;
+     const ring=.15*Math.sin(6.2831853*v.mid*bounce)+.105*clatter;
+     mono+=this.stopLevel*this.startSpec.rebound*Math.exp(-bounce*74)*(ring*(1-bright)+.36*high*bright)
+    }
     if(this.parked)mono*=1+.36*Math.min(1,this.stopAge/stop);
     mono*=Math.min(1,Math.max(0,((this.parked?this.parkEnd:.192)-this.stopAge)*90))
    }
@@ -531,6 +542,7 @@ function scheduleAudioIdle(delay=190){
 }
 function soundSet(){
  if(muted&&audio){washAudio.stop();garageCues.stop()}
+ else if(audio&&mode!=='ride'&&lastRide===p&&b.code==='VR')garageCues.stop()
  hornButton.classList.toggle('silent',muted);
  if($('hornDemo')){
   $('hornDemo').disabled=muted;
@@ -598,7 +610,10 @@ function startAudio(){
    engineReady=connectMotor().then(syncGarageIdle)
   }
   if(mode==='loading'||mode==='ride'||tour?.type==='lights')prepareSignalSounds(models[selected]?.instruments.turn);
-  if(mode==='ride'||mode==='loading'){lastRide=null;lastMotor=''}
+  if(mode==='ride'||mode==='loading'){
+   if(b.code==='VR')garageCues.prepare(true);
+   lastRide=null;lastMotor=''
+  }
   soundSet()
  }catch(e){muted=true;if(testTime>=0)stopListening();else soundSet();tell('音訊未啟用',2)}
 }
@@ -627,10 +642,16 @@ function rideMotorFrame(){
 }
 function soundTick(data){
  mixTraffic();
- p.gearEvent=null;
+ const start=p.startEvent;
+ p.startEvent=false;p.gearEvent=null;
  if(!engineNode||!audio||muted||mode!=='ride')return;
  const now=audio.currentTime,road=p.surface,velocity=p.v;
  if(lastMotor!==b.code||p!==lastRide){data.s=motorConfig(b);data.reset=true;lastRide=p;lastMotor=b.code}
+ // 限通過離合器及倒車判定的 E 鍵。換車、救援與解除靜音都不補播。
+ if(start&&b.code==='VR'&&!data.stalled&&!data.reset){
+  garageCues.button(false,.7);
+  data.layered=garageCues.drive(true)
+ }
  sendEngine(data);
  rainGain.gain.setTargetAtTime(wx.rain*(firstView?.12:.092),now,.14);
  rainFilter.frequency.setTargetAtTime(firstView?2340:3900,now,.18);

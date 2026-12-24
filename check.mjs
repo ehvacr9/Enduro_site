@@ -49,6 +49,38 @@ function checkVRStart(b,rate){
  }
 }
 
+// 用 5 ms 能量峰核對輸出，涵蓋剛點火和即將到下一拍時斷電的情況。
+function checkVRStop(b,rate){
+ const frame={s:motorConfig(b),rpm:b.idle,throttle:0,load:0,coast:0,helmet:false};
+ for(const ms of [260,301,327,419]){
+  const m=new PressureMotor(rate),cut=Math.round(ms*rate/1000);
+  const l=new Float32Array(rate),r=new Float32Array(rate);
+  m.setup({...frame,reset:true});m.render(l.subarray(0,cut),r.subarray(0,cut));
+  const fire=m.lastFire*1000/rate,count=m.fires;
+  m.update({stalled:true,rpm:0,parked:true});m.render(l.subarray(cut),r.subarray(cut));
+  assert.equal(m.fires,count);
+  // 和影片採相同截止頻率，低通約 256 Hz，高頻取扣除約 2 kHz 低通後的殘差。
+  const bass=new Float64Array(200),treble=new Float64Array(200);
+  const a=1-Math.exp(-1609/rate),c=1-Math.exp(-12663/rate);
+  let low=0,mid=0;
+  for(let i=0;i<rate;i++){
+   const j=Math.floor(i*200/rate),z=(l[i]+r[i])*.5;
+   low+=a*(z-low);mid+=c*(z-mid);
+   bass[j]+=low*low;treble[j]+=(z-mid)**2
+  }
+  function peak(band,from,to){
+   const start=Math.ceil(from/5),end=Math.ceil(to/5);
+   return band.indexOf(Math.max(...band.subarray(start,end)),start)
+  }
+  const beat=peak(bass,fire-4,fire+40),last=peak(bass,fire+90,fire+190);
+  const click=peak(treble,last*5+60,last*5+215);
+  assert.ok(Math.abs((last-beat)*5-142)<=6,'VR last two low peaks');
+  assert.ok(Math.abs((click-last)*5-128)<=6,'VR shutdown click timing');
+  assert.ok(treble[click]>bass[click]&&treble[click]>treble[last],'VR distinct high click');
+  assert.ok(l.subarray(cut+Math.round(.4*rate)).every(v=>v===0),'VR silent after parking')
+ }
+}
+
 for(const b of bikes){
  const d=buildDemo(b),n=sixSpeed.has(b.code)?6:5;
  assert.equal(b.count,n,b.code);
@@ -77,7 +109,7 @@ for(const b of bikes){
  const horn=hornProfile(b.code),hz=(b.idle/(two||b.code==='GS'?60:120)).toFixed(1);
  assert.ok(validation.includes('| '+name+' | '+b.idle+' | '+hz+' | ['+horn.hz+'](https://www.youtube.com/'+horn.link+')'),b.code+' sound table');
  for(const rate of [44100,48000]){
-  if(b.code==='VR')checkVRStart(b,rate);
+  if(b.code==='VR'){checkVRStart(b,rate);checkVRStop(b,rate)}
   const m=new PressureMotor(rate),l=new Float32Array(rate/2),r=new Float32Array(l.length);
   m.setup({s:motorConfig(b),rpm:b.idle,throttle:0,load:0,coast:0,helmet:false,reset:true});
   m.render(l,r);
@@ -123,9 +155,9 @@ for(const b of bikes){
   m.update({stalled:true,rpm:0,parked:true});m.render(l,r);
   assert.ok(m.parked&&rms(l.subarray(0,rate*.14))>.004,b.code+' parking tail');
   // 分開檢查停車後的第二響與完全靜音，不把剪接空白當作停轉。
-  const gap={XR650L:154,SEROW:226,VR:68}[b.code];
+  const gap={XR650L:154,SEROW:226,VR:128}[b.code];
   if(gap){
-   const t=(spec.stopMs/.72+gap)*.001;
+   const t=m.parkImpact/m.parkRate+gap*.001;
    assert.equal(spec.parkGapMs,gap);
    assert.ok(rms(l.subarray(rate*t,rate*(t+.018)))>.008,b.code+' second mechanical sound');
    if(gap>100)assert.ok(rms(l.subarray(rate*(t-.038),rate*(t-.002)))<.005,b.code+' gap before second sound')
