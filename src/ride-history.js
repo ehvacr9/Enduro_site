@@ -1,5 +1,5 @@
 // 個人紀錄與線上排行榜分開。同一格只保留最佳那一趟的資料。
-const rideKey=({bike,route,weather})=>'ghk/globes-v1/'+bikes[bike].code+'/'+route+'/'+weather;
+const rideKey=({bike,route,weather,shelf=standings.user()?.shelf||''})=>'ghk/globes-v1/'+shelf+bikes[bike].code+'/'+route+'/'+weather;
 const pointSize=10,segmentStart=16,fallPoint=32,rescuePoint=64;
 // 定距取樣，轉折、倒車及救援保留點。每點 20 bytes，沒有逐幀的物件配置或磁碟操作。
 class RideTrace{
@@ -80,7 +80,8 @@ const rideHistory=(()=>{
  function update(id,old,run){
   const previous=old?.best;
   const improved=!!run.best&&(!previous||run.best.time<previous.time);
-  const card={id,first:old?.first||run.first,count:(old?.count||0)+1,best:improved?run.best:previous};
+  const card={...old,id,first:old?.first||run.first,count:(old?.count||0)+1,here:(old?.here??old?.count??0)+1,best:improved?run.best:previous};
+  if(improved)card.remote=false;
   return {card,improved,previous:previous?.time}
  }
  async function save(id,run){
@@ -120,14 +121,49 @@ const rideHistory=(()=>{
   pending=pending.then(()=>save(id,run));
   return pending
  }
+ // 交易內重新讀取本機值，避免同步途中剛完騎的紀錄被舊回應蓋過。
+ async function merge(rows){
+  if(!rows.length)return;
+  const db=await database(),changes=[];
+  await new Promise((resolve,reject)=>{
+   const tx=db.transaction(['cards','paths'],'readwrite');
+   const store=tx.objectStore('cards'),paths=tx.objectStore('paths');
+   tx.oncomplete=resolve;tx.onabort=()=>reject(tx.error);
+   for(const row of rows){
+    const {id,slot,best,path}=row,req=store.get(id);
+    req.onsuccess=()=>{
+     const old=req.result;
+     if(!old&&!row.first)return;
+     const card={...old,id,slot};
+     if(row.first){
+      card.first=min(row.first,old?.first??Infinity);
+      card.here=max(old?.here??old?.count??0,row.own);
+      card.count=card.here+row.total-row.own
+     }
+     if(best&&(!card.best||best.time<card.best.time||best.time===card.best.time&&
+        (path||card.best.rev!==best.rev))){
+      card.best=best;card.remote=!path;
+      if(path)paths.put(path,id);else paths.delete(id)
+     }
+     if(old&&JSON.stringify(old)===JSON.stringify(card))return;
+     store.put(card);changes.push(card)
+    }
+   }
+  });
+  for(const card of changes)cards.set(card.id,card)
+ }
  async function path(id){
   if(volatile.has(id))return volatile.get(id);
   try{
-   const entry=await read(id);
+   let entry=await read(id);
+   if(entry.card?.remote){
+    await librarySync.download(id,entry.card.slot);
+    entry=await read(id)
+   }
    if(!entry.card?.best)return null;
    if(!temporary)cards.set(id,entry.card);
    return entry.path
   }catch{return null}
  }
- return {finish,load,path,get:id=>cards.get(id),get temporary(){return temporary}}
+ return {finish,load,path,merge,entry:read,get:id=>cards.get(id),get temporary(){return temporary}}
 })();

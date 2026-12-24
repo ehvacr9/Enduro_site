@@ -289,8 +289,8 @@ function observe(){
   assert.ok((await state()).neutral);
   await k.press('ShiftLeft');await page.waitForFunction(()=>!readRide().neutral);
   await k.up('Space');await page.waitForFunction(()=>readRide().stalled&&readRide().rpm===0);
-  await k.press('i');assert.ok((await state()).stalled);
-  await k.down('Space');await k.press('i');await page.waitForFunction(()=>!readRide().stalled);
+  await k.press('e');assert.ok((await state()).stalled);
+  await k.down('Space');await k.press('e');await page.waitForFunction(()=>!readRide().stalled);
   await k.down('ArrowUp');
   await page.waitForFunction(()=>readRide().rpm>2700);
   assert.equal((await state()).v,0);
@@ -330,7 +330,7 @@ function observe(){
   await k.up('ArrowUp');
   await page.waitForFunction(()=>mapSound()==='suspended');
   assert.match(await page.innerText('#mapPace'),/模擬 .*km\/h .*檔/);
-  for(const key of ['v','r','f','.','p','z','w','d','s','Shift','h','0','=','-'])await k.press(key);
+  for(const key of ['v','r','f','.','q','z','w','d','s','Shift','h','0','=','-'])await k.press(key);
   for(const [width,height] of [[1200,720],[390,760],[740,360]]){
    await page.setViewportSize({width,height});
    const rect=await page.locator('#atlas').boundingBox();
@@ -366,7 +366,7 @@ function observe(){
   await k.press('Escape');
   await k.press('u');await page.waitForFunction(()=>readRide().auto);
   await page.waitForFunction(()=>readRide().trip>3);
-  await k.press('p');assert.ok((await state()).auto);
+  await k.press('q');assert.ok((await state()).auto);
   assert.equal(await page.innerText('#pilot'),'自動駕駛 U');
   await k.press('r');
   const lifting=await state();
@@ -402,7 +402,7 @@ function observe(){
   await page.click('#finishRanks');await page.waitForSelector('#board .rankEmpty');
   await page.click('#close');await page.click('#return');
   await page.click('#start');await page.waitForSelector('#hud');await page.waitForSelector('#countdown',{state:'hidden'});
-  await k.press('p');await page.waitForFunction(()=>waitingRiders()>0);
+  await k.press('q');await page.waitForFunction(()=>waitingRiders()>0);
   assert.ok(!(await state()).assisted);
   await page.evaluate(()=>mockResult());
   assert.match(await page.innerText('#globePrize'),/已收藏/);
@@ -424,7 +424,8 @@ function observe(){
     const f=document.querySelector('#board footer'),list=document.querySelector('.rankScroll');
     const y=f.getBoundingClientRect().bottom;list.scrollTop=list.scrollHeight;
     if(innerWidth===390&&list.scrollWidth>list.clientWidth)return false;
-    return Math.abs(y-innerHeight)<2&&f.getBoundingClientRect().bottom===y&&list.clientHeight>0
+    const box=f.closest('.dialog').getBoundingClientRect();
+    return Math.abs(box.top+box.bottom-innerHeight)<2&&Math.abs(box.left+box.right-innerWidth)<2&&Math.abs(y-box.bottom)<2&&f.getBoundingClientRect().bottom===y&&list.clientHeight>0
    }))
   }
   await page.setViewportSize({width:1200,height:720});

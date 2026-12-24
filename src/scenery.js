@@ -799,7 +799,7 @@ async function prepare(){
  trackMat=new T.MeshBasicMaterial({map:rutTexture(),side:T.DoubleSide,transparent:true,depthWrite:false,polygonOffset:true,polygonOffsetFactor:-1,polygonOffsetUnits:-1});
  await paintLoading(18,"建立全圖地表與林木");
  await buildAllRegions();
- await paintLoading(83,"架設電塔與路標");furniture();junctions();timberArt();fieldDetails();
+ await paintLoading(83,"架設電塔與路標");furniture();junctions();timberArt();fieldDetails();outerRoad();
  await paintLoading(86,"設定地面材質與天氣");world.traverse(o=>{if(o.isMesh&&o.parent!==world&&o.parent!==sky&&!o.material.transparent){o.castShadow=true;o.receiveShadow=true}});createGuide();shadeDirt();setSky();weatherAssets();prepareSpray();
  // Tile vertices already use world coordinates. No per-frame transform rebuild.
  for(const tile of chunks){

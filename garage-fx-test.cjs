@@ -30,7 +30,7 @@ function observeGarage(){
  };
  window.soilBike=()=>{coats[selected]=.8;lastChoice=-1};
  window.garageState=()=>[washPass.value,coats[selected],plume.cloud.geometry.drawRange.count,plume.cloud.visible];
- window.washSample=t=>{washClock=washDuration*t;garageFxStep(0,0);displayGarage(0);return garageState()};
+ window.washSample=t=>{for(let i=0;i<500&&washClock>=0&&washPass.value<t;i++)garageFxStep(.05,0);displayGarage(0);return garageState()};
 }
 (async()=>{
  const browser=await chromium.launch({channel:'chrome',args:['--enable-unsafe-swiftshader']});
@@ -52,6 +52,15 @@ function observeGarage(){
    assert.ok(loaded.reach>idle.reach*1.5&&Math.abs(end.reach-idle.reach)<.01,'flow '+i+' '+JSON.stringify({idle,loaded,end}))
   }
   await page.evaluate(()=>soilBike());await page.click('#wash');
+  await page.waitForFunction(()=>garageState()[0]>.02);
+  await page.mouse.move(390,325);await page.mouse.down();await page.mouse.move(520,410,{steps:8});await page.mouse.up();
+  assert.equal(await page.innerText('#washAuto'),'自動完成');
+  const coverage=await page.evaluate(()=>garageState()[0]);
+  await page.waitForTimeout(160);
+  assert.equal(await page.evaluate(()=>garageState()[0]),coverage);
+  await page.click('#washAuto');
+  await page.click('#wash');assert.ok(await page.isHidden('#washPanel'));
+  await page.click('#wash');
   for(const [i,caption] of ['沖水','泡沫','沖水','吹乾'].entries()){
    const [t,coat,n,visible]=await page.evaluate(t=>washSample(t),i+.55);
    assert.equal(Math.floor(t),i);assert.ok(coat>.79&&visible&&n>=420);

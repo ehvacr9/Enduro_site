@@ -53,7 +53,7 @@ try{
   const countdown=await p.evaluate(()=>window.atCountdown);
   assert.equal(countdown.mode,'countdown');
   assert.equal(countdown.elapsed,0);
-  assert.equal(countdown.ground,108);
+  assert.equal(countdown.ground,150);
   assert.equal(countdown.scale,.85);
   if(rain)assert.deepEqual(countdown.lens,[1088,1088,1088]);
   assert.ok(countdown.total>1988);assert.equal(countdown.loaded,countdown.total);

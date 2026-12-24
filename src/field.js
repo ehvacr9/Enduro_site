@@ -29,6 +29,7 @@ function nearest(x,z,localOnly=false){
 function span(i,t){return mix(tracks[i].from,tracks[i].to,t)}
 function fieldName(s){
  let id=roadID(s);
+ if(id===33)return s<tracks[33].pins[13]?'外環・沿牆路段':s<tracks[33].pins[17]?'頂湖路':'頂湖路 76 巷';
  if(id===31&&abs(s-launchS)<3.8)return '柏油路・起點';
  if(id===31&&s<launchS)return '停車場・入口土坪';
  if(id===11&&s>=tracks[11].pins[16]&&s<tracks[11].to-27)return s<tracks[11].pins[23]?'電塔底空地':'龜兔坡底・回竹林';
@@ -101,6 +102,7 @@ function width(s){
  if(r>=9){
   const tr=tracks[r],u=tr.pins;
   let w=filmingRoads[r-9][0]+.092*sin(s*.17);
+  if(r===33)return 3.12+1.32*patchZone(s,u[13],u[17],16);
   if(r>=31)return 2.78+(r===31?.85*(1-smooth(u[2],u[4],s)):.75*(1-smooth(0,5,s-tr.from)))
   if(r===9)w+=1.03*(1-smooth(tr.from,tr.from+20,s));
   if(r===10)w+=1.02*patchZone(s,u[12],u[14],7)+.38*patchZone(s,u[7],u[9],4);
@@ -232,7 +234,7 @@ roots.push([span(1,.52),.3],[span(1,.58),-.34],[span(7,.66),-.27],[span(8,.24),-
  [span(3,.13),-.29],[span(20,.51),.26],[span(25,.4),-.26],[span(30,.57),.2]);
 stones.push([span(8,.09),span(8,.29)],[span(22,.24),span(22,.37)],[span(21,.31),span(21,.38)]);
 // 共用半公尺三角網格，渲染、胎面、樹根及相機使用同一片三角形。
-const side=32,cols=34,rows=48,X0=-672,Z0=-96,N=cols*side*2+1,M=rows*side*2+1,size=N*M;
+const side=32,cols=37,rows=58,X0=-672,Z0=-416,landWidth=cols*side,landDepth=rows*side,N=cols*side*2+1,M=rows*side*2+1,size=N*M;
 // 留下九公尺地形供鏡頭後退及地面取樣，與林道、外圍道路範圍分開。
 const rideBounds={left:X0+9,right:X0+cols*side-9,top:Z0+9,bottom:Z0+rows*side-9};
 let H,S,D,worldBuilt=false;

@@ -67,7 +67,7 @@ function showRideChart(sheet,card,data,bike,r,w){
   frame=mapFrame(w,h,x,z,s,0);
   g.lineJoin=g.lineCap='round';g.fillStyle='#102728';g.fillRect(0,0,w,h);
   g.save();frame.apply(g);
-  g.drawImage(topoTile(),X0,Z0,1088,1536);
+  g.drawImage(topoTile(),X0,Z0,landWidth,landDepth);
   parkingInk(g,s);
   g.strokeStyle='#bbd6bf55';g.lineWidth=1.5/s;g.stroke(scout.roads);
   geoStroke(g,planned,s,'#0a2528',4.5,'#74ddc4',2);

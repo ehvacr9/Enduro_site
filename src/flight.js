@@ -63,7 +63,7 @@ document.addEventListener('mousemove',e=>{
 });
 window.addEventListener('pagehide',releaseAirMouse);
 function airFloor(x,z){
- const X=clamp(x,X0,X0+1088),Z=clamp(z,Z0,Z0+1536),r=hypot(X-x,Z-z);
+ const X=clamp(x,X0,X0+landWidth),Z=clamp(z,Z0,Z0+landDepth),r=hypot(X-x,Z-z);
  let k=smooth(0,230,r);
  return mix(getHeight(X,Z),-30+24*sin(x*.014)*cos(z*.01)+19*cos(z*.023+x*.008)+13*sin(z*.035-x*.033)+smooth(120,1120,r)*95,k)
 }
@@ -123,8 +123,8 @@ function makeHills(){
   if(gap>.38)crown(t.x,t.z,clamp(t.dy*1.38,5.4,10.4),clamp(gap+.86,1.3,3.25+rand()*1.35))
  }
  // 補上騎乘範圍以外的近郊疏林。
- for(let z=Z0-320;z<Z0+1856;z+=11)for(let x=X0-320;x<X0+1408;x+=11){
-  const X=x+rand()*10,Z=z+rand()*10,d=max(X0-X,X-X0-1088,Z0-Z,Z-Z0-1536);
+ for(let z=Z0-320;z<Z0+landDepth+320;z+=11)for(let x=X0-320;x<X0+landWidth+320;x+=11){
+  const X=x+rand()*10,Z=z+rand()*10,d=max(X0-X,X-X0-landWidth,Z0-Z,Z-Z0-landDepth);
   if(d>0&&rand()>=smooth(72,310,d+36*sin(X*.037)+42*cos(Z*.027))*.98)crown(X,Z,7+rand()*9,4+rand()*4.4)
  }
  const canopy=new T.IcosahedronGeometry(1,0),trunks=new T.CylinderGeometry(.095,.19,1,4,1,true);
@@ -154,8 +154,8 @@ function makeHills(){
  const edgeTex=new T.CanvasTexture(hill);edgeTex.colorSpace=T.SRGBColorSpace;edgeTex.wrapS=edgeTex.wrapT=T.RepeatWrapping;
  const positions=[],uv=[],color=[],indices=[],xs=[],zs=[];
  const extension=d=>Math.sign(d)*(min(abs(d),30)*10+max(0,abs(d)-30)*49);
- for(let i=-72;i<=272+72;i++)xs.push(X0+clamp(i,0,272)*4+extension(i-clamp(i,0,272)));
- for(let j=-72;j<=384+72;j++)zs.push(Z0+clamp(j,0,384)*4+extension(j-clamp(j,0,384)));
+ for(let i=-72;i<=landWidth/4+72;i++)xs.push(X0+clamp(i,0,landWidth/4)*4+extension(i-clamp(i,0,landWidth/4)));
+ for(let j=-72;j<=landDepth/4+72;j++)zs.push(Z0+clamp(j,0,landDepth/4)*4+extension(j-clamp(j,0,landDepth/4)));
  // 遠山網格只建立外圈。邊緣補上場內地形每隔 2 m 的中點，避免山坡出現裂縫。
  function vertex(x,z){
   const l=.74+.086*sin(x*.045+z*.019)+.06*cos(x*.063-z*.08)+rand()*.09+.045*sin(z*.025);
@@ -163,7 +163,7 @@ function makeHills(){
   color.push(l,l+.035,l-.028);
   return positions.length/3-1
  }
- const right=X0+1088,bottom=Z0+1536,prev=new Int32Array(xs.length);
+ const right=X0+landWidth,bottom=Z0+landDepth,prev=new Int32Array(xs.length);
  for(let j=0;j<zs.length;j++){
   const z=zs[j],z0=zs[j-1];
   let a,b;
@@ -209,7 +209,7 @@ async function prepareFlight(){
  // 在載入畫面下先畫一張涵蓋全圖的小圖，連同區塊頂點、貼圖及車模一起送至 GPU。
  const viewport=renderer.getViewport(new T.Vector4()),shadows=renderer.shadowMap.enabled;
  const warm=airCam.clone();warm.aspect=1;warm.updateProjectionMatrix();
- warm.position.set(X0+544,3000,Z0+768);warm.rotation.x=-PI/2;
+ warm.position.set(X0+landWidth/2,3000,Z0+landDepth/2);warm.rotation.x=-PI/2;
  try{
   setAirScene(true);renderer.shadowMap.enabled=false;
   trailTraffic.update(warm.position,trailTraffic.lineup(trails.find(t=>t.free)));
@@ -443,7 +443,7 @@ function airOverlay(){
  const mini=$('airMini'),W=mini.clientWidth,H=mini.clientHeight,m=surveyCanvas(mini,W,H),s=min((W-15)/1000,(H-16)/1460);
  a.miniScale=s;m.fillStyle='#132729';m.fillRect(0,0,W,H);
  m.save();m.translate(W/2,H/2);m.scale(s,s);m.translate(150,-664);
- m.drawImage(topoTile(),X0,Z0,1088,1536);m.strokeStyle=r.free?'#71edce':'#adc9b685';m.lineWidth=1.5/s;m.stroke(scout.roads);
+ m.drawImage(topoTile(),X0,Z0,landWidth,landDepth);m.strokeStyle=r.free?'#71edce':'#adc9b685';m.lineWidth=1.5/s;m.stroke(scout.roads);
  if(!r.free)geoStroke(m,r.previewInk,s,'#122323',2,'#5dffce',2);
  m.restore();
  if(a.from==='ride'){m.fillStyle='#fff';m.beginPath();m.arc(W*.5+(p.x+150)*s,H*.5+(p.z-664)*s,3.5,0,TAU);m.fill()}
@@ -523,7 +523,7 @@ $('airMini').onpointerdown=e=>{
  let x=(t.x-c.clientWidth*.5)/a.miniScale-150,z=(t.y-c.clientHeight*.5)/a.miniScale+664;
  const v=airCam.position;
  let alt=clamp(v.y-airFloor(v.x,v.z),48,180);
- x=clamp(x,X0,X0+1088);z=clamp(z,Z0,Z0+1536);
+ x=clamp(x,X0,X0+landWidth);z=clamp(z,Z0,Z0+landDepth);
  const top=a.top;a.point=null;$('airSpot').value='-1';let pitch=max(.66,a.pitch),gap=alt/Math.tan(pitch);
  placeFlight({x:x-gap*sin(a.yaw),y:airFloor(x,z)+alt,z:z+gap*cos(a.yaw),yaw:a.yaw,pitch});if(top)setBird(true)
 };

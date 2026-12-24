@@ -42,14 +42,82 @@ async function board(db,url){
  SELECT * FROM ranked WHERE place<=10 OR ABS(place-(SELECT anchor FROM target))<=1 ORDER BY place`).bind(lookup,group).all();
  return {rows:results}
 }
-async function readBody(request){
- if(Number(request.headers.get('content-length'))>4096||!request.body)fail('body');
+// 私人收藏不參與公開排名。每個裝置只回報自己累積的次數，重試不重複加總。
+function checkSlot(slot){
+ if(!integer(slot,0,255))fail('slot')
+}
+function validDate(n){return integer(n,1,8640000000000000)}
+async function collection(db,player,b){
+ const {device,entries}=b;
+ if(!/^[0-9a-f]{32}$/.test(device)||typeof device!=='string'||!Array.isArray(entries)||entries.length>256)fail('library');
+ const seen=new Set();
+ for(const row of entries){
+  if(!Array.isArray(row)||row.length!==3)fail('library');
+  const [slot,first,here]=row;
+  checkSlot(slot);
+  if(seen.has(slot)||!validDate(first)||!integer(here,0,100000000))fail('library');
+  seen.add(slot)
+ }
+ const [_,rows]=await db.batch([
+  db.prepare(`INSERT INTO completions(player,device,slot,earned,rides)
+    SELECT ?,?,json_extract(value,'$[0]'),json_extract(value,'$[1]'),json_extract(value,'$[2]')
+    FROM json_each(?) WHERE 1
+    ON CONFLICT(player,device,slot) DO UPDATE SET earned=min(earned,excluded.earned),rides=max(rides,excluded.rides)
+    WHERE earned>excluded.earned OR rides<excluded.rides`).bind(player,device,JSON.stringify(entries)),
+  db.prepare(`SELECT c.slot, min(c.earned) AS first,sum(c.rides) AS total,
+    sum(CASE WHEN c.device=? THEN c.rides ELSE 0 END) AS own, j.summary
+    FROM completions c LEFT JOIN journeys j ON j.player=c.player AND j.slot=c.slot
+    WHERE c.player=? GROUP BY c.slot`).bind(device,player)
+ ]);
+ return {entries:rows.results.map(({slot,first,total,own,summary})=>({slot,first,total,own,best:summary?JSON.parse(summary):null}))}
+}
+async function journey(db,player,b,upload){
+ const {slot,best,path}=b;
+ checkSlot(slot);
+ if(!upload){
+  const row=await db.prepare('SELECT summary,trace FROM journeys WHERE player=? AND slot=?').bind(player,slot).first();
+  if(!row)fail('missing',404);
+  return {best:JSON.parse(row.summary),path:row.trace}
+ }
+ if(!best||typeof best!=='object')fail('ride');
+ const {time,date,metres,peak,falls,rescues,rain,splits}=best;
+ const route=(slot>>2)&3,weather=slot&3;
+ division({route,weather,rain});
+ if(!integer(time,1,4294967295)||!validDate(date)||!Number.isFinite(metres)||metres<0||metres>1e8||
+    !Number.isFinite(peak)||peak<0||peak>1200||!integer(falls,0,1e6)||!integer(rescues,0,1e6)||
+    !Array.isArray(splits)||splits.length!==tracks[route][0]||splits.at(-1)!==time||
+    !splits.every((n,i)=>integer(n,0,time)&&(!i||n>=splits[i-1])))fail('ride');
+ if(typeof path!=='string'||path.length>1750000)fail('path');
+ let data;
+ try{data=atob(path)}catch{fail('path')}
+ if(!data.length||data.length%20||!(data.charCodeAt(10)&16))fail('path');
+ let prev=0;
+ for(let i=4;i<data.length;i+=20){
+  const t=data.charCodeAt(i)+256*data.charCodeAt(i+1)+65536*data.charCodeAt(i+2)+16777216*data.charCodeAt(i+3);
+  if(t<prev||t>time)fail('path');
+  prev=t
+ }
+ if(prev!==time)fail('path');
+ const summary=JSON.stringify({time,date,metres,peak,falls,rescues,rain,splits,rev:crypto.randomUUID()});
+ // 單一更新配對路徑與時間。相同百分秒採先收到的紀錄。
+ const [,row]=await db.batch([
+  db.prepare(`INSERT INTO journeys(player,slot,score,summary,trace)
+    SELECT ?,?,?,?,? WHERE EXISTS(SELECT 1 FROM completions WHERE player=? AND slot=?)
+    ON CONFLICT(player,slot) DO UPDATE SET score=excluded.score,summary=excluded.summary,trace=excluded.trace
+    WHERE excluded.score<journeys.score`).bind(player,slot,time,summary,path,player,slot),
+  db.prepare('SELECT summary FROM journeys WHERE player=? AND slot=?').bind(player,slot)
+ ]);
+ if(!row.results[0])fail('missing',409);
+ return {best:JSON.parse(row.results[0].summary),accepted:summary===row.results[0].summary}
+}
+async function readBody(request,max){
+ if(Number(request.headers.get('content-length'))>max||!request.body)fail('body');
  const reader=request.body.getReader(),decoder=new TextDecoder();
  let len=0,s='';
  for(;;){
   const {value,done}=await reader.read();
   if(done)break;
-  if((len+=value.length)>4096){await reader.cancel();fail('body')}
+  if((len+=value.length)>max){await reader.cancel();fail('body')}
   s+=decoder.decode(value,{stream:true})
  }
  let body;
@@ -60,9 +128,9 @@ async function readBody(request){
 async function handle(request,db,url){
  const path=url.pathname,now=Date.now();
  if(request.method==='GET'&&path==='/v1/board')return board(db,url);
- if(request.method!=='POST'||!['/v1/player','/v1/restore','/v1/start','/v1/cancel','/v1/finish'].includes(path))fail('endpoint',404);
+ if(request.method!=='POST'||!['/v1/player','/v1/restore','/v1/start','/v1/cancel','/v1/finish','/v1/collection','/v1/journey','/v1/record'].includes(path))fail('endpoint',404);
  limit(request,now);
- const b=await readBody(request);
+ const b=await readBody(request,path==='/v1/record'?1800000:path==='/v1/collection'?24576:4096);
  const sql=(query,...args)=>db.prepare(query).bind(...args);
  if(path==='/v1/start'){
   if(!integer(b.bike,0,15))fail('bike');
@@ -83,13 +151,15 @@ async function handle(request,db,url){
   await sql(`INSERT OR IGNORE INTO players(digest,nickname,lookup) VALUES(?,?,?)
    ON CONFLICT(digest) DO UPDATE SET nickname=excluded.nickname,lookup=excluded.lookup
    WHERE NOT EXISTS(SELECT 1 FROM players WHERE lookup=? AND digest<>?)`,hash,name,key,key,hash).run();
-  const claimed=await sql('SELECT nickname FROM players WHERE digest=?',hash).first();
+  const claimed=await sql('SELECT id,nickname FROM players WHERE digest=?',hash).first();
   if(claimed?.nickname!==name)fail('taken',409);
-  return {name}
+  return {name,uid:claimed.id}
  }
  const player=await sql('SELECT id,nickname FROM players WHERE digest=?',hash).first();
  if(!player)fail('code',403);
- if(path==='/v1/restore')return {name:player.nickname};
+ if(path==='/v1/restore')return {name:player.nickname,uid:player.id};
+ if(path==='/v1/collection')return collection(db,player.id,b);
+ if(path==='/v1/record'||path==='/v1/journey')return journey(db,player.id,b,path==='/v1/record');
  const {ticket,time,splits,rescues}=b;
  if(typeof ticket!=='string'||ticket.length!==36)fail('ticket');
  const run=await sql('SELECT * FROM runs WHERE ticket=? AND started>=?',ticket,now-lifetime).first();

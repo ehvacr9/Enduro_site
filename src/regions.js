@@ -40,8 +40,8 @@ let builtRegions=0;
 async function buildAllRegions(){
  const makeTile=terrainTileBuilder(),saved=seed;
  let lastPaint=performance.now();
- function regionSeed(){
-  seed=(695+Math.imul(builtRegions,2654435761))>>>0
+ function regionSeed(id){
+  seed=(695+Math.imul(id,2654435761))>>>0
  }
  async function progress(label){
   const percent=builtRegions<=tileCount?18+round(26*builtRegions/tileCount)
@@ -51,14 +51,16 @@ async function buildAllRegions(){
  }
  try{
   for(let j=0;j<rows;j++)for(let i=0;i<cols;i++){
-   regionSeed();
-   makeTile(i,j);foliageFloor(i,j);
+   const original=i<34&&j>=10;
+   regionSeed(original?(j-10)*34+i:5000+builtRegions);
+   makeTile(i,j);
+   if(original||i>=34&&j>=15)foliageFloor(i,j);
    builtRegions++;
    if(performance.now()-lastPaint>72)await progress('建立全圖地表與林木')
   }
   for(const track of tracks)for(let s=track.from;s<track.to;s+=34){
    const end=min(track.to,s+34);
-   regionSeed();
+   regionSeed(34*48+builtRegions-tileCount);
    if(track.id<31){ground(s,end);forest(s,end)}
    builtRegions++;
    if(performance.now()-lastPaint>72)await progress('建立全線車轍與植被')

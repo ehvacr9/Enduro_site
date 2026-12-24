@@ -1,5 +1,5 @@
 // 車庫與騎乘共用一個粒子批次，換車、洗車或轉場時捨棄上一段尾氣。
-const washPass={value:-1},washSteps=['沖水','泡沫','沖水','吹乾'],washDuration=2.15;
+const washPass={value:-1},washSteps=['預沖水','覆蓋泡沫','沖水洗淨','吹乾'],washDuration=3.2;
 let washClock=-1,garageFxTime=0,nextGarageFx=0;
 const plume=(()=>{
  const count=680,geometry=new T.BufferGeometry(),scale={value:1};
@@ -30,11 +30,19 @@ const plume=(()=>{
  });
  const cloud=new T.Points(geometry,material);
  cloud.frustumCulled=false;cloud.visible=false;cloud.renderOrder=8;garage.add(cloud);
- // 噴嘴在車庫座標移動，跟隨車身前後掃過。從另一側觀看時移到鏡頭側。
+ // 水槍與風槍都朝著這一幀的車身碰撞點。
  const wand=group(garage);
  rod(wand,0x282e33,[0,0,0],[0,0,.13],.027,.046,14);
  rod(wand,0xf8732d,[0,0,.089],[0,0,.115],.046,.047,14);
- rod(wand,steel,[0,0,.13],[0,0,1.8],.018,.018,12);
+ rod(wand,steel,[0,0,.13],[0,0,.92],.018,.018,12);
+ box(wand,0x223038,0,0,.96,.095,.11,.32);
+ box(wand,0xf87828,0,.028,.96,.1,.048,.24);
+ rod(wand,0x20272c,[0,0,1.03],[0,-.22,1.08],.055,.042);
+ rod(wand,0xf87828,[0,-.035,.94],[0,-.11,.96],.013);
+ for(let j=0;j<9;j++){
+  const hose=t=>[.026*t,-.22-.34*t+.013*t*t,1.08+.058*t*t];
+  rod(wand,0x252935,hose(j),hose(j+1),.019,.019,7)
+ }
  rod(wand,0x20272c,[0,0,.34],[0,0,.58],.038,.035,12);
  bake(wand);wand.visible=false;
  let n,owner=null,rideTime=0;
@@ -50,17 +58,17 @@ const plume=(()=>{
  }
  function sprayWater(t){
   const phase=floor(t),u=t-phase,foam=phase===1,dry=phase===3;
-  const z=(phase%2?1-u:u)*2.9-1.45;
-  const source=sin(azimuth)>0?-1:1,amp=smooth(0,.075,u)*(1-smooth(.93,1,u));
-  wand.position.set(1.31*source,1.44,z-.37);
-  wand.lookAt(2.46*source,2.32,z-.74);
+  const {z,y:target,manual}=washBay.spray;
+  const source=1,amp=manual?1:smooth(0,.065,u)*(1-smooth(.94,1,u));
+  wand.position.set(1.03,target+.45,z-.48);
+  wand.lookAt(2.12,target+.97,z-1.05);
   for(let j=0;j<660;j++){
    const age=(garageFxTime*(dry?3.8:foam?1.85:3.5)+j*.618034)%1;
    const spread=sin(j*13.15),side=cos(j*2.46),hit=z+.21*spread;
-   const x=source*(.155+.10*side),y=.58+.53*sin(j*1.87+.9*t);
+   const x=source*(.155+.10*side),y=max(.02,target+.29*sin(j*1.87+.9*t));
    if(j<420&&!dry){
     // 扇形水柱收束到車身，靠近前後輪時瞄準較低的輪胎。
-    const height=y*(1-.32*smooth(.61,1.06,abs(hit)));
+    const height=y;
     put(mix(wand.position.x,x,age),mix(wand.position.y,height,age)+.18*age*(1-age),
      mix(wand.position.z,hit,age),foam?.023+.023*age:.011+.012*age,amp*(.25+.5*age),foam?2:1)
    }else{
@@ -78,9 +86,9 @@ const plume=(()=>{
  }
  function clear(){cloud.visible=wand.visible=false;owner=null}
  return {cloud,wand,clear,draw(m){
-  wand.visible=washClock>=0&&washPass.value<3;
+  wand.visible=washClock>=0&&washBay.spraying;
   n=0;
-  if(washClock>=0){owner=null;sprayWater(washPass.value)}
+  if(washClock>=0){owner=null;if(washBay.spraying)sprayWater(washPass.value)}
   else exhaust(m,garageFxTime,null);
   show(garage,studio)
  },ride(h,drive){
@@ -91,7 +99,7 @@ const plume=(()=>{
 })();
 function washLabel(phase){
  const el=$('wash'),active=phase>=0;
- const label=active?(phase+1)+'/4 '+washSteps[phase]:'清洗車身';
+ const label=active?washSteps[phase]+' · 停止':'去洗車';
  el.querySelector('span').textContent=label;
  el.title=active?label+' · 按一下停止':label;
  el.setAttribute('aria-label',el.title);el.setAttribute('aria-pressed',String(active))
@@ -99,22 +107,19 @@ function washLabel(phase){
 function endWash(complete=false){
  if(washClock<0)return;
  if(complete){coats[selected]=0;record.coat=0;dirtAmount.value=0}
- washPass.value=washClock=-1;washLabel(-1);lastChoice=-1
+ washBay.reset();washPass.value=washClock=-1;washLabel(-1);lastChoice=-1
 }
 $('wash').onclick=()=>{
  if(washClock>=0){endWash();return}
  leaveGaragePreview();
  if(cockpitView)inspectBars();
- spin=0;washClock=washPass.value=0;washLabel(0);lastChoice=-1
+ spin=0;washClock=washPass.value=0;washBay.start();washLabel(0);lastChoice=-1
 };
 function garageFxStep(h,time){
  if(document.hidden||!$('modal').hidden)return false;
  garageFxTime+=h;
  if(washClock>=0){
-  const prev=floor(washPass.value);
-  washClock+=h;washPass.value=washClock/washDuration;
-  if(washPass.value>=4)endWash(true);
-  else if(prev!==floor(washPass.value))washLabel(floor(washPass.value));
+  washBay.step(h);
   return true
  }
  // 全車預覽以每秒至多 20 幀更新背景怠速特效。操作和車庫展演仍按原畫格繪製。

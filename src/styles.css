@@ -760,8 +760,9 @@ button.keyCap:hover,button.keyCap:focus-visible{background:#ec682f;color:white;b
 #eligibility{margin-left:auto;font-size:11px;color:#ffc08e;letter-spacing:.05em}
 #pauseRanks{width:100%;padding:10px;margin-top:8px;font-size:14px}
 #rankResult{padding:11px 0;text-align:center;color:#ffbd84}
-#modal:has(#board){background:#091617db;align-items:end}
-.dialog:has(#board){display:flex;flex-direction:column;width:min(100%,710px);height:min(100%,900px);max-height:100%;overflow:hidden;padding:0;border-radius:16px 16px 0 0;background:#112122;box-shadow:0 12px 64px #0005}
+#modal:has(#board){background:#091617db;place-items:center}
+#syncState:not(:empty){color:#8adac2;font-size:13px;margin:5px 0 8px}
+.dialog:has(#board){display:flex;flex-direction:column;width:min(100%,710px);height:min(calc(100% - clamp(12px,5vh,56px)),900px);max-height:100%;overflow:hidden;padding:0;border-radius:16px;background:#112122;box-shadow:0 12px 64px #0005}
 .dialog:has(#board)>.row{padding:16px 26px 0}
 .dialog:has(#board) #heading{font-size:21px}
 .dialog:has(#board) #accept{display:none}
@@ -1006,4 +1007,34 @@ button.keyCap:hover,button.keyCap:focus-visible{background:#ec682f;color:white;b
  #pointReading{grid-row:2;min-height:auto;font-size:12px}
  .historyBike .orb{width:62px}.historyCard .bestStats dl{grid-template-columns:repeat(3,1fr)}
  .historyCard .bestStats dd{font-size:15px}
+}
+/* 教學從車庫進入，課程指引固定於騎乘視野下緣。 */
+#launch{flex-direction:row;gap:7px}
+#launch #start{flex:1;min-width:0;font-size:clamp(14px,1.2vw,18px);gap:5px;margin:0;letter-spacing:.03em;padding-inline:5px}
+#tutorial{border:1px solid #99dfc875;background:#20413c;color:#b7ffe7;white-space:nowrap;font-size:14px;font-weight:800;padding:4px 12px}
+#tutorial:hover{background:#34695d}
+#lessonIntro{margin-top:18px;line-height:1.7;color:#d0e2d9}
+#lessonIntro svg{display:block;width:100%;max-height:25vh;background:radial-gradient(ellipse at center,#23443e,#0d1e22);border-radius:10px}
+#lessonIntro a{color:#9bc2b6}
+.lessonRoute{display:flex;justify-content:space-between;color:#fcd49b;margin-bottom:10px}
+#coach{position:absolute;bottom:6vh;left:50%;transform:translateX(-50%);text-align:center;width:min(480px,45vw);border:1px solid #70f0cc60;background:#0a2224eb;box-shadow:0 4px 18px #0004;line-height:1.5;border-radius:12px;padding:10px 14px}
+#coach b{color:#8cf3d4;font-size:13px}#coach span{display:block;font-weight:bold;font-size:16px}
+#hud.training :is(#guide,#pilot,#rideFly,#rideRanks,#eligibility){display:none!important}
+#hud.training:has(#recovery:not([hidden])) #coach{display:none}
+@media(max-width:840px),(max-height:600px){#tutorial{padding:4px 7px;font-size:12px}#coach{width:min(400px,55vw);bottom:9vh;left:58%;padding:5px 8px}#coach span{font-size:13px}#coach b{font-size:11px}}
+@media(max-width:570px) and (orientation:portrait){#coach{bottom:30vh;left:50%;width:85vw}}
+#menu.washing #drag{cursor:crosshair}
+#menu.washing :is(#brand,#tools button){color:#fff;text-shadow:0 1px 4px #101f24}
+#menu.washing #tools button{background:#192e30dc}
+#menu.washing #garageBar{grid-template-columns:1fr auto;grid-template-areas:"washPanel clean"}
+#menu.washing :is(#routeSelect,#spin,#soundTools){display:none}
+#menu.washing #wash{position:static;grid-area:clean}
+#washPanel{grid-area:washPanel;background:#102325ee;color:#f3fff9;display:flex;align-items:center;gap:16px;padding:8px 12px;border-radius:10px;font-size:14px}
+#washPanel div{flex:1}
+#washProgress{display:block;width:100%;accent-color:#77f4d5;height:7px;margin-top:4px}
+#washAuto{background:#29524d;color:#c6fff2;font-size:14px;font-weight:bold;padding:8px}
+@media(max-width:670px){#washPanel{font-size:11px;gap:4px;padding:4px 6px}#washAuto{font-size:11px;padding:6px}#menu.washing #wash{font-size:11px}}
+@media(max-width:510px){
+ #myCode{display:grid;grid-template-columns:auto 1fr 1fr}
+ #myCode input{grid-column:1/-1;width:100%}
 }

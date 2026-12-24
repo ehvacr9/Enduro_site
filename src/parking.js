@@ -464,3 +464,62 @@ function parkingArea(){
  }
  seed=saved
 }
+
+// 外環景物依道路切線配置。每 60 公尺合批，沿用騎乘與飛行的區塊剔除。
+function outerRoad(){
+ const route=tracks[33],saved=seed;
+ seed=419237;
+ let last;
+ for(let s=route.from;s<route.to;s+=60){
+  const strip=new T.Group();
+  for(let m=s;m<min(s+60,route.to);m+=3){
+   const q=at(m),w=width(m),a=-q.heading,i=round((m-route.from)/3);
+   const avenue=m>=route.pins[13]&&m<route.pins[17];
+   const place=(d,dy=0,shift=0)=>{
+    const x=q.x-q.fz*d+q.fx*shift,z=q.z+q.fx*d+q.fz*shift;
+    return [x,getHeight(x,z)+dy,z]
+   };
+   const panel=(d,y,c,w,h,l,shift=0)=>box(strip,c,...place(d,y,shift),w,h,l,0,a);
+   if(avenue){
+    for(const d of [-.09,.09])panel(d,.028,0xf2be49,.09,.014,3.07);
+    for(const d of [-1,1])panel(d*(w-.28),.028,0xeae8dc,.105,.013,3.05)
+   }else if(i%2===0)panel(-w+.17,.035,0xd5d3c6,.095,.012,2.6);
+   // 右側的圍牆、護欄與排水蓋。
+   const inside=w+1.18;
+   if(m<route.to-3){
+    panel(inside,1.13,0xaaa898,.22,3.26,3.28);
+    panel(inside,2.8,0x80816f,.38,.16,3.32);
+    panel(inside,1.19,0x858678,.38,3.4,.25,-1.45);
+    if(i%3===0)panel(w-.03,.031,0x515551,.4,.03,.65);
+    const left=place(inside,.72,-1.5),right=place(inside,.72,1.5);
+    trunk(left,right,.22,.22,5)
+   }
+   if(i%10===0){
+    const root=place(-w-1.16),top=place(-w-1.16,7.3),end=place(-w+.26,7.62);
+    rod(strip,0x939387,root,top,.14,.085);trunk(root,top,.14,.085);
+    rod(strip,0x535962,top,end,.045);panel(-w+.21,7.59,0xdbe2d4,.68,.13,.36);
+    if(last)for(const side of [-.18,.18]){
+     const sag=top.map((x,k)=>(x+last[k])*.5+(k===1?-.82:k===0?side:0));
+     rod(strip,0x3b3c3a,last,sag,.017);rod(strip,0x3b3c3a,sag,top,.017)
+    }
+    last=top
+   }
+   if(i%2===1){
+    const d=-w-range(5,10),root=place(d),crown=place(d,range(4.3,8.7));
+    rod(strip,0x615340,root,crown,.22,.13,6);trunk(root,crown,.21,.14);
+    blob(strip,pick([0x537340,0x486b39,0x304c31,0x577734]),...crown,4,3.3,4.3);
+    blob(strip,0x405930,...place(-w-3,.47),1.22,.89,2.95)
+   }
+   if(i%12===2&&m<route.pins[18]){
+    const h=range(6,13),d=-w-21;
+    panel(d,h*.46,0xb5b7ae,19,h+2,28);
+    panel(d,h+1,0x526471,19.6,.45,28.6);
+    panel(d+9.54,h*.7,0x546673,.1,1.7,26);
+    for(let t=-12;t<=12;t+=4)panel(d+9.64,h*.65,0xc9cecb,.18,h*.6,.18,t)
+   }
+  }
+  bake(strip);
+  for(const mesh of strip.children){mesh.geometry.computeBoundingSphere();chunks.push(mesh)}
+ }
+ seed=saved
+}

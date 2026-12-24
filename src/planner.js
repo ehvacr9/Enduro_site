@@ -133,8 +133,8 @@ function animatePlanTurn(time){
 }
 function movePlanCenter(x,z){
  const u=scout;u.wheel=null;
- u.x=clamp(x,min(X0,u.x),max(X0+1088,u.x));
- u.z=clamp(z,min(Z0,u.z),max(Z0+1536,u.z))
+ u.x=clamp(x,min(X0,u.x),max(X0+landWidth,u.x));
+ u.z=clamp(z,min(Z0,u.z),max(Z0+landDepth,u.z))
 }
 function planZoom(k,x=scout.w/2,y=scout.cy){
  const u=scout,q=planPoint(x,y);u.wheel=null;
@@ -157,7 +157,7 @@ function drawPlan(){
  const covered=(x,y,half)=>u.occlusion.some(([l,t,r,b])=>x+half>l&&x-half<r&&y+12>t&&y-12<b);
  g.lineJoin=g.lineCap='round';g.fillStyle='#102728';g.fillRect(0,0,w,h);
  g.save();frame.apply(g);
- g.drawImage(topoTile(),X0,Z0,1088,1536);
+ g.drawImage(topoTile(),X0,Z0,landWidth,landDepth);
  let step=[2,5,10,20,50,100,250,500,1000,2000].find(n=>n*s>56)||2000;
  const left=u.x-frame.bw/2,right=u.x+frame.bw/2,top=u.z-frame.bh/2,bottom=u.z+frame.bh/2;
  g.beginPath();

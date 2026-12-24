@@ -76,7 +76,7 @@ async function compareMeshes(){
   page.on('console',m=>{if(/worker|Verified vegetation/.test(m.text()))console.log(m.text())});
   await page.goto(pathToFileURL('dist/index.html').href);
   const count=await page.evaluate(()=>window.compareMeshes());
-  assert.equal(count,1632);
+  assert.equal(count,37*58);
   console.log('Verified dry/mud/dry transitions on',count,'tiles');
  }finally{await browser.close()}
 })();

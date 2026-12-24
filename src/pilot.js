@@ -1,5 +1,6 @@
 // 自駕共用陪騎路線預讀、齒比、前後輪接觸與檢查點。資格存於本輪，救援不會清除。
 function togglePilot(){
+ if(plan.lesson)return;
  if(mode!=='ride'||p.fall||p.backTime||p.recovery)return;
  if(p.pilot){
   p.pilot=null;p.standing=p.stand>.5;clearKeys();tell('已接手　本輪不列入排名',1.8);return

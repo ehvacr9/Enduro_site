@@ -1,11 +1,12 @@
 import {DatabaseSync} from 'node:sqlite';
-import {readFileSync} from 'node:fs';
+import {readFileSync,readdirSync} from 'node:fs';
 import worker from './worker.mjs';
 
 // In-memory database per test, never sends traffic to the published service.
 export function createBoard(){
  const db=new DatabaseSync(':memory:');
- db.exec(readFileSync(new URL('./drizzle/0000_rank.sql',import.meta.url),'utf8'));
+ const dir=new URL('./drizzle/',import.meta.url);
+ for(const file of readdirSync(dir).filter(x=>x.endsWith('.sql')).sort())db.exec(readFileSync(new URL(file,dir),'utf8'));
  const DB={
   prepare(text){
    const q=db.prepare(text);

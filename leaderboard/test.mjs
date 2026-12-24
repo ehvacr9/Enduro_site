@@ -49,3 +49,30 @@ assert.equal((await call(query.replace('route=0','route=1'))).rows.length,0);
 assert.equal((await call(query.replace('weather=0&rain=0','weather=1&rain=50'))).rows.length,0);
 assert.doesNotMatch(JSON.stringify(rows),/digest|ticket|code|player/i);
 console.log('Passed nickname ownership, restore, ranking, divisions, assisted cancellation and ticket checks');
+const device='d'.repeat(32),second='e'.repeat(32),bob='1'.padStart(32,'0');
+const book=(device,entries,code=alice)=>call('collection',{code,device,entries});
+await book(device,[[0,250,3],[16,222,0]]);
+await book(device,[[0,250,3]]);
+await book(second,[[0,120,1]]);
+const [cell,legacy]=(await book(device,[[0,270,2]])).entries;
+assert.deepEqual(cell,{slot:0,first:120,total:4,own:3,best:null});
+assert.equal(legacy.total,0);
+assert.equal((await book(device,[],bob)).entries.length,0);
+await call('collection',{code:alice,device,entries:[[256,1,1]]},400);
+const upload=time=>{
+ const bytes=Buffer.alloc(20*9000);bytes[10]=16;bytes.writeUInt32LE(time,bytes.length-16);
+ return {code:alice,slot:0,best:{time,date:777,rain:0,metres:4855,peak:49,falls:2,rescues:3,
+  splits:Array.from({length:34},(_,i)=>Math.round(time*(i+1)/34))},path:bytes.toString('base64')}
+};
+const one=upload(180000),two=upload(160010);
+await call('record',{...one,path:'bad'},400);
+assert.equal((await call('record',one)).accepted,true);
+assert.equal((await call('record',two)).accepted,true);
+assert.equal((await call('record',one)).accepted,false);
+assert.equal((await call('record',two)).accepted,false);
+await call('journey',{code:bob,slot:0},404);
+const restored=await call('journey',{code:alice,slot:0});
+assert.equal(restored.path,two.path);assert.equal(restored.best.time,two.best.time);
+assert.deepEqual((await book(second,[])).entries[0].best,restored.best);
+assert.deepEqual((await call(query+'&name=光華')).rows,rows);
+console.log('Passed private library, replay-safe counters, legacy awards, faster-only trace and player isolation');

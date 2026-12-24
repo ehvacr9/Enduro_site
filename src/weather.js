@@ -296,7 +296,7 @@ function paintMud(m,i){
   if(!mudMats.has(orig)){
    let mat=orig.clone();
    mat.onBeforeCompile=s=>{
-    s.uniforms.washPass=washPass;s.uniforms.stainMap={value:filmTex};s.uniforms.coat=dirtAmount;s.uniforms.toBike=localBike;
+    s.uniforms.washMask={value:washBay.mask};s.uniforms.washPass=washPass;s.uniforms.stainMap={value:filmTex};s.uniforms.coat=dirtAmount;s.uniforms.toBike=localBike;
     s.vertexShader='uniform mat4 toBike;varying vec3 bikeLocal;varying vec3 speck;\n'+s.vertexShader.replace('#include <project_vertex>',`
      vec4 objectPoint=vec4(transformed,1.);
      #ifdef USE_INSTANCING
@@ -307,7 +307,7 @@ function paintMud(m,i){
      #endif
      bikeLocal=(toBike*modelMatrix*objectPoint).xyz;
      #include <project_vertex>`);
-    s.fragmentShader='uniform sampler2D stainMap;uniform float coat,washPass;varying vec3 bikeLocal;varying vec3 speck;\n'+s.fragmentShader.replace('#include <color_fragment>',`
+    s.fragmentShader='uniform sampler2D stainMap,washMask;uniform float coat,washPass;varying vec3 bikeLocal;varying vec3 speck;\n'+s.fragmentShader.replace('#include <color_fragment>',`
      #include <color_fragment>
       vec3 cleanPaint=diffuseColor.rgb;
       if(coat>.001){
@@ -322,14 +322,16 @@ function paintMud(m,i){
       diffuseColor.rgb=mix(diffuseColor.rgb,mix(vec3(.061,.024,.009),vec3(.27,.132,.055),.19+.44*micro+.28*splat),coverage);
       }
       if(washPass>=0.){
-       float section=clamp((bikeLocal.z+1.15)/2.3,.0,1.);
        vec2 uv=bikeLocal.zy+vec2(bikeLocal.x*.52,-.08*washPass);
        float bubble=texture2D(stainMap,uv*2.1).r;
        float grain=texture2D(stainMap,uv*5.2).r;
-       float edge=section*.79+.1+.047*(bubble-.5);
-       float wet=smoothstep(edge-.08,edge+.08,washPass)*(1.-smoothstep(3.92-edge,4.08-edge,washPass));
-       float foam=smoothstep(1.94-edge,2.06-edge,washPass)*(1.-smoothstep(1.94+edge,2.06+edge,washPass));
-       float rinse=smoothstep(1.94+edge,2.06+edge,washPass);
+       vec2 area=vec2(bikeLocal.z/2.5+.5,bikeLocal.y/1.52);
+       vec4 pass=texture2D(washMask,area+.018*(bubble-.5));
+       float wet=pass.r*(1.-pass.a);
+       float foam=pass.g*(1.-pass.b);
+       float rinse=pass.b;
+       float drops=sin(uv.x*107.+grain*2.)*sin(uv.y*39.+bubble*6.);
+       diffuseColor.rgb+=.1*wet*max(.0,drops);
        diffuseColor.rgb=mix(diffuseColor.rgb,cleanPaint,rinse+.35*wet*(1.-rinse));
        diffuseColor.rgb*=1.-.18*wet;
        diffuseColor.rgb+=wet*.16*smoothstep(.75,.99,grain)*vec3(.5,.85,1.);

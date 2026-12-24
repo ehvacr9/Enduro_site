@@ -6,8 +6,8 @@ const globes=(()=>{
  const memory=new Map();
  let temporary=false;
  function earned(id){
-  if(memory.has(id))return memory.get(id);
   if(rideHistory.get(id))return rideHistory.get(id).first;
+  if(memory.has(id))return memory.get(id);
   try{
    const time=Number(localStorage.getItem(id));
    if(Number.isFinite(time)&&time>0&&time<8640000000000000){memory.set(id,time);return time}
@@ -60,7 +60,7 @@ const globes=(()=>{
      </div>
     </div>
     <div class="shelfNote">自動駕駛可收藏，僅全程自行騎乘能更新最佳。自由探索不計，雨量不分組。完騎次數從 0.0.42 起算。
-     <span id="storageNote">${temporary?'無法寫入瀏覽器，新增收藏僅保留至本次關閉。':'進度儲存於本機瀏覽器。'}</span>
+     <span id="storageNote" data-library>${temporary?'無法寫入瀏覽器，新增收藏僅保留至本次關閉。':librarySync.message||'到排行榜設定暱稱或輸入同步碼可跨裝置同步。'}</span>
     </div></div><div id="bestView" hidden></div>
    </section>`,done?'返回完騎紀錄':'返回車庫',close);
   $('close').onclick=close;
@@ -129,7 +129,7 @@ const globes=(()=>{
   render();$('shelfBike').focus();
   // 只載入小型統計卡，點選地圖時才讀取當次路徑。
   const shelf=$('shelves');
-  rideHistory.load().then(changed=>{
+  function refresh(changed){
    if(!shelf.isConnected||$('caseView').hidden)return;
    if(temporary||rideHistory.temporary)$('storageNote').textContent='無法寫入瀏覽器，新增紀錄可能僅在本頁保留。';
    if(!changed)return;
@@ -140,7 +140,9 @@ const globes=(()=>{
    shelf.closest('#collection').querySelector('.allGlobes strong').textContent=totalEarned;
    render();
    if(focus)shelf.querySelector('[aria-pressed=true]').focus({preventScroll:true})
-  })
+  }
+  shelf.addEventListener('library',()=>refresh(true));
+  rideHistory.load().then(refresh);librarySync.sync()
  }
  return {show,award,globe,first:config=>earned(rideKey(config))}
 })();

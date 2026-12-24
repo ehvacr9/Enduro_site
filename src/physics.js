@@ -254,7 +254,7 @@ function manualShift(up){
 }
 function restartMotor(){
  if(!p.stalled||p.fall||p.backTime||p.recovery)return;
- if(!p.neutral&&!keys.Space){tell('拉住空白鍵，再按 I 發動',1.55);return}
+ if(!p.neutral&&!keys.Space){tell('拉住空白鍵，再按 E 發動',1.55);return}
  p.stalled=false;p.stallTime=0;p.rpm=b.idle*.64;
  tell('引擎已發動',.92)
 }
@@ -275,7 +275,7 @@ function clutchStep(h,brake){
  p.stallTime=locked?p.stallTime+h:0;
  if(p.stallTime>.42){
   p.stalled=true;p.rpm=p.throttle=p.impulse=0;
-  tell('熄火　拉住空白鍵，按 I 重新發動',3.2)
+  tell('熄火　拉住空白鍵，按 E 重新發動',3.2)
  }
 }
 function driveTrain(h,v){
@@ -398,6 +398,7 @@ function edgeContact(edge,x,z,speed,flightY){
 function confineRide(h){
  const ex=p.walls[0],ez=p.walls[1];
  ex.age+=h;ez.age+=h;ex.quiet+=h;ez.quiet+=h;
+ if(plan.lesson){p.walk.atEdge=false;return lessonFence(ex)}
  const pad=model.l+max(model.frontR,model.rearR);
  const x=clamp(p.x,rideBounds.left+pad,rideBounds.right-pad);
  const z=clamp(p.z,rideBounds.top+pad,rideBounds.bottom-pad);

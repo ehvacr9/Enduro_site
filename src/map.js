@@ -65,7 +65,7 @@ function resetTrip(){
  // 將地形底圖和道路資料準備工作留在進場時，第一次按 M 不必中斷騎乘。
  if(!atlasState.roads){
   topoTile();atlasState.roads=tracks.flatMap(t=>roadInk(t.list));
-  for(let r of trails)r.ink=roadInk(r.nodes);
+  for(let r of [...trails,lessonRoute])r.ink=roadInk(r.nodes);
   const a=atlasState;a.spurs={};a.radius=1;
   for(let {id} of twinSpurs){
    let ink=a.spurs[id]=new Path2D();
@@ -195,7 +195,7 @@ function beginMapWheel(view,f,canvas,e,value,lo,hi){
  const span=Math.log(to/value);
  view.wheel={u,v,x,z,from:value,to,span,start,last:start,
   ms:reduced?80:210+min(100,90*abs(span)),
-  onLand:x>=X0&&x<=X0+1088&&z>=Z0&&z<=Z0+1536};
+  onLand:x>=X0&&x<=X0+landWidth&&z>=Z0&&z<=Z0+landDepth};
  return true
 }
 function stepMapWheel(view,f,time,value){
@@ -208,8 +208,8 @@ function stepMapWheel(view,f,time,value){
  let x=q.x-dx*ratio,z=q.z-dz*ratio;
  // 游標在外圍空白處時，限制中心避免把路網整張捲走。
  if(!q.onLand){
-  x=clamp(x,min(X0,view.x),max(X0+1088,view.x));
-  z=clamp(z,min(Z0,view.z),max(Z0+1536,view.z))
+  x=clamp(x,min(X0,view.x),max(X0+landWidth,view.x));
+  z=clamp(z,min(Z0,view.z),max(Z0+landDepth,view.z))
  }
  view.x=x;view.z=z;
  if(k===1)view.wheel=null;
@@ -262,6 +262,8 @@ function parkingInk(g,s){
  g.save();
  g.fillStyle='#997b54aa';g.beginPath();g.ellipse(2,1,8.6,17,.18,0,TAU);g.fill();
  g.beginPath();
+ for(const q of tracks[33].list)g.lineTo(q.x,q.z);
+ g.strokeStyle='#838c95';g.lineWidth=6.24;g.stroke();g.beginPath();
  const west=tracks[31];
  for(let i=west.list.length-1;i>=0&&west.list[i].s>=west.pins[2];i--){
   const q=west.list[i];g.lineTo(q.x,q.z)
@@ -279,7 +281,7 @@ function drawRoads(g,f,mini=false){
  const a=atlasState,{s,x,z}=f;
  g.save();f.apply(g);g.lineJoin='round';g.lineCap='round';
  if(!mini){
-  g.globalAlpha=.29;g.drawImage(a.relief,X0,Z0,1088,1536);g.globalAlpha=1;
+  g.globalAlpha=.29;g.drawImage(a.relief,X0,Z0,landWidth,landDepth);g.globalAlpha=1;
   const step=[10,20,50,100,250,500,1000,2000].find(k=>s*k>=68)||2000;
   const l=x-f.bw/2,r=x+f.bw/2,t=z-f.bh/2,b=z+f.bh/2;
   g.beginPath();
@@ -343,7 +345,7 @@ const atlasState={open:false,wheel:null,x:-150,z:676,zoom:1,unit:1,w:1,h:1,follo
 const chartCanvas=$('trailChart');
 function topoTile(){
  if(atlasState.relief)return atlasState.relief;
- const w=544,h=768,c=canvas(w,h),g=c.getContext('2d'),field=g.createImageData(w,h),pixels=field.data;
+ const w=landWidth/2,h=landDepth/2,c=canvas(w,h),g=c.getContext('2d'),field=g.createImageData(w,h),pixels=field.data;
  // 同一份 20 公尺高程產生分層設色、坡向陰影和十公尺等高線。
  for(let j=0;j<h;j++)for(let i=0;i<w;i++){
   let x=i*2+X0,z=j*2+Z0,y=terrainDatum(x,z),s=terrainDatum(x-2,z-3),k=clamp((y+79)/92);
@@ -388,8 +390,8 @@ function atlasFrame(yaw=mapYaw()){
 }
 function atlasOrigin(dx,dy,baseX,baseZ){
  const a=atlasState;
- a.x=clamp(baseX+dx,min(X0,baseX),max(X0+1088,baseX));
- a.z=clamp(baseZ+dy,min(Z0,baseZ),max(Z0+1536,baseZ))
+ a.x=clamp(baseX+dx,min(X0,baseX),max(X0+landWidth,baseX));
+ a.z=clamp(baseZ+dy,min(Z0,baseZ),max(Z0+landDepth,baseZ))
 }
 function zoomAtlas(mult,x=atlasState.w/2,y=atlasState.h/2){
  const a=atlasState,before=a.zoom;a.wheel=a.pan=null;
@@ -427,10 +429,11 @@ function paintAtlas(){
   add(x,y,6,6)
  }
  let startCard;
- const [startX,startY]=xy(at(launchS)),[endX,endY]=xy(at(finish));
+ const startPin=plan.lesson?plan.nodes[0]:at(launchS),endPin=plan.lesson?plan.nodes.at(-1):at(finish);
+ const [startX,startY]=xy(startPin),[endX,endY]=xy(endPin);
  const flagSide=endX>=startX?1:-1;
  for(let flag of (plan.free?[false]:[false,true])){
-  let [x,y]=xy(at(flag?finish:launchS));
+  let [x,y]=xy(flag?endPin:startPin);
   if(!inside(x,y))continue;
   let dir=flag?flagSide:-flagSide,dx=dir*46,dy=y<48?34:y>h-48?-35:y>=py?35:-35;
   let tx=clamp(x+dx,32,w-32),ty=clamp(y+dy,17,h-17);

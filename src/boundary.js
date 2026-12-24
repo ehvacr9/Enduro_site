@@ -45,6 +45,7 @@ function showBoundary(walls=p.walls){
   const edge=walls[i],panel=boundaryPanels[i];
   panel.visible=edge.quiet<1.12;
   if(!panel.visible)continue;
+  panel.rotation.y=edge.angle??(i?0:PI/2);
   panel.position.set(edge.x,edge.y,edge.z);
   const u=panel.material.uniforms;
   u.age.value=edge.age;u.strength.value=edge.strength;

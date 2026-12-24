@@ -9,6 +9,13 @@ const standings=(()=>{
   if(saved?.name&&/^[0-9a-f]{32}$/.test(saved.code))rider=saved
  }catch{}
  function remember(user){
+  if(user.uid){
+   // 第一組身分沿用 0.0.42 的本機收藏。切換同步碼時分開讀寫，避免把別人的騎乘併入。
+   try{
+    if(!localStorage.getItem('ghk/first-player'))localStorage.setItem('ghk/first-player',String(user.uid));
+    user.shelf=localStorage.getItem('ghk/first-player')===String(user.uid)?'':'u'+user.uid+'/'
+   }catch{user.shelf='u'+user.uid+'/'}
+  }
   rider=user;
   try{localStorage.setItem(identityKey,JSON.stringify(user));temporary=false}catch{temporary=true}
  }
@@ -22,6 +29,14 @@ const standings=(()=>{
    if(response.ok)return value;
    throw {reason:errors[value.error]}
   }catch(e){throw Error(e.reason||'無法連上排行榜，請稍後再試。')}
+ }
+ async function refresh(user){
+  const info=await api('restore',{code:user.code});
+  if(rider===user)remember({...info,code:user.code})
+ }
+ async function privateData(action,data,user){
+  if(user.code!==rider?.code||!user.uid||temporary)throw Error('identity');
+  return api(action,{...data,code:user.code})
  }
  function start(){
   if(plan.free)return;
@@ -55,7 +70,7 @@ const standings=(()=>{
    if(!ticket){r.note='出發時未連上排行榜，本輪沒有計時憑證。';r.ticket=null;return}
    const result=await api('finish',{...r.ride,ticket,code});
    r.saved=true;r.note=result.improved?'已上榜　個人最佳':'已登錄　保留較快的成績';
-   if(rider?.code===code)remember({code,name:result.name})
+   if(rider?.code===code)remember({...rider,code,name:result.name})
   }catch(e){r.note=e.message}
   finally{r.saving=false;report(r)}
  }
@@ -83,12 +98,13 @@ const standings=(()=>{
      <div id="rankFeedback" role="status"></div>
     </form>
     <div id="syncPanel" hidden>
-     <p>在原裝置複製同步碼，到新裝置貼上即可延續成績。持有者能改名及登錄成績，請私下保存。</p>
+     <p>先在原裝置完成同步，再到新裝置貼上同步碼。首次綁定會合併本機收藏。持有者可讀取私人軌跡、改名和登錄成績，請妥善保管。</p>
      <div class="rankControls" id="myCode"><input aria-label="我的同步碼" type="password" readonly autocomplete="off">
-      <button id="revealCode">顯示</button><button id="copyCode">複製同步碼</button></div>
+      <button id="revealCode">顯示</button><button id="copyCode">複製同步碼</button><button id="refreshRecords">立即同步</button></div>
      <form class="rankControls" id="restoreForm"><input id="rankCode" type="password" required autocomplete="off" placeholder="貼上另一裝置的同步碼" aria-label="貼上同步碼">
-      <button class="rankPrimary">同步成績</button></form>
+      <button class="rankPrimary">同步紀錄</button></form>
     </div>
+    <div id="syncState" role="status" data-library></div>
     <div id="scoreState" role="status"></div>
     <div class="rankRules">同路線、天氣和雨量取個人最快完騎時間，同分先登錄者優先。救援時計時繼續。自駕與自由探索不列入排名。</div>
     <div class="rankRow rankLabels"><span>名次</span><span>暱稱</span><span>車款</span><span>時間</span></div>
@@ -107,7 +123,7 @@ const standings=(()=>{
    $('rankSave').textContent=rider?'更新暱稱':'設定暱稱';
    $('myCode').hidden=!rider;
    codeBox.type='password';codeBox.value='';$('revealCode').textContent='顯示';
-   msg.textContent=temporary?'瀏覽器無法保存身分，請立即複製同步碼。':rider?'目前使用「'+rider.name+'」':'設定後，暱稱、車款和完騎時間將公開。'
+   msg.textContent=temporary?'瀏覽器無法保存身分，請立即複製同步碼。':rider?'目前使用「'+rider.name+'」':'設定後公開暱稱、車款和成績，並私下同步收藏與最佳軌跡。'
   }
   function row(r,anchor){
    const line=document.createElement('div');line.className='rankRow'+(r.focus?' mine':'');
@@ -155,8 +171,9 @@ const standings=(()=>{
    const code=restore?$('rankCode').value.trim().toLowerCase():rider?.code||crypto.randomUUID().replaceAll('-','');
    const controls=root.querySelectorAll('form button');controls.forEach(el=>el.disabled=true);
    try{
-    const {name}=await api(restore?'restore':'player',{code,name:input.value});
-    remember({name,code});
+    if(rider&&!rider.uid&&code!==rider.code)await refresh(rider);
+    const {name,uid}=await api(restore?'restore':'player',{code,name:input.value});
+    remember({name,code,uid});librarySync.sync();
     if(!current())return;
     $('rankCode').value='';$('syncPanel').hidden=true;$('rankSync').setAttribute('aria-expanded','false');
     profile();if(score)send(score);draw()
@@ -164,6 +181,8 @@ const standings=(()=>{
    finally{controls.forEach(el=>el.disabled=false)}
   }
   $('rankForm').onsubmit=$('restoreForm').onsubmit=identify;
+  $('refreshRecords').onclick=librarySync.sync;
+  $('syncState').textContent=librarySync.message;
   $('rankLookup').onclick=()=>{focus=input.value.trim()||rider?.name||'';draw()};
   $('rankSync').onclick=e=>{
    const panel=$('syncPanel');panel.hidden=!panel.hidden;e.target.setAttribute('aria-expanded',String(!panel.hidden));
@@ -181,12 +200,12 @@ const standings=(()=>{
   // 在另一部裝置改名後，刷新原裝置上的公開名稱，不覆蓋正在輸入的查詢。
   if(rider){
    const initial=rider;
-   api('restore',{code:initial.code}).then(({name})=>{
+   api('restore',{code:initial.code}).then(({name,uid})=>{
     if(initial!==rider||initial.name===name)return;
-    remember({name,code:initial.code});
+    remember({name,uid,code:initial.code});
     if(current()&&input.value===initial.name&&$('syncPanel').hidden){profile();draw()}
    }).catch(()=>{})
   }
  }
- return {start,cancel,finish,show}
+ return {start,cancel,finish,show,online,refresh,privateData,user:()=>rider}
 })();

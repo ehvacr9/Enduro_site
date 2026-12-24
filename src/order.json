@@ -47,6 +47,7 @@
   "weather",
   "exhaust",
   "garage-fx",
+  "wash",
   "boundary",
   "map",
   "specs",
@@ -55,8 +56,10 @@
   "standings",
   "ride-history",
   "ride-chart",
+  "library-sync",
   "globes",
   "help",
+  "tutorial",
   "quality",
   "loading",
   "main"
