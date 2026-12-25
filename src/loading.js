@@ -12,7 +12,7 @@ function setLoading(percent,title){
  if(percent<loadedPercent)return;
  loadedPercent=percent;
  $('loadPct').textContent=percent+'%';
- $('status').textContent=title;
+ if(title!==undefined)$('status').textContent=title;
  $('loadRail').setAttribute('aria-valuenow',percent);
  $('loadBar').style.transform='scaleX('+(percent/100)+')';
  const phase=percent<18?0:percent<86?1:percent<94?2:3;

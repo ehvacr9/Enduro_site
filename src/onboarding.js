@@ -74,10 +74,12 @@ const orientationGuide=(()=>{
   note.textContent=reminder;
   note.hidden=!reminder;
   $('introBack').hidden=lesson||!index;
-  $('introSkip').hidden=lesson;
-  $('introPreference').hidden=lesson;
-  if(lesson)$('introNotice').hidden=true;
-  next.innerHTML=(lesson?(index||started?'繼續騎乘':'開始練習'):index===total-1?'完成導覽':'下一步')+icon('right');
+  const finalStep=index===total-1;
+  $('introSkip').hidden=lesson||finalStep;
+  // 入場偏好只在車庫導覽第一步顯示。返回第一步時沿用玩家剛才的選擇。
+  $('introPreference').hidden=lesson||index!==0;
+  $('introNotice').hidden=true;
+  next.innerHTML=(lesson?(index||started?'繼續騎乘':'開始練習'):finalStep?'完成導覽':'下一步')+icon('right');
   dialog.classList.toggle('briefing',lesson);
   if(lesson){card.style.cssText='';delete card.dataset.side}
   if(!dialog.open)dialog.showModal();
@@ -93,7 +95,7 @@ const orientationGuide=(()=>{
   if(mode!=='garage'||washBay.active||dialog.open)return;
   leaveGaragePreview();lesson=false;
   optOut.checked=hiddenOnEntry();
-  $('introNotice').hidden=true;step(0)
+  step(0)
  }
  function onEntry(){
   if(!hiddenOnEntry())openGarage()

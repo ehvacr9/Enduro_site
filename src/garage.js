@@ -146,7 +146,7 @@ function garageBike(i){
 async function preloadGarage(){
  const total=bikes.length,first=models[selected].root;
  const scissor=renderer.getScissor(new T.Vector4()),clipping=renderer.getScissorTest();
- const report=done=>paintLoading(round(100*done/total),'車模已就緒　'+pad(done)+' / '+total);
+ const report=done=>paintLoading(round(100*done/total));
  // 使用與正式車庫相同的相機、光源與著色器。保持預設車款與怠速不變。
  let done=1;
  await report(done);

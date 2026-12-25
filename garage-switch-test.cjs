@@ -27,8 +27,8 @@ function observe(){
  const setProgress=setLoading;
  probe.progress=[];
  setLoading=(n,title)=>{
-  if(!$('loader').hidden)probe.progress.push([n,probe.built(),$('menu').inert,$('introGuide').open]);
-  setProgress(n,title)
+  setProgress(n,title);
+  if(!$('loader').hidden)probe.progress.push([n,probe.built(),$('menu').inert,$('introGuide').open,$('loadMeta').textContent,$('status').textContent])
  };
  const observer=new MutationObserver(()=>{
   if(!$('loader').hidden)return;
@@ -122,7 +122,7 @@ async function test(){
    guide:document.getElementById('introGuide').open,status:document.getElementById('status').textContent
   }));
   assert.equal(boot.count,19,boot.status);
-  assert.deepEqual(boot.progress,Array.from({length:19},(_,i)=>[Math.round(100*(i+1)/19),i+1,true,false]));
+  assert.deepEqual(boot.progress,Array.from({length:19},(_,i)=>[Math.round(100*(i+1)/19),i+1,true,false,'','正在準備車庫…']));
   assert.ok(!boot.inert&&boot.guide);
   console.log('Garage ready in',boot.ms,'ms, all',boot.count,'models built before opening');
   await page.click('#introSkip');

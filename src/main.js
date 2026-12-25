@@ -419,7 +419,6 @@ document.addEventListener('visibilitychange',()=>{
 // 預設車已在 state 設定，趁建立 CRF300L 車模與路線圖時註冊引擎音訊。
 wakeGarage();
 $('routeSelect').onclick=routePanel;switchRoute(trails.length);thumbnails();choose(0);resize();
-$('loadMeta').textContent='正在準備車庫';
 $('loadBike').src='previews/0.webp';$('loadBike').hidden=false;
 let last=performance.now(),lastAz=NaN,lastChoice=-1;
 function advanceRide(h,time){

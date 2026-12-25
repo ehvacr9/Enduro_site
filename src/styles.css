@@ -1223,7 +1223,7 @@ button.keyCap:hover,button.keyCap:focus-visible{background:#ec682f;color:white;b
 #introPreference{display:flex;align-items:center;gap:9px;width:fit-content;min-height:32px;margin:-5px 0 11px;cursor:pointer;font-size:15px;color:#d6e5df}
 #introHide{margin:0;width:18px;height:18px;accent-color:#ff904f;cursor:pointer}
 #introHide:focus-visible{outline:2px solid #ffc45d;outline-offset:3px}
-.introActions{gap:9px;font-size:14px}
+.introActions{gap:9px;font-size:14px;justify-content:flex-end}
 .introActions button{min-height:41px;padding:0 11px;white-space:nowrap}
 #introSkip{margin-right:auto;color:#b6ccc7;padding:0 4px}
 #introBack{border:1px solid #ffffff42}
