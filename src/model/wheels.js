@@ -27,26 +27,28 @@ const wheelSources=[["https://hondanews.eu/eu/lv/motorcycles/media/pressreleases
 const wheelFinish=new T.MeshPhongMaterial({flatShading:true,vertexColors:true,shininess:46,specular:0x383a3c});
 const tireFinish=new T.MeshPhongMaterial({flatShading:true,vertexColors:true,shininess:7,specular:0x090a0c});
 function compressParts(parent,finish=wheelFinish){
- // 避免整圈鋼絲、螺帽與齒尖各自提交繪製。保留索引，共用頂點。
- let pos=[],col=[],indices=[],parts=[],v=V();
- for(const o of parent.children){
-  if(!o.isMesh||o.material.vertexColors||o.material.map)continue;
-  o.updateMatrix();const g=o.geometry,a=g.attributes.position,base=pos.length/3,c=o.material.color;
-  for(let j=0;j<a.count;j++){v.fromBufferAttribute(a,j).applyMatrix4(o.matrix);pos.push(v.x,v.y,v.z);col.push(c.r,c.g,c.b)}
-  if(g.index)for(let j of g.index.array)indices.push(base+j);
-  else for(let j=0;j<a.count;j++)indices.push(base+j);
-  parts.push(o)
- }
- if(!parts.length)return;
- parent.remove(...parts);
- const g=geoData(pos,col,null,true);g.setIndex(indices);g.computeVertexNormals();
- return mesh(parent,g,finish)
+ const parts=parent.children.filter(o=>o.isMesh&&!o.material.vertexColors&&!o.material.map);
+ return mergeRigidParts(parent,parts,finish,true)
 }
 function spun(p,color,section,n=64){
  const g=new T.LatheGeometry(section.map(([x,r])=>new T.Vector2(r,x)),n);
  const o=mesh(p,g,color);o.rotation.z=-PI/2;return o
 }
-function tireSurface(p,i,front,R,B,w,u){
+// 相同尺寸與花紋的壓印共用貼圖；左右面仍由各自的 UV 決定閱讀方向。
+const sidewalls=new Map();
+function sidewallFinish(size,pattern){
+ const key=size+'|'+pattern;
+ if(sidewalls.has(key))return sidewalls.get(key);
+ const tex=canvas(1024,48),g=decalContext(tex);
+ g.font='italic 900 31px Arial';g.fillStyle='#555555';g.textBaseline='middle';g.textAlign='center';
+ g.fillText(size,215,26);g.fillText(pattern,690,26);
+ for(let j=0;j<6;j++){g.fillRect(420+9*j,13,4,20);g.fillRect(894+9*j,13,4,20)}
+ const map=texture(tex);map.wrapS=T.RepeatWrapping;
+ const material=new T.MeshPhongMaterial({map,alphaTest:.46,side:T.DoubleSide,shininess:4});
+ sidewalls.set(key,material);
+ return material
+}
+function* tireSurface(p,i,front,R,B,w,u){
  const k=wheelKit[i],kind=k.type,mx=['mx','cross','fim','scoop'].includes(kind),street=kind==='road',ad=kind==='adv',
  h=({road:.005,adv:.008,block:.009,gp:.011,tw:.009,dual:.010,trail:.012,mx:.017,fim:.014,cross:.016,scoop:.017})[kind]*(front?.88:1),
  drop=min(.58*w,(R-B-h)*.54),edge=R-h-drop,A=B+.009,rx=(edge+A)/2,
@@ -58,11 +60,6 @@ function tireSurface(p,i,front,R,B,w,u){
  spun(rubber,0x191a1e,half.map(([x,y])=>[-x,y]).concat(half.slice(0,-1).reverse()),72);
  for(let s of [-1,1]){
   for(let [x,r,t] of [[w*.972,rx,.0014],[w*.997,edge,.0009],[u+.002,A,.0015]])ring(rubber,0x27282b,s*x,0,0,r,t,64);
-  // 胎壁上的壓印尺寸與方向刻紋，兩側各自依觀察面排字。
-  let tex=canvas(1024,48),g=tex.getContext('2d');
-  g.font='italic 900 31px Arial';g.fillStyle='#555555';g.textBaseline='middle';g.textAlign='center';
-  g.fillText(front?k.ft:k.rt,215,26);g.fillText(street?'RADIAL':mx?'NHS   •   OFF ROAD':ad?'M + S':'TRAIL',690,26);
-  for(let j=0;j<6;j++){g.fillRect(420+9*j,13,4,20);g.fillRect(894+9*j,13,4,20)}
   const hh=min(.016,(edge-A)*.4),v=[],uv=[],ix=[];
   for(let j=0;j<=96;j++)for(let l of [-1,1]){
    let a=s*j*TAU/96,rad=rx+hh*(1+l)*.47;
@@ -70,10 +67,9 @@ function tireSurface(p,i,front,R,B,w,u){
    let m=v.length/3-1;if(j&&l>0)ix.push(m-3,m-1,m,m-3,m,m-2)
   }
   let gg=geoData(v,null,uv,true);gg.setIndex(ix);gg.computeVertexNormals();
-  let map=texture(tex);map.wrapS=T.RepeatWrapping;
-  mesh(p,gg,new T.MeshPhongMaterial({map,alphaTest:.46,side:T.DoubleSide,shininess:4}))
+  mesh(p,gg,sidewallFinish(front?k.ft:k.rt,street?'RADIAL':mx?'NHS   •   OFF ROAD':ad?'M + S':'TRAIL'))
  }
- compressParts(rubber,tireFinish);
+ compressParts(rubber,tireFinish);yield;
  const shade=[0x26272a,0x2b2c2e,0x222326,0x303032].map(x=>new T.Color(x));
  // 每顆胎塊在弧形胎冠上取樣。底部較寬，外角有退縮，胎肩向外側翻折。
  function lug(j,x,t,dx,dt,angle,tint=0,notch=false,stepUp=false){
@@ -294,14 +290,15 @@ function drumAssembly(parent,wh,front,s){
  }else parent.userData.caliper=cover;
  compressParts(lever);compressParts(cover)
 }
-function wheel(parent,i,front,r){
+function* wheel(parent,i,front,r){
  const wh=group(parent),k=wheelKit[i],rim=(front?k.f:k.r)*.0127,w=(front?k.fw:k.rw)*.0005,u=(front?k.fr:k.rr)*.0127;
  wh.name=front?'Front wheel':'Rear wheel';
- tireSurface(wh,i,front,r,rim,w,u);
- lacedRim(wh,i,front,rim,u);
+ yield* tireSurface(wh,i,front,r,rim,w,u);yield;
+ lacedRim(wh,i,front,rim,u);yield;
  for(let s of (front?(i===5?[-1,1]:[-1]):i===5?[-1]:[1])){
   if(bikes[i].drum)drumAssembly(parent,wh,front,s);
-  else{makeDisc(wh,i,front,s);fixedBrake(parent,i,front,s)}
+  else{makeDisc(wh,i,front,s);yield;fixedBrake(parent,i,front,s)}
+  yield;
  }
  compressParts(wh);return wh
 }

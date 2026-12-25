@@ -22,8 +22,10 @@ function ring(p,c,x,y,z,r,t,n=32){
 }
 function axle(p,c,x,y,z,r,w,n=16){return rod(p,c,[x-w/2,y,z],[x+w/2,y,z],r,r,n)}
 function texture(c){let t=new T.CanvasTexture(c);t.colorSpace=T.SRGBColorSpace;t.anisotropy=4;return t}
+// 車身貼紙和胎壁只繪製一次。使用可直接讀取的畫布，減少 WebGL 上傳時等待繪圖完成。
+function decalContext(c){return c.getContext('2d',{willReadFrequently:true})}
 function label(p,text,color,x,y,z,w,h,side=1,tilt=0,bg='',font='italic 900 85px Arial'){
- let cn=canvas(512,128),g=cn.getContext('2d');
+ let cn=canvas(512,128),g=decalContext(cn);
  if(bg){g.fillStyle=bg;g.fillRect(0,0,512,128)}
  g.font=font;g.fillStyle=color;g.textAlign='center';g.textBaseline='middle';
  g.scale(462/g.measureText(text).width,1.15);g.fillText(text,256*g.measureText(text).width/462,60);
@@ -38,28 +40,40 @@ function fair(p,c,pts,w,center=0,bevel=.012){
 }
 // 把沒有相對運動的幾何合併，保留輪組和懸吊的獨立節點
 const solid=new T.MeshPhongMaterial({vertexColors:true,flatShading:true,specular:0x202020,shininess:38});
-function bake(parent){
- const xyz=[],color=[],faces=[],remove=[],v=V();
- let indexed=false;
- for(const o of parent.children)if(o.isMesh&&o.material.type==='MeshPhongMaterial'&&!o.material.map&&!o.material.vertexColors&&!o.material.transparent){
-  o.updateMatrix();
-  const {index,attributes}=o.geometry,a=attributes.position,c=o.material.color,base=xyz.length/3;
-  // 平面著色沿用原三角形及面向。共用頂點只變換和上傳一次。
-  for(let i=0;i<a.count;i++){
-   v.fromBufferAttribute(a,i).applyMatrix4(o.matrix);
-   xyz.push(v.x,v.y,v.z);color.push(c.r,c.g,c.b)
-  }
-  if(index){
-   indexed=true;
-   for(let i=0;i<index.count;i++)faces.push(base+index.getX(i))
-  }else for(let i=0;i<a.count;i++)faces.push(base+i);
-  remove.push(o)
+// 車架、輪框和鏈條共用一次配置。直接寫入最後的頂點與索引緩衝，避免換車時複製大型暫存陣列。
+function mergeRigidParts(parent,parts,finish,indexed){
+ if(!parts.length)return;
+ let vertices=0,indices=0;
+ for(const {geometry:g} of parts){
+  vertices+=g.attributes.position.count;
+  indices+=g.index?g.index.count:g.attributes.position.count;
+  if(g.index)indexed=true
  }
- if(!remove.length)return;
- const merged=geoData(xyz,color,null,true);
- if(indexed)merged.setIndex(faces);
- merged.computeVertexNormals();
- parent.remove(...remove);mesh(parent,merged,solid)
+ const pos=new Float32Array(vertices*3),col=new Float32Array(vertices*3);
+ const faces=indexed?(vertices>=65535?new Uint32Array(indices):new Uint16Array(indices)):null;
+ let offset=0,f=0;
+ const v=V();
+ for(const o of parts){
+  o.updateMatrix();
+  const {index,attributes}=o.geometry,a=attributes.position,c=o.material.color,base=offset/3;
+  for(let j=0;j<a.count;j++){
+   v.fromBufferAttribute(a,j).applyMatrix4(o.matrix).toArray(pos,offset);
+   c.toArray(col,offset);offset+=3
+  }
+  if(index)for(let j=0;j<index.count;j++)faces[f++]=base+index.getX(j);
+  else if(indexed)for(let j=0;j<a.count;j++)faces[f++]=base+j
+ }
+ const g=new T.BufferGeometry();
+ g.setAttribute('position',new T.BufferAttribute(pos,3));
+ g.setAttribute('color',new T.BufferAttribute(col,3));
+ if(faces)g.setIndex(new T.BufferAttribute(faces,1));
+ g.computeVertexNormals();
+ parent.remove(...parts);
+ return mesh(parent,g,finish)
+}
+function bake(parent){
+ const parts=parent.children.filter(o=>o.isMesh&&o.material.type==='MeshPhongMaterial'&&!o.material.map&&!o.material.vertexColors&&!o.material.transparent);
+ mergeRigidParts(parent,parts,solid,false)
 }
 function geoData(xyz,color,uv,deferNormals=false){
  let geo=new T.BufferGeometry();

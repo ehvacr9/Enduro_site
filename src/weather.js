@@ -5,12 +5,17 @@ const worldSun=shadowLight,worldHemi=world.children.find(n=>n.isHemisphereLight)
 const lampMain=new T.SpotLight(0xffefc7,0,61,.397,.69,1.56),lampFill=new T.SpotLight(0xffdfa9,0,25,.764,.89,1.6),
  stopLight=new T.PointLight(0xff3014,0,2.7,1.85),handsLight=new T.PointLight(0xffd19d,0,1.6,1.5);
 world.add(lampMain,lampMain.target,lampFill,lampFill.target,stopLight,handsLight);
-function enhanceBikeLights(m,i){
- m.beam=beamFor(bikes[i].code);
- let c=canvas(128,128),g=c.getContext('2d'),r=g.createRadialGradient(64,64,1,64,64,64);
+let glareTexture;
+function lightHalo(){
+ if(glareTexture)return glareTexture;
+ const c=canvas(128,128),g=decalContext(c),r=g.createRadialGradient(64,64,1,64,64,64);
  r.addColorStop(0,'#fffdeaf0');r.addColorStop(.19,'#fff7dbc2');r.addColorStop(.5,'#ffea9c33');r.addColorStop(1,'#fed39200');
  g.fillStyle=r;g.fillRect(0,0,128,128);
- let lamp=put(m.optics.shell,new T.Sprite(new T.SpriteMaterial({map:texture(c),blending:T.AdditiveBlending,depthWrite:false})),...m.optics.exit.toArray());
+ glareTexture=texture(c);return glareTexture
+}
+function enhanceBikeLights(m,i){
+ m.beam=beamFor(bikes[i].code);
+ let lamp=put(m.optics.shell,new T.Sprite(new T.SpriteMaterial({map:lightHalo(),blending:T.AdditiveBlending,depthWrite:false})),...m.optics.exit.toArray());
  lamp.material.color.set(m.beam.main);
  lamp.scale.set(.65,.51,1);lamp.visible=false;
  let tail=put(m.frame,new T.Sprite(new T.SpriteMaterial({map:lamp.material.map,color:0xff3013,blending:T.AdditiveBlending,depthWrite:false})),...m.tail.anchor);

@@ -108,17 +108,147 @@ function thumbnails(){
   el.innerHTML='<img draggable="false" alt="" decoding="async" src="previews/'+i+'.webp"><small>'+spec.make.toUpperCase()+'</small><b>'+(i===12?'390 ADV':i===18?'300 SE':spec.name)+'</b>';
   if(i>=16)el.title=spec.make+' '+spec.edition;
   if(i===12)el.title='KTM 390 Adventure SW · 2024';
-  el.onclick=()=>choose(i);list.append(el)
+  el.onclick=()=>bikeSwitch.request(i);
+  el.onpointerenter=el.onfocus=()=>bikeSwitch.hover(i);
+  el.onpointerleave=el.onblur=()=>bikeSwitch.hover(null);
+  list.append(el)
  });
 }
-function garageBike(i){
- if(models[i])return models[i];
- const m=makeBike(i);
- makeRider(m,i);paintMud(m,i);
- m.rider.torso.visible=m.rider.limbs.visible=false;
- models[i]=m;
- return m
+// 半成品留在自己的組裝流程。車模完成後才一起切換顯示、儀表和聲音。
+const bikeJobs=new Map(),flatPaint=new WeakMap(),whiteVertices=new WeakSet();
+// GS 等車款有不能併入車架的活動零件。給原本純色的網格白色頂點，
+// 材質的原色與高光不變，又能共用已編譯的車架著色器。
+function shareBikeShader(o){
+ const mat=o.material;
+ if(!o.isMesh||o.isInstancedMesh||!mat.isMeshPhongMaterial||!mat.flatShading||
+    mat.vertexColors||mat.transparent||mat.map)return;
+ const g=o.geometry;
+ if(g.attributes.color&&!whiteVertices.has(g))return;
+ if(!g.attributes.color){
+  const white=new Uint8Array(g.attributes.position.count*3).fill(255);
+  g.setAttribute('color',new T.BufferAttribute(white,3,true));whiteVertices.add(g)
+ }
+ if(!flatPaint.has(mat)){
+  const paint=mat.clone();paint.vertexColors=true;flatPaint.set(mat,paint)
+ }
+ o.material=flatPaint.get(mat)
 }
+function* buildGarageBike(i){
+ const m=yield* assembleBike(i);
+ if(i!==0)m.root.traverse(shareBikeShader);
+ yield;
+ makeRider(m,i);yield;
+ paintMud(m,i);
+ m.rider.torso.visible=m.rider.limbs.visible=false;
+ // 首台車沿用原本的繪製順序，後續車款分批完成可見貼圖上傳和包圍球計算。
+ if(i!==0){
+  const textures=new Set(),geometry=new Set();
+  m.root.traverseVisible(o=>{
+   if(o.isMesh&&!o.isInstancedMesh&&o.geometry&&!o.geometry.boundingSphere)geometry.add(o.geometry);
+   const t=o.material?.map;
+   if(t?.isCanvasTexture)textures.add(t)
+  });
+  yield;
+  for(const g of geometry){
+   g.computeBoundingSphere();
+   if(g.attributes.position.count>4096)yield
+  }
+  yield;
+  for(const t of textures){renderer.initTexture(t);yield}
+ }
+ bikeJobs.delete(i);
+ return models[i]=m
+}
+function bikeJob(i){
+ if(!bikeJobs.has(i))bikeJobs.set(i,buildGarageBike(i));
+ return bikeJobs.get(i)
+}
+function garageBike(i){
+ return models[i]||finishAssembly(bikeJob(i))
+}
+const bikeSwitch=(()=>{
+ let pending=null,hover=null,direction=1,posting=false,idling=false;
+ // 記憶體較小的裝置只預備前後各兩台，玩家指定的車款一律優先。
+ const reach=navigator.deviceMemory<=4?2:Math.floor(bikes.length/2);
+ const wrap=i=>(i+bikes.length)%bikes.length;
+ function clear(){
+  if(pending===null)return;
+  $('list').children[pending].removeAttribute('aria-busy');
+  pending=null
+ }
+ // 每段以一個完整零件為單位。回到事件迴圈讓瀏覽器處理輸入及繪圖。
+ function work(i,budget){
+  const job=bikeJob(i),until=performance.now()+budget;
+  do{
+   if(job.next().done)return true;
+  }while(performance.now()<until);
+  return false
+ }
+ // 每次只排一份工作。交回瀏覽器安排輸入與繪圖，連按時只繼續組裝最新目標。
+ function post(){
+  if(posting)return;
+  posting=true;
+  if(window.scheduler?.postTask)window.scheduler.postTask(advance);
+  else setTimeout(advance,0)
+ }
+ function advance(){
+  posting=false;
+  if(pending===null)return;
+  if(mode!=='garage'||washBay.active){clear();return}
+  if(models[pending]||work(pending,8))choose(pending);
+  else post()
+ }
+ function request(i){
+  if(mode!=='garage'||washBay.active)return;
+  i=wrap(i);
+  if(pending===i)return;
+  clear();
+  if(i===selected)return;
+  if(models[i]){choose(i);return}
+  stopHornDemo();
+  pending=i;
+  $('list').children[i].setAttribute('aria-busy','true');
+  post()
+ }
+ function step(dir){
+  direction=dir;
+  request((pending??selected)+dir)
+ }
+ // 點選車款後若立刻起跑、開規格或試聽，沿用同一份進度，確保操作的是選定車款。
+ function commit(){
+  if(pending!==null)choose(pending)
+ }
+ $('menu').addEventListener('click',e=>{
+  if(pending!==null&&!$('rack').contains(e.target)&&e.target.closest('button'))commit()
+ },true);
+ function readyForIdle(){
+  return pending===null&&mode==='garage'&&!document.hidden&&!washBay.active&&mouse===null&&
+   !tour&&testTime<0&&$('modal').hidden&&(!audio||muted||engineNode)
+ }
+ function next(){
+  if(hover!==null&&!models[hover])return hover;
+  for(let j=1;j<=reach;j++){
+   const forward=wrap(selected+direction*j),reverse=wrap(selected-direction*j);
+   if(!models[forward])return forward;
+   if(!models[reverse])return reverse
+  }
+ }
+ function idle(deadline){
+  idling=false;
+  if(!readyForIdle())return;
+  const budget=deadline?Math.min(4,deadline.timeRemaining()-1):3;
+  if(budget<1)return;
+  const i=next();
+  if(i!==undefined)work(i,budget)
+ }
+ function warm(){
+  if(idling||!readyForIdle()||next()===undefined)return;
+  idling=true;
+  if(window.requestIdleCallback)requestIdleCallback(idle);
+  else setTimeout(idle,16)
+ }
+ return {request,step,clear,commit,warm,hover:i=>{hover=i},get busy(){return pending!==null}}
+})();
 let cockpitView=false,inspectZoom=1;
 const benchView=new T.PerspectiveCamera(40,1,.02,12);
 function inspectBars(){
@@ -153,6 +283,7 @@ function motorLabel(){
 }
 function choose(i){
  if(mode!=='garage')return;
+ bikeSwitch.clear();
  if(startPreview)stopListening();
  stopHornDemo();
  endWash();
@@ -227,6 +358,6 @@ $('drag').addEventListener('wheel',e=>{
 $('drag').onpointerdown=e=>{if(washBay.active)return washBay.down(e);if(cockpitView)return;mouse=e.clientX;dragY=e.clientY;spin=0;e.target.setPointerCapture(e.pointerId)};
 $('drag').onpointermove=e=>{if(washBay.active)return washBay.aim(e);if(mouse!==null){let a=(e.clientX-mouse)*.011;azimuth+=a;studioElevation=clamp(studioElevation+(e.clientY-dragY)*.006,-.085,.97);dragY=e.clientY;lastChoice=-1;spin=clamp(a*35,-3.8,3.8);mouse=e.clientX}};
 $('drag').onlostpointercapture=$('drag').onpointercancel=$('drag').onpointerup=e=>{mouse=null;if(washBay.active)washBay.release(e)};
-$('prev').onclick=()=>choose(selected-1);$('next').onclick=()=>choose(selected+1);
+$('prev').onclick=()=>bikeSwitch.step(-1);$('next').onclick=()=>bikeSwitch.step(1);
 $('full').onclick=()=>{if(document.fullscreenElement)document.exitFullscreen();else document.documentElement.requestFullscreen?.().catch(()=>{})};
 window.addEventListener('resize',resize);

@@ -1,26 +1,36 @@
-function makeBike(i){
- let adv=i===12,spec=bikes[i],{base,seat,width:w,paint:[red,second,third]}=spec,l=base/2,fat=i===5,mx=i===1||i===11,kt=i===2,
- root=new T.Group(),lean=group(root),frame=group(lean),y=seat-.89,frontR=spec.front,rearR=spec.back,old=[7,8,9,10].includes(i),xg=i===7,xr=i===8,ser=i===9;
+// 匯出預覽圖與首次進站可同步建車，車庫切換則逐段推進同一份組裝流程。
+function finishAssembly(work){
+ let part;
+ do{part=work.next()}while(!part.done);
+ return part.value
+}
+function makeBike(i){return finishAssembly(assembleBike(i))}
+function* assembleBike(i){
+ const spec=bikes[i],{base,seat,front:frontR,back:rearR}=spec,l=base/2,fat=i===5;
+ const root=new T.Group(),lean=group(root),frame=group(lean),y=seat-.89;
  const front=group(lean,0,frontR,-l),back=group(lean,0,rearR,l),steer=group(frame,0,max(1.03+y,2*frontR+(fat?.368:.313)),-l+.216);
- const barSet=group(steer),fw=wheel(front,i,true,frontR),bw=wheel(back,i,false,rearR);
- const fork=installFork(frame,steer,front,i);
- const rear=rearAssembly(lean,frame,i,l),swing=rear.swing;
- runningGear(frame,i,spec,fork,rear);
- powerplant(frame,i,spec);
- const vents=exhaustSystem(frame,i,spec);
- dressedBody(frame,i,spec);
- saddle(frame,i,spec);
- const tail=rearTrim(frame,i,spec);
+ const barSet=group(steer);
+ const fw=yield* wheel(front,i,true,frontR);yield;
+ const bw=yield* wheel(back,i,false,rearR);yield;
+ const fork=installFork(frame,steer,front,i);yield;
+ const rear=rearAssembly(lean,frame,i,l),swing=rear.swing;yield;
+ runningGear(frame,i,spec,fork,rear);yield;
+ powerplant(frame,i,spec);yield;
+ const vents=exhaustSystem(frame,i,spec);yield;
+ dressedBody(frame,i,spec);yield;
+ saddle(frame,i,spec);yield;
+ const tail=rearTrim(frame,i,spec);yield;
  const carrier=fat?group(frame,0,steer.position.y,steer.position.z):steer;
- const guards=installGuards(carrier,front,i);
- 
- const optics=lampCluster(frame,steer,carrier,i,tail);
+ const guards=installGuards(carrier,front,i);yield;
+ const optics=lampCluster(frame,steer,carrier,i,tail);yield;
  bake(barSet);bake(steer);bake(front);bake(back);
  if(fat)bake(carrier);
- bake(frame);
+ bake(frame);yield;
  let model={vents,optics,fork,rear,carrier,barSet,guards,tail,root,frame,lean,front,back,steer,fw,bw,swing,l,frontR,rearR,seat};
- installDrive(model,i);rearPedalSet(model,i);
- makeCockpit(model,i);installKickStart(model,spec.code);
+ installDrive(model,i);yield;
+ rearPedalSet(model,i);yield;
+ yield* makeCockpit(model,i);yield;
+ installKickStart(model,spec.code);
  pose(model,0,0,0,0,0,0,0);
  return model
 }

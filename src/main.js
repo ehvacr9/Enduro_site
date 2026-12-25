@@ -320,6 +320,8 @@ window.addEventListener('keydown',e=>{
   else if(k==='Minus'||k==='NumpadSubtract')zoomAtlas(1/1.45);
   return
  }
+ if(mode==='garage'&&!e.repeat&&!e.metaKey&&!e.altKey&&!e.ctrlKey&&bikeSwitch.busy&&
+    ['Enter','KeyF','KeyV','KeyQ','KeyT','KeyN','KeyM','KeyK','KeyJ'].includes(k))bikeSwitch.commit();
  if(!e.metaKey&&!e.altKey&&!e.ctrlKey&&$('modal').hidden&&(mode==='garage'||mode==='ride')){
   if(k==='KeyF'){e.preventDefault();if(!e.repeat)enterFlight();return}
   if(k==='KeyM'&&mode==='garage'){e.preventDefault();if(!e.repeat)openPlanner(true);return}
@@ -361,8 +363,8 @@ window.addEventListener('keydown',e=>{
   if(k==='Escape')leaveGaragePreview();
   if(k==='Enter')begin();
   if(k==='KeyV'&&!e.repeat)inspectBars();
-  if(k==='ArrowRight'||k==='KeyD')choose(selected+1);
-  if(k==='ArrowLeft'||k==='KeyA')choose(selected-1)
+  if(k==='ArrowRight'||k==='KeyD')bikeSwitch.step(1);
+  if(k==='ArrowLeft'||k==='KeyA')bikeSwitch.step(-1)
  }else if(mode==='ride'){
   if((p.fall||p.backTime||p.recovery)&&(steeringKeys.has(k)||k==='KeyC'||k==='KeyR'))return;
   if(k==='KeyU'){togglePilot();return}
@@ -471,6 +473,7 @@ function tick(time){
   if(garageFxStep(h,time)||changed||azimuth!==lastAz||lastChoice!==selected||abs(spin)>.0001||mouse!==null){
    displayGarage(h);lastAz=azimuth;lastChoice=selected
   }
+  bikeSwitch.warm()
  }else if(mode==='ride'){
   lastChoice=-1;
   const dt=advanceRide(h,time);
@@ -500,7 +503,8 @@ function startGarageFrames(){
  requestAnimationFrame(tick)
 }
 if(engineReady&&!engineNode){
- const deadline=new Promise(resolve=>setTimeout(resolve,120));
+ // 高負載時，第一輪畫面更新前可能已過 120 ms。等瀏覽器能處理事件時才開始計算備援期限。
+ const deadline=new Promise(resolve=>requestAnimationFrame(()=>setTimeout(resolve,120)));
  Promise.race([engineReady,deadline]).then(startGarageFrames,startGarageFrames)
 }else startGarageFrames();
 librarySync.init();

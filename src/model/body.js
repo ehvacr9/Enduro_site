@@ -213,7 +213,7 @@ function installGuards(steer,front,i){
 // 左右側各佔一半畫布，色塊鏡像，字樣獨立排版，與實際殼面的 UV 一起折彎。
 function sideArt(i,part,base,F0,F1,H0,H1){
  const w=part==='badge'?256:768,h=part==='badge'?128:Math.min(640,Math.max(128,Math.round(w*(H1-H0)/(F1-F0))));
- const c=canvas(w,h*2),g=c.getContext('2d');
+ const c=canvas(w,h*2),g=decalContext(c);
  const R='#ec191b',B='#173984',N='#101829',W='#fffefa',K='#161a20',A='#a5afb7',O='#ff6305',M='#00644b';
  g.fillStyle='#'+C(base).getHexString();g.fillRect(0,0,w,h*2);
  for(let side of [1,-1]){
@@ -691,10 +691,10 @@ function dressedBody(frame,i,b){
  bake(o)
 }
 function roundel(o,s,x,y,z){
- const decal=canvas(128,128),ctx=decal.getContext('2d');
+ const decal=canvas(128,128),ctx=decalContext(decal);
  ctx.fillStyle='#16191c';ctx.beginPath();ctx.arc(64,64,64,0,TAU);ctx.fill();
  for(let j=0;j<4;j++){ctx.fillStyle=j%2?'#1f79c8':'#f3f5f9';ctx.beginPath();ctx.moveTo(64,64);ctx.arc(64,64,40,j*PI/2,(j+1)*PI/2);ctx.fill()}
  ctx.font='bold 18px Arial';ctx.fillStyle='#fafbff';ctx.textAlign='center';ctx.fillText('B M W',64,22);
  axle(o,steel,x*s,y,z,.041,.023,24);
- let m=mesh(o,new T.CircleGeometry(.037,24),new T.MeshBasicMaterial({map:texture(decal)}),s*(x+.012),y,z);m.rotation.y=s*PI/2
+ let m=mesh(o,new T.CircleGeometry(.037,24),new T.MeshBasicMaterial({map:texture(decal),toneMapped:false,fog:false}),s*(x+.012),y,z);m.rotation.y=s*PI/2
 }

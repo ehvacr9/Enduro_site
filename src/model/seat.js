@@ -48,7 +48,7 @@ function saddle(frame,i,b){
   // 沿側面複用座墊的頂點與對角線，字樣跟著包邊彎曲。
   const name=({0:'HONDA',3:'SUZUKI',6:'HONDA',8:'400R',9:'YAMAHA',13:'YAMAHA',14:'HONDA'})[i];
   if(name&&!rear){
-   const cn=canvas(512,128),ctx=cn.getContext('2d');
+   const cn=canvas(512,128),ctx=decalContext(cn);
    ctx.font='italic 900 94px Arial, sans-serif';ctx.textAlign='center';ctx.textBaseline='middle';
    ctx.fillStyle=i===8?'#1d1a23':i===9?'#363a3d':'#fff';
    ctx.translate(256,69);ctx.scale(440/max(1,ctx.measureText(name).width),1);ctx.fillText(name,0,0);

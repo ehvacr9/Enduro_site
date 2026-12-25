@@ -709,13 +709,13 @@ function leftSwitches(d,unit,grip,spec){
  bake(slider);
  d.turn={spec,slider,restZ:slider.position.z,axis,origin:touch(slider,0),normal,reach:0}
 }
-function makeCockpit(m,i){
+function* makeCockpit(m,i){
  const p=m.barSet,rec=barLayout[i],[width,height,pull,color,style,mh,tint]=rec;
  const X=width*.001,Y=height*.001,Z=pull*.001,mid=Y-(i===1||i===11?.031:.048),stem=Z-(i===13||i===14?.042:.067);
  const mx=i===1||i===11,ex=i===2||i>=15,gs=i===5,adv=i===12,brace=[0,3,4,6,8,10,13,14].includes(i);
  const d=m.instruments={i,mirrors:[],grips:[],levers:[],last:'',brake:0,clutch:0};
  p.name=bikes[i].code+' / controls';
- mountGauge(m,i,d);
+ mountGauge(m,i,d);yield;
  function pin(x,y,z,r=.005){
   rod(p,chrome,[x,y,z],[x,y+.004,z],r,r,8);
   rod(p,0x454e51,[x,y+.004,z],[x,y+.0045,z],.51*r,.51*r,6)
@@ -784,7 +784,7 @@ function makeCockpit(m,i){
   blob(lever,alloy,s*L,-.013,.004,.012,.012,.012);
   rod(lever,alloy,[0,0,0],[s*.032,-.01,-.018],.012,.009,10);
   if(gs||adv||ex)rod(lever,steel,[s*.032,0,-.018],[s*.032,.007,-.018],.009,.009,8);
-  bake(lever);d.levers.push({lever,s,L});
+  bake(lever);d.levers.push({lever,s,L});yield;
   // 開關總成：熄火開關、方向開關、地圖按鍵、GS 多功能滾輪
   const unit=group(p,s*(X-.145),Y,Z-.039);unit.rotation.y=-s*.253;unit.rotation.x=-.59;
   box(unit,0x202328,0,0,0,short?.029:.049,.056,.054);
@@ -852,6 +852,7 @@ function makeCockpit(m,i){
    bake(u)
   }
   if(style)mirrorShell(p,d,s,style,k+.022,Y,Z-.057,mh);
+  yield;
   bendPipe(p,0x14171a,[[s*(j-.005),Y,Z-.066],[s*.145,Y-.013,Z-.107],[s*.102,mid-.016,.014],[s*.08,-.037,-.029]],.005,12)
  }
  if(i===13||i===14||i===15){
