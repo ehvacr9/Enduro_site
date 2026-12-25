@@ -788,7 +788,9 @@ function makeCockpit(m,i){
   // 開關總成：熄火開關、方向開關、地圖按鍵、GS 多功能滾輪
   const unit=group(p,s*(X-.145),Y,Z-.039);unit.rotation.y=-s*.253;unit.rotation.x=-.59;
   box(unit,0x202328,0,0,0,short?.029:.049,.056,.054);
-  if(s<0&&ex){
+  if(s>0&&startKeys[bikes[i].code]){
+   installStartSwitch(d,unit,grip,bikes[i].code)
+  }else if(s<0&&ex){
    axle(unit,0x92989a,0,.019,.031,.009,.022,10);
    box(unit,0x20252a,.015,.012,.026,.015,.029,.013)
   }else if(i>=15){

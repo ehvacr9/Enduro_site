@@ -176,16 +176,18 @@ const washBay=(()=>{
  function departBay(){
   stopSpray();run=turn=drag=null;
   const still=reduced.matches,crankAt=still?.82:1.55;
-  const wait=motorOff?(voiceFor(b).ignition.spinMs+130)*.001:0;
+  const cycle=motorOff?starterCycle(b,false):null;
+  const wait=cycle?cycle.end:0;
   const rollAt=max(still?.21:1.93,crankAt+wait);
   exit={t:0,angle:az,zoom:focusZoom,elevation:studioElevation,
-   reduced:still,lift,crankAt,rollAt,duration:still?1.62:rollAt+1.5};
+   reduced:still,lift,cycle,crankAt,rollAt,duration:still?max(1.62,rollAt+.06):rollAt+1.5};
   refresh()
  }
  function reset(){
   const m=models[selected];
   ({azimuth,studioElevation,focusZoom}=original);
   studio.fov=original.fov;
+  if(exit)clearStarterDemo(m);
   moveBike(m,0);
   job.layer.set(shown);
   coats[selected]=record.coat=dirtAmount.value=job.remaining;
@@ -380,8 +382,13 @@ const washBay=(()=>{
    }
    room.setDoors(e.reduced?0:entranceAt(entry+e.t/entryTime),open,h);
    if(motorOff&&e.t>=e.crankAt){
-    motorOff=false;syncGarageIdle('leave');
+    e.start=e.t;motorOff=false;syncGarageIdle('leave');
+    if(audio?.state==='running'&&!muted)e.clock=audio.currentTime;
     hudText('washStatus','引擎發動中…')
+   }
+   if(e.start!=null&&e.cycle){
+    const age=e.clock!=null&&!muted&&audio?.state==='running'?audio.currentTime-e.clock:e.t-e.start;
+    poseStarterDemo(m,e.cycle,age)
    }
    if(roll>0)hudText('washStatus','正在返回車庫…');
    const shade=$('bayCurtain');shade.style.opacity=e.reduced?0:smooth(.77,1,roll);

@@ -258,9 +258,10 @@ function restartMotor(){
  if(!p.neutral&&!keys.Space){tell('拉住空白鍵，再按 E 發動',1.55);return}
  p.startEvent=p.ignitionPending?'cold':'warm';
  // 起點在接火前保持靜止。途中熄火時仍要能滑行、煞車和操控離合器。
- p.cranking=p.ignitionPending?PressureMotor.spinSeconds(voiceFor(b).ignition,true):0;
- p.ignitionPending=false;p.stalled=false;p.stallTime=0;p.rpm=p.cranking?0:b.idle*.64;
- tell(p.cranking?(voiceFor(b).ignition.crank?'啟動馬達帶轉中':'踩發中'):'引擎已發動',p.cranking||.92)
+ p.startMotion=starterCycle(b,p.ignitionPending);
+ p.cranking=p.startMotion.spin;
+ p.ignitionPending=false;p.stalled=false;p.stallTime=0;p.rpm=0;
+ tell(voiceFor(b).ignition.crank?'按下啟動鈕':'踩發中',p.cranking)
 }
 function clutchStep(h,brake){
  // 只在離合器從全開釋放的那一刻，取樣曲軸與輪速對應的轉速差。
@@ -275,7 +276,7 @@ function clutchStep(h,brake){
  }
  p.impulse=max(0,p.impulse-2.75*h);
  if(brake||p.air||p.stun||p.neutral||p.stalled)p.impulse=0;
- const locked=!p.neutral&&!p.stalled&&!p.air&&p.v<.16&&p.clutch<.12&&!p.shift;
+ const locked=!p.neutral&&!p.stalled&&!p.cranking&&!p.air&&p.v<.16&&p.clutch<.12&&!p.shift;
  p.stallTime=locked?p.stallTime+h:0;
  if(p.stallTime>.42){
   p.stalled=true;p.rpm=p.throttle=p.impulse=0;
@@ -285,7 +286,7 @@ function clutchStep(h,brake){
 function driveTrain(h,v){
  p.toeAge=min(1,p.toeAge+h);
  p.shift=max(0,p.shift-h);
- if(p.stalled){p.rpm=p.throttle=0;return}
+ if(p.stalled||p.cranking){p.rpm=p.throttle=0;return}
  const g=p.gear-1;
  // VR150 大油門起步時模擬半離合，輪速隨新的 36/13 配齒接上引擎後即恢復全接合。
  // 小油門、跳躍和其他檔位維持原本的接合方式。傳到地面的推力仍由當下轉速和總減速比決定。
@@ -315,7 +316,7 @@ function resolveTires(h,go,brake,v,mat,soil,soft,loose){
  // 曲軸慣性等效的短暫扭矩，仍受輪胎抓地力和接合進度約束。
  power+=p.impulse*full*1.08*limiter;
  if(slope>0)power*=1-slope*max(-.42,p.weight*.98);
- const coupled=!p.neutral&&!p.stalled;
+ const coupled=!p.neutral&&!p.stalled&&!p.cranking;
  const throttleForce=Number(coupled)*power*(1-p.clutch)*(offroad?.98:soft&&selected===5?.61:mat[3]);
  const driveCap=9.81*grip*p.rearShare*normal*(offroad?1.08:1)*(1-.14*p.spinLoss);
  const brakeCap=(b.drum?9.12:11.7)*mat[2]*soil.traction*p.rootGrip*normal*pow(b.grip,.42)*
@@ -445,20 +446,27 @@ function simulate(h){
 }
 function rideStep(h){
  trailTraffic.move(h);
+ if(p.startMotion){
+  const motion=p.startMotion;
+  motion.age+=h;
+  if(p.stalled||p.recovery||p.fall||p.backTime||motion.age>motion.end+.18)p.startMotion=null
+ }
  p.kick*=exp(-h*9);if(p.backTime){turnOverStep(h);return}
  if(p.recovery){recoveryStep(h);return}
  if(p.fall){crashStep(h);return}
  if(p.ignitionPending)return;
  if(p.cranking){
   p.cranking=max(0,p.cranking-h);
-  if(p.cranking)return;
-  p.rpm=b.idle*.64;
-  tell(p.neutral&&!plan.lesson?'空白鍵 + 左 Shift 入一檔　按 ↑ 補油並放開離合器':'引擎已發動',plan.lesson?.92:2.6)
+  if(p.cranking&&p.startMotion?.cold)return;
+  if(!p.cranking){
+   p.rpm=b.idle*.64;
+   tell(p.neutral&&!plan.lesson?'空白鍵 + 左 Shift 入一檔　按 ↑ 補油並放開離合器':'引擎已發動',plan.lesson?.92:2.6)
+  }
  }
  if(p.pilot){pilotStep(h);return}
  const brake=!!keys.ArrowDown;
  clutchStep(h,brake);
- let go=!!keys.ArrowUp&&!brake&&!p.stalled;
+ let go=!!keys.ArrowUp&&!brake&&!p.stalled&&!p.cranking;
  const turn=Number(!!keys.ArrowRight)-Number(!!keys.ArrowLeft);
  // 拉離合器後煞車優先於油門，所有檔位共用停穩後的蹬退流程。
  const requestPush=brake&&(!keys.ArrowUp||keys.Space);

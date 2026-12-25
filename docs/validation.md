@@ -2,6 +2,24 @@
 
 [操作指南](guide.md) · [排氣量與潤滑規格](exhaust.md) · [齒比與換檔](fleet.md) · [喇叭原件及頻譜](horns.md) · [方向燈開關](signals.md)
 
+## 0.2.1 發動操作與動作
+
+把手方向、開關用途和起動機構以[前一版逐車零件與手冊表](#020-啟動按鈕與踩發踏桿)為基礎。影片用來對照手掌、膝髖和啟動前後的節奏。看不見觸點的片段只用來核對流程。表中的行程、準備時長和關節角度是配合既有模型的估值，並非原廠量測。遊戲沒有收錄影片的畫面或音軌。
+
+| 車種與實車對照 | 操作與模擬取捨 |
+| --- | --- |
+| [TE 300 Pro](https://www.youtube.com/watch?v=A0O_xj2irNo)、[300 EXC](https://www.youtube.com/watch?v=z1T4kz7Flag&t=5s)、[EC 300](https://www.youtube.com/watch?v=87KNPDOrj4M&t=14s) | TE 片頭能看到手掌覆住右握把，拇指往內。EXC 畫面可辨上下功能。三車依 A46011074000 用下方起動鍵，避開上方停止鍵。EC 同系參照，保留各車帶轉節奏。 |
+| [Sherco 300 SE Factory](https://www.youtube.com/watch?v=u7bsAUsmWgw&t=143s) | 影片能看出操作右把，手遮住觸點。依 [2025 車主手冊第 93 頁](https://www.shercoportugal.com/wp-content/uploads/2025/03/OWNER_MANUAL_250-300_SE-2025.pdf#page=93)向上探按 1 號鍵，避開下方供油圖切換鍵。鑰匙視為已開。 |
+| [YZ250F](https://www.youtube.com/watch?v=ITI9PBzvE0I&t=3s)、[450 Rally Replica](https://www.youtube.com/watch?v=S3LGkfEnoKs&t=167s) | [YZ250F 手冊](https://www.notice-facile.com/en/manual/3016891/yamaha%2Byz250f-2024)與零件圖支持右側獨立啟動鈕。Rally 採右把一次按入，參考早期 Replica 節奏，2025 年的按鈕位置依套件估算。 |
+| [CRF300L](https://www.youtube.com/watch?v=6EBpnmnrMck&t=17s)、[CRF150L](https://www.youtube.com/watch?v=-IfO_l-UpLs&t=35s)、[XR650L](https://www.youtube.com/watch?v=meRQsHDZ31g&t=6s) | 300L 畫面以儀表為主。依各車手冊在右把下側按入，150L 採電發，650L 按鍵回彈較晚。 |
+| [DR-Z400S](https://www.youtube.com/watch?v=bLy2P6uyEz0&t=125s)、[KLX230](https://www.youtube.com/watch?v=2RgODx0SomA&t=3s)、[390 Adventure SW](https://www.youtube.com/watch?v=GGzH18xlSH4&t=11s)、[R 1250 GS](https://www.youtube.com/watch?v=j1-a2BNvpaA&t=22s) | 依右把總成各自設定接觸高度。GS 採[原廠圖示 4 號鍵](https://manuals.bmw-motorrad.com/manuals/BA-Extern/IN/BA-INTERNET-COM/PDF/R_0M01_RM_0620_R1250GS_01.pdf#page=28)，不按到上方 STOP。 |
+| [XG250](https://www.youtube.com/watch?v=0jpRKInHFGA&t=76s)、[Serow 250](https://www.youtube.com/watch?v=l-KoNJkrpRw&t=4s)、[VR150H 車主資料](https://www.mobile01.com/topicdetail.php?f=655&t=700872) | Yamaha 兩車借同系手冊估右下鍵的位置。VR 採台灣車主照片與既有電發時序，沒有取得原廠同年式手指特寫。 |
+| [XR400R](https://www.youtube.com/watch?v=BoiaCetJr9s&t=16s) | 16 至 21 秒可對照騎士抬髖、身體前移和右腳下踩。依[原廠手冊](https://owners.honda.com/assets/OWNERLINK/model/own_man/powersports/2004/2004_XR400R.pdf#page=41)模擬找到阻力後的一次完整踩踏。預備 460 ms，回位 128 ms。 |
+| [YZ125](https://www.youtube.com/watch?v=9IH1dIyrjKE) | 片頭維持接近坐姿，右膝高抬。依[車主手冊](https://www.notice-facile.com/en/manual/3015937/yamaha%2Byz125-2024)展開踏面、短行程咬合、下踩及收回。預備 320 ms，回位 84 ms。 |
+| [DT125](https://www.youtube.com/watch?v=_Lt2Kik9m9o&t=8s) | 影片未拍清整段腳部側視。參照 3TT 系列腳發零件圖，採中等抬髖與橡膠踏面。預備 380 ms，回位 110 ms。 |
+
+電發先讓拇指花 120 ms 探向按鈕，觸點閉合才播放機構聲。腳發從接觸開始計算空行程，在帶轉時間的 89% 踩到底，接火時右靴離開回程路徑。冷熱車只改變帶轉與點火時間，彈簧回位不跟著變慢。車庫、洗車離場與騎乘共用同一份時序。靜音時由模擬時間推動動作。
+
 ## 0.2.0 啟動按鈕與踩發踏桿
 
 這次把手指、靴底和機構的聲音移到引擎合成器，讓騎乘、車庫試聽與洗車離場共用一條時間軸。遊戲從電路已備妥、引擎停轉的狀態開始。按 E 代表一次成功啟動，電發車按下啟動鈕，腳發車完成一次踩踏。電門鑰匙、電噴泵預壓及故障時連續喀響都不混入每次操作。

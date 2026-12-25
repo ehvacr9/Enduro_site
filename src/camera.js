@@ -45,6 +45,7 @@ const rideLook=(()=>{
  }
  return {step,center,release,get radius(){return radius},get yaw(){return yaw},get pitch(){return pitch}}
 })();
+const reduceStartLook=matchMedia('(prefers-reduced-motion: reduce)');
 function helmetActive(){return firstView}
 function changeView(){
  if(mode!=='ride')return;
@@ -71,13 +72,14 @@ function installCockpit(m,i){
   box(hand,0x1c2127,0,.003,.045,.094,.067,.025,-.25);
   for(let n=0;n<3;n++)box(hand,coat,.009*n,.039,.042,.005,.003,.016,-.175,.29);
   bake(hand);
-  if(arm.s<0)installThumb(m.instruments.horn,hand,coat)
+  if(arm.s<0)installThumb(m.instruments.horn,hand,coat);
+  else if(m.instruments.starter)installThumb(m.instruments.starter,hand,coat,true)
  }
 }
 // 指節長度固定，拇指隨握把轉向，與食指、中指的離合器動作分開。
-function installThumb(horn,hand,coat){
- const root=group(hand),base=group(root,.026,.002,.043),tip=group(root);
- const a=.035,b=.03;
+function installThumb(horn,hand,coat,right=false){
+ const root=group(hand),base=group(root,right?-.031:.026,.002,.043),tip=group(root);
+ const a=right?.039:.035,b=right?.034:.03;
  rod(base,0x303840,[0,0,0],[0,a,0],.018,.014,9);
  rod(base,coat,[0,.016,0],[0,.024,0],.017,.016,9);
  blob(base,0x22282e,0,a,0,.014,.014,.014);
@@ -85,8 +87,9 @@ function installThumb(horn,hand,coat){
  rod(tip,0xc1c6c3,[0,.008,0],[0,.011,0],.0145,.014,9);
  blob(tip,0x1b2026,0,b,0,.012,.012,.012);
  bake(base);bake(tip);
- Object.assign(horn,{root,base,tip,a,b});
- poseHorn(horn,0)
+ Object.assign(horn,{root,base,tip,a,b,right});
+ if(right)poseThumb(horn,horn.contact,0,0);
+ else poseHorn(horn,0)
 }
 function poseHorn(horn,phase){
  if(horn.phase===phase)return;
@@ -98,7 +101,7 @@ function poseHorn(horn,phase){
 }
 function poseThumb(horn,contact,reach,travel){
  const {base,tip,a,b,normal}=horn;
- const end=V(.046,-.025,.018).lerp(contact,reach).addScaledVector(normal,-travel);
+ const end=V(horn.right?-.046:.046,-.025,.018).lerp(contact,reach).addScaledVector(normal,-travel);
  end.z+=.012*sin(PI*reach);
  const axis=end.clone().sub(base.position),span=axis.length();
  axis.normalize();
@@ -140,6 +143,9 @@ function dashboard(m,h){
  const snap=dialSample();snap.signal=m.tail.active||0;
  const squeeze=p.pilot?!p.fall&&p.pilot.brake:keys.ArrowDown;
  moveControls(m,squeeze&&!p.walk.active?1:0,p.shift>0?1:p.clutch,p.throttle,h);
+ placeHands(m,h);updateDials(m,snap,h)
+}
+function placeHands(m,h,garage=false){
  for(let a of m.rider.arms){
   const {anchor,tube}=m.instruments.grips[a.s<0?0:1];
   a.knuckles.position.copy(a.glove.position);
@@ -149,14 +155,19 @@ function dashboard(m,h){
    const {horn,turn}=m.instruments;
    horn.root.rotation.x=-m.instruments.clutch*.13;
    // 同一隻拇指，鳴笛優先。鬆開後再回到方向開關或握把。
-   if(hornPhase||hornTap||hornInputs.size)animateHorn(horn,h);
+   if(garage)poseHorn(horn,0);
+   else if(hornPhase||hornTap||hornInputs.size)animateHorn(horn,h);
    else if(turn?.reach){
     horn.phase=null;
     poseThumb(horn,switchContact(turn),turn.reach,0)
    }else poseHorn(horn,0)
+  }else if(m.instruments.starter){
+   m.instruments.starter.root.rotation.x=(m.instruments.brake*.12-tube.rotation.x*(.39/.57))*(m.startPose?.reach||0)
   }
   coverLever(m,a)
  }
+}
+function updateDials(m,snap,h){
  // 儀表要把整張畫布傳到 GPU。數字限頻，檔位和燈號立即反映，手部仍逐幀更新。
  const d=m.instruments,prev=d.reading;
  d.drawIn=(d.drawIn||0)-h;
@@ -321,6 +332,9 @@ function view(h,p=rideSample()){
  m.fw.rotation.x=-p.frontSpin;
  m.lean.position.y=0;
  const fall=fallPose(p,roll);
+ const ignition=p.startMotion;
+ const age=ignition?.clock!=null&&!muted&&audio?.state==='running'?audio.currentTime-ignition.clock:ignition?.age;
+ setStarter(m,startPose(ignition,age));
  riderPose(m,p.weight,roll,clamp((p.cf+p.cr)*.43,-.04,.054),stunt,p,fall);
  dashboard(m,h);m.rider.torso.visible=!helmetActive();bendBrush();
  bikeShade.position.set(p.x,(p.front+p.rear)*.5+.048,p.z);
@@ -338,7 +352,8 @@ function view(h,p=rideSample()){
   // 與車頭方向分離。肩膀、頸部和眼睛一起往左，保留車輛真實朝向。
   const sweep=sin(look*PI),gaze=look*(2.81+.009*w.drop*sin(stride));
   const neckMotion=(1-.79*look)*(1-.74*fallen);
-  sightYaw=viewHeading-gaze+rideLook.yaw*neckMotion+(fall?.yaw||0);
+  const glance=reduceStartLook.matches?0:(m.startPose?.brace||0)*(1-smooth(0,.43,abs(rideLook.yaw)+abs(rideLook.pitch)))*(1-smooth(0,2,abs(speed)));
+  sightYaw=viewHeading-gaze+rideLook.yaw*neckMotion+(fall?.yaw||0)+.43*glance;
   const gx=sin(sightYaw),gz=-cos(sightYaw);
   const rise=clamp(p.lift,0,1.39),aspect=camera.aspect;
   // 以各車的上三角台為基準，統一視線至把手的淨距，避震、重心與壓車仍傳至頭部。
@@ -350,6 +365,8 @@ function view(h,p=rideSample()){
    baseEye+(sight?sight.forward*pace*(1-look)*.47:0)+clamp((neck.y-m.seat-.59)*.48,-.058,.038)-.064*look-.018*sweep,
    mix(m.steer.position.z+profile[11]*.001+.04+.055*p.stand-(sight?sight.forward*pace:0)+clamp(.048*p.weight,-.049,.043),.236,look)
   );
+  anchor.z-=.159*glance;
+  anchor.x+=.039*glance;
   anchor.y+=.145*p.stand+.009*look*w.drop*sin(stride*2);
   let head=m.frame.localToWorld(anchor);
   head.y+=rise*(.374+.149*rise);
@@ -372,7 +389,7 @@ function view(h,p=rideSample()){
   let behind=look>0?clamp(atan2(getHeight(p.x+gx*4.2,p.z+gz*4.2)-ground,4.2),-.44,.44):0;
   const sense=sight?.pitch??.67,down=sight?sight.down-sight.scan*pace:.449;
   let forward=-.044*p.stand+viewSlope*(1-sense)+pitch*sense-down-.365*p.lift+clamp(p.acc*.0023,-.033,.024);
-  let targetPitch=mix(forward,.62*behind-.412,look)+.132*sweep;
+  let targetPitch=mix(forward,.62*behind-.412,look)+.132*sweep-.35*glance;
   // 轉頭到側邊時可用的俯仰角略小。蹬退仍有獨立的轉肩回望。
   const nod=rideLook.pitch*neckMotion*(1-.27*smooth(.52,1.31,abs(rideLook.yaw)));
   // 頭部先跟隨車身，再貼近斜坡；落地後保留第一人稱與視線淨空。

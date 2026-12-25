@@ -1,6 +1,7 @@
 // 展示只改車模和按鈕，保留目前的視角和縮放。
 let tour=null;
 function resetHardware(m){
+ setStarter(m,null);
  resetSignal(m);
  illuminateAft(m.tail,false,false);m.optics.lens.color.set(0xfff3d0);
  m.headGlare.visible=m.tailGlare.visible=false;

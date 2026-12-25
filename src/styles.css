@@ -573,6 +573,7 @@ body:is([data-sky=rain],[data-sky=night]) #tools button{background-color:#142429
  .listenBar{display:grid;grid-template-columns:repeat(4,1fr)}
  .listenBar:has(#listen8){grid-template-columns:repeat(3,1fr)}
  .soundData{column-gap:9px}.soundData span:last-child{font-size:11px}}
+#startView:not([hidden]){display:block;width:100%;height:auto;max-height:29vh;object-fit:contain;background:#11191c;border-radius:7px;margin:9px 0}
 #bikeReport #soundPanel p{font-size:13px;color:#e2e8e3;line-height:1.57;margin:6px 0 8px}
 #bikeReport .testLinks a{margin:0}
 .hornDemo{margin-top:8px;border-top:1px solid #fff2;padding-top:8px;display:flex;align-items:center;gap:6px 10px;flex-wrap:wrap;color:#dde8e3;font-size:12px}

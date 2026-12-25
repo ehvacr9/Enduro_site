@@ -200,6 +200,7 @@ function displayGarage(dt){
  if(!mouse){azimuth+=spin*dt;spin*=exp(-dt*4)}
  let W=innerWidth,H=innerHeight;
  plume.cloud.visible=plume.wand.visible=false;
+ if(startPreview)drawStarterDemo(models[selected]);
  if(cockpitView){showBars(W,H);return}
  const bike=models[selected];
  contact[0].position.z=bike.front.position.z;contact[1].position.z=bike.back.position.z;

@@ -524,6 +524,8 @@ measure.cjs 使用 1280 × 720 的無頭 Chrome，記錄車庫與起跑準備時
 
 ## 發動與教學驗證
 
+0.2.1 的 `model/starting.js` 以 `starterCycle` 統一發動預備、帶轉、釋放和收回。起動音效的取樣時間從觸點或靴底接觸算起。`prepareMs` 在音訊處理器與預錄機構聲各排程一次，請勿再加到曲軸帶轉時間。修改車把或腳踏後，先建置，再執行 `node starter-test.cjs`。測試在 Chrome 檢查 19 款車冷熱兩組的指尖、靴底、回位與 44.1／48 kHz 的起音。
+
 0.2.0 起，每趟在 `main.js` 用 `resetState(s,true)` 等待按 E。倒數後保持 N 檔及 0 rpm，發動前按 U、R 或煞車不會啟動引擎或計時。冷車接火前保留操作輸入，玩家車保持靜止。測試如需起跑，先按 E 並等待儀表轉速大於零。
 
 `src/data/voices.js` 的 control 指定操作件，`PressureMotor.startControl` 以取樣時計算按壓、咬合及回位聲。馬達、踩踏的底聲由 `garageCues.drive` 混入，開關音檔只供停車熄火。執行 `node check.mjs` 比較有無操作聲的冷熱車波形，涵蓋 19 款車、兩種取樣率。

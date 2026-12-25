@@ -17,6 +17,7 @@
   "model/suspension",
   "model/exhaust",
   "model/seat",
+  "model/starting",
   "model/cockpit",
   "model/helmet",
   "model/assembly",

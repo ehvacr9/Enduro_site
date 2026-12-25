@@ -138,17 +138,17 @@ const starts={
 };
 // 操作件和引擎分開調校。以下是音色與手腳動作的遊戲參數，非原廠聲學規格。
 // 按鈕外殼共振 Hz、觸點相對響度、接火後放開延時 ms、放開的相對響度。
-function button(hz,level,upMs,release){return {hz,level,upMs,release}}
+function button(hz,level,upMs,release){return {hz,level,upMs,release,prepareMs:120}}
 // 踏桿金屬共振 Hz、踏力、空行程比例、回位耗時 ms、止擋響度。
-function pedal(hz,level,free,returnMs,stop){return {hz,level,free,returnMs,stop}}
+function pedal(hz,level,free,returnMs,stop,prepareMs){return {hz,level,free,returnMs,stop,prepareMs}}
 const enduroButton=button(1830,.205,51,.52); // A46011074000
 const controls={
  CRF:button(1540,.218,71,.55), YZ:button(2020,.184,44,.48), EXC:enduroButton,
  'DR-Z':button(1320,.252,86,.61), KLX:button(1600,.209,62,.58), GS:button(1190,.179,60,.46),
  '150':button(1720,.217,75,.59), XG:button(1480,.207,66,.54),
- XR:pedal(690,.32,.19,128,.78), SEROW:button(1460,.215,74,.56),
- VR:button(1410,.239,87,.64), YZ125:pedal(1140,.243,.093,84,.69),
- '390':button(1650,.21,64,.55), DT125:pedal(875,.26,.145,110,.58),
+ XR:pedal(690,.32,.19,128,.78,460), SEROW:button(1460,.215,74,.56),
+ VR:button(1410,.239,87,.64), YZ125:pedal(1140,.243,.093,84,.69,320),
+ '390':button(1650,.21,64,.55), DT125:pedal(875,.26,.145,110,.58,380),
  XR650L:button(1280,.249,92,.6), TE300:enduroButton,
  RALLY:button(1590,.226,67,.56), SE300:button(1950,.194,53,.51), EC300:enduroButton
 };

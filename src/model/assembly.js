@@ -20,7 +20,7 @@ function makeBike(i){
  bake(frame);
  let model={vents,optics,fork,rear,carrier,barSet,guards,tail,root,frame,lean,front,back,steer,fw,bw,swing,l,frontR,rearR,seat};
  installDrive(model,i);rearPedalSet(model,i);
- makeCockpit(model,i);
+ makeCockpit(model,i);installKickStart(model,spec.code);
  pose(model,0,0,0,0,0,0,0);
  return model
 }
@@ -125,9 +125,12 @@ function positionFeet(m,move,p,fall=null){
    ankle.x+=s*.16*fall.tuck;ankle.y+=.115*fall.tuck;
    ankle.z+=.24*fall.tuck;boot.rotateX(-.39*fall.tuck)
   }
+  const kick=s>0&&m.kicker&&m.startPose;
+  if(kick)kickBoot(m,ankle,boot);
   boot.position.copy(ankle);
   let line=ankle.clone().sub(hip),d=max(.001,line.length());line.divideScalar(d);
-  const extended=max(drop,out);
+  // 保持屈膝，避免把踩發誤當成伸腿撐地而將護膝抬進手把。
+  const extended=max(drop,out)*(1-(kick?.foot||0));
   let front=V(s*(.308+.36*extended),0,-1);
   front.addScaledVector(line,-line.dot(front)).normalize();
   let len=mix(.38,clamp((m.seat+.038)*.5,.416,.5),extended);
@@ -154,6 +157,14 @@ function riderPose(m,weight,roll,drop,stunt=0,state=p,fall=null){
  torso.position.x+=.039*pView.leg+.043*walk*sin(stride)-.034*look;torso.position.y-=walk*(.027+.014*cos(2*stride));
  torso.position.z+=.046*walk;
  torso.rotation.set(-.24-.26*rise+.29*weight-.31*stunt+walk*(.164+.052*cos(2*stride)),.075*walk*sin(stride)+.544*look,-roll*(.49+.27*rise)-.042*walk*sin(stride)+.102*look,'YXZ');
+ if(m.kicker&&m.startPose){
+  const {brace,push}=m.startPose,load=brace*(1-.63*push),height=m.kicker.hip;
+  torso.position.y+=height*load;
+  torso.position.x-=.032*brace;
+  torso.position.z-=(.012+height*.19)*brace;
+  torso.rotation.x-=(.074+height*1.34)*load;
+  torso.rotation.z-=.052*brace
+ }
  if(pView.fall||pView.recovery||pView.backTime){
   const brace=fall?fall.loss:smooth(.32,1.26,abs(roll));
   torso.rotation.z=mix(torso.rotation.z,roll*(fall?.brace??.29),brace);
@@ -178,7 +189,8 @@ function riderPose(m,weight,roll,drop,stunt=0,state=p,fall=null){
   // 肩與握把決定肘彎角度，彎曲平面朝外，站姿稍微抬肘。
   const axis=glove.position.clone().sub(shoulder),span=max(.001,axis.length());
   axis.divideScalar(span);
-  const pole=V(s,-.34+.19*rise,.34);
+  const elbow=s>0?m.startPose?.brace||0:0;
+  const pole=V(s,-.34+.19*rise+.35*elbow,.34-.06*elbow);
   pole.addScaledVector(axis,-pole.dot(axis)).normalize();
   const upper=.303,forearm=.349,along=.5*(span+(upper**2-forearm**2)/span);
   el.position.copy(shoulder).addScaledVector(axis,along).addScaledVector(pole,sqrt(max(.004,upper**2-along**2)));

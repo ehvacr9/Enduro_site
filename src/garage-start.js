@@ -47,7 +47,7 @@ const garageCues=(()=>{
    const levels=new Float32Array(Math.ceil(length*1000)+1);
    for(let i=0;i<levels.length-1;i++){
     const at=i*length/(levels.length-1);
-    levels[i]=level*PressureMotor.crankGain(crank,at+delay,cold)*min(1,(length-at)/fade)
+    levels[i]=level*PressureMotor.crankGain(crank,at+crank.leadMs*.001,cold)*min(1,(length-at)/fade)
    }
    vol.gain.setValueCurveAtTime(levels,t,length)
   }else{
@@ -70,17 +70,17 @@ const garageCues=(()=>{
   const [speed,level]=mixByBike[b.code];
   return play('switch',speed*.94,level*.5,.16)
  }
- function drive(cold=false){
+ function drive(cold=false,prepare=0){
   const spec=voiceFor(b).ignition,{releaseMs,crank}=spec;
   const [,,speed,level]=mixByBike[b.code];
   // 電發齒輪在接火時收掉，腳發讓踏桿回彈的尾音延續到第一拍。
   if(crank){
    const delay=crank.leadMs*.001;
    const span=PressureMotor.spinSeconds(spec,cold)-delay;
-   return play('starter',speed,level*.7,span,releaseMs*.001,delay,crank,cold)
+   return play('starter',speed,level*.7,span,releaseMs*.001,delay+prepare,crank,cold)
   }
   const stroke=PressureMotor.spinSeconds(spec,cold);
-  return play('kick',speed*spec.spinMs*.001/stroke,level*.54,stroke+.15)
+  return play('kick',speed*spec.spinMs*.001/stroke,level*.54,stroke+.15,0,prepare)
  }
  function shutter(open){
   // 門片抵達終點時保留短暫的煞停或落地餘響。
