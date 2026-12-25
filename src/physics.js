@@ -260,13 +260,15 @@ function manualShift(up){
   if(!p.neutral&&p.v>2){tell('請先減速再切入空檔',1);return}
   if(p.neutral&&p.v>b.road[0]*.975){tell('轉速過高，減速後再入檔',1.2);return}
   // 鍵盤按左 Shift 由 N 選一檔，實體踏桿則由空檔向下踩入一檔。
+  if(plan.lesson)p.lessonShift=null;
   p.neutral=!up;p.shift=.095;p.toeAge=0;p.toeDir=up?-1:1;
   p.impulse=0;hit('shift',.37);return
  }
  const gear=p.gear+(up?1:-1);
  if(gear>b.count){tell('已在最高檔',.85);return}
  if(!up&&p.v>b.road[gear-1]*.975){tell('轉速過高，減速後再降檔',1.2);return}
- selectGear(up)
+ selectGear(up);
+ if(plan.lesson)p.lessonShift=up?'upshift':'downshift'
 }
 function restartMotor(){
  if(!p.stalled||p.fall||p.backTime||p.recovery)return;

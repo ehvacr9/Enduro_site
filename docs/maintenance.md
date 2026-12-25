@@ -10,6 +10,8 @@
 
 關卡說明透過 `beginCountdown(true)` 恢復騎乘。倒數期間鎖住 HUD，保留車況，只有持續按住的操作會帶到 GO。首張說明在起跑倒數後出現，尚未騎乘時不再倒數。`node tutorial-test.cjs` 逐關核對 3、2、1、GO 的顯示時間、位置、檔位、車速和鍵盤狀態。另用 `node countdown-test.cjs` 驗證一般起跑與音效。
 
+換檔練習由 `manualShift` 選檔成功後記下方向，`lessonPractice` 等玩家放開空白鍵、換檔時間結束且離合器完全接合後才記錄行進間的升降檔。切換空檔、倒車或救援會清除尚未完成的動作。測試涵蓋持續拉住、接合中、接合完成與超轉拒絕降檔。
+
 `node tutorial-test.cjs` 驗證車庫預設、佈局圖、直接進入教學、N 檔待發動、按 E 起動、一檔拉離合器蹬退、升三檔後降檔，以及行進間通過第 12 點後的慢動作、鏡頭復原和減少動態效果設定。`node trail-test.mjs` 另驗證 19 款車從 N 到最高檔拉住離合器時，↓ 先煞車，停穩後持續按住 0.425 秒才蹬退，鬆開即停。教學只在選單排第一，`trails` 和 `garageRoutes` 的編號保持不變，避免影響已同步的排行、軌跡與水晶球。測試計時路線時先確認 `data-route="0"`。
 
 - `src/field.js` 定義可騎邊界。變更路網時，以 `node trail-test.mjs` 核對淨空、正撞、擦邊、角落和蹬退。碰撞在 `src/physics.js` 處理，`src/boundary.js` 依接觸時間顯示光紋。另以 `node ride-test.cjs` 核對兩種視角、淡出、救援次數和 M 地圖文字。
@@ -30,7 +32,7 @@
 
 `data/horns.js` 的 `hornMenus` 列出車款選項，第一項決定預設。無選單時依 `code` 查找 `primaryHorns`。跨車型借用要標出參照來源，已知改裝件放在選項裡。`option` 可為車款代號、`exc` 或 `kit`。S70 位於陣列最後，供手動選用。`hornChoices` 只在這次開啟網頁期間記錄選擇。修改後先建置，再依次執行 `node horn-test.cjs` 及 `node horn-listen-test.cjs`，驗證諧波、換車、按鍵和試聽頁。
 
-執行 `node build.mjs` 後，以安裝了 Playwright 和 Chrome 的環境執行 `node garage-test.cjs`。測試會核對 19 款車打檔桿的移動方向與回位、前後避震行程、燈具配備和左右方向燈，再實際播放聲浪和展示，檢查四個播放鍵的圖示和字色、同鍵停止、換車、靜音、座艙切換、全車鏡頭位置與不同寬度的操作提示。
+執行 `node build.mjs` 後，以安裝了 Playwright 和 Chrome 的環境執行 `node garage-test.cjs`。測試會核對 19 款車打檔桿的移動方向與回位、前後避震行程、燈具配備和左右方向燈，再實際播放聲浪和展示，檢查四個播放鍵的圖示和字色、同鍵停止、換車、靜音、座艙切換、全車鏡頭位置與不同寬度的操作提示。另檢查「去洗車」的文字可見性、按鈕對齊和播放時的排列。
 
 車庫使用同一個引擎合成器播放怠速、試聽與騎乘音效。`syncGarageIdle` 在音訊就緒、換車或試聽結束時傳送當前車款的怠速轉速與零油門。洗車間由車輪停妥和離場事件觸發斷電與發動，詳見[過場音效](validation.md#洗車間進出場)。`node garage-audio-test.cjs` 也檢查這段期間的主音量波形和靜音切換。車庫和規格頁的「聽聲浪」從 `marks[1]` 補油段開始，手動選取怠速仍從 `marks[0]` 開始。執行 `node garage-audio-test.cjs` 可核對主音量輸出的波形、儀表、試聽起點、換車、靜音、選路與播放結束的行為。
 

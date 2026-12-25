@@ -302,13 +302,30 @@ function garageChecks(){
   await page.click('#audition');await page.click('#lightsOpen');
   assert.equal((await state()).preview,-1);
   await page.click('#lightsOpen');
-  for(const [width,height] of [[1920,1080],[1601,900],[1600,900],[1440,900],[1152,720],[1024,720],[944,700],[820,620],[740,400],[540,820],[390,844],[320,650]]){
+  for(const [width,height] of [[1920,1080],[1800,950],[1601,900],[1600,900],[1440,900],[1366,768],[1240,720],[1235,720],[1153,720],[1152,720],[1024,720],[944,700],[820,620],[740,400],[670,390],[540,820],[431,844],[430,844],[390,844],[375,667],[320,650]]){
    await page.setViewportSize({width,height});
    const layout=()=>page.evaluate(()=>{
-    for(const button of document.querySelectorAll('#soundTools button')){
+    const wash=document.querySelector('#wash'),label=wash.querySelector('span');
+    if(!label.offsetWidth||label.innerText!=='去洗車'||parseFloat(getComputedStyle(label).fontSize)<16)return 'wash label';
+    const aligned=document.querySelector(innerWidth>1152?'#cockpit':'#routeSelect');
+    const box=wash.getBoundingClientRect(),row=aligned.getBoundingClientRect();
+    if(Math.abs(box.y-row.y)>1||Math.abs(box.height-row.height)>1)return 'wash alignment';
+    for(const button of document.querySelectorAll('#wash,#soundTools button')){
      if(parseFloat(getComputedStyle(button).fontSize)<(innerWidth>=1240?17:innerWidth>=800?16:14))return button.id+' label too small';
      if(button.scrollWidth>button.clientWidth+1||button.scrollHeight>button.clientHeight+1)return button.id+' clipped'
     }
+    // 取樣不一定正好遇到五位數轉速或方向燈，在同一幀用最長標籤量測後還原。
+    for(const [selector,text] of [['#listenSpeed','12345'],['#lightsOpen span','左方向燈']]){
+     const target=document.querySelector(selector);
+     if(!target)continue;
+     const control=target.closest('button'),old=target.textContent;
+     target.textContent=text;
+     const clipped=control.scrollWidth>control.clientWidth+1;
+     target.textContent=old;
+     if(clipped)return text+' clipped'
+    }
+    const bar=document.querySelector('#garageBar').getBoundingClientRect();
+    if(document.querySelector('#audition').getBoundingClientRect().right>bar.right+1)return 'toolbar overflow';
     const hint=document.querySelector('#spin');
     const expected=innerWidth>1600&&!document.querySelector('#listenRPM,#hornListen[aria-pressed=true]')&&!document.querySelector('#menu.inSeat');
     if(!!hint.offsetWidth!==expected||expected&&!hint.innerText.includes('左右旋轉　上下俯仰　滾輪縮放'))return 'hint visibility';

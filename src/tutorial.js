@@ -66,6 +66,17 @@ function lessonPractice(h){
  if(!skills||check===plan.targets.length)return;
  lessonAssist(h);
  const riding=p.v>1.2&&!p.air&&!p.walk.hold&&!p.stalled&&!p.neutral&&!p.fall;
+ // 換檔成功只代表已選檔。等玩家鬆開按鍵、離合器完全接合，才記錄這一次練習。
+ if(p.lessonShift){
+  if(p.neutral||p.stalled||p.fall||p.recovery||p.walk.hold)p.lessonShift=null;
+  else if(!keys.Space&&!p.clutch&&!p.shift){
+   if(riding&&!skills[p.lessonShift]){
+    skills[p.lessonShift]=true;
+    tell((p.lessonShift==='upshift'?'升檔':'降檔')+'完成　離合器已接合',1.35)
+   }
+   p.lessonShift=null
+  }
+ }
  p.standTime=riding&&p.stand>.8?(p.standTime||0)+h:0;
  if(!skills.stand&&p.standTime>=1){
   skills.stand=true;tell('站立騎乘完成　再按 C 回座',1.5)
@@ -112,9 +123,14 @@ function lessonHint(warning=lessonWarning()){
  if(p.cranking)return voiceFor(b).ignition.crank?'啟動馬達帶轉中…':'踩發踏桿帶轉中…';
  if(p.stalled)return '熄火了　按住空白鍵，再按 E 發動';
  if(p.neutral)return keys.Space?'按左 Shift 入一檔':'按住空白鍵拉離合器，再按左 Shift 入一檔';
+ if(p.lessonShift&&!p.walk.hold){
+  const up=p.lessonShift==='upshift';
+  if(!keys.Space)return '離合器接合中…';
+  return (up?'升檔':'降檔')+'　放開空白鍵接合離合器，'+(up?'再按 ↑ 補油':'保持收油')
+ }
  if(p.v<.6)return keys.ArrowDown?'放開 ↓，按住空白鍵準備起步':'按住 ↑ 補油，放開空白鍵起步';
  if(last&&remaining<12)return '沿箭頭進入停車場，抵達終點即可完成教學';
- const down=p.gear>1&&p.v>b.road[p.gear-2]*.975?'先按 ↓ 減速，再拉離合器按左 Ctrl 降檔':'試著按住空白鍵，按左 Ctrl 降一檔';
+ const down=p.gear>1&&p.v>b.road[p.gear-2]*.975?'先按 ↓ 減速，車速降低後再降檔':'收油，按住空白鍵按左 Ctrl 降一檔';
  const turn=lessonTurns.find(t=>t.m>nav.metres-4);
  if(turn&&turn.m-nav.metres<clamp(5*p.v,28,62)){
   const d=turn.m-nav.metres,right=turn.dir>0;
@@ -149,12 +165,12 @@ function lessonBriefing(index){
  }
  return [
   ['切換視角，發動起步',viewTip+'<br>按 [E] 發動。按住 [空白鍵] 拉離合器，按 [左 Shift] 入一檔。按住 [↑] 補油，再放開空白鍵起步。'],
-  ['升二檔，練習站立','直線加速後收油，按住 [空白鍵] 再按 [左 Shift] 升二檔，放開離合器。按 [C] 站立直行一秒，再按一次坐下。'],
+  ['升二檔，練習站立','直線加速後收油，按住 [空白鍵] 拉離合器，按 [左 Shift] 升二檔。放開 [空白鍵] 接合離合器，再按 [↑] 補油。<br>按 [C] 站立直行一秒，再按一次坐下。'],
   ['前方右彎','放開 [↑]，輕按 [↓] 減速，再按 [→] 沿箭頭右轉。回正後可以按 [Q] 試鳴喇叭。'],
-  ['直線升三檔','用二檔加速到 22 km/h 左右。收油，按住 [空白鍵] 再按 [左 Shift] 升三檔，放開離合器後補油。'],
-  ['右轉進入頂湖路',(signals?'按 [X] 打右方向燈。':'')+'彎前收油，按 [↓] 減速。拉住離合器按 [左 Ctrl] 降檔，放開離合器，跟著箭頭按 [→] 轉彎。'],
+  ['直線升三檔','用二檔加速到 22 km/h 左右。收油，按住 [空白鍵] 拉離合器，按 [左 Shift] 升三檔。放開 [空白鍵] 接合離合器，再按 [↑] 補油。'],
+  ['右轉進入頂湖路',(signals?'按 [X] 打右方向燈。':'')+'彎前收油，按 [↓] 減速。按住 [空白鍵] 拉離合器，按 [左 Ctrl] 降一檔。放開 [空白鍵] 接合離合器，再按 [→] 轉彎。'],
   ['試試引擎煞車',(signals?'若右方向燈還亮著，再按 [X] 關閉。':'')+'沿頂湖路直行，放開 [↑]，保持入檔、不拉離合器，感受車速下降。'],
-  ['右轉進入 76 巷','按 [↓] 減速。若在二檔以上，按住 [空白鍵] 再按 [左 Ctrl] 降一檔，放開離合器後按 [→] 右轉。'],
+  ['右轉進入 76 巷','收油，按 [↓] 減速。若在二檔以上，按住 [空白鍵] 拉離合器，按 [左 Ctrl] 降一檔。放開 [空白鍵] 接合離合器，再按 [→] 右轉。'],
   ['沿 76 巷過左彎','看向彎道出口，入彎前先減速。點按 [←] 跟著綠色箭頭轉向，車身回正後再補油。'],
   ['低速伸腿平衡','慢速過彎時，按住 [A] 伸左腿或 [D] 伸右腿。車身回正後放開按鍵，把腳收回腳踏。'],
   ['沿牆直行，選練孤輪','一檔低速直行，按 [C] 站立，按住 [S] 後傾並短按 [↑]。前輪抬起就收油、放開 [S]，按 [W] 前傾落輪。也可以直接往前騎。'],
@@ -188,6 +204,7 @@ function finishLesson(){
  pauseRide();
  showBox('新手教學已完成','<div class="row">停車場外環<span>'+check+' / '+plan.targets.length+'　'+kmText(plan)+'</span></div>'+
   '<div class="row">切換視角<span>'+(record.practice.view?'已完成':'可再練習')+'</span></div>'+
+  '<div class="row">換檔練習<span>升檔'+(record.practice.upshift?'已完成':'可再練習')+'　降檔'+(record.practice.downshift?'已完成':'可再練習')+'</span></div>'+
   '<div class="row">站立騎乘<span>'+(record.practice.stand?'已完成':'可再練習')+'</span></div>'+
   '<div class="row">孤輪選練<span>'+(record.practice.lift||'可再練習')+'</span></div>'+
   '<p>已繞行頂湖路並返回停車場。現在可以回到車庫，挑選林道路線。</p>','回到車庫',garageMode);

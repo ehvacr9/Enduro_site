@@ -179,7 +179,7 @@ function begin(){
    treadMemory.clear();clearWeatherTrack();wipeLens();changeSky();renderer.shadowMap.enabled=true;renderer.shadowMap.type=T.PCFSoftShadowMap;elapsed=check=rescues=accum=hudTimer=0;started=false;clearSpray();
    await paintLoading(94,'繪製起點');model=models[selected];rideParts(model,true);model.root.traverse(o=>{if(o.isMesh&&!o.material.transparent){o.castShadow=true;o.receiveShadow=true}});world.add(model.root);resetState(plan.lesson?plan.nodes[0].s:launchS,true);resetTrip();
    $('hud').classList.toggle('training',!!plan.lesson);$('coach').hidden=!plan.lesson;
-   if(plan.lesson){trailTraffic.clear();record.practice={view:false,stand:false,lift:''}}
+   if(plan.lesson){trailTraffic.clear();record.practice={view:false,upshift:false,downshift:false,stand:false,lift:''}}
    else{
     trailTraffic.startRide();
     trafficDetails??=riderDetails(trailTraffic.pool)

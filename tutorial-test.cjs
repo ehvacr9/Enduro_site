@@ -217,6 +217,29 @@ const fs=require('node:fs'),{chromium}=require('playwright'),assert=require('nod
     record.practice={stand:false,lift:''};
     return results
    };
+   window.shiftPractice=()=>{
+    check=1;clearKeys();
+    const q=along(150);resetState(q.s);p.heading=q.heading;
+    p.neutral=false;p.v=5;p.vx=sin(q.heading)*5;p.vz=-cos(q.heading)*5;started=true;
+    const shifts=[];
+    for(const up of [true,true,false]){
+     const skill=up?'upshift':'downshift';
+     const previous=record.practice[skill];
+     keys.Space=true;manualShift(up);
+     for(let i=0;i<42;i++)simulate(step);
+     const held=lessonHint();
+     if(record.practice[skill]!==previous)throw Error('Shift credited while holding clutch');
+     keys.Space=false;simulate(step);
+     const releasing=lessonHint();
+     if(!p.clutch||record.practice[skill]!==previous)throw Error('Shift credited before engagement');
+     for(let i=0;i<26;i++)simulate(step);
+     shifts.push([p.gear,held,releasing,!!record.practice[skill],!!p.lessonShift])
+    }
+    keys.Space=true;p.v=b.road[0];manualShift(false);
+    if(p.gear!==2||p.lessonShift)throw Error('Rejected downshift started a lesson');
+    record.practice.upshift=record.practice.downshift=false;
+    return shifts
+   };
    window.practiceLap=()=>{
      check=0;resetState(plan.nodes[0].s,true);clearKeys();restartMotor();
      keys.Space=true;manualShift(true);
@@ -298,6 +321,10 @@ const fs=require('node:fs'),{chromium}=require('playwright'),assert=require('nod
    await page.waitForSelector('#introGuide[open].briefing',{timeout:7000});
    assert.equal(await page.innerText('#introNumber'),String(i).padStart(2,'0')+' / 12');
    assert.ok(await page.locator('#introText kbd').count());
+   if([2,4,5,7].includes(i)){
+    const copy=await page.innerText('#introText');
+    assert.match(copy,i<=4?/按住.*空白鍵.*左 Shift.*放開.*空白鍵.*接合離合器.*補油/s:/按住.*空白鍵.*左 Ctrl.*放開.*空白鍵.*接合離合器/s)
+   }
    assert.equal(await page.evaluate(()=>practiceState()[0]),'pause');
    const saved=await page.evaluate(moving=>{
     window.lessonBeats.length=0;
@@ -406,6 +433,13 @@ const fs=require('node:fs'),{chromium}=require('playwright'),assert=require('nod
   const contacts=await page.evaluate(()=>checkFence());
   assert.equal(contacts.length,6);
   for(const [delta,hit] of contacts)assert.ok(hit&&Math.abs(delta-.55)<.01,'outer loop contact '+delta);
+  const shifts=await page.evaluate(()=>shiftPractice());
+  assert.deepEqual(shifts.map(s=>s[0]),[2,3,2]);
+  for(const [i,[gear,held,releasing,credited,pending]] of shifts.entries()){
+   assert.match(held,i<2?/升檔.*放開空白鍵.*補油/:/降檔.*放開空白鍵.*收油/);
+   assert.match(releasing,/接合中/);
+   assert.ok(credited&&!pending,'clutch fully engaged in gear '+gear)
+  }
   const result=await page.evaluate(()=>practiceLap());
   console.log(result);
   assert.ok(result.thirdHint&&result.third&&result.downshift);
@@ -435,6 +469,7 @@ const fs=require('node:fs'),{chromium}=require('playwright'),assert=require('nod
   await verifyFinish(true);
   assert.match(await page.innerText('#heading'),/新手教學已完成/);
   assert.match(await page.innerText('#details'),/12 \/ 12/);
+  assert.match(await page.innerText('#details'),/升檔已完成.*降檔已完成/);
   assert.match(await page.textContent('#checks'),/12 \/ 12/);
   assert.match(await page.textContent('#lessonText'),/已完成/);
   assert.equal(await page.innerText('#accept'),'回到車庫');

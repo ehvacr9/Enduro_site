@@ -195,9 +195,9 @@ kbd{font:bold 13px Consolas,monospace;color:var(--milk);padding:3px 7px;border:1
 #tools #weatherSelect{background:#112122eb;color:#fff9e7;box-shadow:0 3px 11px #06151629}
 #weatherSelect svg:first-child,#weatherReadout svg{color:#ffc16d;width:21px;height:21px}
 #weatherSelect svg:last-child{width:14px}
-#weatherSelect:hover,#wash:hover{background:#234542}
+#weatherSelect:hover{background:#234542}
 #weatherKeys{position:absolute;left:0;top:calc(100% + 9px);width:100%;display:flex;gap:6px;padding:0}
-#weatherReadout,#beam,#wash{color:#fffae9;font-size:14px;font-weight:700;background:#112124e8;border:1px solid #fff2;min-height:39px;white-space:nowrap}
+#weatherReadout,#beam{color:#fffae9;font-size:14px;font-weight:700;background:#112124e8;border:1px solid #fff2;min-height:39px;white-space:nowrap}
 #weatherReadout{flex:1;display:flex;align-items:center;border-radius:6px;gap:9px;padding:0 12px}#weatherReadout svg:last-child{margin-left:auto;width:15px;color:#afc5bd}
 #beam{width:43px;color:#94a8aa}#beam[aria-pressed=true]{color:#ffdb85;background:#3f3625ef;border-color:#ffc567b3}
 #soilLab{font-size:12px;letter-spacing:.06em;margin:6px -3px -3px;padding-top:7px;border-top:1px solid #ffffff20;color:#a4dfd5;text-align:center}
@@ -228,7 +228,7 @@ body:is([data-sky=rain],[data-sky=night]) :is(#tools button,#brand,#spin){color:
 body:is([data-sky=rain],[data-sky=night]) #tools button{background-color:#142429dc}
 @media(max-width:1040px){#tools{gap:5px}#tools button{padding-inline:9px}#tools .square{padding:0}#tools #weatherSelect svg:last-child{display:none}}
 @media(max-width:840px){#tools span{display:none}#tools button{padding:0}#tools #weatherSelect{padding-inline:4px}#tiltLab{transform:translateX(-50%) scale(.78)}}
-@media(max-width:540px){#tools{top:12px;right:8px;gap:3px}#tools button{height:30px;min-width:29px;font-size:11px}#brand{top:18px;left:11px}#brand .eyebrow{font-size:9px}h1{font-size:29px}#tiltLab{bottom:21vh}#wash{font-size:12px;min-height:29px}#forecasts{gap:8px}#forecasts span{padding:6px 8px;gap:6px;font-size:14px}}
+@media(max-width:540px){#tools{top:12px;right:8px;gap:3px}#tools button{height:30px;min-width:29px;font-size:11px}#brand{top:18px;left:11px}#brand .eyebrow{font-size:9px}h1{font-size:29px}#tiltLab{bottom:21vh}#forecasts{gap:8px}#forecasts span{padding:6px 8px;gap:6px;font-size:14px}}
 @media(max-height:550px){#forecasts canvas{max-height:56px}#tiltLab{bottom:1vh}#soilLab{display:none}}
 #menu.detail #brand{background:#0f2224ed;color:#fff9ef;border-radius:9px;padding:12px 16px;top:3.6vh;box-shadow:0 4px 14px #0001}
 #menu.detail h1,#menu.detail .loc{display:none}
@@ -630,17 +630,18 @@ body:is([data-sky=rain],[data-sky=night]) #tools button{background-color:#142429
 @media(max-width:540px){.dialog:has(#bikeReport){padding:15px 13px}#fullDemo{font-size:13px;padding:7px}#soundPanel{padding:9px}#soundReading,.soundData{font-size:12px}#bikeReport .measure strong{font-size:11px}#bikeReport #dynoGraph{height:auto}#bikeReport .listenBar{gap:3px}#bikeReport .listenBar button{font-size:12px}#bikeReport .testLinks a{font-size:11px}}
 @media(max-height:760px){#bikeReport .dynoPicker{margin:4px 0 6px}#bikeReport .chartKey{margin-top:7px}#soundPanel{margin:7px 0 9px;padding:9px}#bikeReport :is(#machineDetail,#trimDetail,#wheelDetail,#aftDetail,#mountDetail,#gearDetail){padding:8px 0}.dialog:has(#bikeReport) .cta{margin-top:9px;height:36px}}
 /* 車庫播放與導覽共用操作列，空白區與提示文字仍可拖曳車模。 */
-#garageBar{container-type:inline-size;position:absolute;left:var(--pad);right:calc(var(--pad) + var(--panel) + 2.5vw);bottom:calc(var(--tray) + 2.6vh);display:grid;grid-template-columns:auto 1fr auto;grid-template-areas:"route hint actions";gap:6px 10px;align-items:center;pointer-events:none}
+#garageBar{container-type:inline-size;position:absolute;left:var(--pad);right:calc(var(--pad) + var(--panel) + 2.5vw);bottom:calc(var(--tray) + 2.6vh);display:grid;grid-template-columns:auto 1fr auto auto;grid-template-areas:"route hint clean actions";gap:6px;align-items:center;pointer-events:none}
 #garageBar button{pointer-events:auto;white-space:nowrap}
 #routeSelect{grid-area:route;justify-self:start;text-align:left}
 #spin{grid-area:hint;justify-self:center;display:flex;align-items:center;gap:8px;font-size:13px;font-weight:800;letter-spacing:1.2px;text-shadow:0 1px 4px #f6e4ca;white-space:nowrap}
 #spin svg{width:24px;height:24px}
 #menu.inSeat #spin,#menu:has(#listenRPM,#hornListen[aria-pressed=true]) #spin{display:none}
 @media(max-width:1600px){#spin{display:none}}
-#wash{position:absolute;bottom:calc(100% + 6px);right:0;padding:6px 10px;color:var(--milk)}
 #soundTools{grid-area:actions;display:flex;align-items:center;justify-content:end;gap:6px}
-#soundTools button{height:48px;background:#112022ed;color:#b2ffe2;border:1px solid #ffedce40;padding:0 11px;gap:6px;font-weight:750;font-size:18px;box-shadow:0 3px 12px #19241526}
-#soundTools button:hover{background:#234542}
+#wash,#soundTools button{height:48px;background:#112022ed;color:#b2ffe2;border:1px solid #ffedce40;padding:0 11px;gap:6px;font-weight:750;font-size:18px;box-shadow:0 3px 12px #19241526}
+#wash{grid-area:clean;color:var(--milk);background:#10383dee;border-color:#96e9f27a}
+#wash svg{color:#94e7f4}
+#wash:hover,#soundTools button:hover{background:#234542}
 #soundTools .playback{color:#fff;position:relative;overflow:hidden}
 #soundTools .playback svg{color:#ff995f}
 #soundTools .playback[aria-pressed=true]{border-color:#ff995fc2}
@@ -649,29 +650,43 @@ body:is([data-sky=rain],[data-sky=night]) #tools button{background-color:#142429
 #hornListen[aria-pressed=true]::after{animation:hornTime var(--duration) linear forwards}
 @keyframes hornTime{from{transform:scaleX(0)}to{transform:scaleX(1)}}
 #cockpit[aria-pressed=true]{background:#14423e;color:#abffe9;border-color:#a7f5d98a}
-#soundTools svg{width:1.14em;height:1.14em}
+#wash svg,#soundTools svg{width:1.14em;height:1.14em}
 .icon-play,.icon-stop{fill:currentColor;stroke-width:1}
 .icon-pause{stroke-width:3.8}
 /* 依車模下方的實際寬度安排文字，播放中也要放得下方向燈名稱及五位轉速。 */
 #soundTools #listenRPM{font-size:16px;line-height:1.15}
 #listenStep{display:block}
-@media(min-width:1601px) and (max-width:1750px){
- #soundTools button{padding-inline:7px;font-size:17px}
+/* 預留四字燈號和五位轉速的空間，切換展示時不推動旁邊的按鈕。 */
+@media(min-width:1153px){
+ #soundTools .playback{width:5.85em;padding-inline:0}
+ #soundTools .playback[aria-pressed=true]{gap:3px}
+ #listenUnit{font-size:.75em}
 }
-@container (max-width:760px){
- #soundTools{gap:4px}
- #soundTools button{height:44px;padding-inline:6px;gap:4px;font-size:16px}
+@media(min-width:1153px) and (max-width:1365px),(min-width:1601px) and (max-width:1799px){
+ #soundTools .playback{width:5.45em}
+ #soundTools .playback[aria-pressed=true] svg{width:1em}
  #soundTools #listenRPM{font-size:14px}
 }
-@media(max-width:1090px){
- #garageBar{grid-template-areas:"route hint clean" "actions actions actions";gap:5px}
- #routeSelect{height:32px;padding:3px 8px;gap:4px}
+@media(min-width:1240px) and (max-width:1365px),(min-width:1601px) and (max-width:1799px){
+ #wash,#soundTools button{padding-inline:6px;gap:5px;font-size:17px}
+ #spin{letter-spacing:0;gap:4px}
+}
+@media(max-width:1239px){
+ #soundTools{gap:4px}
+ #wash,#soundTools button{height:44px;padding-inline:6px;gap:4px;font-size:16px}
+ #soundTools #listenRPM{font-size:14px}
+}
+@media(max-width:1152px){
+ #garageBar{grid-template-columns:auto 1fr auto;grid-template-areas:"route hint clean" "actions actions actions";gap:5px}
+ #routeSelect{height:38px;padding:3px 8px;gap:4px}
  #routeSelect small{display:none}
  #routeSelect>svg:last-child{margin-left:2px}
- #routeLabel{font-size:12px}
- #wash{grid-area:clean;position:static;padding:4px 7px;min-height:32px}
- #wash span{display:none}
+ #routeLabel{font-size:15px}
+ #wash{height:38px;padding-inline:12px;gap:6px}
  #soundTools button{flex:auto;height:41px;padding-inline:5px}
+ #soundTools .playback{flex:1 1 0;min-width:0;padding-inline:0}
+ #soundTools .playback[aria-pressed=true]{gap:2px}
+ #listenUnit{font-size:.8em}
 }
 @media(max-width:740px) and (orientation:portrait){
  #menu{display:grid;grid-template-rows:1fr auto auto;grid-template-columns:100%;row-gap:7px;padding-bottom:calc(var(--tray) + 7px)}
@@ -684,31 +699,56 @@ body:is([data-sky=rain],[data-sky=night]) #tools button{background-color:#142429
 @media(max-width:430px),(orientation:landscape) and (max-width:765px){
  #garageBar{gap:4px}
  #routeSelect{padding:3px 5px}
- #routeLabel{font-size:11px;letter-spacing:0}
- #garageBar:has(#wash:not([hidden])) #routeSelect>svg{display:none}
+ #routeLabel{font-size:14px;letter-spacing:0}
+ #routeSelect>svg{display:none}
+}
+@container (max-width:520px){
+ #soundTools .playback[aria-pressed=true] svg{width:13px}
+ #lightsOpen[aria-pressed=true] span{font-size:15px}
+ #listenUnit{display:none}
 }
 @container (max-width:460px){
  #soundTools{gap:3px}
  #soundTools button{font-size:15px;padding-inline:3px;gap:2px;height:38px}
  #soundTools svg{width:15px}
  #soundTools #listenRPM{font-size:13px}
- #listenUnit{display:none}
+ #lightsOpen[aria-pressed=true] span{font-size:13px}
 }
 @container (max-width:365px){
  #soundTools button{font-size:14px;padding-inline:2px}
  #soundTools svg{width:13px}
 }
-@container (max-width:325px){
- #soundTools{display:grid;grid-template-columns:repeat(6,1fr)}
- #soundTools button{grid-column:span 2;height:34px}
- #soundTools button:nth-last-child(-n+2){grid-column:span 3}
+@media(orientation:landscape){
+ @container (max-width:395px){
+  #soundTools{display:grid;grid-template-columns:repeat(6,1fr)}
+  #soundTools button{grid-column:span 2;height:34px}
+  #soundTools button:nth-last-child(-n+2){grid-column:span 3}
+ }
+}
+/* 窄手機上把座艙移到第一排，四個播放鍵各佔第二排的四分之一。 */
+@media(max-width:430px) and (orientation:portrait){
+ #garageBar{grid-template:38px 38px/repeat(12,minmax(0,1fr))}
+ #routeSelect{grid-area:1/1/2/6;justify-self:stretch}
+ #trackLayout{flex:1;max-width:44px;min-width:0}
+ #wash{grid-area:1/6/2/10;padding-inline:3px;gap:3px}
+ #soundTools{grid-area:1/1/-1/-1;display:grid;grid-template:subgrid/subgrid;gap:inherit}
+ #soundTools button{grid-column:span 3;height:100%;font-size:15px}
+ #soundTools #cockpit{grid-area:1/10/2/-1}
+ #soundTools .playback{grid-row:2}
+ #lightsOpen[aria-pressed=true] span{font-size:clamp(13px,4vw,15px)}
+}
+@media(max-width:430px) and (max-height:740px) and (orientation:portrait){
+ #drag{bottom:calc(var(--tray) + 251px)}
+ #brand .loc{display:none}
 }
 @media(max-width:350px) and (orientation:portrait){
+ #soundTools button{font-size:14px}
  #brand .eyebrow{visibility:hidden}
  #tools{top:5px}
 }
 @media(max-height:420px) and (orientation:landscape){
- #soundTools button{height:34px}
+ #wash,#routeSelect,#soundTools button{height:34px}
+ #brand .loc{display:none}
 }
 @media(max-width:560px){
  #course{top:102px;min-width:152px;max-width:53vw;padding:5px 6px}
@@ -968,6 +1008,7 @@ button.keyCap:hover,button.keyCap:focus-visible{background:#ec682f;color:white;b
  #collection #useGlobe{font-size:12px;padding:0 7px;width:auto}#useGlobe svg{display:none}
 }
 @media(max-width:480px){#brand{top:46px}}
+@media(max-width:350px) and (orientation:portrait){#brand{top:28px}}
 @media(max-width:440px){#tools{gap:2px}#tools button,#tools .square{min-width:25px}#brand .eyebrow{letter-spacing:0;font-size:8px}}
 
 /* 完騎與水晶球共用同一張個人最佳紀錄。 */
