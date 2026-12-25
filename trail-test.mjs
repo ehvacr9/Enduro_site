@@ -55,10 +55,16 @@ source.push(`
    };
    const right=tap(1,12);
    assert.ok(right>0&&abs(right+tap(-1,12))<1e-10&&tap(1,6)<right*.4,b.code);
+   // 單車也要落在控制範圍內，避免平均值掩蓋極重、極輕車種的差距。
+   const [minTap,maxTap]=speed===15?[.24,.45]:[.7,1.45];
+   assert.ok(right>=minTap&&right<=maxTap,b.code+' tap '+speed+' m/s '+right);
    degrees+=right;
-   for(let j=0;j<120;j++)steeringInput(step,1,speed);
+   for(let j=0;j<120;j++){
+    const prev=p.steer;steeringInput(step,1,speed);
+    assert.ok(p.steer>=prev&&p.steer<=1,b.code+' progressive input')
+   }
    assert.equal(p.steer,1);
-   for(let j=0;j<12;j++)steeringInput(step,-1,speed);
+   for(let j=0;j<6;j++)steeringInput(step,-1,speed);
    assert.ok(p.steer<0,'countersteer '+b.code)
   }
   degrees/=bikes.length;
