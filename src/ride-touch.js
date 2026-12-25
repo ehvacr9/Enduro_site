@@ -51,7 +51,7 @@ const ridePad=(()=>{
    function down(timeStamp){
     if(mode!=='ride'||p.finishShot||p.recovery||p.backTime||p.fall||!$('modal').hidden||$('introGuide').open)return false;
     for(const active of touches.values())if(active===button)return false;
-    return rideButtonDown({code,timeStamp})
+    return rideButtonDown({code,timeStamp,fromPad:true})
    }
    button.onpointerdown=e=>{
     if(e.button!==0)return;

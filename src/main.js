@@ -74,6 +74,10 @@ function recordSteering(e,down){
   heldAt.delete(e.code)
  }
  let i=steeringEvents.length;while(i>0&&steeringEvents[i-1].at>at)i--;
+ // 同次觸控的指標順序由瀏覽器決定。時間相同時先拉離合，分開按仍依原本時序。
+ if(e.fromPad&&down&&e.code==='Space'){
+  while(i>0&&steeringEvents[i-1].at===at&&steeringEvents[i-1].down)i--
+ }
  steeringEvents.splice(i,0,{at,code:e.code,down})
 }
 function readSteering(at){

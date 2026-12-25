@@ -32,10 +32,17 @@ const assert=require('node:assert/strict');
   await page.goto(pathToFileURL('dist/index.html').href);
   await page.waitForSelector('#introSkip');
   await tap('#introSkip');
-  const style=await page.evaluate(()=>['wash','cockpit','suspensionOpen'].map(id=>{
-   const s=getComputedStyle(document.getElementById(id));return [s.backgroundColor,s.border,s.boxShadow]
-  }));
-  assert.deepEqual(style[0],style[1]);assert.deepEqual(style[0],style[2]);
+  for(const [name,icon] of [['看儀表','speedometer'],['看全車','camera']]){
+   const style=await page.evaluate(()=>['wash','cockpit','suspensionOpen'].map(id=>{
+    const s=getComputedStyle(document.getElementById(id));return [s.backgroundColor,s.border,s.boxShadow]
+   }));
+   assert.deepEqual(style[0],style[1]);assert.deepEqual(style[0],style[2]);
+   assert.equal(await page.innerText('#cockpit'),name);
+   assert.equal(await page.locator('#cockpit svg:visible').count(),1);
+   assert.ok(await page.isVisible('#cockpit .icon-'+icon));
+   assert.equal(await page.locator('#cockpit svg:visible').evaluate(el=>getComputedStyle(el).color),'rgb(255, 153, 95)');
+   await tap('#cockpit')
+  }
   await tap('#start');
   await page.waitForSelector('#introGuide.briefing[open]');
   const instructions=await page.innerText('#introText');
@@ -43,10 +50,28 @@ const assert=require('node:assert/strict');
   assert.doesNotMatch(instructions,/空白鍵|Shift/);
   await tap('#introNext');
   await checkPad();
+  const mainBoxes=()=>page.evaluate(()=>Array.from(document.querySelectorAll('#ridePad .drive,#ridePad .lever'),button=>{
+   const {left,top,right,bottom,width,height}=button.getBoundingClientRect();
+   return {left,top,right,bottom,width,height}
+  }));
+  for(const [width,height,edge,bottom] of [[568,320,0,0],[667,375,0,0],[812,320,47,21],[844,295,47,21],[932,430,59,21],[844,390,47,21]]){
+   await page.setViewportSize({width,height});
+   await client.send('Emulation.setSafeAreaInsetsOverride',{insets:{left:edge,right:edge,bottom,top:0}});
+   await page.evaluate(()=>new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(()=>resolve()))));
+   await checkPad();
+   const boxes=await mainBoxes();
+   for(const box of boxes){
+    assert.ok(box.left>=edge&&box.right<=width-edge&&box.bottom<=height-bottom);
+    assert.ok(box.width>=64&&box.height>=(height<=315?40:44));
+    assert.ok(box.right<=width*.3||box.left>=width*.7,'controls should leave the middle of the road clear')
+   }
+   await tap('#padMore');
+   await checkPad();
+   assert.deepEqual(await mainBoxes(),boxes,'expansion must not move driving controls');
+   await tap('#padMore')
+  }
   await tap('#padMore');
-  await page.setViewportSize({width:844,height:390});
-  await page.waitForTimeout(350);
-  await checkPad();
+  console.log('Both garage icons and six landscape layouts passed');
   await tap('#pov');
   await page.waitForFunction(()=>document.getElementById('camLabel').textContent==='第三人稱');
   await tap('#pov');

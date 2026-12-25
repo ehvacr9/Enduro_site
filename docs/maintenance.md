@@ -2,6 +2,8 @@
 
 ## 騎乘與地圖測試
 
+用 `node build.mjs` 建置後，執行 `node mobile-multitouch-test.cjs`。Chrome 以四個獨立觸點模擬橫向騎乘，驗證同時拉離合器與入檔、持續油門和離合器、左右轉向及交替升降檔，最後取消觸控。這是輸入壓力測試，實際換檔仍建議先收油。輸出包含渲染器、畫面間隔、按下換檔到 HUD 更新的時間與檔位序列。回呼間隔不代表實機螢幕呈現延遲。
+
 執行 `node build.mjs` 和 `node mobile-controls-test.cjs`，透過 Chrome 觸控事件驗證雙指操作、轉向、煞車、取消觸控、全螢幕、熄火後自動發動和不計排名。使用 `node countdown-test.cjs` 檢查鍵盤手動起步與自動駕駛起步。
 
 執行 `node build.mjs` 後，使用 `node mobile-loading-test.cjs` 驗證手機載入。測試透過 Playwright 在 Chrome 模擬 iPhone 的觸控和 LINE 瀏覽器識別，涵蓋手動重載後的進度提示、先進飛行、返回換車及進入騎乘教學。它無法重現 iOS 的記憶體限制。發布後仍需用 iPhone 在 LINE 及 Safari 分別從新頁面進入兩種模式。若重回車庫，記下提示的模式和進度，並核對裝置紀錄，單憑百分比無法判定中斷原因。
