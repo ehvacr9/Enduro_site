@@ -1,6 +1,31 @@
-let loadedPercent=0;
+let loadedPercent=0,sceneLoad=null;
+// 只在這個分頁保留最近一次未完成的載入。內嵌瀏覽器重載時不一定會觸發任何離頁事件。
+const sceneLoadKey='ghk/scene-load';
+function showInterruptedLoad(){
+ if(!handheld)return;
+ try{
+  const saved=sessionStorage.getItem(sceneLoadKey);
+  if(!saved)return;
+  sessionStorage.removeItem(sceneLoadKey);
+  const {at,flying,percent}=JSON.parse(saved);
+  if(!Number.isFinite(at)||Date.now()-at>600000||!Number.isInteger(percent)||percent<1||percent>=100)return;
+  $('loadMeta').textContent='上次'+(flying?'飛行':'騎乘')+'載入停在 '+percent+'%。若持續中斷，請改用系統瀏覽器開啟。'
+ }catch{}
+}
+function rememberSceneLoad(percent){
+ if(!sceneLoad||percent===sceneLoad.percent)return;
+ try{
+  if(percent===100){
+   sceneLoad=null;sessionStorage.removeItem(sceneLoadKey)
+  }else{
+   sceneLoad.percent=percent;
+   sessionStorage.setItem(sceneLoadKey,JSON.stringify(sceneLoad))
+  }
+ }catch{sceneLoad=null}
+}
 function startLoading(flying=false){
  loadedPercent=0;
+ if(handheld)sceneLoad={at:Date.now(),flying};
  $('loader').hidden=$('loadBike').hidden=$('stages').hidden=false;
  $('loadBike').src='previews/'+selected+'.webp';
  $('loadTitle').textContent=flying?'自由飛行':plan.short;
@@ -11,6 +36,7 @@ function startLoading(flying=false){
 function setLoading(percent,title){
  if(percent<loadedPercent)return;
  loadedPercent=percent;
+ rememberSceneLoad(percent);
  $('loadPct').textContent=percent+'%';
  if(title!==undefined)$('status').textContent=title;
  $('loadRail').setAttribute('aria-valuenow',percent);

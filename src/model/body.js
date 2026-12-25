@@ -212,7 +212,9 @@ function installGuards(steer,front,i){
 // 以兩輪中點與騎士座高為原點，座標單位 mm。f 正值朝車頭，h 向上。
 // 左右側各佔一半畫布，色塊鏡像，字樣獨立排版，與實際殼面的 UV 一起折彎。
 function sideArt(i,part,base,F0,F1,H0,H1){
- const w=part==='badge'?256:768,h=part==='badge'?128:Math.min(640,Math.max(128,Math.round(w*(H1-H0)/(F1-F0))));
+ // 19 台車都會保留兩側貼花的畫布。手機縮小大面積彩繪，保留小徽章與儀表解析度。
+ const scale=handheld?.5:1,w=part==='badge'?256:768*scale;
+ const h=part==='badge'?128:clamp(round(w*(H1-H0)/(F1-F0)),128*scale,640*scale);
  const c=canvas(w,h*2),g=decalContext(c);
  const R='#ec191b',B='#173984',N='#101829',W='#fffefa',K='#161a20',A='#a5afb7',O='#ff6305',M='#00644b';
  g.fillStyle='#'+C(base).getHexString();g.fillRect(0,0,w,h*2);

@@ -2,6 +2,8 @@
 
 ## 騎乘與地圖測試
 
+執行 `node build.mjs` 後，使用 `node mobile-loading-test.cjs` 驗證手機載入。測試透過 Playwright 在 Chrome 模擬 iPhone 的觸控和 LINE 瀏覽器識別，涵蓋手動重載後的進度提示、先進飛行、返回換車及進入騎乘教學。它無法重現 iOS 的記憶體限制。發布後仍需用 iPhone 在 LINE 及 Safari 分別從新頁面進入兩種模式。若重回車庫，記下提示的模式和進度，並核對裝置紀錄，單憑百分比無法判定中斷原因。
+
 修改轉向時，先跑 `node trail-test.mjs` 檢查 19 款車的短按、回正、滿舵與換邊，再執行 `node build.mjs` 和 `node steering-test.cjs`（需 Playwright 和 Chrome）。後者在遊戲內跑左右迴轉、三種長度的高速點按和五組連彎，加入 `--json` 可保存各車量測值。條件與基準見[乾地轉向測試](steering.md)。
 
 `node steering-test.cjs --traffic` 在 Chrome 自由探索模式下保留完整車流，跨 19 款車、兩種天候和兩段林道執行固定及交錯節奏測試。加上 `--json` 會輸出每趟資料。檢查附近是否有移動車友、跟車有無減速、轉向和路徑誤差，以及是否發生撞擊、倒車、熄火或出界。這批測試會連續執行數分鐘，0.3.4 起將 DT125 與 XR650L 加入完整節奏測試，共 472 趟。詳見[連彎與節奏比較](steering-cadence.md)和[上一版濕地測試](steering-wet.md)。

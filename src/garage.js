@@ -143,6 +143,20 @@ function* buildGarageBike(i){
 function garageBike(i){
  return models[i]||finishAssembly(buildGarageBike(i))
 }
+// 手機進入地圖前歸還未選車款的 GPU 資源。保留已組裝的車模，回車庫後由 Three.js 按需上傳。
+function releaseGarageBuffers(){
+ const keep=new Set(),release=new Set();
+ for(const m of models){
+  if(!m)continue;
+  const target=m===models[selected]?keep:release;
+  m.root.traverse(o=>{
+   if(o.geometry)target.add(o.geometry);
+   if(o.material?.map?.isCanvasTexture)target.add(o.material.map);
+   if(o.isInstancedMesh)target.add(o)
+  })
+ }
+ for(const item of release)if(!keep.has(item))item.dispose()
+}
 async function preloadGarage(){
  const total=bikes.length,first=models[selected].root;
  const scissor=renderer.getScissor(new T.Vector4()),clipping=renderer.getScissorTest();
@@ -244,7 +258,7 @@ function resize(){
   previewX=previewW*.504;previewY=previewH*.523;
   backdrop(previewW,previewH)
  }
- pixel=min(devicePixelRatio,1.7,sqrt(2450000/(W*H)));
+ pixel=min(devicePixelRatio,handheld?1.25:1.7,sqrt(2450000/(W*H)));
  const riding=mode==='ride'||mode==='atlas'||mode==='pause'||mode==='loading'||mode==='countdown'||mode==='fly';
  const dpr=pixel*(riding?quality.scale:1);
  if(renderer.getPixelRatio()!==dpr||renderer.domElement.width!==floor(W*dpr)||renderer.domElement.height!==floor(H*dpr)){

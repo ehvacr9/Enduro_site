@@ -58,7 +58,7 @@ const aerial=(()=>{
  function create(){
   const gl=renderer.getContext();
   const maxSize=min(renderer.capabilities.maxTextureSize,gl.getParameter(gl.MAX_RENDERBUFFER_SIZE));
-  const scale=min(maxSize/depth,1.05),w=round(width*scale),h=round(depth*scale);
+  const scale=min(maxSize/depth,handheld?.5:1.05),w=round(width*scale),h=round(depth*scale);
   target=new T.WebGLRenderTarget(w,h,{minFilter:T.LinearMipmapLinearFilter,generateMipmaps:true,
    depthTexture:new T.DepthTexture(w,h),colorSpace:T.SRGBColorSpace});
   overhead=new T.OrthographicCamera(-width/2,width/2,depth/2,-depth/2,1,1025);
@@ -147,12 +147,18 @@ const aerial=(()=>{
    renderer.setRenderTarget(target);
    const gl=renderer.getContext();
    if(gl.checkFramebufferStatus(gl.FRAMEBUFFER)!==gl.FRAMEBUFFER_COMPLETE)return;
+   // 高空底圖沿用遠景樹冠及地形索引，避免把整張地圖的近景也上傳一遍。
+   if(handheld){
+    for(const block of flight.blocks)useAirBlock(block,true);
+    for(const tile of flight.tiles)tile.geometry.setIndex(farIndex)
+   }
    renderer.render(world,overhead);
    renderer.setRenderTarget(previous);renderer.setViewport(0,0,8,8);
    await renderer.compileAsync(scene,airCam);
    draw(airCam);
    weather={id:wx.id,rain:wx.rain}
   }finally{
+   if(handheld)restoreFlightDetail();
    renderer.setRenderTarget(previous);renderer.setViewport(viewport);
    world.fog.density=density;
    for(const obj of moving)obj.visible=true;

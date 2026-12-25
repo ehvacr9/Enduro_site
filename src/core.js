@@ -34,7 +34,10 @@ let seed=153;
 function rand(){seed=(Math.imul(seed,1664525)+1013904223)>>>0;return seed/4294967296}
 const range=(a,b)=>mix(a,b,rand()),pick=a=>a[floor(rand()*a.length)];
 function canvas(w,h){let c=document.createElement('canvas');c.width=w;c.height=h;return c}
-const renderer=new T.WebGLRenderer({canvas:$('scene'),antialias:true,alpha:true,powerPreference:'high-performance'});
+// 手機內嵌瀏覽器的網頁與繪圖資源共用裝置記憶體。iPad 也可能要求桌面版網站。
+const handheld=/iPhone|iPad|iPod|Android/i.test(navigator.userAgent)||
+ (navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1);
+const renderer=new T.WebGLRenderer({canvas:$('scene'),antialias:!handheld,alpha:true,powerPreference:'high-performance'});
 renderer.setClearColor(0,0);renderer.outputColorSpace=T.SRGBColorSpace;
 const garage=new T.Scene(),world=new T.Scene(),camera=new T.PerspectiveCamera(55,1,.035,280),studio=new T.PerspectiveCamera(23,1,.05,70);
 let shadowLight;

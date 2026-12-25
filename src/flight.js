@@ -192,7 +192,11 @@ async function prepareFlight(){
  await paintLoading(87,'建立外圍山景');
  makeHills();
  flight.tiles=chunks.filter(m=>m.userData.fullIndex);
- prepareAirDetails();prepareAirBlocks();packFoliage();
+ if(handheld)flight.details=[];
+ else prepareAirDetails();
+ prepareAirBlocks();packFoliage();
+ // 手機由騎乘與飛行各自的鏡頭挑選可見區塊，不在起點一次上傳整座林道。
+ if(handheld)return;
  await paintLoading(88,'預載完整林道與車隊');
  // 在載入畫面下先畫一張涵蓋全圖的小圖，連同區塊頂點、貼圖及車模一起送至 GPU。
  const viewport=renderer.getViewport(new T.Vector4()),shadow=renderer.shadowMap;

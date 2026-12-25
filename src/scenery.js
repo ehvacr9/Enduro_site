@@ -223,7 +223,14 @@ function ground(A,B){
    if(water(s,d)||glassLane(s)>.57&&j>0)continue;
    let color=gravel(s)?pick([0x75746e,0xb9b3a5,0xe2ded2,0x93948a]):pick([0x906040,0xaa7f50,0x765239,0xe8b479,0x775131]);
    if(fan(s)>.05)color=pick([0x99724d,0xaa8456,0xcda375,0x926640,0xdeba87]);
-   if(j<1||gravel(s)&&j<4)detail.rock(p,r,r*range(.2,.55),r*.83,color,rand()*3);
+   if(j<1||gravel(s)&&j<4){
+    const h=r*range(.2,.55),rot=rand()*3;
+    if(handheld&&r<.08){
+     // 小碎石只保留隆起的兩面，較大石塊仍使用原外形。
+     const [x,y,z]=p,a=[x-r,y,z],b=[x+r,y,z],top=[x,y+h,z+r*.38],back=[x,y,z-r];
+     detail.tri(a,top,back,color);detail.tri(top,b,back,color)
+    }else detail.rock(p,r,h,r*.83,color,rot)
+   }
    else detail.tri(p,[p[0]+r,p[1]+.016,p[2]+r],[p[0]-r,p[1]+.01,p[2]+r],color)
   }
  }
@@ -582,6 +589,15 @@ function forest(A,B){
    let theta=j===0?facing+range(-.34,.34):base+j*2.4,dx=cos(theta),dz=sin(theta);
    let L=h*range(.75,1.19),rise=range(.84,1.25),tint=pick([0x497927,0x456829,0x5a8c35,0x68953a,0x326039,0x78a436]);
    let point=(u,v=0,bend=0)=>[x+L*(dx*u-dz*v),y+L*(rise*(2.37*u-1.87*u*u)-.04-bend),z+L*(dz*u+dx*v)];
+   // 手機保留每株蕨的彎曲葉身，以四個三角形取代葉軸及細羽片。
+   // 沿用十次羽片的亂數取樣，避免改變後方樹木與障礙物位置。
+   if(handheld){
+    for(let k=0;k<10;k++)rand();
+    const root=point(0),left=point(.49,-.14),right=point(.49,.14),mid=point(.59,.004),tip=point(1.062,0,.026);
+    small.tri(root,left,mid,tint);small.tri(root,mid,right,tint);
+    small.tri(left,tip,mid,tint);small.tri(mid,tip,right,tint);
+    continue
+   }
    let v=point(0),a=point(.29,-.016),b=point(.29,.016);
    small.tri(v,a,b,0x8caa56);
    for(let m=0;m<5;m++){
@@ -605,6 +621,11 @@ function forest(A,B){
    const pt=(u,v,dy)=>[x+l*(dx*u-dz*v),y+l*dy,z+l*(dz*u+dx*v)];
    let root=pt(0,0,-.07),neck=pt(.33,0,1.02),mid=pt(.63,0,.978),tip=pt(1.01,0,.643);
    let col=C(pick([0x215132,0x346238,0x376728,0x4b8035,0x2d6339]));
+   if(handheld){
+    small.tri(root,pt(.47,-.3,.856),neck,col);small.tri(root,neck,pt(.47,.3,.856),col);
+    small.tri(neck,pt(.47,-.3,.856),tip,col);small.tri(neck,tip,pt(.47,.3,.856),col);
+    continue
+   }
    small.tri(root,pt(.37,.042,1.02),pt(.32,-.027,1.02),0x779841);
    for(let side of [-1,1]){
     let a=pt(.18,.167*side,.93),b=pt(.47,.3*side,.856),c=pt(.75,.192*side,.765);
@@ -631,7 +652,9 @@ function forest(A,B){
    let c=C(pick([0x528233,0x618a3a,0x3d652b,0x618139,0x354e22,0x729336]));
    for(let sign of [-1,1]){
     let l=sign*r*.119,wing=[x+dx*.54+cos(a)*l,y+h*.717,z+dz*.54-sin(a)*l];
-    small.tri(low,v,wing,c);small.tri(v,q,wing,c);small.tri(wing,q,top,c);c.multiplyScalar(.78)
+    if(handheld)small.tri(low,wing,top,c);
+    else{small.tri(low,v,wing,c);small.tri(v,q,wing,c);small.tri(wing,q,top,c)}
+    c.multiplyScalar(.78)
    }
   }
  }
@@ -856,6 +879,7 @@ function furniture(){
 }
 let sky;
 async function prepare(){
+ if(handheld&&models[selected].root.parent===garage)releaseGarageBuffers();
  if(worldReady)return;
  await paintLoading(4,"建立山稜與溪谷");seed=695;await prepareField();buildTimber();sky=skyWorld();
  trailMat=new T.MeshLambertMaterial({map:groundMap(),vertexColors:true,side:T.DoubleSide});
