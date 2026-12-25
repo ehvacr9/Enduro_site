@@ -67,6 +67,7 @@ function playHornDemo(fromBar=false){
 hornListen.onclick=()=>playHornDemo(true);
 function hornControls(code){
  const profile=hornProfile(code),options=hornOptions(code);
+ const parts=equipment[code].hornRef;
  const hint='首項為預設，跨車型參照不代表原廠配備。';
  const selector=options?'<label class="hornChoice">遊戲喇叭<select id="hornChoice">'+
   options.map((p,i)=>'<option value="'+i+'"'+(profile===p?' selected':'')+'>'+(i===0?'預設 · ':'')+p.tag+' · '+p.hz+' Hz</option>').join('')+
@@ -75,7 +76,8 @@ function hornControls(code){
   (muted?'喇叭已靜音':'試聽喇叭')+'</button><span id="hornSummary">'+hornSummary(profile)+
   '</span><a href="horns.html" target="_blank" rel="noopener">比較音色 ↗</a></div>'+
   selector+'<p>'+equipment[code].horn+'<span id="hornEvidence">'+profile.note+'</span></p>'+
-  '<div class="testLinks"><a id="hornSource" href="https://www.youtube.com/'+profile.link.replaceAll('&','&amp;')+'" target="_blank" rel="noopener noreferrer">'+profile.label+' ↗</a></div>'
+  '<div class="testLinks"><a id="hornSource" href="https://www.youtube.com/'+profile.link.replaceAll('&','&amp;')+'" target="_blank" rel="noopener noreferrer">'+profile.label+' ↗</a>'+
+  (parts?'<a id="hornParts" href="'+parts+'" target="_blank" rel="noopener noreferrer">喇叭零件圖 ↗</a>':'')+'</div>'
 }
 function hornSummary(profile){
  return profile.hz+' Hz · '+profile.tag+' · 合成音'

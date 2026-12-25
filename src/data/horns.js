@@ -35,7 +35,12 @@ const hornProfiles=[
  {name:'2018 KTM EXC · Ryan Hawker',tag:'2018 EXC · A',option:'exc',bike:2,trim:.55,hz:425,amps:[3,3,0,0,0,5,38,100,7,5,0,0],
   note:'約 2:46 的短鳴，第 8 次諧波最強。這是舊款 EXC 的選用音色，未確認與現行總成相同。',link:'watch?v=g2zRfKkaG6Y&t=164s',label:'原片 2:44'},
  {name:'2018 KTM EXC · therealgabber',tag:'2018 EXC · B',code:'EXC',bike:2,trim:.65,hz:465,amps:[2,2,3,0,3,60,100,2,0,0,0,0],
-  note:'約 3:20–3:22 連按，第 6、7 次諧波突出。供兩款歐規耐力車參照，未確認與現行總成相同。',link:'watch?v=l4lFy5YI9hU&t=198s',label:'原片 3:18'},
+  note:'約 3:20–3:22 連按，第 6、7 次諧波突出。300 EXC、EC 300 與 Sherco 300 SE Factory 借用此音色，原廠音高待確認。',link:'watch?v=l4lFy5YI9hU&t=198s',label:'原片 3:18'},
+ // 同料號換裝前試鳴和跨車型代用分開標示，不能從料號推定實車音高。
+ {name:'Husqvarna TE 300',tag:'FE 501s 同料號',code:'TE300',bike:16,trim:.56,hz:418,amps:[13,2,1,1,1,4,47,100,18,6,2,1],
+  note:'FE 501s 換裝 HELLA 前的三段試鳴，第 8 次諧波最強。兩車零件圖同列 79711060033。',link:'watch?v=AegjN-g4FOQ&t=149s',label:'FE 原片 2:29'},
+ {name:'KTM 450 Rally',tag:'500 EXC-F 代用',code:'RALLY',bike:17,trim:.56,attack:.016,hz:420,amps:[100,4,5,1,3,17,21,5,1,8,1,1],
+  note:'參照 500 EXC-F 維修後的六聲短鳴，以基音為主。兩車料號不同，尚未取得 Rally 原廠件的獨立試鳴。',link:'watch?v=C8f0AZ80eDI&t=279s',label:'EXC-F 原片 4:39'},
  // 機車通用加裝音色取自畫面有型號的試鳴，沒有指定為任何一款車的原廠音。
  {name:'Daytona 96227',tag:'96227 加裝',option:'kit',badge:'96227',hz:457,amps:[18,5,3,1,18,100,30,24,15,9,4,2],
   note:'70 mm 碟式喇叭。依 Daytona 示範的兩短一長估算，第 6 次諧波最強。另一輛車的同型喇叭約 487 Hz。',link:'watch?v=Og_ybYs51sw&t=30s',label:'原片 0:30'},
@@ -61,10 +66,14 @@ const hornMenus=new Map([
  ['VR',[primaryHorns.get('VR'),...kits]],
  ['DR-Z',[primaryHorns.get('DR-Z'),alternate('DR-Z')]],
  ['EXC',enduroHorns],['EC300',enduroHorns],
- // 料號可確認總成。保留既有 EXC 實錄參照的音高，依車頭遮蔽調整混音。
- ['TE300',[{...enduroHorns[0],trim:.62,tag:'TE 300 參照',note:'原廠頻譜待確認。以 2018 EXC 短鳴模擬，保留清楚的起音。'},...enduroHorns.slice(1)]],
- ['RALLY',[{...enduroHorns[0],trim:.56,attack:.016,tag:'Rally 參照',note:'原廠頻譜待確認。以 2018 EXC 短鳴模擬，經頭罩遮蔽後降低音量與起音強度。'},...enduroHorns.slice(1)]],
- ['SE300',[{...enduroHorns[0],trim:.63,attack:.011,tag:'SE 參照',note:'原廠頻譜待確認。以 2018 EXC 短鳴模擬，起音略快。'},...enduroHorns.slice(1)]]
+ ['TE300',[primaryHorns.get('TE300'),...enduroHorns]],
+ ['RALLY',[primaryHorns.get('RALLY'),...enduroHorns]],
+ // 10301 沒有可核實的試鳴。另一組跨車型音色沿用 Sherco 的混音，不套用 Rally 頭罩效果。
+ ['SE300',[{...enduroHorns[0],trim:.63,attack:.011,tag:'2018 EXC 代用',
+  note:'尚未找到 10301 的獨立試鳴。暫用 2018 EXC 連按的聲音，未採用改裝道路套件。'},
+  {...primaryHorns.get('RALLY'),trim:.63,attack:.011,
+   note:'另一組代用音，取自 KTM 500 EXC-F 六次短鳴。未證實與 Sherco 共用喇叭。'},
+  ...enduroHorns.slice(1)]]
 ]);
 const hornChoices=new Map();
 function hornOptions(code){return hornMenus.get(code)}

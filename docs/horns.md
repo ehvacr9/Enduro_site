@@ -1,18 +1,40 @@
 # 19 款林道車的原廠喇叭考證
 
-## 2025 年式補充
+## 2025 年式三車的喇叭
 
-| 車款 | 電系圖 | 遊戲處理 |
+車庫「規格與曲線」可以分別開啟喇叭零件圖與試鳴原片。切換音色只會改變試鳴來源，零件圖始終對應目前的車。下表的 Hz 表示遊戲採用的基頻。
+
+| 車款 | 車廠零件圖 | 預設音與可信範圍 |
 |---|---|---|
-| Husqvarna TE 300 EU | [79711060033，件 11](https://parts.mpemotorcycles.com/partFinder/fiche/husqvarna/2025/te-300-eu/wiring-harness) | 參照既有 EXC 短鳴。保留快速起音，稍收音量。 |
-| KTM 450 Rally Replica | [50311060100，件 22](https://www.ktmshop.se/bike-manuals/F9399Y8_EN.pdf#page=24) | L.E.B. 直流喇叭。把固定頭罩後方的聲音模擬得略輕，起音略慢。 |
-| Sherco 300 SE Factory | [10301，第 17 頁](https://schwabe-motorsport.com/files/Spare-parts_END_250-300_SE_FACTORY_2025.pdf#page=17) | [供應商目錄](https://www.shercoraw.com/en/klaxon/961571-horn-se-sef-24.html)亦列 SE／SEF 用件。使用較短的起音。 |
+| Husqvarna TE 300 EU | [79711060033，件 11](https://parts.mpemotorcycles.com/partFinder/fiche/husqvarna/2025/te-300-eu/wiring-harness) | **418 Hz**，取自同料號 [FE 501s 換裝前的試鳴](https://www.youtube.com/watch?v=AegjN-g4FOQ&t=149s)。未取得 TE 300 本車單獨試鳴。 |
+| KTM 450 Rally Replica | [50311060100，件 22](https://www.ktmshop.se/bike-manuals/F9399Y8_EN.pdf#page=24) | **420 Hz**，借用 [500 EXC-F 的六聲短鳴](https://www.youtube.com/watch?v=C8f0AZ80eDI&t=279s)。兩車圖冊的料號不同。 |
+| Sherco 300 SE Factory | [10301，第 17 頁](https://schwabe-motorsport.com/files/Spare-parts_END_250-300_SE_FACTORY_2025.pdf#page=17) | **465 Hz**，保留 [2018 EXC B](https://www.youtube.com/watch?v=l4lFy5YI9hU&t=198s) 代用音，另可切換到 420 Hz 比較。兩者都無法證實是 10301 的音色。 |
 
-上述三車沿用[舊款 EXC 的試鳴參照](https://www.youtube.com/watch?v=l4lFy5YI9hU&t=198s)。465 Hz 是這組參照音的設定。零件圖沒有標明三款原車的頻率，也缺少能辨識原廠狀態的獨立鳴笛錄音。起音和音量只為遊戲混音調整，不推定聲壓級。各車仍可分別選用另一組 EXC 試鳴或 HELLA S70。
+### Husqvarna 的同料號試鳴
+
+[FE 501s Baja Build 第 27 集](https://www.youtube.com/watch?v=AegjN-g4FOQ&t=149s)約 2:31 至 2:37，車主在車庫操作左把手，換裝前可聽到數次短鳴。取三段持續且清楚的聲音，主要峰值約為 2,926 和 3,345 Hz，分別落在第 7 和第 8 次諧波。尾段的連按另行重播也在相同頻帶。排除後續安裝的 HELLA 012588011。
+
+[同一改裝系列的年式說明](https://speedfreakengineering.com/2025/09/05/fe-501s-baja-build-part-29-mosko-moto-reckless-10l-install/)指向 2024 FE 501s。[美規 FE 線束圖](https://huskymotorcycleparts.com.au/partFinder/fiche/husqvarna-husaberg/2024/fe-501s-us/wiring-harness)與 TE 300 EU 同列 79711060033。影片未拍清試鳴件號，所以這是同料號車型的參照。查到的 [LEB K70 H 標稱 430 Hz](https://leb.it/divisioni/avvisatori-acustici/disco/k70-h-12v/)與[拆車品照片](https://www.bikepartout.com/horn-ktm-250-300-350-450-500-husqvarna-fe-gas-gas-ec-20-24-79711060033/)不能單獨證實試鳴件型號，遊戲採用可重複量到的聲音。
+
+### KTM 和 Sherco 的替代音
+
+- **Rally Replica**　[實車介紹約 10:01](https://www.youtube.com/watch?v=IoqtghnfjX4&t=601s)討論道路配備與比賽拆件，無法分離出 50311060100 的單獨鳴笛。[2019 KTM 500 EXC-F 維修影片](https://www.youtube.com/watch?v=C8f0AZ80eDI&t=279s)約 4:41 至 4:43 有六聲短鳴，聲音以基音為主，第 6、7 次諧波約 2,520、2,940 Hz。[美規](https://oem-bike-parts.fr/en/parts/ktm/2019/offroad/enduro/500-exc-f-f8575s9-us-offroad-enduro/frame-wiring-harness)及[歐規圖冊](https://www.ktmshop.se/documents/F8503S9_EN.pdf#page=23)列的是 50311060200。這段錄音只用於同廠代用，未確認片中零件或兩款零件的互換性。
+- **300 SE Factory**　[2024 原廠圖冊](https://www.sherco.com/wp-content/uploads/Spare-parts_250-300_SE_FACTORY_2024.pdf#page=17)和 2025 圖冊都列 10301，[供應商](https://www.shercoraw.com/en/klaxon/961571-horn-se-sef-24.html)列為 SE／SEF 用件。[道路套件影片 2:34](https://www.youtube.com/watch?v=TZvHcy7wI2k&t=154s)展示配件，[29:45](https://www.youtube.com/watch?v=TZvHcy7wI2k&t=1785s)示範安裝，屬於加裝套件。[Sherco 試騎](https://www.youtube.com/watch?v=85sJ_HMu4ZE)也未找到可對應原廠件的獨立試鳴。因此不以排氣量或車種猜測原廠音高。
+
+### 兩組試鳴的量測方式
+
+在瀏覽器正常速度播放，以 24 kHz 立體聲輸出的左聲道分析。每段取 80 ms Hann 窗，FE 選第 7、8 次諧波同時清楚的三個區段，各取一窗。EXC-F 每聲取基音最強的一窗。用相鄰的兩個高次峰值核對基頻，在各倍頻附近取峰值，將每窗最強分量設為 100，再對各次相對振幅取中位數並四捨五入。影片音軌沒有放入遊戲。
+
+| 影片車款 | 遊戲基頻 | 第 1 到第 12 次諧波相對振幅 |
+|---|---:|---|
+| FE 501s | 418 Hz | `13,2,1,1,1,4,47,100,18,6,2,1` |
+| 500 EXC-F | 420 Hz | `100,4,5,1,3,17,21,5,1,8,1,1` |
+
+兩組基頻只差 2 Hz。FE 最強的聲音在第 8 次諧波，聽起來較亮。EXC-F 的基音較突出，聽起來比較厚。錄音環境與麥克風會改變比例。遊戲的音量和起音時間是混音設定，無法據此比較實車聲壓。
 
 ## 原有 16 款車
 
-本報告依 [車庫設定](../src/data/bikes.js) 的順序核對年式、地區與版本。此次更新對應遊戲 0.0.25。若遊戲沒有指定年式或市場，下表會標明拿來比對的樣車。
+本報告依 [車庫設定](../src/data/bikes.js) 的順序核對年式、地區與版本。以下 16 款沿用 0.0.25 的核對紀錄。若遊戲沒有指定年式或市場，下表會標明拿來比對的樣車。
 
 **最有把握的共用案例是歐規 300 EXC 和 EC 300。** 兩本零件圖都列同一個總成。反過來說，Tricker 和 Serow 即使有相近的引擎，喇叭卻各有料號。原廠供應商可能只改支架、端子或線長就另編料號，因此兩者的音高差異仍待量測。
 
@@ -193,7 +215,7 @@ PIAA 的遊戲基頻取自影片，和產品標稱值有差異。沒有足夠資
 
 ## 截至 0.0.12 的七種實車參考音
 
-[開啟喇叭試聽頁](https://ehvacr9.github.io/Enduro_site/horns.html) 目前可比較 21 種音色，包含車款參照與選裝喇叭。想聽真車，請點各段的影片連結。時間是方便定位的起聽點，已留少許前導。**建議先調低音量**，部分影片後半會突然切到改裝喇叭。
+[開啟喇叭試聽頁](https://ehvacr9.github.io/Enduro_site/horns.html) 目前可比較 23 種音色，包含車款參照與選裝喇叭。想聽真車，請點各段的影片連結。時間是方便定位的起聽點，已留少許前導。**建議先調低音量**，部分影片後半會突然切到改裝喇叭。
 
 | 試聽對象 | 影片估計基頻 | 可重查的頻譜特徵 | 能支持的結論 |
 |---|---:|---|---|

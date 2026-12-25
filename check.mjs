@@ -343,12 +343,12 @@ assert.ok(axisOf('YZ').k>axisOf('YZ125').k&&axisOf('YZ125').k>axisOf('CRF').k);
 assert.ok(axisOf('EC300').high<axisOf('EXC').high);
 assert.ok(axisOf('XG').extra>0&&bikes.find(b=>b.code==='DT125').rearAxis.extra>0);
 console.log('Verified spring and damping response on',2*bikes.length,'axes');
-const hornHz={GS:360,CRF:441,XR650L:427,'150':413,SEROW:436,KLX:412,'390':400,'DR-Z':315,XG:397,DT125:431,XR:441,VR:430,YZ:406,YZ125:406,EXC:465,EC300:465,TE300:465,RALLY:465,SE300:465};
+const hornHz={GS:360,CRF:441,XR650L:427,'150':413,SEROW:436,KLX:412,'390':400,'DR-Z':315,XG:397,DT125:431,XR:441,VR:430,YZ:406,YZ125:406,EXC:465,EC300:465,TE300:418,RALLY:420,SE300:465};
 const hornReport=readFileSync('docs/horns.md','utf8');
 const kitHz=[460,457,419,519];
 const menuHz={YZ:[406,...kitHz],YZ125:[406,450,...kitHz],XR:[441,435,...kitHz],VR:[430,...kitHz],
- 'DR-Z':[315,440],EXC:[465,425,460],EC300:[465,425,460],TE300:[465,425,460],RALLY:[465,425,460],SE300:[465,425,460]};
-const references={XR:'CRF',YZ125:'YZ',EC300:'EXC',TE300:'EXC',RALLY:'EXC',SE300:'EXC'};
+ 'DR-Z':[315,440],EXC:[465,425,460],EC300:[465,425,460],TE300:[418,465,425,460],RALLY:[420,465,425,460],SE300:[465,420,425,460]};
+const references={XR:'CRF',YZ125:'YZ',EC300:'EXC',SE300:'EXC'};
 for(const code of codes){
  const options=hornOptions(code),p=hornProfile(code);
  assert.deepEqual(Array.from(options||[],v=>v.hz),menuHz[code]||[],code);
@@ -358,7 +358,12 @@ for(const code of codes){
  assert.equal(p.bike,codes.indexOf(p.code),code);
  assert.ok(!p.option,code+' must not default to an accessory');
 }
-assert.equal(hornProfiles.length,21);
+for(const code of ['TE300','RALLY','SE300']){
+ const url=equipment[code].hornRef;
+ assert.equal(new URL(url).protocol,'https:');
+ assert.ok(hornReport.includes(url),code+' horn parts diagram');
+}
+assert.equal(hornProfiles.length,23);
 assert.equal(new Set(hornProfiles.map(p=>p.link)).size,hornProfiles.length);
 for(const p of hornProfiles){
  assert.ok(p.bike===undefined?p.badge:bikes[p.bike]);

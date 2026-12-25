@@ -46,7 +46,7 @@ footer a{font-weight:700}
 </header>
 <p id="notice" role="status"></p>
 <section aria-label="車款與遊戲參考音"></section>
-<footer><p>與遊戲共用同一組音色。Hz 為合成基頻，實車錄音請點選各車來源。</p>
+<footer><p>與遊戲共用同一組音色。Hz 為合成基頻，點選來源可聽原片。「代用」表示錄音車款與遊戲車款不同，未確認共用零件。</p>
 <a href="https://github.com/ehvacr9/Enduro_site/blob/main/docs/horns.md">查看量測方法與完整來源 ↗</a></footer>
 </main>
 <script src="src/data/horns.js"></script>
@@ -90,14 +90,14 @@ function stopSample(){
  active=-1;sequence=false;display()
 }
 function sound(i){
- const {hz,amps,trim=1}=samples[i],osc=ctx.createOscillator(),gain=ctx.createGain();
+ const {hz,amps,trim=1,attack=.012}=samples[i],osc=ctx.createOscillator(),gain=ctx.createGain();
  const imaginary=Float32Array.of(0,...amps);
  osc.setPeriodicWave(ctx.createPeriodicWave(new Float32Array(imaginary.length),imaginary));
  osc.frequency.value=hz;
  osc.connect(gain).connect(ctx.destination);
  const t=ctx.currentTime;
  gain.gain.setValueAtTime(0,t);
- gain.gain.linearRampToValueAtTime(.115*trim,t+.012);
+ gain.gain.linearRampToValueAtTime(.115*trim,t+attack);
  gain.gain.linearRampToValueAtTime(.095*trim,t+.045);
  gain.gain.setValueAtTime(.095*trim,t+.45);
  gain.gain.exponentialRampToValueAtTime(.0001,t+.505);

@@ -1,4 +1,4 @@
-# 光華坑林道 0.0.71｜官方操作指南
+# 光華坑林道 0.0.72｜官方操作指南
 
 [開啟遊戲](https://ehvacr9.github.io/Enduro_site/) · [專案首頁](../README.md) · [維護指南](maintenance.md)
 
@@ -233,7 +233,7 @@
 
 [19 款車的前土除](fenders.md) · [逐車查閱 19 款喇叭的原廠料號、市場差異與聲音考證](horns.md)
 
-在車庫按「聽喇叭」，或在「規格與曲線」按「試聽喇叭」聽一次短鳴。用左右方向鍵換車，也可開啟[喇叭試聽頁](https://ehvacr9.github.io/Enduro_site/horns.html) 依序比較 21 種音色與 YouTube 原片。試聽頁、車庫與騎乘共用同一份頻率和諧波資料。
+在車庫按「聽喇叭」，或在「規格與曲線」按「試聽喇叭」聽一次短鳴。用左右方向鍵換車，也可開啟[喇叭試聽頁](https://ehvacr9.github.io/Enduro_site/horns.html) 依序比較 23 種音色與 YouTube 原片。試聽頁、車庫與騎乘共用同一份頻率和諧波資料。
 
 在第一人稱視角看左握把內側的黃色按鈕。輕按 Q 或點一下畫面上的喇叭圖示，左手拇指會伸出、按下按鈕再收回。長按時拇指會停在按鈕上，放開即停止鳴笛。按 B 靜音後仍可看到這個動作。
 
@@ -249,7 +249,10 @@
 | Suzuki DR-Z400S | 預設 315 Hz | 參照 [DR650SE 更換前試鳴](https://www.youtube.com/watch?v=adoUAqleqAo&t=7s)，另可選 DR-Z400SM 的 440 Hz 換裝音 |
 | Yamaha XG250 Tricker | 397 Hz | [噴射版實車電裝示範](https://www.youtube.com/watch?v=_O12HbQ5Hro&t=28s)，未核實年式 |
 | Yamaha DT125 | 431 Hz | [電裝整理後操作左把手](https://www.youtube.com/watch?v=UNzGSEIKIR8&t=27s)，未核實供電規格 |
-| KTM 300 EXC、GASGAS EC 300、TE 300、450 Rally、300 SE Factory | 預設 465 Hz | [2018 EXC B](https://www.youtube.com/watch?v=l4lFy5YI9hU&t=198s) 舊款參照，可選 [2018 EXC A · 425 Hz](https://www.youtube.com/watch?v=g2zRfKkaG6Y&t=164s) 或 S70 |
+| Husqvarna TE 300 | 預設 418 Hz | [同料號 FE 501s 換裝前的試鳴](https://www.youtube.com/watch?v=AegjN-g4FOQ&t=149s) |
+| KTM 450 Rally | 預設 420 Hz | [500 EXC-F 六次短鳴](https://www.youtube.com/watch?v=C8f0AZ80eDI&t=279s)，不同料號代用 |
+| Sherco 300 SE Factory | 預設 465 Hz | 暫用 2018 EXC B，可選 500 EXC-F 的 420 Hz，尚未核實 10301 的音高 |
+| KTM 300 EXC、GASGAS EC 300 | 預設 465 Hz | [2018 EXC B](https://www.youtube.com/watch?v=l4lFy5YI9hU&t=198s) 舊款參照，可選 [2018 EXC A · 425 Hz](https://www.youtube.com/watch?v=g2zRfKkaG6Y&t=164s) 或 S70 |
 | Honda XR400R | 預設 441 Hz | 參照 CRF300L Rally，另可選 [XR400 Tusk 燈組展示車的 435 Hz](https://www.youtube.com/watch?v=KpkeKxPTeeg&t=38s) |
 | Hartford VR150H | 預設 430 Hz | [尼泊爾路試的短鳴](https://www.youtube.com/watch?v=rtTlvTqgJqE&t=586s)，未拍清按鍵，未核實台規喇叭 |
 | Yamaha YZ250F、YZ125 | 預設 406 Hz | [TT250 試鳴參照](https://www.youtube.com/watch?v=yQsJzRa8Q6s&t=10s)。兩車配線圖未列道路喇叭。YZ125 另可選 450 Hz 車主改裝音 |
@@ -257,9 +260,9 @@
 **換喇叭**　選車後開啟「規格與曲線」，在「遊戲喇叭」切換音色，按「試聽喇叭」即可比較。每台車各自記錄，車庫和林道共用。重新整理後恢復表內預設值。
 
 - **XR400R、VR150H、YZ250F、YZ125** 可選 [HELLA S70（460 Hz）](https://www.hella.com/horns/assets/documents/2245_Product-Information-Sheets_Horns_CSA_HELLA_EN_S70.pdf#page=1)、Daytona 96227（457 Hz）、PIAA MHO-1（419 Hz）及 MHO-2（519 Hz）。後三者依[加裝示範的錄音](horns.md)合成。沒有確認這四款車出廠時使用這些零件。
-- **300 EXC、EC 300、TE 300、450 Rally、300 SE Factory** 共用相同選單，切換音色只影響當前車款。未確認 2024 EXC 或 2025 EC 的原廠音高。
+- **TE 300、450 Rally、300 SE Factory** 可在「規格與曲線」查看「喇叭零件圖」。選擇其他音色時，原片連結會跟著變更，零件圖仍對應所選車款。三車也都能選用 2018 EXC A、B 和 S70。選擇只影響目前車款。
 
-按鍵操作參考 [Honda CRF300L 車主手冊](https://cdn.powersports.honda.com/documentum/MWOM/ml.remawmom.2022_crf300l_la_owner_s_manual.pdf#page=46)。[試聽室](https://ehvacr9.github.io/Enduro_site/horns.html) 提供 21 種合成音。片段只用來估計音高與諧波，無法代表所有年式或原廠聲壓。遊戲不下載或播放影片音軌。
+按鍵操作參考 [Honda CRF300L 車主手冊](https://cdn.powersports.honda.com/documentum/MWOM/ml.remawmom.2022_crf300l_la_owner_s_manual.pdf#page=46)。[試聽室](https://ehvacr9.github.io/Enduro_site/horns.html) 提供 23 種合成音。片段只用來估計音高與諧波，無法代表所有年式或原廠聲壓。遊戲不下載或播放影片音軌。
 
 ## 林道植被與實騎對照
 

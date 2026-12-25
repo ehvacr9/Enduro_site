@@ -55,7 +55,7 @@
 
 脈衝率以每分鐘轉數除以 60 或 120 求得，並非主音高。TE 的怠速參照[同代 TBI 手冊](https://www.scribd.com/document/814659540/Husqvarna-TE300i-2024-TBI)取估值。KTM 與 Sherco 取各自手冊的中值。影片索引包含 [TE 試騎](https://www.youtube.com/watch?v=kjtA8Gfo7gQ)、[KTM 展示](https://www.youtube.com/watch?v=NJ6kTrETftI)和 [Sherco 試騎](https://www.youtube.com/watch?v=85sJ_HMu4ZE)。本次未取得可獨立量測的三車原廠錄音，帶轉時間、強弱拍、共鳴、收油及關機回彈皆為模擬值。
 
-斷電後立即停止新的燃燒脈衝，保留機件停轉尾音。洗車間停妥後保持靜音，離開時接續按鈕、馬達與接火。左把方向燈選邊及回中有定位聲，Rally 省略無法證實的繼電器聲，TE 和 Sherco 保留微弱遊戲節拍。喇叭的料號與參照音見[喇叭考證](horns.md)。
+斷電後立即停止新的燃燒脈衝，保留機件停轉尾音。洗車間停妥後保持靜音，離開時接續按鈕、馬達與接火。左把方向燈選邊及回中有定位聲，Rally 省略無法證實的繼電器聲，TE 和 Sherco 保留微弱遊戲節拍。TE 300 採用同料號 FE 501s 的 418 Hz，Rally 和 Sherco 分別借用 500 EXC-F 的 420 Hz 與 2018 EXC 的 465 Hz。零件圖、影片時間點和諧波量測見[喇叭考證](horns.md)。
 
 ## 模擬範圍
 

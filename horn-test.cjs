@@ -12,7 +12,7 @@ const {pathToFileURL}=require('node:url');
    window.horns=[];
    const start=OscillatorNode.prototype.start;
    OscillatorNode.prototype.start=function(...args){
-    if(this.context instanceof AudioContext&&this.type==='custom'&&[441,360,413,436,427,412,400,315,440,397,431,435,430,406,450,425,465,457,419,519,460].includes(this.frequency.value)){
+    if(this.context instanceof AudioContext&&this.type==='custom'&&[441,360,413,436,427,412,400,315,440,397,431,435,430,406,450,425,465,418,420,457,419,519,460].includes(this.frequency.value)){
      const h={ended:false,hz:this.frequency.value};
      horns.push(h);
      this.addEventListener('ended',()=>h.ended=true)
@@ -79,6 +79,9 @@ const {pathToFileURL}=require('node:url');
   assert.deepEqual(await page.evaluate(()=>measureHorn('DT125')),[43,8,3,3,3,39,100,77,30,9,6,0]);
   assert.deepEqual(await page.evaluate(()=>measureHorn('XR')),[100,27,7,4,3,18,25,25,3,2,3]);
   assert.deepEqual(await page.evaluate(()=>measureHorn('VR')),[100,6,21,0,4,52,32,14,16,33,0,0]);
+  assert.deepEqual(await page.evaluate(()=>measureHorn('TE300')),[13,2,1,1,1,4,47,100,18,6,2,1]);
+  assert.deepEqual(await page.evaluate(()=>measureHorn('RALLY')),[100,4,5,1,3,17,21,5,1,8,1,1]);
+  assert.deepEqual(await page.evaluate(()=>measureHorn('SE300')),[2,2,3,0,3,60,100,2,0,0,0,0]);
   for(const rate of [44100,48000]){
    const fleet=await page.evaluate(rate=>auditHorns(rate),rate);
    assert.equal(fleet.length,19);
@@ -96,7 +99,7 @@ const {pathToFileURL}=require('node:url');
    console.log('YZ horn RMS at',rate,'Hz',yz.rms)
   }
   await page.click('#dynoButton');
-  const expected=[441,406,465,315,412,360,413,397,441,436,430,406,400,431,427,465,465,465,465];
+  const expected=[441,406,465,315,412,360,413,397,441,436,430,406,400,431,427,465,418,420,465];
   for(const hz of expected){
    assert.ok((await page.textContent('.hornDemo')).includes(hz+' Hz'));
    await page.click('#hornDemo');
@@ -117,7 +120,30 @@ const {pathToFileURL}=require('node:url');
   // 兩車共用原廠總成，但比較過的舊款錄音只套用到當下選取的車。
   await page.click('#dynoButton');
   assert.equal(await page.locator('#hornChoice').count(),0);
-  for(let i=expected.length;i>15;i--)await page.click('#reportPrev'); // EC 300
+  // The parts link stays with the motorcycle when the sound reference changes.
+  await page.setViewportSize({width:360,height:760});
+  for(const [source,diagram,other,hz] of [
+   ['l4lFy5YI9hU','300_SE_FACTORY_2025','C8f0AZ80eDI',420],
+   ['C8f0AZ80eDI','F9399Y8_EN','l4lFy5YI9hU',465],
+   ['AegjN-g4FOQ','te-300-eu','l4lFy5YI9hU',465]
+  ]){
+   await page.click('#reportPrev');
+   const parts=await page.getAttribute('#hornParts','href');
+   assert.ok(parts.includes(diagram));
+   assert.equal(await page.locator('#hornChoice option').count(),4);
+   assert.ok((await page.getAttribute('#hornSource','href')).includes(source));
+   assert.ok(await page.evaluate(()=>['.hornDemo','.hornChoice','#hornParts'].every(s=>{
+    const e=document.querySelector(s);return e.getBoundingClientRect().right<=innerWidth+1&&e.scrollWidth<=e.clientWidth+1
+   })));
+   await page.selectOption('#hornChoice','1');
+   assert.equal(await page.getAttribute('#hornParts','href'),parts);
+   assert.ok((await page.getAttribute('#hornSource','href')).includes(other));
+   assert.ok((await page.textContent('#hornSummary')).includes(hz+' Hz'));
+   await page.selectOption('#hornChoice','0');
+   assert.ok((await page.getAttribute('#hornSource','href')).includes(source));
+  }
+  await page.setViewportSize({width:1280,height:720});
+  await page.click('#reportPrev'); // EC 300
   assert.equal(await page.inputValue('#hornChoice'),'0');
   assert.match(await page.getAttribute('#hornSource','href'),/l4lFy5YI9hU/);
   assert.deepEqual(await page.evaluate(()=>measureHorn('EC300')),[2,2,3,0,3,60,100,2,0,0,0,0]);

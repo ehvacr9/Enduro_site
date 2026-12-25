@@ -243,10 +243,10 @@
 | Yamaha DT125 | 1350 | 22.5 | [431](https://www.youtube.com/watch?v=UNzGSEIKIR8&t=27s) 電裝整理後 | 傳統滑鍵 |
 | Honda XR650L | 1300 | 10.8 | [427](https://www.youtube.com/shorts/43g3Lo3dkEw) 賽道試鳴，原件未明 | 傳統撥鍵 |
 | GASGAS EC 300 | 1450 | 24.2 | [465](https://www.youtube.com/watch?v=l4lFy5YI9hU&t=198s) 2018 EXC 代用 | 道路套件 |
-| Husqvarna TE 300 | 1450 | 24.2 | [465](https://www.youtube.com/watch?v=l4lFy5YI9hU&t=198s) 2018 EXC 代用 | 道路套件 |
-| KTM 450 Rally | 2250 | 18.8 | [465](https://www.youtube.com/watch?v=l4lFy5YI9hU&t=198s) 2018 EXC 代用 | 道路套件 |
+| Husqvarna TE 300 | 1450 | 24.2 | [418](https://www.youtube.com/watch?v=AegjN-g4FOQ&t=149s) FE 501s 同料號 | 道路套件 |
+| KTM 450 Rally | 2250 | 18.8 | [420](https://www.youtube.com/watch?v=C8f0AZ80eDI&t=279s) 500 EXC-F 不同料號代用 | 道路套件 |
 | Sherco 300 SE Factory | 2000 | 33.3 | [465](https://www.youtube.com/watch?v=l4lFy5YI9hU&t=198s) 2018 EXC 代用 | 道路套件 |
 
-- **喇叭**　[BMW 8:51](https://www.youtube.com/watch?v=kSZduhEXYBo&t=531s) 有原車字幕，可分開前後兩組試鳴。[Rally 0:02](https://www.youtube.com/watch?v=Qw37ef_Q-Mg&t=2s) 可辨識穩定單音。本輪沒有足夠證據替換原有基頻。兩款 YZ 競技車沒有出廠喇叭資料，保留音量較低的 TT250 模擬選項。XR400R、DR-Z400S、EC 300 的預設音也來自其他車款。完整的零件及影片交叉比對見[喇叭紀錄](horns.md)。
+- **喇叭**　[BMW 8:51](https://www.youtube.com/watch?v=kSZduhEXYBo&t=531s) 有原車字幕，可分開前後兩組試鳴。[Rally 0:02](https://www.youtube.com/watch?v=Qw37ef_Q-Mg&t=2s) 可辨識穩定單音。TE 300 取 FE 501s 換裝前的三段試鳴。Rally 採用 500 EXC-F 六聲短鳴的諧波比例。Sherco 尚無清楚的原廠件試鳴。兩款 YZ 競技車沒有出廠喇叭資料，保留音量較低的 TT250 模擬選項。XR400R、DR-Z400S、EC 300 的預設音也來自其他車款。完整的零件及影片交叉比對見[喇叭紀錄](horns.md)。
 - **方向燈**　[GS 左把手 8:24](https://www.youtube.com/watch?v=IyDBPhi7x1o&t=504s) 可對照左右撥動與回中，旁白干擾下無法確認固定繼電器節拍。[Honda 控制示範 0:37](https://www.youtube.com/watch?v=FSLlTiYjOVc&t=37s) 也有解說。GS 僅選邊和手動取消有聲。其他 12 款配備方向燈的車保留較輕的閃爍提示，無法據此認定原廠每次閃爍都會發聲。三款競技設定沒有方向燈，也不播開關聲。
 - **回歸測試**　[引擎及方向燈](../check.mjs) 在 44.1 和 48 kHz 檢查點火節奏、波形、加速音量、峰值、撥鍵和提示音，另對照 72 次升檔。用[喇叭測試](../horn-test.cjs) 在瀏覽器逐車合成並比對每次諧波與相對音量，確認程式重現設定。合成測試只能驗證實作，原件可信度仍須查看上表。

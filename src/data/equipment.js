@@ -82,14 +82,17 @@ const equipment={
  },
  'TE300':{
   type:'led',light:'TE 300 LED 頭燈，搭配歐規道路方向燈。',
+  hornRef:'https://parts.mpemotorcycles.com/partFinder/fiche/husqvarna/2025/te-300-eu/wiring-harness',
   horn:'TE 300 EU 電系圖列 79711060033 喇叭總成。',ref:'https://www.husqvarna-motorcycles.com/en-za/models/enduro/2-stroke/te-300-2025.html'
  },
  'RALLY':{
   type:'led',light:'固定式拉力頭罩、LED 燈組與手冊所示的方向燈。',
+  hornRef:'https://www.ktmshop.se/bike-manuals/F9399Y8_EN.pdf#page=24',
   horn:'Rally Replica 電系圖列 50311060100 L.E.B. 直流喇叭。',ref:'https://press.ktm.com/news-the-2025-ktm-450-rally-replica-brings-major-updates-to-the-dunes?id=198290&l=international&menueid=3050'
  },
  'SE300':{
   type:'led',light:'Factory 手冊列 LED 頭尾燈與 R10W 方向燈。',
+  hornRef:'https://schwabe-motorsport.com/files/Spare-parts_END_250-300_SE_FACTORY_2025.pdf#page=17',
   horn:'SE Factory 電系圖列 10301 喇叭。',ref:'https://www.sherco.com/wp-content/uploads/OWNER_MANUAL_250-300_SE-2025.pdf#page=86'
  }
 };
