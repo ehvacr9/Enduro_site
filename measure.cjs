@@ -24,6 +24,7 @@ await page.click('#routeSelect');await page.click('[data-route="0"]');await page
 await page.evaluate(()=>{window.clickAt=performance.now();document.querySelector('#start').click()});
 await page.waitForSelector('#hud',{timeout:120000});
 console.log('ride',await page.evaluate(()=>hudAt-clickAt));
+await page.keyboard.press('e');await page.waitForFunction(()=>Number(document.getElementById('rpm').textContent)>0);
 await page.keyboard.down('Space');await page.keyboard.press('ShiftLeft');await page.keyboard.up('Space');await page.keyboard.down('ArrowUp');
 await page.waitForFunction(()=>framesMs.length>=121,null,{timeout:150000});
 console.log(await page.evaluate(()=>({first:framesMs[1]-framesMs[0],width:document.querySelector('#scene').width,ms:framesMs.slice(21,121).map((t,i)=>Math.round(t-framesMs[i+20])).sort((a,b)=>a-b).filter((v,i)=>[49,94,99].includes(i)),fps:100000/(framesMs[120]-framesMs[20])})));

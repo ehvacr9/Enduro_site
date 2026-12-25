@@ -111,7 +111,6 @@ function inspectPassage(){
    const {events,spinMs,leadMs}=await page.evaluate(i=>testPassage(i),i);
    const kick=[8,11,13].includes(i);
    const expected=['down','switch','park','up'];
-   if(i!==8&&i!==11)expected.push('switch');
    expected.push(kick?'kick':'starter','fire');
    assert.deepEqual(events.map(([kind])=>kind),expected,'bike '+i);
    if(!kick)assert.equal(events.at(-2)[2]+leadMs,spinMs,'starter ends at first ignition on bike '+i);
@@ -120,7 +119,7 @@ function inspectPassage(){
   assert.ok(profiles.size>=12);
   for(const cancel of [1,51,91,97,98,101,114,140]){
    const {events}=await page.evaluate(at=>testPassage(0,at),cancel);
-   assert.deepEqual(events.map(([kind])=>kind),cancel<=97?['down','up']:['down','switch','park','up','switch','starter','fire'])
+   assert.deepEqual(events.map(([kind])=>kind),cancel<=97?['down','up']:['down','switch','park','up','starter','fire'])
   }
   const views=[];
   for(const [id,rain] of [[0,0],[1,.2],[1,1],[2,0],[3,0],[3,.65],[0,0]]){

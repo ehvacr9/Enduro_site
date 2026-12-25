@@ -4,7 +4,8 @@ import {runInNewContext} from 'node:vm';
 
 const read = name => readFileSync('src/'+name+'.js','utf8');
 const {bikes,groups,calibrations,suspensionSpecs,suspensionTuning,advanceSuspension,dampingForce,springDeflection,voices,topo,powerLines,towerXY,hornProfile,hornProfiles,hornOptions,buildDemo,motorConfig,PressureMotor,exhaustPulse,oilHistory,equipment,beamFor,ledBeam,bulbBeam} = runInNewContext(
-  ['math','data/bikes','data/equipment','data/suspension','data/damping','suspension','powertrain','data/voices','exhaust','data/terrain','data/horns'].map(read).join('\n') + '\n'+read('audio').split('function startListening(')[0] +
+  // 各取樣點大量呼叫 Math，在隔離的 VM 中保留區域參照，避免反覆查詢跨環境全域物件。
+  'const Math=globalThis.Math;\n'+['math','data/bikes','data/equipment','data/suspension','data/damping','suspension','powertrain','data/voices','exhaust','data/terrain','data/horns'].map(read).join('\n') + '\n'+read('audio').split('function startListening(')[0] +
   '\n;({bikes,groups,calibrations,suspensionSpecs,suspensionTuning,advanceSuspension,dampingForce,springDeflection,voices,topo,powerLines,towerXY,hornProfile,hornProfiles,hornOptions,buildDemo,motorConfig,PressureMotor,exhaustPulse,oilHistory,equipment,beamFor,ledBeam,bulbBeam})'
 );
 // 跨車款驗證所有升檔，並讓遊戲內的聲音處理器實際合成每次換檔。
@@ -18,6 +19,39 @@ assert.equal(oilHistory(stored,1,0,true,.08),stored);
 let accumulated=0;
 for(let i=0;i<8*80;i++)accumulated=oilHistory(accumulated,1,0,false,1/80);
 assert.ok(Math.abs(stored-accumulated)<1e-10);
+// 從兩次相同種子的完整輸出分離操作聲。檢查音量與時刻，包含接火後的回位聲。
+function checkControl(b,rate){
+ const spec=voices[b.code].ignition,c=spec.control,electric=!!spec.crank;
+ const frame={s:motorConfig(b),rpm:b.idle,throttle:0,load:0,coast:0,reset:true,previewStart:true};
+ for(const coldStart of [false,true]){
+  const spin=coldStart?spec.coldMs:spec.spinMs;
+  const n=Math.ceil(rate*(spin+280)/1000),base=new Float32Array(n),output=new Float32Array(n);
+  for(const left of [base,output]){
+   const m=new PressureMotor(rate);
+   if(left===base)m.startControl=()=>0;
+   m.setup({...frame,coldStart});m.render(left,new Float32Array(n))
+  }
+  const peak=(ms,width)=>{
+   let max=0;
+   for(let i=Math.floor(rate*ms/1000);i<rate*(ms+width)/1000;i++)max=Math.max(max,Math.abs(output[i]-base[i]));
+   return max
+  };
+  const label=b.code+' '+(coldStart?'cold':'warm')+' '+rate;
+  assert.ok(peak(0,10)>.04,label+' first contact');
+  if(electric){
+   assert.ok(!c.returnMs&&peak(spec.crank.leadMs*.77,5)>.035,label+' relay');
+   assert.ok(peak(spin+c.upMs,8)>.034,label+' button release');
+   assert.equal(peak(65,spin-65),0,label+' no pedal')
+  }else{
+   assert.ok(!c.upMs&&peak(spin*c.free,10)>.07,label+' pedal');
+   assert.ok(peak(spin*.89,12)>.08,label+' lower stop');
+   assert.ok(peak(spin+c.returnMs*.23,5)>.021,label+' freewheel');
+   assert.ok(peak(spin+c.returnMs,10)>.055,label+' return')
+  }
+  // 最長的踏桿回位和房間早期反射結束後應完全相同。
+  assert.equal(peak(spin+240,30),0,label+' no repeated switch')
+ }
+}
 // 用 128 點音訊區塊比對實際首拍與穩態，避免只測參數表。
 function checkStarts(b,rate){
  const spec=voices[b.code].ignition;
@@ -107,7 +141,10 @@ function checkVRStart(b,rate){
   // 直接量輸出的強弱，冷車應在相同間距上多一次起伏。
   for(let t=55;t<spin;t+=94){
    const a=Math.round(t/5),peak=Math.max(...energy.slice(a-2,a+3));
-   assert.ok(peak>4*energy[a+8]&&peak>4*energy[a-8],'VR motor peak '+mode+' '+t)
+   // 首峰前 40 ms 正是繼電器吸合。先分辨吸合，再比較馬達開始帶轉後的谷值。
+   const before=t===55?a-6:a-8;
+   if(t===55)assert.ok(energy[a-8]>4*energy[before],'VR relay precedes motor '+mode);
+   assert.ok(peak>4*energy[a+8]&&peak>4*energy[before],'VR motor peak '+mode+' '+t)
   }
   const interval=hits[1]-hits[0];
   if(gas)assert.ok(interval<50,'VR throttle overrides pickup');
@@ -191,7 +228,7 @@ for(const b of bikes){
  const horn=hornProfile(b.code),hz=(b.idle/(two||b.code==='GS'?60:120)).toFixed(1);
  assert.ok(validation.includes('| '+name+' | '+b.idle+' | '+hz+' | ['+horn.hz+'](https://www.youtube.com/'+horn.link+')'),b.code+' sound table');
  for(const rate of [44100,48000]){
-  checkStarts(b,rate);
+  checkStarts(b,rate);checkControl(b,rate);
   if(b.code==='VR'){checkVRStart(b,rate);checkVRStop(b,rate)}
   const m=new PressureMotor(rate),l=new Float32Array(rate/2),r=new Float32Array(l.length);
   m.setup({s:motorConfig(b),rpm:b.idle,throttle:0,load:0,coast:0,helmet:false,reset:true});

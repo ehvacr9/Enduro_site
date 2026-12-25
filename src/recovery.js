@@ -107,6 +107,7 @@ function fallPose(p,roll){
 }
 const recoverySeconds=7;
 function rescue(automatic=false){
+ if(p.ignitionPending||p.cranking){tell(p.cranking?'引擎發動中':'先按 E 發動引擎',1.2);return}
  if(p.recovery||(!automatic&&(p.fall||p.backTime)))return;
  const from=p,route=from.pilot?.course||plan;
  let node;

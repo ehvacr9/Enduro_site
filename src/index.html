@@ -99,19 +99,6 @@
  </div>
 </div>
 <div id="hud" hidden>
-<svg id="goggleRim" aria-hidden="true" viewBox="0 0 1600 900" preserveAspectRatio="none">
- <defs>
-  <linearGradient id="peakShade" x2="0" y2="1">
-   <stop stop-color="#080d12" stop-opacity=".87"/><stop offset="1" stop-color="#222b32" stop-opacity=".42"/>
-  </linearGradient>
-  <path id="rimCorner" d="M0 0H350L155 13Q55 26 28 110L0 282ZM0 613L28 785Q41 862 212 900H0Z"/>
- </defs>
- <g fill="#0c1319" opacity=".72" stroke="#72828a" stroke-width="3">
-  <use href="#rimCorner"/><use href="#rimCorner" transform="translate(1600) scale(-1 1)"/>
- </g>
- <path fill="url(#peakShade)" d="M220 0H1380L1250 27L1010 17L800 27L590 17L350 27Z"/>
- <path fill="#0b1219" opacity=".72" stroke="#67737c" stroke-width="3" d="M649 904L742 887Q800 840 858 887L951 904"/>
-</svg>
 <div id="riderTalk" hidden role="status"><b id="riderName"></b><span id="riderWords"></span></div>
 <div id="coach" hidden><b id="lessonTitle"></b><span id="lessonText" aria-live="polite"></span></div>
 <div id="dash" class="glass"><div class="row"><span id="km">0</span><span id="speedUnit" class="cap">km/h<svg id="signalLamp" aria-label="方向燈" viewBox="0 0 24 16"><path d="M1 5h12V1l10 7-10 7v-4H1z"/></svg></span><span id="gear">N</span></div><div class="bar"><i id="rpmbar"></i></div><div class="row cap"><span id="rpm"></span><span>RPM</span></div><div id="loadMeter" title="油門、轉向與煞車共用輪胎抓地力"><span id="loadLabel">輪胎負荷</span><div><i id="loadInk"></i></div></div><div id="axles" title="前後輪垂直負荷占比"><span id="frontWeight"></span><div><i id="rearInk"></i></div><span id="rearWeight"></span></div><div id="soilLab" hidden></div><div id="weatherKeys"><div id="weatherReadout"></div><button id="beam" title="車燈 (L)" aria-label="車燈"><i data-icon="beam"></i></button></div></div>

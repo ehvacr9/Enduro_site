@@ -243,8 +243,6 @@ body:is([data-sky=rain],[data-sky=night]) #tools button{background-color:#142429
 #hud:has(#walkLab:not([hidden])) #guide{visibility:hidden}
 @media(max-width:740px),(max-height:540px){#pov{padding:7px 10px;bottom:calc(3vh + 42px);gap:6px;font-size:12px}#walkLab{padding:8px 11px;font-size:12px}}
 @media(max-width:540px){#walkLab{bottom:22vh}#pov{bottom:calc(3vh + 44px)}}
-#goggleRim{display:none;stroke:none;position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
-#hud.helmet #goggleRim{display:block}
 #hud.helmet #guide{display:none}
 #hud.helmet.still #guide{display:block;bottom:calc(3vh + 54px);padding:8px 12px;font-size:12px}
 @media(max-width:740px){#hud.helmet.still #guide{display:none}}
@@ -739,7 +737,7 @@ body:is([data-sky=rain],[data-sky=night]) #tools button{background-color:#142429
 /* Avoid compositing a fresh backdrop blur on every riding frame. */
 #hud .glass{background:#101c1dee;backdrop-filter:none}
 /* Keep the static visor separate from the changing instruments. */
-#hud :is(#goggleRim,#dash,#timebox,#mapbox,#course){will-change:transform}
+#hud :is(#dash,#timebox,#mapbox,#course){will-change:transform}
 /* 騎乘暫停和完整按鍵圖 */
 #actions #rideKeys{flex:none;font-size:12px;font-weight:750;gap:4px;white-space:nowrap}
 #actions #home{padding:0 7px}

@@ -2,6 +2,7 @@
 function togglePilot(){
  if(plan.lesson)return;
  if(mode!=='ride'||p.fall||p.backTime||p.recovery)return;
+ if(p.stalled||p.cranking){tell(p.cranking?'接火後即可啟用自動駕駛':p.neutral?'先按 E 發動引擎':'拉住空白鍵，按 E 重新發動',1.5);return}
  if(p.pilot){
   p.pilot=null;p.standing=p.stand>.5;clearKeys();tell('已接手　本輪不列入排名',1.8);return
  }
@@ -9,7 +10,7 @@ function togglePilot(){
  const guide=trailTraffic.driver();
  if(!guide){tell('請回到路線旁再啟用自駕，可按 R 救援',2);return}
  clearKeys();record.assisted=true;record.trace=null;standings.cancel();p.pilot=guide;started=true;
- p.neutral=p.stalled=false;p.stallTime=p.spinLoss=p.spinSpeed=p.risk=p.slip=0;
+ p.neutral=false;p.stallTime=p.spinLoss=p.spinSpeed=p.risk=p.slip=0;
  p.rearSliding=false;
  tell('自動駕駛　'+guide.course.short+'　不計排名',2.1)
 }

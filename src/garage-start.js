@@ -1,33 +1,33 @@
 // 洗車間與騎乘發動的機械聲混音。資料範圍與影片對照見 docs/validation.md。
-// 按鍵速率、按鍵音量、啟動前間隔 ms、起動機構速率與音量。帶轉長度沿用引擎設定。
+// 熄火開關速率與音量、起動機構速率與音量。帶轉長度沿用引擎設定。
 const garageCues=(()=>{
  const mixByBike={
-  CRF:   [1.06,.78, 85,1.07,.87],
-  YZ:    [1.18,.74, 60,1.14,.88],
-  EXC:   [1.16,.70, 58,1.14,.79],
-  'DR-Z':[ .92,.86,110, .92,.96],
-  KLX:   [1.09,.72, 83,1.08,.83],
-  GS:    [ .88,.62, 95, .88,.77],
-  150:   [1.13,.83,125,1.17,.74],
-  XG:    [1.02,.74,105,1.09,.83],
-  XR:    [ .94,.79,180, .88,.91],
-  SEROW: [ .99,.78,118, .97,.89],
-  VR:    [ .96,.77, 97,1.04,.75],
-  YZ125: [1.22,.70,110,1.24,.72],
-  390:   [1.04,.76, 75,1.11,.88],
-  DT125: [1.03,.80,145,1.06,.76],
-  XR650L:[ .91,.87,130, .82,1.02],
-  TE300: [1.06,.71, 53,1.14,.72],
-  RALLY: [.94,.81, 64,1.01,.85],
-  SE300: [1.12,.76, 49,1.18,.74],
-  EC300: [1.13,.71, 56,1.14,.75]
+  CRF:   [1.06,.78,1.07,.87],
+  YZ:    [1.18,.74,1.14,.88],
+  EXC:   [1.16,.70,1.14,.79],
+  'DR-Z':[ .92,.86, .92,.96],
+  KLX:   [1.09,.72,1.08,.83],
+  GS:    [ .88,.62, .88,.77],
+  150:   [1.13,.83,1.17,.74],
+  XG:    [1.02,.74,1.09,.83],
+  XR:    [ .94,.79, .88,.91],
+  SEROW: [ .99,.78, .97,.89],
+  VR:    [ .96,.77,1.04,.75],
+  YZ125: [1.22,.70,1.24,.72],
+  390:   [1.04,.76,1.11,.88],
+  DT125: [1.03,.80,1.06,.76],
+  XR650L:[ .91,.87, .82,1.02],
+  TE300: [1.06,.71,1.14,.72],
+  RALLY: [.94,.81,1.01,.85],
+  SE300: [1.12,.76,1.18,.74],
+  EC300: [1.13,.71,1.14,.75]
  };
  const clips={},live=new Set();
  const decoding=new Set();
  function prepare(ride=false){
   if(!audio||muted)return;
   for(const [name,data] of Object.entries(garageClips)){
-   if(ride&&name!=='switch'&&name!==(voiceFor(b).ignition.crank?'starter':'kick'))continue;
+   if(ride&&name!==(voiceFor(b).ignition.crank?'starter':'kick'))continue;
    if(clips[name]||decoding.has(name))continue;
    decoding.add(name);
    const bytes=Uint8Array.from(atob(data),c=>c.charCodeAt(0));
@@ -65,14 +65,14 @@ const garageCues=(()=>{
   src.start(t);src.stop(t+length);
   return true
  }
- function button(off,volume=1){
-  if(!off&&(b.code==='XR'||b.code==='YZ125'))return false;
+ // 發動的按鈕與踏桿由 PressureMotor 逐拍合成，通用開關聲只留給熄火。
+ function stopSwitch(){
   const [speed,level]=mixByBike[b.code];
-  return play('switch',speed*(off?.94:1.06),level*(off?.5:.78)*volume,.16)
+  return play('switch',speed*.94,level*.5,.16)
  }
  function drive(cold=false){
   const spec=voiceFor(b).ignition,{releaseMs,crank}=spec;
-  const [,,,speed,level]=mixByBike[b.code];
+  const [,,speed,level]=mixByBike[b.code];
   // 電發齒輪在接火時收掉，腳發讓踏桿回彈的尾音延續到第一拍。
   if(crank){
    const delay=crank.leadMs*.001;
@@ -80,12 +80,12 @@ const garageCues=(()=>{
    return play('starter',speed,level*.7,span,releaseMs*.001,delay,crank,cold)
   }
   const stroke=PressureMotor.spinSeconds(spec,cold);
-  return play('kick',speed*spec.spinMs*.001/stroke,level,stroke+.15)
+  return play('kick',speed*spec.spinMs*.001/stroke,level*.54,stroke+.15)
  }
  function shutter(open){
   // 門片抵達終點時保留短暫的煞停或落地餘響。
   return play(open?'shutter-up':'shutter-down',1,open?.32:.275,open?1.59:1.70)
  }
  function stop(){for(const src of live)src.stop();live.clear()}
- return {prepare,button,drive,shutter,stop,get lead(){return mixByBike[b.code][2]*.001}}
+ return {prepare,stopSwitch,drive,shutter,stop}
 })();

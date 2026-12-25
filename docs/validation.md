@@ -2,6 +2,26 @@
 
 [操作指南](guide.md) · [排氣量與潤滑規格](exhaust.md) · [齒比與換檔](fleet.md) · [喇叭原件及頻譜](horns.md) · [方向燈開關](signals.md)
 
+## 0.2.0 啟動按鈕與踩發踏桿
+
+這次把手指、靴底和機構的聲音移到引擎合成器，讓騎乘、車庫試聽與洗車離場共用一條時間軸。遊戲從電路已備妥、引擎停轉的狀態開始。按 E 代表一次成功啟動，電發車按下啟動鈕，腳發車完成一次踩踏。電門鑰匙、電噴泵預壓及故障時連續喀響都不混入每次操作。
+
+- **電發**　拇指壓入的短音先響，較低的吸合聲在馬達開始帶轉前出現。接火後再響一聲較輕的放開聲。按住 E 不會重複觸發。冷車帶轉較久時，放開聲也會延後。
+- **腳發**　靴底碰桿後有短暫空行程，再依序聽見咬合、踩到底卸力、回程齒響和止擋。踩踏時長跟隨冷熱狀態。回位由彈簧決定，各車固定。DT125 也不疊加電發按鈕聲。
+- **證據範圍**　原廠手冊及零件圖用於辨識機構。影片沿用下方逐車試聽紀錄，例如 [TE 300 Pro 冷車](https://www.youtube.com/watch?v=A0O_xj2irNo)、[XR400R 踩發](https://www.youtube.com/watch?v=BoiaCetJr9s&t=13s)、[YZ125 腳發](https://www.youtube.com/watch?v=9IH1dIyrjKE) 和 [DT125 腳發](https://www.youtube.com/watch?v=_Lt2Kik9m9o&t=8s)。現有錄音的馬達、排氣與環境聲重疊，無法逐車分離按鍵、繼電器或回位聲。下表的時間、聲部強度與音高皆為遊戲設計值。沒有將影片音軌放進遊戲。
+
+| 車款與機構依據 | 操作聲的設計取捨 |
+| --- | --- |
+| [TE 300](https://www.christensensmotorcycles.com.au/partFinder/fiche/husqvarna-hqva/2025/te-300-eu/handlebar-controls)、[300 EXC](https://www.bike-parts-ktm.com/ktm-motorcycle/300_Moto/2024/EXC/300-EXC/HANDLEBAR--CONTROLS/4900/2/0/4900)、[EC 300](https://www.mpemotorcycles.com/partFinder/fiche/gasgas/2025/ec-300-eu/handlebar-controls) | 三車都列 A46011074000 起停按鈕。共用按入及回彈音色，接火後 51 ms 放開。馬達帶轉與排氣保留各車節奏。 |
+| [KTM 450 Rally Replica](https://parts.mpemotorcycles.com/partFinder/fiche/ktm/2025/ktm-450-rally-replica/handlebar-controls)、[390 Adventure SW](https://media.autecomobility.com/recursos/pdf/manuales/KTM/56002905_MANUAL_GARANTIA_390_ADV_SW.pdf#page=18) | Rally 圖列 77711074000 起停開關和灰色按鈕，僅模擬一次操作。390 參照右把啟動鈕。兩車各用一組觸點與回彈，分別在接火後 67、64 ms 放開。 |
+| [Sherco 300 SE Factory](https://shop.mototrial.ru/wp-content/uploads/2025/02/owner_manual_250-300_se-2025.pdf#page=93)、[YZ250F](https://yamaha-motor.com/parts/diagram/14007690/321033120) | Sherco 區分鑰匙和啟動鈕，YZ 參考 2024 週年車把手開關。兩車採輕、短的按入音，分別在接火後 53、44 ms 放開。 |
+| [CRF300L](https://cdn.powersports.honda.com/documentum/MWOM/ml.remawmom.2022_crf300l_la_owner_s_manual.pdf#page=47)、[CRF150L](https://2rom-prd-data.hondamotopub.com/om/AHJ/CRF150L/2017/BPP_CRF150L%20WEB.pdf#page=30)、[XR650L](https://cdn.powersports.honda.com/documentum/MWOM/ml.remawmom.2022_xr650l_owner_s_manual.pdf#page=24) | 依同系手冊的啟動鈕操作。150L 選電發模式。300L 中等、150L 偏亮、650L 偏厚，分別在接火後 71、75、92 ms 放開。 |
+| [DR-Z400S](https://www.pieces-suzuki.ca/suzuki-moto/400-MOTO/DR-Z/2024/DR-Z400S-2024-M4/PARTIE-ELECTRIQUE/COMMODOS-DR-Z400S-/2928000000/2928103705/E/13075)、[KLX230](https://www.kawasaki.com/fr-fr/OwnerCenter/DownloadDiagramPdf/243989?modelcode=klx230blf&modelyear=2020#page=1)、[R 1250 GS](https://manuals.bmw-motorrad.com/manuals/BA-Extern/IN/BA-INTERNET-COM/PDF/R_0M01_RM_0620_R1250GS_01.pdf#page=28) | 參考右把總成及 GS 多功能開關。DR-Z 接觸較重、KLX 短促、GS 較柔和，分別在接火後 86、62、60 ms 放開。 |
+| [XG250](https://www2.yamaha-motor.co.jp/Manual/pdf/mc/20065XT5.pdf#page=16)、[Serow 250](https://www2.yamaha-motor.co.jp/Manual/pdf/mc/20063C54.pdf#page=16)、[VR150H](https://www.mobile01.com/topicdetail.php?f=655&t=700872) | 兩款 Yamaha 參考早期同系開關，沒有認定 2018 年共用料號。VR 依車主右把照片與既有帶轉節奏推估。分別在接火後 66、74、87 ms 放開。 |
+| [XR400R 車主手冊](https://www.pieces-honda.ca/thumbs/pdf_url/img/owner_manuals/XR400R4/2500_2500/0041.pdf#page=1) | 有減壓機構，取找到阻力後最後一次踩發。厚重的靴底聲和較長的機構行程，接火後 128 ms 回位。 |
+| [2024 YZ125 起動部件](https://www.partzilla.com/catalog/yamaha/motorcycle/2024/yz125-yz125rl/starter) | 踏桿、齒輪與扭簧。空行程短，金屬止擋清楚，接火後 84 ms 回位。 |
+| [DT125 3TT 系列零件圖](https://www.manuallib.com/download/pdf0/YAMAHA-DT125%283TT7%29-DT125%283TT8%29-DT175%283TS9%29-DT175%283TSA%29-MANUAL.PDF#page=21) | 依同系腳發機構，回程有兩次漸弱齒響，接火後 110 ms 到較輕的止擋。無法確認台灣各批次踏桿完全相同。 |
+
 ## 0.1.1 接火到怠速
 
 這次複查 14 款車。以車主標示的冷車、影片中連續停機再發、未說明溫度的啟動分開判讀。**沒有找到能同時驗證 2025 TE 300 標準版、原廠排氣、冷熱車各一次、從啟動到穩定怠速都未剪接的成對錄音**。其餘車款也沒有完整的同條件冷熱對照。遊戲的熱車速度差仍含推估，不能用來判斷實車車況。
@@ -36,7 +56,7 @@
 
 ## 0.1.0 全車系冷車與熱車發動
 
-車庫的「規格與曲線」可比較每款車的冷、熱發動。新手教學第一次按 E 採用冷車，途中熄火重新發動與洗車離場採用熱車。這是依情境選擇的聲音，沒有模擬缸溫、電瓶衰退或發動失敗。一般「聽聲浪」仍從補油開始。
+車庫的「規格與曲線」可比較每款車的冷、熱發動。自 0.2.0 起，所有路線第一次按 E 採用冷車，途中熄火重新發動與洗車離場採用熱車。這是依情境選擇的聲音，沒有模擬缸溫、電瓶衰退或發動失敗。一般「聽聲浪」仍從補油開始。
 
 ### 這次重新聽辨的五段影片
 
@@ -187,7 +207,7 @@
 
 這次另試聽了 BMW R 1250 GSA 和 XR400R 的冷車片段。前者可聽到起動後連續的引擎拍點，後者在解除減壓、找到壓縮位置後，能聽到機械輕響和一次有力的踩發。遊戲取最後一次成功起動的節奏。其餘影片依既有聽辨紀錄、公開標題與說明、車型資料交叉比對。無法從這些資料逐車量出按鈕音高或熄火音量。
 
-下表的間隔指洗車離場時，從開關聲到引擎起動程序開始的毫秒數。0.1.0 的電發馬達另有 12 至 32 毫秒的接合間隔。直接踩發的車款沒有起動按鍵聲。各車帶轉時長另列於[逐車調音紀錄](#逐車調音紀錄)。
+以下保留舊版設定供比較。0.2.0 已移除這組提前播放的開關聲，操作聲改由引擎取樣時鐘控制。下表的間隔指舊版洗車離場時，從開關聲到引擎起動程序開始的毫秒數。0.1.0 的電發馬達另有 12 至 32 毫秒的接合間隔。直接踩發的車款沒有起動按鍵聲。各車帶轉時長另列於[逐車調音紀錄](#逐車調音紀錄)。
 
 | 車款 | 離場起動 | 間隔（毫秒） | 補充依據與取捨 |
 | --- | --- | ---: | --- |

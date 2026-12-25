@@ -355,6 +355,8 @@ function installProbe(){
    await page.click('#start');await page.waitForSelector('#hud:visible,#retryLoad:visible');
    if(await page.isVisible('#retryLoad'))throw Error(await page.innerText('#status'));
    await page.waitForSelector('#countdown',{state:'hidden'});
+   await page.keyboard.press('e');
+   await page.waitForFunction(()=>Number(document.getElementById('rpm').textContent)>0);
    const info=await page.evaluate(()=>window.rideInfo());
    console.log(info);assert.equal(info[4],'ride');
    return info

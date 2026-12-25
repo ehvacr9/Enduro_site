@@ -179,7 +179,7 @@ const washBay=(()=>{
   const wait=motorOff?(voiceFor(b).ignition.spinMs+130)*.001:0;
   const rollAt=max(still?.21:1.93,crankAt+wait);
   exit={t:0,angle:az,zoom:focusZoom,elevation:studioElevation,
-   reduced:still,lift,crankAt,pressed:false,rollAt,duration:still?1.62:rollAt+1.5};
+   reduced:still,lift,crankAt,rollAt,duration:still?1.62:rollAt+1.5};
   refresh()
  }
  function reset(){
@@ -379,14 +379,9 @@ const washBay=(()=>{
     if(roll>0)moveBike(m,-4.48*roll)
    }
    room.setDoors(e.reduced?0:entranceAt(entry+e.t/entryTime),open,h);
-   if(motorOff){
-    if(!e.pressed&&e.t>=e.crankAt-garageCues.lead){
-     e.pressed=true;garageCues.button(false,.7)
-    }
-    if(e.t>=e.crankAt){
-     motorOff=false;syncGarageIdle('leave');
-     hudText('washStatus','引擎發動中…')
-    }
+   if(motorOff&&e.t>=e.crankAt){
+    motorOff=false;syncGarageIdle('leave');
+    hudText('washStatus','引擎發動中…')
    }
    if(roll>0)hudText('washStatus','正在返回車庫…');
    const shade=$('bayCurtain');shade.style.opacity=e.reduced?0:smooth(.77,1,roll);
@@ -407,7 +402,7 @@ const washBay=(()=>{
    az=-1.04*(1-side);azimuth=az-quarter;
    lift=.44*(1-side);studioElevation=.23+.015*(1-side);focusZoom=.69+.21*side;
    if(returnAt===.5&&entry>=.5){departBay();return true}
-   if(before<.5&&entry>=.5)garageCues.button(true);
+   if(before<.5&&entry>=.5)garageCues.stopSwitch();
    if(!motorOff&&entry>=.525){
     motorOff=true;syncGarageIdle('park');hudText('washStatus','已停妥，正在關閉入口…')
    }

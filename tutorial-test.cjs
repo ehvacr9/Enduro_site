@@ -113,6 +113,33 @@ const fs=require('node:fs'),{chromium}=require('playwright'),assert=require('nod
     return checks
    };
    // 從起點開始逐步送出油門、離合器、煞車、左右轉向，全程沿用實際碰撞與車輛物理。
+   window.skillCheck=()=>{
+    const enter=(cp,m)=>{
+     clearKeys();check=cp;
+     const q=along(m);resetState(q.s);
+     p.heading=q.heading;p.neutral=false;p.v=5;p.vx=sin(q.heading)*5;p.vz=-cos(q.heading)*5;started=true
+    };
+    record.practice={stand:false,lift:''};
+    enter(1,150);
+    const stand=lessonHint();
+    p.standing=true;
+    for(let i=0;i<150;i++)simulate(step);
+    const seat=lessonHint();
+    enter(9,1300);
+    const lift=lessonHint();
+    p.standing=true;keys.KeyS=true;
+    let peak=0,airHint='',down=false;
+    for(let i=0;i<420;i++){
+     keys.ArrowUp=i>39&&!down;
+     if(p.lift>9*degree){down=true;keys.KeyS=false;keys.KeyW=true}
+     simulate(step);peak=max(p.lift,peak);
+     if(p.activeLift)airHint=lessonHint();
+     if(p.fall||p.backTime||record.practice.lift)break
+    }
+    const results={prompt:stand,seat,peak,airHint,...record.practice,hint:lift};
+    record.practice={stand:false,lift:''};
+    return results
+   };
    window.practiceLap=()=>{
      check=0;resetState(plan.nodes[0].s,true);clearKeys();restartMotor();
      keys.Space=true;manualShift(true);
@@ -230,6 +257,11 @@ const fs=require('node:fs'),{chromium}=require('playwright'),assert=require('nod
   await k.down('ArrowUp');await k.up('Space');
   await page.waitForFunction(()=>document.querySelector('#km').textContent>0);
   await k.up('ArrowUp');await k.press('m');await page.waitForSelector('#atlas');await k.press('Escape');
+  const skills=await page.evaluate(()=>skillCheck());
+  console.log(skills);
+  assert.match(skills.prompt,/C.*站/);assert.ok(skills.stand);assert.match(skills.seat,/回座|坐下/);
+  assert.match(skills.hint,/孤輪.*S/);assert.match(skills.airHint,/W.*落地/);
+  assert.equal(skills.lift,'站孤');
   const contacts=await page.evaluate(()=>checkFence());
   assert.equal(contacts.length,6);
   for(const [delta,hit] of contacts)assert.ok(hit&&Math.abs(delta-.55)<.01,'outer loop contact '+delta);

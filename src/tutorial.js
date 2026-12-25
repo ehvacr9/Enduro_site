@@ -12,7 +12,7 @@ function openLesson(){
    <text x="16" y="162">停車場</text><text x="307" y="55">頂湖路</text><text x="260" y="146">76 巷</text>
    <text x="128" y="90" fill="#b2cdc4">沿著綠色箭頭騎</text></g>
   </svg>
-  <p>騎乘 ${b.name} 練習發動引擎、起步、升降檔與轉彎。這趟沒有車流，不計時、不排名，也不影響水晶球。</p>
+  <p>騎乘 ${b.name} 練習發動引擎、起步、升降檔、站立騎乘與孤輪。這趟沒有車流，不計時、不排名，也不影響水晶球。</p>
   <p>倒數後按 <kbd>E</kbd> 發動引擎。按住 <kbd>空白鍵</kbd> 拉離合器，按 <kbd>左 Shift</kbd> 入一檔。按住 <kbd>↑</kbd>，再放開空白鍵起步。卡住時按 <kbd>R</kbd> 回到路線。</p>
   <small>道路參考 <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">© OpenStreetMap 貢獻者</a></small></div>`,'開始騎乘',()=>{
    $('modal').hidden=true;begin()
@@ -23,11 +23,54 @@ const lessonTurns=[
  [4,1,'沿牆轉彎'],[13,1,'進頂湖路'],[17,1,'進 76 巷'],[19,-1,'沿 76 巷'],[20,1,'往南牆']
 ].map(([i,dir,name])=>({m:lessonRoute.stages[1].begin+tracks[33].pins[i]-tracks[33].from,dir,name}));
 lessonTurns.push({m:lessonRoute.stages[3].begin,dir:-1,name:'進停車場'});
+// 練習進度隨本趟保留。尚未落輪的嘗試只屬於當前車身，救援後重新判定。
+function lessonPractice(h){
+ const skills=record.practice;
+ if(!skills||check===plan.targets.length)return;
+ const riding=p.v>1.2&&!p.air&&!p.walk.hold&&!p.stalled&&!p.neutral&&!p.fall;
+ p.standTime=riding&&p.stand>.8?(p.standTime||0)+h:0;
+ if(!skills.stand&&p.standTime>=1){
+  skills.stand=true;tell('站立騎乘完成　再按 C 回座',1.5)
+ }
+ if(skills.lift)return;
+ if(p.activeLift&&p.lift>9*degree&&riding)p.practiceLift=p.liftKind;
+ if(p.practiceLift&&!p.activeLift){
+  if(!p.lift&&p.liftCool>0&&riding){
+   skills.lift=p.practiceLift;tell(skills.lift+'完成　前輪已落地',1.6)
+  }
+  p.practiceLift=''
+ }
+}
+function lessonSkillHint(){
+ const skills=record.practice;
+ if(!skills)return '';
+ const m=p.nav.metres;
+ if(check===1&&m>plan.targets[0].metres+34&&m<plan.targets[1].metres-18){
+  if(!skills.stand){
+   if(abs(p.leg)>.1)return '站立騎乘　放開 A、D 收回雙腿';
+   return p.standing?'站立騎乘　直線騎行，保持站姿 1 秒':'站立騎乘　按 C 站上腳踏，直行 1 秒'
+  }
+  if(p.standing)return '站立騎乘完成　再按 C 坐下，準備轉彎'
+ }
+ // 南牆回程經兩段道路，保留足夠的煞車距離再進停車場。
+ if((check===8||check===9)&&m>plan.targets[8].metres-27&&m<plan.targets[9].metres-10){
+  if(skills.lift)return '孤輪完成　穩住方向，沿箭頭回停車場';
+  if(p.activeLift)return '孤輪　放開 ↑ 和 S，按 W 前傾讓前輪落地';
+  if(p.v>8)return '孤輪選練　先收油、按 ↓ 減速到 28 km/h 以下';
+  if(p.gear>1)return '孤輪選練　按 ↓ 減速，拉住空白鍵按左 Ctrl 降到一檔';
+  if(abs(p.leg)>.1||abs(p.lean)>.17)return '孤輪選練　收腿、回正車身，保持直線';
+  if(p.clutch>.3||keys.Space)return '孤輪選練　放開空白鍵，保持一檔直行';
+  if(p.v<2)return '孤輪選練　先按 ↑ 讓車往前騎';
+  return p.standing?'站孤　按住 S 後傾，短按 ↑。前輪抬起就收油':'孤輪選練　按 C 站立，按住 S 後傾，再短按 ↑'
+ }
+ return ''
+}
 function lessonHint(){
  const last=check===plan.targets.length-1,nav=p.nav;
  const remaining=plan.len-nav.metres;
  if(p.recovery)return '等待救援完成，再繼續練習';
  if(p.ignitionPending)return '目前在 N 檔　按 E 發動引擎';
+ if(p.cranking)return voiceFor(b).ignition.crank?'啟動馬達帶轉中…':'踩發踏桿帶轉中…';
  if(p.stalled)return '熄火了　按住空白鍵，再按 E 發動';
  if(p.neutral)return keys.Space?'按左 Shift 入一檔':'按住空白鍵拉離合器，再按左 Shift 入一檔';
  if(nav.dist>6&&dinghuMargin(p.x,p.z).dist>0||abs(delta(p.heading-nav.heading))>2.12)return '偏離路線　按 R 返回，跟隨綠色箭頭';
@@ -44,6 +87,8 @@ function lessonHint(){
   return '跟著箭頭按 '+(right?'→':'←')+' '+label
  }
  if(p.signal&&model.tail.kit.kind)return '轉彎完成　再按 '+(p.signal>0?'X':'Z')+' 關閉方向燈';
+ const skill=lessonSkillHint();
+ if(skill)return skill;
  if(check===3&&p.gear<=3){
   if(p.gear===1)return plan.instructions[1];
   if(p.gear===2)return p.v<6&&!keys.Space?'穩住方向，按 ↑ 加速到 22 km/h 再升三檔':plan.instructions[3];
@@ -52,13 +97,15 @@ function lessonHint(){
  if(check===6&&p.gear>1)return down;
  if(p.v>10&&p.gear<b.count&&p.v>b.road[p.gear-1]*.46)return '試著升檔　收油，按住空白鍵再按左 Shift';
  if(check===1&&p.gear===1)return plan.instructions[1];
- if(check===2)return '靠右直行　按 Q 試鳴喇叭，按 C 練習站立與坐下';
+ if(check===2)return '靠右直行　按 Q 試鳴喇叭';
  if(check===8)return plan.instructions[check];
  if(check===5)return '沿頂湖路直行，放開 ↑ 試試引擎煞車';
  return check===0?plan.instructions[0]:'沿綠色箭頭前進　點按 ← 或 → 修正方向'
 }
 function lessonHUD(){
- hudText('lessonTitle','新手教學　已完成 '+check+' / '+plan.targets.length);
+ const skills=record.practice;
+ const done=(skills.stand?'　✓ 站立':'')+(skills.lift?'　✓ 孤輪':'');
+ hudText('lessonTitle','新手教學　已完成 '+check+' / '+plan.targets.length+done);
  hudText('lessonText',check===plan.targets.length?'教學已完成，可回到車庫':lessonHint())
 }
 function lessonStep(cp,dist){
@@ -77,6 +124,8 @@ function lessonStep(cp,dist){
 function finishLesson(){
  pauseRide();
  showBox('新手教學已完成','<div class="row">停車場外環<span>'+check+' / '+plan.targets.length+'　'+kmText(plan)+'</span></div>'+
+  '<div class="row">站立騎乘<span>'+(record.practice.stand?'已完成':'可再練習')+'</span></div>'+
+  '<div class="row">孤輪選練<span>'+(record.practice.lift||'可再練習')+'</span></div>'+
   '<p>已繞行頂湖路並返回停車場。現在可以回到車庫，挑選林道路線。</p>','回到車庫',garageMode);
  $('close').onclick=garageMode
 }

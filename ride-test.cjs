@@ -348,7 +348,7 @@ function observe(){
   assert.ok(await page.evaluate(()=>garageBeacons()));
   await page.click('#start');await page.waitForSelector('#hud');
   await page.waitForSelector('#countdown',{state:'hidden'});
-  assert.ok(await page.isVisible('#goggleRim'));
+  assert.equal(await page.locator('#goggleRim,#peakShade,#rimCorner').count(),0);
   const differences=await page.evaluate(()=>miniCheck());
   console.log('Mini-map relative alpha error',differences);
   assert.ok(differences.every(x=>x<.12));
@@ -357,12 +357,23 @@ function observe(){
   assert.ok(park.rockBeds>10&&park.roots>50&&park.vansAndBikes>=55);
   assert.deepEqual(park.blocked,[]);
   const state=()=>page.evaluate(()=>readRide()),k=page.keyboard;
+  async function startEngine(){
+   const initial=await state();
+   assert.ok(initial.stalled&&initial.neutral&&initial.rpm===0&&!initial.elapsed);
+   await k.press('e');await page.waitForFunction(()=>readRide().rpm>0)
+  }
   const setHidden=hidden=>page.evaluate(value=>{
    if(value)Object.defineProperty(document,'hidden',{configurable:true,value:true});
    else delete document.hidden;
    document.dispatchEvent(new Event('visibilitychange'))
   },hidden);
   const still=await state();
+  assert.ok(still.stalled&&still.neutral&&!still.rpm);
+  await k.press('u');await k.press('r');await k.press('ArrowDown');
+  await page.waitForTimeout(150);
+  const pending=await state();
+  assert.ok(pending.stalled&&!pending.auto&&!pending.assisted&&!pending.recovering&&!pending.elapsed);
+  await k.press('e');await page.waitForFunction(()=>readRide().rpm>0);
   assert.deepEqual(await page.evaluate(()=>window.restSites()),['入口土坪','電塔底','竹林坡底','入口土坪','電塔底','竹林坡底']);
   assert.ok(await page.evaluate(()=>restMotion()));
   assert.ok(Math.abs(still.z+17.77)<.2&&still.traffic.length===42);
@@ -568,6 +579,7 @@ function observe(){
   await page.click('#finishRanks');await page.waitForSelector('#board .rankEmpty');
   await page.click('#close');await page.click('#return');
   await page.click('#start');await page.waitForSelector('#hud');await page.waitForSelector('#countdown',{state:'hidden'});
+  await startEngine();
   await k.press('q');await page.waitForFunction(()=>waitingRiders()>0&&bubbleAboveHelmet());
   assert.ok(!(await state()).assisted);
   await verifyFinish(0);
@@ -603,12 +615,14 @@ function observe(){
   for(const id of [1,2,3]){
    await page.click('#routeSelect');await page.click('[data-route="'+id+'"]');await page.click('#lockRoute');
    await page.click('#start');await page.waitForSelector('#hud');await page.waitForSelector('#countdown',{state:'hidden'});
+   await startEngine();
    if(id%2)await k.press('v');
    await verifyFinish(id);
    await page.click('#return')
   }
   await page.click('#routeSelect');await page.click('[data-route="4"]');await page.click('#lockRoute');
   await page.click('#start');await page.waitForSelector('#hud');await page.waitForSelector('#countdown',{state:'hidden'});
+  await startEngine();
   await k.down('Space');await k.press('ShiftLeft');await k.down('ArrowUp');await k.up('Space');await page.waitForFunction(()=>readRide().trip>2);
   await k.up('ArrowUp');await k.press('m');
   assert.deepEqual(await page.evaluate(()=>freeClock()),[0,null,true,true,true]);
