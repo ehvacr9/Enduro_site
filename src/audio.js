@@ -733,30 +733,36 @@ async function connectMotor(){
  engineNode.onaudioprocess=e=>processor.render(e.outputBuffer.getChannelData(0),e.outputBuffer.getChannelData(1));
  engineNode.connect(engineIn)
 }
+// 先準備共用音訊圖。這時尚未選車，合成器就緒後才套用當下的車種與靜音狀態。
+function prepareAudio(){
+ if(audio)return;
+ audio=new (window.AudioContext||window.webkitAudioContext)({latencyHint:'interactive'});
+ master=audio.createGain();master.gain.value=0;
+ let limit=audio.createDynamicsCompressor();limit.threshold.value=-13;limit.ratio.value=4.6;limit.attack.value=.006;limit.release.value=.135;
+ master.connect(limit).connect(audio.destination);
+ let drive=audio.createWaveShaper(),curve=new Float32Array(4096);
+ for(let i=0;i<curve.length;i++){let x=2*i/(curve.length-1)-1;curve[i]=Math.tanh((x+.064*x*x)*1.49)*.89}
+ drive.curve=curve;drive.oversample='2x';
+ let lowcut=audio.createBiquadFilter();lowcut.type='highpass';lowcut.frequency.value=29;
+ let pipe=audio.createBiquadFilter();pipe.type='peaking';pipe.frequency.value=208;pipe.Q.value=.91;pipe.gain.value=1.15;
+ let body=audio.createBiquadFilter();body.type='lowpass';body.frequency.value=7200;
+ engineIn=audio.createGain();engineIn.connect(lowcut).connect(drive).connect(pipe).connect(body).connect(master);
+ noiseBuffer=audio.createBuffer(1,audio.sampleRate*2,audio.sampleRate);
+ let array=noiseBuffer.getChannelData(0);for(let i=0;i<array.length;i++)array[i]=Math.random()*2-1;
+ wind=audio.createGain();wind.gain.value=0;air=audio.createBiquadFilter();air.type='bandpass';air.frequency.value=725;
+ let source=audio.createBufferSource();source.buffer=noiseBuffer;source.loop=true;source.connect(air).connect(wind).connect(master);
+ scrubGain=audio.createGain();scrubGain.gain.value=0;scrubFilter=audio.createBiquadFilter();scrubFilter.type='bandpass';scrubFilter.Q.value=1.1;
+ source.connect(scrubFilter).connect(scrubGain).connect(master);
+ rainFilter=audio.createBiquadFilter();rainFilter.type='lowpass';rainFilter.frequency.value=3810;
+ rainGain=audio.createGain();rainGain.gain.value=0;source.connect(rainFilter).connect(rainGain).connect(master);source.start();
+ engineReady=connectMotor().then(()=>syncGarageIdle()).catch(err=>{
+  console.info('無法啟動引擎音效',err.message);
+  muted=true;soundSet()
+ })
+}
 function startAudio(){
  try{
-  if(!audio){
-   audio=new (window.AudioContext||window.webkitAudioContext)({latencyHint:'interactive'});
-   master=audio.createGain();master.gain.value=0;
-   let limit=audio.createDynamicsCompressor();limit.threshold.value=-13;limit.ratio.value=4.6;limit.attack.value=.006;limit.release.value=.135;
-   master.connect(limit).connect(audio.destination);
-   let drive=audio.createWaveShaper(),curve=new Float32Array(4096);
-   for(let i=0;i<curve.length;i++){let x=2*i/(curve.length-1)-1;curve[i]=Math.tanh((x+.064*x*x)*1.49)*.89}
-   drive.curve=curve;drive.oversample='2x';
-   let lowcut=audio.createBiquadFilter();lowcut.type='highpass';lowcut.frequency.value=29;
-   let pipe=audio.createBiquadFilter();pipe.type='peaking';pipe.frequency.value=208;pipe.Q.value=.91;pipe.gain.value=1.15;
-   let body=audio.createBiquadFilter();body.type='lowpass';body.frequency.value=7200;
-   engineIn=audio.createGain();engineIn.connect(lowcut).connect(drive).connect(pipe).connect(body).connect(master);
-   noiseBuffer=audio.createBuffer(1,audio.sampleRate*2,audio.sampleRate);
-   let array=noiseBuffer.getChannelData(0);for(let i=0;i<array.length;i++)array[i]=Math.random()*2-1;
-   wind=audio.createGain();wind.gain.value=0;air=audio.createBiquadFilter();air.type='bandpass';air.frequency.value=725;
-   let source=audio.createBufferSource();source.buffer=noiseBuffer;source.loop=true;source.connect(air).connect(wind).connect(master);
-   scrubGain=audio.createGain();scrubGain.gain.value=0;scrubFilter=audio.createBiquadFilter();scrubFilter.type='bandpass';scrubFilter.Q.value=1.1;
-   source.connect(scrubFilter).connect(scrubGain).connect(master);
-   rainFilter=audio.createBiquadFilter();rainFilter.type='lowpass';rainFilter.frequency.value=3810;
-   rainGain=audio.createGain();rainGain.gain.value=0;source.connect(rainFilter).connect(rainGain).connect(master);source.start();
-   engineReady=connectMotor().then(syncGarageIdle)
-  }
+  prepareAudio();
   if(mode==='loading'||mode==='ride'||tour?.type==='lights')prepareSignalSounds(models[selected]?.instruments.turn);
   if(mode==='ride'||mode==='loading'){
    garageCues.prepare(true);
@@ -819,7 +825,14 @@ document.querySelectorAll('.sound').forEach(e=>e.onclick=()=>{
  if(muted&&testTime>=0){stopListening();return}
  if(!muted&&(mode==='ride'||mode==='garage'))startAudio();else soundSet()
 });
-soundSet();
+
+// 和車模、地圖一起預載。受限的 AudioContext 仍能先註冊處理器，首次操作再喚醒。
+if(!document.hidden&&!muted){
+ try{prepareAudio()}catch(err){
+  audio?.close().catch(()=>{});audio=null;
+  console.info('等待首次操作啟用音訊',err.message)
+ }
+}
 
 // 瀏覽器若要求先有使用者操作，在第一次有效的滑鼠、觸控或鍵盤事件內喚醒。
 function wakeGarage(){

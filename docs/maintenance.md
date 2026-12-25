@@ -38,6 +38,10 @@
 
 執行 `node build.mjs` 後，以安裝了 Playwright 和 Chrome 的環境執行 `node garage-test.cjs`。測試會核對 19 款車打檔桿的移動方向與回位、前後避震行程、燈具配備和左右方向燈，再實際播放聲浪和展示，檢查四個播放鍵的圖示和字色、同鍵停止、換車、靜音、座艙切換、全車鏡頭位置與不同寬度的操作提示。另檢查「去洗車」的文字可見性、按鈕對齊和播放時的排列。
 
+車庫在建立車模前呼叫 `prepareAudio`，先建立音訊圖並註冊 AudioWorklet。選車後，`engineReady` 送出怠速指令，再由 `openFirstGarage` 啟動地形預載和第一幀繪製。模組若延遲超過 350 毫秒，車庫先開放操作，音訊就緒後再依當前車款、模式和靜音狀態同步。載入過程不等待播放授權。[瀏覽器限制自動播放](https://developer.chrome.com/blog/autoplay/)時，由首次有效操作喚醒同一個 AudioContext。
+
+`node garage-boot-test.cjs` 以本機 HTTP 測試允許與限制自動播放、模組逾時及延遲換車。量測點在壓縮器輸出端，以音訊時鐘計算首個有效樣本，避免第一幀繪製阻塞主執行緒而誤判。這段時間不含網路下載或實體音響延遲。
+
 車庫使用同一個引擎合成器播放怠速、試聽與騎乘音效。`syncGarageIdle` 在音訊就緒、換車或試聽結束時傳送當前車款的怠速轉速與零油門。洗車間由車輪停妥和離場事件觸發斷電與發動，詳見[過場音效](validation.md#洗車間進出場)。`node garage-audio-test.cjs` 也檢查這段期間的主音量波形和靜音切換。車庫和規格頁的「聽聲浪」從 `marks[1]` 補油段開始，手動選取怠速仍從 `marks[0]` 開始。執行 `node garage-audio-test.cjs` 可核對主音量輸出的波形、儀表、試聽起點、換車、靜音、選路與播放結束的行為。
 
 `audio.js` 的 `buildDemo` 以每秒 120 格記錄試聽。正常播放與跳播共用 `marks`。第 0 段為怠速，1 為補油，2 為一檔，後續依 `gearSet` 逐檔建立，`coast = count + 2` 為收油。切換車型時保留收油的語意，選擇的檔位超過最高檔則播放最高檔。`showcase.js` 的 `animateShifter` 依音訊時鐘計算踏桿位置。`advanceTour` 只更新車模與播放按鈕，由 `garage.js` 的 `displayGarage` 依目前視角繪製座艙或全車。展示使用 `pose` 和 `illuminateAft` 驅動原車模，並按 `tail.lens` 和 `tail.kit.kind` 略過缺少的燈具。

@@ -417,9 +417,7 @@ document.addEventListener('visibilitychange',()=>{
  }
 });
 $('routeSelect').onclick=routePanel;switchRoute(trails.length);thumbnails();choose(0);resize();
-$('loader').hidden=true;
-wakeGarage();
-requestAnimationFrame(()=>prepareField());
+soundSet();
 let last=performance.now(),lastAz=NaN,lastChoice=-1;
 function advanceRide(h,time){
  const finishing=p.finishShot;
@@ -493,6 +491,15 @@ window.addEventListener('resize',()=>{
  if(mode==='atlas')renderer.render(world,camera);
  else if(mode==='pause'||mode==='countdown'){view(.01);renderer.render(world,camera)}
 });
-requestAnimationFrame(tick);
+// 首幀編譯車庫著色器可能占用主執行緒。先讓怠速指令送出，不等待瀏覽器授權播放。
+function openFirstGarage(){
+ $('loader').hidden=true;
+ requestAnimationFrame(()=>prepareField());
+ requestAnimationFrame(tick);
+ orientationGuide.firstVisit()
+}
+if(engineReady){
+ // 音訊模組缺失或瀏覽器未回應時，仍須讓玩家進入車庫。
+ Promise.race([engineReady,new Promise(resolve=>setTimeout(resolve,350))]).then(openFirstGarage)
+}else openFirstGarage();
 librarySync.init();
-orientationGuide.firstVisit();
