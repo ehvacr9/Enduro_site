@@ -1171,9 +1171,7 @@ button.keyCap:hover,button.keyCap:focus-visible{background:#ec682f;color:white;b
 .briefing .introMeta{margin:13px 0 16px}
 #lessonFrom{background:#102728;color:#effff1;border:1px solid #a7decd69;border-radius:6px;padding:6px 8px;font:inherit;font-weight:700;cursor:pointer}
 #lessonFrom:focus-visible{outline:2px solid #ffac71}
-.briefing .introActions{margin-top:18px;border-top:1px solid #d9fcf128;padding-top:14px;flex-wrap:wrap}
-.briefing #introSkip{border:1px solid #b6ccc75c;padding:0 12px;margin:0;color:#daebe5}
-.briefing #introSkip:hover{background:#ffffff12}
+.briefing .introActions{margin-top:18px;border-top:1px solid #d9fcf128;padding-top:14px;flex-wrap:wrap;justify-content:flex-end}
 #lessonResumeNote{color:#b5cdca;font-size:14px;margin-right:auto}
 #lessonReport p{margin:14px 0 7px;color:#c4d6d3}
 #lessonReport .lastAttempt{color:#ffc389;font-size:15px;line-height:1.5;margin-bottom:12px}
@@ -1194,13 +1192,11 @@ button.keyCap:hover,button.keyCap:focus-visible{background:#ec682f;color:white;b
  #introText ol{gap:6px}
  .briefing .introActions{margin-top:12px;padding-top:10px}
  #lessonResumeNote{font-size:13px;flex:1 0 100%}
- .briefing #introNext{margin-left:auto}
  #lessonReport ul{grid-template-columns:repeat(2,1fr)}
 }
 @media(max-width:390px){
  .briefing #introTitle{font-size:18px}
  .briefing .introMeta{letter-spacing:0;font-size:11px}
- .briefing #introSkip{padding:0 8px}
  .briefing #introIcon{display:none}
 }
 @media(max-height:420px) and (orientation:landscape){

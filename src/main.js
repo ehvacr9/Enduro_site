@@ -180,7 +180,7 @@ function begin(){
    await paintLoading(94,'繪製起點');model=models[selected];rideParts(model,true);model.root.traverse(o=>{if(o.isMesh&&!o.material.transparent){o.castShadow=true;o.receiveShadow=true}});world.add(model.root);resetState(plan.lesson?plan.nodes[0].s:launchS,true);resetTrip();
    $('hud').classList.toggle('training',!!plan.lesson);$('coach').hidden=!plan.lesson;
    if(plan.lesson){
-    trailTraffic.clear();record.guideOff=false;
+    trailTraffic.clear();
     record.practice={view:false,upshift:false,third:false,downshift:false,stand:false,horn:false,engineBrake:false,leg:false,lift:''}
    }
    else{

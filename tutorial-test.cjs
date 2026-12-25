@@ -342,7 +342,14 @@ const fs=require('node:fs'),{chromium}=require('playwright'),assert=require('nod
   await page.goto(require('node:url').pathToFileURL('dist/index.html').href);
   const k=page.keyboard;
   await page.waitForSelector('#loader',{state:'hidden'});
+  assert.equal(await page.innerText('#introSkip'),'略過導覽');
   await page.click('#introSkip');
+  async function lessonActions(reminder=''){
+   await page.waitForSelector('#introGuide[open].briefing',{timeout:7000});
+   assert.deepEqual((await page.locator('.introActions button:visible').allInnerTexts()).map(s=>s.trim()),[reminder?'繼續騎乘':'開始練習']);
+   assert.equal(await page.isVisible('#lessonResumeNote'),!!reminder);
+   assert.equal(await page.textContent('#lessonResumeNote'),reminder)
+  }
   assert.equal(await page.innerText('#routeLabel'),'新手教學');
   assert.match(await page.innerText('#start'),/開始騎乘/);
   const layout=()=>page.locator('#trackLayout .trackLine').getAttribute('d');
@@ -363,7 +370,7 @@ const fs=require('node:fs'),{chromium}=require('playwright'),assert=require('nod
   assert.equal(await page.innerText('#introNumber'),'01 / 12');
   assert.match(await page.innerText('#introText'),/E.*發動.*放開.*空白鍵.*V.*第三人稱.*V.*第一人稱/s);
   assert.equal(await page.locator('#introGuide select').count(),0);
-  assert.equal(await page.innerText('#introSkip'),'關閉引導');
+  await lessonActions();
   assert.ok(await page.isVisible('#lessonDiagram svg'));
   assert.equal(await page.locator('#introText li').count(),4);
   const paused=await page.evaluate(()=>practiceState());
@@ -385,7 +392,7 @@ const fs=require('node:fs'),{chromium}=require('playwright'),assert=require('nod
   const durations=[];
   for(let i=2;i<=12;i++){
    await page.evaluate(()=>passPracticePoint());
-   await page.waitForSelector('#introGuide[open].briefing',{timeout:7000});
+   await lessonActions('倒數 3 秒後繼續');
    assert.equal(await page.innerText('#introNumber'),String(i).padStart(2,'0')+' / 12');
    assert.doesNotMatch(await page.innerText('#introText'),/km\/h|時速|公里/);
    if(i===10)assert.equal(await page.innerText('#introTitle'),'孤輪');
@@ -432,16 +439,12 @@ const fs=require('node:fs'),{chromium}=require('playwright'),assert=require('nod
   assert.ok(await page.isHidden('#modal'));
   await page.waitForSelector('#countdown');await k.down('Space');
   await page.waitForSelector('#hud');await page.waitForSelector('#countdown',{state:'hidden'});
-  assert.equal(await page.innerText('#introSkip'),'關閉引導');
-  await page.click('#introSkip');
+  await lessonActions();
+  await page.click('#introNext');
   assert.ok(await page.evaluate(()=>practiceState()[0]==='ride'));
-  await k.press('i');await page.waitForSelector('#introGuide[open].briefing',{timeout:5000});
-  assert.equal(await page.innerText('#introSkip'),'開啟引導');
+  await k.press('i');await lessonActions();
   await k.press('i');await page.waitForSelector('#introGuide',{state:'hidden'});
-  assert.deepEqual(await page.evaluate(()=>promptAudit()),[]);
-  await k.press('i');await page.click('#introSkip');
   assert.deepEqual(await page.evaluate(()=>promptAudit()),Array.from({length:12},(_,i)=>i+1));
-  await k.press('i');await page.click('#introSkip');
   const audit=await page.evaluate(()=>roadAudit());console.log(audit);
   assert.equal(audit.stages,12);assert.ok(audit.length>1450&&audit.length<1510);
   assert.ok(audit.laneMin>3.23&&audit.laneMax<6.33);
@@ -493,12 +496,15 @@ const fs=require('node:fs'),{chromium}=require('playwright'),assert=require('nod
   await k.down('ArrowUp');await k.up('Space');
   await page.waitForFunction(()=>document.querySelector('#km').textContent>0);
   await k.up('ArrowUp');await k.press('m');await page.waitForSelector('#atlas');await k.press('Escape');
-  const skills=await page.evaluate(()=>skillCheck());
+  // 測試直接跳到各段路面。把物理取樣放在同一幀，避免兩次定位之間觸發新關卡暫停。
+  const {skills,help,contacts,extra,shifts,result}=await page.evaluate(()=>({
+   skills:skillCheck(),help:aidCheck(),contacts:checkFence(),
+   extra:appliedSkills(),shifts:shiftPractice(),result:practiceLap()
+  }));
   console.log(skills);
   assert.match(skills.prompt,/C.*站/);assert.ok(skills.stand);assert.match(skills.seat,/C.*回到坐姿/);
   assert.match(skills.hint,/孤輪.*S/);assert.match(skills.airHint,/W.*落地/);
   assert.equal(skills.lift,'站孤');
-  const help=await page.evaluate(()=>aidCheck());
   console.log(help);
   assert.match(help.straight,/V.*第三人稱/);
   for(const key of ['idle','clutch','short','clear','aligned','after'])assert.equal(help[key],'',key);
@@ -508,21 +514,17 @@ const fs=require('node:fs'),{chromium}=require('playwright'),assert=require('nod
   assert.equal(help.dinghu,0);assert.match(help.recover,/等待救援/);
   for(const key of ['rear','blocked'])assert.match(help[key],/向前騎離.*R 救援/);
   assert.ok(help.jump<.012,'no lateral ejection when backing against a wall');
-  const contacts=await page.evaluate(()=>checkFence());
   assert.equal(contacts.length,6);
   for(const [delta,hit] of contacts)assert.ok(hit&&Math.abs(delta-.55)<.01,'outer loop contact '+delta);
-  const extra=await page.evaluate(()=>appliedSkills());
   console.log('Practice results',extra);
   assert.ok(extra.horn&&extra.engineBrake&&extra.leg);
   assert.doesNotMatch(extra.signal,/關閉方向燈/);
-  const shifts=await page.evaluate(()=>shiftPractice());
   assert.deepEqual(shifts.map(s=>s[0]),[2,3,2]);
   for(const [i,[gear,held,releasing,credited,pending]] of shifts.entries()){
    assert.match(held,i<2?/升檔.*放開空白鍵.*補油/:/降檔.*放開空白鍵.*收油/);
    assert.match(releasing,/接合中/);
    assert.ok(credited&&!pending,'clutch fully engaged in gear '+gear)
   }
-  const result=await page.evaluate(()=>practiceLap());
   console.log(result);
   assert.ok(result.thirdHint&&result.third&&result.downshift);
   assert.deepEqual([result.mode,result.check,result.elapsed],['ride',12,0]);
@@ -564,7 +566,7 @@ const fs=require('node:fs'),{chromium}=require('playwright'),assert=require('nod
   assert.equal(await page.innerText('#introNumber'),'09 / 12');
   assert.match(await page.innerText('#introText'),/D.*右腿.*放開/s);
   assert.deepEqual(await page.evaluate(()=>practiceState().slice(0,9)),['pause',8,true,false,0,false,false,1,false]);
-  assert.ok(await page.isHidden('#introSkip'));
+  await lessonActions('倒數 3 秒後起騎，騎完本段即結束');
   await page.click('#introNext');await page.waitForSelector('#countdown.lessonResume');
   await page.waitForSelector('#countdown',{state:'hidden',timeout:7000});
   await page.evaluate(()=>passPracticePoint());await page.waitForSelector('#modal',{timeout:7000});
@@ -576,7 +578,7 @@ const fs=require('node:fs'),{chromium}=require('playwright'),assert=require('nod
    await page.emulateMedia({reducedMotion:test==='reduced'?'reduce':'no-preference'});
    await page.click('#start');await page.waitForSelector('#hud');
    await page.waitForSelector('#countdown',{state:'hidden'});
-   await page.click('#introSkip');
+   await lessonActions();await page.click('#introNext');
    if(test==='chase')await k.press('v');
    const state=await page.evaluate(()=>finalApproach());
    if(test==='reduced'){
