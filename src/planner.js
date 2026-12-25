@@ -70,6 +70,8 @@ function openPlanner(big=false){
  $('menu').hidden=$('back').hidden=true;$('planner').hidden=false;scout.index=garageRouteIndex();cancelPlanInput();
  $('routes').innerHTML=[lessonRoute,...trails].map(r=>'<button class="'+(r.lesson?'lesson':'')+'" data-route="'+garageRoutes.indexOf(r)+'"><b>'+r.title+'</b><span>'+kmText(r)+'</span></button>').join('');
  for(let item of $('routes').children)item.onclick=()=>selectPlan(Number(item.dataset.route));
+ // 從車庫開啟時先將北方轉到左側，再依此方位計算全圖範圍。
+ settlePlanTurn(-1);
  setExpand(big,false);selectPlan(garageRouteIndex(),false)
 }
 function leavePlan(commit=false){
@@ -192,9 +194,10 @@ function planPoint(x,y){
  return {x:u.x+dx,z:u.z+dz}
 }
 // 目標以 90° 為單位累加，畫面和指標讀取同一個連續角度。
-function settlePlanTurn(){
+function settlePlanTurn(steps=scout.steps){
  const u=scout;
- u.turn=null;u.steps%=4;u.angle=u.steps*PI/2
+ u.turn=null;u.steps=steps%4||0;u.angle=u.steps*PI/2;
+ u.facing=(4-u.steps)%4
 }
 function turnPlan(step){
  if(mode!=='plan'||![-1,0,1].includes(step))return;
@@ -203,7 +206,6 @@ function turnPlan(step){
  cancelPlanInput();
  // 連按時由目前畫面接續旋轉。回北從目前的角度走最短弧。
  u.steps=step?u.steps+step:4*round(u.angle/TAU);
- u.facing=(4-u.steps%4)%4;
  const to=u.steps*PI/2,quarters=abs(to-u.angle)*2/PI;
  const reduced=window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
  u.turn={from:u.angle,to,start:performance.now(),ms:reduced?110:clamp(380*sqrt(quarters),120,650)};
