@@ -152,6 +152,12 @@ function inspectAudio(){
   const tested=new Set();
   for(let i=0;i<19;i++){
    const {code}=await state();
+   const reference=page.locator('#soundPanel .testLinks a').first();
+   assert.match(await reference.getAttribute('href'),/^https:\/\/www\.youtube\.com\/watch\?v=/,code);
+   if(code==='TE300'){
+    assert.match(await reference.innerText(),/2024 Pro 冷車/);
+    assert.ok(await page.locator('#soundPanel a[href*="dA6jYvKE0BY"][href*="2473s"]').count())
+   }
    const kick=['XR','YZ125','DT125'].includes(code);
    assert.equal(await page.locator('.startCompare span').textContent(),kick?'腳發試聽':'電發試聽',code);
    for(const button of ['#coldStart','#warmStart']){

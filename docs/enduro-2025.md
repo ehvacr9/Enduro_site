@@ -49,7 +49,7 @@
 
 | 車款 | 工作循環與暖車設定 | 聽聲浪與騎乘 | 電發與熄火 |
 |---|---|---|---|
-| [TE 300](https://www.husqvarna-motorcycles.com/en-za/models/enduro/2-stroke/te-300-2025.html) | 39 mm TBI 二行程。1,450 rpm，約 24.2 拍／秒 | 小開度減少弱拍，負載上升後以膨脹室中段共鳴為主。 | 帶轉 253 ms，接火前三拍收斂較快。 |
+| [TE 300](https://www.husqvarna-motorcycles.com/en-za/models/enduro/2-stroke/te-300-2025.html) | 39 mm TBI 二行程。1,450 rpm，約 24.2 拍／秒 | 小開度減少弱拍，負載上升後以膨脹室中段共鳴為主。 | 冷車帶轉 267 ms，熱車 223 ms。冷車頭幾拍由疏轉密，再漸進回穩。[影片及零件核對](validation.md#011-接火到怠速) |
 | [450 Rally Replica](https://manualzz.com/doc/81264872/ktm-450-rally-replica-bike-2025-owner-manual) | SOHC 四行程。2,250 rpm，約 18.8 拍／秒 | 低繞鈦管採較長的回音，減少收油爆響，保留引擎煞車聲。 | 帶轉 354 ms，壓縮負載與關機回彈最明顯。 |
 | [300 SE Factory](https://www.sherco.com/wp-content/uploads/OWNER_MANUAL_250-300_SE-2025.pdf#page=86) | PWK 36 二行程。2,000 rpm，約 33.3 拍／秒 | 怠速強弱交錯，補油時進氣較突出，升檔後隨轉速回落。 | 帶轉 291 ms，接火前五拍強弱交錯，稍後回穩。 |
 

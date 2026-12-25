@@ -8,7 +8,8 @@ function soundLinks(s){
  const v=voiceFor(s),labels=v.labels;
  const link=(url,title)=>'<a target="_blank" rel="noopener noreferrer" href="'+url.replaceAll('&','&amp;')+'">'+title+' ↗</a>';
  const video=(id,label)=>link('https://www.youtube.com/watch?v='+id,label);
- return video(v.film,labels[0])+(v.second?video(v.second,labels[1]):'')+(v.manual?link(v.manual,s.code==='TE300'?'原廠車型資料':'怠速資料'):'')
+ const reference=startReferences[s.code];
+ return (reference?video(...reference):'')+video(v.film,labels[0])+(v.second?video(v.second,labels[1]):'')+(v.manual?link(v.manual,s.code==='TE300'?'原廠車型資料':'怠速資料'):'')
 }
 
 
@@ -30,14 +31,26 @@ class PressureMotor{
   return 1+profile.depth*(1.38*a*a*(3-2*a)-.78)
  }
  static pickupRpm(idle,div,spec,cold,t,rise){
-  const firing=div*1000/(cold?spec.coldCycleMs:spec.firstCycleMs);
+  const first=cold?spec.coldCycleMs:spec.firstCycleMs;
+  const firing=div*1000/first;
+  if(spec.transition){
+   // 第一拍留完整間距，然後加速或下沉至中段，最後再漸進回穩。
+   const p=cold?spec.transition.cold:spec.transition.warm,ms=t*1000;
+   if(ms<=first)return firing;
+   if(t>=rise)return idle;
+   const middle=div*1000/p.cycleMs;
+   if(ms<p.rampMs)return mix(firing,middle,PressureMotor.ease((ms-first)/(p.rampMs-first)));
+   if(ms<=p.holdMs)return middle;
+   return mix(middle,idle,PressureMotor.ease((ms-p.holdMs)/(rise*1000-p.holdMs)))
+  }
   // 前幾拍跟隨起動間距，再將殘餘抬轉平滑交給正常怠速。
   const base=idle*(1+spec.flare*Math.exp(-t*1000/spec.settleMs)*Math.min(1,Math.max(0,(rise-t)*20)));
   return mix(base,firing,PressureMotor.pickupBlend(t,rise))
  }
+ static ease(u){return u*u*(3-2*u)}
  static pickupBlend(t,duration){
   const u=Math.min(1,Math.max(0,(t/duration-.38)/.62));
-  return 1-u*u*(3-2*u)
+  return 1-PressureMotor.ease(u)
  }
  constructor(sr){
   this.rate=sr;this.dt=1/sr;this.id=null;this.seed=137903;
@@ -53,7 +66,7 @@ class PressureMotor{
   this.startSpec=this.v.ignition;this.stopLevel=1;
   this.kickStart=this.startSpec.meshHz===0;
   this.spinTime=PressureMotor.spinSeconds(this.startSpec,false);this.riseTime=0;
-  this.coldStart=false;
+  this.coldStart=false;this.pickupWeight=1;this.pickupHits=this.startSpec.pickup;
   this.parkRate=this.two?.86:this.dual?.67:.72;
   // 停車時引擎尾音放慢。換算成同一個時鐘，讓兩次機械聲相隔設定的毫秒數。
   const spec=this.startSpec;
@@ -95,6 +108,7 @@ class PressureMotor{
   if(starting){
    this.garageStart=!!m.garageStart;this.layered=!!m.layered;
    this.coldStart=!!m.coldStart;
+   if(this.coldStart&&this.startSpec.transition)this.pickupHits=this.startSpec.transition.coldHits;
    this.spinTime=PressureMotor.spinSeconds(this.startSpec,this.coldStart);
    this.riseTime=(this.coldStart?this.startSpec.coldRiseMs:this.startSpec.riseMs)*.001
   }
@@ -238,7 +252,9 @@ class PressureMotor{
     if(t<this.riseTime){
      const target=PressureMotor.pickupRpm(s.idle,this.div,this.startSpec,this.coldStart,t,this.riseTime);
      const follow=(1-this.targetThr)*Math.min(1,Math.max(0,2-this.goal/s.idle));
-     flare=(target-s.idle)*follow
+     // 騎士已經補油時讓出控制，收油後也不會重播暖車轉速。
+     this.pickupWeight=Math.min(this.pickupWeight,follow);
+     flare=(target-s.idle)*this.pickupWeight
     }else this.startAge=-1
    }
    const old=this.thr;
@@ -277,8 +293,8 @@ class PressureMotor{
     hit=v.pressure*(idle+.76*breath+v.hit*this.jerk+.48*this.catch)*cycle;
     if(this.stalled)hit*=.42;
     // 初次燃燒按實際點火次數過渡，收油時最明顯。避免二行程隨機弱拍再削弱同一拍。
-    const pickup=this.startAge>=0?this.startSpec.pickup[this.fires-1]:undefined;
-    if(pickup!==undefined)hit+=hit*(pickup-1)*(1-throttle);
+    const pickup=this.startAge>=0?this.pickupHits[this.fires-1]:undefined;
+    if(pickup!==undefined)hit+=hit*(pickup-1)*(1-throttle)*this.pickupWeight;
     else if(weak)hit*=1-(1-v.weakGain)*irregular;
     if(coast>0)hit*=1-coast*(two?.39:.51);
     if(two)hit*=.84+.31*this.power;

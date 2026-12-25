@@ -2,6 +2,38 @@
 
 [操作指南](guide.md) · [排氣量與潤滑規格](exhaust.md) · [齒比與換檔](fleet.md) · [喇叭原件及頻譜](horns.md) · [方向燈開關](signals.md)
 
+## 0.1.1 接火到怠速
+
+這次複查 14 款車。以車主標示的冷車、影片中連續停機再發、未說明溫度的啟動分開判讀。**沒有找到能同時驗證 2025 TE 300 標準版、原廠排氣、冷熱車各一次、從啟動到穩定怠速都未剪接的成對錄音**。其餘車款也沒有完整的同條件冷熱對照。遊戲的熱車速度差仍含推估，不能用來判斷實車車況。
+
+### Husqvarna TE 300
+
+- **起動馬達**　[2025 EU 標準版 F2403Y7 原廠圖，件 7](https://sparepartsfinder.husqvarna-motorcycles.com/ComponentGroupTemplate/PrintComponentGroupTemplate/64122?culture=en&modelidentifier=1003420877&tenantId=2#page=1)列出起動馬達 A44040201000。[2024 TE 300 Pro](https://www.mpemotorcycles.com/partFinder/fiche/husqvarna/2024/te-300-pro/ignition-system_2)、[2024 KTM 300 EXC EU](https://www.mototech.com.au/partFinder/fiche/ktm/2024/300-exc-eu/ignition-system) 和 [2025 GASGAS EC 300](https://www.neubert-racing.com/gasgas/2025/ec300/motor/z%C3%BCndanlage)零件表也列出這具馬達。三款遊戲車共用馬達基準音高及機械片段的播放速率。壓縮負載、電瓶狀況、排氣管和收音位置仍會影響聽感。
+- **同年的啟動**　[2025 TE 300 試音，41:13 起](https://www.youtube.com/watch?v=dA6jYvKE0BY&t=2473s)可聽到金屬短響、帶轉和連續排氣。約 0.24 秒後有明顯的低頻強拍，後段反覆出現約 40 至 43 毫秒的音量起伏。片中是改裝車，另有背景車聲。只參考時間順序，音色仍按[標準版排氣總成](https://sparepartsfinder.husqvarna-motorcycles.com/ComponentGroupTemplate/PrintComponentGroupTemplate/68105?culture=en&modelidentifier=1003420877&tenantId=2#page=1)處理。
+- **冷車對照**　[2024 Pro 車主冷發，從頭播放](https://www.youtube.com/watch?v=A0O_xj2irNo)，約第 1 秒出現一串亮而短的機械聲，隨後排氣從疏到密，前段幾次重拍之間夾有弱拍。低轉時的半週期和倍週期都很明顯，不把每一個峰直接換成曲軸轉速。[另段車主口述冷發](https://www.youtube.com/watch?v=2U49TN0nDos&t=4s)可辨操作和馬達聲，年式未能確定。
+- **熱車篩選**　[2025 首騎約 21:09](https://www.youtube.com/watch?v=KAnib69Xh2k&t=1269s)講解開關時有其他車聲，後段接到加速畫面。[另一部首騎的 5:01 換手](https://www.youtube.com/watch?v=kjtA8Gfo7gQ&t=298s)有轉場，已在行駛。兩段都不能量出熱車馬達時長。[拆箱片約 12:45](https://www.youtube.com/watch?v=9Qx4kta6EqY&t=765s)是機油泵與電控準備，排除在電發聲之外。
+- **遊戲結果**　冷車帶轉 267 毫秒，第一拍目標間距 54 毫秒，短暫加快到 34 毫秒，再回到約 41.4 毫秒。熱車帶轉 223 毫秒，接火後從 43 毫秒過渡到 38 毫秒，約 0.4 秒回穩。兩段都保留 1,450 rpm 的遊戲怠速。約 0.24 秒的實車觀察僅用來約束帶轉範圍。
+
+### 另外 13 款車的片段和取捨
+
+下列時間連結從事件前開始。以播放器一般速度試聽，對照 24 kHz 系統輸出，以 5 毫秒為主，分段比較低頻、瞬變和整體能量，並以短窗內重複出現的音量起伏協助辨識穩態。這些時間均為近似值。風聲、剪接、語音和手機的動態壓縮會改變相對音量。影片供比對，未將網路錄音放入遊戲。
+
+| 遊戲車型 | 聽辨和限制 | 調整 |
+| --- | --- | --- |
+| 2024 Yamaha YZ250F | [同年 50 週年版，約 0:04](https://www.youtube.com/watch?v=ITI9PBzvE0I&t=3s) 前一段聲音停下，第二次機械短響後幾次強拍約隔 65 至 80 毫秒。未確認缸溫。 | 取第二次順利起動的節奏，縮短熱車齒音，保留頭幾拍的落差。 |
+| 2024 KTM 300 EXC | [同年 TBI，1:04](https://www.youtube.com/watch?v=QjPc8TSSojo&t=64s) 短促帶轉後很快補油，無完整無負載怠速。 | 縮短熱啟動，接火後先加速再回穩，影片裡的大幅補油交給玩家。 |
+| 2024 Suzuki DR-Z400S | [標示原廠的 DR-Z400，2:05](https://www.youtube.com/watch?v=bLy2P6uyEz0&t=125s) 有阻風門口述，約 0.8 秒的分段拖轉後，排氣加快並維持數秒。無法確認年式和 S 版。 | 拉開冷車馬達強峰，先維持快怠速再回落，遊戲壓縮暖機時間。 |
+| 2020 Kawasaki KLX230 | [日本實車，0:03](https://www.youtube.com/watch?v=2RgODx0SomA&t=3s) 電門短響後有持續高音，稍停才有約 0.35 秒的帶轉，接火後先疏再密。車溫、年份不明。 | 不把預壓和操作者等待算入起動馬達時間，減輕前兩拍。 |
+| Honda CRF150L 印尼版 | [標示原廠配置，0:35](https://www.youtube.com/watch?v=-IfO_l-UpLs&t=35s) 電門之後有多次短齒音，隨後轉成密集小單缸脈衝，後段約 70 至 77 毫秒的起伏較明顯。 | 延長冷車帶轉並先弱後強，熱車仍短促。 |
+| 2018 Yamaha XG250 Tricker | [DG32J 車行近錄，1:16](https://www.youtube.com/watch?v=0jpRKInHFGA&t=76s) 短促機械聲後接火，後段約 63 至 66 毫秒的重複節奏。車上有改裝配件，未標溫度。 | 初期快怠速保持一小段再降轉，不改長期怠速。 |
+| 2018 Yamaha Serow 250 | [同年啟動，0:04](https://www.youtube.com/watch?v=l-KoNJkrpRw&t=4s) 機械短響、接火和連續低轉都在同一段，後段約 81 毫秒的起伏較穩。 | 早期拍距逐漸拉開，和 Tricker 分開調音。 |
+| Hartford VR150H 台規高版 | [VR150 電發，0:03](https://www.youtube.com/watch?v=V3l5OPBtDbc&t=3s) 四次亮音相距約 95、95、90 毫秒。頭幾個低頻強拍約 105 至 110 毫秒，之後一度變疏。H 版及原廠排氣仍未確認。 | 保留馬達包絡，接火目標改為 110 毫秒一拍，短暫降轉再回穩。 |
+| 2024 Yamaha YZ125 | [同年首次發動](https://www.youtube.com/watch?v=9IH1dIyrjKE) 一次踩發後很快接火，接著連續補油。 | 縮短熱車踏桿動作，凸顯前幾拍的落差，不把補油當怠速。 |
+| 2024 KTM 390 Adventure SW | [同代冷車，0:11](https://www.youtube.com/watch?v=GGzH18xlSH4&t=11s) 先有幾次明亮帶轉起伏，再接上約 66 至 68 毫秒的排氣節奏。無法核實 SW 配置。 | 冷車先略加快，再回到 373 cc 版本的怠速。 |
+| Yamaha DT125 氣冷版 | [腳發，0:08](https://www.youtube.com/watch?v=_Lt2Kik9m9o&t=8s) 先有踩踏撞擊與不均勻低頻，之後才明顯補油，年份不明。[另一台冷車](https://www.youtube.com/watch?v=aeSaoZKXL50)的排氣管外觀有差異。 | 第一串強弱拍拉開，保留回彈，不採用另一台的排氣音色。 |
+| 2025 Honda XR650L | [同年冷車，0:06](https://www.youtube.com/watch?v=meRQsHDZ31g&t=6s) 操作聲和風聲之後，短促帶轉、連續重拍與提高的怠速清楚可辨，後段有約 65 至 67 毫秒週期。 | 收短原先偏長的帶轉，保留較長的冷車快怠速。 |
+| 2025 GASGAS EC 300 | [2024 TBI 展車，0:14](https://www.youtube.com/watch?v=87KNPDOrj4M&t=14s) 人聲間能聽到短齒音和快速接火，之後立即補油。 | 參考前一年車的瞬變，初段稍疏，回穩時間比 TE 300 短。 |
+
 ## 0.1.0 全車系冷車與熱車發動
 
 車庫的「規格與曲線」可比較每款車的冷、熱發動。新手教學第一次按 E 採用冷車，途中熄火重新發動與洗車離場採用熱車。這是依情境選擇的聲音，沒有模擬缸溫、電瓶衰退或發動失敗。一般「聽聲浪」仍從補油開始。
@@ -18,9 +50,9 @@
 | [KTM 450 Rally Factory Replica 開箱，2:47 起](https://www.youtube.com/watch?v=S3LGkfEnoKs&t=167s) | 第一次短帶轉後停下。約 2:51 第二次帶轉，約 0.65 至 0.74 秒後低頻持續。 | 只參考第二次。影片車款早於遊戲的 2025 年式，無法確認當時缸溫。 |
 | [2022 Sherco 300 SE，2:23 起](https://www.youtube.com/watch?v=u7bsAUsmWgw&t=143s) | 約 2:25 出現短促機械聲，幾拍較強，隨後密集排氣強弱交錯。 | 取相對節奏，第一拍邊界不清。化油器配置依 2025 年手冊，冷、熱差異為推估。 |
 
-[KTM 300 EXC 2024 手冊](https://ownersmanuals2.com/ktm/300-exc-2024-owners-manual-98006/page-23)、[Husqvarna TE 300 2024 手冊](https://www.manuals.co.uk/husqvarna/te-300-2024/manual?p=23)和 [GASGAS EC 300 2025 手冊](https://manualzz.com/doc/81301004/gasgas-ec-250-2025-owner-s-manual)都提到冷車啟動裝置。遊戲將這三款 TBI 的冷車接火節拍設得比熱車密，再逐漸回到怠速。TE 採相鄰年式資料作輔助。手冊能說明冷、熱起動條件有別，無法證明三車的實際秒數或聲音高低。
+[KTM 300 EXC 2024 手冊](https://ownersmanuals2.com/ktm/300-exc-2024-owners-manual-98006/page-23)、[Husqvarna TE 300 2024 手冊](https://www.manuals.co.uk/husqvarna/te-300-2024/manual?p=23)和 [GASGAS EC 300 2025 手冊](https://manualzz.com/doc/81301004/gasgas-ec-250-2025-owner-s-manual)都提到冷車啟動裝置。0.1.1 起，三款 TBI 的冷車初次燃燒先比熱車疏，再加快到比熱車密，最後逐漸回到怠速。TE 採相鄰年式資料作輔助。手冊能說明冷、熱起動條件有別，無法證明三車的實際秒數或聲音高低。
 
-### 19 款車的發動設定
+### 19 款車的發動設定（0.1.1 更新）
 
 每格均為**冷車 / 熱車**，單位為毫秒。「帶轉」由發動事件算到首次燃燒，腳發車包含踩踏。「首拍間距」是接火後前幾拍的目標間距。「回穩」從接火起算，結束後交給一般怠速。啟動器的強峰與引擎燃燒分開計時。洗車離場另有[開關操作的前置時間](#0053-洗車間機械聲)。
 
@@ -29,22 +61,22 @@
 | 車款與參考資料 | 方式 | 帶轉 | 首拍間距 | 回穩 | 聲音處理 |
 | --- | --- | ---: | ---: | ---: | --- |
 | [Honda CRF300L](https://cdn.powersports.honda.com/documentum/MWOM/ml.remawmom.2022_crf300l_la_owner_s_manual.pdf#page=137) | 電發 | 818 / 382 | 66 / 78 | 1220 / 320 | 手冊給出怠速基準。冷車保留較長的分段帶轉，接火後先快再慢。 |
-| [Yamaha YZ250F](https://global.yamaha-motor.com/jp/news/2023/0830/yz450f.html) | 電發 | 418 / 315 | 48 / 53 | 635 / 245 | 依 2024 年電發四行程。馬達音較亮，接火迅速，回穩較短。 |
-| [KTM 300 EXC](https://www.ktm.com/en-us/2024-enduro-range-press-kit.html) | 電發 | 361 / 278 | 32 / 36 | 720 / 280 | TBI 二行程。短帶轉後第一拍較強，油門開啟時跟隨實際轉速。 |
-| [Suzuki DR-Z400S](https://suzukicycles.com/DualSport/2024/DR-Z400S) | 電發 | 736 / 416 | 72 / 88 | 1450 / 440 | 化油器與自動減壓。冷車強弱較深，接火後逐漸降轉。 |
-| [Kawasaki KLX230](https://content2.kawasaki.com/contentstorage/kmc/products/7788/pressrelease/2020-kawasaki-klx230-new-model-press-release.19611144234.pdf#page=2) | 電發 | 522 / 389 | 59 / 66 | 688 / 216 | DFI 電發。前幾次壓縮清楚，接火後很快穩定。 |
+| [Yamaha YZ250F](https://global.yamaha-motor.com/jp/news/2023/0830/yz450f.html) | 電發 | 365 / 253 | 69 / 64 | 854 / 296 | 參照同年 50 週年版的連續重發。第一串排氣拍距略長，再加速回穩。 |
+| [KTM 300 EXC](https://www.ktm.com/en-us/2024-enduro-range-press-kit.html) | 電發 | 316 / 226 | 45 / 41 | 1030 / 320 | TBI 二行程。短促電發和第一串脈衝之後由玩家控制補油。 |
+| [Suzuki DR-Z400S](https://suzukicycles.com/DualSport/2024/DR-Z400S) | 電發 | 846 / 416 | 66 / 87 | 2190 / 465 | 化油器與自動減壓。阻風門冷發帶轉分明，接火後有一段較快的怠速。 |
+| [Kawasaki KLX230](https://content2.kawasaki.com/contentstorage/kmc/products/7788/pressrelease/2020-kawasaki-klx230-new-model-press-release.19611144234.pdf#page=2) | 電發 | 472 / 356 | 78 / 69 | 1180 / 286 | DFI 電發。預壓聲和帶轉分開計時，接火後前幾拍稍慢。 |
 | [BMW R 1250 GS](https://www.press.bmwgroup.com/india/article/attachment/T0291519EN/432798#page=24) | 電發 | 448 / 285 | 37 / 51 | 1330 / 390 | 水平對臥雙缸。較淺的起伏接上兩缸交替發聲，低頻延續。 |
-| [Honda CRF150L](https://imagewebsite.astra-honda.com/uploads/download/fa-honda-flyer-crf150-a4-bk-01-1-28072025-064859.pdf#page=2) | 電發 | 404 / 296 | 74 / 82 | 810 / 302 | 原車兼具電發與腳發。遊戲選用電發，保留小單缸清楚的短拍。 |
-| [Yamaha XG250 Tricker](https://global.yamaha-motor.com/jp/news/2018/0828/tricker.html) | 電發 | 458 / 318 | 75 / 83 | 854 / 295 | 2018 年噴射車。省去等候操作的空白，帶轉比 Serow 短。 |
+| [Honda CRF150L](https://imagewebsite.astra-honda.com/uploads/download/fa-honda-flyer-crf150-a4-bk-01-1-28072025-064859.pdf#page=2) | 電發 | 558 / 296 | 87 / 83 | 1280 / 344 | 原車兼具電發和腳發。遊戲採電發，接火後從較弱的第一拍漸漸加快。 |
+| [Yamaha XG250 Tricker](https://global.yamaha-motor.com/jp/news/2018/0828/tricker.html) | 電發 | 435 / 318 | 71 / 81 | 1620 / 340 | DG32J 的機械短響之後拍點較密，再逐漸收回一般怠速。 |
 | [Honda XR400R](https://global.honda/jp/news/1997/2970703.html) | 腳發 | 326 / 284 | 74 / 81 | 1120 / 426 | 一踩後有棘輪回彈與厚重的第一拍，沒有起動馬達。 |
-| [Yamaha Serow 250](https://global.yamaha-motor.com/jp/news/2018/0725/serow.html) | 電發 | 565 / 401 | 79 / 91 | 925 / 380 | 2018 年噴射車。接火前機械聲較長，頭幾拍較柔和。 |
-| [Hartford VR150H](https://www.hartfordbuy.com.tw/zh-TW/part/part-part-detail?pk=11ef-6349-a458-0242ac110003-85810a2a) | 電發 | 504 / 410 | 118 / 118 | 1480 / 545 | 依起動馬達零件圖及[先前聽辨](#0059-哈特佛-vr150h-電發)，冷車多一次起伏。 |
-| [Yamaha YZ125](https://cdn2.yamaha-motor.eu/prod/product-assets/2024/YZ125LC/Factsheets/2024-YZ125LC_en.pdf#page=4) | 腳發 | 235 / 213 | 26 / 29 | 810 / 278 | 競技二行程。短踩、快速回彈，接火後拍點密集。 |
-| [KTM 390 Adventure](https://www.ktm.com/en-us/models/1001532742/2024-ktm-390-adventuresw/technical-specifications.html) | 電發 | 478 / 343 | 62 / 70 | 764 / 260 | 以 2024 年 373 cc SW 為準。齒音偏亮，熱車快速回到怠速。 |
-| [Yamaha DT125](https://www.japanmotors.com/yamaha/media/brochures/DT125%20brochure.pdf#page=3) | 腳發 | 308 / 265 | 52 / 47 | 1320 / 530 | 採氣冷腳發版本，保留電門聲。冷車前幾拍較疏，強弱不均。 |
-| [Honda XR650L](https://powersports.honda.com/motorcycle/dual-sport/xr650l/2025/xr650l) | 電發 | 810 / 455 | 83 / 97 | 1580 / 530 | 化油器大單缸。較低的齒音和較深的壓縮起伏，冷車回穩最長。 |
-| [GASGAS EC 300](https://www.gasgas.com/en-jp/models/enduro/2-stroke/ec-300-2025.html) | 電發 | 334 / 247 | 34 / 37 | 683 / 249 | TBI 二行程。帶轉很短，接火第一拍略強，再轉成密集低轉聲。 |
-| [Husqvarna TE 300](https://www.husqvarna-motorcycles.com/en-za/models/enduro/2-stroke/te-300-2025.html) | 電發 | 350 / 253 | 33 / 38 | 749 / 268 | 依 TBI 配置，參照同系 EXC 與 EC 的帶轉範圍。尚缺同年原車清晰獨立錄音。 |
+| [Yamaha Serow 250](https://global.yamaha-motor.com/jp/news/2018/0725/serow.html) | 電發 | 498 / 367 | 74 / 92 | 1330 / 399 | 2018 年式。機械短響後逐漸回到較疏的排氣拍點。 |
+| [Hartford VR150H](https://www.hartfordbuy.com.tw/zh-TW/part/part-part-detail?pk=11ef-6349-a458-0242ac110003-85810a2a) | 電發 | 504 / 410 | 110 / 110 | 1480 / 545 | [起動馬達零件與近錄](#0059-哈特佛-vr150h-電發)保留四組強峰，初段先加長拍距再收短。 |
+| [Yamaha YZ125](https://cdn2.yamaha-motor.eu/prod/product-assets/2024/YZ125LC/Factsheets/2024-YZ125LC_en.pdf#page=4) | 腳發 | 235 / 208 | 42 / 34 | 828 / 290 | 競技二行程。短踩、回彈後先有較疏的幾拍，不模擬騎士反覆補油。 |
+| [KTM 390 Adventure](https://www.ktm.com/en-us/models/1001532742/2024-ktm-390-adventuresw/technical-specifications.html) | 電發 | 431 / 319 | 79 / 74 | 1110 / 319 | 2024 SW。舊款原聲的帶轉快速，初段略有抬轉。 |
+| [Yamaha DT125](https://www.japanmotors.com/yamaha/media/brochures/DT125%20brochure.pdf#page=3) | 腳發 | 320 / 265 | 71 / 58 | 1370 / 530 | 氣冷腳發版。保留電門聲、回彈、疏密不一的頭幾拍。 |
+| [Honda XR650L](https://powersports.honda.com/motorcycle/dual-sport/xr650l/2025/xr650l) | 電發 | 554 / 365 | 88 / 94 | 2180 / 554 | 大單缸先有機械短響，之後排氣持續加快，冷車保留明顯的快怠速。 |
+| [GASGAS EC 300](https://www.gasgas.com/en-jp/models/enduro/2-stroke/ec-300-2025.html) | 電發 | 346 / 243 | 49 / 43 | 1040 / 338 | 參考 2024 同代 TBI 車。接火後加速比 TE 300 短。 |
+| [Husqvarna TE 300](https://www.husqvarna-motorcycles.com/en-za/models/enduro/2-stroke/te-300-2025.html) | 電發 | 267 / 223 | 54 / 43 | 1740 / 398 | 從金屬短響過渡到疏密不等的頭幾拍。冷車先加快再穩定，熱車縮短過程。 |
 | [KTM 450 Rally](https://manualzz.com/doc/81264872/ktm-450-rally-replica-bike-2025-owner-manual) | 電發 | 650 / 354 | 44 / 51 | 1150 / 338 | 依 2025 Replica 手冊轉載本核對。冷車參考較早年份成功發動的節奏。 |
 | [Sherco 300 SE Factory](https://www.sherco.com/wp-content/uploads/OWNER_MANUAL_250-300_SE-2025.pdf#page=86) | 電發 | 329 / 291 | 36 / 33 | 1270 / 384 | 2025 年手冊列 KEIHIN PWK 36 化油器。接火後頭七拍有強弱差，回穩較慢。 |
 
@@ -97,7 +129,7 @@
 | 熱車試聽、騎乘失速後按 E、洗車後駛回車庫 | 410 毫秒，四次強弱起伏 | 約 0.55 秒回到遊戲怠速 |
 | 冷車試聽、新手教學首次按 E | 504 毫秒，多一次起伏 | 約 1.48 秒回到遊戲怠速 |
 
-取 94 毫秒作為帶轉聲強峰的間距，降低起動機低頻，最後 42 毫秒收掉齒輪聲。收油接火時先以約 118 毫秒一拍起步，再漸進回到遊戲的 1,450 rpm。補油會直接跟隨騎乘轉速。冷車多一拍與回穩時間都是為了比較聽感而設的估值，沒有模擬實際缸溫、增加起動失敗或限制操作。洗車離場沿用門片動畫的按鈕提前量。所有聲音均沿用遊戲既有素材與引擎模型，未收錄影片音軌。
+0.0.59 取 94 毫秒作為帶轉聲強峰的間距，降低起動機低頻，最後 42 毫秒收掉齒輪聲。當時收油接火先以約 118 毫秒一拍起步（0.1.1 複查後改為 110 毫秒），再漸進回到遊戲的 1,450 rpm。補油會直接跟隨騎乘轉速。冷車多一拍與回穩時間都是為了比較聽感而設的估值，沒有模擬實際缸溫、增加起動失敗或限制操作。洗車離場沿用門片動畫的按鈕提前量。所有聲音均沿用遊戲既有素材與引擎模型，未收錄影片音軌。
 
 ### 0.0.58 哈特佛 VR150H 電發與停轉
 
@@ -186,22 +218,22 @@
 | 車款 | 帶轉 | 機械聲 | 影片、限制與遊戲處理 |
 | --- | ---: | ---: | --- |
 | Honda CRF300L | 382 | 62 | [Rally 版 0:10](https://www.youtube.com/watch?v=Au--DH-6IiU&t=10s) 短促帶轉有幾次快慢起伏。保留壓縮起伏，接火後平順降至怠速。 |
-| Yamaha YZ250F | 315 | 51 | [2019 年車 0:17](https://www.youtube.com/watch?v=5xMOEPfAllE&t=17s) 啟動前先有零碎的操作聲，隨後一串較亮的帶轉聲迅速轉為密集排氣。取節奏，保留遊戲 2024 車款的怠速。 |
-| KTM 300 EXC | 278 | 46 | [2024 TBI 1:04](https://www.youtube.com/watch?v=QjPc8TSSojo&t=64s) 配樂停止後有短而亮的帶轉聲，接上二行程脈衝和補油。加強第一拍，熄火時較快收尾。 |
+| Yamaha YZ250F | 253 | 51 | [2019 年車 0:17](https://www.youtube.com/watch?v=5xMOEPfAllE&t=17s) 啟動前先有零碎的操作聲，隨後一串較亮的帶轉聲迅速轉為密集排氣。取節奏，保留遊戲 2024 車款的怠速。 |
+| KTM 300 EXC | 226 | 46 | [2024 TBI 1:04](https://www.youtube.com/watch?v=QjPc8TSSojo&t=64s) 配樂停止後有短而亮的帶轉聲，接上二行程脈衝和補油。加強第一拍，熄火時較快收尾。 |
 | Suzuki DR-Z400S | 416 | 73 | [DR-Z400 原廠管冷車 1:55](https://www.youtube.com/watch?v=bLy2P6uyEz0&t=115s) 開阻風門後有明顯反覆的拖轉與突然接火。保留較重的壓縮感，縮短冷車等待。 |
-| Kawasaki KLX230 | 389 | 56 | [2020 年展車 0:29](https://www.youtube.com/watch?v=yz5MOC26rGE&t=29s) 環境音後有幾個明亮、起伏明顯的馬達聲，接著很快穩定下來。拉長帶轉、加深壓縮起伏，縮短抬轉。與[原廠管低轉 1:02](https://www.youtube.com/watch?v=SRZkq1wG07Y&t=62s)交叉核對。 |
+| Kawasaki KLX230 | 356 | 56 | [2020 年展車 0:29](https://www.youtube.com/watch?v=yz5MOC26rGE&t=29s) 環境音後有幾個明亮、起伏明顯的馬達聲，接著很快穩定下來。拉長帶轉、加深壓縮起伏，縮短抬轉。與[原廠管低轉 1:02](https://www.youtube.com/watch?v=SRZkq1wG07Y&t=62s)交叉核對。 |
 | BMW R 1250 GS | 285 | 80 | [原廠管 0:22](https://www.youtube.com/watch?v=j1-a2BNvpaA&t=22s) 接火很快。降低馬達起伏和回彈，低頻逐步交給左右缸交替的排氣聲。 |
 | Honda CRF150L | 296 | 54 | [排氣比較 0:05](https://www.youtube.com/watch?v=uQZNhSI2CcY&t=5s) 先有開關聲和一段空隙，再有短促的馬達聲，接火後才補油。縮短帶轉，保留小單缸清脆的第一拍。 |
 | Yamaha XG250 Tricker | 318 | 61 | [噴射版約 0:39](https://www.youtube.com/watch?v=VFFK9eUjWPE&t=39s) 持續的高音停止後有一段空隙，接著短促帶轉、清脆的機械聲、接火與補油。熱車重啟省去開電門準備，縮短帶轉並突出接火前的短響。參照 [DG32J 低轉](https://www.youtube.com/watch?v=0jpRKInHFGA&t=121s) 回穩。[DG16J 2:09](https://www.youtube.com/watch?v=TIuGhE6S9xw&t=129s) 運轉中切入配樂，停轉仍採推估。 |
 | Honda XR400R | 284 | 78 | [實車示範 0:13](https://www.youtube.com/watch?v=BoiaCetJr9s&t=13s) 操作時有幾聲金屬輕響，踩下後轉為低沉的引擎聲。腳發組中壓縮阻力與接火力度最大。 |
-| Yamaha Serow 250 | 401 | 72 | [DG17J 啟動約 0:07](https://www.youtube.com/watch?v=zfgA-bKFgHU&t=7s) 短暫機械聲後再帶轉，前幾拍較弱。[末段約 2:00](https://www.youtube.com/watch?v=zfgA-bKFgHU&t=120s) 收油後脈衝消失，短響分開。拉開回響間距。風噪、操作聲明顯，不能確定停機原因。[YSP 2:26](https://www.youtube.com/watch?v=U_co7Xy8ZXM&t=146s) 用於比對回穩節奏。 |
+| Yamaha Serow 250 | 367 | 72 | [DG17J 啟動約 0:07](https://www.youtube.com/watch?v=zfgA-bKFgHU&t=7s) 短暫機械聲後再帶轉，前幾拍較弱。[末段約 2:00](https://www.youtube.com/watch?v=zfgA-bKFgHU&t=120s) 收油後脈衝消失，短響分開。拉開回響間距。風噪、操作聲明顯，不能確定停機原因。[YSP 2:26](https://www.youtube.com/watch?v=U_co7Xy8ZXM&t=146s) 用於比對回穩節奏。 |
 | Hartford VR150H | 410 | 60 | [電發片段與冷熱車設定](#0059-哈特佛-vr150h-電發)。 [車主標示 VR150H 的近車片](https://www.youtube.com/shorts/ztlgxzTHfD4) 可聽清連續補油間的快速回落和低轉的機械拍點。降低接火抬轉，保留輕微強弱差。[台灣林道 2:03](https://www.youtube.com/watch?v=1Fj-TWhNt9Y&t=123s) 混有配樂和風聲。起停仍依馬達零件圖與 OHV 單缸推估，不能確認兩車的排氣管配置相同。 |
-| Yamaha YZ125 | 213 | 38 | [2012 車 0:33](https://www.youtube.com/watch?v=p-PWegVXEFw&t=33s) 可辨踩發及回彈。[0:50](https://www.youtube.com/watch?v=p-PWegVXEFw&t=50s) 低轉強弱拍明顯。縮短腳發行程聲，接火稍抬轉。 |
-| KTM 390 Adventure | 343 | 68 | [馬來西亞展示約 2:10](https://www.youtube.com/watch?v=L1b_ySmlNN4&t=130s) 亮而短的齒音過後有數秒平穩怠速，之後才補油。縮短帶轉並減少自動抬轉。[故障車 1:03](https://www.youtube.com/watch?v=gMT3ohqb3wE&t=63s) 僅取停轉頓挫。 |
+| Yamaha YZ125 | 208 | 38 | [2012 車 0:33](https://www.youtube.com/watch?v=p-PWegVXEFw&t=33s) 可辨踩發及回彈。[0:50](https://www.youtube.com/watch?v=p-PWegVXEFw&t=50s) 低轉強弱拍明顯。縮短腳發行程聲，接火稍抬轉。 |
+| KTM 390 Adventure | 319 | 68 | [馬來西亞展示約 2:10](https://www.youtube.com/watch?v=L1b_ySmlNN4&t=130s) 亮而短的齒音過後有數秒平穩怠速，之後才補油。縮短帶轉並減少自動抬轉。[故障車 1:03](https://www.youtube.com/watch?v=gMT3ohqb3wE&t=63s) 僅取停轉頓挫。 |
 | Yamaha DT125 | 265 | 45 | [DT125 踩發](https://www.youtube.com/shorts/_Lt2Kik9m9o) 先有操作聲，幾拍不均的排氣後才拉轉。對照 [1975 DT125B](https://www.youtube.com/shorts/YB9BsMt1ExI) 的接火和[低轉近錄](https://www.youtube.com/shorts/aeSaoZKXL50)，前五拍強弱交錯，降低接火抬轉。年份與起動機構可能不同，遊戲氣冷版採腳發，未採用舊車的起動機構聲。 |
-| Honda XR650L | 455 | 86 | [冷車約 0:11](https://www.youtube.com/watch?v=Gwdlemfi08E&t=11s) 第一串長帶轉後有間隔，再帶轉才接上重拍。取成功那次的壓縮起伏，省略失敗重試。未確認消音器，配樂不作音色依據。[原廠消音器 0:16](https://www.youtube.com/watch?v=QlwK8Xgq-84&t=16s) 以機械回響收尾，停機原因不明。 |
-| GASGAS EC 300 | 247 | 49 | [2024 展示 0:13](https://www.youtube.com/watch?v=87KNPDOrj4M&t=13s) 介紹聲中可辨短促帶轉，接著快速補油，再落到密集低轉。縮短電發，保留首拍回應。 |
-| Husqvarna TE 300 | 253 | 47 | TBI 二行程短帶轉。遊戲估值，未取得可分離的原廠錄音。 |
+| Honda XR650L | 365 | 86 | [冷車約 0:11](https://www.youtube.com/watch?v=Gwdlemfi08E&t=11s) 第一串長帶轉後有間隔，再帶轉才接上重拍。取成功那次的壓縮起伏，省略失敗重試。未確認消音器，配樂不作音色依據。[原廠消音器 0:16](https://www.youtube.com/watch?v=QlwK8Xgq-84&t=16s) 以機械回響收尾，停機原因不明。 |
+| GASGAS EC 300 | 243 | 49 | [2024 展示 0:13](https://www.youtube.com/watch?v=87KNPDOrj4M&t=13s) 介紹聲中可辨短促帶轉，接著快速補油，再落到密集低轉。縮短電發，保留首拍回應。 |
+| Husqvarna TE 300 | 223 | 47 | [2025 試音段](https://www.youtube.com/watch?v=dA6jYvKE0BY&t=2473s)和 [2024 Pro 冷車](https://www.youtube.com/watch?v=A0O_xj2irNo)可辨識機械短響和接火。標準版熱車時長為估值。 |
 | KTM 450 Rally | 354 | 61 | [較早年份 Replica 2:47 起](https://www.youtube.com/watch?v=S3LGkfEnoKs&t=167s) 參考第二次成功發動。2025 年式熱車與停轉採推估。 |
 | Sherco 300 SE Factory | 291 | 51 | [2022 年車 2:23 起](https://www.youtube.com/watch?v=u7bsAUsmWgw&t=143s) 參考接火後強弱拍。2025 年式熱車與停轉採推估。 |
 

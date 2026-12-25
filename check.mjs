@@ -28,6 +28,17 @@ function checkStarts(b,rate){
   const label=b.code+(cold?' cold ':' warm ')+rate;
   const spin=cold?spec.coldMs:spec.spinMs,first=cold?spec.coldCycleMs:spec.firstCycleMs;
   const rise=cold?spec.coldRiseMs:spec.riseMs;
+  const profile=spec.transition?.[cold?'cold':'warm'];
+  if(profile){
+   const {rampMs,cycleMs,holdMs}=profile;
+   assert.ok(first<rampMs&&rampMs<=holdMs&&holdMs<rise,label+' phase order');
+   const div=b.oil||b.code==='GS'?60:120;
+   const target=ms=>PressureMotor.pickupRpm(b.idle,div,spec,cold,ms/1000,rise/1000);
+   assert.equal(target(0),div*1000/first,label+' first target');
+   assert.equal(target((holdMs+rampMs)/2),div*1000/cycleMs,label+' middle target');
+   assert.equal(target(rise),b.idle,label+' stable target');
+   assert.ok(spec.transition.coldHits.every(x=>x>=.65&&x<=1.25),label+' cold pulses')
+  }
   if(!kick){
    const {leadMs,cold:c,warm:w}=spec.crank;
    const peaks=cold?c:w;
@@ -48,9 +59,27 @@ function checkStarts(b,rate){
   assert.ok(Math.abs(hits[0]-spin)<3,label+' first fire '+hits[0]);
   const gap=hits[1]-hits[0];
   assert.ok(Math.abs(gap-first)<Math.max(7,first*.2),label+' pickup '+gap);
+  // 平台至少容納兩次完整點火，另留 20 ms 讓曲軸跟上目標。
+  if(profile&&profile.holdMs-profile.rampMs>2*profile.cycleMs+20){
+   const middle=hits.filter(t=>t>spin+profile.rampMs+20&&t<spin+profile.holdMs);
+   const gap=(middle.at(-1)-middle[0])/(middle.length-1);
+   assert.ok(Math.abs(gap-profile.cycleMs)<5,label+' middle cadence '+gap)
+  }
   const idleMs=(b.oil||b.code==='GS'?60000:120000)/b.idle;
   assert.ok(Math.abs((hits.at(-1)-hits.at(-4))/3-idleMs)<6,label+' cadence');
-  assert.ok(m.startAge<0&&Math.abs(m.rpm-b.idle)<2,label+' settle')
+  assert.ok(m.startAge<0&&Math.abs(m.rpm-b.idle)<2,label+' settle');
+  if(b.code==='TE300'&&cold){
+   // 短補油後在快怠速區間放開，不可回到剛才的抬轉段。
+   m.setup({...frame,reset:true,stalled:true});
+   m.update({...frame,coldStart:true});
+   const advance=ms=>{for(let i=0;i<ms*rate/1000;i+=128)m.render(l,r)};
+   advance(spin+240);
+   assert.ok(m.rpm>b.idle*1.12,label+' cold fast idle');
+   m.update({...frame,rpm:3*b.idle,throttle:1});advance(120);
+   assert.ok(m.rpm>2.9*b.idle,label+' rider input');
+   m.update(frame);advance(160);
+   assert.ok(m.startAge>0&&Math.abs(m.rpm-b.idle)<3,label+' no second flare')
+  }
  }
 }
 // 以 AudioWorklet 的 128 點區塊量實際點火節拍。反覆更新輸入不應重新帶轉。
@@ -83,7 +112,7 @@ function checkVRStart(b,rate){
   const interval=hits[1]-hits[0];
   if(gas)assert.ok(interval<50,'VR throttle overrides pickup');
   else{
-   assert.ok(Math.abs(interval-118)<12,'VR pickup '+mode+' '+interval);
+   assert.ok(Math.abs(interval-110)<12,'VR pickup '+mode+' '+interval);
    assert.ok((hits[6]-hits[4])/2<(cold?130:99),'VR warm settles earlier');
    if(cold)assert.ok((hits[6]-hits[4])/2>105,'VR cold pickup');
    assert.ok(Math.abs((hits.at(-1)-hits.at(-4))/3-120000/b.idle)<8,'VR stable idle')
@@ -132,6 +161,8 @@ function checkVRStop(b,rate){
  }
 }
 
+assert.equal(bikes.filter(b=>voices[b.code].ignition.transition).length,14);
+for(const code of ['EXC','EC300'])assert.equal(voices[code].ignition.meshHz,voices.TE300.ignition.meshHz);
 for(const b of bikes){
  const d=buildDemo(b),n=sixSpeed.has(b.code)?6:5;
  assert.equal(b.count,n,b.code);
