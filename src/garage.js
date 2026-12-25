@@ -182,7 +182,7 @@ const benchView=new T.PerspectiveCamera(40,1,.02,12);
 function inspectBars(){
  endWash();
  cockpitView=!cockpitView;lastChoice=-1;spin=0;mouse=null;
- $('cockpit').textContent=cockpitView?'看全車':'看座艙';
+ $('cockpit').textContent=cockpitView?'看全車':'看儀表';
  $('cockpit').setAttribute('aria-pressed',String(cockpitView));
  $('menu').classList.toggle('inSeat',cockpitView);
  $('cockpit').title=(cockpitView?'返回整車預覽':'查看車把與儀表')+'（V）';

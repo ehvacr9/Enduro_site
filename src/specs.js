@@ -66,7 +66,7 @@ function signalPanel(bike){
  const links=items=>items.map(([label,url])=>'<a href="'+url.replaceAll('&','&amp;')+'" target="_blank" rel="noopener noreferrer">'+label+' ↗</a>').join('');
  return title+'<p><strong>'+s.market+'</strong>　'+s.operation+'</p><p>'+s.basis+'</p>'+
   '<div class="testLinks">'+links(s.refs)+'</div>'+
-  '<p>騎乘按 Z 打左方向燈、X 打右方向燈，同鍵取消。車庫按「看座艙」再播放「看燈號」查看撥桿。</p>'+
+  '<p>騎乘按 Z 打左方向燈、X 打右方向燈，同鍵取消。車庫按「看儀表」再播放「看燈號」查看撥桿。</p>'+
   '<small>'+signalVoices[s.sound].note+' 開關與閃燈聲均為遊戲合成，未量測原廠音量與音高。影片含其他年式或改裝車。</small>'+
   '<div class="testLinks">'+links(s.videos.map(([label,url])=>['▶ '+label,url]))+'</div></details>'
 }
