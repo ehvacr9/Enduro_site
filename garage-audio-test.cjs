@@ -5,7 +5,12 @@ const assert=require('node:assert/strict');
 
 // 只在測試頁觀察合成器的輸入和主音量之後的波形。
 function inspectAudio(){
- const send=sendEngine;
+ const send=sendEngine,draw=displayGarage;
+ // 記下首次繪圖時已送往音訊執行緒的怠速指令，避免只驗證最後有聲音。
+ displayGarage=dt=>{
+  window.firstIdle={code:command?.code,rpm:command?.rpm,node:engineNode?.constructor.name};
+  displayGarage=draw;return draw(dt)
+ };
  window.garageStops=[];
  window.parkEvents=[];
  window.startEvents=[];
@@ -66,6 +71,7 @@ function inspectAudio(){
    return s.code
   }
   const first=await idling();
+  assert.deepEqual(await page.evaluate(()=>firstIdle),{code:'CRF',rpm:1450,node:'AudioWorkletNode'});
   await page.click('#wash');
   await page.waitForSelector('#washConfirm:enabled');
   await page.waitForFunction(()=>garageAudio().peak<.00001);

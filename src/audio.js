@@ -723,10 +723,14 @@ async function connectMotor(){
   let uri;
   try{
    const source='const mix=(a,b,t)=>a+(b-a)*t;\n'+engineNm.toString()+'\n'+PressureMotor.toString()+'\nclass MotorWork extends AudioWorkletProcessor{constructor(){super();this.synth=new PressureMotor(sampleRate);this.port.onmessage=e=>e.data.s?this.synth.setup(e.data):this.synth.update(e.data)}process(ins,outs){this.synth.render(outs[0][0],outs[0][1]);return true}}registerProcessor("gh-engine",MotorWork)';
-   uri=URL.createObjectURL(new Blob([source],{type:'text/javascript'}));await audio.audioWorklet.addModule(uri);
+   // 直接開啟 dist/index.html 時，Chrome 無法載入 file: 頁面的 Blob 模組。
+   // 將同一份合成器嵌入網址，避免離線試玩時退回主執行緒合成。
+   if(location.protocol==='file:')uri='data:text/javascript;charset=utf-8,'+encodeURIComponent(source);
+   else uri=URL.createObjectURL(new Blob([source],{type:'text/javascript'}));
+   await audio.audioWorklet.addModule(uri);
    engineNode=new AudioWorkletNode(audio,'gh-engine',{numberOfInputs:0,numberOfOutputs:1,outputChannelCount:[2]});
    engineNode.connect(engineIn);return
-  }catch(err){console.info('使用本機音訊緩衝器',err.message)}finally{if(uri)URL.revokeObjectURL(uri)}
+  }catch(err){console.info('使用本機音訊緩衝器',err.message)}finally{if(uri?.startsWith('blob:'))URL.revokeObjectURL(uri)}
  }
  processor=new PressureMotor(audio.sampleRate);
  engineNode=audio.createScriptProcessor(1024,0,2);

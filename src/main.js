@@ -416,10 +416,10 @@ document.addEventListener('visibilitychange',()=>{
   if(audio)updateAudioMix();else wakeGarage()
  }
 });
+// 預設車已在 state 設定，趁建立 CRF300L 車模與路線圖時註冊引擎音訊。
+wakeGarage();
 $('routeSelect').onclick=routePanel;switchRoute(trails.length);thumbnails();choose(0);resize();
 $('loader').hidden=true;
-wakeGarage();
-requestAnimationFrame(()=>prepareField());
 let last=performance.now(),lastAz=NaN,lastChoice=-1;
 function advanceRide(h,time){
  const finishing=p.finishShot;
@@ -493,6 +493,15 @@ window.addEventListener('resize',()=>{
  if(mode==='atlas')renderer.render(world,camera);
  else if(mode==='pause'||mode==='countdown'){view(.01);renderer.render(world,camera)}
 });
-requestAnimationFrame(tick);
+// 只在初次進入車庫時，讓怠速訊息趕在第一幀的著色器編譯前送出。
+// 車庫介面照常開放，不等待自動播放授權。音訊模組逾時也繼續繪圖。
+function startGarageFrames(){
+ requestAnimationFrame(()=>prepareField());
+ requestAnimationFrame(tick)
+}
+if(engineReady&&!engineNode){
+ const deadline=new Promise(resolve=>setTimeout(resolve,120));
+ Promise.race([engineReady,deadline]).then(startGarageFrames,startGarageFrames)
+}else startGarageFrames();
 librarySync.init();
 orientationGuide.firstVisit();
