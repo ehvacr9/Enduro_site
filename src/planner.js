@@ -70,8 +70,8 @@ function openPlanner(big=false){
  $('menu').hidden=$('back').hidden=true;$('planner').hidden=false;scout.index=garageRouteIndex();cancelPlanInput();
  $('routes').innerHTML=[lessonRoute,...trails].map(r=>'<button class="'+(r.lesson?'lesson':'')+'" data-route="'+garageRoutes.indexOf(r)+'"><b>'+r.title+'</b><span>'+kmText(r)+'</span></button>').join('');
  for(let item of $('routes').children)item.onclick=()=>selectPlan(Number(item.dataset.route));
- // 從車庫開啟時先將北方轉到左側，再依此方位計算全圖範圍。
- settlePlanTurn(-1);
+ // 從車庫開啟時以北朝上取景，選路期間保留玩家旋轉的方位。
+ settlePlanTurn(0);
  setExpand(big,false);selectPlan(garageRouteIndex(),false)
 }
 function leavePlan(commit=false){

@@ -15,11 +15,11 @@ function observeMap(){
   if(x0<5||x1>f.w-5||y0<scout.minY||y1>scout.maxY)throw Error(route.title+' clipped');
   return [scout.facing,round(100*max((x1-x0)/f.w,(y1-y0)/(scout.maxY-scout.minY)))]
  };
- window.northLeft=()=>{
+ window.northUp=()=>{
   const f=planFrame(),[x,y]=f.xy({x:f.x,z:f.z-10});
   const needle=new DOMMatrix(getComputedStyle($('planNeedle')).transform);
-  return turned()&&scout.facing===1&&scout.scale===scout.fit&&x<f.w/2&&abs(y-f.h/2)<1e-6&&
-   abs(needle.b+1)<1e-6&&$('planNorth').getAttribute('aria-description')==='北方在地圖左側'
+  return turned()&&scout.facing===0&&scout.scale===scout.fit&&abs(x-f.w/2)<1e-6&&y<f.h/2&&
+   abs(needle.a-1)<1e-6&&abs(needle.b)<1e-6&&$('planNorth').getAttribute('aria-description')==='北方在地圖上方'
  };
  window.checkMapRoutes=()=>garageRoutes.map((_,index)=>{
   selectPlan(index);
@@ -85,7 +85,7 @@ function observeMap(){
   await page.route(/\/game\.js(?:\?.*)?$/,r=>r.fulfill({contentType:'text/javascript',body:code}));
   await page.goto(pathToFileURL('dist/index.html').href);
   await page.waitForSelector('#loader',{state:'hidden'});await page.click('#routeSelect');
-  const checkOpening=async()=>assert.ok(await page.evaluate(()=>northLeft()),'map and compass must open north-left at full extent');
+  const checkOpening=async()=>assert.ok(await page.evaluate(()=>northUp()),'map and compass must open north-up at full extent');
   await checkOpening();
   await page.click('[data-route="0"]');
   await page.waitForFunction(()=>turned());assert.ok(await page.evaluate(()=>zoomTest()));
@@ -107,26 +107,27 @@ function observeMap(){
    assert.ok(await page.isEnabled('#zoomLess'))
   }
   await page.click('#planLeft');await page.waitForFunction(()=>turned());
-  const facing=(await zoom())[2];assert.equal(facing,-Math.PI);
+  const facing=(await zoom())[2];assert.equal(facing,-Math.PI/2);
   await page.click('#zoomLess');assert.equal((await zoom())[2],facing);
   await page.click('#zoomAll');
   assert.equal((await zoom())[2],facing);
   await page.click('#zoomMore');await page.click('[data-route="4"]');await page.waitForFunction(()=>turned());
   assert.equal((await zoom())[2],facing);await page.evaluate(()=>mapAudit());
   await page.click('#planCancel');await page.click('#routeSelect');await checkOpening();
+  await page.click('#planLeft');await page.waitForFunction(()=>turned());
   const sizes=[[1280,720],[1920,1080],[390,844],[844,390],[1024,768]];
   for(const [width,height] of sizes){
    await page.setViewportSize({width,height});
    const routes=await page.evaluate(()=>checkMapRoutes());
    console.log('North left',width,height,routes.map(a=>a[1]));
    assert.ok(routes.length===6&&routes.every(a=>a[0]===1&&a[1]>=65));
-   await checkOpening()
   }
   await page.click('#planNorth');await page.waitForFunction(()=>turned());
   for(const [width,height] of sizes){
    await page.setViewportSize({width,height});
    const routes=await page.evaluate(()=>checkMapRoutes());
-   console.log(width,height,routes.map(a=>a[1]));
+   console.log('North up',width,height,routes.map(a=>a[1]));
+   await checkOpening();
    assert.ok(routes.length===6&&routes.every(a=>a[0]===0&&a[1]>=65));
    assert.ok(await page.evaluate(()=>zoomTest()))
   }
@@ -143,8 +144,8 @@ function observeMap(){
   await page.click('[data-route="1"]');assert.ok(await page.evaluate(()=>turned()));
   await page.click('#lockRoute');assert.match(await page.innerText('#routeLabel'),/萊爾富/);
   await page.keyboard.press('m');await page.waitForSelector('#planner.expand');await checkOpening();
-  await page.keyboard.press('n');await page.waitForFunction(()=>turned());
-  await page.keyboard.press('m');assert.equal((await zoom())[2],0);
+  await page.keyboard.press('q');await page.waitForFunction(()=>turned());
+  await page.keyboard.press('m');assert.equal((await zoom())[2],-Math.PI/2);
   await page.click('#planCancel');await page.click('#routeSelect');await checkOpening();
   assert.deepEqual(errors,[]);
   console.log('Passed planner fit, orientation, fixed framing, zoom, expand and reduced motion')
