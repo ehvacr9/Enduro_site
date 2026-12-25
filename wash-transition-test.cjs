@@ -88,7 +88,8 @@ function inspectPassage(){
    check(closing>=45&&opening>=45&&depart>40,'missing intermediate frames');
    check(prevOut===2.65&&prevIn===0,'exit did not stay open');
   }
-  return {events:[...events],clearance:[nose,tail],opening,closing,depart}
+  const {spinMs,crank}=voiceFor(b).ignition;
+  return {spinMs,leadMs:crank?.leadMs,events:[...events],clearance:[nose,tail],opening,closing,depart}
  }
 }
 
@@ -107,13 +108,13 @@ function inspectPassage(){
   await page.click('#washExit');await page.waitForSelector('#start');
   const profiles=new Set();
   for(let i=0;i<19;i++){
-   const {events}=await page.evaluate(i=>testPassage(i),i);
+   const {events,spinMs,leadMs}=await page.evaluate(i=>testPassage(i),i);
    const kick=[8,11,13].includes(i);
    const expected=['down','switch','park','up'];
    if(i!==8&&i!==11)expected.push('switch');
    expected.push(kick?'kick':'starter','fire');
    assert.deepEqual(events.map(([kind])=>kind),expected,'bike '+i);
-   if(i===10)assert.equal(events.at(-2)[2],410,'VR starter ends at first ignition');
+   if(!kick)assert.equal(events.at(-2)[2]+leadMs,spinMs,'starter ends at first ignition on bike '+i);
    profiles.add(events.at(-2)[1])
   }
   assert.ok(profiles.size>=12);

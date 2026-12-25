@@ -7,6 +7,12 @@ const fs=require('node:fs'),{chromium}=require('playwright'),assert=require('nod
   page.setDefaultTimeout(200000);
   await page.emulateMedia({reducedMotion:'no-preference'});
   const script=fs.readFileSync('dist/game.js','utf8').replace('thumbnails();choose(0);',`
+   const recordedSend=sendEngine;
+   window.lessonStarts=[];
+   sendEngine=data=>{
+    if(mode==='ride'&&data.coldStart!==undefined)lessonStarts.push([data.coldStart,data.layered]);
+    recordedSend(data)
+   };
    window.flying=()=>[mode,check,flight.yaw,flight.pitch,...airCam.position.toArray()];
    window.driftProbe=()=>{
     const before=flying();
@@ -212,6 +218,8 @@ const fs=require('node:fs'),{chromium}=require('playwright'),assert=require('nod
   assert.deepEqual(await page.evaluate(()=>practiceState().slice(8)),[true,0,true,true,0]);
   await k.up('Space');await k.press('e');
   await page.waitForFunction(()=>{const s=practiceState();return !s[10]&&!s[11]&&s[12]>0});
+  await page.waitForFunction(()=>lessonStarts.length>0,null,{timeout:5000});
+  assert.deepEqual(await page.evaluate(()=>lessonStarts),[[true,true]]);
   await page.waitForFunction(()=>document.querySelector('#lessonText').textContent.includes('按住空白鍵拉離合器'));
   await k.down('Space');
   await page.waitForFunction(()=>document.querySelector('#lessonText').textContent==='按左 Shift 入一檔');

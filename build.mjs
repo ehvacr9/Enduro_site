@@ -24,7 +24,7 @@ const game = read('src/boot.js') + 'function workerCode(){return '+JSON.stringif
 new Script(game, {filename:'game.js'});
 mkdirSync('dist',{recursive:true});
 const version=read('VERSION').trim();
-assert.match(version,/^0\.0\.(0|[1-9]\d*)$/);
+assert.match(version,/^0\.(0|[1-9]\d*)\.(0|[1-9]\d*)$/);
 writeFileSync('dist/index.html',read('src/index.html').replaceAll('{{VERSION}}',version));
 copyFileSync('vendor/three.min.js','dist/three.min.js');
 copyFileSync('src/styles.css','dist/styles.css');

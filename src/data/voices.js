@@ -57,41 +57,62 @@ const voices={
  "SE300":{kind:'two',bass:106,mid:343,edge:1635,shell:{hz:197,decay:.0093,gain:.392,rise:.39,cutoff:52,rolloff:.84,sustain:1.1},weakGate:.39,weakGain:.42,tail:9.27,pressure:1.035,rasp:.469,air:.484,unstable:.079,ms:3.29,echo:.389,valves:.084,box:542,pop:.027,trim:.941,lp:3440,band:.61,snap:.474,hit:.454,
   film:'85sJ_HMu4ZE',second:'ZBRkRguAWNQ',manual:'https://www.sherco.com/wp-content/uploads/OWNER_MANUAL_250-300_SE-2025.pdf#page=86',labels:['林道試騎','車輛介紹','2,000 ± 100','PWK 36 化油器二行程每轉點火一次，怠速約每秒 33 拍。小開度強弱交錯，補油後進氣增強，弱拍隨負載淡出。音色為模擬。']}
 };
-// 熱車成功一次的估值，片段及限制見 docs/validation.md。meshHz 為零代表腳發。
-// pulses 是合成的壓縮包絡數，會隨起動阻力改變，不等於實測曲軸轉數。
-// parkGapMs 僅在停車斷電時使用，從第一響算至第二響，不延長騎乘失速。
-// crank 記錄帶轉聲的高頻強峰和接火過渡，峰數不代表壓縮次數。
-// firstCycleMs 控制收油接火後的首拍間隔。releaseMs 是接火前讓起動齒輪卸載的時間。
-// cutSpark 讓停機後的曲軸只帶動機件，禁止再送入燃燒脈衝。
-// pickup 只修正熱車初次接火的前幾拍。settleMs 是抬轉衰減的時間常數，bounce 控制停轉回響間隔。
-function ignition(spinMs,meshHz,pulses,drag,flare,catchGain,stopMs,rebound,{pickup=[],settleMs=125,bounce=.65,releaseGain=1,parkGapMs=0,parkBeatMs=0,parkBright=0,firstCycleMs=0,releaseMs=0,cutSpark=false,crank=null}={}){
- return {spinMs,meshHz,pulses,drag,flare,catchGain,stopMs,rebound,pickup,settleMs,bounce,releaseGain,parkGapMs,parkBeatMs,parkBright,firstCycleMs,releaseMs,cutSpark,crank}
+// 每車一組成功發動。時間單位 ms，聲音參數及聽辨限制見 docs/validation.md。
+// spinMs 是熱車時長，meshHz 為 0 是腳發。pulses 是壓縮包絡，並非實測曲軸轉數。
+// pickup 只修正頭幾拍燃燒。parkGapMs 及 cutSpark 只管理停機，不改變起動。
+// start 依序是冷車時長、熱與冷首拍目標間距、熱與冷回穩時長、電發卸載時長和機械聲包絡。
+function start(coldMs,firstCycleMs,coldCycleMs,riseMs,coldRiseMs,releaseMs=0,crank=null){
+ return {coldMs,firstCycleMs,coldCycleMs,riseMs,coldRiseMs,releaseMs,crank}
+}
+// 按鈕到馬達的間隔、峰的半寬、調制深度、熱車與冷車的強峰時刻。強峰不等於點火。
+function electric(leadMs,widthMs,depth,warm,cold){
+ return {leadMs,widthMs,depth,warm,cold}
+}
+function ignition(spinMs,meshHz,pulses,drag,flare,catchGain,stopMs,rebound,options,timing){
+ return {spinMs,meshHz,pulses,drag,flare,catchGain,stopMs,rebound,
+  settleMs:125,bounce:.65,releaseGain:1,parkGapMs:0,parkBeatMs:0,parkBright:0,cutSpark:false,...options,...timing}
 }
 const starts={
- CRF:    ignition(382,746,3.8,.48,.23,.55,62,.54,{pickup:[1.1,.97,1.02],settleMs:115}),
- YZ:     ignition(315,903,4.4,.43,.33,.63,51,.76),
- EXC:    ignition(278,850,3.9,.32,.38,.63,46,.56),
- 'DR-Z': ignition(416,706,4.6,.48,.25,.62,73,.82,{pickup:[1.09,.96,1.04,1],settleMs:118}),
- KLX:    ignition(389,873,3.9,.42,.17,.58,56,.48,{pickup:[1,.86,1.04],settleMs:86}),
- GS:     ignition(285,615,3.0,.26,.20,.47,80,.41),
- '150':  ignition(296,868,2.9,.35,.27,.51,54,.64),
- XG:     ignition(318,809,2.8,.41,.16,.58,61,.57,{pickup:[1.02,.94,1],settleMs:104,releaseGain:1.55}),
- XR:     ignition(284,  0,1.8,.49,.32,.76,78,.91),
- SEROW:  ignition(401,729,3.2,.46,.18,.58,72,.79,{pickup:[.84,.96,1.06],settleMs:117,bounce:.86,parkGapMs:226}),
+ CRF:    ignition(382,746,3.8,.48,.23,.55,62,.54,{pickup:[1.1,.97,1.02],settleMs:115},
+  start(818,78,66,320,1220,35,electric(22,61,.84,[54,170,308],[52,164,330,421,610,705]))),
+ YZ:     ignition(315,903,4.4,.43,.33,.63,51,.76,{pickup:[1.16,.94,1.06,.99]},
+  start(418,53,48,245,635,21,electric(15,43,.63,[48,132,221,276],[48,149,252,348]))),
+ EXC:    ignition(278,850,3.9,.32,.38,.63,46,.56,{pickup:[1.17,.87,1.06,.96]},
+  start(361,36,32,280,720,24,electric(14,44,.62,[42,127,213],[43,139,226,309]))),
+ 'DR-Z': ignition(416,706,4.6,.48,.25,.62,73,.82,{pickup:[1.09,.96,1.04,1],settleMs:118},
+  start(736,88,72,440,1450,44,electric(26,70,.91,[73,216,350],[81,249,401,548,671]))),
+ KLX:    ignition(389,873,3.9,.42,.17,.58,56,.48,{pickup:[1,.86,1.04],settleMs:86},
+  start(522,66,59,216,688,28,electric(18,54,.76,[57,166,263,348],[57,188,301,405,485]))),
+ GS:     ignition(285,615,3.0,.26,.20,.47,80,.41,{pickup:[.93,1.06,.98,1.02]},
+  start(448,51,37,390,1330,29,electric(17,65,.55,[61,172,247],[66,210,382]))),
+ '150':  ignition(296,868,2.9,.35,.27,.51,54,.64,{pickup:[1.08,.93,1.01]},
+  start(404,82,74,302,810,25,electric(21,49,.59,[46,140,240],[55,168,271,356]))),
+ XG:     ignition(318,809,2.8,.41,.16,.58,61,.57,{pickup:[1.02,.94,1],settleMs:104,releaseGain:1.55},
+  start(458,83,75,295,854,32,electric(25,51,.66,[55,159,267],[62,189,298,402]))),
+ XR:     ignition(284,0,1.8,.49,.32,.76,78,.91,{pickup:[1.21,.81,1.06,.94]},
+  start(326,81,74,426,1120)),
+ SEROW:  ignition(401,729,3.2,.46,.18,.58,72,.79,{pickup:[.84,.96,1.06],settleMs:117,bounce:.86,parkGapMs:226},
+  start(565,91,79,380,925,34,electric(30,62,.74,[70,202,334],[74,219,344,463,520]))),
  VR:     ignition(410,1210,5.7,.43,.12,.48,60,.56,{
-  pickup:[.74,.92,.86,1.04,.97,1.02],settleMs:89,releaseGain:.84,firstCycleMs:118,releaseMs:42,
-  crank:{leadMs:19,firstMs:55,spacingMs:94,riseMs:545,coldRiseMs:1480},
+  pickup:[.74,.92,.86,1.04,.97,1.02],settleMs:89,releaseGain:.84,
   parkBeatMs:142,parkGapMs:128,parkBright:.8,cutSpark:true
- }),
- YZ125:  ignition(213,  0,1.7,.24,.48,.65,38,.62),
- '390':  ignition(343,832,3.8,.46,.15,.63,68,.93,{pickup:[1,.92,1],settleMs:91}),
- DT125:  ignition(265,  0,1.9,.32,.26,.63,45,.65,{pickup:[1.06,.71,1.11,.83,1.02],settleMs:115}),
- XR650L: ignition(455,683,4.7,.56,.21,.78,86,.97,{pickup:[1.12,.84,1.04],settleMs:149,bounce:.78,parkGapMs:154}),
- // 三車都是電發。接火前卸載齒輪，斷電後只留下壓縮與機械回彈。
- TE300:  ignition(253,841,3.5,.31,.27,.6,47,.55,{pickup:[1.06,.94,1.02],settleMs:95,releaseMs:23,releaseGain:.82,cutSpark:true,parkGapMs:48,parkBright:.16}),
- RALLY:  ignition(354,781,4.3,.54,.16,.64,61,.72,{pickup:[1.12,.9,1.035],settleMs:118,releaseMs:37,releaseGain:1.08,cutSpark:true,parkGapMs:87,parkBright:.09}),
- SE300:  ignition(291,874,3.8,.33,.32,.62,51,.51,{pickup:[1.14,.78,1.09,.91,1.04],settleMs:141,releaseMs:28,releaseGain:.94,cutSpark:true,parkGapMs:57,parkBright:.21}),
- EC300:  ignition(247,816,3.3,.29,.38,.61,49,.53)
+ },start(504,118,118,545,1480,42,electric(19,37.6,1,[55,149,243,337],[55,149,243,337,431]))),
+ YZ125:  ignition(213,0,1.7,.24,.48,.65,38,.62,{pickup:[1.16,.71,1.13,.82,1.04]},
+  start(235,29,26,278,810)),
+ '390':  ignition(343,832,3.8,.46,.15,.63,68,.93,{pickup:[1,.92,1],settleMs:91},
+  start(478,70,62,260,764,26,electric(17,51,.65,[49,149,239,303],[49,168,279,368,432]))),
+ DT125:  ignition(265,0,1.9,.32,.26,.63,45,.65,{pickup:[1.06,.71,1.11,.83,1.02],settleMs:115},
+  start(308,47,52,530,1320)),
+ XR650L: ignition(455,683,4.7,.56,.21,.78,86,.97,{pickup:[1.12,.84,1.04],settleMs:149,bounce:.78,parkGapMs:154},
+  start(810,97,83,530,1580,47,electric(32,76,.94,[81,251,386],[91,286,461,625,753]))),
+ TE300:  ignition(253,841,3.5,.31,.27,.6,47,.55,{pickup:[1.06,.94,1.02],settleMs:95,releaseGain:.82,cutSpark:true,parkGapMs:48,parkBright:.16},
+  start(350,38,33,268,749,23,electric(15,39,.53,[46,128,206],[48,136,221,304]))),
+ RALLY:  ignition(354,781,4.3,.54,.16,.64,61,.72,{pickup:[1.12,.9,1.035],settleMs:118,releaseGain:1.08,cutSpark:true,parkGapMs:87,parkBright:.09},
+  start(650,51,44,338,1150,37,electric(22,56,.82,[52,169,283],[54,157,240,330,438,542,601]))),
+ SE300:  ignition(291,874,3.8,.33,.32,.62,51,.51,{pickup:[1.14,.78,1.09,.91,1.04,.8,.94],settleMs:141,releaseGain:.94,cutSpark:true,parkGapMs:57,parkBright:.21},
+  start(329,33,36,384,1270,28,electric(12,43,.71,[37,108,182,243],[36,103,190,278]))),
+ EC300:  ignition(247,816,3.3,.29,.38,.61,49,.53,{pickup:[1.12,.91,1.05,.96]},
+  start(334,37,34,249,683,20,electric(13,40,.56,[46,127,202],[47,140,219,293])))
 };
 for(const code in voices)voices[code].ignition=starts[code];
 return {voices};

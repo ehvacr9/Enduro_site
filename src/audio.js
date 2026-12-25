@@ -17,12 +17,23 @@ function soundLinks(s){
 class PressureMotor{
  // 同一組起動時序供 AudioWorklet、已解碼的馬達聲和儀表使用。
  static spinSeconds(spec,cold){
-  return (spec.spinMs+(cold&&spec.crank?spec.crank.spacingMs:0))*.001
+  return (cold?spec.coldMs:spec.spinMs)*.001
  }
- static crankGain(profile,t){
-  const phase=(t*1000-profile.firstMs)/profile.spacingMs;
-  const a=Math.max(0,1-Math.abs(phase-Math.max(0,Math.round(phase)))*2.5);
-  return .22+1.38*a*a*(3-2*a)
+ static crankGain(profile,t,cold){
+  const peaks=cold?profile.cold:profile.warm,ms=t*1000;
+  let distance=profile.widthMs;
+  for(let i=0;i<peaks.length;i++){
+   distance=Math.min(distance,Math.abs(ms-peaks[i]));
+   if(peaks[i]>=ms)break
+  }
+  const a=1-distance/profile.widthMs;
+  return 1+profile.depth*(1.38*a*a*(3-2*a)-.78)
+ }
+ static pickupRpm(idle,div,spec,cold,t,rise){
+  const firing=div*1000/(cold?spec.coldCycleMs:spec.firstCycleMs);
+  // 前幾拍跟隨起動間距，再將殘餘抬轉平滑交給正常怠速。
+  const base=idle*(1+spec.flare*Math.exp(-t*1000/spec.settleMs)*Math.min(1,Math.max(0,(rise-t)*20)));
+  return mix(base,firing,PressureMotor.pickupBlend(t,rise))
  }
  static pickupBlend(t,duration){
   const u=Math.min(1,Math.max(0,(t/duration-.38)/.62));
@@ -42,8 +53,7 @@ class PressureMotor{
   this.startSpec=this.v.ignition;this.stopLevel=1;
   this.kickStart=this.startSpec.meshHz===0;
   this.spinTime=PressureMotor.spinSeconds(this.startSpec,false);this.riseTime=0;
-  this.firstCycle=this.startSpec.firstCycleMs*.001;
-  this.startDecay=1000/this.startSpec.settleMs;
+  this.coldStart=false;
   this.parkRate=this.two?.86:this.dual?.67:.72;
   // 停車時引擎尾音放慢。換算成同一個時鐘，讓兩次機械聲相隔設定的毫秒數。
   const spec=this.startSpec;
@@ -59,7 +69,7 @@ class PressureMotor{
   this.pending=0;this.delay=0;this.cut=0;this.gap=0;this.armed=0;
   this.jerk=this.press=this.rustle=this.dc=0;
   this.cylinder=this.mist=this.block=this.tickTail=this.rumb=this.rumb2=this.drift=this.thud=0;
-  this.carb=['DR-Z','XR','VR','YZ125','DT125','XR650L'].includes(s.code);
+  this.carb=['DR-Z','XR','VR','YZ125','DT125','XR650L','SE300'].includes(s.code);
   this.bridgeL=this.lastL;this.bridgeR=this.lastR;this.fade=0;this.prevShift=0;
   const d=this.dt,hz=f=>1-Math.exp(-6.2831853*f*d),fall=t=>Math.exp(-d/t);
   this.k={rpm:1-fall(.011),change:1-fall(.0065),thr:1-fall(.013),load:1-fall(.024),
@@ -84,11 +94,9 @@ class PressureMotor{
   this.ignition(!!m.stalled,!!m.parked);
   if(starting){
    this.garageStart=!!m.garageStart;this.layered=!!m.layered;
-   const crank=this.startSpec.crank;
-   if(crank){
-    this.spinTime=PressureMotor.spinSeconds(this.startSpec,m.coldStart);
-    this.riseTime=(m.coldStart?crank.coldRiseMs:crank.riseMs)*.001
-   }
+   this.coldStart=!!m.coldStart;
+   this.spinTime=PressureMotor.spinSeconds(this.startSpec,this.coldStart);
+   this.riseTime=(this.coldStart?this.startSpec.coldRiseMs:this.startSpec.riseMs)*.001
   }
   this.parked=!!m.parked;
   if(this.stalled){this.goal=this.targetThr=this.street=this.slope=0;return}
@@ -124,10 +132,12 @@ class PressureMotor{
   const rasp=this.rustle-this.wind,metal=this.starterHigh-this.rustle;
   // 電發有繼電器和齒輪，腳發只有一次踩踏、壓縮和棘輪回彈。
   const engage=t<.028?(.19*rasp+.1*Math.sin((kick?2580:4100)*t)+.07*Math.sin(1020*t))*Math.exp(-t*163):0;
-  const travel=Math.max(0,x-.05)/.95,stroke=Math.sin(Math.PI*travel);
+  const lead=kick?.05:spec.crank.leadMs*.001/this.spinTime;
+  const travel=Math.max(0,x-lead)/(1-lead),stroke=Math.sin(Math.PI*travel);
   const load=.5-.5*Math.cos(this.rotor);
   const turn=(kick?stroke:Math.min(1,travel*9))*(1-spec.drag*load);
-  this.rotor+=6.2831853*turn*dt*spec.pulses/(spec.spinMs*.001);
+  // 腳發只踩一次。冷車電發則可多經過幾次壓縮。
+  this.rotor+=6.2831853*turn*dt*spec.pulses/(kick?this.spinTime:spec.spinMs*.001);
   this.mesh+=6.2831853*dt*turn*spec.meshHz;
   const gear=kick?0:(.034*Math.sin(this.mesh)+.018*Math.sin(2*this.mesh+.7)+.024*Math.sin(this.mesh*.27))*(1+.71*rasp);
   this.starterLow+=this.k.rumble*(this.wind-this.starterLow);
@@ -139,9 +149,10 @@ class PressureMotor{
   // 獨立馬達片段與齒輪聲一起卸載，保留壓縮與脫開的短響。
   const meshGain=spec.releaseMs&&release>0?Math.max(0,1-release*1000/spec.releaseMs):1;
   const ratchet=release>0?(.15*metal+.14*rasp+.17*Math.sin(6.2831853*(72+this.v.bass*.63)*release))*Math.exp(-release*(kick?51:92)):0;
-  // VR 帶轉時以齒輪的中高頻為主，將低頻留給接火後的排氣脈衝。
-  const motor=turn*((spec.crank?.27*pump+1.55*gear*meshGain:pump+gear*meshGain)+rasp*(kick?.067:.076)+metal*(kick?.04:.122)*(1-load));
-  const gain=spec.crank?PressureMotor.crankGain(spec.crank,t)*meshGain:1;
+  // 齒音較亮的小馬達減少低頻，腳發沒有馬達或繼電器層。
+  const bright=Math.max(0,Math.min(1,(spec.meshHz-780)/430));
+  const motor=turn*(pump*(1-.73*bright)+gear*(1+.55*bright)*meshGain+rasp*(kick?.067:.076)+metal*(kick?.04:.122)*(1-load));
+  const gain=kick?1:PressureMotor.crankGain(spec.crank,t,this.coldStart)*meshGain;
   return this.peakLimit((engage+ratchet*spec.releaseGain+motor*gain)*Math.min(1,(1-x)*16))
  }
  gearChange(up,seconds){
@@ -218,19 +229,17 @@ class PressureMotor{
      // 獨立機構聲就緒時降低原有帶轉聲，保留各車的壓縮起伏及接火節奏。
      const gain=this.layered?(this.startSpec.crank?1.1:.66):this.garageStart?(this.kickStart?1.35:1.55):1;
      let crank=this.starter(age)*gain;
-     if(this.startSpec.crank&&age<.005)crank=mix((this.bridgeL+this.bridgeR)*.5,crank,age*200);
+     if(age<.005)crank=mix((this.bridgeL+this.bridgeR)*.5,crank,age*200);
      l[n]=r[n]=this.lastL=this.lastR=crank;continue
     }
     const t=age-this.spinTime;
     if(t<dt){this.rpm=s.idle*.64;this.catch=this.startSpec.catchGain;this.fade=1;this.jerk=.16}
-    // 著火後短暫抬轉，收回該車的怠速。若已補油，直接跟隨油門。
-    flare=s.idle*this.startSpec.flare*Math.exp(-t*this.startDecay)*(1-this.targetThr);
-    // 接火後先保留低轉的脈衝間距，補油或帶檔加速時交回騎乘轉速。
-    if(this.riseTime&&t<this.riseTime){
-     const blend=PressureMotor.pickupBlend(t,this.riseTime)*(1-this.targetThr)*Math.min(1,Math.max(0,2-this.goal/s.idle));
-     flare+=(this.div/this.firstCycle-this.goal-flare)*blend
-    }
-    if(t>.62&&t>this.riseTime)this.startAge=-1
+    // 試聽、排氣及實際起動共用回穩曲線。補油、帶檔時交還騎乘轉速。
+    if(t<this.riseTime){
+     const target=PressureMotor.pickupRpm(s.idle,this.div,this.startSpec,this.coldStart,t,this.riseTime);
+     const follow=(1-this.targetThr)*Math.min(1,Math.max(0,2-this.goal/s.idle));
+     flare=(target-s.idle)*follow
+    }else this.startAge=-1
    }
    const old=this.thr;
    this.thr+=k.thr*(this.targetThr-old);
@@ -444,14 +453,14 @@ let startPreview=null;
 function startPreviewRpm(t){
  const age=t-startPreview.spin;
  if(age<0)return 0;
- return round(mix(b.idle,120000/voiceFor(b).ignition.firstCycleMs,PressureMotor.pickupBlend(age,startPreview.rise)))
+ return round(PressureMotor.pickupRpm(b.idle,cadence(b),voiceFor(b).ignition,startPreview.cold,age,startPreview.rise))
 }
 function playStartPreview(){
  if(awaitDemo){
   if(audio.state!=='running')return;
   awaitDemo=false;auditionStart=audio.currentTime;
   silenceWeather();garageCues.button(false,.7);
-  const coldStart=startPreview.cold,layered=garageCues.drive(true,coldStart);
+  const coldStart=startPreview.cold,layered=garageCues.drive(coldStart);
   sendEngine({s:motorConfig(b),reset:true,previewStart:true,coldStart,layered,
    rpm:b.idle,throttle:0,load:0,coast:0});
   lastMotor='';lastRide=null
@@ -463,7 +472,7 @@ function playStartPreview(){
   lastMotor=b.code;stopListening();return
  }
  const rpm=startPreviewRpm(testTime);
- const desc=testTime<.065?'按下啟動鈕':age<0?'馬達帶轉':age<rise?'接火':'怠速';
+ const desc=age>=0?(age<rise?'接火':'怠速'):!voiceFor(b).ignition.crank?'踩發':testTime<.065?'按下啟動鈕':'馬達帶轉';
  benchMeter(models[selected],rpm);lastChoice=-1;
  if($('soundReading'))$('soundReading').textContent=desc+(rpm?' · '+rpm.toLocaleString('en-US')+' rpm':'');
  if($('listenRPM')){
@@ -475,13 +484,12 @@ function startListening(stage=blipStage){
  if(startPreview)stopListening();
  const preview=stage==='cold'||stage==='warm';
  const spec=voiceFor(b).ignition;
- if(preview&&!spec.crank)return;
  endWash();
  stopHornDemo();stopTour();
  muted=false;const d=buildDemo(b);testTime=0;listenFrom=stage;
  if(preview){
   const cold=stage==='cold';
-  startPreview={cold,spin:PressureMotor.spinSeconds(spec,cold),rise:(cold?spec.crank.coldRiseMs:spec.crank.riseMs)*.001};
+  startPreview={cold,spin:PressureMotor.spinSeconds(spec,cold),rise:(cold?spec.coldRiseMs:spec.riseMs)*.001};
   awaitDemo=true;startAudio();garageCues.prepare(true);auditionFrame();return
  }
  // 保留換檔或收油前幾拍，聽得到斷油落差，也讓高負載收油具備正確的排氣初始狀態。
@@ -544,7 +552,7 @@ function voicePanel(s){
  const v=voiceFor(s),d=buildDemo(s);
  const landings=d.shifts.map(({after,label})=>'<span>'+label+' <b>'+round(after).toLocaleString('en-US')+'</b> rpm</span>').join('');
  return '<section id="soundPanel"><div class="soundTitle"><button id="fullDemo">'+icon('play')+'聽聲浪</button><b id="soundReading">'+s.idle.toLocaleString('en-US')+' rpm · 怠速</b></div>'+
- (v.ignition.crank?'<div class="startCompare"><span>電發試聽</span><button id="coldStart">'+icon('play')+'冷車</button><button id="warmStart">'+icon('play')+'熱車</button></div>':'')+
+ '<div class="startCompare"><span>'+(v.ignition.crank?'電發':'腳發')+'試聽</span><button id="coldStart">'+icon('play')+'冷車</button><button id="warmStart">'+icon('play')+'熱車</button></div>'+
  '<div class="listenBar">'+d.names.map((n,i)=>'<button id="listen'+i+'" title="從'+n+'開始試聽">'+n+'</button>').join('')+'</div>'+
  '<div class="soundData">'+landings+'<span>斷油 '+s.cut+' ms</span></div>'+
  '<p>'+(['DT125','XR650L','EC300','TE300','RALLY','SE300'].includes(s.code)?'怠速 '+v.labels[2]+' rpm。<br>':'')+v.labels[3]+'</p><div class="testLinks">'+soundLinks(s)+'</div>'+hornControls(s.code)+'</section>'
@@ -619,7 +627,7 @@ function scheduleAudioIdle(delay=190){
 }
 function soundSet(){
  if(muted&&audio){washAudio.stop();garageCues.stop()}
- else if(audio&&mode!=='ride'&&lastRide===p&&b.code==='VR')garageCues.stop()
+ else if(audio&&mode!=='ride'&&lastRide===p)garageCues.stop()
  hornButton.classList.toggle('silent',muted);
  if($('hornDemo')){
   $('hornDemo').disabled=muted;
@@ -688,7 +696,7 @@ function startAudio(){
   }
   if(mode==='loading'||mode==='ride'||tour?.type==='lights')prepareSignalSounds(models[selected]?.instruments.turn);
   if(mode==='ride'||mode==='loading'){
-   if(b.code==='VR')garageCues.prepare(true);
+   garageCues.prepare(true);
    lastRide=null;lastMotor=''
   }
   soundSet()
@@ -725,10 +733,10 @@ function soundTick(data){
  const now=audio.currentTime,road=p.surface,velocity=p.v;
  if(lastMotor!==b.code||p!==lastRide){data.s=motorConfig(b);data.reset=true;lastRide=p;lastMotor=b.code}
  // 限通過離合器及倒車判定的 E 鍵。換車、救援與解除靜音都不補播。
- if(start&&b.code==='VR'&&!data.stalled&&!data.reset){
+ if(start&&!data.stalled&&!data.reset){
   garageCues.button(false,.7);
   data.coldStart=start==='cold';
-  data.layered=garageCues.drive(true,data.coldStart)
+  data.layered=garageCues.drive(data.coldStart)
  }
  sendEngine(data);
  rainGain.gain.setTargetAtTime(wx.rain*(firstView?.12:.092),now,.14);

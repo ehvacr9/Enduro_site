@@ -9,6 +9,12 @@ function inspectAudio(){
  window.garageStops=[];
  window.parkEvents=[];
  window.startEvents=[];
+ window.startReading=()=>{
+  const {cold,spin,rise}=startPreview,spec=voiceFor(b).ignition;
+  const interval=cold?spec.coldCycleMs:spec.firstCycleMs;
+  const rpm=Math.round((b.oil||b.code==='GS'?60000:120000)/interval);
+  return startPreviewRpm(spin-.01)===0&&startPreviewRpm(spin+.01)===rpm&&startPreviewRpm(spin+rise+.01)===b.idle
+ };
  window.selectVR=()=>choose(bikes.findIndex(s=>s.code==='VR'));
  let analyser,command;
  sendEngine=data=>{
@@ -140,8 +146,25 @@ function inspectAudio(){
   await page.click('#warmStart');await idling();
   assert.deepEqual(await page.evaluate(()=>startEvents),[[true,true],[false,true]]);
   await page.click('#coldStart');await page.click('#reportNext');
-  assert.equal(await page.locator('.startCompare').count(),0);
-  await idling();assert.deepEqual(errors,[]);
-  console.log('Passed VR cold/warm start playback, automatic idle, cancellation and bike changes');
+  await idling();
+  assert.equal(await page.locator('.startCompare [aria-pressed=true]').count(),0);
+  assert.equal(await page.evaluate(()=>startEvents.length),3);
+  const tested=new Set();
+  for(let i=0;i<19;i++){
+   const {code}=await state();
+   const kick=['XR','YZ125','DT125'].includes(code);
+   assert.equal(await page.locator('.startCompare span').textContent(),kick?'腳發試聽':'電發試聽',code);
+   for(const button of ['#coldStart','#warmStart']){
+    await page.click(button);await page.waitForSelector(button+'[aria-pressed=true]');
+    assert.ok(await page.evaluate(()=>startReading()),code+' pickup display');
+   }
+   assert.deepEqual(await page.evaluate(()=>startEvents.slice(-2)),[[true,true],[false,true]],code);
+   tested.add(code);
+   await page.click('#reportNext');
+   await idling();
+   assert.equal(await page.locator('.startCompare [aria-pressed=true]').count(),0);
+  }
+  assert.equal(tested.size,19);assert.deepEqual(errors,[]);
+  console.log('Passed 19 cold/warm comparisons, starter layers, automatic idle, cancellation and bike changes');
  }finally{await browser.close()}
 })().catch(e=>{console.error(e);process.exitCode=1});

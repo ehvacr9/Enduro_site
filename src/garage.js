@@ -153,6 +153,7 @@ function motorLabel(){
 }
 function choose(i){
  if(mode!=='garage')return;
+ if(startPreview)stopListening();
  stopHornDemo();
  endWash();
  const old=models[selected];if(old){resetHardware(old);old.root.removeFromParent()}

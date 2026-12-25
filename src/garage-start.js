@@ -27,7 +27,7 @@ const garageCues=(()=>{
  function prepare(ride=false){
   if(!audio||muted)return;
   for(const [name,data] of Object.entries(garageClips)){
-   if(ride&&name!=='switch'&&name!=='starter')continue;
+   if(ride&&name!=='switch'&&name!==(voiceFor(b).ignition.crank?'starter':'kick'))continue;
    if(clips[name]||decoding.has(name))continue;
    decoding.add(name);
    const bytes=Uint8Array.from(atob(data),c=>c.charCodeAt(0));
@@ -35,10 +35,11 @@ const garageCues=(()=>{
   }
  }
  // 只在事件當下播放已就緒的片段。延遲解碼或解除靜音均不重播。
- function play(name,speed,level,span,fade,delay=0,crank=null){
+ function play(name,speed,level,span,fade,delay=0,crank=null,cold=false){
   const clip=clips[name];
   if(!clip||muted||document.hidden||audio.state!=='running')return false;
   const src=audio.createBufferSource(),vol=audio.createGain(),t=audio.currentTime+delay;
+  if(crank)speed=min(speed,clip.duration/span);
   src.buffer=clip;src.playbackRate.value=speed;
   const length=min(span,clip.duration/speed);
   if(crank){
@@ -46,7 +47,7 @@ const garageCues=(()=>{
    const levels=new Float32Array(Math.ceil(length*1000)+1);
    for(let i=0;i<levels.length-1;i++){
     const at=i*length/(levels.length-1);
-    levels[i]=level*PressureMotor.crankGain(crank,at+delay)*min(1,(length-at)/fade)
+    levels[i]=level*PressureMotor.crankGain(crank,at+delay,cold)*min(1,(length-at)/fade)
    }
    vol.gain.setValueCurveAtTime(levels,t,length)
   }else{
@@ -69,16 +70,17 @@ const garageCues=(()=>{
   const [speed,level]=mixByBike[b.code];
   return play('switch',speed*(off?.94:1.06),level*(off?.5:.78)*volume,.16)
  }
- function drive(ride=false,cold=false){
-  const spec=voiceFor(b).ignition,{meshHz,spinMs,releaseMs,crank}=spec;
+ function drive(cold=false){
+  const spec=voiceFor(b).ignition,{releaseMs,crank}=spec;
   const [,,,speed,level]=mixByBike[b.code];
   // 電發齒輪在接火時收掉，腳發讓踏桿回彈的尾音延續到第一拍。
   if(crank){
-   const delay=ride?crank.leadMs*.001:0;
+   const delay=crank.leadMs*.001;
    const span=PressureMotor.spinSeconds(spec,cold)-delay;
-   return play('starter',speed,level*.7,span,releaseMs*.001,delay,crank)
+   return play('starter',speed,level*.7,span,releaseMs*.001,delay,crank,cold)
   }
-  return play(meshHz?'starter':'kick',speed,level,spinMs*.001+(meshHz?.012:.15))
+  const stroke=PressureMotor.spinSeconds(spec,cold);
+  return play('kick',speed*spec.spinMs*.001/stroke,level,stroke+.15)
  }
  function shutter(open){
   // 門片抵達終點時保留短暫的煞停或落地餘響。

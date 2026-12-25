@@ -18,6 +18,41 @@ assert.equal(oilHistory(stored,1,0,true,.08),stored);
 let accumulated=0;
 for(let i=0;i<8*80;i++)accumulated=oilHistory(accumulated,1,0,false,1/80);
 assert.ok(Math.abs(stored-accumulated)<1e-10);
+// 用 128 點音訊區塊比對實際首拍與穩態，避免只測參數表。
+function checkStarts(b,rate){
+ const spec=voices[b.code].ignition;
+ const kick=['XR','YZ125','DT125'].includes(b.code);
+ assert.equal(!!spec.crank,!kick,b.code);
+ assert.equal(spec.meshHz===0,kick,b.code);
+ for(const cold of [true,false]){
+  const label=b.code+(cold?' cold ':' warm ')+rate;
+  const spin=cold?spec.coldMs:spec.spinMs,first=cold?spec.coldCycleMs:spec.firstCycleMs;
+  const rise=cold?spec.coldRiseMs:spec.riseMs;
+  if(!kick){
+   const {leadMs,cold:c,warm:w}=spec.crank;
+   const peaks=cold?c:w;
+   assert.ok(peaks.length>1&&peaks.every((t,i)=>t>(i?peaks[i-1]:leadMs)&&t<spin),label+' motor');
+  }
+  const m=new PressureMotor(rate),l=new Float32Array(128),r=new Float32Array(128),hits=[];
+  const frame={s:motorConfig(b),rpm:b.idle,throttle:0,load:0,coast:0};
+  m.setup({...frame,reset:true,previewStart:true,coldStart:cold,layered:true});
+  let peak=0,drive=0;
+  for(let i=0;i<rate*(spin+rise+300)/1000;i+=128){
+   const count=m.fires;
+   m.render(l,r);
+   if(m.fires>count)hits.push(1000*i/rate);
+   for(let j=0;j<128;j++)peak=Math.max(peak,Math.abs(l[j]),Math.abs(r[j]));
+   if((i+128)*1000<spin*rate)drive=peak
+  }
+  assert.ok(peak<1&&drive>.01,label+' level');
+  assert.ok(Math.abs(hits[0]-spin)<3,label+' first fire '+hits[0]);
+  const gap=hits[1]-hits[0];
+  assert.ok(Math.abs(gap-first)<Math.max(7,first*.2),label+' pickup '+gap);
+  const idleMs=(b.oil||b.code==='GS'?60000:120000)/b.idle;
+  assert.ok(Math.abs((hits.at(-1)-hits.at(-4))/3-idleMs)<6,label+' cadence');
+  assert.ok(m.startAge<0&&Math.abs(m.rpm-b.idle)<2,label+' settle')
+ }
+}
 // 以 AudioWorklet 的 128 點區塊量實際點火節拍。反覆更新輸入不應重新帶轉。
 function checkVRStart(b,rate){
  const block=128,l=new Float32Array(block),r=new Float32Array(block);
@@ -125,6 +160,7 @@ for(const b of bikes){
  const horn=hornProfile(b.code),hz=(b.idle/(two||b.code==='GS'?60:120)).toFixed(1);
  assert.ok(validation.includes('| '+name+' | '+b.idle+' | '+hz+' | ['+horn.hz+'](https://www.youtube.com/'+horn.link+')'),b.code+' sound table');
  for(const rate of [44100,48000]){
+  checkStarts(b,rate);
   if(b.code==='VR'){checkVRStart(b,rate);checkVRStop(b,rate)}
   const m=new PressureMotor(rate),l=new Float32Array(rate/2),r=new Float32Array(l.length);
   m.setup({s:motorConfig(b),rpm:b.idle,throttle:0,load:0,coast:0,helmet:false,reset:true});
@@ -164,6 +200,9 @@ for(const b of bikes){
   assert.equal(m.spinTime,spec.spinMs*.001);
   const bikeName=b.code==='390'?'KTM 390 Adventure':name;
   assert.ok(validation.includes('| '+bikeName+' | '+spec.spinMs+' | '+spec.stopMs+' | '),b.code+' ignition documentation');
+  const row=validation.split('\n').find(line=>line.startsWith('| ['+bikeName+'](')&&line.includes(' | '+(m.kickStart?'腳發':'電發')+' | '));
+  const timings=[[spec.coldMs,spec.spinMs],[spec.coldCycleMs,spec.firstCycleMs],[spec.coldRiseMs,spec.riseMs]];
+  assert.ok(row?.includes(' | '+timings.map(pair=>pair.join(' / ')).join(' | ')+' | '),b.code+' start timing documentation');
   assert.ok(spec.pickup.every(g=>g>=.65&&g<=1.25)&&spec.settleMs>60&&spec.settleMs<180);
   assert.ok(spec.bounce>0&&spec.stopMs*(1+spec.bounce)<175&&spec.releaseGain>0&&spec.releaseGain<2);
   assert.ok(spec.stopMs>30&&spec.stopMs<95&&spec.spinMs>200&&spec.spinMs<460);
@@ -233,7 +272,7 @@ for(const b of bikes){
  }
 }
 assert.equal(changes,87);
-console.log('Verified ride and garage stalls, silent stops, cranking and ignition at 44.1/48 kHz on',bikes.length,'bikes');
+console.log('Verified ride and garage stalls, silent stops, cold and warm starts, firing intervals and return to idle at 44.1/48 kHz on',bikes.length,'bikes');
 console.log('Verified',changes,'upshifts in sound and exhaust');
 assert.ok(powerLines.length && towerXY.length);
 assert.equal(topo.cm.length,topo.n*topo.m);
