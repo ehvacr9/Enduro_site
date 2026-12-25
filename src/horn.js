@@ -119,6 +119,7 @@ function labelHorn(){
 function pressHorn(input){
  if(mode!=='ride'||!$('modal').hidden||hornInputs.has(input))return;
  hornInputs.add(input);
+ if(plan.lesson&&record.practice&&check===2)record.practice.horn=true;
  hornTap=true;
  if(hornInputs.size===1&&trailTraffic.yieldToHorn())tell("前車靠邊停讓",1.25);
  hornButton.setAttribute('aria-pressed','true');

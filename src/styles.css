@@ -1111,30 +1111,103 @@ button.keyCap:hover,button.keyCap:focus-visible{background:#ec682f;color:white;b
 #lessonIntro a{color:#9bc2b6}
 .lessonRoute{display:flex;justify-content:space-between;color:#fcd49b;margin-bottom:10px}
 /* 關卡說明關閉後，操作提示仍跟著上方導航即時更新。 */
-#hud.training #course{width:min(470px,42vw);padding:9px 14px 11px}
-#hud.training #road,#hud.training :is(#guide,#pilot,#rideRanks,#eligibility){display:none!important}
-#hud.training:has(#recovery:not([hidden])) #coach{display:none}
-#coach{border-top:1px solid #8cf3d445;line-height:1.45;margin-top:6px;padding-top:5px;text-wrap:balance}
-#coach.caution{border-color:#ffa366a8}
-#coach.caution b,#coach.caution span{color:#ffc38c}
-#coach b{color:#8cf3d4;font-size:13px}#coach span{display:block;font-weight:bold;font-size:16px}
+#hud.training #course{width:min(490px,42vw);padding:10px 15px 13px;text-align:left}
+#hud.training :is(#segment,#road,#guide,#pilot,#rideRanks,#eligibility){display:none!important}
+#hud.training:has(#recovery:not([hidden])) #coach,#hud.training.fallen #coach{display:none}
+#hud.training #bearing{position:absolute;right:15px;top:10px;margin:0;height:24px;gap:4px;font-size:14px}
+.coachHead{display:flex;align-items:center;gap:12px;padding-right:73px;color:#90ecd0;font-size:14px}
+#lessonReview{border:1px solid #a8d5c252;color:#e0f6e8;font-weight:650;padding:2px 7px;gap:5px;font-size:12px;white-space:nowrap}
+#lessonReview:hover{background:#315a54}
+#lessonText{display:block;margin-top:7px;font-size:17px;line-height:1.55;color:#fff8e5;font-weight:700;text-wrap:pretty}
+#coach kbd,#lessonOptions kbd{font:700 .94em/1.3 "Segoe UI","Microsoft JhengHei",sans-serif}
+#lessonText kbd,#lessonOptions kbd{display:inline-block;background:#304945;border:1px solid #91c2b795;border-radius:5px;padding:0 5px;color:#fff;white-space:nowrap}
+#coach.caution :is(b,#lessonText){color:#ffc38c}
 #hud.training #toast{bottom:18vh;top:auto}
-@media(max-width:960px),(max-height:600px){
- #hud.training #segment{display:none}
- #hud.training #course{padding:5px 7px 8px}
- #coach span{font-size:13px}#coach b{font-size:11px}
- #coach{margin-top:3px;padding-top:3px}
+/* 操作列比儀表寬，保留右側空間並讓行車提示靠近視野中心。 */
+@media(min-width:951px) and (max-width:1250px){
+ #hud.training #course{left:45%}
 }
-@media(max-width:700px){#hud.training #course{width:52vw}}
-@media(max-width:460px){#hud.training #course{width:96vw;max-width:none}}
-/* 車庫聚光框與教學關卡共用導覽卡。 */
+@media(min-width:741px) and (max-width:950px){
+ #hud.training #course{left:46%;width:36vw}
+ #hud.training #timebox{transform:scale(.78)}
+}
+@media(max-width:1120px),(max-height:600px){
+ #hud.training #course{padding:7px 10px 9px}
+ #hud.training #bearing{top:6px;right:10px;font-size:12px}
+ #lessonText{font-size:15px;margin-top:4px}
+ .coachHead{font-size:12px;gap:6px;padding-right:60px}
+}
+@media(max-width:950px){
+ #lessonReview{font-size:0;gap:0}
+ #lessonReview kbd{font-size:13px}
+ #lessonText{font-size:14px}
+}
+@media(max-width:740px){
+ #hud.training #dash{transform:scale(.63);transform-origin:top left}
+ #hud.training #timebox{transform:scale(.62);transform-origin:top right}
+ #hud.training #course{left:47%;width:42vw;min-width:0}
+}
+@media(max-width:600px){
+ #hud.training #course{left:50%;width:calc(100% - 24px);max-width:none;top:calc(3vh + 116px)}
+ #hud.training #dash :is(#loadMeter,#axles){display:none}
+ #hud.training.helmet #mapbox{top:calc(3vh + 220px)}
+}
+
 #introGuide{inset:0;margin:0;padding:0;width:100%;height:100%;max-width:none;max-height:none;overflow:hidden;border:0;background:transparent;color:var(--milk);touch-action:pan-y}
 #introGuide::backdrop{background:transparent}
 #introGuide[open].briefing{display:grid;place-items:center;background:#03161987}
 #introSpot{position:absolute;border:2px solid #ffad69;border-radius:12px;box-shadow:0 0 0 150vmax #06181cad,0 0 14px #ff8e4073}
 .briefing #introSpot{display:none}
 #introCard{position:absolute;overflow:auto;overscroll-behavior:contain;max-height:calc(100dvh - 20px);width:min(392px,100vw - 20px);border:1px solid #bdead854;border-radius:15px;background:linear-gradient(145deg,#183638,#101e22 75%);box-shadow:0 14px 38px #00101269;padding:19px 22px 18px}
-.briefing #introCard{position:relative;width:min(488px,100vw - 20px);padding:24px 26px}
+.briefing #introCard{position:relative;width:min(600px,100vw - 24px);padding:23px 26px}
+.briefing #introCopy{display:grid;grid-template-columns:1fr 128px;gap:8px 18px;align-items:center}
+.briefing #introTitle{font-size:26px}
+#lessonDiagram{grid-column:2;grid-row:1/3;padding:9px 5px;border:1px solid #bfe5d425;border-radius:10px;text-align:center;color:#ffb581;font-size:13px;font-weight:700;background:repeating-linear-gradient(0deg,#a8f5ff09 0 1px,transparent 1px 15px),repeating-linear-gradient(90deg,#a8f5ff09 0 1px,transparent 1px 15px),#0e2023}
+#lessonDiagram svg{display:block;width:100%;height:auto;margin:0 auto 6px}
+.briefing #introText{margin:0;font-size:16px;line-height:1.65}
+#introText ol{list-style:none;counter-reset:instruction;display:grid;gap:8px;margin:0;padding:0}
+#introText li{position:relative;padding-left:29px;counter-increment:instruction}
+#introText li::before{content:counter(instruction);position:absolute;top:.25em;left:0;width:20px;height:20px;text-align:center;font:700 12px/20px Consolas,monospace;border-radius:50%;background:#79eec31a;color:#96f5d3}
+.briefing .introMeta{margin:13px 0 16px}
+#lessonOptions{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;padding:12px 0;margin:17px 0 9px;border-block:1px solid #d9fcf128;color:#bcd4cc;font-size:14px}
+#lessonOptions label{display:flex;align-items:center;gap:9px}
+#lessonOptions select,#lessonFrom{background:#102728;color:#effff1;border:1px solid #a7decd69;border-radius:6px;padding:6px 8px;font:inherit;font-weight:700;cursor:pointer}
+#lessonOptions select:focus-visible,#lessonFrom:focus-visible{outline:2px solid #ffac71}
+.briefing #lessonOptions[hidden]+.introActions{margin-top:19px}
+#lessonResumeNote{color:#b5cdca;font-size:14px;margin-right:auto}
+#lessonReport p{margin:14px 0 7px;color:#c4d6d3}
+#lessonReport .lastAttempt{color:#ffc389;font-size:15px;line-height:1.5;margin-bottom:12px}
+#lessonReport ul{display:grid;grid-template-columns:repeat(3,1fr);list-style:none;margin:0 0 20px;padding:0;gap:6px}
+#lessonReport li{color:#c1d1cd;background:#0b191c70;padding:9px 6px;text-align:center;border-radius:6px;font-weight:700;font-size:14px}
+#lessonReport .earned{color:#97f2d5;background:#6beaaf17}
+#lessonReport label{color:#dfebe4;font-size:15px}
+#lessonReport>div:last-child{display:flex;margin-top:9px;gap:8px}
+#lessonFrom{flex:1;min-width:0}
+#retryLesson{color:#aff3d8;font-weight:bold;padding:8px 12px;border:1px solid #87dcb57a}
+@media(max-width:560px),(max-height:510px){
+ .briefing #introCopy{grid-template-columns:1fr auto;gap:9px}
+ #lessonDiagram{grid-row:1;padding:0;background:none;border:0}
+ #lessonDiagram svg{display:none}
+ .briefing #introText{grid-column:1/-1;font-size:15px}
+ .briefing #introTitle{font-size:21px}
+ .briefing .introMeta{margin:8px 0}
+ #introText ol{gap:6px}
+ #lessonOptions{font-size:13px;margin:10px 0 6px;padding:7px 0}
+ #lessonResumeNote{font-size:13px}
+ #lessonReport ul{grid-template-columns:repeat(2,1fr)}
+}
+@media(max-width:390px){
+ .briefing #introTitle{font-size:18px}
+ .briefing .introMeta{letter-spacing:0;font-size:11px}
+ #lessonResumeNote{max-width:10em}
+ .briefing #introIcon{display:none}
+}
+@media(max-height:420px) and (orientation:landscape){
+ .briefing #introText{font-size:14px}
+ .briefing #introCard{padding:10px 16px}
+ .briefing #introTitle{font-size:19px}
+ #introText ol{gap:4px}
+}
 #introCard[data-side]::before{content:"";position:absolute;background:#ffad69;border-radius:4px;width:30px;height:4px;left:calc(var(--pointer) - 15px)}
 #introCard[data-side=above]::before{bottom:0}
 #introCard[data-side=below]::before{top:0}
@@ -1145,7 +1218,7 @@ button.keyCap:hover,button.keyCap:focus-visible{background:#ec682f;color:white;b
 #introSteps .past{background:#72d9bc}
 #introSteps .now{background:#ff9557}
 .introMeta{justify-content:space-between;margin:11px 0;color:#98e5cf;font-size:13px;letter-spacing:1px}
-#introNumber{font-variant-numeric:tabular-nums;color:#bdd2cb}
+#introNumber{white-space:nowrap;font-variant-numeric:tabular-nums;color:#bdd2cb}
 #introIcon{display:flex;color:#ffa163;font-size:19px;margin-right:3px}
 #introTitle{margin:0;font-size:23px;line-height:1.35;color:var(--milk)}
 #introText{margin:10px 0 17px;line-height:1.8;font-size:16px;color:#e0eeea;text-wrap:pretty}

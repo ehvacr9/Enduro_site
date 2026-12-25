@@ -7,7 +7,7 @@ const orientationGuide=(()=>{
   ['soundTools','play','看看車，也聽聽聲音','切換座艙視角，看看避震和燈號，或試聽喇叭與引擎聲浪。再按一次就能停止播放。'],
   ['routeSelect','map','選擇騎乘路線','按「路線鎖定」查看地圖。第一次建議選「新手教學」，沿柏油環線練習，全程不計時。'],
   ['tools','keys','出發前的工具','在這裡設定天氣、飛到空中看路線，或查看成就和排行榜。按 [K] 開啟操作說明，也能重看這份導覽。'],
-  ['start','flag','準備好就出發','按「開始騎乘」進入路線。倒數後先按 [E] 發動引擎。新手教學會在每個關卡暫停，帶你練習下一步。']
+  ['start','flag','準備好就出發','按「開始騎乘」進入路線。教學可以逐關暫停，也能只看行車提示。騎乘中按 [I] 可隨時重看本段說明。']
  ];
  let index=0,lesson=false;
  const keysIn=text=>text.replace(/\[([^\]]+)\]/g,'<kbd>$1</kbd>');
@@ -43,15 +43,23 @@ const orientationGuide=(()=>{
   card.style.setProperty('--pointer',clamp(vertical?midX-x:midY-y,25,(vertical?w:H)-25)+'px')
  }
  function display(symbol,title,text,total){
-  $('introLabel').textContent=lesson?'新手教學　·　已暫停':'車庫導覽';
+  $('introLabel').textContent=lesson?(record.drill?'單段練習':'新手教學')+'　/　'+lessonChapters[floor(index/3)]+'　·　已暫停':'車庫導覽';
   $('introNumber').textContent=pad(index+1)+' / '+pad(total);
   $('introSteps').innerHTML=Array.from({length:total},(_,i)=>'<i class="'+(i===index?'now':i<index?'past':'')+'"></i>').join('');
   $('introIcon').innerHTML=icon(symbol);
   $('introTitle').textContent=title;
-  $('introText').innerHTML=keysIn(text);
+  $('introText').innerHTML=lesson?'<ol>'+text.map(line=>'<li>'+keysIn(line)+'</li>').join('')+'</ol>':keysIn(text);
+  $('lessonDiagram').hidden=$('lessonOptions').hidden=$('lessonResumeNote').hidden=!lesson;
+  $('introSkip').hidden=lesson;
+  if(lesson){
+   $('lessonOptions').hidden=!!record.drill;
+   $('lessonMode').value=record.lessonMode;
+   $('lessonDiagram').innerHTML=lessonDiagram(index);
+   $('lessonResumeNote').textContent=record.drill?(index?'倒數 3 秒後起騎':'從發動開始')+'，騎完本段即結束':index||started?'倒數 3 秒後繼續':'不計時，沿綠色箭頭練習'
+  }
   $('introBack').hidden=lesson||!index;
-  $('introSkip').textContent=lesson?'本趟不再彈出':'略過導覽';
-  next.innerHTML=(lesson?(index?'繼續騎乘':'開始練習'):index===total-1?'完成導覽':'下一步')+icon('right');
+  $('introSkip').textContent='略過導覽';
+  next.innerHTML=(lesson?(index||started?'繼續騎乘':'開始練習'):index===total-1?'完成導覽':'下一步')+icon('right');
   dialog.classList.toggle('briefing',lesson);
   if(lesson){card.style.cssText='';delete card.dataset.side}
   if(!dialog.open)dialog.showModal();
@@ -71,12 +79,12 @@ const orientationGuide=(()=>{
   try{if(localStorage.getItem(storageKey)==='done')return}catch{}
   openGarage()
  }
- function close(skip=false){
+ function close(){
   dialog.close();
   // 某些瀏覽器要到下一幀才移出焦點，避免快速連按時下一鍵仍送到已關閉的按鈕。
   if(dialog.contains(document.activeElement))document.activeElement.blur();
   if(lesson){
-   if(skip)record.quietLesson=true;
+   record.lessonMode=$('lessonMode').value;
    // 第一張「開始練習」剛經過起跑倒數。其餘關卡與行進中重看提示都留時間回到鍵盤。
    if(index>0||started)beginCountdown(true);
    else hideBox()
@@ -90,22 +98,31 @@ const orientationGuide=(()=>{
  function briefing(replay=false){
   if(!plan.lesson||dialog.open||check>=plan.targets.length||p.finishShot)return;
   if(!replay){
-   if(mode!=='ride'||record.quietLesson||record.briefed===check||!$('countdown').hidden||
+   if(mode!=='ride'||record.briefed===check||!$('countdown').hidden||
       p.fall||p.recovery||p.backTime||document.hidden)return;
+   // 避免在放離合器或落輪前中斷操作。警示解除後再說明下一段。
+   if(check&&(p.lessonShift||p.activeLift||p.practiceLift||lessonWarning()))return;
+   if(record.lessonMode==='hud'||(record.lessonMode==='focus'&&!lessonFocus.includes(check))){
+    record.briefed=check;return
+   }
    pauseRide()
   }
   record.briefed=check;lesson=true;index=check;
   navHUD();
-  const [title,text]=lessonBriefing(check);
-  display(index===plan.targets.length-1?'flag':index===0?'keys':'map',title,text,plan.targets.length)
+  display(index===plan.targets.length-1?'flag':index===0?'keys':'map',lessonNames[index],lessonBriefing(index),plan.targets.length)
  }
+ function review(){
+  if(!plan.lesson||mode!=='ride'||p.finishShot||p.fall||p.recovery||p.backTime||!$('countdown').hidden)return;
+  pauseRide();briefing(true)
+ }
+ $('lessonReview').onclick=review;
  function replay(){
   if(mode==='garage'){hideBox();openGarage()}
   else if(mode==='pause'&&plan.lesson){
-   $('modal').hidden=true;record.quietLesson=false;briefing(true)
+   $('modal').hidden=true;briefing(true)
   }
  }
- $('introSkip').onclick=()=>close(true);
+ $('introSkip').onclick=()=>close();
  $('introBack').onclick=()=>step(index-1);
  next.onclick=forward;
  dialog.oncancel=e=>{e.preventDefault();close()};
@@ -113,11 +130,12 @@ const orientationGuide=(()=>{
   if(!dialog.open)return;
   e.stopPropagation();
   if(e.repeat&&(e.key==='Enter'||e.code==='Space'))e.preventDefault();
+  if(lesson&&e.code==='KeyI'&&!e.repeat&&!e.altKey&&!e.metaKey&&!e.ctrlKey){e.preventDefault();close()}
   if(!lesson&&!e.repeat&&!e.altKey&&!e.metaKey){
    if(e.key==='ArrowRight'){e.preventDefault();forward()}
    if(e.key==='ArrowLeft'&&index){e.preventDefault();step(index-1)}
   }
  };
  window.addEventListener('resize',position);
- return {firstVisit,briefing,replay}
+ return {firstVisit,briefing,replay,review}
 })();

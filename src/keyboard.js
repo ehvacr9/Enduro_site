@@ -33,8 +33,8 @@ const ridingTips={
  E:'所有路線先按 E 發動引擎。電發車按啟動鈕，腳發車踩踏桿。熄火後按 E 重新發動。入檔時要先拉住離合器。',U:'自動駕駛沿路線行駛，開啟過即取消本輪排名。再按一次接手。',J:'開啟線上排行榜，可設定暱稱或用同步碼換裝置。',
  A:'按住伸左腳，放開收回。低速左彎可用左腳支撐，速度過高時腳會收回。',
  D:'按住伸右腳，放開收回。低速右彎可用右腳支撐，速度過高時腳會收回。',
- ShiftLeft:'按住空白鍵，再輕按左 Shift 升檔。從 N 檔起步時可排入一檔。',
- ControlLeft:'按住空白鍵，再輕按左 Ctrl 降檔。轉速過高時須先減速。一檔低速時再按左 Ctrl 回空檔。',
+ ShiftLeft:'按住空白鍵，再輕按左 Shift 升檔，放開空白鍵接合離合器。從 N 檔起步時可排入一檔。',
+ ControlLeft:'按住空白鍵，再輕按左 Ctrl 降檔，放開空白鍵接合離合器。轉速過高時須先減速。一檔低速時再按左 Ctrl 回空檔。',
  R:'救援約 7 秒，計時繼續。自動駕駛中按 R 或倒車觸發救援，落地後都會沿原路線起步。',M:'暫停並展開地圖。按 M 或 Esc 返回騎乘或飛行。',H:'在車頭朝上和北方朝上之間切換。',Q:'鳴笛提醒前方騎士靠邊停讓。',V:'切換視角。按住滑鼠左鍵拖曳，第一人稱可轉頭、抬頭及低頭，第三人稱可繞車 360°、滾輪調整遠近。雙擊回正並還原鏡距。',G:'第一人稱擦拭風鏡。',F:'暫停騎乘並進入自由飛行，再按 F 返回。',Z:'依配備開啟左方向燈，再按一次取消。',X:'依配備開啟右方向燈，再按一次取消。'
 };
 function showKeys(){
@@ -49,14 +49,16 @@ function showKeys(){
  }
  function show(index){
   const [,note,...groups]=keyMaps[index],all=Object.assign({},...groups);
-  const intro=note;
+  const training=!index&&mode==='pause'&&plan.lesson;
+  if(training){delete all.U;delete all.J;all.I='關卡說明'}
+  const intro=training?'按 I 重看本段說明或切換引導方式。教學不計時，不開放自動駕駛與排名。':note;
   tabs.forEach((tab,i)=>tab.setAttribute('aria-pressed',i===index));
   function block(row){
    if(!row)return '<div></div>';
    return '<div>'+row.split(' ').map(key=>{
     const [id,span]=key.split(':');
     if(id.startsWith('_'))return '<i style="flex:'+id.slice(1)+'"></i>';
-    const label=all[id],type=groups.findIndex(g=>g[id])+1;
+    const label=all[id],type=training&&id==='I'?3:groups.findIndex(g=>g[id])+1;
     const name=id==='ShiftLeft'?'左 Shift':id==='ControlLeft'?'左 Ctrl':id.replace(/^(\d)n$/,'$1').replace(/^Num(?=.)/,'');
     const attrs='style="flex:'+(span||1)+'" data-key="'+id+'" class="keyCap tone'+type+'"';
     return label?'<button '+attrs+'><b>'+name+'</b><small>'+label+'</small></button>':'<span '+attrs+'>'+name+'</span>'
@@ -68,7 +70,7 @@ function showKeys(){
   for(const key of board.querySelectorAll('button')){
    key.onclick=()=>{
     const id=key.dataset.key;
-    const tip=!index&&(ridingTips[id]||(id==='Space'&&'按住空白鍵拉離合器，後輪動力中斷，可補油或換檔。放開後逐步接合。'));
+    const tip=training&&id==='I'?intro:!index&&(ridingTips[id]||(id==='Space'&&'按住空白鍵拉離合器，後輪動力中斷，可補油或換檔。放開後逐步接合。'));
     $('keyTip').textContent=tip||key.querySelector('b').textContent+'　'+all[id]+'　·　'+intro
    }
   }

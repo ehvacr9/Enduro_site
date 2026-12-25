@@ -49,7 +49,9 @@ const lessonRoute={
  lesson:true,short:'新手教學',title:'新手教學・柏油環線',note:'從停車場沿牆前往頂湖路，再經 76 巷返回。練習切換視角、發動、起步、升降檔、站立騎乘與孤輪。沒有車流，不計時、排名或收藏。',cues:[],
  parts:[[tracks[31].pins[5],tracks[31].to],whole(33),whole(32,true),[launchS,tracks[31].from]],
  cp:[span(33,.03),tracks[33].pins[3],tracks[33].pins[7],tracks[33].pins[11],tracks[33].pins[14],
-  tracks[33].pins[16],tracks[33].pins[18],tracks[33].pins[20],tracks[33].pins[22],span(32,.48),span(32,.095),tracks[31].from],
+  tracks[33].pins[16],tracks[33].pins[18],
+  // 在南牆右彎前留出減速、伸腿的練習距離。
+  tracks[33].pins[20]-44,tracks[33].pins[22],span(32,.48),span(32,.095),tracks[31].from],
  instructions:[
   '直行練習　↑ 加速、↓ 煞車，點按 ← 或 → 修正方向',
   '升檔練習　收油，按住空白鍵再按左 Shift，入二檔後放開空白鍵',
@@ -240,9 +242,9 @@ function navHUD(){
  hudText('meters',plan.free?'探索 '+round(mileage)+' m':plan.short+'　'+kmText(plan));
  $('progress').style.width=plan.free?'0%':clamp(check/plan.targets.length)*100+'%';
  if(plan.lesson)lessonHUD();
- hudText('checks',(plan.lesson?'練習 '+check+' / '+plan.targets.length:plan.free?'自由探索':'檢查點 '+check+' / '+plan.targets.length)+'　救援 '+rescues);
+ hudText('checks',(plan.lesson?(cp?'新手教學':'完成 '+check+' / '+plan.targets.length):plan.free?'自由探索':'檢查點 '+check+' / '+plan.targets.length)+'　救援 '+rescues);
  if(cp){
   $('needle').style.transform='rotate('+delta(atan2(cp.x-p.x,p.z-cp.z)-(helmetActive()?sightYaw:p.heading))+'rad)';
-  hudText('targetDist','CP '+pad(check+1)+'　'+round(hypot(p.x-cp.x,p.z-cp.z))+' m'+nextTurn(p.nav))
+  hudText('targetDist',plan.lesson?round(max(0,cp.metres-p.nav.metres))+' m':'CP '+pad(check+1)+'　'+round(hypot(p.x-cp.x,p.z-cp.z))+' m'+nextTurn(p.nav))
  }
 }

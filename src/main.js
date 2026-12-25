@@ -103,7 +103,7 @@ function showBeat(number){
  value.textContent=number||'GO';
  $('startHint').textContent=resumingLesson
   ?(number?'準備繼續騎乘':'繼續騎乘')
-  :(number?'倒數後按 E 發動引擎':'按 E 發動引擎');
+  :plan.lesson?'準備開始新手教學':(number?'倒數後按 E 發動引擎':'按 E 發動引擎');
  Array.from($('startLamps').children).forEach((lamp,i)=>lamp.classList.toggle('lit',i<4-number));
  if(!matchMedia('(prefers-reduced-motion: reduce)').matches){
   value.animate([{opacity:.35,transform:'translateY(-.12em) scale(1.14)'},{opacity:1,transform:'none'}],{duration:190,easing:'ease-out'});
@@ -179,7 +179,10 @@ function begin(){
    treadMemory.clear();clearWeatherTrack();wipeLens();changeSky();renderer.shadowMap.enabled=true;renderer.shadowMap.type=T.PCFSoftShadowMap;elapsed=check=rescues=accum=hudTimer=0;started=false;clearSpray();
    await paintLoading(94,'繪製起點');model=models[selected];rideParts(model,true);model.root.traverse(o=>{if(o.isMesh&&!o.material.transparent){o.castShadow=true;o.receiveShadow=true}});world.add(model.root);resetState(plan.lesson?plan.nodes[0].s:launchS,true);resetTrip();
    $('hud').classList.toggle('training',!!plan.lesson);$('coach').hidden=!plan.lesson;
-   if(plan.lesson){trailTraffic.clear();record.practice={view:false,upshift:false,downshift:false,stand:false,lift:''}}
+   if(plan.lesson){
+    trailTraffic.clear();record.lessonMode='all';
+    record.practice={view:false,upshift:false,third:false,downshift:false,stand:false,horn:false,engineBrake:false,leg:false,lift:''}
+   }
    else{
     trailTraffic.startRide();
     trafficDetails??=riderDetails(trailTraffic.pool)
@@ -301,6 +304,9 @@ window.addEventListener('keydown',e=>{
  // 倒數時可以先拉住離合器，起步後第一個物理步會讀到它。
  if(mode==='countdown'&&k==='Space'){
   e.preventDefault();if(!e.repeat)recordSteering(e,true);return
+ }
+ if(mode==='ride'&&plan.lesson&&k==='KeyI'&&!e.altKey&&!e.metaKey&&!e.ctrlKey){
+  e.preventDefault();if(!e.repeat)orientationGuide.review();return
  }
  if(mode==='ride'&&plan.lesson&&['KeyU','KeyJ'].includes(k))return;
  if(mode==='fly'||mode==='plan'){surveyKey(e);return}
