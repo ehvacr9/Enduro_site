@@ -4,7 +4,7 @@ function spawnAt(s){return s===launchS?launchPoint():at(s)}
 function resetState(s,ignitionPending=false){
  resetSignal(model);
  const a=spawnAt(s);
- p={clutch:0,stand:0,standing:false,contactDelay:0,walls:[{age:Infinity,quiet:Infinity},{age:Infinity,quiet:Infinity}],signal:0,signalAge:Infinity,walk:footState(),leg:0,risk:0,neutral:true,ignitionPending,cranking:0,stalled:ignitionPending,stallTime:0,heldClutch:0,impulse:0,liftKind:"",toeAge:1,toeDir:0,braking:0,brakeSlip:0,scrub:0,tireUse:0,splash:0,x:a.x,z:a.z,s,d:0,heading:a.heading,v:0,steer:0,steerTravel:0,forkTurn:0,rollRate:0,slip:0,throttle:0,lean:0,bal:0,weight:0,activeLift:false,pitchRate:0,shiftBody:0,liftCool:0,backTime:0,runTime:0,runDist:0,oldDepth:0,depth:0,rut:0,traction:1,rpm:ignitionPending?0:b.idle,gear:1,shift:0,lift:0,rearShare:.52,spinSpeed:0,rearSliding:false,
+ p={clutch:0,stand:0,standing:false,contactDelay:0,walls:[{age:Infinity,quiet:Infinity},{age:Infinity,quiet:Infinity}],signal:0,signalAge:Infinity,walk:footState(),leg:0,pegTime:0,dab:null,dabWait:0,risk:0,neutral:true,ignitionPending,cranking:0,stalled:ignitionPending,stallTime:0,heldClutch:0,impulse:0,liftKind:"",toeAge:1,toeDir:0,braking:0,brakeSlip:0,scrub:0,tireUse:0,splash:0,x:a.x,z:a.z,s,d:0,heading:a.heading,v:0,steer:0,steerTravel:0,forkTurn:0,rollRate:0,slip:0,throttle:0,lean:0,bal:0,weight:0,activeLift:false,pitchRate:0,shiftBody:0,liftCool:0,backTime:0,runTime:0,runDist:0,oldDepth:0,depth:0,rut:0,traction:1,rpm:ignitionPending?0:b.idle,gear:1,shift:0,lift:0,rearShare:.52,spinSpeed:0,rearSliding:false,
     vx:0,vz:0,vy:0,height:a.y,roadPitch:0,pitch:0,acc:0,spin:0,front:0,rear:0,cf:0,cr:0,vf:0,vr:0,air:false,fall:0,
     surface:surfaceAt(s,0,0,a.x,a.z),spray:0,grit:0,
     wakes:[1,-1].map(side=>({side,wet:false,drops:0,age:0,fan:side})),
@@ -114,11 +114,15 @@ function extendLeg(h){
  const side=Number(!!keys.KeyD)-Number(!!keys.KeyA);
  const allowed=p.v<7&&!p.air&&!p.stun&&!p.walk.drop&&!p.walk.hold&&
    !p.fall&&!p.activeLift&&!p.backTime&&!p.startMotion&&p.lift<.06;
- const target=allowed&&p.leg*side>=0?side*(1-smooth(4.5,7,p.v)):0;
+ // 連彎換邊先讓原腳踏實。短暫同按 A/D 不會伸出兩腿，也不會在換腳空檔站起。
+ const returning=p.leg&&(!side||p.leg*side<0);
+ p.pegTime=max(0,p.pegTime-h);
+ const target=allowed&&!p.pegTime&&!returning?side*(1-smooth(4.5,7,p.v)):0;
  // 從站姿先屈膝回座，換腳時先收回原側。位移曲線由車模套用。
  const rate=abs(target)>abs(p.leg)?4.8*(1-.74*p.stand):5.5;
  p.leg+=clamp(target-p.leg,-h*rate,h*rate);
- const rise=p.standing&&!target&&!p.walk.drop&&!p.fall&&!p.backTime;
+ if(returning&&!p.leg)p.pegTime=.042;
+ const rise=p.standing&&!(allowed&&side)&&!p.walk.drop&&!p.fall&&!p.backTime;
  p.stand=approach(p.stand,rise?1-abs(p.leg):0,rise?8:14,h)
 }
 // 內腳前伸時，騎士向外側腳踏移重。舵角和車身傾斜必須同向，回正時平滑退出。
@@ -126,12 +130,59 @@ function insideSupport(state=p){
  const s=Math.sign(state.leg);
  if(!s||state.air||state.walk.drop||state.walk.hold||state.lift>.06||state.activeLift||
     state.fall||state.backTime||state.startMotion||state.v>=7)return 0;
- const turn=smooth(.025,.32,s*state.steer)*smooth(.015,.18,s*state.lean);
+ // 慢速小迴轉的車身傾角較小，仍可由外側腳踏承重。
+ const bank=mix(.065,.18,smooth(1.25,4,state.v));
+ const turn=smooth(.025,.32,s*state.steer)*smooth(.012,bank,s*state.lean);
  return turn*smooth(.1,.94,abs(state.leg))*(1-smooth(4.5,7,state.v))*(1-state.stand)
+}
+// 由玩家決定伸哪一腿。抬靴、短暫接地、卸重離地共用物理時鐘，避免每幀重設落腳點。
+function dabStep(h,soil){
+ const s=Math.sign(p.leg),bank=s*p.lean,v=p.v;
+ p.dabWait=max(0,p.dabWait-h);
+ if(!s||p.air||p.walk.drop||p.walk.hold||p.lift>.06||p.activeLift||p.fall||p.backTime||p.startMotion){
+  p.dab=null;return 0
+ }
+ const wet=clamp(soil.mud+.75*soil.sub+.48*(1-soil.traction));
+ const skid=smooth(.045,.17,abs(p.slip))+.72*p.spinLoss+.5*p.brakeSlip;
+ const slipping=wet>.12&&skid>.24&&bank>.06;
+ const tight=v<2.85&&s*p.steer>.57&&bank>.035;
+ let d=p.dab;
+ if(!d){
+  if(p.dabWait||v<.42||v>4.65||abs(p.leg)<.86||p.stand>.22||(!tight&&!slipping))return 0;
+  d=p.dab={side:s,age:0,reach:0,load:0,pin:null,release:false}
+ }
+ if(d.side!==s){p.dab=null;return 0}
+ d.age+=h;
+ if(abs(p.leg)<.78||bank<.005||v>4.9||d.age>.32)d.release=true;
+ d.reach=clamp(d.reach+(d.release?-h/.115:h/.085));
+ if(!d.reach){p.dab=null;p.dabWait=.28;return 0}
+ const fx=sin(p.heading),fz=-cos(p.heading);
+ if(!d.pin&&d.reach===1){
+  const lateral=s*((selected===5?.415:.35)+.14*bank);
+  const x=p.x+.14*fx-fz*lateral,z=p.z+.14*fz+fx*lateral;
+  const floor=footprint(x,z,.045);
+  d.pin={x,z,y:floor.y,heading:p.heading};
+  // 離地過高、深凹處和粗倒木不提供穩定支點。
+  if(floor.wood||floor.stone>.09||floor.y-p.height>.16)d.release=true
+ }
+ if(!d.pin)return 0;
+ const dx=d.pin.x-p.x,dz=d.pin.z-p.z,ahead=fx*dx+fz*dz,side=s*(fx*dz-fz*dx);
+ const leg=clamp(b.seat+.038,.832,1);
+ const drop=p.height-d.pin.y+b.seat*cos(bank)-.066;
+ const length=hypot(drop,side-.12-b.seat*sin(bank),ahead+.13);
+ if(ahead<-.085||side<.22||side>.6||length>leg+.015)d.release=true;
+ // 泥土和積水會降低靴底支撐，快速滑動時也無法可靠承重。只抑制向內傾倒的角速度。
+ const purchase=clamp(soil.traction*(1-.51*wet-.26*soil.sub)*(1-.35*clamp(skid)));
+ const force=d.release?0:purchase*(1-smooth(2.7,4.9,v))*(1-smooth(leg-.045,leg+.015,length));
+ d.load=approach(d.load,force,d.release?42:30,h);
+ const load=d.load*smooth(.65,1,d.reach);
+ if(load&&s*p.rollRate>0)p.rollRate*=exp(-h*load*14);
+ return load
 }
 // 持續推過前輪抓地極限、帶速斜切障礙才累積失穩。減速和回正留出救車時間。
 function balanceStep(h,soil,tire){
  if(p.fall)return;
+ const contact=dabStep(h,soil);
  const speed=smooth(3,10,p.v),fast=smooth(6.7,12,p.v);
  const corner=clamp((tire.side-.53)*1.6)+.75*clamp((abs(p.slip)-.115)*5);
  const overload=corner*(.43+.95*(1-tire.share)+.91*fast);
@@ -141,7 +192,7 @@ function balanceStep(h,soil,tire){
  // 只減輕低速失衡。騎士占人車總重的比例愈小，移重效果愈低，不抵銷滑胎。
  const imbalance=p.air||p.walk.drop||p.lift>.06?0:
    smooth(.65,1.7,p.v)*(1-smooth(4.6,6.3,p.v))*smooth(.54,.93,abs(p.steer))*
-   smooth(.18,.34,abs(p.lean))*(1-clamp(1.64*(1-b.mass/b.movingMass),.42,.72)*support);
+   smooth(.18,.34,abs(p.lean))*(1-clamp(1.64*(1-b.mass/b.movingMass),.42,.72)*support)*(1-.56*contact);
  p.risk=clamp(p.risk+h*(gain+2.54*imbalance-.58-.9*(1-speed)));
  if(p.risk>=1){
   const kind=imbalance>.4?'tip':p.spinLoss+.5*abs(p.slip)>.2+p.brakeSlip?'rear':'front';

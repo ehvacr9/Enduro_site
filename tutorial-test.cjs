@@ -97,20 +97,16 @@ const fs=require('node:fs'),{chromium}=require('playwright'),assert=require('nod
     })
    };
    window.promptAudit=()=>{
-    const modes={};
-    for(const choice of ['focus','hud']){
-     record.lessonMode=choice;
-     const shown=modes[choice]=[];
-     for(check=0;check<plan.targets.length;check++){
-      record.briefed=-1;
-      orientationGuide.briefing();
-      if($('introGuide').open){
-       shown.push(check+1);$('introGuide').close();hideBox()
-      }
+    const shown=[];
+    for(check=0;check<plan.targets.length;check++){
+     record.briefed=-1;
+     orientationGuide.briefing();
+     if($('introGuide').open){
+      shown.push(check+1);$('introGuide').close();hideBox()
      }
     }
     check=record.briefed=0;navHUD();
-    return modes
+    return shown
    };
    window.retryAudit=()=>{
     const reentries=[];
@@ -234,6 +230,16 @@ const fs=require('node:fs'),{chromium}=require('playwright'),assert=require('nod
     p.standing=true;
     for(let i=0;i<150;i++)simulate(step);
     const seat=lessonHint();
+    if(record.practice.stand||!p.awaitSeat)throw Error('standing alone counted');
+    keys.KeyA=true;
+    for(let i=0;i<32;i++)simulate(step);
+    if(record.practice.stand)throw Error('automatic crouch counted');
+    clearKeys();for(let i=0;i<48;i++)simulate(step);
+    window.dispatchEvent(new KeyboardEvent('keydown',{code:'KeyC'}));
+    window.dispatchEvent(new KeyboardEvent('keyup',{code:'KeyC'}));
+    if(p.standing||record.practice.stand)throw Error('seat request');
+    for(let i=0;i<36;i++)simulate(step);
+    if(!record.practice.stand)throw Error('did not return to seat '+JSON.stringify([p.v,p.stand,p.awaitSeat,p.requestSeat,p.leg,p.stalled]));
     enter(9,1300);
     const lift=lessonHint();
     p.standing=true;keys.KeyS=true;
@@ -355,8 +361,9 @@ const fs=require('node:fs'),{chromium}=require('playwright'),assert=require('nod
   await page.waitForSelector('#hud');await page.waitForSelector('#countdown',{state:'hidden'});
   await page.waitForSelector('#introGuide[open].briefing');
   assert.equal(await page.innerText('#introNumber'),'01 / 12');
-  assert.match(await page.innerText('#introText'),/E.*發動.*放開.*空白鍵.*V.*第一人稱.*第三人稱/s);
-  assert.equal(await page.inputValue('#lessonMode'),'all');
+  assert.match(await page.innerText('#introText'),/E.*發動.*放開.*空白鍵.*V.*第三人稱.*V.*第一人稱/s);
+  assert.equal(await page.locator('#introGuide select').count(),0);
+  assert.equal(await page.innerText('#introSkip'),'關閉引導');
   assert.ok(await page.isVisible('#lessonDiagram svg'));
   assert.equal(await page.locator('#introText li').count(),4);
   const paused=await page.evaluate(()=>practiceState());
@@ -367,7 +374,10 @@ const fs=require('node:fs'),{chromium}=require('playwright'),assert=require('nod
   for(const label of ['第三人稱','第一人稱']){
    await k.press('v');
    await page.waitForFunction(l=>document.getElementById('camLabel').textContent===l,label,{timeout:6000});
-   assert.match(await page.innerText('#lessonTitle'),/✓ 視角/)
+   if(label==='第三人稱'){
+    assert.doesNotMatch(await page.innerText('#lessonTitle'),/✓ 視角/);
+    assert.match(await page.innerText('#lessonText'),/再按 V 回到第一人稱/)
+   }else assert.match(await page.innerText('#lessonTitle'),/✓ 視角/)
   }
   await k.press('k');await page.click('#introReplay',{timeout:8000});
   assert.equal(await page.innerText('#introNumber'),'01 / 12');
@@ -377,6 +387,7 @@ const fs=require('node:fs'),{chromium}=require('playwright'),assert=require('nod
    await page.evaluate(()=>passPracticePoint());
    await page.waitForSelector('#introGuide[open].briefing',{timeout:7000});
    assert.equal(await page.innerText('#introNumber'),String(i).padStart(2,'0')+' / 12');
+   assert.doesNotMatch(await page.innerText('#introText'),/km\/h|時速|公里/);
    if(i===10)assert.equal(await page.innerText('#introTitle'),'孤輪');
    assert.ok(await page.locator('#introText kbd').count());
    if([2,4,5,7].includes(i)){
@@ -421,12 +432,16 @@ const fs=require('node:fs'),{chromium}=require('playwright'),assert=require('nod
   assert.ok(await page.isHidden('#modal'));
   await page.waitForSelector('#countdown');await k.down('Space');
   await page.waitForSelector('#hud');await page.waitForSelector('#countdown',{state:'hidden'});
-  await page.selectOption('#lessonMode','hud');await page.click('#introNext');
+  assert.equal(await page.innerText('#introSkip'),'關閉引導');
+  await page.click('#introSkip');
   assert.ok(await page.evaluate(()=>practiceState()[0]==='ride'));
   await k.press('i');await page.waitForSelector('#introGuide[open].briefing',{timeout:5000});
-  assert.equal(await page.inputValue('#lessonMode'),'hud');
+  assert.equal(await page.innerText('#introSkip'),'開啟引導');
   await k.press('i');await page.waitForSelector('#introGuide',{state:'hidden'});
-  assert.deepEqual(await page.evaluate(()=>promptAudit()),{focus:[1,2,4,5,9,10],hud:[]});
+  assert.deepEqual(await page.evaluate(()=>promptAudit()),[]);
+  await k.press('i');await page.click('#introSkip');
+  assert.deepEqual(await page.evaluate(()=>promptAudit()),Array.from({length:12},(_,i)=>i+1));
+  await k.press('i');await page.click('#introSkip');
   const audit=await page.evaluate(()=>roadAudit());console.log(audit);
   assert.equal(audit.stages,12);assert.ok(audit.length>1450&&audit.length<1510);
   assert.ok(audit.laneMin>3.23&&audit.laneMax<6.33);
@@ -480,7 +495,7 @@ const fs=require('node:fs'),{chromium}=require('playwright'),assert=require('nod
   await k.up('ArrowUp');await k.press('m');await page.waitForSelector('#atlas');await k.press('Escape');
   const skills=await page.evaluate(()=>skillCheck());
   console.log(skills);
-  assert.match(skills.prompt,/C.*站/);assert.ok(skills.stand);assert.match(skills.seat,/回座|坐下/);
+  assert.match(skills.prompt,/C.*站/);assert.ok(skills.stand);assert.match(skills.seat,/C.*回到坐姿/);
   assert.match(skills.hint,/孤輪.*S/);assert.match(skills.airHint,/W.*落地/);
   assert.equal(skills.lift,'站孤');
   const help=await page.evaluate(()=>aidCheck());
@@ -549,7 +564,7 @@ const fs=require('node:fs'),{chromium}=require('playwright'),assert=require('nod
   assert.equal(await page.innerText('#introNumber'),'09 / 12');
   assert.match(await page.innerText('#introText'),/D.*右腿.*放開/s);
   assert.deepEqual(await page.evaluate(()=>practiceState().slice(0,9)),['pause',8,true,false,0,false,false,1,false]);
-  assert.ok(await page.isHidden('#lessonMode'));
+  assert.ok(await page.isHidden('#introSkip'));
   await page.click('#introNext');await page.waitForSelector('#countdown.lessonResume');
   await page.waitForSelector('#countdown',{state:'hidden',timeout:7000});
   await page.evaluate(()=>passPracticePoint());await page.waitForSelector('#modal',{timeout:7000});
@@ -561,7 +576,7 @@ const fs=require('node:fs'),{chromium}=require('playwright'),assert=require('nod
    await page.emulateMedia({reducedMotion:test==='reduced'?'reduce':'no-preference'});
    await page.click('#start');await page.waitForSelector('#hud');
    await page.waitForSelector('#countdown',{state:'hidden'});
-   await page.selectOption('#lessonMode','hud');await page.click('#introNext');
+   await page.click('#introSkip');
    if(test==='chase')await k.press('v');
    const state=await page.evaluate(()=>finalApproach());
    if(test==='reduced'){

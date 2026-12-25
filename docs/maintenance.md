@@ -8,9 +8,9 @@
 
 新手教學與四條計時路線共用 `main.js` 的 `startFinishShot()`。通過最後一點時立即更新進度，完成鏡頭以畫面時間播放一秒，物理仍以 120 Hz 固定步長計算，起初每秒推進 0.28 秒，後段漸停。鏡頭前 150 毫秒將垂直視野加寬，第一人稱最多 4.5°，第三人稱最多 3.5°。每幀以當前車速、螢幕比例和視角算出的正常視野為基準。確認最後一幀的投影矩陣已恢復後才開啟完成視窗。
 
-新手教學的分項練習參考 [Gran Turismo 7 駕照中心](https://www.gran-turismo.com/gb/gt7/manual/license/01)，分段回饋和可調整的提示參考 [Forza Motorsport 的行車資訊設定](https://support.forza.net/hc/en-us/articles/46524064744851-Forza-Motorsport-Accessibility-Support)。遊戲沿用自己的柏油環線、路口與操作設定。
+新手教學的分項練習參考 [Gran Turismo 7 駕照中心](https://www.gran-turismo.com/gb/gt7/manual/license/01)，分段回饋和行車提示參考 [Forza Motorsport 的行車資訊設定](https://support.forza.net/hc/en-us/articles/46524064744851-Forza-Motorsport-Accessibility-Support)。遊戲沿用自己的柏油環線、路口與操作設定。
 
-`src/tutorial.js` 定義說明、重點段落、技能及單段起始車況。段落索引從 0 開始。調整檢查點時同步檢查轉向提示距離、重練入口和地圖。第 9 段從南牆右彎前 44 公尺開始。結算時可重練單段，保留本趟已練會項目，每次重新判斷動作。測試涵蓋三種提示頻率、12 個重練入口、引擎煞車與伸腿後收腿。教學不產生計時或排行榜資料。
+`src/tutorial.js` 定義說明、段落、技能及單段起始車況。段落索引從 0 開始。調整檢查點時同步檢查轉向提示距離、重練入口和地圖。第 9 段從南牆右彎前 44 公尺開始。結算時可重練單段，保留本趟已練會項目，每次重新判斷動作。測試涵蓋逐關暫停、關閉和恢復引導、12 個重練入口、切回第一人稱、站立後回座、引擎煞車與伸腿後收腿。教學不產生計時或排行榜資料。
 
 關卡說明透過 `beginCountdown(true)` 恢復騎乘。倒數期間鎖住 HUD，保留車況，只有持續按住的操作會帶到 GO。首張說明在起跑倒數後出現，尚未騎乘時不再倒數。`node tutorial-test.cjs` 逐關核對 3、2、1、GO 的顯示時間、位置、檔位、車速和鍵盤狀態。另用 `node countdown-test.cjs` 驗證一般起跑與音效。
 

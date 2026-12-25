@@ -96,9 +96,18 @@ function lessonPractice(h){
    skills.leg=true;tell('伸腿練習完成　雙腳已收回',1.5)
   }
  }
- p.standTime=riding&&p.stand>.8?(p.standTime||0)+h:0;
- if(!skills.stand&&p.standTime>=1){
-  skills.stand=true;tell('站立騎乘完成　再按 C 回座',1.5)
+ // 出腿、跌倒也會壓低站姿，只有玩家主動切回坐姿並坐穩才算完成。
+ if(!skills.stand&&!p.practiceLift&&!p.activeLift){
+  const upright=riding&&p.standing&&p.stand>.8&&!p.backTime&&!p.recovery;
+  p.standTime=upright?(p.standTime||0)+h:0;
+  if(p.fall||p.backTime||p.recovery)p.awaitSeat=false;
+  if(!p.awaitSeat&&p.standTime>=1){
+   p.awaitSeat=true;p.requestSeat=false;tell('站姿已穩定　再按 C 回到坐姿',2)
+  }
+  // 站立必須在騎乘中完成。收油至停車時，按 C 並坐穩也應記錄回座。
+  if(p.awaitSeat&&p.requestSeat&&!p.standing&&p.stand<.08&&!p.air&&!p.walk.drop&&abs(p.leg)<.05){
+   skills.stand=true;p.awaitSeat=false;tell('站立騎乘完成　已回到坐姿',1.5)
+  }
  }
  if(skills.lift)return;
  if(p.activeLift&&p.lift>9*degree&&riding)p.practiceLift=p.liftKind;
@@ -113,18 +122,18 @@ function lessonSkillHint(){
  const skills=record.practice;
  if(!skills)return '';
  const m=p.nav.metres;
+ if(p.awaitSeat&&!skills.stand&&!p.activeLift)return p.standing?'再按 C 回到坐姿，準備轉彎':'收回雙腿，坐穩後直行';
  if(check===1&&m>plan.targets[0].metres+34&&m<plan.targets[1].metres-18){
   if(!skills.stand){
    if(abs(p.leg)>.1)return '站立騎乘　放開 A、D 收回雙腿';
    return p.standing?'站立騎乘　直線騎行，保持站姿 1 秒':'站立騎乘　按 C 站上腳踏，直行 1 秒'
   }
-  if(p.standing)return '站立騎乘完成　再按 C 坐下，準備轉彎'
  }
  // 南牆回程經兩段道路，保留足夠的煞車距離再進停車場。
  if((check===8||check===9)&&m>plan.targets[8].metres-27&&m<plan.targets[9].metres-10){
   if(skills.lift)return '孤輪完成　穩住方向，沿箭頭回停車場';
   if(p.activeLift)return '孤輪　放開 ↑ 和 S，按 W 前傾讓前輪落地';
-  if(p.v>8)return '孤輪　先收油、按 ↓ 減速到 28 km/h 以下';
+  if(p.v>8)return '孤輪　先收油，輕按 ↓ 減速';
   if(p.gear>1)return '孤輪　按 ↓ 減速，拉住空白鍵按左 Ctrl 降到一檔';
   if(abs(p.leg)>.1||abs(p.lean)>.17)return '孤輪　收腿、回正車身，保持直線';
   if(p.clutch>.3||keys.Space)return '孤輪　放開空白鍵，保持一檔直行';
@@ -138,6 +147,7 @@ function lessonHint(warning=lessonWarning()){
  const last=check===plan.targets.length-1,nav=p.nav;
  const remaining=plan.len-nav.metres;
  if(p.recovery)return '等待救援完成，再繼續練習';
+ if(!firstView&&record.practice?.triedChase&&!record.practice.view&&check<2)return '再按 V 回到第一人稱';
  if(p.ignitionPending)return '目前在 N 檔　按 E 發動引擎';
  if(p.cranking)return voiceFor(b).ignition.crank?'啟動馬達帶轉中…':'踩發踏桿帶轉中…';
  if(p.stalled)return '熄火了　按住空白鍵，再按 E 發動';
@@ -147,6 +157,7 @@ function lessonHint(warning=lessonWarning()){
   if(!keys.Space)return '離合器接合中…';
   return (up?'升檔':'降檔')+'　放開空白鍵接合離合器，'+(up?'再按 ↑ 補油':'保持收油')
  }
+ if(p.awaitSeat&&p.standing&&check===1)return '再按 C 回到坐姿，準備轉彎';
  if(p.v<.6){
   if(keys.ArrowDown)return '放開 ↓，按住空白鍵準備起步';
   if(!keys.Space&&!keys.ArrowUp)return '按住空白鍵，再按 ↑ 補油起步';
@@ -165,7 +176,7 @@ function lessonHint(warning=lessonWarning()){
    if(d>12&&p.gear>=3)return '前方'+label+'　'+down;
    if(d>12&&model.tail.kit.kind&&!indicated)return '前方'+label+'　按 '+(right?'X':'Z')+' 打方向燈';
    if(check===8&&!skills.leg&&right){
-    if(p.v>5.3&&d>8)return '伸腿練習　按 ↓ 減速到約 15 km/h';
+    if(p.v>5.3&&d>8)return '伸腿練習　收油，按 ↓ 減速再入彎';
     if(d<13&&p.v<5.5)return '跟著箭頭按 → 右轉，按住 D 伸右腿'
    }
    if(d>9)return '前方'+label+'　收油，輕按 ↓ 減速';
@@ -184,11 +195,11 @@ function lessonHint(warning=lessonWarning()){
   if(p.gear===1)return plan.instructions[1];
   if(p.gear===2){
    if(keys.Space)return '直線升三檔　按左 Shift 升檔';
-   return p.v<6?'穩住方向，按 ↑ 加速到 22 km/h 再升三檔':plan.instructions[3]
+   return p.v<6?'穩住方向，按 ↑ 加速再升三檔':plan.instructions[3]
   }
   return '已入三檔　穩住方向，準備在彎前降檔'
  }
- if(!check&&!skills.view&&nav.metres>10)return '按 V 切換到第三人稱，再按 V 回到第一人稱';
+ if(!check&&!skills.view&&nav.metres>10)return '按 V 切換到第三人稱';
  if(check===2&&nav.metres>lessonTurns[0].m+5&&!skills.horn)return '靠右直行　按 Q 試鳴喇叭';
  if(check===4||check===6){
   if(p.gear>1&&(p.gear>=3||!skills.downshift))return down;
@@ -209,26 +220,25 @@ function lessonHint(warning=lessonWarning()){
 // 關卡沿用道路里程，卡片、行車提示和結算共用同一組名稱。
 const lessonChapters=['起步與操控','換檔與減速','彎道與平衡','進階與返程'];
 const lessonNames=['發動與起步','升二檔與站立','減速過右彎','直線升三檔','降檔進頂湖路','引擎煞車','右轉進 76 巷','連彎看出口','低速伸腿','孤輪','尋找停車場入口','左轉回停車場'];
-const lessonFocus=[0,1,3,4,8,9];
 function lessonBriefing(i){
  const signals=model.tail.kit.kind;
  const up=gear=>'收油，按住 [空白鍵] 拉離合器，按 [左 Shift] 升'+gear+'檔。';
  const release='放開 [空白鍵] 接合離合器，再按 [↑] 補油。';
  const down='二檔以上，按住 [空白鍵]，按 [左 Ctrl] 降一檔。';
  const signal=signals?'按 [X] 打右方向燈。':'';
- const view='按 [V] 切換第一人稱與第三人稱，選好視角再直行。';
+ const view=firstView?'按 [V] 切換到第三人稱，再按 [V] 回到第一人稱。':'再按 [V] 回到第一人稱，沿箭頭直行。';
  switch(i){
   case 0:return [
    p.ignitionPending?'按 [E] 發動，等轉速表開始跳動。':p.stalled?'按住 [空白鍵]，按 [E] 重新發動。':'引擎已啟動，跟著綠色箭頭前進。',
    ...(p.neutral?['按住 [空白鍵] 拉離合器，按 [左 Shift] 入一檔。','按住 [↑] 補油，再放開 [空白鍵] 起步。']:['按 [↑] 加速，按 [↓] 煞車。']),
    view];
-  case 1:return [up('二'),release,'按 [C] 站立直行 1 秒，再按一次坐下。'];
+  case 1:return [up('二'),release,'按 [C] 站立直行 1 秒，再按 [C] 回到坐姿。'];
   case 2:return ['放開 [↑] 收油，輕按 [↓] 減速。','看向右側出口，按 [→] 跟著箭頭轉彎。','車身回正後補油，按 [Q] 試鳴喇叭。'];
-  case 3:return ['用二檔直行，按 [↑] 加速到約 22 km/h。',up('三'),release];
+  case 3:return ['用二檔直行，按 [↑] 平穩加速。',up('三'),release];
   case 4:case 6:return [signal+'彎前收油，按 [↓] 減速。',down,'放開 [空白鍵] 接合離合器，再按 [→] 轉彎。'];
   case 5:return [(signals?'若右方向燈還亮著，按 [X] 關閉。':'')+'沿頂湖路直行。','放開 [↑]，保持入檔，暫時不踩煞車也不拉離合器。','觀察車速下降，再按 [↑] 繼續前進。'];
   case 7:return ['按 [↓] 減速，視線移向左彎出口。','輕點 [←] 修正方向，急彎可按久一點。','車頭對正出口就放開方向鍵，按 [↑] 補油。'];
-  case 8:return ['前方右彎，按 [↓] 減速到約 15 km/h。','按 [→] 右轉，按住 [D] 向前伸右腿。左彎用 [A]。','車身回正後放開伸腿鍵，雙腳回到腳踏。'];
+  case 8:return ['前方右彎，收油後按 [↓] 減速。','按 [→] 右轉，按住 [D] 向前伸右腿。左彎用 [A]。','車身回正後放開伸腿鍵，雙腳回到腳踏。'];
   case 9:return ['用一檔低速直行，收回雙腿並回正車身。','按 [C] 站立，按住 [S] 後傾，短按 [↑]。','前輪抬起就放開 [↑] 和 [S]，按 [W] 前傾落輪。'];
   case 10:return [(signals?'按 [Z] 打左方向燈。':'')+'沿牆直行，留意左側入口。','放開 [↑]，輕按 [↓] 減速。','等綠色箭頭轉向再左轉。'];
   case 11:return ['按 [←] 左轉進入停車場。','回正車身，沿綠色箭頭騎過終點。','通過後可查看成果，或從指定路段再練一次。']
@@ -330,6 +340,7 @@ function retryLesson(index){
  $('modal').hidden=true;clearKeys();clearSpray();hideBoundary();plume.clear();rideLook.center(true);
  record.drill={saved:record.practice,index};
  record.practice={};
+ if(!index){firstView=true;camReset=true}
  check=index;accum=hudTimer=notice=0;previousFlag=-1;started=index>0;
  $('toast').hidden=true;
  const q=along(index?plan.targets[index-1].metres:0);

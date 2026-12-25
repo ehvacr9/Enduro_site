@@ -1119,8 +1119,8 @@ button.keyCap:hover,button.keyCap:focus-visible{background:#ec682f;color:white;b
 #lessonReview{border:1px solid #a8d5c252;color:#e0f6e8;font-weight:650;padding:2px 7px;gap:5px;font-size:12px;white-space:nowrap}
 #lessonReview:hover{background:#315a54}
 #lessonText{display:block;margin-top:7px;font-size:17px;line-height:1.55;color:#fff8e5;font-weight:700;text-wrap:pretty}
-#coach kbd,#lessonOptions kbd{font:700 .94em/1.3 "Segoe UI","Microsoft JhengHei",sans-serif}
-#lessonText kbd,#lessonOptions kbd{display:inline-block;background:#304945;border:1px solid #91c2b795;border-radius:5px;padding:0 5px;color:#fff;white-space:nowrap}
+#coach kbd{font:700 .94em/1.3 "Segoe UI","Microsoft JhengHei",sans-serif}
+#lessonText kbd{display:inline-block;background:#304945;border:1px solid #91c2b795;border-radius:5px;padding:0 5px;color:#fff;white-space:nowrap}
 #coach.caution :is(b,#lessonText){color:#ffc38c}
 #hud.training #toast{bottom:18vh;top:auto}
 /* 操作列比儀表寬，保留右側空間並讓行車提示靠近視野中心。 */
@@ -1169,11 +1169,11 @@ button.keyCap:hover,button.keyCap:focus-visible{background:#ec682f;color:white;b
 #introText li{position:relative;padding-left:29px;counter-increment:instruction}
 #introText li::before{content:counter(instruction);position:absolute;top:.25em;left:0;width:20px;height:20px;text-align:center;font:700 12px/20px Consolas,monospace;border-radius:50%;background:#79eec31a;color:#96f5d3}
 .briefing .introMeta{margin:13px 0 16px}
-#lessonOptions{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;padding:12px 0;margin:17px 0 9px;border-block:1px solid #d9fcf128;color:#bcd4cc;font-size:14px}
-#lessonOptions label{display:flex;align-items:center;gap:9px}
-#lessonOptions select,#lessonFrom{background:#102728;color:#effff1;border:1px solid #a7decd69;border-radius:6px;padding:6px 8px;font:inherit;font-weight:700;cursor:pointer}
-#lessonOptions select:focus-visible,#lessonFrom:focus-visible{outline:2px solid #ffac71}
-.briefing #lessonOptions[hidden]+.introActions{margin-top:19px}
+#lessonFrom{background:#102728;color:#effff1;border:1px solid #a7decd69;border-radius:6px;padding:6px 8px;font:inherit;font-weight:700;cursor:pointer}
+#lessonFrom:focus-visible{outline:2px solid #ffac71}
+.briefing .introActions{margin-top:18px;border-top:1px solid #d9fcf128;padding-top:14px;flex-wrap:wrap}
+.briefing #introSkip{border:1px solid #b6ccc75c;padding:0 12px;margin:0;color:#daebe5}
+.briefing #introSkip:hover{background:#ffffff12}
 #lessonResumeNote{color:#b5cdca;font-size:14px;margin-right:auto}
 #lessonReport p{margin:14px 0 7px;color:#c4d6d3}
 #lessonReport .lastAttempt{color:#ffc389;font-size:15px;line-height:1.5;margin-bottom:12px}
@@ -1192,14 +1192,15 @@ button.keyCap:hover,button.keyCap:focus-visible{background:#ec682f;color:white;b
  .briefing #introTitle{font-size:21px}
  .briefing .introMeta{margin:8px 0}
  #introText ol{gap:6px}
- #lessonOptions{font-size:13px;margin:10px 0 6px;padding:7px 0}
- #lessonResumeNote{font-size:13px}
+ .briefing .introActions{margin-top:12px;padding-top:10px}
+ #lessonResumeNote{font-size:13px;flex:1 0 100%}
+ .briefing #introNext{margin-left:auto}
  #lessonReport ul{grid-template-columns:repeat(2,1fr)}
 }
 @media(max-width:390px){
  .briefing #introTitle{font-size:18px}
  .briefing .introMeta{letter-spacing:0;font-size:11px}
- #lessonResumeNote{max-width:10em}
+ .briefing #introSkip{padding:0 8px}
  .briefing #introIcon{display:none}
 }
 @media(max-height:420px) and (orientation:landscape){

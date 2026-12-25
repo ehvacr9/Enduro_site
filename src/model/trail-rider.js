@@ -359,10 +359,10 @@ function makeTrailRider(paint,jersey){
   torso.position.set(-(.115+.21*abs(glance))*lean,hip,z);
   torso.rotation.set(-.19*rise-.108*r.nod-.165*r.weight,-.33*r.yaw+.14*glance,(.57+.33*abs(glance))*lean,'YXZ');alignArms(sleeves);
   for(const {side:s,arm,thigh,boot} of limbs){
-   const foot=max(0,s*r.foot);
-   const kneeZ=-.179-.059*r.weight+.092*rise+.104*foot,kneeY=.694+.044*rise-.143*foot,kneeX=s*(.21+.092*foot);
+   const foot=smooth(.035,.97,s*r.foot),swing=sin(PI*foot),forward=smooth(.6,2.7,v);
+   const kneeZ=-.179-.059*r.weight+.092*rise-.074*foot*forward,kneeY=.694+.044*rise-(.17-.086*forward)*foot+.032*swing,kneeX=s*(.21+.091*foot+.033*swing);
    thigh(.117*size*s-.115*lean,hip,z,kneeX,kneeY,kneeZ,size);
-   boot(kneeX,kneeY,kneeZ,s*(.197+.21*foot),.356+(s<0?.057*toe:0)-foot*(.26-.116*smooth(.6,2.7,v)),.031-foot*(.102+.158*smooth(.6,2.7,v)),size);
+   boot(kneeX,kneeY,kneeZ,s*(.197+.18*foot+.036*swing),.356+(s<0?.057*toe:0)-foot*(.26-.12*forward)+.06*swing,.031-foot*(.10+.27*forward),size);
    elbow.set(s*.395,.321,-.062).multiply(torso.scale).applyQuaternion(torso.quaternion).add(torso.position);
    arm(elbow.x,elbow.y,elbow.z,s*.362,1.11,-.32,size)
   }

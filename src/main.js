@@ -180,7 +180,7 @@ function begin(){
    await paintLoading(94,'繪製起點');model=models[selected];rideParts(model,true);model.root.traverse(o=>{if(o.isMesh&&!o.material.transparent){o.castShadow=true;o.receiveShadow=true}});world.add(model.root);resetState(plan.lesson?plan.nodes[0].s:launchS,true);resetTrip();
    $('hud').classList.toggle('training',!!plan.lesson);$('coach').hidden=!plan.lesson;
    if(plan.lesson){
-    trailTraffic.clear();record.lessonMode='all';
+    trailTraffic.clear();record.guideOff=false;
     record.practice={view:false,upshift:false,third:false,downshift:false,stand:false,horn:false,engineBrake:false,leg:false,lift:''}
    }
    else{
@@ -367,7 +367,11 @@ window.addEventListener('keydown',e=>{
   if((p.fall||p.backTime||p.recovery)&&(steeringKeys.has(k)||k==='KeyC'||k==='KeyR'))return;
   if(k==='KeyU'){togglePilot();return}
   if(p.pilot&&(steeringKeys.has(k)||k==='KeyC'))togglePilot();
-  if(k==='KeyC'){p.standing=!p.standing;tell(p.standing?'站立騎乘':'坐姿騎乘',.9);return}
+  if(k==='KeyC'){
+   p.standing=!p.standing;
+   if(plan.lesson)p.requestSeat=p.awaitSeat&&!p.standing;
+   tell(p.standing?'站立騎乘':'坐姿騎乘',.9);return
+  }
   if(steeringKeys.has(k)){recordSteering(e,true);return}
   keys[k]=true;
   if(k==='Escape')controls();

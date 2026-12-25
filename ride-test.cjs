@@ -95,6 +95,18 @@ function observe(){
       inside.shin.scale.y<.41&&inside.knee.position.y>foot.y&&inside.boot.getWorldPosition(V()).y>ground+.08))
      errors.push(b.code+' extension '+s)
    }
+   // 車身往前移動 12 cm，支撐腳保持在原來的地面位置。
+   const pin={x:q.x+s*(i===5?.45:.39),z:q.z-.14,heading:0};
+   const y=footprint(pin.x,pin.z,.04).y;
+   Object.assign(state,{v:2,leg:s,dab:{side:s,reach:1,pin}});
+   for(const offset of [0,.06,.12]){
+    m.root.position.z=state.z=q.z-offset;
+    riderPose(m,0,roll,0,0,state);
+    const foot=inside.boot.getWorldPosition(V());
+    if(hypot(foot.x-pin.x,foot.z-pin.z)>.02||abs(foot.y-y-.084)>.025||!peg.equals(outer.boot.position))
+     errors.push([b.code,s,offset,foot.x-pin.x,foot.z-pin.z,foot.y-y])
+   }
+   m.root.position.z=q.z
   }
   m.root.position.copy(saved[0]);m.root.quaternion.copy(saved[1]);selected=saved[2];
   rideParts(m,false);
@@ -231,7 +243,7 @@ function observe(){
  };
  window.leanTest=angle=>{
   p.lean=angle*degree;p.v=angle?4:0;keys.KeyA=angle<0;keys.KeyD=angle>0;
-  for(let j=0;j<48;j++)extendLeg(step,false,false);
+  for(let j=0;j<56;j++)extendLeg(step,false,false);
   delete keys.KeyA;delete keys.KeyD;positionFeet(model,()=>{},p);
   return readRide()
  };

@@ -7,7 +7,7 @@ const orientationGuide=(()=>{
   ['soundTools','play','看看車，也聽聽聲音','切換座艙視角，看看避震和燈號，或試聽喇叭與引擎聲浪。再按一次就能停止播放。'],
   ['routeSelect','map','選擇騎乘路線','按「路線鎖定」查看地圖。第一次建議選「新手教學」，沿柏油環線練習，全程不計時。'],
   ['tools','keys','出發前的工具','在這裡設定天氣、飛到空中看路線，或查看成就和排行榜。按 [K] 開啟操作說明，也能重看這份導覽。'],
-  ['start','flag','準備好就出發','按「開始騎乘」進入路線。教學可以逐關暫停，也能只看行車提示。騎乘中按 [I] 可隨時重看本段說明。']
+  ['start','flag','準備好就出發','按「開始騎乘」進入路線。新手教學會逐關暫停，點「關閉引導」就能連續騎乘。騎乘中按 [I] 可隨時重看本段說明。']
  ];
  let index=0,lesson=false;
  const keysIn=text=>text.replace(/\[([^\]]+)\]/g,'<kbd>$1</kbd>');
@@ -49,16 +49,15 @@ const orientationGuide=(()=>{
   $('introIcon').innerHTML=icon(symbol);
   $('introTitle').textContent=title;
   $('introText').innerHTML=lesson?'<ol>'+text.map(line=>'<li>'+keysIn(line)+'</li>').join('')+'</ol>':keysIn(text);
-  $('lessonDiagram').hidden=$('lessonOptions').hidden=$('lessonResumeNote').hidden=!lesson;
-  $('introSkip').hidden=lesson;
+  $('lessonDiagram').hidden=$('lessonResumeNote').hidden=!lesson;
+  $('introSkip').hidden=lesson&&!!record.drill;
   if(lesson){
-   $('lessonOptions').hidden=!!record.drill;
-   $('lessonMode').value=record.lessonMode;
    $('lessonDiagram').innerHTML=lessonDiagram(index);
    $('lessonResumeNote').textContent=record.drill?(index?'倒數 3 秒後起騎':'從發動開始')+'，騎完本段即結束':index||started?'倒數 3 秒後繼續':'不計時，沿綠色箭頭練習'
   }
   $('introBack').hidden=lesson||!index;
-  $('introSkip').textContent='略過導覽';
+  $('introSkip').textContent=lesson?(record.guideOff?'開啟引導':'關閉引導'):'略過導覽';
+  $('introSkip').title=lesson?(record.guideOff?'恢復逐關暫停':'本趟不再自動暫停，按 I 可重看或開啟引導'):'';
   next.innerHTML=(lesson?(index||started?'繼續騎乘':'開始練習'):index===total-1?'完成導覽':'下一步')+icon('right');
   dialog.classList.toggle('briefing',lesson);
   if(lesson){card.style.cssText='';delete card.dataset.side}
@@ -84,7 +83,6 @@ const orientationGuide=(()=>{
   // 某些瀏覽器要到下一幀才移出焦點，避免快速連按時下一鍵仍送到已關閉的按鈕。
   if(dialog.contains(document.activeElement))document.activeElement.blur();
   if(lesson){
-   record.lessonMode=$('lessonMode').value;
    // 第一張「開始練習」剛經過起跑倒數。其餘關卡與行進中重看提示都留時間回到鍵盤。
    if(index>0||started)beginCountdown(true);
    else hideBox()
@@ -102,7 +100,7 @@ const orientationGuide=(()=>{
       p.fall||p.recovery||p.backTime||document.hidden)return;
    // 避免在放離合器或落輪前中斷操作。警示解除後再說明下一段。
    if(check&&(p.lessonShift||p.activeLift||p.practiceLift||lessonWarning()))return;
-   if(record.lessonMode==='hud'||(record.lessonMode==='focus'&&!lessonFocus.includes(check))){
+   if(record.guideOff){
     record.briefed=check;return
    }
    pauseRide()
@@ -122,7 +120,10 @@ const orientationGuide=(()=>{
    $('modal').hidden=true;briefing(true)
   }
  }
- $('introSkip').onclick=()=>close();
+ $('introSkip').onclick=()=>{
+  if(lesson&&!record.drill)record.guideOff=!record.guideOff;
+  close()
+ };
  $('introBack').onclick=()=>step(index-1);
  next.onclick=forward;
  dialog.oncancel=e=>{e.preventDefault();close()};

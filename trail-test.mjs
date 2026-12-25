@@ -219,6 +219,60 @@ source.push(`
   p.lift=0;p.walk.hold=true;assert.equal(insideSupport(),0)
  }
  setup(0,narrow);
+ // 同一台車同一側，沿平地窄迴轉與泥地側滑，接地期間靴子留在原處。
+ function footing(i,s,v,wet,lean=.19){
+  setup(i,start);
+  Object.assign(p,{v,leg:s,steer:.89*s,lean:lean*s,rollRate:.53*s,slip:wet?.14*s:0,spinLoss:wet?.36:0});
+  const soil={traction:wet?.57:.95,mud:wet?.77:0,sub:wet?.1:0};
+  let peak=0,pin=null;
+  for(let j=0;j<55;j++){
+   p.x+=sin(p.heading)*step*v;p.z-=cos(p.heading)*step*v;
+   const load=dabStep(step,soil);peak=max(peak,load);
+   if(load>0){
+    pin??={...p.dab.pin};assert.deepEqual(p.dab.pin,pin);
+    assert.equal(p.slip,wet?.14*s:0);assert.equal(p.spinLoss,wet?.36:0)
+   }
+  }
+  assert.equal(p.dab,null);return peak
+ }
+ for(let i=0;i<bikes.length;i++)for(const s of [-1,1]){
+  const dry=footing(i,s,2,false),mud=footing(i,s,2,true);
+  assert.ok(dry>mud&&mud>0,[b.code,s,dry,mud].join(' '));
+  assert.equal(footing(i,s,3.4,false),0);assert.ok(footing(i,s,3.4,true)>0);
+  assert.equal(footing(i,s,3.4,true,-.16),0);assert.equal(footing(i,s,6,true),0);
+  setup(i,start);p.standing=true;p.v=2;keys.KeyA=true;
+  for(let j=0;j<36;j++)extendLeg(step);
+  keys.KeyD=true;delete keys.KeyA;
+  let pegs=0;
+  for(let j=0;j<56;j++){
+   extendLeg(step);if(!p.leg)pegs++;assert.ok(p.stand<.02)
+  }
+  assert.ok(pegs>=4&&p.leg===1);delete keys.KeyD
+ }
+ console.log('Passed tight turns, wet foot contact, wrong-side exclusion and peg changes on all bikes');
+ // 固定步行車速，讓實際轉向、輪胎和傾角模型完成連續左右迴轉。
+ for(let i=0;i<bikes.length;i++){
+  setup(i,start);
+  for(const s of [-1,1]){
+   keys.KeyA=s<0;keys.KeyD=s>0;
+   let sweep=0,caught=false;
+   for(let j=0;j<800&&sweep<PI;j++){
+    p.v=2.35;
+    extendLeg(step);
+    const fast=steeringInput(step,s,p.v),soil=trailForces(step,p.v),before=p.heading;
+    const tire=resolveTires(step,false,false,p.v,surfaceData[0],soil,false,false);
+    cornerStep(step,s,fast,soil,tire);
+    sweep+=s*delta(p.heading-before);
+    contactRide(step);balanceStep(step,soil,tire);
+    if(p.dab?.side===s&&p.dab.load>.05)caught=true;
+    if(p.fall)break
+   }
+   assert.ok(caught&&!p.fall&&sweep>=PI,[b.code,s,sweep,caught].join(' '))
+  }
+  clearKeys()
+ }
+ console.log('Passed consecutive left and right 180 degree turns on all bikes');
+ setup(0,narrow);
  const leanAt=(angle,v=4.1)=>{
   p.lean=angle*degree;p.v=v;
   for(let i=0;i<30;i++)extendLeg(step,false,false);

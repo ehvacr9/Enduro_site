@@ -556,7 +556,11 @@ const trailTraffic=(()=>{
   r.lean=approach(r.lean,lean*smooth(.17,1.18,r.speed)+(r.stopped?-.094:0),5,h);
   const inner=Math.sign(turn)*smooth(.24,.78,abs(turn))*(1-smooth(2.8,4.7,r.speed));
   const dab=r.speed<1.15&&(!r.yielding||r.speed<.54)?-1:obstacle>.49&&r.speed<2.2?(turn>0?1:-1):inner;
-  r.foot=approach(r.foot,r.pedal&&dab<0?0:lot&&r.speed>.85?inner:dab,lot?5.6:10,h);
+  const aim=r.pedal&&dab<0?0:lot&&r.speed>.85?inner:dab;
+  // 先把上一彎的腳收回腳踏。換邊時不讓膝蓋和鞋尖直接跨越車身。
+  const swap=r.foot*aim<0;
+  r.foot=approach(r.foot,swap?0:aim,swap?17:lot?6:10,h);
+  if(abs(r.foot)<.035&&(swap||!aim))r.foot=0;
   const raised=clamp(.47*r.rough+abs(slope)*2.35+.94*obstacle+((!lot&&course.len-r.d<17)?.59:0));
   r.stand=approach(r.stand,raised*smooth(.44,1.73,r.speed)*(1-abs(r.foot))*(1-.61*abs(inner)),7,h);
   const travel=r.speed*h;
