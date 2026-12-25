@@ -77,6 +77,8 @@ function inspectPassage(){
     $('washExit').click();leaving=true
    }
    garageFxStep(dt,0);
+   check(!m.rider.torso.visible&&!m.rider.limbs.visible,'rider appeared at frame '+frame);
+   check(m.root.visible&&m.root.parent===garage,'bike disappeared at frame '+frame);
    if(!washBay.active)break;
    const z=m.root.position.z,entry=inlet.position.y,exit=outlet.position.y;
    check(entry<=prevIn+.00001&&exit>=prevOut-.00001,'door reversed');
@@ -147,6 +149,6 @@ function inspectPassage(){
   assert.equal(new Set(views.map(w=>w.asphalt)).size,6);
   assert.deepEqual(views.at(-1),views[0]);
   assert.deepEqual(errors,[]);
-  console.log('Verified 6 weather settings, opening and closing sounds, shutter clearances, 19 first-gear launches, clutch bite, roll-off, 16 electric starters, 3 kickstarts and early returns')
+  console.log('Verified bike-only transitions on every frame, 6 weather settings, opening and closing sounds, shutter clearances, 19 first-gear launches, clutch bite, roll-off, 16 electric starters, 3 kickstarts and early returns')
  }finally{await browser.close()}
 })().catch(e=>{console.error(e);process.exitCode=1});

@@ -213,6 +213,7 @@ const washBay=(()=>{
   }
   shown.set(job.layer);mask.needsUpdate=true;
   entry=washTime.value=az=0;turn=exit=drag=run=null;manual=false;
+  clearStarterDemo(models[selected]);
   room.bay.visible=true;returnAt=0;motorOff=false;room.setDoors(1,0);
   moveBike(models[selected],reduced.matches?0:4.42);
   $('menu').classList.add('washing');
@@ -432,11 +433,12 @@ const washBay=(()=>{
  }
  function launch(m,e,drive,was){
   const change=e.t-e.gearAt,engaged=change>=0;
-  const age=e.clock!=null&&!muted&&audio?.state==='running'?audio.currentTime-e.clock:e.t-(e.start??0);
-  if(change<-.14){
-   if(e.cycle)poseStarterDemo(m,e.cycle,age);
-   return
+  // 洗車間只展示車輛，啟動機構與打檔桿獨立動作，不載入試聽用的騎士姿勢。
+  if(e.cycle){
+   const age=e.clock!=null&&!muted&&audio?.state==='running'?audio.currentTime-e.clock:e.t-e.start;
+   setStarter(m,startPose(e.cycle,age))
   }
+  if(change<-.14)return;
   const {speed,rpm,throttle,load,coast,grip,clutch}=drive;
   const first=engaged&&was<e.gearAt;
   if(first)hudText('washStatus','入一檔，準備駛出…');
@@ -449,8 +451,8 @@ const washBay=(()=>{
    e.meterAt=e.t+.06
   }
   moveControls(m,0,clutch*smooth(-.14,-.035,change),grip,1);
-  // 左腳下踩的最低點對準 N 入一檔的齒響。右手和離合器跟著引擎負載。
-  poseStarterDemo(m,e.cycle,age,{...startSeated,toeAge:max(0,change+.09),toeDir:-1})
+  // 踏桿最低點對準 N 入一檔的齒響。
+  footAction(m,{toeAge:max(0,change+.09),toeDir:-1},0)
  }
  function step(h){
   const m=models[selected];

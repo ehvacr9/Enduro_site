@@ -105,11 +105,11 @@ function kickBoot(m,ankle,boot){
  ankle.lerp(target.add(V(0,.08,.079).applyQuaternion(q)),foot)
 }
 
-// 車庫與洗車間也使用騎乘中的關節及接觸點，不依賴地形或上一輪的操作狀態。
+// 車庫發動試聽使用騎乘中的關節及接觸點，不依賴地形或上一輪的操作狀態。
 const startSeated={walk:{phase:0,drop:0,look:0},leg:0,stand:0,heading:0};
-function poseStarterDemo(m,cycle,age,state=startSeated){
+function poseStarterDemo(m,cycle,age){
  setStarter(m,startPose(cycle,age));
- riderPose(m,0,0,0,0,state);
+ riderPose(m,0,0,0,0,startSeated);
  placeHands(m,0,true)
 }
 function clearStarterDemo(m){
