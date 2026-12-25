@@ -78,6 +78,24 @@ const fs=require('node:fs'),{chromium}=require('playwright'),assert=require('nod
     }
     return [mode,check,!!p.finishShot,!!p.recovery,firstView]
    };
+   // 記錄每個節拍當下的車況。GO 後第一幀才允許物理與按鍵生效。
+   const drawBeat=showBeat;
+   window.lessonBeats=[];
+   window.lessonPose=(moving=false)=>{
+    if(moving){
+     started=true;
+     Object.assign(p,{v:4,vx:4*sin(p.heading),vz:-4*cos(p.heading),gear:1,neutral:false,
+      ignitionPending:false,stalled:false,clutch:1,rpm:b.idle})
+    }
+    return [p.x,p.z,p.heading,p.v,p.rpm,p.gear,p.neutral,p.ignitionPending,check,firstView]
+   };
+   showBeat=number=>{
+    drawBeat(number);
+    if(resumingLesson)window.lessonBeats.push({
+     number,at:performance.now(),pose:window.lessonPose(),locked:$('hud').inert,
+     hint:$('startHint').textContent,held:!!keys.Space,tapped:!!keys.ArrowRight
+    })
+   };
    window.passPracticePoint=()=>{
     const cp=plan.targets[check];
     p.nav.metres=cp.metres;p.nav.dist=0;p.heading=cp.heading;
@@ -274,18 +292,42 @@ const fs=require('node:fs'),{chromium}=require('playwright'),assert=require('nod
   await k.press('k');await page.click('#introReplay',{timeout:8000});
   assert.equal(await page.innerText('#introNumber'),'01 / 12');
   await k.press('Escape');
+  const durations=[];
   for(let i=2;i<=12;i++){
    await page.evaluate(()=>passPracticePoint());
    await page.waitForSelector('#introGuide[open].briefing',{timeout:7000});
    assert.equal(await page.innerText('#introNumber'),String(i).padStart(2,'0')+' / 12');
    assert.ok(await page.locator('#introText kbd').count());
    assert.equal(await page.evaluate(()=>practiceState()[0]),'pause');
+   const saved=await page.evaluate(moving=>{
+    window.lessonBeats.length=0;
+    return window.lessonPose(moving)
+   },i===12);
    await page.click('#introNext');
-   await page.evaluate(()=>new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(()=>resolve()))));
+   await page.waitForSelector('#countdown.lessonResume:not(.go)',{timeout:3500});
+   assert.equal(await page.evaluate(()=>practiceState()[0]),'countdown');
+   if(i===2||i===12){
+    await k.down('Space');await k.press('ArrowRight');await k.press('ShiftLeft');
+    await k.press('e');await k.press('r');await k.press('v');await k.press('m')
+   }
+   await page.waitForSelector('#countdown',{state:'hidden',timeout:7500});
+   const beats=await page.evaluate(()=>window.lessonBeats);
+   assert.deepEqual(beats.map(t=>t.number),[3,2,1,0]);
+   durations.push(beats[3].at-beats[0].at);
+   assert.ok(durations.at(-1)>=2990);
+   for(const [index,t] of beats.entries()){
+    if(index)assert.ok(t.at-beats[index-1].at>900);
+    assert.deepEqual(t.pose,saved);
+    assert.equal(t.locked,t.number>0);
+    assert.equal(t.hint,t.number?'準備繼續騎乘':'繼續騎乘')
+   }
+   assert.equal(beats[3].held,i===2||i===12);
+   assert.equal(beats[3].tapped,false);
+   if(i===2||i===12)await k.up('Space');
    assert.equal(await page.evaluate(()=>practiceState()[0]),'ride')
   }
   assert.ok((await page.locator('#coach').boundingBox()).y<170);
-  console.log('Passed 12 checkpoint prompts, paused inputs, instant keyboard replay and resume');
+  console.log('Passed 12 prompts and 11 frozen resumes (ms)',durations.map(Math.round));
   await page.click('#home');await page.waitForSelector('#menu');
   await retainedLesson();
   await page.click('#routeSelect');

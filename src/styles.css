@@ -744,6 +744,8 @@ body:is([data-sky=rain],[data-sky=night]) #tools button{background-color:#142429
 #startLamps .lit{background:#ff6329;box-shadow:0 0 14px #ff5727a8,inset 0 2px 4px #ffbe8e}
 #countValue{font:900 clamp(60px,16vmin,152px)/1 var(--num);font-style:italic;text-shadow:0 .04em #122423,0 .06em .14em #0009;padding-right:.09em}
 #startHint{font-size:clamp(12px,2.1vmin,18px);letter-spacing:.18em;padding:.25em .8em .32em 1em;background:#0b1c1cd9;border-radius:4px;white-space:nowrap}
+#countdown.lessonResume{background:radial-gradient(ellipse 34vmin 28vmin at center,#041313d9,transparent)}
+#countdown.lessonResume .startGate{top:50%}
 #countdown.go .startGate{color:#98ffbd}
 #countdown.go .lit{background:#85ffb4;box-shadow:0 0 16px #52ed91}
 @media(prefers-reduced-motion:reduce){#loader #loadBar,#horn[aria-pressed="true"] .waves{animation:none;transition:none}}

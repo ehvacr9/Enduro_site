@@ -88,14 +88,22 @@ function readSteering(at){
 function clearKeys(){rideLook.release();p.impulse=p.heldClutch=0;p.signalKey=null;stopHorn();heldAt.clear();steeringEvents.length=0;for(let k in keys)delete keys[k]}
 // 從起跑到完騎使用同一份設定，包含尚未催油、暫停與救援期間。
 let runConfig=null;
-let countNumber=0,nextBeat=0;
+let countNumber=0,nextBeat=0,resumingLesson=false;
+function beginCountdown(resume=false){
+ resumingLesson=resume;
+ $('countdown').classList.toggle('lessonResume',resume);
+ if(resume)$('hud').inert=$('scene').inert=true;
+ countNumber=3;nextBeat=0;mode='countdown';soundSet()
+}
 function showBeat(number){
  const panel=$('countdown'),value=$('countValue');
  panel.hidden=false;
  panel.getAnimations().forEach(a=>a.cancel());
  panel.classList.toggle('go',number===0);
  value.textContent=number||'GO';
- $('startHint').textContent=number?'倒數後按 E 發動引擎':'按 E 發動引擎';
+ $('startHint').textContent=resumingLesson
+  ?(number?'準備繼續騎乘':'繼續騎乘')
+  :(number?'倒數後按 E 發動引擎':'按 E 發動引擎');
  Array.from($('startLamps').children).forEach((lamp,i)=>lamp.classList.toggle('lit',i<4-number));
  if(!matchMedia('(prefers-reduced-motion: reduce)').matches){
   value.animate([{opacity:.35,transform:'translateY(-.12em) scale(1.14)'},{opacity:1,transform:'none'}],{duration:190,easing:'ease-out'});
@@ -111,14 +119,21 @@ function countStart(time){
   nextBeat=nextBeat?max(shown+940,nextBeat+1000):shown+1000;
   return
  }
- mode='ride';if(!plan.lesson)standings.start();soundSet();$('clock').hidden=!!(plan.free||plan.lesson);$('progress').hidden=!!plan.free;$('hud').hidden=false;
+ mode='ride';
+ if(resumingLesson){
+  $('hud').inert=$('scene').inert=false
+ }else{
+  if(!plan.lesson)standings.start();
+  $('clock').hidden=!!(plan.free||plan.lesson);$('progress').hidden=!!plan.free;$('hud').hidden=false
+ }
+ soundSet();
  soundTick(rideMotorFrame());
  // 倒數中場景沒有移動，起點已預繪的陰影和後視鏡可以沿用第一個週期。
  if(mirrorOwner===model.instruments)mirrorStamp=time;
  shadowStamp=performance.now();
  hud(0);if(!plan.lesson)tell('按 E 發動引擎',4);
  // 起點儀表和聲源初始化完成後才一起顯示 GO 和播放提示音。
- showBeat(0);
+ showBeat(0);resumingLesson=false;
  last=performance.now();nextBeat=last+650
 }
 let trafficDetails;
@@ -193,7 +208,7 @@ function begin(){
    if(audio&&!muted&&audio.state==='suspended'){
     await Promise.race([audio.resume().catch(()=>{}),new Promise(resolve=>setTimeout(resolve,350))])
    }
-   washBay.depart();countNumber=3;nextBeat=0;mode='countdown';soundSet();
+   washBay.depart();beginCountdown();
    $('loader').hidden=true
   }catch(e){if(model)rideParts(model,false);runConfig=null;soundSet();$('retryLoad').hidden=false;$('loader').hidden=false;$('status').textContent='載入失敗　'+e.message;console.error(e)}
  }))
@@ -276,6 +291,13 @@ window.addEventListener('keydown',e=>{
   if(k==='Escape'||(k==='KeyJ'&&!['INPUT','SELECT'].includes(e.target.tagName))){e.preventDefault();if(!e.repeat)$('close').click()}
   return
  }
+ // 中途倒數只保留仍按住的連續操作。放開即清除，換檔、發動與救援不排隊。
+ if(mode==='countdown'&&resumingLesson){
+  if(e.metaKey||e.altKey)return;
+  e.preventDefault();
+  if(!e.repeat&&steeringKeys.has(k)&&k!=='KeyE'&&k!=='ShiftLeft'&&k!=='ControlLeft')keys[k]=true;
+  return
+ }
  // 倒數時可以先拉住離合器，起步後第一個物理步會讀到它。
  if(mode==='countdown'&&k==='Space'){
   e.preventDefault();if(!e.repeat)recordSteering(e,true);return
@@ -352,7 +374,7 @@ window.addEventListener('keydown',e=>{
 window.addEventListener('keyup',e=>{
  if(p.signalKey===e.code)p.signalKey=null;
  if(hornInputs.has(e.code))stopHorn(e.code);
- if((mode==='ride'&&steeringKeys.has(e.code))||(mode==='countdown'&&e.code==='Space'))recordSteering(e,false);
+ if((mode==='ride'&&steeringKeys.has(e.code))||(mode==='countdown'&&!resumingLesson&&e.code==='Space'))recordSteering(e,false);
  else delete keys[e.code]
 });
 function loseFocus(){if(washBay.active)washBay.release();stopHornDemo();clearKeys();if(testTime>=0)stopListening();if(!$('air').hidden)releaseAirMouse();if(mode==='fly')stopFlightMotion()}

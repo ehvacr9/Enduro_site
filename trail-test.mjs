@@ -48,7 +48,7 @@ source.push(`
     let angle=0;
     for(let j=0;j<ticks+24;j++){
      steeringInput(step,j<ticks?dir:0,speed);
-     angle+=wheelTurn(speed,1)*step
+     angle+=wheelTurn(speed,p.traction)*step
     }
     assert.equal(p.steerTravel,0);
     return angle*180/PI
@@ -72,7 +72,23 @@ source.push(`
    }
    assert.equal(p.steer,1);
    for(let j=0;j<6;j++)steeringInput(step,-1,speed);
-   assert.ok(p.steer<0,'countersteer '+b.code)
+   assert.ok(p.steer<0,'countersteer '+b.code);
+   if(speed===4.35){
+    setup(i,narrow);p.traction=.55;
+    const short=tap(1,12),middle=tap(1,14),held=tap(1,18);
+    assert.ok(abs(short+tap(-1,12))<1e-10&&short>.7,b.code+' wet tap');
+    assert.ok(short<middle&&middle-short<.38&&held>2*short&&held<2.3*short,b.code+' wet cadence');
+    for(let j=0;j<60;j++){
+     const prev=p.steer;steeringInput(step,1,speed);
+     assert.ok(p.steer>=prev&&p.steer<=1,b.code+' wet progression');
+     if(j===47)assert.ok(p.steer>.9,b.code+' wet turn')
+    }
+    assert.equal(p.steer,1);
+    p.traction=1;steeringInput(step,0,speed);
+    assert.ok(p.steerSoft>0&&p.steerSoft<1,b.code+' leaving wet rut');
+    for(let j=0;j<12;j++)steeringInput(step,0,speed);
+    assert.equal(p.steer,0)
+   }
   }
   degrees/=bikes.length;
   assert.ok(degrees>lo&&degrees<hi,'100 ms tap at '+speed+' m/s: '+degrees);

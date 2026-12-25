@@ -69,27 +69,31 @@ function steeringInput(h,key,speed){
  const trail=rolling*(1-smooth(4.5,9,speed));
  const trim=clamp(2.8*(b.lock/b.base-.39)+.15*(1-fast),-.35,.85);
  const stretch=(.18+.31*(trim-.15))*trail;
+ // 依輪胎所在路面的抓地力逐步調整，避免跨過車轍時舵角瞬間改變。
+ const soft=1-smooth(.68,.91,p.traction);
+ p.steerSoft=approach(p.steerSoft??soft,soft,15,h);
+ const loose=trail*p.steerSoft;
  const hand=b.rollIn?mix(b.rollIn[0],b.rollIn[1],fast):1;
  const mass=mix(1,b.steeringLoad,.2);
- const travelTime=(1+stretch)*mix(.32,.505,fast)*mix(1,hand*b.steeringLoad,.2);
+ const travelTime=(1+stretch+.04*loose)*mix(.32,.505,fast)*mix(1,hand*b.steeringLoad,.2);
  let x=p.steerTravel,dt=h;
  // 放開時消除殘餘舵角，反打時先回正，剩餘時間才往另一側施力。
  if(x!==0&&x*key<=0){
-  const preload=key ? .5 : .2,rate=(key?33:23+fast*2+4*trail)/mass;
+  const preload=key ? .5 : .2,rate=(key?33:23+fast*2+4*trail+9*loose)/mass;
   const untilCenter=Math.log1p(abs(x)/preload)/rate;
   if(untilCenter<=dt){x=0;dt-=untilCenter}
   else{x=Math.sign(x)*max(0,(abs(x)+preload)*exp(-rate*dt)-preload);dt=0}
  }
  if(key){
-  // 持續按住才加快後半段，讓急彎仍有足夠舵角。
+  // 鬆軟路面減緩後段增幅，長按仍能用滿原有舵角。
   const boost=(1-rolling)*smooth(.35,.72,abs(x));
-  const hold=1.6*stretch*smooth(.45,.8,abs(x));
+  const hold=(1.6*stretch-.32*loose)*smooth(.45,.8,abs(x));
   x=clamp(x+key*dt*(1+boost+hold)/travelTime,-1,1)
  }
  p.steerTravel=x;
  // 略提高中心斜率，保留輕點反應，減少多按一兩個物理步的角度落差。
- const u=abs(x),slope=mix(.365,.25,fast)+.29*trail;
- const mid=9*u**4;
+ const u=abs(x),slope=mix(.365,.25,fast)+.29*trail+.13*loose;
+ const mid=9*u**4+3*u*loose;
  p.steer=u===1?x:x*(slope+u*(3-2*slope+(slope-2)*u)-(trim+mid)*u*(1-u)**2);
  return fast
 }

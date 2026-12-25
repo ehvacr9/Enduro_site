@@ -11,6 +11,7 @@ async function run(){
   window.probeSteering=withTraffic=>{
    ${steeringRun.toString()}
    ${trafficBend.toString()}
+   ${extendedCadence.toString()}
    ${wetSteering.toString()}
    if(!withTraffic)trailTraffic.clear();
    const data=withTraffic ? wetSteering() : bikes.map((_,i)=>steeringRun(i));
@@ -159,11 +160,15 @@ function trafficBend(i,sky,id,period){
   near,slowed,minDist,count:riders.length,sec:n*step,dist:p.s-path.from,why:stopped||(p.s<end?'timeout':'')}
 }
 
+function extendedCadence(code){
+ return ['KLX','GS','XG','RALLY','DT125','XR650L'].includes(code)
+}
+
 function wetSteering(){
  const data=[];
  for(const sky of [1,2])for(let i=0;i<bikes.length;i++)for(const id of [10,9]){
   const periods=[10,12,14,'mixed'];
-  if(['KLX','GS','XG','RALLY'].includes(bikes[i].code))periods.push(8,9,11,13,15,16,18);
+  if(extendedCadence(bikes[i].code))periods.push(8,9,11,13,15,16,18);
   for(const period of periods)data.push(trafficBend(i,sky,id,period))
  }
  return data
@@ -176,7 +181,7 @@ function verifyTraffic(data){
  for(const bike of fleet){
   const rows=data.filter(t=>t.bike===bike);
   const cases=new Set(rows.map(t=>[t.id,t.sky,t.period].join('/')));
-  assert.equal(cases.size,['KLX','GS','XG','RALLY'].includes(bike)?44:16,bike+' coverage');
+  assert.equal(cases.size,extendedCadence(bike)?44:16,bike+' coverage');
   for(const t of rows){
    const label=JSON.stringify(t);
    assert.ok(!t.why && !t.out && !t.hits && t.low<.7,label);
