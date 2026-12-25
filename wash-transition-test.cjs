@@ -21,7 +21,13 @@ function inspectPassage(){
   return stop.apply(this,args)
  };
  const send=sendEngine;
+ const drive=[];
  sendEngine=data=>{
+  if(data.selectFirst!==undefined){
+   const m=models[selected];
+   drive.push({first:data.selectFirst,rpm:data.rpm,throttle:data.throttle,load:data.load,z:m.root.position.z,
+    parked:washBay.parked,closed:garage.getObjectByName('Wash exit shutter').visible})
+  }
   if(data.parked)events.push(['park']);
   if(data.garageStart)events.push([data.layered?'fire':'fallback']);
   send(data)
@@ -46,13 +52,13 @@ function inspectPassage(){
   for(let i=0;i<40;i++)garageFxStep(.05,0);
   if(inlet.visible||!outlet.visible)throw Error('wrong departure yard');
   const final=view(outlet);
-  for(let i=0;i<45&&washBay.active;i++)garageFxStep(.05,0);
+  for(let i=0;i<60&&washBay.active;i++)garageFxStep(.05,0);
   if(washBay.active)throw Error('failed to leave yard');
   wx=original;
   return [initial,final]
  };
  window.testPassage=(i,cancelAt=Infinity)=>{
-  choose(i);events.length=0;$('wash').click();
+  choose(i);events.length=drive.length=0;$('wash').click();
   const m=models[i],bounds=new T.Box3().setFromObject(m.root,true);
   const nose=bounds.min.z-m.root.position.z,tail=bounds.max.z-m.root.position.z;
   const door=name=>garage.getObjectByName('Wash '+name+' shutter');
@@ -88,6 +94,14 @@ function inspectPassage(){
    check(closing>=45&&opening>=45&&depart>40,'missing intermediate frames');
    check(prevOut===2.65&&prevIn===0,'exit did not stay open');
   }
+  const first=drive.filter(f=>f.first);
+  check(first.length===1&&first[0].z===0&&first[0].rpm===b.idle,'select first once at rest');
+  check(!drive.some(f=>f.parked||f.closed),'gear before clearance');
+  check(drive.some(f=>!f.z&&f.throttle>.12&&f.rpm>b.idle+180),'missing throttle before clutch bite');
+  check(drive.some(f=>f.z<-.4&&f.load>.26&&f.throttle>.06&&f.rpm>b.idle),'missing loaded first gear');
+  check(drive.every(f=>f.rpm>=b.idle&&f.rpm<b.shiftAt&&f.throttle<.45),'excess throttle');
+  check(!drive.at(-1).load&&!drive.at(-1).throttle&&drive.at(-1).rpm===b.idle,'did not roll off');
+  check(!m.instruments.clutch&&!m.instruments.grips[1].tube.rotation.x&&!m.rider.torso.visible,'rider reset '+[m.instruments.clutch,m.instruments.grips[1].tube.rotation.x,m.rider.torso.visible]);
   const {spinMs,crank}=voiceFor(b).ignition;
   return {spinMs,leadMs:crank?.leadMs,events:[...events],clearance:[nose,tail],opening,closing,depart}
  }
@@ -133,6 +147,6 @@ function inspectPassage(){
   assert.equal(new Set(views.map(w=>w.asphalt)).size,6);
   assert.deepEqual(views.at(-1),views[0]);
   assert.deepEqual(errors,[]);
-  console.log('Verified 6 weather settings, opening and closing sounds, shutter clearances, 19 switch sequences, 16 electric starters, 3 kickstarts and early returns')
+  console.log('Verified 6 weather settings, opening and closing sounds, shutter clearances, 19 first-gear launches, clutch bite, roll-off, 16 electric starters, 3 kickstarts and early returns')
  }finally{await browser.close()}
 })().catch(e=>{console.error(e);process.exitCode=1});

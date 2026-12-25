@@ -117,6 +117,8 @@ class PressureMotor{
   if(this.stalled){this.goal=this.targetThr=this.street=this.slope=0;return}
   this.goal=m.rpm;this.targetThr=m.throttle;this.street=m.load;
   this.slope=m.coast;
+  // 靜止拉離合由 N 入一檔只有一次接合聲，不觸發升檔斷火或退檔補油。
+  if(m.selectFirst)this.clack=.68;
   if(m.shift)this.gearChange(m.shift.up,m.shift.seconds)
  }
  // 用取樣時鐘處理熄火及重新發動，跨畫格維持同一次動作。

@@ -196,7 +196,7 @@ function resize(){
  camera.aspect=W/H;camera.updateProjectionMatrix()
 }
 function displayGarage(dt){
- $('menu').classList.toggle('detail',focusZoom>1.45);
+ $('menu').classList.toggle('detail',!washBay.active&&focusZoom>1.45);
  if(!mouse){azimuth+=spin*dt;spin*=exp(-dt*4)}
  let W=innerWidth,H=innerHeight;
  plume.cloud.visible=plume.wand.visible=false;
@@ -220,7 +220,8 @@ function displayGarage(dt){
  if(washBay.active)washBay.positionCare(studio)
 }
 $('drag').addEventListener('wheel',e=>{
- if(mode!=='garage'||!$('modal').hidden||washBay.active)return;
+ if(mode!=='garage'||!$('modal').hidden)return;
+ if(washBay.active)return washBay.wheel(e);
  e.preventDefault();if(cockpitView){inspectZoom=clamp(inspectZoom*exp(-.00112*clamp(e.deltaY,-380,380)),.9,2.35);lastChoice=-1;return}focusZoom=clamp(focusZoom*exp(-.00112*clamp(e.deltaY,-380,380)),1,2.74);lastChoice=-1;spin=0
 },{passive:false});
 $('drag').onpointerdown=e=>{if(washBay.active)return washBay.down(e);if(cockpitView)return;mouse=e.clientX;dragY=e.clientY;spin=0;e.target.setPointerCapture(e.pointerId)};

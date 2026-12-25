@@ -35,7 +35,7 @@ function observeGarage(){
   for(let i=0;i<n;i++)garageFxStep(.05,0);
   displayGarage(0);
   const m=models[selected],mask=washBay.mask.image.data;
-  return {bike:[...m.root.position.toArray(),...m.root.rotation.toArray().slice(0,3),gShadow.rotation.y],eye:studio.position.toArray(),
+  return {zoom:focusZoom,pan:studio.view.offsetX,bike:[...m.root.position.toArray(),...m.root.rotation.toArray().slice(0,3),gShadow.rotation.y],eye:studio.position.toArray(),
    layer:[0,1,2].map(c=>Array.from({length:4},(_,side)=>mask.slice(side*2880,(side+1)*2880).filter((v,i)=>i%4===c).reduce((a,b)=>a+b,0)/720)),
    step:$('washStep').innerText,pct:$('washProgress').value,gun:washBay.spray.gun,sound:washAudio.playing,fx:plume.cloud.geometry.drawRange.count}
  };
@@ -114,7 +114,7 @@ function observeGarage(){
    washBay.depart();soilBike(d);$('wash').click();washFrame();
    $('washConfirm').click();const pct=washFrame(60).pct;
    if(abs(pct-75/washSeconds(2,d))>.01)throw Error('rinse progress '+d+' '+pct);
-   $('washExit').click();washFrame();
+   $('washExit').click();washFrame(85);
    return pct
   })
  };
@@ -158,7 +158,7 @@ function observeGarage(){
     }
    }
    if($('washStep').innerText!=='保養完成')throw Error('unfinished '+i);
-   audit.push(labels);$('washExit').click();washFrame()
+   audit.push(labels);$('washExit').click();washFrame(85)
   }
   return audit
  };
@@ -183,7 +183,7 @@ function observeGarage(){
    assert.ok(loaded.reach>idle.reach*1.5&&Math.abs(end.reach-idle.reach)<.01,'flow '+i+' '+JSON.stringify({idle,loaded,end}))
   }
   assert.ok(await page.evaluate(()=>localRinse()));
-  const frame=(n=85)=>page.evaluate(n=>washFrame(n),n);
+  const frame=(n=100)=>page.evaluate(n=>washFrame(n),n);
   const keys=()=>page.locator('#washFlow button').allTextContents();
   const frozen=s=>assert.ok(s.bike.every(x=>x===0),'bike stays parked '+s.bike);
   const light=[2,3,4,5],heavy=[2,1,0,3,4,5];
@@ -194,6 +194,19 @@ function observeGarage(){
   assert.equal((await keys()).length,6);
   assert.ok(await page.isHidden('#start'));assert.equal(await page.locator('#rewash').count(),0);
   assert.equal(await page.locator('#washFlow button:enabled').count(),1);
+  const dragBox=await page.locator('#drag').boundingBox();
+  const aim=[Math.round(dragBox.width*.68),Math.round(dragBox.height*.5)];
+  await page.mouse.move(...aim);await page.mouse.wheel(0,-260);
+  await page.waitForFunction(()=>washFrame(0).zoom>1);
+  const close=await frame(15);frozen(close);
+  assert.ok(close.zoom>initial.zoom*1.3&&close.pan>initial.pan+10);
+  await page.click('#washFront');const front=await frame();
+  assert.ok(front.zoom>close.zoom);
+  await page.mouse.move(...aim);await page.mouse.wheel(0,1200);await page.mouse.wheel(0,1200);
+  await page.waitForFunction(()=>washFrame(0).zoom<.91);
+  await page.mouse.dblclick(...aim);await page.click('#washRight');
+  const restored=await frame();
+  assert.equal(restored.zoom,initial.zoom);assert.equal(restored.pan,initial.pan);
   const seen=[];
   for(const id of ['Front','Right','Rear','Left','Right']){
    await page.click('#wash'+id);

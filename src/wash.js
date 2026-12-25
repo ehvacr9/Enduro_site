@@ -47,6 +47,25 @@ function washSeconds(id,dirt,method){
  const [light,heavy]=washTimes[id],seconds=mix(light,heavy,clamp(dirt));
  return seconds*(method==='grease'?1.18:method==='dry'?.9:1)
 }
+// 4.48 m 的出場走廊使用車庫實際尺寸，輪速按一檔總減速比換算，不套用林道距離縮尺。
+function washLaunch(s,t,duration){
+ const u=clamp(t/duration),roll=u*u*(2-u);
+ const speed=4.48*u*(4-3*u)/duration;
+ const wheel=speed*60*s.ratios[0]/(TAU*s.back);
+ // 入檔後輕補油，離合器到接合點時轉速稍沉，接著隨輪速爬升。出門後收油。
+ const blip=smooth(-.17,.035,t)*(1-smooth(.035,.31,t));
+ const pull=smooth(-.045,.27,t)*(1-smooth(.64,.94,u));
+ const bite=smooth(-.035,.37,t),out=smooth(.78,1,u);
+ const lift=clamp((s.launchRpm??s.clutch)-s.idle,850,.26*s.rev);
+ const target=s.idle+lift*(.64*blip+(.27+.32*u)*pull);
+ const rpm=mix(max(target,wheel),s.idle,out);
+ const grip=.26*blip+.19*pull;
+ const throttle=meteredThrottle(s,grip,rpm);
+ const load=.06*throttle+bite*pull*(.51-.22*u);
+ const coast=.28*smooth(.66,.84,u)*(1-out);
+ const clutch=1-bite*(.49+.51*smooth(.62,1,wheel/rpm))*(1-out);
+ return {roll,speed,rpm,throttle,load,coast,grip,clutch}
+}
 const washBay=(()=>{
  const stages=[
   ['高壓水槍','沖淨泡沫','用寬扇形水流沖掉泡沫與殘泥'],
@@ -73,6 +92,45 @@ const washBay=(()=>{
  const pct=v=>floor(clamp(v)*100+.00001)+'%';
  const sideNow=()=>((round(az/quarter)%4)+4)%4;
  const moving=()=>entry<1||!!exit;
+ // 縮放和四面繞行各自保留。位移用預覽區比例表示，改變視窗大小仍對準同一處。
+ const lens={zoom:1,x:0,y:0,target:1,tx:0,ty:0};
+ function centerLens(){
+  lens.target=1;lens.tx=lens.ty=0;lastChoice=-1
+ }
+ function wheel(e){
+  if(!room?.bay.visible||mode!=='garage'||!$('modal').hidden||e.ctrlKey||e.metaKey)return;
+  e.preventDefault();
+  if(moving()||!e.deltaY)return;
+  const pixels=e.deltaY*(e.deltaMode===1?16:e.deltaMode===2?previewH:1);
+  const was=lens.target,next=clamp(was*exp(-.00135*clamp(pixels,-320,320)),.76,2.6);
+  if(was===next)return;
+  // 放大時保持滑鼠指向的零件不動，縮回全車時同步消除偏移。
+  function offset(pos,size,old){
+   if(next<=1)return 0;
+   if(next<was)return old*(next-1)/(was-1);
+   const k=next/max(1,was),edge=.44*(next-1);
+   return clamp(old*k+pos/size*(1-k),-edge,edge)
+  }
+  lens.tx=offset(e.clientX-previewX,previewW,lens.tx);
+  lens.ty=offset(e.clientY-previewY,previewH,lens.ty);
+  lens.target=next;lastChoice=-1
+ }
+ const lensAxes=[['zoom','target'],['x','tx'],['y','ty']];
+ function setLens(h){
+  let changed=false;
+  for(const [key,goal] of lensAxes){
+   if(lens[key]===lens[goal])continue;
+   changed=true;
+   const value=approach(lens[key],lens[goal],19,h);
+   lens[key]=reduced.matches||abs(value-lens[goal])<.00025?lens[goal]:value
+  }
+  return changed
+ }
+ $('carePoints').addEventListener('wheel',wheel,{passive:false});
+ $('drag').addEventListener('dblclick',()=>{
+  if(room?.bay.visible&&!moving())centerLens()
+ });
+
  const finished=()=>active()<0;
  function progress(){
   const id=active();
@@ -118,7 +176,7 @@ const washBay=(()=>{
   const hint=exit?'正在開啟出口…':entry<1?'正在駛入洗車間…':finished()?'車身已乾燥，保養完成。可以去越野了！':
    care?(run?points[run.index].hint:points.some((p,i)=>p.side===0&&!job.done.includes(i))?
     '右側也有保養點，可繞車點 ＋ 或按確認依序處理':'按確認依序保養，或點車上的 ＋ 單獨處理'):
-   run?'自動作業中，可拖曳畫面繞車查看':lightRinse(id)?'用低壓水流帶走表面的浮塵':stages[id][2];
+   run?'自動作業中，可拖曳繞車、滾輪縮放':lightRinse(id)?'用低壓水流帶走表面的浮塵':stages[id][2];
   hudText('washStatus',hint);
   $('carePoints').hidden=!care||moving();
   for(const [i,target] of Array.from($('carePoints').children).entries()){
@@ -146,6 +204,7 @@ const washBay=(()=>{
  }
  function start(){
   room??=makeWashRoom();room.weather(wx);
+  centerLens();lens.zoom=1;lens.x=lens.y=0;
   original={azimuth,studioElevation,focusZoom,fov:studio.fov};spin=0;mouse=null;
   const initial=coats[selected];
   job=jobs[selected];
@@ -178,16 +237,21 @@ const washBay=(()=>{
   const still=reduced.matches,crankAt=still?.82:1.55;
   const cycle=motorOff?starterCycle(b,false):null;
   const wait=cycle?cycle.end:0;
-  const rollAt=max(still?.21:1.93,crankAt+wait);
-  exit={t:0,angle:az,zoom:focusZoom,elevation:studioElevation,
-   reduced:still,lift,cycle,crankAt,rollAt,duration:still?max(1.62,rollAt+.06):rollAt+1.5};
+  const gearAt=max(still?.21:1.93,crankAt+wait),rollAt=gearAt+.26;
+  exit={t:0,angle:az,zoom:focusZoom,elevation:studioElevation,meterAt:0,
+   reduced:still,lift,cycle,crankAt,gearAt,rollAt,duration:rollAt+1.5};
   refresh()
  }
  function reset(){
   const m=models[selected];
   ({azimuth,studioElevation,focusZoom}=original);
   studio.fov=original.fov;
-  if(exit)clearStarterDemo(m);
+  if(exit){
+   // 離場時沿用同一顆引擎。回車庫要撤掉最後一筆油門，不能因切場而重新發動。
+   if(exit.drove&&engineNode)sendEngine({rpm:b.idle,throttle:0,load:0,coast:0});
+   clearStarterDemo(m);pedalMotion(m,0,0,0);
+   m.instruments.clutch=0;benchMeter(m)
+  }
   moveBike(m,0);
   job.layer.set(shown);
   coats[selected]=record.coat=dirtAmount.value=job.remaining;
@@ -364,7 +428,29 @@ const washBay=(()=>{
  }
  function moveBike(m,distance){
   m.root.position.z=gShadow.position.z=distance;
-  m.fw.rotation.x=distance/m.frontR;m.bw.rotation.x=distance/m.rearR
+  m.fw.rotation.x=distance/m.frontR;m.bw.rotation.x=distance/m.rearR;updateDrive(m)
+ }
+ function launch(m,e,drive,was){
+  const change=e.t-e.gearAt,engaged=change>=0;
+  const age=e.clock!=null&&!muted&&audio?.state==='running'?audio.currentTime-e.clock:e.t-(e.start??0);
+  if(change<-.14){
+   if(e.cycle)poseStarterDemo(m,e.cycle,age);
+   return
+  }
+  const {speed,rpm,throttle,load,coast,grip,clutch}=drive;
+  const first=engaged&&was<e.gearAt;
+  if(first)hudText('washStatus','入一檔，準備駛出…');
+  if(engaged&&engineNode&&audio?.state==='running'&&!muted&&!document.hidden){
+   sendEngine({rpm,throttle,load,coast,selectFirst:first});
+   e.drove=true
+  }
+  if(first||e.t>=e.meterAt){
+   benchMeter(m,round(rpm),engaged?1:'N',round(speed*3.6),grip);
+   e.meterAt=e.t+.06
+  }
+  moveControls(m,0,clutch*smooth(-.14,-.035,change),grip,1);
+  // 左腳下踩的最低點對準 N 入一檔的齒響。右手和離合器跟著引擎負載。
+  poseStarterDemo(m,e.cycle,age,{...startSeated,toeAge:max(0,change+.09),toeDir:-1})
  }
  function step(h){
   const m=models[selected];
@@ -373,7 +459,8 @@ const washBay=(()=>{
    e.t=min(e.duration,e.t+h);
    if(e.reduced?was===0:was<.68&&e.t>=.68)garageCues.shutter(true);
    const orient=smooth(0,.85,e.t),open=e.reduced?1:smooth(.68,1.93,e.t);
-   const roll=open===1?smooth(e.rollAt,e.duration,e.t):0;
+   const drive=washLaunch(b,e.t-e.rollAt,e.duration-e.rollAt);
+   const roll=open===1?drive.roll:0;
    if(!e.reduced){
     az=e.angle+delta(1.02-e.angle)*orient;azimuth=az-quarter;
     studioElevation=mix(e.elevation,.245,orient);
@@ -386,10 +473,7 @@ const washBay=(()=>{
     if(audio?.state==='running'&&!muted)e.clock=audio.currentTime;
     hudText('washStatus','引擎發動中…')
    }
-   if(e.start!=null&&e.cycle){
-    const age=e.clock!=null&&!muted&&audio?.state==='running'?audio.currentTime-e.clock:e.t-e.start;
-    poseStarterDemo(m,e.cycle,age)
-   }
+   if(e.start!=null||!e.cycle)launch(m,e,drive,was);
    if(roll>0)hudText('washStatus','正在返回車庫…');
    const shade=$('bayCurtain');shade.style.opacity=e.reduced?0:smooth(.77,1,roll);
    if(e.t===e.duration){
@@ -417,7 +501,7 @@ const washBay=(()=>{
    if(entry===1)prepareStep();
    return true
   }
-  let changed=!!turn||!!run||azimuth!==az-quarter;
+  let changed=setLens(h)||!!turn||!!run||azimuth!==az-quarter;
   if(turn){
    turn.t=clamp(turn.t+h/turn.duration);
    az=turn.start+turn.arc*smooth(0,1,turn.t);
@@ -428,7 +512,7 @@ const washBay=(()=>{
   }
   azimuth=az-quarter;
   studioElevation=.23+.017*sin(az*2)+.006*sin(az*9);
-  focusZoom=.9+.098*sin(az)**2;
+  focusZoom=(.9+.098*sin(az)**2)*lens.zoom;
   if((active()===1&&job.t>0)||active()===0){
    const prev=floor(washTime.value*20);washTime.value+=h;
    if(floor(washTime.value*20)!==prev)changed=true
@@ -436,6 +520,12 @@ const washBay=(()=>{
   return changed
  }
  function frame(camera){
+  const amount=exit&&!exit.reduced?1-smooth(0,.85,exit.t):1;
+  if(amount&&(lens.x||lens.y)){
+   camera.view.offsetX-=amount*lens.x*previewW;
+   camera.view.offsetY-=amount*lens.y*previewH;
+   camera.updateProjectionMatrix()
+  }
   room.display(camera,!moving()&&!run?active():-1,run?active():-1);
   const side=sideNow();
   faces.forEach((id,i)=>{
@@ -443,6 +533,6 @@ const washBay=(()=>{
    if($(id).getAttribute('aria-pressed')!==value)$(id).setAttribute('aria-pressed',value)
   })
  }
- return {mask,spray,start,reset,leave,step,down,aim,release,frame,positionCare,depart(){jobs[selected]=null},
+ return {mask,spray,start,reset,leave,step,down,aim,release,wheel,frame,positionCare,depart(){jobs[selected]=null},
   get initial(){return job.initial},get lift(){return lift},get parked(){return motorOff},get active(){return !!room?.bay.visible}}
 })();
