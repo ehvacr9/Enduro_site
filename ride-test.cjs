@@ -321,7 +321,7 @@ function observe(){
    if(path==='start')db.exec('UPDATE runs SET started=started-1600000');
    await r.fulfill({status:response.status,headers:{'access-control-allow-origin':'*'},contentType:'application/json',body:await response.text()})
   });
-  const code=readFileSync('dist/game.js','utf8').replace("location.origin==='https://ehvacr9.github.io'","true")
+  const code=readFileSync('dist/game.js','utf8').replace("location.origin==='https://guanghua-enduro.fairaura1.chatgpt.site'","true")
    .replace('body.customDepthMaterial=depth;',
     'body.originalParts=parts.map(mesh=>({mesh,parent:mesh,mask:mesh.layers.mask}));body.customDepthMaterial=depth;')
    .replace('const joints=parts.map(o=>{',

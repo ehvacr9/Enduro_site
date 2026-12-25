@@ -1,7 +1,7 @@
 // 公開榜只讀取線上成績。同步碼只放在本機與 HTTPS 請求正文，不寫入網址。
 const standings=(()=>{
  const service='https://guanghua-enduro-ranks.fairaura1.chatgpt.site/v1/';
- const online=typeof location!=='undefined'&&location.origin==='https://ehvacr9.github.io';
+ const online=typeof location!=='undefined'&&location.origin==='https://guanghua-enduro.fairaura1.chatgpt.site';
  const identityKey='ghk/rider-v1';
  let rider,temporary=false;
  try{

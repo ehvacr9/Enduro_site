@@ -1,4 +1,4 @@
-name: Deploy to GitHub Pages
+name: Publish Guanghua Enduro
 
 on:
   push:
@@ -7,42 +7,29 @@ on:
 
 permissions:
   contents: read
-  pages: read
+  id-token: write
 
 concurrency:
-  group: pages
+  group: enduro-public
   cancel-in-progress: true
 
 jobs:
-  build:
+  publish:
+    if: github.ref == 'refs/heads/main' && github.event.repository.private
     runs-on: ubuntu-latest
+    timeout-minutes: 12
     steps:
-      - name: Checkout
-        uses: actions/checkout@v6
-      - name: Configure Pages
-        uses: actions/configure-pages@v6
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
       - uses: actions/setup-node@v6
         with:
-          node-version: 22
+          node-version: 24
       - name: Validate and build
         run: |
           node check.mjs
+          node leaderboard/test.mjs
           node build.mjs
-      - name: Upload site
-        uses: actions/upload-pages-artifact@v5
-        with:
-          path: dist
-
-  deploy:
-    needs: build
-    permissions:
-      pages: write
-      id-token: write
-    environment:
-      name: github-pages
-      url: ${{ steps.deployment.outputs.page_url }}
-    runs-on: ubuntu-latest
-    steps:
-      - name: Deploy
-        id: deployment
-        uses: actions/deploy-pages@v5
+          node hosting/test.mjs
+      - name: Publish only the game and verify the public files
+        run: node hosting/publish.mjs --deploy

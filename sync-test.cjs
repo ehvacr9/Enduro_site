@@ -13,7 +13,7 @@ const fs=require('node:fs'),{chromium}=require('playwright'),assert=require('nod
   });
   ctx.on('page',p=>p.on('pageerror',e=>errors.push(e.message)));
   // 沿實際路網取樣，加上偏離主線的繞路、倒車和一次救援。只注入測試頁，不呼叫排行榜。
-  const script=fs.readFileSync('dist/game.js','utf8').replace("location.origin==='https://ehvacr9.github.io'",'true').replace('thumbnails();choose(0);',`
+  const script=fs.readFileSync('dist/game.js','utf8').replace("location.origin==='https://guanghua-enduro.fairaura1.chatgpt.site'",'true').replace('thumbnails();choose(0);',`
    window.demo=async(t,offset=0,assisted=false,bike=0,route=0,weather=0)=>{
     const path=trails[route],config={bike,route,weather,rainPercent:weather===1?70:0,weatherText:climateNames[weather],title:path.short};
     record={assisted,splits:path.targets.map(q=>floor(t*100*q.metres/path.len)),trace:assisted?null:new RideTrace(),bestLift:0,loops:0};

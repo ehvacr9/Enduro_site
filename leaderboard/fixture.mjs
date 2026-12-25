@@ -23,8 +23,8 @@ export function createBoard(){
    catch(error){db.exec('ROLLBACK');throw error}
   }
  };
- function send(path,body,origin='https://ehvacr9.github.io'){
-  const req=new Request('https://local.invalid/v1/'+path,{method:body?'POST':'GET',headers:{origin},body:body&&JSON.stringify(body)});
+ function send(path,body,origin='https://guanghua-enduro.fairaura1.chatgpt.site'){
+  const req=new Request(path?'https://local.invalid/v1/'+path:'https://local.invalid/',{method:body?'POST':'GET',headers:{origin},body:body&&JSON.stringify(body)});
   return worker.fetch(req,{DB})
  }
  return {db,send}

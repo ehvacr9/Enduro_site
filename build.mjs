@@ -1,4 +1,5 @@
 import {cpSync,readFileSync,writeFileSync,mkdirSync,copyFileSync} from 'node:fs';
+import {publishGuides} from './hosting/guides.mjs';
 import {Script} from 'node:vm';
 import assert from 'node:assert/strict';
 
@@ -32,4 +33,5 @@ writeFileSync('dist/horns.html',read('horns.html').replace('<script src="src/dat
   ()=>'<script>\n'+read('src/data/horns.js')+'</script>'));
 cpSync('previews','dist/previews',{recursive:true});
 writeFileSync('dist/game.js',game);
+publishGuides();
 console.log('Built dist/index.html from', order.length, 'game components');

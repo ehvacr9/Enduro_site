@@ -40,7 +40,7 @@ const ridingTips={
 function showKeys(){
  pauseRide();
  showBox('操作說明','<div id="keyGuide"><div class="keyTabs">'+keyMaps.map(([label],i)=>'<button data-page="'+i+'">'+label+'</button>').join('')+
-  '</div><div class="keyScroll"><div class="keyBoard" aria-label="完整鍵盤"></div></div><div id="keyTip" aria-live="polite"></div><div id="keyNotes"></div><a class="keyManual" href="https://github.com/ehvacr9/Enduro_site/blob/main/docs/guide.md" target="_blank" rel="noopener">完整操作指南 ↗</a></div>',mode==='pause'?'繼續騎乘':'返回車庫',hideBox);
+  '</div><div class="keyScroll"><div class="keyBoard" aria-label="完整鍵盤"></div></div><div id="keyTip" aria-live="polite"></div><div id="keyNotes"></div><a class="keyManual" href="guide.html" target="_blank" rel="noopener">完整操作指南 ↗</a></div>',mode==='pause'?'繼續騎乘':'返回車庫',hideBox);
  const el=$('keyGuide'),board=el.querySelector('.keyBoard'),tabs=el.querySelectorAll('[data-page]');
  function show(index){
   const [,note,...groups]=keyMaps[index],all=Object.assign({},...groups);

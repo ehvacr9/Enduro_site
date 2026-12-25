@@ -9,6 +9,10 @@ async function call(path,body,status=200){
  assert.equal(response.status,status,path+' '+JSON.stringify(data));return data
 }
 assert.equal((await send('start',group,'https://untrusted.invalid')).status,403);
+const redirect=await send('');
+assert.equal(redirect.headers.get('Location'),'https://guanghua-enduro.fairaura1.chatgpt.site/');
+assert.equal((await send(query)).headers.get('Access-Control-Allow-Origin'),'https://guanghua-enduro.fairaura1.chatgpt.site');
+assert.equal((await send('start',group,'https://ehvacr9.github.io')).status,403);
 await call('start',{...group,route:4},400);
 for(const bike of [16,17,18]){
  const {ticket}=await call('start',{...group,bike});

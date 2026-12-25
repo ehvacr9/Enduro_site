@@ -1,5 +1,5 @@
 // Standalone ES module Worker. The game has no database credentials.
-const game='https://ehvacr9.github.io';
+const game='https://guanghua-enduro.fairaura1.chatgpt.site';
 const tracks=[[34,4843],[19,3783],[17,3741],[13,2796]];
 const bikeCount=19,collectionSlots=bikeCount*tracks.length*4;
 const lifetime=86400000;
@@ -188,7 +188,7 @@ export default {
   const headers={'Access-Control-Allow-Origin':game,'Access-Control-Allow-Methods':'GET, POST, OPTIONS',
    'Access-Control-Allow-Headers':'Content-Type','Cache-Control':'no-store','Vary':'Origin','Content-Type':'application/json; charset=utf-8','X-Content-Type-Options':'nosniff'};
   if(request.method==='OPTIONS')return new Response(null,{status:204,headers});
-  if(url.pathname==='/'&&request.method==='GET')return Response.redirect(game+'/Enduro_site/',302);
+  if(url.pathname==='/'&&request.method==='GET')return Response.redirect(game+'/',302);
   try{
    if(request.method==='POST'&&origin!==game)fail('origin',403);
    return new Response(JSON.stringify(await handle(request,env.DB,url)),{headers})

@@ -101,7 +101,7 @@ node build.mjs
 
 - `pilot.js` 共用 `traffic.js` 的路線預讀和換檔。騎乘接管狀態放在 `p.pilot`，取消排名則記在 `record.assisted`，只有新一趟出發才清除。自駕使用導引線跟隨，仍更新地形接觸、聲音與檢查點。
 - `traffic.js` 的 `readLine` 依前方彎度、坡度與障礙收回提速，積水及停車區不加速。自駕巡航目標最多提高 16%，慢速陪騎者也會略為加快。用 `node trail-test.mjs` 比較固定視距的目標速度。要比較實際進度，可讓 CRF300L 在晴天從第一條路線起點自駕 90 秒，記錄 `p.pilot.d`，再清除車流重跑。跟車距離、煞車與待避都會影響結果。
-- `standings.js` 在起跑後立即非同步取憑證。`navigation.js` 在各關卡記下分段時間。啟用自駕會撤銷憑證，完騎也再次檢查資格。排行榜由獨立的 [Worker 和 D1](../leaderboard/README.md) 提供，GitHub Pages 只發布遊戲前端。
+- `standings.js` 在起跑後立即非同步取憑證。`navigation.js` 在各關卡記下分段時間。啟用自駕會撤銷憑證，完騎也再次檢查資格。排行榜由獨立的 [Worker 和 D1](../leaderboard/README.md) 提供，推送 main 只更新遊戲前端。
 - 計時路線的 `complete()` 在過線的物理步更新時鐘、儲存完騎紀錄並呼叫 `standings.finish()`。慢動作只推進車輛及場景，停止累加 `elapsed`、分段、實騎距離和孤輪紀錄。`endFinishShot()` 在鏡頭復原後開啟結算視窗，跳過動畫也走同一流程。
 - 用 `node ride-test.cjs` 在本機測試排行榜。測試預填四條路線的前段分段成績，從終點前 53 公分以實際物理步進通過計時線。逐幀比對時鐘和視野，再核對最後分段、送出的成績、測試資料庫、個人最佳與軌跡末點。測試資料只寫入本機記憶體和測試瀏覽器。
 - `main.js` 在視窗失焦時釋放操作鍵。騎乘分頁隱藏時，計時器接替繪圖迴圈呼叫 `advanceRide`，兩者共用同一個時鐘。單次背景補算上限為 1.25 秒，避免電腦喚醒時一次模擬整段休眠時間。
@@ -465,15 +465,22 @@ npm install --no-save --package-lock=false playwright
 node smoke.cjs
 ```
 
-測試會換車、確認路線、進入騎乘、開關地圖、暫停並回車庫。也可用 `node smoke.cjs https://ehvacr9.github.io/Enduro_site/` 測試線上版。發布前另以人工檢查改動涉及的功能，例如飛行、試聽或雨天視野。
+測試會換車、確認路線、進入騎乘、開關地圖、暫停並回車庫。也可用 `node smoke.cjs https://guanghua-enduro.fairaura1.chatgpt.site/` 測試線上版。發布前另以人工檢查改動涉及的功能，例如飛行、試聽或雨天視野。
 
 ## 用 GitHub Desktop 發布
 
 1. 選 Enduro_site 和 main，先 Fetch origin，若有遠端更新先同步。
 2. 檢查 Changes，只提交相關原始碼、文件、測試與部署設定。填寫摘要，按 Commit to main，再按 Push origin。
-3. 查看 [Deploy to GitHub Pages](https://github.com/ehvacr9/Enduro_site/actions/workflows/pages.yml)。`build` 工作以 Node.js 22 檢查、建置並上傳 dist。`deploy` 會等待 `build` 成功後才部署同次的 github-pages 封裝檔。只有發布工作可寫入 Pages。Markdown 文件在 GitHub 閱讀，可從遊戲操作說明開啟。
-4. 部署成功後開啟[正式網站](https://ehvacr9.github.io/Enduro_site/)，確認本次變更。若仍看到舊版，可用 Ctrl + F5 重新載入。
+3. 查看 [Publish Guanghua Enduro](https://github.com/ehvacr9/Enduro_site/actions/workflows/pages.yml)。私人儲存庫的 `main` 推送或手動執行會用 Node.js 24 跑檢查、建置及發布測試。通過後才上傳 26 個允許公開的遊戲檔與站內指南，並逐一驗證線上內容。
+4. 部署成功後開啟[正式網站](https://guanghua-enduro.fairaura1.chatgpt.site/)，確認本次變更。若仍看到舊版，可用 Ctrl + F5 重新載入。
 5. 若新版本異常，先查失敗步驟。需要回復時，在 History 對有問題的提交選 Revert changes in commit，檢查後再推送。這會建立回復提交並重新部署。
+
+### 公開站與維護界線
+
+- 分享 [光華坑林道](https://guanghua-enduro.fairaura1.chatgpt.site/)。訪客可以讀取前端程式和遊戲資源。不要把個人資料、權杖或伺服器密鑰放入前端。保留儲存庫私人設定，停用 GitHub Pages。若新站未同步，先到 Actions 檢查執行結果及私人儲存庫的剩餘用量。
+- `hosting/publish.mjs` 僅封裝列出的檔案。Actions 用 GitHub OIDC 取得綁定這次檔案摘要的短效授權。Sites 的公開站 Worker 核對簽章、擁有者、儲存庫、分支及工作流程，再一次置換 R2 的 `current.gz`。上傳前失敗仍保留上版。發佈時不需要在瀏覽器或儲存庫寫入長效金鑰。
+- 更新遊戲內容只需要推送。若要增加檔案類型、更多車款縮圖或調整授權規則，先在本機核對 `hosting/worker.mjs`、`hosting/publish.mjs` 與 `hosting/test.mjs`。在原遊戲站 Sites 專案更新 Worker，保留 `BUCKET`、`initial.gz` 與專案設定，用 `node build-worker.mjs` 建置後部署。變更公開檔案清單時須兼容前一份已發布檔案。排行榜由另一個 Sites 專案單獨維護，沿用原有 DB。
+- 網域切換不會搬移瀏覽器中的資料。已同步的玩家可在新站用 J 輸入原同步碼，未同步的本機紀錄留在舊來源。同步碼請自行妥善保管。
 
 ## 效能與車款縮圖
 
