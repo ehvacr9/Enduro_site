@@ -12,6 +12,7 @@ const fs=require('fs'),{chromium}=require('playwright'),assert=require('node:ass
    thumbnails();choose(0);`);
   await p.route(/\/game\.js(?:\?.*)?$/,r=>r.fulfill({contentType:'text/javascript',body:code}));
   await p.goto(require('url').pathToFileURL('dist/index.html').href);
+  await p.click('#introSkip');
   await p.click('#collect');
   const count=async()=>Number(await p.innerText('.allGlobes strong'));
   assert.equal(await count(),0);
@@ -43,7 +44,7 @@ const fs=require('fs'),{chromium}=require('playwright'),assert=require('node:ass
    })), 'bases fit at '+width)
   }
   await p.addInitScript(()=>Object.defineProperty(window,'localStorage',{get(){throw Error('blocked')}}));
-  await p.reload();await p.click('#collect');assert.equal(await count(),0);
+  await p.reload();await p.click('#introSkip');await p.click('#collect');assert.equal(await count(),0);
   assert.match(await p.innerText('.shelfNote'),/無法寫入/);
   await p.keyboard.press('Escape');
   await p.evaluate(()=>earn(0,0,0));

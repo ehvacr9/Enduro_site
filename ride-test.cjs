@@ -330,6 +330,7 @@ function observe(){
    'thumbnails();choose(0);'+mixTest+'('+observe.toString()+')();');
   await page.route(/\/game\.js(?:\?.*)?$/,r=>r.fulfill({contentType:'text/javascript',body:code}));
   await page.goto(pathToFileURL('dist/index.html').href);
+  await page.click('#introSkip');
   await page.click('#routeSelect');await page.click('[data-route="0"]');await page.click('#lockRoute');
   await page.click('#info');
   assert.equal(await page.locator('#filmGuide .filmPace').count(),34);

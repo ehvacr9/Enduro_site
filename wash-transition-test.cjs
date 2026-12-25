@@ -118,6 +118,7 @@ function inspectPassage(){
    '('+inspectPassage.toString()+')();thumbnails();choose(0);');
   await page.route(/\/game\.js(?:\?.*)?$/,r=>r.fulfill({contentType:'text/javascript',body:code}));
   await page.goto(pathToFileURL('dist/index.html').href);
+  await page.click('#introSkip');
   await page.waitForFunction(()=>window.bayReady&&bayReady());
   // 先走完一次自然時間的解碼、關門及開門，再以固定步距量測每台車。
   await page.click('#wash');await page.waitForSelector('#washConfirm:enabled');

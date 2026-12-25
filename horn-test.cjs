@@ -71,6 +71,7 @@ const {pathToFileURL}=require('node:url');
   poseHorn=(h,t)=>{if(t===1&&h.phase!==1)presses++;poseButton(h,t)};
   thumbnails();choose(0);`)}));
   await page.goto(pathToFileURL('dist/index.html').href);
+  await page.click('#introSkip');
   await page.waitForSelector('#loader',{state:'hidden'});
   assert.deepEqual(await page.evaluate(()=>measureHorn('KLX')),[20,1,0,1,2,21,44,100,23,2,0]);
   assert.deepEqual(await page.evaluate(()=>measureHorn('390')),[35,5,3,8,6,6,100,32,34,6,4]);

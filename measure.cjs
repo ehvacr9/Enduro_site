@@ -18,6 +18,7 @@ await page.addInitScript(()=>{
  }}).observe(document,{attributes:true,attributeFilter:['hidden'],subtree:true});
 });
 await page.goto(require('url').pathToFileURL(process.argv[2]||'dist/index.html').href);
+await page.click('#introSkip');
 await page.waitForSelector('#loader',{state:'hidden',timeout:90000});
 console.log('garage',await page.evaluate(()=>loaderAt));
 await page.click('#routeSelect');await page.click('[data-route="0"]');await page.click('#lockRoute');

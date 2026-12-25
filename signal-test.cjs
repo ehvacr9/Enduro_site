@@ -45,6 +45,7 @@ function trackSignals(){
    'thumbnails();choose(0);('+trackSignals.toString()+')();');
   await page.route(/\/game\.js(?:\?.*)?$/,r=>r.fulfill({contentType:'text/javascript',body:code}));
   await page.goto(pathToFileURL('dist/index.html').href);
+  await page.click('#introSkip');
   const state=()=>page.evaluate(()=>getSignal());
   const start=async()=>{
    await page.click('#start');await page.waitForSelector('#hud');

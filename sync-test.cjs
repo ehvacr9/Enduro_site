@@ -50,6 +50,7 @@ const fs=require('node:fs'),{chromium}=require('playwright'),assert=require('nod
   const game=async()=>{
    const p=await ctx.newPage();p.setDefaultTimeout(45000);
    await p.goto(require('node:url').pathToFileURL('dist/index.html').href);
+   await p.click('#introSkip');
    await p.waitForFunction(()=>typeof demo==='function');
    return p
   };

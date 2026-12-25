@@ -84,6 +84,7 @@ function observeMap(){
   const code=readFileSync('dist/game.js','utf8').replace('thumbnails();choose(0);','('+observeMap.toString()+')();thumbnails();choose(0);');
   await page.route(/\/game\.js(?:\?.*)?$/,r=>r.fulfill({contentType:'text/javascript',body:code}));
   await page.goto(pathToFileURL('dist/index.html').href);
+  await page.click('#introSkip');
   await page.waitForSelector('#loader',{state:'hidden'});await page.click('#routeSelect');
   const checkOpening=async()=>assert.ok(await page.evaluate(()=>northUp()),'map and compass must open north-up at full extent');
   await checkOpening();

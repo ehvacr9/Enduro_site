@@ -55,6 +55,7 @@ try{
  showBeat=n=>{if(n===3)window.atCountdown={...stats(),lens:lensSize(),ground:chunks.filter(m=>m.material===trailMat).length};show(n)};
  thumbnails();choose(0);`)}));
  await p.goto(require('url').pathToFileURL('dist/index.html').href);
+ await p.click('#introSkip');
  await p.waitForSelector('#loader',{state:'hidden'});
  await p.click('#routeSelect');await p.click('[data-route="0"]');await p.click('#lockRoute');
  console.log(await p.evaluate(()=>stats()));

@@ -52,6 +52,7 @@ function inspectAudio(){
    '('+inspectAudio.toString()+')();thumbnails();choose(0);');
   await page.route(/\/game\.js(?:\?.*)?$/,r=>r.fulfill({contentType:'text/javascript',body:code}));
   await page.goto(pathToFileURL('dist/index.html').href);
+  await page.click('#introSkip');
   const state=()=>page.evaluate(()=>garageAudio());
   async function idling(){
    await page.waitForFunction(()=>{

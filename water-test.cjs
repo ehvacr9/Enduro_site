@@ -64,6 +64,7 @@ function probeWater(){
    window.probeWater=${probeWater.toString()};thumbnails();choose(0);`);
   await page.route(/\/game\.js(?:\?.*)?$/,r=>r.fulfill({contentType:'text/javascript',body:code}));
   await page.goto(pathToFileURL('dist/index.html').href);
+  await page.click('#introSkip');
   await page.waitForSelector('#loader',{state:'hidden'});
   const time=Date.now();
   await page.click('#routeSelect');await page.click('[data-route="0"]');await page.click('#lockRoute');

@@ -343,6 +343,7 @@ function installProbe(){
   assert.ok(code.includes('window.measureRide='));
   await page.route(/\/game\.js(?:\?.*)?$/,r=>r.fulfill({contentType:'text/javascript',body:code}));
   await page.goto(pathToFileURL('dist/index.html').href);
+  await page.click('#introSkip');
   await page.waitForSelector('#loader',{state:'hidden'});
   const liveOnly=endurance||process.argv.includes('--live-only');
   const trace=process.argv.includes('--trace')?await traceRides(page):null;

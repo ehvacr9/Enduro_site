@@ -252,6 +252,7 @@ $('ranks').onclick=$('rideRanks').onclick=standings.show;$('pilot').onclick=togg
 $('keys').onclick=$('rideKeys').onclick=showKeys;$('pause').onclick=controls;$('start').onclick=begin;$('info').onclick=info;$('home').onclick=garageMode;
 window.addEventListener('keydown',e=>{
  let k=e.code;
+ if($('introGuide').open)return;
  if(e.isComposing||e.keyCode===229)return;
  if(mode==='ride'&&p.finishShot){
   if(e.metaKey||e.altKey||e.ctrlKey)return;
@@ -450,6 +451,7 @@ function tick(time){
   // 小地圖和文字不影響 3D 場景，同一回呼內先送出場景，最後更新介面。
   drawRideFrame(h,time,hudDue||dial!==model.instruments.tex?.version,dt);
   hud(h);
+  if(plan.lesson)orientationGuide.briefing();
   if(p.finishShot?.age>=1)endFinishShot()
  }
  requestAnimationFrame(tick)
@@ -461,3 +463,4 @@ window.addEventListener('resize',()=>{
 });
 requestAnimationFrame(tick);
 librarySync.init();
+orientationGuide.firstVisit();

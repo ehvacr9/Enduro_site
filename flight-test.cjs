@@ -235,6 +235,7 @@ async function checkControls(page){
   const code=fs.readFileSync('dist/game.js','utf8').replace(entry,()=>'('+installProbe.toString()+')();'+entry);
   await page.route(/\/game\.js(?:\?.*)?$/,r=>r.fulfill({contentType:'text/javascript',body:code}));
   await page.goto(pathToFileURL('dist/index.html').href);
+  await page.click('#introSkip');
   await page.waitForSelector('#loader',{state:'hidden'});
   const info=await page.evaluate(()=>window.beginFlight());
   console.log(info);assert.equal(info[4],'fly');assert.ok(info[5]>0);

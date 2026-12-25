@@ -75,6 +75,7 @@ function measureStarts(){
   const source=fs.readFileSync('dist/game.js','utf8').replace('thumbnails();choose(0);',s=>s+'('+measureStarts.toString()+')();');
   await page.route(/\/game\.js(?:\?.*)?$/,r=>r.fulfill({contentType:'text/javascript',body:source}));
   await page.goto(require('node:url').pathToFileURL('dist/index.html').href);
+  await page.click('#introSkip');
   await page.waitForSelector('#loader',{state:'hidden'});
   const result=await page.evaluate(()=>auditStarts());console.log(result);
   assert.equal(result.switches,16);assert.equal(result.kickers,3);assert.equal(result.cycles,38);

@@ -182,6 +182,7 @@ function garageChecks(){
    'thumbnails();choose(0);('+garageChecks.toString()+')();');
   await page.route(/\/game\.js(?:\?.*)?$/,r=>r.fulfill({contentType:'text/javascript',body:code}));
   await page.goto(pathToFileURL('dist/index.html').href);
+  await page.click('#introSkip');
   const state=()=>page.evaluate(()=>previewState());
   const wait=part=>page.waitForFunction(p=>previewState().part===p,part);
   assert.equal(await page.evaluate(()=>checkFleet()),19);

@@ -29,6 +29,7 @@ const {pathToFileURL}=require('node:url');
    })
   });
   await page.goto(pathToFileURL('dist/index.html').href);
+  await page.click('#introSkip');
   await page.waitForSelector('#loader',{state:'hidden'});
   await page.click('#routeSelect');await page.click('[data-route="0"]');await page.click('#lockRoute');
   for(const mute of [false,true]){

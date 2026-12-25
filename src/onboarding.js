@@ -1,0 +1,121 @@
+// 車庫導覽只記錄是否看過。關卡提示的進度與略過選項只屬於當趟教學。
+const orientationGuide=(()=>{
+ const dialog=$('introGuide'),card=$('introCard'),spot=$('introSpot'),next=$('introNext');
+ const storageKey='ghk/garage-tour';
+ const tour=[
+  ['list','rotate','從選一台車開始','點選下方車款，或按 [←] [→] 換車。拖曳車身可以繞車查看，滾輪可以拉近細節。'],
+  ['soundTools','play','看看車，也聽聽聲音','切換座艙視角，看看避震和燈號，或試聽喇叭與引擎聲浪。再按一次就能停止播放。'],
+  ['routeSelect','map','選擇騎乘路線','按「路線鎖定」查看地圖。第一次建議選「新手教學」，沿柏油環線練習，全程不計時。'],
+  ['tools','keys','出發前的工具','在這裡設定天氣、飛到空中看路線，或查看成就和排行榜。按 [K] 開啟操作說明，也能重看這份導覽。'],
+  ['start','flag','準備好就出發','按「開始騎乘」進入路線。倒數後先按 [E] 發動引擎。新手教學會在每個關卡暫停，帶你練習下一步。']
+ ];
+ let index=0,lesson=false;
+ const keysIn=text=>text.replace(/\[([^\]]+)\]/g,'<kbd>$1</kbd>');
+ function position(){
+  if(!dialog.open||lesson)return;
+  const width=dialog.clientWidth,height=dialog.clientHeight,gap=17;
+  const id=tour[index][0],rects=[$(id).getBoundingClientRect()];
+  if(id==='routeSelect')rects.push($('trackLayout').getBoundingClientRect());
+  const visible=rects.filter(r=>r.width&&r.height);
+  if(!visible.length){
+   spot.hidden=true;card.style.cssText='left:50%;top:50%;transform:translate(-50%,-50%)';
+   delete card.dataset.side;return
+  }
+  spot.hidden=false;card.style.transform='';
+  const left=max(3,min(...visible.map(r=>r.left))-5),top=max(3,min(...visible.map(r=>r.top))-5);
+  const right=min(width-3,max(...visible.map(r=>r.right))+5),bottom=min(height-3,max(...visible.map(r=>r.bottom))+5);
+  Object.assign(spot.style,{left:left+'px',top:top+'px',width:right-left+'px',height:bottom-top+'px'});
+  // 優先沿上下邊放置。窄橫屏只有側面有空間時，改從側面指向目標。
+  card.style.maxHeight='';
+  const w=card.offsetWidth,h=card.offsetHeight;
+  const above=top-gap-9,below=height-bottom-gap-9;
+  let edge=above>=below?'above':'below';
+  if(max(above,below)<h){
+   if(left>w+gap+9)edge='left';
+   else if(width-right>w+gap+9)edge='right';
+   else card.style.maxHeight=max(90,max(above,below))+'px'
+  }
+  const H=card.offsetHeight,vertical=edge==='above'||edge==='below';
+  const midX=(left+right)/2,midY=(top+bottom)/2;
+  const x=vertical?clamp(id==='list'&&width>990?right-w:midX-w/2,10,width-w-10):edge==='left'?left-w-gap:right+gap;
+  const y=vertical?(edge==='above'?top-H-gap:bottom+gap):clamp(midY-H/2,10,height-H-10);
+  card.dataset.side=edge;card.style.left=x+'px';card.style.top=y+'px';
+  card.style.setProperty('--pointer',clamp(vertical?midX-x:midY-y,25,(vertical?w:H)-25)+'px')
+ }
+ function display(symbol,title,text,total){
+  $('introLabel').textContent=lesson?'新手教學　·　已暫停':'車庫導覽';
+  $('introNumber').textContent=pad(index+1)+' / '+pad(total);
+  $('introSteps').innerHTML=Array.from({length:total},(_,i)=>'<i class="'+(i===index?'now':i<index?'past':'')+'"></i>').join('');
+  $('introIcon').innerHTML=icon(symbol);
+  $('introTitle').textContent=title;
+  $('introText').innerHTML=keysIn(text);
+  $('introBack').hidden=lesson||!index;
+  $('introSkip').textContent=lesson?'本趟不再彈出':'略過導覽';
+  next.innerHTML=(lesson?(index?'繼續騎乘':'開始練習'):index===total-1?'完成導覽':'下一步')+icon('right');
+  dialog.classList.toggle('briefing',lesson);
+  if(lesson){card.style.cssText='';delete card.dataset.side}
+  if(!dialog.open)dialog.showModal();
+  position();card.scrollTop=0;next.focus({preventScroll:true});
+  if(!matchMedia('(prefers-reduced-motion: reduce)').matches){
+   $('introCopy').animate([{opacity:.25,transform:'translateY(4px)'},{opacity:1,transform:'none'}],{duration:160})
+  }
+ }
+ function step(i){
+  index=i;display(...tour[i].slice(1),tour.length)
+ }
+ function openGarage(){
+  if(mode!=='garage'||washBay.active||dialog.open)return;
+  leaveGaragePreview();lesson=false;step(0)
+ }
+ function firstVisit(){
+  try{if(localStorage.getItem(storageKey)==='done')return}catch{}
+  openGarage()
+ }
+ function close(skip=false){
+  dialog.close();
+  // 某些瀏覽器要到下一幀才移出焦點，避免快速連按時下一鍵仍送到已關閉的按鈕。
+  if(dialog.contains(document.activeElement))document.activeElement.blur();
+  if(lesson){
+   if(skip)record.quietLesson=true;
+   hideBox()
+  }else{
+   try{localStorage.setItem(storageKey,'done')}catch{}
+  }
+ }
+ function forward(){
+  if(lesson||index===tour.length-1)close();else step(index+1)
+ }
+ function briefing(replay=false){
+  if(!plan.lesson||dialog.open||check>=plan.targets.length||p.finishShot)return;
+  if(!replay){
+   if(mode!=='ride'||record.quietLesson||record.briefed===check||!$('countdown').hidden||
+      p.fall||p.recovery||p.backTime||document.hidden)return;
+   pauseRide()
+  }
+  record.briefed=check;lesson=true;index=check;
+  navHUD();
+  const [title,text]=lessonBriefing(check);
+  display(index===plan.targets.length-1?'flag':index===0?'keys':'map',title,text,plan.targets.length)
+ }
+ function replay(){
+  if(mode==='garage'){hideBox();openGarage()}
+  else if(mode==='pause'&&plan.lesson){
+   $('modal').hidden=true;record.quietLesson=false;briefing(true)
+  }
+ }
+ $('introSkip').onclick=()=>close(true);
+ $('introBack').onclick=()=>step(index-1);
+ next.onclick=forward;
+ dialog.oncancel=e=>{e.preventDefault();close()};
+ dialog.onkeydown=e=>{
+  if(!dialog.open)return;
+  e.stopPropagation();
+  if(e.repeat&&(e.key==='Enter'||e.code==='Space'))e.preventDefault();
+  if(!lesson&&!e.repeat&&!e.altKey&&!e.metaKey){
+   if(e.key==='ArrowRight'){e.preventDefault();forward()}
+   if(e.key==='ArrowLeft'&&index){e.preventDefault();step(index-1)}
+  }
+ };
+ window.addEventListener('resize',position);
+ return {firstVisit,briefing,replay}
+})();

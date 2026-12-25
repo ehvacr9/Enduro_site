@@ -174,6 +174,7 @@ function observeGarage(){
    'thumbnails();choose(0);('+observeGarage.toString()+')();');
   await page.route(/\/game\.js(?:\?.*)?$/,r=>r.fulfill({contentType:'text/javascript',body:code}));
   await page.goto(pathToFileURL('dist/index.html').href);
+  await page.click('#introSkip');
   await page.waitForFunction(()=>window.garageState&&garageState()[3]);
   for(let i=18;i>=0;i--){
    const count=i===5?2:1;
