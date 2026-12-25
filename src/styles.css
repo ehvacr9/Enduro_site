@@ -49,10 +49,6 @@ h1{margin:.09em 0 .18em;font-size:clamp(40px,min(5.1vw,8.4vh),100px);line-height
 .choice b{font:bold clamp(12px,1.06vw,20px) "Arial Narrow",Arial,sans-serif;letter-spacing:.02em}
 .choice small{font:700 clamp(9px,.7vw,13px)/1.35 Arial,sans-serif;letter-spacing:.12em;opacity:.72;margin-top:auto}
 .choice.selected{background:linear-gradient(130deg,#fffbec,#e0ddcb);color:#142120;border:2px solid var(--fire)}
-.choice[aria-busy="true"]{border-color:var(--fire);background:#ffffff21}
-.choice[aria-busy="true"]:after{content:"";position:absolute;bottom:0;left:0;right:0;height:3px;background:var(--fire);transform-origin:left}
-@media(prefers-reduced-motion:no-preference){.choice[aria-busy="true"]:after{animation:prepareChoice .65s ease-out both}}
-@keyframes prepareChoice{from{transform:scaleX(.08)}to{transform:scaleX(.95)}}
 .choice.selected:before{content:"";position:absolute;left:0;top:0;border:11px solid transparent;border-left-color:var(--fire);border-top-color:var(--fire)}
 .arrow{height:100%;width:28px;font-size:22px}
 #loader{position:fixed;inset:0;display:grid;place-items:center;background:radial-gradient(ellipse at 50% 40%,#1e3a35,#0a1919 76%);color:var(--milk);z-index:12;padding:16px;overflow:auto}
@@ -1224,6 +1220,9 @@ button.keyCap:hover,button.keyCap:focus-visible{background:#ec682f;color:white;b
 #introTitle{margin:0;font-size:23px;line-height:1.35;color:var(--milk)}
 #introText{margin:10px 0 17px;line-height:1.8;font-size:16px;color:#e0eeea;text-wrap:pretty}
 #introText kbd{display:inline-block;padding:1px 6px;border-radius:5px;border:1px solid #c2e6db75;box-shadow:0 2px #789590;background:#2b484a;color:#fff;font:700 .93em/1.35 "Segoe UI","Microsoft JhengHei",sans-serif;white-space:nowrap}
+#introPreference{display:flex;align-items:center;gap:9px;width:fit-content;min-height:32px;margin:-5px 0 11px;cursor:pointer;font-size:15px;color:#d6e5df}
+#introHide{margin:0;width:18px;height:18px;accent-color:#ff904f;cursor:pointer}
+#introHide:focus-visible{outline:2px solid #ffc45d;outline-offset:3px}
 .introActions{gap:9px;font-size:14px}
 .introActions button{min-height:41px;padding:0 11px;white-space:nowrap}
 #introSkip{margin-right:auto;color:#b6ccc7;padding:0 4px}
@@ -1240,6 +1239,12 @@ button.keyCap:hover,button.keyCap:focus-visible{background:#ec682f;color:white;b
  #introText{font-size:15px;line-height:1.65;margin:7px 0 12px}
  .introActions{gap:5px;font-size:13px}
  .introActions button,#introNext{min-height:38px;padding-inline:8px;gap:4px}
+}
+@media(max-height:400px){
+ #introGuide:not(.briefing) #introCard{padding-block:9px}
+ #introGuide:not(.briefing) .introMeta{margin:4px 0}
+ #introGuide:not(.briefing) #introText{margin:5px 0 6px;line-height:1.5}
+ #introPreference{min-height:28px;margin:0 0 4px;font-size:14px}
 }
 /* 洗車流程跟著車況變化，旋轉視角不會中斷本次作業。 */
 #menu:not(.washing) :is(#washStation,#washTurn),

@@ -270,7 +270,7 @@ $('ranks').onclick=$('rideRanks').onclick=standings.show;$('pilot').onclick=togg
 $('keys').onclick=$('rideKeys').onclick=showKeys;$('pause').onclick=controls;$('start').onclick=begin;$('info').onclick=info;$('home').onclick=garageMode;
 window.addEventListener('keydown',e=>{
  let k=e.code;
- if($('introGuide').open)return;
+ if($('menu').inert||$('introGuide').open)return;
  if(e.isComposing||e.keyCode===229)return;
  if(mode==='ride'&&p.finishShot){
   if(e.metaKey||e.altKey||e.ctrlKey)return;
@@ -320,8 +320,6 @@ window.addEventListener('keydown',e=>{
   else if(k==='Minus'||k==='NumpadSubtract')zoomAtlas(1/1.45);
   return
  }
- if(mode==='garage'&&!e.repeat&&!e.metaKey&&!e.altKey&&!e.ctrlKey&&bikeSwitch.busy&&
-    ['Enter','KeyF','KeyV','KeyQ','KeyT','KeyN','KeyM','KeyK','KeyJ'].includes(k))bikeSwitch.commit();
  if(!e.metaKey&&!e.altKey&&!e.ctrlKey&&$('modal').hidden&&(mode==='garage'||mode==='ride')){
   if(k==='KeyF'){e.preventDefault();if(!e.repeat)enterFlight();return}
   if(k==='KeyM'&&mode==='garage'){e.preventDefault();if(!e.repeat)openPlanner(true);return}
@@ -363,8 +361,8 @@ window.addEventListener('keydown',e=>{
   if(k==='Escape')leaveGaragePreview();
   if(k==='Enter')begin();
   if(k==='KeyV'&&!e.repeat)inspectBars();
-  if(k==='ArrowRight'||k==='KeyD')bikeSwitch.step(1);
-  if(k==='ArrowLeft'||k==='KeyA')bikeSwitch.step(-1)
+  if(k==='ArrowRight'||k==='KeyD')choose(selected+1);
+  if(k==='ArrowLeft'||k==='KeyA')choose(selected-1)
  }else if(mode==='ride'){
   if((p.fall||p.backTime||p.recovery)&&(steeringKeys.has(k)||k==='KeyC'||k==='KeyR'))return;
   if(k==='KeyU'){togglePilot();return}
@@ -421,7 +419,8 @@ document.addEventListener('visibilitychange',()=>{
 // 預設車已在 state 設定，趁建立 CRF300L 車模與路線圖時註冊引擎音訊。
 wakeGarage();
 $('routeSelect').onclick=routePanel;switchRoute(trails.length);thumbnails();choose(0);resize();
-$('loader').hidden=true;
+$('loadMeta').textContent='正在準備車庫';
+$('loadBike').src='previews/0.webp';$('loadBike').hidden=false;
 let last=performance.now(),lastAz=NaN,lastChoice=-1;
 function advanceRide(h,time){
  const finishing=p.finishShot;
@@ -473,7 +472,6 @@ function tick(time){
   if(garageFxStep(h,time)||changed||azimuth!==lastAz||lastChoice!==selected||abs(spin)>.0001||mouse!==null){
    displayGarage(h);lastAz=azimuth;lastChoice=selected
   }
-  bikeSwitch.warm()
  }else if(mode==='ride'){
   lastChoice=-1;
   const dt=advanceRide(h,time);
@@ -497,10 +495,22 @@ window.addEventListener('resize',()=>{
  else if(mode==='pause'||mode==='countdown'){view(.01);renderer.render(world,camera)}
 });
 // 只在初次進入車庫時，讓怠速訊息趕在第一幀的著色器編譯前送出。
-// 車庫介面照常開放，不等待自動播放授權。音訊模組逾時也繼續繪圖。
-function startGarageFrames(){
- requestAnimationFrame(()=>prepareField());
- requestAnimationFrame(tick)
+// 音訊模組逾時也繼續建車，不等待播放授權。
+async function startGarageFrames(){
+ try{
+  prepareField();
+  await preloadGarage();
+  last=performance.now();lastAz=azimuth;lastChoice=selected;
+  $('menu').inert=false;
+  $('loader').hidden=true;
+  requestAnimationFrame(tick);
+  orientationGuide.onEntry()
+ }catch(error){
+  console.error(error);
+  $('loader').hidden=false;
+  $('status').textContent='車庫載入失敗，請重新載入。';
+  $('retryLoad').hidden=false
+ }
 }
 if(engineReady&&!engineNode){
  // 高負載時，第一輪畫面更新前可能已過 120 ms。等瀏覽器能處理事件時才開始計算備援期限。
@@ -508,4 +518,3 @@ if(engineReady&&!engineNode){
  Promise.race([engineReady,deadline]).then(startGarageFrames,startGarageFrames)
 }else startGarageFrames();
 librarySync.init();
-orientationGuide.firstVisit();

@@ -370,6 +370,7 @@ const fs=require('node:fs'),{chromium}=require('playwright'),assert=require('nod
   assert.equal(await page.innerText('#introNumber'),'01 / 12');
   assert.match(await page.innerText('#introText'),/E.*發動.*放開.*空白鍵.*V.*第三人稱.*V.*第一人稱/s);
   assert.equal(await page.locator('#introGuide select').count(),0);
+  assert.ok(await page.isHidden('#introHide'));
   await lessonActions();
   assert.ok(await page.isVisible('#lessonDiagram svg'));
   assert.equal(await page.locator('#introText li').count(),4);

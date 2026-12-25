@@ -24,6 +24,19 @@ function observe(){
   selected:()=>selected,order:bikes.map(b=>b.code),idle:bikes.map(b=>b.idle)
  };
  const probe=window.garageProbe;
+ const setProgress=setLoading;
+ probe.progress=[];
+ setLoading=(n,title)=>{
+  if(!$('loader').hidden)probe.progress.push([n,probe.built(),$('menu').inert,$('introGuide').open]);
+  setProgress(n,title)
+ };
+ const observer=new MutationObserver(()=>{
+  if(!$('loader').hidden)return;
+  probe.readyAt=performance.now();
+  probe.loaded=probe.built();
+  observer.disconnect()
+ });
+ observer.observe($('loader'),{attributes:true,attributeFilter:['hidden']});
  displayGarage=h=>{
   probe.firstDraw??=performance.now();
   draw(h);
@@ -40,7 +53,7 @@ function observe(){
 }
 const game=readFileSync('dist/game.js','utf8').replaceAll('\r\n','\n');
 const code=game.replace('thumbnails();choose(0);','('+observe.toString()+')();thumbnails();choose(0);')
- .replace("\n$('loader').hidden=true;\n","\nwindow.garageProbe.clock=audio?.currentTime||0;$('loader').hidden=true;\n")
+ .replace("thumbnails();choose(0);resize();","thumbnails();choose(0);resize();window.garageProbe.clock=audio?.currentTime||0;")
  .replace('master.connect(limit)','window.testBus=limit;master.connect(limit)')
  .replace('new Blob([source],','new Blob([source+'+JSON.stringify(';('+meter.toString()+')()')+'],')
  .replace("engineNode=new AudioWorkletNode(audio,'gh-engine'", `
@@ -102,6 +115,16 @@ async function test(){
   const first=await page.evaluate(()=>[garageProbe.motor,garageProbe.rpm,garageProbe.firstIdle<=garageProbe.firstDraw,Math.round(1000*(garageProbe.wave-garageProbe.clock))]);
   console.log('First idle [bike, rpm, before draw, audio ms]',first);
   assert.deepEqual(first.slice(0,2),['CRF',1450]);
+  await page.waitForFunction(()=>garageProbe.readyAt>0||!document.getElementById('retryLoad').hidden);
+  const boot=await page.evaluate(()=>({
+   ms:Math.round(garageProbe.readyAt),count:garageProbe.loaded,
+   progress:garageProbe.progress,inert:document.getElementById('menu').inert,
+   guide:document.getElementById('introGuide').open,status:document.getElementById('status').textContent
+  }));
+  assert.equal(boot.count,19,boot.status);
+  assert.deepEqual(boot.progress,Array.from({length:19},(_,i)=>[Math.round(100*(i+1)/19),i+1,true,false]));
+  assert.ok(!boot.inert&&boot.guide);
+  console.log('Garage ready in',boot.ms,'ms, all',boot.count,'models built before opening');
   await page.click('#introSkip');
   if(process.argv.includes('--burst')){
    await page.evaluate(()=>{
@@ -114,12 +137,12 @@ async function test(){
    await page.keyboard.press('ArrowRight');await page.keyboard.press('ArrowRight');
    await page.waitForFunction(()=>garageProbe.shown===0);
    await page.waitForTimeout(500);
-   assert.ok(await page.evaluate(()=>garageProbe.shown===0&&garageProbe.motor==='CRF'&&!document.querySelector('#rack [aria-busy]')));
+   assert.ok(await page.evaluate(()=>garageProbe.shown===0&&garageProbe.motor==='CRF'&&garageProbe.selected()===0));
    console.log('Rapid navigation and wraparound passed')
   }
-  if(process.argv.includes('--warm'))await page.waitForFunction(()=>garageProbe.built()===19||navigator.deviceMemory<=4&&garageProbe.built()>=5);
   const rows=await page.evaluate(sweep,process.argv.includes('--paced'));
   assert.equal(rows.length,38);
+  assert.ok(rows.every(r=>r.cached),'Every bike should be ready before the first switch');
   assert.equal(new Set(rows.map(r=>r.bike)).size,19);
   for(const button of ['next','prev']){
    const group=rows.filter(r=>r.button===button);

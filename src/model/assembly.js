@@ -1,4 +1,4 @@
-// 匯出預覽圖與首次進站可同步建車，車庫切換則逐段推進同一份組裝流程。
+// 匯出預覽圖與首次進站可同步建車，其餘車款在載入期間逐段推進同一份組裝流程。
 function finishAssembly(work){
  let part;
  do{part=work.next()}while(!part.done);

@@ -1,7 +1,21 @@
-// 車庫導覽只記錄是否看過。關卡提示的進度只屬於當趟教學。
+// 車庫導覽只在玩家明確勾選時停用。關卡提示的進度只屬於當趟教學。
 const orientationGuide=(()=>{
  const dialog=$('introGuide'),card=$('introCard'),spot=$('introSpot'),next=$('introNext');
- const storageKey='ghk/garage-tour';
+ const storageKey='ghk/garage-tour',optOut=$('introHide');
+ // 舊版的 done 只代表曾經看完或略過，不能當成主動停用。
+ function hiddenOnEntry(){
+  try{return localStorage.getItem(storageKey)==='hidden'}catch{return false}
+ }
+ optOut.onchange=()=>{
+  try{
+   if(optOut.checked)localStorage.setItem(storageKey,'hidden');
+   else localStorage.removeItem(storageKey);
+   $('introNotice').hidden=true
+  }catch{
+   optOut.checked=hiddenOnEntry();
+   $('introNotice').hidden=false;position()
+  }
+ };
  const tour=[
   ['list','rotate','從選一台車開始','點選下方車款，或按 [←] [→] 換車。拖曳車身可以繞車查看，滾輪可以拉近細節。'],
   ['soundTools','play','看看車，也聽聽聲音','切換座艙視角，看看避震和燈號，或試聽喇叭與引擎聲浪。再按一次就能停止播放。'],
@@ -61,6 +75,8 @@ const orientationGuide=(()=>{
   note.hidden=!reminder;
   $('introBack').hidden=lesson||!index;
   $('introSkip').hidden=lesson;
+  $('introPreference').hidden=lesson;
+  if(lesson)$('introNotice').hidden=true;
   next.innerHTML=(lesson?(index||started?'繼續騎乘':'開始練習'):index===total-1?'完成導覽':'下一步')+icon('right');
   dialog.classList.toggle('briefing',lesson);
   if(lesson){card.style.cssText='';delete card.dataset.side}
@@ -75,11 +91,12 @@ const orientationGuide=(()=>{
  }
  function openGarage(){
   if(mode!=='garage'||washBay.active||dialog.open)return;
-  leaveGaragePreview();lesson=false;step(0)
+  leaveGaragePreview();lesson=false;
+  optOut.checked=hiddenOnEntry();
+  $('introNotice').hidden=true;step(0)
  }
- function firstVisit(){
-  try{if(localStorage.getItem(storageKey)==='done')return}catch{}
-  openGarage()
+ function onEntry(){
+  if(!hiddenOnEntry())openGarage()
  }
  function close(){
   dialog.close();
@@ -89,8 +106,6 @@ const orientationGuide=(()=>{
    // 第一張「開始練習」剛經過起跑倒數。其餘關卡與行進中重看提示都留時間回到鍵盤。
    if(index>0||started)beginCountdown(true);
    else hideBox()
-  }else{
-   try{localStorage.setItem(storageKey,'done')}catch{}
   }
  }
  function forward(){
@@ -135,5 +150,5 @@ const orientationGuide=(()=>{
   }
  };
  window.addEventListener('resize',position);
- return {firstVisit,briefing,replay,review}
+ return {onEntry,briefing,replay,review}
 })();

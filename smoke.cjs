@@ -15,6 +15,14 @@ try{
  const guide=page.locator('#introGuide[open]');
  await guide.waitFor();
  const k=page.keyboard;
+ const preference=page.getByRole('checkbox',{name:'不要再顯示'});
+ const reloadGarage=async()=>{
+  await page.reload();
+  await page.waitForSelector('#loader',{state:'hidden'});
+  assert.equal(await page.innerText('#loadPct'),'100%')
+ };
+ assert.ok(await preference.isVisible());
+ assert.equal(await preference.isChecked(),false);
  await k.press('ArrowRight');await k.press('ArrowLeft');
  for(const [i,id] of ['list','soundTools','routeSelect','tools','start'].entries()){
   assert.equal(await page.innerText('#introNumber'),'0'+(i+1)+' / 05');
@@ -22,14 +30,27 @@ try{
   assert.ok(rect&&spot.x<=rect.x&&spot.y<=rect.y&&spot.x+spot.width>=rect.x+rect.width&&spot.y+spot.height>=rect.y+rect.height,id);
   await k.press('Enter')
  }
- await k.press('k');await page.click('#introReplay',{timeout:8000});await k.press('Escape');
  assert.equal(await guide.count(),0);
- await page.reload();await page.waitForSelector('#loader',{state:'hidden'});
+ // 完成不會停用。舊版已經看完導覽的紀錄，也不代表同意停用。
+ await reloadGarage();await guide.waitFor();
+ await page.click('#introSkip');
  assert.equal(await guide.count(),0);
- await page.click('#keys');await page.click('#introReplay');
- await guide.waitFor();await page.click('#introSkip');
+ await page.evaluate(()=>localStorage.setItem('ghk/garage-tour','done'));
+ await reloadGarage();await guide.waitFor();
+ assert.equal(await preference.isChecked(),false);
+ await preference.check();await k.press('ArrowRight');
+ assert.equal(await preference.isChecked(),true);
+ await k.press('Escape');
+ await reloadGarage();
  assert.equal(await guide.count(),0);
- console.log('Garage tour, return visit and replay ready');
+ await k.press('k');await page.click('#introReplay',{timeout:8000});
+ assert.equal(await preference.isChecked(),true);
+ await preference.uncheck();await page.click('#introSkip');
+ await reloadGarage();await guide.waitFor();
+ assert.equal(await preference.isChecked(),false);
+ await page.click('#introSkip');
+ assert.equal(await guide.count(),0);
+ console.log('Garage tour, return visit, opt-out, legacy preference and replay passed');
  await page.click('#next');
  await page.click('#routeSelect');
  await page.waitForSelector('#planner');
