@@ -59,7 +59,19 @@ const {pathToFileURL}=require('node:url');
    assert.equal(await page.locator('#goggleRim,#rimCorner,#peakShade').count(),0);
    assert.equal(await page.innerText('#gear'),'N');assert.equal(await page.innerText('#rpm'),'0');
    assert.match(await page.textContent('#guide'),/E.*發動引擎/);
-   await page.keyboard.press('ShiftLeft');await page.keyboard.press('u');
+   if(mute){
+    await page.keyboard.up('Space');
+    await page.click('#pilot');
+    await page.waitForSelector('#pilot[aria-pressed="true"]');
+    await page.waitForFunction(()=>document.getElementById('gear').textContent==='1'&&Number(document.getElementById('km').textContent)>0);
+    assert.ok(Number(await page.innerText('#rpm'))>0);
+    assert.equal(await page.innerText('#eligibility'),'不計排名');
+    await page.keyboard.press('u');
+    await page.waitForSelector('#pilot[aria-pressed="false"]');
+    await page.click('#home');
+    continue
+   }
+   await page.keyboard.press('ShiftLeft');
    await page.keyboard.press('ArrowDown');
    assert.equal(await page.getAttribute('#pilot','aria-pressed'),'false');
    await page.keyboard.press('e');

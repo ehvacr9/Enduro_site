@@ -799,7 +799,7 @@ function soundTick(data){
  if(!engineNode||!audio||muted||mode!=='ride')return;
  const now=audio.currentTime,road=p.surface,velocity=p.v;
  if(lastMotor!==b.code||p!==lastRide){data.s=motorConfig(b);data.reset=true;lastRide=p;lastMotor=b.code}
- // 僅處理通過離合器及倒車判定的 E 鍵事件。同幀剛啟用聲音時也從靜止開始。
+ // 僅處理通過離合器及倒車判定的發動事件。同幀剛啟用聲音時也從靜止開始。
  if(start&&p.startMotion&&!data.stalled){
   if(data.reset)data.previewStart=true;
   data.coldStart=start==='cold';

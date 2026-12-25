@@ -31,7 +31,7 @@ function showFinish(){
  finishBest();$('globePrize').onclick=globes.show;
  $('finishRanks').onclick=standings.show;$('return').onclick=garageMode
 }
-function tell(text,d=2){$('toast').textContent=text;notice=d;$('toast').hidden=false}
+function tell(text,d=2){$('toast').textContent=touchRide?touchInstruction(text).replaceAll('[','「').replaceAll(']','」'):text;notice=d;$('toast').hidden=false}
 function showBox(title,body,action,go){
  stopHornDemo();
  if(testTime>=0&&!body.includes('id="bikeReport"'))stopListening()

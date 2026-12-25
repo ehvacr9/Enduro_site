@@ -2,6 +2,8 @@
 
 ## 騎乘與地圖測試
 
+執行 `node build.mjs` 和 `node mobile-controls-test.cjs`，透過 Chrome 觸控事件驗證雙指操作、轉向、煞車、取消觸控、全螢幕、熄火後自動發動和不計排名。使用 `node countdown-test.cjs` 檢查鍵盤手動起步與自動駕駛起步。
+
 執行 `node build.mjs` 後，使用 `node mobile-loading-test.cjs` 驗證手機載入。測試透過 Playwright 在 Chrome 模擬 iPhone 的觸控和 LINE 瀏覽器識別，涵蓋手動重載後的進度提示、先進飛行、返回換車及進入騎乘教學。它無法重現 iOS 的記憶體限制。發布後仍需用 iPhone 在 LINE 及 Safari 分別從新頁面進入兩種模式。若重回車庫，記下提示的模式和進度，並核對裝置紀錄，單憑百分比無法判定中斷原因。
 
 修改轉向時，先跑 `node trail-test.mjs` 檢查 19 款車的短按、回正、滿舵與換邊，再執行 `node build.mjs` 和 `node steering-test.cjs`（需 Playwright 和 Chrome）。後者在遊戲內跑左右迴轉、三種長度的高速點按和五組連彎，加入 `--json` 可保存各車量測值。條件與基準見[乾地轉向測試](steering.md)。

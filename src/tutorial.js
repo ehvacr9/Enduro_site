@@ -276,7 +276,12 @@ function lessonHUD(){
  const hint=done?(record.drill?'本段練習結束，查看練習成果':'教學已完成，可回到車庫'):lessonHint(warning);
  // 保留純文字供讀屏，僅提示改變時才產生鍵帽。
  const label=$('lessonText');
- if(label.textContent!==hint){
+ if(label.dataset.hint!==hint){
+  label.dataset.hint=hint;
+  if(touchRide){
+   label.innerHTML=touchInstruction(hint).replace(/\[([^\]]+)\]/g,'<kbd>$1</kbd>');
+   return
+  }
   label.replaceChildren();
   for(const part of hint.split(/(左 Shift|左 Ctrl|空白鍵|[↑↓←→]|\b[ACDEQRSVWXZ]\b)/g)){
    if(!part)continue;

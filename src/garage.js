@@ -300,5 +300,35 @@ $('drag').onpointerdown=e=>{if(washBay.active)return washBay.down(e);if(cockpitV
 $('drag').onpointermove=e=>{if(washBay.active)return washBay.aim(e);if(mouse!==null){let a=(e.clientX-mouse)*.011;azimuth+=a;studioElevation=clamp(studioElevation+(e.clientY-dragY)*.006,-.085,.97);dragY=e.clientY;lastChoice=-1;spin=clamp(a*35,-3.8,3.8);mouse=e.clientX}};
 $('drag').onlostpointercapture=$('drag').onpointercancel=$('drag').onpointerup=e=>{mouse=null;if(washBay.active)washBay.release(e)};
 $('prev').onclick=()=>choose(selected-1);$('next').onclick=()=>choose(selected+1);
-$('full').onclick=()=>{if(document.fullscreenElement)document.exitFullscreen();else document.documentElement.requestFullscreen?.().catch(()=>{})};
+// 車庫、騎乘與飛行共用同一份全螢幕狀態，瀏覽器自行退出時也同步。
+{
+ const buttons=document.querySelectorAll('[data-fullscreen]'),root=document.documentElement;
+ const current=()=>document.fullscreenElement||document.webkitFullscreenElement;
+ let timer;
+ function sync(){
+  const on=!!current();
+  for(const button of buttons){
+   button.setAttribute('aria-pressed',String(on));
+   button.title=on?'退出全螢幕':'切換全螢幕';
+   button.querySelector('path').setAttribute('d',on?'M3 9h6V3m6 0v6h6M3 15h6v6m6 0v-6h6':icons.full)
+  }
+ }
+ async function toggle(){
+  const exit=!!current();
+  const run=exit?document.exitFullscreen||document.webkitExitFullscreen:root.requestFullscreen||root.webkitRequestFullscreen;
+  const hint=$('screenHint');
+  clearTimeout(timer);hint.hidden=true;
+  try{
+   if(!run)throw Error();
+   await run.call(exit?document:root);
+   sync()
+  }catch{
+   hint.textContent='此瀏覽器無法切換全螢幕';
+   hint.hidden=false;timer=setTimeout(()=>hint.hidden=true,2700)
+  }
+ }
+ for(const button of buttons)button.onclick=toggle;
+ for(const event of ['fullscreenchange','webkitfullscreenchange'])document.addEventListener(event,sync);
+ sync()
+}
 window.addEventListener('resize',resize);

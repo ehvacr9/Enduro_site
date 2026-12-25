@@ -308,6 +308,10 @@ function selectGear(up){
  p.gearEvent={up,seconds:p.shift,from:p.rpm,gear:p.gear};
  hit('shift',up?.48:.38)
 }
+function shiftNeutral(up){
+ p.neutral=!up;p.shift=.095;p.toeAge=0;p.toeDir=up?-1:1;
+ p.impulse=0;hit('shift',.37)
+}
 function manualShift(up){
  if(p.fall||p.backTime||p.recovery||p.shift>0)return;
  if(p.ignitionPending){tell('先按 E 發動引擎',1.2);return}
@@ -318,8 +322,7 @@ function manualShift(up){
   if(p.neutral&&p.v>b.road[0]*.975){tell('轉速過高，減速後再入檔',1.2);return}
   // 鍵盤按左 Shift 由 N 選一檔，實體踏桿則由空檔向下踩入一檔。
   if(plan.lesson)p.lessonShift=null;
-  p.neutral=!up;p.shift=.095;p.toeAge=0;p.toeDir=up?-1:1;
-  p.impulse=0;hit('shift',.37);return
+  shiftNeutral(up);return
  }
  const gear=p.gear+(up?1:-1);
  if(gear>b.count){tell('已在最高檔',.85);return}
@@ -329,7 +332,7 @@ function manualShift(up){
 }
 function restartMotor(){
  if(!p.stalled||p.fall||p.backTime||p.recovery)return;
- if(!p.neutral&&!keys.Space){tell('拉住空白鍵，再按 E 發動',1.55);return}
+ if(!p.neutral&&!keys.Space&&!p.pilot){tell('拉住空白鍵，再按 E 發動',1.55);return}
  p.startEvent=p.ignitionPending?'cold':'warm';
  // 起點在接火前保持靜止。途中熄火時仍要能滑行、煞車和操控離合器。
  p.startMotion=starterCycle(b,p.ignitionPending);
@@ -531,10 +534,11 @@ function rideStep(h){
  if(p.ignitionPending)return;
  if(p.cranking){
   p.cranking=max(0,p.cranking-h);
-  if(p.cranking&&p.startMotion?.cold)return;
+  if(p.cranking&&(p.startMotion?.cold||p.pilot))return;
   if(!p.cranking){
    p.rpm=b.idle*.64;
-   tell(p.neutral&&!plan.lesson?'空白鍵 + 左 Shift 入一檔　按 ↑ 補油並放開離合器':'引擎已發動',plan.lesson?.92:2.6)
+   if(p.pilot)tell('自動駕駛　'+p.pilot.course.short+'　不計排名',2.1);
+   else tell(p.neutral&&!plan.lesson?'空白鍵 + 左 Shift 入一檔　按 ↑ 補油並放開離合器':'引擎已發動',plan.lesson?.92:2.6)
   }
  }
  if(p.pilot){pilotStep(h);return}

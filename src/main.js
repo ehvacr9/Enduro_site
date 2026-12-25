@@ -21,6 +21,7 @@ function hud(t){
  const reading=dialSample();
  hudText('km',reading.km);hudText('gear',reading.gear);
  hudText('rpm',reading.rpm);$('rpmbar').style.transform='scaleX('+clamp(reading.rpm/b.rev)+')';
+ if(touchRide)ridePad.refresh();
  const driving=!!p.pilot;
  if($('pilot').getAttribute('aria-pressed')!==String(driving))$('pilot').setAttribute('aria-pressed',String(driving));
  const pilotTitle=driving?'關閉自動駕駛 (U)':'自動駕駛 (U) · 本輪不列入排名';
@@ -85,7 +86,7 @@ function readSteering(at){
   if(e.down)keys[e.code]=true;else delete keys[e.code]
  }
 }
-function clearKeys(){rideLook.release();p.impulse=p.heldClutch=0;p.signalKey=null;stopHorn();heldAt.clear();steeringEvents.length=0;for(let k in keys)delete keys[k]}
+function clearKeys(){ridePad.clear();rideLook.release();p.impulse=p.heldClutch=0;p.signalKey=null;stopHorn();heldAt.clear();steeringEvents.length=0;for(let k in keys)delete keys[k]}
 // 從起跑到完騎使用同一份設定，包含尚未催油、暫停與救援期間。
 let runConfig=null;
 let countNumber=0,nextBeat=0,resumingLesson=false;
@@ -131,7 +132,7 @@ function countStart(time){
  // 倒數中場景沒有移動，起點已預繪的陰影和後視鏡可以沿用第一個週期。
  if(mirrorOwner===model.instruments)mirrorStamp=time;
  shadowStamp=performance.now();
- hud(0);if(!plan.lesson)tell('按 E 發動引擎',4);
+ hud(0);if(!plan.lesson)tell(touchRide?'點「發動」起步，或開啟自動駕駛':'按 E 發動引擎',4);
  // 起點儀表和聲源初始化完成後才一起顯示 GO 和播放提示音。
  showBeat(0);resumingLesson=false;
  last=performance.now();nextBeat=last+650
@@ -172,6 +173,7 @@ function begin(){
  // 只在新的一趟重設，救援、暫停和飛行返回時保留 V 切換的視角。
  firstView=true;rideLook.center(true);camReset=true;plume.clear();hideBoundary();
  runConfig=Object.freeze({route:selectedTrail,title:plan.short,weather:wx.id,rainPercent:round(wx.rain*100),weatherText:weatherText(wx),bike:selected});
+ if(touchRide)ridePad.more(false);
  mode='loading';rideScale=initialRideScale();mileage=0;previousFlag=-1;clearKeys();startAudio();$('modal').hidden=true;startLoading();
  requestAnimationFrame(()=>requestAnimationFrame(async()=>{
   try{
@@ -326,10 +328,7 @@ window.addEventListener('keydown',e=>{
  }
  if(mode==='ride'&&$('modal').hidden&&!e.metaKey&&!e.altKey&&!e.ctrlKey&&(k==='KeyZ'||k==='KeyX')){
   e.preventDefault();if(e.repeat)return;
-  if(!model.tail.kit.kind){tell('此車未配備方向燈',1);return}
-  const dir=k==='KeyZ'?-1:1;
-  selectSignal(dir,k);
-  tell(p.signal===0?'方向燈已關閉':dir<0?'←  左方向燈':'右方向燈  →',.95);return
+  rideButtonDown(e);return
  }
  if(k==='Enter'&&mode==='ride'&&e.target.tagName==='BUTTON'&&$('mapbox').contains(e.target))return;
  if(!$('modal').hidden&&$('bikeReport')){
@@ -364,29 +363,41 @@ window.addEventListener('keydown',e=>{
   if(k==='ArrowRight'||k==='KeyD')choose(selected+1);
   if(k==='ArrowLeft'||k==='KeyA')choose(selected-1)
  }else if(mode==='ride'){
-  if((p.fall||p.backTime||p.recovery)&&(steeringKeys.has(k)||k==='KeyC'||k==='KeyR'))return;
-  if(k==='KeyU'){togglePilot();return}
-  if(p.pilot&&(steeringKeys.has(k)||k==='KeyC'))togglePilot();
-  if(k==='KeyC'){
-   p.standing=!p.standing;
-   if(plan.lesson)p.requestSeat=p.awaitSeat&&!p.standing;
-   tell(p.standing?'站立騎乘':'坐姿騎乘',.9);return
-  }
-  if(steeringKeys.has(k)){recordSteering(e,true);return}
+  if(rideButtonDown(e))return;
   keys[k]=true;
   if(k==='Escape')controls();
   if(k==='KeyL')lightToggle();
   if(k==='KeyV')changeView();
   if(k==='KeyG'&&helmetActive()){wipeLens();tell('已擦拭風鏡',.8)}
-  if(k==='KeyR'){rescue();recordTrip()}
  }
 });
-window.addEventListener('keyup',e=>{
+function rideButtonDown(e){
+ const k=e.code;
+ if(k==='KeyZ'||k==='KeyX'){
+  if(!model.tail.kit.kind){tell('此車未配備方向燈',1);return true}
+  const dir=k==='KeyZ'?-1:1;
+  selectSignal(dir,k);
+  tell(p.signal===0?'方向燈已關閉':dir<0?'←  左方向燈':'右方向燈  →',.95);return true
+ }
+ if(k==='KeyU'){togglePilot();return true}
+ if(!steeringKeys.has(k)&&k!=='KeyC'&&k!=='KeyR')return false;
+ if(p.fall||p.backTime||p.recovery)return true;
+ if(k==='KeyR'){rescue();recordTrip();return true}
+ if(p.pilot)togglePilot();
+ if(k==='KeyC'){
+  p.standing=!p.standing;
+  if(plan.lesson)p.requestSeat=p.awaitSeat&&!p.standing;
+  tell(p.standing?'站立騎乘':'坐姿騎乘',.9)
+ }else recordSteering(e,true);
+ return true
+}
+function rideButtonUp(e){
  if(p.signalKey===e.code)p.signalKey=null;
  if(hornInputs.has(e.code))stopHorn(e.code);
  if((mode==='ride'&&steeringKeys.has(e.code))||(mode==='countdown'&&!resumingLesson&&e.code==='Space'))recordSteering(e,false);
  else delete keys[e.code]
-});
+}
+window.addEventListener('keyup',rideButtonUp);
 function loseFocus(){if(washBay.active)washBay.release();stopHornDemo();clearKeys();if(testTime>=0)stopListening();if(!$('air').hidden)releaseAirMouse();if(mode==='fly')stopFlightMotion()}
 window.addEventListener('blur',loseFocus);
 let hiddenAt=0,rideTimer=null;

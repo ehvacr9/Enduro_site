@@ -44,6 +44,12 @@ const assert=require('node:assert/strict');
    assert.equal(await saved(),null);
    assert.ok(!await page.evaluate(()=>window.lostGL));
    if(flying){
+    await page.tap('#airFull');
+    await page.waitForFunction(()=>document.fullscreenElement||!document.getElementById('screenHint').hidden,null,{timeout:4000});
+    if(await page.evaluate(()=>!!document.fullscreenElement)){
+     await page.tap('#airFull');
+     await page.waitForFunction(()=>!document.fullscreenElement)
+    }
     await page.tap('#airBack');
     await page.tap('#list .choice:nth-child(2)');
     assert.equal(await page.getAttribute('#list .choice:nth-child(2)','aria-pressed'),'true')

@@ -8,7 +8,7 @@ const keyLayout=[
  ['ControlLeft:1.25 Win:1.25 Alt:1.25 Space:6.25 Alt:1.25 Win:1.25 Menu:1.25 Ctrl:1.25','← ↓ →','0n:2 Num. _1']
 ];
 const keyMaps=[
- ['騎乘','所有路線在倒數後按 E 發動。按住空白鍵，再按左 Shift 入一檔。按 ↑ 補油並放開空白鍵。停車請拉離合器，一檔低速時按左 Ctrl 回 N。',
+ ['騎乘','手動騎乘時，倒數後按 E 發動。按住空白鍵，再按左 Shift 入一檔。按 ↑ 補油並放開空白鍵。停車請拉離合器，一檔低速時按左 Ctrl 回 N。',
   {'↑':'油門','←':'左轉','↓':'煞車','→':'右轉',W:'前傾',S:'後傾',C:'站立',R:'救援'},
   {Space:'離合器',ShiftLeft:'升檔',ControlLeft:'降檔',A:'左腿',D:'右腿',E:'發動',U:'自駕',J:'排名'},
   {Q:'喇叭',L:'車燈',Z:'左燈',X:'右燈',V:'視角',G:'擦拭',B:'聲音',F:'飛行',M:'地圖',H:'朝向',K:'說明',Esc:'暫停'}],
@@ -30,7 +30,7 @@ const ridingTips={
  W:'重心前傾，爬坡或前輪抬起時可增加前輪負重。',
  S:'重心後移。低檔加速可形成動力孤輪，站姿後移可站孤，拉離合器補油後釋放可彈離合器孤輪。依扭力及抓地力判定。',
  C:'按一下站上腳踏，屈膝吸收顛簸。再按一次回座。出腿時會暫時坐下。',
- E:'所有路線先按 E 發動引擎。電發車按啟動鈕，腳發車踩踏桿。熄火後按 E 重新發動。入檔時要先拉住離合器。',U:'自動駕駛沿路線行駛，開啟過即取消本輪排名。再按一次接手。',J:'開啟線上排行榜，可設定暱稱或用同步碼換裝置。',
+ E:'自行騎乘先按 E 發動引擎。電發車按啟動鈕，腳發車踩踏桿。熄火後按 E 重新發動。入檔時要先拉住離合器。',U:'自動駕駛會協助發動、入檔，再沿路線行駛。開啟過即取消本輪排名。再按一次接手。',J:'開啟線上排行榜，可設定暱稱或用同步碼換裝置。',
  A:'按住伸左腳，放開收回。低速左彎時左腳向前伸，重心移到右腳踏。加速時自動收腿。',
  D:'按住伸右腳，放開收回。低速右彎時右腳向前伸，重心移到左腳踏。加速時自動收腿。',
  ShiftLeft:'按住空白鍵，再輕按左 Shift 升檔，放開空白鍵接合離合器。從 N 檔起步時可排入一檔。',
@@ -41,6 +41,7 @@ function showKeys(){
  pauseRide();
  showBox('操作說明','<div id="keyGuide"><div class="keyTabs">'+keyMaps.map(([label],i)=>'<button data-page="'+i+'">'+label+'</button>').join('')+
   '</div><div class="keyScroll"><div class="keyBoard" aria-label="完整鍵盤"></div></div><div id="keyTip" aria-live="polite"></div><div id="keyNotes"></div><a class="keyManual" href="guide.html" target="_blank" rel="noopener">完整操作指南 ↗</a></div>',mode==='pause'?'繼續騎乘':'返回車庫',hideBox);
+ if(touchRide)$('keyGuide').insertAdjacentHTML('afterbegin','<p class="padHelp"><b>觸控騎乘</b>　按「發動」，左手按住離合器，右手按升檔、再按住油門，左手放開離合器起步。左右箭頭轉向，點「動作」展開前後傾、伸腿與方向燈。</p>');
  const el=$('keyGuide'),board=el.querySelector('.keyBoard'),tabs=el.querySelectorAll('[data-page]');
  if(mode==='garage'||mode==='pause'&&plan.lesson&&check<plan.targets.length){
   const replay=document.createElement('button');

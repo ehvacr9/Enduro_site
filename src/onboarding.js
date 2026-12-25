@@ -17,11 +17,11 @@ const orientationGuide=(()=>{
   }
  };
  const tour=[
-  ['list','rotate','從選一台車開始','點選下方車款，或按 [←] [→] 換車。拖曳車身可以繞車查看，滾輪可以拉近細節。'],
+  ['list','rotate','從選一台車開始',touchRide?'點選下方車款，再用手指拖曳車身，繞車查看。':'點選下方車款，或按 [←] [→] 換車。拖曳車身可以繞車查看，滾輪可以拉近細節。'],
   ['soundTools','play','看看車，也聽聽聲音','按「看儀表」切換視角。也可以看避震和燈號，或試聽喇叭與引擎聲浪。再按一次就能停止播放。'],
   ['routeSelect','map','選擇騎乘路線','按「路線鎖定」查看地圖。第一次建議選「新手教學」，沿柏油環線練習，全程不計時。'],
-  ['tools','keys','出發前的工具','在這裡設定天氣、飛到空中看路線，或查看成就和排行榜。按 [K] 開啟操作說明，也能重看這份導覽。'],
-  ['start','flag','準備好就出發','按「開始騎乘」進入路線。新手教學會在每關開始時暫停。騎乘中按 [I] 可重看本段說明。']
+  ['tools','keys','出發前的工具',touchRide?'在這裡切換天氣、飛行勘景，或查看成就、排行榜和操作說明。':'在這裡設定天氣、飛到空中看路線，或查看成就和排行榜。按 [K] 開啟操作說明，也能重看這份導覽。'],
+  ['start','flag','準備好就出發',touchRide?'點「開始騎乘」，用左手控制方向和離合器，右手換檔、催油和煞車。新手教學的每一關都會先暫停說明。':'按「開始騎乘」進入路線。新手教學會在每關開始時暫停。騎乘中按 [I] 可重看本段說明。']
  ];
  let index=0,lesson=false;
  const keysIn=text=>text.replace(/\[([^\]]+)\]/g,'<kbd>$1</kbd>');
@@ -62,12 +62,13 @@ const orientationGuide=(()=>{
   $('introSteps').innerHTML=Array.from({length:total},(_,i)=>'<i class="'+(i===index?'now':i<index?'past':'')+'"></i>').join('');
   $('introIcon').innerHTML=icon(symbol);
   $('introTitle').textContent=title;
-  $('introText').innerHTML=lesson?'<ol>'+text.map(line=>'<li>'+keysIn(line)+'</li>').join('')+'</ol>':keysIn(text);
+  $('introText').innerHTML=lesson?'<ol>'+text.map(line=>'<li>'+keysIn(touchRide?touchInstruction(line):line)+'</li>').join('')+'</ol>':keysIn(text);
   $('lessonDiagram').hidden=!lesson;
   const note=$('lessonResumeNote');
   let reminder='';
   if(lesson){
    $('lessonDiagram').innerHTML=lessonDiagram(index);
+   if(touchRide&&[4,6,8,9,10].includes(index))ridePad.more(true);
    if(record.drill)reminder=(index?'倒數 3 秒後起騎':'從發動開始')+'，騎完本段即結束';
    else if(index||started)reminder='倒數 3 秒後繼續'
   }

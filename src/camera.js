@@ -62,7 +62,7 @@ function changeView(){
    return
   }
  }
- tell(firstView?'第一人稱・安全帽':'第三人稱・滾輪縮放',1.12)
+ tell(firstView?'第一人稱・安全帽':touchRide?'第三人稱・拖曳環顧':'第三人稱・滾輪縮放',1.12)
 }
 $('pov').onclick=changeView;
 function installCockpit(m,i){

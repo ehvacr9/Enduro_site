@@ -696,6 +696,24 @@ source.push(`
  }
  assert.ok(raised>0&&rideTime<baseTime);
  console.log('Autopilot target pace gain',((baseTime/rideTime-1)*100).toFixed(1)+'%');
+ // 自駕先等待電發或腳發接火，再離開起點。途中入檔熄火則拉離合器熱車重啟。
+ for(let i=0;i<bikes.length;i++){
+  for(const cold of [true,false]){
+   setup(i,launchS);resetState(launchS,cold);
+   if(!cold){p.neutral=false;p.stalled=true;p.rpm=0}
+   const x=p.x,z=p.z;
+   togglePilot();
+   assert.ok(p.pilot&&p.cranking>0&&p.clutch===1&&record.assisted,b.code);
+   assert.equal(p.startEvent,cold?'cold':'warm');
+   const ticks=Math.floor(p.cranking/step)-1;
+   for(let j=0;j<ticks;j++)simulate(step);
+   assert.ok(p.cranking>0&&p.v===0&&p.x===x&&p.z===z&&p.neutral===cold,b.code);
+   for(let j=0;j<120;j++)simulate(step);
+   assert.ok(p.pilot&&!p.stalled&&!p.cranking&&!p.neutral&&p.v>0&&p.rpm>0,b.code);
+   togglePilot()
+  }
+ }
+ console.log('Autopilot cold and warm ignition passed on',bikes.length,'bikes');
  // 自駕交還、救援後仍不列入排名，手動成績只保留同場次最快紀錄。
  setup(1,launchS);t.startRide();togglePilot();
  for(let i=0;i<480;i++)simulate(step);
