@@ -630,7 +630,7 @@ body:is([data-sky=rain],[data-sky=night]) #tools button{background-color:#142429
 @media(max-width:540px){.dialog:has(#bikeReport){padding:15px 13px}#fullDemo{font-size:13px;padding:7px}#soundPanel{padding:9px}#soundReading,.soundData{font-size:12px}#bikeReport .measure strong{font-size:11px}#bikeReport #dynoGraph{height:auto}#bikeReport .listenBar{gap:3px}#bikeReport .listenBar button{font-size:12px}#bikeReport .testLinks a{font-size:11px}}
 @media(max-height:760px){#bikeReport .dynoPicker{margin:4px 0 6px}#bikeReport .chartKey{margin-top:7px}#soundPanel{margin:7px 0 9px;padding:9px}#bikeReport :is(#machineDetail,#trimDetail,#wheelDetail,#aftDetail,#mountDetail,#gearDetail){padding:8px 0}.dialog:has(#bikeReport) .cta{margin-top:9px;height:36px}}
 /* 車庫播放與導覽共用操作列，空白區與提示文字仍可拖曳車模。 */
-#garageBar{position:absolute;left:var(--pad);right:calc(var(--pad) + var(--panel) + 2.5vw);bottom:calc(var(--tray) + 2.6vh);display:grid;grid-template-columns:auto 1fr auto;grid-template-areas:"route hint actions";gap:6px 10px;align-items:center;pointer-events:none}
+#garageBar{container-type:inline-size;position:absolute;left:var(--pad);right:calc(var(--pad) + var(--panel) + 2.5vw);bottom:calc(var(--tray) + 2.6vh);display:grid;grid-template-columns:auto 1fr auto;grid-template-areas:"route hint actions";gap:6px 10px;align-items:center;pointer-events:none}
 #garageBar button{pointer-events:auto;white-space:nowrap}
 #routeSelect{grid-area:route;justify-self:start;text-align:left}
 #spin{grid-area:hint;justify-self:center;display:flex;align-items:center;gap:8px;font-size:13px;font-weight:800;letter-spacing:1.2px;text-shadow:0 1px 4px #f6e4ca;white-space:nowrap}
@@ -639,7 +639,7 @@ body:is([data-sky=rain],[data-sky=night]) #tools button{background-color:#142429
 @media(max-width:1600px){#spin{display:none}}
 #wash{position:absolute;bottom:calc(100% + 6px);right:0;padding:6px 10px;color:var(--milk)}
 #soundTools{grid-area:actions;display:flex;align-items:center;justify-content:end;gap:6px}
-#soundTools button{height:46px;background:#112022ed;color:#a7f5d9;border:1px solid #ffedce40;padding:0 12px;gap:6px;font-weight:700;font-size:14px;box-shadow:0 3px 12px #19241526}
+#soundTools button{height:48px;background:#112022ed;color:#b2ffe2;border:1px solid #ffedce40;padding:0 11px;gap:6px;font-weight:750;font-size:18px;box-shadow:0 3px 12px #19241526}
 #soundTools button:hover{background:#234542}
 #soundTools .playback{color:#fff;position:relative;overflow:hidden}
 #soundTools .playback svg{color:#ff995f}
@@ -652,9 +652,16 @@ body:is([data-sky=rain],[data-sky=night]) #tools button{background-color:#142429
 #soundTools svg{width:1.14em;height:1.14em}
 .icon-play,.icon-stop{fill:currentColor;stroke-width:1}
 .icon-pause{stroke-width:3.8}
-@media(max-width:1230px){
+/* 依車模下方的實際寬度安排文字，播放中也要放得下方向燈名稱及五位轉速。 */
+#soundTools #listenRPM{font-size:16px;line-height:1.15}
+#listenStep{display:block}
+@media(min-width:1601px) and (max-width:1750px){
+ #soundTools button{padding-inline:7px;font-size:17px}
+}
+@container (max-width:760px){
  #soundTools{gap:4px}
- #soundTools button{height:39px;padding:0 8px;gap:4px;font-size:12px}
+ #soundTools button{height:44px;padding-inline:6px;gap:4px;font-size:16px}
+ #soundTools #listenRPM{font-size:14px}
 }
 @media(max-width:1090px){
  #garageBar{grid-template-areas:"route hint clean" "actions actions actions";gap:5px}
@@ -664,7 +671,7 @@ body:is([data-sky=rain],[data-sky=night]) #tools button{background-color:#142429
  #routeLabel{font-size:12px}
  #wash{grid-area:clean;position:static;padding:4px 7px;min-height:32px}
  #wash span{display:none}
- #soundTools button{height:35px;flex:auto;padding-inline:5px}
+ #soundTools button{flex:auto;height:41px;padding-inline:5px}
 }
 @media(max-width:740px) and (orientation:portrait){
  #menu{display:grid;grid-template-rows:1fr auto auto;grid-template-columns:100%;row-gap:7px;padding-bottom:calc(var(--tray) + 7px)}
@@ -676,26 +683,32 @@ body:is([data-sky=rain],[data-sky=night]) #tools button{background-color:#142429
 }
 @media(max-width:430px),(orientation:landscape) and (max-width:765px){
  #garageBar{gap:4px}
- #soundTools{gap:3px}
- #soundTools button{font-size:11px;padding-inline:4px;gap:3px}
- #soundTools #listenRPM{font-size:10px;letter-spacing:0}
  #routeSelect{padding:3px 5px}
  #routeLabel{font-size:11px;letter-spacing:0}
  #garageBar:has(#wash:not([hidden])) #routeSelect>svg{display:none}
 }
-@media(max-width:380px),(orientation:landscape) and (max-width:700px){
- #soundTools button{padding-inline:2px;gap:2px}
- #soundTools svg{width:12px}
- #listenStep,#listenUnit{display:none}
+@container (max-width:460px){
+ #soundTools{gap:3px}
+ #soundTools button{font-size:15px;padding-inline:3px;gap:2px;height:38px}
+ #soundTools svg{width:15px}
+ #soundTools #listenRPM{font-size:13px}
+ #listenUnit{display:none}
+}
+@container (max-width:365px){
+ #soundTools button{font-size:14px;padding-inline:2px}
+ #soundTools svg{width:13px}
+}
+@container (max-width:325px){
+ #soundTools{display:grid;grid-template-columns:repeat(6,1fr)}
+ #soundTools button{grid-column:span 2;height:34px}
+ #soundTools button:nth-last-child(-n+2){grid-column:span 3}
 }
 @media(max-width:350px) and (orientation:portrait){
  #brand .eyebrow{visibility:hidden}
  #tools{top:5px}
- #soundTools button{font-size:10px}
 }
-@media(max-width:600px) and (orientation:landscape){
- #soundTools{flex-wrap:wrap}
- #soundTools button{min-width:max-content;height:29px}
+@media(max-height:420px) and (orientation:landscape){
+ #soundTools button{height:34px}
 }
 @media(max-width:560px){
  #course{top:102px;min-width:152px;max-width:53vw;padding:5px 6px}
@@ -1059,6 +1072,8 @@ button.keyCap:hover,button.keyCap:focus-visible{background:#ec682f;color:white;b
 #hud.training #road,#hud.training :is(#guide,#pilot,#rideRanks,#eligibility){display:none!important}
 #hud.training:has(#recovery:not([hidden])) #coach{display:none}
 #coach{border-top:1px solid #8cf3d445;line-height:1.45;margin-top:6px;padding-top:5px;text-wrap:balance}
+#coach.caution{border-color:#ffa366a8}
+#coach.caution b,#coach.caution span{color:#ffc38c}
 #coach b{color:#8cf3d4;font-size:13px}#coach span{display:block;font-weight:bold;font-size:16px}
 #hud.training #toast{bottom:18vh;top:auto}
 @media(max-width:960px),(max-height:600px){

@@ -66,19 +66,19 @@ function steeringInput(h,key,speed){
  const fast=smooth(3,18,speed);
  const mass=mix(1,b.steeringLoad,.73+.27*fast);
  const hand=b.rollIn?mix(b.rollIn[0],b.rollIn[1],fast):1;
- const travelTime=mix(.289,.449,fast)*hand*mass/pow(b.turn,.12);
+ const travelTime=mix(.328,.52,fast)*hand*mass/pow(b.turn,.12);
  let x=p.steerTravel,dt=h;
  // 鬆鍵時以有預壓的衰減回到零。換邊先收回原舵角，再用剩餘時間往另一側施力。
  if(x!==0&&x*key<=0){
-  let preload=key?.44:.17,rate=(key?24.8:16.6+fast*2)/mass;
+  const preload=key?.44:.20,rate=(key?24.8:17.9+fast*2)/mass;
   let untilCenter=Math.log1p(abs(x)/preload)/rate;
   if(untilCenter<=dt){x=0;dt-=untilCenter}
   else{x=Math.sign(x)*max(0,(abs(x)+preload)*exp(-rate*dt)-preload);dt=0}
  }
  if(key)x=clamp(x+key*dt/travelTime,-1,1);
  p.steerTravel=x;
- // 三次曲線兩側對稱，輕點有小幅回應，持續壓住才逐漸用滿舵角。
- const u=abs(x),slope=mix(.52,.387,fast);
+ // 降低中央斜率，讓短按只修正小角度。持續按住仍可用滿各車種的舵角。
+ const u=abs(x),slope=mix(.365,.25,fast);
  p.steer=x*(slope+u*(3-2*slope+(slope-2)*u));
  return fast
 }
@@ -497,9 +497,16 @@ function rideStep(h){
  if(p.backTime)return;
  groundPush(h,requestPush,soil);shoulderCheck(h,go);
  if(!p.v)tire.yaw=p.walk.speed?wheelTurn(-p.walk.speed,tire.grip):0;
+ const prevX=p.x,prevZ=p.z,prevHeading=p.heading;
  const travel=cornerStep(h,turn,fast,soil,tire);
  trailTraffic.contact(h);
  const blocked=travel!==0&&trunkPush();
+ if(plan.lesson&&blocked){
+  if(travel<0){
+   // 蹬退受阻只取消這一步，避免車身與實牆重疊時被連續推向牆段兩側。
+   p.x=prevX;p.z=prevZ;p.heading=prevHeading;p.vx=p.vz=0
+  }else if(p.v<.45&&!p.fall)lessonObstacle('前方受阻')
+ }
  confineRide(h);
  if(p.fall)return;
  pushStep(h,blocked);
@@ -508,7 +515,11 @@ function rideStep(h){
  // 兩株樹幹夾住時也能脫困。放掉控制或已經移開便停止累計。
  if(!p.releaseTime||hypot(p.x-p.pinX,p.z-p.pinZ)>.98||!keys.ArrowUp){
   p.pinned=0;p.pinX=p.x;p.pinZ=p.z
-  }else if((p.pinned+=h)>.76){tell('受困時按 R　返回最近路線節點',2.5);p.pinned=-1.9}
+ }else if((p.pinned+=h)>.76){
+  if(plan.lesson){if(!p.lessonBlock)lessonObstacle('車輛卡住')}
+  else tell('受困時按 R　返回最近路線節點',2.5);
+  p.pinned=-1.9
+ }
  let near=nearest(p.x,p.z);
  p.s=near.s;p.d=near.d;
  p.distance=near.dist;

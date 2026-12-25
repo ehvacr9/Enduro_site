@@ -46,7 +46,7 @@ function directedAt(s,dir){
 let selectedTrail=0,plan=trails[0],mileage=0,guideGroup,activeFlag,arrows,previousFlag=-1;
 // 順時針從停車場西北側起步，經頂湖路 76 巷回到入口土坪。
 const lessonRoute={
- lesson:true,short:'新手教學',title:'新手教學・柏油環線',note:'從停車場沿牆前往頂湖路，再經 76 巷返回。練習發動、起步、升降檔、站立騎乘與孤輪。沒有車流，不計時、排名或收藏。',cues:[],
+ lesson:true,short:'新手教學',title:'新手教學・柏油環線',note:'從停車場沿牆前往頂湖路，再經 76 巷返回。練習切換視角、發動、起步、升降檔、站立騎乘與孤輪。沒有車流，不計時、排名或收藏。',cues:[],
  parts:[[tracks[31].pins[5],tracks[31].to],whole(33),whole(32,true),[launchS,tracks[31].from]],
  cp:[span(33,.03),tracks[33].pins[3],tracks[33].pins[7],tracks[33].pins[11],tracks[33].pins[14],
   tracks[33].pins[16],tracks[33].pins[18],tracks[33].pins[20],tracks[33].pins[22],span(32,.48),span(32,.095),tracks[31].from],

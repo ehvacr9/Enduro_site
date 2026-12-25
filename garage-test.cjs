@@ -305,6 +305,10 @@ function garageChecks(){
   for(const [width,height] of [[1920,1080],[1601,900],[1600,900],[1440,900],[1152,720],[1024,720],[944,700],[820,620],[740,400],[540,820],[390,844],[320,650]]){
    await page.setViewportSize({width,height});
    const layout=()=>page.evaluate(()=>{
+    for(const button of document.querySelectorAll('#soundTools button')){
+     if(parseFloat(getComputedStyle(button).fontSize)<(innerWidth>=1240?17:innerWidth>=800?16:14))return button.id+' label too small';
+     if(button.scrollWidth>button.clientWidth+1||button.scrollHeight>button.clientHeight+1)return button.id+' clipped'
+    }
     const hint=document.querySelector('#spin');
     const expected=innerWidth>1600&&!document.querySelector('#listenRPM,#hornListen[aria-pressed=true]')&&!document.querySelector('#menu.inSeat');
     if(!!hint.offsetWidth!==expected||expected&&!hint.innerText.includes('左右旋轉　上下俯仰　滾輪縮放'))return 'hint visibility';

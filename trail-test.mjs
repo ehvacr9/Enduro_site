@@ -39,6 +39,32 @@ source.push(`
   selected=index;b=bikes[index];model={l:b.base/2,frontR:b.front,rearR:b.back};
   resetState(s);p.neutral=false;p.surface=0
  }
+ // 固定抓地力和車速，量測點按加上鬆鍵回正的總偏航角。長按仍須達到該車滿舵。
+ for(const [speed,lo,hi] of [[3,.98,1.35],[7,1,1.35],[15,.30,.46]]){
+  let degrees=0;
+  for(let i=0;i<bikes.length;i++){
+   setup(i,narrow);
+   const tap=(dir,ticks)=>{
+    let angle=0;
+    for(let j=0;j<ticks+24;j++){
+     steeringInput(step,j<ticks?dir:0,speed);
+     angle+=wheelTurn(speed,1)*step
+    }
+    assert.equal(p.steerTravel,0);
+    return angle*180/PI
+   };
+   const right=tap(1,12);
+   assert.ok(right>0&&abs(right+tap(-1,12))<1e-10&&tap(1,6)<right*.4,b.code);
+   degrees+=right;
+   for(let j=0;j<120;j++)steeringInput(step,1,speed);
+   assert.equal(p.steer,1);
+   for(let j=0;j<12;j++)steeringInput(step,-1,speed);
+   assert.ok(p.steer<0,'countersteer '+b.code)
+  }
+  degrees/=bikes.length;
+  assert.ok(degrees>lo&&degrees<hi,'100 ms tap at '+speed+' m/s: '+degrees);
+  console.log('Mean heading change at',speed,'m/s for 100 ms input:',degrees.toFixed(2),'degrees')
+ }
  function accelerate(i,s,seconds,limit=Infinity){
   setup(i,s);
   let peak=0,gear=1;

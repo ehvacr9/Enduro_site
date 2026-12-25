@@ -50,6 +50,7 @@ function helmetActive(){return firstView}
 function changeView(){
  if(mode!=='ride')return;
  firstView=!firstView;rideLook.center(true);camReset=true;hudTimer=0;
+ if(plan.lesson&&record.practice)record.practice.view=true;
  tell(firstView?'第一人稱・安全帽':'第三人稱・滾輪縮放',1.12)
 }
 $('pov').onclick=changeView;

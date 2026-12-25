@@ -84,6 +84,60 @@ const fs=require('node:fs'),{chromium}=require('playwright'),assert=require('nod
     lessonStep(cp,0)
    };
    window.practiceState=()=>[mode,check,!!plan.lesson,!!p.pilot,elapsed,!!record.ticket,!!record.trace,p.gear,p.neutral,p.walk.speed,p.ignitionPending,p.stalled,p.rpm];
+   window.aidCheck=()=>{
+    const results={};
+    const startAt=(i,m)=>{
+     check=i;clearKeys();started=true;
+     const q=along(m);resetState(q.s);p.heading=q.heading;p.neutral=false;
+     return q
+    };
+    const wait=seconds=>{for(let i=0;i<seconds/step;i++)lessonAssist(step)};
+    const message=()=>{lessonHUD();return $('coach').classList.contains('caution')?$('lessonText').textContent:''};
+    const q=startAt(0,40);
+    p.v=3;results.straight=lessonHint();p.v=0;
+    wait(2);results.idle=message();
+    keys.ArrowUp=keys.Space=true;wait(2);results.clutch=message();
+    keys.Space=false;wait(.8);results.short=message();
+    wait(.6);results.stuck=message();
+    p.stalled=true;results.stall=message();
+    keys.ArrowUp=false;p.x+=2;wait(.1);results.clear=message();
+    startAt(0,40);
+    p.heading=delta(q.heading+PI);wait(.5);results.wrong=message();
+    p.heading=q.heading;wait(.1);results.aligned=message();
+    const cp=plan.targets;
+    const road=startAt(5,(cp[4].metres+cp[5].metres)/2);
+    [p.x,p.z]=offset(road,-8);p.nav=closestRoute(p.x,p.z);
+    results.dinghu=dinghuMargin(p.x,p.z).dist;
+    wait(.6);results.off=message();
+    rescue();results.recover=lessonHint();
+    // 北側空曠路肩，車頭抵住空氣牆，後輪仍在可退行的鋪面。
+    const s=span(33,.4),a=at(s);
+    check=cp.findIndex(q=>q.s>=s);clearKeys();resetState(s);p.neutral=false;p.stalled=true;
+    [p.x,p.z]=offset(a,-width(s)-.85);p.heading=atan2(p.x-a.x,a.z-p.z);
+    confineRide(step);contactRide(0,true);results.wall=message();
+    const x=p.x,z=p.z;
+    keys.ArrowDown=keys.Space=true;
+    for(let i=0;i<360;i++){
+     simulate(step);
+     if(i===100)results.push=message()
+    }
+    results.back=hypot(p.x-x,p.z-z);results.after=message();
+    clearKeys();resetState(s);
+    [p.x,p.z]=offset(a,-width(s)-.85);p.heading=atan2(a.x-p.x,p.z-a.z);p.walk.speed=.5;
+    confineRide(step);results.rear=message();
+    // 沿牆窄路的極端姿態，前輪和實牆重疊。蹬退不得沿牆瞬移。
+    const narrow=span(33,.11),side=at(narrow);
+    check=1;resetState(narrow);p.neutral=false;p.stalled=true;
+    [p.x,p.z]=offset(side,width(narrow)+.85);p.heading=atan2(p.x-side.x,side.z-p.z);
+    confineRide(step);contactRide(0,true);keys.Space=keys.ArrowDown=true;
+    results.jump=0;
+    for(let i=0;i<360;i++){
+     const px=p.x,pz=p.z;simulate(step);
+     results.jump=max(results.jump,hypot(p.x-px,p.z-pz))
+    }
+    results.blocked=message();clearKeys();
+    return results
+   };
    window.checkFence=()=>{
     resetState(tracks[33].pins[21]);
     p.x=254;p.z=-5;confineRide(step);
@@ -206,12 +260,17 @@ const fs=require('node:fs'),{chromium}=require('playwright'),assert=require('nod
   await page.waitForSelector('#hud');await page.waitForSelector('#countdown',{state:'hidden'});
   await page.waitForSelector('#introGuide[open].briefing');
   assert.equal(await page.innerText('#introNumber'),'01 / 12');
-  assert.match(await page.innerText('#introText'),/發動/);
+  assert.match(await page.innerText('#introText'),/V.*第一人稱.*第三人稱.*發動/s);
   const paused=await page.evaluate(()=>practiceState());
   assert.equal(paused[0],'pause');
   await k.press('e');await k.press('ArrowUp');await k.press('m');
   assert.deepEqual(await page.evaluate(()=>practiceState()),paused);
   await k.press('Enter');
+  for(const label of ['第三人稱','第一人稱']){
+   await k.press('v');
+   await page.waitForFunction(l=>document.getElementById('camLabel').textContent===l,label,{timeout:6000});
+   assert.match(await page.innerText('#lessonTitle'),/✓ 視角/)
+  }
   await k.press('k');await page.click('#introReplay',{timeout:8000});
   assert.equal(await page.innerText('#introNumber'),'01 / 12');
   await k.press('Escape');
@@ -293,6 +352,15 @@ const fs=require('node:fs'),{chromium}=require('playwright'),assert=require('nod
   assert.match(skills.prompt,/C.*站/);assert.ok(skills.stand);assert.match(skills.seat,/回座|坐下/);
   assert.match(skills.hint,/孤輪.*S/);assert.match(skills.airHint,/W.*落地/);
   assert.equal(skills.lift,'站孤');
+  const help=await page.evaluate(()=>aidCheck());
+  console.log(help);
+  assert.match(help.straight,/V.*第三人稱/);
+  for(const key of ['idle','clutch','short','clear','aligned','after'])assert.equal(help[key],'',key);
+  for(const key of ['stuck','stall','off','wrong','wall'])assert.match(help[key],/空白鍵.*↓.*倒車.*R 救援/,key);
+  assert.match(help.wall,/空氣牆/);assert.match(help.push,/倒車中/);assert.ok(help.back>1.45&&help.back<3);
+  assert.equal(help.dinghu,0);assert.match(help.recover,/等待救援/);
+  for(const key of ['rear','blocked'])assert.match(help[key],/向前騎離.*R 救援/);
+  assert.ok(help.jump<.012,'no lateral ejection when backing against a wall');
   const contacts=await page.evaluate(()=>checkFence());
   assert.equal(contacts.length,6);
   for(const [delta,hit] of contacts)assert.ok(hit&&Math.abs(delta-.55)<.01,'outer loop contact '+delta);
