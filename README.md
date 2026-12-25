@@ -1,10 +1,12 @@
-# 光華坑林道 · Guanghua Enduro 0.3.2
+# 光華坑林道 · Guanghua Enduro 0.3.3
 
 [19 款車的喇叭考證與原廠零件圖](docs/horns.md) · [比較 23 種合成喇叭聲](https://guanghua-enduro.fairaura1.chatgpt.site/horns.html)
 
 [開始騎乘](https://guanghua-enduro.fairaura1.chatgpt.site/) · [官方操作指南](docs/guide.md) · [開發與部署指南](docs/maintenance.md)
 
 在瀏覽器中選擇 19 款越野與多用途機車，在車庫聽聲浪與喇叭、看避震和燈號，或先飛到路線上空看地形，再進入林道騎乘。
+
+**0.3.3**　改善 KLX230 等車款在林道中交替輕點和長按 ← / → 的反應。保留大角度轉彎能力，鬆開按鍵後更快回正。[19 款車的雨天、泥濘和跟車測試](docs/steering-wet.md)
 
 **0.3.2**　調整 ← / → 的反應。低速按住能更快帶到大舵角，高速輕點時各車偏轉幅度更接近，連彎換邊也更快回正。[查看 19 款車的測試結果](docs/steering.md)
 

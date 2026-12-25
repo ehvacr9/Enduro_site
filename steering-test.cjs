@@ -1,5 +1,6 @@
-// 先執行 node build.mjs，再執行 node steering-test.cjs [--json]。只對這次測試的網頁加入量測入口。
+// 先執行 node build.mjs，再執行 node steering-test.cjs [--traffic] [--json]。只對這次測試的網頁加入量測入口。
 const {chromium}=require('playwright'),assert=require('node:assert/strict'),fs=require('node:fs'),{pathToFileURL}=require('node:url');
+const traffic=process.argv.includes('--traffic');
 async function run(){
  const browser=await chromium.launch({channel:'chrome',args:['--enable-unsafe-swiftshader']});
  try{
@@ -7,10 +8,12 @@ async function run(){
   page.on('pageerror',e=>{console.error(e);errors.push(e.message)});
   page.setDefaultTimeout(185000);
   const script=fs.readFileSync('dist/game.js','utf8').replace('thumbnails();choose(0);',()=>`
-  window.probeSteering=()=>{
+  window.probeSteering=withTraffic=>{
    ${steeringRun.toString()}
-   trailTraffic.clear();
-   const data=bikes.map((_,i)=>steeringRun(i));
+   ${trafficBend.toString()}
+   ${wetSteering.toString()}
+   if(!withTraffic)trailTraffic.clear();
+   const data=withTraffic ? wetSteering() : bikes.map((_,i)=>steeringRun(i));
    mode='pause';return data
   };
   thumbnails();choose(0);`);
@@ -20,7 +23,7 @@ async function run(){
   await page.click('#introSkip');await page.click('#routeSelect');
   await page.click('[data-route="4"]');await page.click('#lockRoute');await page.click('#start');
   await page.waitForSelector('#hud');await page.waitForSelector('#countdown',{state:'hidden'});
-  const data=await page.evaluate(()=>probeSteering());
+  const data=await page.evaluate(flag=>window.probeSteering(flag),traffic);
   assert.deepEqual(errors,[]);
   return data
  }finally{await browser.close()}
@@ -98,6 +101,99 @@ function steeringRun(i){
  return {bike:b.code,taps,left,right,trails}
 }
 
+function trafficBend(i,sky,id,period){
+ selected=i;b=bikes[i];model=garageBike(i);
+ if(wx.id!==sky){wx=climateFor(sky,setupRain[sky]);changeSky()}
+ // 右岸窄轍、萊爾富下坡右線。一檔起步，空曠時目標速度 15.66 km/h。
+ const path=tracks[id],from=id===10?4:25,end=path.from+(id===10?140:165),speed=4.35;
+ clearKeys();treadMemory.clear();resetState(path.from+from);started=true;
+ p.neutral=false;p.v=speed;p.gear=1;p.rpm=speed*b.rev/b.road[0];
+ p.vx=speed*sin(p.heading);p.vz=-speed*cos(p.heading);
+ trailTraffic.startRide();
+ const {riders,routePoint}=trailTraffic,course=trails[0];
+ const leg=course.stages.find(t=>t.a<=p.s&&t.b>p.s&&t.dir===1);
+ const startD=leg.begin+p.s-leg.a;
+ // 只調整一位同路線車友的起始位置。之後由遊戲決定車流、避讓和碰撞。
+ const other=riders.filter(r=>!r.rest&&r.course===course).sort((a,b)=>abs(a.d-startD)-abs(b.d-startD))[0];
+ const offset=period===12?9:-6;
+ const place=startD+offset,q=routePoint(course,place);
+ Object.assign(other,{d:place,x:q.x,z:q.z,point:q,side:0});
+ const cadence=period==='mixed'?[8,15,10,17,9,14,13,11]:[period];
+ let next=0,decision=0;
+ let lastTurn=0,swaps=0,sum=0,worst=0,n=0,out=0,peak=0,near=0,hits=0,minDist=Infinity,low=1;
+ let cap=speed,slowed=0,stopped='';
+ for(let j=0;j<9000&&p.s<end;j++){
+  if(j===next){
+   next+=cadence[decision++%cadence.length];
+   const target=at(p.s+clamp(p.v*.77,2.6,4.5));
+   const err=delta(atan2(target.x-p.x,p.z-target.z)-p.heading);
+   const turn=abs(err)>.041?Math.sign(err):0;
+   if(turn&&lastTurn*turn<0)swaps++;
+   if(turn)lastTurn=turn;
+   keys.ArrowRight=turn>0;keys.ArrowLeft=turn<0
+  }
+  // 每 50 毫秒更新附近車友模型與跟車速度，前車只影響油門和煞車。
+  if(j%6===0){
+   trailTraffic.update();
+   cap=speed;let close=false;
+   for(const r of riders){
+    if(!r.rig||r.rest)continue;
+    const x=r.x-p.x,z=r.z-p.z,dist=hypot(x,z);
+    if(r.speed>.5&&dist<12){close=true;minDist=min(minDist,dist)}
+    const gap=x*sin(p.heading)-z*cos(p.heading);
+    if(gap>0&&gap<10&&abs(x*cos(p.heading)+z*sin(p.heading))<1.6)
+     cap=min(cap,max(1.6,r.speed+.72*(gap-5)))
+   }
+   if(close)near+=step*6
+  }
+  if(cap<speed-.1)slowed+=step;
+  keys.ArrowUp=p.v<cap;keys.ArrowDown=p.v>cap+.6;
+  const before=p.contactDelay;
+  simulate(step);
+  if(p.contactDelay>before)hits++;
+  if(p.fall||p.backTime||p.stalled||roadID(p.s)!==id){stopped=p.fall?'fall':p.backTime?'loop':p.stalled?'stall':'track';break}
+  n++;sum+=p.d*p.d;worst=max(worst,abs(p.d));peak=max(peak,abs(p.steer));low=min(low,p.traction);
+  if(abs(p.d)>width(p.s))out++
+ }
+ return {bike:b.code,sky,id,period,offset,swaps,rms:sqrt(sum/max(n,1)),worst,out,peak,low,hits,
+  near,slowed,minDist,count:riders.length,sec:n*step,dist:p.s-path.from,why:stopped||(p.s<end?'timeout':'')}
+}
+
+function wetSteering(){
+ const data=[];
+ for(const sky of [1,2])for(let i=0;i<bikes.length;i++)for(const id of [10,9]){
+  const periods=[10,12,14,'mixed'];
+  if(['KLX','GS','XG','RALLY'].includes(bikes[i].code))periods.push(8,9,11,13,15,16,18);
+  for(const period of periods)data.push(trafficBend(i,sky,id,period))
+ }
+ return data
+}
+
+function verifyTraffic(data){
+ const fleet=new Set(data.map(t=>t.bike));
+ assert.equal(fleet.size,19);
+ const stats=[];
+ for(const bike of fleet){
+  const rows=data.filter(t=>t.bike===bike);
+  const cases=new Set(rows.map(t=>[t.id,t.sky,t.period].join('/')));
+  assert.equal(cases.size,['KLX','GS','XG','RALLY'].includes(bike)?44:16,bike+' coverage');
+  for(const t of rows){
+   const label=JSON.stringify(t);
+   assert.ok(!t.why && !t.out && !t.hits && t.low<.7,label);
+   assert.ok(t.count>1 && t.near>1 && t.minDist<12,label);
+   if(t.offset>0)assert.ok(t.slowed>10,label);
+   assert.ok(t.rms<.18 && t.worst<.46 && t.swaps<=36,label)
+  }
+  if(bike==='KLX')assert.ok(rows.filter(t=>t.period===18).every(t=>t.swaps<26),'KLX long pulses');
+  stats.push({bike,runs:rows.length,
+   switches:rows.reduce((s,t)=>s+t.swaps,0),
+   rmsCm:(100*rows.reduce((s,t)=>s+t.rms,0)/rows.length).toFixed(1),
+   maxCm:(100*Math.max(...rows.map(t=>t.worst))).toFixed(1),
+   closest:Math.min(...rows.map(t=>t.minDist)).toFixed(2)})
+ }
+ return stats
+}
+
 function verify(data){
  assert.equal(data.length,19);
  assert.equal(new Set(data.map(row=>row.bike)).size,19);
@@ -120,8 +216,14 @@ function verify(data){
 }
 
 run().then(data=>{
- if(process.argv.includes('--json'))console.log(JSON.stringify(data));
- else console.table(data.map(({bike,taps,left,right,trails})=>({
+ const json=process.argv.includes('--json');
+ if(json)console.log(JSON.stringify(data));
+ if(traffic){
+  const stats=verifyTraffic(data);
+  if(!json)console.table(stats);
+  return
+ }
+ if(!json)console.table(data.map(({bike,taps,left,right,trails})=>({
   bike,ms90:Math.round((left.lock+right.lock)/2),metres:((left.span+right.span)/2).toFixed(2),
   deg100:taps[1].deg.toFixed(3),cm100:taps[1].cm.toFixed(1),
   peakError:Math.max(...trails.map(t=>t.worst)).toFixed(3),reversals:trails.reduce((n,t)=>n+t.swaps,0)

@@ -63,31 +63,34 @@ function contactRide(h,init=false){
 }
 // 手動轉向。以 1/120 秒步進，把按鍵行程、前輪舵角和車體傾角分開處理。
 function steeringInput(h,key,speed){
- const fast=smooth(3,18,speed);
- // 鍵盤只有開與關。保留各車轉向負荷的一部分，避免與軸距、舵角重複放大差距。
+ const fast=smooth(3,18,speed),rolling=smooth(2.6,4.2,speed);
+ // 林道常用速度下，短軸距、大舵角的車對相同按鍵行程更靈敏。
+ // 只拉長這段速度的輸入行程，保留慢速迴轉和高速直行的反應。
+ const trail=rolling*(1-smooth(4.5,9,speed));
+ const trim=clamp(2.8*(b.lock/b.base-.39)+.15*(1-fast),-.35,.85);
+ const stretch=(.18+.31*(trim-.15))*trail;
  const hand=b.rollIn?mix(b.rollIn[0],b.rollIn[1],fast):1;
  const mass=mix(1,b.steeringLoad,.2);
- const travelTime=mix(.32,.505,fast)*mix(1,hand*b.steeringLoad,.2);
+ const travelTime=(1+stretch)*mix(.32,.505,fast)*mix(1,hand*b.steeringLoad,.2);
  let x=p.steerTravel,dt=h;
  // 放開時消除殘餘舵角，反打時先回正，剩餘時間才往另一側施力。
  if(x!==0&&x*key<=0){
-  const preload=key ? .5 : .2,rate=(key?33:23+fast*2)/mass;
+  const preload=key ? .5 : .2,rate=(key?33:23+fast*2+4*trail)/mass;
   const untilCenter=Math.log1p(abs(x)/preload)/rate;
   if(untilCenter<=dt){x=0;dt-=untilCenter}
   else{x=Math.sign(x)*max(0,(abs(x)+preload)*exp(-rate*dt)-preload);dt=0}
  }
  if(key){
-  // 迴轉時縮短後半段行程。短按、剛換邊或車速達 4.2 m/s 時不加速。
-  const boost=(1-smooth(2.6,4.2,speed))*smooth(.35,.72,abs(x));
-  x=clamp(x+key*dt*(1+boost)/travelTime,-1,1)
+  // 持續按住才加快後半段，讓急彎仍有足夠舵角。
+  const boost=(1-rolling)*smooth(.35,.72,abs(x));
+  const hold=1.6*stretch*smooth(.45,.8,abs(x));
+  x=clamp(x+key*dt*(1+boost+hold)/travelTime,-1,1)
  }
  p.steerTravel=x;
- const u=abs(x),slope=mix(.365,.25,fast);
- // 用最大舵角與軸距的比值調整中段。補償項在中心和滿舵都為零。
- const trim=clamp(2.8*(b.lock/b.base-.39)+.15*(1-fast),-.35,.85);
- // 連彎時保留中段微調空間，接近滿舵再追上原行程。
+ // 略提高中心斜率，保留輕點反應，減少多按一兩個物理步的角度落差。
+ const u=abs(x),slope=mix(.365,.25,fast)+.29*trail;
  const mid=9*u**4;
- p.steer=x*(slope+u*(3-2*slope+(slope-2)*u)-(trim+mid)*u*(1-u)**2);
+ p.steer=u===1?x:x*(slope+u*(3-2*slope+(slope-2)*u)-(trim+mid)*u*(1-u)**2);
  return fast
 }
 function wheelTurn(v,grip){

@@ -40,7 +40,7 @@ source.push(`
   resetState(s);p.neutral=false;p.surface=0
  }
  // 固定抓地力和車速，量測點按加上鬆鍵回正的總偏航角。長按仍須達到該車滿舵。
- for(const [speed,lo,hi] of [[3,.98,1.35],[7,1,1.35],[15,.30,.46]]){
+ for(const [speed,lo,hi] of [[3,.98,1.35],[4.35,1,1.25],[7,1,1.35],[15,.30,.46]]){
   let degrees=0;
   for(let i=0;i<bikes.length;i++){
    setup(i,narrow);
@@ -58,10 +58,17 @@ source.push(`
    // 單車也要落在控制範圍內，避免平均值掩蓋極重、極輕車種的差距。
    const [minTap,maxTap]=speed===15?[.24,.45]:[.7,1.45];
    assert.ok(right>=minTap&&right<=maxTap,b.code+' tap '+speed+' m/s '+right);
+   if(speed===4.35){
+    // 林道速度。多按兩步不應突然偏轉，持續按住仍須能加深轉向。
+    const press=tap(1,14),longer=tap(1,18);
+    assert.ok(right>.85&&right<1.3&&press>right&&press-right<.5,b.code+' fine steering');
+    assert.ok(longer>2*right&&longer<2.45*right,b.code+' sustained steering')
+   }
    degrees+=right;
    for(let j=0;j<120;j++){
     const prev=p.steer;steeringInput(step,1,speed);
-    assert.ok(p.steer>=prev&&p.steer<=1,b.code+' progressive input')
+    assert.ok(p.steer>=prev&&p.steer<=1,b.code+' progressive input');
+    if(j===41&&speed===4.35)assert.ok(p.steer>.9,b.code+' large steering input')
    }
    assert.equal(p.steer,1);
    for(let j=0;j<6;j++)steeringInput(step,-1,speed);
