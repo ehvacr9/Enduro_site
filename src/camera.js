@@ -293,10 +293,16 @@ const riderSight={
  SE300:{down:.416,fov:78.5,scan:.032,pitch:.64,bank:.31,settle:22,forward:.04,studio:.81},
  EC300:{down:.412,fov:78.5,scan:.032,pitch:.63,bank:.308,settle:22,forward:.042,studio:.81}
 };
+// 只在原本的視角上疊加一次短暫廣角，不改變第三人稱的縮放距離。
+function rideFov(base,tolerance){
+ const shot=p.lessonFinish;
+ const fov=shot?base+shot.widen*(firstView?4.5:3.5):base;
+ if(shot||abs(camera.fov-fov)>tolerance){camera.fov=fov;camera.updateProjectionMatrix()}
+}
 function view(h,p=rideSample()){
  if(mode==='ride')rideLook.step(h);
  if(prevHelmet!==helmetActive()){camReset=true;prevHelmet=helmetActive()}
- let now=performance.now()*.001;
+ const now=p.lessonFinish?.clock??performance.now()*.001;
  const m=model,shake=p.kick*(.42+.58*p.kick),flip=p.backTime?1-p.backTime/1.31:0,stunt=clamp(p.lift/.96);
  const roll=p.backTime?mix(p.lean,1.32,smooth(.24,.69,flip)):p.lean;
  let pitch=p.pitch+p.lift+.044*shake*cos(57*now),groundY=max(p.height,p.rear+sin(pitch)*m.l,p.front-sin(pitch)*m.l);
@@ -380,7 +386,7 @@ function view(h,p=rideSample()){
   camera.rotateZ(-headRoll+shake*.021*cos(45*now));chasePivot.copy(pivot);
   let fov=(sight?.fov??78.3)+min(4,speed*.165)+clamp((1.44-aspect)*29,0,32)-4*look;
   if(sight)fov=max(fov,min(112,360/PI*Math.atan(.866/aspect)));
-  if(abs(camera.fov-fov)>.025){camera.fov=fov;camera.updateProjectionMatrix()}
+  rideFov(fov,.025);
   updateGuide(now);camReset=false;cull();return
  }
  sightYaw=viewHeading+rideLook.yaw;
@@ -394,7 +400,6 @@ function view(h,p=rideSample()){
  camera.lookAt(pivot);
  camera.rotateX(.046);
  camera.rotateZ(-p.lean*.029+shake*.016*sin(53*now));
- let fov=56+max(0,1.35-camera.aspect)*7.2;
- if(abs(camera.fov-fov)>.05){camera.fov=fov;camera.updateProjectionMatrix()}
+ rideFov(56+max(0,1.35-camera.aspect)*7.2,.05);
  updateGuide(now);camReset=false;cull()
 }

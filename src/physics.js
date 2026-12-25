@@ -262,7 +262,7 @@ function restartMotor(){
 }
 function clutchStep(h,brake){
  // 只在離合器從全開釋放的那一刻，取樣曲軸與輪速對應的轉速差。
- if(keys.Space){
+ if(keys.Space||p.lessonFinish){
   p.clutch=1;p.heldClutch+=h;p.impulse=0
  }else{
   if(p.heldClutch>.095&&!p.shift&&!p.neutral&&!p.stalled&&!brake&&keys.ArrowUp){
@@ -492,7 +492,7 @@ function rideStep(h){
  p.distance=near.dist;
  p.frontSpin+=(p.v-p.walk.speed)*h/model.frontR*(1-.71*clamp(p.lift))*(1-p.brakeSlip);p.spin+=(p.v-p.walk.speed+p.spinSpeed)*h/model.rearR*(1-p.brakeSlip*1.29);
  contactRide(h);
- balanceStep(h,soil,tire);
+ if(!p.lessonFinish)balanceStep(h,soil,tire);
  if(p.fall)return;
  navigate(h);if(mode!=='ride')return;
  if(!soft&&!p.wakes[1].wet&&!p.air&&(v>2||p.rearSliding)&&(soil.sector!==branchSoil.road||off)){

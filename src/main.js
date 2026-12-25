@@ -226,6 +226,13 @@ $('keys').onclick=$('rideKeys').onclick=showKeys;$('pause').onclick=controls;$('
 window.addEventListener('keydown',e=>{
  let k=e.code;
  if(e.isComposing||e.keyCode===229)return;
+ if(mode==='ride'&&p.lessonFinish){
+  if(e.metaKey||e.altKey||e.ctrlKey)return;
+  e.preventDefault();
+  if(!e.repeat&&(k==='Escape'||k==='Enter'))p.lessonFinish.age=1;
+  if(!e.repeat&&k==='KeyB')document.querySelector('.sound').click();
+  return
+ }
  if(mode==='garage'&&washBay.active){
   if(!e.repeat){
    if(k==='Escape')washBay.leave();
@@ -327,7 +334,12 @@ let hiddenAt=0,rideTimer=null;
 function backgroundRide(){
  if(mode==='ride'){
   const now=performance.now(),h=clamp((now-last)/1000,0,1.25);
-  last=now;advanceRide(h,now);soundTick(rideMotorFrame())
+  last=now;
+  const dt=advanceRide(h,now);
+  // 若在完成鏡頭中切到別的分頁，照常結束，避免引擎聲一直停在過線時的轉速。
+  if(p.lessonFinish?.age>=1){
+   view(dt,rideSample(accum/step));renderer.render(world,camera);finishLesson()
+  }else soundTick(rideMotorFrame())
  }
  if(!document.hidden||mode!=='ride'){
   clearInterval(rideTimer);rideTimer=null
@@ -350,19 +362,24 @@ wakeGarage();
 requestAnimationFrame(()=>prepareField());
 let last=performance.now(),lastAz=NaN,lastChoice=-1;
 function advanceRide(h,time){
+ const finishing=p.lessonFinish;
+ if(finishing)h=lessonFinishDelta(h);
  accum+=h;
  while(accum+1e-10>=step&&mode==='ride'){
   readSteering(time-(accum-step*.5)*1000);
   rememberRide();if(started&&!plan.free&&!plan.lesson)elapsed+=step;
   simulate(step);recordTrip();easeMapHeading(step);accum-=step
+  // 在命中終點的物理步切換，避免長幀用原速繼續跑完剩餘步數。
+  if(!finishing&&p.lessonFinish){h=max(0,h-accum);accum=0;break}
  }
- trailTraffic.update();animateSpray(h)
+ trailTraffic.update();animateSpray(h);
+ return h
 }
 // 共用同一幀的動態物件位置。地形、路牌和停車場等固定物件在載入時已定位。
 function updateRideMatrices(){
  for(const root of world.children)if(root.visible&&root.matrixAutoUpdate)root.updateMatrixWorld()
 }
-function drawRideFrame(h,time,displayBusy=false){
+function drawRideFrame(h,time,displayBusy=false,sceneDelta=h){
  const auto=world.matrixWorldAutoUpdate;
  world.matrixWorldAutoUpdate=false;
  try{
@@ -373,7 +390,7 @@ function drawRideFrame(h,time,displayBusy=false){
   const late=performance.now()-time>9||wx.rain&&h>.022;
   const delay=displayBusy?1.5:late?1.15:1;
   reflectTrail(time,false,camera,delay);reflectBars(time,delay);
-  renderRide(h,waterStamp===time||mirrorStamp===time,delay)
+  renderRide(sceneDelta,waterStamp===time||mirrorStamp===time,delay)
  }finally{trafficDetails?.restore();world.matrixWorldAutoUpdate=auto}
 }
 function tick(time){
@@ -393,16 +410,17 @@ function tick(time){
   }
  }else if(mode==='ride'){
   lastChoice=-1;
-  advanceRide(h,time);
+  const dt=advanceRide(h,time);
   if(mode!=='ride'){requestAnimationFrame(tick);return}
   const hudDue=hudTimer<=h||(p.neutral?'N':p.gear)!==shownGear;
   const dial=model.instruments.tex?.version;
-  view(h,rideSample(accum/step));forecastFrame(h);
+  view(dt,rideSample(accum/step));forecastFrame(dt);
   const motor=rideMotorFrame();
-  plume.ride(h,motor);showBoundary();soundTick(motor);applyCoat(model,record.coat);
+  plume.ride(dt,motor);showBoundary();soundTick(motor);applyCoat(model,record.coat);
   // 小地圖和文字不影響 3D 場景，同一回呼內先送出場景，最後更新介面。
-  drawRideFrame(h,time,hudDue||dial!==model.instruments.tex?.version);
-  hud(h)
+  drawRideFrame(h,time,hudDue||dial!==model.instruments.tex?.version,dt);
+  hud(h);
+  if(p.lessonFinish?.age>=1)finishLesson()
  }
  requestAnimationFrame(tick)
 }

@@ -5,6 +5,7 @@ const fs=require('node:fs'),{chromium}=require('playwright'),assert=require('nod
   const page=await browser.newPage({viewport:{width:1280,height:720}}),errors=[];
   page.on('pageerror',e=>{errors.push(e.message);console.error(e.message)});
   page.setDefaultTimeout(200000);
+  await page.emulateMedia({reducedMotion:'no-preference'});
   const script=fs.readFileSync('dist/game.js','utf8').replace('thumbnails();choose(0);',`
    window.flying=()=>[mode,check,flight.yaw,flight.pitch,...airCam.position.toArray()];
    window.driftProbe=()=>{
@@ -47,6 +48,30 @@ const fs=require('node:fs'),{chromium}=require('playwright'),assert=require('nod
     const m=models[selected];return mode==='garage'&&m.root.parent===garage&&m.root.visible&&m.root.position.length()<.001&&previewW>0&&previewH>0&&
      m.frame.localToWorld(V()).project(studio).toArray().every(x=>Number.isFinite(x)&&abs(x)<=1)
    };
+   // Sample the actual projection and wheel motion before the completion dialog covers the canvas.
+   window.finishFrames=[];
+   const setFov=rideFov;
+   rideFov=(base,tolerance)=>{
+    setFov(base,tolerance);
+    if(p.lessonFinish)finishFrames.push({
+     age:p.lessonFinish.age,clock:p.lessonFinish.clock,fov:camera.fov-base,
+     projection:camera.projectionMatrix.elements[5],base,spin:model.fw.rotation.x,
+     view:firstView,radius:rideLook.radius,hidden:$('modal').hidden,locked:$('hud').inert
+    })
+   };
+   window.finishInBackground=()=>{last=performance.now()-1000;backgroundRide()};
+   window.finalApproach=()=>{
+    check=plan.targets.length-1;
+    const q=along(plan.len-5.5);
+    resetState(q.s);p.heading=q.heading;p.v=4;started=true;accum=0;
+    finishFrames.length=0;
+    advanceRide(.125,performance.now());
+    // Finish input must not open the map, switch to flight or start a rescue.
+    if(p.lessonFinish)for(const code of ['KeyR','KeyM','KeyF','KeyV']){
+     window.dispatchEvent(new KeyboardEvent('keydown',{code}))
+    }
+    return [mode,check,!!p.lessonFinish,!!p.recovery,firstView]
+   };
    window.practiceState=()=>[mode,check,!!plan.lesson,!!p.pilot,elapsed,!!record.ticket,!!record.trace,p.gear,p.neutral,p.walk.speed,p.ignitionPending,p.stalled,p.rpm];
    window.checkFence=()=>{
     resetState(tracks[33].pins[21]);
@@ -86,7 +111,7 @@ const fs=require('node:fs'),{chromium}=require('playwright'),assert=require('nod
      check=0;resetState(plan.nodes[0].s,true);clearKeys();restartMotor();
      keys.Space=true;manualShift(true);
      let thirdHint=false,third=false,downshift=false,clutch=0,worst=0,peak=0,maxJump=0,m=0,entry=null,exit=null;
-     for(let i=0;i<67000&&mode==='ride';i++){
+     for(let i=0;i<67000&&mode==='ride'&&!p.lessonFinish;i++){
       const nav=p.nav,d=nav.metres,end=plan.len-d;
       const target=along(d+clamp(p.v*.84,2.6,5)),error=delta(atan2(target.x-p.x,p.z-target.z)-p.heading);
       const bend=abs(delta(along(d+11).heading-nav.heading));
@@ -105,7 +130,7 @@ const fs=require('node:fs'),{chromium}=require('playwright'),assert=require('nod
       if(clutch>0){keys.Space=true;keys.ArrowUp=false;clutch--}
       if(p.gear===3)third=true;
       const px=p.x,pz=p.z;
-      simulate(step);
+      rememberRide();simulate(step);
       if(abs(dinghu.lateral(p.x,p.z)-9.5)<.05){
        const t=dinghu.along(p.x,p.z);
        if(abs(t)<12)entry=t;
@@ -116,6 +141,7 @@ const fs=require('node:fs'),{chromium}=require('playwright'),assert=require('nod
       if(p.stalled||p.fall||p.recovery||p.backTime)break;
       if(i%600===599){if(abs(d-m)<.1)break;m=d}
      }
+     last=performance.now();
      return {thirdHint,third,downshift,check,mode,x:p.x,z:p.z,h:p.heading,speed:p.v,worst,peak,entry,exit,d:p.nav.metres,stalled:p.stalled,maxJump,elapsed}
     };
    thumbnails();choose(0);`);
@@ -202,10 +228,30 @@ const fs=require('node:fs'),{chromium}=require('playwright'),assert=require('nod
   const result=await page.evaluate(()=>practiceLap());
   console.log(result);
   assert.ok(result.thirdHint&&result.third&&result.downshift);
-  assert.deepEqual([result.mode,result.check,result.elapsed],['pause',12,0]);
+  assert.deepEqual([result.mode,result.check,result.elapsed],['ride',12,0]);
   assert.ok(result.entry!==null&&Math.abs(result.entry)<5.6,'clear the green corner at the traffic light');
   assert.ok(result.exit!==null&&result.exit>-4.35&&result.exit<2.5,'enter 76 without cutting across the sidewalk');
   assert.ok(result.d>1470&&result.maxJump<.2&&result.worst<4&&result.speed>.32);
+  async function verifyFinish(first){
+   await page.waitForSelector('#modal',{timeout:15000});
+   const frames=await page.evaluate(()=>finishFrames);
+   const peak=Math.max(...frames.map(f=>f.fov)),end=frames.at(-1);
+   const duration=end.clock-frames[0].clock;
+   console.log(first?'Helmet':'Chase',{frames:frames.length,peak,simulated:duration,final:end.fov});
+   assert.ok(frames.length>=8&&frames.every(f=>f.view===first&&f.hidden&&f.locked));
+   assert.ok(peak>(first?3.8:2.9)&&peak<=(first?4.5:3.5)+1e-6);
+   assert.ok(duration>.17&&duration<.24&&end.age===1&&end.fov===0);
+   assert.ok(Math.abs(end.spin-frames[0].spin)>.025,'wheels should keep rolling');
+   for(const frame of frames){
+    assert.equal(frame.radius,end.radius);
+    const angle=360/Math.PI*Math.atan(1/frame.projection);
+    assert.ok(Math.abs(angle-frame.base-frame.fov)<1e-5,'camera projection must match FOV');
+    if(frame.age>.32)assert.ok(frame.fov<peak)
+   }
+   assert.deepEqual(await page.evaluate(()=>practiceState().slice(0,7)),['pause',12,true,false,0,false,false]);
+   assert.ok(await page.evaluate(()=>!document.querySelector('#hud').inert&&!document.querySelector('#scene').inert))
+  }
+  await verifyFinish(true);
   assert.match(await page.innerText('#heading'),/新手教學已完成/);
   assert.match(await page.innerText('#details'),/12 \/ 12/);
   assert.match(await page.textContent('#checks'),/12 \/ 12/);
@@ -213,6 +259,29 @@ const fs=require('node:fs'),{chromium}=require('playwright'),assert=require('nod
   assert.equal(await page.innerText('#accept'),'回到車庫');
   await page.click('#accept');await page.waitForSelector('#menu');
   await retainedLesson();
+  for(const test of ['chase','skip','background','reduced']){
+   await page.emulateMedia({reducedMotion:test==='reduced'?'reduce':'no-preference'});
+   await page.click('#start');await page.waitForSelector('#hud');
+   await page.waitForSelector('#countdown',{state:'hidden'});
+   if(test==='chase')await k.press('v');
+   const state=await page.evaluate(()=>finalApproach());
+   if(test==='reduced'){
+    assert.deepEqual(state,['pause',12,false,false,true]);
+    assert.equal(await page.evaluate(()=>finishFrames.length),0)
+   }else{
+    assert.deepEqual(state,['ride',12,true,false,test!=='chase']);
+    if(test==='chase')await verifyFinish(false);
+    else{
+     await page.waitForFunction(()=>finishFrames.some(f=>f.fov>1));
+     if(test==='skip')await k.press('Escape');
+     else await page.evaluate(()=>window.finishInBackground());
+     await page.waitForSelector('#modal',{timeout:5000});
+     assert.deepEqual(await page.evaluate(()=>[practiceState()[0],finishFrames.at(-1).fov]),['pause',0])
+    }
+   }
+   await page.click('#accept');await page.waitForSelector('#menu');
+   await retainedLesson()
+  }
   const layouts=new Set([loop]);
   for(const id of [0,1,2,3,4]){
    await page.click('#routeSelect');await page.click('[data-route="'+id+'"]');await page.click('#lockRoute');
