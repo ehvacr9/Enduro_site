@@ -204,13 +204,36 @@ function garageMode(){
  check=0;accum=0;lastChoice=-1;mouse=null;
  choose(selected);resize();displayGarage(0)
 }
+// 教學與計時路線共用完成鏡頭。過線即鎖住操作，結算視窗等視野復原再開啟。
+function startFinishShot(){
+ navHUD();
+ if(matchMedia('(prefers-reduced-motion: reduce)').matches||document.hidden)return endFinishShot();
+ clearKeys();p.pilot=null;
+ $('hud').inert=$('scene').inert=true;
+ p.finishShot={age:0,clock:performance.now()*.001,widen:0}
+}
+// 鏡頭用畫面時間。物理、車輪和雨滴共用慢下來的時間，最後柔和停住。
+function finishShotDelta(h){
+ const shot=p.finishShot,from=shot.age;
+ shot.age=min(1,from+h);
+ const t=shot.age,dt=(t-from)*.28*(1-smooth(.62,1,(from+t)*.5));
+ shot.clock+=dt;
+ shot.widen=smooth(0,.15,t)*(1-smooth(.15,.94,t));
+ return dt
+}
+function endFinishShot(){
+ p.finishShot=null;
+ $('hud').inert=$('scene').inert=false;
+ if(plan.lesson)return finishLesson();
+ mode='done';mixTraffic();clearKeys();
+ if(audio)scheduleAudioIdle(1100);
+ showFinish()
+}
 function complete(){
- if(mode!=='ride'||!runConfig||!started||plan.lesson||plan.free||check!==plan.targets.length||!Number.isFinite(elapsed)||elapsed<=0)return;
- closeAtlas();mode='done';mixTraffic();hudTimer=0;clearKeys();
- if(audio){
-  master.gain.setTargetAtTime(0,audio.currentTime+.62,.07);
-  clearTimeout(idleTimer);idleTimer=setTimeout(()=>{if(mode==='done')audio.suspend().catch(()=>{})},1100)
- }
+ if(mode!=='ride'||!runConfig||!started||plan.lesson||plan.free||record.saved||check!==plan.targets.length||!Number.isFinite(elapsed)||elapsed<=0)return;
+ // 在最後一個檢查點的物理步儲存軌跡、分段和成績。網路或本機寫入都不必等動畫。
+ closeAtlas();hudTimer=0;hudText('clock',format(elapsed));
+ if(audio)master.gain.setTargetAtTime(0,audio.currentTime+.62,.07);
  record.collection=globes.award(runConfig);
  const finished=record;
  finished.saved=rideHistory.finish(runConfig,globes.first(runConfig));
@@ -218,7 +241,8 @@ function complete(){
   finished.personal=result;librarySync.sync();
   if(record===finished&&mode==='done'&&$('finishBest'))finishBest()
  });
- record.result=standings.finish();showFinish()
+ finished.result=standings.finish();
+ startFinishShot()
 }
 $('collect').onclick=globes.show;
 $('ranks').onclick=$('rideRanks').onclick=standings.show;$('pilot').onclick=togglePilot;
@@ -226,10 +250,10 @@ $('keys').onclick=$('rideKeys').onclick=showKeys;$('pause').onclick=controls;$('
 window.addEventListener('keydown',e=>{
  let k=e.code;
  if(e.isComposing||e.keyCode===229)return;
- if(mode==='ride'&&p.lessonFinish){
+ if(mode==='ride'&&p.finishShot){
   if(e.metaKey||e.altKey||e.ctrlKey)return;
   e.preventDefault();
-  if(!e.repeat&&(k==='Escape'||k==='Enter'))p.lessonFinish.age=1;
+  if(!e.repeat&&(k==='Escape'||k==='Enter'))p.finishShot.age=1;
   if(!e.repeat&&k==='KeyB')document.querySelector('.sound').click();
   return
  }
@@ -337,8 +361,8 @@ function backgroundRide(){
   last=now;
   const dt=advanceRide(h,now);
   // 若在完成鏡頭中切到別的分頁，照常結束，避免引擎聲一直停在過線時的轉速。
-  if(p.lessonFinish?.age>=1){
-   view(dt,rideSample(accum/step));renderer.render(world,camera);finishLesson()
+  if(p.finishShot?.age>=1){
+   view(dt,rideSample(accum/step));renderer.render(world,camera);endFinishShot()
   }else soundTick(rideMotorFrame())
  }
  if(!document.hidden||mode!=='ride'){
@@ -362,15 +386,18 @@ wakeGarage();
 requestAnimationFrame(()=>prepareField());
 let last=performance.now(),lastAz=NaN,lastChoice=-1;
 function advanceRide(h,time){
- const finishing=p.lessonFinish;
- if(finishing)h=lessonFinishDelta(h);
+ const finishing=p.finishShot;
+ if(finishing)h=finishShotDelta(h);
  accum+=h;
  while(accum+1e-10>=step&&mode==='ride'){
   readSteering(time-(accum-step*.5)*1000);
-  rememberRide();if(started&&!plan.free&&!plan.lesson)elapsed+=step;
-  simulate(step);recordTrip();easeMapHeading(step);accum-=step
+  rememberRide();
+  if(!finishing&&started&&!plan.free&&!plan.lesson)elapsed+=step;
+  simulate(step);
+  if(!finishing)recordTrip();
+  easeMapHeading(step);accum-=step
   // 在命中終點的物理步切換，避免長幀用原速繼續跑完剩餘步數。
-  if(!finishing&&p.lessonFinish){h=max(0,h-accum);accum=0;break}
+  if(!finishing&&p.finishShot){h=max(0,h-accum);accum=0;break}
  }
  trailTraffic.update();animateSpray(h);
  return h
@@ -420,7 +447,7 @@ function tick(time){
   // 小地圖和文字不影響 3D 場景，同一回呼內先送出場景，最後更新介面。
   drawRideFrame(h,time,hudDue||dial!==model.instruments.tex?.version,dt);
   hud(h);
-  if(p.lessonFinish?.age>=1)finishLesson()
+  if(p.finishShot?.age>=1)endFinishShot()
  }
  requestAnimationFrame(tick)
 }

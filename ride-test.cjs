@@ -10,10 +10,33 @@ function observe(){
   bal:p.bal,steer:p.steer,lift:p.lift,rpm:p.rpm,traffic:trailTraffic.riders.map(r=>r.d),
   feet:model.rider.legs.map(l=>l.boot.position.toArray()),risk:p.risk
  });
- // 先放在第十一名，用實際完賽流程檢查固定的個人排名區。
- window.mockResult=()=>{
-  check=plan.targets.length;elapsed=1200.42;rescues=0;started=true;
-  record.splits=plan.targets.map((_,i)=>Math.floor(120042*(i+1)/check));complete()
+ // 只預填已完成的分段。讓真實物理步越過最後的計時線，並在同幀留有多餘的模擬時間。
+ const setFov=rideFov;
+ let frames=[];
+ rideFov=(base,tolerance)=>{
+  setFov(base,tolerance);
+  if(p.finishShot)frames.push({time:elapsed,clock:$('clock').textContent,widen:camera.fov-base,spin:model.fw.rotation.x})
+ };
+ window.crossFinish=()=>{
+  clearKeys();frames=[];check=plan.targets.length-1;
+  const gate=plan.targets[check],time=120042+runConfig.route;
+  resetState(gate.s);
+  p.x=gate.x-.53*gate.fx;p.z=gate.z-.53*gate.fz;p.heading=gate.heading;
+  // 第三條路線以 86.4 km/h 衝線，第一個子步過線後里程就該封存。
+  p.v=runConfig.route===2?24:8;p.neutral=false;started=true;accum=rescues=0;
+  elapsed=time/100-step;recordTrip();
+  record.splits=plan.targets.slice(0,check).map((_,i)=>floor(time*(i+1)/(check+1)));
+  last=performance.now();advanceRide(.125,last);
+  const saved=record.saved;
+  complete(); // 重複通知不能再登錄或重啟動畫。
+  return {mode,check,active:!!p.finishShot,modal:$('modal').hidden,clock:$('clock').textContent,
+   elapsed,metres:trip.metres,split:record.splits.at(-1),saving:!!record.result?.saving,once:!!saved&&record.saved===saved}
+ };
+ window.finishAudit=async()=>{
+  const {card}=await record.saved;
+  const path=card.best&&await rideHistory.path(card.id);
+  return {frames,mode,elapsed,metres:trip.metres,best:card.best,count:card.count,
+   lastPoint:path&&((path.at(-8)&65535)+(path.at(-7)<<16)),locked:$('hud').inert||$('scene').inert}
  };
  window.lookAngles=()=>[rideLook.yaw,rideLook.pitch,camera.position.distanceTo(chasePivot),camera.fov];
  // 改變車速、航向和坡度後，視角仍在同一球面上。包含起點圍牆及林地。
@@ -268,7 +291,7 @@ function observe(){
 (async()=>{
  const browser=await chromium.launch({channel:'chrome',args:['--enable-unsafe-swiftshader']});
  try{
-  const page=await browser.newPage({viewport:{width:1200,height:720}});
+  const page=await browser.newPage({viewport:{width:1200,height:720},reducedMotion:'no-preference'});
   page.setDefaultTimeout(150000);
   const errors=[];
   page.on('pageerror',e=>{errors.push(e.message);console.error(e.message)});
@@ -285,14 +308,16 @@ function observe(){
     return [level(0),level(1),trafficSound(r,yaw).hz]
   };`;
   const {createBoard}=await import('./leaderboard/fixture.mjs');
-  const {db,send}=createBoard();
+  const {db,send}=createBoard(),posted=[];
   for(let i=1;i<=14;i++){
    const id=Number(db.prepare('INSERT INTO players(digest,nickname,lookup) VALUES(?,?,?)').run('test'+i,'車手'+i,'車手'+i).lastInsertRowid);
    db.prepare('INSERT INTO best VALUES(?,?,?,?,?)').run('0/0/0',id,i,119000+i*100,1)
   }
   await page.route('https://guanghua-enduro-ranks.fairaura1.chatgpt.site/v1/**',async r=>{
    const req=r.request(),path=req.url().split('/v1/')[1];
-   const response=await send(path,JSON.parse(req.postData()||'null'));
+   const body=JSON.parse(req.postData()||'null');
+   if(path==='finish')posted.push(body);
+   const response=await send(path,body);
    if(path==='start')db.exec('UPDATE runs SET started=started-1600000');
    await r.fulfill({status:response.status,headers:{'access-control-allow-origin':'*'},contentType:'application/json',body:await response.text()})
   });
@@ -505,7 +530,32 @@ function observe(){
   console.log('Passed window blur, explicit pause, background rescue and autopilot after a fall');
   await k.press('u');assert.ok(!(await state()).auto&&(await state()).assisted);
   await k.press('r');assert.ok((await state()).assisted&&!(await state()).auto);
-  await page.evaluate(()=>mockResult());
+  async function verifyFinish(id,assisted=false){
+   const count=posted.length,cs=120042+id,clock='20:00.'+(42+id);
+   const hit=await page.evaluate(()=>crossFinish());
+   assert.deepEqual([hit.mode,hit.active,hit.modal,hit.once,hit.saving],['ride',true,true,true,!assisted]);
+   assert.deepEqual([hit.check,hit.split,hit.elapsed,hit.clock],[[34,19,17,13][id],cs,cs/100,clock]);
+   await page.waitForSelector('#modal .finishTime',{timeout:12000});
+   const end=await page.evaluate(()=>finishAudit()),frames=end.frames;
+   assert.deepEqual([end.mode,end.elapsed,end.metres,end.locked],['done',hit.elapsed,hit.metres,false]);
+   assert.equal(await page.innerText('.finishTime strong'),clock);
+   assert.ok(frames.length>=8&&frames.every(f=>f.time===hit.elapsed&&f.clock===clock));
+   const peak=Math.max(...frames.map(f=>f.widen));
+   assert.ok(peak>2.9&&frames.at(-1).widen===0&&Math.abs(frames.at(-1).spin-frames[0].spin)>.03);
+   if(assisted){
+    assert.equal(posted.length,count);assert.ok(!end.best);return
+   }
+   await page.waitForFunction(()=>document.querySelector('#rankResult').textContent.includes('已上榜'),null,{timeout:10000});
+   assert.equal(posted.length,count+1);
+   const run=posted.at(-1);
+   const saved=db.prepare('SELECT score FROM runs WHERE ticket=?').get(run.ticket);
+   assert.deepEqual([run.time,run.splits.at(-1),saved.score,end.best.time,end.lastPoint],Array(5).fill(cs));
+   assert.deepEqual(run.splits,end.best.splits);
+   assert.equal(end.best.metres,hit.metres);
+   assert.equal(end.count,id?1:2);
+   console.log('Finish',id,clock,'peak FOV increase',peak,'score and final trace sample',cs)
+  }
+  await verifyFinish(0,true);
   assert.match(await page.innerText('#rankResult'),/不列入排名/);
   assert.match(await page.innerText('#globePrize'),/新收藏/);
   await page.waitForFunction(()=>document.querySelector('#finishBest')?.innerText.includes('自動駕駛'));
@@ -520,7 +570,7 @@ function observe(){
   await page.click('#start');await page.waitForSelector('#hud');await page.waitForSelector('#countdown',{state:'hidden'});
   await k.press('q');await page.waitForFunction(()=>waitingRiders()>0&&bubbleAboveHelmet());
   assert.ok(!(await state()).assisted);
-  await page.evaluate(()=>mockResult());
+  await verifyFinish(0);
   assert.match(await page.innerText('#globePrize'),/已收藏/);
   await page.waitForFunction(()=>document.querySelector('#finishBest')?.innerText.includes('首次個人最佳'));
   assert.equal(await page.innerText('#globePrize time'),'20:00.42');
@@ -550,6 +600,13 @@ function observe(){
   await page.setViewportSize({width:1200,height:720});
   await page.click('#close');await page.click('#return');
   console.log('Passed takeover, timed recovery, first-person fall, nickname, horn, result, top ten and pinned neighbours');
+  for(const id of [1,2,3]){
+   await page.click('#routeSelect');await page.click('[data-route="'+id+'"]');await page.click('#lockRoute');
+   await page.click('#start');await page.waitForSelector('#hud');await page.waitForSelector('#countdown',{state:'hidden'});
+   if(id%2)await k.press('v');
+   await verifyFinish(id);
+   await page.click('#return')
+  }
   await page.click('#routeSelect');await page.click('[data-route="4"]');await page.click('#lockRoute');
   await page.click('#start');await page.waitForSelector('#hud');await page.waitForSelector('#countdown',{state:'hidden'});
   await k.down('Space');await k.press('ShiftLeft');await k.down('ArrowUp');await k.up('Space');await page.waitForFunction(()=>readRide().trip>2);

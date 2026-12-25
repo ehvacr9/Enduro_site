@@ -98,12 +98,14 @@ function onRearWheel(h,brake,v,tire){
  let a=(liftTorque-gravity+pastBalance-damp-(brake?14.1:0)-p.depth*2.45)/inertia;
  if(p.air)a=1.55*(gas-.42)+p.shiftBody*2-p.pitchRate*1.7;
  p.pitchRate=clamp(p.pitchRate+a*h,-3.9,3.55);
+ // 過線後讓前輪回落，滑行距離不併入完騎統計。
+ if(p.finishShot)p.pitchRate=min(0,p.pitchRate);
  p.lift+=h*p.pitchRate;
- if(p.lift>9*degree&&!p.air){
+ if(!p.finishShot&&p.lift>9*degree&&!p.air){
   if(!plan.free)p.runTime+=h;
   p.runDist+=v*h;record.bestLift=max(record.bestLift,p.runDist);record.bestTime=max(record.bestTime,p.runTime)
  }
- if(p.lift>ceilingAngle()){
+ if(!p.finishShot&&p.lift>ceilingAngle()){
   record.trace?.sample(p,elapsed,fallPoint);
   p.backTime=1.31;p.turnOver=p.lift;p.activeLift=false;p.throttle=0;
   p.kick=.51;p.impulse=0;p.slip=0;p.v*=.35;record.loops++;

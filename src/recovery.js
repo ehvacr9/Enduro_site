@@ -1,7 +1,7 @@
 // 120 Hz 倒車。低速由重力接手，前輪滑脫向彎外走，後輪先滑則車尾外甩。
 // 力臂、滑動摩擦與回彈為遊戲參數，速度沿用前一步的地面速度。
 function tipOver(message,direction,kind='impact',grip=.72){
- if(p.crash||p.recovery)return;
+ if(p.finishShot||p.crash||p.recovery)return;
  const side=Math.sign(direction)||1,front=kind==='front',rear=kind==='rear';
  const speed=min(p.v,hypot(p.vx,p.vz)),angle=p.heading-p.slip;
  const rearSlip=clamp(p.spinLoss+.72*abs(p.slip)),load=clamp(.75*p.brakeSlip+.55*p.braking);

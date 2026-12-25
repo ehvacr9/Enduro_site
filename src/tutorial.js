@@ -72,24 +72,9 @@ function lessonStep(cp,dist){
  }
  check++;chime(last);
  if(!last){p.nav=closestRoute(p.x,p.z);return}
- navHUD();
- if(matchMedia('(prefers-reduced-motion: reduce)').matches||document.hidden)return finishLesson();
- clearKeys();
- $('hud').inert=$('scene').inert=true;
- p.lessonFinish={age:0,clock:performance.now()*.001,widen:0}
-}
-// 鏡頭用畫面時間。物理、車輪和雨滴共用慢下來的時間，最後柔和停住。
-function lessonFinishDelta(h){
- const shot=p.lessonFinish,from=shot.age;
- shot.age=min(1,from+h);
- const t=shot.age,dt=(t-from)*.28*(1-smooth(.62,1,(from+t)*.5));
- shot.clock+=dt;
- shot.widen=smooth(0,.15,t)*(1-smooth(.15,.94,t));
- return dt
+ startFinishShot()
 }
 function finishLesson(){
- p.lessonFinish=null;
- $('hud').inert=$('scene').inert=false;
  pauseRide();
  showBox('新手教學已完成','<div class="row">停車場外環<span>'+check+' / '+plan.targets.length+'　'+kmText(plan)+'</span></div>'+
   '<p>已繞行頂湖路並返回停車場。現在可以回到車庫，挑選林道路線。</p>','回到車庫',garageMode);

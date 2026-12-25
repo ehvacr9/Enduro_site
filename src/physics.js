@@ -262,7 +262,7 @@ function restartMotor(){
 }
 function clutchStep(h,brake){
  // 只在離合器從全開釋放的那一刻，取樣曲軸與輪速對應的轉速差。
- if(keys.Space||p.lessonFinish){
+ if(keys.Space||p.finishShot){
   p.clutch=1;p.heldClutch+=h;p.impulse=0
  }else{
   if(p.heldClutch>.095&&!p.shift&&!p.neutral&&!p.stalled&&!brake&&keys.ArrowUp){
@@ -434,7 +434,12 @@ function confineRide(h){
 }
 function simulate(h){
  const count=max(1,Math.ceil((p.v+16*h)*h/.16));
- for(let i=0;i<count&&mode==='ride';i++)rideStep(h/count)
+ const finishing=p.finishShot;
+ for(let i=0;i<count&&mode==='ride';i++){
+  rideStep(h/count);
+  // 高速會拆成數個子步，過線後的移動留給下一幀慢動作。
+  if(!finishing&&p.finishShot)break
+ }
 }
 function rideStep(h){
  trailTraffic.move(h);
@@ -492,9 +497,11 @@ function rideStep(h){
  p.distance=near.dist;
  p.frontSpin+=(p.v-p.walk.speed)*h/model.frontR*(1-.71*clamp(p.lift))*(1-p.brakeSlip);p.spin+=(p.v-p.walk.speed+p.spinSpeed)*h/model.rearR*(1-p.brakeSlip*1.29);
  contactRide(h);
- if(!p.lessonFinish)balanceStep(h,soil,tire);
- if(p.fall)return;
- navigate(h);if(mode!=='ride')return;
+ if(!p.finishShot){
+  balanceStep(h,soil,tire);
+  if(p.fall)return;
+  navigate(h);if(mode!=='ride')return
+ }
  if(!soft&&!p.wakes[1].wet&&!p.air&&(v>2||p.rearSliding)&&(soil.sector!==branchSoil.road||off)){
   p.spray+=h*(v+p.spinSpeed)*(loose?3.7:off?3.4+7*p.spinLoss:1.28+abs(p.slip)*8+soil.mud*4.6+3.2*p.scrub);
   while(p.spray>=1){p.spray--;spray(!off&&rand()<wx.mire*.83?6:p.surface)}

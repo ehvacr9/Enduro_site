@@ -53,8 +53,8 @@ const fs=require('node:fs'),{chromium}=require('playwright'),assert=require('nod
    const setFov=rideFov;
    rideFov=(base,tolerance)=>{
     setFov(base,tolerance);
-    if(p.lessonFinish)finishFrames.push({
-     age:p.lessonFinish.age,clock:p.lessonFinish.clock,fov:camera.fov-base,
+    if(p.finishShot)finishFrames.push({
+     age:p.finishShot.age,clock:p.finishShot.clock,fov:camera.fov-base,
      projection:camera.projectionMatrix.elements[5],base,spin:model.fw.rotation.x,
      view:firstView,radius:rideLook.radius,hidden:$('modal').hidden,locked:$('hud').inert
     })
@@ -67,10 +67,10 @@ const fs=require('node:fs'),{chromium}=require('playwright'),assert=require('nod
     finishFrames.length=0;
     advanceRide(.125,performance.now());
     // Finish input must not open the map, switch to flight or start a rescue.
-    if(p.lessonFinish)for(const code of ['KeyR','KeyM','KeyF','KeyV']){
+    if(p.finishShot)for(const code of ['KeyR','KeyM','KeyF','KeyV']){
      window.dispatchEvent(new KeyboardEvent('keydown',{code}))
     }
-    return [mode,check,!!p.lessonFinish,!!p.recovery,firstView]
+    return [mode,check,!!p.finishShot,!!p.recovery,firstView]
    };
    window.practiceState=()=>[mode,check,!!plan.lesson,!!p.pilot,elapsed,!!record.ticket,!!record.trace,p.gear,p.neutral,p.walk.speed,p.ignitionPending,p.stalled,p.rpm];
    window.checkFence=()=>{
@@ -111,7 +111,7 @@ const fs=require('node:fs'),{chromium}=require('playwright'),assert=require('nod
      check=0;resetState(plan.nodes[0].s,true);clearKeys();restartMotor();
      keys.Space=true;manualShift(true);
      let thirdHint=false,third=false,downshift=false,clutch=0,worst=0,peak=0,maxJump=0,m=0,entry=null,exit=null;
-     for(let i=0;i<67000&&mode==='ride'&&!p.lessonFinish;i++){
+     for(let i=0;i<67000&&mode==='ride'&&!p.finishShot;i++){
       const nav=p.nav,d=nav.metres,end=plan.len-d;
       const target=along(d+clamp(p.v*.84,2.6,5)),error=delta(atan2(target.x-p.x,p.z-target.z)-p.heading);
       const bend=abs(delta(along(d+11).heading-nav.heading));

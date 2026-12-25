@@ -77,7 +77,7 @@ const standings=(()=>{
  function finish(){
   if(plan.free||record.assisted||check!==plan.targets.length||!Number.isFinite(elapsed)||elapsed<=0)return;
   const time=floor(elapsed*100+1e-6);
-  const result={time,ticket:record.offline?null:record.ticket,ride:{time,rescues,splits:record.splits,assisted:false},
+  const result={time,ticket:record.offline?null:record.ticket,ride:{time,rescues,splits:record.splits.slice(),assisted:false},
    note:!record.offline&&record.ticket?'開啟排行榜設定暱稱，即可登錄本輪。':'本輪未連線，成績未登錄。'};
   send(result);return result
  }

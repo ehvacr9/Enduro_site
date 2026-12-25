@@ -579,7 +579,12 @@ source.push(`
  elapsed=1200;check=plan.targets.length;assert.equal(standings.finish(),undefined);
  assert.equal(store.size,0);
  record.assisted=false;check--;assert.equal(standings.finish(),undefined);check++;
- rescues=2;elapsed=1200.16;assert.equal(standings.finish().time,120016);
+ rescues=2;elapsed=1200.16;
+ record.splits=plan.targets.map((_,i)=>floor(120016*(i+1)/check));
+ const score=standings.finish();
+ assert.equal(score.time,120016);
+ assert.deepEqual(score.ride.splits,record.splits);
+ assert.notEqual(score.ride.splits,record.splits);
  assert.deepEqual(trails.filter(t=>!t.free).map(t=>t.targets.length),[34,19,17,13]);
  check=0;forestGrid.clear();trailTraffic.clear();
  function slide(kind,v,grip){

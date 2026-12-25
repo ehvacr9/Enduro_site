@@ -295,14 +295,14 @@ const riderSight={
 };
 // 只在原本的視角上疊加一次短暫廣角，不改變第三人稱的縮放距離。
 function rideFov(base,tolerance){
- const shot=p.lessonFinish;
+ const shot=p.finishShot;
  const fov=shot?base+shot.widen*(firstView?4.5:3.5):base;
  if(shot||abs(camera.fov-fov)>tolerance){camera.fov=fov;camera.updateProjectionMatrix()}
 }
 function view(h,p=rideSample()){
  if(mode==='ride')rideLook.step(h);
  if(prevHelmet!==helmetActive()){camReset=true;prevHelmet=helmetActive()}
- const now=p.lessonFinish?.clock??performance.now()*.001;
+ const now=p.finishShot?.clock??performance.now()*.001;
  const m=model,shake=p.kick*(.42+.58*p.kick),flip=p.backTime?1-p.backTime/1.31:0,stunt=clamp(p.lift/.96);
  const roll=p.backTime?mix(p.lean,1.32,smooth(.24,.69,flip)):p.lean;
  let pitch=p.pitch+p.lift+.044*shake*cos(57*now),groundY=max(p.height,p.rear+sin(pitch)*m.l,p.front-sin(pitch)*m.l);
