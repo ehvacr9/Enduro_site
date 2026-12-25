@@ -113,15 +113,21 @@ function wheelTurn(v,grip){
 function extendLeg(h){
  const side=Number(!!keys.KeyD)-Number(!!keys.KeyA);
  const allowed=p.v<7&&!p.air&&!p.stun&&!p.walk.drop&&!p.walk.hold&&
-   !p.fall&&!p.activeLift&&!p.backTime&&p.lift<.06;
+   !p.fall&&!p.activeLift&&!p.backTime&&!p.startMotion&&p.lift<.06;
  const target=allowed&&p.leg*side>=0?side*(1-smooth(4.5,7,p.v)):0;
- p.leg+=clamp(target-p.leg,-h*5.8,h*5.8);
+ // 從站姿先屈膝回座，換腳時先收回原側。位移曲線由車模套用。
+ const rate=abs(target)>abs(p.leg)?4.8*(1-.74*p.stand):5.5;
+ p.leg+=clamp(target-p.leg,-h*rate,h*rate);
  const rise=p.standing&&!target&&!p.walk.drop&&!p.fall&&!p.backTime;
  p.stand=approach(p.stand,rise?1-abs(p.leg):0,rise?8:14,h)
 }
-function insideSupport(){
- if(p.air||p.walk.drop||p.lift>.06||p.v>=7)return 0;
- return max(0,p.leg*(abs(p.lean)>.12?Math.sign(p.lean):p.steer))*(1-smooth(4.5,7,p.v))
+// 內腳前伸時，騎士向外側腳踏移重。舵角和車身傾斜必須同向，回正時平滑退出。
+function insideSupport(state=p){
+ const s=Math.sign(state.leg);
+ if(!s||state.air||state.walk.drop||state.walk.hold||state.lift>.06||state.activeLift||
+    state.fall||state.backTime||state.startMotion||state.v>=7)return 0;
+ const turn=smooth(.025,.32,s*state.steer)*smooth(.015,.18,s*state.lean);
+ return turn*smooth(.1,.94,abs(state.leg))*(1-smooth(4.5,7,state.v))*(1-state.stand)
 }
 // 持續推過前輪抓地極限、帶速斜切障礙才累積失穩。減速和回正留出救車時間。
 function balanceStep(h,soil,tire){
@@ -131,19 +137,19 @@ function balanceStep(h,soil,tire){
  const overload=corner*(.43+.95*(1-tire.share)+.91*fast);
  const upset=(1-.29*p.stand)*soil.rough*fast*(.63+.61*p.scrub+.66*abs(p.steer));
  const slide=p.spinLoss*smooth(.07,.28,abs(p.slip))*(.8+abs(p.lean));
- const support=insideSupport(),gain=p.air?0:speed*(overload+upset+slide)*(1-.48*support);
- // 低速帶大舵角持續傾倒時，內腳能接住重心。直行、一般緩彎和蹬退不累積。
+ const support=insideSupport(),gain=p.air?0:speed*(overload+upset+slide);
+ // 只減輕低速失衡。騎士占人車總重的比例愈小，移重效果愈低，不抵銷滑胎。
  const imbalance=p.air||p.walk.drop||p.lift>.06?0:
    smooth(.65,1.7,p.v)*(1-smooth(4.6,6.3,p.v))*smooth(.54,.93,abs(p.steer))*
-   smooth(.18,.34,abs(p.lean))*(1-.97*support);
- p.risk=clamp(p.risk+h*(gain+2.54*imbalance-.58-.9*(1-speed)-.48*support));
+   smooth(.18,.34,abs(p.lean))*(1-clamp(1.64*(1-b.mass/b.movingMass),.42,.72)*support);
+ p.risk=clamp(p.risk+h*(gain+2.54*imbalance-.58-.9*(1-speed)));
  if(p.risk>=1){
   const kind=imbalance>.4?'tip':p.spinLoss+.5*abs(p.slip)>.2+p.brakeSlip?'rear':'front';
   tipOver(kind==='tip'?'低速失衡':kind==='rear'?'後輪側滑':'前輪失去抓地',p.lean||p.slip,kind,tire.grip)
  }
 }
 function leanResponse(h,yaw,terrainRoll,fast,turn){
- const aim=p.air?p.lean:clamp(Math.atan(yaw*p.v*.078)*(1-.16*insideSupport())+terrainRoll,-.79,.79);
+ const aim=p.air?p.lean:clamp(Math.atan(yaw*p.v*.078)+terrainRoll,-.79,.79);
  // 臨界阻尼使騎士與車架平順入彎、扶正，傾角不會回饋到車頭方向。
  const w=(turn?mix(19.5,15.8,fast):mix(23.5,21,fast))/pow(b.steeringLoad,.84);
  const error=p.lean-aim,q=p.rollRate+w*error,decay=exp(-w*h);
@@ -237,7 +243,7 @@ function rollingLoad(v,mat,soil){
 function rearShare(){
  const rider=(b.movingMass-b.mass)/b.movingMass;
  const height=b.seatMM*.001*(.60+.53*rider)+.16*rider*p.stand;
- const x=b.base*.49-rider*(.08+.28*p.weight-.026*p.stand-.035*abs(p.lean)+.23*p.stand*max(0,p.weight));
+ const x=b.base*.49-rider*(.08+.28*p.weight-.026*p.stand-.035*abs(p.lean)-.04*insideSupport()+.23*p.stand*max(0,p.weight));
  const slope=p.roadPitch;
  const transfer=height*(p.acc+9.81*sin(slope))/(9.81*max(.52,cos(slope)));
  const fraction=clamp(1-(x-transfer)/b.base,.055,.98);
@@ -392,7 +398,7 @@ function cornerStep(h,turn,fast,soil,tire){
   const speed=smooth(.85,6.3,v);
   const side=clamp(tire.side,0,1.4);
   const drift=.029+.131*max(0,1-grip)+.29*p.spinLoss+.148*(1-tire.share)+.081*p.brakeSlip;
-  const target=clamp(speed*(1-.32*insideSupport())*(Math.sign(p.steer)*side*drift+rutTug*(abs(p.steer)+p.spinLoss*.58)),-.43,.43);
+  const target=clamp(speed*(Math.sign(p.steer)*side*drift+rutTug*(abs(p.steer)+p.spinLoss*.58)),-.43,.43);
   // 反打時前輪先恢復側向抓地。回正、收油會縮短甩尾，鬆軟地面仍需較長時間。
   const catching=turn*p.slip<0;
   const rate=((catching?17:turn?8.35:12.8)+2.7*(1-p.throttle))*(.39+.61*min(grip,1.1))+12*(1-speed);

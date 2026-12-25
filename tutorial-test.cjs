@@ -157,6 +157,8 @@ const fs=require('node:fs'),{chromium}=require('playwright'),assert=require('nod
     [p.x,p.z]=offset(road,-8);p.nav=closestRoute(p.x,p.z);
     results.dinghu=dinghuMargin(p.x,p.z).dist;
     wait(.6);results.off=message();
+    lessonObstacle('車輛卡住');results.both=message();
+    p.walk.active=true;results.offWalking=message();p.walk.active=false;
     rescue();results.recover=lessonHint();
     // 北側空曠路肩，車頭抵住空氣牆，後輪仍在可退行的鋪面。
     const s=span(33,.4),a=at(s);
@@ -375,6 +377,7 @@ const fs=require('node:fs'),{chromium}=require('playwright'),assert=require('nod
    await page.evaluate(()=>passPracticePoint());
    await page.waitForSelector('#introGuide[open].briefing',{timeout:7000});
    assert.equal(await page.innerText('#introNumber'),String(i).padStart(2,'0')+' / 12');
+   if(i===10)assert.equal(await page.innerText('#introTitle'),'孤輪');
    assert.ok(await page.locator('#introText kbd').count());
    if([2,4,5,7].includes(i)){
     const copy=await page.innerText('#introText');
@@ -484,8 +487,9 @@ const fs=require('node:fs'),{chromium}=require('playwright'),assert=require('nod
   console.log(help);
   assert.match(help.straight,/V.*第三人稱/);
   for(const key of ['idle','clutch','short','clear','aligned','after'])assert.equal(help[key],'',key);
-  for(const key of ['stuck','stall','off','wrong','wall'])assert.match(help[key],/空白鍵.*↓.*倒車.*R 救援/,key);
-  assert.match(help.wall,/空氣牆/);assert.match(help.push,/倒車中/);assert.ok(help.back>1.45&&help.back<3);
+  for(const key of ['off','wrong','both','offWalking','push'])assert.equal(help[key],'偏離路線　跟著箭頭回到路線，或按 R 救援',key);
+  for(const key of ['stuck','stall','wall'])assert.match(help[key],/空白鍵.*↓.*倒車.*R 救援/,key);
+  assert.match(help.wall,/空氣牆/);assert.ok(help.back>1.45&&help.back<3);
   assert.equal(help.dinghu,0);assert.match(help.recover,/等待救援/);
   for(const key of ['rear','blocked'])assert.match(help[key],/向前騎離.*R 救援/);
   assert.ok(help.jump<.012,'no lateral ejection when backing against a wall');

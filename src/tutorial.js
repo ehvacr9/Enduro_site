@@ -53,12 +53,12 @@ function lessonAssist(h){
 }
 function lessonWarning(){
  if(p.recovery||p.fall||p.backTime||p.ignitionPending||p.cranking)return '';
+ if(p.lessonOff)return '偏離路線　跟著箭頭回到路線，或按 R 救援';
  const mark=p.lessonBlock;
- if(!mark&&!p.lessonOff)return '';
+ if(!mark)return '';
  if(mark?.rear)return mark.reason+'　放開 ↓，向前騎離或按 R 救援';
  if(p.walk.active)return '倒車中　退開後放開 ↓，仍受困可按 R 救援';
- const reason=mark?.reason||'偏離路線';
- return reason+'　'+(p.v>.6?'先煞停，':'')+'按住空白鍵＋↓ 倒車，或按 R 救援'
+ return mark.reason+'　'+(p.v>.6?'先煞停，':'')+'按住空白鍵＋↓ 倒車，或按 R 救援'
 }
 // 練習進度隨本趟保留。尚未落輪的嘗試只屬於當前車身，救援後重新判定。
 function lessonPractice(h){
@@ -91,7 +91,7 @@ function lessonPractice(h){
  }
  if(!skills.leg){
   if(!riding||p.v>=7)p.practiceLeg=0;
-  else if(abs(p.leg)>.6&&p.leg*p.steer>.08)p.practiceLeg=Math.sign(p.leg);
+  else if(abs(p.leg)>.6&&insideSupport()>.15)p.practiceLeg=Math.sign(p.leg);
   else if(p.practiceLeg&&abs(p.leg)<.05&&!keys.KeyA&&!keys.KeyD){
    skills.leg=true;tell('伸腿練習完成　雙腳已收回',1.5)
   }
@@ -124,12 +124,12 @@ function lessonSkillHint(){
  if((check===8||check===9)&&m>plan.targets[8].metres-27&&m<plan.targets[9].metres-10){
   if(skills.lift)return '孤輪完成　穩住方向，沿箭頭回停車場';
   if(p.activeLift)return '孤輪　放開 ↑ 和 S，按 W 前傾讓前輪落地';
-  if(p.v>8)return '孤輪選練　先收油、按 ↓ 減速到 28 km/h 以下';
-  if(p.gear>1)return '孤輪選練　按 ↓ 減速，拉住空白鍵按左 Ctrl 降到一檔';
-  if(abs(p.leg)>.1||abs(p.lean)>.17)return '孤輪選練　收腿、回正車身，保持直線';
-  if(p.clutch>.3||keys.Space)return '孤輪選練　放開空白鍵，保持一檔直行';
-  if(p.v<2)return '孤輪選練　先按 ↑ 讓車往前騎';
-  return p.standing?'站孤　按住 S 後傾，短按 ↑。前輪抬起就收油':'孤輪選練　按 C 站立，按住 S 後傾，再短按 ↑'
+  if(p.v>8)return '孤輪　先收油、按 ↓ 減速到 28 km/h 以下';
+  if(p.gear>1)return '孤輪　按 ↓ 減速，拉住空白鍵按左 Ctrl 降到一檔';
+  if(abs(p.leg)>.1||abs(p.lean)>.17)return '孤輪　收腿、回正車身，保持直線';
+  if(p.clutch>.3||keys.Space)return '孤輪　放開空白鍵，保持一檔直行';
+  if(p.v<2)return '孤輪　先按 ↑ 讓車往前騎';
+  return p.standing?'站孤　按住 S 後傾，短按 ↑。前輪抬起就收油':'孤輪　按 C 站立，按住 S 後傾，再短按 ↑'
  }
  return ''
 }
@@ -208,7 +208,7 @@ function lessonHint(warning=lessonWarning()){
 }
 // 關卡沿用道路里程，卡片、行車提示和結算共用同一組名稱。
 const lessonChapters=['起步與操控','換檔與減速','彎道與平衡','進階與返程'];
-const lessonNames=['發動與起步','升二檔與站立','減速過右彎','直線升三檔','降檔進頂湖路','引擎煞車','右轉進 76 巷','連彎看出口','低速伸腿','孤輪選練','尋找停車場入口','左轉回停車場'];
+const lessonNames=['發動與起步','升二檔與站立','減速過右彎','直線升三檔','降檔進頂湖路','引擎煞車','右轉進 76 巷','連彎看出口','低速伸腿','孤輪','尋找停車場入口','左轉回停車場'];
 const lessonFocus=[0,1,3,4,8,9];
 function lessonBriefing(i){
  const signals=model.tail.kit.kind;
@@ -228,8 +228,8 @@ function lessonBriefing(i){
   case 4:case 6:return [signal+'彎前收油，按 [↓] 減速。',down,'放開 [空白鍵] 接合離合器，再按 [→] 轉彎。'];
   case 5:return [(signals?'若右方向燈還亮著，按 [X] 關閉。':'')+'沿頂湖路直行。','放開 [↑]，保持入檔，暫時不踩煞車也不拉離合器。','觀察車速下降，再按 [↑] 繼續前進。'];
   case 7:return ['按 [↓] 減速，視線移向左彎出口。','輕點 [←] 修正方向，急彎可按久一點。','車頭對正出口就放開方向鍵，按 [↑] 補油。'];
-  case 8:return ['前方右彎，按 [↓] 減速到約 15 km/h。','按 [→] 右轉，同時按住 [D] 伸右腿。左彎用 [A]。','車身回正後放開伸腿鍵，雙腳回到腳踏。'];
-  case 9:return ['這段可直接騎過。想挑戰時，先用一檔低速直行。','按 [C] 站立，按住 [S] 後傾，短按 [↑]。','前輪抬起就放開 [↑] 和 [S]，按 [W] 前傾落輪。'];
+  case 8:return ['前方右彎，按 [↓] 減速到約 15 km/h。','按 [→] 右轉，按住 [D] 向前伸右腿。左彎用 [A]。','車身回正後放開伸腿鍵，雙腳回到腳踏。'];
+  case 9:return ['用一檔低速直行，收回雙腿並回正車身。','按 [C] 站立，按住 [S] 後傾，短按 [↑]。','前輪抬起就放開 [↑] 和 [S]，按 [W] 前傾落輪。'];
   case 10:return [(signals?'按 [Z] 打左方向燈。':'')+'沿牆直行，留意左側入口。','放開 [↑]，輕按 [↓] 減速。','等綠色箭頭轉向再左轉。'];
   case 11:return ['按 [←] 左轉進入停車場。','回正車身，沿綠色箭頭騎過終點。','通過後可查看成果，或從指定路段再練一次。']
  }
@@ -294,7 +294,7 @@ function lessonStep(cp,dist){
 }
 const lessonSkills=[
  ['view','視角',0],['upshift','升檔',1],['stand','站立',1],['horn','鳴笛',2],
- ['third','升三檔',3],['downshift','降檔',4],['engineBrake','引擎煞車',5],['leg','伸腿收腿',8],['lift','孤輪選練',9]
+ ['third','升三檔',3],['downshift','降檔',4],['engineBrake','引擎煞車',5],['leg','伸腿收腿',8],['lift','孤輪',9]
 ];
 function finishLesson(){
  pauseRide();
@@ -310,8 +310,7 @@ function finishLesson(){
  }
  const first=lessonSkills.find(([id])=>!skills[id])?.[2]??0;
  const results=lessonSkills.map(([id,title])=>{
-  const label=id==='lift'&&skills.lift?skills.lift:title;
-  return '<li class="'+(skills[id]?'earned':'')+'">'+(skills[id]?'✓ ':'○ ')+label+'</li>'
+  return '<li class="'+(skills[id]?'earned':'')+'">'+(skills[id]?'✓ ':'○ ')+title+'</li>'
  }).join('');
  const options=lessonNames.map((title,i)=>'<option value="'+i+'"'+(first===i?' selected':'')+'>'+pad(i+1)+'　'+title+'</option>').join('');
  showBox(record.drill?'單段練習結束':'新手教學已完成','<div id="lessonReport">'+feedback+

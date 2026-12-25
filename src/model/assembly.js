@@ -90,8 +90,27 @@ function positionFeet(m,move,p,fall=null){
   const inside=fall&&s===fall.side;
   const recoverLeg=fall?max(s*(p.crash?.leg||0)*(1-smooth(0,.17,p.crash?.age||0)),inside?fall.plant:0):0;
   const out=smooth(0,1,max(s*p.leg,recoverLeg))*(1-drop);
-  if(out>0){
-   // 鞋尖向前，彎內腳越過腳踏。停穩時落地，行進中保留鞋底與路面的間隙。
+  const plant=out?1-smooth(.2,3.8,p.v):0;
+  const fullLength=clamp((m.seat+.038)*.5,.416,.5);
+  const legLength=mix(.40,fullLength,plant*out);
+  if(out>0&&!fall){
+   // 先抬靴繞開腳踏，再向前送。慢到接近停車才把腳收近身體、落地。
+   const swing=sin(PI*out),bank=clamp(s*p.lean,0,.55);
+   const side=s*((selected===5?.405:.34)+.12*bank+.045*(1-plant));
+   const ahead=mix(.44,.055,plant),x=p.x+fx*ahead-fz*side,z=p.z+fz*ahead+fx*side;
+   const heel=footprint(x-fx*.07,z-fz*.07,.04).y,toe=footprint(x+fx*.18,z+fz*.18,.04).y;
+   const slope=clamp(atan2(toe-heel,.25),-.48,.48);
+   const y=max(footprint(x,z,.04).y,mix(heel,toe,.28))+.084+.122*(1-plant);
+   const target=m.frame.worldToLocal(V(x,y,z));
+   target.x=s*max(s*target.x,.29);
+   // 髖到踝的距離留出屈膝空間，坡面落差大時不把腿拉直。
+   const span=target.sub(hip).clampLength(0,2*legLength-.018);
+   ankle.lerp(span.add(hip),out);
+   ankle.x+=s*.052*swing;ankle.y+=.073*swing;
+   const q=new T.Quaternion().setFromEuler(new T.Euler(slope+.20*(1-plant)+.10*swing,-p.heading-s*.09,0,'YXZ'));
+   boot.quaternion.slerp(q.premultiply(inverse),out)
+  }else if(out>0){
+   // 倒車時向側邊撐地，與主動伸腿分開。
    const reach=smooth(0,4.5,p.v),side=s*((selected===5?.41:.35)+.13*reach+(fall?.low||0)*.62);
    const ahead=.055+.29*reach+(fall?.tip?.14:0),x=p.x+fx*ahead-fz*side,z=p.z+fz*ahead+fx*side;
    const y=footprint(x,z,.04).y+.088+.19*reach;
@@ -133,7 +152,7 @@ function positionFeet(m,move,p,fall=null){
   const extended=max(drop,out)*(1-(kick?.foot||0));
   let front=V(s*(.308+.36*extended),0,-1);
   front.addScaledVector(line,-line.dot(front)).normalize();
-  let len=mix(.38,clamp((m.seat+.038)*.5,.416,.5),extended);
+  const len=fall||drop||kick?mix(.38,fullLength,extended):legLength;
   let reach=sqrt(max(.0028,len*len-d*d*.25));
   knee.position.copy(hip).lerp(ankle,.5).addScaledVector(front,reach);
   knee.rotation.y=-s*(.16+.19*extended);
@@ -154,9 +173,11 @@ function riderPose(m,weight,roll,drop,stunt=0,state=p,fall=null){
  const seatZ=peg.z+.012+.034*rise+(.105+.035*rise)*weight-.032*stunt-.035*abs(roll);
  torso.position.set(0,m.seat+.031-drop*(1+.84*rise)+.046*stunt+lift*rise,seatZ);
  let walk=smooth(0,1,pView.walk.drop),stride=pView.walk.phase*TAU,look=pView.walk.look;
- torso.position.x+=.039*pView.leg+.043*walk*sin(stride)-.034*look;torso.position.y-=walk*(.027+.014*cos(2*stride));
- torso.position.z+=.046*walk;
- torso.rotation.set(-.24-.26*rise+.29*weight-.31*stunt+walk*(.164+.052*cos(2*stride)),.075*walk*sin(stride)+.544*look,-roll*(.49+.27*rise)-.042*walk*sin(stride)+.102*look,'YXZ');
+ const support=insideSupport(pView);
+ // 外側腳踏承重，臀部向外、向前，肩膀比車架更接近直立。
+ torso.position.x=.043*walk*sin(stride)-.034*look-.042*Math.sign(pView.leg)*support;torso.position.y-=walk*(.027+.014*cos(2*stride));
+ torso.position.z+=.046*walk-.04*support;
+ torso.rotation.set(-.24-.26*rise+.29*weight-.31*stunt+walk*(.164+.052*cos(2*stride)),.075*walk*sin(stride)+.544*look,-roll*(.49+.27*rise-1.12*support)-.042*walk*sin(stride)+.102*look,'YXZ');
  if(m.kicker&&m.startPose){
   const {brace,push}=m.startPose,load=brace*(1-.63*push),height=m.kicker.hip;
   torso.position.y+=height*load;

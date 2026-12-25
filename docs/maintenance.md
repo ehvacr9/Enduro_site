@@ -542,7 +542,7 @@ measure.cjs 使用 1280 × 720 的無頭 Chrome，記錄車庫與起跑準備時
 
 `src/data/voices.js` 的 control 指定操作件，`PressureMotor.startControl` 以取樣時計算按壓、咬合及回位聲。馬達、踩踏的底聲由 `garageCues.drive` 混入，開關音檔只供停車熄火。執行 `node check.mjs` 比較有無操作聲的冷熱車波形，涵蓋 19 款車、兩種取樣率。
 
-`node tutorial-test.cjs` 在教學直線上用實際動力學測試站姿與站孤，再驗證 12 個檢查點。已完成動作記在本趟 record.practice，救援會清掉尚未落輪的判定。這兩項選練不影響通關與收藏。
+`node tutorial-test.cjs` 在教學直線上用實際動力學測試站姿與站孤，再驗證 12 個檢查點。已完成動作記在本趟 record.practice，救援會清掉尚未落輪的判定。
 
 ## 起跑倒數
 

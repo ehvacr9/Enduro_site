@@ -187,11 +187,37 @@ source.push(`
   }
   return {slip:p.slip,fall:!!p.fall}
  }
+ // 固定抓地、舵角與負載。即使伸對腳，也不會直接消除現有側滑。
+ const skid=leg=>{
+  setup(0,narrow);
+  Object.assign(p,{v:4.35,leg,steer:.5,lean:.31,slip:.23,spinLoss:.48,risk:.52});
+  const soil=trailForces(step,p.v),tire={grip:.46,share:.52,side:1.1,yaw:.71};
+  cornerStep(step,1,1,soil,tire);balanceStep(step,soil,tire);
+  return [p.slip,p.risk]
+ };
+ assert.deepEqual(skid(1),skid(0));
  const slow=corner(4.4,0),supported=corner(4.4,1);
  assert.ok(slow.fall&&!supported.fall);
  assert.ok(corner(4.4,-1).fall);
  assert.ok(corner(11,1).fall);
  assert.deepEqual(corner(11,1),corner(11,0));
+ // 同一姿勢比較左右彎。重心微幅前移，不提供橫向抓地加成。
+ for(let i=0;i<bikes.length;i++)for(const s of [-1,1]){
+  setup(i,narrow);
+  Object.assign(p,{v:4,steer:.84*s,lean:.29*s,leg:-s});
+  assert.equal(insideSupport(),0);
+  const rear=rearShare();
+  p.leg=s*.5;const partial=insideSupport();
+  p.leg=s;assert.ok(partial>0&&partial<insideSupport());
+  assert.ok(rearShare()<rear&&rear-rearShare()<.02,b.code);
+  p.lean*=-1;assert.equal(insideSupport(),0);
+  p.lean*=-1;p.steer=0;assert.equal(insideSupport(),0);
+  p.steer=s;p.v=5.8;assert.ok(insideSupport()>0&&insideSupport()<.5);
+  p.v=7;assert.equal(insideSupport(),0);
+  p.v=4;p.air=true;assert.equal(insideSupport(),0);
+  p.air=false;p.lift=.1;assert.equal(insideSupport(),0);
+  p.lift=0;p.walk.hold=true;assert.equal(insideSupport(),0)
+ }
  setup(0,narrow);
  const leanAt=(angle,v=4.1)=>{
   p.lean=angle*degree;p.v=v;

@@ -76,6 +76,27 @@ function observe(){
    }
    for(const l of legs)if(!(l.knee.position.z<l.boot.position.z&&l.shin.scale.y<.41))errors.push(b.code+' knee')
   }
+  // 在同一段平地量測各車伸腿的軌跡，避免車庫旋轉台的座標干擾。
+  const saved=[m.root.position.clone(),m.root.quaternion.clone(),selected];
+  const q=at(start),ground=footprint(q.x,q.z,.04).y;
+  selected=i;m.root.position.set(q.x,ground,q.z);m.root.rotation.set(0,0,0);
+  for(const s of [-1,1]){
+   const roll=s*.27,inside=legs.find(l=>l.s===s),outer=legs.find(l=>l.s!==s);
+   const state={...p,x:q.x,z:q.z,v:4.2,heading:0,stand:0,lean:roll,steer:s*.8,walk:footState(),leg:0,
+    startMotion:null,air:false,fall:0,backTime:0,activeLift:false,lift:0,braking:0,toeAge:1};
+   pose(m,0,roll,.014,0,0,s*.18,0);
+   riderPose(m,0,roll,0,0,state);
+   const peg=outer.boot.position.clone(),rest=inside.boot.position.clone();
+   for(const u of [.25,.5,.75,1,.75,.5,.25,0]){
+    state.leg=u*s;riderPose(m,0,roll,0,0,state);
+    const foot=inside.boot.position;
+    if(!peg.equals(outer.boot.position)||!Number.isFinite(foot.y)||(!u&&!rest.equals(foot)))errors.push(b.code+' peg '+s);
+    if(u===1&&!(foot.z<rest.z-.30&&s*torso.position.x<0&&s*torso.rotation.z>0&&
+      inside.shin.scale.y<.41&&inside.knee.position.y>foot.y&&inside.boot.getWorldPosition(V()).y>ground+.08))
+     errors.push(b.code+' extension '+s)
+   }
+  }
+  m.root.position.copy(saved[0]);m.root.quaternion.copy(saved[1]);selected=saved[2];
   rideParts(m,false);
   for(const body of batches){
    if(body.visible||body.originalParts.some(o=>o.mesh.layers.mask!==o.mask))throw Error('Garage layers')
@@ -632,7 +653,7 @@ function observe(){
   assert.deepEqual(await page.evaluate(()=>flightWallTest()),[true,true,true,true,true]);
   assert.deepEqual(await page.evaluate(()=>wallTest()),[true,true,true,0,true]);
   assert.deepEqual(await page.evaluate(()=>checkPosture()),[]);
-  console.log('Passed cockpit batches, shadows and seated/standing rider geometry on all bikes');
+  console.log('Passed cockpit batches, shadows and seated/standing and cornering rider geometry on all bikes');
   assert.deepEqual(errors,[]);
   console.log('Passed parking clearance, rescue, traffic, ride/flight walls, rider feet, map, input, sound and clock pause/resume')
  }finally{await browser.close()}
