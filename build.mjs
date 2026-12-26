@@ -1,6 +1,6 @@
 import {cpSync,readFileSync,writeFileSync,mkdirSync,copyFileSync} from 'node:fs';
 import {publishGuides} from './hosting/guides.mjs';
-import {Script} from 'node:vm';
+import {Script,runInNewContext} from 'node:vm';
 import assert from 'node:assert/strict';
 
 const read = path => readFileSync(path,'utf8').replace(/\r\n/g,'\n');
@@ -25,7 +25,13 @@ new Script(game, {filename:'game.js'});
 mkdirSync('dist',{recursive:true});
 const version=read('VERSION').trim();
 assert.match(version,/^0\.(0|[1-9]\d*)\.(0|[1-9]\d*)$/);
-const unlock=read('src/audio-unlock.js');
+// 啟動階段只帶入預設車的參數與正式合成器，不必等待 Three.js 和地形資料。
+const startup=['math','data/bikes','data/equipment','data/suspension','data/damping','suspension','powertrain','data/voices'].map(name=>read('src/'+name+'.js')).join('\n');
+const motor=runInNewContext(startup+'\n'+read('src/audio.js').split('function startListening(')[0]+
+  '\n;({spec:motorConfig(bikes[0]),engineNm,PressureMotor})');
+const engineSource=['const mix=(a,b,t)=>a+(b-a)*t;',motor.engineNm,motor.PressureMotor,read('src/motor-output.js'),
+  'const initial='+JSON.stringify(motor.spec)+';'].join('\n');
+const unlock=read('src/audio-unlock.js').replace('// @initialMotor',()=>engineSource);
 new Script(unlock,{filename:'src/audio-unlock.js'});
 writeFileSync('dist/index.html',read('src/index.html').replaceAll('{{VERSION}}',version)
   .replace('{{AUDIO_UNLOCK}}',()=>unlock));

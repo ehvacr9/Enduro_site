@@ -296,7 +296,7 @@ function roadBase(g,f,mini,branch){
  if(!plan.free){
   const route=f.ink(plan.ink);
   if(branch)route.addPath(a.spurs[branch.id]);
-  geoStroke(g,route,s,'#092a2ce0',mini?9:weight+2.6,'#5affdf',mini?4:2.7)
+  geoStroke(g,route,s,'#092a2ce0',mini?(touchRide?11:9):weight+2.6,'#5affdf',mini?(touchRide?6.5:4.6):2.7)
  }
 }
 // 小地圖只在穩定比例下快取靜態道路。朝向、軌跡、箭頭與檢查點仍用本幀投影。
@@ -349,14 +349,20 @@ function drawRoads(g,f,mini=false){
  }
  g.restore()
 }
-const miniState={last:-Infinity,labels:new Map()};
-// 比例尺只有兩種。先在獨立畫布排字，避免每次更新都查詢 HUD 的字體及版面。
+const miniState={last:-Infinity,width:210,labels:new Map()};
+// 以實際顯示寬度調整標字及車手大小，不在繪製回呼中讀取版面。
+if(window.ResizeObserver)new ResizeObserver(([entry])=>{
+ const width=entry.contentRect.width;
+ if(width&&width!==miniState.width){
+  miniState.width=width;miniState.version=-1;miniState.last=-Infinity
+ }
+}).observe($('map'));
 function scaleLabel(scale){
  const {labels}=miniState;
  if(!labels.has(scale)){
-  const label=canvas(88,34),pen=label.getContext('2d');
-  pen.font='bold 23px Arial';pen.fillStyle='#f8fffc';
-  pen.fillText(scale+' m',0,25);labels.set(scale,label)
+  const label=canvas(176,68),pen=label.getContext('2d');
+  pen.font='bold 48px Arial';pen.fillStyle='#f8fffc';
+  pen.fillText(scale+' m',0,50);labels.set(scale,label)
  }
  return labels.get(scale)
 }
@@ -382,15 +388,19 @@ function updateMini(time,force=false){
   g.fillStyle=i===check?'#ffc455':i<check?'#fb742f':'#fdf8df';
   g.beginPath();g.arc(x,y,8,0,TAU);g.fill();g.strokeStyle='#112124';g.lineWidth=2.5;g.stroke()
  });
- let scale=s>2.45?20:50;
- g.save();g.fillStyle='#0d2224c9';g.beginPath();g.roundRect(6,h-61,scale*s+24,57,8);g.fill();
- g.drawImage(scaleLabel(scale),18,h-54);g.fillStyle='#f8fffc';
- g.fillRect(18,h-19,scale*s,4);
+ const scale=s>2.45?20:50,pixel=w/m.width;
+ const size=clamp(pixel*(touchRide?11:15)/24,1,2.35);
+ const bar=scale*s;
+ g.save();g.fillStyle='#0d2224cf';g.beginPath();g.roundRect(6,h-51*size,max(bar,72*size)+18,49*size,8);g.fill();
+ g.drawImage(scaleLabel(scale),15,h-50*size,88*size,34*size);g.fillStyle='#f8fffc';
+ g.fillRect(15,h-13*size,bar,4*size);
  // 箭頭在車頭朝上時保持直立，淡色光束仍提示真實前輪方向。
  g.translate(...f.xy(p));const bearingOnMap=playerBearing(f);g.rotate(bearingOnMap);
  g.save();g.rotate(delta(p.heading+f.yaw-bearingOnMap));
  const beam=g.createLinearGradient(0,-95,0,-6);beam.addColorStop(0,'#ffd97900');beam.addColorStop(1,'#ffcd6ca6');
  g.beginPath();g.moveTo(0,0);g.lineTo(-43,-95);g.lineTo(43,-95);g.fillStyle=beam;g.fill();g.restore();
+ const marker=clamp(pixel*.38,1,1.65);
+ g.scale(marker,marker);
  g.beginPath();g.moveTo(0,-25);g.lineTo(17,18);g.lineTo(0,11);g.lineTo(-17,18);g.closePath();g.lineJoin='round';
  g.fillStyle='#ff6128';g.strokeStyle='#142120';g.lineWidth=10;g.stroke();
  g.strokeStyle='#fff5dc';g.lineWidth=5;g.stroke();g.fill();g.restore()

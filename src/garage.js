@@ -255,7 +255,9 @@ function resize(){
  let drag=$('drag').getBoundingClientRect();
  if(mode==='garage'){
   previewW=drag.width;previewH=drag.height;
-  previewX=previewW*.504;previewY=previewH*.523;
+  // 寬螢幕的左側有路線縮圖，讓後輪與卡片邊緣留出空間。
+  previewX=previewW*.504+(W>=1153&&H>600?min(W*.028,46):0);
+  previewY=previewH*.523;
   backdrop(previewW,previewH)
  }
  pixel=min(devicePixelRatio,handheld?1.25:1.7,sqrt(2450000/(W*H)));
@@ -272,7 +274,7 @@ function displayGarage(dt){
  if(!mouse){azimuth+=spin*dt;spin*=exp(-dt*4)}
  let W=innerWidth,H=innerHeight;
  plume.cloud.visible=plume.wand.visible=false;
- if(startPreview)drawStarterDemo(models[selected]);
+ if(!$('modal').hidden)drawStarterDemo(models[selected]);
  if(cockpitView){showBars(W,H);return}
  const bike=models[selected];
  contact[0].position.z=bike.front.position.z;contact[1].position.z=bike.back.position.z;

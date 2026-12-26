@@ -5,20 +5,41 @@ const rideLook=(()=>{
  const canvas=$('scene'),rad=PI/180,defaultRadius=6.95;
  let radius=defaultRadius,zoom=radius;
  let id=null,x=0,y=0,yaw=0,pitch=0,aim=0,tilt=0;
+ let touch=false,pinch=null,tap=null,previousTap=null;
  function release(){
   if(id!==null&&canvas.hasPointerCapture(id))canvas.releasePointerCapture(id);
-  id=null;canvas.classList.remove('looking')
+  if(pinch&&canvas.hasPointerCapture(pinch.id))canvas.releasePointerCapture(pinch.id);
+  id=null;pinch=tap=null;canvas.classList.remove('looking')
  }
  function center(immediate=false){
   release();aim=firstView?0:Math.round(yaw/TAU)*TAU;tilt=0;
   if(immediate)aim=yaw=pitch=0
  }
  canvas.addEventListener('pointerdown',e=>{
-  if(mode!=='ride'||e.button!==0||id!==null||!e.isPrimary)return;
+  if(mode!=='ride'||e.button!==0)return;
+  // 已有手指按住油門時，在場景上的第一根手指仍可環顧。
+  if(id!==null){
+   if(firstView||pinch||!touch||e.pointerType!=='touch')return;
+   tap=previousTap=null;
+   pinch={id:e.pointerId,x:e.clientX,y:e.clientY,span:max(10,hypot(x-e.clientX,y-e.clientY)),zoom};
+   canvas.setPointerCapture(e.pointerId);return
+  }
+  touch=e.pointerType==='touch';
+  if(!touch&&!e.isPrimary)return;
+  tap=touch?{time:e.timeStamp,x:e.clientX,y:e.clientY}:null;
   id=e.pointerId;x=e.clientX;y=e.clientY;canvas.setPointerCapture(id);canvas.classList.add('looking')
  });
  canvas.addEventListener('pointermove',e=>{
-  if(mode!=='ride'||id!==e.pointerId)return;
+  if(mode!=='ride')return;
+  if(pinch){
+   if(pinch.id===e.pointerId){pinch.x=e.clientX;pinch.y=e.clientY}
+   else if(id===e.pointerId){x=e.clientX;y=e.clientY}
+   else return;
+   zoom=clamp(pinch.zoom*pinch.span/max(10,hypot(pinch.x-x,pinch.y-y)),3.2,11.5);
+   return
+  }
+  if(id!==e.pointerId)return;
+  if(tap&&hypot(tap.x-e.clientX,tap.y-e.clientY)>10)tap=null;
   const dx=e.clientX-x,dy=e.clientY-y;x=e.clientX;y=e.clientY;
   if(firstView){
    aim=clamp(aim+dx*.0056,-75*rad,75*rad);
@@ -29,7 +50,14 @@ const rideLook=(()=>{
   }
  });
  for(const name of ['pointerup','pointercancel','lostpointercapture'])canvas.addEventListener(name,e=>{
-  if(id===e.pointerId)release()
+  if(id!==e.pointerId&&pinch?.id!==e.pointerId)return;
+  if(name==='pointerup'&&tap&&e.timeStamp-tap.time<280){
+   if(previousTap&&tap.time-previousTap.time<350&&hypot(tap.x-previousTap.x,tap.y-previousTap.y)<32){
+    previousTap=null;center();if(!firstView)zoom=defaultRadius;return
+   }
+   previousTap=tap
+  }else previousTap=null;
+  release()
  });
  canvas.addEventListener('wheel',e=>{
   if(mode!=='ride'||firstView||e.ctrlKey||e.metaKey||!$('modal').hidden)return;

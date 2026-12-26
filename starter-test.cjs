@@ -79,13 +79,40 @@ function measureStarts(){
   await page.waitForSelector('#loader',{state:'hidden'});
   const result=await page.evaluate(()=>auditStarts());console.log(result);
   assert.equal(result.switches,16);assert.equal(result.kickers,3);assert.equal(result.cycles,38);
-  await page.click('#dynoButton');await page.click('#coldStart');
-  await page.waitForSelector('#startView');
-  assert.ok(await page.evaluate(()=>{
-   const c=document.querySelector('#startView');
-   return c.getContext('2d').getImageData(0,0,c.width,c.height).data.some(v=>v>0)
-  }));
-  await page.click('#reportNext');await page.waitForSelector('#startView',{state:'hidden'});
+  await page.click('#dynoButton');
+  const ready=()=>page.waitForSelector('#startView[data-ready=true]',{timeout:7000});
+  const sample=()=>page.evaluate(()=>{
+   const c=document.getElementById('startView');
+   const pixels=c.getContext('2d').getImageData(0,0,c.width,c.height).data;
+   let hash=0,low=255,high=0;
+   for(let i=0;i<pixels.length;i+=44){
+    hash=Math.imul(31,hash)+pixels[i];low=Math.min(low,pixels[i]);high=Math.max(high,pixels[i])
+   }
+   return {hash,range:high-low,height:c.clientHeight,kind:document.querySelector('.startCompare span').textContent,
+    scroll:document.querySelector('#modal .dialog').scrollTop}
+  });
+  const seen=new Set();
+  for(let i=0;i<19;i++){
+   await ready();
+   await page.locator('#startView').evaluate(c=>c.scrollIntoView({block:'center'}));
+   const still=await sample();
+   assert.ok(still.height>58&&still.range>30,'Visible idle thumbnail for '+i);
+   if(!seen.has(still.kind)){
+    seen.add(still.kind);
+    await page.click('#coldStart');await page.waitForTimeout(310);
+    const moving=await sample();
+    assert.notEqual(moving.hash,still.hash);
+    assert.equal(moving.height,still.height);assert.equal(moving.scroll,still.scroll);
+    await page.click('#coldStart');
+    await page.waitForSelector('#coldStart[aria-pressed=false]');
+    await ready();const stopped=await sample();
+    assert.equal(stopped.height,still.height);assert.equal(stopped.scroll,still.scroll);
+    assert.ok(stopped.range>30)
+   }
+   if(i<18)await page.click('#reportNext')
+  }
+  assert.equal(seen.size,2);
+  console.log('PASS: 19 always-visible previews, electric and kick animations in place');
   assert.deepEqual(errors,[])
  }finally{await browser.close()}
 })().catch(e=>{console.error(e);process.exitCode=1});

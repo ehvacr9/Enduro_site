@@ -131,7 +131,9 @@
    <button data-control="KeyW">前傾</button>
    <button data-control="KeyS">後傾</button>
   </div>
-  <button data-control="KeyC" id="padStand" aria-label="站立騎乘" aria-pressed="false">站立</button>
+  <div id="padModes" role="group" aria-label="視角、騎姿與喇叭">
+   <button data-control="KeyC" id="padStand" aria-label="站立騎乘" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true" stroke-linecap="round" stroke-linejoin="round"><circle cx="13" cy="4" r="2.3"/><path class="rise" d="M12 8l-4 5 4 3-2 5m2-13 3 4 5-1M5 21h9M4 12V4m-3 3 3-3 3 3"/><path class="sit" d="M12 8l-3 6h7l2 7m-6-13 4 3 5-1M4 17h9M4 4v8m-3-3 3 3 3-3"/></svg>站立</button>
+  </div>
   <button id="padMore" aria-expanded="false" aria-controls="padLeft padRight">動作<i data-icon="down"></i></button>
   <button class="lever" data-control="Space">離合器</button>
   <button class="drive turn" data-control="ArrowLeft" aria-label="左轉"><i data-icon="left"></i></button>

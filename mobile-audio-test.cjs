@@ -19,6 +19,7 @@ function install(){
   },{once:true,capture:true})
  };
  window.sensed=()=>reading;
+ window.viewState=()=>({first:firstView,standing:p.standing,radius:rideLook.radius,yaw:rideLook.yaw,held:heldAt.has('ArrowUp')});
  window.statusNow=()=>({state:audio.state,muted,mode,beam:beamOn,contacts:hornInputs.size,tones:liveHornTones,
   credit:!!record.practice?.horn,held:[...heldAt.keys()],gas:!!keys.ArrowUp,brake:!!keys.ArrowDown});
  window.retryHorn=()=>{
@@ -50,6 +51,10 @@ phoneTest(install,async(page,send)=>{
  }
  await page.waitForSelector('#introSkip');
  assert.deepEqual(await page.evaluate(()=>[outputs.length,outputs[0].state]),[1,'running']);
+ assert.ok(await page.evaluate(()=>{
+  const data=new Float32Array(256);earlyOutput.getFloatTimeDomainData(data);
+  return data.some(v=>Math.abs(v)>.001)
+ }),'The original output must remain audible after handoff');
  await page.evaluate(()=>arm('Garage idle after suspension',true));
  await page.tap('#introSkip');await audible();
  await page.tap('#start');await page.waitForSelector('#introGuide.briefing[open]');
@@ -64,6 +69,25 @@ phoneTest(install,async(page,send)=>{
  await page.tap('#padWipe');
  await page.waitForSelector('#countdown',{state:'hidden'});
  assert.deepEqual(await page.evaluate(()=>testTiming()),[true,true,true]);
+ // First contact stays on throttle. A second contact has no native click in Chrome.
+ const point=async(selector,id)=>{
+  const r=await page.locator(selector).boundingBox();return {id,x:r.x+r.width/2,y:r.y+r.height/2}
+ };
+ const heldGas=await point('[data-control="ArrowUp"]',1);
+ const camera=await point('#pov',2),stance=await point('#padStand',3);
+ const a={id:4,x:340,y:165},b={id:5,x:460,y:165};
+ const press=async key=>{await send('Start',key);await send('End',key)};
+ await send('Start',heldGas);await press(camera);await press(stance);
+ await page.waitForFunction(()=>!viewState().first&&viewState().standing&&viewState().held,null,{timeout:3000});
+ await send('Start',a);await send('Move',{...a,x:390});await send('End',{...a,x:390});
+ await page.waitForFunction(()=>viewState().yaw>.15,null,{timeout:3000});
+ await send('Start',a,b);await send('Move',{...b,x:565});
+ await page.waitForFunction(()=>viewState().radius<5,null,{timeout:3000});
+ await send('End',a,b);
+ await press(stance);await press(camera);
+ await page.waitForFunction(()=>viewState().first&&!viewState().standing&&viewState().held,null,{timeout:3000});
+ await send('End',heldGas);
+ console.log('PASS: camera, stance, look and pinch while holding throttle');
  await page.evaluate(()=>retryHorn());
  await page.waitForSelector('#introGuide.briefing[open]');
  assert.match(await page.innerText('#introText'),/左下角.*喇叭/);
@@ -105,9 +129,28 @@ phoneTest(install,async(page,send)=>{
  console.log('PASS: idle, starter, lesson pause, light, wipe, horn credit, drag, cancel and mute')
 },async page=>{
  await page.waitForSelector('#soundUnlock',{timeout:8000});
+ await page.evaluate(()=>{
+  const connect=AudioNode.prototype.connect;
+  window.addEventListener('pointerdown',()=>window.gestureTime=performance.now(),{once:true,capture:true});
+  AudioNode.prototype.connect=function(next,...args){
+   if(next===this.context.destination){
+    const analyser=this.context.createAnalyser(),data=new Float32Array(256);
+    analyser.fftSize=data.length;connect.call(this,analyser);
+    requestAnimationFrame(function measure(){
+     analyser.getFloatTimeDomainData(data);
+     if(data.some(v=>Math.abs(v)>.001)){
+      window.earlyIdleMs=Math.round(performance.now()-gestureTime);
+      window.earlyOutput=analyser;
+      AudioNode.prototype.connect=connect
+     }else requestAnimationFrame(measure)
+    })
+   }
+   return connect.call(this,next,...args)
+  }
+ });
  const r=await page.locator('#soundUnlock').boundingBox();
  await page.touchscreen.tap(r.x+r.width/2,r.y+r.height/2);
- await page.waitForFunction(()=>outputs[0]?.state==='running',null,{timeout:6000});
+ await page.waitForFunction(()=>outputs[0]?.state==='running'&&window.earlyIdleMs>=0,null,{timeout:6000});
  assert.equal(await page.evaluate(()=>typeof window.THREE),'undefined');
- console.log('PASS: audio output running before game download finishes')
+ console.log('PASS: garage idle waveform before renderer download (ms)',await page.evaluate(()=>earlyIdleMs))
 }).catch(e=>{console.error(e);process.exitCode=1});

@@ -120,12 +120,15 @@ function clearStarterDemo(m){
 let startCamera;
 function drawStarterDemo(m){
  const panel=$('startView');
- if(!panel||$('modal').hidden)return;
+ if(!panel||$('modal').hidden||(!startPreview&&panel.dataset.ready))return;
+ // 先畫啟動前的姿勢。待機時保留這張畫布，不重繪第二次視角。
+ if(!startPreview)poseStarterDemo(m,starterCycle(b,true),0);
  const c=startCamera??=new T.PerspectiveCamera(32,panel.width/panel.height,.01,16);
  const key=m.instruments.starter;
  const focus=key?key.cap.parent.localToWorld(V(.005,0,.034)):m.kicker.pivot.localToWorld(V());
  if(!key){focus.y+=.113;focus.z+=.067}
- const offset=key?V(-.082,.184,.218):V(1.25,-.074,-.56);
+ // 近拍放在安全帽與開關之間，避免矮把車型的帽簷擋住拇指。踩發留足整段踏桿行程。
+ const offset=key?V(-.056,.104,.156):V(1.04,-.048,-.35);
  c.position.copy(focus).add(offset.applyQuaternion(m.root.quaternion));
  c.lookAt(focus);
  const src=renderer.domElement,ratio=renderer.getPixelRatio();
@@ -139,8 +142,10 @@ function drawStarterDemo(m){
   const ctx=panel.getContext('2d');
   ctx.globalCompositeOperation='copy';
   ctx.drawImage(src,0,src.height-h,w,h,0,0,panel.width,panel.height);
-  if(panel.hidden){panel.hidden=false;panel.scrollIntoView({block:'nearest'})}
+  if(!startPreview)panel.dataset.ready='true'
  }finally{
-  renderer.setScissorTest(false);renderer.setViewport(viewport)
+  renderer.setScissorTest(false);renderer.setViewport(viewport);
+  if(!startPreview)clearStarterDemo(m);
+  else m.rider.torso.visible=m.rider.limbs.visible=false
  }
 }

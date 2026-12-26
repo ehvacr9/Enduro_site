@@ -10,7 +10,7 @@ function touchInstruction(text){
   .replace(/方向鍵/g,'轉向鍵')
 }
 const ridePad=(()=>{
- const touches=new Map(),bounds=new Map(),pad=$('ridePad'),moreButton=$('padMore'),stand=$('padStand'),starter=$('padStart');
+ const touches=new Map(),bounds=new Map(),actions=new Map(),pad=$('ridePad'),moreButton=$('padMore'),stand=$('padStand'),starter=$('padStart');
  function end(id,timeStamp){
   const button=touches.get(id);
   if(!button)return;
@@ -21,7 +21,7 @@ const ridePad=(()=>{
  function clear(){
   // clearKeys 也會清空待處理的物理事件，這裡只解除指標與按下狀態。
   for(const button of touches.values())button.classList.remove('down');
-  touches.clear();bounds.clear()
+  touches.clear();bounds.clear();actions.clear()
  }
  function more(open){
   moreButton.setAttribute('aria-expanded',String(open));
@@ -30,9 +30,12 @@ const ridePad=(()=>{
  }
  function refresh(){
   const seated=!p.standing;
+  const cameraButton=$('pov');
+  if(cameraButton.getAttribute('aria-pressed')!==String(!firstView))cameraButton.setAttribute('aria-pressed',String(!firstView));
   if(stand.getAttribute('aria-pressed')!==String(!seated)){
    stand.setAttribute('aria-pressed',String(!seated));
-   stand.textContent=seated?'站立':'坐下'
+   stand.lastChild.textContent=seated?'站立':'坐下';
+   stand.setAttribute('aria-label',seated?'站立騎乘':'坐下騎乘')
   }
   const label=p.stalled?'發動':p.cranking?'發動中':'運轉中';
   if(starter.textContent!==label)starter.textContent=label;
@@ -40,15 +43,24 @@ const ridePad=(()=>{
   if(starter.disabled!==disabled)starter.disabled=disabled;
   const running=disabled&&!p.cranking;
   if(starter.hidden!==running){starter.hidden=running;$('padCare').hidden=!running}
-  const cue=!!(plan.lesson&&check===2&&!record.practice?.horn);
-  if(hornButton.classList.contains('cue')!==cue)hornButton.classList.toggle('cue',cue)
+  const skills=plan.lesson&&record.practice;
+  cue($('pov'),skills&&!check&&!skills.view);
+  cue(stand,skills&&check===1&&!skills.stand);
+  cue(hornButton,skills&&check===2&&!skills.horn)
+ }
+ function cue(button,active){
+  if(button.classList.contains('cue')!==!!active)button.classList.toggle('cue',!!active)
  }
  if(touchRide){
   $('hud').classList.add('touch');
   $('pilot').textContent='自動駕駛';
   // 鳴笛沿用原按鈕的聲音、拇指動作和教學判定。救援遠離升檔，以放開確認。
   hornButton.before($('padRescue'));
-  moreButton.before(hornButton);
+  const cameraButton=$('pov'),modes=$('padModes');
+  cameraButton.append('視角');
+  cameraButton.title='切換視角，拖曳環顧，輕點兩下回正';
+  modes.prepend(cameraButton);
+  modes.append(hornButton);
   hornButton.lastChild.textContent='喇叭';
   $('padCare').after(moreButton);
   $('padCare').prepend($('beam'));
@@ -60,12 +72,32 @@ const ridePad=(()=>{
   $('padRescue').onclick=()=>{
    if(mode==='ride'&&!p.finishShot&&$('modal').hidden)rideButtonDown({code:'KeyR'})
   };
-  $('rideKeys').before($('pov'));
+  $('rideKeys').before($('miniAxis'));
   pad.hidden=false;
   moreButton.onclick=()=>more($('padLeft').hidden);
   pad.oncontextmenu=e=>e.preventDefault();
+  // 瀏覽器通常只替第一根手指送出 click。第二指仍可按視角、展開動作或開燈。
+  // 抬指時必須仍在原鍵內，並攔下部分瀏覽器隨後補送的原生 click。
+  for(const button of [cameraButton,moreButton,$('beam'),$('padWipe'),$('miniAxis'),$('miniOpen'),$('pause')]){
+   let secondary=false;
+   button.addEventListener('pointerdown',e=>{
+    secondary=e.pointerType==='touch'&&!e.isPrimary&&e.button===0;
+    if(!secondary)return;
+    e.preventDefault();
+    actions.set(e.pointerId,button);
+    button.setPointerCapture(e.pointerId)
+   });
+   button.addEventListener('click',e=>{
+    if(secondary&&e.isTrusted&&e.detail)e.stopImmediatePropagation()
+   },true)
+  }
   // 每根手指只認起始按鍵。容許拇指微滑，滑出太遠則釋放，不把輸入移到鄰鍵。
   function release(e){
+   const action=actions.get(e.pointerId);
+   if(action){
+    actions.delete(e.pointerId);
+    if(e.type==='pointerup'&&mode==='ride'&&action.contains(document.elementFromPoint(e.clientX,e.clientY)))action.click()
+   }
    bounds.delete(e.pointerId);
    end(e.pointerId,e.timeStamp);
    if(hornInputs.has(e.pointerId))stopHorn(e.pointerId)

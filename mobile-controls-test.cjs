@@ -43,7 +43,9 @@ const assert=require('node:assert/strict');
    assert.equal(await page.locator('#cockpit svg:visible').evaluate(el=>getComputedStyle(el).color),'rgb(255, 153, 95)');
    await tap('#cockpit')
   }
-  await tap('#start');
+  await tap('#info');
+  assert.doesNotMatch(await page.innerText('#lessonIntro'),/CRF300L|Shift|空白鍵/);
+  await tap('#close');await tap('#start');
   await page.waitForSelector('#introGuide.briefing[open]');
   const instructions=await page.innerText('#introText');
   assert.match(instructions,/離合器.*升檔/);
@@ -67,7 +69,7 @@ const assert=require('node:assert/strict');
    }
    await tap('#padMore');
    await checkPad();
-   const needed=['#ridePad #horn','#padRescue','#pov','#padStand','#padStart',
+   const needed=['#ridePad #horn','#padRescue','#padModes #pov','#padModes #padStand','#padStart','#miniAxis','#miniOpen',
     ...['KeyA','KeyD','KeyW','KeyS','KeyZ','KeyX','ShiftLeft','ControlLeft','Space','ArrowLeft','ArrowRight','ArrowUp','ArrowDown'].map(ctl)];
    assert.deepEqual(await page.evaluate(list=>list.filter(selector=>!document.querySelector(selector)?.offsetWidth),needed),[]);
    assert.equal(await page.innerText('#horn'),'喇叭');
@@ -76,6 +78,11 @@ const assert=require('node:assert/strict');
   }
   await tap('#padMore');
   console.log('Both garage icons and six landscape layouts passed');
+  const axis=()=>page.getAttribute('#miniAxis','aria-pressed');
+  const original=await axis();await tap('#miniAxis');assert.notEqual(await axis(),original);
+  await tap('#miniAxis');assert.equal(await axis(),original);
+  assert.match(await page.innerText('#pov'),/視角/);
+  assert.equal(await page.isVisible('#pov.cue'),true);
   await tap('#pov');
   await page.waitForFunction(()=>document.getElementById('camLabel').textContent==='第三人稱');
   await tap('#pov');

@@ -6,21 +6,38 @@
  const Audio=window.AudioContext||window.webkitAudioContext;
  if(!button||!Audio)return;
  const events=['pointerdown','pointerup','touchend','click'];
- let context;
+ // @initialMotor
+ let output;
+ function visibility(){
+  if(!output)return;
+  if(document.hidden)output.audio.suspend().catch(()=>{});
+  else output.audio.resume().catch(()=>{})
+ }
  function warm(){
   if(document.hidden)return;
   try{
-   context??=new Audio({latencyHint:'interactive'});
-   if(context.state!=='running')context.resume().catch(()=>{});
+   if(!output){
+    const audio=new Audio({latencyHint:'interactive'});
+    output=createMotorOutput(audio);
+    output.ready.then(({engineNode,processor})=>{
+     const state={s:initial,rpm:initial.idle,reset:true,throttle:0,load:0,coast:0};
+     if(processor)processor.setup(state);else engineNode.port.postMessage(state);
+     output.idling=initial.code
+    });
+    output.master.gain.setTargetAtTime(.53,audio.currentTime,.008)
+   }
+   if(output.audio.state!=='running')output.audio.resume().catch(()=>{});
    button.hidden=true
-  }catch{/* 載入完成後仍可由遊戲中的音效按鈕啟用。 */}
+  }catch{/* 仍可由車庫的音效按鈕啟用。 */}
  }
  button.hidden=false;
  for(const type of events)window.addEventListener(type,warm,{capture:true,passive:true});
- button.takeContext=()=>{
+ document.addEventListener('visibilitychange',visibility);
+ button.takeOutput=()=>{
   for(const type of events)window.removeEventListener(type,warm,true);
-  delete button.takeContext;
+  document.removeEventListener('visibilitychange',visibility);
+  delete button.takeOutput;
   button.hidden=true;
-  return context
+  return output
  }
 })();

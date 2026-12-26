@@ -40,6 +40,7 @@
   "horn",
   "signals",
   "garage-start",
+  "motor-output",
   "audio",
   "physics",
   "recovery",
