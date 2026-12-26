@@ -38,6 +38,8 @@ globalThis.fetch=async()=>new Response(null,{status:403});
 await assert.rejects(checkApproval(prod,base));
 
 // Exercise the actual publish path against a local fetch stub. No live credentials or requests.
+for(const file of ['index.html','guide.html','horn-guide.html','horns.html','game.js','styles.css','three.min.js'])
+ assert.ok(!readFileSync('dist/'+file).includes(13),'Non-canonical line endings in '+file);
 const html=readFileSync('dist/index.html','utf8');
 const number=html.match(/-beta\.(\d+)<\/title>/)?.[1];
 const liveBeta=!!number;

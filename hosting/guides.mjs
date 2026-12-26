@@ -24,7 +24,7 @@ function block(s){
 }
 export function publishGuides(){
  for(const [source,file] of Object.entries(shared)){
-  const sections=readFileSync('docs/'+source,'utf8').trim().split(/\r?\n\s*\r?\n/).filter(s=>!s.startsWith('[開啟遊戲]'));
+  const sections=readFileSync('docs/'+source,'utf8').replaceAll('\r\n','\n').trim().split(/\r?\n\s*\r?\n/).filter(s=>!s.startsWith('[開啟遊戲]'));
   const title=escape(sections[0].slice(2));
   writeFileSync('dist/'+file,`<!doctype html>
 <html lang="zh-Hant"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">

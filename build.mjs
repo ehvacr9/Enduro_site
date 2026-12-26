@@ -1,4 +1,4 @@
-import {cpSync,readFileSync,writeFileSync,mkdirSync,copyFileSync} from 'node:fs';
+import {cpSync,readFileSync,writeFileSync,mkdirSync} from 'node:fs';
 import {publishGuides} from './hosting/guides.mjs';
 import {Script,runInNewContext} from 'node:vm';
 import assert from 'node:assert/strict';
@@ -57,8 +57,9 @@ new Script(unlock,{filename:'src/audio-unlock.js'});
 writeFileSync('dist/index.html',read('src/index.html').replaceAll('{{VERSION}}',version)
   .replace('{{CHANNEL}}',beta?' <b class="betaBadge">BETA</b>':'')
   .replace('{{AUDIO_UNLOCK}}',()=>unlock));
-copyFileSync('vendor/three.min.js','dist/three.min.js');
-copyFileSync('src/styles.css','dist/styles.css');
+// Windows and Linux must produce identical files for the release comparison.
+writeFileSync('dist/three.min.js',read('vendor/three.min.js'));
+writeFileSync('dist/styles.css',read('src/styles.css'));
 // Keep the listening guide usable offline with the same profiles as the game.
 writeFileSync('dist/horns.html',read('horns.html').replace('<script src="src/data/horns.js"></script>',
   ()=>'<script>\n'+read('src/data/horns.js')+'</script>'));
