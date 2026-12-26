@@ -67,11 +67,13 @@ function createMotorOutput(audio){
  output.demand=()=>{
   if(!fallbackTimer&&output.fallback&&audio.state==='running')fallbackTimer=setTimeout(output.fallback,180)
  };
+ // A registered worklet can still fail at render time. Keep the original filters and gain path.
+ output.buffered=()=>bufferedMotor(audio,lowcut);
  output.ready=connectMotor(audio,lowcut,output).finally(()=>{clearTimeout(fallbackTimer);output.fallback=null});
  return output
 }
 async function connectMotor(audio,engineIn,output){
- let engineNode,processor;
+ let engineNode;
  if(audio.audioWorklet&&window.AudioWorkletNode){
   let uri;
   try{
@@ -83,11 +85,14 @@ async function connectMotor(audio,engineIn,output){
    const stalled=new Promise((_,reject)=>{output.fallback=()=>reject(Error('AudioWorklet timeout'))});
    await Promise.race([audio.audioWorklet.addModule(uri),stalled]);
    engineNode=new AudioWorkletNode(audio,'gh-engine',{numberOfInputs:0,numberOfOutputs:1,outputChannelCount:[2]});
-   engineNode.connect(engineIn);return {engineNode,processor}
+   engineNode.connect(engineIn);return {engineNode}
   }catch(err){console.info('使用本機音訊緩衝器',err.message)}finally{if(uri?.startsWith('blob:'))URL.revokeObjectURL(uri)}
  }
- processor=new PressureMotor(audio.sampleRate);
- engineNode=audio.createScriptProcessor(1024,0,2);
+ return output.buffered()
+}
+function bufferedMotor(audio,engineIn){
+ const processor=new PressureMotor(audio.sampleRate);
+ const engineNode=audio.createScriptProcessor(1024,0,2);
  engineNode.onaudioprocess=e=>processor.render(e.outputBuffer.getChannelData(0),e.outputBuffer.getChannelData(1),e.playbackTime);
  engineNode.connect(engineIn);return {engineNode,processor}
 }

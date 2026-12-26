@@ -7,7 +7,7 @@ module.exports=async function observeIdle(){
  const now=()=>Math.round(performance.now()-t.touch);
  const mark=()=>{t.touch=performance.now()};
  window.addEventListener('pointerdown',mark,{once:true,capture:true});
- clip.addEventListener('playing',()=>{t.plays++;t.playing=now()});
+ clip.addEventListener('playing',()=>{t.plays++;t.playing??=now()});
  clip.addEventListener('ended',()=>{t.end=now()});
  clip.addEventListener('pause',()=>{t.paused=now()});
  const stream=clip.captureStream();

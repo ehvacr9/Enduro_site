@@ -61,7 +61,7 @@ function welcomeRider(){
      fail(err.message+(restore?'':' 也可取消勾選，先用本機暱稱進入。'));return
     }
    }else standings.local(name);
-   code.value='';dialog.close();dialog.remove();resolve()
+   code.value='';dialog.close();dialog.remove();resolve(e)
   };
   toggle.autofocus=false;go.autofocus=true;dialog.showModal();
   garageCues.prepare();warm(0);

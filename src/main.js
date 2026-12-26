@@ -550,9 +550,10 @@ async function startGarageFrames(){
   await preloadGarage();
   last=performance.now();lastAz=azimuth;lastChoice=selected;
   $('loader').hidden=true;
-  await welcomeRider();
+  const entryGesture=await welcomeRider();
   $('menu').inert=false;
   garageReady=true;
+  if(entryGesture)idleAttack.begin(entryGesture);
   last=performance.now();
   updateAudioMix();
   requestAnimationFrame(tick);

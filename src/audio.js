@@ -722,13 +722,14 @@ function reportOpen(){return !$('modal').hidden&&!!$('bikeReport')}
 // 車庫與騎乘共用一顆引擎。怠速不用播放循環音檔，也不用逐幀傳送轉速。
 function syncGarageIdle(cue){
  idleAttack.sync();
+ idleAttack.verify();
  if(!garageReady||!engineNode||mode!=='garage'||testTime>=0||muted||document.hidden||soundOutput.blocked||reportOpen())return;
  // 以實際停車及準備駛離為準。靜音或切換分頁後只同步穩定狀態，避免補播過場。
  if(washBay.active)garageCues.prepare();
  const off=washBay.parked,source=off?washBay:null;
  // 在瀏覽器真正開放輸出後才登記首次怠速，避免暫停的節點被當成已經在播放。
  if(!off&&!washBay.active&&b.code==='CRF'&&audio.state!=='running')return;
- if(lastMotor===b.code&&lastRide===source){idleAttack.verify();return}
+ if(lastMotor===b.code&&lastRide===source)return;
  silenceWeather();
  const idle={s:motorConfig(b),rpm:b.idle,throttle:0,load:0,coast:0};
  const same=lastMotor===b.code;
@@ -741,8 +742,17 @@ function syncGarageIdle(cue){
   const layered=garageStart&&garageCues.drive(false,prepare);
   sendEngine({...idle,reset:!garageStart,garageStart,layered,prepare})
  }
- lastMotor=b.code;lastRide=source;
- idleAttack.verify()
+ lastMotor=b.code;lastRide=source
+}
+function retryGarageIdle(buffered){
+ // 只有在實測兩次都收不到波形時才換合成節點。原有音量、濾波器與輸出維持不變。
+ if(buffered&&!processor&&audio.createScriptProcessor){
+  const next=soundOutput.buffered();
+  engineNode.disconnect();
+  ({engineNode,processor}=next)
+ }
+ lastMotor='';
+ syncGarageIdle()
 }
 let soundOutput;
 const shortSounds=new Set();
@@ -937,7 +947,17 @@ function audioPending(){
  return audio&&(audio.state==='suspended'||audio.state==='interrupted')
 }
 function resumeSound(gesture=false){
- if(!muted&&audioPending())return soundOutput.wake(gesture)
+ if(muted||!audioPending())return;
+ const pending=soundOutput.wake(gesture);
+ // WebKit can resolve resume() before delivering statechange. Both paths
+ // are idempotent and use the same engine, even for a tap during loading.
+ if(gesture)pending?.then(()=>{
+  if(garageReady&&audio.state==='running'&&!shouldSuspendAudio()){
+   if(!engineNode)soundOutput.demand();
+   else if(!lastMotor)syncGarageIdle()
+  }
+ });
+ return pending
 }
 function showSoundState(){
  const waiting=!muted&&!idleAttack.active&&(!audio||audioPending())&&!shouldSuspendAudio();
@@ -955,9 +975,9 @@ function wakeGarage(){
 function unlockSound(e){
  if(muted||document.hidden||e.target.closest?.('.sound')||e.code==='KeyB')return;
  idleAttack.begin(e);
- if(audio?.state==='running'&&audio.currentTime>0)return;
  if(!audio&&navigator.userActivation?.isActive!==false&&(mode==='garage'||mode==='ride'||mode==='loading'))startAudio();
- if(audioPending()&&!shouldSuspendAudio())resumeSound(true)
+ if(audioPending()&&!shouldSuspendAudio())resumeSound(true);
+ if(e.isTrusted)idleAttack.verify(true)
 }
 for(const event of ['touchstart','pointerdown','pointerup','keydown','touchend','click']){
  window.addEventListener(event,unlockSound,{capture:true,passive:true})

@@ -109,6 +109,9 @@ function probe(trial){
   page.setDefaultTimeout(65000);
   const errors=[];
   page.on('pageerror',e=>errors.push(e.message));
+  // A returning rider can close the guide with exactly one tap. Keep this
+  // test identity local to the disposable browser context.
+  if(beta)await page.addInitScript(()=>localStorage.setItem('ghk/display-name','山林'));
   await page.addInitScript(probe,trial);
   if(beta)await page.route('https://**/*',r=>r.request().method()==='GET'&&r.request().url().startsWith(url)?r.continue():r.abort());
   await page.goto(url);
