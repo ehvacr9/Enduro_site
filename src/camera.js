@@ -93,10 +93,10 @@ function changeView(){
  tell(firstView?'第一人稱・安全帽':touchRide?'第三人稱・拖曳環顧':'第三人稱・滾輪縮放',1.12)
 }
 $('pov').onclick=changeView;
-function installCockpit(m,i){
+function installCockpit(m,dye){
  for(let arm of m.rider.arms){
   let hand=group(m.rider.limbs);arm.knuckles=hand;
-  const coat=bikes[i].paint[0];
+  const coat=dye.glove;
   arm.glove.scale.set(.052,.041,.046);
   arm.fingers=[];
   for(let j=0;j<4;j++){
@@ -106,7 +106,7 @@ function installCockpit(m,i){
    }else rod(hand,0x242629,[x,.028,-.021],[x,.001,-.041],.011);
    box(hand,0x202328,x,.022,-.029,.017,.011,.019,-.71)
   }
-  riderGear.glove(hand,arm.s,coat);
+  riderGear.glove(hand,arm.s,coat,dye.knuckle);
   if(arm.s>0&&!m.instruments.starter){
    // 純踩發車沒有電發按鈕，右拇指保持環抱油門。
    rod(hand,0x353c44,[-.031,.002,.043],[-.05,-.024,.028],.017,.014);

@@ -43,25 +43,26 @@ function pose(m,pitch,roll,rise,cf,cr,turn,spin){
  m.fw.rotation.x=-spin*m.rearR/m.frontR;m.bw.rotation.x=-spin;updateDrive(m)
 }
 function makeRider(m,i){
- let torso=group(m.frame),suit=i===9?0x166043:bikes[i].paint[0],accent=i===5?0x2855af:white;
- blob(torso,dark,0,.17,0,.235,.306,.159);
+ const dye=riderDyes(i),suit=dye.jersey,accent=dye.pad;
+ let torso=group(m.frame);
+ blob(torso,suit,0,.17,0,.235,.306,.159);
  box(torso,suit,0,.315,0,.395,.241,.226);
  riderGear.armor(torso,suit,accent);
  blob(torso,dark,0,.451,0,.111,.109,.104);
  let helm=group(torso,0,.61,-.069);
- enduroHelmet(helm,white,suit);bake(torso);
+ enduroHelmet(helm,dye.shell,dye.peak,false,dye);bake(torso);
  let limbs=group(m.frame),arms=[],legs=[];
  for(let s of [-1,1]){
-  let a=rod(limbs,suit,[0,0,0],[0,1,0],.085,.072),c=rod(limbs,dark,[0,0,0],[0,1,0],.064,.041);
-  arms.push({a,c,el:riderGear.elbow(limbs,s,accent),glove:blob(limbs,dark,0,0,0,.059,.064,.072),s});
+  let a=rod(limbs,suit,[0,0,0],[0,1,0],.085,.072),c=rod(limbs,suit,[0,0,0],[0,1,0],.064,.041);
+  arms.push({a,c,el:riderGear.elbow(limbs,s,accent),glove:blob(limbs,dye.glove,0,0,0,.059,.064,.072),s});
   // 髖、膝與靴子各自有活動節點，鞋底在踩地段固定於世界座標。
-  let thigh=rod(limbs,dark,[0,0,0],[0,1,0],.106,.082,9);
-  let shin=rod(limbs,dark,[0,0,0],[0,1,0],.074,.055,9);
+  let thigh=rod(limbs,dye.pants,[0,0,0],[0,1,0],.106,.082,9);
+  let shin=rod(limbs,dye.pants,[0,0,0],[0,1,0],.074,.055,9);
   let knee=group(limbs),boot=group(limbs),shaft=group(limbs);
-  riderGear.knee(knee,s,suit);riderGear.boot(boot,shaft,s,suit);
+  riderGear.knee(knee,s,dye.knee);riderGear.boot(boot,shaft,s,dye.boot,dye.guard);
   legs.push({s,thigh,shin,knee,boot,shaft})
  }
- m.rider={torso,limbs,arms,legs,helm};installCockpit(m,i)
+ m.rider={torso,limbs,arms,legs,helm};installCockpit(m,dye)
 }
 // 求兩節腿的膝蓋位置。腳背先抬離腳踏，再向後探出、踏實、推地和收回。
 function positionFeet(m,move,p,fall=null){

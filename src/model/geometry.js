@@ -52,10 +52,11 @@ function mergeRigidParts(parent,parts,finish,indexed){
  const pos=new Float32Array(vertices*3),col=new Float32Array(vertices*3);
  const faces=indexed?(vertices>=65535?new Uint32Array(indices):new Uint16Array(indices)):null;
  let offset=0,f=0;
- const v=V();
+ const v=V(),g=new T.BufferGeometry();
  for(const o of parts){
   o.updateMatrix();
   const {index,attributes}=o.geometry,a=attributes.position,c=o.material.color,base=offset/3;
+  if(o.material.userData.dye)mapDyes(g,o,base);
   for(let j=0;j<a.count;j++){
    v.fromBufferAttribute(a,j).applyMatrix4(o.matrix).toArray(pos,offset);
    c.toArray(col,offset);offset+=3
@@ -63,7 +64,6 @@ function mergeRigidParts(parent,parts,finish,indexed){
   if(index)for(let j=0;j<index.count;j++)faces[f++]=base+index.getX(j);
   else if(indexed)for(let j=0;j<a.count;j++)faces[f++]=base+j
  }
- const g=new T.BufferGeometry();
  g.setAttribute('position',new T.BufferAttribute(pos,3));
  g.setAttribute('color',new T.BufferAttribute(col,3));
  if(faces)g.setIndex(new T.BufferAttribute(faces,1));

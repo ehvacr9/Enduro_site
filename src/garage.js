@@ -233,6 +233,7 @@ function choose(i){
  endWash();
  const old=models[selected];if(old){resetHardware(old);old.root.removeFromParent()}
  selected=(i+bikes.length)%bikes.length;b=bikes[selected];labelHorn();const m=garageBike(selected);
+ wardrobe.equip(m);
  m.root.visible=true;m.root.position.set(0,0,0);m.root.rotation.set(0,0,0);
  if(mirrorOwner===m.instruments)mirrorOwner=null;setGlass(m.instruments,false);inspectZoom=1;
  resetHardware(m);pose(m,0,0,0,0,0,0,0);benchMeter(m);
@@ -257,12 +258,12 @@ let studioElevation=.179,dragY=0,focusZoom=1,previewW,previewH,previewX,previewY
 function resize(){
  if(washBay.active)lastChoice=-1;
  let W=innerWidth,H=innerHeight;
- let drag=gameRect($('drag'));
+ let drag=gameRect($(wardrobe.active?'kitStage':'drag'));
  if(mode==='garage'){
   previewW=drag.width;previewH=drag.height;
   // 寬螢幕的左側有路線縮圖，讓後輪與卡片邊緣留出空間。
-  previewX=previewW*.504+(W>=1153&&H>600?min(W*.028,46):0);
-  previewY=previewH*.523;
+  previewX=wardrobe.active?drag.left+previewW*.5:previewW*.504+(W>=1153&&H>600?min(W*.028,46):0);
+  previewY=wardrobe.active?drag.top+previewH*.49:previewH*.523;
   backdrop(previewW,previewH)
  }
  pixel=min(devicePixelRatio,handheld?1.25:1.7,sqrt(2450000/(W*H)));
@@ -275,6 +276,7 @@ function resize(){
  camera.aspect=W/H;camera.updateProjectionMatrix()
 }
 function displayGarage(dt){
+ if(wardrobe.active)return wardrobe.draw();
  $('menu').classList.toggle('detail',!washBay.active&&focusZoom>1.45);
  if(!mouse){azimuth+=spin*dt;spin*=exp(-dt*4)}
  let W=innerWidth,H=innerHeight;

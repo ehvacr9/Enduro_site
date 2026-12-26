@@ -4,6 +4,12 @@ function cockpitBatch(root,parts){
  const original=parts[0].material,surface=original.clone(),depth=new T.MeshDepthMaterial({depthPacking:T.RGBADepthPacking});
  surface.vertexColors=true;surface.color.set(0xffffff);
  const body=mesh(root,riderShape(parts),surface);
+ delete surface.userData.dye;
+ let offset=0;
+ for(const part of parts){
+  mapDyes(body.geometry,part,offset);
+  offset+=part.geometry.attributes.position.count
+ }
  body.customDepthMaterial=depth;
  body.castShadow=body.receiveShadow=true;
  const inv=new T.Matrix4(),joint=new T.Matrix4(),pose=new Float32Array(16*parts.length);

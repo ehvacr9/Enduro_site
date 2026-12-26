@@ -304,6 +304,7 @@ window.addEventListener('keydown',e=>{
  let k=e.code;
  if($('actionConfirm').open||$('menu').inert||$('namePad')?.open||crystalViewer.active||$('introGuide').open||$('steeringChoice').open)return;
  if(e.isComposing||e.keyCode===229)return;
+ if(wardrobe.active){wardrobe.keydown(e);return}
  if(mode==='ride'&&p.finishShot){
   if(e.metaKey||e.altKey||e.ctrlKey)return;
   e.preventDefault();
@@ -517,7 +518,7 @@ function tick(time){
  else if(mode==='garage'){
   auditionFrame();
   const changed=tour&&$('modal').hidden&&advanceTour(h);
-  if(garageFxStep(h,time)||changed||azimuth!==lastAz||lastChoice!==selected||abs(spin)>.0001||mouse!==null){
+  if(garageFxStep(h,time)||changed||wardrobe.moving||azimuth!==lastAz||lastChoice!==selected||abs(spin)>.0001||mouse!==null){
    displayGarage(h);lastAz=azimuth;lastChoice=selected
   }
  }else if(mode==='ride'){
