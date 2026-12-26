@@ -19,7 +19,7 @@ const fs=require('node:fs');
    if(!fs.existsSync(file))return route.fulfill({status:404});
    if(file!=='dist/game.js')return route.fulfill({path:file});
    const body=fs.readFileSync(file,'utf8').replace('thumbnails();choose(0);',
-    'window.probe=()=>({w:innerWidth,h:innerHeight,turnedScreen,azimuth,mode});thumbnails();choose(0);');
+    'window.probe=()=>({w:innerWidth,h:innerHeight,turnedScreen,azimuth,mode,radius:rideLook.radius});thumbnails();choose(0);');
    return route.fulfill({body,contentType:'text/javascript'})
   });
   await page.addInitScript(()=>{
@@ -101,9 +101,32 @@ const fs=require('node:fs');
   await bounds('#airFull');await tap('#airFull');await allPressed(true);
   await tap('#airMap');await bounds('#airAtlas');await tap('#airChartBack');
   await tap('#airBack');await tap('#full');await allPressed(false);
-  await tap('#start');await page.waitForSelector('#introGuide.briefing[open]');
+  await tap('#start');await page.waitForSelector('#steeringChoice[open]');
+  await bounds('#steeringChoice');await bounds('#chooseTilt');await bounds('#chooseArrows');
+  await tap('#chooseArrows');await page.waitForSelector('#introGuide.briefing[open]');
   await bounds('#introNext');await tap('#introNext');await page.waitForSelector('#rideFull');
   await bounds('#rideFull');await tap('#rideFull');await allPressed(true);
+  const guards=await page.evaluate(()=>{
+   const button=document.getElementById('padStart'),input=document.createElement('input');
+   document.getElementById('modal').appendChild(input);
+   const prevented=(el,type)=>!el.dispatchEvent(new Event(type,{bubbles:true,cancelable:true}));
+   const results=['selectstart','contextmenu','dblclick','gesturestart','gesturechange','gestureend'].map(type=>prevented(button,type));
+   const wheel=ctrlKey=>button.dispatchEvent(new WheelEvent('wheel',{ctrlKey,bubbles:true,cancelable:true}));
+   results.push(!prevented(input,'selectstart'),getComputedStyle(input).userSelect==='text',
+    getComputedStyle(button).userSelect==='none',prevented(document.body,'gesturestart'),!wheel(true),wheel(false));
+   input.remove();
+   return results
+  });
+  assert.ok(guards.every(Boolean),JSON.stringify(guards));
+  await tap('#pov');
+  await page.waitForFunction(()=>document.getElementById('camLabel').textContent==='第三人稱');
+  const before=(await state()).radius;
+  const pinch=gap=>[{id:1,x:194,y:422-gap},{id:2,x:194,y:422+gap}];
+  await touch('touchStart',pinch(42));await touch('touchMove',pinch(90));await touch('touchEnd');
+  await page.waitForFunction(start=>probe().radius<start-.25,before,{timeout:4000});
+  assert.equal(await page.evaluate(()=>visualViewport.scale),1);
+  await tap('#pov');
+  console.log('Selection and page zoom guarded, input selection and third-person pinch preserved');
   const held=await Promise.all(['ArrowLeft','ArrowUp'].map(async(key,id)=>{
    const rect=await bounds('[data-control="'+key+'"]');
    return {id:id+1,x:rect.x+rect.width/2,y:rect.y+rect.height/2}

@@ -5,6 +5,15 @@
 body{margin:0;background:#dce1c9;font:600 15px/1.5 "Segoe UI","Microsoft JhengHei",sans-serif;color:var(--ink);overflow:hidden;user-select:none;touch-action:none}
 [hidden]{display:none!important}
 #scene,#back,#menu,#hud,.overlay{position:fixed;inset:0;width:100%;height:100%}
+/* Touch input belongs to the game. Keep text fields and scrollable dialogs usable. */
+:where(#scene,#hud,#air,#atlas,#airAtlas,#planner,#countdown,#steeringChoice,#introGuide,#modal),
+:where(#hud,#air,#atlas,#airAtlas,#planner,#countdown,#steeringChoice,#introGuide,#modal) *{
+ -webkit-user-select:none;user-select:none;-webkit-touch-callout:none
+}
+:is(#modal,#air,#planner) :is(input,textarea,[contenteditable=true]){
+ -webkit-user-select:text;user-select:text;-webkit-touch-callout:default
+}
+#hud,#scene,#air,#atlas,#airAtlas,#countdown,#steeringChoice button{touch-action:none}
 #scene{pointer-events:none}
 body:has(#hud:not([hidden])) #scene{pointer-events:auto;touch-action:none;cursor:grab}
 body:has(#hud:not([hidden])) #scene.looking{cursor:grabbing}
@@ -843,8 +852,8 @@ body:is([data-sky=rain],[data-sky=night]) #tools button{background-color:#142429
 #tiltToggle:after{content:'';border-radius:50%;position:absolute;left:7px;width:20px;height:20px;background:white;transition:transform .14s}
 #tiltToggle[aria-checked=true]:before{background:#ff6329}
 #tiltToggle[aria-checked=true]:after{transform:translateX(22px)}
-#tiltMeter{height:5px;border-radius:4px;margin:6px 0 10px;background:linear-gradient(90deg,#405755 49%,#ade7d9 49% 51%,#405755 51%);position:relative}
-#tiltMeter i{position:absolute;top:-3px;left:calc(50% + var(--offset,0%));width:11px;height:11px;background:#ff894c;transform:translateX(-50%);border-radius:50%}
+#tiltReadout,#tiltMeter{height:5px;border-radius:4px;margin:6px 0 10px;background:linear-gradient(90deg,#405755 49%,#ade7d9 49% 51%,#405755 51%);position:relative}
+#tiltReadout i,#tiltMeter i{position:absolute;top:-3px;left:calc(50% + var(--offset,0%));width:11px;height:11px;background:#ff894c;transform:translateX(-50%);border-radius:50%}
 .dialog:has(#tiltConfig){width:min(94vw,480px);max-height:94dvh;padding:16px}
 #details:has(#tiltConfig){display:grid;grid-template-columns:1fr 1fr;column-gap:7px}
 #details:has(#tiltConfig) :is(#runSummary,#tiltConfig),#details:has(#tiltConfig) #pauseRanks[hidden]+#pauseKeys{grid-column:1/-1}
@@ -857,10 +866,24 @@ body:is([data-sky=rain],[data-sky=night]) #tools button{background-color:#142429
  #tiltHint{margin:0 0 5px}
 }
 @media(max-width:360px){#tiltConfig small{display:none}#tiltConfig strong{margin-right:auto}}
-#ridePad .drive.turn{position:relative;overflow:hidden}
-#ridePad .drive.turn:after{content:'';position:absolute;width:var(--tilt,0%);height:4px;bottom:1px;background:#87ffdc}
-#ridePad [data-control="ArrowLeft"]:after{right:0}
-#ridePad [data-control="ArrowRight"]:after{left:0}
+#tiltReadout{grid-column:span 2;margin:9px 8px 10px;box-shadow:0 0 0 2px #061313aa;pointer-events:none}
+#tiltReadout i{box-shadow:0 0 0 2px #291b12}
+#steeringChoice{width:min(454px,88vw);max-height:90dvh;padding:22px 24px 24px;color:#fff9ea;background:#102222;border:1px solid #69838188;border-radius:16px;box-shadow:0 15px 50px #0006;overscroll-behavior:contain;touch-action:pan-y}
+#steeringChoice::backdrop{background:#041011aa}
+.steeringHeading,.steeringOptions{display:flex;align-items:center;gap:12px}
+.steeringHeading svg{width:50px;height:40px;color:#ff8c50;stroke-width:2.7}
+#steeringTitle{margin:0;font-size:clamp(19px,3.4vw,23px);letter-spacing:.02em;line-height:1.25}
+#steeringStatus{margin:12px 0 19px;font-size:16px;line-height:1.6;color:#d1dfdc;min-height:3.2em}
+.steeringOptions button{font-weight:800;font-size:16px;border-radius:9px;min-height:50px}
+#chooseArrows{flex:1;border:1px solid #89a09c88;background:#213334}
+#chooseTilt{flex:1.45;background:var(--fire);color:#14201f}
+#chooseTilt b{font-size:12px;line-height:1.65;background:#202522;color:#ffe5c9;border-radius:5px;padding:0 6px}
+#chooseTilt:disabled{background:#314b48;color:#bfe7df;cursor:wait}
+@media(max-height:325px),(max-width:460px){
+ #steeringChoice{padding:14px 18px 16px}
+ #steeringStatus{margin:7px 0 12px;font-size:15px}
+ .steeringOptions{gap:8px}
+}
 .dialog:has(#runSummary){width:min(92vw,430px)}
 .dialog:has(#keyGuide){width:min(97vw,1480px);max-height:96dvh;padding:clamp(13px,1.7vw,30px);background:#101d20;touch-action:pan-y pan-x}
 .dialog:has(#keyGuide) #accept{margin:14px 0 0 auto;display:flex;width:min(100%,220px);height:43px}

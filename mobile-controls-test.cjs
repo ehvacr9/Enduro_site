@@ -46,11 +46,16 @@ const assert=require('node:assert/strict');
   await tap('#info');
   assert.doesNotMatch(await page.innerText('#lessonIntro'),/CRF300L|Shift|空白鍵/);
   await tap('#close');await tap('#start');
+  await page.waitForSelector('#steeringChoice[open]');
+  assert.equal(await page.isVisible('#countdown'),false);
+  assert.match(await page.innerText('#chooseTilt'),/推薦/);
+  await tap('#chooseArrows');
   await page.waitForSelector('#introGuide.briefing[open]');
   const instructions=await page.innerText('#introText');
   assert.match(instructions,/離合器.*升檔/);
   assert.doesNotMatch(instructions,/空白鍵|Shift/);
   await tap('#introNext');
+  assert.equal(await page.locator('.drive.turn:visible').count(),2);
   await checkPad();
   const mainBoxes=()=>page.evaluate(()=>Array.from(document.querySelectorAll('#ridePad .drive,#ridePad .lever'),button=>{
    const {left,top,right,bottom,width,height}=button.getBoundingClientRect();

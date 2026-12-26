@@ -159,6 +159,7 @@ if(location.protocol.startsWith('http')){
   </div>
   <button id="padMore" aria-expanded="false" aria-controls="padLeft padRight">動作<i data-icon="down"></i></button>
   <button class="lever" data-control="Space">離合器</button>
+  <div id="tiltReadout" hidden aria-hidden="true"><i></i></div>
   <button class="drive turn" data-control="ArrowLeft" aria-label="左轉"><i data-icon="left"></i></button>
   <button class="drive turn" data-control="ArrowRight" aria-label="右轉"><i data-icon="right"></i></button>
  </div>
@@ -281,6 +282,17 @@ if(location.protocol.startsWith('http')){
  <canvas id="airChart" aria-label="北朝上，拖曳平移，滾輪縮放"></canvas>
  <footer><span><b>▲</b> 視角　● 我的車　<em>●</em> 車友</span>
  <button id="airMinus" aria-label="縮小">−</button><button id="airFit">全圖</button><button id="airPlus" aria-label="放大">＋</button></footer>
+</dialog>
+<dialog id="steeringChoice" aria-labelledby="steeringTitle" aria-describedby="steeringStatus">
+ <div class="steeringHeading">
+  <svg viewBox="0 0 64 48" aria-hidden="true"><path d="M6 23a28 28 0 0 1 44-13M43 11l8 0-1-8M58 25a28 28 0 0 1-44 13m7-1h-8l1 8"/><g transform="rotate(-14 32 24)"><rect x="13" y="14" width="38" height="20" rx="4"/><path d="M18 22v4m22-7 6 5-6 5m-5-5H25"/></g></svg>
+  <h2 id="steeringTitle">要開啟陀螺儀轉向嗎？</h2>
+ </div>
+ <p id="steeringStatus" role="status">橫握手機，左右傾斜就能轉向。<br>騎乘時可點右上方的「陀螺儀」切換。</p>
+ <div class="steeringOptions">
+  <button id="chooseTilt" type="button" autofocus><span>開啟陀螺儀</span><b>推薦</b></button>
+  <button id="chooseArrows" type="button">使用左右鍵</button>
+ </div>
 </dialog>
 <dialog id="introGuide" aria-labelledby="introTitle" aria-describedby="introText">
  <div id="introSpot" aria-hidden="true"></div>

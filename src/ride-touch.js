@@ -2,6 +2,7 @@
 const touchNames={'左 Shift':'升檔','左 Ctrl':'降檔','空白鍵':'離合器','↑':'油門','↓':'煞車','←':'左轉','→':'右轉',
  E:'發動',R:'救援',V:'視角',C:'站立／坐下',Q:'喇叭',A:'左腿',D:'右腿',S:'後傾',W:'前傾',Z:'左燈',X:'右燈'};
 function touchInstruction(text){
+ if(tiltSteering.enabled)text=text.replace(/按\s*\[?(←|→)\]?\s*(?:左轉|右轉)?/g,(_,a)=>a==='←'?'向左傾斜':'向右傾斜');
  return text.replace(/\[(左 Shift|左 Ctrl|空白鍵|[↑↓←→ACDEQRSVWXZ])\]|左 Shift|左 Ctrl|空白鍵|[↑↓←→]|\b[ACDEQRSVWXZ]\b/g,
   (name,key)=>'['+touchNames[key||name]+']')
   .replace(/\[離合器\] *拉離合器/g,'[離合器]')
@@ -28,14 +29,24 @@ const ridePad=(()=>{
   if(!open)for(const [id,button] of touches)if(button.closest('.padExtra'))end(id,performance.now());
   $('padLeft').hidden=$('padRight').hidden=!open
  }
- const arrows=pad.querySelectorAll('.drive.turn');
+ const arrows=pad.querySelectorAll('.drive.turn'),readout=$('tiltReadout');
+ function setTilt(on){
+  if(arrows[0].hidden===on)return;
+  // Release only held turn buttons. Keep the throttle and clutch captured.
+  if(on)for(const [id,button] of touches)if(button.classList.contains('turn')){
+   bounds.delete(id);end(id,performance.now())
+  }
+  for(const button of arrows)button.hidden=on;
+  readout.hidden=!on;
+  delete $('lessonText').dataset.hint;
+  lastTilt=undefined
+ }
  let lastTilt;
  function refresh(){
   const tilt=tiltSteering.active&&!p.pilot&&!keys.ArrowLeft&&!keys.ArrowRight?round(tiltSteering.value()*100):0;
-  if(tilt!==lastTilt){
+  if(!readout.hidden&&tilt!==lastTilt){
    lastTilt=tilt;
-   arrows[0].style.setProperty('--tilt',max(0,-tilt)+'%');
-   arrows[1].style.setProperty('--tilt',max(0,tilt)+'%')
+   readout.style.setProperty('--offset',tilt*.45+'%')
   }
   const seated=!p.standing;
   const cameraButton=$('pov');
@@ -62,7 +73,7 @@ const ridePad=(()=>{
  if(touchRide){
   $('hud').classList.add('touch');
   $('pilot').textContent='自動駕駛';
-  tiltSteering.bindQuick();
+  tiltSteering.bindQuick(setTilt);
   // 鳴笛沿用原按鈕的聲音、拇指動作和教學判定。救援遠離升檔，以放開確認。
   hornButton.before($('padRescue'));
   const cameraButton=$('pov'),modes=$('padModes');

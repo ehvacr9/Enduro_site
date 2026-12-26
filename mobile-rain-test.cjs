@@ -83,7 +83,7 @@ phoneTest(install,async(page,send)=>{
  await page.tap('#introSkip');
  await page.tap('#routeSelect');await page.tap('[data-route="4"]');await page.tap('#lockRoute');
  await page.evaluate(()=>rain());
- await page.tap('#start');await page.waitForSelector('#hud');await page.waitForSelector('#countdown',{state:'hidden'});
+ await page.tap('#start');await page.tap('#chooseArrows');await page.waitForSelector('#hud');await page.waitForSelector('#countdown',{state:'hidden'});
  const points=await page.evaluate(()=>Object.fromEntries([...document.querySelectorAll('#ridePad [data-control]')].map((b,i)=>{
   const r=b.getBoundingClientRect();
   return [b.dataset.control,{id:i+1,x:r.x+r.width/2,y:r.y+r.height/2}]

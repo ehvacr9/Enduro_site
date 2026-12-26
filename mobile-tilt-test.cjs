@@ -33,7 +33,9 @@ phoneTest(install,async(page,send)=>{
  await page.tap('#introSkip');await idle();
  await page.evaluate(()=>changePage(true));await off();
  await page.evaluate(()=>changePage(false));await idle();
- await page.tap('#start');await page.waitForSelector('#introGuide.briefing[open]');
+ await page.tap('#start');await page.tap('#chooseTilt');
+ assert.match(await page.innerText('#steeringStatus'),/未允許/);
+ await page.tap('#chooseArrows');await page.waitForSelector('#introGuide.briefing[open]');
  await page.tap('#introNext');
  await page.tap('#padStart');
  await page.waitForSelector('#padCare');
@@ -63,10 +65,10 @@ phoneTest(install,async(page,send)=>{
  await page.tap('#accept');
  await page.evaluate(()=>{startTest();window.emitTilt=setInterval(()=>sampleTilt(20,35),50)});
  await page.waitForFunction(()=>probe().steer>.35,null,{timeout:3500});
- const box=await page.locator('[data-control="ArrowLeft"]').boundingBox();
- await send('Start',{id:1,x:box.x+box.width/2,y:box.y+box.height/2});
+ assert.equal(await page.locator('.drive.turn:visible').count(),0);
+ await page.keyboard.down('ArrowLeft');
  await page.waitForFunction(()=>probe().steer<-.25,null,{timeout:3500});
- await send('End');
+ await page.keyboard.up('ArrowLeft');
  await page.waitForFunction(()=>probe().steer>.3,null,{timeout:3500});
  await page.evaluate(()=>clearInterval(emitTilt));
  await page.waitForFunction(()=>probe().tilt===0&&Math.abs(probe().steer)<.001,null,{timeout:4000});

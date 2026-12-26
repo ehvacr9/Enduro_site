@@ -215,7 +215,8 @@ function lessonHint(warning=lessonWarning()){
  if(check===10&&model.tail.kit.kind&&p.signal!==-1)return '停車場在左側　按 Z 打左方向燈';
  if(check===10||last)return '沿牆減速直行，等箭頭轉向再左轉';
  if(check===1&&p.gear===1)return plan.instructions[1];
- return check===0?plan.instructions[0]:'沿綠色箭頭前進　點按 ← 或 → 修正方向'
+ if(check===0)return plan.instructions[0];
+ return touchRide&&tiltSteering.enabled?'沿綠色箭頭前進　輕輕傾斜手機修正方向':'沿綠色箭頭前進　點按 ← 或 → 修正方向'
 }
 // 關卡沿用道路里程，卡片、行車提示和結算共用同一組名稱。
 const lessonChapters=['起步與操控','換檔與減速','彎道與平衡','進階與返程'];
@@ -237,7 +238,9 @@ function lessonBriefing(i){
   case 3:return ['用二檔直行，按 [↑] 平穩加速。',up('三'),release];
   case 4:case 6:return [signal+'彎前收油，按 [↓] 減速。',down,'放開 [空白鍵] 接合離合器，再按 [→] 轉彎。'];
   case 5:return [(signals?'若右方向燈還亮著，按 [X] 關閉。':'')+'沿頂湖路直行。','放開 [↑]，保持入檔，暫時不踩煞車也不拉離合器。','觀察車速下降，再按 [↑] 繼續前進。'];
-  case 7:return ['按 [↓] 減速，視線移向左彎出口。','輕點 [←] 修正方向，急彎可按久一點。','車頭對正出口就放開方向鍵，按 [↑] 補油。'];
+  case 7:
+   if(touchRide&&tiltSteering.enabled)return ['按 [↓] 減速，視線移向左彎出口。','手機向左微傾，彎道越急，傾斜幅度越大。','車頭對正出口就把手機放平，按 [↑] 補油。'];
+   return ['按 [↓] 減速，視線移向左彎出口。','輕點 [←] 修正方向，急彎可按久一點。','車頭對正出口就放開方向鍵，按 [↑] 補油。'];
   case 8:return ['前方右彎，收油後按 [↓] 減速。','按 [→] 右轉，按住 [D] 向前伸右腿。左彎用 [A]。','車身回正後放開伸腿鍵，雙腳回到腳踏。'];
   case 9:return ['用一檔低速直行，收回雙腿並回正車身。','按 [C] 站立，按住 [S] 後傾，短按 [↑]。','前輪抬起就放開 [↑] 和 [S]，按 [W] 前傾落輪。'];
   case 10:return [(signals?'按 [Z] 打左方向燈。':'')+'沿牆直行，留意左側入口。','放開 [↑]，輕按 [↓] 減速。','等綠色箭頭轉向再左轉。'];

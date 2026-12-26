@@ -4,6 +4,7 @@ const {phoneTest,assert}=require('./mobile-test-phone.cjs');
 function install(){
  window.probe=()=>({tilt:tiltSteering.value(),active:tiltSteering.active,steer:p.steer,
   heading:p.heading,turned:turnedScreen,mode});
+ window.lessonDirections=()=>[2,4,6,7,8,11].flatMap(i=>lessonBriefing(i).map(touchInstruction)).join(' ');
  window.rotate=angle=>{
   Object.defineProperty(screen.orientation,'angle',{configurable:true,value:angle});
   screen.orientation.dispatchEvent(new Event('change'))
@@ -36,12 +37,18 @@ phoneTest(install,async(page,send)=>{
   return {id,x:box.x+box.width/2,y:box.y+box.height/2}
  };
  await page.waitForSelector('#introSkip');await tap('#introSkip');
- await tap('#start');await page.waitForSelector('#introGuide.briefing[open]');
- await tap('#introNext');await page.waitForSelector('#countdown',{state:'hidden'});
- await tap('#tiltQuick');
- assert.equal(await quick.innerText(),'校正中');
+ await tap('#start');await page.waitForSelector('#steeringChoice[open]');
+ assert.equal(await page.isVisible('#countdown'),false);
+ assert.equal(await page.evaluate(()=>calls),0);
+ await tap('#chooseTilt');
+ assert.equal(await quick.textContent(),'校正中');
  await page.evaluate(()=>lean(0));await wait(()=>probe().active);
  assert.equal(await page.evaluate(()=>calls),1);
+ await page.waitForSelector('#introGuide.briefing[open]');await tap('#introNext');
+ assert.equal(await page.locator('.drive.turn:visible').count(),0);
+ assert.equal(await page.isVisible('#tiltReadout'),true);
+ const hints=await page.evaluate(()=>lessonDirections());
+ assert.match(hints,/向右傾斜/);assert.doesNotMatch(hints,/\[左轉\]|\[右轉\]|轉向鍵|方向鍵/);
  await tap('#pause');assert.equal(await page.getAttribute('#tiltToggle','aria-checked'),'true');
  await tap('#accept');
  await tap('#padStart');await page.waitForSelector('#padCare');
@@ -53,12 +60,14 @@ phoneTest(install,async(page,send)=>{
  await wait(()=>probe().steer>.35&&Math.abs(probe().heading-entry)>.01);
  await page.evaluate(()=>lean(-21));await wait(()=>probe().steer<-.35);
  await send('End');await page.evaluate(()=>lean(0));await wait(()=>Math.abs(probe().steer)<.05);
- console.log('PASS: HUD permission prompt, motion-only steering and actual heading change in first gear');
+ console.log('PASS: pre-ride permission prompt, motion-only steering and actual heading change in first gear');
  await page.evaluate(()=>clearInterval(stream));
  await wait(()=>!probe().active&&probe().tilt===0);
  assert.equal(await quick.innerText(),'等訊號');
  await page.evaluate(()=>lean(0));await wait(()=>probe().active);
  await tap('#tiltQuick');assert.equal(await quick.getAttribute('aria-checked'),'false');
+ assert.equal(await page.locator('.drive.turn:visible').count(),2);
+ assert.equal(await page.isVisible('#tiltReadout'),false);
  await page.evaluate(()=>{clearInterval(stream);rotate(0)});
  await page.setViewportSize({width:390,height:844});await wait(()=>probe().turned);
  await tap('#tiltQuick');await page.evaluate(()=>lean(0,-1,true));await wait(()=>probe().active);

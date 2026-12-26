@@ -56,7 +56,7 @@ phoneTest(install,async(page,send)=>{
  await page.waitForFunction(()=>outputs[0].state==='running'&&outputPeak()>.001,null,{timeout:4500});
  assert.equal(await page.evaluate(()=>outputs.length),1);
  console.log('PASS: silent loading and garage idle on normal first interaction');
- await page.tap('#start');await page.waitForSelector('#introGuide.briefing[open]');
+ await page.tap('#start');await page.tap('#chooseArrows');await page.waitForSelector('#introGuide.briefing[open]');
  await page.waitForTimeout(500);
  assert.equal((await status()).state,'running');
  await page.tap('#introNext');

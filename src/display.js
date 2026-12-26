@@ -16,6 +16,25 @@ function gameRect(element){
  return {left:r.top,right:r.bottom,top:innerHeight-r.right,bottom:innerHeight-r.left,width:r.height,height:r.width}
 }
 
+// Keep native selection and page zoom out of the play area without consuming
+// pointer events used by the camera, maps, and multi-finger controls.
+(()=>{
+ const surfaces='#hud,#scene,#air,#atlas,#airAtlas,#planner,#countdown,#steeringChoice,#introGuide,#modal';
+ function guard(e){
+  if(!e.cancelable||e.target.closest?.('input,textarea,select,[contenteditable=true]'))return;
+  const viewport=e.target===document||e.target===document.body||e.target===document.documentElement;
+  if(e.target.closest?.(surfaces)||(viewport&&['ride','fly','atlas','plan','countdown'].includes(mode)))e.preventDefault()
+ }
+ document.addEventListener('selectstart',guard,true);
+ const options={capture:true,passive:false};
+ document.addEventListener('wheel',e=>{if(e.ctrlKey||e.metaKey)guard(e)},options);
+ if(!touchRide)return;
+ for(const type of ['gesturestart','gesturechange','gestureend','dblclick','contextmenu']){
+  document.addEventListener(type,guard,options)
+ }
+ document.addEventListener('touchmove',e=>{if(e.touches.length>1)guard(e)},options);
+})();
+
 // One control across the garage, riding and flight. A denied orientation lock
 // must never undo a successful fullscreen request.
 (()=>{

@@ -13,7 +13,7 @@ const assert=require('node:assert/strict');
   const client=await page.context().newCDPSession(page);
   await page.goto(process.argv[2]||pathToFileURL('dist/index.html').href);
   console.log(await page.title());
-  await page.tap('#introSkip');await page.tap('#start');await page.waitForSelector('#introGuide.briefing[open]');
+  await page.tap('#introSkip');await page.tap('#start');await page.tap('#chooseArrows');await page.waitForSelector('#introGuide.briefing[open]');
   await page.tap('#introNext');
   await page.tap('#padStart');
   await page.waitForFunction(()=>Number(document.getElementById('rpm').textContent)>0);

@@ -9,7 +9,8 @@ const tiltSteering=(()=>{
  let rotation,center=null,angle=0,at=-Infinity,timeout,zeroTimer;
  let sum=0,count=0,first=0,away=false,blurred=false,stale=false;
  let directionAt=-Infinity,changedAt=-Infinity,lastDirection,gravitySign=0,gravityAngle,motionAt=-Infinity;
- const quick=$('tiltQuick');
+ const quick=$('tiltQuick'),choice=$('steeringChoice');
+ let chosen=false,finishChoice,setPadMode;
  // A CSS quarter turn has the same steering axis as a native left landscape turn.
  const orientation=()=>(screen.orientation?.angle??window.orientation??0)+(turnedScreen?90:0);
  function value(){
@@ -26,6 +27,17 @@ const tiltSteering=(()=>{
   quick.classList.toggle('error',!!reason);
   quick.textContent=requesting?'待授權':pending?(stale?'等訊號':'校正中'):'陀螺儀';
   quick.title=reason||(enabled?'關閉陀螺儀轉向':'開啟陀螺儀轉向');
+  setPadMode(enabled);
+  if(choice.open){
+   if(enabled&&center!==null)finishChoice();
+   else{
+    const primary=$('chooseTilt');
+    primary.disabled=pending;
+    primary.querySelector('b').hidden=pending||!!reason;
+    primary.querySelector('span').textContent=requesting?'等待授權':enabled?'校正中…':reason?'再試一次':'開啟陀螺儀';
+    $('steeringStatus').textContent=reason||(requesting?'請允許動作與方向存取，或選用左右鍵。':'橫握手機，保持平穩，正在校正轉向。')
+   }
+  }
   const toggle=$('tiltToggle');
   if(!toggle)return;
   toggle.setAttribute('aria-checked',String(enabled));
@@ -67,7 +79,7 @@ const tiltSteering=(()=>{
  function watchSignal(){
   const remaining=650-(performance.now()-at);
   if(remaining>0){timeout=setTimeout(watchSignal,remaining+10);return}
-  stale=true;reason='等待動作訊號，可先用左右鍵轉向。';draw()
+  stale=true;reason='等待動作訊號。關閉陀螺儀即可改用左右鍵。';draw()
  }
  function sample(e){
   if(!subscribed||!Number.isFinite(e.beta))return;
@@ -148,7 +160,30 @@ const tiltSteering=(()=>{
    if(id===revision)stop('無法取得動作感測權限，請改用左右鍵。')
   }
  }
- function bindQuick(){
+ // Ask once per page, after the scene is ready and before the countdown.
+ // The permission request must run inside the actual tap, not after loading.
+ function enterRide(){
+  parked(false);
+  if(chosen)return;
+  return new Promise(resolve=>{
+   finishChoice=()=>{
+    chosen=true;
+    choice.close();
+    finishChoice=null;
+    resolve()
+   };
+   const useButtons=()=>{
+    finishChoice();
+    stop()
+   };
+   $('chooseTilt').onclick=toggle;
+   $('chooseArrows').onclick=useButtons;
+   choice.oncancel=e=>{e.preventDefault();useButtons()};
+   choice.showModal()
+  })
+ }
+ function bindQuick(onChange){
+  setPadMode=onChange;
   quick.hidden=false;
   quick.onclick=toggle;
   draw()
@@ -180,5 +215,5 @@ const tiltSteering=(()=>{
   if(flag&&requesting)stop();
   sync()
  }
- return {bindQuick,mount,value,parked,get active(){return enabled&&subscribed&&center!==null&&!stale}}
+ return {bindQuick,mount,value,parked,enterRide,get enabled(){return enabled},get active(){return enabled&&subscribed&&center!==null&&!stale}}
 })();

@@ -6,9 +6,9 @@
 
 ## 騎乘與地圖測試
 
-執行 `node build.mjs`、`node mobile-display-test.cjs` 檢查主畫面啟動設定、全螢幕切換和直向鎖定下的觸控。只需維護一份 `src/styles.css`。建置時 `hosting/phone-styles.mjs` 會產生旋轉版面，`src/display.js` 負責同步視窗尺寸與觸控座標。瀏覽器命中測試仍使用原始螢幕座標。Chrome 模擬無法驗證 iOS 工具列，實機請分別從 Safari、LINE 與主畫面開啟，確認轉向時兩側按鈕避開瀏海且能正常操作。
+執行 `node build.mjs`、`node mobile-display-test.cjs` 檢查主畫面啟動設定、全螢幕切換、直向鎖定下的轉向選擇、文字選取與雙指縮放。只需維護一份 `src/styles.css`。建置時 `hosting/phone-styles.mjs` 會產生旋轉版面，`src/display.js` 負責同步視窗尺寸與觸控座標。瀏覽器命中測試仍使用原始螢幕座標。Chrome 模擬無法驗證 iOS 工具列，實機請分別從 Safari、LINE 與主畫面開啟，確認轉向時兩側按鈕避開瀏海且能正常操作。
 
-執行 `node build.mjs` 後，用 `node mobile-motion-test.cjs` 模擬只有重力訊號的手機，驗證右上方「陀螺儀」開關、一檔起步後的轉向、訊號恢復、直向鎖定與方向角停滯。用 `node mobile-tilt-test.cjs` 測試傾斜轉向權限、校正、左右橫向與直向、觸控接手、訊號中斷、離頁靜音及返回車庫。這項測試用 Chrome 模擬手機並注入角度，實際執行瀏覽器返回操作。用 `node trail-test.mjs` 檢查 19 款車的比例轉向與回正。實機請在 Safari 與 LINE 分別確認允許動作存取、拿起手機校正、切到背景、返回及靜音狀態。
+執行 `node build.mjs` 後，用 `node mobile-motion-test.cjs` 模擬只有重力訊號的手機，驗證出發前的陀螺儀授權、左右鍵顯示切換、右上方「陀螺儀」開關、一檔起步後的轉向、訊號恢復、直向鎖定與方向角停滯。用 `node mobile-tilt-test.cjs` 測試傾斜轉向權限、校正、左右橫向與直向、觸控接手、訊號中斷、離頁靜音及返回車庫。這項測試用 Chrome 模擬手機並注入角度，實際執行瀏覽器返回操作。用 `node trail-test.mjs` 檢查 19 款車的比例轉向與回正。實機請在 Safari 與 LINE 分別確認允許動作存取、拿起手機校正、切到背景、返回及靜音狀態。
 
 建置時把同一份引擎合成器和 `src/motor-output.js` 嵌入首頁。瀏覽器先建立無聲輸出，遊戲接手同一個 AudioContext。使用 `node starter-test.cjs` 檢查 19 張發動縮圖及兩種啟動方式的播放與停止，確認頁面捲動位置不變。
 

@@ -231,9 +231,10 @@ function begin(){
    if(audioPending()&&!muted){
     await Promise.race([resumeSound(),new Promise(resolve=>setTimeout(resolve,350))])
    }
-   if(touchRide)tiltSteering.parked(false);
-   washBay.depart();beginCountdown();
-   $('loader').hidden=true
+   washBay.depart();
+   $('loader').hidden=true;
+   if(touchRide)await tiltSteering.enterRide();
+   beginCountdown()
   }catch(e){publicRoom.leave();if(model)rideParts(model,false);runConfig=null;soundSet();$('retryLoad').hidden=false;$('loader').hidden=false;$('status').textContent='載入失敗　'+e.message;console.error(e)}
  }))
 }
@@ -294,7 +295,7 @@ $('ranks').onclick=$('rideRanks').onclick=standings.show;$('pilot').onclick=togg
 $('keys').onclick=$('rideKeys').onclick=showKeys;$('pause').onclick=controls;$('start').onclick=begin;$('info').onclick=info;$('home').onclick=garageMode;
 window.addEventListener('keydown',e=>{
  let k=e.code;
- if($('menu').inert||$('introGuide').open)return;
+ if($('menu').inert||$('introGuide').open||$('steeringChoice').open)return;
  if(e.isComposing||e.keyCode===229)return;
  if(mode==='ride'&&p.finishShot){
   if(e.metaKey||e.altKey||e.ctrlKey)return;

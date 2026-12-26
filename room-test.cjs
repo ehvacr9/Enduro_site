@@ -44,6 +44,7 @@ function observe(){
   await snap(page,'lobby06'+index);
   await page.tap('#accept');
   console.log('loading',name);
+  await page.tap('#chooseArrows',{timeout:180000});
   await page.waitForSelector('#hud.inRoom:not([hidden])',{timeout:180000});
   await page.waitForFunction(n=>document.querySelector('#roomCount').textContent==='線上 '+n+' 人',index+1);
   const ride=await get(page);

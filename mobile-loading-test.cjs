@@ -54,6 +54,7 @@ const assert=require('node:assert/strict');
     await page.tap('#list .choice:nth-child(2)');
     assert.equal(await page.getAttribute('#list .choice:nth-child(2)','aria-pressed'),'true')
    }else{
+    await page.tap('#chooseArrows');
     await page.waitForSelector('#introGuide[open].briefing');
     await page.tap('#introNext');
     await page.tap('#home')
