@@ -88,13 +88,14 @@ const globes=(()=>{
    const note=stamp?'首次完騎　'+historyDate(stamp)+(best?'　累計 '+card.count+' 次':''):'完騎 '+(trails[r].len/1000).toFixed(2)+' km 後收藏';
    const goal=complete?'全氣候徽章已點亮':n?'再集 '+(climates-n)+' 種天氣，點亮路線徽章':'集齊 '+climates+' 種天氣，點亮路線徽章';
    exhibit.innerHTML='<div class="globeMeta"><span class="globeStatus">'+(stamp?icon('globe')+(fresh?'新收藏':'已收藏'):icon('lock')+'未收藏・預覽')+'</span><span>NO. '+String(serial).padStart(3,'0')+'</span></div>'+
-    '<div class="diorama">'+globe(i,r,w)+'</div>'+
+    '<button id="inspectGlobe" class="diorama" aria-label="放大欣賞 3D 水晶球">'+globe(i,r,w)+'<b>'+icon('full')+' 3D</b></button>'+
     '<div class="globeDesc"><strong>'+bikes[i].make+' '+bikes[i].name+'</strong>'+
     '<span>'+trails[r].short+'　'+icon(weather)+climateNames[w]+'</span>'+
     '<small>'+note+'</small></div>'+
     (best?bestSummary(card)+'<button id="openPath">'+icon('map')+'查看最佳軌跡 '+icon('right')+'</button>':
      '<div class="setGoal'+(complete?' lit':'')+'">'+globeArt.badge(r)+'<span>'+goal+
      (stamp?'<small class="noBest">'+(card?'累計完騎 '+card.count+' 次　':'')+'尚無個人最佳</small>':'')+'</span></div>');
+   $('inspectGlobe').onclick=()=>crystalViewer.open(i,r,w,!!stamp);
    if(best)$('openPath').onclick=()=>openPath(id);
    const next=$('nextGlobe');
    next.disabled=all===total||(!stamp&&all===total-1);
@@ -181,7 +182,8 @@ const globes=(()=>{
   };
   $('shelves').onclick=e=>{
    const slot=e.target.closest('button');if(!slot)return;
-   lastSuggestion=null;r=Number(slot.dataset.routeId);w=Number(slot.dataset.weatherId);inspect()
+   lastSuggestion=null;r=Number(slot.dataset.routeId);w=Number(slot.dataset.weatherId);inspect();
+   if(slot.classList.contains('filled'))$('inspectGlobe').click()
   };
   $('shelfBike').onchange=e=>{i=Number(e.target.value);render()};
   $('shelfPrev').onclick=()=>{i=(i+bikes.length-1)%bikes.length;render()};

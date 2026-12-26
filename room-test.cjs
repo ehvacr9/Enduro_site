@@ -2,6 +2,12 @@
 const assert=require('node:assert/strict'),fs=require('node:fs');
 const {chromium,devices}=require('playwright');
 function observe(){
+ window.chartLabels=[];
+ const print=CanvasRenderingContext2D.prototype.fillText;
+ CanvasRenderingContext2D.prototype.fillText=function(s,...args){
+  if((this.canvas.id==='trailChart'||this.canvas.id==='airChart')&&s==='林道小熊')chartLabels.push({s,x:args[0],y:args[1],chart:this.canvas.id});
+  return print.call(this,s,...args)
+ };
  window.roomProbe=()=>({
   mode,route:garageRouteIndex(),sky:wx.id,npcs:trailTraffic.riders.length,
   action:publicRoom.active,free:!!plan.free,x:p.x,z:p.z,heading:p.heading,
@@ -33,6 +39,10 @@ function observe(){
    return r.continue()
   });
   await page.goto(url);
+  await page.waitForSelector('#entryName');
+  await page.fill('#entryName','---');await page.tap('#entryGo');
+  await page.waitForSelector('#welcomeError:not([hidden])');
+  await page.fill('#entryName',name);await page.tap('#entryGo');
   await page.tap('#introSkip');
   await page.waitForSelector('#loader',{state:'hidden'});
   if(index)await page.tap('#next');
@@ -40,7 +50,7 @@ function observe(){
   if(!index)await snap(page,'garage06');
   await page.tap('#onlineRide');
   await page.waitForFunction(n=>document.querySelector('#roomTotal')?.textContent===n+' / 24',index);
-  await page.fill('#roomName',name);
+  assert.equal(await page.inputValue('#roomName'),name);
   await snap(page,'lobby06'+index);
   await page.tap('#accept');
   console.log('loading',name);
@@ -69,7 +79,7 @@ function observe(){
   await a.keyboard.press('KeyQ');
   await b.waitForFunction(()=>document.querySelector('#roomTags span')?.textContent.includes('叭！'),null,{timeout:6000});
   await b.keyboard.press('KeyM');
-  await b.waitForFunction(()=>roomProbe().mode==='atlas');
+  await b.waitForFunction(()=>roomProbe().mode==='atlas'&&chartLabels.some(v=>v.chart==='trailChart'));
   await b.keyboard.press('KeyM');
   await b.waitForFunction(()=>roomProbe().mode==='ride');
   const parked=await get(b);
@@ -80,7 +90,14 @@ function observe(){
   console.log('PASS: name tag, map, disconnect and reconnect');
   await a.keyboard.press('KeyE');
   await b.waitForFunction(()=>roomProbe().riders[0]?.rpm>500);
+  await b.keyboard.press('KeyM');
+  await b.waitForFunction(()=>roomProbe().mode==='atlas');
+  await b.evaluate(()=>chartLabels.length=0);
   await a.tap('#pilot');
+  await b.waitForFunction(()=>chartLabels.length>2,null,{timeout:20000});
+  assert.ok(await b.evaluate(()=>chartLabels.some(v=>v.x!==chartLabels[0].x||v.y!==chartLabels[0].y)));
+  assert.equal((await get(b)).x,parked.x);
+  await b.keyboard.press('KeyM');
   await b.waitForFunction(pos=>Math.hypot(roomProbe().riders[0].x-pos.x,roomProbe().riders[0].z-pos.z)>1,start,{timeout:18000});
   console.log('moving',await get(b));
   await b.tap('#roomCount');

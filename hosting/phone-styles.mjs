@@ -26,7 +26,7 @@ body{position:fixed;inset:0 auto auto 0;width:100vh;width:100dvh;height:100vw;tr
 /* display.js handles swipes in the rotated game's coordinates. */
 #routeScroll,.dialog:has(#bikeReport),.dialog:has(#collection){touch-action:none}
 /* Modal dialogs live above their transformed parent in the browser's top layer. */
-:is(#introGuide,#steeringChoice,#atlas,#airAtlas)[open]{position:fixed;inset:50% auto auto 50%;margin:0;transform:translate(-50%,-50%) rotate(90deg);max-width:100dvh;max-height:100vw}
+:is(#introGuide,#steeringChoice,#atlas,#airAtlas,#riderEntry)[open]{position:fixed;inset:50% auto auto 50%;margin:0;transform:translate(-50%,-50%) rotate(90deg);max-width:100dvh;max-height:100vw}
 #introGuide[open]{width:100dvh;height:100vw}
 }
 `

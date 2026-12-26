@@ -515,7 +515,11 @@ function drawAirMap(big=false){
  }
  if(big){
   if(!r.free)for(const q of r.targets)dot(q,4,'#ffefb8');
-  for(const rider of a.beacons)dot(rider,3.3,'#7acaff')
+  if(publicRoom.active){
+   const [x,y]=f.xy(p),[cx,cy]=f.xy(v);
+   publicRoom.chart(g,f.xy,w,h,[[x-9,y-9,x+9,y+9],[cx-15,cy-15,cx+15,cy+15],[0,h-43,150,h],[0,0,36,38]]);
+   u.network=publicRoom.version;u.lastDraw=performance.now()
+  }else for(const rider of a.beacons)dot(rider,3.3,'#7acaff')
  }
  dot(a.from==='ride'?p:r.lesson?r.nodes[0]:launchPoint(),big?6:3.5,'#fff');
  const [cx,cy]=f.xy(v),height=v.y-airFloor(v.x,v.z);
@@ -592,7 +596,10 @@ function flightViewport(time){
  a.spent=a.frames=0
 }
 function flyFrame(h,time){
- if($('airAtlas').open)return;
+ if($('airAtlas').open){
+  if(publicRoom.active&&airChart.network!==publicRoom.version&&time-airChart.lastDraw>=90)drawAirMap(true);
+  return
+ }
  const a=flight,cam=airCam,v=cam.position;
  if(publicRoom.active)publicRoom.frame(time,v);
  h=min(.05,h);

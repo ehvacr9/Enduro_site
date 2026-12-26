@@ -127,6 +127,7 @@ function gearingPanel(b){
 
 function specSheet(){
  if(mode!=='garage')return;
+ if(!reportOpen())leaveGaragePreview();
  const cols=[['車重',(['EXC','390','XR650L','EC300','TE300','SE300'].includes(b.code)?'約 ':'')+b.mass+' kg'],['軸距',b.wb+' mm'],['座高',b.seatMM+' mm'],[b.code==='VR'?'前／後行程估值':'前／後行程',b.fTravel+' / '+b.rTravel+' mm']];
  const cue=[[314,"前叉下沉"],[261,"低轉與入彎"],[315,"低轉跨木"],[585,"偏硬的懸吊設定"],[477,"六檔與爬坡"],[2218,"高檔再加速"],null,[312,"慢速林道"],null,[485,"低速控油"],null,[135,"測功數值"],[283,"落地行程極限"],[350,"草地試騎"],[289,"林間控車"],[164,"低轉出彎"]][selected];
  const names=['車型規格',['試騎報導','後輪測功','試騎報導','後輪測功','試騎報導','實測報導','避震試騎','林道試騎','車型評測','試騎報導','車友心得','測功評測','引擎規格','車身與懸吊','後輪測功','同代試騎','跨年式傳動','原廠發表','試騎報導'][selected],cue?'試騎影片 '+floor(cue[0]/60)+':'+pad(cue[0]%60):'試騎影片','補充資料'];
@@ -139,7 +140,7 @@ function specSheet(){
  gearingPanel(b)+aftPanel(selected)+signalPanel(b)+mountPanel(selected)+wheelPanel(selected)+barsPanel(selected)+trimPanel(selected)+'<details id="machineDetail"><summary>引擎輸出與試騎資料</summary><p>'+exhaustDescription(b)+'</p><div class="referencePeak">'+b.output+'</div><p>'+b.notes+'</p>'+
  '<div class="testLinks">'+b.refs.map((u,i)=>'<a href="'+(i===2&&cue?u+'&t='+cue[0]+'s':u).replaceAll('&','&amp;')+'" target="_blank" rel="noopener noreferrer">'+names[i]+(i===2&&cue?' · '+cue[1]:'')+' ↗</a>').join('')+'</div>'+
  '<small>曲線依峰值與試騎資料推算，兩條線各自以峰值為 100%。車庫量表除重量外皆為遊戲評分。預設騎士 75 kg，檔速、舵角和阻尼依林道玩法調整。測功位置及參考車年式可能不同。</small></details></div></section>';
- showBox(b.make+' '+b.name,txt,'返回車庫',hideBox);wireVoicePanel();
+ showBox(b.make+' '+b.name,txt,'返回車庫',hideBox);updateAudioMix();wireVoicePanel();
  $('reportEdition').textContent=pad(selected+1)+' / '+bikes.length+'　'+b.edition;
  $('reportPrev').onclick=()=>reportBike(-1);$('reportNext').onclick=()=>reportBike(1);
  const jump=$('reportJump'),dialog=jump.closest('.dialog'),top=jump.closest('.row');

@@ -39,6 +39,26 @@ const standings=(()=>{
   if(user.code!==rider?.code||!user.uid||temporary)throw Error('identity');
   return api(action,{...data,code:user.code})
  }
+ // 進站與排行榜共用身分和同一個私密同步碼。未選擇線上登錄時只保留暱稱。
+ const aliasKey='ghk/display-name';
+ let localName='';
+ function nickname(raw){
+  const text=String(raw||'').normalize('NFKC').trim().replace(/ +/g,' ');
+  return /^[\p{L}\p{N}_. -]{1,14}$/u.test(text)&&/[\p{L}\p{N}]/u.test(text)?text:''
+ }
+ try{localName=nickname(localStorage.getItem(aliasKey))}catch{}
+ function displayName(){return rider?.name||localName}
+ function local(name){
+  localName=nickname(name);
+  try{localStorage.setItem(aliasKey,localName)}catch{}
+ }
+ async function identifyPlayer(name,restoreCode=null){
+  const restore=restoreCode!==null;
+  const code=restore?restoreCode.trim().toLowerCase():rider?.code||crypto.randomUUID().replaceAll('-','');
+  if(rider&&!rider.uid&&code!==rider.code)await refresh(rider);
+  const player=await api(restore?'restore':'player',{code,name});
+  remember({name:player.name,code,uid:player.uid});librarySync.sync()
+ }
  function start(){
   if(plan.free)return;
   if(!online){record.offline=true;return}
@@ -120,7 +140,7 @@ const standings=(()=>{
   trails.forEach((t,i)=>{if(!t.free)selector.add(new Option(t.short,i,false,t===plan))});
   const current=()=>root===$('board')&&!$('modal').hidden;
   function profile(){
-   focus=input.value=rider?.name||'';
+   focus=input.value=displayName();
    $('rankSave').textContent=rider?'更新暱稱':'設定暱稱';
    $('myCode').hidden=!rider;
    codeBox.type='password';codeBox.value='';$('revealCode').textContent='顯示';
@@ -173,12 +193,9 @@ const standings=(()=>{
   async function identify(e){
    e.preventDefault();
    const restore=e.target.id==='restoreForm';
-   const code=restore?$('rankCode').value.trim().toLowerCase():rider?.code||crypto.randomUUID().replaceAll('-','');
    const controls=root.querySelectorAll('form button');controls.forEach(el=>el.disabled=true);
    try{
-    if(rider&&!rider.uid&&code!==rider.code)await refresh(rider);
-    const {name,uid}=await api(restore?'restore':'player',{code,name:input.value});
-    remember({name,code,uid});librarySync.sync();
+    await identifyPlayer(input.value,restore?$('rankCode').value:null);
     if(!current())return;
     $('rankCode').value='';$('syncPanel').hidden=true;$('rankSync').setAttribute('aria-expanded','false');
     profile();if(score)send(score);draw()
@@ -212,5 +229,5 @@ const standings=(()=>{
    }).catch(()=>{})
   }
  }
- return {start,cancel,finish,show,online,refresh,privateData,user:()=>rider}
+ return {start,cancel,finish,show,online,refresh,privateData,nickname,displayName,local,identifyPlayer,user:()=>rider}
 })();

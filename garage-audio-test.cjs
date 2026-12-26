@@ -50,6 +50,7 @@ function inspectAudio(){
  const browser=await chromium.launch({channel:'chrome',args:['--enable-unsafe-swiftshader','--autoplay-policy=no-user-gesture-required']});
  try{
   const page=await browser.newPage({viewport:{width:1024,height:700}});
+  page.setDefaultTimeout(90000);
   const errors=[];
   page.on('pageerror',e=>errors.push(e.message));
   const code=readFileSync('dist/game.js','utf8').replace('thumbnails();choose(0);',
@@ -69,6 +70,10 @@ function inspectAudio(){
    assert.equal(Number(s.meter),s.idle);
    return s.code
   }
+  const quiet=()=>page.waitForFunction(()=>{
+   const s=garageAudio();
+   return s.state==='running'&&s.gain<.00001&&s.peak<.00001
+  },null,{timeout:5000});
   const first=await idling();
   assert.deepEqual(await page.evaluate(()=>startupCommands),[{code:'CRF',rpm:1450,ready:true,loaderHidden:true,interactive:true}]);
   await page.click('#introSkip');
@@ -96,7 +101,7 @@ function inspectAudio(){
   await page.click('#audition');
   assert.equal((await state()).command.stage,1);
   await page.click('#audition');await idling();
-  await page.click('#dynoButton');
+  await page.click('#dynoButton');await quiet();
   await page.click('#fullDemo');assert.equal((await state()).command.stage,1);
   await page.click('#listen0');assert.equal((await state()).command.stage,0);
   // 八或九個分段鍵及所有升檔落點須留在面板內。
@@ -148,16 +153,17 @@ function inspectAudio(){
    assert.ok(await page.evaluate(()=>[...document.querySelectorAll('.startCompare,.startCompare button')]
     .every(el=>el.scrollWidth<=el.clientWidth+1)),'VR starter comparison width '+width)
   }
-  await page.click('#coldStart');
+  await quiet();await page.click('#coldStart');
   await page.waitForSelector('#coldStart[aria-pressed=true]');
+  await page.waitForFunction(()=>garageAudio().peak>.001);
   await page.waitForFunction(()=>document.getElementById('soundReading').textContent.startsWith('怠速'));
   await page.waitForSelector('#coldStart[aria-pressed=false]');
-  await idling();
+  await quiet();
   await page.click('#warmStart');await page.waitForSelector('#warmStart[aria-pressed=true]');
-  await page.click('#warmStart');await idling();
+  await page.click('#warmStart');await quiet();
   assert.deepEqual(await page.evaluate(()=>startEvents),[[true,true],[false,true]]);
   await page.click('#coldStart');await page.click('#reportNext');
-  await idling();
+  await quiet();
   assert.equal(await page.locator('.startCompare [aria-pressed=true]').count(),0);
   assert.equal(await page.evaluate(()=>startEvents.length),3);
   const tested=new Set();
@@ -179,10 +185,11 @@ function inspectAudio(){
    assert.deepEqual(await page.evaluate(()=>startEvents.slice(-2)),[[true,true],[false,true]],code);
    tested.add(code);
    await page.click('#reportNext');
-   await idling();
+   await quiet();
    assert.equal(await page.locator('.startCompare [aria-pressed=true]').count(),0);
   }
+  await page.click('#close');await idling();
   assert.equal(tested.size,19);assert.deepEqual(errors,[]);
-  console.log('Passed 19 cold/warm comparisons, starter layers, automatic idle, cancellation and bike changes');
+  console.log('Passed 19 cold/warm comparisons, starter layers, quiet report, garage idle restoration, cancellation and bike changes');
  }finally{await browser.close()}
 })().catch(e=>{console.error(e);process.exitCode=1});

@@ -126,8 +126,8 @@ const publicRoom=(()=>{
  function join(){
   if(!roster){connect();return}
   if(pending||roster.full)return;
-  const name=$('roomName'),value=name.value.trim();
-  if(!/^[\p{L}\p{N} ._-]{1,14}$/u.test(value)||!/[\p{L}\p{N}]/u.test(value)){
+  const name=$('roomName'),value=standings.nickname(name.value);
+  if(!value){
    $('nameError').hidden=false;name.focus();return
   }
   $('nameError').hidden=true;alias=value;requestSeat()
@@ -140,14 +140,14 @@ const publicRoom=(()=>{
   if(saved)pauseRide();
   const info='<section id="roomPanel"><div class="roomSky"><div><small>光華坑　/　晴天</small><h3>自由探索</h3></div>'+
    '<div class="roomLive"><b id="roomTotal">—</b><span id="roomStatus" role="status"></span></div></div>';
-  const name=saved?'':'<label for="roomName">公開暱稱</label><input id="roomName" maxlength="14" autocomplete="off" spellcheck="false">'+
+  const name=saved?'':'<label for="roomName">公開暱稱</label><input id="roomName" maxlength="28" autocomplete="off" spellcheck="false">'+
    '<div id="nameError" hidden>請輸入 1 到 14 字，限文字、數字、空格、點、底線與短橫線。</div>';
   showBox('公開房間',info+name+'<div id="roomList"></div><p>'+(saved?'你的車已暫停，其他車友仍可騎乘。':
    '從停車場入口集合。所有人都能看到你的暱稱、車款與遊戲內位置。')+
    ' 青色標記代表真人車友，彼此可穿越，這趟不計排名。</p>'+
    (saved?'<button id="leaveRoom">離開房間，返回車庫</button>':'')+'</section>',saved?'繼續騎乘':'加入公開房間',saved?hideBox:join);
   if(saved){$('leaveRoom').onclick=garageMode;status();return}
-  $('roomName').value=alias||standings.user()?.name||'車友'+(1000+floor(Math.random()*9000));
+  $('roomName').value=alias||standings.displayName()||'車友'+(1000+floor(Math.random()*9000));
   $('roomName').onkeydown=e=>{if(!e.isComposing&&e.key==='Enter'){e.preventDefault();$('accept').click()}};
   $('close').onclick=closeLobby;watching=true;connect()
  }
@@ -185,6 +185,7 @@ const publicRoom=(()=>{
   for(const pose of poses){
    const key=pose[0];
    if(key===id)continue;
+   if(!others.has(key)&&!roster?.players.some(row=>row[0]===key))continue;
    const r=others.get(key)||create(key),q=r.history,prev=q.at(-1);
    // 救援與分頁恢復後不沿錯誤直線穿越整張地圖。
    if(!prev||prev.pose[1]!==pose[1]||prev.pose[2]!==pose[2])version++;
@@ -228,24 +229,64 @@ const publicRoom=(()=>{
    tag.style.transform='translate3d('+round((1+point.x)*innerWidth/2)+'px,'+round((1-point.y)*innerHeight/2)+'px,0) translate(-50%,-100%)'
   }
  }
- function markers(g,xy,radius,badge){
+ // 小地圖只標方向。大圖和飛行圖直接取最新網路座標，暫停自己的車也會繼續更新。
+ function markers(g,xy,radius){
   g.save();
   const [cx,cy]=xy(p);
   for(const r of others.values()){
    let [x,y]=xy(r);
-   if(!badge){
-    // 同行時讓車友的點貼著自己的箭頭邊緣，保留來向；大地圖使用原始位置。
-    const dx=x-cx,dy=y-cy,d=hypot(dx,dy),gap=radius*3.8;
-    if(d<gap){x=cx+(d?dx/d:0)*gap;y=cy+(d?dy/d:-1)*gap}
-   }
+   const dx=x-cx,dy=y-cy,d=hypot(dx,dy),gap=radius*3.8;
+   if(d<gap){x=cx+(d?dx/d:0)*gap;y=cy+(d?dy/d:-1)*gap}
    g.fillStyle='#51e5fa';g.strokeStyle='#082735';g.lineWidth=radius*.35;
-   g.beginPath();g.arc(x,y,radius,0,TAU);g.fill();g.stroke();
-   if(badge)badge(x,y,r.name,-1)
+   g.beginPath();g.arc(x,y,radius,0,TAU);g.fill();g.stroke()
+  }
+  g.restore()
+ }
+ function chart(g,xy,w,h,blocked){
+  if(!others.size)return;
+  const pins=[],labels=[];
+  g.save();
+  g.font='bold '+(h<380?12:14)+'px "Microsoft JhengHei",sans-serif';
+  g.textAlign='center';g.textBaseline='middle';
+  for(const r of others.values()){
+   const pose=r.history.at(-1).pose;
+   const [x,y]=xy({x:pose[1],z:pose[2]});
+   if(x<0||y<0||x>w||y>h)continue;
+   pins.push({x,y,name:r.name});
+   blocked.push([x-7,y-7,x+7,y+7])
+  }
+  // 多人同時在停車場時，依序向上下左右尋找空位，連線仍指向真實座標。
+  for(const {x,y,name} of pins){
+   const u=min(w*.22,g.measureText(name).width*.5+9);
+   let found=false;
+   for(let row=0;!found&&row*25<h;row++){
+    for(const side of [-1,1]){
+     const Y=clamp(y+side*(26+row*25),14,h-14);
+     for(const off of [0,1,-1,2,-2]){
+      const X=clamp(x+off*(u*2+8),u+4,w-u-4);
+      if(blocked.some(([l,t,r,b])=>X+u+2>l&&X-u-2<r&&Y+12>t&&Y-12<b))continue;
+      blocked.push([X-u-2,Y-12,X+u+2,Y+12]);
+      labels.push({X,Y,u,name});
+      g.beginPath();g.moveTo(x,y);g.lineTo(X,Y);g.lineWidth=1.3;g.strokeStyle='#7fe9ffca';g.stroke();
+      found=true;break
+     }
+     if(found)break
+    }
+   }
+  }
+  for(const {x,y} of pins){
+   g.fillStyle='#60edff';g.strokeStyle='#092330';g.lineWidth=2;
+   g.beginPath();g.arc(x,y,5.5,0,TAU);g.fill();g.stroke()
+  }
+  for(const {X,Y,u,name} of labels){
+   g.fillStyle='#06242ff5';g.strokeStyle='#69e8ff';g.lineWidth=1;
+   g.beginPath();g.roundRect(X-u,Y-10.5,u*2,21,6);g.fill();g.stroke();
+   g.fillStyle='#99f5ff';g.fillText(name,X,Y,u*2-10)
   }
   g.restore()
  }
  $('onlineRide').onclick=$('roomCount').onclick=show;
  window.addEventListener('pagehide',()=>{if(saved||watching)disconnect()});
  window.addEventListener('pageshow',()=>{if((saved||watching)&&!socket)connect()});
- return {get active(){return !!saved},get version(){return version},actors,spawn,ready,leave,frame,labels,markers,honk}
+ return {get active(){return !!saved},get version(){return version},actors,spawn,ready,leave,frame,labels,markers,chart,honk}
 })();

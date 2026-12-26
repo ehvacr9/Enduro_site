@@ -299,7 +299,7 @@ $('ranks').onclick=$('rideRanks').onclick=standings.show;$('pilot').onclick=togg
 $('keys').onclick=$('rideKeys').onclick=showKeys;$('pause').onclick=controls;$('start').onclick=begin;$('info').onclick=info;$('home').onclick=garageMode;
 window.addEventListener('keydown',e=>{
  let k=e.code;
- if($('menu').inert||$('introGuide').open||$('steeringChoice').open)return;
+ if($('menu').inert||crystalViewer.active||$('introGuide').open||$('steeringChoice').open)return;
  if(e.isComposing||e.keyCode===229)return;
  if(mode==='ride'&&p.finishShot){
   if(e.metaKey||e.altKey||e.ctrlKey)return;
@@ -506,6 +506,7 @@ function tick(time){
  if(!$('countdown').hidden&&mode!=='countdown'&&(mode!=='ride'||time>=nextBeat))$('countdown').hidden=true;
  updateFPS(performance.now());
  const h=clamp((time-last)/1000,0,.125);last=max(last,time);
+ if(crystalViewer.active){crystalViewer.frame(h,time);requestAnimationFrame(tick);return}
  if(mode==='countdown')countStart(time);
  else if(mode==='fly'){lastChoice=-1;flyFrame(h,time)}
  else if(mode==='plan')animatePlanTurn(time);
@@ -545,9 +546,11 @@ async function startGarageFrames(){
   prepareField();
   await preloadGarage();
   last=performance.now();lastAz=azimuth;lastChoice=selected;
-  $('menu').inert=false;
   $('loader').hidden=true;
+  await welcomeRider();
+  $('menu').inert=false;
   garageReady=true;
+  last=performance.now();
   updateAudioMix();
   requestAnimationFrame(tick);
   orientationGuide.onEntry()

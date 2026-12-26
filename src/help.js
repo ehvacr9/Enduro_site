@@ -39,9 +39,11 @@ function showBox(title,body,action,go){
  $('accept').onclick=go;$('close').onclick=hideBox
 }
 function hideBox(){
+ const report=reportOpen();
  stopHornDemo();
  if(testTime>=0&&$('soundPanel'))stopListening();
  $('modal').hidden=true;
+ if(report)updateAudioMix(true);
  if(mode==='pause'){mode='ride';soundSet();last=performance.now()}
  if(mode==='done')garageMode()
 }

@@ -8,7 +8,7 @@ const idleAttack=(()=>{
   // A quick rev request must not silence the clip before its replacement
   // can run. Never wait for an engine when muting or leaving this bike.
   const waiting=active&&awaitDemo&&(!engineNode||audio.state!=='running'||!audio.currentTime);
-  return garageReady&&mode==='garage'&&b.code==='CRF'&&!muted&&!document.hidden&&
+  return garageReady&&mode==='garage'&&!reportOpen()&&b.code==='CRF'&&!muted&&!document.hidden&&
    !soundOutput?.blocked&&!washBay.active&&(testTime<0||waiting)&&!tour&&!hornDemo
  }
  function hold(){
@@ -88,7 +88,7 @@ const idleAttack=(()=>{
   if(used||!e.isTrusted||!eligible())return;
   if(audio?.state==='running'&&audio.currentTime>0){used=true;return}
   if(navigator.userActivation?.isActive===false&&!['touchend','click'].includes(e.type))return;
-  if(e.target.closest?.('#start,#skyLaunch,#wash,#routeSelect,#audition,#hornListen,.choice,#prev,#next,.playback'))return;
+  if(e.target.closest?.('#start,#skyLaunch,#wash,#routeSelect,#dynoButton,#audition,#hornListen,.choice,#prev,#next,.playback'))return;
   used=active=true;
   // Repeat complete cycles only if the first output buffer is very late.
   mediaTime=0;advancedAt=performance.now();deadline=advancedAt+4350;

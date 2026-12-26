@@ -525,7 +525,7 @@ function paintAtlas(){
    g.textAlign='center';g.textBaseline='middle';g.fillStyle=active?'#0b2525':'#f0f6e9';g.fillText(text,X,Y);return
   }
  }
- if(publicRoom.active)publicRoom.markers(g,xy,6,badge);
+ if(publicRoom.active)publicRoom.chart(g,xy,w,h,blocked);
  if(next)badge(...xy(next),'CP '+pad(check+1),1,true);
  for(let [s,name,dir] of items){
   let [x,y]=xy(at(s));if(inside(x,y,5)&&(a.zoom>1.36||w>760||!['右岸','谷底'].includes(name)))badge(x,y,name,dir)
@@ -564,8 +564,10 @@ function updateAtlas(time,force=false){
   const first=a.zoom===1||a.zoom===a.limit;
   a.zoom=stepMapWheel(a,atlasFrame(),time,a.zoom);
   if(first||!a.wheel)atlasButtons()
- }else if(!force&&a.drawn===trip.version&&a.heading===p.heading&&a.check===check&&a.yaw===mapYaw()&&a.lead===mapLead()&&a.blend===mapMotion.hold?.k)return;
- a.lastDraw=time;a.drawn=trip.version;a.heading=p.heading;a.check=check;a.yaw=mapYaw();
+ }else if(!force&&a.drawn===trip.version&&a.heading===p.heading&&a.check===check&&a.yaw===mapYaw()&&a.lead===mapLead()&&a.blend===mapMotion.hold?.k){
+  if(!publicRoom.active||a.network===publicRoom.version||time-a.lastDraw<90)return
+ }
+ a.network=publicRoom.version;a.lastDraw=time;a.drawn=trip.version;a.heading=p.heading;a.check=check;a.yaw=mapYaw();
  const endHold=a.blend!=null&&!mapMotion.hold;
  a.blend=mapMotion.hold?.k;a.lead=mapLead();
  if(a.follow&&(headUp||mapMotion.turn||mapMotion.hold?.atlas||endHold)){

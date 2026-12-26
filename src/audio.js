@@ -534,6 +534,10 @@ function playStartPreview(){
  }
  testTime=max(0,audio.currentTime-auditionStart);
  const {spin,rise}=startPreview,age=testTime-spin;
+ // 在試聽的最後一段穩定怠速淡出，回到安靜的規格頁。
+ if(age>=rise+1.27&&!startPreview.fading&&reportOpen()){
+  startPreview.fading=true;updateAudioMix()
+ }
  if(age>=rise+1.6){
   // 已回到穩定怠速，保留原本的曲軸相位。
   lastMotor=b.code;stopListening();return
@@ -714,10 +718,11 @@ function refreshDemo(){
 
 let rainGain,rainFilter,scrubGain,scrubFilter;let audio,master,noiseBuffer,wind,air,engineNode,processor,idleTimer,testTime=-1;
 let garageReady=false;
+function reportOpen(){return !$('modal').hidden&&!!$('bikeReport')}
 // 車庫與騎乘共用一顆引擎。怠速不用播放循環音檔，也不用逐幀傳送轉速。
 function syncGarageIdle(cue){
  idleAttack.sync();
- if(!garageReady||!engineNode||mode!=='garage'||testTime>=0||muted||document.hidden||soundOutput.blocked)return;
+ if(!garageReady||!engineNode||mode!=='garage'||testTime>=0||muted||document.hidden||soundOutput.blocked||reportOpen())return;
  // 以實際停車及準備駛離為準。靜音或切換分頁後只同步穩定狀態，避免補播過場。
  if(washBay.active)garageCues.prepare();
  const off=washBay.parked,source=off?washBay:null;
@@ -791,7 +796,7 @@ function soundSet(){
  playback($('audition'),preview,'<span id="listenRPM"><span id="listenStep"></span><span id="listenSpeed">'+b.idle+'</span><span id="listenUnit"> rpm</span></span>');
  updateAudioMix()
 }
-function updateAudioMix(){
+function updateAudioMix(returning=false){
  idleAttack.sync();
  // 預建車庫時換車、切回 App 或提早取得權限都不可開啟主音量。
  if(!audio||!garageReady){showSoundState();return}
@@ -808,8 +813,11 @@ function updateAudioMix(){
  let volume=0;
  if(mode==='ride'||mode==='garage'||testTime>=0)volume=.53;
  if(mode==='garage'&&background)volume=.08;
+ // 喇叭另有獨立輸出。規格頁只在試聽時打開引擎和起動機聲道。
+ const quiet=reportOpen()&&(testTime<0||startPreview?.fading);
  master.gain.cancelScheduledValues(audio.currentTime);
- master.gain.setTargetAtTime(sleeping?0:volume,audio.currentTime,sleeping?.025:.006)
+ master.gain.setTargetAtTime(sleeping||quiet?0:volume,audio.currentTime,
+  sleeping ? .025 : quiet ? (startPreview?.fading ? .057 : .03) : returning===true ? .032 : .006)
 }
 function startAudio(){
  try{
