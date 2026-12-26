@@ -1542,7 +1542,14 @@ button.keyCap:hover,button.keyCap:focus-visible{background:#ec682f;color:white;b
 #hud.touch #eligibility{font-size:10px;letter-spacing:0}
 #hud.touch #clock{font-size:14px;letter-spacing:0}
 #hud.touch #fps{font-size:10px;line-height:1}
-#hud.touch.training #raceTools,#hud.touch.training #fps{display:none}
+#hud.touch.training #fps{display:none}
+#hud.touch.training #raceTools{margin-left:auto}
+#hud.touch #raceTools #tiltQuick{gap:4px;white-space:nowrap;min-height:34px;touch-action:none;font-size:13px;color:#f1f8f5;border-color:#cededb80}
+#tiltQuick:before{content:"";width:8px;height:8px;border:1px solid currentColor;border-radius:50%}
+#hud.touch #raceTools #tiltQuick[aria-checked=true]{background:#11463d;color:#9affdd;border-color:#74e9bf}
+#tiltQuick[aria-checked=true]:before{background:currentColor}
+#hud.touch #raceTools #tiltQuick.pending{color:#ffdc9f;border-color:#ffb364;background:#503316}
+#hud.touch #raceTools #tiltQuick.error{color:#ffbb92;border-color:#ff9155}
 #hud.touch #course{top:var(--roof);left:calc(var(--edgeL) + 116px);transform:none;min-width:0;max-width:none;width:min(438px,calc(100vw - var(--edgeL) - var(--edgeR) - var(--panelW) - 126px));padding:5px 8px}
 #hud.touch #segment{font-size:14px;letter-spacing:0}
 #hud.touch #road{font-size:12px}
@@ -1602,6 +1609,11 @@ button.keyCap:hover,button.keyCap:focus-visible{background:#ec682f;color:white;b
  #hud.touch #course{left:calc(var(--edgeL) + 108px);top:var(--roof);width:min(404px,calc(100vw - var(--edgeL) - var(--edgeR) - var(--panelW) - 114px))}
  #hud.touch #dash{width:101px}
  #hud.touch #actions button{height:36px}
+ /* Keep timing and rank eligibility together beside the steering switch. */
+ #hud.touch #timebox:has(#clock:not([hidden])) #eligibility{position:absolute;right:6px;bottom:5px;line-height:12px}
+ #hud.touch #timebox:has(#eligibility:not(:empty)) #clock{padding-bottom:12px}
+ #hud.touch #clock{font-size:13px;letter-spacing:-.03em}
+ #hud.touch #raceTools button{padding-inline:4px}
  #hud.touch #fps{display:none}
  #hud.touch #mapbox{top:calc(var(--roof) + 68px);width:clamp(124px,min(17vw,32vh),152px)}
  #hud.touch #mapbox #meters{font-size:12px;letter-spacing:0;white-space:nowrap}

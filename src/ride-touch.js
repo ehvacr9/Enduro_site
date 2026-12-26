@@ -62,6 +62,7 @@ const ridePad=(()=>{
  if(touchRide){
   $('hud').classList.add('touch');
   $('pilot').textContent='自動駕駛';
+  tiltSteering.bindQuick();
   // 鳴笛沿用原按鈕的聲音、拇指動作和教學判定。救援遠離升檔，以放開確認。
   hornButton.before($('padRescue'));
   const cameraButton=$('pov'),modes=$('padModes');
@@ -86,7 +87,7 @@ const ridePad=(()=>{
   pad.oncontextmenu=e=>e.preventDefault();
   // 瀏覽器通常只替第一根手指送出 click。第二指仍可按視角、展開動作或開燈。
   // 抬指時必須仍在原鍵內，並攔下部分瀏覽器隨後補送的原生 click。
-  for(const button of [cameraButton,moreButton,$('beam'),$('padWipe'),$('miniAxis'),$('miniOpen'),$('pause')]){
+  for(const button of [cameraButton,moreButton,$('beam'),$('padWipe'),$('miniAxis'),$('miniOpen'),$('pause'),$('tiltQuick')]){
    let secondary=false;
    button.addEventListener('pointerdown',e=>{
     secondary=e.pointerType==='touch'&&!e.isPrimary&&e.button===0;

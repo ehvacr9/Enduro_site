@@ -7,7 +7,9 @@ function screenTilt(beta,gamma,rotation){
 const tiltSteering=(()=>{
  let enabled=false,requesting=false,subscribed=false,waiting=true,revision=0,reason='';
  let rotation,center=null,angle=0,at=-Infinity,timeout,zeroTimer;
- let sum=0,count=0,first=0,away=false,blurred=false;
+ let sum=0,count=0,first=0,away=false,blurred=false,stale=false;
+ let directionAt=-Infinity,changedAt=-Infinity,lastDirection,gravitySign=0,gravityAngle,motionAt=-Infinity;
+ const quick=$('tiltQuick');
  // A CSS quarter turn has the same steering axis as a native left landscape turn.
  const orientation=()=>(screen.orientation?.angle??window.orientation??0)+(turnedScreen?90:0);
  function value(){
@@ -17,6 +19,13 @@ const tiltSteering=(()=>{
   return Math.sign(d)*clamp((abs(d)-2.5)/24.5)
  }
  function draw(){
+  const pending=requesting||enabled&&(!subscribed||center===null||stale);
+  quick.disabled=requesting;
+  quick.setAttribute('aria-checked',String(enabled));
+  quick.classList.toggle('pending',pending);
+  quick.classList.toggle('error',!!reason);
+  quick.textContent=requesting?'待授權':pending?(stale?'等訊號':'校正中'):'陀螺儀';
+  quick.title=reason||(enabled?'關閉陀螺儀轉向':'開啟陀螺儀轉向');
   const toggle=$('tiltToggle');
   if(!toggle)return;
   toggle.setAttribute('aria-checked',String(enabled));
@@ -35,33 +44,77 @@ const tiltSteering=(()=>{
   }
  }
  function detach(){
-  if(subscribed)window.removeEventListener('deviceorientation',sample);
-  subscribed=false;center=null;at=-Infinity;
+  if(subscribed){
+   window.removeEventListener('deviceorientation',sample);
+   window.removeEventListener('devicemotion',motion)
+  }
+  subscribed=stale=false;center=null;at=-Infinity;
   clearTimeout(timeout);clearTimeout(zeroTimer)
  }
  function stop(message=''){
   revision++;enabled=requesting=false;reason=message;
   detach();draw();
-  if(message&&mode==='ride')tell('感測器無法使用，請用左右鍵',2.4)
+  if(message&&mode==='ride')tell(message,3.8)
  }
  function calibrate(){
   clearTimeout(zeroTimer);clearTimeout(timeout);
-  rotation=orientation();center=null;count=sum=0;
-  timeout=setTimeout(()=>stop('未收到穩定的感測資料，請用左右鍵或改用 Safari／Chrome。'),4000);
+  rotation=orientation();center=null;count=sum=gravitySign=0;
+  at=directionAt=changedAt=motionAt=-Infinity;lastDirection=undefined;
+  stale=false;reason='';
+  timeout=setTimeout(()=>stop(count?'請握穩手機，再點陀螺儀校正。':'未收到感測資料。請檢查動作權限，或用手機瀏覽器開啟。'),5000);
   draw()
  }
+ function watchSignal(){
+  const remaining=650-(performance.now()-at);
+  if(remaining>0){timeout=setTimeout(watchSignal,remaining+10);return}
+  stale=true;reason='等待動作訊號，可先用左右鍵轉向。';draw()
+ }
  function sample(e){
-  if(!subscribed||!Number.isFinite(e.beta)||!Number.isFinite(e.gamma))return;
+  if(!subscribed||!Number.isFinite(e.beta))return;
   if(rotation!==orientation())calibrate();
-  // 部分裝置只在角度變化時送出事件。訊號中斷先回正，恢復後沿用玩家校正過的中心。
-  angle=screenTilt(e.beta,e.gamma,rotation);at=performance.now();
-  if(center!==null){pointer();return}
+  // In landscape only beta contributes. Some WebViews omit gamma entirely.
+  if(!Number.isFinite(e.gamma)&&abs(rotation%180)!==90)return;
+  const next=screenTilt(e.beta,e.gamma??0,rotation);
+  if(!Number.isFinite(next))return;
+  const now=performance.now();
+  if(lastDirection!==next){changedAt=now;lastDirection=next}
+  directionAt=now;
+  if(now-changedAt>350&&now-motionAt<180&&abs(gravityAngle-next)>4)return;
+  update(next,now)
+ }
+ function motion(e){
+  if(!subscribed)return;
+  const g=e.accelerationIncludingGravity;
+  if(!g||!Number.isFinite(g.x)||!Number.isFinite(g.y)||!Number.isFinite(g.z))return;
+  if(rotation!==orientation())calibrate();
+  const length=hypot(g.x,g.y,g.z);
+  if(length<5||length>16)return;
+  // Project the gravity vector onto the horizontal screen axis. Some devices
+  // report the opposite polarity. Determine it once while the screen faces up.
+  const a=rotation*PI/180,c=cos(a),s=sin(a),now=performance.now();
+  if(!gravitySign)gravitySign=Math.sign(abs(g.z)>length*.3?g.z:g.x*s+g.y*c);
+  if(!gravitySign)return;
+  const next=Math.asin(clamp(gravitySign*(g.y*s-g.x*c)/length,-1,1))*180/PI;
+  gravityAngle=now-motionAt>300?next:mix(gravityAngle,next,1-exp(-(now-motionAt)/55));
+  motionAt=now;
+  // Prefer the browser's fused orientation until it is missing or frozen.
+  if(now-directionAt<250&&(now-changedAt<350||abs(lastDirection-gravityAngle)<=4))return;
+  update(gravityAngle,now)
+ }
+ function update(next,now){
+  angle=next;at=now;
+  if(center!==null){
+   if(stale){stale=false;reason='';watchSignal();draw()}
+   else pointer();
+   return
+  }
   // 螢幕翻轉或拿起手機時重新等一小段穩定區間，避免把轉動中的角度當成正中。
   if(!count||abs(first-angle)>3){
    clearTimeout(zeroTimer);first=angle;count=sum=0;
    zeroTimer=setTimeout(()=>{
     if(abs(sum/count)>40){stop('請把手機左右放平，再開啟傾斜轉向。');return}
-    center=sum/count;clearTimeout(timeout);draw()
+    center=sum/count;clearTimeout(timeout);watchSignal();draw();
+    if(mode==='ride')tell('陀螺儀已開啟，左右傾斜即可轉向',2)
    },320)
   }
   count++;sum+=angle
@@ -71,12 +124,14 @@ const tiltSteering=(()=>{
   if(subscribed)return;
   subscribed=true;
   window.addEventListener('deviceorientation',sample,{passive:true});
+  window.addEventListener('devicemotion',motion,{passive:true});
   calibrate()
  }
  async function toggle(){
-  if(enabled){stop();return}
+  if(enabled){stop();if(mode==='ride')tell('已切回左右鍵轉向',1.6);return}
   if(requesting)return;
-  const sensor=window.DeviceOrientationEvent;
+  const sensors=[window.DeviceOrientationEvent,window.DeviceMotionEvent];
+  const sensor=sensors.find(s=>typeof s?.requestPermission==='function')||sensors.find(Boolean);
   if(!sensor||!window.isSecureContext){stop('瀏覽器不支援傾斜轉向，請使用左右鍵。');return}
   const id=++revision;
   requesting=true;reason='';draw();
@@ -85,10 +140,18 @@ const tiltSteering=(()=>{
    const result=sensor.requestPermission?await sensor.requestPermission():'granted';
    if(id!==revision)return;
    if(result!=='granted'){stop('未允許動作感測，仍可用左右鍵轉向。');return}
-   requesting=false;enabled=true;sync();draw()
+   // The system prompt can blur the WebView without a matching focus event.
+   if(!away&&!document.hidden)blurred=false;
+   requesting=false;enabled=true;sync();draw();
+   if(mode==='ride')tell('請握穩手機，正在校正陀螺儀',2)
   }catch{
    if(id===revision)stop('無法取得動作感測權限，請改用左右鍵。')
   }
+ }
+ function bindQuick(){
+  quick.hidden=false;
+  quick.onclick=toggle;
+  draw()
  }
  function mount(){
   $('runSummary').insertAdjacentHTML('afterend',
@@ -117,5 +180,5 @@ const tiltSteering=(()=>{
   if(flag&&requesting)stop();
   sync()
  }
- return {mount,value,parked,get active(){return enabled&&subscribed&&center!==null}}
+ return {bindQuick,mount,value,parked,get active(){return enabled&&subscribed&&center!==null&&!stale}}
 })();

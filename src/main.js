@@ -189,7 +189,7 @@ function begin(){
  // 只在新的一趟重設，救援、暫停和飛行返回時保留 V 切換的視角。
  firstView=true;rideLook.center(true);camReset=true;plume.clear();hideBoundary();
  runConfig=Object.freeze({route:selectedTrail,title:plan.short,weather:wx.id,rainPercent:round(wx.rain*100),weatherText:weatherText(wx),bike:selected});
- if(touchRide){ridePad.more(false);tiltSteering.parked(false)}
+ if(touchRide)ridePad.more(false);
  mode='loading';rideScale=initialRideScale();mileage=0;previousFlag=-1;clearKeys();startAudio();$('modal').hidden=true;startLoading();
  requestAnimationFrame(()=>requestAnimationFrame(async()=>{
   try{
@@ -231,6 +231,7 @@ function begin(){
    if(audioPending()&&!muted){
     await Promise.race([resumeSound(),new Promise(resolve=>setTimeout(resolve,350))])
    }
+   if(touchRide)tiltSteering.parked(false);
    washBay.depart();beginCountdown();
    $('loader').hidden=true
   }catch(e){publicRoom.leave();if(model)rideParts(model,false);runConfig=null;soundSet();$('retryLoad').hidden=false;$('loader').hidden=false;$('status').textContent='載入失敗　'+e.message;console.error(e)}

@@ -21,7 +21,7 @@ const assert=require('node:assert/strict');
   }
   const tap=selector=>page.tap(selector,{timeout:6000});
   const checkPad=async()=>{
-   const missed=await page.evaluate(()=>Array.from(document.querySelectorAll('#ridePad button,#actions button')).filter(btn=>{
+   const missed=await page.evaluate(()=>Array.from(document.querySelectorAll('#ridePad button,#actions button,#tiltQuick')).filter(btn=>{
     const r=btn.getBoundingClientRect();
     if(!r.width)return false;
     return !btn.contains(document.elementFromPoint(r.x+r.width/2,r.y+r.height/2))
@@ -69,7 +69,7 @@ const assert=require('node:assert/strict');
    }
    await tap('#padMore');
    await checkPad();
-   const needed=['#ridePad #horn','#padRescue','#padModes #pov','#padModes #padStand','#padStart','#miniAxis','#miniOpen',
+   const needed=['#tiltQuick','#ridePad #horn','#padRescue','#padModes #pov','#padModes #padStand','#padStart','#miniAxis','#miniOpen',
     ...['KeyA','KeyD','KeyW','KeyS','KeyZ','KeyX','ShiftLeft','ControlLeft','Space','ArrowLeft','ArrowRight','ArrowUp','ArrowDown'].map(ctl)];
    assert.deepEqual(await page.evaluate(list=>list.filter(selector=>!document.querySelector(selector)?.offsetWidth),needed),[]);
    assert.equal(await page.innerText('#horn'),'喇叭');
