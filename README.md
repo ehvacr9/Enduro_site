@@ -1,10 +1,12 @@
-# 光華坑林道 · Guanghua Enduro 0.6.9
+# 光華坑林道 · Guanghua Enduro 0.6.10
 
 [19 款車的喇叭考證與原廠零件圖](docs/horns.md) · [比較 23 種合成喇叭聲](https://guanghua-enduro.fairaura1.chatgpt.site/horns.html)
 
 [正式站](https://guanghua-enduro.fairaura1.chatgpt.site/) · [Beta 測試站](https://guanghua-enduro-beta.fairaura1.chatgpt.site/) · [官方操作指南](docs/guide.md) · [開發與部署指南](docs/maintenance.md)
 
 在瀏覽器中選擇 19 款越野與多用途機車，在車庫聽聲浪與喇叭、看避震和燈號，或先飛到路線上空看地形，再進入林道騎乘。
+
+**0.6.10**　調整手機首次觸控後的 CRF300L 怠速聲，讓即時引擎在下一次點火接上。載入時保持安靜，剛進車庫就按「聽聲浪」也會等音訊能播放再交接。
 
 **0.6.9**　縮短首次操作後等待 CRF300L 怠速的時間，載入期間維持安靜。「規格與曲線」把車身側視圖、即時轉速表和各檔試聽放在一起，冷車與熱車按鈕移到發動特寫旁。
 

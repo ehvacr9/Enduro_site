@@ -94,6 +94,7 @@ class PressureMotor{
   this.reflectA=Math.round(this.rate*.0239);this.reflectB=Math.round(this.rate*.0347);
  }
  setup(m){
+  this.idleAt=null;
   if(m.reset||!this.id||this.id!==m.s.code){
    this.init(m.s);
    if(m.stalled||m.previewStart){this.stalled=true;this.stopAge=1}
@@ -103,6 +104,8 @@ class PressureMotor{
   this.update(m)
  }
  update(m){
+  if(m.idleAt!=null){this.idleAt=m.idleAt;return}
+  this.idleAt=null;
   const starting=this.stalled&&!m.stalled;
   this.ignition(!!m.stalled,!!m.parked);
   if(starting){
@@ -249,9 +252,19 @@ class PressureMotor{
   const over=Math.abs(x)-.82;
   return over<=0?x:Math.sign(x)*(.82+over/(1+over/.16))
  }
- render(l,r){
+ render(l,r,blockTime){
   if(!this.id){l.fill(0);r.fill(0);return}
   const s=this.s,v=this.v,k=this.k,dt=this.dt,two=this.two,dual=this.dual,pipe=this.pipe,room=this.rooms;
+  // A single silent phase correction in the rendering thread. Use the
+  // actual block time so worklet messages and buffered playback can be late.
+  if(this.idleAt!=null){
+   if(!this.play&&!this.stalled&&this.idleAt>blockTime){
+    const cycles=(this.idleAt-blockTime)*s.idle/this.div;
+    this.phase=1-(cycles%1);
+    this.jitter=0;this.tune()
+   }
+   this.idleAt=null
+  }
   const sampleStep=120/this.rate,port=two?.67:dual?.39:.459,openEnd=two?.205:.148;
   for(let n=0;n<l.length;n++){
    if(this.play){
@@ -575,6 +588,7 @@ function toggleListening(){
 }
 function auditionFrame(){
  if(testTime<0||!audio||!engineNode||muted||mode!=='garage')return;
+ if(idleAttack.active){idleAttack.sync();if(idleAttack.active)return}
  if(startPreview){playStartPreview();return}
  const demo=buildDemo(b);
  if(awaitDemo){

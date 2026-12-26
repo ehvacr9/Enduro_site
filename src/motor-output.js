@@ -58,14 +58,16 @@ function createMotorOutput(audio){
  let lowcut=audio.createBiquadFilter();lowcut.type='highpass';lowcut.frequency.value=29;
  let pipe=audio.createBiquadFilter();pipe.type='peaking';pipe.frequency.value=208;pipe.Q.value=.91;pipe.gain.value=1.15;
  let body=audio.createBiquadFilter();body.type='lowpass';body.frequency.value=7200;
- const engineIn=output.engineIn=audio.createGain();engineIn.connect(lowcut).connect(drive).connect(pipe).connect(body).connect(master);
+ // Keep the filters warm while the first idle pulses use the media path.
+ const engineLevel=output.engineLevel=audio.createGain();
+ lowcut.connect(drive).connect(pipe).connect(body).connect(engineLevel).connect(master);
  // A WebView may leave addModule pending. Start the deadline only once the
  // garage is visible and playback is allowed, never during downloads or a prompt.
  let fallbackTimer;
  output.demand=()=>{
   if(!fallbackTimer&&output.fallback&&audio.state==='running')fallbackTimer=setTimeout(output.fallback,180)
  };
- output.ready=connectMotor(audio,engineIn,output).finally(()=>{clearTimeout(fallbackTimer);output.fallback=null});
+ output.ready=connectMotor(audio,lowcut,output).finally(()=>{clearTimeout(fallbackTimer);output.fallback=null});
  return output
 }
 async function connectMotor(audio,engineIn,output){
@@ -73,7 +75,7 @@ async function connectMotor(audio,engineIn,output){
  if(audio.audioWorklet&&window.AudioWorkletNode){
   let uri;
   try{
-   const source='const mix=(a,b,t)=>a+(b-a)*t;\n'+engineNm.toString()+'\n'+PressureMotor.toString()+'\nclass MotorWork extends AudioWorkletProcessor{constructor(){super();this.synth=new PressureMotor(sampleRate);this.port.onmessage=e=>e.data.s?this.synth.setup(e.data):this.synth.update(e.data)}process(ins,outs){this.synth.render(outs[0][0],outs[0][1]);return true}}registerProcessor("gh-engine",MotorWork)';
+   const source='const mix=(a,b,t)=>a+(b-a)*t;\n'+engineNm.toString()+'\n'+PressureMotor.toString()+'\nclass MotorWork extends AudioWorkletProcessor{constructor(){super();this.synth=new PressureMotor(sampleRate);this.port.onmessage=e=>e.data.s?this.synth.setup(e.data):this.synth.update(e.data)}process(ins,outs){this.synth.render(outs[0][0],outs[0][1],currentTime);return true}}registerProcessor("gh-engine",MotorWork)';
    // 直接開啟 dist/index.html 時，Chrome 無法載入 file: 頁面的 Blob 模組。
    // 將同一份合成器嵌入網址，避免離線試玩時退回主執行緒合成。
    if(location.protocol==='file:')uri='data:text/javascript;charset=utf-8,'+encodeURIComponent(source);
@@ -86,6 +88,6 @@ async function connectMotor(audio,engineIn,output){
  }
  processor=new PressureMotor(audio.sampleRate);
  engineNode=audio.createScriptProcessor(1024,0,2);
- engineNode.onaudioprocess=e=>processor.render(e.outputBuffer.getChannelData(0),e.outputBuffer.getChannelData(1));
+ engineNode.onaudioprocess=e=>processor.render(e.outputBuffer.getChannelData(0),e.outputBuffer.getChannelData(1),e.playbackTime);
  engineNode.connect(engineIn);return {engineNode,processor}
 }

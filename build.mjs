@@ -54,6 +54,7 @@ const motor=runInNewContext('const Math=globalThis.Math;\n'+
   '\n'+read('src/audio.js').split('function startListening(')[0]+
   '\n;({engineNm,PressureMotor,initial:motorConfig(bikes[0])})');
 assert.equal(motor.initial.code,'CRF');
+const idle=idleClip(motor);
 const engineSource=['const mix=(a,b,t)=>a+(b-a)*t;',motor.engineNm,motor.PressureMotor,read('src/motor-output.js')].join('\n');
 const unlock=read('src/audio-unlock.js').replace('// @initialMotor',()=>engineSource);
 new Script(unlock,{filename:'src/audio-unlock.js'});
@@ -67,7 +68,8 @@ writePage('index.html',read('src/index.html').replaceAll('{{VERSION}}',version)
   .replace('{{ICON192}}',icon192)
   .replace('{{ICON512}}',readFileSync('src/icon-512.png').toString('base64'))
   .replace('{{CHANNEL}}',beta?' <b class="betaBadge">BETA</b>':'')
-  .replace('{{IDLE_CLIP}}',()=>idleClip(motor))
+  .replace('{{IDLE_CLIP}}',()=>idle.base64)
+  .replace('{{IDLE_LEAD}}',String(idle.lead))
   .replace('{{AUDIO_UNLOCK}}',()=>unlock));
 // Windows and Linux must produce identical files for the release comparison.
 writeFileSync('dist/three.min.js',read('vendor/three.min.js'));
