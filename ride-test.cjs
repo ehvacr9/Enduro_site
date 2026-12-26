@@ -403,11 +403,17 @@ function observe(){
   },hidden);
   const still=await state();
   assert.ok(still.stalled&&still.neutral&&!still.rpm);
-  await k.press('u');await k.press('r');await k.press('ArrowDown');
+  await k.press('r');await k.press('ArrowDown');
   await page.waitForTimeout(150);
   const pending=await state();
   assert.ok(pending.stalled&&!pending.auto&&!pending.assisted&&!pending.recovering&&!pending.elapsed);
-  await k.press('e');await page.waitForFunction(()=>readRide().rpm>0);
+  // 自駕可從熄火起步。另開新的一趟測試手動發動與計時資格。
+  await k.press('u');
+  await page.waitForFunction(()=>readRide().auto&&readRide().rpm>0);
+  assert.ok((await state()).assisted);
+  await page.click('#home');await page.click('#start');
+  await page.waitForSelector('#hud');await page.waitForSelector('#countdown',{state:'hidden'});
+  await startEngine();
   assert.deepEqual(await page.evaluate(()=>window.restSites()),['入口土坪','電塔底','竹林坡底','入口土坪','電塔底','竹林坡底']);
   assert.ok(await page.evaluate(()=>restMotion()));
   assert.ok(Math.abs(still.z+17.77)<.2&&still.traffic.length===42);

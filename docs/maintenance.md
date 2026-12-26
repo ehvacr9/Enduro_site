@@ -1,5 +1,9 @@
 # 開發與部署指南
 
+## 公開房間
+
+遊戲與房間服務分開建置。先在根目錄執行 `node build.mjs`，再執行 `npm ci --prefix room`、`node room/test.mjs`、`node room-test.cjs`。後者需要 Playwright 與 Chrome，會啟動暫時的本機伺服器，驗證兩個獨立瀏覽器環境。參見[單房服務與連線設定](../room/README.md)。
+
 ## 騎乘與地圖測試
 
 建置時會從預設車款取得引擎參數，將同一份合成器和 `src/motor-output.js` 加入載入畫面。手機點擊後先合成怠速，遊戲就緒時接手。使用 `node starter-test.cjs` 檢查 19 張發動縮圖及兩種啟動方式的播放與停止，確認頁面捲動位置不變。

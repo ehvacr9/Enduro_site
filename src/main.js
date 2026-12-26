@@ -135,6 +135,7 @@ function countStart(time){
   return
  }
  mode='ride';
+ if(publicRoom.active)publicRoom.ready();
  if(resumingLesson){
   $('hud').inert=$('scene').inert=false
  }else{
@@ -193,14 +194,16 @@ function begin(){
   try{
    await prepare();await paintLoading(89,'設定車轍與雨量');record={trace:plan.free||plan.lesson?null:new RideTrace(),assisted:false,splits:[],bestLift:0,bestTime:0,loops:0,coat:coats[selected]};
    treadMemory.clear();clearWeatherTrack();wipeLens();changeSky();renderer.shadowMap.enabled=true;renderer.shadowMap.type=T.PCFSoftShadowMap;elapsed=check=rescues=accum=hudTimer=0;started=false;clearSpray();
-   await paintLoading(94,'繪製起點');model=models[selected];rideParts(model,true);model.root.traverse(o=>{if(o.isMesh&&!o.material.transparent){o.castShadow=true;o.receiveShadow=true}});world.add(model.root);resetState(plan.lesson?plan.nodes[0].s:launchS,true);resetTrip();
+   await paintLoading(94,'繪製起點');model=models[selected];rideParts(model,true);model.root.traverse(o=>{if(o.isMesh&&!o.material.transparent){o.castShadow=true;o.receiveShadow=true}});world.add(model.root);resetState(plan.lesson?plan.nodes[0].s:launchS,true);
+   if(publicRoom.active)publicRoom.spawn();
+   resetTrip();
    $('hud').classList.toggle('training',!!plan.lesson);$('coach').hidden=!plan.lesson;
    if(plan.lesson){
     trailTraffic.clear();
     record.practice={view:false,upshift:false,third:false,downshift:false,stand:false,horn:false,engineBrake:false,leg:false,lift:''}
    }
    else{
-    trailTraffic.startRide();
+    trailTraffic.startRide(publicRoom.active);
     trafficDetails??=riderDetails(trailTraffic.pool)
    }
    // Warm the actual start view (including shadow shaders) before accepting input.
@@ -229,7 +232,7 @@ function begin(){
    }
    washBay.depart();beginCountdown();
    $('loader').hidden=true
-  }catch(e){if(model)rideParts(model,false);runConfig=null;soundSet();$('retryLoad').hidden=false;$('loader').hidden=false;$('status').textContent='載入失敗　'+e.message;console.error(e)}
+  }catch(e){publicRoom.leave();if(model)rideParts(model,false);runConfig=null;soundSet();$('retryLoad').hidden=false;$('loader').hidden=false;$('status').textContent='載入失敗　'+e.message;console.error(e)}
  }))
 }
 function garageMode(){
@@ -239,6 +242,7 @@ function garageMode(){
  $('menu').hidden=$('back').hidden=false;
  $('hud').classList.remove('training');$('coach').hidden=true;
  check=0;accum=0;lastChoice=-1;mouse=null;
+ publicRoom.leave();
  choose(selected);resize();displayGarage(0)
 }
 // 教學與計時路線共用完成鏡頭。過線即鎖住操作，結算視窗等視野復原再開啟。
@@ -300,6 +304,10 @@ window.addEventListener('keydown',e=>{
    if(k==='Escape')washBay.leave();
    if(k==='KeyB')document.querySelector('.sound').click()
   }
+  return
+ }
+ if(!$('modal').hidden&&$('roomPanel')){
+  if(k==='Escape'){e.preventDefault();if(!e.repeat)$('close').click()}
   return
  }
  if(!$('modal').hidden&&$('collection')){
@@ -461,7 +469,9 @@ function advanceRide(h,time){
   // 在命中終點的物理步切換，避免長幀用原速繼續跑完剩餘步數。
   if(!finishing&&p.finishShot){h=max(0,h-accum);accum=0;break}
  }
- trailTraffic.update();animateSpray(h);
+ if(publicRoom.active)publicRoom.frame(time);
+ else trailTraffic.update();
+ animateSpray(h);
  return h
 }
 // 共用同一幀的動態物件位置。地形、路牌和停車場等固定物件在載入時已定位。
@@ -508,6 +518,7 @@ function tick(time){
   plume.ride(dt,motor);showBoundary();soundTick(motor);applyCoat(model,record.coat);
   // 小地圖和文字不影響 3D 場景，同一回呼內先送出場景，最後更新介面。
   drawRideFrame(h,time,hudDue||dial!==model.instruments.tex?.version,dt);
+  if(publicRoom.active)publicRoom.labels();
   hud(h);
   if(plan.lesson)orientationGuide.briefing();
   if(p.finishShot?.age>=1)endFinishShot()

@@ -1,6 +1,17 @@
 // 在本機建置的實際車模量測接觸點。測試介面只注入這個 Chrome 工作階段。
 const fs=require('node:fs'),{chromium}=require('playwright'),assert=require('node:assert/strict');
 function measureStarts(){
+ const render=renderer.render.bind(renderer);
+ window.previewFrames=0;
+ window.riderHidden=()=>{
+  const m=models[selected];
+  return !m.rider.torso.visible&&!m.rider.limbs.visible&&!m.startPose
+ };
+ renderer.render=(scene,c)=>{
+  if(scene===garage&&c!==startCamera&&!window.riderHidden())throw Error('Starter leaked into garage');
+  if(scene===garage&&c===startCamera&&startPreview&&models[selected].kicker)window.previewFrames++;
+  return render(scene,c)
+ };
  window.auditStarts=()=>{
   let switches=0,kickers=0,cycles=0,worst=0;
   const near=(a,b)=>{worst=max(worst,abs(a-b));if(abs(a-b)>.00001)throw Error(a+' vs '+b)};
@@ -97,21 +108,29 @@ function measureStarts(){
    await page.locator('#startView').evaluate(c=>c.scrollIntoView({block:'center'}));
    const still=await sample();
    assert.ok(still.height>58&&still.range>30,'Visible idle thumbnail for '+i);
-   if(!seen.has(still.kind)){
+   if(!seen.has(still.kind)||still.kind.includes('腳發')){
     seen.add(still.kind);
-    await page.click('#coldStart');await page.waitForTimeout(310);
+    for(const button of ['coldStart','warmStart']){
+    await page.evaluate(id=>{
+     document.getElementById(id).click();
+     if(!window.riderHidden())throw Error('Starter visible outside thumbnail')
+    },button);
+    await page.waitForTimeout(310);
     const moving=await sample();
     assert.notEqual(moving.hash,still.hash);
     assert.equal(moving.height,still.height);assert.equal(moving.scroll,still.scroll);
-    await page.click('#coldStart');
-    await page.waitForSelector('#coldStart[aria-pressed=false]');
+    await page.click('#'+button);
+    await page.waitForSelector('#'+button+'[aria-pressed=false]');
     await ready();const stopped=await sample();
     assert.equal(stopped.height,still.height);assert.equal(stopped.scroll,still.scroll);
     assert.ok(stopped.range>30)
+    }
    }
    if(i<18)await page.click('#reportNext')
   }
   assert.equal(seen.size,2);
+  await page.click('#close');
+  assert.ok(await page.evaluate(()=>window.previewFrames>=6&&window.riderHidden()));
   console.log('PASS: 19 always-visible previews, electric and kick animations in place');
   assert.deepEqual(errors,[])
  }finally{await browser.close()}

@@ -325,7 +325,7 @@ async function enterFlight(withMouse=true){
   await prepare();
   if(a.from!=='ride')changeSky();
   const r=garageRoutes[a.index];surveyPaths(r);
-  a.beacons=a.from==='ride'?trailTraffic.riders:r.lesson?[]:trailTraffic.lineup(r);
+  a.beacons=a.from==='ride'?(publicRoom.active?publicRoom.actors:trailTraffic.riders):r.lesson?[]:trailTraffic.lineup(r);
   a.initial= a.from==='ride'?flightSpots(p,'rider'):
     a.from==='garage'&&r.lesson?flightSpots(r.nodes[0],'cp'):
     a.from==='plan'&&(!scout.full||r.lesson)?
@@ -594,6 +594,7 @@ function flightViewport(time){
 function flyFrame(h,time){
  if($('airAtlas').open)return;
  const a=flight,cam=airCam,v=cam.position;
+ if(publicRoom.active)publicRoom.frame(time,v);
  h=min(.05,h);
  const held=k=>keys[k]||a.held.has(k)?1:0;
  let x=held('KeyD')-held('KeyA'),z=held('KeyW')-held('KeyS');

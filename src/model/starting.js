@@ -122,7 +122,6 @@ function drawStarterDemo(m){
  const panel=$('startView');
  if(!panel||$('modal').hidden||(!startPreview&&panel.dataset.ready))return;
  // 先畫啟動前的姿勢。待機時保留這張畫布，不重繪第二次視角。
- if(!startPreview)poseStarterDemo(m,starterCycle(b,true),0);
  const c=startCamera??=new T.PerspectiveCamera(32,panel.width/panel.height,.01,16);
  const key=m.instruments.starter;
  const focus=key?key.cap.parent.localToWorld(V(.005,0,.034)):m.kicker.pivot.localToWorld(V());
@@ -138,6 +137,9 @@ function drawStarterDemo(m){
  renderer.setViewport(0,0,w/ratio,h/ratio);
  renderer.setScissor(0,0,w/ratio,h/ratio);renderer.setScissorTest(true);
  try{
+  // 縮圖與車庫共用車體。只在這次繪製內顯示手腳，避免音訊事件或關窗留下騎士。
+  poseStarterDemo(m,startPreview||starterCycle(b,true),startPreview?testTime:0);
+  m.rider.torso.visible=false;
   renderer.render(garage,c);
   const ctx=panel.getContext('2d');
   ctx.globalCompositeOperation='copy';
@@ -145,7 +147,6 @@ function drawStarterDemo(m){
   if(!startPreview)panel.dataset.ready='true'
  }finally{
   renderer.setScissorTest(false);renderer.setViewport(viewport);
-  if(!startPreview)clearStarterDemo(m);
-  else m.rider.torso.visible=m.rider.limbs.visible=false
+  clearStarterDemo(m)
  }
 }

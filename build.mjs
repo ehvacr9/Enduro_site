@@ -6,9 +6,15 @@ import assert from 'node:assert/strict';
 const read = path => readFileSync(path,'utf8').replace(/\r\n/g,'\n');
 const order = JSON.parse(read('src/order.json'));
 assert.equal(new Set(order).size, order.length, 'Duplicate entry in order.json');
+// Leave blank for a same-origin upgrade. A separate host must use secure WebSockets.
+const roomURL=process.env.ENDURO_ROOM_URL||'';
+if(roomURL){
+ const u=new URL(roomURL);
+ assert.ok(u.protocol==='wss:'&&!u.username&&!u.password&&!u.search&&!u.hash&&u.pathname==='/v1/room','Expected wss://host/v1/room');
+}
 const modules = order.map(name => {
   const file = 'src/' + name + '.js';
-  const source = read(file);
+  const source = name==='public-room'?read(file).replace('/* room-url */""',()=>JSON.stringify(roomURL)):read(file);
   new Script(source, {filename:file});
   return '// --- ' + file + ' ---\n' + source;
 });

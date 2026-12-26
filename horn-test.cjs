@@ -233,7 +233,8 @@ const {pathToFileURL}=require('node:url');
   }
   await rested();
   assert.equal(await button.getAttribute('aria-keyshortcuts'),'Q');
-  assert.equal((await button.textContent()).trim(),'Q');
+  // hasTouch 的畫面使用觸控標籤，鍵盤捷徑仍是 Q。
+  assert.equal((await button.textContent()).trim(),'喇叭');
   assert.match(await button.getAttribute('title'),/鳴笛 \(Q\)/);
   await key.down('c');await check(0,false);await key.up('c');
   await key.down('q');await key.down('q');await check(1,true);await pressed();

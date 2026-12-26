@@ -529,7 +529,6 @@ function playStartPreview(){
  const desc=age>=0?(age<rise?'接火':'怠速'):!voiceFor(b).ignition.crank?
   (testTime<startPreview.prepare?'抬腳就位':'踩發'):testTime<startPreview.prepare?'拇指就位':testTime<startPreview.prepare+.065?'按下啟動鈕':'馬達帶轉';
  benchMeter(models[selected],rpm);
- poseStarterDemo(models[selected],startPreview,testTime);
  lastChoice=-1;
  if($('soundReading'))$('soundReading').textContent=desc+(rpm?' · '+rpm.toLocaleString('en-US')+' rpm':'');
  if($('listenRPM')){

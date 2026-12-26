@@ -115,8 +115,9 @@ const trailTraffic=(()=>{
    lotTurn.updateArcLengths()
   }
  }
- function startRide(){
+ function startRide(humanOnly=false){
   clear();clock=farPhase=0;preparePool();
+  if(humanOnly)return;
   riders.push(...lineup(plan));
   move(0);update()
  }
@@ -597,7 +598,7 @@ const trailTraffic=(()=>{
   if(p.fall||p.backTime)return;
   for(const rig of pool){
    const r=rig.owner;
-   if(!r||abs(p.x-r.x)>2.9||abs(p.z-r.z)>2.9||abs(p.height-getHeight(r.x,r.z))>1.65)continue;
+   if(!r||r.remote||abs(p.x-r.x)>2.9||abs(p.z-r.z)>2.9||abs(p.height-getHeight(r.x,r.z))>1.65)continue;
    const q=r.point,fx=sin(p.heading),fz=-cos(p.heading);
    let overlap=0,nx=0,nz=0;
    for(let i=-1;i<=1;i++)for(let j=-1;j<=1;j++){

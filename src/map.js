@@ -369,7 +369,7 @@ function scaleLabel(scale){
 function updateMini(time,force=false){
  const m=miniState;
  if(!force&&time-m.last<1000/30-.5)return;
- if(!force&&m.version===trip.version&&m.heading===p.heading&&m.check===check&&m.up===headUp&&m.yaw===mapYaw()&&m.lead===mapLead()&&m.blend===mapMotion.hold?.k)return;
+ if(!force&&m.network===publicRoom.version&&m.version===trip.version&&m.heading===p.heading&&m.check===check&&m.up===headUp&&m.yaw===mapYaw()&&m.lead===mapLead()&&m.blend===mapMotion.hold?.k)return;
  const c=$('map'),w=c.width,h=c.height,old=m.frame;
  const f=miniFrame(w,h,min(w,h)*mix(1/317,1/104,spurDetail(p))),s=f.s;
  // 慢行時合併不到一個畫布像素的移動與微小轉向。縮放、過檢查點和切換方位仍立即重畫。
@@ -378,7 +378,7 @@ function updateMini(time,force=false){
     abs(delta(m.heading-p.heading))<.004&&abs(delta(old.yaw-f.yaw))*hypot(w,h)<2&&
     hypot(old.x-f.x,old.z-f.z)*s<1)return;
  m.frame=f;
- m.last=time;m.version=trip.version;m.heading=p.heading;m.check=check;m.up=headUp;m.yaw=mapYaw();m.lead=mapLead();m.blend=mapMotion.hold?.k;
+ m.last=time;m.network=publicRoom.version;m.version=trip.version;m.heading=p.heading;m.check=check;m.up=headUp;m.yaw=mapYaw();m.lead=mapLead();m.blend=mapMotion.hold?.k;
  // 小地圖與底圖共用 CPU 畫布，避免繪製途中與 WebGL 來回等候。
  const g=c.getContext('2d',{willReadFrequently:true});
  northDial('mini',f.yaw);
@@ -394,6 +394,7 @@ function updateMini(time,force=false){
  g.save();g.fillStyle='#0d2224cf';g.beginPath();g.roundRect(6,h-51*size,max(bar,72*size)+18,49*size,8);g.fill();
  g.drawImage(scaleLabel(scale),15,h-50*size,88*size,34*size);g.fillStyle='#f8fffc';
  g.fillRect(15,h-13*size,bar,4*size);
+ if(publicRoom.active)publicRoom.markers(g,f.xy,4.5*pixel);
  // 箭頭在車頭朝上時保持直立，淡色光束仍提示真實前輪方向。
  g.translate(...f.xy(p));const bearingOnMap=playerBearing(f);g.rotate(bearingOnMap);
  g.save();g.rotate(delta(p.heading+f.yaw-bearingOnMap));
@@ -524,6 +525,7 @@ function paintAtlas(){
    g.textAlign='center';g.textBaseline='middle';g.fillStyle=active?'#0b2525':'#f0f6e9';g.fillText(text,X,Y);return
   }
  }
+ if(publicRoom.active)publicRoom.markers(g,xy,6,badge);
  if(next)badge(...xy(next),'CP '+pad(check+1),1,true);
  for(let [s,name,dir] of items){
   let [x,y]=xy(at(s));if(inside(x,y,5)&&(a.zoom>1.36||w>760||!['右岸','谷底'].includes(name)))badge(x,y,name,dir)

@@ -45,11 +45,14 @@ function batchRider(root,paint,jersey,shell){
   return path
  });
  const body=mesh(root,riderShapes.get(key),shell);
+ const basePaint=C(paint),bikePaint=basePaint.clone();
  const palette=new Float32Array(16*joints.length),inverse=new T.Matrix4(),local=new T.Matrix4();
  shell.customProgramCacheKey=()=>'rider-'+joints.length;
  shell.onBeforeCompile=s=>{
   s.uniforms.riderPose={value:palette};
-  s.vertexShader='attribute float riderPart; uniform mat4 riderPose['+joints.length+'];\n'+s.vertexShader
+  s.uniforms.basePaint={value:basePaint};s.uniforms.bikePaint={value:bikePaint};
+  s.vertexShader='uniform vec3 basePaint,bikePaint; attribute float riderPart; uniform mat4 riderPose['+joints.length+'];\n'+s.vertexShader
+   .replace('#include <color_vertex>','#include <color_vertex>\n if(distance(color.rgb,basePaint)<.001)vColor.rgb=bikePaint;')
    .replace('#include <begin_vertex>','vec3 transformed = (riderPose[int(riderPart)] * vec4(position,1.)).xyz;')
  };
  // 平面著色以變換後的位置計算法線。每次姿勢變更，只在第一次進入鏡頭時更新矩陣。
@@ -63,7 +66,7 @@ function batchRider(root,paint,jersey,shell){
    else local.multiplyMatrices(inverse,path[0].matrixWorld).toArray(palette,16*i)
   }
  };
- return ()=>{dirty=true}
+ return r=>{dirty=true;bikePaint.setHex(r.remote?r.bike.paint[0]:paint)}
 }
 
 // 林道陪騎模型。車架、車輪、上身和各肢段分別合併。整場重用同一組物件。
@@ -306,7 +309,7 @@ function makeTrailRider(paint,jersey){
  // 停車喝水、等待出發或兩個物理步之間，車輪可能完全沒有移動。
  let lastX,lastZ,lastHeading,lastGroove,frontY,rearY;
  function pose(r,opacity){
-  updatePose();
+  updatePose(r);
   const q=r.point,v=r.speed,lean=r.lean,heading=q.heading+r.bearing;
   const [,gender,size,height]=r.person;
   torso.scale.set(size,height,size);braid.visible=gender==='女';
@@ -324,7 +327,8 @@ function makeTrailRider(paint,jersey){
   }
   const pitch=atan2(frontY-rearY,1.42),rise=r.stand;
   root.position.set(r.x,(frontY+rearY)*.5+(r.rest?.007:.023),r.z);
-  root.rotation.set(pitch,-heading,-lean,'YXZ');
+  if(r.lift)root.position.y+=sin(r.lift)*.71;
+  root.rotation.set(pitch+(r.lift||0),-heading,-lean,'YXZ');
   ground.position.y=.012;ground.rotation.set(-PI/2,0,lean,'ZXY');
   shell.opacity=opacity;ground.material.opacity=opacity*.62;tail.visible=opacity>.55;
   tail.material.color.setHex(r.brake?0xff3c17:0x921c15);
@@ -374,7 +378,7 @@ function makeTrailRider(paint,jersey){
 // 同一幀的車友共用一批尾燈和一批接地影。車身、四肢、接觸點和煞車顏色仍取自各自的姿勢。
 // 只在騎乘的繪製區間啟用，與後視鏡、水面共用，交還飛行和暫停畫面前恢復原件。
 function riderDetails(pool){
- const capacity=pool.length,plane=new T.PlaneGeometry(1,1);
+ const capacity=max(24,pool.length),plane=new T.PlaneGeometry(1,1);
  const alpha=new T.InstancedBufferAttribute(new Float32Array(capacity*4),1).setUsage(T.DynamicDrawUsage);
  plane.setAttribute('strength',alpha);
  const shade=new T.MeshBasicMaterial({map:shadeTexture,transparent:true,depthWrite:false});

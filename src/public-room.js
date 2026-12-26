@@ -1,0 +1,250 @@
+// 公開自由探索。伺服器只收到暱稱、車款索引與場內動作，不使用排行榜憑證。
+const publicRoom=(()=>{
+ const endpoint=/* room-url */"";
+ const actors=[],others=new Map(),point=new T.Vector3();
+ let socket,watching=false,saved=null,joined=false,playing=false,pending=false;
+ let id,seat,roster,alias='',retry,timeout,sendTimer,failures=0,version=0,lastFrame=0;
+ const quantize=n=>round(n*1000)/1000;
+ function transmit(){
+  if(!playing||!joined||socket?.readyState!==1)return;
+  if(performance.now()-lastFrame>9000){lost();return}
+  if(socket.bufferedAmount>2048)return;
+  const moving=mode==='ride';
+  const pose=[p.x,p.z,delta(p.heading),moving?p.v:0,clamp(p.lean,-1.5,1.5),p.steer,p.stand,p.leg,p.weight,
+   p.braking,moving&&!p.stalled?p.rpm:0,moving?p.throttle:0,clamp(p.lift,0,1.55)];
+  if(pose.every(Number.isFinite))socket.send(JSON.stringify(pose.map(quantize)))
+ }
+ function updatePanel(message){
+  const panel=$('roomPanel');
+  if(!panel||$('modal').hidden)return;
+  const count=roster?.players.length;
+  $('roomTotal').textContent=roster?count+' / '+roster.limit:'—';
+  $('roomStatus').textContent=message||(roster?.full&&!saved?'房間已滿，等候空位中':roster?'目前上線':'連線中…');
+  panel.classList.toggle('connected',!!roster);
+  if(!saved){
+   $('accept').disabled=pending||!!roster?.full||(!roster&&!message);
+   $('accept').textContent=pending?'加入中…':roster?'加入公開房間':message?'重新連線':'連線中…'
+  }
+  const list=$('roomList');
+  list.replaceChildren();
+  if(!roster)return;
+  if(!count)list.textContent='還沒有車友，搶先出發吧！';
+  for(const [key,name,bike] of roster.players){
+   const row=document.createElement('div'),who=document.createElement('strong'),machine=document.createElement('span');
+   who.textContent=name+(key===id?'（你）':'');machine.textContent=bikes[bike].name;
+   row.append(who,machine);list.append(row)
+  }
+ }
+ function status(message){
+  hudText('roomCount',message||(roster&&joined?'線上 '+roster.players.length+' 人':'重連中'));
+  updatePanel(message)
+ }
+ function forget(){
+  if(mode==='fly')flight.dirty=true;
+  actors.length=0;others.clear();$('roomTags').replaceChildren();version++;
+  if(playing)trailTraffic.clear()
+ }
+ function disconnect(){
+  clearTimeout(retry);clearTimeout(timeout);
+  const old=socket;socket=null;
+  if(old)old.close();
+  joined=pending=false;roster=null;id=null;
+  forget()
+ }
+ function lost(){
+  disconnect();
+  if(saved){
+   status('重連中');
+   retry=setTimeout(connect,min(15000,1000*2**failures++))
+  }else if(watching)status('無法連線，請確認房間服務已啟動')
+ }
+ function requestSeat(){
+  pending=true;
+  updatePanel();
+  socket.send(JSON.stringify({type:'join',name:alias,bike:selected}));
+  timeout=setTimeout(lost,8000)
+ }
+ function connect(){
+  clearTimeout(retry);
+  if(!saved&&!watching)return;
+  if(!endpoint&&!/^https?:$/.test(location.protocol)){
+   status('請從遊戲網站開啟線上模式');return
+  }
+  const url=endpoint||(location.protocol==='https:'?'wss://':'ws://')+location.host+'/v1/room';
+  status();
+  let ws;
+  try{ws=socket=new WebSocket(url)}catch{lost();return}
+  timeout=setTimeout(lost,8000);
+  ws.onclose=()=>{if(socket===ws)lost()};
+  ws.onmessage=e=>{
+   if(socket!==ws)return;
+   const msg=JSON.parse(e.data);
+   if(msg.type==='room'){
+    const first=!roster;roster=msg;
+    if(first)clearTimeout(timeout);
+    if(saved&&first)requestSeat();
+    for(const [key,r] of others){
+     if(!msg.players.some(row=>row[0]===key)){
+      r.tag.remove();others.delete(key);version++;
+      if(mode==='fly')flight.dirty=true
+     }
+    }
+    status()
+   }else if(msg.type==='accepted'){
+    clearTimeout(timeout);joined=true;pending=false;id=msg.id;failures=0;
+    if(saved){lastFrame=performance.now();transmit();status();return}
+    seat=msg.seat;
+    watching=false;
+    saved={route:garageRouteIndex(),selectedTrail,wx,beamOn};
+    $('accept').disabled=false;$('modal').hidden=true;
+    switchRoute(trails.findIndex(t=>t.free));
+    wx=climateFor(0,0);beamOn=false;weatherUI();
+    $('hud').classList.add('inRoom');$('roomCount').hidden=false;
+    begin()
+   }else if(msg.type==='full'){
+    clearTimeout(timeout);pending=false;
+    if(saved)lost();
+    else{roster.full=true;status()}
+   }else if(msg.type==='frame'&&playing&&joined)receive(msg.poses);
+   else if(msg.type==='horn'&&playing&&joined&&mode==='ride')greet(others.get(msg.id))
+  }
+ }
+ function honk(){
+  if(playing&&joined&&socket?.readyState===1)socket.send('{"type":"horn"}')
+ }
+ function greet(r){
+  if(!r||document.hidden)return;
+  r.tag.textContent=r.name+'　叭！';
+  clearTimeout(r.hornTimer);
+  r.hornTimer=setTimeout(()=>{r.tag.textContent=r.name},1100);
+  if(!audio||!master||muted||liveHornTones>=3)return;
+  const distance=hypot(r.x-p.x,r.z-p.z);
+  const stop=discHorn(audio,master,hornProfile(r.bike.code),.15/(1+(distance/10)**2));
+  setTimeout(stop,175)
+ }
+ function join(){
+  if(!roster){connect();return}
+  if(pending||roster.full)return;
+  const name=$('roomName'),value=name.value.trim();
+  if(!/^[\p{L}\p{N} ._-]{1,14}$/u.test(value)||!/[\p{L}\p{N}]/u.test(value)){
+   $('nameError').hidden=false;name.focus();return
+  }
+  $('nameError').hidden=true;alias=value;requestSeat()
+ }
+ function closeLobby(){
+  watching=false;disconnect();$('accept').disabled=false;hideBox();$('onlineRide').focus()
+ }
+ function show(){
+  if(saved&&mode!=='ride'||!saved&&mode!=='garage')return;
+  if(saved)pauseRide();
+  const info='<section id="roomPanel"><div class="roomSky"><div><small>光華坑　/　晴天</small><h3>自由探索</h3></div>'+
+   '<div class="roomLive"><b id="roomTotal">—</b><span id="roomStatus" role="status"></span></div></div>';
+  const name=saved?'':'<label for="roomName">公開暱稱</label><input id="roomName" maxlength="14" autocomplete="off" spellcheck="false">'+
+   '<div id="nameError" hidden>請輸入 1 到 14 字，限文字、數字、空格、點、底線與短橫線。</div>';
+  showBox('公開房間',info+name+'<div id="roomList"></div><p>'+(saved?'你的車已暫停，其他車友仍可騎乘。':
+   '從停車場入口集合。所有人都能看到你的暱稱、車款與遊戲內位置。')+
+   ' 青色標記代表真人車友，彼此可穿越，這趟不計排名。</p>'+
+   (saved?'<button id="leaveRoom">離開房間，返回車庫</button>':'')+'</section>',saved?'繼續騎乘':'加入公開房間',saved?hideBox:join);
+  if(saved){$('leaveRoom').onclick=garageMode;status();return}
+  $('roomName').value=alias||standings.user()?.name||'車友'+(1000+floor(Math.random()*9000));
+  $('roomName').onkeydown=e=>{if(!e.isComposing&&e.key==='Enter'){e.preventDefault();$('accept').click()}};
+  $('close').onclick=closeLobby;watching=true;connect()
+ }
+ function spawn(){
+  // 入口兩列共六席，其餘沿柏油路往路口集合。重連保持原座標。
+  const [s,side]=seat<6?[launchS-[6,0,3,6,0,3][seat],seat%2?-1:1]:
+   [tracks[32].from+4+floor((seat-6)/2)*2.9,seat%2?-1:1];
+  // 路口節點本身的下一段往圍牆轉彎。第一組統一朝入口，不取轉彎後的切線。
+  const q=seat<6?launchPoint():at(s);
+  const ahead=seat<6?launchS-s:0;
+  p.s=s;p.x=q.x+side*q.fz+ahead*q.fx;p.z=q.z-side*q.fx+ahead*q.fz;
+  p.heading=seat<6?q.heading:delta(q.heading+PI);
+  contactRide(0,true)
+ }
+ function ready(){
+  playing=true;lastFrame=performance.now();transmit();sendTimer=setInterval(transmit,67)
+ }
+ function leave(){
+  if(!saved)return;
+  clearInterval(sendTimer);disconnect();playing=false;failures=0;
+  $('hud').classList.remove('inRoom');$('roomCount').hidden=true;
+  wx=saved.wx;beamOn=saved.beamOn;selectedTrail=saved.selectedTrail;
+  switchRoute(saved.route);weatherUI();saved=null
+ }
+ function create(key){
+  const [,name,bike]=roster.players.find(row=>row[0]===key);
+  const tag=document.createElement('span');
+  tag.textContent=name;tag.hidden=true;$('roomTags').append(tag);
+  const r={remote:true,tag,history:[],name,bike:bikes[bike],person:[name,'',1,1],point:{},wheel:0,
+   pedal:0,slope:0,bearing:0,nod:0,bump:0,rough:0,load:0};
+  others.set(key,r);return r
+ }
+ function receive(poses){
+  const time=lastFrame=performance.now();
+  for(const pose of poses){
+   const key=pose[0];
+   if(key===id)continue;
+   const r=others.get(key)||create(key),q=r.history,prev=q.at(-1);
+   // 救援與分頁恢復後不沿錯誤直線穿越整張地圖。
+   if(!prev||prev.pose[1]!==pose[1]||prev.pose[2]!==pose[2])version++;
+   if(prev&&(time-prev.time>550||hypot(pose[1]-prev.pose[1],pose[2]-prev.pose[2])>14))q.length=0;
+   q.push({time,pose});if(q.length>6)q.shift();
+   sample(r,time-110)
+  }
+ }
+ function sample(r,t){
+  const q=r.history;
+  while(q.length>1&&q[1].time<=t)q.shift();
+  const a=q[0],b=q[1]||a;
+  const k=clamp((t-a.time)/max(1,b.time-a.time));
+  const read=i=>mix(a.pose[i],b.pose[i],k);
+  const x=read(1),z=read(2),heading=a.pose[3]+delta(b.pose[3]-a.pose[3])*k;
+  if(r.x!==undefined)r.wheel+=min(4,hypot(x-r.x,z-r.z))/.34;
+  r.x=x;r.z=z;r.point.heading=heading;r.point.fx=sin(heading);r.point.fz=-cos(heading);
+  r.speed=read(4);r.lean=read(5);r.yaw=read(6);r.stand=read(7);r.foot=read(8);r.weight=read(9);
+  r.brake=read(10)>.1;r.rpm=read(11);r.load=r.throttle=read(12);r.lift=read(13)
+ }
+ function frame(time,eye=p){
+  actors.length=0;
+  for(const r of others.values()){
+   sample(r,time-110);actors.push(r)
+  }
+  trailTraffic.update(eye,actors);
+  if(eye!==p&&actors.length){
+   flight.dirty=true;
+   for(const r of actors)r.rig.root.updateMatrixWorld()
+  }
+ }
+ function labels(){
+  let shown=0;
+  for(const r of actors){
+   const tag=r.tag,rig=r.rig;
+   if(!rig||r.range>48**2||shown>=6){tag.hidden=true;continue}
+   rig.head.localToWorld(point.set(0,.36,0));point.project(camera);
+   tag.hidden=abs(point.x)>.92||abs(point.y)>.88||abs(point.z)>1;
+   if(tag.hidden)continue;
+   shown++;
+   tag.style.transform='translate3d('+round((1+point.x)*innerWidth/2)+'px,'+round((1-point.y)*innerHeight/2)+'px,0) translate(-50%,-100%)'
+  }
+ }
+ function markers(g,xy,radius,badge){
+  g.save();
+  const [cx,cy]=xy(p);
+  for(const r of others.values()){
+   let [x,y]=xy(r);
+   if(!badge){
+    // 同行時讓車友的點貼著自己的箭頭邊緣，保留來向；大地圖使用原始位置。
+    const dx=x-cx,dy=y-cy,d=hypot(dx,dy),gap=radius*3.8;
+    if(d<gap){x=cx+(d?dx/d:0)*gap;y=cy+(d?dy/d:-1)*gap}
+   }
+   g.fillStyle='#51e5fa';g.strokeStyle='#082735';g.lineWidth=radius*.35;
+   g.beginPath();g.arc(x,y,radius,0,TAU);g.fill();g.stroke();
+   if(badge)badge(x,y,r.name,-1)
+  }
+  g.restore()
+ }
+ $('onlineRide').onclick=$('roomCount').onclick=show;
+ window.addEventListener('pagehide',()=>{if(saved||watching)disconnect()});
+ window.addEventListener('pageshow',()=>{if((saved||watching)&&!socket)connect()});
+ return {get active(){return !!saved},get version(){return version},actors,spawn,ready,leave,frame,labels,markers,honk}
+})();
