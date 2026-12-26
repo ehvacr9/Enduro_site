@@ -102,7 +102,7 @@ const fs=require('node:fs'),{chromium}=require('playwright'),assert=require('nod
      record.briefed=-1;
      orientationGuide.briefing();
      if($('introGuide').open){
-      shown.push(check+1);$('introGuide').close();hideBox()
+      shown.push(check+1);$('introGuide').close();resumeFromPause(false)
      }
     }
     check=record.briefed=0;navHUD();
@@ -207,6 +207,20 @@ const fs=require('node:fs'),{chromium}=require('playwright'),assert=require('nod
       checks.push([edge.dist-width(edge.s),boundaryPanels[0].visible])
      }
     }
+    // 76 巷出彎左右兩側的緩衝區要能騎進去，外緣仍須確實攔車。
+    for(const sign of [-1,1]){
+     const s=u[17]+18,q=at(s);
+     resetState(s);
+     [p.x,p.z]=offset(q,sign*(width(s)+1.65));
+     const x=p.x,z=p.z;
+     confineRide(step);showBoundary();
+     if(hypot(p.x-x,p.z-z)>.01||boundaryPanels[0].visible)throw Error('出彎提前碰撞 '+sign);
+     [p.x,p.z]=offset(q,sign*(width(s)+3));
+     p.vx=-sign*6*q.fz;p.vz=sign*6*q.fx;p.v=6;
+     confineRide(step);showBoundary();
+     const edge=nearest(p.x,p.z),gap=edge.dist-width(edge.s);
+     if(!boundaryPanels[0].visible||gap<1.8||gap>2.2)throw Error('出彎邊界 '+[sign,gap])
+    }
     // 兩側人行道、六街路口延伸線和 76 巷以南皆可到達，越界才觸發。
     for(const [d,t,edgeD,edgeT] of [[-10,100], [10,100],[-7,-27],[6,264],[-50,0],
      [-12,100,-10.72,100],[12,100,10.72,100],[0,-32,0,-30],[0,270,0,268],[-57,0,-56,0]]){
@@ -308,7 +322,7 @@ const fs=require('node:fs'),{chromium}=require('playwright'),assert=require('nod
     if(!skills.leg)throw Error('tap lost at checkpoint');
     orientationGuide.briefing();
     if(!$('introGuide').open)throw Error('briefing not resumed after leg practice');
-    $('introGuide').close();hideBox();
+    $('introGuide').close();resumeFromPause(false);
     skills.leg=false;enter(8,1148,4);
     keys.KeyD=true;keys.ArrowRight=true;ride(33);
     if(skills.leg)throw Error('still extended');
@@ -408,6 +422,16 @@ const fs=require('node:fs'),{chromium}=require('playwright'),assert=require('nod
     assert.match(await page.innerText('#lessonText'),/再按 V 回到第一人稱/)
    }else assert.match(await page.innerText('#lessonTitle'),/✓ 視角/)
   }
+  await page.click('#pause');
+  const held=await page.evaluate(()=>practiceState().slice(1));
+  const resumeAt=Date.now();
+  await page.click('#accept');
+  await page.waitForSelector('#countdown.lessonResume:not(.go)',{timeout:3500});
+  await page.waitForTimeout(1450);
+  assert.deepEqual(await page.evaluate(()=>practiceState()),['countdown',...held]);
+  await page.waitForFunction(()=>practiceState()[0]==='ride',null,{timeout:6000});
+  assert.ok(Date.now()-resumeAt>=2950);
+  await page.waitForSelector('#countdown',{state:'hidden'});
   await k.press('k');await page.click('#introReplay',{timeout:8000});
   assert.equal(await page.innerText('#introNumber'),'01 / 12');
   await k.press('Escape');

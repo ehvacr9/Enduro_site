@@ -89,7 +89,7 @@ function showProfile(){
   if(pending)return;
   const name=standings.nickname(input.value),recover=action==='restore';
   if(recover&&!/^[a-f\d]{32}$/i.test(restore.value.trim())){msg.textContent='請貼上完整的 32 位同步碼。';restore.focus();return}
-  if(!recover&&!name){msg.textContent='請確認暱稱長度和字元，至少需要一個文字或數字。';input.focus();return}
+  if(!recover&&!name){msg.textContent='請確認暱稱長度和字元，至少需要一個文字或數字。';editNickname(input);return}
   if(action==='save'&&!standings.user()){
    const saved=standings.local(name);profile();
    msg.textContent=saved?'已儲存本機暱稱。':'無法寫入瀏覽器，暱稱僅保留至本次關閉。';return

@@ -68,6 +68,8 @@ phoneTest(install,async(page,send)=>{
   assert.ok(r.y>=0&&r.y+r.height<=390&&r.height>=40,id+' '+JSON.stringify(r))
  }
  await page.tap('#accept');
+ await page.waitForSelector('#countdown.lessonResume:not(.go)',{timeout:3500});
+ await page.waitForFunction(()=>probe().mode==='ride',null,{timeout:6500});
  await page.evaluate(()=>{startTest();window.emitTilt=setInterval(()=>sampleTilt(27,35),50)});
  await page.waitForFunction(()=>probe().steer>.35,null,{timeout:3500});
  assert.equal(await page.locator('.drive.turn:visible').count(),0);

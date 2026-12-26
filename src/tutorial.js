@@ -388,7 +388,10 @@ function dinghuMargin(x,z){
 function lessonFence(ex){
  const q=nearest(p.x,p.z);
  const mouth=p.z>-6&&abs(p.x-3)<12;
- let d=mouth?p.z+6:q.dist-width(q.s)-lessonShoulder;
+ // 頂湖路右轉 76 巷，給出彎多一點走線空間，往巷內平順收回原路肩。
+ const turn=tracks[33].pins[17];
+ const apron=roadID(q.s)===33?1.6*smooth(turn-15,turn-3,q.s)*(1-smooth(turn+14,turn+38,q.s)):0;
+ let d=mouth?p.z+6:q.dist-width(q.s)-lessonShoulder-apron;
  if(d<=0)return;
  const a=at(q.s);
  let nx=mouth?0:(p.x-a.x)/q.dist,nz=mouth?1:(p.z-a.z)/q.dist;

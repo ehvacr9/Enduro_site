@@ -577,6 +577,10 @@ measure.cjs 使用 1280 × 720 的無頭 Chrome，記錄車庫與起跑準備時
 
 建置後執行 `node water-test.cjs`。測試在晴天起跑，靠近第一個水坑，檢查倒影、風鏡折射、背對水面、滿載粒子、前後輪進出水的先後及第三人稱手動和自駕水花。測試用像素讀回等待繪圖完成，遊戲本身不讀回。判定依據是首次倒影及水花都沒有新增著色器程式或貼圖，滿載粒子只多一次繪製。毫秒數供同機比較。
 
+## 手機暱稱鍵盤
+
+`src/name-pad.js` 只在遊戲自行旋轉畫面時處理暱稱，不接管個人同步碼。注音候選來自 [小麥注音 BPMFBase.txt](https://github.com/openvanilla/McBopomofo/blob/master/Source/Data/BPMFBase.txt) 的 Big5 漢字，依帶聲調讀音分組，常用暱稱字優先。字表與 MIT 授權全文隨 `src/data/name-readings.js` 打包，輸入時不必查詢外部服務。執行 `node entry-test.cjs` 檢查首次進站、橫式鍵盤、暱稱編輯及同步碼取回。
+
 ## 發動與教學驗證
 
 0.2.1 的 `model/starting.js` 以 `starterCycle` 統一發動預備、帶轉、釋放和收回。起動音效的取樣時間從觸點或靴底接觸算起。`prepareMs` 在音訊處理器與預錄機構聲各排程一次，請勿再加到曲軸帶轉時間。修改車把或腳踏後，先建置，再執行 `node starter-test.cjs`。測試在 Chrome 檢查 19 款車冷熱兩組的指尖、靴底、回位與 44.1／48 kHz 的起音。

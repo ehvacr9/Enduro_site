@@ -107,8 +107,7 @@ const orientationGuide=(()=>{
   if(dialog.contains(document.activeElement))document.activeElement.blur();
   if(lesson){
    // 第一張「開始練習」剛經過起跑倒數。其餘關卡與行進中重看提示都留時間回到鍵盤。
-   if(index>0||started)beginCountdown(true);
-   else hideBox()
+   resumeFromPause(index>0||started)
   }
  }
  function forward(){

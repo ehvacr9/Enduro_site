@@ -726,7 +726,9 @@ function syncGarageIdle(cue){
  // 以實際停車及準備駛離為準。靜音或切換分頁後只同步穩定狀態，避免補播過場。
  if(washBay.active)garageCues.prepare();
  const off=washBay.parked,source=off?washBay:null;
- if(lastMotor===b.code&&lastRide===source)return;
+ // 在瀏覽器真正開放輸出後才登記首次怠速，避免暫停的節點被當成已經在播放。
+ if(!off&&!washBay.active&&b.code==='CRF'&&audio.state!=='running')return;
+ if(lastMotor===b.code&&lastRide===source){idleAttack.verify();return}
  silenceWeather();
  const idle={s:motorConfig(b),rpm:b.idle,throttle:0,load:0,coast:0};
  const same=lastMotor===b.code;
@@ -739,7 +741,8 @@ function syncGarageIdle(cue){
   const layered=garageStart&&garageCues.drive(false,prepare);
   sendEngine({...idle,reset:!garageStart,garageStart,layered,prepare})
  }
- lastMotor=b.code;lastRide=source
+ lastMotor=b.code;lastRide=source;
+ idleAttack.verify()
 }
 let soundOutput;
 const shortSounds=new Set();
@@ -835,7 +838,10 @@ function startAudio(){
    };
    audio.addEventListener('statechange',()=>{
     if(garageReady&&!shouldSuspendAudio()){
-     if(audio.state==='running'&&!engineNode)output.demand();
+     if(audio.state==='running'){
+      if(!engineNode)output.demand();
+      else syncGarageIdle()
+     }
      if(audio.state==='interrupted')resumeSound()
     }
     showSoundState()

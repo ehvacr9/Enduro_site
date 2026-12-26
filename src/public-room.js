@@ -128,7 +128,7 @@ const publicRoom=(()=>{
   if(pending||roster.full)return;
   const name=$('roomName'),value=standings.nickname(name.value);
   if(!value){
-   $('nameError').hidden=false;name.focus();return
+   $('nameError').hidden=false;editNickname(name);return
   }
   $('nameError').hidden=true;alias=value;lastProfile=standings.displayName();requestSeat()
  }

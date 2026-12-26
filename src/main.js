@@ -302,7 +302,7 @@ $('ranks').onclick=$('rideRanks').onclick=standings.show;$('pilot').onclick=togg
 $('keys').onclick=$('rideKeys').onclick=showKeys;$('pause').onclick=controls;$('start').onclick=begin;$('info').onclick=info;$('home').onclick=garageMode;
 window.addEventListener('keydown',e=>{
  let k=e.code;
- if($('menu').inert||crystalViewer.active||$('introGuide').open||$('steeringChoice').open)return;
+ if($('menu').inert||$('namePad')?.open||crystalViewer.active||$('introGuide').open||$('steeringChoice').open)return;
  if(e.isComposing||e.keyCode===229)return;
  if(mode==='ride'&&p.finishShot){
   if(e.metaKey||e.altKey||e.ctrlKey)return;

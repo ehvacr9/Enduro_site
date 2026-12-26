@@ -31,7 +31,7 @@ function welcomeRider(){
   $('entryOnline').hidden=restore;error.hidden=true;
   toggle.textContent=restore?'使用暱稱':'已有同步碼';
   note.textContent=restore?'請使用本站的同步碼。首次綁定會合併本機收藏。':hint;
-  (restore?code:input).focus()
+  if(restore)code.focus();else editNickname(input)
  };
  dialog.oncancel=e=>e.preventDefault();
  // 只在等候輸入的空檔準備聲浪和方向燈取樣，不重建已載入的車模。
@@ -49,7 +49,7 @@ function welcomeRider(){
   form.onsubmit=async e=>{
    e.preventDefault();if(pending)return;
    const name=standings.nickname(input.value);
-   if(!restore&&!name){fail('請輸入 1 到 14 字，至少含一個文字或數字，可用空格、點、底線和短橫線。');input.focus();return}
+   if(!restore&&!name){fail('請輸入 1 到 14 字，至少含一個文字或數字，可用空格、點、底線和短橫線。');editNickname(input);return}
    if(restore&&!/^[a-f0-9]{32}$/i.test(code.value.trim())){fail('請貼上完整的 32 位同步碼。');code.focus();return}
    if(restore||register.checked){
     pending=true;error.hidden=true;go.textContent='連線中…';

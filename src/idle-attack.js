@@ -107,5 +107,38 @@ const idleAttack=(()=>{
  window.addEventListener('blur',stop);
  document.addEventListener('freeze',stop);
  document.addEventListener('visibilitychange',()=>{if(document.hidden)stop()});
- return {begin,sync,stop,get active(){return active}}
+ // 新訪客可能在暱稱畫面就解鎖音訊，因而完全不經過開場音檔。
+ // 僅在第一次車庫怠速短暫量測混音輸出，正常出聲立即拆除，不參與逐幀更新。
+ let checked=false,watching=false,retries=0;
+ function verify(){
+  if(checked||watching||!eligible()||audio.state!=='running'||!engineNode)return;
+  watching=true;
+  const tap=audio.createAnalyser();
+  tap.fftSize=2048;
+  const buffer=new Float32Array(tap.fftSize);
+  soundOutput.gate.connect(tap);
+  let since=audio.currentTime,attempts=0;
+  function finish(){
+   soundOutput.gate.disconnect(tap);
+   watching=false
+  }
+  function sample(){
+   if(!eligible()||audio.state!=='running'||lastMotor!==b.code||lastRide!==null||++attempts>60)return finish();
+   // 音檔交接期間引擎音量會刻意歸零。等它結束，按音訊時鐘判斷持續無聲。
+   if(active)since=audio.currentTime;
+   else{
+    tap.getFloatTimeDomainData(buffer);
+    if(buffer.some(v=>Math.abs(v)>.001)){checked=true;return finish()}
+    if(audio.currentTime-since>=.28){
+     finish();
+     if(retries++<2){lastMotor='';syncGarageIdle()}
+     else checked=true;
+     return
+    }
+   }
+   setTimeout(sample,100)
+  }
+  setTimeout(sample,100)
+ }
+ return {begin,sync,stop,verify,get active(){return active}}
 })();

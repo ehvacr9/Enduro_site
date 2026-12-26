@@ -1,4 +1,4 @@
-# 光華坑林道 · Guanghua Enduro 0.8.1
+# 光華坑林道 · Guanghua Enduro 0.8.2
 
 [19 款車的喇叭考證與原廠零件圖](docs/horns.md) · [比較 23 種合成喇叭聲](https://guanghua-enduro.fairaura1.chatgpt.site/horns.html)
 

@@ -38,13 +38,18 @@ function showBox(title,body,action,go){
  $('modal').hidden=false;document.querySelector('#modal .dialog').scrollTop=0;$('heading').textContent=title;$('details').innerHTML=body;$('accept').textContent=action;
  $('accept').onclick=go;$('close').onclick=hideBox
 }
+function resumeFromPause(countIn){
+ if(mode!=='pause')return;
+ if(countIn){beginCountdown(true);return}
+ mode='ride';soundSet();last=performance.now()
+}
 function hideBox(){
  const report=reportOpen();
  stopHornDemo();
  if(testTime>=0&&$('soundPanel'))stopListening();
  $('modal').hidden=true;
  if(report)updateAudioMix(true);
- if(mode==='pause'){mode='ride';soundSet();last=performance.now()}
+ if(mode==='pause')resumeFromPause(plan.lesson&&check<plan.targets.length)
  if(mode==='done')garageMode()
 }
 function pauseRide(){
