@@ -1,5 +1,6 @@
 // 公開榜只讀取線上成績。同步碼只放在本機與 HTTPS 請求正文，不寫入網址。
 const standings=(()=>{
+ const beta=/* beta */false;
  const service='https://guanghua-enduro-ranks.fairaura1.chatgpt.site/v1/';
  const online=typeof location!=='undefined'&&location.origin==='https://guanghua-enduro.fairaura1.chatgpt.site';
  const identityKey='ghk/rider-v1';
@@ -21,7 +22,7 @@ const standings=(()=>{
  }
  const errors={nickname:'限 1 到 14 字，至少一個文字或數字。可用空格、點、底線和短橫線。',taken:'暱稱已被使用。若是你的紀錄，請用同步碼取回。',code:'無法辨識同步碼，請檢查後重試。',busy:'請求過於頻繁，請稍後再試。',ticket:'本輪憑證已失效。',ride:'成績未通過時間與檢查點驗證。'};
  async function api(action,data){
-  if(!online)throw Error('請到正式網站使用線上排名。');
+  if(!online)throw Error(beta?'請到 Beta 網站使用測試排名。':'請到正式網站使用線上排名。');
   try{
    const response=await fetch(service+action,{credentials:'omit',cache:'no-store',redirect:'error',
     signal:AbortSignal.timeout(10500),...(data?{method:'POST',body:JSON.stringify(data)}:{})});
@@ -123,7 +124,7 @@ const standings=(()=>{
    $('rankSave').textContent=rider?'更新暱稱':'設定暱稱';
    $('myCode').hidden=!rider;
    codeBox.type='password';codeBox.value='';$('revealCode').textContent='顯示';
-   msg.textContent=temporary?'瀏覽器無法保存身分，請立即複製同步碼。':rider?'目前使用「'+rider.name+'」':'公開暱稱、車款、完騎日期與成績。收藏與最佳軌跡僅供自己同步。'
+   msg.textContent=temporary?'瀏覽器無法保存身分，請立即複製同步碼。':rider?'目前使用「'+rider.name+'」':beta?'Beta 排名與收藏獨立保存，請勿輸入正式站同步碼。':'公開暱稱、車款、完騎日期與成績。收藏與最佳軌跡僅供自己同步。'
   }
   function row(r,anchor){
    const line=document.createElement('div');line.className='rankRow'+(r.focus?' mine':'');

@@ -1,0 +1,84 @@
+// Maps the existing room events to same-origin Worker requests. Only the latest pose is queued.
+class SiteChannel {
+ constructor(){
+  this.readyState=0;this.roster='';this.lastHorn=new Map();this.errors=0;
+  this.schedule(0)
+ }
+ schedule(wait){
+  clearTimeout(this.timer);
+  if(this.readyState<2)this.timer=setTimeout(()=>this.next(),wait)
+ }
+ emit(event){if(this.readyState===1)this.onmessage?.({data:JSON.stringify(event)})}
+ send(raw){
+  const data=JSON.parse(raw);
+  if(Array.isArray(data)){
+   this.pose=data;
+   if(!this.sent)this.schedule(0)
+  }else if(data.type==='join'){
+   this.join=data;this.schedule(0)
+  }else if(data.type==='horn'){
+   this.horn=true;this.schedule(0)
+  }
+ }
+ async next(){
+  if(this.busy||this.readyState>1)return;
+  this.busy=true;
+  const start=performance.now();
+  const joining=this.join;
+  const syncing=!joining&&this.ticket&&this.pose;
+  let wait=1800;
+  const request=joining||(syncing?{type:'sync',pose:this.pose,ticket:this.ticket,horn:!!this.horn}:null);
+  this.horn=false;
+  if(syncing)this.sent=true;
+  try{
+   const result=await fetch('/v1/room',{method:request?'POST':'GET',credentials:'omit',cache:'no-store',redirect:'error',
+    ...(request?{headers:{'Content-Type':'application/json'},body:JSON.stringify(request)}:{}),signal:AbortSignal.timeout(5800)});
+   if(!result.ok)throw Error(String(result.status));
+   const payload=await result.json();
+   if(this.readyState>1){
+    if(payload.ticket)this.release(payload.ticket);
+    return
+   }
+   this.errors=0;this.readyState=1;
+   if(joining){
+    this.join=null;
+    this.ticket=payload.ticket;
+    this.emit({type:payload.type,id:payload.id,seat:payload.seat});
+    if(this.ticket)wait=0
+   }else{
+    const roster=JSON.stringify([payload.players,payload.full]);
+    if(this.roster!==roster){
+     this.roster=roster;
+     this.emit({type:'room',players:payload.players,limit:payload.limit,full:payload.full})
+    }
+    if(syncing){
+     this.emit({type:'frame',poses:payload.poses});
+     const horns=new Map(payload.horns);
+     for(const [id,stamp] of horns)if(this.lastHorn.get(id)!==stamp)this.emit({type:'horn',id});
+     this.lastHorn=horns;
+     wait=document.hidden?2500:payload.players.length<2?800:155
+    }
+   }
+  }catch(error){
+   if(this.readyState>1)return;
+   if(joining||error.message==='409'||++this.errors>1){this.close();this.onclose?.();return}
+   wait=500
+  }finally{
+   this.busy=false;
+   if(this.readyState<2&&(!this.ticket||this.pose)){
+    if(this.join||this.horn)wait=0;
+    this.schedule(Math.max(12,wait-(performance.now()-start)))
+   }
+  }
+ }
+ release(ticket){
+  fetch('/v1/room',{method:'POST',credentials:'omit',redirect:'error',keepalive:true,
+    headers:{'Content-Type':'application/json'},body:JSON.stringify({type:'leave',ticket})}).catch(()=>{})
+ }
+ close(){
+  if(this.readyState>1)return;
+  this.readyState=3;
+  clearTimeout(this.timer);
+  if(this.ticket)this.release(this.ticket)
+ }
+}

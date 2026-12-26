@@ -2,6 +2,10 @@
 
 所有玩家共用一個自由探索房間。車庫入口參考 [Gran Turismo 7 的 Paddock](https://www.gran-turismo.com/gb/gt7/manual/worldcircuit/07)，加入前可以先看房內人數。開啟單人遊戲不會連線到房間。房間沒有私人邀請、排名、帳號驗證或聊天。玩家可同名，暱稱不能用於認證身分。
 
+## Sites 網站
+
+`--beta <編號>` 和 `--production` 建置會使用 `src/room-channel.js`，透過同源 HTTPS 的 `/v1/room` 連接 `hosting/room.mjs`。每個網站有獨立的 D1 資料庫，玩家只會看見同站的車友。使用 `node hosting/room-test.mjs` 進行離線測試。首次啟用請參考[發布指南](../docs/maintenance.md#用-github-desktop-發布)。
+
 ## 本機測試
 
 使用 Node.js 24 和 npm，在儲存庫根目錄執行下列命令。
@@ -19,11 +23,11 @@ node room/server.mjs --game
 - `room/test.mjs` 使用真實 WebSocket 連線檢查來源、席位、滿房、狀態轉送與格式驗證。
 - `room-test.cjs` 使用 Playwright 和本機 Chrome，以兩個獨立的觸控瀏覽器環境檢查進房、地圖、移動、重連、離房和車庫還原。執行時不設定 `ENDURO_ROOM_URL`，以預設的同源設定進行建置。
 
-## 日後接上公開網站
+## 自架 WebSocket 版本
 
 1. 在可維持長連線的主機上以 `npm ci --prefix room --omit=dev` 安裝依賴。使用單一 Node.js 行程執行 `node room/server.mjs`，對外只透過支援 WebSocket 升級的 TLS 反向代理提供 `/v1/room`。一般啟動方式不提供靜態檔案。
 2. 將伺服器的 `GAME_ORIGIN` 設為遊戲前端完整來源，包含協定與網域，不含路徑或尾斜線。預設只接受本機 127.0.0.1。使用 `HOST` 與 `PORT` 設定綁定位址和埠，預設為 127.0.0.1 與 8787。公開前請在代理層設定連線頻率與來源流量限制。
-3. 預設前端會連到遊戲網域的 `/v1/room`。既有網站僅供應靜態資源。若使用獨立主機，請在建置遊戲前將環境變數 `ENDURO_ROOM_URL` 設為實際的 `wss://主機/v1/room`，日後也要傳入自動建置步驟。這是公開網址，不能包含密碼、憑證或查詢參數。
+3. 預設前端會連到遊戲網域的 `/v1/room`。若使用獨立主機，請在建置遊戲前將環境變數 `ENDURO_ROOM_URL` 設為實際的 `wss://主機/v1/room`，日後也要傳入自動建置步驟。這是公開網址，不能包含密碼、憑證或查詢參數。
 4. 單純推送前端不會建立多人伺服器。房間使用行程內記憶體，同時執行多個副本會把玩家分到不同房間。重啟時所有連線會重建，伺服器不儲存歷史軌跡。
 
 ## 同步方式

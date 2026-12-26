@@ -1,6 +1,7 @@
 // 公開自由探索。伺服器只收到暱稱、車款索引與場內動作，不使用排行榜憑證。
 const publicRoom=(()=>{
- const endpoint=/* room-url */"";
+ const endpoint=/* room-url */"",siteRoom=/* site-room */false;
+ const playbackLag=siteRoom?235:110;
  const actors=[],others=new Map(),point=new T.Vector3();
  let socket,watching=false,saved=null,joined=false,playing=false,pending=false;
  let id,seat,roster,alias='',retry,timeout,sendTimer,failures=0,version=0,lastFrame=0;
@@ -73,7 +74,7 @@ const publicRoom=(()=>{
   const url=endpoint||(location.protocol==='https:'?'wss://':'ws://')+location.host+'/v1/room';
   status();
   let ws;
-  try{ws=socket=new WebSocket(url)}catch{lost();return}
+  try{ws=socket=siteRoom?new SiteChannel():new WebSocket(url)}catch{lost();return}
   timeout=setTimeout(lost,8000);
   ws.onclose=()=>{if(socket===ws)lost()};
   ws.onmessage=e=>{
@@ -189,7 +190,7 @@ const publicRoom=(()=>{
    if(!prev||prev.pose[1]!==pose[1]||prev.pose[2]!==pose[2])version++;
    if(prev&&(time-prev.time>550||hypot(pose[1]-prev.pose[1],pose[2]-prev.pose[2])>14))q.length=0;
    q.push({time,pose});if(q.length>6)q.shift();
-   sample(r,time-110)
+   sample(r,time-playbackLag)
   }
  }
  function sample(r,t){
@@ -207,7 +208,7 @@ const publicRoom=(()=>{
  function frame(time,eye=p){
   actors.length=0;
   for(const r of others.values()){
-   sample(r,time-110);actors.push(r)
+   sample(r,time-playbackLag);actors.push(r)
   }
   trailTraffic.update(eye,actors);
   if(eye!==p&&actors.length){

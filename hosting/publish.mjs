@@ -3,7 +3,12 @@ import {gzipSync} from 'node:zlib';
 import {createHash} from 'node:crypto';
 import assert from 'node:assert/strict';
 
-const home='https://guanghua-enduro.fairaura1.chatgpt.site';
+import {releaseHosts,validateContext,approvedNumber} from './release.mjs';
+
+const mode=process.argv[2];
+const beta=mode==='--deploy-beta'||mode==='--verify-beta';
+const target=beta?'beta':'production';
+const home=releaseHosts[target];
 const files=['index.html','guide.html','horns.html','horn-guide.html','styles.css','three.min.js','game.js',
  ...Array.from({length:19},(_,i)=>'previews/'+i+'.webp')];
 const hash=data=>createHash('sha256').update(data).digest('hex');
@@ -30,22 +35,47 @@ function matches(name,bytes){
   extra.startsWith('<script>')&&extra.includes('window.__CF$cv$params')&&extra.includes('/cdn-cgi/challenge-platform/')&&
   extra.indexOf('</script>')===extra.length-9
 }
+const base=readFileSync('VERSION','utf8').trim();
+function checkBuild(version){
+ const html=Buffer.from(bundle['index.html'],'base64').toString();
+ const js=Buffer.from(bundle['game.js'],'base64').toString();
+ assert.ok(html.includes('GUANGHUA ENDURO '+version+'</title>'));
+ assert.equal(html.includes('class="betaBadge"'),beta);
+ assert.ok(js.includes('siteRoom=true')&&js.includes('class SiteChannel'));
+ assert.equal(js.includes('guanghua-enduro-ranks.fairaura1.chatgpt.site'),!beta);
+ assert.ok(js.includes("location.origin==='"+home+"'"))
+}
+async function verifyAPIs(){
+ // Never replace the game when the room or leaderboard cannot serve this channel.
+ const url=beta?home:'https://guanghua-enduro-ranks.fairaura1.chatgpt.site';
+ const read=async endpoint=>{
+  const response=await fetch(endpoint,{redirect:'error',cache:'no-store',signal:AbortSignal.timeout(18000)});
+  assert.equal(response.status,200,'Missing service '+endpoint);
+  return response.json()
+ };
+ const room=await read(home+'/v1/room');
+ assert.ok(room.limit===24&&Array.isArray(room.players));
+ assert.ok(Array.isArray((await read(url+'/v1/board?route=0&weather=0&rain=0')).rows))
+}
 async function verify(){
  for(let attempt=0;attempt<5;attempt++){
   if(attempt)await new Promise(r=>setTimeout(r,5500));
   const stale=[];
   for(const name of files){
-   const live=await fetch(home+'/'+(name==='index.html'?'':name)+'?verify='+attempt,{redirect:'error',cache:'no-store',signal:AbortSignal.timeout(20000)});
+   const live=await fetch(home+'/'+(name==='index.html'?'':name)+'?verify='+hash(archive).slice(0,15)+'-'+attempt,{redirect:'error',cache:'no-store',signal:AbortSignal.timeout(20000)});
    if(!live.ok||!matches(name,Buffer.from(await live.arrayBuffer())))stale.push(name)
   }
   if(!stale.length){console.log('Verified',files.length,'files at',home);return}
   if(attempt===4)throw Error('Content mismatch: '+stale.join(', '))
  }
 }
-const mode=process.argv[2];
 if(mode==='--bootstrap'){
  writeFileSync(process.argv[3],archive,{flag:'wx'})
-}else if(mode==='--deploy'){
+}else if(mode==='--deploy-beta'||mode==='--deploy-production'){
+ validateContext(target,process.env);
+ if(!beta)approvedNumber(process.env.APPROVED_BETA,base);
+ checkBuild(beta?base+'-beta.'+process.env.GITHUB_RUN_NUMBER:base);
+ await verifyAPIs();
  const request=new URL(process.env.ACTIONS_ID_TOKEN_REQUEST_URL);
  assert.equal(request.protocol,'https:');
  assert.ok(request.hostname.endsWith('.actions.githubusercontent.com'));
@@ -56,6 +86,11 @@ if(mode==='--bootstrap'){
  if(!value)throw Error('Missing workflow identity');
  const published=await fetch(home+'/publish',{method:'PUT',redirect:'error',headers:{'Content-Type':'application/octet-stream','X-Release-Token':value},body:archive});
  if(published.status!==204)throw Error('Publication failed: '+published.status);
+ await verify()
+}else if(mode==='--verify-beta'){
+ approvedNumber(process.env.APPROVED_BETA,base);
+ checkBuild(process.env.APPROVED_BETA);
+ await verifyAPIs();
  await verify()
 }else if(mode==='--verify'){
  await verify()

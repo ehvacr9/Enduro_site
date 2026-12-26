@@ -1,6 +1,10 @@
 // The hosting project bundles this Worker and one first-launch snapshot. Only the
 // allowlisted static files below are served. A push replaces one atomic R2 object.
-const home='https://guanghua-enduro.fairaura1.chatgpt.site';
+// The Sites build selects one channel per Worker. No host or path is chosen by a request.
+const channel='production';
+const beta=channel==='beta';
+const home=beta?'https://guanghua-enduro-beta.fairaura1.chatgpt.site':'https://guanghua-enduro.fairaura1.chatgpt.site';
+const workflow=beta?'beta.yml':'pages.yml';
 const issuer='https://token.actions.githubusercontent.com';
 const repo='ehvacr9/Enduro_site';
 const pages=['index.html','guide.html','horns.html','horn-guide.html','styles.css','three.min.js','game.js',
@@ -26,8 +30,8 @@ async function authorize(token){
  if(header.alg!=='RS256'||typeof header.kid!=='string'||header.crit||header.b64!==undefined||
     claims.iss!==issuer||claims.repository!==repo||claims.repository_id!=='1507201692'||
     claims.repository_owner_id!=='165200642'||claims.repository_visibility!=='private'||
-    claims.ref!=='refs/heads/main'||claims.workflow_ref!==repo+'/.github/workflows/pages.yml@refs/heads/main'||
-    !['push','workflow_dispatch'].includes(claims.event_name)||claims.runner_environment!=='github-hosted'||
+    claims.ref!=='refs/heads/main'||claims.workflow_ref!==repo+'/.github/workflows/'+workflow+'@refs/heads/main'||
+    claims.event_name!==(beta?'push':'workflow_dispatch')||(!beta&&claims.actor_id!==claims.repository_owner_id)||claims.runner_environment!=='github-hosted'||
     !Number.isSafeInteger(claims.exp)||!Number.isSafeInteger(claims.iat)||!Number.isSafeInteger(claims.nbf)||
     claims.exp<=now||claims.iat>now+30||claims.iat<now-360||claims.nbf>now+30||
     !/^\d{1,18}$/.test(claims.run_id)||typeof claims.aud!=='string'||!claims.aud.startsWith(home+'/publish/'))return;
@@ -86,13 +90,14 @@ export default {
  async fetch(request,env){
   try{
    const path=new URL(request.url).pathname;
+   // @site-services
    if(request.method==='PUT'&&path==='/publish')return await publish(request,env.BUCKET);
    if(request.method!=='GET'&&request.method!=='HEAD')return empty(405);
    const page=path==='/'?'index.html':path.slice(1);
    if(!pages.includes(page))return empty(404);
    const {files,etag}=await current(env.BUCKET);
    const headers={'Content-Type':types[page.split('.').at(-1)],'Cache-Control':'public, no-cache',
-    'X-Content-Type-Options':'nosniff','Referrer-Policy':'no-referrer','X-Robots-Tag':'noindex, nofollow'};
+    'X-Enduro-Channel':channel,'X-Content-Type-Options':'nosniff','Referrer-Policy':'no-referrer','X-Robots-Tag':'noindex, nofollow'};
    if(etag){
     headers.ETag='"'+etag+'"';
     if(request.headers.get('If-None-Match')===headers.ETag)return new Response(null,{status:304,headers})

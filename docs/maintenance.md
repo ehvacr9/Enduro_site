@@ -137,7 +137,7 @@ node build.mjs
 
 - `pilot.js` 共用 `traffic.js` 的路線預讀和換檔。騎乘接管狀態放在 `p.pilot`，取消排名則記在 `record.assisted`，只有新一趟出發才清除。自駕使用導引線跟隨，仍更新地形接觸、聲音與檢查點。
 - `traffic.js` 的 `readLine` 依前方彎度、坡度與障礙收回提速，積水及停車區不加速。自駕巡航目標最多提高 16%，慢速陪騎者也會略為加快。用 `node trail-test.mjs` 比較固定視距的目標速度。要比較實際進度，可讓 CRF300L 在晴天從第一條路線起點自駕 90 秒，記錄 `p.pilot.d`，再清除車流重跑。跟車距離、煞車與待避都會影響結果。
-- `standings.js` 在起跑後立即非同步取憑證。`navigation.js` 在各關卡記下分段時間。啟用自駕會撤銷憑證，完騎也再次檢查資格。排行榜由獨立的 [Worker 和 D1](../leaderboard/README.md) 提供，推送 main 只更新遊戲前端。
+- `standings.js` 在起跑後立即非同步取憑證。`navigation.js` 在各關卡記下分段時間。啟用自駕會撤銷憑證，完騎也再次檢查資格。排行榜由獨立的 [Worker 和 D1](../leaderboard/README.md) 提供，推送 main 只更新 Beta 遊戲前端。
 - 計時路線的 `complete()` 在過線的物理步更新時鐘、儲存完騎紀錄並呼叫 `standings.finish()`。慢動作只推進車輛及場景，停止累加 `elapsed`、分段、實騎距離和孤輪紀錄。`endFinishShot()` 在鏡頭復原後開啟結算視窗，跳過動畫也走同一流程。
 - 用 `node ride-test.cjs` 在本機測試排行榜。測試預填四條路線的前段分段成績，從終點前 53 公分以實際物理步進通過計時線。逐幀比對時鐘和視野，再核對最後分段、送出的成績、測試資料庫、個人最佳與軌跡末點。測試資料只寫入本機記憶體和測試瀏覽器。
 - `main.js` 在視窗失焦時釋放操作鍵。騎乘分頁隱藏時，計時器接替繪圖迴圈呼叫 `advanceRide`，兩者共用同一個時鐘。單次背景補算上限為 1.25 秒，避免電腦喚醒時一次模擬整段休眠時間。
@@ -505,18 +505,19 @@ node smoke.cjs
 
 ## 用 GitHub Desktop 發布
 
-1. 選 Enduro_site 和 main，先 Fetch origin，若有遠端更新先同步。
-2. 檢查 Changes，只提交相關原始碼、文件、測試與部署設定。填寫摘要，按 Commit to main，再按 Push origin。
-3. 查看 [Publish Guanghua Enduro](https://github.com/ehvacr9/Enduro_site/actions/workflows/pages.yml)。私人儲存庫的 `main` 推送或手動執行會用 Node.js 24 跑檢查、建置及發布測試。通過後才上傳 26 個允許公開的遊戲檔與站內指南，並逐一驗證線上內容。
-4. 部署成功後開啟[正式網站](https://guanghua-enduro.fairaura1.chatgpt.site/)，確認本次變更。若仍看到舊版，可用 Ctrl + F5 重新載入。
-5. 若新版本異常，先查失敗步驟。需要回復時，在 History 對有問題的提交選 Revert changes in commit，檢查後再推送。這會建立回復提交並重新部署。
+1. 在 Enduro_site 選 `main`，Fetch origin 並同步，檢查 Changes，再按 Commit to main 和 Push origin。一份程式碼只需推送一次。其他分支不會發布。
+2. [Deploy Beta](https://github.com/ehvacr9/Enduro_site/actions/workflows/beta.yml) 自動測試、建置並核對 [Beta 站](https://guanghua-enduro-beta.fairaura1.chatgpt.site/) 的 26 個公開檔案。成功後在車庫或該次 Actions 摘要確認完整版本號，例如 `0.6.0-beta.1`。最後的數字是這次 Beta 工作流程的執行編號。正式站維持原版。
+3. 在 Beta 試玩，確認要發布的完整版本號。測試站的房間、成績、同步碼和收藏與正式站分開。請為測試建立新的玩家身分。
+4. **首次發布含多人模式的正式版**，須先取得站主確認，才可更新原正式站 Sites 後端。依下節設定專用房間服務，保留既有遊戲及排行榜。若尚未啟用，正式流程會在寫入遊戲之前停止。
+5. 站主確認後，開啟 [Release Production](https://github.com/ehvacr9/Enduro_site/actions/workflows/pages.yml)，按 Run workflow，選 `main`，輸入完整 Beta 版號，送出一次。工作流程會比對成功的 Beta 執行紀錄、同一筆提交與線上檔案，再使用相同提交建立正式版本。完成後核對[正式站](https://guanghua-enduro.fairaura1.chatgpt.site/)。一般發布不用再推一次，也不用重新部署 Sites 後端。
+6. 若版號過期、檔案不符或測試未通過，先查失敗步驟並確認最新 Beta。重跑正式工作無法取代新確認。需回復時可在 History 對問題提交選 Revert changes in commit，推送、測試 Beta 後再確認發布。請勿重跑改制前的舊發布工作。
 
-### 公開站與維護界線
+### 兩個網站的維護
 
-- 分享 [光華坑林道](https://guanghua-enduro.fairaura1.chatgpt.site/)。訪客可以讀取前端程式和遊戲資源。不要把個人資料、權杖或伺服器密鑰放入前端。保留儲存庫私人設定，停用 GitHub Pages。若新站未同步，先到 Actions 檢查執行結果及私人儲存庫的剩餘用量。
-- `hosting/publish.mjs` 僅封裝列出的檔案。Actions 用 GitHub OIDC 取得綁定這次檔案摘要的短效授權。Sites 的公開站 Worker 核對簽章、擁有者、儲存庫、分支及工作流程，再一次置換 R2 的 `current.gz`。上傳前失敗仍保留上版。發佈時不需要在瀏覽器或儲存庫寫入長效金鑰。
-- 更新遊戲內容只需要推送。若要增加檔案類型、更多車款縮圖或調整授權規則，先在本機核對 `hosting/worker.mjs`、`hosting/publish.mjs` 與 `hosting/test.mjs`。在原遊戲站 Sites 專案更新 Worker，保留 `BUCKET`、`initial.gz` 與專案設定，用 `node build-worker.mjs` 建置後部署。變更公開檔案清單時須兼容前一份已發布檔案。排行榜由另一個 Sites 專案單獨維護，沿用原有 DB。
-- 網域切換不會搬移瀏覽器中的資料。已同步的玩家可在新站用 J 輸入原同步碼，未同步的本機紀錄留在舊來源。同步碼請自行妥善保管。
+- 保留私人儲存庫並停用 GitHub Pages。`hosting/publish.mjs` 僅封裝允許的公開遊戲檔及指南。Actions 使用綁定目標網址和檔案摘要的短效 OIDC 權杖。Worker 核對簽章、儲存庫、分支、工作流程及觸發來源，再一次置換本站 R2 的 `current.gz`。不需在遊戲或儲存庫保存長效金鑰。
+- 本機用 Node.js 24 執行 `node build.mjs --beta 1` 或 `node build.mjs --production`，各自執行 `node hosting/test.mjs` 與 `node hosting/release-test.mjs`。後者模擬發布，沒有網路寫入。`node hosting/room-test.mjs` 在記憶體測試房間。`node build.mjs` 可還原本機 WebSocket 版。
+- 更新後端時先核對 Sites 的專案和網域，保留各站原有的 `initial.gz`、`BUCKET`、權限和專案識別。同步 `hosting/worker.mjs`、`hosting/build-worker.mjs`、`hosting/room.mjs`，在各站的 `.openai/hosting.json` 設定 `r2` 為 `BUCKET`、`d1` 為 `DB`。首次新增房間時，將 `hosting/drizzle/0000_room.sql` 按該站遷移順序加入 `drizzle/`，已有資料表時勿重複建立。兩站各自使用獨立的資料庫，即使表名相同也不共用資料。
+- Beta 使用 `node build-worker.mjs beta`，保留測試站原有的 `rank.mjs` 和遷移檔。正式站使用 `node build-worker.mjs production`，排名沿用[原正式排行榜服務](../leaderboard/README.md)。建置、測試並經站主確認後才發布相應後端。檢查首頁、`/v1/room` 回傳的席位上限 24 與排行榜的查詢結果。前端推送不會部署 Worker 或資料庫變更。
 
 ## 效能與車款縮圖
 

@@ -2,11 +2,11 @@
 
 [19 款車的喇叭考證與原廠零件圖](docs/horns.md) · [比較 23 種合成喇叭聲](https://guanghua-enduro.fairaura1.chatgpt.site/horns.html)
 
-[開始騎乘](https://guanghua-enduro.fairaura1.chatgpt.site/) · [官方操作指南](docs/guide.md) · [開發與部署指南](docs/maintenance.md)
+[正式站](https://guanghua-enduro.fairaura1.chatgpt.site/) · [Beta 測試站](https://guanghua-enduro-beta.fairaura1.chatgpt.site/) · [官方操作指南](docs/guide.md) · [開發與部署指南](docs/maintenance.md)
 
 在瀏覽器中選擇 19 款越野與多用途機車，在車庫聽聲浪與喇叭、看避震和燈號，或先飛到路線上空看地形，再進入林道騎乘。
 
-**0.6.0**　新增單一公開房間，選車後可查看上線人數，和其他玩家在光華坑自由探索。修正發動試聽的騎士顯示範圍。多人連線需要另行啟動[房間服務](room/README.md)。
+**0.6.0**　新增單一公開房間，選車後可查看上線人數，和其他玩家在光華坑自由探索。修正發動試聽的騎士顯示範圍。推送 `main` 自動更新 Beta，正式站經站主確認後才發布。兩站的[房間服務](room/README.md)與成績分開。
 
 **0.5.3**　手機載入時點一下即可先聽怠速。左手操作區集中視角、站立和喇叭，第三人稱支援雙指縮放。放大路線預覽與騎乘小地圖，規格頁常駐電發或踩發特寫。
 
@@ -64,7 +64,7 @@
 
 **0.0.76**　從車庫開啟「路線鎖定」時，地圖預設北朝左。切換路線保留目前方位，按 N 或點羅盤可讓北方朝上。
 
-**0.0.75**　[分享遊戲](https://guanghua-enduro.fairaura1.chatgpt.site/)　遊戲與操作指南使用獨立網址，推送 main 後自動測試、發布。首次使用新網址時，請在排行榜輸入原本的同步碼取回已同步的紀錄。
+**0.0.75**　[分享遊戲](https://guanghua-enduro.fairaura1.chatgpt.site/)　遊戲與操作指南使用獨立網址，目前推送 main 後自動測試、發布至 Beta。首次使用新網址時，請在排行榜輸入原本的同步碼取回已同步的紀錄。
 
 **0.0.74**　四條計時路線過線即停錶，接著播放與新手教學相同的慢動作和廣角效果。排行榜、個人最佳與騎乘軌跡都以過線瞬間為準。[完騎與計時說明](docs/guide.md)
 

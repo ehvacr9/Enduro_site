@@ -1,6 +1,6 @@
 # 光華坑線上計時榜
 
-[正式遊戲](https://guanghua-enduro.fairaura1.chatgpt.site/) 的 J 面板呼叫 [排行榜 API](https://guanghua-enduro-ranks.fairaura1.chatgpt.site/v1/board?route=0&weather=0&rain=0)。成績由獨立的 Sites Worker 寫入 D1。推送遊戲 main 只會發布遊戲前端，排行榜 Worker 須獨立部署。
+[正式遊戲](https://guanghua-enduro.fairaura1.chatgpt.site/) 的 J 面板呼叫 [排行榜 API](https://guanghua-enduro-ranks.fairaura1.chatgpt.site/v1/board?route=0&weather=0&rain=0)。成績由獨立的 Sites Worker 寫入 D1。推送遊戲 `main` 只會更新 Beta 遊戲前端。Beta 查詢同源的 `/v1/` 並使用獨立資料庫。正式排行榜 Worker 須獨立部署。
 
 ## 執行和部署
 
