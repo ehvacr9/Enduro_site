@@ -1,4 +1,4 @@
-import {readFileSync,writeFileSync} from 'node:fs';
+import {readFileSync} from 'node:fs';
 
 // Only the two player guides belong to the public game. Keep links to independent sources,
 // but never link to the working tree or publish contributor/maintenance files.
@@ -22,11 +22,11 @@ function block(s){
  if(list)return '<'+list+'>'+rows.map(r=>'<li>'+inline(r.replace(/^(?:\d+\.|-) /,''))+'</li>').join('')+'</'+list+'>';
  return '<p>'+inline(s)+'</p>'
 }
-export function publishGuides(){
+export function publishGuides(writePage){
  for(const [source,file] of Object.entries(shared)){
   const sections=readFileSync('docs/'+source,'utf8').replaceAll('\r\n','\n').trim().split(/\r?\n\s*\r?\n/).filter(s=>!s.startsWith('[開啟遊戲]'));
   const title=escape(sections[0].slice(2));
-  writeFileSync('dist/'+file,`<!doctype html>
+  writePage(file,`<!doctype html>
 <html lang="zh-Hant"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="referrer" content="no-referrer"><title>${title}</title>
 <style>

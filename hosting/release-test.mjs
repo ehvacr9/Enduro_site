@@ -40,6 +40,11 @@ await assert.rejects(checkApproval(prod,base));
 // Exercise the actual publish path against a local fetch stub. No live credentials or requests.
 for(const file of ['index.html','guide.html','horn-guide.html','horns.html','game.js','styles.css','three.min.js'])
  assert.ok(!readFileSync('dist/'+file).includes(13),'Non-canonical line endings in '+file);
+const icon=readFileSync('src/icon-192.png').toString('base64');
+for(const file of ['index.html','guide.html','horn-guide.html','horns.html']){
+ const page=readFileSync('dist/'+file,'utf8');
+ assert.ok(page.includes('<link rel="icon" type="image/png" sizes="192x192" href="data:image/png;base64,'+icon+'">'),'Missing game favicon in '+file);
+}
 const html=readFileSync('dist/index.html','utf8');
 const number=html.match(/-beta\.(\d+)<\/title>/)?.[1];
 const liveBeta=!!number;

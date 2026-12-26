@@ -53,8 +53,14 @@ const motor=runInNewContext(read('src/powertrain.js')+'\n'+read('src/audio.js').
 const engineSource=['const mix=(a,b,t)=>a+(b-a)*t;',motor.engineNm,motor.PressureMotor,read('src/motor-output.js')].join('\n');
 const unlock=read('src/audio-unlock.js').replace('// @initialMotor',()=>engineSource);
 new Script(unlock,{filename:'src/audio-unlock.js'});
-writeFileSync('dist/index.html',read('src/index.html').replaceAll('{{VERSION}}',version)
-  .replace('{{ICON192}}',readFileSync('src/icon-192.png').toString('base64'))
+// Reuse the home screen artwork on every tab, including offline copies.
+const icon192=readFileSync('src/icon-192.png').toString('base64');
+const favicon='<link rel="icon" type="image/png" sizes="192x192" href="data:image/png;base64,'+icon192+'">';
+function writePage(file,html){
+  writeFileSync('dist/'+file,html.replace('<title>',favicon+'\n<title>'));
+}
+writePage('index.html',read('src/index.html').replaceAll('{{VERSION}}',version)
+  .replace('{{ICON192}}',icon192)
   .replace('{{ICON512}}',readFileSync('src/icon-512.png').toString('base64'))
   .replace('{{CHANNEL}}',beta?' <b class="betaBadge">BETA</b>':'')
   .replace('{{AUDIO_UNLOCK}}',()=>unlock));
@@ -62,10 +68,10 @@ writeFileSync('dist/index.html',read('src/index.html').replaceAll('{{VERSION}}',
 writeFileSync('dist/three.min.js',read('vendor/three.min.js'));
 writeFileSync('dist/styles.css',phoneStyles(read('src/styles.css')));
 // Keep the listening guide usable offline with the same profiles as the game.
-writeFileSync('dist/horns.html',read('horns.html').replace('<script src="src/data/horns.js"></script>',
+writePage('horns.html',read('horns.html').replace('<script src="src/data/horns.js"></script>',
   ()=>'<script>\n'+read('src/data/horns.js')+'</script>'));
 cpSync('previews','dist/previews',{recursive:true});
 writeFileSync('dist/game.js',game);
-publishGuides();
+publishGuides(writePage);
 if(beta)writeFileSync('dist/guide.html',read('dist/guide.html').replaceAll(base+'｜',version+'｜'));
 console.log('Built dist/index.html from', order.length, 'game components');
