@@ -6,6 +6,8 @@ const {pathToFileURL}=require('node:url');
 const assert=require('node:assert/strict');
 
 function probe(trial){
+ // addInitScript also runs in the host's injected child frames.
+ if(window.top!==window)return;
  const report=window.timing={plays:0,media:[],tail:[]};
  let start,ctx;
  const ms=()=>Math.round(performance.now()-start);
