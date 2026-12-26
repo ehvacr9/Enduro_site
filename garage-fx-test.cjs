@@ -111,7 +111,7 @@ function observeGarage(){
   }
   // 同一車款在相同的作業時間後，泥量愈高，實際完成比例愈低。
   return [.05,.26,.8,1].map(d=>{
-   washBay.depart();soilBike(d);$('wash').click();washFrame();
+   washBay.depart();soilBike(d);beginWash();washFrame();
    $('washConfirm').click();const pct=washFrame(60).pct;
    if(abs(pct-75/washSeconds(2,d))>.01)throw Error('rinse progress '+d+' '+pct);
    $('washExit').click();washFrame(85);
@@ -119,7 +119,7 @@ function observeGarage(){
   })
  };
  window.autoCare=()=>{
-  selectBike(5);washBay.depart();soilBike(.1);$('wash').click();washFrame(85);
+  selectBike(5);washBay.depart();soilBike(.1);beginWash();washFrame(85);
   for(let j=0;j<2;j++){$('washConfirm').click();washFrame(300)}
   const sides=[];
   $('washConfirm').click();
@@ -138,7 +138,7 @@ function observeGarage(){
   const audit=[];
   for(let i=0;i<bikes.length;i++){
    selectBike(i);washBay.depart();coats[selected]=.05;
-   $('wash').click();washFrame();
+   beginWash();washFrame();
    for(let j=0;j<2;j++){$('washConfirm').click();washFrame(300)}
    washFrame();
    const labels=[];
@@ -184,12 +184,16 @@ function observeGarage(){
    assert.ok(loaded.reach>idle.reach*1.5&&Math.abs(end.reach-idle.reach)<.01,'flow '+i+' '+JSON.stringify({idle,loaded,end}))
   }
   assert.ok(await page.evaluate(()=>localRinse()));
+  const enterWash=async()=>{
+   await page.click('#wash');
+   await page.waitForFunction(()=>document.querySelector('#menu.washing:not([inert])'))
+  };
   const frame=(n=100)=>page.evaluate(n=>washFrame(n),n);
   const keys=()=>page.locator('#washFlow button').allTextContents();
   const frozen=s=>assert.ok(s.bike.every(x=>x===0),'bike stays parked '+s.bike);
   const light=[2,3,4,5],heavy=[2,1,0,3,4,5];
   assert.deepEqual(await page.evaluate(()=>inspectPlans()),[light,light,heavy,heavy,heavy,heavy]);
-  await page.evaluate(()=>soilBike());await page.click('#wash');
+  await page.evaluate(()=>soilBike());await enterWash();
   const initial=await frame();
   frozen(initial);assert.equal(initial.step,'預沖鬆泥');
   assert.equal((await keys()).length,6);
@@ -229,7 +233,7 @@ function observeGarage(){
   await page.click('#washExit');await frame();
   const [pass,dirt]=await page.evaluate(()=>garageState());
   assert.ok(pass===-1&&dirt>0&&dirt<.8);
-  await page.click('#wash');const resume=await frame();
+  await enterWash();const resume=await frame();
   assert.ok(resume.pct>=drag.pct&&!resume.sound);
   const next=['覆蓋泡沫','沖淨泡沫','吹乾水珠','上油潤滑'];
   for(let i=0;i<4;i++){
@@ -249,19 +253,19 @@ function observeGarage(){
   await page.locator('#carePoints button').first().click();
   assert.ok((await frame(14)).fx>0);assert.ok(Math.abs((await frame(60)).pct-100/3)<.001);
   await page.keyboard.press('Escape');await frame();
-  await page.click('#wash');await frame();await frame();
+  await enterWash();await frame();await frame();
   assert.equal(await page.locator('#careChoices').count(),0);
   assert.equal(await page.locator('#carePoints button:enabled').count(),2);
   await page.click('#washConfirm');assert.equal((await frame(130)).step,'防鏽保養');
   await page.click('#washConfirm');await frame(180)
   assert.equal((await frame()).step,'保養完成');
   await page.click('#washExit');await frame();
-  await page.click('#wash');assert.equal((await frame()).step,'保養完成');
+  await enterWash();assert.equal((await frame()).step,'保養完成');
   await page.click('#washExit');await frame();
   assert.deepEqual(await page.evaluate(()=>autoCare()),[Math.PI,0]);
   await page.emulateMedia({reducedMotion:'reduce'});
   // 普通泥量預沖較短，四面的清洗量須保持到高壓沖掉泡沫。
-  await page.evaluate(()=>soilBike(.26));await page.click('#wash');await frame();
+  await page.evaluate(()=>soilBike(.26));await enterWash();await frame();
   await page.click('#washConfirm');
   const pre=await frame(210);assert.equal(pre.step,'覆蓋泡沫');
   assert.ok(pre.layer[2].every(v=>v===61));
@@ -289,7 +293,7 @@ function observeGarage(){
    if(i===14)assert.match(p,/黃油嘴/);
    if(i===1||i===11)assert.ok(p.includes('腳踏')&&r.includes('腳踏'))
   });
-  await page.click('#cockpit');await page.click('#wash');await frame();await page.keyboard.press('Escape');await frame();
+  await page.click('#cockpit');await enterWash();await frame();await page.keyboard.press('Escape');await frame();
   assert.equal((await page.evaluate(()=>garageState()))[0],-1);
   assert.deepEqual(errors,[]);
   console.log('Passed exhaust, fixed bike, camera orbit, wall rack, curved low-pressure stream, air pistol, droplet motion, automatic coverage, resume, automatic/manual care and 114 care targets with variable durations')

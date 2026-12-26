@@ -42,7 +42,7 @@ function inspect(){
    verify(m,expected,false);
    rideParts(m,true);verify(m,expected,true);rideParts(m,false);
    // 已有合批的車換裝後，頂點區間與關節遮罩都要重建。
-   for(let style=0;style<4;style++){
+   for(let style=0;style<8;style++){
     const items=kitModels.map((list,n)=>list[(style+n)%list.length].id);
     fitGear(m,items,expected);
     if(m.rideParts||r.items.join()!==items.join())throw Error('Stale ride mesh '+i+' '+style);
@@ -87,6 +87,15 @@ phoneTest(inspect,async(page,send)=>{
  assert.equal(await page.locator('#family #kitOpen,#kitSlots,#kitMatch').count(),0);
  assert.equal(await page.innerText('#prepTools #kitOpen'),'穿裝備');
  await page.waitForFunction(()=>kitProbe().gain>.1);
+ assert.equal(await page.locator('#kitCurtain,#bayCurtain *').count(),0);
+ await page.evaluate(()=>{
+  const shade=document.querySelector('#bayCurtain'),animate=shade.animate.bind(shade);
+  window.dressingFades=[];
+  shade.animate=(frames,options)=>{
+   if(frames[0].opacity===1&&+getComputedStyle(shade).opacity<.99)throw Error('Scene not covered');
+   dressingFades.push(frames.map(f=>f.opacity));return animate(frames,options)
+  }
+ });
  await open();
  const standing=await probe();assert.ok(standing.standing);
  await page.waitForFunction(()=>kitProbe().gain<.001&&kitProbe().clip);
@@ -133,7 +142,7 @@ phoneTest(inspect,async(page,send)=>{
  assert.deepEqual(next.rotation,prior.rotation);
  assert.equal(next.zoom,prior.zoom);assert.deepEqual(next.colors,prior.colors);
  await tap('kitRack button:first-child');
- const chosen=['aviator-3','velocity','flexair','iks','tech10','fullbore'];
+ const chosen=['aviator-3','prospect','element','sepro','sg12','bomber'];
  const expected=[],names=['車褲','車靴','車衣','安全帽','手套','風鏡'];
  for(const [j,i] of [3,4,2,0,5,1].entries()){
   assert.equal((await probe()).part,names[j]);
@@ -142,7 +151,7 @@ phoneTest(inspect,async(page,send)=>{
    const canvas=b.firstChild;
    return {id:b.dataset.model,pixels:canvas.toDataURL().length,clipped:b.scrollWidth>b.clientWidth+1}
   }));
-  assert.equal(options.length,i===0?8:4);
+  assert.equal(options.length,8);
   assert.ok(options.every(o=>!o.clipped&&o.pixels>1250),JSON.stringify(options));
   await tap('kitOptions [data-model="'+chosen[i]+'"]');
   assert.equal((await probe()).items[i],chosen[i]);
@@ -162,11 +171,12 @@ phoneTest(inspect,async(page,send)=>{
  await exit();
  await page.waitForFunction(()=>kitProbe().gain>.1);
  assert.equal((await probe()).standing,false);
- console.log('Standing, garage audio, 28 thumbnails, six steps, mobile controls and current outfit passed');
+ assert.deepEqual(await page.evaluate(()=>dressingFades),[[0,1],[1,0],[0,1],[1,0]]);
+ console.log('Standing, garage audio, 48 thumbnails, six steps, mobile controls and current outfit passed');
  await page.reload();await page.click('#introSkip');
  assert.deepEqual((await probe()).colors,expected);
  assert.deepEqual(await page.evaluate(()=>tryKits()),[19,8]);
- console.log('All 19 bikes x 8 helmets, 20 models, 12 dye zones and rebuilt batches passed');
+ console.log('All 19 bikes x 8 helmets, 40 models, 12 dye zones and rebuilt batches passed');
  await tap('start');
  await page.waitForSelector('#chooseArrows');
  await tap('chooseArrows');await page.waitForSelector('#introGuide[open].briefing');

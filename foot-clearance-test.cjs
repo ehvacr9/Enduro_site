@@ -1,6 +1,6 @@
 // node build.mjs && node foot-clearance-test.cjs
 // 在本機瀏覽器載入實際車模。所有三角面測試都留在這裡，遊戲逐幀只算關節角度。
-function checkClearance(outfits=false){
+function checkClearance(outfits=false,fittingOnly=false){
  // 以渲染網格測試穿透。局部三角面不隨動作改變，更新包圍盒後只細查重疊的區域。
  const ray=new T.Ray(),hit=V();
  function pierces(a,b){
@@ -59,7 +59,7 @@ function checkClearance(outfits=false){
  }
  const snap=p=>p.toArray().map(x=>Math.round(x*1000)).join('/');
  // 將真實著色網格分成外露區及藏入相鄰衣物的接縫。帽體與風鏡共用同一關節，
- // 全部 32 組只需在頭部本地座標檢查一次。四肢則使用實際車身姿勢與把手角度。
+ // 全部 64 組只需在頭部本地座標檢查一次。四肢則使用實際車身姿勢與把手角度。
  if(outfits){
   const errors={};let poses=0,eyePairs=0,fittings=0;
   const fitting=fittingRoom();
@@ -89,18 +89,23 @@ function checkClearance(outfits=false){
    eyePairs++
   }
   for(const [i,bike] of bikes.entries()){
+   if(i&&fittingOnly)break;
    const m=garageBike(i),r=m.rider;
    selected=i;
+   // 同一款式的三角形不變。沿用各自的關節矩陣，每一幀仍會更新所有頂點及包圍盒。
+   const clothes=[],gear=[];
    // 整件車衣配每一副手套，整件車褲配每一雙靴子。四肢各自測量。
-   for(let j=0;j<4;j++)for(let k=0;k<4;k++){
+   for(let j=0;j<8;j++)for(let k=0;k<8;k++){
     const items=kitSelection();
-    for(const n of [2,3,4,5])items[n]=kitModels[n][n<4?j:k].id;
+    for(const n of (i?[2,3,4,5]:[0,1,2,3,4,5]))items[n]=kitModels[n][n===1||n>=4?k:j].id;
     fitGear(m,items,originalKit(i));
-    const links=r.arms.map((arm,side)=>{
-     const leg=r.legs[side];
-     return {sleeve:parts(arm.c),knuckle:layer(arm.cover,11),boot:parts(leg.boot),
-      thigh:parts(leg.thigh),knee:layer(leg.knee.children[0],7),shin:layer(leg.shaft.children[0],9)}
-    });
+    clothes[j]??=r.legs.map((leg,side)=>({
+     sleeve:parts(r.arms[side].c),thigh:parts(leg.thigh),knee:layer(leg.knee.children[0],7)
+    }));
+    gear[k]??=r.legs.map((leg,side)=>({
+     knuckle:layer(r.arms[side].cover,11),boot:parts(leg.boot),shin:layer(leg.shaft.children[0],9)
+    }));
+    const links=clothes[j].map((set,side)=>({...set,...gear[k][side]}));
     function checkJoints(id){
      for(const arm of links){
       for(const part of Object.values(arm))part.pose();
@@ -109,17 +114,43 @@ function checkClearance(outfits=false){
       expectClear('knee',arm.shin,arm.knee,id)
      }
     }
-    // 試穿時不依賴車身。六個確認動作各檢查起點到最大幅度的 11 個位置。
+    // 試穿時不依賴車身。六個確認動作各檢查就位、施力與回復全程的 11 個位置。
     if(i===0){
      fitting.room.add(r.torso,r.limbs);
+     if(!j&&!k){
+      // 連續抬手時的袖口方向不能在前臂直立處翻面。
+      for(let step=0;step<6;step++){
+       const previous=r.arms.map(a=>a.c.quaternion.clone());
+       for(let n=0;n<=120;n++){
+        fitting.stand(r,step+n/60,step,n/120);
+        for(const [index,arm] of r.arms.entries()){
+         if(n&&previous[index].angleTo(arm.c.quaternion)>.32)throw Error('Sleeve flip '+step+'/'+n);
+         previous[index].copy(arm.c.quaternion)
+        }
+        for(const {boot} of r.legs)if(abs(boot.position.y-.083)>.001)throw Error('Floating boot')
+       }
+      }
+     }
+     const head=parts(r.helm),chest=parts(r.chest);
+     const hands=r.arms.map(a=>parts(a.knuckles,a.glove,...a.fingers.flatMap(f=>[f.upper,f.tip])));
      for(let step=0;step<6;step++)for(let n=0;n<=10;n++){
       fitting.stand(r,step+n*.08,step,n/10);
       fitting.room.updateMatrixWorld(true);
-      checkJoints(['fitting',j,k,step,n].join('/'));
+      const id=['fitting',j,k,step,n].join('/');
+      checkJoints(id);
+      chest.pose();if(step<2)head.pose();
+      for(const [side,hand] of hands.entries()){
+       hand.pose();
+       if(step<2)expectClear('headHand',head,hand,id);
+       expectClear('chestHand',chest,hand,id);
+       expectClear('pantsHand',links[side].thigh,hand,id)
+      }
+      expectClear('hands',hands[0],hands[1],id);
       fittings++
      }
      m.frame.add(r.torso,r.limbs)
     }
+    if(fittingOnly)continue;
     for(const [stand,weight,turn,lever,leg] of [[0,0,0,0,0],[1,0,0,0,0],[.5,1,.45,1,0],[0,-1,-.45,1,0],[0,0,.35,0,1],[0,0,-.35,0,-1]]){
      pose(m,0,0,0,0,0,turn,0);
      riderPose(m,weight,0,0,0,{...startSeated,x:0,z:0,v:4,stand,leg,braking:lever});
@@ -134,7 +165,7 @@ function checkClearance(outfits=false){
  }
  const result={};let total=0;
  // 排氣、踏桿與引擎各自對腿部零件檢測，每款車褲及車靴都跑同樣的完整動作。
- for(let style=0;style<4;style++)for(const [i,bike] of bikes.entries()){
+ for(let style=0;style<8;style++)for(const [i,bike] of bikes.entries()){
   if(!bike.oil&&!kickKits[bike.code])continue;
   const m=garageBike(i),k=m.kicker;
   const items=kitSelection();items[3]=kitModels[3][style].id;items[4]=kitModels[4][style].id;
@@ -223,16 +254,17 @@ const assert=require('node:assert/strict'),fs=require('node:fs'),{chromium}=requ
   await page.route(/\/game\.js(?:\?.*)?$/,r=>r.fulfill({contentType:'text/javascript',body:source}));
   await page.goto(require('node:url').pathToFileURL('dist/index.html').href);
   await page.waitForFunction(()=>!!window.auditFeet);
-  if(process.argv.includes('--outfits')){
-   const report=await page.evaluate(()=>auditFeet(true));
+  const fittingOnly=process.argv.includes('--fitting');
+  if(fittingOnly||process.argv.includes('--outfits')){
+   const report=await page.evaluate(quick=>auditFeet(true,quick),fittingOnly);
    assert.deepEqual(errors,[]);console.log(JSON.stringify(report));
-   assert.equal(report.eyePairs,32);assert.equal(report.poses,19*16*6);assert.equal(report.fittings,16*6*11);
+   assert.equal(report.eyePairs,64);assert.equal(report.poses,fittingOnly?0:19*64*6);assert.equal(report.fittings,64*6*11);
    assert.deepEqual(report.errors,{});
    return
   }
   const {total,result}=await page.evaluate(()=>auditFeet());
   assert.deepEqual(errors,[]);
-  assert.equal(Object.keys(result).length,28);
+  assert.equal(Object.keys(result).length,56);
   for(const [k,v] of Object.entries(result))if(Object.keys(v).length)console.log(k,JSON.stringify(v));
   assert.ok(Object.values(result).every(v=>!Object.keys(v).length),'Right side mesh intersections');
   console.log('PASS: right foot controls and exhaust, '+total+' poses');

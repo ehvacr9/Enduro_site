@@ -1,10 +1,15 @@
 // 款式 ID 進入存檔。選擇與調色分開，編號沿用 kitParts；考證來源見 docs/kit-models.md。
 const kitModels=[mxHelmets,...[
- [['racecraft','100%','Racecraft'],['armega','100%','Armega'],['airbrake','Oakley','Airbrake MX'],['velocity','Leatt','Velocity 6.5']],
- [['180','FOX','180'],['flexair','FOX','Flexair'],['techstar','Alpinestars','Techstar'],['ultraweld','Leatt','UltraWeld']],
- [['180','FOX','180'],['flexair','FOX','Flexair'],['techstar','Alpinestars','Techstar'],['iks','Leatt','5.5 I.K.S']],
- [['tech8','Alpinestars','Tech 8'],['tech10','Alpinestars','Tech 10'],['instinct','FOX','Instinct'],['flexlock','Leatt','5.5 FlexLock']],
- [['dirtpaw','FOX','Dirtpaw'],['flexair','FOX','Flexair'],['fullbore','Alpinestars','Full Bore V2'],['lite','Leatt','4.5 Lite']]
+ [['racecraft','100%','Racecraft'],['armega','100%','Armega'],['airbrake','Oakley','Airbrake MX'],['velocity','Leatt','Velocity 6.5'],
+  ['prospect','SCOTT','Prospect 2.0'],['foundation','SPY+','Foundation'],['vue','FOX','Vue'],['strata','100%','Strata 2']],
+ [['180','FOX','180'],['flexair','FOX','Flexair'],['techstar','Alpinestars','Techstar'],['ultraweld','Leatt','UltraWeld'],
+  ['360','FOX','360'],['fluid','Alpinestars','Fluid'],['element',"O’NEAL",'Element'],['sepro','TLD','SE Pro']],
+ [['180','FOX','180'],['flexair','FOX','Flexair'],['techstar','Alpinestars','Techstar'],['iks','Leatt','5.5 I.K.S'],
+  ['360','FOX','360'],['fluid','Alpinestars','Fluid'],['element',"O’NEAL",'Element'],['sepro','TLD','SE Pro']],
+ [['tech8','Alpinestars','Tech 8'],['tech10','Alpinestars','Tech 10'],['instinct','FOX','Instinct'],['flexlock','Leatt','5.5 FlexLock'],
+  ['sg12','Gaerne','SG12'],['crossfire','Sidi','Crossfire 3'],['tech7','Alpinestars','Tech 7'],['comp','FOX','Comp']],
+ [['dirtpaw','FOX','Dirtpaw'],['flexair','FOX','Flexair'],['fullbore','Alpinestars','Full Bore V2'],['lite','Leatt','4.5 Lite'],
+  ['bomber','FOX','Bomber'],['radar','Alpinestars','Radar'],['element',"O’NEAL",'Element'],['air','TLD','Air']]
 ].map(list=>list.map(([id,brand,name])=>({id,brand,name})))];
 function kitSelection(ids){
  return kitModels.map((list,i)=>list.find(item=>item.id===ids?.[i])?.id??list[0].id)

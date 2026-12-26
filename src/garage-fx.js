@@ -197,11 +197,36 @@ function endWash(){
  if(!washBay.active)return;
  washBay.reset();lastChoice=-1
 }
-$('wash').onclick=()=>{
- if(washBay.active)return;
+// 純色遮幕蓋滿時才更換場景，保留洗車離場與車輪位置同步的淡出。
+async function garageFade(swap,covered=false){
+ const screen=$('bayCurtain'),menu=$('menu');
+ const animate=screen.animate&&!matchMedia('(prefers-reduced-motion: reduce)').matches;
+ if(menu.inert&&!covered)return;
+ menu.inert=true;
+ async function fade(from,to,ms,easing){
+  const fx=screen.animate([{opacity:from},{opacity:to}],{duration:ms,easing,fill:'both'});
+  try{await fx.finished;screen.style.opacity=to}finally{fx.cancel()}
+ }
+ try{
+  if(animate&&!covered)await fade(0,1,280,'ease-in-out');
+  swap();
+  if(animate){
+   screen.style.opacity=1;
+   // 給 WebGL 一幀建立新場景，避免首次進入時穿插舊車庫畫面。
+   await new Promise(resolve=>requestAnimationFrame(resolve));
+   await fade(1,0,510,'ease-out')
+  }
+ }finally{
+  screen.style.opacity=0;menu.inert=false
+ }
+}
+function beginWash(){
  leaveGaragePreview();
  if(cockpitView)inspectBars();
- washBay.start()
+ washBay.start();washBay.step(0);displayGarage(0)
+}
+$('wash').onclick=()=>{
+ if(mode==='garage'&&!washBay.active&&!wardrobe.active)garageFade(beginWash)
 };
 function garageFxStep(h,time){
  if(document.hidden||!$('modal').hidden)return false;

@@ -479,8 +479,7 @@ const washBay=(()=>{
    if(roll>0)hudText('washStatus','正在返回車庫…');
    const shade=$('bayCurtain');shade.style.opacity=e.reduced?0:smooth(.77,1,roll);
    if(e.t===e.duration){
-    endWash();
-    if(!e.reduced)shade.animate([{opacity:1},{opacity:0}],{duration:510,easing:'ease-out'})
+    garageFade(endWash,true)
    }
    return true
   }

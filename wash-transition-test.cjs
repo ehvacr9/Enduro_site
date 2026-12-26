@@ -36,7 +36,7 @@ function inspectPassage(){
  window.checkYard=(id,amount)=>{
   const original=wx;
   wx=climateFor(id,amount);
-  $('wash').click();
+  beginWash();
   const inlet=garage.getObjectByName('Wash entrance yard'),outlet=garage.getObjectByName('Wash exit yard');
   const view=yard=>{
    const rain=yard.children.find(o=>o.isLineSegments);
@@ -58,7 +58,7 @@ function inspectPassage(){
   return [initial,final]
  };
  window.testPassage=(i,cancelAt=Infinity)=>{
-  choose(i);events.length=drive.length=0;$('wash').click();
+  choose(i);events.length=drive.length=0;beginWash();
   const m=models[i],bounds=new T.Box3().setFromObject(m.root,true);
   const nose=bounds.min.z-m.root.position.z,tail=bounds.max.z-m.root.position.z;
   const door=name=>garage.getObjectByName('Wash '+name+' shutter');
@@ -121,8 +121,25 @@ function inspectPassage(){
   await page.click('#introSkip');
   await page.waitForFunction(()=>window.bayReady&&bayReady());
   // 先走完一次自然時間的解碼、關門及開門，再以固定步距量測每台車。
+  await page.evaluate(()=>{
+   window.bayFades=[];
+   const shade=document.querySelector('#bayCurtain');
+   function sample(){
+    bayFades.push([document.querySelector('#menu').classList.contains('washing'),+getComputedStyle(shade).opacity]);
+    if(!window.doneSampling)requestAnimationFrame(sample)
+   }
+   sample()
+  });
   await page.click('#wash');await page.waitForSelector('#washConfirm:enabled');
   await page.click('#washExit');await page.waitForSelector('#start');
+  await page.waitForFunction(()=>!document.querySelector('#menu').inert);
+  const fades=await page.evaluate(()=>{window.doneSampling=true;return bayFades});
+  const first=fades.findIndex(f=>f[0]),last=fades.findLastIndex(f=>f[0]);
+  assert.ok(first>0&&last>first&&fades[first][1]>.96&&fades[last+1][1]>.96,'scene changed without cover');
+  for(const interval of [fades.slice(0,first),fades.slice(first,last+1),fades.slice(last+1)]){
+   assert.ok(interval.some(([,a])=>a>.02&&a<.98),'missing partial fade')
+  }
+  assert.equal(fades.at(-1)[1],0);
   const profiles=new Set();
   for(let i=0;i<19;i++){
    const {events,spinMs,leadMs}=await page.evaluate(i=>testPassage(i),i);

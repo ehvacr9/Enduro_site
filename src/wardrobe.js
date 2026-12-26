@@ -3,12 +3,12 @@ const wardrobe=(()=>{
  const key='ghk/rider-kit/2',panel=$('wardrobe'),stage=$('kitStage'),rack=$('kitRack');
  const zones=[...$('kitZones').children],grid=$('kitOptions');
  const steps=[
-  [3,'調整褲腰，讓護膝對準膝蓋。'],
-  [4,'整理褲管，扣好靴筒外側的扣帶。'],
-  [2,'拉平衣襬，活動雙肩確認袖口位置。'],
-  [0,'戴好安全帽，繫緊下巴扣帶。'],
-  [5,'調整腕帶，試著握拳再放鬆。'],
-  [1,'將鏡帶套在帽殼外，調整鏡框貼合度。']
+  [3,'拉好腰頭，屈膝確認褲管活動空間。',1800,'調整腰頭','屈膝試蹲'],
+  [4,'腳跟踩穩，左右換重心試壓靴筒。',1920,'左腳承重','右腳承重'],
+  [2,'整理衣襬，雙臂前伸檢查袖長。',1760,'整理衣襬','抬肘前伸'],
+  [0,'雙手扶住帽體，輕推確認貼合。',2080,'扶穩帽體','檢查鬆動'],
+  [5,'調整腕口，模擬握把與拉桿。',2030,'調整腕口','試握拉桿'],
+  [1,'理順兩側鏡帶，輕壓鏡框確認密合。',1920,'理順鏡帶','檢查貼合']
  ];
  bindTurnedScroll($('kitPanel'),e=>e.target!==$('kitCustom'));
  const palette=[
@@ -134,8 +134,8 @@ const wardrobe=(()=>{
   checked.add(part);refresh();
   if(!reduced.matches){
    busy=true;checking=performance.now();panel.inert=true;
-   await new Promise(resolve=>setTimeout(resolve,740));
-   panel.inert=false;checking=0;busy=false
+   try{await new Promise(resolve=>setTimeout(resolve,steps[step][2]))}
+   finally{panel.inert=false;checking=0;busy=false;refresh()}
   }
   for(let j=1;j<=steps.length;j++){
    const next=(step+j)%steps.length;
@@ -156,40 +156,34 @@ const wardrobe=(()=>{
  const reduced=matchMedia('(prefers-reduced-motion: reduce)');
  let yaw,elevation,zoom,previous;
  async function transition(enter){
-  const menu=$('menu'),curtain=$('kitCurtain');
-  busy=true;menu.inert=true;points.clear();mouse=null;spin=0;
-  const animate=!reduced.matches&&curtain.animate;
-  const at=x=>({transform:'translateX('+x+'%) skewX(-14deg)'}),dir=enter?1:-1;
-  const wipe=async(a,b,easing)=>{
-   const animation=curtain.animate([at(a),at(b)],{duration:260,easing,fill:'forwards'});
-   try{await animation.finished}finally{curtain.style.transform=at(b).transform;animation.cancel()}
-  };
+  const menu=$('menu');
+  busy=true;points.clear();mouse=null;spin=0;
   try{
-   if(animate){curtain.hidden=false;await wipe(-dir*105,0,'ease-in')}
-   if(enter){
-    leaveGaragePreview();
-    previous=cockpitView;
-    if(previous)inspectBars();
-    moveUntil=0;yaw=-2.83;elevation=.055;zoom=1;
-    const m=model(),r=m.rider;
-    resetHardware(m);
-    mannequin??=fittingRoom();
-    mannequin.room.add(r.torso,r.limbs);
-    checked.clear();items=saved.items;draft=saved.colors||originalKit(selected);
-    scaleBy(1);select(0)
-   }else{
-    pending.length=0;
-    const m=model(),r=m.rider;
-    m.frame.add(r.torso,r.limbs);
-    equip(m);riderPose(m,0,0,0,0,startSeated);placeHands(m,0,true);resetHardware(m);
-    if(previous)inspectBars()
-   }
-   panel.hidden=!enter;menu.classList.toggle('dressing',enter);
-   if(enter)$('kitPanel').scrollTop=0;
-   updateAudioMix(!enter);resize();displayGarage(0);lastChoice=-1;
-   if(animate)await wipe(0,dir*105,'ease-out')
+   await garageFade(()=>{
+    if(enter){
+     leaveGaragePreview();
+     previous=cockpitView;
+     if(previous)inspectBars();
+     moveUntil=0;yaw=-2.83;elevation=.055;zoom=1;
+     const m=model(),r=m.rider;
+     resetHardware(m);
+     mannequin??=fittingRoom();
+     mannequin.room.add(r.torso,r.limbs);
+     checked.clear();items=saved.items;draft=saved.colors||originalKit(selected);
+     scaleBy(1);select(0)
+    }else{
+     pending.length=0;
+     const m=model(),r=m.rider;
+     m.frame.add(r.torso,r.limbs);
+     equip(m);riderPose(m,0,0,0,0,startSeated);placeHands(m,0,true);resetHardware(m);
+     if(previous)inspectBars()
+    }
+    panel.hidden=!enter;menu.classList.toggle('dressing',enter);
+    if(enter)$('kitPanel').scrollTop=0;
+    updateAudioMix(!enter);resize();displayGarage(0);lastChoice=-1;
+   })
   }finally{
-   curtain.hidden=true;menu.inert=false;busy=false;
+   busy=false;
    $(active()?'kitApply':'kitOpen').focus({preventScroll:true})
   }
  }
@@ -244,7 +238,8 @@ const wardrobe=(()=>{
   }
   // 全身構圖固定；只有手動放大時，縮放中心才移向目前選取的部品。
   const center=V(0,.85,0),r=bike.rider,now=performance.now();
-  const check=checking?sin(PI*clamp((now-checking)/740))**2:0;
+  const check=checking?clamp((now-checking)/steps[step][2]):0;
+  if(checking)hudText('kitStatus',steps[step][check<.47?3:4]);
   mannequin.stand(r,reduced.matches?0:now*.001,part,check);
   const target=[r.helm,r.helm,r.torso,r.legs[1].knee,r.legs[1].shaft,r.arms[1].knuckles][part];
   const focus=target.getWorldPosition(V());

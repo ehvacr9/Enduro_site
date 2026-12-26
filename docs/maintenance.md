@@ -10,6 +10,8 @@
 
 在根目錄執行 `node build.mjs` 和 `node wardrobe-test.cjs`。測試使用 Playwright 與 Chrome，檢查六件部品的 12 個配色區、19 款車的原始網格與騎乘合併網格、穿搭儲存、重新載入、觸控縮放及兩種騎乘視角。更改外形或關節時，加跑 `node foot-clearance-test.cjs --outfits` 檢查跨款接合、`node foot-clearance-test.cjs` 檢查右腳與車體，以及 `node starter-test.cjs` 檢查發動動作。
 
+穿裝備與洗車間共用 `src/garage-fx.js` 的 `garageFade`，更換場景時遮幕須完全不透明。洗車離場由車輪進度控制前半段。修改時跑 `node wash-transition-test.cjs` 和 `node garage-fx-test.cjs`。只調整試穿動作，可先用 `node foot-clearance-test.cjs --fitting` 檢查手掌與裝備接觸、袖口旋轉、鞋底和接縫。
+
 配色定義在 `src/model/rider-paint.js`。合併網格時保留可染色的頂點範圍，供試穿與換裝時更新。每套依部品與區域順序儲存 12 個 RGB 整數。穿戴流程另外指定順序，避免影響舊資料。調整順序或色區數量時應一併處理舊版資料。房間及排行榜均不傳送穿搭。
 
 ## 公開房間

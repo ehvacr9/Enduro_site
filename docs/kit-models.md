@@ -2,7 +2,7 @@
 
 [操作指南](guide.md#穿裝備) · [安全帽](helmets.md) · [騎士動作](rider-gear.md)
 
-在車庫按「穿裝備」，點下排任何部位即可試穿。每類第一款是預設款，舊版的帽型與自訂顏色會保留。可分開挑選五類裝備，搭配八款安全帽。
+在車庫按「穿裝備」，點下排任何部位即可試穿。每類第一款是預設款，舊版的帽型與自訂顏色會保留。六個部位各有八款，可分開挑選。
 
 選款時對照歷年評測、舊款型錄與現行原廠產品頁，優先保留在騎乘距離仍看得出的輪廓、分片、扣具和接合方式。以下左欄連到參考產品或評測，右欄記錄遊戲的造型取捨。所有款式都用遊戲的幾何模型重新繪製。造型、比例、色塊與通風紋路依角色調整，沒有使用原廠模型、商標貼紙或商品圖。遊戲中的搭配不代表實品尺寸相容，也不會改變車輛性能或防護效果。
 
@@ -14,6 +14,10 @@
 | [100% Armega](https://www.100percent.com/products/armega-goggle-black) | 寬鏡面、較薄的框緣，六個鎖點分配在上下緣。鏡帶以 48 mm 為比例基準。 |
 | [Oakley Airbrake MX](https://www.oakley.com/en-us/product/700285645988) | 弧面鏡片邊緣有鏡帶同色外框，側邊做出換片扣座和較短的鼻罩。 |
 | [Leatt Velocity 6.5](https://us.leatt.com/collections/moto-2025/products/goggle-velocity-6-5) | 加寬鏡帶至 50 mm 的比例，下框做出排水缺口，外側下緣向上收。 |
+| [SCOTT Prospect 2.0](https://www.scott-sports.com/us/en/product/scott-prospect-2-0-goggle) | 上緣較平，四角可見鏡片固定點，突出式鏡帶座加上轉折接點。 |
+| [SPY+ Foundation](https://www.spyoptic.com/us/goggles/motocross-goggles/foundation-105963.html) | 加高鼻樑缺口、側翼包邊，鏡框加厚，下緣保留寬闊視窗。 |
+| [FOX Vue](https://www.foxracing.com/product/vue-scans-goggles/32020.html) | 薄框大曲面、側邊快拆扣座與較短的鼻罩，依 45 mm 的鏡帶比例調整。 |
+| [100% Strata 2](https://www.100percent.com/products/strata-2-goggle-black) | 較窄的 40 mm 鏡帶、低框型和一列鏡片固定點。 |
 
 鏡片依不同曲率與鼻部缺口放樣，鏡帶、滾邊和後扣沿每款帽殼的截面繞行。AIROH Aviator 3 的帽簷側鎖點較低，鏡帶與後扣同步下移。選帽時沿用目前的風鏡，選風鏡時也會沿用目前帽型。
 
@@ -25,6 +29,10 @@
 | [FOX Flexair](https://www.foxracing.com/product/flexair-glove/38179.html) | 薄手背、窄腕口與指間通風紋，減少凸起。 |
 | [Alpinestars Full Bore V2](https://www.alpinestars.com/products/full-bore-v2-gloves-purple-black) | 以弧形連片和彎折槽表現突出的熱塑性橡膠指節護塊。 |
 | [Leatt 4.5 Lite](https://int.leatt.com/products/moto-4-5-lite-glove) | 兩塊圓潤護墊和中間兩指的局部補強。 |
+| [FOX Bomber](https://www.foxracing.com/product/bomber-gloves/31317.html) | 手背有凸起的硬殼，向前延伸至指節，拇指保留按鍵空間。 |
+| [Alpinestars Radar](https://www.alpinestars.com/products/radar-gloves-purple-yellow-fluo) | 薄彈性手背搭配短腕口，指節配色沿斜向窄片排列。 |
+| [O’NEAL Element](https://oneal.com/products/oneal-element-racewear-v-24-glove-black) | 每指各有三段橫向橡膠條，腕口保留固定帶。 |
+| [Troy Lee Designs Air](https://troyleedesigns.com/products/20s-air-glove-solid-blue) | 指根小片補強與點狀透氣面，指尖沿用拉桿接觸紋。 |
 
 縮圖攤開手背以方便比較。實際握把時，掌片和護塊跟隨手腕轉動，食指與中指仍可操作拉桿。袖口在手腕前收窄，內袖銜接掌根，彎腕時保留護片活動空間。
 
@@ -36,6 +44,10 @@
 | [FOX Flexair Blackout](https://www.foxracing.com/product/flexair-blackout-jersey/36319.html?cgid=collections-flexair&dwvar_36319_color=001) | 收窄上身和手臂，領緣與袖口做薄，側面加上透氣紋。 |
 | [Alpinestars Techstar Knif](https://www.alpinestars.com/products/techstar-knif-jersey) | 肩袖、側腰與背面使用斜向裁片，沿前臂做對稱折線。 |
 | [Leatt 5.5 UltraWeld](https://int.leatt.com/products/moto-5-5-ultraweld-jersey) | 保留簡潔的無凸領輪廓，用短條透氣孔和連續側片區別肩部。 |
+| [FOX 360 Tine](https://www.foxracing.com/product/360-tine-jersey/36320.html) | 側身與外袖的網布用深色分片和橫向短孔呈現。 |
+| [Alpinestars Fluid Grid](https://www.alpinestars.com/products/fluid-grid-jersey) | 肩片和袖身分色，腰際以斜線呼應袖上分片。 |
+| [O’NEAL Element Factor](https://oneal.com/products/oneal-element-factor-jersey-black-white) | 寬鬆袖管、較寬的腰身與收束腕口。 |
+| [Troy Lee Designs SE Pro](https://troyleedesigns.com/en-eu/products/sp25-se-pro-jersey-vectra-black) | 窄袖口、側面波形裁片、短條通風紋。 |
 
 胸背甲、護肘及背號共用。點「衣身」與「護肩」可分開調色。
 
@@ -47,6 +59,10 @@
 | [FOX Flexair](https://www.foxracing.com/product/flexair-pant/38403.html?dwvar_38403_color=001) | 較窄的大腿輪廓和膝片，腿面加上排列式通風孔。 |
 | [Alpinestars Techstar Knif](https://www.alpinestars.com/products/techstar-knif-pants) | 大腿斜切色塊，膝部加上左右對稱折角，內膝加深。 |
 | [Leatt 5.5 I.K.S](https://int.leatt.com/collections/moto-5-5-flexlock-evo-boots/products/moto-5-5-i-k-s-pant) | 較長的膝部輪廓與多層耐磨片，用分段外形表現內側補強。 |
+| [FOX 360 Tine](https://www.foxracing.com/product/360-tine-pants/36345.html) | 彈性區與外側面料分開，膝兩側用直立長片。 |
+| [Alpinestars Fluid Wurx](https://www.alpinestars.com/products/fluid-wurx-pants-multicolor) | 大腿反斜向裁片，淺色斜紋集中在膝前。 |
+| [O’NEAL Element Classic](https://oneal.com/products/oneal-element-classic-pant-black-black) | 外側布料較寬，膝前以五道橫褶表示伸縮區。 |
+| [Troy Lee Designs SE Pro](https://troyleedesigns.com/products/sp24-se-pro-pant-wavez-black-multi) | 大腿加透氣面、內膝加深，外側與膝前保留窄縱紋。 |
 
 衣褲色帶與裁片共用接邊，避免兩面重疊閃爍。保留內側踩發空間，褲管沿小腿收進靴筒。護膝輪廓同時表現褲料包覆後的形狀。
 
@@ -58,13 +74,17 @@
 | [Alpinestars Tech 10](https://www.alpinestars.com/products/tech-10-boots?variant=31879472709690) | 三道扣帶、雙樞軸輪廓與沿靴筒延伸的支撐片。 |
 | [FOX Instinct](https://www.foxracing.com/product/instinct-boots/VG-24347-824.html?cgid=boots) | 四扣、外側較大的圓形踝軸與斜向限位支架。 |
 | [Leatt 5.5 FlexLock Enduro](https://us.leatt.com/products/boots-5-5-flexlock-enduro-sale-my26) · [早期 FlexLock 評測](https://www.dirtrider.com/story/gear/leatt-gpx-55-flexlock-boot-review-first-ride/) | 四道偏置扣帶、不對稱筒口、外側踝部支撐件和分段護脛。 |
+| [Gaerne SG12](https://us.gaerne.com/sg12-realm/) | 長側梁與雙段樞紐，保留金屬鞋頭輪廓。 |
+| [Sidi Crossfire 3 SRS](https://sidi.com/en/products/crossfire-3-srs-8) | 外側活動支架、橫向分片護脛與可更換鞋底的固定點。 |
+| [Alpinestars Tech 7](https://www.alpinestars.com/products/tech-7-boots) | 護脛上有兩條窄直肋，外踝支撐與腳掌分段活動。 |
+| [FOX Comp](https://www.foxracing.com/product/comp-boots/28373.html) | 四道外側扣帶，護脛用大片單色和短折線辨識。 |
 
-靴筒朝向膝蓋，鞋頭與鞋底則跟隨腳掌。四款共用腳踏接觸面與煞車踏點，避免造型變更讓腳浮在踏板上。
+靴筒朝向膝蓋，鞋頭與鞋底則跟隨腳掌。八款共用腳踏接觸面與煞車踏點，避免造型變更讓腳浮在踏板上。
 
 ## 穿模檢查範圍
 
-- 八頂帽、四款風鏡交叉測試 32 組，量測鏡片與鏡帶染色表面是否切入帽殼和帽簷。
-- 試穿時的六個確認動作各取 11 個位置，以 16 組交叉搭配檢查兩側手腕與膝靴接合，共 1,056 組。
-- 每款車測試 16 種車衣與手套搭配，同步測試 16 種車褲與靴子搭配。19 款車各取六種姿勢，合計 1,824 組。檢查左右袖口與指節護塊、靴身與大腿、護脛與膝片。姿勢包含坐姿、站姿、前後移重心轉把煞車與左右伸腿。
-- 另在七款有膨脹室或踩發機構的車上，以四組車褲與車靴搭配取樣 11,244 次。檢查伸腿、踩地、煞車和適用車款的冷熱車踩發動作，包含排氣管、腳踏、引擎、後煞車與踩發桿的相對位置。
+- 八頂帽、八款風鏡交叉測試 64 組，量測鏡片與鏡帶染色表面是否切入帽殼和帽簷。
+- 試穿時的六個確認動作各取 11 個位置，以 64 組交叉搭配檢查兩側手腕與膝靴接合，共 4,224 組。另檢查雙手彼此、手與胸甲和大腿的間隙，扶帽與理鏡帶時也檢查手和帽體。
+- 每款車測試 64 種車衣與手套搭配，同步測試 64 種車褲與靴子搭配。19 款車各取六種姿勢，合計 7,296 組。檢查左右袖口與指節護塊、靴身與大腿、護脛與膝片。姿勢包含坐姿、站姿、前後移重心轉把煞車與左右伸腿。
+- 另在七款有膨脹室或踩發機構的車上，以八組車褲與車靴搭配取樣 22,488 次。檢查伸腿、踩地、煞車和適用車款的冷熱車踩發動作，包含排氣管、腳踏、引擎、後煞車與踩發桿的相對位置。
 - 可見零件以三角網格做相交判定。靴筒包覆褲管、內袖接合腕口等刻意疊合處允許接觸。這些檢查涵蓋指定部位與姿勢，未逐幀窮舉所有摔車、地形和動畫組合。

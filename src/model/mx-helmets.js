@@ -285,7 +285,13 @@ function sculptHelmet({peak,chin,crown,tail,grill},goggles){
  // 風鏡隨帽殼截面放樣，前緣橋接到鏡帶座。座標沿用帽體的毫米比例。
  const eyeStart=indices.length;
  const race=goggles==='racecraft',mega=goggles==='armega',air=goggles==='airbrake';
- const beltHalf=race?21:mega?24:air?20:25;
+ const speed=goggles==='velocity',prospect=goggles==='prospect',spy=goggles==='foundation',vue=goggles==='vue',strata=goggles==='strata';
+ const [beltHalf,span,rim,bridge,lowEdge,upsweep,seat]={
+  racecraft:[21,1.1,.086,24,-58,8,1.63],armega:[24,1.15,.047,20,-62,13,1.54],
+  airbrake:[20,1.13,.064,19,-61,19,1.49],velocity:[25,1.055,.055,25,-56,17,1.44],
+  prospect:[25,1.16,.058,21,-62,11,1.65],foundation:[23,1.125,.078,27,-58,9,1.53],
+  vue:[22.5,1.145,.045,18,-60,18,1.6],strata:[20,1.04,.096,23,-55,8,1.39]
+ }[goggles];
  // Aviator 3 的帽簷側鎖點較低，寬鏡帶須穿過鎖點下方。
  const baseY=grill==='spear'?-15:-8;
  belt(ink,.98,TAU-.98,baseY-beltHalf-3,baseY+beltHalf+3,44,6);
@@ -296,25 +302,26 @@ function sculptHelmet({peak,chin,crown,tail,grill},goggles){
  for(const s of [-1,1]){
   const trim=(paint,start,end,lo,hi,off)=>belt(paint,PI-s*start,PI-s*end,lo+baseY,hi+baseY,6,off);
   if(mega)for(let j=0;j<3;j++)trim(ink,.42+j*.17,.5+j*.17,-22,22,13);
-  if(!race&&!mega&&!air){
+  if(speed){
    trim(ink,.34,1.45,-4,2,13);trim(edge,.29,.37,-15,16,13)
   }
+  if(prospect||strata)trim(edge,.32,1.6,prospect?8:-3,prospect?14:3,13);
+  if(spy||vue)for(let n=0;n<3;n++)trim(spy?edge:ink,.36+n*.21,.48+n*.21,spy?-14:-7,spy?15:7,13);
   // 以帽殼自身方位定義後調節扣，避免縮進較方的帽型。
   trim(carbon,.085,.29,-beltHalf-4,beltHalf+4,15);
   trim(band,.119,.251,-beltHalf+2,beltHalf-2,17)
  }
- const span=race?1.1:mega?1.15:air?1.13:1.055;
  function lensArc(t,v,offset){
   const k=(2*t-1),a=k*span,u=abs(k);
-  const nose=(race?24:mega?20:air?19:25)*(1-smooth(.018,air?.39:.285,u));
-  const lower=(race?-58:mega?-62:air?-61:-56)+nose+(race?8:mega?13:air?19:17)*smooth(.68,1,u);
-  const upper=race?38+5*smooth(.16,.5,u)-14*smooth(.65,1,u):mega?45-18*u**4:
+  const nose=bridge*(1-smooth(.018,air?.39:vue?.35:spy?.215:.285,u));
+  const lower=lowEdge+nose+upsweep*smooth(.68,1,u);
+  const upper=prospect?44-20*u**5:spy?40+6*smooth(.1,.4,u)-24*u**3:
+   vue?43-18*u**2:strata?36-12*u**4:race?38+5*smooth(.16,.5,u)-14*smooth(.65,1,u):mega?45-18*u**4:
    air?44-16*u*u:41-24*u**3;
   return [(158+offset)*sin(a),mix(lower,upper,v),-(195+offset)*cos(a)]
  }
  // 下緣排水槽、鏡框厚度、視窗寬度及邊角弧度皆依款式改變。
- const rim=race?.086:mega?.047:air?.064:.055;
- for(const [paint,lo,hi,k,shade] of [[ink,-.091,1.1,0],[air?band:edge,-.048,1.056,3],[carbon,0,1,6],
+ for(const [paint,lo,hi,k,shade] of [[ink,-.091,1.1,0],[air||spy||strata?band:edge,-.048,1.056,3],[carbon,0,1,6],
    [lens,rim,.39,8,-.43],[lens,.39,.94-rim,8,0],[lens,.94-rim,1-rim,8,.5]]){
   const width=k<6?1:k===6?.979:1-rim;
   const line=y=>samples(32,t=>lensArc(.5+(t-.5)*width,y,k));
@@ -328,11 +335,18 @@ function sculptHelmet({peak,chin,crown,tail,grill},goggles){
  if(mega)for(const u of [.18,.5,.82]){
   pane(ink,u-.025,u+.025,.97,1.066,10);pane(ink,u-.025,u+.025,-.07,.033,10)
  }
- if(!race&&!mega&&!air)for(const u of [.19,.31,.69,.81])pane(ink,u-.05,u+.05,-.077,.045,11);
+ if(prospect)for(const u of [.13,.87]){
+  pane(edge,u-.028,u+.028,.89,1.04,12);pane(edge,u-.028,u+.028,-.04,.1,12)
+ }
+ if(strata)for(const u of [.15,.32,.5,.68,.85])pane(ink,u-.018,u+.018,.92,1.04,11);
+ if(spy||vue)for(let j=0;j<6;j++){
+  const u=.23+.1*j;pane(ink,u-.026,u+.026,vue?-.07:.95,vue?.035:1.055,11)
+ }
+ if(speed)for(const u of [.19,.31,.69,.81])pane(ink,u-.05,u+.05,-.077,.045,11);
  for(const s of [-1,1]){
   const coord=t=>s<0?t:1-t;
   const panel=(paint,u,v,l,h,depth)=>{
-   const rear=y=>dome(s*(race?1.63:mega?1.54:air?1.49:1.44),y,depth+8);
+   const rear=y=>dome(s*seat,y,depth+8);
    const point=(t,y)=>{
     const a=lensArc(coord(.032),(y+48)/80,depth),b=rear(y);
     return a.map((p,i)=>mix(p,b[i],t))
@@ -345,11 +359,18 @@ function sculptHelmet({peak,chin,crown,tail,grill},goggles){
   if(race)panel(carbon,.18,.59,-29,13,19);
   if(air)panel(ink,.28,.79,-25,10,19);
   if(!race&&!air&&!mega)panel(band,.24,.93,-18,6,18);
+  if(prospect){
+   panel(band,.07,.86,-29,19,20);panel(ink,.33,.54,-26,15,24);
+   panel(edge,.35,.52,-12,0,26)
+  }
+  if(spy){panel(edge,.18,.78,-30,14,20);panel(ink,.24,.67,-24,7,23)}
+  if(vue){panel(band,.12,.75,-25,16,20);panel(ink,.23,.47,-18,8,23);panel(edge,.27,.42,-9,-1,25)}
+  if(strata)panel(band,.03,.74,-19,6,17);
   // 外側撕片定位釘。
   const u=coord(.074);pane(edge,u-.009,u+.009,.51,.594,11)
  }
- if(race||air){
-  const h=race?-62:-54;
+ if(race||air||prospect||vue){
+  const h=race?-62:prospect?-60:vue?-49:-54;
   for(const s of [-1,1])face(ink,[s,0,-1],[[0,-34,-205],[s*33,-53,-201],[s*28,h,-210],[0,h-5,-219]])
  }
  row(edge,front,[lensArc(.24,.78,10),lensArc(.39,.835,10)],[lensArc(.24,.82,10),lensArc(.39,.875,10)]);
