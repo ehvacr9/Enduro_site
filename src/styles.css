@@ -57,6 +57,11 @@ h1{margin:.09em 0 .18em;font-size:clamp(40px,min(5.1vw,8.4vh),100px);line-height
 .raceBrand:before{content:"";width:26px;height:14px;transform:skewX(-22deg);background:repeating-linear-gradient(90deg,var(--fire) 0 6px,transparent 6px 10px)}
 #loadTitle{margin:1.5vh 0 .4vh;font-size:clamp(22px,5vmin,42px);line-height:1.35;letter-spacing:.04em}
 #loadMeta{color:#b4cbc1;font-size:clamp(12px,2vmin,15px)}
+#loader .stage{position:relative}
+#soundUnlock{position:absolute;z-index:1;right:0;top:0;transform:translateY(-22%);min-height:39px;background:#19372f;color:#ffcf96;border:1px solid #ffae6399;font-weight:700;font-size:13px;padding:6px 10px;touch-action:manipulation}
+#soundUnlock svg{width:17px;height:17px}
+#hud .sound.pending,#menu .sound.pending{color:#ffc18e;box-shadow:inset 0 0 0 1px #ffae63}
+@media(max-width:460px){#loader .stage:has(#soundUnlock:not([hidden])) .raceBrand{visibility:hidden}}
 .rangeArt{position:relative;height:min(31vh,212px);margin:1.6vh 0;isolation:isolate;mask-image:linear-gradient(90deg,transparent,#000 12% 88%,transparent)}
 .rangeArt svg{stroke:none;width:100%;height:95%;position:absolute;bottom:0;mask-image:linear-gradient(#000 70%,transparent)}
 #loadBike{position:absolute;bottom:12%;left:50%;transform:translateX(-50%);width:84%;height:84%;object-fit:contain;filter:drop-shadow(0 9px 5px #040d0da6)}
@@ -1431,6 +1436,14 @@ button.keyCap:hover,button.keyCap:focus-visible{background:#ec682f;color:white;b
 #hud.touch #signalLamp{width:18px;height:12px}
 #hud.touch #timebox{right:var(--edgeR);width:var(--panelW);display:flex;align-items:center;flex-wrap:wrap;gap:4px;justify-content:space-between;padding:4px}
 #hud.touch #actions{display:flex;order:-1;width:100%;gap:3px;margin:0}
+#hud.touch #actions #padRescue{font-size:12px;font-weight:700;white-space:nowrap}
+#ridePad #horn{color:#ffd49a;border-color:#ffc37a9e;padding:0;white-space:nowrap}
+#ridePad #horn.cue{color:#ffdfad;background:#573519e6;box-shadow:0 0 0 2px #ffc370}
+#ridePad #horn[aria-pressed=true]{background:#ffbd55;color:#102223;border-color:white}
+#padCare{display:flex;gap:3px;min-width:0}
+#ridePad #padCare button{flex:1;width:auto;min-height:0;padding:0;border-radius:10px}
+#ridePad #padCare svg{width:18px;height:18px}
+#ridePad #beam[aria-pressed=true]{color:#ffdb85;background:#3f3625cf;border-color:#ffc567b3}
 #hud.touch #actions button{position:static;display:flex;flex:1 1 0;min-width:0;padding:0;height:35px;font-size:0;gap:0;border:0;touch-action:none}
 #hud.touch #actions svg{width:18px;height:18px}
 #hud.touch #raceTools{gap:3px;margin:0}

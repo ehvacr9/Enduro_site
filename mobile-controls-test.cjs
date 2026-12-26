@@ -67,6 +67,10 @@ const assert=require('node:assert/strict');
    }
    await tap('#padMore');
    await checkPad();
+   const needed=['#ridePad #horn','#padRescue','#pov','#padStand','#padStart',
+    ...['KeyA','KeyD','KeyW','KeyS','KeyZ','KeyX','ShiftLeft','ControlLeft','Space','ArrowLeft','ArrowRight','ArrowUp','ArrowDown'].map(ctl)];
+   assert.deepEqual(await page.evaluate(list=>list.filter(selector=>!document.querySelector(selector)?.offsetWidth),needed),[]);
+   assert.equal(await page.innerText('#horn'),'喇叭');
    assert.deepEqual(await mainBoxes(),boxes,'expansion must not move driving controls');
    await tap('#padMore')
   }

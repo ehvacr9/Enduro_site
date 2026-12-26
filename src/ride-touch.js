@@ -10,7 +10,7 @@ function touchInstruction(text){
   .replace(/方向鍵/g,'轉向鍵')
 }
 const ridePad=(()=>{
- const touches=new Map(),pad=$('ridePad'),moreButton=$('padMore'),stand=$('padStand'),starter=$('padStart');
+ const touches=new Map(),bounds=new Map(),pad=$('ridePad'),moreButton=$('padMore'),stand=$('padStand'),starter=$('padStart');
  function end(id,timeStamp){
   const button=touches.get(id);
   if(!button)return;
@@ -21,7 +21,7 @@ const ridePad=(()=>{
  function clear(){
   // clearKeys 也會清空待處理的物理事件，這裡只解除指標與按下狀態。
   for(const button of touches.values())button.classList.remove('down');
-  touches.clear()
+  touches.clear();bounds.clear()
  }
  function more(open){
   moreButton.setAttribute('aria-expanded',String(open));
@@ -37,15 +37,50 @@ const ridePad=(()=>{
   const label=p.stalled?'發動':p.cranking?'發動中':'運轉中';
   if(starter.textContent!==label)starter.textContent=label;
   const disabled=!p.stalled;
-  if(starter.disabled!==disabled)starter.disabled=disabled
+  if(starter.disabled!==disabled)starter.disabled=disabled;
+  const running=disabled&&!p.cranking;
+  if(starter.hidden!==running){starter.hidden=running;$('padCare').hidden=!running}
+  const cue=!!(plan.lesson&&check===2&&!record.practice?.horn);
+  if(hornButton.classList.contains('cue')!==cue)hornButton.classList.toggle('cue',cue)
  }
  if(touchRide){
   $('hud').classList.add('touch');
   $('pilot').textContent='自動駕駛';
+  // 鳴笛沿用原按鈕的聲音、拇指動作和教學判定。救援遠離升檔，以放開確認。
+  hornButton.before($('padRescue'));
+  moreButton.before(hornButton);
+  hornButton.lastChild.textContent='喇叭';
+  $('padCare').after(moreButton);
+  $('padCare').prepend($('beam'));
+  $('padWipe').onclick=()=>{
+   if(mode!=='ride'||p.finishShot)return;
+   if(!helmetActive()){tell('切回第一人稱即可擦拭',1);return}
+   wipeLens();tell('已擦拭風鏡',.8)
+  };
+  $('padRescue').onclick=()=>{
+   if(mode==='ride'&&!p.finishShot&&$('modal').hidden)rideButtonDown({code:'KeyR'})
+  };
   $('rideKeys').before($('pov'));
   pad.hidden=false;
   moreButton.onclick=()=>more($('padLeft').hidden);
   pad.oncontextmenu=e=>e.preventDefault();
+  // 每根手指只認起始按鍵。容許拇指微滑，滑出太遠則釋放，不把輸入移到鄰鍵。
+  function release(e){
+   bounds.delete(e.pointerId);
+   end(e.pointerId,e.timeStamp);
+   if(hornInputs.has(e.pointerId))stopHorn(e.pointerId)
+  }
+  for(const type of ['pointerup','pointercancel','lostpointercapture'])window.addEventListener(type,release,true);
+  pad.addEventListener('pointerdown',e=>{
+   const button=e.target.closest('button');
+   if(button&&(button===hornButton||button.dataset.control))bounds.set(e.pointerId,button.getBoundingClientRect())
+  },true);
+  pad.addEventListener('pointermove',e=>{
+   const r=bounds.get(e.pointerId);
+   if(!r)return;
+   const margin=22;
+   if(e.clientX<r.left-margin||e.clientX>r.right+margin||e.clientY<r.top-margin||e.clientY>r.bottom+margin)release(e)
+  },{passive:true});
   for(const button of pad.querySelectorAll('[data-control]')){
    const code=button.dataset.control;
    function down(timeStamp){
@@ -61,7 +96,6 @@ const ridePad=(()=>{
     button.setPointerCapture(e.pointerId);
     button.classList.add('down')
    };
-   button.onpointerup=button.onpointercancel=button.onlostpointercapture=e=>end(e.pointerId,e.timeStamp);
    button.onclick=e=>{
     if(!e.pointerType&&!e.detail&&down(e.timeStamp))rideButtonUp({code,timeStamp:e.timeStamp})
    }

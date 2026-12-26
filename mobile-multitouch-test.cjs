@@ -89,9 +89,14 @@ const assert=require('node:assert/strict');
   console.log('Moving shifts',speeds.filter(v=>v>0).length,'/',speeds.length,'speed',Math.min(...speeds),'-',Math.max(...speeds),'km/h');
   assert.deepEqual(data.changes,expected);
   await send('Start','ArrowLeft',up);await held(gas,clutch,'ArrowLeft',up);
+  // Stress an overlap during a change from gas to brake, lifting only the brake.
+  const brake='ArrowDown';
+  await send('Start',brake);await held(gas,clutch,'ArrowLeft',up,brake);
+  await send('End',brake);await held(gas,clutch,'ArrowLeft',up);
+  await send('Start',brake);await held(gas,clutch,'ArrowLeft',up,brake);
   await send('Cancel');await held();
   await page.tap('#home');
   assert.deepEqual(errors,[]);
-  console.log('PASS: independently released four contacts, then cancelled all')
+  console.log('PASS: independently released four contacts, overlapped a fifth and cancelled all')
  }finally{await browser.close()}
 })().catch(e=>{console.error(e);process.exitCode=1});

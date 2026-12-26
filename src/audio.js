@@ -681,7 +681,8 @@ function shouldSuspendAudio(){
  return mode!=='ride'&&mode!=='countdown'&&!(mode==='loading'&&runConfig!==null)
 }
 // 瀏覽器負載高時，音訊時鐘可能落後於計時器。等最後一聲的 onended 再休眠。
-function scheduleAudioIdle(delay=190){
+function scheduleAudioIdle(delay){
+ if(delay===undefined)delay=touchRide&&!muted&&!document.hidden&&mode==='pause'&&plan.lesson?30000:190;
  clearTimeout(idleTimer);
  if(liveHornTones)return;
  idleTimer=setTimeout(()=>{
@@ -707,8 +708,10 @@ function updateAudioMix(){
  clearTimeout(idleTimer);
  if(mode!=='ride'||muted)mixTraffic();
  const sleeping=shouldSuspendAudio();
+ // 短暫的教學說明先淡出，但保留手機音訊時鐘，避免每關重新啟動輸出。
  if(sleeping)scheduleAudioIdle();
- else if(audio.state==='suspended')audio.resume().catch(()=>{});
+ else resumeSound();
+ showSoundState();
  syncGarageIdle();
  // 試聽喇叭與方向燈時壓低怠速，保留開關的短促聲音。
  const background=hornDemo||tour?.type==='lights'&&models[selected].instruments.turn;
@@ -716,7 +719,7 @@ function updateAudioMix(){
  if(mode==='ride'||mode==='garage'||testTime>=0)volume=.53;
  if(mode==='garage'&&background)volume=.08;
  master.gain.cancelScheduledValues(audio.currentTime);
- master.gain.setTargetAtTime(sleeping?0:volume,audio.currentTime,.025)
+ master.gain.setTargetAtTime(sleeping?0:volume,audio.currentTime,touchRide&&!sleeping ? .008 : .025)
 }
 async function connectMotor(){
  if(audio.audioWorklet&&window.AudioWorkletNode){
@@ -740,7 +743,8 @@ async function connectMotor(){
 function startAudio(){
  try{
   if(!audio){
-   audio=new (window.AudioContext||window.webkitAudioContext)({latencyHint:'interactive'});
+   audio=$('soundUnlock').takeContext?.()??new (window.AudioContext||window.webkitAudioContext)({latencyHint:'interactive'});
+   if(touchRide)audio.addEventListener('statechange',showSoundState);
    master=audio.createGain();master.gain.value=0;
    let limit=audio.createDynamicsCompressor();limit.threshold.value=-13;limit.ratio.value=4.6;limit.attack.value=.006;limit.release.value=.135;
    master.connect(limit).connect(audio.destination);
@@ -819,19 +823,50 @@ function soundTick(data){
 }
 $('audition').onclick=toggleListening;
 document.querySelectorAll('.sound').forEach(e=>e.onclick=()=>{
+ if(touchRide&&!muted&&audioPending()){resumeSound();return}
  muted=!muted;if(muted&&hornDemo){stopHornDemo();return}
  if(muted&&testTime>=0){stopListening();return}
  if(!muted&&(mode==='ride'||mode==='garage'))startAudio();else soundSet()
 });
 soundSet();
 
-// 瀏覽器若要求先有使用者操作，在第一次有效的滑鼠、觸控或鍵盤事件內喚醒。
+// 行動瀏覽器可能到放開手指才給播放授權，接聽電話或切回 App 後也可能中斷。
+function audioPending(){
+ return audio&&(audio.state==='suspended'||audio.state==='interrupted')
+}
+function resumeSound(){
+ if(!muted&&audioPending()&&!document.hidden)return audio.resume().catch(()=>{})
+}
+function showSoundState(){
+ if(!touchRide)return;
+ const waiting=!!audioPending()&&!shouldSuspendAudio()&&!document.hidden;
+ $('soundUnlock').hidden=!waiting||mode!=='garage';
+ for(const button of document.querySelectorAll('.sound')){
+  button.classList.toggle('pending',waiting);
+  button.setAttribute('aria-label',waiting?'點一下啟用音效':muted?'開啟聲音':'關閉聲音')
+ }
+}
 function wakeGarage(){
  if(mode!=='garage'||document.hidden||muted)return;
  if(!audio)startAudio();
- else if(audio.state==='suspended')audio.resume().catch(()=>{})
+ else resumeSound()
 }
-for(const event of ['pointerdown','pointerup','keydown'])window.addEventListener(event,wakeGarage,true);
+function unlockSound(e){
+ if(muted||document.hidden||(audio&&!audioPending())||e.target.closest?.('.sound'))return;
+ if(mode==='garage')wakeGarage();
+ else if(touchRide&&audioPending()&&!shouldSuspendAudio())resumeSound()
+}
+for(const event of ['pointerdown','pointerup','keydown','touchend','click']){
+ window.addEventListener(event,unlockSound,{capture:true,passive:true})
+}
+if(touchRide){
+ const recover=()=>{
+  if(!document.hidden&&audio&&!shouldSuspendAudio())resumeSound();
+  showSoundState()
+ };
+ document.addEventListener('visibilitychange',recover);
+ window.addEventListener('pageshow',recover)
+}
 
 function hit(type,power=1){
  if(!audio||muted)return;

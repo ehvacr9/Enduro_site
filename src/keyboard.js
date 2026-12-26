@@ -41,7 +41,7 @@ function showKeys(){
  pauseRide();
  showBox('操作說明','<div id="keyGuide"><div class="keyTabs">'+keyMaps.map(([label],i)=>'<button data-page="'+i+'">'+label+'</button>').join('')+
   '</div><div class="keyScroll"><div class="keyBoard" aria-label="完整鍵盤"></div></div><div id="keyTip" aria-live="polite"></div><div id="keyNotes"></div><a class="keyManual" href="guide.html" target="_blank" rel="noopener">完整操作指南 ↗</a></div>',mode==='pause'?'繼續騎乘':'返回車庫',hideBox);
- if(touchRide)$('keyGuide').insertAdjacentHTML('afterbegin','<p class="padHelp"><b>觸控騎乘</b>　按「發動」，左手按住離合器，右手按升檔、再按住油門，左手放開離合器起步。左右箭頭轉向，點「動作」展開前後傾、伸腿與方向燈。</p>');
+ if(touchRide)$('keyGuide').insertAdjacentHTML('afterbegin','<p class="padHelp"><b>觸控騎乘</b>　按「發動」，左手按住離合器，右手按升檔、再按住油門，左手放開離合器起步。左右箭頭轉向，左下按住「喇叭」鳴笛。右下點「動作」展開前後傾、伸腿與方向燈，發動後可切換車燈和擦拭風鏡。救援在右上角。</p>');
  const el=$('keyGuide'),board=el.querySelector('.keyBoard'),tabs=el.querySelectorAll('[data-page]');
  if(mode==='garage'||mode==='pause'&&plan.lesson&&check<plan.targets.length){
   const replay=document.createElement('button');

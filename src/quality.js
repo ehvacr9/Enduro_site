@@ -23,7 +23,8 @@ function sameRainView(){
     rainSize.height===innerHeight&&rainSize.dpr===devicePixelRatio
 }
 function initialRideScale(){
- if(!sameRainView())return quality.scale;
+ // 手機在雨天從較輕的繪圖負載起步，穩定後沿用原有回升機制。
+ if(!sameRainView())return handheld&&wx.rain&&!plan.lesson ? quality.scale-.08 : quality.scale;
  // 車流散去後曾經回升的比例，未必適合換線後再次進入停車場車陣。
  return plan.lesson?rainSize.scale:min(rainSize.scale,rainSize.crowd??quality.scale)
 }

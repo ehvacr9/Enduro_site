@@ -119,12 +119,15 @@ function labelHorn(){
 function pressHorn(input){
  if(mode!=='ride'||!$('modal').hidden||hornInputs.has(input))return;
  hornInputs.add(input);
- if(plan.lesson&&record.practice&&check===2)record.practice.horn=true;
+ if(plan.lesson&&record.practice&&check===2){
+  if(touchRide&&!record.practice.horn)tell('鳴笛練習完成',1.1);
+  record.practice.horn=true
+ }
  hornTap=true;
  if(hornInputs.size===1&&trailTraffic.yieldToHorn())tell("前車靠邊停讓",1.25);
  hornButton.setAttribute('aria-pressed','true');
  if(muted)return;
- if(!audio||audio.state==='suspended')startAudio();
+ if(!audio)startAudio();else resumeSound();
  if(!audio||!master||muted)return;
  if(!releaseHorn)releaseHorn=discHorn(audio,master,hornProfile(b.code))
 }

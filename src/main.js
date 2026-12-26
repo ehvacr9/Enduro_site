@@ -68,6 +68,16 @@ const steeringEvents=[],heldAt=new Map();
 function recordSteering(e,down){
  const now=performance.now();
  let at=Number.isFinite(e.timeStamp)&&abs(now-e.timeStamp)<3000?e.timeStamp:now;
+ if(e.fromPad&&down){
+  // iOS 可能在同一影格送來早已結束的短按。從下一個物理步開始，
+  // 避免按下與放開被一起消耗，或上一次的延後放開蓋掉新按下。
+  at=max(at,last-accum*1000);
+  for(let i=steeringEvents.length-1;i>=0;i--){
+   const previous=steeringEvents[i];
+   if(previous.at<=at)break;
+   if(previous.code===e.code){at=previous.at;break}
+  }
+ }
  if(down)heldAt.set(e.code,at);
  else{
   if(heldAt.has(e.code))at=max(at,heldAt.get(e.code)+step*1000);
@@ -108,7 +118,7 @@ function showBeat(number){
  value.textContent=number||'GO';
  $('startHint').textContent=resumingLesson
   ?(number?'準備繼續騎乘':'繼續騎乘')
-  :plan.lesson?'準備開始新手教學':(number?'倒數後按 E 發動引擎':'按 E 發動引擎');
+  :plan.lesson?'準備開始新手教學':touchRide?(number?'倒數後點「發動」':'點「發動」起步'):(number?'倒數後按 E 發動引擎':'按 E 發動引擎');
  Array.from($('startLamps').children).forEach((lamp,i)=>lamp.classList.toggle('lit',i<4-number));
  if(!matchMedia('(prefers-reduced-motion: reduce)').matches){
   value.animate([{opacity:.35,transform:'translateY(-.12em) scale(1.14)'},{opacity:1,transform:'none'}],{duration:190,easing:'ease-out'});
@@ -214,8 +224,8 @@ function begin(){
    await paintLoading(100,'起點就緒');
    // Recover from browser suspension without blocking a silent start.
    clearTimeout(idleTimer);
-   if(audio&&!muted&&audio.state==='suspended'){
-    await Promise.race([audio.resume().catch(()=>{}),new Promise(resolve=>setTimeout(resolve,350))])
+   if(audioPending()&&!muted){
+    await Promise.race([resumeSound(),new Promise(resolve=>setTimeout(resolve,350))])
    }
    washBay.depart();beginCountdown();
    $('loader').hidden=true

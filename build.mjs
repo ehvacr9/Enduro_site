@@ -25,7 +25,10 @@ new Script(game, {filename:'game.js'});
 mkdirSync('dist',{recursive:true});
 const version=read('VERSION').trim();
 assert.match(version,/^0\.(0|[1-9]\d*)\.(0|[1-9]\d*)$/);
-writeFileSync('dist/index.html',read('src/index.html').replaceAll('{{VERSION}}',version));
+const unlock=read('src/audio-unlock.js');
+new Script(unlock,{filename:'src/audio-unlock.js'});
+writeFileSync('dist/index.html',read('src/index.html').replaceAll('{{VERSION}}',version)
+  .replace('{{AUDIO_UNLOCK}}',()=>unlock));
 copyFileSync('vendor/three.min.js','dist/three.min.js');
 copyFileSync('src/styles.css','dist/styles.css');
 // Keep the listening guide usable offline with the same profiles as the game.

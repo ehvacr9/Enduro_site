@@ -144,7 +144,8 @@
    <button data-control="KeyX" aria-label="右方向燈">右燈</button>
   </div>
   <button id="padStart" data-control="KeyE">發動</button>
-  <button data-control="KeyR">救援</button>
+  <div id="padCare" hidden><button id="padWipe" aria-label="擦拭風鏡" title="擦拭風鏡"><i data-icon="wash"></i></button></div>
+  <button id="padRescue" data-control="KeyR">救援</button>
   <button class="lever" data-control="ControlLeft">降檔</button>
   <button class="lever" data-control="ShiftLeft">升檔</button>
   <button class="drive" data-control="ArrowDown">煞車</button>
@@ -280,6 +281,7 @@
   <div class="raceBrand">GUANGHUA ENDURO</div>
   <h2 id="loadTitle">光華坑林道</h2>
   <div id="loadMeta"></div>
+  <button id="soundUnlock" hidden><i data-icon="sound"></i>點一下啟用音效</button>
   <div class="rangeArt" aria-hidden="true">
    <svg viewBox="0 0 600 180" preserveAspectRatio="none">
     <path fill="#345248" d="M0 88 58 51 80 56 162 13 258 69 295 57 330 70 447 20 523 61 563 46 600 70V180H0Z"/>
@@ -316,6 +318,7 @@ LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
 OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN
 THE SOFTWARE.
 -->
+<script>{{AUDIO_UNLOCK}}</script>
 <script src="three.min.js?v={{VERSION}}"></script>
 <script src="game.js?v={{VERSION}}"></script>
 </body>
