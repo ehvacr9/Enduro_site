@@ -21,6 +21,7 @@
   "model/starting",
   "model/cockpit",
   "model/helmet",
+  "model/mx-helmets",
   "model/protection",
   "model/rider-paint",
   "model/assembly",

@@ -2370,3 +2370,44 @@ button.keyCap:hover,button.keyCap:focus-visible{background:#ec682f;color:white;b
  #kitPalette label,#kitMatch{height:26px}
  #kitOrbit{margin-bottom:5px}
 }
+
+/* 安全帽切換列與九款立體縮圖。窄螢幕重排色塊，讓儲存鍵保持在畫面內。 */
+#helmetRow{display:grid;grid-template-columns:15% 1fr 15%;gap:5px;margin-top:var(--line)}
+#kitPanel #helmetRow button{color:var(--mint);min-height:42px}
+#kitPanel #helmetRow button:hover,#kitPanel #helmetGrid button:hover{background-color:#ffffff18}
+#kitPanel #helmetChoose{justify-content:space-between;gap:3px;padding:4px 10px;text-align:left}
+#helmetChoose>span{display:flex;align-items:baseline;flex-wrap:wrap;column-gap:8px;line-height:1.24}
+#helmetChoose b,#helmetGrid b{font:italic 900 .96em Arial,sans-serif;letter-spacing:.02em}
+#helmetChoose span span{font-size:.94em;color:var(--milk)}
+#helmetChoose svg{width:1em}
+#kitPanel #helmetClose{width:38px;min-height:34px}
+#helmetGrid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:7px;margin-top:var(--line)}
+#kitPanel #helmetGrid button{flex-direction:column;gap:2px;min-width:0;line-height:1.2;padding:6px 0 10px;background:linear-gradient(#93b9b524,#90909005)}
+#kitPanel #helmetGrid button[aria-pressed=true]{border-color:#ff8b50;background-color:#fd6b2a30}
+#helmetGrid button[aria-pressed=true] b{color:#ffb180}
+#helmetGrid span{font-size:clamp(11px,.88vw,15px);white-space:nowrap}
+#helmetGrid canvas{display:block;position:static;width:100%;height:clamp(48px,10vh,98px);object-fit:contain;filter:drop-shadow(0 3px 2px #0005)}
+@media(max-height:700px),(max-width:740px) and (orientation:portrait){
+ #kitPanel:has(#helmetRow:not([hidden])) #kitColors{grid-template-columns:repeat(6,1fr)}
+}
+@media(max-height:600px),(max-width:740px) and (orientation:portrait){
+ #kitPanel #helmetRow button{min-height:32px}
+ #kitPanel #helmetChoose{padding:2px 5px}
+ #helmetChoose>span{column-gap:4px}
+ #helmetChoose b{font-size:12px}
+ #helmetChoose span span{font-size:11px}
+ #helmetGrid{gap:4px}
+ #kitPanel #helmetGrid button{padding:2px 0 5px;gap:1px}
+ #helmetGrid canvas{height:clamp(32px,12vh,60px)}
+ #helmetGrid b{font-size:11px}
+ #helmetGrid span{font-size:10px}
+ #kitPanel #helmetClose{min-height:29px}
+}
+@media(max-width:740px) and (orientation:portrait){
+ #helmetGrid canvas{height:5vh}
+}
+@media(max-height:359px){
+ #helmetGrid canvas{height:10vh}
+ #kitPanel #helmetRow button{min-height:27px}
+ #kitPanel #helmetChoose{padding-block:1px}
+}

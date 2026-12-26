@@ -1,0 +1,337 @@
+// 外觀參考與模型限制見 docs/helmets.md。數值是騎士頭部座標中的美術比例，非實物量測。
+// peak = 前伸、高度、尖端半寬、側翼下沉、開孔寬。chin = 前伸、下沿、前端半寬、下巴後掠。
+// crown = 頂高、後深、圓角指數。tail = 擾流板伸出、高度、半寬。id 固定供舊穿搭讀取。
+const mxHelmets=[
+ {id:'stock',brand:'光華坑',name:'林道標準款'},
+ {id:'oneal-3',brand:"O’NEAL",name:'3 Series',peak:[291,180,89,36,35],chin:[252,-158,48,12],crown:[168,171,1],tail:[0,99,70],grill:'diamond'},
+ {id:'oneal-10',brand:"O’NEAL",name:'10SRS Carbon',peak:[323,111,107,19,14],chin:[267,-174,39,-4],crown:[164,188,.86],tail:[13,92,117],grill:'blade'},
+ {id:'aviator-22',brand:'AIROH',name:'Aviator 2.2',peak:[294,130,94,36,27],chin:[233,-181,35,21],crown:[186,177,.97],tail:[13,99,93],grill:'twin'},
+ {id:'aviator-3',brand:'AIROH',name:'Aviator 3',peak:[321,125,104,28,32],chin:[253,-188,32,20],crown:[178,186,.83],tail:[29,90,131],grill:'spear'},
+ {id:'gpx-65',brand:'Leatt',name:'GPX 6.5',peak:[281,142,121,36,46],chin:[262,-156,56,5],crown:[165,169,.93],tail:[4,75,78],grill:'mesh'},
+ {id:'moto-95',brand:'Leatt',name:'Moto 9.5',peak:[305,163,114,29,38],chin:[265,-137,60,-6],crown:[164,168,.79],tail:[0,116,77],grill:'split'},
+ {id:'impact-3',brand:'ACERBIS',name:'Impact 3.0',peak:[302,118,108,43,16],chin:[234,-186,33,13],crown:[175,174,.99],tail:[6,78,88],grill:'triple'},
+ {id:'xtrack',brand:'ACERBIS',name:'X-Track VTR',peak:[312,118,104,20,54],chin:[250,-170,44,12],crown:[182,183,.89],tail:[20,73,124],grill:'vtr'}
+];
+const mxHelmetShapes=new Map();
+function helmetShape(rider,id){
+ if(id==='stock')return rider.stockShell||rider.helm.children[0].geometry;
+ if(!mxHelmetShapes.has(id))mxHelmetShapes.set(id,sculptHelmet(mxHelmets.find(h=>h.id===id)));
+ return mxHelmetShapes.get(id)
+}
+function fitHelmet(m,id){
+ const rider=m.rider;
+ if((rider.hat??'stock')===id)return;
+ // 保留原頭部關節、泥點材質和陰影旗標。頂點配色各車獨立，換款才更換網格。
+ const shell=rider.helm.children[0];
+ rider.stockShell??=shell.geometry;
+ const shape=helmetShape(rider,id),next=id==='stock'?shape:shape.clone();
+ shell.geometry.dispose();shell.geometry=next;rider.hat=id;rider.colors=null
+}
+
+// 僅展開選單才逐幀繪製縮圖。共用車庫的 WebGL context，保留原始帽殼與泥點材質。
+function helmetThumbnails(){
+ const room=new T.Scene(),eye=new T.OrthographicCamera(-.35,.35,.263,-.263,.01,3);
+ lights(room,false);
+ eye.position.set(1,.22,-.44);eye.lookAt(0,0,-.045);
+ const viewport=new T.Vector4(),clip=new T.Vector4();
+ return (target,rider,id,colors)=>{
+  const geo=helmetShape(rider,id).clone();
+  paintDyeGeometry(geo,colors);
+  const hat=mesh(room,geo,solid);hat.rotation.x=-.24;
+  const source=renderer.domElement,dpr=renderer.getPixelRatio(),w=target.width,h=target.height;
+  const clipped=renderer.getScissorTest();
+  renderer.getViewport(viewport);renderer.getScissor(clip);
+  try{
+   renderer.setViewport(0,0,w/dpr,h/dpr);renderer.setScissor(0,0,w/dpr,h/dpr);renderer.setScissorTest(true);
+   renderer.render(room,eye);
+   const g=target.getContext('2d');
+   g.globalCompositeOperation='copy';g.drawImage(source,0,source.height-h,w,h,0,0,w,h)
+  }finally{
+   renderer.setScissorTest(clipped);renderer.setScissor(clip);renderer.setViewport(viewport);
+   room.remove(hat);geo.dispose()
+  }
+ }
+}
+
+function sculptHelmet({peak,chin,crown,tail,grill}){
+ const [height,rear,roundness]=crown,[reach,rise,tipWidth,drop,opening]=peak;
+ const [snout,low,half,rake]=chin;
+ const shell=0,peakColor=1,lens=2,band=3,ink=0x10171b,carbon=0x273039,meshGrey=0x56616a,edge=0xe3e6db;
+ // 以相連的四邊形建構弧面。每面保留獨立法線，和車身的平面著色一致。
+ const xyz=[],colors=[],indices=[],dyes=[];
+ const top=[0,1,0],down=[0,-1,0],front=[0,0,-1],back=[0,0,1];
+ function face(color,normal,points,shade=0){
+  const start=xyz.length/3,end=start+points.length;
+  const paint=color<=band;
+  const c=C(paint?white:color);
+  for(const [x,y,z] of points){xyz.push(x*.001,y*.001,z*.001);colors.push(c.r,c.g,c.b)}
+  if(paint){
+   const last=dyes[dyes.length-1];
+   if(last&&last[2]===start&&last[0].zone===color&&last[0].shade===shade)last[2]=end;
+   else dyes.push([{zone:color,shade},start,end])
+  }
+  for(let i=1;i<points.length-1;i++){
+   const a=points[0],b=points[i],c=points[i+1];
+   const x=b[0]-a[0],y=b[1]-a[1],z=b[2]-a[2],u=c[0]-a[0],v=c[1]-a[1],w=c[2]-a[2];
+   const d=(y*w-z*v)*normal[0]+(z*u-x*w)*normal[1]+(x*v-y*u)*normal[2];
+   if(d<0)indices.push(start,start+i+1,start+i);
+   else indices.push(start,start+i,start+i+1)
+  }
+ }
+ function row(color,normal,a,b,shade=0){
+  for(let i=1;i<a.length;i++)face(color,normal,[a[i-1],a[i],b[i],b[i-1]],shade)
+ }
+ const samples=(n,fn)=>Array.from({length:n+1},(_,j)=>fn(j/n));
+ const curve=x=>Math.sign(x)*pow(abs(x),roundness);
+ const nape={diamond:26,blade:16,twin:14,spear:33,mesh:8,split:0,triple:24,vtr:12}[grill];
+ // 各高度的帽體截面與風鏡帶共用外輪廓，避免鏡帶在方角帽殼上穿插。
+ const sections=[[-119,110,82,128],[-86,142,118,rear-19],[-45,150,133,rear-3],
+  [10,152,146,rear],[58,149,154,rear-6],[height*.58,137,143,rear-23],
+  [height*.78,111,119,rear-48],[height*.934,74,77,rear-95],[height,34,27,44]];
+ function dome(a,y,offset=0){
+  const i=clamp(sections.findIndex(q=>q[0]>=y),1,sections.length-1);
+  const lo=sections[i-1],hi=sections[i],k=clamp((y-lo[0])/(hi[0]-lo[0]));
+  const axis=j=>mix(lo[j],hi[j],k)+offset;
+  const lift=nape*smooth(44,119,-y)*(.72-.28*cos(a));
+  return [axis(1)*curve(sin(a)),y+lift,-axis(cos(a)>0?2:3)*curve(cos(a))]
+ }
+ function belt(paint,a,b,lo,hi,n,offset=0,shade=0){
+  const point=(u,v)=>dome(mix(a,b,u),mix(lo,hi,v),offset);
+  for(let i=0;i<n;i++){
+   const u=i/n,v=(i+1)/n,angle=mix(a,b,(i+.5)/n);
+   face(paint,[sin(angle),0,-cos(angle)],[point(u,0),point(v,0),point(v,1),point(u,1)],shade)
+  }
+ }
+ for(let j=1;j<sections.length;j++){
+  const lo=sections[j-1][0],hi=sections[j][0];
+  if(hi<=58){
+   belt(j===1?carbon:shell,1.03,TAU-1.03,lo,hi,22);
+   belt(ink,-1.03,1.03,lo,hi,10)
+  }else belt(shell,0,TAU,lo,hi,32)
+ }
+ face(shell,top,samples(32,t=>dome(t*TAU,height)).slice(0,-1));
+ face(ink,down,samples(32,t=>dome(t*TAU,-119)).slice(0,-1));
+ belt(ink,1.18,TAU-1.18,-117,-101,22,3);
+ // 護顎的上下緣分別收束，側面風道跟著折線，不將飾片浮在帽殼外。
+ const mouthY=grill==='spear'||grill==='twin'?-46:-51;
+ const jaw=[
+  [-snout,0,mouthY,low],[-snout+9,half,mouthY-10,low+5],
+  [-snout+38,half+34,-77,low+14],[-149,125,-75,low+27],
+  [-86,151,-51,mix(low,-103,.65)],[-25,151,-36,-108+nape*.45],[61,143,-38,-97+nape*.52],[125,101,-48,-88+nape*.5]
+ ];
+ for(const s of [-1,1]){
+  const side=[s,0,0],out=[s,.1,-.6];
+  function jawPt(i,t,d=0){
+   const [z,x,high,base]=jaw[i];
+   return [s*(x*(1-.126*t)+d),mix(high,base,t),z+t*rake*max(0,1-i/4)]
+  }
+  const line=t=>jaw.map((_,i)=>jawPt(i,t));
+  for(const [a,b,paint] of [[0,.10,ink],[.1,.21,carbon],[.21,.75,shell],[.75,.9,peakColor],[.9,1,ink]]){
+   const upper=line(a),lower=line(b);
+   for(let i=1;i<jaw.length;i++)face(paint,i===1?front:out,[upper[i-1],upper[i],lower[i],lower[i-1]])
+  }
+  const inner=(t)=>line(t).map(([x,y,z])=>[x*.82,y+9*t-4,z+19]);
+  row(ink,top,line(0),inner(0));row(carbon,down,line(1),inner(1));
+  row(ink,[-s,0,1],inner(0),inner(1));
+  const slit=(a,b,c,d,paint=ink)=>{
+   const at=(k,t)=>{
+    const i=floor(k),v=jawPt(i,t,3),w=jawPt(i+1,t,3);
+    return v.map((p,j)=>mix(p,w[j],k-i))
+   };
+   face(paint,out,[at(a,c),at(b,c+.04),at(b-.14,d-.08),at(a+.16,d)])
+  };
+  if(grill==='mesh'){
+   slit(1.93,3.08,.21,.72);slit(2.26,2.84,.29,.62,meshGrey)
+  }else if(grill==='split'){
+   slit(1.45,2.32,.22,.74);slit(2.82,3.6,.25,.52)
+  }else if(grill==='spear'||grill==='vtr'){
+   slit(2.99,3.98,.32,.61);slit(1.13,1.94,.46,.73)
+  }else if(grill==='blade')slit(1.57,2.91,.23,.67);
+  else if(grill==='diamond')slit(2.29,3.58,.45,.7,peakColor);
+  else if(grill==='triple')slit(1.37,3.17,.27,.38,peakColor);
+  else for(let k=0;k<3;k++)slit(1.55+k*.42,1.92+k*.42,.28,.69);
+  // 帽簷由中肋、兩翼與前緣連成，開孔可透光，底面獨立深色收邊。
+  function brim(t,u){
+   const w=mix(151,tipWidth,t)+15*sin(PI*t);
+   const z=mix(-43,-reach,t)+u*u*mix(32,21,t);
+   const y=mix(126,rise,t)-drop*u*u+9*sin(t*PI)-13*u**6*(1-t)+max(0,1-u*4)*6;
+   return [s*w*u,y,z]
+  }
+  const cuts=[0,.23,.33,.33+opening/140,.83,1],steps=[0,.29,.54,.76,.91,1];
+  function rim(a,b,normal){
+   const under=p=>[p[0],p[1]-7,p[2]];
+   face(peakColor,normal,[a,b,under(b),under(a)])
+  }
+  for(let i=0;i<steps.length-1;i++)for(let j=0;j<cuts.length-1;j++){
+   const a=steps[i],b=steps[i+1],c=cuts[j],d=cuts[j+1];
+   const p=brim(a,c),q=brim(a,d),r=brim(b,d),v=brim(b,c);
+   if(j===2&&i>=1&&i<=(opening>30?3:2)){
+    rim(p,v,side);rim(q,r,[-s,0,0]);
+    if(i===1)rim(p,q,front);
+    if(i===(opening>30?3:2))rim(v,r,back);
+    continue
+   }
+   face(j===0?shell:peakColor,top,[p,q,r,v]);
+   face(ink,down,[p,q,r,v].map(([x,y,z])=>[x,y-7,z]));
+   if(i===4)rim(v,r,front);
+   if(j===4)rim(q,r,side);
+   if(!i)rim(p,q,back)
+  }
+  // 帽簷固定臂、側面鎖點。
+  const pivotY=grill==='spear'?29:48,pivotZ=grill==='mesh'?-6:-31;
+  const lug=[[146,pivotY-9,pivotZ+17],[157,pivotY-12,pivotZ-14],[164,88,-143],[153,126-drop,-45],[145,104,12]];
+  const panel=(paint,points)=>face(paint,side,points.map(([x,y,z])=>[s*x,y,z]));
+  panel(peakColor,lug);
+  panel(shell,[[154,pivotY+5,pivotZ],[165,88,-141],[161,78,-85]]);
+  row(carbon,down,[[s*157,pivotY-12,pivotZ-14],[s*164,88,-143]],[[s*139,pivotY-12,pivotZ-14],[s*150,88,-143]]);
+  row(peakColor,side,[brim(0,1),brim(.29,1),brim(.54,1)],[[s*145,104,12],[s*157,57,pivotZ-30],[s*164,88,-143]]);
+  for(const [radius,x,paint] of [[16,159,carbon],[11,160,steel],[6,161,ink]]){
+   panel(paint,samples(10,t=>[x,pivotY+radius*sin(t*TAU),pivotZ+radius*cos(t*TAU)]).slice(0,-1))
+  }
+ }
+ // 正面濾網。不同系列的菱形、長梯形、橫向格柵及雙開口維持可辨識輪廓。
+ function grille(paint,path,depth=0){
+  face(paint,front,path.map(([x,v])=>[x,mix(mouthY,low,v),-snout+rake*v-3-depth+.09*abs(x)]))
+ }
+ function louver(y,w,h){grille(meshGrey,[[-w,y],[w,y],[w-2,y+h],[2-w,y+h]],2)}
+ if(grill==='diamond'){
+  grille(ink,[[0,.01],[42,.36],[19,.81],[0,.93],[-19,.81],[-42,.36]]);
+  for(const s of [-1,1])grille(meshGrey,[[s*6,.14],[s*33,.38],[s*9,.73]],1)
+ }else if(grill==='mesh'){
+  grille(carbon,[[-51,.14],[51,.14],[32,.92],[-32,.92]]);
+  grille(ink,[[-42,.19],[42,.19],[25,.87],[-25,.87]],1);
+  for(let j=0;j<7;j++)louver(.24+j*.09,37-j*2,.024);
+  for(let j=-2;j<=2;j++)grille(meshGrey,[[j*13-1,.22],[j*13+1,.22],[j*9+1,.83],[j*9-1,.83]],3)
+ }else if(grill==='twin'||grill==='split'){
+  for(const s of [-1,1]){
+   const k=grill==='twin'?1:1.55;
+   grille(ink,[[s*5,.24],[s*32*k,.18],[s*19*k,.72],[s*7,.84]]);
+   grille(meshGrey,[[s*13*k,.29],[s*24*k,.27],[s*15*k,.62]],1)
+  }
+ }else if(grill==='triple'||grill==='vtr'){
+  const count=grill==='vtr'?2:3;
+  for(let j=0;j<count;j++){
+   const w=27-j*6,t=.19+j*.2;grille(ink,[[-w,t],[w,t],[w-3,t+.135],[3-w,t+.135]])
+  }
+  if(count===2)grille(carbon,[[-18,.56],[18,.56],[0,.91]])
+ }else{
+  const w=grill==='spear'?32:26;
+  grille(ink,[[-w,.09],[w,.09],[w-7,.72],[0,.95],[7-w,.72]]);
+  for(let j=0;j<4;j++)louver(.26+j*.106,w-9-j,.04)
+ }
+ // 後擾流、頭頂進氣與側殼抽氣口。
+ const [length,y,width]=tail;
+ for(const s of [-1,1]){
+  const a=[0,y+23,rear-39],b=[s*width*.7,y+16,rear-56],c=[s*width,y-10,rear-72],
+   d=[s*width*.88,y-17,rear-35],e=[s*width*.55,y-4,rear+length-17],f=[0,y,rear+length];
+  const lower=p=>[p[0]*.96,p[1]-12,p[2]-7];
+  if(length){
+   face(peakColor,top,[a,b,e,f]);face(shell,top,[b,c,d,e]);
+   row(ink,back,[f,e,d],[lower(f),lower(e),lower(d)]);
+   face(carbon,down,[lower(f),lower(e),lower(d),c,[0,y-22,rear-44]]);
+   face(peakColor,[s,0,1],[b,c,d,lower(d),lower(e),e])
+  }
+  // 脊線貼在弧面上。排氣口獨立於鏡帶，追車視角也能看見。
+  const stripe=(color,u,v,y1,y2,lift=3)=>belt(color,PI+s*u,PI+s*v,y1,y2,5,lift);
+  const vents=grill==='triple'?3:grill==='blade'?2:1;
+  for(let j=0;j<vents;j++){
+   const h=y-26-j*13;
+   stripe(ink,.12,.58,h,h+7,5)
+  }
+  // 每一列指定高度和兩端方位角。將飾帶、排氣槽和側稜包覆在同一放樣曲面上。
+  function sweep(paint,rows,lift=4){
+   let previous=null;
+   for(let i=1;i<rows.length;i++){
+    const [y1,a,b]=rows[i-1],[y2,c,d]=rows[i];
+    // 跨過帽體轉折時分段，避免較長的三角形穿進弧面。
+    const steps=Math.ceil(max(abs(y2-y1)/12,abs(c-a)/.19,abs(d-b)/.19));
+    for(let j=i===1?0:1;j<=steps;j++){
+     const t=j/steps,h=mix(y1,y2,t),left=mix(a,c,t),right=mix(b,d,t),mid=(left+right)*.5;
+     const line=samples(5,k=>dome(PI-s*mix(left,right,k),h,lift));
+     if(previous)row(paint,[s*sin(mid),0,cos(mid)],previous,line);
+     previous=line
+    }
+   }
+  }
+  if(grill==='diamond'){
+   sweep(peakColor,[[25,.9,1.31],[55,.53,1.78],[90,.2,.41]]);
+   sweep(carbon,[[44,.65,1.07],[57,.84,1.66],[72,.76,.93]],7);
+   sweep(peakColor,[[-101,0,1.55],[-83,.11,.41],[-50,.3,.45]]);
+   stripe(ink,.08,.4,-86,-72,8)
+  }else if(grill==='blade'){
+   sweep(carbon,[[22,.76,.87],[60,.62,1.2],[93,.32,1.05],[124,.08,.63]]);
+   sweep(peakColor,[[25,1.37,1.45],[60,.85,1.4],[88,1.19,1.61],[124,.88,1.37]],6);
+   sweep(carbon,[[-96,.9,1.26],[-74,.58,1.12],[-48,.17,.95]]);
+   stripe(ink,.94,1.26,78,95,8)
+  }else if(grill==='twin'){
+   sweep(peakColor,[[19,.04,.39],[58,.12,.56],[87,.07,.36],[124,.38,.85],[149,.06,.64]]);
+   sweep(peakColor,[[22,1.28,1.56],[64,.84,1.16],[93,.98,1.04]]);
+   sweep(carbon,[[-102,.24,1.6],[-75,.27,.54],[-46,.35,.4]]);
+   stripe(ink,.04,.39,103,117,8)
+  }else if(grill==='spear'){
+   sweep(carbon,[[-108,0,1.68],[-87,0,1.24],[-58,.36,.88],[-43,.52,.67]],6);
+   sweep(peakColor,[[-87,.36,.96],[-63,.52,.81],[-46,.57,.63]],9);
+   sweep(ink,[[48,.75,1.16],[69,.62,1.36],[90,.54,1.14],[110,.53,.71]],7);
+   sweep(peakColor,[[54,.94,1.17],[83,1.18,1.35],[107,1.6,1.67]])
+  }else if(grill==='mesh'){
+   sweep(peakColor,[[20,.42,.9],[67,.09,1.47],[99,.62,1.25],[130,1.3,1.39]]);
+   sweep(ink,[[45,.8,1.24],[70,.52,1.34],[86,.68,1.21],[94,.98,1.04]],9);
+   stripe(meshGrey,.77,1.15,68,75,12);
+   stripe(ink,.16,.6,-89,-69,6)
+  }else if(grill==='split'){
+   sweep(peakColor,[[-105,.1,.89],[-78,.36,1.19],[-44,.56,1.28]]);
+   sweep(peakColor,[[18,.6,.95],[55,.8,1.22],[84,1.05,1.19]]);
+   stripe(ink,1.15,1.43,75,90,5);
+   stripe(carbon,.32,.6,-85,-63,8)
+  }else if(grill==='triple'){
+   sweep(peakColor,[[19,.71,1.34],[45,.9,1.21],[113,1.44,1.52]]);
+   sweep(peakColor,[[-114,0,1.6],[-88,.04,1.01],[-53,1.24,1.44]]);
+   sweep(carbon,[[79,.89,1.35],[99,1.14,1.49],[121,1.53,1.56]])
+  }else{
+   sweep(peakColor,[[-101,0,.26],[-49,0,.18]]);
+   sweep(peakColor,[[21,0,.17],[51,0,.28],[69,0,.04]]);
+   sweep(carbon,[[36,1.02,1.55],[62,.76,1.55],[95,.49,1.15]]);
+   sweep(ink,[[52,1.08,1.38],[67,.96,1.45],[82,.82,.98]],8);
+   stripe(ink,.63,1.19,-84,-61,6)
+  }
+  // 從前額延伸到頭頂的成對導流槽，中央開口與兩側斜壁分開。
+  const start={diamond:.83,blade:.72,twin:.67,spear:.76,mesh:.64,split:.79,triple:.83,vtr:.71}[grill];
+  const span=grill==='twin'?.42:grill==='split'?.61:.31,wide=grill==='mesh'?.48:.29;
+  const scoop=(t,u,h)=>{
+   const p=dome(s*(span+u*wide+t*.21),height*mix(start,.98,t),3);
+   p[1]+=h;return p
+  };
+  const inlet=[scoop(0,0,0),scoop(0,.21,12),scoop(0,.77,12),scoop(0,1,0)];
+  face(ink,front,inlet);
+  const mid=[scoop(.5,0,0),scoop(.5,.2,10),scoop(.5,.78,10),scoop(.5,1,0)];
+  const end=[scoop(1,0,0),scoop(1,.2,2),scoop(1,.78,2),scoop(1,1,0)];
+  for(let j=0;j<3;j++){
+   const paint=j===1?(grill==='split'||grill==='spear'?carbon:peakColor):shell;
+   row(paint,top,inlet.slice(j,j+2),mid.slice(j,j+2));
+   row(paint,top,mid.slice(j,j+2),end.slice(j,j+2))
+  }
+ }
+ // 風鏡固定在眼窗內。鏡片採分層反光，側綁帶跟著每種外殼的曲率。
+ belt(ink,.95,TAU-.95,-35,18,40,5);
+ belt(band,.95,TAU-.95,-29,12,40,8);
+ belt(edge,.95,TAU-.95,-23,-19,40,10);
+ function lensArc(t,v,offset){
+  const a=mix(-1.11,1.11,t);
+  const floor=-62+23*(1-smooth(.02,.32,abs(a)))+12*smooth(.8,1.11,abs(a));
+  return [(158+offset)*sin(a),mix(floor,44-10*a*a,v),-(195+offset)*cos(a)]
+ }
+ for(const [paint,lo,hi,k,shade] of [[ink,-.115,1.12,0],[edge,-.054,1.05,3],[carbon,0,1,6],[lens,.04,.43,8,-.48],[lens,.43,.89,8,0],[lens,.89,.96,8,.56]]){
+  const span=k<6?1:k===6?.98:.93;
+  const line=y=>samples(32,t=>lensArc(.5+(t-.5)*span,y,k));
+  const lower=line(lo),upper=line(hi);
+  for(let i=0;i<32;i++){
+   const a=(i-15.5)/16;
+   face(paint,[a,0,-1],[lower[i],lower[i+1],upper[i+1],upper[i]],shade)
+  }
+ }
+ row(edge,front,[lensArc(.24,.78,10),lensArc(.39,.835,10)],[lensArc(.24,.82,10),lensArc(.39,.875,10)]);
+ const g=geoData(xyz,colors,null,true);g.setIndex(indices);
+ // 中立坐姿上身略前傾，還原帽簷相對地面的角度。
+ g.rotateX(.21);g.computeVertexNormals();g.userData.dyes=dyes;
+ return g
+}

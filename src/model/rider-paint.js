@@ -36,21 +36,25 @@ function mapDyes(target,source,offset){
  if(dye)list.push([dye,offset,offset+source.geometry.attributes.position.count]);
  if(regions)for(const [tag,start,end] of regions)list.push([tag,start+offset,end+offset])
 }
+function paintDyeGeometry(geometry,colors,previous){
+ const regions=geometry.userData.dyes;
+ if(!regions)return;
+ const attr=geometry.attributes.color;
+ for(const [dye,start,end] of regions){
+  if(previous?.[dye.zone]===colors[dye.zone])continue;
+  const c=dyeColor(colors,dye);
+  for(let i=start;i<end;i++)attr.setXYZ(i,c.r,c.g,c.b);
+  attr.needsUpdate=true
+ }
+}
 function paintRider(m,colors){
  const r=m.rider;
  if(r.colors===colors)return;
  function paint(o){
   if(!o.isMesh)return;
-  const tag=o.material.userData.dye,regions=o.geometry.userData.dyes;
+  const tag=o.material.userData.dye;
   if(tag)o.material.color.copy(dyeColor(colors,tag));
-  if(!regions)return;
-  const attr=o.geometry.attributes.color;
-  for(const [dye,start,end] of regions){
-   if(r.colors?.[dye.zone]===colors[dye.zone])continue;
-   const c=dyeColor(colors,dye);
-   for(let i=start;i<end;i++)attr.setXYZ(i,c.r,c.g,c.b);
-   attr.needsUpdate=true
-  }
+  paintDyeGeometry(o.geometry,colors,r.colors)
  }
  r.torso.traverse(paint);r.limbs.traverse(paint);
  r.colors=colors

@@ -19,10 +19,49 @@ const wardrobe=(()=>{
   return {looks:slots.map(()=>null),worn:0}
  }
  let saved=read(),slot,part,zone,draft,baseline,busy=false;
+ // 0.11 的 12 色陣列不變；舊紀錄與未知帽型均使用原來的頭盔。
+ const findHat=id=>mxHelmets.find(h=>h.id===id)||mxHelmets[0];
+ saved.hats=slots.map((_,i)=>findHat(saved.hats?.[i]).id);
+ let hat,baseHat,drawThumb;
+ const picker=$('helmetPicker'),hatButtons=[],pending=[];
  const active=()=>!panel.hidden,model=()=>models[selected],current=()=>saved.looks[saved.worn];
- const dirty=()=>draft.some((v,i)=>v!==baseline[i]);
- function equip(m){if(current())paintRider(m,current())}
+ const dirty=()=>hat!==baseHat||draft.some((v,i)=>v!==baseline[i]);
+ function dress(m,id,colors){fitHelmet(m,id);paintRider(m,colors)}
+ function equip(m){if(current())dress(m,saved.hats[saved.worn],current())}
  function pressed(button,value){button.setAttribute('aria-pressed',String(value))}
+ function showPicker(show){
+  picker.hidden=!show;$('kitEdit').hidden=show;
+  $('kitPanel').scrollTop=0;pending.length=0;
+  if(!show)return;
+  const signature=draft.slice(0,4).join('.');
+  hatButtons.forEach((button,i)=>{
+   pressed(button,mxHelmets[i].id===hat);
+   const art=button.firstElementChild;
+   if(art.dataset.paint!==signature){
+    art.style.visibility='hidden';pending.push({art,id:mxHelmets[i].id,signature})
+   }
+  });
+  picker.querySelector('[aria-pressed=true]').focus({preventScroll:true})
+ }
+ function chooseHat(h){
+  const fromPicker=!picker.hidden;
+  hat=h.id;showPicker(false);refresh();
+  if(fromPicker)$('helmetChoose').focus({preventScroll:true})
+ }
+ for(const h of mxHelmets){
+  const button=document.createElement('button');
+  button.dataset.helmet=h.id;
+  button.innerHTML='<canvas width="168" height="126" aria-hidden="true"></canvas><b>'+h.brand+'</b><span>'+h.name+'</span>';
+  button.onclick=()=>chooseHat(h);
+  $('helmetGrid').append(button);hatButtons.push(button)
+ }
+ function cycleHat(n){
+  const i=mxHelmets.findIndex(h=>h.id===hat);
+  chooseHat(mxHelmets[(i+n+mxHelmets.length)%mxHelmets.length])
+ }
+ $('helmetPrev').onclick=()=>cycleHat(-1);$('helmetNext').onclick=()=>cycleHat(1);
+ $('helmetChoose').onclick=()=>showPicker(true);
+ $('helmetClose').onclick=()=>{showPicker(false);$('helmetChoose').focus({preventScroll:true})};
  // 縮圖用兩塊即時色版，不另開 WebGL 或在手機上回讀六張畫面。
  const art=[
   '<path fill="var(--a)" d="M9 32Q8 7 34 5l17 4 11 10-15 5-1 9 19 8-6 11-37-2-12-9z"/><path fill="var(--b)" d="m10 22 19-12 16 3-20 7 17 4-20 7-13-2zM34 7l15 2 11 6 12 2-5 4-26-1zM29 33l24 6 14 1-5 11-21-1z"/><path fill="#242c32" d="m42 21 24 1-7 4-6 10-15-4zM10 36l20 4 8 10-16-1-11-8zM52 43h11l-3 5h-6z"/><path fill="#ea9c47" d="m43 24 16 1-5 8-13-3z"/><circle cx="35" cy="21" r="4" fill="#242c32"/><circle cx="35" cy="21" r="1.6" fill="#eee"/><path fill="#ffffff59" d="M16 15Q26 3 42 8L22 14z"/>',
@@ -36,6 +75,7 @@ const wardrobe=(()=>{
   const button=document.createElement('button');
   button.innerHTML='<svg viewBox="0 0 76 56" aria-hidden="true">'+art[i]+'</svg><b>'+label+'</b>';
   button.onclick=()=>{
+   if(!picker.hidden)showPicker(false);
    if(i!==part&&zoom>1&&!reduced.matches){
     fromFocus.copy(focalPoint);moveUntil=performance.now()+230
    }
@@ -51,7 +91,7 @@ const wardrobe=(()=>{
  zones.forEach((button,i)=>button.onclick=()=>{zone=i;refresh()});
  $('kitMatch').onclick=()=>change(b.paint[0]);
  $('kitCustom').oninput=e=>change(parseInt(e.target.value.slice(1),16));
- $('kitUndo').onclick=()=>{draft=baseline;refresh()};
+ $('kitUndo').onclick=()=>{draft=baseline;hat=baseHat;refresh()};
  function change(color){
   draft=draft.slice();draft[part*2+zone]=color;refresh()
  }
@@ -61,10 +101,15 @@ const wardrobe=(()=>{
   $('kitPart').textContent=kitParts[part][0];
   $('kitCount').textContent=pad(part+1)+'  /  '+pad(kitParts.length);
   $('kitStatus').textContent=changed?'試穿中':worn?'已裝備':saved.looks[slot]?'已儲存':'新穿搭';
+  $('helmetRow').hidden=part!==0;
+  const item=findHat(hat);
+  $('helmetChoose').querySelector('b').textContent=item.brand;
+  $('helmetChoose').querySelector('span span').textContent=item.name;
+  $('helmetChoose').setAttribute('aria-label','選擇帽型，目前為 '+item.brand+' '+item.name);
   tabs.forEach((button,i)=>{
    pressed(button,i===part);
    button.style.setProperty('--a',hex(draft[2*i]));button.style.setProperty('--b',hex(draft[2*i+1]));
-   button.classList.toggle('edited',draft[2*i]!==baseline[2*i]||draft[2*i+1]!==baseline[2*i+1])
+   button.classList.toggle('edited',i===0&&hat!==baseHat||draft[2*i]!==baseline[2*i]||draft[2*i+1]!==baseline[2*i+1])
   });
   zones.forEach((button,i)=>{
    button.textContent=kitParts[part][i+1];pressed(button,i===zone);
@@ -78,31 +123,35 @@ const wardrobe=(()=>{
    pressed(button,i===slot);
    const look=saved.looks[i],equipped=look&&saved.worn===i;
    button.classList.toggle('worn',!!equipped);
-   button.setAttribute('aria-label','穿搭 '+(i+1)+(equipped?' 已裝備':look?' 已儲存':' 空位'));
+   const savedHat=findHat(saved.hats[i]);
+   button.title='穿搭 '+(i+1)+(equipped?' 已裝備':look?' 已儲存':' 空位')+(look?' · '+savedHat.brand+' '+savedHat.name:'');
+   button.setAttribute('aria-label',button.title);
    const colors=i===slot&&changed?draft:look;
    button.innerHTML='<b>'+pad(i+1)+'</b>'+(colors?'<span>'+[0,2,4,6,8,10].map(j=>'<i style="background:'+hex(colors[j])+'"></i>').join('')+'</span>':'＋')
   });
   $('kitUndo').disabled=!changed;
   $('kitApply').firstChild.nodeValue=changed||!saved.looks[slot]?'儲存並套用 ':'套用裝備 ';
-  paintRider(model(),draft);lastChoice=-1
+  dress(model(),hat,draft);lastChoice=-1
  }
  function select(i){
-  slot=i;draft=baseline=saved.looks[i]||current()||originalKit(selected);refresh()
+  slot=i;draft=baseline=saved.looks[i]||current()||originalKit(selected);
+  hat=baseHat=saved.hats[saved.looks[i]?i:saved.worn];refresh()
  }
  function discard(){
-  return confirmAction('放棄這次試穿？','尚未儲存的配色將會清除。','放棄變更')
+  return confirmAction('放棄這次試穿？','尚未儲存的帽型與配色將會清除。','放棄變更')
  }
  slots.forEach((button,i)=>button.onclick=async()=>{
   if(slot===i||busy)return;
   // 選空位可直接另存試穿結果，原欄位不會被覆寫。
-  if(!saved.looks[i]){slot=i;baseline=current()||originalKit(selected);refresh();return}
+  if(!saved.looks[i]){slot=i;baseline=current()||originalKit(selected);baseHat=saved.hats[saved.worn];refresh();return}
   if(dirty()&&!(await discard()))return;
   select(i)
  });
  $('kitApply').onclick=()=>{
   if(busy)return;
   const looks=saved.looks.slice();looks[slot]=draft;
-  const next={worn:slot,looks};
+  const hats=saved.hats.slice();hats[slot]=hat;
+  const next={worn:slot,looks,hats};
   try{localStorage.setItem(key,JSON.stringify(next))}
   catch{
    $('kitError').textContent='無法儲存穿搭，請確認瀏覽器允許網站儲存資料。';
@@ -139,9 +188,9 @@ const wardrobe=(()=>{
     part=zone=moveUntil=0;yaw=-2.03;elevation=.14;zoom=1;
     resetHardware(model());pose(model(),0,0,0,0,0,0,0);benchMeter(model());
     riderPose(model(),0,0,0,0,startSeated);placeHands(model(),0,true);
-    select(saved.worn);scaleBy(1)
+    showPicker(false);select(saved.worn);scaleBy(1)
    }else{
-    resetHardware(model());paintRider(model(),current()||originalKit(selected));
+    showPicker(false);resetHardware(model());dress(model(),saved.hats[saved.worn],current()||originalKit(selected));
     if(previous)inspectBars()
    }
    panel.hidden=!enter;menu.classList.toggle('dressing',enter);
@@ -185,7 +234,7 @@ const wardrobe=(()=>{
  function keydown(e){
   if(e.altKey||e.ctrlKey||e.metaKey||e.target===$('kitCustom')&&e.code!=='Escape')return;
   switch(e.code){
-   case 'Escape':if(!e.repeat)$('kitBack').click();break;
+   case 'Escape':if(!e.repeat)$(picker.hidden?'kitBack':'helmetClose').click();break;
    case 'ArrowRight':turn(PI/18);break;
    case 'ArrowLeft':turn(-PI/18);break;
    case 'Equal':case 'NumpadAdd':scaleBy(1.12);break;
@@ -196,6 +245,12 @@ const wardrobe=(()=>{
  }
  function draw(){
   const bike=model(),W=innerWidth,H=innerHeight;
+  if(pending.length){
+   const {art,id,signature}=pending.shift();
+   drawThumb??=helmetThumbnails();
+   drawThumb(art,bike.rider,id,draft);
+   art.dataset.paint=signature;art.style.visibility=''
+  }
   // 全身構圖固定；只有手動放大時，縮放中心才移向目前選取的部品。
   const center=V(0,.87,0),r=bike.rider;
   const target=[r.helm,r.helm,r.torso,r.legs[1].knee,r.legs[1].shaft,r.arms[1].knuckles][part];
@@ -215,5 +270,5 @@ const wardrobe=(()=>{
   studio.position.set(-sin(yaw)*radius,dist*sin(elevation),cos(yaw)*radius).add(center);
   studio.lookAt(center);plume.draw(bike);applyCoat(bike,0);renderer.render(garage,studio)
  }
- return {get active(){return active()},get moving(){return active()&&moveUntil>0},equip,draw,keydown}
+ return {get active(){return active()},get moving(){return active()&&(moveUntil>0||pending.length>0)},equip,draw,keydown}
 })();

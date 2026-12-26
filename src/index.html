@@ -129,8 +129,18 @@ if(location.protocol.startsWith('http')){
   <button aria-label="縮小" data-zoom="-1">−</button><output id="kitScale">100%</output><button aria-label="放大" data-zoom="1">＋</button>
  </div>
  <aside id="kitPanel">
+  <div id="helmetPicker" hidden>
+   <div class="row"><h3>選擇帽型</h3><button id="helmetClose" aria-label="關閉帽型選單"><i data-icon="close"></i></button></div>
+   <div id="helmetGrid" role="group" aria-label="安全帽款式"></div>
+  </div>
+  <div id="kitEdit">
   <div class="row kitKicker"><b>裝備配色</b><span id="kitCount"></span></div>
   <div class="row"><h3 id="kitPart"></h3><span id="kitStatus" role="status"></span></div>
+  <div id="helmetRow" role="group" aria-label="安全帽款式">
+   <button id="helmetPrev" aria-label="上一頂安全帽"><i data-icon="left"></i></button>
+   <button id="helmetChoose" aria-controls="helmetPicker" aria-label="選擇帽型"><span><b></b><span></span></span><i data-icon="down"></i></button>
+   <button id="helmetNext" aria-label="下一頂安全帽"><i data-icon="right"></i></button>
+  </div>
   <div id="kitZones" role="group" aria-label="配色區域"><button></button><button></button></div>
   <div id="kitColors" role="group" aria-label="選擇顏色"></div>
   <div id="kitPalette" class="row">
@@ -141,6 +151,7 @@ if(location.protocol.startsWith('http')){
   <div id="kitSlots" role="group" aria-label="穿搭欄位"><button></button><button></button><button></button></div>
   <div id="kitActions"><button id="kitUndo">還原</button><button id="kitApply" class="cta">儲存並套用 <i data-icon="go"></i></button></div>
   <div id="kitError" role="alert" hidden></div>
+  </div>
  </aside>
  <nav id="kitRack" aria-label="選擇部品"></nav>
 </section>
