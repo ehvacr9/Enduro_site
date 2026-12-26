@@ -16,6 +16,27 @@ function gameRect(element){
  return {left:r.top,right:r.bottom,top:innerHeight-r.right,bottom:innerHeight-r.left,width:r.height,height:r.width}
 }
 
+// CSS landscape uses a physical horizontal swipe to scroll vertically.
+// Capture after a small threshold so taps still reach buttons and detail rows.
+function bindTurnedScroll(list,enabled=()=>true){
+ let drag=null;
+ list.onpointerdown=e=>{
+  if(!turnedScreen||e.pointerType!=='touch'||!e.isPrimary||!enabled()||list.scrollHeight<=list.clientHeight)return;
+  drag={id:e.pointerId,y:gameY(e),top:list.scrollTop,active:false}
+ };
+ list.onpointermove=e=>{
+  if(drag?.id!==e.pointerId)return;
+  const dy=drag.y-gameY(e);
+  if(!drag.active){
+   if(abs(dy)<6)return;
+   list.setPointerCapture(e.pointerId);drag.active=true
+  }
+  list.scrollTop=drag.top+dy
+ };
+ list.onpointerup=list.onpointercancel=e=>{if(drag?.id===e.pointerId)drag=null}
+}
+bindTurnedScroll(document.querySelector('#modal .dialog'),()=>!!$('bikeReport'));
+
 // Keep native selection and page zoom out of the play area without consuming
 // pointer events used by the camera, maps, and multi-finger controls.
 (()=>{

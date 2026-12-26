@@ -530,7 +530,11 @@ function playStartPreview(){
   (testTime<startPreview.prepare?'抬腳就位':'踩發'):testTime<startPreview.prepare?'拇指就位':testTime<startPreview.prepare+.065?'按下啟動鈕':'馬達帶轉';
  benchMeter(models[selected],rpm);
  lastChoice=-1;
- if($('soundReading'))$('soundReading').textContent=desc+(rpm?' · '+rpm.toLocaleString('en-US')+' rpm':'');
+ if($('soundReading')){
+  showRev(rpm);
+  hudText('startPhase',desc);
+  hudText('soundReading',desc+(rpm?' · '+rpm.toLocaleString('en-US')+' rpm':''))
+ }
  if($('listenRPM')){
   hudText('listenStep',desc+' ');hudText('listenSpeed',rpm);
   $('audition').style.setProperty('--progress',testTime/(spin+rise+1.6))
@@ -601,26 +605,63 @@ function auditionFrame(){
   $('audition').style.setProperty('--progress',(f-auditionOffset)/(demo.end-auditionOffset))
  }
  if(!$('modal').hidden&&$('soundReading')){
-  $('soundReading').textContent=desc+' · '+rpm.toLocaleString('en-US')+' rpm';
+  showRev(rpm);revProgress(f,demo);
+  hudText('soundReading',desc+' · '+rpm.toLocaleString('en-US')+' rpm');
   $('soundReading').title=inGear?'第 '+demo.tape[f*6+5]+' 檔':'';
   demo.names.forEach((_,i)=>$('listen'+i)?.classList.toggle('playing',i===stepID));
   const cursor=$('soundCursor');
   if(cursor){cursor.style.display='';cursor.setAttribute('transform','translate('+(44+397*clamp((rpm-b.idle)/(b.rev-b.idle)))+' 0)')}
  }
 }
+// The side profile and rev counter belong to the same bike as the live curve.
+function revCounter(s){
+ const top=Math.ceil(s.rev/1000),angle=v=>-99+198*v/top;
+ let marks='';
+ for(let i=0;i<=top*2;i++){
+  const v=i/2,a=angle(v),major=!(i%2),rad=a*PI/180;
+  const color=v*1000>=s.shiftAt?'#ff8755':major?'#b9ddd1':'#53736c';
+  marks+='<path d="M112 12v'+(major?10:5)+'" stroke="'+color+'" stroke-width="'+(major?2.6:1.6)+'" transform="rotate('+a+' 112 100)"/>';
+  if(i%4===0)marks+='<text x="'+(112+68*sin(rad))+'" y="'+(104-68*cos(rad))+'" fill="'+color+'">'+v+'</text>'
+ }
+ return '<svg id="revCounter" viewBox="0 0 224 124" aria-hidden="true">'+
+  '<path d="M18 115A95 95 0 1 1 206 115" fill="none" stroke="#41615c" stroke-width="2"/>'+marks+
+  '<path id="revNeedle" fill="#ff7b3d" d="M109 101L111 25L113 25L115 101Z"/>'+
+  '<circle cx="112" cy="100" r="6" fill="#ff935b"/><circle cx="112" cy="100" r="2.6" fill="#243533"/>'+
+  '<text x="112" y="68" fill="#a1bdb6" font-size="11">×1000</text></svg>'
+}
+function showRev(rpm){
+ const needle=$('revNeedle');
+ if(needle)needle.setAttribute('transform','rotate('+(-99+198*rpm/(Math.ceil(b.rev/1000)*1000))+' 112 100)')
+}
 function voicePanel(s){
  const v=voiceFor(s),d=buildDemo(s);
  const landings=d.shifts.map(({after,label})=>'<span>'+label+' <b>'+round(after).toLocaleString('en-US')+'</b> rpm</span>').join('');
- return '<section id="soundPanel"><div class="soundTitle"><button id="fullDemo">'+icon('play')+'聽聲浪</button><b id="soundReading">'+s.idle.toLocaleString('en-US')+' rpm · 怠速</b></div>'+
- '<div class="startCompare"><span>'+(v.ignition.crank?'電發':'腳發')+'試聽</span><button id="coldStart">'+icon('play')+'冷車</button><button id="warmStart">'+icon('play')+'熱車</button>'+
- '<canvas id="startView" width="672" height="264" aria-label="'+(v.ignition.crank?'拇指按下啟動鈕':'踩發踏桿與回彈')+'特寫"></canvas></div>'+
- '<div class="listenBar">'+d.names.map((n,i)=>'<button id="listen'+i+'" title="從'+n+'開始試聽">'+n+'</button>').join('')+'</div>'+
- '<div class="soundData">'+landings+'<span>斷油 '+s.cut+' ms</span></div>'+
- '<p>'+(['DT125','XR650L','EC300','TE300','RALLY','SE300'].includes(s.code)?'怠速 '+v.labels[2]+' rpm。<br>':'')+v.labels[3]+'</p><div class="testLinks">'+soundLinks(s)+'</div>'+hornControls(s.code)+'</section>'
+ const starter=v.ignition.crank?'電發':'腳發';
+ return '<section id="soundPanel" aria-label="聲音試聽">'+
+ '<div class="engineDemo">'+
+ '<div class="soundArt"><img alt="'+s.make+' '+s.name+'" src="previews/'+selected+'.webp">'+
+ '<div class="soundDial">'+revCounter(s)+'<b id="soundReading"></b></div></div>'+
+ '<div class="soundTitle"><button id="fullDemo">'+icon('play')+'聽聲浪</button>'+
+ '<div id="revTrack" aria-hidden="true"><i></i></div><time id="revTime"></time></div>'+
+ '<div class="listenBar" role="group" aria-label="從指定階段試聽">'+d.names.map((n,i)=>'<button id="listen'+i+'" title="從'+n+'開始試聽">'+n+'</button>').join('')+'</div>'+
+ '</div>'+
+ '<div class="startCompare"><canvas id="startView" width="672" height="264" aria-label="'+(v.ignition.crank?'拇指按下啟動鈕':'踩發踏桿與回彈')+'特寫"></canvas>'+
+ '<span>'+starter+'試聽</span><b id="startPhase"></b>'+
+ '<button id="coldStart">'+icon('play')+'冷車</button><button id="warmStart">'+icon('play')+'熱車</button></div>'+
+ '<details id="voiceNotes"><summary>升檔轉速與聲浪資料</summary><div class="soundData">'+landings+'<span>斷油 '+s.cut+' ms</span></div>'+
+ '<p>'+(['DT125','XR650L','EC300','TE300','RALLY','SE300'].includes(s.code)?'怠速 '+v.labels[2]+' rpm。<br>':'')+v.labels[3]+'</p><div class="testLinks">'+soundLinks(s)+'</div></details>'+
+ hornControls(s.code)+'</section>'
+}
+function revProgress(frame,demo){
+ const origin=testTime>=0&&!startPreview?auditionOffset:demo.marks[blipStage];
+ const n=max(0,frame-origin),duration=demo.end-origin;
+ const stamp=f=>floor(f/7200)+':'+pad(floor(f/120)%60);
+ $('revTrack').style.setProperty('--progress',clamp(n/duration));
+ hudText('revTime',stamp(n)+' / '+stamp(duration))
 }
 function wireVoicePanel(){
  refreshDemo();
- $('fullDemo').onclick=toggleListening;
+ $('fullDemo').onclick=()=>startPreview?startListening():toggleListening();
  if($('coldStart')){
   garageCues.prepare(true);
   lastChoice=-1;
@@ -635,17 +676,22 @@ function wireVoicePanel(){
 }
 function refreshDemo(){
  if(!$('soundPanel'))return;
- const live=testTime>=0;
+ const live=testTime>=0&&!startPreview;
+ $('fullDemo').setAttribute('aria-pressed',String(live));
+ if(!startPreview)hudText('startPhase','');
  $('fullDemo').innerHTML=icon(live?'stop':'play')+(live?'停止試聽':'聽聲浪');
  if($('coldStart')){
   for(const stage of ['cold','warm']){
    const button=$(stage+'Start'),active=!!startPreview&&listenFrom===stage;
    button.setAttribute('aria-pressed',String(active));
-   button.innerHTML=icon(active?'stop':'play')+(stage==='cold'?'冷車':'熱車')
+   const label=stage==='cold'?'冷車':'熱車';
+   button.innerHTML=icon(active?'stop':'play')+(active?'停止':label);
+   button.setAttribute('aria-label',(active?'停止':'試聽')+label+'發動')
   }
  }
  if(!live||startPreview){
-  $('soundReading').textContent=b.idle.toLocaleString('en-US')+' rpm · 怠速';
+  $('soundReading').textContent='怠速 · '+b.idle.toLocaleString('en-US')+' rpm';
+  showRev(b.idle);revProgress(0,buildDemo(b));
   $('soundCursor').style.display='none';
   document.querySelectorAll('.listenBar .playing').forEach(el=>el.classList.remove('playing'))
  }
@@ -656,6 +702,7 @@ let rainGain,rainFilter,scrubGain,scrubFilter;let audio,master,noiseBuffer,wind,
 let garageReady=false;
 // 車庫與騎乘共用一顆引擎。怠速不用播放循環音檔，也不用逐幀傳送轉速。
 function syncGarageIdle(cue){
+ idleAttack.sync();
  if(!garageReady||!engineNode||mode!=='garage'||testTime>=0||muted||document.hidden||soundOutput.blocked)return;
  // 以實際停車及準備駛離為準。靜音或切換分頁後只同步穩定狀態，避免補播過場。
  if(washBay.active)garageCues.prepare();
@@ -731,6 +778,7 @@ function soundSet(){
  updateAudioMix()
 }
 function updateAudioMix(){
+ idleAttack.sync();
  // 預建車庫時換車、切回 App 或提早取得權限都不可開啟主音量。
  if(!audio||!garageReady){showSoundState();return}
  clearTimeout(idleTimer);
@@ -757,7 +805,7 @@ function startAudio(){
    ({audio,master}=output);
    output.onhide=()=>{
     clearTimeout(idleTimer);
-    loseFocus();clearRideSounds()
+    idleAttack.stop();loseFocus();clearRideSounds()
    };
    output.onshow=()=>{
     updateAudioMix();
@@ -844,8 +892,9 @@ function soundTick(data){
  air.frequency.setTargetAtTime(355+abs(velocity)*32,now,.08)
 }
 $('audition').onclick=toggleListening;
-document.querySelectorAll('.sound').forEach(e=>e.onclick=()=>{
- if(!muted&&(!audio||audioPending())){
+document.querySelectorAll('.sound').forEach(button=>button.onclick=e=>{
+ if(!muted&&!idleAttack.active&&(!audio||audioPending())){
+  idleAttack.begin(e);
   if(!audio)startAudio();
   resumeSound(true);return
  }
@@ -863,7 +912,7 @@ function resumeSound(gesture=false){
  if(!muted&&audioPending())return soundOutput.wake(gesture)
 }
 function showSoundState(){
- const waiting=!muted&&(!audio||audioPending())&&!shouldSuspendAudio();
+ const waiting=!muted&&!idleAttack.active&&(!audio||audioPending())&&!shouldSuspendAudio();
  for(const button of document.querySelectorAll('.sound')){
   const label=muted?'開啟聲音':waiting?'聲音已開啟，點按播放':'關閉聲音';
   button.setAttribute('aria-label',label);
@@ -877,6 +926,8 @@ function wakeGarage(){
 }
 function unlockSound(e){
  if(muted||document.hidden||e.target.closest?.('.sound')||e.code==='KeyB')return;
+ idleAttack.begin(e);
+ if(audio?.state==='running'&&audio.currentTime>0)return;
  if(!audio&&navigator.userActivation?.isActive!==false&&(mode==='garage'||mode==='ride'||mode==='loading'))startAudio();
  if(audioPending()&&!shouldSuspendAudio())resumeSound(true)
 }

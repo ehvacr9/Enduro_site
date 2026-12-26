@@ -131,22 +131,49 @@ function specSheet(){
  const cue=[[314,"前叉下沉"],[261,"低轉與入彎"],[315,"低轉跨木"],[585,"偏硬的懸吊設定"],[477,"六檔與爬坡"],[2218,"高檔再加速"],null,[312,"慢速林道"],null,[485,"低速控油"],null,[135,"測功數值"],[283,"落地行程極限"],[350,"草地試騎"],[289,"林間控車"],[164,"低轉出彎"]][selected];
  const names=['車型規格',['試騎報導','後輪測功','試騎報導','後輪測功','試騎報導','實測報導','避震試騎','林道試騎','車型評測','試騎報導','車友心得','測功評測','引擎規格','車身與懸吊','後輪測功','同代試騎','跨年式傳動','原廠發表','試騎報導'][selected],cue?'試騎影片 '+floor(cue[0]/60)+':'+pad(cue[0]%60):'試騎影片','補充資料'];
  const curveNote={TE300:'依 TBI 二行程低轉反應推估後輪曲線',RALLY:'依拉力四行程工作轉速估算後輪曲線',SE300:'依化油器二行程試騎特性推估後輪曲線',DT125:'依 Yamaha 原廠峰值推算曲線',XR650L:'依同代 Dirt Rider 後輪測功峰值推算曲線',EC300:'依同代試騎推估後輪輸出與曲線'}[b.code];
- const txt='<section id="bikeReport"><div class="dynoPicker"><button id="reportPrev" aria-label="查看上一款">'+icon('left')+'</button>'+
- '<span>'+pad(selected+1)+' / '+bikes.length+'　'+b.edition+'</span><button id="reportNext" aria-label="查看下一款">'+icon('right')+'</button></div>'+
+ const txt='<section id="bikeReport"><div id="reportOverview">'+
  '<div class="measure">'+cols.map(([k,v])=>'<div>'+k+'<strong>'+v+'</strong></div>').join('')+'</div>'+
  '<div class="chartKey"><strong>扭力</strong><strong>功率</strong><span>升檔參考　'+b.shiftAt.toLocaleString('en-US')+' rpm</span></div>'+
- engineChart(b)+(curveNote?'<div class="calibration">'+curveNote+'</div>':'')+gearingPanel(b)+aftPanel(selected)+signalPanel(b)+mountPanel(selected)+wheelPanel(selected)+voicePanel(b)+barsPanel(selected)+trimPanel(selected)+'<details id="machineDetail"><summary>引擎輸出與試騎資料</summary><p>'+exhaustDescription(b)+'</p><div class="referencePeak">'+b.output+'</div><p>'+b.notes+'</p>'+
+ engineChart(b)+(curveNote?'<div class="calibration">'+curveNote+'</div>':'')+
+ '</div>'+voicePanel(b)+'<div id="reportParts">'+
+ gearingPanel(b)+aftPanel(selected)+signalPanel(b)+mountPanel(selected)+wheelPanel(selected)+barsPanel(selected)+trimPanel(selected)+'<details id="machineDetail"><summary>引擎輸出與試騎資料</summary><p>'+exhaustDescription(b)+'</p><div class="referencePeak">'+b.output+'</div><p>'+b.notes+'</p>'+
  '<div class="testLinks">'+b.refs.map((u,i)=>'<a href="'+(i===2&&cue?u+'&t='+cue[0]+'s':u).replaceAll('&','&amp;')+'" target="_blank" rel="noopener noreferrer">'+names[i]+(i===2&&cue?' · '+cue[1]:'')+' ↗</a>').join('')+'</div>'+
- '<small>曲線依峰值與試騎資料推算，兩條線各自以峰值為 100%。車庫量表除重量外皆為遊戲評分。預設騎士 75 kg，檔速、舵角和阻尼依林道玩法調整。測功位置及參考車年式可能不同。</small></details></section>';
+ '<small>曲線依峰值與試騎資料推算，兩條線各自以峰值為 100%。車庫量表除重量外皆為遊戲評分。預設騎士 75 kg，檔速、舵角和阻尼依林道玩法調整。測功位置及參考車年式可能不同。</small></details></div></section>';
  showBox(b.make+' '+b.name,txt,'返回車庫',hideBox);wireVoicePanel();
- $('reportPrev').onclick=()=>reportBike(-1);$('reportNext').onclick=()=>reportBike(1)
+ $('reportEdition').textContent=pad(selected+1)+' / '+bikes.length+'　'+b.edition;
+ $('reportPrev').onclick=()=>reportBike(-1);$('reportNext').onclick=()=>reportBike(1);
+ const jump=$('reportJump'),dialog=jump.closest('.dialog'),top=jump.closest('.row');
+ const atSound=()=>gameRect($('soundPanel')).top<=gameRect(top).bottom+12;
+ function label(){
+  if($('bikeReport')&&!$('modal').hidden&&jump.offsetWidth){
+   const here=atSound();
+   hudText('reportJump',here?'規格曲線':'聲音試聽');
+   jump.setAttribute('aria-controls',here?'reportOverview':'soundPanel')
+  }
+ }
+ dialog.onscroll=label;label();
+ // Chromium can suppress the click immediately after a fast swipe. In the
+ // rotated layout we own scrolling, so finish a stationary tap on touchend.
+ let tap;
+ jump.ontouchstart=e=>{tap=turnedScreen&&e.touches.length===1?e.touches[0]:null};
+ jump.ontouchcancel=()=>{tap=null};
+ jump.ontouchend=e=>{
+  const first=tap,last=e.changedTouches[0];tap=null;
+  if(!first||e.touches.length||!e.cancelable)return;
+  e.preventDefault();
+  if(first.identifier===last.identifier&&Math.hypot(first.clientX-last.clientX,first.clientY-last.clientY)<6)jump.click()
+ };
+ jump.onclick=()=>{
+  dialog.scrollTop=atSound()?0:dialog.scrollTop+gameRect($('soundPanel')).top-gameRect(top).bottom-6;
+  label()
+ }
 }
 function reportBike(direction){
- const expanded=['gearDetail','mountDetail','dampingDetail','signalDetail','aftDetail'].filter(id=>$(id).open);
+ const expanded=['gearDetail','mountDetail','dampingDetail','signalDetail','aftDetail','voiceNotes','wheelDetail','machineDetail','trimDetail'].filter(id=>$(id).open);
  const dialog=document.querySelector('#modal .dialog'),scroll=dialog.scrollTop;
  choose(selected+direction);specSheet();
  for(const id of expanded)$(id).open=true;
- if(expanded.length)dialog.scrollTop=scroll;
+ if(expanded.length||scroll)dialog.scrollTop=scroll;
  $(direction>0?'reportNext':'reportPrev').focus({preventScroll:true})
 }
 $('dynoButton').onclick=specSheet;

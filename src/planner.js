@@ -313,26 +313,7 @@ function drawPlan(){
  g.globalAlpha=1;
  $('planScale').textContent=step+' m';$('planScale').style.width=step*s+'px';$('zoomLess').disabled=s<=planMinScale();$('zoomMore').disabled=s>=planMaxScale();
 }
-// 直向鎖定時遊戲轉了 90 度，瀏覽器不一定會把實際的橫滑轉成清單捲動。
-// 滑動超過容差才把觸控從路線按鈕移到清單，保留輕點選路。
-(()=>{
- const list=$('routeScroll');
- let drag=null;
- list.onpointerdown=e=>{
-  if(!turnedScreen||e.pointerType!=='touch'||!e.isPrimary||list.scrollHeight<=list.clientHeight)return;
-  drag={id:e.pointerId,y:gameY(e),top:list.scrollTop,active:false}
- };
- list.onpointermove=e=>{
-  if(drag?.id!==e.pointerId)return;
-  const dy=drag.y-gameY(e);
-  if(!drag.active){
-   if(abs(dy)<6)return;
-   list.setPointerCapture(e.pointerId);drag.active=true
-  }
-  list.scrollTop=drag.top+dy
- };
- list.onpointerup=list.onpointercancel=e=>{if(drag?.id===e.pointerId)drag=null}
-})();
+bindTurnedScroll($('routeScroll'));
 const netmap=$('netmap');
 function pointerUV(e,node){let rect=gameRect(node);return {x:gameX(e)-rect.left,y:gameY(e)-rect.top}}
 function pairTouch(list){

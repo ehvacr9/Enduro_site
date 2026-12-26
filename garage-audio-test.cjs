@@ -101,6 +101,7 @@ function inspectAudio(){
   await page.click('#listen0');assert.equal((await state()).command.stage,0);
   // 八或九個分段鍵及所有升檔落點須留在面板內。
   async function checkPanel(gears){
+   await page.locator('#voiceNotes').evaluate(el=>el.open=true);
    assert.equal(await page.locator('.listenBar button').count(),gears+3);
    assert.equal(await page.locator('.soundData b').count(),gears-1);
    for(const width of [360,480,1024]){
@@ -162,6 +163,7 @@ function inspectAudio(){
   const tested=new Set();
   for(let i=0;i<19;i++){
    const {code}=await state();
+   if(!await page.locator('#voiceNotes').evaluate(el=>el.open))await page.click('#voiceNotes summary');
    const reference=page.locator('#soundPanel .testLinks a').first();
    assert.match(await reference.getAttribute('href'),/^https:\/\/www\.youtube\.com\/watch\?v=/,code);
    if(code==='TE300'){

@@ -1,5 +1,6 @@
 // Probe the running game's Web Audio mix, not a speaker or system volume.
 const {phoneTest,assert}=require('./mobile-test-phone.cjs');
+const observeIdle=require('./idle-test-meter.cjs');
 
 function install(){
  const tap=audio.createAnalyser(),data=new Float32Array(256);
@@ -52,6 +53,7 @@ phoneTest(install,async(page,send)=>{
  await page.waitForSelector('#introSkip');
  assert.deepEqual(await page.evaluate(()=>[outputs.length,loadingPeak]),[1,0]);
  // Autoplay can be blocked. The normal first action must work and start the same output.
+ await page.evaluate(observeIdle);
  await page.evaluate(()=>{
   assertSilent();
   window.addEventListener('pointerdown',()=>{
@@ -67,7 +69,11 @@ phoneTest(install,async(page,send)=>{
  await page.tap('#introSkip');
  await page.evaluate(()=>window.trackLoad(1));
  await page.waitForFunction(()=>outputs[0].state==='running'&&window.garageOnset,null,{timeout:4500});
- console.log('First interaction to output probe (ms)',await page.evaluate(()=>garageOnset));
+ await page.waitForFunction(()=>idleTiming.end!=null&&idleTiming.wave!=null,null,{timeout:3900});
+ const onset=await page.evaluate(()=>({...idleTiming,live:garageOnset.elapsed}));
+ assert.equal(onset.plays,1);
+ assert.ok(onset.wave>=0&&onset.wave<onset.live);
+ console.log('First interaction to media samples and live engine (ms)',onset);
  assert.equal(await page.evaluate(()=>outputs.length),1);
  console.log('PASS: silent loading and garage idle on normal first interaction');
  await page.tap('#start');await page.tap('#chooseArrows');await page.waitForSelector('#introGuide.briefing[open]');
@@ -169,9 +175,13 @@ phoneTest(install,async(page,send)=>{
  // Keep the prebuilt context suspended until a real user action unlocks it.
  await page.evaluate(async()=>{
   const ctx=outputs[0],resume=ctx.resume.bind(ctx);
+  // Playwright evaluation itself can set userActivation. Gate this mock
+  // on the actual touchscreen input, including when loading takes <5 s.
+  let touched=false;
+  window.addEventListener('pointerdown',e=>{touched=e.isTrusted},{capture:true,once:true});
+  ctx.resume=()=>touched?resume():Promise.resolve();
   await ctx.suspend();
-  ctx.resume=()=>navigator.userActivation.isActive?resume():Promise.resolve();
-  window.assertSilent=()=>{if(ctx.state!=='suspended'||outputPeak())throw Error('Unexpected autoplay')}
+  window.assertSilent=()=>{if(ctx.state!=='suspended'||outputPeak()||document.getElementById('firstIdle').played.length)throw Error('Unexpected autoplay')}
  });
  await page.waitForTimeout(1250);
  assert.equal(await page.evaluate(()=>outputPeak()),0);

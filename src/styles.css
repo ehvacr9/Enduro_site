@@ -555,7 +555,6 @@ body:is([data-sky=rain],[data-sky=night]) #tools button{background-color:#142429
 #dynoButton{padding:3px 7px;color:#8de6cd;border:1px solid #8de6cd59;gap:5px;font-size:12px;white-space:nowrap;letter-spacing:.025em}
 #dynoButton svg{width:15px;height:15px}
 #dynoButton:hover,.dynoPicker button:hover,.testLinks a:hover{background:#8de6cd23}
-.dialog:has(#bikeReport){width:min(94vw,560px);padding:21px 25px}
 #bikeReport{font-size:14px}
 .dynoPicker,.measure,.chartKey,.testLinks{display:flex;align-items:center;justify-content:space-between;gap:8px}
 .dynoPicker{font-size:13px;color:#c8d6d1;margin:10px 0;text-align:center}
@@ -576,36 +575,56 @@ body:is([data-sky=rain],[data-sky=night]) #tools button{background-color:#142429
 @media (max-width:740px) and (orientation:portrait){#dynoButton{font-size:10px;padding:2px 5px}#spec #family{gap:2px;letter-spacing:0}#dynoButton svg{display:none}}
 @media (max-width:510px){.dialog:has(#bikeReport){padding:16px}.dialog:has(#bikeReport) h2{font-size:20px}.measure strong{font-size:12px}.measure{gap:5px}.testLinks a{padding:4px;font-size:12px}.chartKey{font-size:11px}}
 /* 車庫的曲線圖與試聽面板共用同一個轉速。 */
-#soundPanel{margin:10px 0 13px;background:#111e20;border-radius:9px;padding:12px;border:1px solid #90c7bd2a}
-.soundTitle,.listenBar{display:flex;align-items:center;gap:6px}
-.soundTitle{justify-content:space-between}
-#fullDemo{font-weight:700;background:#f7834c;color:#182729;font-size:14px;padding:7px 13px}
+/* Specs and sound share the vehicle picker, while each demo owns its controls. */
+#reportTools{display:none}
+.dialog:has(#bikeReport){--inset:20px;--head:60px;width:min(96vw,1080px);padding:0 var(--inset) 15px;scroll-padding-top:calc(var(--head) + 6px);scrollbar-width:thin;scrollbar-color:#516b66 transparent;overscroll-behavior:contain}
+.dialog:has(#bikeReport)>.row{position:sticky;top:0;z-index:2;min-height:var(--head);background:#162425;gap:12px;border-bottom:1px solid #ffffff23}
+.dialog:has(#bikeReport) #heading{font-size:22px;line-height:1.2;flex:1;min-width:0}
+.dialog:has(#bikeReport) #close{flex:none;width:40px;height:40px}
+.dialog:has(#bikeReport) #reportTools{display:flex;gap:16px;align-items:center}
+#reportTools .dynoPicker{margin:0;gap:10px}
+#reportTools button{min-width:40px;height:40px}
+#reportEdition{font-size:14px;color:#deebe5}
+#reportJump{display:none;padding:0 10px;gap:6px;border:1px solid #70e5c047;color:#88edcf;background:#18362f;font-size:14px;font-weight:700}
+#bikeReport{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.04fr);grid-template-rows:auto 1fr;gap:0 22px;align-items:start;margin-top:14px}
+#reportOverview,#reportParts,#soundPanel{min-width:0}
+#bikeReport .measure{border-top:0;padding:0 0 10px}
+#bikeReport #dynoGraph{height:auto;margin-bottom:10px}
+#reportParts{grid-area:2/1}
+#reportParts>details{padding:10px 0;border:0;border-top:1px solid #ffffff20}
+#reportParts>details>summary,#voiceNotes summary{cursor:pointer;font-size:14px;font-weight:650;color:#dae6df}
+#reportParts>details>summary::marker,#voiceNotes summary::marker{color:#82ac9e}
+#reportParts>details[open]>summary,#reportParts>details>summary:hover,#voiceNotes summary:hover{color:#ffa271}
+#soundPanel{grid-area:1/2/3/3;background:#101e20;border:1px solid #aacfc22b;border-radius:12px;padding:14px}
+.soundArt{display:grid;grid-template-columns:minmax(0,1.16fr) minmax(0,1fr);align-items:center;gap:10px;border-radius:8px;overflow:hidden;
+ background:radial-gradient(ellipse at 25% 80%,#315550 0,transparent 60%),linear-gradient(127deg,#162e2e,#0c171a 80%)}
+.soundArt img{width:100%;max-height:170px;object-fit:contain;filter:drop-shadow(0 6px 3px #050e1199)}
+.soundDial{padding:6px 10px 8px 0;min-width:0;text-align:center}
+#revCounter{display:block;width:100%;height:auto;max-height:119px;stroke:none;text-anchor:middle;font:700 13px Consolas,monospace}
+#soundReading{display:block;color:#a0f8dd;font:700 15px/1.35 Consolas,monospace;white-space:nowrap;font-variant-numeric:tabular-nums}
+.soundTitle,.listenBar{display:flex;align-items:center;gap:8px}
+.soundTitle{margin:12px 0;gap:12px}
+#fullDemo{min-height:42px;min-width:112px;font-weight:750;background:#ff884f;color:#142224;font-size:16px;padding:5px 11px}
 #fullDemo:hover{background:#ff9d63}
-#soundReading{font:700 14px Consolas,monospace;color:#93f1d7;font-variant-numeric:tabular-nums}
-.startCompare{display:grid;grid-template-columns:minmax(0,1.9fr) 1fr 1fr;align-items:start;gap:7px 10px;margin:12px 0;font-size:14px;color:#cde0db}
-.startCompare span{grid-column:2/-1;align-self:end}
+#revTrack{flex:1;height:5px;overflow:hidden;border-radius:6px;background:#36514f}
+#revTrack i{display:block;height:100%;transform-origin:left;transform:scaleX(var(--progress,0));background:#76ebbf}
+#revTime{color:#c0d1cb;font:600 13px/1.4 Consolas,monospace;white-space:nowrap}
+.listenBar{gap:4px}
+.listenBar button,.startCompare button{font-size:14px;font-weight:700;white-space:nowrap;background:#243638;color:#e4efeb;border:1px solid #b9f6f012;min-height:40px}
+.listenBar button{flex:1;min-width:0}
+.listenBar button:hover,.startCompare button:hover{background:#344e4e}
+.listenBar button.playing,.startCompare button[aria-pressed=true]{background:#1a473e;color:#84f9d6;border-color:#6eecc88a}
+.startCompare{position:relative;display:grid;grid-template-columns:minmax(0,1.95fr) 1fr 1fr;align-items:center;gap:8px;margin:14px 0 0;padding:14px 0;border-block:1px solid #ffffff20;font-size:15px}
+.startCompare span,#startPhase{grid-area:1/2/2/-1;align-self:end;font-weight:700}
+#startPhase{justify-self:end;color:#83ecd0;font-size:12px}
 #details #startView{grid-area:1/1/3/2;display:block;width:100%;align-self:center;height:auto;aspect-ratio:28/11;border-radius:8px;border:1px solid #ffffff24;background:#11191c}
-@media(max-width:480px){
- .startCompare{grid-template-columns:1fr 1fr;gap:6px}
- .startCompare span{grid-column:1/-1}
- #details #startView{grid-area:2/1/3/-1}
-}
-.startCompare button{display:flex;align-items:center;justify-content:center;gap:5px;flex:1;min-height:33px;padding:5px 6px;background:#243538;color:#fff;font-size:13px;font-weight:700}
-.startCompare button svg{color:#ff955c;width:14px;height:14px}
-.startCompare button:hover{background:#344e4e}
-.startCompare button[aria-pressed=true]{background:#205045;color:#84f9d6;box-shadow:inset 0 -2px #71d5b6}
-.listenBar{margin:10px 0 8px}
-.listenBar button{flex:1;background:#243538;font-weight:600;color:#e2ebe6;padding:7px 1px;font-size:13px;white-space:nowrap}
-.listenBar button:hover{background:#344e4e}
-.listenBar button.playing{background:#205045;color:#84f9d6;box-shadow:inset 0 -2px #71d5b6}
-.soundData{display:flex;gap:4px 15px;align-items:baseline;flex-wrap:wrap;font:13px/1.55 Consolas,monospace;letter-spacing:.01em;color:#b3c7c2}
+.startCompare button{align-self:start;gap:5px}
+.startCompare button svg{color:#ff955c;width:15px;height:15px}
+#voiceNotes{padding:10px 0}
+.soundData{display:flex;gap:3px 14px;flex-wrap:wrap;font:13px/1.55 Consolas,monospace;color:#b3c7c2;margin-top:9px}
 .soundData span{white-space:nowrap}
 .soundData b{color:#89e9cf;font-weight:650}
-@media(max-width:440px){
- .listenBar{display:grid;grid-template-columns:repeat(4,1fr)}
- .listenBar:has(#listen8){grid-template-columns:repeat(3,1fr)}
- .soundData{column-gap:9px}.soundData span:last-child{font-size:11px}}
-#bikeReport #soundPanel p{font-size:13px;color:#e2e8e3;line-height:1.57;margin:6px 0 8px}
+#bikeReport #soundPanel p{font-size:13px;color:#d7e3dd;line-height:1.57;margin:6px 0 8px}
 #bikeReport .testLinks a{margin:0}
 .hornDemo{margin-top:8px;border-top:1px solid #fff2;padding-top:8px;display:flex;align-items:center;gap:6px 10px;flex-wrap:wrap;color:#dde8e3;font-size:12px}
 .hornChoice{display:flex;align-items:center;flex-wrap:wrap;gap:5px 10px;font-size:13px;color:#e2e8e3;margin:9px 0 5px}
@@ -614,17 +633,7 @@ body:is([data-sky=rain],[data-sky=night]) #tools button{background-color:#142429
 #hornDemo:disabled{color:#9cacaa}
 #hornDemo:enabled:hover,#hornDemo[aria-pressed=true]{color:var(--ink);background:#ffbe8d}
 #bikeReport .hornDemo a{margin:0 0 0 auto;color:#8ae6d2}
-.dialog:has(#bikeReport){width:min(94vw,626px);padding:18px 23px}
-.dialog:has(#bikeReport) #heading{font-size:22px}
-#bikeReport .dynoPicker{margin:7px auto}
-#bikeReport .measure{padding:6px 0}
-#bikeReport .chartKey{margin:10px 0 4px}
-#bikeReport #dynoGraph{height:clamp(113px,19.4vh,174px)}
 #bikeReport .referencePeak{font-size:13px}
-#bikeReport :is(#machineDetail,#trimDetail,#wheelDetail,#aftDetail,#mountDetail,#gearDetail){border-block:1px solid #ffffff20;padding:10px 0 11px}
-#bikeReport :is(#machineDetail,#trimDetail,#wheelDetail,#aftDetail,#mountDetail,#gearDetail) summary{cursor:pointer;color:#e3d7c6;font-size:14px;font-weight:600}
-#bikeReport :is(#machineDetail,#trimDetail,#wheelDetail,#aftDetail,#mountDetail,#gearDetail) summary:hover{color:#ff965d}
-#bikeReport #trimDetail{border-bottom:0}
 .suspensionPair{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin:12px 0 9px;font-size:13px}
 .suspensionPair>div{border-left:2px solid #86e1c5;padding-left:10px}
 .suspensionPair strong{display:block;font-size:15px;color:#fff9ea}
@@ -658,8 +667,96 @@ body:is([data-sky=rain],[data-sky=night]) #tools button{background-color:#142429
 #bikeReport #machineDetail .referencePeak{margin-top:11px}
 #bikeReport .measure strong{font-size:14px}
 #fieldNotes .specLine .testLinks{grid-column:1/-1;min-width:0;flex-wrap:wrap}
-@media(max-width:540px){.dialog:has(#bikeReport){padding:15px 13px}#fullDemo{font-size:13px;padding:7px}#soundPanel{padding:9px}#soundReading,.soundData{font-size:12px}#bikeReport .measure strong{font-size:11px}#bikeReport #dynoGraph{height:auto}#bikeReport .listenBar{gap:3px}#bikeReport .listenBar button{font-size:12px}#bikeReport .testLinks a{font-size:11px}}
-@media(max-height:760px){#bikeReport .dynoPicker{margin:4px 0 6px}#bikeReport .chartKey{margin-top:7px}#soundPanel{margin:7px 0 9px;padding:9px}#bikeReport :is(#machineDetail,#trimDetail,#wheelDetail,#aftDetail,#mountDetail,#gearDetail){padding:8px 0}.dialog:has(#bikeReport) .cta{margin-top:9px;height:36px}}
+#soundPanel .hornDemo{margin-top:0;padding-top:12px}
+#soundPanel #hornDemo{min-height:39px;font-size:14px}
+@media(max-width:999px){
+ .dialog:has(#bikeReport){--inset:14px;--head:52px;width:min(96vw,676px)}
+ #bikeReport{display:flex;flex-direction:column;align-items:stretch;gap:12px;margin-top:10px}
+ #reportJump{display:inline-flex}
+ .dialog:has(#bikeReport) #heading{font-size:18px}
+ #reportTools .dynoPicker,.dialog:has(#bikeReport) #reportTools,.dialog:has(#bikeReport)>.row{gap:6px}
+ #reportEdition{font-size:12px}
+ #reportTools .dynoPicker button{padding:5px}
+ #reportOverview #dynoGraph{max-height:190px;margin-bottom:0}
+}
+@media(max-width:660px){
+ .dialog:has(#bikeReport){--inset:10px}
+ #soundPanel{padding:10px}
+ #reportEdition{max-width:86px;line-height:1.3}
+ #reportJump{padding:0 6px}
+ .dialog:has(#bikeReport) #heading{font-size:16px}
+}
+@media(max-width:520px){
+ .dialog:has(#bikeReport){--head:92px}
+ .dialog:has(#bikeReport)>.row{display:grid;grid-template-columns:1fr auto;gap:0}
+ .dialog:has(#bikeReport) #reportTools{grid-area:2/1/3/-1;justify-content:space-between}
+ #reportEdition{max-width:104px}
+ #bikeReport .measure strong{font-size:11px}
+ .listenBar{display:grid;grid-template-columns:repeat(4,1fr)}
+ .listenBar:has(#listen8){grid-template-columns:repeat(3,1fr)}
+ #soundReading{font-size:12px}
+ .soundDial{padding-right:4px}
+ .soundArt{grid-template-columns:minmax(0,1fr) minmax(150px,1fr);gap:0}
+ #fullDemo{font-size:14px;min-width:98px}
+ .startCompare{grid-template-columns:1fr 1fr;gap:6px}
+ .startCompare span,#startPhase{grid-area:1/1/2/-1}
+ #details #startView{grid-area:2/1/3/-1}
+ .suspensionPair{grid-template-columns:1fr}
+}
+@media(max-height:540px){
+ .dialog:has(#bikeReport){--inset:12px;--head:48px;max-height:94vh;max-height:94dvh;
+  width:min(680px,calc(100vw - max(10px,env(safe-area-inset-left)) - max(10px,env(safe-area-inset-right))))}
+ #bikeReport{margin-top:6px;gap:8px}
+ #soundPanel{padding:8px}
+ #reportOverview .measure{padding-bottom:4px}
+ #reportOverview .chartKey{margin-top:4px}
+ #reportOverview #dynoGraph{max-height:45vh}
+ .soundArt img{max-height:clamp(84px,27vh,139px)}
+ #revCounter{max-height:clamp(56px,19vh,100px)}
+ .soundDial{padding-block:4px}
+ .soundTitle{margin:7px 0}
+ .startCompare{margin-top:9px;padding:9px 0}
+}
+/* Keep the whole starting sequence beside the rev controls on short screens. */
+@media(max-height:540px) and (min-width:552px) and (max-width:999px){
+ .dialog:has(#bikeReport){width:min(842px,96vw)}
+ #soundPanel{display:grid;grid-template-columns:minmax(0,2.1fr) minmax(168px,1fr);gap:8px 12px}
+ #soundPanel>*{grid-column:1/-1;min-width:0}
+ #soundPanel .engineDemo{grid-column:1}
+ #soundPanel .startCompare{grid-column:2;align-content:center;grid-template-columns:1fr 1fr;gap:7px;
+  border:0;border-left:1px solid #ffffff26;padding:0 0 0 11px;margin:0}
+ .startCompare span,#startPhase{grid-area:2/1/3/-1}
+ #details #startView{grid-area:1/1/2/-1;max-height:112px;object-fit:cover}
+ #voiceNotes{border-top:1px solid #ffffff26}
+ #soundReading{font-size:13px}
+ #reportTools .dynoPicker span{max-width:145px}
+ #startPhase{font-size:11px}
+ .listenBar{gap:3px}
+ .listenBar button{font-size:13px}
+ #soundPanel .hornDemo{margin:0}
+}
+@media(max-height:540px) and (min-width:552px) and (max-width:689px){
+ .listenBar,.listenBar:has(#listen8){display:grid;grid-template-columns:repeat(4,minmax(0,1fr))}
+ .listenBar:has(#listen8){grid-template-columns:repeat(10,minmax(0,1fr))}
+ .listenBar:has(#listen8) button{grid-column:span 2}
+ .listenBar:has(#listen8) button:is(:nth-child(6),:last-child){grid-column:span 3}
+ .soundArt img{max-height:78px}
+ #revCounter{max-height:54px}
+ .soundTitle{margin:5px 0}
+ .soundTitle #fullDemo{min-height:40px}
+ #reportTools .dynoPicker span{max-width:114px}
+ .startCompare button{font-size:13px}
+ #soundPanel .startCompare{padding-left:8px}
+ .soundArt{grid-template-columns:minmax(0,1fr) minmax(148px,1fr)}
+}
+@media(max-height:540px) and (min-width:1000px){
+ .dialog:has(#bikeReport){width:min(96vw,1080px)}
+}
+@media(any-pointer:coarse) and (orientation:landscape){
+ #modal:has(#bikeReport){grid-template-columns:minmax(0,1fr);grid-template-rows:minmax(0,1fr);padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left)}
+ .dialog:has(#bikeReport){max-width:calc(100% - 12px);max-height:calc(100% - 12px);min-width:0}
+}
+
 /* 車庫播放與導覽共用操作列，空白區與提示文字仍可拖曳車模。 */
 #garageBar{container-type:inline-size;position:absolute;left:var(--pad);right:calc(var(--pad) + var(--panel) + 2.5vw);bottom:calc(var(--tray) + 2.6vh);display:grid;grid-template-columns:auto 1fr auto auto;grid-template-areas:"route hint clean actions";gap:6px;align-items:center;pointer-events:none}
 #garageBar button{pointer-events:auto;white-space:nowrap}

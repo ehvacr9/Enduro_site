@@ -4,6 +4,7 @@ const {chromium,devices}=require('playwright');
 const {pathToFileURL}=require('node:url');
 const assert=require('node:assert/strict');
 const fs=require('node:fs');
+const observeIdle=require('./idle-test-meter.cjs');
 
 // Read the first audible sample on the audio clock. A busy renderer may
 // delay observation in requestAnimationFrame without delaying actual sound.
@@ -75,25 +76,31 @@ function probe(){
    },mobile);
    await page.goto(pathToFileURL('dist/index.html').href);
    await page.waitForSelector('#introSkip');
+   await page.evaluate(observeIdle);
    const press=selector=>mobile?page.tap(selector):page.click(selector);
    assert.deepEqual(await page.evaluate(()=>[attempts>=2,created,audioProbe().muted]),[true,0,false]);
    assert.equal(await page.getAttribute('#menu .sound','aria-pressed'),'true');
    await press('#introSkip');
    await page.waitForFunction(()=>window.idleDelay!=null,null,{timeout:4000});
    await page.waitForFunction(()=>window.firstSound!=null,null,{timeout:3000});
+   await page.waitForFunction(()=>idleTiming.wave!=null&&idleTiming.end!=null,null,{timeout:4000});
+   const media=await page.evaluate(()=>idleTiming);
+   assert.equal(media.plays,1);
    const state=await page.evaluate(()=>({...audioProbe(),created,idleDelay,opened,clockStart,firstSound:window.firstSound}));
    assert.ok(state.ready&&state.running&&!state.muted&&state.motor==='CRF');
    assert.equal(state.created,1);assert.equal(state.buffered,!mobile);
    assert.ok(Number.isFinite(state.opened));
+   assert.ok(media.wave>=0&&media.wave<state.idleDelay,'media should lead the live synth');
    console.log(mobile?'Phone gesture':'Desktop gesture + stalled worklet',
-    {contextMs:state.opened,clockStartedMs:state.clockStart,audioClockMs:state.firstSound,animationFrameMs:state.idleDelay});
+    {firstMediaMs:media.wave,contextMs:state.opened,estimatedClockStartMs:state.clockStart,
+     synthClockMs:state.firstSound,liveMixMs:state.idleDelay,nativeEndMs:media.end});
    await press('#menu .sound');
    await page.waitForFunction(()=>audioProbe().muted&&audioProbe().suspended);
    await press('#next');
    assert.ok(await page.evaluate(()=>audioProbe().muted&&audioProbe().suspended));
    await press('#menu .sound');
    await page.waitForFunction(()=>audioProbe().running&&!audioProbe().muted);
-   assert.equal(await page.evaluate(()=>created),1);
+   assert.deepEqual(await page.evaluate(()=>[created,idleTiming.plays]),[1,1]);
    assert.deepEqual(errors,[]);
    await page.close()
   }

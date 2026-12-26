@@ -314,7 +314,13 @@ if(location.protocol.startsWith('http')){
   </div>
  </section>
 </dialog>
-<div id="modal" class="overlay" hidden><section class="dialog" role="dialog" aria-modal="true" aria-labelledby="heading"><div class="row"><h2 id="heading"></h2><button id="close" aria-label="關閉"><i data-icon="close"></i></button></div><div id="details"></div><button class="cta" id="accept"></button></section></div>
+<div id="modal" class="overlay" hidden><section class="dialog" role="dialog" aria-modal="true" aria-labelledby="heading"><div class="row"><h2 id="heading"></h2>
+ <nav id="reportTools" aria-label="車輛規格"><div class="dynoPicker">
+  <button id="reportPrev" aria-label="查看上一款"><i data-icon="left"></i></button>
+  <span id="reportEdition"></span>
+  <button id="reportNext" aria-label="查看下一款"><i data-icon="right"></i></button>
+ </div><button id="reportJump" aria-controls="soundPanel">聲音試聽</button></nav>
+ <button id="close" aria-label="關閉"><i data-icon="close"></i></button></div><div id="details"></div><button class="cta" id="accept"></button></section></div>
 <div id="loader">
  <div class="stage">
   <div class="raceBrand">GUANGHUA ENDURO</div>
@@ -356,6 +362,7 @@ LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
 OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN
 THE SOFTWARE.
 -->
+<audio id="firstIdle" preload="auto" playsinline hidden src="data:audio/wav;base64,{{IDLE_CLIP}}"></audio>
 <script>{{AUDIO_UNLOCK}}</script>
 <script src="three.min.js?v={{VERSION}}"></script>
 <script src="game.js?v={{VERSION}}"></script>

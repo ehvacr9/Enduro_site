@@ -58,7 +58,7 @@ function createMotorOutput(audio){
  let lowcut=audio.createBiquadFilter();lowcut.type='highpass';lowcut.frequency.value=29;
  let pipe=audio.createBiquadFilter();pipe.type='peaking';pipe.frequency.value=208;pipe.Q.value=.91;pipe.gain.value=1.15;
  let body=audio.createBiquadFilter();body.type='lowpass';body.frequency.value=7200;
- const engineIn=audio.createGain();engineIn.connect(lowcut).connect(drive).connect(pipe).connect(body).connect(master);
+ const engineIn=output.engineIn=audio.createGain();engineIn.connect(lowcut).connect(drive).connect(pipe).connect(body).connect(master);
  // A WebView may leave addModule pending. Start the deadline only once the
  // garage is visible and playback is allowed, never during downloads or a prompt.
  let fallbackTimer;
