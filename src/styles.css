@@ -1112,83 +1112,249 @@ button.keyCap:hover,button.keyCap:focus-visible{background:#ec682f;color:white;b
 }
 
 /* 完騎水晶球。玻璃、天色與金屬底座可在完騎畫面和收藏架共用。 */
+/* 路線剪影、車款與天氣在同一顆玻璃球內。只有右側展品播放動效。 */
 .orb{width:100%;aspect-ratio:1/1.1;display:block;position:relative;container-type:inline-size;pointer-events:none;filter:drop-shadow(0 5px 4px #0006)}
-.glassBall{position:absolute;inset:0 0 auto;aspect-ratio:1;overflow:hidden;border-radius:50%;background:radial-gradient(circle at 66% 23%,#fffde2 0 7%,#ffed9880 8%,transparent 24%),linear-gradient(#449cdc 3%,#f7eac6 65%);isolation:isolate}
+.glassBall{--woods:#234c42;--ridge:#589291;--soil:#ab7546;--dust:#efbb74;position:absolute;inset:0 0 auto;aspect-ratio:1;overflow:hidden;border-radius:50%;isolation:isolate;background:radial-gradient(circle at 64% 20%,#fffde2 0 6%,#ffea9f66 7%,transparent 25%),linear-gradient(#3c9dde 1%,#a9e9ff 27%,#fff9ce 52%)}
 .glassBall:after,.glassBall:before,.glassBall i{content:'';position:absolute;inset:0}
-.glassBall:after{border-radius:50%;background:radial-gradient(ellipse 29% 12% at 38% 9%,#fff9,transparent 95%),radial-gradient(ellipse 12% 28% at 89% 59%,#fff3,transparent 96%),radial-gradient(circle,#ffffff00 53%,#12243730 62%,#e4fcff77 68%,#fff 72%);box-shadow:inset 0 0 1.6cqw .6cqw #e3fbffcb,inset 0 -6cqw 11cqw #061820d0}
-.glassBall:before{border-radius:50%;border-top:2.4cqw solid #fff9;z-index:1;transform:rotate(-36deg) scale(.82);clip-path:inset(0 59% 63% 8%)}
-.glassBall .horizon{background:linear-gradient(#385662,#9cb8a0 62%);clip-path:polygon(0 47%,20% 32%,34% 40%,54% 24%,81% 42%,100% 30%,100% 100%,0 100%)}
-.glassBall .pines{background:linear-gradient(#22403b,#466643);clip-path:polygon(0 26%,6% 44%,12% 22%,17% 50%,24% 36%,33% 58%,38% 46%,44% 56%,55% 40%,60% 54%,71% 36%,78% 51%,85% 27%,87% 44%,94% 13%,100% 40%,100% 100%,0 100%)}
-.glassBall .globeTrail{top:64%;background:linear-gradient(171deg,#45573b 18%,#e1b16f 22%,#91613e 70%);border-radius:50%}
-.glassBall img{width:95%;height:56%;object-fit:contain;position:absolute;bottom:21%;left:2.5%;filter:drop-shadow(0 2cqw 1.2cqw #100e08aa)}
-.orb.rain .glassBall{background:linear-gradient(#2b4258,#c5dce1 50%,#5a797d)}
-.orb.rain .globeAir{background:repeating-linear-gradient(112deg,transparent 0 5cqw,#dbf7ff94 5.2cqw 5.65cqw,transparent 5.8cqw 8cqw);mask-image:repeating-linear-gradient(175deg,transparent,#000 7%,transparent 12%)}
-.orb.rain .globeTrail,.orb.mud .globeTrail{background:radial-gradient(ellipse 54% 11% at 43% 52%,#98bed3 3%,#546d76 59%,transparent 68%),linear-gradient(#815531,#45270e)}
-.orb.mud .glassBall{background:linear-gradient(#989895,#ffe2af 54%)}
-.orb.mud .globeAir{background:radial-gradient(circle at 7% 71%,#765034 0 2%,transparent 2.5%),radial-gradient(circle at 16% 77%,#764427 0 4%,transparent 4.5%),radial-gradient(circle at 88% 73%,#8f6745 0 3%,transparent 3.5%),radial-gradient(circle at 94% 66%,#654022 0 2%,transparent 2.5%)}
-.orb.night .glassBall{background:radial-gradient(circle at 69% 17%,#112646 0 8%,transparent 8.5%),radial-gradient(circle at 66% 19%,#fffddd 0 8%,transparent 8.5%),radial-gradient(#fff 0 4%,transparent 6%) 0 0/14% 19%,linear-gradient(#071937,#4576a1)}
-.orb.night i:not(.globeAir){filter:brightness(.42) hue-rotate(35deg)}
-.orb.night .globeAir{background:radial-gradient(ellipse at 77% 46%,#fff 0 1.4%,#fff2baad 2%,transparent 11%)}
-.plinth{position:absolute;inset:auto 11% 0;display:grid;place-items:center;height:21%;border-radius:14% / 20%;background:linear-gradient(90deg,#281d16,#a78965 6%,#644839 14%,#33271f 45%,#6f5240 86%,#ac875e 94%,#2c211d);box-shadow:inset 0 1.5cqw 0 #c5a06a,inset 0 -2.4cqw 0 #191815,inset 0 -3.3cqw 0 #aa8355}
-.plinth b{color:#493016;letter-spacing:.05em;font-size:8cqw;line-height:1.5;white-space:nowrap;background:linear-gradient(110deg,#b58e4d,#ffeeaf 44%,#c6995a);border-radius:1cqw;min-width:77%;margin-bottom:1cqw;text-align:center}
+.glassBall:after{border-radius:50%;background:radial-gradient(ellipse 25% 8% at 41% 8%,#fffd,transparent 95%),radial-gradient(ellipse 9% 30% at 91% 58%,#a6edff55,transparent 92%),radial-gradient(circle,transparent 49%,#08142433 61%,#ccf7ff8a 68%,#fff 71%);box-shadow:inset 0 0 1.6cqw .6cqw #e3fbffcb,inset 0 -5cqw 10cqw #061820cc}
+.glassBall:before{border-radius:50%;border-top:2cqw solid #fff9;z-index:1;transform:rotate(-39deg) scale(.86);clip-path:inset(0 58% 62% 7%)}
+.glassBall svg.miniLand{position:absolute;inset:0;width:100%;height:100%;stroke:none;margin:0}
+.glassBall img{width:94%;height:57%;object-fit:contain;position:absolute;bottom:20.5%;left:3%;filter:drop-shadow(0 2cqw 1cqw #100e08aa)}
+.orb.sun .globeAir{background:radial-gradient(circle at 19% 33%,#fffece 0 .55%,transparent .9%),radial-gradient(circle at 80% 62%,#fffece 0 .6%,transparent .9%),radial-gradient(circle at 67% 82%,#ffe6a0 0 .7%,transparent 1%),radial-gradient(circle at 28% 64%,#fff4aa 0 .4%,transparent .8%)}
+.orb.rain .glassBall{--woods:#1f414b;--ridge:#55778c;--soil:#42525c;--dust:#95c6da;background:radial-gradient(ellipse at 65% 19%,#e6fdff,#738faa 42%,#173f63 80%)}
+.orb.rain .globeAir{inset:-50% -30%;background:repeating-linear-gradient(112deg,transparent 0 5cqw,#c6f0ffb0 5.1cqw 5.55cqw,transparent 5.8cqw 8cqw);mask-image:repeating-linear-gradient(168deg,transparent,#000 6%,transparent 10%)}
+.orb.mud .glassBall{--woods:#534230;--ridge:#bc7347;--soil:#59301f;--dust:#aa7142;background:radial-gradient(circle at 28% 23%,#fff7bf 0 5%,transparent 6%),linear-gradient(#e38e57,#ffdf9f 34%,#c8875a)}
+.orb.mud .globeAir{background:radial-gradient(circle at 14% 70%,#90571f 0 2%,transparent 2.5%),radial-gradient(circle at 16% 77%,#764427 0 5%,transparent 5.5%),radial-gradient(circle at 88% 73%,#8f6745 0 3%,transparent 3.5%),radial-gradient(circle at 92% 63%,#654022 0 2%,transparent 2.5%)}
+.orb.night .glassBall{--woods:#0a1936;--ridge:#414886;--soil:#1b284c;--dust:#716d99;background:radial-gradient(circle at 67% 16%,#212856 0 6%,transparent 6.5%),radial-gradient(circle at 65% 18%,#fff9d4 0 6%,transparent 6.5%),radial-gradient(#fffc 0 3%,transparent 6%) 0 0/13% 17%,linear-gradient(#061733,#726dd2 52%,#c29bdd)}
+.orb.night .globeAir{background:radial-gradient(ellipse at 78% 47%,#fff 0 1%,#fff4bdb8 2%,transparent 10%),radial-gradient(circle at 28% 22%,#fff 0 .4%,#e7cfff8c .7%,transparent 3%)}
+.plinth{position:absolute;inset:auto 11% 0;display:grid;place-items:center;height:21%;border-radius:14% / 20%;background:linear-gradient(90deg,#302115,#cfa16e 5%,#765036 11%,#342013 25%,#573321 71%,#99613a 88%,#d9ad71 96%,#32231a);box-shadow:inset 0 1.4cqw 0 #f2d293,inset 0 -1.7cqw 0 #241e18,inset 0 -2.9cqw 0 #c49655}
+.plinth b{color:#493016;letter-spacing:.05em;font-size:8cqw;line-height:1.5;white-space:nowrap;background:linear-gradient(110deg,#b58e4d,#fff1b6 44%,#c6995a);border-radius:1cqw;min-width:77%;margin-bottom:1cqw;text-align:center}
+#globePrize .prizeBadge{display:flex;align-items:center;font-size:13px;color:#ffe298;margin-top:4px;gap:5px}
+#globePrize .prizeBadge svg{margin:0;width:20px;height:22px}
 #globePrize{width:100%;justify-content:flex-start;gap:16px;padding:7px 15px;margin-top:13px;background:linear-gradient(105deg,#8b5e332e,#f7cb7e1f);border:1px solid #e4af6459}
 #globePrize .orb{width:56px}
 #globePrize span:not(.orb,.glassBall,.plinth){text-align:left;font-size:16px;font-weight:800}
 #globePrize small{display:block;color:#f5c581;font-size:12px;margin-bottom:2px}
 #globePrize svg{margin-left:auto;color:#ffd092}
-.dialog:has(#collection){width:min(1050px,96vw);padding:20px 24px;color:var(--milk);background:linear-gradient(135deg,#1c3030,#102022);max-height:95dvh}
+.dialog:has(#collection){position:relative;--rim:22px;--row-h:clamp(86px,23.5dvh - 56px,147px);--head:42px;--gap:14px;width:min(1140px,96vw);padding:16px var(--rim);color:var(--milk);background:radial-gradient(ellipse at 15% 0,#233d3d77,transparent 59%),#0e1d20;max-height:96dvh;scrollbar-width:thin;scrollbar-color:#507471 #162527;overscroll-behavior:contain;border-color:#bad9cd47;border-radius:16px}
 .dialog:has(#collection) #accept{display:none}
-.shelfTop,.bikePick,.allGlobes,.shelfNote{display:flex;align-items:center;gap:10px}
-.shelfTop,.shelfNote{justify-content:space-between}
-.shelfTop{margin:12px 0 16px}
-.bikePick{gap:0;max-width:100%;border-radius:8px;border:1px solid #c8d7c333;background:#0f1f20}
-.bikePick button{width:36px;min-height:36px;flex-shrink:0}
-.bikePick select{font:inherit;font-weight:700;min-width:0;background:#0f1f20;color:inherit;border:0;padding:5px 8px}
-.allGlobes{color:#c1cfc6;font-size:14px;white-space:nowrap}
-.allGlobes strong{color:#ffba7f;font-size:22px}
-.allGlobes progress{accent-color:var(--fire);width:130px;height:10px}
-.displayCase{display:grid;grid-template-columns:minmax(0,1fr) 31%;gap:18px}
-.cabinet{--shelf:linear-gradient(#a77a53 0 11%,#694632 15%,#412c22 75%,#231c17);border-radius:9px 9px 4px 4px;background:#30261f;overflow:hidden;border:1px solid #8b6947;box-shadow:0 7px 17px #0003}
-.shelf,.climateRow{display:grid;grid-template-columns:17% repeat(4,1fr);align-items:center;text-align:center}
-.climateRow{background:#271e1a;color:#ffe4bc;font-size:13px;font-weight:700;padding:10px 0}
-.climateRow svg{margin-right:5px;color:#ecbc79}
-.shelf{background:radial-gradient(ellipse 84% 63% at 50% 10%,#f0b76921,transparent),linear-gradient(0deg,#130e0bcc,#362921 54%,#241a14);box-shadow:inset 6px 0 #794f34,inset -6px 0 #794f34,inset 0 8px 17px #0a0706b0;position:relative;padding:5px 9px 13px}
-.shelf:after{content:'';position:absolute;inset:auto 0 0;height:11px;background:var(--shelf);box-shadow:0 -2px #dbb88677,0 -7px 1px #986d48}
-.shelfLabel{font-size:13px;color:#f1ddb9;font-weight:700}
-.shelfLabel small{display:block;letter-spacing:.15em;color:#bc9768;font:italic 16px var(--num);margin-bottom:4px}
-.shelf button{position:relative;align-self:stretch;height:clamp(80px,12.8vh,122px);isolation:isolate;border:1px solid transparent}
-.shelf button[aria-pressed=true]{border-color:#ffb872bd;background:linear-gradient(#ffb95430,#ffc2600d);box-shadow:inset 0 0 16px #ffb35629}
-.shelf button[aria-pressed=true]:after{content:'';position:absolute;bottom:-9px;width:26px;height:3px;background:#ffa346;box-shadow:0 0 9px #ffb668;z-index:3}
-.shelf .orb{width:auto;height:100%;max-width:95%;z-index:2;transform-origin:50% 100%;transition:transform .2s}
-.shelf button:hover .orb{transform:scale(1.05)}
-.emptySocket{width:65%;height:17%;align-self:flex-end;border:1px solid #e6b57454;box-shadow:inset 0 4px 6px #000b,0 1px #f1c28b4d;border-radius:50%;background:#110c0b;z-index:1;margin-bottom:2px}
-.emptySocket svg{position:absolute;top:37%;left:50%;transform:translateX(-50%);color:#c5a17b80;width:17px}
-.globeInfo{background:radial-gradient(ellipse at 50% 34%,#395754,transparent 61%),#101e1e;border-radius:9px;border:1px solid #ffffff13;display:flex;justify-content:center;flex-direction:column;gap:22px;padding:14px;align-items:center}
-#exhibit{display:flex;flex-direction:column;align-items:center;gap:14px;text-align:center;width:100%}
-.globeStatus{font-size:13px;color:#f2ca8b;letter-spacing:.18em}
-#exhibit .orb{width:min(23vw,29vh,230px)}
-.globeDesc{display:grid;gap:6px;font-size:14px}
-.globeDesc strong{font-size:19px}
-.globeDesc small,.shelfNote{font-size:12px;line-height:1.6;color:#a8bbb2}
-.globeDesc svg{margin-right:5px}
-.shelfNote{margin-top:12px;flex-wrap:wrap}
-#collection #useGlobe{height:42px;font-size:15px;margin:0;width:95%}
+.dialog:has(#collection)>.row{height:var(--head)}
+.dialog:has(#caseView:not([hidden])) #heading{display:flex;align-items:center;gap:12px;font-size:24px;letter-spacing:.05em}
+.dialog:has(#caseView:not([hidden])) #heading:before{content:'';display:block;width:5px;height:24px;background:#ff9146;box-shadow:0 0 14px #ff995555;transform:skewX(-10deg)}
+.dialog:has(#collection) #close{border-radius:50%;border:1px solid #fff3;height:36px;width:36px}
+.caseTotals,.badgeTotal,.allGlobes,.shelfTop,.bikePick,.shelfNote,.globeMeta,.globeStatus,.setGoal{display:flex;align-items:center}
+.caseTotals{position:absolute;top:16px;right:calc(var(--rim) + 58px);height:var(--head);gap:22px;font-variant-numeric:tabular-nums}
+.badgeTotal,.allGlobes{color:#c8d5d4;font-size:14px;white-space:nowrap;gap:7px}
+.badgeTotal svg,.allGlobes svg,.badgeTotal strong,.allGlobes strong,.mastered .shelfLabel .trailBadge{color:#ffd18c}
+.badgeTotal strong,.allGlobes strong{font-size:21px;margin-left:4px}
+.allGlobes progress{appearance:none;width:clamp(74px,11vw,156px);height:7px;border:0;border-radius:8px;overflow:hidden;background:#344847;margin-left:8px}
+.allGlobes progress::-webkit-progress-bar{background:#344847}
+.allGlobes progress::-webkit-progress-value{background:linear-gradient(90deg,#ff7435,#ffdf88)}
+.allGlobes progress::-moz-progress-bar{background:linear-gradient(90deg,#ff7435,#ffdf88)}
+.displayCase{display:grid;grid-template-columns:minmax(0,1fr) 33%;gap:18px;margin-top:var(--gap)}
+.shelfPanel,.bikePick,.bikePick select,.globeInfo,#exhibit{min-width:0}
+.shelfTop,.shelfNote,.globeMeta{justify-content:space-between}
+.shelfTop{gap:14px;margin-bottom:var(--gap)}
+.bikePick{border-radius:8px;border:1px solid #c8d7c340;background:#0a181b;flex:1;max-width:380px}
+.bikePick button{width:38px;height:40px;flex-shrink:0;color:#ffc38b}
+.bikePick select{font:inherit;font-weight:700;background:#102326;color:inherit;border:0;padding:5px 8px;flex:1;width:0;cursor:pointer;outline-offset:2px}
+#bikeCollection{font-size:12px;line-height:1.25;flex:none;color:#bed2ce}
+#bikeCollection.lit{color:#ffe699}
+.bikeMeter{display:flex;gap:3px;margin-top:5px}
+.bikeMeter i{display:block;width:clamp(3px,.48vw,7px);height:7px;border-radius:1px;background:#47615f;transform:skewX(-10deg)}
+.bikeMeter i.lit,.shelfLabel i.lit{background:#ffc875;box-shadow:0 0 6px #ffb95173}
+#nextGlobe{color:#ffcf8c;font-size:14px;min-height:42px;flex:none;padding:0 14px;background:#ffb74d0d;border:1px solid #ffd18359}
+#nextGlobe:hover:not(:disabled){background:#ffd4921f}
+#nextGlobe:disabled{cursor:default;color:#ffecad}
+.cabinet{border-radius:10px;overflow:hidden;border:1px solid #b4d9cc38;background:#112024;box-shadow:0 5px 13px #0003}
+.shelf,.climateRow{display:grid;grid-template-columns:19% repeat(4,minmax(0,1fr));align-items:center;text-align:center}
+.climateRow{color:#c1d2cf;font-size:13px;font-weight:700;height:38px;border-bottom:1px solid #bedade26;background:#203233}
+.climateRow svg{margin-right:6px}
+.cabinet .sun,.globeInfo[data-weather=sun]{--hue:255 198 100}
+.cabinet .rain,.globeInfo[data-weather=rain]{--hue:114 207 252}
+.cabinet .mud,.globeInfo[data-weather=mud]{--hue:255 143 92}
+.cabinet .night,.globeInfo[data-weather=night]{--hue:189 164 255}
+.climateRow span:not(:first-child){color:rgb(var(--hue))}
+.shelf{position:relative;height:var(--row-h);background:linear-gradient(0deg,#070f10,#172728 37%,#101c1f 86%,#050c0e);padding:3px 0 11px}
+.shelf:after{content:'';position:absolute;inset:auto 0 0;height:8px;border-top:1px solid #ddb372ab;background:linear-gradient(90deg,#21191588,transparent 20% 74%,#261c1677),linear-gradient(#996b46,#4c3324 35%,#2f241c 85%,#0d0c0a);box-shadow:0 -4px #98765266,0 3px 8px #0007;z-index:1;pointer-events:none}
+.shelfLabel{font-size:14px;color:#e0e9df;display:grid;justify-items:center;align-content:center;gap:3px;align-self:stretch;border-right:1px solid #bdd8cb19}
+.trailBadge{height:clamp(23px,var(--row-h)*.34,47px);width:auto;flex:none}
+.shelfLabel .trailBadge{color:#839a97}
+.shelfLabel small{display:flex;gap:6px;margin-top:3px}
+.shelfLabel i{display:block;transform:rotate(45deg);width:6px;height:6px;border:1px solid #a8ccc477;background:#3d514f}
+.mastered .shelfLabel{background:radial-gradient(ellipse at center top,#ebaf5438,transparent);color:#ffe6ad}
+.mastered .trailBadge,.setGoal.lit svg{filter:drop-shadow(0 0 6px #ffb8437a)}
+.shelf button{--size:min(calc(var(--row-h) - 16px),11.2vw);position:relative;align-self:stretch;align-items:flex-end;min-width:0;isolation:isolate;border-radius:5px;background:radial-gradient(ellipse at 50% 100%,rgb(var(--hue)/.10),transparent 70%)}
+.shelf button:before{content:'';position:absolute;bottom:0;width:68%;height:15%;border-radius:50%;box-shadow:0 1px 0 rgb(var(--hue)/.42),inset 0 2px 5px #000b;background:linear-gradient(#142021,#0b101169)}
+.shelf button:is(:hover,[aria-pressed=true]){box-shadow:inset 0 0 0 1px rgb(var(--hue)/.7),inset 0 0 22px rgb(var(--hue)/.1);background:linear-gradient(0deg,rgb(var(--hue)/.22),rgb(var(--hue)/.03))}
+.shelf button[aria-pressed=true]:before,.shelf button.filled:before{background:rgb(var(--hue)/.26);box-shadow:0 -4px 17px rgb(var(--hue)/.35),0 1px 1px rgb(var(--hue)/.8)}
+.shelf button[aria-pressed=true]:after{content:'';position:absolute;bottom:0;width:30%;height:3px;background:rgb(var(--hue));box-shadow:0 0 9px rgb(var(--hue));z-index:3}
+.shelf .orb{width:min(94%,var(--size)*.9);flex:none;z-index:2;transform-origin:50% 100%;transition:transform .2s}
+.shelf button:focus-visible{outline-offset:-2px}
+.emptySocket{width:min(75%,var(--size)*.73);aspect-ratio:1;display:grid;place-items:center;position:relative;align-self:center;border-radius:50%;border:1px solid rgb(var(--hue)/.23);box-shadow:inset 0 -5px 12px rgb(var(--hue)/.1);background:radial-gradient(ellipse at 34% 10%,rgb(var(--hue)/.16),transparent 33%),linear-gradient(145deg,transparent 55%,rgb(var(--hue)/.11));color:rgb(var(--hue)/.54);transition:transform .2s}
+.emptySocket:before{content:'';position:absolute;inset:8%;border-radius:50%;border-top:2px solid rgb(var(--hue)/.31);transform:rotate(-40deg);clip-path:inset(0 49% 52% 16%)}
+.emptySocket .glassShadow{position:absolute;inset:0;width:100%;height:100%;stroke:none;border-radius:50%;--ridge:rgb(var(--hue)/.11);--woods:rgb(var(--hue)/.21);opacity:.52}
+.emptySocket .icon-lock{width:clamp(12px,var(--size)*.18,20px);height:auto;position:relative;top:12%;filter:drop-shadow(0 2px 3px #000)}
+.bikePick select:focus-visible{outline:1px solid #f6c786;outline-offset:0;border-radius:3px}
+.shelf button:is(:hover,[aria-pressed=true]) .emptySocket{border-color:rgb(var(--hue)/.62);color:rgb(var(--hue));box-shadow:inset 0 -4px 15px rgb(var(--hue)/.24),0 0 16px rgb(var(--hue)/.14)}
+.globeInfo{position:relative;isolation:isolate;background:radial-gradient(ellipse at 50% 33%,rgb(var(--hue)/.19),transparent 60%),#101c21;border-radius:11px;border:1px solid rgb(var(--hue)/.32);display:flex;flex-direction:column;gap:12px;padding:16px 20px;align-items:center;overflow:hidden}
+.globeInfo:before{content:'';position:absolute;inset:0;z-index:-1;background:repeating-radial-gradient(ellipse 90% 72% at 86% 87%,transparent 0 13px,rgb(var(--hue)/.06) 14px,transparent 15px 19px);mask-image:linear-gradient(25deg,transparent 48%,black 100%)}
+#exhibit{display:flex;flex-direction:column;align-items:center;width:100%;flex:1;text-align:center;justify-content:space-between;gap:7px}
+.globeMeta{width:100%;color:#b8c6c4;font:bold 13px/1.5 Consolas,monospace;letter-spacing:.1em}
+.globeStatus{font:700 13px/1.5 "Segoe UI","Microsoft JhengHei",sans-serif;color:rgb(var(--hue));letter-spacing:.06em;gap:6px}
+.diorama{width:100%;position:relative;display:grid;place-items:center;padding:6px 0 12px;isolation:isolate}
+.diorama:before{content:'';position:absolute;width:96%;bottom:0;height:12%;border-radius:50%;background:radial-gradient(ellipse,#070e12 6%,rgb(var(--hue)/.36) 43%,#152125 61%,rgb(var(--hue)/.57) 64%,transparent 66%);box-shadow:0 4px 8px #0006;border-bottom:1px solid rgb(var(--hue)/.52)}
+.diorama:after{content:'';position:absolute;inset:4% 0;background:radial-gradient(circle at 12% 27%,#fff8dd 0 1px,transparent 2px),radial-gradient(circle at 88% 18%,rgb(var(--hue)) 0 1px,transparent 2px),radial-gradient(circle at 9% 59%,rgb(var(--hue)) 0 1px,transparent 2px),radial-gradient(circle at 90% 71%,rgb(var(--hue)) 0 1px,transparent 2px),radial-gradient(circle at 78% 86%,#fff 0 1px,transparent 2px);z-index:-1}
+#exhibit .orb{width:min(83%,var(--row-h)*2.17,295px);filter:drop-shadow(0 12px 8px #0008) drop-shadow(0 0 23px rgb(var(--hue)/.24))}
+.globeDesc{display:grid;gap:4px;font-size:14px;color:#d4dfd8}
+.globeDesc strong{font-size:21px;color:var(--milk);line-height:1.25}
+.globeDesc small,.shelfNote{font-size:12px;line-height:1.55;color:#b1c2be}
+.globeDesc svg{margin-right:4px;color:rgb(var(--hue))}
+.setGoal{gap:10px;font-size:14px;justify-content:center;color:#d2dedb;width:100%;padding:10px 0 2px;border-top:1px solid rgb(var(--hue)/.17)}
+.setGoal svg{height:32px;color:#93aaa5}
+.setGoal.lit,.setGoal.lit svg{color:#ffda8f}
+.setGoal small{display:block;color:#bbcdc7;font-size:12px}
+.shelfNote{margin-top:12px;flex-wrap:wrap;gap:4px 15px}
+#collection #useGlobe{height:44px;font-size:16px;margin:0;width:100%;flex:none}
+#exhibit.hasBest .orb{width:min(74%,var(--row-h)*1.77,235px)}
+#exhibit .bestStats{display:flex;align-items:center;justify-content:space-between;gap:4px;flex-wrap:wrap;padding-top:6px}
+#exhibit .bestStamp{gap:6px}
+#exhibit .bestStats strong{font-size:26px}
+#exhibit .bestStats dl,#exhibit .bestStamp time{display:none}
+#exhibit #openPath{height:37px}
+@media(prefers-reduced-motion:no-preference){
+ .shelf button:hover :is(.orb,.emptySocket){transform:translateY(-2px) scale(1.03)}
+ .diorama .orb{animation:setOnShelf .36s ease-out}
+ .unlocked .diorama .orb{animation:setOnShelf .4s ease-out,bestGlow 1.5s .35s ease-in-out}
+ .diorama:after,.diorama .sun .globeAir,.diorama .night .globeAir{animation:crystalGlow 3.4s ease-in-out infinite alternate}
+ .diorama .rain .globeAir{animation:crystalRain .85s linear infinite}
+ @keyframes setOnShelf{from{opacity:.28;transform:translateY(-7px) scale(.94)}}
+ @keyframes crystalGlow{from{opacity:.36;transform:translateY(2px)}to{opacity:1;transform:translateY(-4px)}}
+ @keyframes crystalRain{from{transform:translate(4%,-9%)}to{transform:translate(-5%,9%)}}
+}
 @media(max-width:1230px){#tools #collect span{display:none}#tools #collect{padding:0}}
-@media(max-width:1020px){#tools #keys span,#tools #ranks span,#tools #info span{display:none}}
-@media(max-width:760px){
- .dialog:has(#collection){padding:12px}
- .dialog:has(#collection) #heading{font-size:20px}
- .shelfTop,.shelfNote{flex-wrap:wrap;gap:6px}
- .shelfTop{margin:7px 0}.allGlobes{font-size:12px}.allGlobes strong{font-size:16px}.bikePick{font-size:13px}
- .displayCase{grid-template-columns:1fr;gap:9px}
- .shelf button{height:clamp(50px,15vw,90px)}.shelf{padding:3px 6px 10px}.shelf:after{height:7px;box-shadow:0 -3px #906343}
- .shelf .orb{height:95%;width:auto}.shelfLabel{font-size:clamp(9px,2.35vw,11px)}.shelfLabel small{font-size:11px;margin:0}
- .climateRow{font-size:11px;padding:6px 0}.climateRow svg{display:block;margin:0 auto 2px}
- .globeInfo{grid-row:1;display:grid;grid-template-columns:minmax(0,1fr) auto;padding:8px;gap:6px}
- #exhibit{display:grid;grid-template-columns:23% 1fr;gap:3px 6px;text-align:left}
- #exhibit .orb{width:100%;grid-column:1;grid-row:1/3}.globeStatus{font-size:11px;letter-spacing:.02em}
- .globeDesc,.globeDesc strong,.globeDesc small{font-size:11px;gap:2px}.globeDesc strong{font-size:13px}
- #collection #useGlobe{font-size:12px;padding:0 7px;width:auto}#useGlobe svg{display:none}
+@media(max-width:1020px){#tools #keys span,#tools #ranks span{display:none}}
+@media(max-width:1020px){
+ .dialog:has(#collection){--rim:14px}
+ .displayCase{gap:12px;grid-template-columns:minmax(0,1fr) 34%}
+ .caseTotals{gap:14px}
+ .shelfTop{gap:9px}
+ .bikePick select{font-size:14px}
+ .bikePick button{width:32px}
+ #nextGlobe{padding:0 9px}
+ .globeInfo{padding:14px 12px}
+ .globeDesc strong{font-size:18px}
+ .setGoal{font-size:12px;gap:6px}
+ .shelfLabel{font-size:12px}
+ .shelfNote{font-size:11px}
+}
+@media(max-width:885px){
+ #bikeCollection{display:none}
+ .badgeTotal,.allGlobes{gap:4px;font-size:12px}
+ .allGlobes progress{display:none}
+ .globeInfo{padding:12px 8px;gap:7px}
+ .globeDesc strong{font-size:16px}
+ #exhibit .bestStats strong{font-size:21px}
+ .climateRow svg{margin-right:2px}
+ .shelfLabel,.climateRow{font-size:11px}
+ .shelfLabel small{gap:4px}
+}
+@media(max-width:730px) and (min-height:601px),(max-width:559px){
+ .dialog:has(#collection){--rim:10px;--gap:8px;--head:35px;--row-h:clamp(49px,17vw,87px);padding-block:10px}
+ .dialog:has(#caseView:not([hidden])) #heading{font-size:19px}
+ .caseTotals{position:static;justify-content:space-between;gap:0;margin-top:4px;height:28px}
+ .badgeTotal,.allGlobes{font-size:11px}
+ .badgeTotal strong,.allGlobes strong{font-size:16px}
+ .displayCase{grid-template-columns:minmax(0,1fr);gap:8px}
+ .shelfTop{gap:5px}
+ .bikePick select{padding:4px;font-size:12px}
+ .bikePick button{width:26px;height:35px}
+ #nextGlobe{min-height:37px;font-size:12px;gap:5px}
+ .shelf{grid-template-columns:22% repeat(4,minmax(0,1fr));padding:2px 0 7px}
+ .shelf button{--size:min(calc(var(--row-h) - 10px),17vw)}
+ .shelf:after{height:5px;box-shadow:0 -2px #98765266}
+ .shelfLabel{gap:1px;font-size:clamp(10px,2.85vw,13px)}
+ .shelfLabel small{margin:1px 0 0}
+ .shelfLabel i{width:4px;height:4px}
+ .shelfLabel .trailBadge{height:clamp(16px,5.4vw,27px)}
+ .climateRow{grid-template-columns:22% repeat(4,minmax(0,1fr));height:40px;font-size:10px}
+ .climateRow svg{display:block;margin:0 auto}
+ .globeInfo{padding:9px}
+ #exhibit{display:grid;grid-template-columns:34% minmax(0,1fr);gap:5px 8px;text-align:left}
+ .globeMeta,.setGoal,#exhibit .bestStats,#exhibit #openPath{grid-column:1/-1}
+ .diorama{padding:3px 0 6px}
+ #exhibit .orb,#exhibit.hasBest .orb{width:min(95%,127px)}
+ .globeDesc{font-size:12px;gap:2px}
+ .globeDesc strong{font-size:15px}
+ .globeMeta,.globeStatus{font-size:11px}
+ .setGoal{padding-top:5px}
+ .setGoal svg{height:26px}
+ #collection #useGlobe{height:38px;font-size:14px}
+ .shelfNote{font-size:10px;margin-top:8px}
+}
+@media(max-width:372px){
+ #nextGlobe svg{display:none}
+ #nextGlobe{padding:0 6px}
+ .bikePick select{font-size:11px}
+}
+@media(min-width:560px) and (max-height:600px){
+ #modal:has(#collection){container:shelf / size;grid-template-columns:minmax(0,1fr);grid-template-rows:minmax(0,1fr);padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left)}
+ .dialog:has(#collection){--head:34px;--gap:5px;--rim:10px;--row-h:clamp(38px,25dvh - 41px - env(safe-area-inset-bottom)/4 - env(safe-area-inset-top)/4,101px);max-height:calc(100% - 8px);max-width:calc(100% - 8px);padding-block:5px 8px}
+ .dialog:has(#caseView:not([hidden])) #heading{font-size:18px;gap:8px}
+ .dialog:has(#collection) #close{width:33px;height:33px}
+ .dialog:has(#caseView:not([hidden])) #heading:before{height:18px;width:4px}
+ .caseTotals{top:5px;right:calc(var(--rim) + 46px);gap:14px}
+ .badgeTotal,.allGlobes{font-size:12px;gap:4px}
+ .badgeTotal strong,.allGlobes strong{font-size:16px}
+ .allGlobes progress{height:5px}
+ .displayCase{gap:8px;grid-template-columns:minmax(0,1fr) 34%}
+ .bikePick button{height:32px;width:34px}
+ .bikePick select{font-size:13px;padding:3px 5px}
+ #nextGlobe{min-height:34px;font-size:13px}
+ .climateRow{height:25px;font-size:11px}
+ .shelf,.climateRow{grid-template-columns:21% repeat(4,minmax(0,1fr))}
+ .shelf{padding:1px 0 6px}
+ .shelf:after{height:4px;box-shadow:0 -2px #98765266}
+ .shelf button{--size:calc(var(--row-h) - 8px)}
+ .shelfLabel{gap:1px;font-size:11px}
+ .shelfLabel .trailBadge{height:clamp(16px,var(--row-h)*.42,34px)}
+ .shelfLabel small{margin-top:0;gap:4px}
+ .shelfLabel i{width:4px;height:4px}
+ .globeInfo{padding:6px 10px;gap:5px}
+ #exhibit{gap:3px}
+ .globeMeta,.globeStatus,.setGoal,.globeDesc,.setGoal small{font-size:11px}
+ .globeDesc{gap:1px}
+ .globeDesc strong{font-size:15px}
+ .globeDesc small{font-size:10px}
+ .diorama{padding:1px 0 5px}
+ .diorama:before{width:76%}
+ #exhibit .orb{width:min(74%,var(--row-h)*2.14)}
+ #exhibit.hasBest .orb{width:min(70%,var(--row-h)*1.54)}
+ .setGoal{gap:6px;padding:3px 0}
+ .setGoal svg{height:23px}
+ #exhibit .bestStats{padding-top:2px}
+ #exhibit .bestStamp{font-size:11px}
+ #exhibit .bestStats strong{font-size:19px}
+ #collection #useGlobe,#exhibit #openPath{height:34px;font-size:13px}
+ .shelfNote{margin:4px 0 0;font-size:10px;gap:3px 8px}
+}
+@media(min-width:560px) and (max-width:710px) and (max-height:600px){
+ .shelfLabel,.climateRow{font-size:10px}
+ .climateRow svg{width:12px}
+ .globeInfo{padding-inline:6px}
+ .globeDesc strong{font-size:13px}
+ .setGoal{font-size:10px;gap:2px}
+ .setGoal svg{height:18px}
+ .globeMeta,.globeStatus,.allGlobes,.badgeTotal{font-size:10px}
+ .caseTotals{gap:8px}
+}
+@container shelf (max-height:345px){
+ .shelfLabel{font-size:10px;gap:0}
+ .shelfLabel small{display:none}
+ .dialog:has(#collection){--row-h:clamp(38px,25cqh - 39px,48px)}
+ #exhibit .globeDesc small{display:none}
+ #exhibit .orb{width:min(65%,23cqh)}
+ #exhibit.hasBest .orb{width:min(65%,16cqh)}
 }
 @media(max-width:480px){#brand{top:46px}}
 @media(max-width:350px) and (orientation:portrait){#brand{top:28px}}
@@ -1207,14 +1373,6 @@ button.keyCap:hover,button.keyCap:focus-visible{background:#ec682f;color:white;b
 .plinth:has(time){height:25%;inset-inline:6%}
 .plinth b:has(time){font-size:8.4cqw;line-height:1.18;padding:1cqw 0;min-width:85%}
 .plinth time{display:block;font:bold 9.5cqw/1.07 Consolas,monospace;letter-spacing:-.045em}
-.noBest{text-align:center;color:#bed1ca;font-size:12px;line-height:1.8}
-.globeInfo:has(.hasBest){gap:10px;background:radial-gradient(ellipse at 8% 4%,#32514e,transparent 48%),#101e1e}
-#exhibit.hasBest{display:grid;grid-template-columns:32% minmax(0,1fr);gap:10px 12px;text-align:left}
-#exhibit.hasBest .orb{width:100%;grid-row:1;grid-column:1}
-.hasBest .globeDesc{grid-row:1;gap:3px;font-size:13px}
-.hasBest .globeDesc strong{font-size:16px;line-height:1.3}
-.hasBest .globeDesc small{font-size:11px}
-.hasBest .globeStatus{display:none}
 .bestStats,#openPath{grid-column:1/-1;width:100%}
 .bestStats{border-top:1px solid #d5ead024;padding:10px 0 0;font-variant-numeric:tabular-nums}
 .bestStamp{display:flex;align-items:center;justify-content:space-between;color:#ffc385;font-weight:800;font-size:13px}
@@ -1228,8 +1386,6 @@ button.keyCap:hover,button.keyCap:focus-visible{background:#ec682f;color:white;b
 .bestStats dd small{font-size:11px;color:#bcd2c7;font-weight:600}
 #openPath,#backToShelf{height:40px;border:1px solid #89e2c067;color:#93f5d3;background:#24433e;font-weight:800;font-size:14px}
 #openPath:hover,#backToShelf:hover{background:#30594f}
-.hasBest+.cta{margin:0!important}
-#collection .globeInfo:has(.hasBest) #useGlobe{width:100%;margin:0}
 .historyHead,.historyHead>span,.historyBike,.pathLegend,.pathLegend span{display:flex;align-items:center;gap:8px}
 .historyHead{margin:12px 0;gap:14px;flex-wrap:wrap}
 .historyHead>span{font-size:14px;color:#c5dfd4}
@@ -1259,24 +1415,11 @@ button.keyCap:hover,button.keyCap:focus-visible{background:#ec682f;color:white;b
 #pointReading{color:#a4f2d8;font-size:13px;min-height:2.95em;font-variant-numeric:tabular-nums}
 @media(max-width:910px){
  .historyGrid{grid-template-columns:minmax(0,1fr) minmax(250px,35%);gap:8px}
- .displayCase:has(.hasBest){grid-template-columns:minmax(0,1fr) 36%;gap:10px}
- .hasBest .globeDesc strong{font-size:13px}.hasBest .globeDesc small{font-size:10px}
  .pathLegend,.pathLegend span{gap:6px;font-size:11px}
  .historyCard{padding:10px}
 }
 @media(max-width:760px){
- .displayCase:has(.hasBest),.historyGrid{grid-template-columns:1fr}
- .globeInfo:has(.hasBest){display:flex;gap:6px}
- #exhibit.hasBest{grid-template-columns:20% minmax(0,1fr);gap:5px 8px}
- .hasBest .globeDesc{font-size:12px}
- .hasBest .bestStats{padding-top:6px}
- .hasBest .bestStats strong{font-size:25px}
- .hasBest dl{grid-template-columns:repeat(3,1fr);gap:3px}
- .hasBest dl div{padding-top:3px}
- .hasBest dt,.hasBest dd small{font-size:10px}.hasBest dd{font-size:14px}
- .globeInfo:has(.noBest){display:block}.noBest{grid-column:1/-1;font-size:11px;line-height:1.5}
- #collection .globeInfo:has(.noBest) #useGlobe{width:100%;margin-top:7px}
- #collection .globeInfo:has(.hasBest) #useGlobe,#openPath{height:34px;font-size:13px}
+ .historyGrid{grid-template-columns:1fr}
  .historyHead{margin:8px 0;gap:5px 10px;font-size:13px}.historyHead>span{font-size:12px}
  #backToShelf{font-size:12px}
  .historyPlot{min-height:clamp(265px,45vh,465px)}

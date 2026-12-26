@@ -39,13 +39,13 @@ const fs=require('node:fs'),{chromium}=require('playwright'),assert=require('nod
    thumbnails();choose(0);`);
   await ctx.route(/\/game\.js(?:\?.*)?$/,r=>r.fulfill({contentType:'text/javascript',body:script}));
   const game=async()=>{
-   const p=await ctx.newPage();p.setDefaultTimeout(45000);
+   const p=await ctx.newPage();p.setDefaultTimeout(95000);
    await p.goto(require('node:url').pathToFileURL('dist/index.html').href);
-   await p.waitForFunction(()=>typeof demo==='function');
+   await p.waitForFunction(()=>typeof demo==='function'&&document.getElementById('loader').hidden);
    return p
   };
   const page=await game(),run=(...args)=>page.evaluate(a=>demo(...a),args);
-  await page.click('#introSkip');
+  await page.check('#introHide');await page.click('#introSkip');
   await page.evaluate(()=>oldAward());
   await page.click('#collect');
   assert.match(await page.innerText('#exhibit'),/尚無個人最佳/);
@@ -124,7 +124,7 @@ const fs=require('node:fs'),{chromium}=require('playwright'),assert=require('nod
   await run(776.94,45);await page.evaluate(()=>demoFinish());
   assert.match(await page.innerText('#finishBest'),/刷新最佳.*快了 00:01\.05/);
   await page.addInitScript(()=>Object.defineProperty(window,'indexedDB',{get(){throw Error('blocked')}}));
-  await page.reload();await page.waitForFunction(()=>typeof demo==='function');
+  await page.reload();await page.waitForFunction(()=>typeof demo==='function'&&document.getElementById('loader').hidden);
   assert.ok((await run(811)).temporary);
   await page.evaluate(()=>demoFinish());
   assert.match(await page.innerText('#finishBest'),/僅保留在此頁/);

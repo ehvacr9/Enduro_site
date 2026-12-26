@@ -21,7 +21,7 @@ function gameRect(element){
 function bindTurnedScroll(list,enabled=()=>true){
  let drag=null;
  list.onpointerdown=e=>{
-  if(!turnedScreen||e.pointerType!=='touch'||!e.isPrimary||!enabled()||list.scrollHeight<=list.clientHeight)return;
+  if(!turnedScreen||e.pointerType!=='touch'||!e.isPrimary||!enabled(e)||list.scrollHeight<=list.clientHeight)return;
   drag={id:e.pointerId,y:gameY(e),top:list.scrollTop,active:false}
  };
  list.onpointermove=e=>{
@@ -35,7 +35,7 @@ function bindTurnedScroll(list,enabled=()=>true){
  };
  list.onpointerup=list.onpointercancel=e=>{if(drag?.id===e.pointerId)drag=null}
 }
-bindTurnedScroll(document.querySelector('#modal .dialog'),()=>!!$('bikeReport'));
+bindTurnedScroll(document.querySelector('#modal .dialog'),e=>!!$('bikeReport')||!!$('collection')&&e.target!==$('bestMap'));
 
 // Keep native selection and page zoom out of the play area without consuming
 // pointer events used by the camera, maps, and multi-finger controls.
