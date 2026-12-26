@@ -11,6 +11,7 @@ function simulate(trial){
  addEventListener('touchend',()=>{log.release??=Math.round(performance.now()-pressed)},true);
  const play=HTMLMediaElement.prototype.play;
  HTMLMediaElement.prototype.play=function(){
+  if(!pressed)return Promise.reject(new DOMException('gesture required','NotAllowedError'));
   if(this.id==='firstIdle')log.play??=Math.round(performance.now()-pressed);
   return play.call(this)
  };
@@ -23,7 +24,7 @@ function simulate(trial){
    return super.suspend()
   }
   resume(){
-   if(!pressed||frozen)return Promise.resolve();
+   if(!pressed&&!log.restores||frozen)return Promise.resolve();
    if(trial==='late'&&performance.now()<pressed+5100){
     return this.waiting??=new Promise(resolve=>setTimeout(()=>resolve(super.resume()),5100))
    }
@@ -34,7 +35,7 @@ function simulate(trial){
   }
  };
  if(trial==='media-stall'){
-  HTMLMediaElement.prototype.play=()=>new Promise(()=>{})
+  HTMLMediaElement.prototype.play=()=>pressed?new Promise(()=>{}):Promise.reject(new DOMException('gesture required','NotAllowedError'))
  }
  if(trial==='no-event'){
   HTMLMediaElement.prototype.play=()=>Promise.reject(new DOMException('Media blocked','NotAllowedError'))
@@ -67,7 +68,7 @@ function readout(){
 (async()=>{
  const phone=devices['iPhone 13'],url='https://crf.invalid/';
  const game=fs.readFileSync('dist/game.js','utf8').replace('thumbnails();choose(0);','('+readout.toString()+')();thumbnails();choose(0);');
- const browser=await chromium.launch({channel:'chrome',args:['--enable-unsafe-swiftshader','--autoplay-policy=document-user-activation-required']});
+ const browser=await chromium.launch({channel:'chrome',args:['--enable-unsafe-swiftshader','--autoplay-policy=no-user-gesture-required']});
  try{
   const selected=process.argv.slice(2);
   for(const trial of selected.length?selected:['frozen','no-event','dropped','silent','media-stall','late','leave']){
@@ -85,8 +86,8 @@ function readout(){
    await page.goto(url+'index.html');
    await page.waitForSelector('#introSkip',{timeout:90000});
    await page.evaluate(observeIdle);
-   assert.deepEqual(await page.evaluate(()=>[sample().live,sample().playing,sample().taps]),[false,false,0]);
-   await page.tap('#introSkip');
+   if(trial!=='frozen')assert.deepEqual(await page.evaluate(()=>[sample().live,sample().playing,sample().taps]),[false,false,0]);
+   if(trial!=='frozen')await page.tap('#introSound');
    if(trial==='leave'){
     await page.waitForFunction(()=>sample().media>=0&&sample().active,null,{timeout:2600});
     await page.evaluate(()=>window.dispatchEvent(new PageTransitionEvent('pagehide',{persisted:true})));
@@ -106,12 +107,12 @@ function readout(){
    console.log(trial,JSON.stringify(result));
    assert.deepEqual(errors,[]);
    assert.ok(result.live&&result.ready&&!result.playing&&!result.active);
-   assert.equal(result.taps,1);assert.equal(result.created,1);assert.equal(result.bike,'CRF');
+   assert.equal(result.taps,trial==='frozen'?0:1);assert.equal(result.created,1);assert.equal(result.bike,'CRF');
    assert.equal(result.buffered,trial==='silent');
    if(trial==='dropped')assert.equal(result.commands,2);
    if(trial==='frozen')assert.equal(result.restores,1);
-   if(!['no-event','media-stall'].includes(trial))assert.ok(result.media>=0&&result.media<350);
-   await page.tap('#menu .sound');
+   if(!['frozen','no-event','media-stall'].includes(trial))assert.ok(result.media>=0&&result.media<350);
+   await page.tap('#introSound');
    await page.waitForFunction(()=>!sample().live&&!sample().playing,null,{timeout:3000});
    await page.close()
   }

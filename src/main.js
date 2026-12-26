@@ -549,12 +549,13 @@ async function startGarageFrames(){
   await preloadGarage();
   last=performance.now();lastAz=azimuth;lastChoice=selected;
   $('loader').hidden=true;
-  const entryGesture=await welcomeRider();
-  $('menu').inert=false;
+  const welcome=welcomeRider();
+  if(!welcome)$('menu').inert=false;
   garageReady=true;
-  if(entryGesture)idleAttack.begin(entryGesture);
+  // 暱稱視窗已是可操作的首頁。音效不等送出表單或結束導覽。
+  if(audio)updateAudioMix();else startAudio();
+  if(welcome){await welcome;$('menu').inert=false}
   last=performance.now();
-  updateAudioMix();
   requestAnimationFrame(tick);
   orientationGuide.onEntry()
  }catch(error){

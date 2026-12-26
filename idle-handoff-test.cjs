@@ -63,6 +63,10 @@ function probe(trial){
    return super.resume()
   }
  };
+ const play=HTMLMediaElement.prototype.play;
+ HTMLMediaElement.prototype.play=function(){
+  return start?play.call(this):Promise.reject(new DOMException('touch required','NotAllowedError'))
+ };
  addEventListener('pointerdown',e=>{if(e.isTrusted)start??=performance.now()},{capture:true});
  addEventListener('DOMContentLoaded',async()=>{
   const el=document.getElementById('firstIdle');
@@ -109,7 +113,7 @@ function probe(trial){
   page.setDefaultTimeout(65000);
   const errors=[];
   page.on('pageerror',e=>errors.push(e.message));
-  // A returning rider can close the guide with exactly one tap. Keep this
+  // A returning rider can start sound directly from the guide. Keep this
   // test identity local to the disposable browser context.
   if(beta)await page.addInitScript(()=>localStorage.setItem('ghk/display-name','山林'));
   await page.addInitScript(probe,trial);
@@ -118,7 +122,7 @@ function probe(trial){
   if(beta)console.log(await page.title());
   await page.waitForSelector('#introSkip');
   assert.equal(await page.evaluate(()=>document.getElementById('firstIdle').played.length),0);
-  await page.tap('#introSkip');
+  await page.tap('#introSound');
   await page.waitForFunction(()=>timing.livePower&&timing.end,null,{timeout:7500});
   const t=await page.evaluate(()=>timing);
   const tail=t.tail.slice(-5).sort((a,b)=>a-b);

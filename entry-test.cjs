@@ -1,6 +1,6 @@
 const fs=require('node:fs'),{chromium}=require('playwright'),assert=require('node:assert/strict');
 (async()=>{
- const browser=await chromium.launch({channel:'chrome',args:['--enable-unsafe-swiftshader','--autoplay-policy=document-user-activation-required']});
+ const browser=await chromium.launch({channel:'chrome',args:['--enable-unsafe-swiftshader','--autoplay-policy=no-user-gesture-required']});
  try{
   const {createBoard}=await import('./leaderboard/fixture.mjs');
   const {send}=createBoard(),errors=[];
@@ -8,6 +8,7 @@ const fs=require('node:fs'),{chromium}=require('playwright'),assert=require('nod
   const code=fs.readFileSync('dist/game.js','utf8')
     .replace(/location\.origin==='https:\/\/guanghua-enduro(?:-beta)?\.fairaura1\.chatgpt\.site'/,'true')
     .replace('function sendEngine(state){',`function sendEngine(state){
+     if(state.s&&(!garageReady||!$('loader').hidden))throw Error('Engine started while loading');
      if(state.s?.code==='CRF'&&++idleStarts===1&&window.loseIdle)return;`)
     .replace('thumbnails();choose(0);',`
      let idleStarts=0;
@@ -25,8 +26,13 @@ const fs=require('node:fs'),{chromium}=require('playwright'),assert=require('nod
    assert.equal(bike,'CRF');assert.equal(idleStarts,count);assert.ok(peak>.001);
    console.log('CRF300L idle, setups',idleStarts,'output peak',peak.toFixed(3))
   }
-  async function open(){
+  async function open(lose=false){
    const page=await browser.newPage({viewport:{width:844,height:390},hasTouch:true,isMobile:true});
+   await page.addInitScript(lose=>{
+    window.loseIdle=lose;
+    window.inputs=0;
+    for(const event of ['pointerdown','keydown','click'])addEventListener(event,e=>{if(e.isTrusted)inputs++},true)
+   },lose);
    page.on('pageerror',e=>errors.push(e.message));
    page.setDefaultTimeout(95000);
    await page.route('**/*',async route=>{
@@ -45,7 +51,9 @@ const fs=require('node:fs'),{chromium}=require('playwright'),assert=require('nod
   }
   const p=await open();
   await p.waitForFunction(()=>riderInfo().warm>=3,null,{timeout:5000});
-  assert.deepEqual(await p.evaluate(()=>{const s=riderInfo();return [s.garageReady,s.idleStarts,s.peak,s.volume]}),[false,0,0,0]);
+  await hearIdle(p,1);
+  assert.deepEqual(await p.evaluate(()=>[riderInfo().garageReady,inputs,document.getElementById('menu').inert]),[true,0,true]);
+  assert.equal(await p.getAttribute('#entrySound','aria-pressed'),'true');
   const key=async label=>p.locator('#namePad').getByRole('button',{name:label,exact:true}).tap({timeout:4500});
   const openPad=async field=>{
    await p.tap(field);
@@ -68,8 +76,9 @@ const fs=require('node:fs'),{chromium}=require('playwright'),assert=require('nod
   assert.equal(saved.name,'山徑 7');
   await p.reload();await p.waitForSelector('#introSkip');
   assert.equal(await p.locator('#riderEntry').count(),0);
-  await p.tap('#introSkip');
   await hearIdle(p,1);
+  assert.equal(await p.evaluate(()=>inputs),0);
+  await p.tap('#introSkip');
   for(const [width,height] of [[844,390],[390,844],[667,375]]){
    await p.setViewportSize({width,height});await p.waitForTimeout(200);
    await p.tap('#profileOpen');assert.equal(await p.inputValue('#profileName'),saved.name);
@@ -90,9 +99,10 @@ const fs=require('node:fs'),{chromium}=require('playwright'),assert=require('nod
    await p.tap('#close')
   }
   await p.close();
-  const q=await open();
-  // Simulate a WebView that accepted the first setup but produced no engine samples.
-  await q.evaluate(()=>window.loseIdle=true);
+  // A lost setup must recover before a returning rider touches the page.
+  const q=await open(true);
+  await hearIdle(q,2);
+  assert.equal(await q.evaluate(()=>inputs),0);
   await q.tap('#entrySwitch');await q.fill('#entryCode','100');await q.tap('#entryGo');
   assert.ok(await q.isVisible('#welcomeError'));
   await q.fill('#entryCode',saved.code);await q.tap('#entryGo');
@@ -100,6 +110,6 @@ const fs=require('node:fs'),{chromium}=require('playwright'),assert=require('nod
   await hearIdle(q,2);
   assert.equal(await q.evaluate(()=>riderInfo().name),saved.name);
   assert.deepEqual(errors,[]);
-  console.log('PASS: quiet entry warmup, optional online profile, remembered nickname, sync code recovery on another device')
+  console.log('PASS: hands-free autoplay before nickname and on reload, optional online profile, remembered nickname, sync code recovery on another device')
  }finally{await browser.close()}
 })().catch(e=>{console.error(e);process.exitCode=1})

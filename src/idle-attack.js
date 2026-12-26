@@ -29,7 +29,8 @@ const idleAttack=(()=>{
    else level.cancelScheduledValues(now);
    level.setTargetAtTime(1,now,.006)
   }
-  level=join=null
+  level=join=null;
+  showSoundState()
  }
  function detach(){
   if(meter)meterNode.disconnect(meter);
@@ -91,15 +92,8 @@ const idleAttack=(()=>{
   if(!eligible())stop();
   else if(!level)hold()
  }
- function begin(e){
-  if(checked||active||!e.isTrusted||!eligible())return;
-  // WebKit grants media playback on release. Don't consume this tap with
-  // an earlier pointer event whose play() may still be awaiting rejection.
-  if(e.type==='touchstart'||(e.pointerType==='touch'&&e.type!=='click'))return;
-  if(navigator.userActivation?.isActive===false&&!['touchend','click','submit'].includes(e.type))return;
-  if(e.target?.closest?.('#start,#skyLaunch,#wash,#routeSelect,#dynoButton,#audition,#hornListen,.choice,#prev,#next,.playback'))return;
-  if(audio&&meterNode===soundOutput.gate&&signal(meterNode))return;
-  if(e.type==='submit'&&audio?.state==='running'&&audio.currentTime>0)return;
+ function begin(){
+  if(checked||active||!eligible())return;
   active=true;
   const id=++playId;
   mediaTime=clip.currentTime;advancedAt=performance.now();
@@ -117,14 +111,10 @@ const idleAttack=(()=>{
  document.addEventListener('visibilitychange',()=>{if(document.hidden)stop()});
  // Do not rely on statechange or on a possibly frozen AudioContext clock.
  // Verify once, only for the first CRF idle. Nothing runs in the render loop.
- let checked=false,watching=false,gestured=false,restarted=false,retries=0;
- function verify(gesture=false){
-  if(checked||!audio)return;
-  if(gesture||navigator.userActivation?.hasBeenActive)gestured=true;
-  if(watching||!eligible()||(!gestured&&!active&&audio.state!=='running'))return;
+ let checked=false,watching=false,restarted=false,retries=0;
+ function verify(){
+  if(checked||!audio||watching||!eligible()||(!active&&audio.state!=='running'))return;
   watching=true;
-  // Start collecting immediately so a tap just after an allowed autoplay
-  // can see that the garage is already audible.
   if(!active)signal(soundOutput.gate);
   let clock=audio.currentTime,moved=performance.now(),quiet,tries=0;
   function finish(){
@@ -140,8 +130,8 @@ const idleAttack=(()=>{
     if(!active&&tries>12)return finish()
    }else if(now-moved>360){
     // Some iOS WebViews report running with a stopped render clock.
-    // Only cycle the existing context after a gesture, never while hidden.
-    if(gestured&&!restarted){
+    // Only cycle a running context, never a suspended or hidden one.
+    if(!restarted){
      restarted=true;
      audio.suspend().then(()=>{
       if(!shouldSuspendAudio())resumeSound()

@@ -4,7 +4,7 @@ function welcomeRider(){
  const dialog=document.createElement('dialog');
  dialog.id='riderEntry';dialog.setAttribute('aria-labelledby','welcomeTitle');
  dialog.innerHTML=`<form novalidate>
-  <div class="entryRoad">${icon('mountain')} GUANGHUA ENDURO</div>
+  <div class="entryRoad">${icon('mountain')} GUANGHUA ENDURO<button id="entrySound" type="button" class="sound" aria-label="聲音開關"></button></div>
   <h2 id="welcomeTitle">車友，怎麼稱呼你？</h2>
   <label id="welcomeField">騎士暱稱
    <input id="entryName" maxlength="28" required autocomplete="nickname" spellcheck="false" placeholder="輸入暱稱" aria-describedby="welcomeNote welcomeError">
@@ -21,6 +21,7 @@ function welcomeRider(){
   </div>
  </form>`;
  document.body.append(dialog);
+ $('entrySound').onclick=toggleSound;
  const input=$('entryName'),code=$('entryCode'),error=$('welcomeError'),go=$('entryGo'),toggle=$('entrySwitch');
  const register=$('entryRegister'),note=$('welcomeNote');
  let restore=false,pending=false;
@@ -61,7 +62,7 @@ function welcomeRider(){
      fail(err.message+(restore?'':' 也可取消勾選，先用本機暱稱進入。'));return
     }
    }else standings.local(name);
-   code.value='';dialog.close();dialog.remove();resolve(e)
+   code.value='';dialog.close();dialog.remove();resolve()
   };
   toggle.autofocus=false;go.autofocus=true;dialog.showModal();
   garageCues.prepare();warm(0);

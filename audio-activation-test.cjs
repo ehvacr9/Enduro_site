@@ -65,10 +65,14 @@ function probe(){
    await page.addInitScript(mobile=>{
     window.attempts=window.created=0;
     addEventListener('pointerdown',()=>window.pressed=performance.now(),{capture:true,once:true});
+    const play=HTMLMediaElement.prototype.play;
+    HTMLMediaElement.prototype.play=function(){
+     return window.pressed?play.call(this):Promise.reject(new DOMException('gesture required','NotAllowedError'))
+    };
     window.AudioContext=class extends AudioContext{
      constructor(...args){
       attempts++;
-      if(!navigator.userActivation.isActive)throw new DOMException('gesture required','NotAllowedError');
+      if(!window.pressed)throw new DOMException('gesture required','NotAllowedError');
       super(...args);created++;window.opened=Math.round(performance.now()-window.pressed);
       if(!mobile)Object.defineProperty(this,'audioWorklet',{value:{addModule:()=>new Promise(()=>{})}})
      }
@@ -79,8 +83,8 @@ function probe(){
    await page.evaluate(observeIdle);
    const press=selector=>mobile?page.tap(selector):page.click(selector);
    assert.deepEqual(await page.evaluate(()=>[attempts>=2,created,audioProbe().muted]),[true,0,false]);
-   assert.equal(await page.getAttribute('#menu .sound','aria-pressed'),'true');
-   await press('#introSkip');
+   assert.equal(await page.getAttribute('#menu .sound','aria-pressed'),'false');
+   await press('#introSound');
    await page.waitForFunction(()=>window.idleDelay!=null,null,{timeout:4000});
    await page.waitForFunction(()=>window.firstSound!=null,null,{timeout:3000});
    await page.waitForFunction(()=>idleTiming.wave!=null&&idleTiming.end!=null,null,{timeout:4000});
@@ -94,6 +98,7 @@ function probe(){
    console.log(mobile?'Phone gesture':'Desktop gesture + stalled worklet',
     {firstMediaMs:media.wave,contextMs:state.opened,estimatedClockStartMs:state.clockStart,
      synthClockMs:state.firstSound,liveMixMs:state.idleDelay,nativeEndMs:media.end});
+   await press('#introSkip');
    await press('#menu .sound');
    await page.waitForFunction(()=>audioProbe().muted&&audioProbe().suspended);
    await press('#next');

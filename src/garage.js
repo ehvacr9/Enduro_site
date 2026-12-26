@@ -249,6 +249,8 @@ function choose(i){
  azimuth=-2.102;spin=0;focusZoom=1;studioElevation=.179;
  if(tour)startTour(tour.type);
  else if(testTime>=0)startListening(listenFrom);
+ // 換車時恢復已獲准但遭中斷的音訊。首次自動播放受限時仍等聲音按鈕。
+ if(garageReady&&audioPending())resumeSound();
  syncGarageIdle()
 }
 let studioElevation=.179,dragY=0,focusZoom=1,previewW,previewH,previewX,previewY,pixel;

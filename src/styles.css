@@ -1731,7 +1731,12 @@ button.keyCap:hover,button.keyCap:focus-visible{background:#ec682f;color:white;b
 #introSteps .past{background:#72d9bc}
 #introSteps .now{background:#ff9557}
 .introMeta{justify-content:space-between;margin:11px 0;color:#98e5cf;font-size:13px;letter-spacing:1px}
-#introNumber{white-space:nowrap;font-variant-numeric:tabular-nums;color:#bdd2cb}
+#entrySound,#introSound{display:grid;place-items:center;flex:0 0 36px;height:36px;padding:0;border-radius:50%;color:#dcf1ea}
+#entrySound{margin:-5px 0 -5px auto}
+#introSound{margin:-7px 0 -7px 6px}
+#entrySound svg,#introSound svg{width:18px;height:18px}
+#introGuide.briefing #introSound{display:none}
+#introNumber{margin-left:auto;white-space:nowrap;font-variant-numeric:tabular-nums;color:#bdd2cb}
 #introIcon{display:flex;color:#ffa163;font-size:19px;margin-right:3px}
 #introTitle{margin:0;font-size:23px;line-height:1.35;color:var(--milk)}
 #introText{margin:10px 0 17px;line-height:1.8;font-size:16px;color:#e0eeea;text-wrap:pretty}
