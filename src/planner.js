@@ -68,7 +68,8 @@ function openPlanner(big=false){
  if(mode!=='garage')return;
  leaveGaragePreview();clearKeys();mode='plan';soundSet();mouse=null;spin=0;
  $('menu').hidden=$('back').hidden=true;$('planner').hidden=false;scout.index=garageRouteIndex();cancelPlanInput();
- $('routes').innerHTML=[lessonRoute,...trails].map(r=>'<button class="'+(r.lesson?'lesson':'')+'" data-route="'+garageRoutes.indexOf(r)+'"><b>'+r.title+'</b><span>'+kmText(r)+'</span></button>').join('');
+ $('routes').innerHTML=[lessonRoute,...trails].map(r=>'<button class="'+(r.lesson?'lesson':'')+'" data-route="'+garageRoutes.indexOf(r)+'" aria-label="'+r.title+' '+kmText(r)+'"><b>'+r.title+'</b><b class="shortRoute">'+r.short+'</b><span>'+kmText(r)+'</span></button>').join('');
+ $('routeScroll').scrollTop=0;
  for(let item of $('routes').children)item.onclick=()=>selectPlan(Number(item.dataset.route));
  // 從車庫開啟時以北朝上取景，選路期間保留玩家旋轉的方位。
  settlePlanTurn(0);
@@ -85,6 +86,7 @@ function selectPlan(i,animate=true){
  const r=garageRoutes[i];scout.index=i;scout.target=null;surveyPaths(r);
  for(const btn of $('routes').children)btn.setAttribute('aria-pressed',Number(btn.dataset.route)===i);
  $('routeNote').textContent=r.note;
+ $('routeNote').dataset.title=r.title;
  const heights=(r.free?tracks.flatMap(t=>t.list):r.nodes).map(q=>q.y+247);
  $('planNums').innerHTML='<span>'+(r.free?'全路網':r.targets.length+' 個檢查點')+'</span><span>海拔 '+round(min(...heights))+'–'+round(max(...heights))+' m</span>';
  $('planKey').textContent=r.short+'　'+kmText(r);fillSpots('planSpot',r,r.free?'定位地標':'定位檢查點');
@@ -311,6 +313,26 @@ function drawPlan(){
  g.globalAlpha=1;
  $('planScale').textContent=step+' m';$('planScale').style.width=step*s+'px';$('zoomLess').disabled=s<=planMinScale();$('zoomMore').disabled=s>=planMaxScale();
 }
+// 直向鎖定時遊戲轉了 90 度，瀏覽器不一定會把實際的橫滑轉成清單捲動。
+// 滑動超過容差才把觸控從路線按鈕移到清單，保留輕點選路。
+(()=>{
+ const list=$('routeScroll');
+ let drag=null;
+ list.onpointerdown=e=>{
+  if(!turnedScreen||e.pointerType!=='touch'||!e.isPrimary||list.scrollHeight<=list.clientHeight)return;
+  drag={id:e.pointerId,y:gameY(e),top:list.scrollTop,active:false}
+ };
+ list.onpointermove=e=>{
+  if(drag?.id!==e.pointerId)return;
+  const dy=drag.y-gameY(e);
+  if(!drag.active){
+   if(abs(dy)<6)return;
+   list.setPointerCapture(e.pointerId);drag.active=true
+  }
+  list.scrollTop=drag.top+dy
+ };
+ list.onpointerup=list.onpointercancel=e=>{if(drag?.id===e.pointerId)drag=null}
+})();
 const netmap=$('netmap');
 function pointerUV(e,node){let rect=gameRect(node);return {x:gameX(e)-rect.left,y:gameY(e)-rect.top}}
 function pairTouch(list){

@@ -428,7 +428,11 @@ body:is([data-sky=rain],[data-sky=night]) #tools button{background-color:#142429
 #tools #skyLaunch:hover,.surveyButtons .airBtn:hover{background:#23504a}
 #planner,#air{position:fixed;inset:0;z-index:3;color:#f5f5eb;--aqua:#76f5d4;--panelGap:clamp(14px,2.25vw,34px);font-size:14px}
 #planner{display:grid;background:#102625;grid-template-columns:clamp(318px,29vw,408px) 1fr}
-#routePane{display:flex;min-height:0;flex-direction:column;gap:clamp(12px,2.4vh,25px);padding:clamp(20px,4.5vh,53px) var(--panelGap) var(--panelGap);overflow:auto;touch-action:pan-y;background:linear-gradient(157deg,#1c3131,#0f1f20 70%);box-shadow:0 0 26px #09161970;z-index:1;border-right:1px solid #b9ffe32a}
+#routePane{display:flex;min-height:0;flex-direction:column;gap:clamp(12px,2.4vh,25px);padding:clamp(20px,4.5vh,53px) var(--panelGap) var(--panelGap);min-width:0;overflow:hidden;background:linear-gradient(157deg,#1c3131,#0f1f20 70%);box-shadow:0 0 26px #09161970;z-index:1;border-right:1px solid #b9ffe32a}
+/* Reserve space for confirmation even when the description overflows. */
+#routeScroll{display:flex;flex-direction:column;gap:inherit;min-height:0;overflow-y:auto;overflow-x:hidden;overscroll-behavior:contain;touch-action:pan-y;scrollbar-width:thin;scrollbar-color:#53726d transparent}
+#routeScroll>*{flex:none}
+#routes .shortRoute{display:none}
 #routePane header .cap{color:#8fb8ad;font-size:11px}
 #routePane h2{display:flex;gap:13px;align-items:center;font-size:clamp(26px,2.3vw,39px);margin:4px 0 0}
 #routes{display:grid;gap:7px}
@@ -1466,6 +1470,35 @@ button.keyCap:hover,button.keyCap:focus-visible{background:#ec682f;color:white;b
 #riderTalk::after{content:"";position:absolute;top:100%;left:var(--tail);transform:translateX(-50%);border:solid transparent;border-width:8px 7px 0;border-top-color:#09181fd6}
 #riderName{color:#80f2cf;margin-right:.75em}
 @media(max-width:860px){#riderTalk{max-width:80%;font-size:13px;padding:7px 10px}}
+/* Keep confirmation outside the scrolling route list, including the rotated phone layout. */
+@media (any-pointer:coarse) and (orientation:landscape) and (max-height:670px){
+ #planner{--routeLeft:max(10px,calc(env(safe-area-inset-left) + 5px));--mapRight:max(10px,calc(env(safe-area-inset-right) + 5px));
+  --planFoot:max(9px,calc(env(safe-area-inset-bottom) + 4px));height:100%;max-height:100dvh;
+  grid-template-columns:calc(clamp(206px,34vw,320px) + var(--routeLeft)) minmax(0,1fr);grid-template-rows:minmax(0,1fr)}
+ #routePane{gap:8px;padding:max(9px,env(safe-area-inset-top)) 10px var(--planFoot) var(--routeLeft)}
+ #routeScroll{display:block;flex:1 1 0}
+ #routePane h2{font-size:18px;line-height:1.3;margin:0 0 8px;gap:9px}
+ #routes{grid-template-columns:repeat(2,minmax(0,1fr));gap:6px}
+ #routes button{flex-direction:column;justify-content:center;min-width:0;min-height:clamp(44px,12.5vh,58px);padding:4px 2px;gap:2px;line-height:1.2;font-size:14px}
+ #routes button b:first-child{display:none}
+ #routes .shortRoute{display:block}
+ #routes button span{font-size:12px}
+ #planDetail{margin-top:9px;padding:0}
+ #planNums{font-size:12px;gap:4px;justify-content:space-between;flex-wrap:wrap}
+ #routeNote{margin-top:5px;line-height:1.55;font-size:13px}
+ #routeNote:before{content:attr(data-title) "　";font-weight:800;color:#e4ebe7}
+ #lockRoute{height:clamp(44px,11.5vh,54px);min-height:44px;margin:0;font-size:16px;touch-action:manipulation}
+ #planner .surveyTop,#planBottom,#planZoom{right:var(--mapRight)}
+ #planner:not(.expand) .surveyTop{left:var(--panelGap)}
+ #planBottom{bottom:var(--planFoot)}
+ #planner.expand :is(#planBottom,#planCompass){left:var(--routeLeft)}
+}
+@media (any-pointer:coarse) and (orientation:landscape) and (max-height:350px){
+ #routes{gap:4px}
+ #routePane h2{font-size:17px;margin-bottom:5px}
+ #planDetail{margin-top:5px}
+ #routePane{gap:6px}
+}
 /* 騎乘中的全螢幕切換與觸控介面。只讓按鈕攔截觸控，保留中央拖曳環顧。 */
 #screenHint{position:fixed;z-index:30;left:50%;top:max(12px,env(safe-area-inset-top));transform:translateX(-50%);pointer-events:none;padding:8px 14px;background:#102021f0;border:1px solid #ffffff52;color:white;border-radius:9px;width:max-content;max-width:min(78vw,490px);line-height:1.5;font-size:14px;white-space:normal;text-align:center}
 [data-fullscreen] svg{width:18px;height:18px}
