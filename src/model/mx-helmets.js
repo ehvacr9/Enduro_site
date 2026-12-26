@@ -2,7 +2,6 @@
 // peak = 前伸、高度、尖端半寬、側翼下沉、開孔寬。chin = 前伸、下沿、前端半寬、下巴後掠。
 // crown = 頂高、後深、圓角指數。tail = 擾流板伸出、高度、半寬。id 固定供舊穿搭讀取。
 const mxHelmets=[
- {id:'stock',brand:'光華坑',name:'林道標準款'},
  {id:'oneal-3',brand:"O’NEAL",name:'3 Series',peak:[291,180,89,36,35],chin:[252,-158,48,12],crown:[168,171,1],tail:[0,99,70],grill:'diamond'},
  {id:'oneal-10',brand:"O’NEAL",name:'10SRS Carbon',peak:[323,111,107,19,14],chin:[267,-174,39,-4],crown:[164,188,.86],tail:[13,92,117],grill:'blade'},
  {id:'aviator-22',brand:'AIROH',name:'Aviator 2.2',peak:[294,130,94,36,27],chin:[233,-181,35,21],crown:[186,177,.97],tail:[13,99,93],grill:'twin'},
@@ -13,29 +12,27 @@ const mxHelmets=[
  {id:'xtrack',brand:'ACERBIS',name:'X-Track VTR',peak:[312,118,104,20,54],chin:[250,-170,44,12],crown:[182,183,.89],tail:[20,73,124],grill:'vtr'}
 ];
 const mxHelmetShapes=new Map();
-function helmetShape(rider,id){
- if(id==='stock')return rider.stockShell||rider.helm.children[0].geometry;
+function helmetShape(id){
  if(!mxHelmetShapes.has(id))mxHelmetShapes.set(id,sculptHelmet(mxHelmets.find(h=>h.id===id)));
  return mxHelmetShapes.get(id)
 }
 function fitHelmet(m,id){
  const rider=m.rider;
- if((rider.hat??'stock')===id)return;
+ if(rider.hat===id)return;
  // 保留原頭部關節、泥點材質和陰影旗標。頂點配色各車獨立，換款才更換網格。
  const shell=rider.helm.children[0];
- rider.stockShell??=shell.geometry;
- const shape=helmetShape(rider,id),next=id==='stock'?shape:shape.clone();
+ const next=helmetShape(id).clone();
  shell.geometry.dispose();shell.geometry=next;rider.hat=id;rider.colors=null
 }
 
-// 僅展開選單才逐幀繪製縮圖。共用車庫的 WebGL context，保留原始帽殼與泥點材質。
+// 安全帽步驟才逐幀繪製縮圖，沿用車庫的 WebGL context。
 function helmetThumbnails(){
  const room=new T.Scene(),eye=new T.OrthographicCamera(-.35,.35,.263,-.263,.01,3);
  lights(room,false);
  eye.position.set(1,.22,-.44);eye.lookAt(0,0,-.045);
  const viewport=new T.Vector4(),clip=new T.Vector4();
- return (target,rider,id,colors)=>{
-  const geo=helmetShape(rider,id).clone();
+ return (target,id,colors)=>{
+  const geo=helmetShape(id).clone();
   paintDyeGeometry(geo,colors);
   const hat=mesh(room,geo,solid);hat.rotation.x=-.24;
   const source=renderer.domElement,dpr=renderer.getPixelRatio(),w=target.width,h=target.height;

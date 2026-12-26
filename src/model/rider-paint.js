@@ -23,7 +23,6 @@ function riderDyes(i){
   return paint
  }
  return {
-  shell:dye(0),peak:dye(1),lens:[dye(2,-.59),dye(2),dye(2,.5)],band:dye(3),
   jersey:dye(4),pad:dye(5),pants:dye(6),knee:dye(7),
   boot:dye(8),guard:dye(9),glove:dye(10),knuckle:dye(11)
  }

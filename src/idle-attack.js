@@ -9,7 +9,7 @@ const idleAttack=(()=>{
   // can run. Never wait for an engine when muting or leaving this bike.
   const waiting=active&&awaitDemo&&(!engineNode||audio.state!=='running'||!audio.currentTime);
   return garageReady&&mode==='garage'&&!reportOpen()&&b.code==='CRF'&&!muted&&!document.hidden&&
-   !soundOutput?.blocked&&!washBay.active&&(testTime<0||waiting)&&!tour&&!hornDemo
+   !soundOutput?.blocked&&!washBay.active&&!wardrobe.active&&(testTime<0||waiting)&&!tour&&!hornDemo
  }
  function hold(){
   if(!soundOutput)return;

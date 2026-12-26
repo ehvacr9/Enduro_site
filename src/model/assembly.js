@@ -50,7 +50,9 @@ function makeRider(m,i){
  riderGear.armor(torso,suit,accent);
  blob(torso,dark,0,.451,0,.111,.109,.104);
  let helm=group(torso,0,.61,-.069);
- enduroHelmet(helm,dye.shell,dye.peak,false,dye);bake(torso);
+ const hat=mxHelmets[0].id,geometry=helmetShape(hat).clone();
+ paintDyeGeometry(geometry,originalKit(i));
+ mesh(helm,geometry,solid);bake(torso);
  let limbs=group(m.frame),arms=[],legs=[];
  for(let s of [-1,1]){
   let a=rod(limbs,suit,[0,0,0],[0,1,0],.085,.072),c=rod(limbs,suit,[0,0,0],[0,1,0],.064,.041);
@@ -62,7 +64,7 @@ function makeRider(m,i){
   riderGear.knee(knee,s,dye.knee);riderGear.boot(boot,shaft,s,dye.boot,dye.guard);
   legs.push({s,thigh,shin,knee,boot,shaft})
  }
- m.rider={torso,limbs,arms,legs,helm};installCockpit(m,dye)
+ m.rider={torso,limbs,arms,legs,helm,hat};installCockpit(m,dye)
 }
 // 求兩節腿的膝蓋位置。腳背先抬離腳踏，再向後探出、踏實、推地和收回。
 function positionFeet(m,move,p,fall=null){

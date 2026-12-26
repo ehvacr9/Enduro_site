@@ -723,7 +723,7 @@ function reportOpen(){return !$('modal').hidden&&!!$('bikeReport')}
 function syncGarageIdle(cue){
  idleAttack.sync();
  idleAttack.verify();
- if(!garageReady||!engineNode||mode!=='garage'||testTime>=0||muted||document.hidden||soundOutput.blocked||reportOpen())return;
+ if(!garageReady||!engineNode||mode!=='garage'||testTime>=0||muted||document.hidden||soundOutput.blocked||reportOpen()||wardrobe.active)return;
  // 以實際停車及準備駛離為準。靜音或切換分頁後只同步穩定狀態，避免補播過場。
  if(washBay.active)garageCues.prepare();
  const off=washBay.parked,source=off?washBay:null;
@@ -834,7 +834,7 @@ function updateAudioMix(returning=false){
  if(mode==='ride'||mode==='garage'||testTime>=0)volume=.53;
  if(mode==='garage'&&background)volume=.08;
  // 喇叭另有獨立輸出。規格頁只在試聽時打開引擎和起動機聲道。
- const quiet=reportOpen()&&(testTime<0||startPreview?.fading);
+ const quiet=wardrobe.active||reportOpen()&&(testTime<0||startPreview?.fading);
  master.gain.cancelScheduledValues(audio.currentTime);
  master.gain.setTargetAtTime(sleeping||quiet?0:volume,audio.currentTime,
   sleeping ? .025 : quiet ? (startPreview?.fading ? .057 : .03) : returning===true ? .032 : .006)

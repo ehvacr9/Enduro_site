@@ -766,10 +766,11 @@ body:is([data-sky=rain],[data-sky=night]) #tools button{background-color:#142429
 #menu.inSeat #spin,#menu:has(#listenRPM,#hornListen[aria-pressed=true]) #spin{display:none}
 @media(max-width:1600px){#spin{display:none}}
 #soundTools{grid-area:actions;display:flex;align-items:center;justify-content:end;gap:6px}
-#wash,#soundTools button{height:48px;background:#112022ed;color:#fff;border:1px solid #ffedce40;padding:0 11px;gap:6px;font-weight:750;font-size:18px;box-shadow:0 3px 12px #19241526}
-#wash{grid-area:clean}
+#prepTools button,#soundTools button{height:48px;background:#112022ed;color:#fff;border:1px solid #ffedce40;padding:0 11px;gap:6px;font-weight:750;font-size:18px;box-shadow:0 3px 12px #19241526}
+#prepTools{grid-area:clean;display:flex;gap:inherit}
+#kitOpen svg{color:#ff995f}
 #wash svg{color:#94e7f4}
-@media(hover:hover){#wash:hover,#soundTools button:hover{background:#293639}}
+@media(hover:hover){#prepTools button:hover,#soundTools button:hover{background:#293639}}
 #soundTools .playback{position:relative;overflow:hidden}
 #soundTools svg{color:#ff995f}
 #soundTools .playback[aria-pressed=true]{border-color:#ff995fc2}
@@ -778,7 +779,7 @@ body:is([data-sky=rain],[data-sky=night]) #tools button{background-color:#142429
 #hornListen[aria-pressed=true]::after{animation:hornTime var(--duration) linear forwards}
 @keyframes hornTime{from{transform:scaleX(0)}to{transform:scaleX(1)}}
 #cockpit[aria-pressed=false] .icon-camera,#cockpit[aria-pressed=true] .icon-speedometer{display:none}
-#wash svg,#soundTools svg{width:1.14em;height:1.14em}
+#prepTools svg,#soundTools svg{width:1.14em;height:1.14em}
 .icon-play,.icon-stop{fill:currentColor;stroke-width:1}
 .icon-pause{stroke-width:3.8}
 /* 依車模下方的實際寬度安排文字，播放中也要放得下方向燈名稱及五位轉速。 */
@@ -796,12 +797,12 @@ body:is([data-sky=rain],[data-sky=night]) #tools button{background-color:#142429
  #soundTools #listenRPM{font-size:14px}
 }
 @media(min-width:1240px) and (max-width:1365px),(min-width:1601px) and (max-width:1799px){
- #wash,#soundTools button{padding-inline:6px;gap:5px;font-size:17px}
+ #prepTools button,#soundTools button{padding-inline:6px;gap:5px;font-size:17px}
  #spin{letter-spacing:0;gap:4px}
 }
 @media(max-width:1239px){
  #soundTools{gap:4px}
- #wash,#soundTools button{height:44px;padding-inline:6px;gap:4px;font-size:16px}
+ #prepTools button,#soundTools button{height:44px;padding-inline:6px;gap:4px;font-size:16px}
  #soundTools #listenRPM{font-size:14px}
 }
 /* 列寬剛跨過斷點時先縮短按鈕間距，保留字級、圖示與播放中的讀數。 */
@@ -818,7 +819,7 @@ body:is([data-sky=rain],[data-sky=night]) #tools button{background-color:#142429
  #routeSelect small{display:none}
  #routeSelect>svg:last-child{margin-left:2px}
  #routeLabel{font-size:15px}
- #wash{height:38px;padding-inline:12px;gap:6px}
+ #prepTools button{height:38px;padding-inline:12px;gap:6px}
  #soundTools button{flex:1 1 0;min-width:0;height:41px;padding-inline:0}
  #soundTools .playback[aria-pressed=true]{gap:2px}
  #listenUnit{font-size:.8em}
@@ -860,17 +861,53 @@ body:is([data-sky=rain],[data-sky=night]) #tools button{background-color:#142429
   #soundTools button:nth-last-child(-n+2){grid-column:span 3}
  }
 }
-/* 窄手機上把儀表切換移到第一排，四個播放鍵各佔第二排的四分之一。 */
 @media(max-width:430px) and (orientation:portrait){
- #garageBar{grid-template:38px 38px/repeat(12,minmax(0,1fr))}
- #routeSelect{grid-area:1/1/2/6;justify-self:stretch}
- #trackLayout{flex:1;max-width:44px;min-width:0}
- #wash{grid-area:1/6/2/10;padding-inline:3px;gap:3px}
- #soundTools{grid-area:1/1/-1/-1;display:grid;grid-template:subgrid/subgrid;gap:inherit}
- #soundTools button{grid-column:span 3;height:100%;font-size:15px}
- #soundTools #cockpit{grid-area:1/10/2/-1}
- #soundTools .playback{grid-row:2}
- #lightsOpen[aria-pressed=true] span{font-size:clamp(13px,4vw,15px)}
+ #garageBar{grid-template-columns:minmax(0,1fr) auto auto}
+ #prepTools button{padding-inline:5px;gap:3px}
+ #soundTools button{font-size:14px;gap:2px}
+ #soundTools svg{width:13px}
+ #soundTools #lightsOpen[aria-pressed=true] span{font-size:12px}
+ #soundTools .playback[aria-pressed=true]{padding-inline:0}
+}
+@container(max-width:355px){
+ #prepTools button{padding-inline:4px;gap:2px}
+ #prepTools svg{width:14px}
+ #trackLayout{width:36px}
+ #routeLabel{letter-spacing:0}
+}
+@container(max-width:312px){
+ #routeSelect #trackLayout{display:none}
+ #soundTools button{flex-direction:column;gap:0;padding:0;line-height:1.25}
+ #soundTools .playback[aria-pressed=true] svg{display:none}
+}
+/* 兩個準備動作與五個展示按鈕共用實際可用寬度。試聽時保留提示所佔空間。 */
+@media(min-width:1153px){
+ #garageBar{--hint:0px;--route:min(11.4vw,180px);gap:4px}
+ #garageBar #routeSelect{min-width:var(--route);gap:3px;padding-inline:5px}
+ #garageBar #routeSelect>svg:last-child{margin-left:0}
+ #soundTools{gap:4px}
+ #garageBar :is(#prepTools,#soundTools) button{
+  width:min(6.25em,(100cqw - var(--route) - var(--hint) - 33px) / 7);
+  padding-inline:0;gap:3px
+ }
+ #soundTools #listenRPM{font-size:14px;font-variant-numeric:tabular-nums}
+ #lightsOpen[aria-pressed=true] span{font-size:.88em}
+ #garageBar .playback[aria-pressed=true] svg{width:.9em}
+}
+@media(min-width:1153px) and (max-width:1280px),(min-width:1601px) and (max-width:1700px){
+ #garageBar #routeSelect>svg:last-child{display:none}
+ #garageBar :is(#prepTools,#soundTools) svg{width:1em}
+ #soundTools #listenRPM{font-size:13px}
+ #listenUnit{display:none}
+ #lightsOpen[aria-pressed=true] span{font-size:.81em}
+}
+@media(min-width:1601px){
+ #garageBar{--hint:233px}
+}
+@media(min-width:1601px) and (max-width:1760px){
+ #garageBar{--hint:192px}
+ #spin{font-size:12px;gap:3px;letter-spacing:0}
+ #spin svg{width:19px}
 }
 @media(max-width:430px) and (max-height:740px) and (orientation:portrait){
  #drag{bottom:calc(var(--tray) + 251px)}
@@ -882,7 +919,7 @@ body:is([data-sky=rain],[data-sky=night]) #tools button{background-color:#142429
  #tools{top:5px}
 }
 @media(max-height:420px) and (orientation:landscape){
- #wash,#soundTools button{height:34px}
+ #prepTools button,#soundTools button{height:34px}
  #routeSelect{height:42px}
  #brand .loc{display:none}
 }
@@ -898,7 +935,7 @@ body:is([data-sky=rain],[data-sky=night]) #tools button{background-color:#142429
  #trackLayout{width:55px;height:36px}
 }
 @media(max-height:600px) and (max-width:1152px) and (orientation:landscape){
- #garageBar #wash{height:42px}
+ #garageBar #prepTools button{height:42px}
 }
 @media(max-width:375px) and (orientation:portrait){
  #garageBar #routeSelect{gap:3px;padding-inline:3px}
@@ -2237,21 +2274,20 @@ button.keyCap:hover,button.keyCap:focus-visible{background:#ec682f;color:white;b
 /* 車庫試裝。縮圖、場景與調色盤共用同一個可視範圍。 */
 #spec #family{gap:6px;letter-spacing:0}
 #motorType{margin-right:auto}
-#family :is(#kitOpen,#dynoButton){flex:1 0 auto;gap:4px;border:1px solid #8de6cd59;color:#8de6cd;white-space:nowrap;font-size:clamp(12px,1vw,16px);padding:5px}
+#family #dynoButton{flex:0 0 auto;gap:4px;border:1px solid #8de6cd59;color:#8de6cd;white-space:nowrap;font-size:clamp(12px,1vw,16px);padding:5px}
 #family button svg{width:16px;height:16px}
-#kitOpen:hover{background:#8de6cd23}
 @media(max-width:1320px),(max-height:700px){
  #spec #family{gap:4px}
- #family :is(#kitOpen,#dynoButton){padding:4px 3px;font-size:12px}
+ #family #dynoButton{padding:4px 3px;font-size:12px}
  #motorType{font-size:11px}
 }
 @media(max-height:540px),(max-width:920px){
- #family :is(#kitOpen,#dynoButton){min-height:27px;padding:3px 2px;letter-spacing:0}
+ #family #dynoButton{min-height:27px;padding:3px 2px;letter-spacing:0}
  #family button svg{display:none}
  #motorType{font-size:10px}
 }
 @media(max-width:740px) and (orientation:portrait){
- #family :is(#kitOpen,#dynoButton){font-size:11px}
+ #family #dynoButton{font-size:11px}
  #motorType{flex-basis:100%}
 }
 #menu.dressing{display:block;padding:0}
@@ -2259,7 +2295,7 @@ button.keyCap:hover,button.keyCap:focus-visible{background:#ec682f;color:white;b
 #kitCurtain{position:fixed;z-index:90;inset:0 -50%;display:grid;place-items:center;background:#142522;border-inline:1.2vw solid var(--fire);transform:translateX(-105%) skewX(-14deg);font-size:52px}
 #kitCurtain .slash{transform:none}
 #wardrobe{
- --side:clamp(314px,29vw,458px);--gap:clamp(14px,2.8vw,52px);
+ --side:clamp(356px,34vw,530px);--gap:clamp(14px,2.8vw,52px);
  --left:max(var(--gap),env(safe-area-inset-left));--right:max(var(--gap),env(safe-area-inset-right));
  --mint:#8de6cd;--edge:#f0fff537;--line:clamp(8px,1.5vh,22px);
  position:absolute;inset:0;display:grid;grid-template-columns:minmax(0,1fr) calc(var(--side) + var(--right));
@@ -2272,142 +2308,129 @@ button.keyCap:hover,button.keyCap:focus-visible{background:#ec682f;color:white;b
 #kitHeading h2{margin:.13em 0 .32em;transform:skew(-10deg);font-size:clamp(32px,4vw,62px);font-weight:1000;line-height:1.2}
 #kitHeading .cap{font-weight:950;font-size:clamp(10px,.9vw,16px)}
 #kitHeading.closeUp :is(.cap,h2){display:none}
-#kitBack{pointer-events:auto;padding:8px 13px;border:1px solid #21383977;backdrop-filter:blur(9px);background:#fffbedb8;gap:4px}
-#kitBack:hover{background:var(--milk)}
 #kitOrbit{display:flex;align-items:center;align-self:end;justify-self:center;color:var(--milk);background:#102525e8;border-radius:8px;border:1px solid #fff5;margin-bottom:2vh;box-shadow:0 4px 12px #22160f40}
 #kitOrbit button{width:clamp(42px,3.3vw,60px);height:clamp(38px,5vh,54px);font-size:1.28em}
 #kitOrbit button svg{width:1.04em}
 #kitOrbit button:nth-child(2){border-right:1px solid #fff4;border-radius:0}
 #kitScale{min-width:3.3em;text-align:center;font-weight:800;font-variant-numeric:tabular-nums}
 #kitPanel{
- grid-area:1/2;align-self:center;position:relative;width:var(--side);max-height:calc(100% - 16px);overflow:auto;touch-action:pan-y;
- background:linear-gradient(122deg,#213031fa,#121c1cfa 92%);color:var(--milk);padding:clamp(16px,2.1vw,34px);
- border-radius:13px;border:1px solid #ffffff32;box-shadow:0 15px 34px #1924193b;scrollbar-width:thin
+ grid-area:1/2;align-self:center;position:relative;width:var(--side);max-height:calc(100% - 12px);
+ overflow:auto;touch-action:pan-y;background:linear-gradient(122deg,#213031fa,#121c1cfa 92%);
+ color:var(--milk);padding:clamp(16px,1.8vw,32px);border-radius:13px;border:1px solid #ffffff32;
+ box-shadow:0 15px 34px #1924193b;scrollbar-width:thin
 }
-.kitKicker{font-size:.85em;letter-spacing:.13em}
-.kitKicker b{color:#ff985f}
-#kitCount{white-space:pre;font:bold 1em Consolas,monospace}
-#kitPanel h3{font-weight:950;font-size:clamp(26px,2.5vw,40px);margin:4px 0;line-height:1.18;letter-spacing:.04em}
-#kitStatus,#kitMatch{color:var(--mint);font-size:.92em}
-#kitPanel :is(#kitZones,#kitSlots,#kitActions,#kitColors){display:grid;gap:clamp(6px,.55vw,10px);margin-top:var(--line)}
-#kitZones{grid-template-columns:1fr 1fr}
-#kitPanel button:not(#kitMatch,#kitApply){border:1px solid var(--edge);min-height:clamp(36px,5.1vh,54px);background-color:#ffffff08}
-#kitPanel :is(#kitZones,#kitSlots) button[aria-pressed=true]{border-color:#ff8b50;color:#ffb180;background-color:#fd6b2a30}
+#kitReadout{color:#ff985f;font-size:.87em;letter-spacing:.12em}
+#kitCount{color:#dee4db;font:bold 1em Consolas,monospace;letter-spacing:0}
+#kitProgress{display:flex;gap:5px;margin:.6em 0 var(--line)}
+#kitProgress i{flex:1;height:4px;border-radius:6px;background:#faf6e533}
+#kitProgress .now{background:var(--fire)}
+#kitProgress .done{background:var(--mint)}
+#kitPanel h3{font-weight:950;font-size:clamp(25px,2vw,36px);margin:0;line-height:1.18;letter-spacing:.04em}
+#kitStatus{color:var(--mint);font-size:.92em}
+#kitHint{font-size:.94em;margin:.35em 0 0;color:#cad8d3}
+#kitPanel button:not(#kitApply){border:1px solid var(--edge);background-color:#ffffff08}
 #kitPanel button:not(:disabled):hover{filter:brightness(1.16)}
-#kitZones button:before,#kitMatch:before{content:"";width:.9em;height:.9em;background:var(--tone);border-radius:50%;border:1px solid #fff6}
-#kitColors{grid-template-columns:repeat(4,1fr);padding:2px}
-#kitColors button[aria-pressed=true]{outline:2px solid #fff;outline-offset:2px}
-#kitColors button[aria-pressed=true]:after{content:"✓";font:900 14px/21px Arial;color:white;background:#0d1d20c9;border-radius:50%;width:21px;height:21px}
-#kitPalette{padding:calc(var(--line) * .45) 0;border-bottom:1px solid var(--edge)}
-#kitPalette label,#kitMatch{position:relative;display:flex;align-items:center;gap:7px;cursor:pointer;height:clamp(32px,4.5vh,48px)}
+#kitPanel :is(#kitZones,#helmetGrid) button[aria-pressed=true]{border-color:#ff8b50;color:#ffb180;background-color:#fd6b2a30}
+#kitPalette{margin-top:var(--line);padding-block:var(--line);border-block:1px solid var(--edge)}
+#kitZones{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px;flex:1}
+#kitZones button{min-height:clamp(32px,4.3vh,43px);gap:6px}
+#kitZones button:before{content:"";width:.9em;height:.9em;background:var(--tone);border-radius:50%;border:1px solid #fff6}
+#kitPalette label{margin-left:8px;position:relative;display:flex;align-items:center;justify-content:flex-end;gap:5px;cursor:pointer;width:5.7em;height:2.2em}
 #kitPalette label:focus-within{outline:2px solid #ffb180}
 #kitCustom{position:absolute;inset:0;opacity:0;width:100%;height:100%;cursor:pointer;margin:0}
 #kitPalette svg{width:1em;color:var(--mint)}
-.kitLabel{margin-top:var(--line)}
-.kitLabel small{color:#afc3be}
-#kitSlots{grid-template-columns:repeat(3,1fr)}
-#kitSlots button{font-weight:700;gap:8px}
-#kitSlots b{font-family:Consolas,monospace}
-#kitSlots button.worn b:before{content:"✓";font:800 .9em Arial;color:var(--mint);margin-right:2px}
-#kitSlots span{width:45%;height:.9em;border:1px solid #fff5;display:flex;transform:skew(-16deg)}
-#kitSlots i{flex:1}
-#kitActions{grid-template-columns:1fr 3fr}
-#kitActions button:disabled{opacity:.45;cursor:default}
-#kitApply{font-size:1.12em;height:clamp(42px,6vh,64px);letter-spacing:.04em}
+#kitTone{font-size:.9em}
+#kitColors{display:grid;grid-template-columns:repeat(12,1fr);gap:clamp(5px,.5vw,10px);margin:var(--line) 2px 2px}
+#kitColors button{aspect-ratio:1;border-radius:50%;padding:0;width:100%}
+#kitColors button[aria-pressed=true]{outline:2px solid #fff;outline-offset:2px}
+#kitColors button[aria-pressed=true]:after{content:"✓";font:900 11px/15px Arial;color:white;background:#0d1d20c9;border-radius:50%;width:15px;height:15px}
+#kitActions{display:grid;gap:10px;grid-template-columns:2fr 3fr;margin-top:var(--line)}
+#kitActions button{height:clamp(42px,5.8vh,60px);font-size:1.08em}
+#kitActions button:disabled{opacity:.42;cursor:default}
 #kitError{color:#ffc890;font-size:.91em;margin-top:6px}
+#helmetGrid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:5px;margin-top:var(--line)}
+#helmetGrid button{flex-direction:column;gap:2px;line-height:1.16;padding:3px 0 7px;background:linear-gradient(#93b9b524,#90909005)}
+#helmetGrid button[aria-pressed=true]{box-shadow:inset 0 0 0 1px #ff8b50}
+#helmetGrid b{font:italic 900 clamp(11px,.95vw,16px) Arial,sans-serif;letter-spacing:.02em}
+#helmetGrid span{font-size:clamp(10px,.8vw,14px);white-space:nowrap}
+#helmetGrid canvas{display:block;position:static;width:100%;height:clamp(32px,8vh,92px);object-fit:contain;filter:drop-shadow(0 3px 2px #0005)}
 #kitRack{grid-area:2/1/3/-1;display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:clamp(6px,.9vw,16px);padding:1.8vh var(--right) max(1.8vh,env(safe-area-inset-bottom)) var(--left);background:#0e1c1cf7;border-top:1px solid #fdfff348}
 #kitRack button{display:flex;flex-direction:column;min-height:0;position:relative;overflow:hidden;gap:2px;padding:5px 0;color:var(--milk);background:linear-gradient(#ffffff19,#ffffff06);border:1px solid var(--edge)}
 #kitRack button:hover{background-color:#ffffff14}
 #kitRack svg{width:86%;flex:1;min-height:0;stroke:none;filter:drop-shadow(0 3px 3px #0005)}
 #kitRack button[aria-pressed=true]{color:#152021;border:2px solid var(--fire);background:linear-gradient(#fff9eb,#dfdeca)}
 #kitRack button[aria-pressed=true]:before{content:"";position:absolute;top:0;left:0;border:10px solid transparent;border-color:var(--fire) transparent transparent var(--fire)}
-#kitRack button.edited:after{content:"";position:absolute;top:6px;right:6px;width:8px;height:8px;background:var(--fire);border-radius:50%;box-shadow:0 0 0 1px #14232266}
-@media(max-height:740px){
- #wardrobe{--line:8px}
- #kitPanel{padding:16px 19px}
- #kitPanel button:not(#kitMatch,#kitApply){min-height:34px}
+#kitRack small{position:absolute;top:6px;left:8px;font:bold .86em Consolas,monospace;opacity:.65}
+#kitRack .done small{color:var(--mint);opacity:1}
+#kitRack .done[aria-pressed=true] small{color:#08594a}
+@media(max-height:760px){
+ #wardrobe{--line:9px}
+ #kitPanel{padding:14px 17px}
  #kitHeading{margin-top:2.5vh}
 }
-@media(max-height:600px) and (orientation:landscape){
- #wardrobe{--side:clamp(234px,31vw,306px);--gap:9px;--line:6px;font-size:13px;grid-template-rows:minmax(0,1fr) 19vh}
- #kitPanel{grid-area:1/2/3/3;padding:12px;max-height:calc(100% - 10px)}
- #kitSlots button{gap:4px}
- #kitPanel h3{font-size:22px;margin:0}
- .kitKicker{display:none}
- #kitPanel button:not(#kitMatch,#kitApply){min-height:clamp(26px,8.3vh,38px)}
- #kitPalette{padding-block:1px}
- #kitPalette label,#kitMatch{height:30px}
- #kitPanel :is(#kitZones,#kitSlots,#kitActions,#kitColors){gap:6px}
- #kitApply{height:clamp(33px,10vh,43px)}
+@media(max-height:665px) and (orientation:landscape){
+ #wardrobe{--side:clamp(279px,38vw,410px);--gap:9px;--line:7px;font-size:13px;grid-template-rows:minmax(0,1fr) 19vh}
+ #kitPanel{grid-area:1/2/3/3;padding:10px 12px}
+ #kitPanel h3{font-size:21px}
+ #kitReadout{display:none}
+ #kitProgress{margin:0 0 6px}
+ #kitHint{margin-top:2px}
+ #kitZones button{min-height:30px}
+ #kitActions button{height:36px}
  #kitHeading h2{font-size:24px}
  #kitHeading .cap{font-size:9px;letter-spacing:1px}
- #kitBack{padding:6px}
  #kitOrbit{margin-bottom:5px}
  #kitOrbit button{height:33px}
- #kitRack{grid-area:2/1;padding:5px 9px max(5px,env(safe-area-inset-bottom)) var(--left);gap:4px}
+ #kitRack{grid-area:2/1;padding:5px 8px max(5px,env(safe-area-inset-bottom)) var(--left);gap:4px}
  #kitRack button{padding:2px;gap:0;font-size:12px}
  #kitRack button[aria-pressed=true]:before{border-width:6px}
+ #kitRack small{font-size:10px;left:3px;top:3px}
+ #kitRack button:not(.done) small{display:none}
+ #kitRack .done small{background:#182827;border-radius:50%;padding:0 2px;color:var(--mint)}
+ #helmetGrid button{gap:0;padding:0 0 3px}
+ #helmetGrid{gap:4px}
+ #helmetGrid canvas{height:clamp(32px,10vh,52px)}
+ #kitColors{gap:6px}
+ #kitColors button{min-height:19px;aspect-ratio:auto;border-radius:4px}
 }
-@media(max-height:359px) and (orientation:landscape){
- #wardrobe{--line:4px;font-size:12px}
+@media(max-height:419px) and (orientation:landscape){
+ #wardrobe{--line:6px;font-size:12px}
  #kitPanel{padding:7px 10px}
- #kitPalette label,#kitMatch{height:25px}
  #kitHeading .cap{display:none}
  #kitPanel h3{font-size:19px}
- #kitPanel :is(#kitZones,#kitSlots,#kitActions,#kitColors){gap:5px}
  #kitOrbit button{width:36px;height:28px}
+ #kitProgress{margin-bottom:4px}
+ #kitActions button{height:33px}
+ #kitZones button{min-height:27px}
+ #kitPanel:has(#helmetGrid:not([hidden])) #kitHint{display:none}
+}
+@media(min-height:365px) and (max-height:665px) and (orientation:landscape){
+ #kitColors{grid-template-columns:repeat(6,1fr);gap:6px 8px}
+ #kitColors button{height:24px}
+ #kitPanel #kitColors button{border-radius:6px}
+}
+@media(max-width:740px) and (orientation:landscape){
+ #wardrobe{--side:clamp(272px,42vw,282px);--gap:6px}
+ #kitRack{gap:2px;padding-right:4px}
+ #kitRack button{font-size:11px}
+ #kitRack small{display:none}
+ #kitRack button.done{border-color:var(--mint)}
+ #kitHeading h2{font-size:18px}
+ #kitOrbit button{width:33px}
+ #helmetGrid span{font:9px/1.2 Arial,sans-serif;letter-spacing:-.3px}
+ #helmetGrid b{font-size:10px}
+ #kitColors{gap:5px}
 }
 @media(max-width:740px) and (orientation:portrait){
  #wardrobe{grid-template-columns:100%;grid-template-rows:minmax(0,1fr) 10vh auto;--gap:8px;--line:6px;font-size:13px;background:linear-gradient(transparent 50%,#101d1e 50%)}
- #kitPanel{grid-area:3/1;width:100%;max-height:46vh;padding:12px 18px;border-radius:0}
- #kitPanel h3{font-size:21px;margin:0}
- .kitKicker,#kitHeading .cap{display:none}
+ #kitPanel{grid-area:3/1;width:100%;max-height:48vh;padding:10px 14px;border-radius:0}
+ #kitPanel h3{font-size:21px}
+ #kitReadout,#kitHeading .cap,#kitHint{display:none}
+ #kitProgress{margin-top:0}
  #kitHeading h2{font-size:23px}
- #kitBack{padding:6px}
  #kitRack{padding-block:5px;gap:4px}
- #kitPanel button:not(#kitMatch,#kitApply){min-height:30px}
- #kitApply{height:37px}
- #kitPalette label,#kitMatch{height:26px}
+ #kitRack small{display:none}
  #kitOrbit{margin-bottom:5px}
-}
-
-/* 安全帽切換列與九款立體縮圖。窄螢幕重排色塊，讓儲存鍵保持在畫面內。 */
-#helmetRow{display:grid;grid-template-columns:15% 1fr 15%;gap:5px;margin-top:var(--line)}
-#kitPanel #helmetRow button{color:var(--mint);min-height:42px}
-#kitPanel #helmetRow button:hover,#kitPanel #helmetGrid button:hover{background-color:#ffffff18}
-#kitPanel #helmetChoose{justify-content:space-between;gap:3px;padding:4px 10px;text-align:left}
-#helmetChoose>span{display:flex;align-items:baseline;flex-wrap:wrap;column-gap:8px;line-height:1.24}
-#helmetChoose b,#helmetGrid b{font:italic 900 .96em Arial,sans-serif;letter-spacing:.02em}
-#helmetChoose span span{font-size:.94em;color:var(--milk)}
-#helmetChoose svg{width:1em}
-#kitPanel #helmetClose{width:38px;min-height:34px}
-#helmetGrid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:7px;margin-top:var(--line)}
-#kitPanel #helmetGrid button{flex-direction:column;gap:2px;min-width:0;line-height:1.2;padding:6px 0 10px;background:linear-gradient(#93b9b524,#90909005)}
-#kitPanel #helmetGrid button[aria-pressed=true]{border-color:#ff8b50;background-color:#fd6b2a30}
-#helmetGrid button[aria-pressed=true] b{color:#ffb180}
-#helmetGrid span{font-size:clamp(11px,.88vw,15px);white-space:nowrap}
-#helmetGrid canvas{display:block;position:static;width:100%;height:clamp(48px,10vh,98px);object-fit:contain;filter:drop-shadow(0 3px 2px #0005)}
-@media(max-height:700px),(max-width:740px) and (orientation:portrait){
- #kitPanel:has(#helmetRow:not([hidden])) #kitColors{grid-template-columns:repeat(6,1fr)}
-}
-@media(max-height:600px),(max-width:740px) and (orientation:portrait){
- #kitPanel #helmetRow button{min-height:32px}
- #kitPanel #helmetChoose{padding:2px 5px}
- #helmetChoose>span{column-gap:4px}
- #helmetChoose b{font-size:12px}
- #helmetChoose span span{font-size:11px}
- #helmetGrid{gap:4px}
- #kitPanel #helmetGrid button{padding:2px 0 5px;gap:1px}
- #helmetGrid canvas{height:clamp(32px,12vh,60px)}
- #helmetGrid b{font-size:11px}
- #helmetGrid span{font-size:10px}
- #kitPanel #helmetClose{min-height:29px}
-}
-@media(max-width:740px) and (orientation:portrait){
  #helmetGrid canvas{height:5vh}
-}
-@media(max-height:359px){
- #helmetGrid canvas{height:10vh}
- #kitPanel #helmetRow button{min-height:27px}
- #kitPanel #helmetChoose{padding-block:1px}
+ #kitActions button{height:35px}
 }

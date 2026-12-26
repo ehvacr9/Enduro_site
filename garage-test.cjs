@@ -310,7 +310,7 @@ function garageChecks(){
     const aligned=document.querySelector(innerWidth>1152?'#cockpit':'#routeSelect');
     const box=wash.getBoundingClientRect(),row=aligned.getBoundingClientRect();
     if(Math.abs(box.y-row.y)>1||Math.abs(box.height-row.height)>1)return 'wash alignment';
-    for(const button of document.querySelectorAll('#wash,#soundTools button')){
+    for(const button of document.querySelectorAll('#kitOpen,#wash,#soundTools button')){
      if(parseFloat(getComputedStyle(button).fontSize)<(innerWidth>=1240?17:innerWidth>=800?16:14))return button.id+' label too small';
      if(button.scrollWidth>button.clientWidth+1||button.scrollHeight>button.clientHeight+1)return button.id+' clipped'
     }

@@ -1,7 +1,7 @@
-// 玩家與林道車友共用外殼、護顎和風鏡。所有零件隨頭部一起轉動，合併成一個網格。
-function enduroHelmet(head,shell,trim,ice=false,dye=null){
- const graphite=0x232a31,rubber=0x10151a,edge=0xe6e9dd,strap=dye?.band??0x303842;
- const lens=dye?.lens??(ice?[0x126d91,0x269ec2,0x97ebee]:[0xc34e1a,0xff9c23,0xffde71]);
+// 林道車友使用簡化的單一網格。玩家的帽型由 mx-helmets.js 建立。
+function enduroHelmet(head,shell,trim,ice=false){
+ const graphite=0x232a31,rubber=0x10151a,edge=0xe6e9dd,strap=0x303842;
+ const lens=ice?[0x126d91,0x269ec2,0x97ebee]:[0xc34e1a,0xff9c23,0xffde71];
  shellBody(head,shell,[[-.18,.075,.084,.064],[-.128,.038,.153,.132],
   [-.042,.018,.187,.184],[.042,.017,.189,.188],[.126,.021,.158,.158],
   [.186,.016,.108,.109],[.214,.018,.046,.054]],16);
@@ -51,7 +51,7 @@ function enduroHelmet(head,shell,trim,ice=false,dye=null){
  }
  ribbon(.197,.96,TAU-.96,28,()=>[-.048,.013],rubber);
  ribbon(.199,.97,TAU-.97,28,()=>[-.04,.006],strap);
- ribbon(.201,.98,TAU-.98,28,()=>[-.037,-.027],dye?edge:trim);
+ ribbon(.201,.98,TAU-.98,28,()=>[-.037,-.027],trim);
  for(const s of [-1,1]){
   box(head,rubber,s*.132,-.018,.171,.047,.07,.021,0,s*.66);
   box(head,steel,s*.139,-.018,.18,.029,.045,.008,0,s*.66);
@@ -70,7 +70,7 @@ function enduroHelmet(head,shell,trim,ice=false,dye=null){
  ribbon(.225,-.66,-.12,12,a=>[.033+.026*a,.04+.023*a],ice?0xc6f9ff:0xffedba);
  for(const s of [-1,1]){
   rod(head,chrome,[s*.15,-.018,-.18],[s*.16,-.018,-.201],.009,.009,6);
-  box(head,dye?strap:trim,s*.188,-.018,-.117,.024,.055,.041,0,-s*1.05)
+  box(head,trim,s*.188,-.018,-.117,.024,.055,.041,0,-s*1.05)
  }
  shellBody(head,graphite,[[-.273,-.079,.044,.009],[-.255,-.062,.034,.032],[-.231,-.06,.025,.015]],6);
  bake(head)
