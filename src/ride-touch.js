@@ -11,7 +11,7 @@ function touchInstruction(text){
   .replace(/方向鍵/g,'轉向鍵')
 }
 const ridePad=(()=>{
- const touches=new Map(),bounds=new Map(),actions=new Map(),pad=$('ridePad'),moreButton=$('padMore'),stand=$('padStand'),starter=$('padStart');
+ const touches=new Map(),bounds=new Map(),actions=new Map(),pad=$('ridePad'),stand=$('padStand'),starter=$('padStart');
  function end(id,timeStamp){
   const button=touches.get(id);
   if(!button)return;
@@ -24,13 +24,8 @@ const ridePad=(()=>{
   for(const button of touches.values())button.classList.remove('down');
   touches.clear();bounds.clear();actions.clear()
  }
- function more(open){
-  moreButton.setAttribute('aria-expanded',String(open));
-  if(!open)for(const [id,button] of touches)if(button.closest('.padExtra'))end(id,performance.now());
-  $('padLeft').hidden=$('padRight').hidden=!open
- }
  const legs=pad.querySelectorAll('[data-control="KeyA"],[data-control="KeyD"]');
- const arrows=pad.querySelectorAll('.drive.turn'),readout=$('tiltReadout');
+ const arrows=pad.querySelectorAll('.drive.turn');
  function setTilt(on){
   if(arrows[0].hidden===on)return;
   // Release only held turn buttons. Keep the throttle and clutch captured.
@@ -38,17 +33,9 @@ const ridePad=(()=>{
    bounds.delete(id);end(id,performance.now())
   }
   for(const button of arrows)button.hidden=on;
-  readout.hidden=!on;
   delete $('lessonText').dataset.hint;
-  lastTilt=undefined
  }
- let lastTilt;
  function refresh(){
-  const tilt=tiltSteering.active&&!p.pilot&&!keys.ArrowLeft&&!keys.ArrowRight?round(tiltSteering.value()*100):0;
-  if(!readout.hidden&&tilt!==lastTilt){
-   lastTilt=tilt;
-   readout.style.setProperty('--offset',tilt*.45+'%')
-  }
   const seated=!p.standing;
   const cameraButton=$('pov');
   if(cameraButton.getAttribute('aria-pressed')!==String(!firstView))cameraButton.setAttribute('aria-pressed',String(!firstView));
@@ -68,8 +55,7 @@ const ridePad=(()=>{
   cue(stand,skills&&check===1&&!skills.stand);
   cue(hornButton,skills&&check===2&&!skills.horn);
   const legLesson=skills&&check===8&&!skills.leg&&!p.practiceLeg;
-  cue(moreButton,legLesson&&$('padRight').hidden);
-  for(const button of legs)cue(button,legLesson&&!$('padRight').hidden)
+  for(const button of legs)cue(button,legLesson)
  }
  function cue(button,active){
   if(button.classList.contains('cue')!==!!active)button.classList.toggle('cue',!!active)
@@ -77,7 +63,7 @@ const ridePad=(()=>{
  if(touchRide){
   $('hud').classList.add('touch');
   $('pilot').textContent='自動駕駛';
-  tiltSteering.bindQuick(setTilt);
+  tiltSteering.bindPad(setTilt);
   // 鳴笛沿用原按鈕的聲音、拇指動作和教學判定。救援遠離升檔，以放開確認。
   hornButton.before($('padRescue'));
   const cameraButton=$('pov'),modes=$('padModes');
@@ -86,7 +72,6 @@ const ridePad=(()=>{
   modes.prepend(cameraButton);
   modes.append(hornButton);
   hornButton.lastChild.textContent='喇叭';
-  $('padCare').after(moreButton);
   $('padCare').prepend($('beam'));
   $('padWipe').onclick=()=>{
    if(mode!=='ride'||p.finishShot)return;
@@ -98,11 +83,10 @@ const ridePad=(()=>{
   };
   $('rideKeys').before($('miniAxis'));
   pad.hidden=false;
-  moreButton.onclick=()=>more($('padLeft').hidden);
   pad.oncontextmenu=e=>e.preventDefault();
-  // 瀏覽器通常只替第一根手指送出 click。第二指仍可按視角、展開動作或開燈。
+  // 瀏覽器通常只替第一根手指送出 click。第二指仍可按視角或開燈。
   // 抬指時必須仍在原鍵內，並攔下部分瀏覽器隨後補送的原生 click。
-  for(const button of [cameraButton,moreButton,$('beam'),$('padWipe'),$('miniAxis'),$('miniOpen'),$('pause'),$('tiltQuick')]){
+  for(const button of [cameraButton,$('beam'),$('padWipe'),$('miniAxis'),$('miniOpen'),$('pause')]){
    let secondary=false;
    button.addEventListener('pointerdown',e=>{
     secondary=e.pointerType==='touch'&&!e.isPrimary&&e.button===0;
@@ -157,5 +141,5 @@ const ridePad=(()=>{
    }
   }
  }
- return {clear,more,refresh}
+ return {clear,refresh}
 })();

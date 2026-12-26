@@ -59,6 +59,7 @@ function recordTrip(){
  if((p.x-t.run.x)**2+(p.z-t.run.z)**2>=.25)putTrailPoint(p.x,p.z)
 }
 function resetTrip(){
+ miniState.zoom=1;
  trip.blocks.length=0;trip.vehicle=trip.run=null;trip.metres=0;
  atlasState.follow=true;atlasState.configured=false;atlasState.full=false;atlasState.pan=null;
  recordTrip();
@@ -349,7 +350,7 @@ function drawRoads(g,f,mini=false){
  }
  g.restore()
 }
-const miniState={last:-Infinity,width:210,labels:new Map()};
+const miniState={last:-Infinity,zoom:1,width:210,labels:new Map()};
 // 以實際顯示寬度調整標字及車手大小，不在繪製回呼中讀取版面。
 if(window.ResizeObserver)new ResizeObserver(([entry])=>{
  const width=entry.contentRect.width;
@@ -371,7 +372,7 @@ function updateMini(time,force=false){
  if(!force&&time-m.last<1000/30-.5)return;
  if(!force&&m.network===publicRoom.version&&m.version===trip.version&&m.heading===p.heading&&m.check===check&&m.up===headUp&&m.yaw===mapYaw()&&m.lead===mapLead()&&m.blend===mapMotion.hold?.k)return;
  const c=$('map'),w=c.width,h=c.height,old=m.frame;
- const f=miniFrame(w,h,min(w,h)*mix(1/317,1/104,spurDetail(p))),s=f.s;
+ const f=miniFrame(w,h,min(w,h)*m.zoom*mix(1/317,1/104,spurDetail(p))),s=f.s;
  // 慢行時合併不到一個畫布像素的移動與微小轉向。縮放、過檢查點和切換方位仍立即重畫。
  if(!force&&old&&time-m.last<100&&m.check===check&&m.up===headUp&&m.lead===mapLead()&&
     old.s===s&&old.w===w&&old.h===h&&!mapMotion.hold&&!mapMotion.turn&&
@@ -611,7 +612,38 @@ function closeAtlas(){
 }
 $('atlas').oncancel=e=>{e.preventDefault();closeAtlas()};
 $('atlasExit').onclick=closeAtlas;
-$('miniOpen').onclick=openAtlas;
+// 小地圖跟著車身，不平移。雙指只改比例，兩指都離開後才接受下一次點按。
+const miniOpen=$('miniOpen');
+if(touchRide){
+ const fingers=new Map();
+ let pinched=false,start;
+ miniOpen.addEventListener('pointerdown',e=>{
+  if(!fingers.size)pinched=false;
+  if(e.pointerType!=='touch'||fingers.size>=2)return;
+  miniOpen.setPointerCapture(e.pointerId);
+  fingers.set(e.pointerId,pointerUV(e,miniOpen));
+  if(fingers.size===2){
+   pinched=true;
+   start={gap:pairTouch(fingers).gap,zoom:miniState.zoom}
+  }
+ });
+ miniOpen.addEventListener('pointermove',e=>{
+  if(!fingers.has(e.pointerId))return;
+  fingers.set(e.pointerId,pointerUV(e,miniOpen));
+  if(fingers.size!==2)return;
+  miniState.zoom=clamp(start.zoom*pairTouch(fingers).gap/start.gap,.45,3.5);
+  miniState.version=-1
+ });
+ for(const type of ['pointerup','pointercancel','lostpointercapture']){
+  miniOpen.addEventListener(type,e=>fingers.delete(e.pointerId))
+ }
+ window.addEventListener('blur',()=>fingers.clear());
+ miniOpen.addEventListener('click',e=>{
+  // 另一根手指放開時，觸控按鍵可能也會送出一次 click。
+  if(pinched&&(e.detail||fingers.size))e.stopImmediatePropagation()
+ },true)
+}
+miniOpen.onclick=openAtlas;
 $('mapFit').onclick=fitAtlas;
 $('mapHere').onclick=followAtlas;
 $('mapIn').onclick=()=>zoomAtlas(1.52);$('mapOut').onclick=()=>zoomAtlas(1/1.52);
@@ -626,15 +658,62 @@ chartCanvas.addEventListener('wheel',e=>{
   atlasButtons()
  }
 },{passive:false});
-chartCanvas.onpointerdown=e=>{
- if(e.button!==0)return;
- atlasState.wheel=null;chartCanvas.setPointerCapture(e.pointerId);atlasState.pan={id:e.pointerId,x:gameX(e),y:gameY(e),X:atlasState.x,Z:atlasState.z}
-};
-chartCanvas.onpointermove=e=>{
- let a=atlasState,t=a.pan;if(!t||e.pointerId!==t.id)return;
- if(!t.moved&&hypot(t.x-gameX(e),t.y-gameY(e))<3)return;
- t.moved=true;a.follow=false;a.full=false;
- atlasOrigin(...atlasFrame().inverse(t.x-gameX(e),t.y-gameY(e)),t.X,t.Z);refreshAtlas()
-};
-chartCanvas.onlostpointercapture=chartCanvas.onpointercancel=chartCanvas.onpointerup=()=>atlasState.pan=null;
+// 選路、騎乘與飛行地圖都用畫面轉向後的 CSS 像素，不受裝置像素比影響。
+function pointerUV(e,node){let rect=gameRect(node);return {x:gameX(e)-rect.left,y:gameY(e)-rect.top}}
+function pairTouch(list){
+ const [a,b]=list.values();if(!b)return null;
+ return {x:(a.x+b.x)/2,y:(a.y+b.y)/2,gap:max(1,hypot(b.x-a.x,b.y-a.y))}
+}
+// 以兩指中心下方的地點為錨點。每次加指或收指都從當下的畫面重新取樣。
+function bindChartGestures(canvas,view,frame,limits,apply){
+ function point(pan){return pairTouch(pan.points)||pan.points.values().next().value}
+ function anchor(pan){
+  const q=point(pan),f=frame();
+  const [dx,dz]=f.inverse(q.x-f.w/2,q.y-f.h/2);
+  pan.origin=q;pan.x=f.x+dx;pan.z=f.z+dz;pan.zoom=view.zoom;pan.moved=false
+ }
+ function flush(pan){
+  if(!pan.pending||pan!==view.pan)return;
+  pan.pending=false;
+  const q=point(pan),start=pan.origin;
+  if(!q.gap&&!pan.moved&&hypot(q.x-start.x,q.y-start.y)<3)return;
+  pan.moved=true;
+  const f=frame(),zoom=q.gap?clamp(pan.zoom*q.gap/start.gap,...limits()):pan.zoom;
+  const [dx,dz]=f.inverse(q.x-f.w/2,q.y-f.h/2),ratio=view.zoom/zoom;
+  apply(zoom,pan.x-dx*ratio,pan.z-dz*ratio)
+ }
+ canvas.onpointerdown=e=>{
+  if(e.button!==0||view.pan?.points.size>=2)return;
+  const pan=view.pan??={points:new Map()};
+  flush(pan);
+  view.wheel=null;
+  canvas.setPointerCapture(e.pointerId);
+  pan.points.set(e.pointerId,pointerUV(e,canvas));
+  anchor(pan)
+ };
+ canvas.onpointermove=e=>{
+  const pan=view.pan;
+  if(!pan?.points.has(e.pointerId))return;
+  pan.points.set(e.pointerId,pointerUV(e,canvas));
+  // 同一畫格的兩個 pointermove 合併重畫，避免中間位置造成抖動。
+  if(!pan.pending){pan.pending=true;requestAnimationFrame(()=>flush(pan))}
+ };
+ function release(e){
+  const pan=view.pan;
+  if(!pan?.points.has(e.pointerId))return;
+  flush(pan);
+  pan.points.delete(e.pointerId);
+  if(pan.points.size)anchor(pan);else view.pan=null
+ }
+ canvas.onpointerup=canvas.onpointercancel=canvas.onlostpointercapture=release;
+ const cancel=()=>{view.pan=null};
+ window.addEventListener('blur',cancel);
+ window.addEventListener('resize',cancel)
+}
+bindChartGestures(chartCanvas,atlasState,atlasFrame,()=>[1,atlasState.limit],(zoom,x,z)=>{
+ const a=atlasState;
+ a.follow=a.full=false;
+ if(mapMotion.hold)mapMotion.hold.atlas=null;
+ a.zoom=zoom;atlasOrigin(x-a.x,z-a.z,a.x,a.z);refreshAtlas()
+});
 window.addEventListener('resize',sizeAtlas);

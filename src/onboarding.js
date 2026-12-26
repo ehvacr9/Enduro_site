@@ -68,7 +68,6 @@ const orientationGuide=(()=>{
   let reminder='';
   if(lesson){
    $('lessonDiagram').innerHTML=lessonDiagram(index);
-   if(touchRide&&[4,5,6,8,9,10].includes(index))ridePad.more(true);
    if(record.drill)reminder=(index?'倒數 3 秒後起騎':'從發動開始')+'，騎完本段即結束';
    else if(index||started)reminder='倒數 3 秒後繼續'
   }

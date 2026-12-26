@@ -11,7 +11,7 @@ const tiltSteering=(()=>{
  let directionAt=-Infinity,changedAt=-Infinity,lastDirection,gravitySign=0,gravityAngle,motionAt=-Infinity;
  // 記住本次開啟時各螢幕方向的中立角。短暫失焦只捨棄讀值，不改握姿基準。
  const centers=new Map();
- const quick=$('tiltQuick'),choice=$('steeringChoice');
+ const choice=$('steeringChoice');
  let chosen=false,finishChoice,setPadMode;
  // A CSS quarter turn has the same steering axis as a native left landscape turn.
  const orientation=()=>((screen.orientation?.angle??window.orientation??0)+(turnedScreen?90:0)+360)%360;
@@ -23,12 +23,6 @@ const tiltSteering=(()=>{
  }
  function draw(){
   const pending=requesting||enabled&&(!subscribed||center===null||stale);
-  quick.disabled=requesting;
-  quick.setAttribute('aria-checked',String(enabled));
-  quick.classList.toggle('pending',pending);
-  quick.classList.toggle('error',!!reason);
-  quick.textContent=requesting?'待授權':pending?(stale?'等訊號':'校正中'):'陀螺儀';
-  quick.title=reason||(enabled?'關閉陀螺儀轉向':'開啟陀螺儀轉向');
   setPadMode(enabled);
   if(choice.open){
    if(enabled&&center!==null)finishChoice();
@@ -47,6 +41,7 @@ const tiltSteering=(()=>{
   $('tiltHint').textContent=reason||(requesting?'請允許動作與方向存取。':!enabled?'開啟後，左右傾斜手機即可轉向。':
    center===null?'以騎乘姿勢握穩手機，正在校正…':stale?'等待動作訊號…':'左右傾斜即可轉向，回到原來的握姿就能直行。');
   $('tiltHint').classList.toggle('error',!!reason);
+  $('tiltState').textContent=requesting?'待授權':!enabled?'左右鍵':center===null?'校正中':stale?'等訊號':'已開啟';
   $('tiltMeter').hidden=!enabled;
   pointer()
  }
@@ -82,7 +77,7 @@ const tiltSteering=(()=>{
   clearTimeout(timeout);
   const remaining=650-(performance.now()-at);
   if(remaining>0){timeout=setTimeout(watchSignal,remaining+10);return}
-  stale=true;reason='等待動作訊號。關閉陀螺儀即可改用左右鍵。';draw()
+  stale=true;reason='等待動作訊號。可在暫停視窗改用左右鍵。';draw()
  }
  function sample(e){
   if(!subscribed||!Number.isFinite(e.beta))return;
@@ -185,15 +180,13 @@ const tiltSteering=(()=>{
    choice.showModal()
   })
  }
- function bindQuick(onChange){
+ function bindPad(onChange){
   setPadMode=onChange;
-  quick.hidden=false;
-  quick.onclick=toggle;
   draw()
  }
  function mount(){
   $('runSummary').insertAdjacentHTML('afterend',
-   '<section id="tiltConfig"><div><strong id="tiltLabel">傾斜轉向</strong><small>陀螺儀</small>'+
+   '<section id="tiltConfig"><div><strong id="tiltLabel">陀螺儀轉向</strong><small id="tiltState"></small>'+
    '<button id="tiltToggle" role="switch" aria-labelledby="tiltLabel" aria-describedby="tiltHint"></button></div>'+
    '<div id="tiltMeter" aria-hidden="true"><i></i></div><p id="tiltHint" role="status"></p></section>');
   $('tiltToggle').onclick=toggle;
@@ -217,5 +210,5 @@ const tiltSteering=(()=>{
   if(flag&&requesting)stop();
   sync()
  }
- return {bindQuick,mount,value,parked,enterRide,get enabled(){return enabled},get active(){return enabled&&subscribed&&center!==null&&!stale}}
+ return {bindPad,mount,value,parked,enterRide,get enabled(){return enabled},get active(){return enabled&&subscribed&&center!==null&&!stale}}
 })();

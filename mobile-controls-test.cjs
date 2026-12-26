@@ -21,7 +21,7 @@ const assert=require('node:assert/strict');
   }
   const tap=selector=>page.tap(selector,{timeout:6000});
   const checkPad=async()=>{
-   const missed=await page.evaluate(()=>Array.from(document.querySelectorAll('#ridePad button,#actions button,#tiltQuick')).filter(btn=>{
+   const missed=await page.evaluate(()=>Array.from(document.querySelectorAll('#ridePad button,#actions button,#miniOpen')).filter(btn=>{
     const r=btn.getBoundingClientRect();
     if(!r.width)return false;
     return !btn.contains(document.elementFromPoint(r.x+r.width/2,r.y+r.height/2))
@@ -72,16 +72,12 @@ const assert=require('node:assert/strict');
     assert.ok(box.width>=64&&box.height>=(height<=315?40:44));
     assert.ok(box.right<=width*.3||box.left>=width*.7,'controls should leave the middle of the road clear')
    }
-   await tap('#padMore');
-   await checkPad();
-   const needed=['#tiltQuick','#ridePad #horn','#padRescue','#padModes #pov','#padModes #padStand','#padStart','#miniAxis','#miniOpen',
+   assert.equal(await page.locator('#padMore,#tiltQuick,#tiltReadout').count(),0);
+   const needed=['#ridePad #horn','#padRescue','#padModes #pov','#padModes #padStand','#padStart','#miniAxis','#miniOpen',
     ...['KeyA','KeyD','KeyW','KeyS','KeyZ','KeyX','ShiftLeft','ControlLeft','Space','ArrowLeft','ArrowRight','ArrowUp','ArrowDown'].map(ctl)];
    assert.deepEqual(await page.evaluate(list=>list.filter(selector=>!document.querySelector(selector)?.offsetWidth),needed),[]);
    assert.equal(await page.innerText('#horn'),'喇叭');
-   assert.deepEqual(await mainBoxes(),boxes,'expansion must not move driving controls');
-   await tap('#padMore')
   }
-  await tap('#padMore');
   console.log('Both garage icons and six landscape layouts passed');
   const axis=()=>page.getAttribute('#miniAxis','aria-pressed');
   const original=await axis();await tap('#miniAxis');assert.notEqual(await axis(),original);

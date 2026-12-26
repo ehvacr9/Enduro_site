@@ -167,7 +167,7 @@ function lessonHint(warning=lessonWarning()){
   return (up?'升檔':'降檔')+'　放開空白鍵接合離合器，'+(up?'再按 ↑ 補油':'保持收油')
  }
  if(p.awaitSeat&&p.standing&&check===1)return '再按 C 回到坐姿，準備轉彎';
- const legHint=touchRide?($('padRight').hidden?'點右下角「動作」展開伸腿按鈕':'輕點 A 或 D 一次，伸腿再收回'):
+ const legHint=touchRide?'輕點 A 或 D 一次，伸腿再收回':
   '輕按 A 或 D 一次，伸腿再收回';
  if(check===8&&!skills.leg&&p.v<.6&&!p.walk.hold)return legHint;
  if(p.v<.6){

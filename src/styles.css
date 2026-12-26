@@ -348,7 +348,7 @@ body:is([data-sky=rain],[data-sky=night]) #tools button{background-color:#142429
  #hud:not(.touch) #miniOpen kbd{font-size:14px;height:31px}
 }
 #mapbox{display:block;padding:46px 8px 7px;color:#fff;border:1px solid #ffffff38;container-type:inline-size}
-#miniOpen{display:block;width:100%;color:inherit;cursor:zoom-in;font-size:12px;white-space:nowrap}
+#miniOpen{display:block;width:100%;touch-action:none;color:inherit;cursor:zoom-in;font-size:12px;white-space:nowrap}
 #miniOpen kbd{position:absolute;right:6px;top:10px;display:inline-flex;height:29px;gap:4px;align-items:center;padding:2px 5px;font:bold 11px Arial;background:#101b1cd9;border:1px solid #ffffff50}
 #miniOpen:hover kbd{border-color:#76f6d8;color:#76f6d8}
 #miniOpen canvas{height:auto}
@@ -950,8 +950,8 @@ body:is([data-sky=rain],[data-sky=night]) #tools button{background-color:#142429
 #tiltToggle:after{content:'';border-radius:50%;position:absolute;left:7px;width:20px;height:20px;background:white;transition:transform .14s}
 #tiltToggle[aria-checked=true]:before{background:#ff6329}
 #tiltToggle[aria-checked=true]:after{transform:translateX(22px)}
-#tiltReadout,#tiltMeter{height:5px;border-radius:4px;margin:6px 0 10px;background:linear-gradient(90deg,#405755 49%,#ade7d9 49% 51%,#405755 51%);position:relative}
-#tiltReadout i,#tiltMeter i{position:absolute;top:-3px;left:calc(50% + var(--offset,0%));width:11px;height:11px;background:#ff894c;transform:translateX(-50%);border-radius:50%}
+#tiltMeter{height:5px;border-radius:4px;margin:6px 0 10px;background:linear-gradient(90deg,#405755 49%,#ade7d9 49% 51%,#405755 51%);position:relative}
+#tiltMeter i{position:absolute;top:-3px;left:calc(50% + var(--offset,0%));width:11px;height:11px;background:#ff894c;transform:translateX(-50%);border-radius:50%}
 .dialog:has(#tiltConfig){width:min(94vw,480px);max-height:94dvh;padding:16px}
 #details:has(#tiltConfig){display:grid;grid-template-columns:1fr 1fr;column-gap:7px}
 #details:has(#tiltConfig) :is(#runSummary,#tiltConfig),#details:has(#tiltConfig) #pauseRanks[hidden]+#pauseKeys{grid-column:1/-1}
@@ -964,8 +964,6 @@ body:is([data-sky=rain],[data-sky=night]) #tools button{background-color:#142429
  #tiltHint{margin:0 0 5px}
 }
 @media(max-width:360px){#tiltConfig small{display:none}#tiltConfig strong{margin-right:auto}}
-#tiltReadout{grid-column:span 2;margin:9px 8px 10px;box-shadow:0 0 0 2px #061313aa;pointer-events:none}
-#tiltReadout i{box-shadow:0 0 0 2px #291b12}
 #steeringChoice{width:min(454px,88vw);max-height:90dvh;padding:22px 24px 24px;color:#fff9ea;background:#102222;border:1px solid #69838188;border-radius:16px;box-shadow:0 15px 50px #0006;overscroll-behavior:contain;touch-action:pan-y}
 #steeringChoice::backdrop{background:#041011aa}
 .steeringHeading,.steeringOptions{display:flex;align-items:center;gap:12px}
@@ -1622,7 +1620,7 @@ button.keyCap:hover,button.keyCap:focus-visible{background:#ec682f;color:white;b
 @media(max-width:600px){
  #hud.training #course{left:50%;width:calc(100% - 24px);max-width:none;top:calc(3vh + 116px)}
  #hud.training #dash :is(#loadMeter,#axles){display:none}
- #hud.training.helmet #mapbox{top:calc(3vh + 220px)}
+ #hud.training.helmet:not(.touch) #mapbox{top:calc(3vh + 220px)}
 }
 
 #introGuide{inset:0;margin:0;padding:0;width:100%;height:100%;max-width:none;max-height:none;overflow:hidden;border:0;background:transparent;color:var(--milk);touch-action:pan-y}
@@ -1957,10 +1955,10 @@ button.keyCap:hover,button.keyCap:focus-visible{background:#ec682f;color:white;b
  --edgeL:max(9px,env(safe-area-inset-left));--edgeR:max(9px,env(safe-area-inset-right));
  --roof:max(8px,env(safe-area-inset-top));--foot:max(12px,env(safe-area-inset-bottom));
  --grip:min(44vw,216px);--gap:7px;--keyH:clamp(42px,7.5vh,50px);--driveH:clamp(56px,11vh,74px);
- --padH:calc(var(--keyH)*2 + var(--gap)*2 + var(--driveH));
+ --padH:calc(var(--keyH)*2 + var(--auxH,var(--keyH)) + var(--gap)*3 + var(--driveH));
+ --mapRoom:calc(100dvh - var(--roof) - var(--foot) - var(--padH));
  --panelW:clamp(204px,calc(100vw - 136px),316px)
 }
-#hud.touch:has(#padMore[aria-expanded=true]){--padH:calc(var(--keyH)*3 + var(--gap)*3 + var(--driveH))}
 #ridePad{position:absolute;inset:0;pointer-events:none;-webkit-touch-callout:none;-webkit-user-select:none}
 .grip{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:var(--gap);position:absolute;width:var(--grip);bottom:var(--foot)}
 .leftGrip{left:var(--edgeL)}.rightGrip{right:var(--edgeR)}
@@ -1980,9 +1978,7 @@ button.keyCap:hover,button.keyCap:focus-visible{background:#ec682f;color:white;b
 #ridePad [data-control="ArrowDown"]{background:#542c26e6;border-color:#f7a395}
 #ridePad #padStart:not(:disabled){border-color:#84f2cd;color:#a9ffe8;background:#104237ed}
 #ridePad #padStart:disabled{background:#0f211f9e;color:#c4ded5;border-color:#ffffff40;font-size:13px}
-#ridePad #padMore svg{width:14px;height:14px;transform:rotate(180deg)}
-#ridePad #padMore[aria-expanded=true] svg{transform:none}
-#ridePad button:is([aria-pressed=true],[aria-expanded=true]){background:#215e55;border-color:#8dedd5}
+#ridePad button[aria-pressed=true]{background:#215e55;border-color:#8dedd5}
 #ridePad button:active{transform:none}
 #hud.touch #ridePad button.down{color:#152323;background:#ffe2aa;border-color:white;box-shadow:0 0 0 2px #ffb24f85;text-shadow:none}
 #hud.touch #guide,#hud.touch.helmet.still #guide,#hud.touch :is(#axles,#loadMeter,#soilLab,#weatherKeys,#checks,#camLabel,#pov kbd,#rideKeys span,#lessonReview kbd){display:none}
@@ -2002,8 +1998,9 @@ button.keyCap:hover,button.keyCap:focus-visible{background:#ec682f;color:white;b
 #padModes svg,#ridePad #pov svg,#ridePad #horn svg{width:19px;height:19px}
 #padModes #padStand svg{color:#94f3de}
 #padStand[aria-pressed=true] .rise,#padStand[aria-pressed=false] .sit{display:none}
-#ridePad #padModes .cue,#ridePad #padMore.cue,#ridePad #padRight .cue:not(.down){color:#ffdfad;background:#573519e6;box-shadow:0 0 0 2px #ffc370}
+#ridePad #padModes .cue,#ridePad #padRight .cue:not(.down){color:#ffdfad;background:#573519e6;box-shadow:0 0 0 2px #ffc370}
 #ridePad #horn[aria-pressed=true]{background:#ffbd55;color:#102223;border-color:white}
+#padStart,#padCare{grid-column:span 2}
 #padCare{display:flex;gap:3px;min-width:0}
 #ridePad #padCare button{flex:1;width:auto;min-height:0;padding:0;border-radius:10px}
 #ridePad #padCare svg{width:18px;height:18px}
@@ -2021,12 +2018,6 @@ button.keyCap:hover,button.keyCap:focus-visible{background:#ec682f;color:white;b
 #hud.touch #fps{font-size:10px;line-height:1}
 #hud.touch.training #fps{display:none}
 #hud.touch.training #raceTools{margin-left:auto}
-#hud.touch #raceTools #tiltQuick{gap:4px;white-space:nowrap;min-height:34px;touch-action:none;font-size:13px;color:#f1f8f5;border-color:#cededb80}
-#tiltQuick:before{content:"";width:8px;height:8px;border:1px solid currentColor;border-radius:50%}
-#hud.touch #raceTools #tiltQuick[aria-checked=true]{background:#11463d;color:#9affdd;border-color:#74e9bf}
-#tiltQuick[aria-checked=true]:before{background:currentColor}
-#hud.touch #raceTools #tiltQuick.pending{color:#ffdc9f;border-color:#ffb364;background:#503316}
-#hud.touch #raceTools #tiltQuick.error{color:#ffbb92;border-color:#ff9155}
 #hud.touch #course{top:var(--roof);left:calc(var(--edgeL) + 116px);transform:none;min-width:0;max-width:none;width:min(438px,calc(100vw - var(--edgeL) - var(--edgeR) - var(--panelW) - 126px));padding:5px 8px}
 #hud.touch #segment{font-size:14px;letter-spacing:0}
 #hud.touch #road{font-size:12px}
@@ -2065,7 +2056,7 @@ button.keyCap:hover,button.keyCap:focus-visible{background:#ec682f;color:white;b
  #ridePad button{font-size:14px}
  #ridePad .padExtra button{font-size:13px}
 }
-/* 橫放時以瀏海、底部手勢區內側為基準。兩排主操作固定，展開動作只向上增加一排。 */
+/* 橫放時以瀏海、底部手勢區內側為基準。動作鍵固定在兩側操作區上緣。 */
 @media(orientation:landscape) and (max-height:550px){
  #hud.touch{
   --edgeL:max(12px,calc(env(safe-area-inset-left) + 5px));--edgeR:max(12px,calc(env(safe-area-inset-right) + 5px));
@@ -2086,25 +2077,19 @@ button.keyCap:hover,button.keyCap:focus-visible{background:#ec682f;color:white;b
  #hud.touch #course{left:calc(var(--edgeL) + 108px);top:var(--roof);width:min(404px,calc(100vw - var(--edgeL) - var(--edgeR) - var(--panelW) - 114px))}
  #hud.touch #dash{width:101px}
  #hud.touch #actions button{height:36px}
- /* Keep timing and rank eligibility together beside the steering switch. */
+ /* Keep timing and rank eligibility together beside the ride controls. */
  #hud.touch #timebox:has(#clock:not([hidden])) #eligibility{position:absolute;right:6px;bottom:5px;line-height:12px}
  #hud.touch #timebox:has(#eligibility:not(:empty)) #clock{padding-bottom:12px}
  #hud.touch #clock{font-size:13px;letter-spacing:-.03em}
  #hud.touch #raceTools button{padding-inline:4px}
  #hud.touch #fps{display:none}
- #hud.touch #mapbox{top:calc(var(--roof) + 68px);width:clamp(124px,min(17vw,32vh),152px)}
- #hud.touch #mapbox #meters{font-size:12px;letter-spacing:0;white-space:nowrap}
- #hud.touch:has(#padMore[aria-expanded=true]) #mapbox{width:min(23vh,118px)}
- #hud.touch:has(#padMore[aria-expanded=true]) #meters{display:none}
+ #hud.touch #mapbox{top:calc(var(--roof) + 68px);width:clamp(82px,calc((var(--mapRoom) - 82px)*1.16),138px)}
+ #hud.touch #mapbox #meters{display:none}
  #hud.touch #toast,#hud.touch #walkLab,#hud.touch #tiltLab{bottom:var(--foot);max-width:calc(100vw - var(--grip)*2 - var(--edgeL) - var(--edgeR) - 12px)}
  #hud.touch .coachHead{font-size:12px;gap:3px;padding-right:55px}
  #hud.touch #lessonText{font-size:13px;line-height:1.35}
  #hud.touch:not(.training) #road,#hud.touch:not(.training) #segment{display:inline}
  #hud.touch:not(.training) #segment{margin-right:7px}
-}
-@media(orientation:landscape) and (max-height:389px){
- #hud.touch #mapbox{width:min(29vh,111px)}
- #hud.touch #mapbox #meters{display:none}
 }
 @media(orientation:landscape) and (max-height:355px){
  #hud.touch{--keyH:44px;--driveH:48px;--gap:4px}
@@ -2113,14 +2098,14 @@ button.keyCap:hover,button.keyCap:focus-visible{background:#ec682f;color:white;b
 @media(orientation:landscape) and (max-height:315px){
  #hud.touch{--keyH:40px;--driveH:47px;--auxH:40px}
 }
-/* 高度不足時將地圖移到儀表旁，保留展開騎姿操作及讀取路線的空間。 */
-@media(orientation:landscape) and (min-width:710px) and (max-height:389px){
- #hud.touch #mapbox,#hud.touch:has(#padMore[aria-expanded=true]) #mapbox{left:calc(var(--edgeL) + 106px);top:var(--roof);width:94px}
+/* 高度不足時將地圖移到儀表旁，保留騎姿操作及讀取路線的空間。 */
+@media(orientation:landscape) and (min-width:710px) and (max-height:419px){
+ #hud.touch #mapbox{left:calc(var(--edgeL) + 106px);top:var(--roof);width:clamp(64px,calc((var(--mapRoom) - 12px)*1.16),94px)}
  #hud.touch #course{left:calc(var(--edgeL) + 205px);width:calc(100vw - var(--edgeL) - var(--edgeR) - var(--panelW) - 211px)}
 }
 @media(orientation:landscape) and (max-width:709px) and (max-height:370px){
- #hud.touch:has(#padMore[aria-expanded=true]) #mapbox{width:94px;top:calc(var(--roof) + 64px)}
- #hud.touch:has(#padMore[aria-expanded=true]) #map{height:clamp(34px,calc(100dvh - var(--foot) - var(--padH) - 87px),68px);object-fit:cover;object-position:50% 71%}
+ #hud.touch #mapbox{width:94px;top:calc(var(--roof) + 64px)}
+ #hud.touch #map{height:clamp(34px,calc(var(--mapRoom) - 79px),68px);object-fit:cover;object-position:50% 71%}
 }
 @media(max-width:460px){
  #airName,#airBack kbd,#airMap kbd{display:none}

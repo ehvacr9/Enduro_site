@@ -31,7 +31,7 @@ function install(){
 }
 phoneTest(install,async(page,send)=>{
  const wait=condition=>page.waitForFunction(condition,null,{timeout:5500});
- const quick=page.locator('#tiltQuick');
+ const toggle=page.locator('#tiltToggle');
  const tap=selector=>page.tap(selector,{timeout:6500});
  const point=async(key,id)=>{
   const box=await page.locator('[data-control="'+key+'"]').boundingBox();
@@ -42,12 +42,13 @@ phoneTest(install,async(page,send)=>{
  assert.equal(await page.isVisible('#countdown'),false);
  assert.equal(await page.evaluate(()=>calls),0);
  await tap('#chooseTilt');
- assert.equal(await quick.textContent(),'校正中');
+ assert.match(await page.innerText('#steeringStatus'),/校正/);
  await page.evaluate(()=>lean(4));await wait(()=>probe().active);
  assert.equal(await page.evaluate(()=>calls),1);
  await page.waitForSelector('#introGuide.briefing[open]');await tap('#introNext');
  assert.equal(await page.locator('.drive.turn:visible').count(),0);
- assert.equal(await page.isVisible('#tiltReadout'),true);
+ assert.equal(await page.locator('#tiltQuick,#tiltReadout,#padMore').count(),0);
+ assert.equal(await page.locator('.padExtra button:visible').count(),6);
  const hints=await page.evaluate(()=>lessonDirections());
  assert.match(hints,/向右傾斜/);assert.doesNotMatch(hints,/\[左轉\]|\[右轉\]|轉向鍵|方向鍵/);
  // Reopen the lesson prompt with its three-second countdown. A tilt while
@@ -66,7 +67,10 @@ phoneTest(install,async(page,send)=>{
  await interrupt();await tap('#introNext');await page.waitForSelector('#countdown.lessonResume');await neutral();
  await page.waitForSelector('#countdown',{state:'hidden'});
  await tap('#pause');assert.equal(await page.getAttribute('#tiltToggle','aria-checked'),'true');
- await interrupt();await tap('#accept');await neutral();
+ await interrupt();
+ assert.ok(await page.isVisible('#tiltMeter'));
+ assert.ok(await page.evaluate(()=>parseFloat(document.getElementById('tiltMeter').style.getPropertyValue('--offset'))>10));
+ await tap('#accept');await neutral();
  await tap('#miniOpen');await page.waitForSelector('#atlas[open]');await interrupt();
  await tap('#atlasExit');await neutral();
  await tap('#rideFly');await page.waitForSelector('#loader',{state:'hidden'});
@@ -84,10 +88,11 @@ phoneTest(install,async(page,send)=>{
  console.log('PASS: pre-ride permission prompt, motion-only steering and actual heading change in first gear');
  await page.evaluate(()=>clearInterval(stream));
  await wait(()=>!probe().active&&probe().tilt===0);
- assert.equal(await quick.innerText(),'等訊號');
+ await tap('#pause');await wait(()=>document.getElementById('tiltState').textContent==='等訊號');
  await page.evaluate(()=>lean(4));await wait(()=>probe().active);
  for(const route of [0,4]){
-  await tap('#pause');await tap('#pauseHome');
+  if(route!==0)await tap('#pause');
+  await tap('#pauseHome');
   await tap('#routeSelect');await tap('[data-route="'+route+'"]');await tap('#lockRoute');
   await page.evaluate(()=>lean(19));
   await tap('#start');await page.waitForFunction(()=>probe().mode==='ride');
@@ -95,15 +100,16 @@ phoneTest(install,async(page,send)=>{
   await neutral();await tap('#pause');await interrupt();await tap('#accept');await neutral()
  }
  console.log('PASS: remembered neutral across garage, timed and free rides');
- await tap('#tiltQuick');assert.equal(await quick.getAttribute('aria-checked'),'false');
+ await tap('#pause');await tap('#tiltToggle');assert.equal(await toggle.getAttribute('aria-checked'),'false');
+ assert.equal(await page.isVisible('#tiltMeter'),false);await tap('#accept');
  assert.equal(await page.locator('.drive.turn:visible').count(),2);
- assert.equal(await page.isVisible('#tiltReadout'),false);
  await page.evaluate(()=>{clearInterval(stream);rotate(0)});
  await page.setViewportSize({width:390,height:844});await wait(()=>probe().turned);
- await tap('#tiltQuick');await page.evaluate(()=>lean(0,-1,true));await wait(()=>probe().active);
+ await tap('#pause');await tap('#tiltToggle');await page.evaluate(()=>lean(0,-1,true));await wait(()=>probe().active);
  await page.evaluate(()=>lean(21,-1,true));await wait(()=>probe().tilt>.6);
  await page.evaluate(()=>lean(-21,-1,true));await wait(()=>probe().tilt<-.6);
- await tap('#tiltQuick');assert.equal(await page.evaluate(()=>probe().tilt),0);
+ await tap('#tiltToggle');assert.equal(await page.evaluate(()=>probe().tilt),0);
+ await tap('#accept');
  await page.evaluate(()=>clearInterval(stream));
  console.log('PASS: signal loss, recovery, portrait lock, reversed gravity polarity and frozen angles')
 }).catch(e=>{console.error(e);process.exitCode=1});

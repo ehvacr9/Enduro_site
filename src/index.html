@@ -127,7 +127,7 @@ if(location.protocol.startsWith('http')){
 <div id="dash" class="glass"><div class="row"><span id="km">0</span><span id="speedUnit" class="cap">km/h<svg id="signalLamp" aria-label="方向燈" viewBox="0 0 24 16"><path d="M1 5h12V1l10 7-10 7v-4H1z"/></svg></span><span id="gear">N</span></div><div class="bar"><i id="rpmbar"></i></div><div class="row cap"><span id="rpm"></span><span>RPM</span></div><div id="loadMeter" title="油門、轉向與煞車共用輪胎抓地力"><span id="loadLabel">輪胎負荷</span><div><i id="loadInk"></i></div></div><div id="axles" title="前後輪垂直負荷占比"><span id="frontWeight"></span><div><i id="rearInk"></i></div><span id="rearWeight"></span></div><div id="soilLab" hidden></div><div id="weatherKeys"><div id="weatherReadout"></div><button id="beam" title="車燈 (L)" aria-label="車燈"><i data-icon="beam"></i></button></div></div>
 <div id="tiltLab" class="glass" hidden><div class="row"><b id="angle"></b><span id="wheelText"></span><span id="metreLift"></span></div><div id="tiltTrack"><i id="tiltNeedle"></i></div></div>
 <div id="course" class="glass"><div id="segment"></div><div id="road"></div><div id="bearing"><svg id="needle" viewBox="0 0 24 24"><path d="M12 1L22 22 12 17 2 22Z"/></svg><span id="targetDist"></span></div><div id="coach" hidden><div class="coachHead"><b id="lessonTitle"></b><button id="lessonReview" aria-keyshortcuts="I" title="暫停並重看本段說明 (I)">關卡說明 <kbd>I</kbd></button></div><span id="lessonText" aria-live="polite"></span></div><div id="progress"></div></div>
-<div id="timebox" class="glass"><div id="raceTools"><button id="tiltQuick" type="button" role="switch" aria-label="陀螺儀轉向" aria-checked="false" hidden>陀螺儀</button><button id="pilot" aria-keyshortcuts="U" aria-pressed="false" title="自動駕駛 (U) · 本輪不列入排名">自動駕駛 U</button><button id="rideRanks" title="排行榜 (J)" aria-label="排行榜" aria-keyshortcuts="J"><i data-icon="cup"></i> J</button><button id="roomCount" hidden title="查看公開房間的車友"></button><span id="eligibility"></span></div><div id="clock">00:00.00</div><output id="fps" aria-label="即時幀率">— FPS</output><div id="checks"></div><div id="actions"><button id="horn" type="button" aria-label="按住鳴笛" aria-pressed="false" aria-keyshortcuts="Q" title="按住鳴笛 (Q)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round" aria-hidden="true"><path d="M2 10h5l8-5v14l-8-5H2zM7 10v4M4 14l1 5h3l-1-5"/><path class="waves" d="M18 9q2 3 0 6m3-9q4 6 0 12"/><path class="cross" d="m18 10 4 4m0-4-4 4"/></svg>Q</button><button class="sound" aria-label="聲音開關"></button><button id="rideFly" aria-label="3D 自由飛行" title="暫停騎乘，進入 3D 自由飛行 (F)"><i data-icon="fly"></i> F</button><button id="rideKeys" title="操作說明 (K)" aria-label="操作說明" aria-keyshortcuts="K"><i data-icon="keys"></i><span>操作說明</span></button><button id="rideFull" data-fullscreen aria-label="切換全螢幕" title="切換全螢幕"><i data-icon="full"></i></button><button id="pause" title="暫停 (Esc)" aria-label="暫停"><i data-icon="pause"></i></button><button id="home" title="結束本次騎乘並回到主畫面" aria-label="回到主畫面"><i data-icon="home"></i></button></div></div>
+<div id="timebox" class="glass"><div id="raceTools"><button id="pilot" aria-keyshortcuts="U" aria-pressed="false" title="自動駕駛 (U) · 本輪不列入排名">自動駕駛 U</button><button id="rideRanks" title="排行榜 (J)" aria-label="排行榜" aria-keyshortcuts="J"><i data-icon="cup"></i> J</button><button id="roomCount" hidden title="查看公開房間的車友"></button><span id="eligibility"></span></div><div id="clock">00:00.00</div><output id="fps" aria-label="即時幀率">— FPS</output><div id="checks"></div><div id="actions"><button id="horn" type="button" aria-label="按住鳴笛" aria-pressed="false" aria-keyshortcuts="Q" title="按住鳴笛 (Q)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round" aria-hidden="true"><path d="M2 10h5l8-5v14l-8-5H2zM7 10v4M4 14l1 5h3l-1-5"/><path class="waves" d="M18 9q2 3 0 6m3-9q4 6 0 12"/><path class="cross" d="m18 10 4 4m0-4-4 4"/></svg>Q</button><button class="sound" aria-label="聲音開關"></button><button id="rideFly" aria-label="3D 自由飛行" title="暫停騎乘，進入 3D 自由飛行 (F)"><i data-icon="fly"></i> F</button><button id="rideKeys" title="操作說明 (K)" aria-label="操作說明" aria-keyshortcuts="K"><i data-icon="keys"></i><span>操作說明</span></button><button id="rideFull" data-fullscreen aria-label="切換全螢幕" title="切換全螢幕"><i data-icon="full"></i></button><button id="pause" title="暫停 (Esc)" aria-label="暫停"><i data-icon="pause"></i></button><button id="home" title="結束本次騎乘並回到主畫面" aria-label="回到主畫面"><i data-icon="home"></i></button></div></div>
 <div id="mapbox" class="glass">
  <button id="miniAxis" class="mapAxis" aria-keyshortcuts="H" aria-label="切換地圖朝向" type="button"><svg class="northCompass" aria-hidden="true" viewBox="0 0 56 56">
      <circle cx="28" cy="28" r="25.5" fill="#183336" stroke="#668788" stroke-width="1"/>
@@ -143,13 +143,13 @@ if(location.protocol.startsWith('http')){
       </g>
      </g>
     </svg></button>
- <button id="miniOpen" aria-label="開啟大地圖" aria-controls="atlas" aria-expanded="false" title="暫停並開啟地圖 (M)"><canvas id="map" width="420" height="360"></canvas><kbd><i data-icon="map"></i>M</kbd><span id="meters"></span></button>
+ <button id="miniOpen" aria-label="點按開啟大地圖，雙指縮放小地圖" aria-controls="atlas" aria-expanded="false" title="暫停並開啟地圖 (M)"><canvas id="map" width="420" height="360"></canvas><kbd><i data-icon="map"></i>M</kbd><span id="meters"></span></button>
 </div>
 <button id="pov" class="glass" title="切換視角 (V) · 拖曳環顧，雙擊回正" aria-label="切換視角"><i data-icon="camera"></i><span id="camLabel">第一人稱</span><kbd>V</kbd></button>
 <div class="glass" id="walkLab" hidden><span id="prints" aria-hidden="true"><svg viewBox="0 0 20 18"><path d="M1 11C-1 5 0 1 3 .4S8 4 8 9.5ZM2 13 8 12C10 18 4 21 2 13Z"/><path d="M19 11C21 5 20 1 17 .4S12 4 12 9.5ZM18 13 12 12C10 18 16 21 18 13Z"/></svg></span><span id="walkLabel"></span></div>
 <div id="ridePad" role="group" aria-label="觸控騎乘" hidden>
  <div class="grip leftGrip">
-  <div class="padExtra" id="padLeft" hidden>
+  <div class="padExtra" id="padLeft">
    <button data-control="KeyZ" aria-label="左方向燈">左燈</button>
    <button data-control="KeyW">前傾</button>
    <button data-control="KeyS">後傾</button>
@@ -157,14 +157,12 @@ if(location.protocol.startsWith('http')){
   <div id="padModes" role="group" aria-label="視角、騎姿與喇叭">
    <button data-control="KeyC" id="padStand" aria-label="站立騎乘" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true" stroke-linecap="round" stroke-linejoin="round"><circle cx="13" cy="4" r="2.3"/><path class="rise" d="M12 8l-4 5 4 3-2 5m2-13 3 4 5-1M5 21h9M4 12V4m-3 3 3-3 3 3"/><path class="sit" d="M12 8l-3 6h7l2 7m-6-13 4 3 5-1M4 17h9M4 4v8m-3-3 3 3 3-3"/></svg>站立</button>
   </div>
-  <button id="padMore" aria-expanded="false" aria-controls="padLeft padRight">動作<i data-icon="down"></i></button>
   <button class="lever" data-control="Space">離合器</button>
-  <div id="tiltReadout" hidden aria-hidden="true"><i></i></div>
   <button class="drive turn" data-control="ArrowLeft" aria-label="左轉"><i data-icon="left"></i></button>
   <button class="drive turn" data-control="ArrowRight" aria-label="右轉"><i data-icon="right"></i></button>
  </div>
  <div class="grip rightGrip">
-  <div class="padExtra" id="padRight" hidden>
+  <div class="padExtra" id="padRight">
    <button data-control="KeyA">左腿</button>
    <button data-control="KeyD">右腿</button>
    <button data-control="KeyX" aria-label="右方向燈">右燈</button>
@@ -204,7 +202,7 @@ if(location.protocol.startsWith('http')){
   <button id="atlasExit" aria-label="收起地圖並繼續騎乘" title="繼續騎乘 (M / Esc)"><kbd>M</kbd><i data-icon="close"></i></button>
  </header>
  <div id="fieldMap">
-  <canvas id="trailChart" tabindex="-1" autofocus aria-label="即時車頭方向與本趟軌跡，可拖曳及以游標為中心滾輪縮放，點跟隨回到車輛"></canvas>
+  <canvas id="trailChart" tabindex="-1" autofocus aria-label="即時車頭方向與本趟軌跡，單指拖曳平移，雙指或滾輪縮放，點跟隨回到車輛"></canvas>
  </div>
  <footer>
   <div id="mapKey">
@@ -281,7 +279,7 @@ if(location.protocol.startsWith('http')){
 </section>
 <dialog id="airAtlas" aria-labelledby="airChartTitle">
  <header><strong id="airChartTitle"></strong><button id="airChartBack">返回飛行 <kbd>M</kbd></button></header>
- <canvas id="airChart" aria-label="北朝上，拖曳平移，滾輪縮放"></canvas>
+ <canvas id="airChart" aria-label="北朝上，拖曳平移，雙指或滾輪縮放"></canvas>
  <footer><span><b>▲</b> 視角　● 我的車　<em>●</em> 車友</span>
  <button id="airMinus" aria-label="縮小">−</button><button id="airFit">全圖</button><button id="airPlus" aria-label="放大">＋</button></footer>
 </dialog>
@@ -290,7 +288,7 @@ if(location.protocol.startsWith('http')){
   <svg viewBox="0 0 64 48" aria-hidden="true"><path d="M6 23a28 28 0 0 1 44-13M43 11l8 0-1-8M58 25a28 28 0 0 1-44 13m7-1h-8l1 8"/><g transform="rotate(-14 32 24)"><rect x="13" y="14" width="38" height="20" rx="4"/><path d="M18 22v4m22-7 6 5-6 5m-5-5H25"/></g></svg>
   <h2 id="steeringTitle">要開啟陀螺儀轉向嗎？</h2>
  </div>
- <p id="steeringStatus" role="status">橫握手機，左右傾斜就能轉向。<br>騎乘時可點右上方的「陀螺儀」切換。</p>
+ <p id="steeringStatus" role="status">橫握手機，左右傾斜就能轉向。<br>可在「暫停」視窗切換轉向方式。</p>
  <div class="steeringOptions">
   <button id="chooseTilt" type="button" autofocus><span>開啟陀螺儀</span><b>推薦</b></button>
   <button id="chooseArrows" type="button">使用左右鍵</button>

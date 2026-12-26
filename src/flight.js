@@ -534,7 +534,7 @@ function drawAirMap(big=false){
  }
 }
 function fitAirChart(){
- const u=airChart,v=airCam.position;
+ const u=airChart,v=airCam.position;u.pan=null;
  const l=min(X0,v.x),r=max(X0+landWidth,v.x),t=min(Z0,v.z),b=max(Z0+landDepth,v.z);
  u.x=(l+r)/2;u.z=(t+b)/2;u.zoom=min(landWidth/(r-l),landDepth/(b-t));drawAirMap(true)
 }
@@ -548,7 +548,7 @@ function showAirMap(open){
  }else{el.close();flight.dirty=true;last=performance.now()}
 }
 function zoomAirChart(mult,x,y){
- const u=airChart,f=u.frame;
+ const u=airChart,f=u.frame;u.pan=null;
  const k=clamp(u.zoom*mult,.5,24);
  u.x+=(x??0)/f.s*(1-u.zoom/k);u.z+=(y??0)/f.s*(1-u.zoom/k);
  u.zoom=k;drawAirMap(true)
@@ -563,19 +563,12 @@ $('airChart').onwheel=e=>{
  e.preventDefault();const f=airChart.frame,q=pointerUV(e,e.currentTarget);
  zoomAirChart(exp(clamp(-e.deltaY*(e.deltaMode?.08:.002),-.6,.6)),q.x-f.w/2,q.y-f.h/2)
 };
-$('airChart').onpointerdown=e=>{
- const u=airChart;
- if(u.pan||e.button!==0)return;
- e.currentTarget.setPointerCapture(e.pointerId);u.pan={id:e.pointerId,x:gameX(e),y:gameY(e),startX:u.x,startZ:u.z}
-};
-$('airChart').onpointermove=e=>{
- const u=airChart,t=u.pan;
- if(!t||t.id!==e.pointerId)return;
- u.x=clamp(t.startX-(gameX(e)-t.x)/u.frame.s,flightBounds.left,flightBounds.right);
- u.z=clamp(t.startZ-(gameY(e)-t.y)/u.frame.s,flightBounds.top,flightBounds.bottom);
+bindChartGestures($('airChart'),airChart,()=>airChart.frame,()=>[.5,24],(zoom,x,z)=>{
+ airChart.zoom=zoom;
+ airChart.x=clamp(x,flightBounds.left,flightBounds.right);
+ airChart.z=clamp(z,flightBounds.top,flightBounds.bottom);
  drawAirMap(true)
-};
-$('airChart').onlostpointercapture=()=>{airChart.pan=null};
+});
 
 function lookPoint(){
  const a=flight,v=airCam.position,d=airCam.getWorldDirection(V());

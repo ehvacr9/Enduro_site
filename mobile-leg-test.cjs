@@ -13,7 +13,7 @@ phoneTest(probe,async(page,send)=>{
  await page.tap('#start');await page.tap('#chooseArrows');
  await page.waitForSelector('#introGuide.briefing[open]');
  await page.tap('#introNext');await ride();
- if(!await page.isVisible(left))await page.tap('#padMore');
+ assert.ok(await page.isVisible(left)&&await page.isVisible(right));
  await page.tap(left);
  await wait(()=>legs().ok&&legs().leg===0);
  assert.ok(await page.evaluate(()=>legs().ignition));
@@ -24,8 +24,7 @@ phoneTest(probe,async(page,send)=>{
  assert.match(await page.innerText('#introText'),/左腿.*右腿.*放開/s);
  await page.tap('#introNext');await ride();
  await page.waitForSelector(right+'.cue',{timeout:4500});
- await page.tap('#padMore');await page.waitForSelector('#padMore.cue',{timeout:4500});
- await page.tap('#padMore');
+ assert.equal(await page.locator('#padMore').count(),0);
  await page.waitForSelector(left+'.cue',{timeout:4500});
  const r=await page.locator(right+'.cue').boundingBox();
  await send('Start',{id:1,x:r.x+r.width/2,y:r.y+r.height/2});

@@ -315,11 +315,6 @@ function drawPlan(){
 }
 bindTurnedScroll($('routeScroll'));
 const netmap=$('netmap');
-function pointerUV(e,node){let rect=gameRect(node);return {x:gameX(e)-rect.left,y:gameY(e)-rect.top}}
-function pairTouch(list){
- let [a,b]=list.values();if(!b)return null;
- return {x:(a.x+b.x)/2,y:(a.y+b.y)/2,gap:max(1,hypot(b.x-a.x,b.y-a.y))}
-}
 $('boardMap').addEventListener('wheel',e=>{
  if(e.target.closest('select'))return;
  e.preventDefault();
