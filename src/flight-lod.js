@@ -96,7 +96,8 @@ function flightDetail(v,farPlane){
  const a=flight;
  if(a.lastTile.distanceToSquared(v)<9&&abs(a.lastFar-farPlane)<10)return;
  a.lastTile.copy(v);a.lastFar=farPlane;
- const size=clamp(innerHeight*renderer.getPixelRatio()/612,1,1.8);
+ const crowded=publicRoom.active&&a.beacons.length>=12;
+ const size=clamp(innerHeight*renderer.getPixelRatio()/612,1,1.8)*(crowded?.78:1);
  // 遠山網格環繞整幅場景，當整個視錐都在林道範圍內時，略過這層外圈。
  const edge=min(v.x-X0,X0+landWidth-v.x,v.z-Z0,Z0+landDepth-v.z);
  const reach=farPlane*sqrt(1+(1+airCam.aspect**2)*Math.tan(airCam.fov*PI/360)**2)+24;
@@ -106,12 +107,13 @@ function flightDetail(v,farPlane){
  for(const m of a.trunks)m.visible=m.boundingSphere.distanceToPoint(v)<(m.visible?290:250)*size;
  // 信標獨立繪製，遠處保留車友位置和模型所有權，不必送出每個肢段。
  for(const r of a.beacons){
+  if(r.remote)continue;
   const root=r.rig.root;
   root.visible=root.position.distanceToSquared(v)<((root.visible?240:210)*size)**2
  }
  for(const block of a.blocks){
   const {center,radius}=block.bounds;
-  const limit=(block.woods?125:190)*size+(block.view.visible?0:28);
+  const limit=(block.woods?(crowded?86:125):190)*size+(block.view.visible?0:28);
   const d=center.distanceToSquared(v);
   useAirBlock(block,d>(radius+limit)**2);
   if(block.woods&&block.view.visible){

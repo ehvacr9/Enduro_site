@@ -62,6 +62,8 @@ const fs=require('node:fs'),{chromium}=require('playwright'),assert=require('nod
   await a.click('#profileOpen');await a.fill('#profileName','練習車手');await a.click('#profileSave');
   assert.equal(await a.innerText('#profileDisplay'),'練習車手');
   assert.equal(await a.evaluate(()=>localStorage.getItem('ghk/rider-v1')),null);
+  await a.fill('#profileAlias','週日旅人');await a.click('#aliasSave');await a.click('#confirmOK');
+  assert.equal(await a.innerText('#profileDisplay'),'練習車手');
   await a.click('#profileRegister');await a.click('#confirmCancel');
   assert.equal(await a.evaluate(()=>localStorage.getItem('ghk/rider-v1')),null);
   await a.click('#profileRegister');await a.click('#confirmOK');await a.waitForFunction(()=>document.querySelector('#profileKind').textContent==='已啟用線上紀錄');
@@ -69,6 +71,14 @@ const fs=require('node:fs'),{chromium}=require('playwright'),assert=require('nod
   assert.equal(await a.innerText('#profileDisplay'),'練習車手');
   await a.click('#profileSave');await a.click('#confirmOK');
   await a.waitForFunction(()=>document.querySelector('#profileDisplay').textContent==='測試車手');
+  assert.equal(await a.inputValue('#profileAlias'),'週日旅人');
+  await a.click('#close');await a.click('#onlineRide');
+  assert.equal(await a.inputValue('#roomName'),'週日旅人');
+  await a.fill('#roomName','臨時車友');await a.click('#close');
+  await a.click('#onlineRide');
+  assert.equal(await a.inputValue('#roomName'),'週日旅人');
+  await a.click('#close');await a.click('#profileOpen');
+  assert.equal(await a.inputValue('#profileName'),'測試車手');
   const synced=async p=>p.waitForFunction(()=>document.querySelector('[data-library]')?.textContent.includes('已同步'));
   await synced(a);await a.click('#profileSync');
   const code=await a.inputValue('#myCode input');

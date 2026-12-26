@@ -42,10 +42,20 @@ function quietTraffic(rig){
  if(!voice?.owner)return;
  voice.owner=null;voice.gain.gain.setTargetAtTime(0,audio.currentTime,.018)
 }
+let lastRemoteMix=-1;
+const closestMotors=[];
 function mixTraffic(){
  if(!audio)return;
- const now=audio.currentTime;
+ const now=audio.currentTime,online=mode==='ride'&&!muted&&publicRoom.active;
+ if(online){
+  if(now>=lastRemoteMix&&now-lastRemoteMix<.03)return;
+  lastRemoteMix=now;closestMotors.length=0;
+  for(const rig of trailTraffic.pool)if(rig.owner?.rpm&&rig.owner.range<54**2)closestMotors.push(rig);
+  closestMotors.sort((a,b)=>a.owner.range-b.owner.range);
+  closestMotors.length=min(8,closestMotors.length)
+ }
  for(const rig of trailTraffic.pool){
+  if(online&&!closestMotors.includes(rig)){quietTraffic(rig);continue}
   const r=rig.owner;
   if(mode!=='ride'||muted||!r||r.rest||!r.rpm||r.range>=54*54){quietTraffic(rig);continue}
   const f=trafficSound(r,sightYaw);

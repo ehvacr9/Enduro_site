@@ -32,11 +32,30 @@ function riderShape(parts){
  g.boundingSphere=new T.Sphere(V(0,1,0),4.5);
  return g
 }
-function batchRider(root,paint,jersey,shell){
+// The distant mesh uses the same joint indices. Keep steering, limbs, wheel spin and livery,
+// replacing sub-pixel spokes, tread blocks and helmet vents with a lighter silhouette.
+function distantRiderShape(parts,gear,wheels,paint){
+ const helmet=new T.Group(),wheel=new T.Group();
+ blob(helmet,0xe8e6d9,0,.02,.015,.19,.195,.193);
+ box(helmet,paint,0,.12,-.19,.31,.027,.25,.08);
+ box(helmet,0x269ec2,0,.007,-.166,.31,.084,.086);
+ box(helmet,paint,0,-.108,-.148,.232,.076,.207);
+ bake(helmet);
+ ring(wheel,0x262321,0,0,0,.283,.062,12);
+ axle(wheel,0x55504a,0,0,0,.075,.158,6);
+ for(let i=0;i<3;i++)box(wheel,0xaaa9a1,0,0,0,.018,.46,.018,i*PI/3);
+ bake(wheel);
+ return riderShape(parts.map(part=>part.parent===gear?helmet.children[0]:
+  wheels.includes(part.parent)?wheel.children[0]:part))
+}
+function batchRider(root,paint,jersey,shell,gear,wheels){
  const parts=[];
  root.traverse(o=>{if(o.material===solid)parts.push(o)});
  const key=paint+':'+jersey;
- if(!riderShapes.has(key))riderShapes.set(key,riderShape(parts));
+ if(!riderShapes.has(key)){
+  riderShapes.set(key,riderShape(parts));
+  riderShapes.set(key+'/far',distantRiderShape(parts,gear,wheels,paint))
+ }
  // bake() 產生的網格在父節點原點。保留關節及其動畫，尾燈和接地影仍獨立繪製。
  const joints=parts.map(o=>{
   const path=[];
@@ -66,7 +85,11 @@ function batchRider(root,paint,jersey,shell){
    else local.multiplyMatrices(inverse,path[0].matrixWorld).toArray(palette,16*i)
   }
  };
- return r=>{dirty=true;bikePaint.setHex(r.remote?r.bike.paint[0]:paint)}
+ const full=body.geometry,far=riderShapes.get(key+'/far');
+ return r=>{
+  dirty=true;bikePaint.setHex(r.remote?r.bike.paint[0]:paint);
+  body.geometry=r.remote&&r.range>(body.geometry===far?16:19)**2?far:full
+ }
 }
 
 // 林道陪騎模型。車架、車輪、上身和各肢段分別合併。整場重用同一組物件。
@@ -305,7 +328,7 @@ function makeTrailRider(paint,jersey){
    placeArm(link,size,height)
   }
  }
- const updatePose=batchRider(root,paint,jersey,shell);
+ const updatePose=batchRider(root,paint,jersey,shell,gear,wheels);
  // 停車喝水、等待出發或兩個物理步之間，車輪可能完全沒有移動。
  let lastX,lastZ,lastHeading,lastGroove,frontY,rearY;
  function pose(r,opacity){
@@ -322,7 +345,11 @@ function makeTrailRider(paint,jersey){
   }
   if(lastX!==r.x||lastZ!==r.z||lastHeading!==heading||lastGroove!==wx.groove){
    const fx=sin(heading)*.71,fz=-cos(heading)*.71;
-   frontY=footprint(r.x+fx,r.z+fz,.34).y;rearY=footprint(r.x-fx,r.z-fz,.34).y;
+   if(r.remote&&r.range>32**2){
+    frontY=getHeight(r.x+fx,r.z+fz);rearY=getHeight(r.x-fx,r.z-fz)
+   }else{
+    frontY=footprint(r.x+fx,r.z+fz,.34).y;rearY=footprint(r.x-fx,r.z-fz,.34).y
+   }
    lastX=r.x;lastZ=r.z;lastHeading=heading;lastGroove=wx.groove
   }
   const pitch=atan2(frontY-rearY,1.42),rise=r.stand;
@@ -378,7 +405,7 @@ function makeTrailRider(paint,jersey){
 // 同一幀的車友共用一批尾燈和一批接地影。車身、四肢、接觸點和煞車顏色仍取自各自的姿勢。
 // 只在騎乘的繪製區間啟用，與後視鏡、水面共用，交還飛行和暫停畫面前恢復原件。
 function riderDetails(pool){
- const capacity=max(24,pool.length),plane=new T.PlaneGeometry(1,1);
+ const capacity=max(50,pool.length),plane=new T.PlaneGeometry(1,1);
  const alpha=new T.InstancedBufferAttribute(new Float32Array(capacity*4),1).setUsage(T.DynamicDrawUsage);
  plane.setAttribute('strength',alpha);
  const shade=new T.MeshBasicMaterial({map:shadeTexture,transparent:true,depthWrite:false});

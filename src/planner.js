@@ -97,8 +97,8 @@ function setExpand(v,repaint=true){
  $('planExpand').title=v?'返回選路 (M)':'展開地圖 (M)';$('planExpand').setAttribute('aria-label',v?'返回選路':'展開地圖');
  if(repaint)resizePlan()
 }
-function surveyCanvas(c,w,h){
- let k=min(2,devicePixelRatio||1);
+function surveyCanvas(c,w,h,limit=2){
+ let k=min(limit,devicePixelRatio||1);
  if(c.width!==round(w*k)||c.height!==round(h*k)){c.width=max(1,round(w*k));c.height=max(1,round(h*k))}
  let g=c.getContext('2d');g.setTransform(k,0,0,k,0,0);g.clearRect(0,0,w,h);return g
 }

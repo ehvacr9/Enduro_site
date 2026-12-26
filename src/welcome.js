@@ -6,13 +6,13 @@ function welcomeRider(){
  dialog.innerHTML=`<form novalidate>
   <div class="entryRoad">${icon('mountain')} GUANGHUA ENDURO<button id="entrySound" type="button" class="sound" aria-label="聲音開關"></button></div>
   <h2 id="welcomeTitle">車友，怎麼稱呼你？</h2>
-  <label id="welcomeField">玩家暱稱
-   <input id="entryName" maxlength="28" required autocomplete="nickname" spellcheck="false" placeholder="輸入暱稱" aria-describedby="welcomeNote welcomeError">
+  <label id="welcomeField">玩家名稱
+   <input id="entryName" maxlength="28" required autocomplete="nickname" spellcheck="false" placeholder="輸入玩家名稱" aria-describedby="welcomeNote welcomeError">
   </label>
   <label id="welcomeRestore" hidden>個人同步碼
    <input id="entryCode" type="password" autocomplete="off" spellcheck="false" placeholder="貼上原裝置的同步碼" aria-describedby="welcomeNote welcomeError">
   </label>
-  <p id="welcomeNote">限 1 到 14 字。所有模式共用，加入公開房間時車友會看見這個名字。</p>
+  <p id="welcomeNote">限 1 到 14 字。用於戰績與排行榜。進入公開房間可另取顯示名稱。</p>
   <label id="entryOnline" ${standings.online?'':'hidden'}><input id="entryRegister" type="checkbox">啟用線上排名，同步收藏與最佳紀錄</label>
   <p id="welcomeError" role="alert" hidden></p>
   <div class="entryActions">
@@ -30,7 +30,7 @@ function welcomeRider(){
   restore=!restore;
   $('welcomeField').hidden=restore;$('welcomeRestore').hidden=!restore;
   $('entryOnline').hidden=restore;error.hidden=true;
-  toggle.textContent=restore?'使用暱稱':'已有同步碼';
+  toggle.textContent=restore?'使用玩家名稱':'已有同步碼';
   note.textContent=restore?'請使用本站的同步碼。首次綁定會合併本機收藏。':hint;
   if(restore)code.focus();else editNickname(input)
  };
@@ -60,7 +60,7 @@ function welcomeRider(){
     catch(err){
      for(const el of form.elements)el.disabled=false;
      go.textContent='進入車庫';pending=false;
-     fail(err.message+(restore?'':' 也可取消勾選，先用本機暱稱進入。'));return
+     fail(err.message+(restore?'':' 也可取消勾選，先用本機名稱進入。'));return
     }
    }else standings.local(name);
    code.value='';dialog.close();dialog.remove();resolve()

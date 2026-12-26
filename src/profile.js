@@ -1,11 +1,31 @@
-// 只有個人設定與進站表單會變更身分。排行榜的查詢欄不會寫入暱稱。
+// 房間別名只保存在這部裝置，跟著本機收藏的身分區隔。未設定時另取代號。
+const roomIdentity=(()=>{
+ const memory=new Map();
+ const key=()=>'ghk/room-alias-v1/'+(standings.user()?.shelf||'local');
+ const same=name=>name.toLowerCase()===standings.nickname(standings.displayName()).toLowerCase();
+ function read(){
+  const k=key();
+  let name=memory.get(k);
+  if(!name)try{name=standings.nickname(localStorage.getItem(k))}catch{}
+  if(!name){
+   do{name='林道客'+(1000+Math.floor(Math.random()*9000))}while(same(name))
+  }
+  memory.set(k,name);
+  return name
+ }
+ function save(name){
+  const k=key();memory.set(k,name);
+  try{localStorage.setItem(k,name);return true}catch{return false}
+ }
+ return {read,save,same}
+})();
 function confirmIdentity(name,restore){
  const user=standings.user();
  if(restore)return confirmAction(user?'切換玩家身分？':'使用同步碼登入？',
-  user?'這部裝置會改用另一位玩家的暱稱與紀錄。請先保存目前的同步碼。':
-  '這部裝置將使用同步碼對應的玩家暱稱與紀錄。首次綁定會合併本機收藏與最佳紀錄。','確認登入');
- if(user)return confirmAction('更新玩家暱稱？','「'+user.name+'」將改為「'+name+'」。所有模式和已公開的排行榜成績會一併更新。','確認更新');
- return confirmAction('啟用線上紀錄？','將以「'+name+'」作為玩家暱稱。排行榜會公開暱稱、車款、日期與成績，收藏和軌跡會同步至此帳號。','確認啟用')
+  user?'這部裝置會改用另一位玩家的名稱與紀錄。請先保存目前的同步碼。':
+  '這部裝置將使用同步碼對應的玩家名稱與紀錄。首次綁定會合併本機收藏與最佳紀錄。','確認登入');
+ if(user)return confirmAction('更新玩家名稱？','「'+user.name+'」將改為「'+name+'」。會更新排行榜署名，保留歷史戰績與房間顯示名稱。','確認更新');
+ return confirmAction('啟用線上紀錄？','將以「'+name+'」作為玩家名稱。排行榜會公開名稱、車款、日期與成績，收藏和軌跡會同步至此帳號。','確認啟用')
 }
 function showProfile(){
  const done=mode==='done',paused=mode==='pause',online=standings.online;
@@ -27,17 +47,25 @@ function showProfile(){
    <button id="profileEdit" aria-pressed="true">${icon('profile')}騎士資料</button>
    <button id="profileSync" aria-pressed="false">${icon('globe')}跨裝置同步</button>
   </nav>
-  <form id="profileForm" novalidate>
-   <label for="profileName">玩家暱稱</label>
+  <section id="profileForm"><form id="playerForm" novalidate>
+   <label for="profileName">玩家名稱</label>
    <div class="profileLine">
     <input id="profileName" autocomplete="nickname" maxlength="28" spellcheck="false" required aria-describedby="nameHint">
     <button id="profileSave" class="profileAction"></button>
    </div>
-   <p id="nameHint">1 到 14 字，至少包含一個文字或數字。可用空格、點、底線與短橫線。</p>
+   <p id="nameHint">排行榜署名與歷史戰績歸戶使用。改名後保留原有成績。</p>
+  </form>
+  <form id="aliasForm" novalidate>
+   <label for="profileAlias">公開顯示名稱</label>
+   <div class="profileLine"><input id="profileAlias" maxlength="28" autocomplete="off" spellcheck="false" aria-describedby="aliasHint">
+    <button id="aliasSave" class="profileAction">儲存顯示名稱</button>
+   </div>
+   <p id="aliasHint">用於房間名牌、地圖、大廳和聊天。預設值存在此裝置，每次進房都能另取。</p>
+  </form>
    <div class="profileNote"><strong id="privacyLabel"></strong><p id="profilePrivacy"></p>
     <button type="button" id="profileRegister">啟用線上紀錄與同步</button>
    </div>
-  </form>
+  </section>
   <section id="syncPanel" hidden>
    <div id="myCode">
     <label for="privateCode">我的同步碼</label>
@@ -54,7 +82,7 @@ function showProfile(){
      <button class="profileAction">使用同步碼登入</button>
     </div>
    </form>
-   <p>${standings.beta?'Beta 與正式站分開保存，請使用 Beta 同步碼。':''}持有同步碼的人可以修改暱稱、讀取軌跡與登錄成績，請勿分享。</p>
+   <p>${standings.beta?'Beta 與正式站分開保存，請使用 Beta 同步碼。':''}持有同步碼的人可以修改玩家名稱、讀取軌跡與登錄成績，請勿分享。</p>
   </section>
   <p id="profileFeedback" role="status"></p>
  </section>`,done?'返回完騎紀錄':paused?'繼續騎乘':'返回車庫',close);
@@ -72,10 +100,11 @@ function showProfile(){
   $('profileKind').textContent=user?'已啟用線上紀錄':'本機騎士';
   $('profileDisplay').textContent=name||'尚未取名';
   input.value=name;
-  $('profileSave').textContent=user?'更新暱稱':'儲存暱稱';
+  const alias=$('profileAlias');
+  if(!alias.value||alias.value===alias.defaultValue)alias.value=alias.defaultValue=publicRoom.alias||roomIdentity.read();
+  $('profileSave').textContent=user?'更新玩家名稱':'儲存玩家名稱';
   $('privacyLabel').textContent=user?'已啟用跨裝置同步':'線上紀錄';
-  $('profilePrivacy').textContent='所有模式共用這個暱稱。'+(user?'改名會更新排行榜署名，保留收藏和最佳紀錄。':
-   '加入公開房間時其他車友會看見你的暱稱。啟用線上紀錄後，可同步收藏並登錄排行榜。');
+  $('profilePrivacy').textContent=user?'收藏與戰績已綁定同步碼。':'啟用後可同步收藏、最佳紀錄並登錄排行榜。';
   $('profileRegister').hidden=!!user||!online;
   $('myCode').hidden=!user;
   $('syncState').textContent=librarySync.message;
@@ -97,15 +126,12 @@ function showProfile(){
   if(pending)return;
   const name=standings.nickname(input.value),recover=action==='restore';
   if(recover&&!/^[a-f\d]{32}$/i.test(restore.value.trim())){msg.textContent='請貼上完整的 32 位同步碼。';restore.focus();return}
-  if(!recover&&!name){msg.textContent='請確認暱稱長度和字元，至少需要一個文字或數字。';editNickname(input);return}
+  if(!recover&&!name){msg.textContent='名稱限 1 至 14 字，至少需要一個文字或數字。';editNickname(input);return}
   const local=action==='save'&&!standings.user();
-  if(!local||publicRoom.active){
-   const accepted=local?await confirmAction('更新玩家暱稱？','所有模式將改用「'+name+'」，房間內的車友也會立即看見新暱稱。','確認更新'):await confirmIdentity(name,recover);
-   if(!accepted||!current())return
-  }
+  if(!local&&(!await confirmIdentity(name,recover)||!current()))return;
   if(local){
    const saved=standings.local(name);profile();
-   msg.textContent=saved?'已儲存玩家暱稱。':'無法寫入瀏覽器，暱稱僅保留至本次關閉。';return
+   msg.textContent=saved?'已儲存玩家名稱。':'無法寫入瀏覽器，名稱僅保留至本次關閉。';return
   }
   pending=true;
   const controls=root.querySelectorAll('button,input');
@@ -120,7 +146,19 @@ function showProfile(){
   finally{pending=false;controls.forEach(el=>el.disabled=false)}
  }
  edit.onclick=()=>page(false);sync.onclick=()=>page(true);
- $('profileForm').onsubmit=e=>{e.preventDefault();save('save')};
+ $('aliasForm').onsubmit=async e=>{
+  e.preventDefault();
+  if(pending)return;
+  const field=$('profileAlias'),alias=standings.nickname(field.value);
+  if(!alias){msg.textContent='限 1 至 14 字，可用文字、數字、空格、點、底線和短橫線。';editNickname(field);return}
+  const hint=roomIdentity.same(alias)?'這與玩家名稱相同，車友可能認出你的排行榜身分。':'';
+  if(!await confirmAction('儲存公開顯示名稱？',hint+'「'+alias+'」將用於'+(publicRoom.active?'目前與日後的房間。已送出的訊息仍保留舊署名。':'日後加入的房間。')+'不影響排行榜。','確認儲存')||!current())return;
+  const stored=roomIdentity.save(alias);
+  if(publicRoom.active)publicRoom.rename(alias);
+  field.value=field.defaultValue=alias;
+  msg.textContent=stored?'已儲存公開顯示名稱。':'無法寫入瀏覽器，顯示名稱僅在本次有效。'
+ };
+ $('playerForm').onsubmit=e=>{e.preventDefault();save('save')};
  $('profileRegister').onclick=()=>save('register');
  $('restoreForm').onsubmit=e=>{e.preventDefault();save('restore')};
  $('refreshRecords').onclick=librarySync.sync;

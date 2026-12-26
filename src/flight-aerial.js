@@ -92,7 +92,7 @@ const aerial=(()=>{
  // 中空仍繪製原本的近景。隨視線距離逐漸接上遠景，兩個鏡頭共用位置和視角。
  function nearView(cam,height){
   if(active||!ready()||cam.far<=244)return cam;
-  local.copy(cam,false);local.far=182;local.updateProjectionMatrix();
+  local.copy(cam,false);local.far=publicRoom.active&&flight.beacons.length>=12?144:182;local.updateProjectionMatrix();
   blend.value=smooth(91,118,height);
   return local
  }
@@ -108,7 +108,14 @@ const aerial=(()=>{
  }
  function draw(cam,overlay=false){
   if(!overlay)blend.value=1;
-  for(const {mesh,bounds,limit} of relief)mesh.visible=bounds.center.distanceToSquared(cam.position)<(bounds.radius+limit)**2;
+  const busy=publicRoom.active&&flight.beacons.length>=12;
+  for(const {mesh,bounds,limit} of relief){
+   const d=bounds.center.distanceToSquared(cam.position);
+   mesh.visible=d<(bounds.radius+limit)**2;
+   if(mesh.visible&&mesh.isInstancedMesh){
+    mesh.geometry=busy&&d>(bounds.radius+120)**2?flight.highCrown:flight.crown
+   }
+  }
   skyDome.visible=!overlay;
   scene.background=overlay?null:world.background;
   skyDome.position.copy(sky.position);skyDome.scale.copy(sky.scale);

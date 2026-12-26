@@ -299,7 +299,10 @@ function airImpact(g,w,h){
 function sizeFlight(){
  airCam.aspect=innerWidth/max(1,innerHeight);airCam.updateProjectionMatrix();
  flight.dirty=true;flight.nextInfo=0;flight.lastTile.x=Infinity;
- flight.scale=quality.scale;flight.spent=flight.frames=0;setRideViewport(true,flight.scale);
+ const busy=publicRoom.active&&flight.beacons.length>=12;
+ flight.scale=quality.scale-(busy?.08:0);flight.spent=flight.frames=flight.stable=0;
+ flight.overlayDpr=busy&&handheld?1.5:2;
+ setRideViewport(true,flight.scale);
  if($('airAtlas').open)drawAirMap(true)
 }
 
@@ -393,7 +396,7 @@ function leaveFlight(){
 // 空中資訊圖層。標示沿實際三維節點投影，畫面後方及地平線以外的點不繪製。
 function airOverlay(){
  const a=flight,cam=airCam,r=garageRoutes[a.index],v=cam.position,w=innerWidth,h=innerHeight;
- const g=surveyCanvas(flyCanvas,w,h),height=v.y-airFloor(v.x,v.z);
+ const g=surveyCanvas(flyCanvas,w,h,a.overlayDpr),height=v.y-airFloor(v.x,v.z);
  const vector=V(),mat=new T.Matrix4().multiplyMatrices(cam.projectionMatrix,cam.matrixWorldInverse);
  const reach=max(365,height*5+90);
  function inView(q,dy){
@@ -451,6 +454,7 @@ function airOverlay(){
   }
  }
  // 信標投影與路線圖分開。垂直俯視時保留底部光環，避免光柱縮成一個點。
+ const shafts=[];
  function beacon(vehicle,mine){
   const {x,z}=vehicle;
   // 接近時把信標底端抬到安全帽上方，保留騎士輪廓。
@@ -460,6 +464,7 @@ function airOverlay(){
   const dy=clamp(hypot(x-v.x,z-v.z,height)*.14,3.8,93);
   let top=project(q,dy);
   if(!top)top=project(q,dy*.38)||base;
+  if(!mine&&publicRoom.active){shafts.push([base,top]);return}
   const color=mine?'#ff964b':'#58e9ff',radius=mine?6:3.8;
   g.save();g.lineCap='round';
   for(const [size,alpha] of [[radius*3,.12],[radius*1.6,.32],[radius*.72,.95],[1.25,1]]){
@@ -474,6 +479,22 @@ function airOverlay(){
   if(mine)badge(q,'我的車','#ffbd8b',-43,true)
  }
  for(const rider of a.beacons)beacon(rider,false);
+ // One path per glow layer. Overlapping beacons stay legible above a crowded entrance.
+ if(shafts.length){
+  g.save();g.lineCap='round';g.strokeStyle=g.fillStyle='#58e9ff';
+  g.beginPath();
+  for(const [[x,y],[u,v]] of shafts){g.moveTo(x,y);g.lineTo(u,v)}
+  for(const [width,alpha] of [[11.4,.12],[6,.32],[2.7,.95],[1.25,1]]){
+   if(width===1.25)g.strokeStyle='#ffffff';
+   g.lineWidth=width;g.globalAlpha=alpha;g.stroke()
+  }
+  g.beginPath();
+  for(const [[x,y]] of shafts){g.moveTo(x+3.8,y);g.arc(x,y,3.8,0,TAU)}
+  g.lineWidth=2;g.strokeStyle='#58e9ff';g.stroke();
+  g.beginPath();
+  for(const [,[u,v]] of shafts){g.moveTo(u,v-3.2);g.lineTo(u+3.2,v);g.lineTo(u,v+3.2);g.lineTo(u-3.2,v);g.closePath()}
+  g.fill();g.restore()
+ }
  beacon(a.from==='ride'?p:launchPoint(),true);
  airImpact(g,w,h);
  const dir=(round(a.yaw*180/PI)%360+360)%360;
@@ -583,14 +604,18 @@ function lookPoint(){
  for(let i=0;i<3;i++)dist=clamp((v.y-airFloor(v.x+dist*d.x,v.z+dist*d.z))/-d.y,0,3000);
  return v.clone().addScaledVector(d,dist)
 }
-// 只依連續移動的畫格調整 3D 視口，保留文字、地圖和光柱的解析度。
+// 依連續移動的畫格調整 3D 視口。人多時等待幾段穩定畫格再回升，避免反覆縮放。
 function flightViewport(time){
  const a=flight,dt=time-a.lastDraw;a.lastDraw=time;
  if(dt<=0||dt>300){a.spent=a.frames=0;return}
  a.spent+=dt;a.frames++;
  if(a.spent<540)return;
  const ms=a.spent/a.frames;
- const next=clamp(a.scale+(ms>24?-.08:ms<18?.04:0),quality.minScale,quality.scale);
+ const busy=publicRoom.active&&a.beacons.length>=12;
+ a.stable=ms<18?a.stable+1:0;
+ const step=ms>(busy?19:24)?-.08:a.stable>=(busy?5:1)?.04:0;
+ const next=clamp(a.scale+step,quality.minScale,quality.scale);
+ if(step)a.stable=0;
  if(next!==a.scale){a.scale=next;setRideViewport(true,next)}
  a.spent=a.frames=0
 }
@@ -600,7 +625,7 @@ function flyFrame(h,time){
   return
  }
  const a=flight,cam=airCam,v=cam.position;
- if(publicRoom.active)publicRoom.frame(time,v);
+ if(publicRoom.active&&publicRoom.actors.length)flight.dirty=true;
  h=min(.05,h);
  const held=k=>keys[k]||a.held.has(k)?1:0;
  let x=held('KeyD')-held('KeyA'),z=held('KeyW')-held('KeyS');
@@ -645,6 +670,7 @@ function flyFrame(h,time){
  // 低空時在指數平方霧已遮蔽超過 99.6% 顏色處裁切。
  airCam.far=min(5250,2.38/world.fog.density);airCam.updateProjectionMatrix();
  const wasHigh=aerial.active,useAtlas=aerial.select(height),near=aerial.nearView(cam,height);
+ if(publicRoom.active)publicRoom.frame(time,v,useAtlas);
  sky.scale.setScalar(min(21,near.far/210));
  guideGroup.visible=a.from==='ride'&&a.saved.guide&&a.lines;
  rainFrame(h,v.x,v.y,v.z,0,0);
@@ -667,8 +693,9 @@ function flyFrame(h,time){
   try{
    sky.updateMatrixWorld();worldSun.updateMatrixWorld();
    for(const panel of boundaryPanels)if(panel.visible)panel.updateMatrixWorld();
+   if(publicRoom.active)trafficDetails?.gather();
    aerial.renderNear(near,near!==cam)
-  }finally{world.matrixWorldAutoUpdate=auto}
+  }finally{if(publicRoom.active)trafficDetails?.restore();world.matrixWorldAutoUpdate=auto}
   if(near!==cam)aerial.draw(cam,true)
  }
  airOverlay();a.dirty=false

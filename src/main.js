@@ -210,6 +210,7 @@ function begin(){
    }
    else{
     trailTraffic.startRide(publicRoom.active);
+    if(publicRoom.active)await trailTraffic.prepareRoom();
     trafficDetails??=riderDetails(trailTraffic.pool)
    }
    // Warm the actual start view (including shadow shaders) before accepting input.

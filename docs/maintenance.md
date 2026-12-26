@@ -2,7 +2,11 @@
 
 ## 公開房間
 
-0.9.0 的單一房間有 50 席。既有的 `beta_room` 保留 0 至 23 號，`beta_room_extra` 新增 24 至 49 號。兩張表在同一個交易內配位，合併回傳一份名單。更新既有 Sites 後端時依該站的遷移序號追加 `hosting/drizzle/0001_room_extra.sql`，不可覆寫已套用的 SQL。Beta 已採用 `0003_room_extra.sql`。發布前確認該站的 `/v1/room` 回報上限 50，前端推送不會更換 Worker。
+0.10.0 把玩家名稱和房間別名分開。排行榜仍以原本的 uid 和同步碼歸戶。房內只接受席位、公開顯示名稱與遊戲資料。聊天室使用獨立請求，依席位署名，讀取限最近 5 分鐘、最多 20 則，送出時清除逾時與超額訊息。新增遷移 `hosting/drizzle/0002_room_chat.sql`，Beta 的實際序號為 `0004_room_chat.sql`。
+
+滿房測試使用 Node.js 24、Playwright、Chrome 及記憶體 SQLite。先執行 `node build.mjs --beta 25`，再執行 `node room-load-test.cjs`。可用 `--phone` 或 `--desktop` 單測。1 個渲染視窗配 49 組移動席位，採用本機 Beta 房間處理器。測試分別輸出騎乘、低空與高空旋轉的 FPS、幀間隔、請求往返時間、指定車友位置的相位落後與距離誤差。手機配置模擬橫向觸控與視窗，使用電腦 GPU。這些數據無法代表真機或正式網路負載。
+
+單一房間有 50 席。既有的 `beta_room` 保留 0 至 23 號，`beta_room_extra` 新增 24 至 49 號。兩張表在同一個交易內配位，合併回傳一份名單。更新既有 Sites 後端時依該站的遷移序號追加 `hosting/drizzle/0001_room_extra.sql`，不可覆寫已套用的 SQL。Beta 已採用 `0003_room_extra.sql`。發布前確認該站的 `/v1/room` 回報上限 50，前端推送不會更換 Worker。
 
 遊戲與房間服務分開建置。先在根目錄執行 `node build.mjs`，再執行 `npm ci --prefix room`、`node room/test.mjs`、`node room-test.cjs`。後者需要 Playwright 與 Chrome，會啟動暫時的本機伺服器，驗證兩個獨立瀏覽器環境。參見[單房服務與連線設定](../room/README.md)。
 
@@ -542,7 +546,7 @@ node smoke.cjs
 
 - 保留私人儲存庫並停用 GitHub Pages。`hosting/publish.mjs` 僅封裝允許的公開遊戲檔及指南。Actions 使用綁定目標網址和檔案摘要的短效 OIDC 權杖。Worker 核對簽章、儲存庫、分支、工作流程及觸發來源，再一次置換本站 R2 的 `current.gz`。不需在遊戲或儲存庫保存長效金鑰。
 - 本機用 Node.js 24 執行 `node build.mjs --beta 1` 或 `node build.mjs --production`，各自執行 `node hosting/test.mjs` 與 `node hosting/release-test.mjs`。後者模擬發布，沒有網路寫入。`node hosting/room-test.mjs` 在記憶體測試房間。`node build.mjs` 可還原本機 WebSocket 版。
-- 更新後端時先核對 Sites 的專案和網域，保留各站原有的 `initial.gz`、`BUCKET`、權限和專案識別。同步 `hosting/worker.mjs`、`hosting/build-worker.mjs`、`hosting/room.mjs`，在各站的 `.openai/hosting.json` 設定 `r2` 為 `BUCKET`、`d1` 為 `DB`。首次新增房間時，將 `hosting/drizzle/0000_room.sql`、`hosting/drizzle/0001_room_extra.sql` 按該站遷移順序加入 `drizzle/`，已有資料表時勿重複建立。兩站各自使用獨立的資料庫，即使表名相同也不共用資料。
+- 更新後端時先核對 Sites 的專案和網域，保留各站原有的 `initial.gz`、`BUCKET`、權限和專案識別。同步 `hosting/worker.mjs`、`hosting/build-worker.mjs`、`hosting/room.mjs`，在各站的 `.openai/hosting.json` 設定 `r2` 為 `BUCKET`、`d1` 為 `DB`。首次新增房間時，將 `hosting/drizzle/0000_room.sql`、`hosting/drizzle/0001_room_extra.sql`、`hosting/drizzle/0002_room_chat.sql` 按該站遷移順序加入 `drizzle/`，已有資料表時勿重複建立。兩站各自使用獨立的資料庫，即使表名相同也不共用資料。
 - Beta 使用 `node build-worker.mjs beta`，保留測試站原有的 `rank.mjs` 和遷移檔。正式站使用 `node build-worker.mjs production`，排名沿用[原正式排行榜服務](../leaderboard/README.md)。建置、測試並經站主確認後才發布相應後端。檢查首頁、`/v1/room` 回傳的席位上限 24 與排行榜的查詢結果。前端推送不會部署 Worker 或資料庫變更。
 
 ## 效能與車款縮圖

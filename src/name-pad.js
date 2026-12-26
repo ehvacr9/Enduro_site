@@ -4,7 +4,7 @@ function editNickname(input){
  if($('namePad')||input.disabled)return;
  input.blur();
  const pad=document.createElement('dialog');
- pad.id='namePad';pad.setAttribute('aria-label','輸入玩家暱稱');
+ pad.id='namePad';pad.setAttribute('aria-label','輸入名稱');
  pad.innerHTML=`<div class="nameLine">
   <button data-act="cancel">取消</button>
   <div><output id="nameDraft" aria-live="polite"></output><small id="nameCount"></small></div>
@@ -43,7 +43,7 @@ function editNickname(input){
  }
  function update(){
   const n=[...draft].length;
-  $('nameDraft').textContent=draft||'輸入玩家暱稱';
+  $('nameDraft').textContent=draft||'輸入名稱';
   $('nameCount').textContent=n+' / 14';
   action('done').disabled=!!reading||!standings.nickname(draft);
   action('erase').disabled=!reading&&!draft;
@@ -104,7 +104,7 @@ function editNickname(input){
 for(const event of ['pointerdown','mousedown','click']){
  document.addEventListener(event,e=>{
   if(!turnedScreen)return;
-  const input=e.target.closest?.('#entryName,#profileName');
+  const input=e.target.closest?.('#entryName,#profileName,#profileAlias,#roomName');
   if(!input)return;
   e.preventDefault();
   if(event==='click')editNickname(input)

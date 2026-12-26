@@ -1,34 +1,9 @@
 import assert from 'node:assert/strict';
 import {runInNewContext} from 'node:vm';
-import {DatabaseSync} from 'node:sqlite';
+import {room,createRoom} from './room-fixture.mjs';
 import {readFileSync} from 'node:fs';
 import {releaseHosts} from './release.mjs';
 
-// Exercise the same room code the Sites build embeds. Never contact a live room.
-const src=readFileSync(new URL('./room.mjs',import.meta.url),'utf8');
-const {room}=await import('data:text/javascript;base64,'+Buffer.from(src+'\nexport {room};').toString('base64'));
-function createRoom(){
- const db=new DatabaseSync(':memory:');
- db.exec(readFileSync(new URL('./drizzle/0000_room.sql',import.meta.url),'utf8'));
- db.exec(readFileSync(new URL('./drizzle/0001_room_extra.sql',import.meta.url),'utf8'));
- const DB={
-  prepare(text){
-   const q=db.prepare(text);
-   return {bind(...args){
-    return {
-     first:()=>q.get(...args),all:()=>({results:q.all(...args)}),
-     run:()=>q.columns().length?{results:q.all(...args)}:{meta:q.run(...args)}
-    }
-   }}
-  },
-  batch(stmts){
-   db.exec('BEGIN');
-   try{const result=stmts.map(q=>q.run());db.exec('COMMIT');return result}
-   catch(error){db.exec('ROLLBACK');throw error}
-  }
- };
- return {db,DB}
-}
 const home=releaseHosts.beta;
 const {db,DB}=createRoom();
 const get=(path,opts)=>room(new Request(home+path,opts),DB);
@@ -49,6 +24,7 @@ const pose=[3,-12,.2,5,0,.1,0,1,0,0,3600,.7,0];
 for(const [i,ticket] of seats.entries()){
  const state=await (await post({type:'sync',ticket,pose:[pose[0]+i,...pose.slice(1)],horn:i===0})).json();
  assert.equal(state.poses.length,i+1);
+ assert.equal(state.poses[i][14],state.time);
  if(i===1)assert.equal(state.horns.length,1);
  assert.ok(!JSON.stringify(state).includes(ticket))
 }
@@ -61,7 +37,16 @@ for(const i of [0,49]){
  assert.equal(changed.players[i][1],'車友'+i);
  assert.equal((await (await post(update)).json()).players[i][1],'車友'+i)
 }
+const chat=async(i,text)=>await (await post({type:'chat',ticket:seats[i],text,name:'偽造名稱'})).json();
+assert.equal((await chat(49,'等等我')).lines[0].name,'車友49');
+assert.equal((await chat(49,'重送')).limited,true);
+assert.deepEqual((await chat(0)).lines.map(l=>l.body),['等等我']);
+assert.equal((await post({type:'chat',ticket:seats[0],text:'a'.repeat(81)})).status,400);
+assert.equal((await lobby()).lines,undefined);
+db.exec('UPDATE beta_room_chat SET sent=0');
+assert.equal((await chat(0)).lines.length,0);
 await post({type:'leave',ticket:seats[0]});
+assert.equal((await post({type:'chat',ticket:seats[0]})).status,409);
 assert.equal((await lobby()).players.length,49);
 assert.equal((await post({type:'sync',ticket:seats[0],pose})).status,409);
 assert.equal((await lobby()).limit,50);
@@ -88,6 +73,8 @@ channel.send(JSON.stringify(pose));await channel.next();
 assert.equal(events.at(-1).type,'frame');
 channel.send(JSON.stringify({type:'rename',name:'林道五十'}));await channel.next();
 assert.equal((await lobby()).players.at(-1)[1],'林道五十');
+await channel.send(JSON.stringify({type:'chat',text:'集合！'}));
+assert.equal(events.at(-1).lines[0].name,'林道五十');
 channel.close();await release;
 assert.equal((await lobby()).full,false);
 assert.equal((await post({type:'sync',ticket:seats[49],pose})).status,409);

@@ -77,7 +77,7 @@ const librarySync=(()=>{
   if(!standings.online)return;
   window.addEventListener('online',sync);
   const user=standings.user();
-  // 跨裝置改名後，進站時就更新公開房間和查榜使用的名字。
+  // 跨裝置改名後，進站時更新查榜使用的玩家名稱，房間別名維持獨立。
   if(user?.uid)standings.refresh(user).catch(()=>{});
   if(user)sync()
  }

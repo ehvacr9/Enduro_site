@@ -25,13 +25,15 @@ function allow(req,now,joining){
 async function room(req,db){
  const now=Date.now();
  const sql=(text,...args)=>db.prepare(text).bind(...args);
- const list=()=>sql('SELECT seat,rider,name,bike,pose,horn FROM beta_room WHERE expires>? UNION ALL '+
-  'SELECT seat,rider,name,bike,pose,horn FROM beta_room_extra WHERE expires>? ORDER BY seat',now,now);
+ const list=()=>sql('SELECT seat,rider,name,bike,pose,horn,expires FROM beta_room WHERE expires>? UNION ALL '+
+  'SELECT seat,rider,name,bike,pose,horn,expires FROM beta_room_extra WHERE expires>? ORDER BY seat',now,now);
  function summary(rows,auth=false){
   const active=rows.filter(r=>r.pose!==null);
   const data={players:active.map(r=>[r.rider,r.name,r.bike]),full:rows.length>=roomLimit,limit:roomLimit};
   if(auth){
-   data.poses=active.map(r=>[r.rider,...JSON.parse(r.pose)]);
+   // The lease is renewed only by a pose write. Repeated reads keep the original sample time.
+   data.time=now;
+   data.poses=active.map(r=>[r.rider,...JSON.parse(r.pose),r.expires-18000]);
    data.horns=active.filter(r=>r.horn>now-1200).map(r=>[r.rider,r.horn])
   }
   return reply(data)
@@ -80,6 +82,22 @@ async function room(req,db){
  if(m.type==='leave'){
   await sql('DELETE FROM '+table+' WHERE session=?',ticket).run();
   return reply({left:true})
+ }
+ if(m.type==='chat'){
+  // Poll separately while the panel is open. Identity comes from the current seat, never the message.
+  const text=typeof m.text==='string'?m.text.trim():'';
+  if(m.text!==undefined&&(!text||[...text].length>80||/[\p{Cc}\p{Cf}]/u.test(text)))return invalid();
+  const active=' FROM '+table+' WHERE session=? AND expires>? AND pose IS NOT NULL';
+  const queries=[sql('SELECT rider'+active,ticket,now)];
+  if(text)queries.push(
+   sql('INSERT INTO beta_room_chat(rider,name,sent,body) SELECT rider,name,?,?'+active+
+    ' AND NOT EXISTS (SELECT 1 FROM beta_room_chat AS msg WHERE msg.rider='+table+'.rider AND msg.sent>?) RETURNING id',now,text,ticket,now,now-1800),
+   sql('DELETE FROM beta_room_chat WHERE sent<=? OR id NOT IN (SELECT id FROM beta_room_chat ORDER BY id DESC LIMIT 20)',now-300000)
+  );
+  queries.push(sql('SELECT id,name,sent,body FROM beta_room_chat WHERE sent>? AND EXISTS (SELECT 1'+active+') ORDER BY id',now-300000,ticket,now));
+  const results=await db.batch(queries);
+  if(!results[0].results.length)return invalid(409);
+  return reply({type:'chat',posted:!!text,lines:results.at(-1).results,limited:!!text&&!results[1].results.length})
  }
  if(m.type!=='sync'||!legalPose(m.pose)||m.name!==undefined&&!validRoomName(m.name))return invalid();
  const [write,view]=await db.batch([

@@ -8,7 +8,20 @@ class SiteChannel {
   clearTimeout(this.timer);
   if(this.readyState<2)this.timer=setTimeout(()=>this.next(),wait)
  }
- emit(event){if(this.readyState===1)this.onmessage?.({data:JSON.stringify(event)})}
+ emit(event){
+  if(this.readyState!==1)return;
+  if(this.onpacket)this.onpacket(event);
+  else this.onmessage?.({data:JSON.stringify(event)})
+ }
+ async chat(text){
+  if(!this.ticket)return;
+  try{
+   const result=await fetch('/v1/room',{method:'POST',credentials:'omit',cache:'no-store',redirect:'error',
+    headers:{'Content-Type':'application/json'},body:JSON.stringify({type:'chat',ticket:this.ticket,text}),signal:AbortSignal.timeout(4500)});
+   if(!result.ok)throw Error();
+   this.emit(await result.json())
+  }catch{this.emit({type:'chat',posted:text!==undefined,error:true})}
+ }
  send(raw){
   const data=JSON.parse(raw);
   if(Array.isArray(data)){
@@ -18,7 +31,8 @@ class SiteChannel {
    this.join=data;this.schedule(0)
   }else if(data.type==='rename'){
    this.rename=data.name;this.schedule(0)
-  }else if(data.type==='horn'){
+  }else if(data.type==='chat')return this.chat(data.text);
+  else if(data.type==='horn'){
    this.horn=true;this.schedule(0)
   }
  }
@@ -28,10 +42,10 @@ class SiteChannel {
   const start=performance.now();
   const joining=this.join;
   const syncing=!joining&&this.ticket&&this.pose;
+  if(syncing){this.sent=true;this.samplePose?.()}
   let wait=1800;
   const request=joining||(syncing?{type:'sync',pose:this.pose,ticket:this.ticket,name:this.rename,horn:!!this.horn}:null);
   this.horn=false;
-  if(syncing)this.sent=true;
   try{
    const result=await fetch('/v1/room',{method:request?'POST':'GET',credentials:'omit',cache:'no-store',redirect:'error',
     ...(request?{headers:{'Content-Type':'application/json'},body:JSON.stringify(request)}:{}),signal:AbortSignal.timeout(5800)});
@@ -55,7 +69,7 @@ class SiteChannel {
     }
     if(syncing){
      if(this.rename===request.name)this.rename=undefined;
-     this.emit({type:'frame',poses:payload.poses});
+     this.emit({type:'frame',time:payload.time,poses:payload.poses});
      const horns=new Map(payload.horns);
      for(const [id,stamp] of horns)if(this.lastHorn.get(id)!==stamp)this.emit({type:'horn',id});
      this.lastHorn=horns;

@@ -35,7 +35,8 @@ function send(socket,message){
 export function createRoom({origin,game=false}={}){
  const server=createServer((req,res)=>serve(req,res,game));
  const wss=new WebSocketServer({noServer:true,maxPayload:512,perMessageDeflate:false});
- const seats=new Map();
+ const seats=new Map(),lines=[];
+ let messageId=0;
  let serial=0;
  server.on('upgrade',(req,socket,head)=>{
   const local='http://127.0.0.1:'+server.address().port;
@@ -78,6 +79,14 @@ export function createRoom({origin,game=false}={}){
     c.name=packet.name.trim();announce();return
    }
    // Transmit only a brief greeting to nearby riders. Never relay arbitrary text.
+   if(packet?.type==='chat'&&c.pose){
+    const now=Date.now(),body=typeof packet.text==='string'?packet.text.trim():'';
+    if(packet.text!==undefined&&(!body||[...body].length>80||/[\p{Cc}\p{Cf}]/u.test(body)))return;
+    const limited=!!body&&now-(c.chatted||0)<1800;
+    if(body&&!limited){c.chatted=now;lines.push({id:++messageId,name:c.name,body,sent:now})}
+    while(lines.length>20||lines[0]?.sent<=now-300000)lines.shift();
+    send(ws,JSON.stringify({type:'chat',posted:!!body,lines,limited}));return
+   }
    if(packet?.type==='horn'&&c.pose){
     if(Date.now()-(c.hornAt||0)<2000)return;
     c.hornAt=Date.now();
@@ -97,9 +106,9 @@ export function createRoom({origin,game=false}={}){
  // Send one bounded snapshot to active riders, never to people browsing the lobby.
  const tick=setInterval(()=>{
   const poses=[];
-  for(const c of seats.values())if(c.pose)poses.push([c.id,...c.pose]);
+  for(const c of seats.values())if(c.pose)poses.push([c.id,...c.pose,c.last]);
   if(!poses.length)return;
-  const message=JSON.stringify({type:'frame',poses});
+  const message=JSON.stringify({type:'frame',time:Date.now(),poses});
   for(const c of seats.values())if(c.pose)send(c.ws,message)
  },67);
  const refill=setInterval(()=>{

@@ -2144,7 +2144,26 @@ button.keyCap:hover,button.keyCap:focus-visible{background:#ec682f;color:white;b
 .roomLive span{font-size:13px}
 .connected .roomLive{color:#79ffda}
 .roomIdentity{display:flex;align-items:center;gap:12px;font-size:14px;color:#accac4}
-#roomName{flex:1;overflow-wrap:anywhere;color:white;font-size:16px}
+#roomName,#chatText{flex:1;min-width:0;font-size:16px;background:#08171c;border:1px solid #91b5ae63;color:#fff;border-radius:7px;padding:9px 10px}
+#roomName:focus,#chatText:focus{outline:2px solid #ffa268}
+#roomPanel #roomHint{color:#a7ded4;font-size:13px;margin:5px 0}
+#roomTabs,#chatForm{display:flex;align-items:center;gap:8px}
+#roomTabs button,#chatSend{padding:7px 16px;font-size:15px;min-height:38px}
+#roomTabs button{flex:1;border-bottom:2px solid #ffffff2b;border-radius:0}
+#roomTabs button[aria-pressed=true]{color:#ffb17f;border-color:#ff9562}
+#chatSend{background:#ff9c67;color:#20160f;font-weight:800}
+#chatLines{margin:8px 0;overflow:auto;touch-action:pan-y;height:clamp(84px,20vh,180px);background:#06171bb3;border-radius:8px;padding:7px 12px;color:#dde9e7;font-size:15px;line-height:1.6;overflow-wrap:anywhere}
+#chatLines b,#chatAlias{color:#91f4df}
+#chatLines b{margin-right:12px}
+#chatHint{font-size:13px;color:#ffbf8e}
+#roomPanel #roomChat p{font-size:13px;margin-top:5px}
+#roomPanel:has(#roomChat:not([hidden])) #leaveRoom{display:none}
+#profilePanel #aliasForm{border-top:1px solid #ffffff1a;padding-top:11px}
+@media(max-height:540px){
+ #roomPanel:has(#roomChat:not([hidden])) .roomSky{display:none}
+ #profilePanel #aliasForm{padding-top:5px}
+ #roomPanel #leaveRoom{margin-top:5px}
+}
 #roomEdit{font-size:14px;min-height:38px;padding:0 10px;white-space:nowrap;color:#b6f6e5;border:1px solid #94c1b85c}
 /* 教學集中在頂緣，避免長說明把路口與箭頭蓋住。 */
 #hud.training #course{container-type:inline-size;background:linear-gradient(100deg,#0b211feb,#112524ab);border-color:#b5e4cf38;box-shadow:0 2px 9px #0002;text-shadow:0 1px 3px #061413}

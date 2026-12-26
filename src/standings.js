@@ -17,12 +17,10 @@ const standings=(()=>{
     user.shelf=localStorage.getItem('ghk/first-player')===String(user.uid)?'':'u'+user.uid+'/'
    }catch{user.shelf='u'+user.uid+'/'}
   }
-  const changed=displayName()!==user.name;
   rider=user;
-  if(changed)publicRoom.rename();
   try{localStorage.setItem(identityKey,JSON.stringify(user));temporary=false}catch{temporary=true}
  }
- const errors={nickname:'限 1 到 14 字，至少一個文字或數字。可用空格、點、底線和短橫線。',taken:'暱稱已被使用。若是你的紀錄，請用同步碼取回。',code:'無法辨識同步碼，請檢查後重試。',busy:'請求過於頻繁，請稍後再試。',ticket:'本輪憑證已失效。',ride:'成績未通過時間與檢查點驗證。'};
+ const errors={nickname:'限 1 到 14 字，至少一個文字或數字。可用空格、點、底線和短橫線。',taken:'玩家名稱已被使用。若是你的紀錄，請用同步碼取回。',code:'無法辨識同步碼，請檢查後重試。',busy:'請求過於頻繁，請稍後再試。',ticket:'本輪憑證已失效。',ride:'成績未通過時間與檢查點驗證。'};
  async function api(action,data){
   if(!online)throw Error(beta?'請到 Beta 網站使用測試排名。':'請到正式網站使用線上排名。');
   try{
@@ -52,7 +50,6 @@ const standings=(()=>{
  function displayName(){return rider?.name||localName}
  function local(name){
   localName=nickname(name);
-  publicRoom.rename();
   try{localStorage.setItem(aliasKey,localName);return true}catch{return false}
  }
  async function identifyPlayer(name,restoreCode=null){
@@ -116,13 +113,13 @@ const standings=(()=>{
    <div class="rankHeading"><b>TOP 10</b><span></span><select aria-label="排行榜路線"></select></div>
    <div class="rankScroll" tabindex="0">
     <form id="rankForm" class="rankControls" role="search">
-     <input id="rankQuery" aria-label="查詢車友暱稱" maxlength="28" placeholder="輸入車友暱稱" autocomplete="off">
+     <input id="rankQuery" aria-label="查詢玩家名稱" maxlength="28" placeholder="輸入玩家名稱" autocomplete="off">
      <button class="rankPrimary" id="rankLookup">查排名</button>
      <button type="button" id="rankMine">我的排名</button>
     </form>
     <div id="scoreState" role="status"></div>
     <div class="rankRules">同路線、天氣與雨量取個人最佳，同分先登錄者優先。日期採台灣時間。救援照常計時，自駕與自由探索不計排名。</div>
-    <div class="rankRow rankLabels"><span>名次</span><span>暱稱</span><span>車款</span><span class="rankDay">完騎日期</span><span>時間</span></div>
+    <div class="rankRow rankLabels"><span>名次</span><span>玩家名稱</span><span>車款</span><span class="rankDay">完騎日期</span><span>時間</span></div>
     <div id="rankList" aria-live="polite"></div>
    </div>
    <footer><h3>我的排名 <small></small></h3><div id="rankNear"></div></footer>`;
@@ -170,7 +167,7 @@ const standings=(()=>{
     if(!rows.length)empty(list,'還沒有人完騎，等你寫下第一筆成績。');
     else list.replaceChildren(...rows.filter(r=>r.place<=10).map(r=>row(r)));
     if(anchor)near.replaceChildren(...rows.filter(r=>abs(r.place-anchor.place)<=1).map(r=>row(r,anchor)));
-    else empty(near,focus?'這個暱稱在本組尚無成績':'尚無個人排名，可輸入車友暱稱查詢。')
+    else empty(near,focus?'此玩家名稱在本組尚無成績':'尚無個人排名，可輸入玩家名稱查詢。')
    }catch(e){
     if(seq!==request||!current())return;
     empty(list,e.message);const again=document.createElement('button');again.textContent='重新整理';again.onclick=draw;list.firstChild.append(again)
@@ -179,7 +176,7 @@ const standings=(()=>{
   $('rankForm').onsubmit=e=>{
    e.preventDefault();
    const query=nickname(input.value);
-   if(!query&&input.value.trim()){info.textContent='請輸入有效的車友暱稱（1 至 14 字）。';return}
+   if(!query&&input.value.trim()){info.textContent='請輸入有效的玩家名稱（1 至 14 字）。';return}
    focus=query||rider?.name||'';draw()
   };
   $('rankMine').onclick=()=>{input.value='';focus=rider?.name||'';draw()};

@@ -1,0 +1,148 @@
+// Built Beta client + real room handler + in-memory SQLite. No live players or public requests.
+const fs=require('node:fs'),http=require('node:http'),assert=require('node:assert/strict');
+const {chromium,devices}=require('playwright');
+const seconds=Number(process.env.ROOM_SECONDS||18);
+function trajectory(i,ms){
+ const t=ms*.0005+i*2.4,rad=11+i%5;
+ return [((i%7)-3)*7+rad*Math.sin(t),-12+(Math.floor(i/7)-3)*7+rad*Math.cos(t),
+  Math.atan2(Math.cos(t),Math.sin(t)),.5*rad,.12,.1,0,0,0,0,4400,.38,0]
+}
+function observe(){
+ const stats=window.run={samples:[],network:[]};
+ let mark;
+ window.recordFrame=time=>{
+  if(!stats.on)return;
+  const r=publicRoom.actors.find(a=>a.name==='測試0');
+  if(!r||publicRoom.actors.length!==49)throw Error('not full');
+  const now=Date.now();
+  stats.samples.push([time,now,r.x,r.z,performance.now()-time,renderer.info.render.calls,publicRoom.actors.filter(r=>r.rig?.root.visible).length,p.x,p.z,window.frameStart-time])
+ };
+ window.state=()=>[mode,p.x,p.z,p.stalled,p.v,!!p.pilot,p.cranking,plan.free];
+ window.overlook=()=>{airCam.position.set(0,airFloor(0,0)+12,0);flight.pitch=.49;flight.dirty=true};
+ window.raise=()=>{airCam.position.y=airFloor(airCam.position.x,airCam.position.z)+160;flight.dirty=true};
+ const fetchReal=window.fetch;
+ window.fetch=async function(url,opts){
+  const start=performance.now(),result=await fetchReal(url,opts);
+  if(url==='/v1/room'&&opts?.body?.includes('"sync"')&&stats.on)stats.network.push([performance.now()-start,Number(result.headers.get('X-Length'))]);
+  return result
+ }
+}
+function metrics(stage,{samples:s,network:n}){
+ const q=(a,p)=>+a.slice().sort((x,y)=>x-y)[Math.floor((a.length-1)*p)].toFixed(2);
+ const times=[],lags=[],dev=[],jump=[],frames=[];
+ let frozen=0;
+ for(let i=1;i<s.length;i++){
+  const [time,at,x,z]=s[i],[prev,,px,pz]=s[i-1],dt=time-prev,d=Math.hypot(px-x,pz-z);
+  times.push(dt);frames.push(s[i][4]);
+  if(d<.0001)frozen++;
+  jump.push(d-.0055*dt);
+  const expected=trajectory(0,at);
+  dev.push(Math.hypot(x-expected[0],z-expected[1]));
+  // Phase on rider zero's known 11 m circle gives the displayed age of the remote pose.
+  const actual=Math.atan2(x+21,z+33),phase=at*.0005-actual;
+  lags.push(Math.atan2(Math.sin(phase),Math.cos(phase))*2000)
+ }
+ assert.ok(s.length>40&&n.length>5);
+ const elapsed=s.at(-1)[0]-s[0][0];
+ const out={stage,frames:s.length,seconds:+(elapsed/1000).toFixed(1),fps:+(1000*times.length/elapsed).toFixed(1),
+  p95:q(times,.95),maxMs:q(times,1),lateStart95:q(s.map(v=>v[9]),.95),long100:times.filter(v=>v>100).length,frameWork95:q(frames,.95),calls:q(s.map(v=>v[5]),.5),rigs:q(s.map(v=>v[6]),.5),
+  rtt50:q(n.map(v=>v[0]),.5),rtt95:q(n.map(v=>v[0]),.95),age50:q(lags,.5),age95:q(lags,.95),error95m:q(dev,.95),
+  frozenPct:+(100*frozen/times.length).toFixed(2),excessMaxM:q(jump,1),bytes:q(n.map(v=>v[1]),.5),
+  rideM:+Math.hypot(s[0][7]-s.at(-1)[7],s[0][8]-s.at(-1)[8]).toFixed(1)};
+ console.log(JSON.stringify(out));
+ for(let i=0;i<times.length;i++)if(times[i]>100)console.log('slow frame ms, previous work ms, next late start ms',
+  Math.round(times[i]),Math.round(s[i][4]-s[i][9]),Math.round(s[i+1][9]));
+ assert.ok(Math.abs(out.age50)<1400&&out.error95m<8,'check remote identity and pose clock');
+ if(stage==='ride')assert.ok(out.rideM>8,'viewed rider should travel');
+}
+(async()=>{
+ const {room,createRoom}=await import('./hosting/room-fixture.mjs');
+ const code=fs.readFileSync('dist/game.js','utf8').replace('thumbnails();choose(0);',s=>s+'('+observe.toString()+')();')
+  .replace('function tick(time){','function tick(time){window.frameStart=performance.now();')
+  .replace('requestAnimationFrame(tick)\n}',"if(mode==='ride'||mode==='fly')recordFrame(time);requestAnimationFrame(tick)\n}");
+ assert.ok(code.includes('siteRoom=true')&&code.includes('recordFrame(time)'),'build with node build.mjs --beta 25');
+ const browser=await chromium.launch({channel:'chrome',args:['--enable-unsafe-swiftshader','--autoplay-policy=no-user-gesture-required']});
+ try{
+ for(const mobile of process.argv.includes('--phone')?[true]:process.argv.includes('--desktop')?[false]:[true,false]){
+  const {db,DB}=createRoom(),peers=[],errors=[];
+  let serial=0,origin,live=false,roomAlias;
+  const post=body=>room(new Request(origin+'/v1/room',{method:'POST',headers:{origin,'Content-Type':'application/json'},body:JSON.stringify(body)}),DB);
+  const server=http.createServer(async(req,res)=>{
+   try{
+    const path=new URL(req.url,origin).pathname;
+    if(path==='/v1/room'){
+     const chunks=[];for await(const c of req)chunks.push(c);
+     const data=chunks.length?JSON.parse(Buffer.concat(chunks)):null;
+     if(data?.type==='join')roomAlias=data.name;
+     if(data?.type==='sync')live=true;
+     if(data)assert.ok(!JSON.stringify(data).includes('TestRider'),'account sent to room');
+     const lag=data?.type==='sync'?[22,32,15,37,28,22,16,35,18,48,24,20,29,34,22,17,24,20,30,19][serial++%20]:10;
+     await new Promise(r=>setTimeout(r,lag));
+     const r=data?await post(data):await room(new Request(origin+path),DB);
+     const text=await r.text();
+     await new Promise(r=>setTimeout(r,lag+(serial%20===0&&data?.type==='sync'?360:0)));
+     res.writeHead(r.status,{'Content-Type':'application/json','X-Length':Buffer.byteLength(text)});res.end(text);return
+    }
+    const key=path==='/'?'index.html':path.slice(1);
+    if(!/^(index\.html|styles\.css|game\.js|three\.min\.js|previews\/\d+\.webp)$/.test(key)){res.writeHead(404);res.end();return}
+    res.setHeader('Content-Type',({html:'text/html',js:'text/javascript',css:'text/css',webp:'image/webp'})[key.split('.').pop()]);
+    res.end(key==='game.js'?code:fs.readFileSync('dist/'+key))
+   }catch(e){errors.push(String(e));res.writeHead(500);res.end()}
+  });
+  server.listen(0,'127.0.0.1');await require('node:events').once(server,'listening');
+  origin='http://127.0.0.1:'+server.address().port;
+  const page=await browser.newPage(mobile?{...devices['iPhone 13'],viewport:{width:844,height:390}}:{viewport:{width:1280,height:720}});
+  const timers=[];
+  try{
+   page.setDefaultTimeout(130000);
+   page.on('pageerror',e=>{if(!errors.length)console.error(e.message);errors.push(e.message)});
+   await page.addInitScript(()=>localStorage.setItem('ghk/display-name','TestRider'));
+   await page.goto(origin);await page.click('#introSkip');
+   await page.click('#onlineRide');await page.waitForSelector('#accept:enabled');
+   const expectedAlias=await page.inputValue('#roomName');
+   assert.ok(expectedAlias&&expectedAlias!=='TestRider');
+   await page.click('#accept');await page.click('#confirmOK');
+   // Reserve the first launch slot for the viewed rider before filling the rest.
+   await page.waitForFunction(()=>document.getElementById('hud').classList.contains('inRoom'));
+   assert.equal(roomAlias,expectedAlias);
+   for(let i=0;i<49;i++){
+    const peer=await (await post({type:'join',name:'測試'+i,bike:i%19})).json();
+    assert.ok(peer.ticket);peers.push(peer);
+    const submit=async()=>{
+     const t=Date.now();
+     const r=await post({type:'sync',ticket:peer.ticket,pose:trajectory(i,t)});
+     if(r.status!==200)errors.push('sync '+r.status);
+     await r.arrayBuffer()
+    };
+    timers.push(setInterval(()=>{if(live)submit().catch(e=>errors.push(String(e)))},142+i%12*3))
+   }
+   if(mobile)await page.click('#chooseArrows');
+   await page.waitForSelector('#hud.inRoom:not([hidden])');
+   await page.waitForFunction(()=>document.getElementById('roomCount').textContent==='線上 50 人');
+   console.log(mobile?'Phone 844x390':'Desktop 1280x720',await page.evaluate(()=>{
+    const gl=document.querySelector('#scene').getContext('webgl2'),ext=gl?.getExtension('WEBGL_debug_renderer_info');
+    return ext?gl.getParameter(ext.UNMASKED_RENDERER_WEBGL):'WebGL'
+   }));
+   async function sample(name){
+    await page.waitForTimeout(1700);
+    await page.evaluate(()=>{run.samples=[];run.network=[];run.on=true});
+    await page.waitForTimeout(seconds*1000);
+    metrics(name,await page.evaluate(()=>{run.on=false;return run}));
+    assert.deepEqual(errors.slice(0,4),[])
+   }
+   await page.waitForFunction(()=>state()[0]==='ride');
+   await page.keyboard.press('KeyE');await page.waitForTimeout(1800);
+   await page.click('#pilot');await page.waitForTimeout(800);
+   console.log('start',await page.evaluate(()=>state()));
+   await sample('ride');console.log('end',await page.evaluate(()=>state()));
+   await page.click('#rideFly');await page.waitForSelector('#loader',{state:'hidden'});
+   await page.waitForFunction(()=>state()[0]==='fly');await page.evaluate(()=>overlook());
+   await page.keyboard.down('ArrowRight');await sample('flight');
+   await page.evaluate(()=>raise());await sample('high')
+  }finally{
+   for(const timer of timers)clearInterval(timer);
+   await page.close();server.close();server.closeAllConnections();db.close()
+  }
+ }
+ }finally{await browser.close()}
+})().catch(e=>{console.error(e);process.exitCode=1})

@@ -1,8 +1,11 @@
-// 公開自由探索。伺服器只收到暱稱、車款索引與場內動作，不使用排行榜憑證。
+// 公開自由探索。伺服器只收到公開顯示名稱、車款索引、場內動作與聊天，不使用排行榜憑證。
 const publicRoom=(()=>{
  const endpoint=/* room-url */"",siteRoom=/* site-room */false;
- const playbackLag=siteRoom?235:110;
+ // Align all riders to one playout clock. The shortest observed downlink sets its origin.
+ const playbackLag=siteRoom?105:74;
+ let offset,renderTime;
  const actors=[],others=new Map(),point=new T.Vector3();
+ let alias,chatTimer,chatBusy=false,chatDraft;
  let socket,watching=false,saved=null,joined=false,playing=false,pending=false;
  let id,seat,roster,retry,timeout,sendTimer,failures=0,version=0,lastFrame=0;
  const quantize=n=>round(n*1000)/1000;
@@ -42,11 +45,13 @@ const publicRoom=(()=>{
  }
  function forget(){
   if(mode==='fly')flight.dirty=true;
+  offset=renderTime=undefined;
+  for(const r of others.values())clearTimeout(r.hornTimer);
   actors.length=0;others.clear();$('roomTags').replaceChildren();version++;
   if(playing)trailTraffic.clear()
  }
  function disconnect(){
-  clearTimeout(retry);clearTimeout(timeout);
+  clearTimeout(retry);clearTimeout(timeout);stopChat();
   const old=socket;socket=null;
   if(old)old.close();
   joined=pending=false;roster=null;id=null;
@@ -59,13 +64,15 @@ const publicRoom=(()=>{
    retry=setTimeout(connect,min(15000,1000*2**failures++))
   }else if(watching)status('無法連線，請確認房間服務已啟動')
  }
- function rename(){
-  if(joined&&socket?.readyState===1)socket.send(JSON.stringify({type:'rename',name:standings.displayName()}))
+ function rename(name){
+  if(!saved||!standings.nickname(name))return;
+  alias=standings.nickname(name);
+  if(joined&&socket?.readyState===1)socket.send(JSON.stringify({type:'rename',name:alias}))
  }
  function requestSeat(){
   pending=true;
   updatePanel();
-  socket.send(JSON.stringify({type:'join',name:standings.displayName(),bike:selected}));
+  socket.send(JSON.stringify({type:'join',name:alias,bike:selected}));
   timeout=setTimeout(lost,8000)
  }
  function connect(){
@@ -80,9 +87,10 @@ const publicRoom=(()=>{
   try{ws=socket=siteRoom?new SiteChannel():new WebSocket(url)}catch{lost();return}
   timeout=setTimeout(lost,8000);
   ws.onclose=()=>{if(socket===ws)lost()};
+  if(siteRoom){ws.onpacket=data=>ws.onmessage({data});ws.samplePose=transmit}
   ws.onmessage=e=>{
    if(socket!==ws)return;
-   const msg=JSON.parse(e.data);
+   const msg=siteRoom?e.data:JSON.parse(e.data);
    if(msg.type==='room'){
     const first=!roster;roster=msg;
     if(first)clearTimeout(timeout);
@@ -101,7 +109,7 @@ const publicRoom=(()=>{
     status()
    }else if(msg.type==='accepted'){
     clearTimeout(timeout);joined=true;pending=false;id=msg.id;failures=0;
-    if(saved){lastFrame=performance.now();transmit();status();return}
+    if(saved){lastFrame=performance.now();transmit();status();if(chatOpen())chatTimer=setTimeout(pollChat,500);return}
     seat=msg.seat;
     watching=false;
     saved={route:garageRouteIndex(),selectedTrail,wx,beamOn};
@@ -114,7 +122,8 @@ const publicRoom=(()=>{
     clearTimeout(timeout);pending=false;
     if(saved)lost();
     else{roster.full=true;status()}
-   }else if(msg.type==='frame'&&playing&&joined)receive(msg.poses);
+   }else if(msg.type==='chat')renderChat(msg);
+   else if(msg.type==='frame'&&playing&&joined)receive(msg.poses,msg.time);
    else if(msg.type==='horn'&&playing&&joined&&mode==='ride')greet(others.get(msg.id))
   }
  }
@@ -134,10 +143,73 @@ const publicRoom=(()=>{
  async function join(){
   if(!roster){connect();return}
   if(pending||roster.full)return;
-  const name=standings.displayName();
-  if(!name){closeLobby();showProfile();return}
-  if(!await confirmAction('加入公開房間？','車友會看見「'+name+'」、所選車款，以及你在遊戲中的位置與動作。','確認加入'))return;
-  if(watching&&roster&&!roster.full&&!pending&&name===standings.displayName())requestSeat()
+  const name=standings.nickname($('roomName').value);
+  if(!name){$('roomHint').textContent='請輸入 1 至 14 字，可用文字、數字、空格、點、底線和短橫線。';editNickname($('roomName'));return}
+  const hint=roomIdentity.same(name)?'與玩家名稱相同，車友可能認出你。':'';
+  if(!await confirmAction('加入公開房間？',hint+'車友會看見「'+name+'」、車款、位置、動作及你傳送的訊息。','確認加入'))return;
+  if(watching&&roster&&!roster.full&&!pending&&name===standings.nickname($('roomName').value)){alias=name;requestSeat()}
+ }
+ function chatOpen(){
+  return saved&&!$('modal').hidden&&$('roomChat')&&!$('roomChat').hidden
+ }
+ function stopChat(){
+  clearTimeout(chatTimer);chatBusy=false;chatDraft=undefined;if($('chatSend'))$('chatSend').disabled=false
+ }
+ function pollChat(){
+  if(!chatOpen()||!joined||chatBusy)return;
+  socket.send('{"type":"chat"}');
+  chatTimer=setTimeout(pollChat,2100)
+ }
+ function renderChat(msg){
+  if(msg.posted){
+   chatBusy=false;
+   if($('chatSend'))$('chatSend').disabled=false;
+   if(chatOpen()){clearTimeout(chatTimer);chatTimer=setTimeout(pollChat,2100)}
+  }
+  if(!chatOpen())return;
+  const log=$('chatLines'),hint=$('chatHint'),field=$('chatText');
+  if(msg.error)hint.textContent='暫時無法連線，請稍後再試。';
+  else{
+   // A read that was already in flight must not acknowledge a later send.
+   const last=msg.lines.at(-1)?.id||0;
+   if(last===0||last>=Number(log.dataset.last||0)){
+    const end=log.scrollHeight-log.scrollTop-log.clientHeight<18;
+    log.dataset.last=last;
+    if(log.dataset.first!==String(msg.lines[0]?.id)||log.childElementCount!==msg.lines.length){
+     log.dataset.first=String(msg.lines[0]?.id);
+     log.replaceChildren();
+     if(!msg.lines.length)log.textContent='還沒有訊息，和車友打聲招呼吧！';
+     for(const line of msg.lines){
+      const row=document.createElement('div'),who=document.createElement('b');
+      who.textContent=line.name;row.append(who,document.createTextNode(line.body));log.append(row)
+     }
+     if(end||msg.posted)log.scrollTop=log.scrollHeight
+    }
+   }
+   if(msg.posted){
+    if(msg.limited)hint.textContent='發言太快，請稍候再送出。';
+    else{hint.textContent='';if(field.value===chatDraft)field.value=''}
+   }
+  }
+  if(msg.posted)chatDraft=undefined
+ }
+ function setupChat(){
+  const tab=active=>{
+   $('chatTab').setAttribute('aria-pressed',String(active));$('listTab').setAttribute('aria-pressed',String(!active));
+   $('roomList').hidden=$('roomNote').hidden=active;$('roomChat').hidden=!active;
+   clearTimeout(chatTimer);if(active)pollChat()
+  };
+  $('chatTab').onclick=()=>tab(true);$('listTab').onclick=()=>tab(false);
+  $('chatForm').onsubmit=e=>{
+   e.preventDefault();
+   const field=$('chatText'),text=field.value.trim();
+   if(chatBusy||!text)return;
+   if(!joined){$('chatHint').textContent='重連中，請稍後再試。';return}
+   if([...text].length>80||/[\p{Cc}\p{Cf}]/u.test(text)){$('chatHint').textContent='請輸入 1 至 80 字的單行訊息。';return}
+   clearTimeout(chatTimer);chatBusy=$('chatSend').disabled=true;chatDraft=field.value;
+   socket.send(JSON.stringify({type:'chat',text}))
+  };
+  $('close').onclick=$('accept').onclick=()=>{stopChat();hideBox()}
  }
  function closeLobby(){
   watching=false;disconnect();$('accept').disabled=false;hideBox();$('onlineRide').focus()
@@ -147,13 +219,17 @@ const publicRoom=(()=>{
   if(saved)pauseRide();
   const info='<section id="roomPanel"><div class="roomSky"><div><small>光華坑　/　晴天</small><h3>自由探索</h3></div>'+
    '<div class="roomLive"><b id="roomTotal">—</b><span id="roomStatus" role="status"></span></div></div>';
-  const name=saved?'':'<div class="roomIdentity"><span>玩家暱稱</span><strong id="roomName"></strong><button id="roomEdit">個人設定</button></div>';
-  showBox('公開房間',info+name+'<div id="roomList"></div><p>'+(saved?'你的車已暫停，其他車友仍可騎乘。':
-   '從停車場入口集合，所有模式共用玩家暱稱。')+
-   ' 青色標記代表真人車友，彼此可穿越，這趟不計排名。</p>'+
+  const name=saved?'<nav id="roomTabs"><button id="listTab" aria-pressed="true">車友名單</button><button id="chatTab" aria-pressed="false">聊天室</button></nav>':
+   '<div class="roomIdentity"><label for="roomName">公開顯示名稱</label><input id="roomName" maxlength="28" autocomplete="off" spellcheck="false" aria-describedby="roomHint"><button id="roomEdit">個人設定</button></div>'+
+   '<p id="roomHint">可為這趟另取名稱。只在房間顯示，不改變排行榜署名。</p>';
+  const chat=saved?'<section id="roomChat" hidden><div id="chatLines" role="log" aria-label="房間訊息"></div>'+
+   '<form id="chatForm"><input id="chatText" placeholder="和車友說點什麼…" aria-label="房間訊息" autocomplete="off" maxlength="160"><button id="chatSend">送出</button></form>'+
+   '<p>以「<b id="chatAlias"></b>」發言 · 顯示近 5 分鐘最新 20 則，請勿透露個資。</p><span id="chatHint" role="status"></span></section>':'';
+  showBox('公開房間',info+name+'<div id="roomList"></div>'+chat+'<p id="roomNote">'+(saved?'你的車已暫停，其他車友仍可騎乘。':'從停車場入口集合。')+
+   '青色標記為真人車友，可互相穿越，本趟不計排名。</p>'+
    (saved?'<button id="leaveRoom">離開房間，返回車庫</button>':'')+'</section>',saved?'繼續騎乘':'加入公開房間',saved?hideBox:join);
-  if(saved){$('leaveRoom').onclick=confirmHome;status();return}
-  $('roomName').textContent=standings.displayName()||'尚未設定';
+  if(saved){$('leaveRoom').onclick=confirmHome;$('chatAlias').textContent=alias;setupChat();status();return}
+  $('roomName').value=roomIdentity.read();
   $('roomEdit').onclick=()=>{closeLobby();showProfile()};
   $('close').onclick=closeLobby;watching=true;connect()
  }
@@ -176,7 +252,7 @@ const publicRoom=(()=>{
   clearInterval(sendTimer);disconnect();playing=false;failures=0;
   $('hud').classList.remove('inRoom');$('roomCount').hidden=true;
   wx=saved.wx;beamOn=saved.beamOn;selectedTrail=saved.selectedTrail;
-  switchRoute(saved.route);weatherUI();saved=null
+  switchRoute(saved.route);weatherUI();saved=null;alias=undefined
  }
  function create(key){
   const [,name,bike]=roster.players.find(row=>row[0]===key);
@@ -186,48 +262,73 @@ const publicRoom=(()=>{
    pedal:0,slope:0,bearing:0,nod:0,bump:0,rough:0,load:0};
   others.set(key,r);return r
  }
- function receive(poses){
-  const time=lastFrame=performance.now();
+ function receive(poses,stamp){
+  if(mode==='fly'&&poses.length>1)flight.dirty=true;
+  const now=lastFrame=performance.now(),origin=now-(stamp??now);
+  if(offset===undefined||abs(origin-offset)>5000)offset=origin;
+  else offset=min(origin,offset+.15);
   for(const pose of poses){
-   const key=pose[0];
+   const key=pose[0],time=pose[14]??stamp??now;
    if(key===id)continue;
    if(!others.has(key)&&!roster?.players.some(row=>row[0]===key))continue;
    const r=others.get(key)||create(key),q=r.history,prev=q.at(-1);
-   // 救援與分頁恢復後不沿錯誤直線穿越整張地圖。
+   if(prev&&prev.time>=time)continue;
    if(!prev||prev.pose[1]!==pose[1]||prev.pose[2]!==pose[2])version++;
-   if(prev&&(time-prev.time>550||hypot(pose[1]-prev.pose[1],pose[2]-prev.pose[2])>14))q.length=0;
-   q.push({time,pose});if(q.length>6)q.shift();
-   sample(r,time-playbackLag)
+   // Only a rescue or a genuinely stale track warrants a discontinuity.
+   if(prev){
+    const gap=time-prev.time,d=hypot(pose[1]-prev.pose[1],pose[2]-prev.pose[2]);
+    if(gap>2500||d>max(14,4+gap*.0015*max(6,abs(pose[4]),abs(prev.pose[4]))))q.length=0
+   }
+   q.push({time,pose});if(q.length>7)q.shift();
+   if(q.length===1)sample(r,time,0)
   }
  }
- function sample(r,t){
+ function sample(r,t,dt){
   const q=r.history;
-  while(q.length>1&&q[1].time<=t)q.shift();
-  const a=q[0],b=q[1]||a;
-  const k=clamp((t-a.time)/max(1,b.time-a.time));
+  while(q.length>2&&q[1].time<=t)q.shift();
+  const a=q[0],b=q[1]||a,span=max(1,b.time-a.time);
+  const k=clamp((t-a.time)/span);
   const read=i=>mix(a.pose[i],b.pose[i],k);
-  const x=read(1),z=read(2),heading=a.pose[3]+delta(b.pose[3]-a.pose[3])*k;
-  if(r.x!==undefined)r.wheel+=min(4,hypot(x-r.x,z-r.z))/.34;
+  let x=read(1),z=read(2),heading=a.pose[3]+delta(b.pose[3]-a.pose[3])*k;
+  if(t>b.time&&span>=30&&span<650&&abs(b.pose[4])>.1){
+   // Continue along measured travel, bounded by reported speed. Coast to a stop on packet loss.
+   const dx=b.pose[1]-a.pose[1],dz=b.pose[2]-a.pose[2];
+   const late=t-b.time,tail=clamp((late-185)/250);
+   const lead=min(185,late)+250*(tail-.5*tail*tail);
+   const gain=lead*min(1/span,abs(b.pose[4])*.00115/max(.001,hypot(dx,dz)));
+   x+=dx*gain;z+=dz*gain;
+   heading+=clamp(delta(b.pose[3]-a.pose[3])*gain,-.35,.35)
+  }
+  if(dt>0){
+   const distance=hypot(x-r.x,z-r.z),ease=1-exp(-dt/32);
+   const limit=(max(abs(r.speed),abs(read(4)))+min(6,2+distance*4))*dt*.001;
+   const f=min(ease,limit/max(.00001,distance));
+   x=mix(r.x,x,f);z=mix(r.z,z,f);
+   heading=r.point.heading+delta(heading-r.point.heading)*ease;
+   r.wheel+=distance*f/.34
+  }
   r.x=x;r.z=z;r.point.heading=heading;r.point.fx=sin(heading);r.point.fz=-cos(heading);
   r.speed=read(4);r.lean=read(5);r.yaw=read(6);r.stand=read(7);r.foot=read(8);r.weight=read(9);
   r.brake=read(10)>.1;r.rpm=read(11);r.load=r.throttle=read(12);r.lift=read(13)
  }
- function frame(time,eye=p){
+ function frame(time,eye=p,high=false){
+  const dt=renderTime===undefined||time-renderTime>500?0:clamp(time-renderTime,1,50);
+  renderTime=time;
   actors.length=0;
   for(const r of others.values()){
-   sample(r,time-playbackLag);actors.push(r)
+   sample(r,time-offset-playbackLag,dt);actors.push(r)
   }
-  trailTraffic.update(eye,actors);
+  trailTraffic.update(eye,actors,high);
   if(eye!==p&&actors.length){
    flight.dirty=true;
-   for(const r of actors)r.rig.root.updateMatrixWorld()
+   for(const r of actors)if(r.rig?.root.visible)r.rig.root.updateMatrixWorld()
   }
  }
  function labels(){
   let shown=0;
   for(const r of actors){
    const tag=r.tag,rig=r.rig;
-   if(!rig||r.range>48**2||shown>=6){tag.hidden=true;continue}
+   if(!rig?.root.visible||r.range>48**2||shown>=6){if(!tag.hidden)tag.hidden=true;continue}
    rig.head.localToWorld(point.set(0,.36,0));point.project(camera);
    tag.hidden=abs(point.x)>.92||abs(point.y)>.88||abs(point.z)>1;
    if(tag.hidden)continue;
@@ -294,5 +395,5 @@ const publicRoom=(()=>{
  $('onlineRide').onclick=$('roomCount').onclick=show;
  window.addEventListener('pagehide',()=>{if(saved||watching)disconnect()});
  window.addEventListener('pageshow',()=>{if((saved||watching)&&!socket)connect()});
- return {get active(){return !!saved},get version(){return version},actors,spawn,ready,leave,rename,frame,labels,markers,chart,honk}
+ return {get active(){return !!saved},get alias(){return saved?alias:null},get version(){return version},actors,spawn,ready,leave,rename,frame,labels,markers,chart,honk}
 })();
