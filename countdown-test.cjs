@@ -68,7 +68,7 @@ const {pathToFileURL}=require('node:url');
     assert.equal(await page.innerText('#eligibility'),'不計排名');
     await page.keyboard.press('u');
     await page.waitForSelector('#pilot[aria-pressed="false"]');
-    await page.click('#home');
+    await page.click('#home');await page.click('#confirmOK');
     continue
    }
    await page.keyboard.press('ShiftLeft');
@@ -82,7 +82,7 @@ const {pathToFileURL}=require('node:url');
    await page.keyboard.up('Space');
    await page.keyboard.press('v');
    await page.waitForFunction(()=>document.getElementById('camLabel').textContent==='第三人稱');
-   await page.click('#home');
+   await page.click('#home');await page.click('#confirmOK');
   }
   assert.deepEqual(errors,[]);
  }finally{await browser.close()}

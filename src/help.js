@@ -52,6 +52,33 @@ function hideBox(){
  if(mode==='pause')resumeFromPause(plan.lesson&&check<plan.targets.length)
  if(mode==='done')garageMode()
 }
+// 原視窗留在下層，取消確認時保留輸入、捲動與遊戲狀態。
+function confirmAction(title,note,action){
+ const dialog=$('actionConfirm');
+ if(dialog.open)return Promise.resolve(false);
+ $('confirmTitle').textContent=title;
+ $('confirmNote').textContent=note;
+ $('confirmOK').textContent=action;
+ dialog.onkeydown=e=>{e.stopPropagation();if(e.repeat)e.preventDefault()};
+ return new Promise(resolve=>{
+  const finish=accepted=>{dialog.close();resolve(accepted)};
+  $('confirmOK').onclick=()=>finish(true);
+  $('confirmCancel').onclick=()=>finish(false);
+  dialog.oncancel=e=>{e.preventDefault();finish(false)};
+  dialog.showModal()
+ })
+}
+async function confirmHome(){
+ if((mode!=='ride'&&mode!=='pause')||$('actionConfirm').open||p.finishShot)return;
+ const riding=mode==='ride';
+ if(riding)pauseRide();
+ const note=publicRoom.active?'你會離開公開房間，其他車友可以繼續騎乘。':
+  plan.lesson?'本次教學將結束，之後可以從車庫重新開始。':
+  plan.free?'將結束本次自由探索。':'本趟騎乘將結束，未完騎的成績不會上榜。';
+ if(await confirmAction('回到主畫面？',note,'結束騎乘')){
+  standings.cancel();garageMode()
+ }else if(riding)resumeFromPause(plan.lesson)
+}
 function pauseRide(){
  if(mode==='ride'){closeAtlas();mode='pause';clearKeys();soundSet()}
 }
@@ -61,7 +88,7 @@ function controls(){
  showBox('已暫停','<div id="runSummary"><div><b>'+icon('lock')+runConfig.title+'</b><small>'+runConfig.weatherText+'　／　'+b.name+'</small></div><button id="pauseProfile" title="個人設定" aria-label="個人設定">'+icon('profile')+'</button><button id="pauseHome">'+icon('home')+'回到主畫面</button></div><button id="pauseRanks">'+icon('cup')+'排行榜</button><button id="pauseKeys">'+icon('keys')+'操作說明</button>','繼續騎乘',hideBox);
  if(touchRide)tiltSteering.mount();
  $('pauseProfile').onclick=showProfile;
- $('pauseRanks').hidden=!!plan.lesson;$('pauseRanks').onclick=standings.show;$('pauseHome').onclick=garageMode;$('pauseKeys').onclick=showKeys
+ $('pauseRanks').hidden=!!plan.lesson;$('pauseRanks').onclick=standings.show;$('pauseHome').onclick=confirmHome;$('pauseKeys').onclick=showKeys
 }
 // 配對章節與路段，不把影片秒數當作騎乘距離。點選一列會在上方剖面標出相同區間。
 const cpClips=[["入口塔腳",5,5,"從柏油路穿過停車土坪及白板開口，過塔腳後右轉進 XC。"],

@@ -95,7 +95,7 @@ const assert=require('node:assert/strict');
   await send('End',brake);await held(gas,clutch,'ArrowLeft',up);
   await send('Start',brake);await held(gas,clutch,'ArrowLeft',up,brake);
   await send('Cancel');await held();
-  await page.tap('#home');
+  await page.tap('#home');await page.tap('#confirmOK');
   assert.deepEqual(errors,[]);
   console.log('PASS: independently released four contacts, overlapped a fifth and cancelled all')
  }finally{await browser.close()}

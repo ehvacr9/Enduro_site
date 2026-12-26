@@ -325,6 +325,9 @@ async function enterFlight(withMouse=true){
   await prepare();
   if(a.from!=='ride')changeSky();
   const r=garageRoutes[a.index];surveyPaths(r);
+  const peerKey=$('beaconKey').lastElementChild;
+  peerKey.hidden=!!r.lesson&&!publicRoom.active;
+  peerKey.textContent=publicRoom.active?'◆ 線上車友':'◆ 虛擬騎士';
   a.beacons=a.from==='ride'?(publicRoom.active?publicRoom.actors:trailTraffic.riders):r.lesson?[]:trailTraffic.lineup(r);
   a.initial= a.from==='ride'?flightSpots(p,'rider'):
     a.from==='garage'&&r.lesson?flightSpots(r.nodes[0],'cp'):
@@ -374,7 +377,10 @@ function leaveFlight(){
  renderer.shadowMap.enabled=r.shadow;renderer.shadowMap.autoUpdate=r.shadowAuto;renderer.shadowMap.type=r.shadowType;
  guideGroup.visible=r.guide;wetTrace.visible=r.trace;streams.visible=r.rain;reflectFactor.value=r.mirror;
  $('air').hidden=true;mode=a.from;firstView=r.code;lastChoice=-1;
- if(mode==='ride'){setRideViewport(true);trailTraffic.update()}else trailTraffic.clear();
+ if(mode==='ride'){
+  setRideViewport(true);
+  if(publicRoom.active)publicRoom.frame(performance.now());else trailTraffic.update()
+ }else trailTraffic.clear();
  a.beacons=[];
  if(mode==='ride'){
   $('hud').hidden=false;camReset=true;hudTimer=0;view(.01);hud(0);showBoundary();

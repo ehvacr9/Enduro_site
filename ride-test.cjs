@@ -415,7 +415,7 @@ function observe(){
   await k.press('u');
   await page.waitForFunction(()=>readRide().auto&&readRide().rpm>0);
   assert.ok((await state()).assisted);
-  await page.click('#home');await page.click('#start');
+  await page.click('#home');await page.click('#confirmOK');await page.click('#start');
   await page.waitForSelector('#hud');await page.waitForSelector('#countdown',{state:'hidden'});
   await startEngine();
   assert.deepEqual(await page.evaluate(()=>window.restSites()),['入口土坪','電塔底','竹林坡底','入口土坪','電塔底','竹林坡底']);
@@ -554,7 +554,7 @@ function observe(){
   await page.fill('#rankQuery','車手7');await page.press('#rankQuery','Enter');
   await page.waitForSelector('#rankNear .mine');
   await k.press('Escape');await page.click('#pause');await page.click('#pauseProfile');
-  await page.fill('#profileName','阿杰');await page.click('#profileRegister');
+  await page.fill('#profileName','阿杰');await page.click('#profileRegister');await page.click('#confirmOK');
   await page.waitForFunction(()=>document.querySelector('#profileDisplay').textContent==='阿杰');
   await page.click('#profileSync');await page.click('#revealCode');
   assert.equal((await page.inputValue('#privateCode')).length,32);

@@ -105,7 +105,7 @@ try{
   assert.deepEqual(await p.evaluate(()=>sceneSample()),initial);
   await p.keyboard.press('f');await p.waitForFunction(()=>stats().mode==='ride');
   assert.ok(await p.evaluate(()=>stats().chaseCut&&stats().restored));
-  await p.click('#home');await p.waitForSelector('#menu');
+  await p.click('#home');await p.click('#confirmOK');await p.waitForSelector('#menu');
  }
  assert.deepEqual(await p.evaluate(()=>sceneSample()),initial);
  assert.deepEqual(errors,[]);

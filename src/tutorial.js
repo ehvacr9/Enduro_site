@@ -278,6 +278,7 @@ function lessonDiagram(i){
   '<circle cx="'+tx+'" cy="'+ty+'" r="3" fill="#ff995e" stroke="#fff3df" stroke-width="1.5"/></svg>'+
   '<span>本段 '+round(to-from)+' m</span>'
 }
+let lessonReadAt=0;
 function lessonHUD(){
  const skills=record.practice,done=check===plan.targets.length;
  const warning=lessonWarning();
@@ -285,10 +286,15 @@ function lessonHUD(){
  const task=lessonSkills.find(([key,,i])=>i===check&&!skills[key]);
  const earned=lessonSkills.find(([key,,i])=>i===check&&skills[key]);
  const badge=earned&&!task?'　✓ '+(check===0?'視角':'完成'):'';
- hudText('lessonTitle',done?'教學完成':pad(check+1)+' / '+plan.targets.length+'　'+lessonNames[check]+badge);
+ const title=done?'教學完成':pad(check+1)+' / '+plan.targets.length+'　'+lessonNames[check]+badge;
+ const changed=$('lessonTitle').textContent!==title;
+ hudText('lessonTitle',title);
  const hint=done?(record.drill?'本段練習結束，查看練習成果':'教學已完成，可回到車庫'):lessonHint(warning);
  // 保留純文字供讀屏，僅提示改變時才產生鍵帽。
- const label=$('lessonText');
+ const label=$('lessonText'),now=performance.now();
+ // 新關卡、危險提示及停車時保留標題。穩定行進後只留下操作與方向。
+ if(changed||label.dataset.hint!==hint)lessonReadAt=now;
+ $('coach').classList.toggle('compact',!done&&!warning&&abs(p.v)>1.5&&now-lessonReadAt>3000);
  if(label.dataset.hint!==hint){
   label.dataset.hint=hint;
   if(touchRide){

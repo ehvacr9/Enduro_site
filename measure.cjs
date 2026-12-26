@@ -34,7 +34,7 @@ await page.keyboard.press('m');
 await page.waitForSelector('#atlas');
 await page.keyboard.press('Escape');
 await page.keyboard.press('Escape');
-await page.click('#pauseHome');
+await page.click('#pauseHome');await page.click('#confirmOK');
 await page.waitForSelector('#menu');
 await page.evaluate(()=>{
  const cards=[...document.querySelectorAll('#list button')];

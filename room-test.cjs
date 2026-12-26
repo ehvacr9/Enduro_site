@@ -9,7 +9,7 @@ function observe(){
   return print.call(this,s,...args)
  };
  window.roomProbe=()=>({
-  mode,route:garageRouteIndex(),sky:wx.id,npcs:trailTraffic.riders.length,
+  mode,spawnRoad:tracks[32].to-tracks[32].from,route:garageRouteIndex(),sky:wx.id,npcs:trailTraffic.riders.length,
   action:publicRoom.active,free:!!plan.free,x:p.x,z:p.z,heading:p.heading,
   riders:publicRoom.actors.map(r=>({name:r.name,x:r.x,z:r.z,stand:r.stand,rpm:r.rpm,
    visible:r.rig?.root.visible,matrix:r.rig?.root.matrixWorld.elements.every(Number.isFinite)}))
@@ -49,10 +49,13 @@ function observe(){
   const before=await get(page);
   if(!index)await snap(page,'garage06');
   await page.tap('#onlineRide');
-  await page.waitForFunction(n=>document.querySelector('#roomTotal')?.textContent===n+' / 24',index);
-  assert.equal(await page.inputValue('#roomName'),name);
+  await page.waitForFunction(n=>document.querySelector('#roomTotal')?.textContent===n+' / 50',index);
+  assert.equal(await page.textContent('#roomName'),name);
   await snap(page,'lobby06'+index);
-  await page.tap('#accept');
+  assert.equal(await page.locator('#roomPanel input').count(),0);
+  await page.tap('#accept');await page.tap('#confirmCancel');
+  assert.equal((await get(page)).mode,'garage');
+  await page.tap('#accept');await page.tap('#confirmOK');
   console.log('loading',name);
   await page.tap('#chooseArrows',{timeout:180000});
   await page.waitForSelector('#hud.inRoom:not([hidden])',{timeout:180000});
@@ -69,6 +72,8 @@ function observe(){
    await page.waitForFunction(()=>roomProbe().riders[0]?.matrix&&roomProbe().riders[0].visible);
    assert.equal(await page.textContent('#roomCount'),'線上 2 人')
   }
+  const length=await a.evaluate(()=>roomProbe().spawnRoad);
+  assert.ok(length>65,'room departure road too short '+length);
   const start=await get(a);
   assert.equal(start.riders[0].name,'小松鼠');
   assert.equal((await get(b)).riders[0].name,'林道小熊');
@@ -82,8 +87,35 @@ function observe(){
   await b.waitForFunction(()=>roomProbe().mode==='atlas'&&chartLabels.some(v=>v.chart==='trailChart'));
   await b.keyboard.press('KeyM');
   await b.waitForFunction(()=>roomProbe().mode==='ride');
+  await b.tap('#rideFly');
+  await b.waitForFunction(()=>roomProbe().mode==='fly');
+  assert.match(await b.innerText('#beaconKey'),/線上車友/);
+  assert.doesNotMatch(await b.innerText('#beaconKey'),/虛擬/);
+  assert.equal((await get(b)).npcs,0);
+  // Fill the local room with 48 more WebSocket clients, then remove the first of them in flight.
+  const WebSocket=require('node:module').createRequire(require.resolve('./room/server.mjs'))('ws');
+  const peers=Array.from({length:48},(_,i)=>{
+   const ws=new WebSocket(url.replace('http:','ws:')+'/v1/room',{origin:url});
+   ws.once('open',()=>ws.send(JSON.stringify({type:'join',name:'同行'+i,bike:i%19})));
+   ws.on('message',raw=>{
+    if(JSON.parse(raw).type==='accepted')ws.send(JSON.stringify([5+i,4,0,1,0,0,0,0,0,0,1000,.1,0]))
+   });
+   return ws
+  });
+  await b.waitForFunction(()=>roomProbe().riders.length===49&&roomProbe().riders.every(r=>r.matrix),null,{timeout:25000});
+  assert.equal(await b.textContent('#roomCount'),'線上 50 人');
+  peers[0].close();
+  await b.waitForFunction(()=>roomProbe().riders.length===48&&roomProbe().riders.every(r=>r.matrix),null,{timeout:10000});
+  for(const peer of peers)peer.close();
+  await b.waitForFunction(()=>roomProbe().riders.length===1);
+  console.log('PASS: 50 online, no simulated riders, flight through departures');
+  await b.tap('#airBack');await b.waitForFunction(()=>roomProbe().mode==='ride');
+  await b.tap('#pause');await b.tap('#pauseProfile');
+  await b.fill('#profileName','林間松鼠');await b.tap('#profileSave');await b.tap('#confirmOK');
+  await b.tap('#close');
+  await a.waitForFunction(()=>roomProbe().riders[0]?.name==='林間松鼠');
   const parked=await get(b);
-  connections.at(-1).destroy();
+  connections[1].destroy();
   await a.waitForFunction(()=>document.querySelector('#roomCount').textContent==='線上 1 人');
   await a.waitForFunction(()=>document.querySelector('#roomCount').textContent==='線上 2 人'&&roomProbe().riders[0]?.visible);
   assert.ok(Math.abs(parked.x-(await get(b)).x)<.05,'reconnected at parked position');
@@ -102,9 +134,13 @@ function observe(){
   console.log('moving',await get(b));
   await b.tap('#roomCount');
   await b.waitForSelector('#leaveRoom');
-  await b.tap('#leaveRoom');
+  await b.tap('#leaveRoom');await b.tap('#confirmCancel');
+  assert.ok((await get(b)).action);
+  await b.tap('#leaveRoom');await b.tap('#confirmOK');
   await a.waitForFunction(()=>document.querySelector('#roomCount').textContent==='線上 1 人'&&!roomProbe().riders.length);
-  await a.tap('#home');
+  await a.tap('#home');await a.keyboard.press('Escape');
+  await a.waitForFunction(()=>roomProbe().mode==='ride');
+  await a.tap('#home');await a.tap('#confirmOK');
   const after=await get(a);
   assert.equal(after.mode,'garage');assert.equal(after.action,false);
   assert.equal(before.route,after.route);assert.equal(before.sky,after.sky);

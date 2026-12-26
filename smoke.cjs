@@ -72,7 +72,7 @@ try{
  await page.keyboard.press('Escape');
  await page.keyboard.press('Escape');
  await page.waitForSelector('#pauseHome');
- await page.click('#pauseHome');
+ await page.click('#pauseHome');await page.click('#confirmOK');
  await page.waitForSelector('#menu');
  assert.deepEqual(errors,[]);
  console.log('PASS');

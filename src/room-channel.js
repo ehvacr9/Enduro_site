@@ -16,6 +16,8 @@ class SiteChannel {
    if(!this.sent)this.schedule(0)
   }else if(data.type==='join'){
    this.join=data;this.schedule(0)
+  }else if(data.type==='rename'){
+   this.rename=data.name;this.schedule(0)
   }else if(data.type==='horn'){
    this.horn=true;this.schedule(0)
   }
@@ -27,7 +29,7 @@ class SiteChannel {
   const joining=this.join;
   const syncing=!joining&&this.ticket&&this.pose;
   let wait=1800;
-  const request=joining||(syncing?{type:'sync',pose:this.pose,ticket:this.ticket,horn:!!this.horn}:null);
+  const request=joining||(syncing?{type:'sync',pose:this.pose,ticket:this.ticket,name:this.rename,horn:!!this.horn}:null);
   this.horn=false;
   if(syncing)this.sent=true;
   try{
@@ -52,6 +54,7 @@ class SiteChannel {
      this.emit({type:'room',players:payload.players,limit:payload.limit,full:payload.full})
     }
     if(syncing){
+     if(this.rename===request.name)this.rename=undefined;
      this.emit({type:'frame',poses:payload.poses});
      const horns=new Map(payload.horns);
      for(const [id,stamp] of horns)if(this.lastHorn.get(id)!==stamp)this.emit({type:'horn',id});
@@ -66,7 +69,7 @@ class SiteChannel {
   }finally{
    this.busy=false;
    if(this.readyState<2&&(!this.ticket||this.pose)){
-    if(this.join||this.horn)wait=0;
+    if(this.join||this.horn||this.rename)wait=0;
     this.schedule(Math.max(12,wait-(performance.now()-start)))
    }
   }

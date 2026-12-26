@@ -88,7 +88,7 @@ function trackSignals(){
   await key.press('r');
   await page.waitForFunction(()=>getSignal().age===Infinity,null,{timeout:8000});
   assert.equal((await state()).dir,0,'rescue should turn off the lamps');
-  await key.press('Escape');await page.click('#pauseHome');
+  await key.press('Escape');await page.click('#pauseHome');await page.click('#confirmOK');
   await page.locator('#list button').nth(5).click();await start();
   await key.down('z');await page.waitForFunction(()=>getSignal().age>.7);
   assert.ok((await page.evaluate(()=>samples.at(-1).lever))<-.006);
@@ -100,7 +100,7 @@ function trackSignals(){
   await page.waitForFunction(()=>getSignal().age===Infinity);
   assert.equal((await state()).dir,0);
   assert.deepEqual(await page.evaluate(()=>clicks),['bmw/select','bmw/cancel','bmw/select']);
-  await key.press('Escape');await page.click('#pauseHome');
+  await key.press('Escape');await page.click('#pauseHome');await page.click('#confirmOK');
   await page.locator('#list button').nth(1).click();await start();
   await key.press('x');await page.waitForFunction(()=>samples.length>4);
   assert.equal((await state()).count,0);assert.equal((await state()).dir,0);

@@ -89,7 +89,9 @@ phoneTest(install,async(page,send)=>{
  await page.evaluate(()=>window.dispatchEvent(new Event('focus')));await idle();
  assert.equal(await sample(6,35),0);
  assert.ok(await sample(26,35)>.6);
- await page.tap('#pause');await page.tap('#pauseHome');
+ await page.tap('#pause');await page.tap('#pauseHome');await page.tap('#confirmCancel');
+ assert.equal((await probe()).mode,'pause');
+ await page.tap('#pauseHome');await page.tap('#confirmOK');
  await page.waitForFunction(()=>probe().idle&&probe().mode==='garage');
  const garage=await probe();
  assert.ok(!garage.active&&!garage.live&&garage.weather.every(v=>v===0));

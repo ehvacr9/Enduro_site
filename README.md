@@ -1,10 +1,12 @@
-# 光華坑林道 · Guanghua Enduro 0.8.5
+# 光華坑林道 · Guanghua Enduro 0.9.0
 
 [19 款車的喇叭考證與原廠零件圖](docs/horns.md) · [比較 23 種合成喇叭聲](https://guanghua-enduro.fairaura1.chatgpt.site/horns.html)
 
 [正式站](https://guanghua-enduro.fairaura1.chatgpt.site/) · [Beta 測試站](https://guanghua-enduro-beta.fairaura1.chatgpt.site/) · [官方操作指南](docs/guide.md) · [開發與部署指南](docs/maintenance.md)
 
 在瀏覽器中選擇 19 款越野與多用途機車，在車庫聽聲浪與喇叭、看避震和燈號，或先飛到路線上空看地形，再進入林道騎乘。
+
+**0.9.0**　公開房間可容納 50 人。所有模式共用玩家暱稱，登入與公開名稱前會先詢問。騎乘中返回主畫面須確認，教學提示在穩定行進後會縮成一列。
 
 **0.8.5**　載入畫面消失時自動播放 CRF300L 怠速，輸入暱稱或看導覽時就能開關聲音。瀏覽器若封鎖播放，可按聲音按鈕開啟。
 

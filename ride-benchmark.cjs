@@ -402,7 +402,7 @@ function installProbe(){
   const rounds=process.argv.includes('--repeat')?3:1;
   for(const rain of liveOnly?[true]:[false,true]){
    if(rain){
-    if(!liveOnly)await page.click('#home');
+    if(!liveOnly){await page.click('#home');await page.click('#confirmOK')};
     await page.click('#weatherSelect');await page.click('[data-sky="1"]');await page.click('#accept')
    }
    const info=await startRide();
@@ -412,7 +412,7 @@ function installProbe(){
     const initial=await page.evaluate(()=>resources());
     for(let i=0;i<(endurance?3:rounds);i++){
      if(endurance&&i){
-      await page.click('#home');await route(i===1?4:0);
+      await page.click('#home');await page.click('#confirmOK');await route(i===1?4:0);
       const next=await startRide();
       assert.equal(next[5],i===1?46:42);assert.equal(next[6],info[6]);
       assert.deepEqual(await page.evaluate(()=>resources()),initial,'Rebuilt unchanged water or shader set')
@@ -424,7 +424,7 @@ function installProbe(){
    }
   }
   if(!liveOnly&&process.argv.includes('--live')){
-   await page.click('#home');await route(0);
+   await page.click('#home');await page.click('#confirmOK');await route(0);
    const info=await startRide();assert.equal(info[5],42);assert.ok(info[6]>0);
    await page.keyboard.press('u');await run('live')
   }

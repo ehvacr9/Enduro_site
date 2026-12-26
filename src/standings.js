@@ -17,7 +17,9 @@ const standings=(()=>{
     user.shelf=localStorage.getItem('ghk/first-player')===String(user.uid)?'':'u'+user.uid+'/'
    }catch{user.shelf='u'+user.uid+'/'}
   }
+  const changed=displayName()!==user.name;
   rider=user;
+  if(changed)publicRoom.rename();
   try{localStorage.setItem(identityKey,JSON.stringify(user));temporary=false}catch{temporary=true}
  }
  const errors={nickname:'限 1 到 14 字，至少一個文字或數字。可用空格、點、底線和短橫線。',taken:'暱稱已被使用。若是你的紀錄，請用同步碼取回。',code:'無法辨識同步碼，請檢查後重試。',busy:'請求過於頻繁，請稍後再試。',ticket:'本輪憑證已失效。',ride:'成績未通過時間與檢查點驗證。'};
@@ -50,6 +52,7 @@ const standings=(()=>{
  function displayName(){return rider?.name||localName}
  function local(name){
   localName=nickname(name);
+  publicRoom.rename();
   try{localStorage.setItem(aliasKey,localName);return true}catch{return false}
  }
  async function identifyPlayer(name,restoreCode=null){

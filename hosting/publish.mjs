@@ -54,7 +54,7 @@ async function verifyAPIs(){
   return response.json()
  };
  const room=await read(home+'/v1/room');
- assert.ok(room.limit===24&&Array.isArray(room.players));
+ assert.ok(room.limit===50&&Array.isArray(room.players));
  assert.ok(Array.isArray((await read(url+'/v1/board?route=0&weather=0&rain=0')).rows))
 }
 async function verify(){

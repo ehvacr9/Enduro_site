@@ -57,7 +57,7 @@ const assert=require('node:assert/strict');
     await page.tap('#chooseArrows');
     await page.waitForSelector('#introGuide[open].briefing');
     await page.tap('#introNext');
-    await page.tap('#home')
+    await page.tap('#home');await page.tap('#confirmOK')
    }
    await page.waitForSelector('#menu')
   }

@@ -4,7 +4,8 @@ import {readFile} from 'node:fs/promises';
 import {pathToFileURL} from 'node:url';
 import {WebSocketServer,WebSocket} from 'ws';
 
-const limit=24;
+const limit=50;
+const validName=name=>typeof name==='string'&&/^[\p{L}\p{N} ._-]{1,14}$/u.test(name)&&/[\p{L}\p{N}]/u.test(name);
 const mime={html:'text/html; charset=utf-8',js:'text/javascript',css:'text/css',webp:'image/webp'};
 // The local play server must never expose the working directory, source or .git.
 async function serve(req,res,game){
@@ -63,7 +64,7 @@ export function createRoom({origin,game=false}={}){
    try{packet=JSON.parse(data.toString())}catch{return ws.close(1007)}
    if(c.seat<0){
     if(packet?.type!=='join'||!Number.isInteger(packet.bike)||packet.bike<0||packet.bike>=19||
-     typeof packet.name!=='string'||!/^([\p{L}\p{N} ._-]){1,14}$/u.test(packet.name)||!/[\p{L}\p{N}]/u.test(packet.name))return ws.close(1008,'profile');
+     !validName(packet.name))return ws.close(1008,'profile');
     if(seats.size>=limit)return send(ws,'{"type":"full"}');
     let slot=0;
     while(seats.has(slot))slot++;
@@ -72,6 +73,9 @@ export function createRoom({origin,game=false}={}){
     send(ws,JSON.stringify({type:'accepted',id:c.id,seat:slot}));
     if(seats.size===limit)announce();
     return
+   }
+   if(packet?.type==='rename'&&validName(packet.name)){
+    c.name=packet.name.trim();announce();return
    }
    // Transmit only a brief greeting to nearby riders. Never relay arbitrary text.
    if(packet?.type==='horn'&&c.pose){

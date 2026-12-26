@@ -35,7 +35,7 @@ try{
  const [,res]=await once(foreign,'unexpected-response');
  assert.equal(res.statusCode,403);res.destroy();
  const {ws:watch,info}=await connect();
- assert.equal(info.players.length,0);
+ assert.equal(info.players.length,0);assert.equal(info.limit,50);
  const {ws:a}=await connect();
  const first=await join(a,8);
  const {ws:b,info:reserved}=await connect();
@@ -45,6 +45,8 @@ try{
  a.send(JSON.stringify(pose));b.send(JSON.stringify(pose));
  const roster=await until(watch,m=>m.players?.length===2);
  assert.deepEqual(roster.players,[[first.id,'越野車友',8],[second.id,'越野車友',18]]);
+ a.send(JSON.stringify({type:'rename',name:'林道車友'}));
+ await until(watch,m=>m.players?.some(([id,name])=>id===first.id&&name==='林道車友'));
  pose[0]=12;b.send(JSON.stringify(pose));
  await until(a,m=>m.poses?.some(v=>v[0]===second.id&&v[1]===12));
  const signals=[];

@@ -4,9 +4,13 @@ function legalPose(v){
  return Array.isArray(v)&&v.length===bounds.length&&v.every((n,i)=>Number.isFinite(n)&&Math.abs(n)<=bounds[i])&&
   [6,9,10,11,12].every(i=>v[i]>=0)
 }
+const validRoomName=name=>typeof name==='string'&&/^[\p{L}\p{N} ._-]{1,14}$/u.test(name)&&/[\p{L}\p{N}]/u.test(name);
 const reply=(data,status=200)=>Response.json(data,{status,headers:{'Cache-Control':'no-store','X-Content-Type-Options':'nosniff'}});
 const invalid=(status=400)=>reply({error:'room'},status);
-const seats=Array.from({length:24},(_,n)=>'('+n+')').join(',');
+// Keep existing reservations and the original seat constraint during a rolling update.
+const roomLimit=50,firstBank=24;
+const slots=(start,end)=>Array.from({length:end-start},(_,i)=>'('+(i+start)+')').join(',');
+const primarySlots=slots(0,firstBank),extraSlots=slots(firstBank,roomLimit);
 const activity=new Map();
 function allow(req,now,joining){
  const ip=req.headers.get('cf-connecting-ip');
@@ -16,15 +20,16 @@ function allow(req,now,joining){
  if(!a||now-a.start>10000){
   a={start:now,total:0,joins:0};activity.set(ip,a)
  }
- return ++a.total<=1900&&(!joining||++a.joins<=32)
+ return ++a.total<=roomLimit*75&&(!joining||++a.joins<=roomLimit+8)
 }
 async function room(req,db){
  const now=Date.now();
  const sql=(text,...args)=>db.prepare(text).bind(...args);
- const list=()=>sql('SELECT seat,rider,name,bike,pose,horn FROM beta_room WHERE expires>? ORDER BY seat',now);
+ const list=()=>sql('SELECT seat,rider,name,bike,pose,horn FROM beta_room WHERE expires>? UNION ALL '+
+  'SELECT seat,rider,name,bike,pose,horn FROM beta_room_extra WHERE expires>? ORDER BY seat',now,now);
  function summary(rows,auth=false){
   const active=rows.filter(r=>r.pose!==null);
-  const data={players:active.map(r=>[r.rider,r.name,r.bike]),full:rows.length>=24,limit:24};
+  const data={players:active.map(r=>[r.rider,r.name,r.bike]),full:rows.length>=roomLimit,limit:roomLimit};
   if(auth){
    data.poses=active.map(r=>[r.rider,...JSON.parse(r.pose)]);
    data.horns=active.filter(r=>r.horn>now-1200).map(r=>[r.rider,r.horn])
@@ -49,26 +54,37 @@ async function room(req,db){
  try{m=JSON.parse(raw+decoder.decode())}catch{return invalid()}
  if(!m||!allow(req,now,m.type==='join'))return invalid(429);
  if(m.type==='join'){
-  if(typeof m.name!=='string'||!/^[\p{L}\p{N} ._-]{1,14}$/u.test(m.name)||!/[\p{L}\p{N}]/u.test(m.name)||
+  if(!validRoomName(m.name)||
      !Number.isInteger(m.bike)||m.bike<0||m.bike>=19)return invalid();
   const ticket=crypto.randomUUID(),id=crypto.getRandomValues(new Uint32Array(1))[0]+1;
-  // Reservation and assignment are one transaction even on simultaneous joins.
-  const [,result]=await db.batch([
+  // Both inserts run in one transaction. The second only runs if the first bank is full.
+  const reserve=(table,seats,extended=false)=>sql('WITH slots(n) AS (VALUES '+seats+
+   ') INSERT INTO '+table+'(seat,session,rider,name,bike,expires) SELECT n,?,?,?,?,? FROM slots '+
+   'WHERE n NOT IN (SELECT seat FROM '+table+') '+
+   (extended?'AND NOT EXISTS (SELECT 1 FROM beta_room WHERE session=?) ':'')+'ORDER BY n LIMIT 1 RETURNING seat',
+   ticket,id,m.name.trim(),m.bike,now+180000,...(extended?[ticket]:[]));
+  const [,,first,extra]=await db.batch([
    sql('DELETE FROM beta_room WHERE expires<=?',now),
-   sql('WITH slots(n) AS (VALUES '+seats+') INSERT INTO beta_room(seat,session,rider,name,bike,expires) SELECT n,?,?,?,?,? FROM slots WHERE n NOT IN (SELECT seat FROM beta_room) ORDER BY n LIMIT 1 RETURNING seat',ticket,id,m.name.trim(),m.bike,now+180000)
+   sql('DELETE FROM beta_room_extra WHERE expires<=?',now),
+   reserve('beta_room',primarySlots),
+   reserve('beta_room_extra',extraSlots,true)
   ]);
+  const result=first.results?.length?first:extra;
   if(!result.results?.length)return reply({type:'full'});
-  return reply({type:'accepted',seat:result.results[0].seat,id,ticket})
+  return reply({type:'accepted',seat:result.results[0].seat,id,ticket:result===extra?'x'+ticket:ticket})
  }
- if(typeof m.ticket!=='string'||m.ticket.length!==36)return invalid(403);
+ if(typeof m.ticket!=='string')return invalid(403);
+ const expanded=m.ticket.startsWith('x'),table=expanded?'beta_room_extra':'beta_room';
+ const ticket=expanded?m.ticket.slice(1):m.ticket;
+ if(ticket.length!==36)return invalid(403);
  if(m.type==='leave'){
-  await sql('DELETE FROM beta_room WHERE session=?',m.ticket).run();
+  await sql('DELETE FROM '+table+' WHERE session=?',ticket).run();
   return reply({left:true})
  }
- if(m.type!=='sync'||!legalPose(m.pose))return invalid();
+ if(m.type!=='sync'||!legalPose(m.pose)||m.name!==undefined&&!validRoomName(m.name))return invalid();
  const [write,view]=await db.batch([
-  sql('UPDATE beta_room SET pose=?,expires=?,horn=CASE WHEN ?=1 AND horn<? THEN ? ELSE horn END WHERE session=? AND expires>? RETURNING rider,horn',
-    JSON.stringify(m.pose),now+18000,m.horn===true?1:0,now-2000,now,m.ticket,now),
+  sql('UPDATE '+table+' SET pose=?,expires=?,name=coalesce(?,name),horn=CASE WHEN ?=1 AND horn<? THEN ? ELSE horn END WHERE session=? AND expires>? RETURNING rider,horn',
+    JSON.stringify(m.pose),now+18000,m.name?.trim()??null,m.horn===true?1:0,now-2000,now,ticket,now),
   list()
  ]);
  const own=write.results[0];

@@ -4,7 +4,7 @@ const publicRoom=(()=>{
  const playbackLag=siteRoom?235:110;
  const actors=[],others=new Map(),point=new T.Vector3();
  let socket,watching=false,saved=null,joined=false,playing=false,pending=false;
- let id,seat,roster,alias='',lastProfile='',retry,timeout,sendTimer,failures=0,version=0,lastFrame=0;
+ let id,seat,roster,retry,timeout,sendTimer,failures=0,version=0,lastFrame=0;
  const quantize=n=>round(n*1000)/1000;
  function transmit(){
   if(!playing||!joined||socket?.readyState!==1)return;
@@ -59,10 +59,13 @@ const publicRoom=(()=>{
    retry=setTimeout(connect,min(15000,1000*2**failures++))
   }else if(watching)status('無法連線，請確認房間服務已啟動')
  }
+ function rename(){
+  if(joined&&socket?.readyState===1)socket.send(JSON.stringify({type:'rename',name:standings.displayName()}))
+ }
  function requestSeat(){
   pending=true;
   updatePanel();
-  socket.send(JSON.stringify({type:'join',name:alias,bike:selected}));
+  socket.send(JSON.stringify({type:'join',name:standings.displayName(),bike:selected}));
   timeout=setTimeout(lost,8000)
  }
  function connect(){
@@ -85,7 +88,12 @@ const publicRoom=(()=>{
     if(first)clearTimeout(timeout);
     if(saved&&first)requestSeat();
     for(const [key,r] of others){
-     if(!msg.players.some(row=>row[0]===key)){
+     const peer=msg.players.find(row=>row[0]===key);
+     if(peer&&peer[1]!==r.name){
+      clearTimeout(r.hornTimer);
+      r.tag.textContent=r.person[0]=r.name=peer[1];version++;flight.dirty=true
+     }
+     if(!peer){
       r.tag.remove();others.delete(key);version++;
       if(mode==='fly')flight.dirty=true
      }
@@ -123,14 +131,13 @@ const publicRoom=(()=>{
   const stop=discHorn(audio,master,hornProfile(r.bike.code),.15/(1+(distance/10)**2));
   setTimeout(stop,175)
  }
- function join(){
+ async function join(){
   if(!roster){connect();return}
   if(pending||roster.full)return;
-  const name=$('roomName'),value=standings.nickname(name.value);
-  if(!value){
-   $('nameError').hidden=false;editNickname(name);return
-  }
-  $('nameError').hidden=true;alias=value;lastProfile=standings.displayName();requestSeat()
+  const name=standings.displayName();
+  if(!name){closeLobby();showProfile();return}
+  if(!await confirmAction('加入公開房間？','車友會看見「'+name+'」、所選車款，以及你在遊戲中的位置與動作。','確認加入'))return;
+  if(watching&&roster&&!roster.full&&!pending&&name===standings.displayName())requestSeat()
  }
  function closeLobby(){
   watching=false;disconnect();$('accept').disabled=false;hideBox();$('onlineRide').focus()
@@ -140,15 +147,14 @@ const publicRoom=(()=>{
   if(saved)pauseRide();
   const info='<section id="roomPanel"><div class="roomSky"><div><small>光華坑　/　晴天</small><h3>自由探索</h3></div>'+
    '<div class="roomLive"><b id="roomTotal">—</b><span id="roomStatus" role="status"></span></div></div>';
-  const name=saved?'':'<label for="roomName">公開暱稱</label><input id="roomName" maxlength="28" autocomplete="off" spellcheck="false">'+
-   '<div id="nameError" hidden>請輸入 1 到 14 字，限文字、數字、空格、點、底線與短橫線。</div>';
+  const name=saved?'':'<div class="roomIdentity"><span>玩家暱稱</span><strong id="roomName"></strong><button id="roomEdit">個人設定</button></div>';
   showBox('公開房間',info+name+'<div id="roomList"></div><p>'+(saved?'你的車已暫停，其他車友仍可騎乘。':
-   '從停車場入口集合。所有人都能看到你的暱稱、車款與遊戲內位置。')+
+   '從停車場入口集合，所有模式共用玩家暱稱。')+
    ' 青色標記代表真人車友，彼此可穿越，這趟不計排名。</p>'+
    (saved?'<button id="leaveRoom">離開房間，返回車庫</button>':'')+'</section>',saved?'繼續騎乘':'加入公開房間',saved?hideBox:join);
-  if(saved){$('leaveRoom').onclick=garageMode;status();return}
-  $('roomName').value=(lastProfile===standings.displayName()&&alias)||standings.displayName()||'車友'+(1000+floor(Math.random()*9000));
-  $('roomName').onkeydown=e=>{if(!e.isComposing&&e.key==='Enter'){e.preventDefault();$('accept').click()}};
+  if(saved){$('leaveRoom').onclick=confirmHome;status();return}
+  $('roomName').textContent=standings.displayName()||'尚未設定';
+  $('roomEdit').onclick=()=>{closeLobby();showProfile()};
   $('close').onclick=closeLobby;watching=true;connect()
  }
  function spawn(){
@@ -288,5 +294,5 @@ const publicRoom=(()=>{
  $('onlineRide').onclick=$('roomCount').onclick=show;
  window.addEventListener('pagehide',()=>{if(saved||watching)disconnect()});
  window.addEventListener('pageshow',()=>{if((saved||watching)&&!socket)connect()});
- return {get active(){return !!saved},get version(){return version},actors,spawn,ready,leave,frame,labels,markers,chart,honk}
+ return {get active(){return !!saved},get version(){return version},actors,spawn,ready,leave,rename,frame,labels,markers,chart,honk}
 })();

@@ -1,4 +1,12 @@
 // 只有個人設定與進站表單會變更身分。排行榜的查詢欄不會寫入暱稱。
+function confirmIdentity(name,restore){
+ const user=standings.user();
+ if(restore)return confirmAction(user?'切換玩家身分？':'使用同步碼登入？',
+  user?'這部裝置會改用另一位玩家的暱稱與紀錄。請先保存目前的同步碼。':
+  '這部裝置將使用同步碼對應的玩家暱稱與紀錄。首次綁定會合併本機收藏與最佳紀錄。','確認登入');
+ if(user)return confirmAction('更新玩家暱稱？','「'+user.name+'」將改為「'+name+'」。所有模式和已公開的排行榜成績會一併更新。','確認更新');
+ return confirmAction('啟用線上紀錄？','將以「'+name+'」作為玩家暱稱。排行榜會公開暱稱、車款、日期與成績，收藏和軌跡會同步至此帳號。','確認啟用')
+}
 function showProfile(){
  const done=mode==='done',paused=mode==='pause',online=standings.online;
  if(mode!=='garage'&&!done&&!paused)return;
@@ -20,14 +28,14 @@ function showProfile(){
    <button id="profileSync" aria-pressed="false">${icon('globe')}跨裝置同步</button>
   </nav>
   <form id="profileForm" novalidate>
-   <label for="profileName">騎士暱稱</label>
+   <label for="profileName">玩家暱稱</label>
    <div class="profileLine">
     <input id="profileName" autocomplete="nickname" maxlength="28" spellcheck="false" required aria-describedby="nameHint">
     <button id="profileSave" class="profileAction"></button>
    </div>
    <p id="nameHint">1 到 14 字，至少包含一個文字或數字。可用空格、點、底線與短橫線。</p>
    <div class="profileNote"><strong id="privacyLabel"></strong><p id="profilePrivacy"></p>
-    <button type="button" id="profileRegister">登錄公開暱稱並啟用同步 ${icon('right')}</button>
+    <button type="button" id="profileRegister">啟用線上紀錄與同步</button>
    </div>
   </form>
   <section id="syncPanel" hidden>
@@ -43,7 +51,7 @@ function showProfile(){
     <label for="restoreCode">使用另一部裝置的同步碼</label>
     <div class="profileLine">
      <input id="restoreCode" type="password" autocomplete="off" placeholder="貼上 32 位同步碼" required>
-     <button class="profileAction">同步紀錄</button>
+     <button class="profileAction">使用同步碼登入</button>
     </div>
    </form>
    <p>${standings.beta?'Beta 與正式站分開保存，請使用 Beta 同步碼。':''}持有同步碼的人可以修改暱稱、讀取軌跡與登錄成績，請勿分享。</p>
@@ -65,15 +73,15 @@ function showProfile(){
   $('profileDisplay').textContent=name||'尚未取名';
   input.value=name;
   $('profileSave').textContent=user?'更新暱稱':'儲存暱稱';
-  $('privacyLabel').textContent=user?'公開暱稱已連結':'線上紀錄';
-  $('profilePrivacy').textContent=(user?'改名會更新既有成績的署名，收藏與個人最佳紀錄都會保留。':'儲存暱稱只影響這部裝置。登錄後會同步收藏與軌跡，並公開暱稱、車款、完騎日期和成績。')+
-   (publicRoom.active?'重新加入房間後才會套用新暱稱。':'');
+  $('privacyLabel').textContent=user?'已啟用跨裝置同步':'線上紀錄';
+  $('profilePrivacy').textContent='所有模式共用這個暱稱。'+(user?'改名會更新排行榜署名，保留收藏和最佳紀錄。':
+   '加入公開房間時其他車友會看見你的暱稱。啟用線上紀錄後，可同步收藏並登錄排行榜。');
   $('profileRegister').hidden=!!user||!online;
   $('myCode').hidden=!user;
   $('syncState').textContent=librarySync.message;
   $('restoreForm').hidden=!online||!!user&&(done||paused);
   $('syncGuide').textContent=!online?'請在遊戲網站使用跨裝置同步。':
-   !user?'新玩家請先在「騎士資料」登錄公開暱稱。已有同步碼可直接貼上，首次綁定會合併本機收藏。':
+   !user?'新玩家可到「騎士資料」啟用線上紀錄。已有同步碼可直接登入。':
    done||paused?'可在另一部裝置貼上這組同步碼。切換其他身分請先回車庫，以免影響這趟紀錄。':
    '先在原裝置完成同步，再到新裝置貼上同步碼。切換身分前請先保存自己的同步碼。';
   if(standings.temporary)msg.textContent='瀏覽器無法保存身分，請立即複製同步碼。'
@@ -90,9 +98,14 @@ function showProfile(){
   const name=standings.nickname(input.value),recover=action==='restore';
   if(recover&&!/^[a-f\d]{32}$/i.test(restore.value.trim())){msg.textContent='請貼上完整的 32 位同步碼。';restore.focus();return}
   if(!recover&&!name){msg.textContent='請確認暱稱長度和字元，至少需要一個文字或數字。';editNickname(input);return}
-  if(action==='save'&&!standings.user()){
+  const local=action==='save'&&!standings.user();
+  if(!local||publicRoom.active){
+   const accepted=local?await confirmAction('更新玩家暱稱？','所有模式將改用「'+name+'」，房間內的車友也會立即看見新暱稱。','確認更新'):await confirmIdentity(name,recover);
+   if(!accepted||!current())return
+  }
+  if(local){
    const saved=standings.local(name);profile();
-   msg.textContent=saved?'已儲存本機暱稱。':'無法寫入瀏覽器，暱稱僅保留至本次關閉。';return
+   msg.textContent=saved?'已儲存玩家暱稱。':'無法寫入瀏覽器，暱稱僅保留至本次關閉。';return
   }
   pending=true;
   const controls=root.querySelectorAll('button,input');

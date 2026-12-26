@@ -62,8 +62,12 @@ const fs=require('node:fs'),{chromium}=require('playwright'),assert=require('nod
   await a.click('#profileOpen');await a.fill('#profileName','練習車手');await a.click('#profileSave');
   assert.equal(await a.innerText('#profileDisplay'),'練習車手');
   assert.equal(await a.evaluate(()=>localStorage.getItem('ghk/rider-v1')),null);
-  await a.click('#profileRegister');await a.waitForFunction(()=>document.querySelector('#profileKind').textContent==='已啟用線上紀錄');
-  await a.fill('#profileName','測試車手');await a.press('#profileName','Enter');
+  await a.click('#profileRegister');await a.click('#confirmCancel');
+  assert.equal(await a.evaluate(()=>localStorage.getItem('ghk/rider-v1')),null);
+  await a.click('#profileRegister');await a.click('#confirmOK');await a.waitForFunction(()=>document.querySelector('#profileKind').textContent==='已啟用線上紀錄');
+  await a.fill('#profileName','測試車手');await a.press('#profileName','Enter');await a.keyboard.press('Escape');
+  assert.equal(await a.innerText('#profileDisplay'),'練習車手');
+  await a.click('#profileSave');await a.click('#confirmOK');
   await a.waitForFunction(()=>document.querySelector('#profileDisplay').textContent==='測試車手');
   const synced=async p=>p.waitForFunction(()=>document.querySelector('[data-library]')?.textContent.includes('已同步'));
   await synced(a);await a.click('#profileSync');
@@ -80,7 +84,9 @@ const fs=require('node:fs'),{chromium}=require('playwright'),assert=require('nod
   assert.equal(await a.innerText('#board h3 small'),'測試車手');
   await a.click('#close');
   const b=await device();
-  await b.click('#profileOpen');await b.click('#profileSync');await b.fill('#restoreCode',code);await b.click('#restoreForm button');
+  await b.click('#profileOpen');await b.click('#profileSync');await b.fill('#restoreCode',code);await b.click('#restoreForm button');await b.click('#confirmCancel');
+  assert.equal(await b.inputValue('#restoreCode'),code);
+  await b.click('#restoreForm button');await b.click('#confirmOK');
   await synced(b);await b.click('#close');await b.click('#collect');await synced(b);
   assert.equal(await b.innerText('.allGlobes strong'),'3');
   await b.click('#openPath');
@@ -114,7 +120,7 @@ const fs=require('node:fs'),{chromium}=require('playwright'),assert=require('nod
   assert.equal((await b.evaluate(()=>peek())).best.time,75335);
   assert.equal(await b.innerText('.allGlobes strong'),'6');
   const other='a'.repeat(32);await send('player',{code:other,name:'另一位'});
-  await a.click('#profileOpen');await a.click('#profileSync');await a.fill('#restoreCode',other);await a.click('#restoreForm button');
+  await a.click('#profileOpen');await a.click('#profileSync');await a.fill('#restoreCode',other);await a.click('#restoreForm button');await a.click('#confirmOK');
   await a.waitForFunction(()=>document.querySelector('#profileDisplay').textContent==='另一位');
   await synced(a);await a.click('#close');await a.click('#collect');await synced(a);
   assert.equal(await a.innerText('.allGlobes strong'),'0');

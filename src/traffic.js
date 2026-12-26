@@ -700,7 +700,8 @@ const trailTraffic=(()=>{
   for(let i=0;i<max(actors.length,pool.length);i++){
    const r=actors[i],rig=pool[i]??=makeTrailRider(...colors[i%colors.length]);
    if(r)r.range=(r.x-eye.x)**2+(r.z-eye.z)**2;
-   if(rig.owner&&rig.owner!==r)rig.owner.rig=null;
+   // 車友離房時後方索引會往前移，保留已經重新指派的模型。
+   if(rig.owner?.rig===rig&&rig.owner!==r)rig.owner.rig=null;
    if(!r||!flying&&r.range>=78**2){
     if(r)r.rig=null;
     rig.owner=null;rig.root.visible=false;continue

@@ -66,6 +66,17 @@ const assert=require('node:assert/strict');
    await client.send('Emulation.setSafeAreaInsetsOverride',{insets:{left:edge,right:edge,bottom,top:0}});
    await page.evaluate(()=>new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(()=>resolve()))));
    await checkPad();
+   const coach=await page.evaluate(()=>{
+    const byId=id=>document.getElementById(id);
+    const rect=id=>byId(id).getBoundingClientRect();
+    const card=rect('course'),text=rect('lessonText'),review=rect('lessonReview');
+    byId('coach').classList.add('compact');
+    const small=rect('course');
+    byId('coach').classList.remove('compact');
+    return [Math.round(card.height),Math.round(small.height),text.bottom<=card.bottom,review.right<=rect('bearing').left+1,card.right<=rect('timebox').left+1]
+   });
+   console.log('Tutorial HUD',width,coach);
+   assert.ok(coach[0]<height*.30&&coach[1]<coach[0]&&coach.slice(2).every(Boolean));
    const boxes=await mainBoxes();
    for(const box of boxes){
     assert.ok(box.left>=edge&&box.right<=width-edge&&box.bottom<=height-bottom);
@@ -106,7 +117,12 @@ const assert=require('node:assert/strict');
   await page.waitForFunction(()=>Number(document.getElementById('km').textContent)===0,null,{timeout:6000});
   await fingers('touchEnd');
   await page.waitForFunction(()=>!document.getElementById('padStart').disabled,null,{timeout:6500});
-  await tap('#home');
+  await tap('#home');await tap('#confirmCancel');
+  await page.waitForSelector('#countdown.lessonResume:not(.go)',{timeout:3500});
+  await page.waitForSelector('#countdown',{state:'hidden',timeout:7500});
+  await tap('#pause');await tap('#pauseHome');await tap('#confirmCancel');
+  assert.ok(await page.isVisible('#pauseHome'));
+  await tap('#pauseHome');await tap('#confirmOK');
   console.log('Steering, cancellation, braking and in-gear stall passed');
   await tap('#routeSelect');await tap('[data-route="0"]');await tap('#lockRoute');
   await tap('#start');await page.waitForSelector('#hud');await page.waitForSelector('#countdown',{state:'hidden'});
@@ -129,7 +145,7 @@ const assert=require('node:assert/strict');
   await tap('#pilot');
   await page.waitForFunction(()=>Number(document.getElementById('km').textContent)>1,null,{timeout:9000});
   assert.equal(await page.getAttribute('#pilot','aria-pressed'),'true');
-  await tap('#home');
+  await tap('#home');await tap('#confirmOK');
   assert.deepEqual(errors,[]);
   console.log('Fullscreen handling, cold start, takeover and warm auto restart passed')
  }finally{await browser.close()}

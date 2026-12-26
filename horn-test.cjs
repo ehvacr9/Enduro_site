@@ -248,7 +248,7 @@ const {pathToFileURL}=require('node:url');
   await key.down('q');await check(3,true);await pressed();await key.press('b');await key.up('q');await rested();
   await key.down('q');await pressed();await key.up('q');await check(3,false);await rested();await key.press('b');
   await key.down('q');await check(4,true);await pressed();await key.press('Escape');await check(4,false);await key.up('q');await rested();
-  await page.click('#pauseHome');
+  await page.click('#pauseHome');await page.click('#confirmOK');
   const riding=expected.slice();
   riding[1]=419;riding[3]=440;riding[10]=457;riding[11]=519;
   riding[2]=465;riding[15]=425; // EXC and EC 300 choices survive switching bikes.
@@ -260,7 +260,7 @@ const {pathToFileURL}=require('node:url');
    assert.equal(await page.evaluate(()=>horns.length),1,'Expected one horn on bike '+id);
    await page.waitForFunction(()=>horns.length===1&&horns[0].ended,null,{timeout:5000});
    assert.equal(await page.evaluate(()=>horns[0].hz),hz);
-   await page.click('#home')
+   await page.click('#home');await page.click('#confirmOK')
   }
   for(let id=1;id<riding.length;id++){
    await page.locator('#list button').nth(id).click();

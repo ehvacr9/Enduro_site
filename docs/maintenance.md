@@ -2,6 +2,8 @@
 
 ## 公開房間
 
+0.9.0 的單一房間有 50 席。既有的 `beta_room` 保留 0 至 23 號，`beta_room_extra` 新增 24 至 49 號。兩張表在同一個交易內配位，合併回傳一份名單。更新既有 Sites 後端時依該站的遷移序號追加 `hosting/drizzle/0001_room_extra.sql`，不可覆寫已套用的 SQL。Beta 已採用 `0003_room_extra.sql`。發布前確認該站的 `/v1/room` 回報上限 50，前端推送不會更換 Worker。
+
 遊戲與房間服務分開建置。先在根目錄執行 `node build.mjs`，再執行 `npm ci --prefix room`、`node room/test.mjs`、`node room-test.cjs`。後者需要 Playwright 與 Chrome，會啟動暫時的本機伺服器，驗證兩個獨立瀏覽器環境。參見[單房服務與連線設定](../room/README.md)。
 
 ## 騎乘與地圖測試
@@ -14,7 +16,7 @@
 
 建置時把同一份引擎合成器和 `src/motor-output.js` 嵌入首頁。瀏覽器先建立無聲輸出，遊戲接手同一個 AudioContext。使用 `node starter-test.cjs` 檢查 19 張發動縮圖及兩種啟動方式的播放與停止，確認頁面捲動位置不變。
 
-執行 `node build.mjs` 後，可用 `node mobile-audio-test.cjs` 暫緩下載 3D 程式，檢查點擊前是否已建立音訊輸出、載入期間是否靜音、首個導覽操作能否啟用同一個輸出，並驗證發動、教學中斷、鳴笛、滑出和取消觸控。測試會暫停 Web Audio，再量測收到按下事件至混音輸出出現訊號的時間，未包含實機喇叭的延遲。載入測試會逐幀比對車庫與騎乘進度條的填色、數值及高度位置。
+執行 `node build.mjs` 後，可用 `node mobile-audio-test.cjs` 暫緩下載 3D 程式，檢查點擊前是否已建立音訊輸出、載入期間是否靜音、導覽與換車是否維持受限狀態、按聲音按鈕能否啟用同一個輸出，並驗證發動、教學中斷、鳴笛、滑出和取消觸控。測試會暫停 Web Audio，再量測收到按下事件至混音輸出出現訊號的時間，未包含實機喇叭的延遲。載入測試會逐幀比對車庫與騎乘進度條的填色、數值及高度位置。
 
 用 `node audio-activation-test.cjs` 模擬瀏覽器拒絕在操作前建立 AudioContext，以及音訊模組一直沒有回應的情況。只有在車庫已開放且音訊已開始運行後，才啟用 180 毫秒的模組等待上限。逾時改用原本的主執行緒合成器。`idle-test-meter.cjs` 用 Chrome 的 `captureStream()` 讀取首段怠速的解碼取樣，與 Web Audio 輸出的波形分開計時。數值不含手機硬體、系統混音或藍牙延遲。`node specs-ui-test.cjs` 會檢查六種視窗尺寸下的試聽、轉速表、頁面跳轉與直向鎖定滑動。
 
@@ -540,7 +542,7 @@ node smoke.cjs
 
 - 保留私人儲存庫並停用 GitHub Pages。`hosting/publish.mjs` 僅封裝允許的公開遊戲檔及指南。Actions 使用綁定目標網址和檔案摘要的短效 OIDC 權杖。Worker 核對簽章、儲存庫、分支、工作流程及觸發來源，再一次置換本站 R2 的 `current.gz`。不需在遊戲或儲存庫保存長效金鑰。
 - 本機用 Node.js 24 執行 `node build.mjs --beta 1` 或 `node build.mjs --production`，各自執行 `node hosting/test.mjs` 與 `node hosting/release-test.mjs`。後者模擬發布，沒有網路寫入。`node hosting/room-test.mjs` 在記憶體測試房間。`node build.mjs` 可還原本機 WebSocket 版。
-- 更新後端時先核對 Sites 的專案和網域，保留各站原有的 `initial.gz`、`BUCKET`、權限和專案識別。同步 `hosting/worker.mjs`、`hosting/build-worker.mjs`、`hosting/room.mjs`，在各站的 `.openai/hosting.json` 設定 `r2` 為 `BUCKET`、`d1` 為 `DB`。首次新增房間時，將 `hosting/drizzle/0000_room.sql` 按該站遷移順序加入 `drizzle/`，已有資料表時勿重複建立。兩站各自使用獨立的資料庫，即使表名相同也不共用資料。
+- 更新後端時先核對 Sites 的專案和網域，保留各站原有的 `initial.gz`、`BUCKET`、權限和專案識別。同步 `hosting/worker.mjs`、`hosting/build-worker.mjs`、`hosting/room.mjs`，在各站的 `.openai/hosting.json` 設定 `r2` 為 `BUCKET`、`d1` 為 `DB`。首次新增房間時，將 `hosting/drizzle/0000_room.sql`、`hosting/drizzle/0001_room_extra.sql` 按該站遷移順序加入 `drizzle/`，已有資料表時勿重複建立。兩站各自使用獨立的資料庫，即使表名相同也不共用資料。
 - Beta 使用 `node build-worker.mjs beta`，保留測試站原有的 `rank.mjs` 和遷移檔。正式站使用 `node build-worker.mjs production`，排名沿用[原正式排行榜服務](../leaderboard/README.md)。建置、測試並經站主確認後才發布相應後端。檢查首頁、`/v1/room` 回傳的席位上限 24 與排行榜的查詢結果。前端推送不會部署 Worker 或資料庫變更。
 
 ## 效能與車款縮圖

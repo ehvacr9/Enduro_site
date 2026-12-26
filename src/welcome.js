@@ -6,14 +6,14 @@ function welcomeRider(){
  dialog.innerHTML=`<form novalidate>
   <div class="entryRoad">${icon('mountain')} GUANGHUA ENDURO<button id="entrySound" type="button" class="sound" aria-label="聲音開關"></button></div>
   <h2 id="welcomeTitle">車友，怎麼稱呼你？</h2>
-  <label id="welcomeField">騎士暱稱
+  <label id="welcomeField">玩家暱稱
    <input id="entryName" maxlength="28" required autocomplete="nickname" spellcheck="false" placeholder="輸入暱稱" aria-describedby="welcomeNote welcomeError">
   </label>
   <label id="welcomeRestore" hidden>個人同步碼
    <input id="entryCode" type="password" autocomplete="off" spellcheck="false" placeholder="貼上原裝置的同步碼" aria-describedby="welcomeNote welcomeError">
   </label>
-  <p id="welcomeNote">限 1 到 14 字。預設保存在本機，加入公開房間時會帶入暱稱。</p>
-  <label id="entryOnline" ${standings.online?'':'hidden'}><input id="entryRegister" type="checkbox">登錄公開暱稱，同步收藏與最佳紀錄</label>
+  <p id="welcomeNote">限 1 到 14 字。所有模式共用，加入公開房間時車友會看見這個名字。</p>
+  <label id="entryOnline" ${standings.online?'':'hidden'}><input id="entryRegister" type="checkbox">啟用線上排名，同步收藏與最佳紀錄</label>
   <p id="welcomeError" role="alert" hidden></p>
   <div class="entryActions">
    <button type="button" id="entrySwitch" ${standings.online?'':'hidden'}>已有同步碼</button>
@@ -53,6 +53,7 @@ function welcomeRider(){
    if(!restore&&!name){fail('請輸入 1 到 14 字，至少含一個文字或數字，可用空格、點、底線和短橫線。');editNickname(input);return}
    if(restore&&!/^[a-f0-9]{32}$/i.test(code.value.trim())){fail('請貼上完整的 32 位同步碼。');code.focus();return}
    if(restore||register.checked){
+    if(!await confirmIdentity(name,restore))return;
     pending=true;error.hidden=true;go.textContent='連線中…';
     for(const el of form.elements)el.disabled=true;
     try{await standings.identifyPlayer(name,restore?code.value:null)}

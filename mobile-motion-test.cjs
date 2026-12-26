@@ -92,7 +92,7 @@ phoneTest(install,async(page,send)=>{
  await page.evaluate(()=>lean(4));await wait(()=>probe().active);
  for(const route of [0,4]){
   if(route!==0)await tap('#pause');
-  await tap('#pauseHome');
+  await tap('#pauseHome');await tap('#confirmOK');
   await tap('#routeSelect');await tap('[data-route="'+route+'"]');await tap('#lockRoute');
   await page.evaluate(()=>lean(19));
   await tap('#start');await page.waitForFunction(()=>probe().mode==='ride');

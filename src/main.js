@@ -298,10 +298,10 @@ function complete(){
 }
 $('collect').onclick=globes.show;$('profileOpen').onclick=showProfile;
 $('ranks').onclick=$('rideRanks').onclick=standings.show;$('pilot').onclick=togglePilot;
-$('keys').onclick=$('rideKeys').onclick=showKeys;$('pause').onclick=controls;$('start').onclick=begin;$('info').onclick=info;$('home').onclick=garageMode;
+$('keys').onclick=$('rideKeys').onclick=showKeys;$('pause').onclick=controls;$('start').onclick=begin;$('info').onclick=info;$('home').onclick=confirmHome;
 window.addEventListener('keydown',e=>{
  let k=e.code;
- if($('menu').inert||$('namePad')?.open||crystalViewer.active||$('introGuide').open||$('steeringChoice').open)return;
+ if($('actionConfirm').open||$('menu').inert||$('namePad')?.open||crystalViewer.active||$('introGuide').open||$('steeringChoice').open)return;
  if(e.isComposing||e.keyCode===229)return;
  if(mode==='ride'&&p.finishShot){
   if(e.metaKey||e.altKey||e.ctrlKey)return;

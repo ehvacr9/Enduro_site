@@ -70,6 +70,10 @@ const fs=require('node:fs'),{chromium}=require('playwright'),assert=require('nod
   await p.setViewportSize({width:844,height:390});await p.waitForTimeout(250);
   await p.tap('#entryName');assert.equal(await p.locator('#namePad').count(),0);
   await p.fill('#entryName','山徑 7');await p.check('#entryRegister');await p.tap('#entryGo');
+  await p.tap('#confirmCancel');
+  assert.equal(await p.inputValue('#entryName'),'山徑 7');
+  assert.equal(await p.evaluate(()=>localStorage.getItem('ghk/rider-v1')),null);
+  await p.tap('#entryGo');await p.tap('#confirmOK');
   await p.waitForSelector('#introSkip',{timeout:10000});
   await hearIdle(p,1);
   const saved=await p.evaluate(()=>JSON.parse(localStorage.getItem('ghk/rider-v1')));
@@ -105,7 +109,7 @@ const fs=require('node:fs'),{chromium}=require('playwright'),assert=require('nod
   assert.equal(await q.evaluate(()=>inputs),0);
   await q.tap('#entrySwitch');await q.fill('#entryCode','100');await q.tap('#entryGo');
   assert.ok(await q.isVisible('#welcomeError'));
-  await q.fill('#entryCode',saved.code);await q.tap('#entryGo');
+  await q.fill('#entryCode',saved.code);await q.tap('#entryGo');await q.tap('#confirmOK');
   await q.waitForSelector('#introSkip',{timeout:10000});
   await hearIdle(q,2);
   assert.equal(await q.evaluate(()=>riderInfo().name),saved.name);

@@ -477,7 +477,12 @@ const fs=require('node:fs'),{chromium}=require('playwright'),assert=require('nod
   }
   assert.ok((await page.locator('#coach').boundingBox()).y<170);
   console.log('Passed 12 prompts and 11 frozen resumes (ms)',durations.map(Math.round));
-  await page.click('#home');await page.waitForSelector('#menu');
+  await page.click('#home');
+  assert.equal(await page.evaluate(()=>practiceState()[0]),'pause');
+  await page.click('#confirmCancel');
+  await page.waitForSelector('#countdown.lessonResume:not(.go)',{timeout:3500});
+  await page.waitForSelector('#countdown',{state:'hidden',timeout:7500});
+  await page.click('#home');await page.click('#confirmOK');await page.waitForSelector('#menu');
   await retainedLesson();
   await page.click('#routeSelect');
   assert.equal(await page.getAttribute('#routes button:first-child.lesson','aria-pressed'),'true');
