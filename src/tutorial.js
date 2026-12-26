@@ -60,6 +60,17 @@ function lessonWarning(){
  if(p.walk.active)return '倒車中　退開後放開 ↓，仍受困可按 R 救援';
  return mark.reason+'　'+(p.v>.6?'先煞停，':'')+'按住空白鍵＋↓ 倒車，或按 R 救援'
 }
+// 動作在原地、直行、彎中都能練，完成與否只看玩家伸出再收回。
+function lessonLeg(side,interrupted){
+ const skills=record.practice;
+ if(!skills||skills.leg||check===plan.targets.length)return;
+ if(interrupted){p.practiceLeg=0;return}
+ if(side*p.leg>=.9)p.practiceLeg=side;
+ if(p.practiceLeg&&!side&&!p.leg){
+  skills.leg=true;p.practiceLeg=0;
+  tell('伸腿練習完成　雙腳已收回',1.5)
+ }
+}
 // 練習進度隨本趟保留。尚未落輪的嘗試只屬於當前車身，救援後重新判定。
 function lessonPractice(h){
  const skills=record.practice;
@@ -88,13 +99,6 @@ function lessonPractice(h){
     skills.engineBrake=true;tell('引擎煞車完成　收油後車速降低',1.5)
    }
   }else{p.coastStart=null;p.coastTime=0}
- }
- if(!skills.leg){
-  if(!riding||p.v>=7)p.practiceLeg=0;
-  else if(abs(p.leg)>.6&&insideSupport()>.15)p.practiceLeg=Math.sign(p.leg);
-  else if(p.practiceLeg&&abs(p.leg)<.05&&!keys.KeyA&&!keys.KeyD){
-   skills.leg=true;tell('伸腿練習完成　雙腳已收回',1.5)
-  }
  }
  // 出腿、跌倒也會壓低站姿，只有玩家主動切回坐姿並坐穩才算完成。
  if(!skills.stand&&!p.practiceLift&&!p.activeLift){
@@ -147,6 +151,11 @@ function lessonHint(warning=lessonWarning()){
  const last=check===plan.targets.length-1,nav=p.nav;
  const remaining=plan.len-nav.metres;
  if(p.recovery)return '等待救援完成，再繼續練習';
+ const skills=record.practice;
+ if(!skills.leg&&p.practiceLeg){
+  if(!keys.KeyA&&!keys.KeyD)return '收腿中　雙腳回到腳踏就完成';
+  return '已伸'+(p.practiceLeg<0?'左':'右')+'腿　放開 '+(p.practiceLeg<0?'A':'D')+' 收腿'
+ }
  if(!firstView&&record.practice?.triedChase&&!record.practice.view&&check<2)return '再按 V 回到第一人稱';
  if(p.ignitionPending)return '目前在 N 檔　按 E 發動引擎';
  if(p.cranking)return voiceFor(b).ignition.crank?'啟動馬達帶轉中…':'踩發踏桿帶轉中…';
@@ -158,6 +167,9 @@ function lessonHint(warning=lessonWarning()){
   return (up?'升檔':'降檔')+'　放開空白鍵接合離合器，'+(up?'再按 ↑ 補油':'保持收油')
  }
  if(p.awaitSeat&&p.standing&&check===1)return '再按 C 回到坐姿，準備轉彎';
+ const legHint=touchRide?($('padRight').hidden?'點右下角「動作」展開伸腿按鈕':'輕點 A 或 D 一次，伸腿再收回'):
+  '輕按 A 或 D 一次，伸腿再收回';
+ if(check===8&&!skills.leg&&p.v<.6&&!p.walk.hold)return legHint;
  if(p.v<.6){
   if(keys.ArrowDown)return '放開 ↓，按住空白鍵準備起步';
   if(!keys.Space&&!keys.ArrowUp)return '按住空白鍵，再按 ↑ 補油起步';
@@ -167,7 +179,6 @@ function lessonHint(warning=lessonWarning()){
  const down=p.gear>1&&p.v>b.road[p.gear-2]*.975?'先按 ↓ 減速，車速降低後再降檔':
   keys.Space?'保持拉住，按左 Ctrl 降一檔':'收油，按住空白鍵按左 Ctrl 降一檔';
  const turn=lessonTurns.find(t=>t.m>nav.metres-4);
- const skills=record.practice;
  if(turn){
   const d=turn.m-nav.metres,right=turn.dir>0,label=(right?'右轉':'左轉')+turn.name;
   const approach=d<clamp(5*p.v,28,62);
@@ -175,17 +186,14 @@ function lessonHint(warning=lessonWarning()){
   if(approach){
    if(d>12&&p.gear>=3)return '前方'+label+'　'+down;
    if(d>12&&model.tail.kit.kind&&!indicated)return '前方'+label+'　按 '+(right?'X':'Z')+' 打方向燈';
-   if(check===8&&!skills.leg&&right){
-    if(p.v>5.3&&d>8)return '伸腿練習　收油，按 ↓ 減速再入彎';
-    if(d<13&&p.v<5.5)return '跟著箭頭按 → 右轉，按住 D 伸右腿'
-   }
+   if(check===8&&!skills.leg&&right&&d<13)return '跟著箭頭按 → 右轉，出彎後也能練伸腿';
    if(d>9)return '前方'+label+'　收油，輕按 ↓ 減速';
    return (p.v>6.5?'按 ↓ 減速，':'跟著箭頭')+'按 '+(right?'→':'←')+' '+label
   }
   // 說明卡可能比轉彎預告提早數十公尺。已打對燈就保持到通過路口。
   if(p.signal&&model.tail.kit.kind&&!(indicated&&d<125))return '轉彎完成　再按 '+(p.signal>0?'X':'Z')+' 關閉方向燈'
  }
- if(p.practiceLeg&&!skills.leg)return '車身回正後，放開 '+(p.practiceLeg<0?'A':'D')+' 收腿';
+ if(check===8&&!skills.leg)return legHint;
  if(check===1&&p.gear===1&&!skills.upshift&&nav.metres<plan.targets[1].metres-65){
   return keys.Space?'按左 Shift 入二檔':plan.instructions[1]
  }
@@ -211,7 +219,6 @@ function lessonHint(warning=lessonWarning()){
   if(keys.Space||keys.ArrowDown)return '放開空白鍵和 ↓，保持入檔滑行';
   return '引擎煞車　放開 ↑，觀察車速下降'
  }
- if(check===8&&!skills.leg&&nav.metres<lessonTurns[4].m)return '前方右彎　減速後按住 D 伸右腿';
  if(check===10&&model.tail.kit.kind&&p.signal!==-1)return '停車場在左側　按 Z 打左方向燈';
  if(check===10||last)return '沿牆減速直行，等箭頭轉向再左轉';
  if(check===1&&p.gear===1)return plan.instructions[1];
@@ -220,7 +227,7 @@ function lessonHint(warning=lessonWarning()){
 }
 // 關卡沿用道路里程，卡片、行車提示和結算共用同一組名稱。
 const lessonChapters=['起步與操控','換檔與減速','彎道與平衡','進階與返程'];
-const lessonNames=['發動與起步','升二檔與站立','減速過右彎','直線升三檔','降檔進頂湖路','引擎煞車','右轉進 76 巷','連彎看出口','低速伸腿','孤輪','尋找停車場入口','左轉回停車場'];
+const lessonNames=['發動與起步','升二檔與站立','減速過右彎','直線升三檔','降檔進頂湖路','引擎煞車','右轉進 76 巷','連彎看出口','伸腿與收腿','孤輪','尋找停車場入口','左轉回停車場'];
 function lessonBriefing(i){
  const signals=model.tail.kit.kind;
  const up=gear=>'收油，按住 [空白鍵] 拉離合器，按 [左 Shift] 升'+gear+'檔。';
@@ -241,7 +248,10 @@ function lessonBriefing(i){
   case 7:
    if(touchRide&&tiltSteering.enabled)return ['按 [↓] 減速，視線移向左彎出口。','手機向左微傾，彎道越急，傾斜幅度越大。','車頭對正出口就把手機放平，按 [↑] 補油。'];
    return ['按 [↓] 減速，視線移向左彎出口。','輕點 [←] 修正方向，急彎可按久一點。','車頭對正出口就放開方向鍵，按 [↑] 補油。'];
-  case 8:return ['前方右彎，收油後按 [↓] 減速。','按 [→] 右轉，按住 [D] 向前伸右腿。左彎用 [A]。','車身回正後放開伸腿鍵，雙腳回到腳踏。'];
+  case 8:return [
+   touchRide?'在右下方輕點 [A] 或 [D]。':'輕按 [A] 伸左腿，或 [D] 伸右腿。',
+   '長按可維持，放開收腿。任一側做完一次就完成。',
+   '原地或直行都能練。前方右彎減速後，伸右腿可幫助平衡。'];
   case 9:return ['用一檔低速直行，收回雙腿並回正車身。','按 [C] 站立，按住 [S] 後傾，短按 [↑]。','前輪抬起就放開 [↑] 和 [S]，按 [W] 前傾落輪。'];
   case 10:return [(signals?'按 [Z] 打左方向燈。':'')+'沿牆直行，留意左側入口。','放開 [↑]，輕按 [↓] 減速。','等綠色箭頭轉向再左轉。'];
   case 11:return ['按 [←] 左轉進入停車場。','回正車身，沿綠色箭頭騎過終點。','通過後可查看成果，或從指定路段再練一次。']

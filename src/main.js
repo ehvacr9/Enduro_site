@@ -45,7 +45,9 @@ function hud(t){
   $('walkLabel').textContent=w.atEdge?'林區邊界　向前騎離':w.blocked?'後輪受阻　R 救援':w.active?(helmetActive()?'回看後方　蹬地後退':'蹬地後退　鬆開即停'):'雙腳落地　按住後退'
  }else if(leg){
   $('prints').className=p.leg<0?'left':'right';
-  hudText('walkLabel',p.leg<0?'左腿前伸':'右腿前伸')
+  const side=p.leg<0?'左':'右',balance=legBalance();
+  hudText('walkLabel',p.dab?.load>.05?side+'腳撐地':balance>.25?side+'腿平衡':
+   balance<-.25?side+'腿在彎外，收腿':side+'腿前伸')
  }
  hudHidden('recovery',!p.recovery);
  if(p.recovery){
@@ -98,10 +100,14 @@ function readSteering(at){
   if(e.code==='ShiftLeft'||e.code==='ControlLeft'){
    if(e.down)manualShift(e.code==='ShiftLeft');continue
   }
-  if(e.down)keys[e.code]=true;else delete keys[e.code]
+  if(e.down){
+   keys[e.code]=true;
+   // 同一物理步收到按下與放開，也要讓騎士完成一次出腳。
+   if(e.code==='KeyA'||e.code==='KeyD')p.legTap=Number(!!keys.KeyD)-Number(!!keys.KeyA)
+  }else delete keys[e.code]
  }
 }
-function clearKeys(){ridePad.clear();rideLook.release();p.impulse=p.heldClutch=0;p.signalKey=null;stopHorn();heldAt.clear();steeringEvents.length=0;for(let k in keys)delete keys[k]}
+function clearKeys(){ridePad.clear();rideLook.release();p.legTap=p.practiceLeg=p.impulse=p.heldClutch=0;p.signalKey=null;stopHorn();heldAt.clear();steeringEvents.length=0;for(let k in keys)delete keys[k]}
 // 從起跑到完騎使用同一份設定，包含尚未催油、暫停與救援期間。
 let runConfig=null;
 let countNumber=0,nextBeat=0,resumingLesson=false;

@@ -29,6 +29,7 @@ const ridePad=(()=>{
   if(!open)for(const [id,button] of touches)if(button.closest('.padExtra'))end(id,performance.now());
   $('padLeft').hidden=$('padRight').hidden=!open
  }
+ const legs=pad.querySelectorAll('[data-control="KeyA"],[data-control="KeyD"]');
  const arrows=pad.querySelectorAll('.drive.turn'),readout=$('tiltReadout');
  function setTilt(on){
   if(arrows[0].hidden===on)return;
@@ -65,7 +66,10 @@ const ridePad=(()=>{
   const skills=plan.lesson&&record.practice;
   cue($('pov'),skills&&!check&&!skills.view);
   cue(stand,skills&&check===1&&!skills.stand);
-  cue(hornButton,skills&&check===2&&!skills.horn)
+  cue(hornButton,skills&&check===2&&!skills.horn);
+  const legLesson=skills&&check===8&&!skills.leg&&!p.practiceLeg;
+  cue(moreButton,legLesson&&$('padRight').hidden);
+  for(const button of legs)cue(button,legLesson&&!$('padRight').hidden)
  }
  function cue(button,active){
   if(button.classList.contains('cue')!==!!active)button.classList.toggle('cue',!!active)

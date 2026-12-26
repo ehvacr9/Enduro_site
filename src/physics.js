@@ -4,7 +4,7 @@ function spawnAt(s){return s===launchS?launchPoint():at(s)}
 function resetState(s,ignitionPending=false){
  resetSignal(model);
  const a=spawnAt(s);
- p={clutch:0,stand:0,standing:false,contactDelay:0,walls:[{age:Infinity,quiet:Infinity},{age:Infinity,quiet:Infinity}],signal:0,signalAge:Infinity,walk:footState(),leg:0,pegTime:0,dab:null,dabWait:0,risk:0,neutral:true,ignitionPending,cranking:0,stalled:ignitionPending,stallTime:0,heldClutch:0,impulse:0,liftKind:"",toeAge:1,toeDir:0,braking:0,brakeSlip:0,scrub:0,tireUse:0,splash:0,x:a.x,z:a.z,s,d:0,heading:a.heading,v:0,steer:0,steerTravel:0,forkTurn:0,rollRate:0,slip:0,throttle:0,lean:0,bal:0,weight:0,activeLift:false,pitchRate:0,shiftBody:0,liftCool:0,backTime:0,runTime:0,runDist:0,oldDepth:0,depth:0,rut:0,traction:1,rpm:ignitionPending?0:b.idle,gear:1,shift:0,lift:0,rearShare:.52,spinSpeed:0,rearSliding:false,
+ p={clutch:0,stand:0,standing:false,contactDelay:0,walls:[{age:Infinity,quiet:Infinity},{age:Infinity,quiet:Infinity}],signal:0,signalAge:Infinity,walk:footState(),leg:0,legTap:0,pegTime:0,dab:null,dabWait:0,risk:0,neutral:true,ignitionPending,cranking:0,stalled:ignitionPending,stallTime:0,heldClutch:0,impulse:0,liftKind:"",toeAge:1,toeDir:0,braking:0,brakeSlip:0,scrub:0,tireUse:0,splash:0,x:a.x,z:a.z,s,d:0,heading:a.heading,v:0,steer:0,steerTravel:0,forkTurn:0,rollRate:0,slip:0,throttle:0,lean:0,bal:0,weight:0,activeLift:false,pitchRate:0,shiftBody:0,liftCool:0,backTime:0,runTime:0,runDist:0,oldDepth:0,depth:0,rut:0,traction:1,rpm:ignitionPending?0:b.idle,gear:1,shift:0,lift:0,rearShare:.52,spinSpeed:0,rearSliding:false,
     vx:0,vz:0,vy:0,height:a.y,roadPitch:0,pitch:0,acc:0,spin:0,front:0,rear:0,cf:0,cr:0,vf:0,vr:0,air:false,fall:0,
     surface:surfaceAt(s,0,0,a.x,a.z),spray:0,grit:0,
     wakes:[1,-1].map(side=>({side,wet:false,drops:0,age:0,fan:side})),
@@ -115,32 +115,39 @@ function wheelTurn(v,grip){
  const yaw=v*Math.tan(p.forkTurn)/b.base;
  return yaw*(.69+.31*grip)*(1-.41*clamp(p.lift))*(p.air?.19:1)
 }
-// 車手主動選邊。換腳先收回，出腳和蹬退時回座，騰空或高速時收腳。
+// 點按做一次完整動作，長按維持前伸。速度和路況只影響支撐。
 function extendLeg(h){
- const side=Number(!!keys.KeyD)-Number(!!keys.KeyA);
- const allowed=p.v<7&&!p.air&&!p.stun&&!p.walk.drop&&!p.walk.hold&&
-   !p.fall&&!p.activeLift&&!p.backTime&&!p.startMotion&&p.lift<.06;
- // 連彎換邊先讓原腳踏實。短暫同按 A/D 不會伸出兩腿，也不會在換腳空檔站起。
+ const held=Number(!!keys.KeyD)-Number(!!keys.KeyA);
+ const busy=p.walk.drop||p.walk.hold||p.fall||p.backTime||p.recovery||p.startMotion&&model.kicker;
+ const conflict=keys.KeyA&&keys.KeyD;
+ if(busy||conflict)p.legTap=0;
+ else if(held)p.legTap=held;
+ const side=busy?0:p.legTap;
+ // 連彎先讓原腳踏實，換腳時不會同時伸出雙腿。
  const returning=p.leg&&(!side||p.leg*side<0);
  p.pegTime=max(0,p.pegTime-h);
- const target=allowed&&!p.pegTime&&!returning?side*(1-smooth(4.5,7,p.v)):0;
+ const target=!p.pegTime&&!returning?side:0;
  // 從站姿先屈膝回座，換腳時先收回原側。位移曲線由車模套用。
  const rate=abs(target)>abs(p.leg)?4.8*(1-.74*p.stand):5.5;
  p.leg+=clamp(target-p.leg,-h*rate,h*rate);
  if(returning&&!p.leg)p.pegTime=.042;
- const rise=p.standing&&!(allowed&&side)&&!p.walk.drop&&!p.fall&&!p.backTime;
+ if(p.leg===side)p.legTap=0;
+ if(plan.lesson)lessonLeg(side,busy||conflict);
+ const rise=p.standing&&!side&&!busy;
  p.stand=approach(p.stand,rise?1-abs(p.leg):0,rise?8:14,h)
 }
-// 內腳前伸時，騎士向外側腳踏移重。舵角和車身傾斜必須同向，回正時平滑退出。
-function insideSupport(state=p){
+// 正值為內腳，負值為外腳。舵角與傾角不同向時不判斷內外側。
+function legBalance(state=p){
  const s=Math.sign(state.leg);
  if(!s||state.air||state.walk.drop||state.walk.hold||state.lift>.06||state.activeLift||
     state.fall||state.backTime||state.startMotion||state.v>=7)return 0;
  // 慢速小迴轉的車身傾角較小，仍可由外側腳踏承重。
  const bank=mix(.065,.18,smooth(1.25,4,state.v));
- const turn=smooth(.025,.32,s*state.steer)*smooth(.012,bank,s*state.lean);
- return turn*smooth(.1,.94,abs(state.leg))*(1-smooth(4.5,7,state.v))*(1-state.stand)
+ const dir=Math.sign(state.steer);
+ const turn=smooth(.025,.32,abs(state.steer))*smooth(.012,bank,dir*state.lean);
+ return s*dir*turn*smooth(.1,.94,abs(state.leg))*(1-smooth(4.5,7,state.v))*(1-state.stand)
 }
+function insideSupport(state=p){return max(0,legBalance(state))}
 // 由玩家決定伸哪一腿。抬靴、短暫接地、卸重離地共用物理時鐘，避免每幀重設落腳點。
 function dabStep(h,soil){
  const s=Math.sign(p.leg),bank=s*p.lean,v=p.v;
@@ -194,11 +201,13 @@ function balanceStep(h,soil,tire){
  const overload=corner*(.43+.95*(1-tire.share)+.91*fast);
  const upset=(1-.29*p.stand)*soil.rough*fast*(.63+.61*p.scrub+.66*abs(p.steer));
  const slide=p.spinLoss*smooth(.07,.28,abs(p.slip))*(.8+abs(p.lean));
- const support=insideSupport(),gain=p.air?0:speed*(overload+upset+slide);
- // 只減輕低速失衡。騎士占人車總重的比例愈小，移重效果愈低，不抵銷滑胎。
+ const balance=legBalance(),gain=p.air?0:speed*(overload+upset+slide);
+ // 低速大舵角時伸內腳減輕失衡，伸外腳失去外側腳踏支點。
+ // 外腳只略放大既有失衡，不會直接改變抓地力、車頭方向或速度。
+ const leverage=clamp(1.64*(1-b.mass/b.movingMass),.42,.72);
  const imbalance=p.air||p.walk.drop||p.lift>.06?0:
    smooth(.65,1.7,p.v)*(1-smooth(4.6,6.3,p.v))*smooth(.54,.93,abs(p.steer))*
-   smooth(.18,.34,abs(p.lean))*(1-clamp(1.64*(1-b.mass/b.movingMass),.42,.72)*support)*(1-.56*contact);
+   smooth(.18,.34,abs(p.lean))*(1-leverage*balance*(balance<0?.22:1))*(1-.56*contact);
  p.risk=clamp(p.risk+h*(gain+2.54*imbalance-.58-.9*(1-speed)));
  if(p.risk>=1){
   const kind=imbalance>.4?'tip':p.spinLoss+.5*abs(p.slip)>.2+p.brakeSlip?'rear':'front';
@@ -537,6 +546,7 @@ function rideStep(h){
  p.kick*=exp(-h*9);if(p.backTime){turnOverStep(h);return}
  if(p.recovery){recoveryStep(h);return}
  if(p.fall){crashStep(h);return}
+ if(!p.pilot)extendLeg(h);
  if(p.ignitionPending)return;
  if(p.cranking){
   p.cranking=max(0,p.cranking-h);
@@ -557,7 +567,6 @@ function rideStep(h){
  // 拉離合器後煞車優先於油門，所有檔位共用停穩後的蹬退流程。
  const requestPush=brake&&(!keys.ArrowUp||keys.Space);
  if((go&&!p.neutral&&p.clutch<1)||brake)started=true;
- extendLeg(h);
  if(!started){
   p.throttle=approach(p.throttle,go?1:0,b.response,h);
   driveTrain(h,0);

@@ -121,6 +121,8 @@ const orientationGuide=(()=>{
       p.fall||p.recovery||p.backTime||document.hidden)return;
    // 避免在放離合器或落輪前中斷操作。警示解除後再說明下一段。
    if(check&&(p.lessonShift||p.activeLift||p.practiceLift||lessonWarning()))return;
+   // 讓剛點按的伸腿和收腿播完，避免過檢查點時清除這次練習。
+   if(check&&!record.practice.leg&&(p.legTap||p.practiceLeg&&!keys.KeyA&&!keys.KeyD))return;
    pauseRide()
   }
   record.briefed=check;lesson=true;index=check;

@@ -217,6 +217,30 @@ source.push(`
  assert.ok(corner(4.4,-1).fall);
  assert.ok(corner(11,1).fall);
  assert.deepEqual(corner(11,1),corner(11,0));
+ // Same corner and bike. Only the existing low-speed tipping component
+ // should change. A wrong foot must not create a steering or grip impulse.
+ for(const i of bikes.keys())for(const sign of [-1,1]){
+  const risk=(v,leg,steer=.94)=>{
+   setup(i,start);
+   Object.assign(p,{v,steer:steer*sign,lean:.35*sign,leg:leg*sign,risk:.35});
+   balanceStep(step,{rough:0,traction:1,mud:0,sub:0},{side:.25,share:.65});
+   assert.equal(p.v,v);assert.equal(p.slip,0);
+   return p.risk
+  };
+  assert.ok(risk(4,1)<risk(4,0)&&risk(4,0)<risk(4,-1),b.code);
+  for(const s of [-1,1]){
+   assert.equal(risk(11,s),risk(11,0));
+   assert.equal(risk(4,s,0),risk(4,0,0))
+  }
+  setup(i,start);
+  for(const v of [0,4,7,15,24]){
+   p.v=v;p.legTap=sign;
+   let extreme=0;
+   for(let j=0;j<60;j++){extendLeg(step);extreme=max(extreme,p.leg*sign)}
+   assert.equal(extreme,1);assert.equal(p.leg,0);assert.equal(p.legTap,0)
+  }
+ }
+ console.log('Passed taps from standstill to high speed, inside support and outside-foot imbalance on 19 bikes');
  // 同一姿勢比較左右彎。重心微幅前移，不提供橫向抓地加成。
  for(let i=0;i<bikes.length;i++)for(const s of [-1,1]){
   setup(i,narrow);
@@ -297,9 +321,10 @@ source.push(`
  assert.equal(leanAt(-16),0);assert.equal(leanAt(16),0);
  keys.KeyA=true;assert.equal(leanAt(-9),-1);
  delete keys.KeyA;assert.equal(leanAt(-16),0);
- keys.KeyD=true;assert.equal(leanAt(0),1);assert.equal(leanAt(15,8),0);
- assert.equal(leanAt(15,0),1);p.air=true;assert.equal(leanAt(-15),0);
- p.air=false;delete keys.KeyD;p.standing=true;leanAt(0);
+ keys.KeyD=true;assert.equal(leanAt(0),1);assert.equal(leanAt(15,8),1);assert.equal(insideSupport(),0);
+ assert.equal(leanAt(15,0),1);p.air=true;assert.equal(leanAt(-15),1);assert.equal(legBalance(),0);
+ p.air=false;delete keys.KeyD;assert.equal(leanAt(0),0);
+ p.standing=true;leanAt(0);
  assert.ok(p.stand>.8);keys.KeyA=true;leanAt(-15);assert.ok(p.stand<.1);delete keys.KeyA;
  for(let i=0;i<48;i++)extendLeg(step,true,false);
  assert.equal(p.leg,0);

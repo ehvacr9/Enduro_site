@@ -102,7 +102,7 @@ function positionFeet(m,move,p,fall=null){
   const out=smooth(0,1,max(s*p.leg,recoverLeg))*(1-drop);
   const dab=!fall&&p.dab?.side===s?p.dab:null;
   const touch=dab?smooth(0,1,dab.reach):0;
-  const plant=out?max(touch,1-smooth(.2,3.8,p.v)):0;
+  const plant=out&&!p.air&&!p.activeLift?max(touch,1-smooth(.2,3.8,p.v)):0;
   const fullLength=clamp((m.seat+.038)*.5,.416,.5);
   const legLength=mix(.40,fullLength,plant*out);
   if(out>0&&!fall){
@@ -116,7 +116,7 @@ function positionFeet(m,move,p,fall=null){
    if(pin){x=mix(x,pin.x,touch);z=mix(z,pin.z,touch)}
    const heel=footprint(x-fx*.07,z-fz*.07,.04).y,toe=footprint(x+fx*.18,z+fz*.18,.04).y;
    const slope=clamp(atan2(toe-heel,.25),-.48,.48);
-   const y=max(footprint(x,z,.04).y,mix(heel,toe,.28))+.084+.122*(1-plant)
+   const y=max(footprint(x,z,.04).y,mix(heel,toe,.28),p.air?p.height:-Infinity)+.084+.122*(1-plant)
      +(dab?.release?.043*sin(PI*touch):0);
    const target=m.frame.worldToLocal(V(x,y,z));
    target.x=s*max(s*target.x,.29-.062*touch);

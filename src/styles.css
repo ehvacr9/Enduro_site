@@ -1675,7 +1675,7 @@ button.keyCap:hover,button.keyCap:focus-visible{background:#ec682f;color:white;b
 #padModes svg,#ridePad #pov svg,#ridePad #horn svg{width:19px;height:19px}
 #padModes #padStand svg{color:#94f3de}
 #padStand[aria-pressed=true] .rise,#padStand[aria-pressed=false] .sit{display:none}
-#ridePad #padModes .cue{color:#ffdfad;background:#573519e6;box-shadow:0 0 0 2px #ffc370}
+#ridePad #padModes .cue,#ridePad #padMore.cue,#ridePad #padRight .cue:not(.down){color:#ffdfad;background:#573519e6;box-shadow:0 0 0 2px #ffc370}
 #ridePad #horn[aria-pressed=true]{background:#ffbd55;color:#102223;border-color:white}
 #padCare{display:flex;gap:3px;min-width:0}
 #ridePad #padCare button{flex:1;width:auto;min-height:0;padding:0;border-radius:10px}

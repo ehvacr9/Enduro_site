@@ -289,11 +289,32 @@ const fs=require('node:fs'),{chromium}=require('playwright'),assert=require('nod
     enter(5,780,7);keys.Space=true;ride(110);
     if(skills.engineBrake)throw Error('coasting with clutch counted');
     enter(5,780,7);ride(115);
-    enter(8,1148,4);keys.KeyD=true;ride(25);
-    if(skills.leg)throw Error('leg without turning counted');
-    keys.ArrowRight=true;ride(23);
+    for(const [stage,distance,v,key] of [[1,100,0,'KeyA'],[8,1148,4,'KeyD'],[9,1300,11,'KeyA']]){
+     skills.leg=false;
+     enter(stage,distance,v);keys[key]=true;ride(32);
+     if(skills.leg||!p.practiceLeg)throw Error('expected a visible leg before release');
+     delete keys[key];ride(29);
+     if(!skills.leg||p.leg)throw Error('straight extension did not complete at '+v)
+    }
+    // A tap that begins just before the next briefing must finish before it pauses the ride.
+    skills.leg=false;enter(8,1148,4);
+    record.briefed=7;
+    keys.KeyA=true;ride(1);delete keys.KeyA;
+    for(let i=0;i<65&&!skills.leg;i++){
+     orientationGuide.briefing();
+     if(mode!=='ride')throw Error('briefing interrupted a short tap');
+     ride(1)
+    }
+    if(!skills.leg)throw Error('tap lost at checkpoint');
+    orientationGuide.briefing();
+    if(!$('introGuide').open)throw Error('briefing not resumed after leg practice');
+    $('introGuide').close();hideBox();
+    skills.leg=false;enter(8,1148,4);
+    keys.KeyD=true;keys.ArrowRight=true;ride(33);
     if(skills.leg)throw Error('still extended');
-    clearKeys();ride(24);
+    delete keys.KeyD;delete keys.ArrowRight;
+    p.v=p.vx=p.vz=0;keys.Space=true;ride(26);
+    if(!skills.leg)throw Error('braking erased leg practice');
     enter(4,645,6);p.signal=1;
     const signal=lessonHint();
     enter(2,325,5);pressHorn('KeyQ');stopHorn();
@@ -570,8 +591,11 @@ const fs=require('node:fs'),{chromium}=require('playwright'),assert=require('nod
   await lessonActions('倒數 3 秒後起騎，騎完本段即結束');
   await page.click('#introNext');await page.waitForSelector('#countdown.lessonResume');
   await page.waitForSelector('#countdown',{state:'hidden',timeout:7000});
+  await k.press('a');
+  await page.waitForFunction(()=>document.getElementById('lessonTitle').textContent.includes('✓'),null,{timeout:4500});
   await page.evaluate(()=>passPracticePoint());await page.waitForSelector('#modal',{timeout:7000});
   assert.match(await page.innerText('#heading'),/單段練習結束/);
+  assert.ok((await page.locator('#lessonReport .earned').allTextContents()).includes('✓ 伸腿收腿'));
   assert.ok((await page.locator('#lessonReport .earned').allTextContents()).includes('✓ 升三檔'));
   await page.click('#accept');await page.waitForSelector('#menu');
   await retainedLesson();
