@@ -104,7 +104,7 @@ function editNickname(input){
 for(const event of ['pointerdown','mousedown','click']){
  document.addEventListener(event,e=>{
   if(!turnedScreen)return;
-  const input=e.target.closest?.('#entryName,#profileName,#profileAlias,#roomName');
+  const input=e.target.closest?.('#entryName,#profileName,#profileAlias');
   if(!input)return;
   e.preventDefault();
   if(event==='click')editNickname(input)

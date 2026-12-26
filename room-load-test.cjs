@@ -99,7 +99,7 @@ function metrics(stage,{samples:s,network:n}){
    await page.addInitScript(()=>localStorage.setItem('ghk/display-name','TestRider'));
    await page.goto(origin);await page.click('#introSkip');
    await page.click('#onlineRide');await page.waitForSelector('#accept:enabled');
-   const expectedAlias=await page.inputValue('#roomName');
+   const expectedAlias=await page.textContent('#roomName');
    assert.ok(expectedAlias&&expectedAlias!=='TestRider');
    await page.click('#accept');await page.click('#confirmOK');
    // Reserve the first launch slot for the viewed rider before filling the rest.

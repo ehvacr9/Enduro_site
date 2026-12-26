@@ -73,10 +73,11 @@ const fs=require('node:fs'),{chromium}=require('playwright'),assert=require('nod
   await a.waitForFunction(()=>document.querySelector('#profileDisplay').textContent==='測試車手');
   assert.equal(await a.inputValue('#profileAlias'),'週日旅人');
   await a.click('#close');await a.click('#onlineRide');
-  assert.equal(await a.inputValue('#roomName'),'週日旅人');
-  await a.fill('#roomName','臨時車友');await a.click('#close');
-  await a.click('#onlineRide');
-  assert.equal(await a.inputValue('#roomName'),'週日旅人');
+  assert.equal(await a.textContent('#roomName'),'週日旅人');
+  assert.equal(await a.locator('#roomPanel input').count(),0);
+  await a.click('#roomEdit');
+  await a.fill('#profileAlias','未儲存的名稱');await a.keyboard.press('Escape');
+  assert.equal(await a.textContent('#roomName'),'週日旅人');
   await a.click('#close');await a.click('#profileOpen');
   assert.equal(await a.inputValue('#profileName'),'測試車手');
   const synced=async p=>p.waitForFunction(()=>document.querySelector('[data-library]')?.textContent.includes('已同步'));

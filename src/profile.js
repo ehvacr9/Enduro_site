@@ -27,12 +27,13 @@ function confirmIdentity(name,restore){
  if(user)return confirmAction('更新玩家名稱？','「'+user.name+'」將改為「'+name+'」。會更新排行榜署名，保留歷史戰績與房間顯示名稱。','確認更新');
  return confirmAction('啟用線上紀錄？','將以「'+name+'」作為玩家名稱。排行榜會公開名稱、車款、日期與成績，收藏和軌跡會同步至此帳號。','確認啟用')
 }
-function showProfile(){
+function showProfile({backToRoom}={}){
  const done=mode==='done',paused=mode==='pause',online=standings.online;
  if(mode!=='garage'&&!done&&!paused)return;
  const previous=standings.user(),score=done&&record.result;
  function close(){
-  if(done)showFinish();
+  if(backToRoom){backToRoom();$('roomEdit').focus({preventScroll:true})}
+  else if(done)showFinish();
   else{
    hideBox();root.remove();
    if(!paused)$('profileOpen').focus({preventScroll:true})
@@ -60,7 +61,7 @@ function showProfile(){
    <div class="profileLine"><input id="profileAlias" maxlength="28" autocomplete="off" spellcheck="false" aria-describedby="aliasHint">
     <button id="aliasSave" class="profileAction">儲存顯示名稱</button>
    </div>
-   <p id="aliasHint">用於房間名牌、地圖、大廳和聊天。預設值存在此裝置，每次進房都能另取。</p>
+   <p id="aliasHint">用於房間名牌、地圖、大廳和聊天。儲存在此裝置。</p>
   </form>
    <div class="profileNote"><strong id="privacyLabel"></strong><p id="profilePrivacy"></p>
     <button type="button" id="profileRegister">啟用線上紀錄與同步</button>
@@ -85,7 +86,7 @@ function showProfile(){
    <p>${standings.beta?'Beta 與正式站分開保存，請使用 Beta 同步碼。':''}持有同步碼的人可以修改玩家名稱、讀取軌跡與登錄成績，請勿分享。</p>
   </section>
   <p id="profileFeedback" role="status"></p>
- </section>`,done?'返回完騎紀錄':paused?'繼續騎乘':'返回車庫',close);
+ </section>`,backToRoom?'返回公開房間':done?'返回完騎紀錄':paused?'繼續騎乘':'返回車庫',close);
  $('close').onclick=close;
  const root=$('profilePanel'),input=$('profileName'),code=$('privateCode'),restore=$('restoreCode');
  const msg=$('profileFeedback'),edit=$('profileEdit'),sync=$('profileSync');

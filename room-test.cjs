@@ -50,10 +50,20 @@ function observe(){
   if(!index)await snap(page,'garage06');
   await page.tap('#onlineRide');
   await page.waitForFunction(n=>document.querySelector('#roomTotal')?.textContent===n+' / 50',index);
-  assert.notEqual(await page.inputValue('#roomName'),'私人身分'+index);
-  await page.fill('#roomName',name);
+  const assigned=await page.textContent('#roomName');
+  assert.ok(assigned&&assigned!=='私人身分'+index);
+  assert.equal(await page.locator('#roomHint').count(),0);
+  await page.tap('#roomName');
+  assert.equal(await page.locator('#namePad').count(),0);
+  await page.tap('#roomEdit');
+  assert.equal(await page.inputValue('#profileAlias'),assigned);
+  await page.fill('#profileAlias',name);await page.tap('#aliasSave');await page.tap('#confirmOK');
+  assert.equal(await page.innerText('#accept'),'返回公開房間');
+  await page.tap('#accept');
+  await page.waitForSelector('#roomPanel.connected');
+  assert.equal(await page.textContent('#roomName'),name);
   await snap(page,'lobby06'+index);
-  assert.equal(await page.locator('#roomPanel input').count(),1);
+  assert.equal(await page.locator('#roomPanel input,[contenteditable=true]#roomName').count(),0);
   await page.tap('#accept');await page.tap('#confirmCancel');
   assert.equal((await get(page)).mode,'garage');
   await page.tap('#accept');await page.tap('#confirmOK');
@@ -64,11 +74,12 @@ function observe(){
   const ride=await get(page);
   assert.ok(ride.action&&ride.free&&!ride.npcs);
   console.log('joined',ride);
-  return {page,before}
+  // Opening settings closes the watched lobby. Track the socket used after returning.
+  return {page,before,connection:connections.at(-1)}
  }
  try{
   const {page:a,before}=await enter('林道小熊',0);
-  const {page:b}=await enter('小松鼠',1);
+  const {page:b,connection:secondRider}=await enter('小松鼠',1);
   for(const page of [a,b]){
    await page.waitForFunction(()=>roomProbe().riders[0]?.matrix&&roomProbe().riders[0].visible);
    assert.equal(await page.textContent('#roomCount'),'線上 2 人')
@@ -131,7 +142,8 @@ function observe(){
   await snap(a,'chat10');
   await a.tap('#accept');
   const parked=await get(b);
-  connections[1].destroy();
+  assert.ok(!secondRider.destroyed);
+  secondRider.destroy();
   await a.waitForFunction(()=>document.querySelector('#roomCount').textContent==='線上 1 人');
   await a.waitForFunction(()=>document.querySelector('#roomCount').textContent==='線上 2 人'&&roomProbe().riders[0]?.visible);
   assert.equal((await get(a)).riders[0].name,'林間松鼠');

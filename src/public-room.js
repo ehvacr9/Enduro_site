@@ -26,6 +26,7 @@ const publicRoom=(()=>{
   $('roomStatus').textContent=message||(roster?.full&&!saved?'房間已滿，等候空位中':roster?'目前上線':'連線中…');
   panel.classList.toggle('connected',!!roster);
   if(!saved){
+   $('roomEdit').disabled=pending;
    $('accept').disabled=pending||!!roster?.full||(!roster&&!message);
    $('accept').textContent=pending?'加入中…':roster?'加入公開房間':message?'重新連線':'連線中…'
   }
@@ -143,11 +144,10 @@ const publicRoom=(()=>{
  async function join(){
   if(!roster){connect();return}
   if(pending||roster.full)return;
-  const name=standings.nickname($('roomName').value);
-  if(!name){$('roomHint').textContent='請輸入 1 至 14 字，可用文字、數字、空格、點、底線和短橫線。';editNickname($('roomName'));return}
+  const name=roomIdentity.read();
   const hint=roomIdentity.same(name)?'與玩家名稱相同，車友可能認出你。':'';
   if(!await confirmAction('加入公開房間？',hint+'車友會看見「'+name+'」、車款、位置、動作及你傳送的訊息。','確認加入'))return;
-  if(watching&&roster&&!roster.full&&!pending&&name===standings.nickname($('roomName').value)){alias=name;requestSeat()}
+  if(watching&&roster&&!roster.full&&!pending&&name===roomIdentity.read()){alias=name;requestSeat()}
  }
  function chatOpen(){
   return saved&&!$('modal').hidden&&$('roomChat')&&!$('roomChat').hidden
@@ -220,8 +220,7 @@ const publicRoom=(()=>{
   const info='<section id="roomPanel"><div class="roomSky"><div><small>光華坑　/　晴天</small><h3>自由探索</h3></div>'+
    '<div class="roomLive"><b id="roomTotal">—</b><span id="roomStatus" role="status"></span></div></div>';
   const name=saved?'<nav id="roomTabs"><button id="listTab" aria-pressed="true">車友名單</button><button id="chatTab" aria-pressed="false">聊天室</button></nav>':
-   '<div class="roomIdentity"><label for="roomName">公開顯示名稱</label><input id="roomName" maxlength="28" autocomplete="off" spellcheck="false" aria-describedby="roomHint"><button id="roomEdit">個人設定</button></div>'+
-   '<p id="roomHint">可為這趟另取名稱。只在房間顯示，不改變排行榜署名。</p>';
+   '<div class="roomIdentity"><span>公開顯示名稱</span><strong id="roomName" dir="auto"></strong><button id="roomEdit">個人設定</button></div>';
   const chat=saved?'<section id="roomChat" hidden><div id="chatLines" role="log" aria-label="房間訊息"></div>'+
    '<form id="chatForm"><input id="chatText" placeholder="和車友說點什麼…" aria-label="房間訊息" autocomplete="off" maxlength="160"><button id="chatSend">送出</button></form>'+
    '<p>以「<b id="chatAlias"></b>」發言 · 顯示近 5 分鐘最新 20 則，請勿透露個資。</p><span id="chatHint" role="status"></span></section>':'';
@@ -229,8 +228,12 @@ const publicRoom=(()=>{
    '青色標記為真人車友，可互相穿越，本趟不計排名。</p>'+
    (saved?'<button id="leaveRoom">離開房間，返回車庫</button>':'')+'</section>',saved?'繼續騎乘':'加入公開房間',saved?hideBox:join);
   if(saved){$('leaveRoom').onclick=confirmHome;$('chatAlias').textContent=alias;setupChat();status();return}
-  $('roomName').value=roomIdentity.read();
-  $('roomEdit').onclick=()=>{closeLobby();showProfile()};
+  $('roomName').textContent=roomIdentity.read();
+  $('roomEdit').onclick=()=>{
+   if(pending)return;
+   watching=false;disconnect();$('accept').disabled=false;
+   showProfile({backToRoom:show})
+  };
   $('close').onclick=closeLobby;watching=true;connect()
  }
  function spawn(){

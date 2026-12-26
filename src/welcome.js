@@ -12,7 +12,7 @@ function welcomeRider(){
   <label id="welcomeRestore" hidden>個人同步碼
    <input id="entryCode" type="password" autocomplete="off" spellcheck="false" placeholder="貼上原裝置的同步碼" aria-describedby="welcomeNote welcomeError">
   </label>
-  <p id="welcomeNote">限 1 到 14 字。用於戰績與排行榜。進入公開房間可另取顯示名稱。</p>
+  <p id="welcomeNote">限 1 到 14 字。用於戰績與排行榜。房間顯示名稱可在個人設定修改。</p>
   <label id="entryOnline" ${standings.online?'':'hidden'}><input id="entryRegister" type="checkbox">啟用線上排名，同步收藏與最佳紀錄</label>
   <p id="welcomeError" role="alert" hidden></p>
   <div class="entryActions">
