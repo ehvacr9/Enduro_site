@@ -108,15 +108,15 @@ function planDial(){
 }
 function resizePlan(reset=false,animate=false){
  if(mode!=='plan')return;
- const u=scout,box=$('boardMap').getBoundingClientRect();
+ const u=scout,box=gameRect($('boardMap'));
  if(reset||u.w!==box.width||u.h!==box.height)u.wheel=null;
  u.w=box.width;u.h=box.height;
  u.occlusion=['planCompass','planZoom'].map(id=>{
-  const q=$(id).getBoundingClientRect();
+  const q=gameRect($(id));
   return [q.left-box.left-5,q.top-box.top-6,q.right-box.left+5,q.bottom-box.top+6]
  });
- const top=$('planSpot').getBoundingClientRect().bottom-box.top+10;
- const bottom=box.bottom-$('planBottom').getBoundingClientRect().top+9;
+ const top=gameRect($('planSpot')).bottom-box.top+10;
+ const bottom=box.bottom-gameRect($('planBottom')).top+9;
  u.minY=top+9;u.maxY=u.h-bottom-9;
  u.cy=u.h*.5;
  if(reset||u.full||u.refit)return fitPlan(animate);
@@ -312,7 +312,7 @@ function drawPlan(){
  $('planScale').textContent=step+' m';$('planScale').style.width=step*s+'px';$('zoomLess').disabled=s<=planMinScale();$('zoomMore').disabled=s>=planMaxScale();
 }
 const netmap=$('netmap');
-function pointerUV(e,node){let rect=node.getBoundingClientRect();return {x:e.clientX-rect.left,y:e.clientY-rect.top}}
+function pointerUV(e,node){let rect=gameRect(node);return {x:gameX(e)-rect.left,y:gameY(e)-rect.top}}
 function pairTouch(list){
  let [a,b]=list.values();if(!b)return null;
  return {x:(a.x+b.x)/2,y:(a.y+b.y)/2,gap:max(1,hypot(b.x-a.x,b.y-a.y))}

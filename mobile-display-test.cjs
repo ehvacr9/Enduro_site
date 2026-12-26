@@ -1,0 +1,122 @@
+const {chromium,devices}=require('playwright');
+const assert=require('node:assert/strict');
+const fs=require('node:fs');
+
+// Use real pointer input and top-layer dialogs. Emulate only the WebView API restrictions.
+(async()=>{
+ const browser=await chromium.launch({channel:'chrome',args:['--enable-unsafe-swiftshader']});
+ try{
+  const phone=devices['iPhone 13'],errors=[];
+  const page=await browser.newPage({...phone,userAgent:phone.userAgent+' Line/15.0.0',deviceScaleFactor:1});
+  page.setDefaultTimeout(90000);
+  page.on('pageerror',e=>errors.push(e.message));
+  const client=await page.context().newCDPSession(page);
+  const origin='https://phone.test/';
+  await page.route('**/*',route=>{
+   const url=new URL(route.request().url());
+   if(url.origin+'/'!==origin)return route.abort();
+   const file='dist'+(url.pathname==='/'?'/index.html':url.pathname);
+   if(!fs.existsSync(file))return route.fulfill({status:404});
+   if(file!=='dist/game.js')return route.fulfill({path:file});
+   const body=fs.readFileSync(file,'utf8').replace('thumbnails();choose(0);',
+    'window.probe=()=>({w:innerWidth,h:innerHeight,turnedScreen,azimuth,mode});thumbnails();choose(0);');
+   return route.fulfill({body,contentType:'text/javascript'})
+  });
+  await page.addInitScript(()=>{
+   Object.defineProperty(Element.prototype,'requestFullscreen',{configurable:true,writable:true,value:undefined});
+   Object.defineProperty(Element.prototype,'webkitRequestFullscreen',{configurable:true,value:undefined});
+   window.locks=[];
+   screen.orientation.lock=async direction=>{locks.push(direction);throw Error('Not supported')};
+   screen.orientation.unlock=()=>locks.push('unlock')
+  });
+  const tap=selector=>page.tap(selector,{timeout:8000});
+  const state=()=>page.evaluate(()=>window.probe());
+  const bounds=async selector=>{
+   const box=await page.locator(selector).boundingBox();
+   assert.ok(box&&box.x>=-1&&box.y>=-1&&box.y+box.height<=page.viewportSize().height+1&&
+    box.x+box.width<=page.viewportSize().width+1,selector+' outside viewport '+JSON.stringify(box));
+   return box
+  };
+  const insets=(left,right,top,bottom)=>client.send('Emulation.setSafeAreaInsetsOverride',{insets:{left,right,top,bottom}});
+  const allPressed=async on=>{
+   await page.waitForSelector('[data-fullscreen][aria-pressed="'+on+'"]',{state:'attached',timeout:3500});
+   assert.deepEqual(await page.locator('[data-fullscreen]').evaluateAll(
+    list=>list.map(b=>b.getAttribute('aria-pressed'))),Array(3).fill(String(on)))
+  };
+  const touch=(type,touchPoints=[])=>client.send('Input.dispatchTouchEvent',{type,touchPoints});
+  await insets(0,0,47,24);
+  await page.goto(origin+'?check=mobile');
+  const manifest=await client.send('Page.getAppManifest');
+  assert.deepEqual(manifest.errors,[]);
+  const info=JSON.parse(manifest.data);
+  assert.deepEqual([info.display,info.orientation,info.start_url,info.scope],['fullscreen','landscape',origin,origin]);
+  assert.deepEqual(info.icons.map(i=>i.sizes),['192x192','512x512']);
+  await page.waitForSelector('#introSkip');await bounds('#introGuide');await tap('#introSkip');
+  const {w,h,turnedScreen}=await state();
+  assert.deepEqual([w,h,turnedScreen],[phone.viewport.height,phone.viewport.width,true]);
+  // A flick followed immediately by a tap may arrive without a synthesized click.
+  await touch('touchStart',[{id:1,x:h*.52,y:w*.31}]);
+  await touch('touchMove',[{id:1,x:h*.52,y:w*.41}]);
+  await touch('touchEnd');
+  await bounds('#full');await tap('#full');await allPressed(true);
+  assert.match(await page.innerText('#screenHint'),/加入主畫面/);
+  await tap('#full');await allPressed(false);
+  await page.evaluate(()=>document.documentElement.requestFullscreen=async()=>{throw Error('Denied')});
+  await tap('#full');await allPressed(true);
+  await page.setViewportSize({width:844,height:390});await insets(47,47,0,21);
+  await page.waitForFunction(()=>!probe().turnedScreen&&probe().w===844);
+  await bounds('#full');await tap('#full');await allPressed(false);
+  await page.evaluate(()=>{
+   let active=null;
+   Object.defineProperty(document,'fullscreenElement',{get:()=>active});
+   document.documentElement.requestFullscreen=async function(opts){
+    if(opts.navigationUI!=='hide')throw Error('expected hidden navigation');
+    active=this;document.dispatchEvent(new Event('fullscreenchange'))
+   };
+   document.exitFullscreen=async()=>{active=null;document.dispatchEvent(new Event('fullscreenchange'))}
+  });
+  await tap('#full');await allPressed(true);
+  assert.equal(await page.getAttribute('#full','aria-label'),'退出全螢幕');
+  await tap('#full');await allPressed(false);
+  assert.deepEqual(await page.evaluate(()=>locks),['landscape','landscape','unlock']);
+  await page.evaluate(()=>{delete document.documentElement.requestFullscreen});
+  console.log('App manifest, portrait garage, fallback, orientation change and native toggle passed');
+
+  await page.setViewportSize({width:390,height:844});await insets(0,0,47,21);
+  await page.waitForFunction(()=>probe().turnedScreen&&probe().w===844);
+  const {azimuth}=await state();
+  await touch('touchStart',[{id:0,x:200,y:250}]);
+  for(const y of [270,290,310]){
+   await page.waitForTimeout(50);
+   await touch('touchMove',[{id:0,x:200,y}])
+  }
+  await touch('touchEnd');
+  assert.ok((await state()).azimuth-azimuth>.4,'drag along the logical horizontal axis');
+  await tap('#full');await allPressed(true);
+  await tap('#full');await allPressed(false);
+  await tap('#skyLaunch');await page.waitForSelector('#airFull');
+  await page.waitForSelector('#loader',{state:'hidden'});
+  await bounds('#airFull');await tap('#airFull');await allPressed(true);
+  await tap('#airMap');await bounds('#airAtlas');await tap('#airChartBack');
+  await tap('#airBack');await tap('#full');await allPressed(false);
+  await tap('#start');await page.waitForSelector('#introGuide.briefing[open]');
+  await bounds('#introNext');await tap('#introNext');await page.waitForSelector('#rideFull');
+  await bounds('#rideFull');await tap('#rideFull');await allPressed(true);
+  const held=await Promise.all(['ArrowLeft','ArrowUp'].map(async(key,id)=>{
+   const rect=await bounds('[data-control="'+key+'"]');
+   return {id:id+1,x:rect.x+rect.width/2,y:rect.y+rect.height/2}
+  }));
+  await touch('touchStart',held);
+  assert.equal(await page.locator('#ridePad .down').count(),2);
+  const full=await bounds('#rideFull');
+  const third=[{id:3,x:full.x+full.width/2,y:full.y+full.height/2}];
+  await touch('touchStart',third);await touch('touchEnd',third);
+  await allPressed(false);
+  assert.equal(await page.locator('#ridePad .down').count(),2);
+  await touch('touchEnd');assert.equal(await page.locator('#ridePad .down').count(),0);
+  await tap('#miniOpen');await bounds('#atlas');await tap('#atlasExit');
+  await allPressed(false);
+  assert.deepEqual(errors,[]);
+  console.log('Rotated flight, briefing, riding, three-finger input and both maps passed')
+ }finally{await browser.close()}
+})().catch(e=>{console.error(e);process.exitCode=1});

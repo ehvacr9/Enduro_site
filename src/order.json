@@ -1,6 +1,7 @@
 [
   "math",
   "core",
+  "display",
   "data/bikes",
   "data/equipment",
   "data/signals",

@@ -243,7 +243,7 @@ function choose(i){
  $('model').classList.toggle('long',b.name.length>9);$('model').classList.toggle('adv',selected===12||selected===18);
  motorLabel()
  const rack=$('list'),card=rack.children[selected];
- rack.scrollLeft+=card.getBoundingClientRect().left-rack.getBoundingClientRect().left-(rack.clientWidth-card.offsetWidth)/2;
+ rack.scrollLeft+=gameRect(card).left-gameRect(rack).left-(rack.clientWidth-card.offsetWidth)/2;
  $('model').textContent=b.name;$('desc').textContent=b.desc;
  $('stats').innerHTML=b.stat.map((v,j)=>'<div class="stat"><span>'+['馬力','扭力','車重','避震','操控'][j]+'</span><div class="bar"><i style="width:'+(j===2?v/2.6:v)+'%"></i></div><b>'+v+(j===2?'<small> kg</small>':'')+'</b></div>').join('');
  azimuth=-2.102;spin=0;focusZoom=1;studioElevation=.179;
@@ -255,7 +255,7 @@ let studioElevation=.179,dragY=0,focusZoom=1,previewW,previewH,previewX,previewY
 function resize(){
  if(washBay.active)lastChoice=-1;
  let W=innerWidth,H=innerHeight;
- let drag=$('drag').getBoundingClientRect();
+ let drag=gameRect($('drag'));
  if(mode==='garage'){
   previewW=drag.width;previewH=drag.height;
   // 寬螢幕的左側有路線縮圖，讓後輪與卡片邊緣留出空間。
@@ -301,39 +301,8 @@ $('drag').addEventListener('wheel',e=>{
  if(washBay.active)return washBay.wheel(e);
  e.preventDefault();if(cockpitView){inspectZoom=clamp(inspectZoom*exp(-.00112*clamp(e.deltaY,-380,380)),.9,2.35);lastChoice=-1;return}focusZoom=clamp(focusZoom*exp(-.00112*clamp(e.deltaY,-380,380)),1,2.74);lastChoice=-1;spin=0
 },{passive:false});
-$('drag').onpointerdown=e=>{if(washBay.active)return washBay.down(e);if(cockpitView)return;mouse=e.clientX;dragY=e.clientY;spin=0;e.target.setPointerCapture(e.pointerId)};
-$('drag').onpointermove=e=>{if(washBay.active)return washBay.aim(e);if(mouse!==null){let a=(e.clientX-mouse)*.011;azimuth+=a;studioElevation=clamp(studioElevation+(e.clientY-dragY)*.006,-.085,.97);dragY=e.clientY;lastChoice=-1;spin=clamp(a*35,-3.8,3.8);mouse=e.clientX}};
+$('drag').onpointerdown=e=>{if(washBay.active)return washBay.down(e);if(cockpitView)return;mouse=gameX(e);dragY=gameY(e);spin=0;e.target.setPointerCapture(e.pointerId)};
+$('drag').onpointermove=e=>{if(washBay.active)return washBay.aim(e);if(mouse!==null){let a=(gameX(e)-mouse)*.011;azimuth+=a;studioElevation=clamp(studioElevation+(gameY(e)-dragY)*.006,-.085,.97);dragY=gameY(e);lastChoice=-1;spin=clamp(a*35,-3.8,3.8);mouse=gameX(e)}};
 $('drag').onlostpointercapture=$('drag').onpointercancel=$('drag').onpointerup=e=>{mouse=null;if(washBay.active)washBay.release(e)};
 $('prev').onclick=()=>choose(selected-1);$('next').onclick=()=>choose(selected+1);
-// 車庫、騎乘與飛行共用同一份全螢幕狀態，瀏覽器自行退出時也同步。
-{
- const buttons=document.querySelectorAll('[data-fullscreen]'),root=document.documentElement;
- const current=()=>document.fullscreenElement||document.webkitFullscreenElement;
- let timer;
- function sync(){
-  const on=!!current();
-  for(const button of buttons){
-   button.setAttribute('aria-pressed',String(on));
-   button.title=on?'退出全螢幕':'切換全螢幕';
-   button.querySelector('path').setAttribute('d',on?'M3 9h6V3m6 0v6h6M3 15h6v6m6 0v-6h6':icons.full)
-  }
- }
- async function toggle(){
-  const exit=!!current();
-  const run=exit?document.exitFullscreen||document.webkitExitFullscreen:root.requestFullscreen||root.webkitRequestFullscreen;
-  const hint=$('screenHint');
-  clearTimeout(timer);hint.hidden=true;
-  try{
-   if(!run)throw Error();
-   await run.call(exit?document:root);
-   sync()
-  }catch{
-   hint.textContent='此瀏覽器無法切換全螢幕';
-   hint.hidden=false;timer=setTimeout(()=>hint.hidden=true,2700)
-  }
- }
- for(const button of buttons)button.onclick=toggle;
- for(const event of ['fullscreenchange','webkitfullscreenchange'])document.addEventListener(event,sync);
- sync()
-}
 window.addEventListener('resize',resize);

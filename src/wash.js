@@ -111,8 +111,8 @@ const washBay=(()=>{
    const k=next/max(1,was),edge=.44*(next-1);
    return clamp(old*k+pos/size*(1-k),-edge,edge)
   }
-  lens.tx=offset(e.clientX-previewX,previewW,lens.tx);
-  lens.ty=offset(e.clientY-previewY,previewH,lens.ty);
+  lens.tx=offset(gameX(e)-previewX,previewW,lens.tx);
+  lens.ty=offset(gameY(e)-previewY,previewH,lens.ty);
   lens.target=next;lastChoice=-1
  }
  const lensAxes=[['zoom','target'],['x','tx'],['y','ty']];
@@ -275,12 +275,12 @@ const washBay=(()=>{
  $('washConfirm').onclick=confirm;
  function down(e){
   if(!e.isPrimary||e.button!==0||moving()||run?.care&&run.progress===0)return;
-  drag={x:e.clientX,y:e.clientY,az,id:e.pointerId,moved:false};
+  drag={x:gameX(e),y:gameY(e),az,id:e.pointerId,moved:false};
   e.currentTarget.setPointerCapture(e.pointerId)
  }
  function aim(e){
   if(!drag||drag.id!==e.pointerId)return;
-  const dx=e.clientX-drag.x,dy=e.clientY-drag.y;
+  const dx=gameX(e)-drag.x,dy=gameY(e)-drag.y;
   if(!drag.moved&&hypot(dx,dy)<5)return;
   drag.moved=manual=true;turn=null;az=drag.az+dx*.008;lastChoice=-1
  }
@@ -288,7 +288,7 @@ const washBay=(()=>{
   if(!drag||e&&e.pointerId!==drag.id)return;
   const tap=!drag.moved&&e?.type==='pointerup';
   drag=null;
-  if(tap&&!run&&room.hit(studio,e.clientX,e.clientY,active()))confirm()
+  if(tap&&!run&&room.hit(studio,gameX(e),gameY(e),active()))confirm()
  }
  // 跨面時提早起步、過彎後再放慢。續洗從當前視角走到作業面。
  function walkAngle(phase){

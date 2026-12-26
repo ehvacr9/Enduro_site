@@ -275,7 +275,7 @@ function routeDetail(route){
   }
  };
  cv.onclick=e=>{
-  const box=cv.getBoundingClientRect(),x=(e.clientX-box.left)*860/box.width,y=(e.clientY-box.top)*364/box.height;
+  const box=gameRect(cv),x=(gameX(e)-box.left)*860/box.width,y=(gameY(e)-box.top)*364/box.height;
   let best=57;focus=null;
   for(let b of bendList){
    let d=hypot(sx(b.q)-x,sy(b.q)-y);if(d<best){best=d;focus=b}
@@ -404,7 +404,7 @@ function info(){
   }
   if($('kidsJump'))$('kidsJump').textContent=kids?'回全程　↖':'兒童坡　↗';
   chart(Number(item.dataset.from),Number(item.dataset.to),item.querySelector('b').textContent);
-  if(scroll&&$('profile').getBoundingClientRect().top<document.querySelector('#modal .dialog').getBoundingClientRect().top)document.querySelector('#modal .dialog').scrollTo({top:0,behavior:'smooth'})
+  if(scroll&&gameRect($('profile')).top<gameRect(document.querySelector('#modal .dialog')).top)document.querySelector('#modal .dialog').scrollTo({top:0,behavior:'smooth'})
  };
  bands.forEach((item,i)=>item.onclick=()=>choose(i,true));
  if($('kidsJump'))$('kidsJump').onclick=()=>choose(picker.selectedIndex===32?0:32);

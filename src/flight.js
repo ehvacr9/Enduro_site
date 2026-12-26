@@ -61,7 +61,7 @@ document.addEventListener('mousemove',e=>{
  if(!locked||document.hidden)return;
  // 指標鎖定與螢幕切換時，瀏覽器可能送出一次游標回中的位移。
  if(airMouse.first){airMouse.first=false;return}
- turnFlight(e.movementX,e.movementY,.00265)
+ turnFlight(turnedScreen?e.movementY:e.movementX,turnedScreen?-e.movementX:e.movementY,.00265)
 });
 window.addEventListener('pagehide',releaseAirMouse);
 function airFloor(x,z){
@@ -562,13 +562,13 @@ $('airChart').onwheel=e=>{
 $('airChart').onpointerdown=e=>{
  const u=airChart;
  if(u.pan||e.button!==0)return;
- e.currentTarget.setPointerCapture(e.pointerId);u.pan={id:e.pointerId,x:e.clientX,y:e.clientY,startX:u.x,startZ:u.z}
+ e.currentTarget.setPointerCapture(e.pointerId);u.pan={id:e.pointerId,x:gameX(e),y:gameY(e),startX:u.x,startZ:u.z}
 };
 $('airChart').onpointermove=e=>{
  const u=airChart,t=u.pan;
  if(!t||t.id!==e.pointerId)return;
- u.x=clamp(t.startX-(e.clientX-t.x)/u.frame.s,flightBounds.left,flightBounds.right);
- u.z=clamp(t.startZ-(e.clientY-t.y)/u.frame.s,flightBounds.top,flightBounds.bottom);
+ u.x=clamp(t.startX-(gameX(e)-t.x)/u.frame.s,flightBounds.left,flightBounds.right);
+ u.z=clamp(t.startZ-(gameY(e)-t.y)/u.frame.s,flightBounds.top,flightBounds.bottom);
  drawAirMap(true)
 };
 $('airChart').onlostpointercapture=()=>{airChart.pan=null};

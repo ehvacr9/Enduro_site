@@ -8,7 +8,8 @@ const tiltSteering=(()=>{
  let enabled=false,requesting=false,subscribed=false,waiting=true,revision=0,reason='';
  let rotation,center=null,angle=0,at=-Infinity,timeout,zeroTimer;
  let sum=0,count=0,first=0,away=false,blurred=false;
- const orientation=()=>screen.orientation?.angle??window.orientation??0;
+ // A CSS quarter turn has the same steering axis as a native left landscape turn.
+ const orientation=()=>(screen.orientation?.angle??window.orientation??0)+(turnedScreen?90:0);
  function value(){
   if(!subscribed||center===null||document.hidden||blurred||away||performance.now()-at>650)return 0;
   // 中心保留手震容差，約 27 度達到完整舵角。數值是目標行程，持續傾斜不會累加。

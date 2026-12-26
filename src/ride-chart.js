@@ -131,11 +131,11 @@ function showRideChart(sheet,card,data,bike,r,w){
  };
  c.onpointerdown=e=>{
   if(!e.isPrimary||e.button!==0)return;
-  c.setPointerCapture(e.pointerId);drag={id:e.pointerId,x,z,u:e.clientX,v:e.clientY,moved:false}
+  c.setPointerCapture(e.pointerId);drag={id:e.pointerId,x,z,u:gameX(e),v:gameY(e),moved:false}
  };
  c.onpointermove=e=>{
   if(drag?.id!==e.pointerId)return;
-  const dx=e.clientX-drag.u,dy=e.clientY-drag.v;
+  const dx=gameX(e)-drag.u,dy=gameY(e)-drag.v;
   if(!drag.moved&&hypot(dx,dy)<4)return;
   drag.moved=true;x=drag.x-dx/(fit*zoom);z=drag.z-dy/(fit*zoom);redraw()
  };

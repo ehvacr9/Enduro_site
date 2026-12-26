@@ -1,0 +1,31 @@
+// Keep a single authored layout. Mobile WebViews can refuse an orientation lock.
+// Generate its quarter-turn equivalent so CSS and the WebGL viewport agree even
+// in local file previews, where reading CSSStyleSheet.cssRules can be blocked.
+export function phoneStyles(css){
+ const portrait='(orientation:portrait) and (any-pointer:coarse) and (max-width:600px)';
+ const sides={left:'top',right:'bottom',top:'right',bottom:'left'};
+ const rotated=css
+  .replace(/@media[^{]+/g,query=>query
+   .replace(/(min|max)-aspect-ratio:\s*(\d+)\/(\d+)/g,(_,limit,x,y)=>
+     (limit==='min'?'max':'min')+'-aspect-ratio:'+y+'/'+x)
+   .replace(/(min|max)-(width|height)/g,(_,limit,axis)=>limit+'-'+(axis==='width'?'height':'width'))
+   .replace(/orientation:\s*(portrait|landscape)/g,(_,axis)=>'orientation:'+(axis==='portrait'?'landscape':'portrait')))
+  // Legacy vh includes the space under mobile browser bars. Match the visible
+  // game width on browsers that implement dynamic viewport units.
+  .replace(/(\d*\.?\d+)([dsl]?)v(w|h)\b/g,(_,n,kind,axis)=>
+   !kind&&axis==='w'?'calc('+n+' * var(--game-vw))':n+kind+'v'+(axis==='w'?'h':'w'))
+  .replace(/safe-area-inset-(left|top|right|bottom)/g,(_,edge)=>'safe-area-inset-'+sides[edge]);
+ return `@media not all and ${portrait}{
+${css}
+}
+@media ${portrait}{
+${rotated}
+:root{--game-rotated:1;--game-vw:1vh;overflow:hidden;background:#0a1919}
+@supports (width:1dvh){:root{--game-vw:1dvh}}
+body{position:fixed;inset:0 auto auto 0;width:100vh;width:100dvh;height:100vw;transform-origin:0 0;transform:translateX(100vw) rotate(90deg)}
+/* Modal dialogs live above their transformed parent in the browser's top layer. */
+:is(#introGuide,#atlas,#airAtlas)[open]{position:fixed;inset:50% auto auto 50%;margin:0;transform:translate(-50%,-50%) rotate(90deg);max-width:100dvh;max-height:100vw}
+#introGuide[open]{width:100dvh;height:100vw}
+}
+`
+}

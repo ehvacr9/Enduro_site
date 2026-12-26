@@ -1444,8 +1444,36 @@ button.keyCap:hover,button.keyCap:focus-visible{background:#ec682f;color:white;b
 #riderName{color:#80f2cf;margin-right:.75em}
 @media(max-width:860px){#riderTalk{max-width:80%;font-size:13px;padding:7px 10px}}
 /* 騎乘中的全螢幕切換與觸控介面。只讓按鈕攔截觸控，保留中央拖曳環顧。 */
-#screenHint{position:fixed;z-index:30;left:50%;top:42%;transform:translate(-50%,-50%);pointer-events:none;padding:9px 15px;background:#102021f0;border:1px solid #ffffff52;color:white;border-radius:9px;white-space:nowrap}
+#screenHint{position:fixed;z-index:30;left:50%;top:max(12px,env(safe-area-inset-top));transform:translateX(-50%);pointer-events:none;padding:8px 14px;background:#102021f0;border:1px solid #ffffff52;color:white;border-radius:9px;width:max-content;max-width:min(78vw,490px);line-height:1.5;font-size:14px;white-space:normal;text-align:center}
 [data-fullscreen] svg{width:18px;height:18px}
+@media (any-pointer:coarse) and (orientation:landscape) and (max-height:550px){
+ #brand .eyebrow{font-size:10px;letter-spacing:1.2px;gap:6px}
+ #brand .betaBadge,#tools span{display:none}
+ #menu #rack{padding-left:max(5px,env(safe-area-inset-left));padding-right:max(5px,env(safe-area-inset-right))}
+ .surveyTop{left:max(var(--panelGap),env(safe-area-inset-left));right:max(var(--panelGap),env(safe-area-inset-right))}
+ #airTouch,#airPad{right:max(var(--panelGap),env(safe-area-inset-right))}
+ #airIndex,#airRead{left:max(var(--panelGap),env(safe-area-inset-left))}
+ #menu:not(.washing) #spec{right:max(var(--pad),env(safe-area-inset-right))}
+ #menu:not(.washing) #garageBar{left:max(var(--pad),env(safe-area-inset-left));right:calc(max(var(--pad),env(safe-area-inset-right)) + var(--panel) + 2.5vw)}
+}
+@media (any-pointer:coarse) and (orientation:landscape) and (max-width:750px){
+ #brand .eyebrow{display:none}
+ #brand h1{font-size:clamp(23px,4.8vw,36px)}
+}
+@media (any-pointer:coarse) and (orientation:landscape){
+ #tools{right:max(var(--pad),calc(env(safe-area-inset-right) + 5px))}
+ #brand{left:max(var(--pad),calc(env(safe-area-inset-left) + 5px))}
+ #tools #full{min-width:36px;min-height:34px}
+ #hud.touch #rideFull{min-width:34px}
+ #tools #full[aria-pressed=true],#rideFull[aria-pressed=true],#airFull[aria-pressed=true]{background:#11433d;color:#abffeb}
+}
+/* More of the scene stays visible when the browser keeps its own controls. */
+.fitted :is(#scene,#back,#menu,#hud,#air){height:100dvh}
+.fitted #hud.touch .glass{background-color:#07191978;backdrop-filter:none}
+.fitted #hud.touch .grip button:not(.down):not(.cue):not([aria-pressed=true]){opacity:.83}
+.fitted #brand .loc,.fitted #airName,.fitted #mouseHint{display:none}
+.fitted #menu #rack{background:#0a191ad9}
+.fitted #menu #spec{background-color:#102221dc}
 .padHelp{padding:10px 13px;background:#163a37;color:#e1f5ee;font-size:14px;border-radius:8px;line-height:1.65}
 .padHelp b{color:#87f4db}
 #hud.touch{

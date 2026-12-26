@@ -28,8 +28,8 @@ const orientationGuide=(()=>{
  function position(){
   if(!dialog.open||lesson)return;
   const width=dialog.clientWidth,height=dialog.clientHeight,gap=17;
-  const id=tour[index][0],rects=[$(id).getBoundingClientRect()];
-  if(id==='routeSelect')rects.push($('trackLayout').getBoundingClientRect());
+  const id=tour[index][0],rects=[gameRect($(id))];
+  if(id==='routeSelect')rects.push(gameRect($('trackLayout')));
   const visible=rects.filter(r=>r.width&&r.height);
   if(!visible.length){
    spot.hidden=true;card.style.cssText='left:50%;top:50%;transform:translate(-50%,-50%)';

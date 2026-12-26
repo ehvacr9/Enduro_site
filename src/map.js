@@ -185,8 +185,8 @@ function beginMapWheel(view,f,canvas,e,value,lo,hi){
  const base=old&&(old.to-value)*amount>0?old.to:value;
  const to=clamp(base*exp(amount),lo,hi);
  if(to===value){view.wheel=null;return false}
- const r=canvas.getBoundingClientRect();
- const u=((e.clientX-r.left)/r.width-.5)*f.w,v=((e.clientY-r.top)/r.height-.5)*f.h;
+ const r=gameRect(canvas);
+ const u=((gameX(e)-r.left)/r.width-.5)*f.w,v=((gameY(e)-r.top)/r.height-.5)*f.h;
  if(!Number.isFinite(u+v))return false;
  const [dx,dz]=f.inverse(u,v),x=f.x+dx,z=f.z+dz;
  const reduced=window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
@@ -429,7 +429,7 @@ function chartUnits(){
 }
 function sizeAtlas(){
  const a=atlasState;if(!a.open)return;
- const rect=chartCanvas.getBoundingClientRect(),dpr=min(2,window.devicePixelRatio||1);
+ const rect=gameRect(chartCanvas),dpr=min(2,window.devicePixelRatio||1);
  if(a.w!==max(1,rect.width)||a.h!==max(1,rect.height))a.wheel=null;
  a.w=max(1,rect.width);a.h=max(1,rect.height);
  chartCanvas.width=round(a.w*dpr);chartCanvas.height=round(a.h*dpr);
@@ -626,13 +626,13 @@ chartCanvas.addEventListener('wheel',e=>{
 },{passive:false});
 chartCanvas.onpointerdown=e=>{
  if(e.button!==0)return;
- atlasState.wheel=null;chartCanvas.setPointerCapture(e.pointerId);atlasState.pan={id:e.pointerId,x:e.clientX,y:e.clientY,X:atlasState.x,Z:atlasState.z}
+ atlasState.wheel=null;chartCanvas.setPointerCapture(e.pointerId);atlasState.pan={id:e.pointerId,x:gameX(e),y:gameY(e),X:atlasState.x,Z:atlasState.z}
 };
 chartCanvas.onpointermove=e=>{
  let a=atlasState,t=a.pan;if(!t||e.pointerId!==t.id)return;
- if(!t.moved&&hypot(t.x-e.clientX,t.y-e.clientY)<3)return;
+ if(!t.moved&&hypot(t.x-gameX(e),t.y-gameY(e))<3)return;
  t.moved=true;a.follow=false;a.full=false;
- atlasOrigin(...atlasFrame().inverse(t.x-e.clientX,t.y-e.clientY),t.X,t.Z);refreshAtlas()
+ atlasOrigin(...atlasFrame().inverse(t.x-gameX(e),t.y-gameY(e)),t.X,t.Z);refreshAtlas()
 };
 chartCanvas.onlostpointercapture=chartCanvas.onpointercancel=chartCanvas.onpointerup=()=>atlasState.pan=null;
 window.addEventListener('resize',sizeAtlas);

@@ -1,4 +1,5 @@
 import {cpSync,readFileSync,writeFileSync,mkdirSync} from 'node:fs';
+import {phoneStyles} from './hosting/phone-styles.mjs';
 import {publishGuides} from './hosting/guides.mjs';
 import {Script,runInNewContext} from 'node:vm';
 import assert from 'node:assert/strict';
@@ -53,11 +54,13 @@ const engineSource=['const mix=(a,b,t)=>a+(b-a)*t;',motor.engineNm,motor.Pressur
 const unlock=read('src/audio-unlock.js').replace('// @initialMotor',()=>engineSource);
 new Script(unlock,{filename:'src/audio-unlock.js'});
 writeFileSync('dist/index.html',read('src/index.html').replaceAll('{{VERSION}}',version)
+  .replace('{{ICON192}}',readFileSync('src/icon-192.png').toString('base64'))
+  .replace('{{ICON512}}',readFileSync('src/icon-512.png').toString('base64'))
   .replace('{{CHANNEL}}',beta?' <b class="betaBadge">BETA</b>':'')
   .replace('{{AUDIO_UNLOCK}}',()=>unlock));
 // Windows and Linux must produce identical files for the release comparison.
 writeFileSync('dist/three.min.js',read('vendor/three.min.js'));
-writeFileSync('dist/styles.css',read('src/styles.css'));
+writeFileSync('dist/styles.css',phoneStyles(read('src/styles.css')));
 // Keep the listening guide usable offline with the same profiles as the game.
 writeFileSync('dist/horns.html',read('horns.html').replace('<script src="src/data/horns.js"></script>',
   ()=>'<script>\n'+read('src/data/horns.js')+'</script>'));

@@ -21,26 +21,26 @@ const rideLook=(()=>{
   if(id!==null){
    if(firstView||pinch||!touch||e.pointerType!=='touch')return;
    tap=previousTap=null;
-   pinch={id:e.pointerId,x:e.clientX,y:e.clientY,span:max(10,hypot(x-e.clientX,y-e.clientY)),zoom};
+   pinch={id:e.pointerId,x:gameX(e),y:gameY(e),span:max(10,hypot(x-gameX(e),y-gameY(e))),zoom};
    canvas.setPointerCapture(e.pointerId);return
   }
   touch=e.pointerType==='touch';
   if(!touch&&!e.isPrimary)return;
-  tap=touch?{time:e.timeStamp,x:e.clientX,y:e.clientY}:null;
-  id=e.pointerId;x=e.clientX;y=e.clientY;canvas.setPointerCapture(id);canvas.classList.add('looking')
+  tap=touch?{time:e.timeStamp,x:gameX(e),y:gameY(e)}:null;
+  id=e.pointerId;x=gameX(e);y=gameY(e);canvas.setPointerCapture(id);canvas.classList.add('looking')
  });
  canvas.addEventListener('pointermove',e=>{
   if(mode!=='ride')return;
   if(pinch){
-   if(pinch.id===e.pointerId){pinch.x=e.clientX;pinch.y=e.clientY}
-   else if(id===e.pointerId){x=e.clientX;y=e.clientY}
+   if(pinch.id===e.pointerId){pinch.x=gameX(e);pinch.y=gameY(e)}
+   else if(id===e.pointerId){x=gameX(e);y=gameY(e)}
    else return;
    zoom=clamp(pinch.zoom*pinch.span/max(10,hypot(pinch.x-x,pinch.y-y)),3.2,11.5);
    return
   }
   if(id!==e.pointerId)return;
-  if(tap&&hypot(tap.x-e.clientX,tap.y-e.clientY)>10)tap=null;
-  const dx=e.clientX-x,dy=e.clientY-y;x=e.clientX;y=e.clientY;
+  if(tap&&hypot(tap.x-gameX(e),tap.y-gameY(e))>10)tap=null;
+  const dx=gameX(e)-x,dy=gameY(e)-y;x=gameX(e);y=gameY(e);
   if(firstView){
    aim=clamp(aim+dx*.0056,-75*rad,75*rad);
    tilt=clamp(tilt-dy*.0049,-48*rad,45*rad)
