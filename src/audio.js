@@ -674,9 +674,32 @@ function syncGarageIdle(cue){
  }
  lastMotor=b.code;lastRide=source
 }
+let soundOutput;
+const shortSounds=new Set();
+function trackSound(node){
+ shortSounds.add(node);
+ node.addEventListener('ended',()=>shortSounds.delete(node),{once:true})
+}
+function clearRideSounds(){
+ if(!audio)return;
+ garageCues.stop();
+ for(const node of shortSounds){node.disconnect();node.stop()}
+ shortSounds.clear();
+ for(const gain of [wind,scrubGain,rainGain]){
+  gain.gain.cancelScheduledValues(audio.currentTime);
+  gain.gain.value=0
+ }
+ for(const rig of trailTraffic.pool)if(rig.voice){
+  const voice=rig.voice;
+  voice.owner=null;
+  voice.gain.gain.cancelScheduledValues(audio.currentTime);
+  voice.gain.gain.value=0
+ }
+ lastRide=null;lastMotor=''
+}
 function shouldSuspendAudio(){
- if(muted)return true;
- if(mode==='garage')return document.hidden;
+ if(muted||document.hidden||soundOutput?.blocked)return true;
+ if(mode==='garage')return false;
  // 起跑準備與倒數仍需要音訊時鐘，但要關閉引擎音量。
  return mode!=='ride'&&mode!=='countdown'&&!(mode==='loading'&&runConfig!==null)
 }
@@ -725,7 +748,16 @@ function startAudio(){
  try{
   if(!audio){
    const output=$('soundUnlock').takeOutput?.()??createMotorOutput(new (window.AudioContext||window.webkitAudioContext)({latencyHint:'interactive'}));
+   soundOutput=output;
    ({audio,master}=output);
+   output.onhide=()=>{
+    clearTimeout(idleTimer);
+    loseFocus();clearRideSounds()
+   };
+   output.onshow=()=>{
+    updateAudioMix();
+    if(mode==='ride'&&!muted)soundTick(rideMotorFrame())
+   };
    if(touchRide)audio.addEventListener('statechange',showSoundState);
    noiseBuffer=audio.createBuffer(1,audio.sampleRate*2,audio.sampleRate);
    let array=noiseBuffer.getChannelData(0);for(let i=0;i<array.length;i++)array[i]=Math.random()*2-1;
@@ -774,10 +806,10 @@ function rideMotorFrame(){
  return {rpm:p.stalled?0:rpm,stalled:p.stalled,throttle,load,coast,shift:p.gearEvent||null}
 }
 function soundTick(data){
- mixTraffic();
+ if(!soundOutput?.blocked)mixTraffic();
  const start=p.startEvent;
  p.startEvent=false;p.gearEvent=null;
- if(!engineNode||!audio||muted||mode!=='ride')return;
+ if(!engineNode||!audio||muted||soundOutput.blocked||mode!=='ride')return;
  const now=audio.currentTime,road=p.surface,velocity=p.v;
  if(lastMotor!==b.code||p!==lastRide){data.s=motorConfig(b);data.reset=true;lastRide=p;lastMotor=b.code}
  // 僅處理通過離合器及倒車判定的發動事件。同幀剛啟用聲音時也從靜止開始。
@@ -812,7 +844,7 @@ function audioPending(){
  return audio&&(audio.state==='suspended'||audio.state==='interrupted')
 }
 function resumeSound(){
- if(!muted&&audioPending()&&!document.hidden)return audio.resume().catch(()=>{})
+ if(!muted&&audioPending()&&!document.hidden&&!soundOutput.blocked)return audio.resume().catch(()=>{})
 }
 function showSoundState(){
  if(!touchRide)return;
@@ -836,27 +868,18 @@ function unlockSound(e){
 for(const event of ['pointerdown','pointerup','keydown','touchend','click']){
  window.addEventListener(event,unlockSound,{capture:true,passive:true})
 }
-if(touchRide){
- const recover=()=>{
-  if(!document.hidden&&audio&&!shouldSuspendAudio())resumeSound();
-  showSoundState()
- };
- document.addEventListener('visibilitychange',recover);
- window.addEventListener('pageshow',recover)
-}
-
 function hit(type,power=1){
- if(!audio||muted)return;
+ if(!audio||muted||soundOutput.blocked)return;
  const t=audio.currentTime,g=audio.createGain(),f=audio.createBiquadFilter(),s=audio.createBufferSource();
  let [freq,dur,vol]=({sole:[385,.145,.62],trunk:[115,.36,3.7],wood:[232,.19,2.1],grass:[2360,.22,.48],water:[1450,.58,.83],land:[128,.24,1.4],grit:[2100,.1,.2],shift:[284,.08,.48],fall:[244,.57,1.1]})[type];
  s.buffer=noiseBuffer;f.type='bandpass';f.frequency.setValueAtTime(freq,t);f.frequency.exponentialRampToValueAtTime(freq*.29,t+dur);
  g.gain.setValueAtTime(.001,t);g.gain.exponentialRampToValueAtTime(max(.01,power*vol),t+.01);g.gain.exponentialRampToValueAtTime(.001,t+dur);
- s.connect(f).connect(g).connect(master);s.start(t,Math.random());s.stop(t+dur+.02);
+ trackSound(s);s.connect(f).connect(g).connect(master);s.start(t,Math.random());s.stop(t+dur+.02);
  if(type==='trunk')hit('wood',power*.84)
 }
 // Keep the engine bus silent until GO. Each cue starts on its visual beat.
 function startCue(go){
- if(!audio||muted)return;
+ if(!audio||muted||soundOutput.blocked)return;
  const t=audio.currentTime,duration=go?.42:.17;
  const tone=audio.createOscillator(),gain=audio.createGain();
  tone.setPeriodicWave(audio.createPeriodicWave(new Float32Array(4),Float32Array.of(0,1,.18,.07)));
@@ -865,14 +888,14 @@ function startCue(go){
  gain.gain.linearRampToValueAtTime(.095,t+.006);
  gain.gain.linearRampToValueAtTime(.073,t+(go?.21:.063));
  gain.gain.exponentialRampToValueAtTime(.0001,t+duration);
- tone.connect(gain).connect(audio.destination);
+ trackSound(tone);tone.connect(gain).connect(soundOutput.gate);
  tone.onended=()=>{tone.disconnect();gain.disconnect()};
  tone.start(t);tone.stop(t+duration+.01)
 }
 function chime(finish=false){
- if(!audio||muted)return;
+ if(!audio||muted||soundOutput.blocked)return;
  (finish?[440,554,659,880]:[660,880]).forEach((hz,i)=>{
   let o=audio.createOscillator(),g=audio.createGain(),t=audio.currentTime+i*.108;
-  o.frequency.value=hz;g.gain.setValueAtTime(.2,t);g.gain.exponentialRampToValueAtTime(.001,t+.31);o.connect(g).connect(master);o.start(t);o.stop(t+.33)
+  o.frequency.value=hz;g.gain.setValueAtTime(.2,t);g.gain.exponentialRampToValueAtTime(.001,t+.31);trackSound(o);o.connect(g).connect(master);o.start(t);o.stop(t+.33)
  })
 }

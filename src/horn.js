@@ -23,7 +23,7 @@ function discHorn(ctx,output,profile,volume=.30){
   if(ctx===audio&&--liveHornTones===0&&shouldSuspendAudio())scheduleAudioIdle()
  };
  tone.start(start);
- if(ctx===audio)liveHornTones++;
+ if(ctx===audio){liveHornTones++;trackSound(tone)}
  return ()=>{
   // A quick tap should remain audible even within one audio block.
   const end=Math.max(ctx.currentTime,start+.045);
@@ -53,7 +53,7 @@ function playHornDemo(fromBar=false){
  if(muted||!audio)return;
  // 主畫面與規格頁共用騎乘音色。規格頁維持原本的短鳴，主畫面預留手動停止時間。
  const duration=fromBar?1200:450;
- hornDemo=discHorn(audio,audio.destination,hornProfile(b.code),.095);
+ hornDemo=discHorn(audio,soundOutput.gate,hornProfile(b.code),.095);
  updateAudioMix();
  poseHorn(models[selected].instruments.horn,1);lastChoice=-1;
  hornListen.style.setProperty('--duration',duration+'ms');

@@ -31,7 +31,7 @@ function trackSignals(){
  };
  window.simulateDistance=metres=>{p.signalOrigin=trip.metres-metres};
  window.readySounds=()=>Array.from(signalSamples.keys());
- window.getSignal=()=>({age:p.signalAge,dir:model.tail.active,count:clicks.length,muted})
+ window.getSignal=()=>({age:p.signalAge,dir:model.tail.active,count:clicks.length,muted,running:!p.ignitionPending&&!p.cranking&&!p.stalled})
 }
 
 (async()=>{
@@ -82,8 +82,11 @@ function trackSignals(){
   assert.equal((await state()).count,off.count);
   await key.press('b');await page.waitForFunction(n=>clicks.length>n,off.count);
   await page.waitForFunction(()=>getSignal().dir===-1);
+  // 救援須在發動完成後操作，未發動時 R 只會提示玩家發動。
+  await key.press('e');
+  await page.waitForFunction(()=>getSignal().running,null,{timeout:8000});
   await key.press('r');
-  await page.waitForFunction(()=>getSignal().age===Infinity);
+  await page.waitForFunction(()=>getSignal().age===Infinity,null,{timeout:8000});
   assert.equal((await state()).dir,0,'rescue should turn off the lamps');
   await key.press('Escape');await page.click('#pauseHome');
   await page.locator('#list button').nth(5).click();await start();

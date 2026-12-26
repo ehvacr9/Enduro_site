@@ -91,6 +91,7 @@ function recordSteering(e,down){
  steeringEvents.splice(i,0,{at,code:e.code,down})
 }
 function readSteering(at){
+ if(touchRide)keys.tilt=tiltSteering.value();
  while(steeringEvents.length&&steeringEvents[0].at<=at+1e-6){
   const e=steeringEvents.shift();
   if(e.code==='KeyE'){if(e.down)restartMotor();continue}
@@ -188,7 +189,7 @@ function begin(){
  // 只在新的一趟重設，救援、暫停和飛行返回時保留 V 切換的視角。
  firstView=true;rideLook.center(true);camReset=true;plume.clear();hideBoundary();
  runConfig=Object.freeze({route:selectedTrail,title:plan.short,weather:wx.id,rainPercent:round(wx.rain*100),weatherText:weatherText(wx),bike:selected});
- if(touchRide)ridePad.more(false);
+ if(touchRide){ridePad.more(false);tiltSteering.parked(false)}
  mode='loading';rideScale=initialRideScale();mileage=0;previousFlag=-1;clearKeys();startAudio();$('modal').hidden=true;startLoading();
  requestAnimationFrame(()=>requestAnimationFrame(async()=>{
   try{
@@ -236,6 +237,8 @@ function begin(){
  }))
 }
 function garageMode(){
+ if(touchRide)tiltSteering.parked(true);
+ clearRideSounds();
  if(model)rideParts(model,false);
  record.trace=null;trailTraffic.clear();
  plume.clear();hideBoundary();closeAtlas();mode='garage';runConfig=null;renderer.shadowMap.enabled=false;clearKeys();soundSet();$('modal').hidden=$('hud').hidden=true;

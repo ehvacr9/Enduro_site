@@ -1,0 +1,102 @@
+// Chrome touch emulation with synthetic device orientation. No real sensor permissions requested.
+const {phoneTest,assert}=require('./mobile-test-phone.cjs');
+function install(){
+ window.probe=()=>({mode,gate:soundOutput.gate.gain.value,state:audio.state,blocked:soundOutput.blocked,
+   tilt:tiltSteering.value(),active:tiltSteering.active,steer:p.steer,muted,live:shortSounds.size,
+   idle:lastRide===null&&lastMotor===b.code,weather:[wind,rainGain,scrubGain].map(x=>x.gain.value)});
+ window.permission='denied';
+ Object.defineProperty(window,'DeviceOrientationEvent',{value:{requestPermission:async()=>window.permission}});
+ window.rotate=rotation=>{
+  Object.defineProperty(screen.orientation,'angle',{configurable:true,value:rotation});
+  screen.orientation.dispatchEvent(new Event('change'))
+ };
+ window.sampleTilt=(beta,gamma)=>window.dispatchEvent(Object.assign(new Event('deviceorientation'),{beta,gamma}));
+ window.changePage=(hide)=>window.dispatchEvent(new PageTransitionEvent(hide?'pagehide':'pageshow',{persisted:true}));
+ window.hideTab=hidden=>{
+  Object.defineProperty(document,'hidden',{configurable:true,value:hidden});
+  document.dispatchEvent(new Event('visibilitychange'))
+ };
+ window.rideNoise=()=>{pressHorn('KeyQ');chime(true);startCue(true);hit('water');rainGain.gain.value=.15};
+ window.startTest=()=>{started=true};
+ window.addEventListener('pagehide',()=>console.log('HIDDEN GATE '+soundOutput.gate.gain.value))
+}
+phoneTest(install,async(page,send)=>{
+ const probe=()=>page.evaluate(()=>probe());
+ const idle=()=>page.waitForFunction(()=>probe().gate===1&&probe().state==='running',null,{timeout:4500});
+ const off=async()=>{
+  await page.waitForFunction(()=>probe().gate===0&&probe().state==='suspended',null,{timeout:5000});
+  assert.equal((await probe()).live,0)
+ };
+ await page.waitForSelector('#introSkip');
+ await page.tap('#introSkip');await idle();
+ await page.evaluate(()=>changePage(true));await off();
+ await page.evaluate(()=>changePage(false));await idle();
+ await page.tap('#start');await page.waitForSelector('#introGuide.briefing[open]');
+ await page.tap('#introNext');
+ await page.tap('#padStart');
+ await page.waitForSelector('#padCare');
+ await page.waitForSelector('#countdown',{state:'hidden'});
+ await page.tap('#pause');
+ await page.tap('#tiltToggle');assert.match(await page.innerText('#tiltHint'),/未允許/);
+ await page.evaluate(()=>{permission='granted';rotate(90)});
+ await page.tap('#tiltToggle');
+ const sample=async(a,b)=>page.evaluate(([x,y])=>{sampleTilt(x,y);return probe().tilt},[a,b]);
+ const ready=()=>page.waitForFunction(()=>probe().active,null,{timeout:2600});
+ await sample(6,35);await ready();
+ assert.equal(await sample(8,35),0);
+ assert.ok((await sample(-16,35))<-.75);
+ assert.ok((await sample(28,35))>.75);
+ await page.tap('#tiltCenter');await sample(2,35);await ready();assert.equal(await sample(2,35),0);
+ for(const [angle,beta,gamma] of [[-90,-19,-40],[0,24,19],[180,20,-19],[90,19,40]]){
+  await page.evaluate(angle=>rotate(angle),angle);
+  assert.equal((await probe()).active,false);
+  await sample(angle%180?0:beta,angle%180?gamma:0);await ready();
+  assert.ok((await sample(beta,gamma))>.5,'right tilt '+angle)
+ }
+ if(process.env.ENDURO_TILT_PREVIEW)await page.screenshot({path:process.env.ENDURO_TILT_PREVIEW});
+ for(const id of ['#tiltToggle','#tiltCenter','#accept']){
+  const r=await page.locator(id).boundingBox();
+  assert.ok(r.y>=0&&r.y+r.height<=390&&r.height>=40,id+' '+JSON.stringify(r))
+ }
+ await page.tap('#accept');
+ await page.evaluate(()=>{startTest();window.emitTilt=setInterval(()=>sampleTilt(20,35),50)});
+ await page.waitForFunction(()=>probe().steer>.35,null,{timeout:3500});
+ const box=await page.locator('[data-control="ArrowLeft"]').boundingBox();
+ await send('Start',{id:1,x:box.x+box.width/2,y:box.y+box.height/2});
+ await page.waitForFunction(()=>probe().steer<-.25,null,{timeout:3500});
+ await send('End');
+ await page.waitForFunction(()=>probe().steer>.3,null,{timeout:3500});
+ await page.evaluate(()=>clearInterval(emitTilt));
+ await page.waitForFunction(()=>probe().tilt===0&&Math.abs(probe().steer)<.001,null,{timeout:4000});
+ console.log('PASS: permission, calibration, both landscapes and portrait, analog steering, override and signal loss');
+ await page.evaluate(()=>{rideNoise();hideTab(true)});await off();
+ await page.evaluate(()=>hideTab(false));await idle();
+ await page.evaluate(()=>{rideNoise();changePage(true)});await off();
+ await page.evaluate(()=>{window.dispatchEvent(new Event('focus'));hideTab(false)});await off();
+ await page.evaluate(()=>changePage(false));await idle();
+ await page.evaluate(()=>window.dispatchEvent(new Event('blur')));await off();
+ await page.evaluate(()=>window.dispatchEvent(new Event('focus')));await idle();
+ await page.tap('#pause');await page.tap('#pauseHome');
+ await page.waitForFunction(()=>probe().idle&&probe().mode==='garage');
+ const garage=await probe();
+ assert.ok(!garage.active&&!garage.live&&garage.weather.every(v=>v===0));
+ await page.tap('#menu .sound');
+ await page.evaluate(()=>changePage(true));await off();
+ await page.evaluate(()=>changePage(false));
+ assert.ok((await probe()).muted);
+ await page.tap('#menu .sound');await idle();
+ const left=page.waitForEvent('console',{predicate:m=>m.text()==='HIDDEN GATE 0',timeout:6000});
+ await page.goBack({waitUntil:'commit'});
+ await left;
+ assert.ok(page.url().endsWith('guide.html'));
+ console.log('PASS: tab hide, page cache, app blur, return to garage, preserved mute and actual browser Back')
+},async page=>{
+ await page.waitForSelector('#soundUnlock');
+ await page.tap('#soundUnlock');
+ await page.waitForFunction(()=>outputs[0]?.state==='running');
+ await page.evaluate(()=>window.dispatchEvent(new PageTransitionEvent('pagehide',{persisted:true})));
+ await page.waitForFunction(()=>outputs[0]?.state==='suspended');
+ await page.evaluate(()=>window.dispatchEvent(new PageTransitionEvent('pageshow',{persisted:true})));
+ await page.waitForFunction(()=>outputs[0]?.state==='running');
+ console.log('PASS: loading audio pagehide and pageshow')
+},'guide.html').catch(e=>{console.error(e);process.exitCode=1});

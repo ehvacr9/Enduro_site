@@ -130,17 +130,17 @@ function signalGain(voice,pulse,rider,outside){
  return proximity*(pulse?voice.pulse*.65*windMask:.87*sqrt(windMask))
 }
 function signalClick(spec,event){
- if(muted||!audio||document.hidden||!$('modal').hidden)return;
+ if(muted||!audio||document.hidden||soundOutput.blocked||!$('modal').hidden)return;
  if(mode!=='ride'&&!(mode==='garage'&&tour?.type==='lights'))return;
  const voice=signalVoices[spec.sound],pulse=event==='on'||event==='off';
  if(pulse&&!voice.pulse)return;
- if(audio.state==='suspended')audio.resume().catch(()=>{});
+ resumeSound();
  const id=spec.sound+'/'+event;
  if(!signalSamples.has(id))signalSamples.set(id,signalSample(audio,voice,event));
  const source=audio.createBufferSource(),gain=audio.createGain();
  source.buffer=signalSamples.get(id);
  gain.gain.value=signalGain(voice,pulse,mode==='ride'?p:null,!firstView);
- source.connect(gain).connect(audio.destination);
+ trackSound(source);source.connect(gain).connect(soundOutput.gate);
  source.onended=()=>{source.disconnect();gain.disconnect()};
  source.start()
 }

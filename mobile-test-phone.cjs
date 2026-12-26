@@ -3,7 +3,7 @@ const {chromium,devices}=require('playwright');
 const {pathToFileURL}=require('node:url');
 const assert=require('node:assert/strict');
 
-async function phoneTest(install,test,onLoading){
+async function phoneTest(install,test,onLoading,from){
  const browser=await chromium.launch({channel:'chrome',args:['--enable-unsafe-swiftshader','--autoplay-policy=document-user-activation-required']});
  try{
   const phone=devices['iPhone 13'],errors=[];
@@ -27,6 +27,7 @@ async function phoneTest(install,test,onLoading){
     }
    })
   }
+  if(from)await page.goto(pathToFileURL('dist/'+from).href);
   await page.goto(pathToFileURL('dist/index.html').href,{waitUntil:'commit'});
   if(onLoading)try{await onLoading(page)}finally{release()}
   await page.waitForLoadState('load');

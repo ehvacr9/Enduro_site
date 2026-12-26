@@ -8,13 +8,8 @@
  const events=['pointerdown','pointerup','touchend','click'];
  // @initialMotor
  let output;
- function visibility(){
-  if(!output)return;
-  if(document.hidden)output.audio.suspend().catch(()=>{});
-  else output.audio.resume().catch(()=>{})
- }
  function warm(){
-  if(document.hidden)return;
+  if(document.hidden||output?.blocked)return;
   try{
    if(!output){
     const audio=new Audio({latencyHint:'interactive'});
@@ -32,10 +27,8 @@
  }
  button.hidden=false;
  for(const type of events)window.addEventListener(type,warm,{capture:true,passive:true});
- document.addEventListener('visibilitychange',visibility);
  button.takeOutput=()=>{
   for(const type of events)window.removeEventListener(type,warm,true);
-  document.removeEventListener('visibilitychange',visibility);
   delete button.takeOutput;
   button.hidden=true;
   return output

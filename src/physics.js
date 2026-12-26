@@ -62,7 +62,7 @@ function contactRide(h,init=false){
  p.weight=approach(p.weight,clamp(p.bal-(p.pilot?0:p.roadPitch*1.75),-1,1),8,h)
 }
 // 手動轉向。以 1/120 秒步進，把按鍵行程、前輪舵角和車體傾角分開處理。
-function steeringInput(h,key,speed){
+function steeringInput(h,key,speed,tilt=false){
  const fast=smooth(3,18,speed),rolling=smooth(2.6,4.2,speed);
  // 林道常用速度下，短軸距、大舵角的車對相同按鍵行程更靈敏。
  // 只拉長這段速度的輸入行程，保留慢速迴轉和高速直行的反應。
@@ -78,13 +78,19 @@ function steeringInput(h,key,speed){
  const travelTime=(1+stretch+.04*loose)*mix(.32,.505,fast)*mix(1,hand*b.steeringLoad,.2);
  let x=p.steerTravel,dt=h;
  // 放開時消除殘餘舵角，反打時先回正，剩餘時間才往另一側施力。
- if(x!==0&&x*key<=0){
+ if(tilt){
+  // 傾斜量直接指定行程，繼續套用車款、速度、抓地與舵角曲線。
+  // 反打或方向鍵交接時限制瞬間變化，避免由滿舵跳到另一邊。
+  const limit=1.45*h/travelTime;
+  x+=clamp((key-x)*(1-exp(-18*h/mass)),-limit,limit);
+  dt=0
+ }else if(x!==0&&x*key<=0){
   const preload=key ? .5 : .2,rate=(key?33:23+fast*2+4*trail+9*loose)/mass;
   const untilCenter=Math.log1p(abs(x)/preload)/rate;
   if(untilCenter<=dt){x=0;dt-=untilCenter}
   else{x=Math.sign(x)*max(0,(abs(x)+preload)*exp(-rate*dt)-preload);dt=0}
  }
- if(key){
+ if(key&&!tilt){
   // 鬆軟路面減緩後段增幅，長按仍能用滿原有舵角。
   const boost=(1-rolling)*smooth(.35,.72,abs(x));
   const hold=(1.6*stretch-.32*loose)*smooth(.45,.8,abs(x));
@@ -545,7 +551,9 @@ function rideStep(h){
  const brake=!!keys.ArrowDown;
  clutchStep(h,brake);
  let go=!!keys.ArrowUp&&!brake&&!p.stalled&&!p.cranking;
- const turn=Number(!!keys.ArrowRight)-Number(!!keys.ArrowLeft);
+ const buttons=keys.ArrowRight||keys.ArrowLeft;
+ const tilt=buttons?0:keys.tilt||0;
+ const turn=tilt||Number(!!keys.ArrowRight)-Number(!!keys.ArrowLeft);
  // 拉離合器後煞車優先於油門，所有檔位共用停穩後的蹬退流程。
  const requestPush=brake&&(!keys.ArrowUp||keys.Space);
  if((go&&!p.neutral&&p.clutch<1)||brake)started=true;
@@ -566,7 +574,7 @@ function rideStep(h){
  p.brush=approach(p.brush,density,14,h);p.leaves=approach(p.leaves,leaves,15,h);
  if(off&&old<3&&v>2)hit('grass',.52);
  p.grit-=h;if(loose&&v>3&&p.grit<0){hit('grit',.52);p.grit=.131}
- const fast=steeringInput(h,turn,v);
+ const fast=steeringInput(h,turn,v,!!tilt);
  p.throttle=approach(p.throttle,go?1:0,go?b.response:brake?36:14+.32*b.response,h);
  p.braking=approach(p.braking,brake?1:0,brake?(b.brakeRise??(b.drum?15:21)):37,h);
  driveTrain(h,v);

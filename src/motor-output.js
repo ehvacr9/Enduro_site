@@ -2,7 +2,42 @@
 function createMotorOutput(audio){
  const master=audio.createGain();master.gain.value=0;
  let limit=audio.createDynamicsCompressor();limit.threshold.value=-13;limit.ratio.value=4.6;limit.attack.value=.006;limit.release.value=.135;
- master.connect(limit).connect(audio.destination);
+ // 倒數與開關音刻意不經過引擎限幅器，仍須和主混音一起在離頁時靜音。
+ const gate=audio.createGain();
+ master.connect(limit).connect(gate);gate.connect(audio.destination);
+ const output={audio,master,gate,blocked:false};
+ let away=false,frozen=false,blurred=false;
+ function visibility(){
+  const blocked=away||frozen||blurred||document.hidden;
+  if(output.blocked===blocked)return;
+  output.blocked=blocked;
+  if(blocked){
+   // 不等下一幀或 suspend 的 Promise。離頁後計時器可能立刻被凍結。
+   gate.gain.value=0;
+   audio.suspend().catch(()=>{});
+   output.onhide?.()
+  }else{
+   if(output.onshow)output.onshow();
+   else audio.resume().catch(()=>{});
+   gate.gain.value=1
+  }
+ }
+ window.addEventListener('pagehide',()=>{away=true;visibility()});
+ window.addEventListener('pageshow',()=>{away=blurred=frozen=false;visibility()});
+ document.addEventListener('freeze',()=>{frozen=true;visibility()});
+ document.addEventListener('resume',()=>{frozen=false;visibility()});
+ document.addEventListener('visibilitychange',()=>{if(!document.hidden)blurred=false;visibility()});
+ // 有些手機內嵌瀏覽器收起視窗時只有 blur。桌面切換視窗仍沿用原來的操作。
+ if(navigator.maxTouchPoints){
+  window.addEventListener('blur',()=>{blurred=true;visibility()});
+  const focus=()=>{blurred=false;visibility()};
+  window.addEventListener('focus',focus);
+  window.addEventListener('pointerdown',focus,{passive:true,capture:true})
+ }
+ audio.addEventListener('statechange',()=>{
+  if(output.blocked&&audio.state==='running')audio.suspend().catch(()=>{})
+ });
+ visibility();
  let drive=audio.createWaveShaper(),curve=new Float32Array(4096);
  for(let i=0;i<curve.length;i++){let x=2*i/(curve.length-1)-1;curve[i]=Math.tanh((x+.064*x*x)*1.49)*.89}
  drive.curve=curve;drive.oversample='2x';
@@ -10,7 +45,8 @@ function createMotorOutput(audio){
  let pipe=audio.createBiquadFilter();pipe.type='peaking';pipe.frequency.value=208;pipe.Q.value=.91;pipe.gain.value=1.15;
  let body=audio.createBiquadFilter();body.type='lowpass';body.frequency.value=7200;
  const engineIn=audio.createGain();engineIn.connect(lowcut).connect(drive).connect(pipe).connect(body).connect(master);
- return {audio,master,ready:connectMotor(audio,engineIn)}
+ output.ready=connectMotor(audio,engineIn);
+ return output
 }
 async function connectMotor(audio,engineIn){
  let engineNode,processor;

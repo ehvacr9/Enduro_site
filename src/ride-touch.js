@@ -28,7 +28,15 @@ const ridePad=(()=>{
   if(!open)for(const [id,button] of touches)if(button.closest('.padExtra'))end(id,performance.now());
   $('padLeft').hidden=$('padRight').hidden=!open
  }
+ const arrows=pad.querySelectorAll('.drive.turn');
+ let lastTilt;
  function refresh(){
+  const tilt=tiltSteering.active&&!p.pilot&&!keys.ArrowLeft&&!keys.ArrowRight?round(tiltSteering.value()*100):0;
+  if(tilt!==lastTilt){
+   lastTilt=tilt;
+   arrows[0].style.setProperty('--tilt',max(0,-tilt)+'%');
+   arrows[1].style.setProperty('--tilt',max(0,tilt)+'%')
+  }
   const seated=!p.standing;
   const cameraButton=$('pov');
   if(cameraButton.getAttribute('aria-pressed')!==String(!firstView))cameraButton.setAttribute('aria-pressed',String(!firstView));

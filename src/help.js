@@ -52,6 +52,7 @@ function controls(){
  if(mode!=='ride')return;
  pauseRide();
  showBox('已暫停','<div id="runSummary"><div><b>'+icon('lock')+runConfig.title+'</b><small>'+runConfig.weatherText+'　／　'+b.name+'</small></div><button id="pauseHome">'+icon('home')+'回到主畫面</button></div><button id="pauseRanks">'+icon('cup')+'排行榜</button><button id="pauseKeys">'+icon('keys')+'操作說明</button>','繼續騎乘',hideBox);
+ if(touchRide)tiltSteering.mount();
  $('pauseRanks').hidden=!!plan.lesson;$('pauseRanks').onclick=standings.show;$('pauseHome').onclick=garageMode;$('pauseKeys').onclick=showKeys
 }
 // 配對章節與路段，不把影片秒數當作騎乘距離。點選一列會在上方剖面標出相同區間。

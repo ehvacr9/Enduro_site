@@ -39,6 +39,22 @@ source.push(`
   selected=index;b=bikes[index];model={l:b.base/2,frontR:b.front,rearR:b.back};
   resetState(s);p.neutral=false;p.surface=0
  }
+ // 傾斜輸入應停在固定把手行程，不應像按住方向鍵一直增加至滿舵。
+ for(let i=0;i<bikes.length;i++)for(const speed of [2,4.35,15]){
+  setup(i,narrow);
+  p.traction=speed===4.35?.6:1;
+  function hold(target){
+   for(let n=0;n<120;n++)steeringInput(step,target,speed,true);
+   assert.ok(abs(p.steerTravel-target)<.0001,b.code+' tilt target');
+   return p.steer
+  }
+  const small=hold(.25),medium=hold(.55),left=hold(-.55);
+  assert.ok(small>0&&medium>small&&medium<.8&&abs(medium+left)<.0001,b.code+' proportional tilt');
+  assert.ok(hold(1)>.99,b.code+' full tilt');
+  for(let n=0;n<24;n++)steeringInput(step,0,speed);
+  assert.equal(p.steerTravel,0)
+ }
+ console.log('Passed proportional tilt, reversal, full lock and centering for 19 bikes');
  // 固定抓地力和車速，量測點按加上鬆鍵回正的總偏航角。長按仍須達到該車滿舵。
  for(const [speed,lo,hi] of [[3,.98,1.35],[4.35,1,1.25],[7,1,1.35],[15,.30,.46]]){
   let degrees=0;
