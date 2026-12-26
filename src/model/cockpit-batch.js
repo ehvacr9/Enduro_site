@@ -39,10 +39,20 @@ function cockpitBatch(root,parts){
      objectNormal=basis*(objectNormal/max(length2,vec3(.0000001)));`)
   }
  }
- return enabled=>{
+ const toggle=enabled=>{
   body.visible=enabled;
   for(let i=0;i<parts.length;i++)parts[i].layers.mask=enabled?0:masks[i]
- }
+ };
+ toggle.dispose=()=>{
+  toggle(false);body.removeFromParent();
+  body.geometry.dispose();surface.dispose();depth.dispose()
+ };
+ return toggle
+}
+function discardRideParts(m){
+ if(!m.rideParts)return;
+ for(const toggle of m.rideParts)toggle.dispose();
+ m.rideParts=null
 }
 function rideParts(m,enabled){
  if(!m.rideParts&&enabled){

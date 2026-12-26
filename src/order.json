@@ -24,6 +24,7 @@
   "model/mx-helmets",
   "model/protection",
   "model/rider-paint",
+  "model/gear",
   "model/assembly",
   "garage",
   "showcase",

@@ -4,9 +4,11 @@
 
 安全帽的[造型依據](helmets.md)與實作分開維護。`src/model/mx-helmets.js` 以固定的款式 ID 建立模型，每次試戴沿用原本的頭部關節、單一網格和泥點材質。頂點顏色由各車獨立持有。選到安全帽時逐幀產生縮圖，沿用車庫的 WebGL 畫布。新增款式時請保留既有 ID，並檢查手機選單的可見範圍與測試中的款數。
 
-站台的 `ghk/rider-kit/2` 只保存一個 `{hat, colors}`。如果沒有新版紀錄，讀取 `ghk/rider-kit/1` 的 `worn` 所指向的帽型與配色。已下架或未知的帽型使用 `mxHelmets[0]`，保留舊配色。按「確認」或「去越野」才寫入新版，舊資料不覆寫。測試涵蓋 19 款車與八款帽型、六步流程、靜音、舊版存檔和儲存失敗的退出處理。
+站台的 `ghk/rider-kit/2` 只保存一個 `{hat, colors, gear}`。`gear` 依序是風鏡、車衣、車褲、車靴、手套的款式 ID，對應 `kitParts` 去掉安全帽的順序。舊的 `{hat, colors}` 可直接讀取，缺少或未知的款式只回退該部位的第一款。如果沒有新版紀錄，讀取 `ghk/rider-kit/1` 的 `worn` 所指向的帽型與配色。已下架或未知的帽型使用 `mxHelmets[0]`，保留舊配色。按「確認」或「去越野」才寫入新版，舊資料不覆寫。測試涵蓋 19 款車與八款帽型、六步流程、靜音、舊版存檔和儲存失敗的退出處理。
 
-在根目錄執行 `node build.mjs` 和 `node wardrobe-test.cjs`。測試使用 Playwright 與 Chrome，檢查六件部品的 12 個配色區、19 款車的原始網格與騎乘合併網格、穿搭儲存、重新載入、觸控縮放及兩種騎乘視角。
+[五類款式](kit-models.md)登錄在 `src/model/gear.js`。安全帽與風鏡一起快取。其餘關節依款式、部位與左右側快取原型，每台車複製後獨立著色。換穿衣褲、靴子或手套時，`discardRideParts` 會還原圖層並釋放上次騎乘的合併網格。只換色時沿用網格。
+
+在根目錄執行 `node build.mjs` 和 `node wardrobe-test.cjs`。測試使用 Playwright 與 Chrome，檢查六件部品的 12 個配色區、19 款車的原始網格與騎乘合併網格、穿搭儲存、重新載入、觸控縮放及兩種騎乘視角。更改外形或關節時，加跑 `node foot-clearance-test.cjs --outfits` 檢查跨款接合、`node foot-clearance-test.cjs` 檢查右腳與車體，以及 `node starter-test.cjs` 檢查發動動作。
 
 配色定義在 `src/model/rider-paint.js`。合併網格時保留可染色的頂點範圍，供試穿與換裝時更新。每套依部品與區域順序儲存 12 個 RGB 整數。穿戴流程另外指定順序，避免影響舊資料。調整順序或色區數量時應一併處理舊版資料。房間及排行榜均不傳送穿搭。
 

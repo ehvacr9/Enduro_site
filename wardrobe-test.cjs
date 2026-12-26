@@ -41,6 +41,18 @@ function inspect(){
    wardrobe.equip(m);
    verify(m,expected,false);
    rideParts(m,true);verify(m,expected,true);rideParts(m,false);
+   // 已有合批的車換裝後，頂點區間與關節遮罩都要重建。
+   for(let style=0;style<4;style++){
+    const items=kitModels.map((list,n)=>list[(style+n)%list.length].id);
+    fitGear(m,items,expected);
+    if(m.rideParts||r.items.join()!==items.join())throw Error('Stale ride mesh '+i+' '+style);
+    verify(m,expected,false);
+    rideParts(m,true);verify(m,expected,true);rideParts(m,false);
+    for(const o of [r.chest,r.arms[0].cover,r.arms[1].a,r.arms[0].c,r.legs[0].thigh,r.legs[0].shaft.children[0]]){
+     if(!o.geometry.attributes.position.array.every(Number.isFinite))throw Error('Invalid geometry')
+    }
+   }
+   wardrobe.equip(m);rideParts(m,true);rideParts(m,false);
    const other=expected.map(n=>n^0xffffff);
    paintRider(m,other);verify(m,other,false);
    rideParts(m,true);verify(m,other,true);rideParts(m,false);
@@ -53,10 +65,10 @@ function inspect(){
   const m=models[selected],r=m.rider;
   const saved=JSON.parse(localStorage.getItem('ghk/rider-kit/2'));
   if(mode==='ride'){
-   if(r.hat!==saved.hat)throw Error('Helmet changed on ride');
+   if(r.hat!==saved.hat||r.items.slice(1).join()!==saved.gear.join())throw Error('Helmet changed on ride');
    verify(m,saved.colors,true);verify(m,saved.colors,false)
   }
-  return {selected,mode,firstView,hat:r.hat,gain:master?.gain.value,clip:$('firstIdle').paused,
+  return {selected,mode,firstView,hat:r.hat,items:r.items,gain:master?.gain.value,clip:$('firstIdle').paused,
    part:$('kitPart').textContent,standing:r.torso.parent!==m.frame&&r.limbs.parent===r.torso.parent&&
     !r.torso.parent.getObjectById(m.root.id)&&r.legs.every(l=>Math.abs(l.boot.position.y-.083)<.001),
    body:r.torso.position.toArray(),visible:[r.torso.visible,r.limbs.visible],colors:r.colors,saved,rotation:studio.quaternion.toArray(),zoom:parseInt($('kitScale').value)}
@@ -82,8 +94,8 @@ phoneTest(inspect,async(page,send)=>{
  assert.notDeepEqual((await probe()).body,standing.body);
  assert.equal(await page.locator('#kitRack button').count(),6);
  await helmets();
- assert.equal(await page.locator('#helmetGrid button').count(),8);
- assert.equal(await page.locator('#helmetGrid button:first-child').getAttribute('aria-pressed'),'true');
+ assert.equal(await page.locator('#kitOptions button').count(),8);
+ assert.equal(await page.locator('#kitOptions button:first-child').getAttribute('aria-pressed'),'true');
  for(const [width,height] of [[844,390],[390,844],[667,375],[568,320]]){
   await page.setViewportSize({width,height});await page.waitForTimeout(300);
   const covered=()=>page.evaluate(()=>[...document.querySelectorAll('#wardrobe button:not(:disabled)')].filter(el=>{
@@ -93,9 +105,9 @@ phoneTest(inspect,async(page,send)=>{
   }).map(el=>el.id||el.title||el.textContent));
   assert.deepEqual(await covered(),[],width+' controls');
 
-  await page.waitForFunction(()=>document.querySelectorAll('#helmetGrid canvas[data-paint]').length===8,{},{timeout:15000});
+  await page.waitForFunction(()=>document.querySelectorAll('#kitOptions canvas[data-paint]').length===8,{},{timeout:15000});
   assert.deepEqual(await covered(),[],width+' helmets');
-  assert.equal(await page.locator('#helmetGrid button').evaluateAll(list=>list.every(b=>b.scrollWidth<=b.clientWidth+1)),true,'labels '+width);
+  assert.equal(await page.locator('#kitOptions button').evaluateAll(list=>list.every(b=>b.scrollWidth<=b.clientWidth+1)),true,'labels '+width);
   const r=await page.locator('#kitStage').boundingBox(),turn=width<height;
   const pair=d=>[-1,1].map((n,id)=>({id,x:r.x+r.width/2+(turn?0:n*d),y:r.y+r.height/2+(turn?n*d:0)}));
   await send('Start',...pair(42));await send('Move',...pair(84));await send('End');
@@ -115,15 +127,25 @@ phoneTest(inspect,async(page,send)=>{
  assert.notDeepEqual((await probe()).rotation,rotated.rotation);
  assert.equal((await probe()).selected,before.selected);
  const prior=await probe();
- await tap('helmetGrid [data-helmet="aviator-3"]');
+ await tap('kitOptions [data-model="aviator-3"]');
  const next=await probe();
  assert.equal(next.hat,'aviator-3');
  assert.deepEqual(next.rotation,prior.rotation);
  assert.equal(next.zoom,prior.zoom);assert.deepEqual(next.colors,prior.colors);
  await tap('kitRack button:first-child');
+ const chosen=['aviator-3','velocity','flexair','iks','tech10','fullbore'];
  const expected=[],names=['車褲','車靴','車衣','安全帽','手套','風鏡'];
  for(const [j,i] of [3,4,2,0,5,1].entries()){
   assert.equal((await probe()).part,names[j]);
+  await page.waitForFunction(()=>[...document.querySelectorAll('#kitOptions canvas')].every(c=>c.dataset.paint));
+  const options=await page.locator('#kitOptions button').evaluateAll(list=>list.map(b=>{
+   const canvas=b.firstChild;
+   return {id:b.dataset.model,pixels:canvas.toDataURL().length,clipped:b.scrollWidth>b.clientWidth+1}
+  }));
+  assert.equal(options.length,i===0?8:4);
+  assert.ok(options.every(o=>!o.clipped&&o.pixels>1250),JSON.stringify(options));
+  await tap('kitOptions [data-model="'+chosen[i]+'"]');
+  assert.equal((await probe()).items[i],chosen[i]);
   for(let k=0;k<2;k++){
    await tap('kitZones button:nth-child('+(k+1)+')');
    const color=0x1270a0+(i*2+k)*0x101001;
@@ -136,15 +158,15 @@ phoneTest(inspect,async(page,send)=>{
  }
  assert.equal(await page.innerText('#kitStatus'),'整裝完成');
  assert.ok(await page.isDisabled('#kitApply'));
- assert.deepEqual((await probe()).saved,{colors:expected,hat:'aviator-3'});
+ assert.deepEqual((await probe()).saved,{colors:expected,hat:'aviator-3',gear:chosen.slice(1)});
  await exit();
  await page.waitForFunction(()=>kitProbe().gain>.1);
  assert.equal((await probe()).standing,false);
- console.log('Standing, garage audio, eight thumbnails, six steps, mobile controls and current outfit passed');
+ console.log('Standing, garage audio, 28 thumbnails, six steps, mobile controls and current outfit passed');
  await page.reload();await page.click('#introSkip');
  assert.deepEqual((await probe()).colors,expected);
  assert.deepEqual(await page.evaluate(()=>tryKits()),[19,8]);
- console.log('All 19 bikes x 8 helmets, 12 dye zones and reused batches passed');
+ console.log('All 19 bikes x 8 helmets, 20 models, 12 dye zones and rebuilt batches passed');
  await tap('start');
  await page.waitForSelector('#chooseArrows');
  await tap('chooseArrows');await page.waitForSelector('#introGuide[open].briefing');
@@ -155,15 +177,21 @@ phoneTest(inspect,async(page,send)=>{
  assert.equal((await probe()).hat,'aviator-3');
  await tap('home');await tap('confirmOK');await page.waitForSelector('#menu');
  assert.deepEqual((await probe()).visible,[false,false]);
+ await open();await tap('kitOptions [data-model="techstar"]');await exit();
+ await tap('start');await page.waitForSelector('#introGuide[open].briefing');
+ await tap('introNext');await page.waitForFunction(()=>kitProbe().mode==='ride');
+ await tap('pov');await page.waitForFunction(()=>kitProbe().visible[0]);
+ assert.equal((await probe()).items[3],'techstar');
+ await tap('home');await tap('confirmOK');await page.waitForSelector('#menu');
  await page.evaluate(colors=>{
   localStorage.removeItem('ghk/rider-kit/2');
   localStorage.setItem('ghk/rider-kit/1',JSON.stringify({looks:[null,colors,null],hats:['stock','gpx-65','stock'],worn:1}))
  },expected);
  await page.reload();await page.click('#introSkip');
- assert.equal((await probe()).hat,'gpx-65');
+ assert.deepEqual((await probe()).items,['gpx-65','racecraft','180','180','tech8','dirtpaw']);
  assert.deepEqual((await probe()).colors,expected);
  await page.emulateMedia({reducedMotion:'reduce'});
- await tap('cockpit');await open();await helmets();await tap('helmetGrid [data-helmet="xtrack"]');await exit();
+ await tap('cockpit');await open();await helmets();await tap('kitOptions [data-model="xtrack"]');await exit();
  assert.equal((await probe()).saved.hat,'xtrack');
  assert.equal(await page.locator('#cockpit').getAttribute('aria-pressed'),'true');
  await page.evaluate(()=>{

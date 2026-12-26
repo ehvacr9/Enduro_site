@@ -101,18 +101,10 @@ function installCockpit(m,dye){
   arm.fingers=[];
   for(let j=0;j<4;j++){
    const x=(j-1.5)*.021;
-   if(arm.s*x<0){
-    arm.fingers.push({x,upper:riderGear.finger(m.rider.limbs,false),tip:riderGear.finger(m.rider.limbs,true)})
-   }else rod(hand,0x242629,[x,.028,-.021],[x,.001,-.041],.011);
-   box(hand,0x202328,x,.022,-.029,.017,.011,.019,-.71)
+   if(arm.s*x<0)arm.fingers.push({x,upper:riderGear.finger(m.rider.limbs,false),tip:riderGear.finger(m.rider.limbs,true)})
   }
-  riderGear.glove(hand,arm.s,coat,dye.knuckle);
-  if(arm.s>0&&!m.instruments.starter){
-   // 純踩發車沒有電發按鈕，右拇指保持環抱油門。
-   rod(hand,0x353c44,[-.031,.002,.043],[-.05,-.024,.028],.017,.014);
-   rod(hand,dark,[-.05,-.024,.028],[-.038,-.027,-.009],.014,.012)
-  }
-  bake(hand);
+  const piece=arm.s>0&&!m.instruments.starter?'kickGrip':'grip';
+  arm.cover=garment(hand,piece,m.rider.items[5],arm.s);
   if(arm.s<0)installThumb(m.instruments.horn,hand,coat);
   else if(m.instruments.starter)installThumb(m.instruments.starter,hand,coat,true)
  }

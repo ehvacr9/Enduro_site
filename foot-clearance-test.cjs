@@ -1,6 +1,6 @@
 // node build.mjs && node foot-clearance-test.cjs
 // 在本機瀏覽器載入實際車模。所有三角面測試都留在這裡，遊戲逐幀只算關節角度。
-function checkClearance(){
+function checkClearance(outfits=false){
  // 以渲染網格測試穿透。局部三角面不隨動作改變，更新包圍盒後只細查重疊的區域。
  const ray=new T.Ray(),hit=V();
  function pierces(a,b){
@@ -58,10 +58,87 @@ function checkClearance(){
   return false
  }
  const snap=p=>p.toArray().map(x=>Math.round(x*1000)).join('/');
+ // 將真實著色網格分成外露區及藏入相鄰衣物的接縫。帽體與風鏡共用同一關節，
+ // 全部 32 組只需在頭部本地座標檢查一次。四肢則使用實際車身姿勢與把手角度。
+ if(outfits){
+  const errors={};let poses=0,eyePairs=0,fittings=0;
+  const fitting=fittingRoom();
+  function expectClear(name,a,b,caseId){
+   if(!overlap(a,b))return;
+   const item=errors[name]??={count:0,first:caseId,xyz:snap(hit)};
+   item.count++
+  }
+  function surface(o,accept){
+   const g=o.geometry,a=g.index,idx=[];
+   for(let j=0;j<a.count;j+=3){
+    if(accept(a.array[j],j))idx.push(a.array[j],a.array[j+1],a.array[j+2])
+   }
+   const partial=new T.BufferGeometry();
+   partial.setAttribute('position',g.attributes.position);partial.setIndex(idx);
+   const part=new T.Mesh(partial);
+   part.matrixWorld=o.matrixWorld;
+   return parts(part)
+  }
+  const layer=(o,zone)=>surface(o,i=>o.geometry.userData.dyes.some(([tag,start,end])=>tag.zone===zone&&i>=start&&i<end));
+  for(const hat of mxHelmets)for(const lens of kitModels[1]){
+   const head=new T.Mesh(helmetShape(hat.id,lens.id));
+   const id=hat.id+'/'+lens.id;
+   const shell=surface(head,(_,j)=>j<head.geometry.userData.eyeStart);
+   expectClear('lens',shell,layer(head,2),id);
+   expectClear('strap',shell,layer(head,3),id);
+   eyePairs++
+  }
+  for(const [i,bike] of bikes.entries()){
+   const m=garageBike(i),r=m.rider;
+   selected=i;
+   // 整件車衣配每一副手套，整件車褲配每一雙靴子。四肢各自測量。
+   for(let j=0;j<4;j++)for(let k=0;k<4;k++){
+    const items=kitSelection();
+    for(const n of [2,3,4,5])items[n]=kitModels[n][n<4?j:k].id;
+    fitGear(m,items,originalKit(i));
+    const links=r.arms.map((arm,side)=>{
+     const leg=r.legs[side];
+     return {sleeve:parts(arm.c),knuckle:layer(arm.cover,11),boot:parts(leg.boot),
+      thigh:parts(leg.thigh),knee:layer(leg.knee.children[0],7),shin:layer(leg.shaft.children[0],9)}
+    });
+    function checkJoints(id){
+     for(const arm of links){
+      for(const part of Object.values(arm))part.pose();
+      expectClear('wrist',arm.sleeve,arm.knuckle,id);
+      expectClear('boot',arm.boot,arm.thigh,id);
+      expectClear('knee',arm.shin,arm.knee,id)
+     }
+    }
+    // 試穿時不依賴車身。六個確認動作各檢查起點到最大幅度的 11 個位置。
+    if(i===0){
+     fitting.room.add(r.torso,r.limbs);
+     for(let step=0;step<6;step++)for(let n=0;n<=10;n++){
+      fitting.stand(r,step+n*.08,step,n/10);
+      fitting.room.updateMatrixWorld(true);
+      checkJoints(['fitting',j,k,step,n].join('/'));
+      fittings++
+     }
+     m.frame.add(r.torso,r.limbs)
+    }
+    for(const [stand,weight,turn,lever,leg] of [[0,0,0,0,0],[1,0,0,0,0],[.5,1,.45,1,0],[0,-1,-.45,1,0],[0,0,.35,0,1],[0,0,-.35,0,-1]]){
+     pose(m,0,0,0,0,0,turn,0);
+     riderPose(m,weight,0,0,0,{...startSeated,x:0,z:0,v:4,stand,leg,braking:lever});
+     moveControls(m,lever,lever,1-lever,1);placeHands(m,0,true);
+     m.root.updateMatrixWorld(true);
+     checkJoints([bike.code,j,k,stand,weight,turn,leg].join('/'));
+     poses++
+    }
+   }
+  }
+  return {errors,eyePairs,poses,fittings}
+ }
  const result={};let total=0;
- for(const [i,bike] of bikes.entries()){
+ // 排氣、踏桿與引擎各自對腿部零件檢測，每款車褲及車靴都跑同樣的完整動作。
+ for(let style=0;style<4;style++)for(const [i,bike] of bikes.entries()){
   if(!bike.oil&&!kickKits[bike.code])continue;
   const m=garageBike(i),k=m.kicker;
+  const items=kitSelection();items[3]=kitModels[3][style].id;items[4]=kitModels[4][style].id;
+  fitGear(m,items,originalKit(i));
   selected=i;
   const code=bike.code,leg=m.rider.legs[1],pedal=m.pedals.arms[1];
   pose(m,0,0,0,0,0,0,0);riderPose(m,0,0,0,0,startSeated);m.root.updateMatrixWorld(true);
@@ -69,7 +146,7 @@ function checkClearance(){
   const peg=parts(m.pedals.assembly.children.find(o=>o.scale.x===1&&o.position.x===m.pedals.pegX));
   const master=parts(m.pedals.master,m.pedals.press),engine=parts(m.frame.getObjectByName(code+' / power unit'));
   const lever=k&&parts(k.pivot);
-  const errors=result[code]={};let bank=0;
+  const errors=result[code+'/'+items[3]+'/'+items[4]]={};let bank=0;
   function check(label,state,weight=0,start=null){
    total++;
    const roll=state.lean||0;
@@ -146,10 +223,17 @@ const assert=require('node:assert/strict'),fs=require('node:fs'),{chromium}=requ
   await page.route(/\/game\.js(?:\?.*)?$/,r=>r.fulfill({contentType:'text/javascript',body:source}));
   await page.goto(require('node:url').pathToFileURL('dist/index.html').href);
   await page.waitForFunction(()=>!!window.auditFeet);
+  if(process.argv.includes('--outfits')){
+   const report=await page.evaluate(()=>auditFeet(true));
+   assert.deepEqual(errors,[]);console.log(JSON.stringify(report));
+   assert.equal(report.eyePairs,32);assert.equal(report.poses,19*16*6);assert.equal(report.fittings,16*6*11);
+   assert.deepEqual(report.errors,{});
+   return
+  }
   const {total,result}=await page.evaluate(()=>auditFeet());
   assert.deepEqual(errors,[]);
-  assert.equal(Object.keys(result).length,7);
-  for(const [k,v] of Object.entries(result))console.log(k,JSON.stringify(v));
+  assert.equal(Object.keys(result).length,28);
+  for(const [k,v] of Object.entries(result))if(Object.keys(v).length)console.log(k,JSON.stringify(v));
   assert.ok(Object.values(result).every(v=>!Object.keys(v).length),'Right side mesh intersections');
   console.log('PASS: right foot controls and exhaust, '+total+' poses');
  }finally{await browser.close()}

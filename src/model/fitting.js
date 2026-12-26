@@ -8,12 +8,12 @@ function fittingRoom(){
  shadow(room,0,0,1.25,.76,.63);
  const sole=[-1,1].map(s=>shadow(room,s*.19,s*.052-.052,.3,.52,.92));
  const up=V(0,1,0),axis=V();
- function link(o,a,b,shorten=0){
+ function link(o,a,b){
   axis.subVectors(b,a);
-  o.scale.y=axis.length()-shorten;
+  o.scale.y=axis.length();
   axis.normalize();
-  o.position.copy(a).lerp(b,.5).addScaledVector(axis,-shorten*.5);
-  o.quaternion.setFromUnitVectors(up,axis)
+  o.position.copy(a).lerp(b,.5);
+  alignFabric(o,axis)
  }
  function stand(r,t,part,check){
   const {torso,limbs,helm}=r;
@@ -43,7 +43,7 @@ function fittingRoom(){
    shaft.quaternion.setFromUnitVectors(up,axis.subVectors(joint,ankle).normalize());
    shaft.rotateY(-s*.14);shaft.scale.y=1
   }
-  for(const {s,a,c,el,glove,knuckles,fingers} of r.arms){
+  for(const {s,a,c,el,glove,wrist,knuckles,fingers} of r.arms){
    const shoulder=V(s*.208,.356,0).applyQuaternion(torso.quaternion).add(torso.position);
    const hand=glove.position.set(s*(.302+.009*breath),.707+.01*s*tilt,-.097+.018*s*tilt);
    const high=goggles+(s>0?helmet:0);
@@ -58,7 +58,7 @@ function fittingRoom(){
    const pole=V(s*.67,-.3,1-1.54*high);
    pole.addScaledVector(line,-line.dot(pole)).normalize();
    el.position.copy(shoulder).lerp(hand,.49).addScaledVector(pole,sqrt(max(.003,.318**2-length**2*.25)));
-   link(a,shoulder,el.position);link(c,el.position,hand,.047);el.quaternion.copy(c.quaternion);
+   link(a,shoulder,el.position);link(c,el.position,hand);fitCuff(c,wrist,el,glove);
    knuckles.position.copy(hand);
    knuckles.rotation.set(-1.24+2.5*high+1.13*gloves,-s*(.24+.63*gloves),-s*1.34,'XZY');
    const palm=(x,y,z)=>V(x,y,z).applyQuaternion(knuckles.quaternion).add(hand);

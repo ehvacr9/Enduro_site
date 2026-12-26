@@ -1,10 +1,12 @@
-# 光華坑林道 · Guanghua Enduro 0.13.0
+# 光華坑林道 · Guanghua Enduro 0.14.0
 
 [19 款車的喇叭考證與原廠零件圖](docs/horns.md) · [比較 23 種合成喇叭聲](https://guanghua-enduro.fairaura1.chatgpt.site/horns.html)
 
 [正式站](https://guanghua-enduro.fairaura1.chatgpt.site/) · [Beta 測試站](https://guanghua-enduro-beta.fairaura1.chatgpt.site/) · [官方操作指南](docs/guide.md) · [開發與部署指南](docs/maintenance.md)
 
 在瀏覽器中選擇 19 款越野與多用途機車，在車庫聽聲浪與喇叭、看避震和燈號，或先飛到路線上空看地形，再進入林道騎乘。
+
+**0.14.0**　「穿裝備」新增[五類共 20 款越野裝備](docs/kit-models.md)。可獨立挑選風鏡、車衣、車褲、車靴與手套，和八款安全帽自由搭配。點縮圖試穿，確認後沿用到騎乘畫面。
 
 **0.13.0**　從車庫「去洗車」旁的「穿裝備」進入站立試穿，依[車手穿戴習慣](docs/rider-gear.md)逐步確認，或直接選擇想調整的裝備。八款越野帽直接並排比較，預設為 O’NEAL 3 Series。每台車共用目前這一套裝備。
 

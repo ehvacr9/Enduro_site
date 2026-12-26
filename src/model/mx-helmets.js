@@ -12,45 +12,19 @@ const mxHelmets=[
  {id:'xtrack',brand:'ACERBIS',name:'X-Track VTR',peak:[312,118,104,20,54],chin:[250,-170,44,12],crown:[182,183,.89],tail:[20,73,124],grill:'vtr'}
 ];
 const mxHelmetShapes=new Map();
-function helmetShape(id){
- if(!mxHelmetShapes.has(id))mxHelmetShapes.set(id,sculptHelmet(mxHelmets.find(h=>h.id===id)));
- return mxHelmetShapes.get(id)
+function helmetShape(id,goggles=kitModels[1][0].id){
+ const key=id+'/'+goggles;
+ if(!mxHelmetShapes.has(key))mxHelmetShapes.set(key,sculptHelmet(mxHelmets.find(h=>h.id===id),goggles));
+ return mxHelmetShapes.get(key)
 }
-function fitHelmet(m,id){
+function fitHelmet(m,id,goggles=m.rider.goggles){
  const rider=m.rider;
- if(rider.hat===id)return;
- // 保留原頭部關節、泥點材質和陰影旗標。頂點配色各車獨立，換款才更換網格。
+ if(rider.hat===id&&rider.goggles===goggles)return;
  const shell=rider.helm.children[0];
- const next=helmetShape(id).clone();
- shell.geometry.dispose();shell.geometry=next;rider.hat=id;rider.colors=null
+ const next=helmetShape(id,goggles).clone();
+ shell.geometry.dispose();shell.geometry=next;rider.hat=id;rider.goggles=goggles;rider.colors=null
 }
-
-// 安全帽步驟才逐幀繪製縮圖，沿用車庫的 WebGL context。
-function helmetThumbnails(){
- const room=new T.Scene(),eye=new T.OrthographicCamera(-.35,.35,.263,-.263,.01,3);
- lights(room,false);
- eye.position.set(1,.22,-.44);eye.lookAt(0,0,-.045);
- const viewport=new T.Vector4(),clip=new T.Vector4();
- return (target,id,colors)=>{
-  const geo=helmetShape(id).clone();
-  paintDyeGeometry(geo,colors);
-  const hat=mesh(room,geo,solid);hat.rotation.x=-.24;
-  const source=renderer.domElement,dpr=renderer.getPixelRatio(),w=target.width,h=target.height;
-  const clipped=renderer.getScissorTest();
-  renderer.getViewport(viewport);renderer.getScissor(clip);
-  try{
-   renderer.setViewport(0,0,w/dpr,h/dpr);renderer.setScissor(0,0,w/dpr,h/dpr);renderer.setScissorTest(true);
-   renderer.render(room,eye);
-   const g=target.getContext('2d');
-   g.globalCompositeOperation='copy';g.drawImage(source,0,source.height-h,w,h,0,0,w,h)
-  }finally{
-   renderer.setScissorTest(clipped);renderer.setScissor(clip);renderer.setViewport(viewport);
-   room.remove(hat);geo.dispose()
-  }
- }
-}
-
-function sculptHelmet({peak,chin,crown,tail,grill}){
+function sculptHelmet({peak,chin,crown,tail,grill},goggles){
  const [height,rear,roundness]=crown,[reach,rise,tipWidth,drop,opening]=peak;
  const [snout,low,half,rake]=chin;
  const shell=0,peakColor=1,lens=2,band=3,ink=0x10171b,carbon=0x273039,meshGrey=0x56616a,edge=0xe3e6db;
@@ -308,26 +282,78 @@ function sculptHelmet({peak,chin,crown,tail,grill}){
    row(paint,top,mid.slice(j,j+2),end.slice(j,j+2))
   }
  }
- // 風鏡固定在眼窗內。鏡片採分層反光，側綁帶跟著每種外殼的曲率。
- belt(ink,.95,TAU-.95,-35,18,40,5);
- belt(band,.95,TAU-.95,-29,12,40,8);
- belt(edge,.95,TAU-.95,-23,-19,40,10);
- function lensArc(t,v,offset){
-  const a=mix(-1.11,1.11,t);
-  const floor=-62+23*(1-smooth(.02,.32,abs(a)))+12*smooth(.8,1.11,abs(a));
-  return [(158+offset)*sin(a),mix(floor,44-10*a*a,v),-(195+offset)*cos(a)]
+ // 風鏡隨帽殼截面放樣，前緣橋接到鏡帶座。座標沿用帽體的毫米比例。
+ const eyeStart=indices.length;
+ const race=goggles==='racecraft',mega=goggles==='armega',air=goggles==='airbrake';
+ const beltHalf=race?21:mega?24:air?20:25;
+ // Aviator 3 的帽簷側鎖點較低，寬鏡帶須穿過鎖點下方。
+ const baseY=grill==='spear'?-15:-8;
+ belt(ink,.98,TAU-.98,baseY-beltHalf-3,baseY+beltHalf+3,44,6);
+ belt(band,.98,TAU-.98,baseY-beltHalf,baseY+beltHalf,44,10);
+ if(race||air){
+  for(const dy of air?[-15,13]:[-14])belt(edge,1.04,TAU-1.04,baseY+dy,baseY+dy+3,44,12)
  }
- for(const [paint,lo,hi,k,shade] of [[ink,-.115,1.12,0],[edge,-.054,1.05,3],[carbon,0,1,6],[lens,.04,.43,8,-.48],[lens,.43,.89,8,0],[lens,.89,.96,8,.56]]){
-  const span=k<6?1:k===6?.98:.93;
-  const line=y=>samples(32,t=>lensArc(.5+(t-.5)*span,y,k));
+ for(const s of [-1,1]){
+  const trim=(paint,start,end,lo,hi,off)=>belt(paint,PI-s*start,PI-s*end,lo+baseY,hi+baseY,6,off);
+  if(mega)for(let j=0;j<3;j++)trim(ink,.42+j*.17,.5+j*.17,-22,22,13);
+  if(!race&&!mega&&!air){
+   trim(ink,.34,1.45,-4,2,13);trim(edge,.29,.37,-15,16,13)
+  }
+  // 以帽殼自身方位定義後調節扣，避免縮進較方的帽型。
+  trim(carbon,.085,.29,-beltHalf-4,beltHalf+4,15);
+  trim(band,.119,.251,-beltHalf+2,beltHalf-2,17)
+ }
+ const span=race?1.1:mega?1.15:air?1.13:1.055;
+ function lensArc(t,v,offset){
+  const k=(2*t-1),a=k*span,u=abs(k);
+  const nose=(race?24:mega?20:air?19:25)*(1-smooth(.018,air?.39:.285,u));
+  const lower=(race?-58:mega?-62:air?-61:-56)+nose+(race?8:mega?13:air?19:17)*smooth(.68,1,u);
+  const upper=race?38+5*smooth(.16,.5,u)-14*smooth(.65,1,u):mega?45-18*u**4:
+   air?44-16*u*u:41-24*u**3;
+  return [(158+offset)*sin(a),mix(lower,upper,v),-(195+offset)*cos(a)]
+ }
+ // 下緣排水槽、鏡框厚度、視窗寬度及邊角弧度皆依款式改變。
+ const rim=race?.086:mega?.047:air?.064:.055;
+ for(const [paint,lo,hi,k,shade] of [[ink,-.091,1.1,0],[air?band:edge,-.048,1.056,3],[carbon,0,1,6],
+   [lens,rim,.39,8,-.43],[lens,.39,.94-rim,8,0],[lens,.94-rim,1-rim,8,.5]]){
+  const width=k<6?1:k===6?.979:1-rim;
+  const line=y=>samples(32,t=>lensArc(.5+(t-.5)*width,y,k));
   const lower=line(lo),upper=line(hi);
   for(let i=0;i<32;i++){
    const a=(i-15.5)/16;
    face(paint,[a,0,-1],[lower[i],lower[i+1],upper[i+1],upper[i]],shade)
   }
  }
+ const pane=(paint,a,b,c,d,k)=>face(paint,[a+b-1,0,-1],[lensArc(a,c,k),lensArc(b,c,k),lensArc(b,d,k),lensArc(a,d,k)]);
+ if(mega)for(const u of [.18,.5,.82]){
+  pane(ink,u-.025,u+.025,.97,1.066,10);pane(ink,u-.025,u+.025,-.07,.033,10)
+ }
+ if(!race&&!mega&&!air)for(const u of [.19,.31,.69,.81])pane(ink,u-.05,u+.05,-.077,.045,11);
+ for(const s of [-1,1]){
+  const coord=t=>s<0?t:1-t;
+  const panel=(paint,u,v,l,h,depth)=>{
+   const rear=y=>dome(s*(race?1.63:mega?1.54:air?1.49:1.44),y,depth+8);
+   const point=(t,y)=>{
+    const a=lensArc(coord(.032),(y+48)/80,depth),b=rear(y);
+    return a.map((p,i)=>mix(p,b[i],t))
+   };
+   face(paint,[s,0,-.3],[point(u,l),point(v,l+3),point(v,h-3),point(u,h)])
+  };
+  panel(ink,0,1,-39,23,12);
+  panel(race?band:air?edge:carbon,.06,.96,-32,17,15);
+  if(mega)panel(band,.19,.75,-26,13,18);
+  if(race)panel(carbon,.18,.59,-29,13,19);
+  if(air)panel(ink,.28,.79,-25,10,19);
+  if(!race&&!air&&!mega)panel(band,.24,.93,-18,6,18);
+  // 外側撕片定位釘。
+  const u=coord(.074);pane(edge,u-.009,u+.009,.51,.594,11)
+ }
+ if(race||air){
+  const h=race?-62:-54;
+  for(const s of [-1,1])face(ink,[s,0,-1],[[0,-34,-205],[s*33,-53,-201],[s*28,h,-210],[0,h-5,-219]])
+ }
  row(edge,front,[lensArc(.24,.78,10),lensArc(.39,.835,10)],[lensArc(.24,.82,10),lensArc(.39,.875,10)]);
- const g=geoData(xyz,colors,null,true);g.setIndex(indices);
+ const g=geoData(xyz,colors,null,true);g.setIndex(indices);g.userData.eyeStart=eyeStart;
  // 中立坐姿上身略前傾，還原帽簷相對地面的角度。
  g.rotateX(.21);g.computeVertexNormals();g.userData.dyes=dyes;
  return g

@@ -1,7 +1,7 @@
 // 流程順序與存檔中的配色索引分開，讓舊穿搭能沿用。參考 docs/rider-gear.md。
 const wardrobe=(()=>{
  const key='ghk/rider-kit/2',panel=$('wardrobe'),stage=$('kitStage'),rack=$('kitRack');
- const zones=[...$('kitZones').children],grid=$('helmetGrid');
+ const zones=[...$('kitZones').children],grid=$('kitOptions');
  const steps=[
   [3,'調整褲腰，讓護膝對準膝蓋。'],
   [4,'整理褲管，扣好靴筒外側的扣帶。'],
@@ -30,31 +30,34 @@ const wardrobe=(()=>{
  }
  const saved=read(),checked=new Set(),pending=[];
  const active=()=>!panel.hidden,model=()=>models[selected];
- let hat=mxHelmets.find(h=>h.id===saved.hat)?.id??mxHelmets[0].id;
- let draft,step,part,zone,mannequin,drawThumb,checking=0,busy=false;
- function dress(m,id,colors){fitHelmet(m,id);paintRider(m,colors)}
- function equip(m){dress(m,saved.hat,saved.colors||originalKit(selected))}
- saved.hat=hat;
+ saved.items=kitSelection([saved.hat,...(Array.isArray(saved.gear)?saved.gear:[])]);
+ let items,draft,step,part,zone,mannequin,drawThumb,checking=0,busy=false;
+ function equip(m){fitGear(m,saved.items,saved.colors||originalKit(selected))}
  function pressed(button,value){button.setAttribute('aria-pressed',String(value))}
- const hatButtons=mxHelmets.map(h=>{
+ const options=kitModels.map((list,i)=>list.map(item=>{
   const button=document.createElement('button');
-  button.dataset.helmet=h.id;
-  button.innerHTML='<canvas width="168" height="126" aria-hidden="true"></canvas><b>'+h.brand+'</b><span>'+h.name+'</span>';
+  button.dataset.model=item.id;
+  button.innerHTML='<canvas width="168" height="126" aria-hidden="true"></canvas><b>'+item.brand+'</b><span>'+item.name+'</span>';
   button.onclick=()=>{
-   if(hat===h.id)return;
-   hat=h.id;checked.delete(part);refresh()
+   if(items[i]===item.id)return;
+   items=items.slice();items[i]=item.id;checked.delete(i);refresh()
   };
-  grid.append(button);return button
- });
- function hats(){
-  pending.length=0;grid.hidden=part!==0;
-  if(grid.hidden)return;
-  const signature=draft.slice(0,4).join('.');
-  hatButtons.forEach((button,i)=>{
-   const art=button.firstElementChild,id=mxHelmets[i].id;
-   pressed(button,id===hat);
+  return button
+ }));
+ function choices(){
+  pending.length=0;
+  if(grid.dataset.part!==String(part)){
+   grid.dataset.part=part;grid.setAttribute('aria-label',kitParts[part][0]+'款式');
+   grid.replaceChildren(...options[part])
+  }
+  // 改鏡片時帽型清單也要重畫。其餘款式僅受自身兩個色區影響。
+  const signature=part===0?[items[1],...draft.slice(0,4)].join('.'):
+   [part===1?items[0]:'',...draft.slice(2*part,2*part+2)].join('.');
+  for(const button of options[part]){
+   const art=button.firstElementChild,id=button.dataset.model;
+   pressed(button,id===items[part]);
    if(art.dataset.paint!==signature)pending.push({art,id,signature})
-  })
+  }
  }
  // 縮圖用兩塊即時色版，不另開 WebGL 或在手機上回讀六張畫面。
  const art=[
@@ -94,10 +97,10 @@ const wardrobe=(()=>{
   $('kitError').hidden=true;
   $('kitPart').textContent=kitParts[part][0];
   $('kitCount').textContent=pad(step+1)+' / '+pad(steps.length);
-  $('kitStatus').textContent=complete?'整裝完成':checked.has(part)?'已確認':part===0?mxHelmets.find(h=>h.id===hat).name:'';
+  $('kitStatus').textContent=complete?'整裝完成':checked.has(part)?'已確認':kitModels[part].find(h=>h.id===items[part]).name;
   $('kitHint').textContent=complete?'裝備已就緒，按「去越野」回到車庫。':steps[step][1];
   $('kitApply').disabled=complete;
-  hats();
+  choices();
   tabs.forEach((button,j)=>{
    const i=steps[j][0],done=checked.has(i);
    pressed(button,j===step);
@@ -114,17 +117,17 @@ const wardrobe=(()=>{
   swatches.forEach((button,i)=>pressed(button,color===palette[i][0]));
   $('kitTone').textContent=palette.find(([n])=>n===color)?.[1]||hex(color).toUpperCase();
   $('kitCustom').value=hex(color);
-  dress(model(),hat,draft);lastChoice=-1
+  fitGear(model(),items,draft);lastChoice=-1
  }
  function save(){
-  if(saved.colors===draft&&hat===saved.hat)return true;
-  try{localStorage.setItem(key,JSON.stringify({colors:draft,hat}))}
+  if(saved.colors===draft&&items===saved.items)return true;
+  try{localStorage.setItem(key,JSON.stringify({colors:draft,hat:items[0],gear:items.slice(1)}))}
   catch{
    $('kitError').textContent='無法儲存，請檢查瀏覽器的儲存權限。';
    $('kitError').hidden=false;
    $('kitPanel').scrollTop=$('kitPanel').scrollHeight;return false
   }
-  saved.colors=draft;saved.hat=hat;return true
+  saved.colors=draft;saved.items=items;return true
  }
  $('kitApply').onclick=async()=>{
   if(busy||!save())return;
@@ -172,7 +175,7 @@ const wardrobe=(()=>{
     resetHardware(m);
     mannequin??=fittingRoom();
     mannequin.room.add(r.torso,r.limbs);
-    checked.clear();hat=saved.hat;draft=saved.colors||originalKit(selected);
+    checked.clear();items=saved.items;draft=saved.colors||originalKit(selected);
     scaleBy(1);select(0)
    }else{
     pending.length=0;
@@ -235,8 +238,8 @@ const wardrobe=(()=>{
   const bike=model(),W=innerWidth,H=innerHeight;
   if(pending.length){
    const {art,id,signature}=pending.shift();
-   drawThumb??=helmetThumbnails();
-   drawThumb(art,id,draft);
+   drawThumb??=gearThumbnails();
+   drawThumb(art,part,id,items,draft);
    art.dataset.paint=signature;art.style.visibility=''
   }
   // 全身構圖固定；只有手動放大時，縮放中心才移向目前選取的部品。
