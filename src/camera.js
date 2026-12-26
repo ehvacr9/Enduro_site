@@ -318,7 +318,7 @@ function orbitHeight(pivot,fx,fz,radius,elevation,h){
  return max(terrainLift,elevation)
 }
 // 只為畫面內插姿態。計時、撞擊、車轍與檢查點始終讀取固定步的狀態。
-const displayFields=['x','z','height','rear','front','spin','frontSpin','lift','pitch','lean','forkTurn','slip','cf','cr','weight','acc','kickYaw','v','braking','leg','stand','clutch'];
+const displayFields=['x','z','height','rear','front','spin','frontSpin','lift','pitch','lean','forkTurn','slip','cf','cr','weight','acc','kickYaw','v','braking','brakeFoot','leg','stand','clutch'];
 let prevRide={},poseFrame=null,poseOwner=null;
 function rememberRide(){
  if(poseOwner!==p){poseOwner=p;poseFrame=Object.create(p)}

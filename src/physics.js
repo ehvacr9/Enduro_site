@@ -4,7 +4,7 @@ function spawnAt(s){return s===launchS?launchPoint():at(s)}
 function resetState(s,ignitionPending=false){
  resetSignal(model);
  const a=spawnAt(s);
- p={clutch:0,stand:0,standing:false,contactDelay:0,walls:[{age:Infinity,quiet:Infinity},{age:Infinity,quiet:Infinity}],signal:0,signalAge:Infinity,walk:footState(),leg:0,legTap:0,pegTime:0,dab:null,dabWait:0,risk:0,neutral:true,ignitionPending,cranking:0,stalled:ignitionPending,stallTime:0,heldClutch:0,impulse:0,liftKind:"",toeAge:1,toeDir:0,braking:0,brakeSlip:0,scrub:0,tireUse:0,splash:0,x:a.x,z:a.z,s,d:0,heading:a.heading,v:0,steer:0,steerTravel:0,forkTurn:0,rollRate:0,slip:0,throttle:0,lean:0,bal:0,weight:0,activeLift:false,pitchRate:0,shiftBody:0,liftCool:0,backTime:0,runTime:0,runDist:0,oldDepth:0,depth:0,rut:0,traction:1,rpm:ignitionPending?0:b.idle,gear:1,shift:0,lift:0,rearShare:.52,spinSpeed:0,rearSliding:false,
+ p={clutch:0,stand:0,standing:false,contactDelay:0,walls:[{age:Infinity,quiet:Infinity},{age:Infinity,quiet:Infinity}],signal:0,signalAge:Infinity,walk:footState(),leg:0,legTap:0,pegTime:0,dab:null,dabWait:0,risk:0,neutral:true,ignitionPending,cranking:0,stalled:ignitionPending,stallTime:0,heldClutch:0,impulse:0,liftKind:"",toeAge:1,toeDir:0,brakeFoot:0,braking:0,brakeSlip:0,scrub:0,tireUse:0,splash:0,x:a.x,z:a.z,s,d:0,heading:a.heading,v:0,steer:0,steerTravel:0,forkTurn:0,rollRate:0,slip:0,throttle:0,lean:0,bal:0,weight:0,activeLift:false,pitchRate:0,shiftBody:0,liftCool:0,backTime:0,runTime:0,runDist:0,oldDepth:0,depth:0,rut:0,traction:1,rpm:ignitionPending?0:b.idle,gear:1,shift:0,lift:0,rearShare:.52,spinSpeed:0,rearSliding:false,
     vx:0,vz:0,vy:0,height:a.y,roadPitch:0,pitch:0,acc:0,spin:0,front:0,rear:0,cf:0,cr:0,vf:0,vr:0,air:false,fall:0,
     surface:surfaceAt(s,0,0,a.x,a.z),spray:0,grit:0,
     wakes:[1,-1].map(side=>({side,wet:false,drops:0,age:0,fan:side})),
@@ -557,6 +557,9 @@ function rideStep(h){
    else tell(p.neutral&&!plan.lesson?'空白鍵 + 左 Shift 入一檔　按 ↑ 補油並放開離合器':'引擎已發動',plan.lesson?.92:2.6)
   }
  }
+ // 只平滑鞋底從腳踏移向煞車的動作，不延後輪胎制動。
+ const cover=p.pilot?p.pilot.brake:keys.ArrowDown;
+ p.brakeFoot=clamp(p.brakeFoot+(cover?9:-6)*h);
  if(p.pilot){pilotStep(h);return}
  const brake=!!keys.ArrowDown;
  clutchStep(h,brake);

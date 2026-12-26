@@ -151,7 +151,7 @@ node build.mjs
 
 - `pilot.js` 共用 `traffic.js` 的路線預讀和換檔。騎乘接管狀態放在 `p.pilot`，取消排名則記在 `record.assisted`，只有新一趟出發才清除。自駕使用導引線跟隨，仍更新地形接觸、聲音與檢查點。
 - `traffic.js` 的 `readLine` 依前方彎度、坡度與障礙收回提速，積水及停車區不加速。自駕巡航目標最多提高 16%，慢速陪騎者也會略為加快。用 `node trail-test.mjs` 比較固定視距的目標速度。要比較實際進度，可讓 CRF300L 在晴天從第一條路線起點自駕 90 秒，記錄 `p.pilot.d`，再清除車流重跑。跟車距離、煞車與待避都會影響結果。
-- `model/protection.js` 負責玩家護具。靴筒、腳掌和護膝分別掛在小腿、腳踝及膝蓋的活動節點，手套的指節在 `camera.js` 跟隨拉桿。變更後以 `node starter-test.cjs` 核對發動接觸點，以 `node ride-test.cjs` 檢查騎姿和渲染。參考[護具資料](rider-gear.md)。
+- `model/protection.js` 負責玩家護具。靴筒、腳掌和護膝分別掛在小腿、腳踝及膝蓋的活動節點，手套的指節在 `camera.js` 跟隨拉桿。變更後以 `node starter-test.cjs` 核對發動接觸點，以 `node ride-test.cjs` 檢查騎姿和渲染。修改排氣管、後煞、踩發桿或腿部關節後，先執行 `node build.mjs`，再執行 `node foot-clearance-test.cjs` 檢查腳踏支點與網格穿透。參考[護具資料](rider-gear.md)。
 - `profile.js` 管理本機暱稱、公開身分與同步碼。排行榜的查詢欄只讀取名次。用 `node sync-test.cjs` 驗證查詢、改名、跨裝置及身分隔離。
 - `welcome.js` 在網站首次進站時帶入暱稱。優先使用已登錄身分，再讀本機 `ghk/display-name`。在等候輸入時分批預備聲音。登入與「個人設定」共用同一組身分。
 - `standings.js` 在起跑後立即非同步取憑證。`navigation.js` 在各關卡記下分段時間。啟用自駕會撤銷憑證，完騎也再次檢查資格。排行榜由獨立的 [Worker 和 D1](../leaderboard/README.md) 提供，推送 main 只更新 Beta 遊戲前端。

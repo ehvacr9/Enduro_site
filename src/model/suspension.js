@@ -290,6 +290,9 @@ function platformPeg(g,k,i,s,inner){
 }
 function rearPedalSet(m,i){
  const k=footKits[i],{x,y,z,w,kind,cast}=k,P=m.rear.P,assembly=group(m.frame),footing=group(assembly),arms=[],gs=i===5,adv=i===12;
+ // 右腳作動區。二行程與 XR 的靴心靠腳踏外半部，讓內側貼近引擎蓋。
+ const offset=bikes[i].oil||i===8?(i===8?.032:i===13?.027:.022):0;
+ const clevis=offset?-.054:0;
  assembly.name='Foot controls';const centre=x-(kind===2?.039:.032),pegX=x-(kind===1?.086:kind===2?.087:.074);
  for(let s of [-1,1]){
   const left=s<0,j=left?0:1,px=pegX*s;
@@ -299,7 +302,7 @@ function rearPedalSet(m,i){
   for(let Y of [P.y-.021,y+.015])axle(footing,chrome,px+s*.012,Y,mix(P.z,z,.5),.007,.011,6);
   axle(footing,col,(px+s*.093)*.5,P.y,P.z,.018,abs(px)-.068);
   let dy=k.dy[j],D=k.dist[j],pivotZ=z+(left?(gs?.017:adv?.014:-.049):.038),
-      pivotY=y+(left?(gs?.022:.042):.008),pivotX=s*(centre-.026),
+      pivotY=y+(left?(gs?.022:.042):offset?-.032:.008),pivotX=s*(centre-.026)+(left?0:offset*.44),
       a=group(assembly,pivotX,pivotY,pivotZ),span=D+pivotZ-z,rise=y+dy-pivotY,
       color=left&&i===8?0x35393d:adv?0x474d4f:left?0xa9adb0:gs?0x979d9f:0xbabec1;
   a.name=left?'Shift lever':'Brake pedal';
@@ -319,14 +322,14 @@ function rearPedalSet(m,i){
    box(tip,kind===1?0x666a6b:color,s*.029,-.003,0,.064,.01,.028);
    for(let side of [-1,1])for(let j=0;j<7;j++)box(tip,steel,s*(.005+j*.0087),.004,side*.013,.005,.009,.006);
    for(let j=0;j<3;j++)box(tip,dark,s*(.014+j*.015),.0024,0,.007,.001,.017);
-   rod(a,color,[0,0,0],[0,.011,.044],.013,.008);
-   axle(a,steel,0,.011,.044,.009,.023)
+   rod(a,color,[0,0,0],[clevis,.011,.044],.013,.008);
+   axle(a,steel,clevis,.011,.044,.009,.023)
   }
   compressParts(tip);compressParts(a);
-  arms.push({a,tip,end:V(s*.026,rise,-span),point:V(),axis:V(s*centre,y,z),theta:0})
+  arms.push({a,tip,end:V(s*.026,rise,-span),point:V(),axis:V(s*centre+(left?0:offset),y,z),theta:0})
  }
  const master=group(assembly),press=group(assembly),br=arms[1].a.position,
- cap=V(br.x,br.y+.095,br.z+.044),axis=V(0,.011,.044);
+ cap=V(br.x+clevis,br.y+.095,br.z+.044),axis=V(clevis,.011,.044);
  if(bikes[i].drum){
   axis.set(0,-.049,0);rod(arms[1].a,steel,[0,0,0],axis.toArray(),.009);
   axle(arms[1].a,chrome,0,-.049,0,.008,.028,6)
@@ -357,7 +360,7 @@ function rearPedalSet(m,i){
   compressParts(gearRod.node)
  }
  const stand=makeSideSupport(m,i,k);
- m.pedals={assembly,k,pegX,arms,master,press,cap,axis,gearRod,stand,tmp:V()};
+ m.pedals={assembly,k,pegX,offset,arms,master,press,cap,axis,gearRod,stand,tmp:V()};
  pedalMotion(m,0,0,0)
 }
 const axisDrum=V(1,0,0);
@@ -420,12 +423,26 @@ function footAction(m,state,drop){
  const press=smooth(.265,.451,u)*(1-smooth(.532,.79,u))*shiftFoot;
  const aim=smooth(0,.16,u)*(1-smooth(.865,1,u))*shiftFoot;
  const slide=smooth(.118,.30,u)*(1-smooth(.74,.887,u))*shiftFoot;
- const rear=clamp(state.braking||0)*avail*(1-smooth(.05,.42,state.leg||0));
+ // 鞋尖先覆上踏面才下壓。出腳、踩發和蹬地時不讓後煞踏板自行作動。
+ const available=avail*(1-smooth(.05,.42,state.leg||0))*(1-smooth(0,.12,m.startPose?.foot||0));
+ const brake=clamp(state.braking||0),cover=m.pedals.offset?clamp(state.brakeFoot??brake)*available:1;
+ const rear=brake*available*smooth(.72,1,cover);
  pedalMotion(m,dir>0?press:0,dir<0?press:0,rear);
- return {aim:dir?aim:0,slide:dir?slide:0,up:dir>0,rear}
+ return {aim:dir?aim:0,slide:dir?slide:0,up:dir>0,rear,cover,stand:state.stand||0}
 }
 function bootPivot(m,j,boot,a){
- const o=m.pedals.arms[j],yaw=(j?1:-1)*.135,d=(o.axis.z-o.point.z)*cos(yaw),y=o.point.y-o.axis.y;
+ const o=m.pedals.arms[j];
+ if(j&&m.pedals.offset){
+  // 靴底由前掌移到足弓。接觸時鞋底與踏面齒冠相切，保留靴尖的內收角度。
+  const cover=smooth(0,.72,a.cover),yaw=.02+.04*cover;
+  const d=(o.axis.z-o.point.z)*cos(yaw)+(o.axis.x-o.point.x)*sin(yaw);
+  const y=o.point.y-o.axis.y,press=atan2(y,d)+Math.asin((.012+.004*(1-a.rear))/hypot(d,y));
+  const angle=mix(.048+.042*a.stand,press,cover)+.094*sin(PI*cover);
+  const z=mix(.087+.032*a.stand,.181-d*cos(angle)-y*sin(angle),cover);
+  boot.rotation.set(angle,yaw,0,'YXZ');
+  return V(0,.083,z).applyQuaternion(boot.quaternion).add(o.axis)
+ }
+ const yaw=(j?1:-1)*.135,d=(o.axis.z-o.point.z)*cos(yaw),y=o.point.y-o.axis.y;
  // 靴底到腳踝 80 mm，左鞋頭上緣到靴底 63 mm。將踏桿換到靴子的座標系解接觸角度。
  const H=j?-.009-.012*(1-a.rear):a.up?.075:-.012;
  const target=atan2(y,d)-Math.asin(clamp(H/hypot(d,y),-.85,.85));

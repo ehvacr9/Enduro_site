@@ -33,27 +33,30 @@ function installStartSwitch(d,unit,grip,code){
  d.starter={cap,contact,normal,restZ:cap.position.z,travel:stroke*.001}
 }
 
-// 踏桿有效長、待踩角、行程終點、抬髖高度及腳踏前方的軸心位置。
+// 踩發桿長、上止點、下止點、抬髖、軸心在腳踏前方的距離、橫向位置、曲柄外偏。
+// 收納時曲柄與踏面一起向前貼車，展開後才繞引擎橫軸下踩。
 const kickKits={
- XR:[.218,-.32,2.19,.111,.103], YZ125:[.185,-.26,2.04,.028,.079],
- DT125:[.197,-.29,2.11,.054,.089]
+ XR:[.218,-.25,2.19,.111,.065,.131,.084],
+ YZ125:[.185,-.19,2.04,.028,.064,.127,.08],
+ DT125:[.197,-.21,2.11,.054,.045,.119,.081]
 };
 function installKickStart(m,code){
  if(!kickKits[code])return;
- const [length,top,bottom,hip,offset]=kickKits[code],peg=m.pedals.arms[1].axis;
- const pivot=group(m.frame,peg.x-.024,peg.y+.091,peg.z-offset);
- const toe=group(pivot,.04,length,0);
- axle(pivot,0x3b4049,-.033,0,0,.02,.096,14);
- axle(pivot,chrome,.016,0,0,.009,.009,8);
- bendPipe(pivot,0x646b75,[[0,0,0],[.018,.039,0],[.03,length-.045,0],[.04,length,0]],.014,10);
- bendPipe(pivot,chrome,[[.028,.039,0],[.038,length-.057,0],[.05,length-.02,0]],.0055,8);
- rod(pivot,steel,[.04,length-.012,0],[.04,length+.013,0],.014,.014,10);
+ const [length,top,bottom,hip,offset,x,reach]=kickKits[code],peg=m.pedals.arms[1].axis;
+ const pivot=group(m.frame,x,peg.y+.091,peg.z-offset);
+ const hinge=group(pivot),toe=group(hinge,reach,length,0);
+ axle(pivot,0x3b4049,-.023,0,0,.018,.066,14);
+ axle(pivot,chrome,.012,0,0,.008,.007,8);
+ rod(hinge,steel,[0,-.011,0],[0,.026,0],.014,.014,10);
+ bendPipe(hinge,0x646b75,[[0,.009,0],[reach*.79,.05,0],[reach*.97,length-.048,0],[reach,length,0]],.012,10);
+ bendPipe(hinge,chrome,[[reach*.91,.05,0],[reach*1.08,length-.055,0],[reach+.012,length-.02,0]],.004,8);
+ rod(hinge,steel,[reach,length-.012,0],[reach,length+.013,0],.013,.013,10);
  axle(toe,chrome,.042,0,0,.01,.084,12);
  for(let i=0;i<9;i++)axle(toe,code==='YZ125'?steel:0x2a2d31,.014+.008*i,0,0,.012,.005,10);
  axle(toe,steel,.084,0,0,.014,.005,12);
- bake(toe);bake(pivot);
- m.kicker={pivot,toe,top,bottom,hip};
- pivot.rotation.x=top;toe.rotation.y=-PI/2
+ bake(toe);bake(hinge);bake(pivot);
+ m.kicker={pivot,hinge,toe,top,bottom,hip};
+ pivot.rotation.x=.23;hinge.rotation.y=PI/2
 }
 
 // t=0 是按鍵觸點或靴底接觸。接火、按鍵放開及踏桿止擋沿用合成器時鐘。
@@ -77,7 +80,7 @@ function startPose(cycle,age){
  const down=push*(1-smooth(0,1,returnAt))+.019*sin(PI*clamp(rest/.065));
  const foot=smooth(0,prepare,age)*(1-smooth(.025,.34,rest));
  return {down,push,foot,release:smooth(-.10*stroke,back*.44,after),
-  fold:smooth(0,prepare*.59,age)*(1-smooth(.065,.27,rest)),
+  fold:smooth(.22*prepare,.70*prepare,age)*(1-smooth(.035,.18,rest)),
   brace:smooth(0,.82*prepare,age)*(1-smooth(.026,.32,rest))}
 }
 function setStarter(m,pose){
@@ -89,20 +92,24 @@ function setStarter(m,pose){
   key.cap.position.z=key.restZ-travel;
   poseThumb(key,key.contact,pose?.reach||0,travel)
  }else if(k){
-  k.pivot.rotation.x=mix(k.top,k.bottom,pose?.down||0);
-  k.toe.rotation.y=-PI/2*(1-(pose?.fold||0))
+  const open=pose?.fold||0;
+  k.pivot.rotation.x=mix(.23,k.top,open)+(k.bottom-k.top)*(pose?.down||0);
+  k.hinge.rotation.y=PI/2*(1-open)
  }
 }
 function kickBoot(m,ankle,boot){
  const {top,bottom,pivot,toe}=m.kicker,{foot,push,release}=m.startPose;
- // 靴底以踏面中點為支點。卸力後先向外抽腳，彈簧回程不把腿一起彈起。
+ // 靴底以踏面外半部為支點。卸力後先向外抽腳，彈簧回程不把腿一起彈起。
  const target=toe.position.clone().applyAxisAngle(V(1,0,0),mix(top,bottom,push)).add(pivot.position);
- const arc=sin(PI*foot);
- target.x+=.046+.091*release+.055*arc;
- target.y+=.012+.044*release+.046*arc;
- const q=new T.Quaternion().setFromEuler(new T.Euler(.18-.46*push,.095,0,'YXZ'));
+ target.x+=.074+.13*release;
+ target.y+=.0145+.061*release;
+ const q=new T.Quaternion().setFromEuler(new T.Euler(.18-.46*push,.055,0,'YXZ'));
  boot.quaternion.slerp(q,foot);
- ankle.lerp(target.add(V(0,.08,.079).applyQuaternion(q)),foot)
+ // 提膝以前先抽開靴子。回收時繞過正在收折的曲柄，再放回腳踏。
+ const arc=sin(PI*foot);
+ ankle.lerp(target.add(V(0,.083,.079).applyQuaternion(q)),foot);
+ ankle.x+=arc*(.17-.088*release);
+ ankle.y+=arc*(.126-.069*release)
 }
 
 // 車庫發動試聽使用騎乘中的關節及接觸點，不依賴地形或上一輪的操作狀態。

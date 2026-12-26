@@ -187,7 +187,7 @@ function powerplant(frame,i,b){
  let outline=[[-.126,-.041],[-.08,-.111],[.076,-.123],[.179,-.074],[.202,.021],[.131,.113],[.012,.119],[-.079,.081]];
  fair(g,cast,outline.map(([f,j])=>[f*jScale(i),cy+j*jScale(i)]),x*1.79,0,.013);
  for(let s of [-1,1]){
-  const X=x*s,k=s===1?r:r*.79,zz=s===1?.014:-.073,yy=s===1?cy:cy+.009;
+  const X=s>0&&(two||i===8)?min(x,i===13?.078:.085):x*s,k=s===1?r:r*.79,zz=s===1?.014:-.073,yy=s===1?cy:cy+.009;
   axle(g,cast,X,yy,zz,k+.013,.042,16);
   axle(g,iron30,X+s*.022,yy,zz,k+.004,.009,18);
   rod(g,cover,[X+s*.026,yy,zz],[X+s*.051,yy,zz],k,k*.919,20);
@@ -258,7 +258,8 @@ function powerplant(frame,i,b){
   rod(g,steel,[-.095,y+.056,.064],[.077,y+.056,.064],.041,.041,12);
   axle(g,cast,-.094,y+.056,.064,.045,.017,10)
  }
- if(i===8||i===11||i===10||i===13){
+ // XR、YZ、DT 的踏桿由 installKickStart 組裝，不能再疊一支固定桿。
+ if(i===10){
   pipe(g,steel,[[x+.017,cy+.046,.113],[x+.041,cy+.101,.037],[x+.042,cy+.209,-.023]],.01);
   axle(g,dark,x+.042,cy+.207,-.023,.014,.084)
  }

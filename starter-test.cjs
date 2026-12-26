@@ -46,19 +46,20 @@ function measureStarts(){
      frame(spin+back);near(key.cap.position.z,key.restZ-key.travel*.5);
      frame(end);near(key.cap.position.z,key.restZ);near(from.distanceTo(atTip()),0)
     }else{
-     near(k.toe.rotation.y,-PI/2);
+     near(k.hinge.rotation.y,PI/2);
      let last=k.top;
      for(const u of [0,cycle.free,.35,.64,.89]){
       frame(prepare+u*stroke);
-      const contact=k.toe.localToWorld(V(.046,0,0));contact.y+=.012;
-      near(contact.distanceTo(boot.localToWorld(V(0,-.08,-.079))),0);
+      near(k.hinge.rotation.y,0);
+      const contact=k.toe.localToWorld(V(.074,0,0));contact.y+=.0145;
+      near(contact.distanceTo(boot.localToWorld(V(0,-.083,-.079))),0);
       if(k.pivot.rotation.x<last-1e-6)throw Error(bike.code+' stroke');
       last=k.pivot.rotation.x
      }
      near(last,k.bottom);
      frame(spin+back*.5);near(k.pivot.rotation.x,(k.bottom+k.top)*.5);
      frame(spin+back);near(k.pivot.rotation.x,k.top);
-     frame(end);near(k.toe.rotation.y,-PI/2);near(idle.distanceTo(boot.position),0)
+     frame(end);near(k.hinge.rotation.y,PI/2);near(idle.distanceTo(boot.position),0)
     }
     // 在無預錄聲部的真實合成器中確認移動手腳時尚未發出按鍵或踩踏聲。
     for(const rate of [44100,48000]){

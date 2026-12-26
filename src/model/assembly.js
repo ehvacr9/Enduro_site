@@ -71,7 +71,8 @@ function positionFeet(m,move,p,fall=null){
  let fx=sin(p.heading),fz=-cos(p.heading);
  for(let [index,leg] of r.legs.entries()){
   let {s,thigh,shin,knee,boot,shaft}=leg;
-  let hip=V(s*.123,.02,.015).add(r.torso.position);
+  const clearPipe=s>0&&m.pedals.offset>0;
+  let hip=V(s*(m.pedals.offset?.139:.123),.02,.015).add(r.torso.position);
   let ankle=bootPivot(m,index,boot,action);
   const inside=fall&&s===fall.side;
   const recoverLeg=fall?max(s*(p.crash?.leg||0)*(1-smooth(0,.17,p.crash?.age||0)),inside?fall.plant:0):0;
@@ -97,9 +98,16 @@ function positionFeet(m,move,p,fall=null){
    const target=m.frame.worldToLocal(V(x,y,z));
    target.x=s*max(s*target.x,.29-.062*touch);
    // 髖到踝的距離留出屈膝空間，坡面落差大時不把腿拉直。
-   const span=target.sub(hip).clampLength(0,2*legLength-.018);
+   const span=target.sub(hip);
+   if(clearPipe){
+    // 展腿時先朝旁邊繞開膨脹室，不能只把腳往前送。接地時仍用世界座標鎖定的支點。
+    const dx=mix(.404-hip.x,span.x,smooth(.72,1,plant));
+    const limit=2*legLength-.018-.044*(1-plant);
+    span.x=0;
+    span.clampLength(0,sqrt(max(0,limit*limit-dx*dx)));span.x=dx
+   }else span.clampLength(0,2*legLength-.018);
    ankle.lerp(span.add(hip),out);
-   ankle.x+=s*.052*swing;ankle.y+=.073*swing;
+   ankle.x+=s*(clearPipe?.106:.052)*swing;ankle.y+=(clearPipe?.12:.073)*swing;
    const heading=pin?p.heading+touch*delta(pin.heading-p.heading):p.heading;
    const q=new T.Quaternion().setFromEuler(new T.Euler(slope+.20*(1-plant)+.10*swing,-heading-s*.09,0,'YXZ'));
    boot.quaternion.slerp(q.premultiply(inverse),out)
@@ -146,9 +154,20 @@ function positionFeet(m,move,p,fall=null){
   const extended=max(drop,out)*(1-(kick?.foot||0));
   let front=V(s*(.308+.36*extended),0,-1);
   front.addScaledVector(line,-line.dot(front)).normalize();
-  const len=fall||drop||kick?mix(.38,fullLength,extended):legLength;
+  const len=fall||drop?mix(.38,fullLength,extended):kick?mix(legLength,.38,kick.brace):legLength;
   let reach=sqrt(max(.0028,len*len-d*d*.25));
-  knee.position.copy(hip).lerp(ankle,.5).addScaledVector(front,reach);
+  knee.position.copy(hip).lerp(ankle,.5);
+  // 膝蓋繞髖踝連線轉出車架，腳踏與骨段長度都保持固定。前傾時給回錐多留一些空間。
+  if(clearPipe&&line.y<-.12){
+   const side=V(1,0,0).addScaledVector(line,-line.x).normalize();
+   const tucked=.253+.023*(1-smooth(-.14,.07,knee.position.z+front.z*reach));
+   const margin=kick?mix(tucked,.402,kick.release*smooth(.48,1,kick.foot)):mix(tucked,.391,smooth(.15,.83,out));
+   const spread=clamp((margin-knee.position.x)/max(.001,side.x*reach),0,.92);
+   if(front.dot(side)<spread){
+    front.set(0,-line.z,line.y).normalize().multiplyScalar(sqrt(1-spread*spread)).addScaledVector(side,spread)
+   }
+  }
+  knee.position.addScaledVector(front,reach);
   knee.rotation.y=-s*(.16+.19*extended);
   move(thigh,hip,knee.position);move(shin,knee.position,ankle);
   // 筒身由腳踝朝膝蓋，靴底則仍跟隨腳踏、踩發桿與地面。
@@ -165,8 +184,10 @@ function riderPose(m,weight,roll,drop,stunt=0,state=p,fall=null){
  const rise=pView.stand||0;
  // 坐骨以腳踏為基準。起身時髖部稍後收、膝蓋留行程，上身從髖關節前傾。
  const peg=m.pedals.k,lift=clamp(.76-m.seat+peg.y,.13,.205);
+ // 站立往後移時稍微沉髖，讓腳掌向前踩煞車後膝蓋仍保留彎曲。
+ const crouch=m.pedals.offset?.018*rise*smooth(.45,1,weight):0;
  const seatZ=peg.z+.012+.034*rise+(.105+.035*rise)*weight-.032*stunt-.035*abs(roll);
- torso.position.set(0,m.seat+.031-drop*(1+.84*rise)+.046*stunt+lift*rise,seatZ);
+ torso.position.set(0,m.seat+.031-drop*(1+.84*rise)+.046*stunt+lift*rise-crouch,seatZ);
  let walk=smooth(0,1,pView.walk.drop),stride=pView.walk.phase*TAU,look=pView.walk.look;
  const support=insideSupport(pView);
  const braceLeg=fall||!pView.dab?0:smooth(0,1,pView.dab.reach)*abs(pView.leg);

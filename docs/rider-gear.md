@@ -15,6 +15,23 @@
 
 這套裝備以不同產品的結構作為造型參考，沒有指定贊助品牌。顏色沿用車輛配色。扣具尺寸、護片角度和通風紋路依角色比例繪製。遊戲只呈現穿戴外觀與關節動作，沒有模擬材料強度、防護等級或傷害減免。
 
+## 膨脹室與右腳操作
+
+### 管路與踏桿
+
+- **KTM 300 EXC、GASGAS EC 300、Husqvarna TE 300**。參照 [KTM 2024 引擎設計訪談](https://transmoto.com.au/ktms-2024-enduro-models-engine-mods-explained/)、[EC 300 原廠說明](https://www.gasgas.com/en-jp/models/enduro/2-stroke/ec-300-2025.html)與 [TE 300 原廠說明](https://www.husqvarna-motorcycles.com/en-za/models/enduro/2-stroke/te-300-2025.html)。保留前方較大的膨脹段，車架側略呈橢圓，回錐在離合器蓋前上方收窄。各車的起始彎管與尾管位置依車型配置。
+- **Sherco 300 SE Factory**。依 [2025 年式實車測試](https://www.cyclenews.com/2024/07/article/2025-sherco-se-300-review/)保留較高的前段，參閱[車主手冊的後煞踏板位置與行程圖](https://www.sherco.com/wp-content/uploads/OWNER_MANUAL_250-300_SE-2025.pdf#page=134)。腳踏支點、煞車踏面、曲柄轉軸和總泵推桿分開定位。
+- **Yamaha YZ125、DT125**。參考 [YZ125 右側引擎照片](https://www.actionyamahanj.com/Motorcycles-Yamaha-YZ125-2024-Metuchen-NJ-84381dcb-220c-4779-995d-b04c003e52cd)與 [2024 操作手冊](https://tr-yamaha-motor.com/user_manual/2024/YZ125LC-KULLANICI-EL-KITABI-%282024%29.pdf#page=17)。DT125 依[國際版高繞排氣設計](https://global.yamaha-motor.com/business/omdo/products/dt/feature.html)保留上斜管路，隔熱板沿著前彎管內收，曲柄參考 [DT125／175 零件圖第 9 圖](https://bikes4ngo.com/wp-content/uploads/2019/06/DT125-175-PARTS-CATALOGUE.pdf#page=18)。
+- **Honda XR400R** 是四行程，使用雙頭段。因為與 Yamaha 兩車共用踩發動作，一併檢查。三車都只裝一組可動踏桿，曲柄和踏面一起外展，靴底就位再下踩，腳向外卸力後讓桿件回彈，再向前收折。各車起動節奏可對照[啟動考證](validation.md)。
+
+### 騎士姿勢與驗證
+
+[The Moto Academy](https://themotoacademy.com/a/blog/motocross-body-position)強調站姿利用前掌承重，腳跟微沉。[Transmoto 踏板設定](https://transmoto.com.au/diy-foot-control-set-up/)也記錄不同騎士預備踩煞時的習慣。本作選擇平常讓鞋尖退離踏板、煞車時前移再下壓。站姿後移時微屈髖膝，右膝依髖、踝位置向外轉。伸腿先繞過管身，撐地時沿用實際落腳點。這些動作只改變畫面，輪胎制動仍由原本的操控輸入決定。
+
+原廠資料與照片可確認零件配置和操作方向。管徑、曲率、踏點、靴寬與關節餘量是配合遊戲車架的估值。不可用作實車改裝尺寸。
+
+`node foot-clearance-test.cjs` 在 Chrome 以平地採樣七款車的實際網格，逐一檢查排氣系統、鞋底、護膝、靴筒、踏板與踩發機構的三角面是否相交，另將承重與制動點反算到右靴座標。檢查涵蓋坐姿、半站與站姿、前後重心、煞車、伸腿、撐地、冷熱車啟動。這是離散姿勢檢查，未涵蓋所有坡差、倒車和碰撞組合。測試不在玩家裝置執行。
+
 ## 檢查方式
 
 - 在「規格與曲線」分別用電發車和腳發車試聽冷熱車發動，確認手指按鈕與鞋底踏桿的接觸點。
