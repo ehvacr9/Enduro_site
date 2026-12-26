@@ -50,20 +50,25 @@ phoneTest(install,async(page,send)=>{
  assert.equal(await sample(8,35),0);
  assert.ok((await sample(-16,35))<-.75);
  assert.ok((await sample(28,35))>.75);
- await page.tap('#tiltCenter');await sample(2,35);await ready();assert.equal(await sample(2,35),0);
- for(const [angle,beta,gamma] of [[-90,-19,-40],[0,24,19],[180,20,-19],[90,19,40]]){
+ assert.equal(await page.locator('#tiltCenter').count(),0);
+ // A duplicate orientation event and a refocus while leaned must not move neutral.
+ await page.evaluate(()=>{dispatchEvent(new Event('blur'));dispatchEvent(new Event('focus'));rotate(90);sampleTilt(22,35)});
+ await page.waitForTimeout(420);
+ assert.equal(await sample(6,35),0);
+ assert.ok(await sample(22,35)>.5);
+ for(const [angle,beta,gamma] of [[-90,-19,-40],[0,24,19],[180,20,-19],[90,26,40]]){
   await page.evaluate(angle=>rotate(angle),angle);
   assert.equal((await probe()).active,false);
   await sample(angle%180?0:beta,angle%180?gamma:0);await ready();
   assert.ok((await sample(beta,gamma))>.5,'right tilt '+angle)
  }
  if(process.env.ENDURO_TILT_PREVIEW)await page.screenshot({path:process.env.ENDURO_TILT_PREVIEW});
- for(const id of ['#tiltToggle','#tiltCenter','#accept']){
+ for(const id of ['#tiltToggle','#accept']){
   const r=await page.locator(id).boundingBox();
   assert.ok(r.y>=0&&r.y+r.height<=390&&r.height>=40,id+' '+JSON.stringify(r))
  }
  await page.tap('#accept');
- await page.evaluate(()=>{startTest();window.emitTilt=setInterval(()=>sampleTilt(20,35),50)});
+ await page.evaluate(()=>{startTest();window.emitTilt=setInterval(()=>sampleTilt(27,35),50)});
  await page.waitForFunction(()=>probe().steer>.35,null,{timeout:3500});
  assert.equal(await page.locator('.drive.turn:visible').count(),0);
  await page.keyboard.down('ArrowLeft');
@@ -80,6 +85,8 @@ phoneTest(install,async(page,send)=>{
  await page.evaluate(()=>changePage(false));await idle();
  await page.evaluate(()=>window.dispatchEvent(new Event('blur')));await off();
  await page.evaluate(()=>window.dispatchEvent(new Event('focus')));await idle();
+ assert.equal(await sample(6,35),0);
+ assert.ok(await sample(26,35)>.6);
  await page.tap('#pause');await page.tap('#pauseHome');
  await page.waitForFunction(()=>probe().idle&&probe().mode==='garage');
  const garage=await probe();

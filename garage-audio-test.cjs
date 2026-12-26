@@ -128,6 +128,8 @@ function inspectAudio(){
   await page.click('#prev');assert.equal((await state()).state,'suspended');
   await page.keyboard.press('b');assert.equal(await idling(),first);
   await page.click('#routeSelect');
+  await page.waitForFunction(()=>garageAudio().peak<.00001);
+  assert.equal((await state()).state,'running','short route selection should keep the silent clock warm');
   await page.waitForFunction(()=>garageAudio().state==='suspended');
   await page.click('#lockRoute');await idling();
   await page.click('#lightsOpen');

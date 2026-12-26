@@ -5,7 +5,20 @@ function createMotorOutput(audio){
  // 倒數與開關音刻意不經過引擎限幅器，仍須和主混音一起在離頁時靜音。
  const gate=audio.createGain();
  master.connect(limit).connect(gate);gate.connect(audio.destination);
- const output={audio,master,gate,blocked:false};
+ const output={audio,master,gate,blocked:false,wake};
+ // Keep the first real tap in the browser's activation task, even before the 3D script loads.
+ // The one-frame source is silent and shares the page's mute gate.
+ let primed=false;
+ function wake(gesture=false){
+  if(output.blocked||document.hidden||audio.state==='running'||audio.state==='closed')return;
+  const pending=audio.resume().catch(()=>{});
+  if(gesture&&!primed&&navigator.userActivation?.isActive!==false){
+   const pulse=audio.createBufferSource();
+   pulse.buffer=audio.createBuffer(1,1,audio.sampleRate);
+   pulse.connect(gate);pulse.onended=()=>pulse.disconnect();pulse.start();primed=true
+  }
+  return pending
+ }
  let away=false,frozen=false,blurred=false;
  function visibility(){
   const blocked=away||frozen||blurred||document.hidden;
@@ -18,7 +31,7 @@ function createMotorOutput(audio){
    output.onhide?.()
   }else{
    if(output.onshow)output.onshow();
-   else audio.resume().catch(()=>{});
+   else wake();
    gate.gain.value=1
   }
  }
@@ -35,6 +48,7 @@ function createMotorOutput(audio){
   window.addEventListener('pointerdown',focus,{passive:true,capture:true})
  }
  audio.addEventListener('statechange',()=>{
+  if(audio.state==='running')primed=false;
   if(output.blocked&&audio.state==='running')audio.suspend().catch(()=>{})
  });
  visibility();
@@ -45,10 +59,16 @@ function createMotorOutput(audio){
  let pipe=audio.createBiquadFilter();pipe.type='peaking';pipe.frequency.value=208;pipe.Q.value=.91;pipe.gain.value=1.15;
  let body=audio.createBiquadFilter();body.type='lowpass';body.frequency.value=7200;
  const engineIn=audio.createGain();engineIn.connect(lowcut).connect(drive).connect(pipe).connect(body).connect(master);
- output.ready=connectMotor(audio,engineIn);
+ // A WebView may leave addModule pending. Start the deadline only once the
+ // garage is visible and playback is allowed, never during downloads or a prompt.
+ let fallbackTimer;
+ output.demand=()=>{
+  if(!fallbackTimer&&output.fallback&&audio.state==='running')fallbackTimer=setTimeout(output.fallback,180)
+ };
+ output.ready=connectMotor(audio,engineIn,output).finally(()=>{clearTimeout(fallbackTimer);output.fallback=null});
  return output
 }
-async function connectMotor(audio,engineIn){
+async function connectMotor(audio,engineIn,output){
  let engineNode,processor;
  if(audio.audioWorklet&&window.AudioWorkletNode){
   let uri;
@@ -58,7 +78,8 @@ async function connectMotor(audio,engineIn){
    // 將同一份合成器嵌入網址，避免離線試玩時退回主執行緒合成。
    if(location.protocol==='file:')uri='data:text/javascript;charset=utf-8,'+encodeURIComponent(source);
    else uri=URL.createObjectURL(new Blob([source],{type:'text/javascript'}));
-   await audio.audioWorklet.addModule(uri);
+   const stalled=new Promise((_,reject)=>{output.fallback=()=>reject(Error('AudioWorklet timeout'))});
+   await Promise.race([audio.audioWorklet.addModule(uri),stalled]);
    engineNode=new AudioWorkletNode(audio,'gh-engine',{numberOfInputs:0,numberOfOutputs:1,outputChannelCount:[2]});
    engineNode.connect(engineIn);return {engineNode,processor}
   }catch(err){console.info('使用本機音訊緩衝器',err.message)}finally{if(uri?.startsWith('blob:'))URL.revokeObjectURL(uri)}

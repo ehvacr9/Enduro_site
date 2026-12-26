@@ -228,9 +228,7 @@ function begin(){
    await paintLoading(100,'起點就緒');
    // Recover from browser suspension without blocking a silent start.
    clearTimeout(idleTimer);
-   if(audioPending()&&!muted){
-    await Promise.race([resumeSound(),new Promise(resolve=>setTimeout(resolve,350))])
-   }
+   resumeSound();
    washBay.depart();
    $('loader').hidden=true;
    if(touchRide)await tiltSteering.enterRide();

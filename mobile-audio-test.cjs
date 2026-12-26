@@ -52,11 +52,32 @@ phoneTest(install,async(page,send)=>{
  await page.waitForSelector('#introSkip');
  assert.deepEqual(await page.evaluate(()=>[outputs.length,loadingPeak]),[1,0]);
  // Autoplay can be blocked. The normal first action must work and start the same output.
+ await page.evaluate(()=>{
+  assertSilent();
+  window.addEventListener('pointerdown',()=>{
+   const at=performance.now(),clock=outputs[0].currentTime;
+   function detect(){
+    if(outputPeak()>.001){
+     window.garageOnset={elapsed:Math.round(performance.now()-at),audioMs:Math.round((outputs[0].currentTime-clock)*1000)}
+    }else setTimeout(detect,5)
+   }
+   detect()
+  },{once:true,capture:true})
+ });
  await page.tap('#introSkip');
- await page.waitForFunction(()=>outputs[0].state==='running'&&outputPeak()>.001,null,{timeout:4500});
+ await page.evaluate(()=>window.trackLoad(1));
+ await page.waitForFunction(()=>outputs[0].state==='running'&&window.garageOnset,null,{timeout:4500});
+ console.log('First interaction to output probe (ms)',await page.evaluate(()=>garageOnset));
  assert.equal(await page.evaluate(()=>outputs.length),1);
  console.log('PASS: silent loading and garage idle on normal first interaction');
  await page.tap('#start');await page.tap('#chooseArrows');await page.waitForSelector('#introGuide.briefing[open]');
+ const phases=await page.evaluate(()=>loadFrames);
+ for(const frames of phases){
+  assert.ok(frames.length>=2);
+  assert.ok(frames.every(([n,fill,y],i)=>n===fill&&y===frames[0][2]&&(!i||n>=frames[i-1][0])),JSON.stringify(frames));
+  assert.equal(frames.at(-1)[0],100)
+ }
+ console.log('PASS: progress matches rail on every garage and ride frame',phases.map(f=>f.length));
  await page.waitForTimeout(500);
  assert.equal((await status()).state,'running');
  await page.tap('#introNext');
@@ -128,7 +149,31 @@ phoneTest(install,async(page,send)=>{
  console.log('PASS: idle, starter, lesson pause, light, wipe, horn credit, drag, cancel and mute')
 },async page=>{
  assert.equal(await page.evaluate(()=>typeof window.THREE),'undefined');
- await page.waitForTimeout(240);
+ await page.evaluate(()=>{
+  window.loadFrames=[[],[]];
+  window.trackLoad=phase=>{
+   const rail=document.getElementById('loadRail'),bar=document.getElementById('loadBar');
+   requestAnimationFrame(function frame(){
+    if(!document.getElementById('loader').hidden){
+     const b=bar.getBoundingClientRect(),r=rail.getBoundingClientRect();
+     const fill=Math.round(100*Math.max(0,Math.min(b.right,r.right)-Math.max(b.left,r.left))/r.width);
+     const n=Number(rail.getAttribute('aria-valuenow'));
+     loadFrames[phase].push([n,fill,r.top]);
+     if(n===100)return
+    }
+    requestAnimationFrame(frame)
+   })
+  };
+  trackLoad(0)
+ });
+ // Keep the prebuilt context suspended until a real user action unlocks it.
+ await page.evaluate(async()=>{
+  const ctx=outputs[0],resume=ctx.resume.bind(ctx);
+  await ctx.suspend();
+  ctx.resume=()=>navigator.userActivation.isActive?resume():Promise.resolve();
+  window.assertSilent=()=>{if(ctx.state!=='suspended'||outputPeak())throw Error('Unexpected autoplay')}
+ });
+ await page.waitForTimeout(1250);
  assert.equal(await page.evaluate(()=>outputPeak()),0);
  console.log('PASS: one silent output prepared before renderer download without a tap')
 }).catch(e=>{console.error(e);process.exitCode=1});

@@ -35,14 +35,19 @@ function startLoading(flying=false){
 }
 function setLoading(percent,title){
  if(percent<loadedPercent)return;
+ if(title!==undefined&&$('status').textContent!==title)$('status').textContent=title;
+ if(percent===loadedPercent)return;
  loadedPercent=percent;
  rememberSceneLoad(percent);
- $('loadPct').textContent=percent+'%';
- if(title!==undefined)$('status').textContent=title;
+ const label=percent+'%';
+ $('loadPct').textContent=label;
  $('loadRail').setAttribute('aria-valuenow',percent);
- $('loadBar').style.transform='scaleX('+(percent/100)+')';
+ $('loadBar').style.width=label;
  const phase=percent<18?0:percent<86?1:percent<94?2:3;
- Array.from($('stages').children).forEach((step,i)=>step.className=i<phase||percent===100?'done':i===phase?'current':'')
+ Array.from($('stages').children).forEach((step,i)=>{
+  const state=i<phase||percent===100?'done':i===phase?'current':'';
+  if(step.className!==state)step.className=state
+ })
 }
 function paintLoading(percent,title){
  setLoading(percent,title);

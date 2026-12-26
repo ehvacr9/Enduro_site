@@ -4,6 +4,7 @@ const {phoneTest,assert}=require('./mobile-test-phone.cjs');
 function install(){
  window.probe=()=>({tilt:tiltSteering.value(),active:tiltSteering.active,steer:p.steer,
   heading:p.heading,turned:turnedScreen,mode});
+ window.replayCheckpoint=()=>{pauseRide();check=plan.targets.length;retryLesson(2);resetState(p.s,true)};
  window.lessonDirections=()=>[2,4,6,7,8,11].flatMap(i=>lessonBriefing(i).map(touchInstruction)).join(' ');
  window.rotate=angle=>{
   Object.defineProperty(screen.orientation,'angle',{configurable:true,value:angle});
@@ -42,15 +43,35 @@ phoneTest(install,async(page,send)=>{
  assert.equal(await page.evaluate(()=>calls),0);
  await tap('#chooseTilt');
  assert.equal(await quick.textContent(),'校正中');
- await page.evaluate(()=>lean(0));await wait(()=>probe().active);
+ await page.evaluate(()=>lean(4));await wait(()=>probe().active);
  assert.equal(await page.evaluate(()=>calls),1);
  await page.waitForSelector('#introGuide.briefing[open]');await tap('#introNext');
  assert.equal(await page.locator('.drive.turn:visible').count(),0);
  assert.equal(await page.isVisible('#tiltReadout'),true);
  const hints=await page.evaluate(()=>lessonDirections());
  assert.match(hints,/向右傾斜/);assert.doesNotMatch(hints,/\[左轉\]|\[右轉\]|轉向鍵|方向鍵/);
+ // Reopen the lesson prompt with its three-second countdown. A tilt while
+ // switching apps must still be interpreted against the first 4° reading.
+ const interrupt=async()=>{
+  await page.evaluate(()=>{dispatchEvent(new Event('blur'));lean(19);dispatchEvent(new Event('focus'));rotate(90)});
+  await page.waitForTimeout(480);
+  assert.ok(await page.evaluate(()=>probe().tilt>.4))
+ };
+ const neutral=async()=>{
+  await page.evaluate(()=>lean(4));
+  await wait(()=>probe().mode==='ride'&&probe().active&&probe().tilt===0&&Math.abs(probe().steer)<.01)
+ };
+ await page.evaluate(()=>replayCheckpoint());
+ await page.waitForSelector('#introGuide.briefing[open]');
+ await interrupt();await tap('#introNext');await page.waitForSelector('#countdown.lessonResume');await neutral();
+ await page.waitForSelector('#countdown',{state:'hidden'});
  await tap('#pause');assert.equal(await page.getAttribute('#tiltToggle','aria-checked'),'true');
- await tap('#accept');
+ await interrupt();await tap('#accept');await neutral();
+ await tap('#miniOpen');await page.waitForSelector('#atlas[open]');await interrupt();
+ await tap('#atlasExit');await neutral();
+ await tap('#rideFly');await page.waitForSelector('#loader',{state:'hidden'});
+ await interrupt();await tap('#airBack');await neutral();
+ console.log('PASS: original neutral after briefing countdown, pause, map, flight and app focus');
  await tap('#padStart');await page.waitForSelector('#padCare');
  await send('Start',await point('Space',1),await point('ShiftLeft',2));
  await wait(()=>document.getElementById('gear').textContent==='1');
@@ -59,12 +80,21 @@ phoneTest(install,async(page,send)=>{
  await page.evaluate(()=>{window.entry=probe().heading;lean(21)});
  await wait(()=>probe().steer>.35&&Math.abs(probe().heading-entry)>.01);
  await page.evaluate(()=>lean(-21));await wait(()=>probe().steer<-.35);
- await send('End');await page.evaluate(()=>lean(0));await wait(()=>Math.abs(probe().steer)<.05);
+ await send('End');await neutral();
  console.log('PASS: pre-ride permission prompt, motion-only steering and actual heading change in first gear');
  await page.evaluate(()=>clearInterval(stream));
  await wait(()=>!probe().active&&probe().tilt===0);
  assert.equal(await quick.innerText(),'等訊號');
- await page.evaluate(()=>lean(0));await wait(()=>probe().active);
+ await page.evaluate(()=>lean(4));await wait(()=>probe().active);
+ for(const route of [0,4]){
+  await tap('#pause');await tap('#pauseHome');
+  await tap('#routeSelect');await tap('[data-route="'+route+'"]');await tap('#lockRoute');
+  await page.evaluate(()=>lean(19));
+  await tap('#start');await page.waitForFunction(()=>probe().mode==='ride');
+  assert.ok(await page.evaluate(()=>probe().tilt>.4));
+  await neutral();await tap('#pause');await interrupt();await tap('#accept');await neutral()
+ }
+ console.log('PASS: remembered neutral across garage, timed and free rides');
  await tap('#tiltQuick');assert.equal(await quick.getAttribute('aria-checked'),'false');
  assert.equal(await page.locator('.drive.turn:visible').count(),2);
  assert.equal(await page.isVisible('#tiltReadout'),false);

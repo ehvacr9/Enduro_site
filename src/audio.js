@@ -706,7 +706,10 @@ function shouldSuspendAudio(){
 }
 // 瀏覽器負載高時，音訊時鐘可能落後於計時器。等最後一聲的 onended 再休眠。
 function scheduleAudioIdle(delay){
- if(delay===undefined)delay=touchRide&&!muted&&!document.hidden&&mode==='pause'&&plan.lesson?30000:190;
+ if(delay===undefined){
+  const brief=!muted&&!document.hidden&&!soundOutput.blocked&&['pause','atlas','plan'].includes(mode);
+  delay=brief?(mode==='pause'&&plan.lesson?30000:8000):190
+ }
  clearTimeout(idleTimer);
  if(liveHornTones)return;
  idleTimer=setTimeout(()=>{
@@ -723,19 +726,19 @@ function soundSet(){
  }
  if(muted||mode!=='ride')stopHorn();
  let preview=testTime>=0;refreshDemo();
- document.querySelectorAll('.sound').forEach(el=>{el.innerHTML=icon(muted?'mute':'sound');el.title=muted?'開啟聲音 (B)':'關閉聲音 (B)';el.setAttribute('aria-pressed',!muted)});
+ document.querySelectorAll('.sound').forEach(el=>{el.innerHTML=icon(muted?'mute':'sound');el.setAttribute('aria-pressed',!muted)});
  playback($('audition'),preview,'<span id="listenRPM"><span id="listenStep"></span><span id="listenSpeed">'+b.idle+'</span><span id="listenUnit"> rpm</span></span>');
  updateAudioMix()
 }
 function updateAudioMix(){
  // 預建車庫時換車、切回 App 或提早取得權限都不可開啟主音量。
- if(!audio||!garageReady)return;
+ if(!audio||!garageReady){showSoundState();return}
  clearTimeout(idleTimer);
  if(mode!=='ride'||muted)mixTraffic();
  const sleeping=shouldSuspendAudio();
- // 短暫的教學說明先淡出，但保留手機音訊時鐘，避免每關重新啟動輸出。
+ // 教學、暫停和短暫看圖都先淡出，避免每次返回都得重新啟動輸出。
  if(sleeping)scheduleAudioIdle();
- else resumeSound();
+ else{resumeSound();if(!engineNode)soundOutput.demand()}
  showSoundState();
  syncGarageIdle();
  // 試聽喇叭與方向燈時壓低怠速，保留開關的短促聲音。
@@ -744,7 +747,7 @@ function updateAudioMix(){
  if(mode==='ride'||mode==='garage'||testTime>=0)volume=.53;
  if(mode==='garage'&&background)volume=.08;
  master.gain.cancelScheduledValues(audio.currentTime);
- master.gain.setTargetAtTime(sleeping?0:volume,audio.currentTime,touchRide&&!sleeping ? .008 : .025)
+ master.gain.setTargetAtTime(sleeping?0:volume,audio.currentTime,sleeping?.025:.006)
 }
 function startAudio(){
  try{
@@ -760,7 +763,13 @@ function startAudio(){
     updateAudioMix();
     if(mode==='ride'&&!muted)soundTick(rideMotorFrame())
    };
-   if(touchRide)audio.addEventListener('statechange',showSoundState);
+   audio.addEventListener('statechange',()=>{
+    if(garageReady&&!shouldSuspendAudio()){
+     if(audio.state==='running'&&!engineNode)output.demand();
+     if(audio.state==='interrupted')resumeSound()
+    }
+    showSoundState()
+   });
    noiseBuffer=audio.createBuffer(1,audio.sampleRate*2,audio.sampleRate);
    let array=noiseBuffer.getChannelData(0);for(let i=0;i<array.length;i++)array[i]=Math.random()*2-1;
    wind=audio.createGain();wind.gain.value=0;air=audio.createBiquadFilter();air.type='bandpass';air.frequency.value=725;
@@ -772,7 +781,7 @@ function startAudio(){
    output.ready.then(nodes=>{
     ({engineNode,processor}=nodes);
     syncGarageIdle()
-   })
+   }).catch(err=>console.warn('無法建立引擎音效',err))
   }
   if(mode==='loading'||mode==='ride'||tour?.type==='lights')prepareSignalSounds(models[selected]?.instruments.turn);
   if(mode==='ride'||mode==='loading'){
@@ -780,7 +789,11 @@ function startAudio(){
    lastRide=null;lastMotor=''
   }
   soundSet()
- }catch(e){muted=true;if(testTime>=0)stopListening();else soundSet();tell('音訊未啟用',2)}
+ }catch(e){
+  // Permission failures are transient. Only the player's switch should mute later gestures.
+  if(testTime>=0)stopListening();else soundSet();
+  if(garageReady)console.warn('音訊尚未就緒',e)
+ }
 }
 let lastMotor='',lastRide=null;
 function silenceWeather(){
@@ -832,7 +845,10 @@ function soundTick(data){
 }
 $('audition').onclick=toggleListening;
 document.querySelectorAll('.sound').forEach(e=>e.onclick=()=>{
- if(touchRide&&!muted&&audioPending()){resumeSound();return}
+ if(!muted&&(!audio||audioPending())){
+  if(!audio)startAudio();
+  resumeSound(true);return
+ }
  muted=!muted;if(muted&&hornDemo){stopHornDemo();return}
  if(muted&&testTime>=0){stopListening();return}
  if(!muted&&(mode==='ride'||mode==='garage'))startAudio();else soundSet()
@@ -843,15 +859,15 @@ soundSet();
 function audioPending(){
  return audio&&(audio.state==='suspended'||audio.state==='interrupted')
 }
-function resumeSound(){
- if(!muted&&audioPending()&&!document.hidden&&!soundOutput.blocked)return audio.resume().catch(()=>{})
+function resumeSound(gesture=false){
+ if(!muted&&audioPending())return soundOutput.wake(gesture)
 }
 function showSoundState(){
- if(!touchRide)return;
- const waiting=!!audioPending()&&!shouldSuspendAudio()&&!document.hidden;
+ const waiting=!muted&&(!audio||audioPending())&&!shouldSuspendAudio();
  for(const button of document.querySelectorAll('.sound')){
-  button.classList.toggle('pending',waiting);
-  button.setAttribute('aria-label',waiting||muted?'開啟聲音':'關閉聲音')
+  const label=muted?'開啟聲音':waiting?'聲音已開啟，點按播放':'關閉聲音';
+  button.setAttribute('aria-label',label);
+  button.title=label+' (B)'
  }
 }
 function wakeGarage(){
@@ -860,11 +876,11 @@ function wakeGarage(){
  else resumeSound()
 }
 function unlockSound(e){
- if(muted||document.hidden||(audio&&!audioPending())||e.target.closest?.('.sound'))return;
- if(mode==='garage')wakeGarage();
- else if(touchRide&&audioPending()&&!shouldSuspendAudio())resumeSound()
+ if(muted||document.hidden||e.target.closest?.('.sound')||e.code==='KeyB')return;
+ if(!audio&&navigator.userActivation?.isActive!==false&&(mode==='garage'||mode==='ride'||mode==='loading'))startAudio();
+ if(audioPending()&&!shouldSuspendAudio())resumeSound(true)
 }
-for(const event of ['pointerdown','pointerup','keydown','touchend','click']){
+for(const event of ['touchstart','pointerdown','pointerup','keydown','touchend','click']){
  window.addEventListener(event,unlockSound,{capture:true,passive:true})
 }
 function hit(type,power=1){
