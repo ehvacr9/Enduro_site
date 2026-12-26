@@ -46,12 +46,10 @@ const garageAudio=Object.fromEntries(['switch','starter','kick','shutter-up','sh
 const game = read('src/boot.js') + 'function workerCode(){return '+JSON.stringify(worker)+ ';}\n' + '\nfunction game(T) {\nconst garageClips='+JSON.stringify(garageAudio)+',washSounds='+JSON.stringify(washAudio)+';\n' + modules.join('\n') + '\n}\n';
 new Script(game, {filename:'game.js'});
 mkdirSync('dist',{recursive:true});
-// 啟動階段只帶入預設車的參數與正式合成器，不必等待 Three.js 和地形資料。
-const startup=['math','data/bikes','data/equipment','data/suspension','data/damping','suspension','powertrain','data/voices'].map(name=>read('src/'+name+'.js')).join('\n');
-const motor=runInNewContext(startup+'\n'+read('src/audio.js').split('function startListening(')[0]+
-  '\n;({spec:motorConfig(bikes[0]),engineNm,PressureMotor})');
-const engineSource=['const mix=(a,b,t)=>a+(b-a)*t;',motor.engineNm,motor.PressureMotor,read('src/motor-output.js'),
-  'const initial='+JSON.stringify(motor.spec)+';'].join('\n');
+// HTML 先準備共用合成器，選車與怠速指令留在車庫就緒後。
+const motor=runInNewContext(read('src/powertrain.js')+'\n'+read('src/audio.js').split('function startListening(')[0]+
+  '\n;({engineNm,PressureMotor})',{bikes:[]});
+const engineSource=['const mix=(a,b,t)=>a+(b-a)*t;',motor.engineNm,motor.PressureMotor,read('src/motor-output.js')].join('\n');
 const unlock=read('src/audio-unlock.js').replace('// @initialMotor',()=>engineSource);
 new Script(unlock,{filename:'src/audio-unlock.js'});
 writeFileSync('dist/index.html',read('src/index.html').replaceAll('{{VERSION}}',version)

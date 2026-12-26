@@ -1,36 +1,27 @@
-// 手機可能在下載遊戲程式時就點了載入畫面。保留這次操作啟用的輸出，
-// 正式混音器接手後使用同一個 AudioContext。
-(()=>{
- if(!navigator.maxTouchPoints)return;
- const button=document.getElementById('soundUnlock');
+// 在下載 3D 程式時就建立音訊節點。尚未傳入車款，合成器只輸出靜音。
+const takePreparedAudio=(()=>{
  const Audio=window.AudioContext||window.webkitAudioContext;
- if(!button||!Audio)return;
- const events=['pointerdown','pointerup','touchend','click'];
+ if(!Audio)return ()=>null;
  // @initialMotor
- let output;
- function warm(){
-  if(document.hidden||output?.blocked)return;
-  try{
-   if(!output){
-    const audio=new Audio({latencyHint:'interactive'});
-    output=createMotorOutput(audio);
-    output.ready.then(({engineNode,processor})=>{
-     const state={s:initial,rpm:initial.idle,reset:true,throttle:0,load:0,coast:0};
-     if(processor)processor.setup(state);else engineNode.port.postMessage(state);
-     output.idling=initial.code
-    });
-    output.master.gain.setTargetAtTime(.53,audio.currentTime,.008)
-   }
-   if(output.audio.state!=='running')output.audio.resume().catch(()=>{});
-   button.hidden=true
-  }catch{/* 仍可由車庫的音效按鈕啟用。 */}
+ let output,context;
+ try{
+  context=new Audio({latencyHint:'interactive'});
+  output=createMotorOutput(context)
+ }catch{
+  context?.close().catch(()=>{});
+  return ()=>null
  }
- button.hidden=false;
- for(const type of events)window.addEventListener(type,warm,{capture:true,passive:true});
- button.takeOutput=()=>{
-  for(const type of events)window.removeEventListener(type,warm,true);
-  delete button.takeOutput;
-  button.hidden=true;
-  return output
+ // 載入期間遇到自然操作可先取得播放授權，不在這裡改音量或發動引擎。
+ const events=['pointerdown','pointerup','touchend','click','keydown'];
+ function allow(){
+  if(document.hidden||output.blocked||context.state==='running')return;
+  context.resume().catch(()=>{})
+ }
+ for(const type of events)window.addEventListener(type,allow,{capture:true,passive:true});
+ return ()=>{
+  for(const type of events)window.removeEventListener(type,allow,true);
+  const prepared=output;
+  output=context=null;
+  return prepared
  }
 })();

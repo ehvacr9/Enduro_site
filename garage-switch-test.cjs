@@ -3,7 +3,7 @@ const {readFileSync}=require('node:fs');
 const {createServer}=require('node:http');
 const assert=require('node:assert/strict');
 
-// 在壓縮器輸出記錄第一個有效樣本，以免首幀編譯阻塞主執行緒而誤判怠速延遲。
+// 用音訊時鐘核對第一個有效樣本相對於車庫開放的時間。
 function meter(){
  class Meter extends AudioWorkletProcessor{
   process(inputs){
@@ -45,7 +45,7 @@ function observe(){
  };
  sendEngine=m=>{
   if(m.s){
-   probe.firstIdle??=performance.now();
+   probe.firstIdle??=garageReady&&$('loader').hidden&&!$('menu').inert;
    probe.motor=m.s.code;probe.rpm=m.rpm
   }
   send(m)
@@ -53,12 +53,13 @@ function observe(){
 }
 const game=readFileSync('dist/game.js','utf8').replaceAll('\r\n','\n');
 const code=game.replace('thumbnails();choose(0);','('+observe.toString()+')();thumbnails();choose(0);')
- .replace("thumbnails();choose(0);resize();","thumbnails();choose(0);resize();window.garageProbe.clock=audio?.currentTime||0;")
+ .replace('garageReady=true;', 'window.garageProbe.clock=audio.currentTime;garageReady=true;');
+const html=readFileSync('dist/index.html','utf8')
  .replace('master.connect(limit)','window.testBus=limit;master.connect(limit)')
  .replace('new Blob([source],','new Blob([source+'+JSON.stringify(';('+meter.toString()+')()')+'],')
  .replace("engineNode=new AudioWorkletNode(audio,'gh-engine'", `
    const meter=new AudioWorkletNode(audio,'garage-meter',{numberOfOutputs:0});
-   meter.port.onmessage=e=>window.garageProbe.wave=e.data;
+   meter.port.onmessage=e=>window.firstWave=e.data;
    window.testBus.connect(meter);
    engineNode=new AudioWorkletNode(audio,'gh-engine'`);
 const server=createServer((req,res)=>{
@@ -67,7 +68,7 @@ const server=createServer((req,res)=>{
   res.writeHead(404);res.end();return
  }
  res.setHeader('Content-Type',({html:'text/html',js:'text/javascript',css:'text/css',webp:'image/webp'})[name.split('.').pop()]);
- res.end(name==='/game.js'?code:readFileSync('dist'+name))
+ res.end(name==='/game.js'?code:name==='/index.html'?html:readFileSync('dist'+name))
 });
 async function sweep(paced){
  const p=window.garageProbe,frame=()=>new Promise(requestAnimationFrame),rows=[];
@@ -111,9 +112,9 @@ async function test(){
   page.on('pageerror',e=>errors.push(e.message));
   page.setDefaultTimeout(65000);
   await page.goto('http://127.0.0.1:'+server.address().port+'/index.html');
-  await page.waitForFunction(()=>window.garageProbe?.wave>0&&garageProbe.shown===0);
-  const first=await page.evaluate(()=>[garageProbe.motor,garageProbe.rpm,garageProbe.firstIdle<=garageProbe.firstDraw,Math.round(1000*(garageProbe.wave-garageProbe.clock))]);
-  console.log('First idle [bike, rpm, before draw, audio ms]',first);
+  await page.waitForFunction(()=>window.firstWave>0&&window.garageProbe?.shown===0);
+  const first=await page.evaluate(()=>[garageProbe.motor,garageProbe.rpm,garageProbe.firstIdle,Math.round(1000*(window.firstWave-garageProbe.clock))]);
+  console.log('First idle [bike, rpm, garage visible, audio ms since opening]',first);
   assert.deepEqual(first.slice(0,2),['CRF',1450]);
   await page.waitForFunction(()=>garageProbe.readyAt>0||!document.getElementById('retryLoad').hidden);
   const boot=await page.evaluate(()=>({
@@ -150,7 +151,7 @@ async function test(){
    if(process.argv.includes('--detail'))console.table(group.map(r=>[r.bike,r.cached,...['input','gap','draw'].map(k=>Math.round(r[k])),r.frames]))
   }
   assert.deepEqual(errors,[]);
-  assert.ok(first[2],'CRF idle must precede the first draw')
+  assert.ok(first[2]&&first[3]>=0,'Idle must not play behind the loader')
  }finally{await browser.close()}
 }
 (async()=>{

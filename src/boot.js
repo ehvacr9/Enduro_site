@@ -5,7 +5,7 @@ try {
   game(window.THREE);
 } catch (e) {
   // 3D 初始化若失敗，停止載入期間先開啟的音訊。
-  const early=$('soundUnlock').takeOutput?.();
+  const early=takePreparedAudio();
   if(early)early.audio.close().catch(()=>{});
   console.error(e);
   $("retryLoad").hidden = false;

@@ -28,6 +28,8 @@ phoneTest(install,async(page,send)=>{
   assert.equal((await probe()).live,0)
  };
  await page.waitForSelector('#introSkip');
+ await page.waitForFunction(()=>outputPeak()>.001,null,{timeout:4500});
+ assert.deepEqual(await page.evaluate(()=>[outputs.length,loadingPeak]),[1,0]);
  await page.tap('#introSkip');await idle();
  await page.evaluate(()=>changePage(true));await off();
  await page.evaluate(()=>changePage(false));await idle();
@@ -91,12 +93,13 @@ phoneTest(install,async(page,send)=>{
  assert.ok(page.url().endsWith('guide.html'));
  console.log('PASS: tab hide, page cache, app blur, return to garage, preserved mute and actual browser Back')
 },async page=>{
- await page.waitForSelector('#soundUnlock');
- await page.tap('#soundUnlock');
+ await page.tap('#loadTitle');
  await page.waitForFunction(()=>outputs[0]?.state==='running');
  await page.evaluate(()=>window.dispatchEvent(new PageTransitionEvent('pagehide',{persisted:true})));
  await page.waitForFunction(()=>outputs[0]?.state==='suspended');
  await page.evaluate(()=>window.dispatchEvent(new PageTransitionEvent('pageshow',{persisted:true})));
  await page.waitForFunction(()=>outputs[0]?.state==='running');
- console.log('PASS: loading audio pagehide and pageshow')
+ await page.waitForTimeout(280);
+ assert.deepEqual(await page.evaluate(()=>[typeof window.THREE,loadingPeak,outputPeak()]),['undefined',0,0]);
+ console.log('PASS: tap, pagehide and pageshow while loading remain silent')
 },'guide.html').catch(e=>{console.error(e);process.exitCode=1});

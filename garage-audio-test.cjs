@@ -5,12 +5,8 @@ const assert=require('node:assert/strict');
 
 // 只在測試頁觀察合成器的輸入和主音量之後的波形。
 function inspectAudio(){
- const send=sendEngine,draw=displayGarage;
- // 記下首次繪圖時已送往音訊執行緒的怠速指令，避免只驗證最後有聲音。
- displayGarage=dt=>{
-  window.firstIdle={code:command?.code,rpm:command?.rpm,node:engineNode?.constructor.name};
-  displayGarage=draw;return draw(dt)
- };
+ const send=sendEngine;
+ window.startupCommands=[];
  window.garageStops=[];
  window.parkEvents=[];
  window.startEvents=[];
@@ -23,6 +19,9 @@ function inspectAudio(){
  window.selectVR=()=>choose(bikes.findIndex(s=>s.code==='VR'));
  let analyser,command;
  sendEngine=data=>{
+  if(!window.startupCommands.length||!garageReady)startupCommands.push({
+   code:data.s?.code,rpm:data.rpm,ready:garageReady,loaderHidden:$('loader').hidden,interactive:!$('menu').inert
+  });
   if(data.previewStart)startEvents.push([data.coldStart,data.layered]);
   if(data.parked||data.garageStart)parkEvents.push([data.parked?'off':'on',washBay.active,models[selected].root.position.z]);
   if(data.stalled)garageStops.push('stop');
@@ -57,7 +56,7 @@ function inspectAudio(){
    '('+inspectAudio.toString()+')();thumbnails();choose(0);');
   await page.route(/\/game\.js(?:\?.*)?$/,r=>r.fulfill({contentType:'text/javascript',body:code}));
   await page.goto(pathToFileURL('dist/index.html').href);
-  await page.click('#introSkip');
+  await page.waitForSelector('#introSkip');
   const state=()=>page.evaluate(()=>garageAudio());
   async function idling(){
    await page.waitForFunction(()=>{
@@ -71,7 +70,9 @@ function inspectAudio(){
    return s.code
   }
   const first=await idling();
-  assert.deepEqual(await page.evaluate(()=>firstIdle),{code:'CRF',rpm:1450,node:'AudioWorkletNode'});
+  assert.deepEqual(await page.evaluate(()=>startupCommands),[{code:'CRF',rpm:1450,ready:true,loaderHidden:true,interactive:true}]);
+  await page.click('#introSkip');
+  console.log('Passed automatic idle only after garage is visible');
   await page.click('#wash');
   await page.waitForSelector('#washConfirm:enabled');
   await page.waitForFunction(()=>garageAudio().peak<.00001);

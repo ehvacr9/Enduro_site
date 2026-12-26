@@ -452,8 +452,8 @@ document.addEventListener('visibilitychange',()=>{
   if(audio)updateAudioMix();else wakeGarage()
  }
 });
-// 預設車已在 state 設定，趁建立 CRF300L 車模與路線圖時註冊引擎音訊。
-wakeGarage();
+// 接手網站預先建立的無聲輸出，並行準備風聲、雨聲與路面聲。
+startAudio();
 $('routeSelect').onclick=routePanel;switchRoute(trails.length);thumbnails();choose(0);resize();
 showInterruptedLoad();
 $('loadBike').src='previews/0.webp';$('loadBike').hidden=false;
@@ -533,8 +533,7 @@ window.addEventListener('resize',()=>{
  if(mode==='atlas')renderer.render(world,camera);
  else if(mode==='pause'||mode==='countdown'){view(.01);renderer.render(world,camera)}
 });
-// 只在初次進入車庫時，讓怠速訊息趕在第一幀的著色器編譯前送出。
-// 音訊模組逾時也繼續建車，不等待播放授權。
+// 車庫和音訊各自準備，不等待音效載入或播放授權。
 async function startGarageFrames(){
  try{
   prepareField();
@@ -542,6 +541,8 @@ async function startGarageFrames(){
   last=performance.now();lastAz=azimuth;lastChoice=selected;
   $('menu').inert=false;
   $('loader').hidden=true;
+  garageReady=true;
+  updateAudioMix();
   requestAnimationFrame(tick);
   orientationGuide.onEntry()
  }catch(error){
@@ -551,9 +552,5 @@ async function startGarageFrames(){
   $('retryLoad').hidden=false
  }
 }
-if(engineReady&&!engineNode){
- // 高負載時，第一輪畫面更新前可能已過 120 ms。等瀏覽器能處理事件時才開始計算備援期限。
- const deadline=new Promise(resolve=>requestAnimationFrame(()=>setTimeout(resolve,120)));
- Promise.race([engineReady,deadline]).then(startGarageFrames,startGarageFrames)
-}else startGarageFrames();
+startGarageFrames();
 librarySync.init();

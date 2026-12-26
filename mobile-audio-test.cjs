@@ -50,13 +50,12 @@ phoneTest(install,async(page,send)=>{
   console.log(await page.evaluate(()=>sensed()))
  }
  await page.waitForSelector('#introSkip');
- assert.deepEqual(await page.evaluate(()=>[outputs.length,outputs[0].state]),[1,'running']);
- assert.ok(await page.evaluate(()=>{
-  const data=new Float32Array(256);earlyOutput.getFloatTimeDomainData(data);
-  return data.some(v=>Math.abs(v)>.001)
- }),'The original output must remain audible after handoff');
- await page.evaluate(()=>arm('Garage idle after suspension',true));
- await page.tap('#introSkip');await audible();
+ assert.deepEqual(await page.evaluate(()=>[outputs.length,loadingPeak]),[1,0]);
+ // Autoplay can be blocked. The normal first action must work and start the same output.
+ await page.tap('#introSkip');
+ await page.waitForFunction(()=>outputs[0].state==='running'&&outputPeak()>.001,null,{timeout:4500});
+ assert.equal(await page.evaluate(()=>outputs.length),1);
+ console.log('PASS: silent loading and garage idle on normal first interaction');
  await page.tap('#start');await page.waitForSelector('#introGuide.briefing[open]');
  await page.waitForTimeout(500);
  assert.equal((await status()).state,'running');
@@ -128,29 +127,8 @@ phoneTest(install,async(page,send)=>{
  await page.waitForFunction(()=>statusNow().state==='running'&&!statusNow().muted);
  console.log('PASS: idle, starter, lesson pause, light, wipe, horn credit, drag, cancel and mute')
 },async page=>{
- await page.waitForSelector('#soundUnlock',{timeout:8000});
- await page.evaluate(()=>{
-  const connect=AudioNode.prototype.connect;
-  window.addEventListener('pointerdown',()=>window.gestureTime=performance.now(),{once:true,capture:true});
-  AudioNode.prototype.connect=function(next,...args){
-   if(next===this.context.destination){
-    const analyser=this.context.createAnalyser(),data=new Float32Array(256);
-    analyser.fftSize=data.length;connect.call(this,analyser);
-    requestAnimationFrame(function measure(){
-     analyser.getFloatTimeDomainData(data);
-     if(data.some(v=>Math.abs(v)>.001)){
-      window.earlyIdleMs=Math.round(performance.now()-gestureTime);
-      window.earlyOutput=analyser;
-      AudioNode.prototype.connect=connect
-     }else requestAnimationFrame(measure)
-    })
-   }
-   return connect.call(this,next,...args)
-  }
- });
- const r=await page.locator('#soundUnlock').boundingBox();
- await page.touchscreen.tap(r.x+r.width/2,r.y+r.height/2);
- await page.waitForFunction(()=>outputs[0]?.state==='running'&&window.earlyIdleMs>=0,null,{timeout:6000});
  assert.equal(await page.evaluate(()=>typeof window.THREE),'undefined');
- console.log('PASS: garage idle waveform before renderer download (ms)',await page.evaluate(()=>earlyIdleMs))
+ await page.waitForTimeout(240);
+ assert.equal(await page.evaluate(()=>outputPeak()),0);
+ console.log('PASS: one silent output prepared before renderer download without a tap')
 }).catch(e=>{console.error(e);process.exitCode=1});

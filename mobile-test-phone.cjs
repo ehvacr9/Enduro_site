@@ -22,6 +22,25 @@ async function phoneTest(install,test,onLoading,from){
    await page.route(/\/three\.min\.js(?:\?.*)?$/,async route=>{await gate;await route.continue()});
    await page.addInitScript(()=>{
     window.outputs=[];
+    // Track the signal at the actual destination, including any path bypassing the master.
+    const connect=AudioNode.prototype.connect;
+    AudioNode.prototype.connect=function(next,...args){
+     if(next===this.context.destination){
+      const tap=this.context.createAnalyser(),samples=new Float32Array(1024);
+      tap.fftSize=samples.length;connect.call(this,tap);
+      window.outputPeak=()=>{
+       tap.getFloatTimeDomainData(samples);
+       return samples.reduce((n,x)=>Math.max(n,Math.abs(x)),0)
+      };
+      window.loadingPeak=0;
+      requestAnimationFrame(function scan(){
+       if(document.getElementById('loader').hidden)return;
+       loadingPeak=Math.max(loadingPeak,outputPeak());
+       requestAnimationFrame(scan)
+      })
+     }
+     return connect.call(this,next,...args)
+    };
     window.AudioContext=class extends AudioContext{
      constructor(...args){super(...args);outputs.push(this)}
     }
@@ -29,7 +48,12 @@ async function phoneTest(install,test,onLoading,from){
   }
   if(from)await page.goto(pathToFileURL('dist/'+from).href);
   await page.goto(pathToFileURL('dist/index.html').href,{waitUntil:'commit'});
-  if(onLoading)try{await onLoading(page)}finally{release()}
+  if(onLoading)try{
+   await page.waitForFunction(()=>window.outputPeak&&outputs.length===1,null,{timeout:8000});
+   assert.equal(await page.locator('#soundUnlock').count(),0);
+   assert.doesNotMatch(await page.innerText('#loader'),/點一下.*音效/);
+   await onLoading(page)
+  }finally{release()}
   await page.waitForLoadState('load');
   const send=(type,...touchPoints)=>client.send('Input.dispatchTouchEvent',{type:'touch'+type,touchPoints});
   await test(page,send);

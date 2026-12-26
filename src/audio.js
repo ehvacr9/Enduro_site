@@ -652,10 +652,11 @@ function refreshDemo(){
 }
 
 
-let rainGain,rainFilter,scrubGain,scrubFilter;let audio,master,noiseBuffer,wind,air,engineNode,processor,engineReady,idleTimer,testTime=-1;
+let rainGain,rainFilter,scrubGain,scrubFilter;let audio,master,noiseBuffer,wind,air,engineNode,processor,idleTimer,testTime=-1;
+let garageReady=false;
 // 車庫與騎乘共用一顆引擎。怠速不用播放循環音檔，也不用逐幀傳送轉速。
 function syncGarageIdle(cue){
- if(!engineNode||mode!=='garage'||testTime>=0||muted||document.hidden)return;
+ if(!garageReady||!engineNode||mode!=='garage'||testTime>=0||muted||document.hidden||soundOutput.blocked)return;
  // 以實際停車及準備駛離為準。靜音或切換分頁後只同步穩定狀態，避免補播過場。
  if(washBay.active)garageCues.prepare();
  const off=washBay.parked,source=off?washBay:null;
@@ -727,7 +728,8 @@ function soundSet(){
  updateAudioMix()
 }
 function updateAudioMix(){
- if(!audio)return;
+ // 預建車庫時換車、切回 App 或提早取得權限都不可開啟主音量。
+ if(!audio||!garageReady)return;
  clearTimeout(idleTimer);
  if(mode!=='ride'||muted)mixTraffic();
  const sleeping=shouldSuspendAudio();
@@ -747,7 +749,7 @@ function updateAudioMix(){
 function startAudio(){
  try{
   if(!audio){
-   const output=$('soundUnlock').takeOutput?.()??createMotorOutput(new (window.AudioContext||window.webkitAudioContext)({latencyHint:'interactive'}));
+   const output=takePreparedAudio()??createMotorOutput(new (window.AudioContext||window.webkitAudioContext)({latencyHint:'interactive'}));
    soundOutput=output;
    ({audio,master}=output);
    output.onhide=()=>{
@@ -767,10 +769,8 @@ function startAudio(){
    source.connect(scrubFilter).connect(scrubGain).connect(master);
    rainFilter=audio.createBiquadFilter();rainFilter.type='lowpass';rainFilter.frequency.value=3810;
    rainGain=audio.createGain();rainGain.gain.value=0;source.connect(rainFilter).connect(rainGain).connect(master);source.start();
-   engineReady=output.ready.then(nodes=>{
+   output.ready.then(nodes=>{
     ({engineNode,processor}=nodes);
-    // 載入期間已在運轉的引擎沿用當下曲軸相位。
-    if(output.idling)lastMotor=output.idling;
     syncGarageIdle()
    })
   }
@@ -849,10 +849,9 @@ function resumeSound(){
 function showSoundState(){
  if(!touchRide)return;
  const waiting=!!audioPending()&&!shouldSuspendAudio()&&!document.hidden;
- $('soundUnlock').hidden=!waiting||mode!=='garage';
  for(const button of document.querySelectorAll('.sound')){
   button.classList.toggle('pending',waiting);
-  button.setAttribute('aria-label',waiting?'點一下啟用音效':muted?'開啟聲音':'關閉聲音')
+  button.setAttribute('aria-label',waiting||muted?'開啟聲音':'關閉聲音')
  }
 }
 function wakeGarage(){
