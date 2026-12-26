@@ -32,7 +32,5 @@ const globeArt=(()=>{
   '<path fill="var(--dust)" d="M55 68Q87 72 48 77T21 96H83Q34 84 65 78T55 68Z"/>'+
   '<path opacity=".32" fill="var(--woods)" d="M0 74 8 72 17 75 24 76 15 78 3 78ZM84 73 89 70 96 74 89 76ZM74 84l6-3 5 2-4 2Z"/>'+
   (j===2?'<path fill="#a2e5ff" opacity=".6" d="M0 81Q18 85 32 82T73 83L95 81V90H0Z"/>':'')+'</svg>');
- const shadows=landmarks.map(mark=>'<svg class="glassShadow" viewBox="0 0 100 100" aria-hidden="true">'+forest+
-  '<g fill="var(--woods)">'+mark+'<path d="M0 49 30 60 49 68 100 45V100H0Z"/></g></svg>');
- return {badge,scene:route=>scenes[route],shadow:route=>shadows[route]}
+ return {badge,scene:route=>scenes[route]}
 })();

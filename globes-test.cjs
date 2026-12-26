@@ -33,7 +33,9 @@ const fs=require('fs'),{chromium}=require('playwright'),assert=require('node:ass
   await p.click('#shelfNext');assert.equal(await p.inputValue('#shelfBike'),'0');
   await p.selectOption('#shelfBike','15');
   await p.click('[data-route-id="2"][data-weather-id="3"]');
-  assert.equal(await p.locator('#exhibit .night img').getAttribute('src'),'previews/15.webp');
+  assert.equal(await p.locator('#exhibit .sealed img').getAttribute('src'),'previews/15.webp');
+  assert.equal(await p.locator('#inspectGlobe,#exhibit .miniLand,#exhibit .globeAir').count(),0);
+  assert.match(await p.innerText('#exhibit'),/完騎 .*解鎖/);
   await p.click('#useGlobe');
   assert.deepEqual(await p.evaluate(()=>config()),[15,2,3]);
   assert.deepEqual(await p.evaluate(()=>[!!earn(0,free,0),earn(...config()),earn(...config())]),[false,'新收藏','已收藏']);
@@ -51,6 +53,7 @@ const fs=require('fs'),{chromium}=require('playwright'),assert=require('node:ass
   await p.evaluate(()=>updateShelf());
   assert.equal(await p.innerText('#routeMedals'),'1');
   assert.equal(await p.locator('.mastered .lit').count(),4);
+  assert.equal(await p.locator('.mastered .gilded').count(),4);
   assert.match(await p.innerText('#exhibit'),/徽章已點亮/);
   assert.match(await p.evaluate(()=>{
    for(let s=0;s<15;s++)earn(15,s>>2,s&3);
@@ -68,6 +71,7 @@ const fs=require('fs'),{chromium}=require('playwright'),assert=require('node:ass
   await p.reload();await p.click('#collect');
   assert.equal(await count(),304);
   assert.equal(await p.innerText('#routeMedals'),'76');
+  assert.equal(await p.locator('#shelves .gilded').count(),16);
   assert.ok(await p.isDisabled('#nextGlobe'));
   for(const [width,height] of [[1280,720],[844,390],[667,375],[568,320],[390,760],[320,760]]){
    await p.setViewportSize({width,height});

@@ -980,6 +980,20 @@ function startCue(go){
  tone.onended=()=>{tone.disconnect();gain.disconnect()};
  tone.start(t);tone.stop(t+duration+.01)
 }
+// 擊玻璃的單次衝擊，疊加不同衰減速度的非整數泛音，避免重新開啟引擎聲道。
+function crystalStrike(){
+ if(!audio||muted||soundOutput.blocked||audio.state!=='running')return;
+ const t=audio.currentTime;
+ for(const [hz,peak,tail] of [[1052,.062,1.25],[1060,.027,.87],[2681,.023,.66],[4695,.008,.24]]){
+  const tone=audio.createOscillator(),gain=audio.createGain();
+  tone.frequency.value=hz;gain.gain.setValueAtTime(0,t);
+  gain.gain.linearRampToValueAtTime(peak,t+.003);
+  gain.gain.exponentialRampToValueAtTime(.00001,t+tail);
+  trackSound(tone);tone.connect(gain).connect(soundOutput.gate);
+  tone.onended=()=>{tone.disconnect();gain.disconnect()};
+  tone.start(t);tone.stop(t+tail+.01)
+ }
+}
 function chime(finish=false){
  if(!audio||muted||soundOutput.blocked)return;
  (finish?[440,554,659,880]:[660,880]).forEach((hz,i)=>{

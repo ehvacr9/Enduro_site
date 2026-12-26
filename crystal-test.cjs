@@ -9,6 +9,11 @@ function probe(){
    draw(scene,camera)
   };
   window.memory=()=>({...renderer.info.memory});
+  window.tryLocked=()=>crystalViewer.open(0,2,3);
+  window.masterSet=()=>{
+   for(let w=0;w<4;w++)globes.award({bike:0,route:2,weather:w});
+   $('shelves').dispatchEvent(new Event('library'))
+  };
   window.observation=()=>{
    const dust=current.children.find(o=>o.isPoints||o.isLineSegments);
    return {eye:eye.position.toArray(),version:dust.geometry.attributes.position.version,rain:!!dust.isLineSegments}
@@ -18,7 +23,8 @@ function probe(){
     const r=i%4,w=(i>>2)%4,parent=models[i].lean.parent;
     const geometries=new Set();
     models[i].lean.traverse(o=>{if(o.isMesh)geometries.add(o.geometry)});
-    crystalViewer.open(i,r,w,true);
+    globes.award({bike:i,route:r,weather:w});
+    crystalViewer.open(i,r,w);
     const frame=observation();
     let shared=0;
     current.traverse(o=>{if(geometries.has(o.geometry))shared++});
@@ -52,8 +58,13 @@ phoneTest(probe,async (page,send)=>{
  await page.tap('#crystalSpin');await page.waitForFunction(x=>Math.abs(x-observation().eye[0])>.05,original.eye[0]);
  await page.keyboard.press('Escape');await page.waitForSelector('#crystalViewer',{state:'detached',timeout:4000});
  assert.equal(await page.getAttribute('#shelves [aria-pressed=true]','data-weather-id'),'1');
- await page.tap('[data-route-id="2"][data-weather-id="3"]');await page.tap('#inspectGlobe');
- assert.match(await page.innerText('#crystalViewer'),/收藏預覽/);
+ await page.tap('[data-route-id="2"][data-weather-id="3"]');await page.evaluate(()=>tryLocked());
+ assert.equal(await page.locator('#inspectGlobe,#crystalViewer').count(),0);
+ assert.equal(await page.locator('#exhibit .sealed').count(),1);
+ await page.evaluate(()=>masterSet());
+ assert.ok((await page.locator('#inspectGlobe .gilded').boundingBox()).width>35);
+ await page.tap('#inspectGlobe');
+ assert.match(await page.innerText('#crystalViewer'),/全氣候徽章・金色底座/);
  assert.ok(!(await state()).rain);
  await page.tap('#crystalPlus');
  await page.waitForFunction(d=>{const [x,,z]=observation().eye;return Math.hypot(x,z)<d*.85},distance(original),{timeout:6000});

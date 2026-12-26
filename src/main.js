@@ -276,8 +276,11 @@ function endFinishShot(){
  $('hud').inert=$('scene').inert=false;
  if(plan.lesson)return finishLesson();
  mode='done';mixTraffic();clearKeys();
- if(audio)scheduleAudioIdle(1100);
- showFinish()
+ showFinish();
+ // 只在過線後進入結算的這一次揭曉。重開成績或同步收藏不播放。
+ const reveal=record.collection==='新收藏'&&!document.hidden;
+ if(audio)scheduleAudioIdle(reveal?2600:1100);
+ if(reveal)crystalViewer.open(runConfig.bike,runConfig.route,runConfig.weather,true)
 }
 function complete(){
  if(mode!=='ride'||!runConfig||!started||plan.lesson||plan.free||record.saved||check!==plan.targets.length||!Number.isFinite(elapsed)||elapsed<=0)return;

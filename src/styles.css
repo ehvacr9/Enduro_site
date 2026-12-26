@@ -1193,8 +1193,15 @@ button.keyCap:hover,button.keyCap:focus-visible{background:#ec682f;color:white;b
 .shelf button:focus-visible{outline-offset:-2px}
 .emptySocket{width:min(75%,var(--size)*.73);aspect-ratio:1;display:grid;place-items:center;position:relative;align-self:center;border-radius:50%;border:1px solid rgb(var(--hue)/.23);box-shadow:inset 0 -5px 12px rgb(var(--hue)/.1);background:radial-gradient(ellipse at 34% 10%,rgb(var(--hue)/.16),transparent 33%),linear-gradient(145deg,transparent 55%,rgb(var(--hue)/.11));color:rgb(var(--hue)/.54);transition:transform .2s}
 .emptySocket:before{content:'';position:absolute;inset:8%;border-radius:50%;border-top:2px solid rgb(var(--hue)/.31);transform:rotate(-40deg);clip-path:inset(0 49% 52% 16%)}
-.emptySocket .glassShadow{position:absolute;inset:0;width:100%;height:100%;stroke:none;border-radius:50%;--ridge:rgb(var(--hue)/.11);--woods:rgb(var(--hue)/.21);opacity:.52}
-.emptySocket .icon-lock{width:clamp(12px,var(--size)*.18,20px);height:auto;position:relative;top:12%;filter:drop-shadow(0 2px 3px #000)}
+.emptySocket img{position:absolute;inset:16% 5% auto;width:90%;height:56%;object-fit:contain;opacity:.58;filter:brightness(0) drop-shadow(0 -1px 2px rgb(var(--hue)/.5))}
+.emptySocket .icon-lock{width:clamp(12px,var(--size)*.2,20px);height:auto;position:relative;top:21%;filter:drop-shadow(0 2px 3px #000)}
+.sealed .glassBall{background:radial-gradient(ellipse at 45% 35%,rgb(var(--hue)/.47),transparent 62%),linear-gradient(#142b36,#172027 68%,#080e13)}
+.sealed .glassBall img{filter:brightness(0) drop-shadow(0 -.75cqw 1.9cqw rgb(var(--hue)/.5));opacity:.85;bottom:25%}
+.sealed .glassBall i{display:grid;place-items:center;inset:60% 0 auto;color:rgb(var(--hue));background:linear-gradient(transparent,#0d1824e8 42%);height:32%}
+.sealed .glassBall i svg{font-size:12cqw;filter:drop-shadow(0 0 6px rgb(var(--hue)/.5))}
+.sealed .plinth{filter:grayscale(.82) brightness(.75)}
+.gilded .plinth{background:linear-gradient(103deg,#a85c14,#ffdb55 7%,#ffffe3 16%,#eead20 27%,#b07013 57%,#ffe875 81%,#fffde1 90%,#ae6711);box-shadow:inset 0 1.5cqw #ffefa2,inset 0 -1.7cqw #d29831,inset 0 -3.1cqw #fff391,0 0 6cqw #ffbe3169}
+.gilded .plinth b{background:linear-gradient(110deg,#302417,#5a3512,#342108);color:#ffeb93}
 .bikePick select:focus-visible{outline:1px solid #f6c786;outline-offset:0;border-radius:3px}
 .shelf button:is(:hover,[aria-pressed=true]) .emptySocket{border-color:rgb(var(--hue)/.62);color:rgb(var(--hue));box-shadow:inset 0 -4px 15px rgb(var(--hue)/.24),0 0 16px rgb(var(--hue)/.14)}
 .globeInfo{position:relative;isolation:isolate;background:radial-gradient(ellipse at 50% 33%,rgb(var(--hue)/.19),transparent 60%),#101c21;border-radius:11px;border:1px solid rgb(var(--hue)/.32);display:flex;flex-direction:column;gap:12px;padding:16px 20px;align-items:center;overflow:hidden}
@@ -1202,7 +1209,7 @@ button.keyCap:hover,button.keyCap:focus-visible{background:#ec682f;color:white;b
 #exhibit{display:flex;flex-direction:column;align-items:center;width:100%;flex:1;text-align:center;justify-content:space-between;gap:7px}
 .globeMeta{width:100%;color:#b8c6c4;font:bold 13px/1.5 Consolas,monospace;letter-spacing:.1em}
 .globeStatus{font:700 13px/1.5 "Segoe UI","Microsoft JhengHei",sans-serif;color:rgb(var(--hue));letter-spacing:.06em;gap:6px}
-.diorama{width:100%;position:relative;display:grid;place-items:center;padding:6px 0 12px;isolation:isolate}
+.diorama{width:100%;position:relative;display:grid;grid-template-columns:minmax(0,1fr);place-items:center;padding:6px 0 12px;isolation:isolate}
 .diorama:hover{background:transparent}
 .diorama>b{position:absolute;right:0;bottom:10%;font-size:12px;color:rgb(var(--hue));background:#071616d9;border:1px solid rgb(var(--hue)/.43);border-radius:6px;padding:4px 8px}
 .diorama:hover>b{background:#08191b;color:#fff}
@@ -1222,6 +1229,17 @@ button.keyCap:hover,button.keyCap:focus-visible{background:#ec682f;color:white;b
 #crystalViewer button:disabled{opacity:.45}
 #crystalViewer #crystalClose{position:absolute;z-index:1;top:var(--cy);right:max(var(--cx),env(safe-area-inset-right));background:#07151dd9;border-radius:50%;font-size:17px}
 #crystalPlus,#crystalMinus{font-size:21px}
+#crystalViewer.revealing{--crystal-light:#ffe18f}
+#crystalViewer.revealing footer{gap:10px}
+#crystalViewer.revealing #crystalContinue{background:#ffdc88;color:#261b0e;border-color:#ffeebc}
+#crystalViewer.revealing #crystalContinue:hover{background:#fff0bd}
+#crystalViewer .crystalHonor{display:flex;align-items:center;gap:7px;font-size:15px;color:#ffdf86;margin-top:5px}
+.crystalHonor .trailBadge{height:29px;width:26px}
+@media(max-height:510px){
+ #crystalViewer .crystalHonor{font-size:12px;gap:4px}
+ .crystalHonor .trailBadge{height:22px;width:20px}
+ #crystalViewer.revealing footer{grid-template-columns:1fr}
+}
 @media(max-height:580px),(max-width:655px){
  #crystalViewer{--cy:max(9px,env(safe-area-inset-top));--cx:max(10px,env(safe-area-inset-left))}
  #crystalViewer small{font-size:11px;gap:3px}

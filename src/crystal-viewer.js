@@ -13,7 +13,8 @@ const crystalViewer=(()=>{
   const body=group(scene),clean=new Map();
   for(const [orig,paint] of mudMats)clean.set(paint,orig);
   function visit(o,parent){
-   if(!o.visible||o===m.rider.torso||o===m.rider.limbs)return;
+   // 騎乘中另有一份以關節著色器繪製的車把，展品只取原始零件。
+   if(!o.visible||o===m.rider.torso||o===m.rider.limbs||o.geometry?.attributes.riderPart)return;
    if(o.matrixAutoUpdate)o.updateMatrix();
    const transform=new T.Matrix4().multiplyMatrices(parent,o.matrix);
    if(o.isMesh){
@@ -31,10 +32,10 @@ const crystalViewer=(()=>{
   body.position.y=.012;
   return body
  }
- function build(i,r,w){
+ function build(i,r,w,gold,reveal){
   const scene=new T.Scene(),eye=new T.PerspectiveCamera(31,1,.05,40),assets=new Set();
   const own=resource=>{assets.add(resource);return resource};
-  const [,light,,sun,power]=themes[w],night=w===3,wet=w===1||w===2;
+  const [,,,sun,power]=themes[w],night=w===3,wet=w===1||w===2;
   const hemi=new T.HemisphereLight(night?0xadc9ff:0xfff9ed,night?0x806883:0xc0a785,night?1.35:1.74);
   const sunLight=new T.DirectionalLight(sun,power),rim=new T.DirectionalLight(night?0x8dbbff:0xd9f5ff,1.55);
   sunLight.position.set(5,8,-4);rim.position.set(-4,3,5);scene.add(hemi,sunLight,rim);
@@ -44,7 +45,17 @@ const crystalViewer=(()=>{
   const scenery=group(scene);
   const ph=(color,shininess=23)=>own(new T.MeshPhongMaterial({color,shininess,specular:0x332c22}));
   const basic=(color,extra={})=>own(new T.MeshBasicMaterial({color,...extra}));
-  const brass=ph(0xc18b46,60),bronze=ph(0x563824),wood=ph(0x31201a),lit=basic(light);
+  const brass=ph(gold?0xffc83e:0xc18b46,60),bronze=ph(gold?0xc17c13:0x563824),wood=ph(gold?0xf6b635:0x31201a);
+  if(gold){
+   wood.specular.setHex(0xffec9a);brass.specular.setHex(0xfff8bc);
+   wood.emissive.setHex(0x632c04);brass.emissive.setHex(0x633808);
+   const band=own(new T.TorusGeometry(1.88,.021,8,96)),edge=ph(0xffef95,78);
+   edge.emissive.setHex(0x9f6514);
+   for(const y of [-.096,-.55]){
+    const ring=mesh(scene,band,edge,0,y,0);
+    ring.rotation.x=-PI/2;if(y<-.5)ring.scale.setScalar(1.023)
+   }
+  }
   const radius=2.23,cy=1.31,floorRadius=1.79;
   // 車庫原尺寸為公尺，模型高程在球內壓縮。後山取自該路線的實際起伏，前景留出展示車的位置。
   const route=trails[r],profile=route.nodes.map(q=>q.y);
@@ -180,19 +191,22 @@ const crystalViewer=(()=>{
   const best=rideHistory.get(rideKey({bike:i,route:r,weather:w}))?.best;
   const plate=canvas(1024,174),ctx=plate.getContext('2d'),foil=ctx.createLinearGradient(0,0,1024,84);
   for(const [t,color] of [[0,'#ba8750'],[.23,'#ffe7a9'],[.64,'#edc27e'],[1,'#b67a43']])foil.addColorStop(t,color);
-  ctx.fillStyle=foil;ctx.fillRect(0,0,1024,174);
-  ctx.strokeStyle='#75471b';ctx.lineWidth=4;ctx.strokeRect(11,11,1002,152);
-  ctx.fillStyle='#452a16';ctx.textAlign='center';ctx.textBaseline='middle';
+  ctx.fillStyle=gold?'#351c0a':foil;ctx.fillRect(0,0,1024,174);
+  ctx.strokeStyle=gold?'#ffc853':'#75471b';ctx.lineWidth=4;ctx.strokeRect(11,11,1002,152);
+  ctx.fillStyle=gold?foil:'#452a16';ctx.textAlign='center';ctx.textBaseline='middle';
   ctx.font='900 77px "Microsoft JhengHei",sans-serif';ctx.fillText(route.short,512,62);
   ctx.font='bold 39px "Segoe UI",sans-serif';ctx.fillText(climateNames[w]+'   /   '+(best?format(best.time/100):route.len.toFixed(0)+' m'),512,130);
   for(const x of [45,979]){ctx.beginPath();ctx.arc(x,87,10,0,TAU);ctx.fill()}
   mesh(scene,own(new T.CylinderGeometry(1.865,1.924,.36,60,1,true,home-.56,1.12)),basic(0xffffff,{map:own(texture(plate))}),0,-.34,0);
   // 玻璃只渲染前表面，利用相機空間法線產生邊緣反射和柔光箱倒影。
+  const mist={value:0},flash={value:0};
   const glass=own(new T.ShaderMaterial({
+   uniforms:{mist,flash},
    transparent:true,depthWrite:false,
    vertexShader:`varying vec3 vN,vEye;
    void main(){vec4 pos=modelViewMatrix*vec4(position,1.);vN=normalMatrix*normal;vEye=-pos.xyz;gl_Position=projectionMatrix*pos;}`,
    fragmentShader:`varying vec3 vN,vEye;
+   uniform float mist,flash;
    void main(){
     vec3 n=normalize(vN),v=normalize(vEye);
     float rim=pow(1.-max(0.,dot(n,v)),2.1);
@@ -201,11 +215,47 @@ const crystalViewer=(()=>{
     float arc=band*smoothstep(.2,.6,n.y)*smoothstep(.17,.5,-n.x);
     float edge=pow(max(0.,dot(n,normalize(vec3(.96,.08,.21)))),40.);
     gl_FragColor=vec4(mix(vec3(.57,.85,1.),vec3(1.),sheen+arc),min(.96,.028+rim*.93+sheen*.32+arc*.72+edge*.32));
+    float fog=clamp(mist*1.32-.24*(n.y+1.),0.,1.);
+    vec3 smoke=mix(vec3(.007,.019,.029),vec3(.15,.29,.37),smoothstep(-.5,1.,n.y));
+    gl_FragColor.rgb=mix(gl_FragColor.rgb,smoke+sheen*.48+arc*.62+rim*.45,fog);
+    gl_FragColor.a=max(gl_FragColor.a,fog);
+    gl_FragColor.rgb+=vec3(1.,.68,.18)*flash;
+    gl_FragColor.a=max(gl_FragColor.a,flash*.59);
     #include <colorspace_fragment>
    }`
   }));
   const sphere=mesh(scene,own(new T.SphereGeometry(radius,80,52,0,TAU,0,Math.acos(-cy/radius))),glass,0,cy,0);
   sphere.renderOrder=20;
+  // 光點先往球面聚攏，揭曉後向外散開。只在該次完騎建立。
+  let sparks;
+  if(reveal){
+   const star=canvas(64,64),g=star.getContext('2d'),glow=g.createRadialGradient(32,32,0,32,32,32);
+   glow.addColorStop(0,'#fff');glow.addColorStop(.23,'#ffe77eaa');glow.addColorStop(1,'#ffb04b00');
+   g.fillStyle=glow;g.fillRect(0,0,64,64);g.fillStyle='#fffbd9';
+   g.beginPath();g.moveTo(32,0);
+   for(const [x,y] of [[63,32],[32,63],[0,32],[32,0]])g.quadraticCurveTo(32,32,x,y);
+   g.fill();
+   const points=[];
+   for(let j=0;j<86;j++){
+    const y=range(-.5,1),d=sqrt(1-y*y),t=range(0,TAU);
+    points.push(V(cos(t)*d,y,sin(t)*d).multiplyScalar(radius*range(1.02,1.24)))
+   }
+   sparks=new T.Points(own(new T.BufferGeometry().setFromPoints(points)),own(new T.PointsMaterial({
+    transparent:true,depthWrite:false,blending:T.AdditiveBlending,size:.2,map:own(texture(star))
+   })));
+   sparks.position.y=cy;sparks.renderOrder=21;scene.add(sparks)
+  }
+  function unveil(t){
+   mist.value=1.17*(1-smooth(.46,1.16,t));
+   flash.value=smooth(.43,.75,t)*(1-smooth(.75,1.47,t));
+   if(!sparks)return;
+   sparks.visible=t<2;
+   if(sparks.visible){
+    sparks.rotation.y=.86*t;
+    sparks.scale.setScalar(1+.63*(1-smooth(0,.78,t))+.6*smooth(.78,2,t));
+    sparks.material.opacity=smooth(0,.36,t)*(1-smooth(.83,2,t))
+   }
+  }
   const puddles=[],ripples=[];
   if(wet||r===2){
    const stone=ph(w===2?0x854919:0x46849a,80);
@@ -260,13 +310,26 @@ const crystalViewer=(()=>{
    for(const [j,patch] of puddles.entries())patch.rotation.z=.08*sin(time+j);
    if(night)rim.intensity=1.52+.17*sin(time*1.2)
   }
-  return {scene,eye,weather,dispose:()=>{for(const item of assets)item.dispose()}}
+  return {scene,eye,weather,unveil,dispose:()=>{for(const item of assets)item.dispose()}}
  }
  function frame(dt,time){
   const a=active;
   if(!a||document.hidden)return;
   // 限制靜置展示的繪製頻率，不影響拖動或縮放。
   a.time+=dt;
+  if(a.revealing){
+   const t=max(0,(time-a.born)*.001);
+   if(t>=(a.reduced?2.3:6.85)){close();return}
+   if(!a.struck&&(a.reduced||t>=.73)){a.struck=true;crystalStrike()}
+   if(!a.reduced){
+    a.unveil(t);
+    a.zoom=.73+.32*smooth(0,.83,t)-.05*smooth(.83,1.57,t);
+    // 起止時放慢，中段勻速繞行一圈，結束時銘牌朝向玩家。
+    const u=clamp((t-1.27)/4.95);
+    a.yaw=home+TAU*(u-sin(TAU*u)*.075);
+    a.pitch=.14+.21*sin(PI*u)**2
+   }
+  }
   if(a.auto&&!a.fingers.size)a.yaw+=dt*.29;
   if(!a.dirty&&time-a.drawn<32)return;
   a.dirty=false;a.drawn=time;
@@ -288,34 +351,50 @@ const crystalViewer=(()=>{
   $('modal').inert=false;document.body.classList.remove('viewCrystal');
   if(mode==='garage'){lastChoice=-1;displayGarage(0)}
   else renderer.render(world,camera);
-  $('inspectGlobe')?.focus({preventScroll:true})
+  if(a.prize&&audio)scheduleAudioIdle(130);
+  $(a.prize?'globePrize':'inspectGlobe')?.focus({preventScroll:true})
  }
- function open(i,r,w,earned){
-  if(active)return;
-  const panel=document.createElement('section'),route=trails[r];
+ function open(i,r,w,prize=false){
+  if(active||!globes.first({bike:i,route:r,weather:w}))return;
+  const panel=document.createElement('section'),route=trails[r],gold=globes.mastered(i,r);
+  const reduced=matchMedia('(prefers-reduced-motion: reduce)').matches;
   panel.id='crystalViewer';panel.tabIndex=-1;
   panel.setAttribute('role','dialog');panel.setAttribute('aria-modal','true');panel.setAttribute('aria-labelledby','crystalName');
-  panel.innerHTML=`<header><small>${icon('globe')}${earned?'已收藏':'收藏預覽'}　·　${route.short}　${icon(weatherLabel(w))}${climateNames[w]}</small>
-   <strong id="crystalName">${bikes[i].make} ${bikes[i].name}</strong></header>
-   <button id="crystalClose" aria-label="返回水晶球收藏架">${icon('close')}</button>
+  panel.innerHTML=`<header><small>${icon('globe')}${prize?'新收藏':'已收藏'}　·　${route.short}　${icon(weatherLabel(w))}${climateNames[w]}</small>
+   <strong id="crystalName">${bikes[i].make} ${bikes[i].name}</strong>
+   ${gold?'<div class="crystalHonor">'+globeArt.badge(r)+'全氣候徽章・金色底座</div>':''}</header>
+   <button id="crystalClose" aria-label="${prize?'查看完騎成績':'返回水晶球收藏架'}">${icon('close')}</button>
    <div id="crystalDrag" aria-label="拖曳旋轉水晶球，滾輪或雙指縮放"></div>
-   <footer><span>${touchRide?'單指旋轉　雙指縮放':'拖曳旋轉　滾輪縮放'}</span>
+   ${prize?'<footer id="crystalAward"><button id="crystalStay">自由欣賞</button><button id="crystalContinue">查看成績 '+icon('right')+'</button></footer>':''}
+   <footer id="crystalTools"><span>${touchRide?'單指旋轉　雙指縮放':'拖曳旋轉　滾輪縮放'}</span>
     <button id="crystalSpin" aria-pressed="false">${icon('rotate')}自動旋轉</button>
     <button id="crystalMinus" aria-label="縮小">−</button><button id="crystalPlus" aria-label="放大">＋</button>
     <button id="crystalReset">${icon('aim')}回正</button></footer>`;
   const [sky,accent,bg]=themes[w];
-  const a=active={...build(i,r,w),panel,time:0,drawn:-Infinity,dirty:true,zoom:1,yaw:home,pitch:.14,auto:false,fingers:new Map()};
+  const a=active={...build(i,r,w,gold,prize&&!reduced),prize,reduced,revealing:prize,born:performance.now(),panel,time:0,drawn:-Infinity,dirty:true,zoom:1,yaw:home,pitch:.14,auto:false,fingers:new Map()};
   document.body.append(panel);document.body.classList.add('viewCrystal');$('modal').inert=true;
   $('scene').style.setProperty('--crystal-sky',sky);$('scene').style.setProperty('--crystal-base',bg);
   panel.style.setProperty('--crystal-light',accent);
   const drag=$('crystalDrag'),spin=$('crystalSpin'),fingers=a.fingers;
+  function stay(){
+   if(!a.revealing)return;
+   a.revealing=false;a.unveil(3);a.dirty=true;
+   panel.classList.remove('revealing');
+   $('crystalAward').remove();$('crystalTools').hidden=false;
+   panel.focus({preventScroll:true})
+  }
+  if(prize){
+   panel.classList.add('revealing');$('crystalTools').hidden=true;
+   $('crystalStay').onclick=()=>{stay();reset()};
+   $('crystalContinue').onclick=close
+  }
   function rotate(on){a.auto=on;spin.setAttribute('aria-pressed',String(on))}
   function zoom(v){
-   a.zoom=clamp(v,.72,2.7);a.dirty=true;
+   stay();a.zoom=clamp(v,.72,2.7);a.dirty=true;
    $('crystalPlus').disabled=a.zoom===2.7;$('crystalMinus').disabled=a.zoom===.72
   }
   function turn(x,y){
-   rotate(false);a.yaw-=x;a.pitch=clamp(a.pitch+y,-1.54,1.54);a.dirty=true
+   stay();rotate(false);a.yaw-=x;a.pitch=clamp(a.pitch+y,-1.54,1.54);a.dirty=true
   }
   function reset(){rotate(false);a.yaw=home;a.pitch=.14;zoom(1)}
   const gap=()=>{
@@ -323,7 +402,7 @@ const crystalViewer=(()=>{
   };
   drag.onpointerdown=e=>{
    if(e.button!==0||fingers.size>=2)return;
-   rotate(false);drag.setPointerCapture(e.pointerId);
+   stay();rotate(false);drag.setPointerCapture(e.pointerId);
    fingers.set(e.pointerId,{x:gameX(e),y:gameY(e)})
   };
   drag.onpointermove=e=>{
@@ -343,9 +422,9 @@ const crystalViewer=(()=>{
    e.stopPropagation();
    const code=e.code;
    if(code==='Tab'){
-    const keys=Array.from(panel.querySelectorAll('button:enabled')),j=keys.indexOf(document.activeElement);
+    const keys=Array.from(panel.querySelectorAll('button:enabled')).filter(el=>el.getClientRects().length),j=keys.indexOf(document.activeElement);
     keys[(j+(e.shiftKey?-1:1)+keys.length)%keys.length].focus()
-   }else if(code==='Escape')close();
+   }else if(code==='Escape'||(code==='Enter'&&a.revealing&&e.target===panel))close();
    else if(code==='ArrowLeft'||code==='ArrowRight')turn(code==='ArrowLeft'?-.15:.15,0);
    else if(code==='ArrowUp'||code==='ArrowDown')turn(0,code==='ArrowUp'?.12:-.12);
    else if(code==='Equal'||code==='Minus')zoom(a.zoom*(code==='Equal'?1.2:1/1.2));
