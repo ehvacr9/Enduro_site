@@ -76,7 +76,10 @@ const librarySync=(()=>{
  function init(){
   if(!standings.online)return;
   window.addEventListener('online',sync);
-  if(standings.user())sync()
+  const user=standings.user();
+  // 跨裝置改名後，進站時就更新公開房間和查榜使用的名字。
+  if(user?.uid)standings.refresh(user).catch(()=>{});
+  if(user)sync()
  }
  return {init,sync,download,get message(){return message}}
 })();

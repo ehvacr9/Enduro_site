@@ -1077,11 +1077,95 @@ button.keyCap:hover,button.keyCap:focus-visible{background:#ec682f;color:white;b
 #board button{white-space:nowrap;font-weight:700}
 #board button:hover{border-color:#f3b287}
 #board button.rankPrimary{background:#ff9763;color:#251305}
-#rankFeedback,#syncPanel,#scoreState{color:#bed4d0;font-size:12px;line-height:1.5;padding:5px 0}
+#scoreState{color:#bed4d0;font-size:12px;line-height:1.5;padding:5px 0}
 #scoreState:not(:empty){color:#ffba85}#scoreState:empty{display:none}
 #scoreState button,.rankEmpty button{margin-left:8px}
-#syncPanel{margin:4px 0 10px;padding:10px;background:#162c2b;border-radius:10px}
-#syncPanel p{margin:0 0 8px}#myCode{margin-bottom:6px}
+#rankForm{margin-bottom:7px}
+#runSummary #pauseProfile{margin-left:auto;padding:9px}
+#runSummary #pauseProfile svg{display:block}
+@media(max-width:720px) and (max-height:500px){
+ #tools{gap:3px}
+ #tools button{min-width:29px;height:29px}
+ #brand .eyebrow{font-size:8px;letter-spacing:.08em}
+ h1{font-size:29px}
+}
+#finishNav button{white-space:nowrap}
+@media(min-width:741px) and (max-width:1560px){
+ #brand .eyebrow:has(.betaBadge){font-size:clamp(10px,.89vw,12px);letter-spacing:1.2px;gap:6px}
+}
+#tools #profileOpen{padding-inline:10px}
+@media(min-width:1181px) and (max-width:1410px){
+ #tools{gap:6px}
+ #tools button:not(.square){padding-inline:10px}
+}
+@media(max-width:1280px){
+ #tools #profileOpen span{display:none}
+ #tools #profileOpen{padding-inline:0}
+}
+@media(max-width:1180px){
+ #tools button{padding-inline:8px}
+ #tools{gap:5px}
+}
+@media(max-width:1200px){#tools #keys span{display:none}}
+@media(max-width:1120px){#tools #info span{display:none}}
+@media(max-width:510px){
+ #finishNav{gap:5px}
+ #finishNav button{font-size:13px}
+ #finishNav button svg{display:none}
+ #tools #profileOpen{padding-inline:1px}
+}
+.dialog:has(#profilePanel){width:min(92vw,540px);padding:0 24px 20px;background:#112122;scrollbar-width:thin}
+.dialog:has(#profilePanel)>.row{position:sticky;top:0;background:#112122;z-index:1;padding:15px 0 10px}
+.dialog:has(#profilePanel) #heading{font-size:21px}
+.dialog:has(#profilePanel) #accept{margin-top:14px;height:40px;font-size:15px;border-radius:8px;background:#ffffff10;color:#f6f0df;border:1px solid #ffffff27}
+#profilePanel{font-size:14px}
+.riderBanner{background:repeating-radial-gradient(ellipse 66% 95% at 99% 145%,transparent 0 9px,#fce6a718 10px,transparent 11px 15px),linear-gradient(119deg,#24453f,#182d30);padding:17px;display:flex;align-items:center;gap:15px;border:1px solid #a0d1bd34;border-radius:12px}
+.riderEmblem{border-radius:50%;background:#0f2526;border:2px solid #ffc682;color:#ffc682;width:54px;height:54px;display:grid;place-items:center;flex:none}
+.riderEmblem svg{width:29px;height:29px}
+.riderBanner small{color:#91e4c5;font-weight:750;letter-spacing:.08em}
+.riderBanner h3{margin:1px 0 0;font-size:21px;overflow-wrap:anywhere;line-height:1.2}
+.riderBanner>span{margin-left:auto;font-size:11px;letter-spacing:.19em;font-weight:900;color:#afc4be}
+#profilePanel nav,.profileLine{display:flex;align-items:center;gap:8px}
+#profilePanel nav{border-bottom:1px solid #ffffff30;margin:7px 0 16px}
+#profilePanel button{font-size:14px;min-height:39px;padding:6px 13px;white-space:nowrap;border:1px solid #c9fff52e;background:#c9fff50f}
+#profilePanel button:hover,.dialog:has(#profilePanel) #accept:hover{background:#c9fff526}
+#profilePanel nav button{padding:10px 0;flex:1;border:0;border-radius:0;background:transparent;color:#b7c8c5;border-bottom:3px solid transparent}
+#profilePanel nav button[aria-pressed=true]{color:#ffb075;border-color:#ff955e}
+#profilePanel label,.profileNote strong{display:block;font-weight:800;font-size:15px;margin-bottom:7px}
+#profilePanel input{min-width:0;flex:1;font-size:16px;color:#fff4e2;background:#08171c;border:1px solid #91b5ae63;border-radius:7px;padding:9px 11px}
+#profilePanel input:focus{outline:2px solid #ffa268}
+#profilePanel .profileAction{font-weight:850;background:#ff9662;color:#271509}
+#profilePanel .profileAction:hover{background:#ffbd8b}
+#profilePanel p{font-size:13px;color:#bccfcb;margin:7px 0 12px;line-height:1.6}
+.profileNote{border-radius:9px;background:#1a3030;padding:14px}
+#profilePanel .profileNote p{margin-bottom:0}
+#profilePanel #profileRegister{margin-top:10px;color:#9df5d9;border-color:#86efd254;width:100%}
+#profilePanel #profileFeedback{color:#ffd09e;margin:9px 0 0}
+#profileFeedback:empty{display:none}
+#myCode{display:grid;gap:6px}
+#syncState{flex:1}
+#profilePanel #privateCode{font-family:Consolas,monospace}
+@media(max-height:530px) and (min-width:640px){
+ .dialog:has(#profilePanel){width:min(92vw,780px);padding:0 16px 11px;max-height:96vh}
+ .dialog:has(#profilePanel)>.row{padding:5px 0}
+ .dialog:has(#profilePanel) #heading{font-size:17px}
+ .dialog:has(#profilePanel) #accept{margin-top:6px;height:34px}
+ #profilePanel{display:grid;grid-template-columns:29% 1fr;gap:0 15px;align-items:start}
+ .riderBanner{padding:10px;gap:9px}
+ .riderBanner h3{font-size:16px}
+ .riderBanner>span{display:none}
+ .riderEmblem{width:36px;height:36px}
+ .riderEmblem svg{width:21px;height:21px}
+ #profilePanel nav{display:grid;gap:3px;border:0}
+ #profilePanel nav button{text-align:left;justify-content:flex-start;padding:8px 10px;border:0;border-radius:6px}
+ #profilePanel nav button[aria-pressed=true]{background:#ffd09619}
+ #profileForm,#syncPanel{grid-column:2;grid-row:1/4}
+ #profilePanel p{font-size:12px;margin:5px 0;line-height:1.4}
+ #profilePanel #profileFeedback{grid-column:2}
+ .profileNote{padding:9px 11px}
+ #profilePanel button{min-height:34px;padding:4px 9px}
+ #profilePanel input{padding:7px 9px}
+}
 #rankList .rankRow:nth-child(-n+3) b{color:#ffbd83}
 .rankRow strong,#board h3 small{overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
 #rankList .rankRow{height:clamp(28px,calc(7.5vh - 24px),50px)}
@@ -1099,7 +1183,11 @@ button.keyCap:hover,button.keyCap:focus-visible{background:#ec682f;color:white;b
  #board .rankRow time.rankDay{grid-row:2;align-self:start;font-size:11px;margin-top:2px}
  #board footer small{grid-column:4}
 }
-@media(max-width:365px){#rankForm .rankControls{display:grid;grid-template-columns:1fr 1fr 1fr}#rankName{grid-column:1/-1}}
+@media(max-width:420px){
+ .dialog:has(#profilePanel){padding-inline:12px}
+ #profilePanel button{padding-inline:8px;font-size:13px}
+ .riderBanner>span{display:none}
+}
 
 #recovery{position:absolute;left:50%;top:38%;transform:translate(-50%,-50%);display:flex;align-items:center;justify-content:space-between;min-width:192px;gap:26px;color:#f6fbf9;background:#0c1c1de8;box-shadow:0 7px 30px #0004;padding:12px 17px 15px;border-radius:9px;overflow:hidden;font-size:14px}
 #recovery time{font:700 17px Consolas,monospace;color:#ffb07a}

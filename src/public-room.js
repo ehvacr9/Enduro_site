@@ -4,7 +4,7 @@ const publicRoom=(()=>{
  const playbackLag=siteRoom?235:110;
  const actors=[],others=new Map(),point=new T.Vector3();
  let socket,watching=false,saved=null,joined=false,playing=false,pending=false;
- let id,seat,roster,alias='',retry,timeout,sendTimer,failures=0,version=0,lastFrame=0;
+ let id,seat,roster,alias='',lastProfile='',retry,timeout,sendTimer,failures=0,version=0,lastFrame=0;
  const quantize=n=>round(n*1000)/1000;
  function transmit(){
   if(!playing||!joined||socket?.readyState!==1)return;
@@ -130,7 +130,7 @@ const publicRoom=(()=>{
   if(!value){
    $('nameError').hidden=false;name.focus();return
   }
-  $('nameError').hidden=true;alias=value;requestSeat()
+  $('nameError').hidden=true;alias=value;lastProfile=standings.displayName();requestSeat()
  }
  function closeLobby(){
   watching=false;disconnect();$('accept').disabled=false;hideBox();$('onlineRide').focus()
@@ -147,7 +147,7 @@ const publicRoom=(()=>{
    ' 青色標記代表真人車友，彼此可穿越，這趟不計排名。</p>'+
    (saved?'<button id="leaveRoom">離開房間，返回車庫</button>':'')+'</section>',saved?'繼續騎乘':'加入公開房間',saved?hideBox:join);
   if(saved){$('leaveRoom').onclick=garageMode;status();return}
-  $('roomName').value=alias||standings.displayName()||'車友'+(1000+floor(Math.random()*9000));
+  $('roomName').value=(lastProfile===standings.displayName()&&alias)||standings.displayName()||'車友'+(1000+floor(Math.random()*9000));
   $('roomName').onkeydown=e=>{if(!e.isComposing&&e.key==='Enter'){e.preventDefault();$('accept').click()}};
   $('close').onclick=closeLobby;watching=true;connect()
  }

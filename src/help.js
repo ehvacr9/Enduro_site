@@ -26,10 +26,10 @@ function showFinish(){
   '<button id="globePrize">'+globes.globe(runConfig.bike,runConfig.route,runConfig.weather)+
   '<span><small>'+record.collection+'　·　'+climateNames[runConfig.weather]+'</small>水晶球收藏架'+globes.prize(runConfig)+'</span>'+icon('right')+'</button>'+
   '<div id="rankResult" role="status"></div>'+
-  '<div id="finishNav"><button id="finishRanks">'+icon('cup')+'排行榜</button><button id="return">'+icon('home')+'回到主畫面</button></div>','開始騎乘',begin);
+  '<div id="finishNav"><button id="finishRanks">'+icon('cup')+'排行榜</button><button id="finishProfile">'+icon('profile')+'個人設定</button><button id="return">'+icon('home')+'回到主畫面</button></div>','開始騎乘',begin);
  $('rankResult').textContent=record.result?.note||'本輪使用過自動駕駛，不列入排名';
  finishBest();$('globePrize').onclick=globes.show;
- $('finishRanks').onclick=standings.show;$('return').onclick=garageMode
+ $('finishRanks').onclick=standings.show;$('finishProfile').onclick=showProfile;$('return').onclick=garageMode
 }
 function tell(text,d=2){$('toast').textContent=touchRide?touchInstruction(text).replaceAll('[','「').replaceAll(']','」'):text;notice=d;$('toast').hidden=false}
 function showBox(title,body,action,go){
@@ -53,8 +53,9 @@ function pauseRide(){
 function controls(){
  if(mode!=='ride')return;
  pauseRide();
- showBox('已暫停','<div id="runSummary"><div><b>'+icon('lock')+runConfig.title+'</b><small>'+runConfig.weatherText+'　／　'+b.name+'</small></div><button id="pauseHome">'+icon('home')+'回到主畫面</button></div><button id="pauseRanks">'+icon('cup')+'排行榜</button><button id="pauseKeys">'+icon('keys')+'操作說明</button>','繼續騎乘',hideBox);
+ showBox('已暫停','<div id="runSummary"><div><b>'+icon('lock')+runConfig.title+'</b><small>'+runConfig.weatherText+'　／　'+b.name+'</small></div><button id="pauseProfile" title="個人設定" aria-label="個人設定">'+icon('profile')+'</button><button id="pauseHome">'+icon('home')+'回到主畫面</button></div><button id="pauseRanks">'+icon('cup')+'排行榜</button><button id="pauseKeys">'+icon('keys')+'操作說明</button>','繼續騎乘',hideBox);
  if(touchRide)tiltSteering.mount();
+ $('pauseProfile').onclick=showProfile;
  $('pauseRanks').hidden=!!plan.lesson;$('pauseRanks').onclick=standings.show;$('pauseHome').onclick=garageMode;$('pauseKeys').onclick=showKeys
 }
 // 配對章節與路段，不把影片秒數當作騎乘距離。點選一列會在上方剖面標出相同區間。

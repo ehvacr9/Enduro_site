@@ -78,7 +78,7 @@ const globes=(()=>{
      </div>
     </div>
     <div class="shelfNote"><span>自動駕駛可收藏，全程自行騎乘可記錄個人最佳。雨量不分組。</span>
-     <span id="storageNote" data-library>${temporary?'無法寫入瀏覽器，新增收藏僅保留至本次關閉。':librarySync.message||'在排行榜設定暱稱或輸入同步碼，即可跨裝置同步。'}</span>
+     <span id="storageNote" data-library>${temporary?'無法寫入瀏覽器，新增收藏僅保留至本次關閉。':librarySync.message||'到「個人設定」登錄公開暱稱或輸入同步碼，即可跨裝置同步。'}</span>
     </div></div><div id="bestView" hidden></div>
    </section>`,done?'返回完騎紀錄':'返回車庫',close);
   $('close').onclick=close;

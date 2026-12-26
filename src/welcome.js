@@ -9,10 +9,10 @@ function welcomeRider(){
   <label id="welcomeField">騎士暱稱
    <input id="entryName" maxlength="28" required autocomplete="nickname" spellcheck="false" placeholder="輸入暱稱" aria-describedby="welcomeNote welcomeError">
   </label>
-  <label id="welcomeRestore" hidden>排行榜同步碼
+  <label id="welcomeRestore" hidden>個人同步碼
    <input id="entryCode" type="password" autocomplete="off" spellcheck="false" placeholder="貼上原裝置的同步碼" aria-describedby="welcomeNote welcomeError">
   </label>
-  <p id="welcomeNote">限 1 到 14 字。暱稱會帶入排行榜和公開房間。</p>
+  <p id="welcomeNote">限 1 到 14 字。預設保存在本機，加入公開房間時會帶入暱稱。</p>
   <label id="entryOnline" ${standings.online?'':'hidden'}><input id="entryRegister" type="checkbox">登錄公開暱稱，同步收藏與最佳紀錄</label>
   <p id="welcomeError" role="alert" hidden></p>
   <div class="entryActions">

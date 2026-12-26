@@ -44,46 +44,22 @@ function pose(m,pitch,roll,rise,cf,cr,turn,spin){
 }
 function makeRider(m,i){
  let torso=group(m.frame),suit=i===9?0x166043:bikes[i].paint[0],accent=i===5?0x2855af:white;
- let h=m.seat;
  blob(torso,dark,0,.17,0,.235,.306,.159);
  box(torso,suit,0,.315,0,.395,.241,.226);
- box(torso,0x24292c,0,.241,.12,.322,.376,.077,.06);
- box(torso,0x343b40,0,.256,.168,.235,.25,.024,.03);
- label(torso,'69','#fff9ec',0,.27,.186,.18,.155,0);
- for(let s of [-1,1])box(torso,accent,.142*s,.223,.157,.027,.232,.031,.1);
- shellBody(torso,0x393e43,[[-.166,.344,.094,.086],[-.106,.327,.194,.145],[.074,.291,.178,.12]]);
- for(let s of [-1,1]){
-  blob(torso,accent,s*.187,.371,.009,.102,.072,.097);
-  rod(torso,0x25292a,[s*.168,.33,.154],[s*.158,.437,.049],.024);
-  for(let j=0;j<3;j++)box(torso,steel,s*.118,.129+j*.045,.17,.019,.024,.009)
- }
+ riderGear.armor(torso,suit,accent);
  blob(torso,dark,0,.451,0,.111,.109,.104);
  let helm=group(torso,0,.61,-.069);
  enduroHelmet(helm,white,suit);bake(torso);
  let limbs=group(m.frame),arms=[],legs=[];
  for(let s of [-1,1]){
-  let a=rod(limbs,suit,[0,0,0],[0,1,0],.085,.072),c=rod(limbs,dark,[0,0,0],[0,1,0],.066,.051);
-  arms.push({a,c,el:blob(limbs,accent,0,0,0,.078,.084,.074),glove:blob(limbs,dark,0,0,0,.059,.064,.072),s});
+  let a=rod(limbs,suit,[0,0,0],[0,1,0],.085,.072),c=rod(limbs,dark,[0,0,0],[0,1,0],.064,.041);
+  arms.push({a,c,el:riderGear.elbow(limbs,s,accent),glove:blob(limbs,dark,0,0,0,.059,.064,.072),s});
   // 髖、膝與靴子各自有活動節點，鞋底在踩地段固定於世界座標。
   let thigh=rod(limbs,dark,[0,0,0],[0,1,0],.106,.082,9);
-  let shin=rod(limbs,white,[0,0,0],[0,1,0],.078,.058,9);
-  let knee=group(limbs),boot=group(limbs);
-  blob(knee,suit,0,0,0,.094,.1,.093);
-  blob(knee,0x373e45,s*.01,-.01,-.052,.078,.086,.06);
-  box(knee,accent,s*.059,-.025,-.064,.041,.038,.058,.1);
-  bake(knee);
-  shellBody(boot,0x272b30,[[-.205,-.047,.037,.016],[-.18,-.04,.045,.023],[-.15,-.039,.049,.022],[-.077,-.016,.058,.044],[-.03,.001,.056,.058],[.059,0,.052,.058],[.081,-.018,.046,.037]],10);
-  shellBody(boot,0x15191c,[[-.2,-.068,.041,.011],[-.156,-.068,.051,.011],[-.097,-.068,.057,.011],[.062,-.068,.055,.011],[.082,-.068,.044,.011]],12);
-  for(let q=0;q<11;q++)box(boot,0x252728,0,-.078,-.185+q*.025,q<3?.089+q*.004:.104,.004,.016);
-  box(boot,suit,0,.034,.036,.106,.044,.081,-.24);
-  box(boot,steel,0,-.046,-.198,.087,.016,.016);
-  for(let q=0;q<3;q++)box(boot,dark,0,-.023,-.166+.012*q,.084,.009,.007);
-  axle(boot,iron30,s*.052,.002,0,.032,.012,10);
-  axle(boot,accent,s*.059,.002,0,.022,.006,8);
-  box(boot,white,s*.052,-.02,-.084,.009,.019,.074,.224);
-  bake(boot);
-  let buckles=[.52,.725].map(()=>rod(limbs,0x383b3d,[0,0,0],[0,1,0],.078,.075,9));
-  legs.push({s,thigh,shin,knee,boot,buckles})
+  let shin=rod(limbs,dark,[0,0,0],[0,1,0],.074,.055,9);
+  let knee=group(limbs),boot=group(limbs),shaft=group(limbs);
+  riderGear.knee(knee,s,suit);riderGear.boot(boot,shaft,s,suit);
+  legs.push({s,thigh,shin,knee,boot,shaft})
  }
  m.rider={torso,limbs,arms,legs,helm};installCockpit(m,i)
 }
@@ -94,7 +70,7 @@ function positionFeet(m,move,p,fall=null){
  let inverse=drop||p.leg||fall?m.frame.getWorldQuaternion(new T.Quaternion()).invert():null;
  let fx=sin(p.heading),fz=-cos(p.heading);
  for(let [index,leg] of r.legs.entries()){
-  let {s,thigh,shin,knee,boot,buckles}=leg;
+  let {s,thigh,shin,knee,boot,shaft}=leg;
   let hip=V(s*.123,.02,.015).add(r.torso.position);
   let ankle=bootPivot(m,index,boot,action);
   const inside=fall&&s===fall.side;
@@ -175,10 +151,11 @@ function positionFeet(m,move,p,fall=null){
   knee.position.copy(hip).lerp(ankle,.5).addScaledVector(front,reach);
   knee.rotation.y=-s*(.16+.19*extended);
   move(thigh,hip,knee.position);move(shin,knee.position,ankle);
-  buckles.forEach((o,k)=>{
-   o.position.copy(knee.position).lerp(ankle,.51+k*.225);
-   o.quaternion.copy(shin.quaternion);o.scale.y=.026
-  })
+  // 筒身由腳踝朝膝蓋，靴底則仍跟隨腳踏、踩發桿與地面。
+  shaft.position.copy(ankle);
+  shaft.quaternion.setFromUnitVectors(V(0,1,0),front.subVectors(knee.position,ankle).normalize());
+  shaft.rotateY(knee.rotation.y*.65);
+  shaft.scale.y=min(1,shin.scale.y/.37)
  }
 }
 function riderPose(m,weight,roll,drop,stunt=0,state=p,fall=null){
@@ -246,6 +223,10 @@ function riderPose(m,weight,roll,drop,stunt=0,state=p,fall=null){
    const elbow=shoulder.clone().lerp(glove.position,.5).addScaledVector(hinge,sqrt(max(.002,.345**2-len*len*.25)));
    el.position.lerp(elbow,fall.loss)
   }
-  move(a,shoulder,el.position);move(c,el.position,glove.position)
+  move(a,shoulder,el.position);move(c,el.position,glove.position);
+  // 袖口退至手腕，手套和手指仍以握把中心為基準。
+  const cuff=min(.058,c.scale.y*.3);
+  c.position.addScaledVector(axis.subVectors(el.position,glove.position).normalize(),cuff/2);
+  c.scale.y-=cuff;el.quaternion.copy(c.quaternion)
  }
 }

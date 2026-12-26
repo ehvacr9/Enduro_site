@@ -101,16 +101,17 @@ function installCockpit(m,i){
   arm.fingers=[];
   for(let j=0;j<4;j++){
    const x=(j-1.5)*.021;
-   box(hand,j===0?coat:0x41474e,x,.038,-.01,.018,.014,.041,.12);
    if(arm.s*x<0){
-    let link=(c,r)=>rod(m.rider.limbs,c,[0,0,0],[0,1,0],r,r*.92,7);
-    arm.fingers.push({x,upper:link(0x383f46,.0102),tip:link(0x1b2026,.0095)})
+    arm.fingers.push({x,upper:riderGear.finger(m.rider.limbs,false),tip:riderGear.finger(m.rider.limbs,true)})
    }else rod(hand,0x242629,[x,.028,-.021],[x,.001,-.041],.011);
    box(hand,0x202328,x,.022,-.029,.017,.011,.019,-.71)
   }
-  box(hand,coat,0,.036,.019,.082,.012,.018,-.235);
-  box(hand,0x1c2127,0,.003,.045,.094,.067,.025,-.25);
-  for(let n=0;n<3;n++)box(hand,coat,.009*n,.039,.042,.005,.003,.016,-.175,.29);
+  riderGear.glove(hand,arm.s,coat);
+  if(arm.s>0&&!m.instruments.starter){
+   // 純踩發車沒有電發按鈕，右拇指保持環抱油門。
+   rod(hand,0x353c44,[-.031,.002,.043],[-.05,-.024,.028],.017,.014);
+   rod(hand,dark,[-.05,-.024,.028],[-.038,-.027,-.009],.014,.012)
+  }
   bake(hand);
   if(arm.s<0)installThumb(m.instruments.horn,hand,coat);
   else if(m.instruments.starter)installThumb(m.instruments.starter,hand,coat,true)

@@ -29,17 +29,17 @@ const standings=(()=>{
    const value=await response.json();
    if(response.ok)return value;
    throw {reason:errors[value.error]}
-  }catch(e){throw Error(e.reason||'無法連上排行榜，請稍後再試。')}
+  }catch(e){throw Error(e.reason||'無法連上線上服務，請稍後再試。')}
  }
  async function refresh(user){
   const info=await api('restore',{code:user.code});
-  if(rider===user)remember({...info,code:user.code})
+  if(rider===user&&(info.name!==user.name||info.uid!==user.uid))remember({...info,code:user.code})
  }
  async function privateData(action,data,user){
   if(user.code!==rider?.code||!user.uid||temporary)throw Error('identity');
   return api(action,{...data,code:user.code})
  }
- // 進站與排行榜共用身分和同一個私密同步碼。未選擇線上登錄時只保留暱稱。
+ // 進站與個人設定共用身分和同一個私密同步碼。未選擇線上登錄時只保留暱稱。
  const aliasKey='ghk/display-name';
  let localName='';
  function nickname(raw){
@@ -50,7 +50,7 @@ const standings=(()=>{
  function displayName(){return rider?.name||localName}
  function local(name){
   localName=nickname(name);
-  try{localStorage.setItem(aliasKey,localName)}catch{}
+  try{localStorage.setItem(aliasKey,localName);return true}catch{return false}
  }
  async function identifyPlayer(name,restoreCode=null){
   const restore=restoreCode!==null;
@@ -99,7 +99,7 @@ const standings=(()=>{
   if(plan.free||record.assisted||check!==plan.targets.length||!Number.isFinite(elapsed)||elapsed<=0)return;
   const time=floor(elapsed*100+1e-6);
   const result={time,ticket:record.offline?null:record.ticket,ride:{time,rescues,splits:record.splits.slice(),assisted:false},
-   note:!record.offline&&record.ticket?'開啟排行榜設定暱稱，即可登錄本輪。':'本輪未連線，成績未登錄。'};
+   note:!record.offline&&record.ticket?'在「個人設定」啟用線上紀錄，即可登錄本輪。':'本輪未連線，成績未登錄。'};
   send(result);return result
  }
  function show(){
@@ -112,40 +112,23 @@ const standings=(()=>{
   root.innerHTML=`
    <div class="rankHeading"><b>TOP 10</b><span></span><select aria-label="排行榜路線"></select></div>
    <div class="rankScroll" tabindex="0">
-    <form id="rankForm">
-     <div class="rankControls"><input id="rankName" aria-label="公開暱稱" maxlength="28" placeholder="輸入公開暱稱" autocomplete="off" required>
-      <button class="rankPrimary" id="rankSave">設定暱稱</button><button type="button" id="rankLookup">查排名</button>
-      <button type="button" id="rankSync" aria-expanded="false">跨裝置</button></div>
-     <div id="rankFeedback" role="status"></div>
+    <form id="rankForm" class="rankControls" role="search">
+     <input id="rankQuery" aria-label="查詢車友暱稱" maxlength="28" placeholder="輸入車友暱稱" autocomplete="off">
+     <button class="rankPrimary" id="rankLookup">查排名</button>
+     <button type="button" id="rankMine">我的排名</button>
     </form>
-    <div id="syncPanel" hidden>
-     <p>先在原裝置完成同步，再到新裝置貼上同步碼。首次綁定會合併本機收藏。持有者可讀取私人軌跡、改名和登錄成績，請妥善保管。</p>
-     <div class="rankControls" id="myCode"><input aria-label="我的同步碼" type="password" readonly autocomplete="off">
-      <button id="revealCode">顯示</button><button id="copyCode">複製同步碼</button><button id="refreshRecords">立即同步</button></div>
-     <form class="rankControls" id="restoreForm"><input id="rankCode" type="password" required autocomplete="off" placeholder="貼上另一裝置的同步碼" aria-label="貼上同步碼">
-      <button class="rankPrimary">同步紀錄</button></form>
-    </div>
-    <div id="syncState" role="status" data-library></div>
     <div id="scoreState" role="status"></div>
     <div class="rankRules">同路線、天氣與雨量取個人最佳，同分先登錄者優先。日期採台灣時間。救援照常計時，自駕與自由探索不計排名。</div>
     <div class="rankRow rankLabels"><span>名次</span><span>暱稱</span><span>車款</span><span class="rankDay">完騎日期</span><span>時間</span></div>
     <div id="rankList" aria-live="polite"></div>
    </div>
    <footer><h3>我的排名 <small></small></h3><div id="rankNear"></div></footer>`;
-  const selector=root.querySelector('select'),input=$('rankName'),msg=$('rankFeedback');
+  const selector=root.querySelector('select'),input=$('rankQuery');
   const info=$('scoreState'),list=$('rankList'),near=$('rankNear');
-  const codeBox=$('myCode').querySelector('input');
-  let focus='',request=0;
+  let focus=rider?.name||'',request=0;
   root.querySelector('.rankHeading span').textContent=weatherText(wx);
   trails.forEach((t,i)=>{if(!t.free)selector.add(new Option(t.short,i,false,t===plan))});
   const current=()=>root===$('board')&&!$('modal').hidden;
-  function profile(){
-   focus=input.value=displayName();
-   $('rankSave').textContent=rider?'更新暱稱':'設定暱稱';
-   $('myCode').hidden=!rider;
-   codeBox.type='password';codeBox.value='';$('revealCode').textContent='顯示';
-   msg.textContent=temporary?'瀏覽器無法保存身分，請立即複製同步碼。':rider?'目前使用「'+rider.name+'」':beta?'Beta 排名與收藏獨立保存，請勿輸入正式站同步碼。':'公開暱稱、車款、完騎日期與成績。收藏與最佳軌跡僅供自己同步。'
-  }
   function row(r,anchor){
    const line=document.createElement('div');line.className='rankRow'+(r.focus?' mine':'');
    const put=(tag,value)=>{const el=document.createElement(tag);el.textContent=value;line.append(el);return el};
@@ -171,7 +154,7 @@ const standings=(()=>{
    empty(list,'正在讀取成績…');near.replaceChildren();
    info.replaceChildren();
    if(score){
-    info.textContent=score.note;
+    info.textContent=!rider&&score.ticket?'本輪成績尚未登錄。':score.note;
     if(rider&&score.ticket&&!score.saving&&!score.saved){
      const retry=document.createElement('button');retry.textContent='重新登錄';retry.onclick=()=>{retry.disabled=true;send(score)};info.append(retry)
     }
@@ -184,50 +167,21 @@ const standings=(()=>{
     if(!rows.length)empty(list,'還沒有人完騎，等你寫下第一筆成績。');
     else list.replaceChildren(...rows.filter(r=>r.place<=10).map(r=>row(r)));
     if(anchor)near.replaceChildren(...rows.filter(r=>abs(r.place-anchor.place)<=1).map(r=>row(r,anchor)));
-    else empty(near,focus?'這個暱稱在本組尚無成績':'設定暱稱或使用同步碼後，在這裡查看名次。')
+    else empty(near,focus?'這個暱稱在本組尚無成績':'尚無個人排名，可輸入車友暱稱查詢。')
    }catch(e){
     if(seq!==request||!current())return;
     empty(list,e.message);const again=document.createElement('button');again.textContent='重新整理';again.onclick=draw;list.firstChild.append(again)
    }
   }
-  async function identify(e){
+  $('rankForm').onsubmit=e=>{
    e.preventDefault();
-   const restore=e.target.id==='restoreForm';
-   const controls=root.querySelectorAll('form button');controls.forEach(el=>el.disabled=true);
-   try{
-    await identifyPlayer(input.value,restore?$('rankCode').value:null);
-    if(!current())return;
-    $('rankCode').value='';$('syncPanel').hidden=true;$('rankSync').setAttribute('aria-expanded','false');
-    profile();if(score)send(score);draw()
-   }catch(e){msg.textContent=e.message}
-   finally{controls.forEach(el=>el.disabled=false)}
-  }
-  $('rankForm').onsubmit=$('restoreForm').onsubmit=identify;
-  $('refreshRecords').onclick=librarySync.sync;
-  $('syncState').textContent=librarySync.message;
-  $('rankLookup').onclick=()=>{focus=input.value.trim()||rider?.name||'';draw()};
-  $('rankSync').onclick=e=>{
-   const panel=$('syncPanel');panel.hidden=!panel.hidden;e.target.setAttribute('aria-expanded',String(!panel.hidden));
-   codeBox.value=panel.hidden?'':rider?.code||'';codeBox.type='password';$('revealCode').textContent='顯示'
+   const query=nickname(input.value);
+   if(!query&&input.value.trim()){info.textContent='請輸入有效的車友暱稱（1 至 14 字）。';return}
+   focus=query||rider?.name||'';draw()
   };
-  $('revealCode').onclick=e=>{
-   const show=codeBox.type==='password';codeBox.type=show?'text':'password';e.target.textContent=show?'隱藏':'顯示'
-  };
-  $('copyCode').onclick=async()=>{
-   try{await navigator.clipboard.writeText(rider.code);msg.textContent='同步碼已複製，請妥善保存。'}
-   catch{msg.textContent='請按顯示，再選取並複製同步碼。'}
-  };
-  root.addEventListener('score',()=>{if(score.saved)profile();draw()});
-  selector.onchange=draw;profile();draw();
-  // 在另一部裝置改名後，刷新原裝置上的公開名稱，不覆蓋正在輸入的查詢。
-  if(rider){
-   const initial=rider;
-   api('restore',{code:initial.code}).then(({name,uid})=>{
-    if(initial!==rider||initial.name===name)return;
-    remember({name,uid,code:initial.code});
-    if(current()&&input.value===initial.name&&$('syncPanel').hidden){profile();draw()}
-   }).catch(()=>{})
-  }
+  $('rankMine').onclick=()=>{input.value='';focus=rider?.name||'';draw()};
+  root.addEventListener('score',draw);
+  selector.onchange=draw;draw()
  }
- return {start,cancel,finish,show,online,refresh,privateData,nickname,displayName,local,identifyPlayer,user:()=>rider}
+ return {start,cancel,finish,show,online,beta,send,refresh,privateData,get temporary(){return temporary},nickname,displayName,local,identifyPlayer,user:()=>rider}
 })();

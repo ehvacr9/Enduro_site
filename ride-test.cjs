@@ -74,7 +74,11 @@ function observe(){
     if(!(glove.position.distanceTo(grip)<.001&&el.position.x*s>.38&&el.position.y>glove.position.y-.11&&
      a.scale.y<.36&&c.scale.y<.39))errors.push(b.code+' arm '+s+' '+stand)
    }
-   for(const l of legs)if(!(l.knee.position.z<l.boot.position.z&&l.shin.scale.y<.41))errors.push(b.code+' knee')
+   for(const l of legs){
+    if(!(l.knee.position.z<l.boot.position.z&&l.shin.scale.y<.41))errors.push(b.code+' knee');
+    const axis=V(0,1,0).applyQuaternion(l.shaft.quaternion);
+    if(!l.shaft.position.equals(l.boot.position)||axis.dot(V().subVectors(l.knee.position,l.boot.position).normalize())<.9999)errors.push(b.code+' boot shaft')
+   }
   }
   // 在同一段平地量測各車伸腿的軌跡，避免車庫旋轉台的座標干擾。
   const saved=[m.root.position.clone(),m.root.quaternion.clone(),selected];
@@ -546,15 +550,14 @@ function observe(){
   assert.equal((await state()).mode,'pause');
   await page.waitForSelector('#rankList time',{timeout:10000});
   assert.equal(await page.locator('.rankScroll time:not(.rankDay)').count(),10);
-  await page.fill('#rankName','阿杰');await page.press('#rankName','Enter');
-  await page.waitForFunction(()=>document.querySelector('#rankFeedback').textContent.includes('阿杰'));
-  await page.click('#rankSync');await page.click('#revealCode');
-  const syncCode=await page.inputValue('#myCode input');
-  assert.equal(syncCode.length,32);
-  await page.fill('#rankCode',syncCode);await page.click('#restoreForm button');
-  await page.waitForSelector('#syncPanel',{state:'hidden'});
-  assert.equal(await page.inputValue('#rankName'),'阿杰');
-  assert.ok(await page.locator('#board .rankEmpty').isVisible());
+  assert.equal(await page.locator('#board #syncPanel,#board #rankSave').count(),0);
+  await page.fill('#rankQuery','車手7');await page.press('#rankQuery','Enter');
+  await page.waitForSelector('#rankNear .mine');
+  await k.press('Escape');await page.click('#pause');await page.click('#pauseProfile');
+  await page.fill('#profileName','阿杰');await page.click('#profileRegister');
+  await page.waitForFunction(()=>document.querySelector('#profileDisplay').textContent==='阿杰');
+  await page.click('#profileSync');await page.click('#revealCode');
+  assert.equal((await page.inputValue('#privateCode')).length,32);
   await k.press('Escape');
   await k.press('u');await page.waitForFunction(()=>readRide().auto);
   await page.waitForFunction(()=>readRide().trip>3);

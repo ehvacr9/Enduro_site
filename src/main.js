@@ -297,7 +297,7 @@ function complete(){
  finished.result=standings.finish();
  startFinishShot()
 }
-$('collect').onclick=globes.show;
+$('collect').onclick=globes.show;$('profileOpen').onclick=showProfile;
 $('ranks').onclick=$('rideRanks').onclick=standings.show;$('pilot').onclick=togglePilot;
 $('keys').onclick=$('rideKeys').onclick=showKeys;$('pause').onclick=controls;$('start').onclick=begin;$('info').onclick=info;$('home').onclick=garageMode;
 window.addEventListener('keydown',e=>{
@@ -318,7 +318,7 @@ window.addEventListener('keydown',e=>{
   }
   return
  }
- if(!$('modal').hidden&&$('roomPanel')){
+ if(!$('modal').hidden&&($('roomPanel')||$('profilePanel'))){
   if(k==='Escape'){e.preventDefault();if(!e.repeat)$('close').click()}
   return
  }

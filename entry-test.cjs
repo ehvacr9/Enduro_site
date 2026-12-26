@@ -35,6 +35,18 @@ const fs=require('node:fs'),{chromium}=require('playwright'),assert=require('nod
   assert.equal(saved.name,'山徑 7');
   await p.reload();await p.waitForSelector('#introSkip');
   assert.equal(await p.locator('#riderEntry').count(),0);
+  await p.tap('#introSkip');
+  for(const [width,height] of [[844,390],[390,844],[667,375]]){
+   await p.setViewportSize({width,height});await p.waitForTimeout(200);
+   await p.tap('#profileOpen');assert.equal(await p.inputValue('#profileName'),saved.name);
+   await p.tap('#profileSync');
+   assert.equal(await p.getAttribute('#privateCode','type'),'password');
+   await p.tap('#revealCode');assert.ok(await p.inputValue('#privateCode')===saved.code);
+   await p.tap('#profileEdit');assert.equal(await p.inputValue('#privateCode'),'');
+   await p.tap('#close');await p.tap('#ranks');
+   assert.equal(await p.locator('#board input[type=password],#board #restoreForm,#board #profileSave').count(),0);
+   await p.tap('#close')
+  }
   await p.close();
   const q=await open();
   await q.tap('#entrySwitch');await q.fill('#entryCode','100');await q.tap('#entryGo');
