@@ -26,6 +26,7 @@
   "model/protection",
   "model/rider-paint",
   "model/gear",
+  "model/kit-colors",
   "model/assembly",
   "garage",
   "showcase",

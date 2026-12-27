@@ -33,7 +33,7 @@ function fitHelmet(m,id,goggles=m.rider.goggles){
  const next=copyGear(helmetShape(id,goggles));
  shell.geometry.dispose();shell.geometry=next;rider.hat=id;rider.goggles=goggles;rider.colors=null
 }
-function sculptHelmet({peak,chin,crown,tail,grill},goggles){
+function sculptHelmet({id,peak,chin,crown,tail,grill},goggles){
  const solidSeries=grill==='diamond';
  const [height,rear,roundness]=crown,[reach,rise,tipWidth,drop,opening]=peak;
  const [snout,low,half,rake]=chin;
@@ -43,13 +43,13 @@ function sculptHelmet({peak,chin,crown,tail,grill},goggles){
  const top=[0,1,0],down=[0,-1,0],front=[0,0,-1],back=[0,0,1];
  function face(color,normal,points,shade=0){
   const start=xyz.length/3,end=start+points.length;
-  const paint=color<=band;
+  const detail=color.detail,zone=detail?color.zone:color,paint=zone<=band;
   const c=C(paint?white:color);
   for(const [x,y,z] of points){xyz.push(x*.001,y*.001,z*.001);colors.push(c.r,c.g,c.b)}
   if(paint){
    const last=dyes[dyes.length-1];
-   if(last&&last[2]===start&&last[0].zone===color&&last[0].shade===shade)last[2]=end;
-   else dyes.push([{zone:color,shade},start,end])
+   if(last&&last[2]===start&&last[0].zone===zone&&last[0].detail===detail&&last[0].shade===shade)last[2]=end;
+   else dyes.push([{zone,shade,detail},start,end])
   }
   for(let i=1;i<points.length-1;i++){
    const a=points[0],b=points[i],c=points[i+1];
@@ -165,7 +165,7 @@ function sculptHelmet({peak,chin,crown,tail,grill},goggles){
   for(let i=1;i<steps.length;i++){
    const path=(u,h)=>[ridge(steps[i-1],u,h),ridge(steps[i],u,h)];
    row(peakColor,top,path(.237,2),path(.272,5),-.35);
-   row(peakColor,top,path(.272,5),path(.316,2));
+   row({zone:peakColor,detail:id},top,path(.272,5),path(.316,2));
    row(shell,top,path(.867,2),path(.899,2));
    row(carbon,down,path(.86,-9),path(.91,-10));
    row(carbon,side,path(1.005,-4),path(1.005,-7))
@@ -382,7 +382,7 @@ function sculptHelmet({peak,chin,crown,tail,grill},goggles){
   belt(band,1.04,TAU-1.04,y-1,y+1,44,12,.19)
  }
  if(race||air){
-  for(const dy of air?[-15,13]:[-14])belt(edge,1.04,TAU-1.04,baseY+dy,baseY+dy+3,44,12)
+  for(const dy of air?[-15,13]:[-14])belt(race?{zone:band,detail:goggles}:edge,1.04,TAU-1.04,baseY+dy,baseY+dy+3,44,12)
  }
  for(const s of [-1,1]){
   const trim=(paint,start,end,lo,hi,off)=>belt(paint,PI-s*start,PI-s*end,lo+baseY,hi+baseY,6,off);
@@ -390,7 +390,7 @@ function sculptHelmet({peak,chin,crown,tail,grill},goggles){
   if(speed){
    trim(ink,.34,1.45,-4,2,13);trim(edge,.29,.37,-15,16,13)
   }
-  if(prospect||strata)trim(edge,.32,1.6,prospect?8:-3,prospect?14:3,13);
+  if(prospect||strata)trim(prospect?{zone:band,detail:goggles}:edge,.32,1.6,prospect?8:-3,prospect?14:3,13);
   if(spy||vue)for(let n=0;n<3;n++)trim(spy?edge:ink,.36+n*.21,.48+n*.21,spy?-14:-7,spy?15:7,13);
   // 以帽殼自身方位定義後調節扣，避免縮進較方的帽型。
   trim(carbon,.085,.29,-beltHalf-4,beltHalf+4,15);
@@ -427,7 +427,9 @@ function sculptHelmet({peak,chin,crown,tail,grill},goggles){
   const lower=line(lo),upper=line(hi);
   for(let i=0;i<32;i++){
    const a=(i-15.5)/16;
-   face(paint,[a,0,-1],[lower[i],lower[i+1],upper[i+1],upper[i]],shade)
+   // 紅藍鏡的外緣轉紅，透明版的邊緣仍用鏡片色。
+   const glass=strata&&paint===lens&&abs(a)>.56?{zone:lens,detail:goggles}:paint;
+   face(glass,[a,0,-1],[lower[i],lower[i+1],upper[i+1],upper[i]],shade)
   }
  }
  const pane=(paint,a,b,c,d,k)=>face(paint,[a+b-1,0,-1],[lensArc(a,c,k),lensArc(b,c,k),lensArc(b,d,k),lensArc(a,d,k)]);

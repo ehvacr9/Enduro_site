@@ -19,9 +19,9 @@ function shield(p,c,x,y,z,w,h,d,rx=0,ry=0,rz=0){
  const o=mesh(p,armorBlank,c,x,y,z);
  o.scale.set(w,h,d);o.rotation.set(rx,ry,rz);return o
 }
-function kitTone(paint,shade){
+function kitTone(paint,shade,detail){
  const m=paint.clone();
- m.userData.dye={zone:paint.userData.dye.zone,shade};
+ m.userData.dye={zone:paint.userData.dye.zone,shade,detail};
  return m
 }
 // 每個頂點一個材質編號。不為織紋、鏡片或皮革拆分繪製，也不套用到車友。

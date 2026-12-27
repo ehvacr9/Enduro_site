@@ -28,18 +28,11 @@ const wardrobe=(()=>{
  const saved=read(),pending=[];
  const active=()=>!panel.hidden,model=()=>models[selected];
  saved.items=kitSelection([saved.hat,...(Array.isArray(saved.gear)?saved.gear:[])]);
- saved.solid=onealSolids.find(p=>p.id===saved.solid)??onealSolids[0];
- let items,draft,base,finish,part,mannequin,drawThumb,checking=0,busy=false;
- // 舊帽色只供其他帽型沿用。切回 3 Series 時重套選定的整組原廠色。
- function baseColors(){
-  const colors=saved.colors||originalKit(selected),pair=saved.otherHelmet;
-  return Array.isArray(pair)&&pair.length===2&&valid([...pair,...colors.slice(2)])?
-   [...pair,...colors.slice(2)]:colors
- }
- function colorsFor(hat,colors,paint){
-  return hat==='oneal-3'?[paint.shell,paint.trim,...colors.slice(2)]:colors
- }
- function equip(m){fitGear(m,saved.items,colorsFor(saved.items[0],baseColors(),saved.solid))}
+ let persisted=!!saved.finishes;
+ saved.finishes=readKitFinishes(saved);
+ saved.colors=kitColorsFor(saved.items,saved.finishes);
+ let items,draft,finishes,part,mannequin,drawThumb,checking=0,busy=false;
+ function equip(m){fitGear(m,saved.items,saved.colors)}
  function pressed(button,value){button.setAttribute('aria-pressed',String(value))}
  const options=kitModels.map((list,i)=>list.map(item=>{
   const button=document.createElement('button');
@@ -59,17 +52,18 @@ const wardrobe=(()=>{
   }
   for(const button of options[part]){
    const art=button.firstElementChild,id=button.dataset.model;
-   // 每頂帽子的縮圖用自己的顏色。換素色時只重畫 3 Series。
-   const colors=part===0?colorsFor(id,base,finish):draft;
-   const signature=part===0?[items[1],...colors.slice(0,4)].join('.'):
-    [part===1?items[0]:'',...colors.slice(2*part,2*part+2)].join('.');
+   // 同款式的縮圖沿用自己的配色。頭部同時包含安全帽和風鏡。
+   const paint=kitPaint(finishes,part,id),colors=draft.slice();
+   colors[2*part]=paint.main;colors[2*part+1]=paint.accent;
+   const signature=part<2?[items[1-part],...colors.slice(0,4)].join('.'):
+    [paint.main,paint.accent].join('.');
    pressed(button,id===items[part]);
    if(art.dataset.paint!==signature)pending.push({art,id,signature,colors})
   }
  }
  // 縮圖用兩塊即時色版，不另開 WebGL 或在手機上回讀六張畫面。
  const art=[
-  '<path fill="var(--a)" d="M9 32Q8 7 34 5l17 4 11 10-15 5-1 9 19 8-6 11-37-2-12-9z"/><path fill="var(--visor)" d="m10 22 19-12 16 3-20 7 17 4-20 7-13-2zM34 7l15 2 11 6 12 2-5 4-26-1z"/><path fill="var(--b)" d="m31 42 31 3-2 5-20-1z"/><path fill="#242c32" d="m42 21 24 1-7 4-6 10-15-4zM10 36l20 4 8 10-16-1-11-8zM52 43h11l-3 5h-6z"/><path fill="#ea9c47" d="m43 24 16 1-5 8-13-3z"/><circle cx="35" cy="21" r="4" fill="#242c32"/><circle cx="35" cy="21" r="1.6" fill="#eee"/><path fill="#ffffff59" d="M16 15Q26 3 42 8L22 14z"/>',
+  '<path fill="var(--a)" d="M9 32Q8 7 34 5l17 4 11 10-15 5-1 9 19 8-6 11-37-2-12-9z"/><path fill="var(--visor)" d="m10 22 19-12 16 3-20 7 17 4-20 7-13-2zM34 7l15 2 11 6 12 2-5 4-26-1z"/><path fill="var(--b)" d="m31 42 31 3-2 5-20-1z"/><path fill="#242c32" d="m42 21 24 1-7 4-6 10-15-4zM10 36l20 4 8 10-16-1-11-8zM52 43h11l-3 5h-6z"/><path fill="var(--lens)" d="m43 24 16 1-5 8-13-3z"/><circle cx="35" cy="21" r="4" fill="#242c32"/><circle cx="35" cy="21" r="1.6" fill="#eee"/><path fill="#ffffff59" d="M16 15Q26 3 42 8L22 14z"/>',
   '<path fill="var(--b)" d="M4 20Q27 0 61 13l10 12-5 12-19-14-32 13-11-2z"/><path fill="#111920" d="m8 18 6-2 4 20-8 1zM15 16q27-7 52 0l5 7-4 18-15 5-10-8-9 8-17-4-6-22z"/><path fill="var(--a)" d="M17 20q23-7 51 0l-4 18-10 3-8-7h-6l-8 7-12-3z"/><path fill="#ffffff80" d="m19 21 16-3-11 17-3-1zM41 18h5l-8 11h-5z"/><path fill="#11151d44" d="m44 31 23-9-3 16-10 3z"/><path fill="#adb8b8" d="M5 23h5v6H5zM66 24h5v5h-5z"/>',
   '<path fill="var(--a)" d="M26 6l11 3 12-3 13 7 10 26-9 5-12-17 3 25H21l2-25-11 17-9-5 10-26z"/><path fill="var(--b)" d="m12 13 15-7-6 13-14 9zM48 6l14 7 5 15-14-9zM23 22l14 7 16-7-1 8-15 6-15-6z"/><path fill="#182027" d="m25 6 5-2 8 3 8-3 4 3-12 10zM2 40l10 4-3 5-8-5zM62 44l10-5 3 5-10 5z"/><path fill="#0003" d="m23 19 5 17-1 15h-6zM49 18l-5 32 10 2-3-26z"/>',
   '<path fill="var(--a)" d="M23 4h31l4 19 4 27-13 3-11-28-11 28-13-3 4-27z"/><path fill="#192127" d="M22 5h33v6H22zM15 46l13 3-1 5-13-3zM48 49l13-3 1 5-13 3z"/><path fill="var(--b)" d="M19 28l14 3-4 12-13-3zM44 31l14-3 3 12-13 3zM21 14l10 2-13 9zM55 14l-10 2 13 9z"/><path fill="#0004" d="m30 12 8 9-12 28-3-2zM43 12l5 27-10-18z"/><path fill="#fff9ea" d="M36 6h6v4h-6z"/>',
@@ -82,18 +76,34 @@ const wardrobe=(()=>{
   button.onclick=()=>select(i);
   rack.append(button);return button
  });
- const swatches=onealSolids.map(paint=>{
-  const button=document.createElement('button');
-  button.dataset.finish=paint.id;
-  button.title=paint.name+' · '+paint.label;
-  button.setAttribute('aria-label',button.title);
-  button.style.setProperty('--shell',hex(paint.shell));button.style.setProperty('--trim',hex(paint.trim));
-  button.onclick=()=>{
-   if(finish===paint)return;
-   finish=paint;refresh()
-  };
-  $('kitColors').append(button);return button
- });
+ const palette=$('kitColors');
+ let displayed;
+ function showFinishes(item){
+  const id=item.id,paints=kitFinishes[part][id],selected=kitPaint(finishes,part,id);
+  if(displayed!==paints){
+   displayed=paints;
+   palette.setAttribute('aria-label',item.brand+' '+item.name+' 原廠配色');
+   palette.replaceChildren(...paints.map(paint=>{
+    const button=document.createElement('button');
+    button.dataset.finish=paint.id;
+    button.title=paint.name+' · '+paint.label;
+    button.setAttribute('aria-label',button.title);
+    button.style.setProperty('--main',hex(paint.main));
+    button.style.setProperty('--accent',hex(paint.accent));
+    if(paint.detail!==undefined)button.style.setProperty('--detail',hex(paint.detail));
+    button.onclick=()=>{
+     if(finishes[part][id]===paint.id)return;
+     finishes=finishes.slice();
+     finishes[part]={...finishes[part],[id]:paint.id};
+     refresh()
+    };
+    return button
+   }))
+  }
+  $('kitTone').textContent=selected.name;
+  $('kitTone').title=selected.label;
+  paints.forEach((paint,i)=>pressed(palette.children[i],paint===selected))
+ }
  function select(i){
   if(i!==part&&zoom>1&&!reduced.matches){
    fromFocus.copy(focalPoint);moveUntil=performance.now()+230
@@ -101,7 +111,7 @@ const wardrobe=(()=>{
   part=i;$('kitPanel').scrollTop=0;refresh()
  }
  function refresh(){
-  draft=colorsFor(items[0],base,finish);
+  draft=kitColorsFor(items,finishes);
   $('kitError').hidden=true;
   $('kitPart').textContent=kitParts[part][0];
   const worn=kitModels.map((list,i)=>list.find(item=>item.id===items[i]));
@@ -112,23 +122,24 @@ const wardrobe=(()=>{
    const i=categories[j];
    pressed(button,i===part);
    button.style.setProperty('--a',hex(draft[2*i]));button.style.setProperty('--b',hex(draft[2*i+1]));
-   if(i===0)button.style.setProperty('--visor',hex(items[0]==='oneal-3'?draft[0]:draft[1]));
+   if(i===0){
+    button.style.setProperty('--visor',hex(items[0]==='oneal-3'?draft[0]:draft[1]));
+    button.style.setProperty('--lens',hex(draft[2]))
+   }
   });
-  $('kitPalette').hidden=part!==0||items[0]!=='oneal-3';
-  $('kitTone').textContent=finish.name;
-  swatches.forEach((button,i)=>pressed(button,onealSolids[i]===finish));
+  showFinishes(worn[part]);
   fitGear(model(),items,draft);lastChoice=-1
  }
  function save(){
-  if(items===saved.items&&saved.solid===finish&&saved.colors?.every((color,i)=>color===draft[i]))return true;
-  const otherHelmet=base.slice(0,2);
-  try{localStorage.setItem(key,JSON.stringify({colors:draft,hat:items[0],gear:items.slice(1),solid:finish.id,otherHelmet}))}
+  if(persisted&&items===saved.items&&finishes===saved.finishes)return true;
+  const solid=finishes[0]['oneal-3'];
+  try{localStorage.setItem(key,JSON.stringify({colors:draft,hat:items[0],gear:items.slice(1),solid,finishes}))}
   catch{
    $('kitError').textContent='無法儲存，請檢查瀏覽器的儲存權限。';
    $('kitError').hidden=false;
    $('kitPanel').scrollTop=$('kitPanel').scrollHeight;return false
   }
-  saved.colors=draft;saved.items=items;saved.solid=finish;saved.otherHelmet=otherHelmet;return true
+  saved.colors=draft;saved.items=items;saved.finishes=finishes;persisted=true;return true
  }
  $('kitApply').onclick=async()=>{
   if(busy||!save())return;
@@ -169,7 +180,7 @@ const wardrobe=(()=>{
      resetHardware(m);
      mannequin??=fittingRoom();
      mannequin.room.add(r.torso,r.limbs);
-     items=saved.items;base=baseColors();finish=saved.solid;
+     items=saved.items;finishes=saved.finishes;
      scaleBy(1);select(categories[0])
     }else{
      pending.length=0;

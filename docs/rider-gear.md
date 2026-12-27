@@ -32,7 +32,7 @@
 | 護膝與護肘 | [Alpinestars Bionic Plus 護膝](https://www.alpinestars.com/products/bionic-plus-knee-protectors) 以屈曲區配合膝蓋動作。[Bionic Plus 護肘](https://www.alpinestars.com/products/bionic-plus-elbow-protector?variant=40389806063674) 可見不對稱外殼、通風面和束帶。 | 膝蓋外殼分為髕骨罩與下緣疊片，外側有轉軸造型。肘帽和前臂護片隨手肘位置與前臂方向移動。 |
 | 胸背甲與肩部 | [Leatt 4.5 Pro Evo](https://int.leatt.com/collections/mtb-chest-protection/products/chest-protector-4-5-pro-evo-my27) 採分片胸背甲、護肩、通風孔及側翼。 | 胸部與側腰有分層護片，後背保留車手號碼，兩側開槽，下緣採疊片造型。整組隨上身移動。 |
 
-這套裝備以不同產品的結構作為造型參考，沒有指定贊助品牌。O’NEAL 3 Series 可選原廠素色。其餘部品沿用先前儲存的顏色，沒有存檔時沿用原本依車款設定的配色。扣具尺寸、護片角度和通風紋路依角色比例繪製。遊戲只呈現穿戴外觀與關節動作，沒有模擬材料強度、防護等級或傷害減免。
+這套裝備以不同產品的結構作為造型參考，沒有指定贊助品牌。六個部位均可挑選[各款式的原廠配色](kit-colors.md)，所有車輛共用同一套穿搭。扣具尺寸、護片角度和通風紋路依角色比例繪製。遊戲只呈現穿戴外觀與關節動作，沒有模擬材料強度、防護等級或傷害減免。
 
 ## 膨脹室與右腳操作
 

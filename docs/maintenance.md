@@ -4,17 +4,19 @@
 
 安全帽的[造型依據](helmets.md)與實作分開維護。`src/model/mx-helmets.js` 以固定的款式 ID 建立模型，每次試戴沿用原本的頭部關節、單一網格和泥點材質。頂點顏色由各車獨立持有。選到安全帽時逐幀產生縮圖，沿用車庫的 WebGL 畫布。新增款式時請保留既有 ID，並檢查手機選單的可見範圍與測試中的款數。
 
-站台的 `ghk/rider-kit/2` 只保存一個 `{hat, colors, gear, solid, otherHelmet}`。`gear` 依序是風鏡、車衣、車褲、車靴、手套的款式 ID，對應 `kitParts` 去掉安全帽的順序。`solid` 是 O’NEAL 3 Series 上次選用的 SOLID 色號，缺少或未知時用 `white`。`colors` 仍是目前穿戴的 12 個色區，`otherHelmet` 單獨保存其他帽型的原有兩色。切換帽型時取回對應資料，舊檔在第一次儲存前不改寫。舊的 `{hat, colors}` 可直接讀取，缺少或未知的款式只回退該部位的第一款。如果沒有新版紀錄，讀取 `ghk/rider-kit/1` 的 `worn` 所指向的帽型與配色。已下架或未知的帽型使用 `mxHelmets[0]`，保留舊配色。按「儲存」或「去越野」才寫入新版，舊資料不覆寫。測試涵蓋 19 款車與八款帽型、自由切換與重複儲存、靜音、舊版存檔和儲存失敗的退出處理。
+站台的 `ghk/rider-kit/2` 只保存一套穿搭。`hat` 記錄帽型，`gear` 記錄風鏡、車衣、車褲、車靴、手套。`finishes` 按 `kitParts` 的順序保存六個「款式 ID → 色號」對照，讓不同部位的同名款式各自記色。重讀時只接受對應款式的色號，缺少或未知的色號改用該款第一色。`colors` 保留 12 個 RGB 整數，`solid` 保留 3 Series 的色號，供舊版讀取。
+
+舊檔沒有 `finishes` 時，優先讀取已選用的 3 Series 色號，其餘正在穿著的款式由兩個舊色區計算加權 RGB 距離，取最接近的配色。若只有 `ghk/rider-kit/1`，讀取 `worn` 指向的那一套。未知款式回退到該部位第一款。進站與試穿時不改寫資料，按「儲存」或「去越野」才寫入 `/2`，不動 `/1`。
 
 [五類款式](kit-models.md)登錄在 `src/model/gear.js`。安全帽與風鏡一起快取。其餘關節依款式、部位與左右側快取原型，各車共用固定的頂點位置、法線及索引陣列，顏色獨立。換穿衣褲、靴子或手套時，`discardRideParts` 會還原圖層並釋放上次騎乘的合併網格。只換色時沿用網格。
 
 [裝備近拍](kit-models.md#近看裝備)使用 `src/model/gear-detail.js`。變更材質時要同時檢查縮圖、帶泥點的試穿與騎乘畫面。`markGear` 在原型建立時寫入材質編號，騎乘時 `cockpitBatch` 將編號連同原始肢段的局部座標送進同一個著色器，讓織紋跟隨關節。鏡片亮帶使用弧面法線和觀看方向估算，不會即時重繪周圍場景。
 
-在根目錄執行 `node build.mjs` 和 `node wardrobe-test.cjs`。測試使用 Playwright 與 Chrome，檢查六組 SOLID 配色、試穿標註、六件部品的 12 個內部色區、19 款車的原始網格與騎乘合併網格、穿搭儲存、重新載入、觸控縮放及兩種騎乘視角。更改外形或關節時，加跑 `node foot-clearance-test.cjs --outfits` 檢查跨款接合、`node foot-clearance-test.cjs` 檢查右腳與車體，以及 `node starter-test.cjs` 檢查發動動作。
+在根目錄執行 `node build.mjs` 和 `node wardrobe-test.cjs`。測試使用 Playwright 與 Chrome，檢查 48 款的 180 組原廠配色與細部色帶、試穿標註、六件部品的 12 個內部色區、19 款車的原始網格與騎乘合併網格、穿搭儲存、重新載入、觸控縮放及兩種騎乘視角。更改外形或關節時，加跑 `node foot-clearance-test.cjs --outfits` 檢查跨款接合、`node foot-clearance-test.cjs` 檢查右腳與車體，以及 `node starter-test.cjs` 檢查發動動作。
 
 穿裝備與洗車間共用 `src/garage-fx.js` 的 `garageFade`，更換場景時遮幕須完全不透明。洗車離場由車輪進度控制前半段。修改時跑 `node wash-transition-test.cjs` 和 `node garage-fx-test.cjs`。只調整試穿動作，可先用 `node foot-clearance-test.cjs --fitting` 檢查手掌與裝備接觸、袖口旋轉、鞋底和接縫。
 
-配色定義在 `src/model/rider-paint.js`。合併網格時保留可染色的頂點範圍，供試穿與換裝時更新。每套依部品與區域順序儲存 12 個 RGB 整數。`categories` 將下排 01～06 編號對應到 `kitParts`，確認動作依 `kitParts` 的索引選取。變更存檔索引或色區數量時應一併處理舊版資料。房間及排行榜均不傳送穿搭。
+配色與舊檔轉換定義在 `src/model/kit-colors.js`，對照資料見[各款原廠色名](kit-colors.md)。`src/model/rider-paint.js` 依部位、款式和兩個主色查詢小面積第三色。每款的色號及兩個主色的組合都必須各自唯一。合併網格時保留可染色的頂點範圍，供試穿與換裝時更新。每套依部品與區域順序儲存 12 個 RGB 整數。`categories` 將下排 01～06 編號對應到 `kitParts`，確認動作依 `kitParts` 的索引選取。變更存檔索引或色區數量時應一併處理舊版資料。房間及排行榜均不傳送穿搭。
 
 ## 公開房間
 

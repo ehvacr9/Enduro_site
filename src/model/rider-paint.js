@@ -7,8 +7,15 @@ function originalKit(i){
  const suit=i===9?0x166043:bikes[i].paint[0];
  return [white,suit,0xff9223,0x303842,suit,i===5?0x2855af:white,dark,suit,0x2e353e,0xe6e8db,bikes[i].paint[0],white]
 }
-function dyeColor(colors,{zone,shade}){
- const color=C(colors[zone]);
+// 三色款的細條隨同一組主副色變更，共用原有網格與存檔的 12 色區。
+function dyeColor(colors,{zone,shade,detail}){
+ let rgb=colors[zone];
+ if(detail){
+  const i=zone>>1;
+  const paint=kitFinishes[i][detail].find(p=>p.main===colors[2*i]&&p.accent===colors[2*i+1]);
+  rgb=paint?.detail??rgb
+ }
+ const color=C(rgb);
  if(shade<0)color.multiplyScalar(1+shade);
  if(shade>0)color.lerp(C(0xfff9ea),shade);
  return color
@@ -40,7 +47,7 @@ function paintDyeGeometry(geometry,colors,previous){
  if(!regions)return;
  const attr=geometry.attributes.color;
  for(const [dye,start,end] of regions){
-  if(previous?.[dye.zone]===colors[dye.zone])continue;
+  if(previous?.[dye.zone]===colors[dye.zone]&&(!dye.detail||previous[dye.zone^1]===colors[dye.zone^1]))continue;
   const c=dyeColor(colors,dye);
   for(let i=start;i<end;i++)attr.setXYZ(i,c.r,c.g,c.b);
   attr.needsUpdate=true

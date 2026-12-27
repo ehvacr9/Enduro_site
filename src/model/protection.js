@@ -9,13 +9,14 @@ const riderGear=(()=>{
   const mesh360=id==='360',fluid=id==='fluid',wide=id==='element',pro=id==='sepro';
   const base=leg?d.pants:d.jersey,trim=leg?d.knee:d.pad;
   const broad=leg?.106:fore?.064:.085,narrow=leg?.082:fore?.043:.072;
+  const piping=race||fluid?kitTone(trim,0,id):trim;
   const bands=mesh360?[[0,base],[.18,carbon],[.26,trim],[.3,carbon],[.38,base],[.72,rubber],[.78,trim],[.94,carbon]]:
-   fluid?[[0,base],[.25,trim],[.35,base],[.59,trim],[.62,base],[.67,trim],[.7,base],[.91,trim]]:
+   fluid?[[0,base],[.25,trim],[.35,base],[.59,piping],[.62,base],[.67,piping],[.7,base],[.91,trim]]:
    wide?[[0,trim],[.21,base],[.58,carbon],[.63,trim],[.81,base],[.89,rubber]]:
    pro?[[0,carbon],[.19,trim],[.21,base],[.39,carbon],[.58,base],[.75,trim],[.78,base],[.92,carbon]]:
    classic?[[0,base],[.28,trim],[.36,base],[.4,trim],[.45,base],[.8,carbon],[.89,trim]]:
    fit?[[0,base],[.54,base],[.72,trim],[.76,base],[.84,base],[.94,trim]]:
-   race?[[0,trim],[.13,carbon],[.17,base],[.52,trim],[.66,rubber],[.71,base],[.86,trim]]:
+   race?[[0,trim],[.13,piping],[.17,base],[.52,trim],[.66,rubber],[.71,base],[.86,piping]]:
    [[0,base],[.32,trim],[.38,base],[.52,carbon],[.57,trim],[.82,base],[.88,flex]];
   const n=20;
   const seam=kitTone(base,-.48),welt=kitTone(base,.18),panel=kitTone(base,-.25);
@@ -317,7 +318,8 @@ const riderGear=(()=>{
   // 筒身沿小腿；腳掌仍繞踝轉動。內側止滑片朝車身，避免扣件夾進車架。
   rod(shaft,suit,[0,.008,0],[0,.298,0],.057,.084,12);
   rod(shaft,rubber,[0,.281,0],[0,.311,0],.085,.084,12);
-  rod(shaft,guard,[0,.266,0],[0,.284,0],.085,.086,12);
+  const collar=modern||srs?kitTone(guard,0,id):guard;
+  rod(shaft,collar,[0,.266,0],[0,.284,0],.085,.086,12);
   // 靴筒收在膝下。扣座和活動支架只向外突出，保留內側貼車的止滑面。
   const panel=fox?.145:modern?.134:leatt?.128:.121;
   const tilt=modern?.145:fox?.043:.088;
@@ -368,7 +370,7 @@ const riderGear=(()=>{
   for(const y of levels){
    const r=.057+y*.116;
    rod(shaft,rubber,[0,y-.012,0],[0,y+.012,0],r+.003,r+.003,12);
-   shield(shaft,modern?suit:guard,s*r*.73,y,-.049,.05,.019,.016,0,-s*.73,fox?s*.17:0);
+   shield(shaft,modern||srs?collar:guard,s*r*.73,y,-.049,.05,.019,.016,0,-s*.73,fox?s*.17:0);
    latch(shaft,s,r,y,leatt?.016:-.005)
   }
   if(leatt)shield(shaft,suit,s*.075,.279,.024,.023,.037,.081,0,.13*s);
