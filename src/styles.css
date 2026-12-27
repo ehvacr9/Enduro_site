@@ -2044,7 +2044,7 @@ button.keyCap:hover,button.keyCap:focus-visible{background:#ec682f;color:white;b
 /* More of the scene stays visible when the browser keeps its own controls. */
 .fitted :is(#scene,#back,#menu,#hud,#air){height:100dvh}
 .fitted #hud.touch .glass{background-color:#07191978;backdrop-filter:none}
-.fitted #hud.touch .grip button:not(.down):not(.cue):not([aria-pressed=true]){opacity:.83}
+.fitted #hud.touch .grip button:not(.down):not(.lessonCue):not([aria-pressed=true]){opacity:.83}
 .fitted #brand .loc,.fitted #airName,.fitted #mouseHint{display:none}
 .fitted #menu #rack{background:#0a191ad9}
 .fitted #menu #spec{background-color:#102221dc}
@@ -2098,7 +2098,7 @@ button.keyCap:hover,button.keyCap:focus-visible{background:#ec682f;color:white;b
 #padModes svg,#ridePad #pov svg,#ridePad #horn svg{width:19px;height:19px}
 #padModes #padStand svg{color:#94f3de}
 #padStand[aria-pressed=true] .rise,#padStand[aria-pressed=false] .sit{display:none}
-#ridePad #padStand.cue,#ridePad #horn.cue,#hud.touch #ridePad button.nextStep:not(.down),#ridePad #padLegs .cue:not(.down){color:#ffdfad;background:#573519e6;box-shadow:0 0 0 2px #ffc370}
+#hud.touch #ridePad button.nextStep:not(.down){color:#ffdfad;background:#573519e6;box-shadow:0 0 0 2px #ffc370}
 #ridePad #horn[aria-pressed=true]{background:#ffbd55;color:#102223;border-color:white}
 #padStart,#padCare{grid-column:span 2}
 #padCare{display:flex;gap:3px;min-width:0}
@@ -2595,12 +2595,29 @@ body[data-sky] #back.fitting{filter:none}
 #ridePad .rightGrip:has(#padLean[hidden]) :is(#padStart,#padCare){grid-row:3}
 #ridePad .rightGrip #padLean{grid-row:3}
 #ridePad .rightGrip .lever{grid-row:4}
-#padAux{display:grid;grid-column:span 2;grid-template-columns:minmax(44px,.86fr) repeat(2,minmax(0,1fr));gap:var(--gap) 4px}
+#hud.touch{--grip:clamp(154px,calc(30vw - var(--edgeL) - 1px),196px)}
+#ridePad .leftGrip{grid-template-columns:clamp(54px,7.6vw,64px) repeat(2,minmax(0,1fr));column-gap:4px}
+#ridePad :is(#padAux,#padModes){display:contents}
 #padAux .padExtra{grid-column:2/4}
-#padAux #horn{grid-row:1/3;grid-column:1;height:auto;flex-direction:column;font-size:14px;background:#392b1ccd}
-#padAux #horn svg{width:23px;height:23px}
-#ridePad #padModes .icon-clutch{width:26px;height:22px;stroke-width:1.65}
-#ridePad #padModes [data-control="Space"]{gap:0}
+#padAux #horn{grid-row:3;grid-column:2;height:auto;flex-direction:column;gap:1px;font-size:13px;background:#392b1ccd}
+#padAux #horn svg{width:19px;height:19px}
+#padStand{grid-column:3;grid-row:3}
+#padTurn{display:grid;grid-column:1/4;gap:var(--gap);grid-template-columns:1fr 1fr}
+#ridePad.motion #padTurn{display:none}
+#ridePad #padModes #padClutch{
+ --pull:0;grid-column:1;grid-row:1/4;position:relative;align-self:stretch;height:auto;isolation:isolate;overflow:hidden;
+ color:#edfdfa;background:#102928ef;border-radius:14px;border-color:#8dcac3bd;gap:5px;text-shadow:0 1px 3px #06201c
+}
+#padClutch i{position:absolute;inset:0;background:linear-gradient(#59ffce40,#59ffce0a);transform-origin:bottom;transform:scaleY(calc(1 - var(--pull)));z-index:-1}
+#padClutch strong{font:bold 14px/1.2 Consolas,monospace;color:#9af5da}
+#padClutch :is(span,strong){position:relative;top:21%}
+#padClutch.pulled :is(span,strong){top:-21%}
+#padClutch:before{content:"";position:absolute;inset:14px 3px;background:repeating-linear-gradient(#cdf9e988 0 1px,transparent 1px 10%);mask-image:linear-gradient(90deg,black 4px,transparent 4px calc(100% - 4px),black calc(100% - 4px))}
+#padClutch b{position:absolute;top:calc(4px + var(--pull)*(100% - 28px));left:4px;right:4px;height:20px;border:1px solid #bcffed;border-radius:6px;background:#69e4c4;box-shadow:0 2px 6px #0008}
+#padClutch b:after{content:"";position:absolute;inset:6px 25%;border-block:2px solid #183c32}
+#padClutch:not(.down) :is(b,i){transition:top .18s ease-out,transform .18s ease-out}
+#padClutch.down b{background:#ffbb78;border-color:#ffeacb}
+#padClutch.down strong{color:#ffe2b0}
 #ridePad .rightGrip :is(#padStart,#padCare button){height:var(--keyH)}
 #ridePad .leftGrip #padLegs button{background:#12302fe6}
 #ridePad .rightGrip .lever{padding:0;font-size:14px;height:var(--driveH)}
@@ -2742,30 +2759,38 @@ body[data-sky] #back.fitting{filter:none}
 #lessonSpots,#lessonKeys:empty{display:none}
 #introGuide[open].padGuide{display:block;background:transparent}
 .padGuide #lessonSpots{display:block;position:absolute;inset:0;width:100%;height:100%;pointer-events:none;stroke:none}
-#lessonSpots path{fill:#031316b8}
+#lessonSpots path{fill:#03131647}
 #lessonSpots rect{stroke:#ffa56a;stroke-width:2.3;fill:#ffa56a17}
-#lessonSpots circle{fill:#ffb074}
-#lessonSpots text{fill:#162022;font:bold 12px Arial;text-anchor:middle}
-#introGuide.padGuide #introCard{position:absolute;transform:translateY(-50%);padding:11px 14px}
-.padGuide #introCopy{grid-template-columns:minmax(0,1fr) auto;gap:6px}
-.padGuide #lessonDiagram{grid-row:1;padding:0;background:none;border:0}
-.padGuide #lessonDiagram svg{display:none}
-.padGuide #introTitle{font-size:19px}
-.padGuide #introText{grid-column:1/-1;font-size:14px;line-height:1.58}
-.padGuide #introText ol{gap:6px}
-.padGuide #introText li{padding-left:24px}
-.padGuide #introText li::before{top:2px;background:#ffb074;color:#162022;width:18px;height:18px;line-height:18px}
+body:has(#introGuide[open].padGuide) #hud.touch #course{visibility:hidden}
+#introGuide.padGuide #introCard{
+ display:grid;position:absolute;grid-template-columns:minmax(0,1fr) auto;align-items:center;
+ gap:5px 10px;padding:10px 12px;border-radius:14px;background:#0b211ef5;box-shadow:0 5px 15px #0004
+}
+.padGuide #introSteps{grid-column:1/-1}
+.padGuide #introIcon,.padGuide #lessonResumeNote{display:none}
+.padGuide .introMeta{margin:0;font-size:11px;letter-spacing:0}
+.padGuide .introActions{grid-column:2;grid-row:2/4;border:0;padding:0;margin:0}
+.padGuide #introNext{min-height:44px;padding:0 10px;white-space:nowrap}
+#introGuide.padGuide #introCopy{display:block;overflow:visible}
+.padGuide #introTitle{font-size:17px}
+.padGuide #introText{margin-top:3px;font-size:14px;line-height:1.5}
 .padGuide #introText kbd{padding:1px 4px;color:#ffdfbd;background:#422f24;border-color:#e49258;box-shadow:none;white-space:nowrap}
+#introGuide.padGuide .narrow#introCard{padding:7px 9px;gap:4px 6px}
+.padGuide .narrow .introActions{grid-row:2/4;align-self:start}
+.padGuide .narrow .introMeta{font-size:11px;gap:3px}
+.padGuide .narrow #introLabel{font-size:0}
+.padGuide .narrow #introLabel:after{content:'已暫停';font-size:11px}
+.padGuide .narrow #introTitle{font-size:15px}
+.padGuide .narrow #introNext{font-size:13px;padding:0 7px;min-height:40px}
+.padGuide .narrow #introNext svg{display:none}
+#introGuide.padGuide .narrow #introCopy{display:contents}
+.padGuide .narrow #introText{grid-column:1/-1;line-height:1.35;font-size:13px}
 .tiltCue{color:#94f3de;background:none;white-space:nowrap}
 .tiltCue::before{content:"";display:inline-block;width:15px;height:9px;vertical-align:middle;border:1.5px solid;border-radius:3px;margin:0 5px 3px 2px;box-shadow:inset 3px 0 currentColor;transform:rotate(-22deg)}
 .tiltCue.right::before{transform:rotate(22deg)}
 .tiltCue.pitch::before{transform:perspective(12px) rotateX(28deg)}
-.padGuide .introMeta{margin:6px 0;font-size:12px}
-.padGuide .introActions{margin-top:8px;padding-top:7px;flex-wrap:nowrap}
-.padGuide #lessonResumeNote{flex:1;min-width:0;font-size:12px;line-height:1.25}
-.padGuide .narrow #introIcon,.padGuide .narrow #lessonDiagram{display:none}
-.padGuide .narrow .introHeading{grid-column:1/-1}
-#hud.touch.training .lessonCue:not(.down){outline:2px solid #ffb46f;outline-offset:1px}
+#hud.touch.training .lessonCue{outline:2px solid #ffb46f;outline-offset:1px;box-shadow:inset 0 0 10px #ffa45649}
+#hud.training #padGas.lessonCue[data-hint="煞車"] em,#hud.training #padGas.lessonCue[data-hint="油門"] span{color:#ffcd91;text-shadow:0 0 6px #ff9944}
 #lessonKeys{display:grid;grid-template-columns:15fr 3fr;gap:3px 10px;margin-top:14px}
 #lessonKeys div{display:flex;gap:2px}
 #lessonKeys :is(b,i){flex:1;min-width:0}
@@ -2779,16 +2804,6 @@ body[data-sky] #back.fitting{filter:none}
  #introGuide:not(.briefing) #introPreference{margin-bottom:5px;font-size:14px;min-height:33px}
  #introGuide:not(.briefing) .introActions button{padding-inline:7px;font-size:13px}
  #introGuide:not(.briefing) #introSkip{padding-inline:0}
-}
-@media(max-height:355px),(max-width:645px){
- #introGuide.padGuide #introCard{padding:8px 10px}
- .padGuide #introText{font-size:13px;line-height:1.44}
- .padGuide #introText ol{gap:4px}
- .padGuide .introMeta{margin:4px 0}
- .padGuide #introTitle{font-size:17px}
- .padGuide #introText li{padding-left:22px}
- .padGuide #introText kbd{padding:1px 3px}
- .padGuide .introActions{padding-top:5px;margin-top:5px}
 }
 
 /* 車庫資訊共用固定標題列，短螢幕仍能直接套用或離開。 */

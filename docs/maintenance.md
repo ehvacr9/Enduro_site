@@ -621,7 +621,7 @@ Windows、Intel Iris Xe、Chrome（ANGLE D3D11）、1280 × 720、第一人稱 C
 
 ## 回歸測試
 
-手機導覽測試可在建置後執行 `node mobile-guides-test.cjs --shots`。測試會逐一切換 7 步車庫導覽和 12 個教學檢查點，比對安全區、動作框、說明卡及操作按鈕的位置。另用 `node mobile-motion-test.cjs` 檢查感測器提示，`node mobile-panels-test.cjs --shots` 檢查兩種路線情報、天候及排行榜的操作。排行榜資料由本機攔截模擬。
+建置後執行 `node mobile-guides-test.cjs --shots`，以六種手機版面檢查 7 步車庫導覽與 12 個教學關卡。測試使用單段重練切換關卡，依道路里程和騎乘狀態檢查每個動作的提示，並比對安全區、說明卡及按鍵位置。起步段以模擬重力與多點觸控驗證轉向、重心、發動、半離合、換檔及視角切換。另用 `node mobile-motion-test.cjs` 檢查感測器提示，`node mobile-panels-test.cjs --shots` 檢查兩種路線情報、天候及排行榜的操作。排行榜資料由本機攔截模擬。
 
 可選用已安裝的 Chrome 和 Playwright 做瀏覽器測試。第一次使用且尚未安裝 Playwright 時，執行第一行。
 

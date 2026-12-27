@@ -8,6 +8,17 @@ const tiltSteering=(()=>{
  let enabled=false,requesting=false,subscribed=false,waiting=true,revision=0,reason='';
  let rotation,center=null,angle=0,at=-Infinity,timeout,zeroTimer;
  let pitch=0,pitchZero=null,gravityPitch=0,pitchAt=-Infinity;
+ let basePitch=null,leanSum=0,grip=null,checkBeforeStart=false;
+ // 在同一個穩定取樣區間內平均兩軸，避免把剛拿起手機時的過渡角當作中立。
+ function pitchMoved(tilt){
+  return (tilt==null)!==(basePitch==null)||tilt!=null&&abs(delta(tilt-basePitch))>.045
+ }
+ function sampleGrip(roll,tilt,reset){
+  if(reset){first=roll;count=sum=leanSum=0;basePitch=tilt}
+  sum+=roll;count++;
+  if(tilt!=null)leanSum+=delta(tilt-basePitch)
+ }
+ function gripPitch(){return basePitch==null?null:basePitch+leanSum/count}
  // 左右以重力水平為預設。前後沒有固定握角，各螢幕方向只記第一次穩定的握姿。
  const pitchCenters=new Map(),initialPitch=new Map();
  function rememberPitch(){
@@ -66,6 +77,7 @@ const tiltSteering=(()=>{
  }
  function resetTrial(){
   Object.assign(trial,{left:false,right:false,front:false,back:false,turn:0,lean:0,level:null,gravity:null,last:0});
+  grip=null;
   ok.disabled=true;
   showPitch(true);
   for(const id of ['tryLeft','tryRight','tryFront','tryBack','tryMiddle'])$(id).classList.remove('done');
@@ -74,7 +86,7 @@ const tiltSteering=(()=>{
    axis.style.setProperty('--steady','0');
    axis.classList.remove('live')
   }
-  trialStatus('校正前，請用平常的騎乘握姿握穩手機。')
+  trialStatus('校正時請左右放平，螢幕朝自己，用平常看畫面的角度橫握。')
  }
  function trialStatus(text){
   const status=$('steeringStatus');
@@ -120,16 +132,16 @@ const tiltSteering=(()=>{
   if(abs(next)>32){
    count=0;track.style.setProperty('--steady','0');fore.style.setProperty('--steady','0');trialStatus('請將手機左右放平，再握穩。');return
   }
-  const moved=abs(next-first)>1.7||tilt!=null&&trial.basePitch!=null&&abs(delta(tilt-trial.basePitch))>.045;
-  if(!count||now-trial.last>180||moved){
-   first=next;trial.basePitch=tilt;trial.begin=now;count=sum=0;
-   trialStatus('保持握姿，正在校正轉向與重心…')
+  const reset=!count||now-trial.last>180||abs(next-first)>1.7||pitchMoved(tilt);
+  if(reset){
+   trial.begin=now;
+   trialStatus('螢幕朝自己，保持舒適的橫握角度…')
   }
-  trial.last=now;sum+=next;count++;
+  trial.last=now;sampleGrip(next,tilt,reset);
   const progress=min(1,(now-trial.begin)/700,count/8);
   track.style.setProperty('--steady',progress);fore.style.setProperty('--steady',progress);
   if(progress<1)return;
-  pitchZero=now-pitchAt<180?pitch:null;
+  pitchZero=gripPitch();
   rememberPitch();
   if(trial.defaultAt===rotation)previewCenter(0,0,initialPitch.get(rotation)??null);
   else previewCenter(sum/count,now-motionAt<180?gravityAngle:null,pitchZero)
@@ -147,6 +159,7 @@ const tiltSteering=(()=>{
  $('trialReset').onclick=()=>{
   if(!trial||!subscribed)return;
   trial.defaultAt=null;
+  trial.manual=true;
   listenAxis(true)
  };
  $('trialCancel').onclick=()=>endTrial(false);
@@ -186,7 +199,7 @@ const tiltSteering=(()=>{
  function balance(){
   if(!subscribed||center===null||pitchZero===null||stale||document.hidden||blurred||away||performance.now()-pitchAt>650)return 0;
   const d=delta(pitch-pitchZero)*180/PI;
-  return abs(d)<=4?0:Math.sign(d)*smooth(4,23,4+(abs(d)-4)*pitchGain)
+  return abs(d)<=6?0:Math.sign(d)*smooth(6,22,6+(abs(d)-6)*pitchGain)
  }
  function value(){
   if(!subscribed||center===null||stale||document.hidden||blurred||away||performance.now()-at>650)return 0;
@@ -244,6 +257,7 @@ const tiltSteering=(()=>{
  }
  function listenAxis(measure=false){
   clearTimeout(zeroTimer);clearTimeout(timeout);
+  grip=null;checkBeforeStart=false;
   rotation=orientation();center=centers.get(rotation)??null;count=sum=0;
   pitchZero=pitchCenters.get(rotation)??null;pitchAt=-Infinity;
   at=directionAt=motionAt=-Infinity;lastDirection=undefined;
@@ -335,6 +349,31 @@ const tiltSteering=(()=>{
   }else disagreeAt=agreeAt=null;
   update(adjusted,now,gravityPitch)
  }
+ // 初次設定時若手機先平放，拿到正常觀看角度並握穩後才確立重心。
+ // 開始試轉、手動取中或確認後鎖定，騎乘、暫停和彎中都不能移動基準。
+ function checkGrip(next,tilt,now){
+  if(pitchZero==null||abs(pitchZero)>15*degree)return;
+  if(trial){
+   if(trial.editing||trial.manual||trial.defaultAt!=null||trial.left||trial.right)return
+  }else if(!checkBeforeStart||mode!=='countdown'&&!(mode==='ride'&&p.ignitionPending)){
+   checkBeforeStart=false;return
+  }
+  if(tilt==null||abs(next-center)>4||abs(tilt)<27*degree||abs(tilt)>78*degree){
+   grip=null;return
+  }
+  const g=grip;
+  if(!g||now-g.last>180||abs(delta(tilt-g.base))>.045){
+   grip={base:tilt,start:now,last:now,total:tilt,n:1};return
+  }
+  g.last=now;g.total+=tilt;g.n++;
+  if(now-g.start<500||g.n<8)return;
+  pitchZero=g.total/g.n;
+  initialPitch.set(rotation,pitchZero);
+  if(trial){
+   trial.preview.lean=pitchZero;
+   trial.front=trial.back=false;trial.lean=0;trial.level=null
+  }else{pitchCenters.set(rotation,pitchZero);checkBeforeStart=false}
+ }
  function update(next,now,tilt){
   if(trial&&now-at>180){trial.level=null;trial.turn=trial.lean=0}
   angle=next;at=now;
@@ -344,28 +383,41 @@ const tiltSteering=(()=>{
    if(center!==null&&pitchZero===null){
     // 前後軸稍晚才有讀值時，重新量穩定握姿，避免把轉動中的角度當成基準。
     if(trial){listenAxis(true);return}
-    pitchZero=pitch;rememberPitch();pitchCenters.set(rotation,pitch)
+    // 不覆蓋已確認的左右中心。補到的前後軸也需先握穩。
+    const reset=!count||pitchMoved(tilt);
+    sampleGrip(next,tilt,reset);
+    if(reset){
+     clearTimeout(zeroTimer);
+     zeroTimer=setTimeout(()=>{
+      if(performance.now()-pitchAt>180){count=0;return}
+      pitchZero=gripPitch();rememberPitch();pitchCenters.set(rotation,pitchZero);draw()
+     },320)
+    }
    }
   }
   if(trial&&center===null){collectNeutral(next,tilt,now);return}
   if(center!==null){
+   checkGrip(next,tilt,now);
    if(stale){stale=false;reason='';watchSignal();draw()}
    else pointer();
    return
   }
   // 螢幕翻轉或拿起手機時重新等一小段穩定區間，避免把轉動中的角度當成正中。
-  if(!count||abs(first-angle)>3){
-   clearTimeout(zeroTimer);first=angle;count=sum=0;
+  const reset=!count||abs(first-angle)>3||pitchMoved(tilt);
+  sampleGrip(angle,tilt,reset);
+  if(reset){
+   clearTimeout(zeroTimer);
    zeroTimer=setTimeout(()=>{
     if(abs(sum/count)>40){stop('請把手機左右放平，再開啟傾斜轉向。');return}
     center=sum/count;centers.set(rotation,center);
+    checkBeforeStart=!verified&&!initialPitch.has(rotation);
     if(performance.now()-motionAt<180)gravityCenters.set(rotation,gravityAngle);
-    if(pitchAt!==-Infinity){pitchZero=pitch;rememberPitch();pitchCenters.set(rotation,pitch)}
+    pitchZero=gripPitch();
+    if(pitchZero!==null){rememberPitch();pitchCenters.set(rotation,pitchZero)}
     watchSignal();draw();
     if(mode==='ride')tell('左右轉向，前後調整重心',2)
    },320)
   }
-  count++;sum+=angle
  }
  function sync(){
   if(!enabled||waiting||away||document.hidden||blurred){detach();return}

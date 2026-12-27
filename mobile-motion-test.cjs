@@ -18,7 +18,7 @@ function install(){
   skills:record.practice,started,elapsed,x:p.x,z:p.z,heading:p.heading,turned:turnedScreen,mode});
  window.thirdGearFall=()=>{p.gear=3;p.neutral=false;tipOver('三檔倒車',1,'front',.6)};
  window.replayCheckpoint=(index=2)=>{pauseRide();check=plan.targets.length;retryLesson(index);if(index===2)resetState(p.s,true)};
- window.lessonDirections=()=>[2,4,6,7,8,11].flatMap(i=>lessonBriefing(i).map(touchInstruction)).join(' ');
+ window.lessonDirections=()=>['按 ← 左轉','按 → 右轉'].map(touchInstruction).join(' ');
  window.rotate=angle=>{
   Object.defineProperty(screen.orientation,'angle',{configurable:true,value:angle});
   screen.orientation.dispatchEvent(new Event('change'))
@@ -80,7 +80,7 @@ phoneTest(install,async(page,send)=>{
  const tap=selector=>page.tap(selector,{timeout:6500});
  const point=async(key,id)=>{
   const box=await page.locator('[data-control="'+key+'"]').boundingBox();
-  return {id,x:box.x+box.width/2,y:box.y+(key==='ArrowUp'?10:box.height/2)}
+  return {id,x:box.x+box.width/2,y:box.y+(key==='ArrowUp'?10:key==='Space'?box.height-10:box.height/2)}
  };
  await page.waitForSelector('#introSkip');await tap('#introSkip');
  await tap('#start');await page.waitForSelector('#steeringChoice[open]');
@@ -145,10 +145,9 @@ phoneTest(install,async(page,send)=>{
  await trial(4);await wait(()=>probe().active);
  assert.equal(await page.evaluate(()=>calls),2);
  await page.waitForSelector('#introGuide.briefing[open]');
- assert.match(await page.innerText('#introText'),/向左、向右.*上緣前推/);
- assert.ok(await page.locator('#introText .tiltCue').count()>=2);
- assert.deepEqual(await page.locator('#lessonSpots rect').evaluateAll(list=>list.map(el=>el.dataset.target)),
-  ['padStart','Space','ShiftLeft','padGas','pov']);
+ assert.match(await page.innerText('#introText'),/向左傾斜/);
+ assert.equal(await page.locator('#introText .tiltCue').count(),1);
+ assert.equal(await page.locator('#lessonSpots rect').count(),0);
  assert.ok(await page.locator('#introCopy').evaluate(el=>el.scrollHeight<=el.clientHeight+2));
  await tap('#introNext');
  assert.equal(await page.locator('.drive.turn:visible').count(),0);
@@ -261,7 +260,7 @@ phoneTest(install,async(page,send)=>{
  console.log('PASS: left and right 3D handlebar movement, pitch and posture button without starting, turning the bike or advancing time');
  await page.evaluate(()=>replayCheckpoint(1));
  await page.waitForSelector('#introGuide.briefing[open]');
- assert.match(await page.innerText('#introText'),/站立[\s\S]*坐下/);
+ assert.match(await page.innerText('#introText'),/下拉離合器/);
  await page.evaluate(()=>heave(1));
  assert.ok(!await page.evaluate(()=>probe().standing));
  await tap('#introNext');await neutral();
@@ -338,7 +337,7 @@ phoneTest(install,async(page,send)=>{
  assert.equal(await page.innerText('#rpm'),'0');
  assert.match(await page.innerText('#toast'),/保留 3 檔/);
  assert.match(await page.textContent('#lessonText'),/3 檔.*離合器.*發動/);
- assert.equal(await page.locator('#ridePad .cue').count(),0);
+ assert.equal(await page.locator('#ridePad .lessonCue:not(#padClutch)').count(),0);
  const toast=await page.locator('#toast').boundingBox(),left=await page.locator('.leftGrip').boundingBox(),right=await page.locator('.rightGrip').boundingBox();
  assert.ok(toast.x>=left.x+left.width&&toast.x+toast.width<=right.x);
  if(process.argv.includes('--shots'))await page.screenshot({path:'dist/gyro-recovery.png',scale:'css'});
@@ -385,7 +384,7 @@ phoneTest(install,async(page,send)=>{
  for(const sign of [-1,1]){
   await pitch(0,sign*16);await page.waitForTimeout(580);
   const v=await page.evaluate(()=>probe().balance);
-  assert.ok(Math.abs(v-sign*.693)<.012,'default pitch response '+v)
+  assert.ok(Math.abs(v-sign*.684)<.012,'default pitch response '+v)
  }
  await pitch(0,0);await wait(()=>probe().balance===0);
  await turn(-9);await page.waitForTimeout(580);

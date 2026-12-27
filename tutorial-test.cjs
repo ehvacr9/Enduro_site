@@ -141,7 +141,8 @@ const fs=require('node:fs'),{chromium}=require('playwright'),assert=require('nod
     p.v=3;results.straight=lessonHint();p.v=0;
     wait(2);results.idle=message();
     keys.ArrowUp=keys.Space=true;wait(2);results.clutch=message();
-    keys.Space=false;wait(.8);results.short=message();
+    keys.Space=false;p.clutch=.5;wait(2);results.partial=message();
+    p.clutch=0;wait(.8);results.short=message();
     wait(.6);results.stuck=message();
     p.stalled=true;results.stall=lessonHint();
     keys.ArrowUp=false;p.x+=2;wait(.1);results.clear=message();
@@ -573,7 +574,7 @@ const fs=require('node:fs'),{chromium}=require('playwright'),assert=require('nod
   assert.equal(skills.lift,'站孤');
   console.log(help);
   assert.match(help.straight,/V.*第三人稱/);
-  for(const key of ['idle','clutch','short','clear','aligned','after'])assert.equal(help[key],'',key);
+  for(const key of ['idle','clutch','partial','short','clear','aligned','after'])assert.equal(help[key],'',key);
   for(const key of ['off','wrong','both','offWalking','push'])assert.equal(help[key],'偏離路線　跟著箭頭回到路線，或按 R 救援',key);
   assert.match(help.stall,/1 檔.*空白鍵.*E.*發動/);
   for(const key of ['stuck','wall'])assert.match(help[key],/空白鍵.*↓.*倒車.*R 救援/,key);

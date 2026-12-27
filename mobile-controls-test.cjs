@@ -15,7 +15,7 @@ const assert=require('node:assert/strict');
   async function fingers(type,...keys){
    const touchPoints=await Promise.all(keys.map(async(key,id)=>{
     const box=await page.locator(ctl(key==='ArrowDown'?'ArrowUp':key)).boundingBox();
-    return {id:id+1,x:box.x+box.width/2,y:box.y+(key==='ArrowUp'?11:key==='ArrowDown'?box.height-11:box.height/2)}
+    return {id:id+1,x:box.x+box.width/2,y:box.y+(key==='ArrowUp'?11:key==='ArrowDown'||key==='Space'?box.height-11:box.height/2)}
    }));
    await client.send('Input.dispatchTouchEvent',{type,touchPoints})
   }
@@ -52,14 +52,14 @@ const assert=require('node:assert/strict');
   await tap('#chooseArrows');
   await page.waitForSelector('#introGuide.briefing[open]');
   const instructions=await page.innerText('#introText');
-  assert.match(instructions,/離合器.*升檔/);
+  assert.match(instructions,/發動/);
   assert.doesNotMatch(instructions,/空白鍵|Shift/);
   await tap('#introNext');
   assert.equal(await page.locator('.drive.turn:visible').count(),2);
   await checkPad();
   const mainBoxes=()=>page.evaluate(()=>Array.from(document.querySelectorAll('#ridePad .drive,#ridePad .lever'),button=>{
    const {left,top,right,bottom,width,height}=button.getBoundingClientRect();
-   return {left,top,right,bottom,width,height,shift:/^(ShiftLeft|ControlLeft)$/.test(button.dataset.control)}
+   return {left,top,right,bottom,width,height,clutch:button.id==='padClutch',shift:/^(ShiftLeft|ControlLeft)$/.test(button.dataset.control)}
   }));
   for(const [width,height,edge,bottom] of [[568,320,0,0],[667,375,0,0],[812,320,47,21],[844,295,47,21],[932,430,59,21],[844,390,47,21]]){
    await page.setViewportSize({width,height});
@@ -88,7 +88,7 @@ const assert=require('node:assert/strict');
    const boxes=await mainBoxes();
    for(const box of boxes){
     assert.ok(box.left>=edge&&box.right<=width-edge&&box.bottom<=height-bottom);
-    assert.ok(box.width>=(box.shift?44:64)&&box.height>=(height<=315?40:44));
+    assert.ok(box.width>=(box.shift?44:box.clutch?54:64)&&box.height>=(box.clutch?120:height<=315?40:44),JSON.stringify(box));
     assert.ok(box.right<=width*.3||box.left>=width*.7,'controls should leave the middle of the road clear')
    }
    assert.equal(await page.locator('#padMore,#tiltQuick,#tiltReadout').count(),0);
@@ -98,7 +98,8 @@ const assert=require('node:assert/strict');
    assert.equal(await page.innerText('#horn'),'喇叭');
    const horn=await page.locator('#horn').boundingBox(),light=await page.locator(ctl('KeyZ')).boundingBox();
    const leg=await page.locator(ctl('KeyA')).boundingBox();
-   assert.ok(horn.x>=edge&&horn.x+horn.width<=light.x&&light.y+light.height<=leg.y&&leg.x<width*.32);
+   const lever=await page.locator('#padClutch').boundingBox();
+   assert.ok(lever.x>=edge&&lever.x+lever.width<=horn.x&&leg.y+leg.height<=horn.y&&light.y+light.height<=leg.y&&leg.x<width*.32);
    assert.equal(await page.locator('#padLeft button').count(),2);
   }
   console.log('Both garage icons and six landscape layouts passed');
@@ -106,7 +107,7 @@ const assert=require('node:assert/strict');
   const original=await axis();await tap('#miniAxis');assert.notEqual(await axis(),original);
   await tap('#miniAxis');assert.equal(await axis(),original);
   assert.match(await page.getAttribute('#pov','aria-label'),/視角/);
-  assert.equal(await page.isVisible('#pov.cue'),false);
+  assert.equal(await page.isVisible('#pov.lessonCue'),false);
   await tap('#pov');
   await page.waitForFunction(()=>document.getElementById('camLabel').textContent==='第三人稱');
   await tap('#pov');

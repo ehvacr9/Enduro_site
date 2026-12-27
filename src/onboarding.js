@@ -75,31 +75,28 @@ const orientationGuide=(()=>{
   if(side)card.dataset.side=side;else delete card.dataset.side;
   card.style.setProperty('--pointer',clamp(vertical?midX-x:midY-y,25,(vertical?w:h)-25)+'px')
  }
- // 每個鍵帽直接指向目前顯示的操作元件。合併同一滑桿，數字對應第一次提到它的步驟。
+ // 使用遊戲座標，上方說明卡只占用儀表和工具列之間的空間。
  function placeLesson(safe){
-  const targets=new Map(),width=dialog.clientWidth,height=dialog.clientHeight;
-  for(const [i,line] of [...copy.querySelectorAll('li')].entries()){
-   for(const key of line.querySelectorAll('kbd')){
-    const button=lessonControl(key.textContent);
-    if(button&&button.offsetWidth&&!targets.has(button))targets.set(button,i+1)
-   }
+  const name=copy.querySelector('kbd')?.textContent,button=lessonControl(name);
+  const width=dialog.clientWidth,height=dialog.clientHeight;
+  let hole='',mark='';
+  if(button?.offsetWidth){
+   const r=gameRect(button),x=r.left-1,y=r.top-1,w=r.width+2,h=r.height+2;
+   hole='M'+x+' '+y+'h'+w+'v'+h+'h-'+w+'Z';
+   mark='<rect data-target="'+(button.id||button.dataset.control)+'" x="'+x+'" y="'+y+'" width="'+w+'" height="'+h+'" rx="9"/>'
   }
-  let left=safe.left,right=safe.right,holes='',marks='';
-  for(const [button,num] of targets){
-   const r=gameRect(button);
-   if(r.left+r.width/2<width/2)left=max(left,r.right+10);
-   else right=min(right,r.left-10);
-   const x=r.left-1,y=r.top-1,w=r.width+2,h=r.height+2;
-   holes+='M'+x+' '+y+'h'+w+'v'+h+'h-'+w+'Z';
-   const badge=x+7;
-   marks+='<rect data-target="'+(button.id||button.dataset.control)+'" x="'+x+'" y="'+y+'" width="'+w+'" height="'+h+'" rx="9"/>'+
-    '<circle cx="'+badge+'" cy="'+y+'" r="8"/><text x="'+badge+'" y="'+(y+4)+'">'+num+'</text>'
+  spots.innerHTML='<path fill-rule="evenodd" d="M0 0H'+width+'V'+height+'H0Z'+hole+'"/>'+mark;
+  let left=safe.left,right=safe.right;
+  for(const key of $('hud').querySelectorAll('button,#dash')){
+   if(!key.offsetWidth||$('course').contains(key))continue;
+   const r=gameRect(key);
+   if(r.top>=safe.top+125)continue;
+   if(r.right<=width/2)left=max(left,r.right+7);
+   else if(r.left>=width/2)right=min(right,r.left-7)
   }
-  spots.innerHTML='<path fill-rule="evenodd" d="M0 0H'+width+'V'+height+'H0Z'+holes+'"/>'+marks;
-  const w=min(484,right-left);
-  const x=clamp((width-w)/2,left,right-w);
-  Object.assign(card.style,{left:x+'px',top:(safe.top+safe.height/2)+'px',width:w+'px',maxHeight:safe.height+'px'});
-  card.classList.toggle('narrow',w<340)
+  const w=min(426,right-left);
+  card.classList.toggle('narrow',w<400||height<350);
+  Object.assign(card.style,{left:clamp((width-w)/2,left,right-w)+'px',top:safe.top+'px',width:w+'px'})
  }
  function keyboardMap(){
   const aliases={'左 Shift':'ShiftLeft','左 Ctrl':'ControlLeft','空白鍵':'Space'};
@@ -114,14 +111,7 @@ const orientationGuide=(()=>{
   return keyLayout.slice(2).map(([letters,arrows])=>group(letters)+group(arrows)).join('')
  }
  function lessonLine(line){
-  if(!touchRide)return keysIn(line);
-  const text=keysIn(touchInstruction(line));
-  if(!tiltSteering.enabled)return text;
-  // 只有實體觸控鍵使用橘色編號框，感測器動作用手機圖示區分。
-  return text.replace(/向左、向右傾斜|向[左右](?:傾斜|微傾)|上緣(?:前推|後拉)/g,gesture=>{
-   const side=gesture.includes('向右')?'right':gesture.includes('向左')?'left':'pitch';
-   return '<mark class="tiltCue '+side+'">'+gesture+'</mark>'
-  })
+  return touchRide?touchLessonMarkup(line):keysIn(line)
  }
  function display(symbol,title,text,total){
   $('introLabel').textContent=lesson?(record.drill?'單段練習':'新手教學')+(touchRide?'':'　/　'+lessonChapters[floor(index/3)])+'　·　已暫停':'車庫導覽';
@@ -129,12 +119,12 @@ const orientationGuide=(()=>{
   $('introSteps').innerHTML=Array.from({length:total},(_,i)=>'<i class="'+(i===index?'now':i<index?'past':'')+'"></i>').join('');
   $('introIcon').innerHTML=icon(symbol);
   $('introTitle').textContent=title;
-  $('introText').innerHTML=lesson?'<ol>'+text.map(line=>'<li>'+lessonLine(line)+'</li>').join('')+'</ol>':keysIn(text);
-  $('lessonDiagram').hidden=!lesson;
+  $('introText').innerHTML=!lesson?keysIn(text):touchRide?lessonLine(text[0]):'<ol>'+text.map(line=>'<li>'+lessonLine(line)+'</li>').join('')+'</ol>';
+  $('lessonDiagram').hidden=!lesson||touchRide;
   const note=$('lessonResumeNote');
   let reminder='';
   if(lesson){
-   $('lessonDiagram').innerHTML=lessonDiagram(index);
+   if(!touchRide)$('lessonDiagram').innerHTML=lessonDiagram(index);
    if(record.drill)reminder=(index?'倒數 3 秒後起騎':'從發動開始')+'，騎完本段即結束';
    else if(index||started)reminder='倒數 3 秒後繼續'
   }

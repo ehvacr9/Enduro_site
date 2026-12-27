@@ -377,9 +377,12 @@ function launchLoad(){
  return (1-p.clutch)*slip*smooth(0,.38,demand-push)
 }
 function clutchStep(h,brake){
- // 只在離合器從全開釋放的那一刻，取樣曲軸與輪速對應的轉速差。
+ // 全分離才允許換檔和帶檔發動。手指仍在滑桿上時依行程接合，不把緩放算成彈離合。
+ const pull=touchRide?ridePad.pull:null;
  if(keys.Space||p.finishShot){
   p.clutch=1;p.heldClutch+=h;p.impulse=0
+ }else if(pull!==null){
+  p.clutch=pull;p.heldClutch=0;p.impulse=0
  }else{
   if(p.heldClutch>.095&&!p.shift&&!p.neutral&&!p.stalled&&!brake&&keys.ArrowUp){
    const wheelRpm=(p.v+p.spinSpeed)*b.rev/b.road[p.gear-1];

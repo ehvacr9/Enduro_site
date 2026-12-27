@@ -119,17 +119,19 @@ phoneTest(install,async(page,send)=>{
  console.log('PASS: camera, stance, look and pinch while holding throttle');
  await page.evaluate(()=>retryHorn());
  await page.waitForSelector('#introGuide.briefing[open]');
- assert.match(await page.innerText('#introText'),/左下角.*喇叭/);
+ assert.match(await page.innerText('#introText'),/右彎/);
  await page.waitForTimeout(450);
  assert.equal((await status()).state,'running');
  await page.tap('#introNext');
  await page.waitForFunction(()=>statusNow().mode==='ride');
- await page.waitForSelector('#ridePad #horn.cue');
+ await page.waitForSelector('#padStart.lessonCue');
+ assert.ok(await page.isVisible('#ridePad #horn'));
  const points=await page.evaluate(()=>Object.fromEntries([...document.querySelectorAll('#ridePad button')].map((b,i)=>{
   const r=b.getBoundingClientRect();
   return [b.dataset.control||b.id,{id:i+1,x:r.x+r.width/2,y:r.y+r.height/2}]
  })));
  const {horn,ArrowUp:gas,Space:clutch}=points;
+ const lever=await page.locator('#padClutch').boundingBox();clutch.y=lever.y+lever.height-10;
  const bar=await page.locator('#padGas').boundingBox();gas.y=bar.y+12;
  const brake={...gas,y:bar.y+bar.height-12};
  assert.ok(horn.x<page.viewportSize().width*.3);
@@ -139,7 +141,7 @@ phoneTest(install,async(page,send)=>{
  await audible();
  const s=await status();
  assert.ok(s.credit&&s.contacts===1&&s.tones>0&&!s.muted);
- await page.waitForSelector('#horn.cue',{state:'detached'});
+ assert.equal(await page.locator('#horn.lessonCue').count(),0);
  await send('Move',{...gas,x:gas.x-12});
  assert.ok((await status()).gas);
  await send('Move',{...brake,id:gas.id});

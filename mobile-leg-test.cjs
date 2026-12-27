@@ -21,18 +21,18 @@ phoneTest(probe,async(page,send)=>{
 
  await page.evaluate(()=>drillLeg());
  await page.waitForSelector('#introGuide.briefing[open]');
- assert.match(await page.innerText('#introText'),/左腿.*右腿.*放開/s);
+ assert.match(await page.innerText('#introText'),/右腿.*放開.*左腿/s);
  await page.tap('#introNext');await ride();
- await page.waitForSelector(right+'.cue',{timeout:4500});
+ await page.waitForSelector(right+'.lessonCue',{timeout:4500});
  assert.equal(await page.locator('#padMore').count(),0);
- await page.waitForSelector(left+'.cue',{timeout:4500});
- const r=await page.locator(right+'.cue').boundingBox();
+ assert.equal(await page.locator(left+'.lessonCue').count(),0);
+ const r=await page.locator(right+'.lessonCue').boundingBox();
  await send('Start',{id:1,x:r.x+r.width/2,y:r.y+r.height/2});
  await wait(()=>legs().leg>.95);
  assert.equal(await page.evaluate(()=>legs().ok),false);
  await send('End');
  await wait(()=>legs().ok&&legs().leg===0);
  await wait(()=>document.getElementById('lessonTitle').textContent.includes('✓'));
- assert.equal(await page.locator('#padLegs .cue').count(),0);
- console.log('PASS: stage 9 highlights both legs, holding and releasing completes practice')
+ assert.equal(await page.locator('#padLegs .lessonCue').count(),0);
+ console.log('PASS: stage 9 highlights one leg, holding and releasing completes practice')
 }).catch(e=>{console.error(e);process.exitCode=1});

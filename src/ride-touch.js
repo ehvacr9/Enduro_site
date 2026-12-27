@@ -13,14 +13,29 @@ function lessonControl(name){
  return $('ridePad').querySelector('[data-control="'+code+'"]')
 }
 function cueLessonControls(label){
- for(const button of $('hud').querySelectorAll('.lessonCue'))button.classList.remove('lessonCue');
- for(const cap of label.querySelectorAll('kbd'))lessonControl(cap.textContent)?.classList.add('lessonCue')
+ const name=label.querySelector('kbd')?.textContent,button=lessonControl(name);
+ for(const old of $('hud').querySelectorAll('.lessonCue')){
+  old.classList.remove('lessonCue');delete old.dataset.hint
+ }
+ if(button){
+  button.dataset.hint=name;
+  button.classList.add('lessonCue')
+ }
+}
+function touchLessonMarkup(line){
+ const text=touchInstruction(line).replace(/\[([^\]]+)\]/g,'<kbd>$1</kbd>');
+ if(!tiltSteering.enabled)return text;
+ return text.replace(/向[左右]傾斜|上緣(?:前推|後拉|往前推|往自己拉)|轉回正中|回到原來的握姿/g,gesture=>{
+  const side=gesture.includes('向右')?'right':gesture.includes('向左')?'left':'pitch';
+  return '<mark class="tiltCue '+side+'">'+gesture+'</mark>'
+ })
 }
 function touchInstruction(text){
  if(tiltSteering.enabled)text=text.replace(/按\s*\[?(←|→)\]?\s*(?:左轉|右轉)?/g,(_,a)=>a==='←'?'向左傾斜':'向右傾斜');
  return text.replace(/\[(左 Shift|左 Ctrl|空白鍵|[↑↓←→ACDEQRSVWXZ])\]|左 Shift|左 Ctrl|空白鍵|[↑↓←→]|\b[ACDEQRSVWXZ]\b/g,
   (name,key)=>'['+touchNames[key||name]+']')
   .replace(/\[離合器\] *拉離合器/g,'[離合器]')
+  .replace(/按住\s*\[離合器\]/g,'下拉[離合器]到底')
   .replace(/\[發動\] *(?:重新)?發動(?:引擎)?/g,'[發動]')
   .replace(/\[(油門|煞車|救援|左轉|右轉|後傾|前傾)\] *\1/g,'[$1]')
   .replace(/按住?\s*\[油門\]/g,'上滑[油門]').replace(/放開\s*\[油門\]/g,'鬆開[油門]')
@@ -29,7 +44,26 @@ function touchInstruction(text){
 }
 const ridePad=(()=>{
  const touches=new Map(),bounds=new Map(),actions=new Map(),pad=$('ridePad'),stand=$('padStand'),starter=$('padStart');
- const throttle=$('padGas'),clutch=pad.querySelector('[data-control="Space"]');
+ const throttle=$('padGas'),clutch=$('padClutch'),percent=clutch.querySelector('strong');
+ let clutchTrack=null,pull=0;
+ // 手指位置決定分離量，畫面百分比顯示相反的接合量。兩端留足拇指接觸範圍。
+ function setPull(next,timeStamp){
+  if(next===pull)return;
+  if((next===1)!==(pull===1))recordSteering({code:'Space',fromPad:true,timeStamp},next===1);
+  pull=next;
+  const amount=round(100*(1-pull));
+  clutch.style.setProperty('--pull',pull);
+  clutch.classList.toggle('pulled',pull>=.5);
+  percent.textContent=amount+'%';
+  clutch.setAttribute('aria-valuenow',amount);
+  clutch.setAttribute('aria-valuetext',amount===100?'完全接合':amount===0?'完全分離':'接合 '+amount+'%')
+ }
+ function slideClutch(e){
+  setPull(round(100*clamp((gameY(e)-clutchTrack.top-15)/(clutchTrack.height-30)))/100,e.timeStamp)
+ }
+ function resetClutch(timeStamp){
+  clutchTrack=null;setPull(0,timeStamp)
+ }
  let highlighted=null;
  let gas=0,track;
  const speedLabel=throttle.querySelector('span'),stopLabel=throttle.querySelector('em');
@@ -55,14 +89,14 @@ const ridePad=(()=>{
   touches.delete(id);
   button.classList.remove('down');
   if(button===throttle){resetGas();return}
+  if(button===clutch){resetClutch(timeStamp);return}
   rideButtonUp({code:button.dataset.control,timeStamp})
  }
  function clear(){
   // clearKeys 也會清空待處理的物理事件，這裡只解除指標與按下狀態。
   for(const button of touches.values())button.classList.remove('down');
-  touches.clear();bounds.clear();actions.clear();resetGas()
+  touches.clear();bounds.clear();actions.clear();resetGas();resetClutch()
  }
- const legs=pad.querySelectorAll('[data-control="KeyA"],[data-control="KeyD"]');
  const arrows=pad.querySelectorAll('.drive.turn'),lean=$('padLean');
  let motionMode;
  function setTilt(on){
@@ -106,14 +140,6 @@ const ridePad=(()=>{
    next?.classList.add('nextStep');
    highlighted=next
   }
-  const skills=plan.lesson&&!restart&&!p.fall&&!p.recovery&&record.practice;
-  cue(stand,skills&&check===1&&!skills.stand);
-  cue(hornButton,skills&&check===2&&!skills.horn);
-  const legLesson=skills&&check===8&&!skills.leg&&!p.practiceLeg;
-  for(const button of legs)cue(button,legLesson)
- }
- function cue(button,active){
-  if(button.classList.contains('cue')!==!!active)button.classList.toggle('cue',!!active)
  }
  if(touchRide){
   $('hud').classList.add('touch');
@@ -175,6 +201,7 @@ const ridePad=(()=>{
   },true);
   pad.addEventListener('pointermove',e=>{
    if(touches.get(e.pointerId)===throttle){slide(gameY(e));return}
+   if(touches.get(e.pointerId)===clutch){slideClutch(e);return}
    const r=bounds.get(e.pointerId);
    if(!r)return;
    const margin=22;
@@ -185,6 +212,10 @@ const ridePad=(()=>{
    function down(timeStamp){
     if(mode!=='ride'||p.finishShot||p.recovery||p.backTime||p.fall||!$('modal').hidden||$('introGuide').open)return false;
     for(const active of touches.values())if(active===button)return false;
+    if(button===clutch){
+     if(p.pilot)togglePilot();
+     return true
+    }
     return rideButtonDown({code,timeStamp,fromPad:true})
    }
    button.onpointerdown=e=>{
@@ -193,6 +224,7 @@ const ridePad=(()=>{
     if(!down(e.timeStamp))return;
     touches.set(e.pointerId,button);
     if(button===throttle){track=gameRect(button);slide(gameY(e))}
+    if(button===clutch){clutchTrack=gameRect(button);slideClutch(e)}
     button.setPointerCapture(e.pointerId);
     button.classList.add('down')
    };
@@ -201,5 +233,5 @@ const ridePad=(()=>{
    }
   }
  }
- return {clear,refresh,get gas(){return max(0,gas)},get brake(){return max(0,-gas)}}
+ return {clear,refresh,get gas(){return max(0,gas)},get brake(){return max(0,-gas)},get pull(){return clutchTrack?pull:null}}
 })();

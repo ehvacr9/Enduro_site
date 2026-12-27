@@ -27,6 +27,8 @@ const assert=require('node:assert/strict');
   const gas='ArrowUp',clutch='Space',up='ShiftLeft',down='ControlLeft';
   // Force the shift pointer to arrive before the clutch within a single touch sample.
   points[clutch].id=40;
+  const lever=await page.locator('#padClutch').boundingBox();
+  points[clutch].y=lever.y+lever.height-10;
   // Start above the centre detent at full throttle.
   points[gas].y=(await page.locator('#padGas').boundingBox()).y+11;
   await send('Start',up,clutch);await gear(1);await send('End',up);

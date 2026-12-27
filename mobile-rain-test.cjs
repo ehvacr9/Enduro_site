@@ -89,6 +89,8 @@ phoneTest(install,async(page,send)=>{
   return [b.dataset.control,{id:i+1,x:r.x+r.width/2,y:r.y+r.height/2}]
  })));
  const axis=await page.locator('#padGas').boundingBox();
+ const lever=await page.locator('#padClutch').boundingBox();
+ points.Space.y=lever.y+lever.height-10;
  points.ArrowUp.y=axis.y+10;
  points.ArrowDown={...points.ArrowUp,y:axis.y+axis.height-10};
  const held=new Set();
