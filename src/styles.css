@@ -1027,7 +1027,6 @@ body:is([data-sky=rain],[data-sky=night]) #tools button{background-color:#142429
 #steeringChoice:not(.testing) :is(#tryMiddle,#trialCancel){display:none}
 #trialCancel{width:40px;height:40px;flex:none;background:#ffffff0d;color:#d2dfdf;font-size:24px;line-height:1}
 #trialCancel:active{background:#ffffff21}
-#tiltTrial #trialDefaults:disabled{opacity:.58;cursor:default}
 .tiltChecks .done,#tryMiddle.done{color:#8af5cc}
 .tiltChecks .done:before,#tryMiddle.done:before{content:'✓ '}
 #pitchFallback{font-size:14px;line-height:34px;color:#ffd7b4}

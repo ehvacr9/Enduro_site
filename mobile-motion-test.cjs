@@ -119,18 +119,29 @@ phoneTest(install,async(page,send)=>{
  const defaults=async()=>{
   await tap('#trialDefaults');
   assert.ok(await page.isVisible('#trialTrack.live'));
-  assert.ok(await page.isDisabled('#trialDefaults'));
+  assert.ok(await page.isEnabled('#trialDefaults'));
   assert.ok(await page.isDisabled('#trialOK'));
   assert.deepEqual(await page.locator('.tiltFeel input').evaluateAll(nodes=>nodes.map(n=>n.value)),['100','100']);
   assert.deepEqual(await page.locator('.tiltFeel output').allTextContents(),['100%','100%'])
  };
- assert.ok(await page.isDisabled('#trialDefaults'));
+ // 兩軸已是 100% 時仍能撤銷誤取中，且手機不動就立刻看得到左轉。
+ assert.ok(await page.isEnabled('#trialDefaults'));
+ await turn(-16);await tap('#trialReset');await page.waitForSelector('#trialTrack.live',{timeout:4000});
+ await wait(()=>probe().tilt===0);
+ await defaults();
+ assert.ok(await page.evaluate(()=>probe().tilt<-.5&&parseFloat(document.getElementById('trialTrack').style.getPropertyValue('--testX'))<0));
+ await page.waitForTimeout(950);
+ assert.ok(await page.evaluate(()=>probe().tilt<-.5),'a sustained tilt must not become neutral again');
+ await turn(0);await wait(()=>probe().tilt===0);
+ await turn(16);await wait(()=>probe().tilt>.5);
+ console.log('PASS: an accidental left-tilt recenter can be undone even at 100% sensitivity');
  await page.fill('#tiltGain','125');await page.fill('#pitchGain','80');
  await turn(-12);await page.waitForSelector('#tryLeft.done',{timeout:4500});
  await turn(4);await page.waitForTimeout(350);
  if(process.argv.includes('--shots'))await page.screenshot({path:'dist/gyro-calibration.png',scale:'css'});
  await defaults();
  assert.equal(await page.locator('.tiltChecks .done').count(),0);
+ await turn(4);await tap('#trialReset');await page.waitForSelector('#trialTrack.live',{timeout:4000});
  await trial(4);await wait(()=>probe().active);
  assert.equal(await page.evaluate(()=>calls),2);
  await page.waitForSelector('#introGuide.briefing[open]');
@@ -354,25 +365,30 @@ phoneTest(install,async(page,send)=>{
  assert.equal(await page.inputValue('#tiltGain'),'110');
  assert.equal(await page.inputValue('#pitchGain'),'115');
  const saved=()=>page.evaluate(()=>['ghk/tilt-gain','ghk/pitch-gain'].map(id=>localStorage.getItem(id)));
- await defaults();await tap('#trialCancel');
+ // Save a tilted grip first, then verify restore, cancel and confirm as separate operations.
+ await tap('#trialReset');await page.waitForSelector('#trialTrack.live',{timeout:4000});
+ await trial(13,12);await wait(()=>probe().active&&probe().tilt===0&&probe().balance===0);
+ await tap('#tiltEdit');await wait(()=>probe().active);
+ await defaults();await wait(()=>probe().tilt>.37&&probe().balance>.3);
+ await tap('#trialCancel');await wait(()=>probe().active&&probe().tilt===0&&probe().balance===0);
  assert.deepEqual(await saved(),['1.1','1.15']);
  await tap('#tiltEdit');await page.waitForSelector('#trialTrack.live');
  assert.equal(await page.inputValue('#tiltGain'),'110');assert.equal(await page.inputValue('#pitchGain'),'115');
  await defaults();
  assert.deepEqual(await saved(),['1.1','1.15']);
- await trial(13,12);assert.deepEqual(await saved(),['1','1']);await wait(()=>probe().active&&probe().tilt===0&&probe().balance===0);
+ await trial(0,0);assert.deepEqual(await saved(),['1','1']);await wait(()=>probe().active&&probe().tilt===0&&probe().balance===0);
  // 100% 時偏離中立握姿 16°，扣除 4° 死區後的平滑輸出約為 ±0.693。
  for(const sign of [-1,1]){
-  await pitch(13,12+sign*16);await page.waitForTimeout(580);
+  await pitch(0,sign*16);await page.waitForTimeout(580);
   const v=await page.evaluate(()=>probe().balance);
   assert.ok(Math.abs(v-sign*.693)<.012,'default pitch response '+v)
  }
- await pitch(13,12);await wait(()=>probe().balance===0);
- await turn(4);await page.waitForTimeout(580);
+ await pitch(0,0);await wait(()=>probe().balance===0);
+ await turn(-9);await page.waitForTimeout(580);
  const steer=await page.evaluate(()=>probe().tilt);
  assert.ok(Math.abs(steer+6.5/24.5)<.008,'default turn response '+steer);
- await turn(13);await wait(()=>probe().tilt===0);
- console.log('PASS: restore defaults keeps neutral, cancel leaves saved gains intact and confirmation saves both axes');
+ await turn(0);await wait(()=>probe().tilt===0);
+ console.log('PASS: cancel retains the saved grip, restore returns to horizontal and initial pitch, confirmation saves both gains');
  await tap('#tiltToggle');assert.equal(await toggle.getAttribute('aria-checked'),'false');
  assert.equal(await page.isVisible('#tiltMeter'),false);await tap('#accept');
  assert.equal(await page.locator('.drive.turn:visible').count(),2);

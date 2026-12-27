@@ -8,7 +8,11 @@ const tiltSteering=(()=>{
  let enabled=false,requesting=false,subscribed=false,waiting=true,revision=0,reason='';
  let rotation,center=null,angle=0,at=-Infinity,timeout,zeroTimer;
  let pitch=0,pitchZero=null,gravityPitch=0,pitchAt=-Infinity;
- const pitchCenters=new Map();
+ // 左右以重力水平為預設。前後沒有固定握角，各螢幕方向只記第一次穩定的握姿。
+ const pitchCenters=new Map(),initialPitch=new Map();
+ function rememberPitch(){
+  if(pitchZero!==null&&!initialPitch.has(rotation))initialPitch.set(rotation,pitchZero)
+ }
  let sum=0,count=0,first=0,away=false,blurred=false,stale=false;
  let directionAt=-Infinity,lastDirection,gravitySign=0,gravityAngle,motionAt=-Infinity;
  let useGravity=false,disagreeAt=null,agreeAt=null,pendingAngle=false,pendingPitch;
@@ -27,7 +31,6 @@ const tiltSteering=(()=>{
  // 中立角只保留在本頁。手感確認前，先用暫時的基準和靈敏度試轉，不覆蓋原設定。
  function startTrial(editing){
   trial={editing,oldGain:gain,oldPitchGain:pitchGain};
-  syncGains();
   $('steeringTitle').textContent='校正陀螺儀';
   choice.classList.add('testing');panel.hidden=false;
   if(!choice.open)choice.showModal();
@@ -43,7 +46,7 @@ const tiltSteering=(()=>{
    if(trial.gravity!=null)gravityCenters.set(rotation,trial.gravity);else gravityCenters.delete(rotation);
    try{
     localStorage.setItem(gainKey,String(gain));
-    if(pitchZero!==null)localStorage.setItem(pitchKey,String(pitchGain))
+    if(pitchZero!==null||trial.defaultAt===rotation)localStorage.setItem(pitchKey,String(pitchGain))
    }catch{}
    verified=true
   }else{gain=oldGain;pitchGain=oldPitchGain}
@@ -126,12 +129,26 @@ const tiltSteering=(()=>{
   const progress=min(1,(now-trial.begin)/700,count/8);
   track.style.setProperty('--steady',progress);fore.style.setProperty('--steady',progress);
   if(progress<1)return;
-  center=sum/count;trial.gravity=now-motionAt<180?gravityAngle:null;
   pitchZero=now-pitchAt<180?pitch:null;
-  showPitch(pitchZero!==null);
-  track.classList.add('live');fore.classList.add('live');watchSignal();draw()
+  rememberPitch();
+  if(trial.defaultAt===rotation)previewCenter(0,0,initialPitch.get(rotation)??null);
+  else previewCenter(sum/count,now-motionAt<180?gravityAngle:null,pitchZero)
  }
- $('trialReset').onclick=()=>{if(subscribed)listenAxis()};
+ function previewCenter(roll,gravity,lean){
+  center=roll;trial.gravity=gravity;pitchZero=lean;
+  trial.preview={rotation,roll,gravity,lean};
+  showPitch(lean!==null);
+  for(const axis of [track,fore]){
+   axis.style.setProperty('--steady','1');
+   axis.classList.add('live')
+  }
+  watchSignal();draw()
+ }
+ $('trialReset').onclick=()=>{
+  if(!trial||!subscribed)return;
+  trial.defaultAt=null;
+  listenAxis(true)
+ };
  $('trialCancel').onclick=()=>endTrial(false);
  ok.onclick=()=>endTrial(true);
  function syncGains(){
@@ -139,9 +156,8 @@ const tiltSteering=(()=>{
    $(id+'Gain').value=round(v*100);
    $(id+'Percent').textContent=$(id+'Gain').value+'%'
   }
-  $('trialDefaults').disabled=gain===1&&($('pitchFeel').hidden||pitchGain===1)
  }
- // 恢復預設和手動調整都保留握姿，只重試改動過的軸，確認後才寫入本機。
+ // 手動調整靈敏度保留握姿，只重試改動過的軸，確認後才寫入本機。
  function setGains(turn,lean){
   if(!trial)return;
   if(turn!==gain){trial.left=trial.right=false;trial.turn=0}
@@ -151,7 +167,16 @@ const tiltSteering=(()=>{
  }
  $('tiltGain').oninput=e=>setGains(e.target.valueAsNumber/100,pitchGain);
  $('pitchGain').oninput=e=>setGains(gain,e.target.valueAsNumber/100);
- $('trialDefaults').onclick=()=>setGains(1,$('pitchFeel').hidden?pitchGain:1);
+ $('trialDefaults').onclick=()=>{
+  if(!trial)return;
+  // 保留當下的感測讀值，清除方向角與重力兩個來源的偏移。不可再把當下的左傾取為正中。
+  trial.defaultAt=rotation;
+  gain=pitchGain=1;
+  resetTrial();
+  const now=performance.now();
+  if(now-motionAt<180&&(useGravity||now-directionAt>=180))angle=gravityAngle;
+  previewCenter(0,0,initialPitch.get(rotation)??null)
+ };
  choice.oncancel=e=>{
   e.preventDefault();
   if(trial)endTrial(false);else $('chooseArrows').click()
@@ -213,18 +238,23 @@ const tiltSteering=(()=>{
   clearTimeout(timeout);clearTimeout(zeroTimer)
  }
  function stop(message=''){
-  revision++;verified=enabled=requesting=false;reason=message;centers.clear();pitchCenters.clear();gravityCenters.clear();gravitySign=0;
+  revision++;verified=enabled=requesting=false;reason=message;centers.clear();pitchCenters.clear();initialPitch.clear();gravityCenters.clear();gravitySign=0;
   detach();draw();
   if(message&&mode==='ride')tell(message,3.8)
  }
- function listenAxis(){
+ function listenAxis(measure=false){
   clearTimeout(zeroTimer);clearTimeout(timeout);
   rotation=orientation();center=centers.get(rotation)??null;count=sum=0;
   pitchZero=pitchCenters.get(rotation)??null;pitchAt=-Infinity;
   at=directionAt=motionAt=-Infinity;lastDirection=undefined;
   pendingAngle=useGravity=false;disagreeAt=agreeAt=null;
   if(trial){
-   stale=false;reason='';center=pitchZero=null;resetTrial();
+   stale=false;reason='';resetTrial();
+   // 重新開啟設定先顯示已確認的基準。暫時失焦回來也不能偷偷取中。
+   const saved=trial.preview;
+   if(!measure&&saved?.rotation===rotation){previewCenter(saved.roll,saved.gravity,saved.lean);return}
+   if(!measure&&center!==null){previewCenter(center,gravityCenters.get(rotation)??null,pitchZero);return}
+   trial.preview=null;center=pitchZero=null;
    timeout=setTimeout(()=>{if(trial&&center===null)trialStatus('尚未取得穩定訊號。請檢查權限或重新取中。')},5000);
    draw();return
   }
@@ -313,8 +343,8 @@ const tiltSteering=(()=>{
    pitchAt=now;
    if(center!==null&&pitchZero===null){
     // 前後軸稍晚才有讀值時，重新量穩定握姿，避免把轉動中的角度當成基準。
-    if(trial){listenAxis();return}
-    pitchZero=pitch;pitchCenters.set(rotation,pitch)
+    if(trial){listenAxis(true);return}
+    pitchZero=pitch;rememberPitch();pitchCenters.set(rotation,pitch)
    }
   }
   if(trial&&center===null){collectNeutral(next,tilt,now);return}
@@ -330,7 +360,7 @@ const tiltSteering=(()=>{
     if(abs(sum/count)>40){stop('請把手機左右放平，再開啟傾斜轉向。');return}
     center=sum/count;centers.set(rotation,center);
     if(performance.now()-motionAt<180)gravityCenters.set(rotation,gravityAngle);
-    if(pitchAt!==-Infinity){pitchZero=pitch;pitchCenters.set(rotation,pitch)}
+    if(pitchAt!==-Infinity){pitchZero=pitch;rememberPitch();pitchCenters.set(rotation,pitch)}
     watchSignal();draw();
     if(mode==='ride')tell('左右轉向，前後調整重心',2)
    },320)
