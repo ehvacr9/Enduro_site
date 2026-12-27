@@ -2,9 +2,7 @@
 function fittingRoom(){
  const room=new T.Scene(),hips=group(room),pants=mat(white).clone();
  lights(room,false);
- blob(hips,pants,0,0,0,.207,.146,.146);
- blob(hips,0x2e353e,0,.052,0,.216,.058,.155);
- box(hips,steel,0,.055,-.155,.08,.04,.012);
+ shellBody(hips,pants,[[-.113,0,.128,.09],[-.067,0,.197,.128],[.008,0,.208,.143],[.051,0,.183,.127]],20).rotation.x=-PI/2;
  shadow(room,0,0,1.25,.76,.63);
  for(const s of [-1,1])shadow(room,s*.19,s*.052-.052,.3,.52,.92);
  const up=V(0,1,0),axis=V();

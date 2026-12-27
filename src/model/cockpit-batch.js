@@ -1,9 +1,20 @@
 // 玩家雙手、護具和車把都有許多獨立的活動零件。只合併不透明的同材質網格。
 // 車庫仍用原件，騎乘時原節點繼續做動作，主畫面和影子使用相同的關節矩陣。
 function cockpitBatch(root,parts){
- const original=parts[0].material,surface=original.clone(),depth=new T.MeshDepthMaterial({depthPacking:T.RGBADepthPacking});
+ const kit=parts.some(o=>o.geometry.attributes.kitMaterial);
+ const original=kit?mudMats.get(kitFinish):parts[0].material,surface=original.clone(),depth=new T.MeshDepthMaterial({depthPacking:T.RGBADepthPacking});
  surface.vertexColors=true;surface.color.set(0xffffff);
  const body=mesh(root,riderShape(parts),surface);
+ if(kit){
+  const tag=new Uint8Array(body.geometry.attributes.position.count);
+  let start=0;
+  for(const o of parts){
+   const a=o.geometry.attributes;
+   if(a.kitMaterial)tag.set(a.kitMaterial.array,start);
+   start+=a.position.count
+  }
+  body.geometry.setAttribute('kitMaterial',new T.BufferAttribute(tag,1))
+ }
  delete surface.userData.dye;
  let offset=0;
  for(const part of parts){
@@ -26,7 +37,7 @@ function cockpitBatch(root,parts){
  }
  body.onBeforeRender=body.onBeforeShadow=update;
  for(const mat of [surface,depth]){
-  mat.customProgramCacheKey=()=>'cockpit-'+parts.length;
+  mat.customProgramCacheKey=()=>'cockpit-'+parts.length+(kit&&mat===surface?'-kit':'');
   mat.onBeforeCompile=(s,renderer)=>{
    if(mat===surface)original.onBeforeCompile(s,renderer);
    s.uniforms.riderPose={value:pose};
@@ -62,7 +73,7 @@ function rideParts(m,enabled){
    root.traverse(o=>{
     if(!o.isMesh||o.isInstancedMesh)return;
     const mat=o.material;
-    if(mat===mudMats.get(solid))baked.push(o);
+    if(mat===mudMats.get(solid)||mat===mudMats.get(kitFinish))baked.push(o);
     else if(root===m.rider.limbs&&mat.isMeshPhongMaterial&&!mat.transparent&&!mat.map&&!mat.vertexColors)plain.push(o)
    });
    for(const list of [baked,plain]){

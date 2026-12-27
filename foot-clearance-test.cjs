@@ -45,8 +45,14 @@ function checkClearance(outfits=false,fittingOnly=false){
   if(!faces.length)throw Error('Missing test geometry');
   const tree=build(faces);
   tree.pose=()=>{
-   for(const {o,v,a} of meshes)for(let i=0;i<v.length;i++)v[i].fromBufferAttribute(a,i).applyMatrix4(o.matrixWorld);
-   update(tree)
+   for(const {o,v,a} of meshes){
+    if(!o.matrixWorld.elements.every(Number.isFinite))throw Error('Invalid joint transform '+o.id);
+    for(let i=0;i<v.length;i++)v[i].fromBufferAttribute(a,i).applyMatrix4(o.matrixWorld)
+   }
+   update(tree);
+   if(!tree.box.min.toArray().every(Number.isFinite)||!tree.box.max.toArray().every(Number.isFinite)){
+    throw Error('Invalid garment bounds')
+   }
   };
   return tree
  }
@@ -114,7 +120,7 @@ function checkClearance(outfits=false,fittingOnly=false){
       expectClear('knee',arm.shin,arm.knee,id)
      }
     }
-    // 試穿時不依賴車身。六個確認動作各檢查就位、施力與回復全程的 11 個位置。
+    // 試穿時不依賴車身。六個穿戴檢查動作各檢查就位、施力與回復全程的 11 個位置。
     if(i===0){
      fitting.room.add(r.torso,r.limbs);
      if(!j&&!k){
@@ -152,8 +158,10 @@ function checkClearance(outfits=false,fittingOnly=false){
     }
     if(fittingOnly)continue;
     for(const [stand,weight,turn,lever,leg] of [[0,0,0,0,0],[1,0,0,0,0],[.5,1,.45,1,0],[0,-1,-.45,1,0],[0,0,.35,0,1],[0,0,-.35,0,-1]]){
-     pose(m,0,0,0,0,0,turn,0);
-     riderPose(m,weight,0,0,0,{...startSeated,x:0,z:0,v:4,stand,leg,braking:lever});
+     // 出腳時內外腳判定和落點都會讀取傾角與轉向，缺少數值會讓整條手腳的座標失效。
+     const lean=.25*leg,steer=leg?.8*leg:turn;
+     pose(m,0,lean,0,0,0,turn,0);
+     riderPose(m,weight,lean,0,0,{...startSeated,x:0,z:0,v:4,stand,leg,lean,steer,braking:lever});
      moveControls(m,lever,lever,1-lever,1);placeHands(m,0,true);
      m.root.updateMatrixWorld(true);
      checkJoints([bike.code,j,k,stand,weight,turn,leg].join('/'));

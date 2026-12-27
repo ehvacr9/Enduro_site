@@ -2,7 +2,7 @@
 const {phoneTest,assert}=require('./mobile-test-phone.cjs');
 function inspect(){
  function verify(m,expected,batch){
-  const seen=new Set();
+  const seen=new Set(),surfaces=new Set();
   function check(tag,color){
    const wanted=C(expected[tag.zone]);
    if(tag.shade<0)wanted.multiplyScalar(1+tag.shade);
@@ -12,11 +12,18 @@ function inspect(){
   }
   for(const root of [m.rider.limbs,m.rider.torso])root.traverse(o=>{
    if(!o.isMesh||!!o.geometry.attributes.riderPart!==batch)return;
+   const finish=o.geometry.attributes.kitMaterial;
+   if(finish){
+    if(finish.count!==o.geometry.attributes.position.count)throw Error('Misaligned finish mask');
+    for(const n of finish.array)surfaces.add(n)
+   }
    if(o.material.userData.dye)check(o.material.userData.dye,o.material.color);
    for(const [tag,start,end] of o.geometry.userData.dyes||[]){
     for(const i of [start,end-1])check(tag,C().fromBufferAttribute(o.geometry.attributes.color,i))
    }
   });
+  const wanted=batch?[1,2,5]:[1,2,3,4,5];
+  for(const n of wanted)if(!surfaces.has(n))throw Error('Missing surface '+n);
   if(seen.size!==(batch?8:12))throw Error('Missing zones '+[...seen]);
  }
  window.tryKits=()=>{
@@ -28,7 +35,9 @@ function inspect(){
    if(r.hat!=='aviator-3')throw Error('Equip failed on bike '+i);
    for(const h of mxHelmets){
     fitHelmet(m,h.id);paintRider(m,expected);
-    const g=shell.geometry;
+    const g=shell.geometry,source=helmetShape(h.id,r.goggles);
+    if(g.attributes.position.array!==source.attributes.position.array||
+       g.attributes.color.array===source.attributes.color.array)throw Error('Position or dye storage '+h.id);
     if(r.helm.children.length!==1||r.helm.children[0]!==shell||r.hat!==h.id)throw Error('Helmet attachment '+h.id);
     if(!i){
      for(const name of ['position','normal','color']){
@@ -83,6 +92,7 @@ phoneTest(inspect,async(page,send)=>{
  const confirm=async()=>{await tap('kitApply');await page.waitForFunction(()=>!document.querySelector('#wardrobe').inert)};
  const helmets=()=>tap('kitRack button:nth-child(4)');
  await page.click('#introSkip');
+ assert.equal(await page.textContent('#kitApply'),'儲存');
  assert.equal((await probe()).hat,'oneal-3');
  assert.equal(await page.locator('#family #kitOpen,#kitSlots,#kitMatch').count(),0);
  assert.equal(await page.innerText('#prepTools #kitOpen'),'穿裝備');

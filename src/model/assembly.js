@@ -47,7 +47,7 @@ function makeRider(m,i){
  const torso=group(m.frame),chest=garment(torso,'chest',jersey);
  label(torso,'69','#fff9ec',0,.286,.185,.17,.14,0);
  const helm=group(torso,0,.61,-.069);
- mesh(helm,helmetShape(hat,goggles).clone(),solid);
+ mesh(helm,copyGear(helmetShape(hat,goggles)),kitFinish);
  const limbs=group(m.frame),arms=[],legs=[];
  for(const s of [-1,1]){
   const a=garment(limbs,'upper',jersey,s),c=garment(limbs,'sleeve',jersey,s);
@@ -167,12 +167,15 @@ function positionFeet(m,move,p,fall=null){
    }
   }
   knee.position.addScaledVector(front,reach);
-  knee.rotation.y=-s*(.16+.19*extended);
+  const toeOut=-s*(.16+.19*extended);
+  knee.rotation.set(0,toeOut,0);
   move(thigh,hip,knee.position);move(shin,knee.position,ankle);
   // 筒身由腳踝朝膝蓋，靴底則仍跟隨腳踏、踩發桿與地面。
   shaft.position.copy(ankle);
   shaft.quaternion.setFromUnitVectors(V(0,1,0),front.subVectors(knee.position,ankle).normalize());
-  shaft.rotateY(knee.rotation.y*.65);
+  shaft.rotateY(toeOut*.65);
+  // 伸腿時護膝下緣隨小腿向前翻起，避免靴筒頂穿膝片。每幀從固定軸求姿勢，收腿時不累積旋轉。
+  if(extended>0)knee.quaternion.slerp(shaft.quaternion,smooth(0,.84,extended));
   shaft.scale.y=min(1,shin.scale.y/.37)
  }
 }

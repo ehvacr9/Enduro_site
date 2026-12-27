@@ -6,6 +6,19 @@
 
 選款時對照歷年評測、舊款型錄與現行原廠產品頁，優先保留在騎乘距離仍看得出的輪廓、分片、扣具和接合方式。以下左欄連到參考產品或評測，右欄記錄遊戲的造型取捨。所有款式都用遊戲的幾何模型重新繪製。造型、比例、色塊與通風紋路依角色調整，沒有使用原廠模型、商標貼紙或商品圖。遊戲中的搭配不代表實品尺寸相容，也不會改變車輛性能或防護效果。
 
+## 近看裝備
+
+按「儲存」會記住整套穿搭，並播放目前部位的[檢查動作](rider-gear.md)。可以放大後慢慢轉動騎士，也可進入騎乘，切換到第三人稱看背面。以下整理造型參考和遊戲內的取捨。表中的通風孔、織法和扣件以目視比例呈現，並未逐孔量測。
+
+| 部位 | 原廠資料與觀察 | 遊戲內可查看的位置 |
+| --- | --- | --- |
+| 安全帽 | [O’NEAL 10 SRS Carbon](https://oneal.com/products/10-srs-carbon) 的護顎有濾網，[AIROH Aviator 3](https://www.airoh.com/en/modello/aviator-3/) 用後擾流板排氣。[ACERBIS](https://www.acerbis.com/eu/products/detail/0023901) 也在後頸和側下方安排排氣。 | 從帽簷下看遮光底、孔緣及固定臂。轉到側後方比較各款的側冠進排氣口、導風肋與後頸飾條。不同帽型的比例見[八款越野帽](helmets.md)。 |
+| 風鏡 | [100% Armega](https://www.100percent.com/pages/armega) 的寬鏡帶、進氣孔及貼臉泡棉，與 [SCOTT Prospect 2.0](https://www.scott-sports.com/us/en/product/scott-prospect-2-0-goggle?article=4214711035281) 的三層泡棉、四角固定點。 | 側面看鏡框厚度、分層泡棉和側扣。正面看撕片定位釘及鼻樑開口。移動視角時，亮帶會隨鏡片曲率改變。 |
+| 車衣 | [FOX Flexair](https://www.foxracing.com/product/flexair-detonate-jersey/29605.html) 採立體袖型與打孔，[Leatt UltraWeld](https://int.leatt.com/products/moto-5-5-ultraweld-jersey) 有網布、貼合接縫及無領設計。外層胸背甲參考 [Leatt 4.5 Pro EVO](https://int.leatt.com/collections/mtb-chest-protection/products/chest-protector-4-5-pro-evo-my27) 的分片結構。 | 看袖管的收量、拼接線、衣料細孔與袖口。前胸中央有格網，兩側是護胸、肋部疊片，背號下方有分段背甲。胸背甲是共用配件。 |
+| 車褲 | [FOX 360](https://www.foxracing.com/product/360-foundry-pant/40695.html?cgid=motocrosspants-mens&dwvar_40695_color=014) 膝內側有雙層耐磨區，[Techstar Knif](https://www.alpinestars.com/products/techstar-knif-pants) 膝前用立體彈性拼片。[Bionic Plus](https://www.alpinestars.com/products/bionic-plus-knee-protectors) 可看到硬殼、軟墊與束帶的分工。 | 大腿外側有滾邊，內側用深色耐磨布。試蹲時可觀察褲管、膝窩彈性帶及護膝轉軸。腰扣為共用造型。 |
+| 車靴 | [Gaerne SG12](https://uk.gaerne.com/sg12-realm/) 的四扣、雙段踝樞紐與包覆式後跟，對照 [Alpinestars Tech 10](https://www.alpinestars.com/products/tech-10-boots) 的雙樞軸和前側支撐。 | 看靴筒外側的齒條、壓扣與鉸釘，前側的護脛壓筋、踝部波紋，後方的包跟與底邊。保留三扣和四扣的款式差異。 |
+| 手套 | [FOX Dirtpaw](https://www.foxracing.com/product/dirtpaw-gloves/31324.html) 手背有立體橡膠護片及網布指縫。[Leatt 4.5 Lite](https://int.leatt.com/products/moto-4-5-lite-glove) 使用薄型凝膠護片與預彎剪裁。 | 放大看腕口、指根伸縮片、虎口接縫與護墊。縮圖攤開手背，實際騎乘時指節隨手把、油門和拉桿轉動。 |
+
 ## 風鏡
 
 | 參考款式 | 在遊戲中辨認 |
@@ -84,7 +97,7 @@
 ## 穿模檢查範圍
 
 - 八頂帽、八款風鏡交叉測試 64 組，量測鏡片與鏡帶染色表面是否切入帽殼和帽簷。
-- 試穿時的六個確認動作各取 11 個位置，以 64 組交叉搭配檢查兩側手腕與膝靴接合，共 4,224 組。另檢查雙手彼此、手與胸甲和大腿的間隙，扶帽與理鏡帶時也檢查手和帽體。
-- 每款車測試 64 種車衣與手套搭配，同步測試 64 種車褲與靴子搭配。19 款車各取六種姿勢，合計 7,296 組。檢查左右袖口與指節護塊、靴身與大腿、護脛與膝片。姿勢包含坐姿、站姿、前後移重心轉把煞車與左右伸腿。
+- 試穿時的六個穿戴檢查動作各取 11 個位置，以 64 組交叉搭配檢查兩側手腕與膝靴接合，共 4,224 組。另檢查雙手彼此、手與胸甲和大腿的間隙，扶帽與理鏡帶時也檢查手和帽體。
+- 每款車測試 64 種車衣與手套搭配，同步測試 64 種車褲與靴子搭配。19 款車各取六種姿勢，合計 7,296 組。檢查左右袖口與指節護塊、靴身與大腿、護脛與膝片。姿勢包含坐姿、站姿、前後移重心轉把煞車與左右伸腿。出腳時一併輸入車身傾角與轉向，檢查膝片下緣是否隨小腿轉動並避開靴筒。若關節矩陣或碰撞範圍出現無效座標，測試會中止並報錯。
 - 另在七款有膨脹室或踩發機構的車上，以八組車褲與車靴搭配取樣 22,488 次。檢查伸腿、踩地、煞車和適用車款的冷熱車踩發動作，包含排氣管、腳踏、引擎、後煞車與踩發桿的相對位置。
 - 可見零件以三角網格做相交判定。靴筒包覆褲管、內袖接合腕口等刻意疊合處允許接觸。這些檢查涵蓋指定部位與姿勢，未逐幀窮舉所有摔車、地形和動畫組合。

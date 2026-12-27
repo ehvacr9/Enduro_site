@@ -326,7 +326,10 @@ function paintMud(m,i){
   let orig=o.material;
   if(!mudMats.has(orig)){
    let mat=orig.clone();
+   const kit=orig===kitFinish;
+   mat.customProgramCacheKey=()=>kit?'mud-kit':'mud';
    mat.onBeforeCompile=s=>{
+    if(kit)kitShader(s);
     s.uniforms.washMask={value:washBay.mask};s.uniforms.washPass=washPass;s.uniforms.washTime=washTime;s.uniforms.stainMap={value:filmTex};s.uniforms.coat=dirtAmount;s.uniforms.toBike=localBike;
     s.vertexShader='uniform mat4 toBike;varying vec3 bikeLocal;varying vec3 speck;\n'+s.vertexShader.replace('#include <project_vertex>',`
      vec4 objectPoint=vec4(transformed,1.);

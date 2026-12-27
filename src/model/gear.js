@@ -45,7 +45,7 @@ function gearShape(piece,id,s=1){
  }else if(piece==='boot'||piece==='shaft'){
   const foot=new T.Group(),shaft=new T.Group();
   riderGear.boot(foot,shaft,s,d.boot,d.guard,id);
-  for(const [name,o] of [['boot',foot],['shaft',shaft]])gearShapes.set(name+'/'+id+'/'+s,o.children[0].geometry);
+  for(const [name,o] of [['boot',foot],['shaft',shaft]])gearShapes.set(name+'/'+id+'/'+s,markGear(o.children[0].geometry,name));
   return gearShapes.get(key)
  }else if(piece==='flatGlove'){
   // 選單攤開手背，避免環握姿勢遮住指節。沿用相同的掌片與腕帶。
@@ -54,7 +54,9 @@ function gearShape(piece,id,s=1){
    const x=(j-1.5)*.021,z=[-.085,-.094,-.089,-.074][j];
    rod(root,d.glove,[x,.024,-.021],[x*1.19,.018,z],.0105,.009,9);
    rod(root,0x252d35,[x*1.08,.021,-.053],[x*1.11,.021,-.059],.0105);
-   blob(root,0x252d35,x*1.19,.018,z,.009,.009,.009)
+   blob(root,0x252d35,x*1.19,.018,z,.009,.009,.009);
+   shield(root,d.knuckle,x*1.065,.03,-.044,.015,.005,.014,.09);
+   shield(root,0x242629,x*1.15,.026,z+.01,.011,.003,.006,.05)
   }
   rod(root,d.glove,[-.031,.018,.027],[-.069,.01,-.005],.019,.015);
   rod(root,d.glove,[-.069,.01,-.005],[-.079,.013,-.038],.015,.011);
@@ -65,7 +67,11 @@ function gearShape(piece,id,s=1){
   for(let j=0;j<4;j++){
    const x=(j-1.5)*.021;
    if(s*x>=0)rod(root,0x242629,[x,.028,-.021],[x,.001,-.041],.011);
-   box(root,0x202328,x,.022,-.029,.017,.011,.019,-.71)
+   shield(root,0x202328,x,.022,-.029,.017,.011,.019,-.71);
+   if(s*x>=0){
+    rod(root,0x252d35,[x,.002,-.041],[x,-.017,-.034],.0105,.009);
+    rod(root,0x363f48,[x,-.017,-.034],[x,-.023,-.017],.009,.007)
+   }
   }
   if(piece==='kickGrip'){
    rod(root,0x353c44,[-.031,.002,.043],[-.05,-.024,.028],.017,.014);
@@ -73,11 +79,11 @@ function gearShape(piece,id,s=1){
   }
  }
  bake(root);
- const shape=root.children[0].geometry;
+ const shape=markGear(root.children[0].geometry,piece);
  gearShapes.set(key,shape);return shape
 }
 function garment(parent,piece,id,s){
- return mesh(parent,gearShape(piece,id,s).clone(),solid)
+ return mesh(parent,copyGear(gearShape(piece,id,s)),kitFinish)
 }
 function fitGear(m,items,colors){
  const r=m.rider;
@@ -87,7 +93,7 @@ function fitGear(m,items,colors){
   discardRideParts(m);
   function swap(o,piece,part,s){
    if(items[part]===r.items[part])return;
-   o.geometry.dispose();o.geometry=gearShape(piece,items[part],s).clone()
+   o.geometry.dispose();o.geometry=copyGear(gearShape(piece,items[part],s))
   }
   swap(r.chest,'chest',2);
   for(const arm of r.arms){
@@ -110,8 +116,8 @@ function gearThumbnails(){
  const viewport=new T.Vector4(),clip=new T.Vector4();
  return (target,part,id,items,colors)=>{
   const add=(geo,x=0,y=0,z=0)=>{
-   const g=geo.clone();paintDyeGeometry(g,colors);
-   return mesh(stand,g,solid,x,y,z)
+   const g=copyGear(geo);paintDyeGeometry(g,colors);
+   return mesh(stand,g,kitFinish,x,y,z)
   };
   const make=(piece,s,x=0,y=0,z=0)=>add(gearShape(piece,id,s),x,y,z);
   function view(width,height,azimuth,tilt){

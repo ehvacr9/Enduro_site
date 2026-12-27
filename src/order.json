@@ -22,6 +22,7 @@
   "model/cockpit",
   "model/helmet",
   "model/mx-helmets",
+  "model/gear-detail",
   "model/protection",
   "model/rider-paint",
   "model/gear",

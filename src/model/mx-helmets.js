@@ -21,7 +21,7 @@ function fitHelmet(m,id,goggles=m.rider.goggles){
  const rider=m.rider;
  if(rider.hat===id&&rider.goggles===goggles)return;
  const shell=rider.helm.children[0];
- const next=helmetShape(id,goggles).clone();
+ const next=copyGear(helmetShape(id,goggles));
  shell.geometry.dispose();shell.geometry=next;rider.hat=id;rider.goggles=goggles;rider.colors=null
 }
 function sculptHelmet({peak,chin,crown,tail,grill},goggles){
@@ -148,6 +148,16 @@ function sculptHelmet({peak,chin,crown,tail,grill},goggles){
    if(j===4)rim(q,r,side);
    if(!i)rim(p,q,back)
   }
+  // 帽簷雙層外緣、壓筋與遮光底面。沿原放樣節點做，避免蓋到透光孔。
+  const ridge=(t,u,h)=>{const p=brim(t,u);p[1]+=h;return p};
+  for(let i=1;i<steps.length;i++){
+   const path=(u,h)=>[ridge(steps[i-1],u,h),ridge(steps[i],u,h)];
+   row(peakColor,top,path(.237,2),path(.272,5),-.35);
+   row(peakColor,top,path(.272,5),path(.316,2));
+   row(shell,top,path(.867,2),path(.899,2));
+   row(carbon,down,path(.86,-9),path(.91,-10));
+   row(carbon,side,path(1.005,-4),path(1.005,-7))
+  }
   // 帽簷固定臂、側面鎖點。
   const pivotY=grill==='spear'?29:48,pivotZ=grill==='mesh'?-6:-31;
   const lug=[[146,pivotY-9,pivotZ+17],[157,pivotY-12,pivotZ-14],[164,88,-143],[153,126-drop,-45],[145,104,12]];
@@ -156,8 +166,18 @@ function sculptHelmet({peak,chin,crown,tail,grill},goggles){
   panel(shell,[[154,pivotY+5,pivotZ],[165,88,-141],[161,78,-85]]);
   row(carbon,down,[[s*157,pivotY-12,pivotZ-14],[s*164,88,-143]],[[s*139,pivotY-12,pivotZ-14],[s*150,88,-143]]);
   row(peakColor,side,[brim(0,1),brim(.29,1),brim(.54,1)],[[s*145,104,12],[s*157,57,pivotZ-30],[s*164,88,-143]]);
-  for(const [radius,x,paint] of [[16,159,carbon],[11,160,steel],[6,161,ink]]){
-   panel(paint,samples(10,t=>[x,pivotY+radius*sin(t*TAU),pivotZ+radius*cos(t*TAU)]).slice(0,-1))
+  const hub=(x,radius,n)=>samples(n,t=>[s*x,pivotY+radius*sin(t*TAU),pivotZ+radius*cos(t*TAU)]);
+  row(carbon,side,hub(155,18,16),hub(161,14,16));
+  for(const [radius,x,paint,n] of [[14,161,ink,16],[11,162,steel,16],[8,163,carbon,12],[5,164,ink,6]]){
+   face(paint,side,hub(x,radius,n).slice(0,-1))
+  }
+  for(let j=0;j<3;j++){
+   const z=pivotZ-40-j*14,y=pivotY+19+j*8;
+   panel(carbon,[[164,y,z],[164,y+11,z-9],[164,y+12,z-14],[164,y,z-5]])
+  }
+  // 護顎橡膠壓條沿上緣折線收邊，保留各型原本的側風道。
+  for(let j=2;j<6;j++){
+   face(carbon,out,[jawPt(j,.68,3),jawPt(j+1,.68,3),jawPt(j+1,.73,3),jawPt(j,.73,3)])
   }
  }
  // 正面濾網。不同系列的菱形、長梯形、橫向格柵及雙開口維持可辨識輪廓。
@@ -190,6 +210,17 @@ function sculptHelmet({peak,chin,crown,tail,grill},goggles){
   grille(ink,[[-w,.09],[w,.09],[w-7,.72],[0,.95],[7-w,.72]]);
   for(let j=0;j<4;j++)louver(.26+j*.106,w-9-j,.04)
  }
+ // 格柵內側的細網依每款濾罩邊緣收束。
+ if(grill!=='mesh'){
+  for(let j=0;j<6;j++){
+   const y=.25+.072*j;
+   const w=grill==='spear'?20:grill==='blade'?15:grill==='split'?31:grill==='triple'||grill==='vtr'?16:23;
+   for(const side of [-1,1]){
+    const x=side*w*(1.09-.61*y),inner=side*(grill==='twin'||grill==='split'?8:2);
+    grille(j%2?carbon:meshGrey,[[inner,y],[x,y-.022],[x,y-.009],[inner,y+.013]],4)
+   }
+  }
+ }
  // 後擾流、頭頂進氣與側殼抽氣口。
  const [length,y,width]=tail;
  for(const s of [-1,1]){
@@ -211,15 +242,28 @@ function sculptHelmet({peak,chin,crown,tail,grill},goggles){
   }
   // 每一列指定高度和兩端方位角。將飾帶、排氣槽和側稜包覆在同一放樣曲面上。
   function sweep(paint,rows,lift=4){
-   let previous=null;
+   let previous=null,base=null;
    for(let i=1;i<rows.length;i++){
     const [y1,a,b]=rows[i-1],[y2,c,d]=rows[i];
     // 跨過帽體轉折時分段，避免較長的三角形穿進弧面。
     const steps=Math.ceil(max(abs(y2-y1)/12,abs(c-a)/.19,abs(d-b)/.19));
     for(let j=i===1?0:1;j<=steps;j++){
      const t=j/steps,h=mix(y1,y2,t),left=mix(a,c,t),right=mix(b,d,t),mid=(left+right)*.5;
-     const line=samples(5,k=>dome(PI-s*mix(left,right,k),h,lift));
+     const span=offset=>samples(5,k=>dome(PI-s*mix(left,right,k),h,offset));
+     const line=span(lift);
      if(previous)row(paint,[s*sin(mid),0,cos(mid)],previous,line);
+     // 側冠高起的導流片向內收回帽殼，從前後斜看時不會看到懸空的邊。
+     if(h>20){
+      const inner=span(-2);
+      if(previous&&base){
+       for(const [edge,angle,dir] of [[0,left,-1],[5,right,1]]){
+        face(paint,[s*dir*cos(angle),0,-dir*sin(angle)],
+         [previous[edge],line[edge],inner[edge],base[edge]],-.32)
+       }
+      }else row(paint,down,line,inner,-.32);
+      if(i===rows.length-1&&j===steps)row(paint,top,line,inner,-.18);
+      base=inner
+     }
      previous=line
     }
    }
@@ -265,6 +309,22 @@ function sculptHelmet({peak,chin,crown,tail,grill},goggles){
    sweep(ink,[[52,1.08,1.38],[67,.96,1.45],[82,.82,.98]],8);
    stripe(ink,.63,1.19,-84,-61,6)
   }
+  // 依帽型沿側冠添加抽氣口外框、內壁與分流片，和原有的後導流板分離。
+  const anchor={diamond:1.33,blade:1.22,twin:1.51,spear:1.41,mesh:1.29,split:1.44,triple:1.37,vtr:1.26}[grill];
+  const h=height*(grill==='spear'||grill==='twin'?.57:.52);
+  const fin=(paint,offset,base,thickness,lift)=>{
+   const a=anchor+offset;
+   sweep(paint,[[base,a+.27,a+.35],[base+thickness*.52,a-.05,a+.29],[base+thickness,a-.125,a+.017]],lift)
+  };
+  fin(peakColor,0,h-7,49,5);
+  fin(carbon,.026,h,32,8);
+  fin(ink,.028,h+4,23,10);
+  for(let i=0;i<3;i++){
+   const a=anchor+.091*i,y0=h+19-5*i;
+   sweep(meshGrey,[[y0-5,a+.014,a+.039],[y0+3,a-.03,a-.006]],12)
+  }
+  sweep(peakColor,[[h+18,anchor-.73,anchor-.71],[h+36,anchor-.51,anchor+.013],
+   [h+51,anchor-.25,anchor-.12],[height*.948,anchor+.27,anchor+.34]],4);
   // 從前額延伸到頭頂的成對導流槽，中央開口與兩側斜壁分開。
   const start={diamond:.83,blade:.72,twin:.67,spear:.76,mesh:.64,split:.79,triple:.83,vtr:.71}[grill];
   const span=grill==='twin'?.42:grill==='split'?.61:.31,wide=grill==='mesh'?.48:.29;
@@ -274,6 +334,16 @@ function sculptHelmet({peak,chin,crown,tail,grill},goggles){
   };
   const inlet=[scoop(0,0,0),scoop(0,.21,12),scoop(0,.77,12),scoop(0,1,0)];
   face(ink,front,inlet);
+  for(let i=0;i<3;i++){
+   const fin=(u,h)=>{const p=scoop(0,u,h);p[2]-=2;return p};
+   const u=.26+i*.19;
+   face(meshGrey,front,[fin(u,1),fin(u+.058,1),fin(u+.119,11),fin(u+.061,11)])
+  }
+  const exit=grill==='split'||grill==='diamond'?-10:0;
+  for(let j=0;j<3;j++){
+   const h=31+exit+j*7;
+   stripe(ink,.21+j*.035,.71-j*.045,h,h+4,8)
+  }
   const mid=[scoop(.5,0,0),scoop(.5,.2,10),scoop(.5,.78,10),scoop(.5,1,0)];
   const end=[scoop(1,0,0),scoop(1,.2,2),scoop(1,.78,2),scoop(1,1,0)];
   for(let j=0;j<3;j++){
@@ -296,6 +366,10 @@ function sculptHelmet({peak,chin,crown,tail,grill},goggles){
  const baseY=grill==='spear'?-15:-8;
  belt(ink,.98,TAU-.98,baseY-beltHalf-3,baseY+beltHalf+3,44,6);
  belt(band,.98,TAU-.98,baseY-beltHalf,baseY+beltHalf,44,10);
+ for(const sign of [-1,1]){
+  const y=baseY+sign*(beltHalf-3);
+  belt(band,1.04,TAU-1.04,y-1,y+1,44,12,.19)
+ }
  if(race||air){
   for(const dy of air?[-15,13]:[-14])belt(edge,1.04,TAU-1.04,baseY+dy,baseY+dy+3,44,12)
  }
@@ -309,7 +383,14 @@ function sculptHelmet({peak,chin,crown,tail,grill},goggles){
   if(spy||vue)for(let n=0;n<3;n++)trim(spy?edge:ink,.36+n*.21,.48+n*.21,spy?-14:-7,spy?15:7,13);
   // 以帽殼自身方位定義後調節扣，避免縮進較方的帽型。
   trim(carbon,.085,.29,-beltHalf-4,beltHalf+4,15);
-  trim(band,.119,.251,-beltHalf+2,beltHalf-2,17)
+  trim(band,.119,.251,-beltHalf+2,beltHalf-2,17);
+  trim(ink,.157,.205,-beltHalf-2,beltHalf+2,19);
+  trim(meshGrey,.169,.19,-beltHalf,beltHalf,20);
+  for(let i=0;i<4;i++){
+   const a=PI-s*(1.05+.102*i);
+   const tab=(u,h)=>dome(a+s*u,baseY+h,15);
+   face(band,[s,0,.25],[tab(.052,-9),tab(.099,-9),tab(.04,9),tab(-.008,9)],.17)
+  }
  }
  function lensArc(t,v,offset){
   const k=(2*t-1),a=k*span,u=abs(k);
@@ -320,9 +401,16 @@ function sculptHelmet({peak,chin,crown,tail,grill},goggles){
    air?44-16*u*u:41-24*u**3;
   return [(158+offset)*sin(a),mix(lower,upper,v),-(195+offset)*cos(a)]
  }
+ // 貼臉泡棉與硬框轉角連成側壁，鏡帶座從側面搭接。
+ for(const [v,normal] of [[-.09,down],[1.097,top]]){
+  const arc=(k,dy)=>samples(32,t=>lensArc(t,v+dy,k));
+  row(ink,normal,arc(-19,v<0?.039:-.039),arc(-9,0));
+  row(meshGrey,normal,arc(-9,0),arc(-5,0));
+  row(carbon,normal,arc(-5,0),arc(0,0))
+ }
  // 下緣排水槽、鏡框厚度、視窗寬度及邊角弧度皆依款式改變。
  for(const [paint,lo,hi,k,shade] of [[ink,-.091,1.1,0],[air||spy||strata?band:edge,-.048,1.056,3],[carbon,0,1,6],
-   [lens,rim,.39,8,-.43],[lens,.39,.94-rim,8,0],[lens,.94-rim,1-rim,8,.5]]){
+   [lens,rim,1-rim,8,0]]){
   const width=k<6?1:k===6?.979:1-rim;
   const line=y=>samples(32,t=>lensArc(.5+(t-.5)*width,y,k));
   const lower=line(lo),upper=line(hi);
@@ -367,15 +455,25 @@ function sculptHelmet({peak,chin,crown,tail,grill},goggles){
   if(vue){panel(band,.12,.75,-25,16,20);panel(ink,.23,.47,-18,8,23);panel(edge,.27,.42,-9,-1,25)}
   if(strata)panel(band,.03,.74,-19,6,17);
   // 外側撕片定位釘。
-  const u=coord(.074);pane(edge,u-.009,u+.009,.51,.594,11)
+  const u=coord(.083);
+  for(const [r,k,paint] of [[.016,10,ink],[.012,12,meshGrey],[.007,14,edge]]){
+   face(paint,[s,0,-1],samples(10,t=>lensArc(u+r*cos(t*TAU),.55+r*4.1*sin(t*TAU),k)).slice(0,-1))
+  }
+  const latch=prospect?.59:mega?.49:race?.23:spy?.78:vue?.57:.61;
+  panel(carbon,latch,latch+.185,-16,9,24);
+  for(let i=0;i<3;i++)panel(meshGrey,latch+.025,latch+.16,-13+i*6,-8+i*6,26);
+  for(let j=0;j<(speed||strata?3:5);j++){
+   const x=coord(.205+.047*j);
+   pane(ink,x-.013,x+.013,1.014,1.08,7)
+  }
  }
  if(race||air||prospect||vue){
   const h=race?-62:prospect?-60:vue?-49:-54;
   for(const s of [-1,1])face(ink,[s,0,-1],[[0,-34,-205],[s*33,-53,-201],[s*28,h,-210],[0,h-5,-219]])
  }
- row(edge,front,[lensArc(.24,.78,10),lensArc(.39,.835,10)],[lensArc(.24,.82,10),lensArc(.39,.875,10)]);
+
  const g=geoData(xyz,colors,null,true);g.setIndex(indices);g.userData.eyeStart=eyeStart;
  // 中立坐姿上身略前傾，還原帽簷相對地面的角度。
  g.rotateX(.21);g.computeVertexNormals();g.userData.dyes=dyes;
- return g
+ return markGear(g,'helmet')
 }
