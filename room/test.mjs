@@ -48,8 +48,10 @@ try{
  assert.deepEqual(roster.players,[[first.id,'越野車友',8,kit],[second.id,'越野車友',18]]);
  a.send(JSON.stringify({type:'rename',name:'林道車友'}));
  await until(watch,m=>m.players?.some(([id,name])=>id===first.id&&name==='林道車友'));
- pose[0]=12;b.send(JSON.stringify(pose));
- await until(a,m=>m.poses?.some(v=>v[0]===second.id&&v[1]===12));
+ pose[0]=112;b.send(JSON.stringify([...pose,5]));
+ await until(a,m=>m.poses?.some(v=>v[0]===second.id&&v[1]===112&&v[15]===5));
+  b.send(JSON.stringify({type:'listen',ear:[-3,8]}));
+  const ping=once(b,'pong');b.ping();await ping;
  const signals=[];
  b.on('message',data=>{
   const msg=JSON.parse(data);

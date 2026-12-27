@@ -44,7 +44,7 @@ class SiteChannel {
   const syncing=!joining&&this.ticket&&this.pose;
   if(syncing){this.sent=true;this.samplePose?.()}
   let wait=1800;
-  const request=joining||(syncing?{type:'sync',pose:this.pose,looks:this.looks,ticket:this.ticket,name:this.rename,horn:!!this.horn}:null);
+  const request=joining||(syncing?{type:'sync',pose:this.pose,ear:this.ear||undefined,looks:this.looks,ticket:this.ticket,name:this.rename,horn:!!this.horn}:null);
   this.horn=false;
   try{
    const result=await fetch('/v1/room',{method:request?'POST':'GET',credentials:'omit',cache:'no-store',redirect:'error',
@@ -80,7 +80,7 @@ class SiteChannel {
      if(this.rename===request.name)this.rename=undefined;
      this.emit({type:'frame',time:payload.time,poses:payload.poses});
      const horns=new Map(payload.horns);
-     for(const [id,stamp] of horns)if(this.lastHorn.get(id)!==stamp)this.emit({type:'horn',id});
+     for(const [id,stamp] of horns)if(this.lastHorn.get(id)!==stamp&&payload.time-stamp<850)this.emit({type:'horn',id});
      this.lastHorn=horns;
      wait=document.hidden?2500:payload.players.length<2?800:155
     }

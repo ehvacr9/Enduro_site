@@ -5,7 +5,8 @@ function createMotorOutput(audio){
  // 倒數與開關音刻意不經過引擎限幅器，仍須和主混音一起在離頁時靜音。
  const gate=audio.createGain();
  master.connect(limit).connect(gate);gate.connect(audio.destination);
- const output={audio,master,gate,blocked:false,wake};
+ const traffic=audio.createGain();traffic.gain.value=0;traffic.connect(limit);
+ const output={audio,master,traffic,gate,blocked:false,wake};
  // Keep the first real tap in the browser's activation task, even before the 3D script loads.
  // The one-frame source is silent and shares the page's mute gate.
  let primed=false;

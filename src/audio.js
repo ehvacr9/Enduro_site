@@ -776,7 +776,7 @@ function shouldSuspendAudio(){
  if(muted||document.hidden||soundOutput?.blocked)return true;
  if(mode==='garage')return false;
  // 起跑準備與倒數仍需要音訊時鐘，但要關閉引擎音量。
- return mode!=='ride'&&mode!=='countdown'&&!(mode==='loading'&&runConfig!==null)
+ return !roomListening()&&mode!=='ride'&&mode!=='countdown'&&!(mode==='loading'&&runConfig!==null)
 }
 // 瀏覽器負載高時，音訊時鐘可能落後於計時器。等最後一聲的 onended 再休眠。
 function scheduleAudioIdle(delay){
@@ -817,6 +817,8 @@ function updateAudioMix(returning=false){
  clearTimeout(idleTimer);
  if(mode!=='ride'||muted)mixTraffic();
  const sleeping=shouldSuspendAudio();
+ soundOutput.traffic.gain.setTargetAtTime(!sleeping&&(mode==='ride'||roomListening())?.53:0,audio.currentTime,.02);
+ if(mode!=='ride')silenceWeather();
  // 教學、暫停和短暫看圖都先淡出，避免每次返回都得重新啟動輸出。
  if(sleeping)scheduleAudioIdle();
  else{resumeSound();if(!engineNode)soundOutput.demand()}

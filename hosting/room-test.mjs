@@ -37,6 +37,14 @@ for(const [i,ticket] of seats.entries()){
 }
 assert.equal((await lobby()).players.length,50);
 assert.ok(!(await lobby()).poses);
+const parked={type:'sync',ticket:seats[49],pose:[99,...pose.slice(1),-7]};
+assert.equal((await post({...parked,ear:[0]})).status,400);
+assert.equal((await post({...parked,pose:[...pose,1.2]})).status,400);
+assert.equal((await (await post(parked)).json()).horns.length,0);
+const flying=await (await post({...parked,ear:[3,-12]})).json();
+assert.equal(flying.horns.length,1);
+assert.deepEqual(flying.poses.at(-1).slice(14),[flying.time,-7]);
+assert.equal(flying.poses.at(-1)[1],99);
 for(const i of [0,49]){
  const update={type:'sync',ticket:seats[i],pose};
  assert.equal((await post({...update,name:'***'})).status,400);

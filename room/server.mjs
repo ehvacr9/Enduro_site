@@ -23,8 +23,10 @@ async function serve(req,res,game){
 // x, z, yaw, speed, lean, steering, stand, leg, weight, brake, rpm, throttle, lift.
 // Discard additional data and reject impossible values before relaying a pose.
 const bounds=[1500,1500,3.15,110,2,1,1,1,1,1,20000,1,1.6];
+// An optional signed ignition sequence follows the original 13 fields. Positive = cold.
 function validPose(v){
- return Array.isArray(v)&&v.length===bounds.length&&v.every((n,i)=>Number.isFinite(n)&&Math.abs(n)<=bounds[i])&&
+ return Array.isArray(v)&&(v.length===13||v.length===14&&Number.isInteger(v[13])&&Math.abs(v[13])<=65535)&&
+  bounds.every((limit,i)=>Number.isFinite(v[i])&&Math.abs(v[i])<=limit)&&
   [6,9,10,11,12].every(i=>v[i]>=0)
 }
 function send(socket,message){
@@ -87,12 +89,16 @@ export function createRoom({origin,game=false}={}){
     while(lines.length>20||lines[0]?.sent<=now-300000)lines.shift();
     send(ws,JSON.stringify({type:'chat',posted:!!body,lines,limited}));return
    }
+   if(packet?.type==='listen'){
+    if(packet.ear!==null&&(!Array.isArray(packet.ear)||packet.ear.length!==2||!packet.ear.every(v=>Number.isFinite(v)&&Math.abs(v)<=2500)))return ws.close(1008,'listener');
+    c.ear=packet.ear;return
+   }
    if(packet?.type==='horn'&&c.pose){
     if(Date.now()-(c.hornAt||0)<2000)return;
     c.hornAt=Date.now();
     const beep=JSON.stringify({type:'horn',id:c.id});
     for(const peer of seats.values()){
-     if(peer!==c&&peer.pose&&Math.hypot(peer.pose[0]-c.pose[0],peer.pose[1]-c.pose[1])<32)send(peer.ws,beep)
+     if(peer!==c&&peer.pose&&Math.hypot((peer.ear||peer.pose)[0]-c.pose[0],(peer.ear||peer.pose)[1]-c.pose[1])<32)send(peer.ws,beep)
     }
     return
    }
@@ -106,7 +112,9 @@ export function createRoom({origin,game=false}={}){
  // Send one bounded snapshot to active riders, never to people browsing the lobby.
  const tick=setInterval(()=>{
   const poses=[];
-  for(const c of seats.values())if(c.pose)poses.push([c.id,...c.pose,c.last]);
+  for(const c of seats.values())if(c.pose){
+    const pose=c.pose.slice();pose.splice(13,0,c.last);poses.push([c.id,...pose])
+   }
   if(!poses.length)return;
   const message=JSON.stringify({type:'frame',time:Date.now(),poses});
   for(const c of seats.values())if(c.pose)send(c.ws,message)

@@ -9,20 +9,28 @@ function touchInstruction(text){
   .replace(/\[發動\] *(?:重新)?發動(?:引擎)?/g,'[發動]')
   .replace(/\[(油門|煞車|救援|左轉|右轉|後傾|前傾)\] *\1/g,'[$1]')
   .replace(/按住?\s*\[油門\]/g,'上滑[油門]').replace(/放開\s*\[油門\]/g,'鬆開[油門]')
+  .replace(/按住?\s*\[煞車\]/g,'下滑[煞車]')
   .replace(/方向鍵/g,'轉向鍵')
 }
 const ridePad=(()=>{
  const touches=new Map(),bounds=new Map(),actions=new Map(),pad=$('ridePad'),stand=$('padStand'),starter=$('padStart');
  const throttle=$('padGas');
  let gas=0,track;
+ const speedLabel=throttle.querySelector('span'),stopLabel=throttle.querySelector('em');
  function slide(y){
-  const percent=track?round(100*clamp((track.bottom-14-y)/max(1,track.height-28))):0;
+  // A small centre detent avoids braking while feathering the throttle.
+  const d=track?(track.top+track.height*.5-y):0;
+  const percent=track?Math.sign(d)*round(100*clamp((abs(d)-6)/max(1,track.height*.5-20))):0;
   if(gas===percent/100)return;
   gas=percent/100;
   throttle.style.setProperty('--open',gas);
-  throttle.classList.toggle('high',percent>55);
+  throttle.classList.toggle('brake',percent<0);
+  throttle.style.setProperty('--amount',abs(gas));
   throttle.setAttribute('aria-valuenow',percent);
-  throttle.querySelector('span').textContent=percent?percent+'%':'油門'
+  const text=abs(percent)+'%';
+  throttle.setAttribute('aria-valuetext',percent?(percent>0?'油門 ':'煞車 ')+text:'收油');
+  speedLabel.textContent=percent<0?text:'油門';
+  stopLabel.textContent=percent>0?text:'煞車'
  }
  function resetGas(){track=null;slide(0)}
  function end(id,timeStamp){
@@ -59,7 +67,7 @@ const ridePad=(()=>{
    stand.setAttribute('aria-label',seated?'站立騎乘':'坐下騎乘')
   }
   const label=p.stalled?'發動':p.cranking?'發動中':'運轉中';
-  if(starter.textContent!==label)starter.textContent=label;
+  if(starter.lastChild.textContent!==label)starter.lastChild.textContent=label;
   const disabled=!p.stalled;
   if(starter.disabled!==disabled)starter.disabled=disabled;
   const running=disabled&&!p.cranking;
@@ -83,7 +91,7 @@ const ridePad=(()=>{
   const cameraButton=$('pov'),modes=$('padModes');
   cameraButton.append('視角');
   cameraButton.title='切換視角，拖曳環顧，輕點兩下回正';
-  modes.prepend(cameraButton);
+  $('rideKeys').before(cameraButton);
   modes.append(hornButton);
   hornButton.lastChild.textContent='喇叭';
   $('padCare').prepend($('beam'));
@@ -157,5 +165,5 @@ const ridePad=(()=>{
    }
   }
  }
- return {clear,refresh,get gas(){return gas}}
+ return {clear,refresh,get gas(){return max(0,gas)},get brake(){return max(0,-gas)}}
 })();

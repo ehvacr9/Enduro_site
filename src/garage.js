@@ -166,6 +166,7 @@ function* buildGarageBike(i){
  const m=yield* assembleBike(i);
  if(i!==0)m.root.traverse(shareBikeShader);
  yield;
+ m.roomBike=captureMotorcycle(m);
  makeRider(m,i);yield;
  paintMud(m,i);
  m.rider.torso.visible=m.rider.limbs.visible=false;

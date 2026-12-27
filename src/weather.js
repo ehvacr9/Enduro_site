@@ -182,17 +182,18 @@ function shadeDirt(){
     }
    }
    #include <opaque_fragment>`)
+  surfaceFinish.apply(s,true)
  };
  trailMat.needsUpdate=true
 }
 function setSky(){
  let material=sky.material;Object.assign(material.uniforms,weatherUniform);
- material.fragmentShader=`varying vec3 v;uniform float storm,night;
+ material.uniforms.skyImage=surfaceFinish.skyUniform();
+ material.fragmentShader=surfaceFinish.skyCode+surfaceFinish.gradeCode+`varying vec3 v;uniform float storm,night;
  void main(){
   vec3 d=normalize(v);float t=smoothstep(-.085,.59,d.y);
-  vec3 c=mix(vec3(.99,.91,.75),vec3(.36,.65,.82),t);
-  vec3 sunDir=normalize(vec3(.47,.31,-.89));
-  float a=distance(d,sunDir);c+=.19*exp(-a*5.)+.45*(1.-smoothstep(.045,.055,a));
+  vec3 radiance=skyRadiance(d,0.);
+  vec3 c=pow(radiance/(1.+.17*radiance),vec3(.4545));
   c=mix(c,mix(vec3(.68,.74,.76),vec3(.25,.325,.39),t),storm);
   if(night>.0){
    vec3 dusk=mix(vec3(.113,.156,.229),vec3(.017,.035,.079),t);
@@ -202,7 +203,7 @@ function setSky(){
    dusk+=vec3(.62,.74,.81)*((.76*(1.-smoothstep(.026,.03,moon))+.21*exp(-moon*8.)+stars*.51*t)*(1.-storm*.89));
    c=dusk;
   }
-  gl_FragColor=vec4(c,1.);
+  gl_FragColor=vec4(enduroGrade(c),1.);
  }`;
  material.needsUpdate=true
 }
@@ -327,7 +328,8 @@ function paintMud(m,i){
   if(!mudMats.has(orig)){
    let mat=orig.clone();
    const kit=orig===kitFinish;
-   mat.customProgramCacheKey=()=>kit?'mud-kit':'mud';
+   const detail=orig===solid||orig===wheelFinish||orig===tireFinish;
+   mat.customProgramCacheKey=()=>kit?'mud-kit':detail?'mud-finish':'mud';
    mat.onBeforeCompile=s=>{
     s.uniforms.washMask={value:washBay.mask};s.uniforms.washPass=washPass;s.uniforms.washTime=washTime;s.uniforms.stainMap={value:filmTex};s.uniforms.coat=dirtAmount;s.uniforms.toBike=localBike;
     s.vertexShader='uniform mat4 toBike;varying vec3 bikeLocal;varying vec3 speck;\n'+s.vertexShader.replace('#include <project_vertex>',`
@@ -383,7 +385,8 @@ function paintMud(m,i){
        diffuseColor.rgb=mix(diffuseColor.rgb,suds,foam*(.87+.1*grain));
       }`)
     // 在污泥覆蓋與清洗之前寫入布料、印花與品牌圖層。
-    if(kit)kitShader(s)
+    if(kit)kitShader(s);
+    if(detail)surfaceFinish.apply(s)
    };
    mudMats.set(orig,mat)
   }

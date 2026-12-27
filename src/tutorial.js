@@ -13,7 +13,7 @@ function openLesson(){
    <text x="128" y="90" fill="#b2cdc4">沿著綠色箭頭騎</text></g>
   </svg>
   <p>練習切換視角、發動引擎、起步、升降檔、站立騎乘與孤輪。這趟沒有車流，不計時、不排名，也不影響水晶球。</p>
-  ${touchRide?'<p>倒數後點「發動」，按住「離合器」再點「升檔」。按住「油門」並放開「離合器」起步。左下角可切換視角與站姿。偏離路線時跟著箭頭返回，或點右上角「救援」。</p>':'<p>倒數後按 <kbd>E</kbd> 發動引擎。按住 <kbd>空白鍵</kbd> 拉離合器，按 <kbd>左 Shift</kbd> 入一檔。按住 <kbd>↑</kbd>，再放開空白鍵起步。卡住時先停穩，按住空白鍵和 <kbd>↓</kbd> 倒車，或按 <kbd>R</kbd> 救援。</p>'}
+  ${touchRide?'<p>倒數後點「發動」，按住「離合器」再點「升檔」。上滑油門並放開「離合器」起步，下滑煞車。右上角可切換視角，左下角可切換站姿。偏離路線時跟著箭頭返回，或點右上角「救援」。</p>':'<p>倒數後按 <kbd>E</kbd> 發動引擎。按住 <kbd>空白鍵</kbd> 拉離合器，按 <kbd>左 Shift</kbd> 入一檔。按住 <kbd>↑</kbd>，再放開空白鍵起步。卡住時先停穩，按住空白鍵和 <kbd>↓</kbd> 倒車，或按 <kbd>R</kbd> 救援。</p>'}
   <small>道路參考 <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">© OpenStreetMap 貢獻者</a></small></div>`,'開始騎乘',()=>{
    $('modal').hidden=true;begin()
   })

@@ -1,7 +1,9 @@
 // A single D1 room across Worker isolates. Public IDs and private seat tickets are distinct.
 const bounds=[1500,1500,3.15,110,2,1,1,1,1,1,20000,1,1.6];
+// An optional signed ignition sequence follows the original 13 fields. Positive = cold.
 function legalPose(v){
- return Array.isArray(v)&&v.length===bounds.length&&v.every((n,i)=>Number.isFinite(n)&&Math.abs(n)<=bounds[i])&&
+ return Array.isArray(v)&&(v.length===13||v.length===14&&Number.isInteger(v[13])&&Math.abs(v[13])<=65535)&&
+  bounds.every((limit,i)=>Number.isFinite(v[i])&&Math.abs(v[i])<=limit)&&
   [6,9,10,11,12].every(i=>v[i]>=0)
 }
 const validRoomName=name=>typeof name==='string'&&/^[\p{L}\p{N} ._-]{1,14}$/u.test(name)&&/[\p{L}\p{N}]/u.test(name);
@@ -38,7 +40,11 @@ async function room(req,db){
    data.looks=tag;
    if(known!==tag)data.kits=active.map(r=>r.kit);
    data.time=now;
-   data.poses=active.map(r=>[r.rider,...JSON.parse(r.pose),r.expires-18000]);
+   data.poses=active.map(r=>{
+    const pose=JSON.parse(r.pose);
+    pose.splice(13,0,r.expires-18000);
+    return [r.rider,...pose]
+   });
    data.horns=active.filter(r=>r.horn>now-1200).map(r=>[r.rider,r.horn])
   }
   return reply(data)
@@ -105,6 +111,7 @@ async function room(req,db){
   if(!results[0].results.length)return invalid(409);
   return reply({type:'chat',posted:!!text,lines:results.at(-1).results,limited:!!text&&!results[1].results.length})
  }
+ if(m.ear!==undefined&&(!Array.isArray(m.ear)||m.ear.length!==2||!m.ear.every(v=>Number.isFinite(v)&&Math.abs(v)<=2500)))return invalid();
  if(m.type!=='sync'||!legalPose(m.pose)||m.name!==undefined&&!validRoomName(m.name))return invalid();
  const [write,view]=await db.batch([
   sql('UPDATE '+table+' SET pose=?,expires=?,name=coalesce(?,name),horn=CASE WHEN ?=1 AND horn<? THEN ? ELSE horn END WHERE session=? AND expires>? RETURNING rider,horn',
@@ -113,7 +120,8 @@ async function room(req,db){
  ]);
  const own=write.results[0];
  if(!own)return invalid(409);
- const [x,z]=m.pose;
+ // A flying listener keeps the parked bike's position. Never store the camera.
+ const [x,z]=m.ear||m.pose;
  for(const r of view.results)if(r.pose&&r.horn>now-1200){
   const a=JSON.parse(r.pose);
   if(r.rider===own.rider||Math.hypot(x-a[0],z-a[1])>=32)r.horn=0

@@ -27,7 +27,7 @@ const assert=require('node:assert/strict');
   const gas='ArrowUp',clutch='Space',up='ShiftLeft',down='ControlLeft';
   // Force the shift pointer to arrive before the clutch within a single touch sample.
   points[clutch].id=40;
-  // Keep the original full-throttle test now that the middle of the slider is half throttle.
+  // Start above the centre detent at full throttle.
   points[gas].y=(await page.locator('#padGas').boundingBox()).y+11;
   await send('Start',up,clutch);await gear(1);await send('End',up);
   await send('Start',gas);await send('End',clutch);
@@ -91,14 +91,16 @@ const assert=require('node:assert/strict');
   console.log('Moving shifts',speeds.filter(v=>v>0).length,'/',speeds.length,'speed',Math.min(...speeds),'-',Math.max(...speeds),'km/h');
   assert.deepEqual(data.changes,expected);
   await send('Start','ArrowLeft',up);await held(gas,clutch,'ArrowLeft',up);
-  // Stress an overlap during a change from gas to brake, lifting only the brake.
-  const brake='ArrowDown';
-  await send('Start',brake);await held(gas,clutch,'ArrowLeft',up,brake);
-  await send('End',brake);await held(gas,clutch,'ArrowLeft',up);
-  await send('Start',brake);await held(gas,clutch,'ArrowLeft',up,brake);
+  // Keep all four fingers down while crossing the neutral detent in both directions.
+  const bar=await page.locator('#padGas').boundingBox();
+  for(const [fraction,value] of [[.5,0],[.96,-100],[.03,100],[.96,-100]]){
+   points[gas].y=bar.y+bar.height*fraction;
+   await send('Move',gas,clutch,'ArrowLeft',up);await held(gas,clutch,'ArrowLeft',up);
+   assert.equal(Number(await page.getAttribute('#padGas','aria-valuenow')),value)
+  }
   await send('Cancel');await held();
   await page.tap('#home');await page.tap('#confirmOK');
   assert.deepEqual(errors,[]);
-  console.log('PASS: independently released four contacts, overlapped a fifth and cancelled all')
+  console.log('PASS: held four contacts through braking, reopening and cancellation')
  }finally{await browser.close()}
 })().catch(e=>{console.error(e);process.exitCode=1});

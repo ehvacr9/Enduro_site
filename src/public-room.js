@@ -8,14 +8,20 @@ const publicRoom=(()=>{
  let alias,chatTimer,chatBusy=false,chatDraft;
  let socket,watching=false,saved=null,joined=false,playing=false,pending=false;
  let id,seat,roster,retry,timeout,sendTimer,failures=0,version=0,lastFrame=0;
+ let ignition=0;
+ function startSound(cold){ignition=(cold?1:-1)*(abs(ignition)%65535+1)}
  const quantize=n=>round(n*1000)/1000;
  function transmit(){
   if(!playing||!joined||socket?.readyState!==1)return;
   if(performance.now()-lastFrame>9000){lost();return}
   if(socket.bufferedAmount>2048)return;
   const moving=mode==='ride';
+  const ear=mode==='fly'?[quantize(airCam.position.x),quantize(airCam.position.z)]:null;
+  if(!siteRoom&&(ear||socket.ear))socket.send(JSON.stringify({type:'listen',ear}));
+  socket.ear=ear;
   const pose=[p.x,p.z,delta(p.heading),moving?p.v:0,clamp(p.lean,-1.5,1.5),p.steer,p.stand,p.leg,p.weight,
    p.braking,moving&&!p.stalled?p.rpm:0,moving?p.throttle:0,clamp(p.lift,0,1.55)];
+  if(ignition)pose.push(ignition);
   if(!pose.every(Number.isFinite))return;
   for(let i=0;i<pose.length;i++)pose[i]=quantize(pose[i]);
   socket.send(siteRoom?pose:JSON.stringify(pose))
@@ -49,7 +55,7 @@ const publicRoom=(()=>{
  function forget(){
   if(mode==='fly')flight.dirty=true;
   offset=renderTime=undefined;
-  for(const r of others.values()){clearTimeout(r.hornTimer);r.closeKit?.dispose()}
+  for(const r of others.values()){clearTimeout(r.hornTimer);r.closeKit?.dispose();r.fullBike?.dispose()}
   actors.length=0;others.clear();$('roomTags').replaceChildren();version++;
   if(playing)trailTraffic.clear()
  }
@@ -106,7 +112,7 @@ const publicRoom=(()=>{
       r.tag.textContent=r.person[0]=r.name=peer[1];version++;flight.dirty=true
      }
      if(!peer){
-      r.rig?.removeKit();r.closeKit?.dispose();r.tag.remove();others.delete(key);version++;
+      r.rig?.removeKit();r.closeKit?.dispose();r.fullBike?.dispose();r.tag.remove();others.delete(key);version++;
       if(mode==='fly')flight.dirty=true
      }
     }
@@ -128,7 +134,7 @@ const publicRoom=(()=>{
     else{roster.full=true;status()}
    }else if(msg.type==='chat')renderChat(msg);
    else if(msg.type==='frame'&&playing&&joined)receive(msg.poses,msg.time);
-   else if(msg.type==='horn'&&playing&&joined&&mode==='ride')greet(others.get(msg.id))
+   else if(msg.type==='horn'&&playing&&joined&&roomListening())greet(others.get(msg.id))
   }
  }
  function honk(){
@@ -139,10 +145,7 @@ const publicRoom=(()=>{
   r.tag.textContent=r.name+'　叭！';
   clearTimeout(r.hornTimer);
   r.hornTimer=setTimeout(()=>{r.tag.textContent=r.name},1100);
-  if(!audio||!master||muted||liveHornTones>=3)return;
-  const distance=hypot(r.x-p.x,r.z-p.z);
-  const stop=discHorn(audio,master,hornProfile(r.bike.code),.15/(1+(distance/10)**2));
-  setTimeout(stop,175)
+  remoteCue(r,'horn')
  }
  async function join(){
   if(!roster){connect();return}
@@ -251,7 +254,7 @@ const publicRoom=(()=>{
   contactRide(0,true)
  }
  function ready(){
-  playing=true;lastFrame=performance.now();transmit();
+  ignition=0;playing=true;lastFrame=performance.now();transmit();
   // 網站在真正送出同步請求的瞬間取樣。只有獨立 WebSocket 房間需要定時發送。
   if(!siteRoom)sendTimer=setInterval(transmit,67)
  }
@@ -266,7 +269,7 @@ const publicRoom=(()=>{
   const [,name,bike,code]=roster.players.find(row=>row[0]===key);
   const tag=document.createElement('span');
   tag.textContent=name;tag.hidden=true;$('roomTags').append(tag);
-  const r={remote:true,kit:unpackOutfit(code),tag,history:[],name,bike:bikes[bike],person:[name,'',1,1],point:{},wheel:0,
+  const r={remote:true,bikeIndex:bike,kit:unpackOutfit(code),tag,history:[],name,bike:bikes[bike],person:[name,'',1,1],point:{},wheel:0,
    pedal:0,slope:0,bearing:0,nod:0,bump:0,rough:0,load:0};
   others.set(key,r);return r
  }
@@ -281,6 +284,12 @@ const publicRoom=(()=>{
    if(!others.has(key)&&!roster?.players.some(row=>row[0]===key))continue;
    const r=others.get(key)||create(key),q=r.history,prev=q.at(-1);
    if(prev&&prev.time>=time)continue;
+   const seq=pose[15]||0;
+   // Never replay the last start on joining, reconnecting or returning to earshot.
+   if(prev&&seq&&seq!==r.ignition&&time-prev.time<1800&&now-(time+offset)<1350){
+    remoteCue(r,seq>0?'cold':'warm')
+   }
+   r.ignition=seq;
    if(!prev||prev.pose[1]!==pose[1]||prev.pose[2]!==pose[2])version++;
    // Only a rescue or a genuinely stale track warrants a discontinuity.
    if(prev){
@@ -409,5 +418,5 @@ const publicRoom=(()=>{
  $('onlineRide').onclick=$('roomCount').onclick=show;
  window.addEventListener('pagehide',()=>{if(saved||watching)disconnect()});
  window.addEventListener('pageshow',()=>{if((saved||watching)&&!socket)connect()});
- return {get active(){return !!saved},get alias(){return saved?alias:null},get version(){return version},actors,spawn,ready,leave,rename,frame,labels,markers,chart,honk}
+ return {get active(){return !!saved},get alias(){return saved?alias:null},get version(){return version},actors,spawn,ready,leave,rename,frame,labels,markers,chart,honk,startSound}
 })();

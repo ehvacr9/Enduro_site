@@ -35,7 +35,7 @@ phoneTest(install,async(page,send)=>{
  const tap=selector=>page.tap(selector,{timeout:6500});
  const point=async(key,id)=>{
   const box=await page.locator('[data-control="'+key+'"]').boundingBox();
-  return {id,x:box.x+box.width/2,y:box.y+box.height/2}
+  return {id,x:box.x+box.width/2,y:box.y+(key==='ArrowUp'?10:box.height/2)}
  };
  await page.waitForSelector('#introSkip');await tap('#introSkip');
  await tap('#start');await page.waitForSelector('#steeringChoice[open]');

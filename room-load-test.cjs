@@ -4,7 +4,8 @@ const {chromium,devices}=require('playwright');
 const seconds=Number(process.env.ROOM_SECONDS||18);
 const renderOnly=process.argv.includes('--render-only');
 // Reproducible crowd in front of the third-person camera. Rider zero remains the latency probe.
-let pack;
+let pack,beep=-1;
+const starts=new Map();
 function trajectory(i,ms){
  if(pack&&i){
   const [x,z,yaw]=pack,t=ms*.001+i*1.3;
@@ -18,20 +19,49 @@ function trajectory(i,ms){
 }
 function observe(){
  const stats=window.run={samples:[],network:[]};
+ const cues=window.observedCues=[];
+ function monitor(node){
+  const analyser=audio.createAnalyser(),block=new Float32Array(4096);
+  analyser.fftSize=block.length;node.connect(analyser);
+  return ()=>{
+   analyser.getFloatTimeDomainData(block);
+   let peak=0;for(const sample of block)peak=Math.max(peak,Math.abs(sample));return peak
+  }
+ }
+ window.watchCue=e=>{
+  const measure=monitor(e.volume),rec={mode,type:e.type,name:e.r.name,peak:0};
+  cues.push(rec);
+  const tick=setInterval(()=>{rec.peak=Math.max(rec.peak,measure());if(!roomEvents.has(e))clearInterval(tick)},24)
+ };
+ window.selectPeer=()=>{
+  window.roomPeak??=monitor(soundOutput.traffic);
+  const near=publicRoom.actors.filter(r=>r.history.length>1&&r.rpm).sort((a,b)=>a.range-b.range)[0];
+  return near?+near.name.slice(2):-1
+ };
  window.catalog={saved:wardrobe.outfit,actors:publicRoom.actors,kitModels,kitFinishes,packOutfit,unpackOutfit,kitColorsFor};
+ window.soundBanks=()=>({banks:roomSamples.size,ready:models.filter(m=>m.roomBike.ready).length,
+    active:trailTraffic.pool.filter(o=>o.voice).length,looped:trailTraffic.pool.filter(r=>r.voice?.layers).length,rate:audio?.sampleRate});
  window.inspectRoom=()=>{
   const buffers=new Set();
   for(const m of models)for(const root of [m.rider.torso,m.rider.limbs])root.traverse(o=>{
    const a=o.geometry?.attributes;
    if(a?.kitMaterial&&!a.riderPart)for(const key of ['color','kitMaterial','kitStamp'])buffers.add(a[key].array.buffer)
   });
+  for(const m of models){
+   const own=m.instruments;
+   for(const group of m.roomBike.groups)for(const {material,geometry} of group.keep){
+    if(own.mirrors.some(v=>v.matl===material||v.glass.geometry===geometry)||
+       material.map&&(material.map.isRenderTargetTexture||[own.tex,own.display,m.tail?.plate].includes(material.map)))
+     throw Error("remote motorcycle borrowed live cockpit, mirror or private plate")
+   }
+  }
   return {kitBytes:[...buffers].reduce((sum,b)=>sum+b.byteLength,0),kitBuffers:buffers.size,
    items:model.rider.items,third:!firstView,origin:[p.x,p.z,p.heading],poolMs:window.poolMs}
  };
  // Render the same frozen pose both ways, including the actual shaders and livery.
  window.compareBodies=()=>{
   const w=640,h=320,target=new T.WebGLRenderTarget(w,h),old=renderer.getRenderTarget();
-  const masks=new Map(),layers=camera.layers.mask;
+  const masks=new Map(),layers=camera.layers.mask,visible=publicRoom.actors.map(r=>r.rig.parts.body.visible);
   world.traverse(o=>{
    if(o.isLight||o.geometry?.attributes.riderPart){
     masks.set(o,o.layers.mask);o.layers.enable(29)
@@ -47,7 +77,7 @@ function observe(){
     return {pixels,calls:renderer.info.render.calls}
    }finally{
     trafficDetails.restore();window.soloBodies=false;
-    for(const r of publicRoom.actors)r.rig.parts.body.visible=true
+    publicRoom.actors.forEach((r,i)=>r.rig.parts.body.visible=visible[i])
    }
   }
   try{
@@ -115,16 +145,18 @@ function metrics(stage,{samples:s,network:n}){
 (async()=>{
  const {room,createRoom}=await import('./hosting/room-fixture.mjs');
  const code=fs.readFileSync('dist/game.js','utf8').replace('thumbnails();choose(0);',s=>s+'('+observe.toString()+')();')
+  .replace('roomEvents.add(e);moveCue(e,f,true)',s=>s+';window.watchCue(e)')
   .replace('const group=bodies&&','const group=!window.soloBodies&&bodies&&')
   .replace('await trailTraffic.prepareRoom();','{const before=performance.now();await trailTraffic.prepareRoom();window.poolMs=performance.now()-before}')
   .replace('function frame(time,eye=p,high=false){',s=>s+'const startActors=performance.now();')
   .replace(/(trailTraffic\.update\(eye,actors,high\);[\s\S]*?)(\n }\n function labels\(\))/,'$1 window.actorsMs=performance.now()-startActors;$2')
   .replace('function tick(time){','function tick(time){window.frameStart=performance.now();')
   .replace('requestAnimationFrame(tick)\n}',"if(mode==='ride'||mode==='fly')recordFrame(time);requestAnimationFrame(tick)\n}");
- assert.ok(code.includes('siteRoom=true')&&code.includes('recordFrame(time)')&&code.includes('window.actorsMs=performance.now()'),'build with node build.mjs --beta 46');
+ assert.ok(code.includes('siteRoom=true')&&code.includes('recordFrame(time)')&&code.includes('window.actorsMs=performance.now()'),'build with node build.mjs --beta 48');
  const browser=await chromium.launch({channel:'chrome',args:['--enable-unsafe-swiftshader','--autoplay-policy=no-user-gesture-required']});
  try{
  for(const mobile of process.argv.includes('--phone')?[true]:process.argv.includes('--desktop')?[false]:[true,false]){
+  starts.clear();beep=-1;pack=null;
   const {db,DB}=createRoom(),peers=[],errors=[];
   let serial=0,origin,live=false,roomAlias,roomKit,lastSent=0,maxGap=0;
   const post=body=>room(new Request(origin+'/v1/room',{method:'POST',headers:{origin,'Content-Type':'application/json'},body:JSON.stringify(body)}),DB);
@@ -198,7 +230,9 @@ function metrics(stage,{samples:s,network:n}){
       const result=feeds[peer.ticket.startsWith('x')?1:0].run(JSON.stringify(pose),t+18000,peer.id);
       assert.equal(result.changes,1);return
      }
-     const r=await post({type:'sync',ticket:peer.ticket,pose});
+     if(starts.has(i))pose.push(starts.get(i));
+     const horn=i===beep;if(horn)beep=-1;
+     const r=await post({type:'sync',ticket:peer.ticket,pose,horn});
      if(r.status!==200)errors.push('sync '+r.status);
      await r.arrayBuffer()
     };
@@ -226,18 +260,39 @@ function metrics(stage,{samples:s,network:n}){
    assert.deepEqual(kit.items,outfit);assert.ok(kit.third);
    console.log('garage + room',JSON.stringify(kit));
    assert.ok(kit.kitBuffers<100&&kit.kitBytes>0,'same outfit duplicated across bikes');
-   pack=kit.origin;await sample('pack');
+   async function checkAudio(mode){
+    if(renderOnly)return;
+    await page.waitForTimeout(1400);
+    const index=await page.evaluate(()=>selectPeer());
+    assert.ok(index>=0);
+    const start=mode==='ride'?'cold':'warm';
+    await page.waitForFunction(()=>roomPeak()>.0001,null,{timeout:5000});
+    starts.set(index,mode==='ride'?1:-2);beep=index;
+    await page.waitForTimeout(2050);
+    const events=await page.evaluate(m=>observedCues.filter(e=>e.mode===m),mode);
+    console.log('room audio',mode,events);
+    for(const type of [start,'horn']){
+     const matches=events.filter(e=>e.name==='測試'+index&&e.type===type);
+     assert.ok(matches.length===1&&matches[0].peak>.0001,'expected one audible '+type+' during '+mode)
+    }
+   }
+   pack=kit.origin;await checkAudio('ride');await sample('pack');
    const worn=await page.evaluate(()=>catalog.actors.map(r=>{
     let count=0;
     if(r.detail)r.detail.root.traverse(o=>{if(o.kitVariant)count++});
-    return [+r.name.slice(2),r.kit?.code,count]
+    return [+r.name.slice(2),r.kit?.code,count,r.motor?.root.parent?r.motor.index:null]
    }));
    console.log('distinct outfits',new Set(outfits).size,'full detail',worn.filter(a=>a[2]===21).length);
    assert.ok(worn.every(([n,code])=>outfits[n]===code)&&worn.some(a=>a[2]===21)&&worn.some(a=>!a[2]),'near kit, remote ID or LOD');
+   const bikes=worn.filter(r=>r[3]!=null);
+   assert.ok(bikes.length>0&&bikes.every(([i,,,model])=>model===i%19),'full motorcycle must match rider');
+   const banks=await page.evaluate(()=>soundBanks());
+   console.log('full bikes',bikes.length,banks);
+   assert.equal(banks.ready,19);assert.equal(banks.banks,19);assert.ok(banks.looped>0&&banks.looped<=3);
    const match=await page.evaluate(()=>compareBodies());
    console.log('frozen pose',match);
    if(process.argv.includes('--shots'))await page.screenshot({path:'dist/pack-'+(mobile?'phone':'desktop')+'.png',scale:'css'});
-   assert.ok(match.draws>=40&&match.batched===2&&match.ink>500&&match.changed<match.ink*.025,'mounted rider rendering');
+   assert.ok(match.draws+bikes.length>=40&&match.batched===2&&match.ink>500&&match.changed<match.ink*.025,'mounted rider rendering');
    pack=null;
    await page.keyboard.press('KeyV');
    await page.keyboard.press('KeyE');await page.waitForTimeout(1800);
@@ -246,8 +301,10 @@ function metrics(stage,{samples:s,network:n}){
    await sample('ride');console.log('end',await page.evaluate(()=>state()));
    await page.click('#rideFly');await page.waitForSelector('#loader',{state:'hidden'});
    await page.waitForFunction(()=>state()[0]==='fly');await page.evaluate(()=>overlook());
+   await checkAudio('fly');
    await page.keyboard.down('ArrowRight');await sample('flight');
-   await page.evaluate(()=>raise());await sample('high')
+   await page.evaluate(()=>raise());await sample('high');
+   if(!renderOnly)assert.ok(await page.evaluate(()=>roomPeak()<.00001&&soundBanks().active===0),'silent when high')
   }finally{
    for(const timer of timers)clearInterval(timer);
    await page.close();server.close();server.closeAllConnections();db.close()

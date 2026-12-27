@@ -74,6 +74,12 @@ function closeRider(kit){
    const ankle=boot.position.set(s*(.197+.18*foot+.036*swing),
     .393-foot*(.26-.12*forward)+.06*swing,.035-foot*(.10+.27*forward));
    boot.rotation.set(-.12*foot,-s*(.16+.19*foot),0);
+   const bike=r.motor,j=s<0?0:1;
+   if(bike){
+    const [rest,press]=bike.feet[j],down=j?clamp(r.brake):0;
+    ankle.lerp(axis.copy(rest.point).lerp(press.point,down),1-foot);
+    boot.quaternion.slerp(rest.rotation,1-foot).slerp(press.rotation,down*(1-foot))
+   }
    knee.position.set(s*(.215+.091*foot+.033*swing),.694+.044*r.stand-(.17-.086*forward)*foot+.032*swing,
     -.179-.059*r.weight+.092*r.stand-.074*foot*forward);
    connect(thigh,start.set(.11*s,0,0).add(torso.position),knee.position);
@@ -83,7 +89,9 @@ function closeRider(kit){
    shaft.scale.y=min(1,len/.37);
    knee.rotation.set(0,-s*.16,0);knee.quaternion.slerp(shaft.quaternion,foot);
    start.set(s*.19,.34,0).applyQuaternion(torso.quaternion).add(torso.position);
-   glove.position.set(s*.362,1.11,-.32);glove.rotation.set(-.14,0,0);
+   if(bike)glove.position.copy(bike.grips[j]).applyQuaternion(bike.steer.quaternion).add(bike.steer.position);
+   else glove.position.set(s*.362,1.11,-.32);
+   glove.rotation.set(-.14,bike?.steer.rotation.y||0,0);
    el.position.copy(start).lerp(glove.position,.48);
    el.position.x+=s*.126;el.position.y+=.031+.029*r.stand;el.position.z+=.112;
    connect(a,start,el.position);connect(c,el.position,glove.position);

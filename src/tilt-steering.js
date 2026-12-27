@@ -7,6 +7,8 @@ function screenTilt(beta,gamma,rotation){
 const tiltSteering=(()=>{
  let enabled=false,requesting=false,subscribed=false,waiting=true,revision=0,reason='';
  let rotation,center=null,angle=0,at=-Infinity,timeout,zeroTimer;
+ let pitch=0,pitchZero=null,gravityPitch=0,pitchAt=-Infinity;
+ const pitchCenters=new Map();
  let sum=0,count=0,first=0,away=false,blurred=false,stale=false;
  let directionAt=-Infinity,changedAt=-Infinity,lastDirection,gravitySign=0,gravityAngle,motionAt=-Infinity;
  // 記住本次開啟時各螢幕方向的中立角。短暫失焦只捨棄讀值，不改握姿基準。
@@ -15,11 +17,16 @@ const tiltSteering=(()=>{
  let chosen=false,finishChoice,setPadMode;
  // A CSS quarter turn has the same steering axis as a native left landscape turn.
  const orientation=()=>((screen.orientation?.angle??window.orientation??0)+(turnedScreen?90:0)+360)%360;
+ function balance(){
+  if(!subscribed||center===null||pitchZero===null||stale||document.hidden||blurred||away||performance.now()-pitchAt>650)return 0;
+  const d=delta(pitch-pitchZero)*180/PI;
+  return abs(d)<=4?0:Math.sign(d)*smooth(4,23,abs(d))
+ }
  function value(){
   if(!subscribed||center===null||stale||document.hidden||blurred||away||performance.now()-at>650)return 0;
   // 中心保留手震容差，約 27 度達到完整舵角。數值是目標行程，持續傾斜不會累加。
   const d=angle-center;
-  return Math.sign(d)*clamp((abs(d)-2.5)/24.5)
+  return abs(d)<=2.5?0:Math.sign(d)*clamp((abs(d)-2.5)/24.5)
  }
  function draw(){
   const pending=requesting||enabled&&(!subscribed||center===null||stale);
@@ -38,8 +45,8 @@ const tiltSteering=(()=>{
   if(!toggle)return;
   toggle.setAttribute('aria-checked',String(enabled));
   toggle.disabled=requesting;
-  $('tiltHint').textContent=reason||(requesting?'請允許動作與方向存取。':!enabled?'開啟後，左右傾斜手機即可轉向。':
-   center===null?'以騎乘姿勢握穩手機，正在校正…':stale?'等待動作訊號…':'左右傾斜即可轉向，回到原來的握姿就能直行。');
+  $('tiltHint').textContent=reason||(requesting?'請允許動作與方向存取。':!enabled?'開啟後，左右轉向、前後調整重心。':
+   center===null?'以騎乘姿勢握穩手機，正在校正…':stale?'等待動作訊號…':'左右傾斜轉向。將手機上緣前推可前傾，後拉可後傾。');
   $('tiltHint').classList.toggle('error',!!reason);
   $('tiltState').textContent=requesting?'待授權':!enabled?'左右鍵':center===null?'校正中':stale?'等訊號':'已開啟';
   $('tiltMeter').hidden=!enabled;
@@ -60,13 +67,14 @@ const tiltSteering=(()=>{
   clearTimeout(timeout);clearTimeout(zeroTimer)
  }
  function stop(message=''){
-  revision++;enabled=requesting=false;reason=message;centers.clear();gravitySign=0;
+  revision++;enabled=requesting=false;reason=message;centers.clear();pitchCenters.clear();gravitySign=0;
   detach();draw();
   if(message&&mode==='ride')tell(message,3.8)
  }
  function listenAxis(){
   clearTimeout(zeroTimer);clearTimeout(timeout);
   rotation=orientation();center=centers.get(rotation)??null;count=sum=0;
+  pitchZero=pitchCenters.get(rotation)??null;pitchAt=-Infinity;
   at=directionAt=changedAt=motionAt=-Infinity;lastDirection=undefined;
   stale=center!==null;reason='';
   if(stale)timeout=setTimeout(watchSignal,650);
@@ -90,7 +98,10 @@ const tiltSteering=(()=>{
   if(lastDirection!==next){changedAt=now;lastDirection=next}
   directionAt=now;
   if(now-changedAt>350&&now-motionAt<180&&abs(gravityAngle-next)>4)return;
-  update(next,now)
+  const a=rotation*PI/180,b=e.beta*PI/180,g=(e.gamma??0)*PI/180;
+  const up=sin(b)*cos(a)-sin(g)*cos(b)*sin(a);
+  const tilt=Number.isFinite(e.gamma)?atan2(up,cos(g)*cos(b)):now-motionAt<180?gravityPitch:null;
+  update(next,now,tilt)
  }
  function motion(e){
   if(!subscribed)return;
@@ -105,14 +116,20 @@ const tiltSteering=(()=>{
   if(!gravitySign)gravitySign=Math.sign(abs(g.z)>length*.3?g.z:g.x*s+g.y*c);
   if(!gravitySign)return;
   const next=Math.asin(clamp(gravitySign*(g.y*s-g.x*c)/length,-1,1))*180/PI;
+  gravityPitch=atan2(gravitySign*(g.x*s+g.y*c),gravitySign*g.z);
   gravityAngle=now-motionAt>300?next:mix(gravityAngle,next,1-exp(-(now-motionAt)/55));
   motionAt=now;
   // Prefer the browser's fused orientation until it is missing or frozen.
   if(now-directionAt<250&&(now-changedAt<350||abs(lastDirection-gravityAngle)<=4))return;
-  update(gravityAngle,now)
+  update(gravityAngle,now,gravityPitch)
  }
- function update(next,now){
+ function update(next,now,tilt){
   angle=next;at=now;
+  if(tilt!=null&&abs(next)<65){
+   pitch=now-pitchAt>300?tilt:pitch+delta(tilt-pitch)*(1-exp(-(now-pitchAt)/65));
+   pitchAt=now;
+   if(center!==null&&pitchZero===null){pitchZero=pitch;pitchCenters.set(rotation,pitch)}
+  }
   if(center!==null){
    if(stale){stale=false;reason='';watchSignal();draw()}
    else pointer();
@@ -123,8 +140,10 @@ const tiltSteering=(()=>{
    clearTimeout(zeroTimer);first=angle;count=sum=0;
    zeroTimer=setTimeout(()=>{
     if(abs(sum/count)>40){stop('請把手機左右放平，再開啟傾斜轉向。');return}
-    center=sum/count;centers.set(rotation,center);watchSignal();draw();
-    if(mode==='ride')tell('陀螺儀已開啟，左右傾斜即可轉向',2)
+    center=sum/count;centers.set(rotation,center);
+    if(pitchAt!==-Infinity){pitchZero=pitch;pitchCenters.set(rotation,pitch)}
+    watchSignal();draw();
+    if(mode==='ride')tell('左右傾斜轉向，前後傾斜調整重心',2)
    },320)
   }
   count++;sum+=angle
@@ -210,5 +229,5 @@ const tiltSteering=(()=>{
   if(flag&&requesting)stop();
   sync()
  }
- return {bindPad,mount,value,parked,enterRide,get enabled(){return enabled},get active(){return enabled&&subscribed&&center!==null&&!stale}}
+ return {bindPad,mount,value,balance,parked,enterRide,get enabled(){return enabled},get active(){return enabled&&subscribed&&center!==null&&!stale}}
 })();

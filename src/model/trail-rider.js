@@ -92,13 +92,14 @@ function batchRider(root,paint,jersey,shell,gear,wheels,riding,extras){
   const mounted=body.geometry!==full;
   for(let i=0;i<(mounted?riding.length:joints.length);i++){
    const path=joints[i];
-   if((details&&i>=4)||(!mounted&&path.some(node=>!node.visible)))palette.fill(0,16*i,16*i+16);
+   if((i>=4?details:motor)||(!mounted&&path.some(node=>!node.visible)))palette.fill(0,16*i,16*i+16);
    else local.multiplyMatrices(inverse,path[0].matrixWorld).toArray(palette,16*i)
   }
  };
- let details=false,lastKit;
+ let details=false,motor=false,lastKit;
  function update(r,close){
-  details=!!close;
+  details=!!close;motor=!!r.motor;
+  body.visible=!(motor&&details);
   if(r.kit!==lastKit){
    lastKit=r.kit;useKit.value=lastKit?1:0;
    if(lastKit)tones.set(lastKit.palette)
@@ -108,7 +109,7 @@ function batchRider(root,paint,jersey,shell,gear,wheels,riding,extras){
   const edge=r.remote&&publicRoom.actors.length>=24?13:19;
   body.geometry=!r.remote?full:r.range>(body.geometry===far?edge-3:edge)**2?far:near
  }
- return {update,body,riding,near,far,basePaint,bikePaint,shirt:C(jersey),get details(){return details},get kit(){return lastKit}}
+ return {update,body,riding,near,far,basePaint,bikePaint,shirt:C(jersey),get motor(){return motor},get details(){return details},get kit(){return lastKit}}
 }
 
 // 林道陪騎模型。車架、車輪、上身和各肢段分別合併。整場重用同一組物件。
@@ -380,16 +381,24 @@ function makeTrailRider(paint,jersey){
  const parts=batchRider(root,paint,jersey,shell,gear,wheels,riding,extras);
  // 停車喝水、等待出發或兩個物理步之間，車輪可能完全沒有移動。
  let lastX,lastZ,lastHeading,lastGroove,frontY,rearY;
- let fitted;
+ let fitted,vehicle;
  function removeKit(){
   if(fitted?.root.parent===person)fitted.root.removeFromParent();
-  fitted=null
+  fitted=null;
+  if(vehicle?.root.parent===chassis)vehicle.root.removeFromParent();
+  vehicle=null
  }
  function pose(r,opacity){
   if(fitted!==(r.detail||null)){
    removeKit();
    if(r.detail){fitted=r.detail;person.add(fitted.root)}
   }
+  if(vehicle!==(r.motor||null)){
+   if(vehicle?.root.parent===chassis)vehicle.root.removeFromParent();
+   vehicle=r.motor||null;
+   if(vehicle)chassis.add(vehicle.root)
+  }
+  vehicle?.move(r);
   parts.update(r,fitted);
   const q=r.point,v=r.speed,lean=r.lean,heading=q.heading+r.bearing;
   const [,gender,size,height]=r.person;
@@ -415,7 +424,8 @@ function makeTrailRider(paint,jersey){
   if(r.lift)root.position.y+=sin(r.lift)*.71;
   root.rotation.set(pitch+(r.lift||0),-heading,-lean,'YXZ');
   ground.position.y=.012;ground.rotation.set(-PI/2,0,lean,'ZXY');
-  shell.opacity=opacity;ground.material.opacity=opacity*.62;tail.visible=opacity>.55;
+  shell.opacity=opacity;ground.material.opacity=opacity*.62;tail.visible=opacity>.55&&(!vehicle||r.brake);
+  tail.position.set(0,vehicle?r.bike.seat+.015:.912,vehicle?r.bike.base*.5+.24:.917);
   tail.material.color.setHex(r.brake?0xff3c17:0x921c15);
   for(const w of wheels)w.rotation.x=-r.wheel;
   const toe=Math.sign(r.pedal)*sin(abs(r.pedal)*PI);
@@ -444,7 +454,7 @@ function makeTrailRider(paint,jersey){
   }
   const glance=r.gaze||0;
   head.rotation.set(-.06*abs(glance),.78*glance,.39*lean*abs(glance),'YXZ');
-  const hip=.963+.156*rise-travel*rise*.68,z=.163+.036*rise-.044*r.nod-.103*r.weight;
+  const hip=(vehicle?r.bike.seat+.071:.963)+.156*rise-travel*rise*.68,z=.163+.036*rise-.044*r.nod-.103*r.weight;
   torso.position.set(-(.115+.21*abs(glance))*lean,hip,z);
   torso.rotation.set(-.19*rise-.108*r.nod-.165*r.weight,-.33*r.yaw+.14*glance,(.57+.33*abs(glance))*lean,'YXZ');alignArms(sleeves);
   if(fitted){fitted.pose(torso,head,r);return}
@@ -501,7 +511,7 @@ function roomBodies(first,capacity){
    values[k]=palette[i];values[k+1]=palette[i+1];values[k+2]=palette[i+2]
   }
   for(let i=0;i<riding.length;i++,k+=16){
-   if(parts.details&&i>=4)values.fill(0,k,k+16);
+   if(i>=4?parts.details:parts.motor)values.fill(0,k,k+16);
    else parts.riding[i].matrixWorld.toArray(values,k)
   }
  }
@@ -546,7 +556,7 @@ function riderDetails(pool){
   for(const {root,owner,tail,contacts,parts} of pool){
    if(!owner||!root.visible)continue;
    // 進入 57～78 公尺淡出帶的車友仍需各自的透明度。
-   if(group&&owner.remote&&parts.body.material.opacity===1){
+   if(group&&owner.remote&&parts.body.visible&&parts.body.material.opacity===1){
     bodies.add(parts);hide(parts.body)
    }
    if(tail.visible){

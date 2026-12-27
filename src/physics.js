@@ -348,6 +348,7 @@ function manualShift(up){
 function restartMotor(){
  if(!p.stalled||p.fall||p.backTime||p.recovery)return;
  if(!p.neutral&&!keys.Space&&!p.pilot){tell('拉住空白鍵，再按 E 發動',1.55);return}
+ if(publicRoom.active)publicRoom.startSound(p.ignitionPending);
  p.startEvent=p.ignitionPending?'cold':'warm';
  // 起點在接火前保持靜止。途中熄火時仍要能滑行、煞車和操控離合器。
  p.startMotion=starterCycle(b,p.ignitionPending);
@@ -415,7 +416,7 @@ function resolveTires(h,go,brake,v,mat,soil,soft,loose){
    clamp(1+max(0,-slope)*p.weight*.56-.055*abs(p.lift),.81,1.13);
  const drive=min(throttleForce,driveCap);
  // 送到排氣模型的負載。懸空與空轉時，扭力傳至地面的比例較小。
- const xForce=brake?-brakeCap*(.23+.77*p.braking):drive;
+ const xForce=brake?-brakeCap*(.23*Number(keys.ArrowDown)+.77*p.braking):drive;
  const manual=wheelTurn(p.walk.speed>0?-p.walk.speed:v,grip);
  const sideCap=max(1.25,12.5*grip*normal*bite);
  const side=abs(manual)*v/sideCap,alongTire=abs(xForce)/max(.1,brake?brakeCap:driveCap);
@@ -431,7 +432,7 @@ function resolveTires(h,go,brake,v,mat,soil,soft,loose){
   const crawl=(1-p.clutch)/p.gear*(1-smooth(1.25,3.4,v))*smooth(.04,.41,p.throttle);
   accel=mix(accel,max(accel,1.42*clamp(grip+.34,.58,1)),crawl)
  }
- if(brake)accel=min(accel,-1.96);
+ if(brake)accel=min(accel,-1.96*Number(keys.ArrowDown));
  if(p.air)accel=0;
  p.v=clamp(v+h*accel,0,b.top*1.07);
  if((brake&&p.v<.14)||(!go&&(v===0||p.v<.045)))p.v=0;
@@ -547,10 +548,10 @@ function rideStep(h){
  if(p.recovery){recoveryStep(h);return}
  if(p.fall){crashStep(h);return}
  if(!p.pilot)extendLeg(h);
- if(p.ignitionPending)return;
+ if(p.ignitionPending){clutchStep(h,false);return}
  if(p.cranking){
   p.cranking=max(0,p.cranking-h);
-  if(p.cranking&&(p.startMotion?.cold||p.pilot))return;
+  if(p.cranking&&(p.startMotion?.cold||p.pilot)){if(!p.pilot)clutchStep(h,false);return}
   if(!p.cranking){
    p.rpm=b.idle*.64;
    if(p.pilot)tell('自動駕駛　'+p.pilot.course.short+'　不計排名',2.1);
@@ -578,7 +579,7 @@ function rideStep(h){
  for(let timer of ['stun','logLock','logCue','bumpLock','woodTime','knock','liftCool'])p[timer]=max(0,p[timer]-h);
  if(p.stun)go=false;
  p.rootGrip=approach(p.rootGrip,1,7,h);
- p.bal=Number(!!keys.KeyS)-Number(!!keys.KeyW);
+ p.bal=keys.KeyS||keys.KeyW?Number(!!keys.KeyS)-Number(!!keys.KeyW):keys.balance||0;
  let v=abs(p.v),old=p.surface;p.surface=surfaceAt(p.s,p.d,p.distance,p.x,p.z);
  let off=p.surface>=3,soft=p.surface===2,loose=p.surface===1,mat=surfaceData[p.surface];
  let soil=trailForces(h,v);
@@ -588,7 +589,7 @@ function rideStep(h){
  p.grit-=h;if(loose&&v>3&&p.grit<0){hit('grit',.52);p.grit=.131}
  const fast=steeringInput(h,turn,v,!!tilt);
  p.throttle=approach(p.throttle,go?Number(keys.ArrowUp):0,go?b.response:brake?36:14+.32*b.response,h);
- p.braking=approach(p.braking,brake?1:0,brake?(b.brakeRise??(b.drum?15:21)):37,h);
+ p.braking=approach(p.braking,brake?Number(keys.ArrowDown):0,brake?(b.brakeRise??(b.drum?15:21)):37,h);
  driveTrain(h,v);
  const tire=resolveTires(h,go,brake,v,mat,soil,soft,loose);
  onRearWheel(h,brake,v,tire);

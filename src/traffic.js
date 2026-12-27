@@ -698,6 +698,10 @@ const trailTraffic=(()=>{
  async function prepareRoom(){
   // Keep mesh creation out of the first full snapshot, particularly on mobile.
   let start=performance.now();
+  prepareRoomAudio();
+  for(const _ of prepareMotorcycles()){
+   if(performance.now()-start>7){await new Promise(requestAnimationFrame);start=performance.now()}
+  }
   // Mirror pieces may not have been visited in the fitting room.
   for(const [key,index] of [['upper',2],['sleeve',2],['thigh',3],['boot',4],['kickGrip',5],['knee',7],['elbow',8],['tricep',8]]){
    for(const item of kitModels[index])for(const side of [-1,1]){
@@ -711,14 +715,14 @@ const trailTraffic=(()=>{
    if(performance.now()-start>7){await new Promise(requestAnimationFrame);start=performance.now()}
   }
  }
- const remoteView=new T.Frustum(),clipMatrix=new T.Matrix4(),bounds=new T.Sphere(V(),4);
+ const remoteView=new T.Frustum(),clipMatrix=new T.Matrix4(),bounds=new T.Sphere(V(),2.35);
  function update(eye=p,actors=riders,high=false){
   const flying=eye!==p,online=actors!==riders&&actors[0]?.remote;
   if(online&&!high){
    const cam=flying?airCam:camera;
    remoteView.setFromProjectionMatrix(clipMatrix.multiplyMatrices(cam.projectionMatrix,cam.matrixWorldInverse))
   }
-  let built=false,retired=false,nextKit,nextDistance=9**2;
+  let built=false,retired=false,builtBike=false,nextKit,nextDistance=9**2;
   const view=flying?eye:camera.position;
   for(let i=0;i<max(actors.length,pool.length);i++){
    const r=actors[i],rig=pool[i]??=makeTrailRider(...colors[i%colors.length]);
@@ -727,12 +731,19 @@ const trailTraffic=(()=>{
     // Share one terrain sample between distance, culling and the animated rig.
     const floorY=high?0:getHeight(r.x,r.z)+1;
     bounds.center.set(r.x,floorY,r.z);
-    if(flying&&!high)r.range+=(eye.y-floorY)**2;
+    if(high)r.range=Infinity;
+    else if(flying)r.range+=(eye.y-floorY)**2;
     // Wider retention band and one retirement per frame avoid many GL deletions on ascent.
     const d2=high?Infinity:flying?r.range:min(r.range,(view.x-r.x)**2+(view.z-r.z)**2+(view.y-floorY)**2);
     if(r.closeKit&&(r.kit!==r.closeKit.kit||!retired&&d2>17**2)){
      r.rig?.removeKit();r.closeKit.dispose();r.closeKit=null;retired=true
     }
+    if(r.fullBike&&d2>13**2){r.fullBike.dispose();r.fullBike=null}
+    const close=d2<(r.motor?6.6:5.4)**2;
+    if(close&&!r.fullBike&&!builtBike&&models[r.bikeIndex]?.roomBike.ready){
+     r.fullBike=nearMotorcycle(r.bikeIndex);builtBike=true
+    }
+    r.motor=close?r.fullBike:null;
     const near=r.kit&&d2<(r.detail?8:6.5)**2;
     if(r.kit&&!r.closeKit&&!built){
      if(near){r.closeKit=closeRider(r.kit);built=true}

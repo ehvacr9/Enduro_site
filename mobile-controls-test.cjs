@@ -14,8 +14,8 @@ const assert=require('node:assert/strict');
   const ctl=key=>'[data-control="'+key+'"]';
   async function fingers(type,...keys){
    const touchPoints=await Promise.all(keys.map(async(key,id)=>{
-    const box=await page.locator(ctl(key)).boundingBox();
-    return {id:id+1,x:box.x+box.width/2,y:box.y+box.height/2}
+    const box=await page.locator(ctl(key==='ArrowDown'?'ArrowUp':key)).boundingBox();
+    return {id:id+1,x:box.x+box.width/2,y:box.y+(key==='ArrowUp'?11:key==='ArrowDown'?box.height-11:box.height/2)}
    }));
    await client.send('Input.dispatchTouchEvent',{type,touchPoints})
   }
@@ -84,22 +84,28 @@ const assert=require('node:assert/strict');
     assert.ok(box.right<=width*.3||box.left>=width*.7,'controls should leave the middle of the road clear')
    }
    assert.equal(await page.locator('#padMore,#tiltQuick,#tiltReadout').count(),0);
-   const needed=['#ridePad #horn','#padRescue','#padModes #pov','#padModes #padStand','#padStart','#miniAxis','#miniOpen',
-    ...['KeyA','KeyD','KeyW','KeyS','KeyZ','KeyX','ShiftLeft','ControlLeft','Space','ArrowLeft','ArrowRight','ArrowUp','ArrowDown'].map(ctl)];
+   const needed=['#ridePad #horn','#padRescue','#actions #pov','#padModes #padStand','#padStart','#miniAxis','#miniOpen',
+    ...['KeyA','KeyD','KeyW','KeyS','KeyZ','KeyX','ShiftLeft','ControlLeft','Space','ArrowLeft','ArrowRight','ArrowUp'].map(ctl)];
    assert.deepEqual(await page.evaluate(list=>list.filter(selector=>!document.querySelector(selector)?.offsetWidth),needed),[]);
    assert.equal(await page.innerText('#horn'),'喇叭');
+   assert.equal(await page.locator('#padLeft button').count(),2);
+   if(process.argv.includes('--shots'))await page.screenshot({path:'dist/pad-'+width+'-'+height+'.png',scale:'css'});
   }
   console.log('Both garage icons and six landscape layouts passed');
   const axis=()=>page.getAttribute('#miniAxis','aria-pressed');
   const original=await axis();await tap('#miniAxis');assert.notEqual(await axis(),original);
   await tap('#miniAxis');assert.equal(await axis(),original);
-  assert.match(await page.innerText('#pov'),/視角/);
+  assert.match(await page.getAttribute('#pov','aria-label'),/視角/);
   assert.equal(await page.isVisible('#pov.cue'),true);
   await tap('#pov');
   await page.waitForFunction(()=>document.getElementById('camLabel').textContent==='第三人稱');
   await tap('#pov');
   await tap('#padStand');await page.waitForSelector('#padStand[aria-pressed="true"]',{timeout:3500});
   await tap('#padStand');
+  await fingers('touchStart','Space');
+  await page.waitForFunction(()=>document.getElementById('road').textContent.includes('離合器'),null,{timeout:3000});
+  assert.equal(await page.innerText('#rpm'),'0');
+  await fingers('touchEnd');
   await tap('#padStart');
   await page.waitForFunction(()=>Number(document.getElementById('rpm').textContent)>0);
   await fingers('touchStart','Space','ShiftLeft');
@@ -108,14 +114,15 @@ const assert=require('node:assert/strict');
   await fingers('touchEnd');
   const throttle=await page.locator('#padGas').boundingBox();
   const open=async(type,level)=>{
-   await client.send('Input.dispatchTouchEvent',{type,touchPoints:[{id:1,x:throttle.x+throttle.width/2,y:throttle.y+throttle.height-14-level*(throttle.height-28)}]});
+   await client.send('Input.dispatchTouchEvent',{type,touchPoints:[{id:1,x:throttle.x+throttle.width/2,y:throttle.y+throttle.height/2-Math.sign(level)*(6+Math.abs(level)*(throttle.height/2-20))}]});
    const actual=Number(await page.getAttribute('#padGas','aria-valuenow'));
    assert.ok(Math.abs(actual-level*100)<3,'throttle '+actual+' vs '+level)
   };
   await open('touchStart',.22);await open('touchMove',.85);await open('touchMove',.5);
   await page.waitForFunction(()=>Number(document.getElementById('km').textContent)>1,null,{timeout:6500});
   console.log('Touch clutch, first gear, throttle and launch passed');
-  await fingers('touchStart','ArrowUp','ArrowLeft');
+  await open('touchMove',0);await open('touchMove',-.33);await open('touchMove',-1);
+  await open('touchMove',.45);await fingers('touchStart','ArrowUp','ArrowLeft');
   assert.equal(await page.locator('#ridePad .down').count(),2);
   await fingers('touchCancel');
   assert.equal(await page.getAttribute('#padGas','aria-valuenow'),'0');

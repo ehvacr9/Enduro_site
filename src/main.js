@@ -30,7 +30,7 @@ function hud(t){
  const sector=p.surface===0?sectionAt(p.s):null;
  let s=segment(p.s),slope=round(Math.tan(p.roadPitch)*100),speed=reading.km;
  hudText('segment',p.distance>width(p.s)+.6?'林間草坡':fieldName(p.s));
- hudText('road',(p.woodTime>0?p.woodName:p.brush>.37?'草叢':sector?.name||surfaceData[p.surface][0])+'　'+(slope>0?'+':'')+slope+'%　'+(p.recovery?'救援中':p.fall?'倒車':p.air?'騰空':p.ignitionPending?'待發動':p.cranking?'發動中':p.stalled?'熄火':p.lift>.12?p.liftKind:p.bal===-1?'前傾':p.bal===1?'後傾':p.clutch>.2?'離合器':p.stand>.55?'站立':p.neutral?'空檔':''));
+ hudText('road',(p.woodTime>0?p.woodName:p.brush>.37?'草叢':sector?.name||surfaceData[p.surface][0])+'　'+(slope>0?'+':'')+slope+'%　'+(p.recovery?'救援中':p.fall?'倒車':p.air?'騰空':p.ignitionPending?(p.clutch>.2?'離合器　待發動':'待發動'):p.cranking?'發動中':p.stalled?'熄火':p.lift>.12?p.liftKind:p.bal<-.22?'前傾':p.bal>.22?'後傾':p.clutch>.2?'離合器':p.stand>.55?'站立':p.neutral?'空檔':''));
  let bend=plan.free||!p.nav||p.nav.dist>5?0:delta(along(p.nav.metres+clamp(abs(p.v)*1.8,12,31)).heading-along(p.nav.metres+4).heading);
  if(speed>29&&abs(bend)>.53&&notice<=0&&p.v>0)tell(bend>0?'右彎　收油減速  →':'←  左彎　收油減速',.8);
  modeHUD();navHUD();
@@ -93,7 +93,7 @@ function recordSteering(e,down){
  steeringEvents.splice(i,0,{at,code:e.code,down})
 }
 function readSteering(at){
- if(touchRide)keys.tilt=tiltSteering.value();
+ if(touchRide){keys.tilt=tiltSteering.value();keys.balance=tiltSteering.balance()}
  while(steeringEvents.length&&steeringEvents[0].at<=at+1e-6){
   const e=steeringEvents.shift();
   if(e.code==='KeyE'){if(e.down)restartMotor();continue}
@@ -109,6 +109,9 @@ function readSteering(at){
  // Physical ↑ is full throttle. Touch uses the last captured position, once per physics step.
  if(touchRide&&keys.ArrowUp!==true){
   if(ridePad.gas)keys.ArrowUp=ridePad.gas;else delete keys.ArrowUp
+ }
+ if(touchRide&&keys.ArrowDown!==true){
+  if(ridePad.brake)keys.ArrowDown=ridePad.brake;else delete keys.ArrowDown
  }
 }
 function clearKeys(){ridePad.clear();rideLook.release();p.legTap=p.practiceLeg=p.impulse=p.heldClutch=0;p.signalKey=null;stopHorn();heldAt.clear();steeringEvents.length=0;for(let k in keys)delete keys[k]}

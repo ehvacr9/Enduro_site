@@ -74,7 +74,7 @@ function install(){
   const err=delta(atan2(target.x-p.x,p.z-target.z)-p.heading);
   return {ms:performance.now()-begin,v:p.v,s:p.s,turn:abs(err)>(fast ? .025 : .041)?Math.sign(err):0,gear:p.gear,
    done:p.s>=until||roadID(p.s)!==(fast?33:roadID(until)),fail:p.fall||p.recovery?'fall':p.stalled?'stall':mode!=='ride'?mode:'',
-   held:[...document.querySelectorAll('#ridePad button.down')].map(el=>el.dataset.control).sort(),
+   held:[...document.querySelectorAll('#ridePad button.down')].map(el=>el.classList.contains('brake')?'ArrowDown':el.dataset.control).sort(),
    stuck:heldAt.size||steeringEvents.length||Object.values(keys).some(Boolean)}
  }
 }
@@ -88,6 +88,9 @@ phoneTest(install,async(page,send)=>{
   const r=b.getBoundingClientRect();
   return [b.dataset.control,{id:i+1,x:r.x+r.width/2,y:r.y+r.height/2}]
  })));
+ const axis=await page.locator('#padGas').boundingBox();
+ points.ArrowUp.y=axis.y+10;
+ points.ArrowDown={...points.ArrowUp,y:axis.y+axis.height-10};
  const held=new Set();
  async function apply(want){
   const add=want.filter(k=>!held.has(k)),drop=[...held].filter(k=>!want.includes(k));

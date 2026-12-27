@@ -358,7 +358,7 @@ async function enterFlight(withMouse=true){
   $('airBack').querySelector('span').textContent=a.from==='ride'?'返回騎乘':a.from==='plan'?'返回選路':'返回車庫';
   fillSpots('airSpot',r,'飛往地標');$('airReset').title=a.from==='ride'?'回到車輛 (R)':'初始飛行位置 (R)';
   a.lines=true;$('airLines').setAttribute('aria-pressed',true);
-  mode='fly';resize();sizeFlight();airHome();last=performance.now();a.lastDraw=0;flyFrame(0,last);
+  mode='fly';if(publicRoom.active)soundSet();resize();sizeFlight();airHome();last=performance.now();a.lastDraw=0;flyFrame(0,last);
   setLoading(100,'飛行視角就緒');$('loader').hidden=true
  }catch(err){
   console.error(err);$('loader').hidden=true;
@@ -576,6 +576,7 @@ function showAirMap(open){
   $('airChartTitle').textContent=garageRoutes[flight.index].short+'　/　飛行地圖';
   el.showModal();fitAirChart()
  }else{el.close();flight.dirty=true;last=performance.now()}
+ if(publicRoom.active)soundSet();
 }
 function zoomAirChart(mult,x,y){
  const u=airChart,f=u.frame;u.pan=null;
@@ -608,7 +609,7 @@ function lookPoint(){
  return v.clone().addScaledVector(d,dist)
 }
 // 依連續移動的畫格調整 3D 視口。人多時等待幾段穩定畫格再回升，避免反覆縮放。
-function flightViewport(time){
+function flightViewport(time,height){
  const a=flight,dt=time-a.lastDraw;a.lastDraw=time;
  if(dt<=0||dt>300){a.spent=a.frames=0;return}
  a.spent+=dt;a.frames++;
@@ -617,7 +618,10 @@ function flightViewport(time){
  const busy=publicRoom.active&&a.beacons.length>=12;
  a.stable=ms<18?a.stable+1:0;
  const step=ms>(busy?19:24)?-.08:a.stable>=(busy?5:1)?.04:0;
- const next=clamp(a.scale+step,quality.minScale,quality.scale);
+ // Hold pixel headroom while orbiting a crowded clearing. Preserve near models
+ // and let the high-altitude panorama return to the full viewport.
+ const ceiling=quality.scale-(busy?.08*(1-smooth(36,88,height)):0);
+ const next=clamp(a.scale+step,quality.minScale,max(ceiling,a.scale-.04));
  if(step)a.stable=0;
  if(next!==a.scale){a.scale=next;setRideViewport(true,next)}
  a.spent=a.frames=0
@@ -673,20 +677,15 @@ function flyFrame(h,time){
  // 低空時在指數平方霧已遮蔽超過 99.6% 顏色處裁切。
  airCam.far=min(5250,2.38/world.fog.density);airCam.updateProjectionMatrix();
  const wasHigh=aerial.active,useAtlas=aerial.select(height),near=aerial.nearView(cam,height);
- if(publicRoom.active)publicRoom.frame(time,v,useAtlas);
+ if(publicRoom.active){publicRoom.frame(time,v,useAtlas);mixTraffic()}
  sky.scale.setScalar(min(21,near.far/210));
  guideGroup.visible=a.from==='ride'&&a.saved.guide&&a.lines;
  rainFrame(h,v.x,v.y,v.z,0,0);
  if(!renderer.shadowMap.enabled&&height<41)shadowMoved=true;
  renderer.shadowMap.enabled=height<(renderer.shadowMap.enabled?51:41);
- if(renderer.shadowMap.enabled){
-  followSun(cam,a.yaw);
-  if(shadowMoved||time-shadowStamp>160){
-   renderer.shadowMap.needsUpdate=true;shadowStamp=time;shadowMoved=false
-  }
- }
+ if(renderer.shadowMap.enabled)followSun(cam,a.yaw);
  if(!useAtlas||!wasHigh)flightDetail(v,near.far);
- flightViewport(time);
+ flightViewport(time,height);
  if(useAtlas){reflectFactor.value=0;aerial.draw(cam)}
  else{
   // 固定地形、天空和線上車友的矩陣供水面與主畫面共用。
@@ -696,7 +695,14 @@ function flyFrame(h,time){
    sky.updateMatrixWorld();worldSun.updateMatrixWorld();
    for(const panel of boundaryPanels)if(panel.visible)panel.updateMatrixWorld();
    if(publicRoom.active)trafficDetails?.gather();
-   if(height<28)reflectTrail(time,false,cam);else reflectFactor.value=0;
+   // A water reflection is another scene render. Never let its camera consume
+   // the main shadow update. Defer a busy frame but bound shadow age.
+   const age=time-shadowStamp,busy=publicRoom.active&&a.beacons.length>=12;
+   if(height<28)reflectTrail(time,false,cam,busy?1.3:1);else reflectFactor.value=0;
+   const defer=busy&&(waterStamp===time||performance.now()-time>10);
+   if(renderer.shadowMap.enabled&&(age>240||!defer&&(shadowMoved||age>160))){
+    renderer.shadowMap.needsUpdate=true;shadowStamp=time;shadowMoved=false
+   }
    aerial.renderNear(near,near!==cam)
   }finally{if(publicRoom.active)trafficDetails?.restore();world.matrixWorldAutoUpdate=auto}
   if(near!==cam)aerial.draw(cam,true)

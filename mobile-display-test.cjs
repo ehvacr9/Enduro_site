@@ -148,7 +148,7 @@ const fs=require('node:fs');
   console.log('Selection and page zoom guarded, input selection and third-person pinch preserved');
   const held=await Promise.all(['ArrowLeft','ArrowUp'].map(async(key,id)=>{
    const rect=await bounds('[data-control="'+key+'"]');
-   return {id:id+1,x:rect.x+rect.width/2,y:rect.y+rect.height/2}
+   return {id:id+1,x:rect.x+rect.width/2,y:rect.y+(key==='ArrowUp'?11:rect.height/2)}
   }));
   await touch('touchStart',held);
   assert.equal(await page.locator('#ridePad .down').count(),2);

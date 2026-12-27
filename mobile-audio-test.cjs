@@ -20,7 +20,7 @@ function install(){
   },{once:true,capture:true})
  };
  window.sensed=()=>reading;
- window.viewState=()=>({first:firstView,standing:p.standing,radius:rideLook.radius,yaw:rideLook.yaw,held:heldAt.has('ArrowUp')});
+ window.viewState=()=>({first:firstView,standing:p.standing,radius:rideLook.radius,yaw:rideLook.yaw,held:ridePad.gas>0});
  window.statusNow=()=>({state:audio.state,muted,mode,beam:beamOn,contacts:hornInputs.size,tones:liveHornTones,
   credit:!!record.practice?.horn,held:[...heldAt.keys()],gas:!!keys.ArrowUp,brake:!!keys.ArrowDown});
  window.retryHorn=()=>{
@@ -102,6 +102,7 @@ phoneTest(install,async(page,send)=>{
   const r=await page.locator(selector).boundingBox();return {id,x:r.x+r.width/2,y:r.y+r.height/2}
  };
  const heldGas=await point('[data-control="ArrowUp"]',1);
+ heldGas.y=(await page.locator('#padGas').boundingBox()).y+11;
  const camera=await point('#pov',2),stance=await point('#padStand',3);
  const a={id:4,x:340,y:165},b={id:5,x:460,y:165};
  const press=async key=>{await send('Start',key);await send('End',key)};
@@ -128,7 +129,9 @@ phoneTest(install,async(page,send)=>{
   const r=b.getBoundingClientRect();
   return [b.dataset.control||b.id,{id:i+1,x:r.x+r.width/2,y:r.y+r.height/2}]
  })));
- const {horn,ArrowUp:gas,ArrowDown:brake,Space:clutch}=points;
+ const {horn,ArrowUp:gas,Space:clutch}=points;
+ const bar=await page.locator('#padGas').boundingBox();gas.y=bar.y+12;
+ const brake={...gas,y:bar.y+bar.height-12};
  assert.ok(horn.x<page.viewportSize().width*.3);
  await page.waitForSelector('#countdown',{state:'hidden'});
  await page.evaluate(()=>arm('Horn after suspended context',true));
@@ -138,11 +141,11 @@ phoneTest(install,async(page,send)=>{
  assert.ok(s.credit&&s.contacts===1&&s.tones>0&&!s.muted);
  await page.waitForSelector('#horn.cue',{state:'detached'});
  await send('Move',{...gas,x:gas.x-12});
- assert.ok((await status()).held.includes('ArrowUp'));
+ assert.ok((await status()).gas);
  await send('Move',{...brake,id:gas.id});
  await page.waitForTimeout(90);
  const after=await status();
- assert.deepEqual(after.held,['Space']);assert.ok(!after.gas&&!after.brake&&after.contacts===1);
+ assert.deepEqual(after.held,['Space']);assert.ok(!after.gas&&after.brake&&after.contacts===1);
  await send('Cancel');
  await page.waitForTimeout(300);
  const end=await status();

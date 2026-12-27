@@ -2,7 +2,7 @@
 const {phoneTest,assert}=require('./mobile-test-phone.cjs');
 function install(){
  window.probe=()=>({mode,gate:soundOutput.gate.gain.value,state:audio.state,blocked:soundOutput.blocked,
-   tilt:tiltSteering.value(),active:tiltSteering.active,steer:p.steer,muted,live:shortSounds.size,
+   tilt:tiltSteering.value(),balance:tiltSteering.balance(),active:tiltSteering.active,steer:p.steer,muted,live:shortSounds.size,
    idle:lastRide===null&&lastMotor===b.code,weather:[wind,rainGain,scrubGain].map(x=>x.gain.value)});
  window.permission='denied';
  Object.defineProperty(window,'DeviceOrientationEvent',{value:{requestPermission:async()=>window.permission}});
@@ -47,6 +47,12 @@ phoneTest(install,async(page,send)=>{
  const sample=async(a,b)=>page.evaluate(([x,y])=>{sampleTilt(x,y);return probe().tilt},[a,b]);
  const ready=()=>page.waitForFunction(()=>probe().active,null,{timeout:2600});
  await sample(6,35);await ready();
+ for(const [angle,direction] of [[60,-1],[9,1],[35,0]]){
+  for(let i=0;i<7;i++){await page.waitForTimeout(43);await sample(6,angle)}
+  const state=await probe();
+  assert.ok(direction?direction*state.balance>.85:state.balance===0,'pitch '+angle+' '+state.balance);
+  assert.equal(state.tilt,0)
+ }
  assert.equal(await sample(8,35),0);
  assert.ok((await sample(-16,35))<-.75);
  assert.ok((await sample(28,35))>.75);

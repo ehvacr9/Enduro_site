@@ -181,30 +181,33 @@ if(location.protocol.startsWith('http')){
 <div id="ridePad" role="group" aria-label="觸控騎乘" hidden>
  <div class="grip leftGrip">
   <div class="padExtra" id="padLeft">
-   <button data-control="KeyZ" aria-label="左方向燈">左燈</button>
-   <button data-control="KeyW">前傾</button>
-   <button data-control="KeyS">後傾</button>
+   <button data-control="KeyZ" aria-label="左方向燈"><i data-icon="signalL"></i>左燈</button>
+   <button data-control="KeyX" aria-label="右方向燈"><i data-icon="signalR"></i>右燈</button>
   </div>
-  <div id="padModes" role="group" aria-label="視角、騎姿與喇叭">
+  <div id="padModes" role="group" aria-label="騎姿與喇叭">
    <button data-control="KeyC" id="padStand" aria-label="站立騎乘" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true" stroke-linecap="round" stroke-linejoin="round"><circle cx="13" cy="4" r="2.3"/><path class="rise" d="M12 8l-4 5 4 3-2 5m2-13 3 4 5-1M5 21h9M4 12V4m-3 3 3-3 3 3"/><path class="sit" d="M12 8l-3 6h7l2 7m-6-13 4 3 5-1M4 17h9M4 4v8m-3-3 3 3 3-3"/></svg>站立</button>
   </div>
-  <button class="lever" data-control="Space">離合器</button>
+  <button class="lever" data-control="Space"><i data-icon="clutch"></i>離合器</button>
   <button class="drive turn" data-control="ArrowLeft" aria-label="左轉"><i data-icon="left"></i></button>
   <button class="drive turn" data-control="ArrowRight" aria-label="右轉"><i data-icon="right"></i></button>
  </div>
  <div class="grip rightGrip">
   <div class="padExtra" id="padRight">
-   <button data-control="KeyA">左腿</button>
-   <button data-control="KeyD">右腿</button>
-   <button data-control="KeyX" aria-label="右方向燈">右燈</button>
+   <button data-control="KeyA"><i data-icon="leftBoot"></i>左腿</button>
+   <button data-control="KeyD"><i data-icon="rightBoot"></i>右腿</button>
   </div>
-  <button id="padStart" data-control="KeyE">發動</button>
-  <div id="padCare" hidden><button id="padWipe" aria-label="擦拭護目鏡" title="擦拭護目鏡"><i data-icon="wash"></i></button></div>
-  <button id="padRescue" data-control="KeyR">救援</button>
-  <button class="lever" data-control="ControlLeft">降檔</button>
-  <button class="lever" data-control="ShiftLeft">升檔</button>
-  <button class="drive" data-control="ArrowDown">煞車</button>
-  <button class="drive" data-control="ArrowUp" id="padGas" role="slider" aria-label="油門，向上滑加油，放開收油" aria-orientation="vertical" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"><i></i><span>油門</span><b></b></button>
+  <button id="padStart" data-control="KeyE"><i data-icon="startMotor"></i>發動</button>
+  <div id="padCare" hidden><button id="padWipe" aria-label="擦拭護目鏡" title="擦拭護目鏡"><i data-icon="wipeLens"></i></button></div>
+  <button id="padRescue" data-control="KeyR" aria-label="救援" title="救援"><i data-icon="rescue"></i></button>
+  <div class="padExtra" id="padLean">
+   <button data-control="KeyW"><i data-icon="leanIn"></i>前傾</button>
+   <button data-control="KeyS"><i data-icon="leanOut"></i>後傾</button>
+  </div>
+  <button class="lever" data-control="ControlLeft"><i data-icon="gearDown"></i>降檔</button>
+  <button class="lever" data-control="ShiftLeft"><i data-icon="gearUp"></i>升檔</button>
+  <button class="drive" data-control="ArrowUp" id="padGas" role="slider" aria-label="上滑油門、下滑煞車，放開回中" aria-orientation="vertical" aria-valuemin="-100" aria-valuemax="100" aria-valuenow="0" aria-valuetext="收油">
+   <i></i><span>油門</span><em>煞車</em><b></b>
+  </button>
  </div>
 </div>
 <div id="guide" class="glass"></div><div id="toast" hidden></div>
@@ -324,7 +327,7 @@ if(location.protocol.startsWith('http')){
   <svg viewBox="0 0 64 48" aria-hidden="true"><path d="M6 23a28 28 0 0 1 44-13M43 11l8 0-1-8M58 25a28 28 0 0 1-44 13m7-1h-8l1 8"/><g transform="rotate(-14 32 24)"><rect x="13" y="14" width="38" height="20" rx="4"/><path d="M18 22v4m22-7 6 5-6 5m-5-5H25"/></g></svg>
   <h2 id="steeringTitle">要開啟陀螺儀轉向嗎？</h2>
  </div>
- <p id="steeringStatus" role="status">橫握手機，左右傾斜就能轉向。<br>可在「暫停」視窗切換轉向方式。</p>
+ <p id="steeringStatus" role="status">左右傾斜轉向，手機上緣前推或後拉調整重心。<br>可在「暫停」視窗切換轉向方式。</p>
  <div class="steeringOptions">
   <button id="chooseTilt" type="button" autofocus><span>開啟陀螺儀</span><b>推薦</b></button>
   <button id="chooseArrows" type="button">使用左右鍵</button>

@@ -1,10 +1,11 @@
 // 陪騎使用獨立脈衝波，沿用車款點火節奏和齒比。音源隨近景車友輪用。
 function trafficSound(r,yaw){
- const dx=r.x-p.x,dz=r.z-p.z,dy=getHeight(r.x,r.z)-p.height;
+ const flying=mode==='fly',eye=flying?airCam.position:p;
+ const dx=r.x-eye.x,dz=r.z-eye.z,dy=getHeight(r.x,r.z)+.72-(flying?eye.y:p.height);
  const distance=max(.35,hypot(dx,dz,dy)),fx=sin(yaw),fz=-cos(yaw);
  const front=clamp((fx*dx+fz*dz)/distance,-1,1);
  const lateral=clamp((-fz*dx+fx*dz)/distance,-1,1);
- const radial=((r.speed*r.point.fx-p.vx)*dx+(r.speed*r.point.fz-p.vz)*dz)/distance;
+ const radial=((r.speed*r.point.fx-(flying?0:p.vx))*dx+(r.speed*r.point.fz-(flying?0:p.vz))*dz)/distance;
  const hz=r.rpm/cadence(r.bike)*clamp(343/(343+radial),.89,1.13);
  const facing=clamp((dx*r.point.fx+dz*r.point.fz)/distance,-1,1);
  const rpm=clamp(r.rpm/r.bike.rev),cut=r.cut&&r.pedal>=0;
@@ -13,15 +14,16 @@ function trafficSound(r,yaw){
  const attenuation=(1-smooth(36,54,distance))/(1+(distance/6.2)**1.54);
  const gain=attenuation*(.109+.127*effort+.065*rpm+.048*overrun)*(.89+.11*front)*(.9+.1*facing)*(cut?.48:1);
  const cutoff=(620+1660*effort+1240*rpm-410*overrun)*(.78+.22*front)/(1+.032*distance);
- return {gain,hz,cutoff,pan:lateral*.94}
+ return {gain,hz,cutoff,pan:lateral*.94,distance}
 }
 function makeTrafficVoice(){
  const osc=audio.createOscillator(),filter=audio.createBiquadFilter(),gain=audio.createGain();
  const stereo=audio.createStereoPanner();
  gain.gain.value=0;filter.type='lowpass';filter.Q.value=.38;
- osc.connect(filter).connect(stereo).connect(gain).connect(master);
+ const base=audio.createGain();
+ osc.connect(base).connect(filter).connect(stereo).connect(gain).connect(soundOutput.traffic);
  osc.start();
- return {osc,filter,gain,stereo,owner:null}
+ return {osc,base,filter,gain,stereo,owner:null}
 }
 const trafficWaves=new Map();
 function trafficWave(bike){
@@ -40,49 +42,61 @@ function trafficWave(bike){
 // 最近的八輛車會不斷輪換。音源隨聽得到的引擎分配，避免每個席位都留下常駐振盪器。
 const idleMotors=[];
 function releaseTrafficAudio(){
+ clearCues();
  for(const rig of trailTraffic.pool)if(rig.voice){
   idleMotors.push(rig.voice);rig.voice=null
  }
  for(const voice of idleMotors){
-  voice.gain.disconnect();voice.osc.stop()
+  retireLayers(voice);voice.gain.disconnect();voice.osc.stop()
  }
  idleMotors.length=0;lastRemoteMix=-1
 }
 function quietTraffic(rig){
  const voice=rig.voice;
  if(!voice?.owner)return;
- voice.owner=null;voice.gain.gain.setTargetAtTime(0,audio.currentTime,.018);
+ retireLayers(voice);voice.owner=null;voice.gain.gain.setTargetAtTime(0,audio.currentTime,.018);
  voice.ready=audio.currentTime+.08;idleMotors.push(voice);rig.voice=null
 }
 let lastRemoteMix=-1;
 const closestMotors=[];
 function mixTraffic(){
  if(!audio)return;
- const now=audio.currentTime,online=mode==='ride'&&!muted&&publicRoom.active;
+ const now=audio.currentTime,online=roomListening()&&!muted&&!document.hidden&&!soundOutput.blocked;
+ const yaw=mode==='fly'?flight.yaw:sightYaw;
+ if(!online)clearCues();
  if(online){
   if(now>=lastRemoteMix&&now-lastRemoteMix<.03)return;
   lastRemoteMix=now;closestMotors.length=0;
-  for(const rig of trailTraffic.pool)if(rig.owner?.rpm&&rig.owner.range<54**2)closestMotors.push(rig);
+  for(const e of roomEvents){
+   if(e.until<=now||!publicRoom.actors.includes(e.r)){
+    e.volume.disconnect();e.stop();roomEvents.delete(e)
+   }else moveCue(e,trafficSound(e.r,yaw))
+  }
+  for(const rig of trailTraffic.pool)if(rig.owner?.rpm&&rig.owner.range<54**2&&!(rig.owner.motorAfter>now))closestMotors.push(rig);
   closestMotors.sort((a,b)=>a.owner.range-b.owner.range);
   closestMotors.length=min(8,closestMotors.length);
   for(const rig of trailTraffic.pool)if(rig.voice&&!closestMotors.includes(rig))quietTraffic(rig)
  }
  for(const rig of online?closestMotors:trailTraffic.pool){
   const r=rig.owner;
-  if(mode!=='ride'||muted||!r||r.rest||!r.rpm||r.range>=54*54){quietTraffic(rig);continue}
+  if(!online&&(mode!=='ride'||publicRoom.active)||muted||!r||r.rest||!r.rpm||r.range>=54*54){quietTraffic(rig);continue}
   if(!rig.voice){
    // 先讓舊音色淡出，再交給下一台車。短暫保留名額避免車距交錯時反覆起音。
    if(idleMotors.length&&idleMotors[0].ready>now&&online)continue;
    rig.voice=idleMotors.shift()||makeTrafficVoice()
   }
-  const f=trafficSound(r,sightYaw),voice=rig.voice;
+  const f=trafficSound(r,yaw),voice=rig.voice;
   if(voice.owner!==r){
+   retireLayers(voice);
+   voice.base.gain.setValueAtTime(1,now);
    voice.osc.setPeriodicWave(trafficWave(r.bike));voice.owner=r;
    voice.osc.frequency.setValueAtTime(f.hz,now)
   }
+  const detailed=online&&f.distance<(voice.layers?15:12)&&closestMotors.indexOf(rig)<3;
+  if(online||voice.layers)layerEngine(voice,r,f,detailed);
   voice.osc.frequency.setTargetAtTime(f.hz,now,r.pedal?.014:.027);
   voice.stereo.pan.setTargetAtTime(f.pan,now,.032);
-  voice.filter.frequency.setTargetAtTime(f.cutoff,now,.041);
+  voice.filter.frequency.setTargetAtTime(detailed?min(7000,2.4*f.cutoff+1600):f.cutoff,now,.041);
   voice.gain.gain.setTargetAtTime(f.gain,now,r.cut?.014:.044)
  }
 }
