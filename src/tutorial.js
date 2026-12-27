@@ -36,7 +36,7 @@ function lessonAssist(h){
  if(mark&&hypot(p.x-mark.x,p.z-mark.z)>1.45)p.lessonBlock=null;
  if(p.walk.blocked)lessonObstacle('後輪受阻',true);
  // 按下鍵盤離合器時立即取消偵測，滑桿在半離合區間也不當作卡住。
- const drive=keys.ArrowUp&&!keys.ArrowDown&&!keys.Space&&p.clutch<.12&&!p.neutral&&!p.stalled&&!p.cranking&&!p.shift&&!p.air;
+ const drive=keys.ArrowUp&&!keys.ArrowDown&&!keys.Space&&p.pressure===1&&!p.neutral&&!p.stalled&&!p.cranking&&!p.shift&&!p.air;
  if(!drive)p.lessonProbe=null;
  else{
   const probe=p.lessonProbe??={x:p.x,z:p.z,age:0};
@@ -215,6 +215,7 @@ function touchLessonStep(warning){
   if(brake)return '鬆開[煞車]準備起步';
   if(!gas&&p.v<.6&&p.clutch<.1)return pull;
   if(!gas)return '上滑[油門]輕補油';
+  if(!p.pressure)return '慢推[離合器]進入橘色帶';
   return p.clutch>.02?release:'保持輕補油，沿箭頭直行'
  }
  if(!check&&!s.view&&m>10)return '點[視角]切換到第三人稱';

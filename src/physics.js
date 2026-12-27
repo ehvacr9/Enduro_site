@@ -9,6 +9,7 @@ function resetState(s,ignitionPending=false){
     surface:surfaceAt(s,0,0,a.x,a.z),spray:0,grit:0,
     wakes:[1,-1].map(side=>({side,wet:false,drops:0,age:0,fan:side})),
     brush:0,leaves:0,rootGrip:1,spinLoss:0,frontSpin:0,kick:0,kickYaw:0,stun:0,bumpLock:0,pinned:0,releaseTime:0,woodTime:0,logLock:0,logCue:0,knock:0};
+ p.coupling=1;p.pressure=1;
  p.rearShare=rearShare();p.nav=plan.free?null:closestRoute(p.x,p.z);p.distance=0;contactRide(0,true);camReset=true
 }
 function contactRide(h,init=false){
@@ -369,12 +370,16 @@ function launchLoad(){
  if(p.v<.16)p.launching=true;
  const g=p.gear-1,idleSpeed=b.road[g]*b.idle/b.rev;
  if(p.v>=idleSpeed)p.launching=false;
- if(!p.launching||!g||p.neutral||p.stalled||p.cranking||p.air||p.clutch>=1||p.shift)return 0;
+ if(!p.launching||!g||p.neutral||p.stalled||p.cranking||p.air||!p.coupling||p.shift)return 0;
  const shortfall=1-b.ratios[g]/b.ratios[0];
  const demand=shortfall*1.65+clamp(9.81*sin(p.roadPitch),-.35,.5);
  const push=driveAccel(g,p.rpm)*meteredThrottle(b,p.throttle,p.rpm);
  const slip=1-smooth(.1,1,(p.v+p.spinSpeed)/idleSpeed);
- return (1-p.clutch)*slip*smooth(0,.38,demand-push)
+ return p.coupling*slip*smooth(0,.38,demand-push)
+}
+function updateClutch(){
+ p.pressure=clutchPressure(b,1-p.clutch);
+ p.coupling=clutchCoupling(b,p.pressure,p.gear,p.rpm,p.throttle,p.v+p.spinSpeed,sin(p.roadPitch))
 }
 function clutchStep(h,brake){
  // 全分離才允許換檔和帶檔發動。手指仍在滑桿上時依行程接合，不把緩放算成彈離合。
@@ -392,8 +397,9 @@ function clutchStep(h,brake){
  }
  p.impulse=max(0,p.impulse-2.75*h);
  if(brake||p.air||p.stun||p.neutral||p.stalled)p.impulse=0;
+ updateClutch();
  p.launchLoad=launchLoad();
- const locked=!p.neutral&&!p.stalled&&!p.cranking&&!p.air&&(p.v<.16||p.launchLoad>.48)&&p.clutch<.12&&!p.shift;
+ const locked=!p.neutral&&!p.stalled&&!p.cranking&&!p.air&&(p.v<.16||p.launchLoad>.48)&&p.pressure>.96&&!p.shift;
  p.stallTime=locked?p.stallTime+h:0;
  if(p.stallTime>.42){
   p.stalled=true;p.rpm=p.throttle=p.impulse=0;
@@ -410,7 +416,7 @@ function driveTrain(h,v){
  const launch=b.launchRpm&&g===0&&!p.air&&!p.walk.hold?smooth(.55,1,p.throttle):0;
  const clutch=mix(b.idle,launch?mix(b.clutch,b.launchRpm,launch):b.clutch,p.throttle);
  const rolling=(v+p.spinSpeed)*b.rev/b.road[g]*(1-.36*p.brakeSlip);
- let goal=mix(max(clutch,rolling),mix(b.idle,b.rev*.985,p.throttle),p.neutral?1:p.clutch);
+ let goal=mix(max(clutch,rolling),mix(b.idle,b.rev*.985,p.throttle),p.neutral?1:1-p.coupling);
  if(p.air)goal=mix(goal,mix(b.idle,b.rev,p.throttle),.56);
  p.rpm=approach(p.rpm,clamp(goal,b.idle,b.rev)*(1-.5*p.launchLoad),p.shift?46:b.spool,h)
 }
@@ -434,7 +440,7 @@ function resolveTires(h,go,brake,v,mat,soil,soft,loose){
  power+=p.impulse*full*1.08*limiter;
  if(slope>0)power*=1-slope*max(-.42,p.weight*.98);
  const coupled=!p.neutral&&!p.stalled&&!p.cranking;
- const throttleForce=Number(coupled)*power*(1-p.clutch)*(offroad?.98:soft&&selected===5?.61:mat[3]);
+ const throttleForce=Number(coupled)*power*p.coupling*(offroad?.98:soft&&selected===5?.61:mat[3]);
  const driveCap=9.81*grip*p.rearShare*normal*(offroad?1.08:1)*(1-.14*p.spinLoss);
  const brakeCap=(b.drum?9.12:11.7)*mat[2]*soil.traction*p.rootGrip*normal*pow(b.grip,.42)*
    clamp(1+max(0,-slope)*p.weight*.56-.055*abs(p.lift),.81,1.13);
@@ -450,10 +456,14 @@ function resolveTires(h,go,brake,v,mat,soil,soft,loose){
  const driveSlip=clamp((throttleForce-drive*share)/max(2,throttleForce));
  // 車速接近步行時仍可控制離合器在陡坡起步，離開低速區後平滑交還輪胎與引擎。
  let resist=rollingLoad(v,mat,soil);
- if(coupled&&!go&&!brake)resist+=(1-p.clutch)*b.drag*mix(.88,2.22,clamp(p.rpm/b.rev))*(1-p.throttle)*smooth(.65,2,v)*pow(b.road[0]/b.road[p.gear-1],.24);
+ if(coupled&&!go&&!brake){
+  const ratio=clamp(p.rpm/b.rev);
+  const coast=1-b.friction.slipper*smooth(.54,.92,ratio);
+  resist+=coast*p.coupling*b.drag*mix(.88,2.22,ratio)*(1-p.throttle)*smooth(.65,2,v)*pow(b.road[0]/b.road[p.gear-1],.24)
+ }
  let accel=xForce*share-9.81*slope-resist;
  if(coupled&&go&&!p.stun){
-  const crawl=(1-p.launchLoad)*(1-p.clutch)/p.gear*(1-smooth(1.25,3.4,v))*smooth(.04,.41,p.throttle);
+  const crawl=(1-p.launchLoad)*p.coupling/p.gear*(1-smooth(1.25,3.4,v))*smooth(.04,.41,p.throttle);
   accel=mix(accel,max(accel,1.42*clamp(grip+.34,.58,1)),crawl)
  }
  if(brake)accel=min(accel,-1.96*Number(keys.ArrowDown));
@@ -611,7 +621,7 @@ function rideStep(h){
  let go=!!keys.ArrowUp&&!brake&&!p.stalled&&!p.cranking;
  // 拉離合器後煞車優先於油門，所有檔位共用停穩後的蹬退流程。
  const requestPush=brake&&(!keys.ArrowUp||keys.Space);
- if((go&&!p.neutral&&p.clutch<1)||brake)started=true;
+ if((go&&!p.neutral&&p.coupling>0)||brake)started=true;
  if(!started){
   stationaryControls(h,turn,tilt);
   p.throttle=approach(p.throttle,go?Number(keys.ArrowUp):0,b.response,h);

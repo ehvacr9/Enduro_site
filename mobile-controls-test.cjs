@@ -99,6 +99,8 @@ const assert=require('node:assert/strict');
    const horn=await page.locator('#horn').boundingBox(),light=await page.locator(ctl('KeyZ')).boundingBox();
    const leg=await page.locator(ctl('KeyA')).boundingBox();
    const lever=await page.locator('#padClutch').boundingBox();
+   const up=await page.locator(ctl('ShiftLeft')).boundingBox(),down=await page.locator(ctl('ControlLeft')).boundingBox();
+   assert.ok(up.x===down.x&&up.width===down.width&&up.y+up.height<down.y&&up.width>=80);
    assert.ok(lever.x>=edge&&lever.x+lever.width<=horn.x&&leg.y+leg.height<=horn.y&&light.y+light.height<=leg.y&&leg.x<width*.32);
    assert.equal(await page.locator('#padLeft button').count(),2);
   }

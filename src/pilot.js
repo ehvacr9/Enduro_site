@@ -26,6 +26,7 @@ function pilotStep(h){
  p.toeAge+=h;p.shift=max(0,p.shift-h);
  p.throttle=r.throttle;p.rpm=r.rpm;p.contactLoad=r.load;
  p.clutch=approach(p.clutch,r.speed<.34||r.cut?1:0,18,h);
+ updateClutch();
  p.braking=approach(p.braking,r.brake?.71:0,12,h);
  p.bal=-r.weight;p.stand=r.stand;p.leg=r.foot;p.lean=r.lean;
  p.steer=r.yaw;p.forkTurn=r.yaw*.45;

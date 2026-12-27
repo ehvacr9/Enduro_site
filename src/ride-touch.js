@@ -45,8 +45,9 @@ function touchInstruction(text){
 const ridePad=(()=>{
  const touches=new Map(),bounds=new Map(),actions=new Map(),pad=$('ridePad'),stand=$('padStand'),starter=$('padStart');
  const throttle=$('padGas'),clutch=$('padClutch'),percent=clutch.querySelector('strong');
- let clutchTrack=null,pull=0;
- // 手指位置決定分離量，畫面百分比顯示相反的接合量。兩端留足拇指接觸範圍。
+ const clutchLabel=clutch.querySelector('span');
+ let clutchTrack=null,pull=0,profile;
+ // 顯示放回的拉桿行程，實際傳力由傳動模型決定。
  function setPull(next,timeStamp){
   if(next===pull)return;
   if((next===1)!==(pull===1))recordSteering({code:'Space',fromPad:true,timeStamp},next===1);
@@ -56,7 +57,10 @@ const ridePad=(()=>{
   clutch.classList.toggle('pulled',pull>=.5);
   percent.textContent=amount+'%';
   clutch.setAttribute('aria-valuenow',amount);
-  clutch.setAttribute('aria-valuetext',amount===100?'完全接合':amount===0?'完全分離':'接合 '+amount+'%')
+  const partial=amount>round(100*b.friction.bite)&&amount<round(100*b.friction.lock);
+  clutch.classList.toggle('friction',partial);
+  clutchLabel.textContent=partial?'半離合':'離合器';
+  clutch.setAttribute('aria-valuetext',amount===100?'完全接合':amount===0?'完全分離':(partial?'半離合，':'')+'行程 '+amount+'%')
  }
  function slideClutch(e){
   setPull(round(100*clamp((gameY(e)-clutchTrack.top-15)/(clutchTrack.height-30)))/100,e.timeStamp)
@@ -117,6 +121,11 @@ const ridePad=(()=>{
   delete $('lessonText').dataset.hint
  }
  function refresh(){
+  if(profile!==b.friction){
+   profile=b.friction;
+   clutch.style.setProperty('--bite',profile.bite);
+   clutch.style.setProperty('--lock',profile.lock)
+  }
   if(tiltSteering.active)setTilt(true);
   const seated=!p.standing;
   const cameraButton=$('pov');

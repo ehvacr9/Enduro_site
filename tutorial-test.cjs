@@ -141,8 +141,8 @@ const fs=require('node:fs'),{chromium}=require('playwright'),assert=require('nod
     p.v=3;results.straight=lessonHint();p.v=0;
     wait(2);results.idle=message();
     keys.ArrowUp=keys.Space=true;wait(2);results.clutch=message();
-    keys.Space=false;p.clutch=.5;wait(2);results.partial=message();
-    p.clutch=0;wait(.8);results.short=message();
+    keys.Space=false;p.clutch=.5;updateClutch();wait(2);results.partial=message();
+    p.clutch=0;updateClutch();wait(.8);results.short=message();
     wait(.6);results.stuck=message();
     p.stalled=true;results.stall=lessonHint();
     keys.ArrowUp=false;p.x+=2;wait(.1);results.clear=message();

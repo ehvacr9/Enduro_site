@@ -3,6 +3,15 @@
 const {phoneTest,assert}=require('./mobile-test-phone.cjs');
 
 function install(){
+ window.helmetStats=()=>{
+  // helmet is the sixth joint, after wheels, frame, shift lever and torso.
+  const triangles=g=>{
+   let count=0;
+   for(const i of g.index.array.subarray(0,g.drawRange.count))if(g.attributes.riderPart.array[i]===5)count++;
+   return count/3
+  };
+  return Array.from(riderShapes.values(),({full,near})=>[triangles(full),triangles(near)])
+ };
  window.rain=()=>{wx=climateFor(1,.7);beamOn=true;weatherUI()};
  let active=false,last,begin,until,fast,frames,delays,shifts,pressed,near,peak,count,metres,lastS,braking,turning,elapsed;
  // Compare long RAF gaps with time inside the preceding game callback.
@@ -84,6 +93,9 @@ phoneTest(install,async(page,send)=>{
  await page.tap('#routeSelect');await page.tap('[data-route="4"]');await page.tap('#lockRoute');
  await page.evaluate(()=>rain());
  await page.tap('#start');await page.tap('#chooseArrows');await page.waitForSelector('#hud');await page.waitForSelector('#countdown',{state:'hidden'});
+ const helmets=await page.evaluate(()=>helmetStats());
+ console.log('Helmet triangles [solo, online near]',helmets[0], 'variants',helmets.length);
+ assert.ok(helmets.length&&helmets.every(([simple,near])=>simple>0&&simple<near));
  const points=await page.evaluate(()=>Object.fromEntries([...document.querySelectorAll('#ridePad [data-control]')].map((b,i)=>{
   const r=b.getBoundingClientRect();
   return [b.dataset.control,{id:i+1,x:r.x+r.width/2,y:r.y+r.height/2}]

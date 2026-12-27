@@ -22,7 +22,7 @@ source.push(`
  const publicRoom={active:false},roomGarments={clear(){}};
  function clearMotorcycles(){}
  const camera=new T.PerspectiveCamera(60,16/9,.01,100);
- const keys={};plan=trails.find(r=>r.free);
+ const keys={},ridePad={pull:null};let touchRide=false;plan=trails.find(r=>r.free);
  let b,selected,elapsed=0;
  function resetSignal(){}
  function hit(){}
@@ -509,6 +509,26 @@ source.push(`
  }
  console.log('Passed leg support, turn, trunk and log hazards');
  let check=0,completed=false,rescues=0,runConfig={bike:0};
+ if(longTraffic){
+  // 用實際路線輪跡和遠車更新頻率跑長時間車流。排除玩家擋道及排定的休息、等待。
+  const savedPlan=plan,oldStart=started;
+  started=true;
+  for(const route of trails){
+   plan=route;setup(0,launchS);trailTraffic.startRide();p.x=10000;
+   let longest=0;
+   for(let j=0;j<12000;j++){
+    trailTraffic.move(.1);
+    for(const r of trailTraffic.riders){
+     r.frozen=r.rest||r.hold||r.speed>.14?0:(r.frozen||0)+.1;
+     longest=max(longest,r.frozen);
+     assert.ok(r.frozen<=5,route.short+' blocked rider '+r.i+' at '+round(r.d)+' m, t='+j/10)
+    }
+   }
+   console.log(route.short,'20 min, longest unscheduled stop',longest.toFixed(1),'s');
+   trailTraffic.clear()
+  }
+  plan=savedPlan;started=oldStart
+ }
  function chime(){}
  function complete(){completed=true}
  for(const route of trails.filter(t=>!t.free)){
@@ -630,6 +650,21 @@ source.push(`
   t.clear();
   console.log('Passed continuous parking turns, exclusive rest bays, hydration and rejoining')
  }
+ // 兩條近似平行的彎道在岔路合流。重現兩人都靠右反而車頭互頂的姿態。
+ {
+  plan=trails[3];setup(0,launchS);p.x=10000;
+  const t=trailTraffic;
+  t.startRide();
+  const a=t.riders[9],c=t.riders[37];
+  t.riders.splice(0,t.riders.length,a,c);
+  for(const [r,course,d,side] of [[a,plan,1234.8,.78],[c,trails[0],3089.4,.58]]){
+   const q=t.routePoint(course,d);
+   Object.assign(r,{course,point:q,d,x:q.x-q.fz*side,z:q.z+q.fx*side,side,speed:0,rest:false,hit:.4})
+  }
+  for(let j=0;j<60;j++)t.move(.1);
+  assert.ok(a.d>1237&&c.d>3093&&a.speed>.5&&c.speed>.5);
+  t.clear()
+ }
  // 鳴笛後前車停讓，遠車保持行進。超過並留出距離後起步。
  plan=trails[0];check=0;setup(0,launchS);trailTraffic.startRide();
  const t=trailTraffic,lead=t.riders[0];
@@ -727,6 +762,24 @@ source.push(`
    if(p.pilot.d>other.d+2){passed=!!other.yielding;break}
   }
   assert.ok(stopped&&passed&&maxStep<.075&&closest>1.03,[distance,closest,maxStep,passed,stopped].join());
+  t.clear()
+ }
+ // 兩車已經停住，讓路車來自另一條共用路線。兩側都必須能起步繞過。
+ for(const side of [-.8,.8]){
+  check=0;setup(0,launchS);p.heading=launchPoint().heading;t.startRide();togglePilot();
+  t.riders.splice(1);t.update();
+  const other=t.riders[0],course=trails[1],d=p.pilot.d+2.55,q=t.routePoint(course,d);
+  Object.assign(other,{course,d,point:q,x:q.x-q.fz*side,z:q.z+q.fx*side,side,speed:0,wait:0});
+  p.height=q.y;
+  assert.equal(t.yieldToHorn(),1);
+  other.stopped=.1;other.bay=side;
+  for(let n=0;n*step<6&&p.pilot.d<d+2;n++){
+   const x=p.x,z=p.z;
+   simulate(step);
+   assert.ok(p.pilot&&!p.fall&&hypot(p.x-x,p.z-z)<.06);
+   assert.ok(hypot(other.x-p.x,other.z-p.z)>1.03)
+  }
+  assert.ok(p.pilot.d>=d+2&&other.yielding,'pass stopped vehicle on shared road at '+side);
   t.clear()
  }
  check=0;
@@ -917,6 +970,37 @@ source.push(`
   console.log('CRF300L launch in first / third, then third with more throttle',low,tall,strong);
   assert.ok(!low.stalled&&low.speed>tall.speed&&tall.stalled&&tall.rpm===0);
   assert.ok(!strong.stalled&&strong.speed>tall.speed);
+  touchRide=true;
+  for(let i=0;i<bikes.length;i++){
+   setup(i,launchS);clearKeys();started=true;
+   const f=b.friction,mid=(f.bite+f.lock)/2;
+   assert.ok(f.bite>0&&f.lock>f.bite&&f.lock<1);
+   for(const grade of [0,.13,.25]){
+    let previous=0;
+    for(let n=0;n<=100;n++){
+     const pressure=clutchPressure(b,n/100);
+     const transfer=clutchCoupling(b,pressure,1,b.idle*2,.4,.2,grade);
+     assert.ok(transfer>=previous&&transfer<=1,b.code);
+     if(n/100<=f.bite)assert.equal(transfer,0);
+     if(n/100>=f.lock)assert.equal(transfer,1);
+     previous=transfer
+    }
+   }
+   const pressure=clutchPressure(b,mid);
+   const load=(grade,gas)=>clutchCoupling(b,pressure,1,b.idle*2,gas,.2,grade);
+   assert.ok(load(0,.3)>load(.2,.3)&&load(0,.3)>load(0,.8));
+   ridePad.pull=1-f.bite/2;keys.ArrowUp=.45;
+   for(let j=0;j<35;j++)rideStep(step);
+   assert.equal(p.coupling,0);
+   ridePad.pull=1-mid;
+   for(let j=0;j<60;j++)rideStep(step);
+   assert.ok(p.coupling>0&&p.coupling<1&&p.v>.05,b.code+' partial launch');
+   ridePad.pull=null;
+   for(let j=0;j<30;j++)rideStep(step);
+   assert.ok(p.clutch===0&&p.coupling===1&&!p.impulse&&!p.stalled,b.code+' return')
+  }
+  touchRide=false;clearKeys();
+  console.log('Passed all',bikes.length,'clutch curves, load changes, partial launches and release');
  setup(0,launchS);clearKeys();p.neutral=true;rescue();
  for(let j=0;j<840;j++)rideStep(step);
  assert.ok(p.neutral&&!p.stalled&&p.rpm===b.idle);
@@ -929,4 +1013,4 @@ source.push(`
  console.log('Passed yielding, grade, turn, obstacle, autopilot, eligibility, slip and timed recovery checks')
 
 `);
-runInNewContext(source.join('\n'),{T,V:(...x)=>new T.Vector3(...x),console,assert});
+runInNewContext(source.join('\n'),{T,V:(...x)=>new T.Vector3(...x),console,assert,longTraffic:process.argv.includes('--traffic')});

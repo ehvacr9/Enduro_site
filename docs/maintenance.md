@@ -621,6 +621,8 @@ Windows、Intel Iris Xe、Chrome（ANGLE D3D11）、1280 × 720、第一人稱 C
 
 ## 回歸測試
 
+用 `node trail-test.mjs --traffic` 測試 19 款車的離合器曲線、岔路會車、兩台車已跟停時的繞行，以及五條路線各 20 分鐘的車流。這組測試採平面接觸，方便固定條件重現問題。建置後再用 `node mobile-traffic-test.cjs` 在 Chrome 載入遊戲地形、樹木和停車位，檢查八處鳴笛繞行與同樣時長的車流。兩者都以模擬時間運行，排除休息與排定的停車，測試期間玩家不佔用車道。任何車友連續超過 5 秒低於或等於 0.14 m/s 會報出位置。需要檢查觸控操作與實際繪製時，另跑 `node mobile-rain-test.cjs 15 10 33 9`，核對陪騎安全帽面數和三段雨天騎乘的幀時間。
+
 建置後執行 `node mobile-guides-test.cjs --shots`，以六種手機版面檢查 7 步車庫導覽與 12 個教學關卡。測試使用單段重練切換關卡，依道路里程和騎乘狀態檢查每個動作的提示，並比對安全區、說明卡及按鍵位置。起步段以模擬重力與多點觸控驗證轉向、重心、發動、半離合、換檔及視角切換。另用 `node mobile-motion-test.cjs` 檢查感測器提示，`node mobile-panels-test.cjs --shots` 檢查兩種路線情報、天候及排行榜的操作。排行榜資料由本機攔截模擬。
 
 可選用已安裝的 Chrome 和 Playwright 做瀏覽器測試。第一次使用且尚未安裝 Playwright 時，執行第一行。

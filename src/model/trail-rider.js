@@ -1,6 +1,6 @@
 // 同一配色共用原始頂點和索引。每個頂點只跟一個關節，保持車輪和護具的硬邊。
 const riderShapes=new Map();
-function riderShape(parts){
+function riderShape(parts,lastJoint=parts.length-1){
  const g=new T.BufferGeometry();
  let count=0;
  for(const o of parts)count+=o.geometry.attributes.position.count;
@@ -22,7 +22,7 @@ function riderShape(parts){
  let base=0;
  for(const [i,{geometry}] of parts.entries()){
   const n=geometry.attributes.position.count,index=geometry.index;
-  ids.fill(i,base,base+n);
+  ids.fill(i===parts.length-1?lastJoint:i,base,base+n);
   if(index)for(const j of index.array)indices.push(base+j);
   else for(let j=0;j<n;j++)indices.push(base+j);
   base+=n
@@ -34,18 +34,24 @@ function riderShape(parts){
 }
 // The distant mesh uses the same joint indices. Keep steering, limbs, wheel spin and livery,
 // replacing sub-pixel spokes, tread blocks and helmet vents with a lighter silhouette.
-function distantRiderShape(parts,gear,wheels,paint){
- const helmet=new T.Group(),wheel=new T.Group();
+function trailHelmet(paint){
+ const helmet=new T.Group();
  blob(helmet,0xe8e6d9,0,.02,.015,.19,.195,.193);
+ box(helmet,0x252d32,0,.01,-.003,.378,.067,.222);
  box(helmet,paint,0,.12,-.19,.31,.027,.25,.08);
  box(helmet,0x269ec2,0,.007,-.166,.31,.084,.086);
  box(helmet,paint,0,-.108,-.148,.232,.076,.207);
+ for(const s of [-1,1])box(helmet,paint,s*.126,-.086,-.097,.05,.079,.175,.22,-s*.33);
  bake(helmet);
+ return helmet.children[0]
+}
+function distantRiderShape(parts,gear,wheels,helmet){
+ const wheel=new T.Group();
  ring(wheel,0x262321,0,0,0,.283,.062,12);
  axle(wheel,0x55504a,0,0,0,.075,.158,6);
  for(let i=0;i<3;i++)box(wheel,0xaaa9a1,0,0,0,.018,.46,.018,i*PI/3);
  bake(wheel);
- return riderShape(parts.map(part=>part.parent===gear?helmet.children[0]:
+ return riderShape(parts.map(part=>part.parent===gear?helmet:
   wheels.includes(part.parent)?wheel.children[0]:part))
 }
 // 只在第一次出現該配色時建立車體與服裝。之後只需可獨立做動的關節。
@@ -53,13 +59,19 @@ function batchRider(root,paint,jersey,shell,gear,wheels,riding,extras){
  const key=paint+':'+jersey,nodes=riding.concat(extras);
  if(!riderShapes.has(key)){
   const parts=nodes.map(node=>node.children.find(o=>o.material===solid));
-  const full=riderShape(parts),near=new T.BufferGeometry();
+  const helmet=trailHelmet(paint),joint=nodes.indexOf(gear);
+  const full=riderShape([...parts,helmet],joint),near=new T.BufferGeometry();
   const mounted=parts.slice(0,riding.length);
   // 公開房間沒有下車休息的姿勢。共用同一份頂點，只提交騎乘所需的索引範圍。
   for(const [k,a] of Object.entries(full.attributes))near.setAttribute(k,a);
   near.setIndex(full.index);near.boundingSphere=full.boundingSphere;
   near.setDrawRange(0,mounted.reduce((n,o)=>n+(o.geometry.index?.count??o.geometry.attributes.position.count),0));
-  const far=distantRiderShape(mounted,gear,wheels,paint);
+  // 單人騎乘、休息與飛行共用輕量帽。只替換帽子的索引，沿用頭部骨架與其餘車身頂點。
+  // 線上近景保留原始索引和玩家的自選穿搭。
+  const indices=full.index.array,ids=full.attributes.riderPart.array;
+  const start=ids.length-helmet.geometry.attributes.position.count;
+  full.setIndex(new T.BufferAttribute(indices.filter(id=>ids[id]!==joint||id>=start),1));
+  const far=distantRiderShape(mounted,gear,wheels,helmet);
   zoneRider(near,paint,jersey);zoneRider(far,paint,jersey);
   full.setAttribute('outfitZone',near.attributes.outfitZone);
   riderShapes.set(key,{full,near,far});

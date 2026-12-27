@@ -80,7 +80,7 @@ function onRearWheel(h,brake,v,tire){
  const threshold=9.81*cos(p.roadPitch)*(x-.23*rider*standMove)/height;
  const pull=tire.thrust/max(.1,threshold);
  const pop=p.impulse>.11,standing=standMove>.48;
- const gas=p.stalled||p.neutral?0:p.throttle*(1-p.clutch)*(p.shift>0?.35:1);
+ const gas=p.stalled||p.neutral?0:p.throttle*p.coupling*(p.shift>0?.35:1);
  const inertia=clamp((b.movingMass/214)**.44*(b.base/1.45)**2,.74,1.55);
  if(!p.activeLift){
   if(p.liftCool||p.air||p.stun||brake||p.walk.drop||abs(p.leg)>.15||abs(p.lean)>.33||

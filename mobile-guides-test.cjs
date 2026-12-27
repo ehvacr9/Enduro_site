@@ -197,6 +197,7 @@ phoneTest(install,async(page,send)=>{
  await send('Start',fuel);await cue('padClutch');
  await send('Move',pos(.5));await wait(()=>Math.abs(state().clutch-.5)<.02&&state().speed>.1);
  assert.equal(await page.getAttribute('#padClutch','aria-valuenow'),'50');
+ assert.ok(await page.isVisible('#padClutch.friction'));
  await send('Move',pos(.75));await wait(()=>state().clutch>.15&&state().clutch<.28);
  await send('End',pos(.75));await wait(()=>state().clutch===0);
  assert.equal(await page.evaluate(()=>state().impulse),0);

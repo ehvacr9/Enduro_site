@@ -902,11 +902,11 @@ function sendEngine(state){
 // 排氣和聲浪共用當下的負載，靜音時也能依油門、坡度和檔位驅動排氣。
 function rideMotorFrame(){
  const slope=sin(p.roadPitch),wheel=clamp(p.contactLoad||0);
- const connected=!p.stalled&&!p.neutral&&!p.air&&!p.walk.hold&&p.clutch<.95;
+ const coupling=p.stalled||p.neutral||p.air||p.walk.hold?0:p.coupling;
  const resistance=.37+.34*wheel+.65*slope+.34*p.depth+.14*wx.mire+.07*(p.gear-1);
  const throttle=meteredThrottle(b,p.throttle,p.rpm);
- const load=connected?clamp(resistance*(1-.67*p.spinLoss)*smooth(.01,.65,throttle),.035,1):.09*smooth(0,.12,throttle);
- const coast=connected?(1-throttle)*smooth(b.idle*1.1,b.rev*.51,p.rpm)*smooth(.4,2.7,p.v):0;
+ const load=mix(.09*smooth(0,.12,throttle),clamp(resistance*(1-.67*p.spinLoss)*smooth(.01,.65,throttle),.035,1),coupling);
+ const coast=coupling*(1-throttle)*smooth(b.idle*1.1,b.rev*.51,p.rpm)*smooth(.4,2.7,p.v);
  const rpm=p.walk.hold?b.idle:mix(p.rpm,b.idle*.48,smooth(.14,.42,p.stallTime));
  return {rpm:p.stalled?0:rpm,stalled:p.stalled,throttle,load,coast,shift:p.gearEvent||null}
 }

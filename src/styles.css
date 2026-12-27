@@ -2591,10 +2591,11 @@ body[data-sky] #back.fitting{filter:none}
 #ridePad .rightGrip{grid-template-rows:var(--keyH) var(--auxH,var(--keyH)) var(--keyH) var(--driveH)}
 /* 左拇指切換騎姿，右手可繼續含油。感測器接手時將操作區收到底部。 */
 #ridePad.motion #padModes button{height:var(--driveH)}
-#ridePad .rightGrip :is(#padStart,#padCare){grid-row:2}
-#ridePad .rightGrip:has(#padLean[hidden]) :is(#padStart,#padCare){grid-row:3}
-#ridePad .rightGrip #padLean{grid-row:3}
-#ridePad .rightGrip .lever{grid-row:4}
+#ridePad .rightGrip :is(#padStart,#padCare){grid-row:1}
+#ridePad .rightGrip:has(#padLean[hidden]) :is(#padStart,#padCare){grid-row:2}
+#ridePad .rightGrip #padLean{grid-row:2}
+#ridePad .rightGrip [data-control="ShiftLeft"]{grid-row:3}
+#ridePad .rightGrip [data-control="ControlLeft"]{grid-row:4}
 #hud.touch{--grip:clamp(154px,calc(30vw - var(--edgeL) - 1px),196px)}
 #ridePad .leftGrip{grid-template-columns:clamp(54px,7.6vw,64px) repeat(2,minmax(0,1fr));column-gap:4px}
 #ridePad :is(#padAux,#padModes){display:contents}
@@ -2613,6 +2614,8 @@ body[data-sky] #back.fitting{filter:none}
 #padClutch :is(span,strong){position:relative;top:21%}
 #padClutch.pulled :is(span,strong){top:-21%}
 #padClutch:before{content:"";position:absolute;inset:14px 3px;background:repeating-linear-gradient(#cdf9e988 0 1px,transparent 1px 10%);mask-image:linear-gradient(90deg,black 4px,transparent 4px calc(100% - 4px),black calc(100% - 4px))}
+#padClutch:after{content:"";position:absolute;z-index:-1;left:3px;right:3px;top:calc(15px + (1 - var(--lock))*(100% - 30px));bottom:calc(15px + var(--bite)*(100% - 30px));border-inline:3px solid #ffbf71;background:#ffb15a18;border-radius:3px}
+#padClutch.friction span{color:#ffcf92}
 #padClutch b{position:absolute;top:calc(4px + var(--pull)*(100% - 28px));left:4px;right:4px;height:20px;border:1px solid #bcffed;border-radius:6px;background:#69e4c4;box-shadow:0 2px 6px #0008}
 #padClutch b:after{content:"";position:absolute;inset:6px 25%;border-block:2px solid #183c32}
 #padClutch:not(.down) :is(b,i){transition:top .18s ease-out,transform .18s ease-out}
@@ -2620,8 +2623,8 @@ body[data-sky] #back.fitting{filter:none}
 #padClutch.down strong{color:#ffe2b0}
 #ridePad .rightGrip :is(#padStart,#padCare button){height:var(--keyH)}
 #ridePad .leftGrip #padLegs button{background:#12302fe6}
-#ridePad .rightGrip .lever{padding:0;font-size:14px;height:var(--driveH)}
 #ridePad :is(.padExtra,.rightGrip) button:not(#padStart):not(#padGas){flex-direction:column;gap:1px;line-height:1.05;padding:0}
+#hud.touch #ridePad .rightGrip button.lever:not(#padGas){grid-column:1/3;flex-direction:row;gap:6px;font-size:14px;height:auto;align-self:stretch}
 #ridePad .padExtra svg,#ridePad button.lever svg,#ridePad #padStart svg{width:18px;height:18px;color:#b6ede6}
 #ridePad #padLeft svg{color:#ffbd76}
 #ridePad #padCare svg{width:22px;height:22px}
