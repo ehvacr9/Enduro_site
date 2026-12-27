@@ -87,7 +87,35 @@ function* prepareMotorcycles(){
   data.ready=true
  }
 }
+// Use the actual start camera and lights, while the loading screen is up.
+// Keep the entire set within a few pixels. This uploads decals, wheel buffers
+// and the joint shader once without a second scene or a second full-size pass.
+function warmRoomModels(){
+ const parent=group(world),bikes=[],outfit=closeRider(unpackOutfit(wardrobe.outfit()));
+ parent.scale.setScalar(.002);
+ camera.getWorldDirection(parent.position).multiplyScalar(4).add(camera.position);
+ parent.add(outfit.root);
+ for(let i=0;i<models.length;i++){
+  const bike=nearMotorcycle(i);
+  bikes.push(bike);parent.add(bike.root)
+ }
+ parent.updateMatrixWorld(true);
+ return ()=>{
+  parent.removeFromParent();outfit.dispose();
+  for(const bike of bikes)bike.dispose()
+ }
+}
+
+// Keep at most one detached set of wheel / decal nodes per model. The geometry
+// belongs to the showroom, only instanced attributes belong to this copy.
+const spareMotorcycles=new Map();
+function clearMotorcycles(){
+ for(const bike of spareMotorcycles.values())bike.release();
+ spareMotorcycles.clear()
+}
 function nearMotorcycle(index){
+ const spare=spareMotorcycles.get(index);
+ if(spare){spareMotorcycles.delete(index);return spare}
  const m=models[index],data=m.roomBike,root=new T.Group(),instanced=[];
  const steer=group(root),front=group(steer),rear=group(root);
  steer.position.copy(data.axis);front.position.subVectors(data.front,data.axis);rear.position.copy(data.back);
@@ -104,6 +132,12 @@ function nearMotorcycle(index){
   steer.rotation.y=-.39*r.yaw;
   front.rotation.x=-r.wheel*.34/m.frontR;rear.rotation.x=-r.wheel*.34/m.rearR
  }
- function dispose(){root.removeFromParent();for(const o of instanced)o.dispose()}
- return {index,root,move,dispose,steer,grips:data.grips,feet:data.feet}
+ function release(){for(const o of instanced)o.dispose()}
+ function dispose(){
+  root.removeFromParent();
+  if(spareMotorcycles.has(index))release();
+  else spareMotorcycles.set(index,bike)
+ }
+ const bike={index,root,move,dispose,release,steer,grips:data.grips,feet:data.feet};
+ return bike
 }

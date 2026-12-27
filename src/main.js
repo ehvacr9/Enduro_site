@@ -235,7 +235,9 @@ function begin(){
    await paintLoading(98,'繪製起點與儀表');
    // 晴天也會濺水。先走過完整的離屏繪製與風鏡折射，再清除測試水滴。
    addDroplet();
-   try{trafficDetails?.gather();renderRide(0)}finally{trafficDetails?.restore()}
+   const releaseWarmup=publicRoom.active?warmRoomModels():null;
+   try{trafficDetails?.gather();renderRide(0)}
+   finally{trafficDetails?.restore();releaseWarmup?.()}
    if(!wx.rain){wipeLens();renderer.render(world,camera)}
    await settleStartView();
    await paintLoading(100,'起點就緒');

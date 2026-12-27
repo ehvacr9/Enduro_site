@@ -78,6 +78,7 @@ const trailTraffic=(()=>{
  }
  function clear(){
   releaseRigs(pool);riders.length=0;
+  roomGarments.clear();clearMotorcycles()
   speech=null;nextTalk=collisionTime=0
  }
  // 停車場出入口共用弧長，切換車轍時保留剩餘行程。預看點越過出口也會落在下一段路。
@@ -722,26 +723,30 @@ const trailTraffic=(()=>{
    const cam=flying?airCam:camera;
    remoteView.setFromProjectionMatrix(clipMatrix.multiplyMatrices(cam.projectionMatrix,cam.matrixWorldInverse))
   }
-  let built=false,retired=false,builtBike=false,nextKit,nextDistance=9**2;
+  const mirror=online&&!flying&&mirrorDue(last);
+  let built=false,retired=false,builtBike=false,nextKit,nextBike,nextDistance=9**2,bikeDistance=8**2;
   const view=flying?eye:camera.position;
   for(let i=0;i<max(actors.length,pool.length);i++){
    const r=actors[i],rig=pool[i]??=makeTrailRider(...colors[i%colors.length]);
    if(r)r.range=(r.x-eye.x)**2+(r.z-eye.z)**2;
    if(r?.remote){
     // Share one terrain sample between distance, culling and the animated rig.
-    const floorY=high?0:getHeight(r.x,r.z)+1;
+    r.floorY=high?undefined:getHeight(r.x,r.z);
+    const floorY=high?0:r.floorY+1;
     bounds.center.set(r.x,floorY,r.z);
     if(high)r.range=Infinity;
     else if(flying)r.range+=(eye.y-floorY)**2;
     // Wider retention band and one retirement per frame avoid many GL deletions on ascent.
     const d2=high?Infinity:flying?r.range:min(r.range,(view.x-r.x)**2+(view.z-r.z)**2+(view.y-floorY)**2);
-    if(r.closeKit&&(r.kit!==r.closeKit.kit||!retired&&d2>17**2)){
+    if(r.closeKit&&(r.kit!==r.closeKit.kit||!retired&&d2>12**2)){
      r.rig?.removeKit();r.closeKit.dispose();r.closeKit=null;retired=true
     }
-    if(r.fullBike&&d2>13**2){r.fullBike.dispose();r.fullBike=null}
+    if(r.fullBike&&d2>13**2){r.rig?.removeKit();r.fullBike.dispose();r.fullBike=null}
     const close=d2<(r.motor?6.6:5.4)**2;
     if(close&&!r.fullBike&&!builtBike&&models[r.bikeIndex]?.roomBike.ready){
      r.fullBike=nearMotorcycle(r.bikeIndex);builtBike=true
+    }else if(!r.fullBike&&d2<bikeDistance&&models[r.bikeIndex]?.roomBike.ready){
+     nextBike=r;bikeDistance=d2
     }
     r.motor=close?r.fullBike:null;
     const near=r.kit&&d2<(r.detail?8:6.5)**2;
@@ -759,14 +764,15 @@ const trailTraffic=(()=>{
    }
    rig.owner=r;r.rig=rig;
    // Names, map pins, beacons and audio follow the interpolated position even off screen.
-   if(online&&(high||r.range>200**2||(flying||r.range>12**2)&&!remoteView.intersectsSphere(bounds))){
+   if(online&&(high||r.range>200**2||(!mirror||r.range>12**2)&&!remoteView.intersectsSphere(bounds))){
     rig.root.visible=false;continue
    }
    rig.root.visible=true;
    rig.pose(r,flying?1:1-smooth(57,78,sqrt(r.range)))
   }
   // Prepare the next approaching outfit before its first visible GPU upload.
-  if(nextKit&&!built&&!retired)nextKit.closeKit=closeRider(nextKit.kit)
+  if(nextKit&&!built&&!retired)nextKit.closeKit=closeRider(nextKit.kit);
+  if(nextBike&&!builtBike&&!built)nextBike.fullBike=nearMotorcycle(nextBike.bikeIndex)
  }
  return {startRide,prepareRoom,clear,move,update,contact,separate,talkHUD,get speech(){return speech},advance,driver,driverAt,lineup,pool,riders,yieldToHorn,routePoint,readLine,motor}
 })();

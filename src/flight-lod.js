@@ -29,8 +29,12 @@ function distantCrowns(parts,shape,leaf){
  view.computeBoundingSphere();
  return view
 }
-// 僅合併林道外的 17 × 17 地塊。沿用原材質、頂點屬性和每條接縫的全部頂點。
-// 林道內會隨天氣變形的 65 × 65 地塊始終共用騎乘的頂點緩衝區。
+// Keep border vertices and material attributes exactly as indexed. A distant
+// index alone still uploads the full vertex arrays for every unseen tile.
+function groundLayout(index){
+ const vertices=[...new Set(index)],offsets=new Map(vertices.map((id,i)=>[id,i]));
+ return {vertices,faces:index.map(i=>offsets.get(i))}
+}
 function distantGround(parts,layout){
  const geo=new T.BufferGeometry(),stride=layout.vertices.length;
  for(const [name,attr] of Object.entries(parts[0].geometry.attributes)){
@@ -42,7 +46,8 @@ function distantGround(parts,layout){
   }
   geo.setAttribute(name,new T.BufferAttribute(values,n,attr.normalized))
  }
- const faces=new Uint16Array(parts.length*layout.faces.length);
+ const Index=parts.length*stride>65535?Uint32Array:Uint16Array;
+ const faces=new Index(parts.length*layout.faces.length);
  let k=0;
  for(let p=0;p<parts.length;p++)for(const i of layout.faces)faces[k++]=p*stride+i;
  geo.setIndex(new T.BufferAttribute(faces,1));geo.computeBoundingSphere();
@@ -52,8 +57,7 @@ function prepareAirBlocks(){
  const groups=new Map(),a=flight;
  const leaf=new T.MeshLambertMaterial({flatShading:true});
  a.crown=new T.SphereGeometry(1,5,3);a.highCrown=new T.SphereGeometry(1,6,2);
- const index=distantTileIndex(4,17).array;
- const vertices=[...new Set(index)],layout={vertices,faces:index.map(i=>vertices.indexOf(i))};
+ const layout=groundLayout(distantTileIndex(4,17).array);
  a.blocks=[];a.fine=[];
  for(const m of chunks){
   if(m.material===brushMaterial||m.userData.bed||m.material===trackMat)a.fine.push(m);
@@ -114,7 +118,7 @@ function flightDetail(v,farPlane){
  }
  for(const block of a.blocks){
   const {center,radius}=block.bounds;
-  const limit=(block.woods?(crowded?86:125):190)*size+(block.view.visible?0:28);
+  const limit=(block.woods?(crowded?70:125):190)*size+(block.view.visible?0:28);
   const d=center.distanceToSquared(v);
   useAirBlock(block,d>(radius+limit)**2);
   if(block.woods&&block.view.visible){
@@ -124,7 +128,10 @@ function flightDetail(v,farPlane){
  }
  for(const m of a.fine){
   const {center,radius}=tileBounds(m.geometry);
-  const range=m.material===trackMat?185:m.material===brushMaterial?112:82;
+  // In crowded low flight keep at least the riding radius for every near pass.
+  // The track remains legible beyond the individual blades and gravel.
+  const range=crowded?(m.material===trackMat?108:60):
+   m.material===trackMat?185:m.material===brushMaterial?112:82;
   m.visible=center.distanceToSquared(v)<(radius+range*size+(m.visible?12:0))**2
  }
  for(const {geo,full,far} of a.details){

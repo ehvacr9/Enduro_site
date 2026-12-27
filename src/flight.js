@@ -197,7 +197,7 @@ async function prepareFlight(){
  prepareAirBlocks();packFoliage();
  // 手機由騎乘與飛行各自的鏡頭挑選可見區塊，不在起點一次上傳整座林道。
  if(handheld)return;
- await paintLoading(88,'預載完整林道與車隊');
+ await paintLoading(88,'預載林道與車隊');
  // 在載入畫面下先畫一張涵蓋全圖的小圖，連同區塊頂點、貼圖及車模一起送至 GPU。
  const viewport=renderer.getViewport(new T.Vector4()),shadow=renderer.shadowMap;
  const {enabled,type,needsUpdate}=shadow;
@@ -205,6 +205,13 @@ async function prepareFlight(){
  warm.position.set(X0+landWidth/2,3000,Z0+landDepth/2);warm.rotation.x=-PI/2;
  try{
   setAirScene(true);renderer.shadowMap.enabled=false;
+  // Full rooms also need 19 bikes, close garments and the flight atlas.
+  // Keep the complete CPU scene but upload detailed terrain around spawn first.
+  // setAirScene(false) restores every cell before normal view culling takes over.
+  if(publicRoom.active){
+   const start=launchPoint();
+   for(const {node,x,z,r} of cells.values())node.visible=(x-start.x)**2+(z-start.z)**2<(240+r)**2
+  }
   trailTraffic.update(warm.position,trailTraffic.lineup(trails.find(t=>t.free)));
   renderer.setViewport(0,0,8,8);
   await renderer.compileAsync(world,warm);
@@ -394,10 +401,13 @@ function leaveFlight(){
  soundSet();last=performance.now()
 }
 // 空中資訊圖層。標示沿實際三維節點投影，畫面後方及地平線以外的點不繪製。
+// Retain the projected strokes, never the screen position of a rider.
+// Reuse storage while the camera turns; keep the compass and beacons at RAF rate.
+const beaconLines=new Float32Array(49*4),overlayPoint=V(),overlayClip=new T.Matrix4();
 function airOverlay(time){
  const a=flight,cam=airCam,r=garageRoutes[a.index],v=cam.position,w=innerWidth,h=innerHeight;
  const g=surveyCanvas(flyCanvas,w,h,a.overlayDpr),height=v.y-airFloor(v.x,v.z);
- const vector=V(),mat=new T.Matrix4().multiplyMatrices(cam.projectionMatrix,cam.matrixWorldInverse);
+ const vector=overlayPoint,mat=overlayClip.multiplyMatrices(cam.projectionMatrix,cam.matrixWorldInverse);
  const reach=max(365,height*5+90);
  function inView(q,dy){
   if(abs(v.x-q.x)+abs(v.z-q.z)>reach)return false;
@@ -454,17 +464,22 @@ function airOverlay(time){
   }
  }
  // 信標投影與路線圖分開。垂直俯視時保留底部光環，避免光柱縮成一個點。
- const shafts=[];
+ let strokes=0;
  function beacon(vehicle,mine){
   const {x,z}=vehicle;
   // 接近時把信標底端抬到安全帽上方，保留騎士輪廓。
-  const near=!mine&&vehicle.rig?1-smooth(7,21,hypot(x-v.x,z-v.z,height)):0;
-  const q={x,z,y:getHeight(x,z)+.65+near*1.24},base=project(q);
-  if(!base)return;
-  const dy=clamp(hypot(x-v.x,z-v.z,height)*.14,3.8,93);
-  let top=project(q,dy);
-  if(!top)top=project(q,dy*.38)||base;
-  if(!mine&&publicRoom.active){shafts.push([base,top]);return}
+  const distance=hypot(x-v.x,z-v.z,height);
+  const near=!mine&&vehicle.rig?1-smooth(7,21,distance):0;
+  const q={x,z,y:(vehicle.floorY??getHeight(x,z))+.65+near*1.24};
+  if(!inView(q,0))return;
+  const bx=(.5+.5*vector.x)*w,by=(.5-.5*vector.y)*h;
+  const dy=clamp(distance*.14,3.8,93),tip=inView(q,dy)||inView(q,dy*.38);
+  const tx=tip?(.5+.5*vector.x)*w:bx,ty=tip?(.5-.5*vector.y)*h:by;
+  if(!mine&&publicRoom.active){
+   beaconLines[strokes++]=bx;beaconLines[strokes++]=by;
+   beaconLines[strokes++]=tx;beaconLines[strokes++]=ty;return
+  }
+  const base=[bx,by],top=[tx,ty];
   const color=mine?'#ff964b':'#58e9ff',radius=mine?6:3.8;
   g.save();g.lineCap='round';
   for(const [size,alpha] of [[radius*3,.12],[radius*1.6,.32],[radius*.72,.95],[1.25,1]]){
@@ -480,19 +495,26 @@ function airOverlay(time){
  }
  for(const rider of a.beacons)beacon(rider,false);
  // One path per glow layer. Overlapping beacons stay legible above a crowded entrance.
- if(shafts.length){
+ if(strokes){
   g.save();g.lineCap='round';g.strokeStyle=g.fillStyle='#58e9ff';
   g.beginPath();
-  for(const [[x,y],[u,v]] of shafts){g.moveTo(x,y);g.lineTo(u,v)}
+  for(let i=0;i<strokes;i+=4){
+   g.moveTo(beaconLines[i],beaconLines[i+1]);g.lineTo(beaconLines[i+2],beaconLines[i+3])
+  }
   for(const [width,alpha] of [[11.4,.12],[6,.32],[2.7,.95],[1.25,1]]){
    if(width===1.25)g.strokeStyle='#ffffff';
    g.lineWidth=width;g.globalAlpha=alpha;g.stroke()
   }
   g.beginPath();
-  for(const [[x,y]] of shafts){g.moveTo(x+3.8,y);g.arc(x,y,3.8,0,TAU)}
+  for(let i=0;i<strokes;i+=4){
+   const x=beaconLines[i],y=beaconLines[i+1];g.moveTo(x+3.8,y);g.arc(x,y,3.8,0,TAU)
+  }
   g.lineWidth=2;g.strokeStyle='#58e9ff';g.stroke();
   g.beginPath();
-  for(const [,[u,v]] of shafts){g.moveTo(u,v-3.2);g.lineTo(u+3.2,v);g.lineTo(u,v+3.2);g.lineTo(u-3.2,v);g.closePath()}
+  for(let i=2;i<strokes;i+=4){
+   const u=beaconLines[i],v=beaconLines[i+1];
+   g.moveTo(u,v-3.2);g.lineTo(u+3.2,v);g.lineTo(u,v+3.2);g.lineTo(u-3.2,v);g.closePath()
+  }
   g.fill();g.restore()
  }
  beacon(a.from==='ride'?p:launchPoint(),true);
@@ -510,7 +532,10 @@ function airOverlay(time){
  g.restore();
  g.lineWidth=1.4;g.strokeStyle='#081d21c9';g.fillStyle='#ffffffee';g.beginPath();g.arc(w/2,h/2,2.65,0,TAU);g.fill();g.stroke();
  // 光柱與羅盤跟隨每一幀。縮圖與地名在連續移動時另行更新。
- if(publicRoom.active&&a.beacons.length>=8&&time<a.nextInfo)return;
+ if(publicRoom.active&&a.beacons.length>=8){
+  // Offset the minimap upload from shadows and reflections, without starving it.
+  if(time<a.nextInfo||time<a.nextInfo+48&&(shadowStamp===time||waterStamp===time))return
+ }
  a.nextInfo=time+66;
  drawAirMap();
  const origin=lookPoint(),q=nearest(origin.x,origin.z,true);

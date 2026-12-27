@@ -227,10 +227,18 @@ function setGlass(d,live){
   uv.needsUpdate=true;matl.map=live?rearBuffer.texture:studioGlass()
  }
 }
+// Called before posing the room. Only the frames which can actually refresh
+// the mirror need close riders behind the player. Water / HUD may defer it further.
+function mirrorInterval(){return !started?240:secondaryPeriod(rideScale<.75?150:115,6,230)}
+function mirrorDue(now){
+ const d=model.instruments;
+ return helmetActive()&&d.mirrors.length&&p.walk.look<=.34&&
+  (mode!=='ride'||mirrorOwner!==d||mirrorStamp<0||now-mirrorStamp>=mirrorInterval())
+}
 function reflectBars(now,delay=1){
  const d=model.instruments;
  if(!helmetActive()||!d.mirrors.length||p.walk.look>.34){mirrorStamp=-100;return}
- const interval=!started?240:secondaryPeriod(rideScale<.75?150:115,6,230);
+ const interval=mirrorInterval();
  // 倒影和後視鏡分幀重繪。低幀率時最多延後一個更新週期。
  // 小地圖或儀表在上傳時只等到下一個空檔，不拖過半個更新週期。
  if(waterStamp===now)delay=2;

@@ -1,10 +1,28 @@
 // Built Beta client + real room handler + in-memory SQLite. No live players or public requests.
 const fs=require('node:fs'),http=require('node:http'),assert=require('node:assert/strict');
+const {freemem}=require('node:os');
 const {chromium,devices}=require('playwright');
 const seconds=Number(process.env.ROOM_SECONDS||18);
+const focus=Number(process.env.ROOM_FOCUS_SECONDS||seconds);
+const convoy=process.argv.includes('--convoy');
+const tracing=process.argv.includes('--trace');
+const profile=tracing||process.argv.includes('--profile');
 const renderOnly=process.argv.includes('--render-only');
 // Reproducible crowd in front of the third-person camera. Rider zero remains the latency probe.
-let pack,beep=-1;
+let pack,beep=-1,packMotion;
+// Shift the moving pack with the measured bike during long rides. Keep peer 0
+// on its original reference circle so its network delay stays measurable.
+function followBike(pose){
+ const now=Date.now(),x=pose[0],z=pose[1]+12;
+ if(!packMotion){packMotion={x,z,now,dx:0,dz:0};return}
+ const u=packMotion,k=Math.min(1,(now-u.now)/250);
+ [u.x,u.z]=movePack(now);
+ u.dx=(x-u.x)*k;u.dz=(z-u.z)*k;u.now=now
+}
+function movePack(ms){
+ const u=packMotion,k=Math.min(1,Math.max(0,(ms-u.now)/155));
+ return [u.x+u.dx*k,u.z+u.dz*k]
+}
 const starts=new Map();
 function trajectory(i,ms){
  if(pack&&i){
@@ -13,12 +31,20 @@ function trajectory(i,ms){
   return [x+u*Math.cos(yaw)+d*Math.sin(yaw),z+u*Math.sin(yaw)-d*Math.cos(yaw),
    Math.atan2(Math.cos(yaw+t),-Math.sin(yaw+t)),1.4,.12,.1,0,0,0,0,2600,.2,0]
  }
+ const [dx,dz]=i&&packMotion?movePack(ms):[0,0];
  const t=ms*.0005+i*2.4,rad=11+i%5;
- return [((i%7)-3)*7+rad*Math.sin(t),-12+(Math.floor(i/7)-3)*7+rad*Math.cos(t),
+ return [dx+((i%7)-3)*7+rad*Math.sin(t),dz-12+(Math.floor(i/7)-3)*7+rad*Math.cos(t),
   Math.atan2(Math.cos(t),Math.sin(t)),.5*rad,.12,.1,0,0,0,0,4400,.38,0]
 }
-function observe(){
- const stats=window.run={samples:[],network:[]};
+function observe(profile){
+ const stats=window.run={samples:[],network:[],longTasks:[]};
+ if(PerformanceObserver.supportedEntryTypes.includes('longtask')){
+  new PerformanceObserver(list=>{
+   if(stats.on)for(const entry of list.getEntries()){
+    stats.longTasks.push([performance.timeOrigin+entry.startTime,entry.duration])
+   }
+  }).observe({type:'longtask'})
+ }
  const cues=window.observedCues=[];
  function monitor(node){
   const analyser=audio.createAnalyser(),block=new Float32Array(4096);
@@ -41,6 +67,26 @@ function observe(){
  window.catalog={saved:wardrobe.outfit,actors:publicRoom.actors,kitModels,kitFinishes,packOutfit,unpackOutfit,kitColorsFor};
  window.soundBanks=()=>({banks:roomSamples.size,ready:models.filter(m=>m.roomBike.ready).length,
     active:trailTraffic.pool.filter(o=>o.voice).length,looped:trailTraffic.pool.filter(r=>r.voice?.layers).length,rate:audio?.sampleRate});
+ window.buffers=()=>{
+  const seen=new Set(),sizes={};
+  function measure(g,k){
+   if(!g)return;
+   for(const [name,a] of Object.entries({...g.attributes,index:g.index})){
+    if(!a||seen.has(a.array.buffer))continue;
+    const label=k+' '+name;seen.add(a.array.buffer);
+    sizes[label]=(sizes[label]||0)+a.array.buffer.byteLength
+   }
+  }
+  for(const m of models){
+   m.root.traverse(o=>measure(o.geometry,'garage'));
+   for(const g of m.roomBike.groups)measure(g.g,'bikes')
+  }
+  for(const m of chunks)measure(m.geometry,m.material===trailMat?'ground':m.material===brushMaterial?'brush':m.material===canopyMaterial?'trees':'scenery');
+  world.traverse(o=>measure(o.geometry,'rest'));
+  const mb=n=>Math.round(n/104857.6)/10;
+  return {heap:mb(performance.memory?.usedJSHeapSize||0),total:mb(Object.values(sizes).reduce((s,v)=>s+v,0)),
+   largest:Object.entries(sizes).sort((a,b)=>b[1]-a[1]).slice(0,15).map(([k,n])=>[k,mb(n)])}
+ };
  window.inspectRoom=()=>{
   const buffers=new Set();
   for(const m of models)for(const root of [m.rider.torso,m.rider.limbs])root.traverse(o=>{
@@ -59,15 +105,24 @@ function observe(){
    items:model.rider.items,third:!firstView,origin:[p.x,p.z,p.heading],poolMs:window.poolMs}
  };
  // Render the same frozen pose both ways, including the actual shaders and livery.
- window.compareBodies=()=>{
+ window.compareBodies=(garments=false)=>{
   const w=640,h=320,target=new T.WebGLRenderTarget(w,h),old=renderer.getRenderTarget();
   const masks=new Map(),layers=camera.layers.mask,visible=publicRoom.actors.map(r=>r.rig.parts.body.visible);
+  // Independently paint the original pieces for this comparison only.
+  const reference=new Set();
+  if(garments)for(const r of publicRoom.actors)r.detail?.root.traverse(o=>{
+   if(o.kitSource){dressMesh(o,r.kit.colors);reference.add(o)}
+  });
   world.traverse(o=>{
-   if(o.isLight||o.geometry?.attributes.riderPart){
+   if(o.isLight||(garments?reference.has(o)||o.geometry?.attributes.kitJoint:o.geometry?.attributes.riderPart)){
     masks.set(o,o.layers.mask);o.layers.enable(29)
    }
   });
+  function show(which){
+   for(const o of masks.keys())if(!o.isLight)o.visible=which==='batch'?!!o.joints:which==='solo'&&!!o.kitVariant
+  }
   function capture(which){
+   if(garments)show(which);
    window.soloBodies=which!=='batch';
    if(which==='empty')for(const r of publicRoom.actors)r.rig.parts.body.visible=false;
    const pixels=new Uint8Array(w*h*4);
@@ -91,20 +146,71 @@ function observe(){
    }
    return {ink,changed,draws:solo.calls-empty.calls,batched:batch.calls-empty.calls}
   }finally{
+   if(garments)show('batch');
+   for(const o of reference){releaseVariant(o.kitVariant);o.kitVariant=null;o.geometry=o.kitSource}
    for(const [o,mask] of masks)o.layers.mask=mask;
    camera.layers.mask=layers;renderer.setRenderTarget(old);target.dispose()
   }
  };
+ // Optional diagnostics. Only consume timer queries that the GPU has already completed.
+ let row,query;
+ if(profile){
+  const gl=renderer.getContext(),ext=gl.getExtension('EXT_disjoint_timer_query_webgl2'),pending=[];
+  const watch=(target,key,slot)=>{
+   const fn=target[key];
+   target[key]=function(...args){
+    if(!row)return fn.apply(this,args);
+    const t=performance.now(),value=fn.apply(this,args);
+    row[slot]+=performance.now()-t;
+    return value
+   }
+  };
+  watch(renderer,'render',0);watch(publicRoom,'frame',1);watch(publicRoom,'labels',2);
+  watch(gl,'bufferData',3);watch(gl,'texImage2D',3);watch(gl,'bufferSubData',3);
+  const cost=fn=>function(...args){
+   const t=performance.now(),v=fn(...args);if(row)row[4]+=performance.now()-t;return v
+  };
+  mixTraffic=cost(mixTraffic);airOverlay=cost(airOverlay);
+  window.beginFrame=time=>{
+   if(!stats.on)return;
+   const prev=stats.samples.at(-1);
+   if(prev&&frameStart-prev[0]-prev[9]>45)performance.mark('rideGap-'+stats.samples.length+'-'+(frameStart-prev[0]-prev[9]).toFixed(2));
+   if(ext&&pending.length&&gl.getParameter(ext.GPU_DISJOINT_EXT)){
+    for(const p of pending)gl.deleteQuery(p.id);
+    pending.length=0
+   }
+   while(pending.length&&gl.getQueryParameter(pending[0].id,gl.QUERY_RESULT_AVAILABLE)){
+    const p=pending.shift();
+    p.row[5]=gl.getQueryParameter(p.id,gl.QUERY_RESULT)/1e6;gl.deleteQuery(p.id)
+   }
+   row=[0,0,0,0,0,-1,renderer.info.memory.geometries,renderer.info.programs.length,mode==='fly'?flight.scale:rideScale];
+   if(ext&&pending.length<32){query=gl.createQuery();gl.beginQuery(ext.TIME_ELAPSED_EXT,query)}
+  };
+  window.endFrame=time=>{
+   if(!row)return;
+   if(query){gl.endQuery(ext.TIME_ELAPSED_EXT);pending.push({row,id:query});query=null}
+   row.push(+[shadowStamp,mirrorStamp,waterStamp].some(t=>t===time||t>=frameStart),performance.memory?.usedJSHeapSize/1e6);
+   stats.samples.at(-1).push(row);row=null
+  }
+ }
  window.recordFrame=time=>{
   if(!stats.on)return;
   const r=publicRoom.actors.find(a=>a.name==='測試0');
   if(!r||publicRoom.actors.length!==49)throw Error('not full');
   const now=Date.now();
-  stats.samples.push([time,now,r.x,r.z,performance.now()-time,renderer.info.render.calls,publicRoom.actors.filter(r=>r.rig?.root.visible).length,p.x,p.z,window.frameStart-time,renderer.info.render.triangles,window.actorsMs,trailTraffic.pool.filter(o=>o.voice).length+idleMotors.length,performance.timeOrigin+performance.now()-now,publicRoom.actors.filter(r=>r.detail?.root.parent&&r.rig.root.visible).length])
+  stats.samples.push([time,now,r.x,r.z,performance.now()-time,renderer.info.render.calls,publicRoom.actors.filter(r=>r.rig?.root.visible).length,p.x,p.z,window.frameStart-time,renderer.info.render.triangles,window.actorsMs,trailTraffic.pool.filter(o=>o.voice).length+idleMotors.length,performance.timeOrigin+performance.now()-now,publicRoom.actors.filter(r=>r.detail?.root.parent&&r.rig.root.visible).length]);
+  if(profile)endFrame(time)
  };
  window.state=()=>[mode,p.x,p.z,p.stalled,p.v,!!p.pilot,p.cranking,plan.free];
  window.overlook=()=>{airCam.position.set(0,airFloor(0,0)+4,0);flight.pitch=.49;flight.dirty=true};
  window.raise=()=>{airCam.position.y=airFloor(airCam.position.x,airCam.position.z)+160;flight.dirty=true};
+ window.atlasStatus=()=>{
+  const tiles=flight.tiles,attrs=tiles[0].geometry.attributes;
+  const stride=Object.values(attrs).reduce((n,a)=>n+a.itemSize*a.array.BYTES_PER_ELEMENT,0);
+  return {high:aerial.active,restored:tiles.every(t=>t.visible),tiles:tiles.length,
+   fullBytes:tiles.length*stride*attrs.position.count,
+   farBytes:tiles.length*(stride*new Set(farIndex.array).size+farIndex.count*4)}
+ };
  const fetchReal=window.fetch;
  window.fetch=async function(url,opts){
   const start=performance.now(),result=await fetchReal(url,opts);
@@ -112,7 +218,7 @@ function observe(){
   return result
  }
 }
-function metrics(stage,{samples:s,network:n}){
+function metrics(stage,{samples:s,network:n,longTasks},hostGaps){
  const q=(a,p)=>+a.slice().sort((x,y)=>x-y)[Math.floor((a.length-1)*p)].toFixed(2);
  const times=[],lags=[],dev=[],jump=[],frames=[];
  let frozen=0;
@@ -129,34 +235,54 @@ function metrics(stage,{samples:s,network:n}){
  }
  assert.ok(s.length>40&&n.length>5);
  const elapsed=s.at(-1)[0]-s[0][0];
+ const actual=times.map((d,i)=>d+s[i+1][9]-s[i][9]),work=s.map(v=>v[4]-v[9]);
  const out={stage,frames:s.length,seconds:+(elapsed/1000).toFixed(1),fps:+(1000*times.length/elapsed).toFixed(1),
+  p99:q(times,.99),over50:times.filter(d=>d>50).length,at100:times.filter(d=>d>=99.95).length,
+  callback100:actual.filter(d=>d>=100).length,callback99:q(actual,.99),callbackMax:q(actual,1),outside99:q(actual.map((d,i)=>d-work[i]),.99),
   p95:q(times,.95),maxMs:q(times,1),lateStart95:q(s.map(v=>v[9]),.95),long100:times.filter(v=>v>100).length,frameWork95:q(frames,.95),cpu95:q(s.map(v=>v[4]-v[9]),.95),actors95:q(s.map(v=>v[11]),.95),triangles:q(s.map(v=>v[10]),.5),calls:q(s.map(v=>v[5]),.5),voices:q(s.map(v=>v[12]),1),clockSpanMs:+(q(s.map(v=>v[13]),1)-q(s.map(v=>v[13]),0)).toFixed(1),rigs:q(s.map(v=>v[6]),.5),closeMax:q(s.map(v=>v[14]),1),
   rtt50:q(n.map(v=>v[0]),.5),rtt95:q(n.map(v=>v[0]),.95),age50:q(lags,.5),age95:q(lags,.95),error95m:q(dev,.95),
   frozenPct:+(100*frozen/times.length).toFixed(2),excessMaxM:q(jump,1),bytes:q(n.map(v=>v[1]),.5),
   rideM:+Math.hypot(s[0][7]-s.at(-1)[7],s[0][8]-s.at(-1)[8]).toFixed(1)};
  console.log(JSON.stringify(out));
+ if(profile){
+  const columns=['render','actors','labels','uploads','audioOverlay','gpu','geometry','programs','scale','secondary','heapMB'];
+  const summary=Object.fromEntries(columns.map((k,i)=>{
+   const v=s.map(a=>a[15][i]).filter(x=>x>=0);
+   return [k,v.length?[q(v,.5),q(v,.95),q(v,1)]:null]
+  }));
+  const worst=actual.map((ms,i)=>[i+1,+ms.toFixed(1),+work[i].toFixed(1),...s[i][15].map(n=>+n.toFixed(2))]).sort((a,b)=>b[1]-a[1]).slice(0,6);
+  console.log('profile',stage,JSON.stringify({summary,worst}))
+ }
  assert.ok(out.voices<=8,'remote sound sources grew with the roster');
  if(stage==='pack')assert.ok(out.rigs>=40,'crowd is out of view');
- for(let i=0;i<times.length;i++)if(times[i]>100)console.log('slow frame ms, previous work ms, next late start ms',
-  Math.round(times[i]),Math.round(s[i][4]-s[i][9]),Math.round(s[i+1][9]));
+ for(let i=0;i<times.length;i++)if(times[i]>=99.95||actual[i]>=100){
+  const end=s[i+1][1]-work[i+1],start=end-actual[i];
+  const overlap=Math.max(0,...hostGaps.map(([a,b])=>Math.min(end,b)-Math.max(start,a+50)));
+  const task=Math.max(0,...longTasks.map(([a,d])=>Math.min(end,a+d)-Math.max(start,a)));
+  console.log('slow ms RAF/work/late/callback/host/task',i,
+   ...[times[i],work[i],s[i+1][9],actual[i],overlap,task].map(Math.round))
+ }
  assert.ok(Math.abs(out.age50)<1400&&out.error95m<8,'check remote identity and pose clock');
- if(stage==='ride')assert.ok(out.rideM>8,'viewed rider should travel');
+ if(stage==='ride'){
+  assert.ok(out.rideM>8,'viewed rider should travel');
+  if(convoy)assert.ok(out.rigs>=5&&out.closeMax>0,'convoy out of view')
+ }
 }
 (async()=>{
  const {room,createRoom}=await import('./hosting/room-fixture.mjs');
- const code=fs.readFileSync('dist/game.js','utf8').replace('thumbnails();choose(0);',s=>s+'('+observe.toString()+')();')
+ const code=fs.readFileSync('dist/game.js','utf8').replace('thumbnails();choose(0);',s=>s+'('+observe.toString()+')('+profile+');')
   .replace('roomEvents.add(e);moveCue(e,f,true)',s=>s+';window.watchCue(e)')
   .replace('const group=bodies&&','const group=!window.soloBodies&&bodies&&')
   .replace('await trailTraffic.prepareRoom();','{const before=performance.now();await trailTraffic.prepareRoom();window.poolMs=performance.now()-before}')
   .replace('function frame(time,eye=p,high=false){',s=>s+'const startActors=performance.now();')
   .replace(/(trailTraffic\.update\(eye,actors,high\);[\s\S]*?)(\n }\n function labels\(\))/,'$1 window.actorsMs=performance.now()-startActors;$2')
-  .replace('function tick(time){','function tick(time){window.frameStart=performance.now();')
+  .replace('function tick(time){','function tick(time){window.frameStart=performance.now();window.beginFrame?.(time);')
   .replace('requestAnimationFrame(tick)\n}',"if(mode==='ride'||mode==='fly')recordFrame(time);requestAnimationFrame(tick)\n}");
- assert.ok(code.includes('siteRoom=true')&&code.includes('recordFrame(time)')&&code.includes('window.actorsMs=performance.now()'),'build with node build.mjs --beta 48');
+ assert.ok(code.includes('siteRoom=true')&&code.includes('recordFrame(time)')&&code.includes('window.actorsMs=performance.now()'),'build the Beta client before running the room benchmark');
  const browser=await chromium.launch({channel:'chrome',args:['--enable-unsafe-swiftshader','--autoplay-policy=no-user-gesture-required']});
  try{
  for(const mobile of process.argv.includes('--phone')?[true]:process.argv.includes('--desktop')?[false]:[true,false]){
-  starts.clear();beep=-1;pack=null;
+  starts.clear();beep=-1;pack=packMotion=null;let following=false;
   const {db,DB}=createRoom(),peers=[],errors=[];
   let serial=0,origin,live=false,roomAlias,roomKit,lastSent=0,maxGap=0;
   const post=body=>room(new Request(origin+'/v1/room',{method:'POST',headers:{origin,'Content-Type':'application/json'},body:JSON.stringify(body)}),DB);
@@ -167,7 +293,7 @@ function metrics(stage,{samples:s,network:n}){
      const chunks=[];for await(const c of req)chunks.push(c);
      const data=chunks.length?JSON.parse(Buffer.concat(chunks)):null;
      if(data?.type==='join'){roomAlias=data.name;roomKit=data.kit}
-     if(data?.type==='sync')live=true;
+     if(data?.type==='sync'){live=true;if(following)followBike(data.pose)}
      if(data)assert.doesNotMatch(JSON.stringify(data),/TestRider|aviator-3|prospect/,'account or gear sent to room');
      const lag=data?.type==='sync'?[22,32,15,37,28,22,16,35,18,48,24,20,29,34,22,17,24,20,30,19][serial++%20]:10;
      await new Promise(r=>setTimeout(r,lag));
@@ -245,13 +371,27 @@ function metrics(stage,{samples:s,network:n}){
     const gl=document.querySelector('#scene').getContext('webgl2'),ext=gl?.getExtension('WEBGL_debug_renderer_info');
     return ext?gl.getParameter(ext.UNMASKED_RENDERER_WEBGL):'WebGL'
    }));
+   const trace=tracing?await require('./ride-trace.cjs')(page,true):null;
    async function sample(name){
+    const main=name==='ride'||name==='flight';
+    if(trace&&main)await trace.start();
     await page.waitForTimeout(1700);
-    maxGap=0;
-    await page.evaluate(()=>{run.samples=[];run.network=[];run.on=true});
-    await page.waitForTimeout(seconds*1000);
-    console.log("peer max send gap",maxGap);
-    metrics(name,await page.evaluate(()=>{run.on=false;return run}));
+    const hostGaps=[];
+    let minFree=Infinity,host=Date.now(),maxHost=0;
+    const probe=setInterval(()=>{
+     const now=Date.now();
+     if(now-host>65)hostGaps.push([host,now]);
+     maxHost=Math.max(maxHost,now-host);host=now;
+     minFree=Math.min(minFree,freemem())
+    },50);
+    probe.unref();maxGap=0;
+    await page.evaluate(()=>{run.samples=[];run.network=[];run.longTasks=[];run.on=true});
+    await page.waitForTimeout((main?focus:seconds)*1000);
+    clearInterval(probe);
+    console.log("peer max send gap",maxGap,"max host timer delay ms",maxHost-50,"min available MiB",Math.round(minFree/1048576));
+    metrics(name,await page.evaluate(()=>{run.on=false;return run}),hostGaps);
+    if(trace&&main)await trace.stop();
+    if(profile||name==='high')console.log("buffers",name,JSON.stringify(await page.evaluate(()=>buffers())));
     assert.deepEqual(errors.slice(0,4),[])
    }
    await page.waitForFunction(()=>state()[0]==='ride');
@@ -279,7 +419,7 @@ function metrics(stage,{samples:s,network:n}){
    pack=kit.origin;await checkAudio('ride');await sample('pack');
    const worn=await page.evaluate(()=>catalog.actors.map(r=>{
     let count=0;
-    if(r.detail)r.detail.root.traverse(o=>{if(o.kitVariant)count++});
+    if(r.detail)r.detail.root.traverse(o=>{if(o.kitSource)count++});
     return [+r.name.slice(2),r.kit?.code,count,r.motor?.root.parent?r.motor.index:null]
    }));
    console.log('distinct outfits',new Set(outfits).size,'full detail',worn.filter(a=>a[2]===21).length);
@@ -291,19 +431,26 @@ function metrics(stage,{samples:s,network:n}){
    assert.equal(banks.ready,19);assert.equal(banks.banks,19);assert.ok(banks.looped>0&&banks.looped<=3);
    const match=await page.evaluate(()=>compareBodies());
    console.log('frozen pose',match);
+   const suits=await page.evaluate(()=>compareBodies(true));
+   console.log('frozen garments',suits);
+   assert.ok(suits.batched>0&&suits.batched*10<suits.draws&&suits.ink>500&&suits.changed<suits.ink*.025,'close outfit rendering');
    if(process.argv.includes('--shots'))await page.screenshot({path:'dist/pack-'+(mobile?'phone':'desktop')+'.png',scale:'css'});
    assert.ok(match.draws+bikes.length>=40&&match.batched===2&&match.ink>500&&match.changed<match.ink*.025,'mounted rider rendering');
-   pack=null;
+   pack=null;following=convoy;
    await page.keyboard.press('KeyV');
    await page.keyboard.press('KeyE');await page.waitForTimeout(1800);
    await page.click('#pilot');await page.waitForTimeout(800);
    console.log('start',await page.evaluate(()=>state()));
    await sample('ride');console.log('end',await page.evaluate(()=>state()));
+   following=false;packMotion=null;
    await page.click('#rideFly');await page.waitForSelector('#loader',{state:'hidden'});
    await page.waitForFunction(()=>state()[0]==='fly');await page.evaluate(()=>overlook());
    await checkAudio('fly');
    await page.keyboard.down('ArrowRight');await sample('flight');
    await page.evaluate(()=>raise());await sample('high');
+   const atlas=await page.evaluate(()=>atlasStatus());
+   console.log('atlas',JSON.stringify(atlas));
+   assert.ok(atlas.high&&atlas.restored&&atlas.farBytes<atlas.fullBytes/3,'high atlas or close terrain');
    if(!renderOnly)assert.ok(await page.evaluate(()=>roomPeak()<.00001&&soundBanks().active===0),'silent when high')
   }finally{
    for(const timer of timers)clearInterval(timer);

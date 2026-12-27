@@ -43,13 +43,92 @@ function zoneRider(g,paint,jersey){
  g.setAttribute('outfitZone',new T.BufferAttribute(zones,1))
 }
 
+// One draw per close outfit. Keep garment-local coordinates for fabric, badges
+// and the curved lens. Only the 21 rigid transforms change during animation.
+// Recycle a bounded set of buffers across different outfits on repeated passes.
+const roomGarments=(()=>{
+ const spare=[],inverse=new T.Matrix4(),joint=new T.Matrix4();
+ let bytes=0;
+ function allocate(n,m,count){
+  const g=new T.BufferGeometry(),material=kitFinish.clone(),palette=new Float32Array(count*16);
+  const capacity=Math.ceil(n/4096)*4096,faces=Math.ceil(m/8192)*8192;
+  const index=capacity<=65535?new Uint16Array(faces):new Uint32Array(faces);
+  g.setIndex(new T.BufferAttribute(index,1).setUsage(T.DynamicDrawUsage));
+  let size=index.byteLength;
+  for(const [key,len,Type] of [['position',3,Float32Array],['color',3,Float32Array],
+   ['kitMaterial',4,Uint8Array],['kitStamp',4,Uint8Array],['kitJoint',1,Uint8Array]]){
+   const a=new Type(len*capacity);size+=a.byteLength;
+   g.setAttribute(key,new T.BufferAttribute(a,len).setUsage(T.DynamicDrawUsage))
+  }
+  g.boundingSphere=new T.Sphere(V(0,1,0),1.65);
+  material.customProgramCacheKey=()=>'room-kit-'+count;
+  material.onBeforeCompile=s=>{
+   kitShader(s);
+   s.uniforms.kitPose={value:palette};
+   s.vertexShader='attribute float kitJoint; uniform mat4 kitPose['+count+'];\n'+s.vertexShader
+    .replace('#include <begin_vertex>','mat4 pose=kitPose[int(kitJoint)]; vec3 transformed=(pose*vec4(position,1.)).xyz;')
+    .replace('lensNormal=normalMatrix*curved;', 'lensNormal=normalMatrix*mat3(pose)*curved;')
+  };
+  const body=new T.Mesh(g,material);
+  body.onBeforeRender=()=>{
+   inverse.copy(body.matrixWorld).invert();
+   for(let i=0;i<count;i++)joint.multiplyMatrices(inverse,body.joints[i].matrixWorld).toArray(palette,i*16)
+  };
+  return {body,count,capacity,faces,size}
+ }
+ function destroy(slot){slot.body.geometry.dispose();slot.body.material.dispose()}
+ function fit(root,pieces,colors){
+  let n=0,m=0;
+  for(const {geometry:g} of pieces){
+   n+=g.attributes.position.count;m+=g.index?.count??g.attributes.position.count
+  }
+  const i=spare.findIndex(o=>o.count===pieces.length&&o.capacity>=n&&o.faces>=m);
+  const slot=i<0?allocate(n,m,pieces.length):spare.splice(i,1)[0];
+  if(i>=0)bytes-=slot.size;
+  const {body}=slot,g=body.geometry,a=g.attributes,indices=g.index.array;
+  let base=0,k=0;
+  for(let j=0;j<pieces.length;j++){
+   const o=pieces[j],source=o.geometry.attributes,count=source.position.count;
+   // Paint straight into the destination. The immutable catalog shapes only
+   // drive joints; no intermediate per-rider clone of color or stamp data.
+   a.position.array.set(source.position.array,base*3);
+   const attributes={};
+   for(const key of ['color','kitMaterial','kitStamp']){
+    const length=a[key].itemSize,offset=base*length;
+    const view=a[key].array.subarray(offset,offset+count*length);
+    view.set(source[key].array);
+    attributes[key]=new T.BufferAttribute(view,length)
+   }
+   paintDyeGeometry({attributes,userData:o.geometry.userData},colors);
+   a.kitJoint.array.fill(j,base,base+count);
+   const src=o.geometry.index?.array;
+   if(src)for(let t=0;t<src.length;t++)indices[k++]=base+src[t];
+   else for(let t=0;t<count;t++)indices[k++]=base+t;
+   base+=count;o.visible=false
+  }
+  for(const key in a)a[key].needsUpdate=true;
+  g.index.needsUpdate=true;g.setDrawRange(0,k);
+  body.joints=pieces;root.add(body);
+  return slot
+ }
+ function release(slot){
+  slot.body.removeFromParent();slot.body.joints=null;
+  spare.push(slot);bytes+=slot.size;
+  while(bytes>(handheld?4:9)*1024*1024||spare.length>6){
+   const oldest=spare.shift();bytes-=oldest.size;destroy(oldest)
+  }
+ }
+ function clear(){for(const slot of spare)destroy(slot);spare.length=bytes=0}
+ return {fit,release,clear}
+})();
+
 // Full detail attaches to the very same hips, controls and foot contact points.
-// Reuse painted variants with the garage; release references when leaving the room.
+// The reference meshes provide transforms; the packed batch owns the only paint buffers.
 function closeRider(kit){
  const root=new T.Group(),torso=group(root),pieces=[],{items,colors}=kit;
  function wear(parent,key,index,s){
   const o=gearMesh(parent,key==='helmet'?helmetShape(items[0],items[1]):gearShape(key,items[index],s));
-  dressMesh(o,colors);pieces.push(o);return o
+  pieces.push(o);return o
  }
  wear(torso,'chest',2);wear(torso,'armor',6);
  const helmet=wear(torso,'helmet',0);
@@ -60,6 +139,7 @@ function closeRider(kit){
   glove:wear(root,'kickGrip',5,s),thigh:wear(root,'thigh',3,s),knee:wear(root,'knee',7,s),
   shaft:wear(root,'shaft',4,s),boot:wear(root,'boot',4,s)
  }));
+ const batch=roomGarments.fit(root,pieces,colors);
  const start=V(),axis=V(),up=V(0,1,0);
  function connect(o,a,b){
   o.position.copy(a).lerp(b,.5);o.scale.y=axis.subVectors(b,a).length();
@@ -99,8 +179,7 @@ function closeRider(kit){
   }
  }
  function dispose(){
-  root.removeFromParent();
-  for(const piece of pieces)releaseVariant(piece.kitVariant)
+  root.removeFromParent();roomGarments.release(batch)
  }
  return {root,pose,dispose,kit}
 }

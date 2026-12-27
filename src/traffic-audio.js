@@ -1,7 +1,7 @@
 // 陪騎使用獨立脈衝波，沿用車款點火節奏和齒比。音源隨近景車友輪用。
 function trafficSound(r,yaw){
  const flying=mode==='fly',eye=flying?airCam.position:p;
- const dx=r.x-eye.x,dz=r.z-eye.z,dy=getHeight(r.x,r.z)+.72-(flying?eye.y:p.height);
+ const dx=r.x-eye.x,dz=r.z-eye.z,dy=(r.floorY??getHeight(r.x,r.z))+.72-(flying?eye.y:p.height);
  const distance=max(.35,hypot(dx,dz,dy)),fx=sin(yaw),fz=-cos(yaw);
  const front=clamp((fx*dx+fz*dz)/distance,-1,1);
  const lateral=clamp((-fz*dx+fx*dz)/distance,-1,1);
@@ -73,7 +73,10 @@ function mixTraffic(){
    }else moveCue(e,trafficSound(e.r,yaw))
   }
   for(const rig of trailTraffic.pool)if(rig.owner?.rpm&&rig.owner.range<54**2&&!(rig.owner.motorAfter>now))closestMotors.push(rig);
-  closestMotors.sort((a,b)=>a.owner.range-b.owner.range);
+  // A small distance tie-breaker keeps adjacent bikes from swapping sample
+  // layers every mix tick, without changing the attenuation or voice budget.
+  for(const rig of closestMotors)rig.priority=rig.owner.range*(rig.voice?.layers ? .91 : rig.voice ? .96 : 1);
+  closestMotors.sort((a,b)=>a.priority-b.priority);
   closestMotors.length=min(8,closestMotors.length);
   for(const rig of trailTraffic.pool)if(rig.voice&&!closestMotors.includes(rig))quietTraffic(rig)
  }

@@ -550,8 +550,17 @@ function vergeSize(x,z,size,spread,radius){
  // 車輪附近還有 33 cm 的接觸範圍，與 undergrowth 使用相同的值。
  return max(.06,min(size*scale,room/spread,(room-brushContact)/radius))
 }
+// The order and winding of the leaf triangles also determine the flight LOD
+// and the bending masks. Share corners only within a single, same-color panel.
+const fernFace=[0,1,2,2,1,3,0,2,4],leafFace=[0,1,2,1,3,2,2,3,4];
+const fernBlade=[0,1,2,0,2,3,1,4,2,2,4,3],wideBlade=[0,1,2,0,2,3,2,1,4,2,4,3];
 function forest(A,B){
  let forest=new ForestBatch(),small=new Batch();
+ function panel(tone,points,faces){
+  const base=small.p.length/3,c=batchColor(tone);
+  for(const v of points)small.vertex(v[0],v[1],v[2],c);
+  for(const j of faces)small.faces.push(base+j)
+ }
  function tree(x,y,z,h,k,near){
   let t=pick([0x61584c,0x584938,0x454131,0x776352,0x615c51]),sx=range(-.18,.18)*h,sz=range(-.14,.14)*h;
   let a=[x,y-1.16,z],b=[x+sx*.52,y+h*.48,z+sz*.48],c=[x+sx,y+h*.87,z+sz];
@@ -594,19 +603,17 @@ function forest(A,B){
    if(handheld){
     for(let k=0;k<10;k++)rand();
     const root=point(0),left=point(.49,-.14),right=point(.49,.14),mid=point(.59,.004),tip=point(1.062,0,.026);
-    small.tri(root,left,mid,tint);small.tri(root,mid,right,tint);
-    small.tri(left,tip,mid,tint);small.tri(mid,tip,right,tint);
+    panel(tint,[root,left,mid,right,tip],fernBlade);
     continue
    }
    let v=point(0),a=point(.29,-.016),b=point(.29,.016);
    small.tri(v,a,b,0x8caa56);
    for(let m=0;m<5;m++){
     let t=.29+m*.125,n=t+.125,w=.19-.021*m,c=point(n,-.011),d=point(n,.011);
-    small.tri(a,b,c,tint);small.tri(c,b,d,tint);
-    for(let dir of [-1,1]){
-     let tip=point(t+range(.155,.215),dir*w,.043+.013*m);
-     small.tri(dir<0?a:b,dir<0?c:d,tip,dir<0?tint:C(tint).multiplyScalar(1.21))
-    }
+    const left=point(t+range(.155,.215),-w,.043+.013*m);
+    panel(tint,[a,b,c,d,left],fernFace);
+    const right=point(t+range(.155,.215),w,.043+.013*m);
+    small.tri(b,d,right,C(tint).multiplyScalar(1.21));
     a=c;b=d
    }
    small.tri(a,b,point(1.062,0,.026),tint)
@@ -622,8 +629,7 @@ function forest(A,B){
    let root=pt(0,0,-.07),neck=pt(.33,0,1.02),mid=pt(.63,0,.978),tip=pt(1.01,0,.643);
    let col=C(pick([0x215132,0x346238,0x376728,0x4b8035,0x2d6339]));
    if(handheld){
-    small.tri(root,pt(.47,-.3,.856),neck,col);small.tri(root,neck,pt(.47,.3,.856),col);
-    small.tri(neck,pt(.47,-.3,.856),tip,col);small.tri(neck,tip,pt(.47,.3,.856),col);
+    panel(col,[root,pt(.47,-.3,.856),neck,pt(.47,.3,.856),tip],wideBlade);
     continue
    }
    small.tri(root,pt(.37,.042,1.02),pt(.32,-.027,1.02),0x779841);
@@ -653,7 +659,7 @@ function forest(A,B){
    for(let sign of [-1,1]){
     let l=sign*r*.119,wing=[x+dx*.54+cos(a)*l,y+h*.717,z+dz*.54-sin(a)*l];
     if(handheld)small.tri(low,wing,top,c);
-    else{small.tri(low,v,wing,c);small.tri(v,q,wing,c);small.tri(wing,q,top,c)}
+    else panel(c,[low,v,wing,q,top],leafFace)
     c.multiplyScalar(.78)
    }
   }
@@ -879,7 +885,9 @@ function furniture(){
 }
 let sky;
 async function prepare(){
- if(handheld&&models[selected].root.parent===garage)releaseGarageBuffers();
+ // Full rooms keep packed copies of 19 bikes. Drop unused showroom GPU
+ // allocations before uploading the terrain, even on integrated desktop GPUs.
+ if((handheld||publicRoom.active)&&models[selected].root.parent===garage)releaseGarageBuffers();
  if(worldReady)return;
  await paintLoading(4,"建立山稜與溪谷");seed=695;await prepareField();buildTimber();sky=skyWorld();
  trailMat=new T.MeshLambertMaterial({map:groundMap(),vertexColors:true,side:T.DoubleSide});
@@ -963,8 +971,8 @@ function ridingBounds(m){
  }
  return {box,blocks,step,count}
 }
-// 雨天讓 GPU 先處理一批場景，CPU 可同時準備剩餘物件、風鏡和 HUD。
-// 只送出已排好的指令，沒有等待完成或讀回。倒影、後視鏡和飛行不額外送出。
+// 雨天或多人主視角先送出第一批地形，讓 GPU 和 CPU 重疊工作。
+// 不等待完成或讀回，倒影與後視鏡不額外送出。
 let tilesUntilFlush=0;
 function submitTerrainBatch(){
  if(tilesUntilFlush>0&&--tilesUntilFlush===0)renderer.getContext().flush()
@@ -991,7 +999,8 @@ function renderTrailView(eye=camera,tiles=rideTiles){
     m.geometry.setDrawRange(a*step,(b-a)*step);rideTrimmed.push(m)
    }
   }
-  if(eye===camera&&wx.rain)tilesUntilFlush=12;
+  const crowded=publicRoom.active&&publicRoom.actors.length>=12;
+  if(eye===camera&&(wx.rain||crowded)||crowded&&mode==='fly'&&tiles===flight.nearTiles&&eye.layers.isEnabled(1))tilesUntilFlush=12;
   renderer.render(world,eye)
  }finally{
   tilesUntilFlush=0;
