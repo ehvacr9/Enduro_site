@@ -71,9 +71,9 @@ function washYard(wall,entrance){
  rain.frustumCulled=false;
  function weather(w){
   const {night,rain:r,film}=w,mud=w.id===2;
-  sky.material.color.set(night?0x132342:mud?0xc6d6ce:0x87d3ff).lerp(C(night?0x0a1023:0x879ba9),r);
-  paint(land).color.set(night?0x3d5288:mud?0xd1d9bf:0xffffff).lerp(C(night?0x243657:0x95abc4),r);
-  paint(road).color.set(night?0x475777:mud?0xc48d69:0xffffff).lerp(C(night?0x27384b:0x556780),r);
+  sky.material.color.set(w.sunset?0xffbd86:night?0x132342:mud?0xc6d6ce:0x87d3ff).lerp(C(night?0x0a1023:0x879ba9),r);
+  paint(land).color.set(w.sunset?0xffc593:night?0x3d5288:mud?0xd1d9bf:0xffffff).lerp(C(night?0x243657:0x95abc4),r);
+  paint(road).color.set(w.sunset?0xe3b1a2:night?0x475777:mud?0xc48d69:0xffffff).lerp(C(night?0x27384b:0x556780),r);
   wet.visible=film>0;
   paint(wet).color.set(night?0x42537a:mud?0xcca37a:0xa1b9ca);
   lights.visible=night;

@@ -52,12 +52,13 @@ function packMotorcycle(list,origin){
   }
   merge.push(p);count+=g.attributes.position.count;length+=g.index?.count??g.attributes.position.count
  }
- const pos=new Int16Array(count*3),rgb=new Uint8Array(count*3);
+ const pos=new Int16Array(count*3),rgb=new Uint8Array(count*3),tags=new Uint8Array(count);
  const indices=count>65535?new Uint32Array(length):new Uint16Array(length);
  const v=V(),tint=new T.Color();
  let n=0,k=0;
  for(const {geometry:g,material,matrix} of merge){
   const {position,color}=g.attributes,base=n;
+  if(g.attributes.finishTag)tags.set(g.attributes.finishTag.array,base);
   for(let j=0;j<position.count;j++,n++){
    v.fromBufferAttribute(position,j).applyMatrix4(matrix).sub(origin);
    const i=n*3;
@@ -72,6 +73,7 @@ function packMotorcycle(list,origin){
  const g=new T.BufferGeometry();
  g.setAttribute('position',new T.BufferAttribute(pos,3,true));
  g.setAttribute('color',new T.BufferAttribute(rgb,3,true));
+ g.setAttribute('finishTag',new T.BufferAttribute(tags,1));
  g.setIndex(new T.BufferAttribute(indices,1));g.computeBoundingSphere();
  for(const p of keep)p.matrix.setPosition(v.setFromMatrixPosition(p.matrix).sub(origin));
  return {g,keep}
@@ -82,7 +84,7 @@ function joinMotorcycle(groups){
  let count=0,faces=0;
  for(const {g} of groups){count+=g.attributes.position.count;faces+=g.index.count}
  const pos=new Int16Array(3*count),rgb=new Uint8Array(3*count),ids=new Uint8Array(count);
- const idx=new Uint32Array(faces),remap=new Uint32Array(count);
+ const idx=new Uint32Array(faces),remap=new Uint32Array(count),tags=new Uint8Array(count);
  let n=0,k=0;
  for(let joint=0;joint<groups.length;joint++){
   const {g}=groups[joint],a=g.attributes.position.array,b=g.attributes.color.array;
@@ -92,13 +94,14 @@ function joinMotorcycle(groups){
    let slot=(Math.imul(x,73856093)^Math.imul(y,19349663)^Math.imul(z,83492791)^r^(green<<8)^(blue<<16))&mask;
    while(bins[slot]){
     const j=(bins[slot]-1)*3;
+    if(tags[j/3]!==g.attributes.finishTag.array[i/3]){slot=(slot+1)&mask;continue}
     if(pos[j]===x&&pos[j+1]===y&&pos[j+2]===z&&rgb[j]===r&&rgb[j+1]===green&&rgb[j+2]===blue)break;
     slot=(slot+1)&mask
    }
    if(!bins[slot]){
     const j=n*3;
     pos[j]=x;pos[j+1]=y;pos[j+2]=z;rgb[j]=r;rgb[j+1]=green;rgb[j+2]=blue;
-    ids[n]=joint;bins[slot]=++n
+    tags[n]=g.attributes.finishTag.array[i/3];ids[n]=joint;bins[slot]=++n
    }
    remap[i/3]=bins[slot]-1
   }
@@ -110,6 +113,7 @@ function joinMotorcycle(groups){
  g.setAttribute('position',new T.BufferAttribute(pos.slice(0,3*n),3,true));
  g.setAttribute('color',new T.BufferAttribute(rgb.slice(0,3*n),3,true));
  g.setAttribute('bikeJoint',new T.BufferAttribute(ids.slice(0,n),1));
+ g.setAttribute('finishTag',new T.BufferAttribute(tags.slice(0,n),1));
  g.setIndex(new T.BufferAttribute(n<=65535?new Uint16Array(idx):idx,1));
  g.boundingSphere=new T.Sphere(V(0,.78,0),1.8);
  return g

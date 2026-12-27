@@ -125,7 +125,7 @@ const publicRoom=(()=>{
     saved={route:garageRouteIndex(),selectedTrail,wx,beamOn};
     $('accept').disabled=false;$('modal').hidden=true;
     switchRoute(trails.findIndex(t=>t.free));
-    wx=climateFor(0,0);beamOn=false;weatherUI();
+    wx=climateFor(wx.sunset?4:0,0);beamOn=false;weatherUI();
     $('hud').classList.add('inRoom');$('roomCount').hidden=false;
     begin()
    }else if(msg.type==='full'){

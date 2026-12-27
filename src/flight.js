@@ -232,7 +232,7 @@ async function prepareFlight(){
    if(woods){
     woods.visible=true;
     worldSun.target.position.copy(tileBounds(woods.geometry).center);
-    worldSun.position.copy(worldSun.target.position).add(V(15,24,11))
+    worldSun.position.copy(worldSun.target.position).add(sunOffset)
    }
    renderer.render(world,warm)
   }finally{
@@ -354,7 +354,7 @@ async function enterFlight(withMouse=true){
   streams.visible=false;
   wetTrace.visible=a.from==='ride'&&a.saved.trace;reflectFactor.value=0;
   sky.scale.setScalar(21);for(let obj of sky.children)obj.visible=false;
-  worldSun.target.position.set(0,0,0);worldSun.position.set(15,24,11);
+  worldSun.target.position.set(0,0,0);worldSun.position.copy(sunOffset);
   await paintLoading(96,'準備高空地景');
   await aerial.prepare();
   await paintLoading(98,'預備近地光影');await warmLighting();
@@ -714,11 +714,12 @@ function flyFrame(h,time){
  height=v.y-airFloor(v.x,v.z);
  const high=smooth(5,85,height);
  sky.position.copy(v);
- world.fog.density=mix(a.saved.fog,(wx.night?.00145:.00099+wx.rain*.00045)/(1+height*.00175),high);
+ world.fog.density=mix(a.saved.fog,(wx.night?.00145:wx.sunset?.00123:.00099+wx.rain*.00045)/(1+height*.00175),high);
  // 低空時在指數平方霧已遮蔽超過 99.6% 顏色處裁切。
  airCam.far=min(5250,2.38/world.fog.density);airCam.updateProjectionMatrix();
  const wasHigh=aerial.active,useAtlas=aerial.select(height),near=aerial.nearView(cam,height);
  if(publicRoom.active){publicRoom.frame(time,v,useAtlas);mixTraffic()}
+ forestFx.frame(h,cam,height);
  sky.scale.setScalar(min(21,near.far/210));
  guideGroup.visible=a.from==='ride'&&a.saved.guide&&a.lines;
  rainFrame(h,v.x,v.y,v.z,0,0);

@@ -40,7 +40,7 @@ function exhaustBend(parent,knots,colors,beads=[],ribbed=false){
   }
   prev=row
  }
- const o=mesh(parent,geoData(xyz,inks),new T.MeshPhongMaterial({vertexColors:true,flatShading:true,specular:ribbed?0xababab:0x676767,shininess:36}));
+ const o=mesh(parent,geoData(xyz,inks),solid);
  o.name='Header'
 }
 // X、前端 Y/Z、尾端 Y/Z、半寬、半高、外殼、隔熱板、端蓋與截面邊數

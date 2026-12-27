@@ -188,6 +188,7 @@ function observe(profile){
       while(k<index.length&&ids[index[k]]===j)k++;
       const copy=new T.BufferGeometry();
       copy.setAttribute('position',g.attributes.position);copy.setAttribute('color',g.attributes.color);
+      if(g.attributes.finishTag)copy.setAttribute('finishTag',g.attributes.finishTag);
       copy.setIndex(g.index);copy.setDrawRange(start,k-start);
       const part=new T.Mesh(copy,solid);part.layers.set(28);part.matrixAutoUpdate=false;
       if(j)part.matrix.fromArray(b.poses,(j-1)*16);
@@ -275,6 +276,42 @@ function observe(profile){
   if(profile)endFrame(time)
  };
  window.state=()=>[mode,p.x,p.z,p.stalled,p.v,!!p.pilot,p.cranking,plan.free];
+ // Outside of the timed samples, use identical cameras and full resolution.
+ // Keep the canvas readback out of production and out of the FPS measurements.
+ window.lightShots=()=>{
+  const shots={};
+  const save=name=>{shots[name]=renderer.domElement.toDataURL('image/png').split(',')[1]};
+  stopFlightMotion();flight.scale=quality.scale;setRideViewport(true,quality.scale);
+  flight.yaw=.52;flight.pitch=.43;flight.dirty=true;flyFrame(0,performance.now());save('flight');
+  leaveFlight();rideScale=quality.scale;roadBudget.tier=0;
+  for(const rig of trailTraffic.pool)rig.root.visible=false;
+  clearSpray();wipeLens();rideLook.center(true);
+  for(const [label,s,fp,preset,angle] of [
+   ['trail',marks[61]-5,false,0,0],['cockpit',marks[62],true,0,0],
+   ['bike',launchS,false,0,1.08],['pool',pools[0][0]-3,false,2,0],
+   ['grove',marks[74],false,0,0],['sunset',marks[61]-5,false,4,0],
+   ['ridge',marks[45],false,4,0],['wet',pools[0][0]-3,true,1,0],['night',marks[61]-5,true,3,0]
+  ]){
+   if(preset===4&&typeof forestLight==='undefined')continue;
+   wx=climateFor(preset,preset===1?.7:0);beamOn=!!wx.night;changeSky();
+   firstView=fp;resetState(s);camReset=true;lastCull.x=Infinity;
+   view(.016,p);forecastFrame(0);applyCoat(model,0);guideGroup.visible=false;
+   if(label==='bike'){
+    const h=p.heading+angle;
+    camera.position.set(p.x-2.65*sin(h),p.height+1.03,p.z+2.65*cos(h));
+    camera.lookAt(p.x,p.height+.94,p.z);camera.fov=46;camera.updateProjectionMatrix();cull()
+   }
+   if(label==='ridge'){
+    camera.position.set(p.x,p.height+19,p.z);
+    camera.lookAt(p.x-18,p.height+18,p.z+41);camera.fov=56;camera.updateProjectionMatrix();
+    lastCull.x=Infinity;cull()
+   }
+   if(typeof forestFx!=='undefined')for(let i=0;i<55;i++)forestFx.frame(1/30,camera);
+   shadowMoved=true;shadowStamp=waterStamp=mirrorStamp=-Infinity;
+   world.updateMatrixWorld(true);drawRideFrame(.016,performance.now());save(label)
+  }
+  return shots
+ };
  window.overlook=()=>{airCam.position.set(0,airFloor(0,0)+4,0);flight.pitch=.49;flight.dirty=true};
  window.raise=()=>{airCam.position.y=airFloor(airCam.position.x,airCam.position.z)+160;flight.dirty=true};
  window.atlasStatus=()=>{
@@ -408,6 +445,9 @@ function metrics(stage,{samples:s,network:n,longTasks},hostGaps){
     localStorage.setItem('ghk/rider-kit/2',JSON.stringify({colors:Array(18).fill(0),hat:items[0],gear:items.slice(1)}))
    },outfit);
    await page.goto(origin);await page.click('#introSkip');
+   if(process.argv.includes('--sunset')){
+    await page.click('#weatherSelect');await page.click('[data-light="sunset"]');await page.click('#accept')
+   }
    await page.click('#onlineRide');await page.waitForSelector('#accept:enabled');
    const expectedAlias=await page.textContent('#roomName');
    assert.ok(expectedAlias&&expectedAlias!=='TestRider');
@@ -482,6 +522,19 @@ function metrics(stage,{samples:s,network:n,longTasks},hostGaps){
     assert.deepEqual(errors.slice(0,4),[])
    }
    await page.waitForFunction(()=>state()[0]==='ride');
+   if(process.argv.includes('--sunset'))assert.equal(await page.getAttribute('body','data-sky'),'sunset');
+   async function captureLight(){
+    const folder=process.env.LIGHT_SHOTS;
+    fs.mkdirSync(folder,{recursive:true});
+    const shots=await page.evaluate(()=>lightShots());
+    for(const [name,data] of Object.entries(shots))fs.writeFileSync(folder+'/'+name+'.png',Buffer.from(data,'base64'));
+    console.log('Recorded',Object.keys(shots))
+   }
+   if(process.env.LIGHT_SHOTS&&process.argv.includes('--photo-only')){
+    await page.click('#rideFly');await page.waitForFunction(()=>state()[0]==='fly');
+    await page.evaluate(()=>{overlook();raise()});await page.waitForTimeout(800);
+    await captureLight();assert.deepEqual(errors.slice(0,4),[]);continue
+   }
    await page.keyboard.press('KeyV');
    const kit=await page.evaluate(()=>inspectRoom());
    assert.deepEqual(kit.items,outfit);assert.ok(kit.third);
@@ -532,6 +585,11 @@ function metrics(stage,{samples:s,network:n,longTasks},hostGaps){
    following=false;packMotion=null;
    await page.click('#rideFly');await page.waitForSelector('#loader',{state:'hidden'});
    await page.waitForFunction(()=>state()[0]==='fly');await page.evaluate(()=>overlook());
+   // Resetting the convoy moves peers back to their flight paths. Wait for
+   // fresh poses at the new camera before sending a start (stale starts are
+   // intentionally ignored on reconnect). This precedes the timed sample.
+   if(!renderOnly)await page.waitForFunction(()=>catalog.actors.some(r=>
+    r.range<14**2&&r.history.length>1&&r.history.at(-2).time>Date.now()-650));
    await checkAudio('fly');
    await page.keyboard.down('ArrowRight');await sample('flight');
    await page.evaluate(()=>raise());await sample('high');
@@ -540,6 +598,7 @@ function metrics(stage,{samples:s,network:n,longTasks},hostGaps){
    assert.ok(atlas.high&&atlas.restored&&atlas.farBytes<atlas.fullBytes/3,'high atlas or close terrain');
    if(!renderOnly)assert.ok(await page.evaluate(()=>roomPeak()<.00001&&soundBanks().active===0),'silent when high');
    console.log('frozen motorcycles',await page.evaluate(()=>compareBikes()));
+   if(process.env.LIGHT_SHOTS)await captureLight();
    assert.deepEqual(errors.slice(0,4),[])
   }finally{
    for(const timer of timers)clearInterval(timer);

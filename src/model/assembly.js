@@ -12,13 +12,22 @@ function* assembleBike(i){
  const barSet=group(steer);
  const fw=yield* wheel(front,i,true,frontR);yield;
  const bw=yield* wheel(back,i,false,rearR);yield;
- const fork=installFork(frame,steer,front,i);yield;
+ // Record material families before merging frame/steering parts. Detached
+ // components keep their own class when a later assembly stage bakes them.
+ function stage(part,fn){
+  const parents=[frame,steer,front],start=parents.map(o=>o.children.length);
+  const result=fn();
+  for(const [i,node] of parents.entries())for(const child of node.children.slice(start[i]))
+   child.traverse(o=>{if(o.isMesh)finishGroups.set(o,part)});
+  return result
+ }
+ const fork=stage(3,()=>installFork(frame,steer,front,i));yield;
  const rear=rearAssembly(lean,frame,i,l),swing=rear.swing;yield;
- runningGear(frame,i,spec,fork,rear);yield;
- powerplant(frame,i,spec);yield;
- const vents=exhaustSystem(frame,i,spec);yield;
- dressedBody(frame,i,spec);yield;
- saddle(frame,i,spec);yield;
+ stage(6,()=>runningGear(frame,i,spec,fork,rear));yield;
+ stage(5,()=>powerplant(frame,i,spec));yield;
+ const vents=stage(4,()=>exhaustSystem(frame,i,spec));yield;
+ stage(2,()=>dressedBody(frame,i,spec));yield;
+ stage(7,()=>saddle(frame,i,spec));yield;
  const tail=rearTrim(frame,i,spec);yield;
  const carrier=fat?group(frame,0,steer.position.y,steer.position.z):steer;
  const guards=installGuards(carrier,front,i);yield;

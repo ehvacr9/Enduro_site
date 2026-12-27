@@ -88,6 +88,9 @@ const aerial=(()=>{
     #include <map_fragment>
     float edge=min(min(vMapUv.x,vMapUv.y),min(1.-vMapUv.x,1.-vMapUv.y));
     vec3 mountain=texture2D(hill,outskirts).rgb*haze;
+    float veil=smoothstep(125.,890.,slant);
+    mountain=mix(mountain,haze,.17*veil);
+    diffuseColor.rgb=mix(diffuseColor.rgb,haze,.105*veil);
     diffuseColor.rgb=mix(mountain,diffuseColor.rgb,smoothstep(.0,.014,edge));
     diffuseColor.a=max(coverage,smoothstep(85.,155.,slant));`)
   };
@@ -138,7 +141,7 @@ const aerial=(()=>{
    renderer.render(scene,cam)
   }finally{renderer.autoClear=auto}
  }
- function ready(){return weather?.id===wx.id&&weather.rain===wx.rain&&weather.online===publicRoom.active}
+ function ready(){return weather?.id===wx.id&&weather.sunset===wx.sunset&&weather.rain===wx.rain&&weather.online===publicRoom.active}
  async function prepare(){
   active=false;
   if(!renderer.capabilities.isWebGL2||!renderer.capabilities.maxVertexTextures)return;
@@ -153,7 +156,7 @@ const aerial=(()=>{
   const previous=renderer.getRenderTarget(),density=world.fog.density;
   const compact=handheld||publicRoom.active;
   let ground;
-  const moving=[sky,guideGroup,wetTrace,streams,model?.root,...boundaryPanels,...trailTraffic.pool.map(r=>r.root)].filter(o=>o?.visible);
+  const moving=[sky,guideGroup,wetTrace,streams,forestFx.group,model?.root,...boundaryPanels,...trailTraffic.pool.map(r=>r.root)].filter(o=>o?.visible);
   const lights=[lampMain,lampFill,stopLight,handsLight],strength=lights.map(l=>l.intensity);
   const viewport=renderer.getViewport(new T.Vector4());
   try{
@@ -183,7 +186,7 @@ const aerial=(()=>{
    renderer.setRenderTarget(previous);renderer.setViewport(0,0,8,8);
    await renderer.compileAsync(scene,airCam);
    draw(airCam);
-   weather={id:wx.id,rain:wx.rain,online:publicRoom.active}
+   weather={id:wx.id,sunset:wx.sunset,rain:wx.rain,online:publicRoom.active}
   }finally{
    if(ground){
     ground.removeFromParent();for(const part of ground.children)part.geometry.dispose();

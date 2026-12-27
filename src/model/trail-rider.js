@@ -24,7 +24,9 @@ function riderShape(parts,lastJoint=parts.length-1){
   g.setAttribute(name,new T.BufferAttribute(data,3))
  }
  let base=0;
+ const tags=parts.some(o=>o.geometry.attributes.finishTag)?new Uint8Array(count):null;
  for(const [i,{geometry}] of parts.entries()){
+  if(geometry.attributes.finishTag)tags.set(geometry.attributes.finishTag.array,base);
   const n=geometry.attributes.position.count,index=geometry.index;
   ids.fill(i===parts.length-1?lastJoint:i,base,base+n);
   if(index)for(const j of index.array)indices.push(base+j);
@@ -32,6 +34,7 @@ function riderShape(parts,lastJoint=parts.length-1){
   base+=n
  }
  g.setAttribute('riderPart',new T.BufferAttribute(ids,1));g.setIndex(indices);
+ if(tags)g.setAttribute('finishTag',new T.BufferAttribute(tags,1));
  // 包含下車後坐在車旁的騎士，不依尚未套用姿勢的頂點剔除。
  g.boundingSphere=new T.Sphere(V(0,1,0),4.5);
  return g

@@ -164,6 +164,8 @@ function shareBikeShader(o){
 }
 function* buildGarageBike(i){
  const m=yield* assembleBike(i);
+ m.root.updateMatrixWorld(true);
+ m.root.traverse(o=>bakeFinish(o,m.frame));
  m.root.traverse(packGaragePart);
  if(i!==0)m.root.traverse(shareBikeShader);
  yield;

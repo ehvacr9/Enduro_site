@@ -542,6 +542,7 @@ function drawRideFrame(h,time,displayBusy=false,sceneDelta=h){
  const auto=world.matrixWorldAutoUpdate;
  world.matrixWorldAutoUpdate=false;
  try{
+  forestFx.frame(sceneDelta,camera);
   updateRideMatrices();trafficDetails?.gather();
   // 回呼進場已晚或本幀模擬較久時，沿用既有的副視角延後上限。
   // 前一幀太久時仍優先利用沒有儀表上傳的空檔。若兩者都延後

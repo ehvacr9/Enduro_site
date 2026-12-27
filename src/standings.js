@@ -132,7 +132,7 @@ const standings=(()=>{
   const selector=$('rankRoute'),options=$('rankOptions'),input=$('rankQuery');
   const info=$('scoreState'),list=$('rankList'),near=$('rankNear');
   let focus=rider?.name||'',request=0;
-  root.querySelector('.rankHeading span').textContent=weatherText(wx);
+  root.querySelector('.rankHeading span').textContent=wx.sunset?climateNames[0]:weatherText(wx);
   const routes=trails.map((t,id)=>({t,id})).filter(({t})=>!t.free);
   let selectedRoute=max(0,routes.findIndex(({t})=>t===plan));
   const choices=routes.map(({t,id},i)=>{

@@ -304,11 +304,19 @@ function timberArt(){
     b.log([a.x,a.y,a.z],[xx,getHeight(xx,zz)+.06,zz],.112,.017,0x543926,5)
    }
   }
-  b.finish().castShadow=true
+  // Shade the soil-facing underside before packing. No per-fragment height queries.
+  for(let i=0;i<b.p.length;i+=3){
+   const ao=.59+.41*smooth(-.04,.19,b.p[i+1]-getHeight(b.p[i],b.p[i+2]));
+   for(let j=0;j<3;j++)b.c[i+j]=round(ao*b.c[i+j])
+  }
+  const root=b.finish(woodGrain);root.castShadow=root.receiveShadow=true
  }
 }
 // 合併的草葉使用頂點屬性保存根部，車輪掃過後在短時間內回彈。
 let brushMaterial=flat.clone();
+const rockGrain=flat.clone(),woodGrain=flat.clone();
+rockGrain.onBeforeCompile=s=>surfaceFinish.grove(s,true);
+woodGrain.onBeforeCompile=s=>surfaceFinish.grove(s);
 let brushPath=Array.from({length:6},()=>new T.Vector3(999,999,0)),lastBend=-1;
 const wheelCenter=new T.Vector2(),wheelSpan=new T.Vector2();
 brushMaterial.onBeforeCompile=shader=>{
@@ -496,9 +504,9 @@ let rippleIndex=0;
 function waterMat(){
  let m=new T.MeshPhongMaterial({vertexColors:true,shininess:40,side:T.DoubleSide,transparent:true,opacity:.95});
  m.onBeforeCompile=shader=>{
-  Object.assign(shader.uniforms,weatherUniform);shader.uniforms.tyreRipples=tyreRipples;shader.uniforms.clockTime=ripple;shader.uniforms.refMap={value:reflection.texture};shader.uniforms.refProj=projection;shader.uniforms.amount=reflectFactor;
-  shader.vertexShader='varying vec3 pond;\n'+shader.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\npond=position;');
-  shader.fragmentShader='varying vec3 pond;uniform vec4 tyreRipples[8];uniform float clockTime,night,rain,mud;uniform sampler2D refMap;uniform mat4 refProj;uniform float amount;\n'+shader.fragmentShader.replace('#include <opaque_fragment>',`
+  forestLight.shade(shader);Object.assign(shader.uniforms,weatherUniform);shader.uniforms.tyreRipples=tyreRipples;shader.uniforms.clockTime=ripple;shader.uniforms.refMap={value:reflection.texture};shader.uniforms.refProj=projection;shader.uniforms.amount=reflectFactor;
+  shader.vertexShader='attribute float poolDepth;varying float deep;varying vec3 pond;\n'+shader.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\npond=position;deep=poolDepth;');
+  shader.fragmentShader='varying float deep;varying vec3 pond;uniform vec4 tyreRipples[8];uniform float clockTime,night,rain,mud;uniform sampler2D refMap;uniform mat4 refProj;uniform float amount;\n'+shader.fragmentShader.replace('#include <opaque_fragment>',`
    vec3 eye=normalize(cameraPosition-pond);
    float swirl=sin(pond.x*5.+cos(pond.z*4.-clockTime))*2.+sin(pond.z*12.+clockTime);
    float waves=sin(pond.z*19.+pond.x*3.+clockTime*1.7+swirl)+cos(pond.x*11.+clockTime*1.5+pond.z*27.+sin(pond.x*14.))*.39;
@@ -520,8 +528,11 @@ function waterMat(){
    vec4 projected=refProj*vec4(pond,1.);
    vec2 uv=projected.xy/projected.w*.5+.5+vec2(waves*.002,swirl*.002+waves*.009);
    vec3 trees=texture2D(refMap,clamp(uv,vec2(.001),vec2(.999))).rgb;
-   reflected=mix(reflected*.53,trees,amount);
-   float flashes=smoothstep(1.31,1.39,waves)*smoothstep(.1,1.,sin(pond.x*7.+pond.z*1.77));
+   reflected=mix(reflected*mix(vec3(.53),vec3(.92,.42,.23),duskMix),trees,amount);
+   float glint=pow(max(dot(ref,forestSun),0.),148.);
+   reflected+=sunColor*glint*1.42;
+   reflected=mix(outgoingLight*vec3(.65,.48,.31),reflected,.21+.79*deep);
+   float flashes=deep*smoothstep(1.31,1.39,waves)*smoothstep(.1,1.,sin(pond.x*7.+pond.z*1.77));
    outgoingLight=mix(outgoingLight*vec3(.95,.82,.79),reflected*(1.-.69*night),.32+sheen*.53-mud*.084)+vec3(.33,.27,.19)*(flashes+min(1.,foam)*.82)*(1.-night*.89);
    #include <opaque_fragment>
   `)
@@ -529,11 +540,11 @@ function waterMat(){
  return m
 }
 let shadowMoved=true;
-const sunFocus=V(),sunOffset=V(15,24,11);
+const sunFocus=V(),sunOffset=forestLight.sun.clone().multiplyScalar(33);
 function followSun(eye=camera,yaw=sightYaw){
  let v=shadowLight.target.position,focus=sunFocus.set(sin(yaw)*8,-1.6,-cos(yaw)*8).add(eye.position);
  if(v.distanceToSquared(focus)>6.25||(camReset&&eye===camera)||!renderer.shadowMap.enabled){
-  shadowMoved=true;v.copy(focus);
+  shadowMoved=true;v.copy(focus);forestLight.snap(v);
   shadowLight.position.copy(v).add(sunOffset);
   shadowLight.target.updateMatrixWorld()
  }
@@ -908,7 +919,7 @@ async function prepare(){
   if(tile.material===trailMat&&tile.geometry.attributes.position.count===65*65)tile.userData.fullIndex=tile.geometry.index;
   tile.updateMatrix();tile.matrixAutoUpdate=false
  }
- indexScenery();packStemCells();
+ forestFx.prepare();indexScenery();packStemCells();
  await paintLoading(87,'建立乾濕車轍對照');prepareGrooves();
  await prepareFlight();
  worldReady=true
@@ -940,7 +951,7 @@ const cells=new Map(),lastCull=V(Infinity,0,0);
 function packFoliage(){
  for(const m of chunks){
   const ground=m.material===trailMat;
-  const prop=m.material===flat&&!m.userData.mast&&!m.name&&!m.userData.bed&&!m.userData.indices;
+  const prop=(m.material===flat||m.material===rockGrain||m.material===woodGrain)&&!m.userData.mast&&!m.name&&!m.userData.bed&&!m.userData.indices;
   if(!ground&&!prop&&m.material!==canopyMaterial&&m.material!==brushMaterial)continue;
   if(m.isInstancedMesh||m.position.lengthSq()||m.quaternion.w!==1||m.scale.x!==1||m.scale.y!==1||m.scale.z!==1)continue;
   const g=m.geometry,bounds=g.boundingSphere;
@@ -1083,7 +1094,7 @@ function fieldDetails(){
  const prev=seed;seed=730121;
  const gravelTone=[0xbc9261,0xc09c71,0xc5a279,0xa87b49,0x917453,0xa77b56,0xd3ac78];
  for(const [s0,s1,dir] of [[marks[61]-10,marks[61]+3,1],[marks[62]-5,marks[62]+7,-1],[span(3,.314),span(3,.38),1],[span(11,.32),span(11,.37),1],[span(11,.52),span(11,.56),-1],[span(9,.862),span(9,.9),1],...rockBeds]){
-  const stones=new Batch(),placed=[];
+  const stones=new Batch(),placed=[];stones.groundRock=true;
   const pocket=s1-s0<5;
   for(let i=0;i<(pocket?34:150);i++){
    let s=range(s0,s1),w=width(s),e=dir*(.30*sin((s-s0)*.52)+.37),d=range(-1.04,1.04)*w;
@@ -1098,7 +1109,7 @@ function fieldDetails(){
    placed.push(q);indexArea(cobbleGrid,q,x,z,r+.5);
    stones.rock([x,y-sink,z],r,height,r*.95,pick(gravelTone),range(0,PI))
   }
-  const deck=stones.finish();if(deck)deck.castShadow=true
+  const deck=stones.finish(rockGrain);if(deck)deck.castShadow=deck.receiveShadow=true
  }
  // 坡上裸根旁的枯枝和褐色落葉。保留通過兩條坡線的空間。
  for(let [startAt,endAt] of [[marks[59],marks[60]],[marks[61]+5,marks[62]-6],[span(3,.2),span(3,.63)],[marks[115]+3,marks[116]],[span(26,.12),span(26,.89)]]){
@@ -1150,7 +1161,7 @@ function bambooPass(){
 }
 // XC 的右壁是一小段侵蝕面，讓圓石與根系沿著壁面突出，車轍內只保留少量碎石。
 function rootBank(){
- const cut=new Batch();
+ const cut=new Batch();cut.groundRock=true;
  for(let k=0;k<98;k++){
   let s=range(marks[26]-4,marks[27]+10),r=range(.08,.245);
   let a=xyz(s,width(s)+range(.35,1.42),-.04);
@@ -1167,7 +1178,7 @@ function rootBank(){
    p=q
   }
  }
- cut.finish()
+ const face=cut.finish(rockGrain);if(face)face.receiveShadow=true
 }
 // 棚架沿右側田邊延伸，柱腳逐支落地。
 function farmShelter(){

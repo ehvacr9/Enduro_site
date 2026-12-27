@@ -40,7 +40,8 @@ function cockpitBatch(root,parts){
  }
  body.onBeforeRender=body.onBeforeShadow=update;
  for(const mat of [surface,depth]){
-  mat.customProgramCacheKey=()=>'cockpit-'+parts.length+(kit&&mat===surface?'-kit':'');
+  const family=mat===depth?'depth':kit?'kit':original===mudMats.get(solid)?'finish':'plain';
+  mat.customProgramCacheKey=()=>'cockpit-'+parts.length+'-'+family;
   mat.onBeforeCompile=(s,renderer)=>{
    if(mat===surface)original.onBeforeCompile(s,renderer);
    s.uniforms.riderPose={value:pose};
@@ -78,14 +79,17 @@ function rideParts(m,enabled){
  if(!m.rideParts&&enabled){
   m.rideParts=[];
   for(const root of [m.rider.limbs,m.barSet]){
-   const baked=[],plain=[];
+   // Keep panel reflections off the gloves. Never select an entire group's
+   // shading model just because a single joint carries a garment atlas.
+   const baked=[],garments=[],plain=[];
    root.traverse(o=>{
     if(!o.isMesh||o.isInstancedMesh)return;
     const mat=o.material;
-    if(mat===mudMats.get(solid)||mat===mudMats.get(kitFinish))baked.push(o);
+    if(mat===mudMats.get(solid))baked.push(o);
+    else if(mat===mudMats.get(kitFinish))garments.push(o);
     else if(root===m.rider.limbs&&mat.isMeshPhongMaterial&&!mat.transparent&&!mat.map&&!mat.vertexColors)plain.push(o)
    });
-   for(const list of [baked,plain]){
+   for(const list of [baked,garments,plain]){
     for(let j=0;j<list.length;j+=28)m.rideParts.push(cockpitBatch(root,list.slice(j,j+28)))
    }
   }

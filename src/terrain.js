@@ -2,10 +2,13 @@
 const climateNames=['晴天','雨天','雨後泥濘','夜間'];
 const setupRain=[0,.7,0,0];
 function climateFor(id,intensity){
+ // Lighting is local. Keep all four existing weather keys for scores and saves.
+ const sunset=id===4;
+ if(sunset)id=0;
  const rain=id===1?clamp(intensity,.1,1):id===3?clamp(intensity):0;
  const soak=id===2?1:rain>0?.16+.74*rain:0;
  const film=clamp(soak*.70+rain*.44),mire=clamp(soak*(id===2?1:.64)+rain*.19);
- return {id,rain,soak,film,mire,night:id===3,name:climateNames[id],level:clamp(soak*.63+rain*.54),groove:.046*mire+.012*rain}
+ return {id,sunset,rain,soak,film,mire,night:id===3,name:sunset?'晴天 · 日落':climateNames[id],level:clamp(soak*.63+rain*.54),groove:.046*mire+.012*rain}
 }
 let wx=climateFor(0,0),beamOn=false;
 let record={bestLift:0,bestTime:0,loops:0,coat:0},treadMemory=new Map();
@@ -495,7 +498,11 @@ class Batch{
   const t=batchColor(col),co=cos(rot),si=sin(rot),base=this.p.length/3;
   for(const a of rockShape.points){
    const x=a[0]*w,z=a[2]*d;
-   this.vertex(p[0]+x*co-z*si,p[1]+a[1]*h,p[2]+x*si+z*co,t)
+  this.vertex(p[0]+x*co-z*si,p[1]+a[1]*h,p[2]+x*si+z*co,t);
+   if(this.groundRock){
+    const ao=.52+.48*smooth(-.76,.41,a[1]);
+    for(let i=this.c.length-3;i<this.c.length;i++)this.c[i]=round(ao*this.c[i])
+   }
   }
   for(const i of rockShape.faces)this.faces.push(base+i)
  }

@@ -44,7 +44,29 @@ function fair(p,c,pts,w,center=0,bevel=.012){
 }
 // 把沒有相對運動的幾何合併，保留輪組和懸吊的獨立節點
 const solid=new T.MeshPhongMaterial({vertexColors:true,flatShading:true,specular:0x202020,shininess:38});
-const rigidGeometry=new WeakSet();
+const rigidGeometry=new WeakSet(),finishGroups=new WeakMap();
+// Three bits for the finish, five for local occlusion. Project inward
+// from the axle / crankcase so cavities remain dark under diffuse light.
+function bakeFinish(o,frame){
+ if(!o.isMesh)return;
+ const g=o.geometry,mat=o.material;
+ if(g.attributes.finishTag||!mat.vertexColors||mat.map||mat.transparent)return;
+ const part=mat===tireFinish?1:mat===wheelFinish?6:finishGroups.get(o);
+ if(!part&&mat!==solid)return;
+ const {position:a,color:c}=g.attributes,tags=new Uint8Array(a.count);
+ const local=new T.Matrix4().copy(frame.matrixWorld).invert().multiply(o.matrixWorld),v=V();
+ for(let i=0;i<a.count;i++){
+  v.fromBufferAttribute(a,i).applyMatrix4(local);
+  const x=abs(v.x),cradle=(1-smooth(.067,.202,x))*(1-smooth(.14,.398,abs(v.z)))*(1-smooth(.115,.33,abs(v.y-.49)));
+  const group=g.userData.surfaceRanges?.[i]||part||0;
+  const peak=max(c.getX(i),c.getY(i),c.getZ(i));
+  const type=group===1?1:peak<.034&&group!==2?7:group||((peak-min(c.getX(i),c.getY(i),c.getZ(i)))>.14?2:6);
+  const hub=(mat===wheelFinish)?(1-smooth(.028,.12,x))*(1-smooth(.05,.22,abs(v.y-.34))):0;
+  tags[i]=32*type+round(31*max(cradle,.67*hub))
+ }
+ delete g.userData.surfaceRanges;
+ g.setAttribute('finishTag',new T.BufferAttribute(shareRigidBuffer(tags),1))
+}
 // Only immutable, merged showroom parts. A dye, decal or animated attribute must
 // keep its own storage. Normalized attributes also work in depth / mirror passes.
 const rigidBuffers=new Map();
@@ -96,6 +118,8 @@ function mergeRigidParts(parent,parts,finish,indexed){
  for(const o of parts){
   o.updateMatrix();
   const {index,attributes}=o.geometry,a=attributes.position,c=o.material.color,base=offset/3;
+  const group=finishGroups.get(o);
+  if(group)(g.userData.surfaceRanges??=new Uint8Array(vertices)).fill(group,base,base+a.count);
   if(o.material.userData.dye)mapDyes(g,o,base);
   for(let j=0;j<a.count;j++){
    v.fromBufferAttribute(a,j).applyMatrix4(o.matrix).toArray(pos,offset);

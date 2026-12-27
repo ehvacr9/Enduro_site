@@ -277,6 +277,7 @@ function reflectBars(now,delay=1){
 // 樹冠和竹葉若橫跨追尾鏡頭，只淡化擋在鏡頭與騎士之間的部份。
 const canopyMaterial=flat.clone(),chasePivot=V(),chaseCut={value:true};
 canopyMaterial.onBeforeCompile=shader=>{
+ surfaceFinish.grove(shader);
  shader.uniforms.riderAnchor={value:chasePivot};
  shader.uniforms.chaseCut=chaseCut;
  shader.vertexShader='varying vec3 limbPoint;\n'+shader.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\nlimbPoint=(modelMatrix*vec4(position,1.)).xyz;');
@@ -390,6 +391,8 @@ function view(h,p=rideSample()){
  riderPose(m,p.weight,roll,clamp((p.cf+p.cr)*.43,-.04,.054),stunt,p,fall);
  dashboard(m,h);m.rider.torso.visible=!helmetActive();bendBrush();
  bikeShade.position.set(p.x,(p.front+p.rear)*.5+.048,p.z);
+ const planted=p.air||p.backTime||p.fall?0:1;
+ contactShade.value.set(m.l,planted*(1-smooth(.004,.09,p.lift)),planted);
  bikeShade.rotation.set(-PI/2+p.roadPitch,-p.heading,0,'YXZ');bikeShade.material.opacity=clamp(.79-(p.height-(p.front+p.rear)/2)*.39,.05,.79);
  const speed=p.v+p.walk.speed;
  const heading=p.heading-.24*p.slip;

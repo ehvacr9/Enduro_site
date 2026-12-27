@@ -134,7 +134,7 @@ function terrainWeather(){
  if(pondGroup){for(let o of pondGroup.children)o.geometry.dispose();world.remove(pondGroup)}
  pondGroup=group(world);pondGroup.userData.waterKey=waterKey;
  for(let [s,d,l,r] of pools){
-  let verts=[],clr=[],idx=[],scale=1+.235*wx.level;
+  let verts=[],clr=[],idx=[],basin=[],scale=1+.235*wx.level;
   for(let i=0;i<=52;i++){
    let t=(i-26)/26,q=s+t*l*scale,w=r*scale*sqrt(max(0,1-t*t));
    for(let k=0;k<=18;k++){
@@ -142,7 +142,7 @@ function terrainWeather(){
     let rise=puddle(q,u);
     let waterY=y+rise;
     // 水面中央以緩坡平均，岸緣向下收進土中。
-    let bank=smooth(.012,.116,rise);
+    let bank=smooth(.012,.116,rise);basin.push(round(bank*255));
     let crest=at(q).y+.014+.156*wx.level;
     let top=mix(waterY,clamp(crest,waterY-.073,waterY+.083),bank*.82);
     verts.push(x,top-.017*(1-bank),z);
@@ -150,7 +150,7 @@ function terrainWeather(){
     if(i<52&&k<18){let j=i*19+k;idx.push(j,j+1,j+19,j+19,j+1,j+20)}
    }
   }
-  let geo=geoData(verts,clr);geo.setIndex(idx);geo.computeVertexNormals();let o=mesh(pondGroup,geo,liquid);o.receiveShadow=true
+  let geo=geoData(verts,clr);geo.setAttribute('poolDepth',new T.Uint8BufferAttribute(basin,1,true));geo.setIndex(idx);geo.computeVertexNormals();let o=mesh(pondGroup,geo,liquid);o.receiveShadow=true
  }
 }
 function shadeDirt(){
@@ -162,12 +162,13 @@ function shadeDirt(){
   s.vertexShader='varying float canopyShade;varying vec3 land;\n'+s.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\ncanopyShade=color.a;');
   s.fragmentShader='varying float canopyShade;varying vec3 land;uniform float wet,mud,night,ticks,rain,storm;\n'+s.fragmentShader.replace('#include <opaque_fragment>',`
    if(canopyShade>.01&&night<1.&&dot(vViewPosition,vViewPosition)<3136.){
-    vec2 t=land.xz-land.y*vec2(.625,.458);
+    vec2 t=land.xz-land.y*forestSun.xz/max(.22,forestSun.y);
+    t+=.054*vec2(sin(.65*ticks+land.z*.61),sin(ticks*.56+land.x*.38));
     float branch=sin(dot(t,vec2(.78,1.07))+.83*sin(t.x*2.73))+.66*cos(t.x*1.54-t.y*.35);
     float leaflet=sin(t.x*6.33+t.y*4.74)*sin(t.y*7.71-t.x*2.98)+.35*cos(t.x*17.6+t.y*13.49);
     float sun=smoothstep(.36,1.23,branch+leaflet*.86);
     float clearSky=canopyShade*(1.-night)*(1.-storm*.88)*(1.-smoothstep(19.,56.,length(vViewPosition)));
-    outgoingLight*=mix(vec3(1.),mix(vec3(.565,.639,.708),vec3(1.26,1.19,1.08),sun),clearSky);
+    outgoingLight*=mix(vec3(1.),mix(vec3(.565,.639,.708),vec3(1.26,1.19,1.08)+duskMix*vec3(.35,.06,-.15),sun),clearSky);
    }
    if(wet>0.005){
     float noise1=sin(land.x*1.41+cos(land.z*1.65))*sin(land.z*1.59+cos(land.x*1.88));
@@ -192,46 +193,56 @@ function shadeDirt(){
  trailMat.needsUpdate=true
 }
 function setSky(){
- let material=sky.material;Object.assign(material.uniforms,weatherUniform);
+ let material=sky.material;Object.assign(material.uniforms,weatherUniform,forestLight.uniforms);
  material.uniforms.skyImage=surfaceFinish.skyUniform();
- material.fragmentShader=surfaceFinish.skyCode+surfaceFinish.gradeCode+`varying vec3 v;uniform float storm,night;
+ material.fragmentShader=forestLight.code+surfaceFinish.skyCode+`varying vec3 v;uniform float storm,night;
  void main(){
   vec3 d=normalize(v);float t=smoothstep(-.085,.59,d.y);
   vec3 radiance=skyRadiance(d,0.);
-  vec3 c=pow(radiance/(1.+.17*radiance),vec3(.4545));
-  c=mix(c,mix(vec3(.68,.74,.76),vec3(.25,.325,.39),t),storm);
+  vec3 c=radiance/(1.+.17*radiance);
+  c=mix(c,mix(vec3(.42,.51,.54),vec3(.051,.086,.126),t),storm);
   if(night>.0){
    vec3 dusk=mix(vec3(.113,.156,.229),vec3(.017,.035,.079),t);
    vec2 uv=floor(d.xz/max(.16,d.y+.28)*181.);
    float stars=step(.998,fract(sin(dot(uv,vec2(78.3,21.92)))*8132.46));
-   float moon=distance(d,normalize(vec3(.26,.38,-.85)));
+   float moon=distance(d,forestSun);
    dusk+=vec3(.62,.74,.81)*((.76*(1.-smoothstep(.026,.03,moon))+.21*exp(-moon*8.)+stars*.51*t)*(1.-storm*.89));
-   c=dusk;
+   c=pow(dusk,vec3(2.2));
   }
-  gl_FragColor=vec4(enduroGrade(c),1.);
+  gl_FragColor=vec4(c*forestTone,1.);
+  #include <colorspace_fragment>
  }`;
  material.needsUpdate=true
 }
+function syncLighting(){
+ forestLight.set(wx);
+ const {rain,night}=wx,storm=wx.id===2?.34:rain>.01?.55+rain*.445:0;
+ const values={wet:wx.film,mud:wx.mire,rain,night:Number(night),storm};
+ for(const [k,v] of Object.entries(values))weatherUniform[k].value=v
+}
 function changeSky(){
  if(!worldReady)return;
- let n=wx.night,rain=wx.rain,cloud=wx.id===2?.34:rain>.01?.55+rain*.445:0;
- for(let [k,v] of Object.entries({wet:wx.film,mud:wx.mire,rain,night:n?1:0,storm:cloud}))weatherUniform[k].value=v;
- let haze=n?0x15263d:rain?0xaabdc3:wx.id===2?0xd1d9c4:0xe4ebce;
- world.fog.color.set(haze);world.fog.density=n?.023+rain*.008:.0165+rain*.012+wx.mire*.0026;
+ syncLighting();
+ forestFx.reset();
+ sunOffset.copy(forestLight.sun).multiplyScalar(33);
+ worldSun.position.copy(worldSun.target.position).add(sunOffset);shadowMoved=true;
+ const d=wx.sunset,n=wx.night,rain=wx.rain,cloud=weatherUniform.storm.value;
+ let haze=d?0xe6ae8c:n?0x15263d:rain?0xaabdc3:wx.id===2?0xd1d9c4:0xe4ebce;
+ world.fog.color.set(haze);world.fog.density=d?.0177:n?.023+rain*.008:.0165+rain*.012+wx.mire*.0026;
  world.background.copy(world.fog.color);
- worldSun.intensity=n?.175:2.41-cloud*2.06;
- worldSun.color.set(n?0x92bfff:cloud>.51?0xd0e3ef:0xfff1d8);
- worldHemi.intensity=n?.215:1.96-.42*cloud;
- worldHemi.color.set(n?0x678cd4:rain?0xc4dcf1:0xfff7e6);worldHemi.groundColor.set(n?0x52607e:rain?0xababb3:0xd9c2c2);
- worldRim.intensity=n?.18:.59-.21*cloud;worldRim.color.set(n?0x6f9bea:0xe4f3ff);
- for(let [i,o]of sky.children.entries())if(o.material.color)o.material.color.set(n?[0x203246,0x192e44,0x17243b][i]:[0x87a494,0xa8bbb0,0xd3d9bd][i]).lerp(C(haze),.45*cloud);
+ worldSun.intensity=d?3.14:n?.175:2.41-cloud*2.06;
+ worldSun.color.set(d?0xffb36d:n?0x92bfff:cloud>.51?0xd0e3ef:0xfff1d8);
+ worldHemi.intensity=d?1.66:n?.215:1.96-.42*cloud;
+ worldHemi.color.set(d?0xe1e2ff:n?0x678cd4:rain?0xc4dcf1:0xfff7e6);worldHemi.groundColor.set(d?0xd49e8d:n?0x52607e:rain?0xababb3:0xd9c2c2);
+ worldRim.intensity=d?.49:n?.18:.59-.21*cloud;worldRim.color.set(n?0x6f9bea:0xe4f3ff);
+ for(let [i,o]of sky.children.entries())if(o.material.color)o.material.color.set(d?[0x816a69,0xb58978,0xeaac86][i]:n?[0x203246,0x192e44,0x17243b][i]:[0x87a494,0xa8bbb0,0xd3d9bd][i]).lerp(C(haze),.45*cloud);
  arrows.material.color.set(n?0x77dcca:0xffffff);
  terrainWeather()
 }
 
 
 // 雨線與道路在同一深度緩衝中繪製；新形成的輪跡由後輪沿途逐段壓出。
-let streams,wetTrace,tracePos,cursor=0,lastTrace=null,tracePath=0;
+let wetRun=0,streams,wetTrace,tracePos,cursor=0,lastTrace=null,tracePath=0;
 const traceEdges=Array.from({length:2},()=>({x:0,z:0,left:new Float32Array(3),right:new Float32Array(3)}));
 function writeEdge(edge,x,z){
  edge[0]=x;edge[1]=getHeight(x,z)+.018;edge[2]=z
@@ -272,13 +283,15 @@ function weatherAssets(){
  wetTrace.material.forceSinglePass=true;wetTrace.frustumCulled=false;wetTrace.renderOrder=2
 }
 function clearWeatherTrack(){
- lastTrace=null;cursor=0;tracePath=0;
+ lastTrace=null;cursor=0;tracePath=wetRun=0;
  if(wetTrace){tracePos.clearUpdateRanges();wetTrace.geometry.setDrawRange(0,0)}
 }
 function updateMarks(){
- wetTrace.visible=wx.mire>.02;
+ if(p.depth>.024||p.wakes[1].wet)wetRun=3.2+min(2,p.depth*10);
+ wetTrace.visible=wx.mire>.02||wetRun>0;
  wetTrace.material.color.set(wx.night?0x393e52:0xffffff);
- wetTrace.material.opacity=(.30+.55*wx.mire)*(wx.night?.65:1)
+ wetTrace.material.opacity=(wx.mire?.30+.55*wx.mire:.34*smooth(0,2.8,wetRun))*(wx.night?.65:1);
+ if(!wetTrace.visible&&tracePath)clearWeatherTrack();
  if(!wetTrace.visible||p.air||p.fall||p.backTime||p.depth>.024||abs(p.v-p.walk.speed)<.21){lastTrace=null;return}
  let x=p.x-model.l*sin(p.heading),z=p.z+model.l*cos(p.heading),span=.116+.063*wx.mire+.074*p.spinLoss;
  let dist=lastTrace?hypot(x-lastTrace.x,z-lastTrace.z):99;
@@ -288,6 +301,7 @@ function updateMarks(){
  writeEdge(left,x-dx,z-dz);writeEdge(right,x+dx,z+dz);
  if(lastTrace&&dist<1.23){
   const b=tracePos.array,j=cursor*18;
+  if(!wx.mire)wetRun=max(0,wetRun-dist);
   b.set(lastTrace.left,j);b.set(lastTrace.right,j+3);b.set(left,j+6);b.set(left,j+9);b.set(lastTrace.right,j+12);b.set(right,j+15);
   tracePos.addUpdateRange(j,18);
   cursor=(cursor+1)%traceCount;tracePath=min(traceCount,tracePath+1);tracePos.needsUpdate=true;
@@ -605,28 +619,31 @@ function profileCard(c,id){
 }
 function weatherPanel(){
  if(mode!=='garage')return;
- let id=wx.id,levels=setupRain.slice();
+ let id=wx.id,levels=setupRain.slice(),sunset=wx.sunset;
  let body='<div id="weatherPanel"><div id="forecasts">'+climateNames.map((s,i)=>'<button data-sky="'+i+'"><canvas width="432" height="172"></canvas><span>'+icon(weatherLabel(i))+s+'<b>✓</b></span></button>').join('')+
-  '</div><div id="weatherControls"><div class="rangeRow"><label for="amount">雨量</label><input type="range" step="5" id="amount"><output id="rainValue" for="amount"></output></div>'+
+  '</div><div id="weatherControls"><div id="dryLight" role="group" aria-label="晴天光線"><span>光線</span><button data-light="day">日間</button><button data-light="sunset">日落</button></div><div class="rangeRow"><label for="amount">雨量</label><input type="range" step="5" id="amount"><output id="rainValue" for="amount"></output></div>'+
   '<div id="wxStats"></div><p id="wxDesc"></p><small>出發後天氣與雨量固定。'+(touchRide?'發動後可點車燈圖示開關車燈。':'途中可按 L 開關車燈。')+'</small></div></div>';
  showBox('騎乘環境',body,'套用天候',()=>{
   if(mode!=='garage')return;
-  let change=wx.id!==id||wx.rain!==levels[id];
+  let change=wx.id!==id||wx.rain!==levels[id]||wx.sunset!==(id===0&&sunset);
   if(change){
-   setupRain[id]=levels[id];wx=climateFor(id,levels[id]);beamOn=wx.night||wx.id===1;
+   setupRain[id]=levels[id];wx=climateFor(id===0&&sunset?4:id,levels[id]);beamOn=wx.night||wx.id===1;
    weatherUI();benchMeter(models[selected]);lastChoice=-1
   }
   hideBox()
  });
- const amt=$('amount');
+ const amt=$('amount'),light=$('dryLight');
+ for(const b of light.querySelectorAll('button'))b.onclick=()=>{sunset=b.dataset.light==='sunset';repaint()};
  bindTurnedScroll($('weatherControls'),e=>e.target!==amt);
  function repaint(){
   let sample=climateFor(id,levels[id]),r=sample.rain;
   for(let [i,btn]of Array.from($('forecasts').children).entries())btn.setAttribute('aria-pressed',i===id);
+  light.hidden=id!==0;amt.parentElement.hidden=id===0;
+  for(const b of light.querySelectorAll('button'))b.setAttribute('aria-pressed',sunset===(b.dataset.light==='sunset'));
   amt.disabled=id===0||id===2;amt.min=id===1?'10':'0';amt.max='100';amt.value=round(100*r);
   $('rainValue').textContent=round(100*r)+'%';
   $('wxStats').innerHTML='<span>紅土抓地 <b>'+round((1-.245*sample.film-.092*sample.mire*.74)*100)+'%</b></span><span>泥坑中心 <b>'+round(12.4+sample.level*16.9)+' cm</b></span><span>車轍加深 <b>'+round(sample.groove*1000)+' mm</b></span>';
-  $('wxDesc').textContent=['路面乾爽，適合以穩定油門練習孤輪。','雨量越大，積水越深。濕滑的胎痕會拉扯車頭。','雨停後泥土仍然鬆軟，重複碾壓會加深車轍。','使用車燈循跡。可調整雨量，體驗雨夜林道。'][id]
+  $('wxDesc').textContent=id===0&&sunset?'夕陽沿山稜斜照。抓地、排行榜與水晶球沿用晴天。':['路面乾爽，適合以穩定油門練習孤輪。','雨量越大，積水越深。濕滑的胎痕會拉扯車頭。','雨停後泥土仍然鬆軟，重複碾壓會加深車轍。','使用車燈循跡。可調整雨量，體驗雨夜林道。'][id]
  }
  Array.from($('forecasts').children).forEach((btn,i)=>{profileCard(btn.querySelector('canvas'),i);btn.onclick=()=>{id=i;repaint()}});
  amt.oninput=()=>{levels[id]=Number(amt.value)/100;repaint()};repaint()
@@ -636,7 +653,8 @@ function weatherText(w){
 }
 function weatherUI(){
  $('weatherSelect').innerHTML=icon(weatherLabel(wx.id))+'<span>'+weatherText(wx)+'</span>'+icon('down');
- document.body.dataset.sky=weatherLabel(wx.id);
+ document.body.dataset.sky=wx.sunset?'sunset':weatherLabel(wx.id);
+ syncLighting();
  $('weatherReadout').innerHTML=icon(weatherLabel(wx.id))+'<span>'+weatherText(wx)+'</span>'+icon('lock');
  $('weatherReadout').setAttribute('aria-label','本趟天氣固定為'+weatherText(wx));
  $('beam').setAttribute('aria-pressed',beamOn);$('beam').title=beamOn?'關閉車燈 (L)':'開啟車燈 (L)'

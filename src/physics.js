@@ -730,6 +730,16 @@ function rideStep(h){
  }
 }
 const bikeShade=shadow(world,0,0,1.26,2.87,.74);
+// Both tire contacts share the existing shadow. Fade them independently on lift-off.
+const contactShade={value:V()},sprayBrown=C(0x976640);
+bikeShade.material.onBeforeCompile=s=>{
+ s.uniforms.contactShade=contactShade;
+ s.fragmentShader='uniform vec3 contactShade;\n'+s.fragmentShader.replace('#include <map_fragment>',`#include <map_fragment>
+  vec2 local=(vMapUv-.5)*vec2(1.26,2.87);
+  vec2 gap=vec2(local.x*6.7,(abs(local.y)-contactShade.x)*3.4);
+  float tire=(1.-smoothstep(.015,1.,dot(gap,gap)))*(local.y>0.?contactShade.y:contactShade.z);
+  diffuseColor.a=mix(diffuseColor.a,.91,tire);`)
+};
 // 飛濺的泥水、落葉與塵土共用一次繪製。每個實例保留自己的顏色、透明度和運動。
 const sprayLimit=115;
 let particles,sprayTint,sprayCloud,ptr=0;
@@ -782,7 +792,7 @@ function spray(kind,side=-1,depth=p.depth,force=1,fan=1){
  ptr=(ptr+1)%sprayLimit;
  const dx=sin(p.heading),dz=-cos(p.heading),water=kind===2;
  const r=water?fan*range(1.6,5.9)*force:range(-2,2);
- const k=water?(side>0?-p.v*range(.18,.5):range(.8,4.3)*force):range(.38,3.24);
+ const k=water?(side>0?-p.v*range(.18,.5):range(.8,4.3)*force):range(.38,3.24)*(1+.66*p.spinLoss);
  const offset=water?side*model.l:-.76;
  a.pose.position.set(p.x+dx*offset,(side>0?p.front:p.rear)+.09+(water?depth:0),p.z+dz*offset);
  a.vx=-k*dx-r*dz;a.vz=-k*dz+r*dx;
@@ -790,6 +800,9 @@ function spray(kind,side=-1,depth=p.depth,force=1,fan=1){
  const tone=kind>=3&&kind!==6?(rand()<.29?3:kind===5?5:4):kind;
  a.kind=kind;a.color.set(tone?pick(sprayTones[tone]):0xdba570);
  if(wx.night)a.color.multiplyScalar(kind===2&&beamOn?.27:.091);
+ else if(wx.sunset)a.color.multiply(forestLight.uniforms.sunColor.value);
+ if(water)a.color.lerp(sprayBrown,.43*wx.mire*(wx.night?.12:1));
+ if(kind===6)a.vy*=1+.52*p.spinLoss;
  a.life=a.full=range(.3,.74);a.size=range(.043,.11)*(water?.72:kind===1?.61:1)
 }
 function animateSpray(dt){
@@ -802,7 +815,7 @@ function animateSpray(dt){
   let k=a.life/a.full;m.scale.setScalar(a.size*(a.kind?1:1+(1-k)*2.67));
   if(a.kind>=3&&a.kind<6){m.scale.y*=.18;m.scale.z*=.54;m.rotation.z+=dt*8}
   if(a.kind===6)m.scale.y*=1.49;
-  if(a.kind===2)m.scale.y*=1.31;
+  if(a.kind===2)m.scale.y*=1.12+min(.95,abs(a.vy)*.18);
   m.rotation.x+=dt*4;m.updateMatrix();
   sprayCloud.setMatrixAt(count,m.matrix);
   sprayTint.setXYZW(count++,a.color.r,a.color.g,a.color.b,a.kind?k:.41*k)

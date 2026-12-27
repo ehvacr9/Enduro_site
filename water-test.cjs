@@ -63,6 +63,32 @@ function probeWater(){
  const pilot=!!p.pilot&&wet()&&p.surface===2;
  animateSpray(1);
  const dry=!sprayCloud.count&&tyreRipples.value.every(v=>v.z>=.64);
+ const day=climateFor(0,0),sunset=climateFor(4,0);
+ for(const key of ['id','rain','soak','film','mire','night','level','groove'])
+  if(day[key]!==sunset[key])throw Error('Sunset physics or score drift: '+key);
+ if(!sunset.sunset||sunset.id!==0||climateNames.length!==4)throw Error('Changed collection keys');
+ const eye=camera.position.clone();
+ for(const id of [4,1,2,3,0]){
+  wx=climateFor(id,.7);changeSky();
+  const light=worldSun.position.clone().sub(worldSun.target.position).normalize();
+  if(light.distanceTo(forestLight.sun)>.00001||!aerial||forestLight.uniforms.duskMix.value!==Number(id===4))throw Error('Sky alignment');
+  const q=at(marks[60]+7);
+  camera.position.set(q.x,q.y+1.8,q.z);
+  for(let i=0;i<80;i++)forestFx.frame(1/30,camera);
+  const [beams,motes]=forestFx.group.children;
+  if(beams.visible&&(beams.geometry.drawRange.count>24||id===1||id===3))throw Error('Beam budget');
+  if(id===4&&(!beams.visible||!motes.visible))throw Error('Missing forest effects');
+  if(motes.visible&&motes.geometry.drawRange.count>168)throw Error('Particle budget');
+  forestFx.frame(.05,camera,120);
+  if(forestFx.group.visible)throw Error('High-altitude overdraw')
+ }
+ camera.position.copy(eye);
+ clearWeatherTrack();
+ for(let i=0;i<=40;i++){
+  resetState(s+length+i*.28);p.v=4;p.depth=i===0?.11:0;updateMarks();
+  if(i===5&&(!wetTrace.visible||!tracePath))throw Error('No wet tread')
+ }
+ if(wetTrace.visible||tracePath)throw Error('Wet tread did not dry');
  return {entry,exit,manual,pilot,dry,stats,initial,skipped,err:gl.getError(),restored:renderer.getRenderTarget()===null&&liquid.visible&&!lensDrops.length}
 }
 (async()=>{
