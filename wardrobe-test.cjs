@@ -25,7 +25,7 @@ function inspect(){
      const item=kitModels[part].findIndex(v=>v.id===id)+1;
      let i=a;
      while(i<b&&!stamp.getX(i))i++;
-     if(i===b||!item||(stamp.getW(i)&15)!==item||stamp.getX(i)>32||stamp.getY(i)>32)throw Error('Wrong badge '+id);
+     if(i===b||!item||(stamp.getW(i)&15)!==item||stamp.getX(i)>kitMarks.rows*4||stamp.getY(i)>kitMarks.rows*4)throw Error('Wrong badge '+id);
      panels.add(stamp.getZ(i)&15);
      const paint=kitFinishes[part][id].find(p=>p.main===expected[part*2]&&p.accent===expected[part*2+1]);
      const variant=paint?.edition??0;
@@ -51,9 +51,19 @@ function inspect(){
  window.tryPalette=()=>{
   const m=models[selected],items=m.rider.items.slice(),finishes=readKitFinishes({items});
   const sheet=kitMarks.texture().image,ctx=sheet.getContext('2d');
-  for(let i=0;i<32;i++){
+  if(sheet.width!==1280||sheet.height!==160*kitMarks.rows)throw Error('Incorrect logo sheet dimensions');
+  for(let i=0;i<kitMarks.rows*4;i++){
    const tile=ctx.getImageData(i%4*320,Math.floor(i/4)*160,320,160);
    if(!tile.data.some(v=>v))throw Error('Missing artwork '+(i+1))
+  }
+  // These editions must not fall back to another colorway's graphics.
+  for(const [part,model,ids] of [[0,'aviator-22',['double-orange','warning','qatar','ottobiano']],
+   [0,'gpx-65',['silver','red-grey']],[0,'xtrack',['black-yellow']],
+   [2,'360',['twilight']],[3,'360',['twilight']],[2,'sepro',['stripes']],[3,'sepro',['stripes']],
+   [1,'racecraft',['kloog','cox','brentwood','magemo','crush','flash']],
+   [4,'crossfire',['black']],[5,'bomber',['black-green']]]){
+   const editions=ids.map(id=>kitFinishes[part][model].find(p=>p.id===id)?.edition);
+   if(!editions.every(v=>v>0&&v<=7)||new Set(editions).size!==ids.length)throw Error('Missing edition '+model)
   }
   let count=0;
   for(const [i,list] of kitModels.entries()){
@@ -69,7 +79,7 @@ function inspect(){
      const colors=kitColorsFor(items,finishes);
      if(colors[2*i]!==p.main||colors[2*i+1]!==p.accent)throw Error('Wrong pair '+id);
      fitGear(m,items,colors);verify(m,colors,false);
-     if(p.print&&i>=2){
+     if((p.print||p.edition)&&i>=2){
       rideParts(m,true);verify(m,colors,true);rideParts(m,false)
      }
      let prints=0;

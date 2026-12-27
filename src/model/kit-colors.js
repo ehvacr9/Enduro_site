@@ -33,10 +33,10 @@ const kitFinishes=(()=>{
    'aviator-22':[
     tone('white','亮白','Color White Gloss',white,pearl),
     tone('black','消光黑','Color Black Matt',black,ink),
-    tone('double-orange','Double・橙黃','Double Orange Gloss · AV22DB32',orange,yellow,white,fracture),
+    tone('double-orange','Double・橙黃','Double Orange Gloss · AV22DB32',orange,yellow,white,fracture,4),
     tone('ottobiano','Ottobiano・藍白','Ottobiano Blue Gloss · AV22CO18',blue,white,neon,stripes,7),
-    tone('warning','Warning・黑紅','Warning Red Gloss · AV22WA55',black,red,grey,fracture),
-    tone('qatar','Qatar・黃藍','Qatar Yellow Gloss · AV22CQ31',yellow,blue,red,stripes)
+    tone('warning','Warning・黑紅','Warning Red Gloss · AV22WA55',black,red,grey,fracture,5),
+    tone('qatar','Qatar・黃藍','Qatar Yellow Gloss · AV22CQ31',neon,blue,red,stripes,6)
    ],
    'aviator-3':[
     tone('black','消光黑','Color Black Matt',black,ink),
@@ -49,7 +49,7 @@ const kitFinishes=(()=>{
    'gpx-65':[
     tone('carbon-white','碳黑／白','Carbon / White',carbon,white),
     tone('red-grey','紅／灰','V01 Red / Grey / White',red,grey,white,fracture,7),
-    tone('silver','銀灰白','Silver / Grey / White',silver,grey,white,stripes,3)
+    tone('silver','銀灰白','Silver / Grey / White',graphite,silver,white,stripes,3)
    ],
    'moto-95':[
     tone('carbon','碳纖灰','Carbon',graphite,carbon,undefined,twill,6),
@@ -69,7 +69,7 @@ const kitFinishes=(()=>{
     tone('grey-red','灰／紅','295 Grey / Red',grey,red),
     tone('white-black','白／黑','White / Black',white,black),
     tone('white-red','白／紅','White / Red',white,red),
-    tone('black-yellow','黑／黃','Black / Yellow',black,yellow,white,stripes,7),
+    tone('black-yellow','黑／螢黃','Black / Fluo Yellow',black,neon,white,stripes,7),
     tone('black-white','黑／白','Black / White',black,white,undefined,stripes),
     tone('turquoise','綠松石／黃','Turquoise / Yellow',turquoise,yellow,undefined,stripes)
    ]
@@ -78,12 +78,12 @@ const kitFinishes=(()=>{
    'racecraft':[
     tone('andre-silver','黑帶・銀鏡','Andre · Silver Mirror',silver,black,neon,checks,7),
     tone('andre-clear','黑帶・透明','Andre · Clear',clear,black,neon,checks,7),
-    tone('kloog','淺綠帶・透明','Kloog · Clear',clear,lime,black),
-    tone('cox','螢光黃帶・透明','Cox · Clear',clear,neon,black),
-    tone('brentwood','紫帶・藍鏡','Brentwood · Blue Mirror',mirrorBlue,purple,black),
-    tone('magemo','黑灰帶・紅鏡','Magemo · Red Mirror',mirrorRed,carbon,white),
-    tone('crush','Crush・紅鏡','Crush · Red Mirror',mirrorRed,navy,flOrange,stripes),
-    tone('flash','Flash・金鏡','Flash · Gold Mirror',gold,white,red,stripes)
+    tone('kloog','淺綠帶・透明','Kloog · Clear',clear,lime,black,0,1),
+    tone('cox','螢光黃帶・透明','Cox · Clear',clear,neon,black,0,2),
+    tone('brentwood','紫帶・藍鏡','Brentwood · Blue Mirror',mirrorBlue,purple,black,0,3),
+    tone('magemo','黑灰帶・紅鏡','Magemo · Red Mirror',mirrorRed,carbon,white,0,4),
+    tone('crush','Crush・紅鏡','Crush · Red Mirror',mirrorRed,pearl,flOrange,stripes,5),
+    tone('flash','Flash・金鏡','Flash · Gold Mirror',gold,carbon,red,stripes,6)
    ],
    'armega':[
     tone('black-silver','黑帶・銀鏡','Black · Mirror Silver',silver,black),
@@ -182,7 +182,7 @@ const kitFinishes=(()=>{
    '360':[
     tone('black','黑','Tine Black',black,ink),
     tone('cranberry','蔓越莓紅','Tine Cranberry Red',cranberry,wine),
-    tone('twilight','暮藍','Tine Twilight Blue',twilight,navy,undefined,tine),
+    tone('twilight','暮藍','Tine Twilight Blue',twilight,navy,undefined,tine,7),
     tone('sky','Foundry・天藍','Foundry Sky Blue',cyan,ucla,undefined,fracture),
     tone('yellow','Tine・螢黃','Tine Fluorescent Yellow',neon,black,undefined,stripes),
     tone('foundry','Foundry・黑灰','Foundry Black / Grey',black,grey,undefined,fracture)
@@ -209,7 +209,7 @@ const kitFinishes=(()=>{
     tone('black','黑','Vectra Black',black,ink),
     tone('black-white','黑／白','Salvo Black / White',black,white),
     tone('blue-navy','藍／深藍','Grid Blue / Navy',blue,navy),
-    tone('stripes','條紋紅黑','Stripes Infra Red / Black',flRed,black,undefined,stripes),
+    tone('stripes','條紋紅黑','Stripes Infra Red / Black',flRed,black,undefined,stripes,4),
     tone('radian','Radian・紅白','Radian Red / White',red,white,undefined,stripes)
    ]
   },
@@ -251,7 +251,7 @@ const kitFinishes=(()=>{
    '360':[
     tone('black','黑','Tine Black',black,ink),
     tone('cranberry','蔓越莓紅','Tine Cranberry Red',cranberry,wine),
-    tone('twilight','暮藍','Tine Twilight Blue',twilight,navy,undefined,tine),
+    tone('twilight','暮藍','Tine Twilight Blue',twilight,navy,undefined,tine,7),
     tone('sky','Foundry・天藍','Foundry Sky Blue',cyan,ucla,undefined,fracture),
     tone('divider','Divider・螢橙','Divider Fluorescent Orange',flOrange,black,undefined,fracture),
     tone('yellow','Tine・螢黃','Tine Fluorescent Yellow',neon,black,undefined,stripes)
@@ -324,7 +324,7 @@ const kitFinishes=(()=>{
     tone('orange','灰白橙','Orange / Grey / White',light,orange)
    ],
    'crossfire':[
-    tone('black','全黑','SRS Black / Black',black,ink),
+    tone('black','全黑','SRS Black / Black',black,ink,undefined,0,7),
     tone('white-black','白／黑','SRS White / Black',white,black),
     tone('white-red','白／紅','SRS White / Black / Red',white,red,black),
     tone('white-mint','白／螢光薄荷','SRS White / Fluo Mint / Fluo Coral',white,mint,coral),
@@ -382,7 +382,7 @@ const kitFinishes=(()=>{
    ],
    'bomber':[
     tone('black','黑','Black',black,ink),
-    tone('black-green','黑／綠','Black / Green',black,green),
+    tone('black-green','黑／綠','Black / Green',black,green,undefined,0,7),
     tone('black-white','黑／白','Black / White',black,white),
     tone('citadel','城堡藍','Citadel Blue',slate,navy),
     tone('ash','灰燼','Ash',ash,black),

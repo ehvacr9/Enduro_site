@@ -18,9 +18,9 @@
 
 [裝備近拍](kit-models.md#近看裝備)使用 `src/model/gear-detail.js`。變更材質時要同時檢查縮圖、帶泥點的試穿與騎乘畫面。`markGear` 在原型建立時寫入材質編號，騎乘時 `cockpitBatch` 將編號連同原始肢段的局部座標送進同一個著色器，讓織紋與彩繪跟隨關節。`kitMaterial` 每頂點四個位元組，第一個位元組低三位存材質，其餘位元存圖樣，後三個位元組存兩種 RGB444 印色。換色時只寫入該車的屬性，不修改共用的形狀。鏡片亮帶使用弧面法線和觀看方向估算，不會即時重繪周圍場景。
 
-[分區彩繪](kit-graphics.md)由 `src/model/kit-marks.js` 管理。每頂點的 `kitStamp` 四個位元組依序存主標、次標、部位與左右側、款式與印色版本。品牌表按 `kitModels` 的順序排列。共用圖集有 32 格，更新圖案時需保留格邊留白。帽殼和鏡帶各自有 `printAreas` 範圍，複製色彩屬性、合併肢段時也要複製這些範圍並換算起點。著色時依序套用分色、側後片細節、字標、織紋和泥點，避免標誌浮在泥上。
+[分區彩繪](kit-graphics.md)由 `src/model/kit-marks.js` 管理。每頂點的 `kitStamp` 四個位元組依序存主標、次標、部位與左右側、款式與印色版本。品牌表按 `kitModels` 的順序排列。共用圖集每列 4 格，目前共 40 格。畫布高度及取樣座標都從 `kitMarks.rows` 取得。更新圖案時需保留格邊留白，`edition` 在各款內使用 0 至 7，0 沿用一般版面。帽殼和鏡帶各自有 `printAreas` 範圍，複製色彩屬性、合併肢段時也要複製這些範圍並換算起點。著色時依序套用分色、側後片細節、字標、織紋和泥點，避免標誌浮在泥上。
 
-在根目錄執行 `node build.mjs`、`node wardrobe-test.cjs` 和 `node wardrobe-touch-test.cjs`。測試使用 Playwright 與 Chrome，檢查 48 款的 295 組原廠配色、32 格圖集、9 個部位的印花範圍、限定款標記與色票橫滑、懸停和漸層遮罩、試穿標註、六件部品的 12 個內部色區、19 款車的原始網格與騎乘合併網格、穿搭變更與儲存按鈕狀態、重新載入、觸控縮放及兩種騎乘視角。縮放測試以游標與雙指中點下的三維座標重新投影，比對橫握和直握轉橫時的位置、平移與倍率重設。更改外形或關節時，加跑 `node foot-clearance-test.cjs --outfits` 檢查跨款接合、`node foot-clearance-test.cjs` 檢查右腳與車體，以及 `node starter-test.cjs` 檢查發動動作。
+在根目錄執行 `node build.mjs`、`node wardrobe-test.cjs` 和 `node wardrobe-touch-test.cjs`。測試使用 Playwright 與 Chrome，檢查 48 款的 295 組原廠配色、40 格圖集、9 個部位的印花範圍、限定款標記與色票橫滑、懸停和漸層遮罩、試穿標註、六件部品的 12 個內部色區、19 款車的原始網格與騎乘合併網格、穿搭變更與儲存按鈕狀態、重新載入、觸控縮放及兩種騎乘視角。縮放測試以游標與雙指中點下的三維座標重新投影，比對橫握和直握轉橫時的位置、平移與倍率重設。更改外形或關節時，加跑 `node foot-clearance-test.cjs --outfits` 檢查跨款接合、`node foot-clearance-test.cjs` 檢查右腳與車體，以及 `node starter-test.cjs` 檢查發動動作。
 
 穿裝備與洗車間共用 `src/garage-fx.js` 的 `garageFade`，更換場景時遮幕須完全不透明。洗車離場由車輪進度控制前半段。修改時跑 `node wash-transition-test.cjs` 和 `node garage-fx-test.cjs`。只調整試穿動作，可先用 `node foot-clearance-test.cjs --fitting` 檢查手掌與裝備接觸、袖口旋轉、鞋底和接縫。
 
