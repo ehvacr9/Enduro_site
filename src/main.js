@@ -71,7 +71,7 @@ function inputTime(timeStamp){
  const now=performance.now();
  return Number.isFinite(timeStamp)&&abs(now-timeStamp)<3000?timeStamp:now
 }
-function recordPadAxis(axis,value,timeStamp){
+function recordPadAxis(axis,value,timeStamp,cancelPop=false){
  // 滑桿與檔鍵共用時間軸。低畫格補算多步時，不能把收油後的值套回補油的那幾步。
  let at=max(inputTime(timeStamp),last-accum*1000);
  for(let i=steeringEvents.length-1;i>=0;i--){
@@ -80,7 +80,7 @@ function recordPadAxis(axis,value,timeStamp){
   at=max(at,previous.at+(axis==='gas'&&value===0&&previous.value?step*1000:0));
   break
  }
- queueSteering({axis,value,at})
+ queueSteering({axis,value,at,cancelPop})
 }
 function recordSteering(e,down){
  let at=inputTime(e.timeStamp);
@@ -118,7 +118,11 @@ function readSteering(at){
  if(touchRide){keys.tilt=tiltSteering.value();keys.balance=tiltSteering.balance()}
  while(steeringEvents.length&&steeringEvents[0].at<=at+1e-6){
   const e=steeringEvents.shift();
-  if(e.axis){ridePad.sample(e.axis,e.value);continue}
+  if(e.axis){
+   // 按實際放手的時間取消蓄力，避免低幀率時先前的拉桿事件又把蓄力補回。
+   if(e.cancelPop)p.heldClutch=p.impulse=0;
+   ridePad.sample(e.axis,e.value);continue
+  }
   if(e.code==='KeyE'){if(e.down)restartMotor();continue}
   if(e.code==='ShiftLeft'||e.code==='ControlLeft'){
    if(e.down){
@@ -524,6 +528,7 @@ function advanceRide(h,time){
   // 在命中終點的物理步切換，避免長幀用原速繼續跑完剩餘步數。
   if(!finishing&&p.finishShot){h=max(0,h-accum);accum=0;break}
  }
+ if(touchRide)ridePad.paintClutch();
  if(publicRoom.active)publicRoom.frame(time);
  else trailTraffic.update();
  animateSpray(h);

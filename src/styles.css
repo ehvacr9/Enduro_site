@@ -2657,8 +2657,8 @@ body[data-sky] #back.fitting{filter:none}
 #ridePad .rightGrip #padLean{grid-row:2}
 #ridePad .rightGrip [data-control="ShiftLeft"]{grid-row:3}
 #ridePad .rightGrip [data-control="ControlLeft"]{grid-row:4}
-#hud.touch{--grip:clamp(154px,calc(30vw - var(--edgeL) - 1px),196px)}
-#ridePad .leftGrip{grid-template-columns:clamp(54px,7.6vw,64px) repeat(2,minmax(0,1fr));column-gap:4px}
+#hud.touch{--grip:clamp(158px,calc(30vw - var(--edgeL) - 1px),196px)}
+#ridePad .leftGrip{grid-template-columns:clamp(56px,8.6vw,72px) minmax(0,1fr) min(60px,calc(50% - 36px));column-gap:8px}
 #ridePad :is(#padAux,#padModes){display:contents}
 #padAux .padExtra{grid-column:2/4}
 #padAux #horn{grid-row:3;grid-column:2;height:auto;flex-direction:column;gap:1px;font-size:13px;background:#392b1ccd}
@@ -2667,21 +2667,36 @@ body[data-sky] #back.fitting{filter:none}
 #padTurn{display:grid;grid-column:1/4;gap:var(--gap);grid-template-columns:1fr 1fr}
 #ridePad.motion #padTurn{display:none}
 #ridePad #padModes #padClutch{
- --pull:0;grid-column:1;grid-row:1/4;position:relative;align-self:stretch;height:auto;isolation:isolate;overflow:hidden;
- color:#edfdfa;background:#102928ef;border-radius:14px;border-color:#8dcac3bd;gap:5px;text-shadow:0 1px 3px #06201c
+ --pull:0;--tone:#72efd0;--base:clamp(46px,37%,68px);grid-column:1;grid-row:1/4;position:relative;align-self:stretch;height:auto;
+ overflow:hidden;color:#edfdfa;background:#102329ef;border-radius:14px;border-color:#8dcac3bd;text-shadow:0 1px 3px #06201c
 }
-#padClutch i{position:absolute;inset:0;background:linear-gradient(#59ffce40,#59ffce0a);transform-origin:bottom;transform:scaleY(calc(1 - var(--pull)));z-index:-1}
-#padClutch strong{font:bold 14px/1.2 Consolas,monospace;color:#9af5da}
-#padClutch :is(span,strong){position:relative;top:21%}
-#padClutch.pulled :is(span,strong){top:-21%}
-#padClutch:before{content:"";position:absolute;inset:14px 3px;background:repeating-linear-gradient(#cdf9e988 0 1px,transparent 1px 10%);mask-image:linear-gradient(90deg,black 4px,transparent 4px calc(100% - 4px),black calc(100% - 4px))}
-#padClutch:after{content:"";position:absolute;z-index:-1;left:3px;right:3px;top:calc(15px + (1 - var(--lock))*(100% - 30px));bottom:calc(15px + var(--bite)*(100% - 30px));border-inline:3px solid #ffbf71;background:#ffb15a18;border-radius:3px}
-#padClutch.friction span{color:#ffcf92}
-#padClutch b{position:absolute;top:calc(4px + var(--pull)*(100% - 28px));left:4px;right:4px;height:20px;border:1px solid #bcffed;border-radius:6px;background:#69e4c4;box-shadow:0 2px 6px #0008}
-#padClutch b:after{content:"";position:absolute;inset:6px 25%;border-block:2px solid #183c32}
-#padClutch:not(.down) :is(b,i){transition:top .18s ease-out,transform .18s ease-out}
-#padClutch.down b{background:#ffbb78;border-color:#ffeacb}
-#padClutch.down strong{color:#ffe2b0}
+#ridePad #padModes #padClutch.separated{--tone:#d3eeff;border-color:#c1e6f7}
+#ridePad #padModes #padClutch.friction{--tone:#ffae51;border-color:#ffcb80;box-shadow:inset 0 0 0 2px #ffaf55}
+#padClutch .clutchRail{position:absolute;inset:13px 5px calc(var(--base) + 12px);background:linear-gradient(90deg,transparent 47%,#adc8c94d 47% 53%,transparent 53%)}
+#padClutch .clutchRail:before{
+ content:"";position:absolute;inset:calc((1 - var(--lock)) * 100%) 0 calc(var(--bite) * 100%);
+ border-inline:4px solid #ffb560;border-radius:4px;background:repeating-linear-gradient(-45deg,#ff991440 0 4px,#ffc4721f 4px 8px)
+}
+#padClutch.friction .clutchRail:before{background-color:#ff972833}
+#padClutch b{position:absolute;top:calc(var(--pull)*100% - 8px);left:4px;right:4px;height:16px;border:1px solid #ffffffbf;border-radius:6px;background:var(--tone);box-shadow:0 2px 5px #0009}
+#padClutch b:after{content:"";position:absolute;inset:4px 25%;border-block:2px solid #122426b3}
+#padClutch .clutchPress{
+ display:flex;align-items:center;justify-content:center;flex-direction:column;gap:3px;position:absolute;inset:auto 0 0;height:var(--base);
+ border-top:1px solid #f2fffe61;background:linear-gradient(#406067,#203a42);font-size:14px
+}
+#ridePad #padClutch .clutchPress svg{width:32px;height:20px;color:var(--tone);transform-origin:85% 70%}
+#padClutch.separated .clutchPress svg{transform:scaleY(.72)}
+#padClutch.down .clutchPress{color:var(--tone);background:#172d34;box-shadow:inset 0 3px 8px #030b0e99}
+#hud.touch.training #padClutch.quickCue:not(.down) .clutchPress{background:linear-gradient(#9e5424,#6f3315)}
+#hud.touch.training #padClutch.railCue:not(.down) b{outline:2px solid #ffb46f;box-shadow:0 0 9px #ffb46f}
+#hud.touch #gear[data-clutch]{position:relative}
+#hud.touch #gear[data-clutch]:after{content:"";position:absolute;inset:4px -6px 4px auto;border-radius:2px;width:3px;background:#72efd0}
+#hud.touch #gear[data-clutch="open"]:after{background:#d3eeff}
+#hud.touch #gear[data-clutch="friction"]:after{background:#ffae51;width:5px;box-shadow:0 0 5px #ff9b4c99}
+@media(prefers-reduced-motion:no-preference){
+ #padClutch.friction.down .clutchRail:before{animation:biteFeedback .18s ease-out}
+ @keyframes biteFeedback{from{background-color:#ffb257ab}}
+}
 #ridePad .rightGrip :is(#padStart,#padCare button){height:var(--keyH)}
 #ridePad .leftGrip #padLegs button{background:#12302fe6}
 #ridePad :is(.padExtra,.rightGrip) button:not(#padStart):not(#padGas){flex-direction:column;gap:1px;line-height:1.05;padding:0}

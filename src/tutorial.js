@@ -14,7 +14,7 @@ function openLesson(){
   </svg></div>
   <div class="lessonNotes">
   <p>練習油門與離合器配合、發動引擎、起步、升降檔、站立騎乘與孤輪。這趟沒有車流，不計時、不排名，也不影響水晶球。</p>
-  ${touchRide?'<p>倒數後點「發動」，將左側「離合器」下拉至橘色帶下緣 再點「升檔」。右手上滑油門，左手慢慢上推接合起步，下滑煞車。開啟陀螺儀後，原地就能練習轉向及前後重心。點左側「站立」或「坐下」切換騎姿。偏離路線時跟著箭頭返回，或點右上角「救援」。</p>':'<p>倒數後按 <kbd>E</kbd> 發動引擎。按住 <kbd>空白鍵</kbd> 拉離合器，按 <kbd>左 Shift</kbd> 入一檔。按住 <kbd>↑</kbd>，再放開空白鍵起步。卡住時先停穩，按住空白鍵和 <kbd>↓</kbd> 倒車，或按 <kbd>R</kbd> 救援。</p>'}
+  ${touchRide?'<p>倒數後點「發動」，按住左側「離合器」底部，再點「升檔」。輕補油，左拇指上推到橘色帶，車動後放手。行進中可從滑軌下拉微調，換檔後直接放手回彈。開啟陀螺儀後，原地就能練習轉向及前後重心。點左側「站立」或「坐下」切換騎姿。偏離路線時跟著箭頭返回，或點右上角「救援」。</p>':'<p>倒數後按 <kbd>E</kbd> 發動引擎。按住 <kbd>空白鍵</kbd> 拉離合器，按 <kbd>左 Shift</kbd> 入一檔。按住 <kbd>↑</kbd>，再放開空白鍵起步。卡住時先停穩，按住空白鍵和 <kbd>↓</kbd> 倒車，或按 <kbd>R</kbd> 救援。</p>'}
   <small>道路參考 <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">© OpenStreetMap 貢獻者</a></small></div></div>`,'開始騎乘',()=>{
    $('modal').hidden=true;begin()
   });
@@ -220,7 +220,7 @@ function lessonSkillHint(){
 function controlHint(){
  const s=record.practice,gas=keys.ArrowUp,brake=keys.ArrowDown;
  const hint=(pad,keyboard)=>touchRide?pad:keyboard;
- const pull=hint('下拉[離合器]到橘色帶下緣','按住空白鍵拉離合器');
+ const pull=hint('按住[離合器]底部快速分離','按住空白鍵拉離合器');
  const release=hint('放開[離合器]，讓動力接回','放開空白鍵，輕點 ↑ 接回動力');
  const ease=hint('鬆開[油門]，讓車速降低','放開 ↑ 收油減速');
  const slow=hint('輕下滑[煞車]，逐漸加深','按 ↓ 煞車，車速降下來就放開');
@@ -239,7 +239,7 @@ function controlHint(){
   if(p.feathered)return p.pressure<1?release:fuel;
   if(!touchRide)return keys.Space?'保持分離片刻，再放開空白鍵補油':pull;
   if(gas>.6)return '稍微收一點[油門]';
-  if(p.pressure>=.99)return '下拉[離合器]到橘色帶中間';
+  if(p.pressure>=.99)return '從[離合器]頂端下拉到橘色帶';
   if(!gas)return '輕推[油門]，保持小開度';
   return p.pressure<=.01?'上推[離合器]到橘色帶中間':'穩住[離合器]和小油門片刻'
  }
@@ -273,7 +273,7 @@ function controlHint(){
 // 換檔、起步和收腿都等車身實際回應，不能靠播放時間猜玩家的進度。
 function touchLessonStep(warning){
  const s=record.practice,m=p.nav.metres,gas=keys.ArrowUp,brake=keys.ArrowDown;
- const pull='下拉[離合器]到橘色帶下緣';
+ const pull='按住[離合器]底部快速分離';
  const release='放開[離合器]，保持入檔';
  const shift=up=>{
   if(gas&&(up||!keys.Space))return '鬆開[油門]，準備'+(up?'升':'降')+'檔';
@@ -286,14 +286,14 @@ function touchLessonStep(warning){
  if(warning)return p.lessonOff?'沿箭頭回到路線，或點[救援]':p.walk.active?'退開後鬆開[煞車]':p.lessonBlock.reason+'，點[救援]回到路線';
  if(p.ignitionPending)return motionHint(s)||'點[發動]啟動引擎';
  if(p.cranking)return '發動中，等轉速穩定';
- if(p.stalled)return !p.neutral&&!keys.Space?p.gear+' 檔　下拉[離合器]至分離區再發動':'點[發動]重新啟動';
+ if(p.stalled)return !p.neutral&&!keys.Space?p.gear+' 檔　按住[離合器]底部再發動':'點[發動]重新啟動';
  if(!s.leg&&p.practiceLeg)return keys.KeyA||keys.KeyD?'放開'+(p.practiceLeg<0?'[左腿]':'[右腿]')+'收腿':'雙腳回到腳踏就完成';
  if(p.neutral)return keys.Space?'保持分離，點[升檔]入一檔':pull;
  if(p.lessonShift&&!p.walk.hold){
   // 手指已離開時讓滑桿自行回彈，取消高亮，避免引導玩家再去按一次。
   if(!keys.Space&&(ridePad.pull===null||p.pressure===1))return '離合器接合中…';
   if(p.lessonShift==='return')return '回到原檔，放開[離合器]';
-  return p.lessonShift==='upshift'?'放開[離合器]，順勢補油':'可輕補油，平順放開[離合器]'
+  return p.lessonShift==='upshift'?'放開[離合器]回彈，順勢補油':'可輕補油，平順放開[離合器]'
  }
  if(p.awaitSeat&&!s.stand)return p.standing?'點[坐下]回到坐姿':'保持直行，等坐穩';
  if(check===11&&(p.stopped||p.rolled))return controlHint();
@@ -302,8 +302,9 @@ function touchLessonStep(warning){
   if(brake)return '鬆開[煞車]準備起步';
   if(!gas&&p.v<.6&&p.pressure===1)return pull;
   if(!gas)return '上滑[油門]輕補油';
-  if(!p.pressure)return '慢推[離合器]進入橘色帶';
-  return p.pressure<1?'穩定起步後放開[離合器]':'保持輕補油，沿箭頭直行'
+  if(!p.pressure)return '上推[離合器]到橘色帶';
+  if(p.v<.1&&p.pressure<1)return '再上推一點[離合器]，讓車動起來';
+  return p.pressure<1?'車動後放開[離合器]，讓拉桿回彈':'保持輕補油，沿箭頭直行'
  }
  const controls=controlHint();
  if(controls)return controls;

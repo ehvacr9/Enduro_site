@@ -59,9 +59,12 @@ function install(){
    for(const code in keys)delete keys[code];
    Object.assign(keys,held);ridePad.refresh();lessonHUD();
    const cues=[...$('hud').querySelectorAll('.lessonCue')].map(b=>b.dataset.hint);
+   if(state().hint.includes('底部底部'))issues.push(state().hint);
    if(name?cues.length!==1||cues[0]!==name:cues.length)issues.push([name,cues,state().hint]);
    const road=gameRect($('course'));
    if(road.bottom>$('hud').clientHeight*.4)issues.push('HUD depth '+road.bottom);
+   const lever=gameRect($('padClutch')),press=gameRect($('padClutch').querySelector('.clutchPress'));
+   if(lever.width<55||press.height<44||gameRect($('horn')).left-lever.right<7)issues.push(['clutch clearance',lever,press]);
    for(const el of $('hud').querySelectorAll('button')){
     if(!el.offsetWidth||$('course').contains(el))continue;
     const r=gameRect(el);
@@ -257,24 +260,35 @@ phoneTest(install,async(page,send)=>{
  }
  await pose(0,36);await cue('padStart');
  await page.tap('#padStart');await cue('padClutch');
+ assert.ok(await page.isVisible('#padClutch.quickCue'));
  const r=await page.locator('#padClutch').boundingBox(),gas=await page.locator('#padGas').boundingBox();
- const pos=n=>({id:1,x:r.x+r.width/2,y:r.y+10+(r.height-20)*(1-n)});
+ const pos=n=>({id:1,x:r.x+r.width/2,y:r.y+r.height-12-(n?4+n*r.height*.56:0)});
  const fuel={id:2,x:gas.x+gas.width/2,y:gas.y+gas.height*.23};
  const u=await page.locator('[data-control="ShiftLeft"]').boundingBox();
  const up={id:3,x:u.x+u.width/2,y:u.y+u.height/2};
- await send('Start',pos(.5));await wait(()=>Math.abs(state().clutch-.5)<.02);
+ const top={...pos(0),y:r.y+12};
+ // An upper-rail touch even over the striped zone starts at the current lever, not at the contact.
+ const middle={...top,y:r.y+.33*r.height};
+ await send('Start',middle);await wait(()=>state().pull===0);
+ await send('Move',{...middle,x:middle.x+20,y:middle.y+3});
+ await page.waitForTimeout(80);
+ assert.equal(await page.evaluate(()=>state().clutch),0);
+ await send('End');await wait(()=>state().pull===null);
+ await send('Start',top);await wait(()=>state().pull===0);
+ await send('Move',{...top,y:top.y+r.height*.28+4});await wait(()=>Math.abs(state().clutch-.5)<.07);
  await send('Start',up);await send('End',up);await page.waitForTimeout(180);
  assert.equal(await page.evaluate(()=>state().gear),0);
  await send('Cancel');await wait(()=>state().clutch===0);
  assert.equal(await page.getAttribute('#padClutch','aria-valuenow'),'100');
- await send('Start',pos(.16));await cue('ShiftLeft');
- assert.ok((await page.evaluate(()=>state().clutch))<1);
+ await send('Start',pos(0));await cue('ShiftLeft');
+ assert.equal(await page.evaluate(()=>state().clutch),1);
  await send('Start',up);await send('End',up);await cue('padGas');
  await send('Start',fuel);await cue('padClutch');
- await send('Move',pos(.5));await wait(()=>Math.abs(state().clutch-.5)<.02&&state().speed>.1);
- assert.equal(await page.getAttribute('#padClutch','aria-valuenow'),'50');
+ await send('Move',pos(.5));await wait(()=>Math.abs(state().clutch-.5)<.07&&state().speed>.1);
+ assert.equal(await page.getAttribute('#gear','data-clutch'),'friction');
  assert.ok(await page.isVisible('#padClutch.friction'));
- await send('Move',pos(.75));await wait(()=>state().clutch>.15&&state().clutch<.28);
+ if(process.argv.includes('--shots'))await page.screenshot({path:'dist/clutch.png',scale:'css'});
+ await send('Move',pos(.75));await wait(()=>state().clutch>.15&&state().clutch<.37);
  await send('End',pos(.75));await wait(()=>state().clutch===0);
  assert.equal(await page.evaluate(()=>state().impulse),0);
  await wait(()=>state().speed>3);await send('End');await page.tap('#pov');
@@ -296,7 +310,7 @@ phoneTest(install,async(page,send)=>{
    const held=await page.evaluate(()=>state());
    assert.ok(!held.skills.third&&held.pressure>0&&held.pressure<1);
    assert.match(held.hint,/放開離合器.*補油/);
-   await send('Move',pos(.85));
+   await send('Move',pos(.93));
    await wait(()=>state().skills.third&&state().pressure===1&&state().clutch>0)
   }
   await send('End');
@@ -309,11 +323,13 @@ phoneTest(install,async(page,send)=>{
   await page.waitForSelector('#countdown',{state:'hidden',timeout:7500})
  };
  const small={...fuel,y:gas.y+gas.height*.35},brake={...fuel,y:gas.y+gas.height*.74};
- await drill(7);await send('Start',pos(.5),small);
+ await drill(7);await cue('padClutch');
+ assert.ok(await page.isVisible('#padClutch.railCue'));
+ await send('Start',top,small);await send('Move',{...top,y:top.y+r.height*.28+4});
  await wait(()=>state().feathered&&!state().skills.control);
  await send('End',pos(.5));await wait(()=>state().skills.control);await send('End');
  await drill(10);await send('Start',brake);await wait(()=>state().slowed);await send('End');
- await drill(11);await send('Start',pos(.16),brake);
+ await drill(11);await send('Start',pos(0),brake);
  await wait(()=>state().stopped&&!state().skills.restart);await send('End',brake);
  await send('Start',small);await send('Move',pos(.5));
  await wait(()=>state().speed>.1&&!state().skills.restart);

@@ -348,7 +348,7 @@ function servicePadShift(h){
  if(keys.Space)pending.armed=true;
  if(!pending.armed){
   pending.wait-=h;
-  if(pending.wait<=1e-8){p.padShift=null;tell('離合器拉到橘色帶下緣，再點升檔或降檔',1.2)}
+  if(pending.wait<=1e-8){p.padShift=null;tell('按住離合器底部，再點升檔或降檔',1.2)}
  }else if(!p.shift){
   manualShift(pending.up);
   p.padShift=null

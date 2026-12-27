@@ -260,7 +260,7 @@ phoneTest(install,async(page,send)=>{
  console.log('PASS: left and right 3D handlebar movement, pitch and posture button without starting, turning the bike or advancing time');
  await page.evaluate(()=>replayCheckpoint(1));
  await page.waitForSelector('#introGuide.briefing[open]');
- assert.match(await page.innerText('#introText'),/下拉離合器/);
+ assert.match(await page.innerText('#introText'),/按住離合器底部/);
  await page.evaluate(()=>heave(1));
  assert.ok(!await page.evaluate(()=>probe().standing));
  await tap('#introNext');await neutral();

@@ -156,7 +156,7 @@ function poseThumb(horn,contact,reach,travel){
 }
 function moveControls(m,brake,clutch,open,h){
  const d=m.instruments;
- d.brake=approach(d.brake,brake,24,h);d.clutch=approach(d.clutch,clutch,34,h);
+ d.brake=approach(d.brake,brake,24,h);d.clutch=touchRide&&mode==='ride'?clutch:approach(d.clutch,clutch,34,h);
  for(let a of d.levers)a.lever.rotation.y=-a.s*(a.s===1?d.brake:d.clutch)*.285;
  // 車頭在局部 -Z，開油時握把頂面應往騎士 (+Z) 捲回。
  for(let a of d.grips)a.tube.rotation.x=a.s>0?clamp(open)*.57:0;
@@ -184,7 +184,7 @@ function dashboard(m,h){
  rideSignal(m,h);
  const snap=dialSample();snap.signal=m.tail.active||0;
  const squeeze=p.pilot?!p.fall&&p.pilot.brake:keys.ArrowDown;
- moveControls(m,squeeze&&!p.walk.active?1:0,p.shift>0?1:p.clutch,p.throttle,h);
+ moveControls(m,squeeze&&!p.walk.active?1:0,!touchRide&&p.shift>0?1:p.clutch,p.throttle,h);
  placeHands(m,h);updateDials(m,snap,h)
 }
 function placeHands(m,h,garage=false){

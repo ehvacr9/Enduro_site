@@ -15,11 +15,15 @@ function lessonControl(name){
 function cueLessonControls(label){
  const name=label.querySelector('kbd')?.textContent,button=lessonControl(name);
  for(const old of $('hud').querySelectorAll('.lessonCue')){
-  old.classList.remove('lessonCue');delete old.dataset.hint
+  old.classList.remove('lessonCue','quickCue','railCue');delete old.dataset.hint
  }
  if(button){
   button.dataset.hint=name;
   button.classList.add('lessonCue')
+  if(name==='離合器'){
+   if(label.textContent.includes('底部'))button.classList.add('quickCue');
+   else if(label.textContent.includes('頂端'))button.classList.add('railCue')
+  }
  }
 }
 function touchLessonMarkup(line){
@@ -35,7 +39,7 @@ function touchInstruction(text){
  return text.replace(/\[(左 Shift|左 Ctrl|空白鍵|[↑↓←→ACDEQRSVWXZ])\]|左 Shift|左 Ctrl|空白鍵|[↑↓←→]|\b[ACDEQRSVWXZ]\b/g,
   (name,key)=>'['+touchNames[key||name]+']')
   .replace(/\[離合器\] *拉離合器/g,'[離合器]')
-  .replace(/按住\s*\[離合器\]/g,'下拉[離合器]至分離區')
+  .replace(/按住\s*\[離合器\](?!底部)/g,'按住[離合器]底部')
   .replace(/\[發動\] *(?:重新)?發動(?:引擎)?/g,'[發動]')
   .replace(/\[(油門|煞車|救援|左轉|右轉|後傾|前傾)\] *\1/g,'[$1]')
   .replace(/按住?\s*\[油門\]/g,'上滑[油門]').replace(/放開\s*\[油門\]/g,'鬆開[油門]')
@@ -44,35 +48,72 @@ function touchInstruction(text){
 }
 const ridePad=(()=>{
  const touches=new Map(),bounds=new Map(),actions=new Map(),pad=$('ridePad'),stand=$('padStand'),starter=$('padStart');
- const throttle=$('padGas'),clutch=$('padClutch'),percent=clutch.querySelector('strong');
- const clutchLabel=clutch.querySelector('span');
+ const throttle=$('padGas'),clutch=$('padClutch'),press=clutch.querySelector('.clutchPress');
+ const clutchLabel=press.querySelector('span'),gearLamp=$('gear');
  const sampled={gas:0,pull:null};
- let clutchTrack=null,pull=0,profile;
- // 顯示放回的拉桿行程，實際傳力由傳動模型決定。
- function setPull(next,timeStamp){
-  recordPadAxis('pull',clutchTrack?next:null,timeStamp);
-  if(next===pull)return;
-  // 按整數行程比較，讓色帶下緣、換檔與教學使用同一個分離點。
-  const separated=v=>round(100*(1-v))<=round(100*b.friction.bite);
+ let clutchTrack=null,pull=0,profile,shownPull,shownState,lastBuzz=-Infinity;
+ // 底部是快拉鍵。上方滑軌從實際拉桿位置接手，額外分配 35% 指程給該車的摩擦區。
+ function beginClutch(e){
+  const r=gameRect(clutch),y=gameY(e),quick=y>=gameRect(press).top;
+  const {bite,lock}=b.friction;
+  const travel=quick?0:1-p.clutch;
+  clutchTrack={r,y,bite,lock,span:min(106,r.height*.56,quick?Infinity:r.bottom-y-4),
+   offset:.65*travel+.35*clamp((travel-bite)/(lock-bite)),moving:false,canPop:quick};
+  setPull(1-travel,e.timeStamp)
+ }
+ function setPull(next,timeStamp,cancelPop=false){
+  recordPadAxis('pull',clutchTrack?next:null,timeStamp,cancelPop);
+  const separated=v=>clutchPressure(b,1-v)===0;
   if(separated(next)!==separated(pull))recordSteering({code:'Space',fromPad:true,timeStamp},separated(next));
-  pull=next;
-  const amount=round(100*(1-pull));
-  clutch.style.setProperty('--pull',pull);
-  clutch.classList.toggle('pulled',pull>=.5);
-  percent.textContent=amount+'%';
-  clutch.setAttribute('aria-valuenow',amount);
-  const partial=amount>round(100*b.friction.bite)&&amount<round(100*b.friction.lock);
-  clutch.classList.toggle('friction',partial);
-  clutchLabel.textContent=partial?'半離合':separated(pull)?'已分離':'離合器';
-  clutch.setAttribute('aria-valuetext',separated(pull)?'完全分離':partial?'半離合，行程 '+amount+'%':'完全接合')
+  pull=next
  }
  function slideClutch(e){
-  const amount=clamp((gameY(e)-clutchTrack.top-15)/(clutchTrack.height-30));
-  // 桿底保留幾個像素的容差，拇指換檔時微移不會反覆進出全分離。
-  setPull(amount>=(pull===1?.91:.95)?1:round(100*amount)/100,e.timeStamp)
+  const t=clutchTrack,y=gameY(e);
+  let dy=t.y-y;
+  if(!t.moving){
+   if(abs(dy)<=4)return;
+   dy-=Math.sign(dy)*4;t.moving=true
+  }
+  const {bite,lock}=t,lo=.65*bite,hi=.65*lock+.35;
+  t.y=y;t.offset=clamp(t.offset+dy/t.span);
+  const travel=t.offset<lo?t.offset/.65:t.offset>hi?(t.offset-.35)/.65:mix(bite,lock,(t.offset-lo)/(hi-lo));
+  // 有意上推就視為手控接合。重新拉回底部才可再次蓄力。
+  if(t.offset>.07)t.canPop=false;
+  else if(t.offset===0)t.canPop=true;
+  const next=1-travel;
+  if(next!==pull)setPull(next,e.timeStamp)
  }
- function resetClutch(timeStamp){
-  clutchTrack=null;setPull(0,timeStamp)
+ function resetClutch(timeStamp,event){
+  const {r,canPop}=clutchTrack;
+  const deliberate=canPop&&event?.type==='pointerup'&&gameX(event)>=r.left-6&&gameX(event)<=r.right+6&&
+   gameY(event)>=r.top&&gameY(event)<=r.bottom+6;
+  clutchTrack=null;setPull(0,timeStamp,!deliberate)
+ }
+ // 每幀只讀一次實際拉桿，包含換檔回彈。手指遮住拉桿時仍能看檔位旁的指示燈。
+ function paintClutch(){
+  if(profile!==b.friction){
+   profile=b.friction;shownPull=undefined;
+   clutch.style.setProperty('--bite',profile.bite);
+   clutch.style.setProperty('--lock',profile.lock)
+  }
+  if(shownPull===p.clutch)return;
+  shownPull=p.clutch;
+  const amount=round(100*(1-shownPull));
+  const pressure=clutchPressure(b,1-shownPull);
+  const state=pressure===0?'open':pressure===1?'closed':'friction';
+  clutch.style.setProperty('--pull',shownPull);
+  clutch.setAttribute('aria-valuenow',amount);
+  clutch.setAttribute('aria-valuetext',state==='open'?'完全分離':state==='friction'?'半離合，行程 '+amount+'%':'完全接合');
+  if(state===shownState)return;
+  shownState=state;
+  clutch.classList.toggle('friction',state==='friction');
+  clutch.classList.toggle('separated',state==='open');
+  gearLamp.dataset.clutch=state;
+  clutchLabel.textContent=state==='open'?'已分離':state==='friction'?'半離合':'離合器';
+  if(state==='friction'&&clutchTrack?.moving&&navigator.vibrate&&performance.now()-lastBuzz>400){
+   lastBuzz=performance.now();
+   try{navigator.vibrate(8)}catch{} // 部分內嵌瀏覽器提供此介面但禁止震動。
+  }
  }
  let highlighted=null;
  let gas=0,track;
@@ -94,13 +135,13 @@ const ridePad=(()=>{
   stopLabel.textContent=percent>0?text:'煞車'
  }
  function resetGas(timeStamp){track=null;slide(0,timeStamp)}
- function end(id,timeStamp){
+ function end(id,timeStamp,event){
   const button=touches.get(id);
   if(!button)return;
   touches.delete(id);
   button.classList.remove('down');
   if(button===throttle){resetGas(timeStamp);return}
-  if(button===clutch){resetClutch(timeStamp);return}
+  if(button===clutch){resetClutch(timeStamp,event);return}
   rideButtonUp({code:button.dataset.control,timeStamp})
  }
  function clear(){
@@ -129,11 +170,7 @@ const ridePad=(()=>{
   delete $('lessonText').dataset.hint
  }
  function refresh(){
-  if(profile!==b.friction){
-   profile=b.friction;
-   clutch.style.setProperty('--bite',profile.bite);
-   clutch.style.setProperty('--lock',profile.lock)
-  }
+  paintClutch();
   if(tiltSteering.active)setTilt(true);
   const seated=!p.standing;
   const cameraButton=$('pov');
@@ -205,6 +242,7 @@ const ridePad=(()=>{
    if(button&&(e.type==='pointercancel'||e.type==='lostpointercapture')&&
       (button===clutch||button.dataset.control==='ShiftLeft'||button.dataset.control==='ControlLeft')){
     p.padShift=p.lessonShift=null;
+    if(button===clutch){p.featherTime=0;p.feathered=false}
     for(let i=steeringEvents.length-1;i>=0;i--){
      const item=steeringEvents[i];
      if(item.fromPad&&(item.code==='ShiftLeft'||item.code==='ControlLeft'))steeringEvents.splice(i,1)
@@ -217,7 +255,7 @@ const ridePad=(()=>{
     if(e.type==='pointerup'&&mode===(action===airBack?'fly':'ride')&&action.contains(document.elementFromPoint(e.clientX,e.clientY)))action.click()
    }
    bounds.delete(e.pointerId);
-   end(e.pointerId,e.timeStamp);
+   end(e.pointerId,e.timeStamp,e);
    if(hornInputs.has(e.pointerId))stopHorn(e.pointerId)
   }
   for(const type of ['pointerup','pointercancel','lostpointercapture'])window.addEventListener(type,release,true);
@@ -250,7 +288,7 @@ const ridePad=(()=>{
     if(!down(e.timeStamp))return;
     touches.set(e.pointerId,button);
     if(button===throttle){track=gameRect(button);slide(gameY(e),e.timeStamp)}
-    if(button===clutch){clutchTrack=gameRect(button);slideClutch(e)}
+    if(button===clutch)beginClutch(e);
     button.setPointerCapture(e.pointerId);
     button.classList.add('down')
    };
@@ -259,6 +297,6 @@ const ridePad=(()=>{
    }
   }
  }
- return {clear,refresh,sample(axis,value){sampled[axis]=value},
+ return {clear,refresh,paintClutch,sample(axis,value){sampled[axis]=value},
   get gas(){return max(0,sampled.gas)},get brake(){return max(0,-sampled.gas)},get pull(){return sampled.pull}}
 })();

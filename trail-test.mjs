@@ -393,6 +393,33 @@ source.push(`
  assert.ok(p.z>wallZ+.05&&!p.walk.atEdge);
  delete keys.ArrowUp;
  console.log('Passed route clearance, four walls, corner, grazing, sustained input, backing and escape');
+ if(clutchSweep){
+  // 同一柏油起點，改變初速、拉住補油的時間和油門。保留各車的輪胎與重心限制。
+  const oldStart=started;
+  touchRide=started=true;
+  for(const i of bikes.keys()){
+   let trials=0,pops=0,lifts=0;
+   for(const speed of [0,1.5,2.5,4,6])for(const ticks of [24,36,48,60,80])for(const gas of [.65,.82,1]){
+    setup(i,launchS);clearKeys();trials++;
+    p.v=speed;p.vx=speed*sin(p.heading);p.vz=-speed*cos(p.heading);
+    p.standing=true;keys.KeyS=true;keys.Space=true;ridePad.pull=1;keys.ArrowUp=gas;
+    for(let n=0;n<ticks;n++)rideStep(step);
+    assert.ok(!p.impulse&&!p.pressure&&!p.lift,b.code+' no lift while disengaged');
+    delete keys.Space;ridePad.pull=null;
+    let peak=0,impulse=0;
+    for(let n=0;n<75;n++){
+     rideStep(step);impulse=max(impulse,p.impulse);
+     if(p.liftKind==='彈離合器孤輪')peak=max(peak,p.lift)
+    }
+    assert.ok(p.clutch===0&&Number.isFinite(p.v)&&Number.isFinite(p.rpm),b.code+' lever returned');
+    if(impulse>.11)pops++;
+    if(peak>9*degree)lifts++
+   }
+   assert.ok(pops>0&&pops>=lifts,b.code+' clutch impulse');
+   console.log('Clutch sweep',b.code,{trials,pops,lifts})
+  }
+  touchRide=false;ridePad.pull=null;clearKeys();started=oldStart
+ }
  function launch(i,kind){
   setup(i,launchS);keys.ArrowUp=true;keys.KeyS=kind>0;p.standing=kind===2;
   if(kind===3){
@@ -1101,7 +1128,14 @@ source.push(`
    assert.ok(pulses>=12&&pulses<=14&&record.practice.downshift&&p.gearEvent.manualBlip);
    beginShift(i,3);recordPadAxis('gas',.6,last-20);recordPadAxis('gas',0,last-10);
    let seen=0;replay(100,()=>{if(keys.ArrowUp)seen++});
-   assert.equal(seen,1,b.code+' delayed short blip')
+   assert.equal(seen,1,b.code+' delayed short blip');
+   // 一次送達整串蓄力與系統中斷，確保取消事件在放手當步生效，沒有殘留衝量。
+   beginShift(i,1);p.v=1.5;
+   lever(0,true);recordPadAxis('gas',1,last+10);
+   recordPadAxis('pull',null,last+560,true);press('Space',560,false);
+   recordPadAxis('gas',0,last+735);
+   replay(850,j=>{if(j===64)assert.ok(p.heldClutch>.45&&p.throttle>.9&&p.rpm>b.idle,b.code+' rev before cancel')});
+   assert.ok(!p.clutch&&!p.heldClutch&&p.pressure===1,b.code+' cancelled clutch returned')
   }
   console.log('Blip reduced weighted rpm mismatch by',min(...reductions),'-',max(...reductions),'%');
   console.log('Passed 19-bike timed touch replay including staggered fingers, downshift gaps, reversals, overrev and gas pulses');
@@ -1152,4 +1186,5 @@ source.push(`
  console.log('Passed yielding, grade, turn, obstacle, autopilot, eligibility, slip and timed recovery checks')
 
 `);
-runInNewContext(source.join('\n'),{T,V:(...x)=>new T.Vector3(...x),console,assert,longTraffic:process.argv.includes('--traffic')});
+runInNewContext(source.join('\n'),{T,V:(...x)=>new T.Vector3(...x),console,assert,
+ longTraffic:process.argv.includes('--traffic'),clutchSweep:process.argv.includes('--clutch')});
