@@ -17,10 +17,15 @@ function inspect(){
    const finish=o.geometry.attributes.kitMaterial;
    if(finish){
     if(finish.count!==o.geometry.attributes.position.count)throw Error('Misaligned finish mask');
-    for(const n of finish.array)surfaces.add(n)
+    if(finish.itemSize!==4)throw Error('Missing print channels');
+    for(let j=0;j<finish.count;j++)surfaces.add(finish.getX(j)&7)
    }
    if(o.material.userData.dye)check(o.material.userData.dye,o.material.color);
    for(const [tag,start,end] of o.geometry.userData.dyes||[]){
+    if(tag.model){
+     const i=tag.zone>>1,paint=kitFinishes[i][tag.model].find(p=>p.main===expected[2*i]&&p.accent===expected[2*i+1]);
+     if(finish.getX(start)>>3!==(paint?.print??0))throw Error('Lost print '+tag.model)
+    }
     for(const i of [start,end-1])check(tag,C().fromBufferAttribute(o.geometry.attributes.color,i))
    }
   });
@@ -35,7 +40,7 @@ function inspect(){
    const base=items[i];
    for(const {id} of list){
     const paints=kitFinishes[i][id];
-    if(paints.length<2||paints.length>6||new Set(paints.map(p=>p.id)).size!==paints.length||
+    if(paints.length<3||paints.length>12||new Set(paints.map(p=>p.id)).size!==paints.length||
        new Set(paints.map(p=>p.main+'/'+p.accent)).size!==paints.length)throw Error('Invalid palette '+id);
     items[i]=id;
     for(const p of paints){
@@ -44,6 +49,21 @@ function inspect(){
      const colors=kitColorsFor(items,finishes);
      if(colors[2*i]!==p.main||colors[2*i+1]!==p.accent)throw Error('Wrong pair '+id);
      fitGear(m,items,colors);verify(m,colors,false);
+     if(p.print&&i>=2){
+      rideParts(m,true);verify(m,colors,true);rideParts(m,false)
+     }
+     let prints=0;
+     for(const root of [m.rider.torso,m.rider.limbs])root.traverse(o=>{
+      const attr=o.geometry?.attributes.kitMaterial;
+      if(!attr)return;
+      for(const [tag,start,end] of o.geometry.userData.dyes||[]){
+       if((tag.zone>>1)!==i)continue;
+       const style=tag.model?p.print||0:0;
+       if((attr.getX(start)>>3)!==style||(attr.getX(end-1)>>3)!==style)throw Error('Print mismatch '+id+' '+p.id);
+       if(style)prints++
+      }
+     });
+     if(p.print&&!prints)throw Error('Missing graphic '+id+' '+p.id);
      if(p.detail!==undefined){
       let found=false;
       for(const root of [m.rider.torso,m.rider.limbs])root.traverse(o=>{
@@ -192,6 +212,19 @@ phoneTest(inspect,async(page,send)=>{
  const swatch=id=>tap('kitColors [data-finish="'+id+'"]');
  assert.equal(await page.locator('#kitColors button').count(),6);
  assert.equal(await page.innerText('#kitTone'),'白');
+ assert.match(await page.innerText('#kitPage'),/彩繪/);
+ await tap('kitPage');
+ assert.ok(await page.isDisabled('#kitApply'));
+ assert.equal(await page.locator('#kitColors button.print').count(),3);
+ await swatch('hexx');
+ assert.equal(await page.innerText('#kitTone'),'HEXX・黑白紅');
+ await tap('kitOptions [data-model="xtrack"]');
+ assert.ok(await page.isHidden('#kitPage'));
+ await tap('kitOptions [data-model="oneal-3"]');
+ assert.equal(await page.locator('#kitColors [aria-pressed=true]').getAttribute('data-finish'),'hexx');
+ assert.match(await page.innerText('#kitPage'),/素色/);
+ await tap('kitPage');await swatch('white');
+ assert.ok(await page.isDisabled('#kitApply'));
  assert.ok(await page.isVisible('#kitPalette'));
  const pairs=new Set();
  for(const id of finishes){
@@ -361,8 +394,8 @@ phoneTest(inspect,async(page,send)=>{
  console.log('Standing, garage audio, 48 thumbnails, free selection, Save button state, mobile controls and current outfit passed');
  await page.reload();await page.click('#introSkip');
  assert.deepEqual((await probe()).colors,expected);
- assert.equal(await page.evaluate(()=>tryPalette()),180);
- console.log('180 factory colorways applied to 48 model meshes');
+ assert.equal(await page.evaluate(()=>tryPalette()),295);
+ console.log('295 factory colorways applied to 48 model meshes');
  assert.deepEqual(await page.evaluate(()=>tryKits()),[19,8]);
  console.log('All 19 bikes x 8 helmets, 40 models, 12 dye zones and rebuilt batches passed');
  await tap('start');

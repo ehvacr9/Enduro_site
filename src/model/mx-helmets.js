@@ -488,5 +488,5 @@ function sculptHelmet({id,peak,chin,crown,tail,grill},goggles){
  const g=geoData(xyz,colors,null,true);g.setIndex(indices);g.userData.eyeStart=eyeStart;
  // 中立坐姿上身略前傾，還原帽簷相對地面的角度。
  g.rotateX(.21);g.computeVertexNormals();g.userData.dyes=dyes;
- return markGear(g,'helmet')
+ return markGear(g,'helmet',id,goggles)
 }

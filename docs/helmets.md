@@ -4,7 +4,7 @@
 
 ## O’NEAL 3 Series 原廠素色
 
-在「穿裝備」選擇 **04 安全帽 → O’NEAL 3 Series**。以 [O’NEAL 歐洲成人 3SRS SOLID](https://www.oneal.eu/en/products/oneal-3srs-helmet-solid) 的六組色名為準，另對照[美國 3 SRS 型錄](https://oneal.com/collections/3-srs)和澳洲 [MXstore 黑灰款](https://www.mxstore.com.au/p/Oneal-2026-3-Series-Solid-Black-Grey-Helmet/ON0625071-c)。SOLID 是原廠系列名，也包含兩色款。遊戲不收錄 Acid、Hexx、Crank 等彩繪系列、童帽或其他地區單獨列出的配色。
+在「穿裝備」選擇 **04 安全帽 → O’NEAL 3 Series**。以 [O’NEAL 歐洲成人 3SRS SOLID](https://www.oneal.eu/en/products/oneal-3srs-helmet-solid) 的六組色名為準，另對照[美國 3 SRS 型錄](https://oneal.com/collections/3-srs)和澳洲 [MXstore 黑灰款](https://www.mxstore.com.au/p/Oneal-2026-3-Series-Solid-Black-Grey-Helmet/ON0625071-c)。SOLID 是原廠系列名，也包含兩色款。點「彩繪」可切換到 [HEXX](https://www.oneal.eu/en/products/oneal-3srs-helmet-hexx-2)、[HAZE](https://www.oneal.eu/en/products/oneal-3srs-helmet-haze) 與 [RIDE](https://www.oneal.eu/en/products/oneal-3srs-helmet-ride) 三款成人帽的分色。遊戲分別用蜂巢、波紋和競速條紋近似表現。
 
 | 選單 | 原廠色名 | 模型處理 |
 | --- | --- | --- |
@@ -15,7 +15,7 @@
 | 黑／水泥灰 | [Black / Cement](https://oneal.com/products/3-srs-solid-v-24-helmet-black-cement) | 黑底搭配偏暖的淺灰色飾件。 |
 | 藍／螢光黃 | [Blue / Neon](https://www.oneal-b2b.com/shop/?content=detail&id=67262&img=2&lang=en&nr=0625-054) | 保留藍底與螢光黃的對比，簡化其餘彩色飾片。 |
 
-色名依型錄，遊戲色值與分色比例依光照和既有模型調整。未取得工廠色票，不重製商品圖、字樣或商標。切換原廠色會保留原本的風鏡顏色，切回其他帽型也會恢復上次選擇的配色。八款安全帽合計有 [24 組配色](kit-colors.md#04-安全帽--24-組)。
+色名依型錄，遊戲色值與分色比例依光照和既有模型調整。未取得工廠色票，不重製商品圖、字樣或商標。切換原廠色會保留原本的風鏡顏色，切回其他帽型也會恢復上次選擇的配色。八款安全帽合計有 [43 組配色](kit-colors.md#04-安全帽--43-組)。
 
 ## 八款外形對照
 

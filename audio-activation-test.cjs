@@ -83,8 +83,9 @@ function probe(){
    await page.evaluate(observeIdle);
    const press=selector=>mobile?page.tap(selector):page.click(selector);
    assert.deepEqual(await page.evaluate(()=>[attempts>=2,created,audioProbe().muted]),[true,0,false]);
-   assert.equal(await page.getAttribute('#menu .sound','aria-pressed'),'false');
-   await press('#introSound');
+   assert.equal(await page.getAttribute('#menu .sound','aria-pressed'),'true');
+   assert.equal(await page.getAttribute('#introSound','aria-label'),'關閉聲音');
+   await press('#introNext');
    await page.waitForFunction(()=>window.idleDelay!=null,null,{timeout:4000});
    await page.waitForFunction(()=>window.firstSound!=null,null,{timeout:3000});
    await page.waitForFunction(()=>idleTiming.wave!=null&&idleTiming.end!=null,null,{timeout:4000});
@@ -106,6 +107,16 @@ function probe(){
    await press('#menu .sound');
    await page.waitForFunction(()=>audioProbe().running&&!audioProbe().muted);
    assert.deepEqual(await page.evaluate(()=>[created,idleTiming.plays]),[1,1]);
+   if(mobile){
+    // Muting before the first successful playback must not wake a second audio path.
+    await page.reload();await page.waitForSelector('#introSkip');
+    await press('#introSound');await press('#introSkip');
+    assert.equal(await page.getAttribute('#menu .sound','aria-pressed'),'false');
+    assert.deepEqual(await page.evaluate(()=>[created,audioProbe().muted,document.querySelector('#firstIdle').paused]),[0,true,true]);
+    await press('#menu .sound');
+    await page.waitForFunction(()=>audioProbe().running&&!audioProbe().muted);
+    assert.equal(await page.evaluate(()=>created),1)
+   }
    assert.deepEqual(errors,[]);
    await page.close()
   }

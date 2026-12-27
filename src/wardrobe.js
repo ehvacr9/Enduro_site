@@ -75,16 +75,29 @@ const wardrobe=(()=>{
   button.onclick=()=>select(i);
   rack.append(button);return button
  });
- const palette=$('kitColors');
- let displayed;
- function showFinishes(item){
+ const palette=$('kitColors'),pageButton=$('kitPage'),pageSize=6;
+ let displayed,offset;
+ function showFinishes(item,page){
   const id=item.id,paints=kitFinishes[part][id],selected=kitPaint(finishes,part,id);
-  if(displayed!==paints){
-   displayed=paints;
+  const pages=Math.ceil(paints.length/pageSize);
+  page??=Math.floor(paints.indexOf(selected)/pageSize);
+  const visible=paints.slice(page*pageSize,(page+1)*pageSize);
+  if(displayed!==paints||offset!==page){
+   displayed=paints;offset=page;
+   pageButton.hidden=pages===1;
+   pageButton.textContent=page===0?'1 / '+pages+'  ›':'‹  '+(page+1)+' / '+pages;
+   pageButton.title=page===0?'更多原廠配色':'回到第一頁配色';
+   if(id==='oneal-3'){
+    pageButton.textContent=page===0?'彩繪 ›':'‹ 素色';
+    pageButton.title=page===0?'查看彩繪系列':'查看 SOLID 素色系列'
+   }
+   pageButton.setAttribute('aria-label',pageButton.title+'，目前第 '+(page+1)+' 頁，共 '+pages+' 頁');
+   pageButton.onclick=()=>showFinishes(item,(page+1)%pages);
    palette.setAttribute('aria-label',item.brand+' '+item.name+' 原廠配色');
-   palette.replaceChildren(...paints.map(paint=>{
+   palette.replaceChildren(...visible.map(paint=>{
     const button=document.createElement('button');
     button.dataset.finish=paint.id;
+    if(paint.print)button.classList.add('print');
     button.title=paint.name+' · '+paint.label;
     button.setAttribute('aria-label',button.title);
     button.style.setProperty('--main',hex(paint.main));
@@ -101,7 +114,7 @@ const wardrobe=(()=>{
   }
   $('kitTone').textContent=selected.name;
   $('kitTone').title=selected.label;
-  paints.forEach((paint,i)=>pressed(palette.children[i],paint===selected))
+  visible.forEach((paint,i)=>pressed(palette.children[i],paint===selected))
  }
  function select(i){
   if(i!==part&&zoom>1){

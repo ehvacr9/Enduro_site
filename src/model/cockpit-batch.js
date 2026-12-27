@@ -6,14 +6,14 @@ function cockpitBatch(root,parts){
  surface.vertexColors=true;surface.color.set(0xffffff);
  const body=mesh(root,riderShape(parts),surface);
  if(kit){
-  const tag=new Uint8Array(body.geometry.attributes.position.count);
+  const tag=new Uint8Array(body.geometry.attributes.position.count*4);
   let start=0;
   for(const o of parts){
    const a=o.geometry.attributes;
-   if(a.kitMaterial)tag.set(a.kitMaterial.array,start);
+   if(a.kitMaterial)tag.set(a.kitMaterial.array,start*4);
    start+=a.position.count
   }
-  body.geometry.setAttribute('kitMaterial',new T.BufferAttribute(tag,1))
+  body.geometry.setAttribute('kitMaterial',new T.BufferAttribute(tag,4))
  }
  delete surface.userData.dye;
  let offset=0;

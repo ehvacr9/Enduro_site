@@ -45,7 +45,7 @@ function gearShape(piece,id,s=1){
  }else if(piece==='boot'||piece==='shaft'){
   const foot=new T.Group(),shaft=new T.Group();
   riderGear.boot(foot,shaft,s,d.boot,d.guard,id);
-  for(const [name,o] of [['boot',foot],['shaft',shaft]])gearShapes.set(name+'/'+id+'/'+s,markGear(o.children[0].geometry,name));
+  for(const [name,o] of [['boot',foot],['shaft',shaft]])gearShapes.set(name+'/'+id+'/'+s,markGear(o.children[0].geometry,name,id));
   return gearShapes.get(key)
  }else if(piece==='flatGlove'){
   // 選單攤開手背，避免環握姿勢遮住指節。沿用相同的掌片與腕帶。
@@ -79,7 +79,7 @@ function gearShape(piece,id,s=1){
   }
  }
  bake(root);
- const shape=markGear(root.children[0].geometry,piece);
+ const shape=markGear(root.children[0].geometry,piece,id);
  gearShapes.set(key,shape);return shape
 }
 function garment(parent,piece,id,s){

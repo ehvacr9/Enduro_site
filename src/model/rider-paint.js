@@ -42,12 +42,35 @@ function mapDyes(target,source,offset){
  if(dye)list.push([dye,offset,offset+source.geometry.attributes.position.count]);
  if(regions)for(const [tag,start,end] of regions)list.push([tag,start+offset,end+offset])
 }
+function paintPrint(attr,start,end,paint,zone){
+ const data=attr.array,style=paint?.print||0;
+ if(!style&&data[4*start]<8)return;
+ // 鏡帶不能借用鏡片的色碼，方格旗與美國色分別用黑、白紅。
+ const ink=zone===3?(style===4?0x16191a:paint?.detail??white):paint?.accent;
+ const edge=paint?.detail??(style===8?0xe02c37:ink);
+ const pack=shift=>((ink>>shift)&240)|((edge>>(shift+4))&15);
+ const x=pack(16),y=pack(8),z=pack(0);
+ for(let i=4*start;i<4*end;i+=4){
+  data[i]=(data[i]&7)+style*8;
+  data[i+1]=x;data[i+2]=y;data[i+3]=z
+ }
+ attr.needsUpdate=true
+}
 function paintDyeGeometry(geometry,colors,previous){
  const regions=geometry.userData.dyes;
  if(!regions)return;
- const attr=geometry.attributes.color;
+ const attr=geometry.attributes.color,tag=geometry.attributes.kitMaterial;
+ let lastModel,lastZone,paint;
  for(const [dye,start,end] of regions){
-  if(previous?.[dye.zone]===colors[dye.zone]&&(!dye.detail||previous[dye.zone^1]===colors[dye.zone^1]))continue;
+  if(previous?.[dye.zone]===colors[dye.zone]&&(!(dye.detail||dye.model)||previous[dye.zone^1]===colors[dye.zone^1]))continue;
+  if(tag&&dye.model){
+   const part=dye.zone>>1;
+   if(lastModel!==dye.model||lastZone!==part){
+    paint=kitFinishes[part][dye.model].find(p=>p.main===colors[2*part]&&p.accent===colors[2*part+1]);
+    lastZone=part;lastModel=dye.model
+   }
+   paintPrint(tag,start,end,paint,dye.zone)
+  }
   const c=dyeColor(colors,dye);
   for(let i=start;i<end;i++)attr.setXYZ(i,c.r,c.g,c.b);
   attr.needsUpdate=true

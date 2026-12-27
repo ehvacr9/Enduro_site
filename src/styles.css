@@ -2350,10 +2350,14 @@ button.keyCap:hover,button.keyCap:focus-visible{background:#ec682f;color:white;b
 #kitPanel button:not(:disabled):hover{filter:brightness(1.16)}
 #kitPanel #kitOptions button[aria-pressed=true]{border-color:#ff8b50;color:#ffb180;background-color:#fd6b2a30}
 #kitPalette{margin-top:var(--line);padding-top:var(--line);border-top:1px solid var(--edge)}
-#kitTone{text-align:right;font-size:.94em;color:var(--mint);font-weight:750}
+#kitPage{margin:-4px auto -4px 7px;min-width:62px;min-height:29px;font-size:.92em;font-weight:800;color:#ffb180;touch-action:manipulation}
+#kitPanel #kitPage:not(:disabled){background:#ff7e2414;border-color:#ff97574a}
+#kitPage:focus-visible{outline:2px solid var(--mint)}
+#kitTone{min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;text-align:right;font-size:.94em;color:var(--mint);font-weight:750}
 #kitColors{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:clamp(5px,.65vw,11px);margin-top:var(--line)}
 #kitColors button{height:clamp(30px,4.8vh,48px);border-radius:6px;padding:3px}
 #kitColors button:before{content:"";width:100%;height:100%;border-radius:3px;background:linear-gradient(130deg,var(--main) 58%,var(--accent) 59% 80%,var(--detail,var(--accent)) 81%);box-shadow:inset 0 0 0 1px #fff2}
+#kitColors button.print:before{background:linear-gradient(125deg,var(--main) 34%,var(--accent) 35% 49%,var(--main) 50% 60%,var(--detail,var(--accent)) 61% 73%,var(--main) 74%)}
 #kitPanel #kitColors button[aria-pressed=true]{border-color:#ff8042;box-shadow:inset 0 0 0 1px #ff8042}
 #kitColors button:focus-visible{outline:2px solid var(--mint);outline-offset:1px}
 #kitActions{display:grid;gap:10px;grid-template-columns:2fr 3fr;margin-top:var(--line)}

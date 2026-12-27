@@ -940,15 +940,13 @@ function soundTick(data){
 }
 $('audition').onclick=toggleListening;
 function toggleSound(){
- if(!muted&&!idleAttack.active&&(!audio||audioPending())){
-  waitingForSound=false;
-  idleAttack.begin();
-  if(!audio)startAudio();
-  resumeSound(true);showSoundState();return
- }
- muted=!muted;if(muted&&hornDemo){stopHornDemo();return}
+ muted=!muted;
+ if(!muted&&(!audio||audioPending()))idleAttack.begin();
+ if(muted&&hornDemo){stopHornDemo();return}
  if(muted&&testTime>=0){stopListening();return}
- if(!muted&&(mode==='ride'||mode==='garage'))startAudio();else soundSet()
+ if(!muted&&(mode==='ride'||mode==='garage')){
+  startAudio();resumeSound(true)
+ }else soundSet()
 }
 document.querySelectorAll('.sound').forEach(button=>button.onclick=toggleSound);
 soundSet();
@@ -975,14 +973,15 @@ function resumeSound(gesture=false){
 function showSoundState(){
  const waiting=!muted&&!idleAttack.active&&(!audio||audioPending())&&!shouldSuspendAudio();
  for(const button of document.querySelectorAll('.sound')){
-  const label=muted?'開啟聲音':waiting?'播放聲音':'關閉聲音';
-  const enabled=!muted&&!waiting;
+  // 按鈕代表玩家的設定，播放權限由瀏覽器管理。
+  const label=muted?'開啟聲音':'關閉聲音';
+  const enabled=!muted;
   if(button.getAttribute('aria-pressed')!==String(enabled)){
    button.innerHTML=icon(enabled?'sound':'mute');
    button.setAttribute('aria-pressed',enabled)
   }
   button.setAttribute('aria-label',label);
-  button.title=button.closest('dialog')?label:label+' (B)'
+  button.title=(waiting?'聲音已開啟，互動後播放 · ':'')+label+(button.closest('dialog')?'':' (B)')
  }
 }
 function wakeGarage(){
@@ -992,8 +991,11 @@ function wakeGarage(){
 }
 function unlockSound(e){
  if(muted||document.hidden||e.target.closest?.('.sound')||e.code==='KeyB')return;
- // 輸入暱稱、瀏覽導覽或操作車庫都不應被當成播放指令。
- if(garageReady&&mode==='garage')return;
+ // 自動播放被擋時，在瀏覽器認可的那次操作內同步喚醒。載入中仍由主音量閘保持安靜。
+ if(garageReady&&mode==='garage'&&(!audio||audioPending())&&!shouldSuspendAudio()){
+  waitingForSound=false;
+  idleAttack.begin()
+ }
  if(!audio&&navigator.userActivation?.isActive!==false&&(mode==='garage'||mode==='ride'||mode==='loading'))startAudio();
  if(audioPending()&&!shouldSuspendAudio())resumeSound(true)
 }

@@ -87,7 +87,7 @@ function readout(){
    await page.waitForSelector('#introSkip',{timeout:90000});
    await page.evaluate(observeIdle);
    if(trial!=='frozen')assert.deepEqual(await page.evaluate(()=>[sample().live,sample().playing,sample().taps]),[false,false,0]);
-   if(trial!=='frozen')await page.tap('#introSound');
+   if(trial!=='frozen')await page.tap('#introNext');
    if(trial==='leave'){
     await page.waitForFunction(()=>sample().media>=0&&sample().active,null,{timeout:2600});
     await page.evaluate(()=>window.dispatchEvent(new PageTransitionEvent('pagehide',{persisted:true})));

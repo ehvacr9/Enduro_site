@@ -52,12 +52,9 @@ phoneTest(install,async(page,send)=>{
  }
  await page.waitForSelector('#introSkip');
  assert.deepEqual(await page.evaluate(()=>[outputs.length,loadingPeak]),[1,0]);
- // Under a strict policy, browsing the guide must not be a playback command.
- await page.tap('#introSkip');
- await page.waitForTimeout(400);
- assert.equal(await page.getAttribute('#menu .sound','aria-label'),'播放聲音');
- await page.tap('#next');await page.tap('#prev');
- await page.waitForTimeout(250);
+ // A blocked autoplay must leave sound enabled. The guide's first ordinary tap restores it.
+ assert.equal(await page.getAttribute('#introSound','aria-pressed'),'true');
+ assert.equal(await page.getAttribute('#menu .sound','aria-label'),'關閉聲音');
  await page.evaluate(observeIdle);
  await page.evaluate(()=>{
   assertSilent();
@@ -71,16 +68,16 @@ phoneTest(install,async(page,send)=>{
    detect()
   },{once:true,capture:true})
  });
- await page.tap('#menu .sound');
+ await page.tap('#introSkip');
  await page.evaluate(()=>window.trackLoad(1));
  await page.waitForFunction(()=>outputs[0].state==='running'&&window.garageOnset,null,{timeout:4500});
  await page.waitForFunction(()=>idleTiming.end!=null&&idleTiming.wave!=null,null,{timeout:3900});
  const onset=await page.evaluate(()=>({...idleTiming,live:garageOnset.elapsed}));
  assert.equal(onset.plays,1);
  assert.ok(onset.wave>=0&&onset.wave<onset.live);
- console.log('Sound button to media samples and live engine (ms)',onset);
+ console.log('Skip guide to media samples and live engine (ms)',onset);
  assert.equal(await page.evaluate(()=>outputs.length),1);
- console.log('PASS: silent loading and blocked autoplay waits for explicit playback');
+ console.log('PASS: silent loading and idle on first interaction after blocked autoplay');
  await page.tap('#start');await page.tap('#chooseArrows');await page.waitForSelector('#introGuide.briefing[open]');
  const phases=await page.evaluate(()=>loadFrames);
  for(const frames of phases){
