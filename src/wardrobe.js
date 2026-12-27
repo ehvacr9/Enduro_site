@@ -172,7 +172,7 @@ const wardrobe=(()=>{
   if(!busy&&mode==='garage'&&!washBay.active&&!active())transition(true)
  };
  const points=new Map(),pan=new T.Vector2(),fromPan=new T.Vector2();
- let moveUntil=0,followPart=true,pinch=null;
+ let moveUntil=0,followPart=true,pinch=null,drag=null;
  const reduced=matchMedia('(prefers-reduced-motion: reduce)');
  let yaw,elevation,zoom,previous;
  async function transition(enter){
@@ -244,42 +244,76 @@ const wardrobe=(()=>{
  for(const button of $('kitOrbit').querySelectorAll('[data-zoom]'))button.onclick=()=>scaleBy(1.2**Number(button.dataset.zoom));
  stage.onwheel=e=>{
   e.preventDefault();
-  if(busy||!e.deltaY)return;
+  if(busy||points.size||!e.deltaY)return;
   const pixels=e.deltaY*(e.deltaMode===1?16:e.deltaMode===2?previewH:1);
   zoomAt(anchor(gameX(e),gameY(e)),exp(-.0012*clamp(pixels,-380,380)))
  };
  function fingers(){
-  const [[x,y],[u,v]]=points.values();
-  return {x:(x+u)/2,y:(y+v)/2,span:Math.hypot(x-u,y-v)}
+  const [a,b]=points.values();
+  return {x:(a.x+b.x)/2,y:(a.y+b.y)/2,span:max(32,hypot(a.x-b.x,a.y-b.y))}
  }
+ // 兩根手指會分別送出 pointermove。繪製前只取一對位置，避免把平移的前半段當成捏合。
+ function applyPinch(){
+  if(!pinch?.pending)return;
+  pinch.pending=false;
+  const mid=fingers(),{start,prev}=pinch;
+  const spanChange=abs(mid.span-start.span),travel=hypot(mid.x-start.x,mid.y-start.y);
+  // 分開辨認變距與平移。初次動作幅度很小時漸進跟隨，跨過門檻後可直接反向操作。
+  const stretch=pinch.stretch?1:smooth(7,24,spanChange);
+  const slide=pinch.slide?1:smooth(2,10,travel);
+  if(stretch===1)pinch.stretch=true;
+  if(slide===1)pinch.slide=true;
+  const x=mix(start.x,mid.x,slide),y=mix(start.y,mid.y,slide),span=mix(start.span,mid.span,stretch);
+  if(x===prev.x&&y===prev.y&&span===prev.span)return;
+  // 每次從當前畫面接續，碰到縮放或平移上限後不累積額外的手指行程。
+  zoomAt(anchor(prev.x,prev.y),span/prev.span,x,y);
+  pinch.prev={x,y,span}
+ }
+ function beginDrag(point,slop){
+  drag={x:point.x,y:point.y,slop}
+ }
+ // 在看人偶時，另一根手指若落到工具列、裝備或儲存鍵，不讓它觸發按鈕。
+ panel.addEventListener('pointerdown',e=>{
+  if(e.pointerType!=='touch'||!points.size||stage.contains(e.target))return;
+  e.preventDefault();e.stopPropagation();stage.setPointerCapture(e.pointerId)
+ },true);
+ panel.addEventListener('touchstart',e=>{
+  if(e.touches.length>1&&e.cancelable)e.preventDefault()
+ },{capture:true,passive:false});
  stage.onpointerdown=e=>{
   if(busy||e.button||points.size>=2)return;
-  stage.setPointerCapture(e.pointerId);points.set(e.pointerId,[gameX(e),gameY(e)]);
+  const point={x:gameX(e),y:gameY(e)};
+  stage.setPointerCapture(e.pointerId);points.set(e.pointerId,point);
   if(points.size===2){
-   const {x,y,span}=fingers();
-   pinch={...anchor(x,y),span:max(6,span)}
-  }
+   const start=fingers();
+   pinch={start,prev:start};drag=null;
+   moveUntil=0;followPart=false
+  }else beginDrag(point,e.pointerType==='touch'?5:0)
  };
  stage.onpointermove=e=>{
-  const before=points.get(e.pointerId);
-  if(!before)return;
-  const x=gameX(e),y=gameY(e);
-  points.set(e.pointerId,[x,y]);
-  if(points.size===2){
-   const mid=fingers();
-   zoomAt(pinch,mid.span/pinch.span,mid.x,mid.y)
-  }else if(!pinch){
-   turn((x-before[0])*.011);
-   elevation=clamp(elevation+(y-before[1])*.007,-.16,1.2)
-  }
+  const point=points.get(e.pointerId);
+  if(!point)return;
+  point.x=gameX(e);point.y=gameY(e);
+  if(pinch){pinch.pending=true;lastChoice=-1;return}
+  const dx=point.x-drag.x,dy=point.y-drag.y,d=hypot(dx,dy);
+  if(d<=drag.slop)return;
+  // 扣除起始抖動，避免接手的第一幀補轉整段距離。放大時降低單指旋轉靈敏度。
+  const gain=(1-drag.slop/d)/(e.pointerType==='touch'?sqrt(max(1,zoom)):1);
+  drag.x=point.x;drag.y=point.y;drag.slop=0;
+  turn(dx*.011*gain);
+  elevation=clamp(elevation+dy*.007*gain,-.16,1.2)
  };
- // 雙指先後放開時，最後一指的微小位移不應把人偶轉走。
  stage.onpointerup=stage.onpointercancel=stage.onlostpointercapture=e=>{
-  points.delete(e.pointerId);if(!points.size)pinch=null
+  if(!points.has(e.pointerId))return;
+  if(e.type==='pointerup')applyPinch();
+  points.delete(e.pointerId);pinch=null;drag=null;
+  // 放開任一指皆以留下的手指重新起算，抬指微移不旋轉，繼續拖曳則可直接接手。
+  if(points.size)beginDrag(points.values().next().value,8)
  };
- function clearGesture(){points.clear();pinch=null}
+ function clearGesture(){points.clear();pinch=null;drag=null}
  window.addEventListener('blur',clearGesture);
  window.addEventListener('resize',clearGesture);
+ document.addEventListener('visibilitychange',()=>{if(document.hidden)clearGesture()});
  function keydown(e){
   if(busy||e.altKey||e.ctrlKey||e.metaKey)return;
   switch(e.code){
@@ -293,6 +327,7 @@ const wardrobe=(()=>{
   e.preventDefault()
  }
  function draw(){
+  applyPinch();
   const bike=model(),W=innerWidth,H=innerHeight;
   if(pending.length){
    const {art,id,signature,colors}=pending.shift();
