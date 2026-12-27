@@ -16,6 +16,7 @@ function install(){
  window.probe=()=>({tilt:tiltSteering.value(),active:tiltSteering.active,steer:p.steer,
   fork:p.forkTurn,bars:model.steer.rotation.y,weight:p.weight,standing:p.standing,rise:p.stand,seat:p.awaitSeat,
   skills:record.practice,started,elapsed,x:p.x,z:p.z,heading:p.heading,turned:turnedScreen,mode});
+ window.thirdGearFall=()=>{p.gear=3;p.neutral=false;tipOver('三檔倒車',1,'front',.6)};
  window.replayCheckpoint=(index=2)=>{pauseRide();check=plan.targets.length;retryLesson(index);if(index===2)resetState(p.s,true)};
  window.lessonDirections=()=>[2,4,6,7,8,11].flatMap(i=>lessonBriefing(i).map(touchInstruction)).join(' ');
  window.rotate=angle=>{
@@ -95,7 +96,10 @@ phoneTest(install,async(page,send)=>{
  assert.equal(await page.locator('.drive.turn:visible').count(),0);
  assert.equal(await page.locator('#tiltQuick,#tiltReadout,#padMore').count(),0);
  assert.equal(await page.locator('.padExtra button:visible').count(),4);
- assert.equal(await page.locator('#padStand:visible,#padLean:visible').count(),0);
+ assert.ok(await page.isVisible('#padStand'));
+ assert.equal(await page.isVisible('#padLean'),false);
+ const stance=await page.locator('#padStand').boundingBox();
+ assert.ok(stance.x<220&&stance.height>=44&&stance.width>=60);
  const position=async key=>page.locator('[data-control="'+key+'"]').boundingBox();
  for(const [boot,light] of [['KeyA','KeyZ'],['KeyD','KeyX']]){
   const leg=await position(boot),signal=await position(light);
@@ -189,30 +193,35 @@ phoneTest(install,async(page,send)=>{
  await neutral();await wait(()=>probe().skills.balance);
  assert.ok(!await page.evaluate(()=>probe().standing));
  await page.evaluate(()=>lean(18));await wait(()=>probe().steer>.3);
- await page.evaluate(()=>heave(1));await wait(()=>probe().rise>.8);
- await page.evaluate(()=>heave(1));assert.ok(await page.evaluate(()=>probe().standing));
- await page.evaluate(()=>heave(-1));await wait(()=>!probe().standing&&probe().rise<.08);
+ await page.evaluate(()=>heave(1));assert.ok(!await page.evaluate(()=>probe().standing));
+ await tap('#padStand');await wait(()=>probe().rise>.8);
+ assert.equal(await page.innerText('#padStand'),'坐下');
+ await page.evaluate(()=>heave(-1));assert.ok(await page.evaluate(()=>probe().standing));
+ await tap('#padStand');await wait(()=>!probe().standing&&probe().rise<.08);
  await neutral();
  assert.deepEqual(await still(),origin);
- console.log('PASS: left and right 3D handlebar movement, pitch and lift/lower without starting, turning the bike or advancing time');
+ console.log('PASS: left and right 3D handlebar movement, pitch and posture button without starting, turning the bike or advancing time');
  await page.evaluate(()=>replayCheckpoint(1));
  await page.waitForSelector('#introGuide.briefing[open]');
- assert.match(await page.innerText('#introText'),/往上舉[\s\S]*放下手機/);
+ assert.match(await page.innerText('#introText'),/站立[\s\S]*坐下/);
  await page.evaluate(()=>heave(1));
  assert.ok(!await page.evaluate(()=>probe().standing));
  await tap('#introNext');await neutral();
- await page.evaluate(()=>heave(1));await wait(()=>probe().seat);
- await page.evaluate(()=>heave(-1));await wait(()=>probe().skills.stand&&!probe().standing);
+ await tap('#padStand');await wait(()=>probe().seat);
+ await tap('#padStand');await wait(()=>probe().skills.stand&&!probe().standing);
  console.log('PASS: paused gesture ignored, tutorial stand, hold for one second and sit while riding');
  for(const side of [1,-1]){
   await page.evaluate(side=>{replayCheckpoint(1);rotate(side===1?90:270);lean(4*side)},side);
   await page.waitForSelector('#introGuide.briefing[open]');
   await wait(()=>probe().active&&probe().tilt===0);
   await tap('#introNext');await wait(()=>probe().mode==='ride');
-  // Keep light throttle throughout, including while raising the phone.
+  // Keep the right thumb on the throttle while the other hand changes stance.
   const gas=await page.locator('#padGas').boundingBox();
   await send('Start',{id:1,x:gas.x+gas.width/2,y:gas.y+gas.height/2-6-.13*(gas.height/2-20)});
-  if(side<0){await page.evaluate(()=>heave(1));await wait(()=>probe().rise>.8)}
+  if(side<0){
+   await send('Start',await point('KeyC',2));await send('End',await point('KeyC',2));await wait(()=>probe().rise>.8);
+   assert.ok(await page.locator('#padGas.down').count())
+  }
   const result=await page.evaluate(side=>carve(side),side);
   await send('End');
   console.log('Eight bends (landscape '+(side===1?90:270)+')',result);
@@ -254,6 +263,33 @@ phoneTest(install,async(page,send)=>{
  await page.evaluate(()=>lean(-21));await wait(()=>probe().steer<-.35);
  await send('End');await neutral();
  console.log('PASS: pre-ride permission prompt, motion-only steering and actual heading change in first gear');
+ await page.evaluate(()=>thirdGearFall());
+ await page.waitForSelector('#recovery:not([hidden])');
+ assert.equal(await page.innerText('#gear'),'3');
+ await page.waitForSelector('#recovery',{state:'hidden',timeout:20000});
+ await page.waitForSelector('[data-control="Space"].nextStep');
+ assert.equal(await page.innerText('#gear'),'3');
+ assert.equal(await page.innerText('#rpm'),'0');
+ assert.match(await page.innerText('#toast'),/保留 3 檔/);
+ assert.match(await page.textContent('#lessonText'),/3 檔.*離合器.*降檔.*一檔.*發動/);
+ assert.equal(await page.locator('#ridePad .cue').count(),0);
+ const toast=await page.locator('#toast').boundingBox(),left=await page.locator('.leftGrip').boundingBox(),right=await page.locator('.rightGrip').boundingBox();
+ assert.ok(toast.x>=left.x+left.width&&toast.x+toast.width<=right.x);
+ if(process.argv.includes('--shots'))await page.screenshot({path:'dist/gyro-recovery.png',scale:'css'});
+ await send('Start',await point('Space',1));
+ await page.waitForSelector('[data-control="ControlLeft"].nextStep');
+ for(const gear of ['2','1']){
+  await send('Start',await point('ControlLeft',2));
+  await page.waitForFunction(g=>document.getElementById('gear').textContent===g,gear,{timeout:2500});
+  await send('End',await point('ControlLeft',2));
+  await page.waitForTimeout(160)
+ }
+ await page.waitForSelector('#padStart.nextStep',{timeout:3000});
+ await send('Start',await point('KeyE',2));
+ await page.waitForSelector('#padCare',{timeout:4000});
+ assert.ok(Number(await page.innerText('#rpm'))>0);
+ await send('End');
+ console.log('PASS: third gear retained, clutch, two downshifts and warm start on the touch HUD');
  await page.evaluate(()=>clearInterval(stream));
  await wait(()=>!probe().active&&probe().tilt===0);
  await tap('#pause');await wait(()=>document.getElementById('tiltState').textContent==='等訊號');
@@ -280,11 +316,12 @@ phoneTest(install,async(page,send)=>{
  // A live orientation event can supply both angles. Do not drop acceleration in that path.
  await page.evaluate(()=>lean(0,-1,true));await wait(()=>probe().tilt===0);
  await tap('#accept');await wait(()=>probe().mode==='ride');
- await page.evaluate(()=>heave(1));await wait(()=>probe().standing);
- await page.evaluate(()=>heave(-1));await wait(()=>!probe().standing);
+ await tap('#padStand');await wait(()=>probe().standing);
+ await page.evaluate(()=>heave(-1));assert.ok(await page.evaluate(()=>probe().standing));
+ await tap('#padStand');await wait(()=>!probe().standing);
  await screenCheck();
  await tap('#pause');
- console.log('PASS: lift with fused orientation and negative gravity, automatic sit');
+ console.log('PASS: posture button independent of vertical motion, even with negative gravity');
  await tap('#tiltToggle');assert.equal(await page.evaluate(()=>probe().tilt),0);
  await tap('#accept');
  await page.evaluate(()=>clearInterval(stream));

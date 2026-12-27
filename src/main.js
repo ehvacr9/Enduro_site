@@ -60,7 +60,7 @@ function hud(t){
   warnLog();
   if(notice<=0&&p.risk>.34&&!p.fall)tell(p.v<6&&abs(p.lean)>.17?(p.lean<0?'A 左腳支撐':'D 右腳支撐'):'車身失穩　收油、回正',.72)
  }
- const guide=p.pilot?'自動駕駛　<kbd>U</kbd> 關閉':p.ignitionPending?'空檔　<kbd>E</kbd> 發動引擎':p.cranking?'發動中…':p.stalled?'<kbd>Space</kbd> 拉離合器　<kbd>E</kbd> 重新發動':p.neutral?'空檔　<kbd>Space</kbd> + <kbd>左 Shift</kbd> 入一檔　<kbd>↑</kbd> 油門':'<kbd>Space</kbd> 離合器　<kbd>左 Shift</kbd> 升檔　<kbd>左 Ctrl</kbd> 降檔';
+ const guide=p.pilot?'自動駕駛　<kbd>U</kbd> 關閉':p.ignitionPending?'空檔　<kbd>E</kbd> 發動引擎':p.cranking?'發動中…':p.stalled?restartHint().replace(/空白鍵|左 Ctrl|\bE\b/g,key=>'<kbd>'+(key==='空白鍵'?'Space':key)+'</kbd>'):p.neutral?'空檔　<kbd>Space</kbd> + <kbd>左 Shift</kbd> 入一檔　<kbd>↑</kbd> 油門':'<kbd>Space</kbd> 離合器　<kbd>左 Shift</kbd> 升檔　<kbd>左 Ctrl</kbd> 降檔';
  if(guide!==guideMarkup){$('guide').innerHTML=guide;guideMarkup=guide}
 
 }
@@ -114,7 +114,7 @@ function readSteering(at){
   if(ridePad.brake)keys.ArrowDown=ridePad.brake;else delete keys.ArrowDown
  }
 }
-function clearKeys(){if(touchRide)tiltSteering.resetLift();ridePad.clear();rideLook.release();p.legTap=p.practiceLeg=p.impulse=p.heldClutch=0;p.signalKey=null;stopHorn();heldAt.clear();steeringEvents.length=0;for(let k in keys)delete keys[k]}
+function clearKeys(){ridePad.clear();rideLook.release();p.legTap=p.practiceLeg=p.impulse=p.heldClutch=0;p.signalKey=null;stopHorn();heldAt.clear();steeringEvents.length=0;for(let k in keys)delete keys[k]}
 // 從起跑到完騎使用同一份設定，包含尚未催油、暫停與救援期間。
 let runConfig=null;
 let countNumber=0,nextBeat=0,resumingLesson=false;
@@ -435,10 +435,8 @@ function rideButtonDown(e){
  if(k==='KeyR'){rescue();recordTrip();return true}
  if(p.pilot)togglePilot();
  if(e.fromPad&&k==='ArrowUp')return true;
- if(k==='KeyC'){
-  if(touchRide)tiltSteering.resetLift();
-  setRidingStance(!p.standing)
- }else recordSteering(e,true);
+ if(k==='KeyC')setRidingStance(!p.standing);
+ else recordSteering(e,true);
  return true
 }
 function rideButtonUp(e){

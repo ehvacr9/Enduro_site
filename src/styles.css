@@ -2012,7 +2012,7 @@ button.keyCap:hover,button.keyCap:focus-visible{background:#ec682f;color:white;b
 #hud.touch{
  --edgeL:max(9px,env(safe-area-inset-left));--edgeR:max(9px,env(safe-area-inset-right));
  --roof:max(8px,env(safe-area-inset-top));--foot:max(12px,env(safe-area-inset-bottom));
- --grip:min(44vw,216px);--gap:7px;--keyH:clamp(42px,7.5vh,50px);--driveH:clamp(56px,11vh,74px);
+ --rightGrip:max(170px,min(218px,calc(30vw - var(--edgeR))));--grip:min(44vw,216px);--gap:7px;--keyH:clamp(42px,7.5vh,50px);--driveH:clamp(56px,11vh,74px);
  --padH:calc(var(--keyH)*2 + var(--auxH,var(--keyH)) + var(--gap)*3 + var(--driveH));
  --mapRoom:calc(100dvh - var(--roof) - var(--foot) - var(--padH));
  --panelW:clamp(204px,calc(100vw - 136px),316px)
@@ -2029,7 +2029,6 @@ button.keyCap:hover,button.keyCap:focus-visible{background:#ec682f;color:white;b
 }
 #ridePad .padExtra button{flex:1;font-size:14px}
 #ridePad button.lever{background:#223c40db;border-color:#cfeceba3;font-size:16px}
-#ridePad [data-control="Space"]{grid-column:span 2}
 #ridePad button.drive{height:var(--driveH);font-size:19px;border-radius:18px;border-color:#e6f6efad}
 #ridePad .turn svg{width:32px;height:32px;stroke-width:2.7}
 #ridePad [data-control="ArrowUp"]{background:#ed5e21ed;border-color:#ffcd9e}
@@ -2051,12 +2050,14 @@ button.keyCap:hover,button.keyCap:focus-visible{background:#ec682f;color:white;b
 #hud.touch #actions{display:flex;order:-1;width:100%;gap:3px;margin:0}
 #hud.touch #actions #padRescue{font-size:12px;font-weight:700;white-space:nowrap}
 #ridePad #horn{color:#ffd49a;border-color:#ffc37a9e;padding:0;white-space:nowrap}
-#padModes{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));grid-column:span 2;gap:4px}
-#ridePad #padModes button{position:static;flex-direction:column;gap:2px;line-height:1.05;font-size:13px;padding:0;min-height:42px;white-space:nowrap}
+#padModes{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));grid-column:span 2;gap:var(--gap)}
+#ridePad #padModes button{height:var(--keyH);flex-direction:column;gap:2px;line-height:1.05;font-size:14px;padding:0;white-space:nowrap}
+#ridePad #padStand{color:#bcfff2;border-color:#84e9d898;background:#103d3cdb}
+#ridePad #padStand[aria-pressed=true]{color:#fff;background:#17605be8;border-color:#8dedd5}
 #padModes svg,#ridePad #pov svg,#ridePad #horn svg{width:19px;height:19px}
 #padModes #padStand svg{color:#94f3de}
 #padStand[aria-pressed=true] .rise,#padStand[aria-pressed=false] .sit{display:none}
-#ridePad #padModes .cue,#ridePad #padLegs .cue:not(.down){color:#ffdfad;background:#573519e6;box-shadow:0 0 0 2px #ffc370}
+#ridePad #padStand.cue,#ridePad #horn.cue,#hud.touch #ridePad button.nextStep:not(.down),#ridePad #padLegs .cue:not(.down){color:#ffdfad;background:#573519e6;box-shadow:0 0 0 2px #ffc370}
 #ridePad #horn[aria-pressed=true]{background:#ffbd55;color:#102223;border-color:white}
 #padStart,#padCare{grid-column:span 2}
 #padCare{display:flex;gap:3px;min-width:0}
@@ -2143,7 +2144,7 @@ button.keyCap:hover,button.keyCap:focus-visible{background:#ec682f;color:white;b
  #hud.touch #fps{display:none}
  #hud.touch #mapbox{top:calc(var(--roof) + 68px);width:clamp(82px,calc((var(--mapRoom) - 82px)*1.16),138px)}
  #hud.touch #mapbox #meters{display:none}
- #hud.touch #toast,#hud.touch #walkLab,#hud.touch #tiltLab{bottom:var(--foot);max-width:calc(100vw - var(--grip)*2 - var(--edgeL) - var(--edgeR) - 12px)}
+ #hud.touch #toast,#hud.touch #walkLab,#hud.touch #tiltLab{bottom:var(--foot);max-width:calc(100vw - 2 * max(var(--grip) + var(--edgeL),var(--rightGrip) + var(--edgeR)) - 16px)}
  #hud.touch .coachHead{font-size:12px;gap:3px;padding-right:55px}
  #hud.touch #lessonText{font-size:13px;line-height:1.35}
  #hud.touch:not(.training) #road,#hud.touch:not(.training) #segment{display:inline}
@@ -2513,20 +2514,22 @@ body[data-sky] #back.fitting{filter:none}
 
 /* One captured thumb controls a signed axis. The middle detent is coast. */
 #ridePad .rightGrip{
- width:max(170px,min(218px,calc(30vw - var(--edgeR))));
+ width:var(--rightGrip);
  grid-template-columns:repeat(2,minmax(0,1fr)) 64px
 }
-.rightGrip :is(#padModes,#padStart,#padCare,#padLean){grid-column:1/3}
+.rightGrip :is(#horn,#padStart,#padCare,#padLean){grid-column:1/3}
 /* 換用感測器時保留油門的完整行程和換檔鍵位置。 */
 #ridePad .rightGrip{grid-template-rows:var(--keyH) var(--auxH,var(--keyH)) var(--keyH) var(--driveH)}
-#ridePad.motion .rightGrip :is(#padStart,#padCare){grid-row:2}
-#ridePad.motion .rightGrip .lever{grid-row:4}
-#ridePad.motion #padStand[hidden]+#horn{grid-column:span 2}
-#ridePad.motion .leftGrip .lever{height:var(--driveH)}
-#ridePad.motion #padLean{grid-row:3}
+/* 左拇指切換騎姿，右手可繼續含油。感測器接手時將操作區收到底部。 */
+#ridePad.motion #padModes button{height:var(--driveH)}
+#ridePad .rightGrip:has(#padLean[hidden]) :is(#padStart,#padCare){grid-row:2}
+#ridePad .rightGrip:has(#padLean[hidden]) #horn{grid-row:3}
+#ridePad .rightGrip .lever{grid-row:4}
+#ridePad .rightGrip #horn{flex-direction:row;gap:5px}
+#ridePad .rightGrip :is(#padStart,#padCare button){height:var(--keyH)}
 #ridePad .leftGrip #padLegs button{background:#12302fe6}
 #ridePad .rightGrip .lever{padding:0;font-size:14px;height:var(--driveH)}
-#ridePad :is(.padExtra,.rightGrip) button:not(#padStart):not(#padGas){flex-direction:column;gap:1px;line-height:1.05;padding:0}
+#ridePad :is(.padExtra,.rightGrip) button:not(#padStart):not(#padGas):not(#horn){flex-direction:column;gap:1px;line-height:1.05;padding:0}
 #ridePad .padExtra svg,#ridePad button.lever svg,#ridePad #padStart svg{width:18px;height:18px;color:#b6ede6}
 #ridePad #padLeft svg{color:#ffbd76}
 #ridePad #padCare svg{width:22px;height:22px}
@@ -2554,7 +2557,8 @@ body[data-sky] #back.fitting{filter:none}
 #padGas.down :is(span,em){color:var(--tone)}
 #padGas.down span:after,#padGas.down em:before{visibility:hidden}
 @media(max-width:740px),(max-height:330px){
- #ridePad .rightGrip{width:calc(30vw - var(--edgeR));min-width:158px;column-gap:3px;grid-template-columns:repeat(2,minmax(0,1fr)) 64px}
+ #hud.touch{--rightGrip:max(158px,calc(30vw - var(--edgeR)))}
+ #ridePad .rightGrip{column-gap:3px;grid-template-columns:repeat(2,minmax(0,1fr)) 64px}
  #ridePad .rightGrip .lever{font-size:13px}
 }
 #modal:has(.touchGuide),#modal:has(#board){

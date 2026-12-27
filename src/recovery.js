@@ -58,7 +58,9 @@ function crashStep(h){
  if(roll>=stop){
   roll=stop;
   if(!c.grounded){
-   c.grounded=true;p.kick=clamp(c.omega*.127+.025*p.v,.28,1);
+   c.grounded=true;
+   if(!p.pilot){p.stalled=true;p.rpm=0}
+   p.kick=clamp(c.omega*.127+.025*p.v,.28,1);
    p.vf+=kind==='front'?1.7:.72;p.vr+=kind==='rear'?1.5:.72;
    hit('fall',p.kick*1.25);p.spray+=min(14,p.v*1.1)
   }
@@ -69,7 +71,7 @@ function crashStep(h){
  p.forkTurn=approach(p.forkTurn,side*(front?.58:rear?-.12-.46*counter:.22+.13*dab),front?14:9,h);
  p.spinSpeed*=exp(-h*5);p.spin+=(p.v+p.spinSpeed)*h/model.rearR;
  p.frontSpin+=p.v*h/model.frontR*(kind==='front'?.18:.82);
- p.rpm=approach(p.rpm,b.idle,7,h);p.kickYaw*=exp(-h*8);
+ p.rpm=p.stalled?0:approach(p.rpm,b.idle,7,h);p.kickYaw*=exp(-h*8);
  const dive=front?(.036+.023*c.load)*(1-smooth(.08,.27,c.age)):0;
  advanceSuspension(p,b.frontAxis,c.grounded?-.012:dive,h);
  advanceSuspension(p,b.rearAxis,c.grounded?-.012:.026*counter-.3*dive,h);
@@ -128,7 +130,13 @@ function rescue(automatic=false){
  record.trace?.sample(p,elapsed,rescuePoint);
  clearKeys();clearSpray();rescues++;started=true;
  const reset=camReset;
- resetState(safe,p.ignitionPending);
+ resetState(safe);
+ // 吊運只重設車身位置與速度。保留傳動檔位，落地後可以先拉離合降檔，再熱車發動。
+ if(!from.pilot){
+  p.neutral=from.neutral;p.gear=from.gear;
+  p.stalled=automatic||from.stalled||!from.neutral;
+  if(p.stalled)p.rpm=0
+ }
  if(cos(facing-p.heading)<0){p.heading=delta(p.heading+PI);contactRide(0,true)}
  camReset=reset;
  // 以落地點與靜止車速重建自駕，吊運期間由 recoveryStep 控制車身。
@@ -163,7 +171,11 @@ function recoveryStep(h){
  if(t>=recoverySeconds-1e-8){
   p.recovery=null;contactRide(0,true);clearKeys();
   if(p.pilot){p.neutral=false;tell('救援完成　繼續自動駕駛',2)}
-  else if(p.ignitionPending)tell('救援完成　按 E 發動引擎',2);
+  else if(p.stalled){
+   // 教學上方已常駐顯示下一步，避免救援訊息遮住同一組操作。
+   if(plan.lesson)tell('救援完成　保留 '+(p.neutral?'N':p.gear)+' 檔，已熄火',2.4);
+   else tell('救援完成　'+restartHint(),5)
+  }
   else tell('救援完成　空白鍵 + 左 Shift 入一檔',2)
  }
 }

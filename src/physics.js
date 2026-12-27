@@ -327,6 +327,12 @@ function shiftNeutral(up){
  p.neutral=!up;p.shift=.095;p.toeAge=0;p.toeDir=up?-1:1;
  p.impulse=0;hit('shift',.37)
 }
+// 落地和一般熄火共用提示。高檔仍可拉離合發動，降至一檔只是起步建議。
+function restartHint(){
+ if(p.neutral)return 'N 檔　按 E 重新發動';
+ if(p.gear>1)return p.gear+' 檔　建議按住空白鍵，按左 Ctrl 退到一檔再按 E 發動';
+ return '一檔　按住空白鍵，再按 E 發動'
+}
 function manualShift(up){
  if(p.fall||p.backTime||p.recovery||p.shift>0)return;
  if(p.ignitionPending){tell('先按 E 發動引擎',1.2);return}
@@ -337,17 +343,20 @@ function manualShift(up){
   if(p.neutral&&p.v>b.road[0]*.975){tell('轉速過高，減速後再入檔',1.2);return}
   // 鍵盤按左 Shift 由 N 選一檔，實體踏桿則由空檔向下踩入一檔。
   if(plan.lesson)p.lessonShift=null;
-  shiftNeutral(up);return
+  shiftNeutral(up);
+  if(p.stalled&&!plan.lesson)tell(restartHint(),3);
+  return
  }
  const gear=p.gear+(up?1:-1);
  if(gear>b.count){tell('已在最高檔',.85);return}
  if(!up&&p.v>b.road[gear-1]*.975){tell('轉速過高，減速後再降檔',1.2);return}
  selectGear(up);
+ if(p.stalled&&!plan.lesson)tell(restartHint(),3.5);
  if(plan.lesson)p.lessonShift=up?'upshift':'downshift'
 }
 function restartMotor(){
  if(!p.stalled||p.fall||p.backTime||p.recovery)return;
- if(!p.neutral&&!keys.Space&&!p.pilot){tell('拉住空白鍵，再按 E 發動',1.55);return}
+ if(!p.neutral&&!keys.Space&&!p.pilot){tell(restartHint(),3);return}
  if(publicRoom.active)publicRoom.startSound(p.ignitionPending);
  p.startEvent=p.ignitionPending?'cold':'warm';
  // 起點在接火前保持靜止。途中熄火時仍要能滑行、煞車和操控離合器。
@@ -373,7 +382,7 @@ function clutchStep(h,brake){
  p.stallTime=locked?p.stallTime+h:0;
  if(p.stallTime>.42){
   p.stalled=true;p.rpm=p.throttle=p.impulse=0;
-  tell('熄火　拉住空白鍵，按 E 重新發動',3.2)
+  tell('熄火　'+restartHint(),3.5)
  }
 }
 function driveTrain(h,v){

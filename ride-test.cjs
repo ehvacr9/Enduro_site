@@ -334,7 +334,7 @@ function observe(){
   page.on('pageerror',e=>{errors.push(e.message);console.error(e.message)});
   // 真正的 Web Audio 混音節點，獨立離線輸出左右聲道以避免玩家引擎或風聲干擾。
   const mixTest=`window.measureTraffic=async(distance,yaw,rpm,gas,cut)=>{
-    const audio=new OfflineAudioContext(2,16384,32000),master=audio.createGain();
+    const audio=new OfflineAudioContext(2,16384,32000),master=audio.createGain(),soundOutput={traffic:master,blocked:false};
     master.connect(audio.destination);
     const r={bike:bikes[0],x:p.x+distance,z:p.z,point:{fx:0,fz:1},rpm,speed:0,throttle:gas,load:gas,brake:false,slope:0,pedal:cut?1:0,cut,range:distance**2};
     const trailTraffic={pool:[{owner:r}]},sightYaw=yaw;
@@ -350,7 +350,8 @@ function observe(){
    const id=Number(db.prepare('INSERT INTO players(digest,nickname,lookup) VALUES(?,?,?)').run('test'+i,'車手'+i,'車手'+i).lastInsertRowid);
    db.prepare('INSERT INTO best VALUES(?,?,?,?,?)').run('0/0/0',id,i,119000+i*100,1)
   }
-  await page.route('https://guanghua-enduro-ranks.fairaura1.chatgpt.site/v1/**',async r=>{
+  const testService='https://leaderboard.test/v1/';
+  await page.route(testService+'**',async r=>{
    const req=r.request(),path=req.url().split('/v1/')[1];
    const body=JSON.parse(req.postData()||'null');
    if(path==='finish')posted.push(body);
@@ -358,11 +359,16 @@ function observe(){
    if(path==='start')db.exec('UPDATE runs SET started=started-1600000');
    await r.fulfill({status:response.status,headers:{'access-control-allow-origin':'*'},contentType:'application/json',body:await response.text()})
   });
-  const code=readFileSync('dist/game.js','utf8').replace("location.origin==='https://guanghua-enduro.fairaura1.chatgpt.site'","true")
+  // Beta uses a relative service URL. Keep both builds on the same local fixture.
+  const code=readFileSync('dist/game.js','utf8')
+   .replace(/const service='[^']*\/v1\/'/,"const service='"+testService+"'")
+   .replace(/location\.origin==='https:\/\/guanghua-enduro(?:-beta)?\.fairaura1\.chatgpt\.site'/,"true")
    .replace('body.customDepthMaterial=depth;',
     'body.originalParts=parts.map(mesh=>({mesh,parent:mesh,mask:mesh.layers.mask}));body.customDepthMaterial=depth;')
-   .replace('const joints=parts.map(o=>{',
-    'if(!trailTraffic.pool.length)root.originalParts=parts.map(mesh=>({mesh,parent:mesh.parent}));const joints=parts.map(o=>{')
+   // 同配色的模型共用幾何資料，每個騎士仍要用自己的關節檢查姿勢。
+   .replace('const full=riderShape(parts),near=', 'const full=riderShape(parts);full.originalParts=parts;const near=')
+   .replace('const body=mesh(root,full,shell);',
+    'root.originalParts=full.originalParts.map((mesh,i)=>({mesh,parent:nodes[i]}));const body=mesh(root,full,shell);')
    .replace('thumbnails();choose(0);',
    'thumbnails();choose(0);'+mixTest+'('+observe.toString()+')();');
   await page.route(/\/game\.js(?:\?.*)?$/,r=>r.fulfill({contentType:'text/javascript',body:code}));
@@ -448,6 +454,8 @@ function observe(){
   console.log('Passed garage beacons, neck limits, 360 orbit, zoom and recenter');
   assert.ok(await page.evaluate(()=>rescueTest()));
   assert.deepEqual(await page.evaluate(()=>crashTest()),[true,true,true,true]);
+  assert.ok((await state()).stalled);
+  await k.press('e');await page.waitForFunction(()=>readRide().rpm>0);
   assert.ok(await page.evaluate(()=>audible()>0));
   const [near,away,reverse,loud,cut]=await page.evaluate(()=>Promise.all([
    measureTraffic(3,0,3600,.15,0),measureTraffic(27,0,3600,.15,0),measureTraffic(3,Math.PI,3600,.15,0),

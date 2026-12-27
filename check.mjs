@@ -3,76 +3,13 @@ import {readFileSync} from 'node:fs';
 import {runInNewContext} from 'node:vm';
 
 const read = name => readFileSync('src/'+name+'.js','utf8');
-// 以半個正弦波加速、半個正弦波減速，移動固定距離後回到靜止。
-const phoneLiftSensor=runInNewContext(read('math')+'\n'+read('tilt-steering').split('const tiltSteering=')[0]+'\nphoneLiftSensor');
-function liftTrace(hz,duration,distance,interrupt=false,rotation='steady'){
- const sensor=phoneLiftSensor(),hits=[];
- for(let i=0;i<2*hz;i++){
-  const t=i/hz-.2;
-  const pulse=t>0&&t<duration?distance*2*Math.PI/duration**2*Math.sin(2*Math.PI*t/duration):0;
-  const gap=interrupt&&t>=duration/2?320:0;
-  const length=9.81+pulse+.06*Math.sin(17*i);
-  // 已經傾斜的握姿仍能舉放。加入少量角度飄移與手震。
-  const progress=Math.max(0,Math.min(1,t/duration));
-  const a=.33+.08*progress+.01*Math.sin(7*i);
-  const g={x:0,y:-length*Math.sin(a),z:-length*Math.cos(a)};
-  const rate=rotation==='rate'?{alpha:52}:null;
-  const roll=rotation==='roll'?progress*.62:a,pitch=rotation==='pitch'?progress*.62:0;
-  const action=sensor.sample(length,1000*i/hz+gap,g,rate,roll,pitch);
-  if(action)hits.push(action)
- }
- return hits
+// 驗證橫握方向和前後角度互不干擾。騎姿按鈕與實際感測事件另由 mobile-motion-test 覆蓋。
+const screenTilt=runInNewContext(read('math')+'\n'+read('tilt-steering').split('const tiltSteering=')[0]+'\nscreenTilt');
+for(const angle of [-27,-12,0,12,27])for(const pitch of [-40,0,40]){
+ for(const side of [-1,1])assert.ok(Math.abs(screenTilt(side*angle,pitch,side*90)-angle)<1e-6);
+ assert.ok(Math.abs(screenTilt(0,angle,0)-angle)<1e-6)
 }
-for(const hz of [15,20,30,60,120]){
- for(const direction of [-1,1])for(const seconds of [.36,.45,.6,.75,.9])for(const metres of [.12,.15]){
-  assert.deepEqual(liftTrace(hz,seconds,direction*metres),[direction],'lift '+hz+' Hz '+seconds+' s '+metres+' m')
- }
- for(const axis of ['roll','pitch','rate']){
-  assert.deepEqual(liftTrace(hz,.6,.15,false,axis),[],'reject rotation reported only by '+axis)
- }
- assert.deepEqual(liftTrace(hz,.6,.15,true),[],'ignore lift interrupted by a signal gap');
- assert.deepEqual(liftTrace(hz,.1,.01),[],'ignore taps');
- assert.deepEqual(liftTrace(hz,.35,-.04),[],'ignore small adjustments')
-}
-// 橫放手機，握持點繞手腕轉動。高度 z = L sin(a)，二階導數是轉動附帶的垂直加速度。
-// 每趟 8 次左右換邊或前後移重心，測到一次指令就算誤判，即使目前已是該姿勢。
-function cornerTrace(hz,seconds,pitch,landscape,sign,withRate){
- const sensor=phoneLiftSensor(),hits=[];
- const span=(pitch?18:24)*Math.PI/180,arm=pitch ? .17 : .13;
- for(let i=0;i<(seconds*8+.6)*hz;i++){
-  const phase=Math.max(0,Math.min(8,(i/hz-.25)/seconds)),k=Math.floor(phase),u=phase-k;
-  const dir=k%2?-1:1,theta=2*Math.PI*u;
-  const a=dir*span*(2*(u-Math.sin(theta)/(2*Math.PI))-1);
-  const speed=dir*span*2*(1-Math.cos(theta))/seconds;
-  const accel=dir*span*4*Math.PI*Math.sin(theta)/seconds**2;
-  const heightAccel=arm*(Math.cos(a)*accel-Math.sin(a)*speed**2);
-  const roll=pitch?0:a,tilt=.52+(pitch?a:0);
-  const length=9.81+heightAccel+.06*Math.sin(17*i),r=sign*length;
-  const g={x:landscape*r*Math.cos(roll)*Math.sin(tilt),y:landscape*r*Math.sin(roll),z:r*Math.cos(roll)*Math.cos(tilt)};
-  const rate=withRate?{alpha:0,beta:0,gamma:speed*180/Math.PI}:null;
-  const action=sensor.sample(length,1000*i/hz,g,rate);
-  if(action)hits.push(action)
- }
- return hits
-}
-for(const hz of [15,30,60,120])for(const seconds of [.46,.64,.84])for(const pitch of [false,true]){
- for(const landscape of [-1,1])for(const sign of [-1,1])for(const rate of [false,true]){
-  assert.deepEqual(cornerTrace(hz,seconds,pitch,landscape,sign,rate),[],'unexpected posture switch during '+(pitch?'pitch':'steering'))
- }
-}
-// 15 Hz 的裝置在兩段動作間可能只回報一筆靜止值，第二段的起始脈衝不能被吞掉。
-for(const hz of [15,30,60,120])for(const gap of [.1,.15,.2,.25,.35,.5])for(const duration of [.38,.46,.6,.8,.9]){
- const sensor=phoneLiftSensor(),hits=[];
- for(let i=0;i<4*hz;i++){
-  const t=i/hz-.3,raising=t<=duration,phase=raising?t:t-duration-gap;
-  const pulse=phase>0&&phase<duration ? .15*2*Math.PI/duration**2*Math.sin(2*Math.PI*phase/duration):0;
-  const length=9.81+.06*Math.sin(17*i)+(raising?pulse:-pulse);
-  const action=sensor.sample(length,1000*i/hz,{x:0,y:0,z:length});
-  if(action)hits.push(action)
- }
- assert.deepEqual(hits,[1,-1],'lift and lower '+hz+' Hz with '+gap+' s pause')
-}
-console.log('Verified 100 gestures, 120 lift/lower pairs and 192 sequences of eight turns or pitch changes');
+console.log('Verified steering angles across both landscapes, portrait and pitch changes');
 const {bikes,groups,calibrations,suspensionSpecs,suspensionTuning,advanceSuspension,dampingForce,springDeflection,voices,topo,powerLines,towerXY,hornProfile,hornProfiles,hornOptions,buildDemo,motorConfig,PressureMotor,exhaustPulse,oilHistory,equipment,beamFor,ledBeam,bulbBeam} = runInNewContext(
   // 各取樣點大量呼叫 Math，在隔離的 VM 中保留區域參照，避免反覆查詢跨環境全域物件。
   'const Math=globalThis.Math;\n'+['math','data/bikes','data/equipment','data/suspension','data/damping','suspension','powertrain','data/voices','exhaust','data/terrain','data/horns'].map(read).join('\n') + '\n'+read('audio').split('function startListening(')[0] +

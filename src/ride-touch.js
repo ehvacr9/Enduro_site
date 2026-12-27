@@ -14,7 +14,8 @@ function touchInstruction(text){
 }
 const ridePad=(()=>{
  const touches=new Map(),bounds=new Map(),actions=new Map(),pad=$('ridePad'),stand=$('padStand'),starter=$('padStart');
- const throttle=$('padGas');
+ const throttle=$('padGas'),clutch=pad.querySelector('[data-control="Space"]'),downshift=pad.querySelector('[data-control="ControlLeft"]');
+ let highlighted=null;
  let gas=0,track;
  const speedLabel=throttle.querySelector('span'),stopLabel=throttle.querySelector('em');
  function slide(y){
@@ -47,24 +48,23 @@ const ridePad=(()=>{
   touches.clear();bounds.clear();actions.clear();resetGas()
  }
  const legs=pad.querySelectorAll('[data-control="KeyA"],[data-control="KeyD"]');
- const arrows=pad.querySelectorAll('.drive.turn'),lean=$('padLean'),modes=$('padModes');
+ const arrows=pad.querySelectorAll('.drive.turn'),lean=$('padLean');
  let motionMode;
  function setTilt(on){
   // 暫時失焦或方向切換時沿用原布局，避免按鍵在拇指下方跳動。
   if(on&&motionMode&&!tiltSteering.active)return;
-  const hideLean=on&&tiltSteering.hasPitch,hideStand=on&&tiltSteering.canLift();
-  if(motionMode===on&&lean.hidden===hideLean&&stand.hidden===hideStand)return;
+  const hideLean=on&&tiltSteering.hasPitch;
+  if(motionMode===on&&lean.hidden===hideLean)return;
   // 切換時放開即將隱藏的按鍵，油門和離合器仍由原本的手指控制。
   for(const [id,button] of touches)if(on&&button.classList.contains('turn')||
-     hideStand&&button===stand||hideLean&&lean.contains(button)){
+     hideLean&&lean.contains(button)){
    bounds.delete(id);end(id,performance.now())
   }
   if(motionMode!==on){
    motionMode=on;pad.classList.toggle('motion',on);
-   if(on)$('padLeft').after(modes);else starter.before(modes);
    for(const button of arrows)button.hidden=on
   }
-  lean.hidden=hideLean;stand.hidden=hideStand;
+  lean.hidden=hideLean;
   delete $('lessonText').dataset.hint
  }
  function refresh(){
@@ -83,7 +83,15 @@ const ridePad=(()=>{
   if(starter.disabled!==disabled)starter.disabled=disabled;
   const running=disabled&&!p.cranking;
   if(starter.hidden!==running){starter.hidden=running;$('padCare').hidden=!running}
-  const skills=plan.lesson&&record.practice;
+  // 熄火後只標出下一個按鍵，拉著離合器時可逐檔退回一檔。
+  const restart=p.stalled&&!p.ignitionPending&&!p.recovery&&!p.fall&&!p.backTime;
+  const next=restart?(!p.neutral&&!keys.Space?clutch:p.gear>1?downshift:starter):null;
+  if(next!==highlighted){
+   highlighted?.classList.remove('nextStep');
+   next?.classList.add('nextStep');
+   highlighted=next
+  }
+  const skills=plan.lesson&&!restart&&!p.fall&&!p.recovery&&record.practice;
   cue($('pov'),skills&&!check&&!skills.view);
   cue(stand,skills&&check===1&&!skills.stand);
   cue(hornButton,skills&&check===2&&!skills.horn);
@@ -103,7 +111,7 @@ const ridePad=(()=>{
   cameraButton.append('視角');
   cameraButton.title='切換視角，第三人稱拖曳環繞，連點兩下重設';
   $('rideKeys').before(cameraButton);
-  modes.append(hornButton);
+  lean.before(hornButton);
   hornButton.lastChild.textContent='喇叭';
   $('padCare').prepend($('beam'));
   $('padWipe').onclick=()=>{

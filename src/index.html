@@ -188,10 +188,10 @@ if(location.protocol.startsWith('http')){
    <button data-control="KeyZ" aria-label="左方向燈"><i data-icon="signalL"></i>左燈</button>
    <button data-control="KeyX" aria-label="右方向燈"><i data-icon="signalR"></i>右燈</button>
   </div>
-  <div id="padModes" role="group" aria-label="騎姿與喇叭">
+  <div id="padModes" role="group" aria-label="離合器與騎姿">
+   <button class="lever" data-control="Space"><i data-icon="clutch"></i>離合器</button>
    <button data-control="KeyC" id="padStand" aria-label="站立騎乘" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true" stroke-linecap="round" stroke-linejoin="round"><circle cx="13" cy="4" r="2.3"/><path class="rise" d="M12 8l-4 5 4 3-2 5m2-13 3 4 5-1M5 21h9M4 12V4m-3 3 3-3 3 3"/><path class="sit" d="M12 8l-3 6h7l2 7m-6-13 4 3 5-1M4 17h9M4 4v8m-3-3 3 3 3-3"/></svg>站立</button>
   </div>
-  <button class="lever" data-control="Space"><i data-icon="clutch"></i>離合器</button>
   <button class="drive turn" data-control="ArrowLeft" aria-label="左轉"><i data-icon="left"></i></button>
   <button class="drive turn" data-control="ArrowRight" aria-label="右轉"><i data-icon="right"></i></button>
  </div>
@@ -327,7 +327,7 @@ if(location.protocol.startsWith('http')){
   <svg viewBox="0 0 64 48" aria-hidden="true"><path d="M6 23a28 28 0 0 1 44-13M43 11l8 0-1-8M58 25a28 28 0 0 1-44 13m7-1h-8l1 8"/><g transform="rotate(-14 32 24)"><rect x="13" y="14" width="38" height="20" rx="4"/><path d="M18 22v4m22-7 6 5-6 5m-5-5H25"/></g></svg>
   <h2 id="steeringTitle">要開啟陀螺儀轉向嗎？</h2>
  </div>
- <p id="steeringStatus" role="status">左右傾斜轉向，上緣前推或後拉調整重心。<br>整支手機舉起站立、放下坐回。暫停可切換操作。</p>
+ <p id="steeringStatus" role="status">左右傾斜轉向，上緣前推或後拉調整重心。<br>點左側「站立」或「坐下」切換騎姿。</p>
  <div class="steeringOptions">
   <button id="chooseTilt" type="button" autofocus><span>開啟陀螺儀</span><b>推薦</b></button>
   <button id="chooseArrows" type="button">使用左右鍵</button>

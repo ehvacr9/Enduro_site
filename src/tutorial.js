@@ -13,7 +13,7 @@ function openLesson(){
    <text x="128" y="90" fill="#b2cdc4">沿著綠色箭頭騎</text></g>
   </svg>
   <p>練習切換視角、發動引擎、起步、升降檔、站立騎乘與孤輪。這趟沒有車流，不計時、不排名，也不影響水晶球。</p>
-  ${touchRide?'<p>倒數後點「發動」，按住「離合器」再點「升檔」。上滑油門並放開「離合器」起步，下滑煞車。開啟陀螺儀後，原地就能練習轉向及前後重心。整支手機舉起站立、放下坐回。按鍵模式可點騎姿按鈕。偏離路線時跟著箭頭返回，或點右上角「救援」。</p>':'<p>倒數後按 <kbd>E</kbd> 發動引擎。按住 <kbd>空白鍵</kbd> 拉離合器，按 <kbd>左 Shift</kbd> 入一檔。按住 <kbd>↑</kbd>，再放開空白鍵起步。卡住時先停穩，按住空白鍵和 <kbd>↓</kbd> 倒車，或按 <kbd>R</kbd> 救援。</p>'}
+  ${touchRide?'<p>倒數後點「發動」，按住「離合器」再點「升檔」。上滑油門並放開「離合器」起步，下滑煞車。開啟陀螺儀後，原地就能練習轉向及前後重心。點左側「站立」或「坐下」切換騎姿。偏離路線時跟著箭頭返回，或點右上角「救援」。</p>':'<p>倒數後按 <kbd>E</kbd> 發動引擎。按住 <kbd>空白鍵</kbd> 拉離合器，按 <kbd>左 Shift</kbd> 入一檔。按住 <kbd>↑</kbd>，再放開空白鍵起步。卡住時先停穩，按住空白鍵和 <kbd>↓</kbd> 倒車，或按 <kbd>R</kbd> 救援。</p>'}
   <small>道路參考 <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">© OpenStreetMap 貢獻者</a></small></div>`,'開始騎乘',()=>{
    $('modal').hidden=true;begin()
   })
@@ -52,7 +52,7 @@ function lessonAssist(h){
  }
 }
 function lessonWarning(){
- if(p.recovery||p.fall||p.backTime||p.ignitionPending||p.cranking)return '';
+ if(p.recovery||p.fall||p.backTime||p.stalled||p.cranking)return '';
  if(p.lessonOff)return '偏離路線　跟著箭頭回到路線，或按 R 救援';
  const mark=p.lessonBlock;
  if(!mark)return '';
@@ -109,8 +109,7 @@ function motionHint(s){
  }
  return '原地練習完成　按 E 發動引擎'
 }
-function liftControl(){return touchRide&&tiltSteering.canLift()}
-function seatHint(){return liftControl()?'平穩放下手機回到坐姿，準備轉彎':'再按 C 回到坐姿，準備轉彎'}
+function seatHint(){return touchRide?'點 [坐下] 回到坐姿，準備轉彎':'再按 C 回到坐姿，準備轉彎'}
 function lessonPractice(h){
  const skills=record.practice;
  if(!skills||check===plan.targets.length)return;
@@ -145,7 +144,7 @@ function lessonPractice(h){
   p.standTime=upright?(p.standTime||0)+h:0;
   if(p.fall||p.backTime||p.recovery)p.awaitSeat=false;
   if(!p.awaitSeat&&p.standTime>=1){
-   p.awaitSeat=true;p.requestSeat=false;tell(liftControl()?'站姿已穩定　放下手機回到坐姿':'站姿已穩定　再按 C 回到坐姿',2)
+   p.awaitSeat=true;p.requestSeat=false;tell(touchRide?'站姿已穩定　點 [坐下] 回到坐姿':'站姿已穩定　再按 C 回到坐姿',2)
   }
   // 站立必須在騎乘中完成。收油至停車時，主動切回坐姿並坐穩也應記錄。
   if(p.awaitSeat&&p.requestSeat&&!p.standing&&p.stand<.08&&!p.air&&!p.walk.drop&&abs(p.leg)<.05){
@@ -169,7 +168,7 @@ function lessonSkillHint(){
  if(check===1&&m>plan.targets[0].metres+34&&m<plan.targets[1].metres-18){
   if(!skills.stand){
    if(abs(p.leg)>.1)return '站立騎乘　放開 A、D 收回雙腿';
-   return p.standing?'站立騎乘　直線騎行，保持站姿 1 秒':liftControl()?'保持角度，舉起手機站立直行 1 秒':'站立騎乘　按 C 站上腳踏，直行 1 秒'
+   return p.standing?'站立騎乘　直線騎行，保持站姿 1 秒':touchRide?'點 [站立] 後直行 1 秒':'站立騎乘　按 C 站上腳踏，直行 1 秒'
   }
  }
  // 南牆回程經兩段道路，保留足夠的煞車距離再進停車場。
@@ -181,7 +180,7 @@ function lessonSkillHint(){
   if(abs(p.leg)>.1||abs(p.lean)>.17)return '孤輪　收腿、回正車身，保持直線';
   if(p.clutch>.3||keys.Space)return '孤輪　放開空白鍵，保持一檔直行';
   if(p.v<2)return '孤輪　先按 ↑ 讓車往前騎';
-  if(touchRide&&tiltSteering.hasPitch)return p.standing?'站孤　手機上緣後拉，輕補油後收油':(liftControl()?'舉起手機':'按 C')+'站立，再將手機上緣後拉';
+  if(touchRide&&tiltSteering.hasPitch)return p.standing?'站孤　手機上緣後拉，輕補油後收油':'點 [站立]，再將手機上緣後拉';
   return p.standing?'站孤　按住 S 後傾，短按 ↑。前輪抬起就收油':'孤輪　按 C 站立，按住 S 後傾，再短按 ↑'
  }
  return ''
@@ -191,6 +190,7 @@ function lessonHint(warning=lessonWarning()){
  const last=check===plan.targets.length-1,nav=p.nav;
  const remaining=plan.len-nav.metres;
  if(p.recovery)return '等待救援完成，再繼續練習';
+ if(p.stalled&&!p.ignitionPending&&!p.fall&&!p.backTime)return restartHint();
  const skills=record.practice;
  if(!skills.leg&&p.practiceLeg){
   if(!keys.KeyA&&!keys.KeyD)return '收腿中　雙腳回到腳踏就完成';
@@ -199,7 +199,6 @@ function lessonHint(warning=lessonWarning()){
  if(!firstView&&record.practice?.triedChase&&!record.practice.view&&check<2)return '再按 V 回到第一人稱';
  if(p.ignitionPending)return motionHint(skills)||'目前在 N 檔　按 E 發動引擎';
  if(p.cranking)return voiceFor(b).ignition.crank?'啟動馬達帶轉中…':'踩發踏桿帶轉中…';
- if(p.stalled)return '熄火了　按住空白鍵，再按 E 發動';
  if(p.neutral)return keys.Space?'按左 Shift 入一檔':'按住空白鍵拉離合器，再按左 Shift 入一檔';
  if(p.lessonShift&&!p.walk.hold){
   const up=p.lessonShift==='upshift';
@@ -282,13 +281,10 @@ function lessonBriefing(i){
     '按 [E] 發動，按住 [空白鍵]，按 [左 Shift] 入一檔。',
     '按住 [↑] 補油，再放開 [空白鍵] 起步。',view];
    return [
-   p.ignitionPending?'按 [E] 發動，等轉速表開始跳動。':p.stalled?'按住 [空白鍵]，按 [E] 重新發動。':'引擎已啟動，跟著綠色箭頭前進。',
+   p.ignitionPending?'按 [E] 發動，等轉速表開始跳動。':p.stalled?restartHint().replace(/空白鍵|左 Ctrl|\bE\b/g,'[$&]'):'引擎已啟動，跟著綠色箭頭前進。',
    ...(p.neutral?['按住 [空白鍵] 拉離合器，按 [左 Shift] 入一檔。','按住 [↑] 補油，再放開 [空白鍵] 起步。']:['按 [↑] 加速，按 [↓] 煞車。']),
    view];
-  case 1:return [up('二'),release,...(liftControl()?[
-   '保持螢幕角度，整支手機往上舉，站立直行 1 秒。',
-   '看到提示後保持角度，放下手機坐回。'
-  ]:['按 [C] 站立直行 1 秒，再按 [C] 回到坐姿。'])];
+  case 1:return [up('二'),release,touchRide?'點左側 [站立] 直行 1 秒，看到提示再點 [坐下]。':'按 [C] 站立直行 1 秒，再按 [C] 回到坐姿。'];
   case 2:return ['放開 [↑] 收油，輕按 [↓] 減速。','看向右側出口，按 [→] 跟著箭頭轉彎。',touchRide?'車身回正後補油，按 [喇叭] 鳴笛。':'車身回正後補油，按 [Q] 試鳴喇叭。'];
   case 3:return ['用二檔直行，按 [↑] 平穩加速。',up('三'),release];
   case 4:case 6:return [signal+'彎前收油，按 [↓] 減速。',down,'放開 [空白鍵] 接合離合器，再按 [→] 轉彎。'];
@@ -301,7 +297,7 @@ function lessonBriefing(i){
    '長按可維持，放開收腿。任一側做完一次就完成。',
    '原地或直行都能練。前方右彎減速後，伸右腿可幫助平衡。'];
   case 9:return ['用一檔低速直行，收回雙腿並回正車身。',...(touchRide&&tiltSteering.hasPitch?[
-   (liftControl()?'舉起手機':'按 [C]')+'站立，手機上緣後拉，輕補油。',
+   '點 [站立]，手機上緣後拉，輕補油。',
    '前輪抬起就放開 [↑]，手機上緣前推落輪。'
   ]:['按 [C] 站立，按住 [S] 後傾，短按 [↑]。','前輪抬起就放開 [↑] 和 [S]，按 [W] 前傾落輪。'])];
   case 10:return [(signals?'按 [Z] 打左方向燈。':'')+'沿牆直行，留意左側入口。','放開 [↑]，輕按 [↓] 減速。','等綠色箭頭轉向再左轉。'];

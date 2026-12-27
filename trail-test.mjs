@@ -26,7 +26,8 @@ source.push(`
  let b,selected,elapsed=0;
  function resetSignal(){}
  function hit(){}
- function tell(){}
+ let lastHint='';
+ function tell(message){lastHint=message}
  H=new Float32Array(size);
  // 主線須穿過兩片白板的空隙，回程穿越土肩後回到停車坪。
  const spawn=launchPoint();
@@ -846,11 +847,48 @@ source.push(`
   assert.ok(p.recovery&&!p.v&&check===0);
   if(i===430)assert.ok(p.height>p.support+.8&&p.air)
  }
- rideStep(step);assert.ok(!p.recovery&&!p.air&&p.neutral&&p.height===p.support&&!keys.ArrowUp);
+ rideStep(step);assert.ok(!p.recovery&&!p.air&&!p.neutral&&p.gear===1&&p.stalled&&p.height===p.support&&!keys.ArrowUp);
  setup(0,launchS);started=false;record.assisted=true;rescue();
  assert.ok(started&&record.assisted&&p.recovery&&rescues===count+1);
  for(let i=0;i<840;i++)simulate(step);
- assert.ok(p.neutral&&!p.recovery&&!p.pilot&&record.assisted);
+ assert.ok(!p.neutral&&p.gear===1&&p.stalled&&!p.recovery&&!p.pilot&&record.assisted);
+ // 逐車測試所有檔位。吊運中不偷換檔，落地可在熄火時拉離合降檔，熱車接火後才起步。
+ let cases=0;
+ for(let i=0;i<bikes.length;i++){
+  for(let gear=0;gear<=bikes[i].count;gear++){
+   setup(i,launchS);clearKeys();
+   p.gear=max(1,gear);p.neutral=gear===0;
+   tipOver('倒車',1,'tip');
+   for(let j=0;j<480&&p.fall;j++)rideStep(step);
+   assert.ok(p.recovery&&p.stalled&&!p.ignitionPending&&p.rpm===0);
+   assert.equal(p.neutral?0:p.gear,gear);
+   for(let j=0;j<840;j++)rideStep(step);
+   assert.ok(!p.recovery&&p.stalled&&!p.cranking&&p.v===0);
+   assert.equal(p.neutral?0:p.gear,gear);
+   if(gear>1)assert.match(lastHint,/建議.*左 Ctrl.*一檔.*發動/);
+   if(gear){
+    restartMotor();assert.ok(p.stalled);
+    keys.Space=true;
+    for(let g=gear;g>1;g--){
+     manualShift(false);
+     for(let j=0;j<14;j++)rideStep(step);
+     assert.ok(p.stalled&&!p.neutral&&p.gear===g-1&&!p.rpm)
+    }
+   }
+   restartMotor();assert.ok(p.cranking>0&&p.startEvent==='warm');
+   for(let j=0;j<240;j++)rideStep(step);
+   assert.ok(!p.stalled&&!p.cranking&&p.rpm>0&&p.gear===1&&p.neutral===(gear===0));
+   cases++
+  }
+ }
+ setup(0,launchS);clearKeys();p.gear=3;rescue();
+ for(let j=0;j<840;j++)rideStep(step);
+ assert.ok(!p.neutral&&p.gear===3&&p.stalled);
+ keys.Space=true;restartMotor();assert.ok(p.cranking&&p.gear===3);
+ setup(0,launchS);clearKeys();p.neutral=true;rescue();
+ for(let j=0;j<840;j++)rideStep(step);
+ assert.ok(p.neutral&&!p.stalled&&p.rpm===b.idle);
+ console.log('Passed',cases,'fall, recovery and warm restart combinations plus manual R and high-gear restart');
  plan=trails.at(-1);check=0;assert.equal(standings.finish(),undefined);
  // 自由探索從竹林支線出發，救援後沿同一環線繼續。
  setup(1,span(1,.45));togglePilot();assert.equal(p.pilot.course,trails[2]);
