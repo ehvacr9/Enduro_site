@@ -25,6 +25,29 @@ function install(){
   await new Promise(r=>setTimeout(r,720));
   window.pulse=null
  };
+ // Ride eight alternating bends with wrist arc, pitch changes and no intended stance change.
+ window.carve=async side=>{
+  clearInterval(window.stream);
+  const start=performance.now(),{x,z,standing}=p;
+  const stats={minTurn:0,maxTurn:0,minWeight:0,maxWeight:0,flips:0,minSpeed:p.v,maxSpeed:p.v};
+  for(;;){
+   const phase=(performance.now()-start)/620;
+   if(phase>=8)break;
+   const roll=4+17*Math.cos(Math.PI*phase),pitch=18*Math.sin(Math.PI*phase);
+   const a=roll*Math.PI/180,b=pitch*Math.PI/180;
+   const r=9.81+(Math.floor(phase)%2?-1:1)*2.2*Math.sin(2*Math.PI*phase);
+   const gravity={x:side*r*Math.cos(a)*Math.sin(b),y:side*r*Math.sin(a),z:r*Math.cos(a)*Math.cos(b)};
+   if(side<0)dispatchEvent(Object.assign(new Event('deviceorientation'),{beta:side*roll,gamma:-side*pitch}));
+   dispatchEvent(Object.assign(new Event('devicemotion'),{accelerationIncludingGravity:gravity}));
+   if(p.standing!==standing)stats.flips++;
+   stats.minSpeed=Math.min(stats.minSpeed,p.v);stats.maxSpeed=Math.max(stats.maxSpeed,p.v);
+   stats.minTurn=Math.min(stats.minTurn,p.steer);stats.maxTurn=Math.max(stats.maxTurn,p.steer);
+   stats.minWeight=Math.min(stats.minWeight,p.weight);stats.maxWeight=Math.max(stats.maxWeight,p.weight);
+   await new Promise(r=>setTimeout(r,16))
+  }
+  lean(4*side);
+  return {...stats,standing,metres:Math.hypot(p.x-x,p.z-z),mode}
+ };
  window.lean=(angle,sign=1,frozen=false,pitch=0)=>{
   clearInterval(window.stream);
   const tick=()=>{
@@ -89,9 +112,11 @@ phoneTest(install,async(page,send)=>{
  await wait(()=>probe().weight>.55&&probe().skills.leans?.[1]);
  await neutral();await wait(()=>probe().skills.balance);
  assert.ok(!await page.evaluate(()=>probe().standing));
+ await page.evaluate(()=>lean(18));await wait(()=>probe().steer>.3);
  await page.evaluate(()=>heave(1));await wait(()=>probe().rise>.8);
  await page.evaluate(()=>heave(1));assert.ok(await page.evaluate(()=>probe().standing));
  await page.evaluate(()=>heave(-1));await wait(()=>!probe().standing&&probe().rise<.08);
+ await neutral();
  assert.deepEqual(await still(),origin);
  console.log('PASS: left and right 3D handlebar movement, pitch and lift/lower without starting, turning the bike or advancing time');
  await page.evaluate(()=>replayCheckpoint(1));
@@ -103,7 +128,23 @@ phoneTest(install,async(page,send)=>{
  await page.evaluate(()=>heave(1));await wait(()=>probe().seat);
  await page.evaluate(()=>heave(-1));await wait(()=>probe().skills.stand&&!probe().standing);
  console.log('PASS: paused gesture ignored, tutorial stand, hold for one second and sit while riding');
- await page.evaluate(()=>replayCheckpoint());
+ for(const side of [1,-1]){
+  await page.evaluate(side=>{replayCheckpoint(1);rotate(side===1?90:270);lean(4*side)},side);
+  await page.waitForSelector('#introGuide.briefing[open]');
+  await wait(()=>probe().active&&probe().tilt===0);
+  await tap('#introNext');await wait(()=>probe().mode==='ride');
+  // Keep light throttle throughout, including while raising the phone.
+  const gas=await page.locator('#padGas').boundingBox();
+  await send('Start',{id:1,x:gas.x+gas.width/2,y:gas.y+gas.height/2-6-.13*(gas.height/2-20)});
+  if(side<0){await page.evaluate(()=>heave(1));await wait(()=>probe().rise>.8)}
+  const result=await page.evaluate(side=>carve(side),side);
+  await send('End');
+  console.log('Eight bends (landscape '+(side===1?90:270)+')',result);
+  assert.equal(result.mode,'ride');assert.ok(result.metres>8&&result.minSpeed>1.5);
+  assert.equal(result.standing,side<0);assert.equal(result.flips,0);
+  assert.ok(result.minTurn<-.22&&result.maxTurn>.22&&result.minWeight<-.25&&result.maxWeight>.25)
+ }
+ await page.evaluate(()=>{replayCheckpoint();rotate(90);lean(4)});
  await page.waitForSelector('#introGuide.briefing[open]');
  await interrupt();await tap('#introNext');await page.waitForSelector('#countdown.lessonResume');await neutral();
  await page.waitForSelector('#countdown',{state:'hidden'});

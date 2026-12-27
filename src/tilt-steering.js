@@ -4,37 +4,56 @@ function screenTilt(beta,gamma,rotation){
  const rad=PI/180,b=beta*rad,g=gamma*rad,a=rotation*rad;
  return Math.asin(clamp(sin(g)*cos(b)*cos(a)+sin(b)*sin(a),-1,1))/rad
 }
-// 重力向量的長度不受橫放方向、手機俯仰或裝置正負號影響。
-// 只在短時間內積分「加速、反向減速」這一對脈衝，不從加速度長期推算高度。
+// 手腕轉向時也會帶著手機上下移動。以舉放開始時的握姿為準，
+// 只辨認角度穩定的垂直加速及反向減速，不從加速度長期推算高度。
 function phoneLiftSensor(){
- let previous,accel,dir,start,speed,peak,travel,blockedUntil;
- let gravity=9.81;
- function reset(){
-  previous=null;accel=dir=speed=peak=travel=blockedUntil=0
+ let previous,accel,dir,start,speed,peak,travel,spin,settle,rested;
+ let gravity=9.81,ax,ay,az,initialRoll,initialPitch;
+ const limit=12*PI/180,alignment=cos(limit);
+ function endGesture(now){
+  accel=dir=speed=peak=travel=spin=0;settle=now;rested=false
  }
+ function reset(){previous=null;endGesture(null)}
  reset();
- function sample(length,now){
+ function sample(length,now,g,rate,roll=0,pitch=0){
   if(!Number.isFinite(length)||abs(length-gravity)>8){reset();return 0}
+  if(previous===now)return 0;
   const gap=previous===null?0:now-previous;
-  if(gap>150||gap<0)reset();
+  const x=g.x/length,y=g.y/length,z=g.z/length;
+  if(gap<0||gap>150)endGesture(now);
   previous=now;
-  if(gap<=0||gap>150||now<blockedUntil)return 0;
+  if(gap<=0||gap>150){ax=x;ay=y;az=z;return 0}
   const dt=min(gap,60)*.001;
+  const rotation=rate?hypot(rate.alpha||0,rate.beta||0,rate.gamma||0):0;
+  // 向量夾角不受橫放方向及重力正負號影響。角速度捕捉繞垂直軸旋轉和連續反打。
+  if(dir)spin+=max(0,rotation-5)*dt;
+  const turning=dir&&(abs(roll-initialRoll)>limit||abs(delta(pitch-initialPitch))>limit);
+  if(turning||rotation>85||spin>13||ax*x+ay*y+az*z<alignment)endGesture(now);
+  if(!dir){ax=x;ay=y;az=z}
+  // 轉向、急停後等手勢收尾，避免把尾端的反向脈衝當成下一次舉放。
+  if(settle!==null){
+   // 低頻感測器可能只送來一筆靜止值。若已跨過穩定期，保留下一個手勢的起始脈衝。
+   const quiet=abs(length-gravity)<=.42&&rotation<=32;
+   if(now-settle<85||rotation>32||!rested&&!quiet){
+    if(!quiet)settle=now;
+    rested=quiet;
+    return 0
+   }
+   settle=null
+  }
   accel+=(length-gravity-accel)*(1-exp(-dt/.025));
   if(!dir){
    if(abs(accel)<.35)gravity+=(length-gravity)*(1-exp(-dt/1.5));
-   if(abs(accel)<.68)return 0;
-   dir=Math.sign(accel);start=now
+   if(abs(accel)<.53)return 0;
+   dir=Math.sign(accel);start=now;initialRoll=roll;initialPitch=pitch
   }
   speed+=dir*accel*dt;
   peak=max(peak,speed);
   travel+=speed*dt;
-  // 手震、點螢幕和短促的單向撞擊沒有足夠行程。減速時就鎖定目標姿勢。
-  const brake=peak-speed;
-  if(now-start>1050||speed<0||brake>.08&&brake>=peak*.42){
-   const result=now-start>=140&&now-start<=1050&&peak>=.18&&travel>=.07?dir:0;
-   reset();
-   if(result)blockedUntil=now+240;
+  const brake=peak-speed,age=now-start;
+  if(age>1050||speed<0||brake>.08&&brake>=peak*.50){
+   const result=age>=140&&age<=1050&&peak>=.16&&travel>=.065?dir:0;
+   endGesture(now);
    return result
   }
   return 0
@@ -84,7 +103,7 @@ const tiltSteering=(()=>{
   toggle.setAttribute('aria-checked',String(enabled));
   toggle.disabled=requesting;
   $('tiltHint').textContent=reason||(requesting?'請允許動作與方向存取。':!enabled?'開啟後，左右轉向、前後調整重心。':
-   center===null?'以騎乘姿勢握穩手機，正在校正…':stale?'等待動作訊號…':'左右傾斜轉向，上緣前推或後拉調整重心。'+(canLift()?'整支手機舉起站立、放下坐回。':'用站立／坐下鍵切換騎姿。'));
+   center===null?'以騎乘姿勢握穩手機，正在校正…':stale?'等待動作訊號…':'左右傾斜轉向，上緣前推或後拉調整重心。'+(canLift()?'握穩角度後，整支舉起站立、放下坐回。':'用站立／坐下鍵切換騎姿。'));
   $('tiltHint').classList.toggle('error',!!reason);
   $('tiltState').textContent=requesting?'待授權':!enabled?'左右鍵':center===null?'校正中':stale?'等訊號':'已開啟';
   $('tiltMeter').hidden=!enabled;
@@ -150,7 +169,9 @@ const tiltSteering=(()=>{
   const length=hypot(g.x,g.y,g.z),now=performance.now();
   // 即使方向由 deviceorientation 提供，也需要獨立判斷垂直移動。
   if(mode==='ride'&&center!==null&&!stale&&now-at<=650&&!p.pilot&&!p.fall&&!p.backTime&&!p.recovery&&!p.finishShot){
-   const direction=lift.sample(length,now);
+   // 使用事件時間，避免同一幀集中送達的感測資料改變舉放速度。
+   const time=e.timeStamp>0?e.timeStamp:now;
+   const direction=lift.sample(length,time,g,e.rotationRate,angle*PI/180,pitch);
    if(direction)setRidingStance(direction>0)
   }else lift.reset();
   // 快速舉放時仍取樣動作，但過大的加速度不拿來推算轉向與重心。
