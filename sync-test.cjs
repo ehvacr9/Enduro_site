@@ -50,7 +50,7 @@ const fs=require('node:fs'),{chromium}=require('playwright'),assert=require('nod
   const game=async()=>{
    const p=await ctx.newPage();p.setDefaultTimeout(95000);
    await p.goto(require('node:url').pathToFileURL('dist/index.html').href);
-   await p.check('#introHide');await p.click('#introSkip');
+   await p.click('#introSkip');await p.evaluate(()=>localStorage.setItem('ghk/garage-tour','hidden'));
    await p.waitForFunction(()=>typeof demo==='function');
    return p
   };

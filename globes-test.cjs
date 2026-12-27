@@ -19,7 +19,7 @@ const fs=require('fs'),{chromium}=require('playwright'),assert=require('node:ass
    thumbnails();choose(0);`);
   await p.route(/\/game\.js(?:\?.*)?$/,r=>r.fulfill({contentType:'text/javascript',body:code}));
   await p.goto(require('url').pathToFileURL('dist/index.html').href);
-  await p.check('#introHide');await p.click('#introSkip');
+  await p.click('#introSkip');await p.evaluate(()=>localStorage.setItem('ghk/garage-tour','hidden'));
   await p.click('#collect');
   const count=async()=>Number(await p.innerText('.allGlobes strong'));
   assert.equal(await count(),0);

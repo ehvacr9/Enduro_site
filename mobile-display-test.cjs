@@ -55,7 +55,15 @@ const fs=require('node:fs');
   await page.waitForSelector('#entryGo');
   await page.locator('#entryName').evaluate(input=>{input.value='Trail43'});
   await tap('#entryGo');
-  await page.waitForSelector('#introSkip');await bounds('#introGuide');await tap('#introSkip');
+  await page.waitForSelector('#introSkip');await bounds('#introGuide');
+  const steps=await page.locator('#introSteps i').count();
+  for(let i=1;i<steps;i++){
+   assert.ok(await page.isHidden('#introPreference'));
+   await tap('#introNext')
+  }
+  await bounds('#introPreference');await bounds('#introNext');
+  await tap('#introPreference');assert.ok(await page.isChecked('#introHide'));
+  await tap('#introNext');
   const {w,h,turnedScreen}=await state();
   assert.deepEqual([w,h,turnedScreen],[phone.viewport.height,phone.viewport.width,true]);
   // A flick followed immediately by a tap may arrive without a synthesized click.

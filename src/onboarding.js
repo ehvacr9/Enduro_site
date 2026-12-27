@@ -78,8 +78,7 @@ const orientationGuide=(()=>{
   $('introBack').hidden=lesson||!index;
   const finalStep=index===total-1;
   $('introSkip').hidden=lesson||finalStep;
-  // 入場偏好只在車庫導覽第一步顯示。返回第一步時沿用玩家剛才的選擇。
-  $('introPreference').hidden=lesson||index!==0;
+  $('introPreference').hidden=lesson||!finalStep;
   $('introNotice').hidden=true;
   next.innerHTML=(lesson?(index||started?'繼續騎乘':'開始練習'):finalStep?'完成導覽':'下一步')+icon('right');
   dialog.classList.toggle('briefing',lesson);

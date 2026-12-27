@@ -45,7 +45,7 @@ const fs=require('node:fs'),{chromium}=require('playwright'),assert=require('nod
    return p
   };
   const page=await game(),run=(...args)=>page.evaluate(a=>demo(...a),args);
-  await page.check('#introHide');await page.click('#introSkip');
+  await page.click('#introSkip');await page.evaluate(()=>localStorage.setItem('ghk/garage-tour','hidden'));
   await page.evaluate(()=>oldAward());
   await page.click('#collect');
   assert.match(await page.innerText('#exhibit'),/尚無個人最佳/);

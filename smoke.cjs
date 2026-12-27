@@ -21,17 +21,22 @@ try{
   await page.waitForSelector('#loader',{state:'hidden'});
   assert.equal(await page.innerText('#loadPct'),'100%')
  };
- assert.ok(await preference.isVisible());
- assert.equal(await preference.isChecked(),false);
+ assert.ok(await preference.isHidden());
  await k.press('ArrowRight');await k.press('ArrowLeft');
  const targets=['list','soundTools','kitOpen','wash','routeSelect','tools','start'];
+ const toLastStep=async()=>{
+  await guide.waitFor();
+  for(let i=1;i<targets.length;i++)await k.press('ArrowRight');
+  assert.ok(await preference.isVisible())
+ };
  for(const [i,id] of targets.entries()){
   if(id==='kitOpen'||id==='wash'){
    assert.equal(await page.innerText('#introTitle'),await page.innerText('#'+id+' span'));
    assert.ok((await page.innerText('#introText')).includes(id==='wash'?'保養':'儲存'))
   }
   assert.equal(await page.innerText('#introNumber'),'0'+(i+1)+' / 07');
-  assert.equal(await preference.isVisible(),i===0,'Opt-out on first step only');
+  assert.equal(await preference.isVisible(),i===targets.length-1,'Opt-out on final step only');
+  if(i===targets.length-1)assert.equal(await preference.isChecked(),false);
   assert.equal(await page.isVisible('#introSkip'),i<targets.length-1,'Skip only before the final step');
   assert.equal(await page.isVisible('#introBack'),i>0);
   assert.equal((await page.innerText('#introNext')).trim(),i===targets.length-1?'完成導覽':'下一步');
@@ -45,22 +50,22 @@ try{
  await page.click('#introSkip');
  assert.equal(await guide.count(),0);
  await page.evaluate(()=>localStorage.setItem('ghk/garage-tour','done'));
- await reloadGarage();await guide.waitFor();
+ await reloadGarage();await toLastStep();
  assert.equal(await preference.isChecked(),false);
- await preference.check();await k.press('ArrowRight');
+ await preference.check();await page.click('#introBack');
  assert.equal(await preference.isVisible(),false);
- await page.click('#introBack');
+ await page.click('#introNext');
  assert.equal(await preference.isChecked(),true);
  await page.click('#introNext');
- await k.press('Escape');
  await reloadGarage();
  assert.equal(await guide.count(),0);
  await k.press('k');await page.click('#introReplay',{timeout:8000});
+ await toLastStep();
  assert.equal(await preference.isChecked(),true);
- await preference.uncheck();await page.click('#introSkip');
- await reloadGarage();await guide.waitFor();
+ await preference.uncheck();await page.click('#introNext');
+ await reloadGarage();await toLastStep();
  assert.equal(await preference.isChecked(),false);
- await page.click('#introSkip');
+ await k.press('Escape');
  assert.equal(await guide.count(),0);
  console.log('Garage tour, return visit, opt-out, legacy preference and replay passed');
  await page.click('#next');
