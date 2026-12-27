@@ -110,7 +110,12 @@ const standings=(()=>{
   $('close').onclick=close;
   const root=$('board');
   root.innerHTML=`
-   <div class="rankHeading"><b>TOP 10</b><span></span><select aria-label="排行榜路線"></select></div>
+   <div class="rankHeading"><b>TOP 10</b><span></span>
+    <div class="rankPicker">
+     <button id="rankRoute" type="button" aria-haspopup="listbox" aria-expanded="false" aria-controls="rankOptions"><span></span>${icon('right')}</button>
+     <div id="rankOptions" role="listbox" aria-label="排行榜路線" hidden></div>
+    </div>
+   </div>
    <div class="rankScroll" tabindex="0">
     <form id="rankForm" class="rankControls" role="search">
      <input id="rankQuery" aria-label="查詢玩家名稱" maxlength="28" placeholder="輸入玩家名稱" autocomplete="off">
@@ -124,11 +129,54 @@ const standings=(()=>{
    </div>
    <footer><h3>我的排名 <small></small></h3><div id="rankNear"></div></footer>`;
   bindTurnedScroll(root.querySelector('.rankScroll'));
-  const selector=root.querySelector('select'),input=$('rankQuery');
+  const selector=$('rankRoute'),options=$('rankOptions'),input=$('rankQuery');
   const info=$('scoreState'),list=$('rankList'),near=$('rankNear');
   let focus=rider?.name||'',request=0;
   root.querySelector('.rankHeading span').textContent=weatherText(wx);
-  trails.forEach((t,i)=>{if(!t.free)selector.add(new Option(t.short,i,false,t===plan))});
+  const routes=trails.map((t,id)=>({t,id})).filter(({t})=>!t.free);
+  let selectedRoute=max(0,routes.findIndex(({t})=>t===plan));
+  const choices=routes.map(({t,id},i)=>{
+   const el=document.createElement('button');
+   el.type='button';el.tabIndex=-1;el.dataset.routeId=id;el.setAttribute('role','option');
+   el.textContent=t.short;
+   el.onclick=()=>{
+    dismiss(true);
+    if(selectedRoute===i)return;
+    selectedRoute=i;labelRoute();root.querySelector('.rankScroll').scrollTop=0;draw()
+   };
+   options.append(el);return el
+  });
+  function labelRoute(){
+   const name=routes[selectedRoute].t.short;
+   selector.firstElementChild.textContent=name;
+   selector.setAttribute('aria-label','排行榜路線，'+name);
+   choices.forEach((el,i)=>el.setAttribute('aria-selected',i===selectedRoute))
+  }
+  function dismiss(focus=false){
+   options.hidden=true;selector.setAttribute('aria-expanded','false');
+   if(focus)selector.focus({preventScroll:true})
+  }
+  function highlight(i){
+   options.hidden=false;selector.setAttribute('aria-expanded','true');
+   const target=choices[clamp(i,0,choices.length-1)];
+   target.focus({preventScroll:true});
+   const top=target.offsetTop;
+   options.scrollTop=clamp(options.scrollTop,top+target.offsetHeight-options.clientHeight,top)
+  }
+  bindTurnedScroll(options);
+  labelRoute();
+  selector.onclick=()=>options.hidden?highlight(selectedRoute):dismiss(true);
+  const picker=selector.parentNode;
+  picker.onkeydown=e=>{
+   if(e.key==='Escape'&&!options.hidden){
+    e.preventDefault();e.stopPropagation();dismiss(true);return
+   }
+   const i=choices.indexOf(e.target);
+   const dest={ArrowDown:i+1,ArrowUp:i-1,Home:0,End:choices.length-1}[e.key];
+   if(dest!==undefined){e.preventDefault();highlight(options.hidden&&e.key.startsWith('Arrow')?selectedRoute:dest)}
+  };
+  picker.onfocusout=e=>{if(e.relatedTarget&&!picker.contains(e.relatedTarget))dismiss()};
+  root.onpointerdown=e=>{if(!options.hidden&&!picker.contains(e.target))dismiss()};
   const current=()=>root===$('board')&&!$('modal').hidden;
   function row(r,anchor){
    const line=document.createElement('div');line.className='rankRow'+(r.focus?' mine':'');
@@ -160,7 +208,7 @@ const standings=(()=>{
      const retry=document.createElement('button');retry.textContent='重新登錄';retry.onclick=()=>{retry.disabled=true;send(score)};info.append(retry)
     }
    }
-   const q=new URLSearchParams({route:selector.value,weather:wx.id,rain:round(wx.rain*100),name:focus});
+   const q=new URLSearchParams({route:routes[selectedRoute].id,weather:wx.id,rain:round(wx.rain*100),name:focus});
    try{
     const {rows}=await api('board?'+q);
     if(seq!==request||!current())return;
@@ -182,7 +230,7 @@ const standings=(()=>{
   };
   $('rankMine').onclick=()=>{input.value='';focus=rider?.name||'';draw()};
   root.addEventListener('score',draw);
-  selector.onchange=draw;draw()
+  draw()
  }
  return {start,cancel,finish,show,online,beta,send,refresh,privateData,get temporary(){return temporary},nickname,displayName,local,identifyPlayer,user:()=>rider}
 })();

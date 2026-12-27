@@ -1,6 +1,21 @@
 // 教學卡、行進提示與短訊息使用同一套觸控名稱，桌面仍顯示原來的鍵帽。
 const touchNames={'左 Shift':'升檔','左 Ctrl':'降檔','空白鍵':'離合器','↑':'油門','↓':'煞車','←':'左轉','→':'右轉',
  E:'發動',R:'救援',V:'視角',C:'站立／坐下',Q:'喇叭',A:'左腿',D:'右腿',S:'後傾',W:'前傾',Z:'左燈',X:'右燈'};
+const lessonButtons={
+ '視角':'pov','喇叭':'horn','救援':'padRescue','油門':'padGas','煞車':'padGas',
+ '站立':'padStand','坐下':'padStand','站立／坐下':'padStand'
+};
+function lessonControl(name){
+ if(lessonButtons[name])return $(lessonButtons[name]);
+ const key=Object.keys(touchNames).find(k=>touchNames[k]===name);
+ if(!key)return null;
+ const code={'左 Shift':'ShiftLeft','左 Ctrl':'ControlLeft','空白鍵':'Space','←':'ArrowLeft','→':'ArrowRight'}[key]||'Key'+key;
+ return $('ridePad').querySelector('[data-control="'+code+'"]')
+}
+function cueLessonControls(label){
+ for(const button of $('hud').querySelectorAll('.lessonCue'))button.classList.remove('lessonCue');
+ for(const cap of label.querySelectorAll('kbd'))lessonControl(cap.textContent)?.classList.add('lessonCue')
+}
 function touchInstruction(text){
  if(tiltSteering.enabled)text=text.replace(/按\s*\[?(←|→)\]?\s*(?:左轉|右轉)?/g,(_,a)=>a==='←'?'向左傾斜':'向右傾斜');
  return text.replace(/\[(左 Shift|左 Ctrl|空白鍵|[↑↓←→ACDEQRSVWXZ])\]|左 Shift|左 Ctrl|空白鍵|[↑↓←→]|\b[ACDEQRSVWXZ]\b/g,

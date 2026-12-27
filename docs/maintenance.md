@@ -12,6 +12,8 @@
 
 ## 穿裝備
 
+手機在試穿時使用最高 2.5 倍裝置像素比與 210 萬畫素上限，離開時透過 `resize()` 恢復車庫設定。畫布仍使用同一個 WebGL context，縮放與拖曳的座標維持 CSS 像素。
+
 調整手機手勢時，在 `node build.mjs` 後執行 `node wardrobe-touch-test.cjs`。以 Chrome 多點觸控輸入檢查雙指中點與倍率、兩種抬指順序、單指接續旋轉、換指、取消手勢、縮放上限反向操作和按鈕防誤觸。測試讀取 Three.js 相機實際投影與方位。觸控模擬無法涵蓋實機系統手勢，iPhone 仍需留意畫面邊緣與系統手勢的互動。
 
 越野帽的[造型依據](helmets.md)與實作分開維護。`src/model/mx-helmets.js` 以固定的款式 ID 建立模型，每次試戴沿用原本的頭部關節、單一網格和泥點材質。進站時分批產生 72 款裝備縮圖，沿用車庫的 WebGL 畫布。修改配色或頭部搭配後，僅重繪有變動的縮圖。新增款式時請保留既有 ID，並檢查手機選單的可見範圍與測試中的款數。
@@ -618,6 +620,8 @@ Windows、Intel Iris Xe、Chrome（ANGLE D3D11）、1280 × 720、第一人稱 C
 用 `performance.now()` 包住 `flyFrame`，三輪的呼叫時間中位數分別為高空 54.3 → 26.2、低空 30.6 → 17.3、快速移動 39.9 → 24.1、旋轉 30.5 → 21.1 毫秒。這段時間涵蓋場景、標記、地圖與 WebGL 提交，未單獨量測 GPU 執行時間。
 
 ## 回歸測試
+
+手機導覽測試可在建置後執行 `node mobile-guides-test.cjs --shots`。測試會逐一切換 7 步車庫導覽和 12 個教學檢查點，比對安全區、動作框、說明卡及操作按鈕的位置。另用 `node mobile-motion-test.cjs` 檢查感測器提示，`node mobile-panels-test.cjs --shots` 檢查兩種路線情報、天候及排行榜的操作。排行榜資料由本機攔截模擬。
 
 可選用已安裝的 Chrome 和 Playwright 做瀏覽器測試。第一次使用且尚未安裝 Playwright 時，執行第一行。
 

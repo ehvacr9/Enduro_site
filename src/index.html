@@ -348,7 +348,9 @@ if(location.protocol.startsWith('http')){
  </section>
 </dialog>
 <dialog id="introGuide" aria-labelledby="introTitle" aria-describedby="introText">
+ <div id="introBounds" aria-hidden="true"></div>
  <div id="introSpot" aria-hidden="true"></div>
+ <svg id="lessonSpots" aria-hidden="true"></svg>
  <section id="introCard">
   <div id="introSteps" aria-hidden="true"></div>
   <div class="introMeta"><span id="introLabel"></span><span id="introNumber"></span><button id="introSound" type="button" class="sound" aria-label="聲音開關"></button></div>
@@ -357,6 +359,7 @@ if(location.protocol.startsWith('http')){
    <div id="lessonDiagram" hidden></div>
    <div id="introText"></div>
   </div>
+  <div id="lessonKeys" aria-hidden="true"></div>
   <label id="introPreference"><input id="introHide" type="checkbox" autocomplete="off">不要再顯示</label>
   <div id="introNotice" role="status" hidden>瀏覽器無法儲存這項偏好。</div>
   <div class="introActions">

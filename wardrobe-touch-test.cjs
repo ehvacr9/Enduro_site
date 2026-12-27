@@ -26,6 +26,8 @@ phoneTest(inspect,async(page,send)=>{
  for(const [width,height] of [[844,390],[390,844],[667,375],[932,430]]){
   await page.setViewportSize({width,height});await page.waitForTimeout(400);
   const r=await page.locator('#kitStage').boundingBox(),turned=width<height;
+  const [w,h]=await page.locator('#scene').evaluate(c=>[c.width,c.height]);
+  assert.ok(w>=2*Math.max(width,height)&&w*h<=2100000,'high density wardrobe with bounded pixel count');
   const x=Math.round(r.x+r.width*.5),y=Math.round(r.y+r.height*.43);
   const finger=(id,u,v=0)=>({id,x:x+(turned?-v:u),y:y+(turned?u:v)});
   const pair=(half,u=0,v=0)=>[finger(1,u-half,v),finger(2,u+half,v)];
@@ -104,5 +106,7 @@ phoneTest(inspect,async(page,send)=>{
  }
  await tap('kitBack');await tap('confirmCancel');
  assert.equal((await view()).item,start.item);
+ await tap('kitBack');await tap('confirmOK');await page.waitForSelector('#wardrobe',{state:'hidden'});
+ assert.ok(await page.locator('#scene').evaluate(c=>c.width<=1.25*Math.max(innerWidth,innerHeight)));
  console.log('No accidental controls during multi-touch and next deliberate tap accepted')
 }).catch(e=>{console.error(e);process.exitCode=1});

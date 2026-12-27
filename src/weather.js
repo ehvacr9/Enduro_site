@@ -581,9 +581,9 @@ function profileCard(c,id){
 function weatherPanel(){
  if(mode!=='garage')return;
  let id=wx.id,levels=setupRain.slice();
- let body='<div id="forecasts">'+climateNames.map((s,i)=>'<button data-sky="'+i+'"><canvas width="432" height="172"></canvas><span>'+icon(weatherLabel(i))+s+'<b>✓</b></span></button>').join('')+
-  '</div><div class="rangeRow"><label for="amount">雨量</label><input type="range" step="5" id="amount"><output id="rainValue"></output></div>'+
-  '<div id="wxStats"></div><p id="wxDesc"></p><small>開始騎乘後天氣與雨量固定，途中可按 L 開關車燈。</small>';
+ let body='<div id="weatherPanel"><div id="forecasts">'+climateNames.map((s,i)=>'<button data-sky="'+i+'"><canvas width="432" height="172"></canvas><span>'+icon(weatherLabel(i))+s+'<b>✓</b></span></button>').join('')+
+  '</div><div id="weatherControls"><div class="rangeRow"><label for="amount">雨量</label><input type="range" step="5" id="amount"><output id="rainValue" for="amount"></output></div>'+
+  '<div id="wxStats"></div><p id="wxDesc"></p><small>出發後天氣與雨量固定。'+(touchRide?'發動後可點車燈圖示開關車燈。':'途中可按 L 開關車燈。')+'</small></div></div>';
  showBox('騎乘環境',body,'套用天候',()=>{
   if(mode!=='garage')return;
   let change=wx.id!==id||wx.rain!==levels[id];
@@ -594,6 +594,7 @@ function weatherPanel(){
   hideBox()
  });
  const amt=$('amount');
+ bindTurnedScroll($('weatherControls'),e=>e.target!==amt);
  function repaint(){
   let sample=climateFor(id,levels[id]),r=sample.rain;
   for(let [i,btn]of Array.from($('forecasts').children).entries())btn.setAttribute('aria-pressed',i===id);

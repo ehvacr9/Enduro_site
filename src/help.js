@@ -374,11 +374,11 @@ function info(){
  const video=(id,name)=>link('https://www.youtube.com/watch?v='+id,name);
  let soundRows=bikes.map(s=>'<div class="specLine"><b>'+s.name+'</b><small>設定 '+s.idle+' rpm · '+(s.idle/cadence(s)).toFixed(1)+' 次／秒</small><span>暖車參考 '+voiceFor(s).labels[2]+'　'+voiceFor(s).labels[3]+'</span><div class="testLinks">'+soundLinks(s)+'</div></div>').join('');
  showBox('光華坑・路線情報',
- '<div id="fieldNotes"><strong>'+route.short+'　'+kmText(route)+'</strong>'+(route===trails[0]?'<button type="button" id="kidsJump">兒童坡　↗</button>':'')+'<canvas id="profile" width="840" height="292"></canvas>'+
+ '<div id="fieldNotes"><div class="routeOverview"><strong>'+route.short+'　'+kmText(route)+'</strong>'+(route===trails[0]?'<button type="button" id="kidsJump">兒童坡　↗</button>':'')+'<canvas id="profile" width="840" height="292"></canvas>'+
  '<div class="elevRow"><span>全程最低 <b>'+round(low)+' m</b></span><span>最高 <b>'+round(high)+' m</b></span><span>爬升約 <b>'+round(climb)+' m</b></span></div>'+
  '<p>'+route.note+(plan.free?' 自由探索時顯示主線剖面。':'')+'</p>'+
  '<p class="paceKey">'+bikes[selected].name+' · '+wx.name+'　速度與檔位為遊戲推估，影片供比對地形。</p>'+
- '<div class="cpBar"><button type="button" id="cpPrev" aria-label="上一段">‹</button><select aria-label="選擇檢查點區間" id="cpPicker"></select><button type="button" id="cpNext" aria-label="下一段">›</button></div>'+
+ '<div class="cpBar"><button type="button" id="cpPrev" aria-label="上一段">‹</button><select aria-label="選擇檢查點區間" id="cpPicker"></select><button type="button" id="cpNext" aria-label="下一段">›</button></div></div><div class="routeSections">'+
  '<div id="sectionReadout" aria-live="polite"></div><canvas width="860" height="364" id="sectionPlan" aria-label="目前路段的地形圖，北方朝左。點選彎道查看遊戲半徑和海拔。"></canvas><div id="sectionStats"></div><div class="guideKey"><i></i>進入<i></i>離開　點彎道看半徑與海拔</div><div id="clipNow"></div>'+
  branchGuide(video)+filmGuide(route,video)+
  '<details><summary>表速與檔位怎麼估算？</summary>'+
@@ -401,8 +401,11 @@ function info(){
  '<div class="refrow">'+link('https://www.trailforks.com/trails/view-269712/','Trailforks')+link('https://hiking.biji.co/index.php?act=gpx_detail&id=2933837&q=trail','健行筆記')+link('https://www.google.com/maps/@?api=1&map_action=pano&pano=XE5gutyhrVOZhn85ASuNAQ&heading=352','停車點街景')+link('https://www.supermoto8.com/articles/7067','現地照片')+
  video('ilxFIggY-to&t=72s','MTB101 林下小徑')+video('lhTdqe_3Tx8&t=1028s','宏太 草徑')+video('OjZ9vn9CRQU&t=1654s','RideHolics 側坡')+'</div></details>'+
  '<details id="vehicleRefs"><summary>'+bikes.length+' 款車的聲浪與實車參考</summary><p>車庫預設播放所選車款的怠速聲。按「聽聲浪」從補油開始，播完或停止後回到怠速。全車畫面可拖曳到左側看打檔桿。「看避震」與「看燈號」會保留目前的角度與縮放，依序播放一次後自動停止。按 V 可隨時切換全車和座艙。座艙可查看各車的方向燈開關和儀表箭頭。操作聲為合成音，「規格與曲線」內有逐車說明及影片。按「聽喇叭」可試聽目前車款。四個預覽鍵都可按 ▶ 播放，再按同一鍵的 ■ 或 Esc 停止。「規格與曲線」可分段試聽，試聽途中按左右鍵可切換車款比較同一段。下列為暖車轉速及理論點火節拍。聲浪由扭力曲線與引擎構造即時合成，未量測原片頻譜。部分影片年式或排氣管不同，供對照使用。</p>'+
- soundRows+'<div class="refrow">'+link('https://www.ktm.com/en-us/models/1001532742/2024-ktm-390-adventuresw/technical-specifications.html','KTM 390 Adventure SW · 2024')+link('https://yamahamotorsports.com/models/25-yz125/specs','Yamaha YZ125 原廠規格')+link('https://www.hartfordbuy.com.tw/zh-TW/part/part-part-detail?pk=11ef-6349-a458-0242ac110003-858bc16f','哈特佛 VR150 前輪規格')+link('https://ownersmanuals2.com/ktm/300-exc-2024-owners-manual-98006/page-130','KTM 怠速資料')+link('https://www.akrapovic.com/en/moto/product/21335?brandId=44&modelId=982&yearId=5777','GS 原廠排氣試聽')+link('https://www.motorcycleparts-hornig.com/BMW-R-1250-GS/Maintenance-interval-service','BMW 保養規格')+link('https://www.bike-urious.com/first-ride-review-2020-kawasaki-klx230/','KLX 起步轉速')+'</div></details></div>',
+ soundRows+'<div class="refrow">'+link('https://www.ktm.com/en-us/models/1001532742/2024-ktm-390-adventuresw/technical-specifications.html','KTM 390 Adventure SW · 2024')+link('https://yamahamotorsports.com/models/25-yz125/specs','Yamaha YZ125 原廠規格')+link('https://www.hartfordbuy.com.tw/zh-TW/part/part-part-detail?pk=11ef-6349-a458-0242ac110003-858bc16f','哈特佛 VR150 前輪規格')+link('https://ownersmanuals2.com/ktm/300-exc-2024-owners-manual-98006/page-130','KTM 怠速資料')+link('https://www.akrapovic.com/en/moto/product/21335?brandId=44&modelId=982&yearId=5777','GS 原廠排氣試聽')+link('https://www.motorcycleparts-hornig.com/BMW-R-1250-GS/Maintenance-interval-service','BMW 保養規格')+link('https://www.bike-urious.com/first-ride-review-2020-kawasaki-klx230/','KLX 起步轉速')+'</div></details></div></div>',
  '回到主畫面',hideBox);
+ const sections=$('fieldNotes').querySelector('.routeSections');
+ bindTurnedScroll(sections);
+ bindTurnedScroll($('fieldNotes').querySelector('.routeOverview'),e=>!e.target.closest('select'));
  const detail=routeDetail(route);
  let c=$('profile').getContext('2d');
  const chart=(a,b,caption='')=>{
@@ -440,6 +443,7 @@ function info(){
   }
   if($('kidsJump'))$('kidsJump').textContent=kids?'回全程　↖':'兒童坡　↗';
   chart(Number(item.dataset.from),Number(item.dataset.to),item.querySelector('b').textContent);
+  sections.scrollTop=0;
   if(scroll&&gameRect($('profile')).top<gameRect(document.querySelector('#modal .dialog')).top)document.querySelector('#modal .dialog').scrollTo({top:0,behavior:'smooth'})
  };
  bands.forEach((item,i)=>item.onclick=()=>choose(i,true));

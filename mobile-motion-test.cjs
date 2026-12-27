@@ -146,6 +146,10 @@ phoneTest(install,async(page,send)=>{
  assert.equal(await page.evaluate(()=>calls),2);
  await page.waitForSelector('#introGuide.briefing[open]');
  assert.match(await page.innerText('#introText'),/向左、向右.*上緣前推/);
+ assert.ok(await page.locator('#introText .tiltCue').count()>=2);
+ assert.deepEqual(await page.locator('#lessonSpots rect').evaluateAll(list=>list.map(el=>el.dataset.target)),
+  ['padStart','Space','ShiftLeft','padGas','pov']);
+ assert.ok(await page.locator('#introCopy').evaluate(el=>el.scrollHeight<=el.clientHeight+2));
  await tap('#introNext');
  assert.equal(await page.locator('.drive.turn:visible').count(),0);
  assert.equal(await page.locator('#tiltQuick,#tiltReadout,#padMore').count(),0);

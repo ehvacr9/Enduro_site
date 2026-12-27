@@ -3,7 +3,7 @@ function openLesson(){
  if(mode!=='garage')return;
  leaveGaragePreview();
  showBox('新手教學',`<div id="lessonIntro">
-  <div class="lessonRoute"><strong>停車場外環</strong><b>${kmText(lessonRoute)}</b></div>
+  <div class="lessonOverview"><div class="lessonRoute"><strong>停車場外環</strong><b>${kmText(lessonRoute)}</b></div>
   <svg viewBox="0 0 420 188" role="img" aria-label="從停車場往北，沿圍牆順時針繞行，經頂湖路與 76 巷返回">
    <path d="M93 157 L96 38 Q96 23 112 23 L247 25 L267 17 L303 87 L252 112 L239 148 L207 160 L93 157" fill="none" stroke="#68918a" stroke-width="12" stroke-linejoin="round"/>
    <path d="M93 157 L96 38 Q96 23 112 23 L247 25 L267 17 L303 87 L252 112 L239 148 L207 160 L93 157" fill="none" stroke="#e0f9cd" stroke-width="2" stroke-dasharray="5 6"/>
@@ -11,12 +11,14 @@ function openLesson(){
    <circle cx="93" cy="157" r="7" fill="#ff932e"/><g fill="#fbf4e4" font-size="14" font-weight="700">
    <text x="16" y="162">停車場</text><text x="307" y="55">頂湖路</text><text x="260" y="146">76 巷</text>
    <text x="128" y="90" fill="#b2cdc4">沿著綠色箭頭騎</text></g>
-  </svg>
+  </svg></div>
+  <div class="lessonNotes">
   <p>練習切換視角、發動引擎、起步、升降檔、站立騎乘與孤輪。這趟沒有車流，不計時、不排名，也不影響水晶球。</p>
   ${touchRide?'<p>倒數後點「發動」，按住「離合器」再點「升檔」。上滑油門並放開「離合器」起步，下滑煞車。開啟陀螺儀後，原地就能練習轉向及前後重心。點左側「站立」或「坐下」切換騎姿。偏離路線時跟著箭頭返回，或點右上角「救援」。</p>':'<p>倒數後按 <kbd>E</kbd> 發動引擎。按住 <kbd>空白鍵</kbd> 拉離合器，按 <kbd>左 Shift</kbd> 入一檔。按住 <kbd>↑</kbd>，再放開空白鍵起步。卡住時先停穩，按住空白鍵和 <kbd>↓</kbd> 倒車，或按 <kbd>R</kbd> 救援。</p>'}
-  <small>道路參考 <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">© OpenStreetMap 貢獻者</a></small></div>`,'開始騎乘',()=>{
+  <small>道路參考 <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">© OpenStreetMap 貢獻者</a></small></div></div>`,'開始騎乘',()=>{
    $('modal').hidden=true;begin()
-  })
+  });
+ bindTurnedScroll($('lessonIntro').querySelector('.lessonNotes'))
 }
 // 以道路里程預告彎道。檢查點在過彎之後，兩者不能共用同一組觸發距離。
 const lessonTurns=[
@@ -269,22 +271,23 @@ const lessonChapters=['起步與操控','換檔與減速','彎道與平衡','進
 const lessonNames=['發動與起步','升二檔與站立','減速過右彎','直線升三檔','降檔進頂湖路','引擎煞車','右轉進 76 巷','連彎看出口','伸腿與收腿','孤輪','尋找停車場入口','左轉回停車場'];
 function lessonBriefing(i){
  const signals=model.tail.kit.kind;
- const up=gear=>'收油，按住 [空白鍵] 拉離合器，按 [左 Shift] 升'+gear+'檔。';
- const release='放開 [空白鍵] 接合離合器，再按 [↑] 補油。';
- const down='二檔以上，按住 [空白鍵]，按 [左 Ctrl] 降一檔。';
- const signal=signals?'按 [X] 打右方向燈。':'';
- const view=firstView?'按 [V] 切換到第三人稱，再按 [V] 回到第一人稱。':'再按 [V] 回到第一人稱，沿箭頭直行。';
+ const up=gear=>touchRide?'收油，按住[離合器]，點[升檔]入'+gear+'檔。':'收油，按住 [空白鍵] 拉離合器，按 [左 Shift] 升'+gear+'檔。';
+ const release=touchRide?'放開[離合器]，上滑[油門]。':'放開 [空白鍵] 接合離合器，再按 [↑] 補油。';
+ const down=touchRide?'二檔以上按住[離合器]，點[降檔]。':'二檔以上，按住 [空白鍵]，按 [左 Ctrl] 降一檔。';
+ const signal=signals?(touchRide?'點[右燈]。':'按 [X] 打右方向燈。'):'';
+ const view=touchRide?(firstView?'點[視角]切第三人稱，再點一次回第一人稱。':'點[視角]回第一人稱。'):firstView?'按 [V] 切換到第三人稱，再按 [V] 回到第一人稱。':'再按 [V] 回到第一人稱，沿箭頭直行。';
  switch(i){
   case 0:
-   if(touchRide&&tiltSteering.active&&p.ignitionPending)return [
-    '先不發動，手機向左、向右傾斜再回正。'+(tiltSteering.hasPitch?'上緣前推、後拉再回正。':''),
-    '按 [E] 發動，按住 [空白鍵]，按 [左 Shift] 入一檔。',
-    '按住 [↑] 補油，再放開 [空白鍵] 起步。',view];
+   if(touchRide&&p.ignitionPending)return [
+    ...(tiltSteering.active?['手機向左、向右傾斜再回正。'+(tiltSteering.hasPitch?'上緣前推、後拉再回正。':'')]:[]),
+    '點[發動]，等轉速表跳動。',
+    '按住[離合器]，點[升檔]入一檔。',
+    '上滑[油門]，慢慢放開[離合器]起步。',view];
    return [
    p.ignitionPending?'按 [E] 發動，等轉速表開始跳動。':p.stalled?restartHint().replace(/空白鍵|左 Ctrl|\bE\b/g,'[$&]'):'引擎已啟動，跟著綠色箭頭前進。',
    ...(p.neutral?['按住 [空白鍵] 拉離合器，按 [左 Shift] 入一檔。','按住 [↑] 補油，再放開 [空白鍵] 起步。']:['按 [↑] 加速，按 [↓] 煞車。']),
    view];
-  case 1:return [up('二'),release,touchRide?'點左側 [站立] 直行 1 秒，看到提示再點 [坐下]。':'按 [C] 站立直行 1 秒，再按 [C] 回到坐姿。'];
+  case 1:return [up('二'),release,touchRide?'點[站立]直行 1 秒，再點[坐下]。':'按 [C] 站立直行 1 秒，再按 [C] 回到坐姿。'];
   case 2:return ['放開 [↑] 收油，輕按 [↓] 減速。','看向右側出口，按 [→] 跟著箭頭轉彎。',touchRide?'車身回正後補油，按 [喇叭] 鳴笛。':'車身回正後補油，按 [Q] 試鳴喇叭。'];
   case 3:return ['用二檔直行，按 [↑] 平穩加速。',up('三'),release];
   case 4:case 6:return [signal+'彎前收油，按 [↓] 減速。',down,'放開 [空白鍵] 接合離合器，再按 [→] 轉彎。'];
@@ -347,6 +350,7 @@ function lessonHUD(){
   label.dataset.hint=hint;
   if(touchRide){
    label.innerHTML=touchInstruction(hint).replace(/\[([^\]]+)\]/g,'<kbd>$1</kbd>');
+   cueLessonControls(label);
    return
   }
   label.replaceChildren();

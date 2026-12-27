@@ -1118,7 +1118,7 @@ button.keyCap:hover,button.keyCap:focus-visible{background:#ec682f;color:white;b
 .dialog:has(#board) #details,#board{display:flex;flex-direction:column;flex:1;min-height:0}
 .rankHeading{display:flex;gap:14px;align-items:center;padding:4px 26px 12px;color:#a7c0bf;font-size:13px}
 .rankHeading b{font:italic 900 31px/1.1 Arial,sans-serif;letter-spacing:-1.5px;color:#ff9565;white-space:nowrap}
-.rankHeading select{font:inherit;color:var(--milk);background:#203638;border-radius:7px;padding:7px 9px;border:1px solid #ffffff38;margin-left:auto;max-width:45%}
+.rankPicker{position:relative;min-width:0;width:min(45%,215px);margin-left:auto;z-index:3}
 .rankScroll{flex:1;min-height:0;overflow:auto;padding:0 26px 8px;touch-action:pan-y}
 .rankRules{line-height:1.55;color:#b4c9c6;font-size:12px;margin-bottom:8px}
 .rankRow{display:grid;grid-template-columns:40px minmax(0,1fr) minmax(0,1.2fr) 96px 91px;align-items:center;padding:0 12px;border-bottom:1px solid #ffffff12;height:clamp(31px,5.15vh,50px);gap:8px;font-size:14px}
@@ -1646,7 +1646,7 @@ button.keyCap:hover,button.keyCap:focus-visible{background:#ec682f;color:white;b
 /* 教學從車庫進入，課程指引固定於騎乘視野下緣。 */
 @media(max-width:740px) and (orientation:portrait){#routes button:first-child{grid-column:auto}#routes button{flex-wrap:wrap}}
 #lessonIntro{margin-top:18px;line-height:1.7;color:#d0e2d9}
-#lessonIntro svg{display:block;width:100%;max-height:25vh;background:radial-gradient(ellipse at center,#23443e,#0d1e22);border-radius:10px}
+#lessonIntro svg{display:block;width:100%;height:auto;max-height:25vh;stroke:none;background:radial-gradient(ellipse at center,#23443e,#0d1e22);border-radius:10px}
 #lessonIntro a{color:#9bc2b6}
 .lessonRoute{display:flex;justify-content:space-between;color:#fcd49b;margin-bottom:10px}
 /* 關卡說明關閉後，操作提示仍跟著上方導航即時更新。 */
@@ -2666,7 +2666,6 @@ body[data-sky] #back.fitting{filter:none}
  #board h3{font-size:13px;margin:0 0 3px}
  #board .rankHeading{padding:3px 12px 6px;font-size:12px;min-width:0}
  #board .rankHeading b{font-size:22px}
- #board .rankHeading select{min-width:0;padding:6px}
  .dialog:has(#board)>.row{padding:3px 10px 0}
  .dialog:has(#board) #heading{font-size:18px}
  #board #rankQuery{font-size:16px}
@@ -2678,7 +2677,7 @@ body[data-sky] #back.fitting{filter:none}
  .dialog:has(#board){position:relative;padding-top:44px}
  .dialog:has(#board)>.row{position:absolute;inset:3px 9px auto 12px;height:36px;padding:0}
  #board .rankHeading{position:absolute;inset:4px 56px auto 126px;height:36px;gap:8px;padding:0}
- #board .rankHeading select{width:42%;height:34px}
+ #board .rankPicker{width:42%}
  #board #rankNear .rankRow{height:clamp(23px,7vh,31px)}
  #board #rankNear small{font-size:11px}
  #board footer{flex-shrink:0}
@@ -2687,6 +2686,24 @@ body[data-sky] #back.fitting{filter:none}
  #board .rankRules{order:1;margin-top:8px}
 }
 
+#board #rankRoute{display:flex;align-items:center;justify-content:space-between;gap:6px;width:100%;padding-inline:10px;background:#203738;border-color:#619289}
+#rankRoute span{overflow:hidden;text-overflow:ellipsis}
+#rankRoute svg{width:16px;height:16px;flex:none;transform:rotate(90deg);color:#ffad73}
+#rankRoute[aria-expanded=true] svg{transform:rotate(-90deg)}
+#rankOptions{
+ position:absolute;top:calc(100% + 4px);right:0;min-width:100%;width:max-content;
+ max-height:calc(100dvh - 138px - env(safe-area-inset-top) - env(safe-area-inset-bottom));
+ overflow:auto;touch-action:pan-y;overscroll-behavior:contain;padding:4px;
+ border:1px solid #577c77;border-radius:10px;background:#102224;box-shadow:0 8px 28px #030d10b0
+}
+#board #rankOptions button{display:flex;justify-content:space-between;align-items:center;gap:14px;width:100%;min-height:42px;border:0;text-align:left;background:transparent;padding:6px 10px;font-size:14px}
+#board #rankOptions button[aria-selected=true]{background:#214641;color:#9ef6db}
+#rankOptions button:after{content:"✓";visibility:hidden}
+#rankOptions button[aria-selected=true]:after{visibility:visible}
+#rankOptions button:is(:focus-visible,:hover){outline:1px solid #ffb279;outline-offset:-1px}
+@media(max-height:540px) and (orientation:landscape){
+ #rankOptions{max-height:calc(100dvh - 62px - env(safe-area-inset-top) - env(safe-area-inset-bottom))}
+}
 .bikePick{position:relative}
 #shelfBike{display:flex;align-items:center;gap:5px;flex:1 1 0;min-width:0;justify-content:space-between;padding:0 8px;background:#173335;color:#eef8f5;font-size:clamp(12px,1.6vw,16px);font-weight:700;border-inline:1px solid #ffffff18}
 #shelfBike svg{width:16px;height:16px;flex:none;color:#ffa879;transform:rotate(90deg)}
@@ -2711,4 +2728,127 @@ body[data-sky] #back.fitting{filter:none}
  #menu:not(.washing) #spec{top:43px;transform:none;gap:3px;padding-block:6px}
  #spec #stats{display:none}
  #spec #family{margin:0}
+}
+
+/* 導覽位置以實際可操作的遊戲區為準，底部手勢區留給系統。 */
+#introBounds{position:absolute;pointer-events:none;inset:max(8px,env(safe-area-inset-top)) max(10px,env(safe-area-inset-right)) max(9px,env(safe-area-inset-bottom)) max(10px,env(safe-area-inset-left))}
+#introGuide:not(.briefing) #introCard,#introGuide.padGuide #introCard{
+ display:flex;flex-direction:column;max-height:none;overflow:hidden
+}
+#introCard>:not(#introCopy){flex-shrink:0}
+#introGuide:not(.briefing) #introCopy,#introGuide.padGuide #introCopy{min-height:0;overflow:auto;overscroll-behavior:contain;touch-action:pan-y}
+#introGuide #introNext:focus-visible{outline:2px solid #ffd396;outline-offset:2px}
+#introGuide:not(.briefing) #introPreference{margin-top:0}
+#lessonSpots,#lessonKeys:empty{display:none}
+#introGuide[open].padGuide{display:block;background:transparent}
+.padGuide #lessonSpots{display:block;position:absolute;inset:0;width:100%;height:100%;pointer-events:none;stroke:none}
+#lessonSpots path{fill:#031316b8}
+#lessonSpots rect{stroke:#ffa56a;stroke-width:2.3;fill:#ffa56a17}
+#lessonSpots circle{fill:#ffb074}
+#lessonSpots text{fill:#162022;font:bold 12px Arial;text-anchor:middle}
+#introGuide.padGuide #introCard{position:absolute;transform:translateY(-50%);padding:11px 14px}
+.padGuide #introCopy{grid-template-columns:minmax(0,1fr) auto;gap:6px}
+.padGuide #lessonDiagram{grid-row:1;padding:0;background:none;border:0}
+.padGuide #lessonDiagram svg{display:none}
+.padGuide #introTitle{font-size:19px}
+.padGuide #introText{grid-column:1/-1;font-size:14px;line-height:1.58}
+.padGuide #introText ol{gap:6px}
+.padGuide #introText li{padding-left:24px}
+.padGuide #introText li::before{top:2px;background:#ffb074;color:#162022;width:18px;height:18px;line-height:18px}
+.padGuide #introText kbd{padding:1px 4px;color:#ffdfbd;background:#422f24;border-color:#e49258;box-shadow:none;white-space:nowrap}
+.tiltCue{color:#94f3de;background:none;white-space:nowrap}
+.tiltCue::before{content:"";display:inline-block;width:15px;height:9px;vertical-align:middle;border:1.5px solid;border-radius:3px;margin:0 5px 3px 2px;box-shadow:inset 3px 0 currentColor;transform:rotate(-22deg)}
+.tiltCue.right::before{transform:rotate(22deg)}
+.tiltCue.pitch::before{transform:perspective(12px) rotateX(28deg)}
+.padGuide .introMeta{margin:6px 0;font-size:12px}
+.padGuide .introActions{margin-top:8px;padding-top:7px;flex-wrap:nowrap}
+.padGuide #lessonResumeNote{flex:1;min-width:0;font-size:12px;line-height:1.25}
+.padGuide .narrow #introIcon,.padGuide .narrow #lessonDiagram{display:none}
+.padGuide .narrow .introHeading{grid-column:1/-1}
+#hud.touch.training .lessonCue:not(.down){outline:2px solid #ffb46f;outline-offset:1px}
+#lessonKeys{display:grid;grid-template-columns:15fr 3fr;gap:3px 10px;margin-top:14px}
+#lessonKeys div{display:flex;gap:2px}
+#lessonKeys :is(b,i){flex:1;min-width:0}
+#lessonKeys b{border-radius:4px;text-align:center;background:#ffffff0b;box-shadow:inset 0 0 0 1px #ffffff12;color:#9db4b5;font:600 12px/23px system-ui;white-space:nowrap;overflow:hidden}
+#lessonKeys .lit{color:#182424;background:#ffae72;font-weight:900}
+@media(max-height:540px) and (orientation:landscape){
+ #introGuide:not(.briefing) #introCard{padding:10px 12px}
+ #introGuide:not(.briefing) #introTitle{font-size:19px}
+ #introGuide:not(.briefing) #introText{font-size:14px;line-height:1.5;margin:4px 0 8px}
+ #introGuide:not(.briefing) .introMeta{margin:6px 0}
+ #introGuide:not(.briefing) #introPreference{margin-bottom:5px;font-size:14px;min-height:33px}
+ #introGuide:not(.briefing) .introActions button{padding-inline:7px;font-size:13px}
+ #introGuide:not(.briefing) #introSkip{padding-inline:0}
+}
+@media(max-height:355px),(max-width:645px){
+ #introGuide.padGuide #introCard{padding:8px 10px}
+ .padGuide #introText{font-size:13px;line-height:1.44}
+ .padGuide #introText ol{gap:4px}
+ .padGuide .introMeta{margin:4px 0}
+ .padGuide #introTitle{font-size:17px}
+ .padGuide #introText li{padding-left:22px}
+ .padGuide #introText kbd{padding:1px 3px}
+ .padGuide .introActions{padding-top:5px;margin-top:5px}
+}
+
+/* 車庫資訊共用固定標題列，短螢幕仍能直接套用或離開。 */
+@media (orientation:landscape) and (max-height:580px),(orientation:landscape) and (any-pointer:coarse){
+ #modal:has(:is(#lessonIntro,#fieldNotes,#weatherPanel)){
+  grid-template:minmax(0,1fr)/minmax(0,1fr);
+  padding:max(5px,env(safe-area-inset-top)) max(8px,env(safe-area-inset-right)) max(6px,env(safe-area-inset-bottom)) max(8px,env(safe-area-inset-left))
+ }
+ .dialog:has(:is(#lessonIntro,#fieldNotes,#weatherPanel)){
+  display:grid;grid-template-columns:1fr auto;grid-template-rows:40px minmax(0,1fr);gap:8px;
+  width:min(100%,950px);height:min(100%,540px);max-height:100%;min-height:0;min-width:0;
+  padding:7px 14px 12px;overflow:hidden;background:linear-gradient(135deg,#193334,#101e21 78%);border-color:#69938a75
+ }
+ .dialog:has(:is(#lessonIntro,#weatherPanel)){height:min(100%,390px);width:min(100%,858px)}
+ .dialog:has(:is(#lessonIntro,#fieldNotes,#weatherPanel))>.row{grid-area:1/1/2/-1;align-self:center}
+ .dialog:has(:is(#lessonIntro,#fieldNotes,#weatherPanel)) #heading{font-size:19px}
+ .dialog:has(:is(#lessonIntro,#fieldNotes,#weatherPanel)) #close{width:40px;height:40px}
+ #modal .dialog:has(:is(#lessonIntro,#fieldNotes,#weatherPanel)) #accept{
+  grid-area:1/2;align-self:center;width:auto;margin:0 50px 0 0;min-width:114px;height:38px;font-size:15px;padding:0 14px
+ }
+ .dialog:has(:is(#lessonIntro,#fieldNotes,#weatherPanel)) #details{grid-column:1/-1;min-height:0;min-width:0}
+ #details :is(#lessonIntro,#fieldNotes,#weatherPanel){
+  height:100%;margin:0;display:grid;grid-template-columns:minmax(0,46fr) minmax(0,54fr);grid-template-rows:minmax(0,1fr);
+  gap:clamp(12px,2vw,22px);border-top:1px solid #a1dbc929;padding-top:10px;line-height:1.55
+ }
+ .lessonNotes,.routeOverview,.routeSections,#weatherControls{
+  min-height:0;min-width:0;overflow:auto;overscroll-behavior:contain;touch-action:pan-y;scrollbar-width:thin;scrollbar-color:#538479 transparent
+ }
+ #details :is(#lessonIntro,#fieldNotes,#weatherPanel) p{font-size:14px;line-height:1.6;margin:0 0 9px}
+ .lessonNotes,.routeSections,#weatherControls{padding-right:4px}
+ .lessonOverview{display:flex;flex-direction:column;min-height:0}
+ .lessonOverview svg{flex:1;min-height:0;max-height:none!important}
+ .lessonNotes small,#weatherControls small{color:#a2c1bd;font-size:12px}
+ .lessonRoute{margin-bottom:7px}
+ .routeOverview{padding-right:3px;display:flex;flex-direction:column;gap:8px}
+ .routeOverview>*{flex:none}
+ .routeOverview strong{order:-4}
+ #details .routeOverview #profile{order:-2;margin:0}
+ .routeOverview .elevRow{order:-2;font-size:12px;flex-wrap:wrap}
+ .routeOverview .cpBar{order:-3;margin:0;position:sticky;top:0;background:#14292b;grid-template-columns:40px minmax(0,1fr) 40px}
+ .routeOverview .cpBar :is(button,select){height:39px}
+ .routeOverview #kidsJump{margin:0;align-self:flex-start;min-height:34px}
+ #fieldNotes #sectionReadout{margin-top:0}
+ .routeSections{overflow-wrap:anywhere}
+ #fieldNotes .specLine{grid-template-columns:1fr}
+ #fieldNotes .testLinks{white-space:normal}
+ #details #weatherPanel{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}
+ #details #forecasts{grid-template-rows:repeat(2,minmax(0,1fr));grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin:0}
+ #details #forecasts button{display:flex;flex-direction:column;align-items:stretch;min-width:0;min-height:0}
+ #details #forecasts canvas{flex:1;min-height:0;max-height:none;object-fit:cover}
+ #details #forecasts span{padding:6px 8px;gap:5px;font-size:14px;white-space:nowrap}
+ .rangeRow{min-height:44px;gap:8px;padding:0}
+ #amount{height:42px;margin:0;touch-action:none}
+ #details #wxStats{margin:5px 0 10px;padding:10px 0}
+ #wxStats b{font-size:clamp(15px,2.3vw,20px)}
+}
+@media (orientation:landscape) and (max-height:350px),(orientation:landscape) and (max-width:640px){
+ .dialog:has(:is(#lessonIntro,#fieldNotes,#weatherPanel)){padding:4px 10px 8px;gap:4px}
+ #details :is(#lessonIntro,#fieldNotes,#weatherPanel){gap:10px;padding-top:7px}
+ #details #forecasts span{font-size:13px;gap:4px;padding:5px 6px}
+ #details #wxStats{padding:5px 0;margin:2px 0 6px;font-size:12px}
+ #details :is(#lessonIntro,#fieldNotes,#weatherPanel) p{font-size:13px;line-height:1.5;margin-bottom:6px}
 }

@@ -385,6 +385,9 @@ const fs=require('node:fs'),{chromium}=require('playwright'),assert=require('nod
    assert.deepEqual((await page.locator('.introActions button:visible').allInnerTexts()).map(s=>s.trim()),[reminder?'繼續騎乘':'開始練習']);
    assert.equal(await page.isVisible('#lessonResumeNote'),!!reminder);
    assert.equal(await page.textContent('#lessonResumeNote'),reminder)
+   const caps=await page.locator('#introText kbd').allTextContents();
+   const keys=await page.locator('#lessonKeys .lit').allTextContents();
+   for(const cap of caps)assert.ok(keys.includes(cap.replace(/^左 /,'')),cap+' should be marked on the keyboard')
   }
   assert.equal(await page.innerText('#routeLabel'),'新手教學');
   assert.match(await page.innerText('#start'),/開始騎乘/);
