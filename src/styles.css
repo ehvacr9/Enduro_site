@@ -1785,9 +1785,66 @@ button.keyCap:hover,button.keyCap:focus-visible{background:#ec682f;color:white;b
 #lessonReport li{color:#c1d1cd;background:#0b191c70;padding:9px 6px;text-align:center;border-radius:6px;font-weight:700;font-size:14px}
 #lessonReport .earned{color:#97f2d5;background:#6beaaf17}
 #lessonReport label{color:#dfebe4;font-size:15px}
-#lessonReport>div:last-child{display:flex;margin-top:9px;gap:8px}
+#lessonReport:not(.touchResults)>div:last-child{display:flex;margin-top:9px;gap:8px}
 #lessonFrom{flex:1;min-width:0}
 #retryLesson{color:#aff3d8;font-weight:bold;padding:8px 12px;border:1px solid #87dcb57a}
+/* 手機教學結算固定首尾兩列。路段選擇只切換中間的內容。 */
+#modal:has(.touchResults){
+ grid-template:minmax(0,1fr)/minmax(0,1fr);
+ padding:max(6px,env(safe-area-inset-top)) max(10px,env(safe-area-inset-right)) max(6px,env(safe-area-inset-bottom)) max(10px,env(safe-area-inset-left))
+}
+.dialog:has(.touchResults){
+ --spacing:clamp(7px,2.6vh,13px);
+ display:grid;grid-template-columns:minmax(0,1fr) clamp(126px,25%,204px);
+ grid-template-rows:clamp(42px,13vh,58px) minmax(0,1fr) clamp(43px,13vh,54px);
+ gap:var(--spacing);height:min(100%,375px);width:min(100%,848px);min-width:0;min-height:0;max-height:100%;
+ padding:5px clamp(12px,2.4vw,24px) var(--spacing);overflow:hidden;
+ background:linear-gradient(125deg,#1a3836,#102326 70%);border:1px solid #98dbcd50;border-radius:16px
+}
+.dialog:has(.touchResults)>.row{grid-area:1/1/2/-1;border-bottom:1px solid #a1dbc930;min-width:0;gap:10px}
+.dialog:has(.touchResults) #heading{display:flex;align-items:center;gap:12px;min-width:0;flex:1;font-size:clamp(18px,2.9vw,24px)}
+.dialog:has(.touchResults) #heading:before{
+ content:'✓';border-radius:50%;width:1.48em;height:1.48em;display:grid;place-items:center;
+ color:#102d2a;background:#8de8c5;font-weight:950;font-size:.85em
+}
+.dialog:has(.touchResults) #heading span{margin-left:auto;color:#bed5d2;font-size:clamp(13px,1.9vw,16px);font-variant-numeric:tabular-nums}
+.dialog:has(.touchResults) #close{width:40px;height:40px;flex:none}
+.dialog:has(.touchResults) #details{display:contents}
+#lessonReport.touchResults{grid-area:2/1/3/-1;display:grid;grid-template-rows:auto minmax(0,1fr);gap:7px;min-width:0;min-height:0}
+#lessonReport .lessonTally{display:flex;gap:8px;align-items:center;justify-content:space-between;font-size:clamp(13px,1.85vw,16px);color:#c1d4d2}
+.lessonTally strong{white-space:nowrap;color:#98efd1;font-variant-numeric:tabular-nums}
+.lessonGrid{
+ display:grid;grid-template-columns:repeat(var(--columns,4),minmax(0,1fr));grid-auto-rows:minmax(40px,1fr);
+ gap:clamp(5px,1.9vh,9px);overflow:auto;overscroll-behavior:contain;scrollbar-width:thin;touch-action:pan-y
+}
+.lessonGrid button{
+ display:flex;justify-content:flex-start;gap:clamp(6px,1.2vw,12px);padding:0 clamp(8px,1.6vw,18px);
+ line-height:1.25;font-size:clamp(14px,2vw,17px);font-weight:700;min-width:0;text-align:left;
+ border-radius:9px;background:#112123;border:1px solid #709a9542;color:#c4d9d6
+}
+.lessonGrid button span{flex:none;width:1.22em;height:1.22em;display:grid;place-items:center;border-radius:50%;border:1.6px solid #8aa6a4}
+#skillGrid .earned span{background:#8be6c6;color:#10342e;font-weight:900;border-color:transparent}
+.lessonGrid button[aria-pressed=true]{border-color:#ffac71;background:#47362d;color:#ffe2c6}
+.lessonGrid button:focus-visible{outline-offset:-3px}
+#stageGrid button{font-size:clamp(13px,1.85vw,16px);gap:7px;padding-inline:clamp(6px,1.1vw,12px)}
+#stageGrid b{color:#ffb681;font-variant-numeric:tabular-nums}
+#lessonAgain{display:flex;grid-area:3/1;gap:var(--spacing);min-width:0}
+#lessonAgain #lessonFrom{justify-content:space-between;padding:0 12px;gap:4px;text-align:left}
+#lessonAgain #lessonFrom svg{color:#ffb681}
+#lessonAgain #lessonFrom[aria-expanded=true] svg{transform:rotate(180deg)}
+#lessonAgain #retryLesson{min-width:30%;background:#2b4945;border-color:#689388;padding:0 12px;gap:6px;white-space:nowrap}
+#lessonAgain #retryLesson svg{width:1em;fill:currentColor}
+.dialog:has(.touchResults) #accept{grid-area:3/2;height:100%;margin:0;letter-spacing:.04em;font-size:clamp(16px,2.1vw,19px)}
+#lessonAgain button{font-size:clamp(14px,1.95vw,17px)}
+@media(max-height:310px){
+ .dialog:has(.touchResults){--spacing:6px;padding-top:1px}
+ #lessonReport.touchResults{gap:4px}
+}
+@media(max-width:540px){
+ .lessonGrid{grid-template-columns:repeat(3,minmax(0,1fr))}
+ #lessonAgain #retryLesson svg,.dialog:has(.touchResults) #heading:before{display:none}
+ #lessonAgain #retryLesson,#lessonAgain #lessonFrom{padding:0 6px}
+}
 @media(max-width:560px),(max-height:510px){
  .briefing #introCopy{grid-template-columns:1fr auto;gap:9px}
  #lessonDiagram{grid-row:1;padding:0;background:none;border:0}

@@ -6,6 +6,14 @@
 
 [MSF 的摩擦區練習](https://msf-usa.org/wp-content/uploads/2021/07/MO-6-pdf.pdf#page=24)將半離合描述為一段可以調節傳動的拉桿行程。遊戲顯示的百分比代表行程，50% 只表示手指在中央。[MathWorks 離合器模型](https://www.mathworks.com/help/sdl/ug/how-a-clutch-works.html)說明摩擦傳動與兩側轉速差、壓緊力、滑動及鎖定的關係。遊戲用簡化的連續曲線模擬這些差異。
 
+## 教學如何區分起步與換檔
+
+- **起步**　從 N 入一檔，先輕補油再藉摩擦區建立牽引力。此時輪速很低，手機提示才會引導玩家逐步推入橘色帶。[MSF 摩擦區練習](https://msf-usa.org/wp-content/uploads/2021/07/MO-6-pdf.pdf#page=24)
+- **行進間升檔**　收油與拉離合器可以連貫進行，選好檔位後平順接回並補油。練習的重點是協調，熟練後動作可以很快。遊戲中可以直接放手，滑桿會自動回彈，傳動模型會經過該車的摩擦區。[MSF 騎乘手冊](https://msf-usa.org/wp-content/uploads/2023/02/motorcycle-operator-manual.pdf#page=12)、[ICBC 騎乘訓練教材](https://www.icbc.com/assets/en/2nBJD8qnSbXrAqKd9nXIO1/tuningup-riders-full-mv2941.pdf#page=48)
+- **降檔**　低檔需要較高引擎轉速，先確認速度合適再降檔，接合時避免後輪突然承受過大的反拖。進階騎士可用短促補油縮小轉速差。遊戲保留過轉保護，基礎教學不要求補油對轉。[MSF 基礎騎士課程手冊](https://gatewayct.edu/images/Departments/CE/BRCHandbook.pdf#page=17)、[愛達荷州機車手冊](https://itd.idaho.gov/wp-content/uploads/2025/03/motorcycle_manual.pdf#page=34)
+
+行進間完成選檔、拉桿離開全分離位置且壓緊程度達到該車的完全接合點，就會記錄練習成果。滑桿到達 100% 代表完全放手。無論操作快慢，停在摩擦區內仍在滑磨。遊戲的自動回彈具有過渡時間，實車操作請依車主手冊及教練指示。
+
 ## 逐車設定
 
 原廠資料可查到結構、操作方式或同系設計，未取得可直接對應這 19 款實車的拉桿位置與傳遞扭矩實測曲線。下表所有百分比、接合快慢及反拖減幅均為遊戲調校值，不能作為實車調整基準。相同作動形式也會因車型、年式、零件磨耗及拉桿設定而有差異。

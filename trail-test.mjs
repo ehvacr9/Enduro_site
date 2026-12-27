@@ -12,7 +12,7 @@ const nav=read('navigation');
 source.push(nav.slice(nav.indexOf('const whole='),nav.indexOf('const cuePoints=')));
 source.push(nav.slice(nav.indexOf('function closestRoute('),nav.indexOf('function switchRoute(')),
  nav.slice(nav.indexOf('function navigate('),nav.indexOf('function navHUD(')));
-source.push(read('recovery'),read('traffic'),read('pilot'),read('standings'));
+source.push(read('recovery'),read('traffic'),read('pilot'),read('standings'),read('tutorial'));
 source.push(`
  function makeTrailRider(){return {root:{},removeKit(){},pose(r,alpha){this.opacity=alpha}}}
  function clearKeys(){for(const k in keys)delete keys[k]}
@@ -1001,6 +1001,34 @@ source.push(`
   }
   touchRide=false;clearKeys();
   console.log('Passed all',bikes.length,'clutch curves, load changes, partial launches and release');
+ // 放手回彈與手推至接合點都應記錄。停在完全接合前 1% 仍不能提前記錄。
+ {
+  const savedPlan=plan,oldStart=started,oldCheck=check,previous=record.practice;
+  plan=lessonRoute;touchRide=true;started=true;
+  for(let i=0;i<bikes.length;i++)for(const up of [true,false])for(const quick of [true,false]){
+   clearKeys();check=up?1:4;
+   setup(i,launchS);p.v=4;p.gear=up?1:2;record.practice={};
+   keys.Space=true;ridePad.pull=1;
+   clutchStep(step,false);manualShift(up);
+   const skill=up?'upshift':'downshift';
+   assert.equal(p.lessonShift,skill);
+   keys.Space=false;ridePad.pull=quick?null:1-(b.friction.lock-.01);
+   function tickShift(){
+    clutchStep(step,false);driveTrain(step,p.v);lessonPractice(step)
+   }
+   tickShift();
+   assert.ok(!record.practice[skill]);
+   for(let j=0;j<30;j++)tickShift();
+   if(!quick){
+    assert.ok(p.pressure<1&&!record.practice[skill]&&p.lessonShift);
+    ridePad.pull=1-b.friction.lock;tickShift()
+   }
+   assert.ok(record.practice[skill]&&!p.lessonShift,b.code+' '+skill+' '+quick)
+  }
+  console.log('Passed 76 tutorial shifts on 19 bikes with spring return and manual engagement');
+  clearKeys();ridePad.pull=null;touchRide=false;record.practice=previous;
+  plan=savedPlan;check=oldCheck;started=oldStart
+ }
  setup(0,launchS);clearKeys();p.neutral=true;rescue();
  for(let j=0;j<840;j++)rideStep(step);
  assert.ok(p.neutral&&!p.stalled&&p.rpm===b.idle);

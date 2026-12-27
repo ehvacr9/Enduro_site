@@ -118,10 +118,10 @@ function lessonPractice(h){
  if(!skills||check===plan.targets.length)return;
  lessonAssist(h);
  const riding=p.v>1.2&&!p.air&&!p.walk.hold&&!p.stalled&&!p.neutral&&!p.fall;
- // 換檔成功只代表已選檔。等玩家鬆開按鍵、離合器完全接合，才記錄這一次練習。
+ // 完成選檔且到達該車的接合點就算完成。放手回彈與手動推回都不限制速度。
  if(p.lessonShift){
   if(p.neutral||p.stalled||p.fall||p.recovery||p.walk.hold)p.lessonShift=null;
-  else if(!keys.Space&&!p.clutch&&!p.shift){
+  else if(!keys.Space&&p.pressure===1&&!p.shift){
    if(riding&&p.lessonShift==='upshift'&&p.gear===3&&!skills.third){
     skills.third=true;tell('升檔完成　已接合三檔',1.35)
    }
@@ -134,7 +134,7 @@ function lessonPractice(h){
  }
  // 用連續的車輛狀態判定，停車或單按按鍵不算完成。
  if(!skills.engineBrake){
-  if(check===5&&riding&&!keys.ArrowUp&&!keys.ArrowDown&&!keys.Space&&!p.clutch&&!p.shift&&p.throttle<.05&&p.braking<.05){
+  if(check===5&&riding&&!keys.ArrowUp&&!keys.ArrowDown&&!keys.Space&&p.pressure===1&&!p.shift&&p.throttle<.05&&p.braking<.05){
    p.coastStart??=p.v;p.coastTime=(p.coastTime||0)+h;
    if(p.coastTime>=.75&&p.coastStart-p.v>.1){
     skills.engineBrake=true;tell('引擎煞車完成　收油後車速降低',1.5)
@@ -192,7 +192,7 @@ function lessonSkillHint(){
 function touchLessonStep(warning){
  const s=record.practice,m=p.nav.metres,gas=keys.ArrowUp,brake=keys.ArrowDown;
  const pull='下拉[離合器]到底，保持 0%';
- const release='慢慢上推[離合器]至 100%';
+ const release='放開[離合器]，保持入檔';
  const shift=up=>{
   if(gas)return '鬆開[油門]，準備'+(up?'升':'降')+'檔';
   if(!up&&p.v>b.road[p.gear-2]*.975)return '先下滑[煞車]減速';
@@ -208,15 +208,19 @@ function touchLessonStep(warning){
  if(!s.leg&&p.practiceLeg)return keys.KeyA||keys.KeyD?'放開'+(p.practiceLeg<0?'[左腿]':'[右腿]')+'收腿':'雙腳回到腳踏就完成';
  if(check<2&&!firstView&&!s.view)return '再點[視角]回第一人稱';
  if(p.neutral)return keys.Space?'保持分離，點[升檔]入一檔':pull;
- if(p.lessonShift&&!p.walk.hold)return p.clutch||keys.Space?release:'等待換檔完成';
+ if(p.lessonShift&&!p.walk.hold){
+  // 手指已離開時讓滑桿自行回彈，取消高亮，避免引導玩家再去按一次。
+  if(!keys.Space&&(ridePad.pull===null||p.pressure===1))return '離合器接合中…';
+  return p.lessonShift==='upshift'?'放開[離合器]，順勢補油':'平順放開[離合器]，穩住車身'
+ }
  if(p.awaitSeat&&!s.stand)return p.standing?'點[坐下]回到坐姿':'保持直行，等坐穩';
  if(check===8&&!s.leg)return '輕點[右腿]再放開，左腿也可以';
- if(p.v<.6||!check&&m<10&&p.clutch>.02){
+ if(p.v<.6||!check&&m<10&&p.pressure<1){
   if(brake)return '鬆開[煞車]準備起步';
-  if(!gas&&p.v<.6&&p.clutch<.1)return pull;
+  if(!gas&&p.v<.6&&p.pressure===1)return pull;
   if(!gas)return '上滑[油門]輕補油';
   if(!p.pressure)return '慢推[離合器]進入橘色帶';
-  return p.clutch>.02?release:'保持輕補油，沿箭頭直行'
+  return p.pressure<1?'穩定起步後放開[離合器]':'保持輕補油，沿箭頭直行'
  }
  if(!check&&!s.view&&m>10)return '點[視角]切換到第三人稱';
  const turn=lessonTurns.find(t=>t.m>m-4);
@@ -244,14 +248,14 @@ function touchLessonStep(warning){
   // 收油後會稍微減速，留出餘裕讓左手拉到底，避免提示反覆跳回加油。
   if(p.v>=6)p.readyThird=true;
   if(p.v<4.5)p.readyThird=false;
-  return p.gear===2&&!p.readyThird&&!p.clutch&&!keys.Space?'上滑[油門]直線加速':shift(true)
+  return p.gear===2&&!p.readyThird&&p.pressure===1&&!keys.Space?'上滑[油門]直線加速':shift(true)
  }
  if(check===4||check===6){
   if(p.gear>1&&(p.gear>=3||!s.downshift))return shift(false);
   if(model.tail.kit.kind&&p.signal!==1&&turn?.dir===1&&turn.m-m<95)return '準備右轉，點[右燈]'
  }
  if(check===5&&!s.engineBrake){
-  if(p.clutch>.05)return release;
+  if(p.pressure<1)return release;
   if(brake)return '鬆開[煞車]，保持入檔';
   if(p.v<3&&!p.coastTime)return '上滑[油門]加速';
   return gas?'鬆開[油門]讓引擎減速':'保持入檔滑行，觀察車速下降'
@@ -261,7 +265,7 @@ function touchLessonStep(warning){
   if(p.v>8)return gas?'鬆開[油門]降速':'下滑[煞車]輕輕減速';
   if(p.gear>1)return shift(false);
   if(abs(p.leg)>.1||abs(p.lean)>.17)return '收腿、回正車身，保持直線';
-  if(p.clutch>.05)return release;
+  if(p.pressure<1)return release;
   if(p.v<2)return '上滑[油門]低速直行';
   if(!p.standing)return '點[站立]，保持直行';
   if(p.weight<.24)return tiltSteering.hasPitch?'手機上緣後拉，重心後移':'按住[後傾]移動重心';
@@ -291,7 +295,7 @@ function lessonHint(warning=lessonWarning()){
  if(p.lessonShift&&!p.walk.hold){
   const up=p.lessonShift==='upshift';
   if(!keys.Space)return '離合器接合中…';
-  return (up?'升檔':'降檔')+'　放開空白鍵接合離合器，'+(up?'再按 ↑ 補油':'保持收油')
+  return up?'升檔　放開空白鍵，順勢按 ↑ 補油':'降檔　放開空白鍵平順接合，保持收油'
  }
  if(p.awaitSeat&&p.standing&&check===1)return seatHint();
  const legHint='輕按 A 或 D 一次，伸腿再收回';
@@ -358,7 +362,7 @@ function lessonBriefing(i){
  if(touchRide)return [lessonHint()];
  const signals=model.tail.kit.kind;
  const up=gear=>'收油，按住 [空白鍵] 拉離合器，按 [左 Shift] 升'+gear+'檔。';
- const release='放開 [空白鍵] 接合離合器，再按 [↑] 補油。';
+ const release='放開 [空白鍵] 接合離合器，順勢按 [↑] 補油。';
  const down='二檔以上，按住 [空白鍵]，按 [左 Ctrl] 降一檔。';
  const signal=signals?'按 [X] 打右方向燈。':'';
  const view=firstView?'按 [V] 切換到第三人稱，再按 [V] 回到第一人稱。':'再按 [V] 回到第一人稱，沿箭頭直行。';
@@ -371,7 +375,7 @@ function lessonBriefing(i){
   case 1:return [up('二'),release,'按 [C] 站立直行 1 秒，再按 [C] 回到坐姿。'];
   case 2:return ['放開 [↑] 收油，輕按 [↓] 減速。','看向右側出口，按 [→] 跟著箭頭轉彎。','車身回正後補油，按 [Q] 試鳴喇叭。'];
   case 3:return ['用二檔直行，按 [↑] 平穩加速。',up('三'),release];
-  case 4:case 6:return [signal+'彎前收油，按 [↓] 減速。',down,'放開 [空白鍵] 接合離合器，再按 [→] 轉彎。'];
+  case 4:case 6:return [signal+'彎前收油，按 [↓] 減速。',down,'放開 [空白鍵] 平順接合離合器，再按 [→] 轉彎。'];
   case 5:return [(signals?'若右方向燈還亮著，按 [X] 關閉。':'')+'沿頂湖路直行。','放開 [↑]，保持入檔，暫時不踩煞車也不拉離合器。','觀察車速下降，再按 [↑] 繼續前進。'];
   case 7:
    return ['按 [↓] 減速，視線移向左彎出口。','輕點 [←] 修正方向，急彎可按久一點。','車頭對正出口就放開方向鍵，按 [↑] 補油。'];
@@ -465,6 +469,65 @@ function practiceList(){
  if(!touchRide||!tiltSteering.enabled)return lessonSkills;
  return tiltSteering.hasPitch||record.practice.balance?motionSkills:turnSkills
 }
+// 手機在同一塊區域切換成果與路段，避免系統選單在模擬橫向時轉回直向。
+function touchLessonReport(list,first,note){
+ const skills=record.practice,done=list.filter(([key])=>skills[key]).length;
+ const name=i=>pad(i+1)+'　'+lessonNames[i];
+ const items=list.map(([key,title,i])=>{
+  const earned=!!skills[key];
+  return '<button data-stage="'+i+'" class="'+(earned?'earned':'')+'" aria-label="'+title+'，'+
+   (earned?'已練會':'可再練習')+'，選擇第 '+(i+1)+' 段"><span aria-hidden="true">'+(earned?'✓':'')+'</span>'+title+'</button>'
+ }).join('');
+ const stages=lessonNames.map((title,i)=>'<button data-stage="'+i+'"><b>'+pad(i+1)+'</b>'+title+'</button>').join('');
+ const summary=note||'點選動作可重練該路段';
+ const title=record.drill?'單段練習結束':'新手教學已完成';
+ showBox(title,`<div id="lessonReport" class="touchResults">
+   <div class="lessonTally"><strong>已練會　${done} / ${list.length}</strong><span>${summary}</span></div>
+   <div id="skillGrid" class="lessonGrid" role="group" aria-label="練習成果" style="--columns:${list.length>9?4:3}">${items}</div>
+   <div id="stageGrid" class="lessonGrid" role="group" aria-label="選擇練習路段" hidden>${stages}</div>
+  </div>
+  <div id="lessonAgain">
+   <button id="lessonFrom" aria-expanded="false" aria-controls="stageGrid"><span></span>${icon('down')}</button>
+   <button id="retryLesson">${icon('play')}單段練習</button>
+  </div>`,'回到車庫',garageMode);
+ const meta=document.createElement('span');
+ meta.textContent=record.drill?name(record.drill.index):'路段 '+check+' / '+plan.targets.length+'　'+kmText(plan);
+ $('heading').append(meta);
+ const report=$('lessonReport'),picker=$('lessonFrom'),retry=$('retryLesson');
+ const grid=$('stageGrid'),cards=$('skillGrid'),caption=report.querySelector('.lessonTally span');
+ function showStages(open){
+  grid.hidden=!open;cards.hidden=open;
+  picker.setAttribute('aria-expanded',open);
+  caption.textContent=open?'選擇練習路段，已練會的動作會保留':summary;
+  if(open)grid.querySelector('[aria-pressed=true]').focus({preventScroll:true})
+ }
+ function select(index,skill){
+  picker.value=index;
+  picker.firstElementChild.textContent=name(index);
+  picker.setAttribute('aria-label','選擇練習路段，'+name(index));
+  // 例如第二段同時練升檔與站立，只標出點選的動作或本段第一個尚未練會的動作。
+  const match='[data-stage="'+index+'"]';
+  const active=skill||cards.querySelector(match+':not(.earned)')||cards.querySelector(match);
+  for(const card of cards.children)card.setAttribute('aria-pressed',card===active);
+  for(const stage of grid.children)stage.setAttribute('aria-pressed',Number(stage.dataset.stage)===index);
+  retry.setAttribute('aria-label','單段練習，'+name(index))
+ }
+ select(first);
+ picker.onclick=()=>showStages(grid.hidden);
+ report.onclick=e=>{
+  const button=e.target.closest('[data-stage]');
+  if(!button)return;
+  select(Number(button.dataset.stage),grid.hidden?button:null);
+  if(!grid.hidden){showStages(false);picker.focus({preventScroll:true})}
+ };
+ const escape=e=>{
+  if(e.key==='Escape'&&!grid.hidden){
+   e.stopPropagation();e.preventDefault();showStages(false);picker.focus({preventScroll:true})
+  }
+ };
+ report.onkeydown=$('lessonAgain').onkeydown=escape;
+ bindTurnedScroll(cards);bindTurnedScroll(grid)
+}
 function finishLesson(){
  pauseRide();
  const skills=record.practice;
@@ -474,11 +537,18 @@ function finishLesson(){
   const {saved,index}=record.drill;
   const tasks=list.filter(([, ,i])=>i===index);
   const missing=tasks.filter(([id])=>!skills[id]).map(([,name])=>name);
-  const note=missing.length?'可以再試試'+missing.join('、'):'完成本段練習';
-  feedback='<p class="lastAttempt">'+lessonNames[index]+'　·　'+note+'</p>';
+  feedback=missing.length?'可以再試試'+missing.join('、'):'完成本段練習';
   for(const [id] of motionSkills)if(saved[id]&&!skills[id])skills[id]=saved[id]
  }
  const first=list.find(([id])=>!skills[id])?.[2]??0;
+ if(touchRide)touchLessonReport(list,first,feedback);
+ else desktopLessonReport(list,first,feedback);
+ $('retryLesson').onclick=()=>retryLesson(Number($('lessonFrom').value));
+ $('close').onclick=garageMode
+}
+function desktopLessonReport(list,first,feedback){
+ const skills=record.practice;
+ if(record.drill)feedback='<p class="lastAttempt">'+lessonNames[record.drill.index]+'　·　'+feedback+'</p>';
  const results=list.map(([id,title])=>{
   return '<li class="'+(skills[id]?'earned':'')+'">'+(skills[id]?'✓ ':'○ ')+title+'</li>'
  }).join('');
@@ -489,8 +559,6 @@ function finishLesson(){
   '<label for="lessonFrom">選一段再練，通過該段就回到這裡。已完成的項目會保留。</label>'+
   '<div><select id="lessonFrom">'+options+'</select><button id="retryLesson">單段練習</button></div></div>',
   '回到車庫',garageMode);
- $('retryLesson').onclick=()=>retryLesson(Number($('lessonFrom').value));
- $('close').onclick=garageMode
 }
 // 每段入口的檔位與速度（m/s）。第一段從熄火空檔開始。
 const lessonStartsAt=[null,[1,5],[2,5],[2,6],[3,6],[2,6],[2,5],[2,5],[1,4],[1,3],[1,4],[1,3]];

@@ -13,14 +13,38 @@ function install(){
   };
   window.stream=setInterval(tick,28);tick()
  };
- window.state=()=>({clutch:p.clutch,gear:p.neutral?0:p.gear,balance:tiltSteering.balance(),tilt:tiltSteering.active,
+ window.state=()=>({mode,pull:ridePad.pull,clutch:p.clutch,pressure:p.pressure,gear:p.neutral?0:p.gear,balance:tiltSteering.balance(),tilt:tiltSteering.active,
+  pending:p.lessonShift,skills:record.practice,
   full:!!keys.Space,speed:p.v,impulse:p.impulse,stage:check,cue:[...$('hud').querySelectorAll('.lessonCue')].map(el=>el.id||el.dataset.control),hint:$('lessonText').textContent});
  window.previewGuide=i=>{
+  pauseRide();
+  $('modal').hidden=true;
   $('introGuide').close();
   check=plan.targets.length;
   record.drill=null;
   retryLesson(i);
   return state()
+ };
+ window.showResults=(drill=false)=>{
+  $('introGuide').close();
+  check=plan.targets.length;
+  record.practice={steering:true,balance:true,view:true,upshift:true,horn:true,third:true,leg:true,engineBrake:true};
+  record.drill=drill?{index:1,saved:{downshift:true}}:null;
+  finishLesson()
+ };
+ window.auditResults=()=>{
+  const board=$('modal').querySelector('.dialog'),bounds=gameRect(board);
+  const bad=[];
+  const visible=[...board.querySelectorAll('button')].filter(el=>el.offsetWidth);
+  for(const el of visible){
+   const r=gameRect(el),id=el.id||el.textContent;
+   if(r.left<bounds.left||r.right>bounds.right||r.top<bounds.top||r.bottom>bounds.bottom||
+    r.height<39||el.scrollWidth>el.clientWidth+1||el.scrollHeight>el.clientHeight+1)bad.push([id,'overflow',r]);
+   const physical=el.getBoundingClientRect();
+   if(!el.contains(document.elementFromPoint(physical.x+physical.width/2,physical.y+physical.height/2)))bad.push([id,'covered'])
+  }
+  if(board.scrollHeight>board.clientHeight+1||board.scrollWidth>board.clientWidth+1)bad.push('dialog overflow');
+  return {bad,count:visible.length}
  };
  // Replay intermediate riding states at their actual road markers. Every step
  // must give the same single target in the HUD and in the reopened briefing.
@@ -29,6 +53,7 @@ function install(){
   function step(name,change={},held={},turn,offset=0){
    $('introGuide').close();
    Object.assign(p,change);
+   updateClutch();
    if(turn!=null)p.nav.metres=lessonTurns[turn].m+offset;
    clearKeys();Object.assign(keys,held);ridePad.refresh();lessonHUD();
    const cues=[...$('hud').querySelectorAll('.lessonCue')].map(b=>b.dataset.hint);
@@ -48,8 +73,9 @@ function install(){
    step('離合器',{v:5.8});
    step(up?'升檔':'降檔',{clutch:1},{Space:true});
    step('離合器',{gear,lessonShift:up?'upshift':'downshift'},{Space:true});
-   step('離合器',{clutch:.46});
-   p.clutch=0;p.lessonShift=null
+   if(/慢|100%/.test(state().hint)||!state().hint.includes(up?'補油':'平順'))issues.push(state().hint);
+   step(null,{clutch:.46}); // finger lifted, lever returning automatically
+   p.clutch=0;p.lessonShift=null;updateClutch()
   };
   switch(i){
    case 0:
@@ -141,7 +167,10 @@ phoneTest(install,async(page,send)=>{
  await resize(sizes[0]);
  await page.tap('#introSkip');await page.tap('#start');await page.tap('#chooseTilt');
  const pose=(a,b)=>page.evaluate(([a,b])=>grip(a,b),[a,b]);
- const wait=fn=>page.waitForFunction(fn,null,{timeout:8500});
+ const wait=async fn=>{
+  try{await page.waitForFunction(fn,null,{timeout:8500})}
+  catch(error){console.error(String(fn),await page.evaluate(()=>state()));throw error}
+ };
  await pose(0,0);await page.waitForSelector('#trialTrack.live',{timeout:6000});
  // Phone was lying flat at permission time, then lifted to read the screen.
  await pose(0,36);await wait(()=>state().balance>.85);
@@ -158,6 +187,23 @@ phoneTest(install,async(page,send)=>{
  for(const size of sizes){
   await resize(size);
   const results=[];
+  await page.evaluate(()=>showResults());
+  for(const [name,count] of [['results',15],['stages',16],['drill',15]]){
+   if(name==='stages')await page.tap('#lessonFrom');
+   if(name==='drill'){
+    await page.tap('#stageGrid [data-stage="10"]');
+    assert.equal(await page.evaluate(()=>document.querySelector('#lessonFrom').value),'10');
+    await page.evaluate(()=>showResults(true));
+    assert.ok(await page.isVisible('#skillGrid [data-stage="4"].earned'))
+   }
+   const audit=await page.evaluate(()=>auditResults());
+   if(audit.bad.length||audit.count!==count)failures.push([name,size,audit]);
+   if(process.argv.includes('--shots'))await page.screenshot({path:'dist/'+name+size[0]+'x'+size[1]+'.png',scale:'css'})
+  }
+  await page.tap('#skillGrid [data-stage="8"]');
+  await page.tap('#retryLesson');
+  await page.waitForSelector('#introGuide.briefing[open]');
+  assert.equal(await page.evaluate(()=>state().stage),8);
   for(let i=0;i<12;i++){
    const [info,issues]=await page.evaluate(i=>[previewGuide(i),inspectGuide()],i);
    results.push(info.hint);
@@ -203,6 +249,31 @@ phoneTest(install,async(page,send)=>{
  assert.equal(await page.evaluate(()=>state().impulse),0);
  await cue('pov');await send('End');await page.tap('#pov');
  await wait(()=>state().hint.includes('回第一人稱'));await page.tap('#pov');await wait(()=>!state().cue.includes('pov'));
+ // Start each drill at its normal speed, then use the two real touch controls.
+ const d=await page.locator('[data-control="ControlLeft"]').boundingBox();
+ const down={id:3,x:d.x+d.width/2,y:d.y+d.height/2};
+ for(const [stage,shift,gear,skill] of [[1,up,2,'upshift'],[3,up,3,'third'],[4,down,2,'downshift']]){
+  await page.evaluate(i=>previewGuide(i),stage);
+  await page.tap('#introNext');
+  await page.waitForSelector('#countdown.lessonResume',{timeout:4000});
+  await page.waitForSelector('#countdown',{state:'hidden',timeout:7500});
+  await send('Start',pos(0));await wait(()=>state().full);
+  await send('Start',shift);await send('End',shift);
+  if(stage===3){
+   await send('Move',pos(.5));await wait(()=>state().gear===3&&state().pending&&state().pressure<1);
+   await page.waitForTimeout(210);
+   const held=await page.evaluate(()=>state());
+   assert.ok(!held.skills.third&&held.pressure>0&&held.pressure<1);
+   assert.match(held.hint,/放開離合器.*補油/);
+   await send('Move',pos(.85));
+   await wait(()=>state().skills.third&&state().pressure===1&&state().clutch>0)
+  }
+  await send('End');
+  await page.waitForFunction(([g,k])=>state().gear===g&&state().skills[k]&&!state().pending,[gear,skill],{timeout:3000});
+  console.log('Shift',stage,skill,'credited in gear',gear)
+ }
+ await page.evaluate(()=>showResults());
+ await page.tap('#accept');await page.waitForSelector('#menu');
  assert.deepEqual(failures,[],JSON.stringify(failures));
- console.log('Passed 7 tour steps and all 12 gyro lesson briefings in 6 phone layouts, live motion, starting, partial clutch, shift and camera cues')
+ console.log('Passed 7 tour steps, 12 gyro lessons and both completion screens in 6 phone layouts, live motion, starting, clutch engagement, quick shifting and camera cues')
 }).catch(e=>{console.error(e);process.exitCode=1});
