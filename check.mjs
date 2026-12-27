@@ -3,6 +3,28 @@ import {readFileSync} from 'node:fs';
 import {runInNewContext} from 'node:vm';
 
 const read = name => readFileSync('src/'+name+'.js','utf8');
+// 以半個正弦波加速、半個正弦波減速，移動固定距離後回到靜止。
+const phoneLiftSensor=runInNewContext(read('math')+'\n'+read('tilt-steering').split('const tiltSteering=')[0]+'\nphoneLiftSensor');
+function liftTrace(hz,duration,distance,interrupt=false){
+ const sensor=phoneLiftSensor(),hits=[];
+ for(let i=0;i<2*hz;i++){
+  const t=i/hz-.2;
+  const pulse=t>0&&t<duration?distance*2*Math.PI/duration**2*Math.sin(2*Math.PI*t/duration):0;
+  const gap=interrupt&&t>=duration/2?320:0;
+  const action=sensor.sample(9.81+pulse+.06*Math.sin(17*i),1000*i/hz+gap);
+  if(action)hits.push(action)
+ }
+ return hits
+}
+for(const hz of [15,20,30,60,120]){
+ for(const direction of [-1,1])for(const seconds of [.36,.45,.6,.75,.9]){
+  assert.deepEqual(liftTrace(hz,seconds,direction*.15),[direction],'lift '+hz+' Hz '+seconds+' s')
+ }
+ assert.deepEqual(liftTrace(hz,.6,.15,true),[],'ignore lift interrupted by a signal gap');
+ assert.deepEqual(liftTrace(hz,.1,.01),[],'ignore taps');
+ assert.deepEqual(liftTrace(hz,.35,-.04),[],'ignore small adjustments')
+}
+console.log('Verified 50 lift/lower gestures at 15–120 Hz, taps, short movements and signal gaps');
 const {bikes,groups,calibrations,suspensionSpecs,suspensionTuning,advanceSuspension,dampingForce,springDeflection,voices,topo,powerLines,towerXY,hornProfile,hornProfiles,hornOptions,buildDemo,motorConfig,PressureMotor,exhaustPulse,oilHistory,equipment,beamFor,ledBeam,bulbBeam} = runInNewContext(
   // 各取樣點大量呼叫 Math，在隔離的 VM 中保留區域參照，避免反覆查詢跨環境全域物件。
   'const Math=globalThis.Math;\n'+['math','data/bikes','data/equipment','data/suspension','data/damping','suspension','powertrain','data/voices','exhaust','data/terrain','data/horns'].map(read).join('\n') + '\n'+read('audio').split('function startListening(')[0] +

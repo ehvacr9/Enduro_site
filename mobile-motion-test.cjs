@@ -3,8 +3,9 @@
 const {phoneTest,assert}=require('./mobile-test-phone.cjs');
 function install(){
  window.probe=()=>({tilt:tiltSteering.value(),active:tiltSteering.active,steer:p.steer,
-  heading:p.heading,turned:turnedScreen,mode});
- window.replayCheckpoint=()=>{pauseRide();check=plan.targets.length;retryLesson(2);resetState(p.s,true)};
+  fork:p.forkTurn,bars:model.steer.rotation.y,weight:p.weight,standing:p.standing,rise:p.stand,seat:p.awaitSeat,
+  skills:record.practice,started,elapsed,x:p.x,z:p.z,heading:p.heading,turned:turnedScreen,mode});
+ window.replayCheckpoint=(index=2)=>{pauseRide();check=plan.targets.length;retryLesson(index);if(index===2)resetState(p.s,true)};
  window.lessonDirections=()=>[2,4,6,7,8,11].flatMap(i=>lessonBriefing(i).map(touchInstruction)).join(' ');
  window.rotate=angle=>{
   Object.defineProperty(screen.orientation,'angle',{configurable:true,value:angle});
@@ -18,12 +19,19 @@ function install(){
   window.dispatchEvent(new Event('blur'));
   return 'granted'
  }}});
- window.lean=(angle,sign=1,frozen=false)=>{
+ window.heave=async direction=>{
+  const start=performance.now();
+  window.pulse=()=>direction*2.4*Math.sin(2*Math.PI*Math.min(1,(performance.now()-start)/560));
+  await new Promise(r=>setTimeout(r,720));
+  window.pulse=null
+ };
+ window.lean=(angle,sign=1,frozen=false,pitch=0)=>{
   clearInterval(window.stream);
   const tick=()=>{
    if(frozen)window.dispatchEvent(Object.assign(new Event('deviceorientation'),{beta:0,gamma:0}));
    const a=angle*Math.PI/180;
-   const gravity={x:0,y:sign*9.81*Math.sin(a),z:sign*9.81*Math.cos(a)};
+   const r=sign*(9.81+(window.pulse?.()||0)),b=pitch*Math.PI/180;
+   const gravity={x:r*Math.cos(a)*Math.sin(b),y:r*Math.sin(a),z:r*Math.cos(a)*Math.cos(b)};
    window.dispatchEvent(Object.assign(new Event('devicemotion'),{accelerationIncludingGravity:gravity}))
   };
   tick();window.stream=setInterval(tick,32)
@@ -45,7 +53,9 @@ phoneTest(install,async(page,send)=>{
  assert.match(await page.innerText('#steeringStatus'),/校正/);
  await page.evaluate(()=>lean(4));await wait(()=>probe().active);
  assert.equal(await page.evaluate(()=>calls),1);
- await page.waitForSelector('#introGuide.briefing[open]');await tap('#introNext');
+ await page.waitForSelector('#introGuide.briefing[open]');
+ assert.match(await page.innerText('#introText'),/向左、向右.*上緣前推/);
+ await tap('#introNext');
  assert.equal(await page.locator('.drive.turn:visible').count(),0);
  assert.equal(await page.locator('#tiltQuick,#tiltReadout,#padMore').count(),0);
  assert.equal(await page.locator('.padExtra button:visible').count(),6);
@@ -62,6 +72,37 @@ phoneTest(install,async(page,send)=>{
   await page.evaluate(()=>lean(4));
   await wait(()=>probe().mode==='ride'&&probe().active&&probe().tilt===0&&Math.abs(probe().steer)<.01)
  };
+ await neutral();
+ const still=()=>page.evaluate(()=>{const {started,elapsed,x,z,heading}=probe();return {started,elapsed,x,z,heading}});
+ const origin=await still();
+ assert.ok(!origin.started&&!origin.elapsed);
+ await page.evaluate(()=>lean(-16));
+ await wait(()=>probe().fork<-.2&&probe().skills.turns?.[-1]);
+ const bars=await page.evaluate(()=>probe().bars);
+ await page.evaluate(()=>lean(24));
+ await wait(()=>probe().fork>.2&&probe().skills.turns?.[1]);
+ assert.ok(await page.evaluate(left=>Math.abs(probe().bars-left)>.3,bars));
+ await neutral();await wait(()=>probe().skills.steering);
+ await page.evaluate(()=>lean(4,1,false,-20));
+ await wait(()=>probe().weight<-.55&&probe().skills.leans?.[-1]);
+ await page.evaluate(()=>lean(4,1,false,20));
+ await wait(()=>probe().weight>.55&&probe().skills.leans?.[1]);
+ await neutral();await wait(()=>probe().skills.balance);
+ assert.ok(!await page.evaluate(()=>probe().standing));
+ await page.evaluate(()=>heave(1));await wait(()=>probe().rise>.8);
+ await page.evaluate(()=>heave(1));assert.ok(await page.evaluate(()=>probe().standing));
+ await page.evaluate(()=>heave(-1));await wait(()=>!probe().standing&&probe().rise<.08);
+ assert.deepEqual(await still(),origin);
+ console.log('PASS: left and right 3D handlebar movement, pitch and lift/lower without starting, turning the bike or advancing time');
+ await page.evaluate(()=>replayCheckpoint(1));
+ await page.waitForSelector('#introGuide.briefing[open]');
+ assert.match(await page.innerText('#introText'),/往上舉[\s\S]*放下手機/);
+ await page.evaluate(()=>heave(1));
+ assert.ok(!await page.evaluate(()=>probe().standing));
+ await tap('#introNext');await neutral();
+ await page.evaluate(()=>heave(1));await wait(()=>probe().seat);
+ await page.evaluate(()=>heave(-1));await wait(()=>probe().skills.stand&&!probe().standing);
+ console.log('PASS: paused gesture ignored, tutorial stand, hold for one second and sit while riding');
  await page.evaluate(()=>replayCheckpoint());
  await page.waitForSelector('#introGuide.briefing[open]');
  await interrupt();await tap('#introNext');await page.waitForSelector('#countdown.lessonResume');await neutral();
@@ -108,6 +149,13 @@ phoneTest(install,async(page,send)=>{
  await tap('#pause');await tap('#tiltToggle');await page.evaluate(()=>lean(0,-1,true));await wait(()=>probe().active);
  await page.evaluate(()=>lean(21,-1,true));await wait(()=>probe().tilt>.6);
  await page.evaluate(()=>lean(-21,-1,true));await wait(()=>probe().tilt<-.6);
+ // A live orientation event can supply both angles. Do not drop acceleration in that path.
+ await page.evaluate(()=>lean(0,-1,true));await wait(()=>probe().tilt===0);
+ await tap('#accept');await wait(()=>probe().mode==='ride');
+ await page.evaluate(()=>heave(1));await wait(()=>probe().standing);
+ await tap('#padStand');await wait(()=>!probe().standing);
+ await tap('#pause');
+ console.log('PASS: lift with fused orientation and negative gravity, manual sit override');
  await tap('#tiltToggle');assert.equal(await page.evaluate(()=>probe().tilt),0);
  await tap('#accept');
  await page.evaluate(()=>clearInterval(stream));

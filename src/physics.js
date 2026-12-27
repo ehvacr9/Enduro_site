@@ -537,6 +537,12 @@ function simulate(h){
   if(!finishing&&p.finishShot)break
  }
 }
+// 未發動、發動中或尚未起步時只更新車把和重心，不積分航向、位移或計時。
+function stationaryControls(h,turn,tilt){
+ steeringInput(h,turn,0,!!tilt);
+ wheelTurn(0,1);
+ p.weight=approach(p.weight,p.bal,8,h)
+}
 function rideStep(h){
  trailTraffic.move(h);
  if(p.startMotion){
@@ -547,11 +553,24 @@ function rideStep(h){
  p.kick*=exp(-h*9);if(p.backTime){turnOverStep(h);return}
  if(p.recovery){recoveryStep(h);return}
  if(p.fall){crashStep(h);return}
- if(!p.pilot)extendLeg(h);
- if(p.ignitionPending){clutchStep(h,false);return}
+ const buttons=keys.ArrowRight||keys.ArrowLeft;
+ const tilt=buttons?0:keys.tilt||0;
+ const turn=tilt||Number(!!keys.ArrowRight)-Number(!!keys.ArrowLeft);
+ if(!p.pilot){
+  extendLeg(h);
+  p.bal=keys.KeyS||keys.KeyW?Number(!!keys.KeyS)-Number(!!keys.KeyW):keys.balance||0;
+ }
+ if(p.ignitionPending){
+  clutchStep(h,false);
+  if(!p.pilot)stationaryControls(h,turn,tilt);
+  return
+ }
  if(p.cranking){
   p.cranking=max(0,p.cranking-h);
-  if(p.cranking&&(p.startMotion?.cold||p.pilot)){if(!p.pilot)clutchStep(h,false);return}
+  if(p.cranking&&(p.startMotion?.cold||p.pilot)){
+   if(!p.pilot){clutchStep(h,false);stationaryControls(h,turn,tilt)}
+   return
+  }
   if(!p.cranking){
    p.rpm=b.idle*.64;
    if(p.pilot)tell('自動駕駛　'+p.pilot.course.short+'　不計排名',2.1);
@@ -565,13 +584,11 @@ function rideStep(h){
  const brake=!!keys.ArrowDown;
  clutchStep(h,brake);
  let go=!!keys.ArrowUp&&!brake&&!p.stalled&&!p.cranking;
- const buttons=keys.ArrowRight||keys.ArrowLeft;
- const tilt=buttons?0:keys.tilt||0;
- const turn=tilt||Number(!!keys.ArrowRight)-Number(!!keys.ArrowLeft);
  // 拉離合器後煞車優先於油門，所有檔位共用停穩後的蹬退流程。
  const requestPush=brake&&(!keys.ArrowUp||keys.Space);
  if((go&&!p.neutral&&p.clutch<1)||brake)started=true;
  if(!started){
+  stationaryControls(h,turn,tilt);
   p.throttle=approach(p.throttle,go?Number(keys.ArrowUp):0,b.response,h);
   driveTrain(h,0);
   return
@@ -579,7 +596,6 @@ function rideStep(h){
  for(let timer of ['stun','logLock','logCue','bumpLock','woodTime','knock','liftCool'])p[timer]=max(0,p[timer]-h);
  if(p.stun)go=false;
  p.rootGrip=approach(p.rootGrip,1,7,h);
- p.bal=keys.KeyS||keys.KeyW?Number(!!keys.KeyS)-Number(!!keys.KeyW):keys.balance||0;
  let v=abs(p.v),old=p.surface;p.surface=surfaceAt(p.s,p.d,p.distance,p.x,p.z);
  let off=p.surface>=3,soft=p.surface===2,loose=p.surface===1,mat=surfaceData[p.surface];
  let soil=trailForces(h,v);

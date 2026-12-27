@@ -14,10 +14,14 @@ source.push(nav.slice(nav.indexOf('function closestRoute('),nav.indexOf('functio
  nav.slice(nav.indexOf('function navigate('),nav.indexOf('function navHUD(')));
 source.push(read('recovery'),read('traffic'),read('pilot'),read('standings'));
 source.push(`
- function makeTrailRider(){return {root:{},pose(r,alpha){this.opacity=alpha}}}
+ function makeTrailRider(){return {root:{},removeKit(){},pose(r,alpha){this.opacity=alpha}}}
  function clearKeys(){for(const k in keys)delete keys[k]}
  function pad(n){return String(n).padStart(2,'0')}
  const store=new Map(),localStorage={setItem:(k,v)=>store.set(k,v),getItem:k=>store.get(k)||null};
+ // 單機物理測試不建立連線與 3D 穿搭資源，保留交通系統的釋放介面。
+ const publicRoom={active:false},roomGarments={clear(){}};
+ function clearMotorcycles(){}
+ const camera=new T.PerspectiveCamera(60,16/9,.01,100);
  const keys={};plan=trails.find(r=>r.free);
  let b,selected,elapsed=0;
  function resetSignal(){}
@@ -330,6 +334,23 @@ source.push(`
  assert.equal(p.leg,0);
  assert.ok(sample(span(2,.55),4).chatter>sample(span(31,.5),4).chatter);
  let started=false,mode='ride';
+ clearKeys();
+ for(let i=0;i<bikes.length;i++){
+  setup(i,launchS);resetState(launchS,true);
+  const origin=[p.x,p.z,p.heading];
+  keys.Space=true;
+  for(const direction of [-1,1,0]){
+   keys.tilt=direction*.8;keys.balance=-direction*.75;
+   for(let n=0;n<64;n++)rideStep(step);
+   if(direction){
+    assert.ok(direction*p.forkTurn>.2&&direction*p.weight<-.65,b.code+' stationary steering and pitch')
+   }else assert.ok(abs(p.forkTurn)<.001&&abs(p.weight)<.02,b.code+' stationary centering');
+   assert.ok(!started&&p.ignitionPending&&p.clutch===1&&p.rpm===0&&p.v===0);
+   assert.deepEqual([p.x,p.z,p.heading],origin)
+  }
+ }
+ clearKeys();
+ console.log('Passed engine-off steering, body weight, clutch and centering on 19 bikes');
  function spray(){}
  function wheelWater(){}
  function clearSpray(){}
@@ -630,7 +651,7 @@ source.push(`
  for(let n=0;n<50;n++)t.move(.05);
  assert.ok(lead.speed>.2&&t.yieldToHorn()>0&&lead.yielding&&!t.riders[6].yielding);
  const bubble={offsetWidth:180,offsetHeight:32,style:{setProperty(){}}};
- const camera=new T.PerspectiveCamera(60,16/9,.01,100),innerWidth=1280,innerHeight=720;
+ const innerWidth=1280,innerHeight=720;
  const speaker=t.speech.r.rig;
  speaker.head=new T.Group();speaker.head.position.z=-4;
  function $(id){assert.equal(id,'riderTalk');return bubble}

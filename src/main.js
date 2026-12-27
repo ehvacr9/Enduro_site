@@ -114,7 +114,7 @@ function readSteering(at){
   if(ridePad.brake)keys.ArrowDown=ridePad.brake;else delete keys.ArrowDown
  }
 }
-function clearKeys(){ridePad.clear();rideLook.release();p.legTap=p.practiceLeg=p.impulse=p.heldClutch=0;p.signalKey=null;stopHorn();heldAt.clear();steeringEvents.length=0;for(let k in keys)delete keys[k]}
+function clearKeys(){if(touchRide)tiltSteering.resetLift();ridePad.clear();rideLook.release();p.legTap=p.practiceLeg=p.impulse=p.heldClutch=0;p.signalKey=null;stopHorn();heldAt.clear();steeringEvents.length=0;for(let k in keys)delete keys[k]}
 // 從起跑到完騎使用同一份設定，包含尚未催油、暫停與救援期間。
 let runConfig=null;
 let countNumber=0,nextBeat=0,resumingLesson=false;
@@ -415,6 +415,12 @@ window.addEventListener('keydown',e=>{
   if(k==='KeyG'&&helmetActive()){wipeLens();tell('已擦拭護目鏡',.8)}
  }
 });
+function setRidingStance(standing){
+ if(p.standing===standing)return;
+ p.standing=standing;
+ if(plan.lesson)p.requestSeat=p.awaitSeat&&!standing;
+ tell(standing?'站立騎乘':'坐姿騎乘',.9)
+}
 function rideButtonDown(e){
  const k=e.code;
  if(k==='KeyZ'||k==='KeyX'){
@@ -430,9 +436,8 @@ function rideButtonDown(e){
  if(p.pilot)togglePilot();
  if(e.fromPad&&k==='ArrowUp')return true;
  if(k==='KeyC'){
-  p.standing=!p.standing;
-  if(plan.lesson)p.requestSeat=p.awaitSeat&&!p.standing;
-  tell(p.standing?'站立騎乘':'坐姿騎乘',.9)
+  if(touchRide)tiltSteering.resetLift();
+  setRidingStance(!p.standing)
  }else recordSteering(e,true);
  return true
 }
@@ -487,6 +492,7 @@ function advanceRide(h,time){
   rememberRide();
   if(!finishing&&started&&!plan.free&&!plan.lesson)elapsed+=step;
   simulate(step);
+  if(touchRide&&plan.lesson&&!finishing&&mode==='ride')lessonMotion(step);
   if(!finishing)recordTrip();
   easeMapHeading(step);accum-=step
   // 在命中終點的物理步切換，避免長幀用原速繼續跑完剩餘步數。
