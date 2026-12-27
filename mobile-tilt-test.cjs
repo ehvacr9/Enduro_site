@@ -50,6 +50,9 @@ phoneTest(install,async(page,send)=>{
  await page.evaluate(()=>{window.testCenter=6;window.testPitch=null;window.sensor=setInterval(()=>sampleTilt(testCenter,testPitch),32)});
  await page.waitForSelector('#pitchFallback',{timeout:4500});
  assert.equal(await page.isVisible('#pitchGain'),false);
+ await page.fill('#tiltGain','70');await page.tap('#trialDefaults');
+ assert.equal(await page.inputValue('#tiltGain'),'100');
+ assert.ok(await page.isVisible('#pitchFallback'));
  for(const [angle,selector] of [[-10,'#tryLeft.done'],[22,'#tryRight.done'],[6,'#trialOK:enabled']]){
   await page.evaluate(a=>window.testCenter=a,angle);await page.waitForSelector(selector,{timeout:4500})
  }

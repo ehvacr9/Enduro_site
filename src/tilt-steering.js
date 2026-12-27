@@ -27,11 +27,7 @@ const tiltSteering=(()=>{
  // 中立角只保留在本頁。手感確認前，先用暫時的基準和靈敏度試轉，不覆蓋原設定。
  function startTrial(editing){
   trial={editing,oldGain:gain,oldPitchGain:pitchGain};
-  $('trialCancel').textContent=editing?'取消':'使用左右鍵';
-  $('tiltGain').value=round(gain*100);
-  $('tiltPercent').textContent=$('tiltGain').value+'%';
-  $('pitchGain').value=round(pitchGain*100);
-  $('pitchPercent').textContent=$('pitchGain').value+'%';
+  syncGains();
   $('steeringTitle').textContent='校正陀螺儀';
   choice.classList.add('testing');panel.hidden=false;
   if(!choice.open)choice.showModal();
@@ -53,6 +49,8 @@ const tiltSteering=(()=>{
   }else{gain=oldGain;pitchGain=oldPitchGain}
   trial=null;panel.hidden=true;choice.classList.remove('testing');
   $('steeringTitle').textContent='要開啟陀螺儀轉向嗎？';
+  // 首次進入時取消只返回轉向選擇，讓感測器無訊號的玩家也能退出校正。
+  if(!accept&&finishChoice){stop();$('chooseTilt').focus();return}
   if(finishChoice)finishChoice();else choice.close();
   if(!accept&&!editing)stop();
   else if(!accept&&subscribed)listenAxis();
@@ -60,7 +58,8 @@ const tiltSteering=(()=>{
  }
  function showPitch(on){
   $('pitchChecks').hidden=$('pitchFeel').hidden=!on;
-  $('pitchFallback').hidden=on
+  $('pitchFallback').hidden=on;
+  syncGains()
  }
  function resetTrial(){
   Object.assign(trial,{left:false,right:false,front:false,back:false,turn:0,lean:0,level:null,gravity:null,last:0});
@@ -135,17 +134,24 @@ const tiltSteering=(()=>{
  $('trialReset').onclick=()=>{if(subscribed)listenAxis()};
  $('trialCancel').onclick=()=>endTrial(false);
  ok.onclick=()=>endTrial(true);
- for(const [id,axis] of [['tilt','turn'],['pitch','lean']]){
-  $(id+'Gain').oninput=e=>{
-   const v=Number(e.target.value)/100;
-   if(axis==='turn')gain=v;else pitchGain=v;
-   $(id+'Percent').textContent=e.target.value+'%';
-   if(!trial||center===null)return;
-   if(axis==='turn')trial.left=trial.right=false;
-   else trial.front=trial.back=false;
-   trial[axis]=0;trial.level=null;trialPointer(performance.now())
+ function syncGains(){
+  for(const [id,v] of [['tilt',gain],['pitch',pitchGain]]){
+   $(id+'Gain').value=round(v*100);
+   $(id+'Percent').textContent=$(id+'Gain').value+'%'
   }
+  $('trialDefaults').disabled=gain===1&&($('pitchFeel').hidden||pitchGain===1)
  }
+ // 恢復預設和手動調整都保留握姿，只重試改動過的軸，確認後才寫入本機。
+ function setGains(turn,lean){
+  if(!trial)return;
+  if(turn!==gain){trial.left=trial.right=false;trial.turn=0}
+  if(lean!==pitchGain){trial.front=trial.back=false;trial.lean=0}
+  gain=turn;pitchGain=lean;syncGains();
+  if(center!==null){trial.level=null;trialPointer(performance.now())}
+ }
+ $('tiltGain').oninput=e=>setGains(e.target.valueAsNumber/100,pitchGain);
+ $('pitchGain').oninput=e=>setGains(gain,e.target.valueAsNumber/100);
+ $('trialDefaults').onclick=()=>setGains(1,$('pitchFeel').hidden?pitchGain:1);
  choice.oncancel=e=>{
   e.preventDefault();
   if(trial)endTrial(false);else $('chooseArrows').click()
@@ -176,7 +182,7 @@ const tiltSteering=(()=>{
     primary.disabled=pending;
     primary.querySelector('b').hidden=pending||!!reason;
     primary.querySelector('span').textContent=requesting?'等待授權':enabled?'校正中…':reason?'再試一次':'開啟陀螺儀';
-    $('steeringStatus').textContent=reason||(requesting?'請允許動作與方向存取，或選用左右鍵。':'橫握手機，保持平穩，正在校正轉向。')
+    $('steeringStatus').textContent=reason||(requesting?'請允許動作與方向存取，或選用左右鍵。':enabled?'橫握手機，保持平穩，正在校正轉向。':'請選擇轉向方式。')
    }
   }
   const toggle=$('tiltToggle');

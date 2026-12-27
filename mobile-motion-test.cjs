@@ -88,6 +88,12 @@ phoneTest(install,async(page,send)=>{
  assert.equal(await page.evaluate(()=>calls),0);
  await tap('#chooseTilt');
  assert.match(await page.innerText('#steeringStatus'),/校正/);
+ assert.deepEqual(await page.locator('#tiltTrial button:visible').allInnerTexts(),['恢復預設','重新取中','確認使用']);
+ assert.equal(await page.isVisible('#chooseArrows'),false);
+ await tap('#trialCancel');
+ assert.ok(await page.isVisible('#chooseArrows'));
+ assert.equal(await page.isVisible('#countdown'),false);
+ await tap('#chooseTilt');
  const turn=async angle=>page.evaluate(a=>lean(a),angle);
  const pitch=async (angle,weight)=>page.evaluate(([a,w])=>lean(a,1,false,w),[angle,weight]);
  const trial=async (center,zero=0)=>{
@@ -110,9 +116,23 @@ phoneTest(install,async(page,send)=>{
  assert.ok(await page.isDisabled('#trialOK'));
  await page.waitForSelector('#trialTrack.live');
  assert.ok(await page.isDisabled('#trialOK'));
+ const defaults=async()=>{
+  await tap('#trialDefaults');
+  assert.ok(await page.isVisible('#trialTrack.live'));
+  assert.ok(await page.isDisabled('#trialDefaults'));
+  assert.ok(await page.isDisabled('#trialOK'));
+  assert.deepEqual(await page.locator('.tiltFeel input').evaluateAll(nodes=>nodes.map(n=>n.value)),['100','100']);
+  assert.deepEqual(await page.locator('.tiltFeel output').allTextContents(),['100%','100%'])
+ };
+ assert.ok(await page.isDisabled('#trialDefaults'));
+ await page.fill('#tiltGain','125');await page.fill('#pitchGain','80');
+ await turn(-12);await page.waitForSelector('#tryLeft.done',{timeout:4500});
+ await turn(4);await page.waitForTimeout(350);
  if(process.argv.includes('--shots'))await page.screenshot({path:'dist/gyro-calibration.png',scale:'css'});
+ await defaults();
+ assert.equal(await page.locator('.tiltChecks .done').count(),0);
  await trial(4);await wait(()=>probe().active);
- assert.equal(await page.evaluate(()=>calls),1);
+ assert.equal(await page.evaluate(()=>calls),2);
  await page.waitForSelector('#introGuide.briefing[open]');
  assert.match(await page.innerText('#introText'),/向左、向右.*上緣前推/);
  await tap('#introNext');
@@ -333,13 +353,26 @@ phoneTest(install,async(page,send)=>{
  await page.waitForSelector('#trialTrack.live');
  assert.equal(await page.inputValue('#tiltGain'),'110');
  assert.equal(await page.inputValue('#pitchGain'),'115');
- await trial(13,12);await wait(()=>probe().active&&probe().tilt===0&&probe().balance===0);
- await pitch(13,-4);await wait(()=>probe().balance<-.7);
- await pitch(13,28);await wait(()=>probe().balance>.7);
+ const saved=()=>page.evaluate(()=>['ghk/tilt-gain','ghk/pitch-gain'].map(id=>localStorage.getItem(id)));
+ await defaults();await tap('#trialCancel');
+ assert.deepEqual(await saved(),['1.1','1.15']);
+ await tap('#tiltEdit');await page.waitForSelector('#trialTrack.live');
+ assert.equal(await page.inputValue('#tiltGain'),'110');assert.equal(await page.inputValue('#pitchGain'),'115');
+ await defaults();
+ assert.deepEqual(await saved(),['1.1','1.15']);
+ await trial(13,12);assert.deepEqual(await saved(),['1','1']);await wait(()=>probe().active&&probe().tilt===0&&probe().balance===0);
+ // 100% 時偏離中立握姿 16°，扣除 4° 死區後的平滑輸出約為 ±0.693。
+ for(const sign of [-1,1]){
+  await pitch(13,12+sign*16);await page.waitForTimeout(580);
+  const v=await page.evaluate(()=>probe().balance);
+  assert.ok(Math.abs(v-sign*.693)<.012,'default pitch response '+v)
+ }
  await pitch(13,12);await wait(()=>probe().balance===0);
- await turn(4);await wait(()=>probe().tilt<-.2);
+ await turn(4);await page.waitForTimeout(580);
+ const steer=await page.evaluate(()=>probe().tilt);
+ assert.ok(Math.abs(steer+6.5/24.5)<.008,'default turn response '+steer);
  await turn(13);await wait(()=>probe().tilt===0);
- console.log('PASS: free ride accepts new neutral and retains the chosen sensitivity');
+ console.log('PASS: restore defaults keeps neutral, cancel leaves saved gains intact and confirmation saves both axes');
  await tap('#tiltToggle');assert.equal(await toggle.getAttribute('aria-checked'),'false');
  assert.equal(await page.isVisible('#tiltMeter'),false);await tap('#accept');
  assert.equal(await page.locator('.drive.turn:visible').count(),2);
