@@ -48,17 +48,27 @@ function zoneRider(g,paint,jersey){
 // Recycle a bounded set of buffers across different outfits on repeated passes.
 const roomGarments=(()=>{
  const spare=[],inverse=new T.Matrix4(),joint=new T.Matrix4();
+ const fits=new WeakMap();
+ function normalizedPositions(g){
+  if(!fits.has(g)){
+   const a=g.attributes.position.array;
+   let ok=true;
+   for(let j=0;j<a.length;j++)if(abs(a[j])>1){ok=false;break}
+   fits.set(g,ok)
+  }
+  return fits.get(g)
+ }
  let bytes=0;
- function allocate(n,m,count){
+ function allocate(n,m,count,compact){
   const g=new T.BufferGeometry(),material=kitFinish.clone(),palette=new Float32Array(count*16);
   const capacity=Math.ceil(n/4096)*4096,faces=Math.ceil(m/8192)*8192;
   const index=capacity<=65535?new Uint16Array(faces):new Uint32Array(faces);
   g.setIndex(new T.BufferAttribute(index,1).setUsage(T.DynamicDrawUsage));
   let size=index.byteLength;
-  for(const [key,len,Type] of [['position',3,Float32Array],['color',3,Float32Array],
+  for(const [key,len,Type] of [['position',3,compact?Int16Array:Float32Array],['color',3,Uint16Array],
    ['kitMaterial',4,Uint8Array],['kitStamp',4,Uint8Array],['kitJoint',1,Uint8Array]]){
    const a=new Type(len*capacity);size+=a.byteLength;
-   g.setAttribute(key,new T.BufferAttribute(a,len).setUsage(T.DynamicDrawUsage))
+   g.setAttribute(key,new T.BufferAttribute(a,len,key==='color'||key==='position'&&compact).setUsage(T.DynamicDrawUsage))
   }
   g.boundingSphere=new T.Sphere(V(0,1,0),1.65);
   material.customProgramCacheKey=()=>'room-kit-'+count;
@@ -74,16 +84,17 @@ const roomGarments=(()=>{
    inverse.copy(body.matrixWorld).invert();
    for(let i=0;i<count;i++)joint.multiplyMatrices(inverse,body.joints[i].matrixWorld).toArray(palette,i*16)
   };
-  return {body,count,capacity,faces,size}
+  return {body,count,capacity,faces,size,compact}
  }
  function destroy(slot){slot.body.geometry.dispose();slot.body.material.dispose()}
  function fit(root,pieces,colors){
-  let n=0,m=0;
+  let n=0,m=0,compact=true;
   for(const {geometry:g} of pieces){
+   if(!normalizedPositions(g))compact=false;
    n+=g.attributes.position.count;m+=g.index?.count??g.attributes.position.count
   }
-  const i=spare.findIndex(o=>o.count===pieces.length&&o.capacity>=n&&o.faces>=m);
-  const slot=i<0?allocate(n,m,pieces.length):spare.splice(i,1)[0];
+  const i=spare.findIndex(o=>o.count===pieces.length&&o.capacity>=n&&o.faces>=m&&o.compact===compact);
+  const slot=i<0?allocate(n,m,pieces.length,compact):spare.splice(i,1)[0];
   if(i>=0)bytes-=slot.size;
   const {body}=slot,g=body.geometry,a=g.attributes,indices=g.index.array;
   let base=0,k=0;
@@ -91,13 +102,20 @@ const roomGarments=(()=>{
    const o=pieces[j],source=o.geometry.attributes,count=source.position.count;
    // Paint straight into the destination. The immutable catalog shapes only
    // drive joints; no intermediate per-rider clone of color or stamp data.
-   a.position.array.set(source.position.array,base*3);
+   const xyz=source.position.array;
+   if(compact){
+    const dest=a.position.array;
+    for(let t=0;t<xyz.length;t++)dest[3*base+t]=round(32767*xyz[t])
+   }else a.position.array.set(xyz,base*3);
    const attributes={};
    for(const key of ['color','kitMaterial','kitStamp']){
     const length=a[key].itemSize,offset=base*length;
     const view=a[key].array.subarray(offset,offset+count*length);
-    view.set(source[key].array);
-    attributes[key]=new T.BufferAttribute(view,length)
+    const from=source[key].array;
+    if(key==='color'){
+     for(let t=0;t<from.length;t++)view[t]=round(65535*clamp(from[t]))
+    }else view.set(from);
+    attributes[key]=new T.BufferAttribute(view,length,a[key].normalized)
    }
    paintDyeGeometry({attributes,userData:o.geometry.userData},colors);
    a.kitJoint.array.fill(j,base,base+count);
@@ -106,7 +124,11 @@ const roomGarments=(()=>{
    else for(let t=0;t<count;t++)indices[k++]=base+t;
    base+=count;o.visible=false
   }
-  for(const key in a)a[key].needsUpdate=true;
+  for(const key in a){
+   const attr=a[key];
+   attr.clearUpdateRanges();attr.addUpdateRange(0,base*attr.itemSize);attr.needsUpdate=true
+  }
+  g.index.clearUpdateRanges();g.index.addUpdateRange(0,k);
   g.index.needsUpdate=true;g.setDrawRange(0,k);
   body.joints=pieces;root.add(body);
   return slot

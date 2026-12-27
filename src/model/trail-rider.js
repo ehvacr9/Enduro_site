@@ -13,8 +13,12 @@ function riderShape(parts,lastJoint=parts.length-1){
     const end=offset+3*o.geometry.attributes.position.count;
     for(;offset<end;offset+=3)o.material.color.toArray(data,offset)
    }else{
-    const a=o.geometry.attributes[name].array;
-    data.set(a,offset);offset+=a.length
+    const a=o.geometry.attributes[name];
+    if(a.normalized){
+     for(let i=0;i<a.count;i++){
+      data[offset++]=a.getX(i);data[offset++]=a.getY(i);data[offset++]=a.getZ(i)
+     }
+    }else{data.set(a.array,offset);offset+=a.array.length}
    }
   }
   g.setAttribute(name,new T.BufferAttribute(data,3))
@@ -560,6 +564,17 @@ function riderDetails(pool){
  }
  const bodies=roomBodies(pool[0]?.parts,capacity);
  const hidden=[],matrix=new T.Matrix4(),size=V();
+ const firstBike=[],grouped=[],used=[];
+ function collectBike(b){
+  const i=b.index,first=firstBike[i];
+  if(!first){firstBike[i]=b;return}
+  if(first!==true){
+   const batch=motorBatches.get(i)||motorBatch(b);
+   used.push(batch);batch.add(first);grouped.push(first);
+   firstBike[i]=true
+  }
+  motorBatches.get(i).add(b);grouped.push(b)
+ }
  function hide(o){hidden.push(o);o.visible=false}
  function gather(){
   if(pool.length>capacity)return;
@@ -567,6 +582,7 @@ function riderDetails(pool){
   const group=bodies&&publicRoom.actors.length>=8;
   for(const {root,owner,tail,contacts,parts} of pool){
    if(!owner||!root.visible)continue;
+   if(owner.motor?.root.parent&&renderer.capabilities.isWebGL2)collectBike(owner.motor);
    // 進入 57～78 公尺淡出帶的車友仍需各自的透明度。
    if(group&&owner.remote&&parts.body.visible&&parts.body.material.opacity===1){
     bodies.add(parts);hide(parts.body)
@@ -592,6 +608,10 @@ function riderDetails(pool){
   if(shadows.count)shadows.visible=shadows.instanceMatrix.needsUpdate=alpha.needsUpdate=true
  }
  function restore(){
+  firstBike.length=0;
+  for(const bike of grouped)for(const part of bike.panels)part.visible=true;
+  for(const batch of used)batch.clear();
+  used.length=grouped.length=0;
   bodies?.clear();lamps.visible=shadows.visible=false;
   for(const o of hidden)o.visible=true;
   hidden.length=0

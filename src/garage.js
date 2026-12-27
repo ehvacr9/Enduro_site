@@ -164,6 +164,7 @@ function shareBikeShader(o){
 }
 function* buildGarageBike(i){
  const m=yield* assembleBike(i);
+ m.root.traverse(packGaragePart);
  if(i!==0)m.root.traverse(shareBikeShader);
  yield;
  m.roomBike=captureMotorcycle(m);
@@ -225,6 +226,7 @@ async function preloadGarage(){
   }
   await report(++done)
  }
+ rigidBuffers.clear();
  // 所有準備工作共用進站進度。每幀限制 CPU 建模時間，不把重活留到點開的那一刻。
  async function prepareModels(sequence,start,end,title){
   await paintLoading(start,title);

@@ -76,6 +76,57 @@ function packMotorcycle(list,origin){
  for(const p of keep)p.matrix.setPosition(v.setFromMatrixPosition(p.matrix).sub(origin));
  return {g,keep}
 }
+// One flat-shaded shell. Weld only exact matches of position + color within
+// the same rigid joint. Never change triangle order or cross a moving seam.
+function joinMotorcycle(groups){
+ let count=0,faces=0;
+ for(const {g} of groups){count+=g.attributes.position.count;faces+=g.index.count}
+ const pos=new Int16Array(3*count),rgb=new Uint8Array(3*count),ids=new Uint8Array(count);
+ const idx=new Uint32Array(faces),remap=new Uint32Array(count);
+ let n=0,k=0;
+ for(let joint=0;joint<groups.length;joint++){
+  const {g}=groups[joint],a=g.attributes.position.array,b=g.attributes.color.array;
+  const bins=new Int32Array(1<<Math.ceil(Math.log2(max(2,a.length)))),mask=bins.length-1;
+  for(let i=0;i<a.length;i+=3){
+   const x=a[i],y=a[i+1],z=a[i+2],r=b[i],green=b[i+1],blue=b[i+2];
+   let slot=(Math.imul(x,73856093)^Math.imul(y,19349663)^Math.imul(z,83492791)^r^(green<<8)^(blue<<16))&mask;
+   while(bins[slot]){
+    const j=(bins[slot]-1)*3;
+    if(pos[j]===x&&pos[j+1]===y&&pos[j+2]===z&&rgb[j]===r&&rgb[j+1]===green&&rgb[j+2]===blue)break;
+    slot=(slot+1)&mask
+   }
+   if(!bins[slot]){
+    const j=n*3;
+    pos[j]=x;pos[j+1]=y;pos[j+2]=z;rgb[j]=r;rgb[j+1]=green;rgb[j+2]=blue;
+    ids[n]=joint;bins[slot]=++n
+   }
+   remap[i/3]=bins[slot]-1
+  }
+  const index=g.index.array;
+  for(let j=0;j<index.length;j++)idx[k++]=remap[index[j]];
+  groups[joint].g=null
+ }
+ const g=new T.BufferGeometry();
+ g.setAttribute('position',new T.BufferAttribute(pos.slice(0,3*n),3,true));
+ g.setAttribute('color',new T.BufferAttribute(rgb.slice(0,3*n),3,true));
+ g.setAttribute('bikeJoint',new T.BufferAttribute(ids.slice(0,n),1));
+ g.setIndex(new T.BufferAttribute(n<=65535?new Uint16Array(idx):idx,1));
+ g.boundingSphere=new T.Sphere(V(0,.78,0),1.8);
+ return g
+}
+function motorcycleFinish(poses){
+ const mat=solid.clone(),capacity=poses.length/48;
+ mat.customProgramCacheKey=()=>'room-bike-'+capacity;
+ mat.onBeforeCompile=s=>{
+  surfaceFinish.apply(s);
+  s.uniforms.turns={value:poses};
+  const offset=capacity===1?'0':'gl_InstanceID*3';
+  s.vertexShader='attribute float bikeJoint;uniform mat4 turns['+3*capacity+'];\n'+s.vertexShader
+   .replace('#include <begin_vertex>','vec3 transformed=position*(32767./12000.);\n'+
+    'if(bikeJoint>0.5)transformed=(turns['+offset+'+int(bikeJoint)-1]*vec4(transformed,1.)).xyz;')
+ };
+ return mat
+}
 function* prepareMotorcycles(){
  for(const m of models){
   const data=m.roomBike;
@@ -84,7 +135,8 @@ function* prepareMotorcycles(){
   for(let i=0;i<4;i++){
    data.groups[i]=packMotorcycle(data.groups[i],origins[i]);yield
   }
-  data.ready=true
+  data.groups[0].g=joinMotorcycle(data.groups);
+  data.ready=true;yield
  }
 }
 // Use the actual start camera and lights, while the loading screen is up.
@@ -100,7 +152,17 @@ function warmRoomModels(){
   bikes.push(bike);parent.add(bike.root)
  }
  parent.updateMatrixWorld(true);
+ // Warm the instanced shader as well. The first real rendezvous should not
+ // allocate a new program while the player is moving.
+ if(renderer.capabilities.isWebGL2){
+  for(const b of bikes){
+   const batch=motorBatches.get(b.index)||motorBatch(b);
+   batch.add(b);
+   for(const o of b.panels)o.visible=true
+  }
+ }
  return ()=>{
+  for(const b of motorBatches.values())b.clear();
   parent.removeFromParent();outfit.dispose();
   for(const bike of bikes)bike.dispose()
  }
@@ -111,7 +173,9 @@ function warmRoomModels(){
 const spareMotorcycles=new Map();
 function clearMotorcycles(){
  for(const bike of spareMotorcycles.values())bike.release();
- spareMotorcycles.clear()
+ spareMotorcycles.clear();
+ for(const batch of motorBatches.values())batch.dispose();
+ motorBatches.clear()
 }
 function nearMotorcycle(index){
  const spare=spareMotorcycles.get(index);
@@ -119,25 +183,67 @@ function nearMotorcycle(index){
  const m=models[index],data=m.roomBike,root=new T.Group(),instanced=[];
  const steer=group(root),front=group(steer),rear=group(root);
  steer.position.copy(data.axis);front.position.subVectors(data.front,data.axis);rear.position.copy(data.back);
+ const poses=new Float32Array(48),rotor=new T.Matrix4();
+ const frame=mesh(root,data.groups[0].g,motorcycleFinish(poses)),panels=[frame];
+ steer.matrixAutoUpdate=front.matrixAutoUpdate=rear.matrixAutoUpdate=frame.matrixAutoUpdate=false;
  for(const [i,parent] of [root,steer,front,rear].entries()){
-  const {g,keep}=data.groups[i];
-  mesh(parent,g,solid).scale.setScalar(32767/12000);
+  const {keep}=data.groups[i];
   for(const {geometry,material,matrix,instances} of keep){
    const o=instances?instances.clone(false):new T.Mesh(geometry,material);
    if(instances)instanced.push(o);
+   else if(!material.transparent&&matrix.determinant()>0)panels.push(o);
    o.matrixAutoUpdate=false;o.matrix.copy(matrix);parent.add(o)
   }
  }
+ function updateTurns(){
+  steer.updateMatrix();front.updateMatrix();rear.updateMatrix();
+  steer.matrix.toArray(poses,0);
+  rotor.multiplyMatrices(steer.matrix,front.matrix).toArray(poses,16);
+  rear.matrix.toArray(poses,32)
+ }
+ updateTurns();
  function move(r){
   steer.rotation.y=-.39*r.yaw;
-  front.rotation.x=-r.wheel*.34/m.frontR;rear.rotation.x=-r.wheel*.34/m.rearR
+  front.rotation.x=-r.wheel*.34/m.frontR;rear.rotation.x=-r.wheel*.34/m.rearR;
+  updateTurns()
  }
- function release(){for(const o of instanced)o.dispose()}
+ function release(){frame.material.dispose();for(const o of instanced)o.dispose()}
  function dispose(){
   root.removeFromParent();
   if(spareMotorcycles.has(index))release();
   else spareMotorcycles.set(index,bike)
  }
- const bike={index,root,move,dispose,release,steer,grips:data.grips,feet:data.feet};
+ const bike={index,root,panels,poses,move,dispose,release,steer,grips:data.grips,feet:data.feet};
  return bike
+}
+// Reuse opaque decal and frame batches for identical nearby models. The
+// transparent glass, chain instances and overflow bikes retain their own nodes.
+const motorBatches=new Map();
+function motorBatch(bike){
+ const capacity=8,poses=new Float32Array(48*capacity);
+ const panels=bike.panels.map((o,i)=>{
+  const m=new T.InstancedMesh(o.geometry,i?o.material:motorcycleFinish(poses),capacity);
+  m.visible=m.frustumCulled=m.matrixAutoUpdate=false;
+  m.instanceMatrix.setUsage(T.DynamicDrawUsage);world.add(m);
+  return m
+ });
+ let count=0;
+ function add(b){
+  if(count>=capacity)return;
+  poses.set(b.poses,48*count);
+  for(let i=0;i<panels.length;i++){
+   const part=b.panels[i],m=panels[i];
+   m.setMatrixAt(count,part.matrixWorld);m.count=count+1;
+   m.visible=m.instanceMatrix.needsUpdate=true;
+   part.visible=false
+  }
+  count++
+ }
+ function clear(){count=0;for(const m of panels)m.visible=false}
+ function dispose(){
+  for(const m of panels){m.removeFromParent();m.dispose()}
+  panels[0].material.dispose()
+ }
+ const batch={add,clear,dispose,panels};
+ motorBatches.set(bike.index,batch);return batch
 }

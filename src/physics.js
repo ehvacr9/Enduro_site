@@ -772,6 +772,11 @@ function wheelWater(h,v){
   }
  }
 }
+const sprayTones=[
+ null,[0x897968,0xaea799,0x645f51],[0xdcc098,0xa18b74,0x67462e,0xede0bf],
+ [0x4d3728,0x7a5237],[0x486530,0x8fa437,0xa2bd39],[0xb4763c,0xda9c4f,0x876135],
+ [0x392518,0x6a4025,0x895239,0x855736]
+];
 function spray(kind,side=-1,depth=p.depth,force=1,fan=1){
  const a=particles[ptr];
  ptr=(ptr+1)%sprayLimit;
@@ -782,7 +787,8 @@ function spray(kind,side=-1,depth=p.depth,force=1,fan=1){
  a.pose.position.set(p.x+dx*offset,(side>0?p.front:p.rear)+.09+(water?depth:0),p.z+dz*offset);
  a.vx=-k*dx-r*dz;a.vz=-k*dz+r*dx;
  a.vy=water?range(.95,side>0?3.9:5.15)*force:range(.63,kind===6?3.34:2.32);
- a.kind=kind;a.color.set(kind===6?pick([0x392518,0x6a4025,0x895239,0x855736]):kind>=3?(rand()<.29?pick([0x4d3728,0x7a5237]):kind===5?pick([0xb4763c,0xda9c4f,0x876135]):pick([0x486530,0x8fa437,0xa2bd39])):kind===1?pick([0x897968,0xaea799,0x645f51]):kind===2?pick([0xdcc098,0xa18b74,0x67462e,0xede0bf]):0xdba570);
+ const tone=kind>=3&&kind!==6?(rand()<.29?3:kind===5?5:4):kind;
+ a.kind=kind;a.color.set(tone?pick(sprayTones[tone]):0xdba570);
  if(wx.night)a.color.multiplyScalar(kind===2&&beamOn?.27:.091);
  a.life=a.full=range(.3,.74);a.size=range(.043,.11)*(water?.72:kind===1?.61:1)
 }

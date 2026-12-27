@@ -36,7 +36,7 @@ try{
     if(q.center.distanceTo(airCam.position)<q.radius+45&&geo.index!==full)return false
    }
    for(const m of flight.tiles){
-    const q=m.geometry.boundingSphere;
+    const q=tileBounds(m.geometry);
     if(q.center.distanceTo(airCam.position)<q.radius+38&&m.geometry.index!==m.userData.fullIndex)return false
    }
   }

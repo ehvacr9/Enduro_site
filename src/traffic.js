@@ -839,7 +839,7 @@ const trailTraffic=(()=>{
   }
   // Prepare the next approaching outfit before its first visible GPU upload.
   if(nextKit&&!built&&!retired)nextKit.closeKit=closeRider(nextKit.kit);
-  if(nextBike&&!builtBike&&!built)nextBike.fullBike=nearMotorcycle(nextBike.bikeIndex)
+  else if(nextBike&&!builtBike&&!built&&!retired)nextBike.fullBike=nearMotorcycle(nextBike.bikeIndex)
  }
  return {startRide,prepareRoom,clear,move,update,contact,separate,talkHUD,get speech(){return speech},advance,driver,driverAt,lineup,pool,riders,yieldToHorn,routePoint,readLine,motor}
 })();

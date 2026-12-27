@@ -44,6 +44,42 @@ function fair(p,c,pts,w,center=0,bevel=.012){
 }
 // 把沒有相對運動的幾何合併，保留輪組和懸吊的獨立節點
 const solid=new T.MeshPhongMaterial({vertexColors:true,flatShading:true,specular:0x202020,shininess:38});
+const rigidGeometry=new WeakSet();
+// Only immutable, merged showroom parts. A dye, decal or animated attribute must
+// keep its own storage. Normalized attributes also work in depth / mirror passes.
+const rigidBuffers=new Map();
+function shareRigidBuffer(data){
+ // Sample only for lookup. Share a buffer only after an exact comparison.
+ let key=data.constructor.name+':'+data.length;
+ for(let i=0;i<data.length;i+=1+(data.length>>3))key+=':'+data[i];
+ const previous=rigidBuffers.get(key);
+ if(!previous){rigidBuffers.set(key,data);return data}
+ for(let j=0;j<data.length;j++)if(previous[j]!==data[j])return data;
+ return previous
+}
+function packGaragePart(o){
+ const g=o.geometry;
+ if(!rigidGeometry.delete(g)||g.userData.dyes)return;
+ function pack(name,Type,k){
+  const a=g.attributes[name].array,b=new Type(a.length);
+  for(let i=0;i<a.length;i++){
+   if(abs(a[i])>1||name==='color'&&a[i]<0)return;
+   b[i]=round(a[i]*k)
+  }
+  g.setAttribute(name,new T.BufferAttribute(shareRigidBuffer(b),3,true))
+ }
+ pack('position',Int16Array,32767);
+ pack('normal',Int8Array,127);
+ // The palette is linear. Keep dark paint at 16 bits if a byte would
+ // introduce visible banding, especially in the black tires and seat.
+ const rgb=g.attributes.color.array;
+ let byte=true;
+ for(let i=0;i<rgb.length;i++){
+  if(rgb[i]<.08&&abs(rgb[i]-round(rgb[i]*255)/255)>.00045){byte=false;break}
+ }
+ pack('color',byte?Uint8Array:Uint16Array,byte?255:65535);
+ if(g.index)g.index.array=shareRigidBuffer(g.index.array)
+}
 // 車架、輪框和鏈條共用一次配置。直接寫入最後的頂點與索引緩衝，避免換車時複製大型暫存陣列。
 function mergeRigidParts(parent,parts,finish,indexed){
  if(!parts.length)return;
@@ -72,6 +108,7 @@ function mergeRigidParts(parent,parts,finish,indexed){
  g.setAttribute('color',new T.BufferAttribute(col,3));
  if(faces)g.setIndex(new T.BufferAttribute(faces,1));
  g.computeVertexNormals();
+ rigidGeometry.add(g);
  parent.remove(...parts);
  return mesh(parent,g,finish)
 }

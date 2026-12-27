@@ -163,9 +163,10 @@ function moveControls(m,brake,clutch,open,h){
 }
 // 食指與中指從指節延伸到拉桿，指尖跟著拉桿樞軸移動。
 const fingerBase=V(),fingerTarget=V(),fingerHinge=V(),fingerEnd=V(),fingerAxis=V();
+const leverUp=V(0,1,0);
 function coverLever(m,arm){
  const side=arm.s>0?1:0,d=m.instruments,{lever,L}=d.levers[side],grip=d.grips[side].anchor;
- const q=m.steer.quaternion,up=V(0,1,0);
+ const q=m.steer.quaternion,up=leverUp;
  function link(o,u,v){
   const diff=fingerAxis.subVectors(v,u);o.position.copy(u).lerp(v,.5);o.scale.y=diff.length();
   o.quaternion.setFromUnitVectors(up,diff.normalize())
@@ -296,8 +297,9 @@ canopyMaterial.onBeforeCompile=shader=>{
  `)
 };
 // 第一人稱轉頭、倒車時檢查頭部與地形、樹幹之間的空間。
+const sightRay=V(),sightNeck=V(),sightAnchor=V(),sightPivot=V(),sightEye=V();
 function clearSight(pivot,end){
- let ray=end.clone().sub(pivot),length=ray.length();
+ let ray=sightRay.subVectors(end,pivot),length=ray.length();
  if(length<.001)return length;
  let cnt=Math.ceil(length/.094);
  for(let i=1;i<=cnt;i++){
@@ -407,10 +409,10 @@ function view(h,p=rideSample()){
   const gx=sin(sightYaw),gz=-cos(sightYaw);
   const rise=clamp(p.lift,0,1.39),aspect=camera.aspect;
   // 以各車的上三角台為基準，統一視線至把手的淨距，避震、重心與壓車仍傳至頭部。
-  const neck=m.frame.worldToLocal(m.rider.helm.localToWorld(V(0,0,0)));
+  const neck=m.frame.worldToLocal(m.rider.helm.localToWorld(sightNeck.set(0,0,0)));
   const sight=riderSight[bikes[selected].code],pace=smooth(2.4,16,speed);
   const profile=barLayout[selected],baseEye=m.steer.position.y+profile[10]*.001;
-  let anchor=V(
+  let anchor=sightAnchor.set(
    neck.x*.48-.204*look-.064*sweep,
    baseEye+(sight?sight.forward*pace*(1-look)*.47:0)+clamp((neck.y-m.seat-.59)*.48,-.058,.038)-.064*look-.018*sweep,
    mix(m.steer.position.z+profile[11]*.001+.04+.055*p.stand-(sight?sight.forward*pace:0)+clamp(.048*p.weight,-.049,.043),.236,look)
@@ -431,10 +433,10 @@ function view(h,p=rideSample()){
   // 手機已隨手部轉動，削弱額外的高頻視線震動，保留車身、避震和摔車動作。
   const vibration=handheld ? .48 : 1;
   const jitter=(.0023*clamp(speed/21)+.0035*p.brush*clamp(speed/7))*vibration;
-  let pivot=V(p.x,height+m.seat+.56,p.z);
+  let pivot=sightPivot.set(p.x,height+m.seat+.56,p.z);
   let eyeTarget=max(head.y-.085*fallen-(fall?.dive||0)*.25,getHeight(head.x,head.z)+.54-.14*fallen);
   eyeY=camReset?eyeTarget:clamp(approach(eyeY,eyeTarget,sight?.settle??24,h),eyeTarget-.060,eyeTarget+.060);
-  let eye=V(p.x+fx*fore-side*fz,eyeY+jitter*sin(67*now)+vibration*shake*.046*sin(58*now),p.z+fz*fore+side*fx);
+  let eye=sightEye.set(p.x+fx*fore-side*fz,eyeY+jitter*sin(67*now)+vibration*shake*.046*sin(58*now),p.z+fz*fore+side*fx);
   let l=clearSight(pivot,eye);
   camera.position.copy(eye).sub(pivot).clampLength(0,l).add(pivot);
   // 側看經過肩膀時略抬眼，轉到車尾再看向後方路面。俯仰不沿用反向的坡度。

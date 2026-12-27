@@ -96,7 +96,12 @@ async function compareMeshes(){
    const position=mesh.geometry.attributes.position;
    for(let i=0;i<vertices.length;i+=2){
     const k=vertices[i+1];
-    if(position.getY(vertices[i])!==H[k])throw Error('Mesh and collision heights differ');
+    const id=vertices[i],y=position.getY(id)*mesh.scale.y+mesh.position.y;
+    const tolerance=position.array instanceof Int16Array?1/2048:0;
+    if(abs(y-H[k])>tolerance)throw Error('Mesh and collision heights differ '+[y,H[k]]);
+    if(position.getX(id)*mesh.scale.x+mesh.position.x!==X0+(k%N)*.5||
+       position.getZ(id)*mesh.scale.z+mesh.position.z!==Z0+floor(k/N)*.5)
+     throw Error('Terrain shifted off the collision grid');
     if(dry[k]!==H[k])moved++
    }
   }

@@ -9,7 +9,7 @@ const tracing=process.argv.includes('--trace');
 const profile=tracing||process.argv.includes('--profile');
 const renderOnly=process.argv.includes('--render-only');
 // Reproducible crowd in front of the third-person camera. Rider zero remains the latency probe.
-let pack,beep=-1,packMotion;
+let pack,beep=-1,packMotion,phaseOrigin=0;
 // Shift the moving pack with the measured bike during long rides. Keep peer 0
 // on its original reference circle so its network delay stays measurable.
 function followBike(pose){
@@ -26,13 +26,14 @@ function movePack(ms){
 const starts=new Map();
 function trajectory(i,ms){
  if(pack&&i){
-  const [x,z,yaw]=pack,t=ms*.001+i*1.3;
+  const [x,z,yaw]=pack,t=(ms-phaseOrigin)*.001+i*1.3;
   const d=4+Math.floor((i-1)/6)*4+1.4*Math.cos(t),u=((i-1)%6-2.5)*2.2+1.4*Math.sin(t);
   return [x+u*Math.cos(yaw)+d*Math.sin(yaw),z+u*Math.sin(yaw)-d*Math.cos(yaw),
    Math.atan2(Math.cos(yaw+t),-Math.sin(yaw+t)),1.4,.12,.1,0,0,0,0,2600,.2,0]
  }
  const [dx,dz]=i&&packMotion?movePack(ms):[0,0];
- const t=ms*.0005+i*2.4,rad=11+i%5;
+ // Keep the timestamp probe on wall time. Replay the other 48 paths from the same phase.
+ const t=(ms-(i?phaseOrigin:0))*.0005+i*2.4,rad=11+i%5;
  return [dx+((i%7)-3)*7+rad*Math.sin(t),dz-12+(Math.floor(i/7)-3)*7+rad*Math.cos(t),
   Math.atan2(Math.cos(t),Math.sin(t)),.5*rad,.12,.1,0,0,0,0,4400,.38,0]
 }
@@ -88,6 +89,11 @@ function observe(profile){
    largest:Object.entries(sizes).sort((a,b)=>b[1]-a[1]).slice(0,15).map(([k,n])=>[k,mb(n)])}
  };
  window.inspectRoom=()=>{
+  const panels={};
+  for(const m of models)for(const g of m.roomBike.groups)for(const p of g.keep){
+   const k=[p.material.type,!!p.material.map,!!p.material.transparent,!!p.instances].join('/');
+   panels[k]=(panels[k]||0)+1
+  }
   const buffers=new Set();
   for(const m of models)for(const root of [m.rider.torso,m.rider.limbs])root.traverse(o=>{
    const a=o.geometry?.attributes;
@@ -102,7 +108,7 @@ function observe(profile){
    }
   }
   return {kitBytes:[...buffers].reduce((sum,b)=>sum+b.byteLength,0),kitBuffers:buffers.size,
-   items:model.rider.items,third:!firstView,origin:[p.x,p.z,p.heading],poolMs:window.poolMs}
+   panels,items:model.rider.items,third:!firstView,origin:[p.x,p.z,p.heading],poolMs:window.poolMs}
  };
  // Render the same frozen pose both ways, including the actual shaders and livery.
  window.compareBodies=(garments=false)=>{
@@ -150,6 +156,73 @@ function observe(profile){
    for(const o of reference){releaseVariant(o.kitVariant);o.kitVariant=null;o.geometry=o.kitSource}
    for(const [o,mask] of masks)o.layers.mask=mask;
    camera.layers.mask=layers;renderer.setRenderTarget(old);target.dispose()
+  }
+ };
+ // Fixed-camera reference: two copies of each model, different steering and wheel
+ // phases. Reconstruct the four independent joint draws from the original face order.
+ window.compareBikes=()=>{
+  if(typeof motorBatches==='undefined')return null;
+  const w=512,h=256,target=new T.WebGLRenderTarget(w,h),old=renderer.getRenderTarget();
+  const cam=new T.PerspectiveCamera(31,2,.1,20),lights=[];
+  cam.position.set(5.4,1.65,0);cam.lookAt(0,.72,0);cam.layers.set(28);
+  world.traverse(o=>{if(o.isLight){lights.push([o,o.layers.mask]);o.layers.enable(28)}});
+  const shadow=renderer.shadowMap.enabled;
+  renderer.shadowMap.enabled=false;renderer.setRenderTarget(target);
+  function capture(){
+   const pixels=new Uint8Array(w*h*4);
+   renderer.render(world,cam);renderer.readRenderTargetPixels(target,0,0,w,h,pixels);
+   return {pixels,calls:renderer.info.render.calls,triangles:renderer.info.render.triangles}
+  }
+  const stats={models:0,draws:0,batched:0,peakDifference:0};
+  try{
+   for(let n=0;n<models.length;n++){
+    const batch=motorBatches.get(n),pieces=[],pair=[nearMotorcycle(n),nearMotorcycle(n)];
+    const empty=capture();
+    for(const [i,b] of pair.entries()){
+     const g=b.panels[0].geometry,ids=g.attributes.bikeJoint.array,index=g.index.array;
+     b.move({yaw:i?.68:-.58,wheel:i?.52:1.26});
+     b.root.position.z=i?1.3:-1.3;b.root.rotation.y=i?.22:-.13;
+     world.add(b.root);b.root.traverse(o=>o.layers.enable(28));b.panels[0].visible=false;
+     for(let j=0,k=0;j<4;j++){
+      const start=k;
+      while(k<index.length&&ids[index[k]]===j)k++;
+      const copy=new T.BufferGeometry();
+      copy.setAttribute('position',g.attributes.position);copy.setAttribute('color',g.attributes.color);
+      copy.setIndex(g.index);copy.setDrawRange(start,k-start);
+      const part=new T.Mesh(copy,solid);part.layers.set(28);part.matrixAutoUpdate=false;
+      if(j)part.matrix.fromArray(b.poses,(j-1)*16);
+      part.matrix.scale(V(1,1,1).multiplyScalar(32767/12000));
+      pieces.push(part);b.root.add(part)
+     }
+     b.root.updateMatrixWorld(true)
+    }
+    const solo=capture();
+    for(const o of pieces)o.removeFromParent();
+    for(const b of pair)batch.add(b);
+    for(const o of batch.panels)o.layers.enable(28);
+    const merged=capture();
+    let ink=0,changed=0;
+    for(let i=0;i<solo.pixels.length;i+=4){
+     const diff=b=>Math.max(...[0,1,2].map(c=>Math.abs(solo.pixels[i+c]-b.pixels[i+c])));
+     if(diff(empty)>10)ink++;
+     if(diff(merged)>10)changed++
+    }
+    if(ink<1000||changed>ink*.025||merged.triangles!==solo.triangles||merged.calls>=solo.calls)
+     throw Error('bike '+n+' '+[ink,changed,solo.triangles,merged.triangles,solo.calls,merged.calls]);
+    stats.models++;stats.peakDifference=Math.max(stats.peakDifference,changed/ink);
+    stats.draws+=solo.calls;stats.batched+=merged.calls;
+    batch.clear();for(const o of batch.panels)o.layers.disable(28);
+    for(const o of pieces)o.geometry.dispose();
+    for(const b of pair){
+     b.root.traverse(o=>o.layers.disable(28));b.root.position.set(0,0,0);b.root.rotation.y=0;
+     for(const o of b.panels)o.visible=true;
+     b.dispose()
+    }
+   }
+   return stats
+  }finally{
+   for(const [o,mask] of lights)o.layers.mask=mask;
+   renderer.shadowMap.enabled=shadow;renderer.setRenderTarget(old);target.dispose()
   }
  };
  // Optional diagnostics. Only consume timer queries that the GPU has already completed.
@@ -207,9 +280,10 @@ function observe(profile){
  window.atlasStatus=()=>{
   const tiles=flight.tiles,attrs=tiles[0].geometry.attributes;
   const stride=Object.values(attrs).reduce((n,a)=>n+a.itemSize*a.array.BYTES_PER_ELEMENT,0);
+  const compact=attrs.position.array instanceof Int16Array;
   return {high:aerial.active,restored:tiles.every(t=>t.visible),tiles:tiles.length,
    fullBytes:tiles.length*stride*attrs.position.count,
-   farBytes:tiles.length*(stride*new Set(farIndex.array).size+farIndex.count*4)}
+   farBytes:tiles.length*((stride+(compact?6:0))*new Set(farIndex.array).size+farIndex.count*(compact?2:4))}
  };
  const fetchReal=window.fetch;
  window.fetch=async function(url,opts){
@@ -237,6 +311,7 @@ function metrics(stage,{samples:s,network:n,longTasks},hostGaps){
  const elapsed=s.at(-1)[0]-s[0][0];
  const actual=times.map((d,i)=>d+s[i+1][9]-s[i][9]),work=s.map(v=>v[4]-v[9]);
  const out={stage,frames:s.length,seconds:+(elapsed/1000).toFixed(1),fps:+(1000*times.length/elapsed).toFixed(1),
+  calls95:q(s.map(v=>v[5]),.95),triangles95:q(s.map(v=>v[10]),.95),
   p99:q(times,.99),over50:times.filter(d=>d>50).length,at100:times.filter(d=>d>=99.95).length,
   callback100:actual.filter(d=>d>=100).length,callback99:q(actual,.99),callbackMax:q(actual,1),outside99:q(actual.map((d,i)=>d-work[i]),.99),
   p95:q(times,.95),maxMs:q(times,1),lateStart95:q(s.map(v=>v[9]),.95),long100:times.filter(v=>v>100).length,frameWork95:q(frames,.95),cpu95:q(s.map(v=>v[4]-v[9]),.95),actors95:q(s.map(v=>v[11]),.95),triangles:q(s.map(v=>v[10]),.5),calls:q(s.map(v=>v[5]),.5),voices:q(s.map(v=>v[12]),1),clockSpanMs:+(q(s.map(v=>v[13]),1)-q(s.map(v=>v[13]),0)).toFixed(1),rigs:q(s.map(v=>v[6]),.5),closeMax:q(s.map(v=>v[14]),1),
@@ -254,6 +329,7 @@ function metrics(stage,{samples:s,network:n,longTasks},hostGaps){
   console.log('profile',stage,JSON.stringify({summary,worst}))
  }
  assert.ok(out.voices<=8,'remote sound sources grew with the roster');
+ if(stage==='pack'||stage==='ride')assert.ok(out.calls>2&&out.triangles>1000,'only the lens pass was counted');
  if(stage==='pack')assert.ok(out.rigs>=40,'crowd is out of view');
  for(let i=0;i<times.length;i++)if(times[i]>=99.95||actual[i]>=100){
   const end=s[i+1][1]-work[i+1],start=end-actual[i];
@@ -276,8 +352,18 @@ function metrics(stage,{samples:s,network:n,longTasks},hostGaps){
   .replace('await trailTraffic.prepareRoom();','{const before=performance.now();await trailTraffic.prepareRoom();window.poolMs=performance.now()-before}')
   .replace('function frame(time,eye=p,high=false){',s=>s+'const startActors=performance.now();')
   .replace(/(trailTraffic\.update\(eye,actors,high\);[\s\S]*?)(\n }\n function labels\(\))/,'$1 window.actorsMs=performance.now()-startActors;$2')
-  .replace('function tick(time){','function tick(time){window.frameStart=performance.now();window.beginFrame?.(time);')
-  .replace('requestAnimationFrame(tick)\n}',"if(mode==='ride'||mode==='fly')recordFrame(time);requestAnimationFrame(tick)\n}");
+  // Three normally resets per render, so the final phone composite alone reports 1 draw.
+  // Reset once per measured frame, counting shadows, secondary views, world and composite.
+  .replace('function tick(time){',`function tick(time){
+   if(!window.run?.on)return measuredTick(time);
+   const reset=renderer.info.autoReset;
+   renderer.info.autoReset=false;renderer.info.reset();
+   try{
+    window.frameStart=performance.now();window.beginFrame?.(time);
+    measuredTick(time);recordFrame(time)
+   }finally{renderer.info.autoReset=reset}
+  }
+  function measuredTick(time){`);
  assert.ok(code.includes('siteRoom=true')&&code.includes('recordFrame(time)')&&code.includes('window.actorsMs=performance.now()'),'build the Beta client before running the room benchmark');
  const browser=await chromium.launch({channel:'chrome',args:['--enable-unsafe-swiftshader','--autoplay-policy=no-user-gesture-required']});
  try{
@@ -374,6 +460,7 @@ function metrics(stage,{samples:s,network:n,longTasks},hostGaps){
    const trace=tracing?await require('./ride-trace.cjs')(page,true):null;
    async function sample(name){
     const main=name==='ride'||name==='flight';
+    phaseOrigin=Date.now();
     if(trace&&main)await trace.start();
     await page.waitForTimeout(1700);
     const hostGaps=[];
@@ -451,7 +538,9 @@ function metrics(stage,{samples:s,network:n,longTasks},hostGaps){
    const atlas=await page.evaluate(()=>atlasStatus());
    console.log('atlas',JSON.stringify(atlas));
    assert.ok(atlas.high&&atlas.restored&&atlas.farBytes<atlas.fullBytes/3,'high atlas or close terrain');
-   if(!renderOnly)assert.ok(await page.evaluate(()=>roomPeak()<.00001&&soundBanks().active===0),'silent when high')
+   if(!renderOnly)assert.ok(await page.evaluate(()=>roomPeak()<.00001&&soundBanks().active===0),'silent when high');
+   console.log('frozen motorcycles',await page.evaluate(()=>compareBikes()));
+   assert.deepEqual(errors.slice(0,4),[])
   }finally{
    for(const timer of timers)clearInterval(timer);
    await page.close();server.close();server.closeAllConnections();db.close()

@@ -38,10 +38,18 @@ function groundLayout(index){
 function distantGround(parts,layout){
  const geo=new T.BufferGeometry(),stride=layout.vertices.length;
  for(const [name,attr] of Object.entries(parts[0].geometry.attributes)){
-  const n=attr.itemSize,values=new attr.array.constructor(parts.length*stride*n);
+  const Type=name==='position'?Float32Array:attr.array.constructor;
+  const n=attr.itemSize,values=new Type(parts.length*stride*n);
   let k=0;
   for(const m of parts){
    const src=m.geometry.attributes[name].array;
+   if(name==='position'&&m.geometry.userData.worldSphere){
+    const {x,y,z}=m.position,s=m.scale.x;
+    for(const i of layout.vertices){
+     values[k++]=src[i*3]*s+x;values[k++]=src[i*3+1]*s+y;values[k++]=src[i*3+2]*s+z
+    }
+    continue
+   }
    for(const i of layout.vertices)for(let j=0;j<n;j++)values[k++]=src[i*n+j]
   }
   geo.setAttribute(name,new T.BufferAttribute(values,n,attr.normalized))
@@ -102,7 +110,7 @@ function flightDetail(v,farPlane){
  if(a.lastTile.distanceToSquared(v)<9&&abs(a.lastFar-farPlane)<10)return;
  a.lastTile.copy(v);a.lastFar=farPlane;
  const crowded=publicRoom.active&&a.beacons.length>=12;
- const size=clamp(innerHeight*renderer.getPixelRatio()/612,1,1.8)*(crowded?.78:1);
+ const size=clamp(innerHeight*renderer.getPixelRatio()/612,1,1.8)*(crowded?.78:1)*(1-airBudget.tier*.085);
  // 遠山網格環繞整幅場景，當整個視錐都在林道範圍內時，略過這層外圈。
  const edge=min(v.x-X0,X0+landWidth-v.x,v.z-Z0,Z0+landDepth-v.z);
  const reach=farPlane*sqrt(1+(1+airCam.aspect**2)*Math.tan(airCam.fov*PI/360)**2)+24;
@@ -132,18 +140,20 @@ function flightDetail(v,farPlane){
   // The track remains legible beyond the individual blades and gravel.
   const range=crowded?(m.material===trackMat?108:60):
    m.material===trackMat?185:m.material===brushMaterial?112:82;
-  m.visible=center.distanceToSquared(v)<(radius+range*size+(m.visible?12:0))**2
+  const limit=max(35,range*size)+(m.visible?12:0);
+  m.visible=center.distanceToSquared(v)<(radius+limit)**2&&
+    (!airBudget.tier||m.userData.rideBounds.box.distanceToPoint(v)<limit)
  }
  for(const {geo,full,far} of a.details){
   const {center,radius}=tileBounds(geo);
-  const next=center.distanceToSquared(v)>(radius+size*(geo.index===full?62:52))**2?far:full;
+  const next=center.distanceToSquared(v)>(radius+max(36,size*(geo.index===full?62:52)))**2?far:full;
   if(geo.index!==next)geo.setIndex(next)
  }
  for(const m of a.tiles){
-  const {center,radius}=m.geometry.boundingSphere,index=m.geometry.index,full=m.userData.fullIndex;
+  const {center,radius}=tileBounds(m.geometry),index=m.geometry.index,full=m.userData.fullIndex;
   const gap=center.distanceTo(v)-radius;
   const next=gap>size*(index===farIndex?89:106)?farIndex:
-   gap>size*(index===full?55:44)?distantIndex:full;
+   gap>max(35,size*(index===full?55:44))?distantIndex:full;
   if(next!==index)m.geometry.setIndex(next)
  }
  // 只在可見格或細節等級更新時重建候選清單。轉動鏡頭時沿用騎乘的包圍盒。

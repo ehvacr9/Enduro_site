@@ -2,6 +2,25 @@
 const quality={scale:.85,minScale:.61,brush:32,details:30,terrain:28};
 let rideScale=quality.scale,rideFrameMs=1000/60;
 let gapWindows=0,restFrame=false,restUntil=0;
+// Only the distant scenery budget changes. Hold a tier for several stable
+// windows before restoring detail. Flight and riding keep independent histories.
+function sceneryBudget(){
+ return {tier:0,stable:0,slow:0}
+}
+const roadBudget=sceneryBudget(),airBudget=sceneryBudget();
+function adjustScenery(budget,busy,uneven,steady){
+ if(!handheld)return false;
+ const old=budget.tier;
+ budget.slow=uneven?budget.slow+1:0;
+ budget.stable=steady?budget.stable+1:0;
+ if(budget.slow>=(busy?1:2)||busy&&!old)budget.tier=min(2,old+1);
+ else if(budget.stable>=8&&old>(busy?1:0))budget.tier--;
+ if(old===budget.tier)return false;
+ budget.stable=budget.slow=0;
+ if(budget===roadBudget)lastCull.x=Infinity;
+ else flight.lastTile.x=Infinity;
+ return old<budget.tier
+}
 // 低幀率時若只看毫秒，每幀都可能重畫第二個視角。以近期的幀間隔錯開工作。
 function secondaryPeriod(base,frames,limit){
  if(mode!=='ride')return base;
@@ -51,6 +70,9 @@ function tuneFrameRate(fps){
  gapWindows=uneven?2:max(0,gapWindows-1);
  slowWindows=uneven?slowWindows+1:0;
  fastWindows=!lateFrames&&fps>=55?fastWindows+1:0;
+ if(adjustScenery(roadBudget,crowded,uneven,!lateFrames&&fps>=55)&&fps>=38){
+  slowWindows=0;return
+ }
  if(slowWindows<downAfter&&fastWindows<10)return;
  const scale=clamp(rideScale+(slowWindows>=downAfter?-.08:.04),quality.minScale,quality.scale);
  slowWindows=fastWindows=0;

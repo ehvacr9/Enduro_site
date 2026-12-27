@@ -192,8 +192,7 @@ async function prepareFlight(){
  await paintLoading(87,'建立外圍山景');
  makeHills();
  flight.tiles=chunks.filter(m=>m.userData.fullIndex);
- if(handheld)flight.details=[];
- else prepareAirDetails();
+ prepareAirDetails();
  prepareAirBlocks();packFoliage();
  // 手機由騎乘與飛行各自的鏡頭挑選可見區塊，不在起點一次上傳整座林道。
  if(handheld)return;
@@ -404,6 +403,8 @@ function leaveFlight(){
 // Retain the projected strokes, never the screen position of a rider.
 // Reuse storage while the camera turns; keep the compass and beacons at RAF rate.
 const beaconLines=new Float32Array(49*4),overlayPoint=V(),overlayClip=new T.Matrix4();
+const beaconPoint=V(),badgeSlots=new Float32Array(56*3),badgeOffsets=[-29,32,-52,0,0,58,-75];
+const badgeTextWidth=new Map();
 function airOverlay(time){
  const a=flight,cam=airCam,r=garageRoutes[a.index],v=cam.position,w=innerWidth,h=innerHeight;
  const g=surveyCanvas(flyCanvas,w,h,a.overlayDpr),height=v.y-airFloor(v.x,v.z);
@@ -427,16 +428,29 @@ function airOverlay(time){
    on=true
   }
  }
- let used=[];
+ let used=0;
+ function overlap(x,y,u){
+  for(let i=0;i<used;i+=3){
+   if(abs(badgeSlots[i]-x)<u+badgeSlots[i+2]+6&&abs(badgeSlots[i+1]-y)<26)return true
+  }
+  return false
+ }
  function badge(q,text,c='#f1ffe7',preferred=0,force=false){
   const b=project(q,.65);if(!b)return;
   const [x,y]=b;g.font='bold '+(w<660?11:13)+'px "Microsoft JhengHei"';
-  const u=g.measureText(text).width*.5+9;
   if(x<0||x>w||y<0||y>h)return;
-  for(let [sx,sy] of [[preferred,-29],[preferred,32],[0,-52],[u+15,0],[-u-15,0],[preferred,58],[preferred,-75]]){
+  const key=(w<660?11:13)+text;
+  let u=badgeTextWidth.get(key);
+  if(u===undefined){
+   if(badgeTextWidth.size>=200)badgeTextWidth.clear();
+   u=g.measureText(text).width*.5+9;badgeTextWidth.set(key,u)
+  }
+  for(let i=0;i<badgeOffsets.length;i++){
+   const sy=badgeOffsets[i],sx=i===2?0:i===3?u+15:i===4?-u-15:preferred;
    const X=clamp(x+sx,u+8,w-u-8),Y=clamp(y+sy,80,h-62);
-   if(!force&&((X<223&&Y<146)||(X<220&&Y>h-260)||abs(X-w*.5)<140&&Y<88||used.some(l=>abs(l[0]-X)<u+l[2]+6&&abs(l[1]-Y)<26)))continue;
-   used.push([X,Y,u]);g.strokeStyle=c;g.lineWidth=1.15;g.beginPath();g.moveTo(x,y);g.lineTo(X,Y);g.stroke();
+   if(!force&&((X<223&&Y<146)||(X<220&&Y>h-260)||abs(X-w*.5)<140&&Y<88||overlap(X,Y,u)))continue;
+   badgeSlots[used++]=X;badgeSlots[used++]=Y;badgeSlots[used++]=u;
+   g.strokeStyle=c;g.lineWidth=1.15;g.beginPath();g.moveTo(x,y);g.lineTo(X,Y);g.stroke();
    g.fillStyle=c;g.beginPath();g.arc(x,y,3.5,0,TAU);g.fill();
    g.fillStyle='#081c1fe6';g.beginPath();g.roundRect(X-u,Y-11.5,u*2,23,5);g.fill();
    g.fillStyle=c;g.textAlign='center';g.textBaseline='middle';g.fillText(text,X,Y);break
@@ -470,7 +484,7 @@ function airOverlay(time){
   // 接近時把信標底端抬到安全帽上方，保留騎士輪廓。
   const distance=hypot(x-v.x,z-v.z,height);
   const near=!mine&&vehicle.rig?1-smooth(7,21,distance):0;
-  const q={x,z,y:(vehicle.floorY??getHeight(x,z))+.65+near*1.24};
+  const q=beaconPoint.set(x,(vehicle.floorY??getHeight(x,z))+.65+near*1.24,z);
   if(!inView(q,0))return;
   const bx=(.5+.5*vector.x)*w,by=(.5-.5*vector.y)*h;
   const dy=clamp(distance*.14,3.8,93),tip=inView(q,dy)||inView(q,dy*.38);
@@ -642,7 +656,9 @@ function flightViewport(time,height){
  const ms=a.spent/a.frames;
  const busy=publicRoom.active&&a.beacons.length>=12;
  a.stable=ms<18?a.stable+1:0;
- const step=ms>(busy?19:24)?-.08:a.stable>=(busy?5:1)?.04:0;
+ const uneven=ms>(busy?19:24);
+ const lighten=adjustScenery(airBudget,busy&&height<88,uneven,ms<18);
+ const step=uneven?(lighten&&ms<26?0:-.08):a.stable>=(busy?5:1)?.04:0;
  // Hold pixel headroom while orbiting a crowded clearing. Preserve near models
  // and let the high-altitude panorama return to the full viewport.
  const ceiling=quality.scale-(busy?.08*(1-smooth(36,88,height)):0);

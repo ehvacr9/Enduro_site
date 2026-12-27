@@ -1,5 +1,5 @@
 // 陪騎使用獨立脈衝波，沿用車款點火節奏和齒比。音源隨近景車友輪用。
-function trafficSound(r,yaw){
+function trafficSound(r,yaw,out={}){
  const flying=mode==='fly',eye=flying?airCam.position:p;
  const dx=r.x-eye.x,dz=r.z-eye.z,dy=(r.floorY??getHeight(r.x,r.z))+.72-(flying?eye.y:p.height);
  const distance=max(.35,hypot(dx,dz,dy)),fx=sin(yaw),fz=-cos(yaw);
@@ -14,7 +14,8 @@ function trafficSound(r,yaw){
  const attenuation=(1-smooth(36,54,distance))/(1+(distance/6.2)**1.54);
  const gain=attenuation*(.109+.127*effort+.065*rpm+.048*overrun)*(.89+.11*front)*(.9+.1*facing)*(cut?.48:1);
  const cutoff=(620+1660*effort+1240*rpm-410*overrun)*(.78+.22*front)/(1+.032*distance);
- return {gain,hz,cutoff,pan:lateral*.94,distance}
+ out.gain=gain;out.hz=hz;out.cutoff=cutoff;out.pan=lateral*.94;out.distance=distance;
+ return out
 }
 function makeTrafficVoice(){
  const osc=audio.createOscillator(),filter=audio.createBiquadFilter(),gain=audio.createGain();
@@ -23,7 +24,7 @@ function makeTrafficVoice(){
  const base=audio.createGain();
  osc.connect(base).connect(filter).connect(stereo).connect(gain).connect(soundOutput.traffic);
  osc.start();
- return {osc,base,filter,gain,stereo,owner:null}
+ return {osc,base,filter,gain,stereo,owner:null,spatial:{},faders:[]}
 }
 const trafficWaves=new Map();
 function trafficWave(bike){
@@ -47,6 +48,7 @@ function releaseTrafficAudio(){
   idleMotors.push(rig.voice);rig.voice=null
  }
  for(const voice of idleMotors){
+  voice.closed=true;voice.faders.length=0;
   retireLayers(voice);voice.gain.disconnect();voice.osc.stop()
  }
  idleMotors.length=0;lastRemoteMix=-1
@@ -70,7 +72,7 @@ function mixTraffic(){
   for(const e of roomEvents){
    if(e.until<=now||!publicRoom.actors.includes(e.r)){
     e.volume.disconnect();e.stop();roomEvents.delete(e)
-   }else moveCue(e,trafficSound(e.r,yaw))
+   }else moveCue(e,trafficSound(e.r,yaw,e.spatial))
   }
   for(const rig of trailTraffic.pool)if(rig.owner?.rpm&&rig.owner.range<54**2&&!(rig.owner.motorAfter>now))closestMotors.push(rig);
   // A small distance tie-breaker keeps adjacent bikes from swapping sample
@@ -88,7 +90,7 @@ function mixTraffic(){
    if(idleMotors.length&&idleMotors[0].ready>now&&online)continue;
    rig.voice=idleMotors.shift()||makeTrafficVoice()
   }
-  const f=trafficSound(r,yaw),voice=rig.voice;
+  const voice=rig.voice,f=trafficSound(r,yaw,voice.spatial);
   if(voice.owner!==r){
    retireLayers(voice);
    voice.base.gain.setValueAtTime(1,now);

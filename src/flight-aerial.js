@@ -29,9 +29,12 @@ const aerial=(()=>{
    sunlight.push({source,light});scene.add(light)
   }
   const foliage=new T.MeshLambertMaterial({flatShading:true,transparent:true});
+  // The aerial map already contains all the crowns. At altitude fade their
+  // additional 3D silhouettes into it before submitting the outer ring.
+  const woodsEnd=handheld?302:360;
   const landmark=new T.MeshLambertMaterial({flatShading:true,vertexColors:true,transparent:true,side:T.DoubleSide});
   for(const mat of [foliage,landmark]){
-   const end=mat===foliage?360:580;
+   const end=mat===foliage?woodsEnd:580;
    mat.onBeforeCompile=s=>{
     s.uniforms.coverage=blend;s.uniforms.rangeEnd={value:end};
     s.vertexShader='varying float slant;\n'+s.vertexShader.replace('#include <project_vertex>','#include <project_vertex>\nslant=length(mvPosition.xyz);');
@@ -49,7 +52,7 @@ const aerial=(()=>{
    if(!woods)continue;
    const m=new T.InstancedMesh(flight.crown,foliage,0);
    m.count=view.count;m.instanceMatrix=view.instanceMatrix;m.instanceColor=view.instanceColor;
-   m.boundingSphere=view.boundingSphere;add(m,m.boundingSphere,360)
+   m.boundingSphere=view.boundingSphere;add(m,m.boundingSphere,woodsEnd)
   }
   for(const m of chunks){
    if(m.name==='Yard roof'||m.name==='Yard skyline'||m.userData.mast)add(new T.Mesh(m.geometry,landmark),m.geometry.boundingSphere,580)
@@ -167,8 +170,12 @@ const aerial=(()=>{
     // Gather only the vertices referenced by the far index from this
     // weather's surface. The close meshes keep their full riding buffers.
     if(flight.tiles.length){
-     ground=distantGround(flight.tiles,groundLayout(farIndex.array));
-     ground.receiveShadow=true;world.add(ground);
+     const layout=groundLayout(farIndex.array),stride=floor(65535/layout.vertices.length);
+     ground=group(world);
+     for(let i=0;i<flight.tiles.length;i+=stride){
+      const part=distantGround(flight.tiles.slice(i,i+stride),layout);
+      part.receiveShadow=true;ground.add(part)
+     }
      for(const tile of flight.tiles)tile.visible=false
     }
    }
@@ -179,7 +186,7 @@ const aerial=(()=>{
    weather={id:wx.id,rain:wx.rain,online:publicRoom.active}
   }finally{
    if(ground){
-    ground.removeFromParent();ground.geometry.dispose();
+    ground.removeFromParent();for(const part of ground.children)part.geometry.dispose();
     for(const tile of flight.tiles)tile.visible=true
    }
    if(compact)restoreFlightDetail();

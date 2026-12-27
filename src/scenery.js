@@ -15,9 +15,9 @@ function tileNormals(geo){
  const count=geo.attributes.position.count;
  if(!normalScratch.has(count))normalScratch.set(count,new T.BufferAttribute(new Float32Array(count*3),3));
  const temp=normalScratch.get(count);
- const packed=geo.attributes.normal??new T.BufferAttribute(new Int16Array(count*3),3,true);
+ const packed=geo.attributes.normal??new T.BufferAttribute(new Int8Array(count*3),3,true);
  geo.setAttribute('normal',temp);geo.computeVertexNormals();
- for(let i=0;i<temp.array.length;i++)packed.array[i]=round(32767*temp.array[i]);
+ for(let i=0;i<temp.array.length;i++)packed.array[i]=round(127*temp.array[i]);
  geo.setAttribute('normal',packed);packed.needsUpdate=true
 }
 function terrainTileBuilder(){
@@ -457,7 +457,11 @@ function reflectTrail(now,preload=false,viewCamera=camera,delay=1){
  // 同一水坑才可借用上一張倒影，儀表上傳或繪製吃緊時最多多等約一幀。
  if(!preload&&body===reflectedPool){
   const period=secondaryPeriod(rideScale<.75?100:66,4,150);
-  if(now-waterStamp<period+min(rideFrameMs,period*(delay-1)))return
+  if(now-waterStamp<period+min(rideFrameMs,period*(delay-1)))return;
+  // Let an overdue mirror or shadow go first, but never postpone new water.
+  if(handheld&&now-waterStamp<period+2*rideFrameMs&&
+     (mode==='ride'&&mirrorDue(now)&&now-mirrorStamp>=mirrorInterval()*1.5||
+      renderer.shadowMap.enabled&&now-shadowStamp>=205))return
  }
  const eye=mirror.position.copy(viewCamera.position);
  eye.y=2*y-eye.y;
@@ -525,11 +529,12 @@ function waterMat(){
  return m
 }
 let shadowMoved=true;
+const sunFocus=V(),sunOffset=V(15,24,11);
 function followSun(eye=camera,yaw=sightYaw){
- let v=shadowLight.target.position,focus=eye.position.clone().add(V(sin(yaw)*8,-1.6,-cos(yaw)*8));
+ let v=shadowLight.target.position,focus=sunFocus.set(sin(yaw)*8,-1.6,-cos(yaw)*8).add(eye.position);
  if(v.distanceToSquared(focus)>6.25||(camReset&&eye===camera)||!renderer.shadowMap.enabled){
   shadowMoved=true;v.copy(focus);
-  shadowLight.position.copy(v).add(V(15,24,11));
+  shadowLight.position.copy(v).add(sunOffset);
   shadowLight.target.updateMatrixWorld()
  }
  ripple.value=performance.now()*.001
@@ -934,21 +939,27 @@ const cells=new Map(),lastCull=V(Infinity,0,0);
 // 固定草木以地塊中心為原點，每軸量化誤差最多 0.49 mm。保留所有三角形和原碰撞資料。
 function packFoliage(){
  for(const m of chunks){
-  if(m.material!==canopyMaterial&&m.material!==brushMaterial)continue;
+  const ground=m.material===trailMat;
+  const prop=m.material===flat&&!m.userData.mast&&!m.name&&!m.userData.bed&&!m.userData.indices;
+  if(!ground&&!prop&&m.material!==canopyMaterial&&m.material!==brushMaterial)continue;
+  if(m.isInstancedMesh||m.position.lengthSq()||m.quaternion.w!==1||m.scale.x!==1||m.scale.y!==1||m.scale.z!==1)continue;
   const g=m.geometry,bounds=g.boundingSphere;
-  if(bounds.radius>=31.99)continue;
+  if(bounds.radius>=(ground?31:31.99)||g.userData.worldSphere)continue;
   const {array}=g.attributes.position,data=new Int16Array(array.length);
-  const {x,y,z}=bounds.center;
+  // Neighbouring tiles must round shared vertices to the same world grid.
+  const anchor=bounds.center.clone().multiplyScalar(1024).round().multiplyScalar(1/1024);
+  const {x,y,z}=anchor;
   for(let i=0;i<data.length;i+=3){
    data[i]=round(1024*(array[i]-x));
    data[i+1]=round(1024*(array[i+1]-y));
    data[i+2]=round(1024*(array[i+2]-z))
   }
   g.setAttribute('position',new T.BufferAttribute(data,3));
-  m.position.copy(bounds.center);m.scale.setScalar(1/1024);m.updateMatrix();
+  m.position.copy(anchor);m.scale.setScalar(1/1024);m.updateMatrix();
   // Three.js 用局部包圍球進行視錐剔除。騎乘與飛行的距離判斷則使用世界座標。
+  if(ground)bounds.radius+=.5;
   g.userData.worldSphere=bounds;
-  g.boundingSphere=new T.Sphere(V(),bounds.radius*1024+1)
+  g.boundingSphere=new T.Sphere(bounds.center.clone().sub(anchor).multiplyScalar(1024),bounds.radius*1024+1)
  }
 }
 function tileBounds(g){return g.userData.worldSphere??g.boundingSphere}
@@ -1041,21 +1052,24 @@ function cull(){
  if(mode==='ride'&&lastCull.distanceToSquared(camera.position)<.09)return;
  lastCull.copy(camera.position);
  // 以晴天 99 公尺處的霧量為準。雨夜縮短遠景，近景與地面精度不變。
- const reach=min(99,1.66/world.fog.density),mirrorRange=max(42,reach*.65);
+ const tier=roadBudget.tier,reach=min(99,1.66/world.fog.density),mirrorRange=max(40,reach*(.65-.07*tier));
  outsideMirrors.length=rideTiles.length=0;
  for(const {node,x,z,r} of cells.values()){
   node.visible=(x-lastCull.x)**2+(z-lastCull.z)**2<(reach+r)**2;
   if(!node.visible)continue;
   for(const m of node.children){
    const q=tileBounds(m.geometry);
-   const range=m.material===brushMaterial?quality.brush:m.userData.bed?quality.details:reach;
+   const range=m.material===brushMaterial?quality.brush-2*tier:m.userData.bed?quality.details-tier:
+    m.material===canopyMaterial?reach*(1-.045*tier):reach;
    const distance=q.center.distanceToSquared(camera.position);
    m.visible=distance<(q.radius+range)**2;
+   if(m.visible&&tier)m.visible=m.userData.rideBounds.box.distanceToPoint(camera.position)<range;
    if(!m.visible)continue;
    rideTiles.push(m);
    if((m.material===canopyMaterial||m.material===trailMat)&&distance>(q.radius+mirrorRange)**2)outsideMirrors.push(m);
    if(m.userData.fullIndex){
-    const next=distance>(q.radius+56)**2?farIndex:distance>(q.radius+quality.terrain)**2?distantIndex:m.userData.fullIndex;
+    const far=56-4*tier+(tier&&m.geometry.index!==farIndex?2:0);
+    const next=distance>(q.radius+far)**2?farIndex:distance>(q.radius+quality.terrain)**2?distantIndex:m.userData.fullIndex;
     if(m.geometry.index!==next)m.geometry.setIndex(next)
    }
   }

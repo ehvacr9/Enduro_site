@@ -7,7 +7,9 @@ function probeWater(){
  const gl=renderer.getContext(),pixel=new Uint8Array(4),stats=[];
  const flush=()=>gl.readPixels(0,0,1,1,gl.RGBA,gl.UNSIGNED_BYTE,pixel);
  function sample(label,run){
-  const t=performance.now();run();flush();
+  const t=performance.now(),reset=renderer.info.autoReset;
+  if(label!=='start'){renderer.info.autoReset=false;renderer.info.reset()}
+  try{run();flush()}finally{renderer.info.autoReset=reset}
   stats.push({label,ms:Math.round(performance.now()-t),programs:renderer.info.programs.length,textures:renderer.info.memory.textures,
    drops:lensDrops.length,factor:reflectFactor.value,calls:renderer.info.render.calls,triangles:renderer.info.render.triangles});
  }
@@ -30,6 +32,17 @@ function probeWater(){
  resetState(pools[0][0]);p.v=9;
  trailForces(step,p.v);
  sample('crossing',()=>renderRide(.016));
+ wipeLens();
+ // Wrap several times, expire alternate drops, then reuse every vacant slot.
+ const slots=new Set(lensSlots),active=()=>Array.from({length:lensDrops.length},(_,i)=>
+   lensSlots[(i+lensDrops.head)%lensSlots.length]);
+ for(let i=0;i<913;i++)addDroplet(true);
+ if(lensDrops.length!==294||lensDrops.head!==913%294)throw Error('Lens capacity');
+ const survivors=active().filter((d,i)=>{if(i%2)d.life=0;return i%2===0});
+ renderRide(0);
+ if(lensDrops.length!==147||active().some((d,i)=>d!==survivors[i]))throw Error('Lost lens order');
+ for(let i=0;i<147;i++)addDroplet();
+ if(new Set(active()).size!==294||active().some(d=>!slots.has(d)))throw Error('Reused active lens slot');
  wipeLens();
  firstView=false;clearSpray();
  const [s,,length]=pools[0];

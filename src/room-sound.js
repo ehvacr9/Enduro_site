@@ -81,7 +81,7 @@ function remoteCue(r,type){
   }
   stop=()=>src.stop()
  }
- const e={r,type,pan,volume,stop,until:at+(beep?.27:src.buffer.duration)};
+ const e={r,type,pan,volume,stop,spatial:f,until:at+(beep?.27:src.buffer.duration)};
  roomEvents.add(e);moveCue(e,f,true)
 }
 function moveCue(e,f,first=false){
@@ -103,26 +103,35 @@ function retireLayers(v){
  const t=audio.currentTime;
  for(const {src,g} of v.layers){
   g.gain.setTargetAtTime(0,t,.012);src.stop(t+.065);
-  src.onended=()=>{src.disconnect();g.disconnect()}
+  src.onended=()=>{
+   src.disconnect();g.disconnect();
+   if(!v.closed&&v.faders.length<3)v.faders.push(g)
+  }
  }
  v.layers=null
 }
 function layerEngine(v,r,f,near){
  const bank=near&&roomSamples.get(r.bike.code),t=audio.currentTime;
- if(!bank){retireLayers(v);v.base.gain.setTargetAtTime(1,t,.025);return}
+ if(!bank){
+  if(v.layers){retireLayers(v);v.base.gain.setTargetAtTime(1,t,.025)}
+  return
+ }
  if(!v.layers){
+  v.base.gain.setTargetAtTime(0,t,.025);
   v.layers=['idle','pull','open'].map((k,i)=>{
-   const src=audio.createBufferSource(),g=audio.createGain();g.gain.value=0;
+   // Sources are single use. Reuse the fader only after the old source ended.
+   const src=audio.createBufferSource(),g=v.faders.pop()||audio.createGain();
+   g.gain.cancelScheduledValues(t);g.gain.setValueAtTime(0,t);
    src.buffer=bank[k];src.loop=true;src.connect(g).connect(v.filter);
    const rpm=[r.bike.idle,r.bike.rev*.45,r.bike.rev*.81][i];
    src.playbackRate.value=clamp(f.hz*cadence(r.bike)/rpm,.4,2.1);src.start();
    return {src,g,rpm}
   })
  }
- v.base.gain.setTargetAtTime(0,t,.025);
  const low=1-smooth(r.bike.idle*1.05,r.bike.rev*.4,r.rpm),high=smooth(.46,.76,r.rpm/r.bike.rev);
- v.layers.forEach(({src,g,rpm},i)=>{
+ for(let i=0;i<v.layers.length;i++){
+  const {src,g,rpm}=v.layers[i];
   src.playbackRate.setTargetAtTime(clamp(f.hz*cadence(r.bike)/rpm,.4,2.1),t,.02);
   g.gain.setTargetAtTime(1.8*sqrt(i===0?low:i===1?max(0,1-low-high):high),t,.022)
- })
+ }
 }

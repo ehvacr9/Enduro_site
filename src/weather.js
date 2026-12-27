@@ -32,6 +32,7 @@ function enhanceBikeLights(m,i){
  }
  m.headGlare=lamp;m.tailGlare=tail
 }
+const lampPoint=V();
 function updateBeam(){
  const m=model,lit=beamOn&&!p.backTime,coef=wx.night?1:.56;
  lampMain.intensity=lit?376*coef:0;lampFill.intensity=lit?56*coef:0;
@@ -40,7 +41,7 @@ function updateBeam(){
   lampMain.color.set(m.beam.main);lampFill.color.set(m.beam.fill);
   const ang=p.heading-p.slip*.19+(selected===5||selected===12?0:p.forkTurn*.56),fx=sin(ang),fz=-cos(ang);
   const gradeAhead=Math.atan2(getHeight(p.x+fx*10,p.z+fz*10)-getHeight(p.x,p.z),10);
-  const from=m.optics.shell.localToWorld(m.optics.exit.clone());
+  const from=m.optics.shell.localToWorld(lampPoint.copy(m.optics.exit));
   const pitch=clamp(.55*gradeAhead+.45*p.pitch+p.lift*.85,-.82,1.28);
   for(const l of [lampMain,lampFill]){
    l.position.copy(from);
@@ -55,10 +56,10 @@ function updateBeam(){
  const lamp=$('signalLamp'),dir=String(m.tail.active);
  if(lamp.dataset.dir!==dir)lamp.dataset.dir=dir;
  m.tailGlare.visible=equipped&&(lit||!!brake);m.tailGlare.material.opacity=brake?.85:.33;
- if(equipped&&(brake||lit))stopLight.position.copy(m.frame.localToWorld(V(...m.tail.anchor)));
+ if(equipped&&(brake||lit))stopLight.position.copy(m.frame.localToWorld(lampPoint.fromArray(m.tail.anchor)));
  stopLight.intensity=equipped?(brake?1.56:lit?.31:0):0;
  handsLight.intensity=wx.night?.35:0;
- if(wx.night)handsLight.position.copy(m.frame.localToWorld(V(0,m.seat+.75,-.23)))
+ if(wx.night)handsLight.position.copy(m.frame.localToWorld(lampPoint.set(0,m.seat+.75,-.23)))
 }
 let lastGroove=0,pondGroup;
 let grooveEntries;
@@ -113,7 +114,11 @@ function terrainWeather(){
    let {vert,indices,strata}=o.userData;if(!vert&&!indices)continue;
    let a=o.geometry.attributes.position;
    if(vert){
-    for(let i=0;i<vert.length;i+=2)a.setY(vert[i],H[vert[i+1]]);
+    const packed=o.geometry.userData.worldSphere;
+    for(let i=0;i<vert.length;i+=2){
+     const y=H[vert[i+1]];
+     a.setY(vert[i],packed?round((y-o.position.y)/o.scale.y):y)
+    }
     if(o.userData.fullIndex)o.geometry.setIndex(o.userData.fullIndex);
     tileNormals(o.geometry)
    }else for(let i=0;i<indices.length;i++)a.setY(indices[i],strata[2*i]-wx.groove*strata[2*i+1]);
@@ -152,9 +157,9 @@ function shadeDirt(){
  trailMat.onBeforeCompile=s=>{
   Object.assign(s.uniforms,weatherUniform,{ticks:ripple});
   // 所有地塊均用相同的世界座標投影，省去每個頂點的兩個浮點數。
-  s.vertexShader=s.vertexShader.replace('#include <uv_vertex>','vMapUv=position.xz/vec2(6.,8.);');
+  s.vertexShader=s.vertexShader.replace('#include <uv_vertex>','land=(modelMatrix*vec4(position,1.)).xyz;vMapUv=land.xz/vec2(6.,8.);');
   s.vertexShader=s.vertexShader.replace('#include <color_vertex>','#include <color_vertex>\n vColor.a=1.;');
-  s.vertexShader='varying float canopyShade;varying vec3 land;\n'+s.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\nland=position;canopyShade=color.a;');
+  s.vertexShader='varying float canopyShade;varying vec3 land;\n'+s.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\ncanopyShade=color.a;');
   s.fragmentShader='varying float canopyShade;varying vec3 land;uniform float wet,mud,night,ticks,rain,storm;\n'+s.fragmentShader.replace('#include <opaque_fragment>',`
    if(canopyShade>.01&&night<1.&&dot(vViewPosition,vViewPosition)<3136.){
     vec2 t=land.xz-land.y*vec2(.625,.458);
@@ -227,6 +232,10 @@ function changeSky(){
 
 // 雨線與道路在同一深度緩衝中繪製；新形成的輪跡由後輪沿途逐段壓出。
 let streams,wetTrace,tracePos,cursor=0,lastTrace=null,tracePath=0;
+const traceEdges=Array.from({length:2},()=>({x:0,z:0,left:new Float32Array(3),right:new Float32Array(3)}));
+function writeEdge(edge,x,z){
+ edge[0]=x;edge[1]=getHeight(x,z)+.018;edge[2]=z
+}
 const rainCount=2350,traceCount=1610;
 // 每條雨線只存初始位置、速度和端點。鏡頭移動及下落共用兩個向量。
 const rainOrigin=V(),rainShift=V();
@@ -274,8 +283,9 @@ function updateMarks(){
  let x=p.x-model.l*sin(p.heading),z=p.z+model.l*cos(p.heading),span=.116+.063*wx.mire+.074*p.spinLoss;
  let dist=lastTrace?hypot(x-lastTrace.x,z-lastTrace.z):99;
  if(dist<.17)return;
- let tissue=s=>{let u=x+s*span*cos(p.heading),v=z+s*span*sin(p.heading);return [u,getHeight(u,v)+.018,v]};
- let left=tissue(-1),right=tissue(1);
+ const next=lastTrace===traceEdges[0]?traceEdges[1]:traceEdges[0],{left,right}=next;
+ const dx=span*cos(p.heading),dz=span*sin(p.heading);
+ writeEdge(left,x-dx,z-dz);writeEdge(right,x+dx,z+dz);
  if(lastTrace&&dist<1.23){
   const b=tracePos.array,j=cursor*18;
   b.set(lastTrace.left,j);b.set(lastTrace.right,j+3);b.set(left,j+6);b.set(left,j+9);b.set(lastTrace.right,j+12);b.set(right,j+15);
@@ -283,7 +293,7 @@ function updateMarks(){
   cursor=(cursor+1)%traceCount;tracePath=min(traceCount,tracePath+1);tracePos.needsUpdate=true;
   wetTrace.geometry.setDrawRange(0,6*tracePath)
  }
- lastTrace={x,z,left,right}
+ next.x=x;next.z=z;lastTrace=next
 }
 function forecastFrame(h){
  updateBeam();updateMarks();rainFrame(h,p.x,p.height,p.z,p.vx,p.vz)
@@ -400,11 +410,16 @@ function applyCoat(m,amount){
 // 風鏡表面在原場景畫面上做局部折射，液滴沿視野邊緣合流，泥點會慢慢被雨沖散。
 const lensWorld=new T.Scene(),lensCam=new T.OrthographicCamera(-1,1,1,-1,0,3);
 lensCam.position.z=1;
-let lensBuffer=null,lensDrops=[],lensEmit=0,dropGeometry,dropShader,drips=null;
+let lensBuffer=null,lensEmit=0,dropGeometry,dropShader,drips=null;
+// Ring ordered oldest to newest. Expiration compacts the live section in
+// place and returns each dead slot to the tail without allocating new objects.
+const lensSlots=Array.from({length:294},()=>({x:0,y:0,mud:false,r:0,dx:0,dy:0,age:0,life:0,shape:0}));
+const lensDrops={head:0,length:0};
 // 手機沿用風鏡的彩色緩衝，只在明暗交界處沿邊緣混合，保留道路和儀表內部的紋理。
 function phoneResolve(){
  return new T.ShaderMaterial({
   depthTest:false,depthWrite:false,
+  extensions:{derivatives:true},
   uniforms:{frame:{value:lensBuffer.texture},uvScale:{value:lensBuffer.texture.repeat},texel:{value:new T.Vector2()}},
   vertexShader:`varying vec2 vUv;
    void main(){vUv=uv;gl_Position=vec4(position.xy,0.,1.);}`,
@@ -416,12 +431,16 @@ function phoneResolve(){
    void main(){
     vec2 uv=vUv*uvScale;
     vec3 c=readAt(uv);
-    vec3 n=readAt(uv+vec2(0.,texel.y)),s=readAt(uv-vec2(0.,texel.y));
-    vec3 e=readAt(uv+vec2(texel.x,0.)),w=readAt(uv-vec2(texel.x,0.));
-    vec2 edge=abs(vec2(luminanceAt(e-w),luminanceAt(n-s)));
-    float strength=smoothstep(.018,.14,min(edge.x,edge.y));
-    vec3 along=mix(e+w,n+s,smoothstep(-.06,.06,edge.x-edge.y))*.5;
-    gl_FragColor=vec4(mix(c,along,.38*strength),1.);
+    gl_FragColor=vec4(c,1.);
+    // Flat sky and fog need no extra four-tap diagonal edge resolve.
+    if(fwidth(luminanceAt(c))>.008){
+     vec3 n=readAt(uv+vec2(0.,texel.y)),s=readAt(uv-vec2(0.,texel.y));
+     vec3 e=readAt(uv+vec2(texel.x,0.)),w=readAt(uv-vec2(texel.x,0.));
+     vec2 edge=abs(vec2(luminanceAt(e-w),luminanceAt(n-s)));
+     float strength=smoothstep(.018,.14,min(edge.x,edge.y));
+     vec3 along=mix(e+w,n+s,smoothstep(-.06,.06,edge.x-edge.y))*.5;
+     gl_FragColor.rgb=mix(c,along,.38*strength);
+    }
     #include <colorspace_fragment>
    }`
  })
@@ -466,14 +485,18 @@ function prepareLens(){
    }`});
  drips=new T.Points(dropGeometry,dropShader);drips.frustumCulled=false;drips.renderOrder=1;lensWorld.add(drips)
 }
-function wipeLens(){lensDrops.length=0;lensEmit=0;if(p)p.splash=0}
+function wipeLens(){lensDrops.length=lensDrops.head=lensEmit=0;if(p)p.splash=0}
 function addDroplet(splash=false){
  let mud=splash&&Math.random()<.45;
  let x=Math.random(),y=splash?.12+Math.random()*.58:.19+Math.random()*.86;
  if(x>.36&&x<.64&&y>.39&&y<.68&&Math.random()<.8)x=x>.5?.71+Math.random()*.26:.04+Math.random()*.25;
  let r=splash?.007+Math.random()**1.5*.047:.005+Math.random()**2*.024;
- lensDrops.push({x,y,mud,r,dx:(Math.random()-.5)*.05,dy:splash?.12+Math.random()*.49:0,age:0,life:mud?5+Math.random()*3:1.9+Math.random()*4,shape:(mud?1.1:0)+Math.random()*.96});
- if(lensDrops.length>294)lensDrops.shift()
+ const a=lensSlots[(lensDrops.head+lensDrops.length)%lensSlots.length];
+ if(lensDrops.length===lensSlots.length)lensDrops.head=(lensDrops.head+1)%lensSlots.length;
+ else lensDrops.length++;
+ a.x=x;a.y=y;a.mud=mud;a.r=r;a.age=0;
+ a.dx=(Math.random()-.5)*.05;a.dy=splash?.12+Math.random()*.49:0;
+ a.life=mud?5+Math.random()*3:1.9+Math.random()*4;a.shape=(mud?1.1:0)+Math.random()*.96
 }
 let shadowStamp=-Infinity;
 function renderRide(h,secondary=false,delay=1){
@@ -515,17 +538,19 @@ function renderRide(h,secondary=false,delay=1){
  drips.visible=helmet&&lensDrops.length>0;
  if(!drips.visible){resolveLens();return}
  let pos=dropGeometry.attributes.position,shape=dropGeometry.attributes.form;
- for(let i=lensDrops.length-1;i>=0;i--){
-  let a=lensDrops[i];a.age+=h*(a.mud?1+wx.rain:1);
+ let count=0;
+ for(let j=0;j<lensDrops.length;j++){
+  const index=(lensDrops.head+j)%lensSlots.length;
+  let a=lensSlots[index];a.age+=h*(a.mud?1+wx.rain:1);
   let flow=a.mud?0:(.007+(a.r>.015?.124:0))*(.42+.38*sin(a.age*6+19*a.shape))+.00067*abs(p.v);
   a.dy*=exp(-h*6.8);a.x+=h*(a.dx*(a.mud?.1:1)-p.lean*flow);a.y+=h*(a.dy-flow);
-  if(a.age>=a.life||a.y<-.04){lensDrops.splice(i,1);continue}
- }
- for(let i=0;i<lensDrops.length;i++){
-  let a=lensDrops[i];
+  if(a.age>=a.life||a.y<-.04)continue;
+  const i=count++,dest=(lensDrops.head+i)%lensSlots.length;
+  if(dest!==index){lensSlots[index]=lensSlots[dest];lensSlots[dest]=a}
   pos.setXYZ(i,a.x,a.y,max(2,a.r*(handheld?hg:rh)));shape.setXYZ(i,.89*smooth(a.life,a.life-.75,a.age),a.mud?0:smooth(.009,.027,a.r),a.shape)
  }
- dropGeometry.setDrawRange(0,lensDrops.length);pos.needsUpdate=shape.needsUpdate=true;
+ lensDrops.length=count;
+ dropGeometry.setDrawRange(0,count);pos.needsUpdate=shape.needsUpdate=true;
  resolveLens()
 }
 function resolveLens(){
