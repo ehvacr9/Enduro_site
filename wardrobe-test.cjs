@@ -2,7 +2,7 @@
 const {phoneTest,assert}=require('./mobile-test-phone.cjs');
 function inspect(){
  function verify(m,expected,batch){
-  const seen=new Set(),surfaces=new Set();
+  const seen=new Set(),surfaces=new Set(),panels=new Set();
   function check(tag,color){
    const i=tag.zone>>1;
    const preset=tag.detail&&kitFinishes[i][tag.detail].find(p=>p.main===expected[2*i]&&p.accent===expected[2*i+1]);
@@ -18,10 +18,26 @@ function inspect(){
    if(finish){
     if(finish.count!==o.geometry.attributes.position.count)throw Error('Misaligned finish mask');
     if(finish.itemSize!==4)throw Error('Missing print channels');
+    const stamp=o.geometry.attributes.kitStamp;
+    if(stamp?.itemSize!==4||stamp.count!==finish.count)throw Error('Misaligned badge mask');
+    for(const [part,id,a,b] of o.geometry.userData.printAreas||[]){
+     if(a<0||a>=b||b>stamp.count)throw Error('Invalid print area '+id);
+     const item=kitModels[part].findIndex(v=>v.id===id)+1;
+     let i=a;
+     while(i<b&&!stamp.getX(i))i++;
+     if(i===b||!item||(stamp.getW(i)&15)!==item||stamp.getX(i)>28||stamp.getY(i)>28)throw Error('Wrong badge '+id);
+     panels.add(stamp.getZ(i)&15);
+     const paint=kitFinishes[part][id].find(p=>p.main===expected[part*2]&&p.accent===expected[part*2+1]);
+     const variant=part===0&&id==='moto-95'&&paint?.id==='carbon-white'?5:
+      part===0&&id==='moto-95'&&paint?.id==='carbon'?6:part===5&&paint?.id==='cyclops'?1:part===2&&paint?.id==='villain'?2:
+      part===2&&id==='flexair'&&paint?.id==='grid'?3:part===3&&id==='sepro'&&paint?.id==='stripes'?4:0;
+     if(stamp.getW(i)>>5!==variant)throw Error('Wrong edition '+id+' '+paint?.id)
+    }
     for(let j=0;j<finish.count;j++)surfaces.add(finish.getX(j)&7)
    }
    if(o.material.userData.dye)check(o.material.userData.dye,o.material.color);
    for(const [tag,start,end] of o.geometry.userData.dyes||[]){
+    if(tag.zone===2&&finish&&o.geometry.attributes.kitStamp.getX(start))throw Error('Branded lens');
     if(tag.model){
      const i=tag.zone>>1,paint=kitFinishes[i][tag.model].find(p=>p.main===expected[2*i]&&p.accent===expected[2*i+1]);
      if(finish.getX(start)>>3!==(paint?.print??0))throw Error('Lost print '+tag.model)
@@ -31,10 +47,16 @@ function inspect(){
   });
   const wanted=batch?[1,2,5]:[1,2,3,4,5];
   for(const n of wanted)if(!surfaces.has(n))throw Error('Missing surface '+n);
+  for(const n of batch?[4,5,6,7,8,9]:[1,2,3,4,5,6,7,8,9])if(!panels.has(n))throw Error('Missing panel '+n);
   if(seen.size!==(batch?8:12))throw Error('Missing zones '+[...seen]);
  }
  window.tryPalette=()=>{
   const m=models[selected],items=m.rider.items.slice(),finishes=readKitFinishes({items});
+  const sheet=kitMarks.texture().image,ctx=sheet.getContext('2d');
+  for(let i=0;i<28;i++){
+   const tile=ctx.getImageData(i%4*320,Math.floor(i/4)*160,320,160);
+   if(!tile.data.some(v=>v))throw Error('Missing artwork '+(i+1))
+  }
   let count=0;
   for(const [i,list] of kitModels.entries()){
    const base=items[i];
@@ -89,6 +111,7 @@ function inspect(){
     fitHelmet(m,h.id);paintRider(m,expected);
     const g=shell.geometry,source=helmetShape(h.id,r.goggles);
     if(g.attributes.position.array!==source.attributes.position.array||
+       g.attributes.kitStamp.array===source.attributes.kitStamp.array||
        g.attributes.color.array===source.attributes.color.array)throw Error('Position or dye storage '+h.id);
     if(r.helm.children.length!==1||r.helm.children[0]!==shell||r.hat!==h.id)throw Error('Helmet attachment '+h.id);
     if(!i){

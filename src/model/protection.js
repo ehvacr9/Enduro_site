@@ -106,6 +106,45 @@ const riderGear=(()=>{
    }
   }
  }
+ // 車衣包覆前胸護板，沿鎖骨、板面與束腰收量。外側肩帶與背甲留在外面。
+ function bib(torso,suit,accent,id){
+  const rows=[
+   // 高、半寬、前中心深度、邊緣深度
+   [.078,.158,.149,.067],[.111,.17,.167,.096],[.163,.181,.183,.115],
+   [.214,.185,.199,.134],[.274,.196,.215,.148],[.319,.203,.218,.15],
+   [.377,.197,.216,.15],[.404,.188,.204,.125],[.437,.128,.114,.072]
+  ];
+  const panels=new Map(),edge=kitTone(suit,-.42),stitch=kitTone(suit,.2);
+  function vertex(i,u,lift=0){
+   const [y,w,z,depth]=rows[i],a=abs(u),wrap=a*a*a;
+   const collar=i===rows.length-1?-.025*(1-a):0;
+   const folds=(i===1||i===2)?.004*sin(17*a+i):0;
+   return [w*u,y+collar+folds,-mix(z,depth,wrap)-lift]
+  }
+  function face(paint,i,u,v,lift=0){
+   if(!panels.has(paint))panels.set(paint,[]);
+   const a=vertex(i,u,lift),b=vertex(i+1,u,lift),c=vertex(i+1,v,lift),d=vertex(i,v,lift);
+   panels.get(paint).push(...a,...b,...c,...a,...c,...d)
+  }
+  const slim=id==='flexair'||id==='ultraweld';
+  for(let i=0;i<rows.length-1;i++){
+   for(let k=-12;k<12;k++){
+    const side=abs(k+.5)/12;
+    const panel=side>(slim?.91:.82)&&i<7||i===7&&side>.6;
+    face(panel?accent:suit,i,k/12,(k+1)/12)
+   }
+   for(const s of [-1,1]){
+    const u=(slim?11:10)/12*s;
+    face(edge,i,u-.012,u+.012,.0016);
+    face(stitch,i,u-.003,u+.003,.002)
+   }
+  }
+  for(const [paint,vertices] of panels){
+   const shape=new T.BufferGeometry();
+   shape.setAttribute('position',new T.Float32BufferAttribute(vertices,3));
+   mesh(torso,shape,paint)
+  }
+ }
  function armor(torso,suit,accent,id){
   const classic=id==='180',fit=id==='flexair',race=id==='techstar';
   const width=classic||id==='element'?.235:fit||id==='sepro'?.213:.225;
@@ -128,6 +167,7 @@ const riderGear=(()=>{
    const collar=rod(torso,fit?rubber:accent,[0,.428,0],[0,.428+h,0],.141,.128,16);
    collar.scale.z*=.86
   }
+  bib(torso,suit,accent,id);
   // 後甲分段疊片，中央保留背號，兩側有排氣槽。胸甲與側翼包住軀幹。
   shield(torso,rubber,0,.246,.127,.329,.36,.07,.06);
   shellBody(torso,carbon,[[.145,.29,.136,.121],[.169,.29,.133,.113],[.181,.29,.124,.106]],8);

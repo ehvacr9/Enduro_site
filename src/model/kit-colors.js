@@ -14,6 +14,7 @@ const kitFinishes=(()=>{
   olive=0x585a36,sage=0x8b9f83,ash=0x898781;
  // 對應 kitShader 的局部印花。沒有指定時沿用帽殼、布片與護具本身的分色。
  const honeycomb=1,fracture=2,stripes=3,checks=4,grid=5,tiger=6,dots=7,tricolor=8,wave=9;
+ const twill=10,tine=11,heritage=12,knif=13,fluidGrid=14;
  function tone(id,name,label,main,accent,detail,print){return {id,name,label,main,accent,detail,print}}
  return [
   { // 安全帽
@@ -24,7 +25,7 @@ const kitFinishes=(()=>{
     tone('ride','RIDE・藍白紅','RIDE Blue / White / Red',blue,white,red,stripes)
    ],
    'oneal-10':[
-    tone('black','碳黑','Prodigy Black',carbon,dark,red),
+    tone('black','碳黑','Prodigy Black',carbon,dark,red,twill),
     tone('black-white','黑／白','Race Black / White',carbon,white),
     tone('race-neon','Race・黑螢黃','Race Black / Neon Yellow',carbon,neon,undefined,stripes)
    ],
@@ -46,13 +47,13 @@ const kitFinishes=(()=>{
    ],
    'gpx-65':[
     tone('carbon-white','碳黑／白','Carbon / White',carbon,white),
-    tone('red-grey','紅／灰','V01 Red / Grey / White',red,grey,white),
+    tone('red-grey','紅／灰','V01 Red / Grey / White',red,grey,white,fracture),
     tone('silver','銀／灰','Silver / Grey',silver,grey,undefined,stripes)
    ],
    'moto-95':[
-    tone('carbon','碳纖灰','Carbon',graphite,carbon),
+    tone('carbon','碳纖灰','Carbon',graphite,carbon,undefined,twill),
     tone('carbon-white','碳黑／白','Carbon / White',carbon,white),
-    tone('carbon-black','碳纖灰／黑','Carbon / Black',carbon,ink),
+    tone('carbon-black','碳纖灰／黑','Carbon / Black',carbon,ink,undefined,twill),
     tone('carbon-25','2025・白黑紅','Carbon White · 2025 catalogue',white,black,red,fracture)
    ],
    'impact-3':[
@@ -95,7 +96,7 @@ const kitFinishes=(()=>{
     tone('white-clear','白帶・透明','Matte White Speed · Clear',clear,white),
     tone('gunmetal-dark','鐵灰帶・深灰','Tuff Blocks Gunmetal Black · Dark Grey',smoke,graphite),
     tone('black-low','黑帶・低光','Matte Black · Prizm MX Low Light',rose,black),
-    tone('heritage','復古紅・火焰鏡','Heritage Stripe Red · Prizm MX Torch Iridium',mirrorRed,red),
+    tone('heritage','復古紅・火焰鏡','Heritage Stripe Red · Prizm MX Torch Iridium',mirrorRed,red,undefined,heritage),
     tone('wired','電藍・藍寶石鏡','Blue Wired · Prizm MX Sapphire Iridium',mirrorBlue,blue),
     tone('jade','亮黑・翡翠鏡','Jet Black · Prizm MX Jade Iridium',emerald,ink)
    ],
@@ -149,7 +150,7 @@ const kitFinishes=(()=>{
     tone('fl-red','螢光紅','Race Spec Fluorescent Red',flRed,dark),
     tone('blue','藍','Frame Blue',blue,navy),
     tone('draft','Draft・橙','Draft Sunburst Orange',orange,mars,undefined,stripes),
-    tone('shield','Shield・螢黃','Shield Fluorescent Yellow',neon,black,undefined,fracture)
+    tone('shield','Shield・橙黃','Shield Fluorescent Yellow',neon,black,undefined,fracture)
    ],
    'flexair':[
     tone('black','黑','Blackout Black',black,ink),
@@ -160,10 +161,10 @@ const kitFinishes=(()=>{
     tone('grid','Grid・黑橙','Grid Black / Orange',black,orange,undefined,grid)
    ],
    'techstar':[
-    tone('black-white','黑／白','Knif Black / White / Red',black,white,red),
-    tone('blue-black','加州藍／黑','Knif UCLA Blue / Black / Yellow Fluo',ucla,black,neon),
-    tone('orange-black','橘／黑','Knif Orange / Black / UCLA Blue',orange,black,ucla),
-    tone('grey-orange','淺灰／螢光橘','Knif Light Gray / Orange Fluo / Black',light,flOrange,black),
+    tone('black-white','黑／白','Knif Black / White / Red',black,white,red,knif),
+    tone('blue-black','加州藍／黑','Knif UCLA Blue / Black / Yellow Fluo',ucla,black,neon,knif),
+    tone('orange-black','橘／黑','Knif Orange / Black / UCLA Blue',orange,black,ucla,knif),
+    tone('grey-orange','淺灰／螢光橘','Knif Light Gray / Orange Fluo / Black',light,flOrange,black,knif),
     tone('melt-red','Melt・亮紅灰','Melt Bright Red / Gray',scarlet,grey,undefined,wave),
     tone('melt-neon','Melt・螢黃藍','Melt Yellow Fluo / Blue',neon,blue,undefined,wave)
    ],
@@ -174,20 +175,20 @@ const kitFinishes=(()=>{
     tone('fade-red','漸層紅','Fade Red',red,wine),
     tone('acid','酸黃','Acid Yellow',neon,black),
     tone('purple','紫','AI Purple',purple,dark),
-    tone('tiger','Tiger・桃紅','Tiger Pink',pink,ink,undefined,tiger),
+    tone('tiger','Tiger・桃紅綠','Tiger Pink',pink,ink,undefined,tiger),
     tone('royal','皇家藍','Royal',ucla,twilight)
    ],
    '360':[
     tone('black','黑','Tine Black',black,ink),
     tone('cranberry','蔓越莓紅','Tine Cranberry Red',cranberry,wine),
-    tone('twilight','暮藍','Tine Twilight Blue',twilight,navy),
+    tone('twilight','暮藍','Tine Twilight Blue',twilight,navy,undefined,tine),
     tone('sky','Foundry・天藍','Foundry Sky Blue',cyan,ucla,undefined,fracture),
     tone('yellow','Tine・螢黃','Tine Fluorescent Yellow',neon,black,undefined,stripes),
     tone('foundry','Foundry・黑灰','Foundry Black / Grey',black,grey,undefined,fracture)
    ],
    'fluid':[
-    tone('red-black','紅／黑','Grid Red / Black / Purple',red,black,purple),
-    tone('black-grey','黑／淺灰','Grid Black / Light Gray / Purple',black,light,purple),
+    tone('red-black','紅／黑','Grid Red / Black / Purple',red,black,purple,fluidGrid),
+    tone('black-grey','黑／淺灰','Grid Black / Light Gray / Purple',black,light,purple,fluidGrid),
     tone('lilac','Drag・丁香紫','Drag Light Lilac / Blue Iris / Gold',lilac,twilight,gold,stripes),
     tone('blue','Drag・深藍紅','Drag Blue Navy / Fire Red / White',navy,scarlet,white,stripes),
     tone('mono','Drag・黑白紅','Drag Black / White / Light Blue / Red Fluo',black,white,flRed,stripes)
@@ -219,7 +220,7 @@ const kitFinishes=(()=>{
     tone('blue','藍','Frame Blue',blue,navy),
     tone('midnight','午夜藍','Race Spec Midnight Blue',navy,black),
     tone('lean','Lean・螢光橙','Lean Fluorescent Orange',flOrange,dark,undefined,stripes),
-    tone('shield','Shield・螢黃','Shield Fluorescent Yellow',neon,black,undefined,fracture)
+    tone('shield','Shield・橙黃','Shield Fluorescent Yellow',neon,black,undefined,fracture)
    ],
    'flexair':[
     tone('black','黑','Blackout Black',black,ink),
@@ -229,10 +230,10 @@ const kitFinishes=(()=>{
     tone('grid','Grid・黑橙','Grid Black / Orange',black,orange,undefined,grid)
    ],
    'techstar':[
-    tone('black-white','黑／白','Knif Black / White / Red',black,white,red),
-    tone('blue-black','加州藍／黑','Knif UCLA Blue / Black / Yellow Fluo',ucla,black,neon),
-    tone('orange-black','橘／黑','Knif Orange / Black / UCLA Blue',orange,black,ucla),
-    tone('grey-orange','Knif・灰橙黑','Knif Light Gray / Orange Fluo / Black',light,flOrange,black),
+    tone('black-white','黑／白','Knif Black / White / Red',black,white,red,knif),
+    tone('blue-black','加州藍／黑','Knif UCLA Blue / Black / Yellow Fluo',ucla,black,neon,knif),
+    tone('orange-black','橘／黑','Knif Orange / Black / UCLA Blue',orange,black,ucla,knif),
+    tone('grey-orange','Knif・灰橙黑','Knif Light Gray / Orange Fluo / Black',light,flOrange,black,knif),
     tone('ocuri','Ocuri・橙紫黑','Ocuri Hot Orange / Purple / Black',flOrange,purple,black,fracture),
     tone('coast','Beast・黑橙','Beast Coast Pirate Black / Hot Orange',ink,flOrange,undefined,stripes)
    ],
@@ -243,20 +244,20 @@ const kitFinishes=(()=>{
     tone('fade-red','漸層紅','Fade Red',red,wine),
     tone('acid','酸黃','Acid Yellow',neon,black),
     tone('purple','紫','AI Purple',purple,dark),
-    tone('tiger','Tiger・桃紅','Tiger Pink',pink,ink,undefined,tiger),
+    tone('tiger','Tiger・桃紅綠','Tiger Pink',pink,ink,undefined,tiger),
     tone('royal','皇家藍','Royal',ucla,twilight)
    ],
    '360':[
     tone('black','黑','Tine Black',black,ink),
     tone('cranberry','蔓越莓紅','Tine Cranberry Red',cranberry,wine),
-    tone('twilight','暮藍','Tine Twilight Blue',twilight,navy),
+    tone('twilight','暮藍','Tine Twilight Blue',twilight,navy,undefined,tine),
     tone('sky','Foundry・天藍','Foundry Sky Blue',cyan,ucla,undefined,fracture),
     tone('divider','Divider・螢橙','Divider Fluorescent Orange',flOrange,black,undefined,fracture),
     tone('yellow','Tine・螢黃','Tine Fluorescent Yellow',neon,black,undefined,stripes)
    ],
    'fluid':[
-    tone('red-black','紅／黑','Grid Red / Black / Purple',red,black,purple),
-    tone('black-grey','黑／淺灰','Grid Black / Light Gray / Purple',black,light,purple),
+    tone('red-black','紅／黑','Grid Red / Black / Purple',red,black,purple,fluidGrid),
+    tone('black-grey','黑／淺灰','Grid Black / Light Gray / Purple',black,light,purple,fluidGrid),
     tone('lilac','Drag・丁香紫','Drag Light Lilac / Blue Iris / Gold',lilac,twilight,gold,stripes),
     tone('blue','Drag・深藍紅','Drag Blue Navy / Fire Red / White',navy,scarlet,white,stripes),
     tone('mono','Drag・黑白紅','Drag Black / White / Light Blue / Red Fluo',black,white,flRed,stripes),

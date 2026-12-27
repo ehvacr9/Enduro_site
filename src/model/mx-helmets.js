@@ -39,7 +39,7 @@ function sculptHelmet({id,peak,chin,crown,tail,grill},goggles){
  const [snout,low,half,rake]=chin;
  const shell=0,peakColor=1,lens=2,band=3,ink=0x10171b,carbon=0x273039,meshGrey=0x56616a,edge=0xe3e6db;
  // 以相連的四邊形建構弧面。每面保留獨立法線，和車身的平面著色一致。
- const xyz=[],colors=[],indices=[],dyes=[];
+ const xyz=[],colors=[],indices=[],dyes=[],shellInk=[];
  const top=[0,1,0],down=[0,-1,0],front=[0,0,-1],back=[0,0,1];
  function face(color,normal,points,shade=0){
   const start=xyz.length/3,end=start+points.length;
@@ -280,6 +280,7 @@ function sculptHelmet({id,peak,chin,crown,tail,grill},goggles){
     }
    }
   }
+  const trimStart=xyz.length/3;
   if(solidSeries){
    // 素色款不畫舊款側殼的斜切圖案，讓帽簷、下緣與排氣口保留窄飾邊。
    stripe(peakColor,.08,1.38,-99,-91,4);
@@ -320,6 +321,8 @@ function sculptHelmet({id,peak,chin,crown,tail,grill},goggles){
    sweep(ink,[[52,1.08,1.38],[67,.96,1.45],[82,.82,.98]],8);
    stripe(ink,.63,1.19,-84,-61,6)
   }
+  // 帽側貼花跨越黑色圖帶，立體導風口與鎖點仍在貼花前方。
+  shellInk.push([trimStart,xyz.length/3]);
   // 依帽型沿側冠添加抽氣口外框、內壁與分流片，和原有的後導流板分離。
   const anchor={diamond:1.33,blade:1.22,twin:1.51,spear:1.41,mesh:1.29,split:1.44,triple:1.37,vtr:1.26}[grill];
   const h=height*(grill==='spear'||grill==='twin'?.57:.52);
@@ -386,12 +389,12 @@ function sculptHelmet({id,peak,chin,crown,tail,grill},goggles){
  }
  for(const s of [-1,1]){
   const trim=(paint,start,end,lo,hi,off)=>belt(paint,PI-s*start,PI-s*end,lo+baseY,hi+baseY,6,off);
-  if(mega)for(let j=0;j<3;j++)trim(ink,.42+j*.17,.5+j*.17,-22,22,13);
+  if(mega)for(let j=0;j<3;j++)trim(ink,.34+j*.107,.392+j*.107,-22,22,13);
   if(speed){
-   trim(ink,.34,1.45,-4,2,13);trim(edge,.29,.37,-15,16,13)
+   trim(ink,.34,.71,-4,2,13);trim(edge,.29,.37,-15,16,13)
   }
-  if(prospect||strata)trim(prospect?{zone:band,detail:goggles}:edge,.32,1.6,prospect?8:-3,prospect?14:3,13);
-  if(spy||vue)for(let n=0;n<3;n++)trim(spy?edge:ink,.36+n*.21,.48+n*.21,spy?-14:-7,spy?15:7,13);
+  if(prospect||strata)trim(prospect?{zone:band,detail:goggles}:edge,.32,.87,prospect?8:-3,prospect?14:3,13);
+  if(spy||vue)for(let n=0;n<3;n++)trim(spy?edge:ink,.33+n*.13,.4+n*.13,spy?-14:-7,spy?15:7,13);
   // 以帽殼自身方位定義後調節扣，避免縮進較方的帽型。
   trim(carbon,.085,.29,-beltHalf-4,beltHalf+4,15);
   trim(band,.119,.251,-beltHalf+2,beltHalf-2,17);
@@ -487,6 +490,6 @@ function sculptHelmet({id,peak,chin,crown,tail,grill},goggles){
 
  const g=geoData(xyz,colors,null,true);g.setIndex(indices);g.userData.eyeStart=eyeStart;
  // 中立坐姿上身略前傾，還原帽簷相對地面的角度。
- g.rotateX(.21);g.computeVertexNormals();g.userData.dyes=dyes;
+ g.rotateX(.21);g.computeVertexNormals();g.userData.dyes=dyes;g.userData.shellInk=shellInk;
  return markGear(g,'helmet',id,goggles)
 }

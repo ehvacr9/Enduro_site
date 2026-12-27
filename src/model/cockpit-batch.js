@@ -7,12 +7,15 @@ function cockpitBatch(root,parts){
  const body=mesh(root,riderShape(parts),surface);
  if(kit){
   const tag=new Uint8Array(body.geometry.attributes.position.count*4);
+  const stamps=new Uint8Array(tag.length);
   let start=0;
   for(const o of parts){
    const a=o.geometry.attributes;
    if(a.kitMaterial)tag.set(a.kitMaterial.array,start*4);
+   if(a.kitStamp)stamps.set(a.kitStamp.array,start*4);
    start+=a.position.count
   }
+  body.geometry.setAttribute('kitStamp',new T.BufferAttribute(stamps,4));
   body.geometry.setAttribute('kitMaterial',new T.BufferAttribute(tag,4))
  }
  delete surface.userData.dye;

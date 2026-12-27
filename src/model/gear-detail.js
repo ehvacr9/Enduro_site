@@ -25,7 +25,8 @@ function kitTone(paint,shade,detail){
  return m
 }
 // 四位元組共用一個屬性。首位元組為材質與圖樣，後三個是兩種印色的 RGB444。
-function markGear(g,piece,id,goggles){
+function markGear(g,piece,id,goggles,side){
+ kitMarks.stamp(g,piece,id,goggles,side);
  const tag=new Uint8Array(4*g.attributes.position.count);
  const fabric=piece==='upper'||piece==='sleeve'||piece==='thigh';
  if(fabric)for(let i=0;i<tag.length;i+=4)tag[i]=1;
@@ -46,7 +47,7 @@ function copyGear(source){
  const g=new T.BufferGeometry();
  const view=a=>new T.BufferAttribute(a.array,a.itemSize,a.normalized);
  for(const [name,a] of Object.entries(source.attributes)){
-  g.setAttribute(name,name==='color'||name==='kitMaterial'?a.clone():view(a))
+  g.setAttribute(name,name==='color'||name==='kitMaterial'||name==='kitStamp'?a.clone():view(a))
  }
  if(source.index)g.setIndex(view(source.index));
  g.userData={...source.userData};
@@ -55,9 +56,11 @@ function copyGear(source){
 const kitFinish=solid.clone();
 kitFinish.onBeforeCompile=kitShader;
 function kitShader(shader){
- const common='varying vec4 kitLocal; varying vec3 lensNormal; varying vec4 kitInk;\n';
- shader.vertexShader=common+'attribute vec4 kitMaterial;\n'+shader.vertexShader.replace('#include <begin_vertex>',`
+ shader.uniforms.brandSheet={value:kitMarks.texture()};
+ const common='varying vec4 stampInfo; varying vec4 kitLocal; varying vec3 lensNormal; varying vec4 kitInk;\n';
+ shader.vertexShader=common+'attribute vec4 kitStamp; attribute vec4 kitMaterial;\n'+shader.vertexShader.replace('#include <begin_vertex>',`
   #include <begin_vertex>
+  stampInfo=kitStamp;
   kitLocal=vec4(position,mod(kitMaterial.x,8.));
   kitInk=vec4(kitMaterial.yzw,floor(kitMaterial.x/8.));
   lensNormal=vec3(0.);
@@ -68,56 +71,15 @@ function kitShader(shader){
    curved.yz=mat2(.97803,.20846,-.20846,.97803)*curved.yz;
    lensNormal=normalMatrix*curved;
   }`);
- shader.fragmentShader=common+shader.fragmentShader.replace('#include <color_fragment>',`
+ shader.fragmentShader='uniform sampler2D brandSheet;\n'+common+shader.fragmentShader.replace('#include <color_fragment>',`
   #include <color_fragment>
   // 關節局部座標讓布紋跟著騎士。每個織孔小於約兩個像素時平滑移除。
   float finishId=kitLocal.w;
+  ${kitSignatureGLSL}
   vec3 cloth=kitLocal.xyz;
   if(finishId<1.5)cloth.y*=.345;
-  // 以關節局部座標畫分色，車庫、縮圖、騎乘共用。小於像素的圖樣隨距離淡出。
-  if(kitInk.w>.5){
-   vec3 ink=floor(kitInk.rgb/16.)/15.;
-   vec3 trim=mod(kitInk.rgb,16.)/15.;
-   ink*=ink;
-   trim*=trim;
-   float motif=kitInk.w;
-   vec2 uv=vec2(abs(cloth.x)+.81*cloth.z,cloth.y-.28*cloth.z);
-   uv*=finishId>2.5?29.:finishId>1.5?15.:finishId>.5?11.:8.;
-   float width=clamp(max(fwidth(uv.x),fwidth(uv.y)),.003,.19);
-   float fade=1.-smoothstep(.12,.46,max(fwidth(uv.x),fwidth(uv.y)));
-   float line=uv.y-.47*uv.x;
-   float pattern=0.,edge=0.;
-   if(motif<1.5){
-    // 交錯蜂巢與帽頂斜帶
-    vec2 cell=uv*2.3,stepSize=vec2(1.,1.73205);
-    vec2 a=mod(cell,stepSize)-.5*stepSize,b=mod(cell+.5*stepSize,stepSize)-.5*stepSize;
-    vec2 h=abs(dot(a,a)<dot(b,b)?a:b);
-    float rim=max(h.x,dot(h,vec2(.5,.866)));
-    pattern=smoothstep(.415-width,.45+width,rim);
-    edge=1.-smoothstep(.055,.09+width,abs(fract(line)-.38));
-   }else if(motif<3.5||motif>7.5){
-    // 折面、競速條、雙色飄帶
-    if(motif<2.5)line+=.62*abs(fract(uv.x*.83+uv.y*.22)-.5);
-    if(motif>8.5)line+=.22*sin(uv.x*3.+2.*uv.y);
-    float band=abs(fract(line)-.5);
-    pattern=1.-smoothstep(.14-width,.14+width,band);
-    edge=1.-smoothstep(.024,.05+width,abs(band-.26));
-   }else if(motif<5.5){
-    vec2 grid=vec2(uv.x+uv.y*.21,uv.y-uv.x*.21)*2.;
-    vec2 tile=abs(fract(grid)-.5);
-    float rim=max(tile.x,tile.y);
-    pattern=motif<4.5?mod(floor(grid.x)+floor(grid.y),2.):smoothstep(.44-width,.46+width,rim);
-   }else if(motif<6.5){
-    float stripe=abs(fract(uv.y*2.+.29*sin(uv.x*5.+uv.y*2.))-.5);
-    pattern=1.-smoothstep(.03,.11+width+.14*abs(sin(uv.x*4.)),stripe);
-   }else{
-    // 大面積鋸齒疊半色調網點
-    float dots=length(fract(uv*6.)-.5);
-    pattern=max(1.-smoothstep(.14,.22+width,dots),step(.69,fract(line+.9*abs(fract(uv.x*2.)-.5))));
-   }
-   vec3 base=mix(diffuseColor.rgb,ink,pattern);
-   diffuseColor.rgb=mix(diffuseColor.rgb,mix(base,trim,edge),fade);
-  }
+  ${kitPatternGLSL}
+  ${kitBadgeGLSL}
   vec2 yarn=vec2(cloth.x+.73*cloth.z,cloth.y-.32*cloth.z);
   if(finishId>1.5&&finishId<2.5)yarn.y+=cloth.z*.96;
   yarn*=finishId<1.5?151.:finishId>4.5?338.:228.;

@@ -45,7 +45,7 @@ function gearShape(piece,id,s=1){
  }else if(piece==='boot'||piece==='shaft'){
   const foot=new T.Group(),shaft=new T.Group();
   riderGear.boot(foot,shaft,s,d.boot,d.guard,id);
-  for(const [name,o] of [['boot',foot],['shaft',shaft]])gearShapes.set(name+'/'+id+'/'+s,markGear(o.children[0].geometry,name,id));
+  for(const [name,o] of [['boot',foot],['shaft',shaft]])gearShapes.set(name+'/'+id+'/'+s,markGear(o.children[0].geometry,name,id,null,s));
   return gearShapes.get(key)
  }else if(piece==='flatGlove'){
   // 選單攤開手背，避免環握姿勢遮住指節。沿用相同的掌片與腕帶。
@@ -79,7 +79,7 @@ function gearShape(piece,id,s=1){
   }
  }
  bake(root);
- const shape=markGear(root.children[0].geometry,piece,id);
+ const shape=markGear(root.children[0].geometry,piece,id,null,s);
  gearShapes.set(key,shape);return shape
 }
 function garment(parent,piece,id,s){
@@ -130,7 +130,7 @@ function gearThumbnails(){
    const g=add(helmetShape(items[0],id));
    g.rotation.x=-.21;
    g.geometry.setDrawRange(g.geometry.userData.eyeStart,Infinity);
-   view(.455,.01,.4,.39)
+   view(.533,.01,.99,.31)
   }else if(part===2){
    make('chest',1);view(1.12,.09,.29,.29);
    for(const s of [-1,1]){
@@ -147,7 +147,7 @@ function gearThumbnails(){
     make('knee',s,s*.17,.04,-.02)
    }
   }else if(part===4){
-   view(.621,.114,1.18,.35);make('boot',1);make('shaft',1)
+   view(.621,.114,.77,.35);make('boot',1);make('shaft',1)
   }else{
    const hand=make('flatGlove',1);
    hand.rotation.set(-1.4,0,PI-.23,'ZXY');view(.265,.01,.22,.11)

@@ -38,6 +38,10 @@ function riderDyes(i){
 function mapDyes(target,source,offset){
  const dye=source.material.userData.dye,regions=source.geometry.userData.dyes;
  if(!dye&&!regions)return;
+ if(source.geometry.userData.printAreas){
+  const areas=target.userData.printAreas??=[];
+  for(const [part,id,start,end] of source.geometry.userData.printAreas)areas.push([part,id,start+offset,end+offset])
+ }
  const list=target.userData.dyes??=[];
  if(dye)list.push([dye,offset,offset+source.geometry.attributes.position.count]);
  if(regions)for(const [tag,start,end] of regions)list.push([tag,start+offset,end+offset])
@@ -59,6 +63,7 @@ function paintPrint(attr,start,end,paint,zone){
 function paintDyeGeometry(geometry,colors,previous){
  const regions=geometry.userData.dyes;
  if(!regions)return;
+ kitMarks.finish(geometry,colors,previous);
  const attr=geometry.attributes.color,tag=geometry.attributes.kitMaterial;
  let lastModel,lastZone,paint;
  for(const [dye,start,end] of regions){
