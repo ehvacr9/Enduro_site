@@ -403,7 +403,7 @@ window.addEventListener('keydown',e=>{
   if(k==='Escape')controls();
   if(k==='KeyL')lightToggle();
   if(k==='KeyV')changeView();
-  if(k==='KeyG'&&helmetActive()){wipeLens();tell('已擦拭風鏡',.8)}
+  if(k==='KeyG'&&helmetActive()){wipeLens();tell('已擦拭護目鏡',.8)}
  }
 });
 function rideButtonDown(e){

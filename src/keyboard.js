@@ -35,13 +35,13 @@ const ridingTips={
  D:'輕按伸右腿再收回，長按維持。低速右彎可幫助平衡，左急彎伸右腿可能加重失衡。',
  ShiftLeft:'按住空白鍵，再輕按左 Shift 升檔，放開空白鍵接合離合器。從 N 檔起步時可排入一檔。',
  ControlLeft:'按住空白鍵，再輕按左 Ctrl 降檔，放開空白鍵接合離合器。轉速過高時須先減速。一檔低速時再按左 Ctrl 回空檔。',
- R:'救援約 7 秒，計時繼續。自動駕駛中按 R 或倒車觸發救援，落地後都會沿原路線起步。',M:'暫停並展開地圖。按 M 或 Esc 返回騎乘或飛行。',H:'在車頭朝上和北方朝上之間切換。',Q:'鳴笛提醒前方騎士靠邊停讓。',V:'切換視角。按住滑鼠左鍵拖曳，第一人稱可轉頭、抬頭及低頭，第三人稱可繞車 360°、滾輪調整遠近。雙擊回正並還原鏡距。',G:'第一人稱擦拭風鏡。',F:'暫停騎乘並進入自由飛行，再按 F 返回。',Z:'依配備開啟左方向燈，再按一次取消。',X:'依配備開啟右方向燈，再按一次取消。'
+ R:'救援約 7 秒，計時繼續。自動駕駛中按 R 或倒車觸發救援，落地後都會沿原路線起步。',M:'暫停並展開地圖。按 M 或 Esc 返回騎乘或飛行。',H:'在車頭朝上和北方朝上之間切換。',Q:'鳴笛提醒前方騎士靠邊停讓。',V:'切換視角。按住滑鼠左鍵拖曳，第一人稱可轉頭、抬頭及低頭，第三人稱可繞車 360°、滾輪調整遠近。雙擊回正並還原鏡距。',G:'第一人稱擦拭護目鏡。',F:'暫停騎乘並進入自由飛行，再按 F 返回。',Z:'依配備開啟左方向燈，再按一次取消。',X:'依配備開啟右方向燈，再按一次取消。'
 };
 function showKeys(){
  pauseRide();
  showBox('操作說明','<div id="keyGuide"><div class="keyTabs">'+keyMaps.map(([label],i)=>'<button data-page="'+i+'">'+label+'</button>').join('')+
   '</div><div class="keyScroll"><div class="keyBoard" aria-label="完整鍵盤"></div></div><div id="keyTip" aria-live="polite"></div><div id="keyNotes"></div><a class="keyManual" href="guide.html" target="_blank" rel="noopener">完整操作指南 ↗</a></div>',mode==='pause'?'繼續騎乘':'返回車庫',hideBox);
- if(touchRide)$('keyGuide').insertAdjacentHTML('afterbegin','<p class="padHelp"><b>觸控騎乘</b>　按「發動」，左手按住離合器，右手按升檔、再按住油門，左手放開離合器起步。在暫停視窗開啟「陀螺儀轉向」後左右傾斜手機轉向，關閉後改用左右鍵。左下點「視角」切換第一、第三人稱，點「站立」或「坐下」切換騎姿，按住「喇叭」鳴笛。拖動畫面環顧，第三人稱可雙指縮放，連點兩下回正。點小地圖展開後，單指平移、雙指縮放，點羅盤切換朝向。前後傾、伸腿與方向燈在兩側操作區，發動後可切換車燈和擦拭風鏡。救援在右上角。</p>');
+ if(touchRide)$('keyGuide').insertAdjacentHTML('afterbegin','<p class="padHelp"><b>觸控騎乘</b>　按「發動」，左手按住離合器，右手按升檔、再按住油門，左手放開離合器起步。在暫停視窗開啟「陀螺儀轉向」後左右傾斜手機轉向，關閉後改用左右鍵。左下點「視角」切換第一、第三人稱，點「站立」或「坐下」切換騎姿，按住「喇叭」鳴笛。拖動畫面環顧，第三人稱可雙指縮放，連點兩下回正。點小地圖展開後，單指平移、雙指縮放，點羅盤切換朝向。前後傾、伸腿與方向燈在兩側操作區，發動後可切換車燈和擦拭護目鏡。救援在右上角。</p>');
  const el=$('keyGuide'),board=el.querySelector('.keyBoard'),tabs=el.querySelectorAll('[data-page]');
  if(mode==='garage'||mode==='pause'&&plan.lesson&&check<plan.targets.length){
   const replay=document.createElement('button');

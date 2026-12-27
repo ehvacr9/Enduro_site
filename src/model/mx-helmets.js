@@ -423,7 +423,7 @@ function sculptHelmet({id,peak,chin,crown,tail,grill},goggles){
   row(carbon,normal,arc(-5,0),arc(0,0))
  }
  // 下緣排水槽、鏡框厚度、視窗寬度及邊角弧度皆依款式改變。
- for(const [paint,lo,hi,k,shade] of [[ink,-.091,1.1,0],[air||spy||strata?band:edge,-.048,1.056,3],[carbon,0,1,6],
+ for(const [paint,lo,hi,k,shade] of [[ink,-.091,1.1,0],[air||spy||strata||race?band:edge,-.048,1.056,3],[carbon,0,1,6],
    [lens,rim,1-rim,8,0]]){
   const width=k<6?1:k===6?.979:1-rim;
   const line=y=>samples(32,t=>lensArc(.5+(t-.5)*width,y,k));

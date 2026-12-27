@@ -63,6 +63,14 @@ function showProfile({backToRoom}={}){
    </div>
    <p id="aliasHint">用於房間名牌、地圖、大廳和聊天。儲存在此裝置。</p>
   </form>
+  <form id="plateForm" novalidate>
+   <label for="profilePlate">車牌號</label>
+   <div class="profileLine">
+    <input id="profilePlate" maxlength="8" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="例 ABC-1234" aria-describedby="plateHint">
+    <button type="submit" class="profileAction" id="plateSave">儲存車牌號</button>
+   </div>
+   <p id="plateHint" role="status"></p>
+  </form>
    <div class="profileNote"><strong id="privacyLabel"></strong><p id="profilePrivacy"></p>
     <button type="button" id="profileRegister">啟用線上紀錄與同步</button>
    </div>
@@ -92,6 +100,27 @@ function showProfile({backToRoom}={}){
  const msg=$('profileFeedback'),edit=$('profileEdit'),sync=$('profileSync');
  const current=()=>root===$('profilePanel')&&!$('modal').hidden;
  let pending=false;
+ const plate=$('profilePlate'),plateHint=$('plateHint');
+ const plateInfo='本機有後牌架的車款共用，留空恢復預設。'+(aftKits[selected].kind?'':'目前車款沒有牌架。');
+ plate.value=roadPlate.read();
+ plateHint.textContent=plateInfo;
+ plate.oninput=()=>{
+  plate.removeAttribute('aria-invalid');plateHint.removeAttribute('data-error');plateHint.textContent=plateInfo
+ };
+ $('plateForm').onsubmit=e=>{
+  e.preventDefault();
+  if(pending)return;
+  const value=plate.value.normalize('NFKC').trim().replace(/[a-z]/g,ch=>ch.toUpperCase());
+  if(!roadPlate.valid(value)){
+   plate.setAttribute('aria-invalid','true');plateHint.setAttribute('data-error','');
+   plateHint.textContent='限 8 碼以內的英文字母和數字，中間可加一個短橫線。';editNickname(plate);return
+  }
+  if(!roadPlate.save(value)){
+   plateHint.setAttribute('data-error','');plateHint.textContent='無法儲存車牌號，請檢查瀏覽器儲存權限。';return
+  }
+  plate.value=value;plateHint.removeAttribute('data-error');plate.removeAttribute('aria-invalid');
+  plateHint.textContent=(value?'已儲存車牌號 '+value+'。':'已恢復各車預設號碼。')+(aftKits[selected].kind?'':'目前車款沒有牌架。')
+ };
  function mask(){
   code.type='password';code.value='';
   $('revealCode').textContent='顯示';$('revealCode').setAttribute('aria-pressed','false')

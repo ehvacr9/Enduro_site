@@ -1,18 +1,18 @@
 # 穿裝備的原廠配色對照
 
-在「穿裝備」點款式下方的色票試穿。每頁最多六色，可點頁碼換頁。畫面顯示中文主色，滑鼠懸停或螢幕閱讀器可讀取完整色名。按「儲存」才會套用穿搭並在本機記住各款式的選色。按「去越野」時若有未儲存的變更，會先詢問是否放棄。
+在「穿裝備」點款式下方的色票試穿。右側露出半個色票時，可橫滑、拖曳或使用滾輪查看其餘配色。滑鼠移到色票上可預覽色名，移開後恢復目前的選色。鍵盤可用左右方向鍵移動焦點，按 Enter 試穿。按「儲存」才會套用穿搭並在本機記住各款式的選色。按「去越野」時若有未儲存的變更，會先詢問是否放棄。
 
 這裡收錄 48 款共 295 組搭配，包含不同年份與市場。表中按選單排列，列出原廠或通路的英文識別名。優先核對品牌頁，舊品補查歷年型錄、原廠零件與通路資料。網站會依地區調整庫存，部分連結可能顯示其他預設色。
 
 ## 遊戲如何呈現
 
-- 每件部品有兩個主要色區。需要第三色時，利用原有帽簷壓筋、鏡帶、袖片、褲管和靴扣上色。可點選有連結的色名或右欄資料查證來源。標有 ◈ 的 80 組另有彩繪或織紋。
+- 每件部品有兩個主要色區。需要第三色時，利用原有帽簷壓筋、鏡帶、袖片、褲管和靴扣上色。可點選有連結的色名或右欄資料查證來源。標有 ◈ 的 83 組另有彩繪或織紋。
 - 原廠未提供校色色票。色值、反射和分色面積依遊戲燈光與模型近似，亮面、消光、碳纖和螢光等名稱用來辨識商品版本。
 - 所有款式都依部位繪製品牌圖樣。標誌、專屬插畫與分色的比對方式見[48 款彩繪對照](kit-graphics.md)。部分多色款只取主要三色。
 
-## 01 車褲 · 53 組
+## 01 越野褲 · 53 組
 
-衣褲分開查色。FOX Flexair 車褲的 Galaxy Blue 與車衣的 Blue Jewel 可分別選用。5.5 I.K.S 與 UltraWeld 都保留舊款的六色，再加入另一季兩者均有的 Tiger Pink 與 Royal。
+衣褲分開查色。FOX Flexair 越野褲的 Galaxy Blue 與越野衣的 Blue Jewel 可分別選用。5.5 I.K.S 與 UltraWeld 都保留舊款的六色，再加入另一季兩者均有的 Tiger Pink 與 Royal。
 
 | 款式 | 配色 | 原有色票出處 |
 | --- | --- | --- |
@@ -25,7 +25,7 @@
 | O’NEAL Element | Classic Black / Black<br>Racewear Black / Orange<br>Racewear Black / Gray<br>Factor Navy / Blue<br>Factor Black / White<br>Factor Black / Red<br>[Racewear Black / Olive](https://www.oneal.eu/en/products/oneal-element-hose-racewear-10)<br>[Attack Black / Neon Yellow ◈](https://www.oneal.eu/en/products/oneal-element-trousers-attack) | [Classic](https://oneal.com/products/oneal-element-classic-pant-black-black)、[Element](https://oneal.com/collections/element) |
 | TLD SE Pro | Array White / Navy<br>Blotted Bright Blue<br>Wavez Phantom / Turquoise<br>[Stripes Infra Red / Black ◈](https://troyleedesigns.com/products/fa25-se-pro-pant-stripes-infra-red-black)<br>[Radian Red / White ◈](https://troyleedesigns.com/products/sp23-se-pro-pant-radian-red-white)<br>[Wavez Navy / Red ◈](https://troyleedesigns.com/products/sp24-se-pro-pant-wavez-navy-red)<br>[Salvo Black / White ◈](https://troyleedesigns.com/products/se-pro-pant-salvo-201055-black-white) | [白／深藍](https://troyleedesigns.com/products/sp25-se-pro-pant-array-white-navy)、[亮藍](https://troyleedesigns.com/en-fr/products/sp25-se-pro-pant-blotted-bright-blue)、[深灰／綠松石](https://troyleedesigns.com/products/fa24-se-pro-pant-wavez-phantom-turquoise) |
 
-## 02 車靴 · 44 組
+## 02 越野車靴 · 44 組
 
 Tech 8 採早期四扣款的發表資料。White 是通風版本的白色，這裡只換色。Silver 來自舊款通路，無法確認批次。5.5 FlexLock 以 Enduro 為準，Crossfire 3 參考 SRS，兩者都保留遊戲既有靴底。SG12 的灰白橙取自 MX 系列，保留橘色護片。
 
@@ -40,7 +40,7 @@ Tech 8 採早期四扣款的發表資料。White 是通風版本的白色，這�
 | Alpinestars Tech 7 | Black<br>Black / Red Fluo<br>White / Black<br>Bright Red<br>[Yellow Fluo / Black](https://www.alpinestars.com/products/tech-7-boots-yellow-fluo-black?variant=40548394401850)<br>[Blue](https://www.alpinestars.com/products/tech-7-boots-blue) | [黑](https://www.alpinestars.com/products/tech-7-boots)、[黑／螢光紅](https://www.alpinestars.com/products/tech-7-boots-black-red-fluo)、[白／黑](https://www.alpinestars.com/products/tech-7-boots-white-black)、[亮紅](https://www.alpinestars.com/products/tech-7-boots-bright-red?variant=40548393156666) |
 | FOX Comp | White / Fluorescent Red<br>Red<br>Orange / Yellow<br>[Black / Grey](https://www.foxracing.com/product/comp-core-boot-%5Bblkgry%5D-9.5/28373-014-9.5.html)<br>[Blue / Black](https://admsport.com/en/collections/black-friday/products/comp-boots) | [白／螢光紅](https://www.foxracing.com/product/comp-boots/36362.html?dwvar_36362_color=047)、[紅](https://www.foxracing.com/product/comp-boot-%5Brd%5D/40547-003-11.html)、[橘／黃](https://www.foxracing.com/product/comp-boots/VG-36362-A47.html) |
 
-## 03 車衣 · 51 組
+## 03 越野衣 · 51 組
 
 Techstar Knif、Fluid Grid 的第三色落在袖片、褲管的窄條。系列含多個年份的選色，款式名稱用於標明顏色出處。
 
@@ -55,7 +55,7 @@ Techstar Knif、Fluid Grid 的第三色落在袖片、褲管的窄條。系列�
 | O’NEAL Element | Classic Black / Black<br>Racewear Black / Orange<br>Racewear Black / Gray<br>Factor Navy / Blue<br>Factor Black / White<br>Factor Black / Red<br>[Villain White ◈](https://www.oneal.eu/en/products/oneal-element-jersey-villain-2) | [Classic](https://oneal.com/products/oneal-element-classic-jersey-black-black)、[Element](https://oneal.com/collections/element) |
 | TLD SE Pro | Array White / Navy<br>Blotted Bright Blue<br>Vectra Black<br>Salvo Black / White<br>Grid Blue / Navy<br>[Stripes Infra Red / Black ◈](https://troyleedesigns.com/products/fa25-se-pro-jersey-stripes-infra-red-black)<br>[Radian Red / White ◈](https://troyleedesigns.com/products/sp23-se-pro-jersey-radian-red-white) | [白／深藍](https://troyleedesigns.com/products/sp25-se-pro-jersey-array-white-navy)、[亮藍](https://troyleedesigns.com/products/sp25-se-pro-jersey-blotted-bright-blue)、[黑](https://troyleedesigns.com/en-eu/products/sp25-se-pro-jersey-vectra-black)、[黑／白](https://troyleedesigns.com/products/se-pro-ls-jersey-salvo-301055-black-white)、[藍／深藍](https://troyleedesigns.com/products/sp23-se-pro-jersey-grid-blue-navy) |
 
-## 04 安全帽 · 43 組
+## 04 越野帽 · 43 組
 
 3 Series 保留[六款 SOLID](helmets.md#oneal-3-series-原廠素色)。另加 HEXX、HAZE 與 RIDE 三款彩繪。Aviator 2.2 依 2018 型錄貨號，Aviator 3 依 Rampage 與 Spin 產品頁選色。10SRS Carbon 不混用 Hyperlite 的配色。GPX 6.5 的碳黑搭白取自 V16 帽簷料件及型錄側視圖，可信度低於完整產品的色名。GPX 6.5 的銀灰參考 Motorcycle Superstore 影片說明。Moto 9.5 另以 2025 年型錄白黑紅圖案區別既有碳白色票，兩者同屬碳白配色。
 
@@ -65,14 +65,14 @@ Techstar Knif、Fluid Grid 的第三色落在袖片、褲管的窄條。系列�
 | O’NEAL 10SRS Carbon | Prodigy Black ◈<br>Race Black / White<br>[Race Black / Neon Yellow ◈](https://motocrossgiant.com/products/oneal-2021-10-series-carbon-helmet-race-black-neon-yellow) | [Prodigy](https://www.oneal.eu/en/products/oneal-10srs-carbon-helmet-prodigy)、[Race 通路](https://motorcyclestuff.com.au/products/oneal-10srs-carbon-race-black-white-helmet) |
 | AIROH Aviator 2.2 | Color White Gloss<br>Color Black Matt<br>[Double Orange Gloss · AV22DB32 ◈](https://multicartemoto.fr/wp-content/uploads/2018/01/catalogo_2018_BASSA-OFF_04.12.pdf#page=5)<br>[Ottobiano Blue Gloss · AV22CO18 ◈](https://multicartemoto.fr/wp-content/uploads/2018/01/catalogo_2018_BASSA-OFF_04.12.pdf#page=5)<br>[Warning Red Gloss · AV22WA55 ◈](https://multicartemoto.fr/wp-content/uploads/2018/01/catalogo_2018_BASSA-OFF_04.12.pdf#page=5)<br>[Qatar Yellow Gloss · AV22CQ31 ◈](https://multicartemoto.fr/wp-content/uploads/2018/01/catalogo_2018_BASSA-OFF_04.12.pdf#page=5) | [歷年型錄 p.84](https://multicartemoto.fr/wp-content/uploads/2017/09/Catalogo-Airoh_12.09.201819.pdf#page=84) |
 | AIROH Aviator 3 | Color Black Matt<br>Color White Gloss<br>[Rampage Blue Gloss ◈](https://www.airoh.com/en/product/aviator-3-rampage-2/)<br>[Spin Yellow / Blue Gloss ◈](https://www.airoh.com/prodotto/aviator-3-spin/)<br>[Spin Orange Fluo Matt ◈](https://www.airoh.com/prodotto/aviator-3-spin/)<br>[Spin Red Matt ◈](https://www.airoh.com/prodotto/aviator-3-spin/) | [Color](https://www.airoh.com/prodotto/aviator-3-color/) |
-| Leatt GPX 6.5 | Carbon / White<br>V01 Red / Grey / White ◈<br>[Silver / Grey ◈](https://www.youtube.com/watch?v=yrbxupkLW94) | [V16 帽簷](https://moto.leatt.com.au/products/le4017110720)、[Duell p.22](https://duell.eu/wp-content/uploads/2020/07/MX_2020_Eng_ISSUU.pdf#page=22)、[24MX V01](https://www.24mx.com/en-us/product/leatt-helmet-gpx-6-5-carb-v01/PM-2136277) |
+| Leatt GPX 6.5 | Carbon / White<br>V01 Red / Grey / White ◈<br>[Silver / Grey / White ◈](https://pilotmoto.ru/catalog/ekipirovka/adult/shlemy/shlemy-kross-enduro/item/1015500041/) | [V16 帽簷](https://moto.leatt.com.au/products/le4017110720)、[Duell p.22](https://duell.eu/wp-content/uploads/2020/07/MX_2020_Eng_ISSUU.pdf#page=22)、[24MX V01](https://www.24mx.com/en-us/product/leatt-helmet-gpx-6-5-carb-v01/PM-2136277) |
 | Leatt Moto 9.5 | Carbon ◈<br>Carbon / White<br>Carbon / Black ◈<br>[Carbon White · 2025 catalogue ◈](https://lbproduction.s3.amazonaws.com/569cc38891b75c6b2afc3289/extras/leattmotocatalogprint2025rowlowres.pdf#page=5) | [碳纖灰](https://us.leatt.com/products/moto-9-5-helmet-kit)、[碳黑／白](https://us.leatt.com/products/helmet-kit-moto-9-5-carbon-with-6-5-iriz-goggle-sale-my26) |
 | ACERBIS Impact 3.0 | 206 Orange / Yellow<br>204 Orange / Blue<br>Red / Yellow<br>[Red / Blue ◈](https://www.ponziracing.fr/details-du-produit/cross-enduro-motard/v%C3%AAtements/casque-crois%C3%A9/acerbis/casque-impact-3-0-2017-couleur-rouge-bleu-diff%C3%A9rentes-tailles-0022100-344/92492/)<br>[White / Green Fluo ◈](https://tuttoperlamoto.it/products/acerbis-impact-3-0-helmet-white-green-fluo)<br>[Black / Yellow ◈](https://www.ponziracing.it/dettaglio-prodotto/cross-enduro-motard/abbigliamento/casco-cross/acerbis/casco-impact-3-0-2017-colore-nerogiallo-misura-xl-0022100-318/92522/) | [206](https://www.acerbis.com/eu/products/detail/0022100)、[204](https://www.acerbis.com/eu/products/detail/0022669)、[2017 通路](https://www.ponziracing.com/product-information/cross-enduro-motard/clothing/cross-helmet/acerbis/impact-3-0-2017-helmet-color-red-yellow-size-m-0022100-346/92527/) |
-| ACERBIS X-Track VTR | 295 Grey / Red<br>White / Black<br>White / Red<br>Black / Yellow<br>[Black / White ◈](https://www.motocard.com/en/helmets/acerbis-x_track_vtr_black_white_315.aspx)<br>[Turquoise / Yellow ◈](https://www.motocard.com/en/helmets/acerbis-x_track_vtr_turquoise_yellow_462.aspx) | [295](https://www.acerbis.com/eu/products/detail/0023901)、[白黑](https://www.motocard.com/en/helmets/acerbis-x_track_vtr_white_black_400.aspx)、[白紅](https://www.motocard.com/en/helmets/acerbis-x_track_vtr_white_red_239.aspx)、[黑黃](https://www.motocard.com/en/helmets/acerbis-x_track_vtr_negro_amarillo_457.aspx) |
+| ACERBIS X-Track VTR | 295 Grey / Red<br>White / Black<br>White / Red<br>Black / Yellow ◈<br>[Black / White ◈](https://www.motocard.com/en/helmets/acerbis-x_track_vtr_black_white_315.aspx)<br>[Turquoise / Yellow ◈](https://www.motocard.com/en/helmets/acerbis-x_track_vtr_turquoise_yellow_462.aspx) | [295](https://www.acerbis.com/eu/products/detail/0023901)、[白黑](https://www.motocard.com/en/helmets/acerbis-x_track_vtr_white_black_400.aspx)、[白紅](https://www.motocard.com/en/helmets/acerbis-x_track_vtr_white_red_239.aspx)、[黑黃](https://www.motocard.com/en/helmets/acerbis-x_track_vtr_negro_amarillo_457.aspx) |
 
-## 05 手套 · 52 組
+## 05 越野手套 · 52 組
 
-同名系列的車衣與手套獨立選色。Bomber 以一般款產品及通路型號為據，排除 Bomber Pro。Air 同時提供 Solid 與 Cyclops。
+同名系列的越野衣與越野手套獨立選色。Bomber 以一般款產品及通路型號為據，排除 Bomber Pro。Air 同時提供 Solid 與 Cyclops。
 
 | 款式 | 配色 | 原有色票出處 |
 | --- | --- | --- |
@@ -85,13 +85,13 @@ Techstar Knif、Fluid Grid 的第三色落在袖片、褲管的窄條。系列�
 | O’NEAL Element | Racewear Black<br>Racewear Black / Blue<br>Racewear Black / Neon<br>[Racewear Black / Red](https://oneal.com/products/oneal-element-racewear-v-24-glove-black-red)<br>[Racewear Black / Orange](https://oneal.com/collections/element-glove)<br>[Racewear Black / Gray](https://oneal.com/collections/element-glove) | [黑](https://oneal.com/products/oneal-element-racewear-v-24-glove-black)、[黑／藍](https://oneal.com/products/oneal-element-racewear-v-24-glove-black-blue)、[黑／螢光黃](https://oneal.com/products/oneal-element-racewear-v-24-glove-black-neon) |
 | TLD Air | Solid Blue<br>Solid Slate Blue<br>Solid Red<br>Solid Cyan<br>[Solid Flo Yellow](https://troyleedesigns.com/products/20s-air-glove-solid-flo-yellow)<br>[Solid Black](https://troyleedesigns.com/products/20s-air-glove-solid-black)<br>[Solid Orange](https://troyleedesigns.com/products/20s-air-glove-solid-orange)<br>[Cyclops Black / Flo Yellow ◈](https://troyleedesigns.com/products/air-glove-cyclops-446702-black-flo-yellow) | [藍](https://troyleedesigns.com/en-eu/products/20s-air-glove-solid-blue)、[石板藍](https://troyleedesigns.com/en-eu/products/20s-air-glove-solid-slate-blue)、[紅](https://troyleedesigns.com/products/20s-air-glove-solid-red)、[青](https://troyleedesigns.com/products/20s-air-glove-solid-cyan) |
 
-## 06 風鏡 · 52 組
+## 06 護目鏡 · 52 組
 
 每個選項將鏡帶與鏡片綁在一起。Racecraft 取第一代型錄，Foundation 取一般版。鏡片以曲面反光和色調表示，透明鏡模擬環境反射。透光率只用於辨識型號，不影響玩家第一人稱的視野。
 
 | 款式 | 配色 | 原有色票出處 |
 | --- | --- | --- |
-| 100% Racecraft | Andre · Silver Mirror<br>Andre · Clear<br>Kloog · Clear<br>Cox · Clear<br>Brentwood · Blue Mirror<br>Magemo · Red Mirror<br>[Crush · Red Mirror ◈](https://www.bikestrike.com/data/user-content/katalogy/2015_EYEWEAR_CATALOG.pdf#page=6)<br>[Flash · Gold Mirror ◈](https://www.bikestrike.com/data/user-content/katalogy/2015_EYEWEAR_CATALOG.pdf#page=6) | [Andre 通路](https://www.chapmoto.com/100-percent-racecraft-andre-goggles.html)、[Parts Unlimited p.12](https://asset.lemansnet.com/static/sites/partsunlimited/flipper/lowdowns/lowdown_2017_03/2691B3C7332EEB040D988B86BF4DF1E5/lowdown_2017_03.pdf#page=12) |
+| 100% Racecraft | Andre · Silver Mirror ◈<br>Andre · Clear ◈<br>Kloog · Clear<br>Cox · Clear<br>Brentwood · Blue Mirror<br>Magemo · Red Mirror<br>[Crush · Red Mirror ◈](https://www.bikestrike.com/data/user-content/katalogy/2015_EYEWEAR_CATALOG.pdf#page=6)<br>[Flash · Gold Mirror ◈](https://www.bikestrike.com/data/user-content/katalogy/2015_EYEWEAR_CATALOG.pdf#page=6) | [Andre 通路](https://www.chapmoto.com/100-percent-racecraft-andre-goggles.html)、[Parts Unlimited p.12](https://asset.lemansnet.com/static/sites/partsunlimited/flipper/lowdowns/lowdown_2017_03/2691B3C7332EEB040D988B86BF4DF1E5/lowdown_2017_03.pdf#page=12) |
 | 100% Armega | Black · Mirror Silver<br>Black · Clear<br>Red · Mirror Red<br>Red · Clear<br>[Blue · Clear](https://www.100percent.com/products/armega-goggle-blue)<br>[Blue · Mirror Blue](https://www.100percent.com/products/armega-goggle-blue) | [黑](https://www.100percent.com/products/armega-goggle-black)、[紅](https://www.100percent.com/products/armega-goggle-red) |
 | Oakley Airbrake MX | Matte White Speed · Clear<br>Tuff Blocks Gunmetal Black · Dark Grey<br>Matte Black · Prizm MX Low Light<br>[Heritage Stripe Red · Prizm MX Torch Iridium ◈](https://www.oakley.com/en-us/product/W0OO7046M?variant=888392477620)<br>[Blue Wired · Prizm MX Sapphire Iridium](https://www.oakley.com/en-us/product/W0OO7046M?variant=888392649584)<br>[Jet Black · Prizm MX Jade Iridium](https://www.oakley.com/en-mx/product/888392192844) | [白帶・透明](https://www.oakley.com/en-us/product/700285645988)、[鐵灰帶・深灰](https://www.oakley.com/en-eu/product/W0OO7046M?variant=888392477668) |
 | Leatt Velocity 6.5 | Royal · Light Grey 58%<br>Red · Clear 83%<br>Graphene Grey · Light Grey 58%<br>[Flame · Clear 83%](https://us.leatt.com/collections/moto-2025/products/goggle-velocity-6-5)<br>[Cryztal Ruby Red · Rose 32%](https://int.leatt.com/collections/moto-goggles-all/products/goggle-velocity-6-5-cryztal-my27)<br>[Cryztal Blue · Purple 75%](https://int.leatt.com/collections/moto-goggles-all/products/goggle-velocity-6-5-cryztal-my27) | [原廠](https://us.leatt.com/collections/moto-2025/products/goggle-velocity-6-5) |

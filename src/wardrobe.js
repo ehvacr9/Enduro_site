@@ -12,7 +12,7 @@ const wardrobe=(()=>{
   [1920,'左腳承重','右腳承重'],
   [2030,'調整腕口','試握拉桿']
  ];
- bindTurnedScroll($('kitPanel'));
+ bindTurnedScroll($('kitPanel'),e=>!e.target.closest('#kitColors'));
  const hex=n=>'#'+n.toString(16).padStart(6,'0');
  const valid=a=>Array.isArray(a)&&a.length===kitParts.length*2&&a.every(n=>Number.isInteger(n)&&n>=0&&n<=0xffffff);
  function read(){
@@ -75,26 +75,68 @@ const wardrobe=(()=>{
   button.onclick=()=>select(i);
   rack.append(button);return button
  });
- const palette=$('kitColors'),pageButton=$('kitPage'),pageSize=6;
- let displayed,offset;
- function showFinishes(item,page){
+ const palette=$('kitColors'),tone=$('kitTone');
+ let displayed,swatchDrag;
+ function describe(paint){
+  tone.textContent=paint.name;tone.title=paint.label
+ }
+ function restoreTone(){describe(kitPaint(finishes,part,items[part]))}
+ function edges(){
+  palette.classList.toggle('before',palette.scrollLeft>1);
+  palette.classList.toggle('after',palette.scrollWidth-palette.clientWidth-palette.scrollLeft>1)
+ }
+ function reveal(button){
+  if(!button)return;
+  const x=button.offsetLeft,w=button.offsetWidth,end=x+w,view=palette.clientWidth;
+  if(x<palette.scrollLeft+w*.4||end>palette.scrollLeft+view-w*.4)
+   palette.scrollLeft=x-(view-w)/2;
+  edges()
+ }
+ palette.onscroll=edges;
+ new ResizeObserver(()=>reveal(palette.querySelector('[aria-pressed=true]'))).observe(palette);
+ palette.onwheel=e=>{
+  if(e.ctrlKey||palette.scrollWidth<=palette.clientWidth)return;
+  const delta=abs(e.deltaX)>abs(e.deltaY)?e.deltaX:e.deltaY;
+  if(!delta)return;
+  e.preventDefault();e.stopPropagation();
+  palette.scrollLeft+=delta*(e.deltaMode===1?16:e.deltaMode===2?palette.clientWidth:1)
+ };
+ // 在直拿手機的旋轉畫面使用遊戲座標，避免左右滑動同時捲動整個面板。
+ palette.onpointerdown=e=>{
+  if(!e.isPrimary||e.button!==0)return;
+  swatchDrag={id:e.pointerId,x:gameX(e),y:gameY(e),left:palette.scrollLeft,top:$('kitPanel').scrollTop}
+ };
+ palette.onpointermove=e=>{
+  if(swatchDrag?.id!==e.pointerId)return;
+  const dx=swatchDrag.x-gameX(e),dy=swatchDrag.y-gameY(e);
+  if(!swatchDrag.axis){
+   if(max(abs(dx),abs(dy))<6)return;
+   swatchDrag.axis=abs(dx)>=abs(dy)?'x':'y';
+   palette.setPointerCapture(e.pointerId);palette.classList.add('dragging');restoreTone()
+  }
+  if(swatchDrag.axis==='x')palette.scrollLeft=swatchDrag.left+dx;
+  else $('kitPanel').scrollTop=swatchDrag.top+dy
+ };
+ palette.onpointerup=palette.onpointercancel=palette.onlostpointercapture=e=>{
+  if(swatchDrag?.id===e.pointerId){swatchDrag=null;palette.classList.remove('dragging')}
+ };
+ palette.onpointerleave=restoreTone;
+ palette.onfocusout=restoreTone;
+ palette.onkeydown=e=>{
+  const i=Array.prototype.indexOf.call(palette.children,e.target);
+  const next={ArrowLeft:i-1,ArrowRight:i+1,Home:0,End:palette.children.length-1}[e.key];
+  if(next===undefined)return;
+  e.preventDefault();e.stopPropagation();
+  palette.children[next]?.focus({preventScroll:true})
+ };
+ function showFinishes(item){
   const id=item.id,paints=kitFinishes[part][id],selected=kitPaint(finishes,part,id);
-  const pages=Math.ceil(paints.length/pageSize);
-  page??=Math.floor(paints.indexOf(selected)/pageSize);
-  const visible=paints.slice(page*pageSize,(page+1)*pageSize);
-  if(displayed!==paints||offset!==page){
-   displayed=paints;offset=page;
-   pageButton.hidden=pages===1;
-   pageButton.textContent=page===0?'1 / '+pages+'  ›':'‹  '+(page+1)+' / '+pages;
-   pageButton.title=page===0?'更多原廠配色':'回到第一頁配色';
-   if(id==='oneal-3'){
-    pageButton.textContent=page===0?'彩繪 ›':'‹ 素色';
-    pageButton.title=page===0?'查看彩繪系列':'查看 SOLID 素色系列'
-   }
-   pageButton.setAttribute('aria-label',pageButton.title+'，目前第 '+(page+1)+' 頁，共 '+pages+' 頁');
-   pageButton.onclick=()=>showFinishes(item,(page+1)%pages);
+  const change=displayed!==paints;
+  if(change){
+   displayed=paints;
+   palette.classList.toggle('overflow',paints.length>6);
    palette.setAttribute('aria-label',item.brand+' '+item.name+' 原廠配色');
-   palette.replaceChildren(...visible.map(paint=>{
+   palette.replaceChildren(...paints.map(paint=>{
     const button=document.createElement('button');
     button.dataset.finish=paint.id;
     if(paint.print)button.classList.add('print');
@@ -103,18 +145,23 @@ const wardrobe=(()=>{
     button.style.setProperty('--main',hex(paint.main));
     button.style.setProperty('--accent',hex(paint.accent));
     if(paint.detail!==undefined)button.style.setProperty('--detail',hex(paint.detail));
+    button.onpointerenter=e=>{if(e.pointerType!=='touch'&&!swatchDrag)describe(paint)};
+    button.onpointerleave=restoreTone;
+    button.onfocus=()=>{if(!swatchDrag){describe(paint);reveal(button)}};
     button.onclick=()=>{
+     describe(paint);reveal(button);
      if(finishes[part][id]===paint.id)return;
      finishes=finishes.slice();
      finishes[part]={...finishes[part],[id]:paint.id};
      refresh()
     };
     return button
-   }))
+   }));
+   palette.scrollLeft=0
   }
-  $('kitTone').textContent=selected.name;
-  $('kitTone').title=selected.label;
-  visible.forEach((paint,i)=>pressed(palette.children[i],paint===selected))
+  describe(selected);
+  paints.forEach((paint,i)=>pressed(palette.children[i],paint===selected));
+  if(change)reveal(palette.children[paints.indexOf(selected)])
  }
  function select(i){
   if(i!==part&&zoom>1){
@@ -203,7 +250,7 @@ const wardrobe=(()=>{
      mannequin??=fittingRoom();
      mannequin.room.add(r.torso,r.limbs);
      items=saved.items;finishes=saved.finishes;
-     resetZoom();select(categories[0])
+     resetZoom();displayed=null;select(categories[0])
     }else{
      pending.length=0;
      const m=model(),r=m.rider;

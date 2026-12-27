@@ -170,7 +170,7 @@ const aftReferences=[
 ];
 function aftPanel(i){
  const c=aftKits[i],e=equipment[bikes[i].code];
- return '<details id="aftDetail"><summary>車尾、燈具與載物結構</summary><p>'+c.note+'</p><p>'+e.light+'</p><div class="testLinks"><a href="'+e.ref.replaceAll('&','&amp;')+'" target="_blank" rel="noopener noreferrer">燈具與車型資料 ↗</a><a href="'+aftReferences[i].replaceAll('&','&amp;')+'" target="_blank" rel="noopener noreferrer">車尾參考資料 ↗</a></div><small>比例、燈面紋理與固定件依車模估算，部分圖例來自其他市場或年式。牌面使用虛構編號。</small></details>'
+ return '<details id="aftDetail"><summary>車尾、燈具與載物結構</summary><p>'+c.note+'</p><p>'+e.light+'</p><div class="testLinks"><a href="'+e.ref.replaceAll('&','&amp;')+'" target="_blank" rel="noopener noreferrer">燈具與車型資料 ↗</a><a href="'+aftReferences[i].replaceAll('&','&amp;')+'" target="_blank" rel="noopener noreferrer">車尾參考資料 ↗</a></div><small>比例、燈面紋理與固定件依車模估算，部分圖例來自其他市場或年式。有牌架的車款可在個人設定更改車牌號。</small></details>'
 }
 function tailSignalPair(p,t,front,x,y,z){
  const {kind}=t.kit;
@@ -221,6 +221,32 @@ function setTurnLamps(t,active){
   t.signals.forEach((m,j)=>m.color.set(active===(j?1:-1)?0xffbd31:t.unlit))
  }
 }
+// 牌號只在本機後牌面使用，不進入公開房間、排行榜或身分同步資料。
+const roadPlate=(()=>{
+ const key='ghk/rear-plate/1',color='#152524',font='900 92px Arial';
+ const valid=s=>s===''||s.length<=8&&/^[A-Z0-9]+(?:-[A-Z0-9]+)?$/.test(s);
+ let number='';
+ try{const stored=localStorage.getItem(key);if(stored&&valid(stored))number=stored}catch{}
+ const text=i=>number||'GHK-'+pad(i+1);
+ function mount(strut,t,y,w,h){
+  const decal=label(strut,text(t.i),color,0,y,.0215,w,h,0,0,'',font,1.75);
+  t.plate=decal.material.map
+ }
+ function save(value){
+  if(!valid(value))return false;
+  try{
+   if(value)localStorage.setItem(key,value);else localStorage.removeItem(key)
+  }catch{return false}
+  number=value;
+  for(const m of models){
+   const t=m?.tail;
+   if(!t?.plate)continue;
+   drawLabel(t.plate.image,text(t.i),color,'',font,1.75);t.plate.needsUpdate=true
+  }
+  return true
+ }
+ return {mount,save,valid,read:()=>number}
+})();
 // 牌架與後擋水板分開建模。牌面朝後，螺絲、照明窗和反光片沿支架共用同一傾角。
 function rearHanger(p,t,L,h){
  const c=t.kit,i=t.i,d=c.drop*.001,z=L-.03;
@@ -243,7 +269,7 @@ function rearHanger(p,t,L,h){
  box(strut,0x111519,0,center,.009,2*W+.007,H+.009,.012);
  box(strut,0xa4a9ab,0,center,.017,2*W,H,.004);
  box(strut,0xf5f3dd,0,center,.0197,2*W-.006,H-.006,.002);
- label(strut,'GHK-'+pad(i+1),'#152524',0,center-.003,.0215,W*1.84,H*.74,0,0,'','900 92px Arial');
+ roadPlate.mount(strut,t,center-.003,W*1.84,H*.74);
  for(let s of [-1,1])rod(strut,0x505557,[s*W*.735,center+H*.364,.02],[s*W*.735,center+H*.364,.025],.004,.004,6);
  box(strut,black,0,-d*.927,.009,.089,.022,.009);
  box(strut,0xae1513,0,-d*.927,.015,.081,.015,.008);

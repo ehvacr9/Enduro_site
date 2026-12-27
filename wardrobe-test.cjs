@@ -25,12 +25,10 @@ function inspect(){
      const item=kitModels[part].findIndex(v=>v.id===id)+1;
      let i=a;
      while(i<b&&!stamp.getX(i))i++;
-     if(i===b||!item||(stamp.getW(i)&15)!==item||stamp.getX(i)>28||stamp.getY(i)>28)throw Error('Wrong badge '+id);
+     if(i===b||!item||(stamp.getW(i)&15)!==item||stamp.getX(i)>32||stamp.getY(i)>32)throw Error('Wrong badge '+id);
      panels.add(stamp.getZ(i)&15);
      const paint=kitFinishes[part][id].find(p=>p.main===expected[part*2]&&p.accent===expected[part*2+1]);
-     const variant=part===0&&id==='moto-95'&&paint?.id==='carbon-white'?5:
-      part===0&&id==='moto-95'&&paint?.id==='carbon'?6:part===5&&paint?.id==='cyclops'?1:part===2&&paint?.id==='villain'?2:
-      part===2&&id==='flexair'&&paint?.id==='grid'?3:part===3&&id==='sepro'&&paint?.id==='stripes'?4:0;
+     const variant=paint?.edition??0;
      if(stamp.getW(i)>>5!==variant)throw Error('Wrong edition '+id+' '+paint?.id)
     }
     for(let j=0;j<finish.count;j++)surfaces.add(finish.getX(j)&7)
@@ -53,7 +51,7 @@ function inspect(){
  window.tryPalette=()=>{
   const m=models[selected],items=m.rider.items.slice(),finishes=readKitFinishes({items});
   const sheet=kitMarks.texture().image,ctx=sheet.getContext('2d');
-  for(let i=0;i<28;i++){
+  for(let i=0;i<32;i++){
    const tile=ctx.getImageData(i%4*320,Math.floor(i/4)*160,320,160);
    if(!tile.data.some(v=>v))throw Error('Missing artwork '+(i+1))
   }
@@ -233,20 +231,33 @@ phoneTest(inspect,async(page,send)=>{
  assert.equal(await page.locator('#kitOptions button:first-child').getAttribute('aria-pressed'),'true');
  const finishes=['white','black','black-grey','white-black','black-cement','blue-neon'];
  const swatch=id=>tap('kitColors [data-finish="'+id+'"]');
- assert.equal(await page.locator('#kitColors button').count(),6);
+ assert.equal(await page.locator('#kitColors button').count(),9);
  assert.equal(await page.innerText('#kitTone'),'白');
- assert.match(await page.innerText('#kitPage'),/彩繪/);
- await tap('kitPage');
+ assert.equal(await page.locator('#kitPage').count(),0);
+ const palette=page.locator('#kitColors');
+ const visibleTail=await palette.evaluate(el=>{
+  const b=el.children[6].getBoundingClientRect();
+  return (el.getBoundingClientRect().right-b.left)/b.width
+ });
+ assert.ok(visibleTail>.43&&visibleTail<.57,'Partial seventh swatch '+visibleTail);
+ assert.ok(await palette.evaluate(el=>el.classList.contains('after')&&!el.classList.contains('before')));
+ await palette.locator('button').nth(1).hover();
+ assert.equal(await page.innerText('#kitTone'),'黑');
+ await page.mouse.move(0,0);
+ assert.equal(await page.innerText('#kitTone'),'白');
+ await palette.hover();await page.mouse.wheel(0,580);
+ await page.waitForFunction(()=>document.querySelector('#kitColors').classList.contains('before')&&!document.querySelector('#kitColors').classList.contains('after'));
  assert.ok(await page.isDisabled('#kitApply'));
  assert.equal(await page.locator('#kitColors button.print').count(),3);
  await swatch('hexx');
  assert.equal(await page.innerText('#kitTone'),'HEXX・黑白紅');
  await tap('kitOptions [data-model="xtrack"]');
- assert.ok(await page.isHidden('#kitPage'));
+ assert.equal(await palette.evaluate(el=>el.scrollWidth<=el.clientWidth+1),true);
  await tap('kitOptions [data-model="oneal-3"]');
  assert.equal(await page.locator('#kitColors [aria-pressed=true]').getAttribute('data-finish'),'hexx');
- assert.match(await page.innerText('#kitPage'),/素色/);
- await tap('kitPage');await swatch('white');
+ assert.ok(await palette.evaluate(el=>el.scrollLeft>0));
+ await palette.locator('[aria-pressed=true]').press('Home');
+ await swatch('white');
  assert.ok(await page.isDisabled('#kitApply'));
  assert.ok(await page.isVisible('#kitPalette'));
  const pairs=new Set();
@@ -266,13 +277,18 @@ phoneTest(inspect,async(page,send)=>{
  assert.equal((await probe()).saved,null);
  await tap('confirmCancel');
  assert.deepEqual((await probe()).colors,neon);
- assert.equal((await probe()).part,'安全帽');
+ assert.equal((await probe()).part,'越野帽');
  for(const [width,height] of [[844,390],[390,844],[667,375],[568,320]]){
   await page.setViewportSize({width,height});await page.waitForTimeout(300);
   const covered=()=>page.evaluate(()=>[...document.querySelectorAll('#wardrobe button:not(:disabled)')].filter(el=>{
    if(!el.getClientRects().length)return false;
    const r=el.getBoundingClientRect();
-   return !el.contains(document.elementFromPoint(r.x+r.width/2,r.y+r.height/2))
+   const x=r.x+r.width/2,y=r.y+r.height/2;
+   if(el.closest('#kitColors')){
+    const b=el.parentElement.getBoundingClientRect();
+    if(x<b.left+1||x>b.right-1||y<b.top+1||y>b.bottom-1)return false
+   }
+   return !el.contains(document.elementFromPoint(x,y))
   }).map(el=>el.id||el.title||el.textContent));
   assert.deepEqual(await covered(),[],width+' controls');
   assert.equal(await page.evaluate(()=>{
@@ -297,6 +313,14 @@ phoneTest(inspect,async(page,send)=>{
     const [u,v]=kitPoint();return Math.hypot(u-x,v-y)<2
    },m,{timeout:5000})
   };
+  const strip=await palette.boundingBox();
+  const onStrip=t=>({id:0,x:strip.x+strip.width*(turn?.5:t),y:strip.y+strip.height*(turn?t:.5)});
+  for(const [a,b] of [[.85,.1],[.1,.85]]){
+   await send('Start',onStrip(a));await send('Move',onStrip(b));await send('End');
+   await page.waitForFunction(end=>{const el=document.querySelector('#kitColors');return end?
+    el.scrollWidth-el.clientWidth-el.scrollLeft<=1:el.scrollLeft<1},a>b,{timeout:3500});
+   assert.deepEqual((await probe()).colors,neon,'swipe selected a color '+width)
+  }
   await page.evaluate(m=>markKitPoint(m),start);
   await send('Start',...pair(34));await send('Move',...pair(68));await send('End');
   assert.ok(Math.abs((await probe()).zoom-200)<3,'pinch out');
@@ -346,7 +370,7 @@ phoneTest(inspect,async(page,send)=>{
  const chosen=['aviator-3','prospect','element','sepro','sg12','bomber'];
  let expected=next.colors;
  const picks=['white','doppler','black-orange','phantom','stone','black-green'];
- const names=['車褲','車靴','車衣','安全帽','手套','風鏡'];
+ const names=['越野褲','越野車靴','越野衣','越野帽','越野手套','護目鏡'];
  // 隨意跳選，確認後要停在原部位，編號與款式都保留。
  for(const j of [5,1,4,0,3,2]){
   const i=[3,4,2,0,5,1][j];
@@ -384,7 +408,7 @@ phoneTest(inspect,async(page,send)=>{
   assert.deepEqual((await probe()).saved.colors,(await probe()).colors)
  }
  assert.ok(await page.isDisabled('#kitApply'));
- assert.equal((await probe()).part,'車衣');
+ assert.equal((await probe()).part,'越野衣');
  assert.deepEqual(await visibleNumbers(),numbers);
  const {finishes:remembered,...outfit}=(await probe()).saved;
  assert.deepEqual(outfit,{colors:expected,hat:'aviator-3',gear:chosen.slice(1),solid:'blue-neon'});
@@ -477,7 +501,7 @@ phoneTest(inspect,async(page,send)=>{
  assert.equal((await probe()).saved,null);
  await page.emulateMedia({reducedMotion:'reduce'});
  await tap('cockpit');await open();await helmets();await tap('kitOptions [data-model="xtrack"]');await confirm();
- assert.equal((await probe()).part,'安全帽');
+ assert.equal((await probe()).part,'越野帽');
  assert.deepEqual(await visibleNumbers(),numbers);
  await exit();
  assert.equal((await probe()).saved.hat,'xtrack');

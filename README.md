@@ -1,10 +1,12 @@
-# 光華坑林道 · Guanghua Enduro 0.20.0
+# 光華坑林道 · Guanghua Enduro 0.21.0
 
 [19 款車的喇叭考證與原廠零件圖](docs/horns.md) · [比較 23 種合成喇叭聲](https://guanghua-enduro.fairaura1.chatgpt.site/horns.html)
 
 [正式站](https://guanghua-enduro.fairaura1.chatgpt.site/) · [Beta 測試站](https://guanghua-enduro-beta.fairaura1.chatgpt.site/) · [官方操作指南](docs/guide.md) · [開發與部署指南](docs/maintenance.md)
 
 在瀏覽器中選擇 19 款越野與多用途機車，在車庫聽聲浪與喇叭、看避震和燈號，或先飛到路線上空看地形，再進入林道騎乘。
+
+**0.21.0**　「穿裝備」改用可橫滑的色票列，調整[側面與背面彩繪](docs/kit-graphics.md#側面與背面補查)。可在[個人設定](docs/guide.md#個人設定)更改車尾道路牌照。Honda XR400R 依日規競技版資料補充規格。
 
 **0.20.0**　[48 款越野裝備](docs/kit-graphics.md)依帽殼、鏡帶、衣褲裁片、靴面和手背分區繪製標誌。295 組配色中有 80 組另帶彩繪或織紋。放大試穿、轉到側後方或實際騎乘都能查看，舊穿搭可以沿用。
 

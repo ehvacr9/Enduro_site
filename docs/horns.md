@@ -122,7 +122,7 @@
 
 ### Honda XR400R
 
-[Jim Rust 的 XR400 Tusk 燈組展示，從 0:38 聽](https://www.youtube.com/watch?v=KpkeKxPTeeg&t=38s)在約 39.0–39.5 秒出現短鳴。此時鏡頭朝向車把，能看到亮起的指示燈，沒有拍清左手按鍵。約 39.35 秒可辨認 434.4、1,738.9、2,608.9、3,043.2、3,478.2、3,913.4 Hz。用最清楚的三個高頻峰分別除以 7、8、9，結果落在 434.7–434.9 Hz。XR400R 預設改採 **435 Hz**，第 7 次諧波最突出。也能選回 S70。
+[Jim Rust 的 XR400R 參考音源 · Tusk 燈組展示，從 0:38 聽](https://www.youtube.com/watch?v=KpkeKxPTeeg&t=38s)在約 39.0–39.5 秒出現短鳴。此時鏡頭朝向車把，能看到亮起的指示燈，沒有拍清左手按鍵。約 39.35 秒可辨認 434.4、1,738.9、2,608.9、3,043.2、3,478.2、3,913.4 Hz。用最清楚的三個高頻峰分別除以 7、8、9，結果落在 434.7–434.9 Hz。XR400R 預設改採 **435 Hz**，第 7 次諧波最突出。也能選回 S70。
 
 - 影片標題標為 XR400，年式、銷售地和喇叭本體未確認。[Tusk 照明套件](https://www.rockymountainatvmc.com/parts/tusk-motorcycle-enduro-lighting-kit-p?v=19601)列有喇叭，[Tusk 通用件](https://www.rockymountainatvmc.com/parts/tusk-universal-horn-p?v=11333)標示 12 V、1.5 A。影片無法確認是哪一顆，435 Hz 僅用於模擬影片車。
 - [2001 年 DK／ED／U 線束圖](https://www.hcmc.com.au/partFinder/fiche/honda/2001/xr400r/wire-harness-ignition-coil-dk-ed-u)與[2004 年線束圖](https://www.hcmc.com.au/partFinder/fiche/honda/2004/xr400r/wire-harness-ignition-coil)列 38110-KBB-890。這些市場與[日規競技版](https://global.honda/jp/news/1997/2970703.html)的配備應分開判讀。

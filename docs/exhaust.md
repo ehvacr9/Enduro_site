@@ -40,7 +40,7 @@
 | KTM 450 Rally | 449.9 | 四行程單缸 | [Replica 手冊](https://manualzz.com/doc/81264872/ktm-450-rally-replica-bike-2025-owner-manual) |
 | Sherco 300 SE Factory | 293.14 | 二行程單缸，2% 預混 | [Sherco 手冊](https://www.sherco.com/wp-content/uploads/OWNER_MANUAL_250-300_SE-2025.pdf#page=86) |
 
-VR150H 的四行程 OHV 與 149 cc 來自車友整理的規格，尚缺同年式原廠規格表。KLX230 採日本初期版公告的 232 cc。XR400 按車庫既有的 1998 年日規 XR400R 取值。
+VR150H 的四行程 OHV 與 149 cc 來自車友整理的規格，尚缺同年式原廠規格表。KLX230 採日本初期版公告的 232 cc。XR400R 按車庫既有的 1998 年日規 XR400R 取值。
 
 ## 排氣如何跟上引擎
 

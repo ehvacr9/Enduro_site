@@ -12,23 +12,23 @@
 
 | 部位 | 確認時的動作 | 參考 |
 | --- | --- | --- |
-| 01 車褲 | 雙手在腰頭向外提，接著髖部後移、屈膝，檢查膝部活動空間。 | [BTO Sports 的騎姿試穿](https://www.btosports.com/blogs/fit-function-faqs/motocross-gear-fit-guide-how-should-gear-really-fit) |
-| 02 車靴 | 保持兩側鞋底著地，先向左再向右移重心，膝蓋前移試壓靴筒，確認腳跟穩定。 | [Gryder 的雙腳承重檢查](https://grydermotorsports.com/blog/motocross-boots-fort-worth-tx)、[PiloteMX 靴筒與護膝](https://pilotemx.com/en/gear/choosing-boots/) |
-| 03 車衣 | 先拉平兩側衣襬，再模擬騎姿抬肘、向前伸臂，確認肩背和袖長。 | [BTO Sports 的肩臂活動範圍](https://www.btosports.com/blogs/fit-function-faqs/motocross-gear-fit-guide-how-should-gear-really-fit) |
-| 04 安全帽 | 雙手扶穩帽殼兩側，對帽體施加左右、上下的小幅推力。遊戲假定下巴帶已扣好，頭與帽沒有明顯相對滑動。 | [SHOEI 的雙手貼合檢查](https://shoei-helmets.com/shoei-helmet-sizing.html) |
-| 05 手套 | 左手貼向右腕口，接著雙手分開至握把寬度，食指和中指彎曲試拉再放鬆。 | [Olympia 以實際握把角度檢查手套](https://www.olympiagloves.com/perfect-fit-motorcycle-glove-sizing/) |
-| 06 風鏡 | 手掌由兩側移近鏡帶，再往前輕按鏡框兩側，模擬檢查泡棉是否均勻貼合。 | [Alpinestars 的鏡帶與泡棉檢查](https://gb.alpinestars.com//blogs/blog-post/how-to-choose-the-right-motocross-goggles)、[Rated X Moto 的帽鏡試配](https://www.ratedxmoto.com/blogs/news/how-to-choose-motocross-goggles) |
+| 01 越野褲 | 雙手在腰頭向外提，接著髖部後移、屈膝，檢查膝部活動空間。 | [BTO Sports 的騎姿試穿](https://www.btosports.com/blogs/fit-function-faqs/motocross-gear-fit-guide-how-should-gear-really-fit) |
+| 02 越野車靴 | 保持兩側鞋底著地，先向左再向右移重心，膝蓋前移試壓靴筒，確認腳跟穩定。 | [Gryder 的雙腳承重檢查](https://grydermotorsports.com/blog/motocross-boots-fort-worth-tx)、[PiloteMX 靴筒與護膝](https://pilotemx.com/en/gear/choosing-boots/) |
+| 03 越野衣 | 先拉平兩側衣襬，再模擬騎姿抬肘、向前伸臂，確認肩背和袖長。 | [BTO Sports 的肩臂活動範圍](https://www.btosports.com/blogs/fit-function-faqs/motocross-gear-fit-guide-how-should-gear-really-fit) |
+| 04 越野帽 | 雙手扶穩帽殼兩側，對帽體施加左右、上下的小幅推力。遊戲假定下巴帶已扣好，頭與帽沒有明顯相對滑動。 | [SHOEI 的雙手貼合檢查](https://shoei-helmets.com/shoei-helmet-sizing.html) |
+| 05 越野手套 | 左手貼向右腕口，接著雙手分開至握把寬度，食指和中指彎曲試拉再放鬆。 | [Olympia 以實際握把角度檢查越野手套](https://www.olympiagloves.com/perfect-fit-motorcycle-glove-sizing/) |
+| 06 護目鏡 | 手掌由兩側移近鏡帶，再往前輕按鏡框兩側，模擬檢查泡棉是否均勻貼合。 | [Alpinestars 的鏡帶與泡棉檢查](https://gb.alpinestars.com//blogs/blog-post/how-to-choose-the-right-motocross-goggles)、[Rated X Moto 的帽鏡試配](https://www.ratedxmoto.com/blogs/news/how-to-choose-motocross-goggles) |
 
 試穿時保留整套裝備供比色。鞋底與地面接觸，呼吸帶動肩頸，身體重心微移。偏好減少動態效果時，停用晃動、確認動作和切場動畫。
 
 ## 實品參考與遊戲表現
 
-可選款式見[八款安全帽](helmets.md)與[風鏡、手套、車衣、車褲和車靴](kit-models.md)。下表記錄共用護具與早期模型的參考。各款靴扣數量、指節護片與衣褲裁片以所選造型為準。
+可選款式見[八款越野帽](helmets.md)與[護目鏡、越野手套、越野衣、越野褲和越野車靴](kit-models.md)。下表記錄共用護具與早期模型的參考。各款靴扣數量、指節護片與衣褲裁片以所選造型為準。
 
 | 部位 | 實品資料 | 遊戲處理 |
 | --- | --- | --- |
 | 越野靴 | [Alpinestars Tech 7 Enduro](https://eu.alpinestars.com/products/tech-7-boots-black-white) 的外觀與規格可見四道扣具、前脛板、足部硬殼和踝部樞軸。[Gaerne SG12](https://gaerne.com/sg12-black/) 的內側另有貼車用的橡膠面。 | 外側三道靴筒扣加一道腳背扣。內側加上有紋路的深色貼片。靴筒從腳踝朝向膝蓋，鞋頭、腳跟和鞋底隨腳掌轉動。鞋底中段對應腳踏，前後段使用分塊胎紋。 |
-| 手套 | [Fox Dirtpaw](https://www.foxracing.com/product/dirtpaw-gloves/31324.html) 採短腕口、手背關節護片、可彎曲指縫和指尖止滑印刷。 | 手背有四片分離式護墊。食指、中指的兩節指套隨離合器及前煞拉桿彎曲，拇指獨立操作喇叭、方向燈或電發按鈕。 |
+| 越野手套 | [Fox Dirtpaw](https://www.foxracing.com/product/dirtpaw-gloves/31324.html) 採短腕口、手背關節護片、可彎曲指縫和指尖止滑印刷。 | 手背有四片分離式護墊。食指、中指的兩節指套隨離合器及前煞拉桿彎曲，拇指獨立操作喇叭、方向燈或電發按鈕。 |
 | 護膝與護肘 | [Alpinestars Bionic Plus 護膝](https://www.alpinestars.com/products/bionic-plus-knee-protectors) 以屈曲區配合膝蓋動作。[Bionic Plus 護肘](https://www.alpinestars.com/products/bionic-plus-elbow-protector?variant=40389806063674) 可見不對稱外殼、通風面和束帶。 | 膝蓋外殼分為髕骨罩與下緣疊片，外側有轉軸造型。肘帽和前臂護片隨手肘位置與前臂方向移動。 |
 | 胸背甲與肩部 | [Leatt 4.5 Pro Evo](https://int.leatt.com/collections/mtb-chest-protection/products/chest-protector-4-5-pro-evo-my27) 採分片胸背甲、護肩、通風孔及側翼。 | 胸部與側腰有分層護片，後背保留車手號碼，兩側開槽，下緣採疊片造型。整組隨上身移動。 |
 
@@ -54,5 +54,5 @@
 ## 檢查方式
 
 - 在「規格與曲線」分別用電發車和腳發車試聽冷熱車發動，確認手指按鈕與鞋底踏桿的接觸點。
-- 實際騎乘時拉離合、煞車、伸腳與站立。檢查外側扣具朝向、小腿與腳掌相對角度、手套和拉桿的連動。
+- 實際騎乘時拉離合、煞車、伸腳與站立。檢查外側扣具朝向、小腿與腳掌相對角度、越野手套和拉桿的連動。
 - 虛擬車友和其他連線車友沿用遠距離簡化模型。只有玩家近距離模型增加上述幾何細節。

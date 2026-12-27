@@ -1,6 +1,6 @@
 # 越野裝備款式與搭配
 
-[操作指南](guide.md#穿裝備) · [安全帽](helmets.md) · [騎士動作](rider-gear.md)
+[操作指南](guide.md#穿裝備) · [越野帽](helmets.md) · [騎士動作](rider-gear.md)
 
 在車庫按「穿裝備」，點下排任何部位即可試穿。每類第一款是預設款，可從人偶兩側的標註核對品牌和型號。六個部位各有八款，所有款式都能獨立挑選[原廠配色](kit-colors.md)。
 
@@ -12,14 +12,14 @@
 
 | 部位 | 原廠資料與觀察 | 遊戲內可查看的位置 |
 | --- | --- | --- |
-| 安全帽 | [O’NEAL 10 SRS Carbon](https://oneal.com/products/10-srs-carbon) 的護顎有濾網，[AIROH Aviator 3](https://www.airoh.com/en/modello/aviator-3/) 用後擾流板排氣。[ACERBIS](https://www.acerbis.com/eu/products/detail/0023901) 也在後頸和側下方安排排氣。 | 從帽簷下看遮光底、孔緣及固定臂。轉到側後方比較各款的側冠進排氣口、導風肋與後頸飾條。不同帽型的比例見[八款越野帽](helmets.md)。 |
-| 風鏡 | [100% Armega](https://www.100percent.com/pages/armega) 的寬鏡帶、進氣孔及貼臉泡棉，與 [SCOTT Prospect 2.0](https://www.scott-sports.com/us/en/product/scott-prospect-2-0-goggle?article=4214711035281) 的三層泡棉、四角固定點。 | 側面看鏡框厚度、分層泡棉和側扣。正面看撕片定位釘及鼻樑開口。移動視角時，亮帶會隨鏡片曲率改變。 |
-| 車衣 | [FOX Flexair](https://www.foxracing.com/product/flexair-detonate-jersey/29605.html) 採立體袖型與打孔，[Leatt UltraWeld](https://int.leatt.com/products/moto-5-5-ultraweld-jersey) 有網布、貼合接縫及無領設計。外層胸背甲參考 [Leatt 4.5 Pro EVO](https://int.leatt.com/collections/mtb-chest-protection/products/chest-protector-4-5-pro-evo-my27) 的分片結構。 | 看袖管的收量、拼接線、衣料細孔與袖口。前胸中央有格網，兩側是護胸、肋部疊片，背號下方有分段背甲。胸背甲是共用配件。 |
-| 車褲 | [FOX 360](https://www.foxracing.com/product/360-foundry-pant/40695.html?cgid=motocrosspants-mens&dwvar_40695_color=014) 膝內側有雙層耐磨區，[Techstar Knif](https://www.alpinestars.com/products/techstar-knif-pants) 膝前用立體彈性拼片。[Bionic Plus](https://www.alpinestars.com/products/bionic-plus-knee-protectors) 可看到硬殼、軟墊與束帶的分工。 | 大腿外側有滾邊，內側用深色耐磨布。試蹲時可觀察褲管、膝窩彈性帶及護膝轉軸。腰扣為共用造型。 |
-| 車靴 | [Gaerne SG12](https://uk.gaerne.com/sg12-realm/) 的四扣、雙段踝樞紐與包覆式後跟，對照 [Alpinestars Tech 10](https://www.alpinestars.com/products/tech-10-boots) 的雙樞軸和前側支撐。 | 看靴筒外側的齒條、壓扣與鉸釘，前側的護脛壓筋、踝部波紋，後方的包跟與底邊。保留三扣和四扣的款式差異。 |
-| 手套 | [FOX Dirtpaw](https://www.foxracing.com/product/dirtpaw-gloves/31324.html) 手背有立體橡膠護片及網布指縫。[Leatt 4.5 Lite](https://int.leatt.com/products/moto-4-5-lite-glove) 使用薄型凝膠護片與預彎剪裁。 | 放大看腕口、指根伸縮片、虎口接縫與護墊。縮圖攤開手背，實際騎乘時指節隨手把、油門和拉桿轉動。 |
+| 越野帽 | [O’NEAL 10 SRS Carbon](https://oneal.com/products/10-srs-carbon) 的護顎有濾網，[AIROH Aviator 3](https://www.airoh.com/en/modello/aviator-3/) 用後擾流板排氣。[ACERBIS](https://www.acerbis.com/eu/products/detail/0023901) 也在後頸和側下方安排排氣。 | 從帽簷下看遮光底、孔緣及固定臂。轉到側後方比較各款的側冠進排氣口、導風肋與後頸飾條。不同帽型的比例見[八款越野帽](helmets.md)。 |
+| 護目鏡 | [100% Armega](https://www.100percent.com/pages/armega) 的寬鏡帶、進氣孔及貼臉泡棉，與 [SCOTT Prospect 2.0](https://www.scott-sports.com/us/en/product/scott-prospect-2-0-goggle?article=4214711035281) 的三層泡棉、四角固定點。 | 側面看鏡框厚度、分層泡棉和側扣。正面看撕片定位釘及鼻樑開口。移動視角時，亮帶會隨鏡片曲率改變。 |
+| 越野衣 | [FOX Flexair](https://www.foxracing.com/product/flexair-detonate-jersey/29605.html) 採立體袖型與打孔，[Leatt UltraWeld](https://int.leatt.com/products/moto-5-5-ultraweld-jersey) 有網布、貼合接縫及無領設計。外層胸背甲參考 [Leatt 4.5 Pro EVO](https://int.leatt.com/collections/mtb-chest-protection/products/chest-protector-4-5-pro-evo-my27) 的分片結構。 | 看袖管的收量、拼接線、衣料細孔與袖口。前胸中央有格網，兩側是護胸、肋部疊片，背號下方有分段背甲。胸背甲是共用配件。 |
+| 越野褲 | [FOX 360](https://www.foxracing.com/product/360-foundry-pant/40695.html?cgid=motocrosspants-mens&dwvar_40695_color=014) 膝內側有雙層耐磨區，[Techstar Knif](https://www.alpinestars.com/products/techstar-knif-pants) 膝前用立體彈性拼片。[Bionic Plus](https://www.alpinestars.com/products/bionic-plus-knee-protectors) 可看到硬殼、軟墊與束帶的分工。 | 大腿外側有滾邊，內側用深色耐磨布。試蹲時可觀察褲管、膝窩彈性帶及護膝轉軸。腰扣為共用造型。 |
+| 越野車靴 | [Gaerne SG12](https://uk.gaerne.com/sg12-realm/) 的四扣、雙段踝樞紐與包覆式後跟，對照 [Alpinestars Tech 10](https://www.alpinestars.com/products/tech-10-boots) 的雙樞軸和前側支撐。 | 看靴筒外側的齒條、壓扣與鉸釘，前側的護脛壓筋、踝部波紋，後方的包跟與底邊。保留三扣和四扣的款式差異。 |
+| 越野手套 | [FOX Dirtpaw](https://www.foxracing.com/product/dirtpaw-gloves/31324.html) 手背有立體橡膠護片及網布指縫。[Leatt 4.5 Lite](https://int.leatt.com/products/moto-4-5-lite-glove) 使用薄型凝膠護片與預彎剪裁。 | 放大看腕口、指根伸縮片、虎口接縫與護墊。縮圖攤開手背，實際騎乘時指節隨手把、油門和拉桿轉動。 |
 
-## 風鏡
+## 護目鏡
 
 | 參考款式 | 在遊戲中辨認 |
 | --- | --- |
@@ -32,9 +32,9 @@
 | [FOX Vue](https://www.foxracing.com/product/vue-scans-goggles/32020.html) | 薄框大曲面、側邊快拆扣座與較短的鼻罩，依 45 mm 的鏡帶比例調整。 |
 | [100% Strata 2](https://www.100percent.com/products/strata-2-goggle-black) | 較窄的 40 mm 鏡帶、低框型和一列鏡片固定點。 |
 
-鏡片依不同曲率與鼻部缺口放樣，鏡帶、滾邊和後扣沿每款帽殼的截面繞行。AIROH Aviator 3 的帽簷側鎖點較低，鏡帶與後扣同步下移。選帽時沿用目前的風鏡，選風鏡時也會沿用目前帽型。
+鏡片依不同曲率與鼻部缺口放樣，鏡帶、滾邊和後扣沿每款帽殼的截面繞行。AIROH Aviator 3 的帽簷側鎖點較低，鏡帶與後扣同步下移。選帽時沿用目前的護目鏡，選護目鏡時也會沿用目前帽型。
 
-## 手套
+## 越野手套
 
 | 參考款式 | 在遊戲中辨認 |
 | --- | --- |
@@ -49,7 +49,7 @@
 
 縮圖攤開手背以方便比較。實際握把時，掌片和護塊跟隨手腕轉動，食指與中指仍可操作拉桿。袖口在手腕前收窄，內袖銜接掌根，彎腕時保留護片活動空間。
 
-## 車衣
+## 越野衣
 
 | 參考款式 | 在遊戲中辨認 |
 | --- | --- |
@@ -64,7 +64,7 @@
 
 胸背甲、護肘及背號共用。點「衣身」與「護肩」可分開調色。
 
-## 車褲
+## 越野褲
 
 | 參考款式 | 在遊戲中辨認 |
 | --- | --- |
@@ -79,7 +79,7 @@
 
 衣褲色帶與裁片共用接邊，避免兩面重疊閃爍。保留內側踩發空間，褲管沿小腿收進靴筒。護膝輪廓同時表現褲料包覆後的形狀。
 
-## 車靴
+## 越野車靴
 
 | 參考款式 | 在遊戲中辨認 |
 | --- | --- |
@@ -96,8 +96,8 @@
 
 ## 穿模檢查範圍
 
-- 八頂帽、八款風鏡交叉測試 64 組，量測鏡片與鏡帶染色表面是否切入帽殼和帽簷。
+- 八頂帽、八款護目鏡交叉測試 64 組，量測鏡片與鏡帶染色表面是否切入帽殼和帽簷。
 - 試穿時的六個穿戴檢查動作各取 11 個位置，以 64 組交叉搭配檢查兩側手腕與膝靴接合，共 4,224 組。另檢查雙手彼此、手與胸甲和大腿的間隙，扶帽與理鏡帶時也檢查手和帽體。
-- 每款車測試 64 種車衣與手套搭配，同步測試 64 種車褲與靴子搭配。19 款車各取六種姿勢，合計 7,296 組。檢查左右袖口與指節護塊、靴身與大腿、護脛與膝片。姿勢包含坐姿、站姿、前後移重心轉把煞車與左右伸腿。出腳時一併輸入車身傾角與轉向，檢查膝片下緣是否隨小腿轉動並避開靴筒。若關節矩陣或碰撞範圍出現無效座標，測試會中止並報錯。
-- 另在七款有膨脹室或踩發機構的車上，以八組車褲與車靴搭配取樣 22,488 次。檢查伸腿、踩地、煞車和適用車款的冷熱車踩發動作，包含排氣管、腳踏、引擎、後煞車與踩發桿的相對位置。
+- 每款車測試 64 種越野衣與越野手套搭配，同步測試 64 種越野褲與靴子搭配。19 款車各取六種姿勢，合計 7,296 組。檢查左右袖口與指節護塊、靴身與大腿、護脛與膝片。姿勢包含坐姿、站姿、前後移重心轉把煞車與左右伸腿。出腳時一併輸入車身傾角與轉向，檢查膝片下緣是否隨小腿轉動並避開靴筒。若關節矩陣或碰撞範圍出現無效座標，測試會中止並報錯。
+- 另在七款有膨脹室或踩發機構的車上，以八組越野褲與越野車靴搭配取樣 22,488 次。檢查伸腿、踩地、煞車和適用車款的冷熱車踩發動作，包含排氣管、腳踏、引擎、後煞車與踩發桿的相對位置。
 - 可見零件以三角網格做相交判定。靴筒包覆褲管、內袖接合腕口等刻意疊合處允許接觸。這些檢查涵蓋指定部位與姿勢，未逐幀窮舉所有摔車、地形和動畫組合。

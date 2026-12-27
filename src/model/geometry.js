@@ -24,11 +24,15 @@ function axle(p,c,x,y,z,r,w,n=16){return rod(p,c,[x-w/2,y,z],[x+w/2,y,z],r,r,n)}
 function texture(c){let t=new T.CanvasTexture(c);t.colorSpace=T.SRGBColorSpace;t.anisotropy=4;return t}
 // 車身貼紙和胎壁只繪製一次。使用可直接讀取的畫布，減少 WebGL 上傳時等待繪圖完成。
 function decalContext(c){return c.getContext('2d',{willReadFrequently:true})}
-function label(p,text,color,x,y,z,w,h,side=1,tilt=0,bg='',font='italic 900 85px Arial'){
- let cn=canvas(512,128),g=decalContext(cn);
+function drawLabel(cn,text,color,bg,font,limit=Infinity){
+ const g=decalContext(cn);
+ g.save();g.clearRect(0,0,512,128);
  if(bg){g.fillStyle=bg;g.fillRect(0,0,512,128)}
  g.font=font;g.fillStyle=color;g.textAlign='center';g.textBaseline='middle';
- g.scale(462/g.measureText(text).width,1.15);g.fillText(text,256*g.measureText(text).width/462,60);
+ g.translate(256,60);g.scale(min(limit,462/g.measureText(text).width),1.15);g.fillText(text,0,0);g.restore()
+}
+function label(p,text,color,x,y,z,w,h,side=1,tilt=0,bg='',font='italic 900 85px Arial',limit){
+ const cn=canvas(512,128);drawLabel(cn,text,color,bg,font,limit);
  let o=mesh(p,new T.PlaneGeometry(w,h),new T.MeshBasicMaterial({map:texture(cn),transparent:true,depthWrite:false,side:T.DoubleSide}),x,y,z);
  o.rotation.order='YXZ';o.rotation.y=side*PI/2;o.rotation.z=tilt;return o
 }

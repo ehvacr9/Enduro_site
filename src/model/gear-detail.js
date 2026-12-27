@@ -79,6 +79,7 @@ function kitShader(shader){
   vec3 cloth=kitLocal.xyz;
   if(finishId<1.5)cloth.y*=.345;
   ${kitPatternGLSL}
+  ${kitPanelGLSL}
   ${kitBadgeGLSL}
   vec2 yarn=vec2(cloth.x+.73*cloth.z,cloth.y-.32*cloth.z);
   if(finishId>1.5&&finishId<2.5)yarn.y+=cloth.z*.96;

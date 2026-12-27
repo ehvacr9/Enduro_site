@@ -22,8 +22,8 @@ const hornProfiles=[
   note:'約 29.8 秒的短鳴，第 8 次諧波最強。影片可辨認噴射版 Tricker，未核實年式及原廠料號。',link:'watch?v=_O12HbQ5Hro&t=28s',label:'原片 0:28'},
  {name:'Yamaha DT125',tag:'電裝整理後試鳴',code:'DT125',bike:13,hz:431,amps:[43,8,3,3,3,39,100,77,30,9,6,0],
   note:'約 28 秒操作左把手時短鳴。以第 7、8 次諧波估算，未確認影片車的供電規格與喇叭料號。',link:'watch?v=UNzGSEIKIR8&t=27s',label:'原片 0:27'},
- {name:'Honda XR400R',tag:'XR400 · Tusk 加裝',option:'XR',bike:8,hz:435,amps:[13,3,4,6,4,14,100,14,19,4,5,2],
-  note:'XR400 展示 Tusk 燈組時的短鳴，第 7 次諧波最強。未核實影片車的年式、喇叭料號或日規出廠音高。',link:'watch?v=KpkeKxPTeeg&t=38s',label:'原片 0:38'},
+ {name:'Honda XR400R',tag:'XR400R · Tusk 加裝',option:'XR',bike:8,hz:435,amps:[13,3,4,6,4,14,100,14,19,4,5,2],
+  note:'展示 Tusk 燈組時的短鳴，第 7 次諧波最強。未核實影片車的年式、喇叭料號或日規出廠音高。',link:'watch?v=KpkeKxPTeeg&t=38s',label:'原片 0:38'},
  {name:'Hartford VR150H',tag:'VR150H · 路試參照',code:'VR',bike:10,hz:430,amps:[100,6,21,0,4,52,32,14,16,33,0,0],
   note:'尼泊爾路試約 9:47.9 的短鳴，基音與第 6 次諧波突出。左手按鍵未入鏡，無法確證聲源或台規原件音高。',link:'watch?v=rtTlvTqgJqE&t=586s',label:'原片 9:46'},
  // 兩款 MX 的配線圖均未列喇叭。保留遊戲按鍵，借用同廠林道車的實車音色。

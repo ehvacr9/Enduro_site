@@ -14,8 +14,9 @@ const kitFinishes=(()=>{
   olive=0x585a36,sage=0x8b9f83,ash=0x898781;
  // 對應 kitShader 的局部印花。沒有指定時沿用帽殼、布片與護具本身的分色。
  const honeycomb=1,fracture=2,stripes=3,checks=4,grid=5,tiger=6,dots=7,tricolor=8,wave=9;
+ // edition 是每款內部的印花版面編號，存檔仍使用色號。
  const twill=10,tine=11,heritage=12,knif=13,fluidGrid=14;
- function tone(id,name,label,main,accent,detail,print){return {id,name,label,main,accent,detail,print}}
+ function tone(id,name,label,main,accent,detail,print,edition=0){return {id,name,label,main,accent,detail,print,edition}}
  return [
   { // 安全帽
    'oneal-3':[
@@ -33,7 +34,7 @@ const kitFinishes=(()=>{
     tone('white','亮白','Color White Gloss',white,pearl),
     tone('black','消光黑','Color Black Matt',black,ink),
     tone('double-orange','Double・橙黃','Double Orange Gloss · AV22DB32',orange,yellow,white,fracture),
-    tone('ottobiano','Ottobiano・藍白','Ottobiano Blue Gloss · AV22CO18',blue,white,neon,stripes),
+    tone('ottobiano','Ottobiano・藍白','Ottobiano Blue Gloss · AV22CO18',blue,white,neon,stripes,7),
     tone('warning','Warning・黑紅','Warning Red Gloss · AV22WA55',black,red,grey,fracture),
     tone('qatar','Qatar・黃藍','Qatar Yellow Gloss · AV22CQ31',yellow,blue,red,stripes)
    ],
@@ -47,12 +48,12 @@ const kitFinishes=(()=>{
    ],
    'gpx-65':[
     tone('carbon-white','碳黑／白','Carbon / White',carbon,white),
-    tone('red-grey','紅／灰','V01 Red / Grey / White',red,grey,white,fracture),
-    tone('silver','銀／灰','Silver / Grey',silver,grey,undefined,stripes)
+    tone('red-grey','紅／灰','V01 Red / Grey / White',red,grey,white,fracture,7),
+    tone('silver','銀灰白','Silver / Grey / White',silver,grey,white,stripes,3)
    ],
    'moto-95':[
-    tone('carbon','碳纖灰','Carbon',graphite,carbon,undefined,twill),
-    tone('carbon-white','碳黑／白','Carbon / White',carbon,white),
+    tone('carbon','碳纖灰','Carbon',graphite,carbon,undefined,twill,6),
+    tone('carbon-white','碳黑／白','Carbon / White',carbon,white,undefined,undefined,5),
     tone('carbon-black','碳纖灰／黑','Carbon / Black',carbon,ink,undefined,twill),
     tone('carbon-25','2025・白黑紅','Carbon White · 2025 catalogue',white,black,red,fracture)
    ],
@@ -68,15 +69,15 @@ const kitFinishes=(()=>{
     tone('grey-red','灰／紅','295 Grey / Red',grey,red),
     tone('white-black','白／黑','White / Black',white,black),
     tone('white-red','白／紅','White / Red',white,red),
-    tone('black-yellow','黑／黃','Black / Yellow',black,yellow),
+    tone('black-yellow','黑／黃','Black / Yellow',black,yellow,white,stripes,7),
     tone('black-white','黑／白','Black / White',black,white,undefined,stripes),
     tone('turquoise','綠松石／黃','Turquoise / Yellow',turquoise,yellow,undefined,stripes)
    ]
   },
   { // 風鏡，先鏡片再鏡帶
    'racecraft':[
-    tone('andre-silver','黑帶・銀鏡','Andre · Silver Mirror',silver,black,neon),
-    tone('andre-clear','黑帶・透明','Andre · Clear',clear,black,neon),
+    tone('andre-silver','黑帶・銀鏡','Andre · Silver Mirror',silver,black,neon,checks,7),
+    tone('andre-clear','黑帶・透明','Andre · Clear',clear,black,neon,checks,7),
     tone('kloog','淺綠帶・透明','Kloog · Clear',clear,lime,black),
     tone('cox','螢光黃帶・透明','Cox · Clear',clear,neon,black),
     tone('brentwood','紫帶・藍鏡','Brentwood · Blue Mirror',mirrorBlue,purple,black),
@@ -158,7 +159,7 @@ const kitFinishes=(()=>{
     tone('blue','寶石藍','Tactile Blue Jewel',jewel,navy),
     tone('fl-red','螢光紅','Infinite Fluorescent Red',flRed,dark),
     tone('fracture','Fracture・白黑','Fracture White / Black',white,black,undefined,fracture),
-    tone('grid','Grid・黑橙','Grid Black / Orange',black,orange,undefined,grid)
+    tone('grid','Grid・黑橙','Grid Black / Orange',black,orange,undefined,grid,3)
    ],
    'techstar':[
     tone('black-white','黑／白','Knif Black / White / Red',black,white,red,knif),
@@ -200,7 +201,7 @@ const kitFinishes=(()=>{
     tone('navy-blue','深藍／藍','Factor Navy / Blue',navy,blue),
     tone('black-white','黑／白','Factor Black / White',black,white),
     tone('black-red','黑／紅','Factor Black / Red',black,red),
-    tone('villain','Villain・白黑','Villain White',white,black,undefined,dots)
+    tone('villain','Villain・白黑','Villain White',white,black,undefined,dots,2)
    ],
    'sepro':[
     tone('white-navy','白／深藍','Array White / Navy',white,navy),
@@ -277,7 +278,7 @@ const kitFinishes=(()=>{
     tone('white-navy','白／深藍','Array White / Navy',white,navy),
     tone('bright-blue','亮藍','Blotted Bright Blue',brightBlue,blue),
     tone('phantom','深灰／綠松石','Wavez Phantom / Turquoise',dark,turquoise),
-    tone('stripes','條紋紅黑','Stripes Infra Red / Black',flRed,black,undefined,stripes),
+    tone('stripes','條紋紅黑','Stripes Infra Red / Black',flRed,black,undefined,stripes,4),
     tone('radian','Radian・紅白','Radian Red / White',red,white,undefined,stripes),
     tone('navy','Wavez・深藍紅','Wavez Navy / Red',navy,red,undefined,fracture),
     tone('salvo','Salvo・黑白','Salvo Black / White',black,white,undefined,stripes)
@@ -394,7 +395,7 @@ const kitFinishes=(()=>{
     tone('blue-black','藍／黑','Blue / Black',blue,black),
     tone('mars-silver','火星紅／銀','Mars Red / Silver',mars,silver),
     tone('yellow','螢黃／黑','Yellow Fluo / Black',neon,black),
-    tone('purple','紫／螢黃','Purple / Yellow Fluo',purple,neon)
+    tone('purple','紫／螢黃','Purple / Yellow Fluo',purple,neon,undefined,0,7)
    ],
    'element':[
     tone('black','黑','Racewear Black',black,ink),
@@ -412,7 +413,7 @@ const kitFinishes=(()=>{
     tone('yellow','螢光黃','Solid Flo Yellow',neon,yellow),
     tone('black','黑','Solid Black',black,ink),
     tone('orange','橙','Solid Orange',orange,mars),
-    tone('cyclops','Cyclops・黑黃','Cyclops Black / Flo Yellow',black,neon,undefined,stripes)
+    tone('cyclops','Cyclops・黑黃','Cyclops Black / Flo Yellow',black,neon,undefined,stripes,1)
    ]
   }
  ]

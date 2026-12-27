@@ -1,10 +1,10 @@
 # 越野帽造型考證
 
-「穿裝備 → 安全帽」收錄四個品牌、各兩種輪廓，預設為左上角的 O’NEAL 3 Series。選用歷年型錄、原廠產品頁和試戴照片，以風鏡開口與帽簷鎖點對齊不同角度，觀察帽簷與下巴的相對前伸量，再從背面核對排氣口、擾流板和後頸切線。
+「穿裝備 → 越野帽」收錄四個品牌、各兩種輪廓，預設為左上角的 O’NEAL 3 Series。選用歷年型錄、原廠產品頁和試戴照片，以護目鏡開口與帽簷鎖點對齊不同角度，觀察帽簷與下巴的相對前伸量，再從背面核對排氣口、擾流板和後頸切線。
 
 ## O’NEAL 3 Series 原廠素色
 
-在「穿裝備」選擇 **04 安全帽 → O’NEAL 3 Series**。以 [O’NEAL 歐洲成人 3SRS SOLID](https://www.oneal.eu/en/products/oneal-3srs-helmet-solid) 的六組色名為準，另對照[美國 3 SRS 型錄](https://oneal.com/collections/3-srs)和澳洲 [MXstore 黑灰款](https://www.mxstore.com.au/p/Oneal-2026-3-Series-Solid-Black-Grey-Helmet/ON0625071-c)。SOLID 是原廠系列名，也包含兩色款。點「彩繪」可切換到 [HEXX](https://www.oneal.eu/en/products/oneal-3srs-helmet-hexx-2)、[HAZE](https://www.oneal.eu/en/products/oneal-3srs-helmet-haze) 與 [RIDE](https://www.oneal.eu/en/products/oneal-3srs-helmet-ride) 三款成人帽的分色。遊戲分別用蜂巢、波紋和競速條紋近似表現。
+在「穿裝備」選擇 **04 越野帽 → O’NEAL 3 Series**。以 [O’NEAL 歐洲成人 3SRS SOLID](https://www.oneal.eu/en/products/oneal-3srs-helmet-solid) 的六組色名為準，另對照[美國 3 SRS 型錄](https://oneal.com/collections/3-srs)和澳洲 [MXstore 黑灰款](https://www.mxstore.com.au/p/Oneal-2026-3-Series-Solid-Black-Grey-Helmet/ON0625071-c)。SOLID 是原廠系列名，也包含兩色款。將色票列往左滑，還能試戴 [HEXX](https://www.oneal.eu/en/products/oneal-3srs-helmet-hexx-2)、[HAZE](https://www.oneal.eu/en/products/oneal-3srs-helmet-haze) 與 [RIDE](https://www.oneal.eu/en/products/oneal-3srs-helmet-ride) 三款成人帽的分色。遊戲分別用蜂巢、波紋和競速條紋近似表現。
 
 | 選單 | 原廠色名 | 模型處理 |
 | --- | --- | --- |
@@ -15,7 +15,7 @@
 | 黑／水泥灰 | [Black / Cement](https://oneal.com/products/3-srs-solid-v-24-helmet-black-cement) | 黑底搭配偏暖的淺灰色飾件。 |
 | 藍／螢光黃 | [Blue / Neon](https://www.oneal-b2b.com/shop/?content=detail&id=67262&img=2&lang=en&nr=0625-054) | 保留藍底與螢光黃的對比，簡化其餘彩色飾片。 |
 
-色名依型錄，遊戲色值與分色比例依光照和既有模型調整。未取得工廠色票。帽殼字樣與鏡帶圖形依[原廠資料與照片](kit-graphics.md)近似繪製。切換原廠色會保留原本的風鏡顏色，切回其他帽型也會恢復上次選擇的配色。八款安全帽合計有 [43 組配色](kit-colors.md#04-安全帽--43-組)。
+色名依型錄，遊戲色值與分色比例依光照和既有模型調整。未取得工廠色票。帽殼字樣與鏡帶圖形依[原廠資料與照片](kit-graphics.md)近似繪製。切換原廠色會保留原本的護目鏡顏色，切回其他帽型也會恢復上次選擇的配色。八款越野帽合計有 [43 組配色](kit-colors.md#04-越野帽--43-組)。
 
 ## 八款外形對照
 
@@ -32,6 +32,6 @@
 
 ## 還原範圍
 
-八款為依照片比例手工建立的遊戲模型。保留影響輪廓的實體開孔、帽簷厚度和側面鎖件，細網孔、內襯與塗裝則配合遊戲的低多邊形風格簡化。所有款式共用玩家的風鏡配色，鏡帶沿各款帽殼曲面延伸。外部照片只用來比對，遊戲不載入原廠圖片或商標貼紙。
+八款為依照片比例手工建立的遊戲模型。保留影響輪廓的實體開孔、帽簷厚度和側面鎖件，細網孔、內襯與塗裝則配合遊戲的低多邊形風格簡化。所有款式共用玩家的護目鏡配色，鏡帶沿各款帽殼曲面延伸。外部照片只用來比對，遊戲不載入原廠圖片或商標貼紙。
 
 各款共用騎士骨架與視角設定。外形差異不影響物理、第一人稱視野、碰撞判定或成績。模型尺寸為美術估算，沒有使用原廠 CAD 或實物掃描，也不代表實際防護性能。

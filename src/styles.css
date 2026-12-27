@@ -1175,6 +1175,9 @@ button.keyCap:hover,button.keyCap:focus-visible{background:#ec682f;color:white;b
 #profilePanel nav button[aria-pressed=true]{color:#ffb075;border-color:#ff955e}
 #profilePanel label,.profileNote strong{display:block;font-weight:800;font-size:15px;margin-bottom:7px}
 #profilePanel input{min-width:0;flex:1;font-size:16px;color:#fff4e2;background:#08171c;border:1px solid #91b5ae63;border-radius:7px;padding:9px 11px}
+#profilePanel #profilePlate{font:bold 17px Consolas,monospace;text-transform:uppercase;letter-spacing:.09em;color:#162222;background:#f5f3dd;border:2px solid #9ea9a6;text-align:center}
+#profilePlate::placeholder{color:#68736d;font-size:.8em;letter-spacing:.03em}
+#profilePanel #plateHint[data-error]{color:#ffba8a}
 #profilePanel input:focus{outline:2px solid #ffa268}
 #profilePanel .profileAction{font-weight:850;background:#ff9662;color:#271509}
 #profilePanel .profileAction:hover{background:#ffbd8b}
@@ -2202,10 +2205,10 @@ button.keyCap:hover,button.keyCap:focus-visible{background:#ec682f;color:white;b
 #chatHint{font-size:13px;color:#ffbf8e}
 #roomPanel #roomChat p{font-size:13px;margin-top:5px}
 #roomPanel:has(#roomChat:not([hidden])) #leaveRoom{display:none}
-#profilePanel #aliasForm{border-top:1px solid #ffffff1a;padding-top:11px}
+#profilePanel :is(#aliasForm,#plateForm){border-top:1px solid #ffffff1a;padding-top:11px}
 @media(max-height:540px){
  #roomPanel:has(#roomChat:not([hidden])) .roomSky{display:none}
- #profilePanel #aliasForm{padding-top:5px}
+ #profilePanel :is(#aliasForm,#plateForm){padding-top:5px}
  #roomPanel #leaveRoom{margin-top:5px}
 }
 #roomEdit{font-size:14px;min-height:38px;padding:0 10px;white-space:nowrap;color:#b6f6e5;border:1px solid #94c1b85c}
@@ -2350,16 +2353,26 @@ button.keyCap:hover,button.keyCap:focus-visible{background:#ec682f;color:white;b
 #kitPanel button:not(:disabled):hover{filter:brightness(1.16)}
 #kitPanel #kitOptions button[aria-pressed=true]{border-color:#ff8b50;color:#ffb180;background-color:#fd6b2a30}
 #kitPalette{margin-top:var(--line);padding-top:var(--line);border-top:1px solid var(--edge)}
-#kitPage{margin:-4px auto -4px 7px;min-width:62px;min-height:29px;font-size:.92em;font-weight:800;color:#ffb180;touch-action:manipulation}
-#kitPanel #kitPage:not(:disabled){background:#ff7e2414;border-color:#ff97574a}
-#kitPage:focus-visible{outline:2px solid var(--mint)}
-#kitTone{min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;text-align:right;font-size:.94em;color:var(--mint);font-weight:750}
-#kitColors{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:clamp(5px,.65vw,11px);margin-top:var(--line)}
+#kitPalette .row>b{flex:none}
+#kitTone{margin-left:auto;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;text-align:right;font-size:.94em;color:var(--mint);font-weight:750}
+#kitColors{
+ --space:clamp(5px,.65vw,11px);--left-edge:#000;--right-edge:#000;position:relative;
+ display:flex;gap:var(--space);margin-top:var(--line);overflow-x:auto;overflow-y:hidden;
+ scrollbar-width:none;overscroll-behavior-x:contain;user-select:none;touch-action:none;
+ -webkit-mask-image:linear-gradient(90deg,var(--left-edge),#000 9%,#000 91%,var(--right-edge));
+ mask-image:linear-gradient(90deg,var(--left-edge),#000 9%,#000 91%,var(--right-edge))
+}
+#kitColors::-webkit-scrollbar{display:none}
+#kitColors.before{--left-edge:#0004}
+#kitColors.after{--right-edge:#0004}
+#kitColors button{flex:0 0 calc((100% - 5 * var(--space)) / 6);min-width:0;touch-action:none}
+#kitColors.overflow button{flex-basis:calc((100% - 6 * var(--space)) / 6.5);cursor:grab}
+#kitColors.dragging button{cursor:grabbing}
 #kitColors button{height:clamp(30px,4.8vh,48px);border-radius:6px;padding:3px}
 #kitColors button:before{content:"";width:100%;height:100%;border-radius:3px;background:linear-gradient(130deg,var(--main) 58%,var(--accent) 59% 80%,var(--detail,var(--accent)) 81%);box-shadow:inset 0 0 0 1px #fff2}
 #kitColors button.print:before{background:linear-gradient(125deg,var(--main) 34%,var(--accent) 35% 49%,var(--main) 50% 60%,var(--detail,var(--accent)) 61% 73%,var(--main) 74%)}
 #kitPanel #kitColors button[aria-pressed=true]{border-color:#ff8042;box-shadow:inset 0 0 0 1px #ff8042}
-#kitColors button:focus-visible{outline:2px solid var(--mint);outline-offset:1px}
+#kitColors button:focus-visible{outline:2px solid var(--mint);outline-offset:-3px}
 #kitActions{display:grid;gap:10px;grid-template-columns:2fr 3fr;margin-top:var(--line)}
 #kitActions button{height:clamp(42px,5.8vh,60px);font-size:1.08em}
 #kitApply:disabled{cursor:default;background:#303d3c;color:#9badab;border:1px solid #ffffff14;opacity:1;filter:none}
@@ -2384,7 +2397,7 @@ button.keyCap:hover,button.keyCap:focus-visible{background:#ec682f;color:white;b
 #kitRack [aria-pressed=true] small{color:#a3370c}
 @media(max-height:665px),(max-width:740px){
  #kitRack button{container-type:inline-size}
- #kitRack span{display:flex;gap:3px;align-items:baseline;white-space:nowrap;font-size:min(1em,22cqw)}
+ #kitRack span{display:flex;gap:3px;align-items:baseline;white-space:nowrap;font-size:min(1em,17cqw)}
  #kitRack small{position:static;font-size:.92em}
 }
 @media(max-height:760px){
@@ -2407,7 +2420,7 @@ button.keyCap:hover,button.keyCap:focus-visible{background:#ec682f;color:white;b
  #kitOptions button{gap:0;padding:0 0 3px}
  #kitOptions{gap:4px}
  #kitOptions canvas{height:clamp(32px,10vh,52px)}
- #kitColors{gap:6px}
+ #kitColors{--space:6px}
  #kitColors button{height:36px;padding:3px}
 }
 @media(max-height:419px) and (orientation:landscape){
@@ -2431,7 +2444,7 @@ button.keyCap:hover,button.keyCap:focus-visible{background:#ec682f;color:white;b
  #kitOrbit button{width:37px}
  #kitOptions span{font:9px/1.2 Arial,sans-serif;letter-spacing:-.3px}
  #kitOptions b{font-size:10px}
- #kitColors{gap:5px}
+ #kitColors{--space:5px}
 }
 @media(max-width:740px) and (orientation:portrait){
  #wardrobe{grid-template-columns:100%;grid-template-rows:minmax(0,1fr) 10vh auto;--gap:8px;--line:6px;font-size:13px;background:linear-gradient(transparent 50%,#101d1e 50%)}

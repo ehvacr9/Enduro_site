@@ -8,7 +8,7 @@ const kitMarks=(()=>{
  function texture(){
   if(sheet)return sheet;
   const canvas=document.createElement('canvas');
-  canvas.width=1280;canvas.height=1120;
+  canvas.width=1280;canvas.height=1280;
   const c=canvas.getContext('2d'),light='#f00',dark='#0f0',spot='#00f';
   const tile=(slot,draw)=>{
    const i=slot-1;c.save();c.translate(i%4*320,Math.floor(i/4)*160);
@@ -115,6 +115,16 @@ const kitMarks=(()=>{
    art('M98 53 118 56 123 73 109 70Z M206 56 226 52 216 69 201 77Z',spot,0);
    art('M69 86 104 108 118 94 161 115 186 94 211 104 246 82 219 122 191 114 167 136 130 115 107 122Z',light,0)
   });
+  tile(29,()=>{
+   word('TECH',160,41,125,37,.19);
+   word('8',155,104,108,78,.18)
+  });
+  tile(30,()=>{
+   word('GPX',78,80,119,63,.18,spot);
+   word('V.01',231,80,131,61,.18)
+  });
+  tile(31,()=>word('X-TRACK',160,80,275,54,.19));
+  tile(32,()=>word('astars',160,80,261,70,.29));
   sheet=new T.CanvasTexture(canvas);
   sheet.anisotropy=2;
   return sheet
@@ -167,10 +177,8 @@ const kitMarks=(()=>{
    const useTrim=part===1||part===4&&!['tech8','tech10','tech7','instinct','sg12'].includes(id);
    const c=useTrim?accent:main;
    const pale=(c>>16)*.26+(c>>8&255)*.63+(c&255)*.11>173;
-   // 04 只見於碳黑白實品照。較早的碳纖款改以銅橙色字標辨識。
-   const edition=part===0&&id==='moto-95'&&paint?.id==='carbon-white'?5:
-    part===0&&id==='moto-95'&&paint?.id==='carbon'?6:part===5&&paint?.id==='cyclops'?1:part===2&&paint?.id==='villain'?2:
-    part===2&&id==='flexair'&&paint?.id==='grid'?3:part===3&&id==='sepro'&&paint?.id==='stripes'?4:0;
+   // 高三位依各款式選取特殊版面。
+   const edition=paint?.edition||0;
    const flags=(pale?16:0)+32*edition;
    const bytes=attr.array;
    if((bytes[4*a+3]&240)===flags)continue;
@@ -194,7 +202,7 @@ const kitSignatureGLSL=`
 `;
 // 依每片剪裁重建色帶。薄型印花使用螢幕微分平滑邊界，避免遠處抖動。
 const kitPatternGLSL=`
- if(motif>.5){
+ if(motif>.5&&!(field==2.&&edition==7.)){
   vec3 ink=floor(kitInk.rgb/16.)/15.,trim=mod(kitInk.rgb,16.)/15.;
   ink*=ink;
   trim*=trim;
@@ -237,6 +245,7 @@ const kitPatternGLSL=`
    float wave=uv.y*2.75+.32*sin(uv.x*5.+uv.y*1.9)+.058*sin(uv.x*12.+uv.y*11.);
    float stripe=abs(fract(wave)-.5);
    if(!band)base=mix(base,vec3(.57,1.,.015),smoothstep(.025,.13,sin(4.*uv.x-3.*uv.y+.7)));
+   if(design==4.&&field>=3.&&field<=5.)base=mix(vec3(.012,.46,.34),base,smoothstep(-.36,.18,sin(4.*uv.x-3.*uv.y+.7)));
    pattern=1.-smoothstep(.027,.13+w+.18*abs(sin(uv.x*4.)),stripe);
   }else if(motif==4.){
    vec2 grid=uv*2.7;
@@ -281,6 +290,71 @@ const kitPatternGLSL=`
   diffuseColor.rgb=mix(diffuseColor.rgb,mix(mix(base,ink,pattern),trim,edge),fade);
  }
 `;
+// 特定款式的側後片跨過帽簷和壓條，使用未旋轉的帽殼座標。帽殼與鏡帶各自讀取版本。
+const kitPanelGLSL=`
+ if(field==1.&&edition>0.){
+  float y=hat.y,z=hat.z,x=abs(hat.x);
+  float aa=clamp(fwidth(y)+fwidth(z),.001,.014);
+  vec3 whiteInk=vec3(.96),blackInk=vec3(.008,.011,.016);
+  if(design==3.&&edition==7.){
+   // Aviator 2.2 Ottobiano：藍白大折面，螢光色集中在護顎前端。
+   float line=y+.28*z;
+   float v=abs(line-.051)-.017;
+   float wedge=abs(y+.076-.59*(z-.036))-.024;
+   float sweep=abs(x-.055+.12*z)-.017;
+   float edge=y>.103?sweep:min(v,wedge);
+   if(y<-.036&&z<.083)edge=min(edge,abs(y+.101-.18*z)-.009);
+   if(z<-.129&&y>.055)edge=min(edge,x-.072);
+   vec3 blue=mix(vec3(.006,.023,.22),vec3(.009,.245,.96),smoothstep(-.08,.127,y));
+   diffuseColor.rgb=mix(blue,whiteInk,1.-smoothstep(-aa,aa,edge));
+   if(y<-.04&&z<-.183+.23*y)diffuseColor.rgb=vec3(.79,1.,.005);
+  }else if(design==5.){
+   // GPX V.01：從帽簷鎖點分叉的雙白線、細描線和後腦上緣的字標。
+   bool silver=edition==3.;
+   float split=abs(y-.064-.084*z)-.142*abs(z-.08);
+   float cut=abs(abs(split)-.005);
+   float v=abs(z+.44*y-.066*abs(sin(25.*y)));
+   float outline=abs(fract(12.*v+.13)-.5)/12.;
+   vec3 shell=silver?vec3(.27,.31,.34):vec3(.026,.03,.039);
+   float grain=(1.-smoothstep(.002,.006,aa))*step(.5,fract((x+y-z)*232.));
+   shell*=1.+.24*grain;
+   float pin=min(outline,abs(x-.043+.059*y));
+   shell=mix(shell,silver?blackInk:vec3(.9,.04,.008),1.-smoothstep(.0006,.0018+aa,pin));
+   shell=mix(shell,whiteInk,1.-smoothstep(.0018,.003+aa,cut));
+   if(y<-.04&&z<-.16) shell=mix(shell,whiteInk,smoothstep(.15,.207,-z));
+   diffuseColor.rgb=shell;
+  }else if(design==8.&&edition==7.){
+   // X-Track 的護顎分成斜片，側後向帽底收出灰色楔形。
+   vec3 yellow=vec3(1.,.78,.006);
+   float slash=z+.61*y;
+   float split=abs(slash+.18);
+   float rim=min(abs(y+.049),abs(y+.136-.20*z));
+   float edge=y<-.033?min(rim-.005,min(split,abs(slash+.116))-.003):abs(z-.52*y+.084)-.014;
+   float dotGrid=length(fract(vec2(slash,y)*185.)-.5);
+   if(y<-.046&&slash<-.116&&slash>-.18)blackInk+=vec3(.18*(1.-smoothstep(.001,.006,aa))*step(dotGrid,.175));
+   diffuseColor.rgb=mix(blackInk,yellow,1.-smoothstep(-aa,aa,edge));
+   if(z<-.20||y>.103&&z<-.146)diffuseColor.rgb=yellow;
+   if(z>.062+abs(y-.044)*.75)diffuseColor.rgb=vec3(.72,.73,.72);
+  }
+ }else if(field==2.&&design==1.&&edition==7.&&hat.z<-.068){
+  // Racecraft Andre 的棋格只在鏡框和鏡帶座，透鏡不取樣。
+  vec2 cell=vec2(atan(hat.x,-hat.z)*15.,hat.y*80.);
+  float parity=mod(floor(cell.x)+floor(cell.y),2.);
+  diffuseColor.rgb=mix(vec3(.012),vec3(.96),parity);
+  if(hat.z>-.091)diffuseColor.rgb=vec3(.77,1.,.012);
+ }else if(field==3.&&kitLocal.w==2.&&piece.z>.02){
+  // 背片僅印在可見布料，保留護背與玩家背號。
+  if(design==4.&&motif==6.){
+   vec3 center=mix(vec3(.009,.011,.019),vec3(1.,.006,.24),smoothstep(.054,.339,piece.y));
+   diffuseColor.rgb=mix(center,diffuseColor.rgb,smoothstep(.115,.173,lateral+.027*sin(piece.y*33.)));
+  }
+  if(motif==14.)diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.28,.043,.46),smoothstep(.022,.096,piece.z));
+  if(motif==13.&&abs(piece.x)>.172)diffuseColor.rgb=vec3(.01,.013,.02);
+ }else if(field==6.&&design==1.&&motif==2.&&piece.z<0.){
+  float hip=piece.y-.67*abs(piece.x);
+  diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.009,.01,.014),smoothstep(-.245,-.19,hip));
+ }
+`;
 const kitBadgeGLSL=`
  if(field>.5){
   float mark=mainMark;
@@ -290,13 +364,24 @@ const kitBadgeGLSL=`
   if(field<1.5){
    // 帽側印在鏡帶以上，另一枚置於後腦或下巴。X 軸兩端文字同向可讀。
    y=hat.y;z=hat.z;
-   if(z<-.148&&y>.06){
+   if(design==8.&&edition==7.&&y<-.047&&z<.088){
+    reverse=false;at=vec2(-sign(x)*(z-.003)/.123,(y+.082-.22*z)/.032);
+   }else if(design==8.&&edition==7.&&z>.091&&abs(x)<.088){
+    mark=31.;reverse=true;at=vec2(x/.141,(y-.099)/.041);
+   }else if(design==5.&&(edition==7.||edition==3.)&&z>.093&&abs(x)<.092){
+    reverse=false;at=vec2(x/.103,(y-.100)/.044);
+   }else if(design==5.&&(edition==7.||edition==3.)&&z<.093&&z>-.146&&y>.033){
+    reverse=false;mark=30.;at=vec2(-sign(x)*(z+.054)/.089,(y-.064+.10*z)/.028);
+   }else if(design==3.&&edition==7.&&z<-.093&&y>.051){
+    reverse=false;at=vec2(-sign(x)*(z+.177)/.105,(y-.102+.07*z)/.048);
+   }else if(z<-.148&&y>.06){
     at=vec2(-x/.133,(z+.202)/.069);
    }else if(z>.095&&abs(x)<.092){
-    mark=design==6.&&edition!=5.?mainMark:altMark;at=vec2(x/.153,(y-.078)/.074);
+    mark=design==6.&&edition!=5.?mainMark:altMark;
+    at=design==3.&&edition==7.?vec2(x/.136,(y-.111)/.061):vec2(x/.153,(y-.078)/.074);
    }else if(y<-.042&&z<-.087){
-    at=vec2(-sign(x)*(z+.154)/.113,(y+.104+.13*(z+.15))/.048);
-   }else if(lateral>.072){
+    if(design!=5.&&!(design==3.&&edition==7.))at=vec2(-sign(x)*(z+.154)/.113,(y+.104+.13*(z+.15))/.048);
+   }else if(lateral>.072&&!(design==8.&&edition==7.)){
     float height=design==4.?.068:.058;
     at=vec2(-sign(x)*(z-.025)/.149,(y-height-.088*z)/.061);
    }
@@ -305,6 +390,7 @@ const kitBadgeGLSL=`
    float w=design==7.?.59:design==3.?.66:design==4.?.91:.82;
    at=vec2(-sign(x)*(u-mid)/w,(hat.y+.009)/(design==3.?.037:.043));
    if(design==7.||design==4.)reverse=false;
+   if(design==1.&&edition==7.)at.y*=.88;
    if(design==3.&&motif==12.)reverse=true;
   }else if(field<3.5){
    if(z<-.138){
@@ -315,6 +401,13 @@ const kitBadgeGLSL=`
      reverse=false;
      if(y<.272){mark=28.;at=vec2(-x/.275,(y-.196)/.151);}
     }
+   }else if(kitLocal.w==2.&&z>.067&&y>.382&&design==4.&&motif==6.){
+    mark=altMark;reverse=false;at=vec2(x/.148,(y-.416)/.038);
+   }else if(kitLocal.w==2.&&(design==3.||design==6.)&&lateral>.175){
+    mark=design==3.?32.:4.;reverse=false;
+    at=vec2(-sign(x)*(y-.237)/.217,(z-.014)/.064);
+   }else if(kitLocal.w==2.&&z>.067&&y>.382&&(design==3.||design==6.)){
+    mark=3.;reverse=false;at=vec2(x/.098,(y-.42)/.044);
    }
   }else if(field<6.5){
    // 布料 Y 是骨長比例，朝前為局部 +Z。字樣沿大腿／前臂外側收窄。
@@ -325,7 +418,12 @@ const kitBadgeGLSL=`
    float center=leg?(vertical?.99:.77):fore?1.08:.96;
    float across=(a-center)*side;
    float along=y+(leg?.071:fore?.048:.031);
-   if(vertical){
+   if(leg&&z<0.&&design==1.&&motif==2.&&y>-.17){
+    mark=altMark;at=vec2(atan(x,-z)/1.16,(-y-.067)/.147);
+   }else if(leg&&z<0.&&(design==3.||design==6.)&&y<-.17){
+    mark=design==3.?32.:3.;reverse=false;
+    at=vec2(atan(x,-z)/1.61,(-y-.298)/.162);
+   }else if(vertical){
     mark=fore?altMark:mainMark;
     at=vec2(-along*side/(leg?.62:.66),across*side/(leg?1.19:1.37));
     if(edition==4.){
@@ -341,11 +439,20 @@ const kitBadgeGLSL=`
    if(z<-.064){
     float h=design==1.?.224:design==3.?.212:design==8.?.19:.204;
     at=vec2(-x/(design==4.?.109:.098),(y-h)/(mark==1.||mark==17.?.079:.063));
+    if(design==1.){
+     if(abs(x)<.054&&abs(y-.222)<.042)diffuseColor.rgb=vec3(.012);
+     reverse=false;at=vec2(-x/.116,(y-.222)/.077);
+    }
    }else if(z>.058){
-    mark=altMark;at=vec2(x/.068,(y-.182)/.039);
+    mark=altMark;
+    if(design==2.||design==7.){
+     mark=3.;at=vec2(x/.107,(y-.218)/.074);
+    }else at=vec2(x/.068,(y-.182)/.039);
    }
   }else if(field<8.5){
-   if(y>-.037&&z<-.10){
+   if(design==1.&&x*side<-.049&&abs(z-.003)<.025){
+    mark=29.;reverse=false;at=vec2(z*side/.065,(y-.005)/.038);
+   }else if(y>-.037&&z<-.10){
     reverse=false;
     mark=altMark;at=vec2(-x/.075,(z+.152)/.047);
    }
@@ -357,22 +464,28 @@ const kitBadgeGLSL=`
    if(z>.033){
     mark=altMark;at=vec2(x/.062,(.049-z)/.02);
    }else{
-    at=vec2(x/.08,(.004-z)/(mark==1.||mark==15.||mark==25.?.058:.041));
+    if(design==6.)at=vec2(x/.091,(.003-z-.123*x*side)/.054);
+    else if(design==7.)at=vec2(x/.09,(.006-z)/.042);
+    else at=vec2(x/.08,(.004-z)/(mark==1.||mark==15.||mark==25.?.058:.041));
    }
   }
   // 限制在圖格內，用局部微分取 mipmap。邊緣退至零，避免遠處串色。
   vec2 span=fwidth(at);
   if(max(abs(at.x),abs(at.y))<.5){
    float i=mark-1.;
-   vec2 tile=vec2(mod(i,4.),6.-floor(i*.25));
-   vec2 sheetUV=(tile+at+.5)/vec2(4.,7.);
+   vec2 tile=vec2(mod(i,4.),7.-floor(i*.25));
+   vec2 sheetUV=(tile+at+.5)/vec2(4.,8.);
    vec3 mask=texture2D(brandSheet,sheetUV).rgb;
    vec3 pale=vec3(.94,.945,.92),deep=vec3(.009,.012,.017);
    float alpha=clamp(mask.r+mask.g+mask.b,0.,1.);
+   if(field==9.&&design==6.&&edition==7.&&mark==3.)pale=vec3(.78,1.,.008);
+   if(field==1.&&design==3.&&edition==7.&&hat.z>.095)reverse=true;
    if(field==1.&&edition==6.&&(hat.y<-.042||hat.y>.09||hat.z>.095))pale=vec3(.85,.32,.094);
+   if(field==6.&&design==6.&&motif==14.&&piece.z<0.)pale=vec3(.9,.34,.91);
    if(field==3.&&edition==3.)pale=vec3(.38,.73,.88);
    if(field==3.&&edition==2.&&mark==5.)pale=mix(vec3(.94,.044,.01),vec3(1.,.79,.01),smoothstep(-.28,.32,at.y));
    vec3 special=mark==14.?vec3(.035,.29,.92):vec3(.89,.023,.012);
+   if(mark==30.&&edition==3.)special=vec3(.6);
    if(mark==25.)special=vec3(.96,1.,.013);
    if(mark==28.)special=vec3(.99,.42,.01);
    vec3 printColor=mask.r*(reverse?deep:pale)+mask.g*(reverse?pale:deep)+mask.b*special;

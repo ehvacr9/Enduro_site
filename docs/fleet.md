@@ -2,6 +2,10 @@
 
 車庫有 8 款五速車、11 款六速車。按「聽聲浪」從補油開始，接著入一檔、逐檔加速、最高檔收油，最後回到怠速。在「規格與曲線」按單一檔位，可以從該次換檔前開始聽。
 
+## Honda XR400R
+
+比對 [Honda 日本 1998 年式發表資料](https://global.honda/jp/news/1997/2970703.html)及[發表附件](https://global.honda/jp/news/1997/2970703a.html)。遊戲採用日規 NE03 競技版，氣冷 RFVC 四行程單缸 397.2 cc，最大輸出 40 PS／7,500 rpm，最大扭力 4.21 kgf·m／6,000 rpm。採腳發、自動減壓、五檔，軸距 1,425 mm、座高 930 mm、車重 121 kg，前後行程 280／300 mm。保留無道路牌架的車尾。引擎曲線中間各轉速的數值為模擬值。
+
 ## 逐檔齒比與升檔落點
 
 齒比由一檔排到最高檔，顯示到小數第三位。若原廠列出齒數，程式直接用從動齒數除以主動齒數。最後一欄列可核對的手冊、型錄或車型表。部分為同一手冊的不同語言或載本，另有只列檔數的車型頁。年式、市場和來源的差異見下方說明。
@@ -57,7 +61,7 @@
 | R 1250 GS | 2019 GS 採 LED 頭燈與尾燈。手冊另列 RY10W 方向燈，LED 方向燈依配備而異。[資料](https://www.bmw-motorrad-portal.de/speicher/Bedienungsanleitung_Manual_R1250GS_03_2019.pdf#page=247) | K50 零件圖列 61 33 8 414 385。 | 影片估計 360 Hz |
 | CRF150L | 印尼版頭燈 35/35 W、煞車燈與尾燈 21/5 W、前方向燈每顆 10 W。[資料](https://2rom-prd-data.hondamotopub.com/om/AHJ/CRF150L/2017/BPP_CRF150L%20WEB.pdf#page=110) | 印尼版 38110-MBV-712，錄音參照維修後試按。 | 影片估計 413 Hz |
 | XG250 Tricker | 車系手冊列頭燈 60/55 W、煞車燈與尾燈 21/5 W。閃光器每分鐘 75–95 次。[資料](https://en.enduro.team/images/7/7d/Yamaha_XG250_SM.pdf#page=28) | 車系手冊列平面型。B8C-83371-00 為適用件參照。 | 噴射版試鳴 397 Hz |
-| XR400R | 參照 1998 美規 35 W 頭燈與 21/5 W 尾燈。日規競賽版的瓦數及煞車開關未核實，遊戲保留煞車提示。[資料](https://www.revzilla.com/oem/honda/1998-honda-xr400r/headlight?submodel=xr400ra) | 日規競賽版未確認原廠道路喇叭。 | 預設 CRF300L Rally 參照 441 Hz，可選 XR400 Tusk 435 Hz 等加裝音色 |
+| XR400R | 參照 1998 美規 35 W 頭燈與 21/5 W 尾燈。日規競賽版的瓦數及煞車開關未核實，遊戲保留煞車提示。[資料](https://www.revzilla.com/oem/honda/1998-honda-xr400r/headlight?submodel=xr400ra) | 日規競賽版未確認原廠道路喇叭。 | 預設 CRF300L Rally 參照 441 Hz，可選 XR400R Tusk 435 Hz 等加裝音色 |
 | Serow 250 | 2018 型錄列鹵素頭燈 60/55 W。改款後尾燈採 LED。[資料](https://www.yamaha-motor.co.jp/mc/lineup/pdf/Catalog_touringserow_2018.pdf#page=2) | B7C-83371-00 為車系參照，影片喇叭曾調整。 | 影片估計 436 Hz |
 | VR150H | 高版 C1 第 7 項列頭燈 12 V 35/35 W。C25 未列尾燈功率。[資料](https://www.hartfordbuy.com.tw/en-US/part/part-part-detail?pk=11ef-6349-a458-0242ac110003-876faec7) | 台規 C6 列 0130601000（HYF-366B-12V）。 | 預設尼泊爾路試參照 430 Hz，可換加裝音色 |
 | YZ125 | MX 競賽配置。夜騎時使用遊戲加裝的 LED 輔助燈，無道路尾燈。[資料](https://tr-yamaha-motor.com/user_manual/2024/YZ125LC-KULLANICI-EL-KITABI-%282024%29.pdf#page=31) | 競賽版未確認原廠道路喇叭。 | 預設 TT250 參照 406 Hz，可選車主加裝喇叭 450 Hz 等音色 |
