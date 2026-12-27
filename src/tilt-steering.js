@@ -67,7 +67,9 @@ const tiltSteering=(()=>{
  let pitch=0,pitchZero=null,gravityPitch=0,pitchAt=-Infinity;
  const pitchCenters=new Map();
  let sum=0,count=0,first=0,away=false,blurred=false,stale=false;
- let directionAt=-Infinity,changedAt=-Infinity,lastDirection,gravitySign=0,gravityAngle,motionAt=-Infinity;
+ let directionAt=-Infinity,lastDirection,gravitySign=0,gravityAngle,motionAt=-Infinity;
+ let useGravity=false,disagreeAt=null,agreeAt=null,pendingAngle=false,pendingPitch;
+ const gravityCenters=new Map();
  // 記住本次開啟時各螢幕方向的中立角。短暫失焦只捨棄讀值，不改握姿基準。
  const centers=new Map();
  const choice=$('steeringChoice');
@@ -83,7 +85,8 @@ const tiltSteering=(()=>{
   if(!subscribed||center===null||stale||document.hidden||blurred||away||performance.now()-at>650)return 0;
   // 中心保留手震容差，約 27 度達到完整舵角。數值是目標行程，持續傾斜不會累加。
   const d=angle-center;
-  return abs(d)<=2.5?0:Math.sign(d)*clamp((abs(d)-2.5)/24.5)
+  // 在正中附近漸進施力，超過 6° 維持原本的舵角曲線。
+  return abs(d)<=2.5?0:Math.sign(d)*clamp((abs(d)-2.5)/24.5)*smooth(2.5,6,abs(d))
  }
  function draw(){
   const pending=requesting||enabled&&(!subscribed||center===null||stale);
@@ -124,7 +127,7 @@ const tiltSteering=(()=>{
   clearTimeout(timeout);clearTimeout(zeroTimer)
  }
  function stop(message=''){
-  revision++;enabled=requesting=false;reason=message;centers.clear();pitchCenters.clear();gravitySign=0;
+  revision++;enabled=requesting=false;reason=message;centers.clear();pitchCenters.clear();gravityCenters.clear();gravitySign=0;
   detach();draw();
   if(message&&mode==='ride')tell(message,3.8)
  }
@@ -133,7 +136,8 @@ const tiltSteering=(()=>{
   clearTimeout(zeroTimer);clearTimeout(timeout);
   rotation=orientation();center=centers.get(rotation)??null;count=sum=0;
   pitchZero=pitchCenters.get(rotation)??null;pitchAt=-Infinity;
-  at=directionAt=changedAt=motionAt=-Infinity;lastDirection=undefined;
+  at=directionAt=motionAt=-Infinity;lastDirection=undefined;
+  pendingAngle=useGravity=false;disagreeAt=agreeAt=null;
   stale=center!==null;reason='';
   if(stale)timeout=setTimeout(watchSignal,650);
   else timeout=setTimeout(()=>stop(count?'請握穩手機後再開啟陀螺儀。':'未收到感測資料。請檢查動作權限，或用手機瀏覽器開啟。'),5000);
@@ -153,12 +157,16 @@ const tiltSteering=(()=>{
   const next=screenTilt(e.beta,e.gamma??0,rotation);
   if(!Number.isFinite(next))return;
   const now=performance.now();
-  if(lastDirection!==next){changedAt=now;lastDirection=next}
-  directionAt=now;
-  if(now-changedAt>350&&now-motionAt<180&&abs(gravityAngle-next)>4)return;
+  lastDirection=next;directionAt=now;pendingAngle=false;
+  if(useGravity&&now-motionAt<180)return;
   const a=rotation*PI/180,b=e.beta*PI/180,g=(e.gamma??0)*PI/180;
   const up=sin(b)*cos(a)-sin(g)*cos(b)*sin(a);
   const tilt=Number.isFinite(e.gamma)?atan2(up,cos(g)*cos(b)):now-motionAt<180?gravityPitch:null;
+  // 方向角突然跳動時先等下一筆重力資料印證，避免把單筆異常送到車把。
+  if(center!==null&&now-motionAt<75&&abs(next-angle)>8){
+   const reference=gravityAngle+center-(gravityCenters.get(rotation)??center);
+   if(abs(next-reference)>6){pendingAngle=true;pendingPitch=tilt;return}
+  }
   update(next,now,tilt)
  }
  function motion(e){
@@ -181,13 +189,38 @@ const tiltSteering=(()=>{
   const a=rotation*PI/180,c=cos(a),s=sin(a);
   if(!gravitySign)gravitySign=Math.sign(abs(g.z)>length*.3?g.z:g.x*s+g.y*c);
   if(!gravitySign)return;
-  const next=Math.asin(clamp(gravitySign*(g.y*s-g.x*c)/length,-1,1))*180/PI;
-  gravityPitch=atan2(gravitySign*(g.x*s+g.y*c),gravitySign*g.z);
+  // 扣掉可信的平移加速度，避免舉放、晃動和橫向移動帶走轉向中心。
+  let x=g.x,y=g.y,z=g.z,n=length;
+  const linear=e.acceleration;
+  if(linear&&Number.isFinite(linear.x)&&Number.isFinite(linear.y)&&Number.isFinite(linear.z)){
+   const norm=hypot(x-linear.x,y-linear.y,z-linear.z);
+   if(abs(norm-9.81)<.65){x-=linear.x;y-=linear.y;z-=linear.z;n=norm}
+  }
+  const next=Math.asin(clamp(gravitySign*(y*s-x*c)/n,-1,1))*180/PI;
+  gravityPitch=atan2(gravitySign*(x*s+y*c),gravitySign*z);
   gravityAngle=now-motionAt>300?next:mix(gravityAngle,next,1-exp(-(now-motionAt)/55));
   motionAt=now;
-  // Prefer the browser's fused orientation until it is missing or frozen.
-  if(now-directionAt<250&&(now-changedAt<350||abs(lastDirection-gravityAngle)<=4))return;
-  update(gravityAngle,now,gravityPitch)
+  const neutral=gravityCenters.get(rotation)??center;
+  const adjusted=gravityAngle+(center===null?0:center-neutral);
+  // 有些瀏覽器方向角會慢慢偏移，或只剩小數點在跳動。兩組訊號持續不一致
+  // 才交給重力，重新吻合後再交還。長時間壓彎也不會把彎中握姿當作正中。
+  if(now-directionAt<180){
+   const diff=abs(lastDirection-adjusted);
+   if(!useGravity){
+    const stable=abs(n-9.81)<.6&&abs(gravityAngle-next)<1.8;
+    if(center===null||diff<2||!stable)disagreeAt=null;
+    else if(now-(disagreeAt??=now)>=(diff>6?80:160)){useGravity=true;agreeAt=null}
+   }else if(diff>1)agreeAt=null;
+   else if(now-(agreeAt??=now)>=180){useGravity=false;disagreeAt=null}
+   if(!useGravity){
+    // 真正的快速轉向會同時出現在兩組資料。用本次原始方向核對，不等平滑值追上。
+    if(pendingAngle&&now-directionAt<75&&abs(lastDirection-(next+center-neutral))<5){
+     pendingAngle=false;update(lastDirection,now,pendingPitch)
+    }
+    return
+   }
+  }else disagreeAt=agreeAt=null;
+  update(adjusted,now,gravityPitch)
  }
  function update(next,now,tilt){
   angle=next;at=now;
@@ -207,6 +240,7 @@ const tiltSteering=(()=>{
    zeroTimer=setTimeout(()=>{
     if(abs(sum/count)>40){stop('請把手機左右放平，再開啟傾斜轉向。');return}
     center=sum/count;centers.set(rotation,center);
+    if(performance.now()-motionAt<180)gravityCenters.set(rotation,gravityAngle);
     if(pitchAt!==-Infinity){pitchZero=pitch;pitchCenters.set(rotation,pitch)}
     watchSignal();draw();
     if(mode==='ride')tell('左右轉向，前後調整重心'+(canLift()?'，舉起站立、放下坐回':''),2)

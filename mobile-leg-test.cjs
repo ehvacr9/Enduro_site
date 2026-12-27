@@ -8,7 +8,7 @@ function probe(){
 phoneTest(probe,async(page,send)=>{
  const wait=condition=>page.waitForFunction(condition,null,{timeout:8500});
  const ride=()=>wait(()=>legs().mode==='ride'&&document.getElementById('countdown').hidden);
- const left='#padRight [data-control="KeyA"]',right='#padRight [data-control="KeyD"]';
+ const left='#padLegs [data-control="KeyA"]',right='#padLegs [data-control="KeyD"]';
  await page.tap('#introSkip');
  await page.tap('#start');await page.tap('#chooseArrows');
  await page.waitForSelector('#introGuide.briefing[open]');
@@ -33,6 +33,6 @@ phoneTest(probe,async(page,send)=>{
  await send('End');
  await wait(()=>legs().ok&&legs().leg===0);
  await wait(()=>document.getElementById('lessonTitle').textContent.includes('✓'));
- assert.equal(await page.locator('#padRight .cue').count(),0);
+ assert.equal(await page.locator('#padLegs .cue').count(),0);
  console.log('PASS: stage 9 highlights both legs, holding and releasing completes practice')
 }).catch(e=>{console.error(e);process.exitCode=1});

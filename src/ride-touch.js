@@ -47,17 +47,28 @@ const ridePad=(()=>{
   touches.clear();bounds.clear();actions.clear();resetGas()
  }
  const legs=pad.querySelectorAll('[data-control="KeyA"],[data-control="KeyD"]');
- const arrows=pad.querySelectorAll('.drive.turn');
+ const arrows=pad.querySelectorAll('.drive.turn'),lean=$('padLean'),modes=$('padModes');
+ let motionMode;
  function setTilt(on){
-  if(arrows[0].hidden===on)return;
-  // Release only held turn buttons. Keep the throttle and clutch captured.
-  if(on)for(const [id,button] of touches)if(button.classList.contains('turn')){
+  // 暫時失焦或方向切換時沿用原布局，避免按鍵在拇指下方跳動。
+  if(on&&motionMode&&!tiltSteering.active)return;
+  const hideLean=on&&tiltSteering.hasPitch,hideStand=on&&tiltSteering.canLift();
+  if(motionMode===on&&lean.hidden===hideLean&&stand.hidden===hideStand)return;
+  // 切換時放開即將隱藏的按鍵，油門和離合器仍由原本的手指控制。
+  for(const [id,button] of touches)if(on&&button.classList.contains('turn')||
+     hideStand&&button===stand||hideLean&&lean.contains(button)){
    bounds.delete(id);end(id,performance.now())
   }
-  for(const button of arrows)button.hidden=on;
-  delete $('lessonText').dataset.hint;
+  if(motionMode!==on){
+   motionMode=on;pad.classList.toggle('motion',on);
+   if(on)$('padLeft').after(modes);else starter.before(modes);
+   for(const button of arrows)button.hidden=on
+  }
+  lean.hidden=hideLean;stand.hidden=hideStand;
+  delete $('lessonText').dataset.hint
  }
  function refresh(){
+  if(tiltSteering.active)setTilt(true);
   const seated=!p.standing;
   const cameraButton=$('pov');
   if(cameraButton.getAttribute('aria-pressed')!==String(!firstView))cameraButton.setAttribute('aria-pressed',String(!firstView));
@@ -88,9 +99,9 @@ const ridePad=(()=>{
   tiltSteering.bindPad(setTilt);
   // 鳴笛沿用原按鈕的聲音、拇指動作和教學判定。救援遠離升檔，以放開確認。
   hornButton.before($('padRescue'));
-  const cameraButton=$('pov'),modes=$('padModes');
+  const cameraButton=$('pov');
   cameraButton.append('視角');
-  cameraButton.title='切換視角，拖曳環顧，輕點兩下回正';
+  cameraButton.title='切換視角，放開回正，連點兩下重設';
   $('rideKeys').before(cameraButton);
   modes.append(hornButton);
   hornButton.lastChild.textContent='喇叭';
@@ -106,25 +117,26 @@ const ridePad=(()=>{
   $('rideKeys').before($('miniAxis'));
   pad.hidden=false;
   pad.oncontextmenu=e=>e.preventDefault();
-  // 瀏覽器通常只替第一根手指送出 click。第二指仍可按視角或開燈。
+  // 拖曳鏡頭後的下一次點按，以及第二根手指的操作，都可能收不到 click。
   // 抬指時必須仍在原鍵內，並攔下部分瀏覽器隨後補送的原生 click。
   for(const button of [cameraButton,$('beam'),$('padWipe'),$('miniAxis'),$('miniOpen'),$('pause')]){
-   let secondary=false;
+   let captured=false;
    button.addEventListener('pointerdown',e=>{
-    secondary=e.pointerType==='touch'&&!e.isPrimary&&e.button===0;
-    if(!secondary)return;
+    captured=e.pointerType==='touch'&&(!e.isPrimary||button===cameraButton)&&e.button===0;
+    if(!captured)return;
     e.preventDefault();
     actions.set(e.pointerId,button);
     button.setPointerCapture(e.pointerId)
    });
    button.addEventListener('click',e=>{
-    if(secondary&&e.isTrusted&&e.detail)e.stopImmediatePropagation()
+    if(captured&&e.isTrusted&&e.detail)e.stopImmediatePropagation()
    },true)
   }
   // 每根手指只認起始按鍵。容許拇指微滑，滑出太遠則釋放，不把輸入移到鄰鍵。
   function release(e){
    const action=actions.get(e.pointerId);
    if(action){
+    if(e.type==='lostpointercapture'&&action.hasPointerCapture(e.pointerId))return;
     actions.delete(e.pointerId);
     if(e.type==='pointerup'&&mode==='ride'&&action.contains(document.elementFromPoint(e.clientX,e.clientY)))action.click()
    }

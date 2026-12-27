@@ -320,8 +320,10 @@ function resize(){
   previewY=wardrobe.active?drag.top+previewH*(previewH<345?.465:.49):previewH*.523;
   backdrop(previewW,previewH)
  }
- pixel=min(devicePixelRatio,handheld?1.25:1.7,sqrt(2450000/(W*H)));
  const riding=mode==='ride'||mode==='atlas'||mode==='pause'||mode==='loading'||mode==='countdown'||mode==='fly';
+ // 高密度手機優先給主畫面解析度，上限約 105 萬個畫素，避免在平板上照倍率無限放大。
+ const mobileRide=handheld&&riding;
+ pixel=min(devicePixelRatio,mobileRide?2:handheld?1.25:1.7,sqrt((mobileRide?1450000:2450000)/(W*H)));
  const dpr=pixel*(riding?quality.scale:1);
  if(renderer.getPixelRatio()!==dpr||renderer.domElement.width!==floor(W*dpr)||renderer.domElement.height!==floor(H*dpr)){
   renderer.setDrawingBufferSize(W,H,dpr)

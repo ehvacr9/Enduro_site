@@ -401,10 +401,37 @@ function applyCoat(m,amount){
 const lensWorld=new T.Scene(),lensCam=new T.OrthographicCamera(-1,1,1,-1,0,3);
 lensCam.position.z=1;
 let lensBuffer=null,lensDrops=[],lensEmit=0,dropGeometry,dropShader,drips=null;
+// 手機沿用風鏡的彩色緩衝，只在明暗交界處沿邊緣混合，保留道路和儀表內部的紋理。
+function phoneResolve(){
+ return new T.ShaderMaterial({
+  depthTest:false,depthWrite:false,
+  uniforms:{frame:{value:lensBuffer.texture},uvScale:{value:lensBuffer.texture.repeat},texel:{value:new T.Vector2()}},
+  vertexShader:`varying vec2 vUv;
+   void main(){vUv=uv;gl_Position=vec4(position.xy,0.,1.);}`,
+  fragmentShader:`varying vec2 vUv;
+   uniform sampler2D frame;
+   uniform vec2 uvScale,texel;
+   vec3 readAt(vec2 pos){return texture2D(frame,clamp(pos,texel*.5,uvScale-texel*.5)).rgb;}
+   float luminanceAt(vec3 color){return dot(color,vec3(.299,.587,.114));}
+   void main(){
+    vec2 uv=vUv*uvScale;
+    vec3 c=readAt(uv);
+    vec3 n=readAt(uv+vec2(0.,texel.y)),s=readAt(uv-vec2(0.,texel.y));
+    vec3 e=readAt(uv+vec2(texel.x,0.)),w=readAt(uv-vec2(texel.x,0.));
+    vec2 edge=abs(vec2(luminanceAt(e-w),luminanceAt(n-s)));
+    float strength=smoothstep(.018,.14,min(edge.x,edge.y));
+    vec3 along=mix(e+w,n+s,smoothstep(-.06,.06,edge.x-edge.y))*.5;
+    gl_FragColor=vec4(mix(c,along,.38*strength),1.);
+    #include <colorspace_fragment>
+   }`
+ })
+}
+let phonePass;
 function prepareLens(){
  lensBuffer=new T.WebGLRenderTarget(16,16,{depthBuffer:true});
- lensBuffer.samples=renderer.capabilities.isWebGL2?2:0;
- let quad=mesh(lensWorld,new T.PlaneGeometry(2,2),new T.MeshBasicMaterial({map:lensBuffer.texture,depthTest:false,depthWrite:false}));
+ lensBuffer.samples=!handheld&&renderer.capabilities.isWebGL2?2:0;
+ if(handheld)phonePass=phoneResolve();
+ let quad=mesh(lensWorld,new T.PlaneGeometry(2,2),phonePass||new T.MeshBasicMaterial({map:lensBuffer.texture,depthTest:false,depthWrite:false}));
  quad.frustumCulled=false;
  dropGeometry=new T.BufferGeometry();
  dropGeometry.setAttribute('position',new T.BufferAttribute(new Float32Array(900),3).setUsage(T.DynamicDrawUsage));
@@ -461,8 +488,9 @@ function renderRide(h,secondary=false,delay=1){
   shadows.needsUpdate=true;shadowStamp=now;shadowMoved=false
  }
  coats[selected]=record.coat;
- if(!helmetActive()){p.splash=0;renderTrailView();return}
- if(wx.rain>0){
+ const helmet=helmetActive();
+ if(!helmet){p.splash=0;if(!handheld){renderTrailView();return}}
+ if(helmet&&wx.rain>0){
   lensEmit+=h*wx.rain*(24+abs(p.v)*1.75);
   while(lensEmit>=1){addDroplet();lensEmit--}
  }
@@ -470,7 +498,7 @@ function renderRide(h,secondary=false,delay=1){
   for(let j=0;j<p.splash*27;j++)addDroplet(true);
   p.splash=0
  }
- if(!lensDrops.length){renderTrailView();return}
+ if(!handheld&&!lensDrops.length){renderTrailView();return}
  let w=renderer.domElement.width,hg=renderer.domElement.height;
  lensBuffer.setSize(w,hg);
  // 本專案固定的 Three r160 使用這個旗標略過 MSAA 深度複製。
@@ -482,7 +510,10 @@ function renderRide(h,secondary=false,delay=1){
  lensBuffer.viewport.set(0,0,rw,rh);
  lensBuffer.scissor.copy(lensBuffer.viewport);lensBuffer.scissorTest=rw<w||rh<hg;
  lensBuffer.texture.repeat.set(rw/w,rh/hg);
- dropShader.uniforms.resolution.value.set(rw,rh);dropShader.uniforms.tilt.value=p.lean;
+ if(phonePass)phonePass.uniforms.texel.value.set(1/w,1/hg);
+ dropShader.uniforms.resolution.value.set(handheld?w:rw,handheld?hg:rh);dropShader.uniforms.tilt.value=p.lean;
+ drips.visible=helmet&&lensDrops.length>0;
+ if(!drips.visible){resolveLens();return}
  let pos=dropGeometry.attributes.position,shape=dropGeometry.attributes.form;
  for(let i=lensDrops.length-1;i>=0;i--){
   let a=lensDrops[i];a.age+=h*(a.mud?1+wx.rain:1);
@@ -492,11 +523,15 @@ function renderRide(h,secondary=false,delay=1){
  }
  for(let i=0;i<lensDrops.length;i++){
   let a=lensDrops[i];
-  pos.setXYZ(i,a.x,a.y,max(2,a.r*hg*ratio));shape.setXYZ(i,.89*smooth(a.life,a.life-.75,a.age),a.mud?0:smooth(.009,.027,a.r),a.shape)
+  pos.setXYZ(i,a.x,a.y,max(2,a.r*(handheld?hg:rh)));shape.setXYZ(i,.89*smooth(a.life,a.life-.75,a.age),a.mud?0:smooth(.009,.027,a.r),a.shape)
  }
  dropGeometry.setDrawRange(0,lensDrops.length);pos.needsUpdate=shape.needsUpdate=true;
- renderer.setRenderTarget(lensBuffer);renderTrailView();
- renderer.setRenderTarget(null);renderer.render(lensWorld,lensCam)
+ resolveLens()
+}
+function resolveLens(){
+ renderer.setRenderTarget(lensBuffer);
+ try{renderTrailView()}finally{renderer.setRenderTarget(null)}
+ renderer.render(lensWorld,lensCam)
 }
 
 

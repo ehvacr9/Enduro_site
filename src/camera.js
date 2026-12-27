@@ -9,10 +9,13 @@ const rideLook=(()=>{
  function release(){
   if(id!==null&&canvas.hasPointerCapture(id))canvas.releasePointerCapture(id);
   if(pinch&&canvas.hasPointerCapture(pinch.id))canvas.releasePointerCapture(pinch.id);
-  id=null;pinch=tap=null;canvas.classList.remove('looking')
+  id=null;pinch=tap=null;canvas.classList.remove('looking');
+  // 單指環顧只在按住場景時維持。放開或系統取消觸控後沿最短方向回正，保留雙指縮放。
+  if(touch){aim=firstView?0:Math.round(yaw/TAU)*TAU;tilt=0}
  }
  function center(immediate=false){
   release();aim=firstView?0:Math.round(yaw/TAU)*TAU;tilt=0;
+  previousTap=null;
   if(immediate)aim=yaw=pitch=0
  }
  canvas.addEventListener('pointerdown',e=>{
@@ -39,7 +42,11 @@ const rideLook=(()=>{
    return
   }
   if(id!==e.pointerId)return;
-  if(tap&&hypot(tap.x-gameX(e),tap.y-gameY(e))>10)tap=null;
+  if(tap){
+   // 點按時拇指的小幅位移不應改變視線。
+   if(hypot(tap.x-gameX(e),tap.y-gameY(e))<=9)return;
+   tap=null;previousTap=null
+  }
   const dx=gameX(e)-x,dy=gameY(e)-y;x=gameX(e);y=gameY(e);
   if(firstView){
    aim=clamp(aim+dx*.0056,-75*rad,75*rad);
@@ -53,7 +60,7 @@ const rideLook=(()=>{
   if(id!==e.pointerId&&pinch?.id!==e.pointerId)return;
   if(name==='pointerup'&&tap&&e.timeStamp-tap.time<280){
    if(previousTap&&tap.time-previousTap.time<350&&hypot(tap.x-previousTap.x,tap.y-previousTap.y)<32){
-    previousTap=null;center();if(!firstView)zoom=defaultRadius;return
+    previousTap=null;center(true);if(!firstView)zoom=defaultRadius;return
    }
    previousTap=tap
   }else previousTap=null;
@@ -66,6 +73,13 @@ const rideLook=(()=>{
   zoom=clamp(zoom*exp(clamp(pixels*.0012,-.32,.32)),3.2,11.5)
  },{passive:false});
  canvas.addEventListener('dblclick',()=>{if(mode==='ride'){center();if(!firstView)zoom=defaultRadius}});
+ if(touchRide){
+  const restore=()=>{if(mode==='ride'||mode==='pause'||mode==='countdown'){center(true);camReset=true}};
+  window.addEventListener('pageshow',restore);
+  window.addEventListener('resize',restore);
+  window.addEventListener('orientationchange',restore);
+  document.addEventListener('visibilitychange',restore)
+ }
  function step(h){
   radius=approach(radius,zoom,12,h);
   yaw=approach(yaw,aim,18,h);pitch=approach(pitch,tilt,18,h);
@@ -419,11 +433,13 @@ function view(h,p=rideSample()){
   side=mix(side,Math.sign(roll)*1.44,fallen);
   fore+=.14*fallen+(fall?.dive||0)*.49;
   if(fall)side-=fall.side*fall.shift;
-  let jitter=.0023*clamp(speed/21)+.0035*p.brush*clamp(speed/7);
+  // 手機已隨手部轉動，削弱額外的高頻視線震動，保留車身、避震和摔車動作。
+  const vibration=handheld ? .48 : 1;
+  const jitter=(.0023*clamp(speed/21)+.0035*p.brush*clamp(speed/7))*vibration;
   let pivot=V(p.x,height+m.seat+.56,p.z);
   let eyeTarget=max(head.y-.085*fallen-(fall?.dive||0)*.25,getHeight(head.x,head.z)+.54-.14*fallen);
   eyeY=camReset?eyeTarget:clamp(approach(eyeY,eyeTarget,sight?.settle??24,h),eyeTarget-.060,eyeTarget+.060);
-  let eye=V(p.x+fx*fore-side*fz,eyeY+jitter*sin(67*now)+shake*.046*sin(58*now),p.z+fz*fore+side*fx);
+  let eye=V(p.x+fx*fore-side*fz,eyeY+jitter*sin(67*now)+vibration*shake*.046*sin(58*now),p.z+fz*fore+side*fx);
   let l=clearSight(pivot,eye);
   camera.position.copy(eye).sub(pivot).clampLength(0,l).add(pivot);
   // 側看經過肩膀時略抬眼，轉到車尾再看向後方路面。俯仰不沿用反向的坡度。
@@ -439,9 +455,9 @@ function view(h,p=rideSample()){
   if(fallen)camera.position.y=max(camera.position.y,getHeight(camera.position.x,camera.position.z)+.29);
   headPitch=camReset?targetPitch:approach(headPitch,targetPitch,15.5,h);
   headRoll=camReset?targetRoll:approach(headRoll,targetRoll,fall?.tip?7:fall?.front?13:10,h);
-  let tilt=clamp(headPitch+nod+.44*jitter*sin(81*now)+shake*.029*sin(60*now),-1.26,1.26);
+  let tilt=clamp(headPitch+nod+.44*jitter*sin(81*now)+vibration*shake*.029*sin(60*now),-1.26,1.26);
   camera.lookAt(camera.position.x+gx*8,camera.position.y+8*Math.tan(tilt),camera.position.z+gz*8);
-  camera.rotateZ(-headRoll+shake*.021*cos(45*now));chasePivot.copy(pivot);
+  camera.rotateZ(-headRoll+vibration*shake*.021*cos(45*now));chasePivot.copy(pivot);
   let fov=(sight?.fov??78.3)+min(4,speed*.165)+clamp((1.44-aspect)*29,0,32)-4*look;
   if(sight)fov=max(fov,min(112,360/PI*Math.atan(.866/aspect)));
   rideFov(fov,.025);
@@ -457,7 +473,7 @@ function view(h,p=rideSample()){
  // 保留前方路面，不隨車速、轉頭角度或障礙物改變焦距。
  camera.lookAt(pivot);
  camera.rotateX(.046);
- camera.rotateZ(-p.lean*.029+shake*.016*sin(53*now));
+ camera.rotateZ(-p.lean*.029+shake*(handheld ? .008 : .016)*sin(53*now));
  rideFov(56+max(0,1.35-camera.aspect)*7.2,.05);
  updateGuide(now);camReset=false;cull()
 }

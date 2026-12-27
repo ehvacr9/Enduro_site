@@ -8,7 +8,7 @@
 
 `preloadGarage` 在同一個進度列依序組裝車庫、穿裝備與水晶球。服裝的 176 個部位網格和 64 個帽鏡組合只保留原型，重繪縮圖不另外開 WebGL 畫布。水晶球在四個地形上重用四種天氣及車庫的 19 款車，展示時才從紀錄更新銘牌、金底和揭曉狀態。測試使用 `node crystal-test.cjs` 和 `node crystal-reveal-test.cjs`。
 
-主畫面模式採用[不透明狀態列](https://developer.apple.com/library/archive/documentation/AppleApplications/Reference/SafariHTMLRef/Articles/MetaTags.html)、安全區內距及無背景模糊的介面。直向手機旋轉時由 `hosting/phone-styles.mjs` 同步換算四個邊界。跑 `node mobile-display-test.cjs` 驗證畫布、手機輸入與配置。模擬器無法還原 iOS 系統列材質。
+主畫面模式採用[不透明狀態列](https://developer.apple.com/library/archive/documentation/AppleApplications/Reference/SafariHTMLRef/Articles/MetaTags.html)、安全區內距及無背景模糊的介面。直向手機旋轉時由 `hosting/phone-styles.mjs` 同步換算四個邊界。跑 `node mobile-display-test.cjs` 驗證畫布、手機輸入與配置。主畫面模式會在可視範圍變化時重新核對 HUD 和攝影機尺寸。手機騎乘時，以固定畫布合成動態解析度場景和水滴，使用鄰近像素減輕邊緣鋸齒。用 `node frame-pacing-test.cjs` 檢查降載後的畫布位置。模擬器無法還原 iOS 系統列材質。
 
 ## 穿裝備
 
@@ -111,7 +111,7 @@ Windows、Intel Iris Xe、Chrome／ANGLE D3D11。以下為同一版各 12 秒的
 
 用 `node check.mjs` 回歸測試 15～120 Hz 下的 100 次單向手勢、120 組舉起後放下和 192 組連續八次換向。換向測試刻意加入手腕旋轉帶來的垂直加速度，用來檢查誤判。這些是合成訊號，無法推算玩家的實際誤觸率。
 
-用 `node mobile-motion-test.cjs` 模擬只有重力訊號及同時提供方向角的手機，在兩種橫向各騎八個連彎，分別從坐姿、站姿起跑，驗證發動前的車把轉角、前後重心、原地位置與計時、舉放手機切換坐站、站立直行與回座判定、出發前的陀螺儀授權、左右鍵顯示切換、暫停視窗的陀螺儀開關和轉向幅度、一檔起步後的轉向、訊號恢復、直向鎖定與方向角停滯。用 `node mobile-tilt-test.cjs` 測試傾斜轉向權限、校正、左右橫向與直向、觸控接手、訊號中斷、離頁靜音及返回車庫。這項測試用 Chrome 模擬手機並注入角度，實際執行瀏覽器返回操作。用 `node trail-test.mjs` 檢查 19 款車的比例轉向與回正。本頁記住各螢幕方向的首次中立角，離頁會丟棄舊訊號，玩家關閉陀螺儀才清除基準。實機請在手機瀏覽器與 LINE 分別確認動作授權、教學倒數、地圖與飛行返回後的直行及離頁靜音。
+用 `node mobile-motion-test.cjs` 模擬只有重力訊號及同時提供方向角的手機，在兩種橫向各騎八個連彎，分別從坐姿、站姿起跑，驗證發動前的車把轉角、前後重心、原地位置與計時、舉放手機切換坐站、站立直行與回座判定、出發前的陀螺儀授權、左右鍵顯示切換、暫停視窗的陀螺儀開關和轉向幅度、一檔起步後的轉向、訊號恢復、直向鎖定與方向角停滯。用 `node mobile-tilt-test.cjs` 測試傾斜轉向權限、校正、左右橫向與直向、觸控接手、訊號中斷、離頁靜音及返回車庫。這項測試用 Chrome 模擬手機並注入角度，實際執行瀏覽器返回操作。用 `node trail-test.mjs` 檢查 19 款車的比例轉向與回正。方向角及重力各自保存橫向基準。兩者持續偏離且重力穩定時以重力控制方向，吻合後恢復方向角。連續轉彎不會觸發重新校正。本頁記住各螢幕方向的首次中立角，離頁會丟棄舊訊號，玩家關閉陀螺儀才清除基準。實機請在手機瀏覽器與 LINE 分別確認動作授權、教學倒數、地圖與飛行返回後的直行及離頁靜音。
 
 建置時把同一份引擎合成器和 `src/motor-output.js` 嵌入首頁。瀏覽器先建立無聲輸出，遊戲接手同一個 AudioContext。使用 `node starter-test.cjs` 檢查 19 張發動縮圖及兩種啟動方式的播放與停止，確認頁面捲動位置不變。
 

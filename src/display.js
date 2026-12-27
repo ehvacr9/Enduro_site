@@ -3,8 +3,16 @@
 let innerWidth,innerHeight,turnedScreen;
 function measureScreen(){
  turnedScreen=getComputedStyle(document.documentElement).getPropertyValue('--game-rotated').trim()==='1';
- innerWidth=turnedScreen?window.innerHeight:window.innerWidth;
- innerHeight=turnedScreen?window.innerWidth:window.innerHeight
+ // 加入主畫面後，重新開啟或旋轉時可視範圍可能比 layout viewport 晚更新。
+ const root=document.documentElement,view=window.visualViewport;
+ const installed=root.classList.contains('installedGame');
+ const visible=installed&&view&&view.width>0&&view.height>0&&abs(view.scale-1)<.01;
+ const w=visible?round(view.width):window.innerWidth,h=visible?round(view.height):window.innerHeight;
+ innerWidth=turnedScreen?h:w;innerHeight=turnedScreen?w:h;
+ if(installed){
+  root.style.setProperty('--app-width',innerWidth+'px');
+  root.style.setProperty('--app-height',innerHeight+'px')
+ }
 }
 measureScreen();
 window.addEventListener('resize',measureScreen);
@@ -131,7 +139,21 @@ bindTurnedScroll(document.querySelector('#modal .dialog'),e=>!!$('bikeReport')||
   button.onclick=e=>{if(finger===null||!e.detail||!e.isTrusted)toggle()}
  }
  for(const type of ['fullscreenchange','webkitfullscreenchange'])document.addEventListener(type,sync);
- window.addEventListener('pageshow',sync);
- sync();
+ // 在尺寸收斂後同步 HUD、攝影機比例和觸控座標，避免同幀重建多次畫布。
+ let layoutFrame;
+ function syncLayout(){
+  if(!launched()||layoutFrame)return;
+  layoutFrame=requestAnimationFrame(()=>{
+   layoutFrame=0;
+   const w=innerWidth,h=innerHeight,rotated=turnedScreen;
+   measureScreen();
+   if(w!==innerWidth||h!==innerHeight||rotated!==turnedScreen)window.dispatchEvent(new Event('resize'))
+  })
+ }
+ window.addEventListener('pageshow',()=>{sync();syncLayout()});
+ window.visualViewport?.addEventListener('resize',syncLayout);
+ window.addEventListener('orientationchange',syncLayout);
+ document.addEventListener('visibilitychange',()=>{if(!document.hidden)syncLayout()});
+ sync();measureScreen();
  if(touchRide)landscape()
 })();

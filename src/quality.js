@@ -11,7 +11,8 @@ function secondaryPeriod(base,frames,limit){
 // Changing the drawing buffer while riding reallocates GPU attachments.
 // Instead, draw into the lower-left viewport and let the compositor scale it.
 function setRideViewport(riding,scale=rideScale){
- const ratio=riding?scale/quality.scale:1;
+ // 手機在風鏡合成時放大場景，畫布始終與 HUD 同大。避免主畫面模式縮放後偏離視窗。
+ const ratio=riding&&(!handheld||mode==='fly')?scale/quality.scale:1;
  renderer.setViewport(0,0,innerWidth*ratio,innerHeight*ratio);
  renderer.domElement.style.transformOrigin='left bottom';
  renderer.domElement.style.transform=ratio===1?'none':'scale('+(1/ratio)+')'

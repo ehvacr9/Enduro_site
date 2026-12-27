@@ -2056,7 +2056,7 @@ button.keyCap:hover,button.keyCap:focus-visible{background:#ec682f;color:white;b
 #padModes svg,#ridePad #pov svg,#ridePad #horn svg{width:19px;height:19px}
 #padModes #padStand svg{color:#94f3de}
 #padStand[aria-pressed=true] .rise,#padStand[aria-pressed=false] .sit{display:none}
-#ridePad #padModes .cue,#ridePad #padRight .cue:not(.down){color:#ffdfad;background:#573519e6;box-shadow:0 0 0 2px #ffc370}
+#ridePad #padModes .cue,#ridePad #padLegs .cue:not(.down){color:#ffdfad;background:#573519e6;box-shadow:0 0 0 2px #ffc370}
 #ridePad #horn[aria-pressed=true]{background:#ffbd55;color:#102223;border-color:white}
 #padStart,#padCare{grid-column:span 2}
 #padCare{display:flex;gap:3px;min-width:0}
@@ -2505,6 +2505,7 @@ body[data-sky] #back.fitting{filter:none}
 .installedGame body{overscroll-behavior:none}
 .installedGame :is(#tools button,.overlay,.glass,#planCompass,.surveyTop button,.surveyStack button,#airTouch button,#airHints,#airRead,#airName,#airIndex,#airSpot,#planSpot),
 .installedGame #riderEntry::backdrop{-webkit-backdrop-filter:none;backdrop-filter:none}
+.installedGame :is(#scene,#hud,#air,#back,#menu,#countdown){width:var(--app-width,100%);height:var(--app-height,100%)}
 .installedGame #scene{display:block;filter:none}
 @media(any-pointer:coarse) and (orientation:landscape){
  .installedGame #hud.touch{--edgeL:max(12px,calc(env(safe-area-inset-left) + 5px));--edgeR:max(12px,calc(env(safe-area-inset-right) + 5px))}
@@ -2515,7 +2516,15 @@ body[data-sky] #back.fitting{filter:none}
  width:max(170px,min(218px,calc(30vw - var(--edgeR))));
  grid-template-columns:repeat(2,minmax(0,1fr)) 64px
 }
-.rightGrip :is(#padRight,#padStart,#padCare,#padLean){grid-column:1/3}
+.rightGrip :is(#padModes,#padStart,#padCare,#padLean){grid-column:1/3}
+/* 換用感測器時保留油門的完整行程和換檔鍵位置。 */
+#ridePad .rightGrip{grid-template-rows:var(--keyH) var(--auxH,var(--keyH)) var(--keyH) var(--driveH)}
+#ridePad.motion .rightGrip :is(#padStart,#padCare){grid-row:2}
+#ridePad.motion .rightGrip .lever{grid-row:4}
+#ridePad.motion #padStand[hidden]+#horn{grid-column:span 2}
+#ridePad.motion .leftGrip .lever{height:var(--driveH)}
+#ridePad.motion #padLean{grid-row:3}
+#ridePad .leftGrip #padLegs button{background:#12302fe6}
 #ridePad .rightGrip .lever{padding:0;font-size:14px;height:var(--driveH)}
 #ridePad :is(.padExtra,.rightGrip) button:not(#padStart):not(#padGas){flex-direction:column;gap:1px;line-height:1.05;padding:0}
 #ridePad .padExtra svg,#ridePad button.lever svg,#ridePad #padStart svg{width:18px;height:18px;color:#b6ede6}

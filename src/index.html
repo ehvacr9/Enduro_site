@@ -180,6 +180,10 @@ if(location.protocol.startsWith('http')){
 <div class="glass" id="walkLab" hidden><span id="prints" aria-hidden="true"><svg viewBox="0 0 20 18"><path d="M1 11C-1 5 0 1 3 .4S8 4 8 9.5ZM2 13 8 12C10 18 4 21 2 13Z"/><path d="M19 11C21 5 20 1 17 .4S12 4 12 9.5ZM18 13 12 12C10 18 16 21 18 13Z"/></svg></span><span id="walkLabel"></span></div>
 <div id="ridePad" role="group" aria-label="觸控騎乘" hidden>
  <div class="grip leftGrip">
+  <div class="padExtra" id="padLegs">
+   <button data-control="KeyA"><i data-icon="leftBoot"></i>左腿</button>
+   <button data-control="KeyD"><i data-icon="rightBoot"></i>右腿</button>
+  </div>
   <div class="padExtra" id="padLeft">
    <button data-control="KeyZ" aria-label="左方向燈"><i data-icon="signalL"></i>左燈</button>
    <button data-control="KeyX" aria-label="右方向燈"><i data-icon="signalR"></i>右燈</button>
@@ -192,10 +196,6 @@ if(location.protocol.startsWith('http')){
   <button class="drive turn" data-control="ArrowRight" aria-label="右轉"><i data-icon="right"></i></button>
  </div>
  <div class="grip rightGrip">
-  <div class="padExtra" id="padRight">
-   <button data-control="KeyA"><i data-icon="leftBoot"></i>左腿</button>
-   <button data-control="KeyD"><i data-icon="rightBoot"></i>右腿</button>
-  </div>
   <button id="padStart" data-control="KeyE"><i data-icon="startMotor"></i>發動</button>
   <div id="padCare" hidden><button id="padWipe" aria-label="擦拭護目鏡" title="擦拭護目鏡"><i data-icon="wipeLens"></i></button></div>
   <button id="padRescue" data-control="KeyR" aria-label="救援" title="救援"><i data-icon="rescue"></i></button>

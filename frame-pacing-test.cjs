@@ -8,7 +8,7 @@ const changes=[];
 const source=['math','quality'].map(n=>readFileSync('src/'+n+'.js','utf8')).join('\n');
 const {updateFPS,initialRideScale,scale,period,rest}=runInNewContext(source+
  '\n({updateFPS,initialRideScale,period:()=>secondaryPeriod(150,6,230),rest:()=>restFrame,scale:()=>round(rideScale*100)})',{
- document,wx,mode:'ride',plan:{lesson:false},trailTraffic:{riders},
+ document,wx,handheld:false,publicRoom:{active:false},mode:'ride',plan:{lesson:false},trailTraffic:{riders},
  innerWidth:1280,innerHeight:720,devicePixelRatio:1,$:()=>display,
  renderer:{domElement:{style:{}},setViewport(x,y,w){changes.push(Math.round(w))}}
 });
@@ -44,4 +44,14 @@ feed([16],32);assert.equal(scale(),81);
 assert.deepEqual(changes,[1160,1220]);
 feed([600],1);assert.equal(display.textContent,'2 FPS','show the actual delay');
 assert.equal(scale(),81);
+// 手機即使降載，最後的合成畫面仍必須填滿固定的 HUD 範圍。
+const screen={handheld:true,mode:'ride',innerWidth:844,innerHeight:390,renderer:{
+ domElement:{style:{}},setViewport(...args){this.view=args}
+}};
+const viewport=runInNewContext(source+'\nsetRideViewport',screen);
+for(const ratio of [.85,.77,.69,.61]){
+ viewport(true,ratio);
+ assert.deepEqual(screen.renderer.view,[0,0,844,390]);
+ assert.equal(screen.renderer.domElement.style.transform,'none')
+}
 console.log('Passed steady and uneven 50 FPS, isolated stall, rain carryover, tab resume and gradual recovery');

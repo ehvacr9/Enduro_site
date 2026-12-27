@@ -2,6 +2,16 @@
 // controls to start the bike and let the game's own physics steer it.
 const {phoneTest,assert}=require('./mobile-test-phone.cjs');
 function install(){
+ Object.defineProperty(navigator,'standalone',{value:true,configurable:true});
+ window.dispatchEvent(new Event('pageshow'));
+ window.riderScreen=()=>{
+  const rect=$('scene').getBoundingClientRect(),hud=$('hud').getBoundingClientRect();
+  const gl=renderer.getContext(),viewport=gl.getParameter(gl.VIEWPORT);
+  return {size:[innerWidth,innerHeight],aspect:camera.aspect,installed:document.documentElement.classList.contains('installedGame'),
+   canvas:[rect.left,rect.top,rect.width,rect.height],hud:[hud.left,hud.top,hud.width,hud.height],
+   viewport:Array.from(viewport),buffer:[$('scene').width,$('scene').height],
+   drawn:[lensBuffer.viewport.z,lensBuffer.viewport.w],yaw:rideLook.yaw,pitch:rideLook.pitch,firstView}
+ };
  window.probe=()=>({tilt:tiltSteering.value(),active:tiltSteering.active,steer:p.steer,
   fork:p.forkTurn,bars:model.steer.rotation.y,weight:p.weight,standing:p.standing,rise:p.stand,seat:p.awaitSeat,
   skills:record.practice,started,elapsed,x:p.x,z:p.z,heading:p.heading,turned:turnedScreen,mode});
@@ -46,12 +56,14 @@ function install(){
    await new Promise(r=>setTimeout(r,16))
   }
   lean(4*side);
-  return {...stats,standing,metres:Math.hypot(p.x-x,p.z-z),mode}
+  return {...stats,standing,metres:Math.hypot(p.x-x,p.z-z),mode,off:p.nav.dist,fall:!!p.fall,stun:p.stun}
  };
  window.lean=(angle,sign=1,frozen=false,pitch=0)=>{
   clearInterval(window.stream);
   const tick=()=>{
-   if(frozen)window.dispatchEvent(Object.assign(new Event('deviceorientation'),{beta:0,gamma:0}));
+   if(frozen)window.dispatchEvent(Object.assign(new Event('deviceorientation'),{
+    beta:frozen===true?0:frozen+.18*Math.sin(performance.now()/110),gamma:0
+   }));
    const a=angle*Math.PI/180;
    const r=sign*(9.81+(window.pulse?.()||0)),b=pitch*Math.PI/180;
    const gravity={x:r*Math.cos(a)*Math.sin(b),y:r*Math.sin(a),z:r*Math.cos(a)*Math.cos(b)};
@@ -81,7 +93,13 @@ phoneTest(install,async(page,send)=>{
  await tap('#introNext');
  assert.equal(await page.locator('.drive.turn:visible').count(),0);
  assert.equal(await page.locator('#tiltQuick,#tiltReadout,#padMore').count(),0);
- assert.equal(await page.locator('.padExtra button:visible').count(),6);
+ assert.equal(await page.locator('.padExtra button:visible').count(),4);
+ assert.equal(await page.locator('#padStand:visible,#padLean:visible').count(),0);
+ const position=async key=>page.locator('[data-control="'+key+'"]').boundingBox();
+ for(const [boot,light] of [['KeyA','KeyZ'],['KeyD','KeyX']]){
+  const leg=await position(boot),signal=await position(light);
+  assert.ok(leg.x<220&&leg.y+leg.height<=signal.y&&Math.abs(leg.x-signal.x)<1)
+ }
  const hints=await page.evaluate(()=>lessonDirections());
  assert.match(hints,/向右傾斜/);assert.doesNotMatch(hints,/\[左轉\]|\[右轉\]|轉向鍵|方向鍵/);
  // Reopen the lesson prompt with its three-second countdown. A tilt while
@@ -96,6 +114,45 @@ phoneTest(install,async(page,send)=>{
   await wait(()=>probe().mode==='ride'&&probe().active&&probe().tilt===0&&Math.abs(probe().steer)<.01)
  };
  await neutral();
+ const screenCheck=async()=>{
+  const r=await page.evaluate(()=>riderScreen());
+  assert.ok(r.installed);
+  assert.deepEqual(r.canvas,r.hud);assert.deepEqual(r.canvas,[0,0,page.viewportSize().width,page.viewportSize().height]);
+  assert.deepEqual(r.viewport,[0,0,...r.buffer]);
+  assert.ok(Math.abs(r.aspect-r.size[0]/r.size[1])<.001);
+  assert.ok(r.drawn[0]>=r.size[0]*1.2&&r.drawn[1]>=r.size[1]*1.2);
+  console.log('Standalone canvas and HUD',r.canvas,'scene',r.drawn,'output',r.buffer)
+ };
+ await screenCheck();
+ if(process.argv.includes('--shots'))await page.screenshot({path:'dist/gyro-hud.png',scale:'css'});
+ for(const first of [true,false]){
+  if(!first)await tap('#pov');
+  if(first)await wait(()=>riderScreen().firstView);
+  else await wait(()=>!riderScreen().firstView);
+  await send('Start',{id:1,x:408,y:182});
+  await send('Move',{id:1,x:490,y:225});await wait(()=>Math.abs(riderScreen().yaw)>.2);
+  await send(first?'End':'Cancel');
+  await wait(()=>Math.abs(riderScreen().yaw)<.005&&Math.abs(riderScreen().pitch)<.005);
+  assert.equal(await page.evaluate(()=>riderScreen().firstView),first)
+ }
+ await tap('#pov');await wait(()=>riderScreen().firstView);
+ const [spike,confirmed]=await page.evaluate(()=>{
+  lean(4);
+  dispatchEvent(Object.assign(new Event('deviceorientation'),{beta:23,gamma:0}));
+  const before=probe().tilt;
+  lean(23);
+  return [before,probe().tilt]
+ });
+ assert.equal(spike,0,'one spurious orientation sample must not deflect the bars');
+ assert.ok(confirmed>.6,'confirmed turn should apply on the matching motion event');
+ await neutral();
+ await page.evaluate(()=>lean(4,1,14));
+ await page.waitForTimeout(650);
+ assert.ok(await page.evaluate(()=>probe().tilt===0&&Math.abs(probe().fork)<.01));
+ await page.evaluate(()=>lean(20,1,20));await page.waitForTimeout(850);
+ assert.ok(await page.evaluate(()=>probe().tilt>.5&&probe().fork>.15));
+ await page.evaluate(()=>lean(4,1,4));await neutral();
+ console.log('PASS: touch look release, cancellation, noisy orientation drift, sustained turn and recenter');
  const still=()=>page.evaluate(()=>{const {started,elapsed,x,z,heading}=probe();return {started,elapsed,x,z,heading}});
  const origin=await still();
  assert.ok(!origin.started&&!origin.elapsed);
@@ -185,6 +242,7 @@ phoneTest(install,async(page,send)=>{
  await tap('#pause');await tap('#tiltToggle');assert.equal(await toggle.getAttribute('aria-checked'),'false');
  assert.equal(await page.isVisible('#tiltMeter'),false);await tap('#accept');
  assert.equal(await page.locator('.drive.turn:visible').count(),2);
+ assert.equal(await page.locator('#padStand:visible,#padLean:visible').count(),2);
  await page.evaluate(()=>{clearInterval(stream);rotate(0)});
  await page.setViewportSize({width:390,height:844});await wait(()=>probe().turned);
  await tap('#pause');await tap('#tiltToggle');await page.evaluate(()=>lean(0,-1,true));await wait(()=>probe().active);
@@ -194,9 +252,10 @@ phoneTest(install,async(page,send)=>{
  await page.evaluate(()=>lean(0,-1,true));await wait(()=>probe().tilt===0);
  await tap('#accept');await wait(()=>probe().mode==='ride');
  await page.evaluate(()=>heave(1));await wait(()=>probe().standing);
- await tap('#padStand');await wait(()=>!probe().standing);
+ await page.evaluate(()=>heave(-1));await wait(()=>!probe().standing);
+ await screenCheck();
  await tap('#pause');
- console.log('PASS: lift with fused orientation and negative gravity, manual sit override');
+ console.log('PASS: lift with fused orientation and negative gravity, automatic sit');
  await tap('#tiltToggle');assert.equal(await page.evaluate(()=>probe().tilt),0);
  await tap('#accept');
  await page.evaluate(()=>clearInterval(stream));
