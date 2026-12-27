@@ -10,7 +10,8 @@ function install(){
   return {size:[innerWidth,innerHeight],aspect:camera.aspect,installed:document.documentElement.classList.contains('installedGame'),
    canvas:[rect.left,rect.top,rect.width,rect.height],hud:[hud.left,hud.top,hud.width,hud.height],
    viewport:Array.from(viewport),buffer:[$('scene').width,$('scene').height],
-   drawn:[lensBuffer.viewport.z,lensBuffer.viewport.w],yaw:rideLook.yaw,pitch:rideLook.pitch,firstView}
+   drawn:[lensBuffer.viewport.z,lensBuffer.viewport.w],yaw:rideLook.yaw,pitch:rideLook.pitch,radius:rideLook.radius,firstView,
+   orbit:atan2(chasePivot.x-camera.position.x,camera.position.z-chasePivot.z),flightYaw:flight.yaw}
  };
  window.probe=()=>({tilt:tiltSteering.value(),active:tiltSteering.active,steer:p.steer,
   fork:p.forkTurn,bars:model.steer.rotation.y,weight:p.weight,standing:p.standing,rise:p.stand,seat:p.awaitSeat,
@@ -125,16 +126,34 @@ phoneTest(install,async(page,send)=>{
  };
  await screenCheck();
  if(process.argv.includes('--shots'))await page.screenshot({path:'dist/gyro-hud.png',scale:'css'});
- for(const first of [true,false]){
-  if(!first)await tap('#pov');
-  if(first)await wait(()=>riderScreen().firstView);
-  else await wait(()=>!riderScreen().firstView);
-  await send('Start',{id:1,x:408,y:182});
-  await send('Move',{id:1,x:490,y:225});await wait(()=>Math.abs(riderScreen().yaw)>.2);
-  await send(first?'End':'Cancel');
-  await wait(()=>Math.abs(riderScreen().yaw)<.005&&Math.abs(riderScreen().pitch)<.005);
-  assert.equal(await page.evaluate(()=>riderScreen().firstView),first)
+ await wait(()=>riderScreen().firstView);
+ await send('Start',{id:1,x:408,y:182});
+ await send('Move',{id:1,x:490,y:225});await wait(()=>Math.abs(riderScreen().yaw)>.2);
+ await send('End');
+ await wait(()=>Math.abs(riderScreen().yaw)<.005&&Math.abs(riderScreen().pitch)<.005);
+ await tap('#pov');await wait(()=>!riderScreen().firstView);
+ // Four separate swipes must cross a full revolution. Check the actual camera position as well as the input.
+ const getView=()=>page.evaluate(()=>riderScreen());
+ const startView=await getView(),wrap=x=>Math.atan2(Math.sin(x),Math.cos(x));
+ for(let i=1;i<=4;i++){
+  await send('Start',{id:1,x:300,y:174});
+  await send('Move',{id:1,x:518,y:i===1?214:174});
+  await send(i===2?'Cancel':'End');
+  if(i===3)await page.evaluate(()=>dispatchEvent(new Event('resize')));
+  await page.waitForTimeout(520);
+  const view=await getView(),expected=218*.008*i;
+  assert.ok(!view.firstView&&Math.abs(wrap(view.yaw-expected))<.05&&Math.abs(view.pitch-.2)<.02,'persistent orbit after swipe '+i);
+  assert.ok(Math.abs(wrap(view.orbit-startView.orbit-expected))<.06,'camera position after swipe '+i)
  }
+ const pair=span=>[{id:1,x:418-span,y:193},{id:2,x:418+span,y:193}];
+ await send('Start',...pair(42));await send('Move',...pair(76));await send('End');
+ await wait(()=>riderScreen().radius<5);
+ await page.waitForTimeout(400);
+ const pinched=await getView();
+ assert.ok(Math.abs(wrap(pinched.yaw-4*218*.008))<.02&&Math.abs(pinched.pitch-.2)<.02);
+ for(let i=0;i<2;i++){await send('Start',{id:1,x:416,y:195});await send('End')}
+ await wait(()=>{const v=riderScreen();return !v.firstView&&v.yaw===0&&v.pitch===0&&Math.abs(v.radius-6.95)<.01});
+ console.log('PASS: first-person return, 360° orbit over four swipes, cancel, resize, pinch and double-tap reset');
  await tap('#pov');await wait(()=>riderScreen().firstView);
  const [spike,confirmed]=await page.evaluate(()=>{
   lean(4);
@@ -152,7 +171,7 @@ phoneTest(install,async(page,send)=>{
  await page.evaluate(()=>lean(20,1,20));await page.waitForTimeout(850);
  assert.ok(await page.evaluate(()=>probe().tilt>.5&&probe().fork>.15));
  await page.evaluate(()=>lean(4,1,4));await neutral();
- console.log('PASS: touch look release, cancellation, noisy orientation drift, sustained turn and recenter');
+ console.log('PASS: noisy orientation drift, sustained turn and recenter');
  const still=()=>page.evaluate(()=>{const {started,elapsed,x,z,heading}=probe();return {started,elapsed,x,z,heading}});
  const origin=await still();
  assert.ok(!origin.started&&!origin.elapsed);
@@ -213,7 +232,17 @@ phoneTest(install,async(page,send)=>{
  await tap('#miniOpen');await page.waitForSelector('#atlas[open]');await interrupt();
  await tap('#atlasExit');await neutral();
  await tap('#rideFly');await page.waitForSelector('#loader',{state:'hidden'});
- await interrupt();await tap('#airBack');await neutral();
+ const air=(await getView()).flightYaw;
+ await send('Start',{id:1,x:360,y:180});await send('Move',{id:1,x:430,y:180});await send('End');
+ await page.waitForTimeout(530);
+ const flightAngle=(await getView()).flightYaw;
+ assert.ok(Math.abs(wrap(flightAngle-air))>.06);
+ await page.waitForTimeout(350);
+ assert.ok(Math.abs(wrap((await getView()).flightYaw-flightAngle))<.01);
+ console.log('PASS: free flight holds heading after touch release');
+ await interrupt();await tap('#airBack');
+ assert.equal(await page.evaluate(()=>probe().mode),'ride','one tap returns from flight after dragging');
+ await neutral();
  console.log('PASS: original neutral after briefing countdown, pause, map, flight and app focus');
  await tap('#padStart');await page.waitForSelector('#padCare');
  await send('Start',await point('Space',1),await point('ShiftLeft',2));

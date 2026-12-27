@@ -10,8 +10,8 @@ const rideLook=(()=>{
   if(id!==null&&canvas.hasPointerCapture(id))canvas.releasePointerCapture(id);
   if(pinch&&canvas.hasPointerCapture(pinch.id))canvas.releasePointerCapture(pinch.id);
   id=null;pinch=tap=null;canvas.classList.remove('looking');
-  // 單指環顧只在按住場景時維持。放開或系統取消觸控後沿最短方向回正，保留雙指縮放。
-  if(touch){aim=firstView?0:Math.round(yaw/TAU)*TAU;tilt=0}
+  // 第一人稱放手看回前方。第三人稱保留拖曳目標，下一次滑動可接著繞車。
+  if(touch&&firstView){aim=tilt=0}
  }
  function center(immediate=false){
   release();aim=firstView?0:Math.round(yaw/TAU)*TAU;tilt=0;
@@ -72,9 +72,16 @@ const rideLook=(()=>{
   const pixels=e.deltaY*(e.deltaMode===1?16:e.deltaMode===2?canvas.clientHeight:1);
   zoom=clamp(zoom*exp(clamp(pixels*.0012,-.32,.32)),3.2,11.5)
  },{passive:false});
- canvas.addEventListener('dblclick',()=>{if(mode==='ride'){center();if(!firstView)zoom=defaultRadius}});
+ // 觸控的雙點已由上方辨識，忽略瀏覽器在短距離連續拖曳後合成的雙擊。
+ canvas.addEventListener('dblclick',()=>{if(mode==='ride'&&!touch){center();if(!firstView)zoom=defaultRadius}});
  if(touchRide){
-  const restore=()=>{if(mode==='ride'||mode==='pause'||mode==='countdown'){center(true);camReset=true}};
+  const restore=()=>{
+   if(mode!=='ride'&&mode!=='pause'&&mode!=='countdown')return;
+   // 視窗尺寸變化只中止當前手勢，重新置中畫布時不改變第三人稱的環繞角度。
+   if(firstView)center(true);
+   else{release();previousTap=null}
+   camReset=true
+  };
   window.addEventListener('pageshow',restore);
   window.addEventListener('resize',restore);
   window.addEventListener('orientationchange',restore);
@@ -104,7 +111,7 @@ function changeView(){
    return
   }
  }
- tell(firstView?'第一人稱・越野帽':touchRide?'第三人稱・拖曳環顧':'第三人稱・滾輪縮放',1.12)
+ tell(firstView?'第一人稱・越野帽':touchRide?'第三人稱・拖曳環繞，連點兩下回正':'第三人稱・滾輪縮放',1.12)
 }
 $('pov').onclick=changeView;
 function installCockpit(m,dye){
