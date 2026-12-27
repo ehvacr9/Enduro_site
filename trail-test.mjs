@@ -8,7 +8,7 @@ const read=name=>readFileSync('src/'+name+'.js','utf8');
 const source=['math','data/bikes','data/equipment','data/suspension','data/damping','suspension','powertrain','data/terrain','datum','routes','field','data/trail'].map(read);
 source.push(read('data/voices'),read('audio').split('const gearDigits=')[0],read('model/starting'));
 source.push(read('terrain').split('// 分段合併路面')[0],read('physics').split('const bikeShade=')[0]);
-const nav=read('navigation');
+const nav=read('navigation'),main=read('main');
 source.push(nav.slice(nav.indexOf('const whole='),nav.indexOf('const cuePoints=')));
 source.push(nav.slice(nav.indexOf('function closestRoute('),nav.indexOf('function switchRoute(')),
  nav.slice(nav.indexOf('function navigate('),nav.indexOf('function navHUD(')));
@@ -1028,6 +1028,85 @@ source.push(`
   console.log('Passed 76 tutorial shifts on 19 bikes with spring return and manual engagement');
   clearKeys();ridePad.pull=null;touchRide=false;record.practice=previous;
   plan=savedPlan;check=oldCheck;started=oldStart
+ }
+ // 回放延遲送達、同一影格內的多指事件。時間單位為毫秒，使用遊戲的固定步輸入佇列。
+ {
+  const savedPlan=plan,oldStart=started,oldCheck=check,previous=record.practice;
+  const last=1000,performance={now:()=>last},tiltSteering={value:()=>0,balance:()=>0};
+  ridePad.sample=(axis,value)=>{ridePad[axis]=value};
+  ${main.slice(main.indexOf('const steeringKeys='),main.indexOf('function clearKeys('))}
+  plan=lessonRoute;touchRide=true;started=true;check=1;
+  const press=(code,at,down=true)=>recordSteering({code,timeStamp:last+at,fromPad:true},down);
+  const tap=(up,at)=>{const code=up?'ShiftLeft':'ControlLeft';press(code,at);press(code,at+8,false)};
+  const lever=(at,down)=>{recordPadAxis('pull',down?1:null,last+at);press('Space',at,down)};
+  function beginShift(i,g){
+   setup(i,launchS);clearKeys();steeringEvents.length=0;heldAt.clear();record.practice={};
+   ridePad.gas=0;ridePad.pull=null;p.gear=g;p.v=4;p.rpm=max(b.idle,p.v*b.rev/b.road[g-1])
+  }
+  function replay(until=500,hook=()=>{}){
+   for(let j=0;j<until/(step*1000);j++){
+    readSteering(last+1000*(j+.5)*step);hook(j);
+    clutchStep(step,false);throttleStep(step,!!keys.ArrowUp,false);driveTrain(step,p.v);lessonPractice(step);
+    assert.equal(p.impulse,0,b.code+' unexpected pop')
+   }
+   assert.ok(!steeringEvents.length&&!heldAt.size&&!p.padShift&&!keys.Space&&!keys.ArrowUp,b.code+' stuck shift')
+  }
+  function rpmGap(i,blip){
+   beginShift(i,3);p.v=b.road[1]*.55;p.rpm=p.v*b.rev/b.road[2];
+   lever(0,true);tap(false,0);lever(100,false);
+   if(blip){recordPadAxis('gas',.44,last+8);recordPadAxis('gas',0,last+100)}
+   let error=0;
+   replay(400,()=>{
+    if(p.pressure>0&&p.pressure<1)error+=p.coupling*abs(p.rpm-.55*b.rev)
+   });
+   assert.ok(record.practice.downshift&&!record.practice.upshift);
+   return error
+  }
+  const reductions=[];
+  for(let i=0;i<bikes.length;i++){
+   const coast=rpmGap(i,false),matched=rpmGap(i,true);
+   assert.ok(matched<coast,b.code+' downshift speed match');
+   reductions.push(round(100*(1-matched/coast)));
+   for(const delay of [-25,0,25]){
+    beginShift(i,2);tap(true,30);lever(30+delay,true);lever(65,false);replay();
+    assert.ok(p.gear===3&&record.practice.third&&record.practice.upshift&&!record.practice.downshift,b.code+' stagger '+delay)
+   }
+   beginShift(i,1);tap(true,0);lever(0,true);tap(true,45);lever(55,false);
+   assert.equal(steeringEvents[0].code,'Space');
+   replay();
+   assert.ok(p.gear===3&&record.practice.third&&record.practice.upshift,b.code+' rapid upshifts');
+   for(const gap of [8,25,50,65,90,150]){
+    beginShift(i,4);lever(0,true);tap(false,0);tap(false,gap);lever(gap+5,false);
+    replay(500,()=>{if(p.gear===3)assert.ok(!record.practice.downshift)});
+    assert.ok(p.gear===2&&record.practice.downshift&&!record.practice.upshift&&!record.practice.third,b.code+' gap '+gap)
+   }
+   beginShift(i,2);lever(0,true);tap(true,0);tap(false,50);lever(65,false);replay();
+   assert.ok(p.gear===2&&!record.practice.upshift&&!record.practice.third&&!record.practice.downshift&&!p.lessonShift);
+   beginShift(i,3);lever(0,true);tap(false,0);tap(false,40);lever(50,false);
+   replay(500,j=>{if(j===6)p.v=b.road[0]});
+   assert.ok(p.gear===2&&record.practice.downshift,b.code+' reject second downshift at redline');
+   beginShift(i,2);tap(false,0);lever(65,true);lever(90,false);replay();
+   assert.ok(p.gear===2&&!record.practice.downshift);
+   beginShift(i,2);p.v=b.road[0];lever(0,true);tap(false,0);lever(75,false);replay();
+   assert.ok(p.gear===2&&!record.practice.downshift&&!p.lessonShift);
+   beginShift(i,2);p.v=0;lever(0,true);tap(true,0);lever(100,false);
+   replay(500,j=>{if(j===6)p.v=4});
+   assert.ok(p.gear===3&&!record.practice.third&&!record.practice.upshift);
+   beginShift(i,2);lever(0,true);tap(false,0);tap(false,25);lever(50,false);replay();
+   assert.ok(!p.neutral&&p.gear===1&&record.practice.downshift);
+   beginShift(i,3);lever(0,true);tap(false,0);lever(130,false);
+   recordPadAxis('gas',.8,last+30);recordPadAxis('gas',0,last+140);
+   let pulses=0;
+   replay(500,()=>{if(keys.ArrowUp)pulses++});
+   assert.ok(pulses>=12&&pulses<=14&&record.practice.downshift&&p.gearEvent.manualBlip);
+   beginShift(i,3);recordPadAxis('gas',.6,last-20);recordPadAxis('gas',0,last-10);
+   let seen=0;replay(100,()=>{if(keys.ArrowUp)seen++});
+   assert.equal(seen,1,b.code+' delayed short blip')
+  }
+  console.log('Blip reduced weighted rpm mismatch by',min(...reductions),'-',max(...reductions),'%');
+  console.log('Passed 19-bike timed touch replay including staggered fingers, downshift gaps, reversals, overrev and gas pulses');
+  clearKeys();ridePad.pull=null;delete ridePad.sample;delete ridePad.gas;touchRide=false;
+  plan=savedPlan;started=oldStart;check=oldCheck;record.practice=previous
  }
  setup(0,launchS);clearKeys();p.neutral=true;rescue();
  for(let j=0;j<840;j++)rideStep(step);

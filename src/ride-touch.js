@@ -46,9 +46,11 @@ const ridePad=(()=>{
  const touches=new Map(),bounds=new Map(),actions=new Map(),pad=$('ridePad'),stand=$('padStand'),starter=$('padStart');
  const throttle=$('padGas'),clutch=$('padClutch'),percent=clutch.querySelector('strong');
  const clutchLabel=clutch.querySelector('span');
+ const sampled={gas:0,pull:null};
  let clutchTrack=null,pull=0,profile;
  // 顯示放回的拉桿行程，實際傳力由傳動模型決定。
  function setPull(next,timeStamp){
+  recordPadAxis('pull',clutchTrack?next:null,timeStamp);
   if(next===pull)return;
   if((next===1)!==(pull===1))recordSteering({code:'Space',fromPad:true,timeStamp},next===1);
   pull=next;
@@ -63,7 +65,9 @@ const ridePad=(()=>{
   clutch.setAttribute('aria-valuetext',amount===100?'完全接合':amount===0?'完全分離':(partial?'半離合，':'')+'行程 '+amount+'%')
  }
  function slideClutch(e){
-  setPull(round(100*clamp((gameY(e)-clutchTrack.top-15)/(clutchTrack.height-30)))/100,e.timeStamp)
+  const amount=clamp((gameY(e)-clutchTrack.top-15)/(clutchTrack.height-30));
+  // 桿底保留幾個像素的容差，拇指換檔時微移不會反覆進出全分離。
+  setPull(amount>=(pull===1?.91:.95)?1:round(100*amount)/100,e.timeStamp)
  }
  function resetClutch(timeStamp){
   clutchTrack=null;setPull(0,timeStamp)
@@ -71,12 +75,13 @@ const ridePad=(()=>{
  let highlighted=null;
  let gas=0,track;
  const speedLabel=throttle.querySelector('span'),stopLabel=throttle.querySelector('em');
- function slide(y){
+ function slide(y,timeStamp){
   // A small centre detent avoids braking while feathering the throttle.
   const d=track?(track.top+track.height*.5-y):0;
   const percent=track?Math.sign(d)*round(100*clamp((abs(d)-6)/max(1,track.height*.5-20))):0;
   if(gas===percent/100)return;
   gas=percent/100;
+  recordPadAxis('gas',gas,timeStamp);
   throttle.style.setProperty('--open',gas);
   throttle.classList.toggle('brake',percent<0);
   throttle.style.setProperty('--amount',abs(gas));
@@ -86,20 +91,21 @@ const ridePad=(()=>{
   speedLabel.textContent=percent<0?text:'油門';
   stopLabel.textContent=percent>0?text:'煞車'
  }
- function resetGas(){track=null;slide(0)}
+ function resetGas(timeStamp){track=null;slide(0,timeStamp)}
  function end(id,timeStamp){
   const button=touches.get(id);
   if(!button)return;
   touches.delete(id);
   button.classList.remove('down');
-  if(button===throttle){resetGas();return}
+  if(button===throttle){resetGas(timeStamp);return}
   if(button===clutch){resetClutch(timeStamp);return}
   rideButtonUp({code:button.dataset.control,timeStamp})
  }
  function clear(){
   // clearKeys 也會清空待處理的物理事件，這裡只解除指標與按下狀態。
   for(const button of touches.values())button.classList.remove('down');
-  touches.clear();bounds.clear();actions.clear();resetGas();resetClutch()
+  touches.clear();bounds.clear();actions.clear();resetGas();if(clutchTrack)resetClutch();
+  sampled.gas=0;sampled.pull=null
  }
  const arrows=pad.querySelectorAll('.drive.turn'),lean=$('padLean');
  let motionMode;
@@ -193,6 +199,15 @@ const ridePad=(()=>{
   }
   // 每根手指只認起始按鍵。容許拇指微滑，滑出太遠則釋放，不把輸入移到鄰鍵。
   function release(e){
+   const button=touches.get(e.pointerId);
+   if(button&&(e.type==='pointercancel'||e.type==='lostpointercapture')&&
+      (button===clutch||button.dataset.control==='ShiftLeft'||button.dataset.control==='ControlLeft')){
+    p.padShift=p.lessonShift=null;
+    for(let i=steeringEvents.length-1;i>=0;i--){
+     const item=steeringEvents[i];
+     if(item.fromPad&&(item.code==='ShiftLeft'||item.code==='ControlLeft'))steeringEvents.splice(i,1)
+    }
+   }
    const action=actions.get(e.pointerId);
    if(action){
     if(e.type==='lostpointercapture'&&action.hasPointerCapture(e.pointerId))return;
@@ -209,7 +224,7 @@ const ridePad=(()=>{
    if(button&&(button===hornButton||button.dataset.control))bounds.set(e.pointerId,button.getBoundingClientRect())
   },true);
   pad.addEventListener('pointermove',e=>{
-   if(touches.get(e.pointerId)===throttle){slide(gameY(e));return}
+   if(touches.get(e.pointerId)===throttle){slide(gameY(e),e.timeStamp);return}
    if(touches.get(e.pointerId)===clutch){slideClutch(e);return}
    const r=bounds.get(e.pointerId);
    if(!r)return;
@@ -232,7 +247,7 @@ const ridePad=(()=>{
     e.preventDefault();
     if(!down(e.timeStamp))return;
     touches.set(e.pointerId,button);
-    if(button===throttle){track=gameRect(button);slide(gameY(e))}
+    if(button===throttle){track=gameRect(button);slide(gameY(e),e.timeStamp)}
     if(button===clutch){clutchTrack=gameRect(button);slideClutch(e)}
     button.setPointerCapture(e.pointerId);
     button.classList.add('down')
@@ -242,5 +257,6 @@ const ridePad=(()=>{
    }
   }
  }
- return {clear,refresh,get gas(){return max(0,gas)},get brake(){return max(0,-gas)},get pull(){return clutchTrack?pull:null}}
+ return {clear,refresh,sample(axis,value){sampled[axis]=value},
+  get gas(){return max(0,sampled.gas)},get brake(){return max(0,-sampled.gas)},get pull(){return sampled.pull}}
 })();

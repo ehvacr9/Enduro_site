@@ -121,11 +121,11 @@ function lessonPractice(h){
  // 完成選檔且到達該車的接合點就算完成。放手回彈與手動推回都不限制速度。
  if(p.lessonShift){
   if(p.neutral||p.stalled||p.fall||p.recovery||p.walk.hold)p.lessonShift=null;
-  else if(!keys.Space&&p.pressure===1&&!p.shift){
+  else if(!keys.Space&&!p.padShift&&p.pressure===1&&!p.shift){
    if(riding&&p.lessonShift==='upshift'&&p.gear===3&&!skills.third){
     skills.third=true;tell('升檔完成　已接合三檔',1.35)
    }
-   if(riding&&!skills[p.lessonShift]){
+   if(riding&&p.lessonShift!=='return'&&!skills[p.lessonShift]){
     skills[p.lessonShift]=true;
     tell((p.lessonShift==='upshift'?'升檔':'降檔')+'完成　離合器已接合',1.35)
    }
@@ -194,7 +194,7 @@ function touchLessonStep(warning){
  const pull='下拉[離合器]到底，保持 0%';
  const release='放開[離合器]，保持入檔';
  const shift=up=>{
-  if(gas)return '鬆開[油門]，準備'+(up?'升':'降')+'檔';
+  if(gas&&(up||!keys.Space))return '鬆開[油門]，準備'+(up?'升':'降')+'檔';
   if(!up&&p.v>b.road[p.gear-2]*.975)return '先下滑[煞車]減速';
   if(!keys.Space)return pull;
   return up?'保持分離，點[升檔]入'+(p.gear===1?'二':'三')+'檔':'保持分離，點[降檔]降一檔'
@@ -211,7 +211,8 @@ function touchLessonStep(warning){
  if(p.lessonShift&&!p.walk.hold){
   // 手指已離開時讓滑桿自行回彈，取消高亮，避免引導玩家再去按一次。
   if(!keys.Space&&(ridePad.pull===null||p.pressure===1))return '離合器接合中…';
-  return p.lessonShift==='upshift'?'放開[離合器]，順勢補油':'平順放開[離合器]，穩住車身'
+  if(p.lessonShift==='return')return '回到原檔，放開[離合器]';
+  return p.lessonShift==='upshift'?'放開[離合器]，順勢補油':'可輕補油，平順放開[離合器]'
  }
  if(p.awaitSeat&&!s.stand)return p.standing?'點[坐下]回到坐姿':'保持直行，等坐穩';
  if(check===8&&!s.leg)return '輕點[右腿]再放開，左腿也可以';
@@ -295,6 +296,7 @@ function lessonHint(warning=lessonWarning()){
  if(p.lessonShift&&!p.walk.hold){
   const up=p.lessonShift==='upshift';
   if(!keys.Space)return '離合器接合中…';
+  if(p.lessonShift==='return')return '回到原檔，放開空白鍵';
   return up?'升檔　放開空白鍵，順勢按 ↑ 補油':'降檔　放開空白鍵平順接合，保持收油'
  }
  if(p.awaitSeat&&p.standing&&check===1)return seatHint();

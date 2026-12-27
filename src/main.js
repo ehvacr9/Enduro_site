@@ -67,9 +67,23 @@ function hud(t){
 // 所有連續騎乘動作都按事件時間在固定步讀入，選單、救援和視角按鍵仍立即生效。
 const steeringKeys=new Set(['KeyA','KeyD','ArrowLeft','ArrowRight','KeyW','KeyS','ArrowUp','ArrowDown','ShiftLeft','ControlLeft','KeyE','Space']);
 const steeringEvents=[],heldAt=new Map();
-function recordSteering(e,down){
+function inputTime(timeStamp){
  const now=performance.now();
- let at=Number.isFinite(e.timeStamp)&&abs(now-e.timeStamp)<3000?e.timeStamp:now;
+ return Number.isFinite(timeStamp)&&abs(now-timeStamp)<3000?timeStamp:now
+}
+function recordPadAxis(axis,value,timeStamp){
+ // 滑桿與檔鍵共用時間軸。低畫格補算多步時，不能把收油後的值套回補油的那幾步。
+ let at=max(inputTime(timeStamp),last-accum*1000);
+ for(let i=steeringEvents.length-1;i>=0;i--){
+  const previous=steeringEvents[i];
+  if(previous.axis!==axis)continue;
+  at=max(at,previous.at+(axis==='gas'&&value===0&&previous.value?step*1000:0));
+  break
+ }
+ queueSteering({axis,value,at})
+}
+function recordSteering(e,down){
+ let at=inputTime(e.timeStamp);
  if(e.fromPad&&down){
   // iOS 可能在同一影格送來早已結束的短按。從下一個物理步開始，
   // 避免按下與放開被一起消耗，或上一次的延後放開蓋掉新按下。
@@ -85,28 +99,42 @@ function recordSteering(e,down){
   if(heldAt.has(e.code))at=max(at,heldAt.get(e.code)+step*1000);
   heldAt.delete(e.code)
  }
+ queueSteering({at,code:e.code,down,fromPad:e.fromPad})
+}
+function queueSteering(e){
+ const {at}=e;
  let i=steeringEvents.length;while(i>0&&steeringEvents[i-1].at>at)i--;
  // 同次觸控的指標順序由瀏覽器決定。時間相同時先拉離合，分開按仍依原本時序。
- if(e.fromPad&&down&&e.code==='Space'){
-  while(i>0&&steeringEvents[i-1].at===at&&steeringEvents[i-1].down)i--
+ if(e.fromPad&&e.down&&e.code==='Space'){
+  while(i>0){
+   const previous=steeringEvents[i-1];
+   if(previous.at!==at||(!previous.down&&!previous.axis))break;
+   i--
+  }
  }
- steeringEvents.splice(i,0,{at,code:e.code,down})
+ steeringEvents.splice(i,0,e)
 }
 function readSteering(at){
  if(touchRide){keys.tilt=tiltSteering.value();keys.balance=tiltSteering.balance()}
  while(steeringEvents.length&&steeringEvents[0].at<=at+1e-6){
   const e=steeringEvents.shift();
+  if(e.axis){ridePad.sample(e.axis,e.value);continue}
   if(e.code==='KeyE'){if(e.down)restartMotor();continue}
   if(e.code==='ShiftLeft'||e.code==='ControlLeft'){
-   if(e.down)manualShift(e.code==='ShiftLeft');continue
+   if(e.down){
+    const up=e.code==='ShiftLeft';
+    if(e.fromPad)requestPadShift(up);else manualShift(up)
+   }
+   continue
   }
   if(e.down){
    keys[e.code]=true;
+   if(e.code==='Space'&&p.padShift)p.padShift.armed=true;
    // 同一物理步收到按下與放開，也要讓騎士完成一次出腳。
    if(e.code==='KeyA'||e.code==='KeyD')p.legTap=Number(!!keys.KeyD)-Number(!!keys.KeyA)
   }else delete keys[e.code]
  }
- // Physical ↑ is full throttle. Touch uses the last captured position, once per physics step.
+ // Physical ↑ is full throttle. Touch uses this step's slider sample.
  if(touchRide&&keys.ArrowUp!==true){
   if(ridePad.gas)keys.ArrowUp=ridePad.gas;else delete keys.ArrowUp
  }
@@ -114,7 +142,7 @@ function readSteering(at){
   if(ridePad.brake)keys.ArrowDown=ridePad.brake;else delete keys.ArrowDown
  }
 }
-function clearKeys(){ridePad.clear();rideLook.release();p.legTap=p.practiceLeg=p.impulse=p.heldClutch=0;p.signalKey=null;stopHorn();heldAt.clear();steeringEvents.length=0;for(let k in keys)delete keys[k]}
+function clearKeys(){ridePad.clear();rideLook.release();p.legTap=p.practiceLeg=p.impulse=p.heldClutch=0;p.padShift=p.lessonShift=p.signalKey=null;stopHorn();heldAt.clear();steeringEvents.length=0;for(let k in keys)delete keys[k]}
 // 從起跑到完騎使用同一份設定，包含尚未催油、暫停與救援期間。
 let runConfig=null;
 let countNumber=0,nextBeat=0,resumingLesson=false;

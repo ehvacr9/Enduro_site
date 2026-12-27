@@ -55,7 +55,9 @@ function install(){
    Object.assign(p,change);
    updateClutch();
    if(turn!=null)p.nav.metres=lessonTurns[turn].m+offset;
-   clearKeys();Object.assign(keys,held);ridePad.refresh();lessonHUD();
+   // Replace held buttons for the next sample without cancelling the simulated shift.
+   for(const code in keys)delete keys[code];
+   Object.assign(keys,held);ridePad.refresh();lessonHUD();
    const cues=[...$('hud').querySelectorAll('.lessonCue')].map(b=>b.dataset.hint);
    if(name?cues.length!==1||cues[0]!==name:cues.length)issues.push([name,cues,state().hint]);
    const road=gameRect($('course'));
@@ -72,6 +74,7 @@ function install(){
    step('油門',{v:6},{ArrowUp:.5});
    step('離合器',{v:5.8});
    step(up?'升檔':'降檔',{clutch:1},{Space:true});
+   if(!up)step('降檔',{}, {Space:true,ArrowUp:.35});
    step('離合器',{gear,lessonShift:up?'upshift':'downshift'},{Space:true});
    if(/慢|100%/.test(state().hint)||!state().hint.includes(up?'補油':'平順'))issues.push(state().hint);
    step(null,{clutch:.46}); // finger lifted, lever returning automatically

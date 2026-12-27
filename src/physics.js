@@ -333,16 +333,37 @@ function restartHint(){
  if(p.neutral)return 'N 檔　按 E 重新發動';
  return p.gear+' 檔　按住空白鍵，再按 E 發動'
 }
+// 只保留一次點按。兩指可差五個物理步，仍須確實拉到底才接受。
+// 尚未完成前一次換檔時，等傳動恢復再核對目標檔與車速。
+function requestPadShift(up){
+ if(p.padShift||p.fall||p.backTime||p.recovery||p.pilot||p.finishShot)return;
+ if(!p.shift&&(keys.Space||p.ignitionPending)){manualShift(up);return}
+ if(p.shift&&(p.stalled||p.neutral||(!up&&p.gear===1)))return;
+ p.padShift={up,armed:!!keys.Space,wait:5*step}
+}
+function servicePadShift(h){
+ const pending=p.padShift;
+ if(!pending)return;
+ if(p.pilot||p.finishShot||p.recovery||p.fall||p.backTime){p.padShift=null;return}
+ if(keys.Space)pending.armed=true;
+ if(!pending.armed){
+  pending.wait-=h;
+  if(pending.wait<=1e-8){p.padShift=null;tell('下拉離合器到底，再點升檔或降檔',1.2)}
+ }else if(!p.shift){
+  manualShift(pending.up);
+  p.padShift=null
+ }
+}
 function manualShift(up){
  if(p.fall||p.backTime||p.recovery||p.shift>0)return;
  if(p.ignitionPending){tell('先按 E 發動引擎',1.2);return}
- if(!keys.Space){tell('按住空白鍵拉離合器，再按左 Shift 或左 Ctrl',1.45);return}
+ if(!keys.Space&&!p.padShift?.armed){tell('按住空白鍵拉離合器，再按左 Shift 或左 Ctrl',1.45);return}
  if(p.neutral||(!up&&p.gear===1)){
   if(p.neutral&&!up){tell('已在空檔',.85);return}
   if(!p.neutral&&p.v>2){tell('請先減速再切入空檔',1);return}
   if(p.neutral&&p.v>b.road[0]*.975){tell('轉速過高，減速後再入檔',1.2);return}
   // 鍵盤按左 Shift 由 N 選一檔，實體踏桿則由空檔向下踩入一檔。
-  if(plan.lesson)p.lessonShift=null;
+  p.lessonShift=null;p.shiftClutch=0;
   shiftNeutral(up);
   if(p.stalled&&!plan.lesson)tell(restartHint(),3);
   return
@@ -350,9 +371,19 @@ function manualShift(up){
  const gear=p.gear+(up?1:-1);
  if(gear>b.count){tell('已在最高檔',.85);return}
  if(!up&&p.v>b.road[gear-1]*.975){tell('轉速過高，減速後再降檔',1.2);return}
+ const origin=p.lessonShift?p.lessonOrigin:p.gear;
  selectGear(up);
+ const moving=p.v>1.2&&!p.stalled&&!p.cranking&&!p.walk.hold;
+ if(touchRide&&moving){
+  p.shiftClutch=up?1:-1;
+  p.gearEvent.manualBlip=true
+ }
  if(p.stalled&&!plan.lesson)tell(restartHint(),3.5);
- if(plan.lesson)p.lessonShift=up?'upshift':'downshift'
+ if(plan.lesson){
+  // 同一次拉桿只看接合前後的檔位差，來回踩回原檔不計入練習。
+  p.lessonOrigin=origin;
+  p.lessonShift=moving&&!p.air?(gear>origin?'upshift':gear<origin?'downshift':'return'):null
+ }
 }
 function restartMotor(){
  if(!p.stalled||p.fall||p.backTime||p.recovery)return;
@@ -382,22 +413,25 @@ function updateClutch(){
  p.coupling=clutchCoupling(b,p.pressure,p.gear,p.rpm,p.throttle,p.v+p.spinSpeed,sin(p.roadPitch))
 }
 function clutchStep(h,brake){
+ if(p.padShift)servicePadShift(h);
  // 全分離才允許換檔和帶檔發動。手指仍在滑桿上時依行程接合，不把緩放算成彈離合。
  const pull=touchRide?ridePad.pull:null;
- if(keys.Space||p.finishShot){
+ if(keys.Space||p.padShift?.armed||p.finishShot){
   p.clutch=1;p.heldClutch+=h;p.impulse=0
  }else if(pull!==null){
   p.clutch=pull;p.heldClutch=0;p.impulse=0
  }else{
-  if(p.heldClutch>.095&&!p.shift&&!p.neutral&&!p.stalled&&!brake&&keys.ArrowUp){
+  if(p.heldClutch>.095&&!p.shiftClutch&&!p.shift&&!p.neutral&&!p.stalled&&!brake&&keys.ArrowUp){
    const wheelRpm=(p.v+p.spinSpeed)*b.rev/b.road[p.gear-1];
    p.impulse=smooth(.24,.74,(p.rpm-max(b.idle,wheelRpm))/b.rev)*p.throttle
   }
-  p.heldClutch=0;p.clutch=max(0,p.clutch-h*5.6)
+  const spring=p.shiftClutch>0?9:p.shiftClutch<0?7.1:5.6;
+  p.heldClutch=0;p.clutch=max(0,p.clutch-h*spring)
  }
  p.impulse=max(0,p.impulse-2.75*h);
  if(brake||p.air||p.stun||p.neutral||p.stalled)p.impulse=0;
  updateClutch();
+ if(!p.shift&&p.pressure===1)p.shiftClutch=0;
  p.launchLoad=launchLoad();
  const locked=!p.neutral&&!p.stalled&&!p.cranking&&!p.air&&(p.v<.16||p.launchLoad>.48)&&p.pressure>.96&&!p.shift;
  p.stallTime=locked?p.stallTime+h:0;
@@ -405,6 +439,11 @@ function clutchStep(h,brake){
   p.stalled=true;p.rpm=p.throttle=p.impulse=0;
   tell('熄火　'+restartHint(),3.5)
  }
+}
+function throttleStep(h,go,brake){
+ const blipping=p.shiftClutch<0&&p.pressure<1;
+ const open=b.response*(blipping?1.6:1),close=brake?36:blipping?32:14+.32*b.response;
+ p.throttle=approach(p.throttle,go?Number(keys.ArrowUp):0,go?open:close,h)
 }
 function driveTrain(h,v){
  p.toeAge=min(1,p.toeAge+h);
@@ -418,7 +457,9 @@ function driveTrain(h,v){
  const rolling=(v+p.spinSpeed)*b.rev/b.road[g]*(1-.36*p.brakeSlip);
  let goal=mix(max(clutch,rolling),mix(b.idle,b.rev*.985,p.throttle),p.neutral?1:1-p.coupling);
  if(p.air)goal=mix(goal,mix(b.idle,b.rev,p.throttle),.56);
- p.rpm=approach(p.rpm,clamp(goal,b.idle,b.rev)*(1-.5*p.launchLoad),p.shift?46:b.spool,h)
+ // 分離時保留曲軸慣性，補油由實際滑桿帶轉，接合後逐漸跟隨新檔輪速。
+ const follow=p.shiftClutch?mix(b.spool*(goal>p.rpm?1.35:.36),max(26,b.spool),p.coupling):p.shift?46:b.spool;
+ p.rpm=approach(p.rpm,clamp(goal,b.idle,b.rev)*(1-.5*p.launchLoad),follow,h)
 }
 function driveAccel(g,rpm){
  return engineNm(b,rpm)*b.eff*b.ratios[g]/(b.back*b.movingMass)
@@ -459,7 +500,9 @@ function resolveTires(h,go,brake,v,mat,soil,soft,loose){
  if(coupled&&!go&&!brake){
   const ratio=clamp(p.rpm/b.rev);
   const coast=1-b.friction.slipper*smooth(.54,.92,ratio);
-  resist+=coast*p.coupling*b.drag*mix(.88,2.22,ratio)*(1-p.throttle)*smooth(.65,2,v)*pow(b.road[0]/b.road[p.gear-1],.24)
+  // 降檔需由後輪帶高引擎轉速，輕補油配合得好可減少接合時的拖曳。
+  const mismatch=p.shiftClutch<0?clamp(v/b.road[p.gear-1]-ratio,0,.5):0;
+  resist+=coast*p.coupling*b.drag*(mix(.88,2.22,ratio)+4*mismatch)*(1-p.throttle)*smooth(.65,2,v)*pow(b.road[0]/b.road[p.gear-1],.24)
  }
  let accel=xForce*share-9.81*slope-resist;
  if(coupled&&go&&!p.stun){
@@ -639,7 +682,7 @@ function rideStep(h){
  if(off&&old<3&&v>2)hit('grass',.52);
  p.grit-=h;if(loose&&v>3&&p.grit<0){hit('grit',.52);p.grit=.131}
  const fast=steeringInput(h,turn,v,!!tilt);
- p.throttle=approach(p.throttle,go?Number(keys.ArrowUp):0,go?b.response:brake?36:14+.32*b.response,h);
+ throttleStep(h,go,brake);
  p.braking=approach(p.braking,brake?Number(keys.ArrowDown):0,brake?(b.brakeRise??(b.drum?15:21)):37,h);
  driveTrain(h,v);
  const tire=resolveTires(h,go,brake,v,mat,soil,soft,loose);
