@@ -46,25 +46,25 @@ function directedAt(s,dir){
 let selectedTrail=0,plan=trails[0],mileage=0,guideGroup,activeFlag,arrows,previousFlag=-1;
 // 順時針從停車場西北側起步，經頂湖路 76 巷回到入口土坪。
 const lessonRoute={
- lesson:true,short:'新手教學',title:'新手教學・柏油環線',note:'從停車場沿牆前往頂湖路，再經 76 巷返回。練習切換視角、發動、起步、升降檔、站立騎乘與孤輪。沒有車流，不計時、排名或收藏。',cues:[],
+ lesson:true,short:'新手教學',title:'新手教學・柏油環線',note:'從停車場沿牆前往頂湖路，再經 76 巷返回。練習油門與離合器配合、升降檔、站立騎乘、孤輪與停車再起步。沒有車流，不計時、排名或收藏。',cues:[],
  parts:[[tracks[31].pins[5],tracks[31].to],whole(33),whole(32,true),[launchS,tracks[31].from]],
  cp:[span(33,.03),tracks[33].pins[3],tracks[33].pins[7],tracks[33].pins[11],tracks[33].pins[14],
   tracks[33].pins[16],tracks[33].pins[18],
   // 在南牆右彎前留出減速、伸腿的練習距離。
-  tracks[33].pins[20]-44,tracks[33].pins[22],span(32,.48),span(32,.095),tracks[31].from],
+  tracks[33].pins[20]-44,tracks[33].pins[22],span(32,.48),span(32,.25),tracks[31].from],
  instructions:[
   '直行練習　↑ 加速、↓ 煞車，點按 ← 或 → 修正方向',
   '升檔練習　收油，按住空白鍵再按左 Shift，入二檔後放開空白鍵',
-  '前方右彎　放開 ↑，減速後按 → 轉彎',
+  '輕點 ↑ 控制油門，車身回正後按 Q 試鳴喇叭',
   '直線升三檔　收油，按住空白鍵按左 Shift，放開空白鍵再補油',
   '右轉上頂湖路　按 X 打右方向燈，減速後按 →',
   '沿頂湖路練習收油　再按 X 關閉方向燈',
   '進 76 巷前減速　按住空白鍵按左 Ctrl 降檔，再放開空白鍵',
-  '沿著 76 巷左彎　點按 ← 修正方向',
+  '低速控車　輕補油，拉放離合器調整動力',
   '輕按 A 或 D 練習伸腿與收腿，低速過彎伸內腳可幫助平衡',
-  '沿牆返回　跟著綠色箭頭往停車場',
-  '準備左轉　按 Z 打左方向燈，收油減速',
-  '左轉進入停車場　沿箭頭回到終點'
+  '低速直行，練習孤輪與落輪',
+  '放開 ↑ 收油，再按 ↓ 減速',
+  '拉住離合器煞停，放開煞車再用一檔起步'
  ]
 };
 // 路線鎖定包含教學，排行榜和收藏仍只讀原來的路線編號。

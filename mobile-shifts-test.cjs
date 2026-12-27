@@ -16,7 +16,7 @@ function install(){
   p.v=min(6,b.road[0]*.7);p.vx=p.v*sin(q.heading);p.vz=-p.v*cos(q.heading);
   p.rpm=max(b.idle,p.v*b.rev/b.road[gear-1]);contactRide(0,true);started=true;
   run={bike:b.code,gears:[gear],early:false,impulse:0,pulse:0,peak:0,elapsed:0};
-  return b.code
+  return {name:b.code,bite:b.friction.bite}
  };
  const advance=rideStep;
  rideStep=function(h){
@@ -46,12 +46,23 @@ phoneTest(install,async(page,send)=>{
   return {id,x:box.x+box.width/2,y:box.y+box.height*height}
  }
  const clutch=await contact('#padClutch',4,.93),gas=await contact('#padGas',2,.24);
+ const lever=await page.locator('#padClutch').boundingBox();
+ const position=travel=>({...clutch,y:lever.y+15+(1-travel)*(lever.height-30)});
  const up=await contact('[data-control="ShiftLeft"]',1),down=await contact('[data-control="ControlLeft"]',1);
  let count=0;
  for(let i=0;i<19;i++){
   const result=[];
   for(const [gears,stage,key] of [[[1,2],1,'upshift'],[[2,3],3,'third'],[[4,3,2],4,'downshift'],[[3,2],4,'downshift']]){
-   const name=await page.evaluate(args=>setupShift(args),[i,gears[0],stage]);
+   const {name,bite}=await page.evaluate(args=>setupShift(args),[i,gears[0],stage]);
+   // Stay clear of the physical end stop. A little above the bite point must not shift.
+   if(stage===1){
+    await send('Start',position(bite+.04),up);await send('End',up);
+    await page.waitForFunction(()=>shiftState().clutch>.5&&!shiftState().pending);
+    const partial=await page.evaluate(()=>shiftState());
+    assert.equal(partial.gear,1,name+' rejected in friction zone');
+    assert.ok(!partial.credit);await send('End')
+   }
+   Object.assign(clutch,position(bite-.02));
    if(stage<4){
     // Two fingers land together, with the gear button first. Reopen gas promptly.
     await send('Start',up,clutch);await send('End');
@@ -84,6 +95,7 @@ phoneTest(install,async(page,send)=>{
  console.log('Passed',count,'live phone shifts on 19 bikes')
  // A system-cancelled clutch gesture must not finish a skill on the player's behalf.
  await page.evaluate(()=>setupShift([0,2,3]));
+ Object.assign(clutch,position(0));
  await send('Start',clutch,up);await send('End',up);
  await page.waitForFunction(()=>shiftState().gear===3&&shiftState().clutch===1);
  await send('Cancel');

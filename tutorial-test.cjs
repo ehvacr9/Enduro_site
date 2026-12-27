@@ -408,7 +408,8 @@ const fs=require('node:fs'),{chromium}=require('playwright'),assert=require('nod
   await page.waitForSelector('#hud');await page.waitForSelector('#countdown',{state:'hidden'});
   await page.waitForSelector('#introGuide[open].briefing');
   assert.equal(await page.innerText('#introNumber'),'01 / 12');
-  assert.match(await page.innerText('#introText'),/E.*發動.*放開.*空白鍵.*V.*第三人稱.*V.*第一人稱/s);
+  assert.match(await page.innerText('#introText'),/E.*發動.*放開.*空白鍵/s);
+  assert.doesNotMatch(await page.innerText('#introText'),/視角|人稱/);
   assert.equal(await page.locator('#introGuide select').count(),0);
   assert.ok(await page.isHidden('#introHide'));
   await lessonActions();
@@ -422,10 +423,8 @@ const fs=require('node:fs'),{chromium}=require('playwright'),assert=require('nod
   for(const label of ['第三人稱','第一人稱']){
    await k.press('v');
    await page.waitForFunction(l=>document.getElementById('camLabel').textContent===l,label,{timeout:6000});
-   if(label==='第三人稱'){
-    assert.doesNotMatch(await page.innerText('#lessonTitle'),/✓ 視角/);
-    assert.match(await page.innerText('#lessonText'),/再按 V 回到第一人稱/)
-   }else assert.match(await page.innerText('#lessonTitle'),/✓ 視角/)
+   assert.doesNotMatch(await page.innerText('#lessonTitle'),/視角/);
+   assert.doesNotMatch(await page.innerText('#lessonText'),/人稱|視角/);
   }
   // 教學框維持在正中，工具列和儀表都不能擋住標題或提示。
   for(const width of [640,741,810,950,1024,1121,1240,1366,1600,1280]){
@@ -458,6 +457,7 @@ const fs=require('node:fs'),{chromium}=require('playwright'),assert=require('nod
    assert.equal(await page.innerText('#introNumber'),String(i).padStart(2,'0')+' / 12');
    assert.doesNotMatch(await page.innerText('#introText'),/km\/h|時速|公里/);
    if(i===10)assert.equal(await page.innerText('#introTitle'),'孤輪');
+   if(i===3)assert.doesNotMatch(await page.innerText('#introText'),/方向燈|煞車|↓/);
    assert.ok(await page.locator('#introText kbd').count());
    if([2,4,5,7].includes(i)){
     const copy=await page.innerText('#introText');
@@ -573,7 +573,8 @@ const fs=require('node:fs'),{chromium}=require('playwright'),assert=require('nod
   assert.match(skills.hint,/孤輪.*S/);assert.match(skills.airHint,/W.*落地/);
   assert.equal(skills.lift,'站孤');
   console.log(help);
-  assert.match(help.straight,/V.*第三人稱/);
+  assert.match(help.straight,/直行練習/);
+  assert.doesNotMatch(help.straight,/視角|人稱/);
   for(const key of ['idle','clutch','partial','short','clear','aligned','after'])assert.equal(help[key],'',key);
   for(const key of ['off','wrong','both','offWalking','push'])assert.equal(help[key],'偏離路線　跟著箭頭回到路線，或按 R 救援',key);
   assert.match(help.stall,/1 檔.*空白鍵.*E.*發動/);

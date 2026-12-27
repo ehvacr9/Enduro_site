@@ -341,8 +341,8 @@ if(location.protocol.startsWith('http')){
   <button id="chooseArrows" type="button">使用左右鍵</button>
  </div>
  <section id="tiltTrial" hidden>
-  <div class="tiltChecks"><span id="tryLeft">左轉</span><div id="trialTrack" class="trialAxis" aria-hidden="true"><i></i><b></b></div><span id="tryRight">右轉</span></div>
-  <div class="tiltChecks" id="pitchChecks"><span id="tryFront">前傾</span><div id="pitchTrack" class="trialAxis" aria-hidden="true"><i></i><b></b></div><span id="tryBack">後傾</span></div>
+  <div class="tiltChecks"><span id="tryLeft">左轉</span><div id="trialTrack" class="trialAxis" aria-hidden="true"><i></i><b></b></div><span id="tryRight">右轉</span><label><input type="checkbox" id="lockTurn" aria-label="鎖定左右轉向校正" disabled>鎖定</label></div>
+  <div class="tiltChecks" id="pitchChecks"><span id="tryFront">前傾</span><div id="pitchTrack" class="trialAxis" aria-hidden="true"><i></i><b></b></div><span id="tryBack">後傾</span><label><input type="checkbox" id="lockLean" aria-label="鎖定前後傾校正" disabled>鎖定</label></div>
   <div id="pitchFallback" hidden>未偵測到前後傾，騎乘時可用重心按鍵。</div>
   <div class="tiltFeel">
    <div><label for="tiltGain">轉向靈敏度</label><output id="tiltPercent" for="tiltGain">100%</output><input type="range" id="tiltGain" min="70" max="130" step="5" value="100"></div>

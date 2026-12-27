@@ -1,10 +1,12 @@
-# 光華坑林道 · Guanghua Enduro 0.32.0
+# 光華坑林道 · Guanghua Enduro 0.33.0
 
 [19 款車的喇叭考證與原廠零件圖](docs/horns.md) · [比較 23 種合成喇叭聲](https://guanghua-enduro.fairaura1.chatgpt.site/horns.html)
 
 [正式站](https://guanghua-enduro.fairaura1.chatgpt.site/) · [Beta 測試站](https://guanghua-enduro-beta.fairaura1.chatgpt.site/) · [官方操作指南](docs/guide.md) · [開發與部署指南](docs/maintenance.md)
 
 在瀏覽器中選擇 19 款越野與多用途機車，在車庫聽聲浪與喇叭、看避震和燈號，或先飛到路線上空看地形，再進入林道騎乘。
+
+**0.33.0**　新手教學增加穩油、低速控車、漸進煞車及停穩再起步。手機離合器到達各車橘色帶下緣即可換檔。陀螺儀校正可分別鎖定轉向與前後重心，平放後拿起時會等待穩定握姿。
 
 **0.32.0**　手機快速升檔時，兩指可近乎同時拉離合器與點檔鍵。連續降檔逐檔檢查轉速，輕補油可減少接合時的反拖。教學以實際接合的檔位計分，拉住離合器再切回原檔不計入。詳見[手機換檔操作](docs/clutch.md#手機換檔操作)。
 

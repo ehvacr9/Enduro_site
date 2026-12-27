@@ -35,7 +35,7 @@ function touchInstruction(text){
  return text.replace(/\[(左 Shift|左 Ctrl|空白鍵|[↑↓←→ACDEQRSVWXZ])\]|左 Shift|左 Ctrl|空白鍵|[↑↓←→]|\b[ACDEQRSVWXZ]\b/g,
   (name,key)=>'['+touchNames[key||name]+']')
   .replace(/\[離合器\] *拉離合器/g,'[離合器]')
-  .replace(/按住\s*\[離合器\]/g,'下拉[離合器]到底')
+  .replace(/按住\s*\[離合器\]/g,'下拉[離合器]至分離區')
   .replace(/\[發動\] *(?:重新)?發動(?:引擎)?/g,'[發動]')
   .replace(/\[(油門|煞車|救援|左轉|右轉|後傾|前傾)\] *\1/g,'[$1]')
   .replace(/按住?\s*\[油門\]/g,'上滑[油門]').replace(/放開\s*\[油門\]/g,'鬆開[油門]')
@@ -52,7 +52,9 @@ const ridePad=(()=>{
  function setPull(next,timeStamp){
   recordPadAxis('pull',clutchTrack?next:null,timeStamp);
   if(next===pull)return;
-  if((next===1)!==(pull===1))recordSteering({code:'Space',fromPad:true,timeStamp},next===1);
+  // 按整數行程比較，讓色帶下緣、換檔與教學使用同一個分離點。
+  const separated=v=>round(100*(1-v))<=round(100*b.friction.bite);
+  if(separated(next)!==separated(pull))recordSteering({code:'Space',fromPad:true,timeStamp},separated(next));
   pull=next;
   const amount=round(100*(1-pull));
   clutch.style.setProperty('--pull',pull);
@@ -61,8 +63,8 @@ const ridePad=(()=>{
   clutch.setAttribute('aria-valuenow',amount);
   const partial=amount>round(100*b.friction.bite)&&amount<round(100*b.friction.lock);
   clutch.classList.toggle('friction',partial);
-  clutchLabel.textContent=partial?'半離合':'離合器';
-  clutch.setAttribute('aria-valuetext',amount===100?'完全接合':amount===0?'完全分離':(partial?'半離合，':'')+'行程 '+amount+'%')
+  clutchLabel.textContent=partial?'半離合':separated(pull)?'已分離':'離合器';
+  clutch.setAttribute('aria-valuetext',separated(pull)?'完全分離':partial?'半離合，行程 '+amount+'%':'完全接合')
  }
  function slideClutch(e){
   const amount=clamp((gameY(e)-clutchTrack.top-15)/(clutchTrack.height-30));

@@ -28,7 +28,9 @@ const clutchProfiles={
 };
 // 拉桿放回比例 → 壓緊程度 → 當下可以傳遞的動力比例。保留兩端空行程。
 function clutchPressure(spec,travel){
- const f=spec.friction,u=smooth(f.bite,f.lock,travel);
+ const f=spec.friction;
+ if(travel<=f.bite+1e-9)return 0;
+ const u=smooth(f.bite,f.lock,travel);
  return u+f.bias*u*(1-u)
 }
 function clutchCoupling(spec,pressure,gear,rpm,opening,speed,grade){

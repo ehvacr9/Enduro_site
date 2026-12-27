@@ -99,18 +99,6 @@ function helmetActive(){return firstView}
 function changeView(){
  if(mode!=='ride')return;
  firstView=!firstView;rideLook.center(true);camReset=true;hudTimer=0;
- if(plan.lesson&&record.practice&&!record.practice.view){
-  if(!firstView){
-   record.practice.triedChase=true;
-   tell('第三人稱　再按 V 回到第一人稱',2);
-   return
-  }
-  if(record.practice.triedChase){
-   record.practice.view=true;
-   tell('視角練習完成　已回到第一人稱',1.5);
-   return
-  }
- }
  tell(firstView?'第一人稱・越野帽':touchRide?'第三人稱・拖曳環繞，連點兩下回正':'第三人稱・滾輪縮放',1.12)
 }
 $('pov').onclick=changeView;

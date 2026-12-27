@@ -333,7 +333,7 @@ function restartHint(){
  if(p.neutral)return 'N 檔　按 E 重新發動';
  return p.gear+' 檔　按住空白鍵，再按 E 發動'
 }
-// 只保留一次點按。兩指可差五個物理步，仍須確實拉到底才接受。
+// 只保留一次點按。兩指可差五個物理步，仍須進入該車的全分離區。
 // 尚未完成前一次換檔時，等傳動恢復再核對目標檔與車速。
 function requestPadShift(up){
  if(p.padShift||p.fall||p.backTime||p.recovery||p.pilot||p.finishShot)return;
@@ -348,7 +348,7 @@ function servicePadShift(h){
  if(keys.Space)pending.armed=true;
  if(!pending.armed){
   pending.wait-=h;
-  if(pending.wait<=1e-8){p.padShift=null;tell('下拉離合器到底，再點升檔或降檔',1.2)}
+  if(pending.wait<=1e-8){p.padShift=null;tell('離合器拉到橘色帶下緣，再點升檔或降檔',1.2)}
  }else if(!p.shift){
   manualShift(pending.up);
   p.padShift=null
@@ -417,7 +417,8 @@ function clutchStep(h,brake){
  // 全分離才允許換檔和帶檔發動。手指仍在滑桿上時依行程接合，不把緩放算成彈離合。
  const pull=touchRide?ridePad.pull:null;
  if(keys.Space||p.padShift?.armed||p.finishShot){
-  p.clutch=1;p.heldClutch+=h;p.impulse=0
+  p.clutch=keys.Space&&pull!==null&&!p.finishShot?max(pull,1-b.friction.bite):1;
+  p.heldClutch+=h;p.impulse=0
  }else if(pull!==null){
   p.clutch=pull;p.heldClutch=0;p.impulse=0
  }else{

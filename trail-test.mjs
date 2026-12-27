@@ -1108,6 +1108,38 @@ source.push(`
   clearKeys();ridePad.pull=null;delete ridePad.sample;delete ridePad.gas;touchRide=false;
   plan=savedPlan;started=oldStart;check=oldCheck;record.practice=previous
  }
+ {
+  const saved=plan,prior=record.practice,oldCheck=check,oldStart=started;
+  plan=lessonRoute;touchRide=started=true;
+  for(let i=0;i<bikes.length;i++){
+   function enterDrill(n,gear,v){
+    clearKeys();ridePad.pull=null;record.practice={};check=n;
+    const q=plan.targets[n-1];setup(i,q.s);
+    p.heading=q.heading;p.v=v;p.gear=gear;p.vx=v*sin(q.heading);p.vz=-v*cos(q.heading);
+    p.rpm=max(b.idle,v*b.rev/b.road[gear-1])
+   }
+   function rideTicks(n){for(let j=0;j<n;j++)rideStep(step)}
+   enterDrill(7,2,4);
+   ridePad.pull=.5;rideTicks(34);assert.ok(!p.feathered);
+   keys.ArrowUp=.28;rideTicks(40);
+   assert.ok(p.feathered&&!record.practice.control,b.code+' find friction zone');
+   ridePad.pull=null;rideTicks(24);assert.ok(record.practice.control,b.code+' feed back power');
+   enterDrill(10,1,5);
+   keys.ArrowDown=.42;rideTicks(40);assert.ok(p.slowed,b.code+' decelerate');
+   enterDrill(10,1,1.55);
+   keys.ArrowDown=.45;rideTicks(18);assert.ok(p.slowed,b.code+' slow roll braking');
+   enterDrill(11,1,3);
+   rideTicks(3);keys.Space=true;ridePad.pull=1-b.friction.bite;keys.ArrowDown=.58;
+   for(let j=0;j<140&&p.v>0;j++)rideTicks(1);
+   assert.ok(p.stopped&&!record.practice.restart,b.code+' stop in gear');
+   delete keys.ArrowDown;keys.ArrowUp=.41;rideTicks(16);assert.ok(!record.practice.restart);
+   delete keys.Space;ridePad.pull=.5;rideTicks(34);assert.ok(!record.practice.restart);
+   ridePad.pull=null;rideTicks(125);
+   assert.ok(record.practice.restart&&!p.stalled,b.code+' restart in first')
+  }
+  touchRide=false;ridePad.pull=null;clearKeys();plan=saved;record.practice=prior;check=oldCheck;started=oldStart;
+  console.log('Passed low speed clutch control, progressive braking and stop/restart on all 19 bikes')
+ }
  setup(0,launchS);clearKeys();p.neutral=true;rescue();
  for(let j=0;j<840;j++)rideStep(step);
  assert.ok(p.neutral&&!p.stalled&&p.rpm===b.idle);

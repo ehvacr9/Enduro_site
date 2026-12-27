@@ -14,7 +14,7 @@ function install(){
   window.stream=setInterval(tick,28);tick()
  };
  window.state=()=>({mode,pull:ridePad.pull,clutch:p.clutch,pressure:p.pressure,gear:p.neutral?0:p.gear,balance:tiltSteering.balance(),tilt:tiltSteering.active,
-  pending:p.lessonShift,skills:record.practice,
+  turn:tiltSteering.value(),pending:p.lessonShift,skills:record.practice,feathered:p.feathered,slowed:p.slowed,stopped:p.stopped,
   full:!!keys.Space,speed:p.v,impulse:p.impulse,stage:check,cue:[...$('hud').querySelectorAll('.lessonCue')].map(el=>el.id||el.dataset.control),hint:$('lessonText').textContent});
  window.previewGuide=i=>{
   pauseRide();
@@ -28,7 +28,7 @@ function install(){
  window.showResults=(drill=false)=>{
   $('introGuide').close();
   check=plan.targets.length;
-  record.practice={steering:true,balance:true,view:true,upshift:true,horn:true,third:true,leg:true,engineBrake:true};
+  record.practice={steering:true,balance:true,control:true,upshift:true,horn:true,third:true,leg:true,engineBrake:true};
   record.drill=drill?{index:1,saved:{downshift:true}}:null;
   finishLesson()
  };
@@ -86,13 +86,13 @@ function install(){
     step('發動');step('離合器',{stalled:false,ignitionPending:false});
     step('升檔',{clutch:1},{Space:true});step('油門',{neutral:false},{Space:true});
     step('離合器',{clutch:.52},{ArrowUp:.4});
-    p.nav.metres=12;step('視角',{clutch:0,v:3});
+    p.nav.metres=12;step('油門',{clutch:0,v:3});
     break;
    case 1:
     shift(true,2);s.upshift=true;step('站立');step(null,{standing:true});step('坐下',{awaitSeat:true});break;
    case 2:
-    step('右燈',{}, {},0,-21);step('煞車',{signal:1,v:8});step(null,{v:4},{},0,-6);
-    step('右燈',{}, {},0,6);step('喇叭',{signal:0});break;
+    step('油門',{}, {},0,-21);step('油門',{v:8},{ArrowUp:.7});step('油門',{v:4},{},0,-6);
+    step('喇叭',{}, {},0,6);break;
    case 3:step('油門',{v:4});shift(true,3);break;
    case 4:case 6:
     shift(false,i===4?2:1);s.downshift=true;
@@ -101,11 +101,15 @@ function install(){
     step('右燈',{signal:1});step('油門',{signal:0},{ArrowUp:.35});step(null);
     s.engineBrake=true;step('油門',{v:4});break;
    case 7:
-    step('左燈',{}, {},3,-22);step('煞車',{v:8,signal:-1});step(null,{v:4},{},3,-7);break;
+    step('離合器',{}, {},3,-22);step('油門',{clutch:.5});step('離合器',{}, {ArrowUp:.3});
+    step('離合器',{feathered:true},{ArrowUp:.3});s.control=true;step(null,{clutch:0});break;
    case 8:step('右腿');s.leg=true;step('右燈',{}, {},4,-19);break;
    case 9:step('站立');step(null,{standing:true});step('油門',{weight:.6});step(null,{activeLift:true});break;
-   case 10:step('左燈');step('煞車',{signal:-1,v:6}, {},5,-60);break;
-   case 11:step('左燈',{}, {},5,-16);step(null,{signal:-1},{},5,-6);step(null,{}, {},5,6);break
+   case 10:step('油門',{v:6},{ArrowUp:.3});step('煞車');step('煞車',{slowed:true},{ArrowDown:.4});break;
+   case 11:
+    step('離合器');step('煞車',{clutch:.9},{Space:true});
+    step('煞車',{v:0,stopped:true},{Space:true,ArrowDown:.5});step('油門',{}, {Space:true});
+    step('離合器',{}, {ArrowUp:.4});s.restart=true;step(null,{v:3,clutch:0});break
   }
   clearKeys();
   return issues
@@ -175,9 +179,31 @@ phoneTest(install,async(page,send)=>{
   catch(error){console.error(String(fn),await page.evaluate(()=>state()));throw error}
  };
  await pose(0,0);await page.waitForSelector('#trialTrack.live',{timeout:6000});
- // Phone was lying flat at permission time, then lifted to read the screen.
- await pose(0,36);await wait(()=>state().balance>.85);
- await wait(()=>state().balance===0);
+ // Steering may have been tested on the table. Lifting is not a backward lean.
+ await pose(-18,0);await page.waitForSelector('#tryLeft.done');
+ await pose(18,0);await page.waitForSelector('#tryRight.done');
+ await pose(0,36);
+ for(let j=0;j<14;j++){
+  await page.waitForTimeout(60);assert.equal(await page.evaluate(()=>state().balance),0)
+ }
+ assert.equal(await page.locator('#tryBack.done').count(),0);
+ await page.waitForSelector('#lockLean:enabled',{timeout:4000});
+ await page.fill('#tiltGain','115');await page.check('#lockTurn');
+ await pose(12,48);await page.tap('#trialReset');await page.waitForSelector('#trialTrack.live',{timeout:4000});
+ await wait(()=>state().turn>.3&&state().balance===0);
+ assert.ok(await page.isDisabled('#tiltGain'));
+ await page.tap('#trialDefaults');await wait(()=>state().turn>.3&&state().balance>.1);
+ assert.equal(await page.inputValue('#tiltGain'),'115');
+ await page.uncheck('#lockTurn');await page.fill('#pitchGain','120');await page.check('#lockLean');
+ await page.tap('#trialReset');await page.waitForSelector('#trialTrack.live',{timeout:4000});
+ await wait(()=>state().turn===0&&state().balance>.1);
+ await page.check('#lockTurn');assert.ok(await page.isDisabled('#trialReset')&&await page.isDisabled('#trialDefaults'));
+ await page.uncheck('#lockTurn');await page.tap('#trialDefaults');
+ await wait(()=>state().turn>.3&&state().balance>.1);
+ assert.equal(await page.inputValue('#pitchGain'),'120');
+ await page.uncheck('#lockLean');await pose(0,36);await page.tap('#trialDefaults');
+ await wait(()=>state().turn===0&&state().balance===0);
+ console.log('Passed flat pickup, separate roll and pitch locks, recenter and defaults');
  await pose(0,41);await page.waitForTimeout(450);
  assert.equal(await page.evaluate(()=>state().balance),0);
  for(const [roll,pitch,sel] of [[-18,36,'#tryLeft.done'],[18,36,'#tryRight.done'],[0,18,'#tryFront.done'],[0,54,'#tryBack.done'],[0,36,'#trialOK:enabled']]){
@@ -191,7 +217,7 @@ phoneTest(install,async(page,send)=>{
   await resize(size);
   const results=[];
   await page.evaluate(()=>showResults());
-  for(const [name,count] of [['results',15],['stages',16],['drill',15]]){
+  for(const [name,count] of [['results',16],['stages',16],['drill',16]]){
    if(name==='stages')await page.tap('#lessonFrom');
    if(name==='drill'){
     await page.tap('#stageGrid [data-stage="10"]');
@@ -241,7 +267,8 @@ phoneTest(install,async(page,send)=>{
  assert.equal(await page.evaluate(()=>state().gear),0);
  await send('Cancel');await wait(()=>state().clutch===0);
  assert.equal(await page.getAttribute('#padClutch','aria-valuenow'),'100');
- await send('Start',pos(0));await cue('ShiftLeft');
+ await send('Start',pos(.16));await cue('ShiftLeft');
+ assert.ok((await page.evaluate(()=>state().clutch))<1);
  await send('Start',up);await send('End',up);await cue('padGas');
  await send('Start',fuel);await cue('padClutch');
  await send('Move',pos(.5));await wait(()=>Math.abs(state().clutch-.5)<.02&&state().speed>.1);
@@ -250,8 +277,9 @@ phoneTest(install,async(page,send)=>{
  await send('Move',pos(.75));await wait(()=>state().clutch>.15&&state().clutch<.28);
  await send('End',pos(.75));await wait(()=>state().clutch===0);
  assert.equal(await page.evaluate(()=>state().impulse),0);
- await cue('pov');await send('End');await page.tap('#pov');
- await wait(()=>state().hint.includes('回第一人稱'));await page.tap('#pov');await wait(()=>!state().cue.includes('pov'));
+ await wait(()=>state().speed>3);await send('End');await page.tap('#pov');
+ assert.doesNotMatch((await page.evaluate(()=>state())).hint,/視角|人稱/);
+ await page.tap('#pov');
  // Start each drill at its normal speed, then use the two real touch controls.
  const d=await page.locator('[data-control="ControlLeft"]').boundingBox();
  const down={id:3,x:d.x+d.width/2,y:d.y+d.height/2};
@@ -275,8 +303,24 @@ phoneTest(install,async(page,send)=>{
   await page.waitForFunction(([g,k])=>state().gear===g&&state().skills[k]&&!state().pending,[gear,skill],{timeout:3000});
   console.log('Shift',stage,skill,'credited in gear',gear)
  }
+ const drill=async stage=>{
+  await page.evaluate(i=>previewGuide(i),stage);
+  await page.tap('#introNext');await page.waitForSelector('#countdown.lessonResume');
+  await page.waitForSelector('#countdown',{state:'hidden',timeout:7500})
+ };
+ const small={...fuel,y:gas.y+gas.height*.35},brake={...fuel,y:gas.y+gas.height*.74};
+ await drill(7);await send('Start',pos(.5),small);
+ await wait(()=>state().feathered&&!state().skills.control);
+ await send('End',pos(.5));await wait(()=>state().skills.control);await send('End');
+ await drill(10);await send('Start',brake);await wait(()=>state().slowed);await send('End');
+ await drill(11);await send('Start',pos(.16),brake);
+ await wait(()=>state().stopped&&!state().skills.restart);await send('End',brake);
+ await send('Start',small);await send('Move',pos(.5));
+ await wait(()=>state().speed>.1&&!state().skills.restart);
+ await send('End',pos(.5));await wait(()=>state().skills.restart);await send('End');
+ console.log('Passed live friction zone, braking, complete stop and restart on phone controls');
  await page.evaluate(()=>showResults());
  await page.tap('#accept');await page.waitForSelector('#menu');
  assert.deepEqual(failures,[],JSON.stringify(failures));
- console.log('Passed 7 tour steps, 12 gyro lessons and both completion screens in 6 phone layouts, live motion, starting, clutch engagement, quick shifting and camera cues')
+ console.log('Passed 7 tour steps, 12 gyro lessons and both completion screens in 6 phone layouts, live motion, starting, clutch engagement and quick shifting')
 }).catch(e=>{console.error(e);process.exitCode=1});

@@ -241,7 +241,7 @@ function begin(){
    $('hud').classList.toggle('training',!!plan.lesson);$('coach').hidden=!plan.lesson;
    if(plan.lesson){
     trailTraffic.clear();
-    record.practice={view:false,upshift:false,third:false,downshift:false,stand:false,horn:false,engineBrake:false,leg:false,lift:''}
+    record.practice={control:false,restart:false,upshift:false,third:false,downshift:false,stand:false,horn:false,engineBrake:false,leg:false,lift:''}
    }
    else{
     trailTraffic.startRide(publicRoom.active);
