@@ -2336,6 +2336,7 @@ button.keyCap:hover,button.keyCap:focus-visible{background:#ec682f;color:white;b
 #kitOrbit button{width:clamp(42px,3.3vw,60px);height:clamp(38px,5vh,54px);font-size:1.28em}
 #kitOrbit button svg{width:1.04em}
 #kitOrbit button:nth-child(2){border-right:1px solid #fff4;border-radius:0}
+#kitOrbit #kitReset{font-size:1em;width:4em;color:var(--mint);background:#ffffff0d}
 #kitScale{min-width:3.3em;text-align:center;font-weight:800;font-variant-numeric:tabular-nums}
 #kitPanel{
  grid-area:1/2;align-self:center;position:relative;width:var(--side);max-height:calc(100% - 12px);
@@ -2357,6 +2358,7 @@ button.keyCap:hover,button.keyCap:focus-visible{background:#ec682f;color:white;b
 #kitColors button:focus-visible{outline:2px solid var(--mint);outline-offset:1px}
 #kitActions{display:grid;gap:10px;grid-template-columns:2fr 3fr;margin-top:var(--line)}
 #kitActions button{height:clamp(42px,5.8vh,60px);font-size:1.08em}
+#kitApply:disabled{cursor:default;background:#303d3c;color:#9badab;border:1px solid #ffffff14;opacity:1;filter:none}
 #kitError{color:#ffc890;font-size:.91em;margin-top:6px}
 #kitOptions{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:5px;margin-top:var(--line)}
 #kitOptions button{flex-direction:column;gap:2px;line-height:1.16;padding:3px 0 7px;background:linear-gradient(#93b9b524,#90909005)}
@@ -2390,11 +2392,11 @@ button.keyCap:hover,button.keyCap:focus-visible{background:#ec682f;color:white;b
  #wardrobe{--side:clamp(279px,38vw,410px);--gap:9px;--line:7px;font-size:13px;grid-template-rows:minmax(0,1fr) 19vh}
  #kitPanel{grid-area:1/2/3/3;padding:10px 12px}
  #kitPanel h3{font-size:21px}
- #kitActions button{height:36px}
+ #kitActions button{height:42px}
  #kitHeading h2{font-size:24px}
  #kitHeading .cap{font-size:9px;letter-spacing:1px}
  #kitOrbit{margin-bottom:5px}
- #kitOrbit button{height:33px}
+ #kitOrbit button{height:40px}
  #kitRack{grid-area:2/1;padding:5px 8px max(5px,env(safe-area-inset-bottom)) var(--left);gap:4px}
  #kitRack button{padding:2px;gap:0;font-size:12px}
  #kitRack button[aria-pressed=true]:before{border-width:6px}
@@ -2402,18 +2404,19 @@ button.keyCap:hover,button.keyCap:focus-visible{background:#ec682f;color:white;b
  #kitOptions{gap:4px}
  #kitOptions canvas{height:clamp(32px,10vh,52px)}
  #kitColors{gap:6px}
- #kitColors button{height:30px;padding:3px}
+ #kitColors button{height:36px;padding:3px}
 }
 @media(max-height:419px) and (orientation:landscape){
  #wardrobe{--line:6px;font-size:12px}
  #kitPanel{padding:7px 10px}
  #kitHeading .cap{display:none}
  #kitPanel h3{font-size:19px}
- #kitOrbit button{width:36px;height:28px}
- #kitActions button{height:33px}
+ #kitOrbit button{width:41px;height:clamp(32px,9.6vh,40px)}
+ #kitActions button{height:clamp(36px,10.5vh,42px)}
+ #kitColors button{height:clamp(30px,9.2vh,36px)}
 }
 @media(max-height:345px) and (orientation:landscape){
- #kitColors button{height:26px}
+ #kitColors button{height:30px}
  #kitPalette{padding-top:4px}
 }
 @media(max-width:740px) and (orientation:landscape){
@@ -2421,7 +2424,7 @@ button.keyCap:hover,button.keyCap:focus-visible{background:#ec682f;color:white;b
  #kitRack{gap:2px;padding-right:4px}
  #kitRack button{font-size:11px}
  #kitHeading h2{font-size:18px}
- #kitOrbit button{width:33px}
+ #kitOrbit button{width:37px}
  #kitOptions span{font:9px/1.2 Arial,sans-serif;letter-spacing:-.3px}
  #kitOptions b{font-size:10px}
  #kitColors{gap:5px}

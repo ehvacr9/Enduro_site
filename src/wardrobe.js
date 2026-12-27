@@ -28,7 +28,6 @@ const wardrobe=(()=>{
  const saved=read(),pending=[];
  const active=()=>!panel.hidden,model=()=>models[selected];
  saved.items=kitSelection([saved.hat,...(Array.isArray(saved.gear)?saved.gear:[])]);
- let persisted=!!saved.finishes;
  saved.finishes=readKitFinishes(saved);
  saved.colors=kitColorsFor(saved.items,saved.finishes);
  let items,draft,finishes,part,mannequin,drawThumb,checking=0,busy=false;
@@ -105,13 +104,14 @@ const wardrobe=(()=>{
   paints.forEach((paint,i)=>pressed(palette.children[i],paint===selected))
  }
  function select(i){
-  if(i!==part&&zoom>1&&!reduced.matches){
-   fromFocus.copy(focalPoint);moveUntil=performance.now()+230
+  if(i!==part&&zoom>1){
+   followPart=true;fromPan.copy(pan);moveUntil=reduced.matches?0:performance.now()+230
   }
   part=i;$('kitPanel').scrollTop=0;refresh()
  }
  function refresh(){
   draft=kitColorsFor(items,finishes);
+  $('kitApply').disabled=!hasChanges();
   $('kitError').hidden=true;
   $('kitPart').textContent=kitParts[part][0];
   const worn=kitModels.map((list,i)=>list.find(item=>item.id===items[i]));
@@ -137,7 +137,7 @@ const wardrobe=(()=>{
     kitModels[i].some(({id})=>colors[id]!==saved.finishes[i][id]))
  }
  function save(){
-  if(persisted&&!hasChanges())return true;
+  if(!hasChanges())return false;
   const solid=finishes[0]['oneal-3'];
   try{localStorage.setItem(key,JSON.stringify({colors:draft,hat:items[0],gear:items.slice(1),solid,finishes}))}
   catch{
@@ -145,19 +145,22 @@ const wardrobe=(()=>{
    $('kitError').hidden=false;
    $('kitPanel').scrollTop=$('kitPanel').scrollHeight;return false
   }
-  saved.colors=draft;saved.items=items;saved.finishes=finishes;persisted=true;return true
+  saved.colors=draft;saved.items=items;saved.finishes=finishes;return true
  }
  $('kitApply').onclick=async()=>{
   if(busy||!save())return;
+  $('kitApply').disabled=true;
+  $('kitError').hidden=true;
   if(reduced.matches){
    $('kitStatus').textContent='已儲存';
+   $('kitBack').focus({preventScroll:true});
    return
   }
   busy=true;checking=performance.now();panel.inert=true;
   try{await new Promise(resolve=>setTimeout(resolve,checks[part][0]))}
   finally{
    panel.inert=false;checking=0;busy=false;refresh();
-   $('kitApply').focus({preventScroll:true})
+   $('kitBack').focus({preventScroll:true})
   }
  };
  $('kitBack').onclick=async()=>{
@@ -168,26 +171,26 @@ const wardrobe=(()=>{
  $('kitOpen').onclick=()=>{
   if(!busy&&mode==='garage'&&!washBay.active&&!active())transition(true)
  };
- const points=new Map(),focalPoint=V(),fromFocus=V();
- let moveUntil=0;
+ const points=new Map(),pan=new T.Vector2(),fromPan=new T.Vector2();
+ let moveUntil=0,followPart=true,pinch=null;
  const reduced=matchMedia('(prefers-reduced-motion: reduce)');
  let yaw,elevation,zoom,previous;
  async function transition(enter){
   const menu=$('menu');
-  busy=true;points.clear();mouse=null;spin=0;
+  busy=true;clearGesture();mouse=null;spin=0;
   try{
    await garageFade(()=>{
     if(enter){
      leaveGaragePreview();
      previous=cockpitView;
      if(previous)inspectBars();
-     moveUntil=0;yaw=-2.83;elevation=.055;zoom=1;
+     yaw=-2.83;elevation=.055;
      const m=model(),r=m.rider;
      resetHardware(m);
      mannequin??=fittingRoom();
      mannequin.room.add(r.torso,r.limbs);
      items=saved.items;finishes=saved.finishes;
-     scaleBy(1);select(categories[0])
+     resetZoom();select(categories[0])
     }else{
      pending.length=0;
      const m=model(),r=m.rider;
@@ -201,38 +204,82 @@ const wardrobe=(()=>{
    })
   }finally{
    busy=false;
-   $(active()?'kitApply':'kitOpen').focus({preventScroll:true})
+   $(active()?'kitBack':'kitOpen').focus({preventScroll:true})
   }
  }
- function scaleBy(factor){
-  zoom=clamp(zoom*factor,.78,3.4);
+ function setZoom(value){
+  zoom=clamp(value,.78,3.4);
   $('kitHeading').classList.toggle('closeUp',zoom>1.45);
   $('kitScale').textContent=round(zoom*100)+'%';lastChoice=-1
  }
+ function resetZoom(){
+  moveUntil=0;followPart=true;pan.set(0,0);setZoom(1)
+ }
+ // 位移用試穿區寬高的比例表示。限制空白邊緣，縮回原大時回到全身構圖。
+ function limitPan(){
+  const margin=abs(zoom-1)*.51,side=min(margin,.4);
+  pan.set(clamp(pan.x,-side,side),clamp(pan.y,-margin,margin))
+ }
+ function anchor(x,y){
+  return {x,y,zoom,px:pan.x,py:pan.y}
+ }
+ function zoomAt(start,factor,x=start.x,y=start.y){
+  moveUntil=0;followPart=false;
+  setZoom(start.zoom*factor);
+  // 讓手勢開始時位於游標或雙指中點下的像素，跟著目前的中點移動。
+  const ratio=zoom/start.zoom;
+  pan.x=(x-previewX)/previewW+ratio*(start.px-(start.x-previewX)/previewW);
+  pan.y=(y-previewY)/previewH+ratio*(start.py-(start.y-previewY)/previewH);
+  limitPan()
+ }
+ function scaleBy(factor){
+  if(zoom<=1||followPart){
+   followPart=true;setZoom(zoom*factor);
+   if(zoom<=1)pan.set(0,0)
+  }else zoomAt(anchor(previewX,previewY),factor)
+ }
  function turn(amount){yaw+=amount;lastChoice=-1}
+ $('kitReset').onclick=resetZoom;
  for(const button of $('kitOrbit').querySelectorAll('[data-turn]'))button.onclick=()=>turn(Number(button.dataset.turn)*PI/8);
  for(const button of $('kitOrbit').querySelectorAll('[data-zoom]'))button.onclick=()=>scaleBy(1.2**Number(button.dataset.zoom));
- stage.onwheel=e=>{e.preventDefault();scaleBy(exp(-.0012*clamp(e.deltaY,-380,380)))};
+ stage.onwheel=e=>{
+  e.preventDefault();
+  if(busy||!e.deltaY)return;
+  const pixels=e.deltaY*(e.deltaMode===1?16:e.deltaMode===2?previewH:1);
+  zoomAt(anchor(gameX(e),gameY(e)),exp(-.0012*clamp(pixels,-380,380)))
+ };
+ function fingers(){
+  const [[x,y],[u,v]]=points.values();
+  return {x:(x+u)/2,y:(y+v)/2,span:Math.hypot(x-u,y-v)}
+ }
  stage.onpointerdown=e=>{
-  if(e.button||points.size>=2)return;
-  stage.setPointerCapture(e.pointerId);points.set(e.pointerId,[gameX(e),gameY(e)])
+  if(busy||e.button||points.size>=2)return;
+  stage.setPointerCapture(e.pointerId);points.set(e.pointerId,[gameX(e),gameY(e)]);
+  if(points.size===2){
+   const {x,y,span}=fingers();
+   pinch={...anchor(x,y),span:max(6,span)}
+  }
  };
  stage.onpointermove=e=>{
   const before=points.get(e.pointerId);
   if(!before)return;
   const x=gameX(e),y=gameY(e);
+  points.set(e.pointerId,[x,y]);
   if(points.size===2){
-   const [u,v]=[...points.values()].find(p=>p!==before);
-   const distance=Math.hypot(before[0]-u,before[1]-v);
-   if(distance>5)scaleBy(Math.hypot(x-u,y-v)/distance)
-  }else{
+   const mid=fingers();
+   zoomAt(pinch,mid.span/pinch.span,mid.x,mid.y)
+  }else if(!pinch){
    turn((x-before[0])*.011);
    elevation=clamp(elevation+(y-before[1])*.007,-.16,1.2)
   }
-  points.set(e.pointerId,[x,y])
  };
- stage.onpointerup=stage.onpointercancel=stage.onlostpointercapture=e=>points.delete(e.pointerId);
- window.addEventListener('blur',()=>points.clear());
+ // 雙指先後放開時，最後一指的微小位移不應把人偶轉走。
+ stage.onpointerup=stage.onpointercancel=stage.onlostpointercapture=e=>{
+  points.delete(e.pointerId);if(!points.size)pinch=null
+ };
+ function clearGesture(){points.clear();pinch=null}
+ window.addEventListener('blur',clearGesture);
+ window.addEventListener('resize',clearGesture);
  function keydown(e){
   if(busy||e.altKey||e.ctrlKey||e.metaKey)return;
   switch(e.code){
@@ -253,29 +300,34 @@ const wardrobe=(()=>{
    drawThumb(art,part,id,items,colors);
    art.dataset.paint=signature;art.style.visibility=''
   }
-  // 全身構圖固定；只有手動放大時，縮放中心才移向目前選取的部品。
+  // 固定相機距離，縮放整個投影，避免帽簷和靴尖因景深不同而偏離游標。
   const center=V(0,.85,0),r=bike.rider,now=performance.now();
   const check=checking?clamp((now-checking)/checks[part][0]):0;
   if(checking)hudText('kitStatus',checks[part][check<.47?1:2]);
   mannequin.stand(r,reduced.matches?0:now*.001,part,check);
-  const target=[r.helm,r.helm,r.torso,r.legs[1].knee,r.legs[1].shaft,r.arms[1].knuckles][part];
-  const focus=target.getWorldPosition(V());
-  if(part===2)focus.y+=.24;
-  if(part===3)focus.y+=.2;
-  if(part===4)focus.y+=.12;
-  if(part>=3)focus.x*=clamp(-sin(yaw)*4,-1,1);
-  // 在放大狀態從帽子換到靴子時，平滑移動視線，保留倍率與方位。
-  const remaining=moveUntil-performance.now();
-  focalPoint.copy(focus);
-  if(remaining>0)focalPoint.lerp(fromFocus,smooth(0,230,remaining));
-  else moveUntil=0;
-  center.lerp(focalPoint,smooth(1,2.15,zoom));
-  const scale=zoom*min(previewW*.57,previewH*(previewH<345?.43:.455));
+  const scale=min(previewW*.57,previewH*(previewH<345?.43:.455));
   const dist=H/(2*Math.tan(studio.fov*PI/360)*scale),radius=dist*cos(elevation);
-  studio.aspect=W/H;studio.setViewOffset(W,H,W*.5-previewX,H*.5-previewY,W,H);
   studio.position.set(-sin(yaw)*radius,dist*sin(elevation),cos(yaw)*radius).add(center);
-  studio.lookAt(center);applyCoat(bike,0);renderer.render(mannequin.room,studio);
-  labels.draw(r,scale,zoom,checking)
+  studio.lookAt(center);
+  if(followPart&&zoom>1){
+   // 按加減鍵或切換部位時，才使用關節位置帶動視線。
+   const target=[r.helm,r.helm,r.torso,r.legs[1].knee,r.legs[1].shaft,r.arms[1].knuckles][part];
+   const focus=target.getWorldPosition(V());
+   if(part===2)focus.y+=.24;
+   if(part===3)focus.y+=.2;
+   if(part===4)focus.y+=.12;
+   if(part>=3)focus.x*=clamp(-sin(yaw)*4,-1,1);
+   studio.updateMatrixWorld();
+   focus.applyMatrix4(studio.matrixWorldInverse);
+   const k=zoom*scale*dist/(-focus.z)*smooth(1,2.15,zoom);
+   pan.set(-focus.x*k/previewW,focus.y*k/previewH);
+   if(moveUntil>now)pan.lerp(fromPan,smooth(0,230,moveUntil-now));
+   else moveUntil=0;
+   limitPan()
+  }else moveUntil=0;
+  studio.setViewOffset(W*zoom,H*zoom,W*zoom*.5-previewX-pan.x*previewW,H*zoom*.5-previewY-pan.y*previewH,W,H);
+  applyCoat(bike,0);renderer.render(mannequin.room,studio);
+  labels.draw(r,scale*zoom,zoom,checking)
  }
  return {get active(){return active()},get moving(){return active()&&(checking||moveUntil>0||pending.length>0)},equip,draw,keydown}
 })();

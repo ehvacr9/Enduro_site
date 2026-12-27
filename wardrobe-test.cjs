@@ -102,6 +102,15 @@ function inspect(){
   }
   choose(0);return [bikes.length,shapes.size]
  };
+ // 追蹤原本位於游標或兩指之間的 3D 座標，驗證實際投影而非倍率文字。
+ window.markKitPoint=({x,y})=>{
+  const event={clientX:x,clientY:y};
+  const point=new T.Vector3(2*gameX(event)/innerWidth-1,1-2*gameY(event)/innerHeight,.97).unproject(studio);
+  window.kitPoint=()=>{
+   const p=point.clone().project(studio),u=(p.x+1)*innerWidth*.5,v=(1-p.y)*innerHeight*.5;
+   return turnedScreen?[innerHeight-v,u]:[u,v]
+  }
+ };
  window.kitProbe=()=>{
   const m=models[selected],r=m.rider;
   const saved=JSON.parse(localStorage.getItem('ghk/rider-kit/2'));
@@ -135,7 +144,11 @@ phoneTest(inspect,async(page,send)=>{
   await reminder();await tap('confirmOK');await settle();
   assert.deepEqual((await probe()).visible,[false,false])
  };
- const confirm=async()=>{await tap('kitApply');await page.waitForFunction(()=>!document.querySelector('#wardrobe').inert)};
+ const confirm=async()=>{
+  assert.ok(await page.isEnabled('#kitApply'));
+  await tap('kitApply');await page.waitForFunction(()=>!document.querySelector('#wardrobe').inert);
+  assert.ok(await page.isDisabled('#kitApply'))
+ };
  const helmets=()=>tap('kitRack button:nth-child(4)');
  await page.click('#introSkip');
  assert.equal(await page.textContent('#kitApply'),'儲存');
@@ -155,6 +168,8 @@ phoneTest(inspect,async(page,send)=>{
  await open();
  const standing=await probe();assert.ok(standing.standing);
  assert.equal(standing.saved,null);
+ assert.ok(await page.isDisabled('#kitApply'));
+ const inactive=await page.locator('#kitApply').evaluate(el=>getComputedStyle(el).backgroundColor);
  await page.waitForFunction(()=>kitProbe().gain<.001&&kitProbe().clip);
  await page.waitForTimeout(200);
  assert.notDeepEqual((await probe()).body,standing.body);
@@ -170,6 +185,7 @@ phoneTest(inspect,async(page,send)=>{
   return r.width>0&&r.height>0&&r.left>=b.left&&r.right<=b.right&&r.top>=b.top&&r.bottom<=b.bottom?el.textContent:null
  }));
  await helmets();
+ assert.ok(await page.isDisabled('#kitApply'));
  assert.equal(await page.locator('#kitOptions button').count(),8);
  assert.equal(await page.locator('#kitOptions button:first-child').getAttribute('aria-pressed'),'true');
  const finishes=['white','black','black-grey','white-black','black-cement','blue-neon'];
@@ -186,6 +202,8 @@ phoneTest(inspect,async(page,send)=>{
   assert.equal(await page.locator('#kitColors [aria-pressed=true]').getAttribute('data-finish'),id)
  }
  assert.equal(pairs.size,6);
+ assert.ok(await page.isEnabled('#kitApply'));
+ assert.notEqual(await page.locator('#kitApply').evaluate(el=>getComputedStyle(el).backgroundColor),inactive);
  const neon=(await probe()).colors;
  assert.equal(await page.innerText('#kitTone'),'藍／螢光黃');
  await tap('kitBack');await reminder();
@@ -215,14 +233,40 @@ phoneTest(inspect,async(page,send)=>{
   assert.deepEqual(await covered(),[],width+' helmets');
   assert.equal(await page.locator('#kitOptions button').evaluateAll(list=>list.every(b=>b.scrollWidth<=b.clientWidth+1)),true,'labels '+width);
   const r=await page.locator('#kitStage').boundingBox(),turn=width<height;
-  const pair=d=>[-1,1].map((n,id)=>({id,x:r.x+r.width/2+(turn?0:n*d),y:r.y+r.height/2+(turn?n*d:0)}));
-  await send('Start',...pair(42));await send('Move',...pair(84));await send('End');
+  const pos=(u,v)=>({x:Math.round(r.x+r.width*(turn?1-v:u)),y:Math.round(r.y+r.height*(turn?u:v))});
+  const start=pos(.44,.27),end=pos(.5,.36);
+  const pair=(d,m=start)=>[-1,1].map((n,id)=>({id,x:m.x+(turn?0:n*d),y:m.y+(turn?n*d:0)}));
+  const anchored=async m=>{
+   await page.waitForFunction(({x,y})=>{
+    const [u,v]=kitPoint();return Math.hypot(u-x,v-y)<2
+   },m,{timeout:5000})
+  };
+  await page.evaluate(m=>markKitPoint(m),start);
+  await send('Start',...pair(34));await send('Move',...pair(68));await send('End');
   assert.ok(Math.abs((await probe()).zoom-200)<3,'pinch out');
   await page.waitForSelector('#kitLabels.clear',{state:'attached'});
-  await send('Start',...pair(84));await send('Move',...pair(42));await send('End');
+  await anchored(start);
+  await send('Start',...pair(68));await send('Move',...pair(68,end));await send('End');
+  await anchored(end);
+  await send('Start',...pair(68,end));await send('Move',...pair(34));await send('End');
   assert.ok(Math.abs((await probe()).zoom-100)<3,'pinch in');
+  await anchored(start);
+  const cursor=pos(.56,.68);
+  await page.evaluate(m=>markKitPoint(m),cursor);
+  // Chromium 把 CDP 裝置像素的滾輪位移換算成 CSS 像素。
+  const dpr=await page.evaluate(()=>devicePixelRatio);
+  await page.mouse.move(cursor.x,cursor.y);await page.mouse.wheel(0,-330*dpr);
+  await page.waitForFunction(()=>kitProbe().zoom>140,null,{timeout:5000});
+  await page.waitForSelector('#kitLabels.clear',{state:'attached'});
+  await anchored(cursor);
+  await page.mouse.wheel(0,100*dpr);
+  await page.waitForFunction(()=>kitProbe().zoom<135,null,{timeout:5000});
+  await anchored(cursor);
+  await tap('kitReset');await page.waitForFunction(()=>kitProbe().zoom===100);
+  await anchored(cursor);
   assert.equal(await page.evaluate(()=>visualViewport.scale),1)
  }
+ console.log('Touch midpoint, two-finger pan, wheel anchor and reset passed at 4 phone sizes');
  await page.setViewportSize({width:844,height:390});await page.waitForTimeout(300);
  const before=await probe();
  await send('Start',{id:1,x:195,y:140});
@@ -283,8 +327,7 @@ phoneTest(inspect,async(page,send)=>{
   assert.deepEqual(await visibleNumbers(),numbers);
   assert.deepEqual((await probe()).saved.colors,(await probe()).colors)
  }
- assert.ok(await page.isEnabled('#kitApply'));
- await confirm();
+ assert.ok(await page.isDisabled('#kitApply'));
  assert.equal((await probe()).part,'車衣');
  assert.deepEqual(await visibleNumbers(),numbers);
  const {finishes:remembered,...outfit}=(await probe()).saved;
@@ -301,7 +344,8 @@ phoneTest(inspect,async(page,send)=>{
  await page.keyboard.press('Escape');await page.waitForSelector('#actionConfirm',{state:'hidden'});
  assert.equal(await page.innerText('#kitTone'),'消光黑');
  await swatch('white');await tap('kitOptions [data-model="xtrack"]');
- await tap('kitOptions [data-model="aviator-3"]');await exit();
+ await tap('kitOptions [data-model="aviator-3"]');
+ assert.ok(await page.isDisabled('#kitApply'));await exit();
  assert.deepEqual((await probe()).saved,committed);
  await open();await helmets();await tap('kitOptions [data-model="oneal-3"]');
  await swatch('white');await tap('kitOptions [data-model="aviator-3"]');
@@ -314,7 +358,7 @@ phoneTest(inspect,async(page,send)=>{
  assert.deepEqual((await probe()).colors,expected);
  assert.deepEqual((await probe()).saved,committed);
  console.log('Unsaved preview, cancel, Esc, reverting and discarding remembered and worn colors passed');
- console.log('Standing, garage audio, 48 thumbnails, free selection, repeat confirmation, mobile controls and current outfit passed');
+ console.log('Standing, garage audio, 48 thumbnails, free selection, Save button state, mobile controls and current outfit passed');
  await page.reload();await page.click('#introSkip');
  assert.deepEqual((await probe()).colors,expected);
  assert.equal(await page.evaluate(()=>tryPalette()),180);
@@ -401,6 +445,7 @@ phoneTest(inspect,async(page,send)=>{
   }
  });
  await tap('kitApply');assert.ok(await page.isVisible('#kitError'));
+ assert.ok(await page.isEnabled('#kitApply'));
  assert.equal((await probe()).saved,null);
  await tap('kitBack');await discard();
  assert.deepEqual((await probe()).colors,restored);

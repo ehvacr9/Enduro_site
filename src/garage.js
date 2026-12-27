@@ -263,7 +263,8 @@ function resize(){
   previewW=drag.width;previewH=drag.height;
   // 寬螢幕的左側有路線縮圖，讓後輪與卡片邊緣留出空間。
   previewX=wardrobe.active?drag.left+previewW*.5:previewW*.504+(W>=1153&&H>600?min(W*.028,46):0);
-  previewY=wardrobe.active?drag.top+previewH*.49:previewH*.523;
+  // 窄螢幕的視角列位於靴子下方，留出一小段可觸控間距。
+  previewY=wardrobe.active?drag.top+previewH*(previewH<345?.465:.49):previewH*.523;
   backdrop(previewW,previewH)
  }
  pixel=min(devicePixelRatio,handheld?1.25:1.7,sqrt(2450000/(W*H)));

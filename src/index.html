@@ -119,7 +119,7 @@ if(location.protocol.startsWith('http')){
 </aside>
 <nav id="rack" aria-label="車庫選車"><button id="prev" class="arrow" aria-label="上一台"><i data-icon="left"></i></button><div id="list"></div><button id="next" class="arrow" aria-label="下一台"><i data-icon="right"></i></button></nav>
 <section id="wardrobe" aria-label="穿裝備" hidden>
- <div id="kitStage" aria-label="拖曳旋轉，滾輪或雙指縮放">
+ <div id="kitStage" aria-label="拖曳旋轉，滾輪對準游標縮放，雙指縮放及移動">
   <div id="kitLabels" role="list" aria-label="目前試穿的裝備"><svg aria-hidden="true"></svg></div>
  </div>
  <header id="kitHeading">
@@ -129,7 +129,7 @@ if(location.protocol.startsWith('http')){
  <div id="kitOrbit" role="group" aria-label="試穿視角">
   <button aria-label="向左旋轉" data-turn="-1"><i data-icon="turnCCW"></i></button>
   <button aria-label="向右旋轉" data-turn="1"><i data-icon="turnCW"></i></button>
-  <button aria-label="縮小" data-zoom="-1">−</button><output id="kitScale">100%</output><button aria-label="放大" data-zoom="1">＋</button>
+  <button aria-label="縮小" data-zoom="-1">−</button><button id="kitReset" title="恢復全身畫面" aria-label="恢復全身畫面"><output id="kitScale">100%</output></button><button aria-label="放大" data-zoom="1">＋</button>
  </div>
  <aside id="kitPanel">
   <div class="row"><h3 id="kitPart"></h3><span id="kitStatus" role="status"></span></div>
@@ -139,7 +139,7 @@ if(location.protocol.startsWith('http')){
    <div id="kitColors" role="group" aria-label="原廠配色"></div>
   </div>
   <div id="kitError" role="alert" hidden></div>
-  <div id="kitActions"><button id="kitBack" title="回到車庫（Esc）">去越野</button><button id="kitApply" class="cta">儲存</button></div>
+  <div id="kitActions"><button id="kitBack" title="回到車庫（Esc）">去越野</button><button id="kitApply" class="cta" disabled>儲存</button></div>
  </aside>
  <nav id="kitRack" aria-label="裝備部位"></nav>
 </section>
