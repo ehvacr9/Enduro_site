@@ -70,11 +70,19 @@ const assert=require('node:assert/strict');
     const byId=id=>document.getElementById(id);
     const rect=id=>byId(id).getBoundingClientRect();
     const card=rect('course'),text=rect('lessonText'),review=rect('lessonReview');
+    const centered=r=>Math.abs((r.left+r.right)/2-innerWidth/2)<1;
+    const clear=id=>card.left>=rect(id).right||card.top>=rect(id).bottom||card.bottom<=rect(id).top;
+    const buttons=['rideFly','pov','rideKeys','pause'].map(id=>{
+     const s=getComputedStyle(byId(id)),r=rect(id);
+     return [s.backgroundColor,s.borderRadius,s.padding,s.borderWidth,Math.round(r.width),Math.round(r.height)].join('/')
+    });
+    const sameTile=new Set(buttons).size===1&&getComputedStyle(byId('pov')).backgroundColor!=='rgba(0, 0, 0, 0)';
     byId('coach').classList.add('compact');
     const small=rect('course');
     byId('coach').classList.remove('compact');
-    return [Math.round(card.height),Math.round(small.height),text.bottom<=card.bottom,review.right<=rect('bearing').left+1,card.right<=rect('timebox').left+1]
+    return [Math.round(card.height),Math.round(small.height),text.bottom<=card.bottom,review.right<=rect('bearing').left+1,card.right<=rect('timebox').left+1,centered(card),centered(small),clear('dash'),clear('mapbox'),sameTile]
    });
+   if(process.argv.includes('--shots'))await page.screenshot({path:'dist/pad-'+width+'-'+height+'.png',scale:'css'});
    console.log('Tutorial HUD',width,coach);
    assert.ok(coach[0]<height*.30&&coach[1]<coach[0]&&coach.slice(2).every(Boolean));
    const boxes=await mainBoxes();
@@ -92,7 +100,6 @@ const assert=require('node:assert/strict');
    const leg=await page.locator(ctl('KeyA')).boundingBox();
    assert.ok(horn.x>=edge&&horn.x+horn.width<=light.x&&light.y+light.height<=leg.y&&leg.x<width*.32);
    assert.equal(await page.locator('#padLeft button').count(),2);
-   if(process.argv.includes('--shots'))await page.screenshot({path:'dist/pad-'+width+'-'+height+'.png',scale:'css'});
   }
   console.log('Both garage icons and six landscape layouts passed');
   const axis=()=>page.getAttribute('#miniAxis','aria-pressed');

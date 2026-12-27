@@ -143,7 +143,7 @@ const fs=require('node:fs'),{chromium}=require('playwright'),assert=require('nod
     keys.ArrowUp=keys.Space=true;wait(2);results.clutch=message();
     keys.Space=false;wait(.8);results.short=message();
     wait(.6);results.stuck=message();
-    p.stalled=true;results.stall=message();
+    p.stalled=true;results.stall=lessonHint();
     keys.ArrowUp=false;p.x+=2;wait(.1);results.clear=message();
     startAt(0,40);
     p.heading=delta(q.heading+PI);wait(.5);results.wrong=message();
@@ -158,7 +158,8 @@ const fs=require('node:fs'),{chromium}=require('playwright'),assert=require('nod
     rescue();results.recover=lessonHint();
     // 北側空曠路肩，車頭抵住空氣牆，後輪仍在可退行的鋪面。
     const s=span(33,.4),a=at(s);
-    check=cp.findIndex(q=>q.s>=s);clearKeys();resetState(s);p.neutral=false;p.stalled=true;
+    // 熄火時優先提示重新發動。另測引擎運轉、拉離合蹬退的路障提示。
+    check=cp.findIndex(q=>q.s>=s);clearKeys();resetState(s);p.neutral=false;
     [p.x,p.z]=offset(a,-width(s)-.85);p.heading=atan2(p.x-a.x,a.z-p.z);
     confineRide(step);contactRide(0,true);results.wall=message();
     const x=p.x,z=p.z;
@@ -173,7 +174,7 @@ const fs=require('node:fs'),{chromium}=require('playwright'),assert=require('nod
     confineRide(step);results.rear=message();
     // 沿牆窄路的極端姿態，前輪和實牆重疊。蹬退不得沿牆瞬移。
     const narrow=span(33,.11),side=at(narrow);
-    check=1;resetState(narrow);p.neutral=false;p.stalled=true;
+    check=1;resetState(narrow);p.neutral=false;
     [p.x,p.z]=offset(side,width(narrow)+.85);p.heading=atan2(p.x-side.x,side.z-p.z);
     confineRide(step);contactRide(0,true);keys.Space=keys.ArrowDown=true;
     results.jump=0;
@@ -422,6 +423,17 @@ const fs=require('node:fs'),{chromium}=require('playwright'),assert=require('nod
     assert.match(await page.innerText('#lessonText'),/再按 V 回到第一人稱/)
    }else assert.match(await page.innerText('#lessonTitle'),/✓ 視角/)
   }
+  // 教學框維持在正中，工具列和儀表都不能擋住標題或提示。
+  for(const width of [640,741,810,950,1024,1121,1240,1366,1600,1280]){
+   await page.setViewportSize({width,height:720});
+   const bounds=await page.evaluate(()=>{
+    const rect=id=>document.getElementById(id).getBoundingClientRect();
+    const c=rect('course');
+    return {offset:(c.left+c.right-innerWidth)/2,left:c.left-rect('dash').right,right:rect('timebox').left-c.right}
+   });
+   assert.ok(Math.abs(bounds.offset)<1&&bounds.left>=0&&bounds.right>=0,width+' '+JSON.stringify(bounds))
+  }
+  console.log('Passed tutorial centering and toolbar clearance at ten desktop widths');
   await page.click('#pause');
   const held=await page.evaluate(()=>practiceState().slice(1));
   const resumeAt=Date.now();
@@ -560,7 +572,8 @@ const fs=require('node:fs'),{chromium}=require('playwright'),assert=require('nod
   assert.match(help.straight,/V.*第三人稱/);
   for(const key of ['idle','clutch','short','clear','aligned','after'])assert.equal(help[key],'',key);
   for(const key of ['off','wrong','both','offWalking','push'])assert.equal(help[key],'偏離路線　跟著箭頭回到路線，或按 R 救援',key);
-  for(const key of ['stuck','stall','wall'])assert.match(help[key],/空白鍵.*↓.*倒車.*R 救援/,key);
+  assert.match(help.stall,/1 檔.*空白鍵.*E.*發動/);
+  for(const key of ['stuck','wall'])assert.match(help[key],/空白鍵.*↓.*倒車.*R 救援/,key);
   assert.match(help.wall,/空氣牆/);assert.ok(help.back>1.45&&help.back<3);
   assert.equal(help.dinghu,0);assert.match(help.recover,/等待救援/);
   for(const key of ['rear','blocked'])assert.match(help[key],/向前騎離.*R 救援/);

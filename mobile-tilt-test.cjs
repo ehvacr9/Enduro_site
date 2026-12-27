@@ -46,16 +46,29 @@ phoneTest(install,async(page,send)=>{
  await page.tap('#tiltToggle');
  const sample=async(a,b)=>page.evaluate(([x,y])=>{sampleTilt(x,y);return probe().tilt},[a,b]);
  const ready=()=>page.waitForFunction(()=>probe().active,null,{timeout:2600});
- await page.evaluate(()=>{window.testCenter=6;window.sensor=setInterval(()=>sampleTilt(testCenter,35),32)});
- await page.waitForSelector('#trialTrack.live');
+ // A landscape browser exposing beta alone must offer the weight buttons.
+ await page.evaluate(()=>{window.testCenter=6;window.testPitch=null;window.sensor=setInterval(()=>sampleTilt(testCenter,testPitch),32)});
+ await page.waitForSelector('#pitchFallback',{timeout:4500});
+ assert.equal(await page.isVisible('#pitchGain'),false);
+ for(const [angle,selector] of [[-10,'#tryLeft.done'],[22,'#tryRight.done'],[6,'#trialOK:enabled']]){
+  await page.evaluate(a=>window.testCenter=a,angle);await page.waitForSelector(selector,{timeout:4500})
+ }
+ await page.evaluate(()=>{window.testPitch=35;sampleTilt(6,35)});
+ assert.ok(await page.isDisabled('#trialOK'));
+ await page.waitForSelector('#trialTrack.live',{timeout:4500});
+ assert.ok(await page.isVisible('#pitchGain'));
  await page.evaluate(()=>{sampleTilt(-12,35);sampleTilt(23,35);sampleTilt(6,35)});
  assert.equal(await page.locator('.tiltChecks .done').count(),0);
  await page.tap('#trialReset');
  assert.equal(await page.isDisabled('#trialOK'),true);
  await page.waitForSelector('#trialTrack.live');
- for(const [angle,selector] of [[-10,'#tryLeft.done'],[22,'#tryRight.done'],[6,'#trialOK:enabled']]){
-  await page.evaluate(a=>window.testCenter=a,angle);await page.waitForSelector(selector)
+ for(const [angle,pitch,selector] of [[-10,35,'#tryLeft.done'],[22,35,'#tryRight.done'],[6,52,'#tryFront.done'],[6,18,'#tryBack.done'],[6,35,'#trialOK:enabled']]){
+  await page.evaluate(([a,p])=>{window.testCenter=a;window.testPitch=p},[angle,pitch]);
+  await page.waitForSelector(selector,{timeout:4500})
  }
+ // Losing only pitch must not be treated as returning to the neutral position.
+ await page.evaluate(()=>window.testPitch=null);await page.waitForTimeout(480);
+ assert.ok(await page.isDisabled('#trialOK'));
  await page.evaluate(()=>clearInterval(sensor));await page.waitForTimeout(850);
  assert.ok(await page.isDisabled('#trialOK'));
  await page.evaluate(()=>window.sensor=setInterval(()=>sampleTilt(testCenter,35),32));

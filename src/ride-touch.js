@@ -107,6 +107,8 @@ const ridePad=(()=>{
   // 鳴笛沿用原按鈕的聲音、拇指動作和教學判定。救援遠離升檔，以放開確認。
   hornButton.before($('padRescue'));
   const cameraButton=$('pov'),airBack=$('airBack');
+  // 移進工具列後沿用同列按鍵的底色和點按回饋。
+  cameraButton.classList.remove('glass');
   cameraButton.append('視角');
   cameraButton.title='切換視角，第三人稱拖曳環繞，連點兩下重設';
   $('rideKeys').before(cameraButton);

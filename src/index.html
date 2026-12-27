@@ -328,6 +328,7 @@ if(location.protocol.startsWith('http')){
  <div class="steeringHeading">
   <svg viewBox="0 0 64 48" aria-hidden="true"><path d="M6 23a28 28 0 0 1 44-13M43 11l8 0-1-8M58 25a28 28 0 0 1-44 13m7-1h-8l1 8"/><g transform="rotate(-14 32 24)"><rect x="13" y="14" width="38" height="20" rx="4"/><path d="M18 22v4m22-7 6 5-6 5m-5-5H25"/></g></svg>
   <h2 id="steeringTitle">要開啟陀螺儀轉向嗎？</h2>
+  <span id="tryMiddle">回正</span>
  </div>
  <p id="steeringStatus" role="status">左右傾斜轉向，上緣前推或後拉調整重心。<br>點左側「站立」或「坐下」切換騎姿。</p>
  <div class="steeringOptions">
@@ -335,9 +336,13 @@ if(location.protocol.startsWith('http')){
   <button id="chooseArrows" type="button">使用左右鍵</button>
  </div>
  <section id="tiltTrial" hidden>
-  <div id="trialTrack" aria-hidden="true"><i></i><b></b></div>
-  <div class="tiltChecks"><span id="tryLeft">左轉</span><span id="tryMiddle">回正</span><span id="tryRight">右轉</span></div>
-  <div class="tiltFeel"><label for="tiltGain">轉向靈敏度</label><input type="range" id="tiltGain" min="70" max="130" step="5" value="100"><output id="tiltPercent" for="tiltGain">100%</output></div>
+  <div class="tiltChecks"><span id="tryLeft">左轉</span><div id="trialTrack" class="trialAxis" aria-hidden="true"><i></i><b></b></div><span id="tryRight">右轉</span></div>
+  <div class="tiltChecks" id="pitchChecks"><span id="tryFront">前傾</span><div id="pitchTrack" class="trialAxis" aria-hidden="true"><i></i><b></b></div><span id="tryBack">後傾</span></div>
+  <div id="pitchFallback" hidden>未偵測到前後傾，騎乘時可用重心按鍵。</div>
+  <div class="tiltFeel">
+   <div><label for="tiltGain">轉向靈敏度</label><output id="tiltPercent" for="tiltGain">100%</output><input type="range" id="tiltGain" min="70" max="130" step="5" value="100"></div>
+   <div id="pitchFeel"><label for="pitchGain">重心靈敏度</label><output id="pitchPercent" for="pitchGain">100%</output><input type="range" id="pitchGain" min="70" max="130" step="5" value="100"></div>
+  </div>
   <div class="steeringOptions"><button id="trialCancel">使用左右鍵</button><button id="trialReset">重新取中</button><button id="trialOK" disabled>確認使用</button></div>
  </section>
 </dialog>

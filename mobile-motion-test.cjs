@@ -13,7 +13,7 @@ function install(){
    drawn:[lensBuffer.viewport.z,lensBuffer.viewport.w],yaw:rideLook.yaw,pitch:rideLook.pitch,radius:rideLook.radius,firstView,
    orbit:atan2(chasePivot.x-camera.position.x,camera.position.z-chasePivot.z),flightYaw:flight.yaw}
  };
- window.probe=()=>({tilt:tiltSteering.value(),active:tiltSteering.active,steer:p.steer,
+ window.probe=()=>({tilt:tiltSteering.value(),balance:tiltSteering.balance(),active:tiltSteering.active,steer:p.steer,
   fork:p.forkTurn,bars:model.steer.rotation.y,weight:p.weight,standing:p.standing,rise:p.stand,seat:p.awaitSeat,
   skills:record.practice,started,elapsed,x:p.x,z:p.z,heading:p.heading,turned:turnedScreen,mode});
  window.thirdGearFall=()=>{p.gear=3;p.neutral=false;tipOver('三檔倒車',1,'front',.6)};
@@ -89,12 +89,20 @@ phoneTest(install,async(page,send)=>{
  await tap('#chooseTilt');
  assert.match(await page.innerText('#steeringStatus'),/校正/);
  const turn=async angle=>page.evaluate(a=>lean(a),angle);
- const trial=async center=>{
-  await turn(center-16);await page.waitForSelector('#tryLeft.done');
+ const pitch=async (angle,weight)=>page.evaluate(([a,w])=>lean(a,1,false,w),[angle,weight]);
+ const trial=async (center,zero=0)=>{
+  await pitch(center-16,zero);await page.waitForSelector('#tryLeft.done',{timeout:4500});
   assert.ok(await page.isDisabled('#trialOK'));
-  await turn(center+16);await page.waitForSelector('#tryRight.done');
+  await pitch(center+16,zero);await page.waitForSelector('#tryRight.done',{timeout:4500});
   assert.ok(await page.isDisabled('#trialOK'));
-  await turn(center);await page.waitForSelector('#trialOK:enabled');
+  await pitch(center,zero);await page.waitForTimeout(460);
+  assert.ok(await page.isDisabled('#trialOK'),'steering alone cannot complete calibration');
+  await pitch(center,zero-18);await page.waitForSelector('#tryFront.done',{timeout:4000});
+  assert.ok(await page.isDisabled('#trialOK'));
+  await pitch(center,zero+18);await page.waitForSelector('#tryBack.done',{timeout:4000});
+  assert.ok(await page.isDisabled('#trialOK'));
+  if(process.argv.includes('--shots'))await page.screenshot({path:'dist/gyro-pitch.png',scale:'css'});
+  await pitch(center,zero);await page.waitForSelector('#trialOK:enabled',{timeout:4000});
   assert.ok(await page.isVisible('#steeringChoice'));
   await tap('#trialOK');await page.waitForSelector('#steeringChoice',{state:'hidden'})
  };
@@ -250,12 +258,13 @@ phoneTest(install,async(page,send)=>{
  await page.waitForSelector('#countdown',{state:'hidden'});
  await tap('#pause');assert.equal(await page.getAttribute('#tiltToggle','aria-checked'),'true');
  await tap('#tiltEdit');await turn(10);await page.waitForSelector('#trialTrack.live');
- await page.fill('#tiltGain','120');await tap('#trialCancel');await turn(4);
+ await page.fill('#tiltGain','120');await page.fill('#pitchGain','85');await tap('#trialCancel');await turn(4);
  await wait(()=>probe().active&&probe().tilt===0);
- await tap('#tiltEdit');assert.equal(await page.inputValue('#tiltGain'),'100');
- await page.waitForSelector('#trialTrack.live');await page.fill('#tiltGain','110');
+ await tap('#tiltEdit');assert.equal(await page.inputValue('#tiltGain'),'100');assert.equal(await page.inputValue('#pitchGain'),'100');
+ await page.waitForSelector('#trialTrack.live');await page.fill('#tiltGain','110');await page.fill('#pitchGain','115');
  await trial(4);
  assert.equal(await page.evaluate(()=>localStorage.getItem('ghk/tilt-gain')),'1.1');
+ assert.equal(await page.evaluate(()=>localStorage.getItem('ghk/pitch-gain')),'1.15');
  await interrupt();
  assert.ok(await page.isVisible('#tiltMeter'));
  assert.ok(await page.evaluate(()=>parseFloat(document.getElementById('tiltMeter').style.getPropertyValue('--offset'))>10));
@@ -320,10 +329,14 @@ phoneTest(install,async(page,send)=>{
   await neutral();await tap('#pause');await interrupt();await tap('#accept');await neutral()
  }
  console.log('PASS: remembered neutral across garage, timed and free rides');
- await tap('#pause');await turn(13);await tap('#tiltEdit');
+ await tap('#pause');await pitch(13,12);await tap('#tiltEdit');
  await page.waitForSelector('#trialTrack.live');
  assert.equal(await page.inputValue('#tiltGain'),'110');
- await trial(13);await wait(()=>probe().active&&probe().tilt===0);
+ assert.equal(await page.inputValue('#pitchGain'),'115');
+ await trial(13,12);await wait(()=>probe().active&&probe().tilt===0&&probe().balance===0);
+ await pitch(13,-4);await wait(()=>probe().balance<-.7);
+ await pitch(13,28);await wait(()=>probe().balance>.7);
+ await pitch(13,12);await wait(()=>probe().balance===0);
  await turn(4);await wait(()=>probe().tilt<-.2);
  await turn(13);await wait(()=>probe().tilt===0);
  console.log('PASS: free ride accepts new neutral and retains the chosen sensitivity');
