@@ -1,4 +1,4 @@
-// 一次只建立目前欣賞的展品，使用遊戲的 WebGLRenderer。模型網格和材質由車庫持有。
+// 四條路線各保留一座展台。縮小車模只共用車庫幾何，天氣、獎章與個人紀錄在展示時組合。
 const crystalViewer=(()=>{
  let active=null;
  const home=1.98;
@@ -9,8 +9,8 @@ const crystalViewer=(()=>{
   ['#6784ef','#bba7ff','#121d43',0xb6caff,1.4]
  ];
  // 拍下相對於車身的局部矩陣，不複製貼圖、不移走玩家的車或騎士。
- function miniature(m,scene,assets){
-  const body=group(scene),clean=new Map();
+ function miniature(m){
+  const body=new T.Group(),clean=new Map();
   for(const [orig,paint] of mudMats)clean.set(paint,orig);
   function visit(o,parent){
    // 騎乘中另有一份以關節著色器繪製的車把，展品只取原始零件。
@@ -19,7 +19,6 @@ const crystalViewer=(()=>{
    const transform=new T.Matrix4().multiplyMatrices(parent,o.matrix);
    if(o.isMesh){
     const part=o.isInstancedMesh?o.clone(false):new T.Mesh(o.geometry,o.material);
-    if(o.isInstancedMesh)assets.add(part);
     part.material=clean.get(o.material)||o.material;
     part.matrixAutoUpdate=false;part.matrix.copy(transform);
     body.add(part)
@@ -32,27 +31,22 @@ const crystalViewer=(()=>{
   body.position.y=.012;
   return body
  }
- function build(i,r,w,gold,reveal){
-  const scene=new T.Scene(),eye=new T.PerspectiveCamera(31,1,.05,40),assets=new Set();
-  const own=resource=>{assets.add(resource);return resource};
-  const [,,,sun,power]=themes[w],night=w===3,wet=w===1||w===2;
-  const hemi=new T.HemisphereLight(night?0xadc9ff:0xfff9ed,night?0x806883:0xc0a785,night?1.35:1.74);
-  const sunLight=new T.DirectionalLight(sun,power),rim=new T.DirectionalLight(night?0x8dbbff:0xd9f5ff,1.55);
-  sunLight.position.set(5,8,-4);rim.position.set(-4,3,5);scene.add(hemi,sunLight,rim);
+ const bikesInGlass=[],stages=[];
+ function build(r){
+  const scene=new T.Scene(),eye=new T.PerspectiveCamera(31,1,.05,40);
   let seed=1537+r*4561;
   const random=()=>((seed=Math.imul(seed,1664525)+1013904223|0)>>>0)/4294967296;
   const range=(a,b)=>mix(a,b,random());
   const scenery=group(scene);
-  const ph=(color,shininess=23)=>own(new T.MeshPhongMaterial({color,shininess,specular:0x332c22}));
-  const basic=(color,extra={})=>own(new T.MeshBasicMaterial({color,...extra}));
-  const brass=ph(gold?0xffc83e:0xc18b46,60),bronze=ph(gold?0xc17c13:0x563824),wood=ph(gold?0xf6b635:0x31201a);
-  if(gold){
-   wood.specular.setHex(0xffec9a);brass.specular.setHex(0xfff8bc);
-   wood.emissive.setHex(0x632c04);brass.emissive.setHex(0x633808);
-   const band=own(new T.TorusGeometry(1.88,.021,8,96)),edge=ph(0xffef95,78);
+  const ph=(color,shininess=23)=>new T.MeshPhongMaterial({color,shininess,specular:0x332c22});
+  const basic=(color,extra={})=>new T.MeshBasicMaterial({color,...extra});
+  const brass=ph(0xc18b46,60),bronze=ph(0x563824),wood=ph(0x31201a);
+  const honor=group(scene);
+  {
+   const band=new T.TorusGeometry(1.88,.021,8,96),edge=ph(0xffef95,78);
    edge.emissive.setHex(0x9f6514);
    for(const y of [-.096,-.55]){
-    const ring=mesh(scene,band,edge,0,y,0);
+    const ring=mesh(honor,band,edge,0,y,0);
     ring.rotation.x=-PI/2;if(y<-.5)ring.scale.setScalar(1.023)
    }
   }
@@ -70,13 +64,15 @@ const crystalViewer=(()=>{
     smooth(.3,.88,abs(x-track(z)))*(.048+noise*.6)+smooth(1.45,1.78,abs(z))*.06
   };
   const pos=[],cols=[],indices=[],sectors=84,rings=30;
-  const earth=C(wet?0x704830:0xbb864e),moss=C(r===1?0x6c7130:0x507637);
+  const earth=C(0xbb864e),wetEarth=C(0x704830),wetColors=[],moss=C(r===1?0x6c7130:0x507637);
   for(let j=0;j<=rings;j++)for(let n=0;n<sectors;n++){
    const t=n/sectors*TAU,x=sin(t)*floorRadius*j/rings,z=cos(t)*floorRadius*j/rings;
    const y=terrain(x,z),edge=smooth(.25,.72,abs(x-track(z))+.06*sin(11*z));
    const rut=abs(abs(x-track(z))-.15);
    pos.push(x,y+.008,z);
-   const c=earth.clone().lerp(moss,edge).multiplyScalar(range(.78,1.19)*(1-.32*(1-smooth(.012,.068,rut))));
+   const shade=range(.78,1.19)*(1-.32*(1-smooth(.012,.068,rut)));
+   const c=earth.clone().lerp(moss,edge).multiplyScalar(shade);
+   wetEarth.clone().lerp(moss,edge).multiplyScalar(shade).toArray(wetColors,wetColors.length);
    cols.push(c.r,c.g,c.b);
    if(j<rings){
     const a=j*sectors+n,b=j*sectors+(n+1)%sectors;
@@ -90,11 +86,14 @@ const crystalViewer=(()=>{
    for(const k of [a,b]){
     const x=pos[3*k],y=pos[3*k+1],z=pos[3*k+2];
     pos.push(x,y,z,x,0,z);
-    cols.push(.25,.14,.059,.075,.036,.015)
+    cols.push(.25,.14,.059,.075,.036,.015);wetColors.push(.25,.14,.059,.075,.036,.015)
    }
    indices.push(j,j+1,j+2,j+2,j+1,j+3)
   }
-  const land=own(geoData(pos,cols));land.setIndex(indices);land.computeVertexNormals();
+  const land=geoData(pos,cols);land.setIndex(indices);land.computeVertexNormals();
+  const damp=new Float32Array(wetColors);
+  const ground=land.attributes.color;
+  const sunny=ground.array.slice();
   mesh(scene,land,solid);
   // 以實際玻璃球截面限制樹冠高度，長枝與稜線都留在球內。
   function clearance(x,z){return cy+sqrt(max(0,radius**2-x*x-z*z))-terrain(x,z)-.18}
@@ -176,31 +175,33 @@ const crystalViewer=(()=>{
   }
   for(const group of [...scenery.children.filter(o=>o.isGroup),scenery]){
    bake(group);
-   for(const o of group.children)if(o.material===solid)own(o.geometry)
   }
-  const body=miniature(models[i],scene,assets);
-  for(const [z,width,length] of [[0,.92,2.26],[models[i].l*body.scale.x,.4,.8],[-models[i].l*body.scale.x,.4,.8]]){
-   const shade=shadow(scene,0,z,width,length,.86);own(shade.geometry);own(shade.material);
-   shade.position.y=.016
-  }
+  const contact=[0,1,-1].map(side=>{
+   const shade=shadow(scene,0,0,side?.4:.92,side?.8:2.26,.86);
+   shade.position.y=.016;return shade
+  });
   // 銅圈、木座和弧面銘牌。銘牌隨實體繞到背面，不把標籤貼在螢幕上。
   for(const [top,bottom,y,height,finish] of [
    [1.88,1.91,-.045,.1,brass],[1.88,1.83,-.12,.065,bronze],[1.83,1.9,-.345,.4,wood],
    [1.91,1.97,-.57,.075,brass],[1.98,1.95,-.65,.1,bronze],[1.93,1.94,-.71,.035,brass]
-  ])mesh(scene,own(new T.CylinderGeometry(top,bottom,height,96)),finish,0,y,0);
-  const best=rideHistory.get(rideKey({bike:i,route:r,weather:w}))?.best;
-  const plate=canvas(1024,174),ctx=plate.getContext('2d'),foil=ctx.createLinearGradient(0,0,1024,84);
-  for(const [t,color] of [[0,'#ba8750'],[.23,'#ffe7a9'],[.64,'#edc27e'],[1,'#b67a43']])foil.addColorStop(t,color);
-  ctx.fillStyle=gold?'#351c0a':foil;ctx.fillRect(0,0,1024,174);
-  ctx.strokeStyle=gold?'#ffc853':'#75471b';ctx.lineWidth=4;ctx.strokeRect(11,11,1002,152);
-  ctx.fillStyle=gold?foil:'#452a16';ctx.textAlign='center';ctx.textBaseline='middle';
-  ctx.font='900 77px "Microsoft JhengHei",sans-serif';ctx.fillText(route.short,512,62);
-  ctx.font='bold 39px "Segoe UI",sans-serif';ctx.fillText(climateNames[w]+'   /   '+(best?format(best.time/100):route.len.toFixed(0)+' m'),512,130);
-  for(const x of [45,979]){ctx.beginPath();ctx.arc(x,87,10,0,TAU);ctx.fill()}
-  mesh(scene,own(new T.CylinderGeometry(1.865,1.924,.36,60,1,true,home-.56,1.12)),basic(0xffffff,{map:own(texture(plate))}),0,-.34,0);
+  ])mesh(scene,new T.CylinderGeometry(top,bottom,height,96),finish,0,y,0);
+  const plate=canvas(1024,174),label=texture(plate);
+  mesh(scene,new T.CylinderGeometry(1.865,1.924,.36,60,1,true,home-.56,1.12),basic(0xffffff,{map:label}),0,-.34,0);
+  function engrave(i,w,gold){
+   const best=rideHistory.get(rideKey({bike:i,route:r,weather:w}))?.best;
+   const ctx=plate.getContext('2d'),foil=ctx.createLinearGradient(0,0,1024,84);
+   for(const [t,color] of [[0,'#ba8750'],[.23,'#ffe7a9'],[.64,'#edc27e'],[1,'#b67a43']])foil.addColorStop(t,color);
+   ctx.fillStyle=gold?'#351c0a':foil;ctx.fillRect(0,0,1024,174);
+   ctx.strokeStyle=gold?'#ffc853':'#75471b';ctx.lineWidth=4;ctx.strokeRect(11,11,1002,152);
+   ctx.fillStyle=gold?foil:'#452a16';ctx.textAlign='center';ctx.textBaseline='middle';
+   ctx.font='900 77px "Microsoft JhengHei",sans-serif';ctx.fillText(route.short,512,62);
+   ctx.font='bold 39px "Segoe UI",sans-serif';ctx.fillText(climateNames[w]+'   /   '+(best?format(best.time/100):route.len.toFixed(0)+' m'),512,130);
+   for(const x of [45,979]){ctx.beginPath();ctx.arc(x,87,10,0,TAU);ctx.fill()}
+   label.needsUpdate=true
+  }
   // 玻璃只渲染前表面，利用相機空間法線產生邊緣反射和柔光箱倒影。
   const mist={value:0},flash={value:0};
-  const glass=own(new T.ShaderMaterial({
+  const glass=new T.ShaderMaterial({
    uniforms:{mist,flash},
    transparent:true,depthWrite:false,
    vertexShader:`varying vec3 vN,vEye;
@@ -223,12 +224,12 @@ const crystalViewer=(()=>{
     gl_FragColor.a=max(gl_FragColor.a,flash*.59);
     #include <colorspace_fragment>
    }`
-  }));
-  const sphere=mesh(scene,own(new T.SphereGeometry(radius,80,52,0,TAU,0,Math.acos(-cy/radius))),glass,0,cy,0);
+  });
+  const sphere=mesh(scene,new T.SphereGeometry(radius,80,52,0,TAU,0,Math.acos(-cy/radius)),glass,0,cy,0);
   sphere.renderOrder=20;
-  // 光點先往球面聚攏，揭曉後向外散開。只在該次完騎建立。
+  // 光點先往球面聚攏，揭曉後向外散開。展台重用前會清掉上一次的閃光。
   let sparks;
-  if(reveal){
+  {
    const star=canvas(64,64),g=star.getContext('2d'),glow=g.createRadialGradient(32,32,0,32,32,32);
    glow.addColorStop(0,'#fff');glow.addColorStop(.23,'#ffe77eaa');glow.addColorStop(1,'#ffb04b00');
    g.fillStyle=glow;g.fillRect(0,0,64,64);g.fillStyle='#fffbd9';
@@ -240,10 +241,10 @@ const crystalViewer=(()=>{
     const y=range(-.5,1),d=sqrt(1-y*y),t=range(0,TAU);
     points.push(V(cos(t)*d,y,sin(t)*d).multiplyScalar(radius*range(1.02,1.24)))
    }
-   sparks=new T.Points(own(new T.BufferGeometry().setFromPoints(points)),own(new T.PointsMaterial({
-    transparent:true,depthWrite:false,blending:T.AdditiveBlending,size:.2,map:own(texture(star))
-   })));
-   sparks.position.y=cy;sparks.renderOrder=21;scene.add(sparks)
+   sparks=new T.Points(new T.BufferGeometry().setFromPoints(points),new T.PointsMaterial({
+    transparent:true,depthWrite:false,blending:T.AdditiveBlending,size:.2,map:texture(star)
+   }));
+   sparks.position.y=cy;sparks.renderOrder=21
   }
   function unveil(t){
    mist.value=1.17*(1-smooth(.46,1.16,t));
@@ -256,61 +257,94 @@ const crystalViewer=(()=>{
     sparks.material.opacity=smooth(0,.36,t)*(1-smooth(.83,2,t))
    }
   }
-  const puddles=[],ripples=[];
-  if(wet||r===2){
-   const stone=ph(w===2?0x854919:0x46849a,80);
-   stone.specular.setHex(0xb8d6ee);
-   const pool=own(new T.CircleGeometry(1,36)),wave=own(new T.RingGeometry(.92,1,28));
-   const reflection=basic(w===2?0xffc17c:0xc9faff,{transparent:true,opacity:.58,depthWrite:false});
-   for(let j=0;j<8;j++){
-    const z=-1.12+j*.32,x=(r===2?.72:.47)+.11*sin(j*1.42);
-    const y=terrain(x,z)+.026;
-    const patch=mesh(scene,pool,stone,x,y,z);
-    patch.rotation.x=-PI/2;patch.scale.set(r===2?.22:.14,r===2?.31:.19,1);puddles.push(patch);
-    const drop=mesh(scene,wave,reflection,x,y+.006,z);drop.rotation.x=-PI/2;
-    ripples.push(drop)
-   }
-  }
-  if(w===0||night){
-   const disk=mesh(scene,own(new T.SphereGeometry(night?.215:.18,24,16)),basic(night?0xfff5ca:0xffe698),-1,2.64,-.87);
-   if(night){
-    const lamp=new T.PointLight(0xffefb2,1.6,2.5);
-    lamp.position.set(.12,1.18,-1.15);scene.add(lamp);
-   }
-   disk.renderOrder=1
-  }
-  // 每種氣候共用一個緩衝區。粒子起迄位置受球殼及地形高度限制。
-  const rain=w===1,count=rain?226:night?74:44;
-  const parts=Array.from({length:count},()=>{
-   const t=random()*TAU,d=1.72*sqrt(random()),x=sin(t)*d,z=cos(t)*d;
-   return {x,z,y:terrain(x,z)+.064,h:clearance(x,z)-.15,phase:random(),rate:range(.68,1.2)}
-  });
-  const xyz=new T.BufferAttribute(new Float32Array(count*(rain?6:3)),3);
-  xyz.setUsage(T.DynamicDrawUsage);
-  const particles=own(new T.BufferGeometry());particles.setAttribute('position',xyz);
-  const dust=rain?new T.LineSegments(particles,own(new T.LineBasicMaterial({color:0xc3eaff,transparent:true,opacity:.58,depthWrite:false}))):
-   new T.Points(particles,own(new T.PointsMaterial({color:night?0xffec92:w===2?0xc17a41:0xffdd89,size:night?.032:.021,transparent:true,opacity:.86,depthWrite:false})));
-  dust.frustumCulled=false;scene.add(dust);
-  function weather(time){
-   for(let j=0;j<count;j++){
-    const {x,z,y,h,phase,rate}=parts[j],u=(phase+time*rate*(rain?1.54:w===2?.54:.13))%1;
-    if(rain){
-     const top=y+.12+(h-.12)*(1-u);
-     xyz.setXYZ(2*j,x,top,z);xyz.setXYZ(2*j+1,x+.015,top-.12,z-.03)
-    }else{
-     const t=u*TAU;
-     xyz.setXYZ(j,x+.072*cos(t),y+(w===2?.19*sin(PI*u):h*(.5+.46*sin(t))),z+.062*sin(t))
+  const climate=themes.map(([,,,sun,power],w)=>{
+   const layer=new T.Group(),night=w===3,wet=w===1||w===2;
+   const hemi=new T.HemisphereLight(night?0xadc9ff:0xfff9ed,night?0x806883:0xc0a785,night?1.35:1.74);
+   const sunLight=new T.DirectionalLight(sun,power),rim=new T.DirectionalLight(night?0x8dbbff:0xd9f5ff,1.55);
+   sunLight.position.set(5,8,-4);rim.position.set(-4,3,5);layer.add(hemi,sunLight,rim);
+   const puddles=[],ripples=[];
+   if(wet||r===2){
+    const stone=ph(w===2?0x854919:0x46849a,80);
+    stone.specular.setHex(0xb8d6ee);
+    const pool=new T.CircleGeometry(1,36),wave=new T.RingGeometry(.92,1,28);
+    const reflection=basic(w===2?0xffc17c:0xc9faff,{transparent:true,opacity:.58,depthWrite:false});
+    for(let j=0;j<8;j++){
+     const z=-1.12+j*.32,x=(r===2?.72:.47)+.11*sin(j*1.42);
+     const y=terrain(x,z)+.026;
+     const patch=mesh(layer,pool,stone,x,y,z);
+     patch.rotation.x=-PI/2;patch.scale.set(r===2?.22:.14,r===2?.31:.19,1);puddles.push(patch);
+     const drop=mesh(layer,wave,reflection,x,y+.006,z);drop.rotation.x=-PI/2;
+     ripples.push(drop)
     }
    }
-   xyz.needsUpdate=true;
-   for(const [j,drop] of ripples.entries()){
-    const k=(j*.73+time*(rain?1.85:.48))%1;
-    drop.scale.setScalar(.11*k);drop.visible=k<.84
+   if(w===0||night){
+    const disk=mesh(layer,new T.SphereGeometry(night?.215:.18,24,16),basic(night?0xfff5ca:0xffe698),-1,2.64,-.87);
+    if(night){
+     const lamp=new T.PointLight(0xffefb2,1.6,2.5);
+     lamp.position.set(.12,1.18,-1.15);layer.add(lamp);
+    }
+    disk.renderOrder=1
    }
-   for(const [j,patch] of puddles.entries())patch.rotation.z=.08*sin(time+j);
-   if(night)rim.intensity=1.52+.17*sin(time*1.2)
+   // 每種氣候共用一個緩衝區。粒子起迄位置受球殼及地形高度限制。
+   const rain=w===1,count=rain?226:night?74:44;
+   const parts=Array.from({length:count},()=>{
+    const t=random()*TAU,d=1.72*sqrt(random()),x=sin(t)*d,z=cos(t)*d;
+    return {x,z,y:terrain(x,z)+.064,h:clearance(x,z)-.15,phase:random(),rate:range(.68,1.2)}
+   });
+   const xyz=new T.BufferAttribute(new Float32Array(count*(rain?6:3)),3);
+   xyz.setUsage(T.DynamicDrawUsage);
+   const particles=new T.BufferGeometry();particles.setAttribute('position',xyz);
+   const dust=rain?new T.LineSegments(particles,new T.LineBasicMaterial({color:0xc3eaff,transparent:true,opacity:.58,depthWrite:false})):
+    new T.Points(particles,new T.PointsMaterial({color:night?0xffec92:w===2?0xc17a41:0xffdd89,size:night?.032:.021,transparent:true,opacity:.86,depthWrite:false}));
+   dust.frustumCulled=false;
+   function weather(time){
+    for(let j=0;j<count;j++){
+     const {x,z,y,h,phase,rate}=parts[j],u=(phase+time*rate*(rain?1.54:w===2?.54:.13))%1;
+     if(rain){
+      const top=y+.12+(h-.12)*(1-u);
+      xyz.setXYZ(2*j,x,top,z);xyz.setXYZ(2*j+1,x+.015,top-.12,z-.03)
+     }else{
+      const t=u*TAU;
+      xyz.setXYZ(j,x+.072*cos(t),y+(w===2?.19*sin(PI*u):h*(.5+.46*sin(t))),z+.062*sin(t))
+     }
+    }
+    xyz.needsUpdate=true;
+    for(const [j,drop] of ripples.entries()){
+     const k=(j*.73+time*(rain?1.85:.48))%1;
+     drop.scale.setScalar(.11*k);drop.visible=k<.84
+    }
+    for(const [j,patch] of puddles.entries())patch.rotation.z=.08*sin(time+j);
+    if(night)rim.intensity=1.52+.17*sin(time*1.2)
+   }
+   return {weather,layer,dust,wet}
+  });
+  let shown;
+  return function exhibit(i,w,gold,reveal){
+   const body=bikesInGlass[i],{layer,dust,weather,wet}=climate[w];
+   if(shown)scene.remove(...shown);
+   shown=[body,layer,dust];if(reveal)shown.push(sparks);
+   scene.add(...shown);
+   contact[1].position.z=models[i].l*body.scale.x;contact[2].position.z=-contact[1].position.z;
+   ground.array.set(wet?damp:sunny);ground.needsUpdate=true;
+   honor.visible=gold;
+   brass.color.setHex(gold?0xffc83e:0xc18b46);bronze.color.setHex(gold?0xc17c13:0x563824);wood.color.setHex(gold?0xf6b635:0x31201a);
+   wood.specular.setHex(gold?0xffec9a:0x332c22);brass.specular.setHex(gold?0xfff8bc:0x332c22);
+   wood.emissive.setHex(gold?0x632c04:0);brass.emissive.setHex(gold?0x633808:0);
+   engrave(i,w,gold);unveil(reveal?0:3);
+   return {scene,eye,weather,unveil}
   }
-  return {scene,eye,weather,unveil,dispose:()=>{for(const item of assets)item.dispose()}}
+ }
+ function* prepare(){
+  for(const m of models){bikesInGlass.push(miniature(m));yield}
+  for(const [r,route] of trails.entries()){
+   if(route.free)continue;
+   const exhibit=stages[r]=build(r);yield;
+   for(let w=0;w<themes.length;w++){
+    const {scene,eye,weather}=exhibit((r*themes.length+w)%bikesInGlass.length,w,true,true);
+    eye.position.set(5,3,-8);eye.lookAt(0,1,0);
+    weather(0);renderer.render(scene,eye);yield
+   }
+  }
  }
  function frame(dt,time){
   const a=active;
@@ -347,7 +381,7 @@ const crystalViewer=(()=>{
  }
  function close(){
   const a=active;if(!a)return;
-  active=null;a.panel.remove();a.dispose();
+  active=null;a.panel.remove();
   $('modal').inert=false;document.body.classList.remove('viewCrystal');
   if(mode==='garage'){lastChoice=-1;displayGarage(0)}
   else renderer.render(world,camera);
@@ -371,7 +405,7 @@ const crystalViewer=(()=>{
     <button id="crystalMinus" aria-label="縮小">−</button><button id="crystalPlus" aria-label="放大">＋</button>
     <button id="crystalReset">${icon('aim')}回正</button></footer>`;
   const [sky,accent,bg]=themes[w];
-  const a=active={...build(i,r,w,gold,prize&&!reduced),prize,reduced,revealing:prize,born:performance.now(),panel,time:0,drawn:-Infinity,dirty:true,zoom:1,yaw:home,pitch:.14,auto:false,fingers:new Map()};
+  const a=active={...stages[r](i,w,gold,prize&&!reduced),prize,reduced,revealing:prize,born:performance.now(),panel,time:0,drawn:-Infinity,dirty:true,zoom:1,yaw:home,pitch:.14,auto:false,fingers:new Map()};
   document.body.append(panel);document.body.classList.add('viewCrystal');$('modal').inert=true;
   $('scene').style.setProperty('--crystal-sky',sky);$('scene').style.setProperty('--crystal-base',bg);
   panel.style.setProperty('--crystal-light',accent);
@@ -435,5 +469,5 @@ const crystalViewer=(()=>{
   panel.focus({preventScroll:true});
   frame(0,performance.now())
  }
- return {open,frame,get active(){return !!active}}
+ return {open,frame,prepare,get active(){return !!active}}
 })();

@@ -19,8 +19,9 @@ function fittingRoom(){
   const windowAt=(a,b,c,d)=>smooth(a,b,phase)*(1-smooth(c,d,phase));
   const on=(slot,a,b,c,d)=>part===slot?windowAt(a,b,c,d):0;
   const sway=sin(t*1.12),breath=sin(t*1.85),tilt=sin(t*.78+.3);
-  const pantsCheck=on(3,0,.23,.53,.84),crouch=on(3,.35,.61,.7,.98);
-  const jacket=on(2,0,.19,.29,.48),reach=on(2,.29,.56,.75,1);
+  const pantsCheck=on(3,0,.23,.53,.84),crouch=on(3,.35,.61,.7,.98)+on(7,.04,.34,.57,.97);
+  const secure=on(6,0,.23,.47,.66),capTest=on(7,.13,.36,.51,.71);
+  const jacket=on(2,0,.19,.29,.48),reach=on(2,.29,.56,.75,1)+on(6,.5,.76,.84,1);
   const helmet=on(0,0,.29,.7,1),goggles=on(1,0,.29,.71,1);
   const sideTest=on(0,.29,.39,.42,.52)-on(0,.42,.53,.55,.65);
   const liftTest=on(0,.52,.63,.66,.74);
@@ -33,7 +34,7 @@ function fittingRoom(){
   hips.position.set(shift,.93-bend,.02+.072*crouch-.029*flex);
   pants.color.copy(C(r.colors[6]));
   torso.position.copy(hips.position);torso.position.y+=.005*breath;
-  torso.rotation.set(-.04+.013*breath-.22*flex-.31*crouch-.088*reach-.09*pantsCheck,
+  torso.rotation.set(-.04+.013*breath-.22*flex-.31*crouch-.41*capTest-.088*reach-.09*pantsCheck,
    .035*tilt+.16*(right-left)+.1*jacket-.085*wristTest,.022*sway+.059*(left-right));
   helm.rotation.set(-.14-.014*breath-.26*pantsCheck-.24*wristTest-.16*flex+.095*crouch+.042*liftTest,
    .105*tilt+.04*sin(2*t)+.059*sideTest+.13*(right-left),.021*breath-.026*sideTest,'YXZ');
@@ -70,7 +71,12 @@ function fittingRoom(){
     const z=tips.normalize().negate(),x=back.cross(z).normalize(),y=z.clone().cross(x);
     pose.slerp(new T.Quaternion().setFromRotationMatrix(new T.Matrix4().makeBasis(x,y,z)),weight)
    }
-   if(pantsCheck)aim(pantsCheck,body(V(s*(.11+.054*tighten),.068+.022*tighten,-.224)),
+   if(secure)aim(secure,body(V(s*(.213-.036*on(6,.22,.31,.38,.46)),.194,-.254)),V(-s,-.6,0),V(.4*s,0,-1));
+   if(capTest){
+    const knee=r.legs[s===1?1:0].knee.position;
+    aim(capTest,V(knee.x+s*.05,knee.y+.078,knee.z-.139),V(-s*.12,-1,.04),V(s*.23,0,-1))
+   }
+   if(pantsCheck)aim(pantsCheck,body(V(s*(.11+.054*tighten),.068+.022*tighten,-.244)),
     V(-s*.54,-1,0),V(s*.44,0,-1));
    if(jacket)aim(jacket,body(V(s*.16,.163-.057*tuck,-.224)),V(-s*.35,-1,0),V(s*.57,0,-1));
    if(reach)aim(reach,V(s*(.267+.043*reach),1.126+.036*reach,-.526),V(0,-.33,-1),V(0,1,-.32));
@@ -88,7 +94,7 @@ function fittingRoom(){
     hand.z-=.277*sin(PI*high);
     hand.x+=s*.078*sin(PI*high)
    }
-   hand.z-=.079*sin(PI*(jacket+pantsCheck))+.058*sin(PI*wristTest);
+   hand.z-=.079*sin(PI*(jacket+pantsCheck+secure+capTest))+.058*sin(PI*wristTest);
    const line=V().subVectors(hand,shoulder),length=line.length();line.normalize();
    const pole=V(s*(.67+.56*(reach+grip)),-.3-.52*high,1-1.76*high-.66*(reach+grip));
    pole.addScaledVector(line,-line.dot(pole)).normalize();

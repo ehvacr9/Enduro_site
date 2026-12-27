@@ -2,13 +2,13 @@
 
 在「穿裝備」點款式下方的色票試穿。右側露出半個色票時，可橫滑、拖曳或使用滾輪查看其餘配色。滑鼠移到色票上可預覽色名，移開後恢復目前的選色。鍵盤可用左右方向鍵移動焦點，按 Enter 試穿。按「儲存」才會套用穿搭並在本機記住各款式的選色。按「去越野」時若有未儲存的變更，會先詢問是否放棄。
 
-這裡收錄 48 款共 295 組搭配，包含不同年份與市場。表中按選單排列，列出原廠或通路的英文識別名。優先核對品牌頁，舊品補查歷年型錄、原廠零件與通路資料。網站會依地區調整庫存，部分連結可能顯示其他預設色。
+這裡收錄 64 款共 323 組搭配，包含不同年份與市場。表中按選單排列，列出原廠或通路的英文識別名。優先核對品牌頁，舊品補查歷年型錄、原廠零件與通路資料。網站會依地區調整庫存，部分連結可能顯示其他預設色。
 
 ## 遊戲如何呈現
 
 - 每件部品有兩個主要色區。需要第三色時，利用原有帽簷壓筋、鏡帶、袖片、褲管和靴扣上色。可點選有連結的色名或右欄資料查證來源。標有 ◈ 的 83 組另有彩繪或織紋。
 - 原廠未提供校色色票。色值、反射和分色面積依遊戲燈光與模型近似，亮面、消光、碳纖和螢光等名稱用來辨識商品版本。
-- 所有款式都依部位繪製品牌圖樣。標誌、專屬插畫與分色的比對方式見[48 款彩繪對照](kit-graphics.md)。部分多色款只取主要三色。
+- 所有款式都依部位繪製品牌圖樣。標誌、專屬插畫與分色的比對方式見[64 款彩繪對照](kit-graphics.md)。部分多色款只取主要三色。
 
 ## 01 越野褲 · 53 組
 
@@ -99,3 +99,31 @@ Techstar Knif、Fluid Grid 的第三色落在袖片、褲管的窄條。系列�
 | SPY+ Foundation | Matte Black · Clear<br>Matte Blue · Clear<br>[Matte Smoke · Clear](https://eyedictive.com/products/spy-optic-foundation-motocross-goggles)<br>[Checkers · Clear ◈](https://www.spyoptic.com/us/sale/goggles/motocross-goggles/foundation-110281.html)<br>[Matte USA · Clear ◈](https://www.spyoptic.com/products/spy-foundation-matte-usa-moto-goggles) | [霧黑帶・透明](https://www.spyoptic.com/products/spy-foundation-matte-black-clear-moto-goggles?variant=53904143810867)、[霧藍帶・透明](https://www.spyoptic.com/products/spy-foundation-matte-blue-moto-goggles) |
 | FOX Vue Core | Core Black · Clear<br>Core Flo Red · Clear<br>Core Flo Orange · Clear<br>Core Flo Yellow · Clear<br>Core Steel Grey · Clear<br>[Core Blue Jewel · Silver Mirror](https://www.denniskirk.com/fox/vue-core-goggles.PFPE8E9KN.prdf) | [黑](https://www.foxracing.com/product/vue-core-goggles/40566.html?dwvar_40566_color=001)、[紅](https://www.foxracing.com/product/vue-core-goggle-%5Bflo-red%5D-os/31353-110-OS.html)、[Dennis Kirk](https://www.denniskirk.com/fox/vue-core-goggles.PFPDS513.prdf) |
 | 100% Strata 2 | Blue · Clear<br>Blue · Mirror Red/Blue<br>Purple · Clear<br>Purple · Red/Blue Mirror<br>Red / Black · Clear<br>Red / Black · Mirror Red<br>[Neon Yellow · Mirror Pink](https://www.100percent.com/products/strata-2-goggle-neon-yellow)<br>[Neon Orange · Mirror True Gold](https://www.100percent.com/products/strata-2-goggle-neon-orange)<br>[Neon Green · Blue Mirror](https://www.100percent.com/products/strata-2-goggle-neon-green) | [藍](https://www.100percent.com/products/strata-2-goggle-blue)、[紫](https://www.100percent.com/products/strata-2-goggle-purple)、[紅黑](https://www.100percent.com/products/strata-2-goggle-red) |
+
+## 07 越野護甲 · 17 組
+
+[原廠產品與造型資料](kit-models.md#07-越野護甲)
+
+| 款式 | 顏色 |
+| --- | --- |
+| FOX Raceframe | Black、Dark Shadow |
+| FOX R3 | Black、White |
+| FOX Raceframe Impact | Black、Flo Yellow、Dark Shadow |
+| Alpinestars A-1 | White / Black / Red |
+| Alpinestars Bionic Action | Black / White、White / Black |
+| Leatt 3.5 | Black、White、Red |
+| Leatt 3.5 Pro | Black、White |
+| Leatt 5.5 Pro Evo | Black、White |
+
+## 08 護膝蓋 · 11 組
+
+[原廠產品與造型資料](kit-models.md#08-護膝蓋)
+
+| 款式 | 顏色 |
+| --- | --- |
+| FOX Titan Race、Titan Sport、Titan Pro D3O | 各為 Black |
+| Alpinestars Bionic Plus | Black |
+| Alpinestars SX-1 Plasma | Black / Red |
+| Leatt Dual Axis | Black、White、Forge Grey |
+| Leatt Dual Axis Pro | Black、White |
+| Leatt 3DF 5.0 Evo EXT | Black |

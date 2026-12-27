@@ -9,7 +9,11 @@ const kitModels=[mxHelmets,...[
  [['tech8','Alpinestars','Tech 8'],['tech10','Alpinestars','Tech 10'],['instinct','FOX','Instinct'],['flexlock','Leatt','5.5 FlexLock'],
   ['sg12','Gaerne','SG12'],['crossfire','Sidi','Crossfire 3'],['tech7','Alpinestars','Tech 7'],['comp','FOX','Comp']],
  [['dirtpaw','FOX','Dirtpaw'],['flexair','FOX','Flexair'],['fullbore','Alpinestars','Full Bore V2'],['lite','Leatt','4.5 Lite'],
-  ['bomber','FOX','Bomber'],['radar','Alpinestars','Radar'],['element',"O’NEAL",'Element'],['air','TLD','Air']]
+  ['bomber','FOX','Bomber'],['radar','Alpinestars','Radar'],['element',"O’NEAL",'Element'],['air','TLD','Air']],
+ [['raceframe','FOX','Raceframe'],['r3','FOX','R3'],['impact','FOX','Raceframe Impact'],['a1','Alpinestars','A-1'],
+  ['bionic','Alpinestars','Bionic Action'],['leatt35','Leatt','3.5'],['pro35','Leatt','3.5 Pro'],['pro55','Leatt','5.5 Pro Evo']],
+ [['titan-race','FOX','Titan Race'],['titan-sport','FOX','Titan Sport'],['titan-pro','FOX','Titan Pro D3O'],['bionic-plus','Alpinestars','Bionic Plus'],
+  ['sx1','Alpinestars','SX-1 Plasma'],['dual','Leatt','Dual Axis'],['dual-pro','Leatt','Dual Axis Pro'],['3df','Leatt','3DF 5.0 Evo EXT']]
 ].map(list=>list.map(([id,brand,name])=>({id,brand,name})))];
 function kitSelection(ids){
  return kitModels.map((list,i)=>list.find(item=>item.id===ids?.[i])?.id??list[0].id)
@@ -37,11 +41,13 @@ function gearShape(piece,id,s=1){
  if(gearShapes.has(key))return gearShapes.get(key);
  const d=riderDyes(0),root=new T.Group();
  if(piece==='chest'){
-  riderGear.armor(root,d.jersey,d.pad,id)
+  riderGear.jersey(root,d.jersey,d.pad,id)
+ }else if(piece==='armor'){
+  riderGear.armor(root,d.shell,d.strap,id)
  }else if(piece==='upper'||piece==='sleeve'||piece==='thigh'){
   riderGear.fabric(root,piece,id,d,s)
  }else if(piece==='knee'){
-  riderGear.knee(root,s,d.knee,id)
+  riderGear.knee(root,s,d.cup,d.band,id)
  }else if(piece==='boot'||piece==='shaft'){
   const foot=new T.Group(),shaft=new T.Group();
   riderGear.boot(foot,shaft,s,d.boot,d.guard,id);
@@ -95,13 +101,13 @@ function fitGear(m,items,colors){
    if(items[part]===r.items[part])return;
    o.geometry.dispose();o.geometry=copyGear(gearShape(piece,items[part],s))
   }
-  swap(r.chest,'chest',2);
+  swap(r.chest,'chest',2);swap(r.armor,'armor',6);
   for(const arm of r.arms){
    swap(arm.a,'upper',2,arm.s);swap(arm.c,'sleeve',2,arm.s);
    swap(arm.cover,arm.s>0&&!m.instruments.starter?'kickGrip':'grip',5,arm.s)
   }
   for(const leg of r.legs){
-   swap(leg.thigh,'thigh',3,leg.s);swap(leg.knee.children[0],'knee',3,leg.s);
+   swap(leg.thigh,'thigh',3,leg.s);swap(leg.knee.children[0],'knee',7,leg.s);
    swap(leg.boot.children[0],'boot',4,leg.s);swap(leg.shaft.children[0],'shaft',4,leg.s)
   }
   r.colors=null
@@ -109,12 +115,13 @@ function fitGear(m,items,colors){
  r.items=items.slice();paintRider(m,colors)
 }
 
-// 在同一個 WebGL 畫布逐幀畫選項。取用與實際換裝相同的網格，縮圖各自著色。
+// 沿用主畫布。進站多張縮圖合在一次回讀，改色時只畫待更新的那張。
 function gearThumbnails(){
  const room=new T.Scene(),stand=group(room),eye=new T.OrthographicCamera(-1,1,.75,-.75,.01,6);
  lights(room,false);
  const viewport=new T.Vector4(),clip=new T.Vector4();
- return (target,part,id,items,colors)=>{
+ const sheet=document.createElement('canvas');
+ function draw(target,part,id,items,colors,left=0,top=0,batch=false){
   const add=(geo,x=0,y=0,z=0)=>{
    const g=copyGear(geo);paintDyeGeometry(g,colors);
    return mesh(stand,g,kitFinish,x,y,z)
@@ -143,11 +150,15 @@ function gearThumbnails(){
    view(.975,.223,.36,.19);
    for(const s of [-1,1]){
     const thigh=make('thigh',s,s*.137,.264);
-    thigh.scale.y=.418;alignFabric(thigh,V(s*.15,-1,0).normalize());
-    make('knee',s,s*.17,.04,-.02)
+    thigh.scale.y=.418;alignFabric(thigh,V(s*.15,-1,0).normalize())
    }
   }else if(part===4){
    view(.621,.114,.77,.35);make('boot',1);make('shaft',1)
+  }else if(part===6){
+   make('armor',1);view(.795,.25,.48,.27)
+  }else if(part===7){
+   for(const s of [-1,1])make('knee',s,.119*s,0,0).rotation.y=-s*.16;
+   view(.535,0,.53,.39)
   }else{
    const hand=make('flatGlove',1);
    hand.rotation.set(-1.4,0,PI-.23,'ZXY');view(.265,.01,.22,.11)
@@ -156,14 +167,32 @@ function gearThumbnails(){
   const clipped=renderer.getScissorTest();
   renderer.getViewport(viewport);renderer.getScissor(clip);
   try{
-   renderer.setViewport(0,0,w/dpr,h/dpr);renderer.setScissor(0,0,w/dpr,h/dpr);renderer.setScissorTest(true);
+   renderer.setViewport(left/dpr,top/dpr,w/dpr,h/dpr);renderer.setScissor(left/dpr,top/dpr,w/dpr,h/dpr);renderer.setScissorTest(true);
    renderer.render(room,eye);
-   const g=target.getContext('2d');
-   g.globalCompositeOperation='copy';g.drawImage(source,0,source.height-h,w,h,0,0,w,h)
+   if(!batch)copy(target,source,0,source.height-h)
   }finally{
    renderer.setScissorTest(clipped);renderer.setScissor(clip);renderer.setViewport(viewport);
    for(const node of stand.children)node.geometry.dispose();
    stand.clear()
   }
  }
+ function copy(target,source,x,y){
+  const g=target.getContext('2d'),{width:w,height:h}=target;
+  g.globalCompositeOperation='copy';g.drawImage(source,x,y,w,h,0,0,w,h)
+ }
+ draw.batch=queue=>{
+  const source=renderer.domElement,{width:w,height:h}=queue[0].art;
+  const cols=min(4,floor(source.width/w)),rows=min(2,floor(source.height/h));
+  if(!cols||!rows)return false;
+  const entries=queue.splice(0,cols*rows);
+  if(sheet.width!==w*cols||sheet.height!==h*rows){sheet.width=w*cols;sheet.height=h*rows}
+  entries.forEach(({art,part,id,items,colors},i)=>draw(art,part,id,items,colors,i%cols*w,floor(i/cols)*h,true));
+  copy(sheet,source,0,source.height-sheet.height);
+  entries.forEach(({art,signature},i)=>{
+   copy(art,sheet,i%cols*w,sheet.height-(floor(i/cols)+1)*h);
+   art.dataset.paint=signature;art.style.visibility=''
+  });
+  return true
+ };
+ return draw
 }

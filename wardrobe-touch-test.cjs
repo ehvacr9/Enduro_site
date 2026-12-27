@@ -18,6 +18,8 @@ phoneTest(inspect,async(page,send)=>{
   near(angle(a,b),0);near(a.zoom,b.zoom,.001);
   near(a.x,b.x,.5);near(a.y,b.y,.5)
  };
+ // 起始建模獨立等候。進入後的每次手勢仍採原本的操作逾時。
+ await page.waitForSelector('#introSkip');
  await tap('introSkip');await tap('kitOpen');
  await page.waitForFunction(()=>!document.querySelector('#menu').inert);
  await page.waitForFunction(()=>document.querySelectorAll('#kitOptions canvas[data-paint]').length===8);

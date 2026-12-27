@@ -51,6 +51,10 @@ const fs=require('node:fs');
   const info=JSON.parse(manifest.data);
   assert.deepEqual([info.display,info.orientation,info.start_url,info.scope],['fullscreen','landscape',origin,origin]);
   assert.deepEqual(info.icons.map(i=>i.sizes),['192x192','512x512']);
+  // A new HTTPS visit opens the local player-name form before the tour.
+  await page.waitForSelector('#entryGo');
+  await page.locator('#entryName').evaluate(input=>{input.value='Trail43'});
+  await tap('#entryGo');
   await page.waitForSelector('#introSkip');await bounds('#introGuide');await tap('#introSkip');
   const {w,h,turnedScreen}=await state();
   assert.deepEqual([w,h,turnedScreen],[phone.viewport.height,phone.viewport.width,true]);
@@ -83,6 +87,21 @@ const fs=require('node:fs');
   assert.deepEqual(await page.evaluate(()=>locks),['landscape','landscape','unlock']);
   await page.evaluate(()=>{delete document.documentElement.requestFullscreen});
   console.log('App manifest, portrait garage, fallback, orientation change and native toggle passed');
+  assert.equal(await page.getAttribute('meta[name=apple-mobile-web-app-status-bar-style]','content'),'black');
+  await page.evaluate(()=>{
+   Object.defineProperty(navigator,'standalone',{value:true,configurable:true});
+   window.dispatchEvent(new Event('pageshow'))
+  });
+  assert.equal(await page.locator('html').evaluate(el=>el.classList.contains('installedGame')),true);
+  const clearEdge=async()=>assert.deepEqual(await page.evaluate(()=>[...document.querySelectorAll(
+   '#scene,#tools button,#hud .glass,.overlay')].filter(el=>getComputedStyle(el).backdropFilter!=='none').map(el=>el.id)),[]);
+  await clearEdge();
+  for(const [width,height,safe] of [[844,390,47],[852,393,59],[812,375,44]]){
+   await page.setViewportSize({width,height});await insets(safe,safe,0,21);
+   await page.waitForFunction(w=>probe().w===w,width);
+   assert.ok((await bounds('#brand')).x>=safe);
+   const full=await bounds('#full');assert.ok(full.x+full.width<=width-safe+1)
+  }
 
   await page.setViewportSize({width:390,height:844});await insets(0,0,47,21);
   await page.waitForFunction(()=>probe().turnedScreen&&probe().w===844);
@@ -142,6 +161,8 @@ const fs=require('node:fs');
   await tap('#miniOpen');await bounds('#atlas');await tap('#atlasExit');
   await allPressed(false);
   assert.deepEqual(errors,[]);
+  await clearEdge();
+  console.log('Installed app, safe areas, no extra blur in garage or ride passed');
   console.log('Rotated flight, briefing, riding, three-finger input and both maps passed')
  }finally{await browser.close()}
 })().catch(e=>{console.error(e);process.exitCode=1});

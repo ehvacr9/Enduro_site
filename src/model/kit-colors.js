@@ -415,6 +415,26 @@ const kitFinishes=(()=>{
     tone('orange','橙','Solid Orange',orange,mars),
     tone('cyclops','Cyclops・黑黃','Cyclops Black / Flo Yellow',black,neon,undefined,stripes,1)
    ]
+  },
+  { // 護具的顏色只列對應款式的版本，不套用越野衣色票。
+   raceframe:[tone('black','黑','Black',black,graphite),tone('shadow','深影灰','Dark Shadow',graphite,ink)],
+   r3:[tone('black','黑','Black',black,ink),tone('white','白','White',white,ink)],
+   impact:[tone('black','黑','Black',black,graphite),tone('yellow','螢光黃','Flo Yellow',neon,black),tone('shadow','深影灰','Dark Shadow',graphite,ink)],
+   a1:[tone('white','白黑紅','White / Black / Red',white,red)],
+   bionic:[tone('black','黑白','Black / White',black,white),tone('white','白黑','White / Black',white,black)],
+   leatt35:[tone('black','黑','Black',black,graphite),tone('white','白','White',white,black),tone('red','紅','Red',red,black)],
+   pro35:[tone('black','黑','Black',ink,black),tone('white','白','White',white,black)],
+   pro55:[tone('black','黑','Black',carbon,black),tone('white','白','White',white,carbon)]
+  },
+  {
+   'titan-race':[tone('black','黑','Black',black,graphite)],
+   'titan-sport':[tone('black','黑','Black',black,ink)],
+   'titan-pro':[tone('black','黑','Black',ink,graphite)],
+   'bionic-plus':[tone('black','黑','Black',black,carbon)],
+   sx1:[tone('black-red','黑紅','Black / Red',black,red)],
+   dual:[tone('black','黑','Black',black,carbon),tone('white','白','White',white,black),tone('grey','鍛灰','Forge Grey',graphite,black)],
+   'dual-pro':[tone('black','黑','Black',ink,graphite),tone('white','白','White',white,ink)],
+   '3df':[tone('black','黑','Black',carbon,ink)]
   }
  ]
 })();
@@ -439,7 +459,7 @@ function readKitFinishes(saved){
    const paints=kitFinishes[i][id];
    const key=saved.finishes?.[i]?.[id]??(id==='oneal-3'?saved.solid:null);
    let paint=paints.find(p=>p.id===key);
-   if(!paint&&!saved.finishes&&saved.colors&&saved.items[i]===id&&id!=='oneal-3'){
+   if(!paint&&!saved.finishes&&saved.colors?.length>i*2+1&&saved.items[i]===id&&id!=='oneal-3'){
     const score=p=>distance(saved.colors[2*i],p.main)+distance(saved.colors[2*i+1],p.accent);
     paint=paints.reduce((a,b)=>score(a)<=score(b)?a:b)
    }

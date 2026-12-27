@@ -2,7 +2,7 @@
 
 [操作指南](guide.md#穿裝備) · [越野帽](helmets.md) · [騎士動作](rider-gear.md)
 
-在車庫按「穿裝備」，點下排任何部位即可試穿。每類第一款是預設款，可從人偶兩側的標註核對品牌和型號。六個部位各有八款，所有款式都能獨立挑選[原廠配色](kit-colors.md)。
+在車庫按「穿裝備」，點下排任何部位即可試穿。每類第一款是預設款，可從人偶兩側的標註核對品牌和型號。八個部位各有八款，所有款式都能獨立挑選[原廠配色](kit-colors.md)。
 
 選款時對照歷年評測、舊款型錄與現行原廠產品頁，優先保留在騎乘距離仍看得出的輪廓、分片、扣具和接合方式。以下左欄連到參考產品或評測，右欄記錄遊戲的造型取捨。所有款式都用遊戲的幾何模型重新繪製。造型、比例、色塊與通風紋路依角色調整，[標誌和分色](kit-graphics.md)分區繪製，商品圖只用於比對。遊戲中的搭配不代表實品尺寸相容，也不會改變車輛性能或防護效果。
 
@@ -77,7 +77,7 @@
 | [O’NEAL Element Classic](https://oneal.com/products/oneal-element-classic-pant-black-black) | 外側布料較寬，膝前以五道橫褶表示伸縮區。 |
 | [Troy Lee Designs SE Pro](https://troyleedesigns.com/products/sp24-se-pro-pant-wavez-black-multi) | 大腿加透氣面、內膝加深，外側與膝前保留窄縱紋。 |
 
-衣褲色帶與裁片共用接邊，避免兩面重疊閃爍。保留內側踩發空間，褲管沿小腿收進靴筒。護膝輪廓同時表現褲料包覆後的形狀。
+衣褲色帶與裁片共用接邊，避免兩面重疊閃爍。保留內側踩發空間，褲管沿小腿收進靴筒。另選的護膝蓋固定在屈膝關節上。
 
 ## 越野車靴
 
@@ -94,10 +94,40 @@
 
 靴筒朝向膝蓋，鞋頭與鞋底則跟隨腳掌。八款共用腳踏接觸面與煞車踏點，避免造型變更讓腳浮在踏板上。
 
+## 07 越野護甲
+
+越野衣的胸片、衣領、袖口與下襬單獨成形。縮圖只顯示所選的單件，試穿和騎乘再把護甲穿在外層。背號保留在最外面。儲存時騎士會扣緊兩側，再前伸雙臂。
+
+| 款式與配色資料 | 模型取捨 |
+| --- | --- |
+| FOX [Raceframe Roost](https://www.foxracing.com/product/raceframe-roost-chest-guard/24227.html) | 薄胸板、短下襬與窄肩帶。 |
+| FOX [R3](https://www.foxracing.com/product/r3-chest-guard/40594.html?dwvar_40594_color=008) | 硬肩蓋、橫向通風槽和兩側可見的束帶。 |
+| FOX [Raceframe Impact](https://www.foxracing.com/product/raceframe-impact-ce-%5Bflo-ylw%5D/24265-130-S%2FM.html) | 分節前胸加長，背片和側翼比 Roost 厚。 |
+| Alpinestars [A-1](https://gb.alpinestars.com/products/a-1-roost-guard-white-black-red) | 短版白色胸板搭黑邊和斜向紅色壓條。 |
+| Alpinestars [Bionic Action](https://www.alpinestars.com/products/bionic-action-chest-protector) | 胸側細通風孔、兩側支撐和對比斜條。 |
+| Leatt [3.5](https://us.leatt.com/collections/mtb-protection/products/chest-protector-3-5-my27) | 低輪廓前後片，保留肩部活動範圍。 |
+| Leatt [3.5 Pro](https://us.leatt.com/collections/moto-chest-protection/products/chest-protector-3-5-pro) | 肩蓋下有軟墊，搭配短胸板。 |
+| Leatt [5.5 Pro Evo](https://us.leatt.com/collections/all-products/products/chest-protector-5-5-pro-evo-my27) | 加寬胸背板、分片側翼和較大的肩部包覆。 |
+
+## 08 護膝蓋
+
+護膝跟著膝關節轉動，越野褲只控制褲料。儲存時屈膝、雙手向膝蓋靠近再起身。遊戲以可見外殼表現款式差異，靴筒內的長護脛縮短，轉軸為造型，沒有模擬內部機構。
+
+| 款式與配色資料 | 模型取捨 |
+| --- | --- |
+| FOX [Titan Race](https://www.foxracing.com/product/titan-race-ce-kneeshin-pads/25191.html) | 膝前硬殼及較長的下方搭片。 |
+| FOX [Titan Sport](https://www.foxracing.com/product/titan-sport-ce-kneeshin-pads/25192.html) | 較窄的殼體與兩道上緣開口。 |
+| FOX [Titan Pro D3O](https://www.foxracing.com/product/titan-pro-d3o-ce-knee-pads/25190.html) | 側邊鉸接、較多通風槽和護脛搭片。 |
+| Alpinestars [Bionic Plus](https://www.alpinestars.com/products/bionic-plus-knee-protectors) | 黑色護片與下方斜肋。 |
+| Alpinestars [SX-1 Plasma](https://www.alpinestars.com/products/sx-1-plasma-knee-protector) | 黑底白星、紅色內緣與雙樞點。 |
+| Leatt [Dual Axis](https://us.leatt.com/collections/adv-protection/products/knee-shin-guard-dual-axis-my27) | 左右分向的關節蓋、雙鉚點和膝窩束帶。 |
+| Leatt [Dual Axis Pro](https://us.leatt.com/collections/moto-protection/products/knee-shin-guard-dual-axis-pro-my27) | 膝上分片及包覆側梁。 |
+| Leatt [3DF 5.0 Evo EXT](https://us.leatt.com/collections/moto-protection/products/knee-guard-3df-5-0-evo-ext-my27) | 軟式輪廓、寬束帶，省去硬殼樞軸。 |
+
 ## 穿模檢查範圍
 
 - 八頂帽、八款護目鏡交叉測試 64 組，量測鏡片與鏡帶染色表面是否切入帽殼和帽簷。
-- 試穿時的六個穿戴檢查動作各取 11 個位置，以 64 組交叉搭配檢查兩側手腕與膝靴接合，共 4,224 組。另檢查雙手彼此、手與胸甲和大腿的間隙，扶帽與理鏡帶時也檢查手和帽體。
+- 試穿時的八個穿戴檢查動作各取 11 個位置，以 64 組交叉搭配檢查兩側手腕與膝靴接合，共 5,632 組。另檢查雙手彼此、手與胸甲和大腿的間隙，扶帽與理鏡帶時也檢查手和帽體。
 - 每款車測試 64 種越野衣與越野手套搭配，同步測試 64 種越野褲與靴子搭配。19 款車各取六種姿勢，合計 7,296 組。檢查左右袖口與指節護塊、靴身與大腿、護脛與膝片。姿勢包含坐姿、站姿、前後移重心轉把煞車與左右伸腿。出腳時一併輸入車身傾角與轉向，檢查膝片下緣是否隨小腿轉動並避開靴筒。若關節矩陣或碰撞範圍出現無效座標，測試會中止並報錯。
 - 另在七款有膨脹室或踩發機構的車上，以八組越野褲與越野車靴搭配取樣 22,488 次。檢查伸腿、踩地、煞車和適用車款的冷熱車踩發動作，包含排氣管、腳踏、引擎、後煞車與踩發桿的相對位置。
 - 可見零件以三角網格做相交判定。靴筒包覆褲管、內袖接合腕口等刻意疊合處允許接觸。這些檢查涵蓋指定部位與姿勢，未逐幀窮舉所有摔車、地形和動畫組合。

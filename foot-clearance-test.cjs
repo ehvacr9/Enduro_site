@@ -103,10 +103,10 @@ function checkClearance(outfits=false,fittingOnly=false){
    // 整件車衣配每一副手套，整件車褲配每一雙靴子。四肢各自測量。
    for(let j=0;j<8;j++)for(let k=0;k<8;k++){
     const items=kitSelection();
-    for(const n of (i?[2,3,4,5]:[0,1,2,3,4,5]))items[n]=kitModels[n][n===1||n>=4?k:j].id;
+    for(const n of (i?[2,3,4,5,6,7]:[0,1,2,3,4,5,6,7]))items[n]=kitModels[n][n===1||n===4||n===5||n===6?k:j].id;
     fitGear(m,items,originalKit(i));
     clothes[j]??=r.legs.map((leg,side)=>({
-     sleeve:parts(r.arms[side].c),thigh:parts(leg.thigh),knee:layer(leg.knee.children[0],7)
+     sleeve:parts(r.arms[side].c),thigh:parts(leg.thigh),knee:layer(leg.knee.children[0],14)
     }));
     gear[k]??=r.legs.map((leg,side)=>({
      knuckle:layer(r.arms[side].cover,11),boot:parts(leg.boot),shin:layer(leg.shaft.children[0],9)
@@ -120,12 +120,12 @@ function checkClearance(outfits=false,fittingOnly=false){
       expectClear('knee',arm.shin,arm.knee,id)
      }
     }
-    // 試穿時不依賴車身。六個穿戴檢查動作各檢查就位、施力與回復全程的 11 個位置。
+    // 試穿時不依賴車身。八個穿戴檢查動作各檢查就位、施力與回復全程的 11 個位置。
     if(i===0){
      fitting.room.add(r.torso,r.limbs);
      if(!j&&!k){
       // 連續抬手時的袖口方向不能在前臂直立處翻面。
-      for(let step=0;step<6;step++){
+      for(let step=0;step<8;step++){
        const previous=r.arms.map(a=>a.c.quaternion.clone());
        for(let n=0;n<=120;n++){
         fitting.stand(r,step+n/60,step,n/120);
@@ -137,9 +137,9 @@ function checkClearance(outfits=false,fittingOnly=false){
        }
       }
      }
-     const head=parts(r.helm),chest=parts(r.chest);
+     const head=parts(r.helm),chest=parts(r.chest,r.armor);
      const hands=r.arms.map(a=>parts(a.knuckles,a.glove,...a.fingers.flatMap(f=>[f.upper,f.tip])));
-     for(let step=0;step<6;step++)for(let n=0;n<=10;n++){
+     for(let step=0;step<8;step++)for(let n=0;n<=10;n++){
       fitting.stand(r,step+n*.08,step,n/10);
       fitting.room.updateMatrixWorld(true);
       const id=['fitting',j,k,step,n].join('/');
@@ -148,7 +148,7 @@ function checkClearance(outfits=false,fittingOnly=false){
       for(const [side,hand] of hands.entries()){
        hand.pose();
        if(step<2)expectClear('headHand',head,hand,id);
-       expectClear('chestHand',chest,hand,id);
+       expectClear('chestHand/'+step+'/'+n,chest,hand,id);
        expectClear('pantsHand',links[side].thigh,hand,id)
       }
       expectClear('hands',hands[0],hands[1],id);
@@ -176,7 +176,7 @@ function checkClearance(outfits=false,fittingOnly=false){
  for(let style=0;style<8;style++)for(const [i,bike] of bikes.entries()){
   if(!bike.oil&&!kickKits[bike.code])continue;
   const m=garageBike(i),k=m.kicker;
-  const items=kitSelection();items[3]=kitModels[3][style].id;items[4]=kitModels[4][style].id;
+  const items=kitSelection();items[7]=kitModels[7][style].id;items[3]=kitModels[3][style].id;items[4]=kitModels[4][style].id;
   fitGear(m,items,originalKit(i));
   selected=i;
   const code=bike.code,leg=m.rider.legs[1],pedal=m.pedals.arms[1];
@@ -266,7 +266,7 @@ const assert=require('node:assert/strict'),fs=require('node:fs'),{chromium}=requ
   if(fittingOnly||process.argv.includes('--outfits')){
    const report=await page.evaluate(quick=>auditFeet(true,quick),fittingOnly);
    assert.deepEqual(errors,[]);console.log(JSON.stringify(report));
-   assert.equal(report.eyePairs,64);assert.equal(report.poses,fittingOnly?0:19*64*6);assert.equal(report.fittings,64*6*11);
+   assert.equal(report.eyePairs,64);assert.equal(report.poses,fittingOnly?0:19*64*6);assert.equal(report.fittings,64*8*11);
    assert.deepEqual(report.errors,{});
    return
   }

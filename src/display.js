@@ -84,6 +84,7 @@ bindTurnedScroll(document.querySelector('#modal .dialog'),e=>!!$('bikeReport')||
   }
   nativeActive=active;
   root.classList.toggle('fitted',fitted);
+  root.classList.toggle('installedGame',!!launched());
   const on=active||fitted;
   for(const button of buttons){
    const label=active?'退出全螢幕':fitted?'退出滿版':launched()?'切換滿版':'切換全螢幕';

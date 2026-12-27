@@ -10,7 +10,7 @@ const kitMarks=(()=>{
   if(sheet)return sheet;
   const canvas=document.createElement('canvas');
   canvas.width=1280;canvas.height=160*rows;
-  const c=canvas.getContext('2d'),light='#f00',dark='#0f0',spot='#00f';
+  const c=canvas.getContext('2d',{willReadFrequently:true}),light='#f00',dark='#0f0',spot='#00f';
   const tile=(slot,draw)=>{
    const i=slot-1;c.save();c.translate(i%4*320,Math.floor(i/4)*160);
    c.beginPath();c.rect(4,4,312,152);c.clip();c.lineJoin='round';draw();c.restore()
@@ -146,8 +146,22 @@ const kitMarks=(()=>{
   tile(38,()=>word('100%',160,81,277,106,.21));
   tile(39,()=>word('GAERNE',160,81,291,83,.075));
   tile(40,()=>word('crossfire',160,81,283,61,.26));
-  sheet=new T.CanvasTexture(canvas);
-  sheet.anisotropy=2;
+  // 逐格放入陣列紋理。硬體對每層獨立縮圖，遠景再小也不會取到鄰格的字。
+  if(renderer.capabilities.isWebGL2){
+   const pixels=c.getImageData(0,0,canvas.width,canvas.height).data;
+   const bytes=new Uint8Array(pixels.length);
+   for(let i=0;i<rows*4;i++)for(let y=0;y<160;y++){
+    const a=((floor(i/4)*160+159-y)*canvas.width+i%4*320)*4;
+    bytes.set(pixels.subarray(a,a+1280),(i*160+y)*1280)
+   }
+   sheet=new T.DataArrayTexture(bytes,320,160,rows*4);
+   sheet.magFilter=T.LinearFilter;sheet.minFilter=T.LinearMipmapLinearFilter;
+   sheet.generateMipmaps=true;sheet.needsUpdate=true
+  }else{
+   // WebGL 1 不支援陣列紋理。保留透明邊，停用跨格縮圖。
+   sheet=new T.CanvasTexture(canvas);
+   sheet.generateMipmaps=false;sheet.minFilter=T.LinearFilter
+  }
   return sheet
  }
  // [主標，次標]。每一欄對應 kitModels 的產品次序，同品牌可採不同版面。
@@ -157,9 +171,10 @@ const kitMarks=(()=>{
  const legs=[[foxType,fox],[fox,foxType],[star,astars],[leatt,five],[foxType,fox],[star,astars],[oneal,oneal],[script,tld]];
  const boots=[[star,star],[star,astars],[fox,foxType],[leatt,toe],[gaerne,gaerne],[sidi,sidi],[star,star],[fox,comp]];
  const hands=[[fox,foxType],[fox,fox],[star,astars],[leatt,27],[fox,foxType],[star,astars],[oneal,oneal],[tld,script]];
- const marks=[head,band,top,legs,boots,hands];
- const panels={helmet:1,chest:3,upper:4,sleeve:5,thigh:6,shaft:7,boot:8,flatGlove:9,kickGrip:9,grip:9};
- const category=[-1,0,1,2,2,2,3,4,4,5];
+ const guards=[[fox],[fox],[fox],[star],[star],[leatt],[leatt],[leatt]];
+ const marks=[head,band,top,legs,boots,hands,guards,guards];
+ const panels={helmet:1,chest:3,upper:4,sleeve:5,thigh:6,shaft:7,boot:8,flatGlove:9,kickGrip:9,grip:9,armor:10,knee:11};
+ const category=[-1,0,1,2,2,2,3,4,4,5,6,7];
  function stamp(g,piece,id,goggles,side){
   const labels=new Uint8Array(g.attributes.position.count*4);
   function spec(panel,model){
@@ -181,7 +196,14 @@ const kitMarks=(()=>{
     }
    }else{
     g.userData.printAreas=[[category[panel],id,0,g.attributes.position.count]];
-    for(let i=0;i<labels.length;i+=4)labels.set(base,i)
+    // 不將字標投射到鉚釘、扣帶與內襯。袖筒和褲管的連續裁片可橫跨不同材料。
+    if(panel>=4&&panel<=6){
+     for(let i=0;i<labels.length;i+=4)labels.set(base,i)
+    }else for(const [dye,a,b] of g.userData.dyes||[]){
+     if(dye.detail||dye.shade||panel>=10&&dye.zone%2)continue;
+     const surface=dye.badge?[base[0],base[1],(panel===9?12:13)+(side<0?16:0),base[3]]:base;
+     for(let i=a;i<b;i++)labels.set(surface,i*4)
+    }
    }
   }
   g.setAttribute('kitStamp',new T.BufferAttribute(labels,4))
@@ -493,7 +515,7 @@ const kitPanelGLSL=`
  }
 `;
 const kitBadgeGLSL=`
- if(field>.5){
+ if(field>.5&&mainMark>.5){
   float mark=mainMark;
   vec2 at=vec2(2.);
   float x=piece.x,y=piece.y,z=piece.z;
@@ -535,9 +557,9 @@ const kitBadgeGLSL=`
     reverse=false;at=vec2(-sign(x)*(z-.003)/.123,(y+.082-.22*z)/.032);
    }else if(design==8.&&edition==7.&&z>.091&&abs(x)<.088){
     mark=31.;reverse=true;at=vec2(x/.141,(y-.099)/.041);
-   }else if(design==5.&&(edition==7.||edition==3.)&&z>.093&&abs(x)<.092){
+   }else if(design==5.&&edition==7.&&z>.093&&abs(x)<.092){
     reverse=false;at=vec2(x/.103,(y-.100)/.044);
-   }else if(design==5.&&(edition==7.||edition==3.)&&z<.093&&z>-.146&&y>.033){
+   }else if(design==5.&&edition==7.&&z<.093&&z>-.146&&y>.033){
     reverse=false;mark=30.;at=vec2(-sign(x)*(z+.054)/.089,(y-.064+.10*z)/.028);
    }else if(design==3.&&edition==7.&&z<-.093&&y>.051){
     reverse=false;at=vec2(-sign(x)*(z+.177)/.105,(y-.102+.07*z)/.048);
@@ -620,47 +642,16 @@ const kitBadgeGLSL=`
     at=vec2(-across/(leg?1.88:1.95),-along/(leg?.32:.39));
    }
   }else if(field<7.5){
+   // SG12 和 SRS 的前後字樣只印在獨立護片，靴筒本體只留外側 G 與網點。
    if(design==5.){
-    // SG12：外側 G 介於最上方兩條扣帶間，GAERNE 縱排由踝部讀向靴口。
-    if(z<-.061){
-     at=vec2(-x/.174,(y-.214)/.095);
-    }else if(z>.05&&abs(x)<.046){
-     mark=39.;at=vec2((y-.164)/.169,-x/.063);
-    }else if(x*side>.058&&abs(y-.207)<.025){
+    if(x*side>.058&&abs(y-.207)<.025){
      at=vec2(-side*(z-.012)/.095,(y-.207)/.052);
      if(z<-.014){
       float grid=length(fract(vec2(z,y)*122.)-.5);
       diffuseColor.rgb+=vec3(.56*(1.-smoothstep(.001,.004,fwidth(y)))*step(grid,.18));
      }
     }
-   }else if(design==6.){
-    // SRS 靴筒字樣隨左右腳傾斜，內側留通風三角，踝部與靴跟另印。
-    reverse=false;
-    if(z<-.051){
-     vec2 v=vec2(-x,y-.203);
-     at=vec2(.68*v.x+.73*v.y*side,.68*v.y-.73*v.x*side)/vec2(.127,.052);
-    }else if(z>.045){
-     float sideX=x*side;
-     if(y>.135&&y<.265&&sideX>-.002&&sideX<.049)diffuseColor.rgb=edition==7.?vec3(.014):vec3(.71,.72,.76);
-     if(y<.137){
-      if(y<.115){mark=40.;at=vec2(x/.081,(y-.106)/.023);}
-      else{mark=37.;at=vec2(x/.044,(y-.125)/.024);}
-     }else if(x*side>-.002){
-      reverse=edition!=7.;at=vec2((y-.208)*side/.112,(.025-x*side)/.041);
-     }else{
-      float cut=abs(abs(y-.208)-.022);
-      float tri=max(abs(x*side+.027)-.011,cut+.42*x*side-.002);
-      if(tri<0.)diffuseColor.rgb=tri<-.003?vec3(.45):vec3(.007);
-     }
-    }
-   }else if(z<-.064){
-    float h=design==1.?.224:design==3.?.212:design==8.?.19:.204;
-    at=vec2(-x/(design==4.?.109:.098),(y-h)/(mark==1.||mark==17.?.079:.063));
-    if(design==1.){
-     if(abs(x)<.054&&abs(y-.222)<.042)diffuseColor.rgb=vec3(.012);
-     reverse=false;at=vec2(-x/.116,(y-.222)/.077);
-    }
-   }else if(z>.058){
+   }else if(design!=6.&&z>.058){
     mark=altMark;
     if(design==2.||design==7.){
      mark=3.;at=vec2(x/.107,(y-.218)/.074);
@@ -683,40 +674,63 @@ const kitBadgeGLSL=`
     reverse=false;
     mark=altMark;at=vec2(-x/.075,(z+.152)/.047);
    }
-  }else if(y>.028){
-   if(z>.033)reverse=false;
-   if(edition==1.){
-    mainMark=25.;mark=25.;altMark=26.;
+  }else if(field==9.&&design==5.&&edition==7.&&y>.028){
+   // 黑綠版的滾邊與指背，不沿腕帶再印第二枚狐頭。
+   float diagonal=abs(x)+.36*(z-.031);
+   if(z<.018)diffuseColor.rgb=vec3(.018,.021,.022);
+   if(z>.064||abs(diagonal-.034)<.002&&z>.019||z<-.038&&z>-.053)diffuseColor.rgb=vec3(.39,.94,.012);
+  }else if(field==12.&&y>.052){
+   if(edition==1.)mark=25.;
+   if(design==5.&&edition==7.)reverse=false;
+   at=vec2(x/.068,(.035-z)/(mark==1.||mark==15.||mark==25.?.026:.022));
+  }else if(field==13.){
+   if(z<-.098){
+    vec2 v=vec2(-x,y-.208);
+    if(design==6.){
+     reverse=false;
+     at=vec2(.68*v.x+.73*v.y*side,.68*v.y-.73*v.x*side)/vec2(.118,.043);
+    }else{
+     if(design==1.){diffuseColor.rgb=vec3(.012);reverse=false;}
+     at=v/vec2(design==5.?.148:.10,mark==1.||mark==17.?.076:.063);
+    }
+   }else if(z>.089&&design==5.){
+    mark=39.;at=vec2((y-.177)/.16,-x/.061);
+   }else if(z>.089&&design==6.){
+    reverse=false;
+    if(y<.118){mark=40.;at=vec2(x/.074,(y-.107)/.022);}
+    else if(y<.144){mark=37.;at=vec2(x/.047,(y-.13)/.024);}
+    else{
+     reverse=edition!=7.;
+     if(reverse)diffuseColor.rgb=vec3(.71,.72,.76);
+     float vent=abs(abs(y-.2)-.022)+.5*(x*side+.025);
+     if(x*side<-.022&&vent<.006)diffuseColor.rgb=vec3(.14);
+     at=vec2((y-.201)*side/.111,-x*side/.043);
+    }
    }
-   if(design==5.&&edition==7.){
-    // Bomber 黑綠：碳色護拳與近腕狐頭。單獨處理綠色縫邊和指背，不把綠色鋪滿護拳。
-    vec3 lime=vec3(.39,.94,.012);
-    float diagonal=abs(x)+.36*(z-.031);
-    if(z<.018)diffuseColor.rgb=vec3(.018,.021,.022);
-    if(z>.064||abs(diagonal-.034)<.002&&z>.019||z<-.038&&z>-.053)diffuseColor.rgb=lime;
-    reverse=false;mark=1.;at=vec2(x/.077,(.041-z)/.038);
-   }else if(z>.033){
-    mark=altMark;at=vec2(x/.062,(.049-z)/.02);
-   }else{
-    if(design==6.)at=vec2(x/.091,(.003-z-.123*x*side)/.054);
-    else if(design==7.)at=vec2(x/.09,(.006-z)/.042);
-    else at=vec2(x/.08,(.004-z)/(mark==1.||mark==15.||mark==25.?.058:.041));
-   }
+  }else if(field==10.&&z<-.208){
+   at=vec2(-x/.158,(y-.329)/(mainMark==8.?.054:.084));
+  }else if(field==11.&&z<-.103){
+   at=vec2(-x/.086,(y-.012)/(mainMark==8.?.031:.051));
   }
-  // 限制在圖格內，用局部微分取 mipmap。邊緣退至零，避免遠處串色。
+  // 以局部座標的梯度選擇清晰度，在邊界退至零。
   vec2 span=fwidth(at);
   if(max(abs(at.x),abs(at.y))<.5){
    float i=mark-1.;
-   vec2 tile=vec2(mod(i,4.),${kitMarks.rows-1}.-floor(i*.25));
-   vec2 sheetUV=(tile+at+.5)/vec2(4.,${kitMarks.rows}.);
-   vec3 mask=texture2D(brandSheet,sheetUV).rgb;
+   #ifdef USE_BADGE_LAYERS
+    vec3 mask=texture(brandSheet,vec3(at+.5,i)).rgb;
+   #else
+    vec2 tile=vec2(mod(i,4.),${kitMarks.rows-1}.-floor(i*.25));
+    vec2 sheetUV=(tile+at+.5)/vec2(4.,${kitMarks.rows}.);
+    vec3 mask=texture2D(brandSheet,sheetUV).rgb;
+   #endif
+   mask*=1.-smoothstep(.47,.5,max(abs(at.x),abs(at.y)));
    vec3 pale=vec3(.94,.945,.92),deep=vec3(.009,.012,.017);
    float alpha=clamp(mask.r+mask.g+mask.b,0.,1.);
    if(field==2.&&design==1.&&edition==1.)pale=vec3(.24,.97,.209);
    if(field==2.&&design==1.&&edition==2.)pale=vec3(.83,1.,.005);
    if(field==2.&&design==1.&&edition==5.)deep=vec3(.998,.122,.002);
-   if(field==9.&&design==5.&&edition==7.)pale=vec3(.39,.94,.012);
-   if(field==9.&&design==6.&&edition==7.&&mark==3.)pale=vec3(.78,1.,.008);
+   if(field==12.&&design==5.&&edition==7.)pale=vec3(.39,.94,.012);
+   if(field==12.&&design==6.&&edition==7.&&mark==3.)pale=vec3(.78,1.,.008);
    if(field==1.&&design==3.&&edition==7.&&hat.z>.095)reverse=true;
    if(field==1.&&design==3.&&mark==33.)pale=vec3(.004,.037,.35);
    if(field==1.&&design==3.&&edition==5.&&hat.z>.008)pale=vec3(.99,.011,.008);

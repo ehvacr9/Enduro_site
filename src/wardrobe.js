@@ -1,8 +1,8 @@
-// 01～06 是部位編號。展架與存檔的索引分開，讓舊穿搭能沿用。
+// 01～08 是部位編號。展架與存檔的索引分開，讓舊穿搭能沿用。
 const wardrobe=(()=>{
  const key='ghk/rider-kit/2',panel=$('wardrobe'),stage=$('kitStage'),rack=$('kitRack');
  const grid=$('kitOptions'),labels=kitLabels();
- const categories=[3,4,2,0,5,1];
+ const categories=[3,4,2,0,5,1,6,7];
  // 依 kitParts 的部位索引設定穿戴檢查動作、長度與兩段提示。
  const checks=[
   [2080,'扶穩帽體','檢查鬆動'],
@@ -10,11 +10,13 @@ const wardrobe=(()=>{
   [1760,'整理衣襬','抬肘前伸'],
   [1800,'調整腰頭','屈膝試蹲'],
   [1920,'左腳承重','右腳承重'],
-  [2030,'調整腕口','試握拉桿']
+  [2030,'調整腕口','試握拉桿'],
+  [1960,'扣緊側帶','前伸檢查'],
+  [2130,'屈膝就位','起身檢查']
  ];
  bindTurnedScroll($('kitPanel'),e=>!e.target.closest('#kitColors'));
  const hex=n=>'#'+n.toString(16).padStart(6,'0');
- const valid=a=>Array.isArray(a)&&a.length===kitParts.length*2&&a.every(n=>Number.isInteger(n)&&n>=0&&n<=0xffffff);
+ const valid=a=>Array.isArray(a)&&(a.length===12||a.length===kitParts.length*2)&&a.every(n=>Number.isInteger(n)&&n>=0&&n<=0xffffff);
  function read(){
   try{
    const saved=JSON.parse(localStorage.getItem(key));
@@ -49,6 +51,9 @@ const wardrobe=(()=>{
    grid.dataset.part=part;grid.setAttribute('aria-label',kitParts[part][0]+'款式');
    grid.replaceChildren(...options[part])
   }
+  queueArt(part,items,draft,finishes,true)
+ }
+ function queueArt(part,items,draft,finishes,visible){
   for(const button of options[part]){
    const art=button.firstElementChild,id=button.dataset.model;
    // 同款式的縮圖沿用自己的配色。頭部同時包含安全帽和風鏡。
@@ -56,18 +61,45 @@ const wardrobe=(()=>{
    colors[2*part]=paint.main;colors[2*part+1]=paint.accent;
    const signature=part<2?[items[1-part],...colors.slice(0,4)].join('.'):
     [paint.main,paint.accent].join('.');
-   pressed(button,id===items[part]);
-   if(art.dataset.paint!==signature)pending.push({art,id,signature,colors})
+   if(visible)pressed(button,id===items[part]);
+   if(art.dataset.paint!==signature){
+    art.style.visibility='hidden';pending.push({art,id,signature,colors,part,items})
+   }else art.style.visibility=''
+
   }
  }
- // 縮圖用兩塊即時色版，不另開 WebGL 或在手機上回讀六張畫面。
+ function drawNext(){
+  const {art,id,signature,colors,part,items}=pending.shift();
+  drawThumb(art,part,id,items,colors);
+  art.dataset.paint=signature;art.style.visibility=''
+ }
+ // 在開放車庫前建立全部款式，帽體與鏡框配合每種截面放樣。
+ function* prepare(){
+  mannequin=fittingRoom();drawThumb=gearThumbnails();
+  for(const hat of kitModels[0])for(const lens of kitModels[1]){
+   helmetShape(hat.id,lens.id);yield
+  }
+  for(const item of kitModels[4]){
+   gearShape('boot',item.id,-1);yield
+  }
+  for(const item of kitModels[5]){
+   gearShape('grip',item.id,-1);gearShape('grip',item.id,1);gearShape('kickGrip',item.id,1);yield
+  }
+  for(let part=0;part<options.length;part++){
+   queueArt(part,saved.items,saved.colors,saved.finishes,false);
+   while(pending.length){if(!drawThumb.batch(pending))drawNext();yield}
+  }
+ }
+ // 分類圖示沿用即時主副色。
  const art=[
   '<path fill="var(--a)" d="M9 32Q8 7 34 5l17 4 11 10-15 5-1 9 19 8-6 11-37-2-12-9z"/><path fill="var(--visor)" d="m10 22 19-12 16 3-20 7 17 4-20 7-13-2zM34 7l15 2 11 6 12 2-5 4-26-1z"/><path fill="var(--b)" d="m31 42 31 3-2 5-20-1z"/><path fill="#242c32" d="m42 21 24 1-7 4-6 10-15-4zM10 36l20 4 8 10-16-1-11-8zM52 43h11l-3 5h-6z"/><path fill="var(--lens)" d="m43 24 16 1-5 8-13-3z"/><circle cx="35" cy="21" r="4" fill="#242c32"/><circle cx="35" cy="21" r="1.6" fill="#eee"/><path fill="#ffffff59" d="M16 15Q26 3 42 8L22 14z"/>',
   '<path fill="var(--b)" d="M4 20Q27 0 61 13l10 12-5 12-19-14-32 13-11-2z"/><path fill="#111920" d="m8 18 6-2 4 20-8 1zM15 16q27-7 52 0l5 7-4 18-15 5-10-8-9 8-17-4-6-22z"/><path fill="var(--a)" d="M17 20q23-7 51 0l-4 18-10 3-8-7h-6l-8 7-12-3z"/><path fill="#ffffff80" d="m19 21 16-3-11 17-3-1zM41 18h5l-8 11h-5z"/><path fill="#11151d44" d="m44 31 23-9-3 16-10 3z"/><path fill="#adb8b8" d="M5 23h5v6H5zM66 24h5v5h-5z"/>',
   '<path fill="var(--a)" d="M26 6l11 3 12-3 13 7 10 26-9 5-12-17 3 25H21l2-25-11 17-9-5 10-26z"/><path fill="var(--b)" d="m12 13 15-7-6 13-14 9zM48 6l14 7 5 15-14-9zM23 22l14 7 16-7-1 8-15 6-15-6z"/><path fill="#182027" d="m25 6 5-2 8 3 8-3 4 3-12 10zM2 40l10 4-3 5-8-5zM62 44l10-5 3 5-10 5z"/><path fill="#0003" d="m23 19 5 17-1 15h-6zM49 18l-5 32 10 2-3-26z"/>',
   '<path fill="var(--a)" d="M23 4h31l4 19 4 27-13 3-11-28-11 28-13-3 4-27z"/><path fill="#192127" d="M22 5h33v6H22zM15 46l13 3-1 5-13-3zM48 49l13-3 1 5-13 3z"/><path fill="var(--b)" d="M19 28l14 3-4 12-13-3zM44 31l14-3 3 12-13 3zM21 14l10 2-13 9zM55 14l-10 2 13 9z"/><path fill="#0004" d="m30 12 8 9-12 28-3-2zM43 12l5 27-10-18z"/><path fill="#fff9ea" d="M36 6h6v4h-6z"/>',
   '<path fill="var(--a)" d="M17 4h27l-3 22 8 11 17 5 2 9-31 2-6-4-17 2 3-15 4-6z"/><path fill="#1a2027" d="m14 45 16-1 8 4 30-2v6l-33 2-5-4-16 2zM17 4h27v5H17z"/><path fill="var(--b)" d="m30 9 15 1-4 18-10-2zM21 13l12 2v4l-12-2zM21 21l13 3v4l-13-3zM38 34l6-4 8 9-4 3zM54 39l12 3 1 4H52z"/><circle cx="28" cy="35" r="7" fill="#20262b"/><circle cx="28" cy="35" r="4" fill="var(--b)"/><path fill="#a9b8bb" d="M21 13h5v6h-5zM21 22h5v6h-5z"/>',
-  '<g transform="rotate(21 38 27)"><path fill="var(--a)" d="M23 50 20 37 9 24l4-5 10 6V8l6-1 2 13V3h7l1 17 1-18 7 1v18l3-14 6 2-1 23-7 19z"/><path fill="var(--b)" d="m22 20 7-1 1 7-7 2zM32 18h6v8h-6zM40 18h7v8h-7zM49 20h6v8h-6zM23 30l17 6 12-6-3 7-10 4z"/><path fill="#161d24" d="m22 44 28 1-1 9-26-1z"/><path fill="var(--b)" d="M27 46h13v4H27z"/></g>'
+  '<g transform="rotate(21 38 27)"><path fill="var(--a)" d="M23 50 20 37 9 24l4-5 10 6V8l6-1 2 13V3h7l1 17 1-18 7 1v18l3-14 6 2-1 23-7 19z"/><path fill="var(--b)" d="m22 20 7-1 1 7-7 2zM32 18h6v8h-6zM40 18h7v8h-7zM49 20h6v8h-6zM23 30l17 6 12-6-3 7-10 4z"/><path fill="#161d24" d="m22 44 28 1-1 9-26-1z"/><path fill="var(--b)" d="M27 46h13v4H27z"/></g>',
+  '<path fill="var(--b)" d="M11 15 25 5l6 2 7 7 8-7 6-2 14 11-4 11-6-1-2 23-16 4-17-4-2-23-5 2z"/><path fill="#172329" d="M21 8l10 12h14L55 8l5 10-5 22-17 7-17-7-5-22z"/><path fill="var(--a)" d="m19 14 12 6h14l12-6-3 16-16 7-16-7zM22 34l16 7 16-7v6l-16 7-16-7z"/><path fill="#fff" d="M28 24h20l-10 7z" opacity=".85"/>',
+  '<g transform="rotate(12 38 28)"><path fill="var(--b)" d="M22 4h30l5 14-4 15-6 19H28l-6-20-4-15z"/><path fill="#152129" d="M25 7h24l7 12-4 10-14 7-14-7-5-11zM27 35l11 5 12-5-4 13H30z"/><path fill="var(--a)" d="M29 10h17l6 9-4 7-10 5-11-5-4-8z"/><path fill="#fff" opacity=".83" d="M28 14h19l-2 3H30zM33 22h10l-5 4z"/><circle fill="#bfcacb" cx="18" cy="21" r="3"/><circle fill="#bfcacb" cx="57" cy="21" r="3"/></g>'
  ];
  const tabs=categories.map((i,j)=>{
   const button=document.createElement('button');
@@ -247,7 +279,7 @@ const wardrobe=(()=>{
      yaw=-2.83;elevation=.055;
      const m=model(),r=m.rider;
      resetHardware(m);
-     mannequin??=fittingRoom();
+
      mannequin.room.add(r.torso,r.limbs);
      items=saved.items;finishes=saved.finishes;
      resetZoom();displayed=null;select(categories[0])
@@ -389,12 +421,7 @@ const wardrobe=(()=>{
  function draw(){
   applyPinch();
   const bike=model(),W=innerWidth,H=innerHeight;
-  if(pending.length){
-   const {art,id,signature,colors}=pending.shift();
-   drawThumb??=gearThumbnails();
-   drawThumb(art,part,id,items,colors);
-   art.dataset.paint=signature;art.style.visibility=''
-  }
+  if(pending.length)drawNext();
   // 固定相機距離，縮放整個投影，避免帽簷和靴尖因景深不同而偏離游標。
   const center=V(0,.85,0),r=bike.rider,now=performance.now();
   const check=checking?clamp((now-checking)/checks[part][0]):0;
@@ -406,9 +433,9 @@ const wardrobe=(()=>{
   studio.lookAt(center);
   if(followPart&&zoom>1){
    // 按加減鍵或切換部位時，才使用關節位置帶動視線。
-   const target=[r.helm,r.helm,r.torso,r.legs[1].knee,r.legs[1].shaft,r.arms[1].knuckles][part];
+   const target=[r.helm,r.helm,r.torso,r.legs[1].knee,r.legs[1].shaft,r.arms[1].knuckles,r.torso,r.legs[1].knee][part];
    const focus=target.getWorldPosition(V());
-   if(part===2)focus.y+=.24;
+   if(part===2||part===6)focus.y+=.24;
    if(part===3)focus.y+=.2;
    if(part===4)focus.y+=.12;
    if(part>=3)focus.x*=clamp(-sin(yaw)*4,-1,1);
@@ -424,5 +451,5 @@ const wardrobe=(()=>{
   applyCoat(bike,0);renderer.render(mannequin.room,studio);
   labels.draw(r,scale*zoom,zoom,checking)
  }
- return {get active(){return active()},get moving(){return active()&&(checking||moveUntil>0||pending.length>0)},equip,draw,keydown}
+ return {get active(){return active()},get moving(){return active()&&(checking||moveUntil>0||pending.length>0)},equip,draw,keydown,prepare}
 })();

@@ -71,7 +71,8 @@ function kitShader(shader){
    curved.yz=mat2(.97803,.20846,-.20846,.97803)*curved.yz;
    lensNormal=normalMatrix*curved;
   }`);
- shader.fragmentShader='uniform sampler2D brandSheet;\n'+common+shader.fragmentShader.replace('#include <color_fragment>',`
+ const badges=renderer.capabilities.isWebGL2?'#define USE_BADGE_LAYERS\nuniform highp sampler2DArray brandSheet;\n':'uniform sampler2D brandSheet;\n';
+ shader.fragmentShader=badges+common+shader.fragmentShader.replace('#include <color_fragment>',`
   #include <color_fragment>
   // 關節局部座標讓布紋跟著騎士。每個織孔小於約兩個像素時平滑移除。
   float finishId=kitLocal.w;

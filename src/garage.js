@@ -160,7 +160,7 @@ function releaseGarageBuffers(){
 async function preloadGarage(){
  const total=bikes.length,first=models[selected].root;
  const scissor=renderer.getScissor(new T.Vector4()),clipping=renderer.getScissorTest();
- const report=done=>paintLoading(round(100*done/total));
+ const report=done=>paintLoading(round(68*done/total));
  // 讓開關、起動、門片與預設車的方向燈音效跟車模一起準備，不阻塞車庫開放。
  garageCues.prepare();
  prepareSignalSounds(models[selected].instruments.turn);
@@ -192,7 +192,27 @@ async function preloadGarage(){
   }
   await report(++done)
  }
- displayGarage(0)
+ // 所有準備工作共用進站進度。每幀限制 CPU 建模時間，不把重活留到點開的那一刻。
+ async function prepareModels(sequence,start,end,title){
+  await paintLoading(start,title);
+  let slice=performance.now(),count=0;
+  for(const _ of sequence){
+   count++;
+   if(performance.now()-slice<12)continue;
+   const value=start+floor((end-start)*count/(count+32));
+   await paintLoading(value);
+   slice=performance.now()
+  }
+ }
+ try{
+  await prepareModels(wardrobe.prepare(),69,89,'正在準備裝備…');
+  renderer.setScissor(0,0,1,1);renderer.setScissorTest(true);
+  await prepareModels(crystalViewer.prepare(),89,99,'正在準備水晶球…')
+ }finally{
+  renderer.setScissor(scissor);renderer.setScissorTest(clipping)
+ }
+ displayGarage(0);
+ await paintLoading(100,'準備完成')
 }
 let cockpitView=false,inspectZoom=1;
 const benchView=new T.PerspectiveCamera(40,1,.02,12);

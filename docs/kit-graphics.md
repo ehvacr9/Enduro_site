@@ -1,6 +1,6 @@
 # 越野裝備的彩繪與標誌
 
-[穿裝備](guide.md#穿裝備) · [295 組配色](kit-colors.md) · [裝備造型](kit-models.md)
+[穿裝備](guide.md#穿裝備) · [323 組配色](kit-colors.md) · [裝備造型](kit-models.md)
 
 在「穿裝備」裡先選款式，再選配色。放大後旋轉人偶，從側前方看帽殼和胸口，從背面看帽後、袖側與靴跟。越野衣和越野褲可以各選一個系列，越野帽與護目鏡也各自保留品牌和配色。按「儲存」後同一套圖樣會套用在玩家的騎乘模型。
 
@@ -8,7 +8,9 @@
 
 - 下表的款名連到代表版本的原廠頁、歷年型錄或通路資料。有其他拍攝角度或版本可參照時，另列實品照。部分停售頁會重新導向，區域站也可能先顯示別種顏色。
 - 右欄說明遊戲怎麼畫。以照片中能辨識的大面積分色、字樣方向與相對位置為主。護具、背號、接縫和扣帶會改變可印刷面積。缺少背面照片時，依同系列的構圖和遊戲網格調整，省略未能確認的認證貼紙、細字與贊助標記。
-- 48 款都有品牌圖樣，其中 83 組配色另有織紋、色帶或主題圖案。同系列各色會共用部分版面，未逐色逐面複製。圖形以遊戲內路徑、字形和色塊近似重畫，沒有直接套用實品照片。這些圖樣用於辨識裝備，不代表原廠認證或合作。
+- 64 款都有品牌圖樣，其中 83 組配色另有織紋、色帶或主題圖案。同系列各色會共用部分版面，未逐色逐面複製。圖形以遊戲內路徑、字形和色塊近似重畫，沒有直接套用實品照片。這些圖樣用於辨識裝備，不代表原廠認證或合作。
+
+越野護甲的胸板、護膝的正面各有獨立字標。手背與靴筒改用連續印刷面，主標不再跨過指節墊與扣件。護具的型號和參考來源見[越野護甲與護膝蓋](kit-models.md#07-越野護甲)。
 
 ## 同款實品複查
 
@@ -97,11 +99,11 @@
 
 | 代表款與參考資料 | 遊戲內的圖樣與分色位置 |
 | --- | --- |
-| [FOX Dirtpaw](https://www.foxracing.com/product/dirtpaw-gloves/31325.html?dwvar_31325_color=018) · [實品照](https://www.aspshop.sk/fox-dirtpaw-glove-black-black-white-mx21) | 手背放狐頭，腕帶放 FOX。指節護片和手指接縫仍有獨立材質。 |
+| [FOX Dirtpaw](https://www.foxracing.com/product/dirtpaw-gloves/31325.html?dwvar_31325_color=018) · [實品照](https://www.aspshop.sk/fox-dirtpaw-glove-black-black-white-mx21) | 手背放狐頭，腕帶保留束帶紋。指節護片和手指接縫仍有獨立材質。 |
 | [FOX Flexair](https://www.foxracing.com/product/flexair-glove/38179.html?dwvar_38179_color=221) | 薄型越野手套以手背狐頭為主，讓同色系腕口與指側保留布面。 |
 | [Alpinestars Full Bore V2](https://www.alpinestars.com/products/full-bore-v2-gloves-bright-red-black) · [實品照](https://mx-deals.com/alpinestars-motocross-gloves-2026-full-bore-v2-red-black/) | Full Bore V2 的大星標位於護指下方，腕口縮排品牌字，紅黑版本留深色指節。 |
-| [Leatt 4.5 Lite](https://us.leatt.com/products/moto-4-5-lite-glove) · [實品照](https://fortnine.ca/en/leatt-moto-4-5-lite-gloves) | 手背以 LEATT 橫跨掌骨，腕口用小型 4.5 LITE。指節上緣保留通風空間。 |
-| [FOX Bomber](https://www.foxracing.com/product/bomber-gloves/VG-31317-332.html) | 狐頭靠下避開凸起護拳，腕帶用 FOX。硬殼留在手背上方。 |
+| [Leatt 4.5 Lite](https://us.leatt.com/products/moto-4-5-lite-glove) · [實品照](https://fortnine.ca/en/leatt-moto-4-5-lite-gloves) | 手背以 LEATT 橫跨掌骨，腕口保留束帶。指節上緣保留通風空間。 |
+| [FOX Bomber](https://www.foxracing.com/product/bomber-gloves/VG-31317-332.html) | 狐頭靠下避開凸起護拳，腕帶保留原色。硬殼留在手背上方。 |
 | [Alpinestars Radar](https://de.alpinestars.com/en/products/radar-gloves-purple-yellow-fluo) | [紫黃實品](https://dirtstore.co.uk/products/radar-gloves-purple-yellow-fluo)手背星標為螢光黃，改成隨左右手傾斜的寬版圖樣。黃底款保留深印色，腕口小字另計。 |
 | [O’NEAL Element](https://oneal.com/products/oneal-element-racewear-v-24-glove-black-red) | Racewear 按手背寬度放大橫向長字標，腕帶小字配合同色指根，保留黑色指端。 |
 | [TLD Air](https://troyleedesigns.com/products/air-glove-cyclops-446702-black-flo-yellow) · [實品照](https://troyleedesigns.co.uk/products/air-glove-cyclops-446702-black-flo-yellow) | Cyclops 的放射狀螢黃邊、眼白、瞳孔與腕口 AIR 分層描繪。Solid 款保留盾形章。 |

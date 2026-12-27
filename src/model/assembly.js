@@ -44,7 +44,7 @@ function pose(m,pitch,roll,rise,cf,cr,turn,spin){
 }
 function makeRider(m,i){
  const dye=riderDyes(i),items=kitSelection(),[hat,goggles,jersey,pants,boots]=items;
- const torso=group(m.frame),chest=garment(torso,'chest',jersey);
+ const torso=group(m.frame),chest=garment(torso,'chest',jersey),armor=garment(torso,'armor',items[6]);
  label(torso,'69','#fff9ec',0,.286,.185,.17,.14,0);
  const helm=group(torso,0,.61,-.069);
  mesh(helm,copyGear(helmetShape(hat,goggles)),kitFinish);
@@ -56,10 +56,10 @@ function makeRider(m,i){
   const thigh=garment(limbs,'thigh',pants,s);
   const shin=rod(limbs,dye.pants,[0,0,0],[0,1,0],.069,.048,9);
   const knee=group(limbs),boot=group(limbs),shaft=group(limbs);
-  garment(knee,'knee',pants,s);garment(boot,'boot',boots,s);garment(shaft,'shaft',boots,s);
+  garment(knee,'knee',items[7],s);garment(boot,'boot',boots,s);garment(shaft,'shaft',boots,s);
   legs.push({s,thigh,shin,knee,boot,shaft})
  }
- m.rider={torso,limbs,arms,legs,helm,hat,goggles,chest,items};
+ m.rider={torso,limbs,arms,legs,helm,hat,goggles,chest,armor,items};
  installCockpit(m,dye);paintRider(m,originalKit(i))
 }
 // 求兩節腿的膝蓋位置。腳背先抬離腳踏，再向後探出、踏實、推地和收回。

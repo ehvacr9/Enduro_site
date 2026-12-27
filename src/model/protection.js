@@ -106,13 +106,13 @@ const riderGear=(()=>{
    }
   }
  }
- // 車衣包覆前胸護板，沿鎖骨、板面與束腰收量。外側肩帶與背甲留在外面。
+ // 車衣沿鎖骨與腰身收束，與護甲分開，單件預覽時保留完整的前胸。
  function bib(torso,suit,accent,id){
   const rows=[
    // 高、半寬、前中心深度、邊緣深度
-   [.078,.158,.149,.067],[.111,.17,.167,.096],[.163,.181,.183,.115],
-   [.214,.185,.199,.134],[.274,.196,.215,.148],[.319,.203,.218,.15],
-   [.377,.197,.216,.15],[.404,.188,.204,.125],[.437,.128,.114,.072]
+   [.078,.158,.149,.067],[.111,.17,.15,.08],[.163,.181,.149,.08],
+   [.214,.185,.153,.089],[.274,.196,.159,.093],[.319,.203,.157,.09],
+   [.377,.197,.146,.086],[.404,.188,.131,.076],[.437,.128,.114,.072]
   ];
   const panels=new Map(),edge=kitTone(suit,-.42),stitch=kitTone(suit,.2);
   function vertex(i,u,lift=0){
@@ -145,10 +145,10 @@ const riderGear=(()=>{
    mesh(torso,shape,paint)
   }
  }
- function armor(torso,suit,accent,id){
-  const classic=id==='180',fit=id==='flexair',race=id==='techstar';
+ function jersey(torso,suit,accent,id){
+  const classic=id==='180',fit=id==='flexair';
   const width=classic||id==='element'?.235:fit||id==='sepro'?.213:.225;
-  const inlay=kitTone(suit,-.37),trim=kitTone(accent,-.32);
+  const inlay=kitTone(suit,-.37);
   // 領口、腋下、胸圍、腰與下襬分別放樣。前後保留護甲帶與後背號的空間。
   shellBody(torso,suit,[[-.092,0,.164,.105],[-.025,0,.194,.131],[.04,0,.182,.128],
    [.083,.003,.197,.14],[.095,.006,.19,.136],[.117,.004,.192,.143],[.156,0,.194,.137],
@@ -161,97 +161,69 @@ const riderGear=(()=>{
   shield(torso,steel,.021,.056,-.172,.045,.027,.009);
   for(let j=0;j<6;j++)box(torso,j===0?accent:flex,-.03-j*.009,.054,-.165,.004,.025,.005,0,0,-.23);
   for(const side of [-1,1])shield(torso,inlay,side*.124,.057,-.124,.044,.067,.017,0,-side*.58,-side*.09);
-  // 各款共用胸背護具，領口、肩片、側網布與袖型依剪裁變化。
+  // 領口與前胸只跟隨衣款，兩側接到袖窿。
   if(id!=='ultraweld'){
    const h=fit||id==='sepro'?.012:id==='element'?.031:.024;
    const collar=rod(torso,fit?rubber:accent,[0,.428,0],[0,.428+h,0],.141,.128,16);
    collar.scale.z*=.86
   }
   bib(torso,suit,accent,id);
-  // 後甲分段疊片，中央保留背號，兩側有排氣槽。胸甲與側翼包住軀幹。
-  shield(torso,rubber,0,.246,.127,.329,.36,.07,.06);
-  shellBody(torso,carbon,[[.145,.29,.136,.121],[.169,.29,.133,.113],[.181,.29,.124,.106]],8);
-  for(const side of [-1,1]){
-   shield(torso,trim,side*.057,.385,.177,.107,.014,.011,0,0,-side*.185);
-   shield(torso,flex,side*.097,.263,.18,.01,.093,.006,0,0,-side*.071);
-   for(let i=0;i<3;i++){
-    const x=side*(.103-.012*i),y=.176-.043*i,z=.182-.002*i;
-    rod(torso,steel,[x,y,z-.007],[x,y,z+.003],.007,.005,8);
-    rod(torso,rubber,[x,y,z+.003],[x,y,z+.004],.003,.003,6)
-   }
+  for(const s of [-1,1])blob(torso,accent,s*.198,.355,0,.084,.069,.095);
+ }
+ // 護甲獨立於衣片。胸、背各有一塊完整的印刷面，外側束帶、鉚釘、透氣口不參與印刷。
+ function armor(p,shell,trim,id){
+  const fox=id==='raceframe'||id==='impact'||id==='r3',r3=id==='r3',a1=id==='a1',action=id==='bionic';
+  const heavy=id==='pro55',shoulder=heavy||id==='pro35'||r3,light=id==='leatt35'||a1||id==='raceframe';
+  const w=heavy?.196:light?.158:.179,h=heavy?.338:light?.254:.299;
+  const plate=kitTone(shell,-.19),rim=kitTone(trim,-.18);
+  // 前胸中央先墊離衣面，再用斜板繞向肋骨。後甲的最外層在背號內側。
+  shield(p,rubber,0,.293,-.155,w*1.91,h,.049,-.035);
+  shield(p,plate,0,.296,-.179,w*1.72,h*.93,.03);
+  shield(p,shell,0,.326,-.201,w*1.34,.119,.023);
+  shield(p,rubber,0,.255,.137,w*1.89,.341,.048,.05);
+  shield(p,plate,0,.284,.163,w*1.65,.255,.03,.035);
+  const slots=action?5:r3?3:light?4:6;
+  const ribs=heavy?5:light?2:id==='impact'?4:3;
+  for(let j=0;j<ribs;j++){
+   const y=.25-(.25-(.297-h*.51))*j/ribs;
+   const ww=w*(1.66-.14*j);
+   shield(p,shell,0,y,-.186+.005*j,ww,.027,.024,-.19);
+   shield(p,carbon,0,y-.009,-.201+.005*j,ww*.62,.006,.008,-.19);
+   shield(p,j%2?plate:shell,0,.184-j*.027,.161-j*.002,ww,.024,.031,-.15)
   }
-  for(let j=0;j<3;j++){
-   shield(torso,j===0?flex:carbon,0,.176-.043*j,.169-j*.002,.249-j*.021,.034,.027,-.15);
-   shield(torso,rubber,0,.178-.043*j,.183-j*.002,.135,.009,.004,-.15)
-  }
-  shellBody(torso,carbon,[[-.186,.316,.11,.082],[-.139,.31,.2,.145],[-.07,.327,.19,.118]]);
   for(const s of [-1,1]){
-   if(id==='360'){
-    shield(torso,carbon,s*.185,.223,.026,.093,.231,.19,0,0,-s*.086);
-    for(let j=0;j<5;j++)shield(torso,accent,s*.151,.103+.031*j,-.123,.087,.009,.014,0,s*.47,-s*.13)
-   }else if(id==='fluid'){
-    for(let j=0;j<3;j++)shield(torso,accent,s*.115,.155-.031*j,-.147,.153,.014,.02,0,s*.3,-s*.33);
-    shield(torso,suit,s*.193,.38,-.06,.15,.063,.135,0,0,-s*.19)
-   }else if(id==='element'){
-    shield(torso,accent,s*.148,.165,-.127,.094,.155,.033,0,s*.42,s*.2);
-    shield(torso,carbon,s*.184,.151,-.105,.043,.12,.03,0,s*.5,s*.2)
-   }else if(id==='sepro'){
-    for(let j=0;j<6;j++)shield(torso,carbon,s*(.067+.016*j),.132,-.15+.004*j,.008,.105,.016,.02,s*.37,-s*.29);
-    shield(torso,accent,s*.221,.361,-.04,.096,.108,.13,0,0,-s*.4)
-   }else if(classic){
-    for(const h of [.131,.169,.207,.245])shield(torso,flex,s*.213,h,-.043,.023,.021,.139,0,s*.32,.2*s);
-    shield(torso,ivory,s*.208,.412,-.094,.106,.022,.023,-.2,.08*s,.16*s)
-   }else if(fit){
-    shield(torso,suit,s*.196,.395,.009,.18,.058,.191,0,.11*s,s*.09);
-    for(let j=0;j<4;j++)shield(torso,rubber,s*(.172+.024*j),.429,-.011,.012,.008,.093,0,s*.37)
-   }else if(race){
-    shield(torso,accent,s*.113,.148,-.143,.18,.043,.032,0,.23*s,.39*s);
-    shield(torso,ivory,s*.131,.184,-.14,.118,.012,.03,0,.24*s,.39*s);
-    shield(torso,accent,s*.153,.2,.176,.029,.308,.018,.01,0,-s*.19)
-   }else{
-    for(let j=0;j<4;j++){
-     shield(torso,carbon,s*.222,.429-j*.012,-.077,.056,.006,.023,0,-.31*s,.3*s);
-     shield(torso,accent,s*.11,.119+j*.027,-.137,.111,.012,.018,0,.36*s,-.2*s)
-    }
+   const angle=s*.47;
+   rod(p,carbon,[s*.127,.364,.138],[s*.142,.451,.008],.03,.035,10);
+   rod(p,rim,[s*.142,.451,.008],[s*.118,.376,-.147],.034,.028,10);
+   shield(p,rubber,s*.129,.415,-.103,.065,.083,.024,-.8,-angle,-s*.22);
+   for(let j=0;j<3;j++)shield(p,trim,s*.127,.399+j*.016,-.131+j*.014,.048,.007,.008,-.75,-angle,-s*.23);
+   shield(p,plate,s*w*.82,.311,-.147,.109,h*.62,.034,0,-angle,s*.17);
+   shield(p,shell,s*w*.78,.362,-.177,.108,.114,.028,0,-angle,s*(fox?.28:.54));
+   for(let j=0;j<slots;j++){
+    const u=j/(slots-1);
+    shield(p,rubber,s*(w*.77+.014*u),.391-.065*u,-.197+.005*u,action?.032:.061-.024*u,.006,.009,0,-angle,s*(r3?0:a1?-.66:.29))
    }
-   blob(torso,rubber,s*.184,.372,.009,.107,.079,.105);
-   blob(torso,accent,s*.2,.395,.002,.102,.071,.111);
-   shield(torso,suit,s*.243,.45,.005,.019,.009,.102,0,.12*s,-.46*s);
-   rod(torso,carbon,[s*.157,.31,.15],[s*.136,.438,.03],.03,.036);
-   shield(torso,accent,s*.136,.28,.165,.028,.212,.028,.06,0,-s*.055);
-  }
-  // 護胸中央留出倒梯形透氣區，左右胸板與肩帶分開，逐層向下搭接。
-  shield(torso,rubber,0,.316,-.183,.119,.155,.019);
-  shield(torso,flex,0,.301,-.195,.101,.118,.013);
-  shield(torso,rubber,0,.303,-.202,.078,.094,.006);
-  for(let k=0;k<5;k++)for(let j=-2;j<=2;j++){
-   const x=.012*j+.005*(k%2);
-   rod(torso,carbon,[x,.276+.014*k,-.204],[x,.276+.014*k,-.207],.006,.005,6)
-  }
-  shield(torso,carbon,0,.222,-.166,.171,.047,.034,-.35);
-  for(const s of [-1,1]){
-   shield(torso,rubber,s*.121,.383,-.127,.059,.114,.045,-.78,-s*.48,-s*.48);
-   shield(torso,trim,s*.096,.354,-.165,.161,.103,.038,-.12,-s*.42,.26*s);
-   shield(torso,accent,s*.096,.356,-.174,.146,.086,.031,-.12,-s*.42,.26*s);
-   for(let j=0;j<3;j++){
-    shield(torso,rubber,s*.094,.335+j*.019,-.193,.083,.012,.009,0,-.42*s,.23*s);
-    shield(torso,carbon,s*.204,.161+j*.045,.008,.041,.037,.18,0,.06*s);
-    shield(torso,flex,s*.111,.192+j*.032,-.142-.005*j,.125,.036,.037,-.15,-.47*s,.29*s);
-    shield(torso,carbon,s*.111,.187+j*.032,-.161-.005*j,.086,.007,.008,0,-.47*s,.29*s)
+   shield(p,trim,s*w*.85,.284,.156,.033,.218,.027,.06,0,-s*.11);
+   for(let j=0;j<6;j++)shield(p,rubber,s*w*.82,.223+j*.027,.173,.029,.012,.008,0,0,.24*s);
+   // 腰帶和左右快扣，不併入越野衣下襬。
+   for(const t of [-1,1])shield(p,rubber,s*.193,.183,t*.068,.056,heavy?.095:.059,.177,0,s*t*.57);
+   shield(p,trim,s*.168,.18,-.134,.072,.051,.032,0,-s*.62);
+   shield(p,carbon,s*.168,.182,-.151,.04,.026,.019,0,-s*.62);
+   if(heavy||action||id==='impact'){
+    for(let j=0;j<3;j++)shield(p,heavy?shell:plate,s*.205,.217+.034*j,.008,.041,.031,.182,0,.13*s,s*.14)
    }
-   for(const [x,y,z] of [[.151,.369,-.172],[.044,.233,-.186],[.126,.406,.142]]){
-    const sign=z<0?-1:1;
-    rod(torso,steel,[s*x,y,z],[s*x,y,z+sign*.006],.008,.006,10);
-    rod(torso,rubber,[s*x,y,z+sign*.006],[s*x,y,z+sign*.007],.0035,.0035,6)
+   if(shoulder){
+    blob(p,rubber,s*.211,.391,.009,.096,.073,.117);
+    blob(p,shell,s*.216,.408,.002,.091,.066,.112);
+    for(let j=0;j<(heavy?5:3);j++)shield(p,carbon,s*(.188+.018*j),.461-.005*j,-.029,.012,.012,.082,-.13,-.23*s,-.19*s)
    }
-   // 肩甲上蓋和軟墊錯開收邊。
-   for(let j=0;j<3;j++){
-    shield(torso,trim,s*(.176+.024*j),.428-.008*j,-.073,.015,.038,.013,-.65,-.22*s,.05*s)
+   if(heavy)shield(p,shell,s*.271,.351,.007,.061,.107,.14,0,0,s*.44);
+   if(a1||action)shield(p,trim,s*.099,.234,-.199,.118,.015,.016,0,-s*.2,s*.44);
+   if(id==='pro35'||id==='leatt35')shield(p,trim,s*.087,.276,-.208,.092,.009,.01,0,0,s*.36);
+   for(const [x,y,z] of [[w*.68,.374,-.201],[w*.52,.252,-.202],[w*.62,.386,.176]]){
+    const d=z<0?-1:1;
+    rod(p,steel,[s*x,y,z],[s*x,y,z+d*.005],.006,.005,8)
    }
-   shield(torso,flex,s*.159,.285,.159,.05,.216,.018,0,s*.54,-s*.13);
-   for(let j=0;j<6;j++)shield(torso,rubber,s*.162,.208+j*.031,.169,.034,.011,.007,0,s*.54,.24*s);
-   shield(torso,rubber,s*.182,.15,.094,.051,.043,.069,0,.51*s);
-   shield(torso,suit,s*.188,.15,.126,.044,.016,.026,0,.51*s)
   }
  }
  function elbow(limbs,s,accent){
@@ -271,49 +243,39 @@ const riderGear=(()=>{
   axle(guard,rubber,s*.094,.037,.004,.005,.004,6);
   bake(guard);return guard
  }
- function knee(guard,s,suit,id){
-  const slim=id==='flexair',broad=id==='iks',race=id==='techstar';
+ function knee(guard,s,suit,band,id){
+  const soft=id==='3df',slim=soft||id==='titan-sport',dual=id==='dual'||id==='dual-pro';
+  const hinged=dual||id==='sx1'||id==='titan-pro',pro=id==='dual-pro',tall=pro||id==='titan-race';
+  const w=slim?.076:.086,h=tall?.103:.095;
   blob(guard,rubber,0,0,0,.091,.105,.097);
-  const w=slim?.079:.086,h=broad?.102:.093;
-  shellBody(guard,suit,[[slim?-.099:-.104,.013,w*.59,h*.62],[-.092,.013,w*.85,h*.89],
-   [-.058,.013,w,h],[-.011,.008,w*.81,h*.9]],14);
-  for(const edge of [-1,1]){
-   shield(guard,carbon,edge*.063,.018,-.088,.021,.094,.014,0,-edge*.68,-edge*.17);
-   for(let j=0;j<3;j++)shield(guard,flex,edge*.065,.004+j*.018,-.096,.019,.006,.005,0,-edge*.68,-edge*.17)
+  shellBody(guard,suit,[[-.114,.013,w*.63,h*.63],[-.098,.013,w*.88,h*.9],[-.064,.013,w,h],[-.014,.008,w*.83,h*.9]],16);
+  // 大腿束帶、膝窩和靴口間的伸縮片，各自跟隨屈膝角度。
+  for(const y of soft?[-.064,.071]:[-.047,0,.058]){
+   shield(guard,band,0,y,.082-.25*abs(y),.138,soft?.04:.024,.023,-y*6);
+   shield(guard,carbon,s*.055,y,.088-.25*abs(y),.032,.019,.015,-y*6)
   }
-  // 膝窩的彈性束帶在後側，保留外側鉸鏈和前方耐磨面。
-  for(let j=0;j<3;j++){
-   const y=-.028+.029*j;
-   shield(guard,j===1?carbon:flex,0,y,.082+.006*(j===1),.124,.021,.018,.15*(1-j))
+  for(let j=0;j<(tall?3:2);j++)shield(guard,j?band:suit,0,-.06-.022*j,-.079,.133-j*.013,.027,.03,.19);
+  if(soft){
+   for(let j=-3;j<=3;j++)shield(guard,band,j*.016,.067,-.095+.004*abs(j),.009,.026,.011,0,-j*.16,-j*.12);
+   return
   }
-  if(id==='360'){
-   for(const t of [-1,1])shield(guard,carbon,t*.053,.013,-.103,.039,.117,.022,0,t*-.23,-t*.16);
-   for(const y of [-.018,.011,.04])shield(guard,rubber,0,y,-.116,.056,.008,.009)
-  }else if(id==='fluid'){
-   shield(guard,ivory,0,.015,-.109,.104,.056,.014,0,0,-s*.38);
-   shield(guard,carbon,0,.02,-.12,.066,.015,.01,0,0,-s*.38)
-  }else if(id==='element'){
-   for(let j=-2;j<=2;j++)shield(guard,carbon,0,.016+.022*j,-.112+.005*abs(j),.107-.012*abs(j),.012,.016,.14*j)
-  }else if(id==='sepro'){
-   for(let j=-1;j<=1;j++)shield(guard,carbon,.032*j,.02,-.11,.014,.102,.013,0,0,.22*j)
-  }else if(race){
-   for(const side of [-1,1]){
-    shield(guard,carbon,.039*side,.022,-.105,.069,.037,.014,0,.13*side,.36*side);
-    shield(guard,ivory,.037*side,-.01,-.111,.071,.011,.008,0,.13*side,.36*side)
-   }
-  }else if(broad){
-   for(let j=0;j<4;j++){
-    shield(guard,carbon,s*.043,.062-j*.033,-.096,.071,.024,.028,.04,-s*.28,-s*.26);
-    shield(guard,flex,-s*.04,.062-j*.033,-.096,.054,.024,.022,.04,s*.28,s*.26)
-   }
-  }else{
-   for(let j=-1;j<=1;j++)shield(guard,rubber,0,j*.02+.012,slim?-.106:-.113,slim?.053:.086,slim?.005:.009,.011,.16*j)
+  for(const t of [-1,1]){
+   shield(guard,band,t*.065,.009,-.084,.026,.1,.022,0,-t*.65,-t*.13);
+   for(let j=0;j<(dual?5:3);j++)shield(guard,carbon,t*.065,-.013+j*.017,-.097,.019,.007,.005,0,-t*.68,-t*.17)
   }
-  for(let j=0;j<2;j++)shield(guard,flex,0,-.068-.028*j,-.078,.127-j*.014,.02,.028,.22);
-  axle(guard,rubber,s*.08,0,-.019,.044,.021,10);
-  axle(guard,suit,s*.092,0,-.019,slim?.023:.031,.009,10);
-  axle(guard,steel,s*.097,0,-.019,.016,.004,12);
-  axle(guard,rubber,s*.1,0,-.019,.007,.003,6)
+  const slots=id==='titan-pro'?5:slim?2:3;
+  for(let j=0;j<slots;j++)shield(guard,rubber,0,.056+j*.009,-.103+j*.004,.076-j*.01,.005,.013,-.28);
+  if(id==='bionic-plus'||id==='sx1')for(const t of [-1,1])
+   shield(guard,band,.033*t,-.033,-.109,.071,.011,.012,0,.13*t,.36*t);
+  if(!hinged)return;
+  shield(guard,pro?suit:carbon,s*.084,.003,-.02,.028,.163,.06,0,0,s*.076);
+  for(const y of dual||id==='sx1'?[-.032,.035]:[0]){
+   axle(guard,rubber,s*.081,y,-.019,.035,.021,10);
+   axle(guard,band,s*.092,y,-.019,.025,.009,10);
+   axle(guard,steel,s*.097,y,-.019,.013,.004,12);
+   axle(guard,rubber,s*.1,y,-.019,.006,.003,6)
+  }
+  if(pro)for(let j=-1;j<=1;j++)shield(guard,suit,.035*j,.092,-.07,.033,.062,.021,-.42,0,.13*j)
  }
  function latch(p,s,x,y,z){
   // 扣帶先從靴面繞到外側。齒條、扣座、壓片和鉸釘各有獨立輪廓。
@@ -441,6 +403,11 @@ const riderGear=(()=>{
   for(let i=0;i<4;i++){
    shield(shaft,i%2?carbon:rubber,0,.05+.013*i,-.06-.003*i,.085+.005*i,.014,.019,-.22)
   }
+  // 印字護片蓋過脛板的凸筋，字樣不會在每條扣帶上各出現一截。
+  const badge=kitTone(gaerne||fox||modern||seven?suit:guard,0);
+  badge.userData.dye.badge=true;
+  shield(shaft,badge,0,.208,-.099,srs?.109:.112,srs?.12:.096,.013,tilt);
+  if(gaerne||srs)shield(shaft,badge,0,.18,.088,.073,.175,.012,.045);
   rod(shaft,binding,[0,.292,0],[0,.298,0],.086,.086,16);
   rod(shaft,rubber,[0,.301,0],[0,.309,0],.086,.083,16);
   shield(shaft,carbon,0,.259,.081,.054,.084,.013,.05);
@@ -516,6 +483,11 @@ const riderGear=(()=>{
    for(let j=0;j<3;j++)box(hand,ivory,s*(.003+j*.008),.051,.046,.003,.002,.013,-.12,s*.34)
   }
   insert(binding,0,.035,end-.007,.068,.006,.006,.26);
+  // 跨指節會把一個字切成四塊。改用完整的掌背熱壓片，止於腕帶前緣。
+  const badge=kitTone(coat,0);
+  badge.userData.dye.badge=true;
+  insert(badge,0,.047,.032,.081,.036,.011,-.07);
+  insert(badge,0,.052,.035,.074,.026,.006,-.07);
  }
  function finger(limbs,tip){
   // 長度由拉桿逆運動學給定。止滑紋和指尖同一關節，彎曲時跟著移動。
@@ -527,5 +499,5 @@ const riderGear=(()=>{
   }
   bake(part);return part
  }
- return {armor,fabric,elbow,knee,boot,glove,finger}
+ return {jersey,armor,fabric,elbow,knee,boot,glove,finger}
 })();
