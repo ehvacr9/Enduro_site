@@ -25,8 +25,8 @@ async function connect(){
  const info=await until(ws,m=>m.type==='room');
  return {ws,info}
 }
-async function join(ws,bike){
- ws.send(JSON.stringify({type:'join',name:'越野車友',bike,code:'never broadcast'}));
+async function join(ws,bike,kit){
+ ws.send(JSON.stringify({type:'join',name:'越野車友',bike,kit,code:'never broadcast'}));
  return until(ws,m=>m.type==='accepted'||m.type==='full')
 }
 try{
@@ -37,14 +37,15 @@ try{
  const {ws:watch,info}=await connect();
  assert.equal(info.players.length,0);assert.equal(info.limit,50);
  const {ws:a}=await connect();
- const first=await join(a,8);
+ const kit='1'+'10'.repeat(9);
+ const first=await join(a,8,kit);
  const {ws:b,info:reserved}=await connect();
  assert.equal(reserved.players.length,0);
  const second=await join(b,18);
  assert.notEqual(first.seat,second.seat);
  a.send(JSON.stringify(pose));b.send(JSON.stringify(pose));
  const roster=await until(watch,m=>m.players?.length===2);
- assert.deepEqual(roster.players,[[first.id,'越野車友',8],[second.id,'越野車友',18]]);
+ assert.deepEqual(roster.players,[[first.id,'越野車友',8,kit],[second.id,'越野車友',18]]);
  a.send(JSON.stringify({type:'rename',name:'林道車友'}));
  await until(watch,m=>m.players?.some(([id,name])=>id===first.id&&name==='林道車友'));
  pose[0]=12;b.send(JSON.stringify(pose));

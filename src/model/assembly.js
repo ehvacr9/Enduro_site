@@ -45,7 +45,6 @@ function pose(m,pitch,roll,rise,cf,cr,turn,spin){
 function makeRider(m,i){
  const dye=riderDyes(i),items=kitSelection(),[hat,goggles,jersey,pants,boots]=items;
  const torso=group(m.frame),chest=garment(torso,'chest',jersey),armor=garment(torso,'armor',items[6]);
- label(torso,'69','#fff9ec',0,.286,.185,.17,.14,0);
  const helm=group(torso,0,.61,-.069);
  gearMesh(helm,helmetShape(hat,goggles));
  const limbs=group(m.frame),arms=[],legs=[];

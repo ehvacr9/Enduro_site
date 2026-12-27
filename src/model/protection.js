@@ -149,7 +149,7 @@ const riderGear=(()=>{
   const classic=id==='180',fit=id==='flexair';
   const width=classic||id==='element'?.235:fit||id==='sepro'?.213:.225;
   const inlay=kitTone(suit,-.37);
-  // 領口、腋下、胸圍、腰與下襬分別放樣。前後保留護甲帶與後背號的空間。
+  // 領口、腋下、胸圍、腰與下襬分別放樣。後腰收進腰帶，腋下網布接袖窿。
   shellBody(torso,suit,[[-.092,0,.164,.105],[-.025,0,.194,.131],[.04,0,.182,.128],
    [.083,.003,.197,.14],[.095,.006,.19,.136],[.117,.004,.192,.143],[.156,0,.194,.137],
    [.255,0,width,.152],[.361,0,width+.012,.143],[.412,0,.2,.119],[.447,0,.118,.097]],20).rotation.x=-PI/2;
@@ -176,12 +176,25 @@ const riderGear=(()=>{
   const heavy=id==='pro55',shoulder=heavy||id==='pro35'||r3,light=id==='leatt35'||a1||id==='raceframe';
   const w=heavy?.196:light?.158:.179,h=heavy?.338:light?.254:.299;
   const plate=kitTone(shell,-.19),rim=kitTone(trim,-.18);
-  // 前胸中央先墊離衣面，再用斜板繞向肋骨。後甲的最外層在背號內側。
+  // 前胸中央先墊離衣面，再用斜板繞向肋骨。背面保留肩胛活動區和分段腰甲。
   shield(p,rubber,0,.293,-.155,w*1.91,h,.049,-.035);
   shield(p,plate,0,.296,-.179,w*1.72,h*.93,.03);
   shield(p,shell,0,.326,-.201,w*1.34,.119,.023);
   shield(p,rubber,0,.255,.137,w*1.89,.341,.048,.05);
   shield(p,plate,0,.284,.163,w*1.65,.255,.03,.035);
+  // 平貼的上背、浮動脊椎板，兩側深色凹槽留出風道。厚型背板延伸到腰帶。
+  const levels=heavy?5:light?3:4,step=heavy?.047:.053;
+  shield(p,shell,0,.367,.183,w*1.18,.069,.017,.03);
+  for(let j=0;j<levels;j++){
+   const y=.304-j*step,span=w*(.69-.045*j),z=.186-.002*j;
+   shield(p,plate,0,y,z,.052,step-.004,.016);
+   for(const s of [-1,1]){
+    shield(p,shell,s*span*.56,y,z,span*.91,step*.8,.018,0,s*.044,-s*(fox?.21:.12));
+    for(const offset of [-1,1]){
+     shield(p,rubber,s*span*.59,y+offset*.007,z+.01,span*(action?.37:.52),.006,.005,0,s*.044,-s*(fox?.21:.12))
+    }
+   }
+  }
   const slots=action?5:r3?3:light?4:6;
   const ribs=heavy?5:light?2:id==='impact'?4:3;
   for(let j=0;j<ribs;j++){

@@ -106,6 +106,10 @@ function readSteering(at){
    if(e.code==='KeyA'||e.code==='KeyD')p.legTap=Number(!!keys.KeyD)-Number(!!keys.KeyA)
   }else delete keys[e.code]
  }
+ // Physical ↑ is full throttle. Touch uses the last captured position, once per physics step.
+ if(touchRide&&keys.ArrowUp!==true){
+  if(ridePad.gas)keys.ArrowUp=ridePad.gas;else delete keys.ArrowUp
+ }
 }
 function clearKeys(){ridePad.clear();rideLook.release();p.legTap=p.practiceLeg=p.impulse=p.heldClutch=0;p.signalKey=null;stopHorn();heldAt.clear();steeringEvents.length=0;for(let k in keys)delete keys[k]}
 // 從起跑到完騎使用同一份設定，包含尚未催油、暫停與救援期間。
@@ -324,7 +328,7 @@ window.addEventListener('keydown',e=>{
   return
  }
  if(!$('modal').hidden&&$('collection')){
-  if(k==='Escape'){e.preventDefault();if(!e.repeat)$('close').click()}
+  if(k==='Escape'&&!e.defaultPrevented){e.preventDefault();if(!e.repeat)$('close').click()}
   return
  }
  if(!$('modal').hidden&&$('board')){
@@ -419,6 +423,7 @@ function rideButtonDown(e){
  if(p.fall||p.backTime||p.recovery)return true;
  if(k==='KeyR'){rescue();recordTrip();return true}
  if(p.pilot)togglePilot();
+ if(e.fromPad&&k==='ArrowUp')return true;
  if(k==='KeyC'){
   p.standing=!p.standing;
   if(plan.lesson)p.requestSeat=p.awaitSeat&&!p.standing;

@@ -44,7 +44,7 @@ class SiteChannel {
   const syncing=!joining&&this.ticket&&this.pose;
   if(syncing){this.sent=true;this.samplePose?.()}
   let wait=1800;
-  const request=joining||(syncing?{type:'sync',pose:this.pose,ticket:this.ticket,name:this.rename,horn:!!this.horn}:null);
+  const request=joining||(syncing?{type:'sync',pose:this.pose,looks:this.looks,ticket:this.ticket,name:this.rename,horn:!!this.horn}:null);
   this.horn=false;
   try{
    const result=await fetch('/v1/room',{method:request?'POST':'GET',credentials:'omit',cache:'no-store',redirect:'error',
@@ -64,8 +64,16 @@ class SiteChannel {
    }else{
     // 快照內的座位表通常不變，直接比對公開欄位，不建立整份 JSON 字串。
     const {players,full,limit}=payload,old=this.roster;
+    if(syncing){
+     if(payload.kits)this.looks=payload.looks;
+     for(let i=0;i<players.length;i++){
+      const row=players[i],prev=old?.players[i];
+      row[3]=payload.kits?payload.kits[i]:prev?.[0]===row[0]?prev[3]:null;
+      if(!payload.kits&&prev?.[0]!==row[0])this.looks=undefined
+     }
+    }
     if(!old||old.full!==full||old.limit!==limit||old.players.length!==players.length||
-     players.some((row,i)=>row[0]!==old.players[i][0]||row[1]!==old.players[i][1]||row[2]!==old.players[i][2])){
+     players.some((row,i)=>row[0]!==old.players[i][0]||row[1]!==old.players[i][1]||row[2]!==old.players[i][2]||row[3]!==old.players[i][3])){
      this.roster={type:'room',players,limit,full};this.emit(this.roster)
     }
     if(syncing){

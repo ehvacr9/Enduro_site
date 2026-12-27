@@ -18,6 +18,7 @@ function trajectory(i,ms){
 }
 function observe(){
  const stats=window.run={samples:[],network:[]};
+ window.catalog={saved:wardrobe.outfit,actors:publicRoom.actors,kitModels,kitFinishes,packOutfit,unpackOutfit,kitColorsFor};
  window.inspectRoom=()=>{
   const buffers=new Set();
   for(const m of models)for(const root of [m.rider.torso,m.rider.limbs])root.traverse(o=>{
@@ -69,10 +70,10 @@ function observe(){
   const r=publicRoom.actors.find(a=>a.name==='測試0');
   if(!r||publicRoom.actors.length!==49)throw Error('not full');
   const now=Date.now();
-  stats.samples.push([time,now,r.x,r.z,performance.now()-time,renderer.info.render.calls,publicRoom.actors.filter(r=>r.rig?.root.visible).length,p.x,p.z,window.frameStart-time,renderer.info.render.triangles,window.actorsMs,trailTraffic.pool.filter(o=>o.voice).length+idleMotors.length,performance.timeOrigin+performance.now()-now])
+  stats.samples.push([time,now,r.x,r.z,performance.now()-time,renderer.info.render.calls,publicRoom.actors.filter(r=>r.rig?.root.visible).length,p.x,p.z,window.frameStart-time,renderer.info.render.triangles,window.actorsMs,trailTraffic.pool.filter(o=>o.voice).length+idleMotors.length,performance.timeOrigin+performance.now()-now,publicRoom.actors.filter(r=>r.detail?.root.parent&&r.rig.root.visible).length])
  };
  window.state=()=>[mode,p.x,p.z,p.stalled,p.v,!!p.pilot,p.cranking,plan.free];
- window.overlook=()=>{airCam.position.set(0,airFloor(0,0)+12,0);flight.pitch=.49;flight.dirty=true};
+ window.overlook=()=>{airCam.position.set(0,airFloor(0,0)+4,0);flight.pitch=.49;flight.dirty=true};
  window.raise=()=>{airCam.position.y=airFloor(airCam.position.x,airCam.position.z)+160;flight.dirty=true};
  const fetchReal=window.fetch;
  window.fetch=async function(url,opts){
@@ -99,7 +100,7 @@ function metrics(stage,{samples:s,network:n}){
  assert.ok(s.length>40&&n.length>5);
  const elapsed=s.at(-1)[0]-s[0][0];
  const out={stage,frames:s.length,seconds:+(elapsed/1000).toFixed(1),fps:+(1000*times.length/elapsed).toFixed(1),
-  p95:q(times,.95),maxMs:q(times,1),lateStart95:q(s.map(v=>v[9]),.95),long100:times.filter(v=>v>100).length,frameWork95:q(frames,.95),cpu95:q(s.map(v=>v[4]-v[9]),.95),actors95:q(s.map(v=>v[11]),.95),triangles:q(s.map(v=>v[10]),.5),calls:q(s.map(v=>v[5]),.5),voices:q(s.map(v=>v[12]),1),clockSpanMs:+(q(s.map(v=>v[13]),1)-q(s.map(v=>v[13]),0)).toFixed(1),rigs:q(s.map(v=>v[6]),.5),
+  p95:q(times,.95),maxMs:q(times,1),lateStart95:q(s.map(v=>v[9]),.95),long100:times.filter(v=>v>100).length,frameWork95:q(frames,.95),cpu95:q(s.map(v=>v[4]-v[9]),.95),actors95:q(s.map(v=>v[11]),.95),triangles:q(s.map(v=>v[10]),.5),calls:q(s.map(v=>v[5]),.5),voices:q(s.map(v=>v[12]),1),clockSpanMs:+(q(s.map(v=>v[13]),1)-q(s.map(v=>v[13]),0)).toFixed(1),rigs:q(s.map(v=>v[6]),.5),closeMax:q(s.map(v=>v[14]),1),
   rtt50:q(n.map(v=>v[0]),.5),rtt95:q(n.map(v=>v[0]),.95),age50:q(lags,.5),age95:q(lags,.95),error95m:q(dev,.95),
   frozenPct:+(100*frozen/times.length).toFixed(2),excessMaxM:q(jump,1),bytes:q(n.map(v=>v[1]),.5),
   rideM:+Math.hypot(s[0][7]-s.at(-1)[7],s[0][8]-s.at(-1)[8]).toFixed(1)};
@@ -125,7 +126,7 @@ function metrics(stage,{samples:s,network:n}){
  try{
  for(const mobile of process.argv.includes('--phone')?[true]:process.argv.includes('--desktop')?[false]:[true,false]){
   const {db,DB}=createRoom(),peers=[],errors=[];
-  let serial=0,origin,live=false,roomAlias,lastSent=0,maxGap=0;
+  let serial=0,origin,live=false,roomAlias,roomKit,lastSent=0,maxGap=0;
   const post=body=>room(new Request(origin+'/v1/room',{method:'POST',headers:{origin,'Content-Type':'application/json'},body:JSON.stringify(body)}),DB);
   const server=http.createServer(async(req,res)=>{
    try{
@@ -133,7 +134,7 @@ function metrics(stage,{samples:s,network:n}){
     if(path==='/v1/room'){
      const chunks=[];for await(const c of req)chunks.push(c);
      const data=chunks.length?JSON.parse(Buffer.concat(chunks)):null;
-     if(data?.type==='join')roomAlias=data.name;
+     if(data?.type==='join'){roomAlias=data.name;roomKit=data.kit}
      if(data?.type==='sync')live=true;
      if(data)assert.doesNotMatch(JSON.stringify(data),/TestRider|aviator-3|prospect/,'account or gear sent to room');
      const lag=data?.type==='sync'?[22,32,15,37,28,22,16,35,18,48,24,20,29,34,22,17,24,20,30,19][serial++%20]:10;
@@ -170,13 +171,24 @@ function metrics(stage,{samples:s,network:n}){
    // Reserve the first launch slot for the viewed rider before filling the rest.
    await page.waitForFunction(()=>document.getElementById('hud').classList.contains('inRoom'));
    assert.equal(roomAlias,expectedAlias);
+   assert.equal(roomKit,await page.evaluate(()=>catalog.saved()));
+   const outfits=await page.evaluate(()=>Array.from({length:49},(_,n)=>{
+    const {kitModels,kitFinishes,packOutfit,unpackOutfit,kitColorsFor}=window.catalog;
+    const items=kitModels.map((list,i)=>list[(n+3*i)%list.length].id);
+    const finishes=items.map((id,i)=>{
+     const paints=kitFinishes[i][id];return {[id]:paints[(n+i)%paints.length].id}
+    });
+    const code=packOutfit(items,finishes),kit=unpackOutfit(code);
+    if(!kit||kit.colors.some((v,i)=>v!==kitColorsFor(items,finishes)[i]))throw Error('kit roundtrip');
+    return code
+   }));
    // Optional render isolation. Only the 49 generators bypass the response fan-out.
    // The measured browser always goes through the real application and room handler.
    const feeds=renderOnly?['beta_room','beta_room_extra'].map(table=>
     db.prepare('UPDATE '+table+' SET pose=?,expires=? WHERE rider=?')):null;
    console.log(renderOnly?'Render isolation':'Full room handler');
    for(let i=0;i<49;i++){
-    const peer=await (await post({type:'join',name:'測試'+i,bike:i%19})).json();
+    const peer=await (await post({type:'join',name:'測試'+i,bike:i%19,kit:outfits[i]})).json();
     assert.ok(peer.ticket);peers.push(peer);
     const submit=async()=>{
      const t=Date.now();
@@ -215,8 +227,16 @@ function metrics(stage,{samples:s,network:n}){
    console.log('garage + room',JSON.stringify(kit));
    assert.ok(kit.kitBuffers<100&&kit.kitBytes>0,'same outfit duplicated across bikes');
    pack=kit.origin;await sample('pack');
+   const worn=await page.evaluate(()=>catalog.actors.map(r=>{
+    let count=0;
+    if(r.detail)r.detail.root.traverse(o=>{if(o.kitVariant)count++});
+    return [+r.name.slice(2),r.kit?.code,count]
+   }));
+   console.log('distinct outfits',new Set(outfits).size,'full detail',worn.filter(a=>a[2]===21).length);
+   assert.ok(worn.every(([n,code])=>outfits[n]===code)&&worn.some(a=>a[2]===21)&&worn.some(a=>!a[2]),'near kit, remote ID or LOD');
    const match=await page.evaluate(()=>compareBodies());
    console.log('frozen pose',match);
+   if(process.argv.includes('--shots'))await page.screenshot({path:'dist/pack-'+(mobile?'phone':'desktop')+'.png',scale:'css'});
    assert.ok(match.draws>=40&&match.batched===2&&match.ink>500&&match.changed<match.ink*.025,'mounted rider rendering');
    pack=null;
    await page.keyboard.press('KeyV');

@@ -47,7 +47,7 @@ export function createRoom({origin,game=false}={}){
  });
  function roster(){
   const players=[];
-  for(const c of seats.values())if(c.pose)players.push([c.id,c.name,c.bike]);
+  for(const c of seats.values())if(c.pose)players.push(c.kit?[c.id,c.name,c.bike,c.kit]:[c.id,c.name,c.bike]);
   return JSON.stringify({type:'room',players,limit,full:seats.size>=limit})
  }
  function announce(){
@@ -65,11 +65,11 @@ export function createRoom({origin,game=false}={}){
    try{packet=JSON.parse(data.toString())}catch{return ws.close(1007)}
    if(c.seat<0){
     if(packet?.type!=='join'||!Number.isInteger(packet.bike)||packet.bike<0||packet.bike>=19||
-     !validName(packet.name))return ws.close(1008,'profile');
+     !validName(packet.name)||packet.kit!==undefined&&(typeof packet.kit!=='string'||!/^1(?:[0-7][0-9a-z]){9}$/.test(packet.kit)))return ws.close(1008,'profile');
     if(seats.size>=limit)return send(ws,'{"type":"full"}');
     let slot=0;
     while(seats.has(slot))slot++;
-    Object.assign(c,{id:++serial,seat:slot,name:packet.name.trim(),bike:packet.bike,started:Date.now()});
+    Object.assign(c,{id:++serial,seat:slot,name:packet.name.trim(),bike:packet.bike,kit:packet.kit,started:Date.now()});
     seats.set(slot,c);
     send(ws,JSON.stringify({type:'accepted',id:c.id,seat:slot}));
     if(seats.size===limit)announce();

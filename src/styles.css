@@ -1285,12 +1285,12 @@ button.keyCap:hover,button.keyCap:focus-visible{background:#ec682f;color:white;b
 .allGlobes progress::-webkit-progress-value{background:linear-gradient(90deg,#ff7435,#ffdf88)}
 .allGlobes progress::-moz-progress-bar{background:linear-gradient(90deg,#ff7435,#ffdf88)}
 .displayCase{display:grid;grid-template-columns:minmax(0,1fr) 33%;gap:18px;margin-top:var(--gap)}
-.shelfPanel,.bikePick,.bikePick select,.globeInfo,#exhibit{min-width:0}
+.shelfPanel,.bikePick,.globeInfo,#exhibit{min-width:0}
 .shelfTop,.shelfNote,.globeMeta{justify-content:space-between}
 .shelfTop{gap:14px;margin-bottom:var(--gap)}
 .bikePick{border-radius:8px;border:1px solid #c8d7c340;background:#0a181b;flex:1;max-width:380px}
 .bikePick button{width:38px;height:40px;flex-shrink:0;color:#ffc38b}
-.bikePick select{font:inherit;font-weight:700;background:#102326;color:inherit;border:0;padding:5px 8px;flex:1;width:0;cursor:pointer;outline-offset:2px}
+
 #bikeCollection{font-size:12px;line-height:1.25;flex:none;color:#bed2ce}
 #bikeCollection.lit{color:#ffe699}
 .bikeMeter{display:flex;gap:3px;margin-top:5px}
@@ -1335,7 +1335,7 @@ button.keyCap:hover,button.keyCap:focus-visible{background:#ec682f;color:white;b
 .sealed .plinth{filter:grayscale(.82) brightness(.75)}
 .gilded .plinth{background:linear-gradient(103deg,#a85c14,#ffdb55 7%,#ffffe3 16%,#eead20 27%,#b07013 57%,#ffe875 81%,#fffde1 90%,#ae6711);box-shadow:inset 0 1.5cqw #ffefa2,inset 0 -1.7cqw #d29831,inset 0 -3.1cqw #fff391,0 0 6cqw #ffbe3169}
 .gilded .plinth b{background:linear-gradient(110deg,#302417,#5a3512,#342108);color:#ffeb93}
-.bikePick select:focus-visible{outline:1px solid #f6c786;outline-offset:0;border-radius:3px}
+#shelfBike:focus-visible{outline:1px solid #f6c786;outline-offset:0;border-radius:3px}
 .shelf button:is(:hover,[aria-pressed=true]) .emptySocket{border-color:rgb(var(--hue)/.62);color:rgb(var(--hue));box-shadow:inset 0 -4px 15px rgb(var(--hue)/.24),0 0 16px rgb(var(--hue)/.14)}
 .globeInfo{position:relative;isolation:isolate;background:radial-gradient(ellipse at 50% 33%,rgb(var(--hue)/.19),transparent 60%),#101c21;border-radius:11px;border:1px solid rgb(var(--hue)/.32);display:flex;flex-direction:column;gap:12px;padding:16px 20px;align-items:center;overflow:hidden}
 .globeInfo:before{content:'';position:absolute;inset:0;z-index:-1;background:repeating-radial-gradient(ellipse 90% 72% at 86% 87%,transparent 0 13px,rgb(var(--hue)/.06) 14px,transparent 15px 19px);mask-image:linear-gradient(25deg,transparent 48%,black 100%)}
@@ -1422,7 +1422,6 @@ button.keyCap:hover,button.keyCap:focus-visible{background:#ec682f;color:white;b
  .displayCase{gap:12px;grid-template-columns:minmax(0,1fr) 34%}
  .caseTotals{gap:14px}
  .shelfTop{gap:9px}
- .bikePick select{font-size:14px}
  .bikePick button{width:32px}
  #nextGlobe{padding:0 9px}
  .globeInfo{padding:14px 12px}
@@ -1450,7 +1449,6 @@ button.keyCap:hover,button.keyCap:focus-visible{background:#ec682f;color:white;b
  .badgeTotal strong,.allGlobes strong{font-size:16px}
  .displayCase{grid-template-columns:minmax(0,1fr);gap:8px}
  .shelfTop{gap:5px}
- .bikePick select{padding:4px;font-size:12px}
  .bikePick button{width:26px;height:35px}
  #nextGlobe{min-height:37px;font-size:12px;gap:5px}
  .shelf{grid-template-columns:22% repeat(4,minmax(0,1fr));padding:2px 0 7px}
@@ -1478,7 +1476,6 @@ button.keyCap:hover,button.keyCap:focus-visible{background:#ec682f;color:white;b
 @media(max-width:372px){
  #nextGlobe svg{display:none}
  #nextGlobe{padding:0 6px}
- .bikePick select{font-size:11px}
 }
 @media(min-width:560px) and (max-height:600px){
  #modal:has(#collection){container:shelf / size;grid-template-columns:minmax(0,1fr);grid-template-rows:minmax(0,1fr);padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left)}
@@ -1492,7 +1489,6 @@ button.keyCap:hover,button.keyCap:focus-visible{background:#ec682f;color:white;b
  .allGlobes progress{height:5px}
  .displayCase{gap:8px;grid-template-columns:minmax(0,1fr) 34%}
  .bikePick button{height:32px;width:34px}
- .bikePick select{font-size:13px;padding:3px 5px}
  #nextGlobe{min-height:34px;font-size:13px}
  .climateRow{height:25px;font-size:11px}
  .shelf,.climateRow{grid-template-columns:21% repeat(4,minmax(0,1fr))}
@@ -2512,4 +2508,108 @@ body[data-sky] #back.fitting{filter:none}
 .installedGame #scene{display:block;filter:none}
 @media(any-pointer:coarse) and (orientation:landscape){
  .installedGame #hud.touch{--edgeL:max(12px,calc(env(safe-area-inset-left) + 5px));--edgeR:max(12px,calc(env(safe-area-inset-right) + 5px))}
+}
+
+/* The right thumb stays captured across the full stroke. Brake and shifts remain independent. */
+#ridePad .rightGrip{
+ width:max(164px,min(204px,calc(30vw - var(--edgeR))));
+ grid-template-columns:repeat(2,minmax(0,1fr)) 64px
+}
+.rightGrip :is(#padRight,#padStart,#padCare){grid-column:1/-1}
+#ridePad .rightGrip [data-control="ArrowDown"]{grid-column:1/3}
+#ridePad .rightGrip .lever{padding:0;font-size:14px}
+#hud.touch #ridePad #padGas{
+ --open:0;grid-column:3;grid-row:3/5;position:relative;isolation:isolate;
+ height:auto;align-self:stretch;overflow:hidden;padding:0;border-radius:15px;
+ background:#0b2227d4;border:1px solid #ffa471bb;box-shadow:inset 0 1px 6px #030a0c7a;color:white
+}
+#padGas i{position:absolute;inset:0;background:linear-gradient(0deg,#ea5f25,#ffad57);transform:scaleY(var(--open));transform-origin:bottom}
+#padGas:before{content:"";position:absolute;inset:14px 5px;width:6px;background:repeating-linear-gradient(#ffffff91 0 2px,transparent 2px 20%);z-index:1}
+#padGas:after{content:"";position:absolute;top:39%;width:11px;height:11px;border:solid #ffd2ad;border-width:2px 2px 0 0;transform:rotate(-45deg);box-shadow:3px -3px #ffd2ad55}
+#padGas.down:after{display:none}
+#padGas span{position:absolute;top:6px;font:800 14px/1.2 system-ui;z-index:2;text-shadow:0 1px 3px #071117}
+#padGas b{position:absolute;left:4px;right:4px;bottom:calc(3px + var(--open)*(100% - 28px));height:22px;border-radius:9px;background:#ffb581;box-shadow:0 2px 5px #0005}
+#padGas b:after{content:"";position:absolute;inset:8px 30%;border-block:2px solid #843c19b0}
+#padGas.down b{background:#fff1db}
+#padGas.high span{top:auto;bottom:5px}
+@media(max-width:709px){
+ #ridePad .rightGrip{width:calc(30vw - var(--edgeR));min-width:158px;column-gap:3px}
+ #ridePad .rightGrip .lever{font-size:13px}
+}
+#modal:has(.touchGuide),#modal:has(#board){
+ grid-template: minmax(0,1fr)/minmax(0,1fr);
+ padding:max(4px,env(safe-area-inset-top)) max(6px,env(safe-area-inset-right)) max(4px,env(safe-area-inset-bottom)) max(6px,env(safe-area-inset-left))
+}
+.dialog:has(.touchGuide),.dialog:has(#board){min-height:0;min-width:0;max-width:100%;max-height:100%}
+.dialog:has(.touchGuide){
+ display:grid;grid-template-columns:1fr auto;grid-template-rows:auto minmax(0,1fr);
+ height:min(100%,520px);width:min(100%,870px);overflow:hidden;padding:8px 14px 12px;gap:4px 10px
+}
+.dialog:has(.touchGuide) .row{grid-area:1/1/2/-1}
+#modal .dialog:has(.touchGuide)>.row h2{margin:0}
+.dialog:has(.touchGuide) #heading{font-size:19px}
+#modal .dialog:has(#keyGuide.touchGuide) #accept{grid-area:1/2;align-self:center;height:36px;margin:0 44px 0 0;padding:0 16px;width:auto;font-size:14px}
+.dialog:has(.touchGuide) #details{grid-column:1/-1;min-height:0;min-width:0}
+.touchGuide{height:100%;display:flex;flex-direction:column}
+.touchGuide .keyTabs{display:flex;margin:0 0 6px}
+.touchGuide .keyTabs button{flex:1;font-size:14px;padding:8px 3px}
+.touchScroll,.rankScroll{overflow:auto;overscroll-behavior:contain;touch-action:pan-y;min-width:0;min-height:0}
+.touchLessons{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,238px),1fr));gap:7px}
+.touchLessons article{background:#1c3032;border:1px solid #ffffff0c;border-radius:9px;padding:9px 12px;font-size:14px;line-height:1.55;color:#dce9e6}
+.touchLessons b{display:block;color:#9eefd9;margin-bottom:2px;font-size:15px}
+.touchScroll .keyManual{display:inline-flex;margin:10px 0;float:right}
+.touchScroll #introReplay{margin-inline:0;max-width:100%}
+@media(any-pointer:coarse),(max-height:550px){
+ .dialog:has(#board){height:min(100%,780px);width:min(100%,850px)}
+ #board .rankScroll{padding-inline:11px}
+ #board .rankRow{min-width:0}
+ #board footer{padding:4px 11px 6px}
+ #board h3{font-size:13px;margin:0 0 3px}
+ #board .rankHeading{padding:3px 12px 6px;font-size:12px;min-width:0}
+ #board .rankHeading b{font-size:22px}
+ #board .rankHeading select{min-width:0;padding:6px}
+ .dialog:has(#board)>.row{padding:3px 10px 0}
+ .dialog:has(#board) #heading{font-size:18px}
+ #board #rankQuery{font-size:16px}
+ #board .rankRules{font-size:12px}
+ #board .rankLabels{position:sticky;top:0;background:#112122;z-index:1}
+ #board .rankEmpty{padding:5px 0}
+}
+@media(orientation:landscape) and (max-height:540px) and (min-width:520px){
+ .dialog:has(#board){position:relative;padding-top:44px}
+ .dialog:has(#board)>.row{position:absolute;inset:3px 9px auto 12px;height:36px;padding:0}
+ #board .rankHeading{position:absolute;inset:4px 56px auto 126px;height:36px;gap:8px;padding:0}
+ #board .rankHeading select{width:42%;height:34px}
+ #board #rankNear .rankRow{height:clamp(23px,7vh,31px)}
+ #board #rankNear small{font-size:11px}
+ #board footer{flex-shrink:0}
+ #board .rankScroll{flex:1 1 0;display:flex;flex-direction:column}
+ #board .rankScroll>*{flex:none}
+ #board .rankRules{order:1;margin-top:8px}
+}
+
+.bikePick{position:relative}
+#shelfBike{display:flex;align-items:center;gap:5px;flex:1 1 0;min-width:0;justify-content:space-between;padding:0 8px;background:#173335;color:#eef8f5;font-size:clamp(12px,1.6vw,16px);font-weight:700;border-inline:1px solid #ffffff18}
+#shelfBike svg{width:16px;height:16px;flex:none;color:#ffa879;transform:rotate(90deg)}
+#shelfBike[aria-expanded=true] svg{transform:rotate(-90deg)}
+#shelfBike span,#shelfMenu span{overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+#shelfMenu{
+ position:absolute;z-index:10;top:calc(100% + 5px);left:0;width:max(100%,min(308px,78vw));
+ max-height:min(408px,calc(100dvh - 150px));overflow:auto;overscroll-behavior:contain;touch-action:pan-y;
+ border:1px solid #83b2a9;border-radius:11px;background:#112426;box-shadow:0 12px 34px #061315bb;
+ scrollbar-color:#507471 #162527;scrollbar-width:thin;padding:4px
+}
+#shelfMenu button{display:flex;align-items:center;justify-content:flex-start;gap:9px;text-align:left;width:100%;height:42px;padding:0 10px;border-radius:6px;color:#f0f5ee;font-size:14px}
+#shelfMenu button:before{content:'';background:var(--paint);width:7px;height:18px;transform:skew(-10deg);border:1px solid #fff4;border-radius:2px;flex:none}
+#shelfMenu small{margin-left:auto;white-space:nowrap;font:600 12px monospace;color:#aec9c4}
+#shelfMenu button[aria-selected=true]{background:#224640;color:#9ff6db}
+#shelfMenu button:focus-visible,#shelfMenu button:hover{outline:1px solid #ffb279;outline-offset:-2px;background:#28393a}
+@media(max-height:400px){#shelfMenu{max-height:calc(100dvh - 143px - env(safe-area-inset-bottom) - env(safe-area-inset-top))}#shelfMenu button{height:39px}}
+@media(max-height:320px){#board .rankRules{font-size:11px;margin-bottom:3px}#board #rankNear .rankRow{min-height:24px}}
+
+/* Keep all garage shortcuts reachable above the spec card on short landscape screens. */
+@media (orientation:landscape) and (max-height:350px){
+ #menu:not(.washing) #spec{top:43px;transform:none;gap:3px;padding-block:6px}
+ #spec #stats{display:none}
+ #spec #family{margin:0}
 }

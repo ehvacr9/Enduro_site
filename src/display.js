@@ -35,7 +35,7 @@ function bindTurnedScroll(list,enabled=()=>true){
  };
  list.onpointerup=list.onpointercancel=e=>{if(drag?.id===e.pointerId)drag=null}
 }
-bindTurnedScroll(document.querySelector('#modal .dialog'),e=>!!$('bikeReport')||!!$('profilePanel')||!!$('collection')&&e.target!==$('bestMap'));
+bindTurnedScroll(document.querySelector('#modal .dialog'),e=>!!$('bikeReport')||!!$('profilePanel')||!!$('collection')&&e.target!==$('bestMap')&&!e.target.closest('#shelfMenu'));
 
 // Keep native selection and page zoom out of the play area without consuming
 // pointer events used by the camera, maps, and multi-finger controls.

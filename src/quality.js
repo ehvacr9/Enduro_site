@@ -30,7 +30,8 @@ function initialRideScale(){
 }
 function denseTraffic(){
  let near=0;
- for(const r of trailTraffic.riders)if(r.range<35*35&&++near>=5)return true;
+ const group=publicRoom.active?publicRoom.actors:trailTraffic.riders;
+ for(const r of group)if(r.range<35*35&&++near>=5)return true;
  return false
 }
 let fpsStart=0,fpsFrames=0,slowWindows=0,fastWindows=0,lastCallback=0,lateFrames=0;
@@ -41,13 +42,16 @@ function resetFrameRate(){
 function tuneFrameRate(fps){
  // 每半秒看回呼間隔。連續兩段都反覆跳幀才減輕負擔，平穩的 45 或 50 Hz
  // 不會只因低於 60 就持續降解析度。回升前留五秒穩定餘裕。
- const crowded=wx.rain&&denseTraffic();
+ const crowded=(wx.rain||publicRoom.active)&&denseTraffic();
+ // An online pack can enter view in under a second. React to repeated missed frames
+ // in the first window and keep the HUD and close garments at full detail.
+ const downAfter=publicRoom.active&&crowded&&lateFrames>=4?1:2;
  const uneven=lateFrames>=2||fps<40;
  gapWindows=uneven?2:max(0,gapWindows-1);
  slowWindows=uneven?slowWindows+1:0;
  fastWindows=!lateFrames&&fps>=55?fastWindows+1:0;
- if(slowWindows<2&&fastWindows<10)return;
- const scale=clamp(rideScale+(slowWindows>=2?-.08:.04),quality.minScale,quality.scale);
+ if(slowWindows<downAfter&&fastWindows<10)return;
+ const scale=clamp(rideScale+(slowWindows>=downAfter?-.08:.04),quality.minScale,quality.scale);
  slowWindows=fastWindows=0;
  if(wx.rain){
   const crowd=crowded?scale:sameRainView()?rainSize.crowd:undefined;

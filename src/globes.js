@@ -62,7 +62,8 @@ const globes=(()=>{
      <div class="shelfPanel">
       <div class="shelfTop">
        <div class="bikePick"><button id="shelfPrev" aria-label="上一款車">${icon('left')}</button>
-        <select id="shelfBike" aria-label="選擇車款">${bikes.map((_,j)=>'<option value="'+j+'"></option>').join('')}</select>
+        <button id="shelfBike" aria-haspopup="listbox" aria-expanded="false" aria-controls="shelfMenu"><span></span>${icon('right')}</button>
+        <div id="shelfMenu" role="listbox" aria-label="選擇車款" hidden></div>
         <button id="shelfNext" aria-label="下一款車">${icon('right')}</button>
        </div>
        <div id="bikeCollection"></div>
@@ -140,11 +141,13 @@ const globes=(()=>{
    counter.querySelector('progress').value=all;
    counter.querySelector('strong').textContent=all;
    for(const [j,bike] of bikes.entries()){
-    $('shelfBike').options[j].textContent=bike.make+' '+bike.name+'　'+counts[j]+' / '+perBike
+    choices[j].lastChild.textContent=counts[j]+' / '+perBike
    }
   }
   function render(){
-   $('shelfBike').value=i;
+   picker.querySelector('span').textContent=bikes[i].make+' '+bikes[i].name;
+   picker.setAttribute('aria-label','選擇車款，'+picker.innerText+'，已收藏 '+counts[i]+' 顆');
+   choices.forEach((o,n)=>o.setAttribute('aria-selected',n===i));
    const full=counts[i]===perBike;
    $('bikeCollection').classList.toggle('lit',full);
    $('bikeCollection').innerHTML=(full?icon('cup')+'本車集滿':'本車進度')+
@@ -192,7 +195,41 @@ const globes=(()=>{
    lastSuggestion=null;r=Number(slot.dataset.routeId);w=Number(slot.dataset.weatherId);inspect();
    if(slot.classList.contains('filled'))$('inspectGlobe')?.click()
   };
-  $('shelfBike').onchange=e=>{i=Number(e.target.value);render()};
+  const picker=$('shelfBike'),menu=$('shelfMenu'),wrap=picker.parentElement;
+  const choices=bikes.map((bike,n)=>{
+   const choice=document.createElement('button');
+   choice.type='button';choice.tabIndex=-1;choice.setAttribute('role','option');
+   choice.dataset.bike=n;
+   const title=document.createElement('span');
+   title.textContent=bike.make+' '+bike.name;
+   choice.style.setProperty('--paint','#'+bike.paint[0].toString(16).padStart(6,'0'));
+   choice.append(title,document.createElement('small'));
+   choice.onclick=()=>{i=n;lastSuggestion=null;render();dismiss(true)};
+   menu.append(choice);return choice
+  });
+  bindTurnedScroll(menu);
+  function dismiss(focus=false){
+   menu.hidden=true;picker.setAttribute('aria-expanded','false');
+   if(focus)picker.focus({preventScroll:true})
+  }
+  function highlight(n){
+   menu.hidden=false;picker.setAttribute('aria-expanded','true');
+   const option=choices[clamp(n,0,bikes.length-1)];
+   option.focus({preventScroll:true});
+   const top=option.offsetTop,bottom=top+option.offsetHeight;
+   if(top<menu.scrollTop)menu.scrollTop=top;
+   if(bottom>menu.scrollTop+menu.clientHeight)menu.scrollTop=bottom-menu.clientHeight
+  }
+  picker.onclick=()=>menu.hidden?highlight(i):dismiss(true);
+  wrap.onkeydown=e=>{
+   if(e.key==='Escape'&&!menu.hidden){e.preventDefault();dismiss(true);return}
+   if(e.target!==picker&&!menu.contains(e.target))return;
+   const at=menu.hidden?i:choices.indexOf(e.target);
+   const next={ArrowDown:at+1,ArrowUp:at-1,Home:0,End:choices.length-1}[e.key];
+   if(next!==undefined){e.preventDefault();highlight(menu.hidden?i:next)}
+  };
+  wrap.onfocusout=e=>{if(e.relatedTarget&&!wrap.contains(e.relatedTarget))dismiss()};
+  $('collection').onpointerdown=e=>{if(!menu.hidden&&e.target!==picker&&!picker.contains(e.target)&&!menu.contains(e.target))dismiss()};
   $('shelfPrev').onclick=()=>{i=(i+bikes.length-1)%bikes.length;render()};
   $('shelfNext').onclick=()=>{i=(i+1)%bikes.length;render()};
   if(!done)$('useGlobe').onclick=()=>{

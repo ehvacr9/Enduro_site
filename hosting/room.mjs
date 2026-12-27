@@ -25,13 +25,18 @@ function allow(req,now,joining){
 async function room(req,db){
  const now=Date.now();
  const sql=(text,...args)=>db.prepare(text).bind(...args);
- const list=()=>sql('SELECT seat,rider,name,bike,pose,horn,expires FROM beta_room WHERE expires>? UNION ALL '+
-  'SELECT seat,rider,name,bike,pose,horn,expires FROM beta_room_extra WHERE expires>? ORDER BY seat',now,now);
- function summary(rows,auth=false){
+ const list=()=>sql('SELECT seat,rider,name,bike,pose,horn,expires,kit FROM beta_room WHERE expires>? UNION ALL '+
+  'SELECT seat,rider,name,bike,pose,horn,expires,kit FROM beta_room_extra WHERE expires>? ORDER BY seat',now,now);
+ function summary(rows,auth=false,known){
   const active=rows.filter(r=>r.pose!==null);
   const data={players:active.map(r=>[r.rider,r.name,r.bike]),full:rows.length>=roomLimit,limit:roomLimit};
   if(auth){
    // The lease is renewed only by a pose write. Repeated reads keep the original sample time.
+   // Only changed rosters carry outfits. A seat keeps the same kit until it leaves.
+   let tag=0;
+   for(const r of active)tag=(Math.imul(tag,31)+r.rider)>>>0;
+   data.looks=tag;
+   if(known!==tag)data.kits=active.map(r=>r.kit);
    data.time=now;
    data.poses=active.map(r=>[r.rider,...JSON.parse(r.pose),r.expires-18000]);
    data.horns=active.filter(r=>r.horn>now-1200).map(r=>[r.rider,r.horn])
@@ -56,15 +61,16 @@ async function room(req,db){
  try{m=JSON.parse(raw+decoder.decode())}catch{return invalid()}
  if(!m||!allow(req,now,m.type==='join'))return invalid(429);
  if(m.type==='join'){
+  if(m.kit!==undefined&&(typeof m.kit!=='string'||!/^1(?:[0-7][0-9a-z]){9}$/.test(m.kit)))return invalid();
   if(!validRoomName(m.name)||
      !Number.isInteger(m.bike)||m.bike<0||m.bike>=19)return invalid();
   const ticket=crypto.randomUUID(),id=crypto.getRandomValues(new Uint32Array(1))[0]+1;
   // Both inserts run in one transaction. The second only runs if the first bank is full.
   const reserve=(table,seats,extended=false)=>sql('WITH slots(n) AS (VALUES '+seats+
-   ') INSERT INTO '+table+'(seat,session,rider,name,bike,expires) SELECT n,?,?,?,?,? FROM slots '+
+   ') INSERT INTO '+table+'(seat,session,rider,name,bike,expires,kit) SELECT n,?,?,?,?,?,? FROM slots '+
    'WHERE n NOT IN (SELECT seat FROM '+table+') '+
    (extended?'AND NOT EXISTS (SELECT 1 FROM beta_room WHERE session=?) ':'')+'ORDER BY n LIMIT 1 RETURNING seat',
-   ticket,id,m.name.trim(),m.bike,now+180000,...(extended?[ticket]:[]));
+   ticket,id,m.name.trim(),m.bike,now+180000,m.kit??null,...(extended?[ticket]:[]));
   const [,,first,extra]=await db.batch([
    sql('DELETE FROM beta_room WHERE expires<=?',now),
    sql('DELETE FROM beta_room_extra WHERE expires<=?',now),
@@ -112,5 +118,5 @@ async function room(req,db){
   const a=JSON.parse(r.pose);
   if(r.rider===own.rider||Math.hypot(x-a[0],z-a[1])>=32)r.horn=0
  }
- return summary(view.results,true)
+ return summary(view.results,true,m.looks)
 }

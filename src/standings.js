@@ -123,6 +123,7 @@ const standings=(()=>{
     <div id="rankList" aria-live="polite"></div>
    </div>
    <footer><h3>我的排名 <small></small></h3><div id="rankNear"></div></footer>`;
+  bindTurnedScroll(root.querySelector('.rankScroll'));
   const selector=root.querySelector('select'),input=$('rankQuery');
   const info=$('scoreState'),list=$('rankList'),near=$('rankNear');
   let focus=rider?.name||'',request=0;

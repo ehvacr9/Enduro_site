@@ -7,7 +7,7 @@
 ## 比對方式與限制
 
 - 下表的款名連到代表版本的原廠頁、歷年型錄或通路資料。有其他拍攝角度或版本可參照時，另列實品照。部分停售頁會重新導向，區域站也可能先顯示別種顏色。
-- 右欄說明遊戲怎麼畫。以照片中能辨識的大面積分色、字樣方向與相對位置為主。護具、背號、接縫和扣帶會改變可印刷面積。缺少背面照片時，依同系列的構圖和遊戲網格調整，省略未能確認的認證貼紙、細字與贊助標記。
+- 右欄說明遊戲怎麼畫。以照片中能辨識的大面積分色、字樣方向與相對位置為主。護具、接縫和扣帶會改變可印刷面積。缺少背面照片時，依同系列的構圖和遊戲網格調整，省略未能確認的認證貼紙、細字與贊助標記。
 - 72 款都有品牌圖樣，其中 83 組配色另有織紋、色帶或主題圖案。同系列各色會共用部分版面，未逐色逐面複製。圖形以遊戲內路徑、字形和色塊近似重畫，沒有直接套用實品照片。這些圖樣用於辨識裝備，不代表原廠認證或合作。
 
 越野護甲的胸板、護膝正面和護肘外杯各有獨立字標。手背與靴筒改用連續印刷面，主標不再跨過指節墊與扣件。護具的型號和參考來源見[越野護甲與護膝](kit-models.md#06-越野護甲)。
@@ -41,7 +41,7 @@
 | Alpinestars Tech 8 · [2010 款實品介紹](https://racerxonline.com/2009/12/23/alpinestars-introduces-new-tech-8-boot) · [實拍](https://www.youtube.com/watch?v=q-AmnV4Tuq8&t=5s) | 0:05 正面黑底白星，1:22 內靴踝部 TECH 8，2:44 外側扣件。遊戲靴筒與內靴連成一件，縮小型號字樣放在踝內側。另比對 [Tech 10](https://www.alpinestars.com/products/tech-10-boots-red) 及 [Tech 7](https://www.alpinestars.com/products/tech-7-boots-yellow-fluo-black) 的靴筒後片星標。 |
 | Alpinestars Techstar Knif [衣](https://www.alpinestars.com/products/techstar-knif-jersey-orange-black-ucla-blue) · [褲](https://www.alpinestars.com/products/techstar-knif-pants?variant=40886114517050) · Fluid Grid [衣](https://www.alpinestars.com/products/fluid-grid-jersey-red-black-purple) · [褲](https://www.alpinestars.com/products/fluid-grid-pants) | 對照 2026 款衣側、褲後上片的 astars 與星標方向。Fluid 的紅紫款在側縫後轉紫，紫色系褲後保留淺紫星標。 |
 | FOX 180 Shield [褲後](https://www.foxriders.sk/fox-180-shield-pant-fluorescent-yellow/) · [衣背](https://www.foxracing.co.za/products/36322-26-180-shield-jersey) | 亮黃接橙色衣襬，後腰深色拼片與狐頭隨腿部動作。遊戲護背會遮住部分背面圖案。 |
-| Leatt 5.5 UltraWeld Tiger Pink · [2026 型錄](https://www.talio.net/pdf/leatt_moto_26_catalog.pdf#page=19) · [背面實品](https://totalmx.ru/goods/Leatt-Moto-5-5-UltraWeld-Jersey-Tiger-Pink?mod_id=318238520) | 桃紅肩背往腰部轉黑，青綠和黃綠紋集中在袖片和兩側。背部字標限於布料，護背和背號仍在外層。 |
+| Leatt 5.5 UltraWeld Tiger Pink · [2026 型錄](https://www.talio.net/pdf/leatt_moto_26_catalog.pdf#page=19) · [背面實品](https://totalmx.ru/goods/Leatt-Moto-5-5-UltraWeld-Jersey-Tiger-Pink?mod_id=318238520) | 桃紅肩背往腰部轉黑，青綠和黃綠紋集中在袖片和兩側。背部字標限於布料，護背仍在外層。 |
 
 ## 01 護膝
 

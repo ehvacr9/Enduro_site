@@ -571,7 +571,7 @@ function rideStep(h){
  const requestPush=brake&&(!keys.ArrowUp||keys.Space);
  if((go&&!p.neutral&&p.clutch<1)||brake)started=true;
  if(!started){
-  p.throttle=approach(p.throttle,go?1:0,b.response,h);
+  p.throttle=approach(p.throttle,go?Number(keys.ArrowUp):0,b.response,h);
   driveTrain(h,0);
   return
  }
@@ -587,7 +587,7 @@ function rideStep(h){
  if(off&&old<3&&v>2)hit('grass',.52);
  p.grit-=h;if(loose&&v>3&&p.grit<0){hit('grit',.52);p.grit=.131}
  const fast=steeringInput(h,turn,v,!!tilt);
- p.throttle=approach(p.throttle,go?1:0,go?b.response:brake?36:14+.32*b.response,h);
+ p.throttle=approach(p.throttle,go?Number(keys.ArrowUp):0,go?b.response:brake?36:14+.32*b.response,h);
  p.braking=approach(p.braking,brake?1:0,brake?(b.brakeRise??(b.drum?15:21)):37,h);
  driveTrain(h,v);
  const tire=resolveTires(h,go,brake,v,mat,soil,soft,loose);

@@ -59,7 +59,7 @@ const assert=require('node:assert/strict');
   await checkPad();
   const mainBoxes=()=>page.evaluate(()=>Array.from(document.querySelectorAll('#ridePad .drive,#ridePad .lever'),button=>{
    const {left,top,right,bottom,width,height}=button.getBoundingClientRect();
-   return {left,top,right,bottom,width,height}
+   return {left,top,right,bottom,width,height,shift:/^(ShiftLeft|ControlLeft)$/.test(button.dataset.control)}
   }));
   for(const [width,height,edge,bottom] of [[568,320,0,0],[667,375,0,0],[812,320,47,21],[844,295,47,21],[932,430,59,21],[844,390,47,21]]){
    await page.setViewportSize({width,height});
@@ -80,7 +80,7 @@ const assert=require('node:assert/strict');
    const boxes=await mainBoxes();
    for(const box of boxes){
     assert.ok(box.left>=edge&&box.right<=width-edge&&box.bottom<=height-bottom);
-    assert.ok(box.width>=64&&box.height>=(height<=315?40:44));
+    assert.ok(box.width>=(box.shift?44:64)&&box.height>=(height<=315?40:44));
     assert.ok(box.right<=width*.3||box.left>=width*.7,'controls should leave the middle of the road clear')
    }
    assert.equal(await page.locator('#padMore,#tiltQuick,#tiltReadout').count(),0);
@@ -106,12 +106,19 @@ const assert=require('node:assert/strict');
   await page.waitForFunction(()=>document.getElementById('gear').textContent==='1',null,{timeout:4500});
   assert.equal(await page.locator('#ridePad .down').count(),2);
   await fingers('touchEnd');
-  await fingers('touchStart','ArrowUp');
+  const throttle=await page.locator('#padGas').boundingBox();
+  const open=async(type,level)=>{
+   await client.send('Input.dispatchTouchEvent',{type,touchPoints:[{id:1,x:throttle.x+throttle.width/2,y:throttle.y+throttle.height-14-level*(throttle.height-28)}]});
+   const actual=Number(await page.getAttribute('#padGas','aria-valuenow'));
+   assert.ok(Math.abs(actual-level*100)<3,'throttle '+actual+' vs '+level)
+  };
+  await open('touchStart',.22);await open('touchMove',.85);await open('touchMove',.5);
   await page.waitForFunction(()=>Number(document.getElementById('km').textContent)>1,null,{timeout:6500});
   console.log('Touch clutch, first gear, throttle and launch passed');
   await fingers('touchStart','ArrowUp','ArrowLeft');
   assert.equal(await page.locator('#ridePad .down').count(),2);
   await fingers('touchCancel');
+  assert.equal(await page.getAttribute('#padGas','aria-valuenow'),'0');
   assert.equal(await page.locator('#ridePad .down').count(),0);
   await fingers('touchStart','Space','ArrowDown');
   await page.waitForFunction(()=>Number(document.getElementById('km').textContent)===0,null,{timeout:6000});

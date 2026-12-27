@@ -707,6 +707,8 @@ const kitBadgeGLSL=`
      at=vec2((y-.201)*side/.111,-x*side/.043);
     }
    }
+  }else if(field==10.&&z>.189&&y>.332){
+   at=vec2(x/.132,(y-.367)/(mainMark==8.?.045:.054));
   }else if(field==10.&&z<-.208){
    at=vec2(-x/.158,(y-.329)/(mainMark==8.?.054:.084));
   }else if(field==14.&&x*side>.085){

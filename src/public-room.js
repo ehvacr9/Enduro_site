@@ -1,4 +1,4 @@
-// 公開自由探索。伺服器只收到公開顯示名稱、車款索引、場內動作與聊天，不使用排行榜憑證。
+// 公開自由探索。伺服器只收到公開顯示名稱、車款與已穿裝備編號、場內動作與聊天，不使用排行榜憑證。
 const publicRoom=(()=>{
  const endpoint=/* room-url */"",siteRoom=/* site-room */false;
  // Align all riders to one playout clock. The shortest observed downlink sets its origin.
@@ -49,7 +49,7 @@ const publicRoom=(()=>{
  function forget(){
   if(mode==='fly')flight.dirty=true;
   offset=renderTime=undefined;
-  for(const r of others.values())clearTimeout(r.hornTimer);
+  for(const r of others.values()){clearTimeout(r.hornTimer);r.closeKit?.dispose()}
   actors.length=0;others.clear();$('roomTags').replaceChildren();version++;
   if(playing)trailTraffic.clear()
  }
@@ -75,7 +75,7 @@ const publicRoom=(()=>{
  function requestSeat(){
   pending=true;
   updatePanel();
-  socket.send(JSON.stringify({type:'join',name:alias,bike:selected}));
+  socket.send(JSON.stringify({type:'join',name:alias,bike:selected,kit:wardrobe.outfit()}));
   timeout=setTimeout(lost,8000)
  }
  function connect(){
@@ -100,12 +100,13 @@ const publicRoom=(()=>{
     if(saved&&first)requestSeat();
     for(const [key,r] of others){
      const peer=msg.players.find(row=>row[0]===key);
+     if(peer&&(peer[3]??null)!==(r.kit?.code??null))r.kit=unpackOutfit(peer[3]);
      if(peer&&peer[1]!==r.name){
       clearTimeout(r.hornTimer);
       r.tag.textContent=r.person[0]=r.name=peer[1];version++;flight.dirty=true
      }
      if(!peer){
-      r.tag.remove();others.delete(key);version++;
+      r.rig?.removeKit();r.closeKit?.dispose();r.tag.remove();others.delete(key);version++;
       if(mode==='fly')flight.dirty=true
      }
     }
@@ -262,10 +263,10 @@ const publicRoom=(()=>{
   switchRoute(saved.route);weatherUI();saved=null;alias=undefined
  }
  function create(key){
-  const [,name,bike]=roster.players.find(row=>row[0]===key);
+  const [,name,bike,code]=roster.players.find(row=>row[0]===key);
   const tag=document.createElement('span');
   tag.textContent=name;tag.hidden=true;$('roomTags').append(tag);
-  const r={remote:true,tag,history:[],name,bike:bikes[bike],person:[name,'',1,1],point:{},wheel:0,
+  const r={remote:true,kit:unpackOutfit(code),tag,history:[],name,bike:bikes[bike],person:[name,'',1,1],point:{},wheel:0,
    pedal:0,slope:0,bearing:0,nod:0,bump:0,rough:0,load:0};
   others.set(key,r);return r
  }

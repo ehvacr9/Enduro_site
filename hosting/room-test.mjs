@@ -11,9 +11,11 @@ const post=(body,origin=home)=>get('/v1/room',{method:'POST',headers:{'Content-T
 const join={type:'join',name:'測試甲',bike:1};
 assert.equal((await post(join,'https://wrong.invalid')).status,403);
 assert.equal((await post({...join,name:'<svg>'})).status,400);
+const outfit='1'+'70'.repeat(9);
+assert.equal((await post({...join,kit:'bad-format'})).status,400);
 const seats=[];
 for(let i=0;i<50;i++){
- const result=await post({...join,bike:i%19});
+ const result=await post({...join,bike:i%19,kit:i===0||i===49?outfit:undefined});
  assert.equal(result.status,200);const row=await result.json();
  assert.equal(row.seat,i);seats.push(row.ticket)
 }
@@ -24,6 +26,11 @@ const pose=[3,-12,.2,5,0,.1,0,1,0,0,3600,.7,0];
 for(const [i,ticket] of seats.entries()){
  const state=await (await post({type:'sync',ticket,pose:[pose[0]+i,...pose.slice(1)],horn:i===0})).json();
  assert.equal(state.poses.length,i+1);
+ assert.equal(state.kits[i],i===0||i===49?outfit:null);
+ if(i===49){
+  const cached=await (await post({type:'sync',ticket,pose,looks:state.looks})).json();
+  assert.equal(cached.kits,undefined);assert.equal(cached.looks,state.looks)
+ }
  assert.equal(state.poses[i][14],state.time);
  if(i===1)assert.equal(state.horns.length,1);
  assert.ok(!JSON.stringify(state).includes(ticket))

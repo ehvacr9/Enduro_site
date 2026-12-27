@@ -1,0 +1,98 @@
+// Version 1 uses catalog order (append only), two base-36 digits per item.
+// Only the nine saved choices travel over the wire. Never accept foreign assets or RGB.
+function packOutfit(items,finishes){
+ return '1'+items.map((id,i)=>{
+  const model=kitModels[i].findIndex(m=>m.id===id);
+  const tone=kitFinishes[i][id].findIndex(p=>p.id===finishes[i][id]);
+  return model.toString(36)+max(0,tone).toString(36)
+ }).join('')
+}
+function unpackOutfit(code){
+ if(typeof code!=='string'||!/^1(?:[0-7][0-9a-z]){9}$/.test(code))return null;
+ const items=[],colors=[],palette=new Float32Array(18*3);
+ for(let i=0;i<9;i++){
+  const id=kitModels[i][+code[2*i+1]]?.id;
+  const tone=kitFinishes[i][id]?.[parseInt(code[2*i+2],36)];
+  if(!tone)return null;
+  items.push(id);colors.push(tone.main,tone.accent);
+  C(tone.main).toArray(palette,6*i);C(tone.accent).toArray(palette,6*i+3)
+ }
+ return {code,items,colors,palette}
+}
+
+// The simplified rider uses one small zone attribute, independent of the bike's livery.
+// Parts 0–3 are the two wheels, frame and lever. Leg and forearm joints repeat per side.
+function zoneRider(g,paint,jersey){
+ const {color,riderPart}=g.attributes,zones=new Uint8Array(color.count);
+ const c=new T.Color();
+ for(let i=0;i<zones.length;i++){
+  const joint=riderPart.getX(i);
+  if(joint<4)continue;
+  c.fromBufferAttribute(color,i);
+  const rgb=c.getHex();
+  let zone=-1;
+  if(joint===4)zone=rgb===jersey?4:rgb===0x303639||rgb===0x4c5250?12:rgb===0xe8e6d9?13:6;
+  if(joint===5)zone=rgb===paint?1:rgb===0x269ec2?2:0;
+  if(joint===6)zone=rgb===0x20252b?16:rgb===jersey?4:5;
+  if(joint>=7){
+   const segment=(joint-7)%3;
+   zone=segment===0?(rgb===0x343b41?10:4):segment===1?6:rgb===0xe8e6d9?9:rgb===0x343b41?14:8
+  }
+  zones[i]=zone+1
+ }
+ g.setAttribute('outfitZone',new T.BufferAttribute(zones,1))
+}
+
+// Full detail attaches to the very same hips, controls and foot contact points.
+// Reuse painted variants with the garage; release references when leaving the room.
+function closeRider(kit){
+ const root=new T.Group(),torso=group(root),pieces=[],{items,colors}=kit;
+ function wear(parent,key,index,s){
+  const o=gearMesh(parent,key==='helmet'?helmetShape(items[0],items[1]):gearShape(key,items[index],s));
+  dressMesh(o,colors);pieces.push(o);return o
+ }
+ wear(torso,'chest',2);wear(torso,'armor',6);
+ const helmet=wear(torso,'helmet',0);
+ helmet.position.set(0,.61,-.069);
+ const links=[-1,1].map(s=>({
+  s,a:wear(root,'upper',2,s),c:wear(root,'sleeve',2,s),el:wear(root,'elbow',8,s),
+  tricep:wear(root,'tricep',8,s),wrist:rod(root,0x232931,[0,0,0],[0,1,0],.037,.032,8),
+  glove:wear(root,'kickGrip',5,s),thigh:wear(root,'thigh',3,s),knee:wear(root,'knee',7,s),
+  shaft:wear(root,'shaft',4,s),boot:wear(root,'boot',4,s)
+ }));
+ const start=V(),axis=V(),up=V(0,1,0);
+ function connect(o,a,b){
+  o.position.copy(a).lerp(b,.5);o.scale.y=axis.subVectors(b,a).length();
+  alignFabric(o,axis.normalize())
+ }
+ function pose(hip,head,r){
+  torso.position.copy(hip.position);torso.rotation.copy(hip.rotation);
+  torso.rotateX(-.27);
+  helmet.rotation.copy(head.rotation);helmet.rotation.x+=.11*r.stand;
+  for(const {s,a,c,el,tricep,wrist,glove,thigh,knee,shaft,boot} of links){
+   const foot=smooth(.035,.97,s*r.foot),swing=sin(PI*foot),forward=smooth(.6,2.7,r.speed);
+   const ankle=boot.position.set(s*(.197+.18*foot+.036*swing),
+    .393-foot*(.26-.12*forward)+.06*swing,.035-foot*(.10+.27*forward));
+   boot.rotation.set(-.12*foot,-s*(.16+.19*foot),0);
+   knee.position.set(s*(.215+.091*foot+.033*swing),.694+.044*r.stand-(.17-.086*forward)*foot+.032*swing,
+    -.179-.059*r.weight+.092*r.stand-.074*foot*forward);
+   connect(thigh,start.set(.11*s,0,0).add(torso.position),knee.position);
+   shaft.position.copy(ankle);
+   const len=axis.subVectors(knee.position,ankle).length();
+   shaft.quaternion.setFromUnitVectors(up,axis.normalize());shaft.rotateY(-s*.105);
+   shaft.scale.y=min(1,len/.37);
+   knee.rotation.set(0,-s*.16,0);knee.quaternion.slerp(shaft.quaternion,foot);
+   start.set(s*.19,.34,0).applyQuaternion(torso.quaternion).add(torso.position);
+   glove.position.set(s*.362,1.11,-.32);glove.rotation.set(-.14,0,0);
+   el.position.copy(start).lerp(glove.position,.48);
+   el.position.x+=s*.126;el.position.y+=.031+.029*r.stand;el.position.z+=.112;
+   connect(a,start,el.position);connect(c,el.position,glove.position);
+   fitCuff(c,wrist,el,glove,a,tricep)
+  }
+ }
+ function dispose(){
+  root.removeFromParent();
+  for(const piece of pieces)releaseVariant(piece.kitVariant)
+ }
+ return {root,pose,dispose,kit}
+}

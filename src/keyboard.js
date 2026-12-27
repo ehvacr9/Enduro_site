@@ -41,7 +41,30 @@ function showKeys(){
  pauseRide();
  showBox('操作說明','<div id="keyGuide"><div class="keyTabs">'+keyMaps.map(([label],i)=>'<button data-page="'+i+'">'+label+'</button>').join('')+
   '</div><div class="keyScroll"><div class="keyBoard" aria-label="完整鍵盤"></div></div><div id="keyTip" aria-live="polite"></div><div id="keyNotes"></div><a class="keyManual" href="guide.html" target="_blank" rel="noopener">完整操作指南 ↗</a></div>',mode==='pause'?'繼續騎乘':'返回車庫',hideBox);
- if(touchRide)$('keyGuide').insertAdjacentHTML('afterbegin','<p class="padHelp"><b>觸控騎乘</b>　按「發動」，左手按住離合器，右手按升檔、再按住油門，左手放開離合器起步。在暫停視窗開啟「陀螺儀轉向」後左右傾斜手機轉向，關閉後改用左右鍵。左下點「視角」切換第一、第三人稱，點「站立」或「坐下」切換騎姿，按住「喇叭」鳴笛。拖動畫面環顧，第三人稱可雙指縮放，連點兩下回正。點小地圖展開後，單指平移、雙指縮放，點羅盤切換朝向。前後傾、伸腿與方向燈在兩側操作區，發動後可切換車燈和擦拭護目鏡。救援在右上角。</p>');
+ if(touchRide){
+  const pages=[
+   ['騎乘',['發動與換檔','點發動，按住離合器、點升檔。向上滑動油門，放開離合器起步。換檔後記得放開離合器。'],['油門與煞車','右側滑桿向上加油，停在中間可含住油門，鬆手收油。按住煞車優先減速。'],['轉向與平衡','暫停時可切換陀螺儀或左右鍵。前後傾調整重心，低速過彎可伸內側腿。'],['後退與救援','拉住離合器，按住煞車停穩後繼續按住就能後退。卡住可點右上方救援。'],['視角與騎姿','點視角切換第一、第三人稱。拖曳環顧，連點兩下回正。第三人稱可雙指縮放。點站立或坐下切換騎姿。'],['燈號與喇叭','按住喇叭鳴笛。點左燈或右燈，再點一次取消。發動後可切換車燈和擦拭護目鏡。']],
+   ['車庫',['選車','左右切換車款，拖曳旋轉，雙指縮放。看儀表可進入座艙。'],['行前準備','點路線鎖定選路，再選天氣。開始騎乘可單人練習，線上模式可和車友一起探索。'],['穿裝備','挑選款式和原廠配色，儲存後套用到騎乘和線上模式。'],['去洗車','依車況選擇清潔或保養，完成後點去越野回到車庫。']],
+   ['地圖',['路線鎖定','輕點路線查看全圖，確認路線後回到車庫。'],['查看地圖','點小地圖展開，單指平移、雙指縮放，點羅盤切換朝向。關閉後回到騎乘。']],
+   ['3D 飛行',['移動','使用方向與高度控制鍵移動，拖曳畫面環顧。'],['定位','點小地圖移動到指定位置，或從選單選擇檢查點。點返回結束飛行。']]
+  ];
+  const guide=$('keyGuide');
+  guide.className='touchGuide';
+  guide.innerHTML='<div class="keyTabs">'+pages.map(([label])=>'<button>'+label+'</button>').join('')+'</div><div class="touchScroll"><div class="touchLessons"></div><a class="keyManual" href="guide.html" target="_blank" rel="noopener">完整操作指南 ↗</a></div>';
+  const list=guide.querySelector('.touchScroll'),tabs=[...guide.querySelectorAll('.keyTabs button')];
+  bindTurnedScroll(list);
+  if(mode==='garage'||mode==='pause'&&plan.lesson&&check<plan.targets.length){
+   const replay=document.createElement('button');
+   replay.id='introReplay';replay.textContent=mode==='garage'?'重看車庫導覽':'重看關卡說明';
+   replay.onclick=orientationGuide.replay;list.querySelector('a').before(replay)
+  }
+  tabs.forEach((tab,i)=>tab.onclick=()=>{
+   tabs.forEach(t=>t.setAttribute('aria-pressed',t===tab));
+   list.querySelector('.touchLessons').innerHTML=pages[i].slice(1).map(([title,body])=>'<article><b>'+title+'</b>'+body+'</article>').join('');
+   list.scrollTop=0
+  });
+  tabs[mode==='garage'?1:0].click();return
+ }
  const el=$('keyGuide'),board=el.querySelector('.keyBoard'),tabs=el.querySelectorAll('[data-page]');
  if(mode==='garage'||mode==='pause'&&plan.lesson&&check<plan.targets.length){
   const replay=document.createElement('button');

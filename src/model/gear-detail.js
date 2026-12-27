@@ -72,11 +72,17 @@ function dressMesh(o,colors){
  let next=variants.get(key);
  if(next&&old===next)return;
  if(!next){
+  // All paints have identical positions. Reuse the shape bounds on a close pass.
+  if(!source.boundingSphere)source.computeBoundingSphere();
   const geometry=copyGear(source);
+  geometry.boundingSphere=source.boundingSphere.clone();
   paintDyeGeometry(geometry,colors);
   next={geometry,variants,key,users:0};variants.set(key,next)
  }
  next.users++;o.kitVariant=next;o.geometry=next.geometry;
+ releaseVariant(old)
+}
+function releaseVariant(old){
  if(old&&--old.users===0){
   old.variants.delete(old.key);old.geometry.dispose()
  }

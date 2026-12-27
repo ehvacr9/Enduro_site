@@ -300,7 +300,7 @@ function sizeFlight(){
  airCam.aspect=innerWidth/max(1,innerHeight);airCam.updateProjectionMatrix();
  flight.dirty=true;flight.nextInfo=0;flight.lastTile.x=Infinity;
  const busy=publicRoom.active&&flight.beacons.length>=12;
- flight.scale=quality.scale-(busy?.08:0);flight.spent=flight.frames=flight.stable=0;
+ flight.scale=busy?min(rideScale,quality.scale-.08):quality.scale;flight.spent=flight.frames=flight.stable=0;
  flight.overlayDpr=busy&&handheld?1.5:2;
  setRideViewport(true,flight.scale);
  if($('airAtlas').open)drawAirMap(true)

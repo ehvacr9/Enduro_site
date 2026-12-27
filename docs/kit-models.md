@@ -22,7 +22,7 @@
 | --- | --- | --- |
 | 越野帽 | [O’NEAL 10 SRS Carbon](https://oneal.com/products/10-srs-carbon) 的護顎有濾網，[AIROH Aviator 3](https://www.airoh.com/en/modello/aviator-3/) 用後擾流板排氣。[ACERBIS](https://www.acerbis.com/eu/products/detail/0023901) 也在後頸和側下方安排排氣。 | 從帽簷下看遮光底、孔緣及固定臂。轉到側後方比較各款的側冠進排氣口、導風肋與後頸飾條。不同帽型的比例見[八款越野帽](helmets.md)。 |
 | 護目鏡 | [100% Armega](https://www.100percent.com/pages/armega) 的寬鏡帶、進氣孔及貼臉泡棉，與 [SCOTT Prospect 2.0](https://www.scott-sports.com/us/en/product/scott-prospect-2-0-goggle?article=4214711035281) 的三層泡棉、四角固定點。 | 側面看鏡框厚度、分層泡棉和側扣。正面看撕片定位釘及鼻樑開口。移動視角時，亮帶會隨鏡片曲率改變。 |
-| 越野衣 | [FOX Flexair](https://www.foxracing.com/product/flexair-detonate-jersey/29605.html) 採立體袖型與打孔，[Leatt UltraWeld](https://int.leatt.com/products/moto-5-5-ultraweld-jersey) 有網布、貼合接縫及無領設計。外層胸背甲參考 [Leatt 4.5 Pro EVO](https://int.leatt.com/collections/mtb-chest-protection/products/chest-protector-4-5-pro-evo-my27) 的分片結構。 | 看袖管的收量、拼接線、衣料細孔與袖口。前胸中央有格網，兩側是護胸、肋部疊片，背號下方有分段背甲。胸背甲和護肘可分開選配。 |
+| 越野衣 | [FOX Flexair](https://www.foxracing.com/product/flexair-detonate-jersey/29605.html) 採立體袖型與打孔，[Leatt UltraWeld](https://int.leatt.com/products/moto-5-5-ultraweld-jersey) 有網布、貼合接縫及無領設計。外層胸背甲參考 [Leatt 4.5 Pro EVO](https://int.leatt.com/collections/mtb-chest-protection/products/chest-protector-4-5-pro-evo-my27) 的分片結構。 | 看袖管的收量、拼接線、衣料細孔與袖口。前胸中央有格網，兩側是護胸、肋部疊片，後方有分段背甲。胸背甲和護肘可分開選配。 |
 | 越野褲 | [FOX 360](https://www.foxracing.com/product/360-foundry-pant/40695.html?cgid=motocrosspants-mens&dwvar_40695_color=014) 膝內側有雙層耐磨區，[Techstar Knif](https://www.alpinestars.com/products/techstar-knif-pants) 膝前用立體彈性拼片。[Bionic Plus](https://www.alpinestars.com/products/bionic-plus-knee-protectors) 可看到硬殼、軟墊與束帶的分工。 | 大腿外側有滾邊，內側用深色耐磨布。試蹲時可觀察褲管、膝窩彈性帶及護膝轉軸。腰扣為共用造型。 |
 | 越野車靴 | [Gaerne SG12](https://uk.gaerne.com/sg12-realm/) 的四扣、雙段踝樞紐與包覆式後跟，對照 [Alpinestars Tech 10](https://www.alpinestars.com/products/tech-10-boots) 的雙樞軸和前側支撐。 | 看靴筒外側的齒條、壓扣與鉸釘，前側的護脛壓筋、踝部波紋，後方的包跟與底邊。保留三扣和四扣的款式差異。 |
 | 越野手套 | [FOX Dirtpaw](https://www.foxracing.com/product/dirtpaw-gloves/31324.html) 手背有立體橡膠護片及網布指縫。[Leatt 4.5 Lite](https://int.leatt.com/products/moto-4-5-lite-glove) 使用薄型凝膠護片與預彎剪裁。 | 放大看腕口、指根伸縮片、虎口接縫與護墊。縮圖攤開手背，實際騎乘時指節隨手把、油門和拉桿轉動。 |
@@ -119,7 +119,7 @@
 
 ## 06 越野護甲
 
-越野衣的胸片、衣領、袖口與下襬單獨成形。縮圖只顯示所選的單件，試穿和騎乘再把護甲穿在外層。背號保留在最外面。儲存時騎士會扣緊兩側，再前伸雙臂。
+越野衣的胸片、衣領、袖口與下襬單獨成形。縮圖只顯示所選的單件，試穿和騎乘再把護甲穿在外層。背面移除固定號碼，參照 [Leatt 5.5 Pro Evo](https://int.leatt.com/products/chest-protector-5-5-pro-evo-my27) 的分片背板和 [FOX Raceframe Impact](https://www.foxracing.com/product/raceframe-impact-ce-%5Bblk%5D/24265-001-S%2FM.html) 的低輪廓通風結構，依款式配置背脊、透氣槽和廠牌標記。外露衣料參考 [FOX 180 Blackout](https://www.foxracing.com/product/180-blackout-jersey/31281.html) 的網布與後襬。造型為遊戲比例近似。儲存時騎士會扣緊兩側，再前伸雙臂。
 
 | 款式與配色資料 | 模型取捨 |
 | --- | --- |

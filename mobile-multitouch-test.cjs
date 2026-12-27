@@ -27,6 +27,8 @@ const assert=require('node:assert/strict');
   const gas='ArrowUp',clutch='Space',up='ShiftLeft',down='ControlLeft';
   // Force the shift pointer to arrive before the clutch within a single touch sample.
   points[clutch].id=40;
+  // Keep the original full-throttle test now that the middle of the slider is half throttle.
+  points[gas].y=(await page.locator('#padGas').boundingBox()).y+11;
   await send('Start',up,clutch);await gear(1);await send('End',up);
   await send('Start',gas);await send('End',clutch);
   await page.waitForFunction(()=>Number(document.getElementById('km').textContent)>=4,null,{timeout:7500});

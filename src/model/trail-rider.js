@@ -60,6 +60,8 @@ function batchRider(root,paint,jersey,shell,gear,wheels,riding,extras){
   near.setIndex(full.index);near.boundingSphere=full.boundingSphere;
   near.setDrawRange(0,mounted.reduce((n,o)=>n+(o.geometry.index?.count??o.geometry.attributes.position.count),0));
   const far=distantRiderShape(mounted,gear,wheels,paint);
+  zoneRider(near,paint,jersey);zoneRider(far,paint,jersey);
+  full.setAttribute('outfitZone',near.attributes.outfitZone);
   riderShapes.set(key,{full,near,far});
   for(const o of parts)o.removeFromParent()
  }
@@ -72,12 +74,14 @@ function batchRider(root,paint,jersey,shell,gear,wheels,riding,extras){
  const body=mesh(root,full,shell);
  const basePaint=C(paint),bikePaint=basePaint.clone();
  const palette=new Float32Array(16*joints.length),inverse=new T.Matrix4(),local=new T.Matrix4();
+ const tones=new Float32Array(54),useKit={value:0};
  shell.customProgramCacheKey=()=>'rider-'+joints.length;
  shell.onBeforeCompile=s=>{
   s.uniforms.riderPose={value:palette};
+  s.uniforms.kitTones={value:tones};s.uniforms.useKit=useKit;
   s.uniforms.basePaint={value:basePaint};s.uniforms.bikePaint={value:bikePaint};
-  s.vertexShader='uniform vec3 basePaint,bikePaint; attribute float riderPart; uniform mat4 riderPose['+joints.length+'];\n'+s.vertexShader
-   .replace('#include <color_vertex>','#include <color_vertex>\n if(distance(color.rgb,basePaint)<.001)vColor.rgb=bikePaint;')
+  s.vertexShader='attribute float outfitZone; uniform float useKit; uniform vec3 kitTones[18]; uniform vec3 basePaint,bikePaint; attribute float riderPart; uniform mat4 riderPose['+joints.length+'];\n'+s.vertexShader
+   .replace('#include <color_vertex>','#include <color_vertex>\n if(useKit>.5&&outfitZone>.5)vColor.rgb=kitTones[int(outfitZone)-1]; else if(distance(color.rgb,basePaint)<.001)vColor.rgb=bikePaint;')
    .replace('#include <begin_vertex>','vec3 transformed = (riderPose[int(riderPart)] * vec4(position,1.)).xyz;')
  };
  // 平面著色以變換後的位置計算法線。每次姿勢變更，只在第一次進入鏡頭時更新矩陣。
@@ -88,15 +92,23 @@ function batchRider(root,paint,jersey,shell,gear,wheels,riding,extras){
   const mounted=body.geometry!==full;
   for(let i=0;i<(mounted?riding.length:joints.length);i++){
    const path=joints[i];
-   if(!mounted&&path.some(node=>!node.visible))palette.fill(0,16*i,16*i+16);
+   if((details&&i>=4)||(!mounted&&path.some(node=>!node.visible)))palette.fill(0,16*i,16*i+16);
    else local.multiplyMatrices(inverse,path[0].matrixWorld).toArray(palette,16*i)
   }
  };
- function update(r){
+ let details=false,lastKit;
+ function update(r,close){
+  details=!!close;
+  if(r.kit!==lastKit){
+   lastKit=r.kit;useKit.value=lastKit?1:0;
+   if(lastKit)tones.set(lastKit.palette)
+  }
   dirty=true;bikePaint.setHex(r.remote?r.bike.paint[0]:paint);
-  body.geometry=!r.remote?full:r.range>(body.geometry===far?16:19)**2?far:near
+  // In a full room avoid drawing spokes, tread and vents on every bike in the pack.
+  const edge=r.remote&&publicRoom.actors.length>=24?13:19;
+  body.geometry=!r.remote?full:r.range>(body.geometry===far?edge-3:edge)**2?far:near
  }
- return {update,body,riding,near,far,basePaint,bikePaint,shirt:C(jersey)}
+ return {update,body,riding,near,far,basePaint,bikePaint,shirt:C(jersey),get details(){return details},get kit(){return lastKit}}
 }
 
 // 林道陪騎模型。車架、車輪、上身和各肢段分別合併。整場重用同一組物件。
@@ -192,8 +204,10 @@ function makeTrailRider(paint,jersey){
   (parent===person?riding:extras).push(part);
   if(build){
    rod(part,shade,[0,0,0],[0,1,0],r,t,6);
+   if(parent===person&&shade===jersey)box(part,0x343b41,0,.98,0,.113,.22,.116);
    if(parent===relaxed)blob(part,suit,0,.986,0,.061,.21,.061);
    if(boot){
+    box(part,0x343b41,0,.062,-.038,.147,.245,.119);
     box(part,ivory,0,.49,-.032,.121,.52,.085);
     box(part,tire,0,.955,.053,.14,.22,.234);
     box(part,ivory,0,.927,.116,.136,.158,.119)
@@ -366,8 +380,17 @@ function makeTrailRider(paint,jersey){
  const parts=batchRider(root,paint,jersey,shell,gear,wheels,riding,extras);
  // 停車喝水、等待出發或兩個物理步之間，車輪可能完全沒有移動。
  let lastX,lastZ,lastHeading,lastGroove,frontY,rearY;
+ let fitted;
+ function removeKit(){
+  if(fitted?.root.parent===person)fitted.root.removeFromParent();
+  fitted=null
+ }
  function pose(r,opacity){
-  parts.update(r);
+  if(fitted!==(r.detail||null)){
+   removeKit();
+   if(r.detail){fitted=r.detail;person.add(fitted.root)}
+  }
+  parts.update(r,fitted);
   const q=r.point,v=r.speed,lean=r.lean,heading=q.heading+r.bearing;
   const [,gender,size,height]=r.person;
   torso.scale.set(size,height,size);braid.visible=gender==='女';
@@ -424,6 +447,7 @@ function makeTrailRider(paint,jersey){
   const hip=.963+.156*rise-travel*rise*.68,z=.163+.036*rise-.044*r.nod-.103*r.weight;
   torso.position.set(-(.115+.21*abs(glance))*lean,hip,z);
   torso.rotation.set(-.19*rise-.108*r.nod-.165*r.weight,-.33*r.yaw+.14*glance,(.57+.33*abs(glance))*lean,'YXZ');alignArms(sleeves);
+  if(fitted){fitted.pose(torso,head,r);return}
   for(const {side:s,arm,thigh,boot} of limbs){
    const foot=smooth(.035,.97,s*r.foot),swing=sin(PI*foot),forward=smooth(.6,2.7,v);
    const kneeZ=-.179-.059*r.weight+.092*rise-.074*foot*forward,kneeY=.694+.044*rise-(.17-.086*forward)*foot+.032*swing,kneeX=s*(.21+.091*foot+.033*swing);
@@ -434,7 +458,7 @@ function makeTrailRider(paint,jersey){
   }
  }
  const contacts=[ground,seatShadow,...limbs.map(l=>l.contact)];
- return {root,pose,tail,torso,wheels,head,stand,limbs,hose,contacts,parts}
+ return {root,pose,removeKit,tail,torso,wheels,head,stand,limbs,hose,contacts,parts}
 }
 
 // 同場車友使用同一套騎姿關節與兩級幾何。近景由首列往下、遠景由末列往上，
@@ -442,7 +466,7 @@ function makeTrailRider(paint,jersey){
 function roomBodies(first,capacity){
  if(!first||!renderer.capabilities.isWebGL2||!renderer.capabilities.vertexTextures)return;
  const {riding,near,far,basePaint,shirt}=first;
- const width=riding.length*4+2,values=new Float32Array(width*capacity*4);
+ const width=riding.length*4+20,values=new Float32Array(width*capacity*4);
  const poses=new T.DataTexture(values,width,capacity,T.RGBAFormat,T.FloatType);
  function batch(geometry,row){
   const material=solid.clone();
@@ -451,13 +475,14 @@ function roomBodies(first,capacity){
    s.uniforms.poses={value:poses};s.uniforms.basePaint={value:basePaint};s.uniforms.baseShirt={value:shirt};
    s.vertexShader=`uniform highp sampler2D poses;
     uniform vec3 basePaint,baseShirt;
-    attribute float riderPart;
+    attribute float riderPart,outfitZone;
     vec4 poseTexel(int x){return texelFetch(poses,ivec2(x,${row}),0);}
    `+s.vertexShader
     .replace('#include <color_vertex>',`#include <color_vertex>
-     if(distance(color.rgb,basePaint)<.001)vColor.rgb=poseTexel(0).rgb;
+     if(outfitZone>.5&&poseTexel(0).a>.5)vColor.rgb=poseTexel(1+int(outfitZone)).rgb;
+     else if(distance(color.rgb,basePaint)<.001)vColor.rgb=poseTexel(0).rgb;
      else if(distance(color.rgb,baseShirt)<.001)vColor.rgb=poseTexel(1).rgb;`)
-    .replace('#include <begin_vertex>',`int j=2+int(riderPart)*4;
+    .replace('#include <begin_vertex>',`int j=20+int(riderPart)*4;
      mat4 joint=mat4(poseTexel(j),poseTexel(j+1),poseTexel(j+2),poseTexel(j+3));
      vec3 transformed=(joint*vec4(position,1.)).xyz;`)
   };
@@ -469,8 +494,16 @@ function roomBodies(first,capacity){
  function add(parts){
   const row=parts.body.geometry===parts.far?capacity-1-distant.count++:close.count++;
   let k=row*width*4;
-  parts.bikePaint.toArray(values,k);parts.shirt.toArray(values,k+4);k+=8;
-  for(const joint of parts.riding){joint.matrixWorld.toArray(values,k);k+=16}
+  parts.bikePaint.toArray(values,k);parts.shirt.toArray(values,k+4);
+  const palette=parts.kit?.palette;
+  values[k+3]=palette?1:0;k+=8;
+  for(let i=0;i<54;i+=3,k+=4)if(palette){
+   values[k]=palette[i];values[k+1]=palette[i+1];values[k+2]=palette[i+2]
+  }
+  for(let i=0;i<riding.length;i++,k+=16){
+   if(parts.details&&i>=4)values.fill(0,k,k+16);
+   else parts.riding[i].matrixWorld.toArray(values,k)
+  }
  }
  function show(){
   close.visible=close.count>0;distant.visible=distant.count>0;

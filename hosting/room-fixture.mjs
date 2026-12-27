@@ -8,6 +8,7 @@ function createRoom(){
  db.exec(readFileSync(new URL('./drizzle/0000_room.sql',import.meta.url),'utf8'));
  db.exec(readFileSync(new URL('./drizzle/0001_room_extra.sql',import.meta.url),'utf8'));
  db.exec(readFileSync(new URL('./drizzle/0002_room_chat.sql',import.meta.url),'utf8'));
+ db.exec(readFileSync(new URL('./drizzle/0003_room_kit.sql',import.meta.url),'utf8'));
  // A full room executes the same few statements hundreds of times per second.
  // Bound the local SQLite fixture's statement count during extended browser tests.
  const statements=new Map();

@@ -8,21 +8,35 @@ function touchInstruction(text){
   .replace(/\[離合器\] *拉離合器/g,'[離合器]')
   .replace(/\[發動\] *(?:重新)?發動(?:引擎)?/g,'[發動]')
   .replace(/\[(油門|煞車|救援|左轉|右轉|後傾|前傾)\] *\1/g,'[$1]')
+  .replace(/按住?\s*\[油門\]/g,'上滑[油門]').replace(/放開\s*\[油門\]/g,'鬆開[油門]')
   .replace(/方向鍵/g,'轉向鍵')
 }
 const ridePad=(()=>{
  const touches=new Map(),bounds=new Map(),actions=new Map(),pad=$('ridePad'),stand=$('padStand'),starter=$('padStart');
+ const throttle=$('padGas');
+ let gas=0,track;
+ function slide(y){
+  const percent=track?round(100*clamp((track.bottom-14-y)/max(1,track.height-28))):0;
+  if(gas===percent/100)return;
+  gas=percent/100;
+  throttle.style.setProperty('--open',gas);
+  throttle.classList.toggle('high',percent>55);
+  throttle.setAttribute('aria-valuenow',percent);
+  throttle.querySelector('span').textContent=percent?percent+'%':'油門'
+ }
+ function resetGas(){track=null;slide(0)}
  function end(id,timeStamp){
   const button=touches.get(id);
   if(!button)return;
   touches.delete(id);
   button.classList.remove('down');
+  if(button===throttle){resetGas();return}
   rideButtonUp({code:button.dataset.control,timeStamp})
  }
  function clear(){
   // clearKeys 也會清空待處理的物理事件，這裡只解除指標與按下狀態。
   for(const button of touches.values())button.classList.remove('down');
-  touches.clear();bounds.clear();actions.clear()
+  touches.clear();bounds.clear();actions.clear();resetGas()
  }
  const legs=pad.querySelectorAll('[data-control="KeyA"],[data-control="KeyD"]');
  const arrows=pad.querySelectorAll('.drive.turn');
@@ -116,6 +130,7 @@ const ridePad=(()=>{
    if(button&&(button===hornButton||button.dataset.control))bounds.set(e.pointerId,button.getBoundingClientRect())
   },true);
   pad.addEventListener('pointermove',e=>{
+   if(touches.get(e.pointerId)===throttle){slide(gameY(e));return}
    const r=bounds.get(e.pointerId);
    if(!r)return;
    const margin=22;
@@ -133,6 +148,7 @@ const ridePad=(()=>{
     e.preventDefault();
     if(!down(e.timeStamp))return;
     touches.set(e.pointerId,button);
+    if(button===throttle){track=gameRect(button);slide(gameY(e))}
     button.setPointerCapture(e.pointerId);
     button.classList.add('down')
    };
@@ -141,5 +157,5 @@ const ridePad=(()=>{
    }
   }
  }
- return {clear,refresh}
+ return {clear,refresh,get gas(){return gas}}
 })();

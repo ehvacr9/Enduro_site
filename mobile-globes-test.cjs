@@ -26,8 +26,8 @@ phoneTest(probe,async page=>{
  };
  await inspect();
  // Keep the large insets through rotation to reproduce a WebView with little usable height.
- await page.tap('#shelfNext');assert.equal(await page.inputValue('#shelfBike'),'1');
- await page.tap('#shelfPrev');assert.equal(await page.inputValue('#shelfBike'),'0');
+ await page.tap('#shelfNext');assert.equal(await page.getAttribute('#shelfMenu [aria-selected=true]','data-bike'),'1');
+ await page.tap('#shelfPrev');assert.equal(await page.getAttribute('#shelfMenu [aria-selected=true]','data-bike'),'0');
  await page.tap('#useGlobe');assert.deepEqual(await page.evaluate(()=>setup()),[0,2,3]);
  await page.setViewportSize({width:390,height:844});
  await page.tap('#collect');await page.waitForTimeout(400);

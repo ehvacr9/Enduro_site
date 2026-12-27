@@ -74,7 +74,7 @@ const trailTraffic=(()=>{
   if(best)speak(best,best.rest?'rest':'pass')
  }
  function releaseRigs(rigs){
-  for(const rig of rigs){if(rig.owner)rig.owner.rig=null;rig.owner=null;rig.root.visible=false}
+  for(const rig of rigs){if(rig.owner)rig.owner.rig=null;rig.removeKit();rig.owner=null;rig.root.visible=false}
  }
  function clear(){
   releaseRigs(pool);riders.length=0;
@@ -698,6 +698,13 @@ const trailTraffic=(()=>{
  async function prepareRoom(){
   // Keep mesh creation out of the first full snapshot, particularly on mobile.
   let start=performance.now();
+  // Mirror pieces may not have been visited in the fitting room.
+  for(const [key,index] of [['upper',2],['sleeve',2],['thigh',3],['boot',4],['kickGrip',5],['knee',7],['elbow',8],['tricep',8]]){
+   for(const item of kitModels[index])for(const side of [-1,1]){
+    gearShape(key,item.id,side);
+    if(performance.now()-start>7){await new Promise(requestAnimationFrame);start=performance.now()}
+   }
+  }
   while(pool.length<49){
    const rig=makeTrailRider(...colors[pool.length%colors.length]);
    rig.root.visible=false;pool.push(rig);
@@ -711,10 +718,28 @@ const trailTraffic=(()=>{
    const cam=flying?airCam:camera;
    remoteView.setFromProjectionMatrix(clipMatrix.multiplyMatrices(cam.projectionMatrix,cam.matrixWorldInverse))
   }
+  let built=false,retired=false,nextKit,nextDistance=9**2;
+  const view=flying?eye:camera.position;
   for(let i=0;i<max(actors.length,pool.length);i++){
    const r=actors[i],rig=pool[i]??=makeTrailRider(...colors[i%colors.length]);
    if(r)r.range=(r.x-eye.x)**2+(r.z-eye.z)**2;
-   if(r&&online&&flying&&!high)r.range+=(eye.y-getHeight(r.x,r.z)-1)**2;
+   if(r?.remote){
+    // Share one terrain sample between distance, culling and the animated rig.
+    const floorY=high?0:getHeight(r.x,r.z)+1;
+    bounds.center.set(r.x,floorY,r.z);
+    if(flying&&!high)r.range+=(eye.y-floorY)**2;
+    // Wider retention band and one retirement per frame avoid many GL deletions on ascent.
+    const d2=high?Infinity:flying?r.range:min(r.range,(view.x-r.x)**2+(view.z-r.z)**2+(view.y-floorY)**2);
+    if(r.closeKit&&(r.kit!==r.closeKit.kit||!retired&&d2>17**2)){
+     r.rig?.removeKit();r.closeKit.dispose();r.closeKit=null;retired=true
+    }
+    const near=r.kit&&d2<(r.detail?8:6.5)**2;
+    if(r.kit&&!r.closeKit&&!built){
+     if(near){r.closeKit=closeRider(r.kit);built=true}
+     else if(d2<nextDistance){nextKit=r;nextDistance=d2}
+    }
+    r.detail=near?r.closeKit:null
+   }
    // 車友離房時後方索引會往前移，保留已經重新指派的模型。
    if(rig.owner?.rig===rig&&rig.owner!==r)rig.owner.rig=null;
    if(!r||!flying&&r.range>=78**2){
@@ -723,13 +748,14 @@ const trailTraffic=(()=>{
    }
    rig.owner=r;r.rig=rig;
    // Names, map pins, beacons and audio follow the interpolated position even off screen.
-   if(online&&!high&&r.range>12**2)bounds.center.set(r.x,getHeight(r.x,r.z)+1,r.z);
-   if(online&&(high||r.range>200**2||r.range>12**2&&!remoteView.intersectsSphere(bounds))){
+   if(online&&(high||r.range>200**2||(flying||r.range>12**2)&&!remoteView.intersectsSphere(bounds))){
     rig.root.visible=false;continue
    }
    rig.root.visible=true;
    rig.pose(r,flying?1:1-smooth(57,78,sqrt(r.range)))
   }
+  // Prepare the next approaching outfit before its first visible GPU upload.
+  if(nextKit&&!built&&!retired)nextKit.closeKit=closeRider(nextKit.kit)
  }
  return {startRide,prepareRoom,clear,move,update,contact,separate,talkHUD,get speech(){return speech},advance,driver,driverAt,lineup,pool,riders,yieldToHorn,routePoint,readLine,motor}
 })();

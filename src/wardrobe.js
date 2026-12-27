@@ -455,5 +455,5 @@ const wardrobe=(()=>{
   applyCoat(bike,0);renderer.render(mannequin.room,studio);
   labels.draw(r,scale*zoom,zoom,checking)
  }
- return {get active(){return active()},get moving(){return active()&&(checking||moveUntil>0||pending.length>0)},equip,draw,keydown,prepare}
+ return {outfit:()=>packOutfit(saved.items,saved.finishes),get active(){return active()},get moving(){return active()&&(checking||moveUntil>0||pending.length>0)},equip,draw,keydown,prepare}
 })();

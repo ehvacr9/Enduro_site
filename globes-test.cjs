@@ -29,9 +29,9 @@ const fs=require('fs'),{chromium}=require('playwright'),assert=require('node:ass
   await p.click('#nextGlobe');
   assert.deepEqual(await picked(),[0,1]);
   assert.equal(await count(),0);
-  await p.click('#shelfPrev');assert.equal(await p.inputValue('#shelfBike'),'18');
-  await p.click('#shelfNext');assert.equal(await p.inputValue('#shelfBike'),'0');
-  await p.selectOption('#shelfBike','15');
+  await p.click('#shelfPrev');assert.equal(await p.getAttribute('#shelfMenu [aria-selected=true]','data-bike'),'18');
+  await p.click('#shelfNext');assert.equal(await p.getAttribute('#shelfMenu [aria-selected=true]','data-bike'),'0');
+  await p.click('#shelfBike');await p.click('#shelfMenu [data-bike="15"]');
   await p.click('[data-route-id="2"][data-weather-id="3"]');
   assert.equal(await p.locator('#exhibit .sealed img').getAttribute('src'),'previews/15.webp');
   assert.equal(await p.locator('#inspectGlobe,#exhibit .miniLand,#exhibit .globeAir').count(),0);
@@ -42,7 +42,7 @@ const fs=require('fs'),{chromium}=require('playwright'),assert=require('node:ass
   await p.reload();
   await p.click('#collect');
   assert.equal(await count(),1);
-  await p.selectOption('#shelfBike','15');
+  await p.click('#shelfBike');await p.click('#shelfMenu [data-bike="15"]');
   assert.equal(await p.locator('#shelves .night .plinth').innerText(),'竹林溪床');
   await p.evaluate(()=>{earn(15,2,0);earn(15,2,2);updateShelf()});
   await p.click('#nextGlobe');
@@ -61,7 +61,7 @@ const fs=require('fs'),{chromium}=require('playwright'),assert=require('node:ass
   }),/16 顆全數集滿/);
   assert.equal(await p.innerText('#routeMedals'),'4');
   await p.click('#nextGlobe');
-  assert.notEqual(await p.inputValue('#shelfBike'),'15');
+  assert.notEqual(await p.getAttribute('#shelfMenu [aria-selected=true]','data-bike'),'15');
   assert.equal(await p.locator('[aria-pressed=true] .emptySocket').count(),1);
   console.log('PASS: auto target, four-weather badges, duplicate protection and bike completion');
   await p.click('#close');
