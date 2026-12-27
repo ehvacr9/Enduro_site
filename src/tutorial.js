@@ -293,7 +293,7 @@ function lessonBriefing(i){
    if(touchRide&&tiltSteering.enabled)return ['按 [↓] 減速，視線移向左彎出口。','手機向左微傾，彎道越急，傾斜幅度越大。','車頭對正出口就把手機放平，按 [↑] 補油。'];
    return ['按 [↓] 減速，視線移向左彎出口。','輕點 [←] 修正方向，急彎可按久一點。','車頭對正出口就放開方向鍵，按 [↑] 補油。'];
   case 8:return [
-   touchRide?'在左側方向燈上方輕點 [A] 或 [D]。':'輕按 [A] 伸左腿，或 [D] 伸右腿。',
+   touchRide?'在左側方向燈下方輕點 [A] 或 [D]。':'輕按 [A] 伸左腿，或 [D] 伸右腿。',
    '長按可維持，放開收腿。任一側做完一次就完成。',
    '原地或直行都能練。前方右彎減速後，伸右腿可幫助平衡。'];
   case 9:return ['用一檔低速直行，收回雙腿並回正車身。',...(touchRide&&tiltSteering.hasPitch?[

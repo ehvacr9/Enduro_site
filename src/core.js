@@ -4,7 +4,7 @@ const icons={
  leanOut:'M6 5a2 2 0 1 0 4 0 2 2 0 0 0-4 0ZM7 9l3 7h5l2 5M7 9l6 3 7-2M2 15l4 5 4-4M6 20v-8',
  leftBoot:'M14 3h6l-2 12 2 3v3H4v-4l7-3zM12 10l6 1M5 18h14M3 6h6M6 3 3 6l3 3',
  rightBoot:'M10 3H4l2 12-2 3v3h16v-4l-7-3zM12 10l-6 1m13 7H5M21 6h-6m3-3 3 3-3 3',
- clutch:'M2 5h7v4H2zm7 2 4-2 8 9-2 2-8-6H9M5 13v8m-3-3 3 3 3-3',
+ clutch:'M3 16h14v4H3a1 1 0 0 1-1-1v-2a1 1 0 0 1 1-1ZM6 16v4m3-4v4m8-2h5v-6l-3-2-4-1L5 6a1.65 1.65 0 1 1 .2-2.8l11 2.4L21 9m-10-.5V14m-2.4-2.5L11 14l2.4-2.5',
  gearUp:'M5 12l7-7 7 7m-14 6 7-7 7 7',
  gearDown:'M5 6l7 7 7-7M5 12l7 7 7-7',
  startMotor:'M12 2v10m-5-7a9 9 0 1 0 10 0',

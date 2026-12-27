@@ -14,7 +14,7 @@ function touchInstruction(text){
 }
 const ridePad=(()=>{
  const touches=new Map(),bounds=new Map(),actions=new Map(),pad=$('ridePad'),stand=$('padStand'),starter=$('padStart');
- const throttle=$('padGas'),clutch=pad.querySelector('[data-control="Space"]'),downshift=pad.querySelector('[data-control="ControlLeft"]');
+ const throttle=$('padGas'),clutch=pad.querySelector('[data-control="Space"]');
  let highlighted=null;
  let gas=0,track;
  const speedLabel=throttle.querySelector('span'),stopLabel=throttle.querySelector('em');
@@ -83,16 +83,15 @@ const ridePad=(()=>{
   if(starter.disabled!==disabled)starter.disabled=disabled;
   const running=disabled&&!p.cranking;
   if(starter.hidden!==running){starter.hidden=running;$('padCare').hidden=!running}
-  // 熄火後只標出下一個按鍵，拉著離合器時可逐檔退回一檔。
+  // 入檔時先拉離合；所有檔位都可直接重新發動。
   const restart=p.stalled&&!p.ignitionPending&&!p.recovery&&!p.fall&&!p.backTime;
-  const next=restart?(!p.neutral&&!keys.Space?clutch:p.gear>1?downshift:starter):null;
+  const next=restart?(!p.neutral&&!keys.Space?clutch:starter):null;
   if(next!==highlighted){
    highlighted?.classList.remove('nextStep');
    next?.classList.add('nextStep');
    highlighted=next
   }
   const skills=plan.lesson&&!restart&&!p.fall&&!p.recovery&&record.practice;
-  cue($('pov'),skills&&!check&&!skills.view);
   cue(stand,skills&&check===1&&!skills.stand);
   cue(hornButton,skills&&check===2&&!skills.horn);
   const legLesson=skills&&check===8&&!skills.leg&&!p.practiceLeg;
@@ -111,7 +110,7 @@ const ridePad=(()=>{
   cameraButton.append('視角');
   cameraButton.title='切換視角，第三人稱拖曳環繞，連點兩下重設';
   $('rideKeys').before(cameraButton);
-  lean.before(hornButton);
+  $('padAux').prepend(hornButton);
   hornButton.lastChild.textContent='喇叭';
   $('padCare').prepend($('beam'));
   $('padWipe').onclick=()=>{

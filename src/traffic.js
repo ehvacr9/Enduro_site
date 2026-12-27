@@ -16,20 +16,22 @@ const trailTraffic=(()=>{
   '小萱','阿倫','小雨','小安','大熊','阿蓉','阿凱','米粒','阿傑','小悠'
  ];
  const chatter=[
-  {style:'熱情',pass:['很順耶，山下見！','漂亮！等我一下啊！','下一段一起騎！'],horn:['聽到啦，你先過！','收到！我找地方靠邊。']},
-  {style:'謹慎',pass:['過彎留點距離喔。','慢慢來，平安下山。'],horn:['等我停穩再過喔。','有聽見，等前面寬一點。']},
-  {style:'愛說笑',pass:['我的午餐都快被你追上了！','幫我跟前面的泥巴打個招呼！'],horn:['叭叭！我有帶耳朵啦。','好啦，借過借過！']},
-  {style:'寡言',pass:['嗯，山下見。','順喔。','走吧。'],horn:['收到。','好，你先。']}
+  {style:'熱情',request:['前面的車友，借過一下，謝啦！','車友，方便讓個路嗎？感謝！','借個空檔讓我們過一下吧！'],pass:['很順耶，山下見！','漂亮！等我一下啊！','下一段一起騎！'],horn:['聽到啦，你先過！','收到！我找地方靠邊。']},
+  {style:'謹慎',request:['後面有車，找個寬處讓一下好嗎？','安全再靠邊，我們等你。','借過一下，小心路肩。'],pass:['過彎留點距離喔。','慢慢來，平安下山。'],horn:['等我停穩再過喔。','有聽見，等前面寬一點。']},
+  {style:'愛說笑',request:['這裡不是停車格啦，借過～','隊伍快排到山下了，讓一下啦！','前面是收費站嗎？借過一下！'],pass:['我的午餐都快被你追上了！','幫我跟前面的泥巴打個招呼！'],horn:['叭叭！我有帶耳朵啦。','好啦，借過借過！']},
+  {style:'寡言',request:['借過。','麻煩讓一下。','後面有車，借過。'],pass:['嗯，山下見。','順喔。','走吧。'],horn:['收到。','好，你先。']}
  ];
- let speech=null,nextTalk=0,collisionTime=0;
+ let speech=null,nextTalk=0,nextRequest=0,collisionTime=0;
  function speak(r,event){
-  if(!r||event!=='horn'&&(clock<nextTalk||clock<(r.chatAt??0)))return;
+  const request=event==='request';
+  if(!r||event!=='horn'&&(clock<nextTalk||clock<(r.chatAt??0)||request&&clock<nextRequest))return;
   if(event==='horn'&&speech?.horn&&clock<speech.until-.65)return;
   const lines=event==='rest'?['我在這裡喝口水。','這裡有樹蔭，要不要休息？','你先走，待會追上！']:r.personality[event];
   let index=floor(Math.random()*lines.length);
   if(lines[index]===r.lastLine)index=(index+1)%lines.length;
   r.lastLine=lines[index];r.chatAt=clock+12;nextTalk=clock+3.8;
-  speech={r,text:r.lastLine,horn:event==='horn',start:clock,until:clock+2.55}
+  if(request){nextRequest=clock+16;r.chatAt=clock+24}
+  speech={r,text:r.lastLine,horn:event==='horn',request,start:clock,until:clock+(request?3:2.55)}
  }
  const crown=new T.Vector3();
  function talkHUD(){
@@ -42,25 +44,32 @@ const trailTraffic=(()=>{
   camera.updateMatrixWorld();
   rig.head.localToWorld(crown.set(0,.087,-.009));crown.y+=.21;
   crown.project(camera);
-  if(abs(crown.x)>1||abs(crown.y)>1||abs(crown.z)>1){bubble.hidden=true;return}
+  const outside=abs(crown.x)>1||abs(crown.y)>1||abs(crown.z)>1;
+  if(outside&&!speech.request){bubble.hidden=true;return}
   const {r,text,start,until}=speech;
   const x=(1+crown.x)*innerWidth/2,y=(1-crown.y)*innerHeight/2-10;
   // 文字不換行、視窗尺寸未變時，移動氣泡不讀取版面，也不重設 hidden。
-  if(bubble.hidden||speech.width!==innerWidth||speech.height!==innerHeight||!speech.w){
-   hudText('riderName',r.person[0]);hudText('riderWords',text);
+  // 第一人稱看不到後車時，改在畫面下緣顯示短訊，不要求玩家轉頭看。
+  const dock=!!speech.request&&(outside||y<65);
+  if(bubble.hidden||speech.width!==innerWidth||speech.height!==innerHeight||!speech.w||speech.dock!==dock){
+   speech.dock=dock;bubble.classList.toggle('requestDock',dock);
+   hudText('riderName',(dock&&r.ahead<0?'後方 · ':'')+r.person[0]);hudText('riderWords',text);
    if(bubble.hidden)bubble.hidden=false;
    speech.width=innerWidth;speech.height=innerHeight;
    speech.w=bubble.offsetWidth;speech.h=bubble.offsetHeight
   }
   const w=speech.w,left=clamp(x-w/2,6,innerWidth-w-6);
-  if(y<speech.h+3){bubble.hidden=true;return}
-  bubble.style.transform='translate3d('+left+'px,'+y+'px,0) translateY(-100%)';
+  if(dock)bubble.style.transform='translateX(-50%)';
+  else{
+   if(y<speech.h+3){bubble.hidden=true;return}
+   bubble.style.transform='translate3d('+left+'px,'+y+'px,0) translateY(-100%)'
+  }
   const tail=round(clamp(x-left,12,w-12));
   if(speech.tail!==tail){speech.tail=tail;bubble.style.setProperty('--tail',tail+'px')}
   bubble.style.opacity=smooth(0,.24,clock-start)*smooth(0,.43,until-clock)
  }
  function encounters(){
-  let best,range=Infinity;
+  let best,range=Infinity,waiting,queueGap=Infinity;
   for(const r of riders){
    const dx=r.x-p.x,dz=r.z-p.z,d=dx*dx+dz*dz;
    if(d>12*12){r.ahead=null;continue}
@@ -69,9 +78,14 @@ const trailTraffic=(()=>{
    if(p.v>1&&d<(r.rest?9:7.5)**2&&d<range&&gap>0&&(r.rest||closing)&&clock>=(r.chatAt??0)){
     best=r;range=d
    }
-   r.ahead=gap
+   r.ahead=gap;
+   if(r.blockedTime>=2.8&&!r.rest&&!r.arc&&!r.yielding&&d<queueGap){
+    waiting=r;queueGap=d
+   }
   }
-  if(best)speak(best,best.rest?'rest':'pass')
+  if(speech?.request&&speech.r!==waiting)speech=null;
+  if(waiting)speak(waiting,'request');
+  else if(best)speak(best,best.rest?'rest':'pass')
  }
  function releaseRigs(rigs){
   for(const rig of rigs){if(rig.owner)rig.owner.rig=null;rig.removeKit();rig.owner=null;rig.root.visible=false}
@@ -79,7 +93,7 @@ const trailTraffic=(()=>{
  function clear(){
   releaseRigs(pool);riders.length=0;
   roomGarments.clear();clearMotorcycles()
-  speech=null;nextTalk=collisionTime=0
+  speech=null;nextTalk=nextRequest=collisionTime=0
  }
  // 停車場出入口共用弧長，切換車轍時保留剩餘行程。預看點越過出口也會落在下一段路。
  function rawPoint(route,d){
@@ -503,10 +517,15 @@ const trailTraffic=(()=>{
   let desired=target,side=apron?0:avoid+.15*sin(r.d*.22+r.i);
   const dx=p.x-r.x,dz=p.z-r.z,ahead=dx*q.fx+dz*q.fz,lateral=-dx*q.fz+dz*q.fx;
   const room=lot?.68:min(1.28,max(0,metreWidth-.58));
+  let blocked=false;
   if(!r.pilot&&abs(lateral)<1.9&&ahead>-11&&ahead<10){
    // 窄轍跟車，寬處讓出行車線。有側向空間才繞過等候的玩家。
    if(room>.63)side=(lateral+r.side>.16?-1:1)*room;
-   if(ahead>0&&abs(lateral)<1.1)desired=min(desired,max(0,(ahead-3.6)*.77));
+   if(ahead>0&&abs(lateral)<1.1){
+    const follow=max(0,(ahead-3.6)*.77);
+    blocked=follow<.4&&follow<desired;
+    desired=min(desired,follow)
+   }
    if(ahead<0&&p.v>r.speed+.6&&room>.63)desired*=.73
   }
   let nearestPass=Infinity;
@@ -522,11 +541,16 @@ const trailTraffic=(()=>{
      continue
     }
    }
-   if(gap>.1&&abs(x*q.fz-z*q.fx)<1.12&&cos(other.point.heading-q.heading)>.48)
+   if(gap>.1&&abs(x*q.fz-z*q.fx)<1.12&&cos(other.point.heading-q.heading)>.48){
+    if(gap<ahead)blocked=false;
     desired=min(desired,max(0,(gap-3.4)*.78))
+   }
   }
   // 先後出發。到達集結區留一下，再繞回林道。
   if(clock<r.wait){desired=0;side=r.side}
+  // 只有直接受玩家阻擋的車友能催促。排隊、等候出發、鳴笛停讓及救援均不計。
+  if(!r.pilot)r.blockedTime=blocked&&started&&!publicRoom.active&&!p.pilot&&!p.recovery&&!p.fall&&!p.backTime&&
+   p.v<.16&&!p.walk.speed&&r.speed<.45&&!r.hit&&!r.hold&&!r.yielding&&clock>=r.wait?(r.blockedTime||0)+h:0;
   if(r.hold>0){r.hold=max(0,r.hold-h);desired=0}
   if(r.yielding)({desired,side}=pullOver(r,h,q,metreWidth,obstacle,desired,side));
   if(!r.yielding)side=clamp(side,-room-.2,room+.2);

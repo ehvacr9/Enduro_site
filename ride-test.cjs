@@ -199,6 +199,15 @@ function observe(){
   if(owner)rig.pose(owner,1);
   return result&&reset
  };
+ // 停在騎乘線上，讓身後三公尺的車友自行判斷跟車、煞停與請求讓路。
+ window.waitInLane=()=>{
+  const q=trailTraffic.routePoint(plan,78);
+  resetState(q.s);started=true;p.heading=q.heading;
+  trailTraffic.startRide();
+  const r=trailTraffic.riders[0],point=trailTraffic.routePoint(plan,75);
+  Object.assign(r,{d:75,side:0,point,x:point.x,z:point.z,wait:0,speed:0});
+  trailTraffic.update()
+ };
  window.bubbleAboveHelmet=()=>{
   const r=trailTraffic.speech?.r,bubble=$('riderTalk');
   if(!r?.rig||bubble.hidden||$('riderName').textContent!==r.person[0])return false;
@@ -633,6 +642,14 @@ function observe(){
   await startEngine();
   await k.press('q');await page.waitForFunction(()=>waitingRiders()>0&&bubbleAboveHelmet());
   assert.ok(!(await state()).assisted);
+  await page.evaluate(()=>waitInLane());
+  await page.waitForFunction(()=>{
+   const bubble=document.getElementById('riderTalk');
+   return !bubble.hidden&&bubble.classList.contains('requestDock')&&getComputedStyle(bubble).visibility==='visible'&&+bubble.style.opacity>.8
+  },null,{timeout:12000});
+  assert.match(await page.innerText('#riderName'),/後方/);
+  assert.match(await page.innerText('#riderWords'),/借|讓/);
+  console.log('Passed first-person stopped rider and request to make room');
   await verifyFinish(0);
   assert.match(await page.innerText('#globePrize'),/已收藏/);
   await page.waitForFunction(()=>document.querySelector('#finishBest')?.innerText.includes('首次個人最佳'));

@@ -4,7 +4,7 @@ function spawnAt(s){return s===launchS?launchPoint():at(s)}
 function resetState(s,ignitionPending=false){
  resetSignal(model);
  const a=spawnAt(s);
- p={clutch:0,stand:0,standing:false,contactDelay:0,walls:[{age:Infinity,quiet:Infinity},{age:Infinity,quiet:Infinity}],signal:0,signalAge:Infinity,walk:footState(),leg:0,legTap:0,pegTime:0,dab:null,dabWait:0,risk:0,neutral:true,ignitionPending,cranking:0,stalled:ignitionPending,stallTime:0,heldClutch:0,impulse:0,liftKind:"",toeAge:1,toeDir:0,brakeFoot:0,braking:0,brakeSlip:0,scrub:0,tireUse:0,splash:0,x:a.x,z:a.z,s,d:0,heading:a.heading,v:0,steer:0,steerTravel:0,forkTurn:0,rollRate:0,slip:0,throttle:0,lean:0,bal:0,weight:0,activeLift:false,pitchRate:0,shiftBody:0,liftCool:0,backTime:0,runTime:0,runDist:0,oldDepth:0,depth:0,rut:0,traction:1,rpm:ignitionPending?0:b.idle,gear:1,shift:0,lift:0,rearShare:.52,spinSpeed:0,rearSliding:false,
+ p={clutch:0,stand:0,standing:false,contactDelay:0,walls:[{age:Infinity,quiet:Infinity},{age:Infinity,quiet:Infinity}],signal:0,signalAge:Infinity,walk:footState(),leg:0,legTap:0,pegTime:0,dab:null,dabWait:0,risk:0,neutral:true,ignitionPending,cranking:0,stalled:ignitionPending,stallTime:0,launching:false,launchLoad:0,heldClutch:0,impulse:0,liftKind:"",toeAge:1,toeDir:0,brakeFoot:0,braking:0,brakeSlip:0,scrub:0,tireUse:0,splash:0,x:a.x,z:a.z,s,d:0,heading:a.heading,v:0,steer:0,steerTravel:0,forkTurn:0,rollRate:0,slip:0,throttle:0,lean:0,bal:0,weight:0,activeLift:false,pitchRate:0,shiftBody:0,liftCool:0,backTime:0,runTime:0,runDist:0,oldDepth:0,depth:0,rut:0,traction:1,rpm:ignitionPending?0:b.idle,gear:1,shift:0,lift:0,rearShare:.52,spinSpeed:0,rearSliding:false,
     vx:0,vz:0,vy:0,height:a.y,roadPitch:0,pitch:0,acc:0,spin:0,front:0,rear:0,cf:0,cr:0,vf:0,vr:0,air:false,fall:0,
     surface:surfaceAt(s,0,0,a.x,a.z),spray:0,grit:0,
     wakes:[1,-1].map(side=>({side,wet:false,drops:0,age:0,fan:side})),
@@ -327,11 +327,10 @@ function shiftNeutral(up){
  p.neutral=!up;p.shift=.095;p.toeAge=0;p.toeDir=up?-1:1;
  p.impulse=0;hit('shift',.37)
 }
-// 落地和一般熄火共用提示。高檔仍可拉離合發動，降至一檔只是起步建議。
+// 落地和一般熄火共用提示。假設側柱已收，入檔拉離合器或空檔都能發動。
 function restartHint(){
  if(p.neutral)return 'N 檔　按 E 重新發動';
- if(p.gear>1)return p.gear+' 檔　建議按住空白鍵，按左 Ctrl 退到一檔再按 E 發動';
- return '一檔　按住空白鍵，再按 E 發動'
+ return p.gear+' 檔　按住空白鍵，再按 E 發動'
 }
 function manualShift(up){
  if(p.fall||p.backTime||p.recovery||p.shift>0)return;
@@ -365,6 +364,18 @@ function restartMotor(){
  p.ignitionPending=false;p.stalled=false;p.stallTime=0;p.rpm=0;
  tell(voiceFor(b).ignition.crank?'按下啟動鈕':'踩發中',p.cranking)
 }
+// 從靜止接合才估算拖轉。高檔的輪上扭力較低，需要較多油門才能帶起車重。
+function launchLoad(){
+ if(p.v<.16)p.launching=true;
+ const g=p.gear-1,idleSpeed=b.road[g]*b.idle/b.rev;
+ if(p.v>=idleSpeed)p.launching=false;
+ if(!p.launching||!g||p.neutral||p.stalled||p.cranking||p.air||p.clutch>=1||p.shift)return 0;
+ const shortfall=1-b.ratios[g]/b.ratios[0];
+ const demand=shortfall*1.65+clamp(9.81*sin(p.roadPitch),-.35,.5);
+ const push=driveAccel(g,p.rpm)*meteredThrottle(b,p.throttle,p.rpm);
+ const slip=1-smooth(.1,1,(p.v+p.spinSpeed)/idleSpeed);
+ return (1-p.clutch)*slip*smooth(0,.38,demand-push)
+}
 function clutchStep(h,brake){
  // 只在離合器從全開釋放的那一刻，取樣曲軸與輪速對應的轉速差。
  if(keys.Space||p.finishShot){
@@ -378,7 +389,8 @@ function clutchStep(h,brake){
  }
  p.impulse=max(0,p.impulse-2.75*h);
  if(brake||p.air||p.stun||p.neutral||p.stalled)p.impulse=0;
- const locked=!p.neutral&&!p.stalled&&!p.cranking&&!p.air&&p.v<.16&&p.clutch<.12&&!p.shift;
+ p.launchLoad=launchLoad();
+ const locked=!p.neutral&&!p.stalled&&!p.cranking&&!p.air&&(p.v<.16||p.launchLoad>.48)&&p.clutch<.12&&!p.shift;
  p.stallTime=locked?p.stallTime+h:0;
  if(p.stallTime>.42){
   p.stalled=true;p.rpm=p.throttle=p.impulse=0;
@@ -397,7 +409,7 @@ function driveTrain(h,v){
  const rolling=(v+p.spinSpeed)*b.rev/b.road[g]*(1-.36*p.brakeSlip);
  let goal=mix(max(clutch,rolling),mix(b.idle,b.rev*.985,p.throttle),p.neutral?1:p.clutch);
  if(p.air)goal=mix(goal,mix(b.idle,b.rev,p.throttle),.56);
- p.rpm=approach(p.rpm,clamp(goal,b.idle,b.rev),p.shift?46:b.spool,h)
+ p.rpm=approach(p.rpm,clamp(goal,b.idle,b.rev)*(1-.5*p.launchLoad),p.shift?46:b.spool,h)
 }
 function driveAccel(g,rpm){
  return engineNm(b,rpm)*b.eff*b.ratios[g]/(b.back*b.movingMass)
@@ -414,7 +426,7 @@ function resolveTires(h,go,brake,v,mat,soil,soft,loose){
  const limiter=1-smooth(.973,1.013,v/b.road[p.gear-1]);
  const engage=p.shift>0?mix(.18,1,1-smooth(0,.042,p.shift)):1;
  const opening=meteredThrottle(b,p.throttle,p.rpm);
- let power=full*opening*engage*limiter;
+ let power=full*opening*engage*limiter*(1-.64*p.launchLoad);
  // 曲軸慣性等效的短暫扭矩，仍受輪胎抓地力和接合進度約束。
  power+=p.impulse*full*1.08*limiter;
  if(slope>0)power*=1-slope*max(-.42,p.weight*.98);
@@ -438,7 +450,7 @@ function resolveTires(h,go,brake,v,mat,soil,soft,loose){
  if(coupled&&!go&&!brake)resist+=(1-p.clutch)*b.drag*mix(.88,2.22,clamp(p.rpm/b.rev))*(1-p.throttle)*smooth(.65,2,v)*pow(b.road[0]/b.road[p.gear-1],.24);
  let accel=xForce*share-9.81*slope-resist;
  if(coupled&&go&&!p.stun){
-  const crawl=(1-p.clutch)/p.gear*(1-smooth(1.25,3.4,v))*smooth(.04,.41,p.throttle);
+  const crawl=(1-p.launchLoad)*(1-p.clutch)/p.gear*(1-smooth(1.25,3.4,v))*smooth(.04,.41,p.throttle);
   accel=mix(accel,max(accel,1.42*clamp(grip+.34,.58,1)),crawl)
  }
  if(brake)accel=min(accel,-1.96*Number(keys.ArrowDown));
@@ -583,6 +595,7 @@ function rideStep(h){
   if(!p.cranking){
    p.rpm=b.idle*.64;
    if(p.pilot)tell('自動駕駛　'+p.pilot.course.short+'　不計排名',2.1);
+   else if(!p.neutral&&p.gear>1)tell('已發動　高檔起步較吃力，可降檔再起步',2.6);
    else tell(p.neutral&&!plan.lesson?'空白鍵 + 左 Shift 入一檔　按 ↑ 補油並放開離合器':'引擎已發動',plan.lesson?.92:2.6)
   }
  }

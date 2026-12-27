@@ -88,7 +88,22 @@ phoneTest(install,async(page,send)=>{
  assert.equal(await page.evaluate(()=>calls),0);
  await tap('#chooseTilt');
  assert.match(await page.innerText('#steeringStatus'),/校正/);
- await page.evaluate(()=>lean(4));await wait(()=>probe().active);
+ const turn=async angle=>page.evaluate(a=>lean(a),angle);
+ const trial=async center=>{
+  await turn(center-16);await page.waitForSelector('#tryLeft.done');
+  assert.ok(await page.isDisabled('#trialOK'));
+  await turn(center+16);await page.waitForSelector('#tryRight.done');
+  assert.ok(await page.isDisabled('#trialOK'));
+  await turn(center);await page.waitForSelector('#trialOK:enabled');
+  assert.ok(await page.isVisible('#steeringChoice'));
+  await tap('#trialOK');await page.waitForSelector('#steeringChoice',{state:'hidden'})
+ };
+ await turn(12);await page.waitForTimeout(360);await turn(4);await page.waitForTimeout(400);
+ assert.ok(await page.isDisabled('#trialOK'));
+ await page.waitForSelector('#trialTrack.live');
+ assert.ok(await page.isDisabled('#trialOK'));
+ if(process.argv.includes('--shots'))await page.screenshot({path:'dist/gyro-calibration.png',scale:'css'});
+ await trial(4);await wait(()=>probe().active);
  assert.equal(await page.evaluate(()=>calls),1);
  await page.waitForSelector('#introGuide.briefing[open]');
  assert.match(await page.innerText('#introText'),/向左、向右.*上緣前推/);
@@ -103,7 +118,7 @@ phoneTest(install,async(page,send)=>{
  const position=async key=>page.locator('[data-control="'+key+'"]').boundingBox();
  for(const [boot,light] of [['KeyA','KeyZ'],['KeyD','KeyX']]){
   const leg=await position(boot),signal=await position(light);
-  assert.ok(leg.x<220&&leg.y+leg.height<=signal.y&&Math.abs(leg.x-signal.x)<1)
+  assert.ok(leg.x<220&&signal.y+signal.height<=leg.y&&Math.abs(leg.x-signal.x)<1)
  }
  const hints=await page.evaluate(()=>lessonDirections());
  assert.match(hints,/向右傾斜/);assert.doesNotMatch(hints,/\[左轉\]|\[右轉\]|轉向鍵|方向鍵/);
@@ -234,6 +249,13 @@ phoneTest(install,async(page,send)=>{
  await interrupt();await tap('#introNext');await page.waitForSelector('#countdown.lessonResume');await neutral();
  await page.waitForSelector('#countdown',{state:'hidden'});
  await tap('#pause');assert.equal(await page.getAttribute('#tiltToggle','aria-checked'),'true');
+ await tap('#tiltEdit');await turn(10);await page.waitForSelector('#trialTrack.live');
+ await page.fill('#tiltGain','120');await tap('#trialCancel');await turn(4);
+ await wait(()=>probe().active&&probe().tilt===0);
+ await tap('#tiltEdit');assert.equal(await page.inputValue('#tiltGain'),'100');
+ await page.waitForSelector('#trialTrack.live');await page.fill('#tiltGain','110');
+ await trial(4);
+ assert.equal(await page.evaluate(()=>localStorage.getItem('ghk/tilt-gain')),'1.1');
  await interrupt();
  assert.ok(await page.isVisible('#tiltMeter'));
  assert.ok(await page.evaluate(()=>parseFloat(document.getElementById('tiltMeter').style.getPropertyValue('--offset'))>10));
@@ -271,25 +293,19 @@ phoneTest(install,async(page,send)=>{
  assert.equal(await page.innerText('#gear'),'3');
  assert.equal(await page.innerText('#rpm'),'0');
  assert.match(await page.innerText('#toast'),/保留 3 檔/);
- assert.match(await page.textContent('#lessonText'),/3 檔.*離合器.*降檔.*一檔.*發動/);
+ assert.match(await page.textContent('#lessonText'),/3 檔.*離合器.*發動/);
  assert.equal(await page.locator('#ridePad .cue').count(),0);
  const toast=await page.locator('#toast').boundingBox(),left=await page.locator('.leftGrip').boundingBox(),right=await page.locator('.rightGrip').boundingBox();
  assert.ok(toast.x>=left.x+left.width&&toast.x+toast.width<=right.x);
  if(process.argv.includes('--shots'))await page.screenshot({path:'dist/gyro-recovery.png',scale:'css'});
  await send('Start',await point('Space',1));
- await page.waitForSelector('[data-control="ControlLeft"].nextStep');
- for(const gear of ['2','1']){
-  await send('Start',await point('ControlLeft',2));
-  await page.waitForFunction(g=>document.getElementById('gear').textContent===g,gear,{timeout:2500});
-  await send('End',await point('ControlLeft',2));
-  await page.waitForTimeout(160)
- }
  await page.waitForSelector('#padStart.nextStep',{timeout:3000});
  await send('Start',await point('KeyE',2));
  await page.waitForSelector('#padCare',{timeout:4000});
  assert.ok(Number(await page.innerText('#rpm'))>0);
+ assert.equal(await page.innerText('#gear'),'3');
  await send('End');
- console.log('PASS: third gear retained, clutch, two downshifts and warm start on the touch HUD');
+ console.log('PASS: third gear retained, clutch and direct warm start on the touch HUD');
  await page.evaluate(()=>clearInterval(stream));
  await wait(()=>!probe().active&&probe().tilt===0);
  await tap('#pause');await wait(()=>document.getElementById('tiltState').textContent==='等訊號');
@@ -304,7 +320,14 @@ phoneTest(install,async(page,send)=>{
   await neutral();await tap('#pause');await interrupt();await tap('#accept');await neutral()
  }
  console.log('PASS: remembered neutral across garage, timed and free rides');
- await tap('#pause');await tap('#tiltToggle');assert.equal(await toggle.getAttribute('aria-checked'),'false');
+ await tap('#pause');await turn(13);await tap('#tiltEdit');
+ await page.waitForSelector('#trialTrack.live');
+ assert.equal(await page.inputValue('#tiltGain'),'110');
+ await trial(13);await wait(()=>probe().active&&probe().tilt===0);
+ await turn(4);await wait(()=>probe().tilt<-.2);
+ await turn(13);await wait(()=>probe().tilt===0);
+ console.log('PASS: free ride accepts new neutral and retains the chosen sensitivity');
+ await tap('#tiltToggle');assert.equal(await toggle.getAttribute('aria-checked'),'false');
  assert.equal(await page.isVisible('#tiltMeter'),false);await tap('#accept');
  assert.equal(await page.locator('.drive.turn:visible').count(),2);
  assert.equal(await page.locator('#padStand:visible,#padLean:visible').count(),2);

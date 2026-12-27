@@ -651,7 +651,7 @@ source.push(`
  }
  for(let n=0;n<50;n++)t.move(.05);
  assert.ok(lead.speed>.2&&t.yieldToHorn()>0&&lead.yielding&&!t.riders[6].yielding);
- const bubble={offsetWidth:180,offsetHeight:32,style:{setProperty(){}}};
+ const bubble={offsetWidth:180,offsetHeight:32,classList:{toggle(k,v){bubble.dock=v}},style:{setProperty(){}}};
  const innerWidth=1280,innerHeight=720;
  const speaker=t.speech.r.rig;
  speaker.head=new T.Group();speaker.head.position.z=-4;
@@ -683,6 +683,27 @@ source.push(`
   t.move(.025)
  }
  assert.ok(t.speech?.r===greeting&&greeting.personality.pass.includes(t.speech.text));
+ t.clear();
+ // 等候起步或在路肩不催促。後車確實被擋住後才開口，玩家讓開就撤掉提示。
+ setup(0,launchS);t.startRide();
+ const rider=t.riders[0],q=t.routePoint(plan,75);t.riders.splice(1);
+ Object.assign(rider,{point:q,x:q.x,z:q.z,d:75,speed:0,wait:0,side:0});
+ p.heading=q.heading;
+ const queue=(n,offset=0)=>{
+  for(let j=0;j<n;j++){
+   p.x=rider.x+3*q.fx-offset*q.fz;p.z=rider.z+3*q.fz+offset*q.fx;
+   t.move(.05)
+  }
+ };
+ started=false;queue(66);assert.ok(!t.speech);
+ started=true;queue(44);assert.ok(!t.speech);
+ queue(20);assert.ok(t.speech?.request&&rider.personality.request.includes(t.speech.text));
+ t.update();rider.rig.head=new T.Group();rider.rig.head.position.z=4;
+ t.talkHUD();assert.ok(bubble.dock&&!bubble.hidden&&bubble.style.opacity>0);
+ queue(1,2);assert.ok(!t.speech);
+ queue(80);assert.ok(!t.speech,'queue cooldown');
+ publicRoom.active=true;queue(60);assert.equal(rider.blockedTime,0);publicRoom.active=false;
+ console.log('Passed delayed road requests, off-screen speech, cooldown and online exclusion');
  t.clear();
  // 路肩停讓要有過渡，並且在窄徑與彎道都能讓自駕通過，無須等 7.5 秒逾時。
  for(const distance of [0,85,147,410,600,1340,2320,4250]){
@@ -852,7 +873,7 @@ source.push(`
  assert.ok(started&&record.assisted&&p.recovery&&rescues===count+1);
  for(let i=0;i<840;i++)simulate(step);
  assert.ok(!p.neutral&&p.gear===1&&p.stalled&&!p.recovery&&!p.pilot&&record.assisted);
- // 逐車測試所有檔位。吊運中不偷換檔，落地可在熄火時拉離合降檔，熱車接火後才起步。
+ // 逐車測試所有檔位。吊運中不偷換檔，落地直接拉離合熱車發動。
  let cases=0;
  for(let i=0;i<bikes.length;i++){
   for(let gear=0;gear<=bikes[i].count;gear++){
@@ -865,19 +886,14 @@ source.push(`
    for(let j=0;j<840;j++)rideStep(step);
    assert.ok(!p.recovery&&p.stalled&&!p.cranking&&p.v===0);
    assert.equal(p.neutral?0:p.gear,gear);
-   if(gear>1)assert.match(lastHint,/建議.*左 Ctrl.*一檔.*發動/);
    if(gear){
+    assert.match(lastHint,/空白鍵.*E.*發動/);assert.doesNotMatch(lastHint,/降檔|左 Ctrl/);
     restartMotor();assert.ok(p.stalled);
-    keys.Space=true;
-    for(let g=gear;g>1;g--){
-     manualShift(false);
-     for(let j=0;j<14;j++)rideStep(step);
-     assert.ok(p.stalled&&!p.neutral&&p.gear===g-1&&!p.rpm)
-    }
+    keys.Space=true
    }
    restartMotor();assert.ok(p.cranking>0&&p.startEvent==='warm');
    for(let j=0;j<240;j++)rideStep(step);
-   assert.ok(!p.stalled&&!p.cranking&&p.rpm>0&&p.gear===1&&p.neutral===(gear===0));
+   assert.ok(!p.stalled&&!p.cranking&&p.rpm>0&&p.gear===max(1,gear)&&p.neutral===(gear===0));
    cases++
   }
  }
@@ -885,6 +901,22 @@ source.push(`
  for(let j=0;j<840;j++)rideStep(step);
  assert.ok(!p.neutral&&p.gear===3&&p.stalled);
  keys.Space=true;restartMotor();assert.ok(p.cranking&&p.gear===3);
+  setup(0,launchS);clearKeys();p.gear=3;p.stalled=true;p.rpm=0;keys.Space=true;
+  for(const g of [2,1]){
+   manualShift(false);for(let j=0;j<14;j++)rideStep(step);
+   assert.ok(p.stalled&&!p.neutral&&p.gear===g&&!p.rpm)
+  }
+  function testLaunchGear(gear,throttle){
+   setup(0,launchS);clearKeys();started=true;p.gear=gear;keys.Space=true;
+   for(let j=0;j<25;j++)rideStep(step);
+   keys.ArrowUp=throttle;keys.Space=false;
+   for(let j=0;j<120;j++)rideStep(step);
+   return {speed:p.v,stalled:p.stalled,rpm:p.rpm}
+  }
+  const low=testLaunchGear(1,.18),tall=testLaunchGear(3,.18),strong=testLaunchGear(3,.82);
+  console.log('CRF300L launch in first / third, then third with more throttle',low,tall,strong);
+  assert.ok(!low.stalled&&low.speed>tall.speed&&tall.stalled&&tall.rpm===0);
+  assert.ok(!strong.stalled&&strong.speed>tall.speed);
  setup(0,launchS);clearKeys();p.neutral=true;rescue();
  for(let j=0;j<840;j++)rideStep(step);
  assert.ok(p.neutral&&!p.stalled&&p.rpm===b.idle);

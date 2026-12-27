@@ -46,7 +46,21 @@ phoneTest(install,async(page,send)=>{
  await page.tap('#tiltToggle');
  const sample=async(a,b)=>page.evaluate(([x,y])=>{sampleTilt(x,y);return probe().tilt},[a,b]);
  const ready=()=>page.waitForFunction(()=>probe().active,null,{timeout:2600});
- await sample(6,35);await ready();
+ await page.evaluate(()=>{window.testCenter=6;window.sensor=setInterval(()=>sampleTilt(testCenter,35),32)});
+ await page.waitForSelector('#trialTrack.live');
+ await page.evaluate(()=>{sampleTilt(-12,35);sampleTilt(23,35);sampleTilt(6,35)});
+ assert.equal(await page.locator('.tiltChecks .done').count(),0);
+ await page.tap('#trialReset');
+ assert.equal(await page.isDisabled('#trialOK'),true);
+ await page.waitForSelector('#trialTrack.live');
+ for(const [angle,selector] of [[-10,'#tryLeft.done'],[22,'#tryRight.done'],[6,'#trialOK:enabled']]){
+  await page.evaluate(a=>window.testCenter=a,angle);await page.waitForSelector(selector)
+ }
+ await page.evaluate(()=>clearInterval(sensor));await page.waitForTimeout(850);
+ assert.ok(await page.isDisabled('#trialOK'));
+ await page.evaluate(()=>window.sensor=setInterval(()=>sampleTilt(testCenter,35),32));
+ await page.waitForSelector('#trialOK:enabled');
+ await page.tap('#trialOK');await page.evaluate(()=>clearInterval(sensor));await ready();
  for(const [angle,direction] of [[60,-1],[9,1],[35,0]]){
   for(let i=0;i<7;i++){await page.waitForTimeout(43);await sample(6,angle)}
   const state=await probe();
@@ -56,7 +70,7 @@ phoneTest(install,async(page,send)=>{
  assert.equal(await sample(8,35),0);
  assert.ok((await sample(-16,35))<-.75);
  assert.ok((await sample(28,35))>.75);
- assert.equal(await page.locator('#tiltCenter').count(),0);
+ assert.ok(await page.isVisible('#tiltEdit'));
  // A duplicate orientation event and a refocus while leaned must not move neutral.
  await page.evaluate(()=>{dispatchEvent(new Event('blur'));dispatchEvent(new Event('focus'));rotate(90);sampleTilt(22,35)});
  await page.waitForTimeout(420);

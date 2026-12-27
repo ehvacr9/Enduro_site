@@ -88,6 +88,9 @@ const assert=require('node:assert/strict');
     ...['KeyA','KeyD','KeyW','KeyS','KeyZ','KeyX','ShiftLeft','ControlLeft','Space','ArrowLeft','ArrowRight','ArrowUp'].map(ctl)];
    assert.deepEqual(await page.evaluate(list=>list.filter(selector=>!document.querySelector(selector)?.offsetWidth),needed),[]);
    assert.equal(await page.innerText('#horn'),'喇叭');
+   const horn=await page.locator('#horn').boundingBox(),light=await page.locator(ctl('KeyZ')).boundingBox();
+   const leg=await page.locator(ctl('KeyA')).boundingBox();
+   assert.ok(horn.x>=edge&&horn.x+horn.width<=light.x&&light.y+light.height<=leg.y&&leg.x<width*.32);
    assert.equal(await page.locator('#padLeft button').count(),2);
    if(process.argv.includes('--shots'))await page.screenshot({path:'dist/pad-'+width+'-'+height+'.png',scale:'css'});
   }
@@ -96,7 +99,7 @@ const assert=require('node:assert/strict');
   const original=await axis();await tap('#miniAxis');assert.notEqual(await axis(),original);
   await tap('#miniAxis');assert.equal(await axis(),original);
   assert.match(await page.getAttribute('#pov','aria-label'),/視角/);
-  assert.equal(await page.isVisible('#pov.cue'),true);
+  assert.equal(await page.isVisible('#pov.cue'),false);
   await tap('#pov');
   await page.waitForFunction(()=>document.getElementById('camLabel').textContent==='第三人稱');
   await tap('#pov');

@@ -1010,6 +1010,30 @@ body:is([data-sky=rain],[data-sky=night]) #tools button{background-color:#142429
 @media(max-width:360px){#tiltConfig small{display:none}#tiltConfig strong{margin-right:auto}}
 #steeringChoice{width:min(454px,88vw);max-height:90dvh;padding:22px 24px 24px;color:#fff9ea;background:#102222;border:1px solid #69838188;border-radius:16px;box-shadow:0 15px 50px #0006;overscroll-behavior:contain;touch-action:pan-y}
 #steeringChoice::backdrop{background:#041011aa}
+#tiltEdit{color:#acffeb;border:1px solid #77d5bf66;background:#183d38;border-radius:7px;min-height:36px;padding:0 10px;font-size:14px}
+#steeringChoice.testing{width:min(490px,90vw);padding:14px 20px 18px}
+#steeringChoice.testing>.steeringOptions{display:none}
+#steeringChoice.testing #steeringStatus{min-height:1.55em;line-height:1.5;font-size:15px;margin:6px 0 12px}
+#trialTrack{position:relative;height:14px;border-radius:9px;margin:3px 8px 7px;background:#344748}
+#trialTrack b{position:absolute;inset:0;background:#81decb;transform:scaleX(var(--steady,0));border-radius:inherit}
+#trialTrack.live{background:linear-gradient(90deg,#de784d 0,#538a85 25%,#2d4a49 45%,#599489 45% 55%,#2d4a49 55%,#538a85 75%,#de784d 100%)}
+#trialTrack.live b{left:50%;width:2px;background:#c5fff5}
+#trialTrack.live i{position:absolute;top:50%;left:calc(50% + var(--testX));transform:translate(-50%,-50%);border-radius:50%;background:#ffe3ae;border:3px solid #173736;box-shadow:0 0 0 2px #fff0cd;width:20px;height:20px;z-index:1}
+.tiltChecks,.tiltFeel{display:flex;align-items:center;justify-content:space-between;gap:12px;font-size:14px;font-weight:700}
+.tiltChecks{color:#a3bab8}
+.tiltChecks .done{color:#8af5cc}
+.tiltChecks .done:before{content:'✓ '}
+.tiltFeel{margin:4px 0 10px}
+#tiltGain{min-width:0;flex:1;height:42px;accent-color:#ff8855;touch-action:none;cursor:pointer}
+#tiltPercent{color:#ffd7b4;text-align:right;min-width:3.2em}
+#tiltTrial button{flex:1;min-height:44px;color:#e2efeb;background:#253f40;border:1px solid #7b9f9770;font-size:15px;padding:4px}
+#tiltTrial #trialOK{background:var(--fire);color:#1d2223}
+#tiltTrial #trialOK:disabled{opacity:.52;background:#617975;color:#fff}
+@media(max-height:340px){
+ #steeringChoice.testing{padding:8px 16px 12px;max-height:96dvh}
+ #steeringChoice.testing .steeringHeading svg{height:27px;width:38px}
+ .tiltFeel{margin:0 0 4px}
+}
 .steeringHeading,.steeringOptions{display:flex;align-items:center;gap:12px}
 .steeringHeading svg{width:50px;height:40px;color:#ff8c50;stroke-width:2.7}
 #steeringTitle{margin:0;font-size:clamp(19px,3.4vw,23px);letter-spacing:.02em;line-height:1.25}
@@ -1946,6 +1970,10 @@ button.keyCap:hover,button.keyCap:focus-visible{background:#ec682f;color:white;b
 #riderTalk{position:absolute;top:0;left:0;width:max-content;background:#09181fd6;border:1px solid #cfebe82e;border-radius:17px;box-shadow:0 3px 12px #0003;max-width:min(31vw,28em);line-height:1.45;padding:8px 15px;color:#fffef6;font-size:clamp(14px,1.15vw,20px);pointer-events:none}
 #riderTalk::after{content:"";position:absolute;top:100%;left:var(--tail);transform:translateX(-50%);border:solid transparent;border-width:8px 7px 0;border-top-color:#09181fd6}
 #riderName{color:#80f2cf;margin-right:.75em}
+#riderTalk.requestDock{top:auto;bottom:12%;left:50%;text-align:center;white-space:normal}
+#riderTalk.requestDock:after{display:none}
+#hud.touch #riderTalk.requestDock{bottom:calc(var(--foot) + 8px);max-width:calc(100vw - 2 * max(var(--grip) + var(--edgeL),var(--rightGrip) + var(--edgeR)) - 16px)}
+#hud:has(#toast:not([hidden])) #riderTalk.requestDock{visibility:hidden}
 @media(max-width:860px){#riderTalk{max-width:80%;font-size:13px;padding:7px 10px}}
 /* Keep confirmation outside the scrolling route list, including the rotated phone layout. */
 @media (any-pointer:coarse) and (orientation:landscape) and (max-height:670px){
@@ -2517,24 +2545,31 @@ body[data-sky] #back.fitting{filter:none}
  width:var(--rightGrip);
  grid-template-columns:repeat(2,minmax(0,1fr)) 64px
 }
-.rightGrip :is(#horn,#padStart,#padCare,#padLean){grid-column:1/3}
+.rightGrip :is(#padStart,#padCare,#padLean){grid-column:1/3}
 /* 換用感測器時保留油門的完整行程和換檔鍵位置。 */
 #ridePad .rightGrip{grid-template-rows:var(--keyH) var(--auxH,var(--keyH)) var(--keyH) var(--driveH)}
 /* 左拇指切換騎姿，右手可繼續含油。感測器接手時將操作區收到底部。 */
 #ridePad.motion #padModes button{height:var(--driveH)}
-#ridePad .rightGrip:has(#padLean[hidden]) :is(#padStart,#padCare){grid-row:2}
-#ridePad .rightGrip:has(#padLean[hidden]) #horn{grid-row:3}
+#ridePad .rightGrip :is(#padStart,#padCare){grid-row:2}
+#ridePad .rightGrip:has(#padLean[hidden]) :is(#padStart,#padCare){grid-row:3}
+#ridePad .rightGrip #padLean{grid-row:3}
 #ridePad .rightGrip .lever{grid-row:4}
-#ridePad .rightGrip #horn{flex-direction:row;gap:5px}
+#padAux{display:grid;grid-column:span 2;grid-template-columns:minmax(44px,.86fr) repeat(2,minmax(0,1fr));gap:var(--gap) 4px}
+#padAux .padExtra{grid-column:2/4}
+#padAux #horn{grid-row:1/3;grid-column:1;height:auto;flex-direction:column;font-size:14px;background:#392b1ccd}
+#padAux #horn svg{width:23px;height:23px}
+#ridePad #padModes .icon-clutch{width:26px;height:22px;stroke-width:1.65}
+#ridePad #padModes [data-control="Space"]{gap:0}
 #ridePad .rightGrip :is(#padStart,#padCare button){height:var(--keyH)}
 #ridePad .leftGrip #padLegs button{background:#12302fe6}
 #ridePad .rightGrip .lever{padding:0;font-size:14px;height:var(--driveH)}
-#ridePad :is(.padExtra,.rightGrip) button:not(#padStart):not(#padGas):not(#horn){flex-direction:column;gap:1px;line-height:1.05;padding:0}
+#ridePad :is(.padExtra,.rightGrip) button:not(#padStart):not(#padGas){flex-direction:column;gap:1px;line-height:1.05;padding:0}
 #ridePad .padExtra svg,#ridePad button.lever svg,#ridePad #padStart svg{width:18px;height:18px;color:#b6ede6}
 #ridePad #padLeft svg{color:#ffbd76}
 #ridePad #padCare svg{width:22px;height:22px}
-#hud.touch #actions #pov{border-radius:6px;background:#194846;color:#b2ffeb;box-shadow:none;transform:none}
-#hud.touch #actions #pov.cue{outline:2px solid #ffc370;color:#ffdc9f;background:#54331a}
+#hud.touch #actions #pov{border-radius:6px;background:transparent;color:inherit;box-shadow:none;transform:none}
+#hud.touch #actions #pov svg{color:inherit}
+#hud.touch #actions #pov:active{background:#ffffff21}
 #hud.touch #actions #padRescue{color:#ffd59d}
 #hud.touch #ridePad #padGas{
  --open:0;--amount:0;--tone:#55e3b8;grid-column:3;grid-row:1/5;position:relative;isolation:isolate;
