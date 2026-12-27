@@ -4,20 +4,20 @@
 
 玩家可以按 **V** 切換視角。第一人稱適合觀察握把、指節和拉桿。第三人稱可用滑鼠繞到側面，再用滾輪放大，查看鞋底、腳踝與護膝在坐姿、站姿和伸腿時的相對位置。手機可拖曳視角、雙指縮放。
 
-## 穿裝備的順序
+## 各部位的穿戴檢查
 
-參考 [Moto Ideas 穿戴教學的章節說明](https://www.youtube.com/watch?v=4e2H32xjAoA&t=28s)提出的由內到外原則，並用 [FOX 越野裝備介紹的品項清單](https://www.youtube.com/watch?v=NPHnhT35MUw)核對六件裝備。具體先後採用 [Motocard 圖文示範](https://www.motocard.com/en/blog/tutorials/how-to-gear-up/equipate-correctamente-motocross/)的順序，略過遊戲中未獨立調整的內層與護具。這是遊戲採用的一種穿法，玩家也能直接跳到任意步驟。
+下排的 01～06 是固定部位編號，可任意選擇。按「確認」會儲存整套穿搭，播放該部位的動作後保持選取。
 
-每段按「確認」後約 1.8 至 2.1 秒。遊戲呈現穿好裝備之後的活動檢查，穿脫、扣具與材料變形用動作示意。
+每段動作約 1.8 至 2.1 秒。遊戲呈現穿好裝備之後的活動檢查，穿脫、扣具與材料變形用動作示意。
 
-| 步驟 | 確認時的動作 | 參考 |
+| 部位 | 確認時的動作 | 參考 |
 | --- | --- | --- |
-| 車褲 | 雙手在腰頭向外提，接著髖部後移、屈膝，檢查膝部活動空間。 | [BTO Sports 的騎姿試穿](https://www.btosports.com/blogs/fit-function-faqs/motocross-gear-fit-guide-how-should-gear-really-fit) |
-| 車靴 | 保持兩側鞋底著地，先向左再向右移重心，膝蓋前移試壓靴筒，確認腳跟穩定。 | [Gryder 的雙腳承重檢查](https://grydermotorsports.com/blog/motocross-boots-fort-worth-tx)、[PiloteMX 靴筒與護膝](https://pilotemx.com/en/gear/choosing-boots/) |
-| 車衣 | 先拉平兩側衣襬，再模擬騎姿抬肘、向前伸臂，確認肩背和袖長。 | [BTO Sports 的肩臂活動範圍](https://www.btosports.com/blogs/fit-function-faqs/motocross-gear-fit-guide-how-should-gear-really-fit) |
-| 安全帽 | 雙手扶穩帽殼兩側，對帽體施加左右、上下的小幅推力。遊戲假定下巴帶已扣好，頭與帽沒有明顯相對滑動。 | [SHOEI 的雙手貼合檢查](https://shoei-helmets.com/shoei-helmet-sizing.html) |
-| 手套 | 左手貼向右腕口，接著雙手分開至握把寬度，食指和中指彎曲試拉再放鬆。 | [Olympia 以實際握把角度檢查手套](https://www.olympiagloves.com/perfect-fit-motorcycle-glove-sizing/) |
-| 風鏡 | 手掌由兩側移近鏡帶，再往前輕按鏡框兩側，模擬檢查泡棉是否均勻貼合。 | [Alpinestars 的鏡帶與泡棉檢查](https://gb.alpinestars.com//blogs/blog-post/how-to-choose-the-right-motocross-goggles)、[Rated X Moto 的帽鏡試配](https://www.ratedxmoto.com/blogs/news/how-to-choose-motocross-goggles) |
+| 01 車褲 | 雙手在腰頭向外提，接著髖部後移、屈膝，檢查膝部活動空間。 | [BTO Sports 的騎姿試穿](https://www.btosports.com/blogs/fit-function-faqs/motocross-gear-fit-guide-how-should-gear-really-fit) |
+| 02 車靴 | 保持兩側鞋底著地，先向左再向右移重心，膝蓋前移試壓靴筒，確認腳跟穩定。 | [Gryder 的雙腳承重檢查](https://grydermotorsports.com/blog/motocross-boots-fort-worth-tx)、[PiloteMX 靴筒與護膝](https://pilotemx.com/en/gear/choosing-boots/) |
+| 03 車衣 | 先拉平兩側衣襬，再模擬騎姿抬肘、向前伸臂，確認肩背和袖長。 | [BTO Sports 的肩臂活動範圍](https://www.btosports.com/blogs/fit-function-faqs/motocross-gear-fit-guide-how-should-gear-really-fit) |
+| 04 安全帽 | 雙手扶穩帽殼兩側，對帽體施加左右、上下的小幅推力。遊戲假定下巴帶已扣好，頭與帽沒有明顯相對滑動。 | [SHOEI 的雙手貼合檢查](https://shoei-helmets.com/shoei-helmet-sizing.html) |
+| 05 手套 | 左手貼向右腕口，接著雙手分開至握把寬度，食指和中指彎曲試拉再放鬆。 | [Olympia 以實際握把角度檢查手套](https://www.olympiagloves.com/perfect-fit-motorcycle-glove-sizing/) |
+| 06 風鏡 | 手掌由兩側移近鏡帶，再往前輕按鏡框兩側，模擬檢查泡棉是否均勻貼合。 | [Alpinestars 的鏡帶與泡棉檢查](https://gb.alpinestars.com//blogs/blog-post/how-to-choose-the-right-motocross-goggles)、[Rated X Moto 的帽鏡試配](https://www.ratedxmoto.com/blogs/news/how-to-choose-motocross-goggles) |
 
 試穿時保留整套裝備供比色。鞋底與地面接觸，呼吸帶動肩頸，身體重心微移。偏好減少動態效果時，停用晃動、確認動作和切場動畫。
 

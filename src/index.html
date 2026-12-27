@@ -130,10 +130,7 @@ if(location.protocol.startsWith('http')){
   <button aria-label="縮小" data-zoom="-1">−</button><output id="kitScale">100%</output><button aria-label="放大" data-zoom="1">＋</button>
  </div>
  <aside id="kitPanel">
-  <div id="kitReadout" class="row"><b>穿戴流程</b><span id="kitCount"></span></div>
-  <div id="kitProgress" aria-hidden="true"></div>
   <div class="row"><h3 id="kitPart"></h3><span id="kitStatus" role="status"></span></div>
-  <p id="kitHint"></p>
   <div id="kitOptions" role="group" aria-label="裝備款式"></div>
   <div id="kitPalette">
    <div class="row">
@@ -145,7 +142,7 @@ if(location.protocol.startsWith('http')){
   <div id="kitError" role="alert" hidden></div>
   <div id="kitActions"><button id="kitBack" title="儲存並回到車庫（Esc）">去越野</button><button id="kitApply" class="cta">確認</button></div>
  </aside>
- <nav id="kitRack" aria-label="穿戴步驟"></nav>
+ <nav id="kitRack" aria-label="裝備部位"></nav>
 </section>
 </div>
 <div id="countdown" role="status" aria-live="assertive" aria-atomic="true" hidden>

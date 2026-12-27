@@ -102,6 +102,12 @@ phoneTest(inspect,async(page,send)=>{
  await page.waitForTimeout(200);
  assert.notDeepEqual((await probe()).body,standing.body);
  assert.equal(await page.locator('#kitRack button').count(),6);
+ assert.equal(await page.locator('#kitProgress,#kitCount,#kitReadout,#kitRack .done').count(),0);
+ const numbers=['01','02','03','04','05','06'];
+ const visibleNumbers=()=>page.locator('#kitRack small').evaluateAll(list=>list.map(el=>{
+  const r=el.getBoundingClientRect(),b=el.closest('button').getBoundingClientRect();
+  return r.width>0&&r.height>0&&r.left>=b.left&&r.right<=b.right&&r.top>=b.top&&r.bottom<=b.bottom?el.textContent:null
+ }));
  await helmets();
  assert.equal(await page.locator('#kitOptions button').count(),8);
  assert.equal(await page.locator('#kitOptions button:first-child').getAttribute('aria-pressed'),'true');
@@ -113,6 +119,7 @@ phoneTest(inspect,async(page,send)=>{
    return !el.contains(document.elementFromPoint(r.x+r.width/2,r.y+r.height/2))
   }).map(el=>el.id||el.title||el.textContent));
   assert.deepEqual(await covered(),[],width+' controls');
+  assert.deepEqual(await visibleNumbers(),numbers,width+' category numbers');
 
   await page.waitForFunction(()=>document.querySelectorAll('#kitOptions canvas[data-paint]').length===8,{},{timeout:15000});
   assert.deepEqual(await covered(),[],width+' helmets');
@@ -141,10 +148,12 @@ phoneTest(inspect,async(page,send)=>{
  assert.equal(next.hat,'aviator-3');
  assert.deepEqual(next.rotation,prior.rotation);
  assert.equal(next.zoom,prior.zoom);assert.deepEqual(next.colors,prior.colors);
- await tap('kitRack button:first-child');
  const chosen=['aviator-3','prospect','element','sepro','sg12','bomber'];
  const expected=[],names=['車褲','車靴','車衣','安全帽','手套','風鏡'];
- for(const [j,i] of [3,4,2,0,5,1].entries()){
+ // 隨意跳選，確認後要停在原部位，編號與款式都保留。
+ for(const j of [5,1,4,0,3,2]){
+  const i=[3,4,2,0,5,1][j];
+  await tap('kitRack button:nth-child('+(j+1)+')');
   assert.equal((await probe()).part,names[j]);
   await page.waitForFunction(()=>[...document.querySelectorAll('#kitOptions canvas')].every(c=>c.dataset.paint));
   const options=await page.locator('#kitOptions button').evaluateAll(list=>list.map(b=>{
@@ -161,18 +170,24 @@ phoneTest(inspect,async(page,send)=>{
    expected[i*2+k]=color;
    await page.locator('#kitCustom').fill('#'+color.toString(16).padStart(6,'0'))
   }
+  const model=await page.innerText('#kitStatus');
   await confirm();
-  assert.equal(await page.locator('#kitRack .done').count(),j+1);
+  assert.equal((await probe()).part,names[j]);
+  assert.equal(await page.innerText('#kitStatus'),model);
+  assert.equal(await page.innerText('#kitRack button[aria-pressed=true] small'),numbers[j]);
+  assert.deepEqual(await visibleNumbers(),numbers);
   assert.deepEqual((await probe()).saved.colors,(await probe()).colors)
  }
- assert.equal(await page.innerText('#kitStatus'),'整裝完成');
- assert.ok(await page.isDisabled('#kitApply'));
+ assert.ok(await page.isEnabled('#kitApply'));
+ await confirm();
+ assert.equal((await probe()).part,'車衣');
+ assert.deepEqual(await visibleNumbers(),numbers);
  assert.deepEqual((await probe()).saved,{colors:expected,hat:'aviator-3',gear:chosen.slice(1)});
  await exit();
  await page.waitForFunction(()=>kitProbe().gain>.1);
  assert.equal((await probe()).standing,false);
  assert.deepEqual(await page.evaluate(()=>dressingFades),[[0,1],[1,0],[0,1],[1,0]]);
- console.log('Standing, garage audio, 48 thumbnails, six steps, mobile controls and current outfit passed');
+ console.log('Standing, garage audio, 48 thumbnails, free selection, repeat confirmation, mobile controls and current outfit passed');
  await page.reload();await page.click('#introSkip');
  assert.deepEqual((await probe()).colors,expected);
  assert.deepEqual(await page.evaluate(()=>tryKits()),[19,8]);
@@ -201,7 +216,10 @@ phoneTest(inspect,async(page,send)=>{
  assert.deepEqual((await probe()).items,['gpx-65','racecraft','180','180','tech8','dirtpaw']);
  assert.deepEqual((await probe()).colors,expected);
  await page.emulateMedia({reducedMotion:'reduce'});
- await tap('cockpit');await open();await helmets();await tap('kitOptions [data-model="xtrack"]');await exit();
+ await tap('cockpit');await open();await helmets();await tap('kitOptions [data-model="xtrack"]');await confirm();
+ assert.equal((await probe()).part,'安全帽');
+ assert.deepEqual(await visibleNumbers(),numbers);
+ await exit();
  assert.equal((await probe()).saved.hat,'xtrack');
  assert.equal(await page.locator('#cockpit').getAttribute('aria-pressed'),'true');
  await page.evaluate(()=>{

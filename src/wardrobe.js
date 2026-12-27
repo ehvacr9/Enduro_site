@@ -1,14 +1,16 @@
-// 流程順序與存檔中的配色索引分開，讓舊穿搭能沿用。參考 docs/rider-gear.md。
+// 01～06 是部位編號。展架與存檔的索引分開，讓舊穿搭能沿用。
 const wardrobe=(()=>{
  const key='ghk/rider-kit/2',panel=$('wardrobe'),stage=$('kitStage'),rack=$('kitRack');
  const zones=[...$('kitZones').children],grid=$('kitOptions');
- const steps=[
-  [3,'拉好腰頭，屈膝確認褲管活動空間。',1800,'調整腰頭','屈膝試蹲'],
-  [4,'腳跟踩穩，左右換重心試壓靴筒。',1920,'左腳承重','右腳承重'],
-  [2,'整理衣襬，雙臂前伸檢查袖長。',1760,'整理衣襬','抬肘前伸'],
-  [0,'雙手扶住帽體，輕推確認貼合。',2080,'扶穩帽體','檢查鬆動'],
-  [5,'調整腕口，模擬握把與拉桿。',2030,'調整腕口','試握拉桿'],
-  [1,'理順兩側鏡帶，輕壓鏡框確認密合。',1920,'理順鏡帶','檢查貼合']
+ const categories=[3,4,2,0,5,1];
+ // 依 kitParts 的部位索引設定確認動作、長度與兩段提示。
+ const checks=[
+  [2080,'扶穩帽體','檢查鬆動'],
+  [1920,'理順鏡帶','檢查貼合'],
+  [1760,'整理衣襬','抬肘前伸'],
+  [1800,'調整腰頭','屈膝試蹲'],
+  [1920,'左腳承重','右腳承重'],
+  [2030,'調整腕口','試握拉桿']
  ];
  bindTurnedScroll($('kitPanel'),e=>e.target!==$('kitCustom'));
  const palette=[
@@ -28,10 +30,10 @@ const wardrobe=(()=>{
   }catch{}
   return {colors:null}
  }
- const saved=read(),checked=new Set(),pending=[];
+ const saved=read(),pending=[];
  const active=()=>!panel.hidden,model=()=>models[selected];
  saved.items=kitSelection([saved.hat,...(Array.isArray(saved.gear)?saved.gear:[])]);
- let items,draft,step,part,zone,mannequin,drawThumb,checking=0,busy=false;
+ let items,draft,part,zone,mannequin,drawThumb,checking=0,busy=false;
  function equip(m){fitGear(m,saved.items,saved.colors||originalKit(selected))}
  function pressed(button,value){button.setAttribute('aria-pressed',String(value))}
  const options=kitModels.map((list,i)=>list.map(item=>{
@@ -40,7 +42,7 @@ const wardrobe=(()=>{
   button.innerHTML='<canvas width="168" height="126" aria-hidden="true"></canvas><b>'+item.brand+'</b><span>'+item.name+'</span>';
   button.onclick=()=>{
    if(items[i]===item.id)return;
-   items=items.slice();items[i]=item.id;checked.delete(i);refresh()
+   items=items.slice();items[i]=item.id;refresh()
   };
   return button
  }));
@@ -68,11 +70,10 @@ const wardrobe=(()=>{
   '<path fill="var(--a)" d="M17 4h27l-3 22 8 11 17 5 2 9-31 2-6-4-17 2 3-15 4-6z"/><path fill="#1a2027" d="m14 45 16-1 8 4 30-2v6l-33 2-5-4-16 2zM17 4h27v5H17z"/><path fill="var(--b)" d="m30 9 15 1-4 18-10-2zM21 13l12 2v4l-12-2zM21 21l13 3v4l-13-3zM38 34l6-4 8 9-4 3zM54 39l12 3 1 4H52z"/><circle cx="28" cy="35" r="7" fill="#20262b"/><circle cx="28" cy="35" r="4" fill="var(--b)"/><path fill="#a9b8bb" d="M21 13h5v6h-5zM21 22h5v6h-5z"/>',
   '<g transform="rotate(21 38 27)"><path fill="var(--a)" d="M23 50 20 37 9 24l4-5 10 6V8l6-1 2 13V3h7l1 17 1-18 7 1v18l3-14 6 2-1 23-7 19z"/><path fill="var(--b)" d="m22 20 7-1 1 7-7 2zM32 18h6v8h-6zM40 18h7v8h-7zM49 20h6v8h-6zM23 30l17 6 12-6-3 7-10 4z"/><path fill="#161d24" d="m22 44 28 1-1 9-26-1z"/><path fill="var(--b)" d="M27 46h13v4H27z"/></g>'
  ];
- const bars=steps.map(()=>$('kitProgress').appendChild(document.createElement('i')));
- const tabs=steps.map(([i],j)=>{
+ const tabs=categories.map((i,j)=>{
   const button=document.createElement('button');
-  button.innerHTML='<small>'+pad(j+1)+'</small><svg viewBox="0 0 76 56" aria-hidden="true">'+art[i]+'</svg><b>'+kitParts[i][0]+'</b>';
-  button.onclick=()=>select(j);
+  button.innerHTML='<svg viewBox="0 0 76 56" aria-hidden="true">'+art[i]+'</svg><span><small>'+pad(j+1)+'</small><b>'+kitParts[i][0]+'</b></span>';
+  button.onclick=()=>select(i);
   rack.append(button);return button
  });
  const swatches=palette.map(([color,name])=>{
@@ -84,31 +85,24 @@ const wardrobe=(()=>{
  $('kitCustom').oninput=e=>change(parseInt(e.target.value.slice(1),16));
  function change(color){
   if(color===draft[part*2+zone])return;
-  draft=draft.slice();draft[part*2+zone]=color;checked.delete(part);refresh()
+  draft=draft.slice();draft[part*2+zone]=color;refresh()
  }
- function select(j){
-  if(j!==step&&zoom>1&&!reduced.matches){
+ function select(i){
+  if(i!==part&&zoom>1&&!reduced.matches){
    fromFocus.copy(focalPoint);moveUntil=performance.now()+230
   }
-  step=j;part=steps[j][0];zone=0;$('kitPanel').scrollTop=0;refresh()
+  part=i;zone=0;$('kitPanel').scrollTop=0;refresh()
  }
  function refresh(){
-  const color=draft[part*2+zone],complete=checked.size===steps.length;
+  const color=draft[part*2+zone];
   $('kitError').hidden=true;
   $('kitPart').textContent=kitParts[part][0];
-  $('kitCount').textContent=pad(step+1)+' / '+pad(steps.length);
-  $('kitStatus').textContent=complete?'整裝完成':checked.has(part)?'已確認':kitModels[part].find(h=>h.id===items[part]).name;
-  $('kitHint').textContent=complete?'裝備已就緒，按「去越野」回到車庫。':steps[step][1];
-  $('kitApply').disabled=complete;
+  $('kitStatus').textContent=kitModels[part].find(h=>h.id===items[part]).name;
   choices();
   tabs.forEach((button,j)=>{
-   const i=steps[j][0],done=checked.has(i);
-   pressed(button,j===step);
+   const i=categories[j];
+   pressed(button,i===part);
    button.style.setProperty('--a',hex(draft[2*i]));button.style.setProperty('--b',hex(draft[2*i+1]));
-   button.classList.toggle('done',done);
-   button.firstChild.textContent=done?'✓':pad(j+1);
-   button.setAttribute('aria-label',kitParts[i][0]+(done?' 已確認':''));
-   bars[j].className=done?'done':j===step?'now':''
   });
   zones.forEach((button,i)=>{
    button.textContent=kitParts[part][i+1];pressed(button,i===zone);
@@ -131,17 +125,16 @@ const wardrobe=(()=>{
  }
  $('kitApply').onclick=async()=>{
   if(busy||!save())return;
-  checked.add(part);refresh();
-  if(!reduced.matches){
-   busy=true;checking=performance.now();panel.inert=true;
-   try{await new Promise(resolve=>setTimeout(resolve,steps[step][2]))}
-   finally{panel.inert=false;checking=0;busy=false;refresh()}
+  if(reduced.matches){
+   $('kitStatus').textContent='已儲存';
+   return
   }
-  for(let j=1;j<=steps.length;j++){
-   const next=(step+j)%steps.length;
-   if(!checked.has(steps[next][0])){select(next);break}
+  busy=true;checking=performance.now();panel.inert=true;
+  try{await new Promise(resolve=>setTimeout(resolve,checks[part][0]))}
+  finally{
+   panel.inert=false;checking=0;busy=false;refresh();
+   $('kitApply').focus({preventScroll:true})
   }
-  $(checked.size===steps.length?'kitBack':'kitApply').focus({preventScroll:true})
  };
  $('kitBack').onclick=async()=>{
   if(busy)return;
@@ -169,8 +162,8 @@ const wardrobe=(()=>{
      resetHardware(m);
      mannequin??=fittingRoom();
      mannequin.room.add(r.torso,r.limbs);
-     checked.clear();items=saved.items;draft=saved.colors||originalKit(selected);
-     scaleBy(1);select(0)
+     items=saved.items;draft=saved.colors||originalKit(selected);
+     scaleBy(1);select(categories[0])
     }else{
      pending.length=0;
      const m=model(),r=m.rider;
@@ -238,8 +231,8 @@ const wardrobe=(()=>{
   }
   // 全身構圖固定；只有手動放大時，縮放中心才移向目前選取的部品。
   const center=V(0,.85,0),r=bike.rider,now=performance.now();
-  const check=checking?clamp((now-checking)/steps[step][2]):0;
-  if(checking)hudText('kitStatus',steps[step][check<.47?3:4]);
+  const check=checking?clamp((now-checking)/checks[part][0]):0;
+  if(checking)hudText('kitStatus',checks[part][check<.47?1:2]);
   mannequin.stand(r,reduced.matches?0:now*.001,part,check);
   const target=[r.helm,r.helm,r.torso,r.legs[1].knee,r.legs[1].shaft,r.arms[1].knuckles][part];
   const focus=target.getWorldPosition(V());
