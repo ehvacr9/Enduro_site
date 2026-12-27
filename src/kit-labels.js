@@ -1,0 +1,59 @@
+// 穿裝備的標註固定分列兩側。引線使用已繪製的關節位置，不額外更新三維場景。
+function kitLabels(){
+ const layer=$('kitLabels'),svg=layer.firstElementChild,point=V(),other=V();
+ const offsets=[.11,.105,.044,.068,.062,.04];
+ const labels=[
+  [1,.115],[-1,.26],[-1,.46],[1,.68],[-1,.771],[1,.466]
+ ].map(([side,y],i)=>{
+  const label=document.createElement('div');
+  label.className=side>0?'right':'left';label.setAttribute('role','listitem');
+  label.style.top=y*100+'%';
+  label.innerHTML='<small>'+kitParts[i][0]+'</small><strong></strong>';
+  layer.append(label);
+  const link=document.createElementNS(svg.namespaceURI,'g');
+  link.innerHTML='<path/><circle r="3"/>';svg.append(link);
+  return {side,y,label,link,path:link.firstElementChild,dot:link.lastElementChild}
+ });
+ function update(worn,part){
+  labels.forEach(({label,link},i)=>{
+   label.lastElementChild.textContent=worn[i].brand+' '+worn[i].name;
+   label.classList.toggle('active',part===i);link.classList.toggle('active',part===i)
+  })
+ }
+ let previousW,previousH,inset,width;
+ function draw(r,scale,zoom,checking){
+  const visible=zoom<=1.18&&!checking;
+  layer.classList.toggle('clear',!visible);
+  if(!visible)return;
+  const w=previewW,h=previewH;
+  if(w!==previousW||h!==previousH){
+   previousW=w;previousH=h;
+   width=round(min(194,w*.245,h<360?126:175));
+   inset=round(max(4,min(.092*w,w*.48-width-min(.57*w,.455*h)*.46)));
+   layer.style.setProperty('--tag-width',width+'px');
+   layer.style.setProperty('--tag-inset',inset+'px')
+  }
+  function project(out,node,y,z){
+   return out.set(0,y,z).applyMatrix4(node.matrixWorld).project(studio)
+  }
+  labels.forEach(({side,y,path,dot},i)=>{
+   if(i<2)project(point,r.helm,i===0?.095:0,i===0?0:-.14);
+   else{
+    // 旋轉到另一側後，改指向靠近標註的那隻手或腳。
+    const limbs=i===2||i===5?r.arms:r.legs,part=i===2?'a':i===3?'thigh':i===4?'shaft':'knuckles';
+    const height=i===4?.14:i===2?-.18:0;
+    project(point,limbs[0][part],height,0);
+    project(other,limbs[1][part],height,0);
+    if(side*other.x>side*point.x)point.copy(other)
+   }
+   const start=side<0?inset+width:w-inset-width;
+   const x=round(clamp((point.x+1)*innerWidth*.5+side*scale*offsets[i],4,w-4));
+   const end=round(clamp((1-point.y)*innerHeight*.5,5,h-5)),top=round(h*y);
+   const d='M'+start+' '+top+' H'+round(mix(start,x,.55))+' L'+x+' '+end;
+   if(d!==path.getAttribute('d')){
+    path.setAttribute('d',d);dot.setAttribute('cx',x);dot.setAttribute('cy',end)
+   }
+  })
+ }
+ return {update,draw}
+}

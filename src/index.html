@@ -119,7 +119,9 @@ if(location.protocol.startsWith('http')){
 </aside>
 <nav id="rack" aria-label="車庫選車"><button id="prev" class="arrow" aria-label="上一台"><i data-icon="left"></i></button><div id="list"></div><button id="next" class="arrow" aria-label="下一台"><i data-icon="right"></i></button></nav>
 <section id="wardrobe" aria-label="穿裝備" hidden>
- <div id="kitStage" aria-label="拖曳旋轉，滾輪或雙指縮放"></div>
+ <div id="kitStage" aria-label="拖曳旋轉，滾輪或雙指縮放">
+  <div id="kitLabels" role="list" aria-label="目前試穿的裝備"><svg aria-hidden="true"></svg></div>
+ </div>
  <header id="kitHeading">
   <div class="cap"><i class="slash"></i>GUANGHUA ENDURO</div>
   <h2>穿裝備</h2>
@@ -132,12 +134,9 @@ if(location.protocol.startsWith('http')){
  <aside id="kitPanel">
   <div class="row"><h3 id="kitPart"></h3><span id="kitStatus" role="status"></span></div>
   <div id="kitOptions" role="group" aria-label="裝備款式"></div>
-  <div id="kitPalette">
-   <div class="row">
-    <div id="kitZones" role="group" aria-label="配色區域"><button></button><button></button></div>
-    <label><input type="color" id="kitCustom" aria-label="自訂顏色"><span id="kitTone"></span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m4 16 12-12 4 4-12 12H4zM13 7l4 4"/></svg></label>
-   </div>
-   <div id="kitColors" role="group" aria-label="選擇顏色"></div>
+  <div id="kitPalette" hidden>
+   <div class="row"><b>原廠素色 <small>SOLID</small></b><span id="kitTone" aria-live="polite"></span></div>
+   <div id="kitColors" role="group" aria-label="O’NEAL 3 Series 原廠素色"></div>
   </div>
   <div id="kitError" role="alert" hidden></div>
   <div id="kitActions"><button id="kitBack" title="儲存並回到車庫（Esc）">去越野</button><button id="kitApply" class="cta">儲存</button></div>

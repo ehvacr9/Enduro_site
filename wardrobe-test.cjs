@@ -113,6 +113,10 @@ phoneTest(inspect,async(page,send)=>{
  assert.notDeepEqual((await probe()).body,standing.body);
  assert.equal(await page.locator('#kitRack button').count(),6);
  assert.equal(await page.locator('#kitProgress,#kitCount,#kitReadout,#kitRack .done').count(),0);
+ assert.equal(await page.locator('#kitCustom,#kitZones,#wardrobe input[type=color]').count(),0);
+ const labels=()=>page.locator('#kitLabels strong').allTextContents();
+ assert.deepEqual(await labels(),['O’NEAL 3 Series','100% Racecraft','FOX 180','FOX 180','Alpinestars Tech 8','FOX Dirtpaw']);
+ assert.ok(await page.isHidden('#kitPalette'));
  const numbers=['01','02','03','04','05','06'];
  const visibleNumbers=()=>page.locator('#kitRack small').evaluateAll(list=>list.map(el=>{
   const r=el.getBoundingClientRect(),b=el.closest('button').getBoundingClientRect();
@@ -121,6 +125,22 @@ phoneTest(inspect,async(page,send)=>{
  await helmets();
  assert.equal(await page.locator('#kitOptions button').count(),8);
  assert.equal(await page.locator('#kitOptions button:first-child').getAttribute('aria-pressed'),'true');
+ const finishes=['white','black','black-grey','white-black','black-cement','blue-neon'];
+ const swatch=id=>tap('kitColors [data-finish="'+id+'"]');
+ assert.equal(await page.locator('#kitColors button').count(),6);
+ assert.equal(await page.innerText('#kitTone'),'白');
+ assert.ok(await page.isVisible('#kitPalette'));
+ const pairs=new Set();
+ for(const id of finishes){
+  await swatch(id);
+  const colors=(await probe()).colors;
+  pairs.add(colors.slice(0,2).join());
+  assert.deepEqual(colors.slice(2),standing.colors.slice(2));
+  assert.equal(await page.locator('#kitColors [aria-pressed=true]').getAttribute('data-finish'),id)
+ }
+ assert.equal(pairs.size,6);
+ const neon=(await probe()).colors;
+ assert.equal(await page.innerText('#kitTone'),'藍／螢光黃');
  for(const [width,height] of [[844,390],[390,844],[667,375],[568,320]]){
   await page.setViewportSize({width,height});await page.waitForTimeout(300);
   const covered=()=>page.evaluate(()=>[...document.querySelectorAll('#wardrobe button:not(:disabled)')].filter(el=>{
@@ -129,6 +149,14 @@ phoneTest(inspect,async(page,send)=>{
    return !el.contains(document.elementFromPoint(r.x+r.width/2,r.y+r.height/2))
   }).map(el=>el.id||el.title||el.textContent));
   assert.deepEqual(await covered(),[],width+' controls');
+  assert.equal(await page.evaluate(()=>{
+   const labels=[...document.querySelectorAll('#kitLabels div')],rects=labels.map(e=>e.getBoundingClientRect());
+   return labels.length===6&&labels.every((el,i)=>{
+    const r=rects[i];
+    return el.scrollWidth<=el.clientWidth+1&&r.left>=0&&r.right<=innerWidth+1&&r.top>=0&&r.bottom<=innerHeight+1&&
+     !rects.some((b,j)=>i!==j&&r.left<b.right&&r.right>b.left&&r.top<b.bottom&&r.bottom>b.top)
+   })
+  }),true,'visible gear labels '+width);
   assert.deepEqual(await visibleNumbers(),numbers,width+' category numbers');
 
   await page.waitForFunction(()=>document.querySelectorAll('#kitOptions canvas[data-paint]').length===8,{},{timeout:15000});
@@ -138,6 +166,7 @@ phoneTest(inspect,async(page,send)=>{
   const pair=d=>[-1,1].map((n,id)=>({id,x:r.x+r.width/2+(turn?0:n*d),y:r.y+r.height/2+(turn?n*d:0)}));
   await send('Start',...pair(42));await send('Move',...pair(84));await send('End');
   assert.ok(Math.abs((await probe()).zoom-200)<3,'pinch out');
+  await page.waitForSelector('#kitLabels.clear',{state:'attached'});
   await send('Start',...pair(84));await send('Move',...pair(42));await send('End');
   assert.ok(Math.abs((await probe()).zoom-100)<3,'pinch in');
   assert.equal(await page.evaluate(()=>visualViewport.scale),1)
@@ -157,9 +186,13 @@ phoneTest(inspect,async(page,send)=>{
  const next=await probe();
  assert.equal(next.hat,'aviator-3');
  assert.deepEqual(next.rotation,prior.rotation);
- assert.equal(next.zoom,prior.zoom);assert.deepEqual(next.colors,prior.colors);
+ assert.equal(next.zoom,prior.zoom);assert.deepEqual(next.colors.slice(2),prior.colors.slice(2));
+ assert.ok(await page.isHidden('#kitPalette'));
+ await tap('kitOptions [data-model="oneal-3"]');
+ assert.deepEqual((await probe()).colors,neon);
+ await tap('kitOptions [data-model="aviator-3"]');
  const chosen=['aviator-3','prospect','element','sepro','sg12','bomber'];
- const expected=[],names=['車褲','車靴','車衣','安全帽','手套','風鏡'];
+ const expected=next.colors,names=['車褲','車靴','車衣','安全帽','手套','風鏡'];
  // 隨意跳選，確認後要停在原部位，編號與款式都保留。
  for(const j of [5,1,4,0,3,2]){
   const i=[3,4,2,0,5,1][j];
@@ -174,12 +207,10 @@ phoneTest(inspect,async(page,send)=>{
   assert.ok(options.every(o=>!o.clipped&&o.pixels>1250),JSON.stringify(options));
   await tap('kitOptions [data-model="'+chosen[i]+'"]');
   assert.equal((await probe()).items[i],chosen[i]);
-  for(let k=0;k<2;k++){
-   await tap('kitZones button:nth-child('+(k+1)+')');
-   const color=0x1270a0+(i*2+k)*0x101001;
-   expected[i*2+k]=color;
-   await page.locator('#kitCustom').fill('#'+color.toString(16).padStart(6,'0'))
-  }
+  assert.ok(await page.isHidden('#kitPalette'));
+  assert.deepEqual((await probe()).colors,expected);
+  assert.equal((await labels())[i],await page.innerText('#kitStatus'));
+  assert.equal(await page.innerText('#kitLabels .active small'),names[j]);
   const model=await page.innerText('#kitStatus');
   await confirm();
   assert.equal((await probe()).part,names[j]);
@@ -192,7 +223,7 @@ phoneTest(inspect,async(page,send)=>{
  await confirm();
  assert.equal((await probe()).part,'車衣');
  assert.deepEqual(await visibleNumbers(),numbers);
- assert.deepEqual((await probe()).saved,{colors:expected,hat:'aviator-3',gear:chosen.slice(1)});
+ assert.deepEqual((await probe()).saved,{colors:expected,hat:'aviator-3',gear:chosen.slice(1),solid:'blue-neon',otherHelmet:expected.slice(0,2)});
  await exit();
  await page.waitForFunction(()=>kitProbe().gain>.1);
  assert.equal((await probe()).standing,false);
@@ -218,13 +249,24 @@ phoneTest(inspect,async(page,send)=>{
  await tap('pov');await page.waitForFunction(()=>kitProbe().visible[0]);
  assert.equal((await probe()).items[3],'techstar');
  await tap('home');await tap('confirmOK');await page.waitForSelector('#menu');
+ await open();await helmets();await tap('kitOptions [data-model="oneal-3"]');
+ assert.deepEqual((await probe()).colors,neon);
+ await swatch('black-cement');await confirm();await exit();
+ await page.reload();await page.click('#introSkip');await open();await helmets();
+ assert.equal(await page.innerText('#kitTone'),'黑／水泥灰');
+ assert.deepEqual((await probe()).saved.colors,(await probe()).colors);
+ await tap('kitOptions [data-model="aviator-3"]');
+ assert.deepEqual((await probe()).colors,expected);
+ await exit();
+ console.log('6 SOLID finishes, live labels, helmet isolation and reload passed');
+ const legacy=expected.map((color,i)=>(0x32567a+0x101203*i)&0xffffff);
  await page.evaluate(colors=>{
   localStorage.removeItem('ghk/rider-kit/2');
   localStorage.setItem('ghk/rider-kit/1',JSON.stringify({looks:[null,colors,null],hats:['stock','gpx-65','stock'],worn:1}))
- },expected);
+ },legacy);
  await page.reload();await page.click('#introSkip');
  assert.deepEqual((await probe()).items,['gpx-65','racecraft','180','180','tech8','dirtpaw']);
- assert.deepEqual((await probe()).colors,expected);
+ assert.deepEqual((await probe()).colors,legacy);
  await page.emulateMedia({reducedMotion:'reduce'});
  await tap('cockpit');await open();await helmets();await tap('kitOptions [data-model="xtrack"]');await confirm();
  assert.equal((await probe()).part,'安全帽');
@@ -239,8 +281,9 @@ phoneTest(inspect,async(page,send)=>{
  });
  await page.reload();await page.click('#introSkip');
  assert.equal((await probe()).hat,'oneal-3');
- assert.deepEqual((await probe()).colors,expected);
- await open();await tap('kitColors button:nth-child(6)');
+ const restored=[...standing.colors.slice(0,2),...legacy.slice(2)];
+ assert.deepEqual((await probe()).colors,restored);
+ await open();await helmets();await swatch('black');
  await page.evaluate(()=>{
   const write=Storage.prototype.setItem;
   Storage.prototype.setItem=function(k,v){
@@ -251,6 +294,6 @@ phoneTest(inspect,async(page,send)=>{
  await tap('kitApply');assert.ok(await page.isVisible('#kitError'));
  assert.equal((await probe()).saved,null);
  await tap('kitBack');await tap('confirmOK');await settle();
- assert.deepEqual((await probe()).colors,expected);
+ assert.deepEqual((await probe()).colors,restored);
  console.log('Direct exit, cockpit restore, first/third person, garage return, legacy looks and storage errors passed')
 }).catch(e=>{console.error(e);process.exitCode=1});

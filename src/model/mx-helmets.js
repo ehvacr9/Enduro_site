@@ -11,6 +11,15 @@ const mxHelmets=[
  {id:'impact-3',brand:'ACERBIS',name:'Impact 3.0',peak:[302,118,108,43,16],chin:[234,-186,33,13],crown:[175,174,.99],tail:[6,78,88],grill:'triple'},
  {id:'xtrack',brand:'ACERBIS',name:'X-Track VTR',peak:[312,118,104,20,54],chin:[250,-170,44,12],crown:[182,183,.89],tail:[20,73,124],grill:'vtr'}
 ];
+// 歐洲成人 3SRS SOLID 系列。色值是遊戲燈光下的近似色，分色依帽殼、飾件成對套用。
+const onealSolids=[
+ {id:'white',name:'白',label:'White',shell:0xf5f5f0,trim:0xe1e3e1},
+ {id:'black',name:'黑',label:'Black',shell:0x202326,trim:0x191c1f},
+ {id:'black-grey',name:'黑／灰',label:'Black / Grey',shell:0x212327,trim:0x6c7379},
+ {id:'white-black',name:'白／黑',label:'White / Black',shell:0xf4f4ed,trim:0x17191d},
+ {id:'black-cement',name:'黑／水泥灰',label:'Black / Cement',shell:0x1b1e23,trim:0xb9b8ac},
+ {id:'blue-neon',name:'藍／螢光黃',label:'Blue / Neon',shell:0x1845ac,trim:0xe1fc17}
+];
 const mxHelmetShapes=new Map();
 function helmetShape(id,goggles=kitModels[1][0].id){
  const key=id+'/'+goggles;
@@ -25,6 +34,7 @@ function fitHelmet(m,id,goggles=m.rider.goggles){
  shell.geometry.dispose();shell.geometry=next;rider.hat=id;rider.goggles=goggles;rider.colors=null
 }
 function sculptHelmet({peak,chin,crown,tail,grill},goggles){
+ const solidSeries=grill==='diamond';
  const [height,rear,roundness]=crown,[reach,rise,tipWidth,drop,opening]=peak;
  const [snout,low,half,rake]=chin;
  const shell=0,peakColor=1,lens=2,band=3,ink=0x10171b,carbon=0x273039,meshGrey=0x56616a,edge=0xe3e6db;
@@ -118,7 +128,9 @@ function sculptHelmet({peak,chin,crown,tail,grill},goggles){
   }else if(grill==='spear'||grill==='vtr'){
    slit(2.99,3.98,.32,.61);slit(1.13,1.94,.46,.73)
   }else if(grill==='blade')slit(1.57,2.91,.23,.67);
-  else if(grill==='diamond')slit(2.29,3.58,.45,.7,peakColor);
+  else if(solidSeries){
+   slit(2.18,3.44,.28,.69);slit(2.47,3.18,.36,.62,meshGrey)
+  }
   else if(grill==='triple')slit(1.37,3.17,.27,.38,peakColor);
   else for(let k=0;k<3;k++)slit(1.55+k*.42,1.92+k*.42,.28,.69);
   // 帽簷由中肋、兩翼與前緣連成，開孔可透光，底面獨立深色收邊。
@@ -142,7 +154,7 @@ function sculptHelmet({peak,chin,crown,tail,grill},goggles){
     if(i===(opening>30?3:2))rim(v,r,back);
     continue
    }
-   face(j===0?shell:peakColor,top,[p,q,r,v]);
+   face(j===0||solidSeries?shell:peakColor,top,[p,q,r,v]);
    face(ink,down,[p,q,r,v].map(([x,y,z])=>[x,y-7,z]));
    if(i===4)rim(v,r,front);
    if(j===4)rim(q,r,side);
@@ -162,10 +174,10 @@ function sculptHelmet({peak,chin,crown,tail,grill},goggles){
   const pivotY=grill==='spear'?29:48,pivotZ=grill==='mesh'?-6:-31;
   const lug=[[146,pivotY-9,pivotZ+17],[157,pivotY-12,pivotZ-14],[164,88,-143],[153,126-drop,-45],[145,104,12]];
   const panel=(paint,points)=>face(paint,side,points.map(([x,y,z])=>[s*x,y,z]));
-  panel(peakColor,lug);
+  panel(solidSeries?shell:peakColor,lug);
   panel(shell,[[154,pivotY+5,pivotZ],[165,88,-141],[161,78,-85]]);
   row(carbon,down,[[s*157,pivotY-12,pivotZ-14],[s*164,88,-143]],[[s*139,pivotY-12,pivotZ-14],[s*150,88,-143]]);
-  row(peakColor,side,[brim(0,1),brim(.29,1),brim(.54,1)],[[s*145,104,12],[s*157,57,pivotZ-30],[s*164,88,-143]]);
+  row(solidSeries?shell:peakColor,side,[brim(0,1),brim(.29,1),brim(.54,1)],[[s*145,104,12],[s*157,57,pivotZ-30],[s*164,88,-143]]);
   const hub=(x,radius,n)=>samples(n,t=>[s*x,pivotY+radius*sin(t*TAU),pivotZ+radius*cos(t*TAU)]);
   row(carbon,side,hub(155,18,16),hub(161,14,16));
   for(const [radius,x,paint,n] of [[14,161,ink,16],[11,162,steel,16],[8,163,carbon,12],[5,164,ink,6]]){
@@ -268,10 +280,9 @@ function sculptHelmet({peak,chin,crown,tail,grill},goggles){
     }
    }
   }
-  if(grill==='diamond'){
-   sweep(peakColor,[[25,.9,1.31],[55,.53,1.78],[90,.2,.41]]);
-   sweep(carbon,[[44,.65,1.07],[57,.84,1.66],[72,.76,.93]],7);
-   sweep(peakColor,[[-101,0,1.55],[-83,.11,.41],[-50,.3,.45]]);
+  if(solidSeries){
+   // 素色款不畫舊款側殼的斜切圖案，讓帽簷、下緣與排氣口保留窄飾邊。
+   stripe(peakColor,.08,1.38,-99,-91,4);
    stripe(ink,.08,.4,-86,-72,8)
   }else if(grill==='blade'){
    sweep(carbon,[[22,.76,.87],[60,.62,1.2],[93,.32,1.05],[124,.08,.63]]);
@@ -323,7 +334,7 @@ function sculptHelmet({peak,chin,crown,tail,grill},goggles){
    const a=anchor+.091*i,y0=h+19-5*i;
    sweep(meshGrey,[[y0-5,a+.014,a+.039],[y0+3,a-.03,a-.006]],12)
   }
-  sweep(peakColor,[[h+18,anchor-.73,anchor-.71],[h+36,anchor-.51,anchor+.013],
+  if(!solidSeries)sweep(peakColor,[[h+18,anchor-.73,anchor-.71],[h+36,anchor-.51,anchor+.013],
    [h+51,anchor-.25,anchor-.12],[height*.948,anchor+.27,anchor+.34]],4);
   // 從前額延伸到頭頂的成對導流槽，中央開口與兩側斜壁分開。
   const start={diamond:.83,blade:.72,twin:.67,spear:.76,mesh:.64,split:.79,triple:.83,vtr:.71}[grill];

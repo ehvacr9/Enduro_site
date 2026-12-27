@@ -1,9 +1,9 @@
 // 01～06 是部位編號。展架與存檔的索引分開，讓舊穿搭能沿用。
 const wardrobe=(()=>{
  const key='ghk/rider-kit/2',panel=$('wardrobe'),stage=$('kitStage'),rack=$('kitRack');
- const zones=[...$('kitZones').children],grid=$('kitOptions');
+ const grid=$('kitOptions'),labels=kitLabels();
  const categories=[3,4,2,0,5,1];
- // 依 kitParts 的部位索引設定確認動作、長度與兩段提示。
+ // 依 kitParts 的部位索引設定穿戴檢查動作、長度與兩段提示。
  const checks=[
   [2080,'扶穩帽體','檢查鬆動'],
   [1920,'理順鏡帶','檢查貼合'],
@@ -12,12 +12,7 @@ const wardrobe=(()=>{
   [1920,'左腳承重','右腳承重'],
   [2030,'調整腕口','試握拉桿']
  ];
- bindTurnedScroll($('kitPanel'),e=>e.target!==$('kitCustom'));
- const palette=[
-  [white,'霜白'],[dark,'石墨黑'],[0x647482,'岩灰'],[0x995937,'赤土'],
-  [0xf22523,'本田紅'],[0xff6923,'柿橙'],[0xffcf24,'日光黃'],[0x82d623,'草綠'],
-  [0x25c7ab,'湖水綠'],[0x3375e2,'鈷藍'],[0x9f76dc,'紫藤'],[0xe95288,'桃紅']
- ];
+ bindTurnedScroll($('kitPanel'));
  const hex=n=>'#'+n.toString(16).padStart(6,'0');
  const valid=a=>Array.isArray(a)&&a.length===kitParts.length*2&&a.every(n=>Number.isInteger(n)&&n>=0&&n<=0xffffff);
  function read(){
@@ -33,8 +28,18 @@ const wardrobe=(()=>{
  const saved=read(),pending=[];
  const active=()=>!panel.hidden,model=()=>models[selected];
  saved.items=kitSelection([saved.hat,...(Array.isArray(saved.gear)?saved.gear:[])]);
- let items,draft,part,zone,mannequin,drawThumb,checking=0,busy=false;
- function equip(m){fitGear(m,saved.items,saved.colors||originalKit(selected))}
+ saved.solid=onealSolids.find(p=>p.id===saved.solid)??onealSolids[0];
+ let items,draft,base,finish,part,mannequin,drawThumb,checking=0,busy=false;
+ // 舊帽色只供其他帽型沿用。切回 3 Series 時重套選定的整組原廠色。
+ function baseColors(){
+  const colors=saved.colors||originalKit(selected),pair=saved.otherHelmet;
+  return Array.isArray(pair)&&pair.length===2&&valid([...pair,...colors.slice(2)])?
+   [...pair,...colors.slice(2)]:colors
+ }
+ function colorsFor(hat,colors,paint){
+  return hat==='oneal-3'?[paint.shell,paint.trim,...colors.slice(2)]:colors
+ }
+ function equip(m){fitGear(m,saved.items,colorsFor(saved.items[0],baseColors(),saved.solid))}
  function pressed(button,value){button.setAttribute('aria-pressed',String(value))}
  const options=kitModels.map((list,i)=>list.map(item=>{
   const button=document.createElement('button');
@@ -52,18 +57,19 @@ const wardrobe=(()=>{
    grid.dataset.part=part;grid.setAttribute('aria-label',kitParts[part][0]+'款式');
    grid.replaceChildren(...options[part])
   }
-  // 改鏡片時帽型清單也要重畫。其餘款式僅受自身兩個色區影響。
-  const signature=part===0?[items[1],...draft.slice(0,4)].join('.'):
-   [part===1?items[0]:'',...draft.slice(2*part,2*part+2)].join('.');
   for(const button of options[part]){
    const art=button.firstElementChild,id=button.dataset.model;
+   // 每頂帽子的縮圖用自己的顏色。換素色時只重畫 3 Series。
+   const colors=part===0?colorsFor(id,base,finish):draft;
+   const signature=part===0?[items[1],...colors.slice(0,4)].join('.'):
+    [part===1?items[0]:'',...colors.slice(2*part,2*part+2)].join('.');
    pressed(button,id===items[part]);
-   if(art.dataset.paint!==signature)pending.push({art,id,signature})
+   if(art.dataset.paint!==signature)pending.push({art,id,signature,colors})
   }
  }
  // 縮圖用兩塊即時色版，不另開 WebGL 或在手機上回讀六張畫面。
  const art=[
-  '<path fill="var(--a)" d="M9 32Q8 7 34 5l17 4 11 10-15 5-1 9 19 8-6 11-37-2-12-9z"/><path fill="var(--b)" d="m10 22 19-12 16 3-20 7 17 4-20 7-13-2zM34 7l15 2 11 6 12 2-5 4-26-1zM29 33l24 6 14 1-5 11-21-1z"/><path fill="#242c32" d="m42 21 24 1-7 4-6 10-15-4zM10 36l20 4 8 10-16-1-11-8zM52 43h11l-3 5h-6z"/><path fill="#ea9c47" d="m43 24 16 1-5 8-13-3z"/><circle cx="35" cy="21" r="4" fill="#242c32"/><circle cx="35" cy="21" r="1.6" fill="#eee"/><path fill="#ffffff59" d="M16 15Q26 3 42 8L22 14z"/>',
+  '<path fill="var(--a)" d="M9 32Q8 7 34 5l17 4 11 10-15 5-1 9 19 8-6 11-37-2-12-9z"/><path fill="var(--visor)" d="m10 22 19-12 16 3-20 7 17 4-20 7-13-2zM34 7l15 2 11 6 12 2-5 4-26-1z"/><path fill="var(--b)" d="m31 42 31 3-2 5-20-1z"/><path fill="#242c32" d="m42 21 24 1-7 4-6 10-15-4zM10 36l20 4 8 10-16-1-11-8zM52 43h11l-3 5h-6z"/><path fill="#ea9c47" d="m43 24 16 1-5 8-13-3z"/><circle cx="35" cy="21" r="4" fill="#242c32"/><circle cx="35" cy="21" r="1.6" fill="#eee"/><path fill="#ffffff59" d="M16 15Q26 3 42 8L22 14z"/>',
   '<path fill="var(--b)" d="M4 20Q27 0 61 13l10 12-5 12-19-14-32 13-11-2z"/><path fill="#111920" d="m8 18 6-2 4 20-8 1zM15 16q27-7 52 0l5 7-4 18-15 5-10-8-9 8-17-4-6-22z"/><path fill="var(--a)" d="M17 20q23-7 51 0l-4 18-10 3-8-7h-6l-8 7-12-3z"/><path fill="#ffffff80" d="m19 21 16-3-11 17-3-1zM41 18h5l-8 11h-5z"/><path fill="#11151d44" d="m44 31 23-9-3 16-10 3z"/><path fill="#adb8b8" d="M5 23h5v6H5zM66 24h5v5h-5z"/>',
   '<path fill="var(--a)" d="M26 6l11 3 12-3 13 7 10 26-9 5-12-17 3 25H21l2-25-11 17-9-5 10-26z"/><path fill="var(--b)" d="m12 13 15-7-6 13-14 9zM48 6l14 7 5 15-14-9zM23 22l14 7 16-7-1 8-15 6-15-6z"/><path fill="#182027" d="m25 6 5-2 8 3 8-3 4 3-12 10zM2 40l10 4-3 5-8-5zM62 44l10-5 3 5-10 5z"/><path fill="#0003" d="m23 19 5 17-1 15h-6zM49 18l-5 32 10 2-3-26z"/>',
   '<path fill="var(--a)" d="M23 4h31l4 19 4 27-13 3-11-28-11 28-13-3 4-27z"/><path fill="#192127" d="M22 5h33v6H22zM15 46l13 3-1 5-13-3zM48 49l13-3 1 5-13 3z"/><path fill="var(--b)" d="M19 28l14 3-4 12-13-3zM44 31l14-3 3 12-13 3zM21 14l10 2-13 9zM55 14l-10 2 13 9z"/><path fill="#0004" d="m30 12 8 9-12 28-3-2zM43 12l5 27-10-18z"/><path fill="#fff9ea" d="M36 6h6v4h-6z"/>',
@@ -76,52 +82,53 @@ const wardrobe=(()=>{
   button.onclick=()=>select(i);
   rack.append(button);return button
  });
- const swatches=palette.map(([color,name])=>{
+ const swatches=onealSolids.map(paint=>{
   const button=document.createElement('button');
-  button.style.backgroundColor=hex(color);button.title=name;button.setAttribute('aria-label',name);
-  button.onclick=()=>change(color);$('kitColors').append(button);return button
+  button.dataset.finish=paint.id;
+  button.title=paint.name+' · '+paint.label;
+  button.setAttribute('aria-label',button.title);
+  button.style.setProperty('--shell',hex(paint.shell));button.style.setProperty('--trim',hex(paint.trim));
+  button.onclick=()=>{
+   if(finish===paint)return;
+   finish=paint;refresh()
+  };
+  $('kitColors').append(button);return button
  });
- zones.forEach((button,i)=>button.onclick=()=>{zone=i;refresh()});
- $('kitCustom').oninput=e=>change(parseInt(e.target.value.slice(1),16));
- function change(color){
-  if(color===draft[part*2+zone])return;
-  draft=draft.slice();draft[part*2+zone]=color;refresh()
- }
  function select(i){
   if(i!==part&&zoom>1&&!reduced.matches){
    fromFocus.copy(focalPoint);moveUntil=performance.now()+230
   }
-  part=i;zone=0;$('kitPanel').scrollTop=0;refresh()
+  part=i;$('kitPanel').scrollTop=0;refresh()
  }
  function refresh(){
-  const color=draft[part*2+zone];
+  draft=colorsFor(items[0],base,finish);
   $('kitError').hidden=true;
   $('kitPart').textContent=kitParts[part][0];
-  $('kitStatus').textContent=kitModels[part].find(h=>h.id===items[part]).name;
+  const worn=kitModels.map((list,i)=>list.find(item=>item.id===items[i]));
+  $('kitStatus').textContent=worn[part].brand+' '+worn[part].name;
+  labels.update(worn,part);
   choices();
   tabs.forEach((button,j)=>{
    const i=categories[j];
    pressed(button,i===part);
    button.style.setProperty('--a',hex(draft[2*i]));button.style.setProperty('--b',hex(draft[2*i+1]));
+   if(i===0)button.style.setProperty('--visor',hex(items[0]==='oneal-3'?draft[0]:draft[1]));
   });
-  zones.forEach((button,i)=>{
-   button.textContent=kitParts[part][i+1];pressed(button,i===zone);
-   button.style.setProperty('--tone',hex(draft[part*2+i]))
-  });
-  swatches.forEach((button,i)=>pressed(button,color===palette[i][0]));
-  $('kitTone').textContent=palette.find(([n])=>n===color)?.[1]||hex(color).toUpperCase();
-  $('kitCustom').value=hex(color);
+  $('kitPalette').hidden=part!==0||items[0]!=='oneal-3';
+  $('kitTone').textContent=finish.name;
+  swatches.forEach((button,i)=>pressed(button,onealSolids[i]===finish));
   fitGear(model(),items,draft);lastChoice=-1
  }
  function save(){
-  if(saved.colors===draft&&items===saved.items)return true;
-  try{localStorage.setItem(key,JSON.stringify({colors:draft,hat:items[0],gear:items.slice(1)}))}
+  if(items===saved.items&&saved.solid===finish&&saved.colors?.every((color,i)=>color===draft[i]))return true;
+  const otherHelmet=base.slice(0,2);
+  try{localStorage.setItem(key,JSON.stringify({colors:draft,hat:items[0],gear:items.slice(1),solid:finish.id,otherHelmet}))}
   catch{
    $('kitError').textContent='無法儲存，請檢查瀏覽器的儲存權限。';
    $('kitError').hidden=false;
    $('kitPanel').scrollTop=$('kitPanel').scrollHeight;return false
   }
-  saved.colors=draft;saved.items=items;return true
+  saved.colors=draft;saved.items=items;saved.solid=finish;saved.otherHelmet=otherHelmet;return true
  }
  $('kitApply').onclick=async()=>{
   if(busy||!save())return;
@@ -162,7 +169,7 @@ const wardrobe=(()=>{
      resetHardware(m);
      mannequin??=fittingRoom();
      mannequin.room.add(r.torso,r.limbs);
-     items=saved.items;draft=saved.colors||originalKit(selected);
+     items=saved.items;base=baseColors();finish=saved.solid;
      scaleBy(1);select(categories[0])
     }else{
      pending.length=0;
@@ -210,7 +217,7 @@ const wardrobe=(()=>{
  stage.onpointerup=stage.onpointercancel=stage.onlostpointercapture=e=>points.delete(e.pointerId);
  window.addEventListener('blur',()=>points.clear());
  function keydown(e){
-  if(busy||e.altKey||e.ctrlKey||e.metaKey||e.target===$('kitCustom')&&e.code!=='Escape')return;
+  if(busy||e.altKey||e.ctrlKey||e.metaKey)return;
   switch(e.code){
    case 'Escape':if(!e.repeat)$('kitBack').click();break;
    case 'ArrowRight':turn(PI/18);break;
@@ -224,9 +231,9 @@ const wardrobe=(()=>{
  function draw(){
   const bike=model(),W=innerWidth,H=innerHeight;
   if(pending.length){
-   const {art,id,signature}=pending.shift();
+   const {art,id,signature,colors}=pending.shift();
    drawThumb??=gearThumbnails();
-   drawThumb(art,part,id,items,draft);
+   drawThumb(art,part,id,items,colors);
    art.dataset.paint=signature;art.style.visibility=''
   }
   // 全身構圖固定；只有手動放大時，縮放中心才移向目前選取的部品。
@@ -250,7 +257,8 @@ const wardrobe=(()=>{
   const dist=H/(2*Math.tan(studio.fov*PI/360)*scale),radius=dist*cos(elevation);
   studio.aspect=W/H;studio.setViewOffset(W,H,W*.5-previewX,H*.5-previewY,W,H);
   studio.position.set(-sin(yaw)*radius,dist*sin(elevation),cos(yaw)*radius).add(center);
-  studio.lookAt(center);applyCoat(bike,0);renderer.render(mannequin.room,studio)
+  studio.lookAt(center);applyCoat(bike,0);renderer.render(mannequin.room,studio);
+  labels.draw(r,scale,zoom,checking)
  }
  return {get active(){return active()},get moving(){return active()&&(checking||moveUntil>0||pending.length>0)},equip,draw,keydown}
 })();
