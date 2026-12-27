@@ -130,8 +130,14 @@ const wardrobe=(()=>{
   showFinishes(worn[part]);
   fitGear(model(),items,draft);lastChoice=-1
  }
+ function hasChanges(){
+  // 比對實際款式與每款記住的色號，換回原樣就不用提醒。
+  return items.some((id,i)=>id!==saved.items[i])||
+   finishes.some((colors,i)=>colors!==saved.finishes[i]&&
+    kitModels[i].some(({id})=>colors[id]!==saved.finishes[i][id]))
+ }
  function save(){
-  if(persisted&&items===saved.items&&finishes===saved.finishes)return true;
+  if(persisted&&!hasChanges())return true;
   const solid=finishes[0]['oneal-3'];
   try{localStorage.setItem(key,JSON.stringify({colors:draft,hat:items[0],gear:items.slice(1),solid,finishes}))}
   catch{
@@ -156,7 +162,7 @@ const wardrobe=(()=>{
  };
  $('kitBack').onclick=async()=>{
   if(busy)return;
-  if(!save()&&!await confirmAction('無法儲存裝備','返回車庫將放棄未儲存的變更。','放棄變更'))return;
+  if(hasChanges()&&!await confirmAction('裝備尚未儲存','離開會沿用原本的裝備。想保留變更，請回到試穿畫面按「儲存」。','放棄並離開','繼續試穿'))return;
   transition(false)
  };
  $('kitOpen').onclick=()=>{

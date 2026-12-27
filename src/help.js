@@ -53,11 +53,12 @@ function hideBox(){
  if(mode==='done')garageMode()
 }
 // 原視窗留在下層，取消確認時保留輸入、捲動與遊戲狀態。
-function confirmAction(title,note,action){
+function confirmAction(title,note,action,cancel='取消'){
  const dialog=$('actionConfirm');
  if(dialog.open)return Promise.resolve(false);
  $('confirmTitle').textContent=title;
  $('confirmNote').textContent=note;
+ $('confirmCancel').textContent=cancel;
  $('confirmOK').textContent=action;
  dialog.onkeydown=e=>{e.stopPropagation();if(e.repeat)e.preventDefault()};
  return new Promise(resolve=>{
