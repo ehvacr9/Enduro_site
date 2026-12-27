@@ -40,9 +40,13 @@ function markGear(g,piece,id,goggles,side){
   }
  }
  g.setAttribute('kitMaterial',new T.BufferAttribute(tag,4));
+ // 主副色一起決定印花與字標。帽殼與鏡帶還會共用一個網格。
+ const parts=new Set((g.userData.dyes||[]).map(([dye])=>dye.zone>>1));
+ for(const [part] of g.userData.printAreas||[])parts.add(part);
+ g.userData.kitZones=Array.from(parts).flatMap(i=>[2*i,2*i+1]);
  return g
 }
-// 19 台車各自保有可改色的頂點及 GPU 生命週期。不可變的形狀只留一份 CPU 陣列。
+// 縮圖與每種成品各自保有可改色的頂點。不可變的形狀只留一份 CPU 陣列。
 function copyGear(source){
  const g=new T.BufferGeometry();
  const view=a=>new T.BufferAttribute(a.array,a.itemSize,a.normalized);
@@ -52,6 +56,30 @@ function copyGear(source){
  if(source.index)g.setIndex(view(source.index));
  g.userData={...source.userData};
  return g
+}
+// 19 台車共用同款同色的成品。只有關節、泥點與騎乘合批留在各車上。
+const wornGear=new WeakMap();
+function gearMesh(parent,source){
+ const o=mesh(parent,source,kitFinish);
+ o.kitSource=source;return o
+}
+function dressMesh(o,colors){
+ const source=o.kitSource;
+ let variants=wornGear.get(source);
+ if(!variants)wornGear.set(source,variants=new Map());
+ const key=source.userData.kitZones.map(i=>colors[i]).join('/');
+ const old=o.kitVariant;
+ let next=variants.get(key);
+ if(next&&old===next)return;
+ if(!next){
+  const geometry=copyGear(source);
+  paintDyeGeometry(geometry,colors);
+  next={geometry,variants,key,users:0};variants.set(key,next)
+ }
+ next.users++;o.kitVariant=next;o.geometry=next.geometry;
+ if(old&&--old.users===0){
+  old.variants.delete(old.key);old.geometry.dispose()
+ }
 }
 const kitFinish=solid.clone();
 kitFinish.onBeforeCompile=kitShader;

@@ -97,11 +97,11 @@ const aerial=(()=>{
   return local
  }
  function renderNear(cam,overlay){
-  if(!overlay){renderer.render(world,cam);return}
+  if(!overlay){renderTrailView(cam,flight.nearTiles);return}
   const wet=streams.visible,left=boundaryPanels[0].visible,right=boundaryPanels[1].visible;
   try{
    streams.visible=boundaryPanels[0].visible=boundaryPanels[1].visible=false;
-   renderer.render(world,cam)
+   renderTrailView(cam,flight.nearTiles)
   }finally{
    streams.visible=wet;boundaryPanels[0].visible=left;boundaryPanels[1].visible=right
   }

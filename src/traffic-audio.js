@@ -1,4 +1,4 @@
-// 陪騎使用獨立脈衝波，沿用車款點火節奏和齒比。六組音源隨近景模型重用。
+// 陪騎使用獨立脈衝波，沿用車款點火節奏和齒比。音源隨近景車友輪用。
 function trafficSound(r,yaw){
  const dx=r.x-p.x,dz=r.z-p.z,dy=getHeight(r.x,r.z)-p.height;
  const distance=max(.35,hypot(dx,dz,dy)),fx=sin(yaw),fz=-cos(yaw);
@@ -37,10 +37,22 @@ function trafficWave(bike){
  }
  return trafficWaves.get(bike.code)
 }
+// 最近的八輛車會不斷輪換。音源隨聽得到的引擎分配，避免每個席位都留下常駐振盪器。
+const idleMotors=[];
+function releaseTrafficAudio(){
+ for(const rig of trailTraffic.pool)if(rig.voice){
+  idleMotors.push(rig.voice);rig.voice=null
+ }
+ for(const voice of idleMotors){
+  voice.gain.disconnect();voice.osc.stop()
+ }
+ idleMotors.length=0;lastRemoteMix=-1
+}
 function quietTraffic(rig){
  const voice=rig.voice;
  if(!voice?.owner)return;
- voice.owner=null;voice.gain.gain.setTargetAtTime(0,audio.currentTime,.018)
+ voice.owner=null;voice.gain.gain.setTargetAtTime(0,audio.currentTime,.018);
+ voice.ready=audio.currentTime+.08;idleMotors.push(voice);rig.voice=null
 }
 let lastRemoteMix=-1;
 const closestMotors=[];
@@ -52,14 +64,18 @@ function mixTraffic(){
   lastRemoteMix=now;closestMotors.length=0;
   for(const rig of trailTraffic.pool)if(rig.owner?.rpm&&rig.owner.range<54**2)closestMotors.push(rig);
   closestMotors.sort((a,b)=>a.owner.range-b.owner.range);
-  closestMotors.length=min(8,closestMotors.length)
+  closestMotors.length=min(8,closestMotors.length);
+  for(const rig of trailTraffic.pool)if(rig.voice&&!closestMotors.includes(rig))quietTraffic(rig)
  }
- for(const rig of trailTraffic.pool){
-  if(online&&!closestMotors.includes(rig)){quietTraffic(rig);continue}
+ for(const rig of online?closestMotors:trailTraffic.pool){
   const r=rig.owner;
   if(mode!=='ride'||muted||!r||r.rest||!r.rpm||r.range>=54*54){quietTraffic(rig);continue}
-  const f=trafficSound(r,sightYaw);
-  const voice=rig.voice??=makeTrafficVoice();
+  if(!rig.voice){
+   // 先讓舊音色淡出，再交給下一台車。短暫保留名額避免車距交錯時反覆起音。
+   if(idleMotors.length&&idleMotors[0].ready>now&&online)continue;
+   rig.voice=idleMotors.shift()||makeTrafficVoice()
+  }
+  const f=trafficSound(r,sightYaw),voice=rig.voice;
   if(voice.owner!==r){
    voice.osc.setPeriodicWave(trafficWave(r.bike));voice.owner=r;
    voice.osc.frequency.setValueAtTime(f.hz,now)

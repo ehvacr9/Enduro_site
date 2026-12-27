@@ -16,7 +16,9 @@ const publicRoom=(()=>{
   const moving=mode==='ride';
   const pose=[p.x,p.z,delta(p.heading),moving?p.v:0,clamp(p.lean,-1.5,1.5),p.steer,p.stand,p.leg,p.weight,
    p.braking,moving&&!p.stalled?p.rpm:0,moving?p.throttle:0,clamp(p.lift,0,1.55)];
-  if(pose.every(Number.isFinite))socket.send(JSON.stringify(pose.map(quantize)))
+  if(!pose.every(Number.isFinite))return;
+  for(let i=0;i<pose.length;i++)pose[i]=quantize(pose[i]);
+  socket.send(siteRoom?pose:JSON.stringify(pose))
  }
  function updatePanel(message){
   const panel=$('roomPanel');
@@ -248,7 +250,9 @@ const publicRoom=(()=>{
   contactRide(0,true)
  }
  function ready(){
-  playing=true;lastFrame=performance.now();transmit();sendTimer=setInterval(transmit,67)
+  playing=true;lastFrame=performance.now();transmit();
+  // 網站在真正送出同步請求的瞬間取樣。只有獨立 WebSocket 房間需要定時發送。
+  if(!siteRoom)sendTimer=setInterval(transmit,67)
  }
  function leave(){
   if(!saved)return;
@@ -286,7 +290,7 @@ const publicRoom=(()=>{
    if(q.length===1)sample(r,time,0)
   }
  }
- function sample(r,t,dt){
+ function sample(r,t,dt,ease){
   const q=r.history;
   while(q.length>2&&q[1].time<=t)q.shift();
   const a=q[0],b=q[1]||a,span=max(1,b.time-a.time);
@@ -303,7 +307,7 @@ const publicRoom=(()=>{
    heading+=clamp(delta(b.pose[3]-a.pose[3])*gain,-.35,.35)
   }
   if(dt>0){
-   const distance=hypot(x-r.x,z-r.z),ease=1-exp(-dt/32);
+   const distance=hypot(x-r.x,z-r.z);
    const limit=(max(abs(r.speed),abs(read(4)))+min(6,2+distance*4))*dt*.001;
    const f=min(ease,limit/max(.00001,distance));
    x=mix(r.x,x,f);z=mix(r.z,z,f);
@@ -318,8 +322,9 @@ const publicRoom=(()=>{
   const dt=renderTime===undefined||time-renderTime>500?0:clamp(time-renderTime,1,50);
   renderTime=time;
   actors.length=0;
+  const ease=1-exp(-dt/32),target=time-offset-playbackLag;
   for(const r of others.values()){
-   sample(r,time-offset-playbackLag,dt);actors.push(r)
+   sample(r,target,dt,ease);actors.push(r)
   }
   trailTraffic.update(eye,actors,high);
   if(eye!==p&&actors.length){
@@ -332,11 +337,16 @@ const publicRoom=(()=>{
   for(const r of actors){
    const tag=r.tag,rig=r.rig;
    if(!rig?.root.visible||r.range>48**2||shown>=6){if(!tag.hidden)tag.hidden=true;continue}
-   rig.head.localToWorld(point.set(0,.36,0));point.project(camera);
-   tag.hidden=abs(point.x)>.92||abs(point.y)>.88||abs(point.z)>1;
-   if(tag.hidden)continue;
+   // drawRideFrame 已算好頭部矩陣，不再逐一更新整條父節點。
+   point.set(0,.36,0).applyMatrix4(rig.head.matrixWorld).project(camera);
+   const hidden=abs(point.x)>.92||abs(point.y)>.88||abs(point.z)>1;
+   if(tag.hidden!==hidden)tag.hidden=hidden;
+   if(hidden)continue;
    shown++;
-   tag.style.transform='translate3d('+round((1+point.x)*innerWidth/2)+'px,'+round((1-point.y)*innerHeight/2)+'px,0) translate(-50%,-100%)'
+   const x=round((1+point.x)*innerWidth/2),y=round((1-point.y)*innerHeight/2);
+   if(x===r.tagX&&y===r.tagY)continue;
+   r.tagX=x;r.tagY=y;
+   tag.style.transform='translate3d('+x+'px,'+y+'px,0) translate(-50%,-100%)'
   }
  }
  // 小地圖只標方向。大圖和飛行圖直接取最新網路座標，暫停自己的車也會繼續更新。

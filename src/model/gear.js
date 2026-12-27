@@ -96,7 +96,7 @@ function gearShape(piece,id,s=1){
  gearShapes.set(key,shape);return shape
 }
 function garment(parent,piece,id,s){
- return mesh(parent,copyGear(gearShape(piece,id,s)),kitFinish)
+ return gearMesh(parent,gearShape(piece,id,s))
 }
 function fitGear(m,items,colors){
  const r=m.rider;
@@ -106,7 +106,7 @@ function fitGear(m,items,colors){
   discardRideParts(m);
   function swap(o,piece,part,s){
    if(items[part]===r.items[part])return;
-   o.geometry.dispose();o.geometry=copyGear(gearShape(piece,items[part],s))
+   o.kitSource=gearShape(piece,items[part],s)
   }
   swap(r.chest,'chest',2);swap(r.armor,'armor',6);
   for(const arm of r.arms){

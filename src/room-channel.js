@@ -1,7 +1,7 @@
 // Maps the existing room events to same-origin Worker requests. Only the latest pose is queued.
 class SiteChannel {
  constructor(){
-  this.readyState=0;this.roster='';this.lastHorn=new Map();this.errors=0;
+  this.readyState=0;this.roster=null;this.lastHorn=new Map();this.errors=0;
   this.schedule(0)
  }
  schedule(wait){
@@ -23,7 +23,7 @@ class SiteChannel {
   }catch{this.emit({type:'chat',posted:text!==undefined,error:true})}
  }
  send(raw){
-  const data=JSON.parse(raw);
+  const data=Array.isArray(raw)?raw:JSON.parse(raw);
   if(Array.isArray(data)){
    this.pose=data;
    if(!this.sent)this.schedule(0)
@@ -62,10 +62,11 @@ class SiteChannel {
     this.emit({type:payload.type,id:payload.id,seat:payload.seat});
     if(this.ticket)wait=0
    }else{
-    const roster=JSON.stringify([payload.players,payload.full]);
-    if(this.roster!==roster){
-     this.roster=roster;
-     this.emit({type:'room',players:payload.players,limit:payload.limit,full:payload.full})
+    // 快照內的座位表通常不變，直接比對公開欄位，不建立整份 JSON 字串。
+    const {players,full,limit}=payload,old=this.roster;
+    if(!old||old.full!==full||old.limit!==limit||old.players.length!==players.length||
+     players.some((row,i)=>row[0]!==old.players[i][0]||row[1]!==old.players[i][1]||row[2]!==old.players[i][2])){
+     this.roster={type:'room',players,limit,full};this.emit(this.roster)
     }
     if(syncing){
      if(this.rename===request.name)this.rename=undefined;

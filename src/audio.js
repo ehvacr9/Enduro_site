@@ -769,12 +769,7 @@ function clearRideSounds(){
   gain.gain.cancelScheduledValues(audio.currentTime);
   gain.gain.value=0
  }
- for(const rig of trailTraffic.pool)if(rig.voice){
-  const voice=rig.voice;
-  voice.owner=null;
-  voice.gain.gain.cancelScheduledValues(audio.currentTime);
-  voice.gain.gain.value=0
- }
+ releaseTrafficAudio();
  lastRide=null;lastMotor=''
 }
 function shouldSuspendAudio(){

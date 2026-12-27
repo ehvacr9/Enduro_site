@@ -1,7 +1,7 @@
 
 // 飛行與騎乘共用高度場。空中視角的地形與林冠在出發前固定，不隨相機距離移動。
 const airCam=new T.PerspectiveCamera(59,1,.22,5250);
-const flight={walls:[{age:Infinity,quiet:Infinity},{age:Infinity,quiet:Infinity}],lines:true,lookX:0,lookY:0,targetVel:V(),zoomAxis:V(),tiles:[],lastTile:V(),drag:new Map(),from:'garage',index:0,dirty:true,yaw:0,pitch:0,vel:V(),vYaw:0,vPitch:0,lift:0,home:null,top:false,labels:[],held:new Map()};
+const flight={walls:[{age:Infinity,quiet:Infinity},{age:Infinity,quiet:Infinity}],lines:true,lookX:0,lookY:0,targetVel:V(),zoomAxis:V(),tiles:[],nearTiles:[],lastTile:V(),drag:new Map(),from:'garage',index:0,dirty:true,yaw:0,pitch:0,vel:V(),vYaw:0,vPitch:0,lift:0,home:null,top:false,labels:[],held:new Map()};
 const flyCanvas=$('airLook');
 // 在按 F 或點擊的同一個事件裡請求鎖定，不等候地形載入完成。
 // 瀏覽器有時會自行攔下 Esc，故解除鎖定以 pointerlockchange 為準。
@@ -394,7 +394,7 @@ function leaveFlight(){
  soundSet();last=performance.now()
 }
 // 空中資訊圖層。標示沿實際三維節點投影，畫面後方及地平線以外的點不繪製。
-function airOverlay(){
+function airOverlay(time){
  const a=flight,cam=airCam,r=garageRoutes[a.index],v=cam.position,w=innerWidth,h=innerHeight;
  const g=surveyCanvas(flyCanvas,w,h,a.overlayDpr),height=v.y-airFloor(v.x,v.z);
  const vector=V(),mat=new T.Matrix4().multiplyMatrices(cam.projectionMatrix,cam.matrixWorldInverse);
@@ -509,6 +509,9 @@ function airOverlay(){
  }
  g.restore();
  g.lineWidth=1.4;g.strokeStyle='#081d21c9';g.fillStyle='#ffffffee';g.beginPath();g.arc(w/2,h/2,2.65,0,TAU);g.fill();g.stroke();
+ // 光柱與羅盤跟隨每一幀。縮圖與地名在連續移動時另行更新。
+ if(publicRoom.active&&a.beacons.length>=8&&time<a.nextInfo)return;
+ a.nextInfo=time+66;
  drawAirMap();
  const origin=lookPoint(),q=nearest(origin.x,origin.z,true);
  hudText('airPlace',a.point&&hypot(a.point.x-origin.x,a.point.z-origin.z)<8?a.point.name:q.dist<10.4?fieldName(q.s):'龜山丘陵');
@@ -686,19 +689,19 @@ function flyFrame(h,time){
  flightViewport(time);
  if(useAtlas){reflectFactor.value=0;aerial.draw(cam)}
  else{
-  if(height<28)reflectTrail(time,false,cam);else reflectFactor.value=0;
-  // 飛行中車隊和騎乘時鐘暫停，只有天空、日照與邊界會變動。
+  // 固定地形、天空和線上車友的矩陣供水面與主畫面共用。
   const auto=world.matrixWorldAutoUpdate;
   world.matrixWorldAutoUpdate=false;
   try{
    sky.updateMatrixWorld();worldSun.updateMatrixWorld();
    for(const panel of boundaryPanels)if(panel.visible)panel.updateMatrixWorld();
    if(publicRoom.active)trafficDetails?.gather();
+   if(height<28)reflectTrail(time,false,cam);else reflectFactor.value=0;
    aerial.renderNear(near,near!==cam)
   }finally{if(publicRoom.active)trafficDetails?.restore();world.matrixWorldAutoUpdate=auto}
   if(near!==cam)aerial.draw(cam,true)
  }
- airOverlay();a.dirty=false
+ airOverlay(time);a.dirty=false
 }
 function setBird(on){
  flight.top=on;$('airTop').setAttribute('aria-pressed',on)

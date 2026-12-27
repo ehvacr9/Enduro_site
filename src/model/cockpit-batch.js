@@ -68,7 +68,13 @@ function discardRideParts(m){
  for(const toggle of m.rideParts)toggle.dispose();
  m.rideParts=null
 }
+// 只有最近騎乘的車需要保留動畫合批。換線可直接沿用，換車才歸還舊的 GPU 緩衝。
+let lastRideBatch;
 function rideParts(m,enabled){
+ if(enabled&&lastRideBatch!==m){
+  if(lastRideBatch)discardRideParts(lastRideBatch);
+  lastRideBatch=m
+ }
  if(!m.rideParts&&enabled){
   m.rideParts=[];
   for(const root of [m.rider.limbs,m.barSet]){

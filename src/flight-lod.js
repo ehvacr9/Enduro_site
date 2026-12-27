@@ -78,6 +78,7 @@ function useAirBlock(block,far){
 }
 function restoreFlightDetail(){
  const a=flight;
+ a.nearTiles.length=0;
  for(const b of a.blocks){
   useAirBlock(b,false);
   if(b.woods)b.view.geometry=a.crown
@@ -137,5 +138,10 @@ function flightDetail(v,farPlane){
   const next=gap>size*(index===farIndex?89:106)?farIndex:
    gap>size*(index===full?55:44)?distantIndex:full;
   if(next!==index)m.geometry.setIndex(next)
+ }
+ // 只在可見格或細節等級更新時重建候選清單。轉動鏡頭時沿用騎乘的包圍盒。
+ a.nearTiles.length=0;
+ for(const {node} of cells.values())if(node.visible){
+  for(const m of node.children)if(m.visible&&m.userData.rideBounds)a.nearTiles.push(m)
  }
 }

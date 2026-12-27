@@ -2,20 +2,74 @@
 const fs=require('node:fs'),http=require('node:http'),assert=require('node:assert/strict');
 const {chromium,devices}=require('playwright');
 const seconds=Number(process.env.ROOM_SECONDS||18);
+const renderOnly=process.argv.includes('--render-only');
+// Reproducible crowd in front of the third-person camera. Rider zero remains the latency probe.
+let pack;
 function trajectory(i,ms){
+ if(pack&&i){
+  const [x,z,yaw]=pack,t=ms*.001+i*1.3;
+  const d=4+Math.floor((i-1)/6)*4+1.4*Math.cos(t),u=((i-1)%6-2.5)*2.2+1.4*Math.sin(t);
+  return [x+u*Math.cos(yaw)+d*Math.sin(yaw),z+u*Math.sin(yaw)-d*Math.cos(yaw),
+   Math.atan2(Math.cos(yaw+t),-Math.sin(yaw+t)),1.4,.12,.1,0,0,0,0,2600,.2,0]
+ }
  const t=ms*.0005+i*2.4,rad=11+i%5;
  return [((i%7)-3)*7+rad*Math.sin(t),-12+(Math.floor(i/7)-3)*7+rad*Math.cos(t),
   Math.atan2(Math.cos(t),Math.sin(t)),.5*rad,.12,.1,0,0,0,0,4400,.38,0]
 }
 function observe(){
  const stats=window.run={samples:[],network:[]};
- let mark;
+ window.inspectRoom=()=>{
+  const buffers=new Set();
+  for(const m of models)for(const root of [m.rider.torso,m.rider.limbs])root.traverse(o=>{
+   const a=o.geometry?.attributes;
+   if(a?.kitMaterial&&!a.riderPart)for(const key of ['color','kitMaterial','kitStamp'])buffers.add(a[key].array.buffer)
+  });
+  return {kitBytes:[...buffers].reduce((sum,b)=>sum+b.byteLength,0),kitBuffers:buffers.size,
+   items:model.rider.items,third:!firstView,origin:[p.x,p.z,p.heading],poolMs:window.poolMs}
+ };
+ // Render the same frozen pose both ways, including the actual shaders and livery.
+ window.compareBodies=()=>{
+  const w=640,h=320,target=new T.WebGLRenderTarget(w,h),old=renderer.getRenderTarget();
+  const masks=new Map(),layers=camera.layers.mask;
+  world.traverse(o=>{
+   if(o.isLight||o.geometry?.attributes.riderPart){
+    masks.set(o,o.layers.mask);o.layers.enable(29)
+   }
+  });
+  function capture(which){
+   window.soloBodies=which!=='batch';
+   if(which==='empty')for(const r of publicRoom.actors)r.rig.parts.body.visible=false;
+   const pixels=new Uint8Array(w*h*4);
+   try{
+    trafficDetails.gather();renderer.render(world,camera);
+    renderer.readRenderTargetPixels(target,0,0,w,h,pixels);
+    return {pixels,calls:renderer.info.render.calls}
+   }finally{
+    trafficDetails.restore();window.soloBodies=false;
+    for(const r of publicRoom.actors)r.rig.parts.body.visible=true
+   }
+  }
+  try{
+   camera.layers.set(29);renderer.setRenderTarget(target);
+   const empty=capture('empty'),solo=capture('solo'),batch=capture('batch');
+   let changed=0,ink=0;
+   for(let i=0;i<solo.pixels.length;i+=4){
+    const diff=b=>Math.max(...[0,1,2].map(c=>Math.abs(solo.pixels[i+c]-b.pixels[i+c])));
+    if(diff(empty)>10)ink++;
+    if(diff(batch)>10)changed++
+   }
+   return {ink,changed,draws:solo.calls-empty.calls,batched:batch.calls-empty.calls}
+  }finally{
+   for(const [o,mask] of masks)o.layers.mask=mask;
+   camera.layers.mask=layers;renderer.setRenderTarget(old);target.dispose()
+  }
+ };
  window.recordFrame=time=>{
   if(!stats.on)return;
   const r=publicRoom.actors.find(a=>a.name==='測試0');
   if(!r||publicRoom.actors.length!==49)throw Error('not full');
   const now=Date.now();
-  stats.samples.push([time,now,r.x,r.z,performance.now()-time,renderer.info.render.calls,publicRoom.actors.filter(r=>r.rig?.root.visible).length,p.x,p.z,window.frameStart-time])
+  stats.samples.push([time,now,r.x,r.z,performance.now()-time,renderer.info.render.calls,publicRoom.actors.filter(r=>r.rig?.root.visible).length,p.x,p.z,window.frameStart-time,renderer.info.render.triangles,window.actorsMs,trailTraffic.pool.filter(o=>o.voice).length+idleMotors.length,performance.timeOrigin+performance.now()-now])
  };
  window.state=()=>[mode,p.x,p.z,p.stalled,p.v,!!p.pilot,p.cranking,plan.free];
  window.overlook=()=>{airCam.position.set(0,airFloor(0,0)+12,0);flight.pitch=.49;flight.dirty=true};
@@ -45,11 +99,13 @@ function metrics(stage,{samples:s,network:n}){
  assert.ok(s.length>40&&n.length>5);
  const elapsed=s.at(-1)[0]-s[0][0];
  const out={stage,frames:s.length,seconds:+(elapsed/1000).toFixed(1),fps:+(1000*times.length/elapsed).toFixed(1),
-  p95:q(times,.95),maxMs:q(times,1),lateStart95:q(s.map(v=>v[9]),.95),long100:times.filter(v=>v>100).length,frameWork95:q(frames,.95),calls:q(s.map(v=>v[5]),.5),rigs:q(s.map(v=>v[6]),.5),
+  p95:q(times,.95),maxMs:q(times,1),lateStart95:q(s.map(v=>v[9]),.95),long100:times.filter(v=>v>100).length,frameWork95:q(frames,.95),cpu95:q(s.map(v=>v[4]-v[9]),.95),actors95:q(s.map(v=>v[11]),.95),triangles:q(s.map(v=>v[10]),.5),calls:q(s.map(v=>v[5]),.5),voices:q(s.map(v=>v[12]),1),clockSpanMs:+(q(s.map(v=>v[13]),1)-q(s.map(v=>v[13]),0)).toFixed(1),rigs:q(s.map(v=>v[6]),.5),
   rtt50:q(n.map(v=>v[0]),.5),rtt95:q(n.map(v=>v[0]),.95),age50:q(lags,.5),age95:q(lags,.95),error95m:q(dev,.95),
   frozenPct:+(100*frozen/times.length).toFixed(2),excessMaxM:q(jump,1),bytes:q(n.map(v=>v[1]),.5),
   rideM:+Math.hypot(s[0][7]-s.at(-1)[7],s[0][8]-s.at(-1)[8]).toFixed(1)};
  console.log(JSON.stringify(out));
+ assert.ok(out.voices<=8,'remote sound sources grew with the roster');
+ if(stage==='pack')assert.ok(out.rigs>=40,'crowd is out of view');
  for(let i=0;i<times.length;i++)if(times[i]>100)console.log('slow frame ms, previous work ms, next late start ms',
   Math.round(times[i]),Math.round(s[i][4]-s[i][9]),Math.round(s[i+1][9]));
  assert.ok(Math.abs(out.age50)<1400&&out.error95m<8,'check remote identity and pose clock');
@@ -58,14 +114,18 @@ function metrics(stage,{samples:s,network:n}){
 (async()=>{
  const {room,createRoom}=await import('./hosting/room-fixture.mjs');
  const code=fs.readFileSync('dist/game.js','utf8').replace('thumbnails();choose(0);',s=>s+'('+observe.toString()+')();')
+  .replace('const group=bodies&&','const group=!window.soloBodies&&bodies&&')
+  .replace('await trailTraffic.prepareRoom();','{const before=performance.now();await trailTraffic.prepareRoom();window.poolMs=performance.now()-before}')
+  .replace('function frame(time,eye=p,high=false){',s=>s+'const startActors=performance.now();')
+  .replace(/(trailTraffic\.update\(eye,actors,high\);[\s\S]*?)(\n }\n function labels\(\))/,'$1 window.actorsMs=performance.now()-startActors;$2')
   .replace('function tick(time){','function tick(time){window.frameStart=performance.now();')
   .replace('requestAnimationFrame(tick)\n}',"if(mode==='ride'||mode==='fly')recordFrame(time);requestAnimationFrame(tick)\n}");
- assert.ok(code.includes('siteRoom=true')&&code.includes('recordFrame(time)'),'build with node build.mjs --beta 25');
+ assert.ok(code.includes('siteRoom=true')&&code.includes('recordFrame(time)')&&code.includes('window.actorsMs=performance.now()'),'build with node build.mjs --beta 46');
  const browser=await chromium.launch({channel:'chrome',args:['--enable-unsafe-swiftshader','--autoplay-policy=no-user-gesture-required']});
  try{
  for(const mobile of process.argv.includes('--phone')?[true]:process.argv.includes('--desktop')?[false]:[true,false]){
   const {db,DB}=createRoom(),peers=[],errors=[];
-  let serial=0,origin,live=false,roomAlias;
+  let serial=0,origin,live=false,roomAlias,lastSent=0,maxGap=0;
   const post=body=>room(new Request(origin+'/v1/room',{method:'POST',headers:{origin,'Content-Type':'application/json'},body:JSON.stringify(body)}),DB);
   const server=http.createServer(async(req,res)=>{
    try{
@@ -75,7 +135,7 @@ function metrics(stage,{samples:s,network:n}){
      const data=chunks.length?JSON.parse(Buffer.concat(chunks)):null;
      if(data?.type==='join')roomAlias=data.name;
      if(data?.type==='sync')live=true;
-     if(data)assert.ok(!JSON.stringify(data).includes('TestRider'),'account sent to room');
+     if(data)assert.doesNotMatch(JSON.stringify(data),/TestRider|aviator-3|prospect/,'account or gear sent to room');
      const lag=data?.type==='sync'?[22,32,15,37,28,22,16,35,18,48,24,20,29,34,22,17,24,20,30,19][serial++%20]:10;
      await new Promise(r=>setTimeout(r,lag));
      const r=data?await post(data):await room(new Request(origin+path),DB);
@@ -95,8 +155,13 @@ function metrics(stage,{samples:s,network:n}){
   const timers=[];
   try{
    page.setDefaultTimeout(130000);
+   page.on('console',msg=>{if(/Shader Error|INVALID_OPERATION|GL_INVALID|CONTEXT_LOST/i.test(msg.text()))errors.push(msg.text().slice(0,200))});
    page.on('pageerror',e=>{if(!errors.length)console.error(e.message);errors.push(e.message)});
-   await page.addInitScript(()=>localStorage.setItem('ghk/display-name','TestRider'));
+   const outfit=['aviator-3','prospect','element','sepro','sg12','bomber','pro55','dual','el-pro'];
+   await page.addInitScript(items=>{
+    localStorage.setItem('ghk/display-name','TestRider');
+    localStorage.setItem('ghk/rider-kit/2',JSON.stringify({colors:Array(18).fill(0),hat:items[0],gear:items.slice(1)}))
+   },outfit);
    await page.goto(origin);await page.click('#introSkip');
    await page.click('#onlineRide');await page.waitForSelector('#accept:enabled');
    const expectedAlias=await page.textContent('#roomName');
@@ -105,12 +170,23 @@ function metrics(stage,{samples:s,network:n}){
    // Reserve the first launch slot for the viewed rider before filling the rest.
    await page.waitForFunction(()=>document.getElementById('hud').classList.contains('inRoom'));
    assert.equal(roomAlias,expectedAlias);
+   // Optional render isolation. Only the 49 generators bypass the response fan-out.
+   // The measured browser always goes through the real application and room handler.
+   const feeds=renderOnly?['beta_room','beta_room_extra'].map(table=>
+    db.prepare('UPDATE '+table+' SET pose=?,expires=? WHERE rider=?')):null;
+   console.log(renderOnly?'Render isolation':'Full room handler');
    for(let i=0;i<49;i++){
     const peer=await (await post({type:'join',name:'測試'+i,bike:i%19})).json();
     assert.ok(peer.ticket);peers.push(peer);
     const submit=async()=>{
      const t=Date.now();
-     const r=await post({type:'sync',ticket:peer.ticket,pose:trajectory(i,t)});
+     if(!i){if(lastSent)maxGap=Math.max(maxGap,t-lastSent);lastSent=t}
+     const pose=trajectory(i,t).map(v=>Math.round(v*1000)/1000);
+     if(feeds){
+      const result=feeds[peer.ticket.startsWith('x')?1:0].run(JSON.stringify(pose),t+18000,peer.id);
+      assert.equal(result.changes,1);return
+     }
+     const r=await post({type:'sync',ticket:peer.ticket,pose});
      if(r.status!==200)errors.push('sync '+r.status);
      await r.arrayBuffer()
     };
@@ -125,12 +201,25 @@ function metrics(stage,{samples:s,network:n}){
    }));
    async function sample(name){
     await page.waitForTimeout(1700);
+    maxGap=0;
     await page.evaluate(()=>{run.samples=[];run.network=[];run.on=true});
     await page.waitForTimeout(seconds*1000);
+    console.log("peer max send gap",maxGap);
     metrics(name,await page.evaluate(()=>{run.on=false;return run}));
     assert.deepEqual(errors.slice(0,4),[])
    }
    await page.waitForFunction(()=>state()[0]==='ride');
+   await page.keyboard.press('KeyV');
+   const kit=await page.evaluate(()=>inspectRoom());
+   assert.deepEqual(kit.items,outfit);assert.ok(kit.third);
+   console.log('garage + room',JSON.stringify(kit));
+   assert.ok(kit.kitBuffers<100&&kit.kitBytes>0,'same outfit duplicated across bikes');
+   pack=kit.origin;await sample('pack');
+   const match=await page.evaluate(()=>compareBodies());
+   console.log('frozen pose',match);
+   assert.ok(match.draws>=40&&match.batched===2&&match.ink>500&&match.changed<match.ink*.025,'mounted rider rendering');
+   pack=null;
+   await page.keyboard.press('KeyV');
    await page.keyboard.press('KeyE');await page.waitForTimeout(1800);
    await page.click('#pilot');await page.waitForTimeout(800);
    console.log('start',await page.evaluate(()=>state()));

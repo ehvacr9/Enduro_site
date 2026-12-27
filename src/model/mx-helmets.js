@@ -30,8 +30,8 @@ function fitHelmet(m,id,goggles=m.rider.goggles){
  const rider=m.rider;
  if(rider.hat===id&&rider.goggles===goggles)return;
  const shell=rider.helm.children[0];
- const next=copyGear(helmetShape(id,goggles));
- shell.geometry.dispose();shell.geometry=next;rider.hat=id;rider.goggles=goggles;rider.colors=null
+ shell.kitSource=helmetShape(id,goggles);
+ rider.hat=id;rider.goggles=goggles;rider.colors=null
 }
 function sculptHelmet({id,peak,chin,crown,tail,grill},goggles){
  const solidSeries=grill==='diamond';

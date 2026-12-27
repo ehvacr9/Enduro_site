@@ -47,7 +47,7 @@ function makeRider(m,i){
  const torso=group(m.frame),chest=garment(torso,'chest',jersey),armor=garment(torso,'armor',items[6]);
  label(torso,'69','#fff9ec',0,.286,.185,.17,.14,0);
  const helm=group(torso,0,.61,-.069);
- mesh(helm,copyGear(helmetShape(hat,goggles)),kitFinish);
+ gearMesh(helm,helmetShape(hat,goggles));
  const limbs=group(m.frame),arms=[],legs=[];
  for(const s of [-1,1]){
   const a=garment(limbs,'upper',jersey,s),c=garment(limbs,'sleeve',jersey,s);
@@ -61,7 +61,7 @@ function makeRider(m,i){
   legs.push({s,thigh,shin,knee,boot,shaft})
  }
  m.rider={torso,limbs,arms,legs,helm,hat,goggles,chest,armor,items};
- installCockpit(m,dye);paintRider(m,originalKit(i))
+ installCockpit(m,dye);wardrobe.equip(m)
 }
 // 求兩節腿的膝蓋位置。腳背先抬離腳踏，再向後探出、踏實、推地和收回。
 function positionFeet(m,move,p,fall=null){

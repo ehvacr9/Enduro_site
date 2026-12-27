@@ -90,7 +90,8 @@ function paintRider(m,colors){
   if(!o.isMesh)return;
   const tag=o.material.userData.dye;
   if(tag)o.material.color.copy(dyeColor(colors,tag));
-  paintDyeGeometry(o.geometry,colors,r.colors)
+  if(o.kitSource)dressMesh(o,colors);
+  else paintDyeGeometry(o.geometry,colors,r.colors)
  }
  r.torso.traverse(paint);r.limbs.traverse(paint);
  r.colors=colors

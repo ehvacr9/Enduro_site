@@ -961,7 +961,7 @@ function ridingBounds(m){
    blocks.push(part.expandByScalar(pad))
   }
  }
- return {box,blocks,step}
+ return {box,blocks,step,count}
 }
 // 雨天讓 GPU 先處理一批場景，CPU 可同時準備剩餘物件、風鏡和 HUD。
 // 只送出已排好的指令，沒有等待完成或讀回。倒影、後視鏡和飛行不額外送出。
@@ -969,18 +969,20 @@ let tilesUntilFlush=0;
 function submitTerrainBatch(){
  if(tilesUntilFlush>0&&--tilesUntilFlush===0)renderer.getContext().flush()
 }
-function renderTrailView(eye=camera){
- if(mode!=='ride')return renderer.render(world,eye);
+function renderTrailView(eye=camera,tiles=rideTiles){
+ if(mode!=='ride'&&mode!=='fly')return renderer.render(world,eye);
  eye.updateMatrixWorld();
  rideFrustum.setFromProjectionMatrix(rideProjection.multiplyMatrices(eye.projectionMatrix,eye.matrixWorldInverse));
  const shadow=renderer.shadowMap.needsUpdate;
  try{
-  for(const m of rideTiles){
+  for(const m of tiles){
    if(!m.visible||shadow&&m.castShadow)continue;
-   const {box,blocks,step}=m.userData.rideBounds;
+   const {box,blocks,step,count}=m.userData.rideBounds;
    if(!rideFrustum.intersectsBox(box)){m.visible=false;rideHidden.push(m);continue}
    // 近景地形每四列一組。遠景索引的三角形順序不同，不可套用近景的範圍。
-   if(!blocks.length||m.userData.fullIndex&&m.geometry.index!==m.userData.fullIndex)continue;
+   // 飛行中碎石和草葉可能改用較短的索引，也不能用原始順序裁切。
+   if(!blocks.length||m.userData.fullIndex&&m.geometry.index!==m.userData.fullIndex||
+      m.geometry.index&&m.geometry.index.count!==count)continue;
    let a=0,b=blocks.length;
    while(a<b&&!rideFrustum.intersectsBox(blocks[a]))a++;
    if(a===b){m.visible=false;rideHidden.push(m);continue}
@@ -1016,6 +1018,7 @@ function indexScenery(){
 // 384 像素的後視鏡和水面共用遠景清單。只略過整塊都在遠處的林木與地面。
 const outsideMirrors=[];
 function drawMirror(eye){
+ if(mode==='fly')return renderTrailView(eye,flight.nearTiles);
  if(mode!=='ride')return renderer.render(world,eye);
  try{
   for(const m of outsideMirrors)m.visible=false;

@@ -155,7 +155,21 @@ function inspect(){
    paintRider(m,expected);verify(m,expected,true);
    if(mat(white).color.getHex()!==white||mat(dark).color.getHex()!==dark)throw Error('Shared material changed')
   }
-  choose(0);return [bikes.length,shapes.size]
+  choose(0);
+  if(models.filter(m=>m.rideParts).length!==1)throw Error('Retained old cockpit batch');
+  const a=models[0],b=models[1],chest=b.rider.chest.geometry,helmet=b.rider.helm.children[0].geometry;
+  if(a.rider.chest.geometry!==chest||a.rider.helm.children[0].geometry!==helmet)throw Error('Duplicate equipped kit');
+  let disposed=0;
+  const observe=()=>disposed++;
+  chest.addEventListener('dispose',observe);
+  const draft=expected.slice();draft[4]^=0xffffff;
+  paintRider(a,draft);verify(a,draft,false);verify(b,expected,false);
+  if(disposed||a.rider.chest.geometry===chest||a.rider.helm.children[0].geometry!==helmet)throw Error('Changed unrelated equipment');
+  a.rider.chest.geometry.addEventListener('dispose',observe);
+  wardrobe.equip(a);
+  if(disposed!==1||a.rider.chest.geometry!==chest)throw Error('Draft geometry was not released');
+  chest.removeEventListener('dispose',observe);
+  return [bikes.length,shapes.size]
  };
  // 追蹤原本位於游標或兩指之間的 3D 座標，驗證實際投影而非倍率文字。
  window.markKitPoint=({x,y})=>{
