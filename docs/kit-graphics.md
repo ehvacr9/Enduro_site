@@ -1,6 +1,6 @@
 # 越野裝備的彩繪與標誌
 
-[穿裝備](guide.md#穿裝備) · [323 組配色](kit-colors.md) · [裝備造型](kit-models.md)
+[穿裝備](guide.md#穿裝備) · [335 組配色](kit-colors.md) · [裝備造型](kit-models.md)
 
 在「穿裝備」裡先選款式，再選配色。放大後旋轉人偶，從側前方看帽殼和胸口，從背面看帽後、袖側與靴跟。越野衣和越野褲可以各選一個系列，越野帽與護目鏡也各自保留品牌和配色。按「儲存」後同一套圖樣會套用在玩家的騎乘模型。
 
@@ -8,9 +8,9 @@
 
 - 下表的款名連到代表版本的原廠頁、歷年型錄或通路資料。有其他拍攝角度或版本可參照時，另列實品照。部分停售頁會重新導向，區域站也可能先顯示別種顏色。
 - 右欄說明遊戲怎麼畫。以照片中能辨識的大面積分色、字樣方向與相對位置為主。護具、背號、接縫和扣帶會改變可印刷面積。缺少背面照片時，依同系列的構圖和遊戲網格調整，省略未能確認的認證貼紙、細字與贊助標記。
-- 64 款都有品牌圖樣，其中 83 組配色另有織紋、色帶或主題圖案。同系列各色會共用部分版面，未逐色逐面複製。圖形以遊戲內路徑、字形和色塊近似重畫，沒有直接套用實品照片。這些圖樣用於辨識裝備，不代表原廠認證或合作。
+- 72 款都有品牌圖樣，其中 83 組配色另有織紋、色帶或主題圖案。同系列各色會共用部分版面，未逐色逐面複製。圖形以遊戲內路徑、字形和色塊近似重畫，沒有直接套用實品照片。這些圖樣用於辨識裝備，不代表原廠認證或合作。
 
-越野護甲的胸板、護膝的正面各有獨立字標。手背與靴筒改用連續印刷面，主標不再跨過指節墊與扣件。護具的型號和參考來源見[越野護甲與護膝蓋](kit-models.md#07-越野護甲)。
+越野護甲的胸板、護膝正面和護肘外杯各有獨立字標。手背與靴筒改用連續印刷面，主標不再跨過指節墊與扣件。護具的型號和參考來源見[越野護甲與護膝蓋](kit-models.md#06-越野護甲)。
 
 ## 同款實品複查
 
@@ -43,7 +43,11 @@
 | FOX 180 Shield [褲後](https://www.foxriders.sk/fox-180-shield-pant-fluorescent-yellow/) · [衣背](https://www.foxracing.co.za/products/36322-26-180-shield-jersey) | 亮黃接橙色衣襬，後腰深色拼片與狐頭隨腿部動作。遊戲護背會遮住部分背面圖案。 |
 | Leatt 5.5 UltraWeld Tiger Pink · [2026 型錄](https://www.talio.net/pdf/leatt_moto_26_catalog.pdf#page=19) · [背面實品](https://totalmx.ru/goods/Leatt-Moto-5-5-UltraWeld-Jersey-Tiger-Pink?mod_id=318238520) | 桃紅肩背往腰部轉黑，青綠和黃綠紋集中在袖片和兩側。背部字標限於布料，護背和背號仍在外層。 |
 
-## 01 越野褲
+## 01 護膝蓋
+
+標誌固定在膝蓋正面，跟著膝關節轉動，避開底下滑片。見[護膝模型](kit-models.md#01-護膝蓋)。
+
+## 02 越野褲
 
 | 代表款與參考資料 | 遊戲內的圖樣與分色位置 |
 | --- | --- |
@@ -56,7 +60,7 @@
 | [O’NEAL Element](https://www.oneal.eu/en/products/oneal-element-trousers-attack) | Attack 加深淺折線與長字標，讓圖樣在膝上結束。褲色可與 Villain 越野衣分開選。 |
 | [TLD SE Pro](https://troyleedesigns.com/products/fa25-se-pro-pant-stripes-infra-red-black) | Stripes 的黑色後片以白色滾邊收尾，外腿加直向簽名字標。 |
 
-## 02 越野車靴
+## 03 越野車靴
 
 | 代表款與參考資料 | 遊戲內的圖樣與分色位置 |
 | --- | --- |
@@ -69,7 +73,7 @@
 | [Alpinestars Tech 7](https://www.alpinestars.com/products/tech-7-boots-yellow-fluo-black?variant=40548394401850) | Tech 7 的星標靠近脛板中央，亮色殼與黑色骨架各自分色。 |
 | [FOX Comp](https://www.foxracing.com/product/comp-boots/VG-36362-A47.html) · [實品照](https://mxlocker.com/product/fox-racing-comp-boots-orangeyellow-vysgz) | Comp 用橙黃護片襯狐頭，腳背和後跟另放 COMP 小字。 |
 
-## 03 越野衣
+## 04 越野衣
 
 | 代表款與參考資料 | 遊戲內的圖樣與分色位置 |
 | --- | --- |
@@ -82,7 +86,15 @@
 | [O’NEAL Element](https://www.oneal.eu/en/products/oneal-element-jersey-villain-2) | Villain 以黑白網點、黃紅漸層字和鋸齒邊構圖。面罩以遊戲自繪圖案概括原款的漫畫風格。 |
 | [TLD SE Pro](https://troyleedesigns.com/products/fa25-se-pro-jersey-stripes-infra-red-black) | Stripes 用紅黑白折帶包住中央空間，胸前用手寫風格字，袖片改用盾形章。 |
 
-## 04 越野帽
+## 05 護肘
+
+肘杯保留 FOX 狐頭、Alpinestars 星形、O’NEAL 或 Leatt 字標，左右側各自定位。Bionic Flex 用紅色星標。深淺色 Leatt 肘杯分別使用淺色與深色印墨。見[護肘模型與來源](kit-models.md#05-護肘)。
+
+## 06 越野護甲
+
+胸前硬板保留中央標誌，肩帶與側翼不重複印字。見[胸背甲模型](kit-models.md#06-越野護甲)。
+
+## 07 越野帽
 
 | 代表款與參考資料 | 遊戲內的圖樣與分色位置 |
 | --- | --- |
@@ -95,7 +107,7 @@
 | [ACERBIS Impact 3.0](https://www.acerbis.com/eu/products/detail/0022100) · [實品照](https://www.outletmoto.eu/casco-moto-cross-enduro-acerbis-impact-3-0-rosso-fluo-blu-P15535.htm) | Impact 3.0 的撞色面由側冠接向護顎，字樣與後腦的 A 形圖案各自定位。 |
 | [ACERBIS X-Track VTR](https://www.acerbis.com/eu/products/detail/0023901) · [實品照](https://www.motocard.com/en/helmets/acerbis-x_track_vtr_white_black_400.aspx) | X-Track 的長字標沿側面斜排，窄帶延伸到帽簷，保留排氣開口與下緣深色。 |
 
-## 05 越野手套
+## 08 越野手套
 
 | 代表款與參考資料 | 遊戲內的圖樣與分色位置 |
 | --- | --- |
@@ -108,7 +120,7 @@
 | [O’NEAL Element](https://oneal.com/products/oneal-element-racewear-v-24-glove-black-red) | Racewear 按手背寬度放大橫向長字標，腕帶小字配合同色指根，保留黑色指端。 |
 | [TLD Air](https://troyleedesigns.com/products/air-glove-cyclops-446702-black-flo-yellow) · [實品照](https://troyleedesigns.co.uk/products/air-glove-cyclops-446702-black-flo-yellow) | Cyclops 的放射狀螢黃邊、眼白、瞳孔與腕口 AIR 分層描繪。Solid 款保留盾形章。 |
 
-## 06 護目鏡
+## 09 護目鏡
 
 | 代表款與參考資料 | 遊戲內的圖樣與分色位置 |
 | --- | --- |

@@ -29,6 +29,7 @@ function fittingRoom(){
   const wristTest=on(5,0,.25,.42,.65),grip=on(5,.43,.65,.8,1);
   const left=on(4,.02,.24,.31,.54),right=on(4,.43,.67,.76,.99);
   const flex=left+right;
+  const elbows=on(8,0,.22,.76,1),bendTest=on(8,.2,.39,.42,.58)+on(8,.49,.67,.68,.82);
   const shift=.014*sway+.088*(right-left);
   const bend=.082*crouch+.04*flex+.013*pantsCheck+.01*reach;
   hips.position.set(shift,.93-bend,.02+.072*crouch-.029*flex);
@@ -56,7 +57,7 @@ function fittingRoom(){
    shaft.quaternion.setFromUnitVectors(up,axis.subVectors(joint,ankle).normalize());
    shaft.rotateY(-s*.14);shaft.scale.y=1
   }
-  for(const {s,a,c,el,glove,wrist,knuckles,fingers} of r.arms){
+  for(const {s,a,c,el,glove,wrist,tricep,knuckles,fingers} of r.arms){
    const body=v=>v.applyQuaternion(torso.quaternion).add(torso.position);
    const head=v=>body(v.applyQuaternion(helm.quaternion).add(helm.position));
    const shoulder=body(V(s*.208,.356,0));
@@ -80,6 +81,12 @@ function fittingRoom(){
     V(-s*.54,-1,0),V(s*.44,0,-1));
    if(jacket)aim(jacket,body(V(s*.16,.163-.057*tuck,-.224)),V(-s*.35,-1,0),V(s*.57,0,-1));
    if(reach)aim(reach,V(s*(.267+.043*reach),1.126+.036*reach,-.526),V(0,-.33,-1),V(0,1,-.32));
+   if(elbows){
+    // 向前抬手，先左後右屈肘，再伸直確認上臂束帶沒有滑動。
+    const curl=s<0?on(8,.2,.39,.42,.58):on(8,.49,.67,.68,.82);
+    aim(elbows,V(s*(.292-.068*curl),1.092+.27*curl,-.542+.185*curl),
+     V(-.2*s,-.25+1.2*curl,-1+.48*curl),V(s,.23,0))
+   }
    if(wristTest){
     // 右掌先伸出，左手從外側繞到右腕，壓緊腕帶後兩手分開試握。
     const snug=on(5,.22,.32,.36,.46);
@@ -96,7 +103,7 @@ function fittingRoom(){
    }
    hand.z-=.079*sin(PI*(jacket+pantsCheck+secure+capTest))+.058*sin(PI*wristTest);
    const line=V().subVectors(hand,shoulder),length=line.length();line.normalize();
-   const pole=V(s*(.67+.56*(reach+grip)),-.3-.52*high,1-1.76*high-.66*(reach+grip));
+   const pole=V(s*(.67+.56*(reach+grip+elbows)+.38*bendTest),-.3-.52*high,1-1.76*high-.66*(reach+grip+elbows));
    pole.addScaledVector(line,-line.dot(pole)).normalize();
    el.position.copy(shoulder).lerp(hand,.49).addScaledVector(pole,sqrt(max(.003,.318**2-length**2*.25)));
    link(a,shoulder,el.position);link(c,el.position,hand);
@@ -106,7 +113,7 @@ function fittingRoom(){
     const raised=new T.Quaternion().setFromRotationMatrix(new T.Matrix4().makeBasis(x,axis,z));
     c.quaternion.slerp(raised,smooth(0,.45,high))
    }
-   fitCuff(c,wrist,el,glove);
+   fitCuff(c,wrist,el,glove,a,tricep);
    knuckles.position.copy(hand);
    const palm=(x,y,z)=>V(x,y,z).applyQuaternion(pose).add(hand);
    for(const f of fingers){

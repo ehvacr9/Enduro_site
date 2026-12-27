@@ -2304,7 +2304,7 @@ button.keyCap:hover,button.keyCap:focus-visible{background:#ec682f;color:white;b
 }
 #kitStage,#kitHeading,#kitOrbit{grid-area:1/1}
 #kitStage{cursor:grab;touch-action:none;position:relative;overflow:hidden}
-#kitLabels .left{max-width:max(60px,calc(50% - env(safe-area-inset-left) - 64px))}
+#kitLabels .left{max-width:max(52px,calc(50% - env(safe-area-inset-left) - 64px))}
 #kitLabels{position:absolute;inset:0;pointer-events:none;transition:opacity .18s;container-type:size;overflow:hidden}
 #kitLabels.clear{opacity:0}
 #kitLabels svg{position:absolute;inset:0;width:100%;height:100%;overflow:visible;stroke:#fffc;stroke-width:1.4;filter:drop-shadow(0 1px 1px #081e1ed9)}
@@ -2312,7 +2312,7 @@ button.keyCap:hover,button.keyCap:focus-visible{background:#ec682f;color:white;b
 #kitLabels .active circle{fill:var(--fire);stroke:#fff}
 #kitLabels .active path{stroke:#ff8142;stroke-width:2}
 #kitLabels div{
- position:absolute;transform:translateY(-50%);width:var(--tag-width);padding:.53em .8em;
+ container-type:inline-size;position:absolute;transform:translateY(-50%);width:var(--tag-width);padding:.53em .8em;
  color:#fffaf0;background:linear-gradient(115deg,#112626e8,#122322c9);border:1px solid #fffffb55;
  border-radius:6px;box-shadow:0 3px 10px #0d141624;line-height:1.25;font-size:clamp(11px,1.84cqw,16px)
 }
@@ -2329,6 +2329,14 @@ button.keyCap:hover,button.keyCap:focus-visible{background:#ec682f;color:white;b
 }
 @container (max-width:380px){
  #kitLabels div{padding:3px;font-size:10px;letter-spacing:-.16px}
+}
+@container (max-height:298px){
+ #kitLabels div{font-size:10px;line-height:1.05;padding:2px 4px}
+ #kitLabels small{margin-bottom:1px}
+}
+@container (max-width:94px){
+ #kitLabels strong span{display:none}
+ #kitLabels strong{white-space:normal;line-height:1.05;overflow-wrap:anywhere;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical}
 }
 @media(prefers-reduced-motion:reduce){#kitLabels{transition:none}}
 #kitStage:active{cursor:grabbing}
@@ -2389,7 +2397,7 @@ button.keyCap:hover,button.keyCap:focus-visible{background:#ec682f;color:white;b
 #kitOptions span{font-size:clamp(10px,.8vw,14px);white-space:nowrap}
 #kitOptions :is([data-model=impact],[data-model="3df"]) span{font-family:Arial,sans-serif;font-size:min(.86em,11.7cqw);letter-spacing:-.02em}
 #kitOptions canvas{display:block;position:static;width:100%;height:clamp(32px,8vh,92px);object-fit:contain;filter:drop-shadow(0 3px 2px #0005)}
-#kitRack{grid-area:2/1/3/-1;display:grid;grid-template-columns:repeat(8,minmax(0,1fr));gap:clamp(6px,.9vw,16px);padding:1.8vh var(--right) max(1.8vh,env(safe-area-inset-bottom)) var(--left);background:#0e1c1cf7;border-top:1px solid #fdfff348}
+#kitRack{grid-area:2/1/3/-1;display:grid;grid-template-columns:repeat(9,minmax(0,1fr));gap:clamp(6px,.9vw,16px);padding:1.8vh var(--right) max(1.8vh,env(safe-area-inset-bottom)) var(--left);background:#0e1c1cf7;border-top:1px solid #fdfff348}
 #kitRack button{display:flex;flex-direction:column;min-height:0;position:relative;overflow:hidden;gap:2px;padding:5px 0;color:var(--milk);background:linear-gradient(#ffffff19,#ffffff06);border:1px solid var(--edge)}
 #kitRack button:hover{background-color:#ffffff14}
 #kitRack svg{width:86%;flex:1;min-height:0;stroke:none;filter:drop-shadow(0 3px 3px #0005)}

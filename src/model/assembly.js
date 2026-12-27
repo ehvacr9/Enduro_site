@@ -52,7 +52,8 @@ function makeRider(m,i){
  for(const s of [-1,1]){
   const a=garment(limbs,'upper',jersey,s),c=garment(limbs,'sleeve',jersey,s);
   const wrist=rod(limbs,0x232931,[0,0,0],[0,1,0],.037,.032,10);
-  arms.push({a,c,wrist,el:riderGear.elbow(limbs,s,dye.pad),glove:blob(limbs,dye.glove,0,0,0,.059,.064,.072),s});
+  arms.push({a,c,wrist,el:garment(limbs,'elbow',items[8],s),tricep:garment(limbs,'tricep',items[8],s),
+   glove:blob(limbs,dye.glove,0,0,0,.059,.064,.072),s});
   const thigh=garment(limbs,'thigh',pants,s);
   const shin=rod(limbs,dye.pants,[0,0,0],[0,1,0],.069,.048,9);
   const knee=group(limbs),boot=group(limbs),shaft=group(limbs);
@@ -220,7 +221,7 @@ function riderPose(m,weight,roll,drop,stunt=0,state=p,fall=null){
   1.549*look-(fall?.yaw||0)-.17*support*Math.sign(pView.leg),.067*sin(PI*look)+roll*(fall?.brace||0)*.32,'YXZ');
  function move(o,a,b){let v=b.clone().sub(a);o.position.copy(a).lerp(b,.5);o.scale.y=v.length();alignFabric(o,v.normalize())}
  positionFeet(m,move,pView,fall);
- for(let {a,c,el,glove,wrist,s} of arms){
+ for(let {a,c,el,glove,wrist,tricep,s} of arms){
   let shoulder=V(s*.19,.34,0).applyQuaternion(torso.quaternion).add(torso.position);
   glove.position.copy(m.instruments.grips[s<0?0:1].anchor.position).applyQuaternion(m.steer.quaternion).add(m.steer.position);
   if(fall&&fall.side===s&&fall.reach>0){
@@ -247,6 +248,6 @@ function riderPose(m,weight,roll,drop,stunt=0,state=p,fall=null){
    el.position.lerp(elbow,fall.loss)
   }
   move(a,shoulder,el.position);move(c,el.position,glove.position);
-  fitCuff(c,wrist,el,glove)
+  fitCuff(c,wrist,el,glove,a,tricep)
  }
 }

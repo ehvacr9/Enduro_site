@@ -2,9 +2,17 @@
 
 [操作指南](guide.md#穿裝備) · [越野帽](helmets.md) · [騎士動作](rider-gear.md)
 
-在車庫按「穿裝備」，點下排任何部位即可試穿。每類第一款是預設款，可從人偶兩側的標註核對品牌和型號。八個部位各有八款，所有款式都能獨立挑選[原廠配色](kit-colors.md)。
+在車庫按「穿裝備」，點下排任何部位即可試穿。每類第一款是預設款，可從人偶兩側的標註核對品牌和型號。九個部位各有八款，所有款式都能獨立挑選[原廠配色](kit-colors.md)。
 
 選款時對照歷年評測、舊款型錄與現行原廠產品頁，優先保留在騎乘距離仍看得出的輪廓、分片、扣具和接合方式。以下左欄連到參考產品或評測，右欄記錄遊戲的造型取捨。所有款式都用遊戲的幾何模型重新繪製。造型、比例、色塊與通風紋路依角色調整，[標誌和分色](kit-graphics.md)分區繪製，商品圖只用於比對。遊戲中的搭配不代表實品尺寸相容，也不會改變車輛性能或防護效果。
+
+## 編號怎麼排
+
+- **01 護膝蓋 → 02 越野褲 → 03 越野車靴**。參照 [MXstore 的穿戴順序](https://www.mxstore.com.au/blog/helpful-guides/ultimate-guide-to-motocross-gear/)，先固定膝部，再拉起褲管並扣靴。
+- **04 越野衣 → 05 護肘 → 06 越野護甲**。以遊戲裡常見的外穿硬殼搭配為例，讓手臂先活動再扣上胸背甲。[Alpinestars](https://www.alpinestars.com/collections/mx-elbow-protection) 也列出軟式護肘套在衣袖內的穿法。內穿胸甲同樣可先於越野衣。為了方便比較，試穿和騎乘都會顯示護膝和護肘的外觀。
+- **07 越野帽 → 08 越野手套 → 09 護目鏡**。參照 [Motocard](https://www.motocard.com/en/blog/tutorials/how-to-gear-up/equipate-correctamente-motocross/)，先扣好帽帶再戴手套，最後整理鏡帶。
+
+這是選單的參考排列。玩家可任意選擇，實品請以各款的穿戴說明為準。
 
 ## 近看裝備
 
@@ -14,7 +22,7 @@
 | --- | --- | --- |
 | 越野帽 | [O’NEAL 10 SRS Carbon](https://oneal.com/products/10-srs-carbon) 的護顎有濾網，[AIROH Aviator 3](https://www.airoh.com/en/modello/aviator-3/) 用後擾流板排氣。[ACERBIS](https://www.acerbis.com/eu/products/detail/0023901) 也在後頸和側下方安排排氣。 | 從帽簷下看遮光底、孔緣及固定臂。轉到側後方比較各款的側冠進排氣口、導風肋與後頸飾條。不同帽型的比例見[八款越野帽](helmets.md)。 |
 | 護目鏡 | [100% Armega](https://www.100percent.com/pages/armega) 的寬鏡帶、進氣孔及貼臉泡棉，與 [SCOTT Prospect 2.0](https://www.scott-sports.com/us/en/product/scott-prospect-2-0-goggle?article=4214711035281) 的三層泡棉、四角固定點。 | 側面看鏡框厚度、分層泡棉和側扣。正面看撕片定位釘及鼻樑開口。移動視角時，亮帶會隨鏡片曲率改變。 |
-| 越野衣 | [FOX Flexair](https://www.foxracing.com/product/flexair-detonate-jersey/29605.html) 採立體袖型與打孔，[Leatt UltraWeld](https://int.leatt.com/products/moto-5-5-ultraweld-jersey) 有網布、貼合接縫及無領設計。外層胸背甲參考 [Leatt 4.5 Pro EVO](https://int.leatt.com/collections/mtb-chest-protection/products/chest-protector-4-5-pro-evo-my27) 的分片結構。 | 看袖管的收量、拼接線、衣料細孔與袖口。前胸中央有格網，兩側是護胸、肋部疊片，背號下方有分段背甲。胸背甲是共用配件。 |
+| 越野衣 | [FOX Flexair](https://www.foxracing.com/product/flexair-detonate-jersey/29605.html) 採立體袖型與打孔，[Leatt UltraWeld](https://int.leatt.com/products/moto-5-5-ultraweld-jersey) 有網布、貼合接縫及無領設計。外層胸背甲參考 [Leatt 4.5 Pro EVO](https://int.leatt.com/collections/mtb-chest-protection/products/chest-protector-4-5-pro-evo-my27) 的分片結構。 | 看袖管的收量、拼接線、衣料細孔與袖口。前胸中央有格網，兩側是護胸、肋部疊片，背號下方有分段背甲。胸背甲和護肘可分開選配。 |
 | 越野褲 | [FOX 360](https://www.foxracing.com/product/360-foundry-pant/40695.html?cgid=motocrosspants-mens&dwvar_40695_color=014) 膝內側有雙層耐磨區，[Techstar Knif](https://www.alpinestars.com/products/techstar-knif-pants) 膝前用立體彈性拼片。[Bionic Plus](https://www.alpinestars.com/products/bionic-plus-knee-protectors) 可看到硬殼、軟墊與束帶的分工。 | 大腿外側有滾邊，內側用深色耐磨布。試蹲時可觀察褲管、膝窩彈性帶及護膝轉軸。腰扣為共用造型。 |
 | 越野車靴 | [Gaerne SG12](https://uk.gaerne.com/sg12-realm/) 的四扣、雙段踝樞紐與包覆式後跟，對照 [Alpinestars Tech 10](https://www.alpinestars.com/products/tech-10-boots) 的雙樞軸和前側支撐。 | 看靴筒外側的齒條、壓扣與鉸釘，前側的護脛壓筋、踝部波紋，後方的包跟與底邊。保留三扣和四扣的款式差異。 |
 | 越野手套 | [FOX Dirtpaw](https://www.foxracing.com/product/dirtpaw-gloves/31324.html) 手背有立體橡膠護片及網布指縫。[Leatt 4.5 Lite](https://int.leatt.com/products/moto-4-5-lite-glove) 使用薄型凝膠護片與預彎剪裁。 | 放大看腕口、指根伸縮片、虎口接縫與護墊。縮圖攤開手背，實際騎乘時指節隨手把、油門和拉桿轉動。 |
@@ -62,7 +70,7 @@
 | [O’NEAL Element Factor](https://oneal.com/products/oneal-element-factor-jersey-black-white) | 寬鬆袖管、較寬的腰身與收束腕口。 |
 | [Troy Lee Designs SE Pro](https://troyleedesigns.com/en-eu/products/sp25-se-pro-jersey-vectra-black) | 窄袖口、側面波形裁片、短條通風紋。 |
 
-胸背甲、護肘及背號共用。點「衣身」與「護肩」可分開調色。
+衣身、衣袖依越野衣款式配色。護肘與胸背甲保留各自的選擇。
 
 ## 越野褲
 
@@ -94,7 +102,22 @@
 
 靴筒朝向膝蓋，鞋頭與鞋底則跟隨腳掌。八款共用腳踏接觸面與煞車踏點，避免造型變更讓腳浮在踏板上。
 
-## 07 越野護甲
+## 05 護肘
+
+以歷代硬殼款、彈性袖套和帶滑塊的軟式護具作比較。兩臂各有上臂與前臂兩套網格，肘杯的外側有獨立字標。上臂束帶跟著大臂，前臂護片沿小臂指向手腕。彎肘時以肘尖為共用原點，衣袖收短時縮短護片靠腕端的範圍。儲存後抬起雙手，左右依序彎伸。
+
+| 參考款與資料 | 遊戲內的辨識點 |
+| --- | --- |
+| FOX [早期 Titan Race 04264](https://www.foxracing.com/product/titan-race-elbow-pads/04264.html?dwvar_04264_color=001) 與 [Titan Race CE 25194](https://www.foxracing.com/product/titan-race-ce-elbow-pads/25194.html) | 延續兩代覆蓋上臂後側、肘尖與前臂的三片式輪廓，選單合為一款。 |
+| FOX [Titan Sport CE](https://www.foxracing.com/product/titan-sport-ce-elbow-pads/25195.html) | 窄杯、較短的前臂外片和彈性束帶，省去大臂硬蓋。 |
+| FOX [Titan Pro D3O CE](https://foxracing.co.uk/product/titan-pro-d3o-ce-elbow-pads/25193.html?dwvar_25193_color=001) | 兩側鉸接、加長護臂與橘色內襯透出的蜂巢孔。 |
+| Alpinestars [Bionic Plus](https://www.alpinestars.com/products/bionic-plus-elbow-protectors) | 上下兩道調節帶、不對稱前臂護片、六角通風格。 |
+| Alpinestars [Bionic Flex](https://www.alpinestars.com/products/bionic-flex-elbow-protector) | 貼身軟套取代大臂扣座，外側用紅色星標和透氣格。 |
+| O’NEAL [Pro III](https://www.oneal.eu/en/products/oneal-pro-iii-elbow-pads) | 硬質分段護殼、斜開口、搭扣和橫向字標。 |
+| Leatt [Contour](https://mtb.leatt.pl/en/products/elbow-guard-contour) 與[舊版說明書](https://www.revzilla.com/assets/0007/7576/Elbow_Guard_Contour_M.I_Tag_V5.pdf) | 左右分向的長前臂片、寬肘杯、交叉束帶。 |
+| Leatt [3DF 6.0](https://leatt.de/en/products/elbow-guard-3df-6-0) 與[原廠結構說明](https://za.leatt.com/collections/protection-sale/products/elbow-guard-3df-6-0-sale) | 軟墊側面加兩條硬滑塊，搭配較短的前臂和交叉束帶。 |
+
+## 06 越野護甲
 
 越野衣的胸片、衣領、袖口與下襬單獨成形。縮圖只顯示所選的單件，試穿和騎乘再把護甲穿在外層。背號保留在最外面。儲存時騎士會扣緊兩側，再前伸雙臂。
 
@@ -109,7 +132,7 @@
 | Leatt [3.5 Pro](https://us.leatt.com/collections/moto-chest-protection/products/chest-protector-3-5-pro) | 肩蓋下有軟墊，搭配短胸板。 |
 | Leatt [5.5 Pro Evo](https://us.leatt.com/collections/all-products/products/chest-protector-5-5-pro-evo-my27) | 加寬胸背板、分片側翼和較大的肩部包覆。 |
 
-## 08 護膝蓋
+## 01 護膝蓋
 
 護膝跟著膝關節轉動，越野褲只控制褲料。儲存時屈膝、雙手向膝蓋靠近再起身。遊戲以可見外殼表現款式差異，靴筒內的長護脛縮短，轉軸為造型，沒有模擬內部機構。
 
@@ -127,7 +150,7 @@
 ## 穿模檢查範圍
 
 - 八頂帽、八款護目鏡交叉測試 64 組，量測鏡片與鏡帶染色表面是否切入帽殼和帽簷。
-- 試穿時的八個穿戴檢查動作各取 11 個位置，以 64 組交叉搭配檢查兩側手腕與膝靴接合，共 5,632 組。另檢查雙手彼此、手與胸甲和大腿的間隙，扶帽與理鏡帶時也檢查手和帽體。
-- 每款車測試 64 種越野衣與越野手套搭配，同步測試 64 種越野褲與靴子搭配。19 款車各取六種姿勢，合計 7,296 組。檢查左右袖口與指節護塊、靴身與大腿、護脛與膝片。姿勢包含坐姿、站姿、前後移重心轉把煞車與左右伸腿。出腳時一併輸入車身傾角與轉向，檢查膝片下緣是否隨小腿轉動並避開靴筒。若關節矩陣或碰撞範圍出現無效座標，測試會中止並報錯。
+- 試穿時的九個穿戴檢查動作各取 11 個位置，以 64 組交叉搭配檢查兩側手腕與膝靴接合，共 6,336 組。另檢查雙手彼此、手與胸甲和大腿的間隙，扶帽與理鏡帶時也檢查手和帽體。
+- 每款車測試 64 種越野衣與越野手套搭配，同步測試 64 種越野褲與靴子搭配。19 款車各取六種姿勢，合計 7,296 組。檢查肘杯外側與袖面、護肘與指節護塊、左右袖口與指節護塊、靴身與大腿、護脛與膝片。姿勢包含坐姿、站姿、前後移重心轉把煞車與左右伸腿。出腳時一併輸入車身傾角與轉向，檢查膝片下緣是否隨小腿轉動並避開靴筒。若關節矩陣或碰撞範圍出現無效座標，測試會中止並報錯。
 - 另在七款有膨脹室或踩發機構的車上，以八組越野褲與越野車靴搭配取樣 22,488 次。檢查伸腿、踩地、煞車和適用車款的冷熱車踩發動作，包含排氣管、腳踏、引擎、後煞車與踩發桿的相對位置。
 - 可見零件以三角網格做相交判定。靴筒包覆褲管、內袖接合腕口等刻意疊合處允許接觸。這些檢查涵蓋指定部位與姿勢，未逐幀窮舉所有摔車、地形和動畫組合。

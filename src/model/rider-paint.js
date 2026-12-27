@@ -2,13 +2,13 @@
 const kitParts=[
  ['越野帽','帽體','帽簷'],['護目鏡','鏡片','鏡帶'],['越野衣','衣身','肩布'],
  ['越野褲','褲身','側片'],['越野車靴','靴身','護脛'],['越野手套','手背','指節'],
- ['越野護甲','胸背板','肩帶'],['護膝蓋','膝蓋','束帶']
+ ['越野護甲','胸背板','肩帶'],['護膝蓋','膝蓋','束帶'],['護肘','肘杯','前臂帶']
 ];
 function originalKit(i){
  const suit=i===9?0x166043:bikes[i].paint[0];
- return [white,suit,0xff9223,0x303842,suit,i===5?0x2855af:white,dark,suit,0x2e353e,0xe6e8db,bikes[i].paint[0],white,0x222529,0x454b50,0x222529,0x454b50]
+ return [white,suit,0xff9223,0x303842,suit,i===5?0x2855af:white,dark,suit,0x2e353e,0xe6e8db,bikes[i].paint[0],white,0x222529,0x454b50,0x222529,0x454b50,0x222529,0x454b50]
 }
-// 三色款的細條隨同一組主副色變更，共用原有網格與存檔的 16 色區。
+// 三色款的細條隨同一組主副色變更，共用原有網格與存檔的 18 色區。
 function dyeColor(colors,{zone,shade,detail}){
  let rgb=colors[zone];
  if(detail){
@@ -33,7 +33,7 @@ function riderDyes(i){
  return {
   jersey:dye(4),pad:dye(5),pants:dye(6),knee:dye(7),
   boot:dye(8),guard:dye(9),glove:dye(10),knuckle:dye(11),
-  shell:dye(12),strap:dye(13),cup:dye(14),band:dye(15)
+  shell:dye(12),strap:dye(13),cup:dye(14),band:dye(15),elbow:dye(16),cuff:dye(17)
  }
 }
 // 在原有合批過程記錄可染色的頂點範圍。第二次合批（騎乘手腳）沿用第一次的區段。

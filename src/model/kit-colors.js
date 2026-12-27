@@ -435,6 +435,15 @@ const kitFinishes=(()=>{
    dual:[tone('black','黑','Black',black,carbon),tone('white','白','White',white,black),tone('grey','鍛灰','Forge Grey',graphite,black)],
    'dual-pro':[tone('black','黑','Black',ink,graphite),tone('white','白','White',white,ink)],
    '3df':[tone('black','黑','Black',carbon,ink)]
+  },{
+   'el-race':[tone('black','黑','Black',black,graphite)],
+   'el-sport':[tone('black','黑','Black',carbon,ink)],
+   'el-pro':[tone('black','黑','Black',black,dark)],
+   'el-plus':[tone('black','黑','Black',carbon,black)],
+   'el-flex':[tone('black-red','黑／紅','Black Red',ink,red)],
+   'el-iii':[tone('black','黑','Black',black,carbon)],
+   contour:[tone('black','黑','Black',black,graphite),tone('white','白／黑','White / Black',white,ink),tone('flint','燧石灰','Flint',stone,carbon)],
+   'el-60':[tone('black','黑','Black',ink,carbon),tone('white','白／黑','White / Black',pearl,black),tone('flint','燧石灰','Flint',stone,dark)]
   }
  ]
 })();

@@ -1,8 +1,9 @@
-// 01～08 是部位編號。展架與存檔的索引分開，讓舊穿搭能沿用。
+// 01～09 是部位編號。展架與存檔的索引分開，讓舊穿搭能沿用。
 const wardrobe=(()=>{
  const key='ghk/rider-kit/2',panel=$('wardrobe'),stage=$('kitStage'),rack=$('kitRack');
  const grid=$('kitOptions'),labels=kitLabels();
- const categories=[3,4,2,0,5,1,6,7];
+ // 護膝先於褲靴，硬殼護肘與胸甲採外穿。編號是參考順序，玩家仍可自由切換。
+ const categories=[7,3,4,2,8,6,0,5,1];
  // 依 kitParts 的部位索引設定穿戴檢查動作、長度與兩段提示。
  const checks=[
   [2080,'扶穩帽體','檢查鬆動'],
@@ -12,11 +13,12 @@ const wardrobe=(()=>{
   [1920,'左腳承重','右腳承重'],
   [2030,'調整腕口','試握拉桿'],
   [1960,'扣緊側帶','前伸檢查'],
-  [2130,'屈膝就位','起身檢查']
+  [2130,'屈膝就位','起身檢查'],
+  [2160,'左臂彎伸','右臂彎伸']
  ];
  bindTurnedScroll($('kitPanel'),e=>!e.target.closest('#kitColors'));
  const hex=n=>'#'+n.toString(16).padStart(6,'0');
- const valid=a=>Array.isArray(a)&&(a.length===12||a.length===kitParts.length*2)&&a.every(n=>Number.isInteger(n)&&n>=0&&n<=0xffffff);
+ const valid=a=>Array.isArray(a)&&(a.length===12||a.length===16||a.length===kitParts.length*2)&&a.every(n=>Number.isInteger(n)&&n>=0&&n<=0xffffff);
  function read(){
   try{
    const saved=JSON.parse(localStorage.getItem(key));
@@ -99,7 +101,8 @@ const wardrobe=(()=>{
   '<path fill="var(--a)" d="M17 4h27l-3 22 8 11 17 5 2 9-31 2-6-4-17 2 3-15 4-6z"/><path fill="#1a2027" d="m14 45 16-1 8 4 30-2v6l-33 2-5-4-16 2zM17 4h27v5H17z"/><path fill="var(--b)" d="m30 9 15 1-4 18-10-2zM21 13l12 2v4l-12-2zM21 21l13 3v4l-13-3zM38 34l6-4 8 9-4 3zM54 39l12 3 1 4H52z"/><circle cx="28" cy="35" r="7" fill="#20262b"/><circle cx="28" cy="35" r="4" fill="var(--b)"/><path fill="#a9b8bb" d="M21 13h5v6h-5zM21 22h5v6h-5z"/>',
   '<g transform="rotate(21 38 27)"><path fill="var(--a)" d="M23 50 20 37 9 24l4-5 10 6V8l6-1 2 13V3h7l1 17 1-18 7 1v18l3-14 6 2-1 23-7 19z"/><path fill="var(--b)" d="m22 20 7-1 1 7-7 2zM32 18h6v8h-6zM40 18h7v8h-7zM49 20h6v8h-6zM23 30l17 6 12-6-3 7-10 4z"/><path fill="#161d24" d="m22 44 28 1-1 9-26-1z"/><path fill="var(--b)" d="M27 46h13v4H27z"/></g>',
   '<path fill="var(--b)" d="M11 15 25 5l6 2 7 7 8-7 6-2 14 11-4 11-6-1-2 23-16 4-17-4-2-23-5 2z"/><path fill="#172329" d="M21 8l10 12h14L55 8l5 10-5 22-17 7-17-7-5-22z"/><path fill="var(--a)" d="m19 14 12 6h14l12-6-3 16-16 7-16-7zM22 34l16 7 16-7v6l-16 7-16-7z"/><path fill="#fff" d="M28 24h20l-10 7z" opacity=".85"/>',
-  '<g transform="rotate(12 38 28)"><path fill="var(--b)" d="M22 4h30l5 14-4 15-6 19H28l-6-20-4-15z"/><path fill="#152129" d="M25 7h24l7 12-4 10-14 7-14-7-5-11zM27 35l11 5 12-5-4 13H30z"/><path fill="var(--a)" d="M29 10h17l6 9-4 7-10 5-11-5-4-8z"/><path fill="#fff" opacity=".83" d="M28 14h19l-2 3H30zM33 22h10l-5 4z"/><circle fill="#bfcacb" cx="18" cy="21" r="3"/><circle fill="#bfcacb" cx="57" cy="21" r="3"/></g>'
+  '<g transform="rotate(12 38 28)"><path fill="var(--b)" d="M22 4h30l5 14-4 15-6 19H28l-6-20-4-15z"/><path fill="#152129" d="M25 7h24l7 12-4 10-14 7-14-7-5-11zM27 35l11 5 12-5-4 13H30z"/><path fill="var(--a)" d="M29 10h17l6 9-4 7-10 5-11-5-4-8z"/><path fill="#fff" opacity=".83" d="M28 14h19l-2 3H30zM33 22h10l-5 4z"/><circle fill="#bfcacb" cx="18" cy="21" r="3"/><circle fill="#bfcacb" cx="57" cy="21" r="3"/></g>',
+  '<g transform="rotate(-24 38 28)"><path fill="var(--b)" d="M11 8l23-4 9 11 24 9-4 21-25 3-17-6z"/><path fill="#141e24" d="M18 11l14-3 6 9-12 7zM46 21l17 5-2 15-16-2z"/><path fill="var(--a)" d="M23 25l11-10 12 5 4 15-11 11-13-3z"/><path fill="#cbd3d2" d="M16 12l15-4 2 4-15 5zM53 23l5 2-2 14-5-1zM28 27h16l-8 7z"/><circle cx="35" cy="39" r="3" fill="#111820"/></g>'
  ];
  const tabs=categories.map((i,j)=>{
   const button=document.createElement('button');
@@ -433,7 +436,7 @@ const wardrobe=(()=>{
   studio.lookAt(center);
   if(followPart&&zoom>1){
    // 按加減鍵或切換部位時，才使用關節位置帶動視線。
-   const target=[r.helm,r.helm,r.torso,r.legs[1].knee,r.legs[1].shaft,r.arms[1].knuckles,r.torso,r.legs[1].knee][part];
+   const target=[r.helm,r.helm,r.torso,r.legs[1].knee,r.legs[1].shaft,r.arms[1].knuckles,r.torso,r.legs[1].knee,r.arms[1].el][part];
    const focus=target.getWorldPosition(V());
    if(part===2||part===6)focus.y+=.24;
    if(part===3)focus.y+=.2;

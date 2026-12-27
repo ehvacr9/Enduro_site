@@ -1,9 +1,9 @@
 // 穿裝備的標註固定分列兩側。引線使用已繪製的關節位置，不額外更新三維場景。
 function kitLabels(){
  const layer=$('kitLabels'),svg=layer.firstElementChild,point=V(),other=V();
- const offsets=[.11,.105,.044,.068,.062,.04,.056,.055];
+ const offsets=[.11,.105,.044,.068,.062,.04,.056,.055,.069];
  const labels=[
-  [1,.105],[-1,.247],[-1,.418],[1,.626],[-1,.80],[1,.454],[1,.28],[-1,.609]
+  [1,.09],[-1,.22],[-1,.397],[1,.704],[-1,.767],[1,.55],[1,.241],[-1,.584],[1,.397]
  ].map(([side,y],i)=>{
   const label=document.createElement('div');
   label.className=side>0?'right':'left';label.setAttribute('role','listitem');
@@ -16,7 +16,8 @@ function kitLabels(){
  });
  function update(worn,part){
   labels.forEach(({label,link},i)=>{
-   label.lastElementChild.textContent=worn[i].brand+' '+worn[i].name;
+   const brand=document.createElement('span');brand.textContent=worn[i].brand+' ';
+   label.lastElementChild.replaceChildren(brand,worn[i].name);
    label.classList.toggle('active',part===i);link.classList.toggle('active',part===i)
   })
  }
@@ -43,7 +44,7 @@ function kitLabels(){
    else if(i===6)project(point,r.torso,.306,-.181);
    else{
     // 旋轉到另一側後，改指向靠近標註的那隻手或腳。
-    const limbs=i===2||i===5?r.arms:r.legs,part=i===2?'a':i===3?'thigh':i===4?'shaft':i===7?'knee':'knuckles';
+    const limbs=i===2||i===5||i===8?r.arms:r.legs,part=i===2?'a':i===3?'thigh':i===4?'shaft':i===7?'knee':i===8?'el':'knuckles';
     const height=i===4?.14:i===2?-.18:0;
     project(point,limbs[0][part],height,0);
     project(other,limbs[1][part],height,0);

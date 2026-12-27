@@ -32,7 +32,7 @@ function markGear(g,piece,id,goggles,side){
  if(fabric)for(let i=0;i<tag.length;i+=4)tag[i]=1;
  for(const region of g.userData.dyes||[]){
   const [dye,a,b]=region,{zone}=dye;
-  const finish=fabric?1:zone===2?4:zone===3?3:zone===8?5:zone===4||zone===6||zone===10?2:0;
+  const finish=fabric||zone===17&&id==='el-flex'?1:zone===2?4:zone===3?3:zone===8?5:zone===4||zone===6||zone===10?2:0;
   if(!fabric&&finish)for(let i=a*4;i<b*4;i+=4)tag[i]=finish;
   // 只印在帽殼、鏡帶和主布面。讓鏡片、硬件、縫邊與第三色壓條保有原材質。
   if(!dye.detail&&!dye.shade&&[0,3,4,6,10].includes(zone)){

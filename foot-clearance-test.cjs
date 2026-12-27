@@ -99,11 +99,15 @@ function checkClearance(outfits=false,fittingOnly=false){
    const m=garageBike(i),r=m.rider;
    selected=i;
    // 同一款式的三角形不變。沿用各自的關節矩陣，每一幀仍會更新所有頂點及包圍盒。
-   const clothes=[],gear=[];
+   const clothes=[],gear=[],elbows=[];
    // 整件車衣配每一副手套，整件車褲配每一雙靴子。四肢各自測量。
    for(let j=0;j<8;j++)for(let k=0;k<8;k++){
     const items=kitSelection();
-    for(const n of (i?[2,3,4,5,6,7]:[0,1,2,3,4,5,6,7]))items[n]=kitModels[n][n===1||n===4||n===5||n===6?k:j].id;
+    for(let n=i?2:0;n<kitModels.length;n++){
+     // 每款護肘跟八款衣袖、手套和護甲分別交叉搭配。
+     const style=n===8?(j+k)%8:[1,4,5,6].includes(n)?k:j;
+     items[n]=kitModels[n][style].id
+    }
     fitGear(m,items,originalKit(i));
     clothes[j]??=r.legs.map((leg,side)=>({
      sleeve:parts(r.arms[side].c),thigh:parts(leg.thigh),knee:layer(leg.knee.children[0],14)
@@ -111,21 +115,27 @@ function checkClearance(outfits=false,fittingOnly=false){
     gear[k]??=r.legs.map((leg,side)=>({
      knuckle:layer(r.arms[side].cover,11),boot:parts(leg.boot),shin:layer(leg.shaft.children[0],9)
     }));
-    const links=clothes[j].map((set,side)=>({...set,...gear[k][side]}));
+    const guards=elbows[(j+k)%8]??=r.arms.map(({el,tricep})=>({
+     guard:parts(el,tricep),
+     cup:surface(el,i=>(el.geometry.attributes.kitStamp.getZ(i)&15)===14&&abs(el.geometry.attributes.position.getX(i))>.085)
+    }));
+    const links=clothes[j].map((set,side)=>({...set,...gear[k][side],...guards[side]}));
     function checkJoints(id){
      for(const arm of links){
       for(const part of Object.values(arm))part.pose();
+      expectClear('guardGlove',arm.guard,arm.knuckle,id);
+      expectClear('elbowSleeve',arm.cup,arm.sleeve,id);
       expectClear('wrist',arm.sleeve,arm.knuckle,id);
       expectClear('boot',arm.boot,arm.thigh,id);
       expectClear('knee',arm.shin,arm.knee,id)
      }
     }
-    // 試穿時不依賴車身。八個穿戴檢查動作各檢查就位、施力與回復全程的 11 個位置。
+    // 試穿時不依賴車身。九個穿戴檢查動作各檢查就位、施力與回復全程的 11 個位置。
     if(i===0){
      fitting.room.add(r.torso,r.limbs);
      if(!j&&!k){
       // 連續抬手時的袖口方向不能在前臂直立處翻面。
-      for(let step=0;step<8;step++){
+      for(let step=0;step<kitModels.length;step++){
        const previous=r.arms.map(a=>a.c.quaternion.clone());
        for(let n=0;n<=120;n++){
         fitting.stand(r,step+n/60,step,n/120);
@@ -139,7 +149,7 @@ function checkClearance(outfits=false,fittingOnly=false){
      }
      const head=parts(r.helm),chest=parts(r.chest,r.armor);
      const hands=r.arms.map(a=>parts(a.knuckles,a.glove,...a.fingers.flatMap(f=>[f.upper,f.tip])));
-     for(let step=0;step<8;step++)for(let n=0;n<=10;n++){
+     for(let step=0;step<kitModels.length;step++)for(let n=0;n<=10;n++){
       fitting.stand(r,step+n*.08,step,n/10);
       fitting.room.updateMatrixWorld(true);
       const id=['fitting',j,k,step,n].join('/');
@@ -266,7 +276,7 @@ const assert=require('node:assert/strict'),fs=require('node:fs'),{chromium}=requ
   if(fittingOnly||process.argv.includes('--outfits')){
    const report=await page.evaluate(quick=>auditFeet(true,quick),fittingOnly);
    assert.deepEqual(errors,[]);console.log(JSON.stringify(report));
-   assert.equal(report.eyePairs,64);assert.equal(report.poses,fittingOnly?0:19*64*6);assert.equal(report.fittings,64*8*11);
+   assert.equal(report.eyePairs,64);assert.equal(report.poses,fittingOnly?0:19*64*6);assert.equal(report.fittings,64*9*11);
    assert.deepEqual(report.errors,{});
    return
   }

@@ -172,9 +172,9 @@ const kitMarks=(()=>{
  const boots=[[star,star],[star,astars],[fox,foxType],[leatt,toe],[gaerne,gaerne],[sidi,sidi],[star,star],[fox,comp]];
  const hands=[[fox,foxType],[fox,fox],[star,astars],[leatt,27],[fox,foxType],[star,astars],[oneal,oneal],[tld,script]];
  const guards=[[fox],[fox],[fox],[star],[star],[leatt],[leatt],[leatt]];
- const marks=[head,band,top,legs,boots,hands,guards,guards];
- const panels={helmet:1,chest:3,upper:4,sleeve:5,thigh:6,shaft:7,boot:8,flatGlove:9,kickGrip:9,grip:9,armor:10,knee:11};
- const category=[-1,0,1,2,2,2,3,4,4,5,6,7];
+ const marks=[head,band,top,legs,boots,hands,guards,guards,[[fox],[fox],[fox],[star],[star],[oneal],[leatt],[leatt]]];
+ const panels={helmet:1,chest:3,upper:4,sleeve:5,thigh:6,shaft:7,boot:8,flatGlove:9,kickGrip:9,grip:9,armor:10,knee:11,elbow:14};
+ const category=[-1,0,1,2,2,2,3,4,4,5,6,7,-1,-1,8];
  function stamp(g,piece,id,goggles,side){
   const labels=new Uint8Array(g.attributes.position.count*4);
   function spec(panel,model){
@@ -709,6 +709,8 @@ const kitBadgeGLSL=`
    }
   }else if(field==10.&&z<-.208){
    at=vec2(-x/.158,(y-.329)/(mainMark==8.?.054:.084));
+  }else if(field==14.&&x*side>.085){
+   at=vec2(z*side/.098,(.006-y)/(mainMark==8.||mainMark==5.?.033:.058));
   }else if(field==11.&&z<-.103){
    at=vec2(-x/.086,(y-.012)/(mainMark==8.?.031:.051));
   }
@@ -729,6 +731,7 @@ const kitBadgeGLSL=`
    if(field==2.&&design==1.&&edition==1.)pale=vec3(.24,.97,.209);
    if(field==2.&&design==1.&&edition==2.)pale=vec3(.83,1.,.005);
    if(field==2.&&design==1.&&edition==5.)deep=vec3(.998,.122,.002);
+   if(field==14.&&design==5.)pale=vec3(.85,.014,.024);
    if(field==12.&&design==5.&&edition==7.)pale=vec3(.39,.94,.012);
    if(field==12.&&design==6.&&edition==7.&&mark==3.)pale=vec3(.78,1.,.008);
    if(field==1.&&design==3.&&edition==7.&&hat.z>.095)reverse=true;

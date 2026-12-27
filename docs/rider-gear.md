@@ -6,18 +6,21 @@
 
 ## 各部位的穿戴檢查
 
-下排的 01～06 是固定部位編號，可任意選擇。按「儲存」會記住整套穿搭，播放該部位的動作後保持選取。
+下排的 01～09 依[穿戴習慣](kit-models.md#編號怎麼排)編號，可任意選擇。按「儲存」會記住整套穿搭，播放該部位的動作後保持選取。
 
-每段動作約 1.8 至 2.1 秒。遊戲呈現穿好裝備之後的活動檢查，穿脫、扣具與材料變形用動作示意。
+每段動作約 1.8 至 2.2 秒。遊戲呈現穿好裝備之後的活動檢查，穿脫、扣具與材料變形用動作示意。
 
-| 部位 | 確認時的動作 | 參考 |
+| 部位 | 儲存時的動作 | 參考 |
 | --- | --- | --- |
-| 01 越野褲 | 雙手在腰頭向外提，接著髖部後移、屈膝，檢查膝部活動空間。 | [BTO Sports 的騎姿試穿](https://www.btosports.com/blogs/fit-function-faqs/motocross-gear-fit-guide-how-should-gear-really-fit) |
-| 02 越野車靴 | 保持兩側鞋底著地，先向左再向右移重心，膝蓋前移試壓靴筒，確認腳跟穩定。 | [Gryder 的雙腳承重檢查](https://grydermotorsports.com/blog/motocross-boots-fort-worth-tx)、[PiloteMX 靴筒與護膝](https://pilotemx.com/en/gear/choosing-boots/) |
-| 03 越野衣 | 先拉平兩側衣襬，再模擬騎姿抬肘、向前伸臂，確認肩背和袖長。 | [BTO Sports 的肩臂活動範圍](https://www.btosports.com/blogs/fit-function-faqs/motocross-gear-fit-guide-how-should-gear-really-fit) |
-| 04 越野帽 | 雙手扶穩帽殼兩側，對帽體施加左右、上下的小幅推力。遊戲假定下巴帶已扣好，頭與帽沒有明顯相對滑動。 | [SHOEI 的雙手貼合檢查](https://shoei-helmets.com/shoei-helmet-sizing.html) |
-| 05 越野手套 | 左手貼向右腕口，接著雙手分開至握把寬度，食指和中指彎曲試拉再放鬆。 | [Olympia 以實際握把角度檢查越野手套](https://www.olympiagloves.com/perfect-fit-motorcycle-glove-sizing/) |
-| 06 護目鏡 | 手掌由兩側移近鏡帶，再往前輕按鏡框兩側，模擬檢查泡棉是否均勻貼合。 | [Alpinestars 的鏡帶與泡棉檢查](https://gb.alpinestars.com//blogs/blog-post/how-to-choose-the-right-motocross-goggles)、[Rated X Moto 的帽鏡試配](https://www.ratedxmoto.com/blogs/news/how-to-choose-motocross-goggles) |
+| 01 護膝蓋 | 屈膝下蹲，雙手靠向膝蓋，確認位置再站直。 | [護膝與靴筒](kit-models.md#01-護膝蓋) |
+| 02 越野褲 | 雙手在腰頭向外提，接著髖部後移、屈膝，檢查膝部活動空間。 | [BTO Sports 的騎姿試穿](https://www.btosports.com/blogs/fit-function-faqs/motocross-gear-fit-guide-how-should-gear-really-fit) |
+| 03 越野車靴 | 保持兩側鞋底著地，先向左再向右移重心，膝蓋前移試壓靴筒，確認腳跟穩定。 | [Gryder 的雙腳承重檢查](https://grydermotorsports.com/blog/motocross-boots-fort-worth-tx)、[PiloteMX 靴筒與護膝](https://pilotemx.com/en/gear/choosing-boots/) |
+| 04 越野衣 | 先拉平兩側衣襬，再模擬騎姿抬肘、向前伸臂，確認肩背和袖長。 | [BTO Sports 的肩臂活動範圍](https://www.btosports.com/blogs/fit-function-faqs/motocross-gear-fit-guide-how-should-gear-really-fit) |
+| 05 護肘 | 先抬雙手，依次屈伸左肘和右肘，觀察護片是否隨臂轉動。 | [肘杯、束帶與袖套](kit-models.md#05-護肘) |
+| 06 越野護甲 | 雙手收緊側帶，前伸試肩部活動範圍。 | [胸背甲與肩蓋](kit-models.md#06-越野護甲) |
+| 07 越野帽 | 雙手扶穩帽殼兩側，對帽體施加左右、上下的小幅推力。遊戲假定下巴帶已扣好，頭與帽沒有明顯相對滑動。 | [SHOEI 的雙手貼合檢查](https://shoei-helmets.com/shoei-helmet-sizing.html) |
+| 08 越野手套 | 左手貼向右腕口，接著雙手分開至握把寬度，食指和中指彎曲試拉再放鬆。 | [Olympia 以實際握把角度檢查越野手套](https://www.olympiagloves.com/perfect-fit-motorcycle-glove-sizing/) |
+| 09 護目鏡 | 手掌由兩側移近鏡帶，再往前輕按鏡框兩側，模擬檢查泡棉是否均勻貼合。 | [Alpinestars 的鏡帶與泡棉檢查](https://gb.alpinestars.com//blogs/blog-post/how-to-choose-the-right-motocross-goggles)、[Rated X Moto 的帽鏡試配](https://www.ratedxmoto.com/blogs/news/how-to-choose-motocross-goggles) |
 
 試穿時保留整套裝備供比色。鞋底與地面接觸，呼吸帶動肩頸，身體重心微移。偏好減少動態效果時，停用晃動、確認動作和切場動畫。
 

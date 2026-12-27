@@ -24,12 +24,17 @@ try{
  assert.ok(await preference.isVisible());
  assert.equal(await preference.isChecked(),false);
  await k.press('ArrowRight');await k.press('ArrowLeft');
- for(const [i,id] of ['list','soundTools','routeSelect','tools','start'].entries()){
-  assert.equal(await page.innerText('#introNumber'),'0'+(i+1)+' / 05');
+ const targets=['list','soundTools','kitOpen','wash','routeSelect','tools','start'];
+ for(const [i,id] of targets.entries()){
+  if(id==='kitOpen'||id==='wash'){
+   assert.equal(await page.innerText('#introTitle'),await page.innerText('#'+id+' span'));
+   assert.ok((await page.innerText('#introText')).includes(id==='wash'?'保養':'儲存'))
+  }
+  assert.equal(await page.innerText('#introNumber'),'0'+(i+1)+' / 07');
   assert.equal(await preference.isVisible(),i===0,'Opt-out on first step only');
-  assert.equal(await page.isVisible('#introSkip'),i<4,'Skip only before the final step');
+  assert.equal(await page.isVisible('#introSkip'),i<targets.length-1,'Skip only before the final step');
   assert.equal(await page.isVisible('#introBack'),i>0);
-  assert.equal((await page.innerText('#introNext')).trim(),i===4?'完成導覽':'下一步');
+  assert.equal((await page.innerText('#introNext')).trim(),i===targets.length-1?'完成導覽':'下一步');
   const rect=await page.locator('#'+id).boundingBox(),spot=await page.locator('#introSpot').boundingBox();
   assert.ok(rect&&spot.x<=rect.x&&spot.y<=rect.y&&spot.x+spot.width>=rect.x+rect.width&&spot.y+spot.height>=rect.y+rect.height,id);
   await k.press('Enter')

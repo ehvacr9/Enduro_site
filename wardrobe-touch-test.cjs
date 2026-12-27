@@ -91,7 +91,7 @@ phoneTest(inspect,async(page,send)=>{
   console.log(width+'x'+height,'both release orders, re-contact, pan, cancel and zoom limits passed')
  }
  // A second finger over an action during rotation must not change the outfit, save or exit.
- await tap('kitOptions [data-model="techstar"]');
+ await tap('kitRack button:nth-child(5)');await tap('kitOptions [data-model="contour"]');
  const start=await view();assert.ok(!start.save);
  const first={id:1,x:185,y:145};
  for(const selector of ['#kitOrbit [data-zoom="1"]','#kitRack button:nth-child(4)','#kitApply','#kitBack']){

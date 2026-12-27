@@ -13,7 +13,9 @@ const kitModels=[mxHelmets,...[
  [['raceframe','FOX','Raceframe'],['r3','FOX','R3'],['impact','FOX','Raceframe Impact'],['a1','Alpinestars','A-1'],
   ['bionic','Alpinestars','Bionic Action'],['leatt35','Leatt','3.5'],['pro35','Leatt','3.5 Pro'],['pro55','Leatt','5.5 Pro Evo']],
  [['titan-race','FOX','Titan Race'],['titan-sport','FOX','Titan Sport'],['titan-pro','FOX','Titan Pro D3O'],['bionic-plus','Alpinestars','Bionic Plus'],
-  ['sx1','Alpinestars','SX-1 Plasma'],['dual','Leatt','Dual Axis'],['dual-pro','Leatt','Dual Axis Pro'],['3df','Leatt','3DF 5.0 Evo EXT']]
+  ['sx1','Alpinestars','SX-1 Plasma'],['dual','Leatt','Dual Axis'],['dual-pro','Leatt','Dual Axis Pro'],['3df','Leatt','3DF 5.0 Evo EXT']],
+ [['el-race','FOX','Titan Race'],['el-sport','FOX','Titan Sport'],['el-pro','FOX','Titan Pro D3O'],['el-plus','Alpinestars','Bionic Plus'],
+  ['el-flex','Alpinestars','Bionic Flex'],['el-iii','O’NEAL','Pro III'],['contour','Leatt','Contour'],['el-60','Leatt','3DF 6.0']]
 ].map(list=>list.map(([id,brand,name])=>({id,brand,name})))];
 function kitSelection(ids){
  return kitModels.map((list,i)=>list.find(item=>item.id===ids?.[i])?.id??list[0].id)
@@ -28,13 +30,16 @@ function alignFabric(o,dir){
 }
 // 讓硬質指節墊隨握把轉，袖口沿前臂收在腕骨後。彎腕露出的部分由窄彈性內袖銜接。
 const cuffAxis=V();
-function fitCuff(sleeve,wrist,el,glove){
+function fitCuff(sleeve,wrist,el,glove,upper,tricep){
  const back=min(.082,sleeve.scale.y*.45);
  cuffAxis.subVectors(el.position,glove.position).normalize();
  sleeve.position.addScaledVector(cuffAxis,back*.5);sleeve.scale.y-=back;
  wrist.position.copy(glove.position).addScaledVector(cuffAxis,(back+.031)*.5);
  wrist.scale.y=back-.017;
- wrist.quaternion.copy(sleeve.quaternion);el.quaternion.copy(sleeve.quaternion)
+ wrist.quaternion.copy(sleeve.quaternion);el.quaternion.copy(sleeve.quaternion);
+ // 上臂束帶與肘杯共用樞點，跟著兩段手臂分別彎折，不跟著衣袖拉長。
+ tricep.position.copy(el.position);tricep.quaternion.copy(upper.quaternion);
+ el.scale.y=min(1,sleeve.scale.y/.194);tricep.scale.y=min(1,upper.scale.y/.29)
 }
 function gearShape(piece,id,s=1){
  const key=piece+'/'+id+'/'+s;
@@ -46,6 +51,8 @@ function gearShape(piece,id,s=1){
   riderGear.armor(root,d.shell,d.strap,id)
  }else if(piece==='upper'||piece==='sleeve'||piece==='thigh'){
   riderGear.fabric(root,piece,id,d,s)
+ }else if(piece==='elbow'||piece==='tricep'){
+  riderGear.elbow(root,s,d.elbow,d.cuff,id,piece==='tricep')
  }else if(piece==='knee'){
   riderGear.knee(root,s,d.cup,d.band,id)
  }else if(piece==='boot'||piece==='shaft'){
@@ -104,6 +111,7 @@ function fitGear(m,items,colors){
   swap(r.chest,'chest',2);swap(r.armor,'armor',6);
   for(const arm of r.arms){
    swap(arm.a,'upper',2,arm.s);swap(arm.c,'sleeve',2,arm.s);
+   swap(arm.el,'elbow',8,arm.s);swap(arm.tricep,'tricep',8,arm.s);
    swap(arm.cover,arm.s>0&&!m.instruments.starter?'kickGrip':'grip',5,arm.s)
   }
   for(const leg of r.legs){
@@ -156,6 +164,14 @@ function gearThumbnails(){
    view(.621,.114,.77,.35);make('boot',1);make('shaft',1)
   }else if(part===6){
    make('armor',1);view(.795,.25,.48,.27)
+  }else if(part===8){
+   for(const s of [-1,1]){
+    const x=.123*s;
+    const fore=make('elbow',s,x),top=make('tricep',s,x);
+    top.rotation.set(PI-.18,s*1.19,s*.15,'YXZ');
+    fore.rotation.set(PI+.34,s*1.19,s*.15,'YXZ')
+   }
+   view(.55,.007,.24,.24)
   }else if(part===7){
    for(const s of [-1,1])make('knee',s,.119*s,0,0).rotation.y=-s*.16;
    view(.535,0,.53,.39)

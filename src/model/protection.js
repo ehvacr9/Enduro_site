@@ -226,22 +226,98 @@ const riderGear=(()=>{
    }
   }
  }
- function elbow(limbs,s,accent){
-  const guard=group(limbs);
-  blob(guard,carbon,0,0,0,.079,.086,.076);
-  blob(guard,accent,s*.029,-.012,.009,.064,.08,.072);
-  for(let j=0;j<3;j++){
-   shield(guard,rubber,s*.086,j*.017-.022,0,.011,.008,.045,0,0,-s*.06);
-   shield(guard,carbon,s*(.019+j*.016),-.085,.007,.008,.014,.054,0,0,.22*s)
+ // 肘杯原點放在關節，正 Y 向手腕。上臂和前臂分開合批，內彎留給衣袖。
+ function elbow(p,s,shell,strap,id,upper){
+  const race=id==='el-race',sport=id==='el-sport',pro=id==='el-pro',plus=id==='el-plus';
+  const flexPad=id==='el-flex',classic=id==='el-iii',contour=id==='contour',slider=id==='el-60';
+  const leatt=slider||contour;
+  const web=flexPad?carbon:strap,liner=kitTone(shell,-.42);
+  // 袖口內外留厚度，從縮圖上方能看到中空束帶。斜帶沿圓周變高，兩條相交於前臂內側。
+  function wrap(paint,y,w,r,t=r,slope=0){
+   const path=[[r-.004,-w/2],[r,-w/2],[t,w/2],[t-.004,w/2],[r-.004,-w/2]];
+   const g=new T.LatheGeometry(path.map(([x,y])=>new T.Vector2(x,y)),18);
+   if(slope){
+    const a=g.attributes.position;
+    for(let j=0;j<a.count;j++){
+     const h=a.getY(j)+slope*a.getZ(j),k=1-.108*h/r;
+     a.setXYZ(j,k*a.getX(j),h,k*a.getZ(j))
+    }
+    g.computeVertexNormals()
+   }
+   mesh(p,g,paint,0,y,0)
   }
-  shield(guard,carbon,s*.026,-.021,.073,.076,.026,.012,0,0,-.22*s);
-  for(const h of [.073,.145])rod(guard,rubber,[0,h-.011,0],[0,h+.011,0],.069,.067,10);
-  shield(guard,flex,s*.057,.088,0,.022,.117,.082,0,0,.09*s);
-  shield(guard,accent,s*.067,.091,0,.008,.09,.023,0,0,.09*s);
-  axle(guard,carbon,s*.083,.037,.004,.022,.012,12);
-  axle(guard,steel,s*.09,.037,.004,.011,.005,10);
-  axle(guard,rubber,s*.094,.037,.004,.005,.004,6);
-  bake(guard);return guard
+  // 沿著手臂外側切出通風口、硬殼分片及軟墊邊緣。左右手的扣座分別朝外。
+  function panel(paint,x,y,z,w,h,d,angle=0){
+   return shield(p,paint,s*x,y,z,w,h,d,angle,s*PI/2)
+  }
+  if(upper){
+   const y=pro||race?-.109:plus||classic?-.085:-.072;
+   if(flexPad||leatt||pro)wrap(liner,-.069,.119,.085,.076);
+   wrap(web,y,sport?.023:leatt?.029:.035,.088,.086);
+   if(!flexPad){
+    panel(rubber,.085,y,.019,.05,.027,.015);
+    panel(strap,.094,y,.019,.032,.017,.008)
+   }else wrap(strap,-.124,.007,.087);
+   if(race||pro||classic){
+    panel(liner,.072,-.091,0,.13,.124,.03);
+    panel(shell,.088,-.1,0,classic?.104:.118,pro?.101:.09,.018);
+    for(let j=0;j<(pro?4:2);j++)panel(rubber,.098,-.122+j*.016,0,.075-j*.009,.007,.006);
+    if(pro)for(const z of [-1,1])shield(p,shell,s*.054,-.061,z*.065,.026,.108,.02,0,-s*z*.38,z*s*.12)
+   }
+   return
+  }
+  const length=contour?.178:sport?.125:slider?.126:pro?.163:flexPad?.151:.146;
+  blob(p,liner,0,0,0,.081,.084,.079);
+  wrap(flexPad||leatt||pro?liner:rubber,length*.52,length,.074,.057);
+  wrap(web,length-.014,flexPad?.026:sport?.023:.032,.063,.061);
+  if(leatt){
+   const mid=length*.61;
+   wrap(strap,mid,.019,.068,.067,.51*s);
+   wrap(strap,mid,.019,.07,.069,-.51*s)
+  }else if(flexPad){
+   wrap(strap,length-.029,.006,.064)
+  }else{
+   panel(carbon,.061,length-.012,.032,.049,.027,.014);
+   panel(strap,.07,length-.012,.032,.032,.016,.006)
+  }
+  // 外凸的杯體與兩側翼包住肘尖，中央單獨保留乾淨的字標面。
+  const w=sport?.109:contour?.141:.127;
+  panel(liner,.069,0,0,w+.017,.137,.032);
+  panel(shell,.087,.003,0,w,flexPad?.114:.111,.023);
+  for(const edge of [-1,1]){
+   const side=edge*(w*.5-.003);
+   shield(p,slider?strap:shell,s*.052,.003,side,.063,.094,.021,0,edge*s*.63);
+   if(pro){
+    shield(p,carbon,s*.032,.008,edge*.078,.066,.078,.012);
+    rod(p,steel,[s*.033,.003,edge*.079],[s*.033,.003,edge*.088],.016,.016,12);
+    rod(p,rubber,[s*.033,.003,edge*.087],[s*.033,.003,edge*.09],.009,.009,8)
+   }
+   if(slider)panel(strap,.098,0,.051*edge,.016,.067,.014,edge*.16)
+  }
+  if(!slider&&!flexPad){
+   const h=length-.041;
+   panel(liner,.061,.049+h*.5,0,.112,h+.013,.024);
+   panel(shell,.074,.049+h*.5,plus?.009:0,plus?.079:.092,h,.016,plus?.18:0)
+  }
+  if(flexPad||plus||pro){
+   // 六邊通風格在外面，中央留給品牌字標。
+   for(let j=0;j<5;j++)for(let n=-2;n<=2;n++){
+    const z=.015*n+(j%2?.007:0),y=.048+j*.015;
+    const x=y<.058?.099:flexPad?.069:.083;
+    axle(p,flexPad?flex:rubber,s*x,y,z,.006,.006,6);
+    if(pro)axle(p,0xe4611b,s*(x+.003),y,z,.0037,.002,6)
+   }
+  }else{
+   const count=contour?4:classic?3:sport?1:2;
+   for(let j=0;j<count;j++){
+    const y=.069+j*.016;
+    if(slider)panel(shell,.071,y,0,.063-j*.011,.013,.017);
+    else if(classic)for(const z of [-1,1])panel(rubber,.082,y,z*.022,.032,.007,.005,z*.28);
+    else panel(rubber,.082,y,0,.064-j*.008,.007,.005)
+   }
+  }
+  if(classic||race||pro)for(const z of [-1,1])axle(p,steel,s*.099,-.035,z*.041,.004,.004,8);
+  if(contour||pro)for(let i=-2;i<=2;i++)panel(rubber,.099,-.036,i*.017,.008,.015,.005,i*.1)
  }
  function knee(guard,s,suit,band,id){
   const soft=id==='3df',slim=soft||id==='titan-sport',dual=id==='dual'||id==='dual-pro';
