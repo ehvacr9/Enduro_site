@@ -1,8 +1,40 @@
+// 試穿使用固定中性光。等高線只在進入與改變尺寸時繪一次，保留人偶周圍的明亮留白。
+function fittingBackdrop(g,w,h){
+ const tone=g.createLinearGradient(0,0,0,h);
+ tone.addColorStop(0,'#b1c9c7');tone.addColorStop(.49,'#dbe2d9');
+ tone.addColorStop(.74,'#c2d0ca');tone.addColorStop(1,'#849b97');
+ g.fillStyle=tone;g.fillRect(0,0,innerWidth,innerHeight);
+ g.save();
+ g.scale(w,h);
+ const light=g.createRadialGradient(.5,.43,.08,.5,.43,.6);
+ light.addColorStop(0,'#fffdf0ba');light.addColorStop(.64,'#f9ffef26');light.addColorStop(1,'#294d4d19');
+ g.fillStyle=light;g.fillRect(0,0,1,1);
+ g.restore();
+ // 兩側沿用地圖的地形語彙，不在騎士和裝備的輪廓上畫線。
+ g.save();
+ g.lineWidth=.9;
+ for(const side of [0,1]){
+  g.save();
+  if(side){g.translate(w,0);g.scale(-1,1)}
+  for(let n=0;n<19;n++){
+   const x=(n-6)*w*.019,y=side?h*.12:h*.39;
+   g.beginPath();g.moveTo(x+w*.045,-h*.2);
+   g.bezierCurveTo(x+w*.22,y-h*.21,x-w*.066,y-h*.14,x+w*.061,y);
+   g.bezierCurveTo(x+w*.13,y+h*.085,x-w*.108,y+h*.102,x-w*.046,y+h*.212);
+   g.bezierCurveTo(x+w*.012,y+h*.305,x-w*.23,y+h*.304,x-w*.28,y+h*.38);
+   g.strokeStyle=n%5===0?'#204e4a1a':'#204e4a0e';g.stroke()
+  }
+  g.restore()
+ }
+ g.restore()
+}
 // 車庫背景使用手繪幾何形狀與固定種子，所有圖像在本機生成。
 function backdrop(w,h){
- let old=seed;seed=9224;
  let can=$('back'),r=min(devicePixelRatio,2);can.width=innerWidth*r;can.height=innerHeight*r;
  let g=can.getContext('2d');g.scale(r,r);
+ can.classList.toggle('fitting',wardrobe.active);
+ if(wardrobe.active){fittingBackdrop(g,w,h);return}
+ let old=seed;seed=9224;
  let W=innerWidth,H=h,Y=H*.695;
  function poly(c,...a){g.fillStyle=c;g.beginPath();for(let i=0;i<a.length;i+=2)g.lineTo(a[i],a[i+1]);g.closePath();g.fill()}
  function line(c,k,...a){g.strokeStyle=c;g.lineWidth=k;g.beginPath();for(let i=0;i<a.length;i+=2)g.lineTo(a[i],a[i+1]);g.stroke()}

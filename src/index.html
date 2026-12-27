@@ -131,8 +131,8 @@ if(location.protocol.startsWith('http')){
   <button aria-label="向右旋轉" data-turn="1"><i data-icon="turnCW"></i></button>
   <button aria-label="縮小" data-zoom="-1">−</button><button id="kitReset" title="恢復全身畫面" aria-label="恢復全身畫面"><output id="kitScale">100%</output></button><button aria-label="放大" data-zoom="1">＋</button>
  </div>
- <aside id="kitPanel">
-  <div class="row"><h3 id="kitPart"></h3><span id="kitStatus" role="status"></span></div>
+ <aside id="kitPanel" aria-labelledby="kitPart">
+  <div class="row"><span id="kitNumber" aria-hidden="true"></span><h3 id="kitPart"></h3><span id="kitStatus" role="status"></span></div>
   <div id="kitOptions" role="group" aria-label="裝備款式"></div>
   <div id="kitPalette">
    <div class="row"><b>原廠配色</b><span id="kitTone" aria-live="polite"></span></div>

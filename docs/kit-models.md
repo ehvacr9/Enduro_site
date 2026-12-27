@@ -8,7 +8,7 @@
 
 ## 編號怎麼排
 
-- **01 護膝蓋 → 02 越野褲 → 03 越野車靴**。參照 [MXstore 的穿戴順序](https://www.mxstore.com.au/blog/helpful-guides/ultimate-guide-to-motocross-gear/)，先固定膝部，再拉起褲管並扣靴。
+- **01 護膝 → 02 越野褲 → 03 越野車靴**。參照 [MXstore 的穿戴順序](https://www.mxstore.com.au/blog/helpful-guides/ultimate-guide-to-motocross-gear/)，先固定膝部，再拉起褲管並扣靴。
 - **04 越野衣 → 05 護肘 → 06 越野護甲**。以遊戲裡常見的外穿硬殼搭配為例，讓手臂先活動再扣上胸背甲。[Alpinestars](https://www.alpinestars.com/collections/mx-elbow-protection) 也列出軟式護肘套在衣袖內的穿法。內穿胸甲同樣可先於越野衣。為了方便比較，試穿和騎乘都會顯示護膝和護肘的外觀。
 - **07 越野帽 → 08 越野手套 → 09 護目鏡**。參照 [Motocard](https://www.motocard.com/en/blog/tutorials/how-to-gear-up/equipate-correctamente-motocross/)，先扣好帽帶再戴手套，最後整理鏡帶。
 
@@ -85,7 +85,7 @@
 | [O’NEAL Element Classic](https://oneal.com/products/oneal-element-classic-pant-black-black) | 外側布料較寬，膝前以五道橫褶表示伸縮區。 |
 | [Troy Lee Designs SE Pro](https://troyleedesigns.com/products/sp24-se-pro-pant-wavez-black-multi) | 大腿加透氣面、內膝加深，外側與膝前保留窄縱紋。 |
 
-衣褲色帶與裁片共用接邊，避免兩面重疊閃爍。保留內側踩發空間，褲管沿小腿收進靴筒。另選的護膝蓋固定在屈膝關節上。
+衣褲色帶與裁片共用接邊，避免兩面重疊閃爍。保留內側踩發空間，褲管沿小腿收進靴筒。另選的護膝固定在屈膝關節上。
 
 ## 越野車靴
 
@@ -132,7 +132,7 @@
 | Leatt [3.5 Pro](https://us.leatt.com/collections/moto-chest-protection/products/chest-protector-3-5-pro) | 肩蓋下有軟墊，搭配短胸板。 |
 | Leatt [5.5 Pro Evo](https://us.leatt.com/collections/all-products/products/chest-protector-5-5-pro-evo-my27) | 加寬胸背板、分片側翼和較大的肩部包覆。 |
 
-## 01 護膝蓋
+## 01 護膝
 
 護膝跟著膝關節轉動，越野褲只控制褲料。儲存時屈膝、雙手向膝蓋靠近再起身。遊戲以可見外殼表現款式差異，靴筒內的長護脛縮短，轉軸為造型，沒有模擬內部機構。
 

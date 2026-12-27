@@ -208,6 +208,7 @@ const wardrobe=(()=>{
   draft=kitColorsFor(items,finishes);
   $('kitApply').disabled=!hasChanges();
   $('kitError').hidden=true;
+  $('kitNumber').textContent=pad(categories.indexOf(part)+1);
   $('kitPart').textContent=kitParts[part][0];
   const worn=kitModels.map((list,i)=>list.find(item=>item.id===items[i]));
   $('kitStatus').textContent=worn[part].brand+' '+worn[part].name;

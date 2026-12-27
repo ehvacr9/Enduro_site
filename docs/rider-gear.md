@@ -12,7 +12,7 @@
 
 | 部位 | 儲存時的動作 | 參考 |
 | --- | --- | --- |
-| 01 護膝蓋 | 屈膝下蹲，雙手靠向膝蓋，確認位置再站直。 | [護膝與靴筒](kit-models.md#01-護膝蓋) |
+| 01 護膝 | 屈膝下蹲，雙手靠向膝蓋，確認位置再站直。 | [護膝與靴筒](kit-models.md#01-護膝) |
 | 02 越野褲 | 雙手在腰頭向外提，接著髖部後移、屈膝，檢查膝部活動空間。 | [BTO Sports 的騎姿試穿](https://www.btosports.com/blogs/fit-function-faqs/motocross-gear-fit-guide-how-should-gear-really-fit) |
 | 03 越野車靴 | 保持兩側鞋底著地，先向左再向右移重心，膝蓋前移試壓靴筒，確認腳跟穩定。 | [Gryder 的雙腳承重檢查](https://grydermotorsports.com/blog/motocross-boots-fort-worth-tx)、[PiloteMX 靴筒與護膝](https://pilotemx.com/en/gear/choosing-boots/) |
 | 04 越野衣 | 先拉平兩側衣襬，再模擬騎姿抬肘、向前伸臂，確認肩背和袖長。 | [BTO Sports 的肩臂活動範圍](https://www.btosports.com/blogs/fit-function-faqs/motocross-gear-fit-guide-how-should-gear-really-fit) |

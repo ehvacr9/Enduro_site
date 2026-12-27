@@ -2293,34 +2293,35 @@ button.keyCap:hover,button.keyCap:focus-visible{background:#ec682f;color:white;b
  #family #dynoButton{font-size:11px}
  #motorType{flex-basis:100%}
 }
+body[data-sky] #back.fitting{filter:none}
 #menu.dressing{display:block;padding:0}
 #menu.dressing>:not(#wardrobe){display:none}
 #wardrobe{
- --side:clamp(356px,34vw,530px);--gap:clamp(14px,2.8vw,52px);
+ --side:clamp(365px,43vw,920px);--gap:clamp(14px,2.8vw,52px);--gutter:clamp(18px,2.1vw,50px);
  --left:max(var(--gap),env(safe-area-inset-left));--right:max(var(--gap),env(safe-area-inset-right));
- --mint:#8de6cd;--edge:#f0fff537;--line:clamp(8px,1.5vh,22px);
- position:absolute;inset:0;display:grid;grid-template-columns:minmax(0,1fr) calc(var(--side) + var(--right));
- grid-template-rows:minmax(0,1fr) clamp(90px,16vh,172px);font-size:clamp(14px,1.1vw,18px)
+ --mint:#8de6cd;--edge:#f0fff53d;--line:clamp(12px,2.25vh,31px);
+ position:absolute;inset:0;display:grid;grid-template-columns:minmax(0,1fr) calc(var(--side) + max(0px,env(safe-area-inset-right) - var(--gutter)));
+ grid-template-rows:minmax(0,1fr) clamp(90px,16vh,172px);font-size:clamp(15px,1.22vw,22px)
 }
 #kitStage,#kitHeading,#kitOrbit{grid-area:1/1}
 #kitStage{cursor:grab;touch-action:none;position:relative;overflow:hidden}
 #kitLabels .left{max-width:max(52px,calc(50% - env(safe-area-inset-left) - 64px))}
 #kitLabels{position:absolute;inset:0;pointer-events:none;transition:opacity .18s;container-type:size;overflow:hidden}
 #kitLabels.clear{opacity:0}
-#kitLabels svg{position:absolute;inset:0;width:100%;height:100%;overflow:visible;stroke:#fffc;stroke-width:1.4;filter:drop-shadow(0 1px 1px #081e1ed9)}
+#kitLabels svg{position:absolute;inset:0;width:100%;height:100%;overflow:visible;stroke:#314c4a9c;stroke-width:1.35}
 #kitLabels circle{fill:#203839;stroke:#fff}
 #kitLabels .active circle{fill:var(--fire);stroke:#fff}
 #kitLabels .active path{stroke:#ff8142;stroke-width:2}
 #kitLabels div{
  container-type:inline-size;position:absolute;transform:translateY(-50%);width:var(--tag-width);padding:.53em .8em;
- color:#fffaf0;background:linear-gradient(115deg,#112626e8,#122322c9);border:1px solid #fffffb55;
+ color:#fffaf0;background:#263e3ec9;border:1px solid #ffffff45;
  border-radius:6px;box-shadow:0 3px 10px #0d141624;line-height:1.25;font-size:clamp(11px,1.84cqw,16px)
 }
 #kitLabels .left{left:max(var(--tag-inset),env(safe-area-inset-left))}
 #kitLabels .right{right:var(--tag-inset)}
 #kitLabels small{display:block;color:#b6d8d0;font-size:max(10px,.8em);font-weight:750;letter-spacing:.06em;margin-bottom:2px}
 #kitLabels strong{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-family:Arial,sans-serif;font-weight:750}
-#kitLabels div.active{border-color:#ff884b;background:#172625f5}
+#kitLabels div.active{border-color:#ff884b;background:#172625;box-shadow:inset 3px 0 #ff7d42}
 #kitLabels .active small{color:#ff9b62}
 @container (max-height:420px) or (max-width:530px){
  #kitLabels div{font-size:clamp(10px,2.36cqw,12px);padding:4px 5px;line-height:1.13}
@@ -2334,6 +2335,9 @@ button.keyCap:hover,button.keyCap:focus-visible{background:#ec682f;color:white;b
  #kitLabels div{font-size:10px;line-height:1.05;padding:2px 4px}
  #kitLabels small{margin-bottom:1px}
 }
+@container (max-width:298px){
+ #kitLabels div{padding-inline:2px}
+}
 @container (max-width:94px){
  #kitLabels strong span{display:none}
  #kitLabels strong{white-space:normal;line-height:1.05;overflow-wrap:anywhere;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical}
@@ -2341,7 +2345,7 @@ button.keyCap:hover,button.keyCap:focus-visible{background:#ec682f;color:white;b
 @media(prefers-reduced-motion:reduce){#kitLabels{transition:none}}
 #kitStage:active{cursor:grabbing}
 #kitHeading{position:relative;pointer-events:none;align-self:start;justify-self:start;margin:3.8vh 0 0 var(--left);color:#172928}
-#kitHeading h2{margin:.13em 0 .32em;transform:skew(-10deg);font-size:clamp(32px,4vw,62px);font-weight:1000;line-height:1.2}
+#kitHeading h2{margin:.13em 0 .32em;transform:skew(-10deg);font-size:clamp(32px,min(4vw,6.5vh),62px);font-weight:1000;line-height:1.2}
 #kitHeading .cap{font-weight:950;font-size:clamp(10px,.9vw,16px)}
 #kitHeading.closeUp :is(.cap,h2){display:none}
 #kitOrbit{position:relative;display:flex;align-items:center;align-self:end;justify-self:center;color:var(--milk);background:#102525e8;border-radius:8px;border:1px solid #fff5;margin-bottom:2vh;box-shadow:0 4px 12px #22160f40}
@@ -2351,16 +2355,26 @@ button.keyCap:hover,button.keyCap:focus-visible{background:#ec682f;color:white;b
 #kitOrbit #kitReset{font-size:1em;width:4em;color:var(--mint);background:#ffffff0d}
 #kitScale{min-width:3.3em;text-align:center;font-weight:800;font-variant-numeric:tabular-nums}
 #kitPanel{
- grid-area:1/2;align-self:center;position:relative;width:var(--side);max-height:calc(100% - 12px);
- overflow:auto;touch-action:pan-y;background:linear-gradient(122deg,#213031fa,#121c1cfa 92%);
- color:var(--milk);padding:clamp(16px,1.8vw,32px);border-radius:13px;border:1px solid #ffffff32;
- box-shadow:0 15px 34px #1924193b;scrollbar-width:thin
+ grid-area:1/2;position:relative;min-height:0;min-width:0;overflow:auto;touch-action:pan-y;
+ display:grid;grid-template-rows:auto minmax(var(--choices,180px),1fr) auto auto auto;grid-template-columns:minmax(0,1fr);
+ padding:clamp(18px,3.4vh,52px) max(var(--gutter),env(safe-area-inset-right)) clamp(18px,3.4vh,52px) var(--gutter);
+ background:linear-gradient(147deg,#233738,#132426 70%,#102022);color:var(--milk);
+ border-left:1px solid #f5fffd4a;box-shadow:-8px 0 36px #152c2e26;scrollbar-width:thin
 }
-#kitPanel h3{font-weight:950;font-size:clamp(25px,2vw,36px);margin:0;line-height:1.18;letter-spacing:.04em}
-#kitStatus{color:var(--mint);font-size:.92em}
+#kitPanel>.row{justify-content:start;gap:.65em;min-width:0}
+#kitNumber{color:#ff8a4c;font:italic 1.55em/1 var(--num);letter-spacing:.02em}
+#kitPanel h3{font-weight:950;font-size:clamp(26px,2.1vw,40px);margin:0;line-height:1.18;letter-spacing:.04em;flex:none}
+#kitStatus{color:var(--mint);margin-left:auto;font-size:1em;line-height:1.25;text-align:right;min-width:0}
 #kitPanel button:not(#kitApply){border:1px solid var(--edge);background-color:#ffffff08}
 #kitPanel button:not(:disabled):hover{filter:brightness(1.16)}
-#kitPanel #kitOptions button[aria-pressed=true]{border-color:#ff8b50;color:#ffb180;background-color:#fd6b2a30}
+#kitPanel #kitOptions button[aria-pressed=true]{
+ border-color:#ff8950;box-shadow:inset 0 0 0 1px #ff8950;
+ background:radial-gradient(ellipse at 46% 32%,#83533b,#432e25 86%);color:#ffbc92
+}
+#kitOptions button[aria-pressed=true]:after{
+ content:"";position:absolute;right:5%;top:5%;width:clamp(14px,17cqw,24px);aspect-ratio:1;border-radius:50%;
+ background:var(--fire) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M6.5 12l3.7 3.7L18 8' stroke='white' stroke-width='2.6' fill='none' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") center/100% no-repeat
+}
 #kitPalette{margin-top:var(--line);padding-top:var(--line);border-top:1px solid var(--edge)}
 #kitPalette .row>b{flex:none}
 #kitTone{margin-left:auto;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;text-align:right;font-size:.94em;color:var(--mint);font-weight:750}
@@ -2377,26 +2391,29 @@ button.keyCap:hover,button.keyCap:focus-visible{background:#ec682f;color:white;b
 #kitColors button{flex:0 0 calc((100% - 5 * var(--space)) / 6);min-width:0;touch-action:none}
 #kitColors.overflow button{flex-basis:calc((100% - 6 * var(--space)) / 6.5);cursor:grab}
 #kitColors.dragging button{cursor:grabbing}
-#kitColors button{height:clamp(30px,4.8vh,48px);border-radius:6px;padding:3px}
+#kitColors button{height:clamp(36px,5.65vh,66px);border-radius:6px;padding:4px}
 #kitColors button:before{content:"";width:100%;height:100%;border-radius:3px;background:linear-gradient(130deg,var(--main) 58%,var(--accent) 59% 80%,var(--detail,var(--accent)) 81%);box-shadow:inset 0 0 0 1px #fff2}
 #kitColors button.print:before{background:linear-gradient(125deg,var(--main) 34%,var(--accent) 35% 49%,var(--main) 50% 60%,var(--detail,var(--accent)) 61% 73%,var(--main) 74%)}
 #kitPanel #kitColors button[aria-pressed=true]{border-color:#ff8042;box-shadow:inset 0 0 0 1px #ff8042}
 #kitColors button:focus-visible{outline:2px solid var(--mint);outline-offset:-3px}
 #kitActions{display:grid;gap:10px;grid-template-columns:2fr 3fr;margin-top:var(--line)}
-#kitActions button{height:clamp(42px,5.8vh,60px);font-size:1.08em}
+#kitActions button{height:clamp(46px,6.45vh,78px);font-size:1.1em}
 #kitApply:disabled{cursor:default;background:#303d3c;color:#9badab;border:1px solid #ffffff14;opacity:1;filter:none}
 #kitError{color:#ffc890;font-size:.91em;margin-top:6px}
-#kitOptions{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:5px;margin-top:var(--line)}
-#kitOptions button{flex-direction:column;gap:2px;line-height:1.16;padding:3px 0 7px;background:linear-gradient(#93b9b524,#90909005)}
-#kitOptions button[aria-pressed=true]{box-shadow:inset 0 0 0 1px #ff8b50}
-#kitOptions b{font:italic 900 clamp(11px,.95vw,16px) Arial,sans-serif;letter-spacing:.02em}
-#kitOptions button{min-width:0;container-type:inline-size}
-#kitOptions button b{font-size:min(15cqw,1em)}
-#kitOptions button span{font-size:min(14cqw,.86em)}
+#kitOptions{
+ display:grid;grid-template-columns:repeat(4,minmax(0,1fr));grid-template-rows:repeat(2,minmax(0,1fr));
+ gap:clamp(7px,.75vw,16px);margin-top:var(--line)
+}
+#kitOptions button{
+ position:relative;min-width:0;min-height:0;container-type:inline-size;flex-direction:column;line-height:1.16;
+ gap:.18em;padding:.55em .15em .65em;border-radius:9px;
+ background:radial-gradient(ellipse at 50% 29%,#546260,#314343 67%,#293b3c)
+}
+#kitOptions button b{font:italic 900 min(14.5cqw,1.04em)/1.18 Arial,sans-serif;letter-spacing:.012em}
+#kitOptions button span{font:600 min(13.6cqw,.91em)/1.18 Arial,sans-serif;white-space:nowrap;color:#ebf3ef}
 #kitOptions button:focus-visible{outline:2px solid var(--mint)}
-#kitOptions span{font-size:clamp(10px,.8vw,14px);white-space:nowrap}
-#kitOptions :is([data-model=impact],[data-model="3df"]) span{font-family:Arial,sans-serif;font-size:min(.86em,11.7cqw);letter-spacing:-.02em}
-#kitOptions canvas{display:block;position:static;width:100%;height:clamp(32px,8vh,92px);object-fit:contain;filter:drop-shadow(0 3px 2px #0005)}
+#kitOptions :is([data-model=impact],[data-model="3df"]) span{font-size:min(.91em,11.7cqw);letter-spacing:-.02em}
+#kitOptions canvas{display:block;position:static;width:98%;height:0;flex:1 1 0px;min-height:0;object-fit:contain;filter:drop-shadow(0 4px 3px #0005)}
 #kitRack{grid-area:2/1/3/-1;display:grid;grid-template-columns:repeat(9,minmax(0,1fr));gap:clamp(6px,.9vw,16px);padding:1.8vh var(--right) max(1.8vh,env(safe-area-inset-bottom)) var(--left);background:#0e1c1cf7;border-top:1px solid #fdfff348}
 #kitRack button{display:flex;flex-direction:column;min-height:0;position:relative;overflow:hidden;gap:2px;padding:5px 0;color:var(--milk);background:linear-gradient(#ffffff19,#ffffff06);border:1px solid var(--edge)}
 #kitRack button:hover{background-color:#ffffff14}
@@ -2416,13 +2433,14 @@ button.keyCap:hover,button.keyCap:focus-visible{background:#ec682f;color:white;b
  }
 }
 @media(max-height:760px){
- #wardrobe{--line:9px}
- #kitPanel{padding:14px 17px}
+ #wardrobe{--line:clamp(10px,2vh,16px)}
+ #kitPanel{padding-block:2.7vh}
  #kitHeading{margin-top:2.5vh}
 }
 @media(max-height:665px) and (orientation:landscape){
- #wardrobe{--side:clamp(279px,38vw,410px);--gap:9px;--line:7px;font-size:13px;grid-template-rows:minmax(0,1fr) 19vh}
- #kitPanel{grid-area:1/2/3/3;padding:10px 12px}
+ #wardrobe{--side:clamp(305px,42.5vw,605px);--gap:9px;--line:clamp(7px,2.15vh,13px);--gutter:clamp(12px,1.7vw,22px);font-size:clamp(13px,1.55vw,16px);grid-template-rows:minmax(0,1fr) 19vh}
+ #kitPanel{grid-area:1/2/3/3;--choices:132px;padding-block:clamp(9px,3vh,20px) max(10px,env(safe-area-inset-bottom))}
+ #kitNumber{font-size:1.4em}
  #kitPanel h3{font-size:21px}
  #kitActions button{height:42px}
  #kitHeading h2{font-size:24px}
@@ -2432,15 +2450,14 @@ button.keyCap:hover,button.keyCap:focus-visible{background:#ec682f;color:white;b
  #kitRack{grid-area:2/1;padding:4px 5px max(4px,env(safe-area-inset-bottom)) var(--left);gap:3px}
  #kitRack button{padding:2px;gap:0;font-size:12px}
  #kitRack button[aria-pressed=true]:before{border-width:6px}
- #kitOptions button{gap:0;padding:0 0 3px}
- #kitOptions{gap:4px}
- #kitOptions canvas{height:clamp(32px,10vh,52px)}
+ #kitOptions button{gap:1px;padding:2px 0 4px;border-radius:6px}
+ #kitOptions{gap:clamp(4px,.7vw,9px)}
  #kitColors{--space:6px}
  #kitColors button{height:36px;padding:3px}
 }
 @media(max-height:419px) and (orientation:landscape){
- #wardrobe{--line:6px;font-size:12px}
- #kitPanel{padding:7px 10px}
+ #wardrobe{--line:clamp(5px,1.85vh,8px);--gutter:12px;font-size:12px}
+ #kitPanel{padding-top:2.75vh}
  #kitHeading .cap{display:none}
  #kitPanel h3{font-size:19px}
  #kitOrbit button{width:41px;height:clamp(32px,9.6vh,40px)}
@@ -2452,11 +2469,11 @@ button.keyCap:hover,button.keyCap:focus-visible{background:#ec682f;color:white;b
  #kitPalette{padding-top:4px}
 }
 @media(max-width:740px) and (orientation:landscape){
- #wardrobe{--side:clamp(272px,42vw,282px);--gap:6px}
+ #wardrobe{--side:clamp(262px,44vw,323px);--gutter:8px;--gap:6px}
  #kitRack{grid-area:2/1/3/-1;gap:3px;padding-right:var(--right)}
- #kitPanel{grid-area:1/2;--line:4px;line-height:1.2;padding:5px 8px}
+ #kitPanel{grid-area:1/2;--choices:107px;--line:clamp(4px,1.45vh,7px);line-height:1.2;padding-block:2.2vh}
  #kitPanel h3{font-size:17px}
- #kitOptions canvas{height:clamp(25px,8.7vh,38px)}
+ #kitOptions button{padding:1px 0 3px;gap:0}
  #kitColors button{height:30px}
  #kitActions button{height:34px}
  #kitRack small{font-size:9px}
@@ -2465,15 +2482,14 @@ button.keyCap:hover,button.keyCap:focus-visible{background:#ec682f;color:white;b
  #kitRack button{font-size:11px}
  #kitHeading h2{font-size:18px}
  #kitOrbit button{width:37px}
- #kitOptions span{font:9px/1.2 Arial,sans-serif;letter-spacing:-.3px}
- #kitOptions b{font-size:10px}
+ #kitOptions button span{letter-spacing:-.025em}
  #kitColors{--space:5px}
 }
 @media(max-height:345px) and (max-width:740px) and (orientation:landscape){
  #wardrobe{grid-template-rows:minmax(0,1fr) max(19vh,calc(env(safe-area-inset-bottom) + 43px))}
  #kitRack button svg{max-height:20px}
  #kitHeading{margin-top:4px}
- #kitPanel{max-height:calc(100% - 4px)}
+ #kitPanel{--line:4px;padding-block:4px}
  #kitStatus{font-size:10px}
 }
 @media(max-width:740px) and (orientation:portrait){
@@ -2484,7 +2500,7 @@ button.keyCap:hover,button.keyCap:focus-visible{background:#ec682f;color:white;b
  #kitHeading h2{font-size:23px}
  #kitRack{padding-block:5px;gap:4px}
  #kitOrbit{margin-bottom:5px}
- #kitOptions canvas{height:5vh}
+ #kitOptions canvas{height:5vh;flex:auto}
  #kitActions button{height:35px}
 }
 

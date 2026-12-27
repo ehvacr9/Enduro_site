@@ -231,6 +231,9 @@ phoneTest(inspect,async(page,send)=>{
  assert.equal(await page.locator('#kitRack button').count(),9);
  assert.equal(await page.locator('#kitProgress,#kitCount,#kitReadout,#kitRack .done').count(),0);
  assert.equal(await page.locator('#kitCustom,#kitZones,#wardrobe input[type=color]').count(),0);
+ assert.equal(await page.innerText('#kitPart'),'護膝');
+ assert.equal(await page.innerText('#kitNumber'),'01');
+ assert.equal(await page.locator('#back.fitting').count(),1);
  const labels=()=>page.locator('#kitLabels strong').allTextContents();
  assert.deepEqual(await labels(),['O’NEAL 3 Series','100% Racecraft','FOX 180','FOX 180','Alpinestars Tech 8','FOX Dirtpaw','FOX Raceframe','FOX Titan Race','FOX Titan Race']);
  assert.ok(await page.isVisible('#kitPalette'));
@@ -305,6 +308,11 @@ phoneTest(inspect,async(page,send)=>{
    return !el.contains(document.elementFromPoint(x,y))
   }).map(el=>el.id||el.title||el.textContent));
   assert.deepEqual(await covered(),[],width+' controls');
+  const panel=await page.locator('#kitPanel').evaluate(el=>({
+   overflow:el.scrollHeight-el.clientHeight,
+   width:el.clientWidth,thumb:el.querySelector('canvas').offsetHeight
+  }));
+  assert.ok(panel.overflow<=1&&panel.thumb>=20&&panel.width>=Math.max(width,height)*.4,JSON.stringify(panel));
   assert.equal(await page.evaluate(()=>{
    const labels=[...document.querySelectorAll('#kitLabels div')],rects=labels.map(e=>e.getBoundingClientRect());
    return labels.length===9&&labels.every((el,i)=>{
@@ -384,12 +392,13 @@ phoneTest(inspect,async(page,send)=>{
  const chosen=['aviator-3','prospect','element','sepro','sg12','bomber','pro55','dual','contour'];
  let expected=next.colors;
  const picks=['white','doppler','black-orange','phantom','stone','black-green','white','grey','white'];
- const names=['護膝蓋','越野褲','越野車靴','越野衣','護肘','越野護甲','越野帽','越野手套','護目鏡'];
+ const names=['護膝','越野褲','越野車靴','越野衣','護肘','越野護甲','越野帽','越野手套','護目鏡'];
  // 隨意跳選，確認後要停在原部位，編號與款式都保留。
  for(const j of [8,2,7,5,1,0,4,6,3]){
   const i=[7,3,4,2,8,6,0,5,1][j];
   await tap('kitRack button:nth-child('+(j+1)+')');
   assert.equal((await probe()).part,names[j]);
+  assert.equal(await page.innerText('#kitNumber'),numbers[j]);
   await page.waitForFunction(()=>[...document.querySelectorAll('#kitOptions canvas')].every(c=>c.dataset.paint));
   const options=await page.locator('#kitOptions button').evaluateAll(list=>list.map(b=>{
    const canvas=b.firstChild;
@@ -432,6 +441,7 @@ phoneTest(inspect,async(page,send)=>{
  await page.waitForFunction(()=>kitProbe().gain>.1);
  assert.equal((await probe()).standing,false);
  assert.deepEqual(await page.evaluate(()=>dressingFades),[[0,1],[1,0],[0,1],[1,0]]);
+ assert.equal(await page.locator('#back.fitting').count(),0,'Garage scenery restored');
  const committed=(await probe()).saved;
  await open();await helmets();await swatch('black');
  await page.keyboard.press('Escape');await reminder();
