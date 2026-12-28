@@ -1640,9 +1640,22 @@ source.push(`
    enterDrill(10,1,1.55);
    keys.ArrowDown=.45;rideTicks(18);assert.ok(p.slowed,b.code+' slow roll braking');
    enterDrill(11,1,3);
+   // Brake released just before standstill, then select neutral. No reverse or
+   // coasting input can award a launch, and the stop survives both gear changes.
+   rideTicks(3);keys.Space=true;ridePad.pull=1;keys.ArrowDown=.5;
+   p.v=.18;lessonPractice(step);
+   delete keys.ArrowDown;p.v=.04;lessonPractice(step);
+   assert.ok(p.stopped&&!record.practice.restart,b.code+' brake release tolerance');
+   p.v=0;manualShift(false);lessonPractice(step);
+   assert.ok(p.neutral&&p.stopped&&!record.practice.restart,b.code+' neutral at stop');
+   p.walk.active=true;p.walk.hold=.6;p.walk.speed=.7;lessonPractice(step);
+   assert.ok(!record.practice.restart,b.code+' walking backwards');
+   enterDrill(11,1,3);
    rideTicks(3);keys.Space=true;ridePad.pull=1-b.friction.bite;keys.ArrowDown=.58;
    for(let j=0;j<140&&p.v>0;j++)rideTicks(1);
    assert.ok(p.stopped&&!record.practice.restart,b.code+' stop in gear');
+   rideTicks(80);
+   assert.ok(!p.walk.active&&!p.walk.speed,b.code+' holding brake after stop');
    delete keys.ArrowDown;keys.ArrowUp=.41;rideTicks(16);assert.ok(!record.practice.restart);
    delete keys.Space;ridePad.pull=.5;rideTicks(34);assert.ok(!record.practice.restart);
    ridePad.pull=null;rideTicks(125);

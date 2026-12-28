@@ -75,7 +75,7 @@ function showKeys(){
   const [,note,...groups]=keyMaps[index],all=Object.assign({},...groups);
   const training=!index&&mode==='pause'&&plan.lesson;
   if(training){delete all.U;delete all.J;all.I='關卡說明'}
-  const intro=training?'按 I 重看動作示範或重練本項。教學不計時，不開放自動駕駛與排名。':note;
+  const intro=training?'按 I 查看目前的動作示範，關閉後從原地繼續。教學不計時，不開放自動駕駛與排名。':note;
   tabs.forEach((tab,i)=>tab.setAttribute('aria-pressed',i===index));
   function block(row){
    if(!row)return '<div></div>';

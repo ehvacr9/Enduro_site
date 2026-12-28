@@ -47,26 +47,12 @@ function directedAt(s,dir){
 let selectedTrail=0,plan=trails[0],mileage=0,guideGroup,activeFlag,arrows,previousFlag=-1;
 // 順時針從停車場西北側起步，經頂湖路 76 巷轉回起點，首尾共用同一條線。
 const lessonRoute={
- lesson:true,short:'新手教學',title:'新手教學・柏油環線',note:'沿柏油環線騎一圈，分成 12 項練習。各段先看示範，完成動作後跟著箭頭穿過分段門。沒有車流，不計時、排名或收藏。',cues:[],
+ lesson:true,short:'新手教學',title:'新手教學・柏油環線',note:'跟著綠色箭頭騎一圈，沿途有 12 項練習。碰到安全錐或漏做動作都可以繼續騎。沒有車流，不計時、排名或收藏。',cues:[],
  parts:[[tracks[31].pins[5],tracks[31].to],whole(33),whole(32,true),[launchS,tracks[31].pins[5]]],
  cp:[tracks[33].from+13,tracks[33].pins[3]+26,tracks[33].pins[7]+74,tracks[33].pins[11]+8,tracks[33].pins[15],
   tracks[33].pins[16],tracks[33].pins[18],
   // 在南牆右彎前留出減速、伸腿的練習距離。
-  tracks[33].pins[20]-44,tracks[33].pins[22],span(32,.48),span(32,.25),tracks[31].pins[5]],
- instructions:[
-  '直行練習　↑ 加速、↓ 煞車，點按 ← 或 → 修正方向',
-  '升檔練習　收油，按住空白鍵再按左 Shift，入二檔後放開空白鍵',
-  '依序穿過三道錐門',
-  '直線升三檔　收油，按住空白鍵按左 Shift，放開空白鍵再補油',
-  '降檔接合　收油，拉離合器降一檔再放開',
-  '重心轉移　行進間按 W 前移、按 S 後移，再回到中間',
-  '按 C 站立，屈膝吸收起伏，通過緩衝帶再坐下',
-  '低速控車　輕補油，拉放離合器調整動力',
-  '低速轉彎時按住彎內側的腿幫助平衡，車身扶正再放開',
-  '低速直行，練習孤輪與落輪',
-  '放開 ↑ 收油，再按 ↓ 減速',
-  '拉住離合器煞停，放開煞車再用一檔起步'
- ]
+  tracks[33].pins[20]-44,tracks[33].pins[22],span(32,.48),span(32,.25),tracks[31].pins[5]]
 };
 // 路線鎖定包含教學，排行榜和收藏仍只讀原來的路線編號。
 const garageRoutes=[...trails,lessonRoute];
@@ -195,7 +181,7 @@ function updateGuide(time){
   arrows.count=0;
   for(let i=0;i<phase.count;i++){
    const m=(from+i)*4.9;
-   if(m>=plan.len||m>cp.metres+9)break;
+   if(m>=plan.len||(!plan.lesson||record.drill)&&m>cp.metres+9)break;
    const a=arrowPoint(guidePoint(m,branch));
    let y=footprint(a.x,a.z,.025).y;
    const depth=puddle(a.s,a.d||0);if(depth>.001)y=max(y,getHeight(a.x,a.z)+depth+.039);
@@ -207,10 +193,12 @@ function updateGuide(time){
   phase.needsUpdate=arrows.instanceMatrix.needsUpdate=true;
   Object.assign(cache,{plan,from,spur:branch?.id,cp,groove:wx.groove,level:wx.level})
  }
+ activeFlag.visible=!plan.lesson;
+ if(plan.lesson)return;
  if(previousFlag!==check){
   let c=activeFlag.material.map.image,g=c.getContext('2d');g.clearRect(0,0,256,192);
   g.fillStyle='#0b2928ea';g.strokeStyle='#65ffe1';g.lineWidth=7;g.beginPath();g.roundRect(13,18,230,103,23);g.fill();g.stroke();
-  g.textAlign='center';g.fillStyle='#eaffe6';g.font='bold 58px Arial';g.fillText((plan.lesson?'練習 ':'CP ')+pad(check+1),128,91);
+  g.textAlign='center';g.fillStyle='#eaffe6';g.font='bold 58px Arial';g.fillText('CP '+pad(check+1),128,91);
   g.fillStyle='#65ffe1';g.beginPath();g.moveTo(86,140);g.lineTo(170,140);g.lineTo(128,181);g.fill();
   activeFlag.material.map.needsUpdate=true;previousFlag=check
  }

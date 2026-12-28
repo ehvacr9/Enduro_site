@@ -13,7 +13,7 @@ function lessonBriefing(i){
  const lines=[
   ['按 [E] 發動引擎','按住 [空白鍵]，按 [左 Shift] 入一檔',touchRide?'輕推[油門]，上推[離合器]穿過橘色帶':'按住 [↑]，放開 [空白鍵] 起步'],
   shift('二'),
-  [left+'，進左門',right+'，換到右門',left+'，過門後回正'],
+  [left+'，從安全錐左側繞過',right+'，繞過第二個錐筒',left+'，繞過後回正'],
   shift('三'),
   ['收油，按住 [空白鍵]','按 [左 Ctrl] 降一檔','放開 [空白鍵] 接回動力'],
   [body(false)+'，增加前輪負重',body(true)+'，重心移向後輪',centerCue()+'，保持直行'],
@@ -77,7 +77,7 @@ function showPracticeDemo(i,place){
  <path class="brake" stroke="#fe684c" stroke-width="5" d="M60 61h9"/>
  </g>
  <g class="course"><path d="M125 117Q32 108 86 90T164 62 85 30T125 6" stroke="#83f9cd" stroke-width="3" stroke-dasharray="4 6"/>
- ${[90,60,30].map((y,j)=>[-22,22].map(d=>`<g transform="translate(${(j===1?164:86)+d} ${y})"><circle r="8" fill="#fc873b"/><circle r="4" fill="#ffedcc"/></g>`).join('')).join('')}
+ ${[90,60,30].map(y=>`<g transform="translate(125 ${y})"><rect x="-10" y="5" width="20" height="4" rx="2" fill="#0c2428"/><path d="M-8 5 -2-12H2L8 5Z" fill="#ff7628"/><path d="M-4-5H4L6 0H-6Z" fill="#fff4d6"/></g>`).join('')}
  <g class="rider"><path d="M0-12V11" stroke="#ff9e56" stroke-width="6"/><path d="M-9-7H9" stroke="#e5ffea" stroke-width="3"/><circle r="5" fill="#b5ffdc"/></g></g>
  <g class="phone"><rect x="99" y="36" width="52" height="31" rx="6" stroke="#a9f8d9" stroke-width="3" fill="#13342f"/><path d="M113 51h24m-19-5-6 5 6 5m14-10 6 5-6 5" stroke="#ffac65" stroke-width="2"/></g>
  <text x="9" y="19" font-size="13" font-weight="800" fill="#fff4df"></text>

@@ -721,7 +721,9 @@ function rideStep(h){
  clutchStep(h,brake);
  let go=!!keys.ArrowUp&&!brake&&!p.stalled&&!p.cranking;
  // 拉離合器後煞車優先於油門，所有檔位共用停穩後的蹬退流程。
- const requestPush=brake&&(!keys.ArrowUp||keys.Space);
+ // 最後一項煞停後，讓玩家先鬆開煞車，再按才會蹬退。
+ if(!brake)p.waitBrakeRelease=false;
+ const requestPush=brake&&!p.waitBrakeRelease&&(!keys.ArrowUp||keys.Space);
  if((go&&!p.neutral&&p.coupling>0)||brake)started=true;
  if(!started){
   stationaryControls(h,turn,tilt);

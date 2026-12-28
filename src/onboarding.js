@@ -256,10 +256,8 @@ const orientationGuide=(()=>{
   stopDemo?.();stopDemo=null;
   const welcome=phase==='welcome';
   dialog.dataset.phase=phase;
-  const missed=lesson&&!reviewing&&record.station.entry==='missed';
   const stage=phase==='assist'?'02　輔助與視角':phase==='lobby'?'03　周邊系統':'01　核心騎乘';
-  $('introLabel').textContent=welcome?'光華坑林道　／　新手導覽':!lesson?stage:reviewing?'重看示範':missed?(index===2?'錯過錐門 · 再試一次':'未完成 · 再試一次'):
-   phase==='core'?stage:record.station.entry==='passed'?'✓ 上一項完成　·　動作示範':'動作示範';
+  $('introLabel').textContent=welcome?'光華坑林道　／　新手導覽':!lesson?stage:reviewing?'重看示範':phase==='core'?stage:'動作示範';
   $('introNumber').textContent=welcome?'':pad(index+1)+' / '+pad(total);
   $('introSteps').innerHTML=Array.from({length:total},(_,i)=>'<i class="'+(i===index?'now':i<index?'past':'')+'"></i>').join('');
   $('introIcon').innerHTML=icon(symbol);
@@ -284,17 +282,17 @@ const orientationGuide=(()=>{
   const reminder=lesson&&!reviewing?(index===8?'左彎換左腿。內腳能幫助平衡，無須等到撐地。':
    index===9?liftNote():
    index===6?'讓腿吸收顛簸，減少上身晃動。':
-   index?lessonItems[index][2]+' 檔行進中接手':'從空檔熄火開始'):'';
+   index?lessonItems[index][2]+' 檔行進中接手':'沿箭頭騎一圈，動作可以邊騎邊試。'):'';
   note.textContent=reminder;
   note.hidden=!reminder;
-  $('introBack').hidden=lesson?!reviewing&&(!missed||phase==='core'):!!task||!index;
-  $('introBack').textContent=!lesson?'上一步':reviewing?'重練本項':record.drill||index===total-1?'查看成果':'下一項';
+  $('introBack').hidden=lesson||!!task||!index;
+  $('introBack').textContent='上一步';
   const finalStep=index===total-1;
   $('introSkip').hidden=!welcome;
   $('introPreference').hidden=phase!=='lobby'||!finalStep;
   $('introNotice').hidden=true;
   next.hidden=!!task&&!previewSteps.has(task);
-  next.innerHTML=(welcome?'開始導覽':lesson?(reviewing?'繼續練習':missed?'再試一次':'開始練習'):
+  next.innerHTML=(welcome?'開始導覽':lesson?(reviewing?'繼續練習':'開始練習'):
    !finalStep?'下一步':phase==='assist'?'查看成果':'完成導覽')+icon('right');
   dialog.classList.toggle('briefing',lesson);
   dialog.classList.toggle('padGuide',lesson&&touchRide);
@@ -314,10 +312,10 @@ const orientationGuide=(()=>{
   leaveGaragePreview();lesson=false;phase='welcome';index=0;
   optOut.checked=hiddenOnEntry();
   display('flag','要開始新手導覽嗎？',
-   '<ol><li><b>核心騎乘</b>選擇新手教學，完成柏油環線 12 關</li>'+
+   '<ol><li><b>核心騎乘</b>選擇新手教學，沿柏油環線騎一圈</li>'+
    '<li><b>輔助與視角</b>看圖認識視角、地圖與飛行</li>'+
    '<li><b>周邊系統</b>回車庫看車、認識穿裝備與洗車</li></ol>'+
-   '<p>開始後可暫停或重練，無法中途略過。</p>',0)
+   '<p>途中可暫停或查看示範，開始後無法略過導覽。</p>',0)
  }
  function onEntry(){
   if(!hiddenOnEntry())openGarage()
@@ -339,7 +337,6 @@ const orientationGuide=(()=>{
   // 某些瀏覽器要到下一幀才移出焦點，避免快速連按時下一鍵仍送到已關閉的按鈕。
   if(dialog.contains(document.activeElement))document.activeElement.blur();
   if(lesson&&resume){
-   record.station.entry='riding';
    resumeFromPause(false)
   }
  }
@@ -377,18 +374,11 @@ const orientationGuide=(()=>{
  }
  $('introSkip').onclick=skipWelcome;
  $('introBack').onclick=()=>{
-  if($('introBack').hidden)return;
-  if(!lesson){
-   // 回看時先回到該房間入口，避免在車庫指向房間內的按鈕。
-   let previous=index-1;
-   while(previous>0&&insideRoom(pages()[previous][0]))previous--;
-   return step(previous)
-  }
-  close(false);
-  if(reviewing){
-   delete record.practice[lessonItems[index][1]];
-   startPractice(index,'retry')
-  }else skipMissedPractice()
+  if($('introBack').hidden||lesson)return;
+  // 回看時先回到該房間入口，避免在車庫指向房間內的按鈕。
+  let previous=index-1;
+  while(previous>0&&insideRoom(pages()[previous][0]))previous--;
+  step(previous)
  };
  next.onclick=forward;
  dialog.oncancel=e=>{

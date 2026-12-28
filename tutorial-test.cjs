@@ -4,6 +4,7 @@ const fs=require('node:fs'),{chromium}=require('playwright'),assert=require('nod
  try{
   const page=await browser.newPage({viewport:{width:1280,height:720}}),errors=[];
   page.on('pageerror',e=>{errors.push(e.message);console.error(e.message)});
+  page.on('console',m=>{if(m.type()==='error')console.error(m.text().slice(0,410))});
   page.setDefaultTimeout(200000);
   await page.emulateMedia({reducedMotion:'no-preference'});
   const script=fs.readFileSync('dist/game.js','utf8').replace('thumbnails();choose(0);',`
@@ -67,7 +68,7 @@ const fs=require('node:fs'),{chromium}=require('playwright'),assert=require('nod
    };
    window.finishInBackground=()=>{last=performance.now()-1000;backgroundRide()};
    window.finalApproach=()=>{
-    check=plan.targets.length-1;setPracticeArea(check);record.practice.restart=true;
+    check=plan.targets.length-1;setPracticeArea(check);delete record.practice.restart;
     const q=along(record.station.end.metres-.2);
     resetState(q.s);p.heading=q.heading;p.v=4;started=true;accum=0;
     finishFrames.length=0;
@@ -99,7 +100,7 @@ const fs=require('node:fs'),{chromium}=require('playwright'),assert=require('nod
      restartMotor()
     }
     if(idx===6||idx===9)command('KeyC');
-    for(let n=0;n<12000&&!area.result&&!p.finishShot;n++){
+    for(let n=0;n<12000&&check===idx&&!p.finishShot;n++){
      const target=(miss?along:guidePoint)(p.nav.metres+clamp(p.v*.87,3,5)),err=delta(atan2(target.x-p.x,p.z-target.z)-p.heading);
      keys.ArrowRight=err>.025;keys.ArrowLeft=err<-.025;
      keys.ArrowUp=p.v<4;
@@ -138,18 +139,58 @@ const fs=require('node:fs'),{chromium}=require('playwright'),assert=require('nod
      simulate(step);
      if(p.fall||p.backTime)break
     }
-    const info={idx,passed:area.passed,outcome:area.result,credit:record.practice[lessonItems[idx][1]],peak,
+    const info={idx,passed:area.passed,outcome:check===idx+1?'complete':'incomplete',credit:record.practice[lessonItems[idx][1]],peak,
      m:p.nav.metres,from:area.from,end:area.end.metres,dist:p.nav.dist,absorbed:p.absorbed,
      v:p.v,gear:p.gear,stall:p.stalled,hint:lessonHint(),finish:!!p.finishShot};
-    if(area.result)advancePractice();
     last=performance.now();accum=0;
     return info
    };
+   // Ride one whole lap on the actual tyres at 120 Hz. Never reposition, shift or
+   // stop after launch. Passing on the wrong side of all cones must still finish.
+   window.continuousLap=()=>{
+    $('introNext').click();
+    restartMotor();
+    let launched=false,peak=0;
+    const visits=[],bike=p;
+    for(let n=0;n<60000&&!p.finishShot;n++){
+     if(mode!=='ride'||p!==bike||$('introGuide').open||!$('countdown').hidden)throw Error('interrupted at '+check);
+     const q=along(p.nav.metres+clamp(p.v*.87,3,5)),err=delta(atan2(q.x-p.x,p.z-q.z)-p.heading);
+     keys.ArrowRight=err>.025;keys.ArrowLeft=err<-.025;
+     if(!p.cranking&&!launched){
+      keys.Space=true;manualShift(true);launched=true
+     }
+     keys.ArrowUp=launched&&p.v<4.5;
+     if(p.throttle>.43)keys.Space=false;
+     keys.ArrowDown=p.v>6;
+     const prior=check;
+     simulate(step);
+     if(p.fall||p.recovery||p.backTime||p.stalled&&!p.cranking&&launched)throw Error('lost control at '+p.nav.metres);
+     peak=max(peak,p.nav.dist);
+     if(check!==prior){
+      visits.push([check,round(p.nav.metres),round(p.v*3.6)]);
+      if(check!==prior+1||p.v<1||p.gear!==1)throw Error('reset at '+check)
+     }
+    }
+    if(check!==12||!p.finishShot||record.practice.gates||record.practice.restart)
+     throw Error('lap incomplete '+JSON.stringify({visits,peak,check,nav:p.nav,skills:record.practice}));
+    endFinishShot();$('modal').hidden=true;
+    finishFrames.length=0;
+    return {visits,peak}
+   };
    window.beginExercises=(i=0)=>{
     if($('introGuide').open)$('introNext').click();
-    pauseRide();if(!i)record.practice={};startPractice(i,'test')
+    pauseRide();if(!i)record.practice={};startPractice(i)
    };
    window.markerState=()=>[practiceMarkers.visible,!!record.station];
+   window.conePreview=()=>{
+    const {cones,turns}=practiceMarkers;
+    cones.geometry.computeBoundingBox();
+    const size=cones.geometry.boundingBox.getSize(V()).toArray();
+    const q=along(turns[0].m-4.7);
+    resetState(q.s);p.heading=q.heading;p.neutral=false;started=true;
+    contactRide(0,true);view(.01);updateGuide(performance.now());hud(0);
+    return size
+   };
    window.retryAudit=()=>{
     const reentries=[];
     for(let i=0;i<plan.targets.length;i++){
@@ -291,6 +332,7 @@ const fs=require('node:fs'),{chromium}=require('playwright'),assert=require('nod
   async function lessonActions(){
    await page.waitForSelector('#introGuide[open].briefing',{timeout:7000});
    assert.ok(await page.isVisible('#lessonDiagram svg'));
+   assert.equal(await page.locator('#introText li:visible').count(),1);
    assert.equal(await page.locator('#introText li').count(),(await page.innerText('#introNumber')).startsWith('01')?5:3);
    assert.ok(await page.isHidden('#countdown'))
   }
@@ -300,7 +342,7 @@ const fs=require('node:fs'),{chromium}=require('playwright'),assert=require('nod
   assert.ok(loop.startsWith('M')&&!loop.includes('NaN'));
   await page.click('#trackLayout');
   assert.equal(await page.getAttribute('#routes button:first-child.lesson','aria-pressed'),'true');
-  assert.match(await page.innerText('#routeNote'),/沿柏油環線騎一圈，分成 12 項練習/);
+  assert.match(await page.innerText('#routeNote'),/騎一圈.*12 項練習.*安全錐.*繼續騎/);
   async function retainedLesson(){
    assert.deepEqual(await page.evaluate(()=>practiceState().slice(0,3)),['garage',0,true]);
    assert.equal(await page.innerText('#routeLabel'),'新手教學');
@@ -308,7 +350,9 @@ const fs=require('node:fs'),{chromium}=require('playwright'),assert=require('nod
    assert.ok(await page.evaluate(()=>garageBikeReady()))
   }
   await page.click('#lockRoute');await page.click('#start');
-  await page.waitForSelector('#hud');await page.waitForSelector('#countdown',{state:'hidden'});
+  await page.waitForSelector('#hud:visible,#retryLoad:visible');
+  assert.ok(await page.isHidden('#retryLoad'),await page.textContent('#status'));
+  await page.waitForSelector('#countdown',{state:'hidden'});
   await page.waitForSelector('#introGuide[open].briefing');
   await lessonActions();
   assert.equal(await page.innerText('#introNumber'),'01 / 12');
@@ -392,16 +436,28 @@ const fs=require('node:fs'),{chromium}=require('playwright'),assert=require('nod
   assert.ok(help.jump<.012,'no lateral ejection when backing against a wall');
   assert.equal(contacts.length,6);
   for(const [delta,hit] of contacts)assert.ok(hit&&Math.abs(delta-.55)<.01,'outer loop contact '+delta);
+  console.log('Continuous lap',await page.evaluate(()=>continuousLap()));
   const failures=[];
   let previousEnd=0;
   for(let i=0;i<12;i++){
+   // Isolate each manoeuvre with its intended entry speed and gear.
+   await page.evaluate(i=>beginExercises(i),i);
    await lessonActions();
    assert.equal(await page.innerText('#introNumber'),String(i+1).padStart(2,'0')+' / 12');
    assert.doesNotMatch(await page.innerText('#introGuide'),/鳴笛|穩油|倒數|已暫停/);
    if(i===2){
+    await page.click('#introNext');
+    const size=await page.evaluate(()=>conePreview());
+    assert.deepEqual(size.map(n=>Math.round(n*100)),[47,50,47]);
+    if(process.argv.includes('--shots')){
+     await page.waitForTimeout(300);
+     await page.screenshot({path:'dist/safety-cones.png'})
+    }
+    await page.evaluate(()=>beginExercises(2));
     const miss=await page.evaluate(()=>exercise(true));
-    assert.equal(miss.outcome,'retry',JSON.stringify(miss));
-    assert.ok(!miss.credit);assert.match(await page.innerText('#introNext'),/再試一次/)
+    assert.equal(miss.outcome,'complete',JSON.stringify(miss));
+    assert.ok(!miss.credit);assert.ok(await page.isHidden('#introGuide'));
+    await page.evaluate(()=>beginExercises(2))
    }
    const result=await page.evaluate(()=>exercise());
    console.log('Practice',i+1,result.outcome,result.credit,result.passed);
@@ -411,7 +467,6 @@ const fs=require('node:fs'),{chromium}=require('playwright'),assert=require('nod
    if(i===6&&result.credit)assert.ok(result.absorbed);
    if(!result.credit||!(result.finish||result.outcome==='complete')){
     failures.push(result);
-    if(i<11)await page.evaluate(n=>beginExercises(n),i+1)
    }
   }
   assert.deepEqual(failures,[]);
@@ -448,7 +503,7 @@ const fs=require('node:fs'),{chromium}=require('playwright'),assert=require('nod
   await page.selectOption('#lessonFrom','8');await page.click('#retryLesson');
   await page.waitForSelector('#introGuide[open].briefing',{timeout:6000});
   assert.equal(await page.innerText('#introNumber'),'09 / 12');
-  assert.match(await page.innerText('#introText'),/D.*右腿.*平衡.*放開/s);
+  assert.match(await page.textContent('#introText'),/D.*右腿.*平衡.*放開/s);
   assert.deepEqual(await page.evaluate(()=>practiceState().slice(0,9)),['pause',8,true,false,0,false,false,1,false]);
   await lessonActions();await page.click('#introNext');
   assert.equal(await page.evaluate(()=>practiceState()[0]),'ride');

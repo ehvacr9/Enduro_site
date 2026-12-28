@@ -1,10 +1,12 @@
-# 光華坑林道 · Guanghua Enduro 0.45.3
+# 光華坑林道 · Guanghua Enduro 0.46.0
 
 [19 款車的喇叭考證與原廠零件圖](docs/horns.md) · [比較 23 種合成喇叭聲](https://guanghua-enduro.fairaura1.chatgpt.site/horns.html)
 
 [正式站](https://guanghua-enduro.fairaura1.chatgpt.site/) · [Beta 測試站](https://guanghua-enduro-beta.fairaura1.chatgpt.site/) · [官方操作指南](docs/guide.md) · [開發與部署指南](docs/maintenance.md)
 
 在瀏覽器中選擇 19 款越野與多用途機車，在車庫聽聲浪與喇叭、看避震和燈號，或先飛到路線上空看地形，再進入林道騎乘。
+
+**0.46.0**　[新手教學](docs/guide.md#新手教學)沿柏油環線連續騎一圈。沿途依序提示 12 項練習，碰倒安全錐、漏做動作或錯過最後的停穩再起步，都可以直接騎回終點。想再試的動作可在成果頁單獨練習。
 
 **0.45.3**　周邊系統導覽現在能進洗車間參觀。依車況查看清洗流程，跟著車上的「＋」認識潤滑與防鏽位置。按「去越野」回車庫繼續導覽，原本的髒污與洗車進度都會保留。
 

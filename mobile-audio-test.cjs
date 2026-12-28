@@ -119,7 +119,7 @@ phoneTest(install,async(page,send)=>{
  console.log('PASS: camera, stance, look and pinch while holding throttle');
  await page.evaluate(()=>retryHorn());
  await page.waitForSelector('#introGuide.briefing[open]');
- assert.match(await page.textContent('#introText'),/左門.*右門/);
+ assert.match(await page.textContent('#introText'),/安全錐左側.*右轉.*第二個錐筒/);
  await page.waitForTimeout(450);
  assert.equal((await status()).state,'running');
  await page.tap('#introNext');

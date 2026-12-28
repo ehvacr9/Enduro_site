@@ -64,15 +64,37 @@ function inspectRider(){
  window.washCondition=()=>[coats[selected],record.coat,dirtAmount.value];
  window.addMud=()=>{coats[selected]=.68;record.coat=dirtAmount.value=coats[selected]};
  window.look=()=>[rideLook.yaw,rideLook.pitch];
- // Exercise the real transition handlers without simulating the rider's physics.
- window.gate=(miss=false)=>{
-  if(mode!=='ride'||!orientationGuide.inCore)throw Error('unexpected gate '+check);
-  if(!miss)for(const [key,,i] of practiceList())if(i===check)record.practice[key]=true;
-  if(!miss&&check===plan.targets.length-1){
-   check++;startFinishShot()
-  }else{
-   record.station.result=miss?'retry':'complete';advancePractice()
+ // Cross every section at road speed with intentionally missing skills.
+ window.rideCourse=()=>{
+  if(mode!=='ride'||!orientationGuide.inCore)throw Error('unexpected course entry');
+  const rider=p,markers=practiceMarkers.cones;
+  markers.geometry.computeBoundingBox();
+  const {min:bottom,max:top}=markers.geometry.boundingBox;
+  if(abs(bottom.y)>.001||abs(top.y-.5)>.001||abs(top.x-bottom.x-.47)>.001)throw Error('traffic cone proportions');
+  const progress=[];
+  started=true;
+  p.stalled=p.ignitionPending=p.neutral=false;
+  p.v=5;p.gear=2;p.rpm=3900;keys.ArrowUp=.42;
+  for(let i=0;i<plan.targets.length;i++){
+   const {end}=record.station;
+   const q=along(end.metres-.1);
+   p.x=q.x;p.z=q.z;p.heading=q.heading;
+   updateGuide(0);
+   if(activeFlag.visible||!practiceMarkers.visible||markers.count<12||markers!==practiceMarkers.cones)throw Error('markers '+i);
+   // Hit each center cone instead of following the weaving line.
+   for(const {a} of record.station.gates||[]){
+    p.x=a.x;p.z=a.z;p.heading=a.heading;navigate(step);
+    p.x+=a.fx;p.z+=a.fz;navigate(step);
+    if(check!==i||record.practice.gates)throw Error('wrong cone credit')
+   }
+   p.x=end.x;p.z=end.z;p.heading=end.heading;navigate(step);
+   if(check!==i+1||$('introGuide').open||!$('countdown').hidden)throw Error('interrupted '+i);
+   if(i<11&&(mode!=='ride'||p!==rider||p.v!==5||p.gear!==2||p.rpm!==3900||keys.ArrowUp!==.42||
+      p.x!==end.x||p.z!==end.z||p.heading!==end.heading))throw Error('vehicle reset '+i);
+   progress.push(check)
   }
+  if(record.practice.restart||record.practice.gates)throw Error('unearned skills');
+  return progress
  }
 }
 async function tour(browser,mobile,width,height,reduced,edge=0){
@@ -313,17 +335,7 @@ async function tour(browser,mobile,width,height,reduced,edge=0){
    await page.waitForTimeout(400);assert.ok((await page.evaluate(()=>look()))[0]>1.6);
    await page.keyboard.press('v');console.log('mouse return and orbit passed')
   }
-  await page.evaluate(()=>gate(true));
-  await page.keyboard.press('Escape');
-  assert.match(await page.innerText('#introNext'),/再試一次/);
-  assert.ok(await page.isHidden('#introBack'));
-  await press('#introNext');
-  for(let i=0;i<12;i++){
-   await page.evaluate(()=>gate());
-   if(i===11)break;
-   assert.ok(await page.isHidden('#introSkip'));
-   await press('#introNext')
-  }
+  assert.deepEqual(await page.evaluate(()=>rideCourse()),Array.from({length:12},(_,i)=>i+1));
   await browse('assist');
   await page.waitForSelector('#lessonReport');
   assert.match(await page.innerText('#accept'),/繼續導覽/);

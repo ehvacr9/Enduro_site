@@ -208,7 +208,11 @@ phoneTest(install,async(page,send)=>{
   await pose(roll,pitch);await page.waitForSelector(sel,{timeout:5000})
  }
  await page.tap('#trialOK');
- await page.waitForSelector('#introGuide.briefing[open]');
+ await page.waitForSelector('#introGuide.briefing[open], #retryLoad:visible',{timeout:12000}).catch(async error=>{
+  console.error(await page.evaluate(()=>[state(),document.querySelector('dialog[open]')?.id,document.querySelector('#status')?.textContent]));
+  throw error
+ });
+ assert.ok(await page.isHidden('#retryLoad'),await page.textContent('#status'));
  assert.match(await page.innerText('#introText'),/向左傾斜/);
  for(const size of sizes){
   await resize(size);

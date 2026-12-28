@@ -562,7 +562,6 @@ function advanceRide(h,time){
   simulate(step);
   if(!finishing)recordTrip();
   easeMapHeading(step);accum-=step
-  if(plan.lesson&&record.station?.result){accum=0;break}
   // 在命中終點的物理步切換，避免長幀用原速繼續跑完剩餘步數。
   if(!finishing&&p.finishShot){h=max(0,h-accum);accum=0;break}
  }
@@ -620,7 +619,6 @@ function tick(time){
   drawRideFrame(h,time,hudDue||dial!==model.instruments.tex?.version,dt);
   if(publicRoom.active)publicRoom.labels();
   hud(h);
-  if(plan.lesson&&record.station?.result)advancePractice();
   if(p.finishShot?.age>=1)endFinishShot()
  }
  requestAnimationFrame(tick)
