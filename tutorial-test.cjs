@@ -327,7 +327,7 @@ const fs=require('node:fs'),{chromium}=require('playwright'),assert=require('nod
   await page.goto(require('node:url').pathToFileURL('dist/index.html').href);
   const k=page.keyboard;
   await page.waitForSelector('#loader',{state:'hidden'});
-  assert.equal(await page.innerText('#introSkip'),'略過導覽');
+  assert.equal(await page.innerText('#introSkip'),'先逛車庫');
   await page.click('#introSkip');
   async function lessonActions(){
    await page.waitForSelector('#introGuide[open].briefing',{timeout:7000});

@@ -72,22 +72,17 @@ function openPlanner(big=false){
  $('routeScroll').scrollTop=0;
  for(let item of $('routes').children){
   if(item.classList.contains('lesson'))item.id='lessonRoute';
-  item.onclick=()=>{
-   selectPlan(Number(item.dataset.route));
-   if(item.id==='lessonRoute')orientationGuide.did('lessonRoute')
-  }
+  item.onclick=()=>selectPlan(Number(item.dataset.route))
  }
  // 從車庫開啟時以北朝上取景，選路期間保留玩家旋轉的方位。
  settlePlanTurn(0);
  setExpand(big,false);selectPlan(garageRouteIndex(),false);
- orientationGuide.did('routeSelect')
 }
 function leavePlan(commit=false){
  if(mode!=='plan')return;
  mode='garage';soundSet();$('planner').hidden=true;$('menu').hidden=$('back').hidden=false;
  if(commit)switchRoute(scout.index);
  settlePlanTurn();cancelPlanInput();lastChoice=-1;resize();$('routeSelect').focus({preventScroll:true})
- if(commit&&plan.lesson)orientationGuide.did('lockRoute')
 }
 function selectPlan(i,animate=true){
  cancelPlanInput();

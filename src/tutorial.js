@@ -479,12 +479,13 @@ function lessonHUD(){
  const task=tasks.find(([key,,i])=>i===check&&!skills[key]);
  const earned=tasks.find(([key,,i])=>i===check&&skills[key]);
  const badge=earned&&!task?'　✓ 完成':'';
- const title=done?'教學完成':pad(check+1)+' / '+plan.targets.length+'　'+lessonNames[check]+badge;
+ const counter=orientationGuide.inCore?'':pad(check+1)+' / '+plan.targets.length+'　';
+ const title=done?'教學完成':counter+lessonNames[check]+badge;
  const changed=$('lessonTitle').textContent!==title;
  hudText('lessonTitle',title);
  const complete=skills[lessonItems[check]?.[1]];
  const travel=complete&&!p.stalled&&!p.neutral&&!p.recovery&&!p.fall&&!warning&&p.v>=.6&&!p.lessonShift;
- const hint=done?(record.drill?'本項練習結束，查看練習成果':orientationGuide.inCore?'完成試跑，接著認識騎乘介面':'教學已完成，可回到車庫'):
+ const hint=done?(record.drill?'本項練習結束，查看練習成果':'教學已完成，可回到車庫'):
   travel?(check===11?'沿箭頭回到終點':'沿綠色箭頭繼續騎乘'):lessonHint(warning);
  // 保留純文字供讀屏，僅提示改變時才產生鍵帽。
  const label=$('lessonText'),now=performance.now();
@@ -762,7 +763,6 @@ function showLessonReport(){
  const first=list.find(([id])=>!skills[id])?.[2]??0;
  if(touchRide)touchLessonReport(list,first,feedback);
  else desktopLessonReport(list,first,feedback);
- if(orientationGuide.returning)$('accept').textContent='回車庫繼續導覽';
  $('retryLesson').onclick=()=>retryLesson(Number($('lessonFrom').value));
  $('close').onclick=garageMode
 }

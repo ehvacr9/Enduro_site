@@ -58,7 +58,7 @@ const fs=require('node:fs');
   await page.waitForSelector('#introSkip');await bounds('#introGuide');
   assert.ok(await page.isHidden('#introPreference'));
   await bounds('#introSkip');await bounds('#introNext');
-  assert.match(await page.innerText('#introNext'),/開始導覽/);
+  assert.match(await page.innerText('#introNext'),/開始騎乘/);
   await tap('#introSkip');
   const {w,h,turnedScreen}=await state();
   assert.deepEqual([w,h,turnedScreen],[phone.viewport.height,phone.viewport.width,true]);

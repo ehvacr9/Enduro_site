@@ -122,7 +122,7 @@ function probe(trial){
   if(beta)console.log(await page.title());
   await page.waitForSelector('#introSkip');
   assert.equal(await page.evaluate(()=>document.getElementById('firstIdle').played.length),0);
-  await page.tap('#introNext');
+  await page.tap('#introSkip');
   await page.waitForFunction(()=>timing.livePower&&timing.end,null,{timeout:7500});
   const t=await page.evaluate(()=>timing);
   const tail=t.tail.slice(-5).sort((a,b)=>a-b);

@@ -1770,26 +1770,29 @@ button.keyCap:hover,button.keyCap:focus-visible{background:#ec682f;color:white;b
 }
 @media(max-height:278px){.entryRoad,#riderEntry h2{display:none}}
 #introGuide::backdrop{background:transparent}
-#introGuide[data-task]{position:fixed;z-index:48;pointer-events:none}
-#introGuide[data-task] #introCard{pointer-events:auto}
+#introGuide:is([data-task],[data-phase=tips]){position:fixed;z-index:48;pointer-events:none}
+#introGuide:is([data-task],[data-phase=tips]) #introCard{pointer-events:auto}
 #introGuide[data-task] #introSound,.guidedKit #kitHeading{display:none}
 body:has(#menu[inert]) #introGuide[data-task]{visibility:hidden}
-#introGuide[data-phase=welcome]{background:#04191cb0}
-#introGuide[data-phase=welcome] #introSteps{display:none}
-#introGuide[data-phase=welcome] #introText{margin:14px 0}
-#introGuide[data-phase=welcome] #introText ol{gap:7px}
-#introGuide[data-phase=welcome] #introText li{display:flex;align-items:center;gap:12px}
-#introGuide[data-phase=welcome] #introText b{color:#abf4dc;min-width:5em}
-#introGuide[data-phase=welcome] #introText p{color:#ffcb99;border-top:1px solid #c3ede72e;padding-top:10px;margin:12px 0 0;font-size:14px}
+#introGuide[data-phase=welcome]{background:#04191c75}
+#introGuide[data-phase=welcome] #introCard{background:linear-gradient(115deg,#183c3c,#0e2125 85%);border-color:#91cfb86b}
+#introGuide[data-phase=welcome] #introSteps,#introGuide[data-phase=tips] #introSound{display:none}
+#introGuide[data-phase=welcome] .introMeta{margin:0 0 14px}
+#introGuide[data-phase=welcome] #introTitle{font-size:clamp(23px,3vw,29px)}
+#introGuide[data-phase=welcome] #introText{margin:8px 0 19px;line-height:1.55}
 #introGuide[data-phase=welcome] #introSkip{color:#d6e3de;border:1px solid #ffffff42;padding-inline:14px}
-#introGuide[data-phase=welcome] .introActions button{min-height:44px}
+#introGuide[data-phase=welcome] .introActions button{min-height:46px}
+#introGuide[data-phase=welcome] #introNext{flex:1.45;font-size:16px}
+#introGuide[data-phase=welcome] #introSkip{flex:1}
 #introGuide[data-phase=welcome] #introSkip:hover{background:#ffffff12}
 @media (max-height:360px){
  #introGuide[data-phase=welcome] #introText{margin:6px 0 9px}
- #introGuide[data-phase=welcome] #introText ol{gap:4px}
- #introGuide[data-phase=welcome] #introText p{padding-top:5px;margin-top:7px}
+ #introGuide[data-phase=welcome] .introMeta{margin:4px 0 7px}
 }
-body:has(#introGuide[data-task=lessonRoute]) #routeScroll,body:has(#introGuide[data-task=kitBack]) #kitPanel{overflow:hidden}
+body:has(#introGuide[data-task=kitBack]) #kitPanel{overflow:hidden}
+.dialog:has(#lapWelcome){width:min(92vw,400px)}
+#lapWelcome p{margin:10px 0}
+#viewPractice{color:#a5efd8;border:1px solid #8ed3bf55;min-height:42px;padding:0 14px}
 #introGuide[open].briefing{display:grid;place-items:center;background:#03161987}
 #introSpot{position:absolute;border:2px solid #ffad69;border-radius:12px;box-shadow:0 0 0 150vmax #06181cad,0 0 14px #ff8e4073}
 .briefing #introSpot{display:none}
@@ -1929,8 +1932,8 @@ body:has(#introGuide[data-task=lessonRoute]) #routeScroll,body:has(#introGuide[d
 #introBack{border:1px solid #ffffff42}
 #introNext{font-weight:800;color:#151e1f;background:#ff904f;padding:0 14px}
 #introNext:hover{background:#ffad71}
-#introReplay{float:left;margin:14px 14px 0 0;padding:0 14px;height:43px;border:1px solid #74cdb0;color:#9bead2}
-@media(max-width:640px){#introReplay{float:none;display:flex;width:100%}}
+:is(#introReplay,#garageReplay){float:left;margin:14px 14px 0 0;padding:0 14px;height:43px;border:1px solid #74cdb0;color:#9bead2}
+@media(max-width:640px){:is(#introReplay,#garageReplay){float:none;display:flex;width:100%}}
 @media(max-width:460px),(max-height:540px){
  #introCard,.briefing #introCard{padding:13px 15px}
  #introSteps{gap:4px}
@@ -2801,7 +2804,7 @@ body[data-sky] #back.fitting{filter:none}
 .touchLessons article{background:#1c3032;border:1px solid #ffffff0c;border-radius:9px;padding:9px 12px;font-size:14px;line-height:1.55;color:#dce9e6}
 .touchLessons b{display:block;color:#9eefd9;margin-bottom:2px;font-size:15px}
 .touchScroll .keyManual{display:inline-flex;margin:10px 0;float:right}
-.touchScroll #introReplay{margin-inline:0;max-width:100%}
+.touchScroll :is(#introReplay,#garageReplay){margin:10px 8px 0 0;max-width:100%}
 @media(any-pointer:coarse),(max-height:550px){
  .dialog:has(#board){height:min(100%,780px);width:min(100%,850px)}
  #board .rankScroll{padding-inline:11px}
@@ -3043,7 +3046,7 @@ body:has(#introGuide[open].padGuide.tightDemo) #ridePad .rightGrip{transform-ori
 
 /* 橫向出發導覽依實際可用高度排版。 */
 @media (any-pointer:coarse) and (orientation:landscape) and (max-height:540px){
- #introGuide[data-task],#planner{
+ #introGuide:is([data-task],[data-phase=tips]),#planner{
   inset:var(--app-top,0px) auto auto var(--app-left,0px);
   width:var(--app-width,100%);height:var(--app-height,100%)
  }
@@ -3117,11 +3120,8 @@ body:has(#menu.guidedWash #washExit:disabled) #introGuide[data-task=washExit]{vi
  #menu.guidedWash .washRead{margin-bottom:0}
  #menu.guidedWash #washStatus{font-size:12px;line-height:1.3}
 }
-/* 導覽只在試跑結束、車輛靜止時借用右側握把的位置。 */
-body:has(#introGuide[open][data-phase=assist]) #hud :is(.rightGrip,#course,#toast,#walkLab){visibility:hidden}
 /* 保留面板的原始位置，只收起說明卡後方無法操作的資訊。 */
-body:has(#introGuide[open] #introCard[data-dock=garage]) #spec,
-body:has(#introGuide[open] #introCard[data-dock=route]) :is(#planDetail,#routes button:not(#lessonRoute)){visibility:hidden}
+body:has(#introGuide[open] #introCard[data-dock=garage]) #spec{visibility:hidden}
 body:has(#introGuide[open] #introCard[data-dock=garage]) #launch{visibility:visible}
 #introGuide:has([data-dock]) #introSpot{
  border-color:#ffb16b;box-shadow:0 0 0 2px #35210fc9,0 0 0 150vmax #03161973,0 0 16px #ff904f80
@@ -3137,9 +3137,6 @@ body:has(#introGuide[open] #introCard[data-dock=garage]) #launch{visibility:visi
 #introCard[data-dock] .introActions{margin-top:auto;padding-top:12px}
 #introCard[data-dock] .introActions button{min-height:44px;font-size:15px}
 #introCard[data-dock] #introPreference{margin:7px 0 0}
-#introCard[data-dock=ride]{min-height:min(260px,var(--room))}
-#introCard[data-dock=ride] .introActions button{flex:1}
-#introCard[data-dock=ride] #introBack[hidden]+#introNext{flex:0 0 calc((100% - 8px)/2)}
 #introGuide #introCard[data-dock].compact{padding:10px 12px}
 #introGuide #introCard[data-dock].compact .introMeta{font-size:12px;letter-spacing:0;margin:7px 0 5px;gap:3px}
 #introGuide #introCard[data-dock].compact #introSound{margin-left:0}
@@ -3148,8 +3145,6 @@ body:has(#introGuide[open] #introCard[data-dock=garage]) #launch{visibility:visi
 #introGuide #introCard[data-dock].compact #introIcon{font-size:16px}
 #introGuide #introCard[data-dock].compact .introActions{gap:7px;padding-top:8px}
 #introGuide #introCard[data-dock].compact .introActions button{font-size:14px;padding-inline:10px;gap:4px}
-#introGuide #introCard[data-dock=ride].compact{min-height:min(200px,var(--room))}
-#introGuide #introCard[data-dock=ride].compact .introActions button{padding-inline:5px}
 #introGuide #introCard[data-dock].short{padding:8px 10px}
 #introGuide #introCard[data-dock].short .introMeta{margin:5px 0 3px}
 #introGuide #introCard[data-dock].short .introActions{padding-top:5px}
@@ -3166,4 +3161,22 @@ body:has(#introGuide[open] #introCard[data-dock=garage]) #launch{visibility:visi
 #introGuide[data-phase=lobby] #introCard.short #introText{line-height:1.35;margin:2px 0 0}
 #introGuide[data-phase=lobby] #introCard.short #introPreference{min-height:26px}
 #introGuide[data-phase=lobby] #introCard.short .introActions{padding-top:3px}
+/* 回車庫的提示只占規格欄，讓車列與左側視角按鈕可直接操作。 */
+#introGuide[data-phase=tips] #introSpot{box-shadow:0 0 0 2px #45260cb3,0 0 0 150vmax #00151938,0 0 14px #ff904f70}
+#introGuide[data-phase=tips] #introSteps{width:54px;gap:5px;margin:4px 0 12px}
+#introGuide[data-phase=tips] .introMeta{position:absolute;top:5px;right:5px;margin:0!important}
+#introGuide[data-phase=tips] :is(#introLabel,#introNumber){display:none}
+#introDismiss{width:38px;height:38px;font-size:23px;color:#bdd7d0;background:transparent}
+#introGuide[data-phase=tips] #introTitle{padding-right:22px}
+#introGuide[data-phase=tips] #introCard.short #introSteps{display:none}
+#introGuide[data-phase=tips] #introCard.short #introTitle{font-size:16px}
+#introGuide[data-phase=tips] #introCard.short #introText{font-size:13px;line-height:1.35;margin:2px 0 0}
+#introGuide[data-phase=tips] #introCard.short #introPreference{min-height:26px}
+#introGuide[data-phase=tips] #introCard.short .introActions{padding-top:4px}
+@media(prefers-reduced-motion:no-preference){
+ #introGuide[open]:is([data-phase=welcome],[data-phase=tips]) #introCard{animation:inviteRide .22s ease-out both}
+ #introGuide[data-phase=tips] #introSpot{animation:spotReveal .28s ease-out both}
+ @keyframes inviteRide{from{opacity:0;transform:translateY(6px)}}
+ @keyframes spotReveal{from{opacity:0}}
+}
 #introGuide[data-phase=lobby] #introCard.short .introActions button{min-height:41px}

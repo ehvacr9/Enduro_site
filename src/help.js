@@ -70,7 +70,7 @@ function confirmAction(title,note,action,cancel='取消'){
  })
 }
 async function confirmHome(){
- if(orientationGuide.inCore||(mode!=='ride'&&mode!=='pause')||$('actionConfirm').open||p.finishShot)return;
+ if((mode!=='ride'&&mode!=='pause')||$('actionConfirm').open||p.finishShot)return;
  const riding=mode==='ride';
  if(riding)pauseRide();
  const note=publicRoom.active?'你會離開公開房間，其他車友可以繼續騎乘。':
@@ -88,7 +88,6 @@ function controls(){
  pauseRide();
  showBox('已暫停','<div id="runSummary"><div><b>'+icon('lock')+runConfig.title+'</b><small>'+runConfig.weatherText+'　／　'+b.name+'</small></div><button id="pauseProfile" title="個人設定" aria-label="個人設定">'+icon('profile')+'</button><button id="pauseHome">'+icon('home')+'回到主畫面</button></div><button id="pauseRanks">'+icon('cup')+'排行榜</button><button id="pauseKeys">'+icon('keys')+'操作說明</button>','繼續騎乘',hideBox);
  if(touchRide)tiltSteering.mount();
- $('pauseHome').hidden=orientationGuide.inCore;
  $('pauseProfile').onclick=showProfile;
  $('pauseRanks').hidden=!!plan.lesson;$('pauseRanks').onclick=standings.show;$('pauseHome').onclick=confirmHome;$('pauseKeys').onclick=showKeys
 }

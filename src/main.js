@@ -256,7 +256,6 @@ async function settleStartView(){
 }
 function begin(){
  if(mode!=='garage'&&mode!=='done')return;
- orientationGuide.did('start');
  leaveGaragePreview();
  // 只在新的一趟重設，救援、暫停和飛行返回時保留 V 切換的視角。
  firstView=true;rideLook.center(true);camReset=true;plume.clear();hideBoundary();
@@ -314,7 +313,10 @@ function begin(){
    if(plan.lesson){
     $('countdown').hidden=$('clock').hidden=true;
     $('progress').hidden=$('hud').hidden=false;
-    mode='pause';soundSet();hud(0);updateMini(performance.now());orientationGuide.briefing()
+    mode='pause';soundSet();hud(0);updateMini(performance.now());
+    // 入口已確認出發，直接交給玩家。從路線清單開始時仍能先看起步示範。
+    if(orientationGuide.inCore)resumeFromPause(false);
+    else orientationGuide.briefing()
    }else beginCountdown()
   }catch(e){clearPracticeArea();publicRoom.leave();if(model)rideParts(model,false);runConfig=null;soundSet();$('retryLoad').hidden=false;$('loader').hidden=false;$('status').textContent='載入失敗　'+e.message;console.error(e)}
  }))

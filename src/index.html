@@ -361,7 +361,7 @@ if(location.protocol.startsWith('http')){
  <svg id="lessonSpots" aria-hidden="true"></svg>
  <section id="introCard">
   <div id="introSteps" aria-hidden="true"></div>
-  <div class="introMeta"><span id="introLabel"></span><span id="introNumber"></span><button id="introSound" type="button" class="sound" aria-label="聲音開關"></button></div>
+  <div class="introMeta"><span id="introLabel"></span><span id="introNumber"></span><button id="introSound" type="button" class="sound" aria-label="聲音開關"></button><button id="introDismiss" type="button" aria-label="關閉車庫提示" hidden>×</button></div>
   <div id="introCopy" aria-live="polite" aria-atomic="true">
    <div class="introHeading"><span id="introIcon"></span><h2 id="introTitle"></h2></div>
    <div id="lessonDiagram" hidden></div>
@@ -373,7 +373,7 @@ if(location.protocol.startsWith('http')){
   <div id="introNotice" role="status" hidden>瀏覽器無法儲存這項偏好。</div>
   <div class="introActions">
    <span id="lessonResumeNote" hidden></span>
-   <button id="introSkip">略過導覽</button><button id="introBack">上一步</button><button id="introNext" autofocus></button>
+   <button id="introSkip">先逛車庫</button><button id="introBack">上一步</button><button id="introNext" autofocus></button>
   </div>
  </section>
 </dialog>

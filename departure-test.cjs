@@ -12,15 +12,7 @@ function inspectRider(){
   const card=$('introCard'),box=gameRect(card),phase=$('introGuide').dataset.phase;
   const task=$('introGuide').dataset.task,spot=gameRect($('introSpot'));
   const overlaps=r=>box.left<r.right&&box.right>r.left&&box.top<r.bottom&&box.bottom>r.top;
-  if(phase==='assist'){
-   if(box.left<innerWidth*.6)return 'road covered';
-   if($('introLabel').offsetHeight>24)return 'stage label wrapped';
-   for(const node of $('hud').querySelectorAll('button,#mapbox,#dash,#timebox')){
-    if(node.offsetWidth&&getComputedStyle(node).visibility==='visible'&&overlaps(gameRect(node)))return 'covered '+(node.id||node.dataset.control)
-   }
-  }else if(task==='lessonRoute'||task==='lockRoute'){
-   for(const id of ['boardMap','lessonRoute','lockRoute'])if(overlaps(gameRect($(id))))return 'covered '+id
-  }else if(['kitRack','kitPanel','kitBack'].includes(task)){
+  if(['kitRack','kitPanel','kitBack'].includes(task)){
    if(overlaps(gameRect($('introSpot'))))return 'wardrobe highlight covered'
   }else if(washBay.guided){
    for(const id of ['washStation','drag','introSpot'])if(overlaps(gameRect($(id))))return 'wash guide covers '+id;
@@ -30,12 +22,12 @@ function inspectRider(){
    const marker=$('carePoints').querySelector('button:not([hidden])');
    if(!!marker!==(task==='washOil'||task==='washRust'))return 'missing or stale care marker';
    if(marker&&(!marker.disabled||overlaps(gameRect(marker))||overlaps(gameRect(marker.lastElementChild))))return 'active or covered care marker'
-  }else if(phase==='lobby'||['routeSelect','start'].includes(task)){
+  }else if(phase==='lobby'||phase==='tips'){
    if(box.left<gameRect($('spec')).left-1)return 'bike preview covered';
    for(const id of ['tools','launch','rack'])if(overlaps(gameRect($(id))))return 'covered '+id
   }else return;
-  const targets=phase==='assist'?['pov',touchRide?'miniOpen':'mapbox','rideFly','rideKeys','pause']:['list','soundTools','kitOpen','kitRack','kitPanel','kitBack','wash','washFlow','washOil','washRust','washExit','tools','launch'];
-  const id=task||targets[Number($('introNumber').textContent.split('/')[0])-1],r=gameRect($(id));
+  const targets=phase==='tips'?['list','cockpit','prepTools']:['list','soundTools','kitOpen','kitRack','kitPanel','kitBack','wash','washFlow','washOil','washRust','washExit','tools','launch'];
+  const id=task||targets[[...$('introSteps').children].findIndex(el=>el.classList.contains('now'))],r=gameRect($(id));
   if(id==='kitRack'){
    // The left safe inset and right padding are unequal. Check all nine buttons directly.
    const buttons=[...$(id).querySelectorAll('button')].map(gameRect);
@@ -112,6 +104,15 @@ async function tour(browser,mobile,width,height,reduced,edge=0){
  }
  const press=selector=>mobile?page.tap(selector):page.click(selector);
  const saved=()=>page.evaluate(()=>localStorage.getItem('ghk/rider-kit/2'));
+ async function checkRotation(phase,name){
+  if(width!==844)return;
+  for(const [w,h,inset] of [[812,295,44],[568,320,0],[390,844,47],[844,390,47]]){
+   await page.setViewportSize({width:w,height:h});
+   await session.send('Emulation.setSafeAreaInsetsOverride',{insets:w>h?
+    {left:inset,right:inset,top:0,bottom:inset?21:0}:{left:0,right:0,top:inset,bottom:34}});
+   await inspect(phase,name+'-'+w)
+  }
+ }
  async function fittingTour(){
   await step('kitOpen');
   assert.equal(await page.innerText('#introNumber'),'03 / 13');
@@ -221,13 +222,14 @@ async function tour(browser,mobile,width,height,reduced,edge=0){
  }
  async function inspect(phase,name){
   await page.waitForSelector('#introGuide[open][data-phase="'+phase+'"]');
+  await page.waitForTimeout(250);
   const problem=await page.evaluate(phase=>{
    const rect=id=>document.getElementById(id).getBoundingClientRect();
    const c=rect('introCard'),s=rect('introSpot'),b=rect('introBounds');
    if(c.left<b.left-1||c.top<b.top-1||c.right>b.right+1||c.bottom>b.bottom+1)return 'card bounds';
    if(phase!=='welcome'&&(!s.width||!s.height||c.left<s.right&&c.right>s.left&&c.top<s.bottom&&c.bottom>s.top))return 'spot blocked';
    if(!!rect('introSkip').width!==(phase==='welcome'))return 'skip visibility';
-   for(const id of ['introCopy','introCard','introSkip','introBack','introNext','introPreference']){
+   for(const id of ['introCopy','introCard','introSkip','introDismiss','introBack','introNext','introPreference']){
     const el=document.getElementById(id);
     if(!el.offsetWidth)continue;
     if(el.scrollWidth>el.clientWidth+2||el.scrollHeight>el.clientHeight+2)return 'overflow '+id+' '+el.scrollWidth+'x'+el.scrollHeight+' in '+el.clientWidth+'x'+el.clientHeight;
@@ -245,7 +247,7 @@ async function tour(browser,mobile,width,height,reduced,edge=0){
  async function browse(phase){
   await page.waitForSelector('#introGuide[open][data-phase="'+phase+'"]');
   const n=await page.locator('#introSteps i').count();
-  assert.equal(n,phase==='assist'?5:13);
+  assert.equal(n,13);
   await page.keyboard.press('Escape');
   for(let i=0;i<n;i++){
    if(phase==='lobby'&&i===2){
@@ -273,7 +275,7 @@ async function tour(browser,mobile,width,height,reduced,edge=0){
    if(phase==='lobby'&&i===n-1){
     await press('#introPreference');await press('#introBack');
     assert.ok(await page.isHidden('#introPreference'));
-    await press('#introNext');assert.ok(await page.isChecked('#introHide'))
+    await press('#introNext');assert.ok(!await page.isChecked('#introHide'))
    }
    await press('#introNext')
   }
@@ -283,6 +285,9 @@ async function tour(browser,mobile,width,height,reduced,edge=0){
   await page.goto(pathToFileURL('dist/index.html').href);
   await page.waitForSelector('#introSkip',{timeout:90000});
   await inspect('welcome','welcome');
+  await checkRotation('welcome','entry');
+  assert.doesNotMatch(await page.innerText('#introGuide'),/\d|核心騎乘|關卡|系統|無法|導覽/);
+  assert.match(await page.innerText('#introNext'),/開始騎乘/);
   if(!mobile){
    await press('#introSkip');
    // A returning rider keeps their existing outfit throughout the tour.
@@ -295,31 +300,28 @@ async function tour(browser,mobile,width,height,reduced,edge=0){
    await press('#keys');await press('#introReplay');await inspect('welcome','replay')
   }
   const before=await saved(),outfit=await page.evaluate(()=>rideOutfit());
-  await press('#introNext');await step('routeSelect');
-  assert.equal(await page.innerText('#introNumber'),'01 / 04');
-  await page.keyboard.press('Escape');await page.keyboard.press('ArrowRight');
-  await page.evaluate(()=>{for(const id of ['introSkip','start','kitOpen'])document.getElementById(id).click()});
-  assert.ok(await page.isHidden('#wardrobe'));
-  assert.equal(await page.getAttribute('#introGuide','data-task'),'routeSelect');
-  await press('#routeSelect');await step('lessonRoute');
-  await page.evaluate(()=>{for(const q of ['#planCancel','#routes [data-route="2"]','#lockRoute'])document.querySelector(q).click()});
-  await press('#lessonRoute');await step('lockRoute');
-  await press('#lockRoute');await step('start');
-  assert.match(await page.innerText('#routeLabel'),/新手教學/);
-  await press('#start');
-  if(mobile)await page.tap('#chooseArrows',{timeout:120000});
-  await page.waitForSelector('#introGuide.briefing[open]',{timeout:120000});
-  assert.equal(await page.textContent('#introTitle'),'發動與起步');
-  assert.ok(await page.isVisible('#introNext'));
-  assert.deepEqual(await page.evaluate(()=>rideOutfit()),outfit);
-  assert.equal(await saved(),before);
-  await press('#introNext');
-  await page.waitForSelector('#introGuide',{state:'hidden'});
-  assert.ok(await page.isVisible('#hud'));
-  assert.ok(await page.isHidden('#home'));
+  const startTrip=async()=>{
+   await press('#introNext');
+   if(mobile&&await page.isHidden('#hud'))await page.waitForSelector('#chooseArrows:visible,#hud:visible',{timeout:120000});
+   if(await page.isVisible('#chooseArrows'))await press('#chooseArrows');
+   await page.waitForSelector('#hud:visible',{timeout:120000});
+   assert.ok(await page.isHidden('#introGuide'));
+   assert.ok(await page.isHidden('#planner'));
+   assert.equal(await page.textContent('#routeLabel'),'新手教學');
+   assert.doesNotMatch(await page.innerText('#lessonTitle'),/12/);
+   assert.deepEqual(await page.evaluate(()=>rideOutfit()),outfit);
+   assert.equal(await saved(),before);
+   assert.ok(await page.isVisible('#home'))
+  };
+  await startTrip();
+  if(!mobile){
+   await press('#home');await press('#confirmOK');await page.waitForSelector('#menu');
+   assert.ok(await page.isHidden('#introGuide'));
+   await press('#keys');await press('#introReplay');await startTrip()
+  }
   if(width===844||!mobile){
    await press('#pause');await page.waitForSelector('#pauseKeys');
-   assert.ok(await page.isHidden('#pauseHome'));
+   assert.ok(await page.isVisible('#pauseHome'));
    await press('#pauseKeys');await press('#introReplay');
    await page.waitForSelector('#introGuide[open].briefing');
    assert.ok(await page.isHidden('#introSkip'));await press('#introNext')
@@ -336,15 +338,52 @@ async function tour(browser,mobile,width,height,reduced,edge=0){
    await page.keyboard.press('v');console.log('mouse return and orbit passed')
   }
   assert.deepEqual(await page.evaluate(()=>rideCourse()),Array.from({length:12},(_,i)=>i+1));
-  await browse('assist');
-  await page.waitForSelector('#lessonReport');
-  assert.match(await page.innerText('#accept'),/繼續導覽/);
-  await press('#accept');await browse('lobby');
+  await page.waitForSelector('#lapWelcome');
+  assert.ok(await page.isHidden('#introGuide'));assert.ok(await page.isHidden('#lessonReport'));
+  assert.equal(await page.innerText('#accept'),'回到車庫');
+  if(process.env.GUIDE_SHOTS)await page.screenshot({path:'dist/guide-'+width+'-lap.png',scale:'css'});
+  if(!mobile){
+   await press('#viewPractice');await page.waitForSelector('#lessonReport')
+  }
+  await press('#accept');
+  await page.waitForSelector('#menu:visible');
+  for(let n=0;n<3;n++){
+   await inspect('tips','tips'+n);
+   await checkRotation('tips','tips'+n);
+   assert.equal(await page.isVisible('#introPreference'),n===2);
+   assert.equal(await page.locator('#introSteps i').count(),3);
+   assert.ok(await page.isVisible('#introDismiss'));
+   if(n===2){
+    await press('#introPreference');
+    await press('#introBack');assert.ok(await page.isHidden('#introPreference'));
+    await press('#introNext');assert.ok(await page.isChecked('#introHide'))
+   }
+   await press('#introNext')
+  }
   assert.ok(await page.isHidden('#introGuide'));
   assert.equal(await saved(),before);
   assert.equal(await page.evaluate(()=>localStorage.getItem('ghk/garage-tour')),'hidden');
   await press('#keys');await press('#introReplay');await press('#introSkip');
   assert.ok(await page.isHidden('#introGuide'));
+  await press('#keys');await press('#garageReplay');await browse('lobby');
+  assert.equal(await page.evaluate(()=>localStorage.getItem('ghk/garage-tour')),null);
+  // The first garage input must work even if a tip is still on screen.
+  if(width===844||!mobile){
+   await press('#keys');await press('#introReplay');await startTrip();
+   await page.evaluate(()=>rideCourse());await page.waitForSelector('#lapWelcome');await press('#accept');
+   await inspect('tips','dismiss');
+   if(mobile){
+    await press('#introNext');await press('#cockpit');
+    assert.equal(await page.getAttribute('#cockpit','aria-pressed'),'true');
+    await press('#cockpit')
+   }else{
+    const selection=()=>page.locator('#list .selected').innerText(),old=await selection();
+    await page.keyboard.press('ArrowRight');assert.notEqual(await selection(),old);
+    await page.keyboard.press('ArrowLeft');assert.equal(await selection(),old)
+   }
+   assert.ok(await page.isHidden('#introGuide'));
+   assert.equal(await page.evaluate(()=>localStorage.getItem('ghk/garage-tour')),null)
+  }
   // Normal editing and storage errors are still available after the guide closes.
   await press('#kitOpen');await page.waitForSelector('#menu.dressing:not([inert])');
   await press('#kitRack button:nth-child(4)');
@@ -371,7 +410,7 @@ async function tour(browser,mobile,width,height,reduced,edge=0){
    assert.equal(data.finishes[part][item],paint)
   }
   assert.deepEqual(errors,[]);
-  console.log(prefix,'all three phases passed, preview locked, editing restored')
+  console.log(prefix,'direct start, optional results, garage tips and manual tour passed')
  }catch(error){
   console.error(await page.evaluate(()=>[document.querySelector('#introGuide').dataset.task,document.querySelector('#introTitle').innerText]));
   await page.screenshot({path:'dist/departure-'+width+'.png',scale:'css'});throw error

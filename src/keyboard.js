@@ -39,6 +39,18 @@ const ridingTips={
 };
 function showKeys(){
  pauseRide();
+ function guides(link){
+  const add=(id,label,tour=false)=>{
+   const button=document.createElement('button');
+   button.id=id;button.textContent=label;
+   button.onclick=()=>orientationGuide.replay(tour);
+   link.before(button)
+  };
+  if(mode==='garage'){
+   add('introReplay','重看新手導覽');
+   add('garageReplay','車庫導覽',true)
+  }else if(mode==='pause'&&plan.lesson&&check<plan.targets.length)add('introReplay','重看關卡說明')
+ }
  showBox('操作說明','<div id="keyGuide"><div class="keyTabs">'+keyMaps.map(([label],i)=>'<button data-page="'+i+'">'+label+'</button>').join('')+
   '</div><div class="keyScroll"><div class="keyBoard" aria-label="完整鍵盤"></div></div><div id="keyTip" aria-live="polite"></div><div id="keyNotes"></div><a class="keyManual" href="guide.html" target="_blank" rel="noopener">完整操作指南 ↗</a></div>',mode==='pause'?'繼續騎乘':'返回車庫',hideBox);
  if(touchRide){
@@ -53,11 +65,7 @@ function showKeys(){
   guide.innerHTML='<div class="keyTabs">'+pages.map(([label])=>'<button>'+label+'</button>').join('')+'</div><div class="touchScroll"><div class="touchLessons"></div><a class="keyManual" href="guide.html" target="_blank" rel="noopener">完整操作指南 ↗</a></div>';
   const list=guide.querySelector('.touchScroll'),tabs=[...guide.querySelectorAll('.keyTabs button')];
   bindTurnedScroll(list);
-  if(mode==='garage'||mode==='pause'&&plan.lesson&&check<plan.targets.length){
-   const replay=document.createElement('button');
-   replay.id='introReplay';replay.textContent=mode==='garage'?'重看新手導覽':'重看關卡說明';
-   replay.onclick=orientationGuide.replay;list.querySelector('a').before(replay)
-  }
+  guides(list.querySelector('a'));
   tabs.forEach((tab,i)=>tab.onclick=()=>{
    tabs.forEach(t=>t.setAttribute('aria-pressed',t===tab));
    list.querySelector('.touchLessons').innerHTML=pages[i].slice(1).map(([title,body])=>'<article><b>'+title+'</b>'+body+'</article>').join('');
@@ -66,11 +74,7 @@ function showKeys(){
   tabs[mode==='garage'?1:0].click();return
  }
  const el=$('keyGuide'),board=el.querySelector('.keyBoard'),tabs=el.querySelectorAll('[data-page]');
- if(mode==='garage'||mode==='pause'&&plan.lesson&&check<plan.targets.length){
-  const replay=document.createElement('button');
-  replay.id='introReplay';replay.textContent=mode==='garage'?'重看新手導覽':'重看關卡說明';
-  replay.onclick=orientationGuide.replay;el.querySelector('.keyManual').before(replay)
- }
+ guides(el.querySelector('.keyManual'));
  function show(index){
   const [,note,...groups]=keyMaps[index],all=Object.assign({},...groups);
   const training=!index&&mode==='pause'&&plan.lesson;
