@@ -83,12 +83,53 @@ function discardRideParts(m){
 }
 // 只有最近騎乘的車需要保留動畫合批。換線可直接沿用，換車才歸還舊的 GPU 緩衝。
 let lastRideBatch;
+// The cockpit camera sits inside the rider's full motorcycle. Its frame
+// and wheel spheres can intersect the lens even when the metal is below it.
+// Use the actual local triangle bounds. Articulated batches and repeated
+// instances cannot share a draw range and are deliberately excluded.
+const cockpitClip=new T.Frustum(),clipLocal=new T.Matrix4();
+function cockpitBounds(m){
+ const seen=new Set(),shared=new Set(),blocks=[],v=V();
+ for(const {o} of m.studioParts){
+  if(seen.has(o.geometry))shared.add(o.geometry);
+  seen.add(o.geometry)
+ }
+ for(const {o,kind} of m.studioParts){
+  const g=o.geometry,{position}=g.attributes;
+  if(kind!=='machine'||shared.has(g)||o.isInstancedMesh||o.material.map||
+     g.attributes.riderPart||g.drawRange.count!==Infinity||g.drawRange.start)continue;
+  const index=g.index?.array,count=index?.length??position.count;
+  if(count<768)continue;
+  const boxes=[],step=768;
+  for(let i=0;i<count;i+=step){
+   const box=new T.Box3(),end=min(i+step,count);
+   for(let j=i;j<end;j++)box.expandByPoint(v.fromBufferAttribute(position,index?index[j]:j));
+   boxes.push(box.expandByScalar(.002))
+  }
+  blocks.push({o,boxes,step})
+ }
+ return blocks
+}
+function trimCockpit(m,projection,trimmed){
+ for(const {o,boxes,step} of m.cockpitBounds){
+  if(!o.visible)continue;
+  cockpitClip.setFromProjectionMatrix(clipLocal.multiplyMatrices(projection,o.matrixWorld));
+  let a=0,b=boxes.length;
+  while(a<b&&!cockpitClip.intersectsBox(boxes[a]))a++;
+  while(b>a&&!cockpitClip.intersectsBox(boxes[b-1]))b--;
+  if(a||b<boxes.length){
+   o.geometry.setDrawRange(a*step,(b-a)*step);
+   trimmed.push(o)
+  }
+ }
+}
 function rideParts(m,enabled){
  if(enabled&&lastRideBatch!==m){
   if(lastRideBatch)discardRideParts(lastRideBatch);
   lastRideBatch=m
  }
  if(!m.rideParts&&enabled){
+  if(m.studioParts)m.cockpitBounds??=cockpitBounds(m);
   m.rideParts=[];
   for(const root of [m.rider.limbs,m.barSet]){
    // Keep panel reflections off the gloves. Never select an entire group's

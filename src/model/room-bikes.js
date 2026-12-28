@@ -219,6 +219,9 @@ function nearMotorcycle(index){
  const poses=new Float32Array(48),rotor=new T.Matrix4();
  const frame=mesh(root,data.groups[0].g,motorcycleFinish(poses,index)),panels=[frame];
  frame.receiveShadow=true;
+ // Let the opaque chassis populate depth before distant scenery. Decals,
+ // instrument glass and other transparent surfaces keep their original order.
+ frame.renderOrder=-1;
  steer.matrixAutoUpdate=front.matrixAutoUpdate=rear.matrixAutoUpdate=frame.matrixAutoUpdate=false;
  for(const [i,parent] of [root,steer,front,rear].entries()){
   const {keep}=data.groups[i];
@@ -258,6 +261,7 @@ function motorBatch(bike){
  const capacity=8,poses=new Float32Array(48*capacity);
  const panels=bike.panels.map((o,i)=>{
   const m=new T.InstancedMesh(o.geometry,i?o.material:motorcycleFinish(poses,bike.index),capacity);
+  m.renderOrder=o.renderOrder;
   m.receiveShadow=o.receiveShadow;
   m.visible=m.frustumCulled=m.matrixAutoUpdate=false;
   m.instanceMatrix.setUsage(T.DynamicDrawUsage);world.add(m);

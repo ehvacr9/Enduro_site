@@ -9,7 +9,15 @@ function sceneryBudget(){
 }
 const roadBudget=sceneryBudget(),airBudget=sceneryBudget();
 function adjustScenery(budget,busy,uneven,steady){
- if(!handheld)return false;
+ // Integrated desktop GPUs can also be vertex-bound in a full room.
+ // Restore desktop distance as soon as the crowd subsides.
+ if(!handheld&&(!publicRoom.active||!busy)){
+  if(!budget.tier)return false;
+  budget.tier=budget.stable=budget.slow=0;
+  if(budget===roadBudget)lastCull.x=Infinity;
+  else flight.lastTile.x=Infinity;
+  return false
+ }
  const old=budget.tier;
  budget.slow=uneven?budget.slow+1:0;
  budget.stable=steady?budget.stable+1:0;

@@ -148,11 +148,35 @@ function makeHills(){
  far.add(flight.hills);
  far.traverse(o=>{o.updateMatrix();o.matrixAutoUpdate=false})
 }
+// Riding is paused while scouting. Capture the player's distant silhouette
+// once with their actual palette, pose and wheel position. The original
+// frozen bike (and all its materials) comes back before a close pass.
+let parkedSilhouette;
+function parkForFlight(){
+ if(flight.from!=='ride'||!publicRoom.active||!model.root.visible||p.fall||p.backTime||p.recovery)return;
+ const rig=parkedSilhouette??=makeTrailRider(0xe94720,0x243340);
+ rig.pose({remote:true,range:Infinity,point:{heading:p.heading},bearing:0,x:p.x,z:p.z,
+  bike:bikes[selected],person:['','',1,1],wheel:p.spin,speed:p.v,lean:p.lean,stand:p.stand,
+  kit:unpackOutfit(wardrobe.outfit()),weight:p.weight,foot:p.leg,yaw:p.steer,lift:p.lift,
+  bump:0,nod:0,rough:0,pedal:0,brake:p.braking},1);
+ rig.root.position.copy(model.root.position);
+ rig.contacts[0].visible=false;
+ rig.root.updateMatrixWorld(true);
+ flight.parked=model.root
+}
+function parkedDetail(eye){
+ const bike=flight.parked;
+ if(!bike)return;
+ const distant=eye&&bike.position.distanceToSquared(eye)>(bike.visible?30:24)**2;
+ parkedSilhouette.root.visible=!!distant;bike.visible=!distant;
+ if(!eye)flight.parked=null
+}
 function setAirScene(active){
  // 飛行時不沿著鏡頭到玩家之間的連線挖空樹冠、草葉和圍牆。
  chaseCut.value=!active;
  flight.land.visible=active;lastCull.x=Infinity;
  if(!active){
+  parkedDetail(null);
   restoreFlightDetail();
   return
  }
@@ -307,7 +331,7 @@ function sizeFlight(){
  flight.dirty=true;flight.nextInfo=0;flight.lastTile.x=Infinity;
  const busy=publicRoom.active&&flight.beacons.length>=12;
  flight.scale=busy?min(rideScale,quality.scale-.08):quality.scale;flight.spent=flight.frames=flight.stable=0;
- flight.overlayDpr=busy&&handheld?1.5:2;
+ flight.overlayDpr=busy?1.5:2;
  setRideViewport(true,flight.scale);
  if($('airAtlas').open)drawAirMap(true)
 }
@@ -321,6 +345,7 @@ async function warmLighting(){
    shadow.enabled=cast;
    await renderer.compileAsync(world,airCam)
   }
+  await readyRoomPrograms()
  }finally{shadow.enabled=enabled}
 }
 async function enterFlight(withMouse=true){
@@ -329,6 +354,10 @@ async function enterFlight(withMouse=true){
  a.restoreMap=atlasState.open;a.point=null;cancelPlanInput();settlePlanTurn();closeAtlas();leaveGaragePreview();clearKeys();spin=0;mouse=null;
  plume.clear();hideBoundary();mode='loading';soundSet();startLoading(true);
  try{
+  $('air').classList.toggle('inRoom',publicRoom.active);
+  // Keep the frequently cleared 2D glow paths off the WebGL command queue.
+  // The context attributes must be chosen before the first surveyCanvas call.
+  flyCanvas.getContext('2d',{willReadFrequently:true});
   $('air').hidden=false;
   if(withMouse)requestAirMouse();else mouseMode('free');
   await prepare();
@@ -359,6 +388,7 @@ async function enterFlight(withMouse=true){
   worldSun.target.position.set(0,0,0);worldSun.position.copy(sunOffset);
   await paintLoading(96,'準備高空地景');
   await aerial.prepare();
+  parkForFlight();
   await paintLoading(98,'預備近地光影');
   const release=publicRoom.active?warmRoomModels():a.beacons.length?trailTraffic.warmFleet():null;
   try{await warmLighting()}finally{release?.()}
@@ -371,6 +401,7 @@ async function enterFlight(withMouse=true){
   mode='fly';if(publicRoom.active)soundSet();resize();sizeFlight();airHome();last=performance.now();a.lastDraw=0;flyFrame(0,last);
   setLoading(100,'飛行視角就緒');$('loader').hidden=true
  }catch(err){
+  parkedDetail(null);
   console.error(err);$('loader').hidden=true;
   if(mode==='fly')leaveFlight();else{releaseAirMouse();$('air').hidden=true;mode=a.from;soundSet()}
   if(mode==='ride')tell('飛行視角載入失敗，請返回主畫面重試');
@@ -722,6 +753,7 @@ function flyFrame(h,time){
  // 低空時在指數平方霧已遮蔽超過 99.6% 顏色處裁切。
  airCam.far=min(5250,2.38/world.fog.density);airCam.updateProjectionMatrix();
  const wasHigh=aerial.active,useAtlas=aerial.select(height),near=aerial.nearView(cam,height);
+ parkedDetail(v);
  if(publicRoom.active){publicRoom.frame(time,v,useAtlas);mixTraffic()}
  forestFx.frame(h,cam,height);
  sky.scale.setScalar(min(21,near.far/210));

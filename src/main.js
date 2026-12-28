@@ -202,6 +202,26 @@ let trafficDetails;
 // 同車、同一批場景材質換線時，不再走訪整片林道做兩次編譯準備。
 let ridePrograms;
 renderer.domElement.addEventListener('webglcontextrestored',()=>{ridePrograms=null});
+// r160 compileAsync only checks program readiness. Its first uniform lookup
+// still queries the driver synchronously. Resolve it behind the loader for
+// both the on-screen and linear passes, including the less common bike kits.
+async function readyRoomPrograms(){
+ if(!publicRoom.active)return;
+ const pending=new Set(renderer.info.programs);
+ const deadline=performance.now()+1200;
+ while(pending.size){
+  const start=performance.now();
+  for(const program of pending){
+   if(!program.program){pending.delete(program);continue}
+   if(!program.isReady())continue;
+   program.getUniforms();program.getAttributes();
+   pending.delete(program);
+   if(performance.now()-start>=6)break
+  }
+  if(performance.now()>=deadline)break;
+  if(pending.size)await new Promise(requestAnimationFrame)
+ }
+}
 async function prepareRidePrograms(){
  if(ridePrograms?.bike===model&&ridePrograms.water===pondGroup&&ridePrograms.details===trafficDetails)return;
  const target=renderer.getRenderTarget();
@@ -211,6 +231,7 @@ async function prepareRidePrograms(){
   shaders.push(renderer.compileAsync(world,camera))
  }finally{renderer.setRenderTarget(target)}
  await Promise.all(shaders);
+ await readyRoomPrograms();
  ridePrograms={bike:model,water:pondGroup,details:trafficDetails}
 }
 // 在載入畫面送完起點的繪圖指令。只在下一次動畫回呼非阻塞地輪詢，不在騎乘中等待。

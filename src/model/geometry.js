@@ -34,6 +34,8 @@ function drawLabel(cn,text,color,bg,font,limit=Infinity){
 function label(p,text,color,x,y,z,w,h,side=1,tilt=0,bg='',font='italic 900 85px Arial',limit){
  const cn=canvas(512,128);drawLabel(cn,text,color,bg,font,limit);
  let o=mesh(p,new T.PlaneGeometry(w,h),new T.MeshBasicMaterial({map:texture(cn),transparent:true,depthWrite:false,side:T.DoubleSide}),x,y,z);
+ // A flat decal cannot overlap itself. Draw both faces in a single pass.
+ o.material.forceSinglePass=true;
  o.rotation.order='YXZ';o.rotation.y=side*PI/2;o.rotation.z=tilt;return o
 }
 // 以車側剖面擠出整流罩，橫向為 X，向前為 -Z

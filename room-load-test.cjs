@@ -250,6 +250,31 @@ function observe(profile){
  let row,query;
  if(profile){
   const gl=renderer.getContext(),ext=gl.getExtension('EXT_disjoint_timer_query_webgl2'),pending=[];
+  const getProgram=gl.getProgramParameter;
+  gl.getProgramParameter=function(program,pname){
+   const t=performance.now(),result=getProgram.call(gl,program,pname);
+   if(stats.on&&pname!==0x91b1){
+    stats.lookups++;stats.lookupMax=Math.max(stats.lookupMax,performance.now()-t)
+   }
+   return result
+  };
+  // Sample completed draws rather than geometry sizes. This includes the
+  // actual instance counts, draw ranges and all secondary cameras.
+  const submit=renderer.renderBufferDirect;
+  let countDraws=false;
+  renderer.renderBufferDirect=function(cam,scene,g,mat,obj,group){
+   if(!countDraws)return submit.call(renderer,cam,scene,g,mat,obj,group);
+   const info=renderer.info.render,t=info.triangles,c=info.calls;
+   const result=submit.call(renderer,cam,scene,g,mat,obj,group);
+   const a=g.attributes;
+   const type=mat.isMeshDepthMaterial?'shadow':cam===rearCamera?'rear':cam===mirror?'water':
+    a.kitJoint?'kit':a.bikeJoint?'bike':a.outfitZone?'riders':
+    mat===canopyMaterial?'canopy':mat===trailMat?'land':mat===brushMaterial?'brush':
+    a.studioTag||a.riderPart?'local':mat.customProgramCacheKey().startsWith('peer-')?'panels':'other';
+   const sums=stats.costs[type]??=[0,0];
+   sums[0]+=info.calls-c;sums[1]+=info.triangles-t;
+   return result
+  };
   const watch=(target,key,slot)=>{
    const fn=target[key];
    target[key]=function(...args){
@@ -267,6 +292,9 @@ function observe(profile){
   mixTraffic=cost(mixTraffic);airOverlay=cost(airOverlay);
   window.beginFrame=time=>{
    if(!stats.on)return;
+   if(!stats.samples.length){stats.costs={};stats.tally=0}
+   countDraws=stats.samples.length%47===0;
+   if(countDraws)stats.tally++;
    const prev=stats.samples.at(-1);
    if(prev&&frameStart-prev[0]-prev[9]>45)performance.mark('rideGap-'+stats.samples.length+'-'+(frameStart-prev[0]-prev[9]).toFixed(2));
    if(ext&&pending.length&&gl.getParameter(ext.GPU_DISJOINT_EXT)){
@@ -281,6 +309,7 @@ function observe(profile){
    if(ext&&pending.length<32){query=gl.createQuery();gl.beginQuery(ext.TIME_ELAPSED_EXT,query)}
   };
   window.endFrame=time=>{
+   countDraws=false;
    if(!row)return;
    if(query){gl.endQuery(ext.TIME_ELAPSED_EXT);pending.push({row,id:query});query=null}
    row.push(+[shadowStamp,mirrorStamp,waterStamp].some(t=>t===time||t>=frameStart),performance.memory?.usedJSHeapSize/1e6);
@@ -296,6 +325,53 @@ function observe(profile){
   if(profile)endFrame(time)
  };
  window.state=()=>[mode,p.x,p.z,p.stalled,p.v,!!p.pilot,p.cranking,plan.free];
+ // If these main-thread timer callbacks still occur inside a long gap in
+ // animation callbacks, JavaScript was not blocked for that entire gap.
+ setInterval(()=>{if(stats.on)stats.pulse.push(performance.now())},20);
+ // Same pose, same render target. Verify the cockpit range test cannot
+ // remove any visible pixels, also when looking down or over one shoulder.
+ window.compareCockpit=()=>{
+  if(typeof trimCockpit!=='function')return null;
+  const w=480,h=258,view=camera.clone(),target=new T.WebGLRenderTarget(w,h);
+  const previous=renderer.getRenderTarget(),masks=[],temp=[],projection=new T.Matrix4();
+  const samples=[],base=view.quaternion.clone(),pixels=new Uint8Array(4*w*h),test=pixels.slice();
+  function include(o){masks.push([o,o.layers.mask]);o.layers.enable(27)}
+  try{
+   world.traverse(o=>{if(o.isLight)include(o)});
+   model.root.traverse(o=>{if(o.layers.test(camera.layers))include(o)});
+   view.layers.set(27);renderer.setRenderTarget(target);
+   for(const [yaw,pitch] of [[0,0],[.8,-.4],[0,-.64],[-1.1,.31]]){
+    view.quaternion.copy(base);view.rotateY(yaw);view.rotateX(pitch);view.updateMatrixWorld();
+    projection.multiplyMatrices(view.projectionMatrix,view.matrixWorldInverse);
+    renderer.render(world,view);const before=renderer.info.render.triangles;
+    renderer.readRenderTargetPixels(target,0,0,w,h,pixels);
+    trimCockpit(model,projection,temp);
+    renderer.render(world,view);const after=renderer.info.render.triangles;
+    renderer.readRenderTargetPixels(target,0,0,w,h,test);
+    let changed=0;
+    for(let i=0;i<pixels.length;i++)if(Math.abs(pixels[i]-test[i])>1)changed++;
+    samples.push({before,after,changed});
+    for(const o of temp)o.geometry.setDrawRange(0,Infinity);
+    temp.length=0
+   }
+   return samples
+  }finally{
+   for(const o of temp)o.geometry.setDrawRange(0,Infinity);
+   for(const [o,mask] of masks)o.layers.mask=mask;
+   renderer.setRenderTarget(previous);target.dispose()
+  }
+ };
+ window.checkParked=()=>{
+  if(typeof parkedDetail!=='function'||!flight.parked)return null;
+  const v=model.root.position.clone(),visible=[];
+  try{
+   for(const dist of [3,32,27,20]){
+    v.z=model.root.position.z+dist;parkedDetail(v);
+    visible.push([model.root.visible,parkedSilhouette.root.visible])
+   }
+   return visible
+  }finally{parkedDetail(airCam.position)}
+ };
  // Outside of the timed samples, use identical cameras and full resolution.
  // Keep the canvas readback out of production and out of the FPS measurements.
  window.lightShots=()=>{
@@ -349,7 +425,7 @@ function observe(profile){
   return result
  }
 }
-function metrics(stage,{samples:s,network:n,longTasks},hostGaps){
+function metrics(stage,{samples:s,network:n,longTasks,costs,tally,lookups,lookupMax,pulse},hostGaps){
  const q=(a,p)=>+a.slice().sort((x,y)=>x-y)[Math.floor((a.length-1)*p)].toFixed(2);
  const times=[],lags=[],dev=[],jump=[],frames=[];
  let frozen=0;
@@ -376,7 +452,28 @@ function metrics(stage,{samples:s,network:n,longTasks},hostGaps){
   frozenPct:+(100*frozen/times.length).toFixed(2),excessMaxM:q(jump,1),bytes:q(n.map(v=>v[1]),.5),
   rideM:+Math.hypot(s[0][7]-s.at(-1)[7],s[0][8]-s.at(-1)[8]).toFixed(1)};
  console.log(JSON.stringify(out));
+ for(let i=1;i<s.length;i++){
+  const from=s[i-1][0]+s[i-1][9],to=s[i][0]+s[i][9];
+  if(to-from<99.95)continue;
+  const stamps=[from,...pulse.filter(t=>t>from&&t<to),to];
+  let gap=0;
+  for(let j=1;j<stamps.length;j++)gap=Math.max(gap,stamps[j]-stamps[j-1]);
+  console.log('timer',stage,i-1,'interval ms',Math.round(to-from),'ticks',stamps.length-2,'max gap ms',Math.round(gap))
+ }
+ if(elapsed>45000){
+  const sections=[];
+  for(let j=0;j<times.length;){
+   let i=j;
+   while(j<times.length&&s[j][0]-s[i][0]<30000)j++;
+   const slice=times.slice(i,j);
+   sections.push({s:Math.round((s[j][0]-s[i][0])/1000),fps:+(1000*(j-i)/(s[j][0]-s[i][0])).toFixed(1),
+    p99:q(slice,.99),max:q(slice,1),long:slice.filter(ms=>ms>=99.95).length})
+  }
+  console.log('windows',stage,JSON.stringify(sections))
+ }
  if(profile){
+  console.log('driver',stage,lookups,'lookups, max ms',lookupMax.toFixed(1));
+  console.log('costs',stage,JSON.stringify(Object.fromEntries(Object.entries(costs).map(([key,v])=>[key,v.map(n=>Math.round(n/tally))]))));
   const columns=['render','actors','labels','uploads','audioOverlay','gpu','geometry','programs','scale','secondary','heapMB'];
   const summary=Object.fromEntries(columns.map((k,i)=>{
    const v=s.map(a=>a[15][i]).filter(x=>x>=0);
@@ -520,7 +617,7 @@ function metrics(stage,{samples:s,network:n,longTasks},hostGaps){
     const gl=document.querySelector('#scene').getContext('webgl2'),ext=gl?.getExtension('WEBGL_debug_renderer_info');
     return ext?gl.getParameter(ext.UNMASKED_RENDERER_WEBGL):'WebGL'
    }));
-   const trace=tracing?await require('./ride-trace.cjs')(page,true):null;
+   const trace=tracing?await require('./ride-trace.cjs')(page,!process.argv.includes('--gpu-events')):null;
    const memoryProbe=process.argv.includes('--memory')?await page.context().newCDPSession(page):null;
    async function sample(name){
     const main=name==='ride'||name==='flight';
@@ -536,8 +633,9 @@ function metrics(stage,{samples:s,network:n,longTasks},hostGaps){
      minFree=Math.min(minFree,freemem())
     },50);
     probe.unref();maxGap=0;
-    await page.evaluate(()=>{run.samples=[];run.network=[];run.longTasks=[];run.on=true});
-    await page.waitForTimeout((main?focus:seconds)*1000);
+    await page.evaluate(()=>{run.samples=[];run.network=[];run.longTasks=[];run.pulse=[];run.lookups=run.lookupMax=0;run.on=true});
+    const duration=Number(process.env['ROOM_'+name.toUpperCase()+'_SECONDS']||(main?focus:seconds));
+    await page.waitForTimeout(duration*1000);
     clearInterval(probe);
     console.log("peer max send gap",maxGap,"max host timer delay ms",maxHost-50,"min available MiB",Math.round(minFree/1048576));
     metrics(name,await page.evaluate(()=>{run.on=false;return run}),hostGaps);
@@ -617,6 +715,10 @@ function metrics(stage,{samples:s,network:n,longTasks},hostGaps){
    await page.click('#pilot');await page.waitForTimeout(800);
    console.log('start',await page.evaluate(()=>state()));
    await sample('ride');console.log('end',await page.evaluate(()=>state()));
+   const cockpit=await page.evaluate(()=>compareCockpit());
+   if(cockpit){
+    console.log('clipped cockpit',JSON.stringify(cockpit));
+   }
    following=false;packMotion=null;
    await page.click('#rideFly');await page.waitForSelector('#loader',{state:'hidden'});
    await page.waitForFunction(()=>state()[0]==='fly');await page.evaluate(()=>overlook());
@@ -633,6 +735,9 @@ function metrics(stage,{samples:s,network:n,longTasks},hostGaps){
    assert.ok(atlas.high&&atlas.restored&&atlas.farBytes<atlas.fullBytes/3,'high atlas or close terrain');
    if(!renderOnly)assert.ok(await page.evaluate(()=>roomPeak()<.00001&&soundBanks().active===0),'silent when high');
    console.log('frozen motorcycles',await page.evaluate(()=>compareBikes()));
+   const parked=await page.evaluate(()=>checkParked());
+   if(parked)assert.deepEqual(parked,[[true,false],[false,true],[false,true],[true,false]]);
+   if(cockpit)assert.ok(cockpit.every(c=>!c.changed&&c.before>=c.after)&&cockpit.some(c=>c.before>c.after));
    if(process.env.LIGHT_SHOTS)await captureLight();
    assert.deepEqual(errors.slice(0,4),[])
   }finally{

@@ -2392,7 +2392,12 @@ button.keyCap:hover,button.keyCap:focus-visible{background:#ec682f;color:white;b
 .dialog:has(#roomPanel) .cta:disabled{opacity:.58;cursor:default}
 #hud.inRoom :is(#rideRanks,#eligibility){display:none}
 #hud #raceTools #roomCount{color:#9ef9eb;background:#103737;border-color:#8ff2e344;white-space:nowrap}
-#roomTags{position:fixed;inset:0;pointer-events:none;overflow:hidden}
+#roomTags{position:fixed;inset:0;pointer-events:none;overflow:hidden;contain:layout paint}
+#roomTags span:not([hidden]){will-change:transform}
+/* No per-button backdrop passes over two moving canvases. */
+#air.inRoom :is(.surveyButtons button,.surveyStack button,#airTouch button,#airSpot,#airHints,#airRead,#airName,#airIndex){
+ background-color:#0c1b1df5;-webkit-backdrop-filter:none;backdrop-filter:none
+}
 #roomTags span{position:absolute;top:0;left:0;border-radius:6px;padding:3px 9px 4px;color:#abfbff;background:#0a252bee;border:1px solid #6ce4f85c;font-size:13px;max-width:170px;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
 @media(max-height:540px),(max-width:740px){
  #spec #launch{gap:5px}

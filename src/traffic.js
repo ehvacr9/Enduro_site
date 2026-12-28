@@ -799,6 +799,10 @@ const trailTraffic=(()=>{
     if(performance.now()-start>7){await new Promise(requestAnimationFrame);start=performance.now()}
    }
   }
+  for(const [key,index] of [['chest',2],['armor',6]])for(const item of kitModels[index]){
+   gearShape(key,item.id);
+   if(performance.now()-start>7){await new Promise(requestAnimationFrame);start=performance.now()}
+  }
   while(pool.length<49){
    const rig=makeTrailRider(...colors[pool.length%colors.length]);
    rig.root.visible=false;pool.push(rig);
@@ -813,7 +817,7 @@ const trailTraffic=(()=>{
    remoteView.setFromProjectionMatrix(clipMatrix.multiplyMatrices(cam.projectionMatrix,cam.matrixWorldInverse))
   }
   const mirror=online&&!flying&&mirrorDue(last);
-  let built=false,retired=false,builtBike=false,nextKit,nextBike,nextDistance=9**2,bikeDistance=8**2;
+  let retired=false,builtBike=false,nextKit,nextBike,nextDistance=10**2,bikeDistance=8**2;
   const view=flying?eye:camera.position;
   for(let i=0;i<max(actors.length,pool.length);i++){
    const r=actors[i],rig=pool[i]??=makeTrailRider(...colors[i%colors.length]);
@@ -846,11 +850,12 @@ const trailTraffic=(()=>{
     }
     r.motor=close?r.fullBike:null;
     const near=r.kit&&d2<(r.detail?8:6.5)**2;
-    if(r.kit&&!r.closeKit&&!built){
-     if(near){r.closeKit=closeRider(r.kit);built=true}
-     else if(d2<nextDistance){nextKit=r;nextDistance=d2}
+    if(r.kit&&!r.closeKit?.ready&&d2<10**2){
+     // Finish a pending outfit before another one at a similar range.
+     const score=d2*(r.closeKit ? .55 : 1);
+     if(score<nextDistance){nextKit=r;nextDistance=score}
     }
-    r.detail=near?r.closeKit:null
+    r.detail=near&&r.closeKit?.ready?r.closeKit:null
    }
    // 車友離房時後方索引會往前移，保留已經重新指派的模型。
    if(rig.owner?.rig===rig&&rig.owner!==r)rig.owner.rig=null;
@@ -866,9 +871,12 @@ const trailTraffic=(()=>{
    rig.root.visible=true;
    rig.pose(r,flying?1:1-smooth(57,78,sqrt(r.range)))
   }
-  // Prepare the next approaching outfit before its first visible GPU upload.
-  if(nextKit&&!built&&!retired)nextKit.closeKit=closeRider(nextKit.kit);
-  else if(nextBike&&!builtBike&&!built&&!retired)nextBike.fullBike=nearMotorcycle(nextBike.bikeIndex)
+  // Build ahead of the 6.5 m switch; finish atomically, even in a mirror.
+  if(nextKit){
+   const until=performance.now()+(handheld?1.25:1.65);
+   nextKit.closeKit??=closeRider(nextKit.kit,true);
+   nextKit.closeKit.prepare(until)
+  }else if(nextBike&&!builtBike&&!retired)nextBike.fullBike=nearMotorcycle(nextBike.bikeIndex)
  }
  return {startRide,prepareRoom,prepareFleet,soloDetail,warmFleet:()=>warmRoomModels(fleet),clear,move,update,contact,separate,talkHUD,get speech(){return speech},advance,driver,driverAt,lineup,pool,riders,yieldToHorn,routePoint,readLine,motor}
 })();

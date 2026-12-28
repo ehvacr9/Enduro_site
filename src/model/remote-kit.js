@@ -80,6 +80,7 @@ const roomGarments=(()=>{
     .replace('lensNormal=normalMatrix*curved;', 'lensNormal=normalMatrix*mat3(pose)*curved;')
   };
   const body=new T.Mesh(g,material);
+  body.renderOrder=-1;
   body.onBeforeRender=()=>{
    inverse.copy(body.matrixWorld).invert();
    for(let i=0;i<count;i++)joint.multiplyMatrices(inverse,body.joints[i].matrixWorld).toArray(palette,i*16)
@@ -87,7 +88,17 @@ const roomGarments=(()=>{
   return {body,count,capacity,faces,size,compact}
  }
  function destroy(slot){slot.body.geometry.dispose();slot.body.material.dispose()}
- function fit(root,pieces,colors){
+ function* fit(root,pieces,{colors,code}){
+  // An orbit or switchback often brings the exact same outfit back. Keep
+  // the uploaded buffers intact, but never reuse another rider's joints.
+  const hit=code?spare.findIndex(o=>o.code===code):-1;
+  if(hit>=0){
+   const slot=spare.splice(hit,1)[0];
+   bytes-=slot.size;
+   for(const o of pieces)o.visible=false;
+   slot.body.joints=pieces;root.add(slot.body);
+   return slot
+  }
   let n=0,m=0,compact=true;
   for(const {geometry:g} of pieces){
    if(!normalizedPositions(g))compact=false;
@@ -97,7 +108,8 @@ const roomGarments=(()=>{
   const slot=i<0?allocate(n,m,pieces.length,compact):spare.splice(i,1)[0];
   if(i>=0)bytes-=slot.size;
   const {body}=slot,g=body.geometry,a=g.attributes,indices=g.index.array;
-  let base=0,k=0;
+  slot.code=null;
+  let base=0,k=0,last=0;
   for(let j=0;j<pieces.length;j++){
    const o=pieces[j],source=o.geometry.attributes,count=source.position.count;
    // Paint straight into the destination. The immutable catalog shapes only
@@ -123,6 +135,9 @@ const roomGarments=(()=>{
    if(src)for(let t=0;t<src.length;t++)indices[k++]=base+src[t];
    else for(let t=0;t<count;t++)indices[k++]=base+t;
    base+=count;o.visible=false
+   // Yield only between complete pieces. No partial colour/brand buffer
+   // is ever submitted, and cancellation cannot leave a slot in the pool.
+   if(base-last>=2400&&j+1<pieces.length){last=base;yield slot}
   }
   for(const key in a){
    const attr=a[key];
@@ -130,7 +145,7 @@ const roomGarments=(()=>{
   }
   g.index.clearUpdateRanges();g.index.addUpdateRange(0,k);
   g.index.needsUpdate=true;g.setDrawRange(0,k);
-  body.joints=pieces;root.add(body);
+  slot.code=code;body.joints=pieces;root.add(body);
   return slot
  }
  function release(slot){
@@ -146,8 +161,8 @@ const roomGarments=(()=>{
 
 // Full detail attaches to the very same hips, controls and foot contact points.
 // The reference meshes provide transforms; the packed batch owns the only paint buffers.
-function closeRider(kit){
- const root=new T.Group(),torso=group(root),pieces=[],{items,colors}=kit;
+function closeRider(kit,defer=false){
+ const root=new T.Group(),torso=group(root),pieces=[],{items}=kit;
  function wear(parent,key,index,s){
   const o=gearMesh(parent,key==='helmet'?helmetShape(items[0],items[1]):gearShape(key,items[index],s));
   pieces.push(o);return o
@@ -161,7 +176,16 @@ function closeRider(kit){
   glove:wear(root,'kickGrip',5,s),thigh:wear(root,'thigh',3,s),knee:wear(root,'knee',7,s),
   shaft:wear(root,'shaft',4,s),boot:wear(root,'boot',4,s)
  }));
- const batch=roomGarments.fit(root,pieces,colors);
+ const work=roomGarments.fit(root,pieces,kit);
+ let batch,ready=false;
+ function prepare(until){
+  while(!ready){
+   const step=work.next();
+   batch=step.value;ready=step.done;
+   if(!ready&&performance.now()>=until)break
+  }
+ }
+ if(!defer)prepare(Infinity);
  const start=V(),axis=V(),up=V(0,1,0);
  function connect(o,a,b){
   o.position.copy(a).lerp(b,.5);o.scale.y=axis.subVectors(b,a).length();
@@ -201,7 +225,8 @@ function closeRider(kit){
   }
  }
  function dispose(){
-  root.removeFromParent();roomGarments.release(batch)
+  root.removeFromParent();
+  if(batch){roomGarments.release(batch);batch=null}
  }
- return {root,pose,dispose,kit}
+ return {root,pose,dispose,kit,prepare,get ready(){return ready}}
 }

@@ -1005,6 +1005,7 @@ function renderTrailView(eye=camera,tiles=rideTiles){
  rideFrustum.setFromProjectionMatrix(rideProjection.multiplyMatrices(eye.projectionMatrix,eye.matrixWorldInverse));
  const shadow=renderer.shadowMap.needsUpdate;
  try{
+  if(eye===camera&&firstView&&!shadow&&model?.cockpitBounds)trimCockpit(model,rideProjection,rideTrimmed);
   for(const m of tiles){
    if(!m.visible||shadow&&m.castShadow)continue;
    const {box,blocks,step,count}=m.userData.rideBounds;

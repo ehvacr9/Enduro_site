@@ -54,7 +54,7 @@ function trailHelmet(paint){
 }
 function distantRiderShape(parts,gear,wheels,helmet){
  const wheel=new T.Group();
- ring(wheel,0x262321,0,0,0,.283,.062,12);
+ mesh(wheel,new T.TorusGeometry(.283,.062,4,12),0x262321).rotation.y=PI/2;
  axle(wheel,0x55504a,0,0,0,.075,.158,6);
  for(let i=0;i<3;i++)box(wheel,0xaaa9a1,0,0,0,.018,.46,.018,i*PI/3);
  bake(wheel);
@@ -508,8 +508,9 @@ function roomBodies(first,capacity){
     vec4 poseTexel(int x){return texelFetch(poses,ivec2(x,${row}),0);}
    `+s.vertexShader
     .replace('#include <color_vertex>',`#include <color_vertex>
-     if(outfitZone>.5&&poseTexel(0).a>.5)vColor.rgb=poseTexel(1+int(outfitZone)).rgb;
-     else if(distance(color.rgb,basePaint)<.001)vColor.rgb=poseTexel(0).rgb;
+     vec4 paint=poseTexel(0);
+     if(outfitZone>.5&&paint.a>.5)vColor.rgb=poseTexel(1+int(outfitZone)).rgb;
+     else if(distance(color.rgb,basePaint)<.001)vColor.rgb=paint.rgb;
      else if(distance(color.rgb,baseShirt)<.001)vColor.rgb=poseTexel(1).rgb;`)
     .replace('#include <begin_vertex>',`int j=20+int(riderPart)*4;
      mat4 joint=mat4(poseTexel(j),poseTexel(j+1),poseTexel(j+2),poseTexel(j+3));
