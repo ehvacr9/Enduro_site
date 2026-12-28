@@ -788,6 +788,74 @@ source.push(`
   console.log('Passed 14 riding profiles, horn reactions and four overtaking scenarios');
   traffic.clear()
  }
+ // 五人縱隊遇到停在中央的玩家。寬路逐台超越，窄路等出口清空再走。
+ {
+  plan=trails[0];check=0;setup(0,launchS);
+  const t=trailTraffic,crew=t.lineup(plan),climate=wx;
+  for(const weather of [1,2])for(const d of [75,1696]){
+   wx=climateFor(weather,.8);
+   const q=t.routePoint(plan,d);
+   Object.assign(p,{x:q.x,z:q.z,height:q.y,heading:q.heading});
+   for(const [k,i] of [8,3,1,5,9].entries()){
+    const m=d-6-k*6,a=t.routePoint(plan,m);
+    t.riders.push({...crew[i],point:a,d:m,side:0,x:a.x,z:a.z,wait:0,speed:3})
+   }
+   t.update();
+   for(let n=0;n<43*60;n++){
+    if(n===20*60&&d===75){
+     assert.ok(t.riders.every(r=>r.d<d-2.5&&r.speed<.3));
+     p.x=-2000
+    }
+    const x=p.x,z=p.z;
+    t.move(1/60);t.contact(1/60);
+    assert.ok(p.x===x&&p.z===z&&t.riders.every(r=>!r.hit))
+   }
+   assert.ok(t.riders.every(r=>r.d>d+3));
+   t.clear()
+  }
+  // 玩家從後方以 5 m/s 追近，沒有按喇叭，前車仍應在寬路收油留出通道。
+  for(const weather of [1,2])for(const original of crew.slice(0,14)){
+   wx=climateFor(weather,.8);
+   const d=1697,q=t.routePoint(plan,d);
+   const front={...original,d,point:q,side:0,x:q.x,z:q.z,wait:0,speed:2,effort:0};
+   t.riders.push(front);t.update();
+   let passed=false;
+   for(let n=0;n<960;n++){
+    const m=d-9+5*n*step,now=t.routePoint(plan,m);
+    Object.assign(p,{x:now.x,z:now.z,v:5,height:now.y,heading:now.heading});
+    t.move(step);t.contact(step);
+    assert.ok(p.x===now.x&&p.z===now.z&&hypot(p.x-front.x,p.z-front.z)>1.1);
+    if(m>front.d+3.5){passed=true;break}
+   }
+   assert.ok(passed,front.person[0]);t.clear()
+  }
+  wx=climate;
+  console.log('Passed five-bike queues and 14 rear approaches on wet trails')
+ }
+ // 雨中沿主線與玩家並排超車，支線恰好斜向匯入。改變進入路口的先後差一公尺。
+ {
+  plan=trails.find(route=>route.free);setup(0,launchS);
+  const t=trailTraffic,climate=wx;wx=climateFor(1,.8);
+  const crew=t.lineup(plan);
+  for(const shift of [-1,0,1]){
+   for(const [i,d,speed,side] of [[2,873.15,4.71,-1.3],[44,3437.96+shift,2.18,-.23]]){
+    const r=crew[i],q=t.routePoint(r.course,d);
+    t.riders.push({...r,d,point:q,side,rest:false,x:q.x-q.fz*side,z:q.z+q.fx*side,
+     wait:0,speed,stop:null,effort:0,playerSide:i===2?-1:0})
+   }
+   const [passing,merging]=t.riders;
+   for(let n=0;n<1200;n++){
+    const q=t.routePoint(trails[0],871+3.8*n*step);
+    Object.assign(p,{x:q.x,z:q.z,height:q.y,heading:q.heading,v:3.8});
+    t.move(step);
+    assert.ok(!passing.hit&&!merging.hit&&hypot(passing.x-merging.x,passing.z-merging.z)>2)
+   }
+   assert.ok(passing.d>905&&merging.d>3450);
+   t.clear()
+  }
+  wx=climate;
+  console.log('Passed angled junction while overtaking the player in rain')
+ }
  // 固定遠車更新間隔，重現停車場出入口交叉，以及竹林坡與支線對向會車。
  {
   plan=trails.find(route=>route.free);check=0;setup(0,launchS);p.x=-2000;
