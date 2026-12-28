@@ -601,6 +601,32 @@ source.push(`
  const botNames=['柯P','果凍','發財種子','宋神掌','辣台妹','仁醫','侯侯做事','野獸先輩','終極殺人王','練武奇才','伊龍罵','特朗普','蜥蜴人','杰哥'];
  const botEvents=['horn','pass','request','rest','cheer'];
  const botLines=new Set();
+ const departures=list=>list.filter(r=>r.wait).sort((a,b)=>a.d-b.d);
+ const returning=list=>list.find(r=>r.course.len-r.d<26);
+ // 五條單人路線各重開一百次。模型池索引不變，出發、回程及休息的人選會變。
+ for(const course of trails){
+  const layouts=new Set(),near=new Set(),back=new Set(),bays=new Set();
+  const signature=crew=>crew.map(r=>r.course.short+':'+r.d.toFixed(2)).join('/');
+  plan=course;setup(0,launchS);
+  for(let seed=1;seed<=100;seed++){
+   const crew=trailTraffic.lineup(plan,seed),first=departures(crew)[0];
+   near.add(first.person[0]);back.add(returning(crew).person[0]);
+   bays.add(crew.filter(r=>r.rest).map(r=>r.site).join('/'));
+   layouts.add(signature(crew));
+   if(seed===1)assert.equal(signature(crew),signature(trailTraffic.lineup(plan,seed)));
+   const roads=new Set(crew.filter(r=>!r.rest).map(r=>roadID(r.point.s)));
+   for(const id of [1,2,5,6,8])assert.ok(roads.has(id));
+   for(const [i,a] of crew.entries()){
+    assert.equal(a.i,i);assert.ok(hypot(a.x-p.x,a.z-p.z)>6);
+    for(let j=0;j<i;j++){
+     const b=crew[j];
+     assert.ok(hypot(a.x-b.x,a.z-b.z)>(a.rest||b.rest?2.2:8),'spawn overlap '+seed)
+    }
+   }
+  }
+  assert.ok(layouts.size===100&&near.size>=12&&back.size>=12&&bays.size>30,course.short)
+ }
+ console.log('Passed 500 seeded starts, coverage, spacing and repeatability');
  for(const route of trails){
   plan=route;setup(0,launchS);trailTraffic.startRide(false,43);
   const {riders,pool,routePoint}=trailTraffic;
@@ -621,11 +647,12 @@ source.push(`
    }
   }
   if(route!==trails[3])assert.ok([...circuits].some(c=>c.stages.some(s=>roadID(s.a)===4)));
-  const initialCourse=riders[2].course;
+  const back=returning(riders),initialCourse=back.course,leaving=departures(riders);
+  assert.equal(leaving.length,2);
   assert.ok(pool.length>=riders.length);
   const stopped=riders.filter(r=>r.rest&&r.speed===0);
-  assert.deepEqual(stopped.map(r=>r.site),['入口土坪','電塔底','竹林坡底','入口土坪','電塔底','竹林坡底']);
-  assert.deepEqual(stopped.map(r=>r.pose),['visor','recline','gloves','gloves','visor','recline']);
+  assert.deepEqual(stopped.map(r=>r.site).sort(),['入口土坪','電塔底','竹林坡底','入口土坪','電塔底','竹林坡底'].sort());
+  assert.deepEqual(stopped.map(r=>r.pose).sort(),['gloves','gloves','recline','recline','visor','visor']);
   // 暱稱可以重複，車手編號、狀態及對話冷卻則是每車獨立。
   assert.equal(new Set(riders.map(r=>r.i)).size,riders.length);
   assert.equal(new Set(riders.map(r=>r.person)).size,riders.length);
@@ -645,8 +672,8 @@ source.push(`
   assert.equal(botLines.size,botNames.length*botEvents.length*2);
   assert.equal(new Set(riders.map(r=>r.habit.gesture)).size,14);
   assert.ok(riders.every(r=>r.habit===riders[r.i%14].habit&&r.pace===r.habit.pace));
-  for(const [i,s] of [start+17,tracks[11].pins[18],tracks[12].from,start+17,tracks[11].pins[18],tracks[12].from].entries()){
-   const r=stopped[i],q=at(s);
+  for(const r of stopped){
+   const q=at({'入口土坪':start+17,'電塔底':tracks[11].pins[18],'竹林坡底':tracks[12].from}[r.site]);
    assert.ok(hypot(q.x-r.x,q.z-r.z)<18&&nearest(r.seatU,r.seatV).dist>1.6);
    const tangent=routePoint(r.course,r.d);
    assert.ok(abs(delta(r.point.heading-tangent.heading))>.19&&r.lean<0&&r.yaw<0,'front wheel turned toward the deployed left stand');
@@ -660,8 +687,8 @@ source.push(`
   }
   for(let n=0;n<500;n++){trailTraffic.move(.1);trailTraffic.update()}
   assert.ok(riders.every(r=>Number.isFinite(r.x+r.z+r.speed+r.lean+r.stand)&&r.speed>=0));
-  assert.ok(riders[0].d>35&&riders[1].d>35&&riders[2].d<500,route.title+' lot turn');
-  assert.ok(riders[2].course!==initialCourse&&riders[2].itinerary.lap===1);
+  assert.ok(leaving.every(r=>r.d>35)&&back.d<500,route.title+' lot turn');
+  assert.ok(back.course!==initialCourse&&back.itinerary.lap===1);
   trailTraffic.clear();assert.ok(!riders.length&&pool.every(o=>!o.root.visible&&!o.owner))
  }
  // 從路面接近並鳴笛，回應動作隨車流計時。按第二次不應重播動作開頭。
@@ -708,7 +735,10 @@ source.push(`
  // 從土坪回程開始追蹤同一輛車，完整跑過迴轉、入位、喝水和併回林道。
  {
   plan=trails[0];setup(0,launchS);trailTraffic.startRide(false,43);
-  const t=trailTraffic,parked=t.riders.filter(o=>o.rest),r=t.riders[2],rig=t.pool[r.i];
+  const t=trailTraffic,parked=t.riders.filter(o=>o.rest),r=returning(t.riders),rig=t.pool[r.i];
+  // 指定準備休息的回程車和即將空出的入口車位，避免依賴洗牌前的固定人選。
+  r.effort=r.budget;
+  parked.find(o=>o.site==='入口土坪').stay=12;
   const bays=new Set(parked.map(o=>o.stop));
   let arrived=false,sipped=false,left=false,wrapped=false,walked=false,looked=false,checked=false,settled=false;
   for(let i=0;i<2000;i++){
@@ -1020,7 +1050,7 @@ source.push(`
  }
  // 鳴笛後前車停讓，遠車保持行進。超過並留出距離後起步。
  plan=trails[0];check=0;setup(0,launchS);trailTraffic.startRide(false,43);
- const t=trailTraffic,lead=t.riders[0];
+ const t=trailTraffic,lead=departures(t.riders)[0];
  {
   const [rear,front]=t.lineup(plan,43);
   for(const [r,d,speed] of [[rear,75,7],[front,76.95,1]]){
@@ -1065,7 +1095,7 @@ source.push(`
  assert.ok(!lead.yielding&&lead.speed>.5);
  t.clear();
  setup(0,launchS);t.startRide(false,43);
- const greeting=t.riders[0];p.heading=greeting.point.heading;p.v=4;
+ const greeting=departures(t.riders)[0];p.heading=greeting.point.heading;p.v=4;
  for(const d of [-2,1]){
   p.x=greeting.x+greeting.point.fx*d;p.z=greeting.z+greeting.point.fz*d;
   t.move(.025)
@@ -1208,9 +1238,25 @@ source.push(`
   assert.ok(rider.rig?.root.visible&&rider.rig.opacity===1)
  }
  t.update();assert.deepEqual(t.riders.map(r=>r.d),saved);
- assert.ok(t.riders[0].rig?.root.visible&&!t.riders[8].rig);
+ assert.ok(departures(t.riders)[0].rig?.root.visible&&t.riders.some(r=>r.range>100**2&&!r.rig));
  t.clear();
  console.log('Passed horn yield, autopilot pass, flight beacon allocation and return');
+ // 用與第一人稱相同的 60 Hz 視線跟隨，檢查跨小線段時車身相對視線的角度突變。
+ for(const distance of [0,75,410,1360,2280,4250]){
+  const q=t.routePoint(plan,distance);
+  setup(0,q.s);p.heading=q.heading;p.pilot=t.driverAt(plan,distance);
+  let sight=p.heading,prior=0,velocity=0,peak=0;
+  for(let i=0;i<2400;i++){
+   pilotStep(step);
+   if(i%2)continue;
+   sight+=delta(p.heading-sight)*(1-exp(-27/60));
+   const relative=delta(p.heading-sight),v=relative-prior;
+   if(i>60)peak=max(peak,abs(v-velocity));
+   prior=relative;velocity=v
+  }
+  assert.ok(peak<.003&&p.pilot.d>distance+35,'cockpit stability at '+distance+' m, peak '+peak)
+ }
+ console.log('Passed six cockpit turn and steering stability sections');
  // 預讀正負坡、短木、石緣與出彎。傳動事件由腳踏板與聲浪共用。
  function clearRoad(){return true}
  buildTimber();

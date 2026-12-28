@@ -256,6 +256,7 @@ async function settleStartView(){
 }
 function begin(){
  if(mode!=='garage'&&mode!=='done')return;
+ orientationGuide.did('start');
  leaveGaragePreview();
  // 只在新的一趟重設，救援、暫停和飛行返回時保留 V 切換的視角。
  firstView=true;rideLook.center(true);camReset=true;plume.clear();hideBoundary();

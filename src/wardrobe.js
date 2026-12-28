@@ -207,6 +207,7 @@ const wardrobe=(()=>{
  function refresh(){
   draft=kitColorsFor(items,finishes);
   $('kitApply').disabled=!hasChanges();
+  orientationGuide.outfitChanged();
   $('kitError').hidden=true;
   $('kitNumber').textContent=pad(categories.indexOf(part)+1);
   $('kitPart').textContent=kitParts[part][0];
@@ -249,6 +250,7 @@ const wardrobe=(()=>{
   $('kitError').hidden=true;
   if(reduced.matches){
    $('kitStatus').textContent='已儲存';
+   orientationGuide.did('wardrobe');
    $('kitBack').focus({preventScroll:true});
    return
   }
@@ -256,6 +258,7 @@ const wardrobe=(()=>{
   try{await new Promise(resolve=>setTimeout(resolve,checks[part][0]))}
   finally{
    panel.inert=false;checking=0;busy=false;refresh();
+   orientationGuide.did('wardrobe');
    $('kitBack').focus({preventScroll:true})
   }
  };
@@ -302,6 +305,7 @@ const wardrobe=(()=>{
    busy=false;
    $(active()?'kitBack':'kitOpen').focus({preventScroll:true})
   }
+  orientationGuide.did(enter?'kitOpen':'kitBack')
  }
  function setZoom(value){
   zoom=clamp(value,.78,3.4);

@@ -70,16 +70,24 @@ function openPlanner(big=false){
  $('menu').hidden=$('back').hidden=true;$('planner').hidden=false;scout.index=garageRouteIndex();cancelPlanInput();
  $('routes').innerHTML=[lessonRoute,...trails].map(r=>'<button class="'+(r.lesson?'lesson':'')+'" data-route="'+garageRoutes.indexOf(r)+'" aria-label="'+r.title+' '+kmText(r)+'"><b>'+r.title+'</b><b class="shortRoute">'+r.short+'</b><span>'+kmText(r)+'</span></button>').join('');
  $('routeScroll').scrollTop=0;
- for(let item of $('routes').children)item.onclick=()=>selectPlan(Number(item.dataset.route));
+ for(let item of $('routes').children){
+  if(item.classList.contains('lesson'))item.id='lessonRoute';
+  item.onclick=()=>{
+   selectPlan(Number(item.dataset.route));
+   if(item.id==='lessonRoute')orientationGuide.did('lessonRoute')
+  }
+ }
  // 從車庫開啟時以北朝上取景，選路期間保留玩家旋轉的方位。
  settlePlanTurn(0);
- setExpand(big,false);selectPlan(garageRouteIndex(),false)
+ setExpand(big,false);selectPlan(garageRouteIndex(),false);
+ orientationGuide.did('routeSelect')
 }
 function leavePlan(commit=false){
  if(mode!=='plan')return;
  mode='garage';soundSet();$('planner').hidden=true;$('menu').hidden=$('back').hidden=false;
  if(commit)switchRoute(scout.index);
  settlePlanTurn();cancelPlanInput();lastChoice=-1;resize();$('routeSelect').focus({preventScroll:true})
+ if(commit&&plan.lesson)orientationGuide.did('lockRoute')
 }
 function selectPlan(i,animate=true){
  cancelPlanInput();

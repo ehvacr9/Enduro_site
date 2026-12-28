@@ -250,10 +250,10 @@ const trailTraffic=(()=>{
     gaze:0,weight:0,slope:0,bump:0,obstacle:0,pedal:0,yielding:0,stopped:0,bike,gear:1,rpm:bike.idle,throttle:0,cut:0,waitGear:0,foot:0,yaw:0,load:0,nod:0,shove:0,hit:0,
     x:q.x-q.fz*side,z:q.z+q.fx*side,bay:0,bearing:0,lateralSpeed:0,lean:0,stand:0,brake:!!wait,wheel:i,rough:0,rig:null,lag:0,hold:0}
  }
- function addRestStops(grid,course){
+ function addRestStops(grid,course,draw){
   // 以實騎影像中的空地為中心找平緩的路肩。各路線共用停車方向與坐姿。
   const bamboo=course.stages.find(t=>roadID(t.a)===11).end;
-  const stops=[
+  const parked=[],stops=[
    {site:'入口土坪',s:start+17,angle:.31,yaw:1.91,pose:'visor',legs:[.76,.42]},
    {site:'電塔底',s:tracks[11].pins[18],angle:.22,yaw:2.23,pose:'recline',legs:[.79,.69]},
    {site:'竹林坡底',s:tracks[12].from,angle:.43,yaw:1.82,pose:'gloves',legs:[.56,.36]},
@@ -279,8 +279,8 @@ const trailTraffic=(()=>{
      const [x,z]=offset(q,side);
      const u=x-q.fx*1.48-q.fz*sign*.24,v=z-q.fz*1.48+q.fx*sign*.24;
      // 同一空地可以停兩車，保留座位、伸腿及進出側柱所需的空間。
-     if(grid.some(r=>r.rest&&(hypot(x-r.x,z-r.z)<2.65||hypot(u-r.seatU,v-r.seatV)<1.95||
-      hypot(u-r.x,v-r.z)<1.95||hypot(x-r.seatU,z-r.seatV)<1.95)))continue;
+     if(parked.some(r=>hypot(x-r.x,z-r.z)<2.65||hypot(u-r.seatU,v-r.seatV)<1.95||
+      hypot(u-r.x,v-r.z)<1.95||hypot(x-r.seatU,z-r.seatV)<1.95))continue;
      const y=getHeight(x,z),seat=getHeight(u,v);
      if(typeof sections!=='undefined'&&sections.some(o=>hypot(o.position.x-u,o.position.z-v)<3.6))continue;
      const trees=nearby(forestGrid,x,z);
@@ -304,12 +304,15 @@ const trailTraffic=(()=>{
      const palmHeight=getHeight(u+sign*.29*cos(seatYaw)+.235*sin(seatYaw),v-sign*.29*sin(seatYaw)+.235*cos(seatYaw))-seat;
      if(pose==='recline'&&abs(palmHeight)>.08)continue;
      score=cost;
-     best={site,d,side,point:{...q,heading,fx,fz},yaw:-.55,rest:true,speed:0,brake:false,lean:-.15,
+     best={site,d,side,x,z,point:{...q,heading,fx,fz},yaw:-.55,rest:true,speed:0,brake:false,lean:-.15,
       seatHeight:seat,seatYaw,palmHeight,feet,seatU:u,seatV:v,pose,restTime:0,look:0,greetAt:-Infinity}
     }
    }
-   if(best)grid.push(Object.assign(rider(grid.length,course,best.d,0,best.side),best,{stop:best}))
+   if(best)parked.push(best)
   }
+  // 只交換已驗證的完整車位，保留各自的座姿、坡度與進出空間。
+  for(const stop of shuffle(parked,draw))
+   grid.push(Object.assign(rider(grid.length,course,stop.d,0,stop.side),stop,{stop}))
  }
  // 將支線端點對回每個環線的里程。岔口不一定是兩輛車各自的分段點。
  function mergePoints(course){
@@ -328,11 +331,11 @@ const trailTraffic=(()=>{
   return points
  }
  // 只有位在本車前進方向的空地可停靠。以實際行進秒數累計，等待和禮讓不算。
- function planBreaks(grid,options,draws){
+ function planBreaks(grid,options,draws,draw){
   const slots=grid.filter(r=>r.rest).map((r,i)=>{
    const slot={...r.stop,x:r.x,z:r.z};
    r.stop=slot;r.offBike=1;r.restAge=0;r.drink=0;
-   r.stay=15+17*i+(i%2)*11;
+   r.stay=12+17*i+(i%2)*11+6*draw();
    return slot
   });
   const plans=new Map(),merges=new Map();
@@ -560,19 +563,28 @@ const trailTraffic=(()=>{
   next.load++;
   return next.course
  }
+ function shuffle(list,draw){
+  for(let i=list.length-1;i>0;i--){
+   const j=floor(draw()*(i+1));
+   [list[i],list[j]]=[list[j],list[i]]
+  }
+  return list
+ }
  function lineup(path,seed=Math.floor(Math.random()*4294967296)){
   preparePool();
   if(path.lesson)return [];
   const {options,coverage,rest}=trafficRoutes(path),n=path.free?40:36,grid=[];
   const draws=Array.from({length:n+6},(_,i)=>routeDraw(seed,i));
-  const reserved=new Map(),available=Array.from({length:n-3},(_,i)=>i+3);
-  const draw=routeDraw(seed,n+6);
+  // 出生位置獨立抽籤，保留車手編號與模型池的對應，不干擾下一圈選線。
+  const draw=routeDraw(Math.imul(seed,0x85ebca6b),n+6);
+  const [lead,ahead,back,...available]=shuffle(Array.from({length:n},(_,i)=>i),draw);
+  const reserved=new Map();
   // 保留主要支線的開局覆蓋，依適性抽出車手，不綁死角色或整團比例。
   for(const [o,id] of coverage){
    const i=weighted(available,j=>preference(chatter[j%chatter.length].ride,o),draw);
    available.splice(available.indexOf(i),1);
    const leg=o.course.stages.find(t=>roadID(t.a)===id);
-   reserved.set(i,{course:o.course,d:mix(leg.begin,leg.end,.4)});o.load++
+   reserved.set(i,{course:o.course,d:mix(leg.begin,leg.end,.2+.6*draw())});o.load++
   }
   function place(i,course,d){
    for(let step=0;step<80;step++){
@@ -583,17 +595,17 @@ const trailTraffic=(()=>{
    throw Error('No starting space on '+course.short)
   }
   const choose=i=>chooseRoute(options,chatter[i%chatter.length].ride,draws[i]);
-  grid[0]=rider(0,choose(0),11,1.4,1.31);
-  grid[1]=rider(1,choose(1),22,.32,-.62);
-  const last=choose(2);grid[2]=rider(2,last,last.len-19);
+  grid[lead]=rider(lead,choose(lead),9+4*draw(),1+draw(),.9+.44*draw());
+  grid[ahead]=rider(ahead,choose(ahead),21+7*draw(),.12+.52*draw(),-.38-.36*draw());
+  const last=choose(back);grid[back]=rider(back,last,last.len-16-9*draw());
   for(const [i,{course,d}] of reserved)place(i,course,d);
   for(const [j,i] of available.entries()){
    const course=choose(i);
-   place(i,course,course.len*(j+1+.17*sin(i*8))/(available.length+1))
+   place(i,course,course.len*(j+.58+.84*draw())/(available.length+1))
   }
   // 三處既有休息點都位於電塔回程，休息中的人先完成該圈，之後也自主選線。
-  addRestStops(grid,rest.course);rest.load+=grid.length-n;
-  planBreaks(grid,options,draws);
+  addRestStops(grid,rest.course,draw);rest.load+=grid.length-n;
+  planBreaks(grid,options,draws,draw);
   return grid
  }
  function driver(){
@@ -1011,8 +1023,10 @@ const trailTraffic=(()=>{
    }
    // 急彎外側的停車位可能落在車頭切線上，沿實際路徑仍相隔整條車道。
    const along=roadGap(r,other);
-   // 兩條路在林木間合流，兩車尚未朝向彼此時就要決定先後。
-   if(!Number.isFinite(along)&&r.itinerary&&other.itinerary&&!apron&&!other.rest&&!other.arc&&!other.yielding){
+   // 谷底迴頭彎剛轉入共用車轍的車，仍在合流點後方的判定範圍內。
+   // 已經同路對向時要立刻會車，不能讓其中一人繼續當成同向合流。
+   const opposite=alignment<-.68&&roadID(q.s)===roadID(axis.s)&&!!q.reversePath!==!!axis.reversePath;
+   if(!opposite&&!Number.isFinite(along)&&r.itinerary&&other.itinerary&&!apron&&!other.rest&&!other.arc&&!other.yielding){
     const mine=r.itinerary.merges.get(course),theirs=other.itinerary.merges.get(other.course);
     let joining=false;
     if(mine&&theirs)for(const a of mine){

@@ -1770,6 +1770,20 @@ button.keyCap:hover,button.keyCap:focus-visible{background:#ec682f;color:white;b
 }
 @media(max-height:278px){.entryRoad,#riderEntry h2{display:none}}
 #introGuide::backdrop{background:transparent}
+#introGuide[data-task]{position:fixed;z-index:48;pointer-events:none}
+#introGuide[data-task] #introCard{pointer-events:auto}
+#introGuide[data-task] #introSound,#introGuide[data-task=wardrobe] :is(#introIcon,#introText,.introMeta,#introSteps),.guidedKit #kitHeading{display:none}
+#introGuide[data-task] #introSkip{color:#e7f4ee;border:1px solid #ffffff42;min-width:64px}
+#introGuide[data-task] #introSkip:hover{background:#ffffff12}
+/* 試穿時把提示收在預覽上方，留出完整人偶、色票與九個部位按鈕。 */
+#wardrobe.guidedKit #kitStage{margin-top:calc(64px + max(8px,env(safe-area-inset-top)));margin-bottom:clamp(0px,64px - 8vh,32px)}
+.guidedKit #kitBack[inert]{opacity:.36}
+#introGuide[data-task=wardrobe]:not(.briefing) #introCard{padding:5px 8px;flex-direction:row;gap:6px;align-items:center;justify-content:space-between;height:56px;border-radius:10px}
+#introGuide[data-task=wardrobe]:not(.briefing) #introTitle{font-size:clamp(13px,1.68vw,17px);line-height:1.2}
+#introGuide[data-task=wardrobe] .introActions{gap:4px}
+#introGuide[data-task=wardrobe]:not(.briefing) .introActions button{min-width:44px;padding:0 6px;font-size:13px}
+#introGuide[data-task=wardrobe] #introNext svg{display:none}
+body:has(#introGuide[data-task=lessonRoute]) #routeScroll,body:has(#introGuide[data-task=kitBack]) #kitPanel{overflow:hidden}
 #introGuide[open].briefing{display:grid;place-items:center;background:#03161987}
 #introSpot{position:absolute;border:2px solid #ffad69;border-radius:12px;box-shadow:0 0 0 150vmax #06181cad,0 0 14px #ff8e4073}
 .briefing #introSpot{display:none}

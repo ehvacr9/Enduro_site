@@ -18,6 +18,17 @@ function togglePilot(){
  p.rearSliding=false;
  tell(p.cranking?'自動駕駛　發動中…　不計排名':'自動駕駛　'+guide.course.short+'　不計排名',2.1)
 }
+// 路線由直線小段構成。跨過接點時，前後輪共同決定車身朝向，避免儀表先跳、視線才追上。
+function pilotHeading(r,h){
+ const reach=clamp(model.l+.08*r.speed,.7,1.35);
+ const rear=trailTraffic.routePoint(r.course,max(0,r.d-reach));
+ const front=trailTraffic.routePoint(r.course,plan.free?r.d+reach:min(r.course.len,r.d+reach));
+ const tangent=atan2(front.x-rear.x,rear.z-front.z);
+ const angle=tangent+r.bearing+(r.d<2?delta(launchPoint().heading-tangent)*(1-smooth(0,2,r.d)):0);
+ const rate=clamp(delta(angle-p.heading)*22,-3.2,3.2);
+ r.turnRate=approach(r.turnRate??0,rate,37,h);
+ return delta(p.heading+r.turnRate*h)
+}
 function pilotStep(h){
  const r=p.pilot,old=p.v,gear=r.gear;
  if(p.neutral)shiftNeutral(true);
@@ -28,10 +39,9 @@ function pilotStep(h){
  p.clutch=approach(p.clutch,r.speed<.34||r.cut?1:0,18,h);
  updateClutch();
  p.braking=approach(p.braking,r.brake?.71:0,12,h);
- p.bal=-r.weight;p.stand=r.stand;p.leg=r.foot;p.lean=r.lean;
- p.steer=r.yaw;p.forkTurn=r.yaw*.45;
- const heading=r.point.heading+r.bearing+delta(launchPoint().heading-r.point.heading)*(1-smooth(0,2,r.d));
- p.heading=delta(p.heading+clamp(delta(heading-p.heading),-3.2*h,3.2*h));
+ p.bal=-r.weight;p.stand=r.stand;p.leg=r.foot;p.lean=approach(p.lean,r.lean,21,h);
+ p.steer=approach(p.steer,r.yaw,18,h);p.forkTurn=approach(p.forkTurn,r.yaw*.45,18,h);
+ p.heading=pilotHeading(r,h);
  // 接管當下、經過路口或碰撞後，限制每一步的追線距離。
  const dx=r.x-p.x,dz=r.z-p.z,gap=hypot(dx,dz);
  const t=min(1,h*(r.speed+1.65)/max(gap,.00001));

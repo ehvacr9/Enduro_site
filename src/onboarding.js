@@ -23,9 +23,70 @@ const orientationGuide=(()=>{
   ['wash','wash','去洗車','騎完回到車庫，按「去洗車」。依車況確認清洗與保養步驟，完成後按「去越野」返回車庫。'],
   ['routeSelect','map','選擇騎乘路線','按「路線鎖定」查看地圖。第一次建議選「新手教學」，沿柏油環線練習，全程不計時。'],
   ['tools','keys','出發前的工具',touchRide?'在這裡切換天氣、飛行勘景，或查看成就和排行榜。在「個人設定」改名或同步紀錄。':'在這裡設定天氣、飛到空中看路線，或查看成就和排行榜。在「個人設定」改名或同步紀錄。按 [K] 開啟操作說明，也能重看這份導覽。'],
-  ['launch','flag','準備好就出發',touchRide?'點「開始騎乘」單人練習，或進入「線上模式」與車友一起騎。':'點「開始騎乘」進入單人路線。新手教學每項都有動畫示範，按 [I] 可重看或重練。點「線上模式」和其他車友一起探索。']
+  ['launch','flag','準備好就出發','「開始騎乘」可單人練習，「線上模式」可和車友一起騎。接下來跟著橘框選路線、穿裝備，進入新手教學。']
  ];
- let index=0,lesson=false,reviewing=false,stopDemo;
+ // 車庫介紹後直接操作真正的按鈕。選線、試穿、儲存和發車沿用一般玩家的流程。
+ const preparation=[
+  ['routeSelect','map','打開路線鎖定','點橘框中的「路線鎖定」，一起準備第一趟練習。'],
+  ['lessonRoute','map','選擇新手教學','點選清單第一列「新手教學」，在柏油環線上分段練習。'],
+  ['lockRoute','lock','確認路線','按「確認路線」，把新手教學設為這一趟的路線。'],
+  ['kitOpen','outfit','準備你的裝備','點「穿裝備」，幫自己的騎士搭配一套裝備。'],
+  ['kitRack','outfit','從哪個部位開始？','點下方任一部位。九個部位都可以自由搭配。'],
+  ['wardrobe','outfit','挑好款式和配色後按「儲存」',''],
+  ['kitBack','outfit','裝備就緒','點「去越野」回到車庫，帶著這套裝備出發。'],
+  ['start','flag','出發練習','按「開始騎乘」，跟著第一關的示範熟悉操控。']
+ ];
+ let index=0,lesson=false,reviewing=false,stopDemo,task;
+ const locked=[];
+ function release(){
+  for(const el of locked)el.inert=false;
+  locked.length=0;
+  if(task==='wardrobe'){
+   $('wardrobe').classList.remove('guidedKit');
+   resize()
+  }
+  task=null;delete dialog.dataset.task
+ }
+ function lock(el){
+  if(!el.inert){el.inert=true;locked.push(el)}
+ }
+ function guide(i){
+  release();
+  index=i;
+  const [id,...content]=preparation[i];
+  task=dialog.dataset.task=id;
+  const target=$(id);
+  // 只鎖定操作路徑外的兄弟節點。保留過場、試穿檢查本來的 inert 狀態。
+  for(let node=target;node.parentElement!==document.body;node=node.parentElement){
+   for(const sibling of node.parentElement.children)if(sibling!==node)lock(sibling)
+  }
+  if(id==='wardrobe'){
+   lock($('kitBack'));
+   target.classList.add('guidedKit');resize()
+  }
+  if(!dialog.open)dialog.show();
+  display(...content,preparation.length);
+  const focus=target.matches('button')?target:target.querySelector('button[aria-pressed=true]')||target.querySelector('button');
+  focus?.focus({preventScroll:true})
+ }
+ function did(id){
+  if(task!==id)return;
+  if(index===preparation.length-1)close();
+  else guide(index+1)
+ }
+ // inert 限制鍵盤焦點和觸控。再檢查合成 click，避免連點或捷徑啟動別的功能。
+ window.addEventListener('click',e=>{
+  if(!task||card.contains(e.target))return;
+  if(!$(task).contains(e.target)||e.target.closest('[inert]')){
+   e.preventDefault();e.stopImmediatePropagation()
+  }
+ },true);
+ function outfitChanged(){
+  if(task==='wardrobe')next.hidden=!$('kitApply').disabled
+ }
+ $('kitRack').addEventListener('click',e=>{
+  if(e.target.closest('button'))did('kitRack')
+ });
  const keysIn=text=>text.replace(/\[([^\]]+)\]/g,'<kbd>$1</kbd>');
  // 使用與觸控相同的遊戲座標，直握強制橫向時也能避開瀏海與手勢區。
  const bounds=$('introBounds'),copy=$('introCopy'),spots=$('lessonSpots');
@@ -41,9 +102,16 @@ const orientationGuide=(()=>{
    }
    return
   }
-  const id=tour[index][0],targets=[...$(id).querySelectorAll('button')];
+  if(task==='wardrobe'){
+   spot.hidden=true;delete card.dataset.side;
+   const stage=gameRect($('kitStage'));
+   card.style.cssText='top:'+safe.top+'px;left:'+safe.left+'px;width:'+(stage.right-safe.left-6)+'px';
+   return
+  }
+  if(task==='kitBack')$('kitPanel').scrollTop=$('kitPanel').scrollHeight;
+  const id=task||tour[index][0],targets=[...$(id).querySelectorAll('button')];
   const visible=(targets.length&&id!=='list'?targets:[$(id)]).map(gameRect).filter(r=>r.width&&r.height);
-  if(id==='routeSelect'&&$('trackLayout').offsetWidth)visible.push(gameRect($('trackLayout')));
+  if(!task&&id==='routeSelect'&&$('trackLayout').offsetWidth)visible.push(gameRect($('trackLayout')));
   const W=dialog.clientWidth,H=dialog.clientHeight;
   const left=max(2,min(...visible.map(r=>r.left))-4),top=max(2,min(...visible.map(r=>r.top))-4);
   const right=min(W-2,max(...visible.map(r=>r.right))+4),bottom=min(H-2,max(...visible.map(r=>r.bottom))+4);
@@ -122,7 +190,7 @@ const orientationGuide=(()=>{
  function display(symbol,title,text,total){
   stopDemo?.();stopDemo=null;
   const missed=lesson&&!reviewing&&record.station.entry==='missed';
-  $('introLabel').textContent=!lesson?'車庫導覽':reviewing?'重看示範':missed?(index===2?'錯過錐門 · 再試一次':'未完成 · 再試一次'):
+  $('introLabel').textContent=task?'新手出發準備':!lesson?'車庫導覽':reviewing?'重看示範':missed?(index===2?'錯過錐門 · 再試一次':'未完成 · 再試一次'):
    record.station.entry==='passed'?'✓ 上一項完成　·　動作示範':'動作示範';
   $('introNumber').textContent=pad(index+1)+' / '+pad(total);
   $('introSteps').innerHTML=Array.from({length:total},(_,i)=>'<i class="'+(i===index?'now':i<index?'past':'')+'"></i>').join('');
@@ -151,13 +219,16 @@ const orientationGuide=(()=>{
    index?lessonItems[index][2]+' 檔行進中接手':'從空檔熄火開始'):'';
   note.textContent=reminder;
   note.hidden=!reminder;
-  $('introBack').hidden=lesson?!reviewing&&!missed:!index;
+  $('introBack').hidden=task?true:lesson?!reviewing&&!missed:!index;
   $('introBack').textContent=!lesson?'上一步':reviewing?'重練本項':record.drill||index===total-1?'查看成果':'下一項';
   const finalStep=index===total-1;
-  $('introSkip').hidden=lesson||finalStep;
-  $('introPreference').hidden=lesson||!finalStep;
+  $('introSkip').hidden=lesson||!task&&finalStep;
+  $('introSkip').textContent=task?'跳過':'略過導覽';
+  $('introPreference').hidden=lesson||!!task||!finalStep;
   $('introNotice').hidden=true;
-  next.innerHTML=(lesson?(reviewing?'繼續練習':missed?'再試一次':'開始練習'):finalStep?'完成導覽':'下一步')+icon('right');
+  next.hidden=!!task&&task!=='wardrobe';
+  next.innerHTML=(task?'沿用這套':lesson?(reviewing?'繼續練習':missed?'再試一次':'開始練習'):finalStep?'帶我出發':'下一步')+icon('right');
+  outfitChanged();
   dialog.classList.toggle('briefing',lesson);
   dialog.classList.toggle('padGuide',lesson&&touchRide);
   $('lessonKeys').innerHTML=lesson&&!touchRide?keyboardMap():'';
@@ -166,7 +237,7 @@ const orientationGuide=(()=>{
   if(lesson){card.style.cssText='';delete card.dataset.side}
   if(!dialog.open)dialog.showModal();
   if(lesson)stopDemo=showPracticeDemo(index,position);
-  position();card.scrollTop=copy.scrollTop=0;next.focus({preventScroll:true});
+  position();card.scrollTop=copy.scrollTop=0;if(!task)next.focus({preventScroll:true});
   if(!matchMedia('(prefers-reduced-motion: reduce)').matches){
    $('introCopy').animate([{opacity:.25,transform:'translateY(4px)'},{opacity:1,transform:'none'}],{duration:160})
   }
@@ -186,6 +257,7 @@ const orientationGuide=(()=>{
  function close(resume=true){
   stopDemo?.();stopDemo=null;
   dialog.close();
+  release();
   // 某些瀏覽器要到下一幀才移出焦點，避免快速連按時下一鍵仍送到已關閉的按鈕。
   if(dialog.contains(document.activeElement))document.activeElement.blur();
   if(lesson&&resume){
@@ -194,7 +266,13 @@ const orientationGuide=(()=>{
   }
  }
  function forward(){
-  if(lesson||index===tour.length-1)close();else step(index+1)
+  if(task){
+   if(task==='wardrobe'&&$('kitApply').disabled&&!$('wardrobe').inert)did(task);
+   return
+  }
+  if(lesson)close();
+  else if(index===tour.length-1){close();guide(0)}
+  else step(index+1)
  }
  function briefing(replay=false){
   if(!plan.lesson||mode!=='pause'||dialog.open||check>=plan.targets.length||p.finishShot)return;
@@ -229,12 +307,14 @@ const orientationGuide=(()=>{
   e.stopPropagation();
   if(e.repeat&&(e.key==='Enter'||e.code==='Space'))e.preventDefault();
   if(lesson&&e.code==='KeyI'&&!e.repeat&&!e.altKey&&!e.metaKey&&!e.ctrlKey){e.preventDefault();close()}
-  if(!lesson&&!e.repeat&&!e.altKey&&!e.metaKey){
+  if(!lesson&&!task&&!e.repeat&&!e.altKey&&!e.metaKey){
    if(e.key==='ArrowRight'){e.preventDefault();forward()}
    if(e.key==='ArrowLeft'&&index){e.preventDefault();step(index-1)}
   }
  };
  window.addEventListener('resize',position);
+ $('routeScroll').addEventListener('scroll',()=>{if(task==='lessonRoute')position()});
+ $('kitPanel').addEventListener('scroll',()=>{if(task==='kitBack')position()});
  new ResizeObserver(position).observe(bounds);
- return {onEntry,briefing,replay,review}
+ return {onEntry,briefing,replay,review,did,outfitChanged}
 })();

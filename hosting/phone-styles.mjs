@@ -26,8 +26,8 @@ body{position:fixed;inset:0 auto auto 0;width:100vh;width:100dvh;height:100vw;tr
 /* display.js handles swipes in the rotated game's coordinates. */
 .lessonGrid{touch-action:none}
 #routeScroll,#kitPanel,.touchScroll,.rankScroll,#rankOptions,#shelfMenu,#introGuide #introCopy,.lessonNotes,.routeOverview,.routeSections,#weatherControls,.dialog:has(#bikeReport),.dialog:has(#profilePanel),.dialog:has(#collection){touch-action:none}
-/* Modal dialogs live above their transformed parent in the browser's top layer. */
-:is(#introGuide,#steeringChoice,#atlas,#airAtlas,#actionConfirm,#riderEntry,#namePad)[open]{position:fixed;inset:50% auto auto 50%;margin:0;transform:translate(-50%,-50%) rotate(90deg);max-width:100dvh;max-height:100vw}
+/* Modal dialogs leave the rotated body. The interactive guide stays inside it. */
+:is(#introGuide:not([data-task]),#steeringChoice,#atlas,#airAtlas,#actionConfirm,#riderEntry,#namePad)[open]{position:fixed;inset:50% auto auto 50%;margin:0;transform:translate(-50%,-50%) rotate(90deg);max-width:100dvh;max-height:100vw}
 #introGuide[open],#namePad[open]{width:100dvh;height:100vw}
 }
 `

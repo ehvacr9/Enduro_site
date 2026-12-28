@@ -64,6 +64,8 @@ const fs=require('node:fs');
   await bounds('#introPreference');await bounds('#introNext');
   await tap('#introPreference');assert.ok(await page.isChecked('#introHide'));
   await tap('#introNext');
+  await page.waitForSelector('#introGuide[data-task=routeSelect]');
+  await tap('#introSkip');
   const {w,h,turnedScreen}=await state();
   assert.deepEqual([w,h,turnedScreen],[phone.viewport.height,phone.viewport.width,true]);
   // A flick followed immediately by a tap may arrive without a synthesized click.
