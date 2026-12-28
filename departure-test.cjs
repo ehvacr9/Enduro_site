@@ -26,7 +26,7 @@ function inspectRider(){
    if(box.left<gameRect($('spec')).left-1)return 'bike preview covered';
    for(const id of ['tools','launch','rack'])if(overlaps(gameRect($(id))))return 'covered '+id
   }else return;
-  const targets=phase==='tips'?['list','cockpit']:['list','soundTools','kitOpen','kitRack','kitPanel','kitBack','wash','washFlow','washOil','washRust','washExit','tools','launch'];
+  const targets=phase==='tips'?['list','cockpit']:['list','soundTools','kitOpen','kitRack','kitPanel','kitBack','wash','washFlow','washOil','washRust','washExit','tools','routeSelect','launch'];
   const id=task||targets[[...$('introSteps').children].findIndex(el=>el.classList.contains('now'))],r=gameRect($(id));
   if(id==='kitRack'){
    // The left safe inset and right padding are unequal. Check all nine buttons directly.
@@ -140,7 +140,7 @@ async function tour(browser,mobile,width,height,reduced,edge=0){
  }
  async function fittingTour(){
   await step('kitOpen');
-  assert.equal(await page.innerText('#introNumber'),'03 / 13');
+  assert.equal(await page.innerText('#introNumber'),'03 / 14');
   await press('#kitOpen');await step('kitRack');
   const snapshot=()=>page.evaluate(()=>[rideOutfit(),...['kitRack','kitOptions','kitColors'].map(id=>
    document.querySelector('#'+id+' button[aria-pressed=true]').outerHTML.split('>')[0])]);
@@ -173,7 +173,7 @@ async function tour(browser,mobile,width,height,reduced,edge=0){
  }
  async function washTour(){
   await step('wash');
-  assert.equal(await page.innerText('#introNumber'),'07 / 13');
+  assert.equal(await page.innerText('#introNumber'),'07 / 14');
   if(width===812||width===667)await page.evaluate(()=>addMud());
   const initial=await page.evaluate(()=>washCondition());
   await press('#wash');
@@ -272,7 +272,7 @@ async function tour(browser,mobile,width,height,reduced,edge=0){
  async function browse(phase,first=0){
   await page.waitForSelector('#introGuide[open][data-phase="'+phase+'"]');
   const n=await page.locator('#introSteps i').count();
-  assert.equal(n,13);
+  assert.equal(n,14);
   await page.keyboard.press('Escape');
   for(let i=first;i<n;i++){
    if(phase==='lobby'&&i===2){
@@ -292,6 +292,10 @@ async function tour(browser,mobile,width,height,reduced,edge=0){
     await press('#introNext')
    }
    assert.equal(await page.innerText('#introNumber'),String(i+1).padStart(2,'0')+' / '+String(n).padStart(2,'0'));
+   if(i===12){
+    assert.match(await page.innerText('#introText'),/路線鎖定.*確認路線/);
+    assert.ok(await page.isHidden('#planner'))
+   }
    if(phase==='lobby'&&i===11&&!mobile){
     await page.keyboard.press('ArrowLeft');
     await washTour();
@@ -378,7 +382,7 @@ async function tour(browser,mobile,width,height,reduced,edge=0){
    await inspect('tips','tips'+n);
    await checkRotation('tips','tips'+n);
    assert.ok(await page.isHidden('#introPreference'));
-   assert.equal(await page.locator('#introSteps i').count(),13);
+   assert.equal(await page.locator('#introSteps i').count(),14);
    assert.ok(await page.isVisible('#introDismiss'));
    if(n===1)await press('#cockpit');
    await press('#introNext')

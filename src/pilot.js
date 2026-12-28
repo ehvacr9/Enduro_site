@@ -49,10 +49,25 @@ function pilotStep(h){
  p.v=r.speed;p.acc=approach(p.acc,(p.v-old)/h,12,h);
  p.s=r.point.s;p.d=r.side;p.distance=abs(r.side);
  p.surface=surfaceAt(p.s,p.d,p.distance,p.x,p.z);
- p.frontSpin+=h*p.v/model.frontR;p.spin+=h*p.v/model.rearR;
+ p.frontSpin+=h*(p.v-r.reverse)/model.frontR;p.spin+=h*(p.v-r.reverse)/model.rearR;
  p.kickYaw*=exp(-8*h);p.stun=max(0,p.stun-h);p.logLock=max(0,p.logLock-h);
  p.woodTime=max(0,p.woodTime-h);p.knock=max(0,p.knock-h);
- trailForces(h,p.v);contactRide(h);p.rearShare=rearShare();
+ const soil=trailForces(h,p.v);
+ if(r.backing||p.walk.drop){
+  if(r.backing&&!p.walk.hold&&!p.stun)tell('前方交會　自動駕駛正在退讓',1.6);
+  groundPush(h,r.backing,soil);
+  pushStep(h,false)
+ }
+ contactRide(h);p.rearShare=rearShare();
  trailTraffic.contact(h);r.speed=min(r.speed,p.v);
+ // 若前後都被堵住，不能繼續頂車或盲目往後退。普通排隊、已脫離和救援不交還操控。
+ const c=r.contact;
+ if(c&&!p.fall&&!p.backTime){
+  if(hypot(p.x-c.x,p.z-c.z)>.85||hypot(p.x-c.other.x,p.z-c.other.z)>2.85)r.contact=null;
+  else if((c.age+=h)>3.5&&p.v<.18&&!p.walk.speed){
+   togglePilot();
+   tell(touchRide?'已交還操控　後方淨空再拉離合、下拉煞車後退，或點救援':'已交還操控　確認後方再按住空白鍵與 ↓ 後退，或按 R 救援',5)
+  }
+ }
  if(!p.fall)navigate(h)
 }

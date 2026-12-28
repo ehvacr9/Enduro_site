@@ -956,6 +956,46 @@ const trailTraffic=(()=>{
   r.bearing=approach(r.bearing,steer,6.8,h);
   return steer
  }
+ // 停車場的回程弧與出發車道交叉兩次、匯流一次。兩方比較沿各自路徑
+ // 到同一衝突點的剩餘距離，不用急彎中每幀都會改變的車頭投影互相禮讓。
+ function parkingLimit(r,o){
+  if(r.rest||o.rest||r.arc||o.arc||r.yielding||o.yielding||p.cranking||p.recovery||p.fall)return null;
+  // 同里程並排時自駕車先行，避免雙方各從自己的角度認定自己在前。
+  const out=r.d<o.d||r.d===o.d&&!r.pilot?r:o,back=out===r?o:r;
+  const u=out.d-exitMetres,v=back.d-back.course.len;
+  if(u< -17||u>12)return null;
+  if(v< -9){
+   const gap=back.d-out.d;
+   // 剛駛過迴轉弧的接縫，雙方已換成相同里程，改由前車先走。
+   if(u< -5||gap>4.2)return null;
+   if(r===back)return Infinity;
+   return gap<2.4?-.8:max(0,(gap-3.1)*.94)
+  }
+  let a,b;
+  if(v<6){
+   a=4.5-u;b=.9-v
+  }else if(v<21){
+   a=-9.5-u;b=16.9-v
+  }else{
+   // 匯流後沿共同車道維持車距，直到回程車切回出發里程。
+   a=-u;b=lotTurn.getLength()-v
+  }
+  if(a>8||b>8||a< -2.5||b< -2.5)return null;
+  const first=a<=b?out:back;
+  if(r===first)return Infinity;
+  const space=(r===out?a:b)-(v>=21?min(a,b)+3.1:v<6?4.25:3.4);
+  // 已闖入彼此掃掠範圍才需要退讓。退到交會點外即停，不為排隊反覆倒退。
+  return space<-.65&&hypot(r.x-o.x,r.z-o.z)<3.2?max(-.86,space+.38):max(0,space*.94)
+ }
+ function behind(r,o){
+  const q=r.point,x=o.x-r.x,z=o.z-r.z,a=x*q.fx+z*q.fz;
+  return a<-.25&&a>-2.75&&abs(x*q.fz-z*q.fx)<1.48
+ }
+ function rearFree(r){
+  if(!r.pilot&&behind(r,p))return false;
+  for(const o of riders)if(o!==r&&behind(r,o))return false;
+  return true
+ }
  function advance(r,h){
   const q=r.point,course=r.course;
   const {turn,slope,apron,sector,lot,obstacle,bump,avoid,target,open}=readLine(r);
@@ -986,7 +1026,11 @@ const trailTraffic=(()=>{
   }
   let blocked=false,paddle=false,meeting=null;
   // 停車場的單向迴轉弧兩邊車頭相反，已各有車道，不要為了「會車」切進另一道。
-  if(!lot&&!r.pilot&&p.pilot&&p.pilot.d<p.pilot.course.len&&ahead>-2.6&&ahead<10&&abs(lateral)<2.2&&cos(p.heading-q.heading)<-.68){
+  let limitLot=Infinity;
+  const priority=!r.pilot&&p.pilot?parkingLimit(r,p.pilot):null;
+  if(priority!=null){
+   r.playerSide=0;limitLot=priority
+  }else if(!lot&&!r.pilot&&p.pilot&&p.pilot.d<p.pilot.course.len&&ahead>-2.6&&ahead<10&&abs(lateral)<2.2&&cos(p.heading-q.heading)<-.68){
    r.playerSide=0;meeting=p.pilot
   }else if(!r.pilot&&!r.yielding&&abs(lateral)<4.5&&ahead> -11&&ahead<15&&(!lot||ahead>0)){
    ({desired,side,paddle,blocked}=playerTraffic(r,ahead,desired,side,wet))
@@ -1004,6 +1048,10 @@ const trailTraffic=(()=>{
     if(abs(routePoint(course,r.d+half).y-routePoint(other.course,other.d+half).y)>1.8)continue
    }
    if(gap>0&&gap<12&&abs(across)<2.4)r.closeUntil=other.closeUntil=clock+.45;
+   if(r.pilot){
+    const limit=parkingLimit(r,other);
+    if(limit!=null){limitLot=min(limitLot,limit);continue}
+   }
    // 迴轉弧的急彎會讓前車看似已在車道外。用沿弧距離跟車，包含繞回起點的接縫。
    if(lot&&!other.rest&&!other.arc){
     const front=other.d>=other.course.len?other.d-other.course.len:
@@ -1176,6 +1224,11 @@ const trailTraffic=(()=>{
   }
   r.hit=max(0,r.hit-h);
   if(r.hit>.24)desired=0;
+  const retreat=limitLot<0&&r.speed<.13&&clock>=r.wait&&!r.hold&&rearFree(r);
+  r.backing=retreat;
+  r.reverse=retreat?min(-limitLot,r.pilot?p.walk.speed:(r.reverse||0)+2.6*h):0;
+  if(retreat)r.speed=0;
+  desired=min(desired,max(0,limitLot));
   // 進彎先收油，出彎再加速。跟車和坡度影響油門，煞車時上身往前。
   const drive=r.pilot?r.climbDrive:0;
   const climbing=drive&&desired>.35&&desired>=r.speed-.08;
@@ -1211,8 +1264,8 @@ const trailTraffic=(()=>{
   if(abs(r.foot)<.035&&(swap||!aim))r.foot=0;
   const raised=clamp((.47*r.rough+abs(slope)*2.35+.94*obstacle)*(habit?.rise??1)+((!lot&&course.len-r.d<17)?.59:0));
   r.stand=approach(r.stand,raised*smooth(.44,1.73,r.speed)*(1-abs(r.foot))*(1-.61*abs(inner)),7,h);
-  const travel=r.speed*h;
-  r.wheel=(r.wheel+h*hypot(r.speed,r.lateralSpeed)/.34)%TAU;
+  const travel=(r.speed-r.reverse)*h;
+  r.wheel=(r.wheel+h*(hypot(r.speed,r.lateralSpeed)-r.reverse)/.34)%TAU;
   r.d+=travel;
   if(r.pilot&&!plan.free)r.d=min(course.len,r.d);
   if(r.pilot&&!lot&&r.d>=course.len)r.hold=1.2;
@@ -1283,6 +1336,18 @@ const trailTraffic=(()=>{
    const shove=r.rest||r.arc?0:min(max(0,.55-abs(r.shove)),overlap*.46*abs(lateral));
    r.shove-=Math.sign(lateral)*shove;r.x+=q.fz*Math.sign(lateral)*shove;r.z-=q.fx*Math.sign(lateral)*shove;
    p.x+=nx*(overlap-shove*abs(lateral)+.002);p.z+=nz*(overlap-shove*abs(lateral)+.002);
+   // 碰後把領航點一併推回實際車位。否則即使已煞停，追線仍會每幀把車推回接觸面。
+   const guide=p.pilot;
+   if(guide&&(guide.d<exitMetres+12||guide.d>guide.course.len-9)){
+    guide.contact??={x:p.x,z:p.z,age:0};
+    guide.contact.other=r;
+    const a=guide.point,x=p.x-a.x,z=p.z-a.z;
+    const along=clamp(x*a.fx+z*a.fz,-1,1);
+    guide.d=clamp(guide.d+along,0,guide.course.len+(plan.free?lotTurn.getLength():0));
+    const b=guide.point=routePoint(guide.course,guide.d);
+    guide.side=(p.z-b.z)*b.fx-(p.x-b.x)*b.fz;
+    guide.x=p.x;guide.z=p.z
+   }
    if(normal<0)p.v=max(0,p.v+impact*normal*.89);
    if(normal>0&&p.walk.speed){p.walk.blocked=.3;p.walk.speed=0}
    if(other>0)r.speed=max(0,r.speed-impact*other);
@@ -1291,7 +1356,7 @@ const trailTraffic=(()=>{
    p.kick=max(p.kick,clamp(.16+.082*impact));p.kickYaw+=clamp(impact*.14,0,1.18)*(-nx*fz+nz*fx);
    if(impact>6.9){tipOver('碰撞倒車',nx*fz-nz*fx);return}
    hit('trunk',clamp(.12+.064*impact));p.stun=max(p.stun,min(.34,impact*.044));
-   tell(impact>2.7?'車輛碰撞　減速':'擦碰車輛',.86)
+   if(!guide?.contact?.age)tell(impact>2.7?'車輛碰撞　減速':'擦碰車輛',.86)
   }
  }
  // 先用包圍盒篩選，再用前輪、車身、後輪三個接觸區求法向衝量。

@@ -60,6 +60,8 @@ function recordTrip(){
 }
 function resetTrip(){
  miniState.zoom=1;
+ // 手機每趟以車頭朝上出發。途中切換仍跨暫停、救援與翻面保留。
+ if(touchRide){headUp=true;showAxis()}
  trip.blocks.length=0;trip.vehicle=trip.run=null;trip.metres=0;
  atlasState.follow=true;atlasState.configured=false;atlasState.full=atlasState.route=false;atlasState.pan=null;
  recordTrip();
@@ -99,7 +101,7 @@ function geoStroke(g,path,s,border,width,color,outer){
 // 同一個旋轉與逆變換用於兩種尺寸、標記、軌跡、拖動和滑鼠定點縮放。
 const mapAxisKey='gh-map-axis-1';
 let headUp=true;
-try{headUp=localStorage.getItem(mapAxisKey)!=='north'}catch{}
+if(!touchRide)try{headUp=localStorage.getItem(mapAxisKey)!=='north'}catch{}
 // 大小地圖共用同一個航向。按 120 Hz 跟隨車身，僅改變地圖，不回寫車輛或相機。
 // 先抑制短促抖動。角差拉大時快速跟上，回到直行後平順收斂至真正的車頭方向。
 const mapMotion={angle:0,input:0,last:0,quiet:0,turn:null,hold:null};
@@ -237,7 +239,7 @@ function switchMapAxis(){
  const aim=targetYaw(),span=delta(aim-from);
  const reduced=window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
  mapMotion.turn={from,yaw:from,span,last:aim,initial,lead:initial,k:0,age:0,duration:reduced?.1:.28+.15*abs(span)/PI};
- try{localStorage.setItem(mapAxisKey,headUp?'heading':'north')}catch{}
+ if(!touchRide)try{localStorage.setItem(mapAxisKey,headUp?'heading':'north')}catch{}
  a.pan=null;
  if(a.open)refreshAtlas();else updateMini(performance.now(),true)
 }
@@ -619,6 +621,8 @@ function refreshAtlas(){
 function openAtlas(){
  if(mode!=='ride'||!$('modal').hidden||atlasState.open)return;
  clearKeys();mode='atlas';soundSet();
+ // 上次雙指平移、全圖或本路線的視窗只保留到關閉，不蓋掉手機的跟車預設。
+ if(touchRide)atlasState.configured=false;
  atlasState.open=true;$('atlas').hidden=false;$('atlas').showModal();$('mapbox').hidden=true;
  $('miniOpen').setAttribute('aria-expanded','true');$('atlas').classList.toggle('roaming',!!plan.free);
  $('mapRoute').hidden=!!plan.free||!plan.nodes?.length;

@@ -36,6 +36,7 @@ const orientationGuide=(()=>{
   ['washRust','wash','防鏽保養，保護外露金屬',''],
   ['washExit','wash','點「去越野」回車庫繼續導覽',''],
   ['tools','keys','車庫工具列','選天氣、看收藏和排名。到「個人設定」改名或同步紀錄。'],
+  ['routeSelect','map','選擇騎乘路線',touchRide?'點「路線鎖定」預覽地圖，選好後點「確認路線」。':'點「路線鎖定」或按 [N] 預覽地圖，選好後按「確認路線」。'],
   ['launch','flag','選好路線就出發','自己騎，或加入線上房間。']
  ];
  const previewSteps=new Set(['kitRack','kitPanel','washFlow','washOil','washRust']);
@@ -400,7 +401,7 @@ const orientationGuide=(()=>{
  const layout=new ResizeObserver(position);
  layout.observe(bounds);
  // Safari 工具列和安全區可能晚於 resize 更新，追蹤當前按鈕的最終尺寸。
- for(const id of ['list','cockpit','prepTools','kitStage','kitPanel','kitRack','washStation','washFlow','washExit','launch','spec','tools'])layout.observe($(id));
+ for(const id of ['list','cockpit','routeSelect','prepTools','kitStage','kitPanel','kitRack','washStation','washFlow','washExit','launch','spec','tools'])layout.observe($(id));
  return {onEntry,briefing,replay,review,did,afterRide,onGarage,
   get inCore(){return phase==='core'}}
 })();

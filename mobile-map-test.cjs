@@ -1,6 +1,8 @@
 // Native multi-touch events in both physical landscape and the rotated phone layout.
 const {phoneTest,assert}=require('./mobile-test-phone.cjs');
 function inspect(){
+ // Legacy north-up preference must not override mobile follow on a fresh ride.
+ localStorage.setItem('gh-map-axis-1','north');
  window.mapProbe=(id,dx=0,dy=0)=>{
   const mini=id==='miniOpen',plan=id==='netmap',ride=id==='trailChart';
   const v=mini?miniState:plan?scout:ride?atlasState:airChart;
@@ -68,8 +70,13 @@ phoneTest(inspect,async(page,send)=>{
  await page.waitForSelector('#introGuide.briefing[open]');await tap('#introNext');
  for(const t of [false,true]){
   await rotate(t);
+  assert.equal(await page.getAttribute('#miniAxis','aria-pressed'),'true');
   await pinch('miniOpen',t);
   await tap('#miniOpen');await page.waitForSelector('#atlas[open]');
+  assert.equal(await page.getAttribute('#mapHere','aria-pressed'),'true');
+  await tap('#mapFit');assert.equal(await page.getAttribute('#mapHere','aria-pressed'),'false');
+  await tap('#atlasExit');await tap('#miniOpen');await page.waitForSelector('#atlas[open]');
+  assert.equal(await page.getAttribute('#mapHere','aria-pressed'),'true');
   await tap('#mapHere');await settle();
   await pinch('trailChart',t);await tap('#atlasExit');
  }
