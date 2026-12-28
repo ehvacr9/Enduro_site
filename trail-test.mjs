@@ -405,6 +405,9 @@ source.push(`
  const wallZ=p.z;
  assert.ok(!p.fall&&p.v===0&&p.walls[1].age>.65&&p.stalled&&p.walls[1].quiet>.3);
  delete keys.ArrowUp;keys.ArrowDown=true;
+ for(let j=0;j<120;j++)simulate(step);
+ assert.ok(p.z===wallZ&&!p.walk.speed&&p.walk.locked>.9);
+ keys.Space=true;
  for(let j=0;j<180;j++)simulate(step);
  assert.ok(p.z>wallZ+.1&&p.walls[1].quiet>1.12);
  p.heading=PI;p.z=wallZ;
@@ -541,7 +544,30 @@ source.push(`
     rideStep(step);assert.ok(p.walk.active&&p.shift>0);
     manualShift(false);assert.equal(p.gear,g-1)
    }
-   clearKeys();keys.Space=true;rideStep(step);assert.equal(p.walk.speed,0)
+   clearKeys();keys.Space=true;rideStep(step);assert.equal(p.walk.speed,0);
+   clearKeys();setup(i,launchS);p.gear=max(1,g);p.neutral=!g;
+   keys.ArrowDown=true;
+   const pos=[p.x,p.z];
+   for(let n=0;n<110;n++)rideStep(step);
+   if(!g){
+    assert.ok(p.walk.active&&p.walk.speed>0,b.code+' neutral');
+    continue
+   }
+   assert.ok(p.stalled&&p.walk.locked>.8&&!p.walk.drop&&!p.walk.look);
+   assert.deepEqual([p.x,p.z],pos);
+   touchRide=true;ridePad.pull=1-(b.friction.bite+b.friction.lock)/2;
+   for(let n=0;n<88;n++)rideStep(step);
+   assert.ok(p.pressure>0&&p.pressure<1&&!p.walk.hold&&!p.walk.speed);
+   assert.deepEqual([p.x,p.z],pos);
+   keys.Space=true;ridePad.pull=1-b.friction.bite;
+   for(let n=0;n<120;n++)rideStep(step);
+   assert.ok(p.walk.active&&p.walk.speed>0&&p.gear===g,b.code+' disengaged '+g);
+   delete keys.Space;ridePad.pull=null;
+   const stop=[p.x,p.z];
+   for(let n=0;n<80;n++)rideStep(step);
+   assert.ok(!p.walk.speed&&!p.walk.active&&p.walk.locked>.5);
+   assert.deepEqual([p.x,p.z],stop);
+   touchRide=false
   }
  }
  clearKeys();

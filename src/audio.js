@@ -1002,7 +1002,7 @@ for(const event of ['touchstart','pointerdown','pointerup','keydown','touchend',
 function hit(type,power=1){
  if(!audio||muted||soundOutput.blocked)return;
  const t=audio.currentTime,g=audio.createGain(),f=audio.createBiquadFilter(),s=audio.createBufferSource();
- let [freq,dur,vol]=({sole:[385,.145,.62],trunk:[115,.36,3.7],wood:[232,.19,2.1],grass:[2360,.22,.48],water:[1450,.58,.83],land:[128,.24,1.4],grit:[2100,.1,.2],shift:[284,.08,.48],fall:[244,.57,1.1]})[type];
+ let [freq,dur,vol]=({cone:[630,.126,1.15],sole:[385,.145,.62],trunk:[115,.36,3.7],wood:[232,.19,2.1],grass:[2360,.22,.48],water:[1450,.58,.83],land:[128,.24,1.4],grit:[2100,.1,.2],shift:[284,.08,.48],fall:[244,.57,1.1]})[type];
  s.buffer=noiseBuffer;f.type='bandpass';f.frequency.setValueAtTime(freq,t);f.frequency.exponentialRampToValueAtTime(freq*.29,t+dur);
  g.gain.setValueAtTime(.001,t);g.gain.exponentialRampToValueAtTime(max(.01,power*vol),t+.01);g.gain.exponentialRampToValueAtTime(.001,t+dur);
  trackSound(s);s.connect(f).connect(g).connect(master);s.start(t,Math.random());s.stop(t+dur+.02);

@@ -39,8 +39,16 @@ function hud(t){
  $('hud').classList.toggle('fallen',!!p.fall||!!p.backTime);
  hudText('camLabel',helmetActive()?'第一人稱':'第三人稱');
  const w=p.walk,leg=abs(p.leg)>.08;
- hudHidden('walkLab',!w.hold&&!leg);
- if(w.hold){
+ const blockedPush=w.locked>=pushDelay;
+ // 退車時以當下的操作提示為主，避免舊的發動提示蓋住手機下方的腳步狀態。
+ if(notice>0&&(blockedPush||w.hold)&&!w.blocked&&!w.atEdge&&!p.pilot&&!p.cranking){
+  notice=0;hudHidden('toast',true)
+ }
+ hudHidden('walkLab',!w.hold&&!leg&&!blockedPush);
+ if(blockedPush){
+  $('prints').className='';
+  hudText('walkLabel',touchRide?'後退需按住離合器底部':'後退需按住空白鍵拉離合器')
+ }else if(w.hold){
   $('prints').className=w.active&&!w.blocked&&!w.atEdge?(w.phase%1<.5?'left':'right'):'';
   $('walkLabel').textContent=w.atEdge?'林區邊界　向前騎離':w.blocked?'後輪受阻　R 救援':w.active?(helmetActive()?'回看後方　蹬地後退':'蹬地後退　鬆開即停'):'雙腳落地　按住後退'
  }else if(leg){
@@ -286,6 +294,7 @@ function begin(){
  leaveGaragePreview();
  // 只在新的一趟重設，救援、暫停和飛行返回時保留 V 切換的視角。
  firstView=true;rideLook.center(true);camReset=true;plume.clear();hideBoundary();
+ notice=0;hudHidden('toast',true);
  runConfig=Object.freeze({route:selectedTrail,title:plan.short,weather:wx.id,rainPercent:round(wx.rain*100),weatherText:weatherText(wx),bike:selected});
  mode='loading';rideScale=initialRideScale();mileage=0;previousFlag=-1;clearKeys();startAudio();$('modal').hidden=true;startLoading();
  requestAnimationFrame(()=>requestAnimationFrame(async()=>{

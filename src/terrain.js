@@ -403,11 +403,11 @@ function trunkPush(){
   const object=impact.t.kind===3?'圍網':impact.t.kind===4?'停放車輛':impact.t.kind===5?'圍牆':'樹幹';
   hit('trunk',min(1.5,vn*.115));
   if(crash)tipOver('撞上'+object,sign);
-  else tell('撞上'+object+'　按住 ↓ 蹬地後退',1.45)
+  else tell('撞上'+object+'　'+pushHint(),1.45)
  }else{
   if(direct>.84){p.v=p.vx=p.vz=0;p.stun=.24}
   else p.v*=clamp(.85-.58*direct,.28,.88);
-  p.kickYaw+=sign*.78;if(direct>.84)tell('前方受阻　按住 ↓ 蹬地後退',1.8);
+  p.kickYaw+=sign*.78;if(direct>.84)tell('前方受阻　'+pushHint(),1.8);
   if(v>.6)hit('trunk',clamp(.11+vn*.086,.14,.72))
  }
  return true
@@ -433,7 +433,7 @@ function woodResponse(front,rear,h){
    p.kickYaw=(bar.run.sign>0?-1:1)*(bar.c<.67?2.85:1.57);
    p.slip+=.11*bar.run.sign;hit('wood',min(1.35,.64+v*.08));
    if(v>6.9)tipOver('前輪撞上倒木',bar.run.sign);
-   else tell('前輪受阻　按住 ↓ 蹬退後再繞行',2)
+   else tell('前輪受阻　'+pushHint()+'再繞行',2)
   }
  }
  if(!front.barrier&&!rear.barrier&&p.over){

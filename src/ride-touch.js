@@ -222,7 +222,8 @@ const ridePad=(()=>{
   if(starter.hidden!==running){starter.hidden=running;$('padCare').hidden=!running}
   // 入檔時先拉離合；所有檔位都可直接重新發動。
   const restart=p.stalled&&!p.ignitionPending&&!p.recovery&&!p.fall&&!p.backTime;
-  const next=restart?(!p.neutral&&!keys.Space?clutch:starter):null;
+  const next=p.walk.locked>=pushDelay?clutch:
+   restart&&!p.walk.hold?(!p.neutral&&!keys.Space?clutch:starter):null;
   if(next!==highlighted){
    highlighted?.classList.remove('nextStep');
    next?.classList.add('nextStep');

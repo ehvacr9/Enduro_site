@@ -36,7 +36,7 @@ function pilotStep(h){
  if(r.gear!==gear)selectGear(r.gear>gear);
  p.toeAge+=h;p.shift=max(0,p.shift-h);
  p.throttle=r.throttle;p.rpm=r.rpm;p.contactLoad=r.load;
- p.clutch=approach(p.clutch,r.speed<.34||r.cut?1:0,18,h);
+ p.clutch=approach(p.clutch,r.backing||r.speed<.34||r.cut?1:0,18,h);
  updateClutch();
  p.braking=approach(p.braking,r.brake?.71:0,12,h);
  p.bal=-r.weight;p.stand=r.stand;p.leg=r.foot;p.lean=approach(p.lean,r.lean,21,h);
@@ -53,7 +53,7 @@ function pilotStep(h){
  p.kickYaw*=exp(-8*h);p.stun=max(0,p.stun-h);p.logLock=max(0,p.logLock-h);
  p.woodTime=max(0,p.woodTime-h);p.knock=max(0,p.knock-h);
  const soil=trailForces(h,p.v);
- if(r.backing||p.walk.drop){
+ if(r.backing||p.walk.drop||p.walk.locked){
   if(r.backing&&!p.walk.hold&&!p.stun)tell('前方交會　自動駕駛正在退讓',1.6);
   groundPush(h,r.backing,soil);
   pushStep(h,false)

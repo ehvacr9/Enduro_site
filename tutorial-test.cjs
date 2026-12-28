@@ -203,6 +203,29 @@ const fs=require('node:fs'),{chromium}=require('playwright'),assert=require('nod
     contactRide(0,true);view(.01);updateGuide(performance.now());hud(0);
     return size
    };
+   // Start just before the central marker. Run the ordinary tyre, suspension and navigation code.
+   window.runIntoCone=()=>{
+    const {cone,m}=practiceMarkers.turns[0],q=along(m-3.4);
+    const {origin}=cone;
+    resetState(q.s);p.neutral=false;started=true;
+    p.heading=atan2(origin.x-p.x,p.z-origin.z);
+    p.v=5;p.vx=p.v*sin(p.heading);p.vz=-p.v*cos(p.heading);
+    contactRide(0,true);
+    for(let n=0;n<150&&!cone.fallen;n++){
+     const before=p.v;
+     simulate(step);
+     if(cone.fallen){
+      return {before,after:p.v,distance:hypot(origin.x-p.x,origin.z-p.z),kick:p.kick,axle:model.l}
+     }
+    }
+    throw Error('No contact on the centre line')
+   };
+   window.coneStatus=()=>{
+    const {cone}=practiceMarkers.turns[0];
+    const dx=cone.pose.position.x-p.x,dz=cone.pose.position.z-p.z;
+    return {tilt:cone.pose.rotation.x,slide:cone.pose.position.distanceTo(cone.origin),moving:practiceMarkers.falling.length,
+     clearance:abs(dx*cos(p.heading)+dz*sin(p.heading))}
+   };
    window.previewObstacles=()=>{
     const area=record.station;
     const q=along((area.bands||area.logs)[0].m-5.8);
@@ -500,7 +523,23 @@ const fs=require('node:fs'),{chromium}=require('playwright'),assert=require('nod
      await page.waitForTimeout(300);
      await page.screenshot({path:'dist/safety-cones.png'})
     }
+    await k.press('v');
+    if(process.argv.includes('--shots')){
+     await page.mouse.move(640,330);await page.mouse.down();
+     await page.mouse.move(835,358,{steps:5});await page.mouse.up()
+    }
+    const impact=await page.evaluate(()=>runIntoCone());
+    console.log('Cone tyre contact',impact);
+    assert.ok(impact.distance>impact.axle&&impact.kick>0&&impact.after<impact.before&&impact.after>.9*impact.before);
+    await page.waitForFunction(()=>!coneStatus().moving,null,{timeout:6000});
+    const settled=await page.evaluate(()=>coneStatus());
+    console.log('Cone at rest',settled);
+    assert.ok(settled.slide>.3&&settled.tilt<-Math.PI/2&&settled.clearance>.39);
+    if(process.argv.includes('--shots'))await page.screenshot({path:'dist/cone-after.png'});
+    await k.press('v');
     await page.evaluate(()=>beginExercises(2));
+    const reset=await page.evaluate(()=>coneStatus());
+    assert.ok(!reset.slide&&!reset.tilt&&!reset.moving);
     const miss=await page.evaluate(()=>exercise(true));
     assert.equal(miss.outcome,'complete',JSON.stringify(miss));
     assert.ok(!miss.credit);assert.ok(await page.isHidden('#introGuide'));

@@ -283,7 +283,7 @@ function leanResponse(h,yaw,terrainRoll,fast,turn){
 }
 // 後退由鞋底和地面的接觸推動。p.v 永遠是向前的輪速，倒推另計。
 function footState(){
- return {look:0,lookRate:0,shoulder:1,hold:0,drop:0,phase:0,speed:0,active:false,blocked:0,pins:[null,null]}
+ return {look:0,lookRate:0,shoulder:1,locked:0,hold:0,drop:0,phase:0,speed:0,active:false,blocked:0,pins:[null,null]}
 }
 // 正值看左肩，負值看右肩。把手回正時留在原側，反打時經過正前方再換肩。
 function shoulderCheck(h,accelerating){
@@ -298,19 +298,28 @@ function shoulderCheck(h,accelerating){
  w.lookRate=(w.lookRate-k*f*h)*damp;
  if(abs(w.look-target)<.00048&&abs(w.lookRate)<.009){w.look=target;w.lookRate=0}
 }
+const pushDelay=.425-1e-9;
+function pushHint(){
+ const pull=!p.neutral&&!keys.Space;
+ return touchRide?(pull?'按住離合器底部，下拉煞車後退':'下拉煞車後退'):
+  (pull?'按住空白鍵與 ↓ 後退':'按住 ↓ 後退')
+}
 function groundPush(h,held,soil){
  const w=p.walk;
- const eligible=held&&p.v===0&&!p.air&&!p.stun&&!p.activeLift&&!p.backTime&&!p.fall&&abs(p.lean)<.24;
+ const ready=held&&p.v===0&&!p.air&&!p.stun&&!p.activeLift&&!p.backTime&&!p.fall&&abs(p.lean)<.24;
  w.blocked=max(0,w.blocked-h);
- if(!eligible){
+ // 入檔須持續拉到分離區。熄火、換檔輔助或放手後的回彈空行程都不算。
+ const free=p.neutral||p.pressure===0&&(!!p.pilot||!!keys.Space);
+ w.locked=ready&&!free&&!p.pilot?max(w.hold,w.locked)+h:0;
+ if(!ready||!free){
   w.hold=0;w.active=false;w.speed=0;
   w.drop=max(0,w.drop-h*3.45);
-  if(!w.drop){w.phase=0;w.pins=[null,null]}
+  if(!w.drop){w.phase=0;w.pins[0]=w.pins[1]=null}
   return
  }
  w.hold+=h;
  w.drop=min(1,w.drop+h*2.86);
- w.active=w.hold>=.425-1e-9;
+ w.active=w.hold>=pushDelay;
  p.throttle=p.impulse=0;p.spinLoss=0;p.slip=0;
  if(!w.active){w.speed=0;return}
  // 單次蹬地有明顯的推、滑、換腳三段。前輪朝上坡時向後較容易。
@@ -679,7 +688,7 @@ function confineRide(h){
   p.slip=clamp(delta(p.heading-alongWall)*.78,-.34,.34);
   p.heading=delta(alongWall+p.slip)
  }
- if(fresh)tell(back?'已到林區邊界　向前騎離':p.v?'林區邊界　沿邊減速':'已到林區邊界　按住 ↓ 蹬退',1.55)
+ if(fresh)tell(back?'已到林區邊界　向前騎離':p.v?'林區邊界　沿邊減速':'已到林區邊界　'+pushHint(),1.55)
 }
 function simulate(h){
  const count=max(1,Math.ceil((p.v+16*h)*h/.16));
@@ -739,7 +748,7 @@ function rideStep(h){
  const brake=!!keys.ArrowDown;
  clutchStep(h,brake);
  let go=!!keys.ArrowUp&&!brake&&!p.stalled&&!p.cranking;
- // 拉離合器後煞車優先於油門，所有檔位共用停穩後的蹬退流程。
+ // 煞車隨時有效，停穩後才由 groundPush 檢查傳動是否分離。
  // 最後一項煞停後，讓玩家先鬆開煞車，再按才會蹬退。
  if(!brake)p.waitBrakeRelease=false;
  const requestPush=brake&&!p.waitBrakeRelease&&(!keys.ArrowUp||keys.Space);
