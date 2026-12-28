@@ -26,7 +26,7 @@ function install(){
     }else hits.delete(r);
     if(r.passing)attempts.set(r,r.passing);
     else if(attempts.has(r)){
-     if(r.d>attempts.get(r).d+3.5){
+     if(r.d>attempts.get(r).d+r.passOffset+3.5){
       stats.passes++;const name=r.person[0];stats.byName[name]=(stats.byName[name]||0)+1
      }else stats.aborted++;
      attempts.delete(r)

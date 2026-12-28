@@ -605,6 +605,22 @@ source.push(`
   plan=route;setup(0,launchS);trailTraffic.startRide();
   const {riders,pool,routePoint}=trailTraffic;
   assert.equal(riders.length,route.free?46:42);
+  const moving=riders.filter(r=>!r.rest),circuits=new Set(moving.map(r=>r.course));
+  assert.ok(circuits.size>=4);
+  const roads=new Set(moving.map(r=>roadID(r.point.s)));
+  for(const id of [1,2,5,6,8])assert.ok(roads.has(id),route.short+' branch '+id);
+  for(const course of circuits){
+   for(const leg of course.stages){
+    const id=roadID(leg.a);
+    assert.equal(leg.dir,id===31||id===4?-1:1,course.short+' road '+id);
+    if(route===trails[3])assert.notEqual(id,4,'Leave the downhill shortcut clear');
+    if(!leg.begin)continue;
+    const a=routePoint(course,leg.begin-.01),b=routePoint(course,leg.begin);
+    assert.ok(hypot(a.x-b.x,a.z-b.z)<.05,course.short+' junction')
+   }
+  }
+  if(route!==trails[3])assert.ok([...circuits].some(c=>c.stages.some(s=>roadID(s.a)===4)));
+  const initialCourse=riders[2].course;
   assert.ok(pool.length>=riders.length);
   const stopped=riders.filter(r=>r.rest&&r.speed===0);
   assert.deepEqual(stopped.map(r=>r.site),['入口土坪','電塔底','竹林坡底','入口土坪','電塔底','竹林坡底']);
@@ -644,6 +660,7 @@ source.push(`
   for(let n=0;n<500;n++){trailTraffic.move(.1);trailTraffic.update()}
   assert.ok(riders.every(r=>Number.isFinite(r.x+r.z+r.speed+r.lean+r.stand)&&r.speed>=0));
   assert.ok(riders[0].d>35&&riders[1].d>35&&riders[2].d<500,route.title+' lot turn');
+  assert.ok(riders[2].course!==initialCourse&&riders[2].itinerary.lap===1);
   trailTraffic.clear();assert.ok(!riders.length&&pool.every(o=>!o.root.visible&&!o.owner))
  }
  // 從路面接近並鳴笛，回應動作隨車流計時。按第二次不應重播動作開頭。
@@ -747,7 +764,7 @@ source.push(`
   traffic.riders.length=0;
   function atD(i,d,speed=3){
    const q=traffic.routePoint(plan,d);
-   return {...all[i],d,point:q,speed,x:q.x,z:q.z,wait:0,side:0,rig:true,effort:0}
+   return {...all[i],course:plan,d,point:q,speed,x:q.x,z:q.z,wait:0,side:0,rig:true,effort:0}
   }
   for(const scene of ['wide','narrow','third','cautious']){
    const d=scene==='narrow'?75:1689,fast=atD(scene==='cautious'?6:10,d,4),slow=atD(5,d+6,2.2);
@@ -798,7 +815,7 @@ source.push(`
    Object.assign(p,{x:q.x,z:q.z,height:q.y,heading:q.heading});
    for(const [k,i] of [8,3,1,5,9].entries()){
     const m=d-6-k*6,a=t.routePoint(plan,m);
-    t.riders.push({...crew[i],point:a,d:m,side:0,x:a.x,z:a.z,wait:0,speed:3})
+    t.riders.push({...crew[i],course:plan,point:a,d:m,side:0,x:a.x,z:a.z,wait:0,speed:3,effort:0})
    }
    t.update();
    for(let n=0;n<43*60;n++){
@@ -817,7 +834,7 @@ source.push(`
   for(const weather of [1,2])for(const original of crew.slice(0,14)){
    wx=climateFor(weather,.8);
    const d=1697,q=t.routePoint(plan,d);
-   const front={...original,d,point:q,side:0,x:q.x,z:q.z,wait:0,speed:2,effort:0};
+   const front={...original,course:plan,d,point:q,side:0,x:q.x,z:q.z,wait:0,speed:2,effort:0};
    t.riders.push(front);t.update();
    let passed=false;
    for(let n=0;n<960;n++){
@@ -856,6 +873,27 @@ source.push(`
   wx=climate;
   console.log('Passed angled junction while overtaking the player in rain')
  }
+ // 喇叭停讓後，另一環線從萊爾富右線超過。兩車的環線里程相差十多公尺。
+ {
+  plan=trails[0];setup(0,launchS);p.x=-2000;
+  const t=trailTraffic,crew=t.lineup(plan);
+  const atDrop=(i,x,side,speed)=>{
+   const r=crew[i],leg=r.course.stages.find(s=>s.a===tracks[9].from);
+   const d=leg.begin+x,q=t.routePoint(r.course,d);
+   return {...r,d,point:q,side,x:q.x-q.fz*side,z:q.z+q.fx*side,wait:0,speed,effort:0}
+  };
+  const bay=atDrop(0,17,-1.05,0),next=atDrop(3,15.5,.25,1.7);
+  assert.ok(abs(bay.d-next.d)>10);
+  Object.assign(bay,{yielding:9,stopped:8,requestHeading:0});
+  t.riders.push(bay,next);
+  for(let n=0;n<480;n++){
+   t.move(1/60);
+   if(n<45)assert.ok(bay.stopped&&bay.speed===0);
+   assert.ok(!next.hit&&!bay.hit)
+  }
+  assert.ok(!bay.yielding&&bay.speed>.5&&next.point.s>bay.point.s+2);
+  t.clear()
+ }
  // 固定遠車更新間隔，重現停車場出入口交叉，以及竹林坡與支線對向會車。
  {
   plan=trails.find(route=>route.free);check=0;setup(0,launchS);p.x=-2000;
@@ -873,7 +911,7 @@ source.push(`
     if(r.speed>1.5)active.add(r.i);
     if(r.passing)overtaking.set(r,r.passing);
     else if(overtaking.has(r)){
-     if(r.d>overtaking.get(r).d+3.5){passes++;leaders.add(r.person[0])}
+     if(r.d>overtaking.get(r).d+r.passOffset+3.5){passes++;leaders.add(r.person[0])}
      overtaking.delete(r)
     }
    }
@@ -1001,7 +1039,7 @@ source.push(`
   for(const bot of cast)for(const event of botEvents)for(const variant of [0,1]){
    setup(0,q.s);
    const lines=bot.personality[event];
-   const actor={...bot,point:q,x:q.x,z:q.z,d:75,speed:0,wait:0,side:0,lastLine:lines[1-variant]};
+   const actor={...bot,course:plan,point:q,x:q.x,z:q.z,d:75,speed:0,wait:0,side:0,lastLine:lines[1-variant]};
    t.riders.push(actor);
    justBehind(actor);
    if(event==='horn'||event==='rest'){

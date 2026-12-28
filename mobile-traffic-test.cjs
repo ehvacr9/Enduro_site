@@ -29,10 +29,25 @@ function install(){
   // No player obstruction. Include all trees, gradients, rest bays and junctions.
   const t=trailTraffic;
   plan=trails[index];resetState(launchS);p.x=10000;started=true;t.startRide();
-  let longest=0,where;
+  let longest=0,where,changes=0,contacts=0,firstContact;
+  const loops=new Map(),roads=new Set();
+  for(const r of t.riders){
+   if(!r.rest)loops.set(r.course.short,(loops.get(r.course.short)||0)+1);
+   r.initial=r.course
+  }
   for(let j=0;j<12000;j++){
    t.move(.1);
    for(const r of t.riders){
+    const id=roadID(r.point.s);
+    if(r.speed>.3&&!r.rest&&!r.arc){
+     roads.add(id);
+     if(id===4&&(index===3||!r.point.reversePath))throw Error('Wrong direction on escape slope');
+    }
+    if(r.initial!==r.course){changes++;r.initial=r.course}
+    if(r.hit&&!r.wasHit){
+     contacts++;firstContact??=[j/10,r.i,r.course.short,round(r.d),round(r.point.s)]
+    }
+    r.wasHit=!!r.hit;
     r.frozen=r.rest||r.hold||r.speed>.14?0:(r.frozen||0)+.1;
     if(r.frozen>longest){
      longest=r.frozen;
@@ -40,7 +55,8 @@ function install(){
     }
    }
   }
-  return {route:plan.short,riders:t.riders.length,longest:+longest.toFixed(1),where}
+  return {route:plan.short,riders:t.riders.length,longest:+longest.toFixed(1),where,loops:Object.fromEntries(loops),
+   roads:[...roads].sort((a,b)=>a-b),changes,contacts,firstContact}
  }
 }
 
@@ -50,7 +66,12 @@ phoneTest(install,async page=>{
  await page.tap('#start');await page.tap('#chooseArrows');
  await page.waitForSelector('#hud');await page.waitForSelector('#countdown',{state:'hidden'});
  const [passes,traffic]=await page.evaluate(()=>[trafficBench(),[0,1,2,3,4].map(queueBench)]);
- console.table(passes);console.log(traffic);
+ console.table(passes);for(const test of traffic)console.log(JSON.stringify(test));
  assert.ok(passes.every(r=>r.heard&&r.stopped&&r.passed&&r.closest>1.03));
- for(const test of traffic)assert.ok(test.riders>=42&&test.longest<=5,JSON.stringify(test))
+ for(const test of traffic){
+  assert.ok(test.riders>=42&&test.longest<=5,JSON.stringify(test));
+  assert.ok(Object.keys(test.loops).length>=4&&test.changes>0);
+  assert.ok([1,2,5,6,8,9,11].every(id=>test.roads.includes(id)));
+  assert.equal(test.contacts,0)
+ }
 }).catch(e=>{console.error(e);process.exitCode=1});

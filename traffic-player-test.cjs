@@ -37,7 +37,7 @@ function install(){
      place(start,reverse);
      t.clear();lastTouch=-1;
      const r={...lineup[i]},d=start+(front?10:reverse?-15:-10),q=t.routePoint(route,d);
-     Object.assign(r,{point:q,x:q.x,z:q.z,d,speed:3,wait:0,side:0,hold:0});
+     Object.assign(r,{course:route,point:q,x:q.x,z:q.z,d,speed:3,wait:0,side:0,hold:0,effort:0});
      t.riders.splice(0,t.riders.length,r);t.update();
      const prev=touches;
      let stopped=false,passed=false,travel=0,gap=0;
