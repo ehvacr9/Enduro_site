@@ -271,6 +271,12 @@ Windows、Intel Iris Xe、Chrome／ANGLE D3D11。以下為同一版各 12 秒的
 
 ## 騎乘與地圖測試
 
+### 單人車流與手機翻面
+
+- 執行 `node trail-test.mjs`，在固定路面重跑 46 位車友、1,000 模擬秒的基準。檢查超車完成數、參與的車手種類、碰撞和最長連續停等。停等指行駛速度低於 0.3 m/s，排除休息、進出車位和終點集合。
+- 先執行 `node build.mjs`，再用 `node traffic-endurance-test.cjs` 在 Chrome 手機模擬中載入自由探索的實際地形。玩家留在出發點，晴天、雨天、雨後泥濘各執行 1,000 模擬秒。每秒推進 60 次交通物理，按距離分配模型，完成超車須離開超車狀態且領先超過 3.5 公尺。碰撞統計採遊戲的衝擊判定。這項測試不量測渲染幀率。
+- 執行 `node garage-flip-test.cjs --shots`，檢查橫向直接翻面、途中經過直向、安全區換邊、可視範圍延後更新及恢復。測試檢查規格與按鈕位置、遮擋，並實際輕觸「開始騎乘」進到轉向選擇。截圖位於 `dist/flip-*.png`。
+
 執行 `node build.mjs`、`node mobile-display-test.cjs` 檢查主畫面啟動設定、全螢幕切換、直向鎖定下的轉向選擇、文字選取與雙指縮放。只需維護一份 `src/styles.css`。建置時 `hosting/phone-styles.mjs` 會產生旋轉版面，`src/display.js` 負責同步視窗尺寸與觸控座標。瀏覽器命中測試仍使用原始螢幕座標。Chrome 模擬無法驗證 iOS 工具列，實機請分別從 Safari、LINE 與主畫面開啟，確認轉向時兩側按鈕避開瀏海且能正常操作。
 
 執行 `node build.mjs` 後，用 `node mobile-map-test.cjs` 在橫握與畫面自動轉橫兩種情況下測試選路、騎乘小地圖、大地圖和飛行地圖。測試會檢查雙指中心下的地點、縮放比例、收指後接續平移及取消手勢，並確認瀏覽器本身沒有放大。`node mobile-controls-test.cjs` 會檢查六種橫向畫面的常駐按鈕位置和觸控範圍。

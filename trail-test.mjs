@@ -793,22 +793,26 @@ source.push(`
   plan=trails.find(route=>route.free);check=0;setup(0,launchS);p.x=-2000;
   const traffic=trailTraffic,active=new Set(),overtaking=new Map();
   traffic.startRide();
-  let passes=0;
+  const waiting=new Uint16Array(traffic.riders.length),leaders=new Set();
+  let passes=0,longestWait=0;
   for(let i=0;i<12000;i++){
    traffic.move(1/12);
    for(const r of traffic.riders){
     assert.ok(Number.isFinite(r.speed+r.side+r.d+r.gaze+r.stand));
     if(r.hit)throw Error('Traffic contact at '+i+'/12 s, rider '+r.i+', distance '+r.d);
+    waiting[r.i]=r.speed<.3&&!r.rest&&!r.arc&&!r.hold?waiting[r.i]+1:0;
+    longestWait=max(longestWait,waiting[r.i]/12);
     if(r.speed>1.5)active.add(r.i);
     if(r.passing)overtaking.set(r,r.passing);
     else if(overtaking.has(r)){
-     if(r.d>overtaking.get(r).d+3.5)passes++;
+     if(r.d>overtaking.get(r).d+3.5){passes++;leaders.add(r.person[0])}
      overtaking.delete(r)
     }
    }
   }
-  assert.equal(active.size,46);assert.ok(passes>0);
-  console.log('Free ride, 1000 simulated seconds:',active.size,'active riders,',passes,'clean passes');
+  assert.equal(active.size,46);assert.ok(passes>=10&&leaders.size>=4);
+  assert.ok(longestWait<15,'Queue stalled for '+longestWait+' seconds');
+  console.log('Free ride, 1000 simulated seconds:',active.size,'active riders,',passes,'clean passes, max wait',longestWait);
   traffic.clear()
  }
  // 鳴笛後前車停讓，遠車保持行進。超過並留出距離後起步。

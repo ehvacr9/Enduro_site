@@ -353,6 +353,12 @@ const trailTraffic=(()=>{
    const q={x:v.x,z:v.z,fx:t.x,fz:t.z};
    if(!gapFree(r,v.x,v.z,2.1)||!openShoulder(r,q,0,true)||r.places.some(({stop:o})=>o!==stop&&
     (hypot(o.x-v.x,o.z-v.z)<1.25||hypot(o.seatU-v.x,o.seatV-v.z)<1.15)))return null
+   // 除了此刻的空隙，還要看轉入車位期間是否有回程車會穿過這條弧線。
+   for(const o of riders){
+    if(o===r||o.rest||o.arc||o.speed<.2)continue;
+    const dx=v.x-o.x,dz=v.z-o.z,forward=dx*o.point.fx+dz*o.point.fz;
+    if(forward>0&&forward<2.4+o.speed*min(4,length*i/20)&&abs(dz*o.point.fx-dx*o.point.fz)<1.65)return null
+   }
   }
   return {leaving,curve,length,progress:0,from:r.d,to:d}
  }
@@ -366,7 +372,7 @@ const trailTraffic=(()=>{
    r.retry=clock+.27;
    const arc=parkingArc(r,stop,at,false);
    if(!arc)continue;
-   r.stop=stop;r.site=stop.site;r.arc=arc;r.side=r.shove=r.bearing=r.lateralSpeed=0;
+   r.stop=stop;r.site=stop.site;r.arc=arc;r.lotWait=0;r.side=r.shove=r.bearing=r.lateralSpeed=0;
    return
   }
  }
@@ -608,36 +614,60 @@ const trailTraffic=(()=>{
   const leadIn=2.18+max(0,1.1-clearance)/.54;
   return {side:line,distance:abs(gap),speed:clearance>1.07||gap< -2.25?2.75:gap>leadIn?1.55:0}
  }
- // 追上慢車時才掃描前方超車走廊。選定一側後保持到後輪通過，避免並排時反覆換線。
+ // 兩台車分用路寬。每隔兩公尺驗證兩道輪跡，不能只檢查超車側。
+ function clearRun(r,range,sign){
+  const q=r.point,limit=.24+.21*r.habit.pass;
+  for(let d=0;d<=range;d+=2){
+   const a=d?routePoint(r.course,r.d+d):q;
+   if(width(a.s)<1.36||abs(delta(a.heading-q.heading))>limit||abs(arrowPoint(a).d||0)>.22)return false;
+   for(const side of [sign*.96,-sign*.52]){
+    if(puddle(a.s,a.reversePath?-side:side)||!openShoulder(r,a,side,true))return false
+   }
+  }
+  return true
+ }
+ // 同向慢車才考慮超越。先排除車群、路口與來車，再分時探路，選好一側後不來回切換。
  function tryPass(r,other,gap,target){
   const {pass}=r.habit;
-  if(clock<(r.passCheck||0)||gap<4.5||gap>7.5+4*pass||other.d<r.d||other.d-r.d>12||
+  if(clock<(r.passCheck||0)||gap<3.9||gap>6.4+5*pass||other.d<r.d||other.d-r.d>12||
      other.speed<.8||other.passing||other.hit||other.hold||other.wait>clock||
-     r.pace-other.pace<.17-.14*pass||target-other.speed<1.6-1.28*pass)return;
-  r.passCheck=clock+.48;
-  const q=r.point,range=clamp(12+target*2.8,19,32);
+     r.pace-other.pace<.145-.132*pass||target-other.speed<1.38-1.26*pass)return;
+  r.passCheck=clock+.65-.42*pass;
+  const q=r.point,range=2*Math.ceil(clamp(gap+target*3.4,18,34)/2);
   const dx=p.x-r.x,dz=p.z-r.z,ahead=dx*q.fx+dz*q.fz;
   if(r.d+range>=r.course.len||ahead> -4&&ahead<range&&abs(dz*q.fx-dx*q.fz)<4&&abs(p.height-q.y)<3)return;
   for(const o of riders){
    if(o===r||o===other)continue;
    if(o.passing===r||o.passing===other)return;
    const x=o.x-r.x,z=o.z-r.z,ahead=x*q.fx+z*q.fz;
-   if(ahead>-3&&ahead<range+9&&abs(z*q.fx-x*q.fz)<4&&abs(o.point.y-q.y)<3)return
+   if(o.course===r.course&&o.d>r.d-3&&o.d<r.d+range+6)return;
+   const closing=o.point.fx*q.fx+o.point.fz*q.fz<.35;
+   if(ahead>-3&&ahead<range+(closing?14:3)&&abs(z*q.fx-x*q.fz)<(closing?4:2.4)&&abs(o.point.y-q.y)<4)return
   }
-  const line=other.side<-.04?1.23:-1.23;
-  for(let d=0;d<=range;d+=3){
-   const a=routePoint(r.course,r.d+d);
-   if(width(a.s)<1.72||abs(delta(a.heading-q.heading))>.26||puddle(a.s,a.reversePath?-line:line)||
-      !openShoulder(r,a,line,true)||abs(arrowPoint(a).d||0)>.3)return
+  let sign=other.side<-.12?1:-1;
+  if(!clearRun(r,range,sign)){
+   sign=-sign;
+   if(!clearRun(r,range,sign))return
   }
-  r.passing=other;r.passSide=line
+  r.passing=other;r.passSide=sign*.96;r.passEnd=r.d+range;r.passTime=clock;r.fallBack=false
  }
  // 以雙方前進方向的角平分線估計交會處的側距。重疊車轍各靠右，
  // 已分岔的兩條車轍則往外側讓，否則兩人靠右反而同時切進對方路徑。
  function meetingSide(r,q,room,other){
   const b=other.point,fx=q.fx-b.fx,fz=q.fz-b.fz;
-  const offset=(b.z-q.z)*fx-(b.x-q.x)*fz;
-  const edge=clamp(room+.19,.61,.83)*(offset>.4*hypot(fx,fz)?-1:1);
+  // 同一輛對向車進入彎心後，投影的左右關係可能反轉。保持已選定的會車側。
+  if(r.meeting!==other){
+   r.meeting=other;
+   // 遇到一列對向車時，沿用車列已協調的一側，避免後車向前車反方向閃避。
+   if(other.meeting)r.meetSign=other.meetSign;
+   else{
+    const gap=clamp(hypot(q.x-b.x,q.z-b.z)*.5,0,6);
+    const a=routePoint(r.course,r.d+gap),c=routePoint(other.course,other.d+gap);
+    const offset=(c.z-a.z)*fx-(c.x-a.x)*fz;
+    r.meetSign=offset>.5*hypot(fx,fz)?-1:1
+   }
+  }
+  const edge=clamp(room+.32,.74,.92)*r.meetSign;
   return openShoulder(r,q,edge,true)&&openShoulder(r,routePoint(r.course,r.d+1.8),edge,true)?edge:0
  }
  // 車頭過近無法再靠前進取得轉向角時，容許低速以腳撐地挪出起步空間。
@@ -659,11 +689,24 @@ const trailTraffic=(()=>{
   let desired=target,side=apron?0:avoid+(habit?.05+.11*habit.pass:.15)*sin(r.d*.22+r.i);
   const dx=p.x-r.x,dz=p.z-r.z,ahead=dx*q.fx+dz*q.fz,lateral=-dx*q.fz+dz*q.fx;
   const room=lot?.68:min(1.28,max(0,metreWidth-.58));
+  // 已在迴轉出口等待的車友，讓他在兩台回程車之間通過。正在過路口的車仍優先。
+  if(!r.pilot){
+   if(r.d<exitMetres-2||r.d>exitMetres+6.5)r.lotWait=0;
+   else if(r.d<exitMetres+1.6&&r.speed<.65)r.lotWait=(r.lotWait||0)+h
+  }
   if(habit&&!apron)side+=habit.line*clamp(turn*2,-1,1)*smooth(.25,.85,room)*(1-obstacle);
   if(r.passing){
    const o=r.passing;
-   if(o.d-r.d< -3.8||o.d-r.d>12||r.hit||o.hit||o.rest||o.arc||o.yielding||apron||
-      o.d-r.d>2.5&&(room<1.04||obstacle>.32||abs(turn)>.33||ahead>0&&ahead<13&&abs(lateral)<2.6))r.passing=null
+   const gap=o.d-r.d;
+   // 尚未並排時，繼續檢查前方。若需要放棄，先沿原側減速，拉開車距才併回。
+   if(gap>2.6&&!r.fallBack&&r.d>r.passEnd-10){
+    if(clearRun(r,16,Math.sign(r.passSide)))r.passEnd=r.d+16;
+    else r.fallBack=true
+   }
+   if(gap>2.6&&(room<.76||obstacle>.32||abs(turn)>.33||ahead>0&&ahead<13&&abs(lateral)<2.6||clock-r.passTime>6))r.fallBack=true;
+   if(gap< -3.8||gap>12||r.hit||o.hit||o.rest||o.arc||o.yielding||apron||r.fallBack&&gap>4.4&&r.speed<=o.speed+.05){
+    r.passing=null;r.passCheck=clock+1.6
+   }
   }
   let blocked=false,paddle=false,meeting=null;
   // 停車場的單向迴轉弧兩邊車頭相反，已各有車道，不要為了「會車」切進另一道。
@@ -682,12 +725,33 @@ const trailTraffic=(()=>{
   }
   let nearestPass=Infinity;
   for(const other of riders){
-   if(other===r||abs(other.x-r.x)>12||abs(other.z-r.z)>12||abs(other.point.y-q.y)>1.8)continue;
+   if(other===r||abs(other.x-r.x)>12||abs(other.z-r.z)>12)continue;
    const x=other.x-r.x,z=other.z-r.z,gap=x*q.fx+z*q.fz;
    const across=z*q.fx-x*q.fz,axis=other.point;
    const alignment=axis.fx*q.fx+axis.fz*q.fz;
-   // 終點後的迴轉弧穿越出發線。回程車先通過，出發車尚未進入交叉口時提前等候。
+   // 陡坡上相隔十公尺的兩車可能有數公尺高差。對向時以預計交會點的高差驗證是否同一層。
+   if(abs(axis.y-q.y)>1.8){
+    if(alignment>-.68||gap<2||abs(across)>4||other.arc||other.rest)continue;
+    const half=gap*.5;
+    if(abs(routePoint(course,r.d+half).y-routePoint(other.course,other.d+half).y)>1.8)continue
+   }
+   if(gap>0&&gap<12&&abs(across)<2.4)r.closeUntil=other.closeUntil=clock+.45;
+   // 迴轉弧的急彎會讓前車看似已在車道外。用沿弧距離跟車，包含繞回起點的接縫。
+   if(lot&&!other.rest&&!other.arc){
+    const front=other.d>=other.course.len?other.d-other.course.len:
+     other.d>=exitMetres?lotTurn.getLength()+other.d-exitMetres:Infinity;
+    const along=front-(r.d-course.len);
+    if(along>0&&along<7){
+     desired=min(desired,max(0,(along-3.2)*.87));
+     continue
+    }
+   }
+   if(!r.pilot&&r.d>course.len-9&&r.d<course.len-2.1&&other.lotWait>1.1&&!other.rest&&!other.arc){
+    desired=min(desired,max(0,(course.len-3.4-r.d)*.9));
+    continue
+   }
    if(!r.pilot&&r.d>exitMetres-7&&r.d<exitMetres+1.6&&other.d>other.course.len-5&&other.d<other.course.len+5.5){
+    if(r.lotWait>1.1&&other.d<other.course.len-2.1)continue;
     desired=min(desired,max(0,(exitMetres-.9-r.d)*.92));
     continue
    }
@@ -699,19 +763,23 @@ const trailTraffic=(()=>{
    }
    // 急彎外側的停車位可能落在車頭切線上，沿實際路徑仍相隔整條車道。
    if(other.rest&&other.course===course&&abs(other.d-r.d)<16&&abs(other.side)>2.2)continue;
-   if(habit&&!apron&&!r.passing&&!r.yielding&&!r.hit&&clock>=r.wait&&room>=1.14&&
-      alignment>.96&&other.course===course&&!other.rest&&!other.arc&&!other.yielding&&gap>0&&
-      abs(turn)<.16&&obstacle<.15)tryPass(r,other,gap,target);
+   if(habit&&!apron&&!r.passing&&!r.yielding&&!r.hit&&clock>=r.wait&&room>=.78&&
+      alignment>.94&&other.course===course&&!other.rest&&!other.arc&&!other.yielding&&gap>0&&
+      abs(turn)<.2&&obstacle<.15)tryPass(r,other,gap,target);
    if(r.passing===other){
     side=r.passSide;
+    if(r.fallBack){
+     desired=min(desired,max(0,other.speed-1.45));
+     continue
+    }
     if(abs(across)>=1.12){
-     if(desired===target)desired=min(target+.56+.7*habit.pass,sector.high/3.6*1.12);
+     if(desired===target)desired=min(target+.7+1.02*habit.pass,sector.high/3.6*1.14);
      continue
     }
    }
-   if(other.passing===r&&!r.yielding&&room>.83&&obstacle<.2){
-    side=avoid-.22*Math.sign(other.passSide);
-    desired=min(desired,target*.92)
+   if(other.passing===r&&!other.fallBack&&!r.yielding&&obstacle<.32){
+    side=-.52*Math.sign(other.passSide);
+    desired=min(desired,target*.86)
    }
    if(!r.yielding&&(other.yielding||other.rest)){
     const pass=passLine(r,other,room,gap);
@@ -722,7 +790,16 @@ const trailTraffic=(()=>{
      continue
     }
    }
-   if(!lot&&other.d<other.course.len&&!other.rest&&!other.arc&&alignment<-.68&&gap>-2.6&&gap<10&&abs(across)<2.2){
+   // 支線銳角匯入有時看起來只是十字路口，入彎後才變成對向車。
+   // 預看約一秒後兩車的路線，提早靠邊，避免等到兩個前輪貼著才讓路。
+   let converging=false;
+   if(!apron&&alignment<-.12&&(alignment>=-.68||abs(across)>=2.2)&&gap>0&&gap<11.8&&abs(across)<6&&
+      !other.rest&&!other.arc&&other.d<other.course.len-6){
+    const a=routePoint(course,r.d+clamp(r.speed*1.4,2.5,5));
+    const b=routePoint(other.course,other.d+clamp(other.speed*1.4,2.5,5));
+    converging=a.fx*b.fx+a.fz*b.fz<-.78&&abs((b.z-a.z)*a.fx-(b.x-a.x)*a.fz)<1.65
+   }
+   if(converging||!lot&&other.d<other.course.len&&!other.rest&&!other.arc&&alignment<-.68&&gap>-2.6&&gap<11.8&&abs(across)<2.2){
     if(!meeting||x*x+z*z<(meeting.x-r.x)**2+(meeting.z-r.z)**2)meeting=other;
     continue
    }
@@ -736,16 +813,22 @@ const trailTraffic=(()=>{
      desired=min(desired,max(0,(mine-2.6)*.82))
     }
    }
-   if(gap>.1&&abs(across)<1.12&&(alignment>.48||other.rest||other.yielding)){
+   const following=habit&&!apron&&course===other.course&&other.passing!==r&&alignment>.7&&!other.yielding&&!other.rest&&!other.arc&&
+     other.d>r.d&&other.d-r.d<12;
+   if(following||gap>.1&&abs(across)<1.12&&(alignment>.48||other.rest||other.yielding)){
     if(gap<ahead)blocked=false;
-    desired=min(desired,max(0,(gap-3.4)*.78))
+    // 沿同一車轍跟車時，以前車速度推算車距。前車急煞仍保留停車空間。
+    if(following){
+     const headway=1.48-.61*habit.pass,limit=max(0,other.d-r.d-3.24);
+     desired=min(desired,limit/headway,sqrt(other.speed**2+5*limit))
+    }else desired=min(desired,max(0,(gap-3.4)*.78))
    }
   }
   if(meeting&&!r.yielding&&nearestPass===Infinity){
    side=meetingSide(r,q,room,meeting);paddle=!!side;
-   desired=min(desired,side?1.82:.65);
+   desired=min(desired,side?(habit?1.48+.62*habit.pass:1.82):.65);
    if(paddle&&abs(side-r.side)>.25&&(meeting.x-r.x)**2+(meeting.z-r.z)**2<2.6**2)desired=0;
-  }
+  }else r.meeting=null;
   // 先後出發。到達集結區留一下，再繞回林道。
   if(clock<r.wait){desired=0;side=r.side}
   // 只有直接受玩家阻擋的車友能催促。排隊、等候出發、鳴笛停讓及救援均不計。
@@ -915,7 +998,7 @@ const trailTraffic=(()=>{
   for(const r of riders){
    if(r.rest){takeBreak(r,h);continue}
    r.lag+=h;
-   if(h&&!r.yielding&&(r.rig?r.lag<1/60:r.i%11!==farPhase&&r.lag<.085))continue;
+   if(h&&!r.yielding&&(r.rig?r.lag<1/60:r.closeUntil>clock?r.lag<1/30:r.i%11!==farPhase&&r.lag<.085))continue;
    if(!r.arc)seekBreak(r,r.lag);
    if(r.arc)rollToBay(r,r.lag);else advance(r,r.lag);
    r.lag=0

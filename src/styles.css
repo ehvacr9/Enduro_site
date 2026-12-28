@@ -2842,11 +2842,25 @@ body[data-sky] #back.fitting{filter:none}
 @media(max-height:400px){#shelfMenu{max-height:calc(100dvh - 143px - env(safe-area-inset-bottom) - env(safe-area-inset-top))}#shelfMenu button{height:39px}}
 @media(max-height:320px){#board .rankRules{font-size:11px;margin-bottom:3px}#board #rankNear .rankRow{min-height:24px}}
 
-/* Keep all garage shortcuts reachable above the spec card on short landscape screens. */
-@media (orientation:landscape) and (max-height:350px){
- #menu:not(.washing) #spec{top:43px;transform:none;gap:3px;padding-block:6px}
- #spec #stats{display:none}
- #spec #family{margin:0}
+/* 手機橫拿翻面後，依實際可見區域排列面板，避免依賴舊的 translate 合成圖層。 */
+@media (any-pointer:coarse) and (orientation:landscape) and (max-height:540px){
+ :root{--tray:calc(var(--app-height,100vh) * .2)}
+ :root :is(#scene,#back,#menu,#hud,#air,#countdown){
+  inset:var(--app-top,0px) auto auto var(--app-left,0px);
+  width:var(--app-width,100%);height:var(--app-height,100%)
+ }
+ #menu:not(.washing) #spec{
+  top:43px;bottom:calc(var(--tray) + 4px);transform:none;height:max-content;margin-block:auto;
+  right:max(var(--pad),env(safe-area-inset-right));grid-template-columns:repeat(2,minmax(0,1fr))
+ }
+ .shortGarage #menu:not(.washing) #spec{gap:2px;padding:5px 12px}
+ .shortGarage #spec #stats{margin:1px 0 3px;padding-top:3px;grid-template-columns:repeat(2,minmax(0,1fr));gap:1px 10px}
+ .shortGarage #stats .stat{grid-template-columns:auto 1fr auto;gap:4px;line-height:1.3}
+ .shortGarage #spec #model{margin:0;font-size:22px}
+ .shortGarage #spec #family{margin:0}
+}
+@media (any-pointer:coarse) and (orientation:landscape) and (max-height:275px){
+ #spec>.row{display:none}
 }
 
 /* 導覽位置以實際可操作的遊戲區為準，底部手勢區留給系統。 */

@@ -3,15 +3,19 @@
 let innerWidth,innerHeight,turnedScreen;
 function measureScreen(){
  turnedScreen=getComputedStyle(document.documentElement).getPropertyValue('--game-rotated').trim()==='1';
- // 加入主畫面後，重新開啟或旋轉時可視範圍可能比 layout viewport 晚更新。
+ // 橫拿翻面時，工具列與瀏海可能先換邊，可視範圍稍後才更新。
  const root=document.documentElement,view=window.visualViewport;
- const installed=root.classList.contains('installedGame');
- const visible=installed&&view&&view.width>0&&view.height>0&&abs(view.scale-1)<.01;
+ const fit=touchRide||root.classList.contains('installedGame');
+ const visible=fit&&view&&view.width>0&&view.height>0&&abs(view.scale-1)<.01&&
+  (view.width>view.height)===(window.innerWidth>window.innerHeight);
  const w=visible?round(view.width):window.innerWidth,h=visible?round(view.height):window.innerHeight;
  innerWidth=turnedScreen?h:w;innerHeight=turnedScreen?w:h;
- if(installed){
+ if(fit){
   root.style.setProperty('--app-width',innerWidth+'px');
-  root.style.setProperty('--app-height',innerHeight+'px')
+  root.style.setProperty('--app-height',innerHeight+'px');
+  root.style.setProperty('--app-left',(visible&&!turnedScreen?round(view.offsetLeft):0)+'px');
+  root.style.setProperty('--app-top',(visible&&!turnedScreen?round(view.offsetTop):0)+'px');
+  root.classList.toggle('shortGarage',innerHeight<364)
  }
 }
 measureScreen();
@@ -140,19 +144,27 @@ bindTurnedScroll(document.querySelector('#modal .dialog'),e=>!!$('bikeReport')||
  }
  for(const type of ['fullscreenchange','webkitfullscreenchange'])document.addEventListener(type,sync);
  // 在尺寸收斂後同步 HUD、攝影機比例和觸控座標，避免同幀重建多次畫布。
- let layoutFrame;
+ let layoutFrame,settle,flip=false;
  function syncLayout(){
-  if(!launched()||layoutFrame)return;
+  if(!touchRide&&!launched()||layoutFrame)return;
   layoutFrame=requestAnimationFrame(()=>{
    layoutFrame=0;
    const w=innerWidth,h=innerHeight,rotated=turnedScreen;
    measureScreen();
-   if(w!==innerWidth||h!==innerHeight||rotated!==turnedScreen)window.dispatchEvent(new Event('resize'))
+   if(flip||w!==innerWidth||h!==innerHeight||rotated!==turnedScreen)window.dispatchEvent(new Event('resize'));
+   flip=false
   })
+ }
+ function turned(){
+  // 90° ↔ 270° 不一定觸發 resize。讓同尺寸的右側面板、車庫取景與導覽一起重排。
+  flip=true;syncLayout();clearTimeout(settle);
+  settle=setTimeout(syncLayout,420)
  }
  window.addEventListener('pageshow',()=>{sync();syncLayout()});
  window.visualViewport?.addEventListener('resize',syncLayout);
- window.addEventListener('orientationchange',syncLayout);
+ window.visualViewport?.addEventListener('scroll',syncLayout);
+ window.addEventListener('orientationchange',turned);
+ screen.orientation?.addEventListener?.('change',turned);
  document.addEventListener('visibilitychange',()=>{if(!document.hidden)syncLayout()});
  sync();measureScreen();
  if(touchRide)landscape()
