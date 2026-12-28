@@ -17,6 +17,7 @@ const assert=require('node:assert/strict');
   const saved=()=>page.evaluate(()=>sessionStorage.getItem('ghk/scene-load'));
   const meta=page.locator('#loadMeta');
   await page.goto(pathToFileURL('dist/index.html').href);
+  await page.tap('#turnNow');
   await page.tap('#introSkip');
   assert.equal(await meta.textContent(),'');
   assert.equal(await page.locator('#list .choice').count(),19);
@@ -29,6 +30,7 @@ const assert=require('node:assert/strict');
    return pct>=20&&pct<83
   });
   await page.reload();
+  await page.tap('#turnNow');
   await page.waitForSelector('#introSkip');
   assert.match(await meta.textContent(),/上次騎乘載入停在 \d+%/);
   assert.equal(await saved(),null);

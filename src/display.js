@@ -225,13 +225,9 @@ const rideDisplay=(()=>{
  screen.orientation?.addEventListener?.('change',turned);
  document.addEventListener('visibilitychange',()=>{if(!document.hidden)settleScreen()});
  settleScreen();measureScreen();
- if(root.classList.contains('portraitBoot')){
-  // 保留一次原生直式排版再切換。CSS 橫向與原生鎖定共用原有的座標映射，
-  // 不阻塞車庫載入，也不在回到前景或翻面時重播。
-  requestAnimationFrame(()=>requestAnimationFrame(()=>{
-   root.classList.remove('portraitBoot');
-   turned();landscape();settleScreen()
-  }))
+ if(window.phoneTurnReady){
+  // 先讓裝置自行旋轉。轉橫或手動選擇後，才請求方向鎖定並再次量測版面。
+  window.phoneTurnReady.then(()=>{turned();landscape();settleScreen()})
  }else if(touchRide)landscape();
  return {start,park,launched,settleScreen}
 })();

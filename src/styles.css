@@ -473,15 +473,15 @@ body:is([data-sky=rain],[data-sky=night]) #tools button{background-color:#142429
 .surveyTop{position:absolute;left:var(--panelGap);right:var(--panelGap);top:var(--panelGap);display:flex;align-items:start;justify-content:space-between;gap:12px;pointer-events:none}
 .surveyTop>*{pointer-events:auto}
 .surveyButtons,.surveyStack{display:flex;gap:6px}
-.surveyButtons button,.surveyStack button,#airTouch button,#planSpot,#airSpot,#airHints,#airRead,#airName,#airIndex{display:flex;align-items:center;background:#0c1b1de8;border:1px solid #d4ffee35;box-shadow:0 3px 12px #08131625;backdrop-filter:blur(10px);border-radius:8px}
-.surveyButtons button,.surveyStack button,#airTouch button{height:41px;min-width:41px;padding:0 10px;white-space:nowrap;font-weight:750}
-.surveyButtons button:hover,.surveyStack button:hover,#airTouch button:hover{background:#37524c}
-.surveyButtons button[aria-pressed=true],#airTop[aria-pressed=true],#airTouch button.down,#airPad button.down{background:#153f36;color:var(--aqua);border-color:#73ebceaa}
+.surveyButtons button,.surveyStack button,#planSpot,#airSpot,#airHints,#airRead,#airName,#airIndex{display:flex;align-items:center;background:#0c1b1de8;border:1px solid #d4ffee35;box-shadow:0 3px 12px #08131625;backdrop-filter:blur(10px);border-radius:8px}
+.surveyButtons button,.surveyStack button{height:41px;min-width:41px;padding:0 10px;white-space:nowrap;font-weight:750}
+.surveyButtons button:hover,.surveyStack button:hover{background:#37524c}
+.surveyButtons button[aria-pressed=true],#airTop[aria-pressed=true],#airPad button.down{background:#153f36;color:var(--aqua);border-color:#73ebceaa}
 .surveyButtons kbd{font-size:11px;padding:2px 5px;color:inherit}
 #planSpot,#airSpot{font:inherit;height:41px;color:#eef8ed;cursor:pointer;min-width:0;max-width:min(36vw,260px);padding:0 10px;text-overflow:ellipsis;outline-color:var(--aqua)}
 #planSpot option,#airSpot option{color:#eff8ec;background:#142b2a}
 .surveyStack{position:absolute;right:var(--panelGap);top:50%;transform:translateY(-50%);flex-direction:column}
-.surveyStack button,#airTouch button{font:500 25px Arial;width:41px;padding:0}
+.surveyStack button{font:500 25px Arial;width:41px;padding:0}
 .surveyStack svg{width:21px;height:21px}
 #planBottom{position:absolute;left:var(--panelGap);right:var(--panelGap);bottom:var(--panelGap);display:flex;gap:12px;align-items:center;justify-content:space-between;pointer-events:none;color:#d2e4df;font-size:12px;text-shadow:0 2px 5px #0b1818}
 #planKey{display:flex;align-items:center;gap:7px;color:var(--aqua);font-size:14px}
@@ -514,12 +514,8 @@ body:is([data-sky=rain],[data-sky=night]) #tools button{background-color:#142429
 @media(max-width:520px){#airAtlas header,#airAtlas footer{padding:6px 8px;font-size:12px}#airMap kbd{display:none}#airAtlas button{padding:0 7px}}
 #airMini{display:block;width:clamp(142px,14vw,225px);height:clamp(136px,25vh,248px);cursor:crosshair;border-radius:5px}
 #airSpot{max-width:clamp(142px,14vw,225px);width:100%;font-size:12px;height:32px;padding:0 4px}
-#airTouch{display:none;position:absolute;right:var(--panelGap);bottom:var(--panelGap);grid-template-columns:repeat(3,41px);gap:4px}
-#airTouch button:first-child{grid-column:2}#airTouch button:nth-child(2){grid-column:1}
-#airPad,#airTouch{touch-action:none}
-@media(pointer:coarse){#airHints{display:none}#airTouch{display:grid}}
 @media(max-height:670px){#routePane{gap:11px;padding-block:14px}#routes button{min-height:39px}#routeNote{font-size:12px;line-height:1.6}#routePane h2{font-size:23px}#routePane header .cap{display:none}}
-@media(max-width:980px){#planHelp,.surveyButtons kbd,#airHints{display:none}#airTouch{display:grid}#planner{grid-template-columns:min(304px,39vw) 1fr}#planSpot{max-width:28vw}#airRoute{display:none}}
+@media(max-width:980px){#planHelp,.surveyButtons kbd,#airHints{display:none}#planner{grid-template-columns:min(304px,39vw) 1fr}#planSpot{max-width:28vw}#airRoute{display:none}}
 @media(max-width:720px) and (orientation:portrait){
  #planner{grid-template-columns:1fr;grid-template-rows:minmax(0,1fr) auto}
  #boardMap{grid-row:1}#routePane{grid-row:2;padding:10px 14px;gap:8px;max-height:41vh}
@@ -2139,7 +2135,7 @@ body:has(#introGuide[data-task=kitBack]) #kitPanel{overflow:hidden}
  #brand .betaBadge,#tools span{display:none}
  #menu #rack{padding-left:max(5px,env(safe-area-inset-left));padding-right:max(5px,env(safe-area-inset-right))}
  .surveyTop{left:max(var(--panelGap),env(safe-area-inset-left));right:max(var(--panelGap),env(safe-area-inset-right))}
- #airTouch,#airPad{right:max(var(--panelGap),env(safe-area-inset-right))}
+ #airPad{right:max(var(--panelGap),env(safe-area-inset-right))}
  #airIndex,#airRead{left:max(var(--panelGap),env(safe-area-inset-left))}
  #menu:not(.washing) #spec{right:max(var(--pad),env(safe-area-inset-right))}
  #menu:not(.washing) #garageBar{left:max(var(--pad),env(safe-area-inset-left));right:calc(max(var(--pad),env(safe-area-inset-right)) + var(--panel) + 2.5vw)}
@@ -2444,7 +2440,7 @@ body:has(#introGuide[data-task=kitBack]) #kitPanel{overflow:hidden}
 #roomTags{position:fixed;inset:0;pointer-events:none;overflow:hidden;contain:layout paint}
 #roomTags span:not([hidden]){will-change:transform}
 /* No per-button backdrop passes over two moving canvases. */
-#air.inRoom :is(.surveyButtons button,.surveyStack button,#airTouch button,#airSpot,#airHints,#airRead,#airName,#airIndex){
+#air.inRoom :is(.surveyButtons button,.surveyStack button,#airSpot,#airHints,#airRead,#airName,#airIndex){
  background-color:#0c1b1df5;-webkit-backdrop-filter:none;backdrop-filter:none
 }
 #roomTags span{position:absolute;top:0;left:0;border-radius:6px;padding:3px 9px 4px;color:#abfbff;background:#0a252bee;border:1px solid #6ce4f85c;font-size:13px;max-width:170px;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
@@ -2719,7 +2715,7 @@ body[data-sky] #back.fitting{filter:none}
  #homeNote{margin-bottom:8px}
 }
 .installedGame body{overscroll-behavior:none}
-.installedGame :is(#tools button,.overlay,.glass,#planCompass,.surveyTop button,.surveyStack button,#airTouch button,#airHints,#airRead,#airName,#airIndex,#airSpot,#planSpot),
+.installedGame :is(#tools button,.overlay,.glass,#planCompass,.surveyTop button,.surveyStack button,#airHints,#airRead,#airName,#airIndex,#airSpot,#planSpot),
 .installedGame #riderEntry::backdrop{-webkit-backdrop-filter:none;backdrop-filter:none}
 .installedGame :is(#scene,#hud,#air,#back,#menu,#countdown){width:var(--app-width,100%);height:var(--app-height,100%)}
 .installedGame #scene{display:block;filter:none}
@@ -3267,3 +3263,94 @@ body:has(#introGuide[open] #introCard[data-dock=garage]) #launch{visibility:visi
 @media(prefers-reduced-motion:reduce){
  #hud.touch :is(#padAux button,#padStand,#padCare button,#actions button){transition:none}
 }
+/* 飛行用左拇指控制平移，螢幕中央留給環顧與縮放。 */
+#airPad button span,#airTouch,#airHelp{display:none}
+@media(any-pointer:coarse){
+ #airAtlas button{min-width:42px;height:42px}
+ #airAtlas header,#airAtlas footer{padding-block:5px}
+ #airChartBack kbd{display:none}
+}
+#airPad,#airTouch,#airMini{touch-action:none;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
+#air.touchFlight{
+ --panelGap:clamp(8px,2.7vh,16px);--mapW:clamp(98px,28vh,146px);
+ --stick:clamp(104px,31vh,146px);--gutter:clamp(23px,5vw,68px);
+ --flyKey:clamp(46px,14.5vh,64px)
+}
+#air.touchFlight :is(#airName,#airHints,.surveyButtons kbd){display:none}
+#air.touchFlight .surveyButtons :is(#airMap,#airLines,#airTop,#airReset,#airBack){flex-direction:column;gap:2px;font-size:11px;line-height:1.1;padding:0 5px}
+#air.touchFlight .surveyButtons :is(#airMap,#airLines,#airTop) span{display:block}
+#air.touchFlight .surveyTop{justify-content:flex-end}
+#air.touchFlight .surveyButtons{gap:5px;width:auto}
+#air.touchFlight .surveyButtons button{height:46px;min-width:44px;padding:0 7px;flex:none;border-radius:10px;font-size:13px}
+#air.touchFlight .surveyButtons svg{width:19px;height:19px}
+#air.touchFlight #airIndex{top:var(--panelGap);bottom:auto;left:var(--panelGap);padding:3px;gap:3px;border-radius:10px}
+#air.touchFlight #airMini{width:var(--mapW);height:clamp(60px,19vh,105px)}
+#air.touchFlight #airSpot{height:36px;max-width:var(--mapW);font-size:12px;border-radius:7px}
+#air.touchFlight #airRead{
+ left:calc(var(--panelGap) + var(--mapW) + 14px);top:var(--panelGap);padding:6px 9px;gap:2px;
+ font-size:13px;max-width:calc(50% - var(--mapW) - var(--panelGap) - 75px)
+}
+#air.touchFlight #airRead div{font-size:11px;line-height:1.4}
+#air.touchFlight #airPlace{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:100%}
+#air.touchFlight #beaconKey{margin-top:0;gap:6px}
+#air.touchFlight #airPad{
+ top:auto;right:var(--gutter);bottom:calc(var(--panelGap) + 20px);transform:none;gap:9px;flex-direction:column
+}
+#air.touchFlight #airPad button{
+ width:calc(var(--flyKey) + 10px);height:var(--flyKey);border-radius:17px;flex-direction:column;gap:0;
+ background:#0a2020a8;border:1px solid #d1fff163;font-family:inherit;font-size:12px;font-weight:750;line-height:1.3;
+ padding:0;color:#f3fff9;backdrop-filter:none;box-shadow:inset 0 1px 1px #fff1,0 3px 8px #07141025
+}
+#air.touchFlight #airPad button span{display:block}
+#air.touchFlight #airPad svg{height:22px;width:22px;stroke-width:2.4}
+#air.touchFlight #airPad button.down{background:#145344e8;border-color:#82ffdb;color:#a1ffe3;box-shadow:inset 0 0 0 2px #78e7cd55}
+#air.touchFlight #airTouch{
+ display:block;position:absolute;width:var(--stick);height:var(--stick);border-radius:50%;
+ bottom:calc(var(--panelGap) + 25px);left:var(--gutter);right:auto;cursor:grab;color:#f3fff9
+}
+#airTouch .airRing{
+ position:absolute;inset:0;border-radius:50%;border:1px solid #d4fff785;background:#0b202077;
+ box-shadow:inset 0 0 0 4px #0a1b1c26,0 2px 8px #0b251f33;pointer-events:none
+}
+#airTouch svg{width:100%;height:100%;opacity:.85;stroke-width:2.6}
+#airTouch span{
+ position:absolute;top:calc(100% + 4px);left:50%;transform:translateX(-50%);white-space:nowrap;
+ padding:2px 10px;border-radius:12px;font-size:12px;font-weight:700;line-height:1.25;background:#092120b8;pointer-events:none
+}
+#airKnob{position:absolute;inset:30%;border-radius:50%;border:2px solid #f5fffacc;background:radial-gradient(circle at 50% 25%,#6d9388ed,#244741e0);
+ box-shadow:0 3px 8px #07171378,inset 0 0 0 4px #c0f7e018;transition:transform .11s ease-out}
+#airTouch.down .airRing{border-color:#8ffddd;background:#08292487}
+#airTouch.down #airKnob{transition:none;border-color:#afffe7;background:#217a67ed}
+#airTouch.fast #airKnob,#airTouch.fast .airRing{border-color:#ffb075}
+#airTouch.fast span{color:#ffc991}
+#air.touchFlight #airHelp:not([hidden]){
+ display:block;position:absolute;bottom:calc(var(--panelGap) + 5px);left:50%;transform:translateX(-50%);pointer-events:none;
+ color:#f5fff9;background:#081e1dd6;border:1px solid #cdfdec2e;border-radius:12px;padding:7px 14px;font-size:13px;font-weight:700;
+ text-align:center;line-height:1.55;animation:airHint 6s both
+}
+#airHelp span{display:block;font-size:12px;font-weight:500;color:#a2ead4}
+@keyframes airHint{0%,92%{opacity:1}100%{opacity:0}}
+@media(max-width:750px){
+ #air.touchFlight #airBack span{display:none}
+ #air.touchFlight .surveyButtons{gap:4px}
+ #air.touchFlight .surveyButtons button{min-width:40px;height:43px}
+ #air.touchFlight #airRead{max-width:calc(100% - var(--mapW) - 300px);padding:5px 7px}
+ #air.touchFlight #beaconKey{display:none}
+}
+@media(max-width:615px){
+ #air.touchFlight #airRead{max-width:132px}
+ #air.touchFlight #airRead div{font-size:10px}
+ #air.touchFlight #airHigh{white-space:nowrap}
+}
+@media(max-width:535px){
+ #air.touchFlight #airRead{top:58px;max-width:110px}
+ #air.touchFlight #airRead svg,#air.touchFlight #airPlace{display:none}
+ #air.touchFlight #airHigh{white-space:normal}
+ #air.touchFlight #airHelp:not([hidden]){left:55%;padding:5px;font-size:12px}
+}
+@media(max-height:292px){
+ #air.touchFlight{--stick:94px}
+ #air.touchFlight #airMini{height:52px}
+ #air.touchFlight #airSpot{height:32px}
+}
+@media(prefers-reduced-motion:reduce){#airKnob{transition:none}}

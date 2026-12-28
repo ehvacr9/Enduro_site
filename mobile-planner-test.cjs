@@ -13,6 +13,7 @@ const assert=require('node:assert/strict');
   page.setDefaultTimeout(65000);
   page.on('pageerror',e=>errors.push(e.message));
   await page.goto(pathToFileURL('dist/index.html').href);
+  await page.tap('#turnNow');
   await page.tap('#introSkip');
   const frame=()=>page.evaluate(()=>new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(()=>resolve()))));
   async function tap(selector){

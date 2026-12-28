@@ -235,7 +235,8 @@ const ridePad=(()=>{
   tiltSteering.bindPad(setTilt);
   // 鳴笛沿用原按鈕的聲音與拇指動作。救援遠離升檔，以放開確認。
   hornButton.before($('padRescue'));
-  const cameraButton=$('pov'),airBack=$('airBack');
+  const cameraButton=$('pov');
+  const flightButtons=new Set(['airBack','airMap','airChartBack','airLines','airTop','airReset','airMinus','airPlus','airFit'].map(id=>$(id)));
   // 移進工具列後沿用同列按鍵的底色和點按回饋。
   cameraButton.classList.remove('glass');
   cameraButton.append('視角');
@@ -257,13 +258,13 @@ const ridePad=(()=>{
   pad.oncontextmenu=e=>e.preventDefault();
   // 返回鍵在 pointerup 就會收起飛行介面。阻止同一指的相容 click
   // 重新命中下層騎乘工具列，下一次獨立點按仍可立刻暫停。
-  airBack.addEventListener('touchend',e=>e.preventDefault(),{passive:false});
+  for(const button of flightButtons)button.addEventListener('touchend',e=>e.preventDefault(),{passive:false});
   // 拖曳鏡頭後的下一次點按，以及第二根手指的操作，都可能收不到 click。
   // 抬指時必須仍在原鍵內，並攔下部分瀏覽器隨後補送的原生 click。
-  for(const button of [cameraButton,airBack,$('beam'),$('padWipe'),$('miniAxis'),$('miniOpen'),$('pause')]){
+  for(const button of [cameraButton,...flightButtons,$('beam'),$('padWipe'),$('miniAxis'),$('miniOpen'),$('pause')]){
    let captured=false;
    button.addEventListener('pointerdown',e=>{
-    captured=e.pointerType==='touch'&&(!e.isPrimary||button===cameraButton||button===airBack)&&e.button===0;
+    captured=e.pointerType==='touch'&&(!e.isPrimary||button===cameraButton||flightButtons.has(button))&&e.button===0;
     if(!captured)return;
     e.preventDefault();
     actions.set(e.pointerId,button);
@@ -289,7 +290,7 @@ const ridePad=(()=>{
    if(action){
     if(e.type==='lostpointercapture'&&action.hasPointerCapture(e.pointerId))return;
     actions.delete(e.pointerId);
-    if(e.type==='pointerup'&&mode===(action===airBack?'fly':'ride')&&action.contains(document.elementFromPoint(e.clientX,e.clientY)))action.click()
+    if(e.type==='pointerup'&&mode===(flightButtons.has(action)?'fly':'ride')&&action.contains(document.elementFromPoint(e.clientX,e.clientY)))action.click()
    }
    bounds.delete(e.pointerId);
    end(e.pointerId,e.timeStamp,e);

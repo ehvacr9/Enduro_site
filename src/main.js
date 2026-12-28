@@ -586,7 +586,8 @@ startAudio();
 $('routeSelect').onclick=routePanel;switchRoute(trails.length);
 // 先送出地形工作；首次進站可在建場與準備車款的同時填寫名稱。
 prepareField();
-const launchScreen=offerHomeScreen();
+// 車庫可在直式提示後方繼續預載。安裝、名稱與導覽視窗等到橫拿後再依序開啟。
+const launchScreen=window.phoneTurnReady?window.phoneTurnReady.then(offerHomeScreen):offerHomeScreen();
 const riderEntry=launchScreen?launchScreen.then(()=>welcomeRider()):welcomeRider();
 thumbnails();choose(0);resize();
 showInterruptedLoad();

@@ -365,7 +365,7 @@ async function enterFlight(withMouse=true){
   // The context attributes must be chosen before the first surveyCanvas call.
   flyCanvas.getContext('2d',{willReadFrequently:true});
   $('air').hidden=false;
-  if(withMouse)requestAirMouse();else mouseMode('free');
+  if(withMouse&&!touchRide)requestAirMouse();else mouseMode('free');
   await prepare();
   await uploadFlightTerrain();
   if(a.from!=='ride')changeSky();
@@ -406,6 +406,8 @@ async function enterFlight(withMouse=true){
   fillSpots('airSpot',r,'飛往地標');$('airReset').title=a.from==='ride'?'回到車輛 (R)':'初始飛行位置 (R)';
   a.lines=true;$('airLines').setAttribute('aria-pressed',true);
   mode='fly';if(publicRoom.active)soundSet();resize();sizeFlight();airHome();last=performance.now();a.lastDraw=0;flyFrame(0,last);
+  $('airHelp').hidden=!touchRide;
+  if(touchRide)$('airBack').setAttribute('aria-label',$('airBack').querySelector('span').textContent);
   setLoading(100,'飛行視角就緒');$('loader').hidden=true
  }catch(err){
   parkedDetail(null);
@@ -421,12 +423,13 @@ async function enterFlight(withMouse=true){
  }
 }
 function stopFlightMotion(){
+ flightStick.release();airMapTap=null;
  flight.vel.set(0,0,0);flight.lookX=flight.lookY=flight.lift=flight.vYaw=flight.vPitch=0;flight.held.clear();flight.drag.clear();clearKeys();
  for(let e of document.querySelectorAll('[data-fly]'))e.classList.remove('down')
 }
 function leaveFlight(){
  if(mode!=='fly')return;
- releaseAirMouse();stopFlightMotion();hideBoundary();
+ releaseAirMouse();stopFlightMotion();$('airHelp').hidden=true;hideBoundary();
  const a=flight,r=a.saved;
  setAirScene(false);airCam.far=5250;airCam.updateProjectionMatrix();sky.scale.setScalar(r.sky);sky.children.forEach((c,i)=>c.visible=r.show[i]);
  world.fog.density=r.fog;worldSun.position.copy(r.sun);worldSun.target.position.copy(r.target);
@@ -581,8 +584,9 @@ function airOverlay(time){
  beacon(a.from==='ride'?p:launchPoint(),true);
  airImpact(g,w,h);
  const dir=(round(a.yaw*180/PI)%360+360)%360;
- g.save();g.translate(w*.5,w<730?82:44);
- let width=w<730?102:242;
+ const compact=touchRide||w<730;
+ g.save();g.translate(w*.5,touchRide?(w<750?78:32):w<730?82:44);
+ let width=compact?102:242;
  g.fillStyle='#0f2124cc';g.beginPath();g.roundRect(-width/2,-16,width,32,7);g.fill();
  g.font='bold 14px Consolas, "Microsoft JhengHei"';g.textBaseline='middle';g.textAlign='center';g.fillStyle='#fff9eb';
  g.fillText(['北','東北','東','東南','南','西南','西','西北'][round(dir/45)%8]+' '+String(dir).padStart(3,'0')+'°',0,.5);
@@ -734,7 +738,7 @@ function flyFrame(h,time,draw=true,sceneDelta=h){
  if(publicRoom.active&&publicRoom.actors.length)flight.dirty=true;
  h=min(.05,h);
  const held=k=>keys[k]||a.held.has(k)?1:0;
- let x=held('KeyD')-held('KeyA'),z=held('KeyW')-held('KeyS');
+ let x=held('KeyD')-held('KeyA')+flightStick.x,z=held('KeyW')-held('KeyS')+flightStick.z;
  let y=max(held('Space'),held('KeyE'))-held('KeyQ');
  let ang=held('ArrowRight')-held('ArrowLeft'),tilt=held('ArrowDown')-held('ArrowUp');
  let height=v.y-airFloor(v.x,v.z),base=clamp(8.4+.33*height,9,145),m=(held('ShiftLeft')||held('ShiftRight')?2.85:1)*base/max(1,hypot(x,z));
@@ -750,7 +754,8 @@ function flyFrame(h,time,draw=true,sceneDelta=h){
  if(a.vPitch||a.lookY)a.pitch=clamp(a.pitch+a.vPitch*h+a.lookY*gain,-1.32,PI*.5-.0001);
  a.lookX=a.lookY=0;
  // 保留起步加速，鬆開移動鍵即停止該方向。旋轉時速度隨機頭轉向，避免高速側滑。
- const target=a.targetVel.set(m*(x*cos(a.yaw)+z*sin(a.yaw)),y*m*.86,m*(x*sin(a.yaw)-z*cos(a.yaw)));
+ const speed=m*flightStick.boost;
+ const target=a.targetVel.set(speed*(x*cos(a.yaw)+z*sin(a.yaw)),y*m*.86,speed*(x*sin(a.yaw)-z*cos(a.yaw)));
  const damp=12,k=1-exp(-damp*h);
  if(!x&&!z){a.vel.x=0;a.vel.z=0}
  else{
@@ -846,7 +851,25 @@ function flightMark(q){
 $('airLines').onclick=()=>{$('airLines').setAttribute('aria-pressed',flight.lines=!flight.lines);flight.dirty=true};
 $('airSpot').onchange=e=>{let t=scout.points[Number(e.target.value)];if(t)flightMark(t);else airHome();e.target.blur()};
 $('airTop').onclick=bird;$('airReset').onclick=airHome;$('airBack').onclick=leaveFlight;
-$('airMini').onpointerdown=e=>{
+let airMapTap=null;
+const airMini=$('airMini');
+// 縮圖只接受短點。滑動、第二根手指或取消觸控都不應把鏡頭送到遠處。
+airMini.onpointerdown=e=>{
+ if(mode!=='fly'||e.button!==0)return;
+ if(airMapTap){airMapTap=null;return}
+ airMini.setPointerCapture(e.pointerId);
+ airMapTap={id:e.pointerId,x:e.clientX,y:e.clientY,time:e.timeStamp}
+};
+airMini.onpointermove=e=>{
+ if(airMapTap?.id===e.pointerId&&hypot(e.clientX-airMapTap.x,e.clientY-airMapTap.y)>9)airMapTap=null
+};
+airMini.onlostpointercapture=airMini.onpointercancel=e=>{
+ if(airMapTap?.id===e.pointerId)airMapTap=null
+};
+airMini.onpointerup=e=>{
+ if(airMapTap?.id!==e.pointerId)return;
+ const tap=airMapTap;airMapTap=null;
+ if(mode!=='fly'||e.timeStamp-tap.time>550||hypot(e.clientX-tap.x,e.clientY-tap.y)>9)return;
  const c=e.currentTarget,t=pointerUV(e,c),a=flight;
  const f=a.miniFrame;if(!f)return;
  let x=f.x+(t.x-f.w/2)/f.s,z=f.z+(t.y-f.h/2)/f.s;
@@ -859,7 +882,7 @@ $('airMini').onpointerdown=e=>{
 };
 flyCanvas.addEventListener('wheel',e=>{e.preventDefault();flyZoom(e.deltaY*(e.deltaMode?.075:.0021))},{passive:false});
 flyCanvas.onpointerdown=e=>{
- if(mode!=='fly'||e.button!==0)return;
+ if(mode!=='fly'||e.button!==0||flight.drag.size>=2)return;
  if(e.pointerType==='mouse'&&airMouse.state!=='window'){
   if(airMouse.state!=='locked'){
    if(document.activeElement?.tagName==='SELECT')document.activeElement.blur();
@@ -875,13 +898,73 @@ flyCanvas.onpointermove=e=>{
  const q=pointerUV(e,flyCanvas),before=pairTouch(a.drag);
  a.drag.set(e.pointerId,q);const after=pairTouch(a.drag);
  if(before&&after){if(min(before.gap,after.gap)>6&&max(before.gap,after.gap)<1.6*min(before.gap,after.gap))flyZoom(Math.log(before.gap/after.gap));return}
- turnFlight(q.x-t.x,q.y-t.y,.0046)
+ turnFlight(q.x-t.x,q.y-t.y,e.pointerType==='touch'?clamp(2.12/innerHeight,.0046,.0067):.0046)
 };
 flyCanvas.onpointerup=flyCanvas.onpointercancel=flyCanvas.onlostpointercapture=e=>flight.drag.delete(e.pointerId);
-for(let btn of document.querySelectorAll('[data-fly]')){
- btn.onpointerdown=e=>{e.preventDefault();btn.setPointerCapture(e.pointerId);flight.held.set(btn.dataset.fly,e.pointerId);btn.classList.add('down')};
- btn.onlostpointercapture=btn.onpointerup=btn.onpointercancel=()=>{flight.held.delete(btn.dataset.fly);btn.classList.remove('down')}
+// 左指固定基座，超出外圈仍由同一根手指持有。方向、視角與升降互不搶觸點。
+const flightStick=(()=>{
+ const pad=$('airTouch'),knob=$('airKnob'),label=pad.querySelector('span');
+ const input={x:0,z:0,boost:1,release};
+ let owner=null,cx,cy,radius;
+ if(touchRide){
+  $('air').classList.add('touchFlight');
+  $('airFull').before($('airReset'));
+  $('airBack').setAttribute('aria-label','返回');
+  $('airLines').setAttribute('aria-label','切換路線與地標');
+  flyCanvas.setAttribute('aria-label','滑動畫面環顧，雙指縮放。左側搖桿移動，右側按住上升或下降。')
+ }
+ function update(e){
+  if(owner!==e.pointerId)return;
+  const dx=gameX(e)-cx,dy=gameY(e)-cy,d=hypot(dx,dy);
+  // 中央留死區，低速用較細的行程。往外繼續推才進入加速段。
+  const reach=d/radius,u=clamp((reach-.15)/.85),speed=u*(.42+.58*u);
+  input.x=d?dx*speed/d:0;input.z=d?-dy*speed/d:0;
+  input.boost=1+1.2*smooth(1.18,1.85,reach);
+  const k=d?min(1,radius/d):0;
+  knob.style.transform='translate('+dx*k+'px,'+dy*k+'px)';
+  const fast=input.boost>1.03;
+  if(pad.classList.contains('fast')!==fast){
+   pad.classList.toggle('fast',fast);label.textContent=fast?'加速':'移動'
+  }
+ }
+ function release(e){
+  if(owner===null||e&&e.pointerId!==owner)return;
+  owner=null;input.x=input.z=0;input.boost=1;
+  knob.style.transform='';pad.classList.remove('down','fast');label.textContent='移動'
+ }
+ pad.onpointerdown=e=>{
+  if(mode!=='fly'||owner!==null||e.button!==0)return;
+  e.preventDefault();pad.setPointerCapture(e.pointerId);owner=e.pointerId;
+  const r=gameRect(pad);
+  cx=r.left+r.width/2;cy=r.top+r.height/2;radius=r.width*.32;
+  pad.classList.add('down');update(e)
+ };
+ pad.onpointermove=e=>{
+  if(e.pointerType==='mouse'&&!(e.buttons&1))release(e);else update(e)
+ };
+ pad.onlostpointercapture=pad.onpointerup=pad.onpointercancel=release;
+ return input
+})();
+for(const btn of $('airPad').querySelectorAll('[data-fly]')){
+ const code=btn.dataset.fly;
+ btn.onpointerdown=e=>{
+  if(mode!=='fly'||e.button!==0||flight.held.has(code))return;
+  e.preventDefault();btn.setPointerCapture(e.pointerId);
+  flight.held.set(code,e.pointerId);btn.classList.add('down')
+ };
+ btn.onlostpointercapture=btn.onpointerup=btn.onpointercancel=e=>{
+  if(flight.held.get(code)!==e.pointerId)return;
+  flight.held.delete(code);btn.classList.remove('down')
+ }
 }
+// 翻面後舊的指尖中心及視角差量已經失效，不能換算成新方向的移動。
+function resetFlightTouches(){
+ if(mode==='fly'&&touchRide)stopFlightMotion()
+}
+window.addEventListener('orientationchange',resetFlightTouches);
+screen.orientation?.addEventListener?.('change',resetFlightTouches);
+window.addEventListener('resize',resetFlightTouches);
+$('airHelp').onanimationend=()=>{$('airHelp').hidden=true};
 function surveyKey(e){
  const k=e.code;
  if(e.metaKey||e.altKey||e.ctrlKey)return;

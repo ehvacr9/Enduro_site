@@ -74,6 +74,12 @@
 - `legTurnSide` 供提示及教學共用。乾地亮框限極低速急轉，泥濘打滑則依車身傾側提示，限可落腳範圍 0.42 到 4.65 m/s。`dabFlash` 只延長短暫點地的文字回饋 160 毫秒，不延長支撐力。
 - 建置後執行 `node mobile-leg-gyro-test.cjs`。Chrome 模擬橫向手機，經校正與實際觸控流程後，再對 19 車重播雙向陀螺儀操作。固定縱向速度以便比較，輸入每秒 60 次，物理每秒 120 步。涵蓋迴轉、連彎、泥地滑胎與反打、外腳、留錯腳和手震。測試不代表實機感測器延遲。
 
+### 0.54.0 手機直式進場與 3D 飛行
+
+- 手機以自然方向啟動。`src/index.html` 在遊戲程式載入前就能偵測轉橫或接受手動切換。`window.phoneTurnReady` 僅在直式進站時建立。`src/main.js` 保持車庫預載，待轉橫後依序顯示安裝、名稱和導覽。`src/display.js` 在此時重新量測可用區域。瀏覽器對方向鎖定的支援有差異，詳見 [MDN 的方向鎖定說明](https://developer.mozilla.org/en-US/docs/Web/API/ScreenOrientation/lock)。
+- 觸控分工參考 [Minecraft 官方觸控操作](https://www.minecraft.net/en-us/article/minecraft-controls)的滑動環顧與按住升高，以及 [Call of Duty Mobile 的移動搖桿](https://blog.activision.com/call-of-duty/2019-10/Getting-a-Grip-on-the-Call-of-Duty-Mobile-Controls)。飛行本身維持原本的水平移動與獨立高度軸。`src/flight.js` 分別保存搖桿、升降鍵和畫面手勢的觸點。搖桿行程前 15% 為死區，超出常速行程後平滑加速，最高為正常平移速度的 2.2 倍。
+- `node home-screen-test.cjs` 檢查載入完成後才轉橫、直接橫開、主畫面及一般瀏覽器。`node mobile-display-test.cjs` 檢查鎖定直向時的替代入口及翻面。`node mobile-flight-test.cjs --shots` 測量按鍵、三指移動、升降與環顧、雙指縮放、取消觸控、切換地圖與離開視窗。桌機用 `node flight-test.cjs`。
+
 ### 0.53.0 頂湖路 8 字迴轉與選路預覽
 
 - 教學第 7 項在頂湖路以兩座相距 16 公尺的安全錐為圓心，迴轉半徑 5.25 公尺。教學里程增加約 72 公尺，實體路網與後段地標維持原位。第 9 項改練站姿吸震。

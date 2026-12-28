@@ -322,6 +322,7 @@ async function tour(browser,mobile,width,height,reduced,edge=0){
  }
  try{
   await page.goto(pathToFileURL('dist/index.html').href);
+  if(mobile&&width<height)await page.tap('#turnNow');
   await page.waitForSelector('#introSkip',{timeout:90000});
   await inspect('welcome','welcome');
   await checkRotation('welcome','entry');

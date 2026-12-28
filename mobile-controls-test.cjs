@@ -30,6 +30,7 @@ const assert=require('node:assert/strict');
    assert.equal(await page.isVisible('#guide'),false)
   };
   await page.goto(pathToFileURL('dist/index.html').href);
+  await page.tap('#turnNow');
   await page.waitForSelector('#introSkip');
   await tap('#introSkip');
   for(const [name,icon] of [['看儀表','speedometer'],['看全車','camera']]){

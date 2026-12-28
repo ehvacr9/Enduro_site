@@ -4,10 +4,10 @@ const assert=require('node:assert/strict'),fs=require('node:fs');
 (async()=>{
  const browser=await chromium.launch({channel:'chrome',args:['--enable-unsafe-swiftshader']});
  try{
-  for(const kind of ['installed','web','android','line']){
+  for(const kind of ['turn','installed','web','android','line']){
    const phone=devices[kind==='android'?'Pixel 5':'iPhone 13'];
    const page=await browser.newPage({...phone,userAgent:phone.userAgent+(kind==='line'?' Line/15.0.0':''),
-    viewport:{width:844,height:390},screen:{width:844,height:390},deviceScaleFactor:1});
+    viewport:kind==='turn'?{width:390,height:844}:{width:844,height:390},screen:{width:844,height:390},deviceScaleFactor:1});
    page.setDefaultTimeout(90000);
    const errors=[];
    page.on('pageerror',e=>errors.push(e.message));
@@ -22,6 +22,7 @@ const assert=require('node:assert/strict'),fs=require('node:fs');
    const c=await page.context().newCDPSession(page);
    await c.send('Emulation.setSafeAreaInsetsOverride',{insets:{left:47,right:47,top:0,bottom:21}});
    await page.addInitScript(kind=>{
+    if(kind==='turn')Object.defineProperty(navigator,'standalone',{value:true});
     localStorage.setItem('ghk/display-name','試車');
     if(kind==='installed'){
      Object.defineProperty(navigator,'standalone',{value:true});
@@ -33,8 +34,15 @@ const assert=require('node:assert/strict'),fs=require('node:fs');
     if(kind==='line')Object.defineProperty(navigator,'clipboard',{value:{writeText:async str=>{window.copied=str}}});
    },kind);
    await page.goto('https://enduro.invalid/?tmp=123#session');
-   if(kind==='installed'){
+   if(kind==='turn'){
+    await page.waitForFunction(()=>document.getElementById('loadPct').textContent==='100%');
+    assert.ok(await page.isVisible('#turnPrompt')&&await page.isHidden('#introSkip'));
+    if(process.argv.includes('--shots'))await page.screenshot({path:'dist/turn-portrait.png'});
+    await page.setViewportSize({width:844,height:390})
+   }
+   if(kind==='installed'||kind==='turn'){
     await page.waitForSelector('#introSkip');
+    assert.ok(await page.isHidden('#turnPrompt'));
     assert.ok(await page.isHidden('#homeGuide'));
     const check=async()=>{
      const dims=await page.evaluate(()=>[coldSize(),...['scene','menu','back'].map(id=>{
@@ -44,7 +52,7 @@ const assert=require('node:assert/strict'),fs=require('node:fs');
      for(const box of dims.slice(1))assert.deepEqual(box,[0,0,844,390])
     };
     await check();
-    await page.evaluate(()=>{Object.defineProperty(window,'innerWidth',initialWidth);delete document.documentElement.clientWidth;delete visualViewport.width;delete visualViewport.offsetLeft;visualViewport.dispatchEvent(new Event('resize'))});
+    if(kind==='installed')await page.evaluate(()=>{Object.defineProperty(window,'innerWidth',initialWidth);delete document.documentElement.clientWidth;delete visualViewport.width;delete visualViewport.offsetLeft;visualViewport.dispatchEvent(new Event('resize'))});
     await page.waitForTimeout(260);await check()
    }else{
     await page.waitForSelector('#homeGuide[open]');
