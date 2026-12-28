@@ -2712,6 +2712,15 @@ body[data-sky] #back.fitting{filter:none}
 }
 #ridePad .rightGrip :is(#padStart,#padCare button){height:var(--keyH)}
 #ridePad .leftGrip #padLegs button{background:#12302fe6}
+#padLegs .supportCue:not(.down){position:relative}
+#padLegs .supportCue:not(.down)::after{
+ content:"";position:absolute;inset:0;border:2px solid #ffb96a;border-radius:inherit;
+ pointer-events:none;opacity:.88
+}
+@media(prefers-reduced-motion:no-preference){
+ #padLegs .supportCue:not(.down)::after{animation:bootCue 1.15s ease-in-out infinite}
+ @keyframes bootCue{0%,100%{opacity:.3}45%{opacity:1}}
+}
 #ridePad :is(.padExtra,.rightGrip) button:not(#padStart):not(#padGas){flex-direction:column;gap:1px;line-height:1.05;padding:0}
 #hud.touch #ridePad .rightGrip button.lever:not(#padGas){grid-column:1/3;flex-direction:row;gap:6px;font-size:14px;height:auto;align-self:stretch}
 #ridePad .padExtra svg,#ridePad button.lever svg,#ridePad #padStart svg{width:18px;height:18px;color:#b6ede6}

@@ -283,7 +283,7 @@ Windows、Intel Iris Xe、Chrome／ANGLE D3D11。以下為同一版各 12 秒的
 
 新手教學的分項練習參考 [Gran Turismo 7 駕照中心](https://www.gran-turismo.com/gb/gt7/manual/license/01)，分段回饋和行車提示參考 [Forza Motorsport 的行車資訊設定](https://support.forza.net/hc/en-us/articles/46524064744851-Forza-Motorsport-Accessibility-Support)。遊戲沿用自己的柏油環線、路口與操作設定。
 
-調整練習區時同步檢查路面、重練入口和地圖。`lessonLeg` 在第 9 項按物理步記錄伸收，與 `legBalance` 的平衡效果分開。`legTap` 保留同一步收到的短按，鬆鍵後走完一次伸收。手動暫停或救援會清掉未完成的輸入。用 `node mobile-leg-test.cjs` 檢查第 1 項不會提前取得伸腿成果，以及第 9 項重練和收腿。結算時可重練單項，保留本趟已練會項目。教學不產生計時或排行榜資料。
+第 9 項以 `insideSupport()` 確認轉把、車身與伸腿同側，腳回到腳踏時才記錄成果。伸腿可以早於或晚於轉向，無須觸發靴底接地。`legPromptSide` 只提示手機按鍵，沿用 `tightTurn` 的低速轉向條件，不寫入控制或改變物理。`node mobile-leg-test.cjs` 檢查取消、滑出、提示方向及雙指轉彎收腿。`node trail-test.mjs` 驗證 19 款車的按住、提前放開、左右換腳與實際舵角下的提示。手動暫停或救援會清掉未完成的輸入。結算重練時保留本趟已練會項目。
 
 教學載入後直接開始第一項示範。看完示範透過 `resumeFromPause(false)` 直接接手。玩家自行暫停後仍用 `beginCountdown(true)` 保留準備時間。`node tutorial-test.cjs` 核對 12 項的起始位置、檔位、車速、實際物理動作與重練。另用 `node countdown-test.cjs` 驗證一般起跑與音效。
 

@@ -111,7 +111,11 @@ const fs=require('node:fs'),{chromium}=require('playwright'),assert=require('nod
      }
      else if(idx===6&&p.awaitSeat&&!seat){command('KeyC');seat=true}
      else if(idx===7){keys.Space=n<54;keys.ArrowUp=n>=54&&p.v<5}
-     else if(idx===8)keys.KeyD=n<40;
+     else if(idx===8){
+      keys.ArrowUp=false;keys.ArrowLeft=false;
+      keys.KeyD=n<75;keys.ArrowRight=n>28&&n<60;
+      if(n<29&&p.practiceLeg)throw Error('straight extension counted as balance')
+     }
      else if(idx===9){
       if(p.lift>9*degree)down=true;
       keys.KeyS=!down;keys.KeyW=down;keys.ArrowUp=n>39&&!down;
@@ -415,11 +419,13 @@ const fs=require('node:fs'),{chromium}=require('playwright'),assert=require('nod
   await page.selectOption('#lessonFrom','8');await page.click('#retryLesson');
   await page.waitForSelector('#introGuide[open].briefing',{timeout:6000});
   assert.equal(await page.innerText('#introNumber'),'09 / 12');
-  assert.match(await page.innerText('#introText'),/D.*右腿.*放開/s);
+  assert.match(await page.innerText('#introText'),/D.*右腿.*平衡.*放開/s);
   assert.deepEqual(await page.evaluate(()=>practiceState().slice(0,9)),['pause',8,true,false,0,false,false,1,false]);
   await lessonActions();await page.click('#introNext');
   assert.equal(await page.evaluate(()=>practiceState()[0]),'ride');
-  await k.press('a');
+  await k.down('a');await k.down('ArrowLeft');
+  await page.waitForFunction(()=>document.getElementById('lessonText').textContent.includes('內腳已支撐'),null,{timeout:2400});
+  await k.up('ArrowLeft');await k.up('a');
   await page.waitForFunction(()=>document.getElementById('lessonTitle').textContent.includes('✓'),null,{timeout:4500});
   await page.waitForSelector('#modal',{timeout:7000});
   assert.match(await page.innerText('#heading'),/單段練習結束/);

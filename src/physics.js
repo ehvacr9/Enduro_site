@@ -4,7 +4,7 @@ function spawnAt(s){return s===launchS?launchPoint():at(s)}
 function resetState(s,ignitionPending=false){
  resetSignal(model);
  const a=spawnAt(s);
- p={clutch:0,stand:0,standing:false,contactDelay:0,walls:[{age:Infinity,quiet:Infinity},{age:Infinity,quiet:Infinity}],signal:0,signalAge:Infinity,walk:footState(),leg:0,legTap:0,pegTime:0,dab:null,dabWait:0,risk:0,neutral:true,ignitionPending,cranking:0,stalled:ignitionPending,stallTime:0,launching:false,launchLoad:0,heldClutch:0,impulse:0,liftKind:"",toeAge:1,toeDir:0,brakeFoot:0,braking:0,brakeSlip:0,scrub:0,tireUse:0,splash:0,x:a.x,z:a.z,s,d:0,heading:a.heading,v:0,steer:0,steerTravel:0,forkTurn:0,rollRate:0,slip:0,throttle:0,lean:0,bal:0,weight:0,activeLift:false,pitchRate:0,shiftBody:0,liftCool:0,backTime:0,runTime:0,runDist:0,oldDepth:0,depth:0,rut:0,traction:1,rpm:ignitionPending?0:b.idle,gear:1,shift:0,lift:0,rearShare:.52,spinSpeed:0,rearSliding:false,
+ p={clutch:0,stand:0,standing:false,contactDelay:0,walls:[{age:Infinity,quiet:Infinity},{age:Infinity,quiet:Infinity}],signal:0,signalAge:Infinity,walk:footState(),leg:0,practiceLeg:0,pegTime:0,dab:null,dabWait:0,risk:0,neutral:true,ignitionPending,cranking:0,stalled:ignitionPending,stallTime:0,launching:false,launchLoad:0,heldClutch:0,impulse:0,liftKind:"",toeAge:1,toeDir:0,brakeFoot:0,braking:0,brakeSlip:0,scrub:0,tireUse:0,splash:0,x:a.x,z:a.z,s,d:0,heading:a.heading,v:0,steer:0,steerTravel:0,forkTurn:0,rollRate:0,slip:0,throttle:0,lean:0,bal:0,weight:0,activeLift:false,pitchRate:0,shiftBody:0,liftCool:0,backTime:0,runTime:0,runDist:0,oldDepth:0,depth:0,rut:0,traction:1,rpm:ignitionPending?0:b.idle,gear:1,shift:0,lift:0,rearShare:.52,spinSpeed:0,rearSliding:false,
     vx:0,vz:0,vy:0,height:a.y,roadPitch:0,pitch:0,acc:0,spin:0,front:0,rear:0,cf:0,cr:0,vf:0,vr:0,air:false,fall:0,
     surface:surfaceAt(s,0,0,a.x,a.z),spray:0,grit:0,
     wakes:[1,-1].map(side=>({side,wet:false,drops:0,age:0,fan:side})),
@@ -116,14 +116,12 @@ function wheelTurn(v,grip){
  const yaw=v*Math.tan(p.forkTurn)/b.base;
  return yaw*(.69+.31*grip)*(1-.41*clamp(p.lift))*(p.air?.19:1)
 }
-// 點按做一次完整動作，長按維持前伸。速度和路況只影響支撐。
+// 每步直接跟隨按住的那一側，放開即從目前姿勢收回，不補做剩餘行程。
 function extendLeg(h){
  const held=Number(!!keys.KeyD)-Number(!!keys.KeyA);
  const busy=p.walk.drop||p.walk.hold||p.fall||p.backTime||p.recovery||p.startMotion&&model.kicker;
  const conflict=keys.KeyA&&keys.KeyD;
- if(busy||conflict)p.legTap=0;
- else if(held)p.legTap=held;
- const side=busy?0:p.legTap;
+ const side=busy?0:held;
  // 連彎先讓原腳踏實，換腳時不會同時伸出雙腿。
  const returning=p.leg&&(!side||p.leg*side<0);
  p.pegTime=max(0,p.pegTime-h);
@@ -132,7 +130,6 @@ function extendLeg(h){
  const rate=abs(target)>abs(p.leg)?4.8*(1-.74*p.stand):5.5;
  p.leg+=clamp(target-p.leg,-h*rate,h*rate);
  if(returning&&!p.leg)p.pegTime=.042;
- if(p.leg===side)p.legTap=0;
  if(plan.lesson)lessonLeg(side,busy||conflict);
  const rise=p.standing&&!side&&!busy;
  p.stand=approach(p.stand,rise?1-abs(p.leg):0,rise?8:14,h)
@@ -149,6 +146,19 @@ function legBalance(state=p){
  return s*dir*turn*smooth(.1,.94,abs(state.leg))*(1-smooth(4.5,7,state.v))*(1-state.stand)
 }
 function insideSupport(state=p){return max(0,legBalance(state))}
+// 極慢速時即使把手轉到底，傾角也只有幾度。沿用可撐地的小迴轉條件。
+function tightTurn(s){
+ return p.v<2.85&&s*p.steer>.57&&s*p.lean>.035
+}
+function legPromptSide(previous){
+ if(p.pilot||p.finishShot||p.fall||p.recovery||p.backTime||p.ignitionPending||p.startMotion||
+    p.air||p.lift>.06||p.activeLift||p.walk.drop||p.walk.hold||p.v<.42||p.v>=5/3.6||
+    p.leg||keys.KeyA||keys.KeyD)return 0;
+ const side=Math.sign(p.lean);
+ // 保留小幅回正餘裕，避免細微的感測器變動反覆啟動提示。
+ if(previous===side&&side*p.steer>.48&&side*p.lean>.029)return side;
+ return tightTurn(side)?side:0
+}
 // 由玩家決定伸哪一腿。抬靴、短暫接地、卸重離地共用物理時鐘，避免每幀重設落腳點。
 function dabStep(h,soil){
  const s=Math.sign(p.leg),bank=s*p.lean,v=p.v;
@@ -159,7 +169,7 @@ function dabStep(h,soil){
  const wet=clamp(soil.mud+.75*soil.sub+.48*(1-soil.traction));
  const skid=smooth(.045,.17,abs(p.slip))+.72*p.spinLoss+.5*p.brakeSlip;
  const slipping=wet>.12&&skid>.24&&bank>.06;
- const tight=v<2.85&&s*p.steer>.57&&bank>.035;
+ const tight=tightTurn(s);
  let d=p.dab;
  if(!d){
   if(p.dabWait||v<.42||v>4.65||abs(p.leg)<.86||p.stand>.22||(!tight&&!slipping))return 0;

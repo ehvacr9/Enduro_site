@@ -58,16 +58,30 @@ function lessonWarning(){
  if(p.walk.active)return '倒車中　退開後放開 ↓，仍受困可按 R 救援';
  return mark.reason+'　'+(p.v>.6?'先煞停，':'')+'按住空白鍵＋↓ 倒車，或按 R 救援'
 }
-// 動作在原地、直行、彎中都能練，完成與否只看玩家伸出再收回。
+// 只在彎內腳實際幫助平衡時記錄。可以預先按住，也可以進彎後才伸腿，
+// 不要求踩地或撐到車身快倒。收回腳踏後才完成這項練習。
 function lessonLeg(side,interrupted){
  const skills=record.practice;
- if(!skills||record.station&&check!==8||skills.leg||check===plan.targets.length)return;
- if(interrupted){p.practiceLeg=0;return}
- if(side*p.leg>=.9)p.practiceLeg=side;
+ if(!skills||check!==8||skills.leg)return;
+ if(interrupted||p.air||p.activeLift||p.recovery||side*p.practiceLeg<0){p.practiceLeg=0;return}
+ if(side*p.leg>=.72&&p.v>.42&&insideSupport()>.03)p.practiceLeg=side;
  if(p.practiceLeg&&!side&&!p.leg){
   skills.leg=true;p.practiceLeg=0;
-  tell('伸腿練習完成　雙腳已收回',1.5)
+  tell('彎內腳幫助平衡，雙腳已回到腳踏',1.5)
  }
+}
+function legPracticeHint(){
+ const held=Number(!!keys.KeyD)-Number(!!keys.KeyA);
+ const name=side=>touchRide?(side<0?'[左腿]':'[右腿]'):(side<0?' A ':' D ');
+ if(p.practiceLeg)return held?'內腳已支撐，回正後放開'+name(p.practiceLeg):'收腿中，讓腳回到腳踏';
+ if(keys.KeyA&&keys.KeyD)return '只按住彎內側的腿，另一腳留在腳踏';
+ if(p.v>5.5)return touchRide?'鬆開[油門]，慢下來再轉彎':'放開 ↑，慢下來再轉彎';
+ const turn=abs(p.steer)>.12?Math.sign(p.steer):0;
+ if(!held)return '按住'+name(turn||1)+'，伸出彎內腳幫助平衡';
+ if(turn&&turn!==held)return '這是外腳，放開後改按'+name(turn);
+ const direction=held<0?'左':'右';
+ const steer=touchRide?(tiltSteering.enabled?'手機向'+direction+'傾斜':'輕點['+direction+'轉]'):'輕按 '+(held<0?'←':'→');
+ return '保持伸腿，'+steer+'，用內腳穩住車身'
 }
 // 練習進度隨本趟保留。尚未落輪的嘗試只屬於當前車身，救援後重新判定。
 // 在起步前也取樣。方向需維持片刻並回正，按鍵接管或訊號中斷時不記為感測練習。
@@ -283,7 +297,7 @@ function touchLessonStep(warning){
  if(p.ignitionPending)return motionHint(s)||'點[發動]啟動引擎';
  if(p.cranking)return '發動中，等轉速穩定';
  if(p.stalled)return !p.neutral&&!keys.Space?p.gear+' 檔　按住[離合器]底部再發動':'點[發動]重新啟動';
- if(!s.leg&&p.practiceLeg)return keys.KeyA||keys.KeyD?'放開'+(p.practiceLeg<0?'[左腿]':'[右腿]')+'收腿':'雙腳回到腳踏就完成';
+ if(check===8&&!s.leg&&p.practiceLeg)return legPracticeHint();
  if(p.neutral)return keys.Space?'保持分離，點[升檔]入一檔':pull;
  if(p.lessonShift&&!p.walk.hold){
   // 手指已離開時讓滑桿自行回彈，取消高亮，避免引導玩家再去按一次。
@@ -293,7 +307,6 @@ function touchLessonStep(warning){
  }
  if(p.awaitSeat&&!s.stand)return p.standing?'點[坐下]回到坐姿':'保持直行，等坐穩';
  if(check===11&&(p.stopped||p.rolled))return controlHint();
- if(check===8&&!s.leg)return '輕點[右腿]再放開，左腿也可以';
  if(p.v<.6||!check&&m<10&&p.pressure<1){
   if(brake)return '鬆開[煞車]準備起步';
   if(!gas&&p.v<.6&&p.pressure===1)return pull;
@@ -304,6 +317,7 @@ function touchLessonStep(warning){
  }
  const controls=controlHint();
  if(controls)return controls;
+ if(check===8&&!s.leg)return legPracticeHint();
  if(check===0&&p.gear>1)return shift(false);
  if(check===1&&!s.upshift)return shift(p.gear===1);
  if(check===6&&!s.stand)return p.standing?'保持站姿直行 1 秒':'點[站立]後直行 1 秒';
@@ -341,10 +355,7 @@ function lessonHint(warning=lessonWarning()){
  if(p.recovery)return '等待救援完成，再繼續練習';
  if(p.stalled&&!p.ignitionPending&&!p.fall&&!p.backTime)return restartHint();
  const skills=record.practice;
- if(!skills.leg&&p.practiceLeg){
-  if(!keys.KeyA&&!keys.KeyD)return '收腿中　雙腳回到腳踏就完成';
-  return '已伸'+(p.practiceLeg<0?'左':'右')+'腿　放開 '+(p.practiceLeg<0?'A':'D')+' 收腿'
- }
+ if(check===8&&!skills.leg&&p.practiceLeg)return legPracticeHint();
  if(p.ignitionPending)return '目前在 N 檔　按 E 發動引擎';
  if(p.cranking)return voiceFor(b).ignition.crank?'啟動馬達帶轉中…':'踩發踏桿帶轉中…';
  if(p.neutral)return keys.Space?'按左 Shift 入一檔':'按住空白鍵拉離合器，再按左 Shift 入一檔';
@@ -356,8 +367,6 @@ function lessonHint(warning=lessonWarning()){
  }
  if(p.awaitSeat&&p.standing&&check===6)return seatHint();
  if(check===11&&(p.stopped||p.rolled))return controlHint();
- const legHint='輕按 A 或 D 一次，伸腿再收回';
- if(check===8&&!skills.leg&&p.v<.6&&!p.walk.hold)return legHint;
  if(p.v<.6){
   if(keys.ArrowDown)return '放開 ↓，按住空白鍵準備起步';
   if(!keys.Space&&!keys.ArrowUp)return '按住空白鍵，再按 ↑ 補油起步';
@@ -367,7 +376,7 @@ function lessonHint(warning=lessonWarning()){
  if(controls)return controls;
  const down=p.gear>1&&p.v>b.road[p.gear-2]*.975?'先按 ↓ 減速，車速降低後再降檔':
   keys.Space?'保持拉住，按左 Ctrl 降一檔':'收油，按住空白鍵按左 Ctrl 降一檔';
- if(check===8&&!skills.leg)return legHint;
+ if(check===8&&!skills.leg)return legPracticeHint();
  if(check===1&&!skills.upshift){
   if(p.gear!==1)return down;
   return keys.Space?'按左 Shift 入二檔':plan.instructions[1]
@@ -437,7 +446,7 @@ const lessonItems=[
  ['引擎煞車','engineBrake',2,6,4,75],
  ['站立與坐下','stand',1,4.5,74,49],
  ['低速控車','control',1,4,3,55],
- ['伸腿與收腿','leg',1,3,99,55],
+ ['彎內腳平衡','leg',1,3,99,55],
  ['孤輪','lift',1,3,4,114],
  ['漸進煞車','brake',1,5.5,0,33],
  ['停穩再起步','restart',1,4,0,32]

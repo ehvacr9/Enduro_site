@@ -239,13 +239,38 @@ source.push(`
   }
   setup(i,start);
   for(const v of [0,4,7,15,24]){
-   p.v=v;p.legTap=sign;
-   let extreme=0;
-   for(let j=0;j<60;j++){extendLeg(step);extreme=max(extreme,p.leg*sign)}
-   assert.equal(extreme,1);assert.equal(p.leg,0);assert.equal(p.legTap,0)
+   p.v=v;const key=sign===1?'KeyD':'KeyA';
+   keys[key]=true;
+   for(let j=0;j<10;j++)extendLeg(step);
+   const partial=sign*p.leg;
+   assert.ok(partial>0&&partial<1);
+   delete keys[key];extendLeg(step);
+   assert.ok(sign*p.leg<partial,'short release must reverse motion immediately');
+   for(let j=0;j<22;j++)extendLeg(step);
+   assert.equal(p.leg,0);
+   keys[key]=true;
+   for(let j=0;j<120;j++)extendLeg(step);
+   assert.equal(p.leg,sign);
+   delete keys[key];
+   for(let j=0;j<24;j++)extendLeg(step);
+   assert.equal(p.leg,0)
   }
+  // 靠遊戲的轉把、軸距和傾角模型產生觸發角，不能只測無法達到的傾角。
+  p.v=1.32;
+  assert.equal(legPromptSide(0),0);
+  for(let j=0;j<100;j++){
+   const fast=steeringInput(step,sign,p.v);
+   leanResponse(step,wheelTurn(p.v,1),0,fast,sign)
+  }
+  assert.equal(legPromptSide(0),sign,b.code);
+  assert.equal(p.leg,0);
+  for(const [key,value] of [['v',5/3.6],['v',0],['pilot',{}],['recovery',{}],['air',true],['activeLift',true],['leg',sign],['steer',-sign]]){
+   const prev=p[key];p[key]=value;assert.equal(legPromptSide(sign),0,key);p[key]=prev
+  }
+  p.lean=sign*.032;assert.equal(legPromptSide(sign),sign);assert.equal(legPromptSide(0),0);
+  p.lean=sign*.02;assert.equal(legPromptSide(sign),0)
  }
- console.log('Passed taps from standstill to high speed, inside support and outside-foot imbalance on 19 bikes');
+ console.log('Passed immediate release, holds, low-speed prompts and inside/outside balance on 19 bikes');
  // 同一姿勢比較左右彎。重心微幅前移，不提供橫向抓地加成。
  for(let i=0;i<bikes.length;i++)for(const s of [-1,1]){
   setup(i,narrow);
@@ -1148,7 +1173,9 @@ source.push(`
   for(let i=0;i<bikes.length;i++){
    function enterDrill(n,gear,v){
     clearKeys();ridePad.pull=null;record.practice={};check=n;
-    const q=plan.targets[n-1];setup(i,q.s);
+    const start=plan.targets[n-1];
+    const q=n===8?plan.nodes.find(q=>q.metres>=start.metres+lessonItems[n][4]):start;
+    setup(i,q.s);
     p.heading=q.heading;p.v=v;p.gear=gear;p.vx=v*sin(q.heading);p.vz=-v*cos(q.heading);
     p.rpm=max(b.idle,v*b.rev/b.road[gear-1])
    }
@@ -1158,6 +1185,23 @@ source.push(`
    keys.ArrowUp=.28;rideTicks(40);
    assert.ok(p.feathered&&!record.practice.control,b.code+' find friction zone');
    ridePad.pull=null;rideTicks(24);assert.ok(record.practice.control,b.code+' feed back power');
+   for(const sign of [-1,1]){
+    const foot=sign>0?'KeyD':'KeyA';
+    for(const when of ['straight','outside','before','during']){
+     enterDrill(8,1,lessonItems[8][3]);
+     if(when!=='during')keys[foot]=true;
+     if(when==='during')keys.tilt=sign*.68;
+     rideTicks(29);
+     keys[foot]=true;
+     if(when!=='straight')keys.tilt=sign*(when==='outside'?-.68:.68);
+     rideTicks(43);
+     const expected=when==='before'||when==='during';
+     assert.equal(p.practiceLeg,expected?sign:0,b.code+' '+when+' side '+sign);
+     assert.ok(!record.practice.leg,'no credit until peg return');
+     clearKeys();rideTicks(27);
+     assert.equal(!!record.practice.leg,expected,b.code+' '+when+' return '+sign)
+    }
+   }
    enterDrill(10,1,5);
    keys.ArrowDown=.42;rideTicks(40);assert.ok(p.slowed,b.code+' decelerate');
    enterDrill(10,1,1.55);
@@ -1172,7 +1216,7 @@ source.push(`
    assert.ok(record.practice.restart&&!p.stalled,b.code+' restart in first')
   }
   touchRide=false;ridePad.pull=null;clearKeys();plan=saved;record.practice=prior;check=oldCheck;started=oldStart;
-  console.log('Passed low speed clutch control, progressive braking and stop/restart on all 19 bikes')
+  console.log('Passed low speed clutch control, turn support, progressive braking and stop/restart on all 19 bikes')
  }
  setup(0,launchS);clearKeys();p.neutral=true;rescue();
  for(let j=0;j<840;j++)rideStep(step);

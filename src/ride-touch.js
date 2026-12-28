@@ -152,7 +152,16 @@ const ridePad=(()=>{
   if(button===clutch){resetClutch(timeStamp,event);return}
   rideButtonUp({code:button.dataset.control,timeStamp})
  }
+ const legs=$('padLegs').querySelectorAll('button');
+ let suggestedSide=0;
+ function suggestLeg(side){
+  if(suggestedSide===side)return;
+  suggestedSide=side;
+  legs[0].classList.toggle('supportCue',side<0);
+  legs[1].classList.toggle('supportCue',side>0)
+ }
  function clear(){
+  suggestLeg(0);
   // clearKeys 也會清空待處理的物理事件，這裡只解除指標與按下狀態。
   for(const button of touches.values())button.classList.remove('down');
   touches.clear();bounds.clear();actions.clear();resetGas();if(clutchTrack)resetClutch();
@@ -179,6 +188,7 @@ const ridePad=(()=>{
  }
  function refresh(){
   paintClutch();paintGas();
+  suggestLeg(mode==='ride'?legPromptSide(suggestedSide):0);
   if(tiltSteering.active)setTilt(true);
   const seated=!p.standing;
   const cameraButton=$('pov');

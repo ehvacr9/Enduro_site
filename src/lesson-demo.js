@@ -13,7 +13,9 @@ function lessonBriefing(i){
   [touchRide?'點[站立]，雙腳踩穩':'按 [C] 站上腳踏','站穩並直行一秒',touchRide?'點[坐下]，回到坐姿':'再按 [C] 回到坐姿'],
   touchRide?['輕推[油門]，保持低速','從[離合器]頂端下拉到橘色帶','保持小油門，放開[離合器]']:
    ['輕點 [↑]，低速直行','按住 [空白鍵] 片刻卸力','放開 [空白鍵]，輕補 [↑]'],
-  [touchRide?'按住[右腿]，左腿也可以':'按 [D] 伸右腿，或按 [A] 伸左腿','雙手放鬆，保持車身穩定','放開按鍵，讓腳回到腳踏'],
+  [touchRide?'低速右彎，先按住[右腿]':'低速右彎，按住 [D] 伸右腿',
+   right+'，內腳幫助車身平衡',
+   '回正就放開收腿，左彎換左腿'],
   [touchRide?'點[站立]，一檔直行':'按 [C] 站立，一檔直行',
    (tilt&&tiltSteering.hasPitch?'手機上緣後拉':'按住 [S] 後傾')+'，短推 [↑]',
    '收油，'+(tilt&&tiltSteering.hasPitch?'手機上緣前推':'按 [W] 前傾')+'落輪'],
@@ -25,6 +27,28 @@ function lessonBriefing(i){
 }
 function showPracticeDemo(i,place){
  const panel=$('lessonDiagram'),lines=$('introText').querySelectorAll('li');
+ // 第九項從騎士後方示範。腳踏跟著車身傾斜，外腳留在腳踏，內腳伸出後短暫撐地。
+ if(i===8){
+  panel.innerHTML=`<svg viewBox="0 0 250 124" fill="none" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+   <path fill="#173838" d="M18 124Q52 4 215 0H250V29Q194 47 217 124Z"/>
+   <path stroke="#739e93" stroke-width="2" d="M18 124Q52 4 215 0M250 29Q194 47 217 124"/>
+   <path d="M160 39Q184 21 215 21l-13-10m13 10-13 12" stroke="#93e9cf" stroke-width="5"/>
+   <ellipse cx="108" cy="112" rx="51" ry="6" fill="#091719"/>
+   <g class="bank"><path d="M108 75v27" stroke="#071616" stroke-width="23"/>
+    <path d="M108 77v28" stroke="#426160" stroke-width="12" stroke-dasharray="2 5"/>
+    <path d="M77 90h62M75 48h66" stroke="#bfceca" stroke-width="6"/>
+    <path d="M89 57h38l-5 19H94Z" fill="#ff843d"/><path d="M99 70h18" stroke="#fee3c3" stroke-width="5"/>
+    <path d="M97 59 86 70 85 86h-7" stroke="#c8dfd7" stroke-width="10"/>
+   </g>
+   <g class="back"><path d="M80 48 92 32H124L136 48" stroke="#dfebe1" stroke-width="9"/>
+    <path d="M90 29h36l-6 31H96Z" fill="#71d6bf"/><path d="M97 37h22l-3 10h-16Z" fill="#316862"/>
+    <circle cx="108" cy="18" r="13" fill="#fbefe1"/><path d="M98 20h20" stroke="#ff914c" stroke-width="5"/>
+   </g>
+   <ellipse class="ground" cx="176" cy="111" rx="22" ry="5" fill="#8affcd"/>
+   <path class="knee" stroke="#f3ebde" stroke-width="11"/>
+   <path class="toe" stroke="#ff9b43" stroke-width="11"/>
+  </svg><div class="demoFoot"><span></span><i></i></div>`
+ }else{
  const wheel=x=>`<g transform="translate(${x} 91)"><circle r="18" fill="#102528" stroke="#c1d2cd" stroke-width="2"/>
   <circle class="spin" r="15" stroke="#688987" fill="none" stroke-width="6" stroke-dasharray="2 4"/>
   <circle r="10" fill="none" stroke="#d1e4df"/><circle r="4" fill="#feb278"/></g>`;
@@ -56,15 +80,19 @@ function showPracticeDemo(i,place){
  <path class="gas" d="M225 60v-18" stroke="#90efce"/><path class="stop" d="M225 60v18" stroke="#ff895a"/>
  </g>
  </svg><div class="demoFoot"><span></span><i></i></div>`;
+ }
  const el=q=>panel.querySelector(q),torso=el('.torso'),leg=el('.limb'),boot=el('.boot'),arm=el('.arm');
  const bike=el('.bike'),brake=el('.brake'),road=el('.road'),wheels=panel.querySelectorAll('.spin');
  const bar=el('i'),label=el('span'),gear=el('text'),rider=el('.rider'),phone=el('.phone');
  const inputs=el('.inputs'),pull=el('.pull'),gas=el('.gas'),stop=el('.stop');
  const shift=i===1||i===3||i===4;
  const meters=shift||[0,5,7,9,10,11].includes(i);
- el('.lever').style.display=shift||[0,7,11].includes(i)?'':'none';
  const cones=i===2,reduce=matchMedia('(prefers-reduced-motion: reduce)').matches;
- el('.course').style.display=cones?'':'none';bike.style.display=cones?'none':'';
+ if(i!==8){
+  el('.lever').style.display=shift||[0,7,11].includes(i)?'':'none';
+  el('.course').style.display=cones?'':'none'
+ }
+ const bank=el('.bank'),back=el('.back'),ground=el('.ground'),knee=el('.knee'),toe=el('.toe');
  const start=performance.now(),duration=2100;
  let frame,lastTime=0,lastBeat=null,travel=0;
  function draw(time){
@@ -77,21 +105,33 @@ function showPracticeDemo(i,place){
    lastBeat=k;
    lines.forEach((line,n)=>line.classList.toggle('demoNow',n===beat));
    label.textContent='示範　'+(beat+1)+' / '+lines.length;
-   phone.style.display=k<0?'':'none';bike.style.display=k<0||cones?'none':'';
-   inputs.style.display=k>=0&&meters?'':'none';
-   const first=lessonItems[i][2];
-   gear.textContent=cones||k<0?'':!i&&!k?'N':((!i?1:first)+(k>0?i===1||i===3?1:i===4?-1:0:0))+' 檔';
+   if(i!==8){
+    phone.style.display=k<0?'':'none';bike.style.display=k<0||cones?'none':'';
+    inputs.style.display=k>=0&&meters?'':'none';
+    const first=lessonItems[i][2];
+    gear.textContent=cones||k<0?'':!i&&!k?'N':((!i?1:first)+(k>0?i===1||i===3?1:i===4?-1:0:0))+' 檔'
+   }
    place()
   }
   bar.style.transform='scaleX('+(reduce?beat+1:progress)/lines.length+')';
-  if(k<0){
+  if(i===8){
+   const lean=smooth(.95,1.45,u)-smooth(1.94,2.45,u);
+   const reach=smooth(.23,.77,u)-smooth(2.23,2.8,u);
+   const load=smooth(1.28,1.5,u)-smooth(1.7,1.95,u);
+   bank.setAttribute('transform','rotate('+lean*15+' 108 111)');
+   back.setAttribute('transform','translate('+lean*10+' 0)');
+   const x=131+reach*40,y=85+reach*8+load*12;
+   knee.setAttribute('d','M'+(118+lean*10)+' 59 Q'+(134+reach*25)+' 56 '+x+' '+y);
+   toe.setAttribute('d','M'+x+' '+y+'h9');
+   ground.style.opacity=load
+  }else if(k<0){
    phone.setAttribute('transform','rotate('+(-25*sin(u*TAU))+' 125 51)')
   }else if(cones){
    const x=[125,86,164,86][k],end=[86,164,86][k],f=u-k;
    rider.setAttribute('transform','translate('+mix(x,end,smooth(0,.86,f))+' '+(120-u*30)+') rotate('+((end-x)*.36*sin(PI*f))+')')
   }else{
    const up=smooth(0,.68,u),down=smooth(2,2.78,u);
-   const stand=(i===6||i===9)?up-down:0,foot=i===8?up-down:0;
+   const stand=(i===6||i===9)?up-down:0;
    const lift=i===9?smooth(1.08,1.78,u)-down:0,slow=smooth(1,1.76,u);
    if(meters){
     // 左側下拉離合器，右側以上推補油、下拉煞車示意，與手機控制方向一致。
@@ -111,9 +151,8 @@ function showPracticeDemo(i,place){
    const x=104+stand*6-lift*12,y=60-stand*12;
    torso.setAttribute('transform','translate('+x+' '+y+')');
    arm.setAttribute('d','M'+(x+11)+' '+(y-22)+' 129 50 140 49');
-   const fx=110+foot*31,fy=86+foot*12;
-   leg.setAttribute('d','M'+x+' '+y+' '+(127+foot*8)+' '+(y+11)+' '+fx+' '+fy);
-   boot.setAttribute('d','M'+fx+' '+fy+'h10');
+   leg.setAttribute('d','M'+x+' '+y+' 127 '+(y+11)+' 110 86');
+   boot.setAttribute('d','M110 86h10');
    brake.style.opacity=(i===10||i===11)&&k===1?1:.12
   }
   lastTime=time

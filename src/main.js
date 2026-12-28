@@ -134,8 +134,6 @@ function readSteering(at){
   if(e.down){
    keys[e.code]=true;
    if(e.code==='Space'&&p.padShift)p.padShift.armed=true;
-   // 同一物理步收到按下與放開，也要讓騎士完成一次出腳。
-   if(e.code==='KeyA'||e.code==='KeyD')p.legTap=Number(!!keys.KeyD)-Number(!!keys.KeyA)
   }else delete keys[e.code]
  }
  // Physical ↑ is full throttle. Touch uses this step's slider sample.
@@ -146,7 +144,7 @@ function readSteering(at){
   if(ridePad.brake)keys.ArrowDown=ridePad.brake;else delete keys.ArrowDown
  }
 }
-function clearKeys(){ridePad.clear();rideLook.release();p.legTap=p.practiceLeg=p.impulse=p.heldClutch=0;p.padShift=p.lessonShift=p.signalKey=null;stopHorn();heldAt.clear();steeringEvents.length=0;for(let k in keys)delete keys[k]}
+function clearKeys(){ridePad.clear();rideLook.release();p.practiceLeg=p.impulse=p.heldClutch=0;p.padShift=p.lessonShift=p.signalKey=null;stopHorn();heldAt.clear();steeringEvents.length=0;for(let k in keys)delete keys[k]}
 // 從起跑到完騎使用同一份設定，包含尚未催油、暫停與救援期間。
 let runConfig=null;
 let countNumber=0,nextBeat=0,resumingLesson=false;
