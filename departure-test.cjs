@@ -20,12 +20,20 @@ function inspectRider(){
    }
   }else if(task==='lessonRoute'||task==='lockRoute'){
    for(const id of ['boardMap','lessonRoute','lockRoute'])if(overlaps(gameRect($(id))))return 'covered '+id
-  }else if(phase==='lobby'||['kitOpen','routeSelect','start'].includes(task)){
+  }else if(['kitRack','kitPanel','kitBack'].includes(task)){
+   if(overlaps(gameRect($('introSpot'))))return 'wardrobe highlight covered'
+  }else if(phase==='lobby'||['routeSelect','start'].includes(task)){
    if(box.left<gameRect($('spec')).left-1)return 'bike preview covered';
    for(const id of ['tools','launch','rack'])if(overlaps(gameRect($(id))))return 'covered '+id
   }else return;
-  const targets=phase==='assist'?['pov',touchRide?'miniOpen':'mapbox','rideFly','rideKeys','pause']:['list','soundTools','wash','tools','launch'];
+  const targets=phase==='assist'?['pov',touchRide?'miniOpen':'mapbox','rideFly','rideKeys','pause']:['list','soundTools','kitOpen','kitRack','kitPanel','kitBack','wash','tools','launch'];
   const id=task||targets[Number($('introNumber').textContent.split('/')[0])-1],r=gameRect($(id));
+  if(id==='kitRack'){
+   // The left safe inset and right padding are unequal. Check all nine buttons directly.
+   const buttons=[...$(id).querySelectorAll('button')].map(gameRect);
+   if(buttons.length!==9||buttons.some(b=>!b.width||!b.height||b.left<spot.left||b.right>spot.right||b.top<spot.top||b.bottom>spot.bottom))return 'rack highlight';
+   return
+  }
   if(getComputedStyle($(id)).visibility!=='visible'||r.width<1||r.height<1||Math.abs(spot.left+spot.right-r.left-r.right)>10||Math.abs(spot.top+spot.bottom-r.top-r.bottom)>10)return 'misaligned '+id
  };
  window.riderBounds=()=>{
@@ -57,9 +65,9 @@ function inspectRider(){
   }
  }
 }
-async function tour(browser,mobile,width,height,keep,edge=0){
+async function tour(browser,mobile,width,height,reduced,edge=0){
  const page=await browser.newPage({...mobile&&devices['iPhone 13'],viewport:{width,height},
-  reducedMotion:keep?'reduce':'no-preference'});
+  reducedMotion:reduced?'reduce':'no-preference'});
  const errors=[],prefix=width+'x'+height;
  page.on('pageerror',e=>{errors.push(e.message);console.error(e.stack?.slice(0,600))});
  page.setDefaultTimeout(30000);
@@ -71,6 +79,40 @@ async function tour(browser,mobile,width,height,keep,edge=0){
   await session.send('Emulation.setSafeAreaInsetsOverride',{insets})
  }
  const press=selector=>mobile?page.tap(selector):page.click(selector);
+ const saved=()=>page.evaluate(()=>localStorage.getItem('ghk/rider-kit/2'));
+ async function fittingTour(){
+  await step('kitOpen');
+  assert.equal(await page.innerText('#introNumber'),'03 / 09');
+  await press('#kitOpen');await step('kitRack');
+  const snapshot=()=>page.evaluate(()=>[rideOutfit(),...['kitRack','kitOptions','kitColors'].map(id=>
+   document.querySelector('#'+id+' button[aria-pressed=true]').outerHTML.split('>')[0])]);
+  const current=await snapshot(),initial=await saved();
+  for(const id of ['kitRack','kitPanel','kitBack']){
+   if(id!=='kitRack')await step(id);
+   assert.ok(await page.isHidden('#introPreference'));
+   assert.ok(await page.isDisabled('#kitApply'));
+   if(id==='kitPanel'&&width===844){
+    await page.setViewportSize({width,height:295});await step(id,'short');
+    await page.setViewportSize({width,height});await step(id,'restore')
+   }
+   await page.keyboard.press('Escape');await page.keyboard.press('ArrowLeft');
+   // Try real taps and synthetic clicks on the rack, model, paint and save.
+   for(const selector of ['#kitRack button:nth-child(2)','#kitOptions button:nth-child(2)','#kitColors button:nth-child(2)','#kitApply']){
+    const el=page.locator(selector),r=await el.boundingBox();
+    await (mobile?page.touchscreen.tap(r.x+r.width/2,r.y+r.height/2):page.mouse.click(r.x+r.width/2,r.y+r.height/2));
+    await el.evaluate(b=>b.click())
+   }
+   if(id!=='kitBack')await page.evaluate(()=>document.querySelector('#kitBack').click());
+   assert.equal(await page.getAttribute('#introGuide','data-task'),id);
+   assert.deepEqual(await snapshot(),current);
+   assert.equal(await saved(),initial);
+   await press(id==='kitBack'?'#kitBack':'#introNext')
+  }
+  await page.waitForSelector('#introGuide[data-phase=lobby]:not([data-task])[open]');
+  assert.ok(await page.isHidden('#wardrobe'));
+  assert.equal(await page.innerText('#introTitle'),'去洗車');
+  assert.equal(await saved(),initial)
+ }
  async function step(id,phase=id){
   await page.waitForSelector('#introGuide[data-task="'+id+'"]');
   await page.evaluate(()=>new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(()=>resolve()))));
@@ -78,16 +120,21 @@ async function tour(browser,mobile,width,height,keep,edge=0){
    const target=document.getElementById(id),rect=e=>e.getBoundingClientRect();
    const card=document.querySelector('#introCard'),c=rect(card),bounds=rect(document.querySelector('#introBounds'));
    const overlaps=(a,b)=>a.left<b.right&&a.right>b.left&&a.top<b.bottom&&a.bottom>b.top;
-   if(target.closest('[inert]'))return 'locked '+id;
+   const preview=id==='kitRack'||id==='kitPanel';
+   if(!!target.closest('[inert]')!==preview)return 'wrong lock '+id;
+   if(preview!==!!document.querySelector('#introNext').offsetWidth)return 'wrong next '+id;
    if(c.top<bounds.top-1||c.left<bounds.left-1||c.bottom>bounds.bottom+1||c.right>bounds.right+1)return 'bounds '+JSON.stringify(c);
    for(const el of [card,document.querySelector('#introCopy')]){
     if(el.scrollHeight>el.clientHeight+1||el.scrollWidth>el.clientWidth+1)return 'overflow '+el.id
    }
-   const fitting=['kitRack','wardrobe','kitBack'].includes(id);
+   const fitting=preview||id==='kitBack';
    for(const el of fitting?document.querySelectorAll('#kitStage,#kitRack,#kitPanel,#kitOrbit'):[target]){
     if(overlaps(c,rect(el)))return 'covered '+el.id
    }
    if(fitting){
+    for(const el of document.querySelectorAll('#wardrobe button')){
+     if((el.id==='kitBack'&&id==='kitBack')===!!el.closest('[inert]'))return 'unexpected input state '+el.outerHTML.slice(0,80)
+    }
     const p=riderBounds();
     if(!(p.top>p.card&&p.bottom<p.bar&&p.top<p.bottom))return 'rider '+JSON.stringify(p);
     const tags=[...document.querySelectorAll('#kitLabels div')].map(rect);
@@ -132,9 +179,14 @@ async function tour(browser,mobile,width,height,keep,edge=0){
  async function browse(phase){
   await page.waitForSelector('#introGuide[open][data-phase="'+phase+'"]');
   const n=await page.locator('#introSteps i').count();
-  assert.equal(n,5);
+  assert.equal(n,phase==='assist'?5:9);
   await page.keyboard.press('Escape');
   for(let i=0;i<n;i++){
+   if(phase==='lobby'&&i===2){
+    await fittingTour();
+    i+=3;
+    continue
+   }
    await inspect(phase,phase+i);
    assert.equal(await page.isVisible('#introPreference'),phase==='lobby'&&i===n-1);
    if(i===1){
@@ -142,7 +194,16 @@ async function tour(browser,mobile,width,height,keep,edge=0){
     await press('#introNext')
    }
    assert.ok((await page.innerText('#introNumber')).startsWith('0'+(i+1)));
-   if(phase==='lobby'&&i===n-1)await press('#introPreference');
+   if(phase==='lobby'&&i===6&&!mobile){
+    await page.keyboard.press('ArrowLeft');
+    await fittingTour();
+    await inspect('lobby','returnToWash')
+   }
+   if(phase==='lobby'&&i===n-1){
+    await press('#introPreference');await press('#introBack');
+    assert.ok(await page.isHidden('#introPreference'));
+    await press('#introNext');assert.ok(await page.isChecked('#introHide'))
+   }
    await press('#introNext')
   }
   console.log(prefix,phase,'passed')
@@ -152,56 +213,23 @@ async function tour(browser,mobile,width,height,keep,edge=0){
   await page.waitForSelector('#introSkip',{timeout:90000});
   await inspect('welcome','welcome');
   if(!mobile){
-   await press('#introSkip');await press('#routeSelect');
+   await press('#introSkip');
+   // A returning rider keeps their existing outfit throughout the tour.
+   await press('#kitOpen');await page.waitForSelector('#menu.dressing:not([inert])');
+   await press('#kitRack button:nth-child(2)');await press('#kitOptions button:nth-child(2)');
+   await press('#kitApply');await page.waitForSelector('#wardrobe:not([inert])');
+   assert.ok(await saved());await press('#kitBack');await page.waitForSelector('#menu:not(.dressing):not([inert])');
+   await press('#routeSelect');
    await press('#routes [data-route="1"]');await press('#lockRoute');
    await press('#keys');await press('#introReplay');await inspect('welcome','replay')
   }
-  await press('#introNext');await step('kitOpen');
+  const before=await saved(),outfit=await page.evaluate(()=>rideOutfit());
+  await press('#introNext');await step('routeSelect');
+  assert.equal(await page.innerText('#introNumber'),'01 / 04');
   await page.keyboard.press('Escape');await page.keyboard.press('ArrowRight');
-  await page.evaluate(()=>{document.querySelector('#introSkip').click();document.querySelector('#start').click()});
-  await press('#kitOpen');await step('kitRack');
-  await press('#kitRack button:nth-child(2)');await step('wardrobe');
-  const saved=()=>page.evaluate(()=>localStorage.getItem('ghk/rider-kit/2'));
-  if(keep){
-   if(width===667){
-    // Storage quota failure must leave a way to complete the fitting step.
-    await page.evaluate(()=>{
-     const set=Storage.prototype.setItem;
-     Storage.prototype.setItem=function(key,value){
-      if(key==='ghk/rider-kit/2')throw new DOMException('full','QuotaExceededError');
-      return set.call(this,key,value)
-     }
-    });
-    await press('#kitOptions button:nth-child(2)');
-    await press('#kitApply');await page.waitForSelector('#kitError');
-    assert.match(await page.innerText('#introNext'),/沿用原裝備/)
-   }
-   await press('#introNext');assert.equal(await saved(),null)
-  }else{
-   await press('#kitOptions button:nth-child(2)');
-   await press('#kitRack button:nth-child(4)');
-   await press('#kitOptions button:nth-child(2)');
-   await press('#kitColors button:nth-child(2)');
-   const part=await page.getAttribute('#kitOptions','data-part');
-   const item=await page.getAttribute('#kitOptions button[aria-pressed=true]','data-model');
-   const paint=await page.getAttribute('#kitColors button[aria-pressed=true]','data-finish');
-   assert.ok(await page.isHidden('#introNext'));
-   await page.evaluate(()=>document.querySelector('#kitBack').click());
-   assert.equal(await saved(),null);
-   await step('wardrobe','save');
-   if(width===844){
-    // Browser controls can expand during a fitting, even with a pending save.
-    await page.setViewportSize({width,height:295});
-    await step('wardrobe','short');
-    await page.setViewportSize({width,height});
-    await step('wardrobe','restore')
-   }
-   await press('#kitApply');
-   const data=JSON.parse(await saved());
-   assert.equal(data.gear[part-1],item);
-   assert.equal(data.finishes[part][item],paint)
-  }
-  await step('kitBack');await press('#kitBack');await step('routeSelect');
+  await page.evaluate(()=>{for(const id of ['introSkip','start','kitOpen'])document.getElementById(id).click()});
+  assert.ok(await page.isHidden('#wardrobe'));
+  assert.equal(await page.getAttribute('#introGuide','data-task'),'routeSelect');
   await press('#routeSelect');await step('lessonRoute');
   await page.evaluate(()=>{for(const q of ['#planCancel','#routes [data-route="2"]','#lockRoute'])document.querySelector(q).click()});
   await press('#lessonRoute');await step('lockRoute');
@@ -212,10 +240,8 @@ async function tour(browser,mobile,width,height,keep,edge=0){
   await page.waitForSelector('#introGuide.briefing[open]',{timeout:120000});
   assert.equal(await page.textContent('#introTitle'),'發動與起步');
   assert.ok(await page.isVisible('#introNext'));
-  if(!keep){
-   const data=JSON.parse(await saved());
-   assert.deepEqual(await page.evaluate(()=>rideOutfit()),[data.hat,...data.gear])
-  }
+  assert.deepEqual(await page.evaluate(()=>rideOutfit()),outfit);
+  assert.equal(await saved(),before);
   await press('#introNext');
   await page.waitForSelector('#introGuide',{state:'hidden'});
   assert.ok(await page.isVisible('#hud'));
@@ -254,22 +280,48 @@ async function tour(browser,mobile,width,height,keep,edge=0){
   assert.match(await page.innerText('#accept'),/繼續導覽/);
   await press('#accept');await browse('lobby');
   assert.ok(await page.isHidden('#introGuide'));
+  assert.equal(await saved(),before);
   assert.equal(await page.evaluate(()=>localStorage.getItem('ghk/garage-tour')),'hidden');
   await press('#keys');await press('#introReplay');await press('#introSkip');
   assert.ok(await page.isHidden('#introGuide'));
+  // Normal editing and storage errors are still available after the guide closes.
+  await press('#kitOpen');await page.waitForSelector('#menu.dressing:not([inert])');
+  await press('#kitRack button:nth-child(4)');
+  await press('#kitOptions button:nth-child(2)');
+  await press('#kitColors button:nth-child(2)');
+  assert.ok(await page.isEnabled('#kitApply'));
+  if(width===667){
+   await page.evaluate(()=>{
+    const set=Storage.prototype.setItem;
+    Storage.prototype.setItem=function(key,value){
+     if(key==='ghk/rider-kit/2')throw new DOMException('full','QuotaExceededError');
+     return set.call(this,key,value)
+    }
+   });
+   await press('#kitApply');await page.waitForSelector('#kitError');
+   assert.equal(await saved(),before)
+  }else{
+   const part=Number(await page.getAttribute('#kitOptions','data-part'));
+   const item=await page.getAttribute('#kitOptions button[aria-pressed=true]','data-model');
+   const paint=await page.getAttribute('#kitColors button[aria-pressed=true]','data-finish');
+   await press('#kitApply');await page.waitForSelector('#wardrobe:not([inert])');
+   const data=JSON.parse(await saved());
+   assert.equal(data.gear[part-1],item);
+   assert.equal(data.finishes[part][item],paint)
+  }
   assert.deepEqual(errors,[]);
-  console.log(prefix,'all three phases passed',keep?'existing outfit':'saved outfit')
+  console.log(prefix,'all three phases passed, preview locked, editing restored')
  }catch(error){
   console.error(await page.evaluate(()=>[document.querySelector('#introGuide').dataset.task,document.querySelector('#introTitle').innerText]));
-  await page.screenshot({path:'dist/departure-'+width+'.png'});throw error
+  await page.screenshot({path:'dist/departure-'+width+'.png',scale:'css'});throw error
  }finally{await page.close()}
 }
 (async()=>{
  const browser=await chromium.launch({channel:'chrome',args:['--enable-unsafe-swiftshader']});
  try{
-  for(const [mobile,w,h,keep,edge] of [[true,844,390,false,47],[true,812,295,false,44],[true,932,430,false,59],
+  for(const [mobile,w,h,reduced,edge] of [[true,844,390,false,47],[true,812,295,false,44],[true,932,430,false,59],
    [true,667,375,true],[true,568,320,true],[true,390,844,false,47],[false,1366,768,false]]){
-   if(!process.argv[2]||process.argv.slice(2).includes(String(w)))await tour(browser,mobile,w,h,keep,edge)
+   if(!process.argv[2]||process.argv.slice(2).includes(String(w)))await tour(browser,mobile,w,h,reduced,edge)
   }
  }finally{await browser.close()}
 })().catch(e=>{console.error(e);process.exitCode=1});

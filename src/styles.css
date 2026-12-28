@@ -3057,8 +3057,7 @@ body:has(#introGuide[open].padGuide.tightDemo) #ridePad .rightGrip{transform-ori
  margin-top:calc(60px + max(8px,env(safe-area-inset-top)));
  margin-bottom:clamp(0px,67px - 8vh,38px)
 }
-.guidedKit #kitBack[inert]{opacity:.36}
-.guidedKit #kitApply:enabled{outline:2px solid #ffac6c;outline-offset:2px}
+.guidedKit #kitPanel[inert] #kitBack{opacity:.42}
 #introGuide.kitGuide #introSpot{border-color:#ff994c;box-shadow:0 0 0 2px #44210d99,0 0 12px #ff904f85}
 #introGuide.kitGuide:not(.briefing) #introCard{
  display:flex;flex-direction:row;gap:6px;align-items:center;justify-content:space-between;
@@ -3122,7 +3121,7 @@ body:has(#introGuide[open] #introCard[data-dock=garage]) #launch{visibility:visi
 #introGuide #introCard[data-dock].short .introActions{padding-top:5px}
 #introGuide #introCard[data-dock].short #introPreference{margin:0;font-size:13px;min-height:29px}
 #introGuide #introCard[data-dock].short #introSound{display:none}
-#introGuide[data-phase=lobby] #introCard[data-dock=garage]{min-height:min(254px,var(--room))}
+#introGuide[data-phase=lobby]:not([data-task]) #introCard[data-dock=garage]{min-height:min(254px,var(--room))}
 #introGuide[data-phase=lobby] #introCard.compact #introPreference{min-height:29px;font-size:14px}
 /* 橫向瀏覽器工具列展開時，把頁碼併到標題列，仍留足勾選和翻頁的空間。 */
 #introGuide[data-phase=lobby] #introCard[data-dock=garage].short{padding:5px 10px}

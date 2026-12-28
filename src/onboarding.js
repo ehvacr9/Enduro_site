@@ -28,28 +28,29 @@ const orientationGuide=(()=>{
  const lobby=[
   ['list','rotate','選擇車款',touchRide?'點下方換車。單指旋轉，雙指縮放。':'點選車款或按 [←] [→] 換車。拖曳旋轉，滾輪縮放。'],
   ['soundTools','play','看儀表、聽聲浪','查看儀表、避震和燈號，也能試聽引擎聲與喇叭。'],
+  ['kitOpen','outfit','穿裝備','點「穿裝備」進去看看。導覽結束後就能自由試穿。'],
+  ['kitRack','outfit','下方九個裝備部位可以分別搭配',''],
+  ['kitPanel','outfit','右側可選款式與配色，儲存後套用',''],
+  ['kitBack','outfit','點「去越野」回車庫繼續導覽',''],
   ['wash','wash','去洗車','依車況清洗、保養。按「去越野」回車庫。'],
   ['tools','keys','車庫工具列','選天氣、看收藏和排名。到「個人設定」改名或同步紀錄。'],
   ['launch','flag','選好路線就出發','自己騎，或加入線上房間。']
  ];
  const preparation=[
-  ['kitOpen','outfit','先穿裝備','點橘框裡的「穿裝備」打開試穿間。'],
-  ['kitRack','outfit','點下方任一部位，開始試穿',''],
-  ['wardrobe','outfit','選款式和配色，或沿用原裝備',''],
-  ['kitBack','outfit','點「去越野」回車庫選路線',''],
   ['routeSelect','map','選擇練習路線','點橘框裡的路線縮圖。'],
   ['lessonRoute','map','點「新手教學」','沿停車場外的柏油環線練習。'],
   ['lockRoute','lock','鎖定柏油環線','點下方「確認路線」回車庫。'],
   ['start','flag','開始第一關','點「開始騎乘」，先看起步示範。']
  ];
- const fittingSteps=new Set(['kitRack','wardrobe','kitBack']);
+ const previewSteps=new Set(['kitRack','kitPanel']);
+ const inFitting=id=>previewSteps.has(id)||id==='kitBack';
  let index=0,lesson=false,reviewing=false,stopDemo,task;
  const locked=[];
  function setTask(id){
   for(const el of locked)el.inert=false;
   locked.length=0;
-  // 淡入前就預留提示列，切換部位、儲存、回車庫的過程不重新縮放人偶。
-  const fitting=fittingSteps.has(id),reserve=fitting||id==='kitOpen';
+  // 試穿間淡入前預留提示列，直到離場都保持同一個人偶視角。
+  const fitting=inFitting(id),reserve=fitting||id==='kitOpen';
   dialog.classList.toggle('kitGuide',fitting);
   if($('wardrobe').classList.contains('guidedKit')!==reserve){
    $('wardrobe').classList.toggle('guidedKit',reserve);
@@ -61,27 +62,31 @@ const orientationGuide=(()=>{
  function lock(el){
   if(!el.inert){el.inert=true;locked.push(el)}
  }
- function guide(i){
+ function pages(){return phase==='prepare'?preparation:phase==='assist'?assistance:lobby}
+ function step(i){
   index=i;
-  const [id,...content]=preparation[i];
-  setTask(id);
+  const rows=pages(),[id,...content]=rows[i];
+  // 點擊實際按鈕時用非模態視窗。試穿間只在進出時開放被指定的按鈕。
+  const guided=phase==='prepare'||id==='kitOpen'||inFitting(id);
+  if(dialog.open&&guided!==!!task)dialog.close();
+  setTask(guided?id:null);
+  if(!guided)return display(...content,rows.length);
   const target=$(id);
-  // 只鎖定操作路徑外的兄弟節點。保留過場、試穿檢查本來的 inert 狀態。
   for(let node=target;node.parentElement!==document.body;node=node.parentElement){
    for(const sibling of node.parentElement.children)if(sibling!==node)lock(sibling)
   }
-  if(id==='wardrobe')lock($('kitBack'));
+  const preview=previewSteps.has(id);
+  if(preview)lock(target);
   if(!dialog.open)dialog.show();
-  display(...content,preparation.length);
-  const focus=target.matches('button')?target:target.querySelector('button[aria-pressed=true]')||target.querySelector('button');
-  focus?.focus({preventScroll:true})
+  display(...content,rows.length);
+  (preview?next:target).focus({preventScroll:true})
  }
  function did(id){
   if(task!==id)return;
-  if(index===preparation.length-1){
+  if(id==='start'){
    close();phase='core';$('home').hidden=true
   }
-  else guide(index+1)
+  else step(index+1)
  }
  // inert 限制鍵盤焦點和觸控。再檢查合成 click，避免連點或捷徑啟動別的功能。
  window.addEventListener('click',e=>{
@@ -90,16 +95,6 @@ const orientationGuide=(()=>{
    e.preventDefault();e.stopImmediatePropagation()
   }
  },true);
- function outfitChanged(){
-  if(task!=='wardrobe')return;
-  const checking=$('wardrobe').inert,dirty=!$('kitApply').disabled,failed=!$('kitError').hidden;
-  next.hidden=checking||dirty&&!failed;
-  next.innerHTML=(failed?'沿用原裝備':'沿用這套')+icon('right');
-  $('introTitle').textContent=checking?'已儲存，正在檢查裝備':failed?'無法儲存，可重試或還原':dirty?'搭配好後，點「儲存」':preparation[index][2]
- }
- $('kitRack').addEventListener('click',e=>{
-  if(e.target.closest('button'))did('kitRack')
- });
  const keysIn=text=>text.replace(/\[([^\]]+)\]/g,'<kbd>$1</kbd>');
  // 使用與觸控相同的遊戲座標，直握強制橫向時也能避開瀏海與手勢區。
  const bounds=$('introBounds'),copy=$('introCopy'),spots=$('lessonSpots');
@@ -165,13 +160,14 @@ const orientationGuide=(()=>{
   if(task==='kitBack')$('kitPanel').scrollTop=$('kitPanel').scrollHeight;
   const id=task||pages()[index][0],targets=[...$(id).querySelectorAll('button')];
   // 電腦版的 M 鍵提示定位在地圖按鈕外，連同上方的朝向按鈕一起標示。
-  const visible=task==='wardrobe'?[]:(targets.length&&id!=='list'&&id!=='mapbox'?targets:[$(id)]).map(local).filter(r=>r.width&&r.height);
+  const whole=id==='list'||id==='mapbox'||id==='kitPanel';
+  const visible=(targets.length&&!whole?targets:[$(id)]).map(local).filter(r=>r.width&&r.height);
   const W=dialog.clientWidth,H=dialog.clientHeight;
   const left=max(2,min(...visible.map(r=>r.left))-4),top=max(2,min(...visible.map(r=>r.top))-4);
   const right=min(W-2,max(...visible.map(r=>r.right))+4),bottom=min(H-2,max(...visible.map(r=>r.bottom))+4);
   spot.hidden=!visible.length;
   if(visible.length)Object.assign(spot.style,{left:left+'px',top:top+'px',width:right-left+'px',height:bottom-top+'px'});
-  if(fittingSteps.has(task)){
+  if(inFitting(task)){
    const stage=local($('kitStage')),x=max(safe.left,stage.left+6);
    delete card.dataset.side;
    card.style.cssText='top:'+safe.top+'px;left:'+x+'px;width:'+(min(stage.right-6,safe.right)-x)+'px';
@@ -290,10 +286,9 @@ const orientationGuide=(()=>{
   $('introSkip').hidden=!welcome;
   $('introPreference').hidden=phase!=='lobby'||!finalStep;
   $('introNotice').hidden=true;
-  next.hidden=!!task&&task!=='wardrobe';
-  next.innerHTML=(welcome?'開始導覽':task?'沿用這套':lesson?(reviewing?'繼續練習':missed?'再試一次':'開始練習'):
+  next.hidden=!!task&&!previewSteps.has(task);
+  next.innerHTML=(welcome?'開始導覽':lesson?(reviewing?'繼續練習':missed?'再試一次':'開始練習'):
    !finalStep?'下一步':phase==='assist'?'查看成果':'完成導覽')+icon('right');
-  outfitChanged();
   dialog.classList.toggle('briefing',lesson);
   dialog.classList.toggle('padGuide',lesson&&touchRide);
   $('lessonKeys').innerHTML=lesson&&!touchRide?keyboardMap():'';
@@ -307,18 +302,14 @@ const orientationGuide=(()=>{
    $('introCopy').animate([{opacity:.25,transform:'translateY(4px)'},{opacity:1,transform:'none'}],{duration:160})
   }
  }
- function pages(){return phase==='assist'?assistance:lobby}
- function step(i){
-  index=i;display(...pages()[i].slice(1),pages().length)
- }
  function openGarage(){
   if(mode!=='garage'||washBay.active||dialog.open)return;
   leaveGaragePreview();lesson=false;phase='welcome';index=0;
   optOut.checked=hiddenOnEntry();
   display('flag','要開始新手導覽嗎？',
-   '<ol><li><b>核心騎乘</b>穿裝備，完成柏油環線 12 關</li>'+
+   '<ol><li><b>核心騎乘</b>選擇新手教學，完成柏油環線 12 關</li>'+
    '<li><b>輔助與視角</b>看圖認識視角、地圖與飛行</li>'+
-   '<li><b>周邊系統</b>回車庫認識選車、洗車與收藏</li></ol>'+
+   '<li><b>周邊系統</b>回車庫看車、認識穿裝備與洗車</li></ol>'+
    '<p>開始後可暫停或重練，無法中途略過。</p>',0)
  }
  function onEntry(){
@@ -347,15 +338,9 @@ const orientationGuide=(()=>{
  }
  function forward(){
   if(phase==='welcome'){
-   close();phase='prepare';guide(0);return
+   close();phase='prepare';step(0);return
   }
-  if(task){
-   if(task==='wardrobe'&&!$('wardrobe').inert){
-    if(!$('kitError').hidden)wardrobe.restore();
-    if($('kitApply').disabled)did(task)
-   }
-   return
-  }
+  if(task&&!previewSteps.has(task))return;
   if(lesson)return close();
   if(index<pages().length-1)return step(index+1);
   close();
@@ -386,7 +371,12 @@ const orientationGuide=(()=>{
  $('introSkip').onclick=skipWelcome;
  $('introBack').onclick=()=>{
   if($('introBack').hidden)return;
-  if(!lesson)return step(index-1);
+  if(!lesson){
+   // 從洗車頁回看時先回到穿裝備入口，不能在車庫指向試穿間內的按鈕。
+   let previous=index-1;
+   while(inFitting(pages()[previous][0]))previous--;
+   return step(previous)
+  }
   close(false);
   if(reviewing){
    delete record.practice[lessonItems[index][1]];
@@ -406,7 +396,7 @@ const orientationGuide=(()=>{
   if(lesson&&e.code==='KeyI'&&!e.repeat&&!e.altKey&&!e.metaKey&&!e.ctrlKey){e.preventDefault();close()}
   if(!lesson&&(phase==='assist'||phase==='lobby')&&!e.repeat&&!e.altKey&&!e.metaKey){
    if(e.key==='ArrowRight'){e.preventDefault();forward()}
-   if(e.key==='ArrowLeft'&&index){e.preventDefault();step(index-1)}
+   if(e.key==='ArrowLeft'&&index){e.preventDefault();$('introBack').click()}
   }
  };
  window.addEventListener('resize',position);
@@ -416,6 +406,6 @@ const orientationGuide=(()=>{
  layout.observe(bounds);
  // Safari 工具列和安全區可能晚於 resize 更新，追蹤當前按鈕的最終尺寸。
  for(const id of ['routeSelect','routePane','kitStage','kitPanel','kitRack','start','spec','tools','timebox','pov','mapbox'])layout.observe($(id));
- return {onEntry,briefing,replay,review,did,outfitChanged,afterRide,onGarage,
+ return {onEntry,briefing,replay,review,did,afterRide,onGarage,
   get inCore(){return phase==='core'},get returning(){return phase==='report'}}
 })();

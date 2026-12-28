@@ -208,7 +208,6 @@ const wardrobe=(()=>{
   draft=kitColorsFor(items,finishes);
   $('kitApply').disabled=!hasChanges();
   $('kitError').hidden=true;
-  orientationGuide.outfitChanged();
   $('kitNumber').textContent=pad(categories.indexOf(part)+1);
   $('kitPart').textContent=kitParts[part][0];
   const worn=kitModels.map((list,i)=>list.find(item=>item.id===items[i]));
@@ -240,7 +239,6 @@ const wardrobe=(()=>{
   catch{
    $('kitError').textContent='無法儲存，請檢查瀏覽器的儲存權限。';
    $('kitError').hidden=false;
-   orientationGuide.outfitChanged();
    $('kitPanel').scrollTop=$('kitPanel').scrollHeight;return false
   }
   saved.colors=draft;saved.items=items;saved.finishes=finishes;return true
@@ -251,16 +249,13 @@ const wardrobe=(()=>{
   $('kitError').hidden=true;
   if(reduced.matches){
    $('kitStatus').textContent='已儲存';
-   orientationGuide.did('wardrobe');
    $('kitBack').focus({preventScroll:true});
    return
   }
   busy=true;checking=performance.now();panel.inert=true;
-  orientationGuide.outfitChanged();
   try{await new Promise(resolve=>setTimeout(resolve,checks[part][0]))}
   finally{
    panel.inert=false;checking=0;busy=false;refresh();
-   orientationGuide.did('wardrobe');
    $('kitBack').focus({preventScroll:true})
   }
  };
@@ -277,7 +272,9 @@ const wardrobe=(()=>{
  const reduced=matchMedia('(prefers-reduced-motion: reduce)');
  let yaw,elevation,zoom,previous;
  function restore(){
-  items=saved.items;finishes=saved.finishes;resetZoom();displayed=null;select(categories[0])
+  items=saved.items;finishes=saved.finishes;resetZoom();displayed=null;
+  // 導覽以已穿戴的越野帽展示色票，平常進入仍由第一個部位開始。
+  select(panel.classList.contains('guidedKit')?0:categories[0])
  }
  async function transition(enter){
   const menu=$('menu');
@@ -463,5 +460,5 @@ const wardrobe=(()=>{
   applyCoat(bike,0);renderer.render(mannequin.room,studio);
   labels.draw(r,scale*zoom,zoom,checking)
  }
- return {outfit:()=>packOutfit(saved.items,saved.finishes),get active(){return active()},get moving(){return active()&&(checking||moveUntil>0||pending.length>0)},equip,draw,keydown,prepare,restore}
+ return {outfit:()=>packOutfit(saved.items,saved.finishes),get active(){return active()},get moving(){return active()&&(checking||moveUntil>0||pending.length>0)},equip,draw,keydown,prepare}
 })();
