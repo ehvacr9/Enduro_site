@@ -2972,6 +2972,10 @@ body:has(#introGuide[open].padGuide) #hud.touch #course{visibility:hidden}
 .briefing:not(.padGuide) #introCopy{grid-template-columns:minmax(0,1fr) 40%}
 .briefing #lessonDiagram{padding:0;overflow:hidden;min-width:0}
 .briefing #lessonDiagram svg{margin:0;aspect-ratio:250/124}
+#introGuide #liftMethods:not([hidden]){display:grid;grid-column:1/-1;grid-template-columns:1fr .72fr 1.42fr;gap:4px}
+#introGuide #liftMethods button{min-height:36px;padding:0 4px;white-space:nowrap;font-size:14px;line-height:1.15;background:#122c2b;border:1px solid #426361;color:#cae2db;border-radius:7px}
+#introGuide #liftMethods button[aria-pressed=true]{background:#58371c;border-color:#ffb977;color:#ffdaac}
+#introGuide.padGuide #liftMethods button{font-size:12px;padding:0 2px}
 .demoFoot{position:relative;padding:4px 0 6px;font-size:12px;color:#adf7de;background:#092022}
 .demoFoot i{position:absolute;bottom:0;left:0;width:100%;height:3px;background:#78ebbf;transform-origin:left}
 .briefing #introText li{color:#a6bcba}

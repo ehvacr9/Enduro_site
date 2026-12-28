@@ -54,6 +54,20 @@
 
 遊戲與房間服務分開建置。先在根目錄執行 `node build.mjs`，再執行 `npm ci --prefix room`、`node room/test.mjs`、`node room-test.cjs`。後者需要 Playwright 與 Chrome，會啟動暫時的本機伺服器，驗證兩個獨立瀏覽器環境。參見[單房服務與連線設定](../room/README.md)。
 
+### 0.40.0 騎姿與孤輪
+
+完整教學的分段門直接取自 `lessonRoute.targets`。第 12 關沿 76 巷向右轉回同一條起點線，全程約 1,499 公尺。動作完成後繼續騎到出口，下一段在同一里程以預設車速、檔位接手。結算後的單項重練保留較短的練習區。第 6 關改練行進間前移、後移和回正，車輛實際收油減速的物理與音效仍保留。
+
+- [Dirt Rider 的越野站姿訪談](https://www.dirtrider.com/story/how-to/pro-riding-tip-benefits-of-standing-while-riding-dirt-bike/)談到腿部吸收顛簸的作用。第 7 關依輪距與軸距取樣三條軟質緩衝帶，僅教學場內生效。站姿時膝髖隨懸吊速度屈伸。須有站穩、站姿通過起伏和主動坐回三個動作。
+- [低速與高速轉向動作研究](https://trid.trb.org/View/1560935)與 [Dirt Rider 的彎道動作說明](https://www.dirtrider.com/motocross-cornering-and-riding-tips/)提供轉彎時身體相對車身的參考。低速向外移髖，頭部比髖部先轉。伸腿時逐步交給原有的外腳踏支撐動作。
+- [事故類型觀察](https://www.sciencedirect.com/science/article/pii/S0735675716303989)與 [SAE 四起事故影像分析](https://www.jsheld.com/uploads/Video-Analysis-of-Motorcycle-and-Rider-Dynamics-During-High-Side-Falls.pdf)用來區分滑倒與反拋。遊戲不把每次後輪側滑都當成反拋。前輪失去抓地時依煞車負載俯身，後輪滑移時依打滑量扭肩，觸地後屈肘收手。動作幅度與延遲為遊戲參數。
+- [RevZilla 的抬輪力矩說明](https://www.revzilla.com/common-tread/understanding-why-motorcycles-wheelie)提供重心與驅動力的參考。第 10 關的按鈕只切換示範。`clutchCharge` 共用離合器分離、轉速差與油門訊號，彈放時讓衝量在咬合後才加快衰減。遊戲根據後輪推力、重心和瞬間俯仰力矩決定起輪。前輪抬高超過 9 度且正常落地才記錄實際方式。這些門檻是遊戲調校值，不能用來推斷實車能力。
+- 單機的移動、停靠與休息車友只使用 `makeTrailRider` 的簡化車，無須準備六款近距離模型。線上真人仍保留近距離車與穿搭，玩家本車不受影響。
+
+建置後執行 `node tutorial-test.cjs --practice-only` 逐關騎完環線，`node mobile-guides-test.cjs` 檢查六種尺寸。`node mobile-wheelie-test.cjs --shots` 透過 Chrome 模擬橫向手機實際觸控，再以可重複的 60 Hz 感測輸入及 120 Hz 物理步比較 19 車。`node trail-finish-test.cjs` 檢查單人騎乘及飛行的簡化車。
+
+第 10 關以乾地、一檔、相同手機操作節奏測試 19 車。11 款三種方式皆能抬輪並落地。KLX230、XG250 Tricker、Serow 250、390 Adventure、DT125 在站孤及站姿彈離合器達標。R 1250 GS、CRF150L 和台規 VR150H 在站姿彈離合器達標。示範預選依這組結果推薦，玩家仍可改選。另測試每款車未補油、離合器未放、觸控取消、短觸油門和煞車介入，95 組均未誤計。以上為遊戲腳本測試，不代表實車限制。
+
 ### 0.39.2 彎內腳提示與物理測試
 
 - `src/physics.js` 在輪胎、轉向與地面接觸更新後呼叫 `lessonLeg`。第九項採計同側重心穩定至少 40 毫秒，或靴底實際受力。放開並收回才完成。取消觸控、手指滑出容許範圍、雙腿同按、已經換彎仍按著舊側都會清掉待定成果。

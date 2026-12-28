@@ -131,7 +131,23 @@ const orientationGuide=(()=>{
   $('introText').innerHTML=!lesson?keysIn(text):'<ol>'+text.map(line=>'<li>'+lessonLine(line)+'</li>').join('')+'</ol>';
   $('lessonDiagram').hidden=!lesson;
   const note=$('lessonResumeNote');
+  const choices=$('liftMethods');
+  choices.hidden=!lesson||index!==9;
+  if(!choices.hidden){
+   choices.replaceChildren(...liftMethods.map((name,method)=>{
+    const button=document.createElement('button');
+    button.type='button';button.textContent=name;
+    button.setAttribute('aria-pressed',String(method===liftChoice()));
+    button.onclick=()=>{
+     record.station.method=method;
+     display(symbol,title,lessonBriefing(index),total)
+    };
+    return button
+   }))
+  }
   const reminder=lesson&&!reviewing?(index===8?'左彎換左腿。內腳能幫助平衡，無須等到撐地。':
+   index===9?liftNote():
+   index===6?'讓腿吸收顛簸，減少上身晃動。':
    index?lessonItems[index][2]+' 檔行進中接手':'從空檔熄火開始'):'';
   note.textContent=reminder;
   note.hidden=!reminder;

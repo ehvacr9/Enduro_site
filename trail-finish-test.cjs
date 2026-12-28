@@ -46,15 +46,15 @@ phoneTest(probe,async page=>{
  await page.tap('#introSkip');await page.tap('#routeSelect');await page.tap('[data-route="0"]');
  await page.tap('#lockRoute');await page.tap('#start');await page.tap('#chooseArrows');
  await page.waitForFunction(()=>trailStatus().mode==='ride');
- const ride=await status();assert.ok(ride.finish&&ride.first);assert.equal(ride.fleet,6);
+ const ride=await status();assert.ok(ride.finish&&ride.first);assert.equal(ride.fleet,0);assert.equal(ride.near,0);
  await page.keyboard.press('KeyV');await page.waitForFunction(()=>!trailStatus().first);
  const frames=await page.evaluate(()=>sweepFinish());
  assert.equal(frames.length,19);assert.ok(frames.every(n=>n>1000));
  console.log('PASS 19 local bikes with the terrain, daylight, rain, mud, night and sunset');
  await page.tap('#rideFly');await page.waitForFunction(()=>trailStatus().mode==='fly');
- for(const [d,expected] of [[3,true],[5.6,true],[9,false],[5.6,false],[3,true]]){
+ for(const d of [1,3,5.6,9,5.6,3]){
   const s=await page.evaluate(v=>nearRider(v),d);
-  assert.ok(s.visible&&s.active);assert.equal(s.close,expected,JSON.stringify({d,s}))
+  assert.ok(s.visible&&s.active);assert.equal(s.close,false,JSON.stringify({d,s}))
  }
  await page.waitForSelector('#loader',{state:'hidden'});
  await page.tap('#airBack');
@@ -67,5 +67,5 @@ phoneTest(probe,async page=>{
  await page.evaluate(()=>endTest());
  assert.ok((await status()).restored);
  assert.deepEqual(errors,[]);
- console.log('PASS third person, flight near/far hysteresis, return to riding and garage restoration')
+ console.log('PASS third person, simple virtual bikes at every flight distance, return to riding and garage restoration')
 }).catch(e=>{console.error(e);process.exitCode=1});

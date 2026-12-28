@@ -93,7 +93,6 @@ const trailTraffic=(()=>{
    rig.removeKit();
    if(r){
     r.rig=null;
-    if(!r.remote&&r.motor){r.motor.dispose();r.motor=null}
    }
    rig.owner=null;rig.root.visible=false
   }
@@ -770,21 +769,7 @@ const trailTraffic=(()=>{
   collisionTime+=h;
   if(collisionTime>=1/60){collisionTime=0;resolveRiders();encounters()}
  }
- // 騎乘、休息與飛行固定使用同一位車友的模型，不因距離排序把另一輛車換到眼前。
- // Local companions use six engine profiles. Prepare just those six models.
- async function prepareFleet(){
-  let start=performance.now();
-  for(const _ of prepareMotorcycles(fleet)){
-   if(performance.now()-start>7){await new Promise(requestAnimationFrame);start=performance.now()}
-  }
- }
- function soloDetail(r,d2){
-  const near=d2<(r.motor?6.6:5.4)**2;
-  if(near===!!r.motor||!models[r.bikeIndex]?.roomBike.ready)return false;
-  if(near)r.motor=nearMotorcycle(r.bikeIndex);
-  else{r.rig?.removeKit();r.motor.dispose();r.motor=null}
-  return true
- }
+ // 虛擬車友全程沿用物件池的簡化車，近距離實車模型只供線上真人使用。
  async function prepareRoom(){
   // Keep mesh creation out of the first full snapshot, particularly on mobile.
   let start=performance.now();
@@ -822,13 +807,6 @@ const trailTraffic=(()=>{
   for(let i=0;i<max(actors.length,pool.length);i++){
    const r=actors[i],rig=pool[i]??=makeTrailRider(...colors[i%colors.length]);
    if(r)r.range=(r.x-eye.x)**2+(r.z-eye.z)**2;
-   if(r&&!r.remote){
-    const planar=(view.x-r.x)**2+(view.z-r.z)**2;
-    if(r.motor||planar<49||!flying&&r.range<49){
-     const d2=planar+(view.y-(getHeight(r.x,r.z)+.9))**2;
-     soloDetail(r,flying?d2:min(r.range,d2))
-    }
-   }
    if(r?.remote){
     // Share one terrain sample between distance, culling and the animated rig.
     r.floorY=high?undefined:getHeight(r.x,r.z);
@@ -878,5 +856,5 @@ const trailTraffic=(()=>{
    nextKit.closeKit.prepare(until)
   }else if(nextBike&&!builtBike&&!retired)nextBike.fullBike=nearMotorcycle(nextBike.bikeIndex)
  }
- return {startRide,prepareRoom,prepareFleet,soloDetail,warmFleet:()=>warmRoomModels(fleet),clear,move,update,contact,separate,talkHUD,get speech(){return speech},advance,driver,driverAt,lineup,pool,riders,yieldToHorn,routePoint,readLine,motor}
+ return {startRide,prepareRoom,clear,move,update,contact,separate,talkHUD,get speech(){return speech},advance,driver,driverAt,lineup,pool,riders,yieldToHorn,routePoint,readLine,motor}
 })();

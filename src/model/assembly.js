@@ -210,6 +210,16 @@ function riderPose(m,weight,roll,drop,stunt=0,state=p,fall=null){
  torso.rotation.set(-.24-.26*rise+.29*weight-.31*stunt+walk*(.164+.052*cos(2*stride)),.075*walk*sin(stride)+.544*look,-roll*(.49+.27*rise-1.12*support)-.042*walk*sin(stride)+.102*look,'YXZ');
  // 視線先尋找彎道出口，手仍固定在握把上。
  torso.rotation.y-=.095*support*Math.sign(pView.leg);
+ const free=1-max(walk,fall?.loss||0,stunt);
+ const outside=(pView.counterBody||0)*(1-support)*free;
+ const gaze=(pView.lookTurn||0)*(1-.6*support)*free;
+ const compress=(pView.kneeFlex||0)*free;
+ torso.position.x-=.038*outside;
+ torso.position.y-=compress;
+ torso.position.z+=.32*compress;
+ torso.rotation.z+=.145*outside;
+ torso.rotation.y-=.095*gaze;
+ torso.rotation.x-=1.28*compress;
  if(m.kicker&&m.startPose){
   const {brace,push}=m.startPose,load=brace*(1-.63*push),height=m.kicker.hip;
   torso.position.y+=height*load;
@@ -227,6 +237,8 @@ function riderPose(m,weight,roll,drop,stunt=0,state=p,fall=null){
  }
  m.rider.helm.rotation.set(.14*rise-.26*stunt-.108*look+(fall?.dive||0)*.48,
   1.549*look-(fall?.yaw||0)-.17*support*Math.sign(pView.leg),.067*sin(PI*look)+roll*(fall?.brace||0)*.32,'YXZ');
+ m.rider.helm.rotation.y-=.23*gaze;
+ m.rider.helm.rotation.x+=compress;
  function move(o,a,b){let v=b.clone().sub(a);o.position.copy(a).lerp(b,.5);o.scale.y=v.length();alignFabric(o,v.normalize())}
  positionFeet(m,move,pView,fall);
  for(let {a,c,el,glove,wrist,tricep,s} of arms){
@@ -243,7 +255,7 @@ function riderPose(m,weight,roll,drop,stunt=0,state=p,fall=null){
   const axis=glove.position.clone().sub(shoulder),span=max(.001,axis.length());
   axis.divideScalar(span);
   const elbow=s>0?m.startPose?.brace||0:0;
-  const pole=V(s,-.34+.19*rise+.35*elbow,.34-.06*elbow);
+  const pole=V(s,-.34+.19*rise+.35*elbow+compress-.09*s*outside,.34-.06*elbow);
   pole.addScaledVector(axis,-pole.dot(axis)).normalize();
   const upper=.303,forearm=.349,along=.5*(span+(upper**2-forearm**2)/span);
   el.position.copy(shoulder).addScaledVector(axis,along).addScaledVector(pole,sqrt(max(.004,upper**2-along**2)));

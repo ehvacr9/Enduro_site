@@ -28,7 +28,7 @@ function install(){
  window.showResults=(drill=false)=>{
   $('introGuide').close();
   check=plan.targets.length;
-  record.practice={steering:true,balance:true,control:true,upshift:true,gates:true,third:true,leg:true,engineBrake:true};
+  record.practice={steering:true,balance:true,control:true,upshift:true,gates:true,third:true,leg:true,transfer:true};
   record.drill=drill?{index:1,saved:{downshift:true}}:null;
   finishLesson()
  };
@@ -95,8 +95,8 @@ function install(){
    case 4:shift(false,2);s.downshift=true;step(null);break;
    case 6:step('站立');step(null,{standing:true});step('坐下',{awaitSeat:true});break;
    case 5:
-    step('油門',{signal:0},{ArrowUp:.35});step(null,{coastReady:true});
-    s.engineBrake=true;step(null,{v:4});break;
+    step(null,{transferPhase:0});step(null,{transferPhase:1});step(null,{transferPhase:2});
+    s.transfer=true;step(null,{v:4});break;
    case 7:
     step('離合器');step('油門',{clutch:.5});step('離合器',{}, {ArrowUp:.3});
     step('離合器',{feathered:true},{ArrowUp:.3});s.control=true;step(null,{clutch:0});break;
@@ -108,7 +108,7 @@ function install(){
     step(null,{steer:.5,lean:.06,practiceLeg:1},{KeyD:true});
     step('右腿',{steer:0,lean:0},{KeyD:true});
     s.leg=true;step(null);break;
-   case 9:step('站立');step(null,{standing:true});step('油門',{weight:.6});step(null,{activeLift:true});break;
+   case 9:step('站立');step(null,{standing:true,stand:1});step('油門',{shiftBody:.8});step(null,{activeLift:true,lift:.25});break;
    case 10:step('油門',{v:6},{ArrowUp:.3});step('煞車');step('煞車',{slowed:true},{ArrowDown:.4});break;
    case 11:
     step('離合器');step('煞車',{clutch:.9},{Space:true});
@@ -121,7 +121,7 @@ function install(){
  window.inspectGuide=()=>{
   const safe=gameRect($('introBounds')),card=gameRect($('introCard')),issues=[];
   const overlaps=r=>r.left<card.right&&r.right>card.left&&r.top<card.bottom&&r.bottom>card.top;
-  for(const el of document.querySelectorAll('#introCard,#introNext,#introBack,#introPreference')){
+  for(const el of document.querySelectorAll('#introCard,#introNext,#introBack,#introPreference,#liftMethods button')){
    if(!el.offsetWidth)continue;
    const r=gameRect(el);
    if(r.left<safe.left-1||r.right>safe.right+1||r.top<safe.top-1||r.bottom>safe.bottom+1||
@@ -240,6 +240,17 @@ phoneTest(install,async(page,send)=>{
    const [info,issues]=await page.evaluate(i=>[previewGuide(i),inspectGuide()],i);
    results.push(info.hint);
    if(issues.length)failures.push(['lesson',size,i+1,issues]);
+   if(i===9){
+    const methods=await page.evaluate(()=>{
+     const errors=[];
+     for(const n of [0,2,1]){
+      $('liftMethods').children[n].click();
+      errors.push(...inspectGuide())
+     }
+     return errors
+    });
+    if(methods.length)failures.push(['lift choices',size,methods])
+   }
    if(process.argv.includes('--shots')&&size[0]===844&&size[1]===390&&[1,8,9].includes(i))await page.screenshot({path:'dist/lesson'+i+'.png',scale:'css'})
    const steps=await page.evaluate(i=>stepsAt(i),i);
    if(steps.length)failures.push(['actions',size,i+1,steps])

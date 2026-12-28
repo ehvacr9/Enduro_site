@@ -275,7 +275,6 @@ function begin(){
     setPracticeArea(0)
    }
    else{
-    if(!publicRoom.active)await trailTraffic.prepareFleet();
     trailTraffic.startRide(publicRoom.active);
     if(publicRoom.active)await trailTraffic.prepareRoom();
     trafficDetails??=riderDetails(trailTraffic.pool)
@@ -291,7 +290,7 @@ function begin(){
    model.rider.torso.traverse(o=>{if(o.material?.map)renderer.initTexture(o.material.map)});
    // Submit the room shaders for both the screen and offscreen targets.
    // Warming only the lens target can stall the first low flight or chase view.
-   const releaseWarmup=publicRoom.active?warmRoomModels():plan.lesson?null:trailTraffic.warmFleet();
+   const releaseWarmup=publicRoom.active?warmRoomModels():null;
    try{
     await prepareRidePrograms();
     await paintLoading(96,'調整後視鏡與水面倒影');

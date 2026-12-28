@@ -378,7 +378,6 @@ async function enterFlight(withMouse=true){
    sun:worldSun.position.clone(),target:worldSun.target.position.clone(),mirror:reflectFactor.value,code:firstView};
   if(a.from==='ride'&&firstView){firstView=false;camReset=true;view(.01)}
   setAirScene(true);
-  if(!publicRoom.active&&a.beacons.length)await trailTraffic.prepareFleet();
   trailTraffic.update(airCam.position,a.beacons);
   if(a.beacons.length)trafficDetails??=riderDetails(trailTraffic.pool);
   renderer.shadowMap.enabled=false;renderer.shadowMap.autoUpdate=false;renderer.shadowMap.type=T.PCFSoftShadowMap;
@@ -390,7 +389,7 @@ async function enterFlight(withMouse=true){
   await aerial.prepare();
   parkForFlight();
   await paintLoading(98,'預備近地光影');
-  const release=publicRoom.active?warmRoomModels():a.beacons.length?trailTraffic.warmFleet():null;
+  const release=publicRoom.active?warmRoomModels():null;
   try{await warmLighting()}finally{release?.()}
   world.updateMatrixWorld(true);
   for(let id of ['menu','hud','back','planner'])$(id).hidden=true;

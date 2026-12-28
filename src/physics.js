@@ -15,14 +15,26 @@ function resetState(s,ignitionPending=false){
 function contactRide(h,init=false){
  const l=model.l,dx=sin(p.heading)*l,dz=-cos(p.heading)*l;
  const fw=footprint(p.x+dx,p.z+dz,model.frontR),rw=footprint(p.x-dx,p.z-dz,model.rearR);
- const a=fw.y,z=rw.y;
+ let a=fw.y,z=rw.y;
+ p.onBand=false;
+ // 僅第七項的軟質減速帶有高度。用兩輪各自的位置取樣，後輪依軸距稍後壓過。
+ if(plan.lesson&&record.station?.bands){
+  for(const {a:q,half} of record.station.bands){
+   const x=p.x-q.x,y=p.z-q.z,d=x*q.fx+y*q.fz;
+   if(abs(d)>l+.6||abs(y*q.fx-x*q.fz)>half)continue;
+   const axis=dx*q.fx+dz*q.fz;
+   const front=1-smooth(0,.56,abs(d+axis)),rear=1-smooth(0,.56,abs(d-axis));
+   a+=.046*front;z+=.046*rear;
+   if(max(front,rear)>.25)p.onBand=true
+  }
+ }
  // 起輪時高於前輪接觸面的木材才會碰到前輪。地面坡度仍從前後輪跡取得。
  const noseLight=smooth(.055,.29,p.lift);
  const supportF=a-noseLight*fw.penetration;
  const angle=Math.atan((supportF-z)/(l*2)),base=(supportF+z)*.5;
  if(init){
   p.height=base;p.pitch=p.roadPitch=angle;p.front=a;p.rear=z;
-  p.support=base;p.supportV=0;p.touchdown=0;return
+  p.support=base;p.supportV=0;p.touchdown=0;p.counterBody=p.lookTurn=p.kneeFlex=0;return
  }
  woodResponse(fw,rw,h);
  // 對地速度要從連續兩次的地面高度算，不能拿上一步懸空的車身當作地面。
@@ -60,7 +72,14 @@ function contactRide(h,init=false){
  if(!p.air)p.roadPitch=approach(p.roadPitch,angle,10.5,h);
  if(p.air)p.pitch=clamp(p.pitch+h*(.24*p.bal+.115*p.throttle-.185-.27*p.braking),-.72,.73);
  else p.pitch=approach(p.pitch,angle,26,h);
- p.weight=approach(p.weight,clamp(p.bal-(p.pilot?0:p.roadPitch*1.75),-1,1),8,h)
+ p.weight=approach(p.weight,clamp(p.bal-(p.pilot?0:p.roadPitch*1.75),-1,1),8,h);
+ // 低速先轉頭，髖部向外側承重。站姿以膝吸收車架上移量，伸展略慢於壓縮。
+ const grounded=p.air||p.walk.drop||p.activeLift?0:smooth(.4,1.8,p.v);
+ const turn=grounded*clamp(.66*p.steer+1.35*p.lean,-1,1);
+ p.lookTurn=approach(p.lookTurn,turn,11,h);
+ p.counterBody=approach(p.counterBody,turn*(1-smooth(4,10,p.v)),6.6,h);
+ const flex=p.stand*clamp(.014*max(0,p.supportV)+.31*max(0,p.cf+p.cr)+.003*max(0,-p.acc),0,.058);
+ p.kneeFlex=approach(p.kneeFlex,flex,flex>p.kneeFlex?23:8,h)
 }
 // 手動轉向。以 1/120 秒步進，把按鍵行程、前輪舵角和車體傾角分開處理。
 function steeringInput(h,key,speed,tilt=false){
@@ -444,6 +463,13 @@ function updateClutch(){
  p.pressure=clutchPressure(b,1-p.clutch);
  p.coupling=clutchCoupling(b,p.pressure,p.gear,p.rpm,p.throttle,p.v+p.spinSpeed,sin(p.roadPitch))
 }
+// 釋放前的轉速差和拉桿狀態同時供教學與傳動讀取。半聯動推回不會儲存衝量。
+function clutchCharge(){
+ if(p.heldClutch<=.095||p.shiftClutch||p.shift||p.neutral||p.stalled||p.air||p.stun||
+    keys.ArrowDown||!keys.ArrowUp||p.pressure>0)return 0;
+ const wheelRpm=(p.v+p.spinSpeed)*b.rev/b.road[p.gear-1];
+ return smooth(.24,.74,(p.rpm-max(b.idle,wheelRpm))/b.rev)*p.throttle
+}
 function clutchStep(h,brake){
  if(p.padShift)servicePadShift(h);
  // 全分離才允許換檔和帶檔發動。手指仍在滑桿上時依行程接合，不把緩放算成彈離合。
@@ -454,15 +480,13 @@ function clutchStep(h,brake){
  }else if(pull!==null){
   p.clutch=pull;p.heldClutch=0;p.impulse=0
  }else{
-  if(p.heldClutch>.095&&!p.shiftClutch&&!p.shift&&!p.neutral&&!p.stalled&&!brake&&keys.ArrowUp){
-   const wheelRpm=(p.v+p.spinSpeed)*b.rev/b.road[p.gear-1];
-   p.impulse=smooth(.24,.74,(p.rpm-max(b.idle,wheelRpm))/b.rev)*p.throttle
-  }
+  if(p.heldClutch)p.impulse=clutchCharge();
   const spring=p.shiftClutch>0?9:p.shiftClutch<0?7.1:5.6;
   p.heldClutch=0;p.clutch=max(0,p.clutch-h*spring)
  }
- p.impulse=max(0,p.impulse-2.75*h);
- if(brake||p.air||p.stun||p.neutral||p.stalled)p.impulse=0;
+ // 手指鬆開後須等拉桿回到接合點才開始傳力，避免在空行程就耗掉大半轉速差。
+ p.impulse=max(0,p.impulse-h*(.42+2.33*p.pressure));
+ if(brake||p.air||p.stun||p.neutral||p.stalled||!keys.ArrowUp)p.impulse=0;
  updateClutch();
  if(!p.shift&&p.pressure===1)p.shiftClutch=0;
  p.launchLoad=launchLoad();

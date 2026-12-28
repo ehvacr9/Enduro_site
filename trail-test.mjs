@@ -1180,6 +1180,27 @@ source.push(`
     p.rpm=max(b.idle,v*b.rev/b.road[gear-1])
    }
    function rideTicks(n){for(let j=0;j<n;j++)rideStep(step)}
+   enterDrill(5,2,6);
+   keys.balance=.72;rideTicks(40);
+   assert.ok(!p.transferPhase&&!record.practice.transfer,'rear first');
+   keys.balance=-.68;rideTicks(52);assert.equal(p.transferPhase,1);
+   keys.balance=.71;rideTicks(52);assert.equal(p.transferPhase,2);
+   assert.ok(!record.practice.transfer,'must return to neutral');
+   keys.balance=0;rideTicks(54);assert.ok(record.practice.transfer,b.code+' weight transfer');
+   for(const stand of [0,1]){
+    enterDrill(6,1,4.5);p.stand=stand;
+    const a=plan.targets[5],station=record.station;
+    record.station={bands:[{a,half:2.18}]};
+    let knee=0,front=0,rear=0;
+    for(let j=-62;j<=62;j++){
+     p.x=a.x+a.fx*j*step*p.v;p.z=a.z+a.fz*j*step*p.v;
+     contactRide(step,j===-62);
+     if(p.onBand){if(j<0)front++;else rear++}
+     knee=max(knee,p.kneeFlex)
+    }
+    assert.ok(front&&rear&&knee<=.058&&(stand?knee>.001:knee===0),b.code+' both wheels and knees');
+    record.station=station
+   }
    enterDrill(7,2,4);
    ridePad.pull=.5;rideTicks(34);assert.ok(!p.feathered);
    keys.ArrowUp=.28;rideTicks(40);
@@ -1196,6 +1217,7 @@ source.push(`
      if(when!=='straight')keys.tilt=sign*(when==='outside'?-.68:.68);
      rideTicks(43);
      const expected=when==='before'||when==='during';
+     if(expected)assert.ok(sign*p.lookTurn>0&&sign*p.counterBody>0,b.code+' turn anticipation');
      assert.equal(p.practiceLeg,expected?sign:0,b.code+' '+when+' side '+sign);
      assert.ok(!record.practice.leg,'no credit until peg return');
      clearKeys();rideTicks(27);

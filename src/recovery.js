@@ -95,15 +95,17 @@ function fallPose(p,roll){
  const support=tip?smooth(.01,.17,age)*(1-smooth(.34,.73,age)):0;
  const catchBar=rear?smooth(.03,.18,age)*(1-smooth(.22,.53,age)):0;
  // 後輪滑移時肩膀先朝行進方向回正，前輪滑脫時身體隨突然縮短的前叉俯下。
- const twist=side*(.55*catchBar+.18*low-.12*support)*loss;
- const dive=((front?.30:rear?.09:.035)*(1-.6*settle)+.13*impact)*loss;
- const reach=(tip?.88:front?.72:.46)*smooth(.54,1.28,abs(roll))*loss;
+ const spin=clamp(c.rearSlip||0),brake=clamp(c.load||0);
+ const twist=side*((.39+.25*spin)*catchBar+.18*low-.12*support)*loss;
+ const dive=((front?.22+.14*brake:rear?.09:.035)*(1-.6*settle)+.13*impact)*loss;
+ // 身體落地後手肘收回，不再把手腕鎖在遠處的地面。視線追隨肩膀稍晚。
+ const reach=(tip?.88:front?.72:.46)*smooth(.54,1.28,abs(roll))*loss*(1-.44*settle);
  return {side,tip,front,rear,low,loss,twist,dive,reach,
   brace:(.32+.31*support+.13*catchBar+.085*settle)*loss,
   plant:(support+(1-support)*low*.69)*loss,
   tuck:(rear?.97:front?.83:.52)*low*loss,
   shift:(.094*catchBar+.062*support-.052*low)*loss,
-  yaw:side*(.14*support-.21*catchBar-.095*low)*loss,
+  yaw:side*(.14*support-(.14+.13*spin)*catchBar-.095*low)*loss*smooth(.025,.19,age),
   dip:(.24*support+.48*dive-.083*settle*low+.17*impact)*loss,
   horizon:((tip?.58:rear?.76:.87)-.105*settle)*loss}
 }
