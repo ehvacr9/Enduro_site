@@ -266,7 +266,8 @@ function begin(){
    $('hud').classList.toggle('training',!!plan.lesson);$('coach').hidden=!plan.lesson;
    if(plan.lesson){
     trailTraffic.clear();
-    record.practice={control:false,restart:false,upshift:false,third:false,downshift:false,stand:false,horn:false,engineBrake:false,leg:false,lift:''}
+    record.practice={};
+    setPracticeArea(0)
    }
    else{
     if(!publicRoom.active)await trailTraffic.prepareFleet();
@@ -305,11 +306,16 @@ function begin(){
    washBay.depart();
    $('loader').hidden=true;
    if(touchRide)await tiltSteering.enterRide();
-   beginCountdown()
-  }catch(e){publicRoom.leave();if(model)rideParts(model,false);runConfig=null;soundSet();$('retryLoad').hidden=false;$('loader').hidden=false;$('status').textContent='載入失敗　'+e.message;console.error(e)}
+   if(plan.lesson){
+    $('countdown').hidden=$('clock').hidden=true;
+    $('progress').hidden=$('hud').hidden=false;
+    mode='pause';soundSet();hud(0);updateMini(performance.now());orientationGuide.briefing()
+   }else beginCountdown()
+  }catch(e){clearPracticeArea();publicRoom.leave();if(model)rideParts(model,false);runConfig=null;soundSet();$('retryLoad').hidden=false;$('loader').hidden=false;$('status').textContent='載入失敗　'+e.message;console.error(e)}
  }))
 }
 function garageMode(){
+ clearPracticeArea();
  if(touchRide)tiltSteering.parked(true);
  clearRideSounds();
  if(model)rideParts(model,false);
@@ -551,10 +557,11 @@ function advanceRide(h,time){
   if(touchRide&&plan.lesson&&!finishing&&mode==='ride')lessonMotion(step);
   if(!finishing)recordTrip();
   easeMapHeading(step);accum-=step
+  if(plan.lesson&&record.station?.result){accum=0;break}
   // 在命中終點的物理步切換，避免長幀用原速繼續跑完剩餘步數。
   if(!finishing&&p.finishShot){h=max(0,h-accum);accum=0;break}
  }
- if(touchRide)ridePad.paintClutch();
+ if(touchRide){ridePad.paintClutch();ridePad.paintGas()}
  if(publicRoom.active)publicRoom.frame(time);
  else trailTraffic.update();
  animateSpray(h);
@@ -608,7 +615,7 @@ function tick(time){
   drawRideFrame(h,time,hudDue||dial!==model.instruments.tex?.version,dt);
   if(publicRoom.active)publicRoom.labels();
   hud(h);
-  if(plan.lesson)orientationGuide.briefing();
+  if(plan.lesson&&record.station?.result)advancePractice();
   if(p.finishShot?.age>=1)endFinishShot()
  }
  requestAnimationFrame(tick)

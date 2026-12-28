@@ -15,13 +15,15 @@ phoneTest(probe,async(page,send)=>{
  await page.tap('#introNext');await ride();
  assert.ok(await page.isVisible(left)&&await page.isVisible(right));
  await page.tap(left);
- await wait(()=>legs().ok&&legs().leg===0);
+ await wait(()=>legs().leg<0);
+ await wait(()=>legs().leg===0);
+ assert.equal(await page.evaluate(()=>legs().ok),false);
  assert.ok(await page.evaluate(()=>legs().ignition));
- console.log('PASS: one tap before ignition completes the exercise');
+ console.log('PASS: one tap before ignition moves the leg without crediting a later exercise');
 
  await page.evaluate(()=>drillLeg());
  await page.waitForSelector('#introGuide.briefing[open]');
- assert.match(await page.innerText('#introText'),/右腿.*放開.*左腿/s);
+ assert.match(await page.textContent('#introText'),/右腿.*左腿.*放開/s);
  await page.tap('#introNext');await ride();
  await page.waitForSelector(right+'.lessonCue',{timeout:4500});
  assert.equal(await page.locator('#padMore').count(),0);

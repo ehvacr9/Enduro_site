@@ -23,9 +23,9 @@ const orientationGuide=(()=>{
   ['wash','wash','去洗車','騎完回到車庫，按「去洗車」。依車況確認清洗與保養步驟，完成後按「去越野」返回車庫。'],
   ['routeSelect','map','選擇騎乘路線','按「路線鎖定」查看地圖。第一次建議選「新手教學」，沿柏油環線練習，全程不計時。'],
   ['tools','keys','出發前的工具',touchRide?'在這裡切換天氣、飛行勘景，或查看成就和排行榜。在「個人設定」改名或同步紀錄。':'在這裡設定天氣、飛到空中看路線，或查看成就和排行榜。在「個人設定」改名或同步紀錄。按 [K] 開啟操作說明，也能重看這份導覽。'],
-  ['launch','flag','準備好就出發',touchRide?'點「開始騎乘」單人練習，或進入「線上模式」與車友一起騎。':'點「開始騎乘」進入單人路線。新手教學會逐關暫停，按 [I] 可重看說明。點「線上模式」查看人數，和其他車友一起探索。']
+  ['launch','flag','準備好就出發',touchRide?'點「開始騎乘」單人練習，或進入「線上模式」與車友一起騎。':'點「開始騎乘」進入單人路線。新手教學每項都有動畫示範，按 [I] 可重看或重練。點「線上模式」和其他車友一起探索。']
  ];
- let index=0,lesson=false;
+ let index=0,lesson=false,reviewing=false,stopDemo;
  const keysIn=text=>text.replace(/\[([^\]]+)\]/g,'<kbd>$1</kbd>');
  // 使用與觸控相同的遊戲座標，直握強制橫向時也能避開瀏海與手勢區。
  const bounds=$('introBounds'),copy=$('introCopy'),spots=$('lessonSpots');
@@ -35,6 +35,10 @@ const orientationGuide=(()=>{
   const safe=gameRect(bounds);
   if(lesson){
    if(touchRide)placeLesson(safe);
+   else{
+    const keys=new Set([...copy.querySelectorAll('.demoNow kbd')].map(el=>keyCode(el.textContent)));
+    for(const key of $('lessonKeys').querySelectorAll('[data-key]'))key.classList.toggle('lit',keys.has(key.dataset.key))
+   }
    return
   }
   const id=tour[index][0],targets=[...$(id).querySelectorAll('button')];
@@ -77,8 +81,9 @@ const orientationGuide=(()=>{
  }
  // 使用遊戲座標，上方說明卡只占用儀表和工具列之間的空間。
  function placeLesson(safe){
-  const name=copy.querySelector('kbd')?.textContent,button=lessonControl(name);
+  const name=copy.querySelector('.demoNow kbd')?.textContent,button=lessonControl(name);
   const width=dialog.clientWidth,height=dialog.clientHeight;
+  dialog.classList.toggle('tightDemo',width<740||height<315);
   let hole='',mark='';
   if(button?.offsetWidth){
    const r=gameRect(button),x=r.left-1,y=r.top-1,w=r.width+2,h=r.height+2;
@@ -88,25 +93,26 @@ const orientationGuide=(()=>{
   spots.innerHTML='<path fill-rule="evenodd" d="M0 0H'+width+'V'+height+'H0Z'+hole+'"/>'+mark;
   let left=safe.left,right=safe.right;
   for(const key of $('hud').querySelectorAll('button,#dash')){
-   if(!key.offsetWidth||$('course').contains(key))continue;
+   if(!key.offsetWidth||$('course').contains(key)||getComputedStyle(key).visibility==='hidden')continue;
    const r=gameRect(key);
-   if(r.top>=safe.top+125)continue;
+   if(r.top>=safe.top+263)continue;
    if(r.right<=width/2)left=max(left,r.right+7);
    else if(r.left>=width/2)right=min(right,r.left-7)
   }
-  const w=min(426,right-left);
+  const w=min(494,right-left);
   card.classList.toggle('narrow',w<400||height<350);
   Object.assign(card.style,{left:clamp((width-w)/2,left,right-w)+'px',top:safe.top+'px',width:w+'px'})
  }
+ const aliases={'左 Shift':'ShiftLeft','左 Ctrl':'ControlLeft','空白鍵':'Space'};
+ function keyCode(name){return aliases[name]||name}
  function keyboardMap(){
-  const aliases={'左 Shift':'ShiftLeft','左 Ctrl':'ControlLeft','空白鍵':'Space'};
-  const keys=new Set([...copy.querySelectorAll('kbd')].map(el=>aliases[el.textContent]||el.textContent));
+  const keys=new Set([...copy.querySelectorAll('kbd')].map(el=>keyCode(el.textContent)));
   // 取實際鍵盤的字母區與方向鍵區，略去本教學沒有用到的功能列及數字鍵盤。
   const group=row=>'<div>'+row.split(' ').map(k=>{
    const [name,size]=k.split(':');
    if(name.startsWith('_')||!name)return '<i></i>';
    const label={ShiftLeft:'Shift',ControlLeft:'Ctrl',Space:'空白鍵'}[name]||name;
-   return '<b style="flex:'+ (size||1)+'" class="'+(keys.has(name)?'lit':'')+'">'+(keys.has(name)||name.length===1?label:'')+'</b>'
+   return '<b style="flex:'+ (size||1)+'"'+(keys.has(name)?' data-key="'+name+'"':'')+'>'+(keys.has(name)||name.length===1?label:'')+'</b>'
   }).join('')+'</div>';
   return keyLayout.slice(2).map(([letters,arrows])=>group(letters)+group(arrows)).join('')
  }
@@ -114,28 +120,27 @@ const orientationGuide=(()=>{
   return touchRide?touchLessonMarkup(line):keysIn(line)
  }
  function display(symbol,title,text,total){
-  $('introLabel').textContent=lesson?(record.drill?'單段練習':'新手教學')+(touchRide?'':'　/　'+lessonChapters[floor(index/3)])+'　·　已暫停':'車庫導覽';
+  stopDemo?.();stopDemo=null;
+  const missed=lesson&&!reviewing&&record.station.entry==='missed';
+  $('introLabel').textContent=!lesson?'車庫導覽':reviewing?'重看示範':missed?(index===2?'錯過錐門 · 再試一次':'未完成 · 再試一次'):
+   record.station.entry==='passed'?'✓ 上一項完成　·　動作示範':'動作示範';
   $('introNumber').textContent=pad(index+1)+' / '+pad(total);
   $('introSteps').innerHTML=Array.from({length:total},(_,i)=>'<i class="'+(i===index?'now':i<index?'past':'')+'"></i>').join('');
   $('introIcon').innerHTML=icon(symbol);
   $('introTitle').textContent=title;
-  $('introText').innerHTML=!lesson?keysIn(text):touchRide?lessonLine(text[0]):'<ol>'+text.map(line=>'<li>'+lessonLine(line)+'</li>').join('')+'</ol>';
-  $('lessonDiagram').hidden=!lesson||touchRide;
+  $('introText').innerHTML=!lesson?keysIn(text):'<ol>'+text.map(line=>'<li>'+lessonLine(line)+'</li>').join('')+'</ol>';
+  $('lessonDiagram').hidden=!lesson;
   const note=$('lessonResumeNote');
-  let reminder='';
-  if(lesson){
-   if(!touchRide)$('lessonDiagram').innerHTML=lessonDiagram(index);
-   if(record.drill)reminder=(index?'倒數 3 秒後起騎':'從發動開始')+'，騎完本段即結束';
-   else if(index||started)reminder='倒數 3 秒後繼續'
-  }
+  const reminder=lesson&&!reviewing?(index?lessonItems[index][2]+' 檔行進中接手':'從空檔熄火開始'):'';
   note.textContent=reminder;
   note.hidden=!reminder;
-  $('introBack').hidden=lesson||!index;
+  $('introBack').hidden=lesson?!reviewing&&!missed:!index;
+  $('introBack').textContent=!lesson?'上一步':reviewing?'重練本項':record.drill||index===total-1?'查看成果':'下一項';
   const finalStep=index===total-1;
   $('introSkip').hidden=lesson||finalStep;
   $('introPreference').hidden=lesson||!finalStep;
   $('introNotice').hidden=true;
-  next.innerHTML=(lesson?(index||started?'繼續騎乘':'開始練習'):finalStep?'完成導覽':'下一步')+icon('right');
+  next.innerHTML=(lesson?(reviewing?'繼續練習':missed?'再試一次':'開始練習'):finalStep?'完成導覽':'下一步')+icon('right');
   dialog.classList.toggle('briefing',lesson);
   dialog.classList.toggle('padGuide',lesson&&touchRide);
   $('lessonKeys').innerHTML=lesson&&!touchRide?keyboardMap():'';
@@ -143,6 +148,7 @@ const orientationGuide=(()=>{
   card.classList.remove('narrow');
   if(lesson){card.style.cssText='';delete card.dataset.side}
   if(!dialog.open)dialog.showModal();
+  if(lesson)stopDemo=showPracticeDemo(index,position);
   position();card.scrollTop=copy.scrollTop=0;next.focus({preventScroll:true});
   if(!matchMedia('(prefers-reduced-motion: reduce)').matches){
    $('introCopy').animate([{opacity:.25,transform:'translateY(4px)'},{opacity:1,transform:'none'}],{duration:160})
@@ -160,30 +166,22 @@ const orientationGuide=(()=>{
  function onEntry(){
   if(!hiddenOnEntry())openGarage()
  }
- function close(){
+ function close(resume=true){
+  stopDemo?.();stopDemo=null;
   dialog.close();
   // 某些瀏覽器要到下一幀才移出焦點，避免快速連按時下一鍵仍送到已關閉的按鈕。
   if(dialog.contains(document.activeElement))document.activeElement.blur();
-  if(lesson){
-   // 第一張「開始練習」剛經過起跑倒數。其餘關卡與行進中重看提示都留時間回到鍵盤。
-   resumeFromPause(index>0||started)
+  if(lesson&&resume){
+   record.station.entry='riding';
+   resumeFromPause(false)
   }
  }
  function forward(){
   if(lesson||index===tour.length-1)close();else step(index+1)
  }
  function briefing(replay=false){
-  if(!plan.lesson||dialog.open||check>=plan.targets.length||p.finishShot)return;
-  if(!replay){
-   if(mode!=='ride'||record.briefed===check||!$('countdown').hidden||
-      p.fall||p.recovery||p.backTime||document.hidden)return;
-   // 避免在放離合器或落輪前中斷操作。警示解除後再說明下一段。
-   if(check&&(p.padShift||p.lessonShift||p.activeLift||p.practiceLift||lessonWarning()))return;
-   // 讓剛點按的伸腿和收腿播完，避免過檢查點時清除這次練習。
-   if(check&&!record.practice.leg&&(p.legTap||p.practiceLeg&&!keys.KeyA&&!keys.KeyD))return;
-   pauseRide()
-  }
-  record.briefed=check;lesson=true;index=check;
+  if(!plan.lesson||mode!=='pause'||dialog.open||check>=plan.targets.length||p.finishShot)return;
+  reviewing=replay;lesson=true;index=check;
   navHUD();
   display(index===plan.targets.length-1?'flag':index===0?'keys':'map',lessonNames[index],lessonBriefing(index),plan.targets.length)
  }
@@ -199,7 +197,14 @@ const orientationGuide=(()=>{
   }
  }
  $('introSkip').onclick=close;
- $('introBack').onclick=()=>step(index-1);
+ $('introBack').onclick=()=>{
+  if(!lesson)return step(index-1);
+  close(false);
+  if(reviewing){
+   delete record.practice[lessonItems[index][1]];
+   startPractice(index,'retry')
+  }else skipMissedPractice()
+ };
  next.onclick=forward;
  dialog.oncancel=e=>{e.preventDefault();close()};
  dialog.onkeydown=e=>{

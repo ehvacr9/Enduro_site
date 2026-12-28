@@ -54,6 +54,12 @@
 
 遊戲與房間服務分開建置。先在根目錄執行 `node build.mjs`，再執行 `npm ci --prefix room`、`node room/test.mjs`、`node room-test.cjs`。後者需要 Playwright 與 Chrome，會啟動暫時的本機伺服器，驗證兩個獨立瀏覽器環境。參見[單房服務與連線設定](../room/README.md)。
 
+### 0.39.0 柏油環線分項練習
+
+- `src/tutorial.js` 的 `lessonItems` 描述每項的成果、入場檔速、路線偏移與可用長度。練習結束後在物理步之外切換車況，沿用本趟成果。示範時間軸在 `src/lesson-demo.js`，只更新圖示與引導，不能寫入車輛控制或成果。
+- `practiceMarkers` 只在新手教學啟用。錐筒與標線各共用一組實例，第三項逐門檢查方向與通行位置。誤撞後允許重試或跳到下一項，未通過不記成果。
+- 建置後執行 `node practice-test.cjs` 檢查手機按鍵模式的版面與自駕油煞回饋。`node practice-test.cjs --pilot` 在新手主線以自駕逐幀核對滑桿，顯示值不能回寫手指採樣。`node mobile-guides-test.cjs` 另檢查陀螺儀模式的按鍵提示、換檔、煞停起步與結算。
+
 ### 0.38.1 多人密集車陣與低空旋轉
 
 - 近車仍用 0.38.0 的 19 款車身材質、光影和完整裝備。依鏡頭距離提前分段整理裝備幾何，整件備妥才換上，保留同款可重用緩衝。先畫近景不透明表面，平面貼花一次繪完雙面。桌機在擁擠房間也可先降遠處背景細節。
@@ -277,9 +283,9 @@ Windows、Intel Iris Xe、Chrome／ANGLE D3D11。以下為同一版各 12 秒的
 
 新手教學的分項練習參考 [Gran Turismo 7 駕照中心](https://www.gran-turismo.com/gb/gt7/manual/license/01)，分段回饋和行車提示參考 [Forza Motorsport 的行車資訊設定](https://support.forza.net/hc/en-us/articles/46524064744851-Forza-Motorsport-Accessibility-Support)。遊戲沿用自己的柏油環線、路口與操作設定。
 
-`src/tutorial.js` 定義說明、段落、技能及單段起始車況。段落索引從 0 開始。調整檢查點時同步檢查轉向提示距離、重練入口和地圖。第 9 段從南牆右彎前 44 公尺開始。整趟教學共用 `lessonLeg`，出腿和收腿按物理步記錄，與 `legBalance` 的平衡效果分開。`legTap` 保留同一步收到的短按，鬆鍵後走完一次伸收，自動彈出下一關提示前會等待點按動作完成。手動暫停或救援會清掉未完成的輸入。用 `node mobile-leg-test.cjs` 檢查原地點按、引導按鈕及第 9 段重練。結算時可重練單段，保留本趟已練會項目，每次重新判斷動作。測試涵蓋逐關暫停、關閉和恢復引導、12 個重練入口、切回第一人稱、站立後回座、引擎煞車與伸腿後收腿。教學不產生計時或排行榜資料。
+調整練習區時同步檢查路面、重練入口和地圖。`lessonLeg` 在第 9 項按物理步記錄伸收，與 `legBalance` 的平衡效果分開。`legTap` 保留同一步收到的短按，鬆鍵後走完一次伸收。手動暫停或救援會清掉未完成的輸入。用 `node mobile-leg-test.cjs` 檢查第 1 項不會提前取得伸腿成果，以及第 9 項重練和收腿。結算時可重練單項，保留本趟已練會項目。教學不產生計時或排行榜資料。
 
-關卡說明透過 `beginCountdown(true)` 恢復騎乘。倒數期間鎖住 HUD，保留車況，只有持續按住的操作會帶到 GO。首張說明在起跑倒數後出現，尚未騎乘時不再倒數。`node tutorial-test.cjs` 逐關核對 3、2、1、GO 的顯示時間、位置、檔位、車速和鍵盤狀態。另用 `node countdown-test.cjs` 驗證一般起跑與音效。
+教學載入後直接開始第一項示範。看完示範透過 `resumeFromPause(false)` 直接接手。玩家自行暫停後仍用 `beginCountdown(true)` 保留準備時間。`node tutorial-test.cjs` 核對 12 項的起始位置、檔位、車速、實際物理動作與重練。另用 `node countdown-test.cjs` 驗證一般起跑與音效。
 
 換檔練習由 `manualShift` 選檔成功後記下方向，`lessonPractice` 等玩家放開空白鍵、換檔時間結束且離合器完全接合後才記錄行進間的升降檔。切換空檔、倒車或救援會清除尚未完成的動作。測試涵蓋持續拉住、接合中、接合完成與超轉拒絕降檔。
 

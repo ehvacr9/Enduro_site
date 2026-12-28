@@ -119,7 +119,7 @@ phoneTest(install,async(page,send)=>{
  console.log('PASS: camera, stance, look and pinch while holding throttle');
  await page.evaluate(()=>retryHorn());
  await page.waitForSelector('#introGuide.briefing[open]');
- assert.match(await page.innerText('#introText'),/右彎/);
+ assert.match(await page.textContent('#introText'),/左門.*右門/);
  await page.waitForTimeout(450);
  assert.equal((await status()).state,'running');
  await page.tap('#introNext');
@@ -140,7 +140,7 @@ phoneTest(install,async(page,send)=>{
  await send('Start',horn,clutch,gas);
  await audible();
  const s=await status();
- assert.ok(s.credit&&s.contacts===1&&s.tones>0&&!s.muted);
+ assert.ok(!s.credit&&s.contacts===1&&s.tones>0&&!s.muted);
  assert.equal(await page.locator('#horn.lessonCue').count(),0);
  await send('Move',{...gas,x:gas.x-12});
  assert.ok((await status()).gas);
@@ -159,7 +159,7 @@ phoneTest(install,async(page,send)=>{
  await send('End',horn);
  await page.tap('#actions .sound');
  await page.waitForFunction(()=>statusNow().state==='running'&&!statusNow().muted);
- console.log('PASS: idle, starter, lesson pause, light, wipe, horn credit, drag, cancel and mute')
+ console.log('PASS: idle, starter, lesson pause, light, wipe, unscored horn, drag, cancel and mute')
 },async page=>{
  assert.equal(await page.evaluate(()=>typeof window.THREE),'undefined');
  await page.evaluate(()=>{

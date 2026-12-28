@@ -164,7 +164,7 @@ phoneTest(install,async(page,send)=>{
  }
  const hints=await page.evaluate(()=>lessonDirections());
  assert.match(hints,/向右傾斜/);assert.doesNotMatch(hints,/\[左轉\]|\[右轉\]|轉向鍵|方向鍵/);
- // Reopen the lesson prompt with its three-second countdown. A tilt while
+ // Reopen the demonstration and resume immediately. A tilt while
  // switching apps must still be interpreted against the first 4° reading.
  const interrupt=async()=>{
   await page.evaluate(()=>{dispatchEvent(new Event('blur'));lean(19);dispatchEvent(new Event('focus'));rotate(90)});
@@ -258,9 +258,9 @@ phoneTest(install,async(page,send)=>{
  await neutral();
  assert.deepEqual(await still(),origin);
  console.log('PASS: left and right 3D handlebar movement, pitch and posture button without starting, turning the bike or advancing time');
- await page.evaluate(()=>replayCheckpoint(1));
+ await page.evaluate(()=>replayCheckpoint(6));
  await page.waitForSelector('#introGuide.briefing[open]');
- assert.match(await page.innerText('#introText'),/按住離合器底部/);
+ assert.match(await page.innerText('#introText'),/站立/);
  await page.evaluate(()=>heave(1));
  assert.ok(!await page.evaluate(()=>probe().standing));
  await tap('#introNext');await neutral();
@@ -288,7 +288,7 @@ phoneTest(install,async(page,send)=>{
  }
  await page.evaluate(()=>{replayCheckpoint();rotate(90);lean(4)});
  await page.waitForSelector('#introGuide.briefing[open]');
- await interrupt();await tap('#introNext');await page.waitForSelector('#countdown.lessonResume');await neutral();
+ await interrupt();await tap('#introNext');assert.ok(await page.isHidden('#countdown'));await neutral();
  await page.waitForSelector('#countdown',{state:'hidden'});
  await tap('#pause');assert.equal(await page.getAttribute('#tiltToggle','aria-checked'),'true');
  await tap('#tiltEdit');await turn(10);await page.waitForSelector('#trialTrack.live');

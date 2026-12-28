@@ -116,7 +116,7 @@ const ridePad=(()=>{
   }
  }
  let highlighted=null;
- let gas=0,track;
+ let gas=0,track,shownGas;
  const speedLabel=throttle.querySelector('span'),stopLabel=throttle.querySelector('em');
  function slide(y,timeStamp){
   // A small centre detent avoids braking while feathering the throttle.
@@ -125,9 +125,17 @@ const ridePad=(()=>{
   if(gas===percent/100)return;
   gas=percent/100;
   recordPadAxis('gas',gas,timeStamp);
-  throttle.style.setProperty('--open',gas);
+  paintGas()
+ }
+ // 顯示值獨立於手指輸入。自駕收油時仍有殘餘轉速，制動優先顯示。
+ function paintGas(){
+  const value=p.pilot?(p.pilot.brake||p.braking>.04?-p.braking:p.throttle):gas;
+  const percent=round(clamp(value,-1,1)*100);
+  if(percent===shownGas)return;
+  shownGas=percent;
+  throttle.style.setProperty('--open',percent/100);
   throttle.classList.toggle('brake',percent<0);
-  throttle.style.setProperty('--amount',abs(gas));
+  throttle.style.setProperty('--amount',abs(percent)/100);
   throttle.setAttribute('aria-valuenow',percent);
   const text=abs(percent)+'%';
   throttle.setAttribute('aria-valuetext',percent?(percent>0?'油門 ':'煞車 ')+text:'收油');
@@ -170,7 +178,7 @@ const ridePad=(()=>{
   delete $('lessonText').dataset.hint
  }
  function refresh(){
-  paintClutch();
+  paintClutch();paintGas();
   if(tiltSteering.active)setTilt(true);
   const seated=!p.standing;
   const cameraButton=$('pov');
@@ -199,7 +207,7 @@ const ridePad=(()=>{
   $('hud').classList.add('touch');
   $('pilot').textContent='自動駕駛';
   tiltSteering.bindPad(setTilt);
-  // 鳴笛沿用原按鈕的聲音、拇指動作和教學判定。救援遠離升檔，以放開確認。
+  // 鳴笛沿用原按鈕的聲音與拇指動作。救援遠離升檔，以放開確認。
   hornButton.before($('padRescue'));
   const cameraButton=$('pov'),airBack=$('airBack');
   // 移進工具列後沿用同列按鍵的底色和點按回饋。
@@ -300,6 +308,6 @@ const ridePad=(()=>{
    }
   }
  }
- return {clear,refresh,paintClutch,sample(axis,value){sampled[axis]=value},
+ return {clear,refresh,paintClutch,paintGas,sample(axis,value){sampled[axis]=value},
   get gas(){return max(0,sampled.gas)},get brake(){return max(0,-sampled.gas)},get pull(){return sampled.pull}}
 })();

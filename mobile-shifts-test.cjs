@@ -10,8 +10,8 @@ function install(){
    selected=index;b=bikes[index];model=garageBike(index);
    rideParts(model,true);world.add(model.root);record.coat=coats[index]
   }
-  check=record.briefed=stage;record.practice={};
-  const q=along(plan.targets[stage-1].metres+2);
+  check=stage;record.practice={};setPracticeArea(stage);
+  const q=along(record.station.from);
   resetState(q.s);p.heading=q.heading;p.neutral=!gear;p.gear=gear||1;
   p.v=speed??min(6,b.road[0]*.7);p.vx=p.v*sin(q.heading);p.vz=-p.v*cos(q.heading);
   p.rpm=max(b.idle,p.v*b.rev/b.road[p.gear-1]);contactRide(0,true);started=true;

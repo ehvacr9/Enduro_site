@@ -28,7 +28,7 @@ function install(){
  window.showResults=(drill=false)=>{
   $('introGuide').close();
   check=plan.targets.length;
-  record.practice={steering:true,balance:true,control:true,upshift:true,horn:true,third:true,leg:true,engineBrake:true};
+  record.practice={steering:true,balance:true,control:true,upshift:true,gates:true,third:true,leg:true,engineBrake:true};
   record.drill=drill?{index:1,saved:{downshift:true}}:null;
   finishLesson()
  };
@@ -46,15 +46,13 @@ function install(){
   if(board.scrollHeight>board.clientHeight+1||board.scrollWidth>board.clientWidth+1)bad.push('dialog overflow');
   return {bad,count:visible.length}
  };
- // Replay intermediate riding states at their actual road markers. Every step
- // must give the same single target in the HUD and in the reopened briefing.
+ // Verify live control cues separately from the three-beat demonstration.
  window.stepsAt=i=>{
   const issues=[],s=record.practice;
-  function step(name,change={},held={},turn,offset=0){
+  function step(name,change={},held={}){
    $('introGuide').close();
    Object.assign(p,change);
    updateClutch();
-   if(turn!=null)p.nav.metres=lessonTurns[turn].m+offset;
    // Replace held buttons for the next sample without cancelling the simulated shift.
    for(const code in keys)delete keys[code];
    Object.assign(keys,held);ridePad.refresh();lessonHUD();
@@ -70,8 +68,6 @@ function install(){
     const r=gameRect(el);
     if(road.left<r.right&&road.right>r.left&&road.bottom>r.top&&road.top<r.bottom)issues.push('HUD vs '+(el.id||el.dataset.control))
    }
-   orientationGuide.briefing(true);
-   issues.push(...inspectGuide())
   }
   const shift=(up,gear)=>{
    step('油門',{v:6},{ArrowUp:.5});
@@ -91,22 +87,20 @@ function install(){
     step('離合器',{clutch:.52},{ArrowUp:.4});
     p.nav.metres=12;step('油門',{clutch:0,v:3});
     break;
-   case 1:
-    shift(true,2);s.upshift=true;step('站立');step(null,{standing:true});step('坐下',{awaitSeat:true});break;
+   case 1:shift(true,2);s.upshift=true;step(null);break;
    case 2:
-    step('油門',{}, {},0,-21);step('油門',{v:8},{ArrowUp:.7});step('油門',{v:4},{},0,-6);
-    step('喇叭',{}, {},0,6);break;
+    for(let n=0;n<3;n++){record.station.passed=n;step(null)}
+    break;
    case 3:step('油門',{v:4});shift(true,3);break;
-   case 4:case 6:
-    shift(false,i===4?2:1);s.downshift=true;
-    step('右燈',{}, {},i===4?1:2,-20);step(null,{signal:1},{},i===4?1:2,-5);break;
+   case 4:shift(false,2);s.downshift=true;step(null);break;
+   case 6:step('站立');step(null,{standing:true});step('坐下',{awaitSeat:true});break;
    case 5:
-    step('右燈',{signal:1});step('油門',{signal:0},{ArrowUp:.35});step(null);
-    s.engineBrake=true;step('油門',{v:4});break;
+    step('油門',{signal:0},{ArrowUp:.35});step(null,{coastReady:true});
+    s.engineBrake=true;step(null,{v:4});break;
    case 7:
-    step('離合器',{}, {},3,-22);step('油門',{clutch:.5});step('離合器',{}, {ArrowUp:.3});
+    step('離合器');step('油門',{clutch:.5});step('離合器',{}, {ArrowUp:.3});
     step('離合器',{feathered:true},{ArrowUp:.3});s.control=true;step(null,{clutch:0});break;
-   case 8:step('右腿');s.leg=true;step('右燈',{}, {},4,-19);break;
+   case 8:step('右腿');s.leg=true;step(null);break;
    case 9:step('站立');step(null,{standing:true});step('油門',{weight:.6});step(null,{activeLift:true});break;
    case 10:step('油門',{v:6},{ArrowUp:.3});step('煞車');step('煞車',{slowed:true},{ArrowDown:.4});break;
    case 11:
@@ -130,12 +124,12 @@ function install(){
   if(copy.scrollHeight>copy.clientHeight+2||copy.scrollWidth>copy.clientWidth+2)issues.push('copy '+(copy.scrollHeight-copy.clientHeight));
   if($('introGuide').classList.contains('briefing')){
    const marks=[...$('lessonSpots').querySelectorAll('rect')];
-   const live=state().cue;
+   const key=lessonControl($('introText').querySelector('.demoNow kbd')?.textContent);
    if(!tiltSteering.active||!$('ridePad').classList.contains('motion'))issues.push('gyro off');
-   if(marks.length>1||marks.length!==live.length||marks[0]?.dataset.target!==live[0])issues.push('mismatched guide '+live);
-   if(card.bottom>$('introGuide').clientHeight*.4)issues.push('road '+card.bottom);
+   if(marks.length!==Number(!!key?.offsetWidth)||key&&key.offsetWidth&&marks[0]?.dataset.target!==(key.id||key.dataset.control))issues.push('wrong demo key');
+   if(!$('lessonDiagram').querySelector('svg').clientWidth)issues.push('missing animation');
    for(const el of $('hud').querySelectorAll('button')){
-    if(el.offsetWidth&&!$('course').contains(el)&&overlaps(gameRect(el)))issues.push('control '+(el.id||el.dataset.control))
+    if(el.offsetWidth&&getComputedStyle(el).visibility!=='hidden'&&!$('course').contains(el)&&overlaps(gameRect(el)))issues.push('control '+(el.id||el.dataset.control))
    }
    for(const mark of marks){
     const id=mark.dataset.target,r=gameRect(mark);
@@ -214,13 +208,12 @@ phoneTest(install,async(page,send)=>{
  }
  await page.tap('#trialOK');
  await page.waitForSelector('#introGuide.briefing[open]');
- assert.equal(await page.locator('#lessonSpots rect').count(),0);
  assert.match(await page.innerText('#introText'),/向左傾斜/);
  for(const size of sizes){
   await resize(size);
   const results=[];
   await page.evaluate(()=>showResults());
-  for(const [name,count] of [['results',16],['stages',16],['drill',16]]){
+  for(const [name,count] of [['results',18],['stages',16],['drill',18]]){
    if(name==='stages')await page.tap('#lessonFrom');
    if(name==='drill'){
     await page.tap('#stageGrid [data-stage="10"]');
@@ -300,8 +293,7 @@ phoneTest(install,async(page,send)=>{
  for(const [stage,shift,gear,skill] of [[1,up,2,'upshift'],[3,up,3,'third'],[4,down,2,'downshift']]){
   await page.evaluate(i=>previewGuide(i),stage);
   await page.tap('#introNext');
-  await page.waitForSelector('#countdown.lessonResume',{timeout:4000});
-  await page.waitForSelector('#countdown',{state:'hidden',timeout:7500});
+  assert.equal(await page.evaluate(()=>state().mode),'ride');assert.ok(await page.isHidden('#countdown'));
   await send('Start',pos(0));await wait(()=>state().full);
   await send('Start',shift);await send('End',shift);
   if(stage===3){
@@ -319,8 +311,7 @@ phoneTest(install,async(page,send)=>{
  }
  const drill=async stage=>{
   await page.evaluate(i=>previewGuide(i),stage);
-  await page.tap('#introNext');await page.waitForSelector('#countdown.lessonResume');
-  await page.waitForSelector('#countdown',{state:'hidden',timeout:7500})
+  await page.tap('#introNext');assert.equal(await page.evaluate(()=>state().mode),'ride');assert.ok(await page.isHidden('#countdown'))
  };
  const small={...fuel,y:gas.y+gas.height*.35},brake={...fuel,y:gas.y+gas.height*.74};
  await drill(7);await cue('padClutch');

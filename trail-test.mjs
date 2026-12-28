@@ -19,7 +19,7 @@ source.push(`
  function pad(n){return String(n).padStart(2,'0')}
  const store=new Map(),localStorage={setItem:(k,v)=>store.set(k,v),getItem:k=>store.get(k)||null};
  // 單機物理測試不建立連線與 3D 穿搭資源，保留交通系統的釋放介面。
- const publicRoom={active:false},roomGarments={clear(){}};
+ const publicRoom={active:false},roomGarments={clear(){}},models=[];
  function clearMotorcycles(){}
  const camera=new T.PerspectiveCamera(60,16/9,.01,100);
  const keys={},ridePad={pull:null};let touchRide=false;plan=trails.find(r=>r.free);

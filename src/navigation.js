@@ -22,6 +22,7 @@ function chosenSpur(rider){
  return {...line,m0:stage.begin+line.a-stage.a,m1:stage.begin+line.b-stage.a}
 }
 function guidePoint(m,line){
+ if(plan.lesson&&record.station?.gates)return coneLine(m);
  if(line&&m>=line.m0&&m<=line.m1)return at(span(line.id,(m-line.m0)/(line.m1-line.m0)));
  return along(m)
 }
@@ -46,20 +47,20 @@ function directedAt(s,dir){
 let selectedTrail=0,plan=trails[0],mileage=0,guideGroup,activeFlag,arrows,previousFlag=-1;
 // 順時針從停車場西北側起步，經頂湖路 76 巷回到入口土坪。
 const lessonRoute={
- lesson:true,short:'新手教學',title:'新手教學・柏油環線',note:'從停車場沿牆前往頂湖路，再經 76 巷返回。練習油門與離合器配合、升降檔、站立騎乘、孤輪與停車再起步。沒有車流，不計時、排名或收藏。',cues:[],
+ lesson:true,short:'新手教學',title:'新手教學・柏油環線',note:'柏油環線設有 12 項獨立練習。先看動作示範，再接手操控。完成後自動前往下一個練習區。沒有車流，不計時、排名或收藏。',cues:[],
  parts:[[tracks[31].pins[5],tracks[31].to],whole(33),whole(32,true),[launchS,tracks[31].from]],
- cp:[span(33,.03),tracks[33].pins[3],tracks[33].pins[7],tracks[33].pins[11],tracks[33].pins[14],
+ cp:[span(33,.03),tracks[33].pins[3],tracks[33].pins[7]+100,tracks[33].pins[11],tracks[33].pins[14],
   tracks[33].pins[16],tracks[33].pins[18],
   // 在南牆右彎前留出減速、伸腿的練習距離。
   tracks[33].pins[20]-44,tracks[33].pins[22],span(32,.48),span(32,.25),tracks[31].from],
  instructions:[
   '直行練習　↑ 加速、↓ 煞車，點按 ← 或 → 修正方向',
   '升檔練習　收油，按住空白鍵再按左 Shift，入二檔後放開空白鍵',
-  '輕點 ↑ 控制油門，車身回正後按 Q 試鳴喇叭',
+  '依序穿過三道錐門',
   '直線升三檔　收油，按住空白鍵按左 Shift，放開空白鍵再補油',
-  '右轉上頂湖路　按 X 打右方向燈，減速後按 →',
-  '沿頂湖路練習收油　再按 X 關閉方向燈',
-  '進 76 巷前減速　按住空白鍵按左 Ctrl 降檔，再放開空白鍵',
+  '降檔接合　收油，拉離合器降一檔再放開',
+  '引擎煞車　輕補油後收油，保持入檔滑行',
+  '按 C 站立，保持直行，再按 C 坐下',
   '低速控車　輕補油，拉放離合器調整動力',
   '輕按 A 或 D 練習伸腿與收腿，低速過彎伸內腳可幫助平衡',
   '低速直行，練習孤輪與落輪',
@@ -186,7 +187,7 @@ function updateGuide(time){
  if(!worldReady)return;
  guideGroup.visible=!plan.free&&check<plan.targets.length;
  if(!guideGroup.visible)return;
- let branch=chosenSpur(p),cp=plan.targets[check],q=p.nav||closestRoute(p.x,p.z),from=max(0,floor(q.metres/4.9)-1);
+ let branch=chosenSpur(p),cp=plan.lesson&&record.station?record.station.end:plan.targets[check],q=p.nav||closestRoute(p.x,p.z),from=max(0,floor(q.metres/4.9)-1);
  const cache=arrows.userData;
  cache.eye.set(p.x,p.z);cache.clock.value=time;
  if(cache.plan!==plan||cache.from!==from||cache.spur!==branch?.id||cache.cp!==cp||cache.groove!==wx.groove||cache.level!==wx.level){
@@ -199,7 +200,8 @@ function updateGuide(time){
    let y=footprint(a.x,a.z,.025).y;
    const depth=puddle(a.s,a.d||0);if(depth>.001)y=max(y,getHeight(a.x,a.z)+depth+.039);
    const l=guidePoint(m-.55,branch),r=guidePoint(m+.55,branch),theta=Math.atan((getHeight(r.x,r.z)-getHeight(l.x,l.z))/1.1);
-   marker.position.set(a.x,y+.083,a.z);marker.rotation.set(-PI/2+theta,-a.heading,0,'YXZ');
+   const heading=plan.lesson&&record.station?.gates?atan2(r.x-l.x,l.z-r.z):a.heading;
+   marker.position.set(a.x,y+.083,a.z);marker.rotation.set(-PI/2+theta,-heading,0,'YXZ');
    marker.updateMatrix();arrows.setMatrixAt(i,marker.matrix);phase.setX(i,m);arrows.count++
   }
   phase.needsUpdate=arrows.instanceMatrix.needsUpdate=true;
@@ -208,7 +210,7 @@ function updateGuide(time){
  if(previousFlag!==check){
   let c=activeFlag.material.map.image,g=c.getContext('2d');g.clearRect(0,0,256,192);
   g.fillStyle='#0b2928ea';g.strokeStyle='#65ffe1';g.lineWidth=7;g.beginPath();g.roundRect(13,18,230,103,23);g.fill();g.stroke();
-  g.textAlign='center';g.fillStyle='#eaffe6';g.font='bold 58px Arial';g.fillText('CP '+pad(check+1),128,91);
+  g.textAlign='center';g.fillStyle='#eaffe6';g.font='bold 58px Arial';g.fillText((plan.lesson?'練習 ':'CP ')+pad(check+1),128,91);
   g.fillStyle='#65ffe1';g.beginPath();g.moveTo(86,140);g.lineTo(170,140);g.lineTo(128,181);g.fill();
   activeFlag.material.map.needsUpdate=true;previousFlag=check
  }
@@ -224,7 +226,7 @@ function navigate(h){
  let cp=plan.targets[check];
  if(!cp)return;
  let dx=p.x-cp.x,dz=p.z-cp.z;
- if(plan.lesson){lessonPractice(h);return lessonStep(cp,hypot(dx,dz))}
+ if(plan.lesson){lessonPractice(h);return lessonStep(h)}
  // 最後一關要穿過停車場計時線，其他路口保留轉彎餘裕。
  const finalGate=check===plan.targets.length-1;
  const narrow=roadID(cp.s)===6||roadID(cp.s)===8?2.22:max(4.1,width(cp.s)+1);
@@ -238,7 +240,8 @@ function navigate(h){
  }
 }
 function navHUD(){
- let cp=plan.targets[check];hudHidden('bearing',!cp);
+ let cp=plan.targets[check];if(cp&&plan.lesson&&record.station)cp=record.station.end;
+ hudHidden('bearing',!cp);
  hudText('meters',plan.free?'探索 '+round(mileage)+' m':plan.short+'　'+kmText(plan));
  $('progress').style.width=plan.free?'0%':clamp(check/plan.targets.length)*100+'%';
  if(plan.lesson)lessonHUD();

@@ -67,8 +67,8 @@ const fs=require('node:fs'),{chromium}=require('playwright'),assert=require('nod
    };
    window.finishInBackground=()=>{last=performance.now()-1000;backgroundRide()};
    window.finalApproach=()=>{
-    check=plan.targets.length-1;
-    const q=along(plan.len-5.5);
+    check=plan.targets.length-1;setPracticeArea(check);record.practice.restart=true;
+    const q=along(record.station.end.metres-.2);
     resetState(q.s);p.heading=q.heading;p.v=4;started=true;accum=0;
     finishFrames.length=0;
     advanceRide(.125,performance.now());
@@ -78,57 +78,80 @@ const fs=require('node:fs'),{chromium}=require('playwright'),assert=require('nod
     }
     return [mode,check,!!p.finishShot,!!p.recovery,firstView]
    };
-   // 記錄每個節拍當下的車況。GO 後第一幀才允許物理與按鍵生效。
-   const drawBeat=showBeat;
-   window.lessonBeats=[];
-   window.lessonPose=(moving=false)=>{
-    if(moving){
-     started=true;
-     Object.assign(p,{v:4,vx:4*sin(p.heading),vz:-4*cos(p.heading),gear:1,neutral:false,
-      ignitionPending:false,stalled:false,clutch:1,rpm:b.idle})
-    }
-    return [p.x,p.z,p.heading,p.v,p.rpm,p.gear,p.neutral,p.ignitionPending,check,firstView]
-   };
-   showBeat=number=>{
-    drawBeat(number);
-    if(resumingLesson)window.lessonBeats.push({
-     number,at:performance.now(),pose:window.lessonPose(),locked:$('hud').inert,
-     hint:$('startHint').textContent,held:!!keys.Space,tapped:!!keys.ArrowRight
-    })
-   };
-   window.promptAudit=()=>{
-    const shown=[];
-    for(check=0;check<plan.targets.length;check++){
-     record.briefed=-1;
-     orientationGuide.briefing();
-     if($('introGuide').open){
-      shown.push(check+1);$('introGuide').close();resumeFromPause(false)
+   // Accelerate the 120 Hz clock, but keep the actual engine, tyres, gates and skill checks.
+   window.exercise=(miss=false)=>{
+    const idx=check,area=record.station;
+    if(mode!=='pause'||!$('introGuide').open||$('countdown').hidden===false)throw Error('expected demo '+idx);
+    if(!practiceMarkers.visible||abs(area.from-p.nav.metres)>.9||p.nav.dist>1)throw Error('wrong location '+idx);
+    $('introNext').click();
+    if(mode!=='ride'||!$('countdown').hidden||$('hud').inert)throw Error('not immediately riding '+idx);
+    const command=code=>{
+     window.dispatchEvent(new KeyboardEvent('keydown',{code}));
+     window.dispatchEvent(new KeyboardEvent('keyup',{code}))
+    };
+    let down=false,launched=false,peak=0,seat=false;
+    if(idx===0)restartMotor();
+    if(idx===6||idx===9)command('KeyC');
+    for(let n=0;n<5200&&!area.result&&!p.finishShot;n++){
+     const target=guidePoint(p.nav.metres+clamp(p.v*.87,3,5)),err=delta(atan2(target.x-p.x,p.z-target.z)-p.heading);
+     keys.ArrowRight=!miss&&err>.025;keys.ArrowLeft=!miss&&err<-.025;
+     keys.ArrowUp=p.v<4;
+     if(idx===0){
+      if(!p.cranking&&!launched){
+       keys.Space=true;manualShift(true);launched=true
+      }
+      keys.ArrowUp=launched;
+      if(p.throttle>.43)keys.Space=false
+     }else if([1,3,4].includes(idx)){
+      keys.Space=n<32;keys.ArrowUp=n>=32&&idx!==4;
+      if(n===15)manualShift(idx!==4)
+     }else if(idx===5){
+      if(n<120&&record.practice.engineBrake)throw Error('coasting without rider input');
+      keys.ArrowUp=n>=120&&n<166
      }
+     else if(idx===6&&p.awaitSeat&&!seat){command('KeyC');seat=true}
+     else if(idx===7){keys.Space=n<54;keys.ArrowUp=n>=54&&p.v<5}
+     else if(idx===8)keys.KeyD=n<40;
+     else if(idx===9){
+      if(p.lift>9*degree)down=true;
+      keys.KeyS=!down;keys.KeyW=down;keys.ArrowUp=n>39&&!down;
+      peak=max(p.lift,peak)
+     }else if(idx===10){keys.ArrowUp=false;keys.ArrowDown=n<25}
+     else if(idx===11){
+      if(p.stopped)launched=true;
+      keys.Space=!launched||p.throttle<.36;
+      keys.ArrowDown=!launched&&n>18;keys.ArrowUp=launched
+     }
+     simulate(step);
+     if(p.fall||p.backTime)break
     }
-    check=record.briefed=0;navHUD();
-    return shown
+    const info={idx,passed:area.passed,outcome:area.result,credit:record.practice[lessonItems[idx][1]],peak,
+     m:p.nav.metres,v:p.v,gear:p.gear,stall:p.stalled,hint:lessonHint(),finish:!!p.finishShot};
+    if(area.result)advancePractice();
+    last=performance.now();accum=0;
+    return info
    };
+   window.beginExercises=(i=0)=>{
+    if($('introGuide').open)$('introNext').click();
+    pauseRide();if(!i)record.practice={};startPractice(i,'test')
+   };
+   window.markerState=()=>[practiceMarkers.visible,!!record.station];
    window.retryAudit=()=>{
     const reentries=[];
     for(let i=0;i<plan.targets.length;i++){
      retryLesson(i);
-     const m=plan.targets[i-1]?.metres||0;
+     const m=record.station.from;
      if(check!==i||!$('introGuide').open||abs(p.nav.metres-m)>1.5||p.nav.dist>1||abs(delta(p.heading-p.nav.heading))>.2||
        p.ignitionPending!==(i===0)||p.neutral!==(i===0)||i>0&&!(p.v>0&&p.v<b.road[p.gear-1]))throw Error('Bad retry pose at '+i);
      reentries.push([i,p.gear,round(p.v*3.6)]);
-     $('introGuide').close();mode='ride';passPracticePoint();
-     if(p.finishShot)endFinishShot();
+     $('introNext').click();pauseRide();check=plan.targets.length;finishLesson();
      if(mode!=='pause'||!record.practice.upshift||!record.practice.downshift||check!==12)throw Error('Lost completed skill after retry '+i)
     }
     return reentries
    };
-   window.passPracticePoint=()=>{
-    const cp=plan.targets[check];
-    p.nav.metres=cp.metres;p.nav.dist=0;p.heading=cp.heading;
-    lessonStep(cp,0)
-   };
    window.practiceState=()=>[mode,check,!!plan.lesson,!!p.pilot,elapsed,!!record.ticket,!!record.trace,p.gear,p.neutral,p.walk.speed,p.ignitionPending,p.stalled,p.rpm];
    window.aidCheck=()=>{
+    clearPracticeArea(); // Probe the entire road outside the individual training zones.
     const results={};
     const startAt=(i,m)=>{
      check=i;clearKeys();started=true;
@@ -234,146 +257,6 @@ const fs=require('node:fs'),{chromium}=require('playwright'),assert=require('nod
     return checks
    };
    // 從起點開始逐步送出油門、離合器、煞車、左右轉向，全程沿用實際碰撞與車輛物理。
-   window.skillCheck=()=>{
-    const enter=(cp,m)=>{
-     clearKeys();check=cp;
-     const q=along(m);resetState(q.s);
-     p.heading=q.heading;p.neutral=false;p.v=5;p.vx=sin(q.heading)*5;p.vz=-cos(q.heading)*5;started=true
-    };
-    record.practice={stand:false,lift:''};
-    enter(1,150);p.gear=2;
-    const stand=lessonHint();
-    p.standing=true;
-    for(let i=0;i<150;i++)simulate(step);
-    const seat=lessonHint();
-    if(record.practice.stand||!p.awaitSeat)throw Error('standing alone counted');
-    keys.KeyA=true;
-    for(let i=0;i<32;i++)simulate(step);
-    if(record.practice.stand)throw Error('automatic crouch counted');
-    clearKeys();for(let i=0;i<48;i++)simulate(step);
-    window.dispatchEvent(new KeyboardEvent('keydown',{code:'KeyC'}));
-    window.dispatchEvent(new KeyboardEvent('keyup',{code:'KeyC'}));
-    if(p.standing||record.practice.stand)throw Error('seat request');
-    for(let i=0;i<36;i++)simulate(step);
-    if(!record.practice.stand)throw Error('did not return to seat '+JSON.stringify([p.v,p.stand,p.awaitSeat,p.requestSeat,p.leg,p.stalled]));
-    enter(9,1300);
-    const lift=lessonHint();
-    p.standing=true;keys.KeyS=true;
-    let peak=0,airHint='',down=false;
-    for(let i=0;i<420;i++){
-     keys.ArrowUp=i>39&&!down;
-     if(p.lift>9*degree){down=true;keys.KeyS=false;keys.KeyW=true}
-     simulate(step);peak=max(p.lift,peak);
-     if(p.activeLift)airHint=lessonHint();
-     if(p.fall||p.backTime||record.practice.lift)break
-    }
-    const results={prompt:stand,seat,peak,airHint,...record.practice,hint:lift};
-    record.practice={stand:false,lift:''};
-    return results
-   };
-   window.shiftPractice=()=>{
-    check=1;clearKeys();
-    const q=along(150);resetState(q.s);p.heading=q.heading;
-    p.neutral=false;p.v=5;p.vx=sin(q.heading)*5;p.vz=-cos(q.heading)*5;started=true;
-    const shifts=[];
-    for(const up of [true,true,false]){
-     const skill=up?'upshift':'downshift';
-     const previous=record.practice[skill];
-     keys.Space=true;manualShift(up);
-     for(let i=0;i<42;i++)simulate(step);
-     const held=lessonHint();
-     if(record.practice[skill]!==previous)throw Error('Shift credited while holding clutch');
-     keys.Space=false;simulate(step);
-     const releasing=lessonHint();
-     if(!p.clutch||record.practice[skill]!==previous)throw Error('Shift credited before engagement');
-     for(let i=0;i<26;i++)simulate(step);
-     shifts.push([p.gear,held,releasing,!!record.practice[skill],!!p.lessonShift])
-    }
-    keys.Space=true;p.v=b.road[0];manualShift(false);
-    if(p.gear!==2||p.lessonShift)throw Error('Rejected downshift started a lesson');
-    record.practice.upshift=record.practice.downshift=false;
-    return shifts
-   };
-   window.appliedSkills=()=>{
-    const enter=(i,m,speed)=>{
-     clearKeys();check=i;
-     const q=along(m);resetState(q.s);
-     p.heading=q.heading;p.neutral=false;p.gear=2;p.v=speed;p.vx=sin(q.heading)*speed;p.vz=-cos(q.heading)*speed;started=true
-    };
-    const ride=frames=>{for(let i=0;i<frames;i++)simulate(step)};
-    const skills=record.practice={};
-    enter(5,780,7);keys.Space=true;ride(110);
-    if(skills.engineBrake)throw Error('coasting with clutch counted');
-    enter(5,780,7);ride(115);
-    for(const [stage,distance,v,key] of [[1,100,0,'KeyA'],[8,1148,4,'KeyD'],[9,1300,11,'KeyA']]){
-     skills.leg=false;
-     enter(stage,distance,v);keys[key]=true;ride(32);
-     if(skills.leg||!p.practiceLeg)throw Error('expected a visible leg before release');
-     delete keys[key];ride(29);
-     if(!skills.leg||p.leg)throw Error('straight extension did not complete at '+v)
-    }
-    // A tap that begins just before the next briefing must finish before it pauses the ride.
-    skills.leg=false;enter(8,1148,4);
-    record.briefed=7;
-    keys.KeyA=true;ride(1);delete keys.KeyA;
-    for(let i=0;i<65&&!skills.leg;i++){
-     orientationGuide.briefing();
-     if(mode!=='ride')throw Error('briefing interrupted a short tap');
-     ride(1)
-    }
-    if(!skills.leg)throw Error('tap lost at checkpoint');
-    orientationGuide.briefing();
-    if(!$('introGuide').open)throw Error('briefing not resumed after leg practice');
-    $('introGuide').close();resumeFromPause(false);
-    skills.leg=false;enter(8,1148,4);
-    keys.KeyD=true;keys.ArrowRight=true;ride(33);
-    if(skills.leg)throw Error('still extended');
-    delete keys.KeyD;delete keys.ArrowRight;
-    p.v=p.vx=p.vz=0;keys.Space=true;ride(26);
-    if(!skills.leg)throw Error('braking erased leg practice');
-    enter(4,645,6);p.signal=1;
-    const signal=lessonHint();
-    enter(2,325,5);pressHorn('KeyQ');stopHorn();
-    record.practice={};
-    return {...skills,signal}
-   };
-   window.practiceLap=()=>{
-     check=0;resetState(plan.nodes[0].s,true);clearKeys();restartMotor();
-     keys.Space=true;manualShift(true);
-     let thirdHint=false,third=false,downshift=false,clutch=0,worst=0,peak=0,maxJump=0,m=0,entry=null,exit=null;
-     for(let i=0;i<67000&&mode==='ride'&&!p.finishShot;i++){
-      const nav=p.nav,d=nav.metres,end=plan.len-d;
-      const target=along(d+clamp(p.v*.84,2.6,5)),error=delta(atan2(target.x-p.x,p.z-target.z)-p.heading);
-      const bend=abs(delta(along(d+11).heading-nav.heading));
-      const goal=end<4.4?0:end<19?2.3:bend>.32?3.45:6.8;
-      keys.ArrowRight=error>.033;keys.ArrowLeft=error<-.033;
-      keys.ArrowUp=goal>0&&p.v<goal;
-      keys.ArrowDown=goal===0||p.v>goal+1.7;keys.Space=i<18||goal===0;
-      const hint=lessonHint();
-      if(hint.includes('稍快'))throw Error(hint);
-      if(!clutch&&!p.shift&&p.v>5&&((p.gear===1&&hint.includes('入二檔'))||(p.gear===2&&hint.includes('直線升三檔'))||(p.gear>1&&hint.includes('左 Ctrl')))){
-       const up=!hint.includes('左 Ctrl');
-       if(up&&p.gear===2)thirdHint=true;
-       keys.Space=true;manualShift(up);clutch=18;
-       if(!up&&third&&p.gear===2)downshift=true
-      }
-      if(clutch>0){keys.Space=true;keys.ArrowUp=false;clutch--}
-      if(p.gear===3)third=true;
-      const px=p.x,pz=p.z;
-      rememberRide();simulate(step);
-      if(abs(dinghu.lateral(p.x,p.z)-9.5)<.05){
-       const t=dinghu.along(p.x,p.z);
-       if(abs(t)<12)entry=t;
-       if(abs(t-dinghu.length)<12)exit=t-dinghu.length
-      }
-      worst=max(worst,p.nav.dist);peak=max(peak,p.v);
-      maxJump=max(maxJump,hypot(px-p.x,pz-p.z));
-      if(p.stalled||p.fall||p.recovery||p.backTime)break;
-      if(i%600===599){if(abs(d-m)<.1)break;m=d}
-     }
-     last=performance.now();
-     return {thirdHint,third,downshift,check,mode,x:p.x,z:p.z,h:p.heading,speed:p.v,worst,peak,entry,exit,d:p.nav.metres,stalled:p.stalled,maxJump,elapsed}
-    };
    thumbnails();choose(0);`);
   await page.route(/\/game\.js(?:\?.*)?$/,r=>r.fulfill({contentType:'text/javascript',body:script}));
   await page.goto(require('node:url').pathToFileURL('dist/index.html').href);
@@ -381,23 +264,19 @@ const fs=require('node:fs'),{chromium}=require('playwright'),assert=require('nod
   await page.waitForSelector('#loader',{state:'hidden'});
   assert.equal(await page.innerText('#introSkip'),'略過導覽');
   await page.click('#introSkip');
-  async function lessonActions(reminder=''){
+  async function lessonActions(){
    await page.waitForSelector('#introGuide[open].briefing',{timeout:7000});
-   assert.deepEqual((await page.locator('.introActions button:visible').allInnerTexts()).map(s=>s.trim()),[reminder?'繼續騎乘':'開始練習']);
-   assert.equal(await page.isVisible('#lessonResumeNote'),!!reminder);
-   assert.equal(await page.textContent('#lessonResumeNote'),reminder)
-   const caps=await page.locator('#introText kbd').allTextContents();
-   const keys=await page.locator('#lessonKeys .lit').allTextContents();
-   for(const cap of caps)assert.ok(keys.includes(cap.replace(/^左 /,'')),cap+' should be marked on the keyboard')
+   assert.ok(await page.isVisible('#lessonDiagram svg'));
+   assert.equal(await page.locator('#introText li').count(),3);
+   assert.ok(await page.isHidden('#countdown'))
   }
-  assert.equal(await page.innerText('#routeLabel'),'新手教學');
   assert.match(await page.innerText('#start'),/開始騎乘/);
   const layout=()=>page.locator('#trackLayout .trackLine').getAttribute('d');
   const loop=await layout();
   assert.ok(loop.startsWith('M')&&!loop.includes('NaN'));
   await page.click('#trackLayout');
   assert.equal(await page.getAttribute('#routes button:first-child.lesson','aria-pressed'),'true');
-  assert.match(await page.innerText('#routeNote'),/76 巷/);
+  assert.match(await page.innerText('#routeNote'),/獨立練習/);
   async function retainedLesson(){
    assert.deepEqual(await page.evaluate(()=>practiceState().slice(0,3)),['garage',0,true]);
    assert.equal(await page.innerText('#routeLabel'),'新手教學');
@@ -407,111 +286,16 @@ const fs=require('node:fs'),{chromium}=require('playwright'),assert=require('nod
   await page.click('#lockRoute');await page.click('#start');
   await page.waitForSelector('#hud');await page.waitForSelector('#countdown',{state:'hidden'});
   await page.waitForSelector('#introGuide[open].briefing');
-  assert.equal(await page.innerText('#introNumber'),'01 / 12');
-  assert.match(await page.innerText('#introText'),/E.*發動.*放開.*空白鍵/s);
-  assert.doesNotMatch(await page.innerText('#introText'),/視角|人稱/);
-  assert.equal(await page.locator('#introGuide select').count(),0);
-  assert.ok(await page.isHidden('#introHide'));
   await lessonActions();
-  assert.ok(await page.isVisible('#lessonDiagram svg'));
-  assert.equal(await page.locator('#introText li').count(),4);
-  const paused=await page.evaluate(()=>practiceState());
-  assert.equal(paused[0],'pause');
-  await k.press('e');await k.press('ArrowUp');await k.press('m');
-  assert.deepEqual(await page.evaluate(()=>practiceState()),paused);
-  await k.press('Enter');
-  for(const label of ['第三人稱','第一人稱']){
-   await k.press('v');
-   await page.waitForFunction(l=>document.getElementById('camLabel').textContent===l,label,{timeout:6000});
-   assert.doesNotMatch(await page.innerText('#lessonTitle'),/視角/);
-   assert.doesNotMatch(await page.innerText('#lessonText'),/人稱|視角/);
-  }
-  // 教學框維持在正中，工具列和儀表都不能擋住標題或提示。
-  for(const width of [640,741,810,950,1024,1121,1240,1366,1600,1280]){
-   await page.setViewportSize({width,height:720});
-   const bounds=await page.evaluate(()=>{
-    const rect=id=>document.getElementById(id).getBoundingClientRect();
-    const c=rect('course');
-    return {offset:(c.left+c.right-innerWidth)/2,left:c.left-rect('dash').right,right:rect('timebox').left-c.right}
-   });
-   assert.ok(Math.abs(bounds.offset)<1&&bounds.left>=0&&bounds.right>=0,width+' '+JSON.stringify(bounds))
-  }
-  console.log('Passed tutorial centering and toolbar clearance at ten desktop widths');
-  await page.click('#pause');
-  const held=await page.evaluate(()=>practiceState().slice(1));
-  const resumeAt=Date.now();
-  await page.click('#accept');
-  await page.waitForSelector('#countdown.lessonResume:not(.go)',{timeout:3500});
-  await page.waitForTimeout(1450);
-  assert.deepEqual(await page.evaluate(()=>practiceState()),['countdown',...held]);
-  await page.waitForFunction(()=>practiceState()[0]==='ride',null,{timeout:6000});
-  assert.ok(Date.now()-resumeAt>=2950);
-  await page.waitForSelector('#countdown',{state:'hidden'});
-  await k.press('k');await page.click('#introReplay',{timeout:8000});
   assert.equal(await page.innerText('#introNumber'),'01 / 12');
-  await k.press('Escape');
-  const durations=[];
-  for(let i=2;i<=12;i++){
-   await page.evaluate(()=>passPracticePoint());
-   await lessonActions('倒數 3 秒後繼續');
-   assert.equal(await page.innerText('#introNumber'),String(i).padStart(2,'0')+' / 12');
-   assert.doesNotMatch(await page.innerText('#introText'),/km\/h|時速|公里/);
-   if(i===10)assert.equal(await page.innerText('#introTitle'),'孤輪');
-   if(i===3)assert.doesNotMatch(await page.innerText('#introText'),/方向燈|煞車|↓/);
-   assert.ok(await page.locator('#introText kbd').count());
-   if([2,4,5,7].includes(i)){
-    const copy=await page.innerText('#introText');
-    assert.match(copy,i<=4?/按住.*空白鍵.*左 Shift.*放開.*空白鍵.*接合離合器.*補油/s:/按住.*空白鍵.*左 Ctrl.*放開.*空白鍵.*接合離合器/s)
-   }
-   assert.equal(await page.evaluate(()=>practiceState()[0]),'pause');
-   const saved=await page.evaluate(moving=>{
-    window.lessonBeats.length=0;
-    return window.lessonPose(moving)
-   },i===12);
-   await page.click('#introNext');
-   await page.waitForSelector('#countdown.lessonResume:not(.go)',{timeout:3500});
-   assert.equal(await page.evaluate(()=>practiceState()[0]),'countdown');
-   if(i===2||i===12){
-    await k.down('Space');await k.press('ArrowRight');await k.press('ShiftLeft');
-    await k.press('e');await k.press('r');await k.press('v');await k.press('m')
-   }
-   await page.waitForSelector('#countdown',{state:'hidden',timeout:7500});
-   const beats=await page.evaluate(()=>window.lessonBeats);
-   assert.deepEqual(beats.map(t=>t.number),[3,2,1,0]);
-   durations.push(beats[3].at-beats[0].at);
-   assert.ok(durations.at(-1)>=2990);
-   for(const [index,t] of beats.entries()){
-    if(index)assert.ok(t.at-beats[index-1].at>900);
-    assert.deepEqual(t.pose,saved);
-    assert.equal(t.locked,t.number>0);
-    assert.equal(t.hint,t.number?'準備繼續騎乘':'繼續騎乘')
-   }
-   assert.equal(beats[3].held,i===2||i===12);
-   assert.equal(beats[3].tapped,false);
-   if(i===2||i===12)await k.up('Space');
-   assert.equal(await page.evaluate(()=>practiceState()[0]),'ride')
-  }
-  assert.ok((await page.locator('#coach').boundingBox()).y<170);
-  console.log('Passed 12 prompts and 11 frozen resumes (ms)',durations.map(Math.round));
-  await page.click('#home');
-  assert.equal(await page.evaluate(()=>practiceState()[0]),'pause');
-  await page.click('#confirmCancel');
-  await page.waitForSelector('#countdown.lessonResume:not(.go)',{timeout:3500});
-  await page.waitForSelector('#countdown',{state:'hidden',timeout:7500});
-  await page.click('#home');await page.click('#confirmOK');await page.waitForSelector('#menu');
-  await retainedLesson();
-  await page.click('#routeSelect');
-  assert.equal(await page.getAttribute('#routes button:first-child.lesson','aria-pressed'),'true');
-  await page.click('#lockRoute');await page.click('#start');
-  assert.ok(await page.isHidden('#modal'));
-  await page.waitForSelector('#countdown');await k.down('Space');
-  await page.waitForSelector('#hud');await page.waitForSelector('#countdown',{state:'hidden'});
-  await lessonActions();
+  await page.waitForSelector('#lessonKeys [data-key="E"].lit');
+  if(process.argv.includes('--shots'))await page.screenshot({path:'dist/practice-desktop.png'});
+  await page.waitForSelector('#lessonKeys [data-key="ShiftLeft"].lit');
+  assert.equal(await page.locator('#lessonKeys [data-key="E"].lit').count(),0);
   await page.click('#introNext');
-  assert.ok(await page.evaluate(()=>practiceState()[0]==='ride'));
+  assert.equal(await page.evaluate(()=>practiceState()[0]),'ride');
   await k.press('i');await lessonActions();
   await k.press('i');await page.waitForSelector('#introGuide',{state:'hidden'});
-  assert.deepEqual(await page.evaluate(()=>promptAudit()),Array.from({length:12},(_,i)=>i+1));
   const audit=await page.evaluate(()=>roadAudit());console.log(audit);
   assert.equal(audit.stages,12);assert.ok(audit.length>1450&&audit.length<1510);
   assert.ok(audit.laneMin>3.23&&audit.laneMax<6.33);
@@ -520,7 +304,7 @@ const fs=require('node:fs'),{chromium}=require('playwright'),assert=require('nod
   assert.ok(await page.isVisible('#coach'));assert.ok(!await page.isVisible('#clock'));
   await k.press('u');
   assert.ok(await page.isVisible('#rideFly'));
-  for(const button of [false,true]){
+  for(const button of process.argv.includes('--practice-only')?[]:[false,true]){
    if(button)await page.click('#rideFly');else await k.press('f');
    await page.waitForSelector('#air');await page.waitForSelector('#loader',{state:'hidden'});
    assert.ok(await page.isHidden('#hud'));
@@ -563,16 +347,11 @@ const fs=require('node:fs'),{chromium}=require('playwright'),assert=require('nod
   await k.down('ArrowUp');await k.up('Space');
   await page.waitForFunction(()=>document.querySelector('#km').textContent>0);
   await k.up('ArrowUp');await k.press('m');await page.waitForSelector('#atlas');await k.press('Escape');
-  // 測試直接跳到各段路面。把物理取樣放在同一幀，避免兩次定位之間觸發新關卡暫停。
-  const {skills,help,contacts,extra,shifts,result}=await page.evaluate(()=>({
-   skills:skillCheck(),help:aidCheck(),contacts:checkFence(),
-   extra:appliedSkills(),shifts:shiftPractice(),result:practiceLap()
-  }));
-  console.log(skills);
-  assert.match(skills.prompt,/C.*站/);assert.ok(skills.stand);assert.match(skills.seat,/C.*回到坐姿/);
-  assert.match(skills.hint,/孤輪.*S/);assert.match(skills.airHint,/W.*落地/);
-  assert.equal(skills.lift,'站孤');
-  console.log(help);
+  const {help,contacts}=await page.evaluate(()=>{
+   const help=aidCheck(),contacts=checkFence();
+   beginExercises();
+   return {help,contacts}
+  });
   assert.match(help.straight,/直行練習/);
   assert.doesNotMatch(help.straight,/視角|人稱/);
   for(const key of ['idle','clutch','partial','short','clear','aligned','after'])assert.equal(help[key],'',key);
@@ -585,21 +364,24 @@ const fs=require('node:fs'),{chromium}=require('playwright'),assert=require('nod
   assert.ok(help.jump<.012,'no lateral ejection when backing against a wall');
   assert.equal(contacts.length,6);
   for(const [delta,hit] of contacts)assert.ok(hit&&Math.abs(delta-.55)<.01,'outer loop contact '+delta);
-  console.log('Practice results',extra);
-  assert.ok(extra.horn&&extra.engineBrake&&extra.leg);
-  assert.doesNotMatch(extra.signal,/關閉方向燈/);
-  assert.deepEqual(shifts.map(s=>s[0]),[2,3,2]);
-  for(const [i,[gear,held,releasing,credited,pending]] of shifts.entries()){
-   assert.match(held,i<2?/升檔.*放開空白鍵.*補油/:/降檔.*放開空白鍵.*收油/);
-   assert.match(releasing,/接合中/);
-   assert.ok(credited&&!pending,'clutch fully engaged in gear '+gear)
+  const failures=[];
+  for(let i=0;i<12;i++){
+   await lessonActions();
+   assert.equal(await page.innerText('#introNumber'),String(i+1).padStart(2,'0')+' / 12');
+   assert.doesNotMatch(await page.innerText('#introGuide'),/鳴笛|穩油|倒數|已暫停/);
+   if(i===2){
+    const miss=await page.evaluate(()=>exercise(true));
+    assert.equal(miss.outcome,'retry',JSON.stringify(miss));
+    assert.ok(!miss.credit);assert.match(await page.innerText('#introNext'),/再試一次/)
+   }
+   const result=await page.evaluate(()=>exercise());
+   console.log('Practice',i+1,result.outcome,result.credit,result.passed);
+   if(!result.credit||!(result.finish||result.outcome==='complete')){
+    failures.push(result);
+    if(i<11)await page.evaluate(n=>beginExercises(n),i+1)
+   }
   }
-  console.log(result);
-  assert.ok(result.thirdHint&&result.third&&result.downshift);
-  assert.deepEqual([result.mode,result.check,result.elapsed],['ride',12,0]);
-  assert.ok(result.entry!==null&&Math.abs(result.entry)<5.6,'clear the green corner at the traffic light');
-  assert.ok(result.exit!==null&&result.exit>-4.35&&result.exit<2.5,'enter 76 without cutting across the sidewalk');
-  assert.ok(result.d>1470&&result.maxJump<.2&&result.worst<4&&result.speed>.32);
+  assert.deepEqual(failures,[]);
   async function verifyFinish(first){
    await page.waitForSelector('#modal',{timeout:15000});
    const frames=await page.evaluate(()=>finishFrames);
@@ -623,7 +405,7 @@ const fs=require('node:fs'),{chromium}=require('playwright'),assert=require('nod
   assert.match(await page.innerText('#heading'),/新手教學已完成/);
   assert.match(await page.innerText('#details'),/12 \/ 12/);
   const results=await page.locator('#lessonReport .earned').allTextContents();
-  for(const name of ['升檔','升三檔','降檔'])assert.ok(results.includes('✓ '+name),name);
+  assert.equal(results.length,12);
   assert.match(await page.textContent('#checks'),/12 \/ 12/);
   assert.match(await page.textContent('#lessonText'),/已完成/);
   assert.equal(await page.innerText('#accept'),'回到車庫');
@@ -635,16 +417,15 @@ const fs=require('node:fs'),{chromium}=require('playwright'),assert=require('nod
   assert.equal(await page.innerText('#introNumber'),'09 / 12');
   assert.match(await page.innerText('#introText'),/D.*右腿.*放開/s);
   assert.deepEqual(await page.evaluate(()=>practiceState().slice(0,9)),['pause',8,true,false,0,false,false,1,false]);
-  await lessonActions('倒數 3 秒後起騎，騎完本段即結束');
-  await page.click('#introNext');await page.waitForSelector('#countdown.lessonResume');
-  await page.waitForSelector('#countdown',{state:'hidden',timeout:7000});
+  await lessonActions();await page.click('#introNext');
+  assert.equal(await page.evaluate(()=>practiceState()[0]),'ride');
   await k.press('a');
   await page.waitForFunction(()=>document.getElementById('lessonTitle').textContent.includes('✓'),null,{timeout:4500});
-  await page.evaluate(()=>passPracticePoint());await page.waitForSelector('#modal',{timeout:7000});
+  await page.waitForSelector('#modal',{timeout:7000});
   assert.match(await page.innerText('#heading'),/單段練習結束/);
-  assert.ok((await page.locator('#lessonReport .earned').allTextContents()).includes('✓ 伸腿收腿'));
-  assert.ok((await page.locator('#lessonReport .earned').allTextContents()).includes('✓ 升三檔'));
+  assert.equal(await page.locator('#lessonReport .earned').count(),12);
   await page.click('#accept');await page.waitForSelector('#menu');
+  assert.deepEqual(await page.evaluate(()=>markerState()),[false,false]);
   await retainedLesson();
   for(const test of ['chase','skip','background','reduced']){
    await page.emulateMedia({reducedMotion:test==='reduced'?'reduce':'no-preference'});
