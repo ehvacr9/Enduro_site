@@ -32,6 +32,7 @@ function showProfile({backToRoom}={}){
  if(mode!=='garage'&&!done&&!paused)return;
  const previous=standings.user(),score=done&&record.result;
  function close(){
+  clearInterval(monitor);
   if(backToRoom){backToRoom();$('roomEdit').focus({preventScroll:true})}
   else if(done)showFinish();
   else{
@@ -47,7 +48,17 @@ function showProfile({backToRoom}={}){
   <nav aria-label="設定分類">
    <button id="profileEdit" aria-pressed="true">${icon('profile')}騎士資料</button>
    <button id="profileSync" aria-pressed="false">${icon('globe')}跨裝置同步</button>
+   <button id="profileVideo" aria-pressed="false">${icon('speedometer')}畫面與效能</button>
   </nav>
+  <section id="videoPanel" hidden aria-label="畫面與效能">
+   <div class="videoHeading"><strong>畫面幀率</strong><span>僅限此裝置</span></div>
+   <div id="fpsOptions" role="group" aria-label="目標幀率">
+    <button data-rate="60" type="button"><b>60 <small>FPS</small></b><span>省電・穩定</span></button>
+    <button data-rate="120" type="button"><b>120 <small>FPS</small></b><span>高幀率・流暢</span></button>
+   </div>
+   <div id="videoStatus"><span>瀏覽器更新率 <b id="screenRate"></b></span><span>最近遊玩 <b id="actualRate"></b></span></div>
+   <p id="videoHint" role="status"></p>
+  </section>
   <section id="profileForm"><form id="playerForm" novalidate>
    <label for="profileName">玩家名稱</label>
    <div class="profileLine">
@@ -145,10 +156,37 @@ function showProfile({backToRoom}={}){
    '先在原裝置完成同步，再到新裝置貼上同步碼。切換身分前請先保存自己的同步碼。';
   if(standings.temporary)msg.textContent='瀏覽器無法保存身分，請立即複製同步碼。'
  }
- function page(showSync){
+ const video=$('profileVideo'),panel=$('videoPanel');
+ const options=panel.querySelectorAll('[data-rate]');
+ function rates(){
+  const fps=frameRate.lastFPS,hz=frameRate.hz;
+  for(const option of options)option.setAttribute('aria-pressed',String(Number(option.dataset.rate)===frameRate.preference));
+  $('screenRate').textContent=hz?'約 '+hz+' Hz':'偵測中';
+  $('actualRate').textContent=fps?fps+' FPS':'—';
+  $('videoHint').textContent=frameRate.preference===60?'最高 60 FPS，減少耗電與發熱。':
+   hz&&hz<117?'已保留 120 FPS 偏好。目前瀏覽器約 '+hz+' Hz，遊戲會自動配合。':
+   frameRate.limited?'目前負載較高，暫時以 60 FPS 運行，稍後會自動重試。':
+   '最高 120 FPS。遊戲會依顯示器與裝置效能自動調整畫質。'
+ }
+ for(const option of options)option.onclick=()=>{
+  const saved=setFrameMode(Number(option.dataset.rate));
+  msg.textContent=saved?'':'此瀏覽器無法儲存設定，僅在本次有效。';
+  rates()
+ };
+ let monitor=0;
+ function page(showSync,showVideo=false){
   mask();restore.value='';msg.textContent='';
-  $('profileForm').hidden=showSync;$('syncPanel').hidden=!showSync;
-  edit.setAttribute('aria-pressed',String(!showSync));sync.setAttribute('aria-pressed',String(showSync));
+  $('profileForm').hidden=showSync||showVideo;$('syncPanel').hidden=!showSync;
+  panel.hidden=!showVideo;video.setAttribute('aria-pressed',String(showVideo));
+  clearInterval(monitor);
+  if(showVideo){
+   rates();let seen=frameRate.hz;
+   monitor=setInterval(()=>{
+    if(!current()){clearInterval(monitor);return}
+    if(seen!==frameRate.hz){seen=frameRate.hz;rates()}
+   },700)
+  }
+  edit.setAttribute('aria-pressed',String(!showSync&&!showVideo));sync.setAttribute('aria-pressed',String(showSync));
   if(showSync&&standings.user())code.value=standings.user().code;
   profile()
  }
@@ -175,7 +213,7 @@ function showProfile({backToRoom}={}){
   }catch(e){msg.textContent=e.message}
   finally{pending=false;controls.forEach(el=>el.disabled=false)}
  }
- edit.onclick=()=>page(false);sync.onclick=()=>page(true);
+ edit.onclick=()=>page(false);sync.onclick=()=>page(true);video.onclick=()=>page(false,true);
  $('aliasForm').onsubmit=async e=>{
   e.preventDefault();
   if(pending)return;

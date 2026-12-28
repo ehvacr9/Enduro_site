@@ -648,7 +648,7 @@ const trailTraffic=(()=>{
     bump=max(bump,size*(1-smooth(.06,.57,abs(d-.69))))
    }
    // 石床無需每次掃描網格，近車以輪胎接觸包絡補足獨立石塊。
-   if(r.rig||r.pilot){
+   if(r.pilot||(r.x-p.x)**2+(r.z-p.z)**2<78**2){
     const a=footprint(near.x,near.z,.34);
     obstacle=max(obstacle,clamp((a.stone+a.penetration)*9))
    }
@@ -1236,9 +1236,9 @@ const trailTraffic=(()=>{
  function contact(h){
   p.contactDelay=max(0,p.contactDelay-h);
   if(p.fall||p.backTime)return;
-  for(const rig of pool){
-   const r=rig.owner;
-   if(!r||r.remote||abs(p.x-r.x)>2.9||abs(p.z-r.z)>2.9||abs(p.height-getHeight(r.x,r.z))>1.65)continue;
+  // Collision must not depend on a presentation rig being attached this frame.
+  for(const r of riders){
+   if(abs(p.x-r.x)>2.9||abs(p.z-r.z)>2.9||abs(p.height-getHeight(r.x,r.z))>1.65)continue;
    const q=r.point,fx=sin(p.heading),fz=-cos(p.heading);
    let overlap=0,nx=0,nz=0;
    for(let i=-1;i<=1;i++)for(let j=-1;j<=1;j++){
@@ -1326,7 +1326,8 @@ const trailTraffic=(()=>{
   for(const r of riders){
    if(r.rest){takeBreak(r,h);continue}
    r.lag+=h;
-   if(h&&!r.yielding&&(r.rig?r.lag<1/60:r.closeUntil>clock?r.lag<1/30:r.i%11!==farPhase&&r.lag<.085))continue;
+   const near=(r.x-p.x)**2+(r.z-p.z)**2<78**2;
+   if(h&&!r.yielding&&(near?r.lag<1/60:r.closeUntil>clock?r.lag<1/30:r.i%11!==farPhase&&r.lag<.085))continue;
    if(!r.arc)seekBreak(r,r.lag);
    if(r.arc)rollToBay(r,r.lag);else advance(r,r.lag);
    r.lag=0
@@ -1367,6 +1368,7 @@ const trailTraffic=(()=>{
    remoteView.setFromProjectionMatrix(clipMatrix.multiplyMatrices(cam.projectionMatrix,cam.matrixWorldInverse))
   }
   const mirror=online&&!flying&&mirrorDue(last);
+  const poseTime=online?performance.now():0;
   let retired=false,builtBike=false,nextKit,nextBike,nextDistance=10**2,bikeDistance=8**2;
   const view=flying?eye:camera.position;
   for(let i=0;i<max(actors.length,pool.length);i++){
@@ -1412,11 +1414,18 @@ const trailTraffic=(()=>{
     rig.root.visible=false;continue
    }
    rig.root.visible=true;
-   rig.pose(r,flying?1:1-smooth(57,78,sqrt(r.range)))
+   // Remote positions, heading, tail lamps and opacity still update at presentation rate.
+   const far=online&&r.range>30**2&&!r.motor&&!r.detail;
+   const skip=far&&rig.poseOwner===r&&poseTime<rig.poseDue;
+   if(!skip){
+    rig.poseOwner=r;
+    rig.poseDue=far?poseTime+(r.range>60**2?64:40)+(i%5):0
+   }
+   rig.pose(r,flying?1:1-smooth(57,78,sqrt(r.range)),skip)
   }
   // Build ahead of the 6.5 m switch; finish atomically, even in a mirror.
   if(nextKit){
-   const until=performance.now()+(handheld?1.25:1.65);
+   const until=performance.now()+(frameRate.fast?.85:handheld?1.25:1.65);
    nextKit.closeKit??=closeRider(nextKit.kit,true);
    nextKit.closeKit.prepare(until)
   }else if(nextBike&&!builtBike&&!retired)nextBike.fullBike=nearMotorcycle(nextBike.bikeIndex)

@@ -3,6 +3,8 @@ const fs=require('node:fs'),http=require('node:http'),assert=require('node:asser
 const {freemem}=require('node:os');
 const {chromium,devices}=require('playwright');
 const seconds=Number(process.env.ROOM_SECONDS||18);
+const targetHz=Number(process.env.ROOM_RATE||60);
+assert.ok([60,120].includes(targetHz));
 const focus=Number(process.env.ROOM_FOCUS_SECONDS||seconds);
 const convoy=process.argv.includes('--convoy');
 const tracing=process.argv.includes('--trace');
@@ -308,21 +310,24 @@ function observe(profile){
    row=[0,0,0,0,0,-1,renderer.info.memory.geometries,renderer.info.programs.length,mode==='fly'?flight.scale:rideScale];
    if(ext&&pending.length<32){query=gl.createQuery();gl.beginQuery(ext.TIME_ELAPSED_EXT,query)}
   };
-  window.endFrame=time=>{
+  window.endFrame=(time,drawn=true)=>{
    countDraws=false;
    if(!row)return;
    if(query){gl.endQuery(ext.TIME_ELAPSED_EXT);pending.push({row,id:query});query=null}
    row.push(+[shadowStamp,mirrorStamp,waterStamp].some(t=>t===time||t>=frameStart),performance.memory?.usedJSHeapSize/1e6);
-   stats.samples.at(-1).push(row);row=null
+   if(drawn)stats.samples.at(-1).push(row);
+   row=null
   }
  }
+ window.reportRate=()=>({preference:frameRate.preference,hz:frameRate.hz,target:frameRate.target,limited:frameRate.limited,scale:mode==='fly'?flight.scale:rideScale});
  window.recordFrame=time=>{
   if(!stats.on)return;
   const r=publicRoom.actors.find(a=>a.name==='測試0');
   if(!r||publicRoom.actors.length!==49)throw Error('not full');
   const now=Date.now();
   stats.samples.push([time,now,r.x,r.z,performance.now()-time,renderer.info.render.calls,publicRoom.actors.filter(r=>r.rig?.root.visible).length,p.x,p.z,window.frameStart-time,renderer.info.render.triangles,window.actorsMs,trailTraffic.pool.filter(o=>o.voice).length+idleMotors.length,performance.timeOrigin+performance.now()-now,publicRoom.actors.filter(r=>r.detail?.root.parent&&r.rig.root.visible).length]);
-  if(profile)endFrame(time)
+  if(profile)endFrame(time);
+  stats.samples.at(-1).push(frameRate.limited?-60:frameRate.target)
  };
  window.state=()=>[mode,p.x,p.z,p.stalled,p.v,!!p.pilot,p.cranking,plan.free];
  // If these main-thread timer callbacks still occur inside a long gap in
@@ -443,7 +448,7 @@ function metrics(stage,{samples:s,network:n,longTasks,costs,tally,lookups,lookup
  assert.ok(s.length>40&&n.length>5);
  const elapsed=s.at(-1)[0]-s[0][0];
  const actual=times.map((d,i)=>d+s[i+1][9]-s[i][9]),work=s.map(v=>v[4]-v[9]);
- const out={stage,frames:s.length,seconds:+(elapsed/1000).toFixed(1),fps:+(1000*times.length/elapsed).toFixed(1),
+ const out={stage,requested:targetHz,meanMs:+(elapsed/times.length).toFixed(2),p50:q(times,.5),frames:s.length,seconds:+(elapsed/1000).toFixed(1),fps:+(1000*times.length/elapsed).toFixed(1),
   calls95:q(s.map(v=>v[5]),.95),triangles95:q(s.map(v=>v[10]),.95),
   p99:q(times,.99),over50:times.filter(d=>d>50).length,at100:times.filter(d=>d>=99.95).length,
   callback100:actual.filter(d=>d>=100).length,callback99:q(actual,.99),callbackMax:q(actual,1),outside99:q(actual.map((d,i)=>d-work[i]),.99),
@@ -451,6 +456,17 @@ function metrics(stage,{samples:s,network:n,longTasks,costs,tally,lookups,lookup
   rtt50:q(n.map(v=>v[0]),.5),rtt95:q(n.map(v=>v[0]),.95),age50:q(lags,.5),age95:q(lags,.95),error95m:q(dev,.95),
   frozenPct:+(100*frozen/times.length).toFixed(2),excessMaxM:q(jump,1),bytes:q(n.map(v=>v[1]),.5),
   rideM:+Math.hypot(s[0][7]-s.at(-1)[7],s[0][8]-s.at(-1)[8]).toFixed(1)};
+ // Keep adaptive fallback in the overall result. Split uninterrupted intervals
+ // by effective target as well, excluding only transitions from the subgroups.
+ if(targetHz===120){
+  out.byTarget={};
+  for(const [key,match] of [['full',n=>n===120],['lower',n=>n>0&&n<120],['fallback',n=>n<0]]){
+   const spans=times.filter((_,i)=>match(s[i].at(-1))&&match(s[i+1].at(-1)));
+   if(!spans.length)continue;
+   const ms=spans.reduce((sum,v)=>sum+v,0);
+   out.byTarget[key]={seconds:+(ms/1000).toFixed(2),fps:+(1000*spans.length/ms).toFixed(1),p95:q(spans,.95)}
+  }
+ }
  console.log(JSON.stringify(out));
  for(let i=1;i<s.length;i++){
   const from=s[i-1][0]+s[i-1][9],to=s[i][0]+s[i][9];
@@ -514,12 +530,20 @@ function metrics(stage,{samples:s,network:n,longTasks,costs,tally,lookups,lookup
    renderer.info.autoReset=false;renderer.info.reset();
    try{
     window.frameStart=performance.now();window.beginFrame?.(time);
-    measuredTick(time);recordFrame(time)
+    const before=frameRate.frames;
+    measuredTick(time);
+    if(before!==frameRate.frames)recordFrame(time);
+    else window.endFrame?.(time,false)
    }finally{renderer.info.autoReset=reset}
   }
   function measuredTick(time){`);
  assert.ok(code.includes('siteRoom=true')&&code.includes('recordFrame(time)')&&code.includes('window.actorsMs=performance.now()'),'build the Beta client before running the room benchmark');
- const browser=await chromium.launch({channel:'chrome',args:['--enable-unsafe-swiftshader','--autoplay-policy=no-user-gesture-required']});
+ const args=['--enable-unsafe-swiftshader','--autoplay-policy=no-user-gesture-required'];
+ if(process.argv.includes('--throughput')){
+  console.log('Uncapped browser throughput only, not monitor scanout');
+  args.push('--disable-frame-rate-limit')
+ }
+ const browser=await chromium.launch({channel:'chrome',args});
  try{
  for(const mobile of process.argv.includes('--phone')?[true]:process.argv.includes('--desktop')?[false]:[true,false]){
   starts.clear();beep=-1;pack=packMotion=null;let following=false;
@@ -560,6 +584,7 @@ function metrics(stage,{samples:s,network:n,longTasks,costs,tally,lookups,lookup
    }});
    page.on('pageerror',e=>{if(!errors.length)console.error(e.message);errors.push(e.message)});
    const outfit=['aviator-3','prospect','element','sepro','sg12','bomber','pro55','dual','el-pro'];
+   await page.addInitScript(hz=>localStorage.setItem('ghk/frame-rate/1',String(hz)),targetHz);
    await page.addInitScript(items=>{
     localStorage.setItem('ghk/display-name','TestRider');
     localStorage.setItem('ghk/rider-kit/2',JSON.stringify({colors:Array(18).fill(0),hat:items[0],gear:items.slice(1)}))
@@ -639,6 +664,9 @@ function metrics(stage,{samples:s,network:n,longTasks,costs,tally,lookups,lookup
     clearInterval(probe);
     console.log("peer max send gap",maxGap,"max host timer delay ms",maxHost-50,"min available MiB",Math.round(minFree/1048576));
     metrics(name,await page.evaluate(()=>{run.on=false;return run}),hostGaps);
+    const rate=await page.evaluate(()=>{run.samples.length=run.pulse.length=run.network.length=0;return reportRate()});
+    console.log('rate',name,JSON.stringify(rate));
+    assert.equal(rate.preference,targetHz);
     if(trace&&main)await trace.stop();
     if(memoryProbe){
      // Sample outside the timed frames. Report JS and external storage separately.

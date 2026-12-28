@@ -314,7 +314,8 @@ function forecastFrame(h){
 }
 function rainFrame(h,eyeX,eyeY,eyeZ,vx,vz){
  streams.visible=wx.rain>.005;if(!streams.visible)return;
- const count=floor(rainCount*wx.rain);
+ const density=frameRate.fast?max(.65,1-.12*frameRate.pressure):1;
+ const count=floor(rainCount*wx.rain*density);
  streams.geometry.setDrawRange(0,count*2);
  streams.material.opacity=(wx.night?.27:.32)+wx.rain*.06;
  streams.material.color.set(wx.night?0x94b2cb:0xe6f3ff);
@@ -520,9 +521,9 @@ function renderRide(h,secondary=false,delay=1){
  // 倒影／後視鏡優先於陰影。即使陰影已經等過一次儀表更新，也先等下一幀。
  // 若低幀率時每一幀都在畫副視角，仍保留最長等待時間。
  const age=now-shadowStamp,period=!started?200:secondaryPeriod(rideScale<.75?108:80,4,180);
- const due=secondary||restFrame?age>=period*2.5:age>=period*delay||delay===1&&shadowMoved;
+ const due=secondary||restFrame?age>=period*2.5:age>=period*delay||delay===1&&shadowMoved&&(!frameRate.fast||age>=period*.65);
  if(shadows.enabled&&(mode==='loading'||due)){
-  shadows.needsUpdate=true;shadowStamp=now;shadowMoved=false
+  chooseSunMap();shadows.needsUpdate=true;shadowStamp=now;shadowMoved=false
  }
  coats[selected]=record.coat;
  const helmet=helmetActive();

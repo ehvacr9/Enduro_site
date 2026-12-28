@@ -434,7 +434,14 @@ function makeTrailRider(paint,jersey){
   if(vehicle?.root.parent===chassis)vehicle.root.removeFromParent();
   vehicle=null
  }
- function pose(r,opacity){
+ let remoteMode=false;
+ function pose(r,opacity,skipLimbs=false){
+  // The extra hand, hair and resting joints are absent from remote
+  // geometry. Restore local matrix updates when returning a rig to a bot.
+  if(remoteMode!==!!r.remote){
+   remoteMode=!!r.remote;
+   for(const node of extras)node.matrixAutoUpdate=!remoteMode
+  }
   if(fitted!==(r.detail||null)){
    removeKit();
    if(r.detail){fitted=r.detail;person.add(fitted.root)}
@@ -473,6 +480,7 @@ function makeTrailRider(paint,jersey){
   shell.opacity=opacity;ground.material.opacity=opacity*.62;tail.visible=opacity>.55&&(!vehicle||r.brake);
   tail.position.set(0,vehicle?r.bike.seat+.015:.912,vehicle?r.bike.base*.5+.24:.917);
   tail.material.color.setHex(r.brake?0xff3c17:0x921c15);
+  if(skipLimbs)return;
   for(const w of wheels)w.rotation.x=-r.wheel;
   const toe=Math.sign(r.pedal)*sin(abs(r.pedal)*PI);
   lever.rotation.x=.28*toe;
@@ -524,6 +532,7 @@ function roomBodies(first,capacity){
  const {riding,near,far,basePaint,shirt}=first;
  const width=riding.length*4+20,values=new Float32Array(width*capacity*4);
  const poses=new T.DataTexture(values,width,capacity,T.RGBAFormat,T.FloatType);
+ const rowKit=new Array(capacity);
  function batch(geometry,row){
   const material=solid.clone();
   material.customProgramCacheKey=()=>'room-riders-'+row;
@@ -554,9 +563,12 @@ function roomBodies(first,capacity){
   parts.bikePaint.toArray(values,k);parts.shirt.toArray(values,k+4);
   const palette=parts.kit?.palette;
   values[k+3]=palette?1:0;k+=8;
-  for(let i=0;i<54;i+=3,k+=4)if(palette){
-   values[k]=palette[i];values[k+1]=palette[i+1];values[k+2]=palette[i+2]
-  }
+  if(palette&&rowKit[row]!==palette){
+   for(let i=0;i<54;i+=3,k+=4){
+    values[k]=palette[i];values[k+1]=palette[i+1];values[k+2]=palette[i+2]
+   }
+   rowKit[row]=palette
+  }else k+=72;
   for(let i=0;i<riding.length;i++,k+=16){
    if(i>=4?parts.details:parts.motor)values.fill(0,k,k+16);
    else parts.riding[i].matrixWorld.toArray(values,k)

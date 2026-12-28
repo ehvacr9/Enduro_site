@@ -141,17 +141,18 @@ function poseHorn(horn,phase){
  cap.position.z=restZ-travel;
  poseThumb(horn,contact,reach,travel)
 }
+const thumbEnd=V(),thumbAxis=V(),thumbBend=V(),thumbUp=V(0,1,0);
 function poseThumb(horn,contact,reach,travel){
  const {base,tip,a,b,normal}=horn;
- const end=V(horn.right?-.046:.046,-.025,.018).lerp(contact,reach).addScaledVector(normal,-travel);
+ const end=thumbEnd.set(horn.right?-.046:.046,-.025,.018).lerp(contact,reach).addScaledVector(normal,-travel);
  end.z+=.012*sin(PI*reach);
- const axis=end.clone().sub(base.position),span=axis.length();
+ const axis=thumbAxis.copy(end).sub(base.position),span=axis.length();
  axis.normalize();
  const along=(a*a-b*b+span*span)/(2*span);
- const bend=V(0,0,1).addScaledVector(axis,-axis.z).normalize();
+ const bend=thumbBend.set(0,0,1).addScaledVector(axis,-axis.z).normalize();
  tip.position.copy(base.position).addScaledVector(axis,along).addScaledVector(bend,sqrt(max(0,a*a-along*along)));
- const up=V(0,1,0);
- base.quaternion.setFromUnitVectors(up,tip.position.clone().sub(base.position).normalize());
+ const up=thumbUp;
+ base.quaternion.setFromUnitVectors(up,axis.copy(tip.position).sub(base.position).normalize());
  tip.quaternion.setFromUnitVectors(up,end.sub(tip.position).normalize())
 }
 function moveControls(m,brake,clutch,open,h){
@@ -226,6 +227,7 @@ function updateDials(m,snap,h){
  }
 }
 // 兩面鏡共用一張後視廣角畫面，分別反轉對應視野，避免重畫兩遍場景。
+const previousSky=V();
 let rearBuffer,rearCamera,mirrorStamp=-100,mirrorOwner=null;
 function setGlass(d,live){
  for(let {s,w,h,glass,src,matl} of d.mirrors){
@@ -264,7 +266,7 @@ function reflectBars(now,delay=1){
  const dy=-.1-p.pitch*.74;
  c.lookAt(c.position.x-sin(theta),c.position.y+dy,c.position.z+cos(theta));
  c.rotateZ(p.lean*.28);
- const prev=renderer.getRenderTarget(),stamp=renderer.shadowMap.autoUpdate,old=sky.position.clone(),vis=model.root.visible;
+ const prev=renderer.getRenderTarget(),stamp=renderer.shadowMap.autoUpdate,old=previousSky.copy(sky.position),vis=model.root.visible;
  try{
   model.root.visible=false;sky.position.copy(c.position);sky.updateMatrixWorld();renderer.shadowMap.autoUpdate=false;
   renderer.setRenderTarget(rearBuffer);drawMirror(c)

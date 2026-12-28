@@ -12,8 +12,13 @@ source.push(read('audio').split('const gearDigits=')[0],read('model/starting'),r
  nav.slice(nav.indexOf('function along('),nav.indexOf('function switchRoute(')),
  nav.slice(nav.indexOf('function navigate('),nav.indexOf('function navHUD(')),
  read('recovery'),read('tutorial'));
+const main=read('main'),camera=read('camera');
+source.push(read('frame-rate'),
+ main.slice(main.indexOf('function readSteering('),main.indexOf('function clearKeys(')),
+ main.slice(main.indexOf('function advanceRide('),main.indexOf('function updateRideMatrices(')),
+ camera.slice(camera.indexOf('const displayFields='),camera.indexOf('const riderSight=')));
 function practiceTest(){
- const trailTraffic={move(){},contact(){}},keys={},ridePad={pull:null};
+ const trailTraffic={move(){},contact(){},update(){}},keys={},ridePad={pull:null};
  const mode='ride',touchRide=false,publicRoom={active:false};
  let started=true;
  let b,selected,check=9;
@@ -130,6 +135,47 @@ function practiceTest(){
   }
   assert.ok(lifted&&!record.practice.lift,b.code+' no credit away from log')
  }
+ // Replay precisely the same timestamped controls through the real accumulator.
+ // Presentation sampling must never modify a timed run or the next physics step.
+ const steeringEvents=[];
+ let elapsed=0,pendingScene=0,ticks=0;
+ function easeMapHeading(){}
+ function animateSpray(){}
+ function recordTrip(){ticks++}
+ function replay(i,hz,cap,swap=false){
+  check=9;plan=lessonRoute;
+  setup(i,10,4);plan=trails[0];record.station=null;
+  ticks=elapsed=accum=pendingScene=0;camReset=false;
+  const clock=createFrameRate();
+  clock.choose(cap);
+  for(const [at,code,down] of [[17,'ArrowUp',1],[195,'ArrowRight',1],[252,'ArrowRight',0],
+   [314,'ArrowUp',0],[333,'Space',1],[380,'ShiftLeft',1],[440,'Space',0],[545,'ArrowUp',1],
+   [664,'ArrowLeft',1],[729,'ArrowLeft',0],[987,'ArrowUp',0],[1055,'ArrowDown',1],[1177,'ArrowDown',0]]){
+   steeringEvents.push({at,code,down})
+  }
+  const path=[];
+  for(let n=1;n<=2*hz;n++){
+   if(swap&&n===hz)clock.choose(120);
+   const time=1000*n/hz,draw=clock.pulse(time,'ride');
+   const dt=advanceRide(1/hz,time,draw);
+   pendingScene=draw?0:pendingScene+dt;
+   if(draw){
+    const sample=rideSample(accum/step);
+    assert.ok(Number.isFinite(sample.x)&&Number.isFinite(sample.heading))
+   }
+   if(n%(hz/2)===0)path.push([p.x,p.z,p.heading,p.v,p.rpm,p.gear,p.pitch,p.lift,p.lean,p.clutch,elapsed,ticks])
+  }
+  assert.equal(ticks,240);assert.ok(Math.abs(elapsed-2)<1e-10);
+  assert.equal(steeringEvents.length,0);
+  return path
+ }
+ for(const i of bikes.keys()){
+  const reference=replay(i,60,60);
+  for(const test of [[120,60],[120,120],[144,60],[144,120],[240,60,true]]){
+   assert.deepEqual(replay(i,...test),reference,b.code+' divergent replay '+test)
+  }
+ }
+ console.log('Passed 19 timed physics replays at 60/120/144/240 Hz including a mid-ride switch');
  function clearDrive(){for(const key of Object.keys(keys))delete keys[key]}
  console.log('Passed parking turn, hump profile and '+bikes.length+' bikes: log contact, backing, both shoulders, rolling rejection, stationary crossing and off-target rejection')
 }

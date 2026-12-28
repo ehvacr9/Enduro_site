@@ -1231,6 +1231,25 @@ button.keyCap:hover,button.keyCap:focus-visible{background:#ec682f;color:white;b
 #profilePanel #profileFeedback{color:#ffd09e;margin:9px 0 0}
 #profileFeedback:empty{display:none}
 #myCode{display:grid;gap:6px}
+.videoHeading,#videoStatus{display:flex;align-items:center;justify-content:space-between;gap:6px;flex-wrap:wrap}
+.videoHeading span,#videoStatus{font-size:12px;color:#afc8c4}
+#videoStatus b{color:#e3efeb;margin-left:4px;font-variant-numeric:tabular-nums}
+#fpsOptions{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:12px 0 15px}
+#profilePanel #fpsOptions button{display:grid;text-align:left;justify-content:stretch;position:relative;gap:5px;padding:15px;border-radius:10px;border:1px solid #ffffff30;background:#ffffff06;color:#cad9d6}
+#fpsOptions button::after{content:"";width:12px;height:12px;position:absolute;right:13px;top:15px;border:2px solid #87a39f;border-radius:50%}
+#profilePanel #fpsOptions button[aria-pressed=true]{background:#71e7c111;border-color:#6ee9c9;color:#95ffe1}
+#fpsOptions button[aria-pressed=true]::after{background:#79f2cd;border-color:#79f2cd;box-shadow:inset 0 0 0 3px #162f2b}
+#fpsOptions b{font-size:26px;line-height:1.1;font-variant-numeric:tabular-nums}
+#fpsOptions small{font-size:12px;letter-spacing:.06em}
+#fpsOptions span{font-size:13px}
+#profilePanel #videoHint{margin:11px 0 0;padding-top:9px;border-top:1px solid #ffffff1a}
+@media(max-width:460px){
+ #profilePanel nav button{font-size:12px}
+ #profilePanel nav button svg{display:none}
+ #fpsOptions b{font-size:20px}
+ #profilePanel #fpsOptions button{padding:10px}
+ #fpsOptions button::after{right:8px;top:10px;width:9px;height:9px}
+}
 #syncState{flex:1}
 #profilePanel #privateCode{font-family:Consolas,monospace}
 @media(max-height:530px) and (min-width:640px){
@@ -1247,7 +1266,10 @@ button.keyCap:hover,button.keyCap:focus-visible{background:#ec682f;color:white;b
  #profilePanel nav{display:grid;gap:3px;border:0}
  #profilePanel nav button{text-align:left;justify-content:flex-start;padding:8px 10px;border:0;border-radius:6px}
  #profilePanel nav button[aria-pressed=true]{background:#ffd09619}
- #profileForm,#syncPanel{grid-column:2;grid-row:1/4}
+ #profileForm,#syncPanel,#videoPanel{grid-column:2;grid-row:1/4}
+ #fpsOptions{margin:8px 0 10px}
+ #profilePanel #fpsOptions button{padding:10px 12px}
+ #profilePanel #videoHint{margin-top:7px;padding-top:6px}
  #profilePanel p{font-size:12px;margin:5px 0;line-height:1.4}
  #profilePanel #profileFeedback{grid-column:2}
  .profileNote{padding:9px 11px}

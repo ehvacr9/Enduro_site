@@ -336,7 +336,7 @@ function sizeFlight(){
  airCam.aspect=innerWidth/max(1,innerHeight);airCam.updateProjectionMatrix();
  flight.dirty=true;flight.nextInfo=0;flight.lastTile.x=Infinity;
  const busy=publicRoom.active&&flight.beacons.length>=12;
- flight.scale=busy?min(rideScale,quality.scale-.08):quality.scale;flight.spent=flight.frames=flight.stable=0;
+ flight.scale=busy||frameRate.fast?min(rideScale,quality.scale-.08):quality.scale;flight.spent=flight.frames=flight.stable=0;
  flight.overlayDpr=busy?1.5:2;
  setRideViewport(true,flight.scale);
  if($('airAtlas').open)drawAirMap(true)
@@ -689,6 +689,15 @@ function lookPoint(){
  return v.clone().addScaledVector(d,dist)
 }
 // 依連續移動的畫格調整 3D 視口。人多時等待幾段穩定畫格再回升，避免反覆縮放。
+let flightFPSAt=0,flightCount=0;
+function updateFlightFPS(now){
+ if(!flightFPSAt||now-flightFPSAt>1400){flightFPSAt=now;flightCount=0;return}
+ flightCount++;
+ if(now-flightFPSAt>=500){
+  frameRate.lastFPS=round(1000*flightCount/(now-flightFPSAt));
+  flightFPSAt=now;flightCount=0
+ }
+}
 function flightViewport(time,height){
  const a=flight,dt=time-a.lastDraw;a.lastDraw=time;
  if(dt<=0||dt>300){a.spent=a.frames=0;return}
@@ -696,19 +705,21 @@ function flightViewport(time,height){
  if(a.spent<540)return;
  const ms=a.spent/a.frames;
  const busy=publicRoom.active&&a.beacons.length>=12;
- a.stable=ms<18?a.stable+1:0;
- const uneven=ms>(busy?19:24);
- const lighten=adjustScenery(airBudget,busy&&height<88,uneven,ms<18);
+ const stable=ms<frameRate.budget*1.08&&frameRate.work<frameRate.budget*.8;
+ a.stable=stable?a.stable+1:0;
+ const uneven=ms>frameRate.budget*(frameRate.fast?1.12:busy?1.14:1.44);
+ frameRate.feedback(time,uneven,stable,a.scale<=minSceneScale()+.001);
+ const lighten=adjustScenery(airBudget,busy&&height<88,uneven,stable);
  const step=uneven?(lighten&&ms<26?0:-.08):a.stable>=(busy?5:1)?.04:0;
  // Hold pixel headroom while orbiting a crowded clearing. Preserve near models
  // and let the high-altitude panorama return to the full viewport.
  const ceiling=quality.scale-(busy?.08*(1-smooth(36,88,height)):0);
- const next=clamp(a.scale+step,quality.minScale,max(ceiling,a.scale-.04));
+ const next=clamp(a.scale+step,minSceneScale(),max(ceiling,a.scale-.04));
  if(step)a.stable=0;
  if(next!==a.scale){a.scale=next;setRideViewport(true,next)}
  a.spent=a.frames=0
 }
-function flyFrame(h,time){
+function flyFrame(h,time,draw=true,sceneDelta=h){
  if($('airAtlas').open){
   if(publicRoom.active&&airChart.network!==publicRoom.version&&time-airChart.lastDraw>=90)drawAirMap(true);
   return
@@ -750,7 +761,9 @@ function flyFrame(h,time){
   v.addScaledVector(a.zoomAxis,lift);
   if(v.y>=1650||v.y<=airFloor(v.x,v.z)+1.85||abs(a.lift)<.002)a.lift=0
  }
- clipFlight(h);showBoundary(a.walls);
+ clipFlight(h);
+ if(!draw)return;
+ h=min(.1,sceneDelta);showBoundary(a.walls);
  cam.rotation.set(-a.pitch,-a.yaw,0,'YXZ');cam.updateMatrixWorld();
  height=v.y-airFloor(v.x,v.z);
  const high=smooth(5,85,height);
@@ -782,16 +795,16 @@ function flyFrame(h,time){
    // A water reflection is another scene render. Never let its camera consume
    // the main shadow update. Defer a busy frame but bound shadow age.
    const age=time-shadowStamp,busy=publicRoom.active&&a.beacons.length>=12;
-   if(height<28)reflectTrail(time,false,cam,busy?1.3:1);else reflectFactor.value=0;
-   const defer=busy&&(waterStamp===time||performance.now()-time>10);
-   if(renderer.shadowMap.enabled&&(age>240||!defer&&(shadowMoved||age>160))){
-    renderer.shadowMap.needsUpdate=true;shadowStamp=time;shadowMoved=false
+   if(height<28)reflectTrail(time,false,cam,busy||frameRate.fast?1.3:1);else reflectFactor.value=0;
+   const defer=waterStamp===time||(busy||frameRate.fast)&&performance.now()-time>frameRate.budget*.6;
+   if(renderer.shadowMap.enabled&&(age>240||!defer&&(shadowMoved&&(!frameRate.fast||age>80)||age>160))){
+    chooseSunMap();renderer.shadowMap.needsUpdate=true;shadowStamp=time;shadowMoved=false
    }
    aerial.renderNear(near,near!==cam)
   }finally{trafficDetails?.restore();world.matrixWorldAutoUpdate=auto}
   if(near!==cam)aerial.draw(cam,true)
  }
- airOverlay(time);a.dirty=false
+ airOverlay(time);a.dirty=false;return true
 }
 function setBird(on){
  flight.top=on;$('airTop').setAttribute('aria-pressed',on)

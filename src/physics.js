@@ -538,6 +538,8 @@ function driveAccel(g,rpm){
  return engineNm(b,rpm)*b.eff*b.ratios[g]/(b.back*b.movingMass)
 }
 // 輪胎可用抓地力隨溼度與負重改變。用同一個橢圓限制縱向加減速與側向轉彎，單位為 m/s²。
+// The caller consumes these fields before the next substep.
+const wheelForces={grip:0,yaw:0,side:0,share:0,thrust:0};
 function resolveTires(h,go,brake,v,mat,soil,soft,loose){
  const slope=sin(p.roadPitch),normal=cos(p.roadPitch);
  p.rearShare=rearShare();
@@ -603,7 +605,9 @@ function resolveTires(h,go,brake,v,mat,soil,soft,loose){
  p.brakeSlip=approach(p.brakeSlip,brake&&!p.air?clamp(p.braking*(.035+.41*(1-share)+.14*(1-grip)),0,.42):0,20,h);
  // 低速時以實際移動速度為準，蹬地倒退也沿前輪舵角行走。
  const yaw=manual*share*(v>.001?min(1,p.v/v):1);
- return {grip,yaw,side,share,thrust:brake||p.air?0:drive*share}
+ wheelForces.grip=grip;wheelForces.yaw=yaw;wheelForces.side=side;wheelForces.share=share;
+ wheelForces.thrust=brake||p.air?0:drive*share;
+ return wheelForces
 }
 function cornerStep(h,turn,fast,soil,tire){
  const v=p.v,travel=v-p.walk.speed,grip=tire.grip;
@@ -885,7 +889,10 @@ function spray(kind,side=-1,depth=p.depth,force=1,fan=1){
 function animateSpray(dt){
  for(const wave of tyreRipples.value)if(wave.z<1)wave.z+=dt;
  let count=0;
- for(const a of particles)if(a.life>0){
+ // Thin only visual instances, never the shared random stream or water contacts.
+ const stride=frameRate.fast&&frameRate.pressure>=1.5?(frameRate.pressure>=2.5?3:5):0;
+ for(let index=0;index<particles.length;index++){
+  const a=particles[index];if(a.life<=0)continue;
   const m=a.pose;a.life-=dt;
   if(a.life<=0)continue;
   m.position.x+=a.vx*dt;m.position.z+=a.vz*dt;m.position.y+=a.vy*dt;a.vy-=(a.kind?10:2.61)*dt;
@@ -893,7 +900,9 @@ function animateSpray(dt){
   if(a.kind>=3&&a.kind<6){m.scale.y*=.18;m.scale.z*=.54;m.rotation.z+=dt*8}
   if(a.kind===6)m.scale.y*=1.49;
   if(a.kind===2)m.scale.y*=1.12+min(.95,abs(a.vy)*.18);
-  m.rotation.x+=dt*4;m.updateMatrix();
+  m.rotation.x+=dt*4;
+  if(stride&&index%stride===0)continue;
+  m.updateMatrix();
   sprayCloud.setMatrixAt(count,m.matrix);
   sprayTint.setXYZW(count++,a.color.r,a.color.g,a.color.b,a.kind?k:.41*k)
  }

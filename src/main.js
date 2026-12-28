@@ -567,6 +567,7 @@ function backgroundRide(){
  }
 }
 document.addEventListener('visibilitychange',()=>{
+ frameRate.reset();pendingRender=pendingScene=0;
  if(document.hidden){
   resetFrameRate();hiddenAt=performance.now();loseFocus();garageCues.stop();
   if(mode==='ride'&&rideTimer===null)rideTimer=setInterval(backgroundRide,250)
@@ -583,7 +584,7 @@ $('routeSelect').onclick=routePanel;switchRoute(trails.length);thumbnails();choo
 showInterruptedLoad();
 $('loadBike').src='previews/0.webp';$('loadBike').hidden=false;
 let last=performance.now(),lastAz=NaN,lastChoice=-1;
-function advanceRide(h,time){
+function advanceRide(h,time,draw=true){
  const finishing=p.finishShot;
  if(finishing)h=finishShotDelta(h);
  accum+=h;
@@ -597,10 +598,11 @@ function advanceRide(h,time){
   // 在命中終點的物理步切換，避免長幀用原速繼續跑完剩餘步數。
   if(!finishing&&p.finishShot){h=max(0,h-accum);accum=0;break}
  }
+ if(!draw)return h;
  if(touchRide){ridePad.paintClutch();ridePad.paintGas()}
  if(publicRoom.active)publicRoom.frame(time);
  else trailTraffic.update();
- animateSpray(h);
+ animateSpray(pendingScene+h);
  return h
 }
 // 共用同一幀的動態物件位置。地形、路牌和停車場等固定物件在載入時已定位。
@@ -616,20 +618,38 @@ function drawRideFrame(h,time,displayBusy=false,sceneDelta=h){
   // 回呼進場已晚或本幀模擬較久時，沿用既有的副視角延後上限。
   // 前一幀太久時仍優先利用沒有儀表上傳的空檔。若兩者都延後
   // 到相同的期限，連續塞車時反而常把陰影、後視鏡和儀表排回同一幀。
-  const late=performance.now()-time>9||wx.rain&&h>.022;
+  const late=performance.now()-time>frameRate.budget*.54||wx.rain&&h*1000>frameRate.budget*1.32;
   const delay=displayBusy?1.5:late?1.15:1;
   reflectTrail(time,false,camera,delay);reflectBars(time,delay);
   renderRide(sceneDelta,waterStamp===time||mirrorStamp===time,delay)
  }finally{trafficDetails?.restore();world.matrixWorldAutoUpdate=auto}
 }
+let pendingRender=0,pendingScene=0,frameMode='';
 function tick(time){
  if(rideTimer!==null){requestAnimationFrame(tick);return}
  if(!$('countdown').hidden&&mode!=='countdown'&&(mode!=='ride'||time>=nextBeat))$('countdown').hidden=true;
- updateFPS(performance.now());
- const h=clamp((time-last)/1000,0,.125);last=max(last,time);
+ const now=performance.now(),stage=crystalViewer.active?'crystal':mode;
+ if(frameMode!==stage){
+  frameMode=stage;pendingRender=pendingScene=0;resetFrameRate()
+ }
+ const draw=frameRate.pulse(time,stage);
+ const deltaTime=clamp((time-last)/1000,0,.125);last=max(last,time);
+ pendingRender+=deltaTime;
+ if(!draw){
+  if(mode==='ride'&&!crystalViewer.active)pendingScene+=advanceRide(deltaTime,time,false);
+  else if(mode==='fly')flyFrame(deltaTime,time,false);
+  requestAnimationFrame(tick);return
+ }
+ const h=pendingRender;pendingRender=0;
  if(crystalViewer.active){crystalViewer.frame(h,time);requestAnimationFrame(tick);return}
  if(mode==='countdown')countStart(time);
- else if(mode==='fly'){lastChoice=-1;flyFrame(h,time)}
+ else if(mode==='fly'){
+  lastChoice=-1;
+  gpuProbe?.begin();
+  const rendered=flyFrame(deltaTime,time,true,h);
+  gpuProbe?.end();
+  if(rendered){frameRate.account(performance.now()-now);updateFlightFPS(now)}
+ }
  else if(mode==='plan')animatePlanTurn(time);
  else if(mode==='atlas'){easeMapHeading(h);updateAtlas(time)}
  else if(mode==='garage'){
@@ -640,8 +660,9 @@ function tick(time){
   }
  }else if(mode==='ride'){
   lastChoice=-1;
-  const dt=advanceRide(h,time);
+  const dt=pendingScene+advanceRide(deltaTime,time);pendingScene=0;
   if(mode!=='ride'){requestAnimationFrame(tick);return}
+  gpuProbe?.begin();
   const hudDue=hudTimer<=h||(p.neutral?'N':p.gear)!==shownGear;
   const dial=model.instruments.tex?.version;
   view(dt,rideSample(accum/step));forecastFrame(dt);
@@ -649,8 +670,10 @@ function tick(time){
   plume.ride(dt,motor);showBoundary();soundTick(motor);applyCoat(model,record.coat);
   // 小地圖和文字不影響 3D 場景，同一回呼內先送出場景，最後更新介面。
   drawRideFrame(h,time,hudDue||dial!==model.instruments.tex?.version,dt);
+  gpuProbe?.end();
   if(publicRoom.active)publicRoom.labels();
   hud(h);
+  frameRate.account(performance.now()-now);updateFPS(now);
   if(p.finishShot?.age>=1)endFinishShot()
  }
  requestAnimationFrame(tick)

@@ -7,10 +7,10 @@ const T=createRequire(import.meta.url)('./vendor/three.min.js');
 const read=name=>readFileSync('src/'+name+'.js','utf8');
 const source=['math','data/bikes','data/equipment','data/suspension','data/damping','suspension','powertrain','data/terrain','datum','routes','field','data/trail'].map(read);
 source.push(read('data/voices'),read('audio').split('const gearDigits=')[0],read('model/starting'));
-source.push(read('terrain').split('// 分段合併路面')[0],read('physics').split('const bikeShade=')[0]);
+source.push(read('tile-surface'),read('frame-rate'),read('terrain').split('// 分段合併路面')[0],read('physics').split('const bikeShade=')[0]);
 const nav=read('navigation'),main=read('main');
-source.push(nav.slice(nav.indexOf('const whole='),nav.indexOf('const cuePoints=')));
-source.push(nav.slice(nav.indexOf('function closestRoute('),nav.indexOf('function switchRoute(')),
+source.push(nav.slice(nav.indexOf('function guidePoint('),nav.indexOf('const cuePoints=')));
+source.push(nav.slice(nav.indexOf('function along('),nav.indexOf('function switchRoute(')),
  nav.slice(nav.indexOf('function navigate('),nav.indexOf('function navHUD(')));
 source.push(read('recovery'),read('traffic'),read('pilot'),read('standings'),read('tutorial'));
 source.push(`
