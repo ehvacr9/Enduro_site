@@ -372,6 +372,7 @@ function resize(){
   previewX=wardrobe.active?drag.left+previewW*.5:previewW*.504+(W>=1153&&H>600?min(W*.028,46):0);
   // 窄螢幕的視角列位於靴子下方，留出一小段可觸控間距。
   previewY=wardrobe.active?previewTop+previewH*(previewH<345?.465:.49):previewH*.523;
+  if(washBay.guided){previewX=drag.left+previewW*.5;previewY=drag.top+previewH*.5}
   backdrop(previewW,previewH)
  }
  const riding=mode==='ride'||mode==='atlas'||mode==='pause'||mode==='loading'||mode==='countdown'||mode==='fly';

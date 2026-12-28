@@ -31,6 +31,25 @@ function observeGarage(){
  window.inspectPlans=()=>[0,.149,.15,.449,.45,1].map(washPlan);
  window.soilBike=(dirt=.8)=>{coats[selected]=dirt;lastChoice=-1};
  window.garageState=()=>[washPass.value,coats[selected],plume.cloud.geometry.drawRange.count,plume.cloud.visible];
+ // Enter the real bay without replaying the entire tutorial. Keep the selected bike's saved job.
+ window.tourBay=()=>{
+  beginWash(true);washFrame(80);
+  const labels=[];
+  for(const page of ['washFlow','washOil','washRust','washExit']){
+   washBay.preview(page);washFrame(1);
+   if(page!=='washExit')washBay.leave();
+   $('washConfirm').onclick();
+   for(const el of document.querySelectorAll('#carePoints button')){
+    if(el.hidden||!el.disabled)throw Error('Unavailable or editable care sample');
+    labels.push(el.innerText);el.onclick()
+   }
+   washFrame(5);
+   if(!washBay.parked||washBay.spray.pressed||washAudio.playing||$('washProgress').value)throw Error('Tour changed wash progress')
+  }
+  washBay.leave();washFrame(160);
+  if(washBay.active||washBay.guided)throw Error('Guide did not leave wash bay');
+  return labels
+ };
  window.washFrame=(n=40)=>{
   for(let i=0;i<n;i++)garageFxStep(.05,0);
   displayGarage(0);
@@ -167,6 +186,7 @@ function observeGarage(){
  const browser=await chromium.launch({channel:'chrome',args:['--enable-unsafe-swiftshader']});
  try{
   const page=await browser.newPage({viewport:{width:1366,height:800}});
+  page.setDefaultTimeout(90000);
   const errors=[];
   page.on('pageerror',e=>{errors.push(e.message);console.log(e.message)});
   page.on('console',m=>{if(m.type()==='error'){errors.push(m.text());console.log(m.text().slice(0,300))}});
@@ -233,6 +253,10 @@ function observeGarage(){
   await page.click('#washExit');await frame();
   const [pass,dirt]=await page.evaluate(()=>garageState());
   assert.ok(pass===-1&&dirt>0&&dirt<.8);
+  await page.waitForSelector('#menu:not([inert])');
+  const labels=await page.evaluate(()=>tourBay());
+  assert.match(labels[0],/鏈條/);assert.match(labels[1],/輻條/);
+  assert.equal((await page.evaluate(()=>garageState()))[1],dirt);
   await enterWash();const resume=await frame();
   assert.ok(resume.pct>=drag.pct&&!resume.sound);
   const next=['覆蓋泡沫','沖淨泡沫','吹乾水珠','上油潤滑'];
@@ -260,6 +284,8 @@ function observeGarage(){
   await page.click('#washConfirm');await frame(180)
   assert.equal((await frame()).step,'保養完成');
   await page.click('#washExit');await frame();
+  await page.waitForSelector('#menu:not([inert])');
+  await page.evaluate(()=>tourBay());
   await enterWash();assert.equal((await frame()).step,'保養完成');
   await page.click('#washExit');await frame();
   assert.deepEqual(await page.evaluate(()=>autoCare()),[Math.PI,0]);

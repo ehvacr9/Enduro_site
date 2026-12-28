@@ -3045,12 +3045,12 @@ body:has(#introGuide[open].padGuide.tightDemo) #ridePad .rightGrip{transform-ori
   inset:var(--app-top,0px) auto auto var(--app-left,0px);
   width:var(--app-width,100%);height:var(--app-height,100%)
  }
- #introGuide[data-task]:not(.kitGuide) #introCard{
+ #introGuide[data-task]:not(.roomGuide) #introCard{
   padding:10px 12px;border-radius:12px
  }
- #introGuide[data-task]:not(.kitGuide) .introMeta{margin:5px 0 2px;font-size:12px}
- #introGuide[data-task]:not(.kitGuide) #introText{margin:3px 0 0;font-size:14px}
- #introGuide[data-task]:not(.kitGuide) #introTitle{font-size:17px}
+ #introGuide[data-task]:not(.roomGuide) .introMeta{margin:5px 0 2px;font-size:12px}
+ #introGuide[data-task]:not(.roomGuide) #introText{margin:3px 0 0;font-size:14px}
+ #introGuide[data-task]:not(.roomGuide) #introTitle{font-size:17px}
 }
 /* 三個試穿步驟共用同一個預覽區。只描邊提示部位和按鈕，保留人偶亮度。 */
 #wardrobe.guidedKit #kitStage{
@@ -3058,22 +3058,22 @@ body:has(#introGuide[open].padGuide.tightDemo) #ridePad .rightGrip{transform-ori
  margin-bottom:clamp(0px,67px - 8vh,38px)
 }
 .guidedKit #kitPanel[inert] #kitBack{opacity:.42}
-#introGuide.kitGuide #introSpot{border-color:#ff994c;box-shadow:0 0 0 2px #44210d99,0 0 12px #ff904f85}
-#introGuide.kitGuide:not(.briefing) #introCard{
+#introGuide.roomGuide #introSpot{border-color:#ff994c;box-shadow:0 0 0 2px #44210d99,0 0 12px #ff904f85}
+#introGuide.roomGuide:not(.briefing) #introCard{
  display:flex;flex-direction:row;gap:6px;align-items:center;justify-content:space-between;
  height:54px;padding:5px 6px 3px 10px;border-radius:10px;box-shadow:0 3px 9px #00101230
 }
-#introGuide.kitGuide #introSteps{position:absolute;inset:0 5px auto;gap:3px}
-#introGuide.kitGuide :is(#introLabel,#introText,#introIcon){display:none}
-#introGuide.kitGuide .introMeta{margin:0}
-#introGuide.kitGuide #introNumber{color:#8de6cd;font-size:12px;letter-spacing:0}
-#introGuide.kitGuide #introCopy{flex:1;min-width:0}
-#introGuide.kitGuide:not(.briefing) #introTitle{font-size:clamp(14px,1.68vw,17px);line-height:1.25;text-wrap:balance}
-#introGuide.kitGuide .introActions{gap:5px}
-#introGuide.kitGuide:not(.briefing) .introActions button{min-width:48px;min-height:44px;padding:0 7px;font-size:13px}
-#introGuide.kitGuide #introNext svg{display:none}
+#introGuide.roomGuide #introSteps{position:absolute;inset:0 5px auto;gap:3px}
+#introGuide.roomGuide :is(#introLabel,#introText,#introIcon){display:none}
+#introGuide.roomGuide .introMeta{margin:0}
+#introGuide.roomGuide #introNumber{color:#8de6cd;font-size:12px;letter-spacing:0}
+#introGuide.roomGuide #introCopy{flex:1;min-width:0}
+#introGuide.roomGuide:not(.briefing) #introTitle{font-size:clamp(14px,1.68vw,17px);line-height:1.25;text-wrap:balance}
+#introGuide.roomGuide .introActions{gap:5px}
+#introGuide.roomGuide:not(.briefing) .introActions button{min-width:48px;min-height:44px;padding:0 7px;font-size:13px}
+#introGuide.roomGuide #introNext svg{display:none}
 @media(max-width:740px){
- #introGuide.kitGuide .introMeta{display:none}
+ #introGuide.roomGuide .introMeta{display:none}
 }
 @media(max-height:360px) and (orientation:landscape){
  .guidedKit #kitPanel{--line:4px;--choices:99px;padding-top:5px}
@@ -3083,6 +3083,38 @@ body:has(#introGuide[open].padGuide.tightDemo) #ridePad .rightGrip{transform-ori
  #wardrobe.guidedKit{grid-template-rows:minmax(0,1fr) max(19vh,calc(env(safe-area-inset-bottom) + 46px))}
 }
 
+/* 洗車導覽的說明列放在車輛上方，保養點依實際預覽區投影。 */
+body:has(#menu.guidedWash) #introGuide[data-task=wash],
+body:has(#menu.guidedWash #washExit:disabled) #introGuide[data-task=washExit]{visibility:hidden}
+#menu.guidedWash{--wash-edge:max(10px,var(--pad),env(safe-area-inset-right));--wash-bottom:max(10px,env(safe-area-inset-bottom))}
+#menu.guidedWash :is(#brand,#tools,#washTurn,#washLeftTime,#washPercent,#washProgress){display:none}
+#menu.guidedWash #drag{
+ inset:calc(64px + max(8px,env(safe-area-inset-top))) calc(var(--panel) + var(--wash-edge) + 5px) var(--wash-bottom) max(10px,env(safe-area-inset-left));
+ cursor:default
+}
+#menu.guidedWash #washStation{
+ top:calc((100% - var(--wash-bottom) + 10px)/2);right:var(--wash-edge);
+ max-height:calc(100% - var(--wash-bottom) - 10px);overflow:hidden
+}
+#menu.guidedWash #washNow{min-height:5.75em}
+#menu.guidedWash #washStatus{margin-top:.2em}
+#menu.guidedWash #washConfirm:disabled{background:#293c3d;color:#a2b7b4;border:1px solid #ffffff26;opacity:1}
+#menu.guidedWash #washExit:disabled{opacity:.45}
+#menu.guidedWash #carePoints .target{pointer-events:none}
+@media(max-height:600px){
+ #menu.guidedWash #washFlow button{grid-template-columns:1.8em 1.75em 1fr;gap:3px;padding-inline:4px}
+ #menu.guidedWash #washStatus{font-size:13px;line-height:1.35}
+}
+@media(max-width:680px),(max-height:360px){
+ #menu.guidedWash #washFlow button{grid-template-columns:1.85em 1fr}
+ #menu.guidedWash #washFlow svg{display:none}
+}
+@media(max-height:360px){
+ #menu.guidedWash #washStation{gap:4px;padding:7px}
+ #menu.guidedWash #washNow{padding:4px 7px;min-height:4.8em}
+ #menu.guidedWash .washRead{margin-bottom:0}
+ #menu.guidedWash #washStatus{font-size:12px;line-height:1.3}
+}
 /* 導覽只在試跑結束、車輛靜止時借用右側握把的位置。 */
 body:has(#introGuide[open][data-phase=assist]) #hud :is(.rightGrip,#course,#toast,#walkLab){visibility:hidden}
 /* 保留面板的原始位置，只收起說明卡後方無法操作的資訊。 */

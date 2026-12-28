@@ -83,8 +83,8 @@ const washBay=(()=>{
  const jobs=[],icons=$('washIcons').content.querySelectorAll('svg');
  let workFaces,room,job,original,entry=0,exit,turn,drag,manual=false,run=null,targets,points=[],az=0;
  const entryTime=3.22,entranceAt=t=>1-smooth(.46,.84,t);
- let motorOff=false,returnAt=0,lift=0;
- const active=()=>job.order[job.index]??-1;
+ let motorOff=false,returnAt=0,lift=0,tour='';
+ const active=()=>tour==='washOil'?4:tour==='washRust'?5:job.order[job.index]??-1;
  // 厚泥延長預沖。薄塵可在低壓步驟完成全部清潔。
  const secondsFor=(id,pt)=>washSeconds(id,job.initial,pt?.method);
  const lightRinse=id=>id===2&&job.initial<.15;
@@ -100,7 +100,7 @@ const washBay=(()=>{
  function wheel(e){
   if(!room?.bay.visible||mode!=='garage'||!$('modal').hidden||e.ctrlKey||e.metaKey)return;
   e.preventDefault();
-  if(moving()||!e.deltaY)return;
+  if(tour||moving()||!e.deltaY)return;
   const pixels=e.deltaY*(e.deltaMode===1?16:e.deltaMode===2?previewH:1);
   const was=lens.target,next=clamp(was*exp(-.00135*clamp(pixels,-320,320)),.76,2.6);
   if(was===next)return;
@@ -154,22 +154,23 @@ const washBay=(()=>{
    btn.innerHTML='<i></i><b>'+stages[id][0]+'</b><small></small>';
    btn.children[0].after(icons[id].cloneNode(true));
    btn.dataset.tool=id;
+   if(id>=4)btn.id=id===4?'washOil':'washRust';
    btn.onclick=()=>{if(i===job.index)confirm()};
    row.append(btn);return row
   }))
  }
  function refresh(){
-  const id=active(),care=id>=4,ready=!moving()&&!run;
+  const id=active(),care=id>=4,ready=!tour&&!moving()&&!run;
   Array.from($('washFlow').children).forEach((row,i)=>{
-   const btn=row.firstChild,here=i===job.index,done=i<job.index;
+   const btn=row.firstChild,here=tour?care&&job.order[i]===id:i===job.index,done=i<job.index;
    row.classList.toggle('done',done);
    if(here)btn.setAttribute('aria-current','step');else btn.removeAttribute('aria-current');
    btn.disabled=!here||!ready||care;
    btn.firstChild.textContent=done?'✓':i+1;
    btn.lastChild.textContent=done?'完成':here&&run?'作業中':job.order[i]>=4?targets[job.order[i]-4].length+' 處':action(job.order[i]).slice(0,2)
   });
-  for(const name of faces)$(name).disabled=moving();
-  $('washExit').disabled=!!exit;
+  for(const name of faces)$(name).disabled=!!tour||moving();
+  $('washExit').disabled=!!exit||!!tour&&tour!=='washExit';
   $('washConfirm').hidden=finished();$('washConfirm').disabled=!ready;
   hudText('washConfirm',run?'作業中…':job.t>0?'繼續作業':'確認');
   hudText('washStep',finished()?'保養完成':action(id));
@@ -190,6 +191,8 @@ const washBay=(()=>{
  function prepareStep(){
   const id=active();
   points=id>=4?targets[id-4]:[];
+  // 左側各示範一個實際保養點。軸傳動車以側柱代替鏈條。
+  if(tour&&points.length)points=[points[id===4?1:0]];
   $('carePoints').classList.toggle('protect',id===5);
   $('carePoints').replaceChildren();
   points.forEach((pt,i)=>{
@@ -199,17 +202,36 @@ const washBay=(()=>{
    marker.onclick=()=>maintain(i);
    $('carePoints').append(marker)
   });
-  if(id>=4)face(points[nextPoint()].side);
+  if(id>=4&&!tour)face(points[nextPoint()].side);
   refresh()
  }
- function start(){
+ function preview(page){
+  if(!tour||moving())return;
+  tour=page;prepareStep();
+  const light=lightRinse(active());
+  if(page==='washFlow'){
+   hudText('washStep','清洗與吹乾');
+   hudText('washStatus',light?'輕污只需低壓沖洗、吹乾。泥多時會加上泡沫和高壓沖洗。':'先低壓預沖，再覆蓋泡沫、高壓沖淨，最後吹乾。')
+  }else if(page==='washOil'){
+   hudText('washStatus','洗淨吹乾後可點「＋」單獨潤滑，或按「確認」依序處理。')
+  }else if(page==='washRust'){
+   hudText('washStatus','依車款標示防鏽位置，例如'+points[0].name+'。')
+  }else{
+   hudText('washStep','參觀結束');
+   hudText('washStatus','車況與進度都會保留。導覽結束後可再來洗車。')
+  }
+ }
+ function start(guided=false){
   room??=makeWashRoom();room.weather(wx);
   centerLens();lens.zoom=1;lens.x=lens.y=0;
   original={azimuth,studioElevation,focusZoom,fov:studio.fov};spin=0;mouse=null;
   const initial=coats[selected];
-  job=jobs[selected];
+  // 導覽只讀目前泥量，保留續洗中的遮罩、已完成的保養點與作業時間。
+  tour=guided?'wash':'';
+  job=guided?null:jobs[selected];
   if(!job||abs(job.remaining-initial)>.00001){
-   job=jobs[selected]={initial,remaining:initial,order:washPlan(initial),index:0,t:0,done:[],layer:new Uint8Array(shown.length)}
+   job={initial,remaining:initial,order:washPlan(initial),index:0,t:0,done:[],layer:new Uint8Array(shown.length)};
+   if(!guided)jobs[selected]=job
   }
   shown.set(job.layer);mask.needsUpdate=true;
   entry=washTime.value=az=0;turn=exit=drag=run=null;manual=false;
@@ -217,6 +239,8 @@ const washBay=(()=>{
   room.bay.visible=true;returnAt=0;motorOff=false;room.setDoors(1,0);
   moveBike(models[selected],reduced.matches?0:4.42);
   $('menu').classList.add('washing');
+  $('menu').classList.toggle('guidedWash',guided);
+  $('washStation').scrollTop=0;
   targets=bikeCare(models[selected],bikes[selected].code);
   buildFlow();prepareStep();resize();washAudio.prepare();syncGarageIdle()
  }
@@ -224,7 +248,7 @@ const washBay=(()=>{
   spray.pressed=false;spray.hit=-1;spray.force=0;washAudio.stop()
  }
  function leave(){
-  if(!room?.bay.visible||exit||returnAt)return;
+  if(!room?.bay.visible||exit||returnAt||tour&&tour!=='washExit')return;
   // 車子仍在門口時先走完進場路徑。熄火鈕已按下則等斷電後才重新起動。
   if(entry<.525){
    returnAt=entry<.5?.5:.525;
@@ -254,16 +278,19 @@ const washBay=(()=>{
    m.instruments.clutch=0;benchMeter(m)
   }
   moveBike(m,0);
-  job.layer.set(shown);
-  coats[selected]=record.coat=dirtAmount.value=job.remaining;
+  if(!tour){
+   job.layer.set(shown);
+   coats[selected]=record.coat=dirtAmount.value=job.remaining
+  }
+  tour='';
   stopSpray();garageCues.stop();exit=turn=original=null;room.bay.visible=false;washPass.value=-1;
   motorOff=false;lift=0;room.setDoors(1,0);
   $('bayCurtain').style.opacity=0;
   $('carePoints').hidden=true;
-  $('menu').classList.remove('washing');resize();syncGarageIdle()
+  $('menu').classList.remove('washing','guidedWash');resize();syncGarageIdle()
  }
  function face(to){
-  if(!room?.bay.visible||moving())return;
+  if(tour||!room?.bay.visible||moving())return;
   if(run?.care&&run.progress===0)return;
   manual=true;
   const arc=delta(to*quarter-az);
@@ -274,7 +301,7 @@ const washBay=(()=>{
  $('washExit').onclick=leave;
  $('washConfirm').onclick=confirm;
  function down(e){
-  if(!e.isPrimary||e.button!==0||moving()||run?.care&&run.progress===0)return;
+  if(tour||!e.isPrimary||e.button!==0||moving()||run?.care&&run.progress===0)return;
   drag={x:gameX(e),y:gameY(e),az,id:e.pointerId,moved:false};
   e.currentTarget.setPointerCapture(e.pointerId)
  }
@@ -298,7 +325,7 @@ const washBay=(()=>{
  }
  function confirm(){
   const id=active();
-  if(moving()||run||id<0)return;
+  if(tour||moving()||run||id<0)return;
   if(id>=4)return maintainNext();
   washAudio.prepare();
   if(!job.t)job.first=sideNow();
@@ -318,7 +345,7 @@ const washBay=(()=>{
   if(next>=0)maintain(next,true)
  }
  function maintain(index,auto=false){
-  if(moving()||run||active()<4||job.done.includes(index))return;
+  if(tour||moving()||run||active()<4||job.done.includes(index))return;
   washAudio.prepare();
   face(points[index].side);drag=null;
   run={care:true,index,auto,time:0,progress:0,seconds:secondsFor(active(),points[index])};
@@ -419,7 +446,8 @@ const washBay=(()=>{
    const el=$('carePoints').children[i],busy=run?.index===i;
    screen.copy(pt.local).applyMatrix4(pt.node.matrixWorld).project(camera);
    const x=(1+screen.x)*innerWidth/2,y=(1-screen.y)*innerHeight/2;
-   el.hidden=abs(delta(az-pt.side*quarter))>1.16||x<18||x>previewW-18||y<24||y>previewH-19;
+   const left=tour?previewX-previewW/2:0,top=tour?previewTop:0;
+   el.hidden=abs(delta(az-pt.side*quarter))>1.16||x<left+18||x>left+previewW-18||y<top+24||y>top+previewH-19;
    if(el.hidden)return;
    el.style.left=x+'px';el.style.top=y+'px';
    // 讓側柱／腳踏、輻條的名稱位於上方，為旁邊的鏈條標記留空間。
@@ -479,7 +507,8 @@ const washBay=(()=>{
    if(roll>0)hudText('washStatus','正在返回車庫…');
    const shade=$('bayCurtain');shade.style.opacity=e.reduced?0:smooth(.77,1,roll);
    if(e.t===e.duration){
-    garageFade(endWash,true)
+    const guided=!!tour;
+    garageFade(endWash,true).then(()=>{if(guided)orientationGuide.did('washExit')})
    }
    return true
   }
@@ -491,7 +520,7 @@ const washBay=(()=>{
    moveBike(m,4.42*(1-approach));
    room.setDoors(still?0:entranceAt(entry),0,h);
    if(still?before<.1&&entry>=.1:before<.46&&entry>=.46)garageCues.shutter(false);
-   az=-1.04*(1-side);azimuth=az-quarter;
+   az=mix(-1.04,tour?-PI:0,side);azimuth=az-quarter;
    lift=.44*(1-side);studioElevation=.23+.015*(1-side);focusZoom=.69+.21*side;
    if(returnAt===.5&&entry>=.5){departBay();return true}
    if(before<.5&&entry>=.5)garageCues.stopSwitch();
@@ -499,7 +528,10 @@ const washBay=(()=>{
     motorOff=true;syncGarageIdle('park');hudText('washStatus','已停妥，正在關閉入口…')
    }
    if(returnAt&&entry>=returnAt){departBay();return true}
-   if(entry===1)prepareStep();
+   if(entry===1){
+    if(tour)orientationGuide.did('wash');
+    else prepareStep()
+   }
    return true
   }
   let changed=setLens(h)||!!turn||!!run||azimuth!==az-quarter;
@@ -534,6 +566,6 @@ const washBay=(()=>{
    if($(id).getAttribute('aria-pressed')!==value)$(id).setAttribute('aria-pressed',value)
   })
  }
- return {mask,spray,start,reset,leave,step,down,aim,release,wheel,frame,positionCare,depart(){jobs[selected]=null},
+ return {mask,spray,start,reset,leave,step,down,aim,release,wheel,frame,positionCare,preview,get guided(){return !!tour},depart(){jobs[selected]=null},
   get initial(){return job.initial},get lift(){return lift},get parked(){return motorOff},get active(){return !!room?.bay.visible}}
 })();

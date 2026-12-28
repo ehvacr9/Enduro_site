@@ -220,13 +220,16 @@ async function garageFade(swap,covered=false){
   screen.style.opacity=0;menu.inert=false
  }
 }
-function beginWash(){
+function beginWash(guided=false){
  leaveGaragePreview();
  if(cockpitView)inspectBars();
- washBay.start();washBay.step(0);displayGarage(0)
+ washBay.start(guided);washBay.step(0);displayGarage(0)
 }
 $('wash').onclick=()=>{
- if(mode==='garage'&&!washBay.active&&!wardrobe.active)garageFade(beginWash)
+ if(mode==='garage'&&!washBay.active&&!wardrobe.active){
+  const guided=$('introGuide').dataset.task==='wash';
+  garageFade(()=>beginWash(guided))
+ }
 };
 function garageFxStep(h,time){
  if(document.hidden||!$('modal').hidden)return false;

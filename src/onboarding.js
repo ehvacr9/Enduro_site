@@ -32,7 +32,11 @@ const orientationGuide=(()=>{
   ['kitRack','outfit','下方九個裝備部位可以分別搭配',''],
   ['kitPanel','outfit','右側可選款式與配色，儲存後套用',''],
   ['kitBack','outfit','點「去越野」回車庫繼續導覽',''],
-  ['wash','wash','去洗車','依車況清洗、保養。按「去越野」回車庫。'],
+  ['wash','wash','去洗車','點「去洗車」參觀洗車間。導覽會保留車況與進度。'],
+  ['washFlow','wash','清洗流程會隨髒污程度調整',''],
+  ['washOil','wash','上油潤滑，看車上的「＋」位置',''],
+  ['washRust','wash','防鏽保養，保護外露金屬',''],
+  ['washExit','wash','點「去越野」回車庫繼續導覽',''],
   ['tools','keys','車庫工具列','選天氣、看收藏和排名。到「個人設定」改名或同步紀錄。'],
   ['launch','flag','選好路線就出發','自己騎，或加入線上房間。']
  ];
@@ -42,8 +46,10 @@ const orientationGuide=(()=>{
   ['lockRoute','lock','鎖定柏油環線','點下方「確認路線」回車庫。'],
   ['start','flag','開始第一關','點「開始騎乘」，先看起步示範。']
  ];
- const previewSteps=new Set(['kitRack','kitPanel']);
- const inFitting=id=>previewSteps.has(id)||id==='kitBack';
+ const previewSteps=new Set(['kitRack','kitPanel','washFlow','washOil','washRust']);
+ const inWash=id=>id==='washFlow'||id==='washOil'||id==='washRust'||id==='washExit';
+ const inFitting=id=>id==='kitRack'||id==='kitPanel'||id==='kitBack';
+ const insideRoom=id=>inFitting(id)||inWash(id);
  let index=0,lesson=false,reviewing=false,stopDemo,task;
  const locked=[];
  function setTask(id){
@@ -51,7 +57,7 @@ const orientationGuide=(()=>{
   locked.length=0;
   // 試穿間淡入前預留提示列，直到離場都保持同一個人偶視角。
   const fitting=inFitting(id),reserve=fitting||id==='kitOpen';
-  dialog.classList.toggle('kitGuide',fitting);
+  dialog.classList.toggle('roomGuide',insideRoom(id));
   if($('wardrobe').classList.contains('guidedKit')!==reserve){
    $('wardrobe').classList.toggle('guidedKit',reserve);
    if(!$('wardrobe').hidden){resize();lastChoice=-1}
@@ -66,11 +72,12 @@ const orientationGuide=(()=>{
  function step(i){
   index=i;
   const rows=pages(),[id,...content]=rows[i];
-  // 點擊實際按鈕時用非模態視窗。試穿間只在進出時開放被指定的按鈕。
-  const guided=phase==='prepare'||id==='kitOpen'||inFitting(id);
+  // 試穿間和洗車間只有進出時能點擊指定按鈕，其餘步驟只開放導覽翻頁。
+  const guided=phase==='prepare'||id==='kitOpen'||id==='wash'||insideRoom(id);
   if(dialog.open&&guided!==!!task)dialog.close();
   setTask(guided?id:null);
   if(!guided)return display(...content,rows.length);
+  if(inWash(id))washBay.preview(id);
   const target=$(id);
   for(let node=target;node.parentElement!==document.body;node=node.parentElement){
    for(const sibling of node.parentElement.children)if(sibling!==node)lock(sibling)
@@ -167,8 +174,8 @@ const orientationGuide=(()=>{
   const right=min(W-2,max(...visible.map(r=>r.right))+4),bottom=min(H-2,max(...visible.map(r=>r.bottom))+4);
   spot.hidden=!visible.length;
   if(visible.length)Object.assign(spot.style,{left:left+'px',top:top+'px',width:right-left+'px',height:bottom-top+'px'});
-  if(inFitting(task)){
-   const stage=local($('kitStage')),x=max(safe.left,stage.left+6);
+  if(insideRoom(task)){
+   const stage=local($(inWash(task)?'drag':'kitStage')),x=max(safe.left,stage.left+6);
    delete card.dataset.side;
    card.style.cssText='top:'+safe.top+'px;left:'+x+'px;width:'+(min(stage.right-6,safe.right)-x)+'px';
    return
@@ -372,9 +379,9 @@ const orientationGuide=(()=>{
  $('introBack').onclick=()=>{
   if($('introBack').hidden)return;
   if(!lesson){
-   // 從洗車頁回看時先回到穿裝備入口，不能在車庫指向試穿間內的按鈕。
+   // 回看時先回到該房間入口，避免在車庫指向房間內的按鈕。
    let previous=index-1;
-   while(inFitting(pages()[previous][0]))previous--;
+   while(previous>0&&insideRoom(pages()[previous][0]))previous--;
    return step(previous)
   }
   close(false);
@@ -405,7 +412,7 @@ const orientationGuide=(()=>{
  const layout=new ResizeObserver(position);
  layout.observe(bounds);
  // Safari 工具列和安全區可能晚於 resize 更新，追蹤當前按鈕的最終尺寸。
- for(const id of ['routeSelect','routePane','kitStage','kitPanel','kitRack','start','spec','tools','timebox','pov','mapbox'])layout.observe($(id));
+ for(const id of ['routeSelect','routePane','kitStage','kitPanel','kitRack','washStation','washFlow','washExit','start','spec','tools','timebox','pov','mapbox'])layout.observe($(id));
  return {onEntry,briefing,replay,review,did,afterRide,onGarage,
   get inCore(){return phase==='core'},get returning(){return phase==='report'}}
 })();
