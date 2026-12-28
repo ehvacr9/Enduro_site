@@ -152,6 +152,6 @@ const surfaceFinish=(()=>{
   }
   forestLight.shade(s)
  }
- return {apply,skyUniform,skyCode,grove}
+ return {apply,skyUniform,skyCode,grove,paintPage:()=>paint??=relief(229,false)}
 })();
 solid.onBeforeCompile=s=>surfaceFinish.apply(s);

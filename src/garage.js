@@ -131,6 +131,33 @@ function backdrop(w,h){
 let gShadow=group(garage);
 shadow(gShadow,-.09,.07,1.08,2.8,.66);shadow(gShadow,-.35,.12,.95,2.5,.33);
 let contact=[-1,1].map(s=>shadow(gShadow,0,.73*s,.34,.68,.98));
+// 車底使用較短的本影，兩輪保留寬的半影。側柱收起時不在空地留下黑點。
+const crankShadow=shadow(gShadow,0,-.03,.63,1.32,.53);
+const footShadow=shadow(gShadow,0,0,.16,.19,.8),footPoint=V();
+function groundContact(m){
+ const stand=m.pedals.stand;
+ for(let j=0;j<2;j++){
+  const wheel=j?m.back:m.front,patch=contact[j];
+  patch.position.z=wheel.position.z;
+  patch.scale.set(j?.88:.69,.74,1)
+ }
+ crankShadow.material.opacity=.54-.38*clamp(washBay.lift*3);
+ footShadow.visible=false;
+ if(!stand.node.visible)return;
+ if(stand.mx){
+  footShadow.visible=true;footShadow.material.opacity=.72;
+  footShadow.position.set(-.322,.003,m.back.position.z);
+  footShadow.scale.set(.68,2.6,1);
+  return
+ }
+ if(stand.body.rotation.x<-.85)return;
+ stand.body.localToWorld(footPoint.copy(stand.tip));gShadow.worldToLocal(footPoint);
+ if(footPoint.y<.065){
+  footShadow.scale.set(1,1,1);
+  footShadow.visible=true;footShadow.position.set(footPoint.x,.003,footPoint.z);
+  footShadow.material.opacity=.8*(1-smooth(.012,.065,footPoint.y))
+ }
+}
 // Preview images are captured from the original garage camera.
 function thumbnails(){
  const list=$('list');
@@ -172,6 +199,7 @@ function* buildGarageBike(i){
  m.roomBike=captureMotorcycle(m);
  makeRider(m,i);yield;
  paintMud(m,i);
+ showroom.prepare(m,i);
  m.rider.torso.visible=m.rider.limbs.visible=false;
  return models[i]=m
 }
@@ -181,6 +209,7 @@ function garageBike(i){
 }
 // 手機進入地圖前歸還未選車款的 GPU 資源。保留已組裝的車模，回車庫後由 Three.js 按需上傳。
 function releaseGarageBuffers(){
+ showroom.release();
  const keep=new Set(),release=new Set();
  for(const m of models){
   if(!m)continue;
@@ -196,13 +225,17 @@ function releaseGarageBuffers(){
 async function preloadGarage(){
  const total=bikes.length,first=models[selected].root;
  const scissor=renderer.getScissor(new T.Vector4()),clipping=renderer.getScissorTest();
- const report=done=>paintLoading(round(68*done/total));
+ // 讓瀏覽器在分段之間處理輸入與繪圖。不要讓每一台車和每一批縮圖
+ // 都再等待一個完整的垂直同步週期，尤其是在手機的低更新率模式。
+ function yieldBuild(){
+  return window.scheduler?.yield?window.scheduler.yield():new Promise(resolve=>setTimeout(resolve,0))
+ }
  // 讓開關、起動、門片與預設車的方向燈音效跟車模一起準備，不阻塞車庫開放。
  garageCues.prepare();
  prepareSignalSounds(models[selected].instruments.turn);
  // 使用與正式車庫相同的相機、光源與著色器。保持預設車款不變。
  let done=1;
- await report(done);
+ await paintLoading(round(68*done/total));
  displayGarage(0);
  for(let i=0;i<total;i++){
   if(i===selected)continue;
@@ -210,8 +243,7 @@ async function preloadGarage(){
   let slice=performance.now();
   while(!build.next().done){
    if(performance.now()-slice<12)continue;
-   if(window.scheduler?.yield)await window.scheduler.yield();
-   else await new Promise(resolve=>setTimeout(resolve,0));
+   await yieldBuild();
    slice=performance.now()
   }
   const m=models[i];
@@ -221,12 +253,13 @@ async function preloadGarage(){
   garage.add(m.root);
   try{
    renderer.setScissor(0,0,1,1);renderer.setScissorTest(true);
-   renderer.render(garage,studio)
+   showroom.render(m)
   }finally{
    renderer.setScissor(scissor);renderer.setScissorTest(clipping);
    m.root.removeFromParent();first.visible=true
   }
-  await report(++done)
+  setLoading(round(68*++done/total));
+  await yieldBuild()
  }
  rigidBuffers.clear();
  // 所有準備工作共用進站進度。每幀限制 CPU 建模時間，不把重活留到點開的那一刻。
@@ -237,7 +270,7 @@ async function preloadGarage(){
    count++;
    if(performance.now()-slice<12)continue;
    const value=start+floor((end-start)*count/(count+32));
-   await paintLoading(value);
+   setLoading(value);await yieldBuild();
    slice=performance.now()
   }
  }
@@ -285,6 +318,8 @@ function motorLabel(){
 }
 function choose(i){
  if(mode!=='garage')return;
+ garageOrbit.clear();
+ showroom.release();steadyAt=performance.now()+440;
  if(startPreview)stopListening();
  stopHornDemo();
  endWash();
@@ -312,6 +347,21 @@ function choose(i){
  syncGarageIdle()
 }
 let studioElevation=.179,dragY=0,focusZoom=1,previewW,previewH,previewX,previewY,pixel;
+let steadyAt=0,lastZoom=1;
+// 一次手勢只切換一次尺寸。停止操作後等慣性旋轉結束，留給下一次操作的緩衝期。
+function previewDensity(m,W,H){
+ if(!handheld||!garageReady||mode!=='garage')return;
+ const now=performance.now(),full=!washBay.active&&!cockpitView;
+ if(mouse!==null||abs(spin)>.003||lastZoom!==focusZoom||tour)steadyAt=now+360;
+ lastZoom=focusZoom;
+ const still=full&&now>=steadyAt;
+ const ratio=full?(still?(focusZoom>1.18?2:1.85):1.4):1.25;
+ const next=min(devicePixelRatio,ratio,sqrt((still?1450000:940000)/(W*H)));
+ if(pixel!==next){
+  pixel=next;renderer.setDrawingBufferSize(W,H,pixel)
+ }
+ if(still&&focusZoom>1.18)showroom.sharpen(m)
+}
 function resize(){
  if(washBay.active)lastChoice=-1;
  let W=innerWidth,H=innerHeight;
@@ -342,32 +392,94 @@ function displayGarage(dt){
  if(!mouse){azimuth+=spin*dt;spin*=exp(-dt*4)}
  let W=innerWidth,H=innerHeight;
  plume.cloud.visible=plume.wand.visible=false;
+ previewDensity(models[selected],W,H);
  if(!$('modal').hidden)drawStarterDemo(models[selected]);
  if(cockpitView){showBars(W,H);return}
  const bike=models[selected];
- contact[0].position.z=bike.front.position.z;contact[1].position.z=bike.back.position.z;
  let scale=focusZoom*min(previewW*.369,previewH*.406),dist=H/(2*Math.tan(studio.fov*PI/360)*scale);
  if(washBay.active){
   // 保留車庫的取景比例，縮短觀察距離，沿固定半徑繞行，讓近處格柵與遠牆呈現視差。
   dist=3.55;
   studio.fov=2*Math.atan(H/(2*dist*scale))*180/PI
  }
- studio.aspect=W/H;studio.setViewOffset(W,H,W*.5-previewX,H*.5-previewY,W,H);
+ const pan=garageOrbit.pan;
+ studio.aspect=W/H;studio.setViewOffset(W,H,W*.5-previewX-(washBay.active?0:pan.x*previewW),H*.5-previewY-(washBay.active?0:pan.y*previewH),W,H);
  // 固定在兩輪之間的車身中心。滾輪只改變距離，拖曳只改變方位角。
  const el=studioElevation,centerY=.65+washBay.lift,radius=dist*cos(el);
  studio.position.set(-sin(azimuth)*radius,centerY+dist*sin(el),cos(azimuth)*radius);
  studio.lookAt(0,centerY,0);
  if(washBay.active)washBay.frame(studio);
- plume.draw(bike);applyCoat(bike,washBay.active?washBay.initial:coats[selected]);renderer.render(garage,studio);
+ plume.draw(bike);applyCoat(bike,washBay.active?washBay.initial:coats[selected]);
+ if(washBay.active){groundContact(bike);renderer.render(garage,studio)}
+ else{
+  // 展示才放下側柱或賽車的車軸支架。懸吊壓縮時讓支架離開地面。
+  const stand=bike.pedals.stand;
+  const support=tour?.type!=='suspension';
+  if(support)setSupport(stand,1);
+  try{groundContact(bike);showroom.render(bike)}
+  finally{if(support)setSupport(stand,0)}
+ }
  if(washBay.active)washBay.positionCare(studio)
 }
+const garageOrbit=(()=>{
+ const pad=$('drag'),points=new Map(),pan={x:0,y:0};
+ let pinch=null;
+ function clear(){points.clear();pinch=null;mouse=null;pan.x=pan.y=0}
+ function midpoint(){
+  const [a,b]=points.values();
+  return {x:((a.x+b.x)*.5-previewX)/previewW,y:((a.y+b.y)*.5-previewY)/previewH,
+   span:max(18,hypot(a.x-b.x,a.y-b.y))}
+ }
+ function zoomAt(start,end,factor){
+  const next=clamp(focusZoom*factor,1,2.74),ratio=next/focusZoom;
+  const edge=(next-1)*.45;
+  pan.x=clamp(end.x+(pan.x-start.x)*ratio,-edge,edge);
+  pan.y=clamp(end.y+(pan.y-start.y)*ratio,-edge,edge);
+  focusZoom=next;lastChoice=-1;spin=0
+ }
+ pad.onpointerdown=e=>{
+  if(washBay.active)return washBay.down(e);
+  if(mode!=='garage'||cockpitView||e.button||points.size>=2)return;
+  pad.setPointerCapture(e.pointerId);
+  points.set(e.pointerId,{x:gameX(e),y:gameY(e)});
+  spin=0;
+  if(points.size===2)pinch=midpoint();
+  else{mouse=gameX(e);dragY=gameY(e)}
+ };
+ pad.onpointermove=e=>{
+  if(washBay.active)return washBay.aim(e);
+  const point=points.get(e.pointerId);
+  if(!point||mouse===null||mode!=='garage')return;
+  point.x=gameX(e);point.y=gameY(e);
+  if(pinch){
+   const next=midpoint();
+   zoomAt(pinch,next,next.span/pinch.span);pinch=next;
+   return
+  }
+  const a=(point.x-mouse)*.011;
+  azimuth+=a;studioElevation=clamp(studioElevation+(point.y-dragY)*.006,-.085,.97);
+  dragY=point.y;mouse=point.x;lastChoice=-1;spin=clamp(a*35,-3.8,3.8)
+ };
+ pad.onlostpointercapture=pad.onpointercancel=pad.onpointerup=e=>{
+  if(washBay.active){washBay.release(e);mouse=null}
+  if(!points.delete(e.pointerId))return;
+  pinch=null;
+  if(points.size){
+   // Rebase on the remaining finger, independent of which finger came up.
+   const left=points.values().next().value;
+   mouse=left.x;dragY=left.y;spin=0
+  }else mouse=null;
+  if(e.type==='pointercancel')spin=0
+ };
+ return {pan,clear,wheel:f=>zoomAt({x:0,y:0},{x:0,y:0},f)}
+})();
 $('drag').addEventListener('wheel',e=>{
  if(mode!=='garage'||!$('modal').hidden)return;
  if(washBay.active)return washBay.wheel(e);
- e.preventDefault();if(cockpitView){inspectZoom=clamp(inspectZoom*exp(-.00112*clamp(e.deltaY,-380,380)),.9,2.35);lastChoice=-1;return}focusZoom=clamp(focusZoom*exp(-.00112*clamp(e.deltaY,-380,380)),1,2.74);lastChoice=-1;spin=0
+ e.preventDefault();
+ const factor=exp(-.00112*clamp(e.deltaY,-380,380));
+ if(cockpitView){inspectZoom=clamp(inspectZoom*factor,.9,2.35);lastChoice=-1;return}
+ garageOrbit.wheel(factor)
 },{passive:false});
-$('drag').onpointerdown=e=>{if(washBay.active)return washBay.down(e);if(cockpitView)return;mouse=gameX(e);dragY=gameY(e);spin=0;e.target.setPointerCapture(e.pointerId)};
-$('drag').onpointermove=e=>{if(washBay.active)return washBay.aim(e);if(mouse!==null){let a=(gameX(e)-mouse)*.011;azimuth+=a;studioElevation=clamp(studioElevation+(gameY(e)-dragY)*.006,-.085,.97);dragY=gameY(e);lastChoice=-1;spin=clamp(a*35,-3.8,3.8);mouse=gameX(e)}};
-$('drag').onlostpointercapture=$('drag').onpointercancel=$('drag').onpointerup=e=>{mouse=null;if(washBay.active)washBay.release(e)};
 $('prev').onclick=()=>choose(selected-1);$('next').onclick=()=>choose(selected+1);
 window.addEventListener('resize',resize);

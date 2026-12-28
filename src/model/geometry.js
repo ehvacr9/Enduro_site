@@ -45,6 +45,9 @@ function fair(p,c,pts,w,center=0,bevel=.012){
 // 把沒有相對運動的幾何合併，保留輪組和懸吊的獨立節點
 const solid=new T.MeshPhongMaterial({vertexColors:true,flatShading:true,specular:0x202020,shininess:38});
 const rigidGeometry=new WeakSet(),finishGroups=new WeakMap();
+// 車庫用的局部處理。在合併前標記加工面，避免把整組引擎、前叉當成同一種金屬。
+const machining={fastener:1,cut:2,seam:3,fin:4,header:5,can:6,tread:7,link:8,slider:9,anodized:10,cover:11,spoke:12,sprocket:13};
+function machined(o,kind){o.userData.machining=kind;return o}
 // Three bits for the finish, five for local occlusion. Project inward
 // from the axle / crankcase so cavities remain dark under diffuse light.
 function bakeFinish(o,frame){
@@ -54,6 +57,8 @@ function bakeFinish(o,frame){
  const part=mat===tireFinish?1:mat===wheelFinish?6:finishGroups.get(o);
  if(!part&&mat!==solid)return;
  const {position:a,color:c}=g.attributes,tags=new Uint8Array(a.count);
+ const shop=g.userData.machiningRanges||new Uint8Array(a.count);
+ const family=o.userData.machining||(o.isInstancedMesh?machining.link:0);
  const local=new T.Matrix4().copy(frame.matrixWorld).invert().multiply(o.matrixWorld),v=V();
  for(let i=0;i<a.count;i++){
   v.fromBufferAttribute(a,i).applyMatrix4(local);
@@ -62,9 +67,27 @@ function bakeFinish(o,frame){
   const peak=max(c.getX(i),c.getY(i),c.getZ(i));
   const type=group===1?1:peak<.034&&group!==2?7:group||((peak-min(c.getX(i),c.getY(i),c.getZ(i)))>.14?2:6);
   const hub=(mat===wheelFinish)?(1-smooth(.028,.12,x))*(1-smooth(.05,.22,abs(v.y-.34))):0;
-  tags[i]=32*type+round(31*max(cradle,.67*hub))
+  tags[i]=32*type+round(31*max(cradle,.67*hub));
+  // 不動騎乘、多人合批的 finishTag。高四位保留零件類別，低四位烘焙凹陷深度。
+  const cut=shop[i]||family;
+  let shade=0;
+  if(cut===machining.tread)shade=peak<.009?.75:.04;
+  else if(cut===machining.link)shade=abs(a.getX(i))<.006?.76:.18;
+  else if(cut===machining.sprocket)shade=1-smooth(.02**2,.088**2,a.getY(i)**2+a.getZ(i)**2);
+  else if(cut===machining.fastener)shade=.14;
+  else if(cut===machining.seam)shade=.23;
+  else if(type===5){
+   const inset=1-smooth(.064,.154,x);
+   shade=.34*inset+.26*(1-smooth(.48,.83,v.y))*inset;
+   if(cut===machining.fin)shade=max(shade,.55)
+  }else if((type===6||type===7)&&x<.145&&v.y>.34&&abs(v.z)<.78){
+   shade=(1-smooth(.062,.145,x))*smooth(.34,.71,v.y)*(1-smooth(.45,.78,abs(v.z)))*.65
+  }
+  shop[i]=16*cut+round(15*max(shade,hub*.72))
  }
  delete g.userData.surfaceRanges;
+ delete g.userData.machiningRanges;
+ g.setAttribute('studioTag',new T.BufferAttribute(shareRigidBuffer(shop),1));
  g.setAttribute('finishTag',new T.BufferAttribute(shareRigidBuffer(tags),1))
 }
 // Only immutable, merged showroom parts. A dye, decal or animated attribute must
@@ -102,6 +125,25 @@ function packGaragePart(o){
  pack('color',byte?Uint8Array:Uint16Array,byte?255:65535);
  if(g.index)g.index.array=shareRigidBuffer(g.index.array)
 }
+// Only for the contiguous xyz arrays produced below. Accumulate area-weighted
+// normals directly, before quantization. Keep Three's path for unindexed parts.
+function rigidNormals(p,indices){
+ const n=new Float32Array(p.length);
+ for(let j=0;j<indices.length;j+=3){
+  const a=indices[j]*3,b=indices[j+1]*3,c=indices[j+2]*3;
+  const u=p[c]-p[b],v=p[c+1]-p[b+1],w=p[c+2]-p[b+2];
+  const r=p[a]-p[b],s=p[a+1]-p[b+1],t=p[a+2]-p[b+2];
+  const x=v*t-w*s,y=w*r-u*t,z=u*s-v*r;
+  n[a]+=x;n[a+1]+=y;n[a+2]+=z;
+  n[b]+=x;n[b+1]+=y;n[b+2]+=z;
+  n[c]+=x;n[c+1]+=y;n[c+2]+=z
+ }
+ for(let j=0;j<n.length;j+=3){
+  const x=n[j],y=n[j+1],z=n[j+2],k=1/(sqrt(x*x+y*y+z*z)||1);
+  n[j]*=k;n[j+1]*=k;n[j+2]*=k
+ }
+ return n
+}
 // 車架、輪框和鏈條共用一次配置。直接寫入最後的頂點與索引緩衝，避免換車時複製大型暫存陣列。
 function mergeRigidParts(parent,parts,finish,indexed){
  if(!parts.length)return;
@@ -120,6 +162,9 @@ function mergeRigidParts(parent,parts,finish,indexed){
   const {index,attributes}=o.geometry,a=attributes.position,c=o.material.color,base=offset/3;
   const group=finishGroups.get(o);
   if(group)(g.userData.surfaceRanges??=new Uint8Array(vertices)).fill(group,base,base+a.count);
+  const stamp=o.userData.machining||(o.geometry.type==='CylinderGeometry'&&o.scale.x<=.011&&
+   o.scale.y<.036&&o.material===materials.get(chrome)?machining.fastener:0);
+  if(stamp)(g.userData.machiningRanges??=new Uint8Array(vertices)).fill(stamp,base,base+a.count);
   if(o.material.userData.dye)mapDyes(g,o,base);
   for(let j=0;j<a.count;j++){
    v.fromBufferAttribute(a,j).applyMatrix4(o.matrix).toArray(pos,offset);
@@ -130,8 +175,10 @@ function mergeRigidParts(parent,parts,finish,indexed){
  }
  g.setAttribute('position',new T.BufferAttribute(pos,3));
  g.setAttribute('color',new T.BufferAttribute(col,3));
- if(faces)g.setIndex(new T.BufferAttribute(faces,1));
- g.computeVertexNormals();
+ if(faces){
+  g.setIndex(new T.BufferAttribute(faces,1));
+  g.setAttribute('normal',new T.BufferAttribute(rigidNormals(pos,faces),3))
+ }else g.computeVertexNormals();
  rigidGeometry.add(g);
  parent.remove(...parts);
  return mesh(parent,g,finish)

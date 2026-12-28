@@ -354,7 +354,7 @@ function paintMud(m,i){
    const kit=orig===kitFinish;
    const detail=orig===solid||orig===wheelFinish||orig===tireFinish;
    mat.customProgramCacheKey=()=>kit?'mud-kit':detail?'mud-finish':'mud';
-   mat.onBeforeCompile=s=>{
+   mat.onBeforeCompile=(s,renderer,studioPass=false)=>{
     s.uniforms.washMask={value:washBay.mask};s.uniforms.washPass=washPass;s.uniforms.washTime=washTime;s.uniforms.stainMap={value:filmTex};s.uniforms.coat=dirtAmount;s.uniforms.toBike=localBike;
     s.vertexShader='uniform mat4 toBike;varying vec3 bikeLocal;varying vec3 speck;\n'+s.vertexShader.replace('#include <project_vertex>',`
      vec4 objectPoint=vec4(transformed,1.);
@@ -410,7 +410,7 @@ function paintMud(m,i){
       }`)
     // 在污泥覆蓋與清洗之前寫入布料、印花與品牌圖層。
     if(kit)kitShader(s);
-    if(detail)surfaceFinish.apply(s)
+    if(detail&&!studioPass)surfaceFinish.apply(s)
    };
    mudMats.set(orig,mat)
   }

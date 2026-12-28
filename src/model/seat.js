@@ -44,6 +44,10 @@ function saddle(frame,i,b){
   let end=(rows.length-1)*layers;
   for(let j=1;j<layers-1;j++)tri.push(0,j+1,j,end,end+j,end+j+1);
   const g=geoData(P,Tints,UV,true);g.setIndex(tri);g.computeVertexNormals();
+  // 布縫沿著實際皮革曲面包邊，避免窄座前端縫線浮空。
+  const seam=new Float32Array(P.length/3);
+  for(let j=0;j<seam.length;j++)seam[j]=Math.sin((j%layers)*TAU/layers)-.5;
+  g.setAttribute('seamOffset',new T.BufferAttribute(seam,1));
   mesh(piece,g,new T.MeshStandardMaterial({roughness:.79,vertexColors:true,bumpMap:seatSurface(),bumpScale:.00019}));
   // 沿側面複用座墊的頂點與對角線，字樣跟著包邊彎曲。
   const name=({0:'HONDA',3:'SUZUKI',6:'HONDA',8:'400R',9:'YAMAHA',13:'YAMAHA',14:'HONDA'})[i];

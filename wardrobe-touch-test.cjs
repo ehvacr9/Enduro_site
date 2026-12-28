@@ -107,6 +107,15 @@ phoneTest(inspect,async(page,send)=>{
  await tap('kitBack');await tap('confirmCancel');
  assert.equal((await view()).item,start.item);
  await tap('kitBack');await tap('confirmOK');await page.waitForSelector('#wardrobe',{state:'hidden'});
- assert.ok(await page.locator('#scene').evaluate(c=>c.width<=1.25*Math.max(innerWidth,innerHeight)));
+ // The full-bike preview has its own budget. Never inherit the fitting room's 2.5x buffer.
+ await page.waitForFunction(()=>!document.getElementById('menu').inert);
+ const garageSize=()=>page.locator('#scene').evaluate(c=>[c.width,c.height]);
+ const [w,h]=await garageSize();
+ assert.equal(w,Math.floor(932*1.85));assert.ok(w*h<=1450000);
+ await send('Start',{id:1,x:218,y:146});
+ await page.waitForFunction(()=>document.getElementById('scene').width===Math.floor(932*1.4));
+ await send('End');
+ await page.waitForFunction(()=>document.getElementById('scene').width===Math.floor(932*1.85));
+ assert.deepEqual(await garageSize(),[w,h]);
  console.log('No accidental controls during multi-touch and next deliberate tap accepted')
 }).catch(e=>{console.error(e);process.exitCode=1});

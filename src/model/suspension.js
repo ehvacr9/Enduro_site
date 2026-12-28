@@ -503,14 +503,14 @@ function installFork(frame,steer,front,i){
    rod(steer,crown,[0,y+.016,.063+k*y],S(y+.016),.027,.022,10);
    for(let a of [.008,.024])axle(steer,chrome,x+s*size,y+a,(y+a)*k,.006,.009,6);
   }
-  collar(steer,S,usd?housing:chrome,usd?-spanY:-h+.09,usd?spanY+.055:h-.035,usd?r+.006:r);
+  machined(collar(steer,S,usd?housing:chrome,usd?-spanY:-h+.09,usd?spanY+.055:h-.035,usd?r+.006:r),usd?machining.anodized:machining.slider);
   collar(steer,S,steel,.047,.015,r+.004);
   collar(steer,S,gs?steel:usd?0x354969:chrome,.062,.005,r*.76,r*.76,6);
   if(usd){
    collar(steer,S,housing,-spanY,.079,r+.009,r+.007);
    collar(steer,S,dark,-spanY-.009,.012,r+.007);
    collar(steer,S,steel,-spanY+.016,.004,r+.0095);
-   collar(front,F,chrome,.033,h-spanY+.09,r);
+   machined(collar(front,F,chrome,.033,h-spanY+.09,r),machining.slider);
    if(i!==12){
     // 滑筒前方的半包式叉護片，上端可越過油封。
     const len=(b.fTravel*.0006)+.105;

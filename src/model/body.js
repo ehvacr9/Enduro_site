@@ -211,9 +211,9 @@ function installGuards(steer,front,i){
 
 // 以兩輪中點與騎士座高為原點，座標單位 mm。f 正值朝車頭，h 向上。
 // 左右側各佔一半畫布，色塊鏡像，字樣獨立排版，與實際殼面的 UV 一起折彎。
-function sideArt(i,part,base,F0,F1,H0,H1){
+function sideArt(i,part,base,F0,F1,H0,H1,scale=handheld?.5:1){
  // 19 台車都會保留兩側貼花的畫布。手機縮小大面積彩繪，保留小徽章與儀表解析度。
- const scale=handheld?.5:1,w=part==='badge'?256:768*scale;
+ const w=part==='badge'?256:768*scale;
  const h=part==='badge'?128:clamp(round(w*(H1-H0)/(F1-F0)),128*scale,640*scale);
  const c=canvas(w,h*2),g=decalContext(c);
  const R='#ec191b',B='#173984',N='#101829',W='#fffefa',K='#161a20',A='#a5afb7',O='#ff6305',M='#00644b';
@@ -470,7 +470,8 @@ function sideArt(i,part,base,F0,F1,H0,H1){
   g.restore()
  }
  let tex=texture(c);tex.anisotropy=4;
- return new T.MeshStandardMaterial({map:tex,roughness:.424,metalness:.02,side:T.DoubleSide})
+ if(part!=='badge')tex.userData.art=[i,part,base,F0,F1,H0,H1];
+ return tex
 }
 
 
@@ -536,9 +537,9 @@ const bodyCuts=[
  [[-719,32,20,89,101,96],[-558,25,-52,106,132,123],[-387,-13,-148,112,149,129],[-289,-35,-268,110,151,121],[-228,-67,-318,111,147,115],[-176,-111,-254,106,140,121],[-127,-137,-155,112,129,114]]]
 ];
 function fittedPanel(parent,i,part,rows,base){
- const pts=[],idx=[],uv=[],F0=rows[0][0]-4,F1=rows[rows.length-1][0]+4,
+ const pts=[],idx=[],uv=[],trim=[],F0=rows[0][0]-4,F1=rows[rows.length-1][0]+4,
  H1=max(...rows.map(r=>r[1]))+4,H0=min(...rows.map(r=>r[2]))-4;
- const material=sideArt(i,part,base,F0,F1,H0,H1);
+ const material=new T.MeshStandardMaterial({map:sideArt(i,part,base,F0,F1,H0,H1),roughness:.424,metalness:.02,side:T.DoubleSide});
  const cut=part==='nose'?.424:.375;
  const steps=[0,.025,.195,cut,.738,.97,1],stride=steps.length;
  for(let s of [1,-1]){
@@ -548,12 +549,14 @@ function fittedPanel(parent,i,part,rows,base){
    let y=mix(top,bot,t);
    if(t!==0&&t!==1)x+=t===cut?4:2;
    pts.push(s*.001*x,y*.001,-.001*f);
+    trim.push(t===0||t===1?150:t===cut?255:229);
    uv.push((f-F0)/(F1-F0),((s>0?1:0)+(y-H0)/(H1-H0))*.5)
   }
   let count=rows.length*stride;
   for(let j=0;j<count;j++){
    const k=(begin+j)*3;
    pts.push(pts[k]-s*.011,pts[k+1],pts[k+2]);
+    trim.push(62);
    uv.push(uv[(begin+j)*2],uv[(begin+j)*2+1])
   }
   for(let j=0;j<rows.length-1;j++)for(let n=0;n<stride-1;n++){
@@ -567,6 +570,7 @@ function fittedPanel(parent,i,part,rows,base){
   for(let j=stride-2;j>0;j--)edge.push(begin+j);
   let start=pts.length/3;
   for(let j of edge)for(let k of [j,j+count]){
+    trim.push(k===j?145:52);
    pts.push(pts[3*k],pts[3*k+1],pts[3*k+2]);uv.push(uv[2*k],uv[2*k+1])
   }
   for(let j=0;j<edge.length;j++){
@@ -580,6 +584,7 @@ function fittedPanel(parent,i,part,rows,base){
   }
  }
  const geo=geoData(pts,null,uv,true);geo.setIndex(idx);geo.computeVertexNormals();
+ geo.setAttribute('panelEdge',new T.Uint8BufferAttribute(trim,1,true));
  const o=mesh(parent,geo,material);o.name=bikes[i].code+' / '+part;return o
 }
 function dressedBody(frame,i,b){

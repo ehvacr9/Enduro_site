@@ -134,7 +134,7 @@ function* tireSurface(p,i,front,R,B,w,u){
   }
  }
  const geo=geoData(verts,cols,null,true);geo.setIndex(ind);geo.computeVertexNormals();
- mesh(p,geo,tireFinish).name='Tread / '+kind
+ machined(mesh(p,geo,tireFinish),machining.tread).name='Tread / '+kind
 }
 function lacedRim(wh,i,front,B,u){
  const k=wheelKit[i],gs=i===5,tubeless=!front&&i===9,hubR=i===13?.067:gs?.057:front?.034:.046,hx=gs?.047:front?.039:.05,
@@ -158,7 +158,7 @@ function lacedRim(wh,i,front,B,u){
    A=V(s*(hx+dir*.004),hubR*cos(theta),hubR*sin(theta)),B1=V((gs?-s:s)*dx,(B-(gs?.004:tubeless?.021:.013))*cos(a),(B-(gs?.004:tubeless?.021:.013))*sin(a));
   if(j===(front?n-(gs?7:6):(gs?3:2)))wh.userData.spokeTip=B1.clone();
   let end=B1.clone().lerp(A,.053);
-  rod(wh,i===2||i===12?0x4f5256:0xb8bec2,A.toArray(),B1.toArray(),gs?.0025:.00205,gs?.00245:.00188,5);
+  machined(rod(wh,i===2||i===12?0x4f5256:0xb8bec2,A.toArray(),B1.toArray(),gs?.0025:.00205,gs?.00245:.00188,5),machining.spoke);
   rod(wh,gs?k.rim:steel,B1.toArray(),end.toArray(),band,band*.83,6);
   axle(wh,0x85888a,A.x,A.y,A.z,.0037,.009,6)
  }
@@ -326,7 +326,7 @@ function toothedDisc(p,i,front,R){
   axle(p,0x838689,.012,0,0,.016,.05,18);
   axle(p,chrome,-.013,0,0,.012,.009,6)
  }
- sh.make();compressParts(p)
+ sh.make();machined(compressParts(p),machining.sprocket)
 }
 const rollerModels=new Map();
 function rollerLink(k,out,goldLink){

@@ -103,7 +103,7 @@ function boxerUnit(g){
  for(let s of [-1,1]){
   let z=-.123+s*.029;
   axle(g,0x495055,s*.226,.48,z,.123,.184,12);
-  for(let k=0;k<6;k++)axle(g,0x787e81,s*(.202+k*.015),.48,z,.129-k*.001,.005,12);
+  for(let k=0;k<6;k++)machined(axle(g,0x787e81,s*(.202+k*.015),.48,z,.129-k*.001,.005,12),machining.fin);
   const blank=[[.153,.04],[.114,.104],[.026,.133],[-.123,.09],[-.15,.03],[-.134,-.078],[-.074,-.122],[.066,-.108],[.136,-.064]];
   let head=group(g,s*.332,.482,z);
   fair(head,0x3d4349,blank,.087,0,.014);
@@ -156,8 +156,8 @@ function powerplant(frame,i,b){
  if(fins){
   for(let j=0;j<fins;j++){
    let t=j/(fins-1),H=.014+t*h*.827,rad=d*(.63+.07*smooth(.41,.68,t));
-   stack(i===13?0x4d5054:i===6?0x858782:0x989a97,H,H+.006,rad,rad-.001,10);
-   stack(i===13?0x4d5054:i===6?0xabaaa4:0xc6c9c7,H+.005,H+.007,rad+.001,rad+.001,10)
+   machined(stack(i===13?0x4d5054:i===6?0x858782:0x989a97,H,H+.006,rad,rad-.001,10),machining.fin);
+   machined(stack(i===13?0x4d5054:i===6?0xabaaa4:0xc6c9c7,H+.005,H+.007,rad+.001,rad+.001,10),machining.cut)
   }
   for(let s of [-1,1]){
    rod(barrel,0x757875,[s*d*.42,.008,-d*.33],[s*d*.45,h,-d*.33],.008);
@@ -189,14 +189,18 @@ function powerplant(frame,i,b){
  for(let s of [-1,1]){
   const X=s>0&&(two||i===8)?min(x,i===13?.078:.085):x*s,k=s===1?r:r*.79,zz=s===1?.014:-.073,yy=s===1?cy:cy+.009;
   axle(g,cast,X,yy,zz,k+.013,.042,16);
-  axle(g,iron30,X+s*.022,yy,zz,k+.004,.009,18);
+  machined(axle(g,iron30,X+s*.022,yy,zz,k+.004,.009,18),machining.cut);
   rod(g,cover,[X+s*.026,yy,zz],[X+s*.051,yy,zz],k,k*.919,20);
-  axle(g,cover,X+s*.052,yy,zz,k*.889,.011,20);
+  // 端蓋外緣壓出一道窄斜面，與端面分開反光。合批後不增加繪製次數。
+  machined(rod(g,cover,[X+s*.0465,yy,zz],[X+s*.0555,yy,zz],k*.889,k*.889,24),machining.cut);
+  machined(rod(g,cover,[X+s*.0555,yy,zz],[X+s*.0575,yy,zz],k*.889,k*.856,24),machining.cover);
   for(let j=0;j<8;j++){
    let t=TAU*j/8+.184;
    const Y=yy+cos(t)*(k-.001),Z=zz+sin(t)*(k-.001);
    axle(g,cast,X+s*.04,Y,Z,.009,.023,8);
-   axle(g,chrome,X+s*.054,Y,Z,.005,.008,6)
+   axle(g,0x2b2927,X+s*.052,Y,Z,.0075,.0016,12);
+   axle(g,chrome,X+s*.054,Y,Z,.005,.008,6);
+   axle(g,0x343434,X+s*.0581,Y,Z,.00235,.0006,6)
   }
   if(s===1){
    if(i===15){

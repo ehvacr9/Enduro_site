@@ -5,10 +5,10 @@ function framePoint(out,parent,local){return out.copy(local).applyQuaternion(par
 // 沿彎管使用平行搬移法線，半徑沿中心線連續變化，焊圈與壁面同軸。
 function exhaustBend(parent,knots,colors,beads=[],ribbed=false){
  const line=new T.CatmullRomCurve3(knots.map(p=>V(p[0],p[1],p[2])),false,'catmullrom',.4);
- const n=knots.length-1,N=n*6,K=16,xyz=[],inks=[];
+ const n=knots.length-1,N=n*6,K=16,xyz=[],inks=[],normals=[];
  const vec=V(1,0,0),tmp=V(),last=V(),rot=new T.Quaternion();
  const mats=colors.map(c=>C(c)),weld=C(ribbed?0x98958e:0x7a6150);
- let prev=[];
+ let prev=[],prevNormals=[];
  for(let j=0;j<=N;j++){
   const p=line.getPoint(j/N),a=line.getTangent(j/N);
   if(j)vec.applyQuaternion(rot.setFromUnitVectors(last,a));
@@ -19,28 +19,36 @@ function exhaustBend(parent,knots,colors,beads=[],ribbed=false){
   if(ribbed&&t>3&&t<7)r+=.0048*(.5+.5*cos(t*PI*3))*sin(PI*(t-3)/4);
   // 胖管在車架旁略扁，車側輪廓和接頭維持原徑。焊圈也套用同樣的截面。
   const flat=1-(knots[k][4]||0)*(1-u)-(knots[k+1][4]||0)*u;
-  const row=[],tone=mats[min(k,mats.length-1)];
+  const row=[],radial=[],tone=mats[min(k,mats.length-1)];
   for(let v=0;v<K;v++){
    let phi=v*TAU/K;
    const point=p.clone().addScaledVector(vec,r*cos(phi)).addScaledVector(tmp,r*sin(phi));
+   // 橢圓截面上的連續法線跨越焊道色塊。騎乘仍使用每個三角面的法線。
+   const normal=point.clone().sub(p);
+   normal.x/=flat;
+   radial.push(normal.normalize());
    point.x=p.x+(point.x-p.x)*flat;
    row.push(point)
   }
   if(j)for(let v=0;v<K;v++){
    const b=(v+1)%K,ink=ribbed&&j%4===2&&k>=3&&k<=6?weld:tone;
    for(let q of [prev[v],prev[b],row[v],prev[b],row[b],row[v]]){xyz.push(q.x,q.y,q.z);inks.push(ink.r,ink.g,ink.b)}
+   for(const q of [prevNormals[v],prevNormals[b],radial[v],prevNormals[b],radial[b],radial[v]])normals.push(q.x,q.y,q.z)
   }
   if(beads.includes(t)){
    const seam=ring(parent,ribbed?0x928c82:0x765d46,p.x,p.y,p.z,r,.0023,16);
+   machined(seam,machining.seam);
    seam.quaternion.setFromUnitVectors(V(0,0,1),a);
    if(flat!==1){
     seam.geometry=seam.geometry.clone().applyQuaternion(seam.quaternion).scale(flat,1,1);
     seam.quaternion.identity()
    }
   }
-  prev=row
+  prev=row;prevNormals=radial
  }
- const o=mesh(parent,geoData(xyz,inks),solid);
+ const g=geoData(xyz,inks,null,true);
+ g.setAttribute('normal',new T.Float32BufferAttribute(normals,3));
+ const o=machined(mesh(parent,g,solid),machining.header);
  o.name='Header'
 }
 // X、前端 Y/Z、尾端 Y/Z、半寬、半高、外殼、隔熱板、端蓋與截面邊數
@@ -158,10 +166,10 @@ function exhaustSystem(frame,i,b){
   return o
  }
  skin(stinger?steel:0x55575a,[[-.019,r/rx,r/ry],[.036,r*1.24/rx,r*1.24/ry],[a,.984]]);
- skin(body,[[a-.01,.974],[a+.034,1],[.65,1.016],[bell,1]]);
+ machined(skin(body,[[a-.01,.974],[a+.034,1],[.65,1.016],[bell,1]]),machining.can);
  skin(cap,[[bell-.012,1],[bell+.023,1.013],[.951,gs?.975:.864],[.988,gs?.81:stinger?.48:.68]]);
  for(let t of [a,bell]){
-  skin(stinger?chrome:0x717579,[[t-.009,1.019],[t+.008,1.018]]);
+  machined(skin(stinger?chrome:0x717579,[[t-.009,1.019],[t+.008,1.018]]),machining.seam);
   for(let k=0;k<6;k++){
    let alpha=TAU*k/6;
    blob(can,steel,rx*cos(alpha)*1.023,ry*sin(alpha)*1.025,t*L,.004,.004,.004)
