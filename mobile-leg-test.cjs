@@ -14,7 +14,13 @@ function probe(){
   p=original;ridePad.refresh();
   return result
  };
- window.drillLeg=()=>{pauseRide();check=plan.targets.length;retryLesson(8)}
+ window.legAt=m=>{
+  const q=along(plan.eight[m]+1);
+  Object.assign(p,{x:q.x,z:q.z,heading:q.heading,vx:q.fx*2.5,vz:q.fz*2.5,v:2.5,
+   nav:{...q,dist:0},steer:0,lean:0});
+  contactRide(0,true)
+ };
+ window.drillLeg=()=>{pauseRide();check=plan.targets.length;retryLesson(6)}
 }
 
 phoneTest(probe,async(page,send)=>{
@@ -43,14 +49,15 @@ phoneTest(probe,async(page,send)=>{
 
  await page.evaluate(()=>drillLeg());
  await page.waitForSelector('#introGuide.briefing[open]');
- assert.match(await page.textContent('#introText'),/右腿.*平衡.*放開.*右腿/s);
- assert.match(await page.textContent('#introGuide'),/左彎換左腿/);
+ assert.match(await page.textContent('#introText'),/右腿.*右迴轉.*左迴轉.*放開/s);
+ assert.match(await page.textContent('#introGuide'),/先右後左/);
  await page.waitForSelector('#lessonDiagram .bank');
  if(process.argv.includes('--shots')){
   await page.waitForFunction(()=>Number(document.querySelector('#lessonDiagram .ground').style.opacity)>.7);
   await page.screenshot({path:'dist/leg-demo.png',scale:'css'})
  }
  await page.tap('#introNext');await ride();
+ await page.evaluate(()=>legAt('first'));
  await page.waitForSelector(right+'.lessonCue',{timeout:4500});
  assert.equal(await page.locator('#padMore').count(),0);
  assert.equal(await page.locator(left+'.lessonCue').count(),0);
@@ -65,14 +72,24 @@ phoneTest(probe,async(page,send)=>{
  await send('Cancel');
  await wait(()=>!legs().held&&!legs().leg);
  assert.equal(await page.evaluate(()=>legs().ok),false);
+ await page.evaluate(()=>legAt('first'));
  await send('Start',d);await send('Start',turn);
  await wait(()=>legs().cue===1);
  await send('End',turn);
- await wait(()=>legs().leg===1&&legs().hint.includes('收回腳踏'));
+ await page.evaluate(()=>legAt('right'));
+ await wait(()=>legs().leg===1&&legs().hint.includes('放開'));
  assert.equal(await page.evaluate(()=>legs().ok),false);
+ await send('End');
+ await wait(()=>!legs().leg&&document.getElementById('lessonTitle').textContent.includes('右腳 ✓'));
+ assert.equal(await page.evaluate(()=>legs().ok),false);
+ const other=await key('[data-control="ArrowLeft"]',4);
+ await page.evaluate(()=>legAt('second'));
+ await page.waitForSelector(left+'.lessonCue');
+ await send('Start',a);await send('Start',other);
+ await wait(()=>legs().cue===-1);
  await send('End');
  await wait(()=>legs().ok&&legs().leg===0);
  await wait(()=>document.getElementById('lessonTitle').textContent.includes('✓'));
  assert.equal(await page.locator('#padLegs .lessonCue').count(),0);
- console.log('PASS: low-speed side cues, stage 9 inside support, independent steering and peg return')
+ console.log('PASS: low-speed side cues, stage 7 figure-eight, both legs, independent steering and peg return')
 }).catch(e=>{console.error(e);process.exitCode=1});

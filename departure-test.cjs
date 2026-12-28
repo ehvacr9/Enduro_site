@@ -22,6 +22,8 @@ function inspectRider(){
    const marker=$('carePoints').querySelector('button:not([hidden])');
    if(!!marker!==(task==='washOil'||task==='washRust'))return 'missing or stale care marker';
    if(marker&&(!marker.disabled||overlaps(gameRect(marker))||overlaps(gameRect(marker.lastElementChild))))return 'active or covered care marker'
+  }else if(task==='routeScroll'||task==='lockRoute'){
+   if(overlaps(gameRect($('routePane'))))return 'route guide covers route list'
   }else if(phase==='lobby'||phase==='tips'){
    if(box.left<gameRect($('spec')).left-1)return 'bike preview covered';
    for(const id of ['tools','launch','rack'])if(overlaps(gameRect($(id))))return 'covered '+id
@@ -66,7 +68,7 @@ function inspectRider(){
    retryLesson(i);
    const origin=along(plan.targets[i-1]?.metres||0);
    if(section()!==sections[i])throw Error('mismatched section '+i);
-   if(i===8&&!$('introText').textContent.includes('長按'))throw Error('leg instructions');
+   if(i===6&&!$('introText').textContent.includes('長按'))throw Error('leg instructions');
    if(i===9)$('liftMethods').lastElementChild.click();
    $('introNext').click();
    if(mode!=='ride'||hypot(p.x-origin.x,p.z-origin.z)>.01||abs(delta(p.heading-origin.heading))>.01)throw Error('wrong entry '+i+' '+JSON.stringify([p.x,p.z,origin.x,origin.z]));
@@ -210,7 +212,7 @@ async function tour(browser,mobile,width,height,reduced,edge=0){
    const card=document.querySelector('#introCard'),c=rect(card),bounds=rect(document.querySelector('#introBounds'));
    const overlaps=(a,b)=>a.left<b.right&&a.right>b.left&&a.top<b.bottom&&a.bottom>b.top;
    const fitting=['kitRack','kitPanel','kitBack'].includes(id);
-   const preview=['kitRack','kitPanel','washFlow','washOil','washRust'].includes(id);
+   const preview=['routeScroll','kitRack','kitPanel','washFlow','washOil','washRust'].includes(id);
    if(!!target.closest('[inert]')!==preview)return 'wrong lock '+id;
    if(preview!==!!document.querySelector('#introNext').offsetWidth)return 'wrong next '+id;
    if(c.top<bounds.top-1||c.left<bounds.left-1||c.bottom>bounds.bottom+1||c.right>bounds.right+1)return 'bounds '+JSON.stringify(c);
@@ -269,6 +271,17 @@ async function tour(browser,mobile,width,height,reduced,edge=0){
    await page.screenshot({path:'dist/guide-'+width+'-'+name+'.png',scale:'css'})
   }
  }
+ async function routeTour(){
+  const before=await page.innerText('#routeLabel');
+  await step('routeSelect');assert.equal(await page.innerText('#introNumber'),'13 / 14');
+  await press('#routeSelect');await step('routeScroll');
+  assert.ok(await page.isVisible('#planner'));
+  await page.keyboard.press('Escape');
+  assert.ok(await page.isVisible('#planner'));
+  await press('#introNext');await step('lockRoute');await press('#lockRoute');
+  await page.waitForSelector('#introGuide[data-phase=lobby]:not([data-task])[open]');
+  assert.ok(await page.isHidden('#planner'));assert.equal(await page.innerText('#routeLabel'),before)
+ }
  async function browse(phase,first=0){
   await page.waitForSelector('#introGuide[open][data-phase="'+phase+'"]');
   const n=await page.locator('#introSteps i').count();
@@ -285,6 +298,7 @@ async function tour(browser,mobile,width,height,reduced,edge=0){
     i+=4;
     continue
    }
+   if(phase==='lobby'&&i===12){await routeTour();continue}
    await inspect(phase,phase+i);
    assert.equal(await page.isVisible('#introPreference'),phase==='lobby'&&i===n-1);
    if(i===1){
@@ -292,10 +306,6 @@ async function tour(browser,mobile,width,height,reduced,edge=0){
     await press('#introNext')
    }
    assert.equal(await page.innerText('#introNumber'),String(i+1).padStart(2,'0')+' / '+String(n).padStart(2,'0'));
-   if(i===12){
-    assert.match(await page.innerText('#introText'),/路線鎖定.*確認路線/);
-    assert.ok(await page.isHidden('#planner'))
-   }
    if(phase==='lobby'&&i===11&&!mobile){
     await page.keyboard.press('ArrowLeft');
     await washTour();
@@ -304,7 +314,7 @@ async function tour(browser,mobile,width,height,reduced,edge=0){
    if(phase==='lobby'&&i===n-1){
     await press('#introPreference');await press('#introBack');
     assert.ok(await page.isHidden('#introPreference'));
-    await press('#introNext');assert.equal(await page.isChecked('#introHide'),first>0)
+    await routeTour();assert.equal(await page.isChecked('#introHide'),first>0)
    }
    await press('#introNext')
   }

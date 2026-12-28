@@ -58,6 +58,10 @@ function lessonWarning(){
  if(p.walk.active)return '倒車中　退開後放開 ↓，仍受困可按 R 救援';
  return mark.reason+'　'+(p.v>.6?'先煞停，':'')+'按住空白鍵＋↓ 倒車，或按 R 救援'
 }
+// 只在遠端右迴轉與近端左迴轉練習。交叉口、進場和退出直線不要求伸腳。
+function eightSide(loop,m,lead=0){
+ return m>=loop.first-lead&&m<loop.right?1:m>=loop.second-lead&&m<loop.left?-1:0
+}
 // 只在彎內腳實際幫助平衡時記錄。可以預先按住，也可以進彎後才伸腿，
 // 不要求踩地或撐到車身快倒。收回腳踏後才完成這項練習。
 function lessonLeg(h,balance,contact){
@@ -71,11 +75,17 @@ function lessonLeg(h,balance,contact){
   p.practiceLeg=p.balanceTime=0;return
  }
  // 取本步轉向和輪胎計算後的結果。短暫點地可直接採計，純重心轉移須濾除單幀手震。
- const ready=side*p.leg>=.72&&p.v>=.42&&p.v<=5.5;
+ const loop=record.station?.eight;
+ const inside=!loop||p.nav.dist<3.5&&side===eightSide(loop,p.nav.metres)&&turn===side;
+ const ready=inside&&side*p.leg>=.72&&p.v>=.42&&p.v<=5.5;
  p.balanceTime=ready&&turn===side&&balance>balanceThreshold?(p.balanceTime||0)+h:0;
  if(ready&&(contact>0||p.balanceTime>=.04))p.practiceLeg=side;
  if(p.practiceLeg&&!side&&!p.leg){
-  skills.leg=true;p.practiceLeg=0
+  if(loop){
+   if(p.practiceLeg>0)skills.rightLeg=true;else skills.leftLeg=true;
+   if(skills.rightLeg&&skills.leftLeg)skills.leg=true
+  }else skills.leg=true;
+  p.practiceLeg=0
  }
 }
 function legPracticeHint(){
@@ -84,22 +94,42 @@ function legPracticeHint(){
  const gyro=touchRide&&tiltSteering.enabled;
  const turn=legTurnSide();
  if(keys.KeyA&&keys.KeyD)return '只長按彎內側的腿，另一腳留在腳踏';
+ const loop=record.station?.eight,m=p.nav.metres;
+ const side=loop&&eightSide(loop,m,1.8);
  if(p.practiceLeg){
   if(!held)return '收腿中，讓腳回到腳踏';
+  if(loop){
+   const end=p.practiceLeg>0?loop.right:loop.left;
+   if(m>=end-2||p.practiceLeg!==side)return '放開'+name(p.practiceLeg)+(p.practiceLeg>0?'，回正穿過交叉點':'，回正離開 8 字');
+   return (p.dabFlash?'已點地穩車':'內腳穩住')+'，沿箭頭繞過錐筒'
+  }
   if(abs(p.steer)>.12&&turn===p.practiceLeg){
    const cue=p.dabFlash?'已點地穩車':'內腳幫助平衡';
    return cue+(gyro?'，手機轉回正中':'，讓車把回正')
   }
   return '放開'+name(p.practiceLeg)+'，收回腳踏'
  }
+ if(loop&&m>=loop.left&&!held)return '沿箭頭離開 8 字，前往 76 巷';
  if(p.v>5.5)return touchRide?'鬆開[油門]，慢下來再轉彎':'放開 ↑，慢下來再轉彎';
  if(legUnavailable(p))return '等車身穩定後再試';
+ if(loop){
+  if(held&&held!==side)return '放開'+name(held)+'，收回腳踏';
+  if(!side){
+   if(m<loop.first)return '低速沿箭頭進入 8 字，先往遠端錐筒';
+   return '回正穿過中央，準備左迴轉'
+  }
+  if(!held){
+   const dir=side>0?'右':'左';
+   if(side>0?record.practice.rightLeg:record.practice.leftLeg)return '沿箭頭完成'+dir+'迴轉';
+   return dir+'迴轉，長按'+name(side)+'幫助平衡'
+  }
+ }
  if(held&&held*p.leg<0)return '換腳中，保持按住';
  if(!turn&&p.steer*p.lean<0&&abs(p.lean)>.012)return '正在換邊，先讓車身回正';
  if(!held){
   if(p.leg)return '等腳回到腳踏，再試一次';
   if(p.skidFoot&&turn)return '後輪打滑，長按'+name(turn)+'準備撐地';
-  const bend=delta(along(min(plan.targets[8].metres,p.nav.metres+9)).heading-p.nav.heading);
+  const bend=delta(along(min(plan.targets[legLesson].metres,p.nav.metres+9)).heading-p.nav.heading);
   const direction=turn||(abs(p.steer)>.12?Math.sign(p.steer):abs(p.lean)>.025?Math.sign(p.lean):abs(bend)>.055?Math.sign(bend):0);
   if(!direction)return touchRide?'左彎長按[左腿]，右彎長按[右腿]':'左彎長按 A，右彎長按 D';
   return '長按'+name(direction)+'，伸出彎內腳穩住'+(direction<0?'左':'右')+'彎'
@@ -232,7 +262,7 @@ function lessonPractice(h){
   }
  }
  // 出腿、跌倒也會壓低站姿，只有玩家主動切回坐姿並坐穩才算完成。
- if(check===6&&!skills.stand&&!p.practiceLift&&!p.activeLift){
+ if(check===standLesson&&!skills.stand&&!p.practiceLift&&!p.activeLift){
   const upright=riding&&p.standing&&p.stand>.8&&!p.backTime&&!p.recovery;
   p.standTime=upright?(p.standTime||0)+h:0;
   if(p.fall||p.backTime||p.recovery)p.awaitSeat=false;
@@ -393,7 +423,7 @@ function controlHint(){
  const slow=hint('輕下滑[煞車]，逐漸加深','輕按 ↓ 減速');
  const coast=hint('放開[煞車]，保持低速','放開 ↓，保持低速');
  const fuel=hint('上滑一點[油門]，穩住車速','輕點 ↑，控制車速');
- if(check===5&&!s.transfer||check===6&&!s.stand)return postureHint();
+ if(check===5&&!s.transfer||check===standLesson&&!s.stand)return postureHint();
  if(check===9&&!s.lift)return liftHint();
  if(check===2){
   if(record.station?.gates&&p.nav.metres<record.station.gates[0].m-30)return '跟著箭頭過彎，前往安全錐';
@@ -459,7 +489,7 @@ function touchLessonStep(warning){
  if(p.ignitionPending)return '點[發動]啟動引擎';
  if(p.cranking)return '發動中，等轉速穩定';
  if(p.stalled)return !p.neutral&&!keys.Space?p.gear+' 檔　按住[離合器]底部再發動':'點[發動]重新啟動';
- if(check===8&&!s.leg&&p.practiceLeg)return legPracticeHint();
+ if(check===legLesson&&!s.leg&&p.practiceLeg)return legPracticeHint();
  if(p.neutral)return keys.Space?'繼續按住，點[升檔]入一檔':pull;
  if(p.lessonShift&&!p.walk.hold){
   // 手指已離開時讓滑桿自行回彈，取消高亮，避免引導玩家再去按一次。
@@ -467,7 +497,7 @@ function touchLessonStep(warning){
   if(p.lessonShift==='return')return '回到原檔，放開[離合器]';
   return p.lessonShift==='upshift'?'放開[離合器]，再輕補油':'可輕補油，平順放開[離合器]'
  }
- if(check===6&&p.awaitSeat&&!s.stand)return p.standing?'點[坐下]回到坐姿':'保持直行，等坐穩';
+ if(check===standLesson&&p.awaitSeat&&!s.stand)return p.standing?'點[坐下]回到坐姿':'保持直行，等坐穩';
  if(check===9&&(p.logStop||!s.lift&&(liftChoice()===2||p.activeLift||p.impulse>.11)))return liftHint();
  if(check===11&&(p.stopped||p.rolled))return controlHint();
  if(p.v<.6||!check&&m<10&&p.pressure<1){
@@ -480,7 +510,7 @@ function touchLessonStep(warning){
  }
  const controls=controlHint();
  if(controls)return controls;
- if(check===8&&!s.leg)return legPracticeHint();
+ if(check===legLesson&&!s.leg)return legPracticeHint();
  if(check===0&&p.gear>1)return shiftHint(false);
  if(check===1&&!s.upshift&&p.gear<2)return shiftHint(true);
  if(check===3&&p.gear<3){
@@ -503,7 +533,7 @@ function lessonHint(warning=lessonWarning()){
  if(p.recovery)return '等待救援完成，再繼續練習';
  if(p.stalled&&!p.ignitionPending&&!p.fall&&!p.backTime)return restartHint();
  const skills=record.practice;
- if(check===8&&!skills.leg&&p.practiceLeg)return legPracticeHint();
+ if(check===legLesson&&!skills.leg&&p.practiceLeg)return legPracticeHint();
  if(!check&&p.ignitionPending&&(!skills.steering||!skills.balance))return motionHint(skills);
  if(p.ignitionPending)return '目前在 N 檔　按 E 發動引擎';
  if(p.cranking)return voiceFor(b).ignition.crank?'啟動馬達帶轉中…':'踩發踏桿帶轉中…';
@@ -514,7 +544,7 @@ function lessonHint(warning=lessonWarning()){
   if(p.lessonShift==='return')return '回到原檔，放開空白鍵';
   return up?'升檔　放開空白鍵接回動力':'降檔　放開空白鍵平順接合'
  }
- if(p.awaitSeat&&p.standing&&check===6)return seatHint();
+ if(p.awaitSeat&&p.standing&&check===standLesson)return seatHint();
  if(check===9&&(p.logStop||!skills.lift&&(liftChoice()===2||p.activeLift||p.impulse>.11)))return liftHint();
  if(check===11&&(p.stopped||p.rolled))return controlHint();
  if(p.v<.6){
@@ -524,7 +554,7 @@ function lessonHint(warning=lessonWarning()){
  }
  const controls=controlHint();
  if(controls)return controls;
- if(check===8&&!skills.leg)return legPracticeHint();
+ if(check===legLesson&&!skills.leg)return legPracticeHint();
  if(check===1&&!skills.upshift&&p.gear<2)return shiftHint(true);
  if(check===3&&!skills.third&&p.gear<3){
   if(p.gear===2&&p.v<6&&!keys.Space)return '按 ↑ 直線加速';
@@ -539,7 +569,7 @@ let lessonReadAt=0;
 const lessonPraise={
  steering:'左右轉向完成',balance:'前後重心完成',launch:'一檔起步成功',upshift:'二檔已接合',
  gates:'繞錐完成',third:'三檔已接合',downshift:'降檔已接合',transfer:'重心已回正',
- stand:'吸震完成，已坐回',control:'半離合控車完成',leg:'平衡完成，已收腳',
+ stand:'吸震完成，已坐回',control:'半離合控車完成',leg:'左右迴轉完成，已收腳',
  lift:'前輪平穩落地',brake:'減速完成',restart:'停穩再起步成功'
 };
 let praisedRun,praisedMask=0,praiseUntil=0;
@@ -575,12 +605,13 @@ function lessonHUD(){
  const badge=earned&&!task?'　✓ 完成':'';
  const counter=orientationGuide.inCore?'':pad(check+1)+' / '+plan.targets.length+'　';
  // 第一人稱也能分辨伸腿、實際支撐與收腳，沿用物理引擎判定。
- const foot=check===8&&!skills.leg&&!p.fall&&!p.recovery&&!p.stalled;
+ const foot=check===legLesson&&!skills.leg&&!p.fall&&!p.recovery&&!p.stalled;
  const support=foot&&p.practiceLeg;
  const legState=support?(!keys.KeyA&&!keys.KeyD?'收腳中':p.dabFlash?'點地撐住':'內腳穩住'):
   foot&&abs(p.leg)>.05?(p.leg<0?'左腿':'右腿')+(keys.KeyA||keys.KeyD?'伸出':'收回'):'';
  $('coach').classList.toggle('supported',!!support);
- const title=done?'教學完成':counter+lessonNames[check]+(legState?' · '+legState:badge);
+ const legs=foot&&record.station?.eight&&!legState?(skills.rightLeg?'右腳 ✓':skills.leftLeg?'左腳 ✓':''):'';
+ const title=done?'教學完成':counter+lessonNames[check]+(legState||legs?' · '+(legState||legs):badge);
  const changed=$('lessonTitle').textContent!==title;
  hudText('lessonTitle',title);
  const complete=skills[lessonItems[check]?.[1]];
@@ -619,13 +650,14 @@ const lessonItems=[
  ['直線升三檔','third',2,7],
  ['降檔接合','downshift',3,7],
  ['重心轉移','transfer',2,6],
- ['站姿吸震','stand',1,4.5],
+ ['8 字迴轉與出腿','leg',1,3],
  ['低速控車','control',1,4],
- ['彎內腳平衡','leg',1,3],
+ ['站姿吸震','stand',1,4.5],
  ['孤輪','lift',1,3],
  ['漸進煞車','brake',1,5.5],
  ['停穩再起步','restart',1,4]
 ];
+const legLesson=lessonItems.findIndex(item=>item[1]==='leg'),standLesson=lessonItems.findIndex(item=>item[1]==='stand');
 const lessonNames=lessonItems.map(item=>item[0]);
 const lessonSkills=lessonItems.map(([name,key],i)=>[key,name,i]);
 let practiceMarkers;
@@ -701,8 +733,15 @@ function createPracticeMarkers(){
  });
  // 路側交錯排錐，繞錐區只留中央三個，讓下一個轉向清楚可見。
  for(let m=10,side=1;m<plan.len-6;m+=19,side=-side){
-  if(m>turns[0].m-10&&m<turns[2].m+10)continue;
+  if(m>turns[0].m-10&&m<turns[2].m+10||m>plan.eight.begin-2&&m<plan.eight.end+2)continue;
   addCone(m,side*min(2.55,width(along(m).s)-.32))
+ }
+ // 兩個固定圓心各立一錐，清空轉彎路徑上的一般路側錐。
+ for(const t of [plan.eight.near,plan.eight.far]){
+  const [x,z]=dinghu.point(0,t);
+  const pose=new T.Object3D();
+  pose.position.set(x,getHeight(x,z)+.018,z);pose.updateMatrix();
+  props.push({m:plan.eight.begin,pose,ground:pose.position.y,centre:true})
  }
  props.sort((a,b)=>a.m-b.m);
  const piece=cone.children[0],cones=new T.InstancedMesh(piece.geometry,piece.material,props.length);
@@ -726,8 +765,9 @@ function setPracticeArea(i){
   cones.instanceMatrix.needsUpdate=true;shadowMoved=true
  }
  if(i===2)Object.assign(area,{gates:turns,passed:0,cleared:0});
- strips.visible=i===6;logs.visible=i===9;
- if(i===6)area.bands=placePracticeStrips(strips,from,[16,23,30],2.18);
+ strips.visible=i===standLesson;logs.visible=i===9;
+ if(i===legLesson)area.eight=plan.eight;
+ if(i===standLesson)area.bands=placePracticeStrips(strips,from,[16,23,30],2.18);
  if(i===9)area.logs=placePracticeStrips(logs,from,logOffsets,1.4)
 }
 function coneLine(m){
@@ -773,7 +813,7 @@ function practiceCones(area,h){
  for(let i=0;i<props.length;i++){
   const item=props[i];
   if(item.m>m+4)break;
-  if(item.m<m-4||item.pose.rotation.x)continue;
+  if(!item.centre&&item.m<m-4||item.pose.rotation.x)continue;
   const o=item.pose;
   if((p.x-o.position.x)**2+(p.z-o.position.z)**2<.42**2&&!p.air)falling.push(i)
  }

@@ -25,7 +25,7 @@ function contactRide(h,init=false){
  let a=tyreTrack(fw.y,p.x+dx,p.z+dz,dx/l,dz/l,model.frontR);
  let z=tyreTrack(rw.y,p.x-dx,p.z-dz,dx/l,dz/l,model.rearR);
  p.onBand=false;
- // 僅第七項的黑黃減速丘有高度。用兩輪各自的位置取樣，後輪依軸距稍後壓過。
+ // 僅站姿吸震的黑黃減速丘有高度。用兩輪各自的位置取樣，後輪依軸距稍後壓過。
  if(plan.lesson&&record.station?.bands){
   for(const {a:q,half} of record.station.bands){
    const x=p.x-q.x,y=p.z-q.z,d=x*q.fx+y*q.fz;
@@ -270,7 +270,7 @@ function balanceStep(h,soil,tire){
   const kind=imbalance>.4?'tip':p.spinLoss+.5*abs(p.slip)>.2+p.brakeSlip?'rear':'front';
   tipOver(kind==='tip'?'低速失衡':kind==='rear'?'後輪側滑':'前輪失去抓地',p.lean||p.slip,kind,tire.grip)
  }
- if(plan.lesson&&check===8)lessonLeg(h,balance,contact)
+ if(plan.lesson&&check===legLesson)lessonLeg(h,balance,contact)
 }
 function leanResponse(h,yaw,terrainRoll,fast,turn){
  const aim=p.air?p.lean:clamp(Math.atan(yaw*p.v*.078)+terrainRoll,-.79,.79);

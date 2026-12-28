@@ -93,21 +93,26 @@ function install(){
     break;
    case 3:step('油門',{v:4});shift(true,3);break;
    case 4:shift(false,2);s.downshift=true;step(null);break;
-   case 6:step('站立');step(null,{standing:true});step('坐下',{awaitSeat:true});break;
+   case 8:step('站立');step(null,{standing:true});step('坐下',{awaitSeat:true});break;
    case 5:
     step(null,{transferPhase:0});step(null,{transferPhase:1});step(null,{transferPhase:2});
     s.transfer=true;step(null,{v:4});break;
    case 7:
     step('離合器');step('油門',{clutch:.5});step('離合器',{}, {ArrowUp:.3});
     step('離合器',{feathered:true},{ArrowUp:.3});s.control=true;step(null,{clutch:0});break;
-   case 8:
+   case 6:{
+    const loop=record.station.eight;
+    step(null);
+    p.nav.metres=loop.first+3;
     step('右腿',{steer:.5,lean:.06});step(null,{},{KeyD:true});
-    step('右腿',{steer:-.5,lean:-.06},{KeyD:true});
-    step('左腿',{steer:-.5,lean:-.06});
-    step(null,{steer:.5,lean:-.06});
+    step('左腿',{steer:-.5,lean:-.06},{KeyA:true});
     step(null,{steer:.5,lean:.06,practiceLeg:1},{KeyD:true});
-    step('右腿',{steer:0,lean:0},{KeyD:true});
-    s.leg=true;step(null);break;
+    p.nav.metres=loop.right-1;step('右腿',{steer:0,lean:0},{KeyD:true});
+    p.nav.metres=loop.right+5;step(null,{practiceLeg:0});
+    s.rightLeg=true;p.nav.metres=loop.second+2;
+    step('左腿',{steer:-.5,lean:-.06});
+    s.leftLeg=s.leg=true;step(null);break
+   }
    case 9:{
     step('站立',{v:3});step(null,{standing:true,stand:1});
     const log=record.station.logs[0];

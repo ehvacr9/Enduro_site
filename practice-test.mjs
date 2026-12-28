@@ -42,6 +42,49 @@ function practiceTest(){
  H=new Float32Array(size);
  plan=lessonRoute;
  practiceMarkers={props:[],falling:[]};
+ // 用實際轉向、油門與彎內腳輸入跑完 8 字，包含兩次中央交叉及重疊的出口。
+ const loop=plan.eight;
+ check=legLesson;
+ for(const q of loop.points)assert.ok(abs(dinghu.lateral(q.x,q.z))<6.48,'inside asphalt lane');
+ for(let i=0;i<bikes.length;i++){
+  setup(i,10,3);
+  const q=along(loop.begin-5);
+  record.station={eight:loop,from:loop.begin-5,end:plan.targets[6]};
+  resetState(q.s);p.neutral=false;p.surface=0;p.heading=q.heading;p.nav={...q,metres:loop.begin-5,dist:0};
+  p.v=3;p.vx=3*q.fx;p.vz=3*q.fz;contactRide(0,true);
+  let peak=0;
+  for(let j=0;j<8200&&p.nav.metres<loop.end;j++){
+   const m=p.nav.metres,target=along(m+2.5);
+   const aim=delta(atan2(target.x-p.x,p.z-target.z)-p.heading);
+   keys.tilt=clamp(Math.atan(2*b.base*sin(aim)/2.5)/b.lock,-1,1);
+   keys.ArrowUp=p.v<2.9?.36:0;
+   const side=eightSide(loop,m);
+   // 直線上預先伸腿又收回，不可取得彎道成果。
+   keys.KeyD=side===1||m<loop.begin+4;keys.KeyA=side===-1;
+   if(m<loop.first)assert.ok(!p.practiceLeg&&!record.practice.rightLeg);
+   if(m>loop.right+4&&m<loop.second)assert.ok(record.practice.rightLeg&&!record.practice.leg);
+   simulate(step);
+   peak=max(peak,p.nav.dist);
+   if(p.fall||p.stalled||peak>2)break
+  }
+  assert.ok(p.nav.metres>=loop.end&&peak<1&&!p.fall&&!p.stalled,b.code+' figure eight');
+  assert.ok(record.practice.rightLeg&&record.practice.leftLeg&&record.practice.leg&&!p.leg,b.code+' peg returns');
+ }
+ // 同一個交叉點有兩個車頭方向。R 救援後必須回到同一支線。
+ let rescues=0;
+ function clearKeys(){clearDrive()}
+ function clearSpray(){}
+ for(const m of [loop.first-6,(loop.right+loop.second)/2,loop.left+12]){
+  const q=along(m);
+  p.nav=p.lastOnLine={...q,dist:0};
+  rescue();
+  for(let j=0;p.recovery&&j<recoverySeconds/step+1;j++)recoveryStep(step);
+  assert.ok(!p.recovery,'rescue completed');
+  assert.ok(hypot(p.x-q.x,p.z-q.z)<.45&&abs(delta(p.heading-q.heading))<.1,'rescue direction');
+  assert.ok(abs(closestRoute(p.x,p.z).metres-m)<.45,'rescue progress')
+ }
+ console.log('Passed 19 figure eights, no straight-line credit, both inside legs, peg returns and rescue');
+ check=9;record.station=null;
  const corner=plan.stages[2].end,end=plan.targets[11];
  assert.ok(end.z>-2&&end.z<2&&end.fz>.95);
  const incoming=along(corner-6),outgoing=along(corner+6);

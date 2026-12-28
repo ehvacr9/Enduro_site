@@ -29,7 +29,11 @@ const fs=require('node:fs'),{chromium}=require('playwright'),assert=require('nod
       const a=nodes[i-1];
       slope=max(slope,abs(getHeight(q.x,q.z)-getHeight(a.x,a.z))/max(.01,hypot(q.x-a.x,q.z-a.z)))
      }
-     gap=max(gap,nearest(q.x,q.z).dist);
+     const edge=nearest(q.x,q.z);
+     if(q.eight){
+      if(abs(dinghu.lateral(q.x,q.z))>6.48||surfaceAt(edge.s,edge.d,edge.dist,q.x,q.z)!==0)
+       throw Error('8 字動線離開柏油車道')
+     }else gap=max(gap,edge.dist);
      for(const t of nearby(forestGrid,q.x,q.z)){
       const dx=q.x-t.x,dz=q.z-t.z;
       const k=clamp((dx*t.dx+dz*t.dz)/max(.001,t.dx*t.dx+t.dz*t.dz));
@@ -99,7 +103,7 @@ const fs=require('node:fs'),{chromium}=require('playwright'),assert=require('nod
      if(!record.practice.steering||!record.practice.balance)throw Error('first-stage axes');
      restartMotor()
     }
-    if(idx===6||idx===9)command('KeyC');
+    if(idx===standLesson||idx===9)command('KeyC');
     for(let n=0;n<12000&&check===idx&&!p.finishShot;n++){
      const target=(miss?along:guidePoint)(p.nav.metres+clamp(p.v*.87,3,5)),err=delta(atan2(target.x-p.x,p.z-target.z)-p.heading);
      keys.ArrowRight=err>.025;keys.ArrowLeft=err<-.025;
@@ -125,12 +129,12 @@ const fs=require('node:fs'),{chromium}=require('playwright'),assert=require('nod
      }else if(idx===5){
       keys.KeyW=n>60&&n<115;keys.KeyS=n>=115&&n<174
      }
-     else if(idx===6&&p.awaitSeat&&!seat){command('KeyC');seat=true}
+     else if(idx===standLesson&&p.awaitSeat&&!seat){command('KeyC');seat=true}
      else if(idx===7){keys.Space=n<54;keys.ArrowUp=n>=54&&p.v<5}
-     else if(idx===8){
-      keys.ArrowUp=false;keys.ArrowLeft=false;
-      keys.KeyD=n<75;keys.ArrowRight=n>28&&n<60;
-      if(n<29&&p.practiceLeg)throw Error('straight extension counted as balance')
+     else if(idx===legLesson){
+      const side=eightSide(area.eight,p.nav.metres);
+      keys.KeyD=side>0;keys.KeyA=side<0;
+      keys.ArrowUp=p.v<3
      }
      else if(idx===10){keys.ArrowUp=false;keys.ArrowDown=n<25}
      else if(idx===11){
@@ -221,6 +225,11 @@ const fs=require('node:fs'),{chromium}=require('playwright'),assert=require('nod
     for(let j=0;j<115;j++)simulate(step);
     camReset=true;view(step);angles.push(delta(sightYaw-p.heading));
     return angles
+   };
+   window.bend=key=>{
+    const q=along(record.station.eight[key]+1);
+    Object.assign(p,{x:q.x,z:q.z,heading:q.heading,vx:q.fx*2.5,vz:q.fz*2.5,v:2.5,nav:{...q,dist:0},steer:0,lean:0});
+    contactRide(0,true)
    };
    window.finishSection=()=>{
     const q=record.station.end;
@@ -403,7 +412,7 @@ const fs=require('node:fs'),{chromium}=require('playwright'),assert=require('nod
   await k.press('i');await lessonActions();
   await k.press('i');await page.waitForSelector('#introGuide',{state:'hidden'});
   const audit=await page.evaluate(()=>roadAudit());console.log(audit);
-  assert.equal(audit.stages,12);assert.ok(audit.length>1450&&audit.length<1510);
+  assert.equal(audit.stages,12);assert.ok(audit.length>1560&&audit.length<1570);
   assert.ok(audit.laneMin>3.23&&audit.laneMax<6.33);
   assert.ok(audit.wall<audit.alley&&audit.alley<audit.street);
   assert.ok(audit.slope<.22&&audit.gap<.05&&audit.clearance>.7);
@@ -497,14 +506,14 @@ const fs=require('node:fs'),{chromium}=require('playwright'),assert=require('nod
     assert.ok(!miss.credit);assert.ok(await page.isHidden('#introGuide'));
     await page.evaluate(()=>beginExercises(2))
    }
-   if(i===6||i===9){
+   if(i===8||i===9){
     await page.click('#introNext');
     await page.evaluate(()=>previewObstacles());
     if(process.argv.includes('--shots')){
      await page.waitForTimeout(260);
-     await page.screenshot({path:'dist/'+(i===6?'speed-humps':'practice-timber')+'.png'})
+     await page.screenshot({path:'dist/'+(i===8?'speed-humps':'practice-timber')+'.png'})
     }
-    if(i===6){
+    if(i===8){
      const angles=await page.evaluate(()=>reverseAudit());
      assert.ok(angles[0]>2.5&&angles[1]<-2.5&&Math.abs(angles[2])<.03,'look right, left, centre '+angles)
     }
@@ -515,7 +524,7 @@ const fs=require('node:fs'),{chromium}=require('playwright'),assert=require('nod
    assert.equal(result.from,previousEnd);previousEnd=result.end;
    if([1,3,4].includes(i))assert.ok(result.end-result.from>({1:225,3:200,4:140})[i]);
    if(result.outcome==='complete'||result.finish)assert.ok(Math.abs(result.m-result.end)<2,JSON.stringify(result));
-   if(i===6&&result.credit)assert.ok(result.absorbed);
+   if(i===8&&result.credit)assert.ok(result.absorbed);
    if(!result.credit||!(result.finish||result.outcome==='complete')){
     failures.push(result);
    }
@@ -551,16 +560,20 @@ const fs=require('node:fs'),{chromium}=require('playwright'),assert=require('nod
   const retries=await page.evaluate(()=>retryAudit());
   assert.equal(retries.length,12);
   console.log('Passed 12 single-section retries and retained skills');
-  await page.selectOption('#lessonFrom','8');await page.click('#retryLesson');
+  await page.selectOption('#lessonFrom','6');await page.click('#retryLesson');
   await page.waitForSelector('#introGuide[open].briefing',{timeout:6000});
-  assert.equal(await page.innerText('#introNumber'),'09 / 12');
-  assert.match(await page.textContent('#introText'),/長按.*[AD].*腿.*平衡.*放開/s);
-  assert.deepEqual(await page.evaluate(()=>practiceState().slice(0,9)),['pause',8,true,false,0,false,false,1,false]);
+  assert.equal(await page.innerText('#introNumber'),'07 / 12');
+  assert.match(await page.textContent('#introText'),/長按.*[AD].*腿.*右迴轉.*左迴轉.*放開/s);
+  assert.deepEqual(await page.evaluate(()=>practiceState().slice(0,9)),['pause',6,true,false,0,false,false,1,false]);
   await lessonActions();await page.click('#introNext');
   assert.equal(await page.evaluate(()=>practiceState()[0]),'ride');
-  await k.down('a');await k.down('ArrowLeft');
-  await page.waitForFunction(()=>document.getElementById('lessonText').textContent.includes('讓車把回正'),null,{timeout:2400});
-  await k.up('ArrowLeft');await k.up('a');
+  for(const [arc,leg,key] of [['first','d','ArrowRight'],['second','a','ArrowLeft']]){
+   await page.evaluate(arc=>bend(arc),arc);
+   await k.down(leg);await k.down(key);
+   await page.waitForFunction(()=>document.getElementById('coach').classList.contains('supported'),null,{timeout:3500});
+   await k.up(key);await k.up(leg);
+   await page.waitForFunction(()=>!document.getElementById('coach').classList.contains('supported'))
+  }
   await page.waitForFunction(()=>document.getElementById('lessonTitle').textContent.includes('✓'),null,{timeout:4500});
   assert.ok(await page.isHidden('#modal'),'credit must not cut the route short');
   await page.evaluate(()=>finishSection());

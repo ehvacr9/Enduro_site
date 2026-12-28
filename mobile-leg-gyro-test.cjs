@@ -13,7 +13,13 @@ function install(){
  }
  let stream;
  window.holdPhone=(r,t)=>{clearInterval(stream);emit(r,t);stream=setInterval(()=>emit(r,t),20)};
- window.drill=()=>{pauseRide();check=plan.targets.length;retryLesson(8)};
+ window.legAt=m=>{
+  const q=along(plan.eight[m]+1);
+  Object.assign(p,{x:q.x,z:q.z,heading:q.heading,vx:q.fx*2.5,vz:q.fz*2.5,v:2.5,
+   nav:{...q,dist:0},steer:0,lean:0});
+  contactRide(0,true)
+ };
+ window.drill=()=>{pauseRide();check=plan.targets.length;retryLesson(6)};
  window.legState=()=>({mode,tilt:tiltSteering.value(),v:p.v,lean:p.lean,steer:p.steer,
   leg:p.leg,balanced:p.practiceLeg,done:!!record.practice.leg,hint:$('lessonText').textContent});
  window.sweep=()=>{
@@ -25,7 +31,7 @@ function install(){
    bendContacts:0,pegReturns:0,maxReturnMs:0,lateLoads:0,stale:0,falseHits:0};
   const stats=[];
   try{
-   mode='ride';check=8;started=true;
+   mode='ride';check=6;started=true;record.station=null;
    for(let i=0;i<bikes.length;i++){
     selected=i;b=bikes[i];model=garageBike(i);
     let slow=0,wet=0,spin=0;
@@ -177,15 +183,23 @@ phoneTest(install,async(page,send)=>{
   catch(e){console.error(await page.evaluate(()=>legState()));throw e}
  };
  await page.tap('#introNext');
+ await page.evaluate(()=>legAt('first'));
  await send('Start',{id:1,x:r.x+r.width/2,y:r.y+r.height/2});
  await wait(()=>legState().leg>.95);await pose(19);
  await wait(()=>legState().balanced===1);
- await wait(()=>legState().hint.includes('轉回正中'));
+ await wait(()=>legState().hint.includes('沿箭頭'));
  assert.ok(await page.locator('#padLegs button.down').evaluate(button=>
   getComputedStyle(button).color===getComputedStyle(button.querySelector('svg')).color));
  if(process.argv.includes('--shots'))await page.screenshot({path:'dist/leg-gyro-ride.png',scale:'css'});
  await pose(0);await wait(()=>Math.abs(legState().steer)<.1);
- await wait(()=>legState().hint.includes('收回腳踏')&&document.querySelector('#padLegs .lessonCue')?.dataset.control==='KeyD');
+ await page.evaluate(()=>legAt('right'));
+ await wait(()=>legState().hint.includes('放開')&&document.querySelector('#padLegs .lessonCue')?.dataset.control==='KeyD');
+ await send('End');await wait(()=>legState().leg===0);
+ assert.ok(!await page.evaluate(()=>legState().done));
+ const l=await page.locator('#padLegs [data-control="KeyA"]').boundingBox();
+ await page.evaluate(()=>legAt('second'));await pose(-19);
+ await send('Start',{id:2,x:l.x+l.width/2,y:l.y+l.height/2});
+ await wait(()=>legState().balanced===-1);
  await send('End');await wait(()=>legState().done&&legState().leg===0);
  const {totals,stats,frames,failures}=await page.evaluate(()=>sweep());
  console.log('sweep',totals,frames,stats.length,'bikes',failures.length,JSON.stringify(failures.slice(0,10)));

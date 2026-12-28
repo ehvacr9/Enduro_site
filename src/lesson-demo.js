@@ -32,12 +32,12 @@ function lessonBriefing(i){
   shift('三'),
   ['收油，按住 [空白鍵]','按 [左 Ctrl] 降一檔','放開 [空白鍵] 接回動力'],
   [body(false)+'，增加前輪負重',body(true)+'，重心移向後輪',centerCue()+'，保持直行'],
-  [touchRide?'點[站立]，雙膝微彎':'按 [C] 站立，雙膝微彎','屈膝通過黑黃減速丘，穩住上身',touchRide?'通過後點[坐下]':'通過後再按 [C] 坐下'],
+  [touchRide?'右彎長按[右腿]，左彎長按[左腿]':'右彎長按 [D]，左彎長按 [A]',
+   '先繞遠錐右迴轉，再繞近錐左迴轉',
+   '出彎就放開，收腿後再換邊'],
   touchRide?['輕推[油門]，保持低速','從[離合器]頂端下拉到橘色帶','保持小油門，放開[離合器]']:
    ['輕點 [↑]，低速直行','按住 [空白鍵] 片刻卸力','放開 [空白鍵]，輕補 [↑]'],
-  [touchRide?'左彎長按[左腿]，右彎長按[右腿]':'左彎長按 [A]，右彎長按 [D]',
-   '內腳向前伸，幫助低速過彎時平衡',
-   '車身回正就放開，讓腳回到腳踏'],
+  [touchRide?'點[站立]，雙膝微彎':'按 [C] 站立，雙膝微彎','屈膝通過黑黃減速丘，穩住上身',touchRide?'通過後點[坐下]':'通過後再按 [C] 坐下'],
   null, // 第十項依所選方式分開示範
   ['放開 [↑]，車身回正',touchRide?'下滑[煞車]，逐漸加深':'按 [↓] 開始煞車','車速下降後放開 [↓]'],
   ['收油，按住 [空白鍵]',touchRide?'下滑[煞車]到停穩，隨即鬆開':'按 [↓] 煞停，停穩就放開 [↓]','一檔補 [↑]，放開 [空白鍵] 後左轉進停車場']
@@ -48,12 +48,18 @@ function lessonBriefing(i){
 }
 function showPracticeDemo(i,place,format){
  const panel=$('lessonDiagram'),lines=$('introText').querySelectorAll('li');
- // 第九項從騎士後方示範。腳踏跟著車身傾斜，外腳留在腳踏，內腳伸出後短暫撐地。
- if(i===8){
+ // 從騎士後方示範。腳踏跟著車身傾斜，外腳留在腳踏，內腳伸出後短暫撐地。
+ if(i===legLesson){
   panel.innerHTML=`<svg viewBox="0 0 250 124" fill="none" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
    <path fill="#173838" d="M18 124Q52 4 215 0H250V29Q194 47 217 124Z"/>
    <path stroke="#739e93" stroke-width="2" d="M18 124Q52 4 215 0M250 29Q194 47 217 124"/>
    <path d="M160 39Q184 21 215 21l-13-10m13 10-13 12" stroke="#93e9cf" stroke-width="5"/>
+   <g class="eightDiagram" stroke-width="3.2">
+    <path class="farTurn" d="M26 45L14 32A16 16 0 1 1 38 32L26 45 M28 2l5 5-7 3" stroke="#93e9cf"/>
+    <path class="nearTurn" d="M26 45L14 58A16 16 0 1 0 38 58L26 45 M28 88l5-5-7-3" stroke="#93e9cf"/>
+    <path fill="#ff914c" d="M20 26l6-12 6 12ZM20 74l6-12 6 12Z"/>
+    <path stroke="#fff1de" stroke-width="2" d="M24 21h4M24 69h4"/>
+   </g>
    <ellipse cx="108" cy="112" rx="51" ry="6" fill="#091719"/>
    <g class="bank"><path d="M108 75v27" stroke="#071616" stroke-width="23"/>
     <path d="M108 77v28" stroke="#426160" stroke-width="12" stroke-dasharray="2 5"/>
@@ -76,7 +82,7 @@ function showPracticeDemo(i,place,format){
  panel.innerHTML=`<svg viewBox="0 0 250 124" fill="none" aria-hidden="true" stroke-linecap="round" stroke-linejoin="round">
  <path stroke="#30504f" d="M0 80 52 48 78 69 150 37 200 74 232 52 250 61V115H0Z" fill="#173838"/>
  <path d="M0 110H250" stroke="#74958c"/><path class="road" d="M-30 116H260" stroke="#9fcdc0" stroke-dasharray="11 13"/>
- ${i===9?'<g class="beam"><rect x="-9" y="98" width="18" height="12" rx="5" fill="#93512a" stroke="#d39556"/><circle cy="104" r="5" fill="#ecbb83" stroke="#723808"/></g>':i===6?'<g class="bumps"><path fill="#f8bf19" stroke="#171e1c" stroke-width="3" d="M-21 109Q0 94 21 109Z"/><path stroke="#171e1c" stroke-width="7" d="M-9 106h3m12 0h3"/></g>':''}
+ ${i===9?'<g class="beam"><rect x="-9" y="98" width="18" height="12" rx="5" fill="#93512a" stroke="#d39556"/><circle cy="104" r="5" fill="#ecbb83" stroke="#723808"/></g>':i===standLesson?'<g class="bumps"><path fill="#f8bf19" stroke="#171e1c" stroke-width="3" d="M-21 109Q0 94 21 109Z"/><path stroke="#171e1c" stroke-width="7" d="M-9 106h3m12 0h3"/></g>':''}
  <g class="bike">
  ${wheel(78)}${wheel(174)}
  <path d="M78 91 123 86 145 57 102 61 123 86M148 49l26 42" stroke="#bed4d0" stroke-width="5"/>
@@ -111,7 +117,7 @@ function showPracticeDemo(i,place,format){
  const method=i===9?liftChoice():1,pop=i===9&&method===2;
  const meters=shift||[0,7,9,10,11].includes(i);
  const cones=i===2,reduce=matchMedia('(prefers-reduced-motion: reduce)').matches;
- if(i!==8){
+ if(i!==legLesson){
   el('.lever').style.display=shift||pop||[0,7,11].includes(i)?'':'none';
   el('.course').style.display=cones?'':'none'
  }
@@ -131,9 +137,13 @@ function showPracticeDemo(i,place,format){
    lastBeat=beat;
    lines.forEach((line,n)=>line.classList.toggle('demoNow',n===beat));
    label.textContent='示範　'+(beat+1)+' / '+lines.length;
-   if(i===8){
+   if(i===legLesson){
     const left=floor((time-start)/(duration*lines.length))%2;
     el('svg').style.transform=left?'scaleX(-1)':'';
+    // 圖上方固定為遠錐，切換左右腿時保持路線方向不變。
+    el('.eightDiagram').setAttribute('transform',left?'translate(52 0) scale(-1 1)':'');
+    el('.farTurn').style.opacity=left?.35:1;
+    el('.nearTurn').style.opacity=left?1:.35;
     const side=left?'左':'右';
     const key=touchRide?side+'腿':left?'A':'D';
     if(beat===0){
@@ -151,7 +161,7 @@ function showPracticeDemo(i,place,format){
    place()
   }
   bar.style.transform='scaleX('+(reduce?beat+1:progress)/lines.length+')';
-  if(i===8){
+  if(i===legLesson){
    const lean=smooth(.95,1.45,u)-smooth(1.9,2.3,u);
    const reach=smooth(.23,.77,u)-smooth(2.23,2.8,u);
    const load=smooth(1.28,1.5,u)-smooth(1.7,1.95,u);
@@ -174,7 +184,7 @@ function showPracticeDemo(i,place,format){
    rider.setAttribute('transform','translate('+mix(x,end,smooth(0,.86,f))+' '+(120-u*30)+') rotate('+((end-x)*.36*sin(PI*f))+')')
   }else{
    const up=smooth(0,.68,u),down=smooth(2,2.78,u);
-   const stand=i===6?up-down:i===9&&method!==0?smooth(pop?.43:0,pop?.68:.45,u):0;
+   const stand=i===standLesson?up-down:i===9&&method!==0?smooth(pop?.43:0,pop?.68:.45,u):0;
    const lift=i===9?smooth(pop?1.66:1.1,1.96,u)-down:0,slow=smooth(1,1.76,u);
    if(beam){
     // 前輪在 x=174，三種示範都先抬輪，再於收油提示前跨過木頭。
@@ -186,7 +196,7 @@ function showPracticeDemo(i,place,format){
     bumps.setAttribute('transform','translate('+(270-290*((u*3)%1))+' 0)')
    }
    const shiftHip=k===-1?sin(u*TAU):i===5?up-2*slow+down:i===9?-smooth(pop?.68:.49,1,u)+down:0;
-   const bump=i===6?sin(PI*3*clamp(u-1))**2:0;
+   const bump=i===standLesson?sin(PI*3*clamp(u-1))**2:0;
    if(meters){
     // 左側下拉離合器，右側以上推補油、下拉煞車示意，與手機控制方向一致。
     const lever=pop?smooth(.22,.34,u)-smooth(1.55,1.66,u):i===7?(touchRide?.5:1)*(slow-down):(!i?slow:up)-down;

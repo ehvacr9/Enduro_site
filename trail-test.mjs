@@ -1694,8 +1694,8 @@ source.push(`
    assert.ok(!record.practice.transfer,'must return to neutral');
    keys.balance=0;rideTicks(54);assert.ok(record.practice.transfer,b.code+' weight transfer');
    for(const stand of [0,1]){
-    enterDrill(6,1,4.5);p.stand=stand;
-    const a=plan.targets[5],station=record.station;
+    enterDrill(8,1,4.5);p.stand=stand;
+    const a=plan.targets[7],station=record.station;
     record.station={bands:[{a,half:2.18}]};
     let knee=0,front=0,rear=0;
     for(let j=-62;j<=62;j++){
@@ -1715,7 +1715,7 @@ source.push(`
    for(const sign of [-1,1]){
     const foot=sign>0?'KeyD':'KeyA';
     for(const when of ['straight','outside','before','during']){
-     enterDrill(8,1,lessonItems[8][3]);
+     enterDrill(6,1,lessonItems[6][3]);
      if(when!=='during')keys[foot]=true;
      if(when==='during')keys.tilt=sign*.68;
      rideTicks(29);

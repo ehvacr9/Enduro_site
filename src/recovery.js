@@ -133,6 +133,12 @@ function rescue(automatic=false){
  clearKeys();clearSpray();rescues++;started=true;
  const reset=camReset;
  resetState(safe);
+ // 8 字繞行時路面里程 s 可能相同，救援必須回到所選弧線，不能吸回道路中線。
+ if(node.eight){
+  p.x=node.x;p.z=node.z;p.heading=facing;
+  p.nav=p.lastOnLine={metres:node.metres,dist:0,s:node.s,heading:facing};
+  contactRide(0,true)
+ }
  // 吊運只重設車身位置與速度。保留傳動檔位，落地後可以先拉離合降檔，再熱車發動。
  if(!from.pilot){
   p.neutral=from.neutral;p.gear=from.gear;
