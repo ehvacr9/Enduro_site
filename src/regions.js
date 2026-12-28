@@ -1,28 +1,47 @@
-let fieldTask;
+let fieldTask,tileSurfaces;
 function prepareField(){
  if(worldBuilt)return Promise.resolve();
  if(fieldTask)return fieldTask;
  fieldTask=new Promise((resolve,reject)=>{
-  let worker,url;
+  let worker,url,timer;
   function stop(){
+   document.removeEventListener('visibilitychange',watch);
+   clearTimeout(timer);
    if(worker)worker.terminate();
    if(url)URL.revokeObjectURL(url)
+  }
+  function fail(reason){
+   stop();reject(Error(reason))
+  }
+  // WebView 可能在記憶體壓力下終止 Worker 而沒有 error 事件。
+  // 僅對長時間無進度的前景工作啟用原有的主執行緒備援。
+  function watch(){
+   clearTimeout(timer);
+   if(!document.hidden)timer=setTimeout(()=>fail('Terrain worker stopped responding'),30000)
   }
   try{
    url=URL.createObjectURL(new Blob([workerCode()],{type:'text/javascript'}));
    worker=new Worker(url,{name:'enduro-field'});
    worker.onmessage=({data})=>{
+    watch();
     if(data.progress!=null){
-     if(mode==='loading')setLoading(round(data.progress*.4),'計算山稜與溪谷');
+     if(mode==='loading')setLoading(round(data.progress*.3),'計算山稜與溪谷');
+     return
+    }
+    if(data.row!=null){
+     if(mode==='loading')setLoading(13+round(4*data.row/data.count),'計算地表色彩與樹蔭');
      return
     }
     stop();
-    H=data.H;S=data.S;D=data.D;worldBuilt=true;
+    H=data.H;S=data.S;D=data.D;tileSurfaces=data.surfaces;worldBuilt=true;
     document.documentElement.dataset.field='worker';
     resolve()
    };
-   worker.onerror=e=>{e.preventDefault();stop();reject(Error(e.message))};
-   worker.postMessage({tracks,STRIDE,topo,towerXY,pinsByName,filmingRoads})
+   worker.onerror=e=>{e.preventDefault();fail(e.message)};
+   worker.onmessageerror=()=>fail('Cannot read terrain data');
+   worker.postMessage({tracks,STRIDE,topo,towerXY,pinsByName,filmingRoads,southEdge,palette:surfacePalette()});
+   document.addEventListener('visibilitychange',watch);
+   watch()
   }catch(error){stop();reject(error)}
  }).catch(error=>{
   console.warn('Terrain worker unavailable',error);
@@ -39,32 +58,32 @@ const regionCount=tileCount+tracks.reduce((n,t)=>n+Math.ceil((t.to-t.from)/34),0
 let builtRegions=0;
 async function buildAllRegions(){
  const makeTile=terrainTileBuilder(),saved=seed;
- let lastPaint=performance.now();
- function regionSeed(id){
-  seed=(695+Math.imul(id,2654435761))>>>0
- }
+ let sliceStart=performance.now();
  async function progress(label){
   const percent=builtRegions<=tileCount?18+round(26*builtRegions/tileCount)
    :44+round(38*(builtRegions-tileCount)/(regionCount-tileCount));
-  await paintLoading(percent,label+' '+builtRegions+' / '+regionCount);
-  lastPaint=performance.now()
+  setLoading(percent,label+' '+builtRegions+' / '+regionCount);
+  // 主動讓出主執行緒給輸入及進度條，不要求每一批都等到下一次垂直同步。
+  // 圖形驅動忙於連結材質或瀏覽器降低更新率時，地形仍能繼續建置。
+  if(window.scheduler?.yield)await window.scheduler.yield();
+  else await new Promise(resolve=>setTimeout(resolve,0));
+  sliceStart=performance.now()
  }
  try{
   for(let j=0;j<rows;j++)for(let i=0;i<cols;i++){
-   // 舊地塊依原座標取種子，向北、向東擴圖不改變已存在的樹木與路面。
    const oldRow=j-1,original=i<34&&oldRow>=10;
-   regionSeed(original?(oldRow-10)*34+i:oldRow>=0&&i<37?5000+oldRow*37+i:9000+builtRegions);
    makeTile(i,j);
    foliageFloor(i,j,!original&&(i<34||oldRow<15||i>=37));
    builtRegions++;
-   if(performance.now()-lastPaint>72)await progress('建立全圖地表與林木')
+   if(performance.now()-sliceStart>40)await progress('建立全圖地表與林木')
   }
+  tileSurfaces=null;
   for(const track of tracks)for(let s=track.from;s<track.to;s+=34){
    const end=min(track.to,s+34);
    regionSeed(34*48+builtRegions-tileCount);
    if(track.id<31){ground(s,end);forest(s,end)}
    builtRegions++;
-   if(performance.now()-lastPaint>72)await progress('建立全線車轍與植被')
+   if(performance.now()-sliceStart>40)await progress('建立全線車轍與植被')
   }
   if(builtRegions!==regionCount)throw Error('場景數量不符');
   await progress('全圖建置完成')

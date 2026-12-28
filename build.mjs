@@ -38,9 +38,13 @@ const modules = order.map(name => {
   return '// --- ' + file + ' ---\n' + source;
 });
 // Embed a worker for file:// and Pages. Both contexts run the same field code.
-const worker = "'use strict';\nself.onmessage=({data:{tracks,STRIDE,topo,towerXY,pinsByName,filmingRoads}})=>{\n" +
-  ['math','datum','field','data/trail'].map(name=>read('src/'+name+'.js')).join('\n') +
-  '\nbuildField(progress=>self.postMessage({progress}));self.postMessage({H,S,D},[H.buffer,S.buffer,D.buffer]);};';
+const worker = "'use strict';\nself.onmessage=({data:{tracks,STRIDE,topo,towerXY,pinsByName,filmingRoads,southEdge,palette}})=>{\n" +
+  ['math','random','datum','field','data/trail','tile-surface'].map(name=>read('src/'+name+'.js')).join('\n') +
+  `
+buildField(progress=>self.postMessage({progress}));
+const surfaces=sampleSurfaces(palette,(row,count)=>self.postMessage({row,count}));
+self.postMessage({H,S,D,surfaces},[H.buffer,S.buffer,D.buffer,...surfaces.map(t=>t.clr.buffer)]);
+};`;
 new Script(worker, {filename:'field-worker.js'});
 // 離線以 file:// 開啟時也能解碼工具聲，不依賴額外網路請求。
 const washAudio=['water','foam','air','lube','rust'].map(key=>readFileSync('src/wash-audio/'+key+'.mp3').toString('base64'));

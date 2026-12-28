@@ -48,7 +48,7 @@ try{
  await page.click('#routeSelect');
  await page.waitForSelector('#planner');
  await page.click('[data-route="0"]');await page.click('#lockRoute');
- // The full forest is heavier than the asphalt tutorial on software WebGL.
+ // Keep the 90 s regression limit and report the last completed stage.
  const loading=Date.now();
  await page.evaluate(()=>{
   const status=document.getElementById('status');
@@ -58,7 +58,7 @@ try{
  });
  page.on('console',m=>{if(m.text().startsWith('Loading '))console.log(Date.now()-loading,m.text())});
  await page.click('#start');
- await page.waitForSelector('#hud:visible,#retryLoad:visible',{timeout:240000});
+ await page.waitForSelector('#hud:visible,#retryLoad:visible');
  assert.ok(await page.isVisible('#hud'),await page.innerText('#status'));
  await page.waitForSelector('#countdown',{state:'hidden'});
  assert.equal(await guide.count(),0);

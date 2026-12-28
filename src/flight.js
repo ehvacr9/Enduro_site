@@ -218,9 +218,15 @@ async function prepareFlight(){
  flight.tiles=chunks.filter(m=>m.userData.fullIndex);
  prepareAirDetails();
  prepareAirBlocks();packFoliage();
+}
+// 飛行用的幾何仍保留在記憶體。只在第一次開啟飛行時上傳整座山，
+// 不讓後續起點材質的編譯排在三次全圖繪製後面。
+let airUploaded=false;
+renderer.domElement.addEventListener('webglcontextrestored',()=>{airUploaded=false});
+async function uploadFlightTerrain(){
  // 手機由騎乘與飛行各自的鏡頭挑選可見區塊，不在起點一次上傳整座林道。
- if(handheld)return;
- await paintLoading(88,'預載林道與車隊');
+ if(handheld||airUploaded)return;
+ await paintLoading(88,'預載飛行地景');
  // 在載入畫面下先畫一張涵蓋全圖的小圖，連同區塊頂點、貼圖及車模一起送至 GPU。
  const viewport=renderer.getViewport(new T.Vector4()),shadow=renderer.shadowMap;
  const {enabled,type,needsUpdate}=shadow;
@@ -235,7 +241,6 @@ async function prepareFlight(){
    const start=launchPoint();
    for(const {node,x,z,r} of cells.values())node.visible=(x-start.x)**2+(z-start.z)**2<(240+r)**2
   }
-  trailTraffic.update(warm.position,trailTraffic.lineup(trails.find(t=>t.free)));
   renderer.setViewport(0,0,8,8);
   await renderer.compileAsync(world,warm);
   renderer.render(world,warm);
@@ -263,9 +268,10 @@ async function prepareFlight(){
    if(woods)woods.visible=visible;
    worldSun.position.copy(sun);worldSun.target.position.copy(target)
   }
+  airUploaded=true
  }finally{
   renderer.setViewport(viewport);Object.assign(shadow,{enabled,type,needsUpdate});
-  trailTraffic.clear();setAirScene(false)
+  setAirScene(false)
  }
 }
 function flightSpots(q,kind){
@@ -361,6 +367,7 @@ async function enterFlight(withMouse=true){
   $('air').hidden=false;
   if(withMouse)requestAirMouse();else mouseMode('free');
   await prepare();
+  await uploadFlightTerrain();
   if(a.from!=='ride')changeSky();
   const r=garageRoutes[a.index];surveyPaths(r);
   const peerKey=$('beaconKey').lastElementChild;

@@ -1,5 +1,6 @@
 [
   "math",
+  "random",
   "core",
   "display",
   "data/bikes",
@@ -42,6 +43,7 @@
   "routes",
   "field",
   "data/trail",
+  "tile-surface",
   "regions",
   "terrain",
   "scenery",

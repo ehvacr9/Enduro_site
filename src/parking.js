@@ -2,17 +2,6 @@
 // 南牆的轉折點供地圖、牆片、路肩及植被共用。
 const southEdge=geoNodes[32].filter(([x])=>x>=44).map(([x,z])=>[x,z-3.7]);
 const eastEnd=southEdge.at(-1)[0];
-function southWall(x){
- if(x<=southEdge[0][0])return southEdge[0][1];
- for(let i=1;i<southEdge.length;i++){
-  const [to,b]=southEdge[i];
-  if(x<=to){
-   const [from,a]=southEdge[i-1];
-   return mix(a,b,(x-from)/(to-from))
-  }
- }
- return southEdge.at(-1)[1]
-}
 function parkingArea(){
  const saved=seed;seed=82419;
  const grove=new Batch(),leaves=new Batch();

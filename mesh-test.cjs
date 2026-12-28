@@ -25,6 +25,32 @@ async function compareMeshes(){
  checkTileIndex(distantIndex.array);checkTileIndex(farIndex.array);
  await prepareField();
  if(document.documentElement.dataset.field!=='worker')throw Error('Worker fallback');
+ // Compare the transferred colours and the state handed to foliage with the main-thread path.
+ const sample=surfaceSampler(surfacePalette()),before=seed;
+ for(let j=0;j<rows;j++)for(let i=0;i<cols;i++){
+  const actual=tileSurfaces[i+j*cols],expected=sample(i,j);
+  if(expected.seed!==actual.seed||expected.clr.length!==actual.clr.length||
+   !expected.clr.every((channel,k)=>channel===actual.clr[k]))throw Error('Worker surface mismatch '+[i,j])
+ }
+ seed=before;
+ // Test every packed normal against Three.js before positions are quantized for the GPU.
+ const compact=packFoliage;
+ let normals=0;
+ packFoliage=()=>{
+  const test=new T.BufferGeometry(),scratch=new Map();
+  for(const {geometry:g,material} of chunks){
+   if(material!==trailMat)continue;
+   const n=g.attributes.position.count;
+   if(!scratch.has(n))scratch.set(n,new T.BufferAttribute(new Float32Array(n*3),3));
+   test.setAttribute('position',g.attributes.position);
+   test.setAttribute('normal',scratch.get(n));test.setIndex(g.index);
+   test.computeVertexNormals();
+   const reference=test.attributes.normal.array;
+   if(!g.attributes.normal.array.every((value,k)=>value===round(reference[k]*127)))throw Error('Terrain normal mismatch');
+   normals+=n
+  }
+  compact()
+ };
  // 建置時的每一格都要能還原到相同順序的碰撞物件，包括位移 0 的首格。
  const pack=packStemCells;
  let packed=0;
@@ -39,6 +65,9 @@ async function compareMeshes(){
   packed=cells.size
  };
  await prepare();
+ packFoliage=compact;
+ if(tileSurfaces||!normals)throw Error('Tile transfer or packing incomplete');
+ console.log('Verified vegetation seeds, ground colours and packed normals',normals);
  packStemCells=pack;
  if(!packed)throw Error('Missing tree collision index');
  changeSky();

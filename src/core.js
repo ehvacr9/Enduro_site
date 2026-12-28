@@ -44,9 +44,6 @@ const icons={
 const icon=n=>'<svg class="icon-'+n+'" viewBox="0 0 24 24" aria-hidden="true"><path d="'+icons[n]+'"/></svg>';
 document.querySelectorAll('[data-icon]').forEach(e=>e.outerHTML=icon(e.dataset.icon));
 const V=(x=0,y=0,z=0)=>new T.Vector3(x,y,z),C=c=>new T.Color(c),pad=n=>('0'+n).slice(-2),key=i=>String(i).padStart(2,'0');
-let seed=153;
-function rand(){seed=(Math.imul(seed,1664525)+1013904223)>>>0;return seed/4294967296}
-const range=(a,b)=>mix(a,b,rand()),pick=a=>a[floor(rand()*a.length)];
 function canvas(w,h){let c=document.createElement('canvas');c.width=w;c.height=h;return c}
 // 手機內嵌瀏覽器的網頁與繪圖資源共用裝置記憶體。iPad 也可能要求桌面版網站。
 const handheld=/iPhone|iPad|iPod|Android/i.test(navigator.userAgent)||

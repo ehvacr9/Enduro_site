@@ -1,33 +1,3 @@
-// 頂湖圍牆內遠景。依道路內緣和航照概括場地形狀，和可騎乘的道路分開。
-// 按南北位置估算東西界。北側保留原有廠房與巷口，南側貼合既有折牆。
-function insideYard(x,z){
- if(z<=-355||z>=-10||x<=0||x>=453)return false;
- const west=z<-310?mix(24,10,(z+355)/45):max(0,(-z-85)*.043);
- const east=z<-212?mix(390,453,(z+355)/143):
-  z<-145?mix(453,342,(z+212)/67):z<-40?mix(342,310,(z+145)/105):
-  mix(310,250,(z+40)/30);
- return x>west&&x<east&&(x>148?z<mix(-15,-10,clamp((x-148)/102)):z<southWall(x)-.8)
-}
-const yardRows=[[-300,48,6],[-259,46,11],[-206,45,12],[-150,51,8],[-116,52,8],[-92,52,8]];
-// 灰褐色碎石坪之間留出淺色鋪面，靠牆轉成土坡與不連續的草帶。
-function yardGravel(x,z,c,dirt,stone,asphalt,grass){
- const patch=sin(.078*x+.051*z)*cos(.19*z)+.51*sin(.17*x-.24*z);
- const edge=min(x-11+z*.028,-z-19,z+346,355-x+.27*(z+218));
- const green=max(1-smooth(-3,13,edge+6*patch),smooth(-62,-21,z)*.79,smooth(287,337,x)*(1-smooth(160,204,-z)));
- c.copy(dirt).lerp(asphalt,.47+.1*patch).lerp(grass,.85*green);
- if(z>-65||x<31)return;
- for(const [line,left,n] of yardRows){
-  const d=z-line,u=x-left;
-  if(d< -14||d>26||u< -4||u>28*n+4)continue;
-  const track=abs(d-22)<2.7||abs(u-28*round(u/28))<1.75;
-  if(track)c.lerp(stone,.35);
-  else{
-   c.lerp(asphalt,.22+.18*cos(u*.63)*sin(d*.45)+.1*patch);
-   if(abs(d-8)<5&&abs(u%28-14)<10)c.multiplyScalar(.64)
-  }
-  break
- }
-}
 function yardScenery(){
  // 遠景共用靜態批次，每列可獨立剔除。沒有碰撞體或額外通行路線。
  const cement=0xb1ada0,alloy=0x909493,shadowSteel=0x646b6c;

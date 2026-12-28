@@ -1,4 +1,4 @@
-# 光華坑林道 0.47.0｜官方操作指南
+# 光華坑林道 0.47.1｜官方操作指南
 
 [開啟遊戲](https://guanghua-enduro.fairaura1.chatgpt.site/) · [專案首頁](../README.md) · [維護指南](maintenance.md)
 

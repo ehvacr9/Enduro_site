@@ -207,6 +207,36 @@ let trafficDetails;
 // 同車、同一批場景材質換線時，不再走訪整片林道做兩次編譯準備。
 let ridePrograms;
 renderer.domElement.addEventListener('webglcontextrestored',()=>{ridePrograms=null});
+// 螢幕和線性離屏渲染各有一組材質。使用騎乘時的場景、光源與霧。
+function compileRideViews(root){
+ const shadow=renderer.shadowMap,{enabled,type}=shadow,target=renderer.getRenderTarget();
+ try{
+  shadow.enabled=true;shadow.type=T.PCFSoftShadowMap;
+  renderer.compile(root,camera,world);
+  renderer.setRenderTarget(reflection);
+  renderer.compile(root,camera,world)
+ }finally{
+  renderer.setRenderTarget(target);shadow.enabled=enabled;shadow.type=type
+ }
+}
+// r160 的 compileAsync 會反覆查看材質目前的 program，兩次編譯會覆蓋
+// 同一指標。改為檢查實際提交的兩組 program，避免驅動的完成通知永不返回。
+// 逾時只停止背景輪詢。真正的起點畫面、陰影和倒影仍需全部預繪。
+async function waitForRideShaders(){
+ const gl=renderer.getContext();
+ if(!renderer.extensions.has('KHR_parallel_shader_compile'))return;
+ const pending=new Set(renderer.info.programs);
+ let changed=performance.now();
+ while(pending.size){
+  if(gl.isContextLost())throw Error('繪圖資源已中斷，請重新載入');
+  const before=pending.size;
+  for(const program of pending)if(!program.program||program.isReady())pending.delete(program);
+  if(!pending.size)return;
+  if(pending.size!==before)changed=performance.now();
+  if(performance.now()-changed>4000)break;
+  await new Promise(resolve=>setTimeout(resolve,16))
+ }
+}
 // r160 compileAsync only checks program readiness. Its first uniform lookup
 // still queries the driver synchronously. Resolve it behind the loader for
 // both the on-screen and linear passes, including the less common bike kits.
@@ -228,16 +258,12 @@ async function readyRoomPrograms(){
  }
 }
 async function prepareRidePrograms(){
- if(ridePrograms?.bike===model&&ridePrograms.water===pondGroup&&ridePrograms.details===trafficDetails)return;
- const target=renderer.getRenderTarget();
- const shaders=[renderer.compileAsync(world,camera),renderer.compileAsync(lensWorld,lensCam)];
- try{
-  renderer.setRenderTarget(reflection);
-  shaders.push(renderer.compileAsync(world,camera))
- }finally{renderer.setRenderTarget(target)}
- await Promise.all(shaders);
+ if(ridePrograms?.bike===model&&ridePrograms.water===liquid&&ridePrograms.details===trafficDetails&&ridePrograms.room===publicRoom.active)return;
+ compileRideViews(world);
+ renderer.compile(lensWorld,lensCam);
+ await waitForRideShaders();
  await readyRoomPrograms();
- ridePrograms={bike:model,water:pondGroup,details:trafficDetails}
+ ridePrograms={bike:model,water:liquid,details:trafficDetails,room:publicRoom.active}
 }
 // 在載入畫面送完起點的繪圖指令。只在下一次動畫回呼非阻塞地輪詢，不在騎乘中等待。
 async function settleStartView(){
@@ -263,9 +289,10 @@ function begin(){
  mode='loading';rideScale=initialRideScale();mileage=0;previousFlag=-1;clearKeys();startAudio();$('modal').hidden=true;startLoading();
  requestAnimationFrame(()=>requestAnimationFrame(async()=>{
   try{
-   await prepare();await paintLoading(89,'設定車轍與雨量');record={trace:plan.free||plan.lesson?null:new RideTrace(),assisted:false,splits:[],bestLift:0,bestTime:0,loops:0,coat:coats[selected]};
+   model=models[selected];rideParts(model,true);
+   await prepare(true);await paintLoading(89,'設定車轍與雨量');record={trace:plan.free||plan.lesson?null:new RideTrace(),assisted:false,splits:[],bestLift:0,bestTime:0,loops:0,coat:coats[selected]};
    treadMemory.clear();clearWeatherTrack();wipeLens();changeSky();renderer.shadowMap.enabled=true;renderer.shadowMap.type=T.PCFSoftShadowMap;elapsed=check=rescues=accum=hudTimer=0;started=false;clearSpray();
-   await paintLoading(94,'繪製起點');model=models[selected];rideParts(model,true);model.root.traverse(o=>{if(o.isMesh&&!o.material.transparent){o.castShadow=true;o.receiveShadow=true}});world.add(model.root);resetState(plan.lesson?plan.nodes[0].s:launchS,true);
+   await paintLoading(94,'繪製起點');model.root.traverse(o=>{if(o.isMesh&&!o.material.transparent){o.castShadow=true;o.receiveShadow=true}});world.add(model.root);resetState(plan.lesson?plan.nodes[0].s:launchS,true);
    if(publicRoom.active)publicRoom.spawn();
    resetTrip();
    $('hud').classList.toggle('training',!!plan.lesson);$('coach').hidden=!plan.lesson;
@@ -303,6 +330,7 @@ function begin(){
    }finally{releaseWarmup?.()}
    if(!wx.rain){wipeLens();renderer.render(world,camera)}
    await settleStartView();
+   if(renderer.getContext().isContextLost())throw Error('繪圖資源已中斷，請重新載入');
    await paintLoading(100,'起點就緒');
    // Recover from browser suspension without blocking a silent start.
    clearTimeout(idleTimer);

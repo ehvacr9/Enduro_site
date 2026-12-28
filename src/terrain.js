@@ -187,7 +187,6 @@ function registerBrush(x,z,r,h,dense){
  if(h<.12)return;
  indexArea(bushGrid,{x,z,r,h,dense},x,z,r+.78)
 }
-function litterField(x,z){return .52*sin(.111*x+.071*z)+.38*cos(.18*z-.062*x)+.18*sin(.4*x+.293*z)}
 // 抓地、煞車、驅動、速度阻力、低速滾阻、空轉。
 const surfaceData=[
  ['紅土',1,1,1,.031,.61,.016],['碎石',.73,.73,.84,.048,.96,.175],['泥水',.62,.62,.82,.70,1.21,.24],
