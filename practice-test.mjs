@@ -31,7 +31,7 @@ function practiceTest(){
  function setup(i,dist,speed=0){
   clearDrive();
   selected=i;b=bikes[i];model={l:b.base/2,frontR:b.front,rearR:b.back};
-  const m=plan.targets[8].metres+23;
+  const m=plan.targets[8].metres+logOffsets[0];
   const a=along(m),q=along(m-dist-model.l);
   record.station={logs:[{a,m,half:1.4}],method:2,end:plan.targets[9]};
   record.practice={};

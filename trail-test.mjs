@@ -1244,7 +1244,7 @@ source.push(`
  // 出發車道穿越迴轉弧兩次，再與回程車匯流。包含已經貼輪才啟用自駕的情形。
  {
   const climate=wx,phone=touchRide;
-  for(const weather of [0,1,2])for(const [d,k,boxed] of [[14,16],[16,16],[22,24],[26,28],[28,-2],[28,0],[30,0],[16,16,true]]){
+  for(const weather of [0,1,2])for(const [d,k,boxed] of [[14,16],[16,16],[22,24],[26,28],[28,-2],[28,0],[30,0],[16,16,'one'],[16,16,'queue'],[16,16,'fixed'],[22,25,'fixed'],[23,26,'fixed'],[16,16,'trapped']]){
    check=0;setup(0,launchS);wx=climateFor(weather,.8);touchRide=weather===1;
    const q=t.routePoint(plan,d),crew=t.lineup(plan,43);
    Object.assign(p,{x:q.x,z:q.z,heading:q.heading,v:2.1,vx:q.fx*2.1,vz:q.fz*2.1});
@@ -1254,25 +1254,38 @@ source.push(`
     t.riders.push(Object.assign(crew[i],{course:plan,d:metres,x:a.x,z:a.z,point:a,side:0,speed,wait,places:[],itinerary:null}))
    }
    place(3,plan.len+k,2.1,0);
-   if(boxed)place(1,d-2.4,0,100);
+   if(boxed){
+    place(1,d-2.4,0,100);
+    if(boxed==='queue'){place(2,d-4.8,0,100);place(4,d-7.2,0,100)}
+    if(boxed==='fixed'||boxed==='trapped')t.riders[1].hold=100;
+    if(boxed==='trapped')t.riders[0].hold=100
+   }
    togglePilot();
    const start=p.pilot.d;
-   let hits=0,longest=0,idle=0;
-   for(let n=0;n<1440&&p.pilot;n++){
+   let hits=0,longest=0,idle=0,frontBack=false,moved=0,side=0;
+   for(let n=0;n<1800&&p.pilot;n++){
     const delay=p.contactDelay;
     simulate(step);
     if(p.contactDelay>delay)hits++;
     assert.ok(!p.fall&&Number.isFinite(p.x+p.z+p.v));
-    if(boxed)assert.equal(p.walk.speed,0,'rear occupied');
+    if(boxed){
+     const [front,rear]=t.riders;
+     moved=max(moved,d-2.4-rear.d);frontBack||=front.reverse>0;side=max(side,abs(front.side));
+     if(boxed==='fixed'||boxed==='trapped')assert.equal(p.walk.speed,0,'rear occupied');
+     if(boxed==='queue')assert.ok(!p.pilot||p.pilot.d>rear.d+1.9,'rear must stay behind after yielding');
+     for(let j=2;j<t.riders.length;j++)assert.ok(t.riders[j-1].d-t.riders[j].d>2,'queue collision')
+    }
     idle=p.v<.1&&!p.walk.speed?idle+step:0;longest=max(longest,idle)
    }
    const which=[weather,d,k,boxed].join('/');
    assert.ok(hits<=3,'repeated impact '+which);
-   if(boxed){
+   if(boxed==='one'||boxed==='queue')assert.ok(moved>.5,'queue should make space');
+   if(boxed==='fixed')assert.ok(k===16?frontBack:side>.05,'crossing rider must yield '+which);
+   if(boxed==='trapped'){
     assert.ok(!p.pilot&&record.assisted&&longest>=3,which);
     assert.match(lastHint,/已交還操控.*後退.*救援/)
    }else{
-    assert.ok(p.pilot&&p.pilot.d>start+8&&longest<3&&t.riders[0].speed>.1,'parking clearance '+which)
+    assert.ok(p.pilot&&p.pilot.d>start+8&&longest<(boxed?7.5:3)&&t.riders[0].speed>.1,'parking clearance '+which)
    }
    t.clear()
   }
@@ -1289,7 +1302,7 @@ source.push(`
    t.clear()
   }
   touchRide=phone;wx=climate;check=0;
-  console.log('Passed parking crossings, merge, impact recovery and blocked rear handoff')
+  console.log('Passed parking crossings, backing queues, fixed rear, merge clearance and trapped handoff')
  }
  // 用與第一人稱相同的 60 Hz 視線跟隨，檢查跨小線段時車身相對視線的角度突變。
  for(const distance of [0,75,410,1360,2280,4250]){

@@ -109,7 +109,7 @@ function install(){
     step('右腿',{steer:0,lean:0},{KeyD:true});
     s.leg=true;step(null);break;
    case 9:{
-    step('站立');step(null,{standing:true,stand:1});
+    step('站立',{v:3});step(null,{standing:true,stand:1});
     const log=record.station.logs[0];
     step('油門',{x:log.a.x-3*log.a.fx,z:log.a.z-3*log.a.fz,shiftBody:.8});
     step(null,{activeLift:true,lift:.25});break
@@ -246,6 +246,7 @@ phoneTest(install,async(page,send)=>{
    if(i===9){
     const methods=await page.evaluate(()=>{
      const errors=[];
+     if($('liftMethods').children[0].getAttribute('aria-pressed')!=='true')errors.push('CRF first log should start seated');
      for(const n of [0,2,1]){
       $('liftMethods').children[n].click();
       errors.push(...inspectGuide())

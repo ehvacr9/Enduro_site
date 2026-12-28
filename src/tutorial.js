@@ -267,7 +267,7 @@ function lessonPractice(h){
 const popFirst=new Set(['GS','150','VR','KLX']);
 const standFirst=new Set(['XG','SEROW','390','DT125']);
 function liftChoice(){
- return record.station?.method??(popFirst.has(b.code)?2:1)
+ return record.station?.method??(popFirst.has(b.code)?2:standFirst.has(b.code)?1:0)
 }
 function liftNote(){
  if(b.code==='GS')return '這款車較難抬輪。可以從橫木兩側繞過，繼續騎完這一圈。';
@@ -285,8 +285,14 @@ function bodyCue(back){
 function centerCue(){
  return touchRide?(tiltSteering.enabled&&tiltSteering.hasPitch?'回到原來的握姿':'放開前後傾'):'放開 W、S'
 }
+// 目標距離以公尺計。讓補油較晚才卸載前輪的車多一點準備距離。
+const logOffsets=[37,72,107];
+function liftRunUp(){
+ const slow=b.code==='390'||b.code==='DR-Z'||b.code==='XR650L'||b.code==='RALLY'||b.code==='YZ125';
+ return (slow?4.1:3.1)+clamp(p.v*.29,.55,1.45)
+}
 function approachingPracticeLog(){
- return !p.overLog&&p.lift<.44&&record.station?.logs?.some(o=>o.m>p.nav.metres&&o.m-p.nav.metres<2.6)
+ return !p.overLog&&p.lift<.44&&record.station?.logs?.some(o=>o.m>p.nav.metres&&o.m-p.nav.metres<liftRunUp()+model.l+.45)
 }
 // 使用與橫木碰撞相同的輪心投影。退車期間多留一段距離才提示放手，避免來回閃爍。
 function logRetreatHint(){
@@ -295,11 +301,13 @@ function logRetreatHint(){
   const dx=p.x-a.x,dz=p.z-a.z,yaw=delta(p.heading-a.heading);
   if(abs(yaw)>1.2||abs(dz*a.fx-dx*a.fz+model.l*sin(yaw))>half+.05)continue;
   const gap=-dx*a.fx-dz*a.fz-model.l*cos(yaw);
-  if(gap<0||gap>(p.walk.active?2:.52))continue;
-  // 提早給放手訊號，讓短抬輪距離的車也保有反應餘裕。
-  if(gap>.67)return touchRide?'已退開，放開[煞車]':'已退開，放開 ↓';
+  // 動力孤輪和站孤要先有滾動速度，不能像靜止彈離合只退開一小步。
+  const rolling=liftChoice()!==2,target=rolling?6.2:.67;
+  if(gap<0||gap>(p.walk.active?target+1.35:rolling?3.6:.52))continue;
+  if(gap>target)return touchRide?'已退開，放開[煞車]':'已退開，放開 ↓';
   if(p.waitBrakeRelease)return touchRide?'前輪太近，先鬆開[煞車]再後退':'前輪太近，先放開 ↓ 再後退';
   if(!keys.Space&&!p.neutral)return touchRide?'前輪太近，按住[離合器]底部準備後退':'前輪太近，按住空白鍵準備後退';
+  if(rolling)return touchRide?'下拉[煞車]，後退留出助跑距離':'按住 ↓ 後退，留出助跑距離';
   return touchRide?'下拉[煞車]，往後退一點':'按住 ↓，往後退一點'
  }
  return ''
@@ -321,7 +329,7 @@ function liftHint(){
  if(abs(p.lean)>.17||abs(p.steer)>.22)return '回正車身，保持直線';
  const wood=record.station?.logs?.find(o=>o.m>p.nav.metres+.5);
  const gap=wood?(p.x-wood.a.x)*-wood.a.fx-(p.z-wood.a.z)*wood.a.fz-model.l:0;
- const pop=method===2||keys.Space&&p.v<=.06;
+ const pop=method===2||keys.Space&&p.v<=.06&&p.standing;
  if(p.impulse>.11&&p.clutch>0)return '穩住油門，等前輪抬起';
  if(pop&&wood&&gap>=max(4,p.v*.9))return '一檔慢騎接近橫木，預留停車距離';
  if(pop&&p.v>.06){
@@ -329,7 +337,7 @@ function liftHint(){
   if(!keys.Space)return cue('按住[離合器]底部，準備停車','按住空白鍵，準備停車');
   return cue('下滑[煞車]，在橫木前停穩','按 ↓，在橫木前停穩')
  }
- if(keys.ArrowDown||p.v>8)return keys.ArrowDown&&p.v<5?cue('放開[煞車]','放開 ↓'):gas?ease+'，先減速':cue('下滑[煞車]減速','輕按 ↓ 減速');
+ if(keys.ArrowDown||p.v>8)return keys.ArrowDown&&p.v<(!pop&&wood?3.25:5)?cue('放開[煞車]','放開 ↓'):gas?ease+'，先減速':cue('下滑[煞車]減速','輕按 ↓ 減速');
  if(p.shift||p.shiftClutch)return '等離合器接合';
  if(pop&&p.v<=.06&&!keys.Space)return cue('停穩後按住[離合器]底部','停穩後按住空白鍵');
  if(!pop&&p.v<1.8&&!keys.Space)return cue('輕推[油門]，先讓車前進','輕按 ↑，先讓車前進');
@@ -337,9 +345,13 @@ function liftHint(){
  if(!pop&&method===0&&p.standing)return cue('點[坐下]，準備動力孤輪','按 C 坐下，準備動力孤輪');
  if((pop||method!==0)&&!p.standing)return cue('點[站立]，保持直行','按 C 站立，保持直行');
  if(p.standing&&p.stand<.8)return '站穩，保持直線';
- // 先留出後傾的反應時間，再按車速提示補油。390 的前輪卸載需要較長的進場。
- const runUp=max(b.code==='390'?4.2:3.3,p.v*.65);
- if(wood&&!pop&&gap<runUp+max(1.7,p.v*.55)&&p.shiftBody<.55)return bodyCue(true)+'，讓重心移向後輪';
+ // 先收回過快的進場速度。開始補油後不因車速上升反覆要求減速。
+ const runUp=liftRunUp();
+ if(wood&&!pop&&gap>runUp&&p.v>3.6)return gas?ease+'，一檔慢慢接近':cue('輕下滑[煞車]，放慢再抬輪','輕按 ↓，放慢再抬輪');
+ if(wood&&!pop&&gap<runUp+max(2.3,p.v*.72)){
+  if(p.shiftBody<.55)return bodyCue(true)+'，讓重心移向後輪';
+  if(gap>runUp)return '保持後傾，準備補油'
+ }
  if(wood&&gap>runUp&&p.v>.06){
   if(p.v<2.6&&!gas)return cue('輕推[油門]靠近橫木','輕按 ↑ 靠近橫木');
   return pop?'慢騎靠近橫木，準備停車':'對準橫木，靠近再抬前輪'
@@ -356,8 +368,8 @@ function liftHint(){
   }
   return cue('放開[離合器]，油門保持不動','放開空白鍵，保持油門')
  }
- if(gas&&p.throttle>.93&&p.v>5.5)return ease+'，試試彈離合器';
- if(wood)return cue('上推[油門]抬輪，越過橫木再收油','按 ↑ 抬輪，越過橫木再收油');
+ if(gas&&p.throttle>.93&&p.v>5.5&&!wood)return ease+'，試試彈離合器';
+ if(wood)return cue('現在上推[油門]到底，越過橫木再收油','現在按住 ↑ 抬輪，越過橫木再收油');
  return cue('上推[油門]，前輪抬起就鬆手','短按 ↑，抬輪就收油')
 }
 function postureHint(){
@@ -716,7 +728,7 @@ function setPracticeArea(i){
  if(i===2)Object.assign(area,{gates:turns,passed:0,cleared:0});
  strips.visible=i===6;logs.visible=i===9;
  if(i===6)area.bands=placePracticeStrips(strips,from,[16,23,30],2.18);
- if(i===9)area.logs=placePracticeStrips(logs,from,[23,54,88],1.4)
+ if(i===9)area.logs=placePracticeStrips(logs,from,logOffsets,1.4)
 }
 function coneLine(m){
  const q=along(m);

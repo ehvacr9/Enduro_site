@@ -21,6 +21,12 @@ function measureScreen(){
  const w=fit?max(root.clientWidth,window.innerWidth,visible?round(view.width):0):window.innerWidth;
  const h=standalone?max(root.clientHeight,window.innerHeight,visible?round(view.height):0):visible?round(view.height):window.innerHeight;
  innerWidth=turnedScreen?h:w;innerHeight=turnedScreen?w:h;
+ // 主畫面 App 冷啟動時，布局視口與 visualViewport 都可能只回報兩側內縮後的寬度。
+ // 僅補足短邊已滿版的手機，排除分割畫面、視窗模式及螢幕鍵盤。
+ if(standalone&&touchRide){
+  const long=max(screen.width,screen.height),short=min(screen.width,screen.height);
+  if(short<=600&&abs(innerHeight-short)<=1&&long>innerWidth&&long-innerWidth<=min(126,long*.17))innerWidth=long
+ }
  const turn=rideAxis?(viewportAxis()-rideAxis.angle+360)%360:0;
  // Resize and orientation can arrive in either order. Wait out a quarter-turn mismatch.
  if(turn===0||turn===180){
@@ -219,6 +225,13 @@ const rideDisplay=(()=>{
  screen.orientation?.addEventListener?.('change',turned);
  document.addEventListener('visibilitychange',()=>{if(!document.hidden)settleScreen()});
  settleScreen();measureScreen();
- if(touchRide)landscape();
+ if(root.classList.contains('portraitBoot')){
+  // 保留一次原生直式排版再切換。CSS 橫向與原生鎖定共用原有的座標映射，
+  // 不阻塞車庫載入，也不在回到前景或翻面時重播。
+  requestAnimationFrame(()=>requestAnimationFrame(()=>{
+   root.classList.remove('portraitBoot');
+   turned();landscape();settleScreen()
+  }))
+ }else if(touchRide)landscape();
  return {start,park,launched,settleScreen}
 })();

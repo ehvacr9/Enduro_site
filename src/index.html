@@ -12,6 +12,10 @@
 <style>html,body{margin:0;background:#0a1919}</style>
 <title>光華坑林道  /  GUANGHUA ENDURO {{VERSION}}</title>
 <script>
+// 手機沿用啟動時的自然方向。直式先排好載入畫面，遊戲再請求橫向。
+const phoneLaunch=matchMedia('(any-pointer: coarse)').matches&&Math.min(screen.width,screen.height)<=600;
+if(phoneLaunch&&matchMedia('(orientation:portrait)').matches)
+ document.documentElement.classList.add('portraitBoot');
 // Apply the full background before the first WebGL sizing pass.
 if(navigator.standalone||matchMedia('(display-mode: standalone), (display-mode: fullscreen)').matches)
  document.documentElement.classList.add('installedGame');
@@ -24,7 +28,7 @@ window.addEventListener('beforeinstallprompt',event=>{
 if(location.protocol.startsWith('http')){
  const base=new URL('./',location.href).href;
  const manifest={name:'光華坑林道 · Guanghua Enduro',short_name:'光華坑林道',lang:'zh-Hant',
-  id:base,scope:base,start_url:base,display:'fullscreen',orientation:'landscape',
+  id:base,scope:base,start_url:base,display:'fullscreen',orientation:phoneLaunch?'any':'landscape',
   icons:[{src:document.getElementById('appIcon').href,sizes:'192x192',type:'image/png'},
          {src:'data:image/png;base64,{{ICON512}}',sizes:'512x512',type:'image/png'}],
   background_color:'#0a1919',theme_color:'#0a1919'};
@@ -35,6 +39,12 @@ if(location.protocol.startsWith('http')){
 }
 </script>
 <link rel="stylesheet" href="styles.css?v={{VERSION}}">
+<style>
+@media (orientation:portrait) and (max-width:600px){
+ html.portraitBoot body{width:100vw;height:100vh;height:100dvh;transform:none}
+ html.portraitBoot #loader .stage{width:min(88vw,420px)}
+}
+</style>
 <link rel="preload" href="three.min.js?v={{VERSION}}" as="script">
 <link rel="preload" href="game.js?v={{VERSION}}" as="script">
 </head>

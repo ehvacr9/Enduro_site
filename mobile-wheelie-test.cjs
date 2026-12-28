@@ -11,7 +11,7 @@ function install(){
    x:9.81*cos(r)*sin(t),y:9.81*sin(r),z:9.81*cos(r)*cos(t)
   }}))
  }
- let stream;
+ let stream,latest=0;
  window.holdPhone=(r,t)=>{clearInterval(stream);emit(r,t);stream=setInterval(()=>emit(r,t),20)};
  window.drill=()=>{pauseRide();check=plan.targets.length;retryLesson(9)};
  // Run the approach from the real section entry without waiting for the renderer.
@@ -28,9 +28,39 @@ function install(){
  };
  window.state10=()=>({v:p.v,stalled:p.stalled,tilt:keys.balance,shift:p.shiftBody,lever:p.clutch,gas:p.throttle,
   hint:$('lessonText').textContent,gear:p.neutral?0:p.gear,over:p.overLog,blocked:!!p.logStop,lift:p.lift,kind:p.liftKind,charge:clutchCharge(),mode,score:record.practice.lift});
+ // 由真正的單段起點騎到首根橫木。保留車輛扭力，依看到提示後的反應時間操作。
+ window.powerPass=()=>{
+  const out=[],area=record.station,begin=along(area.from);
+  let now=Math.max(latest,performance.now())+800;
+  Object.defineProperty(performance,'now',{configurable:true,value:()=>now});
+  try{
+   for(const delay of [12,24,36,48]){
+    mode='ride';started=true;check=9;clearKeys();record.practice={};area.method=0;
+    resetState(begin.s);p.heading=begin.heading;p.neutral=false;p.v=liftEntrySpeed();
+    p.rpm=max(b.idle,p.v*b.rev/b.road[0]);p.vx=begin.fx*p.v;p.vz=begin.fz*p.v;contactRide(0,true);
+    let shift,gas,released=false,tip='',crossed=false;
+    now+=600;emit(0,36);
+    for(let n=0;n<2200&&!p.logStop&&!p.backTime&&!record.practice.lift;n++){
+     now+=step*1000;
+     if(n%6===0){
+      tip=lessonHint('');
+      if(tip.includes('手機後傾'))shift??=n+delay;
+      if(tip.includes('現在上推'))gas??=n+delay
+     }
+     crossed||=!!p.overLog;
+     if(crossed||p.lift>.46)released=true;
+     if(n%2===0)emit(0,released?15:n>=shift?64:36);
+     recordPadAxis('gas',released?0:n>=gas?1:p.v>3.6?-.22:p.v<3.1?.32:0,now);
+     readSteering(now);simulate(step)
+    }
+    out.push({delay,shift,gas,crossed,score:record.practice.lift,tip,v:p.v,at:p.nav.metres-area.from})
+   }
+   return out
+  }finally{delete performance.now;mode='pause';clearKeys()}
+ };
  window.wheelSweep=()=>{
   clearInterval(stream);
-  let now=performance.now()+800;
+  let now=Math.max(latest,performance.now())+800;
   Object.defineProperty(performance,'now',{configurable:true,value:()=>now});
   const issues=[],stats=[],totals={runs:0,cues:0,landings:0,limited:0,guard:0};
   const begin=along(plan.targets[8].metres);
@@ -111,7 +141,7 @@ function install(){
    }
    return {totals,stats,issues}
   }finally{
-   delete performance.now;selected=original;b=bikes[original];model=garageBike(original);mode='pause';clearKeys();record.station=config
+   latest=now;delete performance.now;selected=original;b=bikes[original];model=garageBike(original);mode='pause';clearKeys();record.station=config
   }
  }
 }
@@ -174,5 +204,7 @@ phoneTest(install,async(page,send)=>{
  console.log('PASS live gyro + stand, multi-touch clutch and throttle, controlled landing');
  const r=await page.evaluate(()=>wheelSweep());
  console.log(JSON.stringify(r));
- assert.equal(r.stats.length,19);assert.deepEqual(r.issues,[])
+ assert.equal(r.stats.length,19);assert.deepEqual(r.issues,[]);
+ const first=await page.evaluate(()=>powerPass());console.log('Power approach',JSON.stringify(first));
+ for(const run of first)assert.ok(run.shift<run.gas&&run.crossed&&run.score==='動力孤輪')
 }).catch(e=>{console.error(e);process.exitCode=1});

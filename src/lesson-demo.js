@@ -10,8 +10,8 @@ function lessonBriefing(i){
   const land=body(false)+'，讓前輪落地';
   const gas=touchRide?'上推[油門]':'按 [↑] 補油';
   if(method===0)return [
-   '一檔坐著直行，接近橫木',body(true)+'，保持坐姿',
-   gas+'，靠動力抬起前輪',clear,land
+   '坐姿一檔慢行，對準橫木',body(true)+'，保持坐姿',
+   '看到補油提示，'+gas+'抬輪',clear,land
   ];
   if(method===1)return [
    touchRide?'一檔直行，點[站立]':'一檔直行，按 [C] 站立',

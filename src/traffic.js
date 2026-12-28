@@ -963,6 +963,13 @@ const trailTraffic=(()=>{
   // 同里程並排時自駕車先行，避免雙方各從自己的角度認定自己在前。
   const out=r.d<o.d||r.d===o.d&&!r.pilot?r:o,back=out===r?o:r;
   const u=out.d-exitMetres,v=back.d-back.course.len;
+  // 出發車被堵在交叉口而且後方沒有人能移動時，改由橫向來車退回彎外。
+  // 一次只讓一輛車動，直到兩車離開交會範圍，避免剛退開又搶著往前。
+  const give=out.crossing;
+  if(give?.car===back&&clock<give.until&&out.d<give.clear){
+   if(back.d<=give.stop||hypot(back.x-out.x,back.z-out.z)>3.45)give.open=true;
+   return r===out?(give.open?1.95:0):give.open?0:-min(.86,.22+back.d-give.stop)
+  }
   if(u< -17||u>12)return null;
   if(v< -9){
    const gap=back.d-out.d;
@@ -996,6 +1003,16 @@ const trailTraffic=(()=>{
   for(const o of riders)if(o!==r&&behind(r,o))return false;
   return true
  }
+ // 擦碰後不要讓整列車都等玩家倒退。把空間需求沿同向隊列向後傳遞，
+ // 每輛車仍需自行確認後方安全。限時、限距，不穿越迴轉弧接縫或要求休息車移動。
+ function requestSpace(r){
+  for(const o of riders){
+   if(o===r||!behind(r,o)||o.rest||o.arc||o.yielding||o.hold||o.d<1||o.d>exitMetres+12)continue;
+   if(r.point.fx*o.point.fx+r.point.fz*o.point.fz<.78)continue;
+   if(!o.give||o.give.guide!==p.pilot)o.give={guide:p.pilot,start:o.d};
+   o.give.until=clock+.95
+  }
+ }
  function advance(r,h){
   const q=r.point,course=r.course;
   const {turn,slope,apron,sector,lot,obstacle,bump,avoid,target,open}=readLine(r);
@@ -1028,8 +1045,20 @@ const trailTraffic=(()=>{
   // 停車場的單向迴轉弧兩邊車頭相反，已各有車道，不要為了「會車」切進另一道。
   let limitLot=Infinity;
   const priority=!r.pilot&&p.pilot?parkingLimit(r,p.pilot):null;
-  if(priority!=null){
-   r.playerSide=0;limitLot=priority
+  if(r.give&&r.give.guide===p.pilot&&!r.yielding){
+   // 排隊退讓期間不另找超車線。隊首跟玩家，後車各自跟緊鄰的前車。
+   r.playerSide=0
+  }else if(priority!=null){
+   r.playerSide=0;limitLot=priority;
+   // 匯流時若對方已在斜後方，倒退反而會壓向他。利用彎外側的空間挪開再前進。
+   const jam=p.pilot.contact;
+   if(lot&&r.d>course.len+20&&jam?.other===r&&jam.age>.35&&ahead<0&&abs(lateral)>.25&&
+      !jam.grace&&!rearFree(p.pilot)&&!r.hold){
+    const edge=-Math.sign(lateral)*.84;
+    if(openShoulder(r,q,edge,true)&&openShoulder(r,routePoint(course,r.d+1.8),edge,true)){
+     side=edge;paddle=true;limitLot=1.12
+    }
+   }
   }else if(!lot&&!r.pilot&&p.pilot&&p.pilot.d<p.pilot.course.len&&ahead>-2.6&&ahead<10&&abs(lateral)<2.2&&cos(p.heading-q.heading)<-.68){
    r.playerSide=0;meeting=p.pilot
   }else if(!r.pilot&&!r.yielding&&abs(lateral)<4.5&&ahead> -11&&ahead<15&&(!lot||ahead>0)){
@@ -1048,6 +1077,9 @@ const trailTraffic=(()=>{
     if(abs(routePoint(course,r.d+half).y-routePoint(other.course,other.d+half).y)>1.8)continue
    }
    if(gap>0&&gap<12&&abs(across)<2.4)r.closeUntil=other.closeUntil=clock+.45;
+   if(r.give&&other.give?.guide===r.give.guide&&other.d>r.d&&alignment>.75){
+    limitLot=min(limitLot,max(0,(other.d-r.d-3.15)*.85))
+   }
    if(r.pilot){
     const limit=parkingLimit(r,other);
     if(limit!=null){limitLot=min(limitLot,limit);continue}
@@ -1224,10 +1256,36 @@ const trailTraffic=(()=>{
   }
   r.hit=max(0,r.hit-h);
   if(r.hit>.24)desired=0;
-  const retreat=limitLot<0&&r.speed<.13&&clock>=r.wait&&!r.hold&&rearFree(r);
+  if(r.crossing&&(clock>=r.crossing.until||r.d>=r.crossing.clear))r.crossing=null;
+  const give=r.give;
+  if(give&&(clock>give.until+12||p.pilot!==give.guide||p.fall||p.recovery||r.yielding))r.give=null;
+  if(r.give){
+   const left=min(r.d-.6,r.d-give.start+3.3);
+   // 讓開之後仍按出發隊列跟車，不能因迴轉車離開就鑽回玩家側面。
+   if(clock<give.until)limitLot=left>.04?-min(.92,left*2):0;
+   else limitLot=min(limitLot,max(0,(p.pilot.d-r.d-3.35)*.86))
+  }
+  let retreat=limitLot<0&&r.speed<.13&&(clock>=r.wait||!!r.give)&&!r.hold;
+  if(retreat&&!rearFree(r)){
+   if(r.give||r.pilot&&r.contact)requestSpace(r);
+   if(r.pilot&&r.contact?.age>.55&&!r.contact.grace&&!r.crossing){
+    const car=r.contact.other,arc=car.d-car.course.len;
+    const ahead=(r.x-car.x)*car.point.fx+(r.z-car.z)*car.point.fz;
+    if(arc> -3&&arc<20&&ahead>.1&&car.speed<.3&&!car.hold&&!car.arc&&!car.rest&&!car.yielding&&rearFree(car)){
+     r.crossing={car,stop:car.d-2.95,clear:r.d+4.6,until:clock+8};
+     tell('前方車友正在退讓，稍候通過',2)
+    }
+   }
+   retreat=false
+  }
   r.backing=retreat;
   r.reverse=retreat?min(-limitLot,r.pilot?p.walk.speed:(r.reverse||0)+2.6*h):0;
   if(retreat)r.speed=0;
+  // 只在後車實際騰出空間時延長解困，無法移動的車陣仍保留接手提示。
+  if((r.give||p.pilot?.crossing?.car===r)&&r.reverse&&p.pilot.contact){
+   const c=p.pilot.contact;
+   c.grace=min(4,(c.grace||0)+r.reverse*h*1.4)
+  }
   desired=min(desired,max(0,limitLot));
   // 進彎先收油，出彎再加速。跟車和坡度影響油門，煞車時上身往前。
   const drive=r.pilot?r.climbDrive:0;

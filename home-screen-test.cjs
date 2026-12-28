@@ -25,6 +25,9 @@ const assert=require('node:assert/strict'),fs=require('node:fs');
     localStorage.setItem('ghk/display-name','試車');
     if(kind==='installed'){
      Object.defineProperty(navigator,'standalone',{value:true});
+     window.initialWidth=Object.getOwnPropertyDescriptor(window,'innerWidth');
+     Object.defineProperty(window,'innerWidth',{value:750,configurable:true});
+     document.addEventListener('readystatechange',()=>Object.defineProperty(document.documentElement,'clientWidth',{value:750,configurable:true}),{once:true});
      Object.defineProperties(visualViewport,{width:{value:750,configurable:true},offsetLeft:{value:47,configurable:true}})
     }
     if(kind==='line')Object.defineProperty(navigator,'clipboard',{value:{writeText:async str=>{window.copied=str}}});
@@ -41,7 +44,7 @@ const assert=require('node:assert/strict'),fs=require('node:fs');
      for(const box of dims.slice(1))assert.deepEqual(box,[0,0,844,390])
     };
     await check();
-    await page.evaluate(()=>{delete visualViewport.width;delete visualViewport.offsetLeft;visualViewport.dispatchEvent(new Event('resize'))});
+    await page.evaluate(()=>{Object.defineProperty(window,'innerWidth',initialWidth);delete document.documentElement.clientWidth;delete visualViewport.width;delete visualViewport.offsetLeft;visualViewport.dispatchEvent(new Event('resize'))});
     await page.waitForTimeout(260);await check()
    }else{
     await page.waitForSelector('#homeGuide[open]');

@@ -64,7 +64,7 @@ function pilotStep(h){
  const c=r.contact;
  if(c&&!p.fall&&!p.backTime){
   if(hypot(p.x-c.x,p.z-c.z)>.85||hypot(p.x-c.other.x,p.z-c.other.z)>2.85)r.contact=null;
-  else if((c.age+=h)>3.5&&p.v<.18&&!p.walk.speed){
+  else if((c.age+=h)>3.5+(c.grace||0)&&p.v<.18&&!p.walk.speed){
    togglePilot();
    tell(touchRide?'已交還操控　後方淨空再拉離合、下拉煞車後退，或點救援':'已交還操控　確認後方再按住空白鍵與 ↓ 後退，或按 R 救援',5)
   }

@@ -23,6 +23,12 @@ const fs=require('node:fs');
    return route.fulfill({body,contentType:'text/javascript'})
   });
   await page.addInitScript(()=>{
+   window.bootViews=[];
+   new MutationObserver(()=>{
+    if(!document.body||!document.getElementById('loader'))return;
+    const upright=document.documentElement.classList.contains('portraitBoot');
+    if(bootViews.at(-1)?.upright!==upright)bootViews.push({upright,transform:getComputedStyle(document.body).transform})
+   }).observe(document,{childList:true,subtree:true,attributes:true,attributeFilter:['class']});
    Object.defineProperty(Element.prototype,'requestFullscreen',{configurable:true,writable:true,value:undefined});
    Object.defineProperty(Element.prototype,'webkitRequestFullscreen',{configurable:true,value:undefined});
    window.locks=[];
@@ -54,10 +60,14 @@ const fs=require('node:fs');
   const touch=(type,touchPoints=[])=>client.send('Input.dispatchTouchEvent',{type,touchPoints});
   await insets(0,0,47,24);
   await page.goto(origin+'?check=mobile');
+  await page.waitForFunction(()=>bootViews.length>=2);
+  const boot=await page.evaluate(()=>bootViews);
+  assert.deepEqual(boot.map(b=>b.upright),[true,false]);
+  assert.equal(boot[0].transform,'none');assert.notEqual(boot[1].transform,'none');
   const manifest=await client.send('Page.getAppManifest');
   assert.deepEqual(manifest.errors,[]);
   const info=JSON.parse(manifest.data);
-  assert.deepEqual([info.display,info.orientation,info.start_url,info.scope],['fullscreen','landscape',origin,origin]);
+  assert.deepEqual([info.display,info.orientation,info.start_url,info.scope],['fullscreen','any',origin,origin]);
   assert.deepEqual(info.icons.map(i=>i.sizes),['192x192','512x512']);
   // LINE gives external-browser instructions before name entry.
   await page.waitForSelector('#homeGuide[open]');
