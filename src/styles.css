@@ -1774,8 +1774,21 @@ button.keyCap:hover,button.keyCap:focus-visible{background:#ec682f;color:white;b
 #introGuide[data-task] #introCard{pointer-events:auto}
 #introGuide[data-task] #introSound,.guidedKit #kitHeading{display:none}
 body:has(#menu[inert]) #introGuide[data-task]{visibility:hidden}
-#introGuide[data-task] #introSkip{color:#e7f4ee;border:1px solid #ffffff42;min-width:64px}
-#introGuide[data-task] #introSkip:hover{background:#ffffff12}
+#introGuide[data-phase=welcome]{background:#04191cb0}
+#introGuide[data-phase=welcome] #introSteps{display:none}
+#introGuide[data-phase=welcome] #introText{margin:14px 0}
+#introGuide[data-phase=welcome] #introText ol{gap:7px}
+#introGuide[data-phase=welcome] #introText li{display:flex;align-items:center;gap:12px}
+#introGuide[data-phase=welcome] #introText b{color:#abf4dc;min-width:5em}
+#introGuide[data-phase=welcome] #introText p{color:#ffcb99;border-top:1px solid #c3ede72e;padding-top:10px;margin:12px 0 0;font-size:14px}
+#introGuide[data-phase=welcome] #introSkip{color:#d6e3de;border:1px solid #ffffff42;padding-inline:14px}
+#introGuide[data-phase=welcome] .introActions button{min-height:44px}
+#introGuide[data-phase=welcome] #introSkip:hover{background:#ffffff12}
+@media (max-height:360px){
+ #introGuide[data-phase=welcome] #introText{margin:6px 0 9px}
+ #introGuide[data-phase=welcome] #introText ol{gap:4px}
+ #introGuide[data-phase=welcome] #introText p{padding-top:5px;margin-top:7px}
+}
 body:has(#introGuide[data-task=lessonRoute]) #routeScroll,body:has(#introGuide[data-task=kitBack]) #kitPanel{overflow:hidden}
 #introGuide[open].briefing{display:grid;place-items:center;background:#03161987}
 #introSpot{position:absolute;border:2px solid #ffad69;border-radius:12px;box-shadow:0 0 0 150vmax #06181cad,0 0 14px #ff8e4073}
@@ -2929,7 +2942,7 @@ body:has(#introGuide[open].padGuide) #hud.touch #course{visibility:hidden}
  #introGuide:not(.briefing) .introMeta{margin:6px 0}
  #introGuide:not(.briefing) #introPreference{margin-bottom:5px;font-size:14px;min-height:33px}
  #introGuide:not(.briefing) .introActions button{padding-inline:7px;font-size:13px}
- #introGuide:not(.briefing) #introSkip{padding-inline:0}
+ #introGuide[data-phase=welcome] :is(#introSkip,#introNext){min-width:108px;padding-inline:14px;font-size:14px}
 }
 
 /* 車庫資訊共用固定標題列，短螢幕仍能直接套用或離開。 */
@@ -3026,23 +3039,18 @@ body:has(#introGuide[open].padGuide.tightDemo) #ridePad .rightGrip{transform-ori
  .briefing:not(.padGuide) #lessonKeys{display:none}
 }
 
-/* 橫向出發導覽。把跳過移到文字右側，短螢幕仍看得到操作目標。 */
+/* 橫向出發導覽依實際可用高度排版。 */
 @media (any-pointer:coarse) and (orientation:landscape) and (max-height:540px){
  #introGuide[data-task],#planner{
   inset:var(--app-top,0px) auto auto var(--app-left,0px);
   width:var(--app-width,100%);height:var(--app-height,100%)
  }
  #introGuide[data-task]:not(.kitGuide) #introCard{
-  display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;column-gap:10px;
   padding:10px 12px;border-radius:12px
  }
- #introGuide[data-task]:not(.kitGuide) #introSteps{grid-column:1/-1}
- #introGuide[data-task]:not(.kitGuide) .introMeta{grid-column:1;margin:5px 0 2px;font-size:12px}
- #introGuide[data-task]:not(.kitGuide) #introCopy{grid-column:1}
+ #introGuide[data-task]:not(.kitGuide) .introMeta{margin:5px 0 2px;font-size:12px}
  #introGuide[data-task]:not(.kitGuide) #introText{margin:3px 0 0;font-size:14px}
  #introGuide[data-task]:not(.kitGuide) #introTitle{font-size:17px}
- #introGuide[data-task]:not(.kitGuide) .introActions{grid-column:2;grid-row:2/4}
- #introGuide[data-task] #introSkip{min-height:44px}
 }
 /* 三個試穿步驟共用同一個預覽區。只描邊提示部位和按鈕，保留人偶亮度。 */
 #wardrobe.guidedKit #kitStage{

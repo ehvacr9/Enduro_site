@@ -121,7 +121,7 @@ function install(){
  window.inspectGuide=()=>{
   const safe=gameRect($('introBounds')),card=gameRect($('introCard')),issues=[];
   const overlaps=r=>r.left<card.right&&r.right>card.left&&r.top<card.bottom&&r.bottom>card.top;
-  for(const el of document.querySelectorAll('#introCard,#introNext,#introBack,#introPreference,#liftMethods button')){
+  for(const el of document.querySelectorAll('#introCard,#introNext,#introSkip,#introBack,#introPreference,#liftMethods button')){
    if(!el.offsetWidth)continue;
    const r=gameRect(el);
    if(r.left<safe.left-1||r.right>safe.right+1||r.top<safe.top-1||r.bottom>safe.bottom+1||
@@ -147,7 +147,7 @@ function install(){
     const b=gameRect(key);
     if(!b.width||abs(b.left-r.left)>2||abs(b.top-r.top)>2)issues.push('misaligned '+id)
    }
-  }else if(overlaps(gameRect($('introSpot'))))issues.push('overlap');
+  }else if(!$('introSpot').hidden&&overlaps(gameRect($('introSpot'))))issues.push('overlap');
   return issues
  }
 }
@@ -164,17 +164,9 @@ phoneTest(install,async(page,send)=>{
  const failures=[];
  for(const size of sizes){
   await resize(size);
-  const result=await page.evaluate(()=>{
-   const all=[];
-   for(let i=0;i<7;i++){
-    if(i)document.querySelector('#introNext').click();
-    const issues=inspectGuide();
-    if(!!document.querySelector('#introHide').offsetWidth!==(i===6))issues.push('preference');
-    if(issues.length)all.push([i+1,issues])
-   }
-   for(let i=6;i>0;i--)document.querySelector('#introBack').click();
-   return all
-  });
+  const result=await page.evaluate(()=>inspectGuide());
+  assert.ok(await page.isHidden('#introPreference'));
+  assert.ok(await page.isVisible('#introSkip'));
   if(result.length)failures.push(['garage',size,result])
  }
  await resize(sizes[0]);
@@ -349,5 +341,5 @@ phoneTest(install,async(page,send)=>{
  await page.evaluate(()=>showResults());
  await page.tap('#accept');await page.waitForSelector('#menu');
  assert.deepEqual(failures,[],JSON.stringify(failures));
- console.log('Passed 7 tour steps, 12 gyro lessons and both completion screens in 6 phone layouts, live motion, starting, clutch engagement and quick shifting')
+ console.log('Passed guide choice, 12 gyro lessons and both completion screens in 6 phone layouts, live motion, starting, clutch engagement and quick shifting')
 }).catch(e=>{console.error(e);process.exitCode=1});

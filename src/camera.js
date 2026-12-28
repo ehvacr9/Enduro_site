@@ -11,7 +11,7 @@ const rideLook=(()=>{
   if(pinch&&canvas.hasPointerCapture(pinch.id))canvas.releasePointerCapture(pinch.id);
   id=null;pinch=tap=null;canvas.classList.remove('looking');
   // 第一人稱放手看回前方。第三人稱保留拖曳目標，下一次滑動可接著繞車。
-  if(touch&&firstView){aim=tilt=0}
+  if(firstView){aim=tilt=0}
  }
  function center(immediate=false){
   release();aim=firstView?0:Math.round(yaw/TAU)*TAU;tilt=0;

@@ -56,15 +56,9 @@ const fs=require('node:fs');
   await page.locator('#entryName').evaluate(input=>{input.value='Trail43'});
   await tap('#entryGo');
   await page.waitForSelector('#introSkip');await bounds('#introGuide');
-  const steps=await page.locator('#introSteps i').count();
-  for(let i=1;i<steps;i++){
-   assert.ok(await page.isHidden('#introPreference'));
-   await tap('#introNext')
-  }
-  await bounds('#introPreference');await bounds('#introNext');
-  await tap('#introPreference');assert.ok(await page.isChecked('#introHide'));
-  await tap('#introNext');
-  await page.waitForSelector('#introGuide[data-task=routeSelect]');
+  assert.ok(await page.isHidden('#introPreference'));
+  await bounds('#introSkip');await bounds('#introNext');
+  assert.match(await page.innerText('#introNext'),/開始導覽/);
   await tap('#introSkip');
   const {w,h,turnedScreen}=await state();
   assert.deepEqual([w,h,turnedScreen],[phone.viewport.height,phone.viewport.width,true]);

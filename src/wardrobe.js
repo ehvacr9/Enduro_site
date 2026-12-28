@@ -207,8 +207,8 @@ const wardrobe=(()=>{
  function refresh(){
   draft=kitColorsFor(items,finishes);
   $('kitApply').disabled=!hasChanges();
-  orientationGuide.outfitChanged();
   $('kitError').hidden=true;
+  orientationGuide.outfitChanged();
   $('kitNumber').textContent=pad(categories.indexOf(part)+1);
   $('kitPart').textContent=kitParts[part][0];
   const worn=kitModels.map((list,i)=>list.find(item=>item.id===items[i]));
@@ -240,6 +240,7 @@ const wardrobe=(()=>{
   catch{
    $('kitError').textContent='無法儲存，請檢查瀏覽器的儲存權限。';
    $('kitError').hidden=false;
+   orientationGuide.outfitChanged();
    $('kitPanel').scrollTop=$('kitPanel').scrollHeight;return false
   }
   saved.colors=draft;saved.items=items;saved.finishes=finishes;return true
@@ -275,6 +276,9 @@ const wardrobe=(()=>{
  let moveUntil=0,followPart=true,pinch=null,drag=null;
  const reduced=matchMedia('(prefers-reduced-motion: reduce)');
  let yaw,elevation,zoom,previous;
+ function restore(){
+  items=saved.items;finishes=saved.finishes;resetZoom();displayed=null;select(categories[0])
+ }
  async function transition(enter){
   const menu=$('menu');
   busy=true;clearGesture();mouse=null;spin=0;
@@ -289,8 +293,7 @@ const wardrobe=(()=>{
      resetHardware(m);
 
      mannequin.room.add(r.torso,r.limbs);
-     items=saved.items;finishes=saved.finishes;
-     resetZoom();displayed=null;select(categories[0])
+     restore()
     }else{
      pending.length=0;
      const m=model(),r=m.rider;
@@ -460,5 +463,5 @@ const wardrobe=(()=>{
   applyCoat(bike,0);renderer.render(mannequin.room,studio);
   labels.draw(r,scale*zoom,zoom,checking)
  }
- return {outfit:()=>packOutfit(saved.items,saved.finishes),get active(){return active()},get moving(){return active()&&(checking||moveUntil>0||pending.length>0)},equip,draw,keydown,prepare}
+ return {outfit:()=>packOutfit(saved.items,saved.finishes),get active(){return active()},get moving(){return active()&&(checking||moveUntil>0||pending.length>0)},equip,draw,keydown,prepare,restore}
 })();

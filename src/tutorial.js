@@ -484,7 +484,7 @@ function lessonHUD(){
  const complete=skills[lessonItems[check]?.[1]];
  const travel=(!record.drill||record.station?.shiftRun)&&complete&&!p.stalled&&!p.neutral&&!p.recovery&&!p.fall&&!warning;
  const titleDone=check===9?skills.lift:lessonNames[check];
- const hint=done?(record.drill?'本項練習結束，查看練習成果':'教學已完成，可回到車庫'):
+ const hint=done?(record.drill?'本項練習結束，查看練習成果':orientationGuide.inCore?'完成試跑，接著認識騎乘介面':'教學已完成，可回到車庫'):
   travel?'✓ '+titleDone+'完成，沿箭頭騎過分段門':!warning&&record.drill&&complete?'✓ '+titleDone+'完成':lessonHint(warning);
  // 保留純文字供讀屏，僅提示改變時才產生鍵帽。
  const label=$('lessonText'),now=performance.now();
@@ -745,6 +745,9 @@ function touchLessonReport(list,first,note){
 }
 function finishLesson(){
  pauseRide();
+ if(!orientationGuide.afterRide())showLessonReport()
+}
+function showLessonReport(){
  const skills=record.practice;
  const list=practiceList();
  let feedback='';
@@ -758,6 +761,7 @@ function finishLesson(){
  const first=list.find(([id])=>!skills[id])?.[2]??0;
  if(touchRide)touchLessonReport(list,first,feedback);
  else desktopLessonReport(list,first,feedback);
+ if(orientationGuide.returning)$('accept').textContent='回車庫繼續導覽';
  $('retryLesson').onclick=()=>retryLesson(Number($('lessonFrom').value));
  $('close').onclick=garageMode
 }

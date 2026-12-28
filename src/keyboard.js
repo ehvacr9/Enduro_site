@@ -55,7 +55,7 @@ function showKeys(){
   bindTurnedScroll(list);
   if(mode==='garage'||mode==='pause'&&plan.lesson&&check<plan.targets.length){
    const replay=document.createElement('button');
-   replay.id='introReplay';replay.textContent=mode==='garage'?'重看車庫導覽':'重看關卡說明';
+   replay.id='introReplay';replay.textContent=mode==='garage'?'重看新手導覽':'重看關卡說明';
    replay.onclick=orientationGuide.replay;list.querySelector('a').before(replay)
   }
   tabs.forEach((tab,i)=>tab.onclick=()=>{
@@ -68,7 +68,7 @@ function showKeys(){
  const el=$('keyGuide'),board=el.querySelector('.keyBoard'),tabs=el.querySelectorAll('[data-page]');
  if(mode==='garage'||mode==='pause'&&plan.lesson&&check<plan.targets.length){
   const replay=document.createElement('button');
-  replay.id='introReplay';replay.textContent=mode==='garage'?'重看車庫導覽':'重看關卡說明';
+  replay.id='introReplay';replay.textContent=mode==='garage'?'重看新手導覽':'重看關卡說明';
   replay.onclick=orientationGuide.replay;el.querySelector('.keyManual').before(replay)
  }
  function show(index){
@@ -90,7 +90,7 @@ function showKeys(){
   }
   board.innerHTML=keyLayout.flatMap(row=>row.map(block)).join('');
   $('keyTip').textContent=intro;
-  $('keyNotes').innerHTML=index?'選取彩色鍵帽可查看功能。':'<span><b>環顧</b> 左鍵拖曳，雙擊回正。V 切換視角，第三人稱可用滾輪縮放。</span><span><b>壓車</b> 低速左轉按住 A，右轉按住 D。內腳幫助平衡，放開就收回腳踏。</span><span><b>站姿</b> 按 C 切換。出腿時暫時回座。</span><span><b>後退</b> 各檔位拉住離合器，按住 ↓ 煞停後蹬地後退。</span>';
+  $('keyNotes').innerHTML=index?'選取彩色鍵帽可查看功能。':'<span><b>環顧</b> V 切換視角。第一人稱左鍵拖曳，放開回正。第三人稱滾輪縮放，雙擊回正。</span><span><b>壓車</b> 低速左轉按住 A，右轉按住 D。內腳幫助平衡，放開就收回腳踏。</span><span><b>站姿</b> 按 C 切換。出腿時暫時回座。</span><span><b>後退</b> 各檔位拉住離合器，按住 ↓ 煞停後蹬地後退。</span>';
   for(const key of board.querySelectorAll('button')){
    key.onclick=()=>{
     const id=key.dataset.key;

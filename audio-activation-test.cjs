@@ -85,7 +85,7 @@ function probe(){
    assert.deepEqual(await page.evaluate(()=>[attempts>=2,created,audioProbe().muted]),[true,0,false]);
    assert.equal(await page.getAttribute('#menu .sound','aria-pressed'),'true');
    assert.equal(await page.getAttribute('#introSound','aria-label'),'關閉聲音');
-   await press('#introNext');
+   await press('#introSkip');
    await page.waitForFunction(()=>window.idleDelay!=null,null,{timeout:4000});
    await page.waitForFunction(()=>window.firstSound!=null,null,{timeout:3000});
    await page.waitForFunction(()=>idleTiming.wave!=null&&idleTiming.end!=null,null,{timeout:4000});
@@ -99,7 +99,6 @@ function probe(){
    console.log(mobile?'Phone gesture':'Desktop gesture + stalled worklet',
     {firstMediaMs:media.wave,contextMs:state.opened,estimatedClockStartMs:state.clockStart,
      synthClockMs:state.firstSound,liveMixMs:state.idleDelay,nativeEndMs:media.end});
-   await press('#introSkip');
    await press('#menu .sound');
    await page.waitForFunction(()=>audioProbe().muted&&audioProbe().suspended);
    await press('#next');

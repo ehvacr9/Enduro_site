@@ -330,7 +330,8 @@ function garageMode(){
  $('hud').classList.remove('training');$('coach').hidden=true;
  check=0;accum=0;lastChoice=-1;mouse=null;
  publicRoom.leave();
- choose(selected);resize();displayGarage(0)
+ choose(selected);resize();displayGarage(0);
+ orientationGuide.onGarage()
 }
 // 教學與計時路線共用完成鏡頭。過線即鎖住操作，結算視窗等視野復原再開啟。
 function startFinishShot(){

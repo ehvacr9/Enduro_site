@@ -23,7 +23,18 @@ function inspectRider(){
   });
   return {top,bottom,card:gameRect($('introCard')).bottom,bar:gameRect($('kitOrbit')).top}
  };
- window.rideOutfit=()=>models[selected].rider.items
+ window.rideOutfit=()=>models[selected].rider.items;
+ window.look=()=>[rideLook.yaw,rideLook.pitch];
+ // Exercise the real transition handlers without simulating the rider's physics.
+ window.gate=(miss=false)=>{
+  if(mode!=='ride'||!orientationGuide.inCore)throw Error('unexpected gate '+check);
+  if(!miss)for(const [key,,i] of practiceList())if(i===check)record.practice[key]=true;
+  if(!miss&&check===plan.targets.length-1){
+   check++;startFinishShot()
+  }else{
+   record.station.result=miss?'retry':'complete';advancePractice()
+  }
+ }
 }
 async function tour(browser,mobile,width,height,keep,edge=0){
  const page=await browser.newPage({...mobile&&devices['iPhone 13'],viewport:{width,height},
@@ -67,44 +78,78 @@ async function tour(browser,mobile,width,height,keep,edge=0){
     const b=rect(el),hit=document.elementFromPoint(b.x+b.width/2,b.y+b.height/2);
     if(!el.contains(hit))return 'cannot tap '+(el.id||el.innerText)+' under '+hit?.id
    }
-   if(!document.querySelector('#introSkip').offsetWidth)return 'missing skip'
+   if(document.querySelector('#introSkip').offsetWidth)return 'unexpected skip'
   },id);
   assert.ok(!issue,prefix+' '+phase+' '+issue);
   if(process.env.GUIDE_SHOTS)await page.screenshot({path:'dist/guide-'+width+'-'+phase+'.png',scale:'css'});
   console.log(prefix,phase)
  }
+ async function inspect(phase,name){
+  await page.waitForSelector('#introGuide[open][data-phase="'+phase+'"]');
+  const problem=await page.evaluate(phase=>{
+   const rect=id=>document.getElementById(id).getBoundingClientRect();
+   const c=rect('introCard'),s=rect('introSpot'),b=rect('introBounds');
+   if(c.left<b.left-1||c.top<b.top-1||c.right>b.right+1||c.bottom>b.bottom+1)return 'card bounds';
+   if(phase!=='welcome'&&(!s.width||!s.height||c.left<s.right&&c.right>s.left&&c.top<s.bottom&&c.bottom>s.top))return 'spot blocked';
+   if(!!rect('introSkip').width!==(phase==='welcome'))return 'skip visibility';
+   for(const id of ['introCopy','introCard','introSkip','introBack','introNext','introPreference']){
+    const el=document.getElementById(id);
+    if(!el.offsetWidth)continue;
+    if(el.scrollWidth>el.clientWidth+2||el.scrollHeight>el.clientHeight+2)return 'overflow '+id;
+    const r=rect(id);
+    if(el.matches('button,label')&&!el.contains(document.elementFromPoint(r.x+r.width/2,r.y+r.height/2)))return 'blocked '+id
+   }
+  },phase);
+  assert.ok(!problem,prefix+' '+name+' '+problem);
+  if(process.env.GUIDE_SHOTS)await page.screenshot({path:'dist/guide-'+width+'-'+name+'.png',scale:'css'})
+ }
+ async function browse(phase){
+  await page.waitForSelector('#introGuide[open][data-phase="'+phase+'"]');
+  const n=await page.locator('#introSteps i').count();
+  assert.equal(n,5);
+  await page.keyboard.press('Escape');
+  for(let i=0;i<n;i++){
+   await inspect(phase,phase+i);
+   assert.equal(await page.isVisible('#introPreference'),phase==='lobby'&&i===n-1);
+   if(i===1){
+    await press('#introBack');assert.match(await page.innerText('#introNumber'),/^01/);
+    await press('#introNext')
+   }
+   assert.ok((await page.innerText('#introNumber')).startsWith('0'+(i+1)));
+   if(phase==='lobby'&&i===n-1)await press('#introPreference');
+   await press('#introNext')
+  }
+  console.log(prefix,phase,'passed')
+ }
  try{
   await page.goto(pathToFileURL('dist/index.html').href);
   await page.waitForSelector('#introSkip',{timeout:90000});
-  async function finish(){
-   const n=await page.locator('#introSteps i').count();
-   for(let i=0;i<n;i++){
-    assert.ok(await page.evaluate(()=>{
-     const c=document.querySelector('#introCard').getBoundingClientRect(),s=document.querySelector('#introSpot').getBoundingClientRect();
-     return c.right<=s.left||c.left>=s.right||c.bottom<=s.top||c.top>=s.bottom
-    }),prefix+' garage card '+i);
-    await press('#introNext')
-   }
-   await step('routeSelect')
-  }
+  await inspect('welcome','welcome');
   if(!mobile){
-   await finish();
-   await press('#routeSelect');await step('lessonRoute');await press('#introSkip');
+   await press('#introSkip');await press('#routeSelect');
    await press('#routes [data-route="1"]');await press('#lockRoute');
-   await press('#keys');await press('#introReplay')
+   await press('#keys');await press('#introReplay');await inspect('welcome','replay')
   }
-  await finish();
+  await press('#introNext');await step('kitOpen');
   await page.keyboard.press('Escape');await page.keyboard.press('ArrowRight');
-  await page.evaluate(()=>document.querySelector('#start').click());
-  await press('#routeSelect');await step('lessonRoute');
-  await page.evaluate(()=>{for(const q of ['#planCancel','#routes [data-route="2"]','#lockRoute'])document.querySelector(q).click()});
-  await press('#lessonRoute');await step('lockRoute');
-  await press('#lockRoute');await step('kitOpen');
-  assert.match(await page.innerText('#routeLabel'),/新手教學/);
+  await page.evaluate(()=>{document.querySelector('#introSkip').click();document.querySelector('#start').click()});
   await press('#kitOpen');await step('kitRack');
   await press('#kitRack button:nth-child(2)');await step('wardrobe');
   const saved=()=>page.evaluate(()=>localStorage.getItem('ghk/rider-kit/2'));
   if(keep){
+   if(width===667){
+    // Storage quota failure must leave a way to complete the fitting step.
+    await page.evaluate(()=>{
+     const set=Storage.prototype.setItem;
+     Storage.prototype.setItem=function(key,value){
+      if(key==='ghk/rider-kit/2')throw new DOMException('full','QuotaExceededError');
+      return set.call(this,key,value)
+     }
+    });
+    await press('#kitOptions button:nth-child(2)');
+    await press('#kitApply');await page.waitForSelector('#kitError');
+    assert.match(await page.innerText('#introNext'),/沿用原裝備/)
+   }
    await press('#introNext');assert.equal(await saved(),null)
   }else{
    await press('#kitOptions button:nth-child(2)');
@@ -130,7 +175,12 @@ async function tour(browser,mobile,width,height,keep,edge=0){
    assert.equal(data.gear[part-1],item);
    assert.equal(data.finishes[part][item],paint)
   }
-  await step('kitBack');await press('#kitBack');await step('start');
+  await step('kitBack');await press('#kitBack');await step('routeSelect');
+  await press('#routeSelect');await step('lessonRoute');
+  await page.evaluate(()=>{for(const q of ['#planCancel','#routes [data-route="2"]','#lockRoute'])document.querySelector(q).click()});
+  await press('#lessonRoute');await step('lockRoute');
+  await press('#lockRoute');await step('start');
+  assert.match(await page.innerText('#routeLabel'),/新手教學/);
   await press('#start');
   if(mobile)await page.tap('#chooseArrows',{timeout:120000});
   await page.waitForSelector('#introGuide.briefing[open]',{timeout:120000});
@@ -143,8 +193,46 @@ async function tour(browser,mobile,width,height,keep,edge=0){
   await press('#introNext');
   await page.waitForSelector('#introGuide',{state:'hidden'});
   assert.ok(await page.isVisible('#hud'));
+  assert.ok(await page.isHidden('#home'));
+  if(width===844||!mobile){
+   await press('#pause');await page.waitForSelector('#pauseKeys');
+   assert.ok(await page.isHidden('#pauseHome'));
+   await press('#pauseKeys');await press('#introReplay');
+   await page.waitForSelector('#introGuide[open].briefing');
+   assert.ok(await page.isHidden('#introSkip'));await press('#introNext')
+  }
+  if(!mobile){
+   const mouse=page.mouse;
+   await mouse.move(550,350);await mouse.down();await mouse.move(815,220);
+   await page.waitForFunction(()=>look()[0]>1&&look()[1]>.5);
+   await mouse.up();await page.waitForFunction(()=>look().every(v=>Math.abs(v)<.01));
+   await page.keyboard.press('v');
+   await mouse.move(550,350);await mouse.down();await mouse.move(760,290);await mouse.up();
+   await page.waitForFunction(()=>look()[0]>1.6);
+   await page.waitForTimeout(400);assert.ok((await page.evaluate(()=>look()))[0]>1.6);
+   await page.keyboard.press('v');console.log('mouse return and orbit passed')
+  }
+  await page.evaluate(()=>gate(true));
+  await page.keyboard.press('Escape');
+  assert.match(await page.innerText('#introNext'),/再試一次/);
+  assert.ok(await page.isHidden('#introBack'));
+  await press('#introNext');
+  for(let i=0;i<12;i++){
+   await page.evaluate(()=>gate());
+   if(i===11)break;
+   assert.ok(await page.isHidden('#introSkip'));
+   await press('#introNext')
+  }
+  await browse('assist');
+  await page.waitForSelector('#lessonReport');
+  assert.match(await page.innerText('#accept'),/繼續導覽/);
+  await press('#accept');await browse('lobby');
+  assert.ok(await page.isHidden('#introGuide'));
+  assert.equal(await page.evaluate(()=>localStorage.getItem('ghk/garage-tour')),'hidden');
+  await press('#keys');await press('#introReplay');await press('#introSkip');
+  assert.ok(await page.isHidden('#introGuide'));
   assert.deepEqual(errors,[]);
-  console.log(prefix,'first practice ready',keep?'existing outfit':'saved outfit')
+  console.log(prefix,'all three phases passed',keep?'existing outfit':'saved outfit')
  }catch(error){
   console.error(await page.evaluate(()=>[document.querySelector('#introGuide').dataset.task,document.querySelector('#introTitle').innerText]));
   await page.screenshot({path:'dist/departure-'+width+'.png'});throw error
@@ -154,7 +242,7 @@ async function tour(browser,mobile,width,height,keep,edge=0){
  const browser=await chromium.launch({channel:'chrome',args:['--enable-unsafe-swiftshader']});
  try{
   for(const [mobile,w,h,keep,edge] of [[true,844,390,false,47],[true,812,295,false,44],[true,932,430,false,59],
-   [true,667,375,false],[true,568,320,true],[true,390,844,false,47],[false,1366,768,false]]){
+   [true,667,375,true],[true,568,320,true],[true,390,844,false,47],[false,1366,768,false]]){
    if(!process.argv[2]||process.argv.slice(2).includes(String(w)))await tour(browser,mobile,w,h,keep,edge)
   }
  }finally{await browser.close()}

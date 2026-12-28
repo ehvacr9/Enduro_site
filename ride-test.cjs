@@ -451,15 +451,22 @@ function observe(){
   assert.deepEqual(await page.evaluate(()=>window.restSites()),['入口土坪','電塔底','竹林坡底','入口土坪','電塔底','竹林坡底']);
   assert.ok(await page.evaluate(()=>restMotion()));
   assert.ok(Math.abs(still.z+17.77)<.2&&still.traffic.length===42);
-  const drag=async(x,y,x2,y2)=>{
-   await page.mouse.move(x,y);await page.mouse.down();await page.mouse.move(x2,y2,{steps:4});await page.mouse.up()
+  const drag=async(x,y,x2,y2,hold=false)=>{
+   await page.mouse.move(x,y);await page.mouse.down();await page.mouse.move(x2,y2,{steps:4});
+   if(!hold)await page.mouse.up()
   };
-  await drag(200,430,965,140);
+  const releaseLook=async()=>{
+   await page.mouse.up();
+   await page.waitForFunction(()=>lookAngles().slice(0,2).every(angle=>Math.abs(angle)<.01))
+  };
+  await drag(200,430,965,140,true);
   await page.waitForFunction(()=>lookAngles()[0]>1.28&&lookAngles()[1]>.76);
   const limits=await page.evaluate(()=>lookAngles());
   assert.ok(limits[0]<=75*Math.PI/180&&limits[1]<=Math.PI/4);
-  await drag(975,108,140,660);
+  await releaseLook();
+  await drag(975,108,140,660,true);
   await page.waitForFunction(()=>lookAngles()[0]<-1.28&&lookAngles()[1]<-.81);
+  await releaseLook();
   await k.press('v');await drag(210,400,800,400);
   assert.ok(await page.isHidden('#goggleRim'));
   await page.waitForFunction(()=>lookAngles()[0]>4.55);
