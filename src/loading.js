@@ -49,7 +49,11 @@ function setLoading(percent,title){
   if(step.className!==state)step.className=state
  })
 }
+function checkDrawingContext(){
+ if(renderer.getContext().isContextLost())throw Error('繪圖資源已中斷')
+}
 function paintLoading(percent,title){
+ checkDrawingContext();
  setLoading(percent,title);
  // Yield through paint before starting the next CPU-intensive slice.
  return new Promise(resolve=>requestAnimationFrame(()=>setTimeout(resolve,0)))

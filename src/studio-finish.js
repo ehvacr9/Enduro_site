@@ -274,10 +274,10 @@ const showroom=(()=>{
    }
   }
  }
- function render(m){
+ function render(m,compileOnly=false){
   crank.value.copy(m.shopCrank);
   for(const part of m.studioParts)part.o.material=part.paint;
-  try{renderer.render(garage,studio)}
+  try{if(compileOnly)renderer.compile(garage,studio);else renderer.render(garage,studio)}
   finally{for(const part of m.studioParts)part.o.material=part.source}
  }
  return {prepare,release,sharpen,render,ride,packed,trailPaint,family}

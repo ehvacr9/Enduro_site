@@ -108,4 +108,4 @@ function gpuSampler(){
   }
  }
 }
-const gpuProbe=gpuSampler();
+let gpuProbe=gpuSampler();

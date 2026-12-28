@@ -235,8 +235,10 @@ async function preloadGarage(){
  prepareSignalSounds(models[selected].instruments.turn);
  // 使用與正式車庫相同的相機、光源與著色器。保持預設車款不變。
  let done=1;
- await paintLoading(round(68*done/total));
- displayGarage(0);
+ await paintLoading(round(47*done/total));
+ // 首幀直接 render 會讓驅動同步等待所有車漆程式。先提交，再用等待時間組裝其他車。
+ showroom.render(models[selected],true);
+ await yieldBuild();
  for(let i=0;i<total;i++){
   if(i===selected)continue;
   const build=buildGarageBike(i);
@@ -246,8 +248,16 @@ async function preloadGarage(){
    await yieldBuild();
    slice=performance.now()
   }
+  resetHardware(models[i]);benchMeter(models[i],bikes[i].idle);
+  setLoading(round(47*++done/total));
+  await yieldBuild()
+ }
+ await waitForRideShaders();
+ displayGarage(0);
+ await yieldBuild();
+ for(let i=0;i<total;i++){
+  if(i===selected)continue;
   const m=models[i];
-  resetHardware(m);benchMeter(m,bikes[i].idle);
   // 預先上傳幾何與貼圖。限制光柵化區域，避免把每台車都畫滿整個螢幕。
   first.visible=false;
   garage.add(m.root);
@@ -258,7 +268,7 @@ async function preloadGarage(){
    renderer.setScissor(scissor);renderer.setScissorTest(clipping);
    m.root.removeFromParent();first.visible=true
   }
-  setLoading(round(68*++done/total));
+  setLoading(47+round(21*(i+1)/total));
   await yieldBuild()
  }
  rigidBuffers.clear();

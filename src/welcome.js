@@ -38,7 +38,7 @@ function welcomeRider(){
  // 只在等候輸入的空檔準備聲浪和方向燈取樣，不重建已載入的車模。
  function warm(i){
   if(!dialog.open||i>=models.length)return;
-  if(!document.hidden){
+  if(models[i]&&!document.hidden){
    buildDemo(bikes[i]);prepareSignalSounds(models[i]?.instruments.turn)
   }
   if(window.requestIdleCallback)requestIdleCallback(()=>warm(i+1));

@@ -331,14 +331,17 @@ function begin(){
    }finally{releaseWarmup?.()}
    if(!wx.rain){wipeLens();renderer.render(world,camera)}
    await settleStartView();
-   if(renderer.getContext().isContextLost())throw Error('繪圖資源已中斷，請重新載入');
    await paintLoading(100,'起點就緒');
+   checkDrawingContext();
    // Recover from browser suspension without blocking a silent start.
    clearTimeout(idleTimer);
    resumeSound();
    washBay.depart();
    $('loader').hidden=true;
-   if(touchRide)await tiltSteering.enterRide();
+   if(touchRide){
+    await tiltSteering.enterRide();
+    checkDrawingContext()
+   }
    if(plan.lesson){
     $('countdown').hidden=$('clock').hidden=true;
     $('progress').hidden=$('hud').hidden=false;
@@ -347,7 +350,7 @@ function begin(){
     if(orientationGuide.inCore)resumeFromPause(false);
     else orientationGuide.briefing()
    }else beginCountdown()
-  }catch(e){rideDisplay.park();clearPracticeArea();publicRoom.leave();if(model)rideParts(model,false);runConfig=null;soundSet();$('retryLoad').hidden=false;$('loader').hidden=false;$('status').textContent='載入失敗　'+e.message;console.error(e)}
+  }catch(e){rideDisplay.park();clearPracticeArea();publicRoom.leave();if(model)rideParts(model,false);runConfig=null;soundSet();loadFailed('路線載入失敗',e)}
  }))
 }
 function garageMode(){
@@ -553,7 +556,7 @@ window.addEventListener('blur',loseFocus);
 let hiddenAt=0,rideTimer=null;
 // 背景分頁可能停止繪圖。沿用同一個物理時鐘，限制休眠後單次補算的時間。
 function backgroundRide(){
- if(mode==='ride'){
+ if(mode==='ride'&&!graphicsPaused){
   const now=performance.now(),h=clamp((now-last)/1000,0,1.25);
   last=now;
   const dt=advanceRide(h,now);
@@ -580,7 +583,12 @@ document.addEventListener('visibilitychange',()=>{
 });
 // 接手網站預先建立的無聲輸出，並行準備風聲、雨聲與路面聲。
 startAudio();
-$('routeSelect').onclick=routePanel;switchRoute(trails.length);thumbnails();choose(0);resize();
+$('routeSelect').onclick=routePanel;switchRoute(trails.length);
+// 先送出地形工作；首次進站可在建場與準備車款的同時填寫名稱。
+prepareField();
+const launchScreen=offerHomeScreen();
+const riderEntry=launchScreen?launchScreen.then(()=>welcomeRider()):welcomeRider();
+thumbnails();choose(0);resize();
 showInterruptedLoad();
 $('loadBike').src='previews/0.webp';$('loadBike').hidden=false;
 let last=performance.now(),lastAz=NaN,lastChoice=-1;
@@ -626,7 +634,7 @@ function drawRideFrame(h,time,displayBusy=false,sceneDelta=h){
 }
 let pendingRender=0,pendingScene=0,frameMode='';
 function tick(time){
- if(rideTimer!==null){requestAnimationFrame(tick);return}
+ if(graphicsPaused||rideTimer!==null){requestAnimationFrame(tick);return}
  if(!$('countdown').hidden&&mode!=='countdown'&&(mode!=='ride'||time>=nextBeat))$('countdown').hidden=true;
  const now=performance.now(),stage=crystalViewer.active?'crystal':mode;
  if(frameMode!==stage){
@@ -680,20 +688,20 @@ function tick(time){
 }
 window.addEventListener('resize',()=>{
  lastChoice=-1;
+ if(graphicsPaused)return;
  if(mode==='atlas')renderer.render(world,camera);
  else if(mode==='pause'||mode==='countdown'){view(.01);renderer.render(world,camera)}
 });
 // 車庫和音訊各自準備，不等待音效載入或播放授權。
 async function startGarageFrames(){
  try{
-  const launch=offerHomeScreen();
-  prepareField();
   await preloadGarage();
   rideDisplay.settleScreen();
-  if(launch)await launch;
+  if(launchScreen)await launchScreen;
+  checkDrawingContext();
   last=performance.now();lastAz=azimuth;lastChoice=selected;
   $('loader').hidden=true;
-  const welcome=welcomeRider();
+  const welcome=riderEntry;
   if(!welcome)$('menu').inert=false;
   garageReady=true;
   // 暱稱視窗已是可操作的首頁。音效不等送出表單或結束導覽。
@@ -703,10 +711,7 @@ async function startGarageFrames(){
   requestAnimationFrame(tick);
   orientationGuide.onEntry()
  }catch(error){
-  console.error(error);
-  $('loader').hidden=false;
-  $('status').textContent='車庫載入失敗，請重新載入。';
-  $('retryLoad').hidden=false
+  loadFailed('車庫載入失敗',error)
  }
 }
 startGarageFrames();

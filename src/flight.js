@@ -398,6 +398,7 @@ async function enterFlight(withMouse=true){
   await paintLoading(98,'預備近地光影');
   const release=publicRoom.active?warmRoomModels():null;
   try{await warmLighting()}finally{release?.()}
+  checkDrawingContext();
   world.updateMatrixWorld(true);
   for(let id of ['menu','hud','back','planner'])$(id).hidden=true;
   $('airRoute').textContent=r.short+(a.from==='ride'?'　·　已暫停':'　·　'+kmText(r));
@@ -408,6 +409,11 @@ async function enterFlight(withMouse=true){
   setLoading(100,'飛行視角就緒');$('loader').hidden=true
  }catch(err){
   parkedDetail(null);
+  // 在載入階段丟失 context 時，不可回到看不見路面的騎乘狀態。
+  if(renderer.getContext().isContextLost()){
+   mode='loading';releaseAirMouse();publicRoom.leave();soundSet();
+   loadFailed('飛行視角載入失敗',err);return
+  }
   console.error(err);$('loader').hidden=true;
   if(mode==='fly')leaveFlight();else{releaseAirMouse();$('air').hidden=true;mode=a.from;soundSet()}
   if(mode==='ride')tell('飛行視角載入失敗，請返回主畫面重試');

@@ -7,7 +7,7 @@ export function phoneStyles(css){
  // Keep safe areas on the physical notch side even during a forced 180° flip.
  css=css.replace(/env\(safe-area-inset-(left|top|right|bottom)\)/g,
   (inset,edge)=>'var(--edge-'+edge+','+inset+')');
- const modal=':is(#introGuide:not([data-task],[data-phase=tips]),#steeringChoice,#atlas,#airAtlas,#actionConfirm,#homeGuide,#riderEntry,#namePad)[open]';
+ const modal=':is(#introGuide:not([data-task],[data-phase=tips]),#steeringChoice,#atlas,#airAtlas,#actionConfirm,#graphicsDialog,#homeGuide,#riderEntry,#namePad)[open]';
  const rotated=css
   .replace(/@media[^{]+/g,query=>query
    .replace(/(min|max)-aspect-ratio:\s*(\d+)\/(\d+)/g,(_,limit,x,y)=>

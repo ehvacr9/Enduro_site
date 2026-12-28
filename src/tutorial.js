@@ -75,8 +75,7 @@ function lessonLeg(h,balance,contact){
  p.balanceTime=ready&&turn===side&&balance>balanceThreshold?(p.balanceTime||0)+h:0;
  if(ready&&(contact>0||p.balanceTime>=.04))p.practiceLeg=side;
  if(p.practiceLeg&&!side&&!p.leg){
-  skills.leg=true;p.practiceLeg=0;
-  tell('彎內腳幫助平衡，雙腳已回到腳踏',1.5)
+  skills.leg=true;p.practiceLeg=0
  }
 }
 function legPracticeHint(){
@@ -174,7 +173,7 @@ function lessonPractice(h){
   p.featherTime=valid&&working?(p.featherTime||0)+h:0;
   if(p.featherTime>=.22)p.feathered=true;
   if(p.feathered&&!keys.Space&&p.pressure===1&&keys.ArrowUp&&p.throttle>.04){
-   skills.control=true;tell('動力接回　低速控車完成',1.4)
+   skills.control=true;
   }
  }
  if(check===10&&!p.slowed){
@@ -200,7 +199,7 @@ function lessonPractice(h){
    }
    if(check===11&&p.stopped&&p.v>.65&&!p.walk.hold&&!p.stalled&&!p.cranking&&
       !p.neutral&&p.gear===1&&p.pressure===1&&!p.shift&&keys.ArrowUp&&!keys.ArrowDown){
-    skills.restart=true;tell('停穩再起步完成',1.5)
+    skills.restart=true;
    }
   }
  }
@@ -209,12 +208,11 @@ function lessonPractice(h){
   if(p.neutral||p.stalled||p.fall||p.recovery||p.walk.hold)p.lessonShift=null;
   else if(!keys.Space&&!p.padShift&&p.pressure===1&&!p.shift){
    if(riding&&(!record.station||check===3)&&p.lessonShift==='upshift'&&p.gear===3&&!skills.third){
-    skills.third=true;tell('升檔完成　已接合三檔',1.35)
+    skills.third=true;
    }
    const target=check===1&&p.gear===2?'upshift':check===4?'downshift':null;
    if(riding&&(!record.station||p.lessonShift===target)&&p.lessonShift!=='return'&&!skills[p.lessonShift]){
     skills[p.lessonShift]=true;
-    tell((p.lessonShift==='upshift'?'升檔':'降檔')+'完成　離合器已接合',1.35)
    }
    p.lessonShift=null
   }
@@ -227,7 +225,7 @@ function lessonPractice(h){
   p.transferTime=stable&&matches?(p.transferTime||0)+h:0;
   if(p.transferTime>=.14){
    p.transferTime=0;p.transferPhase=phase+1;
-   if(!side){skills.transfer=true;tell('重心回正，前後移動完成',1.4)}
+   if(!side){skills.transfer=true;}
   }
  }
  // 出腿、跌倒也會壓低站姿，只有玩家主動切回坐姿並坐穩才算完成。
@@ -243,7 +241,7 @@ function lessonPractice(h){
   // 站立必須在騎乘中完成。收油至停車時，主動切回坐姿並坐穩也應記錄。
   if(p.awaitSeat&&p.requestSeat&&!p.standing&&p.stand<.08&&!p.air&&!p.walk.drop&&abs(p.leg)<.05){
    p.awaitSeat=false;
-   if(!bands||p.absorbed){skills.stand=true;tell('站立騎乘完成　已回到坐姿',1.5)}
+   if(!bands||p.absorbed){skills.stand=true;}
   }
  }
  if(check!==9)return;
@@ -256,7 +254,7 @@ function lessonPractice(h){
  if(p.practiceLift&&!p.activeLift){
   if(!skills.lift&&!p.lift&&p.liftCool>0&&p.practiceLift===p.liftKind){
    if(!record.station?.logs||p.overLog){
-    skills.lift=p.practiceLift;tell(skills.lift+'完成　前輪已落地',1.6)
+    skills.lift=p.practiceLift;
    }else tell('前輪已抬起，試著越過下一根橫木',1.6)
   }
   p.practiceLift='';p.overLog=false
@@ -509,6 +507,32 @@ function lessonHint(warning=lessonWarning()){
  return '沿綠色箭頭繼續騎乘'
 }
 let lessonReadAt=0;
+// 只讀取已由物理判定的成果，重看說明、重繪或重試不重播舊成果。
+const lessonPraise={
+ steering:'左右轉向完成',balance:'前後重心完成',launch:'一檔起步成功',upshift:'二檔已接合',
+ gates:'繞錐完成',third:'三檔已接合',downshift:'降檔已接合',transfer:'重心已回正',
+ stand:'吸震完成，已坐回',control:'半離合控車完成',leg:'平衡完成，已收腳',
+ lift:'前輪平穩落地',brake:'減速完成',restart:'停穩再起步成功'
+};
+let praisedRun,praisedMask=0,praiseUntil=0;
+function lessonPraiseHUD(tasks,skills,hide,now){
+ const message=$('lessonEarned');
+ let mask=0,latest='';
+ for(let i=0;i<tasks.length;i++){
+  const key=tasks[i][0];
+  if(!skills[key])continue;
+  mask|=1<<i;
+  if(!(praisedMask&(1<<i)))latest=key
+ }
+ if(praisedRun!==skills||hide)praiseUntil=0;
+ else if(latest){
+  message.textContent='✓ '+lessonPraise[latest];
+  praiseUntil=now+1500
+ }
+ praisedMask=mask;praisedRun=skills;
+ hudHidden('lessonEarned',now>=praiseUntil);
+ hudHidden('lessonTitle',now<praiseUntil)
+}
 function parkingHint(){
  const toTurn=plan.stages[2].end-p.nav.metres;
  return toTurn>22?'沿箭頭慢騎，準備左轉':toTurn> -3?'左轉進停車場，沿箭頭通過入口':'直行進入停車場'
@@ -532,9 +556,10 @@ function lessonHUD(){
   travel?(check===11?parkingHint():check===9&&record.station?.logs?.some(o=>o.m>p.nav.metres)?'下一根可再抬輪，或從兩側繞過':'沿綠色箭頭繼續騎乘'):lessonHint(warning);
  // 保留純文字供讀屏，僅提示改變時才產生鍵帽。
  const label=$('lessonText'),now=performance.now();
+ lessonPraiseHUD(tasks,skills,done||warning||p.fall||p.recovery,now);
  // 新關卡、危險提示及停車時保留標題。穩定行進後只留下操作與方向。
  if(changed||label.dataset.hint!==hint)lessonReadAt=now;
- $('coach').classList.toggle('compact',!done&&!warning&&abs(p.v)>1.5&&now-lessonReadAt>3000);
+ $('coach').classList.toggle('compact',!done&&!warning&&now>=praiseUntil&&abs(p.v)>1.5&&now-lessonReadAt>3000);
  if(label.dataset.hint!==hint){
   label.dataset.hint=hint;
   if(touchRide){

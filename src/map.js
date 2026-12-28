@@ -61,7 +61,7 @@ function recordTrip(){
 function resetTrip(){
  miniState.zoom=1;
  trip.blocks.length=0;trip.vehicle=trip.run=null;trip.metres=0;
- atlasState.follow=true;atlasState.configured=false;atlasState.full=false;atlasState.pan=null;
+ atlasState.follow=true;atlasState.configured=false;atlasState.full=atlasState.route=false;atlasState.pan=null;
  recordTrip();
  // 將地形底圖和道路資料準備工作留在進場時，第一次按 M 不必中斷騎乘。
  if(!atlasState.roads){
@@ -436,19 +436,39 @@ function sizeAtlas(){
  chartCanvas.width=round(a.w*dpr);chartCanvas.height=round(a.h*dpr);
  chartUnits();
  if(!a.configured){a.configured=true;return followAtlas()}
+ if(a.route)return fitRoute();
  if(a.full)return fitAtlas();
  a.zoom=clamp(a.zoom,1,a.limit);refreshAtlas()
 }
 function followAtlas(){
  const a=atlasState;
  if(mapMotion.hold)mapMotion.hold.atlas=null;
- a.wheel=a.pan=null;a.x=p.x;a.z=p.z;a.follow=true;a.full=false;
+ a.wheel=a.pan=null;a.x=p.x;a.z=p.z;a.follow=true;a.route=a.full=false;
  a.zoom=clamp(min(a.w,a.h)/149/a.unit,1.1,a.limit);
  refreshAtlas()
 }
 function fitAtlas(){
  const a=atlasState;
- a.zoom=1;a.x=-150;a.z=676;a.wheel=a.pan=null;a.follow=false;a.full=true;refreshAtlas()
+ a.zoom=1;a.x=-150;a.z=676;a.wheel=a.pan=null;a.follow=a.route=false;a.full=true;refreshAtlas()
+}
+// 以當下地圖朝向取路線外框，不改變玩家的北朝上／車頭朝上設定。
+function routeBounds(){
+ const a=atlasState,f=mapFrame(0,0,0,0,1);
+ let x0=Infinity,x1=-Infinity,y0=Infinity,y1=-Infinity;
+ for(const point of plan.nodes){
+  const [x,y]=f.xy(point);
+  x0=min(x,x0);x1=max(x,x1);y0=min(y,y0);y1=max(y,y1)
+ }
+ [a.x,a.z]=f.inverse((x0+x1)/2,(y0+y1)/2);
+ const scale=min(max(1,a.w-104)/max(1,x1-x0),max(1,a.h-72)/max(1,y1-y0));
+ a.zoom=clamp(scale/a.unit,1,a.limit)
+}
+function fitRoute(){
+ const a=atlasState;
+ if(plan.free||!plan.nodes?.length)return;
+ a.route=true;a.follow=a.full=false;
+ if(mapMotion.hold)mapMotion.hold.atlas=null;
+ a.pan=a.wheel=null;routeBounds();refreshAtlas()
 }
 function atlasFrame(yaw=mapYaw()){
  const a=atlasState;
@@ -464,7 +484,7 @@ function zoomAtlas(mult,x=atlasState.w/2,y=atlasState.h/2){
  a.zoom=clamp(before*mult,1,a.limit);
  if(a.zoom===1)return fitAtlas();
  const change=a.zoom/before-1;
- a.full=false;
+ a.full=a.route=false;
  if(a.follow){a.x=p.x;a.z=p.z}
  else atlasOrigin(...atlasFrame().inverse((x-a.w/2)*change,(y-a.h/2)*change),a.x,a.z);
  refreshAtlas()
@@ -568,6 +588,7 @@ function updateAtlas(time,force=false){
  }else if(!force&&a.drawn===trip.version&&a.heading===p.heading&&a.check===check&&a.yaw===mapYaw()&&a.lead===mapLead()&&a.blend===mapMotion.hold?.k){
   if(!publicRoom.active||a.network===publicRoom.version||time-a.lastDraw<90)return
  }
+ if(a.route&&a.yaw!==mapYaw())routeBounds();
  a.network=publicRoom.version;a.lastDraw=time;a.drawn=trip.version;a.heading=p.heading;a.check=check;a.yaw=mapYaw();
  const endHold=a.blend!=null&&!mapMotion.hold;
  a.blend=mapMotion.hold?.k;a.lead=mapLead();
@@ -589,6 +610,7 @@ function updateAtlas(time,force=false){
 function atlasButtons(){
  const a=atlasState;
  $('mapIn').disabled=a.zoom>=a.limit;$('mapOut').disabled=a.zoom<=1;
+ $('mapRoute').setAttribute('aria-pressed',!!a.route);
  $('mapHere').setAttribute('aria-pressed',a.follow);$('mapFit').setAttribute('aria-pressed',a.full)
 }
 function refreshAtlas(){
@@ -599,6 +621,7 @@ function openAtlas(){
  clearKeys();mode='atlas';soundSet();
  atlasState.open=true;$('atlas').hidden=false;$('atlas').showModal();$('mapbox').hidden=true;
  $('miniOpen').setAttribute('aria-expanded','true');$('atlas').classList.toggle('roaming',!!plan.free);
+ $('mapRoute').hidden=!!plan.free||!plan.nodes?.length;
  $('mapTitle').textContent=plan.short+'　'+kmText(plan);
  sizeAtlas()
 }
@@ -644,6 +667,7 @@ if(touchRide){
  },true)
 }
 miniOpen.onclick=openAtlas;
+$('mapRoute').onclick=fitRoute;
 $('mapFit').onclick=fitAtlas;
 $('mapHere').onclick=followAtlas;
 $('mapIn').onclick=()=>zoomAtlas(1.52);$('mapOut').onclick=()=>zoomAtlas(1/1.52);
@@ -653,7 +677,7 @@ chartCanvas.addEventListener('wheel',e=>{
  if(!a.open||a.pan)return;
  // 跟拖曳一樣進入手動檢視，避免自動跟隨把游標下的目標拉回車身。
  if(beginMapWheel(a,atlasFrame(a.yaw),chartCanvas,e,a.zoom,1,a.limit)){
-  a.follow=a.full=false;
+  a.route=a.follow=a.full=false;
   if(mapMotion.hold)mapMotion.hold.atlas=null;
   atlasButtons()
  }
@@ -712,7 +736,7 @@ function bindChartGestures(canvas,view,frame,limits,apply){
 }
 bindChartGestures(chartCanvas,atlasState,atlasFrame,()=>[1,atlasState.limit],(zoom,x,z)=>{
  const a=atlasState;
- a.follow=a.full=false;
+ a.route=a.follow=a.full=false;
  if(mapMotion.hold)mapMotion.hold.atlas=null;
  a.zoom=zoom;atlasOrigin(x-a.x,z-a.z,a.x,a.z);refreshAtlas()
 });

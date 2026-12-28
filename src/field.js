@@ -159,7 +159,10 @@ const after=(a,t)=>mix(gates[a],gates[a+1],t),
  roots=[[tracks[14].pins[2]+4,.39],[tracks[10].pins[12],-.32],[after(1,.26),.35],[after(2,.13),-.32],[after(2,.4),.37],[after(2,.43),-.29],[after(2,.81),.23],[after(3,.23),.42],[after(4,.13),-.49],[after(4,.55),.31],[after(4,.65),-.28]],
  bumps=[[after(1,.19),.65],[after(1,.65),1.04],[after(2,.61),.54],[after(3,.29),.41],[after(4,.73),.83],[after(5,.84),.7],[after(6,.18),.72]];
 function water(s,d){for(let [c,x,l,r] of pools)if(abs(s-c)<l&&((s-c)/l)**2+((d-x)/r)**2<1)return true;return false}
-function gravel(s){return stones.some(([a,b])=>s>a&&s<b)}
+function gravel(s){
+ for(let i=0;i<stones.length;i++)if(s>stones[i][0]&&s<stones[i][1])return true;
+ return false
+}
 function rootDist(s,d){let r=10;for(let [c,k] of roots)if(abs(s-c)<3)r=min(r,abs(s-c-k*d-.11*sin(d*3)));return r}
 // 讓胎痕、泥濘阻力和地面的凹槽遵循同一條線。
 function rutOffset(s){return .14*sin(s*.19)+.068*sin(.49*s+.7)+.045*sin(.081*s)}
@@ -214,9 +217,15 @@ function hill(s,d,y){
  }
  if(glassLane(s)>0)h*=1-.64*glassLane(s);
  // 木質障礙物以獨立截面覆蓋地形，由輪胎接觸函式取樣。
- for(let [c,k] of bumps)if(abs(s-c)<4.6)h+=k*(.5+.5*cos((s-c)*PI/4.6));
- for(let [c,x,l,r] of pools)if(abs(s-c)<l+.8){
-  let a=((s-c)/l)**2+((d-x)/r)**2;h-=.145*(1-smooth(.15,1.15,a))
+ for(let i=0;i<bumps.length;i++){
+  const bump=bumps[i],delta=s-bump[0];
+  if(abs(delta)<4.6)h+=bump[1]*(.5+.5*cos(delta*PI/4.6))
+ }
+ for(let i=0;i<pools.length;i++){
+  const pool=pools[i],delta=s-pool[0];
+  if(abs(delta)>=pool[2]+.8)continue;
+  const a=(delta/pool[2])**2+((d-pool[1])/pool[3])**2;
+  h-=.145*(1-smooth(.15,1.15,a))
  }
  h+=d*.032*sin(s*.127);
  const wash=mix(sin(s*.044)*.31+.14*sin(.28*s),rutOffset(s),cut);
@@ -269,7 +278,18 @@ function getHeight(x,z){
  return u+v<1?H[k]*(1-u-v)+H[k+1]*u+H[k+N]*v:H[k+1+N]*(u+v-1)+H[k+N]*(1-u)+H[k+1]*(1-v)
 }
 function xyz(s,d,h=0){let q=at(s),[x,z]=offset(q,d);return [x,getHeight(x,z)+h,z]}
-function grade(s){let r=tracks[roadID(s)];return (at(min(r.to,s+2)).y-at(max(r.from,s-2)).y)*.25}
+// 地形每個路基取樣點要算兩次高度。使用與 at 相同的區間與內插，不建立朝向物件。
+function grade(s){
+ const r=tracks[roadID(s)],pts=r.list;
+ let lo=0,hi=pts.length-1;
+ const from=max(r.from,s-2),to=min(r.to,s+2);
+ while(lo+1<hi){const j=(lo+hi)>>1;if(pts[j].s<=from)lo=j;else hi=j}
+ const a=pts[lo];
+ hi=pts.length-1;
+ while(lo+1<hi){const j=(lo+hi)>>1;if(pts[j].s<=to)lo=j;else hi=j}
+ const b=pts[lo];
+ return (b.y+b.rise*(to-b.s)-(a.y+a.rise*(from-a.s)))*.25
+}
 // 路口間以公尺計，稜線和溪谷由同一份高程資料驅動。
 function buildField(report=()=>{}){
  if(worldBuilt)return;

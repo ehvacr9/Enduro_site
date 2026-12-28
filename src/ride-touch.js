@@ -188,7 +188,16 @@ const ridePad=(()=>{
   lean.hidden=hideLean;
   delete $('lessonText').dataset.hint
  }
+ const rideHUD=$('hud');
+ let showAuxUntil=0,cruising=false;
+ if(touchRide)rideHUD.addEventListener('pointerdown',event=>{
+  if(!event.target.closest('#padAux,#padStand,#padCare,#actions'))return;
+  showAuxUntil=performance.now()+1200;
+  rideHUD.classList.remove('cruising')
+ },true);
  function refresh(){
+  cruising=mode==='ride'&&!p.stalled&&!p.recovery&&!p.fall&&p.v>(cruising?1.4:2.2);
+  rideHUD.classList.toggle('cruising',cruising&&performance.now()>=showAuxUntil);
   paintClutch();paintGas();
   suggestLeg(mode==='ride'?legPromptSide(suggestedSide):0);
   if(tiltSteering.active)setTilt(true);

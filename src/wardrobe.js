@@ -75,12 +75,9 @@ const wardrobe=(()=>{
   drawThumb(art,part,id,items,colors);
   art.dataset.paint=signature;art.style.visibility=''
  }
- // 在開放車庫前建立全部款式，帽體與鏡框配合每種截面放樣。
+ // 先建全部款式和目前穿搭的縮圖。其他帽鏡組合在試穿時由 helmetShape 按需快取。
  function* prepare(){
   mannequin=fittingRoom();drawThumb=gearThumbnails();
-  for(const hat of kitModels[0])for(const lens of kitModels[1]){
-   helmetShape(hat.id,lens.id);yield
-  }
   for(const item of kitModels[4]){
    gearShape('boot',item.id,-1);yield
   }

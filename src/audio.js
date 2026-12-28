@@ -773,7 +773,7 @@ function clearRideSounds(){
  lastRide=null;lastMotor=''
 }
 function shouldSuspendAudio(){
- if(muted||document.hidden||soundOutput?.blocked)return true;
+ if(graphicsPaused||muted||document.hidden||soundOutput?.blocked)return true;
  if(mode==='garage')return false;
  // 起跑準備與倒數仍需要音訊時鐘，但要關閉引擎音量。
  return !roomListening()&&mode!=='ride'&&mode!=='countdown'&&!(mode==='loading'&&runConfig!==null)

@@ -111,6 +111,8 @@ async function test(){
   const errors=[];
   page.on('pageerror',e=>errors.push(e.message));
   page.setDefaultTimeout(65000);
+  // 回訪玩家已填名稱，車庫開放前仍不可操作或播放怠速。
+  await page.addInitScript(()=>localStorage.setItem('ghk/display-name','LocalQA'));
   await page.goto('http://127.0.0.1:'+server.address().port+'/index.html');
   await page.waitForFunction(()=>window.firstWave>0&&window.garageProbe?.shown===0);
   const first=await page.evaluate(()=>[garageProbe.motor,garageProbe.rpm,garageProbe.firstIdle,Math.round(1000*(window.firstWave-garageProbe.clock))]);
@@ -123,7 +125,11 @@ async function test(){
    guide:document.getElementById('introGuide').open,status:document.getElementById('status').textContent
   }));
   assert.equal(boot.count,19,boot.status);
-  assert.deepEqual(boot.progress,Array.from({length:19},(_,i)=>[Math.round(100*(i+1)/19),i+1,true,false,'','正在準備車庫…']));
+  assert.deepEqual(boot.progress.slice(0,19),Array.from({length:19},(_,i)=>[Math.round(47*(i+1)/19),i+1,true,false,'','正在準備車庫…']));
+  assert.ok(boot.progress.slice(19).every(([n,count,inert,guide],j)=>
+   count===19&&inert&&!guide&&n>=boot.progress[j+18][0]&&n<=100));
+  for(const title of ['正在準備裝備…','正在準備水晶球…'])assert.ok(boot.progress.some(row=>row[5]===title));
+  assert.equal(boot.progress.at(-1)[0],100);
   assert.ok(!boot.inert&&boot.guide);
   console.log('Garage ready in',boot.ms,'ms, all',boot.count,'models built before opening');
   await page.click('#introSkip');

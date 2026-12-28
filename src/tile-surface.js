@@ -71,7 +71,7 @@ function surfaceSampler({asphalt,lot,shoulder,litter,whiteRock,red,yellow,moss,b
   const clr=new Uint8Array(rowSize*rowSize*4);
   let index=0;
   for(let v=0;v<=64;v+=step)for(let u=0;u<=64;u+=step){
-   let a=i*64+u,b=j*64+v,k=a+b*N,x=X0+a*.5,z=Z0+b*.5,dist=D[k],s=S[k],id=roadID(s),roadWidth=width(s),pad=nearPad?towerPad(x,z):0;
+   let a=i*64+u,b=j*64+v,k=a+b*N,x=X0+a*.5,z=Z0+b*.5,dist=D[k],s=S[k],id=roadID(s),roadWidth=dist===1000?0:width(s),pad=nearPad?towerPad(x,z):0;
    let canopy=0,light=range(.90,1.09)*(.94+.08*sin(x*.5+z*.44)+.052*cos(z*.91));
    if(dist<10.5){
     let cover=trailCover(s),dry=leafSlope(s),trail=single(s),edge=dist-roadWidth+.155*sin(x*3+z*2.95)+.14*cover;
@@ -79,7 +79,10 @@ function surfaceSampler({asphalt,lot,shoulder,litter,whiteRock,red,yellow,moss,b
     c.copy(red).lerp(yellow,.26+.18*sin(.039*s)+.09*trail);
     if(trail>.32)c.lerp(mud,.23*trail*(1-smooth(.02,.49,dist)));
     if(s<start+26)c.lerp(dirt,1-smooth(start+12,start+25,s));
-    for(let [from,to] of stones)if(s>from-3&&s<to+3)c.lerp(whiteRock,.57*smooth(from-3,from+1,s)*smooth(to+3,to-1,s));
+    for(let n=0;n<stones.length;n++){
+     const spanRock=stones[n],from=spanRock[0],to=spanRock[1];
+     if(s>from-3&&s<to+3)c.lerp(whiteRock,.57*smooth(from-3,from+1,s)*smooth(to+3,to-1,s))
+    }
     if(!id&&segment(s)===5)c.lerp(mud,.71);
     if(id===11&&s<span(11,.32))c.lerp(yellow,.29*(1-smooth(.21,.88,dist)));
     if((id===13&&s>tracks[13].pins[9])||(id===14&&s<tracks[14].pins[4]))c.lerp(yellow,.34);

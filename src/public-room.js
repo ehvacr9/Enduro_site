@@ -15,12 +15,12 @@ const publicRoom=(()=>{
   if(!playing||!joined||socket?.readyState!==1)return;
   if(performance.now()-lastFrame>9000){lost();return}
   if(socket.bufferedAmount>2048)return;
-  const moving=mode==='ride';
+  const moving=mode==='ride'&&!graphicsPaused;
   const ear=mode==='fly'?[quantize(airCam.position.x),quantize(airCam.position.z)]:null;
   if(!siteRoom&&(ear||socket.ear))socket.send(JSON.stringify({type:'listen',ear}));
   socket.ear=ear;
   const pose=[p.x,p.z,delta(p.heading),moving?p.v:0,clamp(p.lean,-1.5,1.5),p.steer,p.stand,p.leg,p.weight,
-   p.braking,moving&&!p.stalled?p.rpm:0,moving?p.throttle:0,clamp(p.lift,0,1.55)];
+   moving?p.braking:0,moving&&!p.stalled?p.rpm:0,moving?p.throttle:0,clamp(p.lift,0,1.55)];
   if(ignition)pose.push(ignition);
   if(!pose.every(Number.isFinite))return;
   for(let i=0;i<pose.length;i++)pose[i]=quantize(pose[i]);
@@ -418,5 +418,5 @@ const publicRoom=(()=>{
  $('onlineRide').onclick=$('roomCount').onclick=show;
  window.addEventListener('pagehide',()=>{if(saved||watching)disconnect()});
  window.addEventListener('pageshow',()=>{if((saved||watching)&&!socket)connect()});
- return {get active(){return !!saved},get alias(){return saved?alias:null},get version(){return version},actors,spawn,ready,leave,rename,frame,labels,markers,chart,honk,startSound}
+ return {get active(){return !!saved},get alias(){return saved?alias:null},get version(){return version},actors,spawn,ready,leave,transmit,rename,frame,labels,markers,chart,honk,startSound}
 })();

@@ -3223,3 +3223,44 @@ body:has(#introGuide[open] #introCard[data-dock=garage]) #launch{visibility:visi
  @keyframes spotReveal{from{opacity:0}}
 }
 #introGuide[data-phase=lobby] #introCard.short .introActions button{min-height:41px}
+/* 中斷與重試不依賴 WebGL。 */
+#loader.failed :is(.rangeArt,#loadRail,#loadPct,#stages){display:none!important}
+#loader.failed .stage{max-width:420px;overflow-wrap:anywhere}
+#loader.failed .loadReadout{display:block;text-align:left;line-height:1.65}
+#loader.failed #status{white-space:normal;display:block;font-size:15px;overflow:visible}
+#loadDetails{margin:15px auto;text-align:left;font-size:13px;color:#c1d5cd}
+#loadDetails summary{cursor:pointer}
+#loadReason{display:block;max-height:20vh;overflow:auto;padding:8px 0;white-space:pre-wrap;overflow-wrap:anywhere}
+#graphicsDialog{max-width:min(380px,85vw);max-height:86dvh;background:#102526;color:#f2f7ee;border:1px solid #73978970;padding:22px;border-radius:16px;box-shadow:0 12px 40px #0006}
+#graphicsDialog::backdrop{background:#050f13a8}
+#graphicsDialog h2{margin:0;font-size:21px}
+#graphicsDialog p{color:#c9dcd5;line-height:1.6;margin:10px 0}
+#graphicsDialog button,#loader.failed #retryLoad{min-height:44px;border-radius:9px;padding:9px 16px;font-size:15px;font-weight:800;color:#151d19;background:var(--fire)}
+#graphicsDialog button{width:100%;margin-top:6px}
+#lessonEarned{font-size:13px;font-weight:800;line-height:1.35;color:#9dffcf;white-space:nowrap}
+#hud.touch #lessonEarned{font-size:12px}
+@media(max-width:1350px){
+ #hud.training:not(.touch) #actions #rideFly svg{width:17px;height:17px;flex:none}
+}
+#hud.touch :is(#padAux button,#padStand,#padCare button,#actions button){transition:opacity .16s ease}
+#hud.touch.cruising :is(#padAux button,#padStand,#padCare button,#actions button:not(#pause,#home,#padRescue)):not(:active,.down,.lessonCue,.nextStep,.supportCue,.on,[aria-pressed=true],:focus-visible){opacity:.64}
+@media(any-pointer:coarse){
+ #atlas{width:96vw;height:96vh;height:96dvh}
+ #chart header,#chart footer{padding-inline:max(7px,calc(env(safe-area-inset-left) + 4px)) max(7px,calc(env(safe-area-inset-right) + 4px))}
+ #chart header{padding-top:max(3px,env(safe-area-inset-top))}
+ #chart footer{padding-bottom:max(4px,env(safe-area-inset-bottom));flex-wrap:nowrap;gap:5px}
+ #chart .mapTools{gap:5px;flex:none;width:auto;margin-left:auto}
+ #chart #mapKey{min-width:0;gap:3px 7px}
+ #chart button,#chart #atlasExit,#chart .stepZoom,#chart #atlasAxis{min-width:44px;min-height:44px;padding-inline:6px;font-size:13px;white-space:nowrap}
+ #chart #atlasAxis{width:44px;height:44px;padding:0}
+ #chart .stepZoom{font-size:22px}
+ #chart #mapOut{margin:0}
+}
+@media(any-pointer:coarse) and (max-width:720px){
+ #chart #mapKey{display:none}
+ #chart .mapTools{width:100%;justify-content:center}
+ #chart #mapOut{margin-left:auto}
+}
+@media(prefers-reduced-motion:reduce){
+ #hud.touch :is(#padAux button,#padStand,#padCare button,#actions button){transition:none}
+}

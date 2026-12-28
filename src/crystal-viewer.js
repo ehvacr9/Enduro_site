@@ -319,8 +319,12 @@ const crystalViewer=(()=>{
    return {weather,layer,dust,wet}
   });
   let shown;
-  return function exhibit(i,w,gold,reveal){
+  return function exhibit(i,w,gold,reveal,weatherScene){
    const body=bikesInGlass[i],{layer,dust,weather,wet}=climate[w];
+   if(weatherScene){
+    weatherScene.add(layer,dust);
+    return {scene:weatherScene,eye,weather}
+   }
    if(shown)scene.remove(...shown);
    shown=[body,layer,dust];if(reveal)shown.push(sparks);
    scene.add(...shown);
@@ -335,14 +339,19 @@ const crystalViewer=(()=>{
   }
  }
  function* prepare(){
+  const weatherScene=new T.Scene();
   for(const m of models){bikesInGlass.push(miniature(m));yield}
   for(const [r,route] of trails.entries()){
    if(route.free)continue;
    const exhibit=stages[r]=build(r);yield;
+   // 每條路線各有一套水面與粒子。預繪所有氣候，但相同的車體與地貌只需預繪一次。
    for(let w=0;w<themes.length;w++){
-    const {scene,eye,weather}=exhibit((r*themes.length+w)%bikesInGlass.length,w,true,true);
+    const onlyWeather=r!==0&&w!==r%themes.length;
+    const {scene,eye,weather}=exhibit((r*themes.length+w)%bikesInGlass.length,w,true,true,onlyWeather?weatherScene:null);
     eye.position.set(5,3,-8);eye.lookAt(0,1,0);
-    weather(0);renderer.render(scene,eye);yield
+    weather(0);renderer.render(scene,eye);
+    if(onlyWeather)weatherScene.clear();
+    yield
    }
   }
  }
