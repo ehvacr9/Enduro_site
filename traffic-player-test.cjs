@@ -63,7 +63,7 @@ function install(){
     }
    }
   }else{
-   place(0);t.startRide();togglePilot();
+   place(0);t.startRide(false,43);togglePilot();
    const waiting=new Float32Array(t.riders.length),near=new Map(),hits=new Set(),heard=new Set(),yielded=new Set();
    const stats=result.ride={riders:t.riders.length,metres:0,passes:0,stoppedPasses:0,horns:0,impacts:0,longest:0,playerWait:0,queues:0,restart:0};
    const pending=new Map();

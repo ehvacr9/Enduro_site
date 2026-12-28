@@ -12,99 +12,100 @@ const trailTraffic=(()=>{
  ];
  // drive 是加速上限，bend 是彎道收油量，line 正值偏彎內。pass 越大越早找空檔。
  // delay 是聽見喇叭後的反應秒數，rise 和 tempo 控制站姿與休息動作。
+ // terrain 是偏好的地形，skill 是遊戲中的技術熟練度，並不與直線速度或搶位意願畫等號。
  const chatter=[
-  {name:'柯P',ride:{pace:0.97,drive:1.72,bend:0.96,line:0.02,pass:0.4,delay:0.33,rise:1.03,gesture:'wrist',tempo:0.93},
+  {name:'柯P',ride:{terrain:'tour',skill:0.73,pace:0.97,drive:1.72,bend:0.96,line:0.02,pass:0.4,delay:0.33,rise:1.03,gesture:'wrist',tempo:0.93},
    style:'萬事都要有 SOP',
    horn:['咳咳，叭完要騎一日雙塔喔？','啊你叭完，有比較快嗎？'],
    pass:['這不科學！你過彎沒照 SOP！','奇怪，理論上你還在樹上啊。'],
    request:['啊你停這裡，是要開晨會喔？','齁，路就一條，你還給我塞住。'],
    rest:['七點半開晨會，樹都比你早到。','一日雙塔，兩座都是高壓電塔。'],
    cheer:['你這個落地，要開檢討會。','怪怪的，剛剛那台沒翅膀啊。']},
-  {name:'果凍',ride:{pace:1.1,drive:2.2,bend:0.91,line:-0.14,pass:0.83,delay:0.41,rise:0.88,gesture:'point',tempo:1.14},
+  {name:'果凍',ride:{terrain:'ridge',skill:0.84,pace:1.1,drive:2.2,bend:0.91,line:-0.14,pass:0.83,delay:0.41,rise:0.88,gesture:'point',tempo:1.14},
    style:'霸氣收購，全球代工',
    horn:['叭什麼？你那顆喇叭我做的！','再叭，我就把喇叭廠買下來。'],
    pass:['誰准我的零件超我的車？','你這條線，我要獨家代理！'],
    request:['你卡我一秒，產線停幾條？','這條路我買了，你往旁邊停。'],
    rest:['我白手起家，現在滿手泥巴。','我吃的土，百分百台灣製造。'],
    cheer:['落地良率零，整批重飛！','你的車能飛？明天來報價。']},
-  {name:'發財種子',ride:{pace:1.02,drive:2.06,bend:1.08,line:-0.32,pass:0.58,delay:0.29,rise:1.24,gesture:'sweep',tempo:1.32},
+  {name:'發財種子',ride:{terrain:'creek',skill:0.58,pace:1.02,drive:2.06,bend:1.08,line:-0.32,pass:0.58,delay:0.29,rise:1.24,gesture:'sweep',tempo:1.32},
    style:'一路發到光華坑',
    horn:['貨出去，人進來，林道發大財！','叭！叭！叭！我聽成發發發！'],
    pass:['你剛剛有看到一棵發財樹嗎？','車出去，土進來，我嘴巴張開！'],
    request:['車出不去，人進不來，怎麼發？','借過！我都從種子等成大樹了。'],
    rest:['一瓶礦泉水，征服光華坑！','誰把發財樹種在我安全帽上？'],
    cheer:['人下來，車下來，財神也下來！','落地生根！你就是那顆種子！']},
-  {name:'宋神掌',ride:{pace:0.92,drive:1.57,bend:0.9,line:0.23,pass:0.28,delay:0.36,rise:0.96,gesture:'palm',tempo:0.78},
+  {name:'宋神掌',ride:{terrain:'tour',skill:0.53,pace:0.92,drive:1.57,bend:0.9,line:0.23,pass:0.28,delay:0.36,rise:0.96,gesture:'palm',tempo:0.78},
    style:'掌聲一響，重出江湖',
    horn:['你按的是喇叭，我聽見掌聲！','各位鄉親！剛才哪一位在叭？'],
    pass:['我宋某人，跑遍全台輸在這彎？','好快！掌聲還沒到，人就走了。'],
    request:['鄉親啊，我走遍全台就卡你這！','讓我過去，這一趟真的是最後了！'],
    rest:['說好封掌，手又自己去催油。','我一閉眼，又有人拱我出山。'],
    cheer:['鄉親看清楚，這才叫東山再起！','我才拍一下掌，你就從天而降？']},
-  {name:'辣台妹',ride:{pace:1.04,drive:1.94,bend:0.77,line:0.32,pass:0.68,delay:0.26,rise:1.14,gesture:'visor',tempo:1.06},
+  {name:'辣台妹',ride:{terrain:'climb',skill:0.87,pace:1.04,drive:1.94,bend:0.77,line:0.32,pass:0.68,delay:0.26,rise:1.14,gesture:'visor',tempo:1.06},
    style:'冷面放辣，貓比人大',
    horn:['叭這麼大聲，想想有同意嗎？','敢催我？你是我家那兩隻喔？'],
    pass:['想想！那個紅點是尾燈！','你很辣喔？我才是辣台妹耶！'],
    request:['想想都讓路了，你還不讓？','罐罐都開了，你還不動？'],
    rest:['我辣台妹，怎麼又在幫貓鏟土？','想想在吹冷氣，我在吃沙。'],
    cheer:['貓有九條命，你有一鍵救援。','四腳朝天，想想只給兩分。']},
-  {name:'仁醫',ride:{pace:0.88,drive:1.48,bend:1.12,line:-0.12,pass:0.12,delay:0.18,rise:1.12,gesture:'stretch',tempo:0.89},
+  {name:'仁醫',ride:{terrain:'ridge',skill:0.46,pace:0.88,drive:1.48,bend:1.12,line:-0.12,pass:0.12,delay:0.18,rise:1.12,gesture:'stretch',tempo:0.89},
    style:'聽診看到九局下',
    horn:['叭這麼急，掛哪一科？','我在聽診，你給我吹應援曲？'],
    pass:['盜壘！連壘包都給我載走了！','剛才那顆直球，怎麼會壓車？'],
    request:['滿壘了！你還在一壘泡茶？','前面那台，心跳有，車速零。'],
    rest:['脈搏一千八？我聽到怠速啦！','叫牛棚熱車，我要上去代騎！'],
    cheer:['落地前接殺！欸，漏接。','人回本壘了，車還在外野！']},
-  {name:'侯侯做事',ride:{pace:0.95,drive:1.68,bend:1,line:0.12,pass:0.36,delay:0.21,rise:1.2,gesture:'glove',tempo:1.18},
+  {name:'侯侯做事',ride:{terrain:'ridge',skill:0.65,pace:0.95,drive:1.68,bend:1,line:0.12,pass:0.36,delay:0.21,rise:1.2,gesture:'glove',tempo:1.18},
    style:'侯侯騎車，句句台語',
    horn:['叭甲按呢，你咧賣叭噗喔？','侯侯騎車，毋通一直叭啦！'],
    pass:['你咻一下，我食甲滿喙沙！','侯侯做代誌，煞予你超過去！'],
    request:['等甲花攏謝啊！你咧顧路喔？','侯侯做代誌，頭一項先讓路！'],
    rest:['我咧做代誌。啥代誌？歇睏！','侯侯做代誌，洗車明仔載。'],
    cheer:['叫你侯侯騎，無叫你侯侯飛！','哎喲喂，你對佗位飛落來的？']},
-  {name:'野獸先輩',ride:{pace:1.06,drive:2.23,bend:1.17,line:-0.27,pass:0.74,delay:0.51,rise:1.26,gesture:'sip',tempo:1.53},
+  {name:'野獸先輩',ride:{terrain:'creek',skill:0.72,pace:1.06,drive:2.23,bend:1.17,line:-0.27,pass:0.74,delay:0.51,rise:1.26,gesture:'sip',tempo:1.53},
    style:'空耳全開，紅茶常冰',
    horn:['吵死了！要喝杯冰紅茶嗎？','叭、叭、啊啊啊啊啊——！'],
    pass:['壓力馬斯內！這過彎不錯嘛！','哼、哼、啊啊啊啊啊——！'],
    request:['一一四五一四秒了！動啊！','好！來喔！啊你怎麼不走啦！'],
    rest:['久等了！只有冰紅茶，可以吧？','屋頂曬太陽，車怎麼騎上去？'],
    cheer:['哼、哼……怎麼從上面來啊！','壓力馬斯內！杯子一滴沒灑！']},
-  {name:'終極殺人王',ride:{pace:1.14,drive:2.36,bend:0.69,line:0.4,pass:0.98,delay:0.59,rise:0.75,gesture:'low',tempo:0.7},
+  {name:'終極殺人王',ride:{terrain:'climb',skill:0.98,pace:1.14,drive:2.36,bend:0.69,line:0.4,pass:0.98,delay:0.59,rise:0.75,gesture:'low',tempo:0.7},
    style:'唯快不破，目中無車',
    horn:['再叭，我用蛤蟆功回你！','你那兩聲，本王蹲著就能接。'],
    pass:['唯快不破！算你快了半個輪胎。','你超過的，只是本王的殘影。'],
    request:['讓開！我這一蹲可不是熄火。','敢擋本王？聽，整座山在呱。'],
    rest:['我才蹲一下，全山的蛙都拜師了。','天下武功，唯這顆石頭坐得住。'],
    cheer:['我才運了半成功力，你就飛了？','天外飛車？你也配跟本王比跳？']},
-  {name:'練武奇才',ride:{pace:1.08,drive:2.08,bend:0.79,line:0.3,pass:0.86,delay:0.24,rise:1.36,gesture:'guard',tempo:1.38},
+  {name:'練武奇才',ride:{terrain:'rock',skill:0.94,pace:1.08,drive:2.08,bend:0.79,line:0.3,pass:0.86,delay:0.24,rise:1.36,gesture:'guard',tempo:1.38},
    style:'天生奇才，招式全歪',
    horn:['叭我？有種下來比牽車啊！','再叭一聲，我任督二脈就通了！'],
    pass:['我讓你兩個輪子，有什麼好跩？','剛才那招，再慢個八倍給我看！'],
    request:['閃開！這招只教起步沒教停！','我數到三！一、二、二點五……'],
    rest:['十塊買的秘笈，第一頁教發車。','我蹲了十年馬步，結果車有坐墊。'],
    cheer:['天降奇才！咦，怎麼是你？','這招我也會！就是不會落地。']},
-  {name:'伊龍罵',ride:{pace:1.16,drive:2.5,bend:1.18,line:-0.04,pass:0.92,delay:0.35,rise:1.09,gesture:'sky',tempo:1.23},
+  {name:'伊龍罵',ride:{terrain:'climb',skill:0.78,pace:1.16,drive:2.5,bend:1.18,line:-0.04,pass:0.92,delay:0.35,rise:1.09,gesture:'sky',tempo:1.23},
    style:'火星移民，隨時發射',
    horn:['第二聲要訂閱。每月八美元。','再叭一次，我把喇叭改名叫 X。'],
    pass:['星鏈回報，你剛飛過我頭頂。','零百幾秒？不重要，我買了。'],
    request:['閃一下，火星發射窗快關了！','你不動？那我從底下挖隧道。'],
    rest:['看，火星！喔，鏡片都是紅土。','這裡有超充！充的是輪胎。'],
    cheer:['一級車體完美回收！人呢？','恭喜！你是首位登陸光華坑的人。']},
-  {name:'特朗普',ride:{pace:1.01,drive:2.11,bend:1.13,line:-0.36,pass:0.84,delay:0.65,rise:0.8,gesture:'wide',tempo:1.1},
+  {name:'特朗普',ride:{terrain:'ridge',skill:0.61,pace:1.01,drive:2.11,bend:1.13,line:-0.36,pass:0.84,delay:0.65,rise:0.8,gesture:'wide',tempo:1.1},
    style:'只輸給假碼表',
    horn:['巨大的喇叭。也許史上最大。','你叭兩聲，我叭十聲。成交。'],
    pass:['假消息！沒有人超得過我！','我大贏。只有碼表不這麼想。'],
    request:['我前面從來沒人。你移一下。','讓我過，你就排第二。多棒的交易！'],
    rest:['這棵樹跟我交情非常、非常好。','我打完十八洞，他們說這叫林道。'],
    cheer:['完美落地！地面應該向你道歉。','你沒摔，是山突然上升。']},
-  {name:'蜥蜴人',ride:{pace:0.99,drive:1.76,bend:0.84,line:0,pass:0.52,delay:0.45,rise:0.89,gesture:'scan',tempo:0.66},
+  {name:'蜥蜴人',ride:{terrain:'rock',skill:0.8,pace:0.99,drive:1.76,bend:0.84,line:0,pass:0.52,delay:0.45,rise:0.89,gesture:'scan',tempo:0.66},
    style:'努力通過人類驗證',
    horn:['（僵笑）正在下載受驚表情。','請選出所有含有喇叭的圖片。'],
    pass:['偵測到人類超車。上傳母星中。','（僵笑）此人類已超出動態牆。'],
    request:['解除封鎖。對，就是路中間的你。','動一下，證明你不是機器人。'],
    rest:['警告！體溫過低，請翻面曬。','（吐舌）我也很喜歡當人類。'],
    cheer:['你可能認識這棵樹。','正在載入同理心……1％。']},
-  {name:'杰哥',ride:{pace:1.03,drive:2.05,bend:1.24,line:0.16,pass:0.65,delay:0.55,rise:0.94,gesture:'beckon',tempo:1.3},
+  {name:'杰哥',ride:{terrain:'tour',skill:0.63,pace:1.03,drive:2.05,bend:1.24,line:0.16,pass:0.65,delay:0.55,rise:0.94,gesture:'beckon',tempo:1.3},
    style:'嘴硬逞勇，麵包管夠',
    horn:['你很勇嘛！敢叭杰哥？','吼，幹嘛那麼大聲啦！'],
    pass:['聽話，讓我看看你的車改得怎樣！','跑這麼快，你很勇喔？'],
@@ -236,10 +237,10 @@ const trailTraffic=(()=>{
    lotTurn.updateArcLengths()
   }
  }
- function startRide(humanOnly=false){
+ function startRide(humanOnly=false,seed){
   clear();clock=farPhase=0;preparePool();
   if(humanOnly)return;
-  riders.push(...lineup(plan));
+  riders.push(...lineup(plan,seed));
   move(0);update()
  }
  function rider(i,course,d,wait=0,side=0){
@@ -327,7 +328,7 @@ const trailTraffic=(()=>{
   return points
  }
  // 只有位在本車前進方向的空地可停靠。以實際行進秒數累計，等待和禮讓不算。
- function planBreaks(grid,circuits){
+ function planBreaks(grid,options,draws){
   const slots=grid.filter(r=>r.rest).map((r,i)=>{
    const slot={...r.stop,x:r.x,z:r.z};
    r.stop=slot;r.offBike=1;r.restAge=0;r.drink=0;
@@ -335,7 +336,7 @@ const trailTraffic=(()=>{
    return slot
   });
   const plans=new Map(),merges=new Map();
-  for(const course of circuits){
+  for(const {course} of options){
     merges.set(course,mergePoints(course));
     const list=[];
     for(const stop of slots){
@@ -346,7 +347,7 @@ const trailTraffic=(()=>{
     plans.set(course,list)
   }
   for(const r of grid){
-   r.itinerary={circuits,plans,merges,lap:0};
+   r.itinerary={options,plans,merges,lap:0,draw:draws[r.i],previous:null};
    r.places=plans.get(r.course);
    r.budget=clamp(620/r.habit.pace+((r.i*73)%151)-75,480,780);
    // 開局時車隊已分布在全線，回程車也可能已完成一段長騎。
@@ -358,6 +359,8 @@ const trailTraffic=(()=>{
   return hypot(p.x-x,p.z-z)>margin&&!riders.some(o=>o!==r&&hypot(o.x-x,o.z-z)<margin)
  }
  function parkingArc(r,stop,d,leaving){
+  // 同一處空地的兩個車位共用出口，不能同時把車頭轉到車轍中央。
+  if(riders.some(o=>o.arc&&o.stop?.site===stop.site))return null;
   const end=leaving?routePoint(r.course,d):stop.point;
   const x=leaving?end.x:stop.x,z=leaving?end.z:stop.z;
   const f=r.point.heading+r.bearing,k=clamp(hypot(x-r.x,z-r.z)*.33,1.1,3.7);
@@ -457,6 +460,14 @@ const trailTraffic=(()=>{
   // 起身收腳架，觀察來車。車道未清空就繼續等待，不把車放到玩家前面。
   if(r.retry>clock)return;
   r.retry=clock+.45;
+  const entry=routePoint(r.course,r.d);
+  // 另一條環線可能還差最後一個彎就會通過車位。不能只看這一圈的里程。
+  for(const other of riders){
+   if(other===r||other.rest||other.arc)continue;
+   const gap=roadGap(r,other);
+   if(gap<=0&&gap> -3-other.speed*2.4)return;
+   if(!Number.isFinite(gap)&&hypot(other.x-entry.x,other.z-entry.z)<3.4+other.speed*2.4)return
+  }
   for(const span of [6.8,5.2,8.5,4.3]){
    const q=routePoint(r.course,r.d+span);
    if(!gapFree(r,q.x,q.z,3.4))continue;
@@ -464,7 +475,10 @@ const trailTraffic=(()=>{
    if(!arc)continue;
    const mid=arc.curve.getPointAt(.55);
    if(!gapFree(r,mid.x,mid.z,2.45))continue;
-   if(riders.some(o=>o!==r&&!o.rest&&o.course===r.course&&o.d<r.d+span&&o.d>r.d-3-o.speed*2.4))return;
+   if(riders.some(o=>{
+    if(o===r||o.rest)return false;
+    const gap=roadGap(r,o);return gap>0&&gap<span
+   }))return;
    r.arc=arc;r.rest=false;r.foot=sign;r.side=0;r.lean=0;r.restAge=0;r.brake=true;
    return
   }
@@ -486,42 +500,100 @@ const trailTraffic=(()=>{
    whole(9),[pin.low,pin.base],...east]);
   const west=circuit('西稜延伸',[...startLegs,[start,pin.south],whole(5),[pin.low,marks[59]],
    whole(6),[marks[60],marks[61]],whole(8),[marks[62],marks[90]],whole(15),[marks[114],finish]]);
-  // 逃生坡的車友只從竹林坡底上西稜。玩家的舊計時捷徑下坡時，把整段留給玩家。
-  if(path.stages.some(s=>roadID(s.a)===4&&s.dir>0)){
-   const tower=circuit('電塔東溪',[...trails[0].parts.slice(0,trails[0].parts.findIndex(([a])=>roadID(a)===12)),
-    [marks[54],pin.base],...east]);
-   const claw=circuit('鬼爪陡坡',[...startLegs,[start,pin.split],whole(3),[pin.crown,finish]]);
-   return [tower,trails[1],creek,west,claw]
+  const descent=trails[0].parts.findIndex(([a])=>roadID(a)===12);
+  const tower=circuit('電塔東溪',[...trails[0].parts.slice(0,descent),[marks[54],pin.base],...east]);
+  // 每條候選線記錄技術門檻、濕滑與夜間負擔。路況數值為遊戲平衡，並非現地分級。
+  const options=[];
+  function offer(course,terrain,difficulty,wet,night,base){
+   const option={course,terrain,difficulty,wet,night,base,load:0};
+   options.push(option);return option
   }
-  return [trails[0],trails[1],creek,west]
+  const climb=offer(trails[1],'climb',.68,.74,.62,1);
+  const stream=offer(creek,'creek',.5,.94,.71,.96);
+  const ridge=offer(west,'ridge',.42,.32,.36,.94);
+  const eastTower=offer(tower,'rock',.81,1,.89,.64);
+  const shortcut=path.stages.some(s=>roadID(s.a)===4&&s.dir>0);
+  let loop;
+  if(shortcut){
+   // 舊計時捷徑需要下逃生坡，把整段留給玩家。
+   loop=offer(circuit('鬼爪陡坡',[...startLegs,[start,pin.split],whole(3),[pin.crown,finish]]),'climb',.91,.86,.86,.77)
+  }else{
+   loop=offer(trails[0],'tour',.56,.51,.42,1.52);
+   // 僅在竹林休息區到谷底的寬車轍雙向通行。兩端都不沿陡坡或左岸單轍逆走。
+   const link=circuit('竹林回西稜',[...startLegs,[start,pin.drop],whole(9),[pin.low,marks[54]],...trails[0].parts.slice(descent)]);
+   offer(link,'tour',.64,.67,.58,.72)
+  }
+  const coverage=[[stream,1],[climb,6],[ridge,5],[stream,2],[climb,8],[eastTower,11],[loop,shortcut?3:4],[ridge,15]];
+  return {options,coverage,rest:shortcut?eastTower:loop}
  }
- function lineup(path){
+ // 每位騎士各有一串抽選值，發言、畫面更新率和其他人的隨機事件不改變抽選順序。
+ function routeDraw(seed,i){
+  let state=(seed^Math.imul(i+1,0x9e3779b9))||1;
+  return ()=>{
+   state^=state<<13;state^=state>>>17;state^=state<<5;
+   return (state>>>0)/4294967296
+  }
+ }
+ function preference(habit,o){
+  const {terrain,skill,pass}=habit;
+  const exposure=(.54*wx.rain+.83*wx.mire)*o.wet+(wx.night ? .61 : 0)*o.night;
+  const challenge=o.difficulty+.34*exposure;
+  const match=terrain===o.terrain?3.4:1;
+  const caution=1.35-.65*skill-.33*pass;
+  return o.base*match*Math.exp(-4.2*max(0,challenge-skill-.05)-1.75*caution*exposure+
+   (pass-.5)*1.75*(o.difficulty-.5))
+ }
+ function weighted(items,weight,draw){
+  const scores=items.map(weight);
+  let pick=draw()*scores.reduce((sum,n)=>sum+n,0);
+  for(let i=0;i<items.length;i++)if((pick-=scores[i])<0)return items[i];
+  return items[items.length-1]
+ }
+ function chooseRoute(options,habit,draw,current,previous){
+  const next=weighted(options,o=>{
+   if(o.course===current)return 0;
+   const memory=o.course===previous ? .18 : 1;
+   // 估計相同路線的密度，長線能容納更多車，避免雨天大家同時擠進西稜。
+   const density=o.load*480/o.course.len;
+   return preference(habit,o)*memory/(1+density*density)
+  },draw);
+  next.load++;
+  return next.course
+ }
+ function lineup(path,seed=Math.floor(Math.random()*4294967296)){
   preparePool();
   if(path.lesson)return [];
-  const circuits=trafficRoutes(path),[route,hill,creek,west,claw]=circuits,grid=[];
-  function add(...args){grid.push(rider(grid.length,...args))}
-  add(route,11,1.4,1.31);add(route,22,.32,-.62);add(route,route.len-19);
-  // 開局就有支線車流。共道路段用世界座標留車距，避免不同里程的車重疊。
-  function seed(course,d){
+  const {options,coverage,rest}=trafficRoutes(path),n=path.free?40:36,grid=[];
+  const draws=Array.from({length:n+6},(_,i)=>routeDraw(seed,i));
+  const reserved=new Map(),available=Array.from({length:n-3},(_,i)=>i+3);
+  const draw=routeDraw(seed,n+6);
+  // 保留主要支線的開局覆蓋，依適性抽出車手，不綁死角色或整團比例。
+  for(const [o,id] of coverage){
+   const i=weighted(available,j=>preference(chatter[j%chatter.length].ride,o),draw);
+   available.splice(available.indexOf(i),1);
+   const leg=o.course.stages.find(t=>roadID(t.a)===id);
+   reserved.set(i,{course:o.course,d:mix(leg.begin,leg.end,.4)});o.load++
+  }
+  function place(i,course,d){
    for(let step=0;step<80;step++){
     const q=routePoint(course,d);
-    if(!grid.some(r=>hypot(r.x-q.x,r.z-q.z)<15)){add(course,d);return}
+    if(!grid.some(r=>r&&hypot(r.x-q.x,r.z-q.z)<15)){grid[i]=rider(i,course,d);return}
     d=d+17<course.len-40?d+17:66
    }
    throw Error('No starting space on '+course.short)
   }
-  const branches=[[creek,1],[hill,6],[west,5],[creek,2],[hill,8],[claw||west,claw?3:15]];
-  for(const [course,id] of branches){
-   const t=course.stages.find(t=>roadID(t.a)===id);
-   seed(course,mix(t.begin,t.end,.4))
+  const choose=i=>chooseRoute(options,chatter[i%chatter.length].ride,draws[i]);
+  grid[0]=rider(0,choose(0),11,1.4,1.31);
+  grid[1]=rider(1,choose(1),22,.32,-.62);
+  const last=choose(2);grid[2]=rider(2,last,last.len-19);
+  for(const [i,{course,d}] of reserved)place(i,course,d);
+  for(const [j,i] of available.entries()){
+   const course=choose(i);
+   place(i,course,course.len*(j+1+.17*sin(i*8))/(available.length+1))
   }
-  const lanes=[route,creek,route,hill,route,claw||west,route,west,route];
-  const count=(path.free?40:36)-grid.length;
-  for(let i=0;i<count;i++){
-   const course=lanes[i%lanes.length];
-   seed(course,course.len*(i+1+.17*sin(i*8))/(count+1))
-  }
-  addRestStops(grid,route);planBreaks(grid,circuits);
+  // 三處既有休息點都位於電塔回程，休息中的人先完成該圈，之後也自主選線。
+  addRestStops(grid,rest.course);rest.load+=grid.length-n;
+  planBreaks(grid,options,draws);
   return grid
  }
  function driver(){
@@ -624,6 +696,8 @@ const trailTraffic=(()=>{
   const dx=p.x-r.x,dz=p.z-r.z;
   const passed=dx*sin(r.requestHeading)-dz*cos(r.requestHeading)>3.5;
   if(r.stopped>.85&&(passed||hypot(dx,dz)>31||r.stopped>7.5)||r.yielding>12){
+   // 慢車在濕地可能還沒騎完這段。停讓時間到也不切回正在經過的玩家身上。
+   if(r.stopped&&!passed&&dx*dx+dz*dz<36&&(p.v>.18||dx*dx+dz*dz<2.6**2))return {desired:0,side:r.side};
    // 玩家已通過時，別的環線仍可能有車沿同一條車轍超越。等車尾離開再從路肩起步。
    if(r.stopped)for(const other of riders){
     if(other===r||other.rest||other.arc||other.yielding)continue;
@@ -666,11 +740,15 @@ const trailTraffic=(()=>{
   const [x,z]=offset(q,side),wheel=footprint(x,z,.34);
   return wheel.stone+wheel.penetration<.14&&!wheel.barrier
  }
+ function valleyBend(s){return s>pin.base-24&&s<pin.base+4}
  // 只在需要換線時探路。前車、對向來車及其他分支的匯入車都要留出空間。
  function playerCorridor(r,gap,edge,sign,meeting){
   const q=r.point,range=clamp(gap+(meeting?1:p.v<.4?3:7),4,19);
   const side=sign*max(.6,1.27+.09*wx.level+edge*sign);
   if(abs(side)>1.65)return false;
+  // 萊爾富谷底的迴頭彎在短短幾公尺內轉過百餘度，進彎前預留完整超車距離。
+  // 玩家隨時可能重新起步，不能依當下靜止的車尾判斷內側有空間。
+  if(!meeting&&valleyBend(q.s))return false;
   // 分岔急彎的內側會切過前車的後輪，改探外線或等前車離開路口。
   if(!meeting)for(const stage of r.course.stages){
    const to=stage.end-r.d;
@@ -711,6 +789,15 @@ const trailTraffic=(()=>{
    r.playerSide=0;return {desired,side}
   }
   const pass=r.habit.pass,stopped=p.v<.4,lead=max(0,p.v*facing);
+  // 彎前就開始超車，卻仍和玩家並排。先沿原側收油，等玩家拉開才併回。
+  if(r.playerSide&&valleyBend(q.s)&&facing>.55&&gap> -2.4){
+   if(gap<3.5){
+    const sign=r.playerSide;
+    return {desired:min(desired,max(0,lead-1.15)),side:sign*clamp(1.35+edge*sign,.68,1.65),paddle:true}
+   }
+   r.playerSide=0;
+   desired=min(desired,lead)
+  }
   const slow=stopped||facing>.65&&lead<desired-(1.2-.9*pass+.2*wet);
   if(!r.playerSide&&gap>0&&(meeting||slow)&&!r.passing&&clock>=(r.playerCheck||0)&&
      gap<(meeting?15:stopped?9:7+4*pass)&&!r.hold&&!r.hit&&clock>=r.wait){
@@ -934,13 +1021,28 @@ const trailTraffic=(()=>{
      for(const b of theirs){
       const from=b.d-other.d;
       if(a.key!==b.key||from< -3.5||from>12)continue;
-      if(to>from+.1||abs(to-from)<=.1&&r.i>other.i)desired=min(desired,max(0,(to-3.6)*.85));
+      // 竹林入口兩條線在標定交點前已並攏，從較後方留出一個車身。
+      if(to>from+.1||abs(to-from)<=.1&&r.i>other.i){
+       const stop=a.key===21?clamp(from+3.6,3.6,8.2):3.6;
+       desired=min(desired,max(0,(to-stop)*.85))
+      }
       joining=true
      }
     }
     if(joining)continue
    }
-   if(other.rest&&abs(along)<16&&abs(other.side)>2.2)continue;
+   if(other.rest&&abs(other.side)>2.2){
+    if(abs(along)<16)continue;
+    // 竹林休息區有幾條路在彎心交會。下一段已轉開時，不把彎外的停車誤判為擋路。
+    if(gap>=0&&gap<9&&abs(across)<2.4){
+     let clear=true;
+     for(let d=0;d<=gap+2;d+=1){
+      const a=routePoint(course,r.d+d);
+      if(hypot(a.x-other.x,a.z-other.z)<2.05){clear=false;break}
+     }
+     if(clear)continue
+    }
+   }
    if(habit&&!apron&&!r.passing&&!r.playerSide&&!r.yielding&&!r.hit&&clock>=r.wait&&room>=.78&&
       alignment>.94&&along>0&&along<12&&!other.rest&&!other.arc&&!other.yielding&&gap>0&&
       abs(turn)<.2&&obstacle<.15)tryPass(r,other,gap,target,along);
@@ -1025,6 +1127,19 @@ const trailTraffic=(()=>{
      p.s>pin.ridge-4-clamp(p.v*3,0,15)&&p.s<pin.ridge+3.5&&cos(p.heading-at(pin.ridge).heading)>.5){
    desired=min(desired,max(0,(q.s-tracks[4].from-4)*.85))
   }
+  // 西稜岔口有約八公尺共用路面，兩條中心線幾乎重合，雙向都提早靠右。
+  if(!r.yielding&&!r.playerSide){
+   const ridge=q.s-pin.ridge,spur=q.s-tracks[13].from;
+   if(ridge>=-16&&ridge<3||spur>=0&&spur<15||q.reversePath&&q.s>=tracks[4].from&&q.s<tracks[4].from+5){
+    side=.91;paddle=true;
+    if(meeting)r.meetSign=1
+   }
+  }
+  // 仍與玩家並排時，其他車的讓路目標不能把已拉開的側距收回去。
+  if(r.playerSide&&abs(ahead)<2.5&&abs(lateral)<2){
+   const sign=r.playerSide;
+   side=sign*min(1.65,max(sign*side,sign*r.side,sign*(r.side+lateral)+1.36))
+  }
   // 會車線已檢查過路肩和樹幹，窄轍不能再用一般跟車限幅把雙方推回中央。
   if(!r.yielding&&!r.playerSide&&(!meeting||nearestPass!==Infinity))side=clamp(side,-room-.2,room+.2);
   if(!lot&&r.d>course.len-10)desired=min(desired,1.96);
@@ -1075,7 +1190,9 @@ const trailTraffic=(()=>{
    // 只在停車場共用出口換下一圈。保持速度、側距和剩餘里程。
    if(r.itinerary){
     const trip=r.itinerary;
-    r.course=trip.circuits[(trip.circuits.indexOf(course)+1+r.i%(trip.circuits.length-1))%trip.circuits.length];
+    trip.options.find(o=>o.course===course).load--;
+    r.course=chooseRoute(trip.options,habit,trip.draw,course,trip.previous);
+    trip.previous=course;
     r.places=trip.plans.get(r.course);trip.lap++
    }
   }

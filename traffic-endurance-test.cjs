@@ -5,7 +5,7 @@ function install(){
  window.trafficRun=async (weather,seconds)=>{
   wx=climateFor(weather,.8);
   const t=trailTraffic;
-  t.startRide();
+  t.startRide(false,43);
   const stats={weather,seconds,riders:t.riders.length,trees:forestGrid.size,logs:woodGrid.size,passes:0,
    aborted:0,impacts:0,longestWait:0,first:[],byName:{}};
   const attempts=new Map(),waiting=new Float32Array(t.riders.length),active=new Set(),hits=new Set();

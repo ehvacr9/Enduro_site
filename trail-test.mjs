@@ -566,7 +566,7 @@ source.push(`
   const savedPlan=plan,oldStart=started;
   started=true;
   for(const route of trails){
-   plan=route;setup(0,launchS);trailTraffic.startRide();p.x=10000;
+   plan=route;setup(0,launchS);trailTraffic.startRide(false,43);p.x=10000;
    let longest=0;
    for(let j=0;j<12000;j++){
     trailTraffic.move(.1);
@@ -602,7 +602,7 @@ source.push(`
  const botEvents=['horn','pass','request','rest','cheer'];
  const botLines=new Set();
  for(const route of trails){
-  plan=route;setup(0,launchS);trailTraffic.startRide();
+  plan=route;setup(0,launchS);trailTraffic.startRide(false,43);
   const {riders,pool,routePoint}=trailTraffic;
   assert.equal(riders.length,route.free?46:42);
   const moving=riders.filter(r=>!r.rest),circuits=new Set(moving.map(r=>r.course));
@@ -612,7 +612,8 @@ source.push(`
   for(const course of circuits){
    for(const leg of course.stages){
     const id=roadID(leg.a);
-    assert.equal(leg.dir,id===31||id===4?-1:1,course.short+' road '+id);
+    const link=leg.a===pin.low&&leg.b===marks[54];
+    assert.equal(leg.dir,id===31||id===4||link?-1:1,course.short+' road '+id);
     if(route===trails[3])assert.notEqual(id,4,'Leave the downhill shortcut clear');
     if(!leg.begin)continue;
     const a=routePoint(course,leg.begin-.01),b=routePoint(course,leg.begin);
@@ -664,7 +665,7 @@ source.push(`
   trailTraffic.clear();assert.ok(!riders.length&&pool.every(o=>!o.root.visible&&!o.owner))
  }
  // 從路面接近並鳴笛，回應動作隨車流計時。按第二次不應重播動作開頭。
- setup(0,launchS);trailTraffic.startRide();
+ setup(0,launchS);trailTraffic.startRide(false,43);
  for(const r of trailTraffic.riders.filter(r=>r.rest)){
   const q=trailTraffic.routePoint(r.course,r.d);
   Object.assign(p,{x:q.x-q.fx*4,z:q.z-q.fz*4,height:q.y,heading:q.heading});
@@ -679,7 +680,7 @@ source.push(`
  }
  trailTraffic.clear();
  // 在同一車速下跨越升檔點，確認斷油、轉速落差和減速退檔。
- setup(0,launchS);trailTraffic.startRide();
+ setup(0,launchS);trailTraffic.startRide(false,43);
  const other=trailTraffic.riders[2],bike=other.bike;
  other.load=.42;other.speed=bike.road[0]*bike.shiftAt*.71/bike.rev;
  other.rpm=other.speed*bike.rev/bike.road[0];const preShift=other.rpm;
@@ -691,7 +692,7 @@ source.push(`
  assert.equal(other.gear,1);assert.ok(other.pedal<0);
  // 朝北追撞車尾、同向低速與橫向擦撞。貼近時仍完整繪製。
  function impactTest(speed,side=0){
-  setup(0,launchS);trailTraffic.startRide();
+  setup(0,launchS);trailTraffic.startRide(false,43);
   const r=trailTraffic.riders[0];
   Object.assign(p,{x:0,z:0,height:0,v:speed,vz:-speed,heading:0});
   Object.assign(r,{x:side,z:-1.93,speed:0,point:{fx:0,fz:-1}});
@@ -706,7 +707,7 @@ source.push(`
  console.log('Passed traffic movement, junctions, parking loop and cleanup on all routes')
  // 從土坪回程開始追蹤同一輛車，完整跑過迴轉、入位、喝水和併回林道。
  {
-  plan=trails[0];setup(0,launchS);trailTraffic.startRide();
+  plan=trails[0];setup(0,launchS);trailTraffic.startRide(false,43);
   const t=trailTraffic,parked=t.riders.filter(o=>o.rest),r=t.riders[2],rig=t.pool[r.i];
   const bays=new Set(parked.map(o=>o.stop));
   let arrived=false,sipped=false,left=false,wrapped=false,walked=false,looked=false,checked=false,settled=false;
@@ -744,7 +745,7 @@ source.push(`
  {
   plan=trails[3];setup(0,launchS);p.x=10000;
   const t=trailTraffic;
-  t.startRide();
+  t.startRide(false,43);
   const a=t.riders[9],c=t.riders[37];
   t.riders.splice(0,t.riders.length,a,c);
   for(const [r,course,d,side] of [[a,plan,1234.8,.78],[c,trails[0],3089.4,.58]]){
@@ -759,7 +760,7 @@ source.push(`
  {
   plan=trails[0];check=0;setup(0,launchS);p.x=-2000;
   const traffic=trailTraffic;
-  traffic.startRide();
+  traffic.startRide(false,43);
   const all=traffic.riders.slice();
   traffic.riders.length=0;
   function atD(i,d,speed=3){
@@ -808,7 +809,7 @@ source.push(`
  // 五人縱隊遇到停在中央的玩家。寬路逐台超越，窄路等出口清空再走。
  {
   plan=trails[0];check=0;setup(0,launchS);
-  const t=trailTraffic,crew=t.lineup(plan),climate=wx;
+  const t=trailTraffic,crew=t.lineup(plan,43),climate=wx;
   for(const weather of [1,2])for(const d of [75,1696]){
    wx=climateFor(weather,.8);
    const q=t.routePoint(plan,d);
@@ -853,11 +854,11 @@ source.push(`
  {
   plan=trails.find(route=>route.free);setup(0,launchS);
   const t=trailTraffic,climate=wx;wx=climateFor(1,.8);
-  const crew=t.lineup(plan);
+  const crew=t.lineup(plan,43);
   for(const shift of [-1,0,1]){
    for(const [i,d,speed,side] of [[2,873.15,4.71,-1.3],[44,3437.96+shift,2.18,-.23]]){
-    const r=crew[i],q=t.routePoint(r.course,d);
-    t.riders.push({...r,d,point:q,side,rest:false,x:q.x-q.fz*side,z:q.z+q.fx*side,
+    const r=crew[i],q=t.routePoint(trails[0],d);
+    t.riders.push({...r,course:trails[0],d,point:q,side,rest:false,x:q.x-q.fz*side,z:q.z+q.fx*side,
      wait:0,speed,stop:null,effort:0,playerSide:i===2?-1:0})
    }
    const [passing,merging]=t.riders;
@@ -876,11 +877,12 @@ source.push(`
  // 喇叭停讓後，另一環線從萊爾富右線超過。兩車的環線里程相差十多公尺。
  {
   plan=trails[0];setup(0,launchS);p.x=-2000;
-  const t=trailTraffic,crew=t.lineup(plan);
+  const t=trailTraffic,crew=t.lineup(plan,43);
   const atDrop=(i,x,side,speed)=>{
-   const r=crew[i],leg=r.course.stages.find(s=>s.a===tracks[9].from);
-   const d=leg.begin+x,q=t.routePoint(r.course,d);
-   return {...r,d,point:q,side,x:q.x-q.fz*side,z:q.z+q.fx*side,wait:0,speed,effort:0}
+   const r=crew[i],course=i===0?trails[0]:crew.find(a=>a.course.short==='竹林東溪').course;
+   const leg=course.stages.find(s=>s.a===tracks[9].from);
+   const d=leg.begin+x,q=t.routePoint(course,d);
+   return {...r,course,d,point:q,side,x:q.x-q.fz*side,z:q.z+q.fx*side,wait:0,speed,effort:0}
   };
   const bay=atDrop(0,17,-1.05,0),next=atDrop(3,15.5,.25,1.7);
   assert.ok(abs(bay.d-next.d)>10);
@@ -894,11 +896,106 @@ source.push(`
   assert.ok(!bay.yielding&&bay.speed>.5&&next.point.s>bay.point.s+2);
   t.clear()
  }
+ // 萊爾富迴頭彎前等玩家重新起步，避免從瞬間空出的內側超越。
+ {
+  const t=trailTraffic,climate=wx;
+  plan=trails[0];setup(0,launchS);t.clear();wx=climateFor(1,.8);
+  const leg=plan.stages.find(s=>s.a<=pin.base&&s.b>=pin.base&&roadID(s.a)===0);
+  const bend=leg.begin+pin.base-leg.a,d=bend-13,q=t.routePoint(plan,d);
+  const r={...t.lineup(plan,43)[8],course:plan,d,point:q,x:q.x,z:q.z,speed:3.3,side:0,wait:0,effort:0};
+  t.riders.push(r);
+  for(let n=0;n<930;n++){
+   const a=t.routePoint(plan,bend-7+max(0,n-240)*1.45/60);
+   Object.assign(p,{x:a.x,z:a.z,s:a.s,height:a.y,heading:a.heading,v:n>240?1.45:0});
+   t.move(1/60);
+   assert.ok(!r.hit&&hypot(r.x-p.x,r.z-p.z)>1.75);
+   if(r.d<bend+3)assert.ok(!r.playerSide)
+  }
+  assert.ok(r.d>bend+3);
+  // 已並排才發現剩餘直線不足，不能在玩家身旁直接回到車轍。
+  const slow=t.routePoint(plan,bend-14);
+  Object.assign(r,{point:slow,d:bend-14,x:slow.x+1.5*slow.fz,z:slow.z-1.5*slow.fx,
+   speed:2.5,side:-1.5,playerSide:-1,lateralSpeed:0});
+  for(let n=0;n<360;n++){
+   const a=t.routePoint(plan,bend-13.5+n*2/60);
+   Object.assign(p,{x:a.x,z:a.z,s:a.s,height:a.y,heading:a.heading,v:2});
+   t.move(1/60);
+   assert.ok(hypot(r.x-p.x,r.z-p.z)>1.25)
+  }
+  assert.ok(!r.playerSide&&r.d<bend-4);
+  t.clear();wx=climate
+ }
+ // 重播同一批選線機會，只推進停車場出口決策，和下方的連續物理測試分開計數。
+ {
+  const t=trailTraffic,climate=wx;
+  plan=trails[4];setup(0,launchS);p.x=10000;t.clear();
+  const samples=[];
+  for(const weather of [0,1,2,3]){
+   wx=climateFor(weather,weather===1?.8:0);
+   const group=t.lineup(plan,43),options=group[0].itinerary.options;
+   const rows=group.slice(0,14).map(r=>({name:r.person[0],seen:new Set(),changes:0,choices:{},next:new Map()}));
+   const counts=options.map(()=>0);
+   for(let lap=0;lap<80;lap++)for(let i=0;i<14;i++){
+    const r=group[i],row=rows[i],prev=r.course,last=r.itinerary.previous;
+    r.d=prev.len+100;r.point=t.routePoint(prev,r.d);
+    t.advance(r,0);
+    assert.notEqual(r.course,prev);
+    assert.equal(r.itinerary.lap,lap+1);
+    assert.equal(r.itinerary.previous,prev);
+    const k=options.findIndex(o=>o.course===r.course);
+    row.seen.add(k);counts[k]++;row.choices[k]=(row.choices[k]||0)+1;
+    if(r.course!==last)row.changes++;
+    if(!row.next.has(prev))row.next.set(prev,new Set());
+    row.next.get(prev).add(k)
+   }
+   for(const row of rows){
+    assert.ok(row.seen.size>=4&&row.changes>50,row.name+' variety');
+    assert.ok([...row.next.values()].some(set=>set.size>=3),row.name+' fixed cycle')
+   }
+   for(const o of options)assert.equal(o.load,group.filter(r=>r.course===o.course).length);
+   samples.push(counts);
+   console.log('Route choices',wx.name,counts.join('/'),rows.map(r=>r.seen.size).join(''));
+   if(!weather){
+    // 晴天同場重播，偏好爬坡的車手與保守車手在技術線的分布應不同。
+    assert.ok(rows[8].choices[0]>rows[5].choices[0]);
+    assert.ok(rows[9].choices[3]>rows[3].choices[3]);
+    assert.ok(rows[2].choices[1]>rows[1].choices[1])
+   }
+  }
+  for(const row of samples.slice(1)){
+   assert.ok(row[2]>samples[0][2]&&row[3]<samples[0][3],'weather preference')
+  }
+  wx=climate
+ }
+ // 竹林坡底至谷底的雙向測試。用不同環線的里程在寬線兩端放車，確認雙方會車後各自通過。
+ {
+  const t=trailTraffic,climate=wx;
+  plan=trails[4];setup(0,launchS);p.x=10000;
+  for(const weather of [0,1,2,3]){
+   wx=climateFor(weather,.8);t.clear();
+   const crew=t.lineup(plan,43),mid=(marks[54]+pin.low)/2;
+   for(const [name,dir] of [['電塔東溪',1],['竹林回西稜',-1]]){
+    const r=crew.find(o=>!o.rest&&o.course.short===name);
+    const leg=r.course.stages.find(l=>l.dir===dir&&min(l.a,l.b)<mid&&max(l.a,l.b)>mid);
+    const d=leg.begin+abs(mid-leg.a)-14,q=t.routePoint(r.course,d);
+    t.riders.push({...r,d,point:q,x:q.x,z:q.z,side:0,effort:0,speed:3.4,wait:0})
+   }
+   const [a,b]=t.riders;let nearestGap=Infinity;
+   for(let i=0;i<1000;i++){
+    t.move(1/60);
+    nearestGap=min(nearestGap,hypot(a.x-b.x,a.z-b.z));
+    assert.ok(!a.hit&&!b.hit)
+   }
+   assert.ok(a.point.s>mid&&b.point.s<mid&&nearestGap>1.05);
+   console.log('Meeting',wx.name,nearestGap.toFixed(2));
+  }
+  t.clear();wx=climate
+ }
  // 固定遠車更新間隔，重現停車場出入口交叉，以及竹林坡與支線對向會車。
  {
   plan=trails.find(route=>route.free);check=0;setup(0,launchS);p.x=-2000;
   const traffic=trailTraffic,active=new Set(),overtaking=new Map();
-  traffic.startRide();
+  traffic.startRide(false,43);
   const waiting=new Uint16Array(traffic.riders.length),leaders=new Set();
   let passes=0,longestWait=0;
   for(let i=0;i<12000;i++){
@@ -922,10 +1019,10 @@ source.push(`
   traffic.clear()
  }
  // 鳴笛後前車停讓，遠車保持行進。超過並留出距離後起步。
- plan=trails[0];check=0;setup(0,launchS);trailTraffic.startRide();
+ plan=trails[0];check=0;setup(0,launchS);trailTraffic.startRide(false,43);
  const t=trailTraffic,lead=t.riders[0];
  {
-  const [rear,front]=t.lineup(plan);
+  const [rear,front]=t.lineup(plan,43);
   for(const [r,d,speed] of [[rear,75,7],[front,76.95,1]]){
    const point=t.routePoint(plan,d);
    Object.assign(r,{d,side:0,x:point.x,z:point.z,point,speed})
@@ -967,7 +1064,7 @@ source.push(`
  for(let n=0;n<44;n++)t.move(.05);
  assert.ok(!lead.yielding&&lead.speed>.5);
  t.clear();
- setup(0,launchS);t.startRide();
+ setup(0,launchS);t.startRide(false,43);
  const greeting=t.riders[0];p.heading=greeting.point.heading;p.v=4;
  for(const d of [-2,1]){
   p.x=greeting.x+greeting.point.fx*d;p.z=greeting.z+greeting.point.fz*d;
@@ -978,14 +1075,14 @@ source.push(`
  p.height=greeting.point.y;p.x=greeting.x-2*greeting.point.fx;p.z=greeting.z-2*greeting.point.fz;
  assert.ok(t.yieldToHorn()>0&&greeting.yielding&&t.speech===pass,'horn yields without replacing a greeting');
  t.clear();
- setup(0,launchS);t.startRide();
+ setup(0,launchS);t.startRide(false,43);
  const parked=t.riders.find(r=>r.rest);
  t.riders.splice(0,t.riders.length,parked);
  p.x=parked.x-3;p.z=parked.z;p.heading=PI/2;p.height=parked.point.y;
  t.yieldToHorn();
  assert.ok(t.speech?.r===parked&&parked.personality.rest.includes(t.speech.text));
  t.clear();
- setup(0,launchS);t.startRide();
+ setup(0,launchS);t.startRide(false,43);
  const helperBot=t.riders[0];t.riders.splice(1);
  function justBehind(r){
   p.x=r.x-4*r.point.fx;p.z=r.z-4*r.point.fz;p.heading=r.point.heading;p.height=r.point.y
@@ -995,7 +1092,7 @@ source.push(`
  p.recovery=null;t.move(.05);
  assert.ok(t.speech?.r===helperBot&&helperBot.personality.cheer.includes(t.speech.text));
  t.clear();
- setup(0,launchS);t.startRide();
+ setup(0,launchS);t.startRide(false,43);
  const target=t.riders[0],sameName=t.riders[botNames.length];t.riders.splice(1);
  assert.equal(target.person[0],sameName.person[0]);
  justBehind(target);t.yieldToHorn();
@@ -1013,7 +1110,7 @@ source.push(`
  console.log('Passed',botNames.length,'bot profiles,',botLines.size,'lines, rest, recovery, horn spam and human-only mode');
  t.clear();
  // 等候起步或在路肩不催促。後車確實被擋住後才開口，玩家讓開就撤掉提示。
- setup(0,launchS);t.startRide();
+ setup(0,launchS);t.startRide(false,43);
  const rider=t.riders[0],q=t.routePoint(plan,75);t.riders.splice(1);
  Object.assign(rider,{point:q,x:q.x,z:q.z,d:75,speed:0,wait:0,side:0});
  p.heading=q.heading;
@@ -1035,7 +1132,7 @@ source.push(`
  t.clear();
  // 逐一觸發兩個版本。上一句設為另一句，驗證防重複和實際事件分派，不限制角色用字。
  {
-  const cast=t.lineup(plan).slice(0,botNames.length),heard=new Set();
+  const cast=t.lineup(plan,43).slice(0,botNames.length),heard=new Set();
   for(const bot of cast)for(const event of botEvents)for(const variant of [0,1]){
    setup(0,q.s);
    const lines=bot.personality[event];
@@ -1064,7 +1161,7 @@ source.push(`
  for(const distance of [0,85,147,410,600,1340,2320,4250]){
   check=plan.targets.filter(q=>q.metres<distance).length;
   const node=plan.nodes.find(q=>q.metres>=distance);
-  setup(0,node.s);p.heading=node.heading;t.startRide();togglePilot();
+  setup(0,node.s);p.heading=node.heading;t.startRide(false,43);togglePilot();
   const other=t.riders[0],q=t.routePoint(plan,distance+6);
   t.riders.splice(1);t.update();
   Object.assign(other,{d:distance+6,side:0,x:q.x,z:q.z,point:q,speed:2,wait:0});
@@ -1086,7 +1183,7 @@ source.push(`
  }
  // 兩車已經停住，讓路車來自另一條共用路線。兩側都必須能起步繞過。
  for(const side of [-.8,.8]){
-  check=0;setup(0,launchS);p.heading=launchPoint().heading;t.startRide();togglePilot();
+  check=0;setup(0,launchS);p.heading=launchPoint().heading;t.startRide(false,43);togglePilot();
   t.riders.splice(1);t.update();
   const other=t.riders[0],course=trails[1],d=p.pilot.d+2.55,q=t.routePoint(course,d);
   Object.assign(other,{course,d,point:q,x:q.x-q.fz*side,z:q.z+q.fx*side,side,speed:0,wait:0});
@@ -1104,7 +1201,7 @@ source.push(`
  }
  check=0;
  // 飛行時不改變路線里程，模型要跟著鏡頭出現在遠方信標的位置。
- setup(0,launchS);t.startRide();
+ setup(0,launchS);t.startRide(false,43);
  const saved=t.riders.map(r=>r.d);
  for(const rider of t.riders){
   t.update({x:rider.x,y:rider.point.y+3,z:rider.z},t.riders);
@@ -1117,7 +1214,7 @@ source.push(`
  // 預讀正負坡、短木、石緣與出彎。傳動事件由腳踏板與聲浪共用。
  function clearRoad(){return true}
  buildTimber();
- const actor=t.lineup(plan)[0];actor.speed=3;actor.wait=0;
+ const actor=t.lineup(plan,43)[0];actor.speed=3;actor.wait=0;
  let climb=0,down=0,turning=0,over=0;
  for(let i=0;i<plan.len;i+=.6){
   actor.d=i;actor.point=t.routePoint(plan,i);
@@ -1172,7 +1269,7 @@ source.push(`
  }
  console.log('Autopilot cold and warm ignition passed on',bikes.length,'bikes');
  // 自駕交還、救援後仍不列入排名，手動成績只保留同場次最快紀錄。
- setup(1,launchS);t.startRide();togglePilot();
+ setup(1,launchS);t.startRide(false,43);togglePilot();
  for(let i=0;i<480;i++)simulate(step);
  assert.ok(p.pilot&&p.v>1&&p.pilot.d>5&&record.assisted);
  function rescuePilot(kind){
