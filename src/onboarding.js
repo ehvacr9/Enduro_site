@@ -19,28 +19,28 @@ const orientationGuide=(()=>{
  // 只有從入口選擇開始才會串起三階段。單獨選新手路線仍可自由練習。
  let phase='';
  const assistance=[
-  ['pov','camera','切換騎乘視角',touchRide?'點相機切換。第一人稱拖曳後放手回正，第三人稱保留角度，雙指可縮放。':'按 [V] 切換。第一人稱左鍵拖曳後放開回正，第三人稱保留角度，滾輪可縮放。'],
-  ['mapbox','map','找路與定位',touchRide?'點小地圖暫停查看全圖，雙指縮放。點羅盤可切換地圖朝向。':'按 [M] 暫停查看全圖，滾輪縮放。按 [H] 切換地圖朝向。'],
-  ['rideFly','fly','飛到空中探路',touchRide?'點紙飛機暫停騎乘，從空中看路線。結束飛行就能接著騎。':'按 [F] 暫停騎乘，從空中看路線。結束飛行就能接著騎。'],
-  ['rideKeys','keys','忘了怎麼操作？',touchRide?'點鍵盤查看操控方式。卡住時，點右上方的救援鍵回到路線。':'按 [K] 查看鍵盤操作。卡住時按 [R] 救援，回到路線後留意檔位。'],
-  ['pause','pause','暫停與調整',touchRide?'暫停後可以調整陀螺儀或查看個人設定。現在來看看這一趟的練習成果。':'騎乘中按 [Esc] 暫停，也能查看個人設定。現在來看看練習成果。']
+  ['pov','camera','切換視角',touchRide?'相機鍵切換視角。第一人稱放手回正，第三人稱可繞車、雙指縮放。':'[V] 切換視角。第一人稱拖曳後放開回正，第三人稱可繞車、滾輪縮放。'],
+  [touchRide?'miniOpen':'mapbox','map','小地圖',touchRide?'點小地圖會暫停騎乘並展開地圖。單指拖曳，雙指縮放。':'[M] 展開地圖並暫停騎乘。滾輪縮放，[H] 切換朝向。'],
+  ['rideFly','fly','3D 飛行',touchRide?'紙飛機鍵讓你從空中找路。返回時，車仍停在原地。':'[F] 從空中探路，再按一次就能回到原處接著騎。'],
+  ['rideKeys','keys','操作說明',touchRide?'鍵盤圖示會打開操作說明。可分頁查找換檔、平衡與救援。':'[K] 打開操作說明。選取鍵盤上的彩色按鍵，就能查看用法。'],
+  ['pause','pause','暫停選單',touchRide?'想調整轉向手感？暫停後可重新校正陀螺儀、調整靈敏度。':'[Esc] 暫停騎乘。可查看個人設定，準備好再繼續。']
  ];
  const lobby=[
-  ['list','rotate','換一台車試試',touchRide?'點下方車款換車。單指繞車查看，雙指放大細節。':'點下方車款或按 [←] [→] 換車。拖曳旋轉，滾輪縮放。'],
-  ['soundTools','play','看儀表、聽聲浪','切換儀表視角，或播放避震、燈號與聲音。再按一次就能停止播放。'],
-  ['wash','wash','騎完去洗車','依照車況清洗、保養，完成後按「去越野」回車庫。'],
-  ['tools','keys','車庫工具列','在這裡切換天氣、查看水晶球收藏與排行榜。想改名或同步紀錄，打開「個人設定」。'],
-  ['launch','flag','準備好上林道了','選好路線，按「開始騎乘」單人出發，或進入「線上模式」和車友一起騎。']
+  ['list','rotate','選擇車款',touchRide?'點下方換車。單指旋轉，雙指縮放。':'點選車款或按 [←] [→] 換車。拖曳旋轉，滾輪縮放。'],
+  ['soundTools','play','看儀表、聽聲浪','查看儀表、避震和燈號，也能試聽引擎聲與喇叭。'],
+  ['wash','wash','去洗車','依車況清洗、保養。按「去越野」回車庫。'],
+  ['tools','keys','車庫工具列','選天氣、看收藏和排名。到「個人設定」改名或同步紀錄。'],
+  ['launch','flag','選好路線就出發','自己騎，或加入線上房間。']
  ];
  const preparation=[
-  ['kitOpen','outfit','準備你的裝備','點「穿裝備」，替騎士搭配一套裝備。'],
-  ['kitRack','outfit','點下方任一部位開始試穿',''],
-  ['wardrobe','outfit','挑選款式和配色',''],
-  ['kitBack','outfit','裝備就緒，點「去越野」',''],
-  ['routeSelect','map','打開路線鎖定','點橘框裡的路線縮圖，選擇練習場地。'],
-  ['lessonRoute','map','選擇新手教學','點「新手教學」，在柏油環線分段練習。'],
-  ['lockRoute','lock','確認路線','點「確認路線」，準備出發。'],
-  ['start','flag','出發練習','點「開始騎乘」，進入第一關。']
+  ['kitOpen','outfit','先穿裝備','點橘框裡的「穿裝備」打開試穿間。'],
+  ['kitRack','outfit','點下方任一部位，開始試穿',''],
+  ['wardrobe','outfit','選款式和配色，或沿用原裝備',''],
+  ['kitBack','outfit','點「去越野」回車庫選路線',''],
+  ['routeSelect','map','選擇練習路線','點橘框裡的路線縮圖。'],
+  ['lessonRoute','map','點「新手教學」','沿停車場外的柏油環線練習。'],
+  ['lockRoute','lock','鎖定柏油環線','點下方「確認路線」回車庫。'],
+  ['start','flag','開始第一關','點「開始騎乘」，先看起步示範。']
  ];
  const fittingSteps=new Set(['kitRack','wardrobe','kitBack']);
  let index=0,lesson=false,reviewing=false,stopDemo,task;
@@ -95,7 +95,7 @@ const orientationGuide=(()=>{
   const checking=$('wardrobe').inert,dirty=!$('kitApply').disabled,failed=!$('kitError').hidden;
   next.hidden=checking||dirty&&!failed;
   next.innerHTML=(failed?'沿用原裝備':'沿用這套')+icon('right');
-  $('introTitle').textContent=checking?'已儲存，正在檢查裝備':failed?'無法儲存，可重試或還原':dirty?'搭配完成後，點「儲存」':preparation[index][2]
+  $('introTitle').textContent=checking?'已儲存，正在檢查裝備':failed?'無法儲存，可重試或還原':dirty?'搭配好後，點「儲存」':preparation[index][2]
  }
  $('kitRack').addEventListener('click',e=>{
   if(e.target.closest('button'))did('kitRack')
@@ -104,8 +104,43 @@ const orientationGuide=(()=>{
  // 使用與觸控相同的遊戲座標，直握強制橫向時也能避開瀏海與手勢區。
  const bounds=$('introBounds'),copy=$('introCopy'),spots=$('lessonSpots');
  bindTurnedScroll(copy);
+ // 先找場景旁可留給導覽的區域。用實際面板邊界，避免卡片跨入道路、車身或地圖。
+ function dock(local,safe,id,focus){
+  const gap=8;
+  let x1,x2,y1,y2,area;
+  if(phase==='assist'){
+   const bar=local($('timebox')),pov=local($('pov'));
+   area='ride';
+   x2=min(safe.right,bar.right);
+   x1=max(safe.left,x2-clamp(safe.width*.32,202,354));
+   y1=max(safe.top,bar.bottom+gap);
+   y2=touchRide?safe.bottom:min(safe.bottom,pov.top-gap)
+  }else if(id==='lessonRoute'||id==='lockRoute'){
+   const choice=local($('lessonRoute')),confirm=local($('lockRoute'));
+   area='route';
+   x1=max(safe.left,confirm.left);x2=min(safe.right,confirm.right);
+   y1=max(safe.top,choice.bottom+gap+4);y2=min(safe.bottom,confirm.top-gap-4)
+  }else{
+   const spec=local($('spec')),launch=local($('launch')),tools=local($('tools'));
+   area='garage';
+   x1=max(safe.left,spec.left,spec.right-400);x2=min(safe.right,spec.right);
+   y1=max(safe.top,tools.bottom+gap);
+   y2=min(safe.bottom,launch.top-gap)
+  }
+  const w=x2-x1,h=y2-y1;
+  if(w<184||h<90||x1<focus.right&&x2>focus.left&&y1<focus.bottom&&y2>focus.top)return false;
+  card.dataset.dock=area;
+  card.classList.toggle('compact',h<255||w<330||touchRide);
+  card.classList.toggle('short',h<191);
+  card.style.cssText='width:'+w+'px;left:'+x1+'px;--room:'+h+'px;max-height:var(--room)';
+  // 騎乘提示靠工具列對齊，車庫提示在規格欄置中。翻頁時維持按鈕高度。
+  card.style.top=(area==='ride'?y1:y1+max(0,(h-card.offsetHeight)/2))+'px';
+  return true
+ }
  function position(){
   if(!dialog.open)return;
+  delete card.dataset.dock;
+  card.classList.remove('compact','short');
   const origin=gameRect(dialog);
   function local(el){
    const r=gameRect(el);
@@ -129,7 +164,8 @@ const orientationGuide=(()=>{
   }
   if(task==='kitBack')$('kitPanel').scrollTop=$('kitPanel').scrollHeight;
   const id=task||pages()[index][0],targets=[...$(id).querySelectorAll('button')];
-  const visible=task==='wardrobe'?[]:(targets.length&&id!=='list'?targets:[$(id)]).map(local).filter(r=>r.width&&r.height);
+  // 電腦版的 M 鍵提示定位在地圖按鈕外，連同上方的朝向按鈕一起標示。
+  const visible=task==='wardrobe'?[]:(targets.length&&id!=='list'&&id!=='mapbox'?targets:[$(id)]).map(local).filter(r=>r.width&&r.height);
   const W=dialog.clientWidth,H=dialog.clientHeight;
   const left=max(2,min(...visible.map(r=>r.left))-4),top=max(2,min(...visible.map(r=>r.top))-4);
   const right=min(W-2,max(...visible.map(r=>r.right))+4),bottom=min(H-2,max(...visible.map(r=>r.bottom))+4);
@@ -141,6 +177,8 @@ const orientationGuide=(()=>{
    card.style.cssText='top:'+safe.top+'px;left:'+x+'px;width:'+(min(stage.right-6,safe.right)-x)+'px';
    return
   }
+  delete card.dataset.side;
+  if(visible.length&&dock(local,safe,id,{left,top,right,bottom}))return;
   const gap=touchRide?9:15;
   // 量出每一側可容納的實際寬高。窄螢幕優先換邊或加寬，最後才讓說明文字捲動。
   const slots=[
@@ -278,10 +316,10 @@ const orientationGuide=(()=>{
   leaveGaragePreview();lesson=false;phase='welcome';index=0;
   optOut.checked=hiddenOnEntry();
   display('flag','要開始新手導覽嗎？',
-   '<ol><li><b>核心騎乘</b>穿裝備，跑完柏油環線 12 關</li>'+
-   '<li><b>輔助與視角</b>認識相機、地圖和飛行</li>'+
-   '<li><b>周邊系統</b>回車庫選車、洗車和查看收藏</li></ol>'+
-   '<p>開始後無法中途略過，騎乘時可以暫停。</p>',0)
+   '<ol><li><b>核心騎乘</b>穿裝備，完成柏油環線 12 關</li>'+
+   '<li><b>輔助與視角</b>看圖認識視角、地圖與飛行</li>'+
+   '<li><b>周邊系統</b>回車庫認識選車、洗車與收藏</li></ol>'+
+   '<p>開始後可暫停或重練，無法中途略過。</p>',0)
  }
  function onEntry(){
   if(!hiddenOnEntry())openGarage()
@@ -377,7 +415,7 @@ const orientationGuide=(()=>{
  const layout=new ResizeObserver(position);
  layout.observe(bounds);
  // Safari 工具列和安全區可能晚於 resize 更新，追蹤當前按鈕的最終尺寸。
- for(const id of ['routeSelect','routePane','kitStage','kitPanel','kitRack','start'])layout.observe($(id));
+ for(const id of ['routeSelect','routePane','kitStage','kitPanel','kitRack','start','spec','tools','timebox','pov','mapbox'])layout.observe($(id));
  return {onEntry,briefing,replay,review,did,outfitChanged,afterRide,onGarage,
   get inCore(){return phase==='core'},get returning(){return phase==='report'}}
 })();

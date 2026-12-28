@@ -7,6 +7,27 @@ const assert=require('node:assert/strict');
 // The mannequin is drawn on the full-window WebGL canvas. A DOM box alone
 // cannot tell whether its helmet or boots are behind the guide or orbit bar.
 function inspectRider(){
+ // Use the game's coordinate space even when a portrait browser rotates the game.
+ window.checkGuideArea=()=>{
+  const card=$('introCard'),box=gameRect(card),phase=$('introGuide').dataset.phase;
+  const task=$('introGuide').dataset.task,spot=gameRect($('introSpot'));
+  const overlaps=r=>box.left<r.right&&box.right>r.left&&box.top<r.bottom&&box.bottom>r.top;
+  if(phase==='assist'){
+   if(box.left<innerWidth*.6)return 'road covered';
+   if($('introLabel').offsetHeight>24)return 'stage label wrapped';
+   for(const node of $('hud').querySelectorAll('button,#mapbox,#dash,#timebox')){
+    if(node.offsetWidth&&getComputedStyle(node).visibility==='visible'&&overlaps(gameRect(node)))return 'covered '+(node.id||node.dataset.control)
+   }
+  }else if(task==='lessonRoute'||task==='lockRoute'){
+   for(const id of ['boardMap','lessonRoute','lockRoute'])if(overlaps(gameRect($(id))))return 'covered '+id
+  }else if(phase==='lobby'||['kitOpen','routeSelect','start'].includes(task)){
+   if(box.left<gameRect($('spec')).left-1)return 'bike preview covered';
+   for(const id of ['tools','launch','rack'])if(overlaps(gameRect($(id))))return 'covered '+id
+  }else return;
+  const targets=phase==='assist'?['pov',touchRide?'miniOpen':'mapbox','rideFly','rideKeys','pause']:['list','soundTools','wash','tools','launch'];
+  const id=task||targets[Number($('introNumber').textContent.split('/')[0])-1],r=gameRect($(id));
+  if(getComputedStyle($(id)).visibility!=='visible'||r.width<1||r.height<1||Math.abs(spot.left+spot.right-r.left-r.right)>10||Math.abs(spot.top+spot.bottom-r.top-r.bottom)>10)return 'misaligned '+id
+ };
  window.riderBounds=()=>{
   const r=models[selected].rider,point=V(),matrix=new T.Matrix4();
   const vp=new T.Matrix4().multiplyMatrices(studio.projectionMatrix,studio.matrixWorldInverse);
@@ -79,6 +100,7 @@ async function tour(browser,mobile,width,height,keep,edge=0){
     if(!el.contains(hit))return 'cannot tap '+(el.id||el.innerText)+' under '+hit?.id
    }
    if(document.querySelector('#introSkip').offsetWidth)return 'unexpected skip'
+   return checkGuideArea()
   },id);
   assert.ok(!issue,prefix+' '+phase+' '+issue);
   if(process.env.GUIDE_SHOTS)await page.screenshot({path:'dist/guide-'+width+'-'+phase+'.png',scale:'css'});
@@ -95,13 +117,17 @@ async function tour(browser,mobile,width,height,keep,edge=0){
    for(const id of ['introCopy','introCard','introSkip','introBack','introNext','introPreference']){
     const el=document.getElementById(id);
     if(!el.offsetWidth)continue;
-    if(el.scrollWidth>el.clientWidth+2||el.scrollHeight>el.clientHeight+2)return 'overflow '+id;
+    if(el.scrollWidth>el.clientWidth+2||el.scrollHeight>el.clientHeight+2)return 'overflow '+id+' '+el.scrollWidth+'x'+el.scrollHeight+' in '+el.clientWidth+'x'+el.clientHeight;
     const r=rect(id);
     if(el.matches('button,label')&&!el.contains(document.elementFromPoint(r.x+r.width/2,r.y+r.height/2)))return 'blocked '+id
    }
+   return checkGuideArea()
   },phase);
   assert.ok(!problem,prefix+' '+name+' '+problem);
-  if(process.env.GUIDE_SHOTS)await page.screenshot({path:'dist/guide-'+width+'-'+name+'.png',scale:'css'})
+  if(process.env.GUIDE_SHOTS){
+   await page.waitForTimeout(180);
+   await page.screenshot({path:'dist/guide-'+width+'-'+name+'.png',scale:'css'})
+  }
  }
  async function browse(phase){
   await page.waitForSelector('#introGuide[open][data-phase="'+phase+'"]');

@@ -3083,3 +3083,54 @@ body:has(#introGuide[open].padGuide.tightDemo) #ridePad .rightGrip{transform-ori
  .guidedKit #kitRack{padding-top:3px}
  #wardrobe.guidedKit{grid-template-rows:minmax(0,1fr) max(19vh,calc(env(safe-area-inset-bottom) + 46px))}
 }
+
+/* 導覽只在試跑結束、車輛靜止時借用右側握把的位置。 */
+body:has(#introGuide[open][data-phase=assist]) #hud :is(.rightGrip,#course,#toast,#walkLab){visibility:hidden}
+/* 保留面板的原始位置，只收起說明卡後方無法操作的資訊。 */
+body:has(#introGuide[open] #introCard[data-dock=garage]) #spec,
+body:has(#introGuide[open] #introCard[data-dock=route]) :is(#planDetail,#routes button:not(#lessonRoute)){visibility:hidden}
+body:has(#introGuide[open] #introCard[data-dock=garage]) #launch{visibility:visible}
+#introGuide:has([data-dock]) #introSpot{
+ border-color:#ffb16b;box-shadow:0 0 0 2px #35210fc9,0 0 0 150vmax #03161973,0 0 16px #ff904f80
+}
+#introGuide #introCard[data-dock]{
+ background:linear-gradient(125deg,#1a393a,#102024 80%);border-color:#79b4a485;
+ box-shadow:0 8px 22px #00101259;border-radius:13px;padding:16px 18px
+}
+#introGuide #introCard[data-dock] #introSteps{gap:4px}
+#introCard[data-dock] #introSteps i{border-radius:3px}
+#introCard[data-dock] #introText{line-height:1.58;margin:7px 0 0;text-wrap:pretty}
+#introCard[data-dock] .introActions:not(:has(button:not([hidden]))){display:none}
+#introCard[data-dock] .introActions{margin-top:auto;padding-top:12px}
+#introCard[data-dock] .introActions button{min-height:44px;font-size:15px}
+#introCard[data-dock] #introPreference{margin:7px 0 0}
+#introCard[data-dock=ride]{min-height:min(260px,var(--room))}
+#introCard[data-dock=ride] .introActions button{flex:1}
+#introCard[data-dock=ride] #introBack[hidden]+#introNext{flex:0 0 calc((100% - 8px)/2)}
+#introGuide #introCard[data-dock].compact{padding:10px 12px}
+#introGuide #introCard[data-dock].compact .introMeta{font-size:12px;letter-spacing:0;margin:7px 0 5px;gap:3px}
+#introGuide #introCard[data-dock].compact #introSound{margin-left:0}
+#introGuide #introCard[data-dock].compact #introTitle{font-size:17px;line-height:1.3}
+#introGuide #introCard[data-dock].compact #introText{font-size:14px;line-height:1.45;margin:4px 0 0}
+#introGuide #introCard[data-dock].compact #introIcon{font-size:16px}
+#introGuide #introCard[data-dock].compact .introActions{gap:7px;padding-top:8px}
+#introGuide #introCard[data-dock].compact .introActions button{font-size:14px;padding-inline:10px;gap:4px}
+#introGuide #introCard[data-dock=ride].compact{min-height:min(200px,var(--room))}
+#introGuide #introCard[data-dock=ride].compact .introActions button{padding-inline:5px}
+#introGuide #introCard[data-dock].short{padding:8px 10px}
+#introGuide #introCard[data-dock].short .introMeta{margin:5px 0 3px}
+#introGuide #introCard[data-dock].short .introActions{padding-top:5px}
+#introGuide #introCard[data-dock].short #introPreference{margin:0;font-size:13px;min-height:29px}
+#introGuide #introCard[data-dock].short #introSound{display:none}
+#introGuide[data-phase=lobby] #introCard[data-dock=garage]{min-height:min(254px,var(--room))}
+#introGuide[data-phase=lobby] #introCard.compact #introPreference{min-height:29px;font-size:14px}
+/* 橫向瀏覽器工具列展開時，把頁碼併到標題列，仍留足勾選和翻頁的空間。 */
+#introGuide[data-phase=lobby] #introCard[data-dock=garage].short{padding:5px 10px}
+#introGuide[data-phase=lobby] #introCard.short .introMeta{position:absolute;right:10px;top:12px;margin:0}
+#introGuide[data-phase=lobby] #introCard.short #introLabel{display:none}
+#introGuide[data-phase=lobby] #introCard.short #introSteps{margin-bottom:3px}
+#introGuide[data-phase=lobby] #introCard.short #introTitle{font-size:16px}
+#introGuide[data-phase=lobby] #introCard.short #introText{line-height:1.35;margin:2px 0 0}
+#introGuide[data-phase=lobby] #introCard.short #introPreference{min-height:26px}
+#introGuide[data-phase=lobby] #introCard.short .introActions{padding-top:3px}
+#introGuide[data-phase=lobby] #introCard.short .introActions button{min-height:41px}
