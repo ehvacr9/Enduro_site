@@ -4,12 +4,27 @@ function lessonBriefing(i){
  const shift=gear=>['收油，按住 [空白鍵]','按 [左 Shift] 升到'+gear+'檔','放開 [空白鍵]，順勢補 [↑]'];
  const left=tilt?'手機向左傾斜':'輕點 [←]',right=tilt?'手機向右傾斜':'輕點 [→]';
  const body=back=>tilt&&tiltSteering.hasPitch?bodyCue(back):back?'按住 [S] 後傾':'按住 [W] 前傾';
- const method=i===9?liftChoice():1;
- if(i===9&&touchRide&&method===2)return [
-  '一檔低速直行，點[站立]',body(true)+'，重心移向後輪',
-  '按住[離合器]底部不放','上推[油門]，等轉速升高',
-  '放開[離合器]，油門保持不動','前輪抬起就鬆開[油門]，再'+body(false)
- ];
+ if(i===9){
+  const method=liftChoice();
+  const clear=touchRide?'越過橫木就鬆開[油門]':'越過橫木就放開 [↑]';
+  const land=body(false)+'，讓前輪落地';
+  const gas=touchRide?'上推[油門]':'按 [↑] 補油';
+  if(method===0)return [
+   '一檔坐著直行，接近橫木',body(true)+'，保持坐姿',
+   gas+'，靠動力抬起前輪',clear,land
+  ];
+  if(method===1)return [
+   touchRide?'一檔直行，點[站立]':'一檔直行，按 [C] 站立',
+   body(true)+'，臀部移向車尾',gas+'，讓前輪抬起',clear,land
+  ];
+  return [
+   touchRide?'在橫木前停穩，按住[離合器]底部':'在橫木前停穩，按住 [空白鍵]',
+   touchRide?'保持按住，點[升檔]入一檔':'保持按住，按 [左 Shift] 入一檔',
+   touchRide?'點[站立]，手指別鬆開':'按 [C] 站立，離合器保持拉住',
+   body(true)+'，重心移向後輪',gas+'，等轉速升高',
+   touchRide?'放開[離合器]，油門保持不動':'放開 [空白鍵]，保持油門',clear,land
+  ]
+ }
  const lines=[
   ['按 [E] 發動引擎','按住 [空白鍵]，按 [左 Shift] 入一檔',touchRide?'輕推[油門]，上推[離合器]穿過橘色帶':'按住 [↑]，放開 [空白鍵] 起步'],
   shift('二'),
@@ -17,17 +32,15 @@ function lessonBriefing(i){
   shift('三'),
   ['收油，按住 [空白鍵]','按 [左 Ctrl] 降一檔','放開 [空白鍵] 接回動力'],
   [body(false)+'，增加前輪負重',body(true)+'，重心移向後輪',centerCue()+'，保持直行'],
-  [touchRide?'點[站立]，雙膝微彎':'按 [C] 站立，雙膝微彎','屈膝通過緩衝帶，讓上身保持平穩',touchRide?'通過後點[坐下]':'通過後再按 [C] 坐下'],
+  [touchRide?'點[站立]，雙膝微彎':'按 [C] 站立，雙膝微彎','屈膝通過黑黃減速丘，穩住上身',touchRide?'通過後點[坐下]':'通過後再按 [C] 坐下'],
   touchRide?['輕推[油門]，保持低速','從[離合器]頂端下拉到橘色帶','保持小油門，放開[離合器]']:
    ['輕點 [↑]，低速直行','按住 [空白鍵] 片刻卸力','放開 [空白鍵]，輕補 [↑]'],
   [touchRide?'低速右彎，先按住[右腿]':'低速右彎，按住 [D] 伸右腿',
    (tilt?right:'輕按 [→]')+'，內腳幫助平衡',
    (tilt?'手機轉回正中':'回正')+(touchRide?'，放開[右腿]收腳':'，放開 [D] 收腳')],
-  [method===0?'一檔坐姿，'+body(true):(touchRide?'一檔點[站立]，':'一檔按 [C] 站立，')+body(true),
-   method===2?'按住 [空白鍵]，補 [↑] 再放開 [空白鍵]':(touchRide?'上推[油門]':'短按 [↑]')+'，讓前輪抬起',
-   (touchRide?'鬆開[油門]，再':'收油，再')+body(false)+'，讓前輪落地'],
+  null, // 第十項依所選方式分開示範
   ['放開 [↑]，車身回正',touchRide?'下滑[煞車]，逐漸加深':'按 [↓] 開始煞車','車速下降後放開 [↓]'],
-  ['收油，按住 [空白鍵]',touchRide?'下滑[煞車]到停穩，隨即鬆開':'按 [↓] 煞停，停穩就放開 [↓]','一檔補 [↑]，放開 [空白鍵] 起步']
+  ['收油，按住 [空白鍵]',touchRide?'下滑[煞車]到停穩，隨即鬆開':'按 [↓] 煞停，停穩就放開 [↓]','一檔補 [↑]，放開 [空白鍵] 後左轉進停車場']
  ][i];
  if(!i)lines.unshift(tilt?'手機向左傾斜、向右傾斜，再回正':'按 [←] 左轉、[→] 右轉，再回正',
   tilt&&tiltSteering.hasPitch?'像校正時一樣前傾、後傾，再回正':'按 [W] 前傾、[S] 後傾，再回正');
@@ -63,6 +76,7 @@ function showPracticeDemo(i,place){
  panel.innerHTML=`<svg viewBox="0 0 250 124" fill="none" aria-hidden="true" stroke-linecap="round" stroke-linejoin="round">
  <path stroke="#30504f" d="M0 80 52 48 78 69 150 37 200 74 232 52 250 61V115H0Z" fill="#173838"/>
  <path d="M0 110H250" stroke="#74958c"/><path class="road" d="M-30 116H260" stroke="#9fcdc0" stroke-dasharray="11 13"/>
+ ${i===9?'<g class="beam"><rect x="-9" y="98" width="18" height="12" rx="5" fill="#93512a" stroke="#d39556"/><circle cy="104" r="5" fill="#ecbb83" stroke="#723808"/></g>':i===6?'<g class="bumps"><path fill="#f8bf19" stroke="#171e1c" stroke-width="3" d="M-21 109Q0 94 21 109Z"/><path stroke="#171e1c" stroke-width="7" d="M-9 106h3m12 0h3"/></g>':''}
  <g class="bike">
  ${wheel(78)}${wheel(174)}
  <path d="M78 91 123 86 145 57 102 61 123 86M148 49l26 42" stroke="#bed4d0" stroke-width="5"/>
@@ -102,7 +116,8 @@ function showPracticeDemo(i,place){
   el('.course').style.display=cones?'':'none'
  }
  const bank=el('.bank'),back=el('.back'),ground=el('.ground'),knee=el('.knee'),toe=el('.toe');
- const phases=pop&&touchRide?[0,.45,1,1.2,1.58,1.93,3]:null;
+ const phases=i!==9?null:pop?[0,.22,.43,.68,1,1.55,1.94,2.29,3]:[0,.49,1,1.94,2.29,3];
+ const beam=el('.beam'),bumps=el('.bumps');
  const start=performance.now(),duration=phases?1550:2100;
  let frame,lastTime=0,lastBeat=null,travel=0;
  function draw(time){
@@ -121,7 +136,7 @@ function showPracticeDemo(i,place){
     phone.style.display=rolling?'':'none';bike.style.display=rolling||cones?'none':'';
     inputs.style.display=k>=0&&meters?'':'none';
     const first=lessonItems[i][2];
-    gear.textContent=cones||k<0?'':!i&&!k?'N':((!i?1:first)+(k>0?i===1||i===3?1:i===4?-1:0:0))+' 檔'
+    gear.textContent=pop&&beat===0?'N':cones||k<0?'':!i&&!k?'N':((!i?1:first)+(k>0?i===1||i===3?1:i===4?-1:0:0))+' 檔'
    }
    place()
   }
@@ -149,13 +164,22 @@ function showPracticeDemo(i,place){
    rider.setAttribute('transform','translate('+mix(x,end,smooth(0,.86,f))+' '+(120-u*30)+') rotate('+((end-x)*.36*sin(PI*f))+')')
   }else{
    const up=smooth(0,.68,u),down=smooth(2,2.78,u);
-   const stand=i===6?up-down:i===9&&method!==0?smooth(0,.45,u):0;
+   const stand=i===6?up-down:i===9&&method!==0?smooth(pop?.43:0,pop?.68:.45,u):0;
    const lift=i===9?smooth(pop?1.66:1.1,1.96,u)-down:0,slow=smooth(1,1.76,u);
-   const shiftHip=k===-1?sin(u*TAU):i===5?up-2*slow+down:i===9?-smooth(.42,1,u)+down:0;
+   if(beam){
+    // 前輪在 x=174，三種示範都先抬輪，再於收油提示前跨過木頭。
+    const beamX=pop?212-185*smooth(1.6,2.66,u):269-51*u-92*smooth(1.88,2.94,u);
+    beam.setAttribute('transform','translate('+beamX+' 0)')
+   }
+   if(bumps){
+    bumps.style.display=k===1?'':'none';
+    bumps.setAttribute('transform','translate('+(270-290*((u*3)%1))+' 0)')
+   }
+   const shiftHip=k===-1?sin(u*TAU):i===5?up-2*slow+down:i===9?-smooth(pop?.68:.49,1,u)+down:0;
    const bump=i===6?sin(PI*3*clamp(u-1))**2:0;
    if(meters){
     // 左側下拉離合器，右側以上推補油、下拉煞車示意，與手機控制方向一致。
-    const lever=pop?smooth(1,1.19,u)-smooth(1.58,1.69,u):i===7?(touchRide?.5:1)*(slow-down):(!i?slow:up)-down;
+    const lever=pop?smooth(0,.18,u)-smooth(1.55,1.66,u):i===7?(touchRide?.5:1)*(slow-down):(!i?slow:up)-down;
     pull.setAttribute('transform','translate(0 '+53*lever+')');
     const throttle=i===7?.32*up:i===9?.97*(smooth(pop?1.2:1.04,1.44,u)-smooth(1.93,2.13,u)):
      (i===10||i===4?0:.58*down)+(shift||i>=10?.38*(1-up):0);
@@ -163,7 +187,7 @@ function showPracticeDemo(i,place){
     gas.setAttribute('d',throttle>.01?'M225 60v-'+36*throttle:'');
     stop.setAttribute('d',braking>.01?'M225 60v'+36*braking:'')
    }
-   const speed=[down,1+down*.5,0,1+down*.6,1-down*.38,1,1,1-.6*(slow-down),1,1+lift,1-.7*slow,1-slow+down][i];
+   const speed=[down,1+down*.5,0,1+down*.6,1-down*.38,1,1,1-.6*(slow-down),1,pop?smooth(1.55,1.9,u):1+lift,1-.7*slow,1-slow+down][i];
    if(!reduce)travel+=(time-lastTime)*.055*speed;
    road.setAttribute('stroke-dashoffset',-travel%24);
    for(const w of wheels)w.setAttribute('stroke-dashoffset',-travel%6);

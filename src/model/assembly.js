@@ -235,7 +235,7 @@ function riderPose(m,weight,roll,drop,stunt=0,state=p,fall=null){
   torso.position.z-=.084*brace;
   torso.position.x-=Math.sign(roll)*(.055*brace+(fall?.shift||0))
  }
- m.rider.helm.rotation.set(.14*rise-.26*stunt-.108*look+(fall?.dive||0)*.48,
+ m.rider.helm.rotation.set(.14*rise-.26*stunt-.108*abs(look)+(fall?.dive||0)*.48,
   1.549*look-(fall?.yaw||0)-.17*support*Math.sign(pView.leg),.067*sin(PI*look)+roll*(fall?.brace||0)*.32,'YXZ');
  m.rider.helm.rotation.y-=.23*gaze;
  m.rider.helm.rotation.x+=compress;

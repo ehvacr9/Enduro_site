@@ -661,8 +661,9 @@ function weatherUI(){
 }
 function modeHUD(){
  const tilt=round(p.lift/degree),near=p.lift/ceilingAngle();
- const landing=plan.lesson&&check===9&&p.lift>liftAngle;
- const status=p.backTime?'後翻':near>.79||landing?(touchRide?'收油、前傾':'收油 / W'):p.lift>.53?'穩住油門':'抬輪';
+ const practice=plan.lesson&&check===9;
+ const landing=practice&&(p.overLog||p.lift>liftAngle&&!approachingPracticeLog());
+ const status=p.backTime?'後翻':near>.79||landing?(touchRide?'收油、前傾':'收油 / W'):practice?'越過橫木':p.lift>.53?'穩住油門':'抬輪';
  hudHidden('tiltLab',!p.activeLift&&!p.backTime);
  if(!$('tiltLab').hidden){
   $('tiltLab').classList.toggle('danger',near>.79||p.backTime>0);

@@ -23,6 +23,15 @@ function chosenSpur(rider){
 }
 function guidePoint(m,line){
  if(plan.lesson&&record.station?.gates)return coneLine(m);
+ // 入口兩段道路交會成直角。讓最後幾個箭頭沿圓滑的左彎入場。
+ if(plan.lesson){
+  const join=plan.stages[2].end;
+  if(abs(m-join)<5){
+   const a=along(join-5),q=along(join),b=along(join+5),t=(m-join+5)/10;
+   const arc=k=>mix(mix(a[k],q[k],t),mix(q[k],b[k],t),t);
+   return {...along(m),x:arc('x'),z:arc('z')}
+  }
+ }
  if(line&&m>=line.m0&&m<=line.m1)return at(span(line.id,(m-line.m0)/(line.m1-line.m0)));
  return along(m)
 }
@@ -45,14 +54,15 @@ function directedAt(s,dir){
  return q
 }
 let selectedTrail=0,plan=trails[0],mileage=0,guideGroup,activeFlag,arrows,previousFlag=-1;
-// 順時針從停車場西北側起步，經頂湖路 76 巷轉回起點，首尾共用同一條線。
+// 沿南牆向西行駛，路口左轉進入土坪，終點留在停車場內。
+const parkingFinish=marks[0]+10;
 const lessonRoute={
- lesson:true,short:'新手教學',title:'新手教學・柏油環線',note:'跟著綠色箭頭騎一圈，沿途有 12 項練習。碰到安全錐或漏做動作都可以繼續騎。沒有車流，不計時、排名或收藏。',cues:[],
- parts:[[tracks[31].pins[5],tracks[31].to],whole(33),whole(32,true),[launchS,tracks[31].pins[5]]],
+ lesson:true,short:'新手教學',title:'新手教學・柏油環線',note:'跟著綠色箭頭騎一圈，沿途有 12 項練習，最後左轉進停車場。碰到安全錐或漏做動作都可以繼續騎。沒有車流，不計時、排名或收藏。',cues:[],
+ parts:[[tracks[31].pins[5],tracks[31].to],whole(33),whole(32,true),[launchS,tracks[31].from],[marks[0],parkingFinish]],
  cp:[tracks[33].from+13,tracks[33].pins[3]+26,tracks[33].pins[7]+74,tracks[33].pins[11]+8,tracks[33].pins[15],
   tracks[33].pins[16],tracks[33].pins[18],
   // 在南牆右彎前留出減速、伸腿的練習距離。
-  tracks[33].pins[20]-44,tracks[33].pins[22],span(32,.48),span(32,.25),tracks[31].pins[5]]
+  tracks[33].pins[20]-44,tracks[33].pins[22],span(32,.48),span(32,.25),parkingFinish]
 };
 // 路線鎖定包含教學，排行榜和收藏仍只讀原來的路線編號。
 const garageRoutes=[...trails,lessonRoute];
@@ -173,20 +183,21 @@ function updateGuide(time){
  if(!worldReady)return;
  guideGroup.visible=!plan.free&&check<plan.targets.length;
  if(!guideGroup.visible)return;
- let branch=chosenSpur(p),cp=plan.lesson&&record.station?record.station.end:plan.targets[check],q=p.nav||closestRoute(p.x,p.z),from=max(0,floor(q.metres/4.9)-1);
+ let branch=chosenSpur(p),cp=plan.lesson&&record.station?record.station.end:plan.targets[check],q=p.nav||closestRoute(p.x,p.z);
+ const spacing=plan.lesson&&check===11?2.45:4.9,from=max(0,floor(q.metres/spacing)-1);
  const cache=arrows.userData;
  cache.eye.set(p.x,p.z);cache.clock.value=time;
  if(cache.plan!==plan||cache.from!==from||cache.spur!==branch?.id||cache.cp!==cp||cache.groove!==wx.groove||cache.level!==wx.level){
   const {marker,phase}=cache;
   arrows.count=0;
   for(let i=0;i<phase.count;i++){
-   const m=(from+i)*4.9;
+   const m=(from+i)*spacing;
    if(m>=plan.len||(!plan.lesson||record.drill)&&m>cp.metres+9)break;
    const a=arrowPoint(guidePoint(m,branch));
    let y=footprint(a.x,a.z,.025).y;
    const depth=puddle(a.s,a.d||0);if(depth>.001)y=max(y,getHeight(a.x,a.z)+depth+.039);
    const l=guidePoint(m-.55,branch),r=guidePoint(m+.55,branch),theta=Math.atan((getHeight(r.x,r.z)-getHeight(l.x,l.z))/1.1);
-   const heading=plan.lesson&&record.station?.gates?atan2(r.x-l.x,l.z-r.z):a.heading;
+   const heading=plan.lesson&&(check===11||record.station?.gates)?atan2(r.x-l.x,l.z-r.z):a.heading;
    marker.position.set(a.x,y+.083,a.z);marker.rotation.set(-PI/2+theta,-heading,0,'YXZ');
    marker.updateMatrix();arrows.setMatrixAt(i,marker.matrix);phase.setX(i,m);arrows.count++
   }

@@ -242,12 +242,12 @@ function setGlass(d,live){
 function mirrorInterval(){return !started?240:secondaryPeriod(rideScale<.75?150:115,6,230)}
 function mirrorDue(now){
  const d=model.instruments;
- return helmetActive()&&d.mirrors.length&&p.walk.look<=.34&&
+ return helmetActive()&&d.mirrors.length&&abs(p.walk.look)<=.34&&
   (mode!=='ride'||mirrorOwner!==d||mirrorStamp<0||now-mirrorStamp>=mirrorInterval())
 }
 function reflectBars(now,delay=1){
  const d=model.instruments;
- if(!helmetActive()||!d.mirrors.length||p.walk.look>.34){mirrorStamp=-100;return}
+ if(!helmetActive()||!d.mirrors.length||abs(p.walk.look)>.34){mirrorStamp=-100;return}
  const interval=mirrorInterval();
  // 倒影和後視鏡分幀重繪。低幀率時最多延後一個更新週期。
  // 小地圖或儀表在上傳時只等到下一個空檔，不拖過半個更新週期。
@@ -402,10 +402,10 @@ function view(h,p=rideSample()){
  let slope=clamp(Math.atan2(getHeight(p.x+fx*6,p.z+fz*6)-ground,6),-.49,.49);
  viewSlope=camReset?slope:approach(viewSlope,slope,6.4,h);
  if(helmetActive()){
-  const w=p.walk,look=w.look,stride=TAU*w.phase;
+  const w=p.walk,turnHead=w.look,look=abs(turnHead),stride=TAU*w.phase;
   const fallen=p.fall||p.backTime||p.recovery?smooth(.28,1.27,abs(roll)):0;
-  // 與車頭方向分離。肩膀、頸部和眼睛一起往左，保留車輛真實朝向。
-  const sweep=sin(look*PI),gaze=look*(2.81+.009*w.drop*sin(stride));
+  // 與車頭方向分離。肩膀、頸部和眼睛往把手轉向的那側回望，保留車輛真實朝向。
+  const sweep=sin(look*PI),sideSweep=sin(turnHead*PI),gaze=turnHead*(2.81+.009*w.drop*sin(stride));
   const neckMotion=(1-.79*look)*(1-.74*fallen);
   const glance=reduceStartLook.matches?0:(m.startPose?.brace||0)*(1-smooth(0,.43,abs(rideLook.yaw)+abs(rideLook.pitch)))*(1-smooth(0,2,abs(speed)));
   sightYaw=viewHeading-gaze+rideLook.yaw*neckMotion+(fall?.yaw||0)+.43*glance;
@@ -416,7 +416,7 @@ function view(h,p=rideSample()){
   const sight=riderSight[bikes[selected].code],pace=smooth(2.4,16,speed);
   const profile=barLayout[selected],baseEye=m.steer.position.y+profile[10]*.001;
   let anchor=sightAnchor.set(
-   neck.x*.48-.204*look-.064*sweep,
+   neck.x*.48-.204*turnHead-.064*sideSweep,
    baseEye+(sight?sight.forward*pace*(1-look)*.47:0)+clamp((neck.y-m.seat-.59)*.48,-.058,.038)-.064*look-.018*sweep,
    mix(m.steer.position.z+profile[11]*.001+.04+.055*p.stand-(sight?sight.forward*pace:0)+clamp(.048*p.weight,-.049,.043),.236,look)
   );
@@ -451,7 +451,7 @@ function view(h,p=rideSample()){
   const nod=rideLook.pitch*neckMotion*(1-.27*smooth(.52,1.31,abs(rideLook.yaw)));
   // 頭部先跟隨車身，再貼近斜坡；落地後保留第一人稱與視線淨空。
   targetPitch=mix(targetPitch,viewSlope*.55-.23-.13*shake,fallen)-(fall?.dip||0);
-  let targetRoll=mix((1-.33*p.stand)*p.lean*(sight?.bank??.28),roll*(fall?.horizon??.86),fallen)+.049*sweep+.019*look;
+  let targetRoll=mix((1-.33*p.stand)*p.lean*(sight?.bank??.28),roll*(fall?.horizon??.86),fallen)+.049*sideSweep+.019*turnHead;
   if(fallen)camera.position.y=max(camera.position.y,getHeight(camera.position.x,camera.position.z)+.29);
   headPitch=camReset?targetPitch:approach(headPitch,targetPitch,15.5,h);
   headRoll=camReset?targetRoll:approach(headRoll,targetRoll,fall?.tip?7:fall?.front?13:10,h);

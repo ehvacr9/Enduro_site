@@ -90,7 +90,7 @@ const fs=require('node:fs'),{chromium}=require('playwright'),assert=require('nod
      window.dispatchEvent(new KeyboardEvent('keydown',{code}));
      window.dispatchEvent(new KeyboardEvent('keyup',{code}))
     };
-    let down=false,launched=false,peak=0,seat=false;
+    let launched=false,peak=0,seat=false;
     if(idx===0){
      for(const key of ['ArrowLeft','ArrowRight','KeyW','KeyS']){
       keys[key]=true;for(let n=0;n<32;n++)simulate(step);
@@ -104,7 +104,13 @@ const fs=require('node:fs'),{chromium}=require('playwright'),assert=require('nod
      const target=(miss?along:guidePoint)(p.nav.metres+clamp(p.v*.87,3,5)),err=delta(atan2(target.x-p.x,p.z-target.z)-p.heading);
      keys.ArrowRight=err>.025;keys.ArrowLeft=err<-.025;
      keys.ArrowUp=p.v<4;
-     if(record.practice[lessonItems[idx][1]]){
+     if(idx===9){
+      const log=area.logs.find(o=>o.m>p.nav.metres-2);
+      const gap=log?(log.a.x-p.x)*log.a.fx+(log.a.z-p.z)*log.a.fz-model.l:50;
+      keys.KeyS=gap<4&&gap>-.25;keys.KeyW=gap<-.25&&p.activeLift;
+      keys.ArrowUp=gap>-.25&&(gap<1.7||p.v<3.5);
+      peak=max(p.lift,peak)
+     }else if(record.practice[lessonItems[idx][1]]){
       keys.KeyS=keys.KeyW=keys.Space=keys.ArrowDown=false;
       keys.ArrowUp=p.v<4;keys.ArrowDown=p.v>6;
      }else if(idx===0){
@@ -126,11 +132,7 @@ const fs=require('node:fs'),{chromium}=require('playwright'),assert=require('nod
       keys.KeyD=n<75;keys.ArrowRight=n>28&&n<60;
       if(n<29&&p.practiceLeg)throw Error('straight extension counted as balance')
      }
-     else if(idx===9){
-      if(p.lift>9*degree)down=true;
-      keys.KeyS=!down;keys.KeyW=down;keys.ArrowUp=n>39&&!down;
-      peak=max(p.lift,peak)
-     }else if(idx===10){keys.ArrowUp=false;keys.ArrowDown=n<25}
+     else if(idx===10){keys.ArrowUp=false;keys.ArrowDown=n<25}
      else if(idx===11){
       if(p.stopped)launched=true;
       keys.Space=!launched||p.throttle<.36;
@@ -154,7 +156,13 @@ const fs=require('node:fs'),{chromium}=require('playwright'),assert=require('nod
     const visits=[],bike=p;
     for(let n=0;n<60000&&!p.finishShot;n++){
      if(mode!=='ride'||p!==bike||$('introGuide').open||!$('countdown').hidden)throw Error('interrupted at '+check);
-     const q=along(p.nav.metres+clamp(p.v*.87,3,5)),err=delta(atan2(q.x-p.x,p.z-q.z)-p.heading);
+     const ahead=p.nav.metres+clamp(p.v*.87,3,5),q=check===11?guidePoint(ahead):along(ahead);
+     // Skip the exercise by actually riding beside the logs. Going straight should be blocked.
+     if(check===9){
+      const lane=2.14*smooth(0,14,ahead-record.station.from)*smooth(0,14,record.station.end.metres-ahead);
+      [q.x,q.z]=offset(q,lane)
+     }
+     const err=delta(atan2(q.x-p.x,p.z-q.z)-p.heading);
      keys.ArrowRight=err>.025;keys.ArrowLeft=err<-.025;
      if(!p.cranking&&!launched){
       keys.Space=true;manualShift(true);launched=true
@@ -171,7 +179,7 @@ const fs=require('node:fs'),{chromium}=require('playwright'),assert=require('nod
       if(check!==prior+1||p.v<1||p.gear!==1)throw Error('reset at '+check)
      }
     }
-    if(check!==12||!p.finishShot||record.practice.gates||record.practice.restart)
+    if(check!==12||!p.finishShot||p.z< -2||p.z>4||record.practice.gates||record.practice.lift||record.practice.restart)
      throw Error('lap incomplete '+JSON.stringify({visits,peak,check,nav:p.nav,skills:record.practice}));
     endFinishShot();$('modal').hidden=true;
     finishFrames.length=0;
@@ -190,6 +198,29 @@ const fs=require('node:fs'),{chromium}=require('playwright'),assert=require('nod
     resetState(q.s);p.heading=q.heading;p.neutral=false;started=true;
     contactRide(0,true);view(.01);updateGuide(performance.now());hud(0);
     return size
+   };
+   window.previewObstacles=()=>{
+    const area=record.station;
+    const q=along((area.bands||area.logs)[0].m-5.8);
+    resetState(q.s);p.heading=q.heading;p.neutral=false;started=true;
+    contactRide(0,true);view(.01);updateGuide(performance.now());hud(0);
+    renderer.render(world,camera)
+   };
+   window.reverseAudit=()=>{
+    clearKeys();
+    keys.Space=keys.ArrowDown=true;
+    const angles=[];
+    for(const side of ['ArrowRight','ArrowLeft']){
+     keys[side]=true;
+     for(let j=0;j<192;j++)simulate(step);
+     camReset=true;view(step);
+     angles.push(delta(sightYaw-p.heading));
+     delete keys[side]
+    }
+    clearKeys();
+    for(let j=0;j<115;j++)simulate(step);
+    camReset=true;view(step);angles.push(delta(sightYaw-p.heading));
+    return angles
    };
    window.retryAudit=()=>{
     const reentries=[];
@@ -333,7 +364,8 @@ const fs=require('node:fs'),{chromium}=require('playwright'),assert=require('nod
    await page.waitForSelector('#introGuide[open].briefing',{timeout:7000});
    assert.ok(await page.isVisible('#lessonDiagram svg'));
    assert.equal(await page.locator('#introText li:visible').count(),1);
-   assert.equal(await page.locator('#introText li').count(),(await page.innerText('#introNumber')).startsWith('01')?5:3);
+   const stage=parseInt(await page.innerText('#introNumber'));
+   assert.equal(await page.locator('#introText li').count(),stage===1||stage===10?5:3);
    assert.ok(await page.isHidden('#countdown'))
   }
   assert.match(await page.innerText('#start'),/開始騎乘/);
@@ -458,6 +490,19 @@ const fs=require('node:fs'),{chromium}=require('playwright'),assert=require('nod
     assert.equal(miss.outcome,'complete',JSON.stringify(miss));
     assert.ok(!miss.credit);assert.ok(await page.isHidden('#introGuide'));
     await page.evaluate(()=>beginExercises(2))
+   }
+   if(i===6||i===9){
+    await page.click('#introNext');
+    await page.evaluate(()=>previewObstacles());
+    if(process.argv.includes('--shots')){
+     await page.waitForTimeout(260);
+     await page.screenshot({path:'dist/'+(i===6?'speed-humps':'practice-timber')+'.png'})
+    }
+    if(i===6){
+     const angles=await page.evaluate(()=>reverseAudit());
+     assert.ok(angles[0]>2.5&&angles[1]<-2.5&&Math.abs(angles[2])<.03,'look right, left, centre '+angles)
+    }
+    await page.evaluate(i=>beginExercises(i),i)
    }
    const result=await page.evaluate(()=>exercise());
    console.log('Practice',i+1,result.outcome,result.credit,result.passed);

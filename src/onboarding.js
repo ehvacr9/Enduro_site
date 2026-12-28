@@ -230,7 +230,7 @@ const orientationGuide=(()=>{
   $('introNumber').textContent=welcome||quick||phase==='core'?'':pad(index+1)+' / '+pad(total);
   $('introSteps').innerHTML=Array.from({length:phase==='core'?0:total},(_,i)=>'<i class="'+(i===index?'now':i<index?'past':'')+'"></i>').join('');
   $('introIcon').innerHTML=icon(symbol);
-  $('introTitle').textContent=title;
+  $('introTitle').textContent=lesson&&index===9?liftMethods[liftChoice()]:title;
   $('introText').innerHTML=!lesson?keysIn(text):'<ol>'+text.map(line=>'<li>'+lessonLine(line)+'</li>').join('')+'</ol>';
   $('lessonDiagram').hidden=!lesson;
   const note=$('lessonResumeNote');
@@ -248,7 +248,7 @@ const orientationGuide=(()=>{
     return button
    }))
   }
-  const reminder=lesson&&!reviewing?(index===8?'左彎換左腿。內腳能幫助平衡，無須等到撐地。':
+  const reminder=lesson&&(!reviewing||index===9)?(index===8?'左彎換左腿。內腳能幫助平衡，無須等到撐地。':
    index===9?liftNote():
    index===6?'讓腿吸收顛簸，減少上身晃動。':
    index?lessonItems[index][2]+' 檔行進中接手':'沿箭頭騎一圈，動作可以邊騎邊試。'):'';
@@ -314,6 +314,7 @@ const orientationGuide=(()=>{
   // 某些瀏覽器要到下一幀才移出焦點，避免快速連按時下一鍵仍送到已關閉的按鈕。
   if(dialog.contains(document.activeElement))document.activeElement.blur();
   if(lesson&&resume){
+   if(index===9&&!reviewing&&record.drill&&liftChoice()===2)parkForClutchDrill();
    resumeFromPause(false)
   }
  }

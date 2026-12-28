@@ -108,7 +108,12 @@ function install(){
     step(null,{steer:.5,lean:.06,practiceLeg:1},{KeyD:true});
     step('右腿',{steer:0,lean:0},{KeyD:true});
     s.leg=true;step(null);break;
-   case 9:step('站立');step(null,{standing:true,stand:1});step('油門',{shiftBody:.8});step(null,{activeLift:true,lift:.25});break;
+   case 9:{
+    step('站立');step(null,{standing:true,stand:1});
+    const log=record.station.logs[0];
+    step('油門',{x:log.a.x-3*log.a.fx,z:log.a.z-3*log.a.fz,shiftBody:.8});
+    step(null,{activeLift:true,lift:.25});break
+   }
    case 10:step('油門',{v:6},{ArrowUp:.3});step('煞車');step('煞車',{slowed:true},{ArrowDown:.4});break;
    case 11:
     step('離合器');step('煞車',{clutch:.9},{Space:true});

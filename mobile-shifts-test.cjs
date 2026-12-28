@@ -78,8 +78,8 @@ phoneTest(install,async(page,send)=>{
   const launch=await state();
   assert.deepEqual(launch.gears,[0,1]);
   assert.ok(!launch.stalled&&!launch.impulse&&!launch.other&&launch.v>1,JSON.stringify(launch));
-  // Same approach and deliberate full release in first. The tyre model decides how far the front rises.
-  await page.evaluate(i=>setupShift([i,1,9,2.5]),i);
+  // The clutch exercise now starts from a complete stop.
+  await page.evaluate(i=>setupShift([i,1,9,0]),i);
   await send('Start',clutch,full,back);
   await wait(()=>shiftState().pulse>.96&&shiftState().elapsed>.48);
   await send('End',clutch);
@@ -89,7 +89,7 @@ phoneTest(install,async(page,send)=>{
   if(wheel.kind==='彈離合器孤輪'&&wheel.lift>0)lifts.push(name);
   else{
    // Keep the same lever action but move the rider's weight further back by standing.
-   await page.evaluate(i=>setupShift([i,1,9,2.5]),i);
+   await page.evaluate(i=>setupShift([i,1,9,0]),i);
    await page.tap('#padStand');
    await send('Start',clutch,full,back);
    await wait(()=>shiftState().pulse>.96&&shiftState().elapsed>.55);
@@ -138,7 +138,8 @@ phoneTest(install,async(page,send)=>{
    assert.equal(s.mode,'ride',msg);
    assert.ok(!s.early&&!s.impulse&&!s.stalled&&!s.other,msg);
    assert.equal(!!s.skills.downshift,stage===4,msg);
-   assert.equal(!!s.skills.upshift,stage<4,msg);
+   // Each continuous section credits only its own shift, even when practising it in isolation.
+   assert.equal(!!s.skills.upshift,stage===1,msg);
    assert.equal(!!s.skills.third,stage===3,msg);
    if(gears[0]===3)assert.ok(s.pulse>.1&&s.peak>0,msg);
    result.push(s.credit);count++;
@@ -160,7 +161,7 @@ phoneTest(install,async(page,send)=>{
  // Releasing outside the lever, manually easing it out, and system interruption
  // must never count as a clutch pop, even after a sustained rev.
  for(const action of ['cancel','edge','ease']){
-  await page.evaluate(()=>setupShift([0,1,9,2.5]));
+  await page.evaluate(()=>setupShift([0,1,9,0]));
   await send('Start',clutch,full);
   await wait(()=>shiftState().pulse>.96&&shiftState().elapsed>.4);
   if(action==='cancel')await send('Cancel');

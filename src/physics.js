@@ -12,20 +12,28 @@ function resetState(s,ignitionPending=false){
  p.coupling=1;p.pressure=1;
  p.rearShare=rearShare();p.nav=plan.free?null:closestRoute(p.x,p.z);p.distance=0;contactRide(0,true);camReset=true
 }
+function humpHeight(d){return .046*(1-smooth(0,.56,abs(d)))}
 function contactRide(h,init=false){
  const l=model.l,dx=sin(p.heading)*l,dz=-cos(p.heading)*l;
  const fw=footprint(p.x+dx,p.z+dz,model.frontR),rw=footprint(p.x-dx,p.z-dz,model.rearR);
  let a=fw.y,z=rw.y;
  p.onBand=false;
- // 僅第七項的軟質減速帶有高度。用兩輪各自的位置取樣，後輪依軸距稍後壓過。
+ // 僅第七項的黑黃減速丘有高度。用兩輪各自的位置取樣，後輪依軸距稍後壓過。
  if(plan.lesson&&record.station?.bands){
   for(const {a:q,half} of record.station.bands){
    const x=p.x-q.x,y=p.z-q.z,d=x*q.fx+y*q.fz;
    if(abs(d)>l+.6||abs(y*q.fx-x*q.fz)>half)continue;
    const axis=dx*q.fx+dz*q.fz;
-   const front=1-smooth(0,.56,abs(d+axis)),rear=1-smooth(0,.56,abs(d-axis));
-   a+=.046*front;z+=.046*rear;
-   if(max(front,rear)>.25)p.onBand=true
+   const front=humpHeight(d+axis),rear=humpHeight(d-axis);
+   a+=front;z+=rear;
+   if(max(front,rear)>.0115)p.onBand=true
+  }
+ }
+ // 前輪越過後才讓後輪滾上橫木，避免接觸物本身把前輪彈起而過關。
+ if(plan.lesson&&record.station?.logs){
+  for(const {a:q,half} of record.station.logs){
+   const x=p.x-dx-q.x,y=p.z-dz-q.z;
+   if(abs(y*q.fx-x*q.fz)<half)z+=.18*(1-smooth(0,.41,abs(x*q.fx+y*q.fz)))
   }
  }
  // 起輪時高於前輪接觸面的木材才會碰到前輪。地面坡度仍從前後輪跡取得。
@@ -277,15 +285,18 @@ function leanResponse(h,yaw,terrainRoll,fast,turn){
 }
 // 後退由鞋底和地面的接觸推動。p.v 永遠是向前的輪速，倒推另計。
 function footState(){
- return {look:0,lookRate:0,hold:0,drop:0,phase:0,speed:0,active:false,blocked:0,pins:[null,null]}
+ return {look:0,lookRate:0,shoulder:1,hold:0,drop:0,phase:0,speed:0,active:false,blocked:0,pins:[null,null]}
 }
-// 左肩回望只讀蹬地狀態。限速的臨界阻尼讓回望途中鬆鍵、重新按下時也保持連續。
+// 正值看左肩，負值看右肩。把手回正時留在原側，反打時經過正前方再換肩。
 function shoulderCheck(h,accelerating){
- const w=p.walk,target=w.hold>=.134?1:0;
+ const w=p.walk;
+ if(!w.hold&&!w.look)w.shoulder=1;
+ if(w.hold&&abs(p.forkTurn)>.055)w.shoulder=-Math.sign(p.forkTurn);
+ const target=w.hold>=.134?w.shoulder:0;
  if(w.look===target&&!w.lookRate)return;
  const k=target?17:accelerating?22:19,limit=target?.248:accelerating?.245:.23;
  const dx=clamp(w.look-target,-limit,limit),f=w.lookRate+k*dx,damp=exp(-k*h);
- w.look=clamp(w.look-dx+(dx+f*h)*damp);
+ w.look=clamp(w.look-dx+(dx+f*h)*damp,-1,1);
  w.lookRate=(w.lookRate-k*f*h)*damp;
  if(abs(w.look-target)<.00048&&abs(w.lookRate)<.009){w.look=target;w.lookRate=0}
 }
@@ -465,6 +476,8 @@ function updateClutch(){
 }
 // 釋放前的轉速差和拉桿狀態同時供教學與傳動讀取。半聯動推回不會儲存衝量。
 function clutchCharge(){
+ // 教學只接受停穩後的放離合動作，容許感測與斜坡造成的極小位移。
+ if(plan.lesson&&check===9&&(p.v>.06||p.walk.speed))return 0;
  if(p.heldClutch<=.095||p.shiftClutch||p.shift||p.neutral||p.stalled||p.air||p.stun||
     keys.ArrowDown||!keys.ArrowUp||p.pressure>0)return 0;
  const wheelRpm=(p.v+p.spinSpeed)*b.rev/b.road[p.gear-1];
@@ -480,7 +493,10 @@ function clutchStep(h,brake){
  }else if(pull!==null){
   p.clutch=pull;p.heldClutch=0;p.impulse=0
  }else{
-  if(p.heldClutch)p.impulse=clutchCharge();
+  if(p.heldClutch){
+   p.impulse=clutchCharge();
+   p.stillPop=p.impulse>.11&&p.v<=.06
+  }
   const spring=p.shiftClutch>0?9:p.shiftClutch<0?7.1:5.6;
   p.heldClutch=0;p.clutch=max(0,p.clutch-h*spring)
  }
@@ -746,12 +762,14 @@ function rideStep(h){
  p.braking=approach(p.braking,brake?Number(keys.ArrowDown):0,brake?(b.brakeRise??(b.drum?15:21)):37,h);
  driveTrain(h,v);
  const tire=resolveTires(h,go,brake,v,mat,soil,soft,loose);
+ const previousLift=p.lift;
  onRearWheel(h,brake,v,tire);
  if(p.backTime)return;
  groundPush(h,requestPush,soil);shoulderCheck(h,go);
  if(!p.v)tire.yaw=p.walk.speed?wheelTurn(-p.walk.speed,tire.grip):0;
  const prevX=p.x,prevZ=p.z,prevHeading=p.heading;
  const travel=cornerStep(h,turn,fast,soil,tire);
+ if(plan.lesson&&record.station?.logs)practiceLogContact(prevX,prevZ,prevHeading,previousLift);
  trailTraffic.contact(h);
  const blocked=travel!==0&&trunkPush();
  if(plan.lesson&&blocked){
