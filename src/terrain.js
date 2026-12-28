@@ -84,19 +84,15 @@ function onRearWheel(h,brake,v,tire){
  const standMove=p.stand*max(0,p.shiftBody);
  const threshold=9.81*cos(p.roadPitch)*(x-.23*rider*standMove)/height;
  const pop=p.impulse>.11,standing=standMove>standThreshold;
- // 彈離合器接合時，騎士後移和前叉卸載形成短暫俯仰力矩。
- // 只作用在俯仰，後輪縱向推力仍由輪胎抓地力限制，空轉時效果衰減。
- const unload=pop?min(.46,p.impulse*max(0,p.shiftBody)*(.12+.83*p.stand)*(1-p.spinLoss)*p.coupling):0;
- // 從靜止起步時，將第一段接合造成的卸載計入俯仰。後輪已打滑就取消這段助力。
- const preload=pop&&p.stillPop?.19*smooth(.62,.91,p.impulse)*standMove*(1-smooth(.3,.65,p.spinLoss))*smooth(.12,.45,p.coupling):0;
- const pull=tire.thrust/max(.1,threshold)+unload+preload;
+ // 只計一次輪胎實際傳遞的推力。離合器的儲能已在傳動端換算並受抓地限制。
+ const pull=tire.thrust/max(.1,threshold);
  const gas=p.stalled||p.neutral?0:p.throttle*p.coupling*(p.shift>0?.35:1);
  const inertia=clamp((b.movingMass/214)**.44*(b.base/1.45)**2,.74,1.55);
  if(!p.activeLift){
   if(p.liftCool||p.air||p.stun||brake||p.walk.drop||abs(p.leg)>.15||abs(p.lean)>.33||
     p.shift||gas<.46||p.shiftBody<-.2||p.spinLoss>.64||pull<1||
-    (pop?v<(p.stillPop?.08:.21):v<1.8)||(!pop&&!standing&&p.shiftBody<.16&&pull<1.14))return;
-  p.activeLift=true;p.liftKind=liftMethods[pop?2:standing?1:0];
+    (pop?v<.21:v<1.8)||(!pop&&!standing&&p.shiftBody<.16&&pull<1.14))return;
+  p.activeLift=true;p.liftFromStop=pop&&p.stillPop;p.liftKind=liftMethods[pop?2:standing?1:0];
   p.pitchRate=(.68+min(.81,(pull-1)*2.1)+1.44*p.impulse+.55*standMove)/inertia;
   p.runDist=p.runTime=0
  }
@@ -455,7 +451,7 @@ function woodResponse(front,rear,h){
   const impact=smooth(5.4,12.5,v)*(root?.41:.78)*(1.26-w.touch*.63+.6*abs(p.lean));
   p.risk+=impact*(a?.43:1);
   let power=clamp(v*.083,.23,1)*(root?.53:run.type===1?.79:1);
-  if(a)p.vr+=1.69*power;else p.vf+=1.97*power;
+  // 輪軸已沿木材的幾何包絡壓縮避震，不再重複注入一次垂直速度。
   p.kick=max(p.kick,power*.23);p.woodName=root?'裸根':run.type===1?'枯木':'倒木';p.woodTime=.38;
   p.v*=1-(root?.042:run.type===1?.094:.17)*power-.058*impact;
   if(root){

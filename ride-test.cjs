@@ -460,12 +460,12 @@ function observe(){
    await page.waitForFunction(()=>lookAngles().slice(0,2).every(angle=>Math.abs(angle)<.01))
   };
   await drag(200,430,965,140,true);
-  await page.waitForFunction(()=>lookAngles()[0]>1.28&&lookAngles()[1]>.76);
+  await page.waitForFunction(()=>lookAngles()[0]>2.25&&lookAngles()[1]>.76);
   const limits=await page.evaluate(()=>lookAngles());
-  assert.ok(limits[0]<=75*Math.PI/180&&limits[1]<=Math.PI/4);
+  assert.ok(limits[0]<=132*Math.PI/180&&limits[1]<=Math.PI/4);
   await releaseLook();
   await drag(975,108,140,660,true);
-  await page.waitForFunction(()=>lookAngles()[0]<-1.28&&lookAngles()[1]<-.81);
+  await page.waitForFunction(()=>lookAngles()[0]<-2.25&&lookAngles()[1]<-.81);
   await releaseLook();
   await k.press('v');await drag(210,400,800,400);
   assert.ok(await page.isHidden('#goggleRim'));

@@ -54,6 +54,22 @@ function practiceTest(){
  }
  assert.ok(humpHeight(0)>.045&&humpHeight(.56)===0);
  for(const i of bikes.keys()){
+  // Front / rear contact timing comes from axle positions, not a timer or animation.
+  setup(i,3,6);
+  const band=record.station.logs[0].a;
+  record.station={bands:[{a:band,half:1.4}]};
+  const times=[null,null],peaks=[0,0];
+  for(let n=0;n<220;n++){
+   const d=6*n*step-2;
+   p.x=band.x+d*band.fx;p.z=band.z+d*band.fz;p.heading=band.heading;
+   contactRide(step);
+   for(const [k,w] of [p.fHub,p.rHub].entries()){
+    if(times[k]===null&&w.road>.002)times[k]=n*step;
+    peaks[k]=max(peaks[k],k?p.cr:p.cf)
+   }
+  }
+  assert.ok(times[0]>0&&abs(times[1]-times[0]-b.base/6)<=step+.00001,b.code+' wheelbase delay');
+  assert.ok(peaks.every(x=>x>.012)&&abs(p.cf)+abs(p.cr)<.002,b.code+' stroke and settling');
   // Check that the suggested rolling technique actually works with an obstacle ahead.
   const rolling=[false,false];
   for(const method of [0,1]){
@@ -105,11 +121,25 @@ function practiceTest(){
   setup(i,6,3);
   p.standing=keys.KeyS=keys.Space=keys.ArrowUp=true;
   for(let n=0;n<54;n++)simulate(step);
-  assert.ok(p.v>1&&clutchCharge()===0,b.code+' rolling release');
+  const rollingCharge=clutchCharge();
+  assert.ok(p.v>1&&rollingCharge>.11,b.code+' rolling release');
   plan=trails[0];
-  assert.ok(clutchCharge()>.11,b.code+' low speed clutch still available on trails');
+  assert.equal(clutchCharge(),rollingCharge,b.code+' identical clutch energy on trail');
   plan=lessonRoute;
-  delete keys.Space;simulate(step);assert.equal(p.impulse,0);
+  delete keys.Space;simulate(step);
+  assert.ok(p.impulse>0&&!p.stillPop&&!record.practice.lift,b.code+' moving release cannot count as standing start');
+  const sample={...p,clutch:0,coupling:1,throttle:1};
+  for(const course of [lessonRoute,trails[0]]){
+   plan=course;p={...sample};
+   onRearWheel(step,false,p.v,{thrust:0});
+   assert.equal(p.activeLift,false,b.code+' unloaded tyre cannot lift');
+   onRearWheel(step,false,p.v,{thrust:15});
+   assert.ok(p.activeLift&&!p.liftFromStop,b.code+' actual thrust required');
+   const pose=[p.lift,p.pitchRate,p.liftKind];
+   if(course===lessonRoute)sample.reference=pose;
+   else assert.deepEqual(pose,sample.reference)
+  }
+  plan=lessonRoute;
   setup(i,.54);
   p.standing=keys.KeyS=keys.Space=keys.ArrowUp=true;
   for(let n=0;n<180&&clutchCharge()<.95;n++)simulate(step);
@@ -123,7 +153,9 @@ function practiceTest(){
    }
    if(!crossed||p.activeLift||p.air)assert.ok(!record.practice.lift,'early credit')
   }
-  assert.equal(record.practice.lift,liftMethods[2],b.code+' stationary crossing');
+  // The standard trace cannot lift the heavy GS. Never increase thrust for a training result.
+  assert.equal(record.practice.lift,b.code==='GS'?undefined:liftMethods[2],b.code+' stationary crossing');
+  if(b.code==='GS')assert.ok(!p.overLog&&!crossed&&p.logStop);
   setup(i,7);
   p.standing=keys.KeyS=keys.Space=keys.ArrowUp=true;
   for(let n=0;n<105;n++)simulate(step);
@@ -133,7 +165,8 @@ function practiceTest(){
    simulate(step);
    if(p.lift>liftAngle){lifted=true;delete keys.ArrowUp;delete keys.KeyS;keys.KeyW=true}
   }
-  assert.ok(lifted&&!record.practice.lift,b.code+' no credit away from log')
+  assert.equal(lifted,b.code!=='GS',b.code+' reference launch');
+  assert.ok(!record.practice.lift,b.code+' no credit away from log')
  }
  // Replay precisely the same timestamped controls through the real accumulator.
  // Presentation sampling must never modify a timed run or the next physics step.
@@ -177,7 +210,7 @@ function practiceTest(){
  }
  console.log('Passed 19 timed physics replays at 60/120/144/240 Hz including a mid-ride switch');
  function clearDrive(){for(const key of Object.keys(keys))delete keys[key]}
- console.log('Passed parking turn, hump profile and '+bikes.length+' bikes: log contact, backing, both shoulders, rolling rejection, stationary crossing and off-target rejection')
+ console.log('Passed parking turn, hump profile and '+bikes.length+' bikes: log contact, backing, both shoulders, matching trail torque, 18 stationary crossings, GS no forced lift and off-target rejection')
 }
 source.push(practiceTest.toString().slice(practiceTest.toString().indexOf('{')+1,-1));
 runInNewContext(source.join('\n'),{T,V:(...x)=>new T.Vector3(...x),console,assert});

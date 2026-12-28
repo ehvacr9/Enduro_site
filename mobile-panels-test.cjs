@@ -21,7 +21,7 @@ const fs=require('node:fs');
   });
   const client=await page.context().newCDPSession(page);
   await page.addInitScript(()=>localStorage.setItem('ghk/display-name','行動測試'));
-  await page.goto('https://enduro.invalid/');await page.tap('#introSkip');
+  await page.goto('https://enduro.invalid/');await page.tap('#homeLater');await page.tap('#introSkip');
   async function inspect(selectors,name){
    const bad=await page.evaluate(q=>[...document.querySelectorAll(q)].filter(o=>{
     const r=o.getBoundingClientRect(),x=r.x+r.width/2,y=r.y+r.height/2;

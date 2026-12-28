@@ -87,7 +87,7 @@ function install(){
       if(scored)totals.landings++;else totals.limited++;
       if(scored!==undefined&&(!witness||scored!==liftMethods[method]||p.activeLift||p.lift!==0))fail('wrong credit',scored,peak);
       if(witness&&!scored)fail('missed landing',peak,kind);
-      if(method===2&&(!seenPop||!ready||!scored))fail('pop timing',charge,peak,kind,ready);
+      if(method===2&&(!seenPop||!ready||(!scored&&b.code!=='GS')))fail('pop timing',charge,peak,kind,ready);
       if(!scored&&peak>liftAngle/degree)fail('above threshold without credit');
       if(!scored&&method<2&&!liftNote().includes('較難'))fail('no method guidance');
       if(!method&&p.standing||method===1&&seenPop)fail('wrong input')

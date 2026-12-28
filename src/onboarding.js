@@ -69,6 +69,14 @@ const orientationGuide=(()=>{
   const guided=id==='kitOpen'||id==='wash'||insideRoom(id);
   if(dialog.open&&guided!==!!task)dialog.close();
   setTask(guided?id:null);
+  if(phase==='tips'){
+   // 只開放這一頁介紹的車列或儀表。觸碰背景與瀏海邊緣都不會結束提示。
+   const target=$(id);
+   for(let node=target;node.parentElement!==document.body;node=node.parentElement){
+    for(const other of node.parentElement.children)if(other!==node)lock(other)
+   }
+   if(id==='prepTools')lock(target)
+  }
   if(!guided)return display(...content,rows.length);
   if(inWash(id))washBay.preview(id);
   const target=$(id);
@@ -351,11 +359,16 @@ const orientationGuide=(()=>{
   close();phase=''
  }
  $('introSkip').onclick=$('introDismiss').onclick=dismiss;
- // 回車庫後的提示不攔截實際操作。第一次點車款、切視角或拖曳就交還畫面。
- function useGarage(e){
-  if(phase==='tips'&&dialog.open&&!dialog.contains(e.target))dismiss()
- }
- for(const type of ['pointerdown','focusin','click'])window.addEventListener(type,useGarage,true);
+ // 只有明確的關閉、完成或 Escape 能結束車庫提示。
+ window.addEventListener('keydown',e=>{
+  if(phase!=='tips'||!dialog.open||e.altKey||e.ctrlKey||e.metaKey)return;
+  if(e.key==='Escape'){e.preventDefault();e.stopImmediatePropagation();dismiss();return}
+  if(index===0&&['ArrowLeft','ArrowRight','KeyA','KeyD'].includes(e.code)){
+   e.preventDefault();choose(selected+(['ArrowLeft','KeyA'].includes(e.code)?-1:1))
+  }else if(index===1&&e.code==='KeyV'&&!e.repeat){
+   e.preventDefault();inspectBars()
+  }
+ },true);
  $('introBack').onclick=()=>{
   if($('introBack').hidden||lesson)return;
   // 回看時先回到該房間入口，避免在車庫指向房間內的按鈕。
@@ -371,11 +384,6 @@ const orientationGuide=(()=>{
  };
  dialog.onkeydown=e=>{
   if(!dialog.open)return;
-  // 保留車庫捷徑，讓同一次按鍵直接交給車庫的 keydown 處理。
-  if(phase==='tips'&&!e.altKey&&!e.ctrlKey&&!e.metaKey&&
-    ['ArrowLeft','ArrowRight','KeyA','KeyD','KeyV','KeyK','KeyT','KeyN','KeyJ','KeyQ','KeyB'].includes(e.code)){
-   dismiss();return
-  }
   e.stopPropagation();
   if(phase==='tips'&&e.key==='Escape'){e.preventDefault();dismiss();return}
   if(e.repeat&&(e.key==='Enter'||e.code==='Space'))e.preventDefault();

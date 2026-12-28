@@ -13,10 +13,17 @@ function resetState(s,ignitionPending=false){
  p.rearShare=rearShare();p.nav=plan.free?null:closestRoute(p.x,p.z);p.distance=0;contactRide(0,true);camReset=true
 }
 function humpHeight(d){return .046*(1-smooth(0,.56,abs(d)))}
+// 以輪緣前後兩點補足高程網格，輪胎越過短凹坑時仍可由坑緣承重。
+function tyreTrack(surface,x,z,fx,fz,radius){
+ const reach=radius*.42,ox=fx*reach,oz=fz*reach;
+ const rim=radius*(1-sqrt(1-.42**2));
+ return max(surface,getHeight(x+ox,z+oz)-rim,getHeight(x-ox,z-oz)-rim)
+}
 function contactRide(h,init=false){
  const l=model.l,dx=sin(p.heading)*l,dz=-cos(p.heading)*l;
  const fw=footprint(p.x+dx,p.z+dz,model.frontR),rw=footprint(p.x-dx,p.z-dz,model.rearR);
- let a=fw.y,z=rw.y;
+ let a=tyreTrack(fw.y,p.x+dx,p.z+dz,dx/l,dz/l,model.frontR);
+ let z=tyreTrack(rw.y,p.x-dx,p.z-dz,dx/l,dz/l,model.rearR);
  p.onBand=false;
  // 僅第七項的黑黃減速丘有高度。用兩輪各自的位置取樣，後輪依軸距稍後壓過。
  if(plan.lesson&&record.station?.bands){
@@ -36,50 +43,41 @@ function contactRide(h,init=false){
    if(abs(y*q.fx-x*q.fz)<half)z+=.18*(1-smooth(0,.41,abs(x*q.fx+y*q.fz)))
   }
  }
- // 起輪時高於前輪接觸面的木材才會碰到前輪。地面坡度仍從前後輪跡取得。
- const noseLight=smooth(.055,.29,p.lift);
- const supportF=a-noseLight*fw.penetration;
- const angle=Math.atan((supportF-z)/(l*2)),base=(supportF+z)*.5;
+ // 抬輪時逐步放開前輪約束。前輪懸在木材上方時，不讓障礙物再次把整個車頭頂高。
+ const noseLight=smooth(.012,.18,p.lift);
+ const frontRoad=mix(a,z+b.base*Math.tan(clamp(p.roadPitch,-.65,.65)),noseLight);
+ const angle=Math.atan((frontRoad-z)/(l*2)),base=(frontRoad+z)*.5;
  if(init){
   p.height=base;p.pitch=p.roadPitch=angle;p.front=a;p.rear=z;
-  p.support=base;p.supportV=0;p.touchdown=0;p.counterBody=p.lookTurn=p.kneeFlex=0;return
+  p.fHub=wheelSupport(frontRoad);p.rHub=wheelSupport(z);
+  p.support=base;p.supportV=p.vy=0;p.air=false;
+  p.touchdown=0;p.counterBody=p.lookTurn=p.kneeFlex=0;return
  }
  woodResponse(fw,rw,h);
- // 對地速度要從連續兩次的地面高度算，不能拿上一步懸空的車身當作地面。
- const wasAir=p.air,groundRate=clamp((base-p.support)/h,-8,8);
- const frontRate=clamp((a-p.front)/h,-5,5)*(1-noseLight),rearRate=clamp((z-p.rear)/h,-5,5);
- const rateLimit=fw.wood||rw.wood?2.05:6.8;
- p.supportV=approach(p.supportV,clamp(groundRate,-6.8,rateLimit),46,h);
- p.support=base;p.touchdown=max(0,p.touchdown-h);
- const g=11.8;
- p.height+=h*(p.vy-.5*g*h);p.vy-=g*h;
- if(p.height<=base+.004){
-  const impact=clamp(.67*p.supportV+.33*groundRate-p.vy,0,10);
-  if(wasAir&&impact>1.27&&!p.touchdown){
-   const frontShare=clamp(.5+(angle-p.pitch)*1.45-.39*noseLight-.09*p.weight,.12,.88);
-   const impulse=min(2.4,.29*impact)*clamp((b.mass/142)**.13,.92,1.13);
-   p.vf+=impulse*(.41+1.18*frontShare);
-   p.vr+=impulse*(1.59-1.18*frontShare);
+ const wasAir=p.air,front=p.fHub,rear=p.rHub;
+ const f=b.frontAxis,r=b.rearAxis;
+ const load=clamp((p.acc+9.81*sin(p.roadPitch))*.0048,-.069,.05);
+ // 前叉防俯衝比例及騎士負載只改變彈簧平衡點。輪胎只讀前後各自的接觸面。
+ const frontTarget=mix((-load*b.dive-p.weight*.025)/f.k,-f.droop*.8,noseLight);
+ const rearTarget=(load+p.weight*.025)/r.k+.023*noseLight;
+ advanceWheel(p,f,front,frontRoad,frontTarget,h);
+ advanceWheel(p,r,rear,z,rearTarget,h);
+ p.support=base;p.height=(front.y+rear.y)*.5;
+ p.vy=(front.speed+rear.speed)*.5;
+ p.supportV=approach(p.supportV,p.vy,46,h);
+ p.front=a;p.rear=z;
+ p.air=(front.gap>.006||noseLight>.95)&&rear.gap>.006;
+ p.touchdown=max(0,p.touchdown-h);
+ if(!p.air&&!p.touchdown){
+  const impact=max(front.impact*(1-noseLight),rear.impact);
+  if(impact>1.27&&(wasAir||impact>3.2)){
    p.kick=max(p.kick,clamp((impact-1.2)*.059,0,.53));
    p.touchdown=.132;hit('land',clamp((impact-.65)*.161,.12,1.28))
   }
-  p.height=base;p.vy=p.supportV;p.air=false
- }else if(p.height-base>.039)p.air=true;
- // 壓縮與伸張使用不同阻尼，行程末段逐漸增加彈力。前後負載由加減速、坡度和騎士姿勢分配。
- const load=clamp((p.acc+9.81*sin(p.roadPitch))*.0048,-.069,.05);
- for(let j=0;j<2;j++){
-  const axis=j===0?b.frontAxis:b.rearAxis,{front,k,droop}=axis;
-  let target=(front?-load*b.dive-p.weight*.025:load+p.weight*.025)/k;
-  if(!p.air){
-   target+=clamp((front?frontRate:rearRate)-p.supportV,-3.6,3.6)*.012/sqrt(k);
-   target=front?mix(target,-droop*.8,noseLight):target+.023*noseLight
-  }else target=-droop*.82;
-  advanceSuspension(p,axis,target,h)
  }
- p.front=a;p.rear=z;
  if(!p.air)p.roadPitch=approach(p.roadPitch,angle,10.5,h);
- if(p.air)p.pitch=clamp(p.pitch+h*(.24*p.bal+.115*p.throttle-.185-.27*p.braking),-.72,.73);
- else p.pitch=approach(p.pitch,angle,26,h);
+ // 這裡是前後軸連線的角度。模型會再依兩端壓縮差算出車架角度。
+ p.pitch=Math.asin(clamp((front.y-rear.y)/(2*l),-.72,.72));
  p.weight=approach(p.weight,clamp(p.bal-(p.pilot?0:p.roadPitch*1.75),-1,1),8,h);
  // 低速先轉頭，髖部向外側承重。站姿以膝吸收車架上移量，伸展略慢於壓縮。
  const grounded=p.air||p.walk.drop||p.activeLift?0:smooth(.4,1.8,p.v);
@@ -476,8 +474,6 @@ function updateClutch(){
 }
 // 釋放前的轉速差和拉桿狀態同時供教學與傳動讀取。半聯動推回不會儲存衝量。
 function clutchCharge(){
- // 教學只接受停穩後的放離合動作，容許感測與斜坡造成的極小位移。
- if(plan.lesson&&check===9&&(p.v>.06||p.walk.speed))return 0;
  if(p.heldClutch<=.095||p.shiftClutch||p.shift||p.neutral||p.stalled||p.air||p.stun||
     keys.ArrowDown||!keys.ArrowUp||p.pressure>0)return 0;
  const wheelRpm=(p.v+p.spinSpeed)*b.rev/b.road[p.gear-1];
@@ -495,7 +491,7 @@ function clutchStep(h,brake){
  }else{
   if(p.heldClutch){
    p.impulse=clutchCharge();
-   p.stillPop=p.impulse>.11&&p.v<=.06
+   p.stillPop=p.impulse>.11&&p.v<=.06&&!p.walk.speed
   }
   const spring=p.shiftClutch>0?9:p.shiftClutch<0?7.1:5.6;
   p.heldClutch=0;p.clutch=max(0,p.clutch-h*spring)
@@ -557,13 +553,16 @@ function resolveTires(h,go,brake,v,mat,soil,soft,loose){
  if(slope>0)power*=1-slope*max(-.42,p.weight*.98);
  const coupled=!p.neutral&&!p.stalled&&!p.cranking;
  const throttleForce=Number(coupled)*power*p.coupling*(offroad?.98:soft&&selected===5?.61:mat[3]);
- const driveCap=9.81*grip*p.rearShare*normal*(offroad?1.08:1)*(1-.14*p.spinLoss);
- const brakeCap=(b.drum?9.12:11.7)*mat[2]*soil.traction*p.rootGrip*normal*pow(b.grip,.42)*
+ // 輪胎卸載只會減少可用摩擦力。加速及坡度的載重轉移已由 rearShare 計入。
+ const frontGrip=p.fHub.gap>.006?0:min(1,p.fHub.load);
+ const rearGrip=p.rHub.gap>.006?0:min(1,p.rHub.load);
+ const driveCap=9.81*grip*p.rearShare*normal*rearGrip*(offroad?1.08:1)*(1-.14*p.spinLoss);
+ const brakeCap=(b.drum?9.12:11.7)*mat[2]*soil.traction*p.rootGrip*normal*pow(b.grip,.42)*(.7*frontGrip+.3*rearGrip)*
    clamp(1+max(0,-slope)*p.weight*.56-.055*abs(p.lift),.81,1.13);
  const drive=min(throttleForce,driveCap);
  // 送到排氣模型的負載。懸空與空轉時，扭力傳至地面的比例較小。
  const xForce=brake?-brakeCap*(.23*Number(keys.ArrowDown)+.77*p.braking):drive;
- const manual=wheelTurn(p.walk.speed>0?-p.walk.speed:v,grip);
+ const manual=wheelTurn(p.walk.speed>0?-p.walk.speed:v,grip)*mix(frontGrip,1,smooth(.03,.15,p.lift));
  const sideCap=max(1.25,12.5*grip*normal*bite);
  const side=abs(manual)*v/sideCap,alongTire=abs(xForce)/max(.1,brake?brakeCap:driveCap);
  const demand=sqrt(side*side+alongTire*alongTire);
@@ -581,10 +580,10 @@ function resolveTires(h,go,brake,v,mat,soil,soft,loose){
  }
  let accel=xForce*share-9.81*slope-resist;
  if(coupled&&go&&!p.stun){
-  const crawl=(1-p.launchLoad)*p.coupling/p.gear*(1-smooth(1.25,3.4,v))*smooth(.04,.41,p.throttle);
+  const crawl=rearGrip*(1-p.launchLoad)*p.coupling/p.gear*(1-smooth(1.25,3.4,v))*smooth(.04,.41,p.throttle);
   accel=mix(accel,max(accel,1.42*clamp(grip+.34,.58,1)),crawl)
  }
- if(brake)accel=min(accel,-1.96*Number(keys.ArrowDown));
+ if(brake)accel=min(accel,-1.96*Number(keys.ArrowDown)*(.7*frontGrip+.3*rearGrip));
  if(p.air)accel=0;
  p.v=clamp(v+h*accel,0,b.top*1.07);
  if((brake&&p.v<.14)||(!go&&(v===0||p.v<.045)))p.v=0;
@@ -843,7 +842,7 @@ function wheelWater(h,v){
  for(const w of p.wakes){
   const x=p.x+w.side*dx,z=p.z+w.side*dz,near=nearest(x,z,true);
   const depth=near.dist<4?puddle(near.s,near.d):0;
-  if(depth<.004||w.side>0&&p.lift>.06){w.wet=false;continue}
+  if(depth<.004||(w.side>0?p.fHub.gap:p.rHub.gap)>depth||w.side>0&&p.lift>.06){w.wet=false;continue}
   const force=clamp(.13+.54*sqrt(depth/.293)+.33*min(1,(v+(w.side<0?p.spinSpeed:0))/9));
   if(!w.wet){
    if(w.side>0&&v>1)hit('water',min(1.3,v*.128));

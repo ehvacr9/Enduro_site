@@ -188,7 +188,7 @@ function positionFeet(m,move,p,fall=null){
   shaft.scale.y=min(1,shin.scale.y/.37)
  }
 }
-function riderPose(m,weight,roll,drop,stunt=0,state=p,fall=null){
+function riderPose(m,weight,roll,drop,stunt=0,state=p,fall=null,shoulderTurn=0,manualYaw=0){
  const pView=state;
  let {torso,limbs,arms}=m.rider;
  torso.visible=limbs.visible=true;
@@ -218,7 +218,9 @@ function riderPose(m,weight,roll,drop,stunt=0,state=p,fall=null){
  torso.position.y-=compress;
  torso.position.z+=.32*compress;
  torso.rotation.z+=.145*outside;
- torso.rotation.y-=.095*gaze;
+ torso.rotation.y-=.095*gaze+.66*shoulderTurn;
+ torso.position.x+=.036*shoulderTurn;
+ torso.rotation.z-=.043*shoulderTurn;
  torso.rotation.x-=1.28*compress;
  if(m.kicker&&m.startPose){
   const {brace,push}=m.startPose,load=brace*(1-.63*push),height=m.kicker.hip;
@@ -237,7 +239,7 @@ function riderPose(m,weight,roll,drop,stunt=0,state=p,fall=null){
  }
  m.rider.helm.rotation.set(.14*rise-.26*stunt-.108*abs(look)+(fall?.dive||0)*.48,
   1.549*look-(fall?.yaw||0)-.17*support*Math.sign(pView.leg),.067*sin(PI*look)+roll*(fall?.brace||0)*.32,'YXZ');
- m.rider.helm.rotation.y-=.23*gaze;
+ m.rider.helm.rotation.y-=.23*gaze+clamp(manualYaw-.66*shoulderTurn,-1.22,1.22);
  m.rider.helm.rotation.x+=compress;
  function move(o,a,b){let v=b.clone().sub(a);o.position.copy(a).lerp(b,.5);o.scale.y=v.length();alignFabric(o,v.normalize())}
  positionFeet(m,move,pView,fall);

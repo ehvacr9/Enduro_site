@@ -55,7 +55,7 @@ function inspectRider(){
  window.rideOutfit=()=>models[selected].rider.items;
  window.washCondition=()=>[coats[selected],record.coat,dirtAmount.value];
  window.addMud=()=>{coats[selected]=.68;record.coat=dirtAmount.value=coats[selected]};
- window.look=()=>[rideLook.yaw,rideLook.pitch];
+ window.look=()=>[rideLook.yaw,rideLook.pitch,rideLook.shoulder];
  // Cross every section at road speed with intentionally missing skills.
  window.rideCourse=()=>{
   if(mode!=='ride'||!orientationGuide.inCore)throw Error('unexpected course entry');
@@ -328,8 +328,8 @@ async function tour(browser,mobile,width,height,reduced,edge=0){
   }
   if(!mobile){
    const mouse=page.mouse;
-   await mouse.move(550,350);await mouse.down();await mouse.move(815,220);
-   await page.waitForFunction(()=>look()[0]>1&&look()[1]>.5);
+   await mouse.move(550,350);await mouse.down();await mouse.move(1000,220);
+   await page.waitForFunction(()=>look()[0]>2.25&&look()[1]>.5&&look()[2]>.94);
    await mouse.up();await page.waitForFunction(()=>look().every(v=>Math.abs(v)<.01));
    await page.keyboard.press('v');
    await mouse.move(550,350);await mouse.down();await mouse.move(760,290);await mouse.up();
@@ -367,11 +367,15 @@ async function tour(browser,mobile,width,height,reduced,edge=0){
   assert.ok(await page.isHidden('#introGuide'));
   await press('#keys');await press('#garageReplay');await browse('lobby');
   assert.equal(await page.evaluate(()=>localStorage.getItem('ghk/garage-tour')),null);
-  // The first garage input must work even if a tip is still on screen.
+  // Clicks outside the card, changing bikes and using the highlighted controls keep tips open.
   if(width===844||!mobile){
    await press('#keys');await press('#introReplay');await startTrip();
    await page.evaluate(()=>rideCourse());await page.waitForSelector('#lapWelcome');await press('#accept');
    await inspect('tips','dismiss');
+   await (mobile?page.touchscreen.tap(12,12):page.mouse.click(12,12));
+   await page.evaluate(()=>document.getElementById('introNext').blur());
+   assert.ok(await page.isVisible('#introGuide'));
+   assert.equal(await page.locator('#introSteps .now').evaluate(e=>e.previousElementSibling===null),true);
    if(mobile){
     await press('#introNext');await press('#cockpit');
     assert.equal(await page.getAttribute('#cockpit','aria-pressed'),'true');
@@ -381,6 +385,8 @@ async function tour(browser,mobile,width,height,reduced,edge=0){
     await page.keyboard.press('ArrowRight');assert.notEqual(await selection(),old);
     await page.keyboard.press('ArrowLeft');assert.equal(await selection(),old)
    }
+   assert.ok(await page.isVisible('#introGuide'));
+   await press('#introDismiss');
    assert.ok(await page.isHidden('#introGuide'));
    assert.equal(await page.evaluate(()=>localStorage.getItem('ghk/garage-tour')),null)
   }

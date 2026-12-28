@@ -6,11 +6,20 @@
 <meta name="theme-color" content="#0a1919">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
-<meta name="apple-mobile-web-app-status-bar-style" content="black">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="光華坑林道">
 <link rel="apple-touch-icon" id="appIcon" sizes="192x192" href="data:image/png;base64,{{ICON192}}">
+<style>html,body{margin:0;background:#0a1919}</style>
 <title>光華坑林道  /  GUANGHUA ENDURO {{VERSION}}</title>
 <script>
+// Apply the full background before the first WebGL sizing pass.
+if(navigator.standalone||matchMedia('(display-mode: standalone), (display-mode: fullscreen)').matches)
+ document.documentElement.classList.add('installedGame');
+window.addEventListener('beforeinstallprompt',event=>{
+ if(!document.documentElement.classList.contains('installedGame')&&matchMedia('(any-pointer: coarse)').matches){
+  event.preventDefault();window.gameInstallPrompt=event
+ }
+});
 // Keep the launch URL on this origin so the test and release sites stay independent.
 if(location.protocol.startsWith('http')){
  const base=new URL('./',location.href).href;

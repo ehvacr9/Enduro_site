@@ -252,7 +252,7 @@ function lessonPractice(h){
  if(p.air||p.walk.hold||p.stalled||p.neutral||p.fall||p.recovery||p.backTime||p.pilot||p.stun){
   p.practiceLift='';p.overLog=false;return
  }
- if(p.activeLift&&p.lift>liftAngle&&liftMethods.includes(p.liftKind))p.practiceLift=p.liftKind;
+ if(p.activeLift&&p.lift>liftAngle&&liftMethods.includes(p.liftKind)&&(p.liftKind!==liftMethods[2]||p.liftFromStop))p.practiceLift=p.liftKind;
  if(p.practiceLift&&!p.activeLift){
   if(!skills.lift&&!p.lift&&p.liftCool>0&&p.practiceLift===p.liftKind){
    if(!record.station?.logs||p.overLog){
@@ -269,6 +269,7 @@ function liftChoice(){
  return record.station?.method??(popFirst.has(b.code)?2:1)
 }
 function liftNote(){
+ if(b.code==='GS')return '這款車較難抬輪。可以從橫木兩側繞過，繼續騎完這一圈。';
  if(liftChoice()!==2&&popFirst.has(b.code))return '這台車較難抬起前輪，試試「彈離合器孤輪」。';
  if(liftChoice()===0&&standFirst.has(b.code))return '這款車坐姿較難抬輪，可試站孤。';
  return ['坐姿靠油門抬起前輪，越過橫木後落地。','站姿把重心移到後輪，再補油越過橫木。','先在橫木前停穩，補油後快速放開離合器。'][liftChoice()]
@@ -303,6 +304,8 @@ function liftHint(){
   return gas?ease+'，讓前輪回落':bodyCue(false)+'，讓前輪落地'
  }
  if(p.liftCool)return '前輪已落地，重心回正';
+ if(b.code==='GS'&&p.logStop)return '前輪受阻，先後退再從橫木兩側繞行';
+ if(b.code==='GS'&&!record.drill&&!keys.Space)return '這款車較難抬輪，可以從橫木兩側繞行';
  if(p.gear>1)return shiftHint(false);
  if(abs(p.leg)>.1)return '雙腳收回腳踏';
  if(abs(p.lean)>.17||abs(p.steer)>.22)return '回正車身，保持直線';

@@ -686,8 +686,11 @@ window.addEventListener('resize',()=>{
 // 車庫和音訊各自準備，不等待音效載入或播放授權。
 async function startGarageFrames(){
  try{
+  const launch=offerHomeScreen();
   prepareField();
   await preloadGarage();
+  rideDisplay.settleScreen();
+  if(launch)await launch;
   last=performance.now();lastAz=azimuth;lastChoice=selected;
   $('loader').hidden=true;
   const welcome=welcomeRider();

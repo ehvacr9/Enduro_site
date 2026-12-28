@@ -19,7 +19,7 @@ const fs=require('node:fs');
    if(!fs.existsSync(file))return route.fulfill({status:404});
    if(file!=='dist/game.js')return route.fulfill({path:file});
    const body=fs.readFileSync(file,'utf8').replace('thumbnails();choose(0);',
-    'window.probe=()=>({w:innerWidth,h:innerHeight,turnedScreen,azimuth,mode,radius:rideLook.radius,axis:gameAxis(),rideFlipped,locked:!!rideAxis});thumbnails();choose(0);');
+    'window.probe=()=>({w:innerWidth,h:innerHeight,turnedScreen,azimuth,mode,radius:rideLook.radius,yaw:rideLook.yaw,shoulder:rideLook.shoulder,axis:gameAxis(),rideFlipped,locked:!!rideAxis});thumbnails();choose(0);');
    return route.fulfill({body,contentType:'text/javascript'})
   });
   await page.addInitScript(()=>{
@@ -59,7 +59,12 @@ const fs=require('node:fs');
   const info=JSON.parse(manifest.data);
   assert.deepEqual([info.display,info.orientation,info.start_url,info.scope],['fullscreen','landscape',origin,origin]);
   assert.deepEqual(info.icons.map(i=>i.sizes),['192x192','512x512']);
-  // A new HTTPS visit opens the local player-name form before the tour.
+  // LINE gives external-browser instructions before name entry.
+  await page.waitForSelector('#homeGuide[open]');
+  await bounds('#homeExternal');await bounds('#homeLater');
+  assert.ok(await page.isHidden('#entryGo'));
+  assert.equal(await page.getAttribute('#homeExternal','href'),origin+'?openExternalBrowser=1');
+  await tap('#homeLater');
   await page.waitForSelector('#entryGo');
   await page.locator('#entryName').evaluate(input=>{input.value='Trail43'});
   await tap('#entryGo');
@@ -99,7 +104,7 @@ const fs=require('node:fs');
   assert.deepEqual(await page.evaluate(()=>locks),['landscape','landscape','unlock']);
   await page.evaluate(()=>{delete document.documentElement.requestFullscreen});
   console.log('App manifest, portrait garage, fallback, orientation change and native toggle passed');
-  assert.equal(await page.getAttribute('meta[name=apple-mobile-web-app-status-bar-style]','content'),'black');
+  assert.equal(await page.getAttribute('meta[name=apple-mobile-web-app-status-bar-style]','content'),'black-translucent');
   await page.evaluate(()=>{
    Object.defineProperty(navigator,'standalone',{value:true,configurable:true});
    window.dispatchEvent(new Event('pageshow'))
@@ -151,6 +156,14 @@ const fs=require('node:fs');
    return results
   });
   assert.ok(guards.every(Boolean),JSON.stringify(guards));
+  // In the portrait fallback the game's horizontal axis points down the physical screen.
+  for(const dir of [1,-1]){
+   await touch('touchStart',[{id:8,x:194,y:422}]);
+   await touch('touchMove',[{id:8,x:194,y:422+dir*380}]);
+   await page.waitForFunction(dir=>dir*probe().yaw>2.26&&dir*probe().shoulder>.95,dir,{timeout:5000});
+   await touch('touchEnd');
+   await page.waitForFunction(()=>Math.abs(probe().yaw)+Math.abs(probe().shoulder)<.01,null,{timeout:5000})
+  }
   await tap('#pov');
   await page.waitForFunction(()=>document.getElementById('camLabel').textContent==='第三人稱');
   const before=(await state()).radius;

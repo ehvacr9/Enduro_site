@@ -13,9 +13,13 @@ function measureScreen(){
  // 橫拿翻面時，工具列與瀏海可能先換邊，可視範圍稍後才更新。
  const root=document.documentElement,view=window.visualViewport;
  const fit=touchRide||root.classList.contains('installedGame');
+ // 主畫面冷啟動時，WebKit 的 visualViewport 可能仍是扣除兩側安全區的舊值。
+ // 遊戲畫布覆蓋整個布局視口，僅操作按鈕避開瀏海。一般瀏覽器仍要避開工具列。
+ const standalone=root.classList.contains('installedGame');
  const visible=fit&&view&&view.width>0&&view.height>0&&abs(view.scale-1)<.01&&
   (view.width>view.height)===(window.innerWidth>window.innerHeight);
- const w=visible?round(view.width):window.innerWidth,h=visible?round(view.height):window.innerHeight;
+ const w=standalone?max(root.clientWidth,window.innerWidth,visible?round(view.width):0):visible?round(view.width):window.innerWidth;
+ const h=standalone?max(root.clientHeight,window.innerHeight,visible?round(view.height):0):visible?round(view.height):window.innerHeight;
  innerWidth=turnedScreen?h:w;innerHeight=turnedScreen?w:h;
  const turn=rideAxis?(viewportAxis()-rideAxis.angle+360)%360:0;
  // Resize and orientation can arrive in either order. Wait out a quarter-turn mismatch.
@@ -26,8 +30,8 @@ function measureScreen(){
  if(fit){
   root.style.setProperty('--app-width',innerWidth+'px');
   root.style.setProperty('--app-height',innerHeight+'px');
-  root.style.setProperty('--app-left',(visible&&!turnedScreen?round(view.offsetLeft):0)+'px');
-  root.style.setProperty('--app-top',(visible&&!turnedScreen?round(view.offsetTop):0)+'px');
+  root.style.setProperty('--app-left',(visible&&!standalone&&!turnedScreen?round(view.offsetLeft):0)+'px');
+  root.style.setProperty('--app-top',(visible&&!standalone&&!turnedScreen?round(view.offsetTop):0)+'px');
   root.classList.toggle('shortGarage',innerHeight<364)
  }
 }
@@ -195,13 +199,26 @@ const rideDisplay=(()=>{
   flip=true;syncLayout();clearTimeout(settle);
   settle=setTimeout(syncLayout,420)
  }
- window.addEventListener('pageshow',()=>{sync();syncLayout();if(rideAxis)landscape()});
+ // 主畫面首次進站也執行收斂，不等待實際轉向。只在視口變化時重建畫布。
+ let settleId=0;
+ function settleScreen(){
+  sync();syncLayout();
+  if(!launched())return;
+  const id=++settleId;
+  requestAnimationFrame(()=>{if(id===settleId)syncLayout()});
+  for(const delay of [120,440,1000])setTimeout(()=>{if(id===settleId)syncLayout()},delay)
+ }
+ window.addEventListener('pageshow',()=>{settleScreen();if(rideAxis)landscape()});
+ window.addEventListener('load',settleScreen,{once:true});
+ installed.addEventListener?.('change',settleScreen);
+ fullApp.addEventListener?.('change',settleScreen);
+ if(typeof ResizeObserver!=='undefined')new ResizeObserver(()=>{if(launched())syncLayout()}).observe(root);
  window.visualViewport?.addEventListener('resize',syncLayout);
  window.visualViewport?.addEventListener('scroll',syncLayout);
  window.addEventListener('orientationchange',turned);
  screen.orientation?.addEventListener?.('change',turned);
- document.addEventListener('visibilitychange',()=>{if(!document.hidden)syncLayout()});
- sync();measureScreen();
+ document.addEventListener('visibilitychange',()=>{if(!document.hidden)settleScreen()});
+ settleScreen();measureScreen();
  if(touchRide)landscape();
- return {start,park}
+ return {start,park,launched,settleScreen}
 })();

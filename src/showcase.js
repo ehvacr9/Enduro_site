@@ -105,7 +105,9 @@ function demoCompression(bike,front,fraction){
    const time=i*step,t=time%half;
    const press=time<half?smooth(.10,1.04,t):smooth(.96,1.04,t);
    const load=press*(1-smooth(1.25,1.35,t));
-   advanceSuspension(state,axis,.78*axis.limit*load/axis.k,step);
+   // 車庫以人力下壓示範，不能把林道可用到的完整落地行程當成展示負載。
+   const displayTravel=min(.109,(axis.limit+axis.droop)*.35);
+   advanceSuspension(state,axis,.78*displayTravel*load/axis.k,step);
    // 回位後消除肉眼不可見的數值殘量，讓切換與重播從靜止開始。
    samples[i]=state[axis.u]*(1-smooth(half-.15,half-.03,t))
   }

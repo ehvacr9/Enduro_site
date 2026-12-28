@@ -589,7 +589,9 @@ function metrics(stage,{samples:s,network:n,longTasks,costs,tally,lookups,lookup
     localStorage.setItem('ghk/display-name','TestRider');
     localStorage.setItem('ghk/rider-kit/2',JSON.stringify({colors:Array(18).fill(0),hat:items[0],gear:items.slice(1)}))
    },outfit);
-   await page.goto(origin);await page.click('#introSkip');
+   await page.goto(origin);
+   if(mobile)await page.click('#homeLater');
+   await page.click('#introSkip');
    if(process.argv.includes('--sunset')){
     await page.click('#weatherSelect');await page.click('[data-light="sunset"]');await page.click('#accept')
    }

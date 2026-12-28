@@ -1,9 +1,9 @@
 let terrainLift=0;
 let sightYaw=0,prevHelmet=false,firstView=false,headPitch=0,headRoll=0,eyeY=0;
-// 視線偏移只套用到相機。第三人稱保留連續角度，可多次拖曳越過 ±π。
+// 左右各 132° 為遊戲取景範圍。先轉頭，再帶動肩膀，保留眼球在帽內掃視的角度。
 const rideLook=(()=>{
  const canvas=$('scene'),rad=PI/180,defaultRadius=6.95;
- let radius=defaultRadius,zoom=radius;
+ let radius=defaultRadius,zoom=radius,shoulder=0;
  let id=null,x=0,y=0,yaw=0,pitch=0,aim=0,tilt=0;
  let touch=false,pinch=null,tap=null,previousTap=null;
  function release(){
@@ -16,7 +16,7 @@ const rideLook=(()=>{
  function center(immediate=false){
   release();aim=firstView?0:Math.round(yaw/TAU)*TAU;tilt=0;
   previousTap=null;
-  if(immediate)aim=yaw=pitch=0
+  if(immediate)shoulder=aim=yaw=pitch=0
  }
  canvas.addEventListener('pointerdown',e=>{
   if(mode!=='ride'||e.button!==0)return;
@@ -49,7 +49,8 @@ const rideLook=(()=>{
   }
   const dx=gameX(e)-x,dy=gameY(e)-y;x=gameX(e);y=gameY(e);
   if(firstView){
-   aim=clamp(aim+dx*.0056,-75*rad,75*rad);
+   const gain=touch?clamp(5.6/innerWidth,.0064,.011):.006;
+   aim=clamp(aim+dx*gain,-132*rad,132*rad);
    tilt=clamp(tilt-dy*.0049,-48*rad,45*rad)
   }else{
    aim+=dx*.008;
@@ -90,9 +91,11 @@ const rideLook=(()=>{
  function step(h){
   radius=approach(radius,zoom,12,h);
   yaw=approach(yaw,aim,18,h);pitch=approach(pitch,tilt,18,h);
+  const turn=firstView?Math.sign(yaw)*smooth(.48,132*rad,abs(yaw)):0;
+  shoulder=approach(shoulder,turn,12,h);
   if(!firstView&&abs(yaw)>TAU){const shift=Math.trunc(yaw/TAU)*TAU;aim-=shift;yaw-=shift}
  }
- return {step,center,release,get radius(){return radius},get yaw(){return yaw},get pitch(){return pitch}}
+ return {step,center,release,get shoulder(){return shoulder},get radius(){return radius},get yaw(){return yaw},get pitch(){return pitch}}
 })();
 const reduceStartLook=matchMedia('(prefers-reduced-motion: reduce)');
 function helmetActive(){return firstView}
@@ -371,7 +374,7 @@ function view(h,p=rideSample()){
  const now=p.finishShot?.clock??performance.now()*.001;
  const m=model,shake=p.kick*(.42+.58*p.kick),flip=p.backTime?1-p.backTime/1.31:0,stunt=clamp(p.lift/.96);
  const roll=p.backTime?mix(p.lean,1.32,smooth(.24,.69,flip)):p.lean;
- let pitch=p.pitch+p.lift+.044*shake*cos(57*now),groundY=max(p.height,p.rear+sin(pitch)*m.l,p.front-sin(pitch)*m.l);
+ let pitch=p.pitch+p.lift+.044*shake*cos(57*now),groundY=p.activeLift||p.fall||p.recovery||p.backTime?max(p.height,p.rear+sin(pitch)*m.l,p.front-sin(pitch)*m.l):p.height;
  let height=groundY+max(m.rearR,m.frontR)*(1-cos(roll)*cos(pitch));
  // 抬輪時固定後輪軸心。後翻先繞後輪旋轉，再以車尾和側面著地。
  let rearShift=stunt*(m.rearR*cos(roll)*sin(pitch)+m.l*(cos(pitch)-1));
@@ -390,11 +393,14 @@ function view(h,p=rideSample()){
  const ignition=p.startMotion;
  const age=ignition?.clock!=null&&!muted&&audio?.state==='running'?audio.currentTime-ignition.clock:ignition?.age;
  setStarter(m,startPose(ignition,age));
- riderPose(m,p.weight,roll,clamp((p.cf+p.cr)*.43,-.04,.054),stunt,p,fall);
+ const manual=helmetActive()&&!p.recovery&&!p.backTime&&!p.fall?(1-abs(p.walk.look))*(1-.75*stunt):0;
+ const shoulder=rideLook.shoulder*manual;
+ riderPose(m,p.weight,roll,clamp((p.cf+p.cr)*.43,-.04,.054),stunt,p,fall,shoulder,manual*rideLook.yaw);
  dashboard(m,h);m.rider.torso.visible=!helmetActive();bendBrush();
  bikeShade.position.set(p.x,(p.front+p.rear)*.5+.048,p.z);
- const planted=p.air||p.backTime||p.fall?0:1;
- contactShade.value.set(m.l,planted*(1-smooth(.004,.09,p.lift)),planted);
+ const planted=p.air||p.backTime||p.fall||p.recovery?0:1;
+ contactShade.value.set(m.l,planted*(1-smooth(.004,.09,p.lift))*(1-smooth(.005,.15,p.fHub.gap)),
+  planted*(1-smooth(.005,.15,p.rHub.gap)));
  bikeShade.rotation.set(-PI/2+p.roadPitch,-p.heading,0,'YXZ');bikeShade.material.opacity=clamp(.79-(p.height-(p.front+p.rear)/2)*.39,.05,.79);
  const speed=p.v+p.walk.speed;
  const heading=p.heading-.24*p.slip;
@@ -410,7 +416,7 @@ function view(h,p=rideSample()){
   const sweep=sin(look*PI),sideSweep=sin(turnHead*PI),gaze=turnHead*(2.81+.009*w.drop*sin(stride));
   const neckMotion=(1-.79*look)*(1-.74*fallen);
   const glance=reduceStartLook.matches?0:(m.startPose?.brace||0)*(1-smooth(0,.43,abs(rideLook.yaw)+abs(rideLook.pitch)))*(1-smooth(0,2,abs(speed)));
-  sightYaw=viewHeading-gaze+rideLook.yaw*neckMotion+(fall?.yaw||0)+.43*glance;
+  sightYaw=viewHeading+clamp(rideLook.yaw*neckMotion-gaze,-2.91,2.91)+(fall?.yaw||0)+.43*glance;
   const gx=sin(sightYaw),gz=-cos(sightYaw);
   const rise=clamp(p.lift,0,1.39),aspect=camera.aspect;
   // 以各車的上三角台為基準，統一視線至把手的淨距，避震、重心與壓車仍傳至頭部。
@@ -422,6 +428,10 @@ function view(h,p=rideSample()){
    baseEye+(sight?sight.forward*pace*(1-look)*.47:0)+clamp((neck.y-m.seat-.59)*.48,-.058,.038)-.064*look-.018*sweep,
    mix(m.steer.position.z+profile[11]*.001+.04+.055*p.stand-(sight?sight.forward*pace:0)+clamp(.048*p.weight,-.049,.043),.236,look)
   );
+  // 視點繞向肩膀外側並輕微後移，避免直接在原地旋轉穿進肩部。
+  anchor.x+=.135*shoulder;
+  anchor.z+=.205*abs(shoulder);
+  anchor.y+=.028*abs(shoulder);
   anchor.z-=.159*glance;
   anchor.x+=.039*glance;
   anchor.y+=.145*p.stand+.009*look*w.drop*sin(stride*2);
@@ -447,13 +457,16 @@ function view(h,p=rideSample()){
   // 側看經過肩膀時略抬眼，轉到車尾再看向後方路面。俯仰不沿用反向的坡度。
   let behind=look>0?clamp(atan2(getHeight(p.x+gx*4.2,p.z+gz*4.2)-ground,4.2),-.44,.44):0;
   const sense=sight?.pitch??.67,down=sight?sight.down-sight.scan*pace:.449;
-  let forward=-.044*p.stand+viewSlope*(1-sense)+pitch*sense-down-.365*p.lift+clamp(p.acc*.0023,-.033,.024);
-  let targetPitch=mix(forward,.62*behind-.412,look)+.132*sweep-.35*glance;
+  // 眼位跟隨避震後的車架俯仰。站起時膝蓋再吸收部分高頻起伏。
+  const chassis=pitch+m.frame.rotation.x;
+  const follow=sense*(1-.29*p.stand);
+  let forward=-.044*p.stand+viewSlope*(1-follow)+chassis*follow-down-.365*p.lift+clamp(p.acc*.0023,-.033,.024);
+  let targetPitch=mix(forward,.62*behind-.412,look)+.132*sweep-.35*glance+.16*abs(shoulder);
   // 轉頭到側邊時可用的俯仰角略小。蹬退仍有獨立的轉肩回望。
   const nod=rideLook.pitch*neckMotion*(1-.27*smooth(.52,1.31,abs(rideLook.yaw)));
   // 頭部先跟隨車身，再貼近斜坡；落地後保留第一人稱與視線淨空。
   targetPitch=mix(targetPitch,viewSlope*.55-.23-.13*shake,fallen)-(fall?.dip||0);
-  let targetRoll=mix((1-.33*p.stand)*p.lean*(sight?.bank??.28),roll*(fall?.horizon??.86),fallen)+.049*sideSweep+.019*turnHead;
+  let targetRoll=mix((1-.33*p.stand)*p.lean*(sight?.bank??.28),roll*(fall?.horizon??.86),fallen)+.049*sideSweep+.019*turnHead+.038*shoulder;
   if(fallen)camera.position.y=max(camera.position.y,getHeight(camera.position.x,camera.position.z)+.29);
   headPitch=camReset?targetPitch:approach(headPitch,targetPitch,15.5,h);
   headRoll=camReset?targetRoll:approach(headRoll,targetRoll,fall?.tip?7:fall?.front?13:10,h);
