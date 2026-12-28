@@ -598,6 +598,9 @@ source.push(`
   assert.ok(completed)
  }
  console.log('Passed outbound and finish tracking for all timed routes')
+ const botNames=['柯P','果凍','發財種子','宋神掌','辣台妹','仁醫','侯侯做事','野獸先輩','終極殺人王','練武奇才','伊龍罵','特朗普','蜥蜴人','杰哥'];
+ const botEvents=['horn','pass','request','rest','cheer'];
+ const botLines=new Set();
  for(const route of trails){
   plan=route;setup(0,launchS);trailTraffic.startRide();
   const {riders,pool,routePoint}=trailTraffic;
@@ -606,7 +609,23 @@ source.push(`
   const stopped=riders.filter(r=>r.rest&&r.speed===0);
   assert.deepEqual(stopped.map(r=>r.site),['入口土坪','電塔底','竹林坡底','入口土坪','電塔底','竹林坡底']);
   assert.deepEqual(stopped.map(r=>r.pose),['visor','recline','gloves','gloves','visor','recline']);
-  assert.equal(new Set(riders.map(r=>r.person[0])).size,riders.length);
+  // 暱稱可以重複，車手編號、狀態及對話冷卻則是每車獨立。
+  assert.equal(new Set(riders.map(r=>r.i)).size,riders.length);
+  assert.equal(new Set(riders.map(r=>r.person)).size,riders.length);
+  for(const [i,r] of riders.entries()){
+   assert.equal(r.person[0],botNames[i%botNames.length]);
+   assert.equal(r.personality.name,r.person[0]);
+   assert.ok(r.personality.style);
+   for(const event of botEvents){
+    const lines=r.personality[event];
+    assert.equal(lines.length,2);
+    for(const line of lines){
+     assert.ok(line.trim().length>0&&line.length<=16);
+     botLines.add(line)
+    }
+   }
+  }
+  assert.equal(botLines.size,botNames.length*botEvents.length*2);
   for(const [i,s] of [start+17,tracks[11].pins[18],tracks[12].from,start+17,tracks[11].pins[18],tracks[12].from].entries()){
    const r=stopped[i],q=at(s);
    assert.ok(hypot(q.x-r.x,q.z-r.z)<18&&nearest(r.seatU,r.seatV).dist>1.6);
@@ -770,6 +789,43 @@ source.push(`
   t.move(.025)
  }
  assert.ok(t.speech?.r===greeting&&greeting.personality.pass.includes(t.speech.text));
+ const pass=t.speech;
+ p.height=greeting.point.y;p.x=greeting.x-2*greeting.point.fx;p.z=greeting.z-2*greeting.point.fz;
+ assert.ok(t.yieldToHorn()>0&&greeting.yielding&&t.speech===pass,'horn yields without replacing a greeting');
+ t.clear();
+ setup(0,launchS);t.startRide();
+ const parked=t.riders.find(r=>r.rest);
+ t.riders.splice(0,t.riders.length,parked);
+ p.x=parked.x-3;p.z=parked.z;p.heading=PI/2;p.height=parked.point.y;
+ t.yieldToHorn();
+ assert.ok(t.speech?.r===parked&&parked.personality.rest.includes(t.speech.text));
+ t.clear();
+ setup(0,launchS);t.startRide();
+ const helperBot=t.riders[0];t.riders.splice(1);
+ function justBehind(r){
+  p.x=r.x-4*r.point.fx;p.z=r.z-4*r.point.fz;p.heading=r.point.heading;p.height=r.point.y
+ }
+ justBehind(helperBot);p.fall=1;t.move(.05);assert.ok(!t.speech);
+ p.fall=0;p.recovery={};t.move(.05);t.yieldToHorn();assert.ok(!t.speech);
+ p.recovery=null;t.move(.05);
+ assert.ok(t.speech?.r===helperBot&&helperBot.personality.cheer.includes(t.speech.text));
+ t.clear();
+ setup(0,launchS);t.startRide();
+ const target=t.riders[0],sameName=t.riders[botNames.length];t.riders.splice(1);
+ assert.equal(target.person[0],sameName.person[0]);
+ justBehind(target);t.yieldToHorn();
+ const reply=t.speech;
+ assert.ok(reply?.horn&&reply.r===target&&target.personality.horn.includes(reply.text));
+ for(let j=1;j<240;j++){
+  t.move(.05);justBehind(target);t.yieldToHorn();
+  assert.equal(t.speech,reply,'no repeated speech within 12 seconds')
+ }
+ assert.equal(sameName.chatAt,undefined);
+ t.move(.1);justBehind(target);t.yieldToHorn();
+ assert.ok(t.speech?.horn&&t.speech.r===target&&t.speech.text!==reply.text);
+ t.clear();t.startRide(true);assert.ok(!t.riders.length&&!t.speech);
+ assert.equal(t.lineup({lesson:true}).length,0);
+ console.log('Passed',botNames.length,'bot profiles,',botLines.size,'lines, rest, recovery, horn spam and human-only mode');
  t.clear();
  // 等候起步或在路肩不催促。後車確實被擋住後才開口，玩家讓開就撤掉提示。
  setup(0,launchS);t.startRide();
@@ -792,6 +848,33 @@ source.push(`
  publicRoom.active=true;queue(60);assert.equal(rider.blockedTime,0);publicRoom.active=false;
  console.log('Passed delayed road requests, off-screen speech, cooldown and online exclusion');
  t.clear();
+ // 逐一觸發兩個版本。上一句設為另一句，驗證防重複和實際事件分派，不限制角色用字。
+ {
+  const cast=t.lineup(plan).slice(0,botNames.length),heard=new Set();
+  for(const bot of cast)for(const event of botEvents)for(const variant of [0,1]){
+   setup(0,q.s);
+   const lines=bot.personality[event];
+   const actor={...bot,point:q,x:q.x,z:q.z,d:75,speed:0,wait:0,side:0,lastLine:lines[1-variant]};
+   t.riders.push(actor);
+   justBehind(actor);
+   if(event==='horn'||event==='rest'){
+    actor.rest=event==='rest';
+    t.yieldToHorn()
+   }else if(event==='pass'){
+    p.v=4;actor.ahead=5;t.move(.025)
+   }else if(event==='request'){
+    p.x=q.x+3*q.fx;p.z=q.z+3*q.fz;
+    for(let i=0;i<65;i++)t.move(.05)
+   }else{
+    p.recovery={};t.move(.05);p.recovery=null;t.move(.05)
+   }
+   assert.equal(t.speech?.text,lines[variant],bot.person[0]+' '+event+' '+variant);
+   assert.equal(t.speech.r,actor);
+   heard.add(t.speech.text);t.clear()
+  }
+  assert.deepEqual(heard,botLines);
+  console.log('Triggered all',heard.size,'distinct bot lines in their intended encounters')
+ }
  // 路肩停讓要有過渡，並且在窄徑與彎道都能讓自駕通過，無須等 7.5 秒逾時。
  for(const distance of [0,85,147,410,600,1340,2320,4250]){
   check=plan.targets.filter(q=>q.metres<distance).length;

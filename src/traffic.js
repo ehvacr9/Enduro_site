@@ -4,39 +4,115 @@ const trailTraffic=(()=>{
   [0xe3dfd1,0x982f21],[0x57b354,0x303b45],[0x193d79,0xf68b38],[0x7157ae,0xf1cd72],[0x11b4ac,0xeeeeee]];
  const riders=[],pool=[],fleet=[2,1,0,11,6,4];
  let clock=0,farPhase=0,lotTurn,exitMetres;
- // 車友身形和說話風格在整趟騎乘中保持一致。
- const people=[
-  ['小敏','女',.91,1.01],['阿哲','男',1.18,1.05],['可欣','女',1.08,.96],['阿豪','男',.91,1.08],
-  ['大樹','男',1.22,1.03],['嘉玲','女',.98,1.05],['老杜','男',1.07,.97],['小葵','女',.86,.92],
-  ['子安','男',.94,1],['雅文','女',1.1,1.02],['山貓','男',1,.95],['阿珍','女',.91,.98]
- ];
- const names=[
-  '阿信','雨晴','小凱','阿杰','若涵','小游','小琦','阿翔','胖虎','小雲','佳玲','阿仁',
-  '大勇','阿彬','阿良','阿誠','藍莓','阿昌','小英','阿瑋','志明','阿芬','阿星','青蛙',
-  '小萱','阿倫','小雨','小安','大熊','阿蓉','阿凱','米粒','阿傑','小悠'
+ // 身形沿用通用車手。名單獨立循環，暱稱與五種對話始終取自同一份設定。
+ const builds=[
+  ['女',.91,1.01],['男',1.18,1.05],['女',1.08,.96],['男',.91,1.08],
+  ['男',1.22,1.03],['女',.98,1.05],['男',1.07,.97],['女',.86,.92],
+  ['男',.94,1],['女',1.1,1.02],['男',1,.95],['女',.91,.98]
  ];
  const chatter=[
-  {style:'熱情',request:['前面的車友，借過一下，謝啦！','車友，方便讓個路嗎？感謝！','借個空檔讓我們過一下吧！'],pass:['很順耶，山下見！','漂亮！等我一下啊！','下一段一起騎！'],horn:['聽到啦，你先過！','收到！我找地方靠邊。']},
-  {style:'謹慎',request:['後面有車，找個寬處讓一下好嗎？','安全再靠邊，我們等你。','借過一下，小心路肩。'],pass:['過彎留點距離喔。','慢慢來，平安下山。'],horn:['等我停穩再過喔。','有聽見，等前面寬一點。']},
-  {style:'愛說笑',request:['這裡不是停車格啦，借過～','隊伍快排到山下了，讓一下啦！','前面是收費站嗎？借過一下！'],pass:['我的午餐都快被你追上了！','幫我跟前面的泥巴打個招呼！'],horn:['叭叭！我有帶耳朵啦。','好啦，借過借過！']},
-  {style:'寡言',request:['借過。','麻煩讓一下。','後面有車，借過。'],pass:['嗯，山下見。','順喔。','走吧。'],horn:['收到。','好，你先。']}
+  {name:'柯P',style:'萬事都要有 SOP',
+   horn:['咳咳，叭完要騎一日雙塔喔？','啊你叭完，有比較快嗎？'],
+   pass:['這不科學！你過彎沒照 SOP！','奇怪，理論上你還在樹上啊。'],
+   request:['啊你停這裡，是要開晨會喔？','齁，路就一條，你還給我塞住。'],
+   rest:['七點半開晨會，樹都比你早到。','一日雙塔，兩座都是高壓電塔。'],
+   cheer:['你這個落地，要開檢討會。','怪怪的，剛剛那台沒翅膀啊。']},
+  {name:'果凍',style:'霸氣收購，全球代工',
+   horn:['叭什麼？你那顆喇叭我做的！','再叭，我就把喇叭廠買下來。'],
+   pass:['誰准我的零件超我的車？','你這條線，我要獨家代理！'],
+   request:['你卡我一秒，產線停幾條？','這條路我買了，你往旁邊停。'],
+   rest:['我白手起家，現在滿手泥巴。','我吃的土，百分百台灣製造。'],
+   cheer:['落地良率零，整批重飛！','你的車能飛？明天來報價。']},
+  {name:'發財種子',style:'一路發到光華坑',
+   horn:['貨出去，人進來，林道發大財！','叭！叭！叭！我聽成發發發！'],
+   pass:['你剛剛有看到一棵發財樹嗎？','車出去，土進來，我嘴巴張開！'],
+   request:['車出不去，人進不來，怎麼發？','借過！我都從種子等成大樹了。'],
+   rest:['一瓶礦泉水，征服光華坑！','誰把發財樹種在我安全帽上？'],
+   cheer:['人下來，車下來，財神也下來！','落地生根！你就是那顆種子！']},
+  {name:'宋神掌',style:'掌聲一響，重出江湖',
+   horn:['你按的是喇叭，我聽見掌聲！','各位鄉親！剛才哪一位在叭？'],
+   pass:['我宋某人，跑遍全台輸在這彎？','好快！掌聲還沒到，人就走了。'],
+   request:['鄉親啊，我走遍全台就卡你這！','讓我過去，這一趟真的是最後了！'],
+   rest:['說好封掌，手又自己去催油。','我一閉眼，又有人拱我出山。'],
+   cheer:['鄉親看清楚，這才叫東山再起！','我才拍一下掌，你就從天而降？']},
+  {name:'辣台妹',style:'冷面放辣，貓比人大',
+   horn:['叭這麼大聲，想想有同意嗎？','敢催我？你是我家那兩隻喔？'],
+   pass:['想想！那個紅點是尾燈！','你很辣喔？我才是辣台妹耶！'],
+   request:['想想都讓路了，你還不讓？','罐罐都開了，你還不動？'],
+   rest:['我辣台妹，怎麼又在幫貓鏟土？','想想在吹冷氣，我在吃沙。'],
+   cheer:['貓有九條命，你有一鍵救援。','四腳朝天，想想只給兩分。']},
+  {name:'仁醫',style:'聽診看到九局下',
+   horn:['叭這麼急，掛哪一科？','我在聽診，你給我吹應援曲？'],
+   pass:['盜壘！連壘包都給我載走了！','剛才那顆直球，怎麼會壓車？'],
+   request:['滿壘了！你還在一壘泡茶？','前面那台，心跳有，車速零。'],
+   rest:['脈搏一千八？我聽到怠速啦！','叫牛棚熱車，我要上去代騎！'],
+   cheer:['落地前接殺！欸，漏接。','人回本壘了，車還在外野！']},
+  {name:'侯侯做事',style:'侯侯騎車，句句台語',
+   horn:['叭甲按呢，你咧賣叭噗喔？','侯侯騎車，毋通一直叭啦！'],
+   pass:['你咻一下，我食甲滿喙沙！','侯侯做代誌，煞予你超過去！'],
+   request:['等甲花攏謝啊！你咧顧路喔？','侯侯做代誌，頭一項先讓路！'],
+   rest:['我咧做代誌。啥代誌？歇睏！','侯侯做代誌，洗車明仔載。'],
+   cheer:['叫你侯侯騎，無叫你侯侯飛！','哎喲喂，你對佗位飛落來的？']},
+  {name:'野獸先輩',style:'空耳全開，紅茶常冰',
+   horn:['吵死了！要喝杯冰紅茶嗎？','叭、叭、啊啊啊啊啊——！'],
+   pass:['壓力馬斯內！這過彎不錯嘛！','哼、哼、啊啊啊啊啊——！'],
+   request:['一一四五一四秒了！動啊！','好！來喔！啊你怎麼不走啦！'],
+   rest:['久等了！只有冰紅茶，可以吧？','屋頂曬太陽，車怎麼騎上去？'],
+   cheer:['哼、哼……怎麼從上面來啊！','壓力馬斯內！杯子一滴沒灑！']},
+  {name:'終極殺人王',style:'唯快不破，目中無車',
+   horn:['再叭，我用蛤蟆功回你！','你那兩聲，本王蹲著就能接。'],
+   pass:['唯快不破！算你快了半個輪胎。','你超過的，只是本王的殘影。'],
+   request:['讓開！我這一蹲可不是熄火。','敢擋本王？聽，整座山在呱。'],
+   rest:['我才蹲一下，全山的蛙都拜師了。','天下武功，唯這顆石頭坐得住。'],
+   cheer:['我才運了半成功力，你就飛了？','天外飛車？你也配跟本王比跳？']},
+  {name:'練武奇才',style:'天生奇才，招式全歪',
+   horn:['叭我？有種下來比牽車啊！','再叭一聲，我任督二脈就通了！'],
+   pass:['我讓你兩個輪子，有什麼好跩？','剛才那招，再慢個八倍給我看！'],
+   request:['閃開！這招只教起步沒教停！','我數到三！一、二、二點五……'],
+   rest:['十塊買的秘笈，第一頁教發車。','我蹲了十年馬步，結果車有坐墊。'],
+   cheer:['天降奇才！咦，怎麼是你？','這招我也會！就是不會落地。']},
+  {name:'伊龍罵',style:'火星移民，隨時發射',
+   horn:['第二聲要訂閱。每月八美元。','再叭一次，我把喇叭改名叫 X。'],
+   pass:['星鏈回報，你剛飛過我頭頂。','零百幾秒？不重要，我買了。'],
+   request:['閃一下，火星發射窗快關了！','你不動？那我從底下挖隧道。'],
+   rest:['看，火星！喔，鏡片都是紅土。','這裡有超充！充的是輪胎。'],
+   cheer:['一級車體完美回收！人呢？','恭喜！你是首位登陸光華坑的人。']},
+  {name:'特朗普',style:'只輸給假碼表',
+   horn:['巨大的喇叭。也許史上最大。','你叭兩聲，我叭十聲。成交。'],
+   pass:['假消息！沒有人超得過我！','我大贏。只有碼表不這麼想。'],
+   request:['我前面從來沒人。你移一下。','讓我過，你就排第二。多棒的交易！'],
+   rest:['這棵樹跟我交情非常、非常好。','我打完十八洞，他們說這叫林道。'],
+   cheer:['完美落地！地面應該向你道歉。','你沒摔，是山突然上升。']},
+  {name:'蜥蜴人',style:'努力通過人類驗證',
+   horn:['（僵笑）正在下載受驚表情。','請選出所有含有喇叭的圖片。'],
+   pass:['偵測到人類超車。上傳母星中。','（僵笑）此人類已超出動態牆。'],
+   request:['解除封鎖。對，就是路中間的你。','動一下，證明你不是機器人。'],
+   rest:['警告！體溫過低，請翻面曬。','（吐舌）我也很喜歡當人類。'],
+   cheer:['你可能認識這棵樹。','正在載入同理心……1％。']},
+  {name:'杰哥',style:'嘴硬逞勇，麵包管夠',
+   horn:['你很勇嘛！敢叭杰哥？','吼，幹嘛那麼大聲啦！'],
+   pass:['聽話，讓我看看你的車改得怎樣！','跑這麼快，你很勇喔？'],
+   request:['你幹嘛啦？整條路都你家的喔？','聽話，讓我看看前面的路！'],
+   rest:['我家還滿大的，能停兩百台車。','欸，我這邊有麵包，你吃不吃？'],
+   cheer:['你剛剛不是很勇？怎麼用飛的？','跌倒就跌倒，幹嘛壓我麵包啦！']}
  ];
- let speech=null,nextTalk=0,nextRequest=0,collisionTime=0;
+ let speech=null,nextTalk=0,nextRequest=0,cheerUntil=0,collisionTime=0;
  function speak(r,event){
   const request=event==='request';
-  if(!r||event!=='horn'&&(clock<nextTalk||clock<(r.chatAt??0)||request&&clock<nextRequest))return;
-  if(event==='horn'&&speech?.horn&&clock<speech.until-.65)return;
-  const lines=event==='rest'?['我在這裡喝口水。','這裡有樹蔭，要不要休息？','你先走，待會追上！']:r.personality[event];
+  // 按喇叭仍能請前車靠邊，但不能跳過個別或全場的氣泡冷卻。
+  if(!r||p.fall||p.backTime||p.recovery||clock<nextTalk||clock<(r.chatAt??0)||request&&clock<nextRequest)return false;
+  const lines=r.personality[event];
   let index=floor(Math.random()*lines.length);
   if(lines[index]===r.lastLine)index=(index+1)%lines.length;
   r.lastLine=lines[index];r.chatAt=clock+12;nextTalk=clock+3.8;
   if(request){nextRequest=clock+16;r.chatAt=clock+24}
   speech={r,text:r.lastLine,horn:event==='horn',request,start:clock,until:clock+(request?3:2.55)}
+  return true
  }
  const crown=new T.Vector3();
  function talkHUD(){
   const bubble=$('riderTalk'),rig=speech?.r.rig;
-  if(!speech||clock>=speech.until||p.fall||p.recovery||!rig?.root.visible||rig.owner!==speech.r){
+  if(!speech||clock>=speech.until||p.fall||p.backTime||p.recovery||!rig?.root.visible||rig.owner!==speech.r){
    if(!bubble.hidden)bubble.hidden=true;
    return
   }
@@ -69,19 +145,26 @@ const trailTraffic=(()=>{
   bubble.style.opacity=smooth(0,.24,clock-start)*smooth(0,.43,until-clock)
  }
  function encounters(){
+  // 救援時不說話。落地後只讓附近前方的一位車友打氣，找不到人就略過。
+  if(p.fall||p.backTime||p.recovery){speech=null;cheerUntil=clock+3;return}
+  const cheering=clock<cheerUntil;
   let best,range=Infinity,waiting,queueGap=Infinity;
   for(const r of riders){
    const dx=r.x-p.x,dz=r.z-p.z,d=dx*dx+dz*dz;
    if(d>12*12){r.ahead=null;continue}
    const gap=dx*sin(p.heading)-dz*cos(p.heading);
    const closing=r.ahead==null?gap<4:r.ahead>gap&&r.ahead>0;
-   if(p.v>1&&d<(r.rest?9:7.5)**2&&d<range&&gap>0&&(r.rest||closing)&&clock>=(r.chatAt??0)){
+   if((cheering||p.v>1)&&d<(r.rest?9:7.5)**2&&d<range&&gap>0&&(cheering||r.rest||closing)&&clock>=(r.chatAt??0)){
     best=r;range=d
    }
    r.ahead=gap;
    if(r.blockedTime>=2.8&&!r.rest&&!r.arc&&!r.yielding&&d<queueGap){
     waiting=r;queueGap=d
    }
+  }
+  if(cheering){
+   if(best&&speak(best,'cheer'))cheerUntil=0;
+   return
   }
   if(speech?.request&&speech.r!==waiting)speech=null;
   if(waiting)speak(waiting,'request');
@@ -100,7 +183,7 @@ const trailTraffic=(()=>{
  function clear(){
   releaseRigs(pool);riders.length=0;
   roomGarments.clear();clearMotorcycles()
-  speech=null;nextTalk=nextRequest=collisionTime=0
+  speech=null;nextTalk=nextRequest=cheerUntil=collisionTime=0
  }
  // 停車場出入口共用弧長，切換車轍時保留剩餘行程。預看點越過出口也會落在下一段路。
  function rawPoint(route,d){
@@ -145,9 +228,8 @@ const trailTraffic=(()=>{
  }
  function rider(i,course,d,wait=0,side=0){
    const q=routePoint(course,d),bike=bikes[fleet[i%fleet.length]];
-   const person=people[i%people.length].slice();
-   if(i>=people.length)person[0]=names[i-people.length];
-   return {i,person,bikeIndex:fleet[i%fleet.length],personality:chatter[(i+floor(i/people.length))%chatter.length],course,d,point:q,speed:wait?0:3.2,pace:.78+.09*(i*7%5),wait,side,
+   const personality=chatter[i%chatter.length],person=[personality.name,...builds[i%builds.length]];
+   return {i,person,bikeIndex:fleet[i%fleet.length],personality,course,d,point:q,speed:wait?0:3.2,pace:.78+.09*(i*7%5),wait,side,
     gaze:0,weight:0,slope:0,bump:0,obstacle:0,pedal:0,yielding:0,stopped:0,bike,gear:1,rpm:bike.idle,throttle:0,cut:0,waitGear:0,foot:0,yaw:0,load:0,nod:0,shove:0,hit:0,
     x:q.x-q.fz*side,z:q.z+q.fx*side,bay:0,bearing:0,lateralSpeed:0,lean:0,stand:0,brake:!!wait,wheel:i,rough:0,rig:null,lag:0,hold:0}
  }

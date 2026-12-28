@@ -150,7 +150,7 @@ function observe(){
   }
   for(const [i,o] of parts.entries()){
    const {position}=o.mesh.geometry.attributes,a=o.mesh.geometry.index;
-   const matrix=new T.Matrix4().fromArray(pose,i*16);
+   const joint=o.joint??i,matrix=new T.Matrix4().fromArray(pose,joint*16);
    let visible=true;
    for(let node=o.parent;node!==root;node=node.parent)visible&&=node.visible;
    if(visible){
@@ -160,10 +160,12 @@ function observe(){
    for(let j=0;j<position.count;j++){
     const color=o.mesh.material.vertexColors?V().fromBufferAttribute(o.mesh.geometry.attributes.color,j):V().fromArray(o.mesh.material.color.toArray());
     if(color.distanceTo(V().fromBufferAttribute(g.attributes.color,base+j))>1e-6)throw Error('Lost color');
-    if(g.attributes.riderPart.getX(base+j)!==i||
-       !V().fromBufferAttribute(position,j).equals(V().fromBufferAttribute(g.attributes.position,base+j)))throw Error('Lost rider vertex')
+    // 合批後的座標寫入 Float32Array，量化原件解碼後用相同精度逐點比對。
+    const expected=V(Math.fround(position.getX(j)),Math.fround(position.getY(j)),Math.fround(position.getZ(j)));
+    if(g.attributes.riderPart.getX(base+j)!==joint||
+       !expected.equals(V().fromBufferAttribute(g.attributes.position,base+j)))throw Error('Lost rider vertex '+i+' / '+j)
    }
-   for(let j=0;j<(a?.count??position.count);j++)if(g.index.getX(index++)!==base+(a?a.getX(j):j))throw Error('Lost rider face');
+   if(!o.replaced)for(let j=0;j<(a?.count??position.count);j++)if(g.index.getX(index++)!==base+(a?a.getX(j):j))throw Error('Lost rider face');
    base+=position.count
   }
   if(base!==g.attributes.position.count||index!==g.index.count)throw Error('Unexpected geometry')
@@ -206,11 +208,13 @@ function observe(){
   trailTraffic.startRide();
   const r=trailTraffic.riders[0],point=trailTraffic.routePoint(plan,75);
   Object.assign(r,{d:75,side:0,point,x:point.x,z:point.z,wait:0,speed:0});
-  trailTraffic.update()
+  trailTraffic.update();
+  return r.personality.request
  };
  window.bubbleAboveHelmet=()=>{
   const r=trailTraffic.speech?.r,bubble=$('riderTalk');
   if(!r?.rig||bubble.hidden||$('riderName').textContent!==r.person[0])return false;
+  if(r.personality.name!==r.person[0]||!r.personality.horn.includes($('riderWords').textContent))return false;
   const helmet=r.rig.head.getWorldPosition(V()).project(camera);
   const box=bubble.getBoundingClientRect(),tip=box.left+parseFloat(bubble.style.getPropertyValue('--tail'));
   return abs(tip-(1+helmet.x)*innerWidth/2)<9&&box.bottom<(1-helmet.y)*innerHeight/2
@@ -375,9 +379,11 @@ function observe(){
    .replace('body.customDepthMaterial=depth;',
     'body.originalParts=parts.map(mesh=>({mesh,parent:mesh,mask:mesh.layers.mask}));body.customDepthMaterial=depth;')
    // 同配色的模型共用幾何資料，每個騎士仍要用自己的關節檢查姿勢。
-   .replace('const full=riderShape(parts),near=', 'const full=riderShape(parts);full.originalParts=parts;const near=')
+   // 單機簡化帽附在頂點尾端，沿用原帽關節，原帽僅保留共用頂點。
+   .replace('const full=riderShape([...parts,helmet],joint),near=',
+    'const full=riderShape([...parts,helmet],joint);full.originalParts=[...parts,helmet];full.helmetJoint=joint;const near=')
    .replace('const body=mesh(root,full,shell);',
-    'root.originalParts=full.originalParts.map((mesh,i)=>({mesh,parent:nodes[i]}));const body=mesh(root,full,shell);')
+    'root.originalParts=full.originalParts.map((mesh,i)=>{const joint=i===nodes.length?full.helmetJoint:i;return {mesh,joint,parent:nodes[joint],replaced:i===full.helmetJoint}});const body=mesh(root,full,shell);')
    .replace('thumbnails();choose(0);',
    'thumbnails();choose(0);'+mixTest+'('+observe.toString()+')();');
   await page.route(/\/game\.js(?:\?.*)?$/,r=>r.fulfill({contentType:'text/javascript',body:code}));
@@ -642,13 +648,13 @@ function observe(){
   await startEngine();
   await k.press('q');await page.waitForFunction(()=>waitingRiders()>0&&bubbleAboveHelmet());
   assert.ok(!(await state()).assisted);
-  await page.evaluate(()=>waitInLane());
+  const requests=await page.evaluate(()=>waitInLane());
   await page.waitForFunction(()=>{
    const bubble=document.getElementById('riderTalk');
    return !bubble.hidden&&bubble.classList.contains('requestDock')&&getComputedStyle(bubble).visibility==='visible'&&+bubble.style.opacity>.8
   },null,{timeout:12000});
-  assert.match(await page.innerText('#riderName'),/後方/);
-  assert.match(await page.innerText('#riderWords'),/借|讓/);
+  assert.equal(await page.innerText('#riderName'),'後方 · 柯P');
+  assert.ok(requests.includes(await page.innerText('#riderWords')));
   console.log('Passed first-person stopped rider and request to make room');
   await verifyFinish(0);
   assert.match(await page.innerText('#globePrize'),/已收藏/);
