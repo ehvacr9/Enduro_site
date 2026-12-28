@@ -96,19 +96,19 @@ phoneTest(install,async(page,send)=>{
  await tap('#chooseTilt');
  const turn=async angle=>page.evaluate(a=>lean(a),angle);
  const pitch=async (angle,weight)=>page.evaluate(([a,w])=>lean(a,1,false,w),[angle,weight]);
- const trial=async (center,zero=0)=>{
-  await pitch(center-16,zero);await page.waitForSelector('#tryLeft.done',{timeout:4500});
+ const trial=async (center,zero=0,move=pitch)=>{
+  await move(center-16,zero);await page.waitForSelector('#tryLeft.done',{timeout:4500});
   assert.ok(await page.isDisabled('#trialOK'));
-  await pitch(center+16,zero);await page.waitForSelector('#tryRight.done',{timeout:4500});
+  await move(center+16,zero);await page.waitForSelector('#tryRight.done',{timeout:4500});
   assert.ok(await page.isDisabled('#trialOK'));
-  await pitch(center,zero);await page.waitForTimeout(460);
+  await move(center,zero);await page.waitForTimeout(460);
   assert.ok(await page.isDisabled('#trialOK'),'steering alone cannot complete calibration');
-  await pitch(center,zero-18);await page.waitForSelector('#tryFront.done',{timeout:4000});
+  await move(center,zero-18);await page.waitForSelector('#tryFront.done',{timeout:4000});
   assert.ok(await page.isDisabled('#trialOK'));
-  await pitch(center,zero+18);await page.waitForSelector('#tryBack.done',{timeout:4000});
+  await move(center,zero+18);await page.waitForSelector('#tryBack.done',{timeout:4000});
   assert.ok(await page.isDisabled('#trialOK'));
   if(process.argv.includes('--shots'))await page.screenshot({path:'dist/gyro-pitch.png',scale:'css'});
-  await pitch(center,zero);await page.waitForSelector('#trialOK:enabled',{timeout:4000});
+  await move(center,zero);await page.waitForSelector('#trialOK:enabled',{timeout:4000});
   assert.ok(await page.isVisible('#steeringChoice'));
   await tap('#trialOK');await page.waitForSelector('#steeringChoice',{state:'hidden'})
  };
@@ -398,7 +398,11 @@ phoneTest(install,async(page,send)=>{
  assert.equal(await page.locator('#padStand:visible,#padLean:visible').count(),2);
  await page.evaluate(()=>{clearInterval(stream);rotate(0)});
  await page.setViewportSize({width:390,height:844});await wait(()=>probe().turned);
- await tap('#pause');await tap('#tiltToggle');await page.evaluate(()=>lean(0,-1,true));await wait(()=>probe().active);
+ await tap('#pause');await tap('#tiltToggle');
+ const reversed=(angle,weight)=>page.evaluate(([a,w])=>lean(a,-1,false,w),[angle,weight]);
+ await reversed(0,0);await tap('#trialReset');await page.waitForSelector('#trialTrack.live',{timeout:4500});
+ await trial(0,0,reversed);
+ await page.evaluate(()=>lean(0,-1,true));await wait(()=>probe().active);
  await page.evaluate(()=>lean(21,-1,true));await wait(()=>probe().tilt>.6);
  await page.evaluate(()=>lean(-21,-1,true));await wait(()=>probe().tilt<-.6);
  // A live orientation event can supply both angles. Do not drop acceleration in that path.

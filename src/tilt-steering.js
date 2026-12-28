@@ -249,19 +249,15 @@ const tiltSteering=(()=>{
   return abs(d)<=2.5?0:Math.sign(d)*clamp((abs(d)-2.5)*gain/24.5)*smooth(2.5,6,abs(d))
  }
  function draw(){
-  const pending=requesting||enabled&&(!subscribed||center===null||stale);
   setPadMode(enabled);
   if(trial){
    if(center!==null)trialPointer(performance.now());
   }else if(choice.open){
-   if(enabled&&center!==null)finishChoice();
-   else{
-    const primary=$('chooseTilt');
-    primary.disabled=pending;
-    primary.querySelector('b').hidden=pending||!!reason;
-    primary.querySelector('span').textContent=requesting?'等待授權':enabled?'校正中…':reason?'再試一次':'開啟陀螺儀';
-    $('steeringStatus').textContent=reason||(requesting?'請允許動作與方向存取，或選用左右鍵。':enabled?'橫握手機，保持平穩，正在校正轉向。':'請選擇轉向方式。')
-   }
+   const primary=$('chooseTilt');
+   primary.disabled=requesting;
+   primary.querySelector('b').hidden=requesting||!!reason;
+   primary.querySelector('span').textContent=requesting?'等待授權':reason?'再試一次':'開啟陀螺儀';
+   $('steeringStatus').textContent=reason||(requesting?'請允許動作與方向存取，或選用左右鍵。':'開啟後先試轉、前後傾，回正並確認手感再出發。')
   }
   const toggle=$('tiltToggle');
   if(!toggle)return;
@@ -481,9 +477,8 @@ const tiltSteering=(()=>{
    // The system prompt can blur the WebView without a matching focus event.
    if(!away&&!document.hidden)blurred=false;
    requesting=false;enabled=true;
-   if(plan.lesson){startTrial(false);return}
-   sync();draw();
-   if(mode==='ride')tell('請握穩手機，正在校正陀螺儀',2)
+   // 第一次啟用或手動關閉後重開，都要先確認握姿。進入任何路線都共用這個入口。
+   startTrial(false)
   }catch{
    if(id===revision)stop('無法取得動作感測權限，請改用左右鍵。')
   }
@@ -492,8 +487,7 @@ const tiltSteering=(()=>{
  // The permission request must run inside the actual tap, not after loading.
  function enterRide(){
   parked(false);
-  const review=chosen&&plan.lesson&&enabled&&!verified;
-  if(chosen&&!review)return;
+  if(chosen)return;
   return new Promise(resolve=>{
    finishChoice=()=>{
     chosen=true;
@@ -507,7 +501,7 @@ const tiltSteering=(()=>{
    };
    $('chooseTilt').onclick=toggle;
    $('chooseArrows').onclick=useButtons;
-   if(review)startTrial(false);else choice.showModal()
+   choice.showModal()
   })
  }
  function bindPad(onChange){
