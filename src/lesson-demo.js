@@ -14,8 +14,8 @@ function lessonBriefing(i){
   touchRide?['輕推[油門]，保持低速','從[離合器]頂端下拉到橘色帶','保持小油門，放開[離合器]']:
    ['輕點 [↑]，低速直行','按住 [空白鍵] 片刻卸力','放開 [空白鍵]，輕補 [↑]'],
   [touchRide?'低速右彎，先按住[右腿]':'低速右彎，按住 [D] 伸右腿',
-   right+'，內腳幫助車身平衡',
-   '回正就放開收腿，左彎換左腿'],
+   (tilt?right:'輕按 [→]')+'，內腳幫助平衡',
+   (tilt?'手機轉回正中':'回正')+(touchRide?'，放開[右腿]收腳':'，放開 [D] 收腳')],
   [touchRide?'點[站立]，一檔直行':'按 [C] 站立，一檔直行',
    (tilt&&tiltSteering.hasPitch?'手機上緣後拉':'按住 [S] 後傾')+'，短推 [↑]',
    '收油，'+(tilt&&tiltSteering.hasPitch?'手機上緣前推':'按 [W] 前傾')+'落輪'],
@@ -115,7 +115,7 @@ function showPracticeDemo(i,place){
   }
   bar.style.transform='scaleX('+(reduce?beat+1:progress)/lines.length+')';
   if(i===8){
-   const lean=smooth(.95,1.45,u)-smooth(1.94,2.45,u);
+   const lean=smooth(.95,1.45,u)-smooth(1.9,2.3,u);
    const reach=smooth(.23,.77,u)-smooth(2.23,2.8,u);
    const load=smooth(1.28,1.5,u)-smooth(1.7,1.95,u);
    bank.setAttribute('transform','rotate('+lean*15+' 108 111)');

@@ -46,8 +46,8 @@ function hud(t){
  }else if(leg){
   $('prints').className=p.leg<0?'left':'right';
   const side=p.leg<0?'左':'右',balance=legBalance();
-  hudText('walkLabel',p.dab?.load>.05?side+'腳撐地':balance>.25?side+'腿平衡':
-   balance<-.25?side+'腿在彎外，收腿':side+'腿前伸')
+  hudText('walkLabel',p.retractLeg?side+'腿收回':p.dab?.load>0?side+'腳撐地':p.dabFlash?side+'腳已點地':
+   balance>balanceThreshold?side+'腿平衡':balance< -balanceThreshold&&!p.skidFoot?side+'腿在彎外，收腿':side+'腿前伸')
  }
  hudHidden('recovery',!p.recovery);
  if(p.recovery){
@@ -58,7 +58,10 @@ function hud(t){
  }
  if(started&&notice<=0&&!p.backTime&&!p.fall&&!p.recovery){
   warnLog();
-  if(notice<=0&&p.risk>.34&&!p.fall)tell(p.v<6&&abs(p.lean)>.17?(p.lean<0?'A 左腳支撐':'D 右腳支撐'):'車身失穩　收油、回正',.72)
+  if(notice<=0&&p.risk>.34&&!p.fall){
+   const side=legTurnSide();
+   tell(!leg&&side&&p.v<6&&abs(p.lean)>.17?(side<0?'A 左腳支撐':'D 右腳支撐'):'車身失穩　收油、回正',.72)
+  }
  }
  const guide=p.pilot?'自動駕駛　<kbd>U</kbd> 關閉':p.ignitionPending?'空檔　<kbd>E</kbd> 發動引擎':p.cranking?'發動中…':p.stalled?restartHint().replace(/空白鍵|左 Ctrl|\bE\b/g,key=>'<kbd>'+(key==='空白鍵'?'Space':key)+'</kbd>'):p.neutral?'空檔　<kbd>Space</kbd> + <kbd>左 Shift</kbd> 入一檔　<kbd>↑</kbd> 油門':'<kbd>Space</kbd> 離合器　<kbd>左 Shift</kbd> 升檔　<kbd>左 Ctrl</kbd> 降檔';
  if(guide!==guideMarkup){$('guide').innerHTML=guide;guideMarkup=guide}
@@ -99,7 +102,7 @@ function recordSteering(e,down){
   if(heldAt.has(e.code))at=max(at,heldAt.get(e.code)+step*1000);
   heldAt.delete(e.code)
  }
- queueSteering({at,code:e.code,down,fromPad:e.fromPad})
+ queueSteering({at,code:e.code,down,fromPad:e.fromPad,cancelLeg:e.cancelLeg})
 }
 function queueSteering(e){
  const {at}=e;
@@ -134,7 +137,11 @@ function readSteering(at){
   if(e.down){
    keys[e.code]=true;
    if(e.code==='Space'&&p.padShift)p.padShift.armed=true;
-  }else delete keys[e.code]
+  }else{
+   delete keys[e.code];
+   // 依輸入時間取消待定成果，不能把觸控中斷或滑出按鍵當作主動放手。
+   if(e.cancelLeg)p.balanceTime=p.practiceLeg=0
+  }
  }
  // Physical ↑ is full throttle. Touch uses this step's slider sample.
  if(touchRide&&keys.ArrowUp!==true){
@@ -144,7 +151,7 @@ function readSteering(at){
   if(ridePad.brake)keys.ArrowDown=ridePad.brake;else delete keys.ArrowDown
  }
 }
-function clearKeys(){ridePad.clear();rideLook.release();p.practiceLeg=p.impulse=p.heldClutch=0;p.padShift=p.lessonShift=p.signalKey=null;stopHorn();heldAt.clear();steeringEvents.length=0;for(let k in keys)delete keys[k]}
+function clearKeys(){ridePad.clear();rideLook.release();p.balanceTime=p.practiceLeg=p.dabFlash=p.impulse=p.heldClutch=0;p.padShift=p.lessonShift=p.signalKey=null;stopHorn();heldAt.clear();steeringEvents.length=0;for(let k in keys)delete keys[k]}
 // 從起跑到完騎使用同一份設定，包含尚未催油、暫停與救援期間。
 let runConfig=null;
 let countNumber=0,nextBeat=0,resumingLesson=false;

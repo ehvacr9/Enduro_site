@@ -54,6 +54,12 @@
 
 遊戲與房間服務分開建置。先在根目錄執行 `node build.mjs`，再執行 `npm ci --prefix room`、`node room/test.mjs`、`node room-test.cjs`。後者需要 Playwright 與 Chrome，會啟動暫時的本機伺服器，驗證兩個獨立瀏覽器環境。參見[單房服務與連線設定](../room/README.md)。
 
+### 0.39.2 彎內腳提示與物理測試
+
+- `src/physics.js` 在輪胎、轉向與地面接觸更新後呼叫 `lessonLeg`。第九項採計同側重心穩定至少 40 毫秒，或靴底實際受力。放開並收回才完成。取消觸控、手指滑出容許範圍、雙腿同按、已經換彎仍按著舊側都會清掉待定成果。
+- `legTurnSide` 供提示及教學共用。乾地亮框限極低速急轉，泥濘打滑則依車身傾側提示，限可落腳範圍 0.42 到 4.65 m/s。`dabFlash` 只延長短暫點地的文字回饋 160 毫秒，不延長支撐力。
+- 建置後執行 `node mobile-leg-gyro-test.cjs`。Chrome 模擬橫向手機，經校正與實際觸控流程後，再對 19 車重播雙向陀螺儀操作。固定縱向速度以便比較，輸入每秒 60 次，物理每秒 120 步。涵蓋迴轉、連彎、泥地滑胎與反打、外腳、留錯腳和手震。測試不代表實機感測器延遲。
+
 ### 0.39.0 柏油環線分項練習
 
 - `src/tutorial.js` 的 `lessonItems` 描述每項的成果、入場檔速、路線偏移與可用長度。練習結束後在物理步之外切換車況，沿用本趟成果。示範時間軸在 `src/lesson-demo.js`，只更新圖示與引導，不能寫入車輛控制或成果。
@@ -283,7 +289,7 @@ Windows、Intel Iris Xe、Chrome／ANGLE D3D11。以下為同一版各 12 秒的
 
 新手教學的分項練習參考 [Gran Turismo 7 駕照中心](https://www.gran-turismo.com/gb/gt7/manual/license/01)，分段回饋和行車提示參考 [Forza Motorsport 的行車資訊設定](https://support.forza.net/hc/en-us/articles/46524064744851-Forza-Motorsport-Accessibility-Support)。遊戲沿用自己的柏油環線、路口與操作設定。
 
-第 9 項以 `insideSupport()` 確認轉把、車身與伸腿同側，腳回到腳踏時才記錄成果。伸腿可以早於或晚於轉向，無須觸發靴底接地。`legPromptSide` 只提示手機按鍵，沿用 `tightTurn` 的低速轉向條件，不寫入控制或改變物理。`node mobile-leg-test.cjs` 檢查取消、滑出、提示方向及雙指轉彎收腿。`node trail-test.mjs` 驗證 19 款車的按住、提前放開、左右換腳與實際舵角下的提示。手動暫停或救援會清掉未完成的輸入。結算重練時保留本趟已練會項目。
+第 9 項伸腿可以早於或晚於轉向，無須觸發靴底接地。`legPromptSide` 只提示手機按鍵，不寫入控制或改變物理。`node mobile-leg-test.cjs` 檢查取消、滑出、提示方向及雙指轉彎收腿。`node trail-test.mjs` 驗證 19 款車的按住、提前放開、左右換腳與實際舵角下的提示。手動暫停或救援會清掉未完成的輸入。結算重練時保留本趟已練會項目。
 
 教學載入後直接開始第一項示範。看完示範透過 `resumeFromPause(false)` 直接接手。玩家自行暫停後仍用 `beginCountdown(true)` 保留準備時間。`node tutorial-test.cjs` 核對 12 項的起始位置、檔位、車速、實際物理動作與重練。另用 `node countdown-test.cjs` 驗證一般起跑與音效。
 

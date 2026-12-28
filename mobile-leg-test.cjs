@@ -43,7 +43,8 @@ phoneTest(probe,async(page,send)=>{
 
  await page.evaluate(()=>drillLeg());
  await page.waitForSelector('#introGuide.briefing[open]');
- assert.match(await page.textContent('#introText'),/右腿.*平衡.*放開.*左腿/s);
+ assert.match(await page.textContent('#introText'),/右腿.*平衡.*放開.*右腿/s);
+ assert.match(await page.textContent('#introGuide'),/左彎換左腿/);
  await page.waitForSelector('#lessonDiagram .bank');
  if(process.argv.includes('--shots')){
   await page.waitForFunction(()=>Number(document.querySelector('#lessonDiagram .ground').style.opacity)>.7);
@@ -61,8 +62,13 @@ phoneTest(probe,async(page,send)=>{
  assert.equal(await page.evaluate(()=>legs().cue),0);
  await send('Start',turn);
  await wait(()=>legs().cue===1);
+ await send('Cancel');
+ await wait(()=>!legs().held&&!legs().leg);
+ assert.equal(await page.evaluate(()=>legs().ok),false);
+ await send('Start',d);await send('Start',turn);
+ await wait(()=>legs().cue===1);
  await send('End',turn);
- await wait(()=>legs().leg===1&&legs().hint.includes('內腳已支撐'));
+ await wait(()=>legs().leg===1&&legs().hint.includes('收回腳踏'));
  assert.equal(await page.evaluate(()=>legs().ok),false);
  await send('End');
  await wait(()=>legs().ok&&legs().leg===0);

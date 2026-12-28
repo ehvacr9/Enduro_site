@@ -131,7 +131,7 @@ const orientationGuide=(()=>{
   $('introText').innerHTML=!lesson?keysIn(text):'<ol>'+text.map(line=>'<li>'+lessonLine(line)+'</li>').join('')+'</ol>';
   $('lessonDiagram').hidden=!lesson;
   const note=$('lessonResumeNote');
-  const reminder=lesson&&!reviewing?(index===8?'一檔慢轉，往彎內倒時可用內腳撐地':
+  const reminder=lesson&&!reviewing?(index===8?'左彎換左腿。內腳能幫助平衡，無須等到撐地。':
    index?lessonItems[index][2]+' 檔行進中接手':'從空檔熄火開始'):'';
   note.textContent=reminder;
   note.hidden=!reminder;

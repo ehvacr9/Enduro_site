@@ -60,11 +60,20 @@ function lessonWarning(){
 }
 // 只在彎內腳實際幫助平衡時記錄。可以預先按住，也可以進彎後才伸腿，
 // 不要求踩地或撐到車身快倒。收回腳踏後才完成這項練習。
-function lessonLeg(side,interrupted){
+function lessonLeg(h,balance,contact){
  const skills=record.practice;
- if(!skills||check!==8||skills.leg)return;
- if(interrupted||p.air||p.activeLift||p.recovery||side*p.practiceLeg<0){p.practiceLeg=0;return}
- if(side*p.leg>=.72&&p.v>.42&&insideSupport()>.03)p.practiceLeg=side;
+ if(!skills||skills.leg||record.station?.result)return;
+ const side=Number(!!keys.KeyD)-Number(!!keys.KeyA);
+ const turn=legTurnSide();
+ // 換邊時先解除上一側的成果待定狀態，反打過程車把與車身不同向時不判外腳。
+ if(legUnavailable(p)||p.pilot||p.stalled||keys.KeyA&&keys.KeyD||
+    side*p.practiceLeg<0||turn*p.practiceLeg<0&&side){
+  p.practiceLeg=p.balanceTime=0;return
+ }
+ // 取本步轉向和輪胎計算後的結果。短暫點地可直接採計，純重心轉移須濾除單幀手震。
+ const ready=side*p.leg>=.72&&p.v>=.42&&p.v<=5.5;
+ p.balanceTime=ready&&turn===side&&balance>balanceThreshold?(p.balanceTime||0)+h:0;
+ if(ready&&(contact>0||p.balanceTime>=.04))p.practiceLeg=side;
  if(p.practiceLeg&&!side&&!p.leg){
   skills.leg=true;p.practiceLeg=0;
   tell('彎內腳幫助平衡，雙腳已回到腳踏',1.5)
@@ -73,14 +82,34 @@ function lessonLeg(side,interrupted){
 function legPracticeHint(){
  const held=Number(!!keys.KeyD)-Number(!!keys.KeyA);
  const name=side=>touchRide?(side<0?'[左腿]':'[右腿]'):(side<0?' A ':' D ');
- if(p.practiceLeg)return held?'內腳已支撐，回正後放開'+name(p.practiceLeg):'收腿中，讓腳回到腳踏';
+ const gyro=touchRide&&tiltSteering.enabled;
+ const turn=legTurnSide();
  if(keys.KeyA&&keys.KeyD)return '只按住彎內側的腿，另一腳留在腳踏';
+ if(p.practiceLeg){
+  if(!held)return '收腿中，讓腳回到腳踏';
+  if(abs(p.steer)>.12&&turn===p.practiceLeg){
+   const cue=p.dabFlash?'已點地穩車':'內腳幫助平衡';
+   return cue+(gyro?'，手機轉回正中':'，讓車把回正')
+  }
+  return '放開'+name(p.practiceLeg)+'，收回腳踏'
+ }
  if(p.v>5.5)return touchRide?'鬆開[油門]，慢下來再轉彎':'放開 ↑，慢下來再轉彎';
- const turn=abs(p.steer)>.12?Math.sign(p.steer):0;
- if(!held)return '按住'+name(turn||1)+'，伸出彎內腳幫助平衡';
- if(turn&&turn!==held)return '這是外腳，放開後改按'+name(turn);
+ if(legUnavailable(p))return '等車身穩定後再試';
+ if(held&&held*p.leg<0)return '換腳中，保持按住';
+ if(!turn&&p.steer*p.lean<0&&abs(p.lean)>.012)return '正在換邊，先讓車身回正';
+ if(!held){
+  if(p.leg)return '等腳回到腳踏，再試一次';
+  if(p.skidFoot)return '後輪打滑，按住'+name(turn)+'準備撐地';
+  const direction=turn||(abs(p.steer)>.12?Math.sign(p.steer):abs(p.lean)>.025?Math.sign(p.lean):1);
+  return '按住'+name(direction)+'，伸出彎內腳幫助平衡'
+ }
+ if(turn&&turn!==held)return '放開'+name(held)+(turn<0?'，換左腿':'，換右腿');
  const direction=held<0?'左':'右';
- const steer=touchRide?(tiltSteering.enabled?'手機向'+direction+'傾斜':'輕點['+direction+'轉]'):'輕按 '+(held<0?'←':'→');
+ if(turn===held){
+  if(gyro&&!p.skidFoot&&held*p.leg>=.9&&legBalance()<=balanceThreshold)return '保持伸腿，手機再向'+direction+'傾斜一些';
+  return '保持伸腿，讓車身穩定'
+ }
+ const steer=touchRide?(gyro?'手機向'+direction+'傾斜':'輕點['+direction+'轉]'):'輕按 '+(held<0?'←':'→');
  return '保持伸腿，'+steer+'，用內腳穩住車身'
 }
 // 練習進度隨本趟保留。尚未落輪的嘗試只屬於當前車身，救援後重新判定。

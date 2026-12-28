@@ -120,25 +120,27 @@ function wheelTurn(v,grip){
 function extendLeg(h){
  const held=Number(!!keys.KeyD)-Number(!!keys.KeyA);
  const busy=p.walk.drop||p.walk.hold||p.fall||p.backTime||p.recovery||p.startMotion&&model.kicker;
- const conflict=keys.KeyA&&keys.KeyD;
  const side=busy?0:held;
  // 連彎先讓原腳踏實，換腳時不會同時伸出雙腿。
  const returning=p.leg&&(!side||p.leg*side<0);
+ p.retractLeg=!!returning;
  p.pegTime=max(0,p.pegTime-h);
  const target=!p.pegTime&&!returning?side:0;
  // 從站姿先屈膝回座，換腳時先收回原側。位移曲線由車模套用。
- const rate=abs(target)>abs(p.leg)?4.8*(1-.74*p.stand):5.5;
+ const rate=abs(target)>abs(p.leg)?4.8*(1-.74*p.stand):side?6.25:5.5;
  p.leg+=clamp(target-p.leg,-h*rate,h*rate);
- if(returning&&!p.leg)p.pegTime=.042;
- if(plan.lesson)lessonLeg(side,busy||conflict);
+ if(returning&&!p.leg)p.pegTime=side?.033:.042;
  const rise=p.standing&&!side&&!busy;
  p.stand=approach(p.stand,rise?1-abs(p.leg):0,rise?8:14,h)
 }
 // 正值為內腳，負值為外腳。舵角與傾角不同向時不判斷內外側。
+function legUnavailable(state){
+ return state.air||state.walk.drop||state.walk.hold||state.lift>.06||state.activeLift||
+    state.fall||state.backTime||state.startMotion||state.recovery||state.ignitionPending
+}
 function legBalance(state=p){
  const s=Math.sign(state.leg);
- if(!s||state.air||state.walk.drop||state.walk.hold||state.lift>.06||state.activeLift||
-    state.fall||state.backTime||state.startMotion||state.v>=7)return 0;
+ if(!s||legUnavailable(state)||state.v>=7)return 0;
  // 慢速小迴轉的車身傾角較小，仍可由外側腳踏承重。
  const bank=mix(.065,.18,smooth(1.25,4,state.v));
  const dir=Math.sign(state.steer);
@@ -146,15 +148,24 @@ function legBalance(state=p){
  return s*dir*turn*smooth(.1,.94,abs(state.leg))*(1-smooth(4.5,7,state.v))*(1-state.stand)
 }
 function insideSupport(state=p){return max(0,legBalance(state))}
+// 平衡是外腳踏承重與重心轉移，只有靴底確實受力才顯示撐地。
+const balanceThreshold=.03;
+function legTurnSide(){
+ if(legUnavailable(p)||p.v<.42||p.v>=7)return 0;
+ if(p.skidFoot)return p.skidFoot;
+ const side=Math.sign(p.steer);
+ return abs(p.steer)>.12&&side*p.lean>.012?side:0
+}
 // 極慢速時即使把手轉到底，傾角也只有幾度。沿用可撐地的小迴轉條件。
 function tightTurn(s){
  return p.v<2.85&&s*p.steer>.57&&s*p.lean>.035
 }
 function legPromptSide(previous){
- if(p.pilot||p.finishShot||p.fall||p.recovery||p.backTime||p.ignitionPending||p.startMotion||
-    p.air||p.lift>.06||p.activeLift||p.walk.drop||p.walk.hold||p.v<.42||p.v>=5/3.6||
-    p.leg||keys.KeyA||keys.KeyD)return 0;
- const side=Math.sign(p.lean);
+ if(p.pilot||p.finishShot||p.leg||keys.KeyA||keys.KeyD)return 0;
+ const side=legTurnSide();
+ if(!side)return 0;
+ if(p.skidFoot)return side;
+ if(p.v>=5/3.6)return 0;
  // 保留小幅回正餘裕，避免細微的感測器變動反覆啟動提示。
  if(previous===side&&side*p.steer>.48&&side*p.lean>.029)return side;
  return tightTurn(side)?side:0
@@ -163,23 +174,28 @@ function legPromptSide(previous){
 function dabStep(h,soil){
  const s=Math.sign(p.leg),bank=s*p.lean,v=p.v;
  p.dabWait=max(0,p.dabWait-h);
- if(!s||p.air||p.walk.drop||p.walk.hold||p.lift>.06||p.activeLift||p.fall||p.backTime||p.startMotion){
+ p.skidFoot=0;
+ if(legUnavailable(p)||!s&&(v<.42||v>4.65||abs(p.lean)<=.06)){
   p.dab=null;return 0
  }
  const wet=clamp(soil.mud+.75*soil.sub+.48*(1-soil.traction));
  const skid=smooth(.045,.17,abs(p.slip))+.72*p.spinLoss+.5*p.brakeSlip;
- const slipping=wet>.12&&skid>.24&&bank>.06;
+ // 甩尾反打期間以實際車身傾向判斷支撐側，避免剛反打就叫玩家換腳。
+ if(wet>.12&&(p.rearSliding||skid>.24)&&abs(p.lean)>.06&&v>=.42&&v<=4.65)p.skidFoot=Math.sign(p.lean);
+ if(!s){p.dab=null;return 0}
+ const slipping=p.skidFoot===s;
  const tight=tightTurn(s);
  let d=p.dab;
  if(!d){
-  if(p.dabWait||v<.42||v>4.65||abs(p.leg)<.86||p.stand>.22||(!tight&&!slipping))return 0;
+  if(p.retractLeg||p.dabWait&&p.dabLast===s||v<.42||v>4.65||abs(p.leg)<.86||p.stand>.22||(!tight&&!slipping))return 0;
   d=p.dab={side:s,age:0,reach:0,load:0,pin:null,release:false}
  }
  if(d.side!==s){p.dab=null;return 0}
  d.age+=h;
- if(abs(p.leg)<.78||bank<.005||v>4.9||d.age>.32)d.release=true;
+ if(p.retractLeg||abs(p.leg)<.78||bank<.005||v<.42||v>4.9||d.age>.32||
+    (!slipping&&s*p.steer<-.12))d.release=true;
  d.reach=clamp(d.reach+(d.release?-h/.115:h/.085));
- if(!d.reach){p.dab=null;p.dabWait=.28;return 0}
+ if(!d.reach){p.dab=null;p.dabLast=s;p.dabWait=.28;return 0}
  const fx=sin(p.heading),fz=-cos(p.heading);
  if(!d.pin&&d.reach===1){
   const lateral=s*((selected===5?.415:.35)+.14*bank);
@@ -197,8 +213,10 @@ function dabStep(h,soil){
  if(ahead<-.085||side<.22||side>.6||length>leg+.015)d.release=true;
  // 泥土和積水會降低靴底支撐，快速滑動時也無法可靠承重。只抑制向內傾倒的角速度。
  const purchase=clamp(soil.traction*(1-.51*wet-.26*soil.sub)*(1-.35*clamp(skid)));
- const force=d.release?0:purchase*(1-smooth(2.7,4.9,v))*(1-smooth(leg-.045,leg+.015,length));
- d.load=approach(d.load,force,d.release?42:30,h);
+ // 靴底卸重後只延續抬腳動畫，不再用殘留力矩穩車。
+ if(d.release){d.load=0;return 0}
+ const force=purchase*(1-smooth(2.7,4.9,v))*(1-smooth(leg-.045,leg+.015,length));
+ d.load=approach(d.load,force,30,h);
  const load=d.load*smooth(.65,1,d.reach);
  if(load&&s*p.rollRate>0)p.rollRate*=exp(-h*load*14);
  return load
@@ -213,6 +231,9 @@ function balanceStep(h,soil,tire){
  const upset=(1-.29*p.stand)*soil.rough*fast*(.63+.61*p.scrub+.66*abs(p.steer));
  const slide=p.spinLoss*smooth(.07,.28,abs(p.slip))*(.8+abs(p.lean));
  const balance=legBalance(),gain=p.air?0:speed*(overload+upset+slide);
+ // 短於 HUD 更新間隔的點地也值得提示。僅保留最近一次事件，物理仍只使用本步受力。
+ if(contact>0)p.dabFlash=.16;
+ else if(p.dabFlash)p.dabFlash=p.leg&&!p.retractLeg&&!legUnavailable(p)?max(0,p.dabFlash-h):0;
  // 低速大舵角時伸內腳減輕失衡，伸外腳失去外側腳踏支點。
  // 外腳只略放大既有失衡，不會直接改變抓地力、車頭方向或速度。
  const leverage=clamp(1.64*(1-b.mass/b.movingMass),.42,.72);
@@ -224,6 +245,7 @@ function balanceStep(h,soil,tire){
   const kind=imbalance>.4?'tip':p.spinLoss+.5*abs(p.slip)>.2+p.brakeSlip?'rear':'front';
   tipOver(kind==='tip'?'低速失衡':kind==='rear'?'後輪側滑':'前輪失去抓地',p.lean||p.slip,kind,tire.grip)
  }
+ if(plan.lesson&&check===8)lessonLeg(h,balance,contact)
 }
 function leanResponse(h,yaw,terrainRoll,fast,turn){
  const aim=p.air?p.lean:clamp(Math.atan(yaw*p.v*.078)+terrainRoll,-.79,.79);

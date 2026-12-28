@@ -150,7 +150,8 @@ const ridePad=(()=>{
   button.classList.remove('down');
   if(button===throttle){resetGas(timeStamp);return}
   if(button===clutch){resetClutch(timeStamp,event);return}
-  rideButtonUp({code:button.dataset.control,timeStamp})
+  const code=button.dataset.control;
+  rideButtonUp({code,timeStamp,cancelLeg:(code==='KeyA'||code==='KeyD')&&event?.type!=='pointerup'})
  }
  const legs=$('padLegs').querySelectorAll('button');
  let suggestedSide=0;

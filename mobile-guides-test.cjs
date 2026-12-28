@@ -102,8 +102,11 @@ function install(){
     step('離合器',{feathered:true},{ArrowUp:.3});s.control=true;step(null,{clutch:0});break;
    case 8:
     step('右腿');step(null,{},{KeyD:true});
-    step('左腿',{steer:-.5},{KeyD:true});
-    step('右腿',{steer:.5,practiceLeg:1},{KeyD:true});
+    step('右腿',{steer:-.5,lean:-.06},{KeyD:true});
+    step('左腿',{steer:-.5,lean:-.06});
+    step(null,{steer:.5,lean:-.06});
+    step(null,{steer:.5,lean:.06,practiceLeg:1},{KeyD:true});
+    step('右腿',{steer:0,lean:0},{KeyD:true});
     s.leg=true;step(null);break;
    case 9:step('站立');step(null,{standing:true});step('油門',{weight:.6});step(null,{activeLift:true});break;
    case 10:step('油門',{v:6},{ArrowUp:.3});step('煞車');step('煞車',{slowed:true},{ArrowDown:.4});break;

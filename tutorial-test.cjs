@@ -424,7 +424,7 @@ const fs=require('node:fs'),{chromium}=require('playwright'),assert=require('nod
   await lessonActions();await page.click('#introNext');
   assert.equal(await page.evaluate(()=>practiceState()[0]),'ride');
   await k.down('a');await k.down('ArrowLeft');
-  await page.waitForFunction(()=>document.getElementById('lessonText').textContent.includes('內腳已支撐'),null,{timeout:2400});
+  await page.waitForFunction(()=>document.getElementById('lessonText').textContent.includes('讓車把回正'),null,{timeout:2400});
   await k.up('ArrowLeft');await k.up('a');
   await page.waitForFunction(()=>document.getElementById('lessonTitle').textContent.includes('✓'),null,{timeout:4500});
   await page.waitForSelector('#modal',{timeout:7000});

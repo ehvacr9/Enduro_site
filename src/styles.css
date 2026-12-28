@@ -2712,6 +2712,7 @@ body[data-sky] #back.fitting{filter:none}
 }
 #ridePad .rightGrip :is(#padStart,#padCare button){height:var(--keyH)}
 #ridePad .leftGrip #padLegs button{background:#12302fe6}
+#ridePad #padLegs button.down svg{color:inherit}
 #padLegs .supportCue:not(.down){position:relative}
 #padLegs .supportCue:not(.down)::after{
  content:"";position:absolute;inset:0;border:2px solid #ffb96a;border-radius:inherit;
