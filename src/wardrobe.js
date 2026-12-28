@@ -255,6 +255,7 @@ const wardrobe=(()=>{
    return
   }
   busy=true;checking=performance.now();panel.inert=true;
+  orientationGuide.outfitChanged();
   try{await new Promise(resolve=>setTimeout(resolve,checks[part][0]))}
   finally{
    panel.inert=false;checking=0;busy=false;refresh();

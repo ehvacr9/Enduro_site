@@ -52,7 +52,8 @@ function kitLabels(){
    }
    const start=side<0?startLeft:w-inset-width;
    const x=round(clamp((point.x+1)*innerWidth*.5+side*scale*offsets[i],4,w-4));
-   const end=round(clamp((1-point.y)*innerHeight*.5,5,h-5)),top=round(h*y);
+   // 投影使用全畫面座標，標註線則從提示列下方的試穿區開始。
+   const end=round(clamp((1-point.y)*innerHeight*.5-previewTop,5,h-5)),top=round(h*y);
    const d='M'+start+' '+top+' H'+round(mix(start,x,.55))+' L'+x+' '+end;
    if(d!==path.getAttribute('d')){
     path.setAttribute('d',d);dot.setAttribute('cx',x);dot.setAttribute('cy',end)

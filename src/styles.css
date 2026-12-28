@@ -1772,17 +1772,10 @@ button.keyCap:hover,button.keyCap:focus-visible{background:#ec682f;color:white;b
 #introGuide::backdrop{background:transparent}
 #introGuide[data-task]{position:fixed;z-index:48;pointer-events:none}
 #introGuide[data-task] #introCard{pointer-events:auto}
-#introGuide[data-task] #introSound,#introGuide[data-task=wardrobe] :is(#introIcon,#introText,.introMeta,#introSteps),.guidedKit #kitHeading{display:none}
+#introGuide[data-task] #introSound,.guidedKit #kitHeading{display:none}
+body:has(#menu[inert]) #introGuide[data-task]{visibility:hidden}
 #introGuide[data-task] #introSkip{color:#e7f4ee;border:1px solid #ffffff42;min-width:64px}
 #introGuide[data-task] #introSkip:hover{background:#ffffff12}
-/* 試穿時把提示收在預覽上方，留出完整人偶、色票與九個部位按鈕。 */
-#wardrobe.guidedKit #kitStage{margin-top:calc(64px + max(8px,env(safe-area-inset-top)));margin-bottom:clamp(0px,64px - 8vh,32px)}
-.guidedKit #kitBack[inert]{opacity:.36}
-#introGuide[data-task=wardrobe]:not(.briefing) #introCard{padding:5px 8px;flex-direction:row;gap:6px;align-items:center;justify-content:space-between;height:56px;border-radius:10px}
-#introGuide[data-task=wardrobe]:not(.briefing) #introTitle{font-size:clamp(13px,1.68vw,17px);line-height:1.2}
-#introGuide[data-task=wardrobe] .introActions{gap:4px}
-#introGuide[data-task=wardrobe]:not(.briefing) .introActions button{min-width:44px;padding:0 6px;font-size:13px}
-#introGuide[data-task=wardrobe] #introNext svg{display:none}
 body:has(#introGuide[data-task=lessonRoute]) #routeScroll,body:has(#introGuide[data-task=kitBack]) #kitPanel{overflow:hidden}
 #introGuide[open].briefing{display:grid;place-items:center;background:#03161987}
 #introSpot{position:absolute;border:2px solid #ffad69;border-radius:12px;box-shadow:0 0 0 150vmax #06181cad,0 0 14px #ff8e4073}
@@ -2489,6 +2482,11 @@ body[data-sky] #back.fitting{filter:none}
  #kitLabels div{font-size:10px;line-height:1.05;padding:2px 4px}
  #kitLabels small{margin-bottom:1px}
 }
+/* 瀏覽器工具列佔用高度時，保留款式名，部位名稱仍顯示在下方選單。 */
+@container (max-height:208px){
+ .guidedKit #kitLabels small{display:none}
+ .guidedKit #kitLabels strong{display:block;white-space:nowrap}
+}
 @container (max-width:298px){
  #kitLabels div{padding-inline:2px}
 }
@@ -3026,4 +3024,54 @@ body:has(#introGuide[open].padGuide.tightDemo) #ridePad .rightGrip{transform-ori
 #introGuide.padGuide .introActions:has(#introBack:not([hidden])) #lessonResumeNote{display:none}
 @media(max-height:460px){
  .briefing:not(.padGuide) #lessonKeys{display:none}
+}
+
+/* 橫向出發導覽。把跳過移到文字右側，短螢幕仍看得到操作目標。 */
+@media (any-pointer:coarse) and (orientation:landscape) and (max-height:540px){
+ #introGuide[data-task],#planner{
+  inset:var(--app-top,0px) auto auto var(--app-left,0px);
+  width:var(--app-width,100%);height:var(--app-height,100%)
+ }
+ #introGuide[data-task]:not(.kitGuide) #introCard{
+  display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;column-gap:10px;
+  padding:10px 12px;border-radius:12px
+ }
+ #introGuide[data-task]:not(.kitGuide) #introSteps{grid-column:1/-1}
+ #introGuide[data-task]:not(.kitGuide) .introMeta{grid-column:1;margin:5px 0 2px;font-size:12px}
+ #introGuide[data-task]:not(.kitGuide) #introCopy{grid-column:1}
+ #introGuide[data-task]:not(.kitGuide) #introText{margin:3px 0 0;font-size:14px}
+ #introGuide[data-task]:not(.kitGuide) #introTitle{font-size:17px}
+ #introGuide[data-task]:not(.kitGuide) .introActions{grid-column:2;grid-row:2/4}
+ #introGuide[data-task] #introSkip{min-height:44px}
+}
+/* 三個試穿步驟共用同一個預覽區。只描邊提示部位和按鈕，保留人偶亮度。 */
+#wardrobe.guidedKit #kitStage{
+ margin-top:calc(60px + max(8px,env(safe-area-inset-top)));
+ margin-bottom:clamp(0px,67px - 8vh,38px)
+}
+.guidedKit #kitBack[inert]{opacity:.36}
+.guidedKit #kitApply:enabled{outline:2px solid #ffac6c;outline-offset:2px}
+#introGuide.kitGuide #introSpot{border-color:#ff994c;box-shadow:0 0 0 2px #44210d99,0 0 12px #ff904f85}
+#introGuide.kitGuide:not(.briefing) #introCard{
+ display:flex;flex-direction:row;gap:6px;align-items:center;justify-content:space-between;
+ height:54px;padding:5px 6px 3px 10px;border-radius:10px;box-shadow:0 3px 9px #00101230
+}
+#introGuide.kitGuide #introSteps{position:absolute;inset:0 5px auto;gap:3px}
+#introGuide.kitGuide :is(#introLabel,#introText,#introIcon){display:none}
+#introGuide.kitGuide .introMeta{margin:0}
+#introGuide.kitGuide #introNumber{color:#8de6cd;font-size:12px;letter-spacing:0}
+#introGuide.kitGuide #introCopy{flex:1;min-width:0}
+#introGuide.kitGuide:not(.briefing) #introTitle{font-size:clamp(14px,1.68vw,17px);line-height:1.25;text-wrap:balance}
+#introGuide.kitGuide .introActions{gap:5px}
+#introGuide.kitGuide:not(.briefing) .introActions button{min-width:48px;min-height:44px;padding:0 7px;font-size:13px}
+#introGuide.kitGuide #introNext svg{display:none}
+@media(max-width:740px){
+ #introGuide.kitGuide .introMeta{display:none}
+}
+@media(max-height:360px) and (orientation:landscape){
+ .guidedKit #kitPanel{--line:4px;--choices:99px;padding-top:5px}
+ .guidedKit #kitActions{position:sticky;bottom:0;background:#132426}
+ .guidedKit #kitActions button{height:40px}
+ .guidedKit #kitRack{padding-top:3px}
+ #wardrobe.guidedKit{grid-template-rows:minmax(0,1fr) max(19vh,calc(env(safe-area-inset-bottom) + 46px))}
 }

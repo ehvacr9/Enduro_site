@@ -346,7 +346,7 @@ function choose(i){
  if(garageReady&&audioPending())resumeSound();
  syncGarageIdle()
 }
-let studioElevation=.179,dragY=0,focusZoom=1,previewW,previewH,previewX,previewY,pixel;
+let studioElevation=.179,dragY=0,focusZoom=1,previewW,previewH,previewX,previewY,previewTop,pixel;
 let steadyAt=0,lastZoom=1;
 // 一次手勢只切換一次尺寸。停止操作後等慣性旋轉結束，留給下一次操作的緩衝期。
 function previewDensity(m,W,H){
@@ -367,11 +367,11 @@ function resize(){
  let W=innerWidth,H=innerHeight;
  let drag=gameRect($(wardrobe.active?'kitStage':'drag'));
  if(mode==='garage'){
-  previewW=drag.width;previewH=drag.height;
+  previewW=drag.width;previewH=drag.height;previewTop=drag.top;
   // 寬螢幕的左側有路線縮圖，讓後輪與卡片邊緣留出空間。
   previewX=wardrobe.active?drag.left+previewW*.5:previewW*.504+(W>=1153&&H>600?min(W*.028,46):0);
   // 窄螢幕的視角列位於靴子下方，留出一小段可觸控間距。
-  previewY=wardrobe.active?drag.top+previewH*(previewH<345?.465:.49):previewH*.523;
+  previewY=wardrobe.active?previewTop+previewH*(previewH<345?.465:.49):previewH*.523;
   backdrop(previewW,previewH)
  }
  const riding=mode==='ride'||mode==='atlas'||mode==='pause'||mode==='loading'||mode==='countdown'||mode==='fly';
