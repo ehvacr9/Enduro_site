@@ -2,13 +2,14 @@
 const {phoneTest,assert}=require('./mobile-test-phone.cjs');
 function install(){
  window.garageLayout=()=>{
-  const {width,height,offsetLeft,offsetTop}=visualViewport;
+  const {height,offsetTop}=visualViewport;
+  const width=window.innerWidth;
   const layout={size:[width,height],game:[innerWidth,innerHeight],turned:turnedScreen,items:{},bad:[]};
   for(const id of ['spec','stats','start','onlineRide','dynoButton']){
    const el=$(id),r=el.getBoundingClientRect();
    layout.items[id]=[r.x,r.y,r.width,r.height].map(Math.round);
-   if(!r.width||!r.height||r.left<offsetLeft-1||r.top<offsetTop-1||
-      r.right>offsetLeft+width+1||r.bottom>offsetTop+height+1)layout.bad.push(id);
+   if(!r.width||!r.height||r.left< -1||r.top<offsetTop-1||
+      r.right>width+1||r.bottom>offsetTop+height+1)layout.bad.push(id);
    if(el.matches('button')&&!el.contains(document.elementFromPoint(r.left+r.width/2,r.top+r.height/2)))layout.bad.push(id+' blocked')
   }
   if(Math.abs(innerWidth-(turnedScreen?height:width))>1||Math.abs(innerHeight-(turnedScreen?width:height))>1)layout.bad.push('viewport');
@@ -62,5 +63,5 @@ phoneTest(install,async page=>{
  assert.equal(failures.length,0);
  await page.tap('#start');await page.waitForSelector('#loader:not([hidden])',{timeout:3000});
  await page.waitForSelector('#steeringChoice[open]');
- console.log('Passed both landscape orientations, safe areas, portrait fallback, viewport resync and touch start')
+ console.log('Passed both landscape orientations, edge-to-edge layout, portrait fallback, viewport resync and touch start')
 }).catch(e=>{console.error(e);process.exitCode=1});

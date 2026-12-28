@@ -1296,6 +1296,39 @@ source.push(`
  }
  assert.ok(raised>0&&rideTime<baseTime);
  console.log('Autopilot target pace gain',((baseTime/rideTime-1)*100).toFixed(1)+'%');
+ // 用實際路線高程找一段持續陡坡。低速重起步、雨泥限油、帶速與讓車分開驗證。
+ {
+  const original=wx;
+  wx=climateFor(0,0);
+  const hill=plan.nodes.find(({metres:d})=>{
+   if(d<70||d>plan.len-30)return false;
+   const q=t.routePoint(plan,d),a=t.routePoint(plan,d+2),c=t.routePoint(plan,d+5);
+   return a.y-q.y>.48&&c.y-a.y>.63&&abs(delta(c.heading-q.heading))<.23&&!puddle(q.s,0)
+  });
+  assert.ok(hill,'need a sustained climb');
+  const entry=t.routePoint(plan,hill.metres);
+  let dry=1,wet=0;
+  for(const i of bikes.keys()){
+   for(const sky of [0,1,2]){
+    wx=climateFor(sky,.85);
+    setup(i,entry.s);p.gear=2;p.heading=entry.heading;p.v=.65;
+    const r=p.pilot=t.driverAt(plan,hill.metres);
+    for(let j=0;j<70;j++)pilotStep(step);
+    assert.ok(r.climbing&&r.gear===1&&p.gear===1&&p.bal<-.1&&p.v>.8,b.code+' uphill');
+    if(sky)wet=max(wet,r.throttle);else dry=min(dry,r.throttle);
+    r.hold=1;
+    for(let j=0;j<34;j++)t.advance(r,step);
+    assert.ok(r.throttle<.04&&r.brake,'uphill yield')
+   }
+   wx=climateFor(0,0);
+   setup(i,entry.s);p.gear=2;p.v=b.road[0]*.93;
+   const fast=t.driverAt(plan,hill.metres);t.advance(fast,step);
+   assert.ok(fast.gear>=2,b.code+' downshift guard')
+  }
+  wx=original;
+  console.log('Climb at',hill.metres,'m, minimum dry throttle',dry,'maximum rain/mud',wet);
+  assert.ok(dry>.7&&wet<dry-.05)
+ }
  // 自駕先等待電發或腳發接火，再離開起點。途中入檔熄火則拉離合器熱車重啟。
  for(let i=0;i<bikes.length;i++){
   for(const cold of [true,false]){
@@ -1584,8 +1617,7 @@ source.push(`
   for(let i=0;i<bikes.length;i++){
    function enterDrill(n,gear,v){
     clearKeys();ridePad.pull=null;record.practice={};check=n;
-    const start=plan.targets[n-1];
-    const q=n===8?plan.nodes.find(q=>q.metres>=start.metres+lessonItems[n][4]):start;
+    const q=plan.targets[n-1];
     setup(i,q.s);
     p.heading=q.heading;p.v=v;p.gear=gear;p.vx=v*sin(q.heading);p.vz=-v*cos(q.heading);
     p.rpm=max(b.idle,v*b.rev/b.road[gear-1])

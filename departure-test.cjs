@@ -26,7 +26,7 @@ function inspectRider(){
    if(box.left<gameRect($('spec')).left-1)return 'bike preview covered';
    for(const id of ['tools','launch','rack'])if(overlaps(gameRect($(id))))return 'covered '+id
   }else return;
-  const targets=phase==='tips'?['list','cockpit','prepTools']:['list','soundTools','kitOpen','kitRack','kitPanel','kitBack','wash','washFlow','washOil','washRust','washExit','tools','launch'];
+  const targets=phase==='tips'?['list','cockpit']:['list','soundTools','kitOpen','kitRack','kitPanel','kitBack','wash','washFlow','washOil','washRust','washExit','tools','launch'];
   const id=task||targets[[...$('introSteps').children].findIndex(el=>el.classList.contains('now'))],r=gameRect($(id));
   if(id==='kitRack'){
    // The left safe inset and right padding are unequal. Check all nine buttons directly.
@@ -56,6 +56,30 @@ function inspectRider(){
  window.washCondition=()=>[coats[selected],record.coat,dirtAmount.value];
  window.addMud=()=>{coats[selected]=.68;record.coat=dirtAmount.value=coats[selected]};
  window.look=()=>[rideLook.yaw,rideLook.pitch,rideLook.shoulder];
+ const sections=[];
+ function section(){
+  const {from,end,logs,gates,bands}=record.station;
+  return JSON.stringify([from,end.metres,...(logs||gates||bands||[]).map(v=>v.m)])
+ }
+ window.retryAll=()=>{
+  for(let i=0;i<12;i++){
+   retryLesson(i);
+   const origin=along(plan.targets[i-1]?.metres||0);
+   if(section()!==sections[i])throw Error('mismatched section '+i);
+   if(i===8&&!$('introText').textContent.includes('長按'))throw Error('leg instructions');
+   if(i===9)$('liftMethods').lastElementChild.click();
+   $('introNext').click();
+   if(mode!=='ride'||hypot(p.x-origin.x,p.z-origin.z)>.01||abs(delta(p.heading-origin.heading))>.01)throw Error('wrong entry '+i+' '+JSON.stringify([p.x,p.z,origin.x,origin.z]));
+   record.practice[lessonItems[i][1]]=true;
+   lessonStep(.8);
+   if(check!==i)throw Error('shortened section '+i);
+   const q=record.station.end;
+   p.x=q.x;p.z=q.z;p.heading=q.heading;navigate(step);
+   if(check!==12)throw Error('wrong exit '+i);
+   p.finishShot=null;finishLesson()
+  }
+  return sections.length
+ };
  // Cross every section at road speed with intentionally missing skills.
  window.rideCourse=()=>{
   if(mode!=='ride'||!orientationGuide.inCore)throw Error('unexpected course entry');
@@ -68,6 +92,7 @@ function inspectRider(){
   p.stalled=p.ignitionPending=p.neutral=false;
   p.v=5;p.gear=2;p.rpm=3900;keys.ArrowUp=.42;
   for(let i=0;i<plan.targets.length;i++){
+   if(sections.length===i)sections.push(section());
    const {end}=record.station;
    const q=along(end.metres-.1);
    p.x=q.x;p.z=q.z;p.heading=q.heading;
@@ -244,12 +269,12 @@ async function tour(browser,mobile,width,height,reduced,edge=0){
    await page.screenshot({path:'dist/guide-'+width+'-'+name+'.png',scale:'css'})
   }
  }
- async function browse(phase){
+ async function browse(phase,first=0){
   await page.waitForSelector('#introGuide[open][data-phase="'+phase+'"]');
   const n=await page.locator('#introSteps i').count();
   assert.equal(n,13);
   await page.keyboard.press('Escape');
-  for(let i=0;i<n;i++){
+  for(let i=first;i<n;i++){
    if(phase==='lobby'&&i===2){
     await fittingTour();
     i+=3;
@@ -275,7 +300,7 @@ async function tour(browser,mobile,width,height,reduced,edge=0){
    if(phase==='lobby'&&i===n-1){
     await press('#introPreference');await press('#introBack');
     assert.ok(await page.isHidden('#introPreference'));
-    await press('#introNext');assert.ok(!await page.isChecked('#introHide'))
+    await press('#introNext');assert.equal(await page.isChecked('#introHide'),first>0)
    }
    await press('#introNext')
   }
@@ -342,24 +367,23 @@ async function tour(browser,mobile,width,height,reduced,edge=0){
   assert.ok(await page.isHidden('#introGuide'));assert.ok(await page.isHidden('#lessonReport'));
   assert.equal(await page.innerText('#accept'),'回到車庫');
   if(process.env.GUIDE_SHOTS)await page.screenshot({path:'dist/guide-'+width+'-lap.png',scale:'css'});
-  if(!mobile){
-   await press('#viewPractice');await page.waitForSelector('#lessonReport')
+  if(!mobile||width===844){
+   await press('#viewPractice');await page.waitForSelector('#lessonReport');
+   assert.equal(await page.evaluate(()=>retryAll()),12);
+   console.log(prefix,'all 12 single sections match full course')
   }
   await press('#accept');
   await page.waitForSelector('#menu:visible');
-  for(let n=0;n<3;n++){
+  for(let n=0;n<2;n++){
    await inspect('tips','tips'+n);
    await checkRotation('tips','tips'+n);
-   assert.equal(await page.isVisible('#introPreference'),n===2);
-   assert.equal(await page.locator('#introSteps i').count(),3);
+   assert.ok(await page.isHidden('#introPreference'));
+   assert.equal(await page.locator('#introSteps i').count(),13);
    assert.ok(await page.isVisible('#introDismiss'));
-   if(n===2){
-    await press('#introPreference');
-    await press('#introBack');assert.ok(await page.isHidden('#introPreference'));
-    await press('#introNext');assert.ok(await page.isChecked('#introHide'))
-   }
+   if(n===1)await press('#cockpit');
    await press('#introNext')
   }
+  await browse('lobby',2);
   assert.ok(await page.isHidden('#introGuide'));
   assert.equal(await saved(),before);
   assert.equal(await page.evaluate(()=>localStorage.getItem('ghk/garage-tour')),'hidden');

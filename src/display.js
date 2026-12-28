@@ -14,11 +14,11 @@ function measureScreen(){
  const root=document.documentElement,view=window.visualViewport;
  const fit=touchRide||root.classList.contains('installedGame');
  // 主畫面冷啟動時，WebKit 的 visualViewport 可能仍是扣除兩側安全區的舊值。
- // 遊戲畫布覆蓋整個布局視口，僅操作按鈕避開瀏海。一般瀏覽器仍要避開工具列。
+ // 遊戲畫布覆蓋整個布局視口，操作按鈕沿用設計邊距。一般瀏覽器仍要避開上下工具列。
  const standalone=root.classList.contains('installedGame');
  const visible=fit&&view&&view.width>0&&view.height>0&&abs(view.scale-1)<.01&&
   (view.width>view.height)===(window.innerWidth>window.innerHeight);
- const w=standalone?max(root.clientWidth,window.innerWidth,visible?round(view.width):0):visible?round(view.width):window.innerWidth;
+ const w=fit?max(root.clientWidth,window.innerWidth,visible?round(view.width):0):window.innerWidth;
  const h=standalone?max(root.clientHeight,window.innerHeight,visible?round(view.height):0):visible?round(view.height):window.innerHeight;
  innerWidth=turnedScreen?h:w;innerHeight=turnedScreen?w:h;
  const turn=rideAxis?(viewportAxis()-rideAxis.angle+360)%360:0;
@@ -30,7 +30,7 @@ function measureScreen(){
  if(fit){
   root.style.setProperty('--app-width',innerWidth+'px');
   root.style.setProperty('--app-height',innerHeight+'px');
-  root.style.setProperty('--app-left',(visible&&!standalone&&!turnedScreen?round(view.offsetLeft):0)+'px');
+  root.style.setProperty('--app-left','0px');
   root.style.setProperty('--app-top',(visible&&!standalone&&!turnedScreen?round(view.offsetTop):0)+'px');
   root.classList.toggle('shortGarage',innerHeight<364)
  }

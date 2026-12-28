@@ -16,14 +16,13 @@ const orientationGuide=(()=>{
    $('introNotice').hidden=false;position()
   }
  };
- // 當次邀請才串起試騎和回車庫提示。離開或重整都不會留下半途的階段。
+ // 完整環線結算後銜接車庫導覽。單段重練保留原有的返回狀態。
  let phase='';
  const tips=[
   ['list','rotate','挑一台喜歡的車',touchRide?'左右滑動下方車列，點一下就能換車。':'點下方的車款，或按 [←] [→] 換車。'],
   ['cockpit','camera','換個角度看看',touchRide?'點「看儀表」坐上車，再點「看全車」回來。':'點「看儀表」或按 [V] 切換全車與儀表視角。'],
-  ['prepTools','outfit','穿裝備、洗車','到「操作說明」看車庫導覽。']
  ];
- // 試穿與洗車的互動參觀保留在操作說明，只有主動選擇才會進入。
+ // 完騎後先讓玩家體驗換車與視角，再與操作說明共用後續的實景導覽。
  const lobby=[
   ['list','rotate','選擇車款',touchRide?'點下方換車。單指旋轉，雙指縮放。':'點選車款或按 [←] [→] 換車。拖曳旋轉，滾輪縮放。'],
   ['soundTools','play','看儀表、聽聲浪','查看儀表、避震和燈號，也能試聽引擎聲與喇叭。'],
@@ -75,9 +74,8 @@ const orientationGuide=(()=>{
    for(let node=target;node.parentElement!==document.body;node=node.parentElement){
     for(const other of node.parentElement.children)if(other!==node)lock(other)
    }
-   if(id==='prepTools')lock(target)
   }
-  if(!guided)return display(...content,rows.length);
+  if(!guided)return display(...content,phase==='tips'?lobby.length:rows.length);
   if(inWash(id))washBay.preview(id);
   const target=$(id);
   for(let node=target;node.parentElement!==document.body;node=node.parentElement){
@@ -256,7 +254,7 @@ const orientationGuide=(()=>{
     return button
    }))
   }
-  const reminder=lesson&&(!reviewing||index===9)?(index===8?'左彎換左腿。內腳能幫助平衡，無須等到撐地。':
+  const reminder=lesson&&(!reviewing||index===9)?(index===8?'左彎長按左腿，右彎長按右腿。打滑時內腳可短暫點地。':
    index===9?liftNote():
    index===6?'讓腿吸收顛簸，減少上身晃動。':
    index?lessonItems[index][2]+' 檔行進中接手':'沿箭頭騎一圈，動作可以邊騎邊試。'):'';
@@ -264,14 +262,14 @@ const orientationGuide=(()=>{
   note.hidden=!reminder;
   $('introBack').hidden=lesson||!!task||!index;
   $('introBack').textContent='上一步';
-  const finalStep=index===total-1;
+  const finalStep=!quick&&index===total-1;
   $('introSkip').hidden=!welcome;
   $('introDismiss').hidden=!quick;
   $('introPreference').hidden=!(quick||phase==='lobby')||!finalStep;
   $('introNotice').hidden=true;
   next.hidden=!!task&&!previewSteps.has(task);
   next.innerHTML=(welcome?'開始騎乘':lesson?(reviewing?'繼續練習':'開始練習'):
-   !finalStep?'下一步':quick?'知道了':'完成導覽')+icon('right');
+   !finalStep?'下一步':'完成導覽')+icon('right');
   dialog.classList.toggle('briefing',lesson);
   dialog.classList.toggle('padGuide',lesson&&touchRide);
   $('lessonKeys').innerHTML=lesson&&!touchRide?keyboardMap():'';
@@ -282,7 +280,7 @@ const orientationGuide=(()=>{
    if(quick)dialog.show();
    else dialog.showModal()
   }
-  if(lesson)stopDemo=showPracticeDemo(index,position);
+  if(lesson)stopDemo=showPracticeDemo(index,position,lessonLine);
   position();card.scrollTop=copy.scrollTop=0;if(!task)next.focus({preventScroll:true});
   if(!matchMedia('(prefers-reduced-motion: reduce)').matches){
    $('introCopy').animate([{opacity:.25,transform:'translateY(4px)'},{opacity:1,transform:'none'}],{duration:160})
@@ -300,7 +298,10 @@ const orientationGuide=(()=>{
   if(!hiddenOnEntry())openGarage()
  }
  function afterRide(){
-  if(phase!=='core')return false;
+  if(phase!=='core'){
+   if(!record.drill&&!hiddenOnEntry())phase='report';
+   return false
+  }
   phase='report';lesson=false;
   showBox('完成一圈了！','<div id="lapWelcome"><p>回車庫看看，挑一台下次想騎的車。</p>'+
    '<button id="viewPractice">查看練習成果 '+icon('right')+'</button></div>','回到車庫',garageMode);
@@ -321,10 +322,7 @@ const orientationGuide=(()=>{
   setTask(null);
   // 某些瀏覽器要到下一幀才移出焦點，避免快速連按時下一鍵仍送到已關閉的按鈕。
   if(dialog.contains(document.activeElement))document.activeElement.blur();
-  if(lesson&&resume){
-   if(index===9&&!reviewing&&record.drill&&liftChoice()===2)parkForClutchDrill();
-   resumeFromPause(false)
-  }
+  if(lesson&&resume)resumeFromPause(false)
  }
  function forward(){
   if(phase==='welcome'){
@@ -335,6 +333,10 @@ const orientationGuide=(()=>{
   if(task&&!previewSteps.has(task))return;
   if(lesson)return close();
   if(index<pages().length-1)return step(index+1);
+  if(phase==='tips'){
+   close(false);leaveGaragePreview();
+   phase='lobby';return step(lobby.findIndex(([id])=>id==='kitOpen'))
+  }
   close();phase=''
  }
  function briefing(replay=false){

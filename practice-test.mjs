@@ -98,12 +98,14 @@ function practiceTest(){
   setup(i,4,4);keys.ArrowUp=.36;
   for(let j=0;j<120&&!p.logStop;j++)simulate(step);
   assert.ok(p.logStop&&p.v===0&&!record.practice.lift,b.code+' tyre blocked');
+  assert.match(logRetreatHint(),/後退/);
   const before=p.x;
   delete keys.ArrowUp;keys.Space=keys.ArrowDown=true;
   for(let j=0;j<120;j++)simulate(step);
   assert.ok(!p.logStop&&p.walk.active&&p.x>before+.1,b.code+' back away');
   keys.ArrowRight=true;
   for(let j=0;j<180;j++)simulate(step);
+  assert.doesNotMatch(logRetreatHint(),/後退/);
   assert.ok(p.walk.look<-.98&&p.forkTurn>0,b.code+' right shoulder');
   delete keys.ArrowRight;
   for(let j=0;j<43;j++)simulate(step);
@@ -140,22 +142,24 @@ function practiceTest(){
    else assert.deepEqual(pose,sample.reference)
   }
   plan=lessonRoute;
-  setup(i,.54);
-  p.standing=keys.KeyS=keys.Space=keys.ArrowUp=true;
-  for(let n=0;n<180&&clutchCharge()<.95;n++)simulate(step);
-  assert.ok(clutchCharge()>=.95&&p.v<.06,b.code+' stationary charge');
-  delete keys.Space;
-  let crossed=false;
-  for(let n=0;n<320&&!record.practice.lift;n++){
-   simulate(step);
-   if(p.overLog){
-    crossed=true;delete keys.ArrowUp;delete keys.KeyS;keys.KeyW=true
+  for(const clearance of [.54,.80]){
+   setup(i,clearance);
+   p.standing=keys.KeyS=keys.Space=keys.ArrowUp=true;
+   for(let n=0;n<180&&clutchCharge()<.95;n++)simulate(step);
+   assert.ok(clutchCharge()>=.95&&p.v<.06,b.code+' stationary charge');
+   delete keys.Space;
+   let crossed=false;
+   for(let n=0;n<320&&!record.practice.lift;n++){
+    simulate(step);
+    if(p.overLog){
+     crossed=true;delete keys.ArrowUp;delete keys.KeyS;keys.KeyW=true
+    }
+    if(!crossed||p.activeLift||p.air)assert.ok(!record.practice.lift,'early credit')
    }
-   if(!crossed||p.activeLift||p.air)assert.ok(!record.practice.lift,'early credit')
+   // The standard trace cannot lift the heavy GS. Never increase thrust for a training result.
+   assert.equal(record.practice.lift,b.code==='GS'?undefined:liftMethods[2],b.code+' stationary crossing');
+   if(b.code==='GS')assert.ok(!p.overLog&&!crossed&&p.logStop);
   }
-  // The standard trace cannot lift the heavy GS. Never increase thrust for a training result.
-  assert.equal(record.practice.lift,b.code==='GS'?undefined:liftMethods[2],b.code+' stationary crossing');
-  if(b.code==='GS')assert.ok(!p.overLog&&!crossed&&p.logStop);
   setup(i,7);
   p.standing=keys.KeyS=keys.Space=keys.ArrowUp=true;
   for(let n=0;n<105;n++)simulate(step);

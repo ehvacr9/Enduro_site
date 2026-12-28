@@ -3,10 +3,8 @@
 // in local file previews, where reading CSSStyleSheet.cssRules can be blocked.
 export function phoneStyles(css){
  const portrait='(orientation:portrait) and (any-pointer:coarse) and (max-width:600px)';
- const sides={left:'top',right:'bottom',top:'right',bottom:'left'};
- // Keep safe areas on the physical notch side even during a forced 180° flip.
- css=css.replace(/env\(safe-area-inset-(left|top|right|bottom)\)/g,
-  (inset,edge)=>'var(--edge-'+edge+','+inset+')');
+ // Keep the same edge-to-edge layout on initial launch, rotation and a forced flip.
+ css=css.replace(/env\(safe-area-inset-(?:left|right|top|bottom)\)/g,'0px');
  const modal=':is(#introGuide:not([data-task],[data-phase=tips]),#steeringChoice,#atlas,#airAtlas,#actionConfirm,#graphicsDialog,#homeGuide,#riderEntry,#namePad)[open]';
  const rotated=css
   .replace(/@media[^{]+/g,query=>query
@@ -17,10 +15,8 @@ export function phoneStyles(css){
   // Legacy vh includes the space under mobile browser bars. Match the visible
   // game width on browsers that implement dynamic viewport units.
   .replace(/(\d*\.?\d+)([dsl]?)v(w|h)\b/g,(_,n,kind,axis)=>
-   !kind&&axis==='w'?'calc('+n+' * var(--game-vw))':n+kind+'v'+(axis==='w'?'h':'w'))
-  .replace(/(safe-area-inset-|--edge-)(left|top|right|bottom)/g,(_,prefix,edge)=>prefix+sides[edge]);
- return `:root.rideFlipped{--edge-left:env(safe-area-inset-right);--edge-right:env(safe-area-inset-left);--edge-top:env(safe-area-inset-bottom);--edge-bottom:env(safe-area-inset-top)}
-@media not all and ${portrait}{
+   !kind&&axis==='w'?'calc('+n+' * var(--game-vw))':n+kind+'v'+(axis==='w'?'h':'w'));
+ return `@media not all and ${portrait}{
 ${css}
 :root.rideFlipped body{position:fixed;inset:0;width:100vw;height:100vh;height:100dvh;transform:rotate(180deg)}
 :root.rideFlipped ${modal}{transform:rotate(180deg)}

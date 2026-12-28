@@ -14,7 +14,19 @@ function install(){
  let stream;
  window.holdPhone=(r,t)=>{clearInterval(stream);emit(r,t);stream=setInterval(()=>emit(r,t),20)};
  window.drill=()=>{pauseRide();check=plan.targets.length;retryLesson(9)};
- window.state10=()=>({v:p.v,tilt:keys.balance,shift:p.shiftBody,lever:p.clutch,gas:p.throttle,
+ // Run the approach from the real section entry without waiting for the renderer.
+ window.approachWood=()=>{
+  if(p.nav.metres-record.station.from>5||p.neutral||p.gear!==1)throw Error('unexpected drill entry');
+  keys.ArrowUp=.33;
+  for(let j=0;j<1600&&!p.logStop;j++){
+   const line=along(p.nav.metres+3);
+   keys.tilt=clamp(delta(atan2(line.x-p.x,p.z-line.z)-p.heading)*2,-1,1);
+   simulate(step)
+  }
+  clearKeys();hudTimer=0;lessonHUD();last=performance.now();
+  return !!p.logStop
+ };
+ window.state10=()=>({v:p.v,stalled:p.stalled,tilt:keys.balance,shift:p.shiftBody,lever:p.clutch,gas:p.throttle,
   hint:$('lessonText').textContent,gear:p.neutral?0:p.gear,over:p.overLog,blocked:!!p.logStop,lift:p.lift,kind:p.liftKind,charge:clutchCharge(),mode,score:record.practice.lift});
  window.wheelSweep=()=>{
   clearInterval(stream);
@@ -123,7 +135,7 @@ phoneTest(install,async(page,send)=>{
   if(i===2)assert.match(demo,/按住離合器底部.*上推油門.*放開離合器，油門保持不動.*越過橫木就鬆開油門/);
   if(await page.locator('#introCard').evaluate(el=>el.scrollHeight>el.clientHeight+2))throw Error('demo clipped')
  }
- for(const [n,id] of ['padClutch','ShiftLeft','padStand',null,'padGas','padClutch','padGas',null].entries()){
+ for(const [n,id] of [null,'padClutch','padStand',null,'padGas','padClutch','padGas',null].entries()){
   await page.waitForFunction(n=>document.querySelectorAll('#introText li')[n]?.classList.contains('demoNow'),n,{timeout:12500});
   const active=await page.locator('#lessonSpots [data-target]').evaluateAll(nodes=>nodes.map(el=>el.dataset.target));
   assert.deepEqual(active,id?[id]:[]);
@@ -139,12 +151,19 @@ phoneTest(install,async(page,send)=>{
  await page.tap('#introNext');
  try{
   const start=await page.evaluate(()=>state10());
-  assert.equal(start.v,0);assert.equal(start.gear,0);
-  const up=await point('[data-control="ShiftLeft"]',3,.5),stand=await point('#padStand',4,.5);
-  const wait=fn=>page.waitForFunction(fn,null,{timeout:4000});
-  await wait(()=>state10().hint.includes('離合器'));
-  await send('Start',pull);await wait(()=>state10().hint.includes('升檔'));
-  await send('Start',up);await send('End',up);await wait(()=>state10().gear===1);
+  assert.ok(start.v>0);assert.equal(start.gear,1);
+  const brake=await point('#padGas',3,.96),stand=await point('#padStand',4,.5);
+  const wait=fn=>page.waitForFunction(fn,null,{timeout:6500});
+  assert.equal(await page.evaluate(()=>approachWood()),true);
+  await wait(()=>state10().hint.includes('後退'));
+  await send('Start',pull);await wait(()=>state10().hint.includes('煞車'));
+  await send('Start',brake);await wait(()=>state10().hint.includes('已退開'));
+  await send('End',brake);
+  if(await page.evaluate(()=>state10().stalled)){
+   const ignition=await point('#padStart',5,.5);
+   await send('Start',ignition);await send('End',ignition)
+  }
+  await wait(()=>state10().hint.includes('站立'));
   await send('Start',stand);await send('End',stand);await pose(0,64);
   await wait(()=>state10().hint.includes('油門'));
   await send('Start',gas);await wait(()=>state10().hint.includes('放開離合器，油門保持不動'));

@@ -2372,6 +2372,7 @@ body:has(#introGuide[data-task=kitBack]) #kitPanel{overflow:hidden}
 #hud.training .coachHead{flex-wrap:nowrap;gap:8px;line-height:1.25;justify-content:center}
 #hud.training #coach{text-align:center}
 #hud.training #coach:not(.compact) #lessonReview{order:-1}
+#coach.supported:not(.caution) #lessonTitle{color:#8affcd}
 #lessonTitle{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 #hud.training #lessonReview{flex:none;min-height:23px;padding:1px 6px}
 #hud.training #lessonText{font-size:16px;line-height:1.34;margin-top:2px}
@@ -2949,6 +2950,8 @@ body[data-sky] #back.fitting{filter:none}
 #lessonSpots path{fill:#03131647}
 #lessonSpots rect{stroke:#ffa56a;stroke-width:2.3;fill:#ffa56a17}
 body:has(#introGuide[open].padGuide) #hud.touch #course{visibility:hidden}
+/* 示範有自己的聚光框，暫時隱藏行進中的按鍵提示。 */
+body:has(#introGuide[open].padGuide) #hud.touch .lessonCue{outline:none;box-shadow:none}
 #introGuide.padGuide #introCard{
  display:grid;position:absolute;grid-template-columns:minmax(0,1fr) auto;align-items:center;
  gap:5px 10px;padding:10px 12px;border-radius:14px;background:#0b211ef5;box-shadow:0 5px 15px #0004
@@ -3206,7 +3209,7 @@ body:has(#introGuide[open] #introCard[data-dock=garage]) #launch{visibility:visi
 #introGuide[data-phase=lobby] #introCard.short .introActions{padding-top:3px}
 /* 回車庫的提示只占規格欄，讓車列與左側視角按鈕可直接操作。 */
 #introGuide[data-phase=tips] #introSpot{box-shadow:0 0 0 2px #45260cb3,0 0 0 150vmax #00151938,0 0 14px #ff904f70}
-#introGuide[data-phase=tips] #introSteps{width:54px;gap:5px;margin:4px 0 12px}
+#introGuide[data-phase=tips] #introSteps{width:min(100%,208px);gap:3px;margin:4px 0 12px}
 #introGuide[data-phase=tips] .introMeta{position:absolute;top:5px;right:5px;margin:0!important}
 #introGuide[data-phase=tips] :is(#introLabel,#introNumber){display:none}
 #introDismiss{width:38px;height:38px;font-size:23px;color:#bdd7d0;background:transparent}

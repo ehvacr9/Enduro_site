@@ -116,8 +116,16 @@ const fs=require('node:fs');
   for(const [width,height,safe] of [[844,390,47],[852,393,59],[812,375,44]]){
    await page.setViewportSize({width,height});await insets(safe,safe,0,21);
    await page.waitForFunction(w=>probe().w===w,width);
-   assert.ok((await bounds('#brand')).x>=safe);
-   const full=await bounds('#full');assert.ok(full.x+full.width<=width-safe+1)
+   // Compare layout, not fractional offsets during the native fullscreen button transition.
+   const layout=()=>page.evaluate(()=>['brand','full','spec','start','scene'].map(id=>{
+    const el=document.getElementById(id);
+    return {x:el.offsetLeft,y:el.offsetTop,width:el.offsetWidth,height:el.offsetHeight}
+   }));
+   const initial=await layout();
+   assert.ok(initial[0].x<safe&&initial[4].width===width);
+   await bounds('#full');await bounds('#start');
+   await insets(0,0,0,0);
+   assert.deepEqual(await layout(),initial,'notch must not shift or resize controls')
   }
 
   await page.setViewportSize({width:390,height:844});await insets(0,0,47,21);
@@ -189,7 +197,7 @@ const fs=require('node:fs');
   await allPressed(false);
   assert.deepEqual(errors,[]);
   await clearEdge();
-  console.log('Installed app, safe areas, no extra blur in garage or ride passed');
+  console.log('Installed app, edge-to-edge layout, no extra blur in garage or ride passed');
   console.log('Rotated flight, briefing, riding, three-finger input and both maps passed');
 
   // Even when WebKit refuses the lock, neither the throttle nor the top-layer map

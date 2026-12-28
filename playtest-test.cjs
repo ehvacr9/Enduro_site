@@ -89,7 +89,7 @@ async function interrupt(page){
    await page.tap('#miniOpen');await page.waitForSelector('#atlas[open]');
    for(const id of ['mapOut','mapIn','mapRoute','mapFit','mapHere','atlasExit']){
     const b=await page.locator('#'+id).boundingBox();
-    assert.ok(b&&b.width>=44&&b.height>=44&&b.x>=47&&b.x+b.width<=797&&b.y+b.height<=369,id);
+    assert.ok(b&&b.width>=44&&b.height>=44&&b.x>=0&&b.x+b.width<=844&&b.y>=0&&b.y+b.height<=390,id);
     await page.tap('#'+id);
     if(['mapRoute','mapFit','mapHere'].includes(id))assert.equal(await page.getAttribute('#'+id,'aria-pressed'),'true')
    }
@@ -98,6 +98,6 @@ async function interrupt(page){
    assert.deepEqual(errors,[]);
    await page.close()
   }
-  console.log('Passed keyboard repeat, flight icon sizes, interruption, route fit, map safe areas and steering help')
+  console.log('Passed keyboard repeat, flight icon sizes, interruption, route fit, full-width map controls and steering help')
  }finally{await browser.close()}
 })().catch(error=>{console.error(error);process.exitCode=1});

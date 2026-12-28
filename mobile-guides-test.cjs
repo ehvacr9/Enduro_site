@@ -101,7 +101,7 @@ function install(){
     step('離合器');step('油門',{clutch:.5});step('離合器',{}, {ArrowUp:.3});
     step('離合器',{feathered:true},{ArrowUp:.3});s.control=true;step(null,{clutch:0});break;
    case 8:
-    step('右腿');step(null,{},{KeyD:true});
+    step('右腿',{steer:.5,lean:.06});step(null,{},{KeyD:true});
     step('右腿',{steer:-.5,lean:-.06},{KeyD:true});
     step('左腿',{steer:-.5,lean:-.06});
     step(null,{steer:.5,lean:-.06});

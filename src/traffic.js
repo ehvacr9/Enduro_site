@@ -653,6 +653,14 @@ const trailTraffic=(()=>{
     obstacle=max(obstacle,clamp((a.stone+a.penetration)*9))
    }
   }
+  if(r.pilot){
+   // 分開看近處與前方的坡度。進坡前先降檔，坡頂前先收油。沿用已取樣的路線點。
+   const ahead=(look.y-near.y)/(span-1.65);
+   const grade=apron?0:max(slope,ahead*.86);
+   r.climbing=grade>=(r.climbing ? .105 : .18);
+   r.climbDrive=apron?0:smooth(.09,.26,grade)*(.5+.5*smooth(.025,.17,ahead));
+   r.climbGrip=1-.34*smooth(0,.5,r.climbDrive)*max(wx.level,wx.mire,p.surface===2?1:0)
+  }
   const pace=(sector.low*.29+sector.high*.71)*r.pace*paceScale(sector,wx)/3.6;
   const bend=apron?1:r.habit?.bend??1;
   const caution=.82*bend*abs(turn)+.96*abs(slope)+.58*obstacle;
@@ -1169,20 +1177,29 @@ const trailTraffic=(()=>{
   r.hit=max(0,r.hit-h);
   if(r.hit>.24)desired=0;
   // 進彎先收油，出彎再加速。跟車和坡度影響油門，煞車時上身往前。
-  const acc=clamp((desired-r.speed)*2.2,-3.9,r.pilot?1.84+.22*open:apron?1.84:habit.drive);
+  const drive=r.pilot?r.climbDrive:0;
+  const climbing=drive&&desired>.35&&desired>=r.speed-.08;
+  // 先套用避讓、轉彎和煞停目標，坡道補油只改變回到目標速度的方式。
+  const pull=climbing?drive*(1-smooth(.18,.7,abs(turn))*.55):0;
+  const acceleration=r.pilot?(1.84+.22*open+.42*pull)*r.climbGrip:apron?1.84:habit.drive;
+  const acc=clamp((desired-r.speed)*2.2,-3.9,acceleration);
   r.speed=max(0,r.speed+acc*h);
   r.slope=slope;r.bump=bump;r.obstacle=obstacle;
   r.rough=apron?0:sector.roughness;
   // 坡前移身，根階前短暫卸載，通過前輪後再回到爬坡姿勢。
-  const shift=clamp(2.7*slope+.11*acc-.53*obstacle+.72*bump,-1,1);
+  const shift=clamp(2.7*slope+.27*pull+.11*acc-.53*obstacle+.72*bump,-1,1);
   r.weight=approach(r.weight,shift,7,h);
   r.nod=approach(r.nod,clamp(-acc*.18-.48*bump,-.68,1),9,h);
   const steer=changeLine(r,h,side,paddle&&!r.hold&&clock>=r.wait&&!r.yielding);
   r.yaw=approach(r.yaw,clamp(turn+steer*.86,-.64,.64),6,h);
   const pulse=.5+.5*sin(clock*(4.2+.18*r.i)+r.i);
   r.load=clamp(.23+.39*acc+1.48*slope+.08*r.rough+obstacle*(.12+.33*pulse));
+  if(drive){
+   const ceiling=(1-.2*drive*(1-pull))*r.climbGrip;
+   r.load=desired<.15||acc<-.48?0:min(ceiling,max(r.load,.26+.61*pull))
+  }
   motor(r,h);
-  r.brake=desired<r.speed-.22||r.speed<.25;
+  r.brake=desired<r.speed-.22||r.speed<.25&&!(drive&&desired>.35);
   const lean=lot?clamp(atan2(turn*r.speed*r.speed,1.65*9.81)+steer*.26,-.29,.29):clamp(turn*(.133+.074*r.speed)+steer*.42,-.53,.53);
   r.lean=approach(r.lean,lean*smooth(.17,1.18,r.speed)+(r.stopped?-.094:0),5,h);
   const inner=Math.sign(turn)*smooth(.24,.78,abs(turn))*(1-smooth(2.8,4.7,r.speed));
@@ -1223,7 +1240,11 @@ const trailTraffic=(()=>{
   if(!r.waitGear){
    const cruise=smooth(8500,12800,bike.rev)*(1-r.load);
    const up=bike.shiftAt*(.56-.114*cruise+.22*r.load+.08*r.obstacle+.09*clamp(-r.slope*4));
-   const dir=r.gear<bike.count&&rpm(r.gear)>up?1:r.gear>1&&rpm(r.gear-1)<up*.74?-1:0;
+   // 用各車齒比估算降檔後轉速。陡坡慢速用一檔，帶速時保留二檔，留出遲滯避免反覆升降。
+   const hill=r.pilot&&r.climbing;
+   const shiftUp=hill?max(up,bike.rev*.86):up;
+   const shiftDown=hill?bike.rev*(r.gear===2 ? .69 : .78):up*.74;
+   const dir=r.gear<bike.count&&rpm(r.gear)>shiftUp?1:r.gear>1&&rpm(r.gear-1)<shiftDown?-1:0;
    if(dir){r.pedal=dir;r.gear+=dir;r.cut=dir>0?bike.cut*.001:.074;r.waitGear=.44}
   }
   const blip=r.pedal<0&&r.speed>1?.47*smooth(.48,.91,-r.pedal):0;

@@ -20,6 +20,11 @@ function cueLessonControls(label){
  if(button){
   button.dataset.hint=name;
   button.classList.add('lessonCue')
+  // 直路預告同時標出兩側，進彎後只保留對應的內腳。
+  if(name==='左腿'&&label.querySelector('kbd + kbd')?.textContent==='右腿'){
+   const right=lessonControl('右腿');
+   right.classList.add('lessonCue');right.dataset.hint='右腿'
+  }
   if(name==='離合器'){
    if(label.textContent.includes('底部'))button.classList.add('quickCue');
    else if(label.textContent.includes('頂端'))button.classList.add('railCue')

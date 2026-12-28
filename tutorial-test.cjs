@@ -222,6 +222,10 @@ const fs=require('node:fs'),{chromium}=require('playwright'),assert=require('nod
     camReset=true;view(step);angles.push(delta(sightYaw-p.heading));
     return angles
    };
+   window.finishSection=()=>{
+    const q=record.station.end;
+    p.x=q.x;p.z=q.z;p.heading=q.heading;navigate(step)
+   };
    window.retryAudit=()=>{
     const reentries=[];
     for(let i=0;i<plan.targets.length;i++){
@@ -376,6 +380,8 @@ const fs=require('node:fs'),{chromium}=require('playwright'),assert=require('nod
   assert.equal(await page.getAttribute('#routes button:first-child.lesson','aria-pressed'),'true');
   assert.match(await page.innerText('#routeNote'),/騎一圈.*12 項練習.*安全錐.*繼續騎/);
   async function retainedLesson(){
+   await page.waitForSelector('#introGuide[open][data-phase=tips]');
+   await page.click('#introDismiss');
    assert.deepEqual(await page.evaluate(()=>practiceState().slice(0,3)),['garage',0,true]);
    assert.equal(await page.innerText('#routeLabel'),'新手教學');
    assert.equal(await layout(),loop);
@@ -548,7 +554,7 @@ const fs=require('node:fs'),{chromium}=require('playwright'),assert=require('nod
   await page.selectOption('#lessonFrom','8');await page.click('#retryLesson');
   await page.waitForSelector('#introGuide[open].briefing',{timeout:6000});
   assert.equal(await page.innerText('#introNumber'),'09 / 12');
-  assert.match(await page.textContent('#introText'),/D.*右腿.*平衡.*放開/s);
+  assert.match(await page.textContent('#introText'),/長按.*[AD].*腿.*平衡.*放開/s);
   assert.deepEqual(await page.evaluate(()=>practiceState().slice(0,9)),['pause',8,true,false,0,false,false,1,false]);
   await lessonActions();await page.click('#introNext');
   assert.equal(await page.evaluate(()=>practiceState()[0]),'ride');
@@ -556,6 +562,8 @@ const fs=require('node:fs'),{chromium}=require('playwright'),assert=require('nod
   await page.waitForFunction(()=>document.getElementById('lessonText').textContent.includes('讓車把回正'),null,{timeout:2400});
   await k.up('ArrowLeft');await k.up('a');
   await page.waitForFunction(()=>document.getElementById('lessonTitle').textContent.includes('✓'),null,{timeout:4500});
+  assert.ok(await page.isHidden('#modal'),'credit must not cut the route short');
+  await page.evaluate(()=>finishSection());
   await page.waitForSelector('#modal',{timeout:7000});
   assert.match(await page.innerText('#heading'),/單段練習結束/);
   assert.equal(await page.locator('#lessonReport .earned').count(),14);

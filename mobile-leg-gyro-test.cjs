@@ -159,6 +159,18 @@ phoneTest(install,async(page,send)=>{
   await page.waitForFunction(()=>Number(document.querySelector('#lessonDiagram .ground').style.opacity)>.7);
   await page.screenshot({path:'dist/leg-gyro-demo.png',scale:'css'})
  }
+ for(const [key,side] of [['KeyD','右'],['KeyA','左']]){
+  // Both the press and release steps highlight this control. Inspect the press atomically.
+  const sample=await page.waitForFunction(key=>{
+   const row=document.querySelector('#introText li:first-child.demoNow');
+   if(row&&document.querySelector('#lessonSpots [data-target="'+key+'"]')){
+    return [row.textContent.replace(/\s/g,''),document.querySelector('#lessonDiagram svg').style.transform]
+   }
+  },key,{timeout:18000});
+  const [text,mirror]=await sample.jsonValue();
+  assert.ok(text.includes(side+'彎長按'+side+'腿'),text);
+  assert.equal(mirror,key==='KeyA'?'scaleX(-1)':'')
+ }
  const r=await page.locator('#padLegs [data-control="KeyD"]').boundingBox();
  const wait=async fn=>{
   try{await page.waitForFunction(fn,null,{timeout:3000})}

@@ -8,7 +8,7 @@
 
 `preloadGarage` 在同一個進度列依序組裝車庫、穿裝備與水晶球。服裝的 176 個部位網格和 64 個帽鏡組合只保留原型，重繪縮圖不另外開 WebGL 畫布。水晶球在四個地形上重用四種天氣及車庫的 19 款車，展示時才從紀錄更新銘牌、金底和揭曉狀態。測試使用 `node crystal-test.cjs` 和 `node crystal-reveal-test.cjs`。
 
-主畫面模式採用[不透明狀態列](https://developer.apple.com/library/archive/documentation/AppleApplications/Reference/SafariHTMLRef/Articles/MetaTags.html)、安全區內距及無背景模糊的介面。直向手機旋轉時由 `hosting/phone-styles.mjs` 同步換算四個邊界。跑 `node mobile-display-test.cjs` 驗證畫布、手機輸入與配置。主畫面模式會在可視範圍變化時重新核對 HUD 和攝影機尺寸。手機騎乘時，以固定畫布合成動態解析度場景和水滴，使用鄰近像素減輕邊緣鋸齒。用 `node frame-pacing-test.cjs` 檢查降載後的畫布位置。模擬器無法還原 iOS 系統列材質。
+主畫面模式用 `viewport-fit=cover`、`black-translucent` 和無背景模糊的介面。`hosting/phone-styles.mjs` 在生成橫直版樣式前移除額外的裝置安全區內距。`src/display.js` 使用完整布局寬度，瀏覽器模式的高度仍扣除工具列。跑 `node mobile-display-test.cjs` 驗證畫布、手機輸入與配置。主畫面模式會在可視範圍變化時重新核對 HUD 和攝影機尺寸。手機騎乘時，以固定畫布合成動態解析度場景和水滴，使用鄰近像素減輕邊緣鋸齒。用 `node frame-pacing-test.cjs` 檢查降載後的畫布位置。模擬器無法還原 iOS 系統列材質。
 
 ## 穿裝備
 
@@ -74,6 +74,13 @@
 - `legTurnSide` 供提示及教學共用。乾地亮框限極低速急轉，泥濘打滑則依車身傾側提示，限可落腳範圍 0.42 到 4.65 m/s。`dabFlash` 只延長短暫點地的文字回饋 160 毫秒，不延長支撐力。
 - 建置後執行 `node mobile-leg-gyro-test.cjs`。Chrome 模擬橫向手機，經校正與實際觸控流程後，再對 19 車重播雙向陀螺儀操作。固定縱向速度以便比較，輸入每秒 60 次，物理每秒 120 步。涵蓋迴轉、連彎、泥地滑胎與反打、外腳、留錯腳和手震。測試不代表實機感測器延遲。
 
+### 0.52.0 練習區間、導覽與自動爬坡
+
+- `setPracticeArea` 由相鄰的 `lessonRoute.targets` 決定完整環線與單段重練的起終點，第一段從零開始。第 10 段的三根橫木在起點後 23、54、88 公尺。選彈離合器示範也從同一處開始。輪心接近橫木時依車身方向與橫向範圍提示蹬退，避開橫木或前輪已抬起時不提示。第 9 段共用 `lessonLeg` 的平衡與點地判定，兩側長按示範輪流播放。
+- 由試騎邀請或車庫進入教學，完騎後回車庫會接上兩步操作提示，再從 `kitOpen` 接到既有的 `lobby` 導覽。保留玩家先前勾選的「不要再顯示」。從操作說明主動重看仍可開啟。用 `node departure-test.cjs 844 1366` 檢查十二段重練、完騎返回、試穿與洗車的狀態隔離。
+- [MSF 越野手冊](https://msf-usa.org/wp-content/uploads/2024/06/DBS-Tips-and-Practice-Guide-Off-Highway-Motorcyclist-5-24.pdf#page=16)與 [Sedlak Offroad School 的爬坡示範](https://www.youtube.com/watch?v=jJbqqwiVZYM)提供坡前選檔、維持動能和前移重心的參考。[Enduro Wow 的選檔教材](https://endurowow.com/training/fundamentals/controls-101/gear-selection)區分低速爬坡與帶速越坡。遊戲保留手動車輛與虛擬車手的動力參數。
+- `src/traffic.js` 對自動駕駛沿行駛方向比較近端與前方高差，沿用既有採樣。有效坡度約 18% 進入、10.5% 解除低檔策略。按各車齒比預估回一檔後的轉速，低於上限 69% 才從二檔退一檔，86% 以上才考慮進檔。彎道與坡頂提前減少補油。雨、泥與水坑降低加速度和油門上限。所有數值是遊戲調校值。路線跟隨仍由目標速度控制，未改成手動騎乘的輪胎力求解。用 `node trail-test.mjs` 檢查 19 款車在實際路線高程的低速重起步、帶速入坡及讓車。
+
 ### 0.51.0 繪圖中斷與手機操作
 
 建置後用已安裝 Chrome 與 Playwright 的環境執行 `node playtest-test.cjs`。測試只攔截本機建置檔案，會主動觸發 WebGL 中斷與復原，驗證車速、轉速、檔位和計時在玩家確認前保持凍結，再檢查短螢幕飛行圖示、手機地圖及轉向說明。詳見[驗證紀錄](playtest-051.md)。
@@ -94,7 +101,7 @@
 
 ### 0.47.2 手機橫握與重心提示
 
-開始騎乘時，`rideDisplay.start()` 記下當前橫握方向，並請求鎖定該側。車庫仍可換邊。瀏覽器拒絕鎖定時，`src/display.js` 與 `hosting/phone-styles.mjs` 會依回報角度補償畫布、彈窗、瀏海留白及觸控座標。感測器沿用出發時的 `gameAxis()`，避免後傾觸發螢幕旋轉時重新取中。回車庫或載入失敗就解除單側鎖定。
+開始騎乘時，`rideDisplay.start()` 記下當前橫握方向，並請求鎖定該側。車庫仍可換邊。瀏覽器拒絕鎖定時，`src/display.js` 與 `hosting/phone-styles.mjs` 會依回報角度補償畫布、彈窗及觸控座標。感測器沿用出發時的 `gameAxis()`，避免後傾觸發螢幕旋轉時重新取中。回車庫或載入失敗就解除單側鎖定。
 
 建置後用 `node mobile-display-test.cjs` 測試兩側橫握、鎖定請求被拒、翻面後油門與煞車的方向，以及地圖和返回確認。用 `node mobile-tilt-test.cjs` 和 `node mobile-motion-test.cjs` 驗證兩軸在翻面、暫停和切換模式後仍能回正。用 `node mobile-guides-test.cjs` 與 `node mobile-wheelie-test.cjs` 比對教學、滑桿高亮和前輪角度表。Chrome 的合成感測事件無法驗證實機的系統旋轉動畫。
 
@@ -124,9 +131,9 @@
 
 ### 0.47.0 試騎與回車庫提示
 
-- `src/onboarding.js` 只在當趟記住 `welcome → core → report → tips`。確認出發後呼叫原有的路線切換及載入程序，保留手機操控選擇與校正。一般從車庫選路出發仍有起步示範。
-- 只有從試騎邀請出發且抵達終點，`afterRide()` 才會顯示簡短完騎卡。回到展示畫面後，`onGarage()` 展開三則非模態提示。提前離開會清掉當趟狀態。自 0.50.0 起，只開放當頁介紹的換車或儀表操作。背景點擊與焦點改變都保留提示。
-- 在操作說明中可獨立開啟完整的 `lobby` 導覽。試穿間與洗車間的預覽鎖定只在這段生效。
+- `src/onboarding.js` 只在當趟記住 `welcome → core → report → tips → lobby`。確認出發後呼叫原有的路線切換及載入程序，保留手機操控選擇與校正。一般從車庫選路出發仍有起步示範。
+- 只有從試騎邀請出發且抵達終點，`afterRide()` 才會顯示簡短完騎卡。回到展示畫面後，`onGarage()` 展開兩則操作提示，再進入試穿與洗車導覽。提前離開會清掉當趟狀態。自 0.50.0 起，只開放當頁介紹的換車或儀表操作。背景點擊與焦點改變都保留提示。
+- 在操作說明中可獨立開啟完整的 `lobby` 導覽。兩種入口使用相同的試穿、洗車預覽鎖定。
 
 ### 0.46.0 柏油環線連續練習
 
