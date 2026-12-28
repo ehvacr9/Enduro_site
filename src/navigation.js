@@ -49,7 +49,7 @@ let selectedTrail=0,plan=trails[0],mileage=0,guideGroup,activeFlag,arrows,previo
 const lessonRoute={
  lesson:true,short:'新手教學',title:'新手教學・柏油環線',note:'沿柏油環線騎一圈，分成 12 項練習。各段先看示範，完成動作後跟著箭頭穿過分段門。沒有車流，不計時、排名或收藏。',cues:[],
  parts:[[tracks[31].pins[5],tracks[31].to],whole(33),whole(32,true),[launchS,tracks[31].pins[5]]],
- cp:[span(33,.03),tracks[33].pins[3],tracks[33].pins[7]+100,tracks[33].pins[11],tracks[33].pins[14],
+ cp:[tracks[33].from+13,tracks[33].pins[3]+26,tracks[33].pins[7]+74,tracks[33].pins[11]+8,tracks[33].pins[15],
   tracks[33].pins[16],tracks[33].pins[18],
   // 在南牆右彎前留出減速、伸腿的練習距離。
   tracks[33].pins[20]-44,tracks[33].pins[22],span(32,.48),span(32,.25),tracks[31].pins[5]],

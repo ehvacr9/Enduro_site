@@ -10,86 +10,102 @@ const trailTraffic=(()=>{
   ['男',1.22,1.03],['女',.98,1.05],['男',1.07,.97],['女',.86,.92],
   ['男',.94,1],['女',1.1,1.02],['男',1,.95],['女',.91,.98]
  ];
+ // drive 是加速上限，bend 是彎道收油量，line 正值偏彎內。pass 越大越早找空檔。
+ // delay 是聽見喇叭後的反應秒數，rise 和 tempo 控制站姿與休息動作。
  const chatter=[
-  {name:'柯P',style:'萬事都要有 SOP',
+  {name:'柯P',ride:{pace:0.97,drive:1.72,bend:0.96,line:0.02,pass:0.4,delay:0.33,rise:1.03,gesture:'wrist',tempo:0.93},
+   style:'萬事都要有 SOP',
    horn:['咳咳，叭完要騎一日雙塔喔？','啊你叭完，有比較快嗎？'],
    pass:['這不科學！你過彎沒照 SOP！','奇怪，理論上你還在樹上啊。'],
    request:['啊你停這裡，是要開晨會喔？','齁，路就一條，你還給我塞住。'],
    rest:['七點半開晨會，樹都比你早到。','一日雙塔，兩座都是高壓電塔。'],
    cheer:['你這個落地，要開檢討會。','怪怪的，剛剛那台沒翅膀啊。']},
-  {name:'果凍',style:'霸氣收購，全球代工',
+  {name:'果凍',ride:{pace:1.1,drive:2.2,bend:0.91,line:-0.14,pass:0.83,delay:0.41,rise:0.88,gesture:'point',tempo:1.14},
+   style:'霸氣收購，全球代工',
    horn:['叭什麼？你那顆喇叭我做的！','再叭，我就把喇叭廠買下來。'],
    pass:['誰准我的零件超我的車？','你這條線，我要獨家代理！'],
    request:['你卡我一秒，產線停幾條？','這條路我買了，你往旁邊停。'],
    rest:['我白手起家，現在滿手泥巴。','我吃的土，百分百台灣製造。'],
    cheer:['落地良率零，整批重飛！','你的車能飛？明天來報價。']},
-  {name:'發財種子',style:'一路發到光華坑',
+  {name:'發財種子',ride:{pace:1.02,drive:2.06,bend:1.08,line:-0.32,pass:0.58,delay:0.29,rise:1.24,gesture:'sweep',tempo:1.32},
+   style:'一路發到光華坑',
    horn:['貨出去，人進來，林道發大財！','叭！叭！叭！我聽成發發發！'],
    pass:['你剛剛有看到一棵發財樹嗎？','車出去，土進來，我嘴巴張開！'],
    request:['車出不去，人進不來，怎麼發？','借過！我都從種子等成大樹了。'],
    rest:['一瓶礦泉水，征服光華坑！','誰把發財樹種在我安全帽上？'],
    cheer:['人下來，車下來，財神也下來！','落地生根！你就是那顆種子！']},
-  {name:'宋神掌',style:'掌聲一響，重出江湖',
+  {name:'宋神掌',ride:{pace:0.92,drive:1.57,bend:0.9,line:0.23,pass:0.28,delay:0.36,rise:0.96,gesture:'palm',tempo:0.78},
+   style:'掌聲一響，重出江湖',
    horn:['你按的是喇叭，我聽見掌聲！','各位鄉親！剛才哪一位在叭？'],
    pass:['我宋某人，跑遍全台輸在這彎？','好快！掌聲還沒到，人就走了。'],
    request:['鄉親啊，我走遍全台就卡你這！','讓我過去，這一趟真的是最後了！'],
    rest:['說好封掌，手又自己去催油。','我一閉眼，又有人拱我出山。'],
    cheer:['鄉親看清楚，這才叫東山再起！','我才拍一下掌，你就從天而降？']},
-  {name:'辣台妹',style:'冷面放辣，貓比人大',
+  {name:'辣台妹',ride:{pace:1.04,drive:1.94,bend:0.77,line:0.32,pass:0.68,delay:0.26,rise:1.14,gesture:'visor',tempo:1.06},
+   style:'冷面放辣，貓比人大',
    horn:['叭這麼大聲，想想有同意嗎？','敢催我？你是我家那兩隻喔？'],
    pass:['想想！那個紅點是尾燈！','你很辣喔？我才是辣台妹耶！'],
    request:['想想都讓路了，你還不讓？','罐罐都開了，你還不動？'],
    rest:['我辣台妹，怎麼又在幫貓鏟土？','想想在吹冷氣，我在吃沙。'],
    cheer:['貓有九條命，你有一鍵救援。','四腳朝天，想想只給兩分。']},
-  {name:'仁醫',style:'聽診看到九局下',
+  {name:'仁醫',ride:{pace:0.88,drive:1.48,bend:1.12,line:-0.12,pass:0.12,delay:0.18,rise:1.12,gesture:'stretch',tempo:0.89},
+   style:'聽診看到九局下',
    horn:['叭這麼急，掛哪一科？','我在聽診，你給我吹應援曲？'],
    pass:['盜壘！連壘包都給我載走了！','剛才那顆直球，怎麼會壓車？'],
    request:['滿壘了！你還在一壘泡茶？','前面那台，心跳有，車速零。'],
    rest:['脈搏一千八？我聽到怠速啦！','叫牛棚熱車，我要上去代騎！'],
    cheer:['落地前接殺！欸，漏接。','人回本壘了，車還在外野！']},
-  {name:'侯侯做事',style:'侯侯騎車，句句台語',
+  {name:'侯侯做事',ride:{pace:0.95,drive:1.68,bend:1,line:0.12,pass:0.36,delay:0.21,rise:1.2,gesture:'glove',tempo:1.18},
+   style:'侯侯騎車，句句台語',
    horn:['叭甲按呢，你咧賣叭噗喔？','侯侯騎車，毋通一直叭啦！'],
    pass:['你咻一下，我食甲滿喙沙！','侯侯做代誌，煞予你超過去！'],
    request:['等甲花攏謝啊！你咧顧路喔？','侯侯做代誌，頭一項先讓路！'],
    rest:['我咧做代誌。啥代誌？歇睏！','侯侯做代誌，洗車明仔載。'],
    cheer:['叫你侯侯騎，無叫你侯侯飛！','哎喲喂，你對佗位飛落來的？']},
-  {name:'野獸先輩',style:'空耳全開，紅茶常冰',
+  {name:'野獸先輩',ride:{pace:1.06,drive:2.23,bend:1.17,line:-0.27,pass:0.74,delay:0.51,rise:1.26,gesture:'sip',tempo:1.53},
+   style:'空耳全開，紅茶常冰',
    horn:['吵死了！要喝杯冰紅茶嗎？','叭、叭、啊啊啊啊啊——！'],
    pass:['壓力馬斯內！這過彎不錯嘛！','哼、哼、啊啊啊啊啊——！'],
    request:['一一四五一四秒了！動啊！','好！來喔！啊你怎麼不走啦！'],
    rest:['久等了！只有冰紅茶，可以吧？','屋頂曬太陽，車怎麼騎上去？'],
    cheer:['哼、哼……怎麼從上面來啊！','壓力馬斯內！杯子一滴沒灑！']},
-  {name:'終極殺人王',style:'唯快不破，目中無車',
+  {name:'終極殺人王',ride:{pace:1.14,drive:2.36,bend:0.69,line:0.4,pass:0.98,delay:0.59,rise:0.75,gesture:'low',tempo:0.7},
+   style:'唯快不破，目中無車',
    horn:['再叭，我用蛤蟆功回你！','你那兩聲，本王蹲著就能接。'],
    pass:['唯快不破！算你快了半個輪胎。','你超過的，只是本王的殘影。'],
    request:['讓開！我這一蹲可不是熄火。','敢擋本王？聽，整座山在呱。'],
    rest:['我才蹲一下，全山的蛙都拜師了。','天下武功，唯這顆石頭坐得住。'],
    cheer:['我才運了半成功力，你就飛了？','天外飛車？你也配跟本王比跳？']},
-  {name:'練武奇才',style:'天生奇才，招式全歪',
+  {name:'練武奇才',ride:{pace:1.08,drive:2.08,bend:0.79,line:0.3,pass:0.86,delay:0.24,rise:1.36,gesture:'guard',tempo:1.38},
+   style:'天生奇才，招式全歪',
    horn:['叭我？有種下來比牽車啊！','再叭一聲，我任督二脈就通了！'],
    pass:['我讓你兩個輪子，有什麼好跩？','剛才那招，再慢個八倍給我看！'],
    request:['閃開！這招只教起步沒教停！','我數到三！一、二、二點五……'],
    rest:['十塊買的秘笈，第一頁教發車。','我蹲了十年馬步，結果車有坐墊。'],
    cheer:['天降奇才！咦，怎麼是你？','這招我也會！就是不會落地。']},
-  {name:'伊龍罵',style:'火星移民，隨時發射',
+  {name:'伊龍罵',ride:{pace:1.16,drive:2.5,bend:1.18,line:-0.04,pass:0.92,delay:0.35,rise:1.09,gesture:'sky',tempo:1.23},
+   style:'火星移民，隨時發射',
    horn:['第二聲要訂閱。每月八美元。','再叭一次，我把喇叭改名叫 X。'],
    pass:['星鏈回報，你剛飛過我頭頂。','零百幾秒？不重要，我買了。'],
    request:['閃一下，火星發射窗快關了！','你不動？那我從底下挖隧道。'],
    rest:['看，火星！喔，鏡片都是紅土。','這裡有超充！充的是輪胎。'],
    cheer:['一級車體完美回收！人呢？','恭喜！你是首位登陸光華坑的人。']},
-  {name:'特朗普',style:'只輸給假碼表',
+  {name:'特朗普',ride:{pace:1.01,drive:2.11,bend:1.13,line:-0.36,pass:0.84,delay:0.65,rise:0.8,gesture:'wide',tempo:1.1},
+   style:'只輸給假碼表',
    horn:['巨大的喇叭。也許史上最大。','你叭兩聲，我叭十聲。成交。'],
    pass:['假消息！沒有人超得過我！','我大贏。只有碼表不這麼想。'],
    request:['我前面從來沒人。你移一下。','讓我過，你就排第二。多棒的交易！'],
    rest:['這棵樹跟我交情非常、非常好。','我打完十八洞，他們說這叫林道。'],
    cheer:['完美落地！地面應該向你道歉。','你沒摔，是山突然上升。']},
-  {name:'蜥蜴人',style:'努力通過人類驗證',
+  {name:'蜥蜴人',ride:{pace:0.99,drive:1.76,bend:0.84,line:0,pass:0.52,delay:0.45,rise:0.89,gesture:'scan',tempo:0.66},
+   style:'努力通過人類驗證',
    horn:['（僵笑）正在下載受驚表情。','請選出所有含有喇叭的圖片。'],
    pass:['偵測到人類超車。上傳母星中。','（僵笑）此人類已超出動態牆。'],
    request:['解除封鎖。對，就是路中間的你。','動一下，證明你不是機器人。'],
    rest:['警告！體溫過低，請翻面曬。','（吐舌）我也很喜歡當人類。'],
    cheer:['你可能認識這棵樹。','正在載入同理心……1％。']},
-  {name:'杰哥',style:'嘴硬逞勇，麵包管夠',
+  {name:'杰哥',ride:{pace:1.03,drive:2.05,bend:1.24,line:0.16,pass:0.65,delay:0.55,rise:0.94,gesture:'beckon',tempo:1.3},
+   style:'嘴硬逞勇，麵包管夠',
    horn:['你很勇嘛！敢叭杰哥？','吼，幹嘛那麼大聲啦！'],
    pass:['聽話，讓我看看你的車改得怎樣！','跑這麼快，你很勇喔？'],
    request:['你幹嘛啦？整條路都你家的喔？','聽話，讓我看看前面的路！'],
@@ -229,7 +245,7 @@ const trailTraffic=(()=>{
  function rider(i,course,d,wait=0,side=0){
    const q=routePoint(course,d),bike=bikes[fleet[i%fleet.length]];
    const personality=chatter[i%chatter.length],person=[personality.name,...builds[i%builds.length]];
-   return {i,person,bikeIndex:fleet[i%fleet.length],personality,course,d,point:q,speed:wait?0:3.2,pace:.78+.09*(i*7%5),wait,side,
+   return {i,person,bikeIndex:fleet[i%fleet.length],personality,habit:personality.ride,course,d,point:q,speed:wait?0:3.2,pace:personality.ride.pace,wait,side,
     gaze:0,weight:0,slope:0,bump:0,obstacle:0,pedal:0,yielding:0,stopped:0,bike,gear:1,rpm:bike.idle,throttle:0,cut:0,waitGear:0,foot:0,yaw:0,load:0,nod:0,shove:0,hit:0,
     x:q.x-q.fz*side,z:q.z+q.fx*side,bay:0,bearing:0,lateralSpeed:0,lean:0,stand:0,brake:!!wait,wheel:i,rough:0,rig:null,lag:0,hold:0}
  }
@@ -314,7 +330,7 @@ const trailTraffic=(()=>{
     plans.set(r.course,list)
    }
    r.places=plans.get(r.course);
-   r.budget=480+(r.i*73)%301;
+   r.budget=clamp(620/r.habit.pace+((r.i*73)%151)-75,480,780);
    // 開局時車隊已分布在全線，回程車也可能已完成一段長騎。
    r.effort=r.rest?0:r.budget*clamp(r.d/r.course.len+(r.i%5-2)*.08);
    r.breaks=0
@@ -342,7 +358,7 @@ const trailTraffic=(()=>{
  }
  function seekBreak(r,h){
   if(r.speed>.6)r.effort+=h*(1+.7*abs(r.slope)+.27*r.rough+.46*r.obstacle);
-  if(r.effort<r.budget||r.hit||r.yielding||r.hold||r.speed<.6||r.d>=r.course.len)return;
+  if(r.effort<r.budget||r.passing||r.hit||r.yielding||r.hold||r.speed<.6||r.d>=r.course.len)return;
   for(const {stop,at} of r.places){
    const gap=at-r.d;
    if(gap<4.4||gap>8.4||riders.some(o=>o.stop===stop)||!gapFree(r,stop.x,stop.z,2.45))continue;
@@ -407,7 +423,7 @@ const trailTraffic=(()=>{
   const x=p.x-r.seatU,z=p.z-r.seatV,focus=1-smooth(4,11,hypot(x,z));
   const turn=focus?clamp(delta(atan2(-x,z)-r.seatYaw),-.95,.95):0;
   r.look=approach(r.look,focus*turn,3.2,h);
-  const sip=(r.restAge+r.i%3*.9)%(28+3*(r.i%5));
+  const sip=(r.restAge+r.i%3*.9)%(r.habit.gesture==='sip'?17:round(38/r.habit.tempo));
   const drinking=smooth(7,8.4,sip)*(1-smooth(10.5,11.8,sip))*
    smooth(2,2.5,clock-r.greetAt)*(1-smooth(r.stay-1.5,r.stay,r.restAge));
   r.drink+=clamp(drinking-r.drink,-1.6*h,1.6*h);
@@ -459,7 +475,7 @@ const trailTraffic=(()=>{
  }
  function driverAt(route,metres){
   const r=rider(0,route,metres),q=r.point;
-  return Object.assign(r,{pilot:true,bike:b,gear:p.gear,rpm:max(b.idle,p.rpm),pace:1,
+  return Object.assign(r,{pilot:true,habit:null,bike:b,gear:p.gear,rpm:max(b.idle,p.rpm),pace:1,
    x:p.x,z:p.z,speed:p.v,throttle:p.throttle,stand:p.stand,lean:p.lean,
    side:-(p.x-q.x)*q.fz+(p.z-q.z)*q.fx})
  }
@@ -490,7 +506,8 @@ const trailTraffic=(()=>{
    }
   }
   const pace=(sector.low*.29+sector.high*.71)*r.pace*paceScale(sector,wx)/3.6;
-  const caution=.82*abs(turn)+.96*abs(slope)+.58*obstacle;
+  const bend=apron?1:r.habit?.bend??1;
+  const caution=.82*bend*abs(turn)+.96*abs(slope)+.58*obstacle;
   // 開闊路段也讓慢速領騎者稍微提速，避免整列車受限。保留原有跟車距離與煞停判斷。
   const extra=r.pilot?.16:max(0,.96-r.pace)*.58;
   const open=extra&&!apron&&!puddle(q.s,q.reversePath?-r.side:r.side)?1-smooth(.06,.58,caution):0;
@@ -517,7 +534,7 @@ const trailTraffic=(()=>{
    if(!r.yielding){
     const side=-x*r.point.fz+z*r.point.fx;
     r.edge=abs(r.side)>.32?Math.sign(r.side):abs(side)>.26?Math.sign(side):1;
-    r.yielding=.01;r.stopped=0;r.requestHeading=p.heading
+    r.passing=null;r.yielding=.01;r.stopped=0;r.requestHeading=p.heading
    }
    count++
   }
@@ -547,7 +564,7 @@ const trailTraffic=(()=>{
    return {desired,side}
   }
   if(r.stopped){r.stopped+=h;return {desired:0,side:r.side}}
-  if(r.yielding<.28+.055*(r.i%4))return {desired,side:r.side};
+  if(r.yielding<r.habit.delay)return {desired:min(desired,r.speed),side:r.side};
   const space=clamp(metreWidth-.16,.72,1.46);
   if(!r.bay){
    const seek={desired:min(desired,2.05),side:r.side};
@@ -591,6 +608,30 @@ const trailTraffic=(()=>{
   const leadIn=2.18+max(0,1.1-clearance)/.54;
   return {side:line,distance:abs(gap),speed:clearance>1.07||gap< -2.25?2.75:gap>leadIn?1.55:0}
  }
+ // 追上慢車時才掃描前方超車走廊。選定一側後保持到後輪通過，避免並排時反覆換線。
+ function tryPass(r,other,gap,target){
+  const {pass}=r.habit;
+  if(clock<(r.passCheck||0)||gap<4.5||gap>7.5+4*pass||other.d<r.d||other.d-r.d>12||
+     other.speed<.8||other.passing||other.hit||other.hold||other.wait>clock||
+     r.pace-other.pace<.17-.14*pass||target-other.speed<1.6-1.28*pass)return;
+  r.passCheck=clock+.48;
+  const q=r.point,range=clamp(12+target*2.8,19,32);
+  const dx=p.x-r.x,dz=p.z-r.z,ahead=dx*q.fx+dz*q.fz;
+  if(r.d+range>=r.course.len||ahead> -4&&ahead<range&&abs(dz*q.fx-dx*q.fz)<4&&abs(p.height-q.y)<3)return;
+  for(const o of riders){
+   if(o===r||o===other)continue;
+   if(o.passing===r||o.passing===other)return;
+   const x=o.x-r.x,z=o.z-r.z,ahead=x*q.fx+z*q.fz;
+   if(ahead>-3&&ahead<range+9&&abs(z*q.fx-x*q.fz)<4&&abs(o.point.y-q.y)<3)return
+  }
+  const line=other.side<-.04?1.23:-1.23;
+  for(let d=0;d<=range;d+=3){
+   const a=routePoint(r.course,r.d+d);
+   if(width(a.s)<1.72||abs(delta(a.heading-q.heading))>.26||puddle(a.s,a.reversePath?-line:line)||
+      !openShoulder(r,a,line,true)||abs(arrowPoint(a).d||0)>.3)return
+  }
+  r.passing=other;r.passSide=line
+ }
  // 以雙方前進方向的角平分線估計交會處的側距。重疊車轍各靠右，
  // 已分岔的兩條車轍則往外側讓，否則兩人靠右反而同時切進對方路徑。
  function meetingSide(r,q,room,other){
@@ -601,7 +642,7 @@ const trailTraffic=(()=>{
  }
  // 車頭過近無法再靠前進取得轉向角時，容許低速以腳撐地挪出起步空間。
  function changeLine(r,h,side,paddle){
-  const error=side-r.side,rate=clamp(r.speed*.65,paddle?.48:0,1.16);
+  const error=side-r.side,rate=clamp(r.speed*.65,paddle?.48:0,r.yielding?.76+.38*r.habit.tempo:1.16);
   const target=clamp(error*2.45,-rate,rate);
   r.lateralSpeed+=clamp(target-r.lateralSpeed,-2.15*h,2.15*h);
   if(!r.speed&&!paddle)r.lateralSpeed=0;
@@ -614,16 +655,24 @@ const trailTraffic=(()=>{
   const q=r.point,course=r.course;
   const {turn,slope,apron,sector,lot,obstacle,bump,avoid,target,open}=readLine(r);
   const metreWidth=lot?2:width(q.s);
-  let desired=target,side=apron?0:avoid+.15*sin(r.d*.22+r.i);
+  const habit=r.habit;
+  let desired=target,side=apron?0:avoid+(habit?.05+.11*habit.pass:.15)*sin(r.d*.22+r.i);
   const dx=p.x-r.x,dz=p.z-r.z,ahead=dx*q.fx+dz*q.fz,lateral=-dx*q.fz+dz*q.fx;
   const room=lot?.68:min(1.28,max(0,metreWidth-.58));
+  if(habit&&!apron)side+=habit.line*clamp(turn*2,-1,1)*smooth(.25,.85,room)*(1-obstacle);
+  if(r.passing){
+   const o=r.passing;
+   if(o.d-r.d< -3.8||o.d-r.d>12||r.hit||o.hit||o.rest||o.arc||o.yielding||apron||
+      o.d-r.d>2.5&&(room<1.04||obstacle>.32||abs(turn)>.33||ahead>0&&ahead<13&&abs(lateral)<2.6))r.passing=null
+  }
   let blocked=false,paddle=false,meeting=null;
   // 停車場的單向迴轉弧兩邊車頭相反，已各有車道，不要為了「會車」切進另一道。
   if(!lot&&!r.pilot&&p.pilot&&p.pilot.d<p.pilot.course.len&&ahead>-2.6&&ahead<10&&abs(lateral)<2.2&&cos(p.heading-q.heading)<-.68){
    meeting=p.pilot
   }else if(!r.pilot&&abs(lateral)<1.9&&ahead>-11&&ahead<10){
    // 窄轍跟車，寬處讓出行車線。有側向空間才繞過等候的玩家。
-   if(room>.63)side=(lateral+r.side>.16?-1:1)*room;
+   const bypass=p.v<.5||ahead<=0||p.v<target-(1.8-1.55*habit.pass)&&room>1.19-.46*habit.pass;
+   if(room>.63&&bypass&&!r.passing)side=(lateral+r.side>.16?-1:1)*room;
    if(ahead>0&&abs(lateral)<1.1){
     const follow=max(0,(ahead-3.6)*.77);
     blocked=follow<.4&&follow<desired;
@@ -637,6 +686,11 @@ const trailTraffic=(()=>{
    const x=other.x-r.x,z=other.z-r.z,gap=x*q.fx+z*q.fz;
    const across=z*q.fx-x*q.fz,axis=other.point;
    const alignment=axis.fx*q.fx+axis.fz*q.fz;
+   // 終點後的迴轉弧穿越出發線。回程車先通過，出發車尚未進入交叉口時提前等候。
+   if(!r.pilot&&r.d>exitMetres-7&&r.d<exitMetres+1.6&&other.d>other.course.len-5&&other.d<other.course.len+5.5){
+    desired=min(desired,max(0,(exitMetres-.9-r.d)*.92));
+    continue
+   }
    // 讓已開始進出車位的騎士先完成轉彎。提早在彎道外停下，不佔住他下一個車身的位置。
    if(other.arc){
     const a=other.arc,next=a.curve.getPointAt(min(1,(a.progress+1.22)/a.length));
@@ -645,6 +699,20 @@ const trailTraffic=(()=>{
    }
    // 急彎外側的停車位可能落在車頭切線上，沿實際路徑仍相隔整條車道。
    if(other.rest&&other.course===course&&abs(other.d-r.d)<16&&abs(other.side)>2.2)continue;
+   if(habit&&!apron&&!r.passing&&!r.yielding&&!r.hit&&clock>=r.wait&&room>=1.14&&
+      alignment>.96&&other.course===course&&!other.rest&&!other.arc&&!other.yielding&&gap>0&&
+      abs(turn)<.16&&obstacle<.15)tryPass(r,other,gap,target);
+   if(r.passing===other){
+    side=r.passSide;
+    if(abs(across)>=1.12){
+     if(desired===target)desired=min(target+.56+.7*habit.pass,sector.high/3.6*1.12);
+     continue
+    }
+   }
+   if(other.passing===r&&!r.yielding&&room>.83&&obstacle<.2){
+    side=avoid-.22*Math.sign(other.passSide);
+    desired=min(desired,target*.92)
+   }
    if(!r.yielding&&(other.yielding||other.rest)){
     const pass=passLine(r,other,room,gap);
     if(pass){
@@ -685,18 +753,22 @@ const trailTraffic=(()=>{
    p.v<.16&&!p.walk.speed&&r.speed<.45&&!r.hit&&!r.hold&&!r.yielding&&clock>=r.wait?(r.blockedTime||0)+h:0;
   if(r.hold>0){r.hold=max(0,r.hold-h);desired=0}
   if(r.yielding)({desired,side}=pullOver(r,h,q,metreWidth,obstacle,desired,side));
-  if(!r.yielding)side=clamp(side,-room-.2,room+.2);
+  // 會車線已檢查過路肩和樹幹，窄轍不能再用一般跟車限幅把雙方推回中央。
+  if(!r.yielding&&(!meeting||nearestPass!==Infinity))side=clamp(side,-room-.2,room+.2);
   if(!lot&&r.d>course.len-10)desired=min(desired,1.96);
   if(lot){
    // 入彎前看出口，彎心保留一點動力，回正後再加速。
    const ahead=routePoint(course,r.d+2.9),bend=abs(delta(ahead.heading-q.heading));
    desired=min(desired,2.16-.82*smooth(.25,1.31,bend));
    r.gaze=approach(r.gaze,clamp(-.63*delta(ahead.heading-q.heading),-.86,.86),5.6,h)
-  }else r.gaze=approach(r.gaze,0,6,h);
+  }else{
+   const glance=r.yielding?r.edge*smooth(0,.16,r.yielding)*(1-smooth(habit.delay+.1,habit.delay+.52,r.yielding)):0;
+   r.gaze=approach(r.gaze,habit?clamp(glance*(.5+.34*habit.tempo)-turn*(.8+.35*habit.line),-.94,.94):0,7,h)
+  }
   r.hit=max(0,r.hit-h);
   if(r.hit>.24)desired=0;
   // 進彎先收油，出彎再加速。跟車和坡度影響油門，煞車時上身往前。
-  const acc=clamp((desired-r.speed)*2.2,-3.9,1.84+(r.pilot?.22*open:0));
+  const acc=clamp((desired-r.speed)*2.2,-3.9,r.pilot?1.84+.22*open:apron?1.84:habit.drive);
   r.speed=max(0,r.speed+acc*h);
   r.slope=slope;r.bump=bump;r.obstacle=obstacle;
   r.rough=apron?0:sector.roughness;
@@ -719,7 +791,7 @@ const trailTraffic=(()=>{
   const swap=r.foot*aim<0;
   r.foot=approach(r.foot,swap?0:aim,swap?17:lot?6:10,h);
   if(abs(r.foot)<.035&&(swap||!aim))r.foot=0;
-  const raised=clamp(.47*r.rough+abs(slope)*2.35+.94*obstacle+((!lot&&course.len-r.d<17)?.59:0));
+  const raised=clamp((.47*r.rough+abs(slope)*2.35+.94*obstacle)*(habit?.rise??1)+((!lot&&course.len-r.d<17)?.59:0));
   r.stand=approach(r.stand,raised*smooth(.44,1.73,r.speed)*(1-abs(r.foot))*(1-.61*abs(inner)),7,h);
   const travel=r.speed*h;
   r.wheel=(r.wheel+h*hypot(r.speed,r.lateralSpeed)/.34)%TAU;

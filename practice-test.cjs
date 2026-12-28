@@ -72,6 +72,16 @@ phoneTest(install,async page=>{
  await page.evaluate(()=>areaTest(0));await page.tap('#introNext');
  assert.deepEqual((await page.evaluate(()=>practiceState())).slice(0,2),['ride',0]);
  assert.ok(await page.isHidden('#countdown'));
+ const client=await page.context().newCDPSession(page);
+ for(const key of ['ArrowLeft','ArrowRight','KeyW','KeyS']){
+  const selector='[data-control="'+key+'"].lessonCue';
+  const el=await page.waitForSelector(selector,{timeout:6000});
+  const {x,y,width,height}=await el.boundingBox();
+  await client.send('Input.dispatchTouchEvent',{type:'touchStart',touchPoints:[{x:x+width/2,y:y+height/2}]});
+  try{await page.waitForSelector(selector,{state:'hidden',timeout:5000})}
+  finally{await client.send('Input.dispatchTouchEvent',{type:'touchEnd',touchPoints:[]})}
+ }
+ await page.waitForSelector('#padStart.lessonCue',{timeout:5000});
  await page.tap('#padStart');await page.waitForSelector('#padClutch.lessonCue',{timeout:6000});
  assert.deepEqual(issues,[]);
  console.log('PASS 12 practice areas, 5 mobile viewports, immediate start and pilot slider');

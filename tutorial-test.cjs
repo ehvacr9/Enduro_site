@@ -90,7 +90,14 @@ const fs=require('node:fs'),{chromium}=require('playwright'),assert=require('nod
      window.dispatchEvent(new KeyboardEvent('keyup',{code}))
     };
     let down=false,launched=false,peak=0,seat=false;
-    if(idx===0)restartMotor();
+    if(idx===0){
+     for(const key of ['ArrowLeft','ArrowRight','KeyW','KeyS']){
+      keys[key]=true;for(let n=0;n<32;n++)simulate(step);
+      keys[key]=false;for(let n=0;n<52;n++)simulate(step)
+     }
+     if(!record.practice.steering||!record.practice.balance)throw Error('first-stage axes');
+     restartMotor()
+    }
     if(idx===6||idx===9)command('KeyC');
     for(let n=0;n<12000&&!area.result&&!p.finishShot;n++){
      const target=(miss?along:guidePoint)(p.nav.metres+clamp(p.v*.87,3,5)),err=delta(atan2(target.x-p.x,p.z-target.z)-p.heading);
@@ -239,6 +246,16 @@ const fs=require('node:fs'),{chromium}=require('playwright'),assert=require('nod
       checks.push([edge.dist-width(edge.s),boundaryPanels[0].visible])
      }
     }
+    for(const s of [u[3],u[3]+26,u[4],u[5],u[6],u[7]])for(const sign of [-1,1]){
+     const q=at(s);resetState(s);
+     [p.x,p.z]=offset(q,sign*(width(s)+2.22));
+     const x=p.x,z=p.z;confineRide(step);
+     if(hypot(p.x-x,p.z-z)>.001)throw Error('early bend wall '+s);
+     [p.x,p.z]=offset(q,sign*(width(s)+3.1));
+     confineRide(step);
+     const edge=nearest(p.x,p.z);
+     if(abs(edge.dist-width(edge.s)-2.55)>.06)throw Error('missing bend wall '+s)
+    }
     // 76 巷出彎左右兩側的緩衝區要能騎進去，外緣仍須確實攔車。
     for(const sign of [-1,1]){
      const s=u[17]+18,q=at(s);
@@ -274,7 +291,7 @@ const fs=require('node:fs'),{chromium}=require('playwright'),assert=require('nod
   async function lessonActions(){
    await page.waitForSelector('#introGuide[open].briefing',{timeout:7000});
    assert.ok(await page.isVisible('#lessonDiagram svg'));
-   assert.equal(await page.locator('#introText li').count(),3);
+   assert.equal(await page.locator('#introText li').count(),(await page.innerText('#introNumber')).startsWith('01')?5:3);
    assert.ok(await page.isHidden('#countdown'))
   }
   assert.match(await page.innerText('#start'),/開始騎乘/);
@@ -336,7 +353,11 @@ const fs=require('node:fs'),{chromium}=require('playwright'),assert=require('nod
   }
   await k.up('Space');await k.down('Space');
   assert.deepEqual(await page.evaluate(()=>practiceState().slice(0,7)),['ride',0,true,false,0,false,false]);
-  assert.match(await page.innerText('#lessonText'),/E 發動引擎/);
+  for(const [key,before,after] of [['ArrowLeft','左轉','右轉'],['ArrowRight','右轉','車把回正'],['w','重心前移','重心後移'],['s','重心後移','重心回正']]){
+   const cue=t=>page.waitForFunction(t=>document.querySelector('#lessonText').textContent.includes(t),t,{timeout:4500});
+   await cue(before);await k.down(key);await cue(after);await k.up(key)
+  }
+  await page.waitForFunction(()=>document.querySelector('#lessonText').textContent.includes('E 發動引擎'));
   assert.match(await page.innerText('#lessonTitle'),/01 \/ 12.*起步/);
   await k.press('ShiftLeft');
   assert.deepEqual(await page.evaluate(()=>practiceState().slice(8)),[true,0,true,true,0]);
@@ -385,6 +406,7 @@ const fs=require('node:fs'),{chromium}=require('playwright'),assert=require('nod
    const result=await page.evaluate(()=>exercise());
    console.log('Practice',i+1,result.outcome,result.credit,result.passed);
    assert.equal(result.from,previousEnd);previousEnd=result.end;
+   if([1,3,4].includes(i))assert.ok(result.end-result.from>({1:225,3:200,4:140})[i]);
    if(result.outcome==='complete'||result.finish)assert.ok(Math.abs(result.m-result.end)<2,JSON.stringify(result));
    if(i===6&&result.credit)assert.ok(result.absorbed);
    if(!result.credit||!(result.finish||result.outcome==='complete')){
@@ -416,7 +438,7 @@ const fs=require('node:fs'),{chromium}=require('playwright'),assert=require('nod
   assert.match(await page.innerText('#heading'),/新手教學已完成/);
   assert.match(await page.innerText('#details'),/12 \/ 12/);
   const results=await page.locator('#lessonReport .earned').allTextContents();
-  assert.equal(results.length,12);
+  assert.equal(results.length,14);
   assert.match(await page.textContent('#checks'),/12 \/ 12/);
   assert.match(await page.textContent('#lessonText'),/已完成/);
   assert.equal(await page.innerText('#accept'),'回到車庫');
@@ -436,7 +458,7 @@ const fs=require('node:fs'),{chromium}=require('playwright'),assert=require('nod
   await page.waitForFunction(()=>document.getElementById('lessonTitle').textContent.includes('✓'),null,{timeout:4500});
   await page.waitForSelector('#modal',{timeout:7000});
   assert.match(await page.innerText('#heading'),/單段練習結束/);
-  assert.equal(await page.locator('#lessonReport .earned').count(),12);
+  assert.equal(await page.locator('#lessonReport .earned').count(),14);
   await page.click('#accept');await page.waitForSelector('#menu');
   assert.deepEqual(await page.evaluate(()=>markerState()),[false,false]);
   await retainedLesson();

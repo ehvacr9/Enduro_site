@@ -626,6 +626,8 @@ source.push(`
    }
   }
   assert.equal(botLines.size,botNames.length*botEvents.length*2);
+  assert.equal(new Set(riders.map(r=>r.habit.gesture)).size,14);
+  assert.ok(riders.every(r=>r.habit===riders[r.i%14].habit&&r.pace===r.habit.pace));
   for(const [i,s] of [start+17,tracks[11].pins[18],tracks[12].from,start+17,tracks[11].pins[18],tracks[12].from].entries()){
    const r=stopped[i],q=at(s);
    assert.ok(hypot(q.x-r.x,q.z-r.z)<18&&nearest(r.seatU,r.seatV).dist>1.6);
@@ -735,6 +737,79 @@ source.push(`
   for(let j=0;j<60;j++)t.move(.1);
   assert.ok(a.d>1237&&c.d>3093&&a.speed>.5&&c.speed>.5);
   t.clear()
+ }
+ // 同路、同車距比較跟車與超車。窄路、第三車與保守騎法應保留縱向距離。
+ {
+  plan=trails[0];check=0;setup(0,launchS);p.x=-2000;
+  const traffic=trailTraffic;
+  traffic.startRide();
+  const all=traffic.riders.slice();
+  traffic.riders.length=0;
+  function atD(i,d,speed=3){
+   const q=traffic.routePoint(plan,d);
+   return {...all[i],d,point:q,speed,x:q.x,z:q.z,wait:0,side:0,rig:true,effort:0}
+  }
+  for(const scene of ['wide','narrow','third','cautious']){
+   const d=scene==='narrow'?75:1689,fast=atD(scene==='cautious'?6:10,d,4),slow=atD(5,d+6,2.2);
+   traffic.riders.splice(0,traffic.riders.length,fast,slow);
+   if(scene==='third')traffic.riders.push(atD(8,d+18));
+   let passing=false,margin=Infinity;
+   for(let k=0;k<610;k++){
+    traffic.move(1/60);
+    passing||=!!fast.passing;
+    if(abs(fast.d-slow.d)<2.4)margin=min(margin,abs(fast.side-slow.side));
+    assert.ok(!fast.hit&&!slow.hit,scene)
+   }
+   assert.equal(passing,scene==='wide');
+   assert.ok(!fast.passing&&margin>1.1&&(passing?fast.d>slow.d+4:fast.d<slow.d-3),scene)
+  }
+  traffic.riders.length=0;
+  const times=[],speeds=[],lines=[];
+  for(let i=0;i<14;i++){
+   const r=atD(i,1689),curve=atD(i,1370);
+   speeds.push(traffic.readLine(r).target);
+   for(let k=0;k<28;k++)traffic.advance(curve,1/60);
+   lines.push(curve.side);
+   traffic.riders.push(r);
+   Object.assign(p,{heading:r.point.heading,x:r.x-r.point.fx*7,z:r.z-r.point.fz*7,height:r.point.y});
+   assert.equal(traffic.yieldToHorn(),1);
+   let reaction=0,glance=0;
+   for(let k=1;k<=360;k++){
+    traffic.move(1/60);
+    if(!reaction&&r.bay)reaction=k/60;
+    glance=max(glance,abs(r.gaze))
+   }
+   assert.ok(abs(reaction-r.habit.delay)<.02&&r.stopped>0&&glance>.3,r.person[0]);
+   times.push(reaction);
+   traffic.riders.length=0;p.x=-2000
+  }
+  assert.ok(max(...speeds)>min(...speeds)*1.2&&max(...lines)-min(...lines)>.15);
+  assert.ok(max(...times)-min(...times)>.4);
+  console.log('Passed 14 riding profiles, horn reactions and four overtaking scenarios');
+  traffic.clear()
+ }
+ // 固定遠車更新間隔，重現停車場出入口交叉，以及竹林坡與支線對向會車。
+ {
+  plan=trails.find(route=>route.free);check=0;setup(0,launchS);p.x=-2000;
+  const traffic=trailTraffic,active=new Set(),overtaking=new Map();
+  traffic.startRide();
+  let passes=0;
+  for(let i=0;i<12000;i++){
+   traffic.move(1/12);
+   for(const r of traffic.riders){
+    assert.ok(Number.isFinite(r.speed+r.side+r.d+r.gaze+r.stand));
+    if(r.hit)throw Error('Traffic contact at '+i+'/12 s, rider '+r.i+', distance '+r.d);
+    if(r.speed>1.5)active.add(r.i);
+    if(r.passing)overtaking.set(r,r.passing);
+    else if(overtaking.has(r)){
+     if(r.d>overtaking.get(r).d+3.5)passes++;
+     overtaking.delete(r)
+    }
+   }
+  }
+  assert.equal(active.size,46);assert.ok(passes>0);
+  console.log('Free ride, 1000 simulated seconds:',active.size,'active riders,',passes,'clean passes');
+  traffic.clear()
  }
  // 鳴笛後前車停讓，遠車保持行進。超過並留出距離後起步。
  plan=trails[0];check=0;setup(0,launchS);trailTraffic.startRide();

@@ -239,7 +239,8 @@ const tiltSteering=(()=>{
  function balance(){
   if(!subscribed||center===null||pitchZero===null||waitingForGrip()||stale||document.hidden||blurred||away||performance.now()-pitchAt>650)return 0;
   const d=delta(pitch-pitchZero)*180/PI;
-  return abs(d)<=6?0:Math.sign(d)*smooth(6,22,6+(abs(d)-6)*pitchGain)
+  // 後拉可用的手腕行程較短。只縮短後傾的有效行程，保留中立區和個人倍率。
+  return abs(d)<=6?0:Math.sign(d)*smooth(6,d>0?21:22,6+(abs(d)-6)*pitchGain)
  }
  function value(){
   if(!subscribed||center===null||stale||document.hidden||blurred||away||performance.now()-at>650)return 0;

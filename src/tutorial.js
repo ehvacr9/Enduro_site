@@ -128,27 +128,35 @@ function practiceAxis(state,input,response,h){
 }
 function lessonMotion(h){
  const s=record.practice;
- if(!s||check!==0||!tiltSteering.active||p.pilot||p.fall||p.recovery||p.backTime||check===plan.targets.length)return;
- if(!s.steering&&!keys.ArrowLeft&&!keys.ArrowRight){
-  s.steering=practiceAxis(s.turns??={},keys.tilt,p.steer,h)
- }
- if(!s.balance&&tiltSteering.hasPitch&&!keys.KeyW&&!keys.KeyS){
-  s.balance=practiceAxis(s.leans??={},keys.balance,p.weight,h)
- }
+ if(!s||check!==0||p.pilot||p.fall||p.recovery||p.backTime||record.station?.result)return;
+ const turn=keys.ArrowLeft||keys.ArrowRight?Number(!!keys.ArrowRight)-Number(!!keys.ArrowLeft):keys.tilt||0;
+ if(!s.steering)s.steering=practiceAxis(s.turns??={},turn,p.steer,h);
+ if(!s.balance)s.balance=practiceAxis(s.leans??={},p.bal,p.weight,h)
 }
 function motionHint(s){
- if(!touchRide||!tiltSteering.active||check!==0)return '';
+ if(check!==0)return '';
+ const gyro=touchRide&&tiltSteering.enabled;
  if(!s.steering){
+  if(!gyro){
+   if(!s.turns?.[-1])return '按住 ← 左轉，看看車把';
+   if(!s.turns[1])return '按住 → 右轉，看看車把';
+   return '放開方向鍵，車把回正'
+  }
   if(!s.turns?.[-1])return '手機向左傾斜，看看車把';
   if(!s.turns[1])return '手機向右傾斜，看看車把';
   return '左右轉向　把手機轉回正中'
  }
- if(tiltSteering.hasPitch&&!s.balance){
+ if(!s.balance){
+  if(!gyro||!tiltSteering.hasPitch){
+   if(!s.leans?.[-1])return '按住 W，重心前移';
+   if(!s.leans[1])return '按住 S，重心後移';
+   return '放開前後傾，重心回正'
+  }
   if(!s.leans?.[-1])return '重心前移　把手機上緣往前推';
   if(!s.leans[1])return '重心後移　把手機上緣往自己拉';
   return '前後重心　回到原來的握姿'
  }
- return '原地練習完成　按 E 發動引擎'
+ return ''
 }
 function seatHint(){return '再按 C 回到坐姿'}
 function lessonPractice(h){
@@ -156,7 +164,7 @@ function lessonPractice(h){
  if(!skills||check===plan.targets.length||record.station?.result)return;
  lessonAssist(h);
  const riding=p.v>1.2&&!p.air&&!p.walk.hold&&!p.stalled&&!p.neutral&&!p.fall;
- if(check===0&&riding&&p.gear===1&&!p.cranking&&p.pressure===1&&p.nav.metres>=8)skills.launch=true;
+ if(check===0&&skills.steering&&skills.balance&&riding&&p.gear===1&&!p.cranking&&p.pressure===1&&p.nav.metres>=8)skills.launch=true;
  if(check===10&&p.slowed&&!keys.ArrowDown&&p.braking<.08&&!p.fall&&!p.stalled)skills.brake=true;
  // 第八段先傳遞部分動力，再完整接合。鍵盤沒有類比行程，改練拉桿卸力後接油。
  if(check===7&&!skills.control){
@@ -378,7 +386,8 @@ function touchLessonStep(warning){
  };
  if(p.fall||p.backTime||p.recovery)return '等待救援完成，再繼續練習';
  if(warning)return p.lessonOff?'沿箭頭回到路線，或點[救援]':p.walk.active?'退開後鬆開[煞車]':p.lessonBlock.reason+'，點[救援]回到路線';
- if(p.ignitionPending)return motionHint(s)||'點[發動]啟動引擎';
+ if(!check&&(p.ignitionPending||!p.stalled)&&(!s.steering||!s.balance))return motionHint(s);
+ if(p.ignitionPending)return '點[發動]啟動引擎';
  if(p.cranking)return '發動中，等轉速穩定';
  if(p.stalled)return !p.neutral&&!keys.Space?p.gear+' 檔　按住[離合器]底部再發動':'點[發動]重新啟動';
  if(check===8&&!s.leg&&p.practiceLeg)return legPracticeHint();
@@ -422,6 +431,7 @@ function lessonHint(warning=lessonWarning()){
  if(p.stalled&&!p.ignitionPending&&!p.fall&&!p.backTime)return restartHint();
  const skills=record.practice;
  if(check===8&&!skills.leg&&p.practiceLeg)return legPracticeHint();
+ if(!check&&(!skills.steering||!skills.balance))return motionHint(skills);
  if(p.ignitionPending)return '目前在 N 檔　按 E 發動引擎';
  if(p.cranking)return voiceFor(b).ignition.crank?'啟動馬達帶轉中…':'踩發踏桿帶轉中…';
  if(p.neutral)return keys.Space?'按左 Shift 入一檔':'按住空白鍵拉離合器，再按左 Shift 入一檔';
@@ -472,7 +482,7 @@ function lessonHUD(){
  const changed=$('lessonTitle').textContent!==title;
  hudText('lessonTitle',title);
  const complete=skills[lessonItems[check]?.[1]];
- const travel=!record.drill&&complete&&!p.stalled&&!p.neutral&&!p.recovery&&!p.fall&&!warning;
+ const travel=(!record.drill||record.station?.shiftRun)&&complete&&!p.stalled&&!p.neutral&&!p.recovery&&!p.fall&&!warning;
  const titleDone=check===9?skills.lift:lessonNames[check];
  const hint=done?(record.drill?'本項練習結束，查看練習成果':'教學已完成，可回到車庫'):
   travel?'✓ '+titleDone+'完成，沿箭頭騎過分段門':!warning&&record.drill&&complete?'✓ '+titleDone+'完成':lessonHint(warning);
@@ -501,10 +511,10 @@ function lessonHUD(){
 const lessonItems=[
  // 名稱、成果、入場檔位、車速 m/s、距上個路段終點、練習長度
  ['發動與起步','launch',0,0,0,48],
- ['直線升二檔','upshift',1,5,5,72],
- ['繞錐轉向','gates',1,4,108,84],
- ['直線升三檔','third',2,7,8,95],
- ['降檔接合','downshift',3,7,3,55],
+ ['直線升二檔','upshift',1,5,0],
+ ['繞錐轉向','gates',1,4,66,84],
+ ['直線升三檔','third',2,7,0],
+ ['降檔接合','downshift',3,7,0],
  ['重心轉移','transfer',2,6,4,75],
  ['站姿吸震','stand',1,4.5,74,49],
  ['低速控車','control',1,4,3,55],
@@ -538,12 +548,12 @@ function createPracticeMarkers(){
  return Object.assign(root,{cones,strips})
 }
 function setPracticeArea(i){
- const [,,,,offsetM,length]=lessonItems[i];
+ const [,,,,offsetM,length]=lessonItems[i],shiftRun=i===1||i===3||i===4;
  const previous=plan.targets[i-1]?.metres||0;
  const from=record.drill?previous+offsetM:previous;
- const metres=record.drill?min(plan.targets[i].metres,from+length):plan.targets[i].metres;
+ const metres=record.drill&&!shiftRun?min(plan.targets[i].metres,from+length):plan.targets[i].metres;
  const end={...along(metres),metres};
- const area=record.station={from,end,props:[],passed:0};
+ const area=record.station={from,end,shiftRun,props:[],passed:0};
  const root=practiceMarkers??=createPracticeMarkers();
  root.visible=true;
  const {cones,strips}=root;
@@ -573,7 +583,7 @@ function setPracticeArea(i){
  else if(i===6){
   area.bands=[16,23,30].map(d=>gate(from+d,0,2.18));
  }
- else gate(from+min(12,length*.26),0,min(1.52,width(along(from+8).s)-.18));
+ else gate(from+min(12,(metres-from)*.26),0,min(1.52,width(along(from+8).s)-.18));
  gate(metres,0,min(1.62,width(end.s)-.2));
  cones.instanceMatrix.needsUpdate=strips.instanceMatrix.needsUpdate=true;
  previousFlag=-1;shadowMoved=true
@@ -626,7 +636,7 @@ function lessonStep(h){
    cos(p.heading-exit.heading)>.1&&(p.x-exit.x)*exit.fx+(p.z-exit.z)*exit.fz>=0;
  if(done&&!p.air&&!p.lessonShift&&!p.activeLift){
   area.settled=(area.settled||0)+h;
-  if(record.drill&&area.settled>=.65||atExit)area.result='complete'
+  if(record.drill&&!area.shiftRun&&area.settled>=.65||atExit)area.result='complete'
  }else if(atExit)area.result='retry';
  if(area.result==='complete'&&(record.drill||check===plan.targets.length-1)){
   check=plan.targets.length;area.result=null;chime(true);startFinishShot()
@@ -642,6 +652,7 @@ function advancePractice(){
 function startPractice(index,entry){
  $('modal').hidden=true;clearKeys();clearSpray();hideBoundary();plume.clear();rideLook.center(true);
  check=index;accum=hudTimer=notice=0;started=index>0;
+ if(!index)for(const id of ['turns','leans','steering','balance','launch'])delete record.practice[id];
  $('toast').hidden=true;
  if(!index)firstView=true;
  setPracticeArea(index);
@@ -671,12 +682,8 @@ function skipMissedPractice(){
   check=plan.targets.length;finishLesson()
  }else startPractice(check+1,'next')
 }
-const turnSkills=[['steering','左右轉向',0],...lessonSkills];
-const motionSkills=[turnSkills[0],['balance','前後重心',0],...lessonSkills];
-function practiceList(){
- if(!touchRide||!tiltSteering.enabled)return lessonSkills;
- return tiltSteering.hasPitch||record.practice.balance?motionSkills:turnSkills
-}
+const motionSkills=[['steering','左右轉向',0],['balance','前後重心',0],...lessonSkills];
+function practiceList(){return motionSkills}
 // 手機在同一塊區域切換成果與路段，避免系統選單在模擬橫向時轉回直向。
 function touchLessonReport(list,first,note){
  const skills=record.practice,done=list.filter(([key])=>skills[key]).length;
@@ -785,7 +792,10 @@ function lessonFence(ex){
  // 頂湖路右轉 76 巷，給出彎多一點走線空間，往巷內平順收回原路肩。
  const turn=tracks[33].pins[17];
  const apron=roadID(q.s)===33?1.6*smooth(turn-15,turn-3,q.s)*(1-smooth(turn+14,turn+38,q.s)):0;
- let d=mouth?p.z+6:q.dist-width(q.s)-lessonShoulder-apron;
+ // 沿牆直路末段至北側右彎，跨關仍使用同一段路肩，出彎後逐漸收回。
+ const pins=tracks[33].pins;
+ const bend=roadID(q.s)===33?2*smooth(pins[3]-60,pins[3]-20,q.s)*(1-smooth(pins[7]+16,pins[8]-6,q.s)):0;
+ let d=mouth?p.z+6:q.dist-width(q.s)-lessonShoulder-apron-bend;
  if(d<=0)return;
  const a=at(q.s);
  let nx=mouth?0:(p.x-a.x)/q.dist,nz=mouth?1:(p.z-a.z)/q.dist;

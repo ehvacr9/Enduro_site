@@ -344,13 +344,21 @@ function makeTrailRider(paint,jersey){
   const standing=.835*height,rise=sin(PI*down);
   seatShadow.material.opacity=opacity*.57*down;
   const s=Math.sign(r.side),y=.093*height,back=r.pose==='recline',gloves=r.pose==='gloves';
-  const time=r.restTime,t=time+r.i*2.17,breath=sin(t*1.68),age=time-r.greetAt;
+  const {gesture,tempo=1}=r.habit||{};
+  const time=r.restTime,t=time*tempo+r.i*2.17,breath=sin(t*1.68),age=time-r.greetAt;
   const wave=smooth(.14,.61,age)*(1-smooth(1.48,2,age));
   const adjust=smooth(.64,.96,sin(t*.71))*(1-wave)*(1-(r.drink||0));
-  const drink=r.drink||0,look=(r.look+.15*sin(t*.74)+.06*sin(t*1.67))*(1-drink);
+  // 空手做小動作，讓招呼、喝水與上下車優先。支撐手及靴跟繼續貼地。
+  const drink=r.drink||0,action=smooth(-.18,.86,sin(t*1.08))*down*(1-wave)*(1-drink);
+  const scan=gesture==='scan'?.63*sin(t*1.48):.15*sin(t*.74);
+  const look=clamp(r.look+scan+.06*sin(t*1.67),-1.1,1.1)*(1-drink);
   torso.position.set(0,mix(standing,y,down),.018);
   torso.rotation.set((back?.65:gloves?.035:.24)+.022*breath+.04*wave,.21*look,s*(back?.093:.025)*cos(.71*t),'YXZ');
   head.rotation.set((back?-.55:gloves?-.21:.015)+.044*breath+.13*wave+.064*sin(6*time)*wave,.78*look,-.06*sin(t),'YXZ');
+  if(gesture==='sky')head.rotation.x+=.46*action;
+  if(gesture==='wrist'||gesture==='glove'||gesture==='low')head.rotation.x-=.32*action;
+  if(gesture==='stretch')head.rotation.z+=s*.28*action;
+  if(gesture==='guard')torso.rotation.y+=s*.22*action;
   head.rotation.x=mix(head.rotation.x,-.17+.028*sin(t*5.4),drink);
   torso.rotation.x+=.07*drink+.063*smooth(.44,.99,sin(t*.33))*(1-drink);
   hydration(r);
@@ -378,13 +386,32 @@ function makeTrailRider(paint,jersey){
    if(gloves)wrist.set(side*.058+.018*sin(t*3),kneeY+.073+.047*adjust,kneeZ-.105);
    link.hand.rotation.x=side===s?0:1.5*wave;
    if(side!==s){
-    if(r.pose==='visor'){
+    if(gesture==='visor'||!gesture&&r.pose==='visor'){
      // 觸碰鏡帶後放回膝上。
      bend.set(side*.161,.095,-.086).applyQuaternion(head.quaternion).add(head.position)
       .multiply(torso.scale).applyQuaternion(torso.quaternion).add(torso.position);
-     wrist.lerp(bend,adjust)
+     wrist.lerp(bend,gesture?action:adjust)
+    }else if(action){
+     const pulse=sin(t*5);
+     switch(gesture){
+      case 'wrist':bend.set(side*.06,.51,-.29);break;
+      case 'point':bend.set(side*.22,.56,-.48);break;
+      case 'sweep':bend.set(side*(.27+.23*pulse),.56,-.31);break;
+      case 'palm':bend.set(side*.23,.67,-.36);break;
+      case 'stretch':bend.set(side*.34,.94,-.05);break;
+      case 'glove':bend.set(-side*.056,kneeY+.12+.02*pulse,kneeZ-.11);break;
+      case 'sip':bend.set(side*.21,.49,-.18);break;
+      case 'low':bend.set(-side*.08,.34,-.23);break;
+      case 'guard':bend.set(side*.15,.59+.052*pulse,-.26);break;
+      case 'sky':bend.set(side*.28,.87,-.33);break;
+      case 'wide':bend.set(side*.59,.58,-.18);break;
+      case 'beckon':bend.set(side*.29,.62+.06*pulse,-.35+.12*pulse);break;
+      default:bend.copy(wrist)
+     }
+     wrist.lerp(bend,action);
+     if(gesture==='palm'||gesture==='beckon')link.hand.rotation.x+=action*(1.27+.37*pulse)
     }
-    if(wave)wrist.lerp(bend.set(side*(.41+.077*sin(age*11)),.751+.032*cos(age*11),-.245),wave)
+    if(wave)wrist.lerp(bend.set(side*(.41+.077*sin(age*11*tempo)),.751+.032*cos(age*11*tempo),-.245),wave)
    }
    if(side===1&&drink){
     bend.copy(sipEnd).multiply(torso.scale).applyQuaternion(torso.quaternion).add(torso.position);

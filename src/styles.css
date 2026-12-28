@@ -2662,7 +2662,7 @@ body[data-sky] #back.fitting{filter:none}
 }
 .rightGrip :is(#padStart,#padCare,#padLean){grid-column:1/3}
 /* 換用感測器時保留油門的完整行程和換檔鍵位置。 */
-#ridePad .rightGrip{grid-template-rows:var(--keyH) var(--auxH,var(--keyH)) var(--keyH) var(--driveH)}
+#ridePad .rightGrip{--shiftH:calc((var(--keyH) + var(--driveH)) / 2);grid-template-rows:var(--keyH) var(--auxH,var(--keyH)) repeat(2,var(--shiftH))}
 /* 左拇指切換騎姿，右手可繼續含油。感測器接手時將操作區收到底部。 */
 #ridePad.motion #padModes button{height:var(--driveH)}
 #ridePad .rightGrip :is(#padStart,#padCare){grid-row:1}

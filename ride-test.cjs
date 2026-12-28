@@ -172,6 +172,15 @@ function observe(){
  }
  window.restMotion=()=>{
   const rig=trailTraffic.pool[0],owner=rig.owner;
+  // 同一身形、同一席位、同一呼吸相位，檢查休息動作確實反映在骨架上。
+  const seat=trailTraffic.riders.find(r=>r.rest),poses=new Set();
+  for(const {habit} of trailTraffic.riders.slice(0,14)){
+   rig.pose({...seat,habit,i:0,restTime:1.5/habit.tempo,greetAt:-Infinity,offBike:1,drink:0,look:0},1);
+   checkPose(rig.root);
+   const hand=rig.limbs.find(l=>l.side!==Math.sign(seat.side)).hand;
+   poses.add([...hand.getWorldPosition(V()).toArray(),...rig.head.quaternion.toArray()].map(n=>n.toFixed(2)).join(','))
+  }
+  if(poses.size!==14)throw Error('Distinct seated poses: '+poses.size);
   const result=trailTraffic.riders.filter(r=>r.rest).every(r=>{
    const seated={...r,restTime:1,greetAt:-Infinity,drink:0,offBike:1};
    rig.pose({...seated,offBike:0,gaze:.84},1);

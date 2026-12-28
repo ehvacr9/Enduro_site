@@ -133,6 +133,8 @@ function install(){
    const marks=[...$('lessonSpots').querySelectorAll('rect')];
    const key=lessonControl($('introText').querySelector('.demoNow kbd')?.textContent);
    if(!tiltSteering.active||!$('ridePad').classList.contains('motion'))issues.push('gyro off');
+   const up=gameRect(lessonControl('升檔')),down=gameRect(lessonControl('降檔'));
+   if(Math.abs(up.height-down.height)>.1||Math.abs(up.width-down.width)>.1||up.bottom>down.top)issues.push('unequal shift buttons');
    if(marks.length!==Number(!!key?.offsetWidth)||key&&key.offsetWidth&&marks[0]?.dataset.target!==(key.id||key.dataset.control))issues.push('wrong demo key');
    if(!$('lessonDiagram').querySelector('svg').clientWidth)issues.push('missing animation');
    for(const el of $('hud').querySelectorAll('button')){

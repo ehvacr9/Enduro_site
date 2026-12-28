@@ -146,7 +146,7 @@ phoneTest(install,async(page,send)=>{
  assert.equal(await page.evaluate(()=>calls),2);
  await page.waitForSelector('#introGuide.briefing[open]');
  assert.match(await page.innerText('#introText'),/向左傾斜/);
- assert.equal(await page.locator('#introText .tiltCue').count(),1);
+ assert.deepEqual(await page.locator('#introText .tiltCue').allTextContents(),['向左傾斜','向右傾斜','上緣前推']);
  assert.equal(await page.locator('#lessonSpots rect').count(),0);
  assert.ok(await page.locator('#introCopy').evaluate(el=>el.scrollHeight<=el.clientHeight+2));
  await tap('#introNext');
@@ -243,6 +243,11 @@ phoneTest(install,async(page,send)=>{
  await wait(()=>probe().fork>.2&&probe().skills.turns?.[1]);
  assert.ok(await page.evaluate(left=>Math.abs(probe().bars-left)>.3,bars));
  await neutral();await wait(()=>probe().skills.steering);
+ await pitch(4,-14);await wait(()=>probe().balance<-.47);
+ const forward=await page.evaluate(()=>-probe().balance);
+ await pitch(4,14);await wait(()=>probe().balance>.53);
+ const backward=await page.evaluate(()=>probe().balance);
+ assert.ok(backward>forward+.02&&backward<forward+.09,'small extra rearward response at the same angle');
  await page.evaluate(()=>lean(4,1,false,-20));
  await wait(()=>probe().weight<-.55&&probe().skills.leans?.[-1]);
  await page.evaluate(()=>lean(4,1,false,20));
@@ -264,9 +269,14 @@ phoneTest(install,async(page,send)=>{
  await page.evaluate(()=>heave(1));
  assert.ok(!await page.evaluate(()=>probe().standing));
  await tap('#introNext');await neutral();
- await tap('#padStand');await wait(()=>probe().seat);
+ // 第七段要實際站著騎過 30 m 的緩衝帶，滑行會在到達前停住。
+ await tap('#padStand');
+ const throttle=await page.locator('#padGas').boundingBox();
+ await send('Start',{id:1,x:throttle.x+throttle.width/2,y:throttle.y+throttle.height/2-6-.28*(throttle.height/2-20)});
+ try{await page.waitForFunction(()=>probe().seat,null,{timeout:22000})}
+ finally{await send('End')}
  await tap('#padStand');await wait(()=>probe().skills.stand&&!probe().standing);
- console.log('PASS: paused gesture ignored, tutorial stand, hold for one second and sit while riding');
+ console.log('PASS: paused gesture ignored, ride over speed strips standing and sit again');
  for(const side of [1,-1]){
   await page.evaluate(side=>{replayCheckpoint(1);rotate(side===1?90:270);lean(4*side)},side);
   await page.waitForSelector('#introGuide.briefing[open]');
@@ -380,11 +390,11 @@ phoneTest(install,async(page,send)=>{
  await defaults();
  assert.deepEqual(await saved(),['1.1','1.15']);
  await trial(0,0);assert.deepEqual(await saved(),['1','1']);await wait(()=>probe().active&&probe().tilt===0&&probe().balance===0);
- // 100% 時偏離中立握姿 16°，扣除 4° 死區後的平滑輸出約為 ±0.693。
- for(const sign of [-1,1]){
-  await pitch(0,sign*16);await page.waitForTimeout(580);
+ // 預設中立區 ±6°。前推 16° 達 10/16 行程，後拉 16° 達 10/15 行程。
+ for(const [degrees,expected] of [[-16,-.684],[-5,0],[5,0],[16,.741]]){
+  await pitch(0,degrees);await page.waitForTimeout(580);
   const v=await page.evaluate(()=>probe().balance);
-  assert.ok(Math.abs(v-sign*.684)<.012,'default pitch response '+v)
+  assert.ok(Math.abs(v-expected)<.012,'default pitch response '+degrees+'° = '+v)
  }
  await pitch(0,0);await wait(()=>probe().balance===0);
  await turn(-9);await page.waitForTimeout(580);

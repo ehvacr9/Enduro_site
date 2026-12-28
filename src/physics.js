@@ -667,6 +667,7 @@ function simulate(h){
  const finishing=p.finishShot;
  for(let i=0;i<count&&mode==='ride';i++){
   rideStep(h/count);
+  if(plan.lesson&&!check&&!finishing&&mode==='ride')lessonMotion(h/count);
   // 高速會拆成數個子步，過線後的移動留給下一幀慢動作。
   if(!finishing&&p.finishShot)break
  }

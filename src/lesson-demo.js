@@ -29,7 +29,8 @@ function lessonBriefing(i){
   ['放開 [↑]，車身回正',touchRide?'下滑[煞車]，逐漸加深':'按 [↓] 開始煞車','車速下降後放開 [↓]'],
   ['收油，按住 [空白鍵]',touchRide?'下滑[煞車]到停穩，隨即鬆開':'按 [↓] 煞停，停穩就放開 [↓]','一檔補 [↑]，放開 [空白鍵] 起步']
  ][i];
- if(!i&&tilt)lines.unshift('向左傾斜，再向右、回正'+(tiltSteering.hasPitch?'，試前後傾':''));
+ if(!i)lines.unshift(tilt?'手機向左傾斜、向右傾斜，再回正':'按 [←] 左轉、[→] 右轉，再回正',
+  tilt&&tiltSteering.hasPitch?'手機上緣前推、後拉，再回正':'按 [W] 前傾、[S] 後傾，再回正');
  return lines
 }
 function showPracticeDemo(i,place){
@@ -116,7 +117,8 @@ function showPracticeDemo(i,place){
    lines.forEach((line,n)=>line.classList.toggle('demoNow',n===beat));
    label.textContent='示範　'+(beat+1)+' / '+lines.length;
    if(i!==8){
-    phone.style.display=k<0?'':'none';bike.style.display=k<0||cones?'none':'';
+    const rolling=k===-2&&touchRide&&tiltSteering.enabled;
+    phone.style.display=rolling?'':'none';bike.style.display=rolling||cones?'none':'';
     inputs.style.display=k>=0&&meters?'':'none';
     const first=lessonItems[i][2];
     gear.textContent=cones||k<0?'':!i&&!k?'N':((!i?1:first)+(k>0?i===1||i===3?1:i===4?-1:0:0))+' 檔'
@@ -134,8 +136,14 @@ function showPracticeDemo(i,place){
    knee.setAttribute('d','M'+(118+lean*10)+' 59 Q'+(134+reach*25)+' 56 '+x+' '+y);
    toe.setAttribute('d','M'+x+' '+y+'h9');
    ground.style.opacity=load
-  }else if(k<0){
-   phone.setAttribute('transform','rotate('+(-25*sin(u*TAU))+' 125 51)')
+  }else if(k===-2){
+   const turn=reduce?0:-sin(u*TAU);
+   phone.setAttribute('transform','rotate('+25*turn+' 125 51)');
+   bike.setAttribute('transform','rotate('+turn*7+' 125 98)');
+   torso.setAttribute('transform','translate(104 60)');
+   arm.setAttribute('d','M115 38 129 50 140 49');
+   leg.setAttribute('d','M104 60 127 71 110 86');
+   boot.setAttribute('d','M110 86h10')
   }else if(cones){
    const x=[125,86,164,86][k],end=[86,164,86][k],f=u-k;
    rider.setAttribute('transform','translate('+mix(x,end,smooth(0,.86,f))+' '+(120-u*30)+') rotate('+((end-x)*.36*sin(PI*f))+')')
@@ -143,7 +151,7 @@ function showPracticeDemo(i,place){
    const up=smooth(0,.68,u),down=smooth(2,2.78,u);
    const stand=i===6?up-down:i===9&&method!==0?smooth(0,.45,u):0;
    const lift=i===9?smooth(pop?1.66:1.1,1.96,u)-down:0,slow=smooth(1,1.76,u);
-   const shiftHip=i===5?up-2*slow+down:i===9?-smooth(.42,1,u)+down:0;
+   const shiftHip=k===-1?sin(u*TAU):i===5?up-2*slow+down:i===9?-smooth(.42,1,u)+down:0;
    const bump=i===6?sin(PI*3*clamp(u-1))**2:0;
    if(meters){
     // 左側下拉離合器，右側以上推補油、下拉煞車示意，與手機控制方向一致。

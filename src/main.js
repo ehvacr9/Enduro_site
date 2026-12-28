@@ -558,7 +558,6 @@ function advanceRide(h,time){
   rememberRide();
   if(!finishing&&started&&!plan.free&&!plan.lesson)elapsed+=step;
   simulate(step);
-  if(touchRide&&plan.lesson&&!finishing&&mode==='ride')lessonMotion(step);
   if(!finishing)recordTrip();
   easeMapHeading(step);accum-=step
   if(plan.lesson&&record.station?.result){accum=0;break}
