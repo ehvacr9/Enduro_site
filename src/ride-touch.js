@@ -29,7 +29,8 @@ function cueLessonControls(label){
 function touchLessonMarkup(line){
  const text=touchInstruction(line).replace(/\[([^\]]+)\]/g,'<kbd>$1</kbd>');
  if(!tiltSteering.enabled)return text;
- return text.replace(/向[左右]傾斜|上緣(?:前推|後拉|往前推|往自己拉)|轉回正中|回到原來的握姿/g,gesture=>{
+ return text.replace(/<kbd>[^<]+<\/kbd>|向[左右]傾斜|[前後]傾|轉回正中|回到原來的握姿/g,gesture=>{
+  if(gesture.startsWith('<'))return gesture;
   const side=gesture.includes('向右')?'right':gesture.includes('向左')?'left':'pitch';
   return '<mark class="tiltCue '+side+'">'+gesture+'</mark>'
  })

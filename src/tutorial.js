@@ -152,9 +152,9 @@ function motionHint(s){
    if(!s.leans[1])return '按住 S，重心後移';
    return '放開前後傾，重心回正'
   }
-  if(!s.leans?.[-1])return '重心前移　把手機上緣往前推';
-  if(!s.leans[1])return '重心後移　把手機上緣往自己拉';
-  return '前後重心　回到原來的握姿'
+  if(!s.leans?.[-1])return '手機稍微放平，練習前傾';
+  if(!s.leans[1])return '手機稍微立起，練習後傾';
+  return '回到原來的握姿，重心回正'
  }
  return ''
 }
@@ -263,15 +263,15 @@ function liftChoice(){
  return record.station?.method??(popFirst.has(b.code)?2:1)
 }
 function liftNote(){
- if(liftChoice()!==2&&popFirst.has(b.code))return '這款車較難抬輪，建議改用彈離合器。';
+ if(liftChoice()!==2&&popFirst.has(b.code))return '這台車較難抬起前輪，試試「彈離合器孤輪」。';
  if(liftChoice()===0&&standFirst.has(b.code))return '這款車坐姿較難抬輪，可試站孤。';
- return '任一方式抬輪再平穩落地即可。'
+ return '選一種方式，讓前輪離地後平穩落地。'
 }
 // 長一檔齒比的車在練習開始時多留一點滑行速度，讓雙指有時間操作。
 function liftEntrySpeed(){return clamp(.31*b.road[0],3,4.4)}
 function bodyCue(back){
  if(!touchRide)return back?'按 S 後移':'按 W 前移';
- if(tiltSteering.enabled&&tiltSteering.hasPitch)return back?'手機上緣後拉':'手機上緣前推';
+ if(tiltSteering.enabled&&tiltSteering.hasPitch)return back?'將手機後傾':'將手機前傾';
  return back?'按住[後傾]':'按住[前傾]'
 }
 function centerCue(){
@@ -283,15 +283,15 @@ function liftHint(){
  const ease=cue('鬆開[油門]','放開 ↑');
  if(p.activeLift){
   if(p.lift<=liftAngle&&!p.practiceLift&&p.pitchRate>0)return '前輪離地，準備收油';
-  return gas?ease+'，讓前輪回落':bodyCue(false)+'，平穩落輪'
+  return gas?ease+'，讓前輪回落':bodyCue(false)+'，讓前輪落地'
  }
- if(p.liftCool)return '前輪已落地，回正再試';
+ if(p.liftCool)return '前輪已落地，重心回正';
  if(p.gear>1)return shiftHint(false);
  if(abs(p.leg)>.1)return '雙腳收回腳踏';
  if(abs(p.lean)>.17||abs(p.steer)>.22)return '回正車身，保持直線';
  if(keys.ArrowDown||p.v>8)return keys.ArrowDown&&p.v<5?cue('放開[煞車]','放開 ↓'):gas?ease+'，先減速':cue('下滑[煞車]減速','輕按 ↓ 減速');
  if(p.shift||p.shiftClutch)return '等離合器接合';
- if(p.impulse>.11&&p.clutch>0)return '動力接回中，保持後移';
+ if(p.impulse>.11&&p.clutch>0)return '穩住油門，等前輪抬起';
  const pop=method===2||keys.Space;
  if(p.v<(pop?1:1.8)&&!keys.Space)return cue('輕推[油門]，先讓車前進','輕按 ↑，先讓車前進');
  if(!keys.Space&&p.pressure<1)return cue('放開[離合器]，接回動力','放開空白鍵，接回動力');
@@ -299,20 +299,20 @@ function liftHint(){
  if(!keys.Space&&method!==0&&!p.standing)return cue('點[站立]，保持直行','按 C 站立，保持直行');
  if(p.standing&&p.stand<.8)return '站穩，保持直線';
  const extra=pop&&popFirst.has(b.code);
- if(p.shiftBody<(extra?.92:.55)||p.standing&&p.shiftBody*p.stand<=standThreshold)return bodyCue(true)+'，重心後移';
+ if(p.shiftBody<(extra?.92:.55)||p.standing&&p.shiftBody*p.stand<=standThreshold)return bodyCue(true)+'，讓重心移向後輪';
  if(pop){
   if(!keys.Space)return cue('按住[離合器]底部','按住空白鍵，拉離合器');
-  if(!gas||gas<.7)return cue('保持拉住，上推[油門]補油','保持拉住，按 ↑ 補油');
+  if(!gas||gas<.7)return cue('離合器按住不放，上推[油門]','按住空白鍵，按 ↑ 補油');
   const charge=clutchCharge();
   if(charge<(b.code==='GS'?.87:.55)){
-   if(p.throttle<.94)return cue('再推高[油門]，保持後移','按住 ↑，保持後移');
+   if(p.throttle<.94)return cue('保持後傾，再上推[油門]','按住 ↑，保持後移');
    if(p.rpm>b.rev*.965)return ease+'，減速後再試';
-   return '保持補油，等轉速升高'
+   return '穩住油門，等轉速升高'
   }
-  return cue('放開[離合器]回彈，油門先穩住','放開空白鍵，保持油門')
+  return cue('放開[離合器]，油門保持不動','放開空白鍵，保持油門')
  }
  if(gas&&p.throttle>.93&&p.v>5.5)return ease+'，試試彈離合器';
- return cue('上推[油門]，抬輪就收油','短按 ↑，抬輪就收油')
+ return cue('上推[油門]，前輪抬起就鬆手','短按 ↑，抬輪就收油')
 }
 function postureHint(){
  if(check===5){
@@ -329,7 +329,7 @@ function postureHint(){
 function controlHint(){
  const s=record.practice,gas=keys.ArrowUp,brake=keys.ArrowDown;
  const hint=(pad,keyboard)=>touchRide?pad:keyboard;
- const pull=hint('按住[離合器]底部快速分離','按住空白鍵拉離合器');
+ const pull=hint('按住[離合器]底部','按住空白鍵拉離合器');
  const release=hint('放開[離合器]，讓動力接回','放開空白鍵，接回動力');
  const ease=hint('鬆開[油門]，讓車速降低','放開 ↑ 收油減速');
  const slow=hint('輕下滑[煞車]，逐漸加深','輕按 ↓ 減速');
@@ -388,13 +388,13 @@ function shiftHint(up){
  const cue=(pad,key)=>touchRide?pad:key;
  if(keys.ArrowUp&&(up||!keys.Space))return cue('鬆開[油門]','放開 ↑')+'，準備'+(up?'升':'降')+'檔';
  if(!up&&p.v>b.road[p.gear-2]*.975)return cue('先下滑[煞車]減速','先按 ↓ 減速');
- if(!keys.Space)return cue('按住[離合器]底部快速分離','按住空白鍵拉離合器');
+ if(!keys.Space)return cue('按住[離合器]底部','按住空白鍵拉離合器');
  if(!up)return cue('點[降檔]降一檔','按左 Ctrl 降一檔');
  return cue('點[升檔]','按左 Shift')+'入'+(p.gear===1?'二':'三')+'檔'
 }
 function touchLessonStep(warning){
  const s=record.practice,m=p.nav.metres,gas=keys.ArrowUp,brake=keys.ArrowDown;
- const pull='按住[離合器]底部快速分離';
+ const pull='按住[離合器]底部';
  if(p.fall||p.backTime||p.recovery)return '等待救援完成，再繼續練習';
  if(warning)return p.lessonOff?'沿箭頭回到路線，或點[救援]':p.walk.active?'退開後鬆開[煞車]':p.lessonBlock.reason+'，點[救援]回到路線';
  if(!check&&p.ignitionPending&&(!s.steering||!s.balance))return motionHint(s);
@@ -402,12 +402,12 @@ function touchLessonStep(warning){
  if(p.cranking)return '發動中，等轉速穩定';
  if(p.stalled)return !p.neutral&&!keys.Space?p.gear+' 檔　按住[離合器]底部再發動':'點[發動]重新啟動';
  if(check===8&&!s.leg&&p.practiceLeg)return legPracticeHint();
- if(p.neutral)return keys.Space?'保持分離，點[升檔]入一檔':pull;
+ if(p.neutral)return keys.Space?'繼續按住，點[升檔]入一檔':pull;
  if(p.lessonShift&&!p.walk.hold){
   // 手指已離開時讓滑桿自行回彈，取消高亮，避免引導玩家再去按一次。
   if(!keys.Space&&(ridePad.pull===null||p.pressure===1))return '離合器接合中…';
   if(p.lessonShift==='return')return '回到原檔，放開[離合器]';
-  return p.lessonShift==='upshift'?'放開[離合器]回彈，順勢補油':'可輕補油，平順放開[離合器]'
+  return p.lessonShift==='upshift'?'放開[離合器]，再輕補油':'可輕補油，平順放開[離合器]'
  }
  if(check===6&&p.awaitSeat&&!s.stand)return p.standing?'點[坐下]回到坐姿':'保持直行，等坐穩';
  if(check===11&&(p.stopped||p.rolled))return controlHint();
@@ -417,7 +417,7 @@ function touchLessonStep(warning){
   if(!gas)return '上滑[油門]輕補油';
   if(!p.pressure)return '上推[離合器]到橘色帶';
   if(p.v<.1&&p.pressure<1)return '再上推一點[離合器]，讓車動起來';
-  return p.pressure<1?'車動後放開[離合器]，讓拉桿回彈':'保持輕補油，沿箭頭直行'
+  return p.pressure<1?'車子動了，放開[離合器]':'保持輕補油，沿箭頭直行'
  }
  const controls=controlHint();
  if(controls)return controls;

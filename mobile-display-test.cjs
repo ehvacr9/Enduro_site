@@ -19,13 +19,21 @@ const fs=require('node:fs');
    if(!fs.existsSync(file))return route.fulfill({status:404});
    if(file!=='dist/game.js')return route.fulfill({path:file});
    const body=fs.readFileSync(file,'utf8').replace('thumbnails();choose(0);',
-    'window.probe=()=>({w:innerWidth,h:innerHeight,turnedScreen,azimuth,mode,radius:rideLook.radius});thumbnails();choose(0);');
+    'window.probe=()=>({w:innerWidth,h:innerHeight,turnedScreen,azimuth,mode,radius:rideLook.radius,axis:gameAxis(),rideFlipped,locked:!!rideAxis});thumbnails();choose(0);');
    return route.fulfill({body,contentType:'text/javascript'})
   });
   await page.addInitScript(()=>{
    Object.defineProperty(Element.prototype,'requestFullscreen',{configurable:true,writable:true,value:undefined});
    Object.defineProperty(Element.prototype,'webkitRequestFullscreen',{configurable:true,value:undefined});
    window.locks=[];
+   window.rotateDevice=angle=>{
+    Object.defineProperties(screen.orientation,{
+     angle:{configurable:true,value:angle},
+     type:{configurable:true,value:['portrait-primary','landscape-primary','portrait-secondary','landscape-secondary'][angle/90]}
+    });
+    screen.orientation.dispatchEvent(new Event('change'))
+   };
+   rotateDevice(0);
    screen.orientation.lock=async direction=>{locks.push(direction);throw Error('Not supported')};
    screen.orientation.unlock=()=>locks.push('unlock')
   });
@@ -126,6 +134,8 @@ const fs=require('node:fs');
   await tap('#airBack');await tap('#full');await allPressed(false);
   await tap('#start');await page.waitForSelector('#steeringChoice[open]');
   await bounds('#steeringChoice');await bounds('#chooseTilt');await bounds('#chooseArrows');
+  assert.equal(await page.evaluate(()=>locks.at(-1)),'landscape-primary');
+  assert.equal((await state()).axis,90);
   await tap('#chooseArrows');await page.waitForSelector('#introGuide.briefing[open]');
   await bounds('#introNext');await tap('#introNext');await page.waitForSelector('#rideFull');
   await bounds('#rideFull');await tap('#rideFull');await allPressed(true);
@@ -167,6 +177,49 @@ const fs=require('node:fs');
   assert.deepEqual(errors,[]);
   await clearEdge();
   console.log('Installed app, safe areas, no extra blur in garage or ride passed');
-  console.log('Rotated flight, briefing, riding, three-finger input and both maps passed')
+  console.log('Rotated flight, briefing, riding, three-finger input and both maps passed');
+
+  // Even when WebKit refuses the lock, neither the throttle nor the top-layer map
+  // should swap ends as the reported orientation crosses the rear lean threshold.
+  async function turn(angle,axis,flipped){
+   const portrait=angle%180===0;
+   await page.evaluate(a=>rotateDevice(a),angle);
+   await page.setViewportSize(portrait?{width:390,height:844}:{width:844,height:390});
+   if(portrait)await insets(0,0,47,21);else await insets(47,0,0,21);
+   await page.waitForFunction(([rotated,flip])=>probe().turnedScreen===rotated&&probe().rideFlipped===flip&&probe().w===844,[portrait,flipped],{timeout:5000});
+   assert.equal((await state()).axis,axis);
+   const gas=await bounds('#padGas'),clutch=await bounds('#padClutch');
+   if(portrait)assert.equal(gas.y<clutch.y,flipped);
+   else assert.equal(gas.x<clutch.x,flipped);
+   for(const end of [1,-1]){
+    const dir=(flipped?-1:1)*end;
+    const x=gas.x+gas.width/2+(portrait?dir*(gas.width/2-12):0);
+    const y=gas.y+gas.height/2-(portrait?0:dir*(gas.height/2-12));
+    await touch('touchStart',[{id:11,x,y}]);
+    assert.ok(end*Number(await page.getAttribute('#padGas','aria-valuenow'))>75,'gas/brake direction '+angle);
+    await touch('touchEnd')
+   }
+   await tap('#miniOpen');await bounds('#atlas');await bounds('#atlasExit');await tap('#atlasExit')
+  }
+  const park=async()=>{
+   await tap('#home');await bounds('#confirmOK');await tap('#confirmOK');
+   await page.waitForFunction(()=>probe().mode==='garage'&&!probe().locked&&!probe().rideFlipped);
+   await bounds('#start')
+  };
+  await turn(90,90,false);await turn(270,90,true);await turn(180,90,true);await turn(270,90,true);
+  await park();
+  // Starting from the other side binds the opposite lock. Fullscreen transitions
+  // must retain that side. Simulate an API that accepts the request this time.
+  await page.evaluate(()=>{screen.orientation.lock=async type=>{locks.push(type)}});
+  await tap('#start');
+  await page.waitForSelector('#introGuide.briefing[open],#steeringChoice[open]');
+  if(await page.isVisible('#chooseArrows'))await tap('#chooseArrows');
+  await tap('#introNext');await page.waitForSelector('#rideFull');
+  assert.equal(await page.evaluate(()=>locks.at(-1)),'landscape-secondary');
+  await turn(270,270,false);await turn(0,270,true);await turn(90,270,true);
+  await park();
+  assert.deepEqual(await page.evaluate(()=>locks.slice(-2)),['unlock','landscape']);
+  assert.deepEqual(errors,[]);
+  console.log('Both landscape locks, reversed controls, maps and garage release passed')
  }finally{await browser.close()}
 })().catch(e=>{console.error(e);process.exitCode=1});

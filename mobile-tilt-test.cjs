@@ -10,6 +10,7 @@ function install(){
   Object.defineProperty(screen.orientation,'angle',{configurable:true,value:rotation});
   screen.orientation.dispatchEvent(new Event('change'))
  };
+ window.rotate(90);
  window.sampleTilt=(beta,gamma)=>window.dispatchEvent(Object.assign(new Event('deviceorientation'),{beta,gamma}));
  window.changePage=(hide)=>window.dispatchEvent(new PageTransitionEvent(hide?'pagehide':'pageshow',{persisted:true}));
  window.hideTab=hidden=>{
@@ -103,12 +104,22 @@ phoneTest(install,async(page,send)=>{
  await page.waitForTimeout(420);
  assert.equal(await sample(6,35),0);
  assert.ok(await sample(22,35)>.5);
- for(const [angle,beta,gamma] of [[-90,-19,-40],[0,24,19],[180,20,-19],[90,26,40]]){
-  await page.evaluate(angle=>rotate(angle),angle);
-  assert.equal((await probe()).active,false);
-  await sample(angle%180?0:beta,angle%180?gamma:0);await ready();
-  assert.ok((await sample(beta,gamma))>.5,'right tilt '+angle)
+ // A spurious rotation while leaning must not reset either calibrated axis.
+ // Keep the same input across the change, allowing for the pitch smoothing filter.
+ for(let i=0;i<7;i++){await page.waitForTimeout(43);await sample(26,14)}
+ const beforeFlip=await probe();
+ assert.ok(beforeFlip.tilt>.5&&beforeFlip.balance>.5);
+ for(const angle of [-90,0,180,90]){
+  const during=await page.evaluate(angle=>{
+   rotate(angle);sampleTilt(26,14);return probe()
+  },angle);
+  assert.ok(during.active&&during.tilt>.5&&during.balance>.5,'right and rear lean '+angle);
+  assert.equal(during.tilt,beforeFlip.tilt);
+  await page.waitForTimeout(55)
  }
+ for(let i=0;i<7;i++){await page.waitForTimeout(43);await sample(6,35)}
+ const centered=await probe();
+ assert.equal(centered.tilt,0);assert.equal(centered.balance,0);
  if(process.env.ENDURO_TILT_PREVIEW)await page.screenshot({path:process.env.ENDURO_TILT_PREVIEW});
  for(const id of ['#tiltToggle','#accept']){
   const r=await page.locator(id).boundingBox();

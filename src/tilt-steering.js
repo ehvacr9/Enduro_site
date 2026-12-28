@@ -130,7 +130,7 @@ const tiltSteering=(()=>{
  }
  function freshPitch(now){return pitchZero===null||now-pitchAt<300}
  function validTrial(now){
-  return subscribed&&!blurred&&!away&&!document.hidden&&!stale&&now-at<300&&rotation===orientation()&&
+  return subscribed&&!blurred&&!away&&!document.hidden&&!stale&&now-at<300&&rotation===gameAxis()&&
    freshPitch(now)&&!waitingForGrip()&&trial.level!==null&&now-trial.level>=220&&abs(angle-center)<=2.5&&abs(balance())<.02
  }
  // 軸向要連續保持，斜向晃動不能一次勾掉轉向與前後重心兩種練習。
@@ -162,7 +162,7 @@ const tiltSteering=(()=>{
   $('tryMiddle').classList.toggle('done',ready);
   trialStatus(waitingForGrip()?'請拿起手機，螢幕朝自己，橫握穩定後再試前後傾。':
    !turns?(trial.left?'向右傾斜試轉。':trial.right?'向左傾斜試轉。':'向左、向右傾斜手機，試試轉向。'):
-   !leans?(!trial.front?'左右放平，將手機上緣往前推，練習前傾。':'將手機上緣往自己拉，練習後傾。'):
+   !leans?(!trial.front?'左右保持水平，手機稍微放平，試試前傾。':'手機稍微立起，試試後傾。'):
    ready?'手感合適就按「確認使用」，也可以繼續試。':'回到原本的握姿，讓指標停在中央。')
  }
  function collectNeutral(next,tilt,now){
@@ -234,8 +234,6 @@ const tiltSteering=(()=>{
   e.preventDefault();
   if(trial)endTrial(false);else $('chooseArrows').click()
  };
- // A CSS quarter turn has the same steering axis as a native left landscape turn.
- const orientation=()=>((screen.orientation?.angle??window.orientation??0)+(turnedScreen?90:0)+360)%360;
  function balance(){
   if(!subscribed||center===null||pitchZero===null||waitingForGrip()||stale||document.hidden||blurred||away||performance.now()-pitchAt>650)return 0;
   const d=delta(pitch-pitchZero)*180/PI;
@@ -266,7 +264,7 @@ const tiltSteering=(()=>{
   toggle.disabled=requesting;
   $('tiltEdit').hidden=!enabled;
   $('tiltHint').textContent=reason||(requesting?'請允許動作與方向存取。':!enabled?'開啟後，左右轉向、前後調整重心。':
-   center===null?'以騎乘姿勢握穩手機，正在校正…':stale?'等待動作訊號…':'左右傾斜轉向，上緣前推或後拉調整重心。點左側「站立」或「坐下」切換騎姿。');
+   center===null?'以騎乘姿勢握穩手機，正在校正…':stale?'等待動作訊號…':'左右傾斜轉向，前傾或後傾調整重心。點左側「站立」或「坐下」切換騎姿。');
   $('tiltHint').classList.toggle('error',!!reason);
   $('tiltState').textContent=requesting?'待授權':!enabled?'左右鍵':center===null?'校正中':stale?'等訊號':'已開啟';
   $('tiltMeter').hidden=!enabled;
@@ -295,10 +293,10 @@ const tiltSteering=(()=>{
  function listenAxis(measure=false){
   clearTimeout(zeroTimer);clearTimeout(timeout);
   grip=null;
-  if(trial&&rotation!==orientation()){
+  if(trial&&rotation!==gameAxis()){
    trial.fixedTurn=trial.fixedLean=null;trial.manual=false;trial.defaultAt=null
   }
-  rotation=orientation();center=centers.get(rotation)??null;count=sum=0;
+  rotation=gameAxis();center=centers.get(rotation)??null;count=sum=0;
   pitchZero=pitchCenters.get(rotation)??null;pitchAt=-Infinity;
   at=directionAt=motionAt=-Infinity;lastDirection=undefined;
   pendingAngle=useGravity=false;disagreeAt=agreeAt=null;
@@ -325,7 +323,7 @@ const tiltSteering=(()=>{
  }
  function sample(e){
   if(!subscribed||!Number.isFinite(e.beta))return;
-  if(rotation!==orientation())listenAxis();
+  if(rotation!==gameAxis())listenAxis();
   // In landscape only beta contributes. Some WebViews omit gamma entirely.
   if(!Number.isFinite(e.gamma)&&abs(rotation%180)!==90)return;
   const next=screenTilt(e.beta,e.gamma??0,rotation);
@@ -347,7 +345,7 @@ const tiltSteering=(()=>{
   if(!subscribed)return;
   const g=e.accelerationIncludingGravity;
   if(!g||!Number.isFinite(g.x)||!Number.isFinite(g.y)||!Number.isFinite(g.z))return;
-  if(rotation!==orientation())listenAxis();
+  if(rotation!==gameAxis())listenAxis();
   const length=hypot(g.x,g.y,g.z),now=performance.now();
   // 過大的加速度不拿來推算轉向與重心。
   if(length<5||length>16)return;
@@ -526,7 +524,7 @@ const tiltSteering=(()=>{
   const focus=()=>{if(blurred){blurred=false;sync()}};
   window.addEventListener('focus',focus);
   window.addEventListener('pointerdown',focus,{capture:true,passive:true});
-  const rotate=()=>{if(subscribed&&rotation!==orientation())listenAxis()};
+  const rotate=()=>{if(subscribed&&rotation!==gameAxis())listenAxis()};
   screen.orientation?.addEventListener?.('change',rotate);
   window.addEventListener('orientationchange',rotate)
  }

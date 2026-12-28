@@ -66,13 +66,17 @@ function install(){
        ridePad.refresh();lessonHUD();totals.cues++;
        const tip=$('lessonText').textContent;
        const cue=document.querySelector('#hud .lessonCue')?.dataset.hint;
-       if(tip.includes('放開離合器回彈')){
+       if(tip.includes('放開離合器，油門保持不動')){
         if(cue!=='離合器'||clutchCharge()<.55||p.pressure!==0)fail('false release',n,tip,charge);
         if(!ready)release=n+12;
         ready=true
        }
        if(p.activeLift&&p.lift>liftAngle&&keys.ArrowUp&&cue!=='油門')fail('missing roll off',tip);
-       if(tip.includes('上緣後拉')&&p.shiftBody>.93)fail('late weight cue',tip,p.shiftBody);
+       if(p.activeLift&&p.lift>liftAngle){
+        modeHUD();
+        if($('wheelText').textContent!=='收油、前傾')fail('conflicting wheelie HUD',tip,$('wheelText').textContent)
+       }
+       if(tip.includes('手機後傾，讓重心移向後輪')&&p.shiftBody>.93)fail('late weight cue',tip,p.shiftBody);
        if(cue==='站立'&&p.standing)fail('already standing',tip)
       }
       if(record.practice.lift||p.backTime||p.fall||down&&!p.activeLift)break
@@ -113,7 +117,10 @@ phoneTest(install,async(page,send)=>{
  for(const i of [0,1,2]){
   await tabs.nth(i).tap();
   assert.equal(await tabs.nth(i).getAttribute('aria-pressed'),'true');
-  if(i===2)assert.match(await page.textContent('#introText'),/離合器.*油門/);
+  const demo=await page.textContent('#introText');
+  assert.doesNotMatch(demo,/上緣|拉桿|回彈/);
+  assert.match(demo,/一檔.*後傾.*油門.*前傾/);
+  if(i===2)assert.match(demo,/按住離合器底部.*上推油門.*放開離合器，油門保持不動.*前輪抬起就鬆開油門/);
   if(await page.locator('#introCard').evaluate(el=>el.scrollHeight>el.clientHeight+2))throw Error('demo clipped')
  }
  for(const [n,id] of ['padStand',null,'padClutch','padGas','padClutch','padGas'].entries()){
@@ -135,7 +142,7 @@ phoneTest(install,async(page,send)=>{
   const wait=fn=>page.waitForFunction(fn,null,{timeout:4000});
   await wait(()=>state10().hint.includes('離合器'));
   await send('Start',pull);await wait(()=>state10().hint.includes('油門'));
-  await send('Start',gas);await wait(()=>state10().hint.includes('回彈'));
+  await send('Start',gas);await wait(()=>state10().hint.includes('放開離合器，油門保持不動'));
   await send('End',pull);await wait(()=>state10().kind==='彈離合器孤輪');
   await send('End');await pose(0,15);
   await wait(()=>state10().score==='彈離合器孤輪')

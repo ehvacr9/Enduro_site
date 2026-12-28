@@ -282,6 +282,7 @@ async function settleStartView(){
 }
 function begin(){
  if(mode!=='garage'&&mode!=='done')return;
+ rideDisplay.start();
  leaveGaragePreview();
  // 只在新的一趟重設，救援、暫停和飛行返回時保留 V 切換的視角。
  firstView=true;rideLook.center(true);camReset=true;plume.clear();hideBoundary();
@@ -346,12 +347,13 @@ function begin(){
     if(orientationGuide.inCore)resumeFromPause(false);
     else orientationGuide.briefing()
    }else beginCountdown()
-  }catch(e){clearPracticeArea();publicRoom.leave();if(model)rideParts(model,false);runConfig=null;soundSet();$('retryLoad').hidden=false;$('loader').hidden=false;$('status').textContent='載入失敗　'+e.message;console.error(e)}
+  }catch(e){rideDisplay.park();clearPracticeArea();publicRoom.leave();if(model)rideParts(model,false);runConfig=null;soundSet();$('retryLoad').hidden=false;$('loader').hidden=false;$('status').textContent='載入失敗　'+e.message;console.error(e)}
  }))
 }
 function garageMode(){
  clearPracticeArea();
  if(touchRide)tiltSteering.parked(true);
+ rideDisplay.park();
  clearRideSounds();
  if(model)rideParts(model,false);
  record.trace=null;trailTraffic.clear();

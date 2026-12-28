@@ -264,7 +264,7 @@ phoneTest(install,async(page,send)=>{
   try{await page.waitForFunction(id=>state().cue.length===1&&state().cue[0]===id,id,{timeout:6500})}
   catch(e){console.error('expected',id,await page.evaluate(()=>state()));throw e}
  };
- for(const [a,b,hint] of [[-18,36,'向右傾斜'],[18,36,'轉回正中'],[0,36,'往前推'],[0,18,'往自己拉'],[0,54,'原來的握姿']]){
+ for(const [a,b,hint] of [[-18,36,'向右傾斜'],[18,36,'轉回正中'],[0,36,'前傾'],[0,18,'後傾'],[0,54,'原來的握姿']]){
   await pose(a,b);await page.waitForFunction(t=>!state().cue.length&&state().hint.includes(t),hint,{timeout:5000})
  }
  await pose(0,36);await cue('padStart');

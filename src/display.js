@@ -1,6 +1,13 @@
 // Game-local viewport. The browser keeps its native event coordinates for
 // hit testing and pointer capture, even when the game is turned clockwise.
-let innerWidth,innerHeight,turnedScreen;
+let innerWidth,innerHeight,turnedScreen,rideFlipped=false,rideAxis=null;
+function viewportAxis(){
+ const angle=screen.orientation?.angle??window.orientation??0;
+ return (angle+(turnedScreen?90:0)+360)%360
+}
+// The sensors keep reporting in device coordinates when the browser turns.
+// Use the same physical landscape side for steering and controls until parking.
+function gameAxis(){return rideAxis?.angle??viewportAxis()}
 function measureScreen(){
  turnedScreen=getComputedStyle(document.documentElement).getPropertyValue('--game-rotated').trim()==='1';
  // 橫拿翻面時，工具列與瀏海可能先換邊，可視範圍稍後才更新。
@@ -10,6 +17,12 @@ function measureScreen(){
   (view.width>view.height)===(window.innerWidth>window.innerHeight);
  const w=visible?round(view.width):window.innerWidth,h=visible?round(view.height):window.innerHeight;
  innerWidth=turnedScreen?h:w;innerHeight=turnedScreen?w:h;
+ const turn=rideAxis?(viewportAxis()-rideAxis.angle+360)%360:0;
+ // Resize and orientation can arrive in either order. Wait out a quarter-turn mismatch.
+ if(turn===0||turn===180){
+  rideFlipped=turn===180;
+  root.classList.toggle('rideFlipped',rideFlipped)
+ }
  if(fit){
   root.style.setProperty('--app-width',innerWidth+'px');
   root.style.setProperty('--app-height',innerHeight+'px');
@@ -20,12 +33,19 @@ function measureScreen(){
 }
 measureScreen();
 window.addEventListener('resize',measureScreen);
-const gameX=e=>turnedScreen?e.clientY:e.clientX;
-const gameY=e=>turnedScreen?innerHeight-e.clientX:e.clientY;
+function gameX(e){
+ const x=turnedScreen?e.clientY:e.clientX;
+ return rideFlipped?innerWidth-x:x
+}
+function gameY(e){
+ const y=turnedScreen?innerHeight-e.clientX:e.clientY;
+ return rideFlipped?innerHeight-y:y
+}
 function gameRect(element){
- const r=element.getBoundingClientRect();
- if(!turnedScreen)return r;
- return {left:r.top,right:r.bottom,top:innerHeight-r.right,bottom:innerHeight-r.left,width:r.height,height:r.width}
+ let r=element.getBoundingClientRect();
+ if(turnedScreen)r={left:r.top,right:r.bottom,top:innerHeight-r.right,bottom:innerHeight-r.left,width:r.height,height:r.width};
+ if(!rideFlipped)return r;
+ return {left:innerWidth-r.right,right:innerWidth-r.left,top:innerHeight-r.bottom,bottom:innerHeight-r.top,width:r.width,height:r.height}
 }
 
 // CSS landscape uses a physical horizontal swipe to scroll vertically.
@@ -70,18 +90,33 @@ bindTurnedScroll(document.querySelector('#modal .dialog'),e=>!!$('bikeReport')||
 
 // One control across the garage, riding and flight. A denied orientation lock
 // must never undo a successful fullscreen request.
-(()=>{
+const rideDisplay=(()=>{
  const root=document.documentElement,buttons=document.querySelectorAll('[data-fullscreen]');
  const hint=$('screenHint'),installed=matchMedia('(display-mode: standalone)');
  const fullApp=matchMedia('(display-mode: fullscreen)');
  const native=()=>document.fullscreenElement||document.webkitFullscreenElement;
  const launched=()=>navigator.standalone||installed.matches||fullApp.matches&&!native();
- let fitted=false,locking=false,nativeActive=false,timer,watch;
+ let fitted=false,nativeActive=false,timer,watch;
+ function unlock(){
+  try{screen.orientation?.unlock?.()}catch{}
+ }
  async function landscape(){
-  if(!touchRide||locking||!screen.orientation?.lock)return;
-  locking=true;
-  try{await screen.orientation.lock('landscape')}catch{/* WebViews use the rotated layout. */}
-  finally{locking=false}
+  if(!touchRide||!screen.orientation?.lock)return;
+  // Never block loading on a browser permission or a pending orientation change.
+  try{await screen.orientation.lock(rideAxis?.type??'landscape')}catch{/* Keep the CSS fallback. */}
+ }
+ function start(){
+  if(!touchRide||rideAxis)return;
+  measureScreen();
+  const angle=viewportAxis(),type=screen.orientation?.type;
+  rideAxis={angle,type:!turnedScreen&&type?.startsWith('landscape-')?type:
+   angle===270?'landscape-secondary':'landscape-primary'};
+  landscape()
+ }
+ function park(){
+  if(!rideAxis)return;
+  rideAxis=null;
+  unlock();measureScreen();landscape()
  }
  function hide(){
   clearTimeout(timer);hint.hidden=true
@@ -92,7 +127,7 @@ bindTurnedScroll(document.querySelector('#modal .dialog'),e=>!!$('bikeReport')||
    clearTimeout(watch);hide();fitted=false;
    if(!nativeActive)landscape()
   }else if(nativeActive&&touchRide){
-   try{screen.orientation?.unlock?.()}catch{}
+   if(rideAxis)landscape();else unlock()
   }
   nativeActive=active;
   root.classList.toggle('fitted',fitted);
@@ -160,12 +195,13 @@ bindTurnedScroll(document.querySelector('#modal .dialog'),e=>!!$('bikeReport')||
   flip=true;syncLayout();clearTimeout(settle);
   settle=setTimeout(syncLayout,420)
  }
- window.addEventListener('pageshow',()=>{sync();syncLayout()});
+ window.addEventListener('pageshow',()=>{sync();syncLayout();if(rideAxis)landscape()});
  window.visualViewport?.addEventListener('resize',syncLayout);
  window.visualViewport?.addEventListener('scroll',syncLayout);
  window.addEventListener('orientationchange',turned);
  screen.orientation?.addEventListener?.('change',turned);
  document.addEventListener('visibilitychange',()=>{if(!document.hidden)syncLayout()});
  sync();measureScreen();
- if(touchRide)landscape()
+ if(touchRide)landscape();
+ return {start,park}
 })();

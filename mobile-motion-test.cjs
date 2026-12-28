@@ -23,6 +23,8 @@ function install(){
   Object.defineProperty(screen.orientation,'angle',{configurable:true,value:angle});
   screen.orientation.dispatchEvent(new Event('change'))
  };
+ // Start a new physical grip between the two independent steering runs.
+ window.changeGrip=angle=>{rideDisplay.park();rotate(angle);rideDisplay.start()};
  window.rotate(90);
  window.calls=0;
  Object.defineProperty(window,'DeviceOrientationEvent',{value:undefined});
@@ -146,7 +148,7 @@ phoneTest(install,async(page,send)=>{
  assert.equal(await page.evaluate(()=>calls),2);
  await page.waitForSelector('#introGuide.briefing[open]');
  assert.match(await page.innerText('#introText'),/向左傾斜/);
- assert.deepEqual(await page.locator('#introText .tiltCue').allTextContents(),['向左傾斜','向右傾斜','上緣前推']);
+ assert.deepEqual(await page.locator('#introText .tiltCue').allTextContents(),['向左傾斜','向右傾斜','前傾','後傾']);
  assert.equal(await page.locator('#lessonSpots rect').count(),0);
  assert.ok(await page.locator('#introCopy').evaluate(el=>el.scrollHeight<=el.clientHeight+2));
  await tap('#introNext');
@@ -278,7 +280,7 @@ phoneTest(install,async(page,send)=>{
  await tap('#padStand');await wait(()=>probe().skills.stand&&!probe().standing);
  console.log('PASS: paused gesture ignored, ride over speed strips standing and sit again');
  for(const side of [1,-1]){
-  await page.evaluate(side=>{replayCheckpoint(1);rotate(side===1?90:270);lean(4*side)},side);
+  await page.evaluate(side=>{replayCheckpoint(1);changeGrip(side===1?90:270);lean(4*side)},side);
   await page.waitForSelector('#introGuide.briefing[open]');
   await wait(()=>probe().active&&probe().tilt===0);
   await tap('#introNext');await wait(()=>probe().mode==='ride');
@@ -296,7 +298,7 @@ phoneTest(install,async(page,send)=>{
   assert.equal(result.standing,side<0);assert.equal(result.flips,0);
   assert.ok(result.minTurn<-.22&&result.maxTurn>.22&&result.minWeight<-.25&&result.maxWeight>.25)
  }
- await page.evaluate(()=>{replayCheckpoint();rotate(90);lean(4)});
+ await page.evaluate(()=>{replayCheckpoint();changeGrip(90);lean(4)});
  await page.waitForSelector('#introGuide.briefing[open]');
  await interrupt();await tap('#introNext');assert.ok(await page.isHidden('#countdown'));await neutral();
  await page.waitForSelector('#countdown',{state:'hidden'});

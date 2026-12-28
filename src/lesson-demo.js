@@ -6,9 +6,9 @@ function lessonBriefing(i){
  const body=back=>tilt&&tiltSteering.hasPitch?bodyCue(back):back?'按住 [S] 後傾':'按住 [W] 前傾';
  const method=i===9?liftChoice():1;
  if(i===9&&touchRide&&method===2)return [
-  '一檔直行，點[站立]',body(true)+'，重心後移',
-  '按住[離合器]底部，保持分離','上推[油門]，等轉速升高',
-  '保持補油，放開[離合器]回彈','抬輪後鬆開[油門]，'+body(false)+'落輪'
+  '一檔低速直行，點[站立]',body(true)+'，重心移向後輪',
+  '按住[離合器]底部不放','上推[油門]，等轉速升高',
+  '放開[離合器]，油門保持不動','前輪抬起就鬆開[油門]，再'+body(false)
  ];
  const lines=[
   ['按 [E] 發動引擎','按住 [空白鍵]，按 [左 Shift] 入一檔',touchRide?'輕推[油門]，上推[離合器]穿過橘色帶':'按住 [↑]，放開 [空白鍵] 起步'],
@@ -23,14 +23,14 @@ function lessonBriefing(i){
   [touchRide?'低速右彎，先按住[右腿]':'低速右彎，按住 [D] 伸右腿',
    (tilt?right:'輕按 [→]')+'，內腳幫助平衡',
    (tilt?'手機轉回正中':'回正')+(touchRide?'，放開[右腿]收腳':'，放開 [D] 收腳')],
-  [method===0?'一檔坐姿，'+body(true):(touchRide?'點[站立]，':'按 [C] 站立，')+body(true),
-   method===2?'拉 [空白鍵]，按 [↑] 補油後放開離合器':(touchRide?'上推':'短按')+' [↑] 抬輪',
-   '收油，'+body(false)+'落輪'],
+  [method===0?'一檔坐姿，'+body(true):(touchRide?'一檔點[站立]，':'一檔按 [C] 站立，')+body(true),
+   method===2?'按住 [空白鍵]，補 [↑] 再放開 [空白鍵]':(touchRide?'上推[油門]':'短按 [↑]')+'，讓前輪抬起',
+   (touchRide?'鬆開[油門]，再':'收油，再')+body(false)+'，讓前輪落地'],
   ['放開 [↑]，車身回正',touchRide?'下滑[煞車]，逐漸加深':'按 [↓] 開始煞車','車速下降後放開 [↓]'],
   ['收油，按住 [空白鍵]',touchRide?'下滑[煞車]到停穩，隨即鬆開':'按 [↓] 煞停，停穩就放開 [↓]','一檔補 [↑]，放開 [空白鍵] 起步']
  ][i];
  if(!i)lines.unshift(tilt?'手機向左傾斜、向右傾斜，再回正':'按 [←] 左轉、[→] 右轉，再回正',
-  tilt&&tiltSteering.hasPitch?'手機上緣前推、後拉，再回正':'按 [W] 前傾、[S] 後傾，再回正');
+  tilt&&tiltSteering.hasPitch?'像校正時一樣前傾、後傾，再回正':'按 [W] 前傾、[S] 後傾，再回正');
  return lines
 }
 function showPracticeDemo(i,place){
