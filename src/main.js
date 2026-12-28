@@ -248,6 +248,7 @@ function begin(){
     record.practice={control:false,restart:false,upshift:false,third:false,downshift:false,stand:false,horn:false,engineBrake:false,leg:false,lift:''}
    }
    else{
+    if(!publicRoom.active)await trailTraffic.prepareFleet();
     trailTraffic.startRide(publicRoom.active);
     if(publicRoom.active)await trailTraffic.prepareRoom();
     trafficDetails??=riderDetails(trailTraffic.pool)
@@ -261,15 +262,19 @@ function begin(){
    if(!lensBuffer)prepareLens();
    // 預設第一人稱會隱藏背號，先上傳貼圖，避免第一次切換追尾視角才建立。
    model.rider.torso.traverse(o=>{if(o.material?.map)renderer.initTexture(o.material.map)});
-   await prepareRidePrograms();
-   await paintLoading(96,'調整後視鏡與水面倒影');
-   reflectTrail(performance.now(),true);reflectBars(performance.now());
-   await paintLoading(98,'繪製起點與儀表');
-   // 晴天也會濺水。先走過完整的離屏繪製與風鏡折射，再清除測試水滴。
-   addDroplet();
-   const releaseWarmup=publicRoom.active?warmRoomModels():null;
-   try{trafficDetails?.gather();renderRide(0)}
-   finally{trafficDetails?.restore();releaseWarmup?.()}
+   // Submit the room shaders for both the screen and offscreen targets.
+   // Warming only the lens target can stall the first low flight or chase view.
+   const releaseWarmup=publicRoom.active?warmRoomModels():plan.lesson?null:trailTraffic.warmFleet();
+   try{
+    await prepareRidePrograms();
+    await paintLoading(96,'調整後視鏡與水面倒影');
+    reflectTrail(performance.now(),true);reflectBars(performance.now());
+    await paintLoading(98,'繪製起點與儀表');
+    // A puddle can wet the lens even in clear weather.
+    addDroplet();
+    try{trafficDetails?.gather();renderRide(0)}
+    finally{trafficDetails?.restore()}
+   }finally{releaseWarmup?.()}
    if(!wx.rain){wipeLens();renderer.render(world,camera)}
    await settleStartView();
    await paintLoading(100,'起點就緒');

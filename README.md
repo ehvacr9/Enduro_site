@@ -1,10 +1,12 @@
-# 光華坑林道 · Guanghua Enduro 0.37.0
+# 光華坑林道 · Guanghua Enduro 0.38.0
 
 [19 款車的喇叭考證與原廠零件圖](docs/horns.md) · [比較 23 種合成喇叭聲](https://guanghua-enduro.fairaura1.chatgpt.site/horns.html)
 
 [正式站](https://guanghua-enduro.fairaura1.chatgpt.site/) · [Beta 測試站](https://guanghua-enduro-beta.fairaura1.chatgpt.site/) · [官方操作指南](docs/guide.md) · [開發與部署指南](docs/maintenance.md)
 
 在瀏覽器中選擇 19 款越野與多用途機車，在車庫聽聲浪與喇叭、看避震和燈號，或先飛到路線上空看地形，再進入林道騎乘。
+
+**0.38.0**　騎乘、3D 飛行和線上模式的近景車輛沿用車庫的材質細節，反光隨林道日照、天空與雨水變化。靠近時可看到車友選用的車款、車殼貼花與金屬加工面，拉遠後自動簡化。
 
 **0.37.0**　19 款車的車庫全車預覽加入分材質反光、金屬加工紋、坐墊縫線與零件接縫陰影。手機可用雙指放大、平移，鬆手停穩後會提升細節清晰度。
 

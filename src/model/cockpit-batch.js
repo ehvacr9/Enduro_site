@@ -5,6 +5,18 @@ function cockpitBatch(root,parts){
  const original=kit?mudMats.get(kitFinish):parts[0].material,surface=original.clone(),depth=new T.MeshDepthMaterial({depthPacking:T.RGBADepthPacking});
  surface.vertexColors=true;surface.color.set(0xffffff);
  const body=mesh(root,riderShape(parts),surface);
+ const metal=original===mudMats.get(solid)&&parts.some(o=>o.geometry.attributes.studioTag);
+ if(metal){
+  const cuts=new Uint8Array(body.geometry.attributes.position.count);
+  let base=0;
+  for(const o of parts){
+   const a=o.geometry.attributes;
+   if(a.studioTag)cuts.set(a.studioTag.array,base);
+   base+=a.position.count
+  }
+  body.geometry.setAttribute('studioTag',new T.BufferAttribute(cuts,1))
+ }
+ const finish=metal?showroom.trailPaint(original,'machine'):original;
  if(kit){
   const tag=new Uint8Array(body.geometry.attributes.position.count*4);
   const stamps=new Uint8Array(tag.length);
@@ -40,10 +52,10 @@ function cockpitBatch(root,parts){
  }
  body.onBeforeRender=body.onBeforeShadow=update;
  for(const mat of [surface,depth]){
-  const family=mat===depth?'depth':kit?'kit':original===mudMats.get(solid)?'finish':'plain';
+  const family=mat===depth?'depth':kit?'kit':metal?'machined':original===mudMats.get(solid)?'finish':'plain';
   mat.customProgramCacheKey=()=>'cockpit-'+parts.length+'-'+family;
   mat.onBeforeCompile=(s,renderer)=>{
-   if(mat===surface)original.onBeforeCompile(s,renderer);
+   if(mat===surface)finish.onBeforeCompile(s,renderer);
    s.uniforms.riderPose={value:pose};
    s.vertexShader='attribute float riderPart; uniform mat4 riderPose['+parts.length+'];\n'+s.vertexShader
     .replace('#include <begin_vertex>','vec3 transformed=(riderPose[int(riderPart)]*vec4(position,1.)).xyz;')
@@ -95,4 +107,5 @@ function rideParts(m,enabled){
   }
  }
  if(m.rideParts)for(const toggle of m.rideParts)toggle(enabled)
+ showroom.ride(m,enabled)
 }

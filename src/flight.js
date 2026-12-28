@@ -349,7 +349,9 @@ async function enterFlight(withMouse=true){
    sun:worldSun.position.clone(),target:worldSun.target.position.clone(),mirror:reflectFactor.value,code:firstView};
   if(a.from==='ride'&&firstView){firstView=false;camReset=true;view(.01)}
   setAirScene(true);
+  if(!publicRoom.active&&a.beacons.length)await trailTraffic.prepareFleet();
   trailTraffic.update(airCam.position,a.beacons);
+  if(a.beacons.length)trafficDetails??=riderDetails(trailTraffic.pool);
   renderer.shadowMap.enabled=false;renderer.shadowMap.autoUpdate=false;renderer.shadowMap.type=T.PCFSoftShadowMap;
   streams.visible=false;
   wetTrace.visible=a.from==='ride'&&a.saved.trace;reflectFactor.value=0;
@@ -357,7 +359,9 @@ async function enterFlight(withMouse=true){
   worldSun.target.position.set(0,0,0);worldSun.position.copy(sunOffset);
   await paintLoading(96,'準備高空地景');
   await aerial.prepare();
-  await paintLoading(98,'預備近地光影');await warmLighting();
+  await paintLoading(98,'預備近地光影');
+  const release=publicRoom.active?warmRoomModels():a.beacons.length?trailTraffic.warmFleet():null;
+  try{await warmLighting()}finally{release?.()}
   world.updateMatrixWorld(true);
   for(let id of ['menu','hud','back','planner'])$(id).hidden=true;
   $('airRoute').textContent=r.short+(a.from==='ride'?'　·　已暫停':'　·　'+kmText(r));
@@ -736,7 +740,7 @@ function flyFrame(h,time){
   try{
    sky.updateMatrixWorld();worldSun.updateMatrixWorld();
    for(const panel of boundaryPanels)if(panel.visible)panel.updateMatrixWorld();
-   if(publicRoom.active)trafficDetails?.gather();
+   trafficDetails?.gather();
    // A water reflection is another scene render. Never let its camera consume
    // the main shadow update. Defer a busy frame but bound shadow age.
    const age=time-shadowStamp,busy=publicRoom.active&&a.beacons.length>=12;
@@ -746,7 +750,7 @@ function flyFrame(h,time){
     renderer.shadowMap.needsUpdate=true;shadowStamp=time;shadowMoved=false
    }
    aerial.renderNear(near,near!==cam)
-  }finally{if(publicRoom.active)trafficDetails?.restore();world.matrixWorldAutoUpdate=auto}
+  }finally{trafficDetails?.restore();world.matrixWorldAutoUpdate=auto}
   if(near!==cam)aerial.draw(cam,true)
  }
  airOverlay(time);a.dirty=false

@@ -549,14 +549,21 @@ function roomBodies(first,capacity){
 // 只在騎乘的繪製區間啟用，與後視鏡、水面共用，交還飛行和暫停畫面前恢復原件。
 function riderDetails(pool){
  const capacity=max(50,pool.length),plane=new T.PlaneGeometry(1,1);
- const alpha=new T.InstancedBufferAttribute(new Float32Array(capacity*4),1).setUsage(T.DynamicDrawUsage);
+ const alpha=new T.InstancedBufferAttribute(new Float32Array(capacity*4*3),3).setUsage(T.DynamicDrawUsage);
  plane.setAttribute('strength',alpha);
  const shade=new T.MeshBasicMaterial({map:shadeTexture,transparent:true,depthWrite:false});
  shade.onBeforeCompile=s=>{
-  s.vertexShader='attribute float strength; varying float weight;\n'+s.vertexShader
+  s.vertexShader='attribute vec3 strength; varying vec3 weight;\n'+s.vertexShader
    .replace('#include <begin_vertex>','#include <begin_vertex>\n weight=strength;');
-  s.fragmentShader='varying float weight;\n'+s.fragmentShader
-   .replace('#include <color_fragment>','#include <color_fragment>\n diffuseColor.a*=weight;')
+  s.fragmentShader='varying vec3 weight;\n'+s.fragmentShader
+   .replace('#include <color_fragment>',`#include <color_fragment>
+    if(weight.y>0.){
+     vec2 xy=(vMapUv-.5)*vec2(1.28,2.62);
+     vec2 gap=vec2(xy.x*6.7,(abs(xy.y)-weight.y)*3.4);
+     float planted=xy.y>0.?weight.z:1.;
+     diffuseColor.a+=.82*(1.-smoothstep(.015,1.,dot(gap,gap)))*planted;
+    }
+    diffuseColor.a*=weight.x;`)
  };
  const lamps=new T.InstancedMesh(boxGeo,new T.MeshBasicMaterial(),capacity);
  const shadows=new T.InstancedMesh(plane,shade,alpha.count);
@@ -601,7 +608,9 @@ function riderDetails(pool){
     if(o.material.opacity>0){
      matrix.copy(o.matrixWorld).scale(size.set(width,height,1));
      shadows.setMatrixAt(shadows.count,matrix);
-     alpha.setX(shadows.count++,o.material.opacity)
+     // Only wheels get contact patches, never boots or seated riders.
+     const gap=o===contacts[0]&&owner.motor?owner.bike.base*.5:0;
+     alpha.setXYZ(shadows.count++,o.material.opacity,gap,gap?1-smooth(.01,.12,owner.lift||0):0)
     }
     hide(o)
    }

@@ -107,6 +107,14 @@ function restoreFlightDetail(){
 // 依鏡頭至包圍球最近處的距離決定細節。進入和離開的門檻錯開，避免邊緣閃動。
 function flightDetail(v,farPlane){
  const a=flight;
+ // A stationary solo rider needs a new pose only at the detail boundary.
+ // Evaluate before the 3 m terrain threshold, including slow close passes.
+ if(!publicRoom.active)for(const r of a.beacons){
+  const root=r.rig?.root;
+  if(root&&trailTraffic.soloDetail(r,root.position.distanceToSquared(v))){
+   r.rig.pose(r,1);root.updateMatrixWorld(true)
+  }
+ }
  if(a.lastTile.distanceToSquared(v)<9&&abs(a.lastFar-farPlane)<10)return;
  a.lastTile.copy(v);a.lastFar=farPlane;
  const crowded=publicRoom.active&&a.beacons.length>=12;

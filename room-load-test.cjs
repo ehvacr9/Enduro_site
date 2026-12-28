@@ -39,6 +39,7 @@ function trajectory(i,ms){
 }
 function observe(profile){
  const stats=window.run={samples:[],network:[],longTasks:[]};
+ stats.resources=()=>({...renderer.info.memory,programs:renderer.info.programs.length});
  if(PerformanceObserver.supportedEntryTypes.includes('longtask')){
   new PerformanceObserver(list=>{
    if(stats.on)for(const entry of list.getEntries()){
@@ -177,6 +178,20 @@ function observe(profile){
   try{
    for(let n=0;n<models.length;n++){
     const batch=motorBatches.get(n),pieces=[],pair=[nearMotorcycle(n),nearMotorcycle(n)];
+    const rich=!!showroom.packed;
+    // The reference applies joint transforms to individual meshes rather than
+    // using gl_InstanceID. Compare the same material in both renders.
+    const reference=rich?solid.clone():solid;
+    if(rich){
+     reference.customProgramCacheKey=()=>'ungrouped-motorcycle';
+     reference.onBeforeCompile=s=>showroom.packed(s,{value:models[n].shopCrank});
+     const keys=new Set(pair[0].panels.map(p=>p.material.customProgramCacheKey()));
+     for(const k of ['vinyl','graphic','tank'])if(!keys.has('peer-'+k))throw Error('missing '+k+' on bike '+n);
+     const stamp=pair[0].panels[0].geometry.attributes.studioTag.array;
+     for(const tag of [machining.mould,machining.tread,machining.slider,machining.header,machining.can]){
+      if(!stamp.some(v=>(v>>4)===tag))throw Error('missing tag '+tag+' on bike '+n)
+     }
+    }
     const empty=capture();
     for(const [i,b] of pair.entries()){
      const g=b.panels[0].geometry,ids=g.attributes.bikeJoint.array,index=g.index.array;
@@ -189,8 +204,12 @@ function observe(profile){
       const copy=new T.BufferGeometry();
       copy.setAttribute('position',g.attributes.position);copy.setAttribute('color',g.attributes.color);
       if(g.attributes.finishTag)copy.setAttribute('finishTag',g.attributes.finishTag);
+      if(rich){
+       copy.setAttribute('studioTag',g.attributes.studioTag);
+       copy.setAttribute('normal',g.attributes.normal)
+      }
       copy.setIndex(g.index);copy.setDrawRange(start,k-start);
-      const part=new T.Mesh(copy,solid);part.layers.set(28);part.matrixAutoUpdate=false;
+      const part=new T.Mesh(copy,reference);part.layers.set(28);part.matrixAutoUpdate=false;
       if(j)part.matrix.fromArray(b.poses,(j-1)*16);
       part.matrix.scale(V(1,1,1).multiplyScalar(32767/12000));
       pieces.push(part);b.root.add(part)
@@ -214,6 +233,7 @@ function observe(profile){
     stats.draws+=solo.calls;stats.batched+=merged.calls;
     batch.clear();for(const o of batch.panels)o.layers.disable(28);
     for(const o of pieces)o.geometry.dispose();
+    if(rich)reference.dispose();
     for(const b of pair){
      b.root.traverse(o=>o.layers.disable(28));b.root.position.set(0,0,0);b.root.rotation.y=0;
      for(const o of b.panels)o.visible=true;
@@ -437,7 +457,10 @@ function metrics(stage,{samples:s,network:n,longTasks},hostGaps){
   const timers=[];
   try{
    page.setDefaultTimeout(130000);
-   page.on('console',msg=>{if(/Shader Error|INVALID_OPERATION|GL_INVALID|CONTEXT_LOST/i.test(msg.text()))errors.push(msg.text().slice(0,200))});
+   page.on('console',msg=>{if(/Shader Error|INVALID_OPERATION|GL_INVALID|CONTEXT_LOST/i.test(msg.text())){
+    if(!errors.length)console.error(msg.text().slice(0,1400));
+    errors.push(msg.text().slice(0,200))
+   }});
    page.on('pageerror',e=>{if(!errors.length)console.error(e.message);errors.push(e.message)});
    const outfit=['aviator-3','prospect','element','sepro','sg12','bomber','pro55','dual','el-pro'];
    await page.addInitScript(items=>{
@@ -498,6 +521,7 @@ function metrics(stage,{samples:s,network:n,longTasks},hostGaps){
     return ext?gl.getParameter(ext.UNMASKED_RENDERER_WEBGL):'WebGL'
    }));
    const trace=tracing?await require('./ride-trace.cjs')(page,true):null;
+   const memoryProbe=process.argv.includes('--memory')?await page.context().newCDPSession(page):null;
    async function sample(name){
     const main=name==='ride'||name==='flight';
     phaseOrigin=Date.now();
@@ -518,7 +542,18 @@ function metrics(stage,{samples:s,network:n,longTasks},hostGaps){
     console.log("peer max send gap",maxGap,"max host timer delay ms",maxHost-50,"min available MiB",Math.round(minFree/1048576));
     metrics(name,await page.evaluate(()=>{run.on=false;return run}),hostGaps);
     if(trace&&main)await trace.stop();
+    if(memoryProbe){
+     // Sample outside the timed frames. Report JS and external storage separately.
+     await memoryProbe.send('HeapProfiler.collectGarbage');
+     const {usedSize,backingStorageSize}=await memoryProbe.send('Runtime.getHeapUsage');
+     const mb=v=>+(v/1048576).toFixed(2);
+     console.log('memory',JSON.stringify({stage:name,heap:mb(usedSize),backing:mb(backingStorageSize),...await page.evaluate(()=>run.resources())}))
+    }
     if(profile||name==='high')console.log("buffers",name,JSON.stringify(await page.evaluate(()=>buffers())));
+    if(process.env.ROOM_SHOTS){
+     fs.mkdirSync(process.env.ROOM_SHOTS,{recursive:true});
+     await page.screenshot({path:process.env.ROOM_SHOTS+'/'+(mobile?'phone':'desktop')+'-'+name+'.png',scale:'css'})
+    }
     assert.deepEqual(errors.slice(0,4),[])
    }
    await page.waitForFunction(()=>state()[0]==='ride');

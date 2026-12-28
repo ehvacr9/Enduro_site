@@ -46,7 +46,7 @@ function fair(p,c,pts,w,center=0,bevel=.012){
 const solid=new T.MeshPhongMaterial({vertexColors:true,flatShading:true,specular:0x202020,shininess:38});
 const rigidGeometry=new WeakSet(),finishGroups=new WeakMap();
 // 車庫用的局部處理。在合併前標記加工面，避免把整組引擎、前叉當成同一種金屬。
-const machining={fastener:1,cut:2,seam:3,fin:4,header:5,can:6,tread:7,link:8,slider:9,anodized:10,cover:11,spoke:12,sprocket:13};
+const machining={fastener:1,cut:2,seam:3,fin:4,header:5,can:6,tread:7,link:8,slider:9,anodized:10,cover:11,spoke:12,sprocket:13,mould:14};
 function machined(o,kind){o.userData.machining=kind;return o}
 // Three bits for the finish, five for local occlusion. Project inward
 // from the axle / crankcase so cavities remain dark under diffuse light.

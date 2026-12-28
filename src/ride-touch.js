@@ -221,6 +221,9 @@ const ridePad=(()=>{
   $('rideKeys').before($('miniAxis'));
   pad.hidden=false;
   pad.oncontextmenu=e=>e.preventDefault();
+  // 返回鍵在 pointerup 就會收起飛行介面。阻止同一指的相容 click
+  // 重新命中下層騎乘工具列，下一次獨立點按仍可立刻暫停。
+  airBack.addEventListener('touchend',e=>e.preventDefault(),{passive:false});
   // 拖曳鏡頭後的下一次點按，以及第二根手指的操作，都可能收不到 click。
   // 抬指時必須仍在原鍵內，並攔下部分瀏覽器隨後補送的原生 click。
   for(const button of [cameraButton,airBack,$('beam'),$('padWipe'),$('miniAxis'),$('miniOpen'),$('pause')]){
