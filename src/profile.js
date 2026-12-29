@@ -60,7 +60,20 @@ function viewportReport(){
  };
  show('current')
 }
-function showProfile({backToRoom}={}){
+// 只在第一次有資格上榜的結算邀請。重開成績、領取水晶球或切頁都不重複詢問。
+let finishNameOffered=false;
+async function offerFinishName(){
+ const score=record.result,button=$('finishProfile'),key='ghk/finish-name-offered-v1';
+ if(finishNameOffered||!standings.online||!score?.ticket||standings.displayName()||!button)return;
+ if(!await score.ticket||finishNameOffered||record.result!==score||mode!=='done'||button!==$('finishProfile')||
+   $('modal').hidden||$('actionConfirm').open||crystalViewer.active||standings.displayName())return;
+ try{if(localStorage.getItem(key))return;localStorage.setItem(key,'1')}catch{}
+ finishNameOffered=true;
+ const accepted=await confirmAction('恭喜完騎！要替成績署名嗎？',
+  '設定玩家名稱並確認後，就能將這趟 '+format(score.time/100)+' 登錄到排行榜。也可以先保留在本機。','設定玩家名稱','稍後再說');
+ if(accepted&&record.result===score&&mode==='done'&&!standings.displayName())showProfile({forScore:true})
+}
+function showProfile({backToRoom,forScore=false}={}){
  const done=mode==='done',paused=mode==='pause',online=standings.online;
  if(mode!=='garage'&&!done&&!paused)return;
  const previous=standings.user(),score=done&&record.result;
@@ -184,10 +197,11 @@ function showProfile({backToRoom}={}){
   input.value=name;
   const alias=$('profileAlias');
   if(!alias.value||alias.value===alias.defaultValue)alias.value=alias.defaultValue=publicRoom.alias||roomIdentity.read();
-  $('profileSave').textContent=user?'更新玩家名稱':'儲存玩家名稱';
+  $('profileSave').textContent=user?'更新玩家名稱':forScore?'登錄成績':'儲存玩家名稱';
+  if(forScore&&!user)$('nameHint').textContent='輸入玩家名稱（1 至 14 字）。確認啟用線上紀錄後，這趟成績就會送出。';
   $('privacyLabel').textContent=user?'已啟用跨裝置同步':'線上紀錄';
   $('profilePrivacy').textContent=user?'收藏與戰績已綁定同步碼。':'啟用後可同步收藏、最佳紀錄並登錄排行榜。';
-  $('profileRegister').hidden=!!user||!online;
+  $('profileRegister').hidden=!!user||!online||forScore;
   $('myCode').hidden=!user;
   $('syncState').textContent=librarySync.message;
   $('restoreForm').hidden=!online||!!user&&(done||paused);
@@ -255,6 +269,7 @@ function showProfile({backToRoom}={}){
    await standings.identifyPlayer(recover?null:name,recover?restore.value:null);
    if(score&&record.result===score&&!previous)standings.send(score);
    if(!current())return;
+   if(forScore){close();return}
    page(recover);
    if(!standings.temporary)msg.textContent=(recover?'已取回':'已儲存')+'「'+standings.displayName()+'」'
   }catch(e){msg.textContent=e.message}
@@ -273,7 +288,7 @@ function showProfile({backToRoom}={}){
   field.value=field.defaultValue=alias;
   msg.textContent=stored?'已儲存公開顯示名稱。':'無法寫入瀏覽器，顯示名稱僅在本次有效。'
  };
- $('playerForm').onsubmit=e=>{e.preventDefault();save('save')};
+ $('playerForm').onsubmit=e=>{e.preventDefault();save(forScore?'register':'save')};
  $('profileRegister').onclick=()=>save('register');
  $('restoreForm').onsubmit=e=>{e.preventDefault();save('restore')};
  $('refreshRecords').onclick=librarySync.sync;

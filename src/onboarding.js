@@ -334,7 +334,7 @@ const orientationGuide=(()=>{
  }
  function briefing(replay=false){
   if(!plan.lesson||mode!=='pause'||dialog.open||check>=plan.targets.length||p.finishShot)return;
-  reviewing=replay;lesson=true;index=check;
+  reviewing=replay;lesson=true;index=lessonFocus();
   navHUD();
   display(index===plan.targets.length-1?'flag':index===0?'keys':'map',lessonNames[index],lessonBriefing(index),plan.targets.length)
  }

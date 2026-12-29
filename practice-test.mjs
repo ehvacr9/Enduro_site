@@ -185,9 +185,11 @@ function practiceTest(){
  console.log('Figure eight markers and closest centreline distance',markers.length,clearance);
  practiceMarkers={cones:new T.InstancedMesh(cones.geometry,cones.material,markers.length),props:markers};
  check=legLesson;
- assert.equal(plan.targets.length,11);
+ assert.equal(plan.targets.length,9);
  assert.equal(lessonItems.length,plan.targets.length);
- assert.deepEqual(lessonItems.slice(5,8).map(item=>item[1]),['leg','stand','control']);
+ assert.deepEqual(lessonItems.map(item=>item[1]),['launch','upshift','third','gates','fourth','downshift','leg','stand','lift']);
+ assert.ok(plan.targets[thirdLesson].metres<310&&plan.targets[gateLesson].metres>426&&plan.targets[fourthLesson].metres>625);
+ assert.ok(lessonItems[gateLesson][2]===3&&lessonItems[downLesson][2]===4);
  assert.equal(lessonItems[8][1],'lift');
  const entryBands=eightOffsets.map(d=>({m:loop.begin+d,a:along(loop.begin+d),half:2.18}));
  assert.ok(entryBands[0].m>plan.targets[legLesson-1].metres&&entryBands[1].m<loop.begin);
@@ -359,7 +361,7 @@ function practiceTest(){
  }
  console.log('Passed 19 figure eights, no straight-line credit, both inside legs, peg returns and rescue');
  check=liftLesson;record.station=null;
- const corner=plan.stages[2].end,end=plan.targets[restartLesson];
+ const corner=plan.stages[2].end,end=plan.targets[liftLesson];
  assert.ok(end.z>-2&&end.z<2&&end.fz>.95);
  const incoming=along(corner-6),outgoing=along(corner+6);
  assert.ok(delta(outgoing.heading-incoming.heading)<-1.2);

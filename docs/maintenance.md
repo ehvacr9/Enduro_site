@@ -1,5 +1,11 @@
 # 開發與部署指南
 
+## 0.63.0 計時首度完騎與九段教學
+
+- 新收藏先展示水晶球，返回成績後由 offerFinishName 檢查未取名、計時憑證與同一筆結算。首次詢問以瀏覽器儲存的 ghk/finish-name-offered-v1 記錄。使用 node finish-name-test.cjs 以本機排行榜驗證取消、同意及送出的時間。
+- 教學按實際路段移動檢查點。lessonFocus 可在起步接合及最後一錐提早更新提示，不移動車輛、導航與救援座標。路線鎖定的地名以道路定位。結算有九段、十個成果，首段包含轉向與起步。
+- 使用 node practice-test.mjs、node trail-test.mjs 測試物理與檔位。建置後使用 node tutorial-test.cjs、node mobile-guides-test.cjs 檢查完整教學與手機操作。
+
 ## 0.62.5 免取名進站
 
 - 完成車庫載入及手機方向提示後直接依原設定啟動導覽。用 `node entry-test.cjs` 檢查空白名稱、怠速、註冊取消與同步碼還原。

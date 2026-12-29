@@ -1,9 +1,9 @@
 const {phoneTest,assert}=require('./mobile-test-phone.cjs');
 
-// Use the actual third lesson and frame integrator. Only the approach to the first cone is scripted.
+// Use the actual slalom lesson and frame integrator. Only the approach to the first cone is scripted.
 function probe(){
  window.inCourse=()=>mode==='ride'&&$('countdown').hidden;
- window.drillCones=()=>{pauseRide();check=plan.targets.length;retryLesson(2)};
+ window.drillCones=()=>{pauseRide();check=plan.targets.length;retryLesson(gateLesson)};
  window.eightPreview=()=>{
   const loop=plan.eight,t=(loop.near+loop.far)/2;
   const [x,z]=dinghu.point(0,t);
@@ -11,7 +11,7 @@ function probe(){
   cam.position.set(x,getHeight(x,z)+20,z);
   cam.up.set(dinghu.fz,0,-dinghu.fx);
   cam.lookAt(x,getHeight(x,z),z);
-  // Move the active camera too so terrain visibility follows the preview instead of the third lesson.
+  // Move the active camera too so terrain visibility follows the preview instead of the slalom lesson.
   check=legLesson;setPracticeArea(check,true);
   const q=along(loop.begin+4);
   resetState(q.s);p.x=q.x;p.z=q.z;p.heading=q.heading;p.nav=q;

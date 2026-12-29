@@ -10,7 +10,9 @@ function install(){
    selected=index;b=bikes[index];model=garageBike(index);
    rideParts(model,true);world.add(model.root);record.coat=coats[index]
   }
-  check=stage;record.practice={};setPracticeArea(stage);
+  check=lessonItems.findIndex(([,key])=>key===stage);
+  if(check<0)throw Error('Unknown shift exercise '+stage);
+  record.practice={};setPracticeArea(check);
   const q=along(record.station.from);
   resetState(q.s);p.heading=q.heading;p.neutral=!gear;p.gear=gear||1;
   p.v=speed??min(6,b.road[0]*.7);p.vx=p.v*sin(q.heading);p.vz=-p.v*cos(q.heading);
@@ -29,7 +31,7 @@ function install(){
   if(p.coupling>0&&p.coupling<1&&p.pressure>0&&p.pressure<1&&p.v>.1)run.partial+=h;
   if(p.lift>run.lift){run.lift=p.lift;run.kind=p.liftKind}
   if(keys.KeyA||keys.KeyD||p.standing||p.signal||hornInputs.size)run.other=true;
-  if(!run.credit&&(skills.upshift||skills.downshift||skills.third)){
+  if(!run.credit&&(skills.upshift||skills.downshift||skills.third||skills.fourth)){
    run.credit=round(run.elapsed*1000);
    run.early=!!(p.shift||p.padShift||keys.Space||p.pressure<1)
   }
@@ -39,7 +41,7 @@ function install(){
   run.impulse=max(run.impulse,p.impulse)
  };
  window.shiftState=()=>({...run,mode,skills:record.practice,pending:p.padShift||p.lessonShift,
-  clutch:p.clutch,gear:p.neutral?0:p.gear,stalled:p.stalled,v:p.v,feathered:p.feathered,pressure:p.pressure,
+  clutch:p.clutch,gear:p.neutral?0:p.gear,stalled:p.stalled,v:p.v,pressure:p.pressure,
   held:!!(keys.ArrowUp||keys.Space||keys.ArrowDown||keys.KeyS||ridePad.pull!=null)})
 }
 phoneTest(install,async(page,send)=>{
@@ -65,21 +67,21 @@ phoneTest(install,async(page,send)=>{
  let count=0;
  const lifts=[],standingLifts=[],grounded=[];
  for(let i=0;i<19;i++){
-  const {name}=await page.evaluate(i=>setupShift([i,0,7,0]),i);
+  const {name}=await page.evaluate(i=>setupShift([i,0,'launch',0]),i);
   await send('Start',clutch,up);await send('End',up);
   await wait(()=>shiftState().gear===1&&shiftState().clutch===1);
   await send('Start',light);await send('Move',half);
-  await wait(()=>shiftState().feathered);
+  await wait(()=>shiftState().partial>.22);
   const s=await state();
-  assert.ok(!s.skills.control&&s.partial>.2&&s.pressure>0&&s.pressure<1,JSON.stringify(s));
+  assert.ok(s.partial>.2&&s.pressure>0&&s.pressure<1,JSON.stringify(s));
   assert.equal(await page.getAttribute('#gear','data-clutch'),'friction');
-  await send('End',half);await wait(()=>shiftState().skills.control&&shiftState().clutch===0);
+  await send('End',half);await wait(()=>shiftState().pressure===1&&shiftState().clutch===0&&shiftState().v>1.35);
   await send('End');await wait(()=>!shiftState().held);
   const launch=await state();
   assert.deepEqual(launch.gears,[0,1]);
   assert.ok(!launch.stalled&&!launch.impulse&&!launch.other&&launch.v>1,JSON.stringify(launch));
   // The clutch exercise now starts from a complete stop.
-  await page.evaluate(i=>setupShift([i,1,9,0]),i);
+  await page.evaluate(i=>setupShift([i,1,'lift',0]),i);
   await send('Start',clutch,full,back);
   await wait(()=>shiftState().pulse>.96&&shiftState().elapsed>.48);
   await send('End',clutch);
@@ -89,7 +91,7 @@ phoneTest(install,async(page,send)=>{
   if(wheel.kind==='彈離合器孤輪'&&wheel.lift>0)lifts.push(name);
   else{
    // Keep the same lever action but move the rider's weight further back by standing.
-   await page.evaluate(i=>setupShift([i,1,9,0]),i);
+   await page.evaluate(i=>setupShift([i,1,'lift',0]),i);
    await page.tap('#padStand');
    await send('Start',clutch,full,back);
    await wait(()=>shiftState().pulse>.96&&shiftState().elapsed>.55);
@@ -104,10 +106,10 @@ phoneTest(install,async(page,send)=>{
   assert.ok(!wheel.stalled&&!wheel.other,JSON.stringify(wheel));
   console.log(name,'start/partial',s.v.toFixed(1),'m/s, pop',wheel.impulse.toFixed(2),wheel.kind||'grounded',Math.round(wheel.lift*180/Math.PI),'deg');
   const result=[];
-  for(const [gears,stage,key] of [[[1,2],1,'upshift'],[[2,3],3,'third'],[[4,3,2],4,'downshift'],[[3,2],4,'downshift']]){
-   await page.evaluate(args=>setupShift(args),[i,gears[0],stage]);
+  for(const [gears,key] of [[[1,2],'upshift'],[[2,3],'third'],[[3,4],'fourth'],[[4,3,2],'downshift'],[[3,2],'downshift']]){
+   await page.evaluate(args=>setupShift(args),[i,gears[0],key]);
    // Stay clear of the physical end stop. A little above the bite point must not shift.
-   if(stage===1){
+   if(key==='upshift'){
     await send('Start',top);await send('Move',{...top,y:top.y+4+lever.height*.28});
     await wait(()=>shiftState().pressure>0&&shiftState().pressure<1);
     await send('Start',up);await send('End',up);
@@ -116,7 +118,7 @@ phoneTest(install,async(page,send)=>{
     assert.equal(partial.gear,1,name+' rejected in friction zone');
     assert.ok(!partial.credit);await send('End')
    }
-   if(stage<4){
+   if(key!=='downshift'){
     // Two fingers land together, with the gear button first. Reopen gas promptly.
     await send('Start',up,clutch);await send('End');
     await send('Start',gas);await page.waitForTimeout(100);await send('End')
@@ -137,20 +139,21 @@ phoneTest(install,async(page,send)=>{
    assert.deepEqual(s.gears,gears,msg);
    assert.equal(s.mode,'ride',msg);
    assert.ok(!s.early&&!s.impulse&&!s.stalled&&!s.other,msg);
-   assert.equal(!!s.skills.downshift,stage===4,msg);
+   assert.equal(!!s.skills.downshift,key==='downshift',msg);
    // Each continuous section credits only its own shift, even when practising it in isolation.
-   assert.equal(!!s.skills.upshift,stage===1,msg);
-   assert.equal(!!s.skills.third,stage===3,msg);
-   if(gears[0]===3)assert.ok(s.pulse>.1&&s.peak>0,msg);
+   assert.equal(!!s.skills.upshift,key==='upshift',msg);
+   assert.equal(!!s.skills.third,key==='third',msg);
+   assert.equal(!!s.skills.fourth,key==='fourth',msg);
+   if(gears[0]===3&&key==='downshift')assert.ok(s.pulse>.1&&s.peak>0,msg);
    result.push(s.credit);count++;
-   if(gears[0]===3)console.log(name,result.join('/'),'ms to credit, blip peak above idle',Math.round(s.peak),'rpm')
+   if(gears[0]===3&&key==='downshift')console.log(name,result.join('/'),'ms to credit, blip peak above idle',Math.round(s.peak),'rpm')
   }
  }
  console.log('Passed',count,'live phone shifts on 19 bikes')
  console.log('Clutch lifts',lifts.length,lifts.join(','),'standing',standingLifts,'grounded',grounded);
  assert.ok(lifts.length);
  // A system-cancelled clutch gesture must not finish a skill on the player's behalf.
- await page.evaluate(()=>setupShift([0,2,3]));
+ await page.evaluate(()=>setupShift([0,2,'third']));
  await send('Start',clutch,up);await send('End',up);
  await page.waitForFunction(()=>shiftState().gear===3&&shiftState().clutch===1);
  await send('Cancel');
@@ -161,7 +164,7 @@ phoneTest(install,async(page,send)=>{
  // Releasing outside the lever, manually easing it out, and system interruption
  // must never count as a clutch pop, even after a sustained rev.
  for(const action of ['cancel','edge','ease']){
-  await page.evaluate(()=>setupShift([0,1,9,0]));
+  await page.evaluate(()=>setupShift([0,1,'lift',0]));
   await send('Start',clutch,full);
   await wait(()=>shiftState().pulse>.96&&shiftState().elapsed>.4);
   if(action==='cancel')await send('Cancel');

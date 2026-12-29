@@ -1591,7 +1591,7 @@ source.push(`
   const savedPlan=plan,oldStart=started,oldCheck=check,previous=record.practice;
   plan=lessonRoute;touchRide=true;started=true;
   for(let i=0;i<bikes.length;i++)for(const up of [true,false])for(const quick of [true,false]){
-   clearKeys();check=up?1:4;
+   clearKeys();check=up?secondLesson:downLesson;
    setup(i,launchS);p.v=4;p.gear=up?1:2;record.practice={};
    keys.Space=true;ridePad.pull=1;
    clutchStep(step,false);manualShift(up);
@@ -1625,6 +1625,7 @@ source.push(`
   const tap=(up,at)=>{const code=up?'ShiftLeft':'ControlLeft';press(code,at);press(code,at+8,false)};
   const lever=(at,down)=>{recordPadAxis('pull',down?1:null,last+at);press('Space',at,down)};
   function beginShift(i,g){
+   check=g>=3?downLesson:secondLesson;
    setup(i,launchS);clearKeys();steeringEvents.length=0;heldAt.clear();record.practice={};
    ridePad.gas=0;ridePad.pull=null;p.gear=g;p.v=4;p.rpm=max(b.idle,p.v*b.rev/b.road[g-1])
   }
@@ -1654,12 +1655,12 @@ source.push(`
    reductions.push(round(100*(1-matched/coast)));
    for(const delay of [-25,0,25]){
     beginShift(i,2);tap(true,30);lever(30+delay,true);lever(65,false);replay();
-    assert.ok(p.gear===3&&record.practice.third&&record.practice.upshift&&!record.practice.downshift,b.code+' stagger '+delay)
+    assert.ok(p.gear===3&&record.practice.third&&!record.practice.upshift&&!record.practice.downshift,b.code+' stagger '+delay)
    }
    beginShift(i,1);tap(true,0);lever(0,true);tap(true,45);lever(55,false);
    assert.equal(steeringEvents[0].code,'Space');
    replay();
-   assert.ok(p.gear===3&&record.practice.third&&record.practice.upshift,b.code+' rapid upshifts');
+   assert.ok(p.gear===3&&record.practice.third&&!record.practice.upshift,b.code+' rapid upshifts');
    for(const gap of [8,25,50,65,90,150]){
     beginShift(i,4);lever(0,true);tap(false,0);tap(false,gap);lever(gap+5,false);
     replay(500,()=>{if(p.gear===3)assert.ok(!record.practice.downshift)});
@@ -1677,7 +1678,7 @@ source.push(`
    beginShift(i,2);p.v=0;lever(0,true);tap(true,0);lever(100,false);
    replay(500,j=>{if(j===6)p.v=4});
    assert.ok(p.gear===3&&!record.practice.third&&!record.practice.upshift);
-   beginShift(i,2);lever(0,true);tap(false,0);tap(false,25);lever(50,false);replay();
+   beginShift(i,2);check=downLesson;lever(0,true);tap(false,0);tap(false,25);lever(50,false);replay();
    assert.ok(!p.neutral&&p.gear===1&&record.practice.downshift);
    beginShift(i,3);lever(0,true);tap(false,0);lever(130,false);
    recordPadAxis('gas',.8,last+30);recordPadAxis('gas',0,last+140);
@@ -1712,7 +1713,7 @@ source.push(`
     p.rpm=max(b.idle,v*b.rev/b.road[gear-1])
    }
    function rideTicks(n){for(let j=0;j<n;j++)rideStep(step)}
-   assert.equal(lessonItems.length,11);
+   assert.equal(lessonItems.length,9);
    assert.ok(!practiceList().some(([key])=>key==='transfer'||key==='balance'));
    for(const stand of [0,1]){
     enterDrill(standLesson,1,4.5);p.stand=stand;
@@ -1728,11 +1729,24 @@ source.push(`
     assert.ok(front&&rear&&knee<=.058&&(stand?knee>.001:knee===0),b.code+' both wheels and knees');
     record.station=station
    }
-   enterDrill(controlLesson,2,4);
-   ridePad.pull=.5;rideTicks(34);assert.ok(!p.feathered);
-   keys.ArrowUp=.28;rideTicks(40);
-   assert.ok(p.feathered&&!record.practice.control,b.code+' find friction zone');
-   ridePad.pull=null;rideTicks(24);assert.ok(record.practice.control,b.code+' feed back power');
+   // On the first straight, prompts can advance without jumping to the next physical checkpoint.
+   enterDrill(secondLesson,1,6);check=0;p.nav.metres=12;lessonPractice(step);
+   assert.ok(record.practice.launch&&lessonFocus()===secondLesson);
+   function upshift(target){
+    keys.Space=true;ridePad.pull=1;clutchStep(step,false);manualShift(true);
+    const skill=lessonItems[target][1];
+    for(let j=0;j<20;j++){clutchStep(step,false);driveTrain(step,p.v);lessonPractice(step)}
+    assert.ok(!record.practice[skill]);
+    keys.Space=false;ridePad.pull=null;
+    for(let j=0;j<40;j++){clutchStep(step,false);driveTrain(step,p.v);lessonPractice(step)}
+    assert.ok(record.practice[skill],b.code+' '+skill)
+   }
+   upshift(secondLesson);assert.equal(lessonFocus(),thirdLesson);
+   upshift(thirdLesson);assert.equal(p.gear,3);assert.equal(check,0);
+   check=gateLesson;const oldStation=record.station;
+   record.station={passed:2};assert.equal(lessonFocus(),gateLesson);
+   record.station.passed=3;assert.equal(lessonFocus(),fourthLesson);
+   p.v=10;upshift(fourthLesson);assert.equal(p.gear,4);record.station=oldStation;
    for(const sign of [-1,1]){
     const foot=sign>0?'KeyD':'KeyA';
     for(const when of ['straight','outside','before','during']){
@@ -1751,34 +1765,16 @@ source.push(`
      assert.equal(!!record.practice.leg,expected,b.code+' '+when+' return '+sign)
     }
    }
-   enterDrill(brakeLesson,1,5);
-   keys.ArrowDown=.42;rideTicks(40);assert.ok(p.slowed,b.code+' decelerate');
-   enterDrill(brakeLesson,1,1.55);
-   keys.ArrowDown=.45;rideTicks(18);assert.ok(p.slowed,b.code+' slow roll braking');
-   enterDrill(restartLesson,1,3);
-   // Brake released just before standstill, then select neutral. No reverse or
-   // coasting input can award a launch, and the stop survives both gear changes.
-   rideTicks(3);keys.Space=true;ridePad.pull=1;keys.ArrowDown=.5;
-   p.v=.18;lessonPractice(step);
-   delete keys.ArrowDown;p.v=.04;lessonPractice(step);
-   assert.ok(p.stopped&&!record.practice.restart,b.code+' brake release tolerance');
-   p.v=0;manualShift(false);lessonPractice(step);
-   assert.ok(p.neutral&&p.stopped&&!record.practice.restart,b.code+' neutral at stop');
-   p.walk.active=true;p.walk.hold=.6;p.walk.speed=.7;lessonPractice(step);
-   assert.ok(!record.practice.restart,b.code+' walking backwards');
-   enterDrill(restartLesson,1,3);
-   rideTicks(3);keys.Space=true;ridePad.pull=1-b.friction.bite;keys.ArrowDown=.58;
-   for(let j=0;j<140&&p.v>0;j++)rideTicks(1);
-   assert.ok(p.stopped&&!record.practice.restart,b.code+' stop in gear');
-   rideTicks(80);
-   assert.ok(!p.walk.active&&!p.walk.speed,b.code+' holding brake after stop');
-   delete keys.ArrowDown;keys.ArrowUp=.41;rideTicks(16);assert.ok(!record.practice.restart);
-   delete keys.Space;ridePad.pull=.5;rideTicks(34);assert.ok(!record.practice.restart);
-   ridePad.pull=null;rideTicks(125);
-   assert.ok(record.practice.restart&&!p.stalled,b.code+' restart in first')
+   enterDrill(liftLesson,3,8);
+   const savedArea=record.station,from=plan.targets[liftLesson-1].metres;
+   record.station={logs:logOffsets.map(d=>({m:from+d}))};
+   p.nav.metres=from+logOffsets.at(-1)+5;
+   assert.match(controlHint(),/直行.*左轉回停車場/);
+   p.nav.metres=plan.stages[2].end-1;assert.match(controlHint(),/左轉進停車場/);
+   record.station=savedArea;
   }
   touchRide=false;ridePad.pull=null;clearKeys();plan=saved;record.practice=prior;check=oldCheck;started=oldStart;
-  console.log('Passed low speed clutch control, turn support, progressive braking and stop/restart on all 19 bikes')
+  console.log('Passed launch to third, fourth after cones, turn support and direct return to parking on all 19 bikes')
  }
  setup(0,launchS);clearKeys();p.neutral=true;rescue();
  for(let j=0;j<840;j++)rideStep(step);

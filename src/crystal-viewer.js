@@ -395,7 +395,8 @@ const crystalViewer=(()=>{
   if(mode==='garage'){lastChoice=-1;displayGarage(0)}
   else renderer.render(world,camera);
   if(a.prize&&audio)scheduleAudioIdle(130);
-  $(a.prize?'globePrize':'inspectGlobe')?.focus({preventScroll:true})
+  $(a.prize?'globePrize':'inspectGlobe')?.focus({preventScroll:true});
+  if(a.prize)offerFinishName()
  }
  function open(i,r,w,prize=false){
   if(active||!globes.first({bike:i,route:r,weather:w}))return;

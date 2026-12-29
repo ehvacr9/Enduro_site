@@ -281,7 +281,6 @@ const ridePad=(()=>{
    if(button&&(e.type==='pointercancel'||e.type==='lostpointercapture')&&
       (button===clutch||button.dataset.control==='ShiftLeft'||button.dataset.control==='ControlLeft')){
     p.padShift=p.lessonShift=null;
-    if(button===clutch){p.featherTime=0;p.feathered=false}
     for(let i=steeringEvents.length-1;i>=0;i--){
      const item=steeringEvents[i];
      if(item.fromPad&&(item.code==='ShiftLeft'||item.code==='ControlLeft'))steeringEvents.splice(i,1)

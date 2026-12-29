@@ -177,10 +177,14 @@ async function exercise(browser,id,[device,...sizes]){
      return [p.nav.metres===m,!!p.nav.rejoin]
     };
     window.qaFinish=()=>{
-     record.drill=null;check=restartLesson;setPracticeArea(check);
+     record.drill=null;check=liftLesson;setPracticeArea(check);
      const q=record.station.end;
      resetState(q.s);p.x=q.x;p.z=q.z;p.heading=q.heading;p.v=2;started=true;mode='ride';
      navigate(step);if(p.finishShot)endFinishShot()
+    };
+    window.qaTimedFinish=()=>{
+     started=true;elapsed=242.16;check=plan.targets.length;
+     complete();if(p.finishShot)endFinishShot()
     };
     window.qaCourse=()=>['cones','entry','strips','approach','logs'].map(k=>practiceMarkers?.visible&&practiceMarkers[k].visible?practiceMarkers[k].count:0);
     thumbnails();choose(0);`);
@@ -204,7 +208,15 @@ async function exercise(browser,id,[device,...sizes]){
    window.qaTaps++;window.qaPress=e.target.closest('button')?.dataset.control
   }},true)
  },{standalone:id==='app',windows:process.platform==='win32'});
- const tap=q=>page.tap(q),wait=(q,timeout=15000)=>page.waitForSelector(q,{timeout});
+ // Windows WebKit can stall on Playwright's scroll-into-view before sending a touch.
+ // Record slow dispatches separately from the actual response and layout checks.
+ const tap=async q=>{
+  const start=Date.now();
+  await page.tap(q,{timeout:process.platform==='win32'?30000:12000});
+  const ms=Date.now()-start;
+  if(ms>3000){(run.slowTaps??=[]).push({q,ms});console.log(id,'slow tap',q,ms)}
+ };
+ const wait=(q,timeout=15000)=>page.waitForSelector(q,{timeout});
  const settle=async()=>{await page.waitForTimeout(260);await page.evaluate(()=>new Promise(ok=>requestAnimationFrame(()=>requestAnimationFrame(()=>ok()))))};
  const resize=async v=>{
   current=v;
@@ -317,7 +329,7 @@ async function exercise(browser,id,[device,...sizes]){
   await shot(name,'#modal','#close '+required,extra);await tap('#close')
  };
  try{
-  await page.goto(origin+'/');
+  await page.goto(origin+'/',{timeout:60000});
   if(current.turned){
    await wait('#turnPrompt[open]');
    const file=id+'-P-orientation.png';
@@ -521,7 +533,25 @@ async function exercise(browser,id,[device,...sizes]){
    },frozen);
    console.log('Timed ride paused at',frozen.elapsed,'s, speed',frozen.v,'m/s, then resumed')
   }
-  await tap('#home');await tap('#confirmOK');await wait('#start');
+  if(id==='app'){
+   await tap('#home');await tap('#confirmOK')
+  }else{
+   await page.evaluate(()=>qaTimedFinish());await wait('#crystalContinue');
+   assert.ok(await page.isHidden('#actionConfirm'));await tap('#crystalContinue');
+   await wait('#actionConfirm[open]');
+   await shot('finish-name','#actionConfirm','#confirmOK #confirmCancel','#confirmNote');
+   if(id==='se'){
+    await tap('#confirmCancel')
+   }else{
+    await tap('#confirmOK');await wait('#profileName');
+    assert.equal(await page.inputValue('#profileName'),'');
+    assert.equal(await page.innerText('#profileSave'),'登錄成績');
+    await shot('score-profile','#modal','#profileName #profileSave #close','#nameHint');
+    await tap('#accept')
+   }
+   await wait('#return');assert.ok(await page.isHidden('#actionConfirm'));await tap('#return')
+  }
+  await wait('#start');
   if(id==='app'||id==='se'){
    await tap('#routeSelect');await tap('#lessonRoute');await tap('#lockRoute');
    await tap('#keys');await tap('#garageReplay');
@@ -567,10 +597,11 @@ async function exercise(browser,id,[device,...sizes]){
  fs.mkdirSync(out,{recursive:true});
  execFileSync(process.execPath,['build.mjs','--beta','1'],{stdio:'inherit'});
  report.version=fs.readFileSync('VERSION','utf8').trim();
- const browser=await webkit.launch();report.engine=browser.version();
- try{
-  for(const [id,entry] of Object.entries(profiles))if(!filter||id===filter)await exercise(browser,id,entry)
- }finally{await browser.close()}
+ // Release the preceding WebGL process and its drawing buffers before the next device.
+ for(const [id,entry] of Object.entries(profiles))if(!filter||id===filter){
+  const browser=await webkit.launch();report.engine=browser.version();
+  try{await exercise(browser,id,entry)}finally{await browser.close()}
+ }
  const views=report.runs.flatMap(r=>r.views);
  const failures=report.runs.flatMap(r=>r.errors).length+views.filter(v=>v.issues.length).length;
  console.log(views.length+' screenshots, '+failures+' failed checks. '+out+'/index.html');

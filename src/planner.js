@@ -303,7 +303,12 @@ function drawPlan(){
   let q=r.targets[i],[x,y]=xy(q);if(!inMap(x,y))continue;
   g.fillStyle='#fff6d4';g.strokeStyle='#0e2926';g.lineWidth=1.8;g.beginPath();g.arc(x,y,s<.66?3.3:4.3,0,TAU);g.fill();g.stroke()
  }
- if(r.lesson)for(const [index,name] of [[2,'沿牆右彎'],[4,'頂湖路'],[6,'76 巷'],[9,'南牆']])tag(r.targets[index],name);
+ if(r.lesson){
+  // 地名跟著道路，練習順序和數量變更不會移動標籤。
+  const pins=tracks[33].pins;
+  tag(at(pins[5]),'沿牆右彎');tag(at(pins[15]),'頂湖路');
+  tag(at(pins[19]),'76 巷');tag(at(span(32,.25)),'南牆')
+ }
  const flags=r.free?[false]:[false,true],edgeTop=u.minY,edgeBottom=u.maxY;
  for(let end of flags){
   let [x,y]=xy(r.lesson?(end?r.nodes.at(-1):r.nodes[0]):at(end?finish:launchS));if(!inMap(x,y))continue;
