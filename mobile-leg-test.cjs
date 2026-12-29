@@ -20,7 +20,7 @@ function probe(){
    nav:{...q,dist:0},steer:0,lean:0});
   contactRide(0,true)
  };
- window.drillLeg=()=>{pauseRide();check=plan.targets.length;retryLesson(6)}
+ window.drillLeg=()=>{pauseRide();check=plan.targets.length;retryLesson(legLesson)}
 }
 
 phoneTest(probe,async(page,send)=>{
@@ -50,7 +50,7 @@ phoneTest(probe,async(page,send)=>{
  await page.evaluate(()=>drillLeg());
  await page.waitForSelector('#introGuide.briefing[open]');
  assert.match(await page.textContent('#introText'),/右腿.*右迴轉.*左迴轉.*放開/s);
- assert.match(await page.textContent('#introGuide'),/先右後左/);
+ assert.match(await page.textContent('#introGuide'),/減速過丘.*遠錐右轉.*近錐左轉/);
  await page.waitForSelector('#lessonDiagram .bank');
  if(process.argv.includes('--shots')){
   await page.waitForFunction(()=>Number(document.querySelector('#lessonDiagram .ground').style.opacity)>.7);
@@ -91,5 +91,5 @@ phoneTest(probe,async(page,send)=>{
  await wait(()=>legs().ok&&legs().leg===0);
  await wait(()=>document.getElementById('lessonTitle').textContent.includes('✓'));
  assert.equal(await page.locator('#padLegs .lessonCue').count(),0);
- console.log('PASS: low-speed side cues, stage 7 figure-eight, both legs, independent steering and peg return')
+ console.log('PASS: low-speed side cues, stage 6 figure-eight, both legs, independent steering and peg return')
 }).catch(e=>{console.error(e);process.exitCode=1});

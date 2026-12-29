@@ -28,7 +28,7 @@ function install(){
  window.showResults=(drill=false)=>{
   $('introGuide').close();
   check=plan.targets.length;
-  record.practice={steering:true,balance:true,control:true,upshift:true,gates:true,third:true,leg:true,transfer:true};
+  record.practice={steering:true,control:true,upshift:true,gates:true,third:true,leg:true};
   record.drill=drill?{index:1,saved:{downshift:true}}:null;
   finishLesson()
  };
@@ -81,7 +81,7 @@ function install(){
   };
   switch(i){
    case 0:
-    s.balance=s.steering=true;
+    s.steering=true;
     step('發動');step('離合器',{stalled:false,ignitionPending:false});
     step('升檔',{clutch:1},{Space:true});step('油門',{neutral:false},{Space:true});
     step('離合器',{clutch:.52},{ArrowUp:.4});
@@ -93,14 +93,11 @@ function install(){
     break;
    case 3:step('油門',{v:4});shift(true,3);break;
    case 4:shift(false,2);s.downshift=true;step(null);break;
-   case 8:step('站立');step(null,{standing:true});step('坐下',{awaitSeat:true});break;
-   case 5:
-    step(null,{transferPhase:0});step(null,{transferPhase:1});step(null,{transferPhase:2});
-    s.transfer=true;step(null,{v:4});break;
-   case 7:
+   case standLesson:step('站立');step(null,{standing:true});step('坐下',{awaitSeat:true});break;
+   case controlLesson:
     step('離合器');step('油門',{clutch:.5});step('離合器',{}, {ArrowUp:.3});
     step('離合器',{feathered:true},{ArrowUp:.3});s.control=true;step(null,{clutch:0});break;
-   case 6:{
+   case legLesson:{
     const loop=record.station.eight;
     step(null);
     p.nav.metres=loop.first+3;
@@ -113,7 +110,7 @@ function install(){
     step('左腿',{steer:-.5,lean:-.06});
     s.leftLeg=s.leg=true;step(null);break
    }
-   case 9:{
+   case liftLesson:{
     step(null,{v:3});
     const log=record.station.logs[0];
     p.nav.metres=log.m-model.l-.75;
@@ -124,8 +121,8 @@ function install(){
     step('油門',{shiftBody:.8},{Space:true});
     step(null,{activeLift:true,lift:.25});break
    }
-   case 10:step('油門',{v:6},{ArrowUp:.3});step('煞車');step('煞車',{slowed:true},{ArrowDown:.4});break;
-   case 11:
+   case brakeLesson:step('油門',{v:6},{ArrowUp:.3});step('煞車');step('煞車',{slowed:true},{ArrowDown:.4});break;
+   case restartLesson:
     step('離合器');step('煞車',{clutch:.9},{Space:true});
     step('煞車',{v:0,stopped:true},{Space:true,ArrowDown:.5});step('油門',{}, {Space:true});
     step('離合器',{}, {ArrowUp:.4});s.restart=true;step(null,{v:3,clutch:0});break
@@ -246,7 +243,7 @@ phoneTest(install,async(page,send)=>{
   assert.equal(await page.innerText('#heading'),'新手教學已完成');
   if(process.argv.includes('--shots'))await page.screenshot({path:'dist/finish-'+size[0]+'.png',scale:'css'});
   await page.tap('#viewPractice');
-  for(const [name,count] of [['results',18],['stages',16],['drill',18]]){
+  for(const [name,count] of [['results',16],['stages',15],['drill',16]]){
    if(name==='stages')await page.tap('#lessonFrom');
    if(name==='drill'){
     await page.tap('#stageGrid [data-stage="10"]');
@@ -258,19 +255,19 @@ phoneTest(install,async(page,send)=>{
    if(audit.bad.length||audit.count!==count)failures.push([name,size,audit]);
    if(process.argv.includes('--shots'))await page.screenshot({path:'dist/'+name+size[0]+'x'+size[1]+'.png',scale:'css'})
   }
-  await page.tap('#skillGrid [data-stage="8"]');
+  await page.tap('#skillGrid [data-stage="7"]');
   await page.tap('#retryLesson');
   await page.waitForSelector('#introGuide.briefing[open]');
-  assert.equal(await page.evaluate(()=>state().stage),8);
-  for(let i=0;i<12;i++){
+  assert.equal(await page.evaluate(()=>state().stage),7);
+  for(let i=0;i<11;i++){
    const [info,issues]=await page.evaluate(i=>[previewGuide(i),inspectGuide()],i);
    results.push(info.hint);
    if(issues.length)failures.push(['lesson',size,i+1,issues]);
-   if(i===9){
+   if(i===8){
     assert.equal(await page.locator('#liftMethods').count(),0);
     assert.match(await page.textContent('#introText'),/減速.*煞車.*站立.*後傾.*油門.*快速放開/);
    }
-   if(process.argv.includes('--shots')&&size[0]===844&&size[1]===390&&[1,8,9].includes(i))await page.screenshot({path:'dist/lesson'+i+'.png',scale:'css'})
+   if(process.argv.includes('--shots')&&size[0]===844&&size[1]===390&&[1,5,7,8].includes(i))await page.screenshot({path:'dist/lesson'+i+'.png',scale:'css'})
    const steps=await page.evaluate(i=>stepsAt(i),i);
    if(steps.length)failures.push(['actions',size,i+1,steps])
   }
@@ -285,7 +282,7 @@ phoneTest(install,async(page,send)=>{
   try{await page.waitForFunction(id=>state().cue.length===1&&state().cue[0]===id,id,{timeout:6500})}
   catch(e){console.error('expected',id,await page.evaluate(()=>state()));throw e}
  };
- for(const [a,b,hint] of [[-18,36,'向右傾斜'],[18,36,'轉回正中'],[0,36,'前傾'],[0,18,'後傾'],[0,54,'原來的握姿']]){
+ for(const [a,b,hint] of [[-18,36,'向右傾斜'],[18,36,'轉回正中']]){
   await pose(a,b);await page.waitForFunction(t=>!state().cue.length&&state().hint.includes(t),hint,{timeout:5000})
  }
  await pose(0,36);await cue('padStart');
@@ -351,13 +348,13 @@ phoneTest(install,async(page,send)=>{
   await page.tap('#introNext');assert.equal(await page.evaluate(()=>state().mode),'ride');assert.ok(await page.isHidden('#countdown'))
  };
  const small={...fuel,y:gas.y+gas.height*.35},brake={...fuel,y:gas.y+gas.height*.74};
- await drill(7);await cue('padClutch');
+ await drill(6);await cue('padClutch');
  assert.ok(await page.isVisible('#padClutch.railCue'));
  await send('Start',top,small);await send('Move',{...top,y:top.y+r.height*.28+4});
  await wait(()=>state().feathered&&!state().skills.control);
  await send('End',pos(.5));await wait(()=>state().skills.control);await send('End');
- await drill(10);await send('Start',brake);await wait(()=>state().slowed);await send('End');
- await drill(11);await send('Start',pos(0),brake);
+ await drill(9);await send('Start',brake);await wait(()=>state().slowed);await send('End');
+ await drill(10);await send('Start',pos(0),brake);
  await wait(()=>state().stopped&&!state().skills.restart);await send('End',brake);
  await send('Start',small);await send('Move',pos(.5));
  await wait(()=>state().speed>.1&&!state().skills.restart);
@@ -366,5 +363,5 @@ phoneTest(install,async(page,send)=>{
  await page.evaluate(()=>showResults());
  await page.tap('#accept');await page.waitForSelector('#menu');
  assert.deepEqual(failures,[],JSON.stringify(failures));
- console.log('Passed guide choice, 12 gyro lessons and both completion screens in 6 phone layouts, live motion, starting, clutch engagement and quick shifting')
+ console.log('Passed guide choice, 11 gyro lessons and both completion screens in 6 phone layouts, live motion, starting, clutch engagement and quick shifting')
 }).catch(e=>{console.error(e);process.exitCode=1});

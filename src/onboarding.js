@@ -251,8 +251,8 @@ const orientationGuide=(()=>{
   $('introText').innerHTML=!lesson?keysIn(text):'<ol>'+text.map(line=>'<li>'+lessonLine(line)+'</li>').join('')+'</ol>';
   $('lessonDiagram').hidden=!lesson;
   const note=$('lessonResumeNote');
-  const reminder=lesson&&(!reviewing||index===9)?(index===legLesson?'沿 8 字箭頭先右後左，長按彎內腳，回正收腿。':
-   index===9?liftNote():
+  const reminder=lesson&&(!reviewing||index===liftLesson||index===legLesson)?(index===legLesson?'減速過丘，繞遠錐右轉，再繞近錐左轉。':
+   index===liftLesson?liftNote():
    index===standLesson?'讓腿吸收顛簸，減少上身晃動。':
    index?lessonItems[index][2]+' 檔行進中接手':'沿箭頭騎一圈，動作可以邊騎邊試。'):'';
   note.textContent=reminder;
@@ -391,5 +391,6 @@ const orientationGuide=(()=>{
  // Safari 工具列和安全區可能晚於 resize 更新，追蹤當前按鈕的最終尺寸。
  for(const id of ['list','cockpit','routeSelect','routeScroll','lockRoute','boardMap','prepTools','kitStage','kitPanel','kitRack','washStation','washFlow','washExit','launch','spec','tools'])layout.observe($(id));
  return {onEntry,briefing,replay,review,did,afterRide,onGarage,
+  get tourPending(){return phase==='report'},
   get inCore(){return phase==='core'}}
 })();

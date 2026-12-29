@@ -64,12 +64,12 @@ function inspectRider(){
   return JSON.stringify([from,end.metres,...(logs||gates||bands||[]).map(v=>v.m)])
  }
  window.retryAll=()=>{
-  for(let i=0;i<12;i++){
+  for(let i=0;i<lessonItems.length;i++){
    retryLesson(i);
    const origin=along(plan.targets[i-1]?.metres||0);
    if(section()!==sections[i])throw Error('mismatched section '+i);
-   if(i===6&&!$('introText').textContent.includes('長按'))throw Error('leg instructions');
-   if(i===9&&($('liftMethods')||$('introTitle').textContent!=='彈離合器孤輪'))throw Error('unexpected wheelie demo');
+   if(i===legLesson&&!$('introText').textContent.includes('長按'))throw Error('leg instructions');
+   if(i===liftLesson&&($('liftMethods')||$('introTitle').textContent!=='彈離合器孤輪'))throw Error('unexpected wheelie demo');
    $('introNext').click();
    if(mode!=='ride'||hypot(p.x-origin.x,p.z-origin.z)>.01||abs(delta(p.heading-origin.heading))>.01)throw Error('wrong entry '+i+' '+JSON.stringify([p.x,p.z,origin.x,origin.z]));
    record.practice[lessonItems[i][1]]=true;
@@ -77,7 +77,7 @@ function inspectRider(){
    if(check!==i)throw Error('shortened section '+i);
    const q=record.station.end;
    p.x=q.x;p.z=q.z;p.heading=q.heading;navigate(step);
-   if(check!==12)throw Error('wrong exit '+i);
+   if(check!==plan.targets.length)throw Error('wrong exit '+i);
    p.finishShot=null;finishLesson()
   }
   return sections.length
@@ -108,7 +108,7 @@ function inspectRider(){
    }
    p.x=end.x;p.z=end.z;p.heading=end.heading;navigate(step);
    if(check!==i+1||$('introGuide').open||!$('countdown').hidden)throw Error('interrupted '+i);
-   if(i<11&&(mode!=='ride'||p!==rider||p.v!==5||p.gear!==2||p.rpm!==3900||keys.ArrowUp!==.42||
+   if(i<plan.targets.length-1&&(mode!=='ride'||p!==rider||p.v!==5||p.gear!==2||p.rpm!==3900||keys.ArrowUp!==.42||
       p.x!==end.x||p.z!==end.z||p.heading!==end.heading))throw Error('vehicle reset '+i);
    progress.push(check)
   }
@@ -367,7 +367,7 @@ async function tour(browser,mobile,width,height,reduced,edge=0){
    assert.ok(await page.isHidden('#introGuide'));
    assert.ok(await page.isHidden('#planner'));
    assert.equal(await page.textContent('#routeLabel'),'新手教學');
-   assert.doesNotMatch(await page.innerText('#lessonTitle'),/12/);
+   assert.doesNotMatch(await page.innerText('#lessonTitle'),/\d+ \/ \d+/);
    assert.deepEqual(await page.evaluate(()=>rideOutfit()),outfit);
    assert.equal(await saved(),before);
    assert.ok(await page.isVisible('#home'))
@@ -396,7 +396,7 @@ async function tour(browser,mobile,width,height,reduced,edge=0){
    await page.waitForTimeout(400);assert.ok((await page.evaluate(()=>look()))[0]>1.6);
    await page.keyboard.press('v');console.log('mouse return and orbit passed')
   }
-  assert.deepEqual(await page.evaluate(()=>rideCourse()),Array.from({length:12},(_,i)=>i+1));
+  assert.deepEqual(await page.evaluate(()=>rideCourse()),Array.from({length:11},(_,i)=>i+1));
   await page.waitForSelector('#lapWelcome');
   assert.equal(await page.innerText('#heading'),'新手教學已完成');
   for(const selector of ['#heading','#viewPractice','#accept']){
@@ -404,12 +404,12 @@ async function tour(browser,mobile,width,height,reduced,edge=0){
    assert.ok(rect&&rect.x>=0&&rect.y>=0&&rect.x+rect.width<=width+1&&rect.y+rect.height<=height+1,selector)
   }
   assert.ok(await page.isHidden('#introGuide'));assert.ok(await page.isHidden('#lessonReport'));
-  assert.equal(await page.innerText('#accept'),'回到車庫');
+  assert.equal(await page.innerText('#accept'),'開始介面導覽');
   if(process.env.GUIDE_SHOTS)await page.screenshot({path:'dist/guide-'+width+'-lap.png',scale:'css'});
   if(!mobile||width===844){
    await press('#viewPractice');await page.waitForSelector('#lessonReport');
-   assert.equal(await page.evaluate(()=>retryAll()),12);
-   console.log(prefix,'all 12 single sections match full course')
+   assert.equal(await page.evaluate(()=>retryAll()),11);
+   console.log(prefix,'all 11 single sections match full course')
   }
   await press('#accept');
   await page.waitForSelector('#menu:visible');

@@ -662,7 +662,7 @@ function weatherUI(){
 }
 function modeHUD(){
  const tilt=round(p.lift/degree),near=p.lift/ceilingAngle();
- const practice=plan.lesson&&check===9;
+ const practice=plan.lesson&&check===liftLesson;
  const landing=practice&&(p.overLog||p.lift>liftAngle&&!approachingPracticeLog());
  const status=p.backTime?'後翻':near>.79||landing?(touchRide?'收油、前傾':'收油 / W'):practice?'越過橫木':p.lift>.53?'穩住油門':'抬輪';
  hudHidden('tiltLab',!p.activeLift&&!p.backTime);

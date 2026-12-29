@@ -13,7 +13,7 @@ function install(){
  }
  let stream,latest=0;
  window.holdPhone=(r,t)=>{clearInterval(stream);emit(r,t);stream=setInterval(()=>emit(r,t),20)};
- window.drill=()=>{pauseRide();check=plan.targets.length;retryLesson(9)};
+ window.drill=()=>{pauseRide();check=plan.targets.length;retryLesson(liftLesson)};
  // Run the approach from the real section entry without waiting for the renderer.
  window.approachWood=()=>{
   if(p.nav.metres-record.station.from>5||p.neutral||p.gear!==1)throw Error('unexpected drill entry');
@@ -33,17 +33,17 @@ function install(){
   let now=Math.max(latest,performance.now())+800;
   Object.defineProperty(performance,'now',{configurable:true,value:()=>now});
   const issues=[],stats=[],totals={runs:0,cues:0,landings:0,limited:0,guard:0};
-  const begin=along(plan.targets[8].metres);
+  const begin=along(plan.targets[liftLesson-1].metres);
   const config=record.station;
   const original=selected;
   try{
-   mode='ride';check=9;started=true;
+   mode='ride';check=liftLesson;started=true;
    for(let i=0;i<bikes.length;i++){
     selected=i;b=bikes[i];model=garageBike(i);
     const result=[b.code];stats.push(result);
     for(let method=0;method<8;method++){
      clearKeys();record.practice={};
-     record.station={from:plan.targets[8].metres,end:plan.targets[9],props:[]};
+     record.station={from:plan.targets[liftLesson-1].metres,end:plan.targets[liftLesson],props:[]};
      resetState(begin.s);p.heading=begin.heading;p.neutral=false;p.v=method>=2?0:liftEntrySpeed();p.rpm=max(b.idle,p.v*b.rev/b.road[0]);
      p.vx=p.v*sin(p.heading);p.vz=-p.v*cos(p.heading);contactRide(0,true);
      const fail=(...args)=>{if(issues.length<12)issues.push([b.code,method,...args])};

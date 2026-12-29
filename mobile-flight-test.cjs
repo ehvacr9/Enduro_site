@@ -8,7 +8,7 @@ function install(){
   const object=root[key],m=new T.Matrix4();
   object.getMatrixAt(key==='cones'?object.count-1:0,m);
   const x=m.elements[12],z=m.elements[14];
-  const q=(key==='strips'?root.standBands:key==='logs'?root.logSites:root.slowBands)[0].a;
+  const q=(key==='entry'?root.entryBands:key==='strips'?root.standBands:key==='logs'?root.logSites:root.slowBands)[0].a;
   if(key!=='cones'&&hypot(x-q.x,z-q.z)>.01)throw Error('flight and wheel positions differ');
   const yaw=key==='cones'?0:q.heading;
   placeFlight({x:x-6*sin(yaw),z:z+6*cos(yaw),y:getHeight(x,z)+3.5,yaw,pitch:.47});
@@ -40,7 +40,7 @@ phoneTest(install,async(page,send)=>{
  await page.tap('#introSkip');await page.tap('#skyLaunch');
  await page.waitForSelector('#loader',{state:'hidden'});
  await wait(()=>airProbe().mode==='fly');await shot('start');
- for(const [key,count] of [['strips',5],['approach',2],['logs',3],['cones',null]]){
+ for(const [key,count] of [['entry',2],['strips',5],['approach',2],['logs',3],['cones',null]]){
   const actual=await page.evaluate(k=>viewCourse(k),key);
   assert.ok(count===null?actual>2:actual===count,key);
   await frames(5);await shot(key)

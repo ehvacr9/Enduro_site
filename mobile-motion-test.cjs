@@ -168,7 +168,7 @@ phoneTest(install,async(page,send)=>{
  assert.equal(await page.evaluate(()=>calls),2);
  await page.waitForSelector('#introGuide.briefing[open]');
  assert.match(await page.innerText('#introText'),/向左傾斜/);
- assert.deepEqual(await page.locator('#introText .tiltCue').allTextContents(),['向左傾斜','向右傾斜','前傾','後傾']);
+ assert.deepEqual(await page.locator('#introText .tiltCue').allTextContents(),['向左傾斜','向右傾斜']);
  assert.equal(await page.locator('#lessonSpots rect').count(),0);
  assert.ok(await page.locator('#introCopy').evaluate(el=>el.scrollHeight<=el.clientHeight+2));
  await tap('#introNext');
@@ -276,10 +276,10 @@ phoneTest(install,async(page,send)=>{
  const backward=await page.evaluate(()=>probe().balance);
  assert.ok(backward>forward+.02&&backward<forward+.09,'small extra rearward response at the same angle');
  await page.evaluate(()=>lean(4,1,false,-20));
- await wait(()=>probe().weight<-.55&&probe().skills.leans?.[-1]);
+ await wait(()=>probe().weight<-.55&&!probe().skills.leans);
  await page.evaluate(()=>lean(4,1,false,20));
- await wait(()=>probe().weight>.55&&probe().skills.leans?.[1]);
- await neutral();await wait(()=>probe().skills.balance);
+ await wait(()=>probe().weight>.55&&!probe().skills.leans);
+ await neutral();await wait(()=>probe().balance===0);
  assert.ok(!await page.evaluate(()=>probe().standing));
  await page.evaluate(()=>lean(18));await wait(()=>probe().steer>.3);
  await page.evaluate(()=>heave(1));assert.ok(!await page.evaluate(()=>probe().standing));

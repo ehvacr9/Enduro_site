@@ -1712,16 +1712,11 @@ source.push(`
     p.rpm=max(b.idle,v*b.rev/b.road[gear-1])
    }
    function rideTicks(n){for(let j=0;j<n;j++)rideStep(step)}
-   enterDrill(5,2,6);
-   keys.balance=.72;rideTicks(40);
-   assert.ok(!p.transferPhase&&!record.practice.transfer,'rear first');
-   keys.balance=-.68;rideTicks(52);assert.equal(p.transferPhase,1);
-   keys.balance=.71;rideTicks(52);assert.equal(p.transferPhase,2);
-   assert.ok(!record.practice.transfer,'must return to neutral');
-   keys.balance=0;rideTicks(54);assert.ok(record.practice.transfer,b.code+' weight transfer');
+   assert.equal(lessonItems.length,11);
+   assert.ok(!practiceList().some(([key])=>key==='transfer'||key==='balance'));
    for(const stand of [0,1]){
-    enterDrill(8,1,4.5);p.stand=stand;
-    const a=plan.targets[7],station=record.station;
+    enterDrill(standLesson,1,4.5);p.stand=stand;
+    const a=plan.targets[standLesson-1],station=record.station;
     record.station={bands:[{a,half:2.18}]};
     let knee=0,front=0,rear=0;
     for(let j=-62;j<=62;j++){
@@ -1733,7 +1728,7 @@ source.push(`
     assert.ok(front&&rear&&knee<=.058&&(stand?knee>.001:knee===0),b.code+' both wheels and knees');
     record.station=station
    }
-   enterDrill(7,2,4);
+   enterDrill(controlLesson,2,4);
    ridePad.pull=.5;rideTicks(34);assert.ok(!p.feathered);
    keys.ArrowUp=.28;rideTicks(40);
    assert.ok(p.feathered&&!record.practice.control,b.code+' find friction zone');
@@ -1741,7 +1736,7 @@ source.push(`
    for(const sign of [-1,1]){
     const foot=sign>0?'KeyD':'KeyA';
     for(const when of ['straight','outside','before','during']){
-     enterDrill(6,1,lessonItems[6][3]);
+     enterDrill(legLesson,1,lessonItems[legLesson][3]);
      if(when!=='during')keys[foot]=true;
      if(when==='during')keys.tilt=sign*.68;
      rideTicks(29);
@@ -1756,11 +1751,11 @@ source.push(`
      assert.equal(!!record.practice.leg,expected,b.code+' '+when+' return '+sign)
     }
    }
-   enterDrill(10,1,5);
+   enterDrill(brakeLesson,1,5);
    keys.ArrowDown=.42;rideTicks(40);assert.ok(p.slowed,b.code+' decelerate');
-   enterDrill(10,1,1.55);
+   enterDrill(brakeLesson,1,1.55);
    keys.ArrowDown=.45;rideTicks(18);assert.ok(p.slowed,b.code+' slow roll braking');
-   enterDrill(11,1,3);
+   enterDrill(restartLesson,1,3);
    // Brake released just before standstill, then select neutral. No reverse or
    // coasting input can award a launch, and the stop survives both gear changes.
    rideTicks(3);keys.Space=true;ridePad.pull=1;keys.ArrowDown=.5;
@@ -1771,7 +1766,7 @@ source.push(`
    assert.ok(p.neutral&&p.stopped&&!record.practice.restart,b.code+' neutral at stop');
    p.walk.active=true;p.walk.hold=.6;p.walk.speed=.7;lessonPractice(step);
    assert.ok(!record.practice.restart,b.code+' walking backwards');
-   enterDrill(11,1,3);
+   enterDrill(restartLesson,1,3);
    rideTicks(3);keys.Space=true;ridePad.pull=1-b.friction.bite;keys.ArrowDown=.58;
    for(let j=0;j<140&&p.v>0;j++)rideTicks(1);
    assert.ok(p.stopped&&!record.practice.restart,b.code+' stop in gear');

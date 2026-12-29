@@ -19,7 +19,7 @@ function install(){
    nav:{...q,dist:0},steer:0,lean:0});
   contactRide(0,true)
  };
- window.drill=()=>{pauseRide();check=plan.targets.length;retryLesson(6)};
+ window.drill=()=>{pauseRide();check=plan.targets.length;retryLesson(legLesson)};
  window.legState=()=>({mode,tilt:tiltSteering.value(),v:p.v,lean:p.lean,steer:p.steer,
   leg:p.leg,balanced:p.practiceLeg,done:!!record.practice.leg,hint:$('lessonText').textContent});
  window.sweep=()=>{
@@ -31,7 +31,7 @@ function install(){
    bendContacts:0,pegReturns:0,maxReturnMs:0,lateLoads:0,stale:0,falseHits:0};
   const stats=[];
   try{
-   mode='ride';check=6;started=true;record.station=null;
+   mode='ride';check=legLesson;started=true;record.station=null;
    for(let i=0;i<bikes.length;i++){
     selected=i;b=bikes[i];model=garageBike(i);
     let slow=0,wet=0,spin=0;

@@ -8,9 +8,9 @@ const read=name=>readFileSync('src/'+name+'.js','utf8');
 const source=['math','data/bikes','data/equipment','data/suspension','data/damping','suspension','powertrain','data/terrain','datum','routes','field','data/trail','data/voices'].map(read);
 const nav=read('navigation');
 source.push(read('audio').split('const gearDigits=')[0],read('model/starting'),read('terrain').split('// 分段合併路面')[0],read('physics').split('const bikeShade=')[0],
- nav.slice(nav.indexOf('function guidePoint('),nav.indexOf('const cuePoints=')),
+ nav.slice(nav.indexOf('function chosenSpur('),nav.indexOf('const cuePoints=')),
  nav.slice(nav.indexOf('function along('),nav.indexOf('function switchRoute(')),
- nav.slice(nav.indexOf('function navigate('),nav.indexOf('function navHUD(')),
+ nav.slice(nav.indexOf('function weavingAt('),nav.indexOf('function navHUD(')),
  read('recovery'),read('tutorial'));
 const main=read('main'),camera=read('camera');
 source.push(read('frame-rate'),
@@ -21,7 +21,7 @@ function practiceTest(){
  const trailTraffic={move(){},contact(){},update(){}},keys={},ridePad={pull:null};
  const mode='ride',touchRide=false,publicRoom={active:false};
  let started=true;
- let b,selected,check=9;
+ let b,selected,check=liftLesson;
  function resetSignal(){}
  let coneHits=0,rollHits=0,shadowMoved=false;
  function hit(type){if(type==='cone')coneHits++;if(type==='coneRoll')rollHits++}
@@ -32,9 +32,9 @@ function practiceTest(){
  function setup(i,dist,speed=0){
   clearDrive();
   selected=i;b=bikes[i];model={l:b.base/2,frontR:b.front,rearR:b.back};
-  const m=plan.targets[8].metres+logOffsets[0];
+  const m=plan.targets[liftLesson-1].metres+logOffsets[0];
   const a=along(m),q=along(m-dist-model.l);
- record.station={logs:[{a,m,half:1.4}],end:plan.targets[9]};
+ record.station={logs:[{a,m,half:1.4}],end:plan.targets[liftLesson]};
   record.practice={};
   resetState(q.s);p.neutral=false;p.surface=0;p.heading=q.heading;
   p.v=speed;p.vx=speed*q.fx;p.vz=speed*q.fz;
@@ -185,14 +185,48 @@ function practiceTest(){
  console.log('Figure eight markers and closest centreline distance',markers.length,clearance);
  practiceMarkers={cones:new T.InstancedMesh(cones.geometry,cones.material,markers.length),props:markers};
  check=legLesson;
+ assert.equal(plan.targets.length,11);
+ assert.equal(lessonItems.length,plan.targets.length);
+ assert.equal(lessonItems[5][1],'leg');
+ assert.equal(lessonItems[8][1],'lift');
+ const entryBands=eightOffsets.map(d=>({m:loop.begin+d,a:along(loop.begin+d),half:2.18}));
+ assert.ok(entryBands[0].m>plan.targets[legLesson-1].metres&&entryBands[1].m<loop.begin);
+ // Check the actual rendered plane transforms, including both visits to the crossing.
+ const worldReady=true,twinSpurs=[],matrix=new T.Matrix4(),up=new T.Vector3();
+ guideGroup={};activeFlag={};
+ arrows=new T.InstancedMesh(new T.PlaneGeometry(),new T.MeshBasicMaterial(),19);
+ arrows.userData={eye:new T.Vector2(),clock:{},phase:new T.InstancedBufferAttribute(new Float32Array(19),1),marker:new T.Object3D()};
+ record.station={eight:loop,end:plan.targets[legLesson]};
+ for(let m=loop.begin-15;m<loop.end;m+=.31){
+  const q=along(m);
+  p.x=q.x;p.z=q.z;p.s=q.s;p.nav=closestRoute(p.x,p.z);
+  assert.ok(abs(p.nav.metres-m)<(q.eight?.04:.72),'branch at '+m);
+  updateGuide(m);
+  assert.equal(arrows.count,6);
+  for(let j=0;j<arrows.count;j++){
+   const d=arrows.userData.phase.getX(j);
+   assert.ok(d>=p.nav.metres-.001&&d<=p.nav.metres+10.81);
+   const a=along(d);
+   arrows.getMatrixAt(j,matrix);up.set(0,1,0).transformDirection(matrix);
+   assert.ok(hypot(matrix.elements[12]-a.x,matrix.elements[14]-a.z)<.001);
+   assert.ok(up.x*a.fx+up.z*a.fz>.998,'wrong direction at '+d)
+  }
+ }
+ // A slightly wide far turn must not send the rider straight down the exit.
+ const apex=(loop.first+loop.right)/2;
+ p.nav={metres:apex};
+ const wide=closestRoute(...dinghu.point(2.8,loop.far+7.5));
+ assert.ok(wide.metres>apex&&wide.metres<loop.right);
+ assert.ok(closestRoute(...dinghu.point(4.8,loop.far+14)).metres>loop.left);
  for(const q of loop.points)assert.ok(abs(dinghu.lateral(q.x,q.z))<6.48,'inside asphalt lane');
  for(let i=0;i<bikes.length;i++){
   setup(i,10,3);
   markers.forEach(resetPracticeCone);coneHits=rollHits=0;
-  const q=along(loop.begin-5);
-  record.station={eight:loop,from:loop.begin-5,end:plan.targets[6]};
-  resetState(q.s);p.neutral=false;p.surface=0;p.heading=q.heading;p.nav={...q,metres:loop.begin-5,dist:0};
+  const start=loop.begin-18,q=along(start);
+  record.station={eight:loop,from:start,end:plan.targets[legLesson],bands:entryBands};
+  resetState(q.s);p.neutral=false;p.surface=0;p.heading=q.heading;p.nav={...q,metres:start,dist:0};
   p.v=3;p.vx=3*q.fx;p.vz=3*q.fz;contactRide(0,true);
+  const hits=[0,0],raised=[false,false];
   let peak=0;
   for(let j=0;j<8200&&p.nav.metres<loop.end;j++){
    const m=p.nav.metres,target=along(m+2.5);
@@ -205,10 +239,15 @@ function practiceTest(){
    if(m<loop.first)assert.ok(!p.practiceLeg&&!record.practice.rightLeg);
    if(m>loop.right+4&&m<loop.second)assert.ok(record.practice.rightLeg&&!record.practice.leg);
    simulate(step);
+   for(const [k,wheel] of [p.fHub,p.rHub].entries()){
+    if(wheel.road>.01&&!raised[k])hits[k]++;
+    raised[k]=wheel.road>.01
+   }
    peak=max(peak,p.nav.dist);
    if(p.fall||p.stalled||peak>2)break
   }
   assert.ok(p.nav.metres>=loop.end&&peak<1&&!p.fall&&!p.stalled,b.code+' figure eight');
+  assert.deepEqual(hits,[2,2],b.code+' figure eight approach');
   assert.ok(record.practice.rightLeg&&record.practice.leftLeg&&record.practice.leg&&!p.leg,b.code+' peg returns');
   assert.ok(!coneHits&&!rollHits,b.code+' clear of every marker');
  }
@@ -226,8 +265,8 @@ function practiceTest(){
   assert.ok(abs(closestRoute(p.x,p.z).metres-m)<.45,'rescue progress')
  }
  console.log('Passed 19 figure eights, no straight-line credit, both inside legs, peg returns and rescue');
- check=9;record.station=null;
- const corner=plan.stages[2].end,end=plan.targets[11];
+ check=liftLesson;record.station=null;
+ const corner=plan.stages[2].end,end=plan.targets[restartLesson];
  assert.ok(end.z>-2&&end.z<2&&end.fz>.95);
  const incoming=along(corner-6),outgoing=along(corner+6);
  assert.ok(delta(outgoing.heading-incoming.heading)<-1.2);
@@ -241,7 +280,7 @@ function practiceTest(){
  const standFrom=plan.targets[standLesson-1].metres;
  const bands=humpOffsets.map(d=>({a:along(standFrom+d),half:2.18}));
  assert.equal(bands.length,5);
- const liftFrom=plan.targets[8].metres;
+ const liftFrom=plan.targets[liftLesson-1].metres;
  const approachBands=slowOffsets.map(d=>({a:along(liftFrom+d),half:2.18}));
  assert.equal(approachBands.length,2);
  assert.ok(logOffsets[0]-slowOffsets.at(-1)>=15);
@@ -401,7 +440,7 @@ function practiceTest(){
  function animateSpray(){}
  function recordTrip(){ticks++}
  function replay(i,hz,cap,swap=false){
-  check=9;plan=lessonRoute;
+  check=liftLesson;plan=lessonRoute;
   setup(i,10,4);plan=trails[0];record.station=null;
   ticks=elapsed=accum=pendingScene=0;camReset=false;
   const clock=createFrameRate();

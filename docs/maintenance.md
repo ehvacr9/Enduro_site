@@ -1,5 +1,10 @@
 # 開發與部署指南
 
+## 0.62.3 教學銜接與繞 8 字
+
+- 完整環線結束時，`orientationGuide.tourPending` 決定是否顯示「開始介面導覽」。查看成果和單段重練均保留返回時的導覽狀態。已勾選停用的玩家可直接回到車庫。
+- 頂湖路的 8 字入口以道路地標定位，進場前 14、7 公尺各有一座減速丘。地面、小地圖與方向針共用目前這一支的里程。用 `node practice-test.mjs` 核對箭頭矩陣、寬轉、交叉點、前後輪過丘和救援。用 `node tutorial-test.cjs --shots` 比對去程、回程、離場。
+
 ## 0.62.2 試穿標籤與正式站
 
 - 建置後執行 `node wardrobe-touch-test.cjs`、`node wardrobe-test.cjs` 和 `node qa/iphone/check.cjs`。比對長品名與預設穿搭，確認標籤在安全區內，引線指向正確部位，放大後能用雙指平移並回到全身畫面。文字溢出以品牌與型號的實際位置判斷，透明觸控區另外測量。
@@ -96,7 +101,7 @@
 
 ### 0.40.0 騎姿與孤輪
 
-完整教學依 `lessonRoute.targets` 順序更新沿途提示，沿 76 巷回到起點線，全程約 1,499 公尺。`lessonStep` 以里程、行進方向和路幅判斷進度。切換提示只更新練習區，保持原車況與輸入。動作成果另存於 `record.practice`，不影響整圈進度。第 12 項接受接近靜止時提前鬆開煞車，保留最近 0.55 秒的煞車輸入。首次煞停後繼續按住煞車不會蹬退，鬆開後恢復一般操作。
+完整教學依 `lessonRoute.targets` 順序更新沿途提示，經 76 巷左轉回到停車場，全程約 1,567 公尺。`lessonStep` 以里程、行進方向和路幅判斷進度。切換提示只更新練習區，保持原車況與輸入。動作成果另存於 `record.practice`，不影響整圈進度。第 11 項接受接近靜止時提前鬆開煞車，保留最近 0.55 秒的煞車輸入。首次煞停後繼續按住煞車不會蹬退，鬆開後恢復一般操作。
 
 - [Dirt Rider 的越野站姿訪談](https://www.dirtrider.com/story/how-to/pro-riding-tip-benefits-of-standing-while-riding-dirt-bike/)談到腿部吸收顛簸的作用。第 7 關依輪距與軸距取樣三條軟質緩衝帶，僅教學場內生效。站姿時膝髖隨懸吊速度屈伸。須有站穩、站姿通過起伏和主動坐回三個動作。
 - [低速與高速轉向動作研究](https://trid.trb.org/View/1560935)與 [Dirt Rider 的彎道動作說明](https://www.dirtrider.com/motocross-cornering-and-riding-tips/)提供轉彎時身體相對車身的參考。低速向外移髖，頭部比髖部先轉。伸腿時逐步交給原有的外腳踏支撐動作。
@@ -181,7 +186,7 @@
 
 ### 0.52.0 練習區間、導覽與自動爬坡
 
-- `setPracticeArea` 由相鄰的 `lessonRoute.targets` 決定完整環線與單段重練的起終點，第一段從零開始。第 10 段的三根橫木在起點後 23、54、88 公尺。選彈離合器示範也從同一處開始。輪心接近橫木時依車身方向與橫向範圍提示蹬退，避開橫木或前輪已抬起時不提示。第 9 段共用 `lessonLeg` 的平衡與點地判定，兩側長按示範輪流播放。
+- `setPracticeArea` 由相鄰的 `lessonRoute.targets` 決定完整環線與單段重練的起終點，第一段從零開始。第 9 段的三根橫木在起點後 37、72、107 公尺。選彈離合器示範也從同一處開始。輪心接近橫木時依車身方向與橫向範圍提示蹬退，避開橫木或前輪已抬起時不提示。第 6 段共用 `lessonLeg` 的平衡與點地判定，兩側長按示範輪流播放。
 - 由試騎邀請或車庫進入教學，完騎後回車庫會接上兩步操作提示，再從 `kitOpen` 接到既有的 `lobby` 導覽。保留玩家先前勾選的「不要再顯示」。從操作說明主動重看仍可開啟。用 `node departure-test.cjs 844 1366` 檢查十二段重練、完騎返回、試穿與洗車的狀態隔離。
 - [MSF 越野手冊](https://msf-usa.org/wp-content/uploads/2024/06/DBS-Tips-and-Practice-Guide-Off-Highway-Motorcyclist-5-24.pdf#page=16)與 [Sedlak Offroad School 的爬坡示範](https://www.youtube.com/watch?v=jJbqqwiVZYM)提供坡前選檔、維持動能和前移重心的參考。[Enduro Wow 的選檔教材](https://endurowow.com/training/fundamentals/controls-101/gear-selection)區分低速爬坡與帶速越坡。遊戲保留手動車輛與虛擬車手的動力參數。
 - `src/traffic.js` 對自動駕駛沿行駛方向比較近端與前方高差，沿用既有採樣。有效坡度約 18% 進入、10.5% 解除低檔策略。按各車齒比預估回一檔後的轉速，低於上限 69% 才從二檔退一檔，86% 以上才考慮進檔。彎道與坡頂提前減少補油。雨、泥與水坑降低加速度和油門上限。所有數值是遊戲調校值。路線跟隨仍由目標速度控制，未改成手動騎乘的輪胎力求解。用 `node trail-test.mjs` 檢查 19 款車在實際路線高程的低速重起步、帶速入坡及讓車。
@@ -244,7 +249,7 @@
 
 - `src/tutorial.js` 的 `lessonItems` 記錄動作和區段資料。入場檔位與車速只供結算後的單項練習和示範使用。`src/lesson-demo.js` 的示範只更新圖示與引導，不會操作車輛或寫入成果。
 - `practiceMarkers` 只在新手教學啟用。安全錐和緩衝帶各共用一組實例。錐體高 50 公分，底座寬 47 公分。第三項依左、右、左檢查繞行位置。即使碰倒或錯過安全錐仍會提示下一個動作。
-- `node tutorial-test.cjs --shots` 用遊戲物理連續騎一圈，刻意跳過停車並核對結算，再分別檢查 12 項動作、錐體尺寸和完成鏡頭。搭配 `node departure-test.cjs 844` 和 `node departure-test.cjs 1366` 檢查穿越各段時的檔位、油門與後續導覽。`node trail-test.mjs` 覆蓋 19 款車的提早鬆煞、空檔、持續煞停與起步。
+- `node tutorial-test.cjs --shots` 用遊戲物理連續騎一圈，刻意跳過停車並核對結算，再分別檢查 11 項動作、錐體尺寸和完成鏡頭。搭配 `node departure-test.cjs 844` 和 `node departure-test.cjs 1366` 檢查穿越各段時的檔位、油門與後續導覽。`node trail-test.mjs` 覆蓋 19 款車的提早鬆煞、空檔、持續煞停與起步。
 - 建置後執行 `node practice-test.cjs` 檢查手機按鍵模式的版面與自駕油煞回饋。`node practice-test.cjs --pilot` 在新手主線以自駕逐幀核對滑桿，顯示值不能回寫手指採樣。`node mobile-guides-test.cjs` 另檢查陀螺儀模式的按鍵提示、換檔、煞停起步與結算。
 
 ### 0.38.1 多人密集車陣與低空旋轉
@@ -479,9 +484,9 @@ Windows、Intel Iris Xe、Chrome／ANGLE D3D11。以下為同一版各 12 秒的
 
 新手教學的分項練習參考 [Gran Turismo 7 駕照中心](https://www.gran-turismo.com/gb/gt7/manual/license/01)，分段回饋和行車提示參考 [Forza Motorsport 的行車資訊設定](https://support.forza.net/hc/en-us/articles/46524064744851-Forza-Motorsport-Accessibility-Support)。遊戲沿用自己的柏油環線、路口與操作設定。
 
-第 9 項伸腿可以早於或晚於轉向，無須觸發靴底接地。`legPromptSide` 只提示手機按鍵，不寫入控制或改變物理。`node mobile-leg-test.cjs` 檢查取消、滑出、提示方向及雙指轉彎收腿。`node trail-test.mjs` 驗證 19 款車的按住、提前放開、左右換腳與實際舵角下的提示。手動暫停或救援會清掉未完成的輸入。結算重練時保留本趟已練會項目。
+第 6 項伸腿可以早於或晚於轉向，無須觸發靴底接地。`legPromptSide` 只提示手機按鍵，不寫入控制或改變物理。`node mobile-leg-test.cjs` 檢查取消、滑出、提示方向及雙指轉彎收腿。`node trail-test.mjs` 驗證 19 款車的按住、提前放開、左右換腳與實際舵角下的提示。手動暫停或救援會清掉未完成的輸入。結算重練時保留本趟已練會項目。
 
-教學載入後直接開始第一項示範。看完示範透過 `resumeFromPause(false)` 直接接手。玩家自行暫停後仍用 `beginCountdown(true)` 保留準備時間。`node tutorial-test.cjs` 核對 12 項的起始位置、檔位、車速、實際物理動作與重練。另用 `node countdown-test.cjs` 驗證一般起跑與音效。
+教學載入後直接開始第一項示範。看完示範透過 `resumeFromPause(false)` 直接接手。玩家自行暫停後仍用 `beginCountdown(true)` 保留準備時間。`node tutorial-test.cjs` 核對 11 項的起始位置、檔位、車速、實際物理動作與重練。另用 `node countdown-test.cjs` 驗證一般起跑與音效。
 
 換檔練習由 `manualShift` 選檔成功後記下方向，`lessonPractice` 等玩家放開空白鍵、換檔時間結束且離合器完全接合後才記錄行進間的升降檔。切換空檔、倒車或救援會清除尚未完成的動作。測試涵蓋持續拉住、接合中、接合完成與超轉拒絕降檔。
 
@@ -967,7 +972,7 @@ Windows、Intel Iris Xe、Chrome（ANGLE D3D11）、1280 × 720、第一人稱 C
 
 用 `node trail-test.mjs --traffic` 測試 19 款車的離合器曲線、岔路會車、兩台車已跟停時的繞行，以及五條路線各 20 分鐘的車流。這組測試採平面接觸，方便固定條件重現問題。建置後再用 `node mobile-traffic-test.cjs` 在 Chrome 載入遊戲地形、樹木和停車位，檢查八處鳴笛繞行與同樣時長的車流。兩者都以模擬時間運行，排除休息與排定的停車，測試期間玩家不佔用車道。任何車友連續超過 5 秒低於或等於 0.14 m/s 會報出位置。需要檢查觸控操作與實際繪製時，另跑 `node mobile-rain-test.cjs 15 10 33 9`，核對陪騎安全帽面數和三段雨天騎乘的幀時間。
 
-建置後執行 `node mobile-guides-test.cjs --shots`，以六種手機版面檢查試騎邀請與 12 個教學關卡。測試使用單段重練切換關卡，依道路里程和騎乘狀態檢查每個動作的提示，並比對安全區、說明卡及按鍵位置。起步段以模擬重力與多點觸控驗證轉向、重心、發動、半離合、換檔及視角切換。另用 `node mobile-motion-test.cjs` 檢查感測器提示，`node mobile-panels-test.cjs --shots` 檢查兩種路線情報、天候及排行榜的操作。排行榜資料由本機攔截模擬。
+建置後執行 `node mobile-guides-test.cjs --shots`，以六種手機版面檢查試騎邀請與 11 個教學關卡。測試使用單段重練切換關卡，依道路里程和騎乘狀態檢查每個動作的提示，並比對安全區、說明卡及按鍵位置。起步段以模擬重力與多點觸控驗證轉向、發動、半離合、換檔及視角切換。另用 `node mobile-motion-test.cjs` 檢查感測器提示，`node mobile-panels-test.cjs --shots` 檢查兩種路線情報、天候及排行榜的操作。排行榜資料由本機攔截模擬。
 
 可選用已安裝的 Chrome 和 Playwright 做瀏覽器測試。第一次使用且尚未安裝 Playwright 時，執行第一行。
 
@@ -1046,7 +1051,7 @@ measure.cjs 使用 1280 × 720 的無頭 Chrome，記錄車庫與起跑準備時
 
 `src/data/voices.js` 的 control 指定操作件，`PressureMotor.startControl` 以取樣時計算按壓、咬合及回位聲。馬達、踩踏的底聲由 `garageCues.drive` 混入，開關音檔只供停車熄火。執行 `node check.mjs` 比較有無操作聲的冷熱車波形，涵蓋 19 款車、兩種取樣率。
 
-`node tutorial-test.cjs` 在教學直線上用實際動力學測試站姿與站孤，再驗證 12 個檢查點。已完成動作記在本趟 record.practice，救援會清掉尚未落輪的判定。
+`node tutorial-test.cjs` 在教學直線上用實際動力學測試站姿與站孤，再驗證 11 個檢查點。已完成動作記在本趟 record.practice，救援會清掉尚未落輪的判定。
 
 ## 起跑倒數
 

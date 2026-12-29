@@ -96,19 +96,19 @@ const fs=require('node:fs'),{chromium}=require('playwright'),assert=require('nod
     };
     let launched=false,peak=0,seat=false,stopping=false,charged=false,land=false;
     if(idx===0){
-     for(const key of ['ArrowLeft','ArrowRight','KeyW','KeyS']){
+     for(const key of ['ArrowLeft','ArrowRight']){
       keys[key]=true;for(let n=0;n<32;n++)simulate(step);
       keys[key]=false;for(let n=0;n<52;n++)simulate(step)
      }
-     if(!record.practice.steering||!record.practice.balance)throw Error('first-stage axes');
+     if(!record.practice.steering||record.practice.balance)throw Error('first-stage steering');
      restartMotor()
     }
-    if(idx===standLesson||idx===9)command('KeyC');
+    if(idx===standLesson||idx===liftLesson)command('KeyC');
     for(let n=0;n<12000&&check===idx&&!p.finishShot;n++){
      const target=(miss?along:guidePoint)(p.nav.metres+clamp(p.v*.87,3,5)),err=delta(atan2(target.x-p.x,p.z-target.z)-p.heading);
      keys.ArrowRight=err>.025;keys.ArrowLeft=err<-.025;
      keys.ArrowUp=p.v<4;
-     if(idx===9){
+     if(idx===liftLesson){
       const log=area.logs.find(o=>o.m>p.nav.metres-2);
       const gap=log?(log.a.x-p.x)*log.a.fx+(log.a.z-p.z)*log.a.fz-model.l:50;
       if(gap<0||gap>5)stopping=charged=land=false;
@@ -133,18 +133,15 @@ const fs=require('node:fs'),{chromium}=require('playwright'),assert=require('nod
      }else if([1,3,4].includes(idx)){
       keys.Space=n<32;keys.ArrowUp=n>=32&&idx!==4;
       if(n===15)manualShift(idx!==4)
-     }else if(idx===5){
-      keys.KeyW=n>60&&n<115;keys.KeyS=n>=115&&n<174
-     }
-     else if(idx===standLesson&&p.awaitSeat&&!seat){command('KeyC');seat=true}
-     else if(idx===7){keys.Space=n<54;keys.ArrowUp=n>=54&&p.v<5}
+     } else if(idx===standLesson&&p.awaitSeat&&!seat){command('KeyC');seat=true}
+     else if(idx===controlLesson){keys.Space=n<54;keys.ArrowUp=n>=54&&p.v<5}
      else if(idx===legLesson){
       const side=eightSide(area.eight,p.nav.metres);
       keys.KeyD=side>0;keys.KeyA=side<0;
       keys.ArrowUp=p.v<3
      }
-     else if(idx===10){keys.ArrowUp=false;keys.ArrowDown=n<25}
-     else if(idx===11){
+     else if(idx===brakeLesson){keys.ArrowUp=false;keys.ArrowDown=n<25}
+     else if(idx===restartLesson){
       if(p.stopped)launched=true;
       keys.Space=!launched||p.throttle<.36;
       keys.ArrowDown=!launched&&n>18;keys.ArrowUp=launched
@@ -167,9 +164,9 @@ const fs=require('node:fs'),{chromium}=require('playwright'),assert=require('nod
     const visits=[],bike=p;
     for(let n=0;n<60000&&!p.finishShot;n++){
      if(mode!=='ride'||p!==bike||$('introGuide').open||!$('countdown').hidden)throw Error('interrupted at '+check);
-     const ahead=p.nav.metres+clamp(p.v*.87,3,5),q=check===11?guidePoint(ahead):along(ahead);
+     const ahead=p.nav.metres+clamp(p.v*.87,3,5),q=check===restartLesson?guidePoint(ahead):along(ahead);
      // Skip the exercise by actually riding beside the logs. Going straight should be blocked.
-     if(check===9){
+     if(check===liftLesson){
       const lane=2.14*smooth(0,14,ahead-record.station.from)*smooth(0,14,record.station.end.metres-ahead);
       [q.x,q.z]=offset(q,lane)
      }
@@ -190,7 +187,7 @@ const fs=require('node:fs'),{chromium}=require('playwright'),assert=require('nod
       if(check!==prior+1||p.v<1||p.gear!==1)throw Error('reset at '+check)
      }
     }
-    if(check!==12||!p.finishShot||p.z< -2||p.z>4||record.practice.gates||record.practice.lift||record.practice.restart)
+    if(check!==plan.targets.length||!p.finishShot||p.z< -2||p.z>4||record.practice.gates||record.practice.lift||record.practice.restart)
      throw Error('lap incomplete '+JSON.stringify({visits,peak,check,nav:p.nav,skills:record.practice}));
     endFinishShot();$('modal').hidden=true;
     finishFrames.length=0;
@@ -248,6 +245,14 @@ const fs=require('node:fs'),{chromium}=require('playwright'),assert=require('nod
     contactRide(0,true);view(.01);updateGuide(performance.now());hud(0);
     renderer.render(world,camera)
    };
+   window.previewEight=index=>{
+    pauseRide();
+    const loop=record.station.eight;
+    const m=[loop.first-10,loop.right+2,loop.left][index],q=along(m);
+    resetState(q.s);Object.assign(p,q,{neutral:false,nav:{...q,dist:0},v:2.5,vx:q.fx*2.5,vz:q.fz*2.5});
+    contactRide(0,true);camReset=true;view(.01,p);hud(0);updateMini(performance.now(),true);
+    renderer.render(world,camera)
+   };
    window.reverseAudit=()=>{
     clearKeys();
     keys.Space=keys.ArrowDown=true;
@@ -282,7 +287,7 @@ const fs=require('node:fs'),{chromium}=require('playwright'),assert=require('nod
        p.ignitionPending!==(i===0)||p.neutral!==(i===0)||i>0&&!(p.v>0&&p.v<b.road[p.gear-1]))throw Error('Bad retry pose at '+i);
      reentries.push([i,p.gear,round(p.v*3.6)]);
      $('introNext').click();pauseRide();check=plan.targets.length;finishLesson();
-     if(mode!=='pause'||!record.practice.upshift||!record.practice.downshift||check!==12)throw Error('Lost completed skill after retry '+i)
+     if(mode!=='pause'||!record.practice.upshift||!record.practice.downshift||check!==plan.targets.length)throw Error('Lost completed skill after retry '+i)
     }
     return reentries
    };
@@ -310,7 +315,7 @@ const fs=require('node:fs'),{chromium}=require('playwright'),assert=require('nod
     p.heading=delta(q.heading+PI);wait(.5);results.wrong=message();
     p.heading=q.heading;wait(.1);results.aligned=message();
     const cp=plan.targets;
-    const road=startAt(5,(cp[4].metres+cp[5].metres)/2);
+    const road=startAt(legLesson,(cp[4].metres+plan.eight.begin)/2);
     [p.x,p.z]=offset(road,-8);p.nav=closestRoute(p.x,p.z);
     results.dinghu=dinghuMargin(p.x,p.z).dist;
     wait(.6);results.off=message();
@@ -416,7 +421,7 @@ const fs=require('node:fs'),{chromium}=require('playwright'),assert=require('nod
    assert.ok(await page.isVisible('#lessonDiagram svg'));
    assert.equal(await page.locator('#introText li:visible').count(),1);
    const stage=parseInt(await page.innerText('#introNumber'));
-   assert.equal(await page.locator('#introText li').count(),stage===10?8:stage===1?5:3);
+   assert.equal(await page.locator('#introText li').count(),stage===9?8:stage===1?4:3);
    assert.ok(await page.isHidden('#countdown'))
   }
   assert.match(await page.innerText('#start'),/開始騎乘/);
@@ -425,7 +430,7 @@ const fs=require('node:fs'),{chromium}=require('playwright'),assert=require('nod
   assert.ok(loop.startsWith('M')&&!loop.includes('NaN'));
   await page.click('#trackLayout');
   assert.equal(await page.getAttribute('#routes button:first-child.lesson','aria-pressed'),'true');
-  assert.match(await page.innerText('#routeNote'),/騎一圈.*12 項練習.*安全錐.*繼續騎/);
+  assert.match(await page.innerText('#routeNote'),/騎一圈.*11 項練習.*安全錐.*繼續騎/);
   async function retainedLesson(){
    await page.waitForSelector('#introGuide[open][data-phase=tips]');
    await page.click('#introDismiss');
@@ -440,7 +445,7 @@ const fs=require('node:fs'),{chromium}=require('playwright'),assert=require('nod
   await page.waitForSelector('#countdown',{state:'hidden'});
   await page.waitForSelector('#introGuide[open].briefing');
   await lessonActions();
-  assert.equal(await page.innerText('#introNumber'),'01 / 12');
+  assert.equal(await page.innerText('#introNumber'),'01 / 11');
   await page.waitForSelector('#lessonKeys [data-key="E"].lit');
   if(process.argv.includes('--shots'))await page.screenshot({path:'dist/practice-desktop.png'});
   await page.waitForSelector('#lessonKeys [data-key="ShiftLeft"].lit');
@@ -450,7 +455,7 @@ const fs=require('node:fs'),{chromium}=require('playwright'),assert=require('nod
   await k.press('i');await lessonActions();
   await k.press('i');await page.waitForSelector('#introGuide',{state:'hidden'});
   const audit=await page.evaluate(()=>roadAudit());console.log(audit);
-  assert.equal(audit.stages,12);assert.ok(audit.length>1560&&audit.length<1570);
+  assert.equal(audit.stages,11);assert.ok(audit.length>1560&&audit.length<1570);
   assert.ok(audit.laneMin>3.23&&audit.laneMax<6.33);
   assert.ok(audit.wall<audit.alley&&audit.alley<audit.street);
   assert.ok(audit.slope<.22&&audit.gap<.05&&audit.clearance>.7);
@@ -486,12 +491,12 @@ const fs=require('node:fs'),{chromium}=require('playwright'),assert=require('nod
   }
   await k.up('Space');await k.down('Space');
   assert.deepEqual(await page.evaluate(()=>practiceState().slice(0,7)),['ride',0,true,false,0,false,false]);
-  for(const [key,before,after] of [['ArrowLeft','左轉','右轉'],['ArrowRight','右轉','車把回正'],['w','重心前移','重心後移'],['s','重心後移','重心回正']]){
+  for(const [key,before,after] of [['ArrowLeft','左轉','右轉'],['ArrowRight','右轉','車把回正']]){
    const cue=t=>page.waitForFunction(t=>document.querySelector('#lessonText').textContent.includes(t),t,{timeout:4500});
    await cue(before);await k.down(key);await cue(after);await k.up(key)
   }
   await page.waitForFunction(()=>document.querySelector('#lessonText').textContent.includes('E 發動引擎'));
-  assert.match(await page.innerText('#lessonTitle'),/01 \/ 12.*起步/);
+  assert.match(await page.innerText('#lessonTitle'),/01 \/ 11.*起步/);
   await k.press('ShiftLeft');
   assert.deepEqual(await page.evaluate(()=>practiceState().slice(8)),[true,0,true,true,0]);
   await k.up('Space');await k.press('e');
@@ -528,11 +533,11 @@ const fs=require('node:fs'),{chromium}=require('playwright'),assert=require('nod
   console.log('Continuous lap',await page.evaluate(()=>continuousLap()));
   const failures=[];
   let previousEnd=0;
-  for(let i=0;i<12;i++){
+  for(let i=0;i<11;i++){
    // Isolate each manoeuvre with its intended entry speed and gear.
    await page.evaluate(i=>beginExercises(i),i);
    await lessonActions();
-   assert.equal(await page.innerText('#introNumber'),String(i+1).padStart(2,'0')+' / 12');
+   assert.equal(await page.innerText('#introNumber'),String(i+1).padStart(2,'0')+' / 11');
    assert.doesNotMatch(await page.innerText('#introGuide'),/鳴笛|穩油|倒數|已暫停/);
    if(i===2){
     await page.click('#introNext');
@@ -565,14 +570,18 @@ const fs=require('node:fs'),{chromium}=require('playwright'),assert=require('nod
     assert.ok(!miss.credit);assert.ok(await page.isHidden('#introGuide'));
     await page.evaluate(()=>beginExercises(2))
    }
-   if(i===8||i===9){
+   if(i===5||i===7||i===8){
     await page.click('#introNext');
     await page.evaluate(()=>previewObstacles());
     if(process.argv.includes('--shots')){
      await page.waitForTimeout(260);
-     await page.screenshot({path:'dist/'+(i===8?'speed-humps':'practice-timber')+'.png'})
+     await page.screenshot({path:'dist/'+(i===5?'eight-humps':i===7?'speed-humps':'practice-timber')+'.png'})
+      if(i===5)for(const [index,name] of ['out','back','exit'].entries()){
+       await page.evaluate(index=>previewEight(index),index);
+       await page.screenshot({path:'dist/eight-'+name+'.png'})
+      }
     }
-    if(i===8){
+    if(i===7){
      const angles=await page.evaluate(()=>reverseAudit());
      assert.ok(angles[0]>2.5&&angles[1]<-2.5&&Math.abs(angles[2])<.03,'look right, left, centre '+angles)
     }
@@ -583,7 +592,7 @@ const fs=require('node:fs'),{chromium}=require('playwright'),assert=require('nod
    assert.equal(result.from,previousEnd);previousEnd=result.end;
    if([1,3,4].includes(i))assert.ok(result.end-result.from>({1:225,3:200,4:140})[i]);
    if(result.outcome==='complete'||result.finish)assert.ok(Math.abs(result.m-result.end)<2,JSON.stringify(result));
-   if(i===8&&result.credit)assert.ok(result.absorbed);
+   if(i===7&&result.credit)assert.ok(result.absorbed);
    if(!result.credit||!(result.finish||result.outcome==='complete')){
     failures.push(result);
    }
@@ -605,7 +614,7 @@ const fs=require('node:fs'),{chromium}=require('playwright'),assert=require('nod
     assert.ok(Math.abs(angle-frame.base-frame.fov)<1e-5,'camera projection must match FOV');
     if(frame.age>.32)assert.ok(frame.fov<peak)
    }
-   assert.deepEqual(await page.evaluate(()=>practiceState().slice(0,7)),['pause',12,true,false,0,false,false]);
+   assert.deepEqual(await page.evaluate(()=>practiceState().slice(0,7)),['pause',11,true,false,0,false,false]);
    assert.ok(await page.evaluate(()=>!document.querySelector('#hud').inert&&!document.querySelector('#scene').inert))
   }
   await verifyFinish(true);
@@ -614,20 +623,20 @@ const fs=require('node:fs'),{chromium}=require('playwright'),assert=require('nod
   if(process.argv.includes('--shots'))await page.screenshot({path:'dist/lesson-done.png'});
   await page.click('#viewPractice');
   assert.match(await page.innerText('#heading'),/新手教學已完成/);
-  assert.match(await page.innerText('#details'),/12 \/ 12/);
+  assert.match(await page.innerText('#details'),/11 \/ 11/);
   const results=await page.locator('#lessonReport .earned').allTextContents();
-  assert.equal(results.length,14);
-  assert.match(await page.textContent('#checks'),/12 \/ 12/);
+  assert.equal(results.length,12);
+  assert.match(await page.textContent('#checks'),/11 \/ 11/);
   assert.match(await page.textContent('#lessonText'),/已完成/);
-  assert.equal(await page.innerText('#accept'),'回到車庫');
+  assert.equal(await page.innerText('#accept'),'開始介面導覽');
   const retries=await page.evaluate(()=>retryAudit());
-  assert.equal(retries.length,12);
-  console.log('Passed 12 single-section retries and retained skills');
-  await page.selectOption('#lessonFrom','6');await page.click('#retryLesson');
+  assert.equal(retries.length,11);
+  console.log('Passed 11 single-section retries and retained skills');
+  await page.selectOption('#lessonFrom','5');await page.click('#retryLesson');
   await page.waitForSelector('#introGuide[open].briefing',{timeout:6000});
-  assert.equal(await page.innerText('#introNumber'),'07 / 12');
+  assert.equal(await page.innerText('#introNumber'),'06 / 11');
   assert.match(await page.textContent('#introText'),/長按.*[AD].*腿.*右迴轉.*左迴轉.*放開/s);
-  assert.deepEqual(await page.evaluate(()=>practiceState().slice(0,9)),['pause',6,true,false,0,false,false,1,false]);
+  assert.deepEqual(await page.evaluate(()=>practiceState().slice(0,9)),['pause',5,true,false,0,false,false,1,false]);
   await lessonActions();await page.click('#introNext');
   assert.equal(await page.evaluate(()=>practiceState()[0]),'ride');
   for(const [arc,leg,key] of [['first','d','ArrowRight'],['second','a','ArrowLeft']]){
@@ -642,7 +651,7 @@ const fs=require('node:fs'),{chromium}=require('playwright'),assert=require('nod
   await page.evaluate(()=>finishSection());
   await page.waitForSelector('#modal',{timeout:7000});
   assert.match(await page.innerText('#heading'),/單段練習結束/);
-  assert.equal(await page.locator('#lessonReport .earned').count(),14);
+  assert.equal(await page.locator('#lessonReport .earned').count(),12);
   await page.click('#accept');await page.waitForSelector('#menu');
   assert.deepEqual(await page.evaluate(()=>markerState()),[false,false]);
   await retainedLesson();
@@ -654,10 +663,10 @@ const fs=require('node:fs'),{chromium}=require('playwright'),assert=require('nod
    if(test==='chase')await k.press('v');
    const state=await page.evaluate(()=>finalApproach());
    if(test==='reduced'){
-    assert.deepEqual(state,['pause',12,false,false,true]);
+    assert.deepEqual(state,['pause',11,false,false,true]);
     assert.equal(await page.evaluate(()=>finishFrames.length),0)
    }else{
-    assert.deepEqual(state,['ride',12,true,false,test!=='chase']);
+    assert.deepEqual(state,['ride',11,true,false,test!=='chase']);
     if(test==='chase')await verifyFinish(false);
     else{
      await page.waitForFunction(()=>finishFrames.some(f=>f.fov>1));

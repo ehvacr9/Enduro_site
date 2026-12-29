@@ -340,10 +340,12 @@ function drawRoads(g,f,mini=false){
  drawTrip(g,f,mini);
  // 同一座岔路可從多處進入。用深色箭紋標記本次進度的下一小段，避免把折返誤認為去程。
  if(!plan.free&&p.nav&&s>.67){
-  const interval=clamp((mini?52:38)/s,12,65);
-  for(let i=1;i<=5;i++){
-   let m=(floor(p.nav.metres/interval)+i)*interval;
-   if(m-p.nav.metres<8||m>plan.len-5||m>(plan.targets[check]?.metres??plan.len)+14)continue;
+  const here=p.nav.metres,weaving=weavingAt(plan.eight,here);
+  const interval=weaving?clamp(24/s,3.5,8):clamp((mini?52:38)/s,12,65);
+  for(let i=1;i<=(weaving?2:5);i++){
+   const m=weaving?here+i*interval:(floor(here/interval)+i)*interval;
+   if(m-here<(weaving?3:8)||m>plan.len-5||m>(plan.targets[check]?.metres??plan.len)+14)continue;
+   if(weaving?m>here+10.8:here<plan.eight?.begin&&m>plan.eight.begin+12)break;
    const q=guidePoint(m,branch),r=(mini?5.3:4.8)/s;
    g.save();g.translate(q.x,q.z);g.rotate(q.heading);
    g.beginPath();g.moveTo(-r*.65,r*.5);g.lineTo(0,-r*.5);g.lineTo(r*.65,r*.5);
@@ -374,7 +376,11 @@ function updateMini(time,force=false){
  if(!force&&time-m.last<1000/30-.5)return;
  if(!force&&m.network===publicRoom.version&&m.version===trip.version&&m.heading===p.heading&&m.check===check&&m.up===headUp&&m.yaw===mapYaw()&&m.lead===mapLead()&&m.blend===mapMotion.hold?.k)return;
  const c=$('map'),w=c.width,h=c.height,old=m.frame;
- const f=miniFrame(w,h,min(w,h)*m.zoom*mix(1/317,1/104,spurDetail(p))),s=f.s;
+ // 交叉點只有數公尺寬。進出練習場逐步拉近、還原，保留玩家的縮放倍率。
+ const loop=plan.eight,progress=p.nav?.metres;
+ const detail=loop&&p.nav?smooth(loop.begin-38,loop.begin-10,progress)*(1-smooth(loop.left+8,loop.end,progress)):0;
+ const roadScale=mix(mix(1/317,1/104,spurDetail(p)),1/58,detail);
+ const f=miniFrame(w,h,min(w,h)*m.zoom*roadScale),s=f.s;
  // 慢行時合併不到一個畫布像素的移動與微小轉向。縮放、過檢查點和切換方位仍立即重畫。
  if(!force&&old&&time-m.last<100&&m.check===check&&m.up===headUp&&m.lead===mapLead()&&
     old.s===s&&old.w===w&&old.h===h&&!mapMotion.hold&&!mapMotion.turn&&

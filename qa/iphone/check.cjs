@@ -166,11 +166,17 @@ async function exercise(browser,id,[device,...sizes]){
    return route.fulfill({contentType:'text/css',body:':root{'+vars+'}\n'+css})
   }
   if(key==='game.js'){
-   // Local QA only. Use the normal single-practice entry without riding a full lap.
+   // Local QA only. Enter the actual single-practice and finish handlers without a full lap.
    const body=fs.readFileSync('dist/game.js','utf8').replace('thumbnails();choose(0);',
     `window.qaRide=()=>({mode,elapsed,x:p.x,z:p.z,v:p.v,beat:countNumber,eye:airCam.position.toArray(),yaw:flight.yaw,pitch:flight.pitch});
-    window.qaLift=()=>{pauseRide();check=plan.targets.length;retryLesson(9)};
-    window.qaCourse=()=>['cones','strips','approach','logs'].map(k=>practiceMarkers?.visible&&practiceMarkers[k].visible?practiceMarkers[k].count:0);
+    window.qaDrill=key=>{pauseRide();check=plan.targets.length;retryLesson(key==='leg'?legLesson:liftLesson)};
+    window.qaFinish=()=>{
+     record.drill=null;check=restartLesson;setPracticeArea(check);
+     const q=record.station.end;
+     resetState(q.s);p.x=q.x;p.z=q.z;p.heading=q.heading;p.v=2;started=true;mode='ride';
+     navigate(step);if(p.finishShot)endFinishShot()
+    };
+    window.qaCourse=()=>['cones','entry','strips','approach','logs'].map(k=>practiceMarkers?.visible&&practiceMarkers[k].visible?practiceMarkers[k].count:0);
     thumbnails();choose(0);`);
    return route.fulfill({contentType:'text/javascript',body})
   }
@@ -438,20 +444,36 @@ async function exercise(browser,id,[device,...sizes]){
   await tap('#padStand');await wait('#padStand[aria-pressed=true]');await tap('#padStand');
   await tap('#miniOpen');await wait('#atlas[open]');await shot('map','#atlas','#atlasExit');await tap('#atlasExit');
   if(id==='app'||id==='se'){
-   await page.evaluate(()=>qaLift());
+   await page.evaluate(()=>qaDrill('leg'));
+   await wait('#introGuide.briefing[open]');
+   assert.match(await page.innerText('#introTitle'),/8 字/);
+   assert.deepEqual((await page.evaluate(()=>qaCourse())).slice(1),[2,0,0,0]);
+   await shot('eight','#introGuide','#introNext','#introCard');
+   await tap('#introNext');
+   await page.evaluate(()=>qaDrill('lift'));
    await wait('#introGuide.briefing[open]');
    assert.equal(await page.innerText('#introTitle'),'彈離合器孤輪');
-   assert.deepEqual((await page.evaluate(()=>qaCourse())).slice(1),[0,2,3]);
+   assert.deepEqual((await page.evaluate(()=>qaCourse())).slice(1),[0,0,2,3]);
    await shot('clutch-lift','#introGuide','#introNext','#introCard');
    await tap('#introNext')
   }
   await tap('#pause');await wait('#pauseHome');await shot('pause','#modal','#pauseHome #accept');
-  await tap('#pauseHome');await shot('confirm','#actionConfirm','#confirmCancel #confirmOK');await tap('#confirmOK');
+  await tap('#pauseHome');await shot('confirm','#actionConfirm','#confirmCancel #confirmOK');
+  if(id==='app'||id==='se'){
+   await tap('#confirmCancel');
+   await page.evaluate(()=>qaFinish());
+   await wait('#lapWelcome');
+   assert.equal(await page.innerText('#accept'),'開始介面導覽');
+   await shot('handoff','#modal','#viewPractice #accept #close');
+   await tap('#accept');await wait('#introGuide[data-phase=tips]');
+   await shot('garage-tips','#introGuide','#introDismiss #introNext','#introCard');
+   await tap('#introDismiss')
+  }else await tap('#confirmOK');
   await wait('#skyLaunch');await tap('#skyLaunch');await wait('#airReset',120000);
   await page.waitForSelector('#loader',{state:'hidden',timeout:120000});
   await shot('flight','#air','#airTouch #airReset #airBack #airMap','#airTouch,#airMini,#airRead');
   const [cones,...equipment]=await page.evaluate(()=>qaCourse());
-  assert.ok(cones>2);assert.deepEqual(equipment,[5,2,3]);
+  assert.ok(cones>2);assert.deepEqual(equipment,[2,5,2,3]);
   await tap('#airReset');await tap('#airMap');await wait('#airAtlas[open]');
   await shot('flight-map','#airAtlas','#airChartBack #airFitRoute #airFit #airMinus #airPlus');
   assert.equal(await page.getAttribute('#airFitRoute','aria-pressed'),'true');
@@ -466,7 +488,7 @@ async function exercise(browser,id,[device,...sizes]){
   await resume();
   await wait('#hud',120000);await page.waitForSelector('#countdown',{state:'hidden',timeout:30000});
   await shot('trail','#hud','#miniOpen #padStart #padGas #padClutch #pilot #pause #pov','#dash,#course,#timebox');
-  assert.deepEqual(await page.evaluate(()=>qaCourse()),[0,0,0,0]);
+  assert.deepEqual(await page.evaluate(()=>qaCourse()),[0,0,0,0,0]);
   await tap('#padStart');
   await page.waitForFunction(()=>!document.querySelector('#ridePad .down'));
   if(id==='app'){
