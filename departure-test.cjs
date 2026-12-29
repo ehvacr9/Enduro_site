@@ -146,6 +146,7 @@ async function tour(browser,mobile,width,height,reduced,edge=0){
   await step('kitOpen');
   assert.equal(await page.innerText('#introNumber'),'03 / 14');
   await press('#kitOpen');await step('kitRack');
+  assert.match(await page.innerText('#introTitle'),/導覽後.*標籤.*編號/);
   const snapshot=()=>page.evaluate(()=>[rideOutfit(),...['kitRack','kitOptions','kitColors'].map(id=>
    document.querySelector('#'+id+' button[aria-pressed=true]').outerHTML.split('>')[0])]);
   const current=await snapshot(),initial=await saved();
@@ -159,7 +160,7 @@ async function tour(browser,mobile,width,height,reduced,edge=0){
    }
    await page.keyboard.press('Escape');await page.keyboard.press('ArrowLeft');
    // Try real taps and synthetic clicks on the rack, model, paint and save.
-   for(const selector of ['#kitRack button:nth-child(2)','#kitOptions button:nth-child(2)','#kitColors button:nth-child(2)','#kitApply']){
+   for(const selector of ['#kitLabels div:nth-of-type(2) button','#kitRack button:nth-child(2)','#kitOptions button:nth-child(2)','#kitColors button:nth-child(2)','#kitApply']){
     const el=page.locator(selector),r=await el.boundingBox();
     await (mobile?page.touchscreen.tap(r.x+r.width/2,r.y+r.height/2):page.mouse.click(r.x+r.width/2,r.y+r.height/2));
     await el.evaluate(b=>b.click())
@@ -214,6 +215,12 @@ async function tour(browser,mobile,width,height,reduced,edge=0){
    const card=document.querySelector('#introCard'),c=rect(card),bounds=rect(document.querySelector('#introBounds'));
    const overlaps=(a,b)=>a.left<b.right&&a.right>b.left&&a.top<b.bottom&&a.bottom>b.top;
    const fitting=['kitRack','kitPanel','kitBack'].includes(id);
+   if(id==='beginnerRoute'||id==='lockRoute'){
+    const scroll=document.getElementById('routeScroll'),brief=document.getElementById('routeBrief');
+    if(scroll.scrollHeight>scroll.clientHeight+1||scroll.scrollWidth>scroll.clientWidth+1)return 'route list clipped';
+    if(!brief.offsetHeight||rect(brief).bottom>rect(scroll).bottom+1||brief.offsetHeight>1.5*parseFloat(getComputedStyle(brief).fontSize))return 'route summary clipped or wrapped';
+    if(id==='lockRoute'&&!document.getElementById('planNums').innerText.includes('新手主線'))return 'summary not updated'
+   }
    const preview=['kitRack','kitPanel','washFlow','washOil','washRust'].includes(id);
    if(!!target.closest('[inert]')!==preview)return 'wrong lock '+id;
    if(preview!==!!document.querySelector('#introNext').offsetWidth)return 'wrong next '+id;

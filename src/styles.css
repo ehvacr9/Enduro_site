@@ -445,6 +445,7 @@ body:is([data-sky=rain],[data-sky=night]) #tools button{background-color:#142429
 #routes button span{color:#b6cac3;font:600 13px Consolas,monospace;white-space:nowrap}#routes button[aria-pressed=true] span{color:inherit}
 #planDetail{padding:0 2px}
 #planNums{display:flex;gap:17px;font-size:13px;color:var(--aqua)}
+#planNums b,#routeBrief{display:none}
 #routeNote{color:#bbcfc7;font-size:14px;line-height:1.8;margin:10px 0 0}
 #lockRoute{margin-top:auto;min-height:46px;height:56px;font-size:17px;flex:none}
 #boardMap{position:relative;min-width:0;min-height:0;background:#0e2426;isolation:isolate;overflow:hidden}
@@ -2153,6 +2154,30 @@ body:has(#introGuide[data-task=kitBack]) #kitPanel{overflow:hidden}
  #planDetail{margin-top:5px}
  #routePane{gap:6px}
 }
+/* 導覽限制操作時不能依賴捲動。按扣掉安全區與確認鍵後的實際空間排版。 */
+.guidedRoute #routeScroll{container:tourRoutes / size;flex:1 1 0}
+.guidedRoute #planNums{justify-content:space-between;align-items:baseline;gap:3px}
+.guidedRoute #planNums b{display:block;color:var(--milk)}
+.guidedRoute #planNums span:last-child,.guidedRoute #routeNote{display:none}
+.guidedRoute #routeBrief{display:block;color:#c4d9d1;margin:4px 0 0;line-height:1.4}
+@container tourRoutes (max-height:450px){
+ #routeScroll header .cap{display:none}
+ #routePane h2{font-size:17px;line-height:1.3;margin:0 0 5px}
+ #routes{grid-template-columns:repeat(2,minmax(0,1fr));gap:4px}
+ #routes button{flex-direction:column;justify-content:center;gap:2px;padding:3px 0;font-size:14px;line-height:1.2;min-height:44px}
+ #routes button b:first-child{display:none}
+ #routes .shortRoute{display:block}
+ #routes button span{font-size:12px}
+ #planDetail{margin-top:5px;padding:0}
+ #planNums{font-size:12px;line-height:1.3}
+ .guidedRoute #routeBrief{font-size:13px}
+}
+@container tourRoutes (max-height:215px){
+ #routeScroll header{display:none}
+}
+@container tourRoutes (max-height:190px){
+ #routes button:not(#lessonRoute,#beginnerRoute,[aria-pressed=true]){display:none}
+}
 /* 騎乘中的全螢幕切換與觸控介面。只讓按鈕攔截觸控，保留中央拖曳環顧。 */
 #screenHint{position:fixed;z-index:30;left:50%;top:max(12px,env(safe-area-inset-top));transform:translateX(-50%);pointer-events:none;padding:8px 14px;background:#102021f0;border:1px solid #ffffff52;color:white;border-radius:9px;width:max-content;max-width:min(78vw,490px);line-height:1.5;font-size:14px;white-space:normal;text-align:center}
 [data-fullscreen] svg{width:18px;height:18px}
@@ -2548,6 +2573,13 @@ body[data-sky] #back.fitting{filter:none}
 #kitLabels button{display:block;width:100%;text-align:left;line-height:inherit;letter-spacing:inherit;transform:none;background:none}
 #kitLabels button::after{content:"";position:absolute;inset:0;border-radius:6px}
 #wardrobe:not(.guidedKit) #kitLabels:not(.clear) button{pointer-events:auto;touch-action:none}
+/* 同側標籤中心至少相隔試穿區的 15.1%。只向外擴展命中區，保留指間空隙。 */
+@media(any-pointer:coarse){
+ #wardrobe:not(.guidedKit) #kitLabels button::after{
+  inset:50% -5px auto;transform:translateY(-50%);
+  height:max(100% + 2px,min(44px,15cqh - 1px))
+ }
+}
 #kitLabels button:focus-visible::after{outline:2px solid #ffc45d}
 @media(hover:hover){#kitLabels button:hover::after{box-shadow:inset 0 0 0 1px #ffab70;background:#ff8c3812}}
 #kitLabels svg{position:absolute;inset:0;width:100%;height:100%;overflow:visible;stroke:#314c4a9c;stroke-width:1.35}

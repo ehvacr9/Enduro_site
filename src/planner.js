@@ -97,8 +97,9 @@ function selectPlan(i,animate=true){
  for(const btn of $('routes').children)btn.setAttribute('aria-pressed',Number(btn.dataset.route)===i);
  $('routeNote').textContent=r.note;
  $('routeNote').dataset.title=r.title;
+ $('routeBrief').textContent=r.brief;
  const heights=(r.free?tracks.flatMap(t=>t.list):r.nodes).map(q=>q.y+247);
- $('planNums').innerHTML='<span>'+(r.free?'全路網':r.targets.length+' 個檢查點')+'</span><span>海拔 '+round(min(...heights))+'–'+round(max(...heights))+' m</span>';
+ $('planNums').innerHTML='<b>'+r.short+' · '+kmText(r)+'</b><span>'+(r.free?'全路網':r.targets.length+' 個檢查點')+'</span><span>海拔 '+round(min(...heights))+'–'+round(max(...heights))+' m</span>';
  $('planKey').textContent=r.short+'　'+kmText(r);fillSpots('planSpot',r,r.free?'定位地標':'定位檢查點');
  resizePlan(true,animate);
 }

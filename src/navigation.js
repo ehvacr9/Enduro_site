@@ -39,13 +39,13 @@ function guidePoint(m,line){
 const whole=(id,reverse=false)=>[span(id,Number(reverse)),span(id,Number(!reverse))];
 const raceLegs=[[start,pin.drop],whole(9),[pin.low,marks[60]],whole(10),[marks[61],marks[68]],whole(11),whole(12),whole(4,true),whole(13),whole(14),[tracks[3].pins[7],span(3,1)],[pin.crown,marks[90]],whole(15),[marks[114],finish]];
 const trails=[
- {title:'新手主線 XC-1 / XC-2',short:'新手主線',note:'兩段 XC 後，萊爾富下坡取右線。繞右岸上龜兔坡，下電塔回竹林，再爬逃生坡，經奶瓶、阿華與鬼爪 XC 回停車場。',parts:raceLegs,
+ {title:'新手主線 XC-1 / XC-2',short:'新手主線',brief:'走兩段 XC，經龜兔坡回程',note:'兩段 XC 後，萊爾富下坡取右線。繞右岸上龜兔坡，下電塔回竹林，再爬逃生坡，經奶瓶、阿華與鬼爪 XC 回停車場。',parts:raceLegs,
  cp:[pin.fork,marks[12],pin.join,marks[28],pin.south,pin.drop,span(9,.33),span(9,.79),pin.low,pin.base,marks[60],tracks[10].pins[5],marks[61],marks[62],marks[65],marks[68],span(11,.32),tracks[11].pins[18],span(12,0),span(12,.45),span(4,1),span(4,.62),span(4,.23),span(4,0),tracks[13].pins[9],tracks[14].pins[4],span(14,.68),pin.crown,marks[83],pin.east,tracks[15].pins[3],marks[114],marks[118],finish]},
- {title:'萊爾富陡坡挑戰',short:'萊爾富陡坡',note:'萊爾富下坡取右線，到谷底收油迴轉。上坡走左側繞樹線，龜兔坡走右溝，沿保線路接東側迴圈。',parts:[[start,pin.drop],whole(9),[pin.low,marks[59]],whole(6),[marks[60],marks[61]],whole(8),[marks[62],finish]],
+ {title:'萊爾富陡坡挑戰',short:'萊爾富陡坡',brief:'下坡到谷底，迴轉再爬坡',note:'萊爾富下坡取右線，到谷底收油迴轉。上坡走左側繞樹線，龜兔坡走右溝，沿保線路接東側迴圈。',parts:[[start,pin.drop],whole(9),[pin.low,marks[59]],whole(6),[marks[60],marks[61]],whole(8),[marks[62],finish]],
  cp:[pin.fork,pin.join,pin.ridge,pin.south,pin.drop,span(9,.46),pin.low,pin.base,span(6,.52),marks[60],marks[61],span(8,.69),marks[63],marks[68],pin.crown,pin.east,pin.turn,pin.exit,finish]},
- {title:'竹林與電塔溪床',short:'竹林溪床',note:'入口直走，繞竹林坡接西稜。萊爾富下坡走左側林徑，經竹林休息區到谷底，循東側溪床回程。',parts:[[start,pin.fork],whole(1),[pin.join,pin.base],whole(2),[pin.turn,finish]],cp:[pin.fork,span(1,.25),span(1,.71),pin.join,pin.ridge,pin.south,pin.drop,pin.split,marks[54],pin.low,pin.base,span(2,.23),span(2,.46),span(2,.74),pin.turn,pin.exit,finish]},
- {title:'逃生坡捷徑',short:'逃生坡捷徑',note:'從西稜反向下逃生坡，沿谷地爬鬼爪陡坡，接回主線大電塔與東側迴圈。',parts:[[start,pin.ridge],whole(4),[pin.spur,pin.split],whole(3),[pin.crown,finish]],cp:[pin.fork,pin.join,pin.ridge,span(4,.25),span(4,.72),pin.spur,pin.split,span(3,.52),pin.crown,pin.east,pin.turn,pin.exit,finish]},
- {title:'自由探索',short:'自由探索',note:'沿西稜、溪床或竹林自由選線。無檢查點，不計時。',parts:[],cp:[],free:true}
+ {title:'竹林與電塔溪床',short:'竹林溪床',brief:'穿越竹林，沿東側溪床回程',note:'入口直走，繞竹林坡接西稜。萊爾富下坡走左側林徑，經竹林休息區到谷底，循東側溪床回程。',parts:[[start,pin.fork],whole(1),[pin.join,pin.base],whole(2),[pin.turn,finish]],cp:[pin.fork,span(1,.25),span(1,.71),pin.join,pin.ridge,pin.south,pin.drop,pin.split,marks[54],pin.low,pin.base,span(2,.23),span(2,.46),span(2,.74),pin.turn,pin.exit,finish]},
+ {title:'逃生坡捷徑',short:'逃生坡捷徑',brief:'下逃生坡，爬鬼爪陡坡',note:'從西稜反向下逃生坡，沿谷地爬鬼爪陡坡，接回主線大電塔與東側迴圈。',parts:[[start,pin.ridge],whole(4),[pin.spur,pin.split],whole(3),[pin.crown,finish]],cp:[pin.fork,pin.join,pin.ridge,span(4,.25),span(4,.72),pin.spur,pin.split,span(3,.52),pin.crown,pin.east,pin.turn,pin.exit,finish]},
+ {title:'自由探索',short:'自由探索',brief:'自由選線，不計時',note:'沿西稜、溪床或竹林自由選線。無檢查點，不計時。',parts:[],cp:[],free:true}
 ];
 function directedAt(s,dir){
  if(s===launchS&&dir<0)return {...launchPoint(),reversePath:true};
@@ -57,7 +57,7 @@ let selectedTrail=0,plan=trails[0],mileage=0,guideGroup,activeFlag,arrows,previo
 // 沿南牆向西行駛，路口左轉進入土坪，終點留在停車場內。
 const parkingFinish=marks[0]+10;
 const lessonRoute={
- lesson:true,short:'新手教學',title:'新手教學・柏油環線',note:'跟著綠色箭頭騎一圈，沿途有 12 項練習，最後左轉進停車場。碰到安全錐或漏做動作都可以繼續騎。沒有車流，不計時、排名或收藏。',cues:[],
+ lesson:true,short:'新手教學',title:'新手教學・柏油環線',brief:'沿柏油環線練習起步與換檔',note:'跟著綠色箭頭騎一圈，沿途有 12 項練習，最後左轉進停車場。碰到安全錐或漏做動作都可以繼續騎。沒有車流，不計時、排名或收藏。',cues:[],
  parts:[[tracks[31].pins[5],tracks[31].to],whole(33),whole(32,true),[launchS,tracks[31].from],[marks[0],parkingFinish]],
  cp:[tracks[33].from+13,tracks[33].pins[3]+26,tracks[33].pins[7]+74,tracks[33].pins[11]+8,tracks[33].pins[15],
   tracks[33].pins[16],tracks[33].pins[18],

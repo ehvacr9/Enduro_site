@@ -8,7 +8,7 @@ const assert=require('node:assert/strict');
  const browser=await chromium.launch({channel:'chrome',args:['--enable-unsafe-swiftshader']});
  try{
   const phone=devices['iPhone 13'],errors=[];
-  const page=await browser.newPage({...phone,deviceScaleFactor:1,userAgent:phone.userAgent+' Line/15.0.0'});
+  const page=await browser.newPage({...phone,viewport:{width:844,height:390},deviceScaleFactor:1,userAgent:phone.userAgent+' Line/15.0.0'});
   const client=await page.context().newCDPSession(page);
   page.setDefaultTimeout(65000);
   page.on('pageerror',e=>errors.push(e.message));
@@ -28,17 +28,17 @@ const assert=require('node:assert/strict');
    assert.deepEqual(missed,[])
   }
   const cases=[
-   [844,390,47,21,0],[844,295,47,21,1],[568,320,0,0,2],[390,664,47,21,3],
-   [320,568,0,0,0],[932,430,59,21,5],[667,375,0,0,0],[430,932,59,34,4]
+   [844,390,47,21,0],[844,295,47,21,1],[568,320,0,0,2],[664,390,47,21,3],
+   [667,295,0,0,0],[932,430,59,21,5],[667,375,0,0,0],[932,430,59,34,4]
   ];
   for(const [width,height,edge,home,route] of cases){
-   const turned=width<height;
-   const insets=turned?{top:edge,bottom:home,left:0,right:0}:{top:0,bottom:home,left:edge,right:edge};
+   const insets={top:0,bottom:home,left:edge,right:edge};
    await page.setViewportSize({width,height});
    await client.send('Emulation.setSafeAreaInsetsOverride',{insets});
    await frame();
    await tap('#routeSelect');await frame();
    assert.ok(await page.isVisible('#planner'));
+   assert.ok(await page.isVisible('#routeNote')&&await page.isHidden('#routeBrief'));
    assert.equal(await page.locator('#routes button').count(),6);
    await check('#routes button,#lockRoute,#planExpand,#planCancel,#planFly');
    const selector='[data-route="'+route+'"]';
@@ -50,13 +50,13 @@ const assert=require('node:assert/strict');
    assert.ok(box.x>=0&&box.y>=0&&box.x+box.width<=width+1&&
     box.y+box.height<=height+1&&Math.min(box.width,box.height)>=44,
     width+'x'+height+' '+JSON.stringify(box));
-   if(height===295||width===320){
+   if(height===295||width===568){
     const map=await page.locator('#boardMap').boundingBox();
     // A swipe beginning on another route must not select it.
     const panel=await page.locator('#routes button:last-child').boundingBox();
     const x=panel.x+panel.width/2,y=panel.y+panel.height/2;
     const swipe=(type,d)=>client.send('Input.dispatchTouchEvent',{type,
-     touchPoints:type==='touchEnd'?[]:[{id:1,x:x+(turned?d:0),y:y-(turned?0:d)}]});
+     touchPoints:type==='touchEnd'?[]:[{id:1,x,y:y-d}]});
     await swipe('touchStart',0);
     for(let d=15;d<=90;d+=15){await swipe('touchMove',d);await page.waitForTimeout(25)}
     await swipe('touchEnd');
@@ -66,7 +66,15 @@ const assert=require('node:assert/strict');
     assert.deepEqual(await page.locator('#boardMap').boundingBox(),map);
     await check('#lockRoute')
    }
-   if(width===390){
+   // Portrait now suspends the planner. Return to landscape to confirm the retained selection.
+   if(width===664||width===568||home===34){
+    await page.setViewportSize({width:height,height:width});
+    await page.waitForSelector('#turnPrompt[open]');
+    await page.setViewportSize({width,height});
+    await page.waitForSelector('#turnPrompt',{state:'detached'});
+    await frame();assert.equal(await page.getAttribute(selector,'aria-pressed'),'true');
+   }
+   if(width===664){
     await tap('#planExpand');assert.equal(await page.isVisible('#lockRoute'),false);
     await tap('#planExpand');await frame();assert.deepEqual(await lock(),box)
    }

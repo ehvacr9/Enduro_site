@@ -328,6 +328,7 @@ async function exercise(browser,id,[device,...sizes]){
   await shot('garage','#menu','#start #kitOpen #wash #routeSelect #skyLaunch #onlineRide #keys #dynoButton #prev #next','#brand,#stats,#model');
   await tap('#next');await wait('#list .choice:nth-child(2)[aria-pressed=true]');await tap('#prev');
   await tap('#routeSelect');await wait('#lockRoute');
+  assert.ok(await page.isVisible('#routeNote')&&await page.isHidden('#routeBrief'));
   await shot('routes','#planner','#lockRoute #planCancel #planFly');await tap('#lockRoute');
   await panel('dynoButton','specs');
   await panel('onlineRide','lobby','#accept #roomEdit','#roomNote,.roomSky');
@@ -347,8 +348,17 @@ async function exercise(browser,id,[device,...sizes]){
   await shot('kit','#wardrobe','#kitBack #kitApply #kitRack');
   const labels=page.locator('#kitLabels button');
   assert.equal(await labels.count(),9);
+  // Test the effective hit area, including the transparent padding outside the tag.
+  run.tagHeights=await labels.evaluateAll(buttons=>buttons.map(button=>{
+   const r=button.getBoundingClientRect(),x=r.left+r.width/2,y=r.top+r.height/2;
+   let height=0;
+   for(let dy=-30;dy<=30;dy++)if(button.contains(document.elementFromPoint(x,y+dy)))height++;
+   return height
+  }));
+  assert.ok(run.tagHeights.every(h=>h>=(landscape.height>=380?42:33)),JSON.stringify(run.tagHeights));
   for(const label of await labels.all()){
-   await label.tap();
+   const r=await label.boundingBox();
+   await page.touchscreen.tap(r.x+r.width/2,r.y+r.height/2+16);
    const part=await label.locator('small').innerText();
    assert.equal(await page.innerText('#kitPart'),part);
    assert.equal(await page.innerText('#kitRack [aria-pressed=true] b'),part);
@@ -451,6 +461,8 @@ async function exercise(browser,id,[device,...sizes]){
    await next();await next();
    await tap('#kitOpen');await wait('#introGuide[data-task=kitRack]');
    assert.ok(await page.locator('#kitLabels').evaluate(el=>!!el.closest('[inert]')));
+   assert.match(await page.innerText('#introTitle'),/導覽後/);
+   await shot('kit-guide','#introGuide','#introNext','#introCard,#kitStage');
    await next();await next();await tap('#kitBack');await wait('#introGuide[data-task=wash]');
    await tap('#wash');await wait('#introGuide[data-task=washFlow]');
    await next();await next();await next();await tap('#washExit');
@@ -459,9 +471,16 @@ async function exercise(browser,id,[device,...sizes]){
    assert.equal(await page.innerText('#introNumber'),'13 / 14');
    await shot('main-route','#introGuide','#beginnerRoute','#introCard,#beginnerRoute');
    await tap('#beginnerRoute');await wait('#introGuide[data-task=lockRoute]');
+   await shot('route-confirm','#introGuide','#lockRoute','#introCard,#lockRoute,#routeBrief');
+   assert.match(await page.innerText('#planNums'),/新手主線.*km[\s\S]*檢查點/);
+   assert.ok(await page.isVisible('#routeBrief')&&await page.isHidden('#routeNote'));
+   assert.ok(await page.locator('#routeScroll').evaluate(el=>el.scrollHeight<=el.clientHeight+1&&el.scrollWidth<=el.clientWidth+1),'guided route text clipped');
    await tap('#lockRoute');assert.equal(await page.innerText('#routeLabel'),'新手主線');
    assert.equal(await page.innerText('#introNumber'),'14 / 14');
-   await next()
+   await next();
+   await tap('#routeSelect');await wait('#lockRoute');
+   assert.ok(await page.isVisible('#routeNote')&&await page.isHidden('#routeBrief'));
+   await tap('#lockRoute')
   }
   run.taps=await page.evaluate(()=>window.qaTaps);assert.ok(run.taps>=25,'missing trusted touch events');
  }catch(e){

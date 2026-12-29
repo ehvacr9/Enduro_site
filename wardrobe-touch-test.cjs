@@ -25,12 +25,14 @@ phoneTest(inspect,async(page,send)=>{
  await page.waitForFunction(()=>document.querySelectorAll('#kitOptions canvas[data-paint]').length===8);
  const tag=page.locator('#kitLabels button').first(),name=await tag.locator('small').innerText();
  const box=await tag.boundingBox(),startPart=(await view()).part;
- const labelFinger={id:1,x:box.x+box.width/2,y:box.y+box.height/2};
+ // Start outside the painted card. A drag or pinch here must not count as a tap.
+ const labelFinger={id:1,x:box.x+box.width/2,y:box.y+box.height/2+20};
+ assert.ok(await tag.evaluate((el,p)=>el.parentElement.getBoundingClientRect().bottom<p.y&&el.contains(document.elementFromPoint(p.x,p.y)),labelFinger));
  await send('Start',labelFinger);await send('Move',{...labelFinger,x:labelFinger.x-43});await send('End');
  assert.equal((await view()).part,startPart,'drag from label should rotate only');
  await send('Start',labelFinger);await send('Start',labelFinger,{...labelFinger,id:2,x:labelFinger.x-75});await send('End');
  assert.equal((await view()).part,startPart,'second finger should cancel label tap');
- await tag.tap();assert.equal((await view()).part,name);
+ await page.touchscreen.tap(labelFinger.x,labelFinger.y);assert.equal((await view()).part,name);
  assert.ok((await view()).save);
  await tap('kitReset');
  for(const [width,height] of [[844,390],[390,844],[667,375],[932,430]]){

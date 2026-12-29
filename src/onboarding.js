@@ -27,8 +27,8 @@ const orientationGuide=(()=>{
   ['list','rotate','選擇車款',touchRide?'點下方換車。單指旋轉，雙指縮放。':'點選車款或按 [←] [→] 換車。拖曳旋轉，滾輪縮放。'],
   ['soundTools','play','看儀表、聽聲浪','查看儀表、避震和燈號，也能試聽引擎聲與喇叭。'],
   ['kitOpen','outfit','穿裝備','點「穿裝備」進去看看。導覽結束後就能自由試穿。'],
-  ['kitRack','outfit','點人偶旁的標籤或下方編號可選部位',''],
-  ['kitPanel','outfit','右側可選款式與配色，儲存後套用',''],
+  ['kitRack','outfit','導覽後，點人偶標籤或下方編號就能試穿',''],
+  ['kitPanel','outfit','試穿時可在右側換款式和配色，儲存後套用',''],
   ['kitBack','outfit','點「去越野」回車庫繼續導覽',''],
   ['wash','wash','去洗車','點「去洗車」參觀洗車間。導覽會保留車況與進度。'],
   ['washFlow','wash','清洗流程會隨髒污程度調整',''],
@@ -57,6 +57,7 @@ const orientationGuide=(()=>{
   // 試穿間淡入前預留提示列，直到離場都保持同一個人偶視角。
   const fitting=inFitting(id),reserve=fitting||id==='kitOpen';
   dialog.classList.toggle('roomGuide',insideRoom(id));
+  $('planner').classList.toggle('guidedRoute',inPlanner(id));
   if($('wardrobe').classList.contains('guidedKit')!==reserve){
    $('wardrobe').classList.toggle('guidedKit',reserve);
    if(!$('wardrobe').hidden){resize();lastChoice=-1}
