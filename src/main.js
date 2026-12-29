@@ -707,6 +707,8 @@ async function startGarageFrames(){
   await preloadGarage();
   rideDisplay.settleScreen();
   if(launchScreen)await launchScreen;
+  // A browser toolbar or installed-app inset can settle while the loading artwork is visible.
+  if(touchRide)rideDisplay.applyLayout();
   checkDrawingContext();
   last=performance.now();lastAz=azimuth;lastChoice=selected;
   $('loader').hidden=true;

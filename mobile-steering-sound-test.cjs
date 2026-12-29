@@ -128,5 +128,33 @@ phoneTest(probe,async(page,send)=>{
  assert.equal(reverse.rms,road.rms);
  assert.deepEqual(rows.slice(-4).map(r=>r.rms),[road,clay,gravel,mud].map(r=>r.rms));
  assert.ok(Math.abs(fast.rms/road.rms-1)<.12);
- console.log('Passed stationary steering, lock, return, mute, contact mixes and 60/120 Hz consistency')
+ console.log('Passed stationary steering, lock, return, mute, contact mixes and 60/120 Hz consistency');
+ // The real clutch, transmission and wheel loads must also open the rolling bus.
+ await page.tap('#hud .sound');
+ await page.waitForFunction(()=>!statusAtRest().turn&&!statusAtRest().muted);
+ await page.tap('#padStart');
+ await page.waitForFunction(()=>Number(document.getElementById('rpm').textContent)>0);
+ const point=async(key,id,edge)=>{
+  const rect=await page.locator('[data-control="'+key+'"]').boundingBox();
+  return {id,x:rect.x+rect.width/2,y:rect.y+(edge>0?11:edge<0?rect.height-10:rect.height/2)}
+ };
+ const clutch=await point('Space',40,-1),up=await point('ShiftLeft',2),gas=await point('ArrowUp',3,1);
+ await send('Start',up,clutch);
+ await page.waitForFunction(()=>document.getElementById('gear').textContent==='1');
+ await send('End',up);
+ const initial=await read();
+ await send('Start',gas);await send('End',clutch);
+ await page.waitForFunction(()=>statusAtRest().speed>1.9,null,{timeout:8000});
+ await read();await page.waitForTimeout(220);
+ const rolling=await read();
+ assert.ok(rolling.peak>.001&&rolling.voices>=initial.voices+2,JSON.stringify(rolling));
+ await send('Start',clutch);
+ const braking=await point('ArrowUp',3,-1);
+ await send('Move',braking);
+ await page.waitForFunction(()=>statusAtRest().speed<.15,null,{timeout:6000});
+ await send('End');
+ await page.waitForTimeout(690);await read();await page.waitForTimeout(160);
+ const stopped=await read();
+ assert.ok(stopped.peak<.0001,JSON.stringify(stopped));
+ console.log('Touch start and braking',rolling,stopped)
 }).catch(error=>{console.error(error);process.exitCode=1});

@@ -1002,42 +1002,157 @@ const steeringNoise=(()=>{
   return samples[id]=buffer
  }
  // 在起點載入時分批準備常用路面。不啟動播放，也不阻塞車庫初始化。
- const priority=[6,0,1,2];
+ const priority=[6,-1,0,1,2];
  let waiting=false;
  function prepare(){
   if(waiting||!audio||mode!=='loading')return;
-  const id=priority.find(i=>!samples[i]);
+  const id=priority.find(i=>i<0?!tread:!samples[i]);
   if(id===undefined)return;
   waiting=true;
   setTimeout(()=>{
    waiting=false;
    if(mode!=='loading'||!audio)return;
-   texture(id);prepare()
+   if(id<0)rollingBed();else texture(id);
+   prepare()
   },16)
  }
  const voices=[];
  let material=-1,owner,x=Infinity,z=Infinity,quietAt=0,groundWet=-1,mire=0;
- function open(id,now){
-  const source=audio.createBufferSource(),gain=audio.createGain();
-  source.buffer=texture(id);source.loop=true;gain.gain.value=0;
-  source.connect(gain).connect(master);
-  source.start(now,(now*1.37+id*.43)%source.buffer.duration);
-  voices.push({id,source,gain:gain.gain})
- }
- function silence(hard=false,now=audio?.currentTime){
-  if(!voices.length)return;
-  for(const {source,gain} of voices){
-   gain.cancelScheduledValues(now);
-   if(hard)gain.setValueAtTime(0,now);
-   else gain.setTargetAtTime(0,now,.009);
-   source.stop(now+(hard?0:.06))
+ // 行進聲共用轉把的接地材質。以兩組略不等距的胎塊衝擊產生滾動底音，
+ // 獨立於表面刮擦與水膜沙聲，避免輪胎停轉滑移時仍聽到高速的節拍。
+ let tread;
+ function rollingBed(){
+  if(tread)return tread;
+  tread=audio.createBuffer(1,2*hz,hz);
+  const data=tread.getChannelData(0);
+  let seed=2391,energy=0,peak=0;
+  const rand=()=>((seed=Math.imul(seed,1664525)+1013904223>>>0)/4294967296);
+  for(const freq of [101,113]){
+   let a=0,b=0,impulse=0,next=0,force=0;
+   const pole=.965,coef=2*pole*cos(TAU*(freq*2.28)/hz);
+   for(let i=0;i<data.length;i++){
+    if(i>=next){
+     next+=hz/freq*(.86+.28*rand());
+     impulse=.45+rand();force=.25+.5*rand()
+    }
+    const y=coef*a-pole*pole*b+impulse*(rand()-.5+force)+.17*(rand()-.5);
+    b=a;a=y;force*=.77;impulse*=.935;
+    data[i]+=y
+   }
   }
+  for(let i=0;i<data.length;i++){
+   data[i]*=min(1,i/60,(data.length-1-i)/60);
+   peak=max(peak,abs(data[i]));energy+=data[i]**2
+  }
+  const scale=min(.86/peak,.132/sqrt(energy/data.length));
+  for(let i=0;i<data.length;i++)data[i]*=scale;
+  return tread
+ }
+ // 胎塊基音、顆粒量、側滑增量、沙聲頻帶、沙聲音量。順序同 surfaces。
+ const roads=[
+  [.110,.089,.137,1090,.022], // 紅土
+  [.116,.144,.176,1820,.028], // 碎石
+  [.083,.134,.153,589,.017],  // 濕泥
+  [.09,.07,.09,2040,.040],
+  [.082,.056,.085,1470,.033],
+  [.085,.106,.105,2220,.053],
+  [.125,.033,.189,743,.013]   // 柏油
+ ];
+ let rollOwner,hum,dry,damp,quietRoll=0;
+ function layer(id,now,turn=false){
+  const source=audio.createBufferSource(),gain=audio.createGain();
+  source.buffer=id<0?rollingBed():texture(id);
+  source.loop=true;gain.gain.value=0;
+  source.connect(gain).connect(master);
+  const offset=turn?now*1.37+id*.43:now*.83+(id+1)*.37;
+  source.start(now,offset%source.buffer.duration);
+  return {source,gain:gain.gain,id}
+ }
+ function stopRoll(hard=false,now=audio?.currentTime){
+  if(!hum)return;
+  close(hum,hard,now);close(dry,hard,now);close(damp,hard,now);
+  hum=dry=damp=rollOwner=null
+ }
+ function envelope(param,value,now,attack){
+  param.cancelScheduledValues(now);
+  param.setTargetAtTime(value,now,attack);
+  param.setTargetAtTime(0,now+.095,.043)
+ }
+ function playLayer(voice,now,level,rate){
+  voice.source.playbackRate.setTargetAtTime(rate,now,.028);
+  envelope(voice.gain,level,now,.023)
+ }
+ function roll(now){
+  if(rollOwner&&rollOwner!==p)stopRoll(true,now);
+  const v=abs(p.v)+p.walk.speed;
+  const front=p.fHub.gap<.006&&p.lift<.015?clamp(p.fHub.load,0,1.4):0;
+  const rear=p.rHub.gap<.006?clamp(p.rHub.load,0,1.4):0;
+  const spin=rear?p.spinSpeed:0;
+  if(p.air||p.fall||p.recovery||p.backTime||!(front+rear)||v+spin<.025){
+   if(!hum)return;
+   if(quietRoll){
+    if(now>quietRoll)stopRoll(false,now);
+    return
+   }
+   quietRoll=now+.28;
+   for(const voice of [hum,dry,damp])if(voice)envelope(voice.gain,0,now,.018);
+   envelope(scrubGain.gain,0,now,.018);
+   return
+  }
+  quietRoll=0;
+  const type=p.surface,id=type===0&&sectionAt(p.s)===branchSoil.road?6:type;
+  const mud=type===2?1:id<2?soilMire(p.s,id,false):0;
+  if(!hum){hum=layer(-1,now);rollOwner=p}
+  if(dry&&(dry.id!==id||mud===1)){close(dry,false,now);dry=null}
+  if(!dry&&mud<1)dry=layer(id,now);
+  if(!damp&&mud>0)damp=layer(2,now);
+  if(damp&&!mud){close(damp,false,now);damp=null}
+  const load=sqrt(.47*front+.53*rear);
+  const brake=clamp(p.brakeSlip/.38)*smooth(.12,2.4,v),wheel=v*(1-p.brakeSlip*1.18)+spin*.52;
+  const pace=sqrt(wheel/(wheel+8)),moving=smooth(.015,.7,v+spin);
+  // 側向負荷只增厚摩擦，真正的滑移才會帶出較尖的拖磨聲。
+  const corner=smooth(.04,.6,abs(p.lean))*smooth(.7,5,v);
+  const side=smooth(.03,.27,abs(p.slip))*smooth(.3,3,v);
+  const drive=smooth(.1,3.4,spin)*sqrt(p.spinLoss);
+  const slip=clamp(max(side,brake,drive)+.42*p.scrub*smooth(.25,3,v));
+  const wet=wx.film,profile=roads[id],clay=roads[2];
+  const rollSpeed=.48+min(1.84,wheel*.064*.34/model.rearR);
+  const bed=load*moving*(.19+.98*pace)*mix(profile[0],clay[0],mud);
+  playLayer(hum,now,bed*(1-.42*brake)*(1-.29*drive),rollSpeed);
+  const rub=load*moving*(.30+.89*pace+.32*corner+.15*p.braking);
+  const gritRate=.64+min(1.15,.045*wheel+.30*brake+.24*side);
+  // 用不同起點、速率的同一胎面音色交疊起步與回正，避免起步重新觸發轉把聲。
+  if(dry){
+   const amount=profile[1]+profile[2]*slip;
+   const rate=id===6?.72+.72*pace+.55*slip:gritRate;
+   playLayer(dry,now,rub*sqrt(1-mud)*amount*(1-.25*wet),rate)
+  }
+  if(damp)playLayer(damp,now,rub*sqrt(mud)*(clay[1]+clay[2]*slip+.31*p.depth),.37+.62*gritRate);
+  const hiss=mix(profile[4],clay[4],mud)+.027*wet+.086*p.depth+.11*p.brush;
+  scrubFilter.frequency.setTargetAtTime(mix(profile[3],clay[3],mud)*(.63+.58*pace)+
+   (id===6?1150:540)*wet+slip*(id===6?645:265),now,.036);
+  envelope(scrubGain.gain,load*moving*(.2+pace)*hiss,now,.031)
+ }
+ function close(voice,hard,now){
+  if(!voice)return;
+  const {source,gain}=voice;
+  gain.cancelScheduledValues(now);
+  if(hard)gain.setValueAtTime(0,now);
+  else gain.setTargetAtTime(0,now,.016);
+  source.stop(now+(hard?0:.094))
+ }
+ function stopTurn(hard,now){
+  for(const voice of voices)close(voice,hard,now);
   voices.length=0;owner=null;material=-1
  }
+ function silence(hard=false){
+  stopTurn(hard,audio.currentTime);
+  stopRoll(hard,audio.currentTime)
+ }
  function tick(now){
-  if(owner&&owner!==p)silence(true,now);
+  if(owner&&owner!==p)stopTurn(true,now);
   if(!p.turnRub){
-   if(voices.length&&now>quietAt)silence(false,now);
+   if(voices.length&&now>quietAt)stopTurn(false,now);
    return
   }
   const fx=p.x+model.l*sin(p.heading),fz=p.z-model.l*cos(p.heading);
@@ -1047,10 +1162,10 @@ const steeringNoise=(()=>{
    const id=type===0&&sectionAt(q.s)===branchSoil.road?6:type;
    const mud=id<2?soilMire(q.s,id,false):0;
    if(id!==material||mud!==mire){
-    silence(false,now);
+    stopTurn(false,now);
     material=id;owner=p;mire=mud;
-    if(mire<1)open(id,now);
-    if(mire>0)open(2,now)
+    if(mire<1)voices.push(layer(id,now,true));
+    if(mire>0)voices.push(layer(2,now,true))
    }
   }
   const motion=sqrt(p.turnRub),wet=wx.film;
@@ -1070,7 +1185,7 @@ const steeringNoise=(()=>{
   }
   quietAt=now+.42
  }
- return {tick,silence,prepare}
+ return {tick,roll,silence,prepare}
 })();
 function soundTick(data){
  if(!soundOutput?.blocked)mixTraffic();
@@ -1079,6 +1194,7 @@ function soundTick(data){
  if(!audio||muted||soundOutput.blocked||mode!=='ride')return;
  const now=audio.currentTime,road=p.surface,velocity=p.v;
  steeringNoise.tick(now);
+ steeringNoise.roll(now);
  if(!engineNode)return;
  if(lastMotor!==b.code||p!==lastRide){data.s=motorConfig(b);data.reset=true;lastRide=p;lastMotor=b.code}
  // 僅處理通過離合器及倒車判定的發動事件。同幀剛啟用聲音時也從靜止開始。
@@ -1094,8 +1210,6 @@ function soundTick(data){
  sendEngine(data);
  rainGain.gain.setTargetAtTime(wx.rain*(firstView?.12:.092),now,.14);
  rainFilter.frequency.setTargetAtTime(firstView?2340:3900,now,.18);
- scrubFilter.frequency.setTargetAtTime([410,1240,630,2170,1670,2510][road]+380*(p.brush||0)*sin(now*27),now,.034);
- scrubGain.gain.setTargetAtTime(clamp((abs(velocity)+(p.spinSpeed||0))*.11)*([.014,.085,.079,.077,.086,.119][road]+.043*wx.mire+.097*(p.depth||0)+.11*(p.spinLoss||0)+.122*(p.scrub||0)+.12*(p.brakeSlip||0)+(p.brush||0)*(.162+.043*cos(now*37))),now,.048);
  wind.gain.setTargetAtTime(abs(velocity)*.00345*(road===1?1.44:1),now,.068);
  air.frequency.setTargetAtTime(355+abs(velocity)*32,now,.08)
 }
@@ -1166,7 +1280,7 @@ for(const event of ['touchstart','pointerdown','pointerup','keydown','touchend',
 function hit(type,power=1){
  if(!audio||muted||soundOutput.blocked)return;
  const t=audio.currentTime,g=audio.createGain(),f=audio.createBiquadFilter(),s=audio.createBufferSource();
- let [freq,dur,vol]=({cone:[630,.126,1.15],coneRoll:[184,.105,.94],sole:[385,.145,.62],trunk:[115,.36,3.7],wood:[232,.19,2.1],grass:[2360,.22,.48],water:[1450,.58,.83],land:[128,.24,1.4],grit:[2100,.1,.2],shift:[284,.08,.48],fall:[244,.57,1.1]})[type];
+ let [freq,dur,vol]=({cone:[630,.126,1.15],coneRoll:[184,.105,.94],sole:[385,.145,.62],trunk:[115,.36,3.7],wood:[232,.19,2.1],grass:[2360,.22,.48],water:[1450,.58,.83],land:[128,.24,1.4],shift:[284,.08,.48],fall:[244,.57,1.1]})[type];
  s.buffer=noiseBuffer;f.type='bandpass';f.frequency.setValueAtTime(freq,t);f.frequency.exponentialRampToValueAtTime(freq*.29,t+dur);
  g.gain.setValueAtTime(.001,t);g.gain.exponentialRampToValueAtTime(max(.01,power*vol),t+.01);g.gain.exponentialRampToValueAtTime(.001,t+dur);
  trackSound(s);s.connect(f).connect(g).connect(master);s.start(t,Math.random());s.stop(t+dur+.02);

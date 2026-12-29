@@ -74,6 +74,13 @@
 - `legTurnSide` 供提示及教學共用。乾地亮框限極低速急轉，泥濘打滑則依車身傾側提示，限可落腳範圍 0.42 到 4.65 m/s。`dabFlash` 只延長短暫點地的文字回饋 160 毫秒，不延長支撐力。
 - 建置後執行 `node mobile-leg-gyro-test.cjs`。Chrome 模擬橫向手機，經校正與實際觸控流程後，再對 19 車重播雙向陀螺儀操作。固定縱向速度以便比較，輸入每秒 60 次，物理每秒 120 步。涵蓋迴轉、連彎、泥地滑胎與反打、外腳、留錯腳和手震。測試不代表實機感測器延遲。
 
+### 0.59.0 行進胎噪與手機橫向冷啟動
+
+- [行進胎噪的錄音參考、動作與測試](rolling-sound.md)。建置後執行 `node rolling-sound-test.cjs`、`node mobile-steering-sound-test.cjs`、`node mobile-audio-test.cjs`。
+- HTML 保留 `viewport-fit=cover` 和透明狀態列。實體視口量測元件採用動態視窗單位，必須留在橫豎向樣式轉換之外。`src/display.js` 比對實體、布局和可視範圍，在進入車庫前及尺寸變動時核對一次。只有手機全螢幕或主畫面模式，且差值像安全區時才補足螢幕尺寸。一般分頁仍依可用空間避開工具列。
+- `hosting/phone-styles.mjs` 將實體安全區轉到遊戲的上下左右，套用於騎乘和飛行控制。畫布維持滿版。參考 [WebKit 邊緣與安全區](https://webkit.org/blog/7929/designing-websites-for-iphone-x/)及 [iOS 主畫面橫向尺寸異常回報](https://bugs.webkit.org/show_bug.cgi?id=336512)。瀏覽器若在網頁外側保留系統區域，網頁無法直接繪入。
+- 執行 `node home-screen-test.cjs --shots`，其中一例同時固定視窗、CSS 和可視範圍為 750 × 369，驗證 844 × 390 的畫布、攝影機比例及按鍵邊距。另以 `node mobile-display-test.cjs` 和 `node mobile-motion-test.cjs` 驗證旋轉、飛行、觸控及視角。
+
 ### 0.58.0 原地轉把的地面聲音
 
 - `steeringContact` 只計算聲音需要的胎塊變形和滑移，`soilMire` 讓車身與前輪各自查詢所在路段的含泥量。四種主要音色在載入騎乘時分批準備，播放由實際舵角變化觸發。

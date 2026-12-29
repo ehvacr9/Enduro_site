@@ -2918,7 +2918,7 @@ body[data-sky] #back.fitting{filter:none}
 /* 手機橫拿翻面後，依實際可見區域排列面板，避免依賴舊的 translate 合成圖層。 */
 @media (any-pointer:coarse) and (orientation:landscape) and (max-height:540px){
  :root{--tray:calc(var(--app-height,100vh) * .2)}
- :root :is(#scene,#back,#menu,#hud,#air,#countdown){
+ :root :is(#scene,#back,#menu,#hud,#air,#countdown,#loader){
   inset:var(--app-top,0px) auto auto var(--app-left,0px);
   width:var(--app-width,100%);height:var(--app-height,100%)
  }
@@ -3288,18 +3288,18 @@ body:has(#introGuide[open] #introCard[data-dock=garage]) #launch{visibility:visi
 #air.touchFlight .surveyButtons{gap:5px;width:auto}
 #air.touchFlight .surveyButtons button{height:46px;min-width:44px;padding:0 7px;flex:none;border-radius:10px;font-size:13px}
 #air.touchFlight .surveyButtons svg{width:19px;height:19px}
-#air.touchFlight #airIndex{top:var(--panelGap);bottom:auto;left:var(--panelGap);padding:3px;gap:3px;border-radius:10px}
+#air.touchFlight #airIndex{top:var(--panelGap);bottom:auto;left:max(var(--panelGap),env(safe-area-inset-left));padding:3px;gap:3px;border-radius:10px}
 #air.touchFlight #airMini{width:var(--mapW);height:clamp(60px,19vh,105px)}
 #air.touchFlight #airSpot{height:36px;max-width:var(--mapW);font-size:12px;border-radius:7px}
 #air.touchFlight #airRead{
- left:calc(var(--panelGap) + var(--mapW) + 14px);top:var(--panelGap);padding:6px 9px;gap:2px;
+ left:calc(max(var(--panelGap),env(safe-area-inset-left)) + var(--mapW) + 14px);top:var(--panelGap);padding:6px 9px;gap:2px;
  font-size:13px;max-width:calc(50% - var(--mapW) - var(--panelGap) - 75px)
 }
 #air.touchFlight #airRead div{font-size:11px;line-height:1.4}
 #air.touchFlight #airPlace{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:100%}
 #air.touchFlight #beaconKey{margin-top:0;gap:6px}
 #air.touchFlight #airPad{
- top:auto;right:var(--gutter);bottom:calc(var(--panelGap) + 20px);transform:none;gap:9px;flex-direction:column
+ top:auto;right:max(var(--gutter),env(safe-area-inset-right));bottom:calc(var(--panelGap) + 20px);transform:none;gap:9px;flex-direction:column
 }
 #air.touchFlight #airPad button{
  width:calc(var(--flyKey) + 10px);height:var(--flyKey);border-radius:17px;flex-direction:column;gap:0;
@@ -3311,7 +3311,7 @@ body:has(#introGuide[open] #introCard[data-dock=garage]) #launch{visibility:visi
 #air.touchFlight #airPad button.down{background:#145344e8;border-color:#82ffdb;color:#a1ffe3;box-shadow:inset 0 0 0 2px #78e7cd55}
 #air.touchFlight #airTouch{
  display:block;position:absolute;width:var(--stick);height:var(--stick);border-radius:50%;
- bottom:calc(var(--panelGap) + 25px);left:var(--gutter);right:auto;cursor:grab;color:#f3fff9
+ bottom:calc(var(--panelGap) + 25px);left:max(var(--gutter),env(safe-area-inset-left));right:auto;cursor:grab;color:#f3fff9
 }
 #airTouch .airRing{
  position:absolute;inset:0;border-radius:50%;border:1px solid #d4fff785;background:#0b202077;

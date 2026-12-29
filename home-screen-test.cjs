@@ -4,7 +4,7 @@ const assert=require('node:assert/strict'),fs=require('node:fs');
 (async()=>{
  const browser=await chromium.launch({channel:'chrome',args:['--enable-unsafe-swiftshader']});
  try{
-  for(const kind of ['turn','installed','web','android','line']){
+  for(const kind of ['turn','installed','both','web','android','line']){
    const phone=devices[kind==='android'?'Pixel 5':'iPhone 13'];
    const page=await browser.newPage({...phone,userAgent:phone.userAgent+(kind==='line'?' Line/15.0.0':''),
     viewport:kind==='turn'?{width:390,height:844}:{width:844,height:390},screen:{width:844,height:390},deviceScaleFactor:1});
@@ -24,6 +24,16 @@ const assert=require('node:assert/strict'),fs=require('node:fs');
    await page.addInitScript(kind=>{
     if(kind==='turn')Object.defineProperty(navigator,'standalone',{value:true});
     localStorage.setItem('ghk/display-name','試車');
+    if(kind==='both'){
+     // All signals stale before the first frame. No resize/rotation is sent to recover them.
+     Object.defineProperty(navigator,'standalone',{value:true});
+     Object.defineProperties(window,{innerWidth:{value:750},innerHeight:{value:369}});
+     Object.defineProperties(visualViewport,{width:{value:750},height:{value:369}});
+     document.addEventListener('readystatechange',()=>{
+      Object.defineProperties(document.documentElement,{clientWidth:{value:750},clientHeight:{value:369}});
+      Object.defineProperties(document.getElementById('viewMeasure'),{offsetWidth:{value:750},offsetHeight:{value:369}})
+     },{once:true})
+    }
     if(kind==='installed'){
      Object.defineProperty(navigator,'standalone',{value:true});
      window.initialWidth=Object.getOwnPropertyDescriptor(window,'innerWidth');
@@ -42,7 +52,7 @@ const assert=require('node:assert/strict'),fs=require('node:fs');
     await page.setViewportSize({width:844,height:390});
     await page.waitForFunction(()=>getComputedStyle(document.body).transform==='none'&&document.getElementById('scene').getBoundingClientRect().width===844)
    }
-   if(kind==='installed'||kind==='turn'){
+   if(kind==='installed'||kind==='turn'||kind==='both'){
     await page.waitForSelector('#introSkip');
     assert.equal(await page.locator('#turnPrompt').count(),0);
     assert.ok(await page.isHidden('#homeGuide'));
@@ -54,6 +64,21 @@ const assert=require('node:assert/strict'),fs=require('node:fs');
      for(const box of dims.slice(1))assert.deepEqual(box,[0,0,844,390])
     };
     await check();
+    if(kind==='both'){
+     await page.tap('#introSkip');await page.tap('#start');await page.tap('#chooseArrows');
+     await page.waitForSelector('#introGuide.briefing[open]');await page.tap('#introNext');
+     await page.waitForSelector('#rideFull');
+     const hud=await page.evaluate(()=>['scene','hud','dash','rideFull','padGas','padClutch','miniOpen'].map(id=>{
+      const r=document.getElementById(id).getBoundingClientRect();
+      return [id,r.left,r.top,r.right,r.bottom]
+     }));
+     console.log(hud);
+     for(const rect of hud.slice(0,2))assert.deepEqual(rect.slice(1),[0,0,844,390]);
+     for(const [id,x,y,r,b] of hud.slice(2))assert.ok(x>=47&&y>=0&&r<=797&&b<=369&&r>x&&b>y,id);
+     assert.deepEqual(await page.evaluate(()=>coldSize()),[844,390,844/390]);
+     if(process.argv.includes('--shots'))await page.screenshot({path:'dist/ride-cold.png'});
+     assert.deepEqual(errors,[]);console.log('Passed',kind);await page.close();continue
+    }
     if(kind==='installed')await page.evaluate(()=>{Object.defineProperty(window,'innerWidth',initialWidth);delete document.documentElement.clientWidth;delete visualViewport.width;delete visualViewport.offsetLeft;visualViewport.dispatchEvent(new Event('resize'))});
     await page.waitForTimeout(260);await check()
    }else{

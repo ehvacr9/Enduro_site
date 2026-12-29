@@ -9,7 +9,11 @@
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="光華坑林道">
 <link rel="apple-touch-icon" id="appIcon" sizes="192x192" href="data:image/png;base64,{{ICON192}}">
-<style>html,body{margin:0;background:#0a1919}</style>
+<style>
+html,body{margin:0;padding:0;width:100%;height:100%;overflow:hidden;background:#0a1919}
+/* Keep this physical viewport measurement independent of the rotated game CSS. */
+#viewMeasure{position:fixed;left:0;top:0;width:100vw;height:100vh;width:100dvw;height:100dvh;visibility:hidden;pointer-events:none;contain:strict}
+</style>
 <title>光華坑林道  /  GUANGHUA ENDURO {{VERSION}}</title>
 <script>
 // Apply the full background before the first WebGL sizing pass.
@@ -39,6 +43,7 @@ if(location.protocol.startsWith('http')){
 <link rel="preload" href="game.js?v={{VERSION}}" as="script">
 </head>
 <body>
+<div id="viewMeasure" aria-hidden="true"></div>
 <div id="bayCurtain" aria-hidden="true"></div><canvas id="back"></canvas><canvas id="scene"></canvas>
 <div id="menu" inert>
 <div id="drag"></div>

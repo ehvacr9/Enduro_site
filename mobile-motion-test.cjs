@@ -18,6 +18,7 @@ function install(){
   skills:record.practice,started,elapsed,x:p.x,z:p.z,heading:p.heading,turned:turnedScreen,mode});
  window.thirdGearFall=()=>{p.gear=3;p.neutral=false;tipOver('三檔倒車',1,'front',.6)};
  window.replayCheckpoint=(index=2)=>{pauseRide();check=plan.targets.length;retryLesson(index);if(index===2)resetState(p.s,true)};
+ window.practiceStanding=()=>window.replayCheckpoint(standLesson);
  window.lessonDirections=()=>['按 ← 左轉','按 → 右轉'].map(touchInstruction).join(' ');
  window.rotate=angle=>{
   Object.defineProperty(screen.orientation,'angle',{configurable:true,value:angle});
@@ -265,13 +266,13 @@ phoneTest(install,async(page,send)=>{
  await neutral();
  assert.deepEqual(await still(),origin);
  console.log('PASS: left and right 3D handlebar movement, pitch and posture button without starting, turning the bike or advancing time');
- await page.evaluate(()=>replayCheckpoint(6));
+ await page.evaluate(()=>practiceStanding());
  await page.waitForSelector('#introGuide.briefing[open]');
  assert.match(await page.innerText('#introText'),/站立/);
  await page.evaluate(()=>heave(1));
  assert.ok(!await page.evaluate(()=>probe().standing));
  await tap('#introNext');await neutral();
- // 第七段要實際站著騎過 30 m 的緩衝帶，滑行會在到達前停住。
+ // 站姿吸震練習要實際站著騎過減速丘，滑行會在到達前停住。
  await tap('#padStand');
  const throttle=await page.locator('#padGas').boundingBox();
  await send('Start',{id:1,x:throttle.x+throttle.width/2,y:throttle.y+throttle.height/2-6-.28*(throttle.height/2-20)});

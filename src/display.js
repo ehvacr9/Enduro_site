@@ -8,24 +8,38 @@ function viewportAxis(){
 // The sensors keep reporting in device coordinates when the browser turns.
 // Use the same physical landscape side for steering and controls until parking.
 function gameAxis(){return rideAxis?.angle??viewportAxis()}
+const viewMeasure=document.getElementById('viewMeasure');
 function measureScreen(){
  turnedScreen=getComputedStyle(document.documentElement).getPropertyValue('--game-rotated').trim()==='1';
- // 橫拿翻面時，工具列與瀏海可能先換邊，可視範圍稍後才更新。
  const root=document.documentElement,view=window.visualViewport;
- const fit=touchRide||root.classList.contains('installedGame');
- // 主畫面冷啟動時，WebKit 的 visualViewport 可能仍是扣除兩側安全區的舊值。
- // 遊戲畫布覆蓋整個布局視口，操作按鈕沿用設計邊距。一般瀏覽器仍要避開上下工具列。
- const standalone=root.classList.contains('installedGame');
- const visible=fit&&view&&view.width>0&&view.height>0&&abs(view.scale-1)<.01&&
-  (view.width>view.height)===(window.innerWidth>window.innerHeight);
- const w=fit?max(root.clientWidth,window.innerWidth,visible?round(view.width):0):window.innerWidth;
- const h=standalone?max(root.clientHeight,window.innerHeight,visible?round(view.height):0):visible?round(view.height):window.innerHeight;
+ const standalone=root.classList.contains('installedGame')||!!(document.fullscreenElement||document.webkitFullscreenElement);
+ const fit=touchRide||standalone;
+ // The layout, visual and dynamic CSS viewports can settle on different frames.
+ // Read all three in physical axes before applying the optional CSS quarter turn.
+ const cw=fit?viewMeasure.offsetWidth:0,ch=fit?viewMeasure.offsetHeight:0;
+ const sameWay=(w,h)=>w>0&&h>0&&(!cw||!ch||(w>h)===(cw>ch));
+ const visible=fit&&view&&abs(view.scale-1)<.01&&sameWay(view.width,view.height);
+ let w=window.innerWidth,h=window.innerHeight;
+ if(fit){
+  if(!sameWay(w,h)&&cw&&ch){w=cw;h=ch}
+  const layout=sameWay(root.clientWidth,root.clientHeight);
+  w=max(w,cw,layout?root.clientWidth:0,visible?round(view.width):0);
+  h=standalone?max(h,ch,layout?root.clientHeight:0,visible?round(view.height):0):visible?round(view.height):ch||h;
+  // Ignore an old oversize measurement when both current viewport signals agree.
+  if(visible&&cw&&abs(cw-view.width)<=1)w=cw;
+  if(standalone&&visible&&ch&&abs(ch-view.height)<=1)h=ch
+ }
  innerWidth=turnedScreen?h:w;innerHeight=turnedScreen?w:h;
- // 主畫面 App 冷啟動時，布局視口與 visualViewport 都可能只回報兩側內縮後的寬度。
- // 僅補足短邊已滿版的手機，排除分割畫面、視窗模式及螢幕鍵盤。
- if(standalone&&touchRide){
+ // Only recover a phone-sized safe-area deficit in a full-screen host.
+ // Never stretch a browser tab, split window or the area above a keyboard.
+ if(standalone&&touchRide&&!document.activeElement?.matches('input,textarea,[contenteditable=true]')){
   const long=max(screen.width,screen.height),short=min(screen.width,screen.height);
-  if(short<=600&&abs(innerHeight-short)<=1&&long>innerWidth&&long-innerWidth<=min(126,long*.17))innerWidth=long
+  const dx=long-innerWidth,dy=short-innerHeight;
+  const smallGap=dx>=-1&&dx<=min(140,long*.18);
+  const shortGap=abs(dy)<=1||dy>0&&(dy>=18||dx>=36)&&dy<=min(68,short*.17);
+  if(short<=600&&smallGap&&shortGap){
+   innerWidth=max(long,innerWidth);innerHeight=max(short,innerHeight)
+  }
  }
  const turn=rideAxis?(viewportAxis()-rideAxis.angle+360)%360:0;
  // Resize and orientation can arrive in either order. Wait out a quarter-turn mismatch.
@@ -190,15 +204,16 @@ const rideDisplay=(()=>{
  for(const type of ['fullscreenchange','webkitfullscreenchange'])document.addEventListener(type,sync);
  // 在尺寸收斂後同步 HUD、攝影機比例和觸控座標，避免同幀重建多次畫布。
  let layoutFrame,settle,flip=false;
+ function applyLayout(){
+  const w=innerWidth,h=innerHeight,rotated=turnedScreen,reversed=rideFlipped;
+  measureScreen();
+  const changed=flip||w!==innerWidth||h!==innerHeight||rotated!==turnedScreen||reversed!==rideFlipped;
+  flip=false;
+  if(changed)window.dispatchEvent(new Event('resize'))
+ }
  function syncLayout(){
   if(!touchRide&&!launched()||layoutFrame)return;
-  layoutFrame=requestAnimationFrame(()=>{
-   layoutFrame=0;
-   const w=innerWidth,h=innerHeight,rotated=turnedScreen;
-   measureScreen();
-   if(flip||w!==innerWidth||h!==innerHeight||rotated!==turnedScreen)window.dispatchEvent(new Event('resize'));
-   flip=false
-  })
+  layoutFrame=requestAnimationFrame(()=>{layoutFrame=0;applyLayout()})
  }
  function turned(){
   // 90° ↔ 270° 不一定觸發 resize。讓同尺寸的右側面板、車庫取景與導覽一起重排。
@@ -209,7 +224,7 @@ const rideDisplay=(()=>{
  let settleId=0;
  function settleScreen(){
   sync();syncLayout();
-  if(!launched())return;
+  if(!touchRide&&!launched())return;
   const id=++settleId;
   requestAnimationFrame(()=>{if(id===settleId)syncLayout()});
   for(const delay of [120,440,1000])setTimeout(()=>{if(id===settleId)syncLayout()},delay)
@@ -218,7 +233,10 @@ const rideDisplay=(()=>{
  window.addEventListener('load',settleScreen,{once:true});
  installed.addEventListener?.('change',settleScreen);
  fullApp.addEventListener?.('change',settleScreen);
- if(typeof ResizeObserver!=='undefined')new ResizeObserver(()=>{if(launched())syncLayout()}).observe(root);
+ if(typeof ResizeObserver!=='undefined'&&touchRide){
+  const observer=new ResizeObserver(syncLayout);
+  observer.observe(root);observer.observe(viewMeasure)
+ }
  window.visualViewport?.addEventListener('resize',syncLayout);
  window.visualViewport?.addEventListener('scroll',syncLayout);
  window.addEventListener('orientationchange',turned);
@@ -227,5 +245,5 @@ const rideDisplay=(()=>{
  settleScreen();measureScreen();
  // 從首幀套用橫向版面。原生方向鎖定失敗時，維持 CSS 旋轉與相同觸控座標。
  if(touchRide)landscape();
- return {start,park,launched,settleScreen}
+ return {start,park,launched,settleScreen,applyLayout}
 })();

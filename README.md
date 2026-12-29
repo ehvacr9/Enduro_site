@@ -1,10 +1,12 @@
-# 光華坑林道 · Guanghua Enduro 0.58.0
+# 光華坑林道 · Guanghua Enduro 0.59.0
 
 [19 款車的喇叭考證與原廠零件圖](docs/horns.md) · [比較 23 種合成喇叭聲](https://guanghua-enduro.fairaura1.chatgpt.site/horns.html)
 
 [正式站](https://guanghua-enduro.fairaura1.chatgpt.site/) · [Beta 測試站](https://guanghua-enduro-beta.fairaura1.chatgpt.site/) · [官方操作指南](docs/guide.md) · [開發與部署指南](docs/maintenance.md)
 
 在瀏覽器中選擇 19 款越野與多用途機車，在車庫聽聲浪與喇叭、看避震和燈號，或先飛到路線上空看地形，再進入林道騎乘。
+
+**0.59.0**　起步後，胎塊滾動和地面摩擦聲隨輪速、過彎、煞車與打滑改變。手機從主畫面橫向啟動時重新核對畫布尺寸，儀表與操控區保留安全邊距。[胎噪設計與錄音參考](docs/rolling-sound.md)
 
 **0.58.0**　原地轉把時，柏油上的胎塊會短促顫動，乾紅土有細砂刷過的聲音，碎石會零星碰響，泥地則能聽到胎塊拔離的聲音。雨後紅土和碎石的音色會隨路段含泥量改變。[實車影片、錄音比對與測試](docs/steering-sound.md)
 

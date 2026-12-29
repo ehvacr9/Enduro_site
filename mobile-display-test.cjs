@@ -221,6 +221,11 @@ const fs=require('node:fs');
    await page.waitForFunction(([rotated,flip])=>probe().turnedScreen===rotated&&probe().rideFlipped===flip&&probe().w===844,[portrait,flipped],{timeout:5000});
    assert.equal((await state()).axis,axis);
    const gas=await bounds('#padGas'),clutch=await bounds('#padClutch');
+   const frame=await bounds('#scene');
+   assert.deepEqual([frame.x,frame.y,frame.width,frame.height],portrait?[0,0,390,844]:[0,0,844,390]);
+   for(const box of [gas,clutch,await bounds('#dash'),await bounds('#rideFull')]){
+    assert.ok(portrait?box.y>=47&&box.y+box.height<=823:box.x>=47&&box.y+box.height<=369,angle+' unsafe '+JSON.stringify(box))
+   }
    if(portrait)assert.equal(gas.y<clutch.y,flipped);
    else assert.equal(gas.x<clutch.x,flipped);
    for(const end of [1,-1]){
