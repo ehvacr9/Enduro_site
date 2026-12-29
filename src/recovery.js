@@ -181,9 +181,9 @@ function recoveryStep(h){
   if(p.pilot){p.neutral=false;tell('救援完成　繼續自動駕駛',2)}
   else if(p.stalled){
    // 教學上方已常駐顯示下一步，避免救援訊息遮住同一組操作。
-   if(plan.lesson)tell('救援完成　保留 '+(p.neutral?'N':p.gear)+' 檔，已熄火',2.4);
-   else tell('救援完成　'+restartHint(),5)
+   if(plan.lesson)tell('救援完成　引擎已熄火',2.4);
+   else tell(()=>'救援完成　'+restartHint(),5)
   }
-  else tell('救援完成　空白鍵 + 左 Shift 入一檔',2)
+  else tell(launchHint,2)
  }
 }

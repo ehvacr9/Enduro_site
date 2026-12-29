@@ -2344,12 +2344,8 @@ body:has(#introGuide[data-task=kitBack]) #kitPanel{overflow:hidden}
  #ridePad #padStart:disabled{background:#10202263;border-color:transparent;color:#daeee8;font-size:12px}
  #ridePad [data-control="ArrowDown"]{background:#502720bc}
  #ridePad [data-control="ArrowUp"]{background:#e95c21d9}
- #hud.touch #course{left:calc(var(--edgeL) + 108px);top:var(--roof);width:min(404px,calc(100vw - var(--edgeL) - var(--edgeR) - var(--panelW) - 114px))}
  #hud.touch #dash{width:101px}
  #hud.touch #actions button{height:36px}
- /* Keep timing and rank eligibility together beside the ride controls. */
- #hud.touch #timebox:has(#clock:not([hidden])) #eligibility{position:absolute;right:54px;bottom:5px;line-height:12px}
- #hud.touch #timebox:has(#eligibility:not(:empty)) #clock{padding-bottom:12px}
  #hud.touch #clock{font-size:13px;letter-spacing:-.03em}
  #hud.touch #raceTools button{padding-inline:4px}
  #hud.touch #fps{display:none}
@@ -2358,8 +2354,6 @@ body:has(#introGuide[data-task=kitBack]) #kitPanel{overflow:hidden}
  #hud.touch #toast,#hud.touch #walkLab,#hud.touch #tiltLab{bottom:var(--foot);max-width:calc(100vw - 2 * max(var(--grip) + var(--edgeL),var(--rightGrip) + var(--edgeR)) - 16px)}
  #hud.touch .coachHead{font-size:12px;gap:3px;padding-right:55px}
  #hud.touch #lessonText{font-size:13px;line-height:1.35}
- #hud.touch:not(.training) #road,#hud.touch:not(.training) #segment{display:inline}
- #hud.touch:not(.training) #segment{margin-right:7px}
 }
 @media(orientation:landscape) and (max-height:355px){
  #hud.touch{--keyH:44px;--driveH:48px;--gap:4px}
@@ -2372,8 +2366,7 @@ body:has(#introGuide[data-task=kitBack]) #kitPanel{overflow:hidden}
 @media(orientation:landscape) and (min-width:710px) and (max-height:419px),
  (orientation:landscape) and (min-width:620px) and (max-height:335px){
  #hud.touch #mapbox{left:calc(var(--edgeL) + 106px);top:var(--roof);width:clamp(64px,calc((var(--mapRoom) - 12px)*1.16),94px)}
- #hud.touch #course{left:calc(var(--edgeL) + 205px);width:calc(100vw - var(--edgeL) - var(--edgeR) - var(--panelW) - 211px)}
- #hud.touch.training{--leftTools:205px}
+ #hud.touch{--leftTools:205px}
 }
 @media(orientation:landscape) and (max-width:709px) and (min-height:336px) and (max-height:370px),
  (orientation:landscape) and (max-width:619px) and (max-height:335px){
@@ -2448,7 +2441,8 @@ body:has(#introGuide[data-task=kitBack]) #kitPanel{overflow:hidden}
 /* 教學框以視窗為基準。左右預留相同的寬度，瀏海在任一側都不會把提示推歪。 */
 #hud.touch.training #course{left:50%;transform:translateX(-50%);padding:3px 7px 5px}
 @media(min-width:801px),(orientation:landscape) and (max-height:550px){
- #hud.touch.training #course{
+ #hud.touch #course{
+  top:var(--roof);left:50%;transform:translateX(-50%);
   --gutter:max(var(--edgeL) + var(--leftTools,116px),var(--edgeR) + var(--panelW) + 6px);
   width:min(438px,calc(100% - 2 * var(--gutter)))
  }
@@ -3398,10 +3392,66 @@ body:has(#introGuide[open] #introCard[data-dock=garage]) #launch{visibility:visi
 #hud.touch.training.folded #lessonReview{font-size:0;gap:0;padding:0;width:34px;height:34px}
 #hud.touch.training.folded #lessonReview::before{content:"?";font-size:15px}
 #hud.touch.training.folded #lessonText{margin:0;line-height:1.25;font-size:13px}
-@media (orientation:landscape) and (max-width:709px){
- #hud.touch:not(.training) #course{font-size:12px;padding:4px}
- #hud.touch:not(.training) #segment{display:block;white-space:nowrap;text-overflow:ellipsis;overflow:hidden}
- #hud.touch:not(.training) #road{display:block}
+/* 一般騎乘與教學共用對稱留邊。地點、路況和下一個路口各佔一行。 */
+#hud:not(.training) #course{container-type:inline-size}
+#hud:not(.touch):not(.training) #road{font-size:clamp(11px,5.7cqw,14px);font-variant-numeric:tabular-nums}
+#hud:not(.touch):not(.training) #bearing{font-size:clamp(10.5px,5.8cqw,15px)}
+#hud:not(.touch):not(.training) #course{width:clamp(210px,calc(96vw - 628px),380px)}
+#hud:not(.touch) #timebox{padding-inline:10px}
+#hud:not(.touch) #actions{gap:4px}
+#hud:not(.touch) #actions button{padding-inline:5px}
+#hud:not(.touch) #actions svg{height:16px;width:16px}
+@media(max-width:1180px){
+ #hud:not(.touch):not(.training) #course{width:clamp(212px,calc(96vw - 500px),362px);min-width:0;padding-inline:7px}
+ #hud:not(.touch):not(.training) #segment{font-size:clamp(15px,8cqw,19px);letter-spacing:1px}
+ #hud:not(.touch) #actions #rideKeys span{display:none}
+ #hud:not(.touch) #actions :is(#horn,#rideFly){font-size:0;gap:0}
+}
+@media(orientation:landscape) and (max-width:740px){
+ #hud:not(.touch):not(.training) #timebox{transform:scale(.68);transform-origin:top right}
+ #hud:not(.touch):not(.training) #dash{transform:scale(.75);transform-origin:top left}
+ #hud:not(.touch):not(.training) #course{width:clamp(152px,calc(96vw - 390px),270px)}
+}
+@media(orientation:landscape){
+ #hud.touch:not(.training) #course{padding:4px 5px 6px;line-height:1.35}
+ #hud.touch:not(.training) :is(#segment,#road){display:block;margin:0;text-wrap:balance}
+ #hud.touch:not(.training) #segment{font-size:clamp(12px,9cqw,14px)}
+ #hud.touch:not(.training) #road{font-size:clamp(10.5px,6.2cqw,12px);font-variant-numeric:tabular-nums}
+ #hud.touch:not(.training) #bearing{font-size:clamp(10px,6cqw,12px);margin-top:2px}
+ #hud.touch #actions svg{width:16px;height:16px}
+ #hud.touch #actions #miniAxis svg{width:min(100%,26px);height:26px}
+}
+@media(orientation:landscape) and (min-height:551px){
+ #hud.touch:not(.training){--panelW:clamp(289px,32vw,340px)}
+}
+@media(orientation:landscape) and (max-height:550px){
+ /* 上排放常用工具，下排將救援、方位放在計時與排名旁。沿用原按鈕及事件。 */
+ #hud.touch:not(.training):not(.folded){
+  --panelW:clamp(202px,min(14vw + 125px,50vw - var(--edgeR) - 87px),264px);
+  --toolH:clamp(31px,9.6vh,35px)
+ }
+ #hud.touch:not(.training):not(.folded) #timebox{
+  display:grid;grid-template-columns:repeat(6,minmax(0,1fr)) 38px;grid-template-rows:repeat(2,var(--toolH));
+  gap:3px 2px;padding:4px;align-items:center
+ }
+ #hud.touch:not(.training):not(.folded) #actions{display:contents}
+ #hud.touch:not(.training):not(.folded) #actions button{width:100%;height:100%}
+ #hud.touch:not(.training):not(.folded) #hudFold{grid-area:1/7;position:static;width:100%;height:100%;font-size:11px;gap:0}
+ #hud.touch:not(.training):not(.folded) #hudFold svg{width:15px;height:15px}
+ #hud.touch #actions #padRescue{grid-area:2/1}
+ #hud.touch #actions #miniAxis{grid-area:2/2}
+ #hud.touch #raceTools{grid-area:2/3/3/-1}
+ #hud.touch #raceTools button{padding-inline:3px;white-space:nowrap;min-height:var(--toolH,30px)}
+ #hud.touch #clock{grid-area:2/6/3/-1;white-space:nowrap}
+ #hud.touch #timebox:has(#clock:not([hidden])) #raceTools{grid-column-end:6}
+ #hud.touch #timebox:has(#clock:not([hidden])) #eligibility{position:absolute;right:5px;bottom:5px;line-height:12px}
+ #hud.touch #timebox:has(#eligibility:not(:empty)) #clock{align-self:start;margin-top:2px}
+}
+@media(orientation:landscape) and (max-width:645px){
+ #hud.touch #raceTools button{font-size:11px;padding-inline:2px}
+ #hud.touch #raceTools #rideRanks{width:26px}
+ #hud.touch #actions #miniAxis svg{height:23px}
+ #hud.touch #clock{font-size:12px}
 }
 /* 飛行用左拇指控制平移，螢幕中央留給環顧與縮放。 */
 #airPad button span,#airTouch,#airHelp{display:none}

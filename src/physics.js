@@ -408,8 +408,24 @@ function shiftNeutral(up){
 }
 // 落地和一般熄火共用提示。假設側柱已收，入檔拉離合器或空檔都能發動。
 function restartHint(){
- if(p.neutral)return 'N 檔　按 E 重新發動';
- return p.gear+' 檔　按住空白鍵，再按 E 發動'
+ if(p.neutral)return touchRide?'N 檔　點[發動]':'N 檔　按 E 重新發動';
+ const gear=p.gear+' 檔　';
+ if(touchRide)return gear+(keys.Space?'別鬆手，點[發動]':'按住[離合器]底部再發動');
+ return gear+(keys.Space?'繼續按住空白鍵，按 E 發動':'按住空白鍵，再按 E 發動')
+}
+function stallHint(){
+ if(!p.stalled||p.recovery||p.pilot||p.fall||p.backTime)return '';
+ // 教學上方已有逐步提示，下方只回報熄火。
+ return plan.lesson?'引擎熄火':'熄火　'+restartHint()
+}
+function launchHint(){
+ if(p.pilot||p.stalled||p.fall||p.recovery||p.backTime)return '';
+ if(p.neutral){
+  if(touchRide)return keys.Space?'別鬆手，點[升檔]入一檔':'按住[離合器]底部，再點[升檔]';
+  return keys.Space?'繼續按住空白鍵，按左 Shift 入一檔':'按住空白鍵，再按左 Shift 入一檔'
+ }
+ if(p.gear!==1||!keys.Space)return '';
+ return touchRide?'上滑[油門]輕補油，放開[離合器]':'按 ↑ 輕補油，放開空白鍵'
 }
 // 只保留一次點按。兩指可差五個物理步，仍須進入該車的全分離區。
 // 尚未完成前一次換檔時，等傳動恢復再核對目標檔與車速。
@@ -443,7 +459,7 @@ function manualShift(up){
   // 鍵盤按左 Shift 由 N 選一檔，實體踏桿則由空檔向下踩入一檔。
   p.lessonShift=null;p.shiftClutch=0;
   shiftNeutral(up);
-  if(p.stalled&&!plan.lesson)tell(restartHint(),3);
+  if(p.stalled&&!plan.lesson)tell(stallHint,3);
   return
  }
  const gear=p.gear+(up?1:-1);
@@ -456,7 +472,7 @@ function manualShift(up){
   p.shiftClutch=up?1:-1;
   p.gearEvent.manualBlip=true
  }
- if(p.stalled&&!plan.lesson)tell(restartHint(),3.5);
+ if(p.stalled&&!plan.lesson)tell(stallHint,3.5);
  if(plan.lesson){
   // 同一次拉桿只看接合前後的檔位差，來回踩回原檔不計入練習。
   p.lessonOrigin=origin;
@@ -465,7 +481,7 @@ function manualShift(up){
 }
 function restartMotor(){
  if(!p.stalled||p.fall||p.backTime||p.recovery)return;
- if(!p.neutral&&!keys.Space&&!p.pilot){tell(restartHint(),3);return}
+ if(!p.neutral&&!keys.Space&&!p.pilot){tell(stallHint,3);return}
  if(publicRoom.active)publicRoom.startSound(p.ignitionPending);
  p.startEvent=p.ignitionPending?'cold':'warm';
  // 起點在接火前保持靜止。途中熄火時仍要能滑行、煞車和操控離合器。
@@ -771,8 +787,8 @@ function rideStep(h){
   if(!p.cranking){
    p.rpm=b.idle*.64;
    if(p.pilot)tell('自動駕駛　'+p.pilot.course.short+'　不計排名',2.1);
-   else if(!p.neutral&&p.gear>1)tell('已發動　高檔起步較吃力，可降檔再起步',2.6);
-   else tell(p.neutral&&!plan.lesson?'空白鍵 + 左 Shift 入一檔　按 ↑ 補油並放開離合器':'引擎已發動',plan.lesson?.92:2.6)
+   else if(!p.neutral&&p.gear>1)tell(()=>!p.neutral&&p.gear>1&&p.v<1?'高檔起步較吃力，可先降檔':'',2.6);
+   else tell(p.neutral&&!plan.lesson?launchHint:'引擎已發動',plan.lesson?.92:2.6)
   }
  }
  // 只平滑鞋底從腳踏移向煞車的動作，不延後輪胎制動。

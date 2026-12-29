@@ -394,7 +394,7 @@ function touchLessonStep(warning){
  if(!check&&p.ignitionPending&&!s.steering)return motionHint(s);
  if(p.ignitionPending)return '點[發動]啟動引擎';
  if(p.cranking)return '發動中，等轉速穩定';
- if(p.stalled)return !p.neutral&&!keys.Space?p.gear+' 檔　按住[離合器]底部再發動':'點[發動]重新啟動';
+ if(p.stalled)return restartHint();
  if(check===legLesson&&!s.leg&&p.practiceLeg)return legPracticeHint();
  if(p.neutral)return keys.Space?'繼續按住，點[升檔]入一檔':pull;
  if(p.lessonShift&&!p.walk.hold){

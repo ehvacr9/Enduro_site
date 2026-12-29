@@ -27,7 +27,7 @@ source.push(`
  function resetSignal(){}
  function hit(){}
  let lastHint='';
- function tell(message){lastHint=message}
+ function tell(message){lastHint=typeof message==='function'?message():message}
  H=new Float32Array(size);
  // 主線須穿過兩片白板的空隙，回程穿越土肩後回到停車坪。
  const spawn=launchPoint();

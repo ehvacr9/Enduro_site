@@ -9,7 +9,7 @@ function hudHidden(id,hidden){
 }
 function hud(t){
  trailTraffic.talkHUD();
- if(notice>0){notice-=t;if(notice<=0)$('toast').hidden=true}
+ if(notice>0){notice-=t;if(notice<=0)paintNotice('')}
  // 集中重繪儀表與地圖，讓瀏覽器在兩次讀值間沿用已畫好的面板。換檔立即顯示。
  const gear=p.neutral?'N':p.gear;
  hudTimer-=t;
@@ -23,6 +23,7 @@ function hud(t){
  hudText('km',reading.km);hudText('gear',reading.gear);
  hudText('rpm',reading.rpm);$('rpmbar').style.transform='scaleX('+clamp(reading.rpm/b.rev)+')';
  if(touchRide)ridePad.refresh();
+ if(notice>0&&noticeReader)paintNotice(noticeReader());
  const driving=!!p.pilot;
  if($('pilot').getAttribute('aria-pressed')!==String(driving))$('pilot').setAttribute('aria-pressed',String(driving));
  const pilotTitle=driving?'關閉自動駕駛 (U)':'自動駕駛 (U) · 本輪不列入排名';
@@ -31,7 +32,8 @@ function hud(t){
  const sector=p.surface===0?sectionAt(p.s):null;
  let s=segment(p.s),slope=round(Math.tan(p.roadPitch)*100),speed=reading.km;
  hudText('segment',p.distance>width(p.s)+.6?'林間草坡':fieldName(p.s));
- hudText('road',(p.woodTime>0?p.woodName:p.brush>.37?'草叢':sector?.name||surfaceData[p.surface][0])+'　'+(slope>0?'+':'')+slope+'%　'+(p.recovery?'救援中':p.fall?'倒車':p.air?'騰空':p.ignitionPending?(p.clutch>.2?'離合器　待發動':'待發動'):p.cranking?'發動中':p.stalled?'熄火':p.lift>.12?p.liftKind:p.bal<-.22?'前傾':p.bal>.22?'後傾':p.clutch>.2?'離合器':p.stand>.55?'站立':p.neutral?'空檔':''));
+ const gap=touchRide?'\u2002':'　';
+ hudText('road',(p.woodTime>0?p.woodName:p.brush>.37?'草叢':sector?.name||surfaceData[p.surface][0])+gap+(slope>0?'+':'')+slope+'%'+gap+(p.recovery?'救援中':p.fall?'倒車':p.air?'騰空':p.ignitionPending?(p.clutch>.2?'離合器'+gap+'待發動':'待發動'):p.cranking?'發動中':p.stalled?'熄火':p.lift>.12?p.liftKind:p.bal<-.22?'前傾':p.bal>.22?'後傾':p.clutch>.2?'離合器':p.stand>.55?'站立':p.neutral?'空檔':''));
  let bend=plan.free||!p.nav||p.nav.rejoin||p.nav.dist>5?0:delta(along(p.nav.metres+clamp(abs(p.v)*1.8,12,31)).heading-along(p.nav.metres+4).heading);
  if(speed>29&&abs(bend)>.53&&notice<=0&&p.v>0)tell(bend>0?'右彎　收油減速  →':'←  左彎　收油減速',.8);
  modeHUD();navHUD();
@@ -45,12 +47,12 @@ function hud(t){
   if(!p.stalled||p.recovery||p.fall||p.pilot)p.restartNotice=false;
   else if(!w.hold&&!w.locked&&!keys.ArrowDown){
    p.restartNotice=false;
-   tell('熄火　'+restartHint(),3.5)
+   tell(stallHint,plan.lesson?1.6:3.5)
   }
  }
  // 退車時以當下的操作提示為主，避免舊的發動提示蓋住手機下方的腳步狀態。
  if(notice>0&&(blockedPush||w.hold)&&!w.blocked&&!w.atEdge&&!p.pilot&&!p.cranking){
-  notice=0;hudHidden('toast',true)
+  paintNotice('')
  }
  hudHidden('walkLab',!w.hold&&!leg&&!blockedPush);
  if(blockedPush){
@@ -58,7 +60,7 @@ function hud(t){
   hudText('walkLabel',touchRide?'後退需按住離合器底部':'後退需按住空白鍵拉離合器')
  }else if(w.hold){
   $('prints').className=w.active&&!w.blocked&&!w.atEdge?(w.phase%1<.5?'left':'right'):'';
-  $('walkLabel').textContent=w.atEdge?'林區邊界　向前騎離':w.blocked?'後輪受阻　R 救援':w.active?(helmetActive()?'回看後方　蹬地後退':'蹬地後退　鬆開即停'):'雙腳落地　按住後退'
+  hudText('walkLabel',w.atEdge?'林區邊界　向前騎離':w.blocked?(touchRide?'後輪受阻　點「救援」':'後輪受阻　R 救援'):w.active?(helmetActive()?'回看後方　蹬地後退':'蹬地後退　鬆開即停'):'雙腳落地　按住後退')
  }else if(leg){
   $('prints').className=p.leg<0?'left':'right';
   const side=p.leg<0?'左':'右',balance=legBalance();
@@ -214,7 +216,9 @@ function countStart(time){
  // 倒數中場景沒有移動，起點已預繪的陰影和後視鏡可以沿用第一個週期。
  if(mirrorOwner===model.instruments)mirrorStamp=time;
  shadowStamp=performance.now();
- hud(0);if(!plan.lesson)tell(touchRide?'點「發動」起步，或開啟自動駕駛':'按 E 發動引擎',4);
+ hud(0);
+ if(!plan.lesson)tell(()=>!p.ignitionPending||p.pilot?'':!touchRide?'按 E 發動引擎':
+  ridePad.folded?'點「發動」啟動引擎':'點「發動」起步，或開啟自動駕駛',4);
  // 起點儀表和聲源初始化完成後才一起顯示 GO 和播放提示音。
  showBeat(0);resumingLesson=false;
  last=performance.now();nextBeat=last+650

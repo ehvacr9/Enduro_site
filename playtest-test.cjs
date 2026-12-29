@@ -89,10 +89,26 @@ async function reverseTouch(page){
  await send('End');
  assert.equal(await page.innerText('#gear'),'1');
  await wait(()=>!document.getElementById('toast').hidden&&document.getElementById('toast').textContent.includes('熄火'));
- assert.match(await page.innerText('#toast'),/離合器.*發動/);
+ assert.equal(await page.innerText('#toast'),'引擎熄火');
+ assert.match(await page.innerText('#lessonText'),/1 檔.*離合器.*發動/);
  assert.ok(await page.isHidden('#walkLab'));
  assert.deepEqual(await page.evaluate(()=>{const seen=reverseConflicts;delete window.reverseConflicts;return seen}),[]);
  await capture(page,'touch-restart');
+ const down=await point('[data-control="ControlLeft"]',3);
+ await send('Start',pull);
+ await wait(()=>document.getElementById('lessonText').textContent.includes('別鬆手'));
+ assert.ok(await page.isVisible('#padStart.lessonCue'));
+ await send('Start',pull,down);
+ await wait(()=>document.getElementById('gear').textContent==='N');
+ await send('End');
+ await wait(()=>document.getElementById('lessonText').textContent.includes('N 檔'));
+ assert.match(await page.innerText('#lessonText'),/N 檔.*發動/);
+ assert.doesNotMatch(await page.innerText('#toast'),/1 檔|離合器/);
+ await capture(page,'touch-neutral');
+ await page.tap('#padStart');await page.waitForSelector('#padCare #beam');
+ assert.equal(await page.innerText('#gear'),'N');
+ assert.ok(await page.isHidden('#padStart'));
+ console.log('Stall, clutch, neutral and restart instructions match the active controls');
  console.log('Two-finger reverse, first gear lock and stop on clutch release passed')
 }
 

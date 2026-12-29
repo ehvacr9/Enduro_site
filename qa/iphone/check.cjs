@@ -73,6 +73,25 @@ function audit({v,scope,required,extra}){
  for(const q of required.split(' ').filter(Boolean))if(!visible(document.querySelector(q)))issues.push('missing '+q);
  const nodes=new Set(root?.querySelectorAll('button,input,select,a[href],[role=slider],[role=button]'));
  if(extra)document.querySelectorAll(extra).forEach(e=>nodes.add(e));
+ if(scope==='#hud'&&visible(root.querySelector('#course'))){
+  const c=root.querySelector('#course').getBoundingClientRect(),d=root.querySelector('#dash').getBoundingClientRect();
+  if(!near(c.top,d.top))issues.push('instructions below top row');
+  if(!near((c.left+c.right)/2,v.width/2))issues.push('route information off center');
+ }
+ if(scope==='#hud'&&!root.matches('.training,.folded')){
+  const course=root.querySelector('#course'),tools=root.querySelector('#timebox');
+  const c=course.getBoundingClientRect(),t=tools.getBoundingClientRect();
+  if(c.width<180||c.right>t.left-4)issues.push('route information too narrow or crowded');
+  // Long names plus a turn cue should fit in the same three rows as the start.
+  const samples={segment:'鬼爪 XC・回大電塔',road:'塔下硬土 +19% 離合器 待發動',targetDist:'CP 23　415 m　↰ 萊爾富上坡'};
+  const clone=course.cloneNode(true);
+  clone.style.visibility='hidden';
+  for(const [id,text] of Object.entries(samples))clone.querySelector('#'+id).textContent=text;
+  root.append(clone);
+  try{
+   if(clone.offsetHeight>course.offsetHeight+1||clone.scrollWidth>clone.clientWidth+1)issues.push('long route labels wrap or clip');
+  }finally{clone.remove()}
+ }
  if(scope==='#menu'&&!root.classList.contains('washing')){
   const card=document.querySelector('#list .selected')?.getBoundingClientRect(),list=document.querySelector('#list').getBoundingClientRect();
   if(!card||card.left<list.left-1||card.top<list.top-1||card.right>list.right+1||card.bottom>list.bottom+1)issues.push('selected motorcycle clipped')
@@ -535,14 +554,21 @@ async function exercise(browser,id,[device,...sizes]){
   assert.equal(await checkHold('countdown',upright),'countdown');
   await resume();
   await wait('#hud',120000);await page.waitForSelector('#countdown',{state:'hidden',timeout:30000});
-  await shot('trail','#hud','#miniOpen #padStart #padGas #padClutch #pilot #pause #pov #hudFold','#dash,#course,#timebox');
+  await shot('trail','#hud','#miniOpen #padStart #padGas #padClutch #pilot #pause #pov #hudFold #miniAxis #rideRanks #rideFly #rideKeys #padRescue #home','#dash,#course,#timebox');
   await tap('#hudFold');await wait('#hudFold[aria-expanded=false]');
   assert.ok(await page.isHidden('#course'));
+  await page.waitForFunction(()=>{
+   const tip=document.getElementById('toast');
+   return tip.hidden||!tip.textContent.includes('自動駕駛')
+  },null,{timeout:2000});
   await shot('trail-folded','#hud','#miniOpen #pause #padRescue #hudFold #padStart #padGas #padClutch','#dash,#timebox');
   await tap('#hudFold');await wait('#pilot');
   assert.deepEqual(await page.evaluate(()=>qaCourse()),[0,0,0,0,0]);
   await tap('#padStart');
   await wait('#padCare #beam');
+  assert.equal(await page.innerText('#gear'),'N');
+  assert.match(await page.textContent('#toast'),/按住「離合器」底部.*「升檔」/);
+  await shot('launch-cue','#hud','#beam #padGas #padClutch #pause','#toast,#dash,#course,#timebox');
   assert.equal(await page.locator('#padCare button').count(),1);
   const care=await page.locator('#padCare').boundingBox(),lamp=await page.locator('#beam').boundingBox();
   assert.ok(Math.abs(lamp.x-care.x)<1&&Math.abs(lamp.width-(care.width-3)/2)<1,'headlight stays in the left slot');

@@ -31,7 +31,20 @@ function showFinish(){
  finishBest();$('globePrize').onclick=globes.show;
  $('finishRanks').onclick=standings.show;$('finishProfile').onclick=showProfile;$('return').onclick=garageMode
 }
-function tell(text,d=2){$('toast').textContent=touchRide?touchInstruction(text).replaceAll('[','「').replaceAll(']','」'):text;notice=d;$('toast').hidden=false}
+// 短訊息可依當下操作更新。只在文字改變時重畫，不延長顯示時間。
+let noticeReader=null,noticeText='';
+function paintNotice(text){
+ if(!text){notice=0;noticeReader=null;$('toast').hidden=true;return}
+ if(text===noticeText&&!$('toast').hidden)return;
+ noticeText=text;
+ $('toast').textContent=touchRide?touchInstruction(text).replaceAll('[','「').replaceAll(']','」'):text;
+ $('toast').hidden=false
+}
+function tell(message,d=2){
+ notice=d;
+ noticeReader=typeof message==='function'?message:null;
+ paintNotice(noticeReader?noticeReader():message)
+}
 function showBox(title,body,action,go){
  stopHornDemo();
  if(testTime>=0&&!body.includes('id="bikeReport"'))stopListening()
