@@ -712,8 +712,8 @@ function placePracticeStrips(batch,from,distances,half){
  batch.instanceMatrix.needsUpdate=true;shadowMoved=true;
  return sites
 }
-function practiceCone(m,pose,centre=false){
- return {m,pose,centre,origin:pose.position.clone(),yaw:pose.rotation.y,fallen:false}
+function practiceCone(pose){
+ return {pose,origin:pose.position.clone(),yaw:pose.rotation.y,fallen:false,touched:false,moving:false,contacts:0,angle:0,squeeze:0}
 }
 function createPracticeMarkers(){
  const root=group(world),cone=new T.Group(),props=[];
@@ -730,7 +730,7 @@ function createPracticeMarkers(){
   pose.position.set(x,getHeight(x,z)+.018,z);
   pose.rotation.order='YXZ';pose.rotation.y=-a.heading;
   pose.updateMatrix();
-  const item=practiceCone(m,pose);
+  const item=practiceCone(pose);
   props.push(item);
   return item
  }
@@ -749,14 +749,13 @@ function createPracticeMarkers(){
   const [x,z]=dinghu.point(0,t);
   const pose=new T.Object3D();
   pose.position.set(x,getHeight(x,z)+.018,z);pose.updateMatrix();
-  props.push(practiceCone(plan.eight.begin,pose,true))
+  props.push(practiceCone(pose))
  }
- props.sort((a,b)=>a.m-b.m);
  const piece=cone.children[0],cones=new T.InstancedMesh(piece.geometry,piece.material,props.length);
  cones.castShadow=cones.receiveShadow=true;cones.frustumCulled=false;
  const strips=practiceStrip(false),logs=practiceStrip(true);
  root.add(cones,strips,logs);
- return Object.assign(root,{cones,strips,logs,props,turns,falling:[]})
+ return Object.assign(root,{cones,strips,logs,props,turns})
 }
 function setPracticeArea(i,resetCones=false){
  p.logStop=null;p.overLog=false;p.practiceLift='';
@@ -764,9 +763,9 @@ function setPracticeArea(i,resetCones=false){
  const end={...along(metres),metres};
  const area=record.station={from,end};
  const root=practiceMarkers??=createPracticeMarkers();
- const {cones,strips,logs,props,turns,falling}=root;
+ const {cones,strips,logs,props,turns}=root;
  if(!root.visible||!i||resetCones){
-  root.visible=true;falling.length=0;
+  root.visible=true;
   props.forEach(resetPracticeCone);
   cones.instanceMatrix.needsUpdate=true;shadowMoved=true
  }
@@ -814,84 +813,176 @@ function practiceLogContact(x,z,heading,previousLift){
 }
 function resetPracticeCone(item,id){
  const {pose,origin,yaw}=item;
- item.fallen=false;
+ item.fallen=item.touched=item.moving=false;
+ item.contacts=item.squeeze=item.angle=0;
  pose.position.copy(origin);pose.rotation.set(0,yaw,0,'YXZ');
  pose.updateMatrix();practiceMarkers.cones.setMatrixAt(id,pose.matrix)
 }
-// 以兩輪各自的接觸範圍判斷。底座半寬 23.5 cm，加上胎寬，抬輪則只檢查碰得到的高度。
-function strikeCone(item,alongBike,side,travel,fx,fz){
- const front=alongBike>=0,r=front?model.frontR:model.rearR;
- const lift=front?max(0,2*model.l*sin(p.lift)):0;
- if(lift>=.50)return false;
- const reach=lift<.058?.235:max(.033,.216-.366*lift);
- const lateral=side/(reach+(front?.052:.072));
- const long=(abs(alongBike)-model.l)/(reach+sqrt(max(0,r*r-max(0,r+lift-.50)**2)));
- const overlap=1-lateral*lateral-long*long;
- if(overlap<=0)return false;
-
- // 軟錐會讓開，只吸收小部分動量。正撞比擦邊明顯，重車的減速較小。
- const speed=abs(travel),direct=1-abs(lateral);
- const impulse=clamp(speed/(speed+3))*(.32+.68*direct);
- const keep=1-min(.085,(2.8+7*direct)/b.movingMass);
+// 軟錐碰撞分成碰到外殼與輪胎壓上底座。只有輪跡真的重疊才會有第二輪的反應。
+function coneImpulse(front,speed,side,direct,rolling){
+ const mass=clamp(214/b.movingMass,.54,1.28);
+ const severity=speed/(speed+4)*mass*(.22+.78*direct);
+ const loss=(rolling?.017:.046)*severity;
+ const keep=1-loss;
  p.v*=keep;p.vx*=keep;p.vz*=keep;p.walk.speed*=keep;
- if(front)p.vf+=.64*impulse;else p.vr+=.57*impulse;
- p.kick=max(p.kick,.27*impulse);
- if(travel>0)p.kickYaw-=lateral*impulse*.23*(front?1:-1);
- hit('cone',.17+.83*impulse);
-
- // 撞點決定側向分量，蹬退時沿反方向推倒。記下起點後以經過時間算滑行與回彈。
- const slip=lateral*1.23,forward=Math.sign(travel);
- const dx=fx*forward-fz*slip,dz=fz*forward+fx*slip;
- const slide=min(2.15,speed*(.095+.073*direct))/hypot(dx,dz);
- item.fallen=true;item.age=0;item.duration=.66+.42*impulse;
- item.dx=dx*slide;item.dz=dz*slide;
- item.fx=fx*forward;item.fz=fz*forward;item.axle=(front?1:-1)*model.l*forward;
- item.edge=Math.sign(side||p.forkTurn||1)*forward;item.push=0;
- item.pose.rotation.set(0,atan2(-dx,-dz),0,'YXZ');
- item.tip=.38-.25*impulse;
- return true
+ const feedback=severity*(rolling?1:.68);
+ p.kick=max(p.kick,.23*feedback*(1-.36*p.stand));
+ if(!p.walk.speed){
+  const sideways=feedback*clamp(side*1.8,-1,1);
+  // 前輪側碰帶開車頭，後輪側移則繞質心向另一邊偏航。收斂交給原有回正阻尼。
+  // 與較強的牆面撞擊同時發生時，軟錐不能抵消原有的偏航或輪胎打滑。
+  const limit=max(.86,abs(p.kickYaw));
+  p.kickYaw=clamp(p.kickYaw-(front?.32:-.19)*sideways,-limit,limit);
+  p.rollRate+=sideways*(front?.93:.65);
+  if(!front){
+   const maxSlip=max(.43,abs(p.slip));
+   p.slip=clamp(p.slip+.055*sideways,-maxSlip,maxSlip)
+  }
+  const brace=(1-.38*p.stand)*(1-.48*insideSupport());
+  p.coneHeave=max(p.coneHeave,feedback);
+  p.coneSide=clamp(p.coneSide+sideways*brace,-1,1);
+  const unstable=clamp(abs(p.lean)*1.5+.32*p.braking+.32*abs(p.steer)+.45*abs(p.slip));
+  p.risk=clamp(p.risk+brace*feedback*unstable*(rolling?.21:.13))
+ }
+ hit(rolling?'coneRoll':'cone',.06+.85*severity)
 }
-function practiceCones(area,h){
- const {cones,props,falling}=practiceMarkers;
- const m=p.nav.metres,travel=p.v-p.walk.speed;
- if(!p.air&&abs(travel)>.025){
-  const fx=sin(p.heading),fz=-cos(p.heading);
-  for(let i=0;i<props.length;i++){
-   const item=props[i];
-   if(item.m>m+4)break;
-   if(item.fallen||!item.centre&&item.m<m-4)continue;
-   const dx=item.origin.x-p.x,dz=item.origin.z-p.z;
-   if(dx*dx+dz*dz<2.56&&strikeCone(item,dx*fx+dz*fz,-dx*fz+dz*fx,travel,fx,fz))falling.push(i)
-  }
+// 以輪軸的實際運動方向計算正向撞擊和切向滑動。抬起的前輪仍可能掃到細端。
+function strikeCone(item,front,ox,oz,fx,fz,speed,lift){
+ const dx=item.pose.position.x-ox,dz=item.pose.position.z-oz;
+ const r=front?model.frontR:model.rearR;
+ const across=dz*fx-dx*fz,along=dx*fx+dz*fz;
+ // 錐身以輪弧與斜面切點估算，底座則依入射角投影。轉彎時不能用車頭朝向代替輪跡。
+ const half=front?.052:.072;
+ const rise=min(.50,lift+.656*r);
+ const body=.216-.366*rise;
+ const rim=sqrt(max(0,r*r-(r+lift-rise)**2));
+ const bodyHit=(along/(rim+body))**2+(across/(half+body))**2<1;
+ const incidence=atan2(-fx,-fz)-item.yaw;
+ const base=.235*(abs(cos(incidence))+abs(sin(incidence)));
+ const toe=sqrt(max(0,2*r*(.058-lift)-(.058-lift)**2));
+ const baseHit=lift<.058&&(along/(toe+base))**2+(across/(half+base))**2<1;
+ if(speed<.025||along<-.05||!bodyHit&&!baseHit)return;
+ const lateral=clamp(across/(half+(lift<.058?base:body)),-1,1);
+ const direct=1-abs(lateral);
+ const speedFactor=speed/(speed+5);
+ // 擦到方形底座外緣，可能只是晃動。中央則彎折在輪下，不再強制橫移到車外。
+ const tip=direct*(.64+.63*speedFactor)>.155||lift>.07;
+ const fold=tip?(1-smooth(.14,.74,abs(lateral)))*(1-smooth(.06,.28,lift)):0;
+ const yaw=atan2(-fx,-fz)-atan2(lateral*1.32,1);
+ const slide=min(2.15,speed*(.046+.078*direct)*(1-.58*fold));
+ item.touched=item.moving=true;item.fallen=tip;
+ item.age=0;item.startX=item.pose.position.x;item.startZ=item.pose.position.z;
+ item.fx=-sin(yaw);item.fz=-cos(yaw);item.slide=slide;
+ item.duration=.53+.51*speedFactor;item.tipTime=clamp((r+.16)/speed,.046,.32);
+ // 斜倒時方座以角落接地，錐尖與底座一同落地。
+ const axis=yaw-item.yaw;
+ const support=.235*(abs(cos(axis))+abs(sin(axis)));
+ item.amplitude=tip?PI/2+atan2(support-.033,.5):.08+.38*speedFactor;
+ item.fold=fold;item.yawAtHit=yaw;
+ coneImpulse(front,speed,lateral,direct,false)
+}
+function moveCone(item,h){
+ const t=item.age+=h,progress=min(1,t/item.duration);
+ const travel=item.slide*(1-(1-progress)**2);
+ item.pose.position.x=item.startX+item.fx*travel;
+ item.pose.position.z=item.startZ+item.fz*travel;
+ if(item.fallen){
+  const fraction=min(1,t/item.tipTime),bounce=clamp((t-item.tipTime)/.19);
+  item.angle=item.amplitude*fraction-.23*(1-.75*item.fold)*sin(PI*bounce)*(1-bounce)
+ }else item.angle=item.amplitude*sin(TAU*progress)*(1-progress)**2;
+ item.moving=progress<1
+}
+// 倒錐底座較厚，錐身愈靠尖端愈薄。輪胎包覆接觸面，避免把整個錐高當成台階。
+function coneWheel(item,front,ox,oz,fx,fz,speed,lift){
+ const dx=ox-item.pose.position.x,dz=oz-item.pose.position.z;
+ const bit=front?1:2;
+ if(dx*dx+dz*dz>1.21){item.contacts&=~bit;return 0}
+ if(lift>.055||p.air)return 0;
+ const u=dx*item.fx+dz*item.fz,v=abs(dz*item.fx-dx*item.fz);
+ const half=front?.052:.072,r=front?model.frontR:model.rearR;
+ const base=1-smooth(.042,.042+sqrt(2*r*.034),abs(u));
+ const edge=1-smooth(.235-half,.235+half,v);
+ const taper=clamp(u/.50),shell=.186-.153*taper;
+ const tube=item.fallen?smooth(-.12,.095,u)*(1-smooth(.46,.61,u))*
+  (1-smooth(shell-half,shell+half,v))*(1-.6*taper):0;
+ const height=max(.034*base*edge,.024*tube)*(1-smooth(.008,.055,lift));
+ const hub=front?p.fHub:p.rHub;
+ if(hub.gap>height+.004)return 0;
+ if(height>.005&&!(item.contacts&bit)&&speed>.025){
+  item.contacts|=bit;
+  const side=clamp((dx*fz-dz*fx)/.29,-1,1);
+  const direct=max(edge*(1-smooth(.15,.26,abs(u))),tube);
+  coneImpulse(front,speed,side,direct,true)
  }
- if(falling.length){cones.instanceMatrix.needsUpdate=true;shadowMoved=true}
- for(let n=falling.length-1;n>=0;n--){
-  const id=falling[n],item=props[id],{pose,origin,tip,duration}=item;
-  const t=item.age+=h,slide=1-(1-min(1,t/duration))**2;
-  const bounce=clamp((t-tip)/.24);
-  // 底座與錐頂共同著地，稍微彈起後停住。只更新仍在動的實例。
-  const angle=(PI/2+atan2(.235-.033,.50))*min(1,t/tip)-.27*sin(PI*bounce)*(1-bounce);
-  let x=origin.x+item.dx*slide,z=origin.z+item.dz*slide;
-  // 車輪繼續往前推才把底座擠向側邊。保留已推開的距離，不把錐筒拉回輪下。
-  const ahead=(x-p.x)*item.fx+(z-p.z)*item.fz-item.axle;
-  const side=((z-p.z)*item.fx-(x-p.x)*item.fz)*item.edge;
-  if(!p.air&&abs(ahead)<.60&&abs(side)<.46){
-   const gap=(.46-side)*smooth(0,.60,.60-abs(ahead));
-   item.push=max(item.push,min(.55,gap))
+ return height
+}
+function drawCone(item,id){
+ const {pose,angle,squeeze}=item,o=pose.position;
+ // 保留底座朝向，依碰撞軸旋倒。以世界垂直方向壓扁，不複製幾何或材質。
+ const scale=1-.91*squeeze;
+ pose.rotation.set(-angle,item.yawAtHit,0,'YXZ');
+ pose.rotateY(item.yaw-item.yawAtHit);
+ pose.updateMatrix();
+ const e=pose.matrix.elements;
+ e[1]*=scale;e[5]*=scale;e[9]*=scale;
+ e[13]=o.y=getHeight(o.x,o.z)+.018+.235*(abs(e[1])+abs(e[9]));
+ practiceMarkers.cones.setMatrixAt(id,pose.matrix)
+}
+// 不用計時器安排後輪碰撞。過彎時輪軸的運動方向不同，後輪也可能完全錯開。
+function coneTrack(hub,x,z,dx,dz,speed,h){
+ const vx=x-hub.lastX,vz=z-hub.lastZ,d=sqrt(vx*vx+vz*vz);
+ const moving=d>1e-7&&d<h*(speed+4);
+ hub.tx=moving?vx/d:dx;hub.tz=moving?vz/d:dz;
+ hub.travel=moving?d/h:speed;
+ hub.lastX=x;hub.lastZ=z
+}
+function advancePracticeCones(h,dx,dz){
+ const {props,cones}=practiceMarkers;
+ const travel=p.v-p.walk.speed,speed=abs(travel),dir=travel<0?-1:1;
+ const frontX=p.x+dx,frontZ=p.z+dz,rearX=p.x-dx,rearZ=p.z-dz;
+ const lift=max(0,2*model.l*sin(p.lift));
+ coneTrack(p.fHub,frontX,frontZ,dx*dir/model.l,dz*dir/model.l,speed,h);
+ coneTrack(p.rHub,rearX,rearZ,dx*dir/model.l,dz*dir/model.l,speed,h);
+ let dirty=false;
+ p.coneFront=p.coneRear=0;
+ for(let i=0;i<props.length;i++){
+  const item=props[i],o=item.pose.position;
+  if(!item.moving&&!item.squeeze&&!item.contacts&&(abs(o.x-p.x)>2.2||abs(o.z-p.z)>2.2))continue;
+  if(!item.touched&&!p.air&&speed>.025){
+   const frontClear=max(lift,p.fHub.gap);
+   if(frontClear<.5)strikeCone(item,true,frontX,frontZ,p.fHub.tx,p.fHub.tz,p.fHub.travel,frontClear);
+   if(!item.touched&&p.rHub.gap<.5)strikeCone(item,false,rearX,rearZ,p.rHub.tx,p.rHub.tz,p.rHub.travel,p.rHub.gap)
   }
-  x-=item.fz*item.edge*item.push;z+=item.fx*item.edge*item.push;
-  pose.position.set(x,getHeight(x,z)+.018+.235*sin(angle),z);
-  pose.rotation.x=-angle;
-  pose.updateMatrix();cones.setMatrixAt(id,pose.matrix);
-  if(t>=duration)falling.splice(n,1)
+  if(!item.touched)continue;
+  const moving=item.moving;
+  if(moving)moveCone(item,h);
+  const a=coneWheel(item,true,frontX,frontZ,p.fHub.tx,p.fHub.tz,speed,lift);
+  const z=coneWheel(item,false,rearX,rearZ,p.rHub.tx,p.rHub.tz,speed,0);
+  p.coneFront=max(p.coneFront,a);p.coneRear=max(p.coneRear,z);
+  // 輪胎卸載後逐漸回復。仍在引擎下方時，只能回彈到車底留出的空間。
+  const under=abs((o.x-p.x)*dz-(o.z-p.z)*dx)/model.l;
+  const belly=item.fallen&&!p.air&&abs((o.x-p.x)*dx+(o.z-p.z)*dz)<model.l**2?
+   .62*(1-smooth(.15,.36,under)):0;
+  const load=item.fallen?max(belly,smooth(0,.017,max(a,z))):0;
+  const old=item.squeeze;
+  item.squeeze=load>old?load:max(load,old-h*4.6);
+  if(moving||old!==item.squeeze){drawCone(item,i);dirty=true}
+  if(!item.fallen&&!moving&&!item.contacts&&!item.squeeze&&hypot(o.x-p.x,o.z-p.z)>2)item.touched=false
  }
+ if(dirty){cones.instanceMatrix.needsUpdate=true;shadowMoved=true}
+ p.coneBrace=approach(p.coneBrace,p.coneHeave,19,h);
+ p.coneCounter=approach(p.coneCounter,p.coneSide,14,h);
+ p.coneHeave*=exp(-11*h);p.coneSide*=exp(-9*h)
+}
+function practiceCones(area){
+ const m=p.nav.metres;
  const target=area.gates?.[area.passed];
  if(!target||m<target.m-1)return;
  const {a,side}=target,dx=p.x-a.x,dz=p.z-a.z;
  if(m<=target.m+2&&dx*a.fx+dz*a.fz<0)return;
  area.passed++;
  const lateral=-dx*a.fz+dz*a.fx;
- if(!target.cone.fallen&&m<=target.m+2&&lateral*Math.sign(side)>.42&&abs(lateral)<width(a.s)&&cos(p.heading-a.heading)>.5&&p.v>0&&!p.air){
+ if(!target.cone.touched&&m<=target.m+2&&lateral*Math.sign(side)>.42&&abs(lateral)<width(a.s)&&cos(p.heading-a.heading)>.5&&p.v>0&&!p.air){
   if(++area.cleared===area.gates.length)record.practice.gates=true;
   chime()
  }
@@ -899,7 +990,7 @@ function practiceCones(area,h){
 function lessonStep(h){
  const area=record.station;
  if(!area||p.recovery||p.fall||p.backTime||p.finishShot||check>=plan.targets.length)return;
- practiceCones(area,h);
+ practiceCones(area);
  const exit=area.end,dx=p.x-exit.x,dz=p.z-exit.z;
  // 里程取樣間隔約 1.3 m，終點以後里程會封頂。用路寬及實際過線判斷，
  // 允許切彎後回到路面，首尾重疊處仍需依序往前通過。

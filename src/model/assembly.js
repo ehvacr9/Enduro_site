@@ -222,6 +222,13 @@ function riderPose(m,weight,roll,drop,stunt=0,state=p,fall=null,shoulderTurn=0,m
  torso.position.x+=.036*shoulderTurn;
  torso.rotation.z-=.043*shoulderTurn;
  torso.rotation.x-=1.28*compress;
+ // 側碰時髖部與肩膀循序回穩。站姿留給膝蓋較多行程，手腳仍由原有關節解算。
+ if(!fall&&(pView.coneBrace||pView.coneCounter)){
+  const absorb=pView.coneBrace*free,correct=pView.coneCounter*free;
+  torso.position.x-=.036*correct;torso.rotation.z+=.124*correct;
+  torso.position.y-=absorb*(.012+.032*rise);
+  torso.position.z+=absorb*.017;torso.rotation.x-=absorb*(.095-.046*rise)
+ }
  if(m.kicker&&m.startPose){
   const {brace,push}=m.startPose,load=brace*(1-.63*push),height=m.kicker.hip;
   torso.position.y+=height*load;

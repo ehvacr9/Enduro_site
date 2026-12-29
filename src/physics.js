@@ -25,6 +25,14 @@ function contactRide(h,init=false){
  let a=tyreTrack(fw.y,p.x+dx,p.z+dz,dx/l,dz/l,model.frontR);
  let z=tyreTrack(rw.y,p.x-dx,p.z-dz,dx/l,dz/l,model.rearR);
  p.onBand=false;
+ // 錐筒受壓後的有效高度送入原本的輪胎與避震器，兩軸各自取樣。
+ if(init){
+  p.coneHeave=p.coneSide=p.coneBrace=p.coneCounter=0;
+  p.coneFront=p.coneRear=0
+ }else if(plan.lesson&&practiceMarkers&&record.station&&!p.finishShot){
+  advancePracticeCones(h,dx,dz);
+  a+=p.coneFront;z+=p.coneRear
+ }
  // 僅站姿吸震的黑黃減速丘有高度。用兩輪各自的位置取樣，後輪依軸距稍後壓過。
  if(plan.lesson&&record.station?.bands){
   for(const {a:q,half} of record.station.bands){
@@ -50,6 +58,7 @@ function contactRide(h,init=false){
  if(init){
   p.height=base;p.pitch=p.roadPitch=angle;p.front=a;p.rear=z;
   p.fHub=wheelSupport(frontRoad);p.rHub=wheelSupport(z);
+  p.fHub.lastX=p.x+dx;p.fHub.lastZ=p.z+dz;p.rHub.lastX=p.x-dx;p.rHub.lastZ=p.z-dz;
   p.support=base;p.supportV=p.vy=0;p.air=false;
   p.touchdown=0;p.counterBody=p.lookTurn=p.kneeFlex=0;return
  }

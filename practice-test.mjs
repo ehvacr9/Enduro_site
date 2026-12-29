@@ -23,8 +23,8 @@ function practiceTest(){
  let started=true;
  let b,selected,check=9;
  function resetSignal(){}
- let coneHits=0,shadowMoved=false;
- function hit(type){if(type==='cone')coneHits++}
+ let coneHits=0,rollHits=0,shadowMoved=false;
+ function hit(type){if(type==='cone')coneHits++;if(type==='coneRoll')rollHits++}
  function tell(){}
  function chime(){}
  function wheelWater(){}
@@ -44,51 +44,96 @@ function practiceTest(){
  plan=lessonRoute;
  // 將真實輪距、不同方向與接觸方式投影到同一個地面座標系，使用正式實例矩陣。
  const cones=new T.InstancedMesh(new T.BoxGeometry(),new T.MeshBasicMaterial(),1);
- const cone=practiceCone(100,new T.Object3D());
- practiceMarkers={cones,props:[cone],falling:[]};
- function impact(index,speed,side=0,{back=false,lift=0,air=false,rear=back,heading=0,miss=false}={}){
-  setup(index,10);
-  const fx=Math.sin(heading),fz=-Math.cos(heading),axle=(rear?-1:1)*model.l;
-  p.nav.metres=100;p.heading=heading;p.lift=lift;p.air=air;
+ const cone=practiceCone(new T.Object3D());
+ practiceMarkers={cones,props:[cone]};
+ // 固定輪跡的台架，保留兩端的實際避震、胎徑及車重。速度只由碰錐改變。
+ function impact(index,speed,side=0,{back=false,lift=0,air=false,heading=0,stand=0,bank=0,hold=false,down=false,clearAxle=null}={}){
+  setup(index,10);record.station={};
+  const fx=sin(heading),fz=-cos(heading),sign=back?-1:1;
+  const ahead=sign*(model.l+.83);
+  p.heading=heading;p.lift=lift;p.stand=stand;p.lean=bank;
   p.v=back?0:speed;p.walk.speed=back?speed:0;
-  p.vx=(p.v-p.walk.speed)*fx;p.vz=(p.v-p.walk.speed)*fz;
-  p.vf=p.vr=p.kick=p.kickYaw=0;
-  const [x,z]=[p.x+axle*fx-side*fz,p.z+axle*fz+side*fx];
+  p.vx=sign*speed*fx;p.vz=sign*speed*fz;
+  const [x,z]=[p.x+ahead*fx-side*fz,p.z+ahead*fz+side*fx];
   cone.origin.set(x,getHeight(x,z)+.018,z);resetPracticeCone(cone,0);
-  coneHits=0;shadowMoved=false;
-  practiceCones({},step);
-  if(miss){
-   assert.ok(!cone.fallen&&!coneHits&&!p.kick&&!shadowMoved);return
+  if(down){
+   Object.assign(cone,{fallen:true,touched:true,angle:PI/2+atan2(.202,.5),fx:0,fz:-1,yawAtHit:0});
+   drawCone(cone,0)
   }
-  const after=back?p.walk.speed:p.v;
-  assert.ok(after<speed&&after>speed*.9&&shadowMoved&&cone.fallen&&p.kick>0);
-  assert.ok(rear?p.vr>0&&!p.vf:p.vf>0&&!p.vr);
-  assert.ok(abs(hypot(p.vx,p.vz)-after)<1e-6);
-  // 覆蓋連續接觸，倒下後不再碰撞。倒錐不給繞錐完成記號。
-  const gate={passed:0,cleared:0,gates:[{cone,a:{x:p.x+fz,z:p.z-fx,fx,fz,s:p.s,heading},side:1,m:100}]};
-  for(let i=0;i<145;i++)practiceCones(gate,step);
-  assert.equal(gate.cleared,0);assert.equal(coneHits,1);assert.equal(practiceMarkers.falling.length,0);
-  assert.equal(back?p.walk.speed:p.v,after);
+  contactRide(0,true);coneHits=rollHits=0;shadowMoved=false;
+  let samples=0,first=-1,front=-1,rear=-1,cf=0,cr=0,squeeze=0,brace=0,correct=0;
+  const elapsed=1.8+(speed>0?4/speed:0);
+  for(let n=0;n<elapsed/step;n++){
+   if(!hold||front<0){
+    p.x+=p.vx*step;p.z+=p.vz*step
+   }else p.v=p.vx=p.vz=0;
+   if(clearAxle)p[clearAxle].gap=.07;
+   if(air){p.air=true;advancePracticeCones(step,fx*model.l,fz*model.l)}
+   else contactRide(step);
+   if(cone.touched&&first<0)first=n;
+   if(p.coneFront>.005){samples++;if(front<0)front=n}
+   if(p.coneRear>.005&&rear<0)rear=n;
+   cf=max(cf,p.cf);cr=max(cr,p.cr);squeeze=max(squeeze,cone.squeeze);
+   brace=max(brace,p.coneBrace);correct=max(correct,abs(p.coneCounter));
+   assert.ok(Number.isFinite(p.height+p.lean+p.pitch+p.v+cone.pose.position.y));
+   if(cone.touched){
+    const e=cone.pose.matrix.elements;
+    const floor=e[13]-.235*(abs(e[1])+abs(e[9]));
+    assert.ok(abs(floor-.018)<1e-5)
+   }
+  }
   const dx=cone.pose.position.x-x,dz=cone.pose.position.z-z;
-  assert.ok((dx*fx+dz*fz)*(back?-1:1)>0);
-  assert.ok(abs(-dx*fz+dz*fx)>.4,b.code+' clear of following wheel');
-  if(side)assert.ok((-dx*fz+dz*fx)*side>0);
-  assert.ok(cone.pose.rotation.x<-PI/2&&!p.fall);
+  const after=back?p.walk.speed:p.v;
+  assert.ok(abs(hypot(p.vx,p.vz)-after)<1e-6);
+  assert.ok(!cone.moving&&!p.fall&&p.coneBrace<.001);
+  const result={samples,first,front,rear,cf,cr,squeeze,brace,correct,coneHits,rollHits,fallen:cone.fallen,
+   kick:p.kick,loss:speed-after,slide:hypot(dx,dz),lateral:-dx*fz+dz*fx,yaw:p.kickYaw,risk:p.risk};
+  if(!hold)assert.ok(cone.squeeze===0&&cone.contacts===0);
+  if(!down)assert.equal(shadowMoved,!!coneHits);
+  // 正確通過的一側，只有未撞倒的錐筒才能取得繞錐成果。
+  if(!heading&&!air&&speed&&!hold&&(cone.fallen||!coneHits)){
+   p.nav.metres=100;
+   const gate={passed:0,cleared:0,gates:[{cone,a:{x:p.x-1,z:p.z,fx:0,fz:-1,s:p.s,heading},side:1,m:100}]};
+   practiceCones(gate);
+   assert.equal(gate.passed,1);assert.equal(gate.cleared,cone.fallen?0:1)
+  }
   resetPracticeCone(cone,0);
-  assert.ok(!cone.fallen&&cone.pose.position.equals(cone.origin)&&!cone.pose.rotation.x);
-  return {kick:p.kick,loss:speed-after,distance:hypot(dx,dz),yaw:p.kickYaw}
+  assert.ok(!cone.touched&&!cone.contacts&&!cone.fallen&&cone.pose.position.equals(cone.origin)&&!cone.pose.rotation.x);
+  return result
  }
  for(const i of bikes.keys()){
-  const straight=impact(i,6),right=impact(i,6,.22),left=impact(i,6,-.22),slow=impact(i,1.5);
-  assert.ok(straight.kick>right.kick&&straight.loss>left.loss&&left.yaw*right.yaw<0);
-  assert.ok(straight.kick>slow.kick&&straight.distance>slow.distance);
-  impact(i,.75,0,{back:true,heading:PI/2});
-  impact(i,8,0,{lift:.65,rear:true});
-  impact(i,8,0,{lift:.65,miss:true});
-  impact(i,5,0,{air:true,miss:true});impact(i,0,0,{miss:true});impact(i,7,.34,{miss:true})
+  for(const speed of [1.5,4,8,13]){
+   const r=impact(i,speed);
+   if(!i)console.log('Cone m/s, axle delay (ms), speed loss (%)',speed,Math.round(1000*(r.rear-r.front)*step),(100*r.loss/speed).toFixed(2));
+   assert.ok(r.first>=0&&r.first<r.front&&r.front<r.rear&&r.rollHits===2&&r.coneHits===1,b.code+' '+speed+' '+JSON.stringify(r));
+   assert.ok(r.cf>.003&&r.cr>.003&&r.squeeze>.6&&r.brace>0&&r.fallen&&r.loss>0&&r.loss<speed*.1);
+   assert.ok(abs((r.rear-r.front)*step-b.base/speed)<.12+b.base/speed*.15)
+  }
+  const direct=impact(i,6),left=impact(i,6,-.22),right=impact(i,6,.22),slow=impact(i,1.5);
+  const crossed=[0,30,60,90].map(deg=>impact(i,6,0,{heading:deg*PI/180,down:true}));
+  if(!i)console.log('Downed cone 0/30/60/90°, front contact (ms)',crossed.map(r=>Math.round(1000*r.samples*step)));
+  for(const r of crossed)assert.ok(!r.coneHits&&r.rollHits===2&&r.front>=0&&r.rear>r.front&&!r.slide,JSON.stringify(r));
+  assert.ok(crossed[0].samples>crossed[3].samples);
+  assert.ok(direct.kick>right.kick&&direct.loss>left.loss&&left.yaw*right.yaw<0);
+  assert.ok(left.lateral<0&&right.lateral>0&&right.rear<0&&right.correct>0);
+  assert.ok(direct.kick>slow.kick&&direct.loss>slow.loss&&direct.slide>slow.slide);
+  const frontOnly=impact(i,6,0,{down:true,clearAxle:'rHub'}),rearOnly=impact(i,6,0,{down:true,clearAxle:'fHub'});
+  assert.ok(frontOnly.front>=0&&frontOnly.rear<0&&frontOnly.rollHits===1);
+  assert.ok(rearOnly.front<0&&rearOnly.rear>=0&&rearOnly.rollHits===1);
+  const back=impact(i,.75,0,{back:true,heading:PI/2});
+  assert.ok(back.rear>=0&&back.front>back.rear&&back.rollHits===2,JSON.stringify(back));
+  const lift=impact(i,8,0,{lift:.65});
+  assert.ok(lift.front<0&&lift.rear>=0&&lift.rollHits===1,JSON.stringify(lift));
+  for(const miss of [impact(i,5,0,{air:true}),impact(i,0),impact(i,7,.37)]){
+   assert.ok(!miss.coneHits&&!miss.rollHits&&!miss.loss&&!miss.kick&&!miss.fallen)
+  }
+  assert.equal(impact(i,4,0,{hold:true}).rollHits,1);
+  const sit=impact(i,6,.15,{bank:.4}),stand=impact(i,6,.15,{bank:.4,stand:1});
+  assert.ok(sit.risk>stand.risk&&stand.risk>0&&stand.kick<sit.kick);
+  assert.ok(!impact(i,2,.266).fallen)
  }
- console.log('Passed 19 bikes: front/rear cone contact, glances, reverse, lift, air, no repeated hit and reset');
- practiceMarkers={props:[],falling:[]};
+ console.log('Passed 19 bikes: two independent axles, four speeds, stand, bank, reverse, glances, airborne, stationary, wheelie and reset');
+ practiceMarkers={props:[]};
  // 用實際轉向、油門與彎內腳輸入跑完 8 字，包含兩次中央交叉及重疊的出口。
  const loop=plan.eight;
  check=legLesson;

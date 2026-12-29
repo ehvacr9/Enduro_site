@@ -211,19 +211,22 @@ const fs=require('node:fs'),{chromium}=require('playwright'),assert=require('nod
     p.heading=atan2(origin.x-p.x,p.z-origin.z);
     p.v=5;p.vx=p.v*sin(p.heading);p.vz=-p.v*cos(p.heading);
     contactRide(0,true);
-    for(let n=0;n<150&&!cone.fallen;n++){
+    const result={front:-1,rear:-1,brace:0,crush:0};
+    for(let n=0;n<220;n++){
      const before=p.v;
      simulate(step);
-     if(cone.fallen){
-      return {before,after:p.v,distance:hypot(origin.x-p.x,origin.z-p.z),kick:p.kick,axle:model.l}
-     }
+     if(cone.fallen&&!result.before)Object.assign(result,{before,after:p.v,distance:hypot(origin.x-p.x,origin.z-p.z),kick:p.kick,axle:model.l});
+     if(p.coneFront>.005&&result.front<0)result.front=n;
+     if(p.coneRear>.005&&result.rear<0)result.rear=n;
+     result.brace=max(result.brace,p.coneBrace);result.crush=max(result.crush,cone.squeeze);
+     if(result.rear>=0)break
     }
-    throw Error('No contact on the centre line')
+    return result
    };
    window.coneStatus=()=>{
     const {cone}=practiceMarkers.turns[0];
     const dx=cone.pose.position.x-p.x,dz=cone.pose.position.z-p.z;
-    return {tilt:cone.pose.rotation.x,slide:cone.pose.position.distanceTo(cone.origin),moving:practiceMarkers.falling.length,
+    return {tilt:-cone.angle,slide:cone.pose.position.distanceTo(cone.origin),moving:cone.moving||cone.squeeze>0,
      clearance:abs(dx*cos(p.heading)+dz*sin(p.heading))}
    };
    window.previewObstacles=()=>{
@@ -531,10 +534,11 @@ const fs=require('node:fs'),{chromium}=require('playwright'),assert=require('nod
     const impact=await page.evaluate(()=>runIntoCone());
     console.log('Cone tyre contact',impact);
     assert.ok(impact.distance>impact.axle&&impact.kick>0&&impact.after<impact.before&&impact.after>.9*impact.before);
+    assert.ok(impact.front>0&&impact.rear>impact.front&&impact.brace>0&&impact.crush>.6);
     await page.waitForFunction(()=>!coneStatus().moving,null,{timeout:6000});
     const settled=await page.evaluate(()=>coneStatus());
     console.log('Cone at rest',settled);
-    assert.ok(settled.slide>.3&&settled.tilt<-Math.PI/2&&settled.clearance>.39);
+    assert.ok(settled.slide>.12&&settled.tilt<-Math.PI/2&&settled.clearance<.18);
     if(process.argv.includes('--shots'))await page.screenshot({path:'dist/cone-after.png'});
     await k.press('v');
     await page.evaluate(()=>beginExercises(2));
