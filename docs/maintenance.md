@@ -1,5 +1,11 @@
 # 開發與部署指南
 
+## 0.63.1 手機騎乘資訊與教學導航
+
+- ride-touch.js 管理 ghk/mobile-hud-folded。收起時停止繪製小地圖，點地圖圖示仍能進入大地圖。展開後立即重繪。用 node mobile-controls-test.cjs 驗證第二指操作時離合器不會中斷。
+- guideIndex() 負責顯示進度，教學採用 lessonFocus()，路線過線與救援保留 check。選路與教學地圖共用 lessonLandmarks。用 node trail-test.mjs 驗證提早升檔，node playtest-test.cjs --shots 驗證收合與地圖。
+- 短螢幕依路線面板高度切換摘要與完整說明。修改後檢查 WebKit 的 routes、route-description、folded 與 trail-folded 截圖。
+
 ## 0.63.0 計時首度完騎與九段教學
 
 - 新收藏先展示水晶球，返回成績後由 offerFinishName 檢查未取名、計時憑證與同一筆結算。首次詢問以瀏覽器儲存的 ghk/finish-name-offered-v1 記錄。使用 node finish-name-test.cjs 以本機排行榜驗證取消、同意及送出的時間。

@@ -193,7 +193,17 @@ const ridePad=(()=>{
   lean.hidden=hideLean;
   delete $('lessonText').dataset.hint
  }
- const rideHUD=$('hud');
+ const rideHUD=$('hud'),foldButton=$('hudFold'),foldKey='ghk/mobile-hud-folded';
+ let folded=false;
+ function setFolded(value){
+  folded=value;
+  rideHUD.classList.toggle('folded',folded);
+  const action=folded?'展開':'收起';
+  foldButton.querySelector('span').textContent=action;
+  foldButton.setAttribute('aria-expanded',String(!folded));
+  foldButton.setAttribute('aria-label',action+'上方資訊');
+  $('miniOpen').setAttribute('aria-label',folded?'暫停並開啟地圖':'暫停並開啟地圖，雙指縮放小地圖')
+ }
  let showAuxUntil=0,cruising=false;
  if(touchRide)rideHUD.addEventListener('pointerdown',event=>{
   if(!event.target.closest('#padAux,#padStand,#padCare,#actions'))return;
@@ -231,7 +241,10 @@ const ridePad=(()=>{
   }
  }
  if(touchRide){
-  $('hud').classList.add('touch');
+  rideHUD.classList.add('touch');
+  $('timebox').append(foldButton);foldButton.hidden=false;
+  try{folded=localStorage.getItem(foldKey)==='1'}catch{}
+  setFolded(folded);
   $('pilot').textContent='自動駕駛';
   tiltSteering.bindPad(setTilt);
   // 鳴笛沿用原按鈕的聲音與拇指動作。救援遠離升檔，以放開確認。
@@ -262,10 +275,10 @@ const ridePad=(()=>{
   for(const button of flightButtons)button.addEventListener('touchend',e=>e.preventDefault(),{passive:false});
   // 拖曳鏡頭後的下一次點按，以及第二根手指的操作，都可能收不到 click。
   // 抬指時必須仍在原鍵內，並攔下部分瀏覽器隨後補送的原生 click。
-  for(const button of [cameraButton,...flightButtons,$('beam'),$('padWipe'),$('miniAxis'),$('miniOpen'),$('pause')]){
+  for(const button of [cameraButton,foldButton,...flightButtons,$('beam'),$('padWipe'),$('miniAxis'),$('miniOpen'),$('pause')]){
    let captured=false;
    button.addEventListener('pointerdown',e=>{
-    captured=e.pointerType==='touch'&&(!e.isPrimary||button===cameraButton||flightButtons.has(button))&&e.button===0;
+    captured=e.pointerType==='touch'&&(!e.isPrimary||button===cameraButton||button===foldButton||flightButtons.has(button))&&e.button===0;
     if(!captured)return;
     e.preventDefault();
     actions.set(e.pointerId,button);
@@ -275,6 +288,13 @@ const ridePad=(()=>{
     if(captured&&e.isTrusted&&e.detail)e.stopImmediatePropagation()
    },true)
   }
+  // 只換顯示，不清除另一指正控制的油門或離合器。
+  foldButton.onclick=()=>{
+   if(mode!=='ride'||p.finishShot||!$('modal').hidden)return;
+   setFolded(!folded);
+   if(!folded)updateMini(performance.now(),true);
+   try{localStorage.setItem(foldKey,folded?'1':'0')}catch{}
+  };
   // 每根手指只認起始按鍵。容許拇指微滑，滑出太遠則釋放，不把輸入移到鄰鍵。
   function release(e){
    const button=touches.get(e.pointerId);
@@ -335,6 +355,6 @@ const ridePad=(()=>{
    }
   }
  }
- return {clear,refresh,paintClutch,paintGas,sample(axis,value){sampled[axis]=value},
+ return {clear,refresh,paintClutch,paintGas,get folded(){return folded},sample(axis,value){sampled[axis]=value},
   get gas(){return max(0,sampled.gas)},get brake(){return max(0,-sampled.gas)},get pull(){return sampled.pull}}
 })();

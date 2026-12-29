@@ -372,7 +372,19 @@ async function exercise(browser,id,[device,...sizes]){
   await tap('#next');await wait('#list .choice:nth-child(2)[aria-pressed=true]');await tap('#prev');
   await tap('#routeSelect');await wait('#lockRoute');
   assert.ok(await page.isVisible('#routeNote')&&await page.isHidden('#routeBrief'));
-  await shot('routes','#planner','#lockRoute #planCancel #planFly');await tap('#lockRoute');
+  const peek=await page.isVisible('#routePeek');
+  await shot('routes','#planner','#lockRoute #planCancel #planFly'+(peek?' #routePeek':''));
+  if(peek){
+   await tap('#routePeek');
+   await page.waitForFunction(()=>{
+    const s=document.getElementById('routeScroll');
+    return s.scrollTop>0&&s.scrollHeight-s.scrollTop<=s.clientHeight+2
+   });
+   await shot('route-description','#planner','#lockRoute #routePeek','#routeNote');
+   if(await page.isVisible('#routePeek.reading'))await tap('#routePeek');
+   await page.waitForFunction(()=>document.getElementById('routeScroll').scrollTop<=1)
+  }
+  await tap('#lockRoute');
   await panel('dynoButton','specs');
   await tap('#onlineRide');await wait('#roomEdit');
   const defaultAlias=await page.textContent('#roomName');
@@ -454,7 +466,7 @@ async function exercise(browser,id,[device,...sizes]){
   await tap('#chooseArrows');await wait('#introGuide.briefing[open]');
   await shot('brief','#introGuide','#introNext','#introCard');
   await tap('#introNext');await wait('#padStart');
-  await shot('ride','#hud','#padGas #padClutch #padStart #pov #pause #miniOpen #padStand #horn','#dash,#course,#timebox');
+  await shot('ride','#hud','#padGas #padClutch #padStart #pov #pause #miniOpen #padStand #horn #hudFold','#dash,#course,#timebox');
   const touch=page.touchscreen;
   for(const q of ['#padClutch','#padGas','[data-control=ArrowLeft]']){
    const rect=await page.locator(q).boundingBox();
@@ -464,7 +476,14 @@ async function exercise(browser,id,[device,...sizes]){
   await page.waitForFunction(()=>!document.querySelector('#ridePad .down'));
   await tap('#pov');await page.waitForFunction(()=>document.getElementById('camLabel').textContent==='第三人稱');
   await tap('#padStand');await wait('#padStand[aria-pressed=true]');await tap('#padStand');
-  await tap('#miniOpen');await wait('#atlas[open]');await shot('map','#atlas','#atlasExit');await tap('#atlasExit');
+  await tap('#hudFold');await wait('#hudFold[aria-expanded=false]');
+  assert.ok(await page.isHidden('#map')&&await page.isVisible('#lessonText'));
+  await shot('folded','#hud','#hudFold #miniOpen #pause #padRescue #lessonReview #padGas #padClutch','#dash,#course,#timebox');
+  await tap('#miniOpen');await wait('#atlas[open]');
+  assert.equal(await page.innerText('#mapPace'),'發動與起步');
+  assert.match(await page.innerText('#mapTarget'),/^01 \/ 09/);
+  await shot('map','#atlas','#atlasExit');await tap('#atlasExit');
+  await tap('#hudFold');await wait('#hudFold[aria-expanded=true]');
   if(id==='app'||id==='se'){
    await page.evaluate(()=>qaDrill('leg'));
    await wait('#introGuide.briefing[open]');
@@ -516,7 +535,11 @@ async function exercise(browser,id,[device,...sizes]){
   assert.equal(await checkHold('countdown',upright),'countdown');
   await resume();
   await wait('#hud',120000);await page.waitForSelector('#countdown',{state:'hidden',timeout:30000});
-  await shot('trail','#hud','#miniOpen #padStart #padGas #padClutch #pilot #pause #pov','#dash,#course,#timebox');
+  await shot('trail','#hud','#miniOpen #padStart #padGas #padClutch #pilot #pause #pov #hudFold','#dash,#course,#timebox');
+  await tap('#hudFold');await wait('#hudFold[aria-expanded=false]');
+  assert.ok(await page.isHidden('#course'));
+  await shot('trail-folded','#hud','#miniOpen #pause #padRescue #hudFold #padStart #padGas #padClutch','#dash,#timebox');
+  await tap('#hudFold');await wait('#pilot');
   assert.deepEqual(await page.evaluate(()=>qaCourse()),[0,0,0,0,0]);
   await tap('#padStart');
   await page.waitForFunction(()=>!document.querySelector('#ridePad .down'));

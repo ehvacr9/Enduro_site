@@ -1732,6 +1732,7 @@ source.push(`
    // On the first straight, prompts can advance without jumping to the next physical checkpoint.
    enterDrill(secondLesson,1,6);check=0;p.nav.metres=12;lessonPractice(step);
    assert.ok(record.practice.launch&&lessonFocus()===secondLesson);
+   assert.equal(guideIndex(),secondLesson);
    function upshift(target){
     keys.Space=true;ridePad.pull=1;clutchStep(step,false);manualShift(true);
     const skill=lessonItems[target][1];
@@ -1741,11 +1742,11 @@ source.push(`
     for(let j=0;j<40;j++){clutchStep(step,false);driveTrain(step,p.v);lessonPractice(step)}
     assert.ok(record.practice[skill],b.code+' '+skill)
    }
-   upshift(secondLesson);assert.equal(lessonFocus(),thirdLesson);
+   upshift(secondLesson);assert.equal(lessonFocus(),thirdLesson);assert.equal(guideIndex(),thirdLesson);
    upshift(thirdLesson);assert.equal(p.gear,3);assert.equal(check,0);
    check=gateLesson;const oldStation=record.station;
    record.station={passed:2};assert.equal(lessonFocus(),gateLesson);
-   record.station.passed=3;assert.equal(lessonFocus(),fourthLesson);
+   record.station.passed=3;assert.equal(lessonFocus(),fourthLesson);assert.equal(guideIndex(),fourthLesson);
    p.v=10;upshift(fourthLesson);assert.equal(p.gear,4);record.station=oldStation;
    for(const sign of [-1,1]){
     const foot=sign>0?'KeyD':'KeyA';

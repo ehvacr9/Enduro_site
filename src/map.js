@@ -323,7 +323,7 @@ function miniRoads(g,f,branch){
  }
  g.drawImage(image,m.x-span/2,m.z-span/2,span,span)
 }
-function drawRoads(g,f,mini=false){
+function drawRoads(g,f,mini,index){
  const a=atlasState,{s,x,z}=f;
  g.save();f.apply(g);g.lineJoin='round';g.lineCap='round';
  if(!mini){
@@ -351,7 +351,7 @@ function drawRoads(g,f,mini=false){
   const interval=weaving?clamp(24/s,3.5,8):clamp((mini?52:38)/s,12,65);
   for(let i=1;i<=(weaving?2:5);i++){
    const m=weaving?here+i*interval:(floor(here/interval)+i)*interval;
-   if(m-here<(weaving?3:8)||m>plan.len-5||m>(plan.targets[check]?.metres??plan.len)+14)continue;
+   if(m-here<(weaving?3:8)||m>plan.len-5||m>(plan.targets[index]?.metres??plan.len)+14)continue;
    if(!path&&(weaving?m>here+10.8:here<plan.eight?.begin&&m>plan.eight.begin+12))break;
    const q=path?path[i*3]:guidePoint(m,branch),r=(mini?5.3:4.8)/s;
    g.save();g.translate(q.x,q.z);g.rotate(q.heading);
@@ -379,9 +379,11 @@ function scaleLabel(scale){
  return labels.get(scale)
 }
 function updateMini(time,force=false){
+ if(touchRide&&ridePad.folded)return;
  const m=miniState;
  if(!force&&time-m.last<1000/30-.5)return;
- if(!force&&m.network===publicRoom.version&&m.version===trip.version&&m.heading===p.heading&&m.check===check&&m.up===headUp&&m.yaw===mapYaw()&&m.lead===mapLead()&&m.blend===mapMotion.hold?.k)return;
+ const index=guideIndex();
+ if(!force&&m.network===publicRoom.version&&m.version===trip.version&&m.heading===p.heading&&m.check===index&&m.up===headUp&&m.yaw===mapYaw()&&m.lead===mapLead()&&m.blend===mapMotion.hold?.k)return;
  const c=$('map'),w=c.width,h=c.height,old=m.frame;
  // 交叉點只有數公尺寬。進出練習場逐步拉近、還原，保留玩家的縮放倍率。
  const loop=plan.eight,progress=p.nav?.metres;
@@ -389,19 +391,19 @@ function updateMini(time,force=false){
  const roadScale=mix(mix(1/317,1/104,spurDetail(p)),1/58,detail);
  const f=miniFrame(w,h,min(w,h)*m.zoom*roadScale),s=f.s;
  // 慢行時合併不到一個畫布像素的移動與微小轉向。縮放、過檢查點和切換方位仍立即重畫。
- if(!force&&old&&time-m.last<100&&m.check===check&&m.up===headUp&&m.lead===mapLead()&&
+ if(!force&&old&&time-m.last<100&&m.check===index&&m.up===headUp&&m.lead===mapLead()&&
     old.s===s&&old.w===w&&old.h===h&&!mapMotion.hold&&!mapMotion.turn&&
     abs(delta(m.heading-p.heading))<.004&&abs(delta(old.yaw-f.yaw))*hypot(w,h)<2&&
     hypot(old.x-f.x,old.z-f.z)*s<1)return;
  m.frame=f;
- m.last=time;m.network=publicRoom.version;m.version=trip.version;m.heading=p.heading;m.check=check;m.up=headUp;m.yaw=mapYaw();m.lead=mapLead();m.blend=mapMotion.hold?.k;
+ m.last=time;m.network=publicRoom.version;m.version=trip.version;m.heading=p.heading;m.check=index;m.up=headUp;m.yaw=mapYaw();m.lead=mapLead();m.blend=mapMotion.hold?.k;
  // 小地圖與底圖共用 CPU 畫布，避免繪製途中與 WebGL 來回等候。
  const g=c.getContext('2d',{willReadFrequently:true});
  northDial('mini',f.yaw);
- g.clearRect(0,0,w,h);drawRoads(g,f,true);
+ g.clearRect(0,0,w,h);drawRoads(g,f,true,index);
  if(!plan.free)plan.targets.forEach((v,i)=>{
   let [x,y]=f.xy(v);if(x< -10||y< -10||x>w+10||y>h+10)return;
-  g.fillStyle=i===check?'#ffc455':i<check?'#fb742f':'#fdf8df';
+  g.fillStyle=i===index?'#ffc455':i<index?'#fb742f':'#fdf8df';
   g.beginPath();g.arc(x,y,8,0,TAU);g.fill();g.strokeStyle='#112124';g.lineWidth=2.5;g.stroke()
  });
  const scale=s>2.45?20:50,pixel=w/m.width;
@@ -504,7 +506,7 @@ function zoomAtlas(mult,x=atlasState.w/2,y=atlasState.h/2){
  else atlasOrigin(...atlasFrame().inverse((x-a.w/2)*change,(y-a.h/2)*change),a.x,a.z);
  refreshAtlas()
 }
-function paintAtlas(){
+function paintAtlas(index){
  if(!atlasState.open)return;
  const a=atlasState,g=chartCanvas.getContext('2d'),w=a.w,h=a.h;
  const f=atlasFrame(),xy=f.xy,scale=f.s;
@@ -512,7 +514,7 @@ function paintAtlas(){
  const inside=(x,y,pad=0)=>x>=pad&&x<=w-pad&&y>=pad&&y<=h-pad;
  g.setTransform(chartCanvas.width/w,0,0,chartCanvas.height/h,0,0);
  g.clearRect(0,0,w,h);
- drawRoads(g,f);g.lineJoin='round';g.lineCap='round';
+ drawRoads(g,f,false,index);g.lineJoin='round';g.lineCap='round';
  function dot(x,y,r,tint,edge='#092123',lw=2){
   g.beginPath();g.arc(x,y,r,0,TAU);g.fillStyle=tint;g.fill();g.strokeStyle=edge;g.lineWidth=lw;g.stroke()
  }
@@ -520,13 +522,13 @@ function paintAtlas(){
  const add=(x,y,u,v)=>blocked.push([x-u,y-v,x+u,y+v]);
  const ok=(x,y,u,v)=>inside(x-u,y-v,4)&&inside(x+u,y+v,4)&&!blocked.some(([l,t,r,b])=>x+u>l&&x-u<r&&y+v>t&&y-v<b);
  let [px,py]=xy(p);add(px,py,18,18);
- const next=plan.targets[check];
+ const next=plan.targets[index];
  for(let [i,q] of plan.targets.entries()){
-  if(i===plan.targets.length-1&&i!==check)continue;
+  if(i===plan.targets.length-1&&i!==index)continue;
   let [x,y]=xy(q);if(!inside(x,y))continue;
-  let active=i===check;
+  let active=i===index;
   if(active)dot(x,y,13,'#ffc55538','#ffcd76a8',1.2);
-  dot(x,y,active?7:4.2,active?'#ffbf42':i<check?'#257568':'#f6f6dd',i<check?'#89e7bf':'#102323',active?2:1.6);
+  dot(x,y,active?7:4.2,active?'#ffbf42':i<index?'#257568':'#f6f6dd',i<index?'#89e7bf':'#102323',active?2:1.6);
   add(x,y,6,6)
  }
  let startCard;
@@ -544,7 +546,7 @@ function paintAtlas(){
   if(!flag)startCard=[tx,ty];
   trailPin(g,x,y,tx,ty,flag,.98);add(tx,ty,28,13)
  }
- let items=[[marks[14],'右線 XC-1',-1],[marks[31],'右線 XC-2',1],[span(1,.64),'竹林坡',-1],
+ const items=plan.lesson?lessonLandmarks:[[marks[14],'右線 XC-1',-1],[marks[31],'右線 XC-2',1],[span(1,.64),'竹林坡',-1],
   [marks[41],'萊爾富下坡',1],[marks[59],'萊爾富上坡',-1],[span(2,.55),'東側溪谷',-1],
   [span(3,.44),'鬼爪坡',-1],[span(4,.53),'逃生坡',1],[marks[83],'電塔林徑',1],[span(5,.54),'西稜',1],
   [marks[66],'溫室草徑',-1],[marks[62],'龜兔坡',1],[pin.low,'谷底',1],[span(10,.48),'右岸',-1],
@@ -562,7 +564,7 @@ function paintAtlas(){
   }
  }
  if(publicRoom.active)publicRoom.chart(g,xy,w,h,blocked);
- if(next)badge(...xy(next),'CP '+pad(check+1),1,true);
+ if(next&&(!plan.lesson||index<plan.targets.length-1))badge(...xy(next),plan.lesson?'第 '+pad(index+1)+' 段':'CP '+pad(index+1),1,true);
  for(let [s,name,dir] of items){
   let [x,y]=xy(at(s));if(inside(x,y,5)&&(a.zoom>1.36||w>760||!['右岸','谷底'].includes(name)))badge(x,y,name,dir)
  }
@@ -596,15 +598,16 @@ function updateAtlas(time,force=false){
  const a=atlasState;
  if(!a.open)return;
  if(!force&&time-a.lastDraw<1000/60-.5)return;
+ const index=guideIndex();
  if(a.wheel){
   const first=a.zoom===1||a.zoom===a.limit;
   a.zoom=stepMapWheel(a,atlasFrame(),time,a.zoom);
   if(first||!a.wheel)atlasButtons()
- }else if(!force&&a.drawn===trip.version&&a.heading===p.heading&&a.check===check&&a.yaw===mapYaw()&&a.lead===mapLead()&&a.blend===mapMotion.hold?.k){
+ }else if(!force&&a.drawn===trip.version&&a.heading===p.heading&&a.check===index&&a.yaw===mapYaw()&&a.lead===mapLead()&&a.blend===mapMotion.hold?.k){
   if(!publicRoom.active||a.network===publicRoom.version||time-a.lastDraw<90)return
  }
  if(a.route&&a.yaw!==mapYaw())routeBounds();
- a.network=publicRoom.version;a.lastDraw=time;a.drawn=trip.version;a.heading=p.heading;a.check=check;a.yaw=mapYaw();
+ a.network=publicRoom.version;a.lastDraw=time;a.drawn=trip.version;a.heading=p.heading;a.check=index;a.yaw=mapYaw();
  const endHold=a.blend!=null&&!mapMotion.hold;
  a.blend=mapMotion.hold?.k;a.lead=mapLead();
  if(a.follow&&(headUp||mapMotion.turn||mapMotion.hold?.atlas||endHold)){
@@ -615,12 +618,18 @@ function updateAtlas(time,force=false){
   a.x=clamp(a.x,p.x-a.w*.115*radius,p.x+a.w*.115*radius);
   a.z=clamp(a.z,p.z-a.h*.115*radius,p.z+a.h*.115*radius)
  }
- let cp=plan.targets[check];
+ const cp=plan.targets[index];
  mapText('mapDistance','已騎 '+round(trip.metres)+' m');
- const sector=p.distance<=width(p.s)?sectionAt(p.s):null;
- mapText('mapPace',sector?sector.name+' · 模擬 '+trailPace(sector,b,wx):'');
- mapText('mapTarget',cp?'CP '+pad(check+1)+'　'+round(hypot(p.x-cp.x,p.z-cp.z))+' m':fieldName(p.s));
- paintAtlas()
+ if(plan.lesson){
+  const back=p.nav?.rejoin;
+  mapText('mapTarget',cp?pad(index+1)+' / '+pad(plan.targets.length)+'　'+lessonRemaining(cp)+' m':'教學完成');
+  mapText('mapPace',!cp?'':back?'接回'+back.target:pastLogs()?'回到停車場':lessonNames[index])
+ }else{
+  const sector=p.distance<=width(p.s)?sectionAt(p.s):null;
+  mapText('mapPace',sector?sector.name+' · 模擬 '+trailPace(sector,b,wx):'');
+  mapText('mapTarget',cp?'CP '+pad(check+1)+'　'+round(hypot(p.x-cp.x,p.z-cp.z))+' m':fieldName(p.s))
+ }
+ paintAtlas(index)
 }
 function atlasButtons(){
  const a=atlasState;
@@ -659,7 +668,7 @@ if(touchRide){
  let pinched=false,start;
  miniOpen.addEventListener('pointerdown',e=>{
   if(!fingers.size)pinched=false;
-  if(e.pointerType!=='touch'||fingers.size>=2)return;
+  if(ridePad.folded||e.pointerType!=='touch'||fingers.size>=2)return;
   miniOpen.setPointerCapture(e.pointerId);
   fingers.set(e.pointerId,pointerUV(e,miniOpen));
   if(fingers.size===2){

@@ -164,13 +164,19 @@ async function interrupt(page){
    await page.tap('#introNext');await page.tap('#chooseArrows');
    await page.waitForSelector('#hud:not([inert])');
    await reverseTouch(page);
+   await page.tap('#hudFold');await page.waitForSelector('#hud.folded');
+   await capture(page,'touch-folded');
    await page.tap('#miniOpen');await page.waitForSelector('#atlas[open]');
+   assert.doesNotMatch(await page.innerText('#mapPace'),/模擬/);
+   assert.match(await page.innerText('#mapTarget'),/^0\d \/ 09/);
+   await capture(page,'touch-atlas');
    for(const id of ['mapOut','mapIn','mapRoute','mapFit','mapHere','atlasExit']){
     const b=await page.locator('#'+id).boundingBox();
     assert.ok(b&&b.width>=44&&b.height>=44&&b.x>=0&&b.x+b.width<=844&&b.y>=0&&b.y+b.height<=390,id);
     await page.tap('#'+id);
     if(['mapRoute','mapFit','mapHere'].includes(id))assert.equal(await page.getAttribute('#'+id,'aria-pressed'),'true')
    }
+   assert.equal(await page.getAttribute('#hudFold','aria-expanded'),'false');
    await page.tap('#pause');await page.tap('#pauseKeys');
    assert.match(await page.innerText('#keyGuide'),/按住左轉或右轉/);
    assert.deepEqual(errors,[]);

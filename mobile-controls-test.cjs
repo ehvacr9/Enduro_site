@@ -7,7 +7,7 @@ const assert=require('node:assert/strict');
  const browser=await chromium.launch({channel:'chrome',args:['--enable-unsafe-swiftshader']});
  try{
   const phone=devices['iPhone 13'],errors=[];
-  const page=await browser.newPage({...phone,userAgent:phone.userAgent+' Line/15.0.0'});
+  const page=await browser.newPage({...phone,viewport:{width:844,height:390},userAgent:phone.userAgent+' Line/15.0.0'});
   page.on('pageerror',e=>{errors.push(e.message);console.error(e.message)});
   page.setDefaultTimeout(100000);
   const client=await page.context().newCDPSession(page);
@@ -52,11 +52,19 @@ const assert=require('node:assert/strict');
   await tap('#chooseArrows');
   await page.waitForSelector('#introGuide.briefing[open]');
   const instructions=await page.textContent('#introText');
-  assert.match(instructions,/左轉.*右轉.*前傾.*後傾.*發動/s);
+  assert.match(instructions,/左轉.*右轉.*發動/s);
   assert.doesNotMatch(instructions,/空白鍵|Shift/);
   await tap('#introNext');
   assert.equal(await page.locator('.drive.turn:visible').count(),2);
   await checkPad();
+  const fold=async on=>{
+   await tap('#hudFold');
+   await page.waitForSelector('#hudFold[aria-expanded="'+!on+'"]',{timeout:3500});
+   assert.equal(await page.isVisible('#map'),!on);
+   assert.equal(await page.isVisible('#home'),!on);
+   for(const id of ['km','gear','miniOpen','pause','padRescue','padGas','padClutch'])assert.ok(await page.isVisible('#'+id),id);
+   await checkPad()
+  };
   const mainBoxes=()=>page.evaluate(()=>Array.from(document.querySelectorAll('#ridePad .drive,#ridePad .lever'),button=>{
    const {left,top,right,bottom,width,height}=button.getBoundingClientRect();
    return {left,top,right,bottom,width,height,clutch:button.id==='padClutch',shift:/^(ShiftLeft|ControlLeft)$/.test(button.dataset.control)}
@@ -85,6 +93,13 @@ const assert=require('node:assert/strict');
    if(process.argv.includes('--shots'))await page.screenshot({path:'dist/pad-'+width+'-'+height+'.png',scale:'css'});
    console.log('Tutorial HUD',width,coach);
    assert.ok(coach[0]<height*.30&&coach[1]<coach[0]&&coach.slice(2).every(Boolean));
+   const before=await mainBoxes();
+   await fold(true);
+   const compact=await page.locator('#course').boundingBox();
+   assert.ok(compact&&compact.height<coach[0]&&await page.isVisible('#lessonText'));
+   assert.deepEqual(await mainBoxes(),before);
+   if(process.argv.includes('--shots'))await page.screenshot({path:'dist/fold-'+width+'-'+height+'.png',scale:'css'});
+   await fold(false);
    const boxes=await mainBoxes();
    for(const box of boxes){
     assert.ok(box.left>=0&&box.top>=0&&box.right<=width+1&&box.bottom<=height+1,JSON.stringify(box));
@@ -105,8 +120,8 @@ const assert=require('node:assert/strict');
    assert.equal(await page.locator('#padLeft button').count(),2);
   }
   console.log('Both garage icons and six landscape layouts passed');
-  // Exercise both axes before ignition, then check that the prompt moves on to the starter.
-  for(const key of ['ArrowLeft','ArrowRight','KeyW','KeyS']){
+  // Exercise both steering directions before ignition, then check that the prompt moves on to the starter.
+  for(const key of ['ArrowLeft','ArrowRight']){
    await page.waitForSelector(ctl(key)+'.lessonCue',{timeout:5000});
    await fingers('touchStart',key);
    await page.waitForTimeout(650);
@@ -129,6 +144,16 @@ const assert=require('node:assert/strict');
   await page.waitForFunction(()=>document.getElementById('road').textContent.includes('離合器'),null,{timeout:3000});
   assert.equal(await page.innerText('#rpm'),'0');
   await fingers('touchEnd');
+  // A second finger folds the display without releasing the clutch.
+  const hold=await page.locator('#padClutch').boundingBox(),foldBox=await page.locator('#hudFold').boundingBox();
+  const press={id:1,x:hold.x+hold.width/2,y:hold.y+hold.height-10};
+  const finger={id:2,x:foldBox.x+foldBox.width/2,y:foldBox.y+foldBox.height/2};
+  const send=(type,...touchPoints)=>client.send('Input.dispatchTouchEvent',{type,touchPoints});
+  await send('touchStart',press);await send('touchStart',press,finger);
+  await send('touchEnd',finger);
+  await page.waitForSelector('#hudFold[aria-expanded=false]',{timeout:4500});
+  assert.ok(await page.isVisible('#padClutch.down'));
+  await send('touchEnd');await fold(false);
   await tap('#padStart');
   await page.waitForFunction(()=>Number(document.getElementById('rpm').textContent)>0);
   await fingers('touchStart','Space','ShiftLeft');
@@ -170,9 +195,12 @@ const assert=require('node:assert/strict');
   await page.waitForFunction(()=>Number(document.getElementById('km').textContent)>1,null,{timeout:9000});
   assert.equal(await page.getAttribute('#pilot','aria-pressed'),'true');
   assert.equal(await page.textContent('#eligibility'),'不計排名');
+  await fold(true);
+  assert.ok(await page.isVisible('#pilot')&&await page.isHidden('#course'));
+  if(process.argv.includes('--shots'))await page.screenshot({path:'dist/fold-pilot.png',scale:'css'});
   await fingers('touchStart','ArrowDown');
-  await page.waitForSelector('#pilot[aria-pressed="false"]',{timeout:4000});
-  await fingers('touchEnd');
+  await page.waitForSelector('#pilot[aria-pressed="false"]',{state:'attached',timeout:4000});
+  await fingers('touchEnd');await fold(false);
   await page.waitForFunction(()=>!document.getElementById('padStart').disabled,null,{timeout:7000});
   await tap('#pilot');
   await page.waitForFunction(()=>Number(document.getElementById('km').textContent)>1,null,{timeout:9000});

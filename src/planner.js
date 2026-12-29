@@ -69,7 +69,6 @@ function openPlanner(big=false){
  leaveGaragePreview();clearKeys();mode='plan';soundSet();mouse=null;spin=0;
  $('menu').hidden=$('back').hidden=true;$('planner').hidden=false;scout.index=garageRouteIndex();cancelPlanInput();
  $('routes').innerHTML=[lessonRoute,...trails].map(r=>'<button class="'+(r.lesson?'lesson':'')+'" data-route="'+garageRoutes.indexOf(r)+'" aria-label="'+r.title+' '+kmText(r)+'"><b>'+r.title+'</b><b class="shortRoute">'+r.short+'</b><span>'+kmText(r)+'</span></button>').join('');
- $('routeScroll').scrollTop=0;
  for(let item of $('routes').children){
   if(item.classList.contains('lesson'))item.id='lessonRoute';
   const index=Number(item.dataset.route);
@@ -98,6 +97,9 @@ function selectPlan(i,animate=true){
  $('routeNote').textContent=r.note;
  $('routeNote').dataset.title=r.title;
  $('routeBrief').textContent=r.brief;
+ $('routePeek').querySelector('span').textContent=r.brief;
+ $('routeScroll').scrollTop=0;
+ routeReading();
  const heights=(r.free?tracks.flatMap(t=>t.list):r.nodes).map(q=>q.y+247);
  $('planNums').innerHTML='<b>'+r.short+' · '+kmText(r)+'</b><span>'+(r.free?'全路網':r.targets.length+' 個檢查點')+'</span><span>海拔 '+round(min(...heights))+'–'+round(max(...heights))+' m</span>';
  $('planKey').textContent=r.short+'　'+kmText(r);fillSpots('planSpot',r,r.free?'定位地標':'定位檢查點');
@@ -303,12 +305,7 @@ function drawPlan(){
   let q=r.targets[i],[x,y]=xy(q);if(!inMap(x,y))continue;
   g.fillStyle='#fff6d4';g.strokeStyle='#0e2926';g.lineWidth=1.8;g.beginPath();g.arc(x,y,s<.66?3.3:4.3,0,TAU);g.fill();g.stroke()
  }
- if(r.lesson){
-  // 地名跟著道路，練習順序和數量變更不會移動標籤。
-  const pins=tracks[33].pins;
-  tag(at(pins[5]),'沿牆右彎');tag(at(pins[15]),'頂湖路');
-  tag(at(pins[19]),'76 巷');tag(at(span(32,.25)),'南牆')
- }
+ if(r.lesson)for(const [s,name] of lessonLandmarks)tag(at(s),name);
  const flags=r.free?[false]:[false,true],edgeTop=u.minY,edgeBottom=u.maxY;
  for(let end of flags){
   let [x,y]=xy(r.lesson?(end?r.nodes.at(-1):r.nodes[0]):at(end?finish:launchS));if(!inMap(x,y))continue;
@@ -329,6 +326,18 @@ function drawPlan(){
  g.globalAlpha=1;
  $('planScale').textContent=step+' m';$('planScale').style.width=step*s+'px';$('zoomLess').disabled=s<=planMinScale();$('zoomMore').disabled=s>=planMaxScale();
 }
+// 維持同一個捲動容器，觸控滑動、按摘要、旋轉手機都不影響地圖或鎖定鍵。
+function routeReading(event){
+ const peek=$('routePeek'),reading=$('routeScroll').scrollTop>1;
+ if(event&&peek.classList.contains('reading')===reading)return;
+ peek.classList.toggle('reading',reading);
+ peek.setAttribute('aria-label',reading?'返回路線清單':'查看路線說明，'+peek.textContent)
+}
+$('routeScroll').addEventListener('scroll',routeReading,{passive:true});
+$('routePeek').onclick=()=>{
+ const pane=$('routeScroll');
+ pane.scrollTo({top:pane.scrollTop>1?0:pane.scrollHeight,behavior:matchMedia('(prefers-reduced-motion: reduce)').matches?'instant':'smooth'})
+};
 bindTurnedScroll($('routeScroll'));
 const netmap=$('netmap');
 $('boardMap').addEventListener('wheel',e=>{

@@ -433,8 +433,9 @@ body:is([data-sky=rain],[data-sky=night]) #tools button{background-color:#142429
 #planner{display:grid;background:#102625;grid-template-columns:clamp(318px,29vw,408px) 1fr}
 #routePane{display:flex;min-height:0;flex-direction:column;gap:clamp(12px,2.4vh,25px);padding:clamp(20px,4.5vh,53px) var(--panelGap) var(--panelGap);min-width:0;overflow:hidden;background:linear-gradient(157deg,#1c3131,#0f1f20 70%);box-shadow:0 0 26px #09161970;z-index:1;border-right:1px solid #b9ffe32a}
 /* Reserve space for confirmation even when the description overflows. */
-#routeScroll{display:flex;flex-direction:column;gap:inherit;min-height:0;overflow-y:auto;overflow-x:hidden;overscroll-behavior:contain;touch-action:pan-y;scrollbar-width:thin;scrollbar-color:#53726d transparent}
-#routeScroll>*{flex:none}
+#routeScroll{display:block;gap:inherit;min-height:0;overflow-y:auto;overflow-x:hidden;overscroll-behavior:contain;touch-action:pan-y;scrollbar-width:thin;scrollbar-color:#53726d transparent}
+#routeChoices{display:flex;flex-direction:column;gap:inherit}
+#routePeek{display:none}
 #routes .shortRoute{display:none}
 #routePane header .cap{color:#8fb8ad;font-size:11px}
 #routePane h2{display:flex;gap:13px;align-items:center;font-size:clamp(26px,2.3vw,39px);margin:4px 0 0}
@@ -2105,7 +2106,8 @@ body:has(#introGuide[data-task=kitBack]) #kitPanel{overflow:hidden}
   --planFoot:max(9px,calc(env(safe-area-inset-bottom) + 4px));height:100%;max-height:100dvh;
   grid-template-columns:calc(clamp(206px,34vw,320px) + var(--routeLeft)) minmax(0,1fr);grid-template-rows:minmax(0,1fr)}
  #routePane{gap:8px;padding:max(9px,env(safe-area-inset-top)) 10px var(--planFoot) var(--routeLeft)}
- #routeScroll{display:block;flex:1 1 0}
+ #routeScroll{flex:1 1 0;container:phoneRoutes / size}
+ #routeChoices{display:block}
  #routePane h2{font-size:18px;line-height:1.3;margin:0 0 8px;gap:9px}
  #routes{grid-template-columns:repeat(2,minmax(0,1fr));gap:6px}
  #routes button{flex-direction:column;justify-content:center;min-width:0;min-height:clamp(44px,12.5vh,58px);padding:4px 2px;gap:2px;line-height:1.2;font-size:14px}
@@ -2127,6 +2129,24 @@ body:has(#introGuide[data-task=kitBack]) #kitPanel{overflow:hidden}
  #routePane h2{font-size:17px;margin-bottom:5px}
  #planDetail{margin-top:5px}
  #routePane{gap:6px}
+}
+/* 工具列收放後，依可用高度留完整的一行摘要。全文仍可滑動閱讀。 */
+@container phoneRoutes (max-height:335px){
+ #routeChoices{min-height:100%;display:flex;flex-direction:column;gap:0;justify-content:space-between}
+ #routePane h2{margin-bottom:3px;font-size:17px}
+ #routes{gap:4px}
+ #routes button{min-height:clamp(44px,20cqh,56px)}
+ #planDetail{margin:3px 0 0}
+ #planNums{line-height:1.3}
+ #routePeek{display:flex;justify-content:space-between;width:100%;min-height:44px;font-size:13px;
+  color:#ebfaf5;background:transparent;padding:0 2px;gap:3px;line-height:1.3;text-align:left}
+ #routePeek svg{color:var(--aqua);width:17px;height:17px;flex:none}
+ #routePeek.reading svg{transform:rotate(180deg)}
+ #routeNote{margin:0 0 4px;padding:6px 1px;border-top:1px solid #a7dec62e}
+}
+@container phoneRoutes (max-height:237px){
+ #routeScroll header{display:none}
+ #routes button{min-height:44px}
 }
 /* 導覽限制操作時不能依賴捲動。按扣掉安全區與確認鍵後的實際空間排版。 */
 .guidedRoute #routeScroll{container:tourRoutes / size;flex:1 1 0}
@@ -2205,7 +2225,7 @@ body:has(#introGuide[data-task=kitBack]) #kitPanel{overflow:hidden}
  --rightGrip:max(170px,min(218px,calc(30vw - var(--edgeR))));--grip:min(44vw,216px);--gap:7px;--keyH:clamp(42px,7.5vh,50px);--driveH:clamp(56px,11vh,74px);
  --padH:calc(var(--keyH)*2 + var(--auxH,var(--keyH)) + var(--gap)*3 + var(--driveH));
  --mapRoom:calc(100dvh - var(--roof) - var(--foot) - var(--padH));
- --panelW:clamp(204px,calc(100vw - 136px),316px)
+ --panelW:clamp(252px,calc(100vw - 136px),364px)
 }
 #ridePad{position:absolute;inset:0;pointer-events:none;-webkit-touch-callout:none;-webkit-user-select:none}
 .grip{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:var(--gap);position:absolute;width:var(--grip);bottom:var(--foot)}
@@ -2236,7 +2256,7 @@ body:has(#introGuide[data-task=kitBack]) #kitPanel{overflow:hidden}
 #hud.touch #dash .bar{margin:4px 0;height:3px}
 #hud.touch #dash .cap{font-size:10px;line-height:1.1;letter-spacing:.35px}
 #hud.touch #signalLamp{width:18px;height:12px}
-#hud.touch #timebox{right:var(--edgeR);width:var(--panelW);display:flex;align-items:center;flex-wrap:wrap;gap:4px;justify-content:space-between;padding:4px}
+#hud.touch #timebox{right:var(--edgeR);width:var(--panelW);display:flex;align-items:center;flex-wrap:wrap;gap:4px;justify-content:space-between;padding:4px 52px 4px 4px;min-height:54px}
 #hud.touch #actions{display:flex;order:-1;width:100%;gap:3px;margin:0}
 #hud.touch #actions #padRescue{font-size:12px;font-weight:700;white-space:nowrap}
 #ridePad #horn{color:#ffd49a;border-color:#ffc37a9e;padding:0;white-space:nowrap}
@@ -2312,7 +2332,7 @@ body:has(#introGuide[data-task=kitBack]) #kitPanel{overflow:hidden}
   --foot:max(9px,calc(env(safe-area-inset-bottom) + 3px));
   --grip:clamp(154px,min(21vw,45vh),184px);--gap:6px;
   --keyH:44px;--driveH:clamp(52px,15vh,64px);--auxH:clamp(42px,11vh,46px);
-  --panelW:clamp(244px,35vw,300px)
+  --panelW:clamp(292px,calc(35vw + 48px),348px)
  }
  #ridePad button{height:var(--auxH);font-size:14px;border-radius:10px;background:#0d2025ab;border-color:#e8fff55c;box-shadow:none}
  #ridePad .padExtra button,#ridePad button.lever{height:var(--keyH)}
@@ -2327,7 +2347,7 @@ body:has(#introGuide[data-task=kitBack]) #kitPanel{overflow:hidden}
  #hud.touch #dash{width:101px}
  #hud.touch #actions button{height:36px}
  /* Keep timing and rank eligibility together beside the ride controls. */
- #hud.touch #timebox:has(#clock:not([hidden])) #eligibility{position:absolute;right:6px;bottom:5px;line-height:12px}
+ #hud.touch #timebox:has(#clock:not([hidden])) #eligibility{position:absolute;right:54px;bottom:5px;line-height:12px}
  #hud.touch #timebox:has(#eligibility:not(:empty)) #clock{padding-bottom:12px}
  #hud.touch #clock{font-size:13px;letter-spacing:-.03em}
  #hud.touch #raceTools button{padding-inline:4px}
@@ -2434,7 +2454,7 @@ body:has(#introGuide[data-task=kitBack]) #kitPanel{overflow:hidden}
 }
 @media(max-width:960px) and (min-width:801px),(orientation:landscape) and (max-width:960px) and (max-height:550px){
  /* 教學工具列每排四鍵，保留相同的觸控面積。 */
- #hud.touch.training{--toolSize:clamp(31px,5.45vw,36px);--panelW:calc(4 * var(--toolSize) + 19px)}
+ #hud.touch.training{--toolSize:clamp(31px,5.45vw,36px);--panelW:calc(4 * var(--toolSize) + 67px)}
  #hud.touch.training #actions{flex-wrap:wrap;justify-content:center}
  #hud.touch.training #actions button{flex:0 0 var(--toolSize);height:var(--toolSize)}
 }
@@ -3341,6 +3361,46 @@ body:has(#introGuide[open] #introCard[data-dock=garage]) #launch{visibility:visi
 }
 @media(prefers-reduced-motion:reduce){
  #hud.touch :is(#padAux button,#padStand,#padCare button,#actions button){transition:none}
+}
+/* 手機上方資訊。按鈕固定在右上角，收合不移動下方的觸控區。 */
+#hud.touch #hudFold{
+ position:absolute;right:4px;top:4px;width:44px;height:44px;touch-action:none;
+ flex-direction:column;gap:1px;border:1px solid #b6d8d43d;background:#e0fffa12;
+ font-size:12px;line-height:1.1;font-weight:750;color:#eaf9f6
+}
+#hudFold svg{width:18px;height:18px;stroke-width:2.5;color:#89ebd4}
+#hudFold[aria-expanded=true] svg{transform:rotate(180deg)}
+#hud.touch #hudFold:active{background:#34605a;transform:none}
+#hud.touch.folded #timebox{width:auto;flex-wrap:nowrap}
+#hud.touch.folded #actions{width:auto}
+#hud.touch.folded #actions button:not(#pause,#padRescue),
+#hud.touch.folded :is(#fps,#clock,#checks,#rideRanks,#roomCount,#eligibility),
+#hud.touch.folded #raceTools:not(:has(#pilot[aria-pressed=true])),
+#hud.touch.folded:not(.training) #course{display:none}
+#hud.touch.folded #actions :is(#pause,#padRescue){width:44px;height:44px;flex:0 0 44px;opacity:1}
+#hud.touch.folded #raceTools #pilot{min-height:44px}
+#hud.touch.folded #dash{width:101px;padding:4px 6px}
+#hud.touch.folded #dash>.cap{display:none}
+#hud.touch.folded #dash .bar{margin:4px 0 0}
+#hud.touch.folded #mapbox{left:calc(var(--edgeL) + 106px);top:var(--roof);width:46px;height:46px;padding:0}
+#hud.touch.folded #miniOpen{height:100%;cursor:pointer}
+#hud.touch.folded #miniOpen :is(canvas,#meters){display:none}
+#hud.touch.folded #miniOpen kbd{position:static;display:flex;justify-content:center;height:100%;font-size:0;background:none;border:0;gap:0}
+#hud.touch.folded #miniOpen kbd svg{display:block;width:21px;height:21px}
+#hud.touch.training.folded #course{
+ --gutter:calc(max(var(--edgeL),var(--edgeR)) + 158px);
+ width:min(360px,calc(100% - 2 * var(--gutter)));top:var(--roof);padding:2px 6px
+}
+#hud.touch.training.folded #course :is(#bearing,#lessonTitle,#lessonEarned,#progress){display:none}
+#hud.touch.training.folded #course #coach{display:flex;align-items:center;justify-content:center;gap:6px;padding:0}
+#hud.touch.training.folded #coach .coachHead{padding:0;flex:none}
+#hud.touch.training.folded #lessonReview{font-size:0;gap:0;padding:0;width:34px;height:34px}
+#hud.touch.training.folded #lessonReview::before{content:"?";font-size:15px}
+#hud.touch.training.folded #lessonText{margin:0;line-height:1.25;font-size:13px}
+@media (orientation:landscape) and (max-width:709px){
+ #hud.touch:not(.training) #course{font-size:12px;padding:4px}
+ #hud.touch:not(.training) #segment{display:block;white-space:nowrap;text-overflow:ellipsis;overflow:hidden}
+ #hud.touch:not(.training) #road{display:block}
 }
 /* 飛行用左拇指控制平移，螢幕中央留給環顧與縮放。 */
 #airPad button span,#airTouch,#airHelp{display:none}

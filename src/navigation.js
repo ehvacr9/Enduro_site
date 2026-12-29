@@ -63,6 +63,11 @@ const lessonRoute={
  cp:[tracks[33].from+13,tracks[33].pins[1]+36,tracks[33].pins[3]+26,tracks[33].pins[7]+74,
   tracks[33].pins[11]+8,tracks[33].pins[15],tracks[33].pins[18],tracks[33].pins[22],parkingFinish]
 };
+// 地名跟著實際道路，選路與騎乘時共用，增減練習段不搬動標籤。
+const lessonLandmarks=[
+ [tracks[33].pins[5],'沿牆右彎',-1],[tracks[33].pins[15],'頂湖路',1],
+ [tracks[33].pins[19],'76 巷',-1],[span(32,.25),'南牆',1]
+];
 // 路線鎖定包含教學，排行榜和收藏仍只讀原來的路線編號。
 const garageRoutes=[...trails,lessonRoute];
 function garageRouteIndex(){return plan.lesson?trails.length:selectedTrail}
@@ -402,17 +407,30 @@ function navigate(h){
   chime();tell('通過 '+pad(check)+'　'+fieldName(plan.targets[check].s),1.48)
  }
 }
+// 提早接合或繞完最後一錐就能換提示。實際過線、救援與碰撞仍只讀 check。
+function guideIndex(){
+ return plan.lesson&&check<plan.targets.length?lessonFocus():check
+}
+function lessonRemaining(cp){
+ return round(max(0,cp.metres-p.nav.metres))
+}
+function lessonAim(cp){
+ if(p.nav.rejoin)return p.nav.rejoin.path[2];
+ const m=p.nav.metres,loop=record.station?.eight;
+ // 彎中看眼前的綠色箭頭，不直接指向遠在另一條路的段末。
+ const lead=weavingAt(loop,m)?3.4:clamp(7+abs(p.v)*.5,8,15);
+ return guidePoint(min(m+lead,cp.metres))
+}
 function navHUD(){
- let cp=plan.targets[check];if(cp&&plan.lesson&&record.station)cp=record.station.end;
+ const index=guideIndex(),cp=plan.targets[index];
  hudHidden('bearing',!cp);
  hudText('meters',plan.free?'探索 '+round(mileage)+' m':plan.short+'　'+kmText(plan));
- $('progress').style.width=plan.free?'0%':clamp(check/plan.targets.length)*100+'%';
+ $('progress').style.width=plan.free?'0%':clamp(index/plan.targets.length)*100+'%';
  if(plan.lesson)lessonHUD();
  hudText('checks',(plan.lesson?(cp?'新手教學':'完成 '+check+' / '+plan.targets.length):plan.free?'自由探索':'檢查點 '+check+' / '+plan.targets.length)+'　救援 '+rescues);
  if(cp){
-  const loop=plan.lesson&&record.station?.eight;
-  const aim=p.nav.rejoin?.path[2]??(loop&&p.nav.metres<loop.end?along(p.nav.metres+(weavingAt(loop,p.nav.metres)?3.4:8)):cp);
+  const aim=plan.lesson?lessonAim(cp):cp;
   $('needle').style.transform='rotate('+delta(atan2(aim.x-p.x,p.z-aim.z)-(helmetActive()?sightYaw:p.heading))+'rad)';
-  hudText('targetDist',plan.lesson?round(max(0,cp.metres-p.nav.metres))+' m':'CP '+pad(check+1)+'　'+round(hypot(p.x-cp.x,p.z-cp.z))+' m'+nextTurn(p.nav))
+  hudText('targetDist',plan.lesson?lessonRemaining(cp)+' m':'CP '+pad(check+1)+'　'+round(hypot(p.x-cp.x,p.z-cp.z))+' m'+nextTurn(p.nav))
  }
 }

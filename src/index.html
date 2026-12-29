@@ -179,6 +179,7 @@ if(location.protocol.startsWith('http')){
 </div>
 <div id="screenHint" role="status" hidden></div>
 <div id="hud" hidden>
+<button type="button" id="hudFold" hidden aria-expanded="true" aria-controls="dash course mapbox raceTools actions" aria-label="收起上方資訊"><i data-icon="down"></i><span>收起</span></button>
 <div id="roomTags" aria-hidden="true"></div>
 <div id="riderTalk" hidden role="status"><b id="riderName"></b><span id="riderWords"></span></div>
 <div id="dash" class="glass"><div class="row"><span id="km">0</span><span id="speedUnit" class="cap">km/h<svg id="signalLamp" aria-label="方向燈" viewBox="0 0 24 16"><path d="M1 5h12V1l10 7-10 7v-4H1z"/></svg></span><span id="gear">N</span></div><div class="bar"><i id="rpmbar"></i></div><div class="row cap"><span id="rpm"></span><span>RPM</span></div><div id="loadMeter" title="油門、轉向與煞車共用輪胎抓地力"><span id="loadLabel">輪胎負荷</span><div><i id="loadInk"></i></div></div><div id="axles" title="前後輪垂直負荷占比"><span id="frontWeight"></span><div><i id="rearInk"></i></div><span id="rearWeight"></span></div><div id="soilLab" hidden></div><div id="weatherKeys"><div id="weatherReadout"></div><button id="beam" title="車燈 (L)" aria-label="車燈"><i data-icon="beam"></i></button></div></div>
@@ -293,9 +294,14 @@ if(location.protocol.startsWith('http')){
 <section id="planner" hidden aria-label="路線鎖定">
  <aside id="routePane">
   <div id="routeScroll">
-   <header><div class="cap">GUANGHUA　/　ROUTE</div><h2><i class="slash"></i>路線鎖定</h2></header>
-   <div id="routes"></div>
-   <div id="planDetail"><div id="planNums"></div><p id="routeNote"></p><p id="routeBrief"></p></div>
+   <div id="routeChoices">
+    <header><div class="cap">GUANGHUA　/　ROUTE</div><h2><i class="slash"></i>路線鎖定</h2></header>
+    <div id="routes"></div>
+    <div id="planDetail"><div id="planNums"></div><p id="routeBrief"></p>
+     <button type="button" id="routePeek" aria-controls="routeNote"><span></span><i data-icon="down"></i></button>
+    </div>
+   </div>
+   <p id="routeNote"></p>
   </div>
   <button class="cta" id="lockRoute"><i data-icon="lock"></i>確認路線</button>
  </aside>
