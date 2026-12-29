@@ -586,10 +586,31 @@ if(touchRide){
  window.addEventListener('orientationchange',guardTouchAxis);
  screen.orientation?.addEventListener?.('change',guardTouchAxis)
 }
-let hiddenAt=0,rideTimer=null;
+let countHeldAt=null,rideTimer=null;
+// A tab can be hidden and upright at the same time. Preserve the remaining
+// fraction of a beat once, until both reasons for stopping have cleared.
+function syncCountClock(){
+ if(mode!=='countdown'||!nextBeat){countHeldAt=null;return}
+ if(document.hidden||phoneLaunch.blocked)countHeldAt??=performance.now();
+ else if(countHeldAt!==null){nextBeat+=performance.now()-countHeldAt;countHeldAt=null}
+}
+document.addEventListener('phoneholdchange',()=>{
+ syncCountClock();
+ // Do not replace mode: an open map, a manual pause and a riding lesson
+ // all need to return to the exact screen that was interrupted.
+ frameRate.reset();pendingRender=pendingScene=0;
+ if(phoneLaunch.blocked){
+  loseFocus();mouse=null;spin=0;cancelPlanInput();
+  p.featherTime=0;p.feathered=false
+ }else{
+  last=performance.now();hudTimer=0;lastChoice=-1;
+  if(mode==='fly')flight.dirty=true
+ }
+ if(publicRoom.active)publicRoom.transmit()
+});
 // 背景分頁可能停止繪圖。沿用同一個物理時鐘，限制休眠後單次補算的時間。
 function backgroundRide(){
- if(mode==='ride'&&!graphicsPaused){
+ if(mode==='ride'&&!graphicsPaused&&!phoneLaunch.blocked){
   const now=performance.now(),h=clamp((now-last)/1000,0,1.25);
   last=now;
   const dt=advanceRide(h,now);
@@ -603,13 +624,14 @@ function backgroundRide(){
  }
 }
 document.addEventListener('visibilitychange',()=>{
+ syncCountClock();
  frameRate.reset();pendingRender=pendingScene=0;
  if(document.hidden){
-  resetFrameRate();hiddenAt=performance.now();loseFocus();garageCues.stop();
+  resetFrameRate();loseFocus();garageCues.stop();
   if(mode==='ride'&&rideTimer===null)rideTimer=setInterval(backgroundRide,250)
  }else if(rideTimer!==null){
   backgroundRide();camReset=true;hudTimer=0
- }else if(mode==='countdown'&&nextBeat)nextBeat+=performance.now()-hiddenAt;
+ }
  if(mode==='garage'){
   if(audio)updateAudioMix();else wakeGarage()
  }
@@ -667,7 +689,7 @@ function drawRideFrame(h,time,displayBusy=false,sceneDelta=h){
 }
 let pendingRender=0,pendingScene=0,frameMode='';
 function tick(time){
- if(graphicsPaused||rideTimer!==null){requestAnimationFrame(tick);return}
+ if(graphicsPaused||phoneLaunch.blocked||rideTimer!==null){requestAnimationFrame(tick);return}
  if(!$('countdown').hidden&&mode!=='countdown'&&(mode!=='ride'||time>=nextBeat))$('countdown').hidden=true;
  const now=performance.now(),stage=crystalViewer.active?'crystal':mode;
  if(frameMode!==stage){

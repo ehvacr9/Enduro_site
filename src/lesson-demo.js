@@ -124,11 +124,13 @@ function showPracticeDemo(i,place,format){
  const bank=el('.bank'),back=el('.back'),ground=el('.ground'),knee=el('.knee'),toe=el('.toe');
  const phases=i!==9?null:pop?[0,.22,.43,.68,1,1.55,1.94,2.29,3]:[0,.49,1,1.94,2.29,3];
  const beam=el('.beam'),bumps=el('.bumps');
- const start=performance.now(),duration=phases?1550:bumps?2800:2100;
+ let start=performance.now();
+ const duration=phases?1550:bumps?2800:2100;
  let frame,lastTime=0,lastBeat=null,travel=0;
  function draw(time){
   if(!$('introGuide').open)return;
   frame=requestAnimationFrame(draw);
+  if(phoneLaunch.blocked){start+=time-(lastTime||start);lastTime=time;return}
   if(lastTime&&time-lastTime<(reduce?140:33))return;
   const progress=((time-start)/duration)%lines.length,beat=floor(progress);
   const t=progress-(lines.length-3),k=phases?beat:floor(t);

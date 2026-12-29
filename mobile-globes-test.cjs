@@ -29,13 +29,19 @@ phoneTest(probe,async page=>{
  await page.tap('#shelfNext');assert.equal(await page.getAttribute('#shelfMenu [aria-selected=true]','data-bike'),'1');
  await page.tap('#shelfPrev');assert.equal(await page.getAttribute('#shelfMenu [aria-selected=true]','data-bike'),'0');
  await page.tap('#useGlobe');assert.deepEqual(await page.evaluate(()=>setup()),[0,2,3]);
+ await page.tap('#collect');await page.tap('#shelfBike');
+ await page.waitForSelector('#shelfMenu:not([hidden])');
  await page.setViewportSize({width:390,height:844});
- await page.tap('#collect');await page.waitForTimeout(400);
+ await page.waitForSelector('#turnPrompt[open]');
+ await page.setViewportSize({width:844,height:390});
+ await page.waitForSelector('#turnPrompt',{state:'detached'});
+ assert.ok(await page.isVisible('#shelfMenu'));
+ await page.tap('#shelfBike');
  await inspect();
  const client=await page.context().newCDPSession(page);
  await client.send('Emulation.setSafeAreaInsetsOverride',{insets:{left:0,right:0,top:47,bottom:34}});
  await page.waitForTimeout(200);await inspect();
  await page.tap('[data-route-id="3"][data-weather-id="1"]');
  await page.tap('#useGlobe');assert.deepEqual(await page.evaluate(()=>setup()),[0,3,1]);
- console.log('PASS: touch controls and selected setup in both orientations')
+ console.log('PASS: touch controls, open picker and selected setup preserved across a portrait pause')
 }).catch(e=>{console.error(e);process.exitCode=1});

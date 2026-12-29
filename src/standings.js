@@ -175,7 +175,7 @@ const standings=(()=>{
    const dest={ArrowDown:i+1,ArrowUp:i-1,Home:0,End:choices.length-1}[e.key];
    if(dest!==undefined){e.preventDefault();highlight(options.hidden&&e.key.startsWith('Arrow')?selectedRoute:dest)}
   };
-  picker.onfocusout=e=>{if(e.relatedTarget&&!picker.contains(e.relatedTarget))dismiss()};
+  picker.onfocusout=e=>{if(!phoneLaunch.blocked&&e.relatedTarget&&!picker.contains(e.relatedTarget))dismiss()};
   root.onpointerdown=e=>{if(!options.hidden&&!picker.contains(e.target))dismiss()};
   const current=()=>root===$('board')&&!$('modal').hidden;
   function row(r,anchor){

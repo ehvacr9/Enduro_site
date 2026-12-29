@@ -1,4 +1,4 @@
-// Run before the WebGL bundle. Only the initial entry waits for landscape.
+// Keep the same modal above the game at launch and on later turns.
 const phoneLaunch=(()=>{
  const prompt=document.getElementById('turnPrompt'),probe=document.getElementById('viewMeasure');
  const portrait=matchMedia('(orientation: portrait) and (any-pointer: coarse) and (max-width: 600px)');
@@ -33,7 +33,16 @@ const phoneLaunch=(()=>{
   last=next;change++
  }
  function settle(){
-  clearTimeout(timer);timer=setTimeout(capture,320)
+  clearTimeout(timer);
+  timer=setTimeout(()=>{
+   // WebKit can update the visible viewport before the media query or
+   // defer animation frames during startup. Recheck once after it settles.
+   if(blocked&&horizontal())finish();
+   else{
+    if(!blocked&&portrait.matches)hold();
+    capture()
+   }
+  },320)
  }
  const touch=matchMedia('(any-pointer: coarse)').matches||navigator.maxTouchPoints>0;
  records.boot=last=read();
@@ -42,39 +51,65 @@ const phoneLaunch=(()=>{
   screen.orientation?.addEventListener?.('change',settle);
   window.visualViewport?.addEventListener('resize',settle)
  }
- if(!portrait.matches)prompt.remove();
- else ready=new Promise(resolve=>{
-  function horizontal(){return !portrait.matches&&window.innerWidth>window.innerHeight}
-  function finish(){
-   if(!horizontal()){prompt.classList.remove('turning');return}
-   ++revision;
-   decision='轉橫進入';
-   window.removeEventListener('resize',check);
-   window.removeEventListener('pageshow',check);
-   portrait.removeEventListener?.('change',check);
-   prompt.close?.();prompt.remove();capture();resolve()
+ let blocked=false,enter;
+ const note=document.getElementById('turnNote'),initialNote=note.innerHTML;
+ if(portrait.matches)ready=new Promise(resolve=>{enter=resolve});
+ prompt.remove();
+ // Loading can finish while upright and open a calibration or briefing dialog.
+ // Keep the orientation prompt on top without dismissing the dialog beneath it.
+ const dialogs=new MutationObserver(changes=>{
+  if(blocked&&prompt.showModal&&changes.some(({target})=>target!==prompt&&target.tagName==='DIALOG'&&target.open)){
+   prompt.close();prompt.showModal()
   }
-  function check(){
-   const id=++revision;
-   prompt.classList.remove('turning');
-   if(portrait.matches)return;
-   requestAnimationFrame(()=>requestAnimationFrame(()=>{
-    if(id!==revision||!horizontal())return;
-    if(matchMedia('(prefers-reduced-motion: reduce)').matches){finish();return}
-    prompt.classList.add('turning');
-    setTimeout(()=>{if(id===revision)finish()},160)
-   }))
+ });
+ function hold(){
+  if(blocked)return;
+  blocked=true;
+  if(!enter)note.innerHTML='遊戲已暫停，轉橫後會回到原畫面。<br>若畫面沒有旋轉，請解除直向鎖定。';
+  else note.innerHTML=initialNote;
+  if(prompt.showModal){
+   document.body.append(prompt);prompt.showModal();
+   dialogs.observe(document.body,{subtree:true,attributes:true,attributeFilter:['open']})
+  }else{
+   document.documentElement.append(prompt);prompt.setAttribute('open','')
   }
+  document.dispatchEvent(new Event('phoneholdchange'))
+ }
+ function horizontal(){return !document.hidden&&!portrait.matches&&window.innerWidth>window.innerHeight}
+ function finish(){
+  if(!horizontal()){prompt.classList.remove('turning');return}
+  ++revision;dialogs.disconnect();
+  prompt.close?.();prompt.remove();blocked=false;
+  if(enter){decision='轉橫進入';enter();enter=null}
+  capture();document.dispatchEvent(new Event('phoneholdchange'))
+ }
+ function check(){
+  if(!blocked&&!portrait.matches)return;
+  const id=++revision;
+  settle();
+  prompt.classList.remove('turning');
+  if(portrait.matches){hold();return}
+  requestAnimationFrame(()=>requestAnimationFrame(()=>{
+   if(id!==revision||!horizontal())return;
+   if(matchMedia('(prefers-reduced-motion: reduce)').matches){finish();return}
+   prompt.classList.add('turning');
+   setTimeout(()=>{if(id===revision)finish()},160)
+  }))
+ }
+ if(touch){
   prompt.oncancel=e=>e.preventDefault();
+  const guard=e=>{
+   if(!blocked)return;
+   e.stopImmediatePropagation();
+   if(e.cancelable)e.preventDefault()
+  };
+  for(const key of ['keydown','keyup','click','wheel','pointerdown','pointermove'])
+   window.addEventListener(key,guard,{capture:true,passive:false});
   window.addEventListener('resize',check);
   window.addEventListener('pageshow',check);
+  document.addEventListener('visibilitychange',check);
   portrait.addEventListener?.('change',check);
-  if(prompt.showModal)prompt.showModal();
-  else{
-   document.documentElement.append(prompt);
-   prompt.setAttribute('open','');
-  }
   check()
- });
- return {ready,get change(){return String(change)},snapshots:()=>({decision,...records,current:read()})}
+ }
+ return {ready,get blocked(){return blocked},get change(){return String(change)},snapshots:()=>({decision,...records,current:read()})}
 })();

@@ -113,7 +113,8 @@ function audit({v,scope,required,extra}){
  if(scope==='#turnPrompt'){
   if(controls.length)issues.push('unexpected portrait control')
  }else if(!controls.length)issues.push('no visible controls');
- return {issues,controls:controls.length,flipped:document.documentElement.classList.contains('rideFlipped')}
+ // The native top-layer dialog stays upright even if the game underneath is flipped.
+ return {issues,controls:controls.length,flipped:scope!=='#turnPrompt'&&document.documentElement.classList.contains('rideFlipped')}
 }
 
 // Windows WebKit screenshots omit accelerated layers. Copy the original WebGL
@@ -164,6 +165,12 @@ async function exercise(browser,id,[device,...sizes]){
    const css=fs.readFileSync('dist/styles.css','utf8').replace(/env\(safe-area-(?:max-)?inset-(top|right|bottom|left)\s*(?:,\s*0px)?\)/g,'var(--test-$1,0px)');
    return route.fulfill({contentType:'text/css',body:':root{'+vars+'}\n'+css})
   }
+  if(key==='game.js'){
+   // Read-only probes in the local QA copy. Do not expose state in a release.
+   const body=fs.readFileSync('dist/game.js','utf8').replace('thumbnails();choose(0);',
+    'window.qaRide=()=>({mode,elapsed,x:p.x,z:p.z,v:p.v,beat:countNumber,eye:airCam.position.toArray(),yaw:flight.yaw,pitch:flight.pitch});thumbnails();choose(0);');
+   return route.fulfill({contentType:'text/javascript',body})
+  }
   return route.fulfill({path:'dist/'+key})
  });
  await page.addInitScript(({standalone,windows})=>{
@@ -189,12 +196,38 @@ async function exercise(browser,id,[device,...sizes]){
   await page.evaluate(setInsets,v);
   await page.setViewportSize(dimensions(v))
  };
+ const landscape=views.find(v=>!v.turned);
+ const upright=views.find(v=>v.turned);
+ const resume=async()=>{
+  await resize(landscape);
+  await page.waitForSelector('#turnPrompt',{state:'detached'});
+  await settle()
+ };
+ async function checkHold(name,v){
+  await wait('#turnPrompt[open]');
+  const before=await page.evaluate(()=>qaRide());
+  await page.keyboard.press('Escape');
+  await page.touchscreen.tap(v.width/2,v.height/2);
+  if(name==='ride')await page.keyboard.press('KeyE');
+  if(name==='countdown'||name==='moving')await page.waitForTimeout(1200);
+  const result=await page.evaluate(audit,{v,scope:'#turnPrompt',required:'#turnTitle #turnNote',extra:''});
+  const visible=await page.evaluate(()=>{
+   const prompt=document.getElementById('turnPrompt');
+   return prompt?.open&&prompt.contains(document.elementFromPoint(innerWidth/2,innerHeight/2))&&
+    !document.querySelector('#ridePad .down')&&prompt.innerText.includes('遊戲已暫停')
+  });
+  if(!visible)result.issues.push('portrait pause missing or input still pressed');
+  const file=id+'-P-'+name+'.png';
+  await page.screenshot({path:out+'/'+file,scale:'css',timeout:20000});
+  assert.deepEqual(await page.evaluate(()=>qaRide()),before,name+' advanced during portrait pause');
+  run.views.push({...v,turned:false,name,file,...result});
+  if(result.issues.length)console.log(file,result.issues.join(' | '));
+  return before.mode
+ }
  async function shot(name,scope,required='',extra=''){
   // Collapse and restore the address bar without changing the phone's orientation.
-  const sequence=current.screenHeight?[current]:[current,...views.filter(v=>v!==current)];
-  if(name==='ride'&&id!=='app')for(const v of sequence.slice()){
-   sequence.splice(sequence.indexOf(v)+1,0,{...v,height:v.height+(v.turned?46:40),collapsed:true})
-  }
+  const sequence=current.screenHeight?[current]:[landscape];
+  if(name==='ride'&&id!=='app')sequence.push({...landscape,height:landscape.height+40,collapsed:true});
   for(const v of sequence){
    if(current!==v)await resize(v);
    await settle();
@@ -228,6 +261,19 @@ async function exercise(browser,id,[device,...sizes]){
     const restored=await page.evaluate(audit,{v:current,scope,required,extra});
     for(const issue of restored.issues)fault(file+' after restoring toolbar '+issue)
    }
+  }
+  if(!current.screenHeight){
+   await resize(upright);await settle();
+   const mode=await checkHold(name,upright);
+   if(name==='ride'&&id!=='app'){
+    const taller={...upright,height:upright.height+46};
+    // The existing prompt is already open. Wait for the toolbar resize, too.
+    await resize(taller);await settle();await checkHold('ride-collapsed',taller)
+   }
+   await resume();
+   assert.equal(await page.evaluate(()=>qaRide().mode),mode,name+' changed mode after rotation');
+   const restored=await page.evaluate(audit,{v:landscape,scope,required,extra});
+   for(const issue of restored.issues)fault(name+' after rotation '+issue)
   }
   console.log(id,name);save();
  }
@@ -270,17 +316,8 @@ async function exercise(browser,id,[device,...sizes]){
    await wait('#homeLater',90000);await shot('install','#homeGuide','#homeLater');await tap('#homeLater')
   }
   await wait('#entryGo',90000);await page.waitForSelector('#loader',{state:'hidden',timeout:90000});
-  if(id==='app')await resize(views[0]);
-  if(id==='iphone12')await resize(views[1]); // End the pair in portrait to exercise the game keyboard.
   await shot('name','#riderEntry','#entryName #entryGo');
-  if(current.turned){ // The game supplies an in-page keyboard in this orientation.
-   await tap('#entryName');await wait('#namePad');
-   await shot('keyboard','#namePad','[data-act=done]');
-   await tap('#namePad [data-act=mode]');
-   await page.getByRole('button',{name:'7',exact:true}).tap();
-   await tap('#namePad [data-act=done]');
-   assert.equal(await page.inputValue('#entryName'),'7')
-  }else await page.locator('#entryName').fill('林道測試');
+  await page.locator('#entryName').fill('林道測試');
   await tap('#entryGo');await wait('#introSkip');
   await shot('welcome','#introGuide','#introSkip #introNext','#introCard');
   await tap('#introSkip');await wait('#start');
@@ -361,14 +398,37 @@ async function exercise(browser,id,[device,...sizes]){
   await tap('#airChartBack');await tap('#airBack');
   await wait('#start');
   await tap('#routeSelect');await tap('[data-route="0"]');await tap('#lockRoute');await tap('#start');
+  await wait('#countdown',120000);
+  await resize(upright);
+  assert.equal(await checkHold('countdown',upright),'countdown');
+  await resume();
   await wait('#hud',120000);await page.waitForSelector('#countdown',{state:'hidden',timeout:30000});
   await shot('trail','#hud','#miniOpen #padStart #padGas #padClutch #pilot #pause #pov','#dash,#course,#timebox');
   await tap('#padStart');
   await page.waitForFunction(()=>!document.querySelector('#ridePad .down'));
+  if(id==='app'){
+   await tap('#pilot');
+   await page.waitForFunction(()=>qaRide().elapsed>0&&qaRide().v>1,null,{timeout:30000});
+   await resize(upright);await checkHold('moving',upright);
+   const frozen=await page.evaluate(()=>qaRide());
+   assert.ok(frozen.v>0&&frozen.elapsed>0);
+   await resume();
+   await page.waitForFunction(({elapsed,x,z})=>{
+    const now=qaRide();
+    return now.elapsed>elapsed&&Math.hypot(now.x-x,now.z-z)>.1
+   },frozen);
+   console.log('Timed ride paused at',frozen.elapsed,'s, speed',frozen.v,'m/s, then resumed')
+  }
   await tap('#home');await tap('#confirmOK');await wait('#start');
   run.taps=await page.evaluate(()=>window.qaTaps);assert.ok(run.taps>=25,'missing trusted touch events');
  }catch(e){
   fault(e.stack.slice(0,580));
+  const turn=await page.evaluate(()=>{
+   const prompt=document.getElementById('turnPrompt');
+   if(prompt?.open)return {width:innerWidth,height:innerHeight,hidden:document.hidden,
+    portrait:matchMedia('(orientation: portrait)').matches,transition:prompt.className}
+  }).catch(()=>null);
+  if(turn)console.error(id,'orientation at failure',turn);
   await page.screenshot({path:out+'/'+id+'-failure.png',scale:'css',timeout:5000}).catch(()=>{})
  }finally{save();await page.close()}
 }

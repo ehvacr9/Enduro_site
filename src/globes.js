@@ -228,7 +228,7 @@ const globes=(()=>{
    const next={ArrowDown:at+1,ArrowUp:at-1,Home:0,End:choices.length-1}[e.key];
    if(next!==undefined){e.preventDefault();highlight(menu.hidden?i:next)}
   };
-  wrap.onfocusout=e=>{if(e.relatedTarget&&!wrap.contains(e.relatedTarget))dismiss()};
+  wrap.onfocusout=e=>{if(!phoneLaunch.blocked&&e.relatedTarget&&!wrap.contains(e.relatedTarget))dismiss()};
   $('collection').onpointerdown=e=>{if(!menu.hidden&&e.target!==picker&&!picker.contains(e.target)&&!menu.contains(e.target))dismiss()};
   $('shelfPrev').onclick=()=>{i=(i+bikes.length-1)%bikes.length;render()};
   $('shelfNext').onclick=()=>{i=(i+1)%bikes.length;render()};

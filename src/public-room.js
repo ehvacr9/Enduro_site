@@ -15,7 +15,7 @@ const publicRoom=(()=>{
   if(!playing||!joined||socket?.readyState!==1)return;
   if(performance.now()-lastFrame>9000){lost();return}
   if(socket.bufferedAmount>2048)return;
-  const moving=mode==='ride'&&!graphicsPaused;
+  const moving=mode==='ride'&&!graphicsPaused&&!phoneLaunch.blocked;
   const ear=mode==='fly'?[quantize(airCam.position.x),quantize(airCam.position.z)]:null;
   if(!siteRoom&&(ear||socket.ear))socket.send(JSON.stringify({type:'listen',ear}));
   socket.ear=ear;

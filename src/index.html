@@ -30,7 +30,7 @@ window.addEventListener('beforeinstallprompt',event=>{
 if(location.protocol.startsWith('http')){
  const base=new URL('./',location.href).href;
  const manifest={name:'光華坑林道 · Guanghua Enduro',short_name:'光華坑林道',lang:'zh-Hant',
-  id:base,scope:base,start_url:base,display:'fullscreen',orientation:'landscape',
+  id:base,scope:base,start_url:base,display:'fullscreen',orientation:'any',
   icons:[{src:document.getElementById('appIcon').href,sizes:'192x192',type:'image/png'},
          {src:'data:image/png;base64,{{ICON512}}',sizes:'512x512',type:'image/png'}],
   background_color:'#0a1919',theme_color:'#0a1919'};

@@ -67,13 +67,30 @@ const fs=require('node:fs');
   const manifest=await client.send('Page.getAppManifest');
   assert.deepEqual(manifest.errors,[]);
   const info=JSON.parse(manifest.data);
-  assert.deepEqual([info.display,info.orientation,info.start_url,info.scope],['fullscreen','landscape',origin,origin]);
+  assert.deepEqual([info.display,info.orientation,info.start_url,info.scope],['fullscreen','any',origin,origin]);
   assert.deepEqual(info.icons.map(i=>i.sizes),['192x192','512x512']);
   // LINE gives external-browser instructions before name entry.
   await page.waitForSelector('#homeGuide[open]');
   // A later change in orientation still preserves the WebView layout.
   await page.setViewportSize(phone.viewport);await insets(0,0,47,24);
   await page.waitForFunction(()=>probe().turnedScreen);
+  await page.waitForSelector('#turnPrompt[open]');
+  // Turning straight back during the fade must invalidate any queued dismissal.
+  await page.setViewportSize({width:844,height:390});
+  await page.waitForTimeout(65);
+  await page.setViewportSize(phone.viewport);
+  await page.waitForTimeout(310);
+  assert.ok(await page.isVisible('#turnPrompt[open]'));
+  // Simulate a WebView deferring game frames while the page is loading.
+  await page.evaluate(()=>{
+   const frame=window.requestAnimationFrame,queue=[];
+   window.requestAnimationFrame=fn=>-queue.push(fn);
+   window.restoreFrames=()=>{window.requestAnimationFrame=frame;for(const fn of queue)frame.call(window,fn)}
+  });
+  try{
+   await page.setViewportSize({width:844,height:390});await insets(47,47,0,21);
+   await page.waitForFunction(()=>!document.getElementById('turnPrompt'),null,{polling:50,timeout:4000})
+  }finally{await page.evaluate(()=>restoreFrames())}
   await bounds('#homeExternal');await bounds('#homeLater');
   assert.ok(await page.isHidden('#entryGo'));
   assert.equal(await page.getAttribute('#homeExternal','href'),origin+'?openExternalBrowser=1');
@@ -87,10 +104,10 @@ const fs=require('node:fs');
   assert.match(await page.innerText('#introNext'),/開始騎乘/);
   await tap('#introSkip');
   const {w,h,turnedScreen}=await state();
-  assert.deepEqual([w,h,turnedScreen],[phone.viewport.height,phone.viewport.width,true]);
+  assert.deepEqual([w,h,turnedScreen],[844,390,false]);
   // A flick followed immediately by a tap may arrive without a synthesized click.
-  await touch('touchStart',[{id:1,x:h*.52,y:w*.31}]);
-  await touch('touchMove',[{id:1,x:h*.52,y:w*.41}]);
+  await touch('touchStart',[{id:1,x:w*.31,y:h*.52}]);
+  await touch('touchMove',[{id:1,x:w*.41,y:h*.52}]);
   await touch('touchEnd');
   await noFullscreen();await bounds('#skyLaunch');
   await page.setViewportSize({width:844,height:390});await insets(47,47,0,21);
@@ -135,7 +152,10 @@ const fs=require('node:fs');
    await touch('touchMove',[{id:0,x:200,y}])
   }
   await touch('touchEnd');
-  assert.ok((await state()).azimuth-azimuth>.4,'drag along the logical horizontal axis');
+  assert.equal((await state()).azimuth,azimuth,'portrait drag moved the bike');
+  await page.evaluate(()=>rotateDevice(90));
+  await page.setViewportSize({width:844,height:390});await insets(47,47,0,21);
+  await page.waitForSelector('#turnPrompt',{state:'detached'});
   await tap('#skyLaunch');await page.waitForSelector('#airReset');
   await page.waitForSelector('#loader',{state:'hidden'});
   await noFullscreen();await bounds('#airReset');await tap('#airReset');
@@ -144,7 +164,7 @@ const fs=require('node:fs');
   await tap('#airBack');await noFullscreen();
   await tap('#start');await page.waitForSelector('#steeringChoice[open]');
   await bounds('#steeringChoice');await bounds('#chooseTilt');await bounds('#chooseArrows');
-  assert.equal(await page.evaluate(()=>locks.at(-1)),'landscape-primary');
+  assert.deepEqual(await page.evaluate(()=>locks),[]);
   assert.equal((await state()).axis,90);
   await tap('#chooseArrows');await page.waitForSelector('#introGuide.briefing[open]');
   await bounds('#introNext');await tap('#introNext');await page.waitForSelector('#pause');
@@ -161,10 +181,10 @@ const fs=require('node:fs');
    return results
   });
   assert.ok(guards.every(Boolean),JSON.stringify(guards));
-  // In the portrait fallback the game's horizontal axis points down the physical screen.
+  // Screen-space controls after the portrait pause.
   for(const dir of [1,-1]){
-   await touch('touchStart',[{id:8,x:194,y:422}]);
-   await touch('touchMove',[{id:8,x:194,y:422+dir*380}]);
+   await touch('touchStart',[{id:8,x:422,y:194}]);
+   await touch('touchMove',[{id:8,x:422+dir*380,y:194}]);
    await page.waitForFunction(dir=>dir*probe().yaw>2.26&&dir*probe().shoulder>.95,dir,{timeout:5000});
    await touch('touchEnd');
    await page.waitForFunction(()=>Math.abs(probe().yaw)+Math.abs(probe().shoulder)<.01,null,{timeout:5000})
@@ -172,7 +192,7 @@ const fs=require('node:fs');
   await tap('#pov');
   await page.waitForFunction(()=>document.getElementById('camLabel').textContent==='第三人稱');
   const before=(await state()).radius;
-  const pinch=gap=>[{id:1,x:194,y:422-gap},{id:2,x:194,y:422+gap}];
+  const pinch=gap=>[{id:1,x:422-gap,y:194},{id:2,x:422+gap,y:194}];
   await touch('touchStart',pinch(42));await touch('touchMove',pinch(90));await touch('touchEnd');
   await page.waitForFunction(start=>probe().radius<start-.25,before,{timeout:4000});
   assert.equal(await page.evaluate(()=>visualViewport.scale),1);
@@ -195,27 +215,32 @@ const fs=require('node:fs');
   console.log('Installed app, edge-to-edge layout, no extra blur in garage or ride passed');
   console.log('Rotated flight, briefing, riding, three-finger input and both maps passed');
 
-  // Even when WebKit refuses the lock, neither the throttle nor the top-layer map
-  // should swap ends as the reported orientation crosses the rear lean threshold.
+  // A direct 180° flip keeps the grip. A portrait pause allows a fresh grip.
   async function turn(angle,axis,flipped){
    const portrait=angle%180===0;
    await page.evaluate(a=>rotateDevice(a),angle);
    await page.setViewportSize(portrait?{width:390,height:844}:{width:844,height:390});
    if(portrait)await insets(0,0,47,21);else await insets(47,0,0,21);
-   await page.waitForFunction(([rotated,flip])=>probe().turnedScreen===rotated&&probe().rideFlipped===flip&&probe().w===844,[portrait,flipped],{timeout:5000});
+   if(portrait){
+    await page.waitForSelector('#turnPrompt[open]');
+    await page.keyboard.press('Escape');
+    assert.ok(await page.isVisible('#turnPrompt[open]'));
+    return
+   }
+   await page.waitForSelector('#turnPrompt',{state:'detached'});
+   await page.waitForFunction(flip=>!probe().turnedScreen&&probe().rideFlipped===flip&&probe().w===844,flipped,{timeout:5000});
    assert.equal((await state()).axis,axis);
    const gas=await bounds('#padGas'),clutch=await bounds('#padClutch');
    const frame=await bounds('#scene');
-   assert.deepEqual([frame.x,frame.y,frame.width,frame.height],portrait?[0,0,390,844]:[0,0,844,390]);
+   assert.deepEqual([frame.x,frame.y,frame.width,frame.height],[0,0,844,390]);
    for(const box of [gas,clutch,await bounds('#dash'),await bounds('#home')]){
-    assert.ok(portrait?box.y>=47&&box.y+box.height<=823:box.x>=47&&box.y+box.height<=369,angle+' unsafe '+JSON.stringify(box))
+    assert.ok(box.x>=47&&box.y+box.height<=369,angle+' unsafe '+JSON.stringify(box))
    }
-   if(portrait)assert.equal(gas.y<clutch.y,flipped);
-   else assert.equal(gas.x<clutch.x,flipped);
+   assert.equal(gas.x<clutch.x,flipped);
    for(const end of [1,-1]){
     const dir=(flipped?-1:1)*end;
-    const x=gas.x+gas.width/2+(portrait?dir*(gas.width/2-12):0);
-    const y=gas.y+gas.height/2-(portrait?0:dir*(gas.height/2-12));
+    const x=gas.x+gas.width/2;
+    const y=gas.y+gas.height/2-dir*(gas.height/2-12);
     await touch('touchStart',[{id:11,x,y}]);
     assert.ok(end*Number(await page.getAttribute('#padGas','aria-valuenow'))>75,'gas/brake direction '+angle);
     await touch('touchEnd')
@@ -227,21 +252,20 @@ const fs=require('node:fs');
    await page.waitForFunction(()=>probe().mode==='garage'&&!probe().locked&&!probe().rideFlipped);
    await bounds('#start')
   };
-  await turn(90,90,false);await turn(270,90,true);await turn(180,90,true);await turn(270,90,true);
+  await turn(90,90,false);await turn(270,90,true);await turn(180);await turn(270,270,false);
   await park();
-  // Starting from the other side binds the opposite lock. Fullscreen transitions
-  // must retain that side. Simulate an API that accepts the request this time.
+  // Even if supported, fullscreen must not request a native orientation lock.
   await page.evaluate(()=>{screen.orientation.lock=async type=>{locks.push(type)}});
   await tap('#start');
   await page.waitForSelector('#introGuide.briefing[open],#steeringChoice[open]');
   if(await page.isVisible('#chooseArrows'))await tap('#chooseArrows');
   await tap('#introNext');await page.waitForSelector('#pause');
-  assert.equal(await page.evaluate(()=>locks.at(-1)),'landscape-secondary');
-  await turn(270,270,false);await turn(0,270,true);await turn(90,270,true);
+  assert.deepEqual(await page.evaluate(()=>locks),[]);
+  await turn(270,270,false);await turn(0);await turn(90,90,false);
   await park();
-  assert.deepEqual(await page.evaluate(()=>locks.slice(-2)),['unlock','landscape']);
+  assert.deepEqual(await page.evaluate(()=>locks),[]);
   assert.deepEqual(errors,[]);
-  console.log('Both landscape locks, reversed controls, maps and garage release passed');
+  console.log('Portrait pause, both landscape grips, controls, maps and garage release passed');
   await page.close();
   const desktop=await browser.newPage({viewport:{width:1440,height:900}});
   await desktop.goto(require('node:url').pathToFileURL('dist/index.html').href);

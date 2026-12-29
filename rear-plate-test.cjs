@@ -28,14 +28,16 @@ phoneTest(inspect,async page=>{
  assert.equal(await page.inputValue('#profileAlias'),alias);
  await page.reload();await tap('introSkip');
  assert.deepEqual(await read(),custom);
- await page.setViewportSize({width:390,height:844});
  await tap('list button:nth-child(9)');assert.equal(await page.innerText('#model'),'XR400R');
  await tap('profileOpen');assert.match(await page.innerText('#plateHint'),/沒有牌架/);
- await tap('profilePlate');
- const key=label=>page.locator('#namePad').getByRole('button',{name:label,exact:true}).tap({timeout:5000});
- for(const label of ['清除','X','R','-','4','0','0','完成'])await key(label);
+ await page.fill('#profilePlate','XR-400');
+ await page.setViewportSize({width:390,height:844});
+ await page.waitForSelector('#turnPrompt[open]');
+ await page.setViewportSize({width:844,height:390});
+ await page.waitForSelector('#turnPrompt',{state:'detached'});
+ assert.equal(await page.inputValue('#profilePlate'),'XR-400');
  await tap('plateSave');assert.equal((await read()).number,'XR-400');
- await tap('profilePlate');await key('清除');await key('完成');await tap('plateSave');
+ await submit('');
  assert.deepEqual(await read(),initial);
- console.log('16 road plates, 3 unplated models, XR400R, validation, reload, rotated keyboard and reset passed')
+ console.log('16 road plates, 3 unplated models, XR400R, validation, reload, portrait pause and reset passed')
 }).catch(e=>{console.error(e.stack?.slice(0,700));process.exitCode=1})

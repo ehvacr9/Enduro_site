@@ -30,6 +30,14 @@ phoneTest(install,async(page,send)=>{
  page.setDefaultTimeout(8500);
  for(const [width,height] of [[844,390],[568,320],[667,375],[844,295],[932,430],[390,844],[844,390]]){
   await page.setViewportSize({width,height});await frames(5);
+  if(height>width){
+   await page.waitForSelector('#turnPrompt[open]');
+   const c=await point('#airTouch',1);
+   await send('Start',c);await send('Move',{...c,x:c.x+33});
+   await send('End');await stopped();
+   continue
+  }
+  await page.waitForSelector('#turnPrompt',{state:'detached'});
   const issue=await page.evaluate(()=>{
    const ids=['#airTouch','#airPad','#airRead','#airIndex','#air .surveyButtons'];
    const boxes=ids.map(id=>document.querySelector(id).getBoundingClientRect());
@@ -47,14 +55,8 @@ phoneTest(install,async(page,send)=>{
   });
   if(width===568||width===844&&height===295)await shot(width+'x'+height);
   assert.ok(!issue,width+'x'+height+' '+JSON.stringify(issue));
-  if(width===390){
-   const c=await point('#airTouch',1);
-   await send('Start',c);await send('Move',{...c,x:c.x+33});
-   await wait(()=>airProbe().turned&&airProbe().z>.65);
-   await send('End');await stopped()
-  }
  }
- console.log('Flight layout, touch targets and portrait fallback passed');
+ console.log('Flight layout, touch targets and portrait pause passed');
  const stick=await point('#airTouch',1),up=await point('[data-fly=KeyE]',2),down=await point('[data-fly=KeyQ]',2);
  const look={id:3,x:526,y:168},right={...look,x:570,y:191};
  const slow={...stick,y:stick.y-18},fast={...stick,y:stick.y-80};
@@ -102,6 +104,7 @@ phoneTest(install,async(page,send)=>{
  await send('Start',up);await page.evaluate(()=>dispatchEvent(new Event('blur')));await send('End');await stopped();
  await send('Start',stick);await send('Move',fast);await page.setViewportSize({width:390,height:844});await send('End');await stopped();
  await frames(3);await shot('turned');
+ await page.setViewportSize({width:844,height:390});await page.waitForSelector('#turnPrompt',{state:'detached'});
  await page.tap('#airBack');await wait(()=>airProbe().mode==='garage');await page.waitForSelector('#menu');
  console.log('Pinch, mini map taps, map pause, blur, rotation and return passed')
 }).catch(e=>{console.error(e);process.exitCode=1});

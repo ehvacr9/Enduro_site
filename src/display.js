@@ -6,7 +6,8 @@ function viewportAxis(){
  return (angle+(turnedScreen?90:0)+360)%360
 }
 // The sensors keep reporting in device coordinates when the browser turns.
-// Use the same physical landscape side for steering and controls until parking.
+// Keep the horizontal grip during short angle changes. A full portrait pause
+// allows switching grips once the new landscape viewport has settled.
 function gameAxis(){return rideAxis?.angle??viewportAxis()}
 const viewMeasure=document.getElementById('viewMeasure');
 let lastInsets='',originY=0;
@@ -150,26 +151,23 @@ const rideDisplay=(()=>{
   autoFull=false
  }
  let fitted=false,nativeActive=false,timer,watch;
- function unlock(){
-  try{screen.orientation?.unlock?.()}catch{}
- }
- async function landscape(){
-  if(!touchRide||!screen.orientation?.lock||android&&!launched()&&!native())return;
-  // Never block loading on a browser permission or a pending orientation change.
-  try{await screen.orientation.lock(rideAxis?.type??'landscape')}catch{/* Keep the CSS fallback. */}
- }
+ // A native landscape lock prevents Android from reporting a turn to portrait.
+ document.addEventListener('phoneholdchange',()=>{
+  if(phoneLaunch.blocked||!rideAxis)return;
+  measureScreen();
+  rideAxis.angle=viewportAxis();
+  settleScreen()
+ });
  function start(){
   if(!touchRide||rideAxis)return;
   measureScreen();
-  const angle=viewportAxis(),type=screen.orientation?.type;
-  rideAxis={angle,type:!turnedScreen&&type?.startsWith('landscape-')?type:
-   angle===270?'landscape-secondary':'landscape-primary'};
-  if(!requesting&&!immerse())landscape()
+  rideAxis={angle:viewportAxis()};
+  immerse()
  }
  function park(){
   if(!rideAxis)return;
   rideAxis=null;
-  exitImmersive();unlock();measureScreen();if(launched())landscape()
+  exitImmersive();measureScreen()
  }
  function hide(){
   clearTimeout(timer);hint.hidden=true
@@ -178,9 +176,8 @@ const rideDisplay=(()=>{
   const active=!!native();
   if(active){
    clearTimeout(watch);hide();fitted=false;
-   if(!nativeActive)landscape()
   }else if(nativeActive&&touchRide){
-   autoFull=false;unlock();if(rideAxis&&launched())landscape()
+   autoFull=false
   }
   nativeActive=active;
   root.classList.toggle('fitted',fitted);
@@ -258,7 +255,7 @@ const rideDisplay=(()=>{
   requestAnimationFrame(()=>{if(id===settleId)syncLayout()});
   for(const delay of [120,440,1000])setTimeout(()=>{if(id===settleId)syncLayout()},delay)
  }
- window.addEventListener('pageshow',()=>{settleScreen();if(rideAxis)landscape()});
+ window.addEventListener('pageshow',settleScreen);
  window.addEventListener('load',settleScreen,{once:true});
  installed.addEventListener?.('change',settleScreen);
  fullApp.addEventListener?.('change',settleScreen);
@@ -272,7 +269,5 @@ const rideDisplay=(()=>{
  screen.orientation?.addEventListener?.('change',turned);
  document.addEventListener('visibilitychange',()=>{if(!document.hidden)settleScreen()});
  settleScreen();measureScreen();
- // 從首幀套用橫向版面。原生方向鎖定失敗時，維持 CSS 旋轉與相同觸控座標。
- if(touchRide&&launched()&&!$('turnPrompt')?.open)landscape();
  return {start,park,launched,settleScreen,applyLayout,immerse,exitImmersive}
 })();

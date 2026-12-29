@@ -19,13 +19,13 @@ phoneTest(inspect,async(page,send)=>{
  const tap=selector=>page.tap(selector,{timeout:6500});
  const settle=()=>page.evaluate(()=>new Promise(done=>requestAnimationFrame(()=>requestAnimationFrame(()=>done()))));
  const read=(id,x=0,y=0)=>page.evaluate(args=>window.mapProbe(...args),[id,x,y]);
- async function pinch(id,turned){
+ async function pinch(id,afterTurn){
   const mini=id==='miniOpen';
   const down=mini?11:42,offset=mini?0:13;
   const start=await read(id,offset);
-  assert.equal(start.turnedScreen,turned);
+  assert.equal(start.turnedScreen,false);
   function finger(n,dx,dy=0){
-   return {id:n,x:start.screenX+(turned?-dy:dx),y:start.screenY+(turned?dx:dy)}
+   return {id:n,x:start.screenX+dx,y:start.screenY+dy}
   }
   const pair=(gap,d=0)=>[finger(1,-gap+d),finger(2,gap+d)];
   for(const x of [-down,down])assert.ok((await read(id,x+offset)).hit,id+' start covered');
@@ -57,10 +57,17 @@ phoneTest(inspect,async(page,send)=>{
   if(!mini)assert.deepEqual(end.vehicle,start.vehicle);
   await send('Start',...pair(down));await send('Cancel');await settle();
   assert.equal((await read(id)).count,0);
-  console.log(id,turned?'rotated':'landscape','zoom ratios',+(big.zoom/start.zoom).toFixed(2),+(small.zoom/start.zoom).toFixed(2))
+  console.log(id,afterTurn?'after portrait pause':'landscape','zoom ratios',+(big.zoom/start.zoom).toFixed(2),+(small.zoom/start.zoom).toFixed(2))
  }
  async function rotate(turned){
-  await page.setViewportSize(turned?{width:390,height:844}:{width:844,height:390});
+  if(turned){
+   await page.setViewportSize({width:390,height:844});
+   await page.waitForSelector('#turnPrompt[open]');
+   await page.keyboard.press('Escape');
+   assert.ok(await page.isVisible('#turnPrompt[open]'))
+  }
+  await page.setViewportSize({width:844,height:390});
+  await page.waitForSelector('#turnPrompt',{state:'detached'});
   await page.waitForTimeout(340);await settle()
  }
  await page.waitForSelector('#introSkip');await tap('#introSkip');await tap('#routeSelect');

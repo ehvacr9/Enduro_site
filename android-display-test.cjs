@@ -55,8 +55,7 @@ async function run(browser){
  const events=await log();console.log('Chrome',browser.version(),'Pixel 5',JSON.stringify(events));
  assert.deepEqual(events[0],['request',true]);
  assert.ok(events.some(([k,on])=>k==='full'&&on));
- assert.ok(events.some(([k,on])=>k==='lock'&&on));
- assert.ok(events.every(([k,on])=>k!=='lock'||on));
+ assert.ok(!events.some(([k])=>k==='lock'),'locking landscape hides physical rotations');
  await tap('#chooseArrows');await tap('#introNext');await wait('#padGas');
  await screenshot('ride');
  const finger=async(q,id,ratio)=>{
@@ -69,12 +68,15 @@ async function run(browser){
  await p.waitForTimeout(350);
  assert.ok(await p.locator('#ridePad .down').count()>=2,'toolbar-only resize released input');
  await p.setViewportSize({width:393,height:851});
+ await wait('#turnPrompt[open]');await screenshot('pause-portrait');
  await p.waitForFunction(()=>!document.querySelector('#ridePad .down'));
  await touch('touchEnd');await p.setViewportSize(wide);
  await p.waitForFunction(()=>!document.querySelector('#turnPrompt')&&!document.getElementById('hud').hidden);
  await tap('#pause');await wait('#pauseHome');await p.setViewportSize({width:393,height:851});
- await p.waitForTimeout(400);assert.ok(await p.isVisible('#pauseHome'));
- await p.setViewportSize(wide);await tap('#pauseHome');await tap('#confirmOK');
+ await wait('#turnPrompt[open]');await p.keyboard.press('Escape');
+ assert.ok(await p.isVisible('#turnPrompt[open]'));
+ await p.setViewportSize(wide);await p.waitForSelector('#turnPrompt',{state:'detached'});
+ await wait('#pauseHome');await tap('#pauseHome');await tap('#confirmOK');
  // Chrome can clear fullscreenElement a frame before dispatching fullscreenchange.
  // Wait for the exit event before clearing the trace for the denied request.
  await p.waitForFunction(()=>!document.fullscreenElement&&!document.getElementById('menu').hidden&&
