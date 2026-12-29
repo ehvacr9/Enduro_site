@@ -166,9 +166,12 @@ async function exercise(browser,id,[device,...sizes]){
    return route.fulfill({contentType:'text/css',body:':root{'+vars+'}\n'+css})
   }
   if(key==='game.js'){
-   // Read-only probes in the local QA copy. Do not expose state in a release.
+   // Local QA only. Use the normal single-practice entry without riding a full lap.
    const body=fs.readFileSync('dist/game.js','utf8').replace('thumbnails();choose(0);',
-    'window.qaRide=()=>({mode,elapsed,x:p.x,z:p.z,v:p.v,beat:countNumber,eye:airCam.position.toArray(),yaw:flight.yaw,pitch:flight.pitch});thumbnails();choose(0);');
+    `window.qaRide=()=>({mode,elapsed,x:p.x,z:p.z,v:p.v,beat:countNumber,eye:airCam.position.toArray(),yaw:flight.yaw,pitch:flight.pitch});
+    window.qaLift=()=>{pauseRide();check=plan.targets.length;retryLesson(9)};
+    window.qaCourse=()=>['cones','strips','approach','logs'].map(k=>practiceMarkers?.visible&&practiceMarkers[k].visible?practiceMarkers[k].count:0);
+    thumbnails();choose(0);`);
    return route.fulfill({contentType:'text/javascript',body})
   }
   return route.fulfill({path:'dist/'+key})
@@ -342,6 +345,16 @@ async function exercise(browser,id,[device,...sizes]){
   await panel('collect','shelf','#shelfBike');
   await tap('#kitOpen');await wait('#kitBack');await page.waitForTimeout(800);
   await shot('kit','#wardrobe','#kitBack #kitApply #kitRack');
+  const labels=page.locator('#kitLabels button');
+  assert.equal(await labels.count(),9);
+  for(const label of await labels.all()){
+   await label.tap();
+   const part=await label.locator('small').innerText();
+   assert.equal(await page.innerText('#kitPart'),part);
+   assert.equal(await page.innerText('#kitRack [aria-pressed=true] b'),part);
+   assert.equal(await label.getAttribute('aria-pressed'),'true');
+   assert.ok(await page.isDisabled('#kitApply'))
+  }
   await tap('#kitBack');await wait('#start');
   await tap('#wash');await wait('#washExit');await wait('#washFront:enabled',20000);
   await shot('wash','#menu','#washExit #washConfirm');
@@ -385,11 +398,21 @@ async function exercise(browser,id,[device,...sizes]){
   await tap('#pov');await page.waitForFunction(()=>document.getElementById('camLabel').textContent==='第三人稱');
   await tap('#padStand');await wait('#padStand[aria-pressed=true]');await tap('#padStand');
   await tap('#miniOpen');await wait('#atlas[open]');await shot('map','#atlas','#atlasExit');await tap('#atlasExit');
+  if(id==='app'||id==='se'){
+   await page.evaluate(()=>qaLift());
+   await wait('#introGuide.briefing[open]');
+   assert.equal(await page.innerText('#introTitle'),'彈離合器孤輪');
+   assert.deepEqual((await page.evaluate(()=>qaCourse())).slice(1),[0,2,3]);
+   await shot('clutch-lift','#introGuide','#introNext','#introCard');
+   await tap('#introNext')
+  }
   await tap('#pause');await wait('#pauseHome');await shot('pause','#modal','#pauseHome #accept');
   await tap('#pauseHome');await shot('confirm','#actionConfirm','#confirmCancel #confirmOK');await tap('#confirmOK');
   await wait('#skyLaunch');await tap('#skyLaunch');await wait('#airReset',120000);
   await page.waitForSelector('#loader',{state:'hidden',timeout:120000});
   await shot('flight','#air','#airTouch #airReset #airBack #airMap','#airTouch,#airMini,#airRead');
+  const [cones,...equipment]=await page.evaluate(()=>qaCourse());
+  assert.ok(cones>2);assert.deepEqual(equipment,[5,2,3]);
   await tap('#airReset');await tap('#airMap');await wait('#airAtlas[open]');
   await shot('flight-map','#airAtlas','#airChartBack #airFitRoute #airFit #airMinus #airPlus');
   assert.equal(await page.getAttribute('#airFitRoute','aria-pressed'),'true');
@@ -404,6 +427,7 @@ async function exercise(browser,id,[device,...sizes]){
   await resume();
   await wait('#hud',120000);await page.waitForSelector('#countdown',{state:'hidden',timeout:30000});
   await shot('trail','#hud','#miniOpen #padStart #padGas #padClutch #pilot #pause #pov','#dash,#course,#timebox');
+  assert.deepEqual(await page.evaluate(()=>qaCourse()),[0,0,0,0]);
   await tap('#padStart');
   await page.waitForFunction(()=>!document.querySelector('#ridePad .down'));
   if(id==='app'){
@@ -420,6 +444,25 @@ async function exercise(browser,id,[device,...sizes]){
    console.log('Timed ride paused at',frozen.elapsed,'s, speed',frozen.v,'m/s, then resumed')
   }
   await tap('#home');await tap('#confirmOK');await wait('#start');
+  if(id==='app'||id==='se'){
+   await tap('#routeSelect');await tap('#lessonRoute');await tap('#lockRoute');
+   await tap('#keys');await tap('#garageReplay');
+   const next=()=>tap('#introNext');
+   await next();await next();
+   await tap('#kitOpen');await wait('#introGuide[data-task=kitRack]');
+   assert.ok(await page.locator('#kitLabels').evaluate(el=>!!el.closest('[inert]')));
+   await next();await next();await tap('#kitBack');await wait('#introGuide[data-task=wash]');
+   await tap('#wash');await wait('#introGuide[data-task=washFlow]');
+   await next();await next();await next();await tap('#washExit');
+   await wait('#introGuide[data-phase=lobby]:not([data-task])');await next();
+   await tap('#routeSelect');await wait('#introGuide[data-task=beginnerRoute]');
+   assert.equal(await page.innerText('#introNumber'),'13 / 14');
+   await shot('main-route','#introGuide','#beginnerRoute','#introCard,#beginnerRoute');
+   await tap('#beginnerRoute');await wait('#introGuide[data-task=lockRoute]');
+   await tap('#lockRoute');assert.equal(await page.innerText('#routeLabel'),'新手主線');
+   assert.equal(await page.innerText('#introNumber'),'14 / 14');
+   await next()
+  }
   run.taps=await page.evaluate(()=>window.qaTaps);assert.ok(run.taps>=25,'missing trusted touch events');
  }catch(e){
   fault(e.stack.slice(0,580));

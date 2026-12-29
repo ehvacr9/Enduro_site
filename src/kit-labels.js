@@ -1,5 +1,5 @@
 // 穿裝備的標註固定分列兩側。引線使用已繪製的關節位置，不額外更新三維場景。
-function kitLabels(){
+function kitLabels(pick){
  const layer=$('kitLabels'),svg=layer.firstElementChild,point=V(),other=V();
  const offsets=[.11,.105,.044,.068,.062,.04,.056,.055,.069];
  const labels=[
@@ -8,16 +8,20 @@ function kitLabels(){
   const label=document.createElement('div');
   label.className=side>0?'right':'left';label.setAttribute('role','listitem');
   label.style.top=y*100+'%';
-  label.innerHTML='<small>'+kitParts[i][0]+'</small><strong></strong>';
+  label.innerHTML='<button type="button" aria-controls="kitPanel"><small>'+kitParts[i][0]+'</small><strong></strong></button>';
+  const button=label.firstElementChild;
+  button.onclick=e=>pick(i,e);
   layer.append(label);
   const link=document.createElementNS(svg.namespaceURI,'g');
   link.innerHTML='<path/><circle r="3"/>';svg.append(link);
-  return {side,y,label,link,path:link.firstElementChild,dot:link.lastElementChild}
+  return {side,y,label,button,link,path:link.firstElementChild,dot:link.lastElementChild}
  });
  function update(worn,part){
-  labels.forEach(({label,link},i)=>{
+  labels.forEach(({label,button,link},i)=>{
    const brand=document.createElement('span');brand.textContent=worn[i].brand+' ';
-   label.lastElementChild.replaceChildren(brand,worn[i].name);
+   button.lastElementChild.replaceChildren(brand,worn[i].name);
+   button.setAttribute('aria-pressed',String(part===i));
+   button.title=kitParts[i][0]+' · '+worn[i].brand+' '+worn[i].name;
    label.classList.toggle('active',part===i);link.classList.toggle('active',part===i)
   })
  }
@@ -25,6 +29,7 @@ function kitLabels(){
  function draw(r,scale,zoom,checking){
   const visible=zoom<=1.18&&!checking;
   layer.classList.toggle('clear',!visible);
+  if(layer.inert===visible)layer.inert=!visible;
   if(!visible)return;
   const w=previewW,h=previewH;
   if(w!==previousW||h!==previousH){

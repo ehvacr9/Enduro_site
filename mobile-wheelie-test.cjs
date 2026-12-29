@@ -28,36 +28,6 @@ function install(){
  };
  window.state10=()=>({v:p.v,stalled:p.stalled,tilt:keys.balance,shift:p.shiftBody,lever:p.clutch,gas:p.throttle,
   hint:$('lessonText').textContent,gear:p.neutral?0:p.gear,over:p.overLog,blocked:!!p.logStop,lift:p.lift,kind:p.liftKind,charge:clutchCharge(),mode,score:record.practice.lift});
- // 由真正的單段起點騎到首根橫木。保留車輛扭力，依看到提示後的反應時間操作。
- window.powerPass=()=>{
-  const out=[],area=record.station,begin=along(area.from);
-  let now=Math.max(latest,performance.now())+800;
-  Object.defineProperty(performance,'now',{configurable:true,value:()=>now});
-  try{
-   for(const delay of [12,24,36,48]){
-    mode='ride';started=true;check=9;clearKeys();record.practice={};area.method=0;
-    resetState(begin.s);p.heading=begin.heading;p.neutral=false;p.v=liftEntrySpeed();
-    p.rpm=max(b.idle,p.v*b.rev/b.road[0]);p.vx=begin.fx*p.v;p.vz=begin.fz*p.v;contactRide(0,true);
-    let shift,gas,released=false,tip='',crossed=false;
-    now+=600;emit(0,36);
-    for(let n=0;n<2200&&!p.logStop&&!p.backTime&&!record.practice.lift;n++){
-     now+=step*1000;
-     if(n%6===0){
-      tip=lessonHint('');
-      if(tip.includes('手機後傾'))shift??=n+delay;
-      if(tip.includes('現在上推'))gas??=n+delay
-     }
-     crossed||=!!p.overLog;
-     if(crossed||p.lift>.46)released=true;
-     if(n%2===0)emit(0,released?15:n>=shift?64:36);
-     recordPadAxis('gas',released?0:n>=gas?1:p.v>3.6?-.22:p.v<3.1?.32:0,now);
-     readSteering(now);simulate(step)
-    }
-    out.push({delay,shift,gas,crossed,score:record.practice.lift,tip,v:p.v,at:p.nav.metres-area.from})
-   }
-   return out
-  }finally{delete performance.now;mode='pause';clearKeys()}
- };
  window.wheelSweep=()=>{
   clearInterval(stream);
   let now=Math.max(latest,performance.now())+800;
@@ -73,7 +43,7 @@ function install(){
     const result=[b.code];stats.push(result);
     for(let method=0;method<8;method++){
      clearKeys();record.practice={};
-     record.station={from:plan.targets[8].metres,end:plan.targets[9],method:min(method,2),props:[]};
+     record.station={from:plan.targets[8].metres,end:plan.targets[9],props:[]};
      resetState(begin.s);p.heading=begin.heading;p.neutral=false;p.v=method>=2?0:liftEntrySpeed();p.rpm=max(b.idle,p.v*b.rev/b.road[0]);
      p.vx=p.v*sin(p.heading);p.vz=-p.v*cos(p.heading);contactRide(0,true);
      const fail=(...args)=>{if(issues.length<12)issues.push([b.code,method,...args])};
@@ -108,12 +78,12 @@ function install(){
        ridePad.refresh();lessonHUD();totals.cues++;
        const tip=$('lessonText').textContent;
        const cue=document.querySelector('#hud .lessonCue')?.dataset.hint;
-       if(tip.includes('放開離合器，油門保持不動')){
+       if(tip.includes('快速放開離合器，保持油門')){
         if(cue!=='離合器'||clutchCharge()<.55||p.pressure!==0)fail('false release',n,tip,charge);
         if(!ready)release=n+12;
         ready=true
        }
-       if(p.activeLift&&p.lift>liftAngle&&keys.ArrowUp&&cue!=='油門')fail('missing roll off',tip);
+       if(method===2&&p.activeLift&&p.lift>liftAngle&&keys.ArrowUp&&cue!=='油門')fail('missing roll off',tip);
        if(p.activeLift&&p.lift>liftAngle){
         modeHUD();
         if($('wheelText').textContent!=='收油、前傾')fail('conflicting wheelie HUD',tip,$('wheelText').textContent)
@@ -128,10 +98,11 @@ function install(){
       totals.runs++;result.push(scored?round(peak):0);
       if(scored)totals.landings++;else totals.limited++;
       if(scored!==undefined&&(!witness||scored!==liftMethods[method]||p.activeLift||p.lift!==0))fail('wrong credit',scored,peak);
-      if(witness&&!scored)fail('missed landing',peak,kind);
+      if(method<2&&scored)fail('rolling approach counted as a stopped launch');
+      if(method===2&&witness&&!scored)fail('missed landing',peak,kind);
       if(method===2&&(!seenPop||!ready||(!scored&&b.code!=='GS')))fail('pop timing',charge,peak,kind,ready);
-      if(!scored&&peak>liftAngle/degree)fail('above threshold without credit');
-      if(!scored&&method<2&&!liftNote().includes('較難'))fail('no method guidance');
+      if(method===2&&!scored&&peak>liftAngle/degree)fail('above threshold without credit');
+      if(method<2&&witness&&kind!==liftMethods[method])fail('rolling technique',kind);
       if(!method&&p.standing||method===1&&seenPop)fail('wrong input')
      }else{
       totals.guard++;
@@ -155,17 +126,12 @@ phoneTest(install,async(page,send)=>{
  }
  await page.tap('#trialOK');await page.waitForSelector('#introGuide.briefing[open]');
  await page.tap('#introNext');await page.evaluate(()=>drill());
- const tabs=page.locator('#liftMethods button');
- assert.equal(await tabs.count(),3);
- for(const i of [0,1,2]){
-  await tabs.nth(i).tap();
-  assert.equal(await tabs.nth(i).getAttribute('aria-pressed'),'true');
-  const demo=await page.textContent('#introText');
-  assert.doesNotMatch(demo,/上緣|拉桿|回彈/);
-  assert.match(demo,/一檔.*後傾.*油門.*前傾/);
-  if(i===2)assert.match(demo,/按住離合器底部.*上推油門.*放開離合器，油門保持不動.*越過橫木就鬆開油門/);
-  if(await page.locator('#introCard').evaluate(el=>el.scrollHeight>el.clientHeight+2))throw Error('demo clipped')
- }
+ assert.equal(await page.locator('#liftMethods').count(),0);
+ assert.equal(await page.innerText('#introTitle'),'彈離合器孤輪');
+ const demo=await page.textContent('#introText');
+ assert.doesNotMatch(demo,/上緣|拉桿|回彈|動力孤輪|站孤/);
+ assert.match(demo,/一檔.*減速.*按住離合器底部.*後傾.*上推油門.*快速放開離合器，保持油門.*越過橫木就鬆開油門.*前傾/);
+ if(await page.locator('#introCard').evaluate(el=>el.scrollHeight>el.clientHeight+2))throw Error('demo clipped');
  for(const [n,id] of [null,'padClutch','padStand',null,'padGas','padClutch','padGas',null].entries()){
   await page.waitForFunction(n=>document.querySelectorAll('#introText li')[n]?.classList.contains('demoNow'),n,{timeout:12500});
   const active=await page.locator('#lessonSpots [data-target]').evaluateAll(nodes=>nodes.map(el=>el.dataset.target));
@@ -197,7 +163,7 @@ phoneTest(install,async(page,send)=>{
   await wait(()=>state10().hint.includes('站立'));
   await send('Start',stand);await send('End',stand);await pose(0,64);
   await wait(()=>state10().hint.includes('油門'));
-  await send('Start',gas);await wait(()=>state10().hint.includes('放開離合器，油門保持不動'));
+  await send('Start',gas);await wait(()=>state10().hint.includes('快速放開離合器，保持油門'));
   await send('End',pull);await wait(()=>state10().kind==='彈離合器孤輪'&&state10().over);
   await send('End');await pose(0,15);
   await wait(()=>state10().score==='彈離合器孤輪')
@@ -206,6 +172,4 @@ phoneTest(install,async(page,send)=>{
  const r=await page.evaluate(()=>wheelSweep());
  console.log(JSON.stringify(r));
  assert.equal(r.stats.length,19);assert.deepEqual(r.issues,[]);
- const first=await page.evaluate(()=>powerPass());console.log('Power approach',JSON.stringify(first));
- for(const run of first)assert.ok(run.shift<run.gas&&run.crossed&&run.score==='動力孤輪')
 }).catch(e=>{console.error(e);process.exitCode=1});

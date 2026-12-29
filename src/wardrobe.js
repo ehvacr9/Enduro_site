@@ -1,7 +1,12 @@
 // 01～09 是部位編號。展架與存檔的索引分開，讓舊穿搭能沿用。
 const wardrobe=(()=>{
  const key='ghk/rider-kit/2',panel=$('wardrobe'),stage=$('kitStage'),rack=$('kitRack');
- const grid=$('kitOptions'),labels=kitLabels();
+ let labelTap=null;
+ const grid=$('kitOptions'),labels=kitLabels((i,e)=>{
+  if(busy||points.size||panel.classList.contains('guidedKit')||$('kitLabels').inert)return;
+  if(e.detail&&labelTap!==e.currentTarget)return;
+  labelTap=null;select(i)
+ });
  // 護膝先於褲靴，硬殼護肘與胸甲採外穿。編號是參考順序，玩家仍可自由切換。
  const categories=[7,3,4,2,8,6,0,5,1];
  // 依 kitParts 的部位索引設定穿戴檢查動作、長度與兩段提示。
@@ -381,12 +386,14 @@ const wardrobe=(()=>{
  stage.onpointerdown=e=>{
   if(busy||e.button||points.size>=2)return;
   const point={x:gameX(e),y:gameY(e)};
-  stage.setPointerCapture(e.pointerId);points.set(e.pointerId,point);
+  // 從標籤也能拖曳和雙指縮放。只有沒拖動的單指點按才會選部位。
+  labelTap=points.size?null:e.target.closest('#kitLabels button');
+  (labelTap||stage).setPointerCapture(e.pointerId);points.set(e.pointerId,point);
   if(points.size===2){
    const start=fingers();
    pinch={start,prev:start};drag=null;
    moveUntil=0;followPart=false
-  }else beginDrag(point,e.pointerType==='touch'?5:0)
+  }else beginDrag(point,e.pointerType==='touch'?5:labelTap?3:0)
  };
  stage.onpointermove=e=>{
   const point=points.get(e.pointerId);
@@ -395,6 +402,7 @@ const wardrobe=(()=>{
   if(pinch){pinch.pending=true;lastChoice=-1;return}
   const dx=point.x-drag.x,dy=point.y-drag.y,d=hypot(dx,dy);
   if(d<=drag.slop)return;
+  labelTap=null;
   // 扣除起始抖動，避免接手的第一幀補轉整段距離。放大時降低單指旋轉靈敏度。
   const gain=(1-drag.slop/d)/(e.pointerType==='touch'?sqrt(max(1,zoom)):1);
   drag.x=point.x;drag.y=point.y;drag.slop=0;
@@ -408,7 +416,7 @@ const wardrobe=(()=>{
   // 放開任一指皆以留下的手指重新起算，抬指微移不旋轉，繼續拖曳則可直接接手。
   if(points.size)beginDrag(points.values().next().value,8)
  };
- function clearGesture(){points.clear();pinch=null;drag=null}
+ function clearGesture(){points.clear();pinch=null;drag=null;labelTap=null}
  window.addEventListener('blur',clearGesture);
  window.addEventListener('resize',clearGesture);
  document.addEventListener('visibilitychange',()=>{if(document.hidden)clearGesture()});

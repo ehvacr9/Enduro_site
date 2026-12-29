@@ -23,13 +23,29 @@ phoneTest(inspect,async(page,send)=>{
  await tap('introSkip');await tap('kitOpen');
  await page.waitForFunction(()=>!document.querySelector('#menu').inert);
  await page.waitForFunction(()=>document.querySelectorAll('#kitOptions canvas[data-paint]').length===8);
+ const tag=page.locator('#kitLabels button').first(),name=await tag.locator('small').innerText();
+ const box=await tag.boundingBox(),startPart=(await view()).part;
+ const labelFinger={id:1,x:box.x+box.width/2,y:box.y+box.height/2};
+ await send('Start',labelFinger);await send('Move',{...labelFinger,x:labelFinger.x-43});await send('End');
+ assert.equal((await view()).part,startPart,'drag from label should rotate only');
+ await send('Start',labelFinger);await send('Start',labelFinger,{...labelFinger,id:2,x:labelFinger.x-75});await send('End');
+ assert.equal((await view()).part,startPart,'second finger should cancel label tap');
+ await tag.tap();assert.equal((await view()).part,name);
+ assert.ok((await view()).save);
+ await tap('kitReset');
  for(const [width,height] of [[844,390],[390,844],[667,375],[932,430]]){
   await page.setViewportSize({width,height});await page.waitForTimeout(400);
-  const r=await page.locator('#kitStage').boundingBox(),turned=width<height;
+  if(width<height){
+   await page.waitForSelector('#turnPrompt[open]');
+   assert.equal((await view()).part,name);
+   continue
+  }
+  await page.waitForSelector('#turnPrompt',{state:'detached'});
+  const r=await page.locator('#kitStage').boundingBox();
   const [w,h]=await page.locator('#scene').evaluate(c=>[c.width,c.height]);
   assert.ok(w>=2*Math.max(width,height)&&w*h<=2100000,'high density wardrobe with bounded pixel count');
   const x=Math.round(r.x+r.width*.5),y=Math.round(r.y+r.height*.43);
-  const finger=(id,u,v=0)=>({id,x:x+(turned?-v:u),y:y+(turned?u:v)});
+  const finger=(id,u,v=0)=>({id,x:x+u,y:y+v});
   const pair=(half,u=0,v=0)=>[finger(1,u-half,v),finger(2,u+half,v)];
   const initial=await view(),left=finger(1,-30),right=finger(2,30);
   await send('Start',left);await send('Move',finger(1,-26,2));

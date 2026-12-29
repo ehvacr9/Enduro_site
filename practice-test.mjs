@@ -34,7 +34,7 @@ function practiceTest(){
   selected=i;b=bikes[i];model={l:b.base/2,frontR:b.front,rearR:b.back};
   const m=plan.targets[8].metres+logOffsets[0];
   const a=along(m),q=along(m-dist-model.l);
-  record.station={logs:[{a,m,half:1.4}],method:2,end:plan.targets[9]};
+ record.station={logs:[{a,m,half:1.4}],end:plan.targets[9]};
   record.practice={};
   resetState(q.s);p.neutral=false;p.surface=0;p.heading=q.heading;
   p.v=speed;p.vx=speed*q.fx;p.vz=speed*q.fz;
@@ -176,7 +176,12 @@ function practiceTest(){
  // 用實際轉向、油門與彎內腳輸入跑完 8 字，包含兩次中央交叉及重疊的出口。
  const loop=plan.eight,markers=figureEightCones(loop);
  const clearance=Math.min(...markers.map(item=>Math.min(...loop.points.map(q=>hypot(q.x-item.origin.x,q.z-item.origin.z)))));
- assert.ok(markers.length>=24&&clearance>=1.92);
+ assert.equal(markers.length,2);
+ assert.ok(clearance>=loop.radius-.05);
+ for(const [i,t] of [loop.near,loop.far].entries()){
+  const [x,z]=dinghu.point(0,t);
+  assert.ok(hypot(markers[i].origin.x-x,markers[i].origin.z-z)<.01)
+ }
  console.log('Figure eight markers and closest centreline distance',markers.length,clearance);
  practiceMarkers={cones:new T.InstancedMesh(cones.geometry,cones.material,markers.length),props:markers};
  check=legLesson;
@@ -236,6 +241,10 @@ function practiceTest(){
  const standFrom=plan.targets[standLesson-1].metres;
  const bands=humpOffsets.map(d=>({a:along(standFrom+d),half:2.18}));
  assert.equal(bands.length,5);
+ const liftFrom=plan.targets[8].metres;
+ const approachBands=slowOffsets.map(d=>({a:along(liftFrom+d),half:2.18}));
+ assert.equal(approachBands.length,2);
+ assert.ok(logOffsets[0]-slowOffsets.at(-1)>=15);
  for(const i of bikes.keys()){
   // Front / rear contact timing comes from axle positions, not a timer or animation.
   setup(i,3,6);
@@ -267,12 +276,24 @@ function practiceTest(){
    }
   }
   assert.ok(hits.every(count=>count===5),b.code+' front/rear hump contacts '+hits);
-  // Check that the suggested rolling technique actually works with an obstacle ahead.
+  record.station={bands:approachBands};
+  const peaksBeforeLog=[0,0],over=[false,false];
+  for(let d=0;d<logOffsets[0]-3;d+=6*step){
+   const at=along(liftFrom+d);
+   p.x=at.x;p.z=at.z;p.heading=at.heading;
+   contactRide(step);
+   for(const [k,wheel] of [p.fHub,p.rHub].entries()){
+    if(wheel.road>.01&&!over[k])peaksBeforeLog[k]++;
+    over[k]=wheel.road>.01
+   }
+  }
+  assert.deepEqual(peaksBeforeLog,[2,2],b.code+' approach bumps');
+  // Rolling techniques can still cross a log, but cannot earn a stopped clutch launch.
   const rolling=[false,false];
   for(const method of [0,1]){
    approaches:for(const gap of [3.1,2.5,3.8]){
     setup(i,7,clamp(.31*bikes[i].road[0],3,4.4));
-    record.station.method=method;p.standing=method===1;
+    p.standing=method===1;
     const log=record.station.logs[0];
     let release=false;
     for(let n=0;n<550&&!p.logStop&&!p.backTime;n++){
@@ -282,15 +303,18 @@ function practiceTest(){
      if(p.overLog||p.lift>.44){
       release=true;delete keys.ArrowUp;delete keys.KeyS;keys.KeyW=true
      }
-     if(record.practice.lift){
-      assert.equal(record.practice.lift,liftMethods[method]);
+     assert.ok(!record.practice.lift);
+     if(p.overLog){
+      assert.equal(p.liftKind,liftMethods[method]);
+      for(let j=0;j<240&&p.activeLift;j++)simulate(step);
+      assert.ok(!p.activeLift&&!p.overLog&&!record.practice.lift,b.code+' rolling pass cleared at landing');
       rolling[method]=true;
       break approaches
      }
     }
    }
   }
-  if(!popFirst.has(b.code))assert.ok(rolling[1],b.code+' recommended standing approach');
+  if(!deepShiftBikes.has(b.code))assert.ok(rolling[1],b.code+' standing approach');
   if(!i)assert.ok(rolling[0],'CRF seated power crossing');
   setup(i,4,4);keys.ArrowUp=.36;
   for(let j=0;j<120&&!p.logStop;j++)simulate(step);

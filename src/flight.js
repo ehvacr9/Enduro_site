@@ -354,6 +354,11 @@ async function warmLighting(){
   await readyRoomPrograms()
  }finally{shadow.enabled=enabled}
 }
+function restoreFlightPractice(){
+ if(!practiceMarkers||!garageRoutes[flight.index]?.lesson)return;
+ if(flight.from==='ride')showPracticeMarkers(check);
+ else practiceMarkers.visible=false
+}
 async function enterFlight(withMouse=true){
  if(!['plan','ride','garage'].includes(mode)||!$('modal').hidden)return;
  if(mode!=='ride')rideDisplay.start();
@@ -371,6 +376,7 @@ async function enterFlight(withMouse=true){
   await uploadFlightTerrain();
   if(a.from!=='ride')changeSky();
   const r=garageRoutes[a.index];surveyPaths(r);
+  if(r.lesson)showPracticeMarkers(null,a.from!=='ride');
   const peerKey=$('beaconKey').lastElementChild;
   peerKey.hidden=!!r.lesson&&!publicRoom.active;
   peerKey.textContent=publicRoom.active?'◆ 線上車友':'◆ 虛擬騎士';
@@ -411,6 +417,7 @@ async function enterFlight(withMouse=true){
   if(touchRide)$('airBack').setAttribute('aria-label',$('airBack').querySelector('span').textContent);
   setLoading(100,'飛行視角就緒');$('loader').hidden=true
  }catch(err){
+  restoreFlightPractice();
   parkedDetail(null);
   if(a.from!=='ride')rideDisplay.park();
   // 在載入階段丟失 context 時，不可回到看不見路面的騎乘狀態。
@@ -431,6 +438,7 @@ function stopFlightMotion(){
 }
 function leaveFlight(){
  if(mode!=='fly')return;
+ restoreFlightPractice();
  if(flight.from!=='ride')rideDisplay.park();
  releaseAirMouse();stopFlightMotion();$('airHelp').hidden=true;hideBoundary();
  const a=flight,r=a.saved;

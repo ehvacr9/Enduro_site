@@ -175,15 +175,15 @@ function nextTurn(nav){
 }
 const networkLength=tracks.reduce((n,t)=>n+t.to-t.from,0);
 function kmText(r){return ((r.free?networkLength:r.len)/1000).toFixed(2)+' km'}
-function along(m){
- m=clamp(m,0,plan.len);
- const loop=plan.eight;
+function along(m,route=plan){
+ m=clamp(m,0,route.len);
+ const loop=route.eight;
  if(loop&&m>=loop.begin&&m<=loop.end)return eightPoint(loop.points,m);
- for(const t of plan.stages)if(m<t.end){
+ for(const t of route.stages)if(m<t.end){
   const extra=loop&&m>loop.end&&t.begin<loop.begin?loop.extra:0;
   return directedAt(t.a+(m-t.begin-extra)*t.dir,t.dir)
  }
- return plan.lesson?plan.nodes.at(-1):at(finish)
+ return route.lesson?route.nodes.at(-1):at(finish)
 }
 function closestRoute(x,z,bounded=true){
  let dist=Infinity,node=plan.nodes[0],until=bounded?(plan.targets[check]?.metres??plan.len)+(plan.lesson?16:4):Infinity;

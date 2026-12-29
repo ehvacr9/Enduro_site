@@ -33,7 +33,7 @@ function contactRide(h,init=false){
   advancePracticeCones(h,dx,dz);
   a+=p.coneFront;z+=p.coneRear
  }
- // 僅站姿吸震的黑黃減速丘有高度。用兩輪各自的位置取樣，後輪依軸距稍後壓過。
+ // 站姿吸震與孤輪入口的減速丘共用輪胎取樣，後輪依軸距稍後壓過。
  if(plan.lesson&&record.station?.bands){
   for(const {a:q,half} of record.station.bands){
    const x=p.x-q.x,y=p.z-q.z,d=x*q.fx+y*q.fz;

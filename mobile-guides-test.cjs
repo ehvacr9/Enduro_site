@@ -114,9 +114,14 @@ function install(){
     s.leftLeg=s.leg=true;step(null);break
    }
    case 9:{
-    step('站立',{v:3});step(null,{standing:true,stand:1});
+    step(null,{v:3});
     const log=record.station.logs[0];
-    step('油門',{x:log.a.x-3*log.a.fx,z:log.a.z-3*log.a.fz,shiftBody:.8});
+    p.nav.metres=log.m-model.l-.75;
+    step('離合器',{v:1});
+    step('煞車',{clutch:1},{Space:true});
+    step('站立',{v:0},{Space:true});
+    step(null,{standing:true,stand:1},{Space:true});
+    step('油門',{shiftBody:.8},{Space:true});
     step(null,{activeLift:true,lift:.25});break
    }
    case 10:step('油門',{v:6},{ArrowUp:.3});step('煞車');step('煞車',{slowed:true},{ArrowDown:.4});break;
@@ -131,7 +136,7 @@ function install(){
  window.inspectGuide=()=>{
   const safe=gameRect($('introBounds')),card=gameRect($('introCard')),issues=[];
   const overlaps=r=>r.left<card.right&&r.right>card.left&&r.top<card.bottom&&r.bottom>card.top;
-  for(const el of document.querySelectorAll('#introCard,#introNext,#introSkip,#introBack,#introPreference,#liftMethods button')){
+  for(const el of document.querySelectorAll('#introCard,#introNext,#introSkip,#introBack,#introPreference')){
    if(!el.offsetWidth)continue;
    const r=gameRect(el);
    if(r.left<safe.left-1||r.right>safe.right+1||r.top<safe.top-1||r.bottom>safe.bottom+1||
@@ -168,6 +173,12 @@ phoneTest(install,async(page,send)=>{
   await page.setViewportSize({width,height});
   const insets=width<height?{left:0,right:0,top:edge,bottom}:{left:edge,right:edge,top:0,bottom};
   await client.send('Emulation.setSafeAreaInsetsOverride',{insets});
+  if(width<height){
+   await page.waitForSelector('#turnPrompt[open]');
+   await page.setViewportSize({width:height,height:width});
+   await client.send('Emulation.setSafeAreaInsetsOverride',{insets:{left:edge,right:edge,top:0,bottom:21}});
+   await page.waitForSelector('#turnPrompt',{state:'detached'})
+  }
   await page.waitForTimeout(240)
  };
  await page.waitForSelector('#introSkip');
@@ -256,16 +267,8 @@ phoneTest(install,async(page,send)=>{
    results.push(info.hint);
    if(issues.length)failures.push(['lesson',size,i+1,issues]);
    if(i===9){
-    const methods=await page.evaluate(()=>{
-     const errors=[];
-     if($('liftMethods').children[0].getAttribute('aria-pressed')!=='true')errors.push('CRF first log should start seated');
-     for(const n of [0,2,1]){
-      $('liftMethods').children[n].click();
-      errors.push(...inspectGuide())
-     }
-     return errors
-    });
-    if(methods.length)failures.push(['lift choices',size,methods])
+    assert.equal(await page.locator('#liftMethods').count(),0);
+    assert.match(await page.textContent('#introText'),/減速.*煞車.*站立.*後傾.*油門.*快速放開/);
    }
    if(process.argv.includes('--shots')&&size[0]===844&&size[1]===390&&[1,8,9].includes(i))await page.screenshot({path:'dist/lesson'+i+'.png',scale:'css'})
    const steps=await page.evaluate(i=>stepsAt(i),i);

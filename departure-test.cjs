@@ -22,7 +22,7 @@ function inspectRider(){
    const marker=$('carePoints').querySelector('button:not([hidden])');
    if(!!marker!==(task==='washOil'||task==='washRust'))return 'missing or stale care marker';
    if(marker&&(!marker.disabled||overlaps(gameRect(marker))||overlaps(gameRect(marker.lastElementChild))))return 'active or covered care marker'
-  }else if(task==='routeScroll'||task==='lockRoute'){
+  }else if(task==='beginnerRoute'||task==='lockRoute'){
    if(overlaps(gameRect($('routePane'))))return 'route guide covers route list'
   }else if(phase==='lobby'||phase==='tips'){
    if(box.left<gameRect($('spec')).left-1)return 'bike preview covered';
@@ -69,7 +69,7 @@ function inspectRider(){
    const origin=along(plan.targets[i-1]?.metres||0);
    if(section()!==sections[i])throw Error('mismatched section '+i);
    if(i===6&&!$('introText').textContent.includes('長按'))throw Error('leg instructions');
-   if(i===9)$('liftMethods').lastElementChild.click();
+   if(i===9&&($('liftMethods')||$('introTitle').textContent!=='彈離合器孤輪'))throw Error('unexpected wheelie demo');
    $('introNext').click();
    if(mode!=='ride'||hypot(p.x-origin.x,p.z-origin.z)>.01||abs(delta(p.heading-origin.heading))>.01)throw Error('wrong entry '+i+' '+JSON.stringify([p.x,p.z,origin.x,origin.z]));
    record.practice[lessonItems[i][1]]=true;
@@ -137,6 +137,8 @@ async function tour(browser,mobile,width,height,reduced,edge=0){
    await page.setViewportSize({width:w,height:h});
    await session.send('Emulation.setSafeAreaInsetsOverride',{insets:w>h?
     {left:inset,right:inset,top:0,bottom:inset?21:0}:{left:0,right:0,top:inset,bottom:34}});
+   if(w<h){await page.waitForSelector('#turnPrompt[open]');continue}
+   await page.waitForSelector('#turnPrompt',{state:'detached'});
    await inspect(phase,name+'-'+w)
   }
  }
@@ -212,7 +214,7 @@ async function tour(browser,mobile,width,height,reduced,edge=0){
    const card=document.querySelector('#introCard'),c=rect(card),bounds=rect(document.querySelector('#introBounds'));
    const overlaps=(a,b)=>a.left<b.right&&a.right>b.left&&a.top<b.bottom&&a.bottom>b.top;
    const fitting=['kitRack','kitPanel','kitBack'].includes(id);
-   const preview=['routeScroll','kitRack','kitPanel','washFlow','washOil','washRust'].includes(id);
+   const preview=['kitRack','kitPanel','washFlow','washOil','washRust'].includes(id);
    if(!!target.closest('[inert]')!==preview)return 'wrong lock '+id;
    if(preview!==!!document.querySelector('#introNext').offsetWidth)return 'wrong next '+id;
    if(c.top<bounds.top-1||c.left<bounds.left-1||c.bottom>bounds.bottom+1||c.right>bounds.right+1)return 'bounds '+JSON.stringify(c);
@@ -274,13 +276,19 @@ async function tour(browser,mobile,width,height,reduced,edge=0){
  async function routeTour(){
   const before=await page.innerText('#routeLabel');
   await step('routeSelect');assert.equal(await page.innerText('#introNumber'),'13 / 14');
-  await press('#routeSelect');await step('routeScroll');
+  await press('#routeSelect');await step('beginnerRoute');
   assert.ok(await page.isVisible('#planner'));
+  assert.equal(await page.innerText('#beginnerRoute .shortRoute'),'新手主線');
   await page.keyboard.press('Escape');
   assert.ok(await page.isVisible('#planner'));
-  await press('#introNext');await step('lockRoute');await press('#lockRoute');
+  assert.ok(await page.locator('#lessonRoute').evaluate(el=>!!el.closest('[inert]')));
+  await press('#beginnerRoute');await step('lockRoute');
+  assert.equal(await page.getAttribute('#beginnerRoute','aria-pressed'),'true');
+  assert.equal(await page.textContent('#routeLabel'),before);
+  await press('#lockRoute');
   await page.waitForSelector('#introGuide[data-phase=lobby]:not([data-task])[open]');
-  assert.ok(await page.isHidden('#planner'));assert.equal(await page.innerText('#routeLabel'),before)
+  assert.ok(await page.isHidden('#planner'));assert.equal(await page.innerText('#routeLabel'),'新手主線');
+  assert.equal(await page.innerText('#introNumber'),'14 / 14')
  }
  async function browse(phase,first=0){
   await page.waitForSelector('#introGuide[open][data-phase="'+phase+'"]');
@@ -322,6 +330,11 @@ async function tour(browser,mobile,width,height,reduced,edge=0){
  }
  try{
   await page.goto(pathToFileURL('dist/index.html').href);
+  if(mobile&&width<height){
+   await page.waitForSelector('#turnPrompt[open]');
+   await page.setViewportSize({width:height,height:width});
+   await page.waitForSelector('#turnPrompt',{state:'detached'})
+  }
   await page.waitForSelector('#introSkip',{timeout:90000});
   await inspect('welcome','welcome');
   await checkRotation('welcome','entry');

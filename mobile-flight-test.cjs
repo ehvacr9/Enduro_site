@@ -1,6 +1,19 @@
 // Real touch events drive the game RAF loop, including simultaneous flight inputs.
 const {phoneTest,assert}=require('./mobile-test-phone.cjs');
 function install(){
+ window.viewCourse=key=>{
+  const root=practiceMarkers;
+  if(!key)return [garageRouteIndex(),!!root?.visible,!!record.station];
+  if(!root?.visible||!root.parent||record.station)throw Error('flight must only preview lesson props');
+  const object=root[key],m=new T.Matrix4();
+  object.getMatrixAt(key==='cones'?object.count-1:0,m);
+  const x=m.elements[12],z=m.elements[14];
+  const q=(key==='strips'?root.standBands:key==='logs'?root.logSites:root.slowBands)[0].a;
+  if(key!=='cones'&&hypot(x-q.x,z-q.z)>.01)throw Error('flight and wheel positions differ');
+  const yaw=key==='cones'?0:q.heading;
+  placeFlight({x:x-6*sin(yaw),z:z+6*cos(yaw),y:getHeight(x,z)+3.5,yaw,pitch:.47});
+  return object.visible&&object.count
+ };
  window.airProbe=()=>({
   mode,x:flightStick.x,z:flightStick.z,boost:flightStick.boost,yaw:flight.yaw,pitch:flight.pitch,
   pos:airCam.position.toArray(),speed:flight.vel.length(),held:[...flight.held.keys()],
@@ -27,6 +40,12 @@ phoneTest(install,async(page,send)=>{
  await page.tap('#introSkip');await page.tap('#skyLaunch');
  await page.waitForSelector('#loader',{state:'hidden'});
  await wait(()=>airProbe().mode==='fly');await shot('start');
+ for(const [key,count] of [['strips',5],['approach',2],['logs',3],['cones',null]]){
+  const actual=await page.evaluate(k=>viewCourse(k),key);
+  assert.ok(count===null?actual>2:actual===count,key);
+  await frames(5);await shot(key)
+ }
+ await page.tap('#airReset');await stopped();
  page.setDefaultTimeout(8500);
  for(const [width,height] of [[844,390],[568,320],[667,375],[844,295],[932,430],[390,844],[844,390]]){
   await page.setViewportSize({width,height});await frames(5);
@@ -106,5 +125,16 @@ phoneTest(install,async(page,send)=>{
  await frames(3);await shot('turned');
  await page.setViewportSize({width:844,height:390});await page.waitForSelector('#turnPrompt',{state:'detached'});
  await page.tap('#airBack');await wait(()=>airProbe().mode==='garage');await page.waitForSelector('#menu');
+ assert.deepEqual(await page.evaluate(()=>viewCourse()),[5,false,false]);
+ // Preview an unconfirmed lesson from a different locked route, then preview a trail.
+ await page.tap('#routeSelect');await page.tap('#beginnerRoute');await page.tap('#lockRoute');
+ await page.tap('#routeSelect');await page.tap('#lessonRoute');
+ for(const lesson of [true,false]){
+  if(!lesson)await page.tap('#beginnerRoute');
+  await page.tap('#planFly');await page.waitForSelector('#loader',{state:'hidden',timeout:120000});
+  await wait(()=>airProbe().mode==='fly');
+  assert.deepEqual(await page.evaluate(()=>viewCourse()),[0,lesson,false]);
+  await page.tap('#airBack');await wait(()=>airProbe().mode==='plan')
+ }
  console.log('Pinch, mini map taps, map pause, blur, rotation and return passed')
 }).catch(e=>{console.error(e);process.exitCode=1});

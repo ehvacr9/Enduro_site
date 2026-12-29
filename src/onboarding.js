@@ -27,7 +27,7 @@ const orientationGuide=(()=>{
   ['list','rotate','選擇車款',touchRide?'點下方換車。單指旋轉，雙指縮放。':'點選車款或按 [←] [→] 換車。拖曳旋轉，滾輪縮放。'],
   ['soundTools','play','看儀表、聽聲浪','查看儀表、避震和燈號，也能試聽引擎聲與喇叭。'],
   ['kitOpen','outfit','穿裝備','點「穿裝備」進去看看。導覽結束後就能自由試穿。'],
-  ['kitRack','outfit','下方九個裝備部位可以分別搭配',''],
+  ['kitRack','outfit','點人偶旁的標籤或下方編號可選部位',''],
   ['kitPanel','outfit','右側可選款式與配色，儲存後套用',''],
   ['kitBack','outfit','點「去越野」回車庫繼續導覽',''],
   ['wash','wash','去洗車','點「去洗車」參觀洗車間。導覽會保留車況與進度。'],
@@ -36,16 +36,16 @@ const orientationGuide=(()=>{
   ['washRust','wash','防鏽保養，保護外露金屬',''],
   ['washExit','wash','點「去越野」回車庫繼續導覽',''],
   ['tools','keys','車庫工具列','選天氣、看收藏和排名。到「個人設定」改名或同步紀錄。'],
-  ['routeSelect','map','選擇騎乘路線','點「路線鎖定」進入地圖，看看有哪些路線。'],
-  ['launch','flag','選好路線就出發','自己騎，或加入線上房間。']
+  ['routeSelect','map','選擇騎乘路線','點「路線鎖定」，試著選一條林道。'],
+  ['launch','flag','新手主線已鎖定','開始騎乘，或加入線上房間。']
  ];
- // 第 13 步在同一頁內導入地圖、介紹選路，再由玩家按原按鈕離開。
+ // 同一個步驟內讓玩家完成選擇和確認，確認前不變更車庫的路線。
  const routeVisit=[
-  ['routeScroll','map','左側選路線，右側看路線走向',''],
-  ['lockRoute','map','點「確認路線」回車庫，保留原選擇','']
+  ['beginnerRoute','map','點選左側的「新手主線」',''],
+  ['lockRoute','map','點「確認路線」，鎖定新手主線','']
  ];
- const inPlanner=id=>id==='routeScroll'||id==='lockRoute';
- const previewSteps=new Set(['routeScroll','kitRack','kitPanel','washFlow','washOil','washRust']);
+ const inPlanner=id=>id==='beginnerRoute'||id==='lockRoute';
+ const previewSteps=new Set(['kitRack','kitPanel','washFlow','washOil','washRust']);
  const inWash=id=>id==='washFlow'||id==='washOil'||id==='washRust'||id==='washExit';
  const inFitting=id=>id==='kitRack'||id==='kitPanel'||id==='kitBack';
  const insideRoom=id=>inFitting(id)||inWash(id)||inPlanner(id);
@@ -71,7 +71,7 @@ const orientationGuide=(()=>{
  function step(i,visit){
   index=i;
   const rows=pages(),[id,...content]=visit??rows[i];
-  // 試穿間、洗車間和選路地圖只有進出時能點擊指定按鈕，其餘步驟只開放導覽翻頁。
+  // 導覽期間只開放目前指定的按鈕。試穿與洗車仍僅供預覽。
   const guided=id==='routeSelect'||id==='kitOpen'||id==='wash'||insideRoom(id);
   if(dialog.open&&guided!==!!task)dialog.close();
   setTask(guided?id:null);
@@ -96,7 +96,9 @@ const orientationGuide=(()=>{
  }
  function did(id){
   if(id!==task)return;
-  if(id==='routeSelect')step(index,routeVisit[0]);else step(index+1)
+  if(id==='routeSelect')step(index,routeVisit[0]);
+  else if(id==='beginnerRoute')step(index,routeVisit[1]);
+  else step(index+1)
  }
  // inert 限制鍵盤焦點和觸控。再檢查合成 click，避免連點或捷徑啟動別的功能。
  window.addEventListener('click',e=>{
@@ -150,7 +152,7 @@ const orientationGuide=(()=>{
   }
   if(task==='kitBack')$('kitPanel').scrollTop=$('kitPanel').scrollHeight;
   const id=task||pages()[index][0],targets=[...$(id).querySelectorAll('button')];
-  const whole=id==='list'||id==='kitPanel'||id==='routeScroll';
+  const whole=id==='list'||id==='kitPanel';
   const visible=(targets.length&&!whole?targets:[$(id)]).map(local).filter(r=>r.width&&r.height);
   const W=dialog.clientWidth,H=dialog.clientHeight;
   const left=max(2,min(...visible.map(r=>r.left))-4),top=max(2,min(...visible.map(r=>r.top))-4);
@@ -244,24 +246,10 @@ const orientationGuide=(()=>{
   $('introNumber').textContent=welcome||quick||phase==='core'?'':pad(index+1)+' / '+pad(total);
   $('introSteps').innerHTML=Array.from({length:phase==='core'?0:total},(_,i)=>'<i class="'+(i===index?'now':i<index?'past':'')+'"></i>').join('');
   $('introIcon').innerHTML=icon(symbol);
-  $('introTitle').textContent=lesson&&index===9?liftMethods[liftChoice()]:title;
+  $('introTitle').textContent=title;
   $('introText').innerHTML=!lesson?keysIn(text):'<ol>'+text.map(line=>'<li>'+lessonLine(line)+'</li>').join('')+'</ol>';
   $('lessonDiagram').hidden=!lesson;
   const note=$('lessonResumeNote');
-  const choices=$('liftMethods');
-  choices.hidden=!lesson||index!==9;
-  if(!choices.hidden){
-   choices.replaceChildren(...liftMethods.map((name,method)=>{
-    const button=document.createElement('button');
-    button.type='button';button.textContent=name;
-    button.setAttribute('aria-pressed',String(method===liftChoice()));
-    button.onclick=()=>{
-     record.station.method=method;
-     display(symbol,title,lessonBriefing(index),total)
-    };
-    return button
-   }))
-  }
   const reminder=lesson&&(!reviewing||index===9)?(index===legLesson?'沿 8 字箭頭先右後左，長按彎內腳，回正收腿。':
    index===9?liftNote():
    index===standLesson?'讓腿吸收顛簸，減少上身晃動。':
@@ -332,7 +320,6 @@ const orientationGuide=(()=>{
   }
   if(task&&!previewSteps.has(task))return;
   if(lesson)return close();
-  if(task==='routeScroll')return step(index,routeVisit[1]);
   if(index<pages().length-1)return step(index+1);
   if(phase==='tips'){
    close(false);leaveGaragePreview();
@@ -403,5 +390,5 @@ const orientationGuide=(()=>{
  // Safari 工具列和安全區可能晚於 resize 更新，追蹤當前按鈕的最終尺寸。
  for(const id of ['list','cockpit','routeSelect','routeScroll','lockRoute','boardMap','prepTools','kitStage','kitPanel','kitRack','washStation','washFlow','washExit','launch','spec','tools'])layout.observe($(id));
  return {onEntry,briefing,replay,review,did,afterRide,onGarage,
-  get inCore(){return phase==='core'},get previewRoute(){return inPlanner(task)}}
+  get inCore(){return phase==='core'}}
 })();

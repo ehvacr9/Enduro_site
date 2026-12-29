@@ -94,7 +94,7 @@ const fs=require('node:fs'),{chromium}=require('playwright'),assert=require('nod
      window.dispatchEvent(new KeyboardEvent('keydown',{code}));
      window.dispatchEvent(new KeyboardEvent('keyup',{code}))
     };
-    let launched=false,peak=0,seat=false;
+    let launched=false,peak=0,seat=false,stopping=false,charged=false,land=false;
     if(idx===0){
      for(const key of ['ArrowLeft','ArrowRight','KeyW','KeyS']){
       keys[key]=true;for(let n=0;n<32;n++)simulate(step);
@@ -111,8 +111,15 @@ const fs=require('node:fs'),{chromium}=require('playwright'),assert=require('nod
      if(idx===9){
       const log=area.logs.find(o=>o.m>p.nav.metres-2);
       const gap=log?(log.a.x-p.x)*log.a.fx+(log.a.z-p.z)*log.a.fz-model.l:50;
-      keys.KeyS=gap<4&&gap>-.25;keys.KeyW=gap<-.25&&p.activeLift;
-      keys.ArrowUp=gap>-.25&&(gap<1.7||p.v<3.5);
+      if(gap<0||gap>5)stopping=charged=land=false;
+      if(!stopping&&gap>0&&gap<.74+p.v*.04+p.v*p.v/20)stopping=true;
+      if(p.overLog||p.lift>.44)land=true;
+      if(stopping&&!charged&&clutchCharge()>=.95)charged=true;
+      keys.ArrowDown=stopping&&!charged&&p.v>.04;
+      keys.Space=stopping&&!charged;
+      keys.KeyS=stopping&&!land&&!keys.ArrowDown;
+      keys.KeyW=land&&p.activeLift;
+      keys.ArrowUp=stopping?!keys.ArrowDown&&!land:p.v<3.5;
       peak=max(p.lift,peak)
      }else if(record.practice[lessonItems[idx][1]]){
       keys.KeyS=keys.KeyW=keys.Space=keys.ArrowDown=false;
@@ -194,6 +201,11 @@ const fs=require('node:fs'),{chromium}=require('playwright'),assert=require('nod
     pauseRide();if(!i)record.practice={};startPractice(i)
    };
    window.markerState=()=>[practiceMarkers.visible,!!record.station];
+   window.courseView=mark=>{
+    const {props,strips,approach,logs}=practiceMarkers;
+    if(mark!==undefined)props[0].touched=mark;
+    return [strips.visible,approach.visible,logs.visible,props[0].touched,record.station.from]
+   };
    window.conePreview=()=>{
     const {cones,turns}=practiceMarkers;
     cones.geometry.computeBoundingBox();
@@ -231,7 +243,7 @@ const fs=require('node:fs'),{chromium}=require('playwright'),assert=require('nod
    };
    window.previewObstacles=()=>{
     const area=record.station;
-    const q=along((area.bands||area.logs)[0].m-5.8);
+    const q=along((area.logs||area.bands)[0].m-5.8);
     resetState(q.s);p.heading=q.heading;p.neutral=false;started=true;
     contactRide(0,true);view(.01);updateGuide(performance.now());hud(0);
     renderer.render(world,camera)
@@ -404,7 +416,7 @@ const fs=require('node:fs'),{chromium}=require('playwright'),assert=require('nod
    assert.ok(await page.isVisible('#lessonDiagram svg'));
    assert.equal(await page.locator('#introText li:visible').count(),1);
    const stage=parseInt(await page.innerText('#introNumber'));
-   assert.equal(await page.locator('#introText li').count(),stage===1||stage===10?5:3);
+   assert.equal(await page.locator('#introText li').count(),stage===10?8:stage===1?5:3);
    assert.ok(await page.isHidden('#countdown'))
   }
   assert.match(await page.innerText('#start'),/開始騎乘/);
@@ -446,9 +458,11 @@ const fs=require('node:fs'),{chromium}=require('playwright'),assert=require('nod
   await k.press('u');
   assert.ok(await page.isVisible('#rideFly'));
   for(const button of process.argv.includes('--practice-only')?[]:[false,true]){
+   assert.deepEqual(await page.evaluate(()=>courseView(true)),[false,false,false,true,0]);
    if(button)await page.click('#rideFly');else await k.press('f');
    await page.waitForSelector('#air');await page.waitForSelector('#loader',{state:'hidden'});
    assert.ok(await page.isHidden('#hud'));
+   assert.deepEqual(await page.evaluate(()=>courseView()),[true,true,true,true,0]);
    assert.ok(await page.evaluate(()=>driftProbe()));
    if(!button){
     await k.down('w');await k.press('m');await page.waitForSelector('#airAtlas[open]');
@@ -466,7 +480,9 @@ const fs=require('node:fs'),{chromium}=require('playwright'),assert=require('nod
     await page.waitForFunction(()=>!document.pointerLockElement);
     await page.click('#airBack',{timeout:10000})
    }else await k.press('f');
-   await page.waitForSelector('#hud')
+   await page.waitForSelector('#hud');
+   assert.deepEqual(await page.evaluate(()=>courseView()),[false,false,false,true,0]);
+   await page.evaluate(()=>courseView(false))
   }
   await k.up('Space');await k.down('Space');
   assert.deepEqual(await page.evaluate(()=>practiceState().slice(0,7)),['ride',0,true,false,0,false,false]);
