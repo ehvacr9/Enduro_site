@@ -1,0 +1,294 @@
+// Real WebKit, built game, offline fixtures. No production requests or saved player data.
+const fs=require('node:fs'),path=require('node:path'),assert=require('node:assert/strict');
+const {execFileSync}=require('node:child_process');
+process.chdir(path.resolve(__dirname,'../..'));
+const localBrowsers=path.resolve('node_modules/.pw-browsers');
+if(fs.existsSync(localBrowsers))process.env.PLAYWRIGHT_BROWSERS_PATH??=localBrowsers;
+const {webkit,devices}=require('playwright');
+const filter=process.argv.find(a=>a.startsWith('--only='))?.slice(7);
+const out='test-results/iphone'+(filter?'/'+filter:'');
+const origin='https://guanghua-enduro-beta.fairaura1.chatgpt.site';
+// CSS pixels available to the page, after browser chrome. Reserve physical insets
+// only where content actually extends underneath a cutout or the home indicator.
+const profiles={
+ se:['iPhone SE (3rd gen)',[667,295],[375,548]],
+ iphone12:['iPhone 12',[390,664],[844,304,47,21]],
+ max:['iPhone 15 Pro Max',[932,380,59,21],[430,739]],
+ app:['iPhone 12',[390,844,47,34],[844,390,47,21]]
+};
+function viewport([width,height,edge=0,end=0]){
+ const turned=width<height;
+ return {width,height,turned,top:turned?edge:0,right:turned?0:edge,bottom:end,left:turned?0:edge}
+}
+const sides=['top','right','bottom','left'];
+function setInsets(v){
+ for(const key of ['top','right','bottom','left'])document.documentElement.style.setProperty('--test-'+key,v[key]+'px')
+}
+const report={runs:[]};
+function preview(v){
+ // Show the rider's orientation. The original PNG preserves the physical viewport.
+ const angle=(v.turned?-90:0)+(v.flipped?180:0);
+ const w=Math.max(v.width,v.height),h=Math.min(v.width,v.height);
+ return '<a href="'+v.file+'" style="aspect-ratio:'+w+'/'+h+'"><img loading="lazy" alt="'+v.name+'" src="'+v.file+
+  '" style="width:'+100*v.width/w+'%;transform:translate(-50%,-50%) rotate('+angle+'deg)"></a>'
+}
+function save(){
+ fs.writeFileSync(out+'/report.json',JSON.stringify(report,null,2));
+ const html=report.runs.map(r=>'<h2>'+r.id+' · '+r.device+' · '+r.views.length+' 張截圖 · '+(r.taps??'…')+' 次觸控</h2><pre>'+escapeText(r.errors.join('\n'))+'</pre><div>'+
+ r.views.map(v=>'<figure class="'+(v.issues.length?'bad':'')+'"><figcaption>'+v.name+' · '+v.width+' × '+v.height+' · '+v.controls+' 個控制項</figcaption>'+
+ preview(v)+'<pre>'+escapeText(v.issues.join('\n'))+'</pre></figure>').join('')+'</div>').join('');
+ fs.writeFileSync(out+'/index.html','<!doctype html><meta charset="utf-8"><title>iPhone WebKit · 光華坑林道</title><style>body{background:#0a1718;color:#ecf7eb;font:15px system-ui;margin:24px}div{display:flex;flex-wrap:wrap;gap:14px}figure{background:#1a2e31;margin:0;padding:12px;width:min(94%,490px);border:1px solid #245444}a{display:block;position:relative;margin-top:10px}img{position:absolute;left:50%;top:50%}.bad{border-color:coral}pre{color:#ffbda7;white-space:pre-wrap}h2{color:#74e2ca}</style><h1>WebKit '+report.engine+' · '+report.version+'</h1>'+html);
+}
+function escapeText(s){return s.replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;')}
+
+// Executed inside the page. Compare in physical coordinates, including CSS rotation.
+function audit({v,scope,required,extra}){
+ const issues=[],controls=[],boxes=[];
+ const visible=e=>e&&e.getBoundingClientRect().width>0&&e.getBoundingClientRect().height>0&&getComputedStyle(e).visibility==='visible';
+ const label=e=>e.id||e.dataset.control||e.getAttribute('aria-label')||e.textContent.trim().slice(0,12)||e.className||e.tagName;
+ const near=(a,b)=>Math.abs(a-b)<=1;
+ const scene=document.querySelector('#scene').getBoundingClientRect();
+ if(!near(scene.left,0)||!near(scene.top,0)||!near(scene.width,v.width)||!near(scene.height,v.height))issues.push('canvas '+JSON.stringify(scene));
+ if(document.querySelector('[data-fullscreen]'))issues.push('unexpected fullscreen button');
+ if((getComputedStyle(document.documentElement).getPropertyValue('--game-rotated').trim()==='1')!==v.turned)issues.push('orientation');
+ const root=document.querySelector(scope);
+ if(!visible(root))return {issues:[...issues,'hidden '+scope],controls:0};
+ for(const list of root.querySelectorAll('.touchScroll,.rankScroll,#roomList,.lessonNotes')){
+  if(visible(list)&&list.scrollWidth>list.clientWidth+2)issues.push(label(list)+' horizontal overflow');
+ }
+ for(const q of required.split(' ').filter(Boolean))if(!visible(document.querySelector(q)))issues.push('missing '+q);
+ const nodes=new Set(root?.querySelectorAll('button,input,select,a[href],[role=slider],[role=button]'));
+ if(extra)document.querySelectorAll(extra).forEach(e=>nodes.add(e));
+ if(scope==='#menu'&&!root.classList.contains('washing')){
+  const card=document.querySelector('#list .selected')?.getBoundingClientRect(),list=document.querySelector('#list').getBoundingClientRect();
+  if(!card||card.left<list.left-1||card.top<list.top-1||card.right>list.right+1||card.bottom>list.bottom+1)issues.push('selected motorcycle clipped')
+ }
+ for(const e of nodes){
+  if(!visible(e)||e.closest('[inert]'))continue;
+  const id=label(e),r=e.getBoundingClientRect(),x=r.left+r.width/2,y=r.top+r.height/2;
+  const hit=e.matches('button,input,select,a[href],[role=slider],[role=button],#airTouch,#airMini');
+  // Offscreen items in genuinely scrollable lists are not permanently clipped controls.
+  let skipped=false;
+  for(let p=e.parentElement;p&&p!==root.parentElement;p=p.parentElement){
+   const s=getComputedStyle(p),b=p.getBoundingClientRect();
+   const scrollX=/auto|scroll/.test(s.overflowX)&&p.scrollWidth>p.clientWidth+1;
+   const scrollY=/auto|scroll/.test(s.overflowY)&&p.scrollHeight>p.clientHeight+1;
+   if(((v.turned?scrollY:scrollX)&&(r.left<b.left-1||r.right>b.right+1))||
+      ((v.turned?scrollX:scrollY)&&(r.top<b.top-1||r.bottom>b.bottom+1)))skipped=true
+  }
+  if(skipped&&!required.split(' ').some(q=>q&&e.matches(q)))continue;
+  if(r.left<v.left-1||r.right>v.width-v.right+1||r.top<v.top-1||r.bottom>v.height-v.bottom+1)
+   issues.push(id+' edge '+[r.left,r.top,r.right,r.bottom].map(Math.round).join(','));
+  if(e.tagName==='SELECT'&&getComputedStyle(e).appearance!=='none')issues.push(id+' native select');
+  if(hit){
+   controls.push(id);
+   if(!e.disabled&&getComputedStyle(e).pointerEvents!=='none'){
+    const top=document.elementFromPoint(x,y);
+    if(!e.contains(top))issues.push(id+' hidden by '+(top?label(top):'viewport'))
+   }
+   if(e.matches('button')&&(e.scrollWidth>e.clientWidth+2||e.scrollHeight>e.clientHeight+2))
+    issues.push(id+' overflow '+[e.scrollWidth-e.clientWidth,e.scrollHeight-e.clientHeight]);
+  }
+  for(const b of boxes){
+   if(e.contains(b.e)||b.e.contains(e))continue;
+   const w=Math.min(r.right,b.r.right)-Math.max(r.left,b.r.left),h=Math.min(r.bottom,b.r.bottom)-Math.max(r.top,b.r.top);
+   if(w>2&&h>2)issues.push(id+' overlaps '+b.id+' '+Math.round(w)+'×'+Math.round(h))
+  }
+  boxes.push({id,e,r})
+ }
+ if(!controls.length)issues.push('no visible controls');
+ return {issues,controls:controls.length,flipped:document.documentElement.classList.contains('rideFlipped')}
+}
+
+// Windows WebKit screenshots omit accelerated layers. Copy the original WebGL
+// frame at capture time, in its original stacking context. Never change hit testing.
+function copyFrame(){
+ const el=document.getElementById('scene'),s=getComputedStyle(el);
+ if(!el.clientWidth||s.display==='none')return false;
+ const mirror=document.createElement('canvas');
+ mirror.width=el.width;mirror.height=el.height;mirror.id='qa-frame';
+ for(const k of ['position','top','left','width','height','zIndex','opacity','transform','visibility','filter'])mirror.style[k]=s[k];
+ mirror.style.pointerEvents='none';
+ const ctx=mirror.getContext('2d');
+ ctx.drawImage(el,0,0);
+ const thumb=document.createElement('canvas');
+ thumb.width=48;thumb.height=24;
+ const t=thumb.getContext('2d');t.drawImage(mirror,0,0,48,24);
+ const data=t.getImageData(0,0,48,24).data;
+ if(!data.some((n,i)=>i%4===3&&n>20))return false;
+ el.after(mirror);return true
+}
+async function exercise(browser,id,[device,...sizes]){
+ const views=sizes.map(viewport);
+ const descriptor=devices[device],run={id,device,views:[],errors:[]};
+ report.runs.push(run);
+ let current=views[0];
+ const dimensions=({width,height})=>({width,height});
+ const page=await browser.newPage({...descriptor,viewport:dimensions(current),screen:descriptor.screen||descriptor.viewport});
+ page.setDefaultTimeout(12000);
+ const fault=msg=>{if(!run.errors.includes(msg)){run.errors.push(msg);console.error(id,msg)}};
+ page.on('pageerror',e=>fault(e.message+' '+e.stack?.slice(0,270)));
+ page.on('crash',()=>fault('WebKit page crashed'));
+ page.on('console',m=>{if(m.type()==='error'||m.type()==='warning'&&/Error|unavailable|失敗|尚未就緒/.test(m.text()))fault(m.text().slice(0,300))});
+ page.on('requestfailed',r=>fault('request failed '+r.url().slice(0,140)));
+ await page.route(/^https?:/,route=>{
+  const url=new URL(route.request().url()),key=url.pathname.slice(1)||'index.html';
+  if(key==='v1/start')return route.fulfill({json:{ticket:'local-interface-test'}});
+  if(key==='v1/cancel')return route.fulfill({json:{ok:true}});
+  if(key==='v1/room')return route.fulfill({json:{players:[[1,'測試車友',0],[2,'測試車友二',2]],limit:50,full:false}});
+  if(key==='v1/board')return route.fulfill({json:{rows:Array.from({length:13},(_,n)=>({place:n+1,name:'光華坑測試車友'+n,bike:n,time:9055+142*n,date:'2026-12-27',focus:n===11}))}});
+  if(url.origin!==origin||!/^(index\.html|styles\.css|game\.js|three\.min\.js|previews\/\d+\.webp)$/.test(key)){
+   fault('unexpected request '+url.pathname);return route.fulfill({status:404})
+  }
+  // Playwright doesn't expose iOS hardware insets. Supply the physical values
+  // where WebKit reads env(), leaving all production mapping and CSS rules intact.
+  if(key==='styles.css'){
+   const vars=sides.map(k=>'--test-'+k+':'+current[k]+'px').join(';');
+   const css=fs.readFileSync('dist/styles.css','utf8').replace(/env\(safe-area-(?:max-)?inset-(top|right|bottom|left)\s*(?:,\s*0px)?\)/g,'var(--test-$1,0px)');
+   return route.fulfill({contentType:'text/css',body:':root{'+vars+'}\n'+css})
+  }
+  return route.fulfill({path:'dist/'+key})
+ });
+ await page.addInitScript(({standalone,windows})=>{
+  if(standalone)Object.defineProperty(navigator,'standalone',{value:true});
+  if(windows){
+   const get=HTMLCanvasElement.prototype.getContext;
+   HTMLCanvasElement.prototype.getContext=function(type,opts){
+    if(this.id==='scene'&&type.startsWith('webgl'))opts={...opts,preserveDrawingBuffer:true};
+    return get.call(this,type,opts)
+   }
+  }
+  window.addEventListener('webglcontextlost',()=>console.error('WebGL context lost'),true);
+  window.addEventListener('unhandledrejection',e=>console.error('Unhandled rejection '+e.reason));
+  window.qaTaps=0;window.qaPress=null;
+  document.addEventListener('pointerdown',e=>{if(e.isTrusted&&e.pointerType==='touch'){
+   window.qaTaps++;window.qaPress=e.target.closest('button')?.dataset.control
+  }},true)
+ },{standalone:id==='app',windows:process.platform==='win32'});
+ const tap=q=>page.tap(q),wait=(q,timeout=15000)=>page.waitForSelector(q,{timeout});
+ const settle=async()=>{await page.waitForTimeout(260);await page.evaluate(()=>new Promise(ok=>requestAnimationFrame(()=>requestAnimationFrame(()=>ok()))))};
+ const resize=async v=>{
+  current=v;
+  await page.evaluate(setInsets,v);
+  await page.setViewportSize(dimensions(v))
+ };
+ async function shot(name,scope,required='',extra=''){
+  // Collapse and restore the address bar without changing the phone's orientation.
+  const sequence=[current,...views.filter(v=>v!==current)];
+  if(name==='ride'&&id!=='app')for(const v of sequence.slice()){
+   sequence.splice(sequence.indexOf(v)+1,0,{...v,height:v.height+(v.turned?46:40),collapsed:true})
+  }
+  for(const v of sequence){
+   if(current!==v)await resize(v);
+   await settle();
+   const result=await page.evaluate(audit,{v,scope,required,extra});
+   const state=name+(v.collapsed?'-collapsed':'');
+   const file=id+'-'+(v.turned?'P':'L')+'-'+state+'.png';
+   if(process.platform==='win32'){
+    const drawn=await page.evaluate(copyFrame);
+    if(!drawn&&['garage','ride','trail','flight','kit','wash','steering','brief','pause'].includes(name))result.issues.push('empty WebGL frame')
+   }
+   try{await page.screenshot({path:out+'/'+file,scale:'css',timeout:20000})}
+   finally{await page.evaluate(()=>document.getElementById('qa-frame')?.remove())}
+   run.views.push({...v,name:state,file,...result});
+   if(result.issues.length)console.log(file,result.issues.join(' | '));
+   if(v.collapsed){
+    await resize(views.find(original=>original.turned===v.turned));
+    await settle();
+    const restored=await page.evaluate(audit,{v:current,scope,required,extra});
+    for(const issue of restored.issues)fault(file+' after restoring toolbar '+issue)
+   }
+  }
+  console.log(id,name);save();
+ }
+ const panel=async(key,name,required='',extra='')=>{
+  await tap('#'+key);await wait('#close');
+  await shot(name,'#modal','#close '+required,extra);await tap('#close')
+ };
+ try{
+  await page.goto(origin+'/');
+  if(id!=='app'){
+   await wait('#homeLater',90000);await shot('install','#homeGuide','#homeLater');await tap('#homeLater')
+  }
+  await wait('#entryGo',90000);await page.waitForSelector('#loader',{state:'hidden',timeout:90000});
+  await shot('name','#riderEntry','#entryName #entryGo');
+  if(current.turned){ // The game supplies an in-page keyboard in this orientation.
+   await tap('#entryName');await wait('#namePad');
+   await shot('keyboard','#namePad','[data-act=done]');
+   await tap('#namePad [data-act=mode]');
+   await page.getByRole('button',{name:'7',exact:true}).tap();
+   await tap('#namePad [data-act=done]');
+   assert.equal(await page.inputValue('#entryName'),'7')
+  }else await page.locator('#entryName').fill('林道測試');
+  await tap('#entryGo');await wait('#introSkip');
+  await shot('welcome','#introGuide','#introSkip #introNext','#introCard');
+  await tap('#introSkip');await wait('#start');
+  run.audio=await page.evaluate(()=>!!(window.AudioContext||window.webkitAudioContext));
+  await shot('garage','#menu','#start #kitOpen #wash #routeSelect #skyLaunch #onlineRide #keys #dynoButton #prev #next','#brand,#stats,#model');
+  await tap('#next');await wait('#list .choice:nth-child(2)[aria-pressed=true]');await tap('#prev');
+  await tap('#routeSelect');await wait('#lockRoute');
+  await shot('routes','#planner','#lockRoute #planCancel #planFly');await tap('#lockRoute');
+  await panel('dynoButton','specs');
+  await panel('onlineRide','lobby','#accept #roomEdit','#roomNote,.roomSky');
+  await panel('info','info','#accept');await panel('weatherSelect','weather','#accept');
+  await panel('keys','help','.keyTabs');await panel('profileOpen','profile');
+  await tap('#ranks');await wait('#rankList .rankRow');
+  await shot('ranking','#modal','#rankRoute #close');
+  await tap('#rankRoute');await shot('rank-options','#rankOptions','#rankOptions');await tap('#rankRoute');await tap('#close');
+  await panel('collect','shelf','#shelfBike');
+  await tap('#kitOpen');await wait('#kitBack');await page.waitForTimeout(800);
+  await shot('kit','#wardrobe','#kitBack #kitApply #kitRack');
+  await tap('#kitBack');await wait('#start');
+  await tap('#wash');await wait('#washExit');await wait('#washFront:enabled',20000);
+  await shot('wash','#menu','#washExit #washConfirm');
+  await tap('#washExit');await wait('#start');await tap('#start');
+  await wait('#steeringChoice[open]',120000);
+  await shot('steering','#steeringChoice','#chooseTilt #chooseArrows');
+  await tap('#chooseArrows');await wait('#introGuide.briefing[open]');
+  await shot('brief','#introGuide','#introNext','#introCard');
+  await tap('#introNext');await wait('#padStart');
+  await shot('ride','#hud','#padGas #padClutch #padStart #pov #pause #miniOpen #padStand #horn','#dash,#course,#timebox');
+  const touch=page.touchscreen;
+  for(const q of ['#padClutch','#padGas','[data-control=ArrowLeft]']){
+   const rect=await page.locator(q).boundingBox();
+   await touch.tap(rect.x+rect.width/2,rect.y+rect.height/2);
+   assert.equal(await page.evaluate(()=>window.qaPress),await page.getAttribute(q,'data-control'),q)
+  }
+  await page.waitForFunction(()=>!document.querySelector('#ridePad .down'));
+  await tap('#pov');await page.waitForFunction(()=>document.getElementById('camLabel').textContent==='第三人稱');
+  await tap('#padStand');await wait('#padStand[aria-pressed=true]');await tap('#padStand');
+  await tap('#miniOpen');await wait('#atlas[open]');await shot('map','#atlas','#atlasExit');await tap('#atlasExit');
+  await tap('#pause');await wait('#pauseHome');await shot('pause','#modal','#pauseHome #accept');
+  await tap('#pauseHome');await shot('confirm','#actionConfirm','#confirmCancel #confirmOK');await tap('#confirmOK');
+  await wait('#skyLaunch');await tap('#skyLaunch');await wait('#airReset',120000);
+  await page.waitForSelector('#loader',{state:'hidden',timeout:120000});
+  await shot('flight','#air','#airTouch #airReset #airBack #airMap','#airTouch,#airMini,#airRead');
+  await tap('#airReset');await tap('#airMap');await wait('#airAtlas[open]');
+  await shot('flight-map','#airAtlas','#airChartBack #airFit');await tap('#airChartBack');await tap('#airBack');
+  await wait('#start');
+  await tap('#routeSelect');await tap('[data-route="0"]');await tap('#lockRoute');await tap('#start');
+  await wait('#hud',120000);await page.waitForSelector('#countdown',{state:'hidden',timeout:30000});
+  await shot('trail','#hud','#miniOpen #padStart #padGas #padClutch #pilot #pause #pov','#dash,#course,#timebox');
+  await tap('#padStart');
+  await page.waitForFunction(()=>!document.querySelector('#ridePad .down'));
+  await tap('#home');await tap('#confirmOK');await wait('#start');
+  run.taps=await page.evaluate(()=>window.qaTaps);assert.ok(run.taps>=25,'missing trusted touch events');
+ }catch(e){
+  fault(e.stack.slice(0,580));
+  await page.screenshot({path:out+'/'+id+'-failure.png',scale:'css',timeout:5000}).catch(()=>{})
+ }finally{save();await page.close()}
+}
+(async()=>{
+ if(process.argv.length>2)assert.ok(process.argv.length===3&&Object.hasOwn(profiles,filter),'Use --only=se|iphone12|max|app');
+ fs.mkdirSync(out,{recursive:true});
+ execFileSync(process.execPath,['build.mjs','--beta','1'],{stdio:'inherit'});
+ report.version=fs.readFileSync('VERSION','utf8').trim();
+ const browser=await webkit.launch();report.engine=browser.version();
+ try{
+  for(const [id,entry] of Object.entries(profiles))if(!filter||id===filter)await exercise(browser,id,entry)
+ }finally{await browser.close()}
+ const views=report.runs.flatMap(r=>r.views);
+ const failures=report.runs.flatMap(r=>r.errors).length+views.filter(v=>v.issues.length).length;
+ console.log(views.length+' screenshots, '+failures+' failed checks. '+out+'/index.html');
+ if(failures)process.exitCode=1
+})().catch(e=>{console.error(e);process.exitCode=1});

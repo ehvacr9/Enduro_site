@@ -103,12 +103,25 @@ function editNickname(input){
  };
  layout();update();pad.showModal()
 }
-for(const event of ['pointerdown','mousedown','click']){
+// WebKit may suppress the compatibility click after preventing native keyboard focus.
+// Open on a completed touch, never while the profile is being scrolled.
+let nameTouch;
+for(const event of ['pointerdown','pointerup','pointercancel','mousedown','click']){
  document.addEventListener(event,e=>{
+  if(event==='pointercancel'||event==='pointerup'){
+   if(!nameTouch||nameTouch.id!==e.pointerId)return;
+   const {input,x,y}=nameTouch;
+   nameTouch=null;
+   if(event==='pointerup'&&turnedScreen&&hypot(x-e.clientX,y-e.clientY)<9&&
+      input===document.elementFromPoint(e.clientX,e.clientY))editNickname(input);
+   return
+  }
   if(!turnedScreen)return;
   const input=e.target.closest?.('#entryName,#profileName,#profileAlias,#profilePlate');
   if(!input)return;
   e.preventDefault();
+  if(event==='pointerdown'&&e.pointerType==='touch'&&e.isPrimary)
+   nameTouch={input,id:e.pointerId,x:e.clientX,y:e.clientY};
   if(event==='click')editNickname(input)
  },true)
 }

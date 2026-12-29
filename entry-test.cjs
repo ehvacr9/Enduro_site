@@ -20,6 +20,8 @@ const fs=require('node:fs'),{chromium}=require('playwright'),assert=require('nod
        peak:Math.max(...samples.map(Math.abs)),volume:master.gain.value}
      };thumbnails();choose(0);`);
   async function hearIdle(page,count){
+   // The name dialog can appear while the garage is still loading silently.
+   await page.waitForFunction(()=>riderInfo().garageReady);
    await page.waitForFunction(()=>riderInfo().peak>.001,null,{timeout:6000});
    await page.waitForTimeout(750);
    const {bike,idleStarts,peak}=await page.evaluate(()=>riderInfo());

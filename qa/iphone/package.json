@@ -1,0 +1,11 @@
+{
+  "name": "guanghua-iphone-ui",
+  "private": true,
+  "scripts": {
+    "install-browser": "playwright install webkit",
+    "test": "node check.cjs"
+  },
+  "devDependencies": {
+    "playwright": "1.62.1"
+  }
+}

@@ -839,9 +839,15 @@ function updateAudioMix(returning=false){
 }
 function startAudio(){
  waitingForSound=false;
+ const Context=window.AudioContext||window.webkitAudioContext;
+ // Some embedded WebKit builds omit Web Audio. Avoid throwing on every tap.
+ if(!audio&&!Context){
+  if(testTime>=0)stopListening();
+  showSoundState();return
+ }
  try{
   if(!audio){
-   const output=takePreparedAudio()??createMotorOutput(new (window.AudioContext||window.webkitAudioContext)({latencyHint:'interactive'}));
+   const output=takePreparedAudio()??createMotorOutput(new Context({latencyHint:'interactive'}));
    soundOutput=output;
    ({audio,master}=output);
    output.onhide=()=>{
@@ -1247,16 +1253,18 @@ function resumeSound(gesture=false){
 }
 function showSoundState(){
  const waiting=!muted&&!idleAttack.active&&(!audio||audioPending())&&!shouldSuspendAudio();
+ const supported=!!(audio||window.AudioContext||window.webkitAudioContext);
  for(const button of document.querySelectorAll('.sound')){
   // 按鈕代表玩家的設定，播放權限由瀏覽器管理。
-  const label=muted?'開啟聲音':'關閉聲音';
-  const enabled=!muted;
+  const label=!supported?'此瀏覽器不支援遊戲音效':muted?'開啟聲音':'關閉聲音';
+  const enabled=supported&&!muted;
+  if(!supported)button.disabled=true;
   if(button.getAttribute('aria-pressed')!==String(enabled)){
    button.innerHTML=icon(enabled?'sound':'mute');
    button.setAttribute('aria-pressed',enabled)
   }
   button.setAttribute('aria-label',label);
-  button.title=(waiting?'聲音已開啟，互動後播放 · ':'')+label+(button.closest('dialog')?'':' (B)')
+  button.title=(supported&&waiting?'聲音已開啟，互動後播放 · ':'')+label+(!supported||button.closest('dialog')?'':' (B)')
  }
 }
 function wakeGarage(){

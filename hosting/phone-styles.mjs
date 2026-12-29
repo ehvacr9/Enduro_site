@@ -11,7 +11,7 @@ export function phoneStyles(css){
    const physical=sides[(i+turn)%4];
    return '--cut-'+side+':max(env(safe-area-inset-'+physical+',0px),env(safe-area-max-inset-'+physical+',0px))'
   }).join(';');
-  return selector+' :is(#hud.touch,#air.touchFlight){'+rules+'}'
+  return '@media (any-pointer:coarse){'+selector+'{'+rules+'}}'
  };
  const modal=':is(#introGuide:not([data-task],[data-phase=tips]),#steeringChoice,#atlas,#airAtlas,#actionConfirm,#graphicsDialog,#homeGuide,#riderEntry,#namePad)[open]';
  const rotated=css
@@ -40,6 +40,8 @@ ${cutouts(3,':root.rideFlipped')}
 body{position:fixed;inset:0 auto auto 0;width:100vh;width:var(--app-width,100dvh);height:var(--app-height,100vw);transform-origin:0 0;transform:translateX(var(--app-height,100vw)) rotate(90deg)}
 /* display.js handles swipes in the rotated game's coordinates. */
 .lessonGrid{touch-action:none}
+#list,#list .choice,#roomList,#washStation{touch-action:none}
+#list{scroll-snap-type:none}
 #routeScroll,#kitPanel,.touchScroll,.rankScroll,#rankOptions,#shelfMenu,#introGuide #introCopy,.lessonNotes,.routeOverview,.routeSections,#weatherControls,.dialog:has(#bikeReport),.dialog:has(#profilePanel),.dialog:has(#collection){touch-action:none}
 /* Only modal guides leave the rotated body. Garage tips and room previews rotate with it. */
 ${modal}{position:fixed;inset:50% auto auto 50%;margin:0;transform:translate(-50%,-50%) rotate(90deg);max-width:100dvh;max-height:100vw}

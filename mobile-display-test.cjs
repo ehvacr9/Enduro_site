@@ -109,10 +109,15 @@ const fs=require('node:fs');
     return {x:el.offsetLeft,y:el.offsetTop,width:el.offsetWidth,height:el.offsetHeight}
    }));
    const initial=await layout();
-   assert.ok(initial[0].x<safe&&initial[4].width===width);
-   await bounds('#keys');await bounds('#start');
+   assert.ok(initial[0].x>=safe&&initial[4].width===width);
+   for(const selector of ['#keys','#start','#prev','#next','#kitOpen','#wash']){
+    const box=await bounds(selector);
+    assert.ok(box.x>=safe-1&&box.x+box.width<=width-safe+1&&box.y+box.height<=height-20,selector)
+   }
    await insets(0,0,0,0);
-   assert.deepEqual(await layout(),initial,'notch must not shift or resize controls')
+   const plain=await layout();
+   assert.deepEqual(plain[4],initial[4],'insets must not shrink the canvas');
+   assert.ok(plain[0].x<safe,'garage can use the extra space again')
   }
 
   await page.setViewportSize({width:390,height:844});await insets(0,0,47,21);

@@ -326,6 +326,13 @@ function motorLabel(){
  const type=selected===5?'水平對臥雙缸':selected===2?'二行程單缸':selected===4?'氣冷單缸':b.family;
  $('motorType').textContent=type+'　/　'+b.count+' 速'
 }
+function revealBike(center){
+ const rack=$('list'),card=rack.children[selected];
+ if(!card||!rack.clientWidth)return;
+ const x=card.offsetLeft-rack.children[0].offsetLeft;
+ if(center||x<rack.scrollLeft||x+card.offsetWidth>rack.scrollLeft+rack.clientWidth)
+  rack.scrollLeft=x-(rack.clientWidth-card.offsetWidth)/2
+}
 function choose(i){
  if(mode!=='garage')return;
  garageOrbit.clear();
@@ -345,8 +352,7 @@ function choose(i){
  $('maker').innerHTML=b.make.toUpperCase()+'<span id="paint">'+b.paint.map(c=>'<i style="background:#'+C(c).getHexString()+'"></i>').join('')+'</span>';
  $('model').classList.toggle('long',b.name.length>9);$('model').classList.toggle('adv',selected===12||selected===18);
  motorLabel()
- const rack=$('list'),card=rack.children[selected];
- rack.scrollLeft+=gameRect(card).left-gameRect(rack).left-(rack.clientWidth-card.offsetWidth)/2;
+ revealBike(true);
  $('model').textContent=b.name;$('desc').textContent=b.desc;
  $('stats').innerHTML=b.stat.map((v,j)=>'<div class="stat"><span>'+['馬力','扭力','車重','避震','操控'][j]+'</span><div class="bar"><i style="width:'+(j===2?v/2.6:v)+'%"></i></div><b>'+v+(j===2?'<small> kg</small>':'')+'</b></div>').join('');
  azimuth=-2.102;spin=0;focusZoom=1;studioElevation=.179;
@@ -357,6 +363,7 @@ function choose(i){
  syncGarageIdle()
 }
 let studioElevation=.179,dragY=0,focusZoom=1,previewW,previewH,previewX,previewY,previewTop,pixel;
+let bikePreviewHeight;
 let steadyAt=0,lastZoom=1;
 // 一次手勢只切換一次尺寸。停止操作後等慣性旋轉結束，留給下一次操作的緩衝期。
 function previewDensity(m,W,H){
@@ -382,6 +389,17 @@ function resize(){
   previewX=wardrobe.active?drag.left+previewW*.5:previewW*.504+(W>=1153&&H>600?min(W*.028,46):0);
   // 窄螢幕的視角列位於靴子下方，留出一小段可觸控間距。
   previewY=wardrobe.active?previewTop+previewH*(previewH<345?.465:.49):previewH*.523;
+  bikePreviewHeight=previewH;
+  if(touchRide&&!wardrobe.active&&!washBay.active&&H<=540){
+   revealBike(false);
+   // Fit the initial full-bike view above the actual rows, including a wrapped toolbar.
+   const bar=gameRect($('garageBar'));
+   if(bar.width&&bar.top>0){
+    previewX=bar.left+bar.width*.5;
+    previewY=bar.top*.61;
+    bikePreviewHeight=min(previewH,bar.top*1.19)
+   }
+  }
   if(washBay.guided){previewX=drag.left+previewW*.5;previewY=drag.top+previewH*.5}
   backdrop(previewW,previewH)
  }
@@ -407,7 +425,7 @@ function displayGarage(dt){
  if(!$('modal').hidden)drawStarterDemo(models[selected]);
  if(cockpitView){showBars(W,H);return}
  const bike=models[selected];
- let scale=focusZoom*min(previewW*.369,previewH*.406),dist=H/(2*Math.tan(studio.fov*PI/360)*scale);
+ let scale=focusZoom*min(previewW*.369,bikePreviewHeight*.406),dist=H/(2*Math.tan(studio.fov*PI/360)*scale);
  if(washBay.active){
   // 保留車庫的取景比例，縮短觀察距離，沿固定半徑繞行，讓近處格柵與遠牆呈現視差。
   dist=3.55;

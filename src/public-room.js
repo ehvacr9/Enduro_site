@@ -233,6 +233,7 @@ const publicRoom=(()=>{
   showBox('公開房間',info+name+'<div id="roomList"></div>'+chat+'<p id="roomNote">'+(saved?'你的車已暫停，其他車友仍可騎乘。':'從停車場入口集合。')+
    '青色標記為真人車友，可互相穿越，本趟不計排名。</p>'+
    (saved?'<button id="leaveRoom">離開房間，返回車庫</button>':'')+'</section>',saved?'繼續騎乘':'加入公開房間',saved?hideBox:join);
+  bindTurnedScroll($('roomList'));
   if(saved){$('leaveRoom').onclick=confirmHome;$('chatAlias').textContent=alias;setupChat();status();return}
   $('roomName').textContent=roomIdentity.read();
   $('roomEdit').onclick=()=>{

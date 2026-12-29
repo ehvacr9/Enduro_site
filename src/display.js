@@ -74,23 +74,27 @@ function gameRect(element){
 
 // CSS landscape uses a physical horizontal swipe to scroll vertically.
 // Capture after a small threshold so taps still reach buttons and detail rows.
-function bindTurnedScroll(list,enabled=()=>true){
+function bindTurnedScroll(list,enabled=()=>true,horizontal=false){
  let drag=null;
+ const coordinate=horizontal?gameX:gameY,scroll=horizontal?'scrollLeft':'scrollTop';
  list.onpointerdown=e=>{
-  if(!turnedScreen||e.pointerType!=='touch'||!e.isPrimary||!enabled(e)||list.scrollHeight<=list.clientHeight)return;
-  drag={id:e.pointerId,y:gameY(e),top:list.scrollTop,active:false}
+  if(!turnedScreen||e.pointerType!=='touch'||!e.isPrimary||!enabled(e))return;
+  if(horizontal?list.scrollWidth<=list.clientWidth:list.scrollHeight<=list.clientHeight)return;
+  drag={id:e.pointerId,start:coordinate(e),offset:list[scroll],active:false}
  };
  list.onpointermove=e=>{
   if(drag?.id!==e.pointerId)return;
-  const dy=drag.y-gameY(e);
+  const d=drag.start-coordinate(e);
   if(!drag.active){
-   if(abs(dy)<6)return;
+   if(abs(d)<6)return;
    list.setPointerCapture(e.pointerId);drag.active=true
   }
-  list.scrollTop=drag.top+dy
+  list[scroll]=drag.offset+d
  };
  list.onpointerup=list.onpointercancel=e=>{if(drag?.id===e.pointerId)drag=null}
 }
+bindTurnedScroll($('list'),()=>true,true);
+bindTurnedScroll($('washStation'));
 bindTurnedScroll(document.querySelector('#modal .dialog'),e=>!!$('bikeReport')||!!$('profilePanel')||!!$('collection')&&e.target!==$('bestMap')&&!e.target.closest('#shelfMenu'));
 
 // Keep native selection and page zoom out of the play area without consuming

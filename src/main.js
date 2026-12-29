@@ -699,7 +699,11 @@ window.addEventListener('resize',()=>{
  lastChoice=-1;
  if(graphicsPaused)return;
  if(mode==='atlas')renderer.render(world,camera);
- else if(mode==='pause'||mode==='countdown'){view(.01);renderer.render(world,camera)}
+ // The steering dialog waits in loading mode after the starting scene is drawn.
+ // A toolbar resize or rotation clears the drawing buffer during that wait.
+ else if(mode==='pause'||mode==='countdown'||mode==='loading'&&$('steeringChoice').open){
+  view(.01);renderer.render(world,camera)
+ }
 });
 // 車庫和音訊各自準備，不等待音效載入或播放授權。
 async function startGarageFrames(){
