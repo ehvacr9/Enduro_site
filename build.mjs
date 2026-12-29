@@ -2,6 +2,7 @@ import {cpSync,readFileSync,writeFileSync,mkdirSync} from 'node:fs';
 import {idleClip} from './hosting/idle-clip.mjs';
 import {phoneStyles} from './hosting/phone-styles.mjs';
 import {publishGuides} from './hosting/guides.mjs';
+import {buildVersion} from './hosting/release.mjs';
 import {Script,runInNewContext} from 'node:vm';
 import assert from 'node:assert/strict';
 
@@ -9,10 +10,8 @@ const read = path => readFileSync(path,'utf8').replace(/\r\n/g,'\n');
 const target=process.argv[2];
 const beta=target==='--beta',hosted=beta||target==='--production';
 assert.ok(!target||hosted,'Use --beta <run number>, --production, or no argument for local play');
-const base=read('VERSION').trim();
-assert.match(base,/^0\.(0|[1-9]\d*)\.(0|[1-9]\d*)$/);
-if(beta)assert.match(process.argv[3]||'',/^[1-9]\d{0,14}$/);
-const version=beta?base+'-beta.'+process.argv[3]:base;
+const productionVersion=buildVersion(read('PRODUCTION_VERSION').trim());
+const version=beta?buildVersion(read('VERSION').trim(),process.argv[3]??''):productionVersion;
 const order = JSON.parse(read('src/order.json'));
 assert.equal(new Set(order).size, order.length, 'Duplicate entry in order.json');
 // Leave blank for a same-origin upgrade. A separate host must use secure WebSockets.
@@ -85,5 +84,5 @@ writePage('horns.html',read('horns.html').replace('<script src="src/data/horns.j
 cpSync('previews','dist/previews',{recursive:true});
 writeFileSync('dist/game.js',game);
 publishGuides(writePage);
-if(beta)writeFileSync('dist/guide.html',read('dist/guide.html').replaceAll(base+'｜',version+'｜'));
+if(beta)writeFileSync('dist/guide.html',read('dist/guide.html').replaceAll(productionVersion+'｜',version+'｜'));
 console.log('Built dist/index.html from', order.length, 'game components');

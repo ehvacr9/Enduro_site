@@ -1,8 +1,9 @@
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
-import {validateContext,approvedNumber,validateRun,checkApproval,releaseHosts} from './release.mjs';
+import {buildVersion,validateContext,approvedNumber,validateRun,checkApproval,releaseHosts} from './release.mjs';
 
 const base=readFileSync('VERSION','utf8').trim();
+const stable=readFileSync('PRODUCTION_VERSION','utf8').trim();
 const repo='ehvacr9/Enduro_site',sha='e'.repeat(40),ref='refs/heads/main';
 const workflow=name=>repo+'/.github/workflows/'+name+'.yml@'+ref;
 const beta={GITHUB_REPOSITORY:repo,GITHUB_SHA:sha,GITHUB_REF:ref,GITHUB_EVENT_NAME:'push',
@@ -23,7 +24,19 @@ assert.throws(()=>validateContext('production',beta));
 for(const change of [{GITHUB_REF:'refs/heads/topic'},{GITHUB_ACTOR:'other'},{GITHUB_TRIGGERING_ACTOR:'other'},
  {GITHUB_RUN_ATTEMPT:'2'},{GITHUB_WORKFLOW_REF:workflow('beta')},{GITHUB_EVENT_NAME:'push'}])
  assert.throws(()=>validateContext('production',{...prod,...change}));
-for(const bad of [undefined,base,'latest',base+'-beta.0',base+'-beta.07','0.99.99-beta.2',base+'-beta.7;echo'])
+for(const v of ['0.63.1','1.0.0','1.12.3','10.0.1']){
+ assert.equal(buildVersion(v),v);
+ assert.equal(buildVersion(v,'122'),v+'-beta.122');
+ assert.equal(approvedNumber(v+'-beta.122',v),'122')
+}
+for(const bad of ['01.0.0','1.00.0','1.0.01','1.0','1.0.0.1','v1.0.0','1.0.0-beta.1','-1.0.0']){
+ assert.throws(()=>buildVersion(bad));
+ assert.throws(()=>approvedNumber(bad+'-beta.7',bad))
+}
+for(const bad of ['','0','07','1234567890123456','7;echo'])assert.throws(()=>buildVersion(base,bad));
+assert.throws(()=>approvedNumber('0.63.1-beta.121','1.0.0'));
+if(stable!==base)assert.throws(()=>approvedNumber(stable+'-beta.7',base));
+for(const bad of [undefined,base,'latest',base+'-beta.0',base+'-beta.07',base+'-beta.7;echo'])
  assert.throws(()=>approvedNumber(bad,base));
 for(const change of [{status:'queued'},{conclusion:'failure'},{head_branch:'topic'},{head_sha:'1'.repeat(40)},
  {head_repository:null},{path:'.github/workflows/pages.yml'},{event:'pull_request'},{run_number:6}])
@@ -47,6 +60,9 @@ for(const file of ['index.html','guide.html','horn-guide.html','horns.html']){
 }
 const html=readFileSync('dist/index.html','utf8');
 const number=html.match(/-beta\.(\d+)<\/title>/)?.[1];
+const version=number?buildVersion(base,number):buildVersion(stable);
+assert.equal(html.match(/GUANGHUA ENDURO　\/　([^\s<]+)/)?.[1],version);
+assert.ok(readFileSync('dist/guide.html','utf8').includes('光華坑林道 '+version+'｜官方操作指南'));
 const liveBeta=!!number;
 const home=releaseHosts[liveBeta?'beta':'production'];
 const mock=liveBeta?{...beta,GITHUB_RUN_NUMBER:number}:prod;

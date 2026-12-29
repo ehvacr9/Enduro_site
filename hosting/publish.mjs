@@ -3,7 +3,7 @@ import {gzipSync} from 'node:zlib';
 import {createHash} from 'node:crypto';
 import assert from 'node:assert/strict';
 
-import {releaseHosts,validateContext,approvedNumber} from './release.mjs';
+import {releaseHosts,validateContext,approvedNumber,buildVersion} from './release.mjs';
 
 const mode=process.argv[2];
 const beta=mode==='--deploy-beta'||mode==='--verify-beta';
@@ -35,7 +35,7 @@ function matches(name,bytes){
   extra.startsWith('<script>')&&extra.includes('window.__CF$cv$params')&&extra.includes('/cdn-cgi/challenge-platform/')&&
   extra.indexOf('</script>')===extra.length-9
 }
-const base=readFileSync('VERSION','utf8').trim();
+const betaBase=readFileSync('VERSION','utf8').trim();
 function checkBuild(version){
  const html=Buffer.from(bundle['index.html'],'base64').toString();
  const js=Buffer.from(bundle['game.js'],'base64').toString();
@@ -73,8 +73,8 @@ if(mode==='--bootstrap'){
  writeFileSync(process.argv[3],archive,{flag:'wx'})
 }else if(mode==='--deploy-beta'||mode==='--deploy-production'){
  validateContext(target,process.env);
- if(!beta)approvedNumber(process.env.APPROVED_BETA,base);
- checkBuild(beta?base+'-beta.'+process.env.GITHUB_RUN_NUMBER:base);
+ if(!beta)approvedNumber(process.env.APPROVED_BETA,betaBase);
+ checkBuild(beta?buildVersion(betaBase,process.env.GITHUB_RUN_NUMBER??''):buildVersion(readFileSync('PRODUCTION_VERSION','utf8').trim()));
  await verifyAPIs();
  const request=new URL(process.env.ACTIONS_ID_TOKEN_REQUEST_URL);
  assert.equal(request.protocol,'https:');
@@ -88,7 +88,7 @@ if(mode==='--bootstrap'){
  if(published.status!==204)throw Error('Publication failed: '+published.status);
  await verify()
 }else if(mode==='--verify-beta'){
- approvedNumber(process.env.APPROVED_BETA,base);
+ approvedNumber(process.env.APPROVED_BETA,betaBase);
  checkBuild(process.env.APPROVED_BETA);
  await verifyAPIs();
  await verify()

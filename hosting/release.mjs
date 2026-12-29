@@ -24,10 +24,17 @@ export function validateContext(target,env){
   assert.equal(env.GITHUB_RUN_ATTEMPT,'1','Production requires a new manual confirmation')
  }
 }
+// Builds and manual promotions use the same three numeric components.
+export function buildVersion(base,number){
+ assert.match(base,/^(?:0|[1-9]\d*)(?:\.(?:0|[1-9]\d*)){2}$/);
+ if(number===undefined)return base;
+ assert.match(number,/^[1-9]\d{0,14}$/);
+ return base+'-beta.'+number
+}
 export function approvedNumber(version,base){
- assert.match(version||'',/^0\.(?:0|[1-9]\d*)\.(?:0|[1-9]\d*)-beta\.[1-9]\d{0,14}$/);
+ assert.equal(typeof version,'string');
  const n=version.split('.').at(-1);
- assert.equal(version,base+'-beta.'+n,'Enter the exact current Beta version');
+ assert.equal(version,buildVersion(base,n),'Enter the exact current Beta version');
  return n
 }
 export function validateRun(runs,sha,n){

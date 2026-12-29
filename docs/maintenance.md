@@ -1,5 +1,11 @@
 # 開發與部署指南
 
+## 1.0.0 首個正式大版本
+
+- 以 0.63.1 為基準，保留遊戲程式、存檔格式、排行榜與房間協定。兩站仍使用各自的資料。
+- Beta 沿用 `0.63.1` 系列。正式發布時輸入通過測試的完整 Beta 版號，例如 `0.63.1-beta.122`。工作流程會核對同一筆提交與線上測試檔案，再從該提交建立正式版 `1.0.0`。
+- 建置與正式發布共用 `hosting/release.mjs` 的 `buildVersion`。使用 `node hosting/release-test.mjs` 檢查版本格式、車庫與指南版本，以及正式發布所需的 Beta 編號和提交。
+
 ## 0.63.1 手機騎乘資訊與教學導航
 
 - ride-touch.js 管理 ghk/mobile-hud-folded。收起時停止繪製小地圖，點地圖圖示仍能進入大地圖。展開後立即重繪。用 node mobile-controls-test.cjs 驗證第二指操作時離合器不會中斷。
@@ -1005,7 +1011,7 @@ node smoke.cjs
 ## 用 GitHub Desktop 發布
 
 1. 在 Enduro_site 選 `main`，Fetch origin 並同步，檢查 Changes，再按 Commit to main 和 Push origin。一份程式碼只需推送一次。其他分支不會發布。
-2. [Deploy Beta](https://github.com/ehvacr9/Enduro_site/actions/workflows/beta.yml) 自動測試、建置並核對 [Beta 站](https://guanghua-enduro-beta.fairaura1.chatgpt.site/) 的 26 個公開檔案。成功後在車庫或該次 Actions 摘要確認完整版本號，例如 `0.6.0-beta.1`。最後的數字是這次 Beta 工作流程的執行編號。正式站維持原版。
+2. [Deploy Beta](https://github.com/ehvacr9/Enduro_site/actions/workflows/beta.yml) 自動測試、建置並核對 [Beta 站](https://guanghua-enduro-beta.fairaura1.chatgpt.site/) 的 26 個公開檔案。成功後在車庫或該次 Actions 摘要確認完整版本號，例如 `0.63.1-beta.122`。最後的數字是這次 Beta 工作流程的執行編號。正式站維持原版。
 3. 在 Beta 試玩，確認要發布的完整版本號。測試站的房間、成績、同步碼和收藏與正式站分開。請為測試建立新的玩家身分。
 4. **首次發布含多人模式的正式版**，須先取得站主確認，才可更新原正式站 Sites 後端。依下節設定專用房間服務，保留既有遊戲及排行榜。若尚未啟用，正式流程會在寫入遊戲之前停止。
 5. 站主確認後，開啟 [Release Production](https://github.com/ehvacr9/Enduro_site/actions/workflows/pages.yml)，按 Run workflow，選 `main`，輸入完整 Beta 版號，送出一次。工作流程會比對成功的 Beta 執行紀錄、同一筆提交與線上檔案，再使用相同提交建立正式版本。完成後核對[正式站](https://guanghua-enduro.fairaura1.chatgpt.site/)。一般發布不用再推一次，也不用重新部署 Sites 後端。
@@ -1033,7 +1039,9 @@ measure.cjs 使用 1280 × 720 的無頭 Chrome，記錄車庫與起跑準備時
 
 ## 分區、畫質和版本
 
-版本號來自根目錄 VERSION，格式為 0.x.x。新增整組功能時遞增中間數字並將末位歸零，修正及微調遞增末位。更新 README 與玩家指南後重建。建置會將版本寫入頁面標題與車庫。
+根目錄的 `VERSION` 管理 Beta 基礎版號。推送時由工作流程附加 `-beta.執行編號`。本機預設建置與正式站讀取 `PRODUCTION_VERSION`，只顯示三段數字。兩個檔案都依序填入主版號、次版號與修訂號。
+
+準備下一次正式發布時，在推送候選版本前一併更新 `PRODUCTION_VERSION`、README 與玩家指南標題。建置會將各站的版號寫入分頁標題、車庫、指南及資源網址。同一正式版號若重複用在不同遊戲內容上，瀏覽器可能沿用舊快取。
 
 - build.mjs 將 math、random、datum、field、data/trail 與 tile-surface 合成 Web Worker 並內嵌於 game.js。車庫準備時開始計算全圖高度、最近路段里程與距離、地表色彩及樹蔭。完成後轉移陣列並結束 Worker。若無法啟動、傳輸失敗或在前景連續 30 秒未收到進度，則由主執行緒接手。
 - 從 0.0.6 起，prepare 會等待 buildAllRegions 建好全部地塊和道路區段（0.0.62 擴為 39 × 59 個地塊），包括林木、車轍及碰撞索引。首次騎乘和飛行共用這道載入程序。建置中分批更新進度，騎乘時依距離調整細節。
