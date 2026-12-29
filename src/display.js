@@ -9,6 +9,7 @@ function viewportAxis(){
 // Use the same physical landscape side for steering and controls until parking.
 function gameAxis(){return rideAxis?.angle??viewportAxis()}
 const viewMeasure=document.getElementById('viewMeasure');
+let homeInsets='';
 function measureScreen(){
  turnedScreen=getComputedStyle(document.documentElement).getPropertyValue('--game-rotated').trim()==='1';
  const root=document.documentElement,view=window.visualViewport;
@@ -32,14 +33,33 @@ function measureScreen(){
  innerWidth=turnedScreen?h:w;innerHeight=turnedScreen?w:h;
  // Only recover a phone-sized safe-area deficit in a full-screen host.
  // Never stretch a browser tab, split window or the area above a keyboard.
- if(standalone&&touchRide&&!document.activeElement?.matches('input,textarea,[contenteditable=true]')){
+ const home=standalone&&root.classList.contains('homePhone');
+ const physical=home?getComputedStyle(viewMeasure):null;
+ let edge=0;
+ if(standalone&&touchRide&&(home||!document.activeElement?.matches('input,textarea,[contenteditable=true]'))){
   const long=max(screen.width,screen.height),short=min(screen.width,screen.height);
   const dx=long-innerWidth,dy=short-innerHeight;
   const smallGap=dx>=-1&&dx<=min(140,long*.18);
   const shortGap=abs(dy)<=1||dy>0&&(dy>=18||dx>=36)&&dy<=min(68,short*.17);
   if(short<=600&&smallGap&&shortGap){
-   innerWidth=max(long,innerWidth);innerHeight=max(short,innerHeight)
+   innerWidth=max(long,innerWidth);innerHeight=max(short,innerHeight);
+   // In a portrait Home Screen launch, iOS can reserve a status-bar strip
+   // on the long axis. Keep controls inside the visible part until it clears.
+   if(home){
+    // The probe sits inside the rotated body. Its bounding rectangle has
+    // already swapped axes, whereas its computed CSS size is still physical.
+    // WebKit may keep 100dvh at 797 after the window has already grown to
+    // 844. Reclaim that strip without waiting for a physical quarter turn.
+    const available=turnedScreen?max(parseFloat(physical.height),window.innerHeight):max(parseFloat(physical.width),window.innerWidth);
+    const missing=long-available;
+    if(missing>1&&missing<=min(144,long*.18))edge=round(missing)
+   }
   }
+ }
+ if(home){
+  // Inset-only changes can arrive with no resize and no change in camera aspect.
+  homeInsets=edge+'|'+physical.padding;
+  root.style.setProperty('--home-edge',edge+'px')
  }
  const turn=rideAxis?(viewportAxis()-rideAxis.angle+360)%360:0;
  // Resize and orientation can arrive in either order. Wait out a quarter-turn mismatch.
@@ -214,9 +234,9 @@ const rideDisplay=(()=>{
  // 在尺寸收斂後同步 HUD、攝影機比例和觸控座標，避免同幀重建多次畫布。
  let layoutFrame,settle,flip=false;
  function applyLayout(){
-  const w=innerWidth,h=innerHeight,rotated=turnedScreen,reversed=rideFlipped;
+  const w=innerWidth,h=innerHeight,rotated=turnedScreen,reversed=rideFlipped,insets=homeInsets;
   measureScreen();
-  const changed=flip||w!==innerWidth||h!==innerHeight||rotated!==turnedScreen||reversed!==rideFlipped;
+  const changed=flip||w!==innerWidth||h!==innerHeight||rotated!==turnedScreen||reversed!==rideFlipped||insets!==homeInsets;
   flip=false;
   if(changed)window.dispatchEvent(new Event('resize'))
  }

@@ -30,7 +30,7 @@ const tiltSteering=(()=>{
  // 平放的讀值只供左右試轉，尚未拿穩前不送出後傾，也不能冒充已完成前後測試。
  function waitingForGrip(){
   return pitchZero!==null&&abs(pitchZero)<18*degree&&!initialPitch.has(rotation)&&
-   !trial?.manual&&!trial?.fixedLean
+   !trial?.manual
  }
  let sum=0,count=0,first=0,away=false,blurred=false,stale=false;
  let directionAt=-Infinity,lastDirection,gravitySign=0,gravityAngle,motionAt=-Infinity;
@@ -47,29 +47,6 @@ const tiltSteering=(()=>{
  }
  let gain=readGain(gainKey),pitchGain=readGain(pitchKey);
  const panel=$('tiltTrial'),track=$('trialTrack'),fore=$('pitchTrack'),ok=$('trialOK');
- const turnLock=$('lockTurn'),leanLock=$('lockLean');
- function syncLocks(){
-  turnLock.checked=!!trial.fixedTurn;leanLock.checked=!!trial.fixedLean;
-  turnLock.disabled=center===null||trial.measuring;
-  leanLock.disabled=trial.measuring||center===null||pitchZero===null||waitingForGrip();
-  $('tiltGain').disabled=turnLock.checked;$('pitchGain').disabled=leanLock.checked;
-  const fixed=trial.leanStep?leanLock.checked:turnLock.checked;
-  $('trialReset').disabled=$('trialDefaults').disabled=fixed
- }
- // 鎖定的是此螢幕方向的中心和靈敏度。保留已通過的試轉，未試過的方向仍要完成。
- function lockAxis(turn){
-  if(!trial||!trial.preview)return;
-  if(turn){
-   trial.fixedTurn=turnLock.checked?{roll:center,gravity:trial.gravity}:null;
-   if(turnLock.checked&&verified&&center===centers.get(rotation)&&gain===trial.oldGain)trial.left=trial.right=true
-  }else{
-   trial.fixedLean=leanLock.checked?{lean:pitchZero}:null;
-   if(leanLock.checked&&verified&&pitchZero===pitchCenters.get(rotation)&&pitchGain===trial.oldPitchGain)trial.front=trial.back=true
-  }
-  trial.level=null;syncLocks();trialPointer(performance.now())
- }
- turnLock.onchange=()=>lockAxis(true);
- leanLock.onchange=()=>lockAxis(false);
  // 中立角只保留在本頁。手感確認前，先用暫時的基準和靈敏度試轉，不覆蓋原設定。
  function startTrial(editing){
   trial={editing,oldGain:gain,oldPitchGain:pitchGain,leanStep:false};
@@ -114,7 +91,7 @@ const tiltSteering=(()=>{
   $('trialDefaults').title=lean?'還原最初的握姿和重心靈敏度':'還原水平轉向和轉向靈敏度';
   $('trialDefaults').hidden=missing;
   $('trialReset').textContent=missing?'重新偵測':'重新取中';
-  syncGains();syncLocks()
+  syncGains()
  }
  function clearProgress(){
   trial.level=null;trial.turn=trial.lean=0;
@@ -445,8 +422,7 @@ const tiltSteering=(()=>{
   if(trial){
    trial.originalPitch??=pitchZero;
    trial.preview.lean=pitchZero;
-   trial.front=trial.back=false;trial.lean=0;trial.level=null;
-   syncLocks()
+   trial.front=trial.back=false;trial.lean=0;trial.level=null
   }else{initialPitch.set(rotation,pitchZero);pitchCenters.set(rotation,pitchZero)}
  }
  function update(next,now,tilt){

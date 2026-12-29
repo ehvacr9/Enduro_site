@@ -19,6 +19,45 @@ html,body{margin:0;padding:0;width:100%;height:100%;overflow:hidden;background:#
 // Apply the full background before the first WebGL sizing pass.
 if(navigator.standalone||matchMedia('(display-mode: standalone), (display-mode: fullscreen)').matches)
  document.documentElement.classList.add('installedGame');
+// Start fitting the installed iPhone window before the renderer downloads.
+// Some cold launches initially give WebKit only the width between the cutouts.
+(()=>{
+ const root=document.documentElement;
+ if(!root.classList.contains('installedGame')||!/iPhone|iPod/.test(navigator.userAgent))return;
+ root.classList.add('homePhone');
+ // Give the initial, CSS-turned loader the physical screen size too. iOS
+ // reports screen dimensions in portrait order even for some landscape launches.
+ const wide=Math.max(screen.width,screen.height),short=Math.min(screen.width,screen.height);
+ if(wide&&short&&short<=600){
+  root.style.setProperty('--app-width',wide+'px');
+  root.style.setProperty('--app-height',short+'px')
+ }
+ const meta=document.querySelector('meta[name=viewport]');
+ const cover=meta.content.replace('width=device-width','width=device-width,height=device-height,shrink-to-fit=no');
+ meta.content=cover;
+ let retried=false;
+ function check(){
+  if(retried||document.hidden||document.activeElement?.matches('input,textarea,[contenteditable=true]'))return;
+  const view=window.visualViewport;
+  if(view&&Math.abs(view.scale-1)>.01)return;
+  const w=window.innerWidth,h=window.innerHeight;
+  const gap=wide-Math.max(w,h);
+  // Don't reset an already full viewport, a keyboard-sized window, or a split view.
+  if(short>600||gap<28||gap>Math.min(144,wide*.18)||Math.abs(short-Math.min(w,h))>short*.18)return;
+  retried=true;
+  // Request a real viewport-fit transition once. Synthetic resize events alone
+  // cannot ask the WebView to release its initial left/right content insets.
+  meta.content=cover.replace('viewport-fit=cover','viewport-fit=auto');
+  const restore=()=>{
+   if(meta.content!==cover)meta.content=cover
+  };
+  requestAnimationFrame(()=>requestAnimationFrame(restore));
+  setTimeout(restore,120);
+ }
+ requestAnimationFrame(check);
+ window.addEventListener('pageshow',check,{once:true});
+ window.addEventListener('load',()=>requestAnimationFrame(check),{once:true});
+})();
 window.addEventListener('beforeinstallprompt',event=>{
  if(!document.documentElement.classList.contains('installedGame')&&matchMedia('(any-pointer: coarse)').matches){
   event.preventDefault();window.gameInstallPrompt=event
@@ -371,8 +410,8 @@ if(location.protocol.startsWith('http')){
   <button id="chooseArrows" type="button">使用左右鍵</button>
  </div>
  <section id="tiltTrial" hidden>
-  <div class="tiltChecks" id="turnChecks"><span id="tryLeft">左轉</span><div id="trialTrack" class="trialAxis" aria-hidden="true"><i></i><b></b></div><span id="tryRight">右轉</span><label><input type="checkbox" id="lockTurn" aria-label="鎖定左右轉向校正" disabled>鎖定</label></div>
-  <div class="tiltChecks" id="pitchChecks"><span id="tryFront">前傾</span><div id="pitchTrack" class="trialAxis" aria-hidden="true"><i></i><b></b></div><span id="tryBack">後傾</span><label><input type="checkbox" id="lockLean" aria-label="鎖定前後傾校正" disabled>鎖定</label></div>
+  <div class="tiltChecks" id="turnChecks"><span id="tryLeft">左轉</span><div id="trialTrack" class="trialAxis" aria-hidden="true"><i></i><b></b></div><span id="tryRight">右轉</span></div>
+  <div class="tiltChecks" id="pitchChecks"><span id="tryFront">前傾</span><div id="pitchTrack" class="trialAxis" aria-hidden="true"><i></i><b></b></div><span id="tryBack">後傾</span></div>
   <div id="pitchFallback" hidden>未偵測到前後傾，騎乘時可用重心按鍵。</div>
   <div class="tiltFeel">
    <div id="turnFeel"><label for="tiltGain">轉向靈敏度</label><output id="tiltPercent" for="tiltGain">100%</output><input type="range" id="tiltGain" min="70" max="130" step="5" value="100"></div>

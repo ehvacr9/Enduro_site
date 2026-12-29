@@ -120,7 +120,7 @@ phoneTest(install,async(page,send)=>{
  const trial=async (center,zero=0,move=pitch,action='')=>{
   await steerStep(center,zero,move);
   // This fixture uses an explicitly selected flat grip.
-  if(action==='center'||await page.isDisabled('#lockLean')){
+  if(action==='center'||(await page.innerText('#steeringStatus')).includes('拿起手機')){
    await tap('#trialReset');await page.waitForSelector('#pitchTrack.live',{timeout:4500})
   }
   if(action==='gain')await page.fill('#pitchGain','115');

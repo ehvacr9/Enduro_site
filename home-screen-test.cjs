@@ -4,10 +4,15 @@ const assert=require('node:assert/strict'),fs=require('node:fs');
 (async()=>{
  const browser=await chromium.launch({channel:'chrome',args:['--enable-unsafe-swiftshader']});
  try{
-  for(const kind of ['turn','installed','both','web','android','line']){
-   const phone=devices[kind==='android'?'Pixel 5':'iPhone 13'];
+  for(const kind of ['status','bands','sides','turn','installed','both','web','android','line']){
+   // A 47-point bar can be reserved once by the host or again by the WebView.
+   const clipped=['status','bands','sides'].includes(kind);
+   const visibleLength=kind==='status'?797:clipped?750:844;
+   const phone=devices[kind==='android'?'Pixel 5':clipped?'iPhone 12':'iPhone 13'];
+   const portrait=['status','bands','turn'].includes(kind);
    const page=await browser.newPage({...phone,userAgent:phone.userAgent+(kind==='line'?' Line/15.0.0':''),
-    viewport:kind==='turn'?{width:390,height:844}:{width:844,height:390},screen:{width:844,height:390},deviceScaleFactor:1});
+    viewport:portrait?{width:390,height:visibleLength}:{width:visibleLength,height:390},
+    screen:portrait?{width:390,height:844}:{width:844,height:390},deviceScaleFactor:1});
    page.setDefaultTimeout(90000);
    const errors=[];
    page.on('pageerror',e=>errors.push(e.message));
@@ -20,9 +25,13 @@ const assert=require('node:assert/strict'),fs=require('node:fs');
     return r.fulfill({body,contentType:'text/javascript'})
    });
    const c=await page.context().newCDPSession(page);
-   await c.send('Emulation.setSafeAreaInsetsOverride',{insets:{left:47,right:47,top:0,bottom:21}});
+   await c.send('Emulation.setSafeAreaInsetsOverride',{insets:portrait?{left:0,right:0,top:47,bottom:34}:{left:47,right:47,top:0,bottom:21}});
    await page.addInitScript(kind=>{
-    if(kind==='turn')Object.defineProperty(navigator,'standalone',{value:true});
+    if(['turn','status','bands','sides'].includes(kind))Object.defineProperty(navigator,'standalone',{value:true});
+    window.fitChanges=[];
+    new MutationObserver(list=>{
+     for(const {target} of list)if(target.name==='viewport')fitChanges.push(target.content.split('viewport-fit=')[1])
+    }).observe(document,{subtree:true,attributes:true,attributeFilter:['content']});
     localStorage.setItem('ghk/display-name','試車');
     if(kind==='both'){
      // All signals stale before the first frame. No resize/rotation is sent to recover them.
@@ -44,6 +53,36 @@ const assert=require('node:assert/strict'),fs=require('node:fs');
     if(kind==='line')Object.defineProperty(navigator,'clipboard',{value:{writeText:async str=>{window.copied=str}}});
    },kind);
    await page.goto('https://enduro.invalid/?tmp=123#session');
+   if(clipped){
+    await page.waitForSelector('#introSkip');
+    const verify=async available=>{
+     assert.deepEqual(await page.evaluate(()=>coldSize()),[844,390,844/390]);
+     for(const id of ['scene','menu','back']){
+      const r=await page.locator('#'+id).boundingBox();
+      assert.deepEqual([r.x,r.y,r.width,r.height],portrait?[0,0,390,844]:[0,0,844,390])
+     }
+     for(const id of ['prev','next','keys','start','wash']){
+      const r=await page.locator('#'+id).boundingBox();
+      const [lo,hi]=portrait?[r.y,r.y+r.height]:[r.x,r.x+r.width];
+      assert.ok(lo>=46&&hi<=available+1,id+' '+JSON.stringify(r))
+     }
+    };
+    await verify(visibleLength);
+    const before=await page.evaluate(()=>fitChanges);
+    assert.equal(before.filter(s=>s==='auto').length,1);
+    assert.equal(before.at(-1),'cover');
+    await page.tap('#introSkip');
+    if(process.argv.includes('--shots'))await page.screenshot({path:'dist/cold-'+kind+'.png'});
+    await page.tap('#next');await page.waitForSelector('#list .choice:nth-child(2)[aria-pressed=true]');
+    await page.tap('#prev');await page.waitForSelector('#list .choice:first-child[aria-pressed=true]');
+    // Release the reserved band without an orientation change.
+    await page.setViewportSize(portrait?{width:390,height:844}:{width:844,height:390});
+    await page.waitForFunction(()=>document.documentElement.style.getPropertyValue('--home-edge')==='0px');
+    await verify(portrait?810:797);
+    assert.deepEqual(await page.evaluate(()=>fitChanges),before);
+    assert.deepEqual(errors,[]);console.log('Passed',kind);await page.close();continue
+   }
+   if(['turn','web','android','line'].includes(kind))assert.ok(!(await page.evaluate(()=>fitChanges)).includes('auto'));
    if(kind==='turn'){
     await page.waitForSelector('#introSkip');
     assert.deepEqual(await page.evaluate(()=>coldSize()),[844,390,844/390]);

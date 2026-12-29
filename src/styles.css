@@ -1031,10 +1031,7 @@ body:is([data-sky=rain],[data-sky=night]) #tools button{background-color:#142429
 .tiltChecks{color:#d2dfdf;min-height:34px}
 .tiltChecks span{width:3.25em;text-align:right}
 .tiltChecks span:last-of-type{text-align:left}
-.tiltChecks label{display:flex;align-items:center;gap:5px;min-height:32px;padding-inline:5px;border-radius:6px;cursor:pointer}
-.tiltChecks input{width:18px;height:18px;margin:0;accent-color:#ff9651}
-.tiltChecks label:has(:checked){color:#ffbc89;background:#ff93501c}
-.tiltChecks label:has(:disabled),.tiltFeel>div:has(:disabled),#tiltTrial button:disabled{opacity:.52}
+#tiltTrial button:disabled{opacity:.52}
 #tryMiddle{margin-left:auto;font-size:14px;font-weight:700;color:#a3bab8}
 #steeringChoice:not(.testing) :is(#tryMiddle,#trialCancel){display:none}
 #trialCancel{width:40px;height:40px;flex:none;background:#ffffff0d;color:#d2dfdf;font-size:24px;line-height:1}

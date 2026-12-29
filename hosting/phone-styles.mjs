@@ -9,7 +9,8 @@ export function phoneStyles(css){
   const sides=['top','right','bottom','left'];
   const rules=sides.map((side,i)=>{
    const physical=sides[(i+turn)%4];
-   return '--cut-'+side+':max(env(safe-area-inset-'+physical+',0px),env(safe-area-max-inset-'+physical+',0px))'
+   const guard=side==='left'||side==='right'?',var(--home-edge,0px)':'';
+   return '--cut-'+side+':max(env(safe-area-inset-'+physical+',0px),env(safe-area-max-inset-'+physical+',0px)'+guard+')'
   }).join(';');
   return '@media (any-pointer:coarse){'+selector+'{'+rules+'}}'
  };
@@ -48,6 +49,32 @@ ${modal}{position:fixed;inset:50% auto auto 50%;margin:0;transform:translate(-50
 #introGuide[open],#namePad[open]{width:100dvh;height:100vw}
 :root.rideFlipped body{transform:translateY(100vh) rotate(-90deg);transform:translateY(var(--app-width,100dvh)) rotate(-90deg)}
 :root.rideFlipped ${modal}{transform:translate(-50%,-50%) rotate(-90deg)}
+}
+/* An installed iPhone can pin fixed layers to the initial safe rectangle.
+   Anchor the scene to the full game surface in both physical orientations.
+   Keep this outside the generated quarter turn and leave top-layer dialogs alone. */
+:root.homePhone.installedGame{
+ width:var(--app-width,100lvw);height:var(--app-height,100lvh)
+}
+:root.homePhone.installedGame body{
+ position:absolute;inset:0 auto auto 0;width:var(--app-width,100%);height:var(--app-height,100%)
+}
+:root.homePhone.installedGame #viewMeasure{
+ box-sizing:border-box;padding:env(safe-area-inset-top,0px) env(safe-area-inset-right,0px) env(safe-area-inset-bottom,0px) env(safe-area-inset-left,0px)
+}
+/* The top layer ignores body transforms. WebKit may otherwise retain a
+   797-point backdrop even after exposing all 844 points of the window. */
+:root.homePhone.installedGame dialog::backdrop{
+ inset:0 auto auto 0;width:var(--app-width,100lvw);height:var(--app-height,100lvh)
+}
+@media ${portrait}{
+ :root.homePhone.installedGame{width:var(--app-height,100lvw);height:var(--app-width,100lvh)}
+ :root.homePhone.installedGame body{width:var(--app-width,100lvh);height:var(--app-height,100lvw)}
+ :root.homePhone.installedGame ${modal}{top:calc(var(--app-width,100dvh) / 2)}
+ :root.homePhone.installedGame dialog::backdrop{width:var(--app-height,100lvw);height:var(--app-width,100lvh)}
+}
+:root.homePhone.installedGame body>:is(#scene,#back,#loader,#menu,#hud,#air,#countdown,#planner,#wardrobe,#modal){
+ position:absolute
 }
 `
 }

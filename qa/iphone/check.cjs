@@ -11,10 +11,10 @@ const origin='https://guanghua-enduro-beta.fairaura1.chatgpt.site';
 // CSS pixels available to the page, after browser chrome. Reserve physical insets
 // only where content actually extends underneath a cutout or the home indicator.
 const profiles={
+ app:['iPhone 12',[390,844,47,34],[844,390,47,21]],
  se:['iPhone SE (3rd gen)',[667,295],[375,548]],
  iphone12:['iPhone 12',[390,664],[844,304,47,21]],
- max:['iPhone 15 Pro Max',[932,380,59,21],[430,739]],
- app:['iPhone 12',[390,844,47,34],[844,390,47,21]]
+ max:['iPhone 15 Pro Max',[932,380,59,21],[430,739]]
 };
 function viewport([width,height,edge=0,end=0]){
  const turned=width<height;
@@ -48,7 +48,21 @@ function audit({v,scope,required,extra}){
  const label=e=>e.id||e.dataset.control||e.getAttribute('aria-label')||e.textContent.trim().slice(0,12)||e.className||e.tagName;
  const near=(a,b)=>Math.abs(a-b)<=1;
  const scene=document.querySelector('#scene').getBoundingClientRect();
- if(!near(scene.left,0)||!near(scene.top,0)||!near(scene.width,v.width)||!near(scene.height,v.height))issues.push('canvas '+JSON.stringify(scene));
+ if(!near(scene.left,0)||!near(scene.top,0)||!near(scene.width,v.width)||!near(scene.height,v.screenHeight??v.height))issues.push('canvas '+JSON.stringify(scene));
+ if(v.screenHeight){
+  // Measure the game surface and the clipped host separately, before any rotation.
+  for(const id of ['back','menu']){
+   const r=document.getElementById(id).getBoundingClientRect();
+   if(!near(r.top,0)||!near(r.left,0)||!near(r.height,v.screenHeight)||!near(r.width,v.width))issues.push(id+' cold launch coverage')
+  }
+  for(const id of ['prev','next','start','keys']){
+   const r=document.getElementById(id).getBoundingClientRect();
+   if(!r.width||r.top<v.top-1||r.bottom>v.height+1)issues.push(id+' outside cold launch window')
+  }
+  const name=document.getElementById('riderEntry').getBoundingClientRect();
+  if(!near(name.top+name.height/2,v.screenHeight/2))issues.push('off-center name dialog');
+  if(!document.querySelector('meta[name=viewport]').content.includes('viewport-fit=cover'))issues.push('viewport fit not restored')
+ }
  if(document.querySelector('[data-fullscreen]'))issues.push('unexpected fullscreen button');
  if((getComputedStyle(document.documentElement).getPropertyValue('--game-rotated').trim()==='1')!==v.turned)issues.push('orientation');
  const root=document.querySelector(scope);
@@ -122,7 +136,8 @@ async function exercise(browser,id,[device,...sizes]){
  const views=sizes.map(viewport);
  const descriptor=devices[device],run={id,device,views:[],errors:[]};
  report.runs.push(run);
- let current=views[0];
+ // The iPhone 12 Home Screen may expose 797 of its 844 points at startup.
+ let current=id==='app'?{...views[0],screenHeight:views[0].height,height:views[0].height-views[0].top,bottom:0}:views[0];
  const dimensions=({width,height})=>({width,height});
  const page=await browser.newPage({...descriptor,viewport:dimensions(current),screen:descriptor.screen||descriptor.viewport});
  page.setDefaultTimeout(12000);
@@ -174,7 +189,7 @@ async function exercise(browser,id,[device,...sizes]){
  };
  async function shot(name,scope,required='',extra=''){
   // Collapse and restore the address bar without changing the phone's orientation.
-  const sequence=[current,...views.filter(v=>v!==current)];
+  const sequence=current.screenHeight?[current]:[current,...views.filter(v=>v!==current)];
   if(name==='ride'&&id!=='app')for(const v of sequence.slice()){
    sequence.splice(sequence.indexOf(v)+1,0,{...v,height:v.height+(v.turned?46:40),collapsed:true})
   }
@@ -215,6 +230,18 @@ async function exercise(browser,id,[device,...sizes]){
    await wait('#homeLater',90000);await shot('install','#homeGuide','#homeLater');await tap('#homeLater')
   }
   await wait('#entryGo',90000);await page.waitForSelector('#loader',{state:'hidden',timeout:90000});
+  if(current.screenHeight){
+   await shot('cold-start','#riderEntry','#entryName #entryGo');
+   // The OS can release the inset without changing orientation.
+   await resize(views[0]);await settle();
+   const recovered=await page.evaluate(()=>[
+    document.documentElement.style.getPropertyValue('--home-edge'),
+    getComputedStyle(document.getElementById('riderEntry'),'::backdrop').height,
+    document.getElementById('next').getBoundingClientRect().bottom
+   ]);
+   if(recovered[0]!=='0px'||recovered[1]!=='844px'||Math.abs(recovered[2]-810)>1)
+    fault('Home Screen after releasing status bar '+JSON.stringify(recovered))
+  }
   await shot('name','#riderEntry','#entryName #entryGo');
   if(current.turned){ // The game supplies an in-page keyboard in this orientation.
    await tap('#entryName');await wait('#namePad');
@@ -264,10 +291,11 @@ async function exercise(browser,id,[device,...sizes]){
   await shot('steering','#steeringChoice','#chooseTilt #chooseArrows');
   const pose=async(roll,pitch,selector)=>{await page.evaluate(p=>qaPose(...p),[roll,pitch]);await wait(selector)};
   await tap('#chooseTilt');await pose(0,36,'#trialTrack.live');
-  await shot('turn-calibration','#steeringChoice','#trialNext #trialReset #tiltGain #lockTurn');
+  assert.equal(await page.locator('#tiltTrial input[type=checkbox]').count(),0);
+  await shot('turn-calibration','#steeringChoice','#trialNext #trialReset #tiltGain #trialTrack');
   await pose(-17,36,'#tryLeft.done');await pose(17,36,'#tryRight.done');await pose(0,36,'#trialNext:enabled');
   await tap('#trialNext');await wait('#pitchTrack.live');
-  await shot('lean-calibration','#steeringChoice','#trialBack #trialOK #pitchGain #lockLean');
+  await shot('lean-calibration','#steeringChoice','#trialBack #trialOK #pitchGain #pitchTrack');
   await pose(0,18,'#tryFront.done');await pose(0,54,'#tryBack.done');await pose(0,36,'#trialOK:enabled');
   await tap('#trialCancel');await page.evaluate(()=>clearInterval(window.qaSensor));
   await tap('#chooseArrows');await wait('#introGuide.briefing[open]');

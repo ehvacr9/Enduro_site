@@ -193,30 +193,29 @@ phoneTest(install,async(page,send)=>{
    await pose(roll,pitch);await page.waitForSelector(sel,{timeout:5000})
   }
  }
- await page.fill('#tiltGain','115');await steer(0);await page.check('#lockTurn');
- assert.ok(await page.isDisabled('#tiltGain')&&await page.isDisabled('#trialReset'));
+ assert.equal(await page.locator('#tiltTrial input[type=checkbox]').count(),0);
+ await page.fill('#tiltGain','115');await steer(0);
  await page.waitForSelector('#trialNext:enabled');await page.tap('#trialNext');
  await page.waitForSelector('#pitchTrack.live',{timeout:4500});await pose(0,36);
  for(let j=0;j<14;j++){
   await page.waitForTimeout(60);assert.equal(await page.evaluate(()=>state().balance),0)
  }
  assert.equal(await page.locator('#tryBack.done').count(),0);
- await page.waitForSelector('#lockLean:enabled',{timeout:4000});
+ await wait(()=>document.getElementById('steeringStatus').textContent.includes('試試前傾'));
  await pose(0,48);await page.tap('#trialReset');await page.waitForSelector('#pitchTrack.live',{timeout:4000});
  await wait(()=>state().turn===0&&state().balance===0);
  await page.tap('#trialDefaults');await wait(()=>state().balance>.1);
  assert.equal(await page.inputValue('#tiltGain'),'115');
- await page.fill('#pitchGain','120');await page.check('#lockLean');
- assert.ok(await page.isDisabled('#pitchGain')&&await page.isDisabled('#trialDefaults'));
- await page.tap('#trialBack');assert.ok(await page.isChecked('#lockTurn'));
- await page.uncheck('#lockTurn');await pose(12,48);await page.tap('#trialReset');
+ await page.fill('#pitchGain','120');await page.tap('#trialBack');
+ assert.equal(await page.inputValue('#tiltGain'),'115');
+ await pose(12,48);await page.tap('#trialReset');
  await page.waitForSelector('#trialTrack.live',{timeout:4000});await wait(()=>state().turn===0&&state().balance>.1);
  await page.tap('#trialDefaults');await wait(()=>state().turn>.3&&state().balance>.1);
  assert.equal(await page.inputValue('#pitchGain'),'120');
- await steer(36);await page.tap('#trialNext');assert.ok(await page.isChecked('#lockLean'));
- await page.uncheck('#lockLean');await page.tap('#trialDefaults');
+ await steer(36);await page.tap('#trialNext');assert.equal(await page.inputValue('#pitchGain'),'120');
+ await page.tap('#trialDefaults');
  await wait(()=>state().turn===0&&state().balance===0);
- console.log('Passed flat pickup, separate roll and pitch locks, recenter and defaults');
+ console.log('Passed flat pickup, independent roll and pitch steps, recenter and defaults');
  await pose(0,41);await page.waitForTimeout(450);
  assert.equal(await page.evaluate(()=>state().balance),0);
  for(const [tilt,sel] of [[18,'#tryFront.done'],[54,'#tryBack.done'],[36,'#trialOK:enabled']]){
