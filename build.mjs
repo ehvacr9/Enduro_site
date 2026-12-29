@@ -1,4 +1,5 @@
 import {cpSync,readFileSync,writeFileSync,mkdirSync} from 'node:fs';
+import {createHash} from 'node:crypto';
 import {idleClip} from './hosting/idle-clip.mjs';
 import {phoneStyles} from './hosting/phone-styles.mjs';
 import {publishGuides} from './hosting/guides.mjs';
@@ -67,7 +68,16 @@ const favicon='<link rel="icon" type="image/png" sizes="192x192" href="data:imag
 function writePage(file,html){
   writeFileSync('dist/'+file,html.replace('<title>',favicon+'\n<title>'));
 }
+// The public version can stay the same when a release is consolidated.
+// Hash the exact bytes written to disk so old clients fetch the correct files.
+function writeAsset(file,content){
+  writeFileSync('dist/'+file,content);
+  return beta?version:createHash('sha256').update(content).digest('hex').slice(0,12);
+}
 writePage('index.html',read('src/index.html').replaceAll('{{VERSION}}',version)
+  .replaceAll('{{STYLES_ID}}',writeAsset('styles.css',phoneStyles(read('src/styles.css'))))
+  .replaceAll('{{THREE_ID}}',writeAsset('three.min.js',read('vendor/three.min.js')))
+  .replaceAll('{{GAME_ID}}',writeAsset('game.js',game))
   .replace('{{PHONE_LAUNCH}}',()=>read('src/phone-launch.js'))
   .replace('{{ICON192}}',icon192)
   .replace('{{ICON512}}',readFileSync('src/icon-512.png').toString('base64'))
@@ -75,14 +85,10 @@ writePage('index.html',read('src/index.html').replaceAll('{{VERSION}}',version)
   .replace('{{IDLE_CLIP}}',()=>idle.base64)
   .replace('{{IDLE_LEAD}}',String(idle.lead))
   .replace('{{AUDIO_UNLOCK}}',()=>unlock));
-// Windows and Linux must produce identical files for the release comparison.
-writeFileSync('dist/three.min.js',read('vendor/three.min.js'));
-writeFileSync('dist/styles.css',phoneStyles(read('src/styles.css')));
 // Keep the listening guide usable offline with the same profiles as the game.
 writePage('horns.html',read('horns.html').replace('<script src="src/data/horns.js"></script>',
   ()=>'<script>\n'+read('src/data/horns.js')+'</script>'));
 cpSync('previews','dist/previews',{recursive:true});
-writeFileSync('dist/game.js',game);
 publishGuides(writePage);
 if(beta)writeFileSync('dist/guide.html',read('dist/guide.html').replaceAll(productionVersion+'｜',version+'｜'));
 console.log('Built dist/index.html from', order.length, 'game components');

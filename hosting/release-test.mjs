@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict';
+import {createHash} from 'node:crypto';
 import {readFileSync} from 'node:fs';
 import {buildVersion,validateContext,approvedNumber,validateRun,checkApproval,releaseHosts} from './release.mjs';
 
@@ -63,6 +64,13 @@ const number=html.match(/-beta\.(\d+)<\/title>/)?.[1];
 const version=number?buildVersion(base,number):buildVersion(stable);
 assert.equal(html.match(/GUANGHUA ENDURO　\/　([^\s<]+)/)?.[1],version);
 assert.ok(readFileSync('dist/guide.html','utf8').includes('光華坑林道 '+version+'｜官方操作指南'));
+// Catch stale cache keys and mismatched script preload URLs.
+for(const file of ['styles.css','three.min.js','game.js']){
+ const key=number?version:createHash('sha256').update(readFileSync('dist/'+file)).digest('hex').slice(0,12);
+ const url=file+'?v='+key;
+ assert.ok(html.includes('href="'+url+'"'),'Missing stylesheet or preload '+url);
+ if(file.endsWith('.js'))assert.ok(html.includes('src="'+url+'"'),'Missing script '+url)
+}
 const liveBeta=!!number;
 const home=releaseHosts[liveBeta?'beta':'production'];
 const mock=liveBeta?{...beta,GITHUB_RUN_NUMBER:number}:prod;
