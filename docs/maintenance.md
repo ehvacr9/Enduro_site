@@ -74,6 +74,11 @@
 - `legTurnSide` 供提示及教學共用。乾地亮框限極低速急轉，泥濘打滑則依車身傾側提示，限可落腳範圍 0.42 到 4.65 m/s。`dabFlash` 只延長短暫點地的文字回饋 160 毫秒，不延長支撐力。
 - 建置後執行 `node mobile-leg-gyro-test.cjs`。Chrome 模擬橫向手機，經校正與實際觸控流程後，再對 19 車重播雙向陀螺儀操作。固定縱向速度以便比較，輸入每秒 60 次，物理每秒 120 步。涵蓋迴轉、連彎、泥地滑胎與反打、外腳、留錯腳和手震。測試不代表實機感測器延遲。
 
+### 0.58.0 原地轉把的地面聲音
+
+- `steeringContact` 只計算聲音需要的胎塊變形和滑移，`soilMire` 讓車身與前輪各自查詢所在路段的含泥量。四種主要音色在載入騎乘時分批準備，播放由實際舵角變化觸發。
+- 執行 `node practice-test.mjs` 驗證 19 款車。建置後執行 `node mobile-steering-sound-test.cjs` 比較手機觸控、地圖採樣點、乾濕與幀率，再以 `node mobile-audio-test.cjs` 確認載入靜音與其他聲道。[錄音來源與調音方式](steering-sound.md)
+
 ### 0.57.0 橫向開場、教學結束與原地轉向
 
 - 網頁應用程式資訊清單指定 `landscape`。瀏覽器不提供原生方向鎖定時，由 `hosting/phone-styles.mjs` 產生的 CSS 與 `src/display.js` 共同轉換視口及觸控座標。開場不再等候手機旋轉。執行 `node mobile-display-test.cjs`、`node home-screen-test.cjs` 及 `node mobile-loading-test.cjs`。

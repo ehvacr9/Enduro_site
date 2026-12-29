@@ -878,6 +878,7 @@ function startAudio(){
   }
   if(mode==='loading'||mode==='ride'||tour?.type==='lights')prepareSignalSounds(models[selected]?.instruments.turn);
   if(mode==='ride'||mode==='loading'){
+   if(mode==='loading')steeringNoise.prepare();
    garageCues.prepare(true);
    lastRide=null;lastMotor=''
   }
@@ -912,84 +913,164 @@ function rideMotorFrame(){
  const rpm=p.walk.hold?b.idle:mix(p.rpm,b.idle*.48,smooth(.14,.42,p.stallTime));
  return {rpm:p.stalled?0:rpm,stalled:p.stalled,throttle,load,coast,shift:p.gearEvent||null}
 }
-// 以胎面低頻摩擦和不規則顆粒合成低速轉向聲。紅土與鋪面沿用相同地面編號，另查前輪所在路段。
+// 前輪原地扭胎。把不規則的接觸聲烘進短緩衝，播放時不為每一顆石子建立節點。
 const steeringNoise=(()=>{
- // 底噪共振、顆粒共振、每秒顆粒數、尾音秒數、顆粒比例、相對音量
+ // 摩擦共振、細砂頻帶、摩擦量、細砂量、每秒聲群、相對音量
  const surfaces=[
-  [365,1190,140,.012,.43,.82], // 紅土
-  [470,2380,76,.009,.83,1],   // 碎石
-  [192,580,31,.031,.38,.88],  // 泥水
-  [510,1790,87,.018,.49,.67], // 雜草邊坡
-  [416,1440,61,.024,.32,.56], // 草地
-  [695,2820,42,.015,.79,.83], // 林下落葉
-  [265,780,112,.006,.32,.92]  // 柏油
+  [450,1530,.44,.68,97,.86], // 紅土
+  [520,2150,.32,.37,24,1],   // 碎石
+  [175,550,.47,.14,17,.87],   // 泥水
+  [510,1790,.58,.75,38,.67], // 雜草邊坡
+  [416,1440,.71,.48,31,.56], // 草地
+  [695,2820,.38,.77,20,.83], // 林下落葉
+  [312,948,.65,.34,21,.94]   // 柏油
  ];
- const samples=[];
- let source,gain,material=-1,owner,x=Infinity,z=Infinity;
+ const samples=[],hz=16000;
  function texture(id){
   if(samples[id])return samples[id];
-  const [low,high,density,tail,grit]=surfaces[id],hz=16000;
-  const buffer=audio.createBuffer(1,hz,hz),out=buffer.getChannelData(0);
-  const decay=exp(-1/(hz*tail)),pole=id===6?.983:.926;
-  const a=2*pole*cos(TAU*low/hz),b=2*.84*cos(TAU*high/hz);
-  let last=0,older=0,grain=0,prev=0,peak=0,energy=0,envelope=0,shape=0;
-  for(let i=0;i<hz;i++){
-   // 小石和枯葉是短促的碎響；柏油保留橡膠黏滑的窄頻顫動。
-   envelope=Math.random()<density/hz?.25+.75*Math.random():envelope*decay;
-   if(i%340===0)shape=.48+.52*Math.random();
-   const noise=Math.random()*2-1;
-   const body=a*last-pole*pole*older+(1-pole)*noise;
-   older=last;last=body;
-   const edge=b*grain-.84*.84*prev+.16*(Math.random()*2-1);
-   prev=grain;grain=edge;
-   const value=(body*(1-grit)*low/370+edge*grit*envelope*2.9)*shape;
-   out[i]=value*min(1,i/45,(hz-1-i)/45);
-   energy+=out[i]*out[i];peak=max(peak,abs(out[i]))
+  const [low,high,body,grit,density]=surfaces[id];
+  const buffer=audio.createBuffer(1,hz*1.5,hz),out=buffer.getChannelData(0);
+  // 固定各材質的顆粒分布，播放起點另選，避免改變遊戲的隨機序列。
+  let seed=0x9715+id*137;
+  function random(){
+   seed=(Math.imul(seed,1664525)+1013904223)>>>0;
+   return seed/4294967296
   }
-  const scale=min(.92/peak,.145/sqrt(energy/hz));
-  for(let i=0;i<hz;i++)out[i]*=scale;
+  function band(freq,r){
+   const a=2*r*cos(TAU*freq/hz),scale=(1-r)*freq/370;
+   let last=0,older=0;
+   return noise=>{
+    const value=a*last-r*r*older+scale*noise;
+    older=last;last=value;
+    return value
+   }
+  }
+  const bass=band(low,id===6?.971:.94),sand=band(high,.81);
+  let pressure=.5,level=.5;
+  for(let i=0;i<out.length;i++){
+   if(i%238===0)pressure=.23+.77*random();
+   level+=(pressure-level)*.023;
+   out[i]=level*(body*bass(2*random()-1)+grit*sand(2*random()-1)*.34)
+  }
+  // 先快速建立接觸，再衰減。中心頻率隨局部黏滑改變，避免固定音高。
+  function grain(at,freq,tail,gain,sweep,tone){
+   const len=tail*hz,attack=max(3,len*.065),decay=exp(-4/len);
+   let phase=0,envelope=gain,noise=0;
+   const filter=clamp(TAU*freq/hz,.12,.96);
+   for(let k=0;k<len&&at+k<out.length;k++){
+    phase+=TAU*freq/hz*(1+sweep*k/len);
+    noise+=(2*random()-1-noise)*filter;
+    out[at+k]+=min(1,k/attack)*envelope*(noise+tone*sin(phase));
+    envelope*=decay
+   }
+  }
+  for(let i=0;i<out.length;i+=floor((.31+1.38*random())*hz/density)){
+   const size=.45+.79*random();
+   if(id===6){
+    // 胎塊在硬地抓住、放開，幾個不等距的低頻短顫伴隨較輕的高頻磨擦。
+    const f=224+random()*171;
+    for(let n=0;n<4;n++){
+     grain(i+floor(n*hz*(.004+.003*random())),f,.019,.63*size,-.16,.7);
+    }
+    grain(i,2.12*f,.036,size*.43,.25,.39)
+   }else if(id===1){
+    // 鬆石被推開後，伴隨一至兩次更輕的碰響。
+    const f=940+random()*2200;
+    grain(i,f,.013,1.55*size,-.16,.38);
+    grain(i+floor(hz*(.003+.012*random())),f*.72,.017,.72*size,.07,.3);
+    if(random()<.6)grain(i+310,f*1.3,.009,.47*size,0,.21)
+   }else if(id===2){
+    // 黏泥擠壓及拔離的悶響，少量短促氣泡，不加入行進中的濺水聲。
+    grain(i,134+random()*84,.078,1.12*size,-.41,.21);
+    const pull=i+floor(hz*(.008+.017*random()));
+    grain(pull,244+random()*266,.038,size*.93,2.7,.69);
+    for(let j=0;j<5;j++){
+     grain(pull+floor(hz*.027*random()),585+random()*953,.007,size*.48,1.6,.66)
+    }
+   }else{
+    const dry=id===0,leaf=id===5;
+    grain(i,high*(.61+.62*random()),dry?.014:leaf?.021:.043,size*(leaf?1.27:.63),-.18,0)
+   }
+  }
+  let peak=0,energy=0;
+  for(let i=0;i<out.length;i++){
+   out[i]*=min(1,i/55,(out.length-1-i)/55);
+   peak=max(peak,abs(out[i]));energy+=out[i]**2
+  }
+  const scale=min(.89/peak,.138/sqrt(energy/out.length));
+  for(let i=0;i<out.length;i++)out[i]*=scale;
   return samples[id]=buffer
  }
- function silence(hard=false){
-  if(!gain)return;
-  const now=audio.currentTime;
-  gain.gain.cancelScheduledValues(now);
-  if(hard)gain.gain.value=0;
-  else gain.gain.setTargetAtTime(0,now,.009);
-  source.stop(now+(hard?0:.06));
-  source=gain=owner=null;material=-1
+ // 在起點載入時分批準備常用路面。不啟動播放，也不阻塞車庫初始化。
+ const priority=[6,0,1,2];
+ let waiting=false;
+ function prepare(){
+  if(waiting||!audio||mode!=='loading')return;
+  const id=priority.find(i=>!samples[i]);
+  if(id===undefined)return;
+  waiting=true;
+  setTimeout(()=>{
+   waiting=false;
+   if(mode!=='loading'||!audio)return;
+   texture(id);prepare()
+  },16)
+ }
+ const voices=[];
+ let material=-1,owner,x=Infinity,z=Infinity,quietAt=0,groundWet=-1,mire=0;
+ function open(id,now){
+  const source=audio.createBufferSource(),gain=audio.createGain();
+  source.buffer=texture(id);source.loop=true;gain.gain.value=0;
+  source.connect(gain).connect(master);
+  source.start(now,(now*1.37+id*.43)%source.buffer.duration);
+  voices.push({id,source,gain:gain.gain})
+ }
+ function silence(hard=false,now=audio?.currentTime){
+  if(!voices.length)return;
+  for(const {source,gain} of voices){
+   gain.cancelScheduledValues(now);
+   if(hard)gain.setValueAtTime(0,now);
+   else gain.setTargetAtTime(0,now,.009);
+   source.stop(now+(hard?0:.06))
+  }
+  voices.length=0;owner=null;material=-1
  }
  function tick(now){
-  // 音量包絡自行收尾。直行、暫停、切到背景時不讓循環聲殘留。
-  if(owner&&owner!==p)silence(true);
+  if(owner&&owner!==p)silence(true,now);
   if(!p.turnRub){
-   if(source&&now>quietAt)silence();
+   if(voices.length&&now>quietAt)silence(false,now);
    return
   }
   const fx=p.x+model.l*sin(p.heading),fz=p.z-model.l*cos(p.heading);
-  if(material<0||(fx-x)**2+(fz-z)**2>.22**2){
-   x=fx;z=fz;
+  if(material<0||groundWet!==wx.mire||(fx-x)**2+(fz-z)**2>.22**2){
+   x=fx;z=fz;groundWet=wx.mire;
    const q=nearest(x,z),type=surfaceAt(q.s,q.d,q.dist,x,z);
    const id=type===0&&sectionAt(q.s)===branchSoil.road?6:type;
-   if(id!==material){
-    silence();
-    source=audio.createBufferSource();source.buffer=texture(id);source.loop=true;
-    gain=audio.createGain();gain.gain.value=0;
-    source.connect(gain).connect(master);source.start(now,Math.random());
-    material=id;owner=p
+   const mud=id<2?soilMire(q.s,id,false):0;
+   if(id!==material||mud!==mire){
+    silence(false,now);
+    material=id;owner=p;mire=mud;
+    if(mire<1)open(id,now);
+    if(mire>0)open(2,now)
    }
   }
   const motion=sqrt(p.turnRub),wet=wx.film;
-  const load=sqrt(clamp(p.fHub.load,0,1.35));
-  const volume=.245*surfaces[material][5]*motion*load*(1-wet*(material===6?.44:.21));
-  source.playbackRate.setTargetAtTime((.68+.51*motion)*(1-.15*wet),now,.028);
-  gain.gain.cancelScheduledValues(now);
-  gain.gain.setTargetAtTime(volume,now,.009);
-  gain.gain.setTargetAtTime(0,now+.058,.025);
+  const pressure=sqrt(clamp(p.fHub.load,0,1.35));
+  const travel=abs(p.turnStroke),release=exp(-travel*8);
+  for(const {id,source,gain} of voices){
+   // 紅土滲水後細砂減少，濕碎石仍保留石粒。鋪面水膜只壓低橡膠聲。
+   const layer=material===2?1:sqrt(id===2?mire:1-mire);
+   const bite=id===6?1+.29*release:id===2?1-.26*release:1;
+   const volume=.24*surfaces[id][5]*motion*pressure*layer*bite*(1-wet*(id===6?.44:id===2?.07:.21));
+   const rate=(id===2?.8+.31*motion:.59+.59*motion)*(1-.12*wet)*(1+.07*release);
+   source.playbackRate.setTargetAtTime(rate,now,.021);
+   gain.cancelScheduledValues(now);
+   gain.setTargetAtTime(volume,now,.007);
+   // 即使主執行緒停頓，音訊執行緒仍會自行收尾。
+   gain.setTargetAtTime(0,now+.046,id===2?.033:.018)
+  }
   quietAt=now+.42
  }
- let quietAt=0;
- return {tick,silence}
+ return {tick,silence,prepare}
 })();
 function soundTick(data){
  if(!soundOutput?.blocked)mixTraffic();

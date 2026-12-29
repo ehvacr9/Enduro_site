@@ -61,10 +61,31 @@ function practiceTest(){
   assert.ok(steer(1)>.25&&p.forkTurn>.4&&!p.turnRub,b.code+' full lock');
   keys.ArrowRight=false;
   assert.ok(steer(.6)>.25&&!p.turnRub);
-  p.fHub.gap=.05;keys.ArrowLeft=true;
+  // A small alternating wobble stays inside the contact patch. A sustained
+  // turn builds slip, then reverses only after unloading the old deflection.
+  p.turnFlex=0;
+  for(let n=0;n<120;n++){
+   steeringContact(n%2?.006:-.006,step);
+   assert.equal(p.turnRub,0)
+  }
+  for(let n=0;n<15;n++)steeringContact(.006,step);
+  assert.ok(p.turnStroke>0&&p.turnRub>.1);
+  const stroke=p.turnStroke,rub=p.turnRub;
+  steeringContact(-.006,step);
+  assert.ok(p.turnStroke===stroke&&p.turnRub<rub);
+  for(let n=0;n<15;n++)steeringContact(-.006,step);
+  assert.ok(p.turnStroke<0&&p.turnRub>.1);
+  for(const v of [0,.8,1.65,4]){
+   p.v=v;
+   for(let n=0;n<30;n++)steeringContact(-.006,step);
+   if(!v)assert.equal(p.turnRub,rub);
+   else if(v<1.65)assert.ok(p.turnRub>0&&p.turnRub<rub);
+   else assert.equal(p.turnRub,0)
+  }
+  p.v=0;p.fHub.gap=.05;keys.ArrowLeft=true;
   assert.equal(steer(.6),0);assert.ok(p.forkTurn<-.4&&p.x===x&&p.z===z)
  }
- console.log('Passed 19 stationary steering sweeps, release, sensor jitter, full lock and wheel lift');
+ console.log('Passed 19 stationary steering sweeps, reversals, roll-off, release, sensor jitter, full lock and wheel lift');
  // 固定輪跡的台架，保留兩端的實際避震、胎徑及車重。速度只由碰錐改變。
  function impact(index,speed,side=0,{back=false,lift=0,air=false,heading=0,stand=0,bank=0,hold=false,down=false,clearAxle=null}={}){
   setup(index,10);record.station={};

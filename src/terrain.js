@@ -32,12 +32,18 @@ function treadAt(s,d){
 function paceScale(sector,climate){
  return 1-climate.level*(.08+sector.wetLoss+sector.roughness*.055)
 }
+// 車身與前輪可分別落在不同地面。兩者沿用同一份路段含泥量。
+function soilMire(s,type,asphalt){
+ if(asphalt)return 0;
+ const muddy=type===0&&((!roadID(s)&&segment(s)===5)||roadID(s)===1);
+ return wx.mire*(muddy||type===2?1:type===1?.38:.74)
+}
 function trailForces(h,v){
  let type=p.surface,soft=type===2;
  let waterDepth=soft?puddle(p.s,p.d):0,sub=waterDepth/.293;
- let rut=treadAt(p.s,p.d),muddy=type===0&&((!roadID(p.s)&&segment(p.s)===5)||roadID(p.s)===1);
+ let rut=treadAt(p.s,p.d);
  const asphalt=type===0&&sectionAt(p.s)===branchSoil.road;
- let mud=asphalt?0:wx.mire*(muddy?1:type===1?.38:type===2?1:.74);
+ let mud=soilMire(p.s,type,asphalt);
  let wetDrag=wx.film*(asphalt?.095:dirtCurve[type])+mud*.092+sub*.15+rut.depth*.93;
  // 窄轍的連續起伏使輪胎卸載並消耗動能。損失隨速度平方增加，寬闊硬地仍可拉高檔位。
  const narrow=1-smooth(1.12,2.24,width(p.s));
