@@ -329,7 +329,7 @@ async function exercise(browser,id,[device,...sizes]){
    await page.keyboard.press('Escape');
    await page.touchscreen.tap(current.width/2,current.height/2);
    await settle();
-   assert.ok(await page.isVisible('#turnPrompt[open]')&&await page.isHidden('#entryGo')&&await page.isHidden('#homeLater'));
+   assert.ok(await page.isVisible('#turnPrompt[open]')&&await page.isHidden('#introGuide')&&await page.isHidden('#homeLater'));
    await page.screenshot({path:out+'/'+file,scale:'css'});
    run.views.push({...current,turned:false,name:'orientation',file,issues,controls:0});
    if(current.screenHeight){
@@ -350,10 +350,9 @@ async function exercise(browser,id,[device,...sizes]){
   if(id!=='app'){
    await wait('#homeLater',90000);await shot('install','#homeGuide','#homeLater');await tap('#homeLater')
   }
-  await wait('#entryGo',90000);await page.waitForSelector('#loader',{state:'hidden',timeout:90000});
-  await shot('name','#riderEntry','#entryName #entryGo');
-  await page.locator('#entryName').fill('林道測試');
-  await tap('#entryGo');await wait('#introSkip');
+  await wait('#introSkip',90000);
+  assert.ok(await page.isHidden('#loader'));
+  assert.equal(await page.locator('#riderEntry,#entryName').count(),0);
   await shot('welcome','#introGuide','#introSkip #introNext','#introCard');
   await tap('#introSkip');await wait('#start');
   run.audio=await page.evaluate(()=>!!(window.AudioContext||window.webkitAudioContext));
@@ -363,9 +362,14 @@ async function exercise(browser,id,[device,...sizes]){
   assert.ok(await page.isVisible('#routeNote')&&await page.isHidden('#routeBrief'));
   await shot('routes','#planner','#lockRoute #planCancel #planFly');await tap('#lockRoute');
   await panel('dynoButton','specs');
-  await panel('onlineRide','lobby','#accept #roomEdit','#roomNote,.roomSky');
+  await tap('#onlineRide');await wait('#roomEdit');
+  const defaultAlias=await page.textContent('#roomName');
+  assert.match(defaultAlias,/^林道客\d{4}$/);
+  await shot('lobby','#modal','#close #accept #roomEdit','#roomNote,.roomSky');await tap('#close');
   await panel('info','info','#accept');await panel('weatherSelect','weather','#accept');
   await panel('keys','help','.keyTabs');await tap('#profileOpen');
+  assert.equal(await page.inputValue('#profileName'),'');
+  assert.equal(await page.inputValue('#profileAlias'),defaultAlias);
   await shot('profile','#modal','#close #profileVideo');
   await tap('#profileVideo');await tap('#viewInspect');
   await shot('diagnostics','#modal','#close #viewCopy #viewReturn #viewTabs');

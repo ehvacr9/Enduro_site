@@ -1,4 +1,4 @@
-// 房間別名只保存在這部裝置，跟著本機收藏的身分區隔。未設定時另取代號。
+// 房間別名只保存在這部裝置，跟著本機收藏的身分區隔。初次使用就保存預設代號，不代填玩家名稱。
 const roomIdentity=(()=>{
  const memory=new Map();
  const key=()=>'ghk/room-alias-v1/'+(standings.user()?.shelf||'local');
@@ -8,9 +8,11 @@ const roomIdentity=(()=>{
   let name=memory.get(k);
   if(!name)try{name=standings.nickname(localStorage.getItem(k))}catch{}
   if(!name){
-   do{name='林道客'+(1000+Math.floor(Math.random()*9000))}while(same(name))
-  }
-  memory.set(k,name);
+   const n=Math.floor(Math.random()*9000);
+   name='林道客'+(1000+n);
+   if(same(name))name='林道客'+(1000+(n+1)%9000);
+   save(name)
+  }else memory.set(k,name);
   return name
  }
  function save(name){
@@ -101,7 +103,7 @@ function showProfile({backToRoom}={}){
   <section id="profileForm"><form id="playerForm" novalidate>
    <label for="profileName">玩家名稱</label>
    <div class="profileLine">
-    <input id="profileName" autocomplete="nickname" maxlength="28" spellcheck="false" required aria-describedby="nameHint">
+    <input id="profileName" autocomplete="off" maxlength="28" spellcheck="false" required aria-describedby="nameHint">
     <button id="profileSave" class="profileAction"></button>
    </div>
    <p id="nameHint">排行榜署名與歷史戰績歸戶使用。改名後保留原有成績。</p>

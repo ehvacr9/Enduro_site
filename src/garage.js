@@ -222,6 +222,17 @@ function releaseGarageBuffers(){
  }
  for(const item of release)if(!keep.has(item))item.dispose()
 }
+// 直接進車庫後，將其他車款的試聽運算分散到空閒時間，出發後不再占用騎乘幀。
+function warmGarageSounds(i=0){
+ if(i>=bikes.length)return;
+ const prepare=()=>{
+  if(mode!=='garage'||document.hidden||!models[i])return;
+  buildDemo(bikes[i]);prepareSignalSounds(models[i].instruments.turn);
+  warmGarageSounds(i+1)
+ };
+ if(window.requestIdleCallback)requestIdleCallback(prepare);
+ else setTimeout(prepare,55)
+}
 async function preloadGarage(){
  const total=bikes.length,first=models[selected].root;
  const scissor=renderer.getScissor(new T.Vector4()),clipping=renderer.getScissorTest();

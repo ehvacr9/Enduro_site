@@ -13,10 +13,7 @@ try{
  await page.waitForSelector('#loader',{state:'hidden'});
  assert.equal(await page.locator('#list > *').count(),19);
  const guide=page.locator('#introGuide[open]');
- if(await page.isVisible('#riderEntry')){
-  await page.fill('#entryName','導覽測試');
-  await page.click('#entryGo')
- }
+ assert.equal(await page.locator('#riderEntry,#entryName').count(),0);
  const reloadGarage=async()=>{
   await page.reload();
   await page.waitForSelector('#loader',{state:'hidden'});

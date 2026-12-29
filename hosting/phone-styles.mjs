@@ -13,7 +13,7 @@ export function phoneStyles(css){
   }).join(';');
   return '@media (any-pointer:coarse){'+selector+'{'+rules+'}}'
  };
- const modal=':is(#introGuide:not([data-task],[data-phase=tips]),#steeringChoice,#atlas,#airAtlas,#actionConfirm,#graphicsDialog,#homeGuide,#riderEntry,#namePad)[open]';
+ const modal=':is(#introGuide:not([data-task],[data-phase=tips]),#steeringChoice,#atlas,#airAtlas,#actionConfirm,#graphicsDialog,#homeGuide,#namePad)[open]';
  const rotated=css
   .replace(/@media[^{]+/g,query=>query
    .replace(/(min|max)-aspect-ratio:\s*(\d+)\/(\d+)/g,(_,limit,x,y)=>

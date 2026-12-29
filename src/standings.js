@@ -39,7 +39,7 @@ const standings=(()=>{
   if(user.code!==rider?.code||!user.uid||temporary)throw Error('identity');
   return api(action,{...data,code:user.code})
  }
- // 進站與個人設定共用身分和同一個私密同步碼。未選擇線上登錄時只保留暱稱。
+ // 未取名可直接騎乘。個人設定另存本機名稱，線上身分沿用私密同步碼。
  const aliasKey='ghk/display-name';
  let localName='';
  function nickname(raw){

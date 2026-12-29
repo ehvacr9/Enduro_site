@@ -39,35 +39,45 @@ function observe(){
    return r.continue()
   });
   await page.goto(url);
-  await page.waitForSelector('#entryName');
-  await page.fill('#entryName','---');await page.tap('#entryGo');
-  await page.waitForSelector('#welcomeError:not([hidden])');
-  await page.fill('#entryName','私人身分'+index);await page.tap('#entryGo');
+  await page.tap('#homeLater');
   await page.tap('#introSkip');
   await page.waitForSelector('#loader',{state:'hidden'});
   if(index)await page.tap('#next');
+  await page.tap('#profileOpen');
+  assert.equal(await page.inputValue('#profileName'),'');
+  const defaultAlias=await page.inputValue('#profileAlias');
+  assert.match(defaultAlias,/^林道客\d{4}$/);
+  if(!index){await page.fill('#profileName','私人身分'+index);await page.tap('#profileSave')}
+  await page.tap('#close');
   const before=await get(page);
   if(!index)await snap(page,'garage06');
   await page.tap('#onlineRide');
   await page.waitForFunction(n=>document.querySelector('#roomTotal')?.textContent===n+' / 50',index);
-  const assigned=await page.textContent('#roomName');
-  assert.ok(assigned&&assigned!=='私人身分'+index);
-  assert.equal(await page.locator('#roomHint').count(),0);
-  await page.tap('#roomName');
-  assert.equal(await page.locator('#namePad').count(),0);
-  await page.tap('#roomEdit');
-  assert.equal(await page.inputValue('#profileAlias'),assigned);
-  await page.fill('#profileAlias',name);await page.tap('#aliasSave');await page.tap('#confirmOK');
-  assert.equal(await page.innerText('#accept'),'返回公開房間');
+  assert.equal(await page.textContent('#roomName'),defaultAlias);
   await page.tap('#accept');
-  await page.waitForSelector('#roomPanel.connected');
-  assert.equal(await page.textContent('#roomName'),name);
-  await snap(page,'lobby06'+index);
-  assert.equal(await page.locator('#roomPanel input,[contenteditable=true]#roomName').count(),0);
-  await page.tap('#accept');await page.tap('#confirmCancel');
-  assert.equal((await get(page)).mode,'garage');
-  await page.tap('#accept');await page.tap('#confirmOK');
-  console.log('loading',name);
+  assert.ok((await page.innerText('#confirmNote')).includes(defaultAlias));
+  assert.doesNotMatch(await page.innerText('#confirmNote'),/私人身分/);
+  await page.tap('#confirmCancel');
+  assert.equal(await page.textContent('#roomName'),defaultAlias);
+  if(!index){
+   await page.tap('#roomEdit');
+   assert.equal(await page.inputValue('#profileAlias'),defaultAlias);
+   assert.equal(await page.inputValue('#profileName'),'私人身分'+index);
+   await page.fill('#profileAlias',name);await page.tap('#aliasSave');await page.tap('#confirmOK');
+   assert.equal(await page.innerText('#accept'),'返回公開房間');
+   await page.tap('#accept');
+   await page.waitForSelector('#roomPanel.connected');
+   assert.equal(await page.textContent('#roomName'),name);
+   await snap(page,'lobby06'+index);
+   assert.equal(await page.locator('#roomPanel input,[contenteditable=true]#roomName').count(),0);
+   await page.tap('#accept');await page.tap('#confirmCancel');
+   assert.equal((await get(page)).mode,'garage');
+  }
+  await page.tap('#accept');
+  const guest=index?defaultAlias:null;
+  assert.ok((await page.innerText('#confirmNote')).includes(guest||name));
+  await page.tap('#confirmOK');
+  console.log('loading',guest||name);
   await page.tap('#chooseArrows',{timeout:180000});
   await page.waitForSelector('#hud.inRoom:not([hidden])',{timeout:180000});
   await page.waitForFunction(n=>document.querySelector('#roomCount').textContent==='線上 '+n+' 人',index+1);
@@ -75,11 +85,11 @@ function observe(){
   assert.ok(ride.action&&ride.free&&!ride.npcs);
   console.log('joined',ride);
   // Opening settings closes the watched lobby. Track the socket used after returning.
-  return {page,before,connection:connections.at(-1)}
+  return {page,before,connection:connections.at(-1),guest}
  }
  try{
   const {page:a,before}=await enter('林道小熊',0);
-  const {page:b,connection:secondRider}=await enter('小松鼠',1);
+  const {page:b,connection:secondRider,guest}=await enter('小松鼠',1);
   for(const page of [a,b]){
    await page.waitForFunction(()=>roomProbe().riders[0]?.matrix&&roomProbe().riders[0].visible);
    assert.equal(await page.textContent('#roomCount'),'線上 2 人')
@@ -87,7 +97,14 @@ function observe(){
   const length=await a.evaluate(()=>roomProbe().spawnRoad);
   assert.ok(length>65,'room departure road too short '+length);
   const start=await get(a);
-  assert.equal(start.riders[0].name,'小松鼠');
+  assert.equal(start.riders[0].name,guest);
+  await b.tap('#pause');await b.tap('#pauseProfile');
+  assert.equal(await b.inputValue('#profileAlias'),guest);
+  assert.equal(await b.inputValue('#profileName'),'');
+  assert.equal(await b.evaluate(()=>localStorage.getItem('ghk/room-alias-v1/local')),guest);
+  await b.fill('#profileAlias','小松鼠');await b.tap('#aliasSave');await b.tap('#confirmOK');await b.tap('#close');
+  await a.waitForFunction(()=>roomProbe().riders[0]?.name==='小松鼠');
+  console.log('PASS: blank player name, stable default name tag and explicit in-room rename');
   assert.equal((await get(b)).riders[0].name,'林道小熊');
   await snap(b,'spawn06');
   await b.waitForSelector('#roomTags span:not([hidden])',{timeout:7000});

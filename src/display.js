@@ -101,7 +101,7 @@ bindTurnedScroll(document.querySelector('#modal .dialog'),e=>!!$('bikeReport')||
 // Keep native selection and page zoom out of the play area without consuming
 // pointer events used by the camera, maps, and multi-finger controls.
 (()=>{
- const surfaces='#hud,#scene,#drag,#air,#atlas,#airAtlas,#planner,#countdown,#steeringChoice,#introGuide,#riderEntry,#actionConfirm,#crystalViewer,#modal,#wardrobe';
+ const surfaces='#hud,#scene,#drag,#air,#atlas,#airAtlas,#planner,#countdown,#steeringChoice,#introGuide,#actionConfirm,#crystalViewer,#modal,#wardrobe';
  function guard(e){
   if(!e.cancelable||e.target.closest?.('input,textarea,select,[contenteditable=true]'))return;
   const viewport=e.target===document||e.target===document.body||e.target===document.documentElement;

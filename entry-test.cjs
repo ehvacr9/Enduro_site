@@ -20,7 +20,7 @@ const fs=require('node:fs'),{chromium}=require('playwright'),assert=require('nod
        peak:Math.max(...samples.map(Math.abs)),volume:master.gain.value}
      };thumbnails();choose(0);`);
   async function hearIdle(page,count){
-   // The name dialog can appear while the garage is still loading silently.
+   // Autoplay begins after the garage is ready, with no form submission.
    await page.waitForFunction(()=>riderInfo().garageReady);
    await page.waitForFunction(()=>riderInfo().peak>.001,null,{timeout:6000});
    await page.waitForTimeout(750);
@@ -48,35 +48,29 @@ const fs=require('node:fs'),{chromium}=require('playwright'),assert=require('nod
     return route.fulfill({path:'dist'+url.pathname})
    });
    await page.goto(site+'/index.html');
-   await page.waitForSelector('#entryName');
+   await page.waitForSelector('#introSkip');
+   assert.equal(await page.locator('#riderEntry,#entryName').count(),0);
+   assert.deepEqual(await page.evaluate(()=>[riderInfo().name,localStorage.getItem('ghk/display-name'),localStorage.getItem('ghk/room-alias-v1/local'),localStorage.getItem('ghk/rider-v1')]),['',null,null,null]);
    return page
   }
   const p=await open();
-  await p.waitForFunction(()=>riderInfo().warm>=3,null,{timeout:5000});
+  await p.waitForFunction(()=>riderInfo().warm>=3,null,{timeout:12000});
   await hearIdle(p,1);
-  assert.deepEqual(await p.evaluate(()=>[riderInfo().garageReady,inputs,document.getElementById('menu').inert]),[true,0,true]);
-  assert.equal(await p.getAttribute('#entrySound','aria-pressed'),'true');
-  const key=async label=>p.locator('#namePad').getByRole('button',{name:label,exact:true}).tap({timeout:4500});
-  const openPad=async field=>{
-   await p.tap(field);
-   await p.waitForSelector('#namePad[open]',{timeout:5000});
-   assert.ok(await p.evaluate(()=>[...document.querySelectorAll('#namePad button:not([hidden])')].every(b=>{
-    const r=b.getBoundingClientRect();
-    return r.left>=-1&&r.right<=innerWidth+1&&r.top>=-1&&r.bottom<=innerHeight+1&&r.width>=30&&r.height>=36
-   })));
-  };
-  await p.setViewportSize({width:320,height:568});await p.waitForTimeout(250);
-  await openPad('#entryName');
-  await key('ㄕ');await key('ㄢ');await key('山');await key('ABC');await key('7');await key('完成');
-  assert.equal(await p.inputValue('#entryName'),'山7');
-  await p.setViewportSize({width:844,height:390});await p.waitForTimeout(250);
-  await p.tap('#entryName');assert.equal(await p.locator('#namePad').count(),0);
-  await p.fill('#entryName','山徑 7');await p.check('#entryRegister');await p.tap('#entryGo');
-  await p.tap('#confirmCancel');
-  assert.equal(await p.inputValue('#entryName'),'山徑 7');
+  assert.deepEqual(await p.evaluate(()=>[riderInfo().garageReady,inputs,document.getElementById('menu').inert]),[true,0,false]);
+  assert.equal(await p.getAttribute('#introSound','aria-pressed'),'true');
+  await p.tap('#introSkip');await p.tap('#profileOpen');
+  assert.equal(await p.inputValue('#profileName'),'');
+  const alias=await p.inputValue('#profileAlias');
+  assert.match(alias,/^林道客\d{4}$/);
+  assert.equal(await p.evaluate(()=>localStorage.getItem('ghk/room-alias-v1/local')),alias);
+  await p.fill('#profileName','---');await p.tap('#profileSave');
+  assert.match(await p.innerText('#profileFeedback'),/名稱限/);
+  await p.fill('#profileName','山徑 7');await p.tap('#profileRegister');await p.tap('#confirmCancel');
+  assert.equal(await p.inputValue('#profileName'),'山徑 7');
   assert.equal(await p.evaluate(()=>localStorage.getItem('ghk/rider-v1')),null);
-  await p.tap('#entryGo');await p.tap('#confirmOK');
-  await p.waitForSelector('#introSkip',{timeout:10000});
+  await p.tap('#profileRegister');await p.tap('#confirmOK');
+  await p.waitForFunction(()=>riderInfo().name==='山徑 7');
+  assert.equal(await p.inputValue('#profileAlias'),alias);
   await hearIdle(p,1);
   const saved=await p.evaluate(()=>JSON.parse(localStorage.getItem('ghk/rider-v1')));
   assert.equal(saved.name,'山徑 7');
@@ -87,15 +81,16 @@ const fs=require('node:fs'),{chromium}=require('playwright'),assert=require('nod
   await p.tap('#introSkip');
   for(const [width,height] of [[844,390],[390,844],[667,375]]){
    await p.setViewportSize({width,height});await p.waitForTimeout(200);
-   await p.tap('#profileOpen');assert.equal(await p.inputValue('#profileName'),saved.name);
+
    if(width===390){
-    await openPad('#profileName');await key('清除');await key('ㄑ');await key('ㄧ');await key('ˊ');await key('騎');
-    await key('ABC');await key('大寫');await key('B');await key('退格');await key('A');await key('完成');
-    assert.equal(await p.inputValue('#profileName'),'騎A');
-    await openPad('#profileName');await key('清除');await key('取消');
-    assert.equal(await p.inputValue('#profileName'),'騎A');
-    assert.equal(await p.evaluate(()=>riderInfo().name),saved.name)
+    await p.waitForSelector('#turnPrompt[open]');
+    await p.setViewportSize({width:844,height:390});
+    await p.waitForSelector('#turnPrompt',{state:'detached'})
    }
+   await p.tap('#profileOpen');assert.equal(await p.inputValue('#profileName'),saved.name);
+   assert.equal(await p.inputValue('#profileAlias'),alias);
+   await p.tap('#profileName');assert.equal(await p.locator('#namePad').count(),0);
+   await p.fill('#profileName','騎A');assert.equal(await p.evaluate(()=>riderInfo().name),saved.name);
    await p.tap('#profileSync');
    assert.equal(await p.getAttribute('#privateCode','type'),'password');
    await p.tap('#revealCode');assert.ok(await p.inputValue('#privateCode')===saved.code);
@@ -109,13 +104,18 @@ const fs=require('node:fs'),{chromium}=require('playwright'),assert=require('nod
   const q=await open(true);
   await hearIdle(q,2);
   assert.equal(await q.evaluate(()=>inputs),0);
-  await q.tap('#entrySwitch');await q.fill('#entryCode','100');await q.tap('#entryGo');
-  assert.ok(await q.isVisible('#welcomeError'));
-  await q.fill('#entryCode',saved.code);await q.tap('#entryGo');await q.tap('#confirmOK');
-  await q.waitForSelector('#introSkip',{timeout:10000});
+  await q.tap('#introSkip');await q.tap('#profileOpen');
+  const secondAlias=await q.inputValue('#profileAlias');
+  assert.match(secondAlias,/^林道客\d{4}$/);
+  await q.tap('#profileSync');
+  await q.fill('#restoreCode','100');await q.tap('#restoreForm button');
+  assert.match(await q.innerText('#profileFeedback'),/32/);
+  await q.fill('#restoreCode',saved.code);await q.tap('#restoreForm button');await q.tap('#confirmOK');
+  await q.waitForFunction(()=>riderInfo().name==='山徑 7');
+  await q.tap('#profileEdit');assert.equal(await q.inputValue('#profileAlias'),secondAlias);
   await hearIdle(q,2);
   assert.equal(await q.evaluate(()=>riderInfo().name),saved.name);
   assert.deepEqual(errors,[]);
-  console.log('PASS: hands-free autoplay before nickname and on reload, optional online profile, remembered nickname, sync code recovery on another device')
+  console.log('PASS: direct entry, persistent device alias, hands-free autoplay on first visit and reload, optional online profile, remembered nickname, sync code recovery on another device')
  }finally{await browser.close()}
 })().catch(e=>{console.error(e);process.exitCode=1})

@@ -1,5 +1,10 @@
 # 開發與部署指南
 
+## 0.62.5 免取名進站
+
+- 完成車庫載入及手機方向提示後直接依原設定啟動導覽。用 `node entry-test.cjs` 檢查空白名稱、怠速、註冊取消與同步碼還原。
+- 玩家名稱與公開顯示名稱分開儲存。首次開啟個人設定或公開房間時，若尚無公開名稱，產生「林道客」加四位數並沿用原本的本機儲存鍵。不同收藏身分各自保留，若瀏覽器拒絕儲存，僅於當次頁面生效。用本機版建置跑 `node room-test.cjs` 和 `node sync-test.cjs`。
+
 ## 0.62.4 繞 8 字修正與回車庫流程
 
 - 完騎和成果頁按鈕皆為「回到車庫」。完整教學完成時先記錄 `report`，保留到成果查看與單段重練結束。在車庫內才開啟 `handoff` 對話框，按「開始介面導覽」後切到 `tips` 的「挑一台喜歡的車」。中途離場或已停用導覽的玩家可直接回車庫。
@@ -518,7 +523,7 @@ Windows、Intel Iris Xe、Chrome／ANGLE D3D11。以下為同一版各 12 秒的
 
 `hosting/idle-clip.mjs` 以 48 kHz 合成 CRF300L 暖機後的 24 個怠速週期，套用和車庫相同的濾波參數，將 24 kHz 單聲道 WAV 內嵌在首頁。第一拍和最後一拍都在波形較小處留出過渡。修改引擎濾波器或音量時，同步檢查此檔與 `src/motor-output.js`。
 
-載入畫面消失後，`updateAudioMix()` 在頁面首次可見時嘗試自動播放，不等待暱稱送出或導覽結束。若即時引擎已就緒，直接播放合成音。否則 `src/idle-attack.js` 先嘗試播放首段怠速，若瀏覽器封鎖兩條音訊路徑，玩家第一次操作暱稱視窗、導覽或車庫時，直接在輸入事件中再次請求播放。按鈕狀態只看玩家的靜音設定，操作聲音開關時不會觸發這條備援。`node entry-test.cjs` 驗證首次進站與重載都能在零操作下出聲，`node mobile-audio-test.cjs` 驗證封鎖時選「先逛車庫」即可播放。`node audio-activation-test.cjs` 另驗證首次操作就是靜音時不會提早發聲。
+載入畫面消失後，`updateAudioMix()` 在頁面首次可見時嘗試自動播放，不等待導覽結束。若即時引擎已就緒，直接播放合成音。否則 `src/idle-attack.js` 先嘗試播放首段怠速，若瀏覽器封鎖兩條音訊路徑，玩家第一次操作暱稱視窗、導覽或車庫時，直接在輸入事件中再次請求播放。按鈕狀態只看玩家的靜音設定，操作聲音開關時不會觸發這條備援。`node entry-test.cjs` 驗證首次進站與重載都能在零操作下出聲，`node mobile-audio-test.cjs` 驗證封鎖時選「先逛車庫」即可播放。`node audio-activation-test.cjs` 另驗證首次操作就是靜音時不會提早發聲。
 
 播放首段時，先確認即時引擎已輸出波形，再用媒體播放位置和音訊輸出時鐘安排下一拍。即時引擎會在靜音時調整曲軸相位，於最後 18 毫秒逐漸恢復音量，預留壓縮器的 6 毫秒延遲。若即時音訊延後啟動，首段會繼續循環，直到測得引擎波形。4.35 秒的逾時只適用於播放位置卡住的音檔。若首段無法及時播放且即時引擎已有輸出，會直接切回即時合成。靜音、換車和離頁會撤銷交接，立即試聽則等音訊時鐘啟動就接手。
 
@@ -613,7 +618,7 @@ node build.mjs
 - `traffic.js` 的 `readLine` 依前方彎度、坡度與障礙收回提速，積水及停車區不加速。自駕巡航目標最多提高 16%，慢速陪騎者也會略為加快。用 `node trail-test.mjs` 比較固定視距的目標速度。要比較實際進度，可讓 CRF300L 在晴天從第一條路線起點自駕 90 秒，記錄 `p.pilot.d`，再清除車流重跑。跟車距離、煞車與待避都會影響結果。
 - `model/protection.js` 負責玩家護具。靴筒、腳掌和護膝分別掛在小腿、腳踝及膝蓋的活動節點，手套的指節在 `camera.js` 跟隨拉桿。變更後以 `node starter-test.cjs` 核對發動接觸點，以 `node ride-test.cjs` 檢查騎姿和渲染。修改排氣管、後煞、踩發桿或腿部關節後，先執行 `node build.mjs`，再執行 `node foot-clearance-test.cjs` 檢查腳踏支點與網格穿透。參考[護具資料](rider-gear.md)。
 - `profile.js` 管理本機暱稱、公開身分與同步碼。排行榜的查詢欄只讀取名次。用 `node sync-test.cjs` 驗證查詢、改名、跨裝置及身分隔離。
-- `welcome.js` 在網站首次進站時帶入暱稱。優先使用已登錄身分，再讀本機 `ghk/display-name`。在等候輸入時分批預備聲音。登入與「個人設定」共用同一組身分。
+- `standings.js` 優先使用已登錄身分，再讀本機 `ghk/display-name`。未設定則留白。`garage.js` 利用車庫空閒時間分批準備聲音。
 - `standings.js` 在起跑後立即非同步取憑證。`navigation.js` 在各關卡記下分段時間。啟用自駕會撤銷憑證，完騎也再次檢查資格。排行榜由獨立的 [Worker 和 D1](../leaderboard/README.md) 提供，推送 main 只更新 Beta 遊戲前端。
 - 計時路線的 `complete()` 在過線的物理步更新時鐘、儲存完騎紀錄並呼叫 `standings.finish()`。慢動作只推進車輛及場景，停止累加 `elapsed`、分段、實騎距離和孤輪紀錄。`endFinishShot()` 在鏡頭復原後開啟結算視窗，跳過動畫也走同一流程。
 - 用 `node ride-test.cjs` 在本機測試排行榜。測試預填四條路線的前段分段成績，從終點前 53 公分以實際物理步進通過計時線。逐幀比對時鐘和視野，再核對最後分段、送出的成績、測試資料庫、個人最佳與軌跡末點。測試資料只寫入本機記憶體和測試瀏覽器。
@@ -1043,7 +1048,7 @@ measure.cjs 使用 1280 × 720 的無頭 Chrome，記錄車庫與起跑準備時
 
 ## 手機暱稱鍵盤
 
-`src/name-pad.js` 只在遊戲自行旋轉畫面時處理暱稱，不接管個人同步碼。注音候選來自 [小麥注音 BPMFBase.txt](https://github.com/openvanilla/McBopomofo/blob/master/Source/Data/BPMFBase.txt) 的 Big5 漢字，依帶聲調讀音分組，常用暱稱字優先。字表與 MIT 授權全文隨 `src/data/name-readings.js` 打包，輸入時不必查詢外部服務。執行 `node entry-test.cjs` 檢查首次進站、橫式鍵盤、暱稱編輯及同步碼取回。
+`src/name-pad.js` 只在遊戲自行旋轉畫面時處理暱稱，不接管個人同步碼。注音候選來自 [小麥注音 BPMFBase.txt](https://github.com/openvanilla/McBopomofo/blob/master/Source/Data/BPMFBase.txt) 的 Big5 漢字，依帶聲調讀音分組，常用暱稱字優先。字表與 MIT 授權全文隨 `src/data/name-readings.js` 打包，輸入時不必查詢外部服務。執行 `node entry-test.cjs` 檢查首次進站、轉向提示、暱稱編輯及同步碼取回。
 
 ## 發動與教學驗證
 

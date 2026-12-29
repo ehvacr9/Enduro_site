@@ -41,8 +41,6 @@ async function boot(browser,mobile){
   await page.waitForSelector('#homeGuide[open]')
  }
  if(mobile)await page.tap('#homeLater');
- await page.fill('#entryName','LocalQA');
- await page.click('#entryGo');
  await page.waitForSelector('#introNext');
  return {page,errors}
 }

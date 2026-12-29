@@ -69,7 +69,7 @@ const fs=require('node:fs');
   const info=JSON.parse(manifest.data);
   assert.deepEqual([info.display,info.orientation,info.start_url,info.scope],['fullscreen','any',origin,origin]);
   assert.deepEqual(info.icons.map(i=>i.sizes),['192x192','512x512']);
-  // LINE gives external-browser instructions before name entry.
+  // LINE gives external-browser instructions before the ride invitation.
   await page.waitForSelector('#homeGuide[open]');
   // A later change in orientation still preserves the WebView layout.
   await page.setViewportSize(phone.viewport);await insets(0,0,47,24);
@@ -92,12 +92,10 @@ const fs=require('node:fs');
    await page.waitForFunction(()=>!document.getElementById('turnPrompt'),null,{polling:50,timeout:4000})
   }finally{await page.evaluate(()=>restoreFrames())}
   await bounds('#homeExternal');await bounds('#homeLater');
-  assert.ok(await page.isHidden('#entryGo'));
+  assert.ok(await page.isHidden('#introGuide'));
   assert.equal(await page.getAttribute('#homeExternal','href'),origin+'?openExternalBrowser=1');
   await tap('#homeLater');
-  await page.waitForSelector('#entryGo');
-  await page.locator('#entryName').evaluate(input=>{input.value='Trail43'});
-  await tap('#entryGo');
+  assert.equal(await page.locator('#riderEntry').count(),0);
   await page.waitForSelector('#introSkip');await bounds('#introGuide');
   assert.ok(await page.isHidden('#introPreference'));
   await bounds('#introSkip');await bounds('#introNext');

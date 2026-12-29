@@ -117,7 +117,7 @@ for(const event of ['pointerdown','pointerup','pointercancel','mousedown','click
    return
   }
   if(!turnedScreen)return;
-  const input=e.target.closest?.('#entryName,#profileName,#profileAlias,#profilePlate');
+  const input=e.target.closest?.('#profileName,#profileAlias,#profilePlate');
   if(!input)return;
   e.preventDefault();
   if(event==='pointerdown'&&e.pointerType==='touch'&&e.isPrimary)

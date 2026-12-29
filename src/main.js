@@ -639,10 +639,10 @@ document.addEventListener('visibilitychange',()=>{
 // 接手網站預先建立的無聲輸出，並行準備風聲、雨聲與路面聲。
 startAudio();
 $('routeSelect').onclick=routePanel;switchRoute(trails.length);
-// 先送出地形工作；首次進站可在建場與準備車款的同時填寫名稱。
+// 車款和地形並行準備，進入車庫不需要建立身分。
 prepareField();
 const launchScreen=phoneLaunch.ready?phoneLaunch.ready.then(offerHomeScreen):offerHomeScreen();
-const riderEntry=launchScreen?launchScreen.then(()=>welcomeRider()):welcomeRider();
+if(standings.online&&!standings.user())rideHistory.load().catch(()=>{});
 thumbnails();choose(0);resize();
 showInterruptedLoad();
 $('loadBike').src='previews/0.webp';$('loadBike').hidden=false;
@@ -762,12 +762,10 @@ async function startGarageFrames(){
   checkDrawingContext();
   last=performance.now();lastAz=azimuth;lastChoice=selected;
   $('loader').hidden=true;
-  const welcome=riderEntry;
-  if(!welcome)$('menu').inert=false;
+  $('menu').inert=false;
   garageReady=true;
-  // 暱稱視窗已是可操作的首頁。音效不等送出表單或結束導覽。
   if(audio)updateAudioMix();else startAudio();
-  if(welcome){await welcome;$('menu').inert=false}
+  warmGarageSounds();
   last=performance.now();
   requestAnimationFrame(tick);
   orientationGuide.onEntry()

@@ -597,8 +597,9 @@ function metrics(stage,{samples:s,network:n,longTasks,costs,tally,lookups,lookup
    }
    await page.click('#onlineRide');await page.waitForSelector('#accept:enabled');
    const expectedAlias=await page.textContent('#roomName');
-   assert.ok(expectedAlias&&expectedAlias!=='TestRider');
-   await page.click('#accept');await page.click('#confirmOK');
+   assert.match(expectedAlias,/^林道客\d{4}$/);
+   await page.click('#accept');
+   assert.ok((await page.innerText('#confirmNote')).includes(expectedAlias));await page.click('#confirmOK');
    // Reserve the first launch slot for the viewed rider before filling the rest.
    await page.waitForFunction(()=>document.getElementById('hud').classList.contains('inRoom'));
    assert.equal(roomAlias,expectedAlias);
