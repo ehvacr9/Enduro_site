@@ -30,7 +30,6 @@ const assert=require('node:assert/strict');
    assert.equal(await page.isVisible('#guide'),false)
   };
   await page.goto(pathToFileURL('dist/index.html').href);
-  await page.tap('#turnNow');
   await page.waitForSelector('#introSkip');
   await tap('#introSkip');
   for(const [name,icon] of [['看儀表','speedometer'],['看全車','camera']]){
@@ -52,8 +51,8 @@ const assert=require('node:assert/strict');
   assert.match(await page.innerText('#chooseTilt'),/推薦/);
   await tap('#chooseArrows');
   await page.waitForSelector('#introGuide.briefing[open]');
-  const instructions=await page.innerText('#introText');
-  assert.match(instructions,/發動/);
+  const instructions=await page.textContent('#introText');
+  assert.match(instructions,/左轉.*右轉.*前傾.*後傾.*發動/s);
   assert.doesNotMatch(instructions,/空白鍵|Shift/);
   await tap('#introNext');
   assert.equal(await page.locator('.drive.turn:visible').count(),2);
@@ -88,7 +87,7 @@ const assert=require('node:assert/strict');
    assert.ok(coach[0]<height*.30&&coach[1]<coach[0]&&coach.slice(2).every(Boolean));
    const boxes=await mainBoxes();
    for(const box of boxes){
-    assert.ok(box.left>=edge&&box.right<=width-edge&&box.bottom<=height-bottom);
+    assert.ok(box.left>=0&&box.top>=0&&box.right<=width+1&&box.bottom<=height+1,JSON.stringify(box));
     assert.ok(box.width>=(box.shift?44:box.clutch?54:64)&&box.height>=(box.clutch?120:height<=315?40:44),JSON.stringify(box));
     assert.ok(box.right<=width*.3||box.left>=width*.7,'controls should leave the middle of the road clear')
    }
@@ -102,10 +101,20 @@ const assert=require('node:assert/strict');
    const lever=await page.locator('#padClutch').boundingBox();
    const up=await page.locator(ctl('ShiftLeft')).boundingBox(),down=await page.locator(ctl('ControlLeft')).boundingBox();
    assert.ok(up.x===down.x&&up.width===down.width&&up.y+up.height<down.y&&up.width>=80);
-   assert.ok(lever.x>=edge&&lever.x+lever.width<=horn.x&&leg.y+leg.height<=horn.y&&light.y+light.height<=leg.y&&leg.x<width*.32);
+   assert.ok(lever.x>=0&&lever.x+lever.width<=horn.x&&leg.y+leg.height<=horn.y&&light.y+light.height<=leg.y&&leg.x<width*.32);
    assert.equal(await page.locator('#padLeft button').count(),2);
   }
   console.log('Both garage icons and six landscape layouts passed');
+  // Exercise both axes before ignition, then check that the prompt moves on to the starter.
+  for(const key of ['ArrowLeft','ArrowRight','KeyW','KeyS']){
+   await page.waitForSelector(ctl(key)+'.lessonCue',{timeout:5000});
+   await fingers('touchStart',key);
+   await page.waitForTimeout(650);
+   await fingers('touchEnd');
+   await page.waitForTimeout(350)
+  }
+  await page.waitForSelector('#padStart.lessonCue',{timeout:5000});
+  assert.match(await page.textContent('#lessonText'),/發動/);
   const axis=()=>page.getAttribute('#miniAxis','aria-pressed');
   const original=await axis();await tap('#miniAxis');assert.notEqual(await axis(),original);
   await tap('#miniAxis');assert.equal(await axis(),original);

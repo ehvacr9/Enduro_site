@@ -306,16 +306,8 @@ const orientationGuide=(()=>{
   if(!hiddenOnEntry())openGarage()
  }
  function afterRide(){
-  if(phase!=='core'){
-   if(!record.drill&&!hiddenOnEntry())phase='report';
-   return false
-  }
-  phase='report';lesson=false;
-  showBox('完成一圈了！','<div id="lapWelcome"><p>回車庫看看，挑一台下次想騎的車。</p>'+
-   '<button id="viewPractice">查看練習成果 '+icon('right')+'</button></div>','回到車庫',garageMode);
-  $('viewPractice').onclick=showLessonReport;
-  $('close').onclick=garageMode;
-  return true
+  if(phase==='core'||!hiddenOnEntry())phase='report';
+  lesson=false
  }
  function onGarage(){
   const finished=phase==='report';

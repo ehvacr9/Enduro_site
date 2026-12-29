@@ -33,7 +33,7 @@ function lessonBriefing(i){
   ['收油，按住 [空白鍵]','按 [左 Ctrl] 降一檔','放開 [空白鍵] 接回動力'],
   [body(false)+'，增加前輪負重',body(true)+'，重心移向後輪',centerCue()+'，保持直行'],
   [touchRide?'右彎長按[右腿]，左彎長按[左腿]':'右彎長按 [D]，左彎長按 [A]',
-   '先繞遠錐右迴轉，再繞近錐左迴轉',
+   '沿錐道到遠端右迴轉，穿過中央再左迴轉',
    '出彎就放開，收腿後再換邊'],
   touchRide?['輕推[油門]，保持低速','從[離合器]頂端下拉到橘色帶','保持小油門，放開[離合器]']:
    ['輕點 [↑]，低速直行','按住 [空白鍵] 片刻卸力','放開 [空白鍵]，輕補 [↑]'],
@@ -140,7 +140,7 @@ function showPracticeDemo(i,place,format){
    if(i===legLesson){
     const left=floor((time-start)/(duration*lines.length))%2;
     el('svg').style.transform=left?'scaleX(-1)':'';
-    // 圖上方固定為遠錐，切換左右腿時保持路線方向不變。
+    // 圖上方固定為遠端彎道，切換左右腿時保持路線方向不變。
     el('.eightDiagram').setAttribute('transform',left?'translate(52 0) scale(-1 1)':'');
     el('.farTurn').style.opacity=left?.35:1;
     el('.nearTurn').style.opacity=left?1:.35;

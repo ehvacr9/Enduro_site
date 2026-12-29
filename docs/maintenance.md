@@ -74,6 +74,13 @@
 - `legTurnSide` 供提示及教學共用。乾地亮框限極低速急轉，泥濘打滑則依車身傾側提示，限可落腳範圍 0.42 到 4.65 m/s。`dabFlash` 只延長短暫點地的文字回饋 160 毫秒，不延長支撐力。
 - 建置後執行 `node mobile-leg-gyro-test.cjs`。Chrome 模擬橫向手機，經校正與實際觸控流程後，再對 19 車重播雙向陀螺儀操作。固定縱向速度以便比較，輸入每秒 60 次，物理每秒 120 步。涵蓋迴轉、連彎、泥地滑胎與反打、外腳、留錯腳和手震。測試不代表實機感測器延遲。
 
+### 0.57.0 橫向開場、教學結束與原地轉向
+
+- 網頁應用程式資訊清單指定 `landscape`。瀏覽器不提供原生方向鎖定時，由 `hosting/phone-styles.mjs` 產生的 CSS 與 `src/display.js` 共同轉換視口及觸控座標。開場不再等候手機旋轉。執行 `node mobile-display-test.cjs`、`node home-screen-test.cjs` 及 `node mobile-loading-test.cjs`。
+- `finishLesson` 顯示完整教學的結束視窗，`orientationGuide.afterRide` 只設定回車庫後的導覽。單段重練仍直接顯示成果。建置後跑 `node tutorial-test.cjs --shots`、`node mobile-guides-test.cjs --shots` 和 `node departure-test.cjs 390 812 1366`。
+- `figureEightCones` 共用導航的圓心、半徑及取樣線，排除距離任一進出線或彎道中心線不足 1.92 公尺的候選錐。用 `node practice-test.mjs` 驗證 19 款車都能走完兩圈弧線並換腳，用 `node mobile-cone-test.cjs --shots` 取得俯視圖。
+- [原地轉向聲的參考、限制及測試](steering-sound.md)。建置後執行 `node mobile-steering-sound-test.cjs`。
+
 ### 0.56.0 安全錐與兩輪接觸
 
 - `src/tutorial.js` 的 `advancePracticeCones` 每個物理步讀取兩輪的實際軌跡，分開判斷初次撞擊與其後每輪的承壓。重練時一併清除接觸狀態及實例矩陣變形。得分仍由 `practiceCones` 處理。

@@ -4,6 +4,22 @@ const {phoneTest,assert}=require('./mobile-test-phone.cjs');
 function probe(){
  window.inCourse=()=>mode==='ride'&&$('countdown').hidden;
  window.drillCones=()=>{pauseRide();check=plan.targets.length;retryLesson(2)};
+ window.eightPreview=()=>{
+  const loop=plan.eight,t=(loop.near+loop.far)/2;
+  const [x,z]=dinghu.point(0,t);
+  const cam=new T.OrthographicCamera(-19,19,9.4,-9.4,.1,56);
+  cam.position.set(x,getHeight(x,z)+20,z);
+  cam.up.set(dinghu.fz,0,-dinghu.fx);
+  cam.lookAt(x,getHeight(x,z),z);
+  // Move the active camera too so terrain visibility follows the preview instead of the third lesson.
+  check=legLesson;setPracticeArea(check,true);
+  const q=along(loop.begin+4);
+  resetState(q.s);p.x=q.x;p.z=q.z;p.heading=q.heading;p.nav=q;
+  contactRide(0,true);view(step);updateGuide(performance.now());
+  camera.position.copy(cam.position);cull();
+  renderer.render(world,cam);
+  return renderer.domElement.toDataURL()
+ };
  window.crossCone=(speed,offset,photo=false)=>{
   const {m,cone}=practiceMarkers.turns[0],q=along(m-3.4);
   resetPracticeCone(cone,practiceMarkers.props.indexOf(cone));
@@ -50,5 +66,9 @@ phoneTest(probe,async(page,send)=>{
  assert.ok(left.fallen&&right.fallen&&left.correction*right.correction<0&&left.rear<0&&right.rear<0);
  for(const r of [slow,fast])assert.ok(r.fallen&&r.front>=0&&r.rear>r.front&&r.squeeze>.6&&r.brace>0);
  assert.ok(fast.rear-fast.front<slow.rear-slow.front);
+ if(process.argv.includes('--shots')){
+  const shot=await page.evaluate(()=>eightPreview());
+  require('node:fs').writeFileSync('dist/eight-top.png',Buffer.from(shot.split(',')[1],'base64'))
+ }
  console.log('Passed mobile third-person ride: miss, mirrored glances and independent wheel contacts')
 }).catch(error=>{console.error(error);process.exitCode=1});

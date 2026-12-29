@@ -762,6 +762,7 @@ function trackSound(node){
 }
 function clearRideSounds(){
  if(!audio)return;
+ steeringNoise.silence(true);
  garageCues.stop();
  for(const node of shortSounds){node.disconnect();node.stop()}
  shortSounds.clear();
@@ -818,7 +819,7 @@ function updateAudioMix(returning=false){
  if(mode!=='ride'||muted)mixTraffic();
  const sleeping=shouldSuspendAudio();
  soundOutput.traffic.gain.setTargetAtTime(!sleeping&&(mode==='ride'||roomListening())?.53:0,audio.currentTime,.02);
- if(mode!=='ride')silenceWeather();
+ if(mode!=='ride'||sleeping)silenceWeather();
  // 教學、暫停和短暫看圖都先淡出，避免每次返回都得重新啟動輸出。
  if(sleeping)scheduleAudioIdle();
  else{resumeSound();if(!engineNode)soundOutput.demand()}
@@ -890,6 +891,7 @@ function startAudio(){
 let lastMotor='',lastRide=null;
 function silenceWeather(){
  if(!audio)return;
+ steeringNoise.silence();
  for(const gain of [wind,scrubGain,rainGain]){
   gain.gain.cancelScheduledValues(audio.currentTime);
   gain.gain.setTargetAtTime(0,audio.currentTime,.012)
@@ -910,12 +912,93 @@ function rideMotorFrame(){
  const rpm=p.walk.hold?b.idle:mix(p.rpm,b.idle*.48,smooth(.14,.42,p.stallTime));
  return {rpm:p.stalled?0:rpm,stalled:p.stalled,throttle,load,coast,shift:p.gearEvent||null}
 }
+// 以胎面低頻摩擦和不規則顆粒合成低速轉向聲。紅土與鋪面沿用相同地面編號，另查前輪所在路段。
+const steeringNoise=(()=>{
+ // 底噪共振、顆粒共振、每秒顆粒數、尾音秒數、顆粒比例、相對音量
+ const surfaces=[
+  [365,1190,140,.012,.43,.82], // 紅土
+  [470,2380,76,.009,.83,1],   // 碎石
+  [192,580,31,.031,.38,.88],  // 泥水
+  [510,1790,87,.018,.49,.67], // 雜草邊坡
+  [416,1440,61,.024,.32,.56], // 草地
+  [695,2820,42,.015,.79,.83], // 林下落葉
+  [265,780,112,.006,.32,.92]  // 柏油
+ ];
+ const samples=[];
+ let source,gain,material=-1,owner,x=Infinity,z=Infinity;
+ function texture(id){
+  if(samples[id])return samples[id];
+  const [low,high,density,tail,grit]=surfaces[id],hz=16000;
+  const buffer=audio.createBuffer(1,hz,hz),out=buffer.getChannelData(0);
+  const decay=exp(-1/(hz*tail)),pole=id===6?.983:.926;
+  const a=2*pole*cos(TAU*low/hz),b=2*.84*cos(TAU*high/hz);
+  let last=0,older=0,grain=0,prev=0,peak=0,energy=0,envelope=0,shape=0;
+  for(let i=0;i<hz;i++){
+   // 小石和枯葉是短促的碎響；柏油保留橡膠黏滑的窄頻顫動。
+   envelope=Math.random()<density/hz?.25+.75*Math.random():envelope*decay;
+   if(i%340===0)shape=.48+.52*Math.random();
+   const noise=Math.random()*2-1;
+   const body=a*last-pole*pole*older+(1-pole)*noise;
+   older=last;last=body;
+   const edge=b*grain-.84*.84*prev+.16*(Math.random()*2-1);
+   prev=grain;grain=edge;
+   const value=(body*(1-grit)*low/370+edge*grit*envelope*2.9)*shape;
+   out[i]=value*min(1,i/45,(hz-1-i)/45);
+   energy+=out[i]*out[i];peak=max(peak,abs(out[i]))
+  }
+  const scale=min(.92/peak,.145/sqrt(energy/hz));
+  for(let i=0;i<hz;i++)out[i]*=scale;
+  return samples[id]=buffer
+ }
+ function silence(hard=false){
+  if(!gain)return;
+  const now=audio.currentTime;
+  gain.gain.cancelScheduledValues(now);
+  if(hard)gain.gain.value=0;
+  else gain.gain.setTargetAtTime(0,now,.009);
+  source.stop(now+(hard?0:.06));
+  source=gain=owner=null;material=-1
+ }
+ function tick(now){
+  // 音量包絡自行收尾。直行、暫停、切到背景時不讓循環聲殘留。
+  if(owner&&owner!==p)silence(true);
+  if(!p.turnRub){
+   if(source&&now>quietAt)silence();
+   return
+  }
+  const fx=p.x+model.l*sin(p.heading),fz=p.z-model.l*cos(p.heading);
+  if(material<0||(fx-x)**2+(fz-z)**2>.22**2){
+   x=fx;z=fz;
+   const q=nearest(x,z),type=surfaceAt(q.s,q.d,q.dist,x,z);
+   const id=type===0&&sectionAt(q.s)===branchSoil.road?6:type;
+   if(id!==material){
+    silence();
+    source=audio.createBufferSource();source.buffer=texture(id);source.loop=true;
+    gain=audio.createGain();gain.gain.value=0;
+    source.connect(gain).connect(master);source.start(now,Math.random());
+    material=id;owner=p
+   }
+  }
+  const motion=sqrt(p.turnRub),wet=wx.film;
+  const load=sqrt(clamp(p.fHub.load,0,1.35));
+  const volume=.245*surfaces[material][5]*motion*load*(1-wet*(material===6?.44:.21));
+  source.playbackRate.setTargetAtTime((.68+.51*motion)*(1-.15*wet),now,.028);
+  gain.gain.cancelScheduledValues(now);
+  gain.gain.setTargetAtTime(volume,now,.009);
+  gain.gain.setTargetAtTime(0,now+.058,.025);
+  quietAt=now+.42
+ }
+ let quietAt=0;
+ return {tick,silence}
+})();
 function soundTick(data){
  if(!soundOutput?.blocked)mixTraffic();
  const start=p.startEvent;
  p.startEvent=false;p.gearEvent=null;
- if(!engineNode||!audio||muted||soundOutput.blocked||mode!=='ride')return;
+ if(!audio||muted||soundOutput.blocked||mode!=='ride')return;
  const now=audio.currentTime,road=p.surface,velocity=p.v;
+ steeringNoise.tick(now);
+ if(!engineNode)return;
  if(lastMotor!==b.code||p!==lastRide){data.s=motorConfig(b);data.reset=true;lastRide=p;lastMotor=b.code}
  // 僅處理通過離合器及倒車判定的發動事件。同幀剛啟用聲音時也從靜止開始。
  if(start&&p.startMotion&&!data.stalled){

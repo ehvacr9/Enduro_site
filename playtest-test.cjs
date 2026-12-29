@@ -33,8 +33,9 @@ async function boot(browser,mobile){
  }
  await page.goto('http://localhost/');
  if(mobile){
-  await page.waitForSelector('#turnNow');
-  await capture(page,'portrait');
+  await page.waitForSelector('#homeGuide[open]');
+  assert.notEqual(await page.evaluate(()=>getComputedStyle(document.body).transform),'none');
+  await capture(page,'landscape-fallback');
   await page.setViewportSize(screen)
  }
  if(mobile)await page.tap('#homeLater');

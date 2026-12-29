@@ -13,7 +13,6 @@ const assert=require('node:assert/strict');
   page.setDefaultTimeout(65000);
   page.on('pageerror',e=>errors.push(e.message));
   await page.goto(pathToFileURL('dist/index.html').href);
-  await page.tap('#turnNow');
   await page.tap('#introSkip');
   const frame=()=>page.evaluate(()=>new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(()=>resolve()))));
   async function tap(selector){
@@ -47,8 +46,9 @@ const assert=require('node:assert/strict');
    await tap(selector);assert.equal(await page.getAttribute(selector,'aria-pressed'),'true');
    const lock=()=>page.locator('#lockRoute').boundingBox();
    const box=await lock();
-   assert.ok(box.x>=insets.left-1&&box.y>=insets.top-1&&box.x+box.width<=width-insets.right+1&&
-    box.y+box.height<=height-insets.bottom+1&&Math.min(box.width,box.height)>=44,
+   // Edge-to-edge layout uses the full visual viewport. Check both bounds and actual hit testing.
+   assert.ok(box.x>=0&&box.y>=0&&box.x+box.width<=width+1&&
+    box.y+box.height<=height+1&&Math.min(box.width,box.height)>=44,
     width+'x'+height+' '+JSON.stringify(box));
    if(height===295||width===320){
     const map=await page.locator('#boardMap').boundingBox();

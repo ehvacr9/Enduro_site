@@ -593,6 +593,10 @@ const fs=require('node:fs'),{chromium}=require('playwright'),assert=require('nod
    assert.ok(await page.evaluate(()=>!document.querySelector('#hud').inert&&!document.querySelector('#scene').inert))
   }
   await verifyFinish(true);
+  assert.equal(await page.innerText('#heading'),'新手教學已完成');
+  assert.ok(await page.isVisible('#lapWelcome')&&await page.isHidden('#lessonReport'));
+  if(process.argv.includes('--shots'))await page.screenshot({path:'dist/lesson-done.png'});
+  await page.click('#viewPractice');
   assert.match(await page.innerText('#heading'),/新手教學已完成/);
   assert.match(await page.innerText('#details'),/12 \/ 12/);
   const results=await page.locator('#lessonReport .earned').allTextContents();
@@ -647,6 +651,7 @@ const fs=require('node:fs'),{chromium}=require('playwright'),assert=require('nod
      assert.deepEqual(await page.evaluate(()=>[practiceState()[0],finishFrames.at(-1).fov]),['pause',0])
     }
    }
+   assert.ok(await page.isVisible('#lapWelcome'));
    await page.click('#accept');await page.waitForSelector('#menu');
    await retainedLesson()
   }

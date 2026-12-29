@@ -228,6 +228,9 @@ phoneTest(install,async(page,send)=>{
   await resize(size);
   const results=[];
   await page.evaluate(()=>showResults());
+  assert.equal(await page.innerText('#heading'),'新手教學已完成');
+  if(process.argv.includes('--shots'))await page.screenshot({path:'dist/finish-'+size[0]+'.png',scale:'css'});
+  await page.tap('#viewPractice');
   for(const [name,count] of [['results',18],['stages',16],['drill',18]]){
    if(name==='stages')await page.tap('#lessonFrom');
    if(name==='drill'){

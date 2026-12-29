@@ -225,9 +225,7 @@ const rideDisplay=(()=>{
  screen.orientation?.addEventListener?.('change',turned);
  document.addEventListener('visibilitychange',()=>{if(!document.hidden)settleScreen()});
  settleScreen();measureScreen();
- if(window.phoneTurnReady){
-  // 先讓裝置自行旋轉。轉橫或手動選擇後，才請求方向鎖定並再次量測版面。
-  window.phoneTurnReady.then(()=>{turned();landscape();settleScreen()})
- }else if(touchRide)landscape();
+ // 從首幀套用橫向版面。原生方向鎖定失敗時，維持 CSS 旋轉與相同觸控座標。
+ if(touchRide)landscape();
  return {start,park,launched,settleScreen}
 })();

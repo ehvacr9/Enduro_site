@@ -12,10 +12,6 @@
 <style>html,body{margin:0;background:#0a1919}</style>
 <title>光華坑林道  /  GUANGHUA ENDURO {{VERSION}}</title>
 <script>
-// 保留手機實際方向，讓玩家先在直式載入畫面看到轉向提示。
-const phoneLaunch=matchMedia('(any-pointer: coarse)').matches&&Math.min(screen.width,screen.height)<=600;
-if(phoneLaunch&&matchMedia('(orientation:portrait)').matches)
- document.documentElement.classList.add('portraitBoot');
 // Apply the full background before the first WebGL sizing pass.
 if(navigator.standalone||matchMedia('(display-mode: standalone), (display-mode: fullscreen)').matches)
  document.documentElement.classList.add('installedGame');
@@ -28,7 +24,7 @@ window.addEventListener('beforeinstallprompt',event=>{
 if(location.protocol.startsWith('http')){
  const base=new URL('./',location.href).href;
  const manifest={name:'光華坑林道 · Guanghua Enduro',short_name:'光華坑林道',lang:'zh-Hant',
-  id:base,scope:base,start_url:base,display:'fullscreen',orientation:phoneLaunch?'any':'landscape',
+  id:base,scope:base,start_url:base,display:'fullscreen',orientation:'landscape',
   icons:[{src:document.getElementById('appIcon').href,sizes:'192x192',type:'image/png'},
          {src:'data:image/png;base64,{{ICON512}}',sizes:'512x512',type:'image/png'}],
   background_color:'#0a1919',theme_color:'#0a1919'};
@@ -39,25 +35,6 @@ if(location.protocol.startsWith('http')){
 }
 </script>
 <link rel="stylesheet" href="styles.css?v={{VERSION}}">
-<style>
-/* 這段使用裝置本身的座標，不經過遊戲橫向版面的 CSS 轉換。 */
-#turnPrompt{display:none}
-html.portraitBoot body{width:100vw;height:100vh;height:100dvh;transform:none}
-.portraitBoot #loader{place-items:safe center;padding:20px}
-.portraitBoot #loader .stage{width:min(100%,396px)}
-.portraitBoot #loadTitle{font-size:clamp(27px,8vw,36px)}
-.portraitBoot #loader .rangeArt{height:clamp(90px,21dvh,172px)}
-.portraitBoot #loader:not(.failed) #turnPrompt{display:grid;justify-items:center;text-align:center;margin-top:clamp(16px,5dvh,48px);gap:7px}
-#turnPrompt svg{width:clamp(66px,11dvh,92px);height:auto;stroke-width:3;color:#86f5d4}
-#turnPrompt strong{font-size:clamp(21px,6vw,26px);letter-spacing:.04em}
-#turnPrompt small{font-size:14px;line-height:1.5;color:#c0d9cf}
-#turnNow{min-height:44px;padding:0 16px;border-radius:10px;background:#0e2122aa;border:1px solid #97c2b547;color:#e0f2eb;font-size:14px;margin-top:9px}
-#turnNow:active{border-color:#ff9959}
-@media(prefers-reduced-motion:no-preference){
- #turnPrompt .phoneFrame{transform-origin:48px 46px;animation:tiltPhone 3.4s ease-in-out infinite}
- @keyframes tiltPhone{0%,12%{transform:rotate(-90deg)}48%,88%{transform:none;opacity:1}94%{opacity:0}95%{transform:rotate(-90deg);opacity:0}}
-}
-</style>
 <link rel="preload" href="three.min.js?v={{VERSION}}" as="script">
 <link rel="preload" href="game.js?v={{VERSION}}" as="script">
 </head>
@@ -451,20 +428,6 @@ html.portraitBoot body{width:100vw;height:100vh;height:100dvh;transform:none}
   </div>
   <div class="loadReadout"><span id="status" role="status">正在準備車庫…</span><b id="loadPct">1%</b></div>
   <div id="loadRail" role="progressbar" aria-label="場景建置進度" aria-valuenow="1" aria-valuemin="0" aria-valuemax="100"><div id="loadBar"></div></div>
-  <section id="turnPrompt" aria-labelledby="turnTitle">
-   <svg viewBox="0 0 96 90" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-    <path d="M54 5Q74 7 82 21l-11-3m11 3-1-11" stroke="#ff9859"/>
-    <g class="phoneFrame">
-     <rect x="12" y="26" width="72" height="40" rx="8" fill="#142e2a"/>
-     <path d="M19 40v12"/>
-     <path d="M28 55l10-11 5 5 10-13 17 19" stroke-width="2.5"/>
-     <circle cx="67" cy="37" r="4" fill="#ff9859" stroke="none"/>
-    </g>
-   </svg>
-   <strong id="turnTitle">請將手機轉橫</strong>
-   <small>開啟螢幕自動旋轉，橫拿後就會滿版</small>
-   <button type="button" id="turnNow">畫面沒轉？手動切換橫向</button>
-  </section>
   <div id="stages" hidden><span>地形</span><span>林道</span><span>天氣</span><span>就位</span></div>
   <details id="loadDetails" hidden><summary>查看技術資訊</summary><code id="loadReason"></code></details>
   <button id="retryLoad" hidden>重新載入</button>
@@ -492,26 +455,6 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN
 THE SOFTWARE.
 -->
 <audio id="firstIdle" data-lead="{{IDLE_LEAD}}" preload="auto" playsinline hidden src="data:audio/wav;base64,{{IDLE_CLIP}}"></audio>
-<script>
-// 即使遊戲程式仍在下載，也能完成轉向。鎖定直向時保留手動切換。
-if(document.documentElement.classList.contains('portraitBoot')){
- window.phoneTurnReady=new Promise(resolve=>{
-  const button=document.getElementById('turnNow');
-  function rotated(){if(window.innerWidth>window.innerHeight)finish()}
-  function finish(){
-   window.removeEventListener('resize',rotated);
-   window.removeEventListener('pageshow',rotated);
-   button.removeEventListener('click',finish);
-   document.documentElement.classList.remove('portraitBoot');
-   resolve()
-  }
-  button.addEventListener('click',finish);
-  window.addEventListener('resize',rotated);
-  window.addEventListener('pageshow',rotated);
-  rotated()
- })
-}
-</script>
 <script>{{AUDIO_UNLOCK}}</script>
 <script src="three.min.js?v={{VERSION}}"></script>
 <script src="game.js?v={{VERSION}}"></script>

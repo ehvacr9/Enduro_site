@@ -115,7 +115,7 @@ function legPracticeHint(){
  if(loop){
   if(held&&held!==side)return '放開'+name(held)+'，收回腳踏';
   if(!side){
-   if(m<loop.first)return '低速沿箭頭進入 8 字，先往遠端錐筒';
+   if(m<loop.first)return '沿錐筒間的箭頭慢騎，先到遠端右迴轉';
    return '回正穿過中央，準備左迴轉'
   }
   if(!held){
@@ -715,6 +715,32 @@ function placePracticeStrips(batch,from,distances,half){
 function practiceCone(pose){
  return {pose,origin:pose.position.clone(),yaw:pose.rotation.y,fallen:false,touched:false,moving:false,contacts:0,angle:0,squeeze:0}
 }
+// 內圈擋住切彎路徑，外圈勾出兩段髮夾彎。逐點避開進場、交叉和共用的出場線。
+function figureEightCones(loop){
+ const markers=[];
+ function add(d,t){
+  const [x,z]=dinghu.point(d,t);
+  if(loop.points.some(q=>(q.x-x)**2+(q.z-z)**2<1.92**2))return;
+  const pose=new T.Object3D();
+  pose.position.set(x,getHeight(x,z)+.018,z);
+  pose.rotation.y=-atan2(dinghu.fx,-dinghu.fz);
+  markers.push(practiceCone(pose))
+ }
+ for(const sign of [-1,1]){
+  const center=sign<0?loop.near:loop.far;
+  add(0,center);
+  for(let i=-2;i<=3;i++){
+   const a=i*PI/3,r=loop.radius-2.2;
+   add(r*sin(a),center+sign*r*cos(a))
+  }
+  for(let i=-4;i<=4;i++){
+   const a=i*PI/6,r=loop.radius+2.2;
+   add(r*sin(a),center+sign*r*cos(a))
+  }
+  add(sign*3.5,(loop.near+loop.far)/2)
+ }
+ return markers
+}
 function createPracticeMarkers(){
  const root=group(world),cone=new T.Group(),props=[];
  box(cone,0x202626,0,.029,0,.47,.058,.47);
@@ -744,13 +770,7 @@ function createPracticeMarkers(){
   if(m>turns[0].m-10&&m<turns[2].m+10||m>plan.eight.begin-2&&m<plan.eight.end+2)continue;
   addCone(m,side*min(2.55,width(along(m).s)-.32))
  }
- // 兩個固定圓心各立一錐，清空轉彎路徑上的一般路側錐。
- for(const t of [plan.eight.near,plan.eight.far]){
-  const [x,z]=dinghu.point(0,t);
-  const pose=new T.Object3D();
-  pose.position.set(x,getHeight(x,z)+.018,z);pose.updateMatrix();
-  props.push(practiceCone(pose))
- }
+ props.push(...figureEightCones(plan.eight));
  const piece=cone.children[0],cones=new T.InstancedMesh(piece.geometry,piece.material,props.length);
  cones.castShadow=cones.receiveShadow=true;cones.frustumCulled=false;
  const strips=practiceStrip(false),logs=practiceStrip(true);
@@ -1097,7 +1117,15 @@ function touchLessonReport(list,first,note){
 }
 function finishLesson(){
  pauseRide();
- if(!orientationGuide.afterRide())showLessonReport()
+ if(record.drill)return showLessonReport();
+ orientationGuide.afterRide();
+ showBox('新手教學已完成','<div id="lapWelcome"><p tabindex="-1">'+icon('flag')+
+  '<span>你已騎完柏油環線。<br>回車庫挑戰林道，或選一段再練習。</span></p>'+
+  '<button id="viewPractice">查看練習成果 '+icon('right')+'</button></div>','回到車庫',garageMode);
+ $('viewPractice').onclick=showLessonReport;
+ $('close').onclick=garageMode;
+ // 將焦點交給完成說明，避免仍按著離合器或略過動畫的按鍵直接觸發回車庫。
+ $('lapWelcome').firstElementChild.focus({preventScroll:true})
 }
 function showLessonReport(){
  const skills=record.practice;

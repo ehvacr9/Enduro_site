@@ -132,7 +132,7 @@ function addFigureEight(path){
   q.heading=atan2(b.x-a.x,a.z-b.z);q.fx=sin(q.heading);q.fz=-cos(q.heading)
  }
  const extra=metres-oldEnd;
- path.eight={points,begin,end:metres,extra,first,right,second,left,near,far};
+ path.eight={points,begin,end:metres,extra,first,right,second,left,near,far,radius};
  const tail=path.nodes.filter(q=>q.metres>oldEnd);
  for(const q of tail)q.metres+=extra;
  path.nodes=[...path.nodes.filter(q=>q.metres<begin),...points,...tail];

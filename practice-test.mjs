@@ -46,6 +46,25 @@ function practiceTest(){
  const cones=new T.InstancedMesh(new T.BoxGeometry(),new T.MeshBasicMaterial(),1);
  const cone=practiceCone(new T.Object3D());
  practiceMarkers={cones,props:[cone]};
+ // 尚未發動即可轉向。停在舵角、單輪離地和感測器的小幅漂移不應持續磨胎。
+ for(const i of bikes.keys()){
+  setup(i,10);p.ignitionPending=p.stalled=true;
+  const {x,z}=p;
+  function steer(seconds){
+   let peak=0;
+   for(let n=0;n<seconds/step;n++){simulate(step);peak=max(peak,p.turnRub)}
+   return peak
+  }
+  keys.tilt=.001;
+  assert.equal(steer(.4),0);
+  keys.tilt=0;keys.ArrowRight=true;
+  assert.ok(steer(1)>.25&&p.forkTurn>.4&&!p.turnRub,b.code+' full lock');
+  keys.ArrowRight=false;
+  assert.ok(steer(.6)>.25&&!p.turnRub);
+  p.fHub.gap=.05;keys.ArrowLeft=true;
+  assert.equal(steer(.6),0);assert.ok(p.forkTurn<-.4&&p.x===x&&p.z===z)
+ }
+ console.log('Passed 19 stationary steering sweeps, release, sensor jitter, full lock and wheel lift');
  // 固定輪跡的台架，保留兩端的實際避震、胎徑及車重。速度只由碰錐改變。
  function impact(index,speed,side=0,{back=false,lift=0,air=false,heading=0,stand=0,bank=0,hold=false,down=false,clearAxle=null}={}){
   setup(index,10);record.station={};
@@ -133,13 +152,17 @@ function practiceTest(){
   assert.ok(!impact(i,2,.266).fallen)
  }
  console.log('Passed 19 bikes: two independent axles, four speeds, stand, bank, reverse, glances, airborne, stationary, wheelie and reset');
- practiceMarkers={props:[]};
  // 用實際轉向、油門與彎內腳輸入跑完 8 字，包含兩次中央交叉及重疊的出口。
- const loop=plan.eight;
+ const loop=plan.eight,markers=figureEightCones(loop);
+ const clearance=Math.min(...markers.map(item=>Math.min(...loop.points.map(q=>hypot(q.x-item.origin.x,q.z-item.origin.z)))));
+ assert.ok(markers.length>=24&&clearance>=1.92);
+ console.log('Figure eight markers and closest centreline distance',markers.length,clearance);
+ practiceMarkers={cones:new T.InstancedMesh(cones.geometry,cones.material,markers.length),props:markers};
  check=legLesson;
  for(const q of loop.points)assert.ok(abs(dinghu.lateral(q.x,q.z))<6.48,'inside asphalt lane');
  for(let i=0;i<bikes.length;i++){
   setup(i,10,3);
+  markers.forEach(resetPracticeCone);coneHits=rollHits=0;
   const q=along(loop.begin-5);
   record.station={eight:loop,from:loop.begin-5,end:plan.targets[6]};
   resetState(q.s);p.neutral=false;p.surface=0;p.heading=q.heading;p.nav={...q,metres:loop.begin-5,dist:0};
@@ -161,6 +184,7 @@ function practiceTest(){
   }
   assert.ok(p.nav.metres>=loop.end&&peak<1&&!p.fall&&!p.stalled,b.code+' figure eight');
   assert.ok(record.practice.rightLeg&&record.practice.leftLeg&&record.practice.leg&&!p.leg,b.code+' peg returns');
+  assert.ok(!coneHits&&!rollHits,b.code+' clear of every marker');
  }
  // 同一個交叉點有兩個車頭方向。R 救援後必須回到同一支線。
  let rescues=0;

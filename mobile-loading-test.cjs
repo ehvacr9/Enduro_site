@@ -17,20 +17,19 @@ const assert=require('node:assert/strict');
   const saved=()=>page.evaluate(()=>sessionStorage.getItem('ghk/scene-load'));
   const meta=page.locator('#loadMeta');
   await page.goto(pathToFileURL('dist/index.html').href);
-  await page.tap('#turnNow');
   await page.tap('#introSkip');
   assert.equal(await meta.textContent(),'');
   assert.equal(await page.locator('#list .choice').count(),19);
   assert.equal(await page.evaluate(()=>document.querySelector('#scene').getContext('webgl2').getContextAttributes().antialias),false);
 
   // Interrupt a real load before world construction finishes. Check that the hint is consumed once.
+  // Cached terrain can jump directly from 18 to 83. Observe a real persisted checkpoint.
   await page.tap('#start');
   await page.waitForFunction(()=>{
-   const pct=parseInt(document.querySelector('#loadPct').textContent);
-   return pct>=20&&pct<83
-  });
+   const pct=JSON.parse(sessionStorage.getItem('ghk/scene-load'))?.percent;
+   return pct>=18&&pct<100
+  },null,{polling:25,timeout:30000});
   await page.reload();
-  await page.tap('#turnNow');
   await page.waitForSelector('#introSkip');
   assert.match(await meta.textContent(),/上次騎乘載入停在 \d+%/);
   assert.equal(await saved(),null);

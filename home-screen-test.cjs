@@ -35,14 +35,16 @@ const assert=require('node:assert/strict'),fs=require('node:fs');
    },kind);
    await page.goto('https://enduro.invalid/?tmp=123#session');
    if(kind==='turn'){
-    await page.waitForFunction(()=>document.getElementById('loadPct').textContent==='100%');
-    assert.ok(await page.isVisible('#turnPrompt')&&await page.isHidden('#introSkip'));
-    if(process.argv.includes('--shots'))await page.screenshot({path:'dist/turn-portrait.png'});
-    await page.setViewportSize({width:844,height:390})
+    await page.waitForSelector('#introSkip');
+    assert.deepEqual(await page.evaluate(()=>coldSize()),[844,390,844/390]);
+    assert.notEqual(await page.evaluate(()=>getComputedStyle(document.body).transform),'none');
+    if(process.argv.includes('--shots'))await page.screenshot({path:'dist/landscape-start.png'});
+    await page.setViewportSize({width:844,height:390});
+    await page.waitForFunction(()=>getComputedStyle(document.body).transform==='none'&&document.getElementById('scene').getBoundingClientRect().width===844)
    }
    if(kind==='installed'||kind==='turn'){
     await page.waitForSelector('#introSkip');
-    assert.ok(await page.isHidden('#turnPrompt'));
+    assert.equal(await page.locator('#turnPrompt').count(),0);
     assert.ok(await page.isHidden('#homeGuide'));
     const check=async()=>{
      const dims=await page.evaluate(()=>[coldSize(),...['scene','menu','back'].map(id=>{

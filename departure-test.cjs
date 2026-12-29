@@ -322,7 +322,6 @@ async function tour(browser,mobile,width,height,reduced,edge=0){
  }
  try{
   await page.goto(pathToFileURL('dist/index.html').href);
-  if(mobile&&width<height)await page.tap('#turnNow');
   await page.waitForSelector('#introSkip',{timeout:90000});
   await inspect('welcome','welcome');
   await checkRotation('welcome','entry');
@@ -379,6 +378,11 @@ async function tour(browser,mobile,width,height,reduced,edge=0){
   }
   assert.deepEqual(await page.evaluate(()=>rideCourse()),Array.from({length:12},(_,i)=>i+1));
   await page.waitForSelector('#lapWelcome');
+  assert.equal(await page.innerText('#heading'),'新手教學已完成');
+  for(const selector of ['#heading','#viewPractice','#accept']){
+   const rect=await page.locator(selector).boundingBox();
+   assert.ok(rect&&rect.x>=0&&rect.y>=0&&rect.x+rect.width<=width+1&&rect.y+rect.height<=height+1,selector)
+  }
   assert.ok(await page.isHidden('#introGuide'));assert.ok(await page.isHidden('#lessonReport'));
   assert.equal(await page.innerText('#accept'),'回到車庫');
   if(process.env.GUIDE_SHOTS)await page.screenshot({path:'dist/guide-'+width+'-lap.png',scale:'css'});

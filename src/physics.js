@@ -4,7 +4,7 @@ function spawnAt(s){return s===launchS?launchPoint():at(s)}
 function resetState(s,ignitionPending=false){
  resetSignal(model);
  const a=spawnAt(s);
- p={clutch:0,stand:0,standing:false,contactDelay:0,walls:[{age:Infinity,quiet:Infinity},{age:Infinity,quiet:Infinity}],signal:0,signalAge:Infinity,walk:footState(),leg:0,practiceLeg:0,pegTime:0,dab:null,dabWait:0,risk:0,neutral:true,ignitionPending,cranking:0,stalled:ignitionPending,stallTime:0,launching:false,launchLoad:0,heldClutch:0,impulse:0,liftKind:"",toeAge:1,toeDir:0,brakeFoot:0,braking:0,brakeSlip:0,scrub:0,tireUse:0,splash:0,x:a.x,z:a.z,s,d:0,heading:a.heading,v:0,steer:0,steerTravel:0,forkTurn:0,rollRate:0,slip:0,throttle:0,lean:0,bal:0,weight:0,activeLift:false,pitchRate:0,shiftBody:0,liftCool:0,backTime:0,runTime:0,runDist:0,oldDepth:0,depth:0,rut:0,traction:1,rpm:ignitionPending?0:b.idle,gear:1,shift:0,lift:0,rearShare:.52,spinSpeed:0,rearSliding:false,
+ p={clutch:0,stand:0,standing:false,contactDelay:0,walls:[{age:Infinity,quiet:Infinity},{age:Infinity,quiet:Infinity}],signal:0,signalAge:Infinity,walk:footState(),leg:0,practiceLeg:0,pegTime:0,dab:null,dabWait:0,risk:0,neutral:true,ignitionPending,cranking:0,stalled:ignitionPending,stallTime:0,launching:false,launchLoad:0,heldClutch:0,impulse:0,liftKind:"",toeAge:1,toeDir:0,brakeFoot:0,braking:0,brakeSlip:0,scrub:0,tireUse:0,splash:0,x:a.x,z:a.z,s,d:0,heading:a.heading,v:0,steer:0,steerTravel:0,forkTurn:0,turnRub:0,rollRate:0,slip:0,throttle:0,lean:0,bal:0,weight:0,activeLift:false,pitchRate:0,shiftBody:0,liftCool:0,backTime:0,runTime:0,runDist:0,oldDepth:0,depth:0,rut:0,traction:1,rpm:ignitionPending?0:b.idle,gear:1,shift:0,lift:0,rearShare:.52,spinSpeed:0,rearSliding:false,
     vx:0,vz:0,vy:0,height:a.y,roadPitch:0,pitch:0,acc:0,spin:0,front:0,rear:0,cf:0,cr:0,vf:0,vr:0,air:false,fall:0,
     surface:surfaceAt(s,0,0,a.x,a.z),spray:0,grit:0,
     wakes:[1,-1].map(side=>({side,wet:false,drops:0,age:0,fan:side})),
@@ -703,7 +703,17 @@ function simulate(h){
  const count=max(1,Math.ceil((p.v+16*h)*h/.16));
  const finishing=p.finishShot;
  for(let i=0;i<count&&mode==='ride';i++){
-  rideStep(h/count);
+  const before=p.forkTurn,dt=h/count;
+  rideStep(dt);
+  // 原地轉向的胎面扭動量。用實際舵角變化，避免陀螺儀微抖、滿舵不動或高幀率重複發聲。
+  if(dt>0&&(p.turnRub||before!==p.forkTurn)){
+   const speed=abs(p.v)+p.walk.speed;
+   const loaded=!p.air&&!p.fall&&!p.recovery&&!p.backTime&&!p.finishShot&&p.lift<.015&&p.fHub.gap<.005;
+   const rate=abs(p.forkTurn-before)/dt;
+   const target=loaded&&speed<1.65?smooth(.06,.28,rate)*min(1,rate/3)*(1-smooth(.12,1.65,speed)):0;
+   p.turnRub=target?max(target,p.turnRub*exp(-dt*35)):loaded&&speed<1.65?p.turnRub*exp(-dt*42):0;
+   if(p.turnRub<.004)p.turnRub=0
+  }
   if(plan.lesson&&!check&&!finishing&&mode==='ride')lessonMotion(h/count);
   // 高速會拆成數個子步，過線後的移動留給下一幀慢動作。
   if(!finishing&&p.finishShot)break
