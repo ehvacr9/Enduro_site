@@ -441,7 +441,8 @@ const wardrobe=(()=>{
   const check=checking?clamp((now-checking)/checks[part][0]):0;
   if(checking)hudText('kitStatus',checks[part][check<.47?1:2]);
   mannequin.stand(r,reduced.matches?0:now*.001,part,check);
-  const scale=min(previewW*.57,previewH*(previewH<345?.43:.455));
+  // 極窄的橫向視窗留兩欄給完整型號，不改變縮放倍率或手勢定位。
+  const scale=min(previewW*.57,previewH*(previewH<345?.43:.455),max(previewW*.29,(previewW-208)/.88));
   const dist=H/(2*Math.tan(studio.fov*PI/360)*scale),radius=dist*cos(elevation);
   studio.position.set(-sin(yaw)*radius,dist*sin(elevation),cos(yaw)*radius).add(center);
   studio.lookAt(center);
@@ -463,7 +464,7 @@ const wardrobe=(()=>{
   }else moveUntil=0;
   studio.setViewOffset(W*zoom,H*zoom,W*zoom*.5-previewX-pan.x*previewW,H*zoom*.5-previewY-pan.y*previewH,W,H);
   applyCoat(bike,0);renderer.render(mannequin.room,studio);
-  labels.draw(r,scale*zoom,zoom,checking)
+  labels.draw(r,scale,zoom,checking,pan.x)
  }
  return {outfit:()=>packOutfit(saved.items,saved.finishes),get active(){return active()},get moving(){return active()&&(checking||moveUntil>0||pending.length>0)},equip,draw,keydown,prepare}
 })();

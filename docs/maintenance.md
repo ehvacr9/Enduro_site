@@ -1,5 +1,10 @@
 # 開發與部署指南
 
+## 0.62.2 試穿標籤與正式站
+
+- 建置後執行 `node wardrobe-touch-test.cjs`、`node wardrobe-test.cjs` 和 `node qa/iphone/check.cjs`。比對長品名與預設穿搭，確認標籤在安全區內，引線指向正確部位，放大後能用雙指平移並回到全身畫面。文字溢出以品牌與型號的實際位置判斷，透明觸控區另外測量。
+- 正式站已啟用獨立的 50 人房間。遊戲檔由原站 R2 提供，排行榜繼續使用原有的獨立服務。一般版本只需依下方流程從測試通過的 Beta 發布。
+
 ## 0.62.1 小螢幕導覽與試穿
 
 - 建置後執行 `node departure-test.cjs 844 1366` 與 `node mobile-planner-test.cjs`。確認導覽中的路線摘要不用捲動，平常選路仍保留全文與固定的確認鍵。
@@ -986,8 +991,8 @@ node smoke.cjs
 
 - 保留私人儲存庫並停用 GitHub Pages。`hosting/publish.mjs` 僅封裝允許的公開遊戲檔及指南。Actions 使用綁定目標網址和檔案摘要的短效 OIDC 權杖。Worker 核對簽章、儲存庫、分支、工作流程及觸發來源，再一次置換本站 R2 的 `current.gz`。不需在遊戲或儲存庫保存長效金鑰。
 - 本機用 Node.js 24 執行 `node build.mjs --beta 1` 或 `node build.mjs --production`，各自執行 `node hosting/test.mjs` 與 `node hosting/release-test.mjs`。後者模擬發布，沒有網路寫入。`node hosting/room-test.mjs` 在記憶體測試房間。`node build.mjs` 可還原本機 WebSocket 版。
-- 更新後端時先核對 Sites 的專案和網域，保留各站原有的 `initial.gz`、`BUCKET`、權限和專案識別。同步 `hosting/worker.mjs`、`hosting/build-worker.mjs`、`hosting/room.mjs`，在各站的 `.openai/hosting.json` 設定 `r2` 為 `BUCKET`、`d1` 為 `DB`。首次新增房間時，將 `hosting/drizzle/0000_room.sql`、`hosting/drizzle/0001_room_extra.sql`、`hosting/drizzle/0002_room_chat.sql` 按該站遷移順序加入 `drizzle/`，已有資料表時勿重複建立。兩站各自使用獨立的資料庫，即使表名相同也不共用資料。
-- Beta 使用 `node build-worker.mjs beta`，保留測試站原有的 `rank.mjs` 和遷移檔。正式站使用 `node build-worker.mjs production`，排名沿用[原正式排行榜服務](../leaderboard/README.md)。建置、測試並經站主確認後才發布相應後端。檢查首頁、`/v1/room` 回傳的席位上限 24 與排行榜的查詢結果。前端推送不會部署 Worker 或資料庫變更。
+- 更新後端時先核對 Sites 的專案和網域，保留各站原有的 `initial.gz`、`BUCKET`、權限和專案識別。同步 `hosting/worker.mjs`、`hosting/build-worker.mjs`、`hosting/room.mjs`，在各站的 `.openai/hosting.json` 設定 `r2` 為 `BUCKET`、`d1` 為 `DB`。依照該站遷移紀錄，依序補上 `hosting/drizzle/` 中尚未套用的遷移檔，包含支援裝備同步的 `0003_room_kit.sql`。保留已套用的遷移檔與既有資料。兩站各自使用獨立的資料庫，即使表名相同也不共用資料。
+- Beta 使用 `node build-worker.mjs beta`，保留測試站原有的 `rank.mjs` 和遷移檔。正式站使用 `node build-worker.mjs production`，排名沿用[原正式排行榜服務](../leaderboard/README.md)。建置、測試並經站主確認後才發布相應後端。檢查首頁、`/v1/room` 回傳的席位上限 50 與排行榜的查詢結果。前端推送不會部署 Worker 或資料庫變更。
 
 ## 效能與車款縮圖
 

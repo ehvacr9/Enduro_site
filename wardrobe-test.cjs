@@ -309,8 +309,17 @@ phoneTest(inspect,async(page,send)=>{
  await tap('confirmCancel');
  assert.deepEqual((await probe()).colors,neon);
  assert.equal((await probe()).part,'越野帽');
- for(const [width,height] of [[844,390],[390,844],[667,375],[568,320]]){
+ const client=await page.context().newCDPSession(page);
+ const insets=(side,bottom)=>client.send('Emulation.setSafeAreaInsetsOverride',{insets:{left:side,right:side,top:0,bottom}});
+ for(const [width,height] of [[844,390],[390,844],[844,304],[667,375],[568,320]]){
+  await (width===844?insets(47,21):insets(0,0));
   await page.setViewportSize({width,height});await page.waitForTimeout(300);
+  if(width<height){
+   await page.waitForSelector('#turnPrompt[open]');
+   assert.deepEqual((await probe()).colors,neon);
+   continue
+  }
+  await page.waitForSelector('#turnPrompt',{state:'detached'});
   const covered=()=>page.evaluate(()=>[...document.querySelectorAll('#wardrobe button:not(:disabled)')].filter(el=>{
    if(!el.getClientRects().length)return false;
    const r=el.getBoundingClientRect();
@@ -330,8 +339,10 @@ phoneTest(inspect,async(page,send)=>{
   assert.equal(await page.evaluate(()=>{
    const labels=[...document.querySelectorAll('#kitLabels div')],rects=labels.map(e=>e.getBoundingClientRect());
    return labels.length===9&&labels.every((el,i)=>{
-    const r=rects[i];
-    return el.scrollWidth<=el.clientWidth+1&&r.left>=0&&r.right<=innerWidth+1&&r.top>=0&&r.bottom<=innerHeight+1&&
+    // The label's transparent hit area deliberately extends beyond the visible card.
+    const r=rects[i],text=el.querySelector('strong');
+    return text.scrollWidth<=text.clientWidth+1&&text.querySelector('span').offsetWidth>0&&
+     r.left>=0&&r.right<=innerWidth+1&&r.top>=0&&r.bottom<=innerHeight+1&&
      !rects.some((b,j)=>i!==j&&r.left<b.right&&r.right>b.left&&r.top<b.bottom&&r.bottom>b.top)
    })
   }),true,'visible gear labels '+width);
@@ -340,17 +351,17 @@ phoneTest(inspect,async(page,send)=>{
   await page.waitForFunction(()=>document.querySelectorAll('#kitOptions canvas[data-paint]').length===8,{},{timeout:15000});
   assert.deepEqual(await covered(),[],width+' helmets');
   assert.equal(await page.locator('#kitOptions button').evaluateAll(list=>list.every(b=>b.scrollWidth<=b.clientWidth+1)),true,'labels '+width);
-  const r=await page.locator('#kitStage').boundingBox(),turn=width<height;
-  const pos=(u,v)=>({x:Math.round(r.x+r.width*(turn?1-v:u)),y:Math.round(r.y+r.height*(turn?u:v))});
+  const r=await page.locator('#kitStage').boundingBox();
+  const pos=(u,v)=>({x:Math.round(r.x+r.width*u),y:Math.round(r.y+r.height*v)});
   const start=pos(.44,.27),end=pos(.5,.36);
-  const pair=(d,m=start)=>[-1,1].map((n,id)=>({id,x:m.x+(turn?0:n*d),y:m.y+(turn?n*d:0)}));
+  const pair=(d,m=start)=>[-1,1].map((n,id)=>({id,x:m.x+n*d,y:m.y}));
   const anchored=async m=>{
    await page.waitForFunction(({x,y})=>{
     const [u,v]=kitPoint();return Math.hypot(u-x,v-y)<2
    },m,{timeout:5000})
   };
   const strip=await palette.boundingBox();
-  const onStrip=t=>({id:0,x:strip.x+strip.width*(turn?.5:t),y:strip.y+strip.height*(turn?t:.5)});
+  const onStrip=t=>({id:0,x:strip.x+strip.width*t,y:strip.y+strip.height*.5});
   for(const [a,b] of [[.85,.1],[.1,.85]]){
    await send('Start',onStrip(a));await send('Move',onStrip(b));await send('End');
    await page.waitForFunction(end=>{const el=document.querySelector('#kitColors');return end?
@@ -383,6 +394,7 @@ phoneTest(inspect,async(page,send)=>{
   assert.equal(await page.evaluate(()=>visualViewport.scale),1)
  }
  console.log('Touch midpoint, two-finger pan, wheel anchor and reset passed at 4 phone sizes');
+ await insets(47,21);
  await page.setViewportSize({width:844,height:390});await page.waitForTimeout(300);
  const before=await probe();
  await send('Start',{id:1,x:195,y:140});

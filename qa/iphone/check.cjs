@@ -250,9 +250,29 @@ async function exercise(browser,id,[device,...sizes]){
    })))result.issues.push('wash tool labels wrap or overflow');
    const state=name+(v.collapsed?'-collapsed':'');
    const file=id+'-'+(v.turned?'P':'L')+'-'+state+'.png';
+   if(['kit','kit-long','kit-guide'].includes(name)){
+    const faults=await page.evaluate(()=>{
+     const tags=[...document.querySelectorAll('#kitLabels div')],stage=document.querySelector('#kitStage').getBoundingClientRect();
+     const boxes=tags.map(el=>el.getBoundingClientRect()),issues=[];
+     const overlap=(a,b)=>Math.min(a.right,b.right)-Math.max(a.left,b.left)>1&&Math.min(a.bottom,b.bottom)-Math.max(a.top,b.top)>1;
+     const controls=['#kitHeading','#kitOrbit'].map(s=>document.querySelector(s).getBoundingClientRect());
+     for(const [i,el] of tags.entries()){
+      const box=boxes[i],name=el.querySelector('strong'),brand=name.querySelector('span'),range=document.createRange();
+      range.selectNodeContents(brand.firstChild);
+      const logo=range.getBoundingClientRect();
+      range.selectNodeContents(name.lastChild);
+      const lines=[...range.getClientRects()].filter(r=>r.width>0);
+      if(!logo.width||lines.length!==1||[logo,...lines].some(r=>r.left<box.left-1||r.right>box.right+1||r.bottom>box.bottom+1)||
+       name.scrollWidth>name.clientWidth+1||getComputedStyle(name).textOverflow==='ellipsis')issues.push('incomplete label '+name.textContent);
+      if(boxes.slice(i+1).concat(controls).some(b=>overlap(box,b))||box.top<stage.top-1||box.bottom>stage.bottom+1)issues.push('label overlap '+name.textContent)
+     }
+     return issues
+    });
+    result.issues.push(...faults)
+   }
    if(process.platform==='win32'){
     const drawn=await page.evaluate(copyFrame);
-    if(!drawn&&['garage','ride','trail','flight','kit','wash','steering','brief','pause'].includes(name))result.issues.push('empty WebGL frame')
+    if(!drawn&&['garage','ride','trail','flight','kit','kit-long','kit-guide','wash','steering','brief','pause'].includes(name))result.issues.push('empty WebGL frame')
    }
    try{await page.screenshot({path:out+'/'+file,scale:'css',timeout:20000})}
    finally{await page.evaluate(()=>document.getElementById('qa-frame')?.remove())}
@@ -365,6 +385,15 @@ async function exercise(browser,id,[device,...sizes]){
    assert.equal(await label.getAttribute('aria-pressed'),'true');
    assert.ok(await page.isDisabled('#kitApply'))
   }
+  // Verify long brand/model combinations together, then reopen them in the read-only tour.
+  for(const [i,id] of ['oneal-10','airbrake','techstar','techstar','tech10','fullbore','bionic','sx1','el-plus'].entries()){
+   const tag=labels.nth(i);
+   await tag.tap();await tap('#kitOptions [data-model="'+id+'"]');
+   assert.equal(await tag.locator('strong').textContent(),await page.innerText('#kitStatus'))
+  }
+  await shot('kit-long','#wardrobe','#kitBack #kitApply #kitRack');
+  await tap('#kitApply');await wait('#kitBack:enabled');
+  await page.waitForFunction(()=>!document.getElementById('wardrobe').inert);
   await tap('#kitBack');await wait('#start');
   await tap('#wash');await wait('#washExit');await wait('#washFront:enabled',20000);
   await shot('wash','#menu','#washExit #washConfirm');

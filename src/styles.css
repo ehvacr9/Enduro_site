@@ -2566,8 +2566,8 @@ body[data-sky] #back.fitting{filter:none}
  grid-template-rows:minmax(0,1fr) clamp(90px,16vh,172px);font-size:clamp(15px,1.22vw,22px)
 }
 #kitStage,#kitHeading,#kitOrbit{grid-area:1/1}
+#kitStage,#kitOrbit{margin-left:env(safe-area-inset-left)}
 #kitStage{cursor:grab;touch-action:none;position:relative;overflow:hidden}
-#kitLabels .left{max-width:max(52px,calc(50% - env(safe-area-inset-left) - 64px))}
 #kitLabels{position:absolute;inset:0;pointer-events:none;transition:opacity .18s;container-type:size;overflow:hidden}
 #kitLabels.clear{opacity:0}
 #kitLabels button{display:block;width:100%;text-align:left;line-height:inherit;letter-spacing:inherit;transform:none;background:none}
@@ -2577,7 +2577,7 @@ body[data-sky] #back.fitting{filter:none}
 @media(any-pointer:coarse){
  #wardrobe:not(.guidedKit) #kitLabels button::after{
   inset:50% -5px auto;transform:translateY(-50%);
-  height:max(100% + 2px,min(44px,15cqh - 1px))
+  height:max(100%,min(44px,15cqh - 1px))
  }
 }
 #kitLabels button:focus-visible::after{outline:2px solid #ffc45d}
@@ -2591,10 +2591,13 @@ body[data-sky] #back.fitting{filter:none}
  color:#fffaf0;background:#263e3ec9;border:1px solid #ffffff45;
  border-radius:6px;box-shadow:0 3px 10px #0d141624;line-height:1.25;font-size:clamp(11px,1.84cqw,16px)
 }
-#kitLabels .left{left:max(var(--tag-inset),env(safe-area-inset-left))}
+#kitLabels .left{left:var(--tag-inset)}
 #kitLabels .right{right:var(--tag-inset)}
-#kitLabels small{display:block;color:#b6d8d0;font-size:max(10px,.8em);font-weight:750;letter-spacing:.06em;margin-bottom:2px}
-#kitLabels strong{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-family:Arial,sans-serif;font-weight:750}
+/* 部位與品牌共用第一行，第二行保留完整型號。 */
+#kitLabels small,#kitLabels strong span{display:block;font-size:max(10px,.82em);font-weight:700;line-height:1.12}
+#kitLabels small{float:left;color:#b6d8d0;letter-spacing:.03em}
+#kitLabels strong{display:block;font-family:Arial,sans-serif;font-weight:750}
+#kitLabels strong span{color:#d7e6e0;text-align:right;margin-bottom:2px}
 #kitLabels div.active{border-color:#ff884b;background:#172625;box-shadow:inset 3px 0 #ff7d42}
 #kitLabels .active small{color:#ff9b62}
 @container (max-height:420px) or (max-width:530px){
@@ -2607,19 +2610,25 @@ body[data-sky] #back.fitting{filter:none}
 }
 @container (max-height:298px){
  #kitLabels div{font-size:10px;line-height:1.05;padding:2px 4px}
- #kitLabels small{margin-bottom:1px}
+ #kitLabels strong span{margin-bottom:1px}
 }
-/* 瀏覽器工具列佔用高度時，保留款式名，部位名稱仍顯示在下方選單。 */
-@container (max-height:208px){
- .guidedKit #kitLabels small{display:none}
- .guidedKit #kitLabels strong{display:block;white-space:nowrap}
+@container (max-width:350px){
+ #kitLabels div{font-size:10px;padding:1px 3px;line-height:1.05}
+ #kitLabels strong span{margin-bottom:1px}
+}
+@container (max-width:101px){
+ #kitLabels small{float:none;display:var(--stacked-category,block)}
+ #kitLabels strong span{text-align:left}
+ #kitLabels small,#kitLabels strong span{line-height:1}
+}
+/* 只有導覽區又矮又窄、排不下第三行時，才將部位名稱留給下方選單。 */
+@container (max-height:225px){
+ .guidedKit #kitLabels div{--stacked-category:none;padding-block:0;line-height:1.05}
+ .guidedKit #kitLabels strong span{margin-bottom:0;line-height:1}
+ .guidedKit #kitLabels small{line-height:1}
 }
 @container (max-width:298px){
  #kitLabels div{padding-inline:2px}
-}
-@container (max-width:94px){
- #kitLabels strong span{display:none}
- #kitLabels strong{white-space:normal;line-height:1.05;overflow-wrap:anywhere;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical}
 }
 @media(prefers-reduced-motion:reduce){#kitLabels{transition:none}}
 #kitStage:active{cursor:grabbing}
@@ -2744,6 +2753,8 @@ body[data-sky] #back.fitting{filter:none}
  #kitColors button{height:clamp(30px,9.2vh,36px)}
 }
 @media(max-height:345px) and (orientation:landscape){
+ #kitHeading{margin-top:4px}
+ #kitHeading h2{margin-bottom:0}
  #kitColors button{height:30px}
  #kitPalette{padding-top:4px}
 }
@@ -2767,7 +2778,6 @@ body[data-sky] #back.fitting{filter:none}
 @media(max-height:345px) and (max-width:740px) and (orientation:landscape){
  #wardrobe{grid-template-rows:minmax(0,1fr) max(19vh,calc(env(safe-area-inset-bottom) + 43px))}
  #kitRack button svg{max-height:20px}
- #kitHeading{margin-top:4px}
  #kitPanel{--line:4px;padding-block:4px}
  #kitStatus{font-size:10px}
 }
