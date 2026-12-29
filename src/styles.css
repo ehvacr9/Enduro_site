@@ -2152,9 +2152,6 @@ body:has(#introGuide[data-task=kitBack]) #kitPanel{overflow:hidden}
 @media (any-pointer:coarse) and (orientation:landscape){
  #tools{right:max(var(--pad),calc(env(safe-area-inset-right) + 5px))}
  #brand{left:max(var(--pad),calc(env(safe-area-inset-left) + 5px))}
- #tools #full{min-width:36px;min-height:34px}
- #hud.touch #rideFull{min-width:34px}
- #tools #full[aria-pressed=true],#rideFull[aria-pressed=true],#airFull[aria-pressed=true]{background:#11433d;color:#abffeb}
 }
 /* More of the scene stays visible when the browser keeps its own controls. */
 .fitted :is(#scene,#back,#menu,#hud,#air){height:100dvh}
@@ -2400,8 +2397,8 @@ body:has(#introGuide[data-task=kitBack]) #kitPanel{overflow:hidden}
  #hud.touch.training{--leftTools:205px}
 }
 @media(max-width:960px) and (min-width:801px),(orientation:landscape) and (max-width:960px) and (max-height:550px){
- /* 九個按鈕分兩排，保留相同的觸控面積，不縮成狹長的按鍵。 */
- #hud.touch.training{--toolSize:clamp(31px,5.45vw,36px);--panelW:calc(5 * var(--toolSize) + 22px)}
+ /* 教學工具列每排四鍵，保留相同的觸控面積。 */
+ #hud.touch.training{--toolSize:clamp(31px,5.45vw,36px);--panelW:calc(4 * var(--toolSize) + 19px)}
  #hud.touch.training #actions{flex-wrap:wrap;justify-content:center}
  #hud.touch.training #actions button{flex:0 0 var(--toolSize);height:var(--toolSize)}
 }

@@ -37,7 +37,7 @@ function lessonBriefing(i){
    '出彎就放開，收腿後再換邊'],
   touchRide?['輕推[油門]，保持低速','從[離合器]頂端下拉到橘色帶','保持小油門，放開[離合器]']:
    ['輕點 [↑]，低速直行','按住 [空白鍵] 片刻卸力','放開 [空白鍵]，輕補 [↑]'],
-  [touchRide?'點[站立]，雙膝微彎':'按 [C] 站立，雙膝微彎','屈膝通過黑黃減速丘，穩住上身',touchRide?'通過後點[坐下]':'通過後再按 [C] 坐下'],
+  [touchRide?'點[站立]，雙膝微彎':'按 [C] 站立，雙膝微彎','屈膝通過五座黑黃減速丘，穩住上身',touchRide?'通過後點[坐下]':'通過後再按 [C] 坐下'],
   null, // 第十項依所選方式分開示範
   ['放開 [↑]，車身回正',touchRide?'下滑[煞車]，逐漸加深':'按 [↓] 開始煞車','車速下降後放開 [↓]'],
   ['收油，按住 [空白鍵]',touchRide?'下滑[煞車]到停穩，隨即鬆開':'按 [↓] 煞停，停穩就放開 [↓]','一檔補 [↑]，放開 [空白鍵] 後左轉進停車場']
@@ -124,7 +124,7 @@ function showPracticeDemo(i,place,format){
  const bank=el('.bank'),back=el('.back'),ground=el('.ground'),knee=el('.knee'),toe=el('.toe');
  const phases=i!==9?null:pop?[0,.22,.43,.68,1,1.55,1.94,2.29,3]:[0,.49,1,1.94,2.29,3];
  const beam=el('.beam'),bumps=el('.bumps');
- const start=performance.now(),duration=phases?1550:2100;
+ const start=performance.now(),duration=phases?1550:bumps?2800:2100;
  let frame,lastTime=0,lastBeat=null,travel=0;
  function draw(time){
   if(!$('introGuide').open)return;
@@ -191,12 +191,16 @@ function showPracticeDemo(i,place,format){
     const beamX=pop?252-40*smooth(0,.38,u)-185*smooth(1.6,2.66,u):269-51*u-92*smooth(1.88,2.94,u);
     beam.setAttribute('transform','translate('+beamX+' 0)')
    }
+   let frontRise=0,rearRise=0;
    if(bumps){
+    // 一次通過一座，依前後輪在圖中的位置依序抬起車身。
+    const x=275-300*((clamp(u-1)*humpOffsets.length)%1);
     bumps.style.display=k===1?'':'none';
-    bumps.setAttribute('transform','translate('+(270-290*((u*3)%1))+' 0)')
+    bumps.setAttribute('transform','translate('+x+' 0)');
+    frontRise=6*(1-smooth(0,36,abs(x-174)));
+    rearRise=6*(1-smooth(0,36,abs(x-78)))
    }
    const shiftHip=k===-1?sin(u*TAU):i===5?up-2*slow+down:i===9?-smooth(pop?.68:.49,1,u)+down:0;
-   const bump=i===standLesson?sin(PI*3*clamp(u-1))**2:0;
    if(meters){
     // 左側下拉離合器，右側以上推補油、下拉煞車示意，與手機控制方向一致。
     const lever=pop?smooth(.22,.34,u)-smooth(1.55,1.66,u):i===7?(touchRide?.5:1)*(slow-down):(!i?slow:up)-down;
@@ -211,8 +215,9 @@ function showPracticeDemo(i,place,format){
    if(!reduce)travel+=(time-lastTime)*.055*speed;
    road.setAttribute('stroke-dashoffset',-travel%24);
    for(const w of wheels)w.setAttribute('stroke-dashoffset',-travel%6);
-   bike.setAttribute('transform','translate(0 '+(-bump*6)+') rotate('+(-lift*16)+' 78 91)');
-   const x=104+stand*4+shiftHip*12,y=60-stand*11+bump*5;
+   const pitch=atan2(rearRise-frontRise,96)*180/PI-lift*16;
+   bike.setAttribute('transform','translate(0 '+(-rearRise)+') rotate('+pitch+' 78 91)');
+   const x=104+stand*4+shiftHip*12,y=60-stand*11+.56*rearRise+.26*frontRise;
    torso.setAttribute('transform','translate('+x+' '+y+') rotate('+(shiftHip*12+lift*11)+')');
    arm.setAttribute('d','M'+(x+11)+' '+(y-22)+' 129 50 140 49');
    leg.setAttribute('d','M'+x+' '+y+' 127 '+(y+11)+' 110 86');

@@ -19,6 +19,14 @@ function install(){
  window.thirdGearFall=()=>{p.gear=3;p.neutral=false;tipOver('三檔倒車',1,'front',.6)};
  window.replayCheckpoint=(index=2)=>{pauseRide();check=plan.targets.length;retryLesson(index);if(index===2)resetState(p.s,true)};
  window.practiceStanding=()=>window.replayCheckpoint(standLesson);
+ window.humpLayout=()=>{
+  const {strips,logs}=practiceMarkers,area=record.station,pose=new T.Matrix4();
+  return {count:strips.count,logs:logs.count,distances:area.bands.map(({m,a},i)=>{
+   strips.getMatrixAt(i,pose);
+   if(hypot(pose.elements[12]-a.x,pose.elements[14]-a.z)>.001)throw Error('Misplaced speed hump '+i);
+   return Math.round(m-area.from)
+  })}
+ };
  window.lessonDirections=()=>['按 ← 左轉','按 → 右轉'].map(touchInstruction).join(' ');
  window.rotate=angle=>{
   Object.defineProperty(screen.orientation,'angle',{configurable:true,value:angle});
@@ -269,6 +277,7 @@ phoneTest(install,async(page,send)=>{
  await page.evaluate(()=>practiceStanding());
  await page.waitForSelector('#introGuide.briefing[open]');
  assert.match(await page.innerText('#introText'),/站立/);
+ assert.deepEqual(await page.evaluate(()=>humpLayout()),{count:5,logs:3,distances:[12,17,22,27,32]});
  await page.evaluate(()=>heave(1));
  assert.ok(!await page.evaluate(()=>probe().standing));
  await tap('#introNext');await neutral();

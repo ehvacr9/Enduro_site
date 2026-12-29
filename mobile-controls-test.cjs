@@ -164,13 +164,8 @@ const assert=require('node:assert/strict');
   await tap('#routeSelect');await tap('[data-route="0"]');await tap('#lockRoute');
   await tap('#start');await page.waitForSelector('#hud');await page.waitForSelector('#countdown',{state:'hidden'});
   await checkPad();
-  await tap('#rideFull');
-  await page.waitForFunction(()=>document.fullscreenElement||!document.getElementById('screenHint').hidden,null,{timeout:4000});
-  if(await page.evaluate(()=>!!document.fullscreenElement)){
-   await page.waitForSelector('#full[aria-pressed="true"]',{state:'attached',timeout:4000});
-   await tap('#rideFull');
-   await page.waitForFunction(()=>!document.fullscreenElement)
-  }
+  assert.equal(await page.locator('[data-fullscreen]').count(),0);
+  assert.ok(await page.isVisible('#rideKeys'));
   await tap('#pilot');
   await page.waitForFunction(()=>Number(document.getElementById('km').textContent)>1,null,{timeout:9000});
   assert.equal(await page.getAttribute('#pilot','aria-pressed'),'true');
@@ -184,6 +179,6 @@ const assert=require('node:assert/strict');
   assert.equal(await page.getAttribute('#pilot','aria-pressed'),'true');
   await tap('#home');await tap('#confirmOK');
   assert.deepEqual(errors,[]);
-  console.log('Fullscreen handling, cold start, takeover and warm auto restart passed')
+  console.log('Mobile ride toolbar, cold start, takeover and warm auto restart passed')
  }finally{await browser.close()}
 })().catch(e=>{console.error(e);process.exitCode=1});

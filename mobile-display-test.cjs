@@ -53,11 +53,7 @@ const fs=require('node:fs');
    return box
   };
   const insets=(left,right,top,bottom)=>client.send('Emulation.setSafeAreaInsetsOverride',{insets:{left,right,top,bottom}});
-  const allPressed=async on=>{
-   await page.waitForSelector('[data-fullscreen][aria-pressed="'+on+'"]',{state:'attached',timeout:3500});
-   assert.deepEqual(await page.locator('[data-fullscreen]').evaluateAll(
-    list=>list.map(b=>b.getAttribute('aria-pressed'))),Array(3).fill(String(on)))
-  };
+  const noFullscreen=async()=>assert.equal(await page.locator('[data-fullscreen]').count(),0);
   const touch=(type,touchPoints=[])=>client.send('Input.dispatchTouchEvent',{type,touchPoints});
   await insets(0,0,47,24);
   await page.goto(origin+'?check=mobile');
@@ -90,31 +86,11 @@ const fs=require('node:fs');
   await touch('touchStart',[{id:1,x:h*.52,y:w*.31}]);
   await touch('touchMove',[{id:1,x:h*.52,y:w*.41}]);
   await touch('touchEnd');
-  await bounds('#full');await tap('#full');await allPressed(true);
-  const hint=await page.innerText('#screenHint');
-  assert.match(hint,/加入主畫面/);
-  assert.doesNotMatch(hint,/Safari|Chrome/i);
-  await tap('#full');await allPressed(false);
-  await page.evaluate(()=>document.documentElement.requestFullscreen=async()=>{throw Error('Denied')});
-  await tap('#full');await allPressed(true);
+  await noFullscreen();await bounds('#skyLaunch');
   await page.setViewportSize({width:844,height:390});await insets(47,47,0,21);
   await page.waitForFunction(()=>!probe().turnedScreen&&probe().w===844);
-  await bounds('#full');await tap('#full');await allPressed(false);
-  await page.evaluate(()=>{
-   let active=null;
-   Object.defineProperty(document,'fullscreenElement',{get:()=>active});
-   document.documentElement.requestFullscreen=async function(opts){
-    if(opts.navigationUI!=='hide')throw Error('expected hidden navigation');
-    active=this;document.dispatchEvent(new Event('fullscreenchange'))
-   };
-   document.exitFullscreen=async()=>{active=null;document.dispatchEvent(new Event('fullscreenchange'))}
-  });
-  await tap('#full');await allPressed(true);
-  assert.equal(await page.getAttribute('#full','aria-label'),'退出全螢幕');
-  await tap('#full');await allPressed(false);
-  assert.deepEqual(await page.evaluate(()=>locks),['landscape','landscape','unlock']);
-  await page.evaluate(()=>{delete document.documentElement.requestFullscreen});
-  console.log('App manifest, portrait garage, fallback, orientation change and native toggle passed');
+  await noFullscreen();
+  console.log('App manifest, mobile garage and native orientation change passed');
   assert.equal(await page.getAttribute('meta[name=apple-mobile-web-app-status-bar-style]','content'),'black-translucent');
   await page.evaluate(()=>{
    Object.defineProperty(navigator,'standalone',{value:true,configurable:true});
@@ -127,14 +103,14 @@ const fs=require('node:fs');
   for(const [width,height,safe] of [[844,390,47],[852,393,59],[812,375,44]]){
    await page.setViewportSize({width,height});await insets(safe,safe,0,21);
    await page.waitForFunction(w=>probe().w===w,width);
-   // Compare layout, not fractional offsets during the native fullscreen button transition.
-   const layout=()=>page.evaluate(()=>['brand','full','spec','start','scene'].map(id=>{
+   // Compare layout after a change in safe area.
+   const layout=()=>page.evaluate(()=>['brand','keys','spec','start','scene'].map(id=>{
     const el=document.getElementById(id);
     return {x:el.offsetLeft,y:el.offsetTop,width:el.offsetWidth,height:el.offsetHeight}
    }));
    const initial=await layout();
    assert.ok(initial[0].x<safe&&initial[4].width===width);
-   await bounds('#full');await bounds('#start');
+   await bounds('#keys');await bounds('#start');
    await insets(0,0,0,0);
    assert.deepEqual(await layout(),initial,'notch must not shift or resize controls')
   }
@@ -149,20 +125,19 @@ const fs=require('node:fs');
   }
   await touch('touchEnd');
   assert.ok((await state()).azimuth-azimuth>.4,'drag along the logical horizontal axis');
-  await tap('#full');await allPressed(true);
-  await tap('#full');await allPressed(false);
-  await tap('#skyLaunch');await page.waitForSelector('#airFull');
+  await tap('#skyLaunch');await page.waitForSelector('#airReset');
   await page.waitForSelector('#loader',{state:'hidden'});
-  await bounds('#airFull');await tap('#airFull');await allPressed(true);
+  await noFullscreen();await bounds('#airReset');await tap('#airReset');
+  assert.equal(await page.locator('#airReset + #airBack').count(),1);
   await tap('#airMap');await bounds('#airAtlas');await tap('#airChartBack');
-  await tap('#airBack');await tap('#full');await allPressed(false);
+  await tap('#airBack');await noFullscreen();
   await tap('#start');await page.waitForSelector('#steeringChoice[open]');
   await bounds('#steeringChoice');await bounds('#chooseTilt');await bounds('#chooseArrows');
   assert.equal(await page.evaluate(()=>locks.at(-1)),'landscape-primary');
   assert.equal((await state()).axis,90);
   await tap('#chooseArrows');await page.waitForSelector('#introGuide.briefing[open]');
-  await bounds('#introNext');await tap('#introNext');await page.waitForSelector('#rideFull');
-  await bounds('#rideFull');await tap('#rideFull');await allPressed(true);
+  await bounds('#introNext');await tap('#introNext');await page.waitForSelector('#pause');
+  await noFullscreen();await bounds('#pause');
   const guards=await page.evaluate(()=>{
    const button=document.getElementById('padStart'),input=document.createElement('input');
    document.getElementById('modal').appendChild(input);
@@ -198,14 +173,12 @@ const fs=require('node:fs');
   }));
   await touch('touchStart',held);
   assert.equal(await page.locator('#ridePad .down').count(),2);
-  const full=await bounds('#rideFull');
-  const third=[{id:3,x:full.x+full.width/2,y:full.y+full.height/2}];
+  const camera=await bounds('#pov');
+  const third=[{id:3,x:camera.x+camera.width/2,y:camera.y+camera.height/2}];
   await touch('touchStart',third);await touch('touchEnd',third);
-  await allPressed(false);
   assert.equal(await page.locator('#ridePad .down').count(),2);
   await touch('touchEnd');assert.equal(await page.locator('#ridePad .down').count(),0);
   await tap('#miniOpen');await bounds('#atlas');await tap('#atlasExit');
-  await allPressed(false);
   assert.deepEqual(errors,[]);
   await clearEdge();
   console.log('Installed app, edge-to-edge layout, no extra blur in garage or ride passed');
@@ -223,7 +196,7 @@ const fs=require('node:fs');
    const gas=await bounds('#padGas'),clutch=await bounds('#padClutch');
    const frame=await bounds('#scene');
    assert.deepEqual([frame.x,frame.y,frame.width,frame.height],portrait?[0,0,390,844]:[0,0,844,390]);
-   for(const box of [gas,clutch,await bounds('#dash'),await bounds('#rideFull')]){
+   for(const box of [gas,clutch,await bounds('#dash'),await bounds('#home')]){
     assert.ok(portrait?box.y>=47&&box.y+box.height<=823:box.x>=47&&box.y+box.height<=369,angle+' unsafe '+JSON.stringify(box))
    }
    if(portrait)assert.equal(gas.y<clutch.y,flipped);
@@ -251,12 +224,31 @@ const fs=require('node:fs');
   await tap('#start');
   await page.waitForSelector('#introGuide.briefing[open],#steeringChoice[open]');
   if(await page.isVisible('#chooseArrows'))await tap('#chooseArrows');
-  await tap('#introNext');await page.waitForSelector('#rideFull');
+  await tap('#introNext');await page.waitForSelector('#pause');
   assert.equal(await page.evaluate(()=>locks.at(-1)),'landscape-secondary');
   await turn(270,270,false);await turn(0,270,true);await turn(90,270,true);
   await park();
   assert.deepEqual(await page.evaluate(()=>locks.slice(-2)),['unlock','landscape']);
   assert.deepEqual(errors,[]);
-  console.log('Both landscape locks, reversed controls, maps and garage release passed')
+  console.log('Both landscape locks, reversed controls, maps and garage release passed');
+  await page.close();
+  const desktop=await browser.newPage({viewport:{width:1440,height:900}});
+  await desktop.goto(require('node:url').pathToFileURL('dist/index.html').href);
+  await desktop.waitForSelector('#introSkip',{timeout:90000});
+  await desktop.click('#introSkip');
+  const checkButtons=async on=>{
+   await desktop.waitForSelector('#full[aria-pressed="'+on+'"]',{timeout:4000});
+   assert.deepEqual(await desktop.locator('[data-fullscreen]').evaluateAll(
+    list=>list.map(b=>b.getAttribute('aria-pressed'))),Array(3).fill(String(on)))
+  };
+  await checkButtons(false);
+  await desktop.click('#full');await checkButtons(true);
+  assert.equal(await desktop.getAttribute('#full','aria-label'),'退出全螢幕');
+  await desktop.click('#full');await checkButtons(false);
+  await desktop.evaluate(()=>document.documentElement.requestFullscreen=async()=>{throw Error('Denied')});
+  await desktop.click('#full');await checkButtons(true);
+  assert.ok(await desktop.isVisible('#screenHint'));
+  await desktop.click('#full');await checkButtons(false);
+  console.log('Desktop native fullscreen and fallback still sync across all three buttons')
  }finally{await browser.close()}
 })().catch(e=>{console.error(e);process.exitCode=1});

@@ -112,10 +112,15 @@ bindTurnedScroll(document.querySelector('#modal .dialog'),e=>!!$('bikeReport')||
  document.addEventListener('touchmove',e=>{if(e.touches.length>1)guard(e)},options);
 })();
 
-// One control across the garage, riding and flight. A denied orientation lock
-// must never undo a successful fullscreen request.
+// Mobile already fills the available viewport. Keep orientation and resize handling
+// independent of the desktop fullscreen controls.
 const rideDisplay=(()=>{
- const root=document.documentElement,buttons=document.querySelectorAll('[data-fullscreen]');
+ const root=document.documentElement;
+ const buttons=Array.from(document.querySelectorAll('[data-fullscreen]'));
+ if(touchRide){
+  for(const button of buttons)button.remove();
+  buttons.length=0
+ }
  const hint=$('screenHint'),installed=matchMedia('(display-mode: standalone)');
  const fullApp=matchMedia('(display-mode: fullscreen)');
  const native=()=>document.fullscreenElement||document.webkitFullscreenElement;
@@ -170,7 +175,7 @@ const rideDisplay=(()=>{
   if(fitted)return;
   fitted=true;sync();
   if(launched())return;
-  hint.textContent=touchRide?'已切換滿版。想隱藏工具列，可從瀏覽器的分享或選單選擇「加入主畫面」或「安裝應用程式」，再從主畫面開啟。':'已切換滿版。可使用瀏覽器的全螢幕功能隱藏工具列。';
+  hint.textContent='已切換滿版。可使用瀏覽器的全螢幕功能隱藏工具列。';
   hint.hidden=false;timer=setTimeout(hide,5600)
  }
  async function toggle(){

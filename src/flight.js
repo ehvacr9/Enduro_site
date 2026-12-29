@@ -908,7 +908,7 @@ const flightStick=(()=>{
  let owner=null,cx,cy,radius;
  if(touchRide){
   $('air').classList.add('touchFlight');
-  $('airFull').before($('airReset'));
+  $('airBack').before($('airReset'));
   $('airBack').setAttribute('aria-label','返回');
   $('airLines').setAttribute('aria-label','切換路線與地標');
   flyCanvas.setAttribute('aria-label','滑動畫面環顧，雙指縮放。左側搖桿移動，右側按住上升或下降。')

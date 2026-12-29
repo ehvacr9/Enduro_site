@@ -315,7 +315,9 @@ function bodyCue(back){
 function centerCue(){
  return touchRide?(tiltSteering.enabled&&tiltSteering.hasPitch?'回到原來的握姿':'放開前後傾'):'放開 W、S'
 }
-// 目標距離以公尺計。讓補油較晚才卸載前輪的車多一點準備距離。
+// 第九關約 32 公尺後開始入彎。保留站起的空間，五座減速丘集中在前段直線。
+const humpOffsets=[12,17,22,27,32];
+// 橫木距離以公尺計。讓補油較晚才卸載前輪的車多一點準備距離。
 const logOffsets=[37,72,107];
 function liftRunUp(){
  const slow=b.code==='390'||b.code==='DR-Z'||b.code==='XR650L'||b.code==='RALLY'||b.code==='YZ125';
@@ -695,7 +697,7 @@ function practiceStrip(log){
   }
  }
  bake(pieces);
- const part=pieces.children[0],batch=new T.InstancedMesh(part.geometry,part.material,3);
+ const part=pieces.children[0],batch=new T.InstancedMesh(part.geometry,part.material,log?logOffsets.length:humpOffsets.length);
  batch.frustumCulled=false;batch.receiveShadow=batch.castShadow=true;
  return batch
 }
@@ -792,7 +794,7 @@ function setPracticeArea(i,resetCones=false){
  if(i===2)Object.assign(area,{gates:turns,passed:0,cleared:0});
  strips.visible=i===standLesson;logs.visible=i===9;
  if(i===legLesson)area.eight=plan.eight;
- if(i===standLesson)area.bands=placePracticeStrips(strips,from,[16,23,30],2.18);
+ if(i===standLesson)area.bands=placePracticeStrips(strips,from,humpOffsets,2.18);
  if(i===9)area.logs=placePracticeStrips(logs,from,logOffsets,1.4)
 }
 function coneLine(m){

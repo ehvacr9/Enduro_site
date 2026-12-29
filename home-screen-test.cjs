@@ -67,8 +67,9 @@ const assert=require('node:assert/strict'),fs=require('node:fs');
     if(kind==='both'){
      await page.tap('#introSkip');await page.tap('#start');await page.tap('#chooseArrows');
      await page.waitForSelector('#introGuide.briefing[open]');await page.tap('#introNext');
-     await page.waitForSelector('#rideFull');
-     const hud=await page.evaluate(()=>['scene','hud','dash','rideFull','padGas','padClutch','miniOpen'].map(id=>{
+     await page.waitForSelector('#pause');
+     assert.equal(await page.locator('[data-fullscreen]').count(),0);
+     const hud=await page.evaluate(()=>['scene','hud','dash','home','padGas','padClutch','miniOpen'].map(id=>{
       const r=document.getElementById(id).getBoundingClientRect();
       return [id,r.left,r.top,r.right,r.bottom]
      }));

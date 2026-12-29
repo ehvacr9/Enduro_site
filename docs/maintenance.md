@@ -74,6 +74,11 @@
 - `legTurnSide` 供提示及教學共用。乾地亮框限極低速急轉，泥濘打滑則依車身傾側提示，限可落腳範圍 0.42 到 4.65 m/s。`dabFlash` 只延長短暫點地的文字回饋 160 毫秒，不延長支撐力。
 - 建置後執行 `node mobile-leg-gyro-test.cjs`。Chrome 模擬橫向手機，經校正與實際觸控流程後，再對 19 車重播雙向陀螺儀操作。固定縱向速度以便比較，輸入每秒 60 次，物理每秒 120 步。涵蓋迴轉、連彎、泥地滑胎與反打、外腳、留錯腳和手震。測試不代表實機感測器延遲。
 
+### 0.59.1 手機工具列與站姿吸震
+
+- 手機介面依 `touchRide` 移除三處全螢幕按鈕，畫布尺寸與方向鎖定仍由 `rideDisplay` 管理。飛行歸位鍵排在返回鍵前。用 `mobile-display-test.cjs` 檢查觸控版與桌機版。
+- 第九項的五座減速丘位於起點後 12、17、22、27、32 公尺。模型容量、接觸位置與動畫次數共用 `humpOffsets`。以 `practice-test.mjs` 檢查各車前後輪接觸次數，以 `mobile-motion-test.cjs` 核對實際模型位置與站坐切換。
+
 ### 0.59.0 行進胎噪與手機橫向冷啟動
 
 - [行進胎噪的錄音參考、動作與測試](rolling-sound.md)。建置後執行 `node rolling-sound-test.cjs`、`node mobile-steering-sound-test.cjs`、`node mobile-audio-test.cjs`。

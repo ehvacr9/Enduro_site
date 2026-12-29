@@ -233,6 +233,9 @@ function practiceTest(){
   last=next
  }
  assert.ok(humpHeight(0)>.045&&humpHeight(.56)===0);
+ const standFrom=plan.targets[standLesson-1].metres;
+ const bands=humpOffsets.map(d=>({a:along(standFrom+d),half:2.18}));
+ assert.equal(bands.length,5);
  for(const i of bikes.keys()){
   // Front / rear contact timing comes from axle positions, not a timer or animation.
   setup(i,3,6);
@@ -250,6 +253,20 @@ function practiceTest(){
   }
   assert.ok(times[0]>0&&abs(times[1]-times[0]-b.base/6)<=step+.00001,b.code+' wheelbase delay');
   assert.ok(peaks.every(x=>x>.012)&&abs(p.cf)+abs(p.cr)<.002,b.code+' stroke and settling');
+  // Follow the teaching line and count independent wheel contacts across the full set.
+  setup(i,3,6);
+  record.station={bands};
+  const hits=[0,0],raised=[false,false];
+  for(let d=0;d<36;d+=6*step){
+   const at=along(standFrom+d);
+   p.x=at.x;p.z=at.z;p.heading=at.heading;
+   contactRide(step);
+   for(const [k,wheel] of [p.fHub,p.rHub].entries()){
+    if(wheel.road>.01&&!raised[k])hits[k]++;
+    raised[k]=wheel.road>.01
+   }
+  }
+  assert.ok(hits.every(count=>count===5),b.code+' front/rear hump contacts '+hits);
   // Check that the suggested rolling technique actually works with an obstacle ahead.
   const rolling=[false,false];
   for(const method of [0,1]){
