@@ -524,7 +524,8 @@ function clutchStep(h,brake){
  p.stallTime=locked?p.stallTime+h:0;
  if(p.stallTime>.42){
   p.stalled=true;p.rpm=p.throttle=p.impulse=0;
-  tell('熄火　'+restartHint(),3.5)
+  // 與歸零的轉速、發動鍵一起顯示。退車時先保留離合器提示。
+  p.restartNotice=true
  }
 }
 function throttleStep(h,go,brake){

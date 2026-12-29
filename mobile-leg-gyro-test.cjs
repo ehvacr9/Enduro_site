@@ -156,8 +156,9 @@ phoneTest(install,async(page,send)=>{
  await page.tap('#introSkip');await page.tap('#start');await page.tap('#chooseTilt');
  const pose=(r,t=36)=>page.evaluate(([r,t])=>holdPhone(r,t),[r,t]);
  for(const [r,t,selector] of [[0,36,'#trialTrack.live'],[-18,36,'#tryLeft.done'],[18,36,'#tryRight.done'],
-  [0,18,'#tryFront.done'],[0,54,'#tryBack.done'],[0,36,'#trialOK:enabled']]){
-  await pose(r,t);await page.waitForSelector(selector,{timeout:12000})
+  [0,36,'#trialNext:enabled'],[0,36,'#pitchTrack.live'],[0,18,'#tryFront.done'],[0,54,'#tryBack.done'],[0,36,'#trialOK:enabled']]){
+  await pose(r,t);await page.waitForSelector(selector,{timeout:12000});
+  if(selector==='#trialNext:enabled')await page.tap('#trialNext')
  }
  await page.tap('#trialOK');await page.waitForSelector('#introGuide.briefing[open]');
  await page.tap('#introNext');await page.evaluate(()=>drill());

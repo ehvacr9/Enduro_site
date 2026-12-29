@@ -514,6 +514,7 @@ body:is([data-sky=rain],[data-sky=night]) #tools button{background-color:#142429
 #airAtlas footer b{color:#ff9a55}#airAtlas footer em{color:#7acaff;font-style:normal}
 #airAtlas button{color:#edfff9;padding:0 11px;height:34px;border-radius:7px;background:#203d3d}
 #airAtlas button:hover{background:#38605b}
+#airAtlas button[aria-pressed=true]{background:#185448;color:#a4ffea}
 #airAtlas #airChartBack{background:#b9481b;font-weight:bold}
 #airChart{display:block;width:100%;height:100%;min-height:0;touch-action:none;cursor:grab}
 #airChart:active{cursor:grabbing}
@@ -1046,8 +1047,14 @@ body:is([data-sky=rain],[data-sky=night]) #tools button{background-color:#142429
 .tiltFeel input{grid-column:1/-1;min-width:0;width:100%;height:38px;margin:0;accent-color:#ff8855;touch-action:none;cursor:pointer}
 .tiltFeel output{color:#ffd7b4;text-align:right;min-width:3.2em}
 #tiltTrial button{flex:1;min-height:44px;color:#e2efeb;background:#253f40;border:1px solid #7b9f9770;font-size:15px;padding:4px}
-#tiltTrial #trialOK{background:var(--fire);color:#1d2223}
-#tiltTrial #trialOK:disabled{opacity:.52;background:#617975;color:#fff}
+#tiltTrial :is(#trialOK,#trialNext){background:var(--fire);color:#1d2223}
+#tiltTrial :is(#trialOK,#trialNext):disabled{opacity:.52;background:#617975;color:#fff}
+#tiltTrial .steeringOptions{gap:7px}
+#tiltTrial .steeringOptions button{white-space:nowrap}
+#tiltTrial #trialBack{flex:.8}
+#steeringChoice.testing .steeringHeading{gap:8px}
+#steeringChoice.testing .steeringHeading svg{width:38px}
+#steeringChoice.testing #steeringTitle{font-size:20px}
 @media(max-height:360px){
  #steeringChoice.testing{padding:8px 16px 12px;max-height:96dvh}
  #steeringChoice.testing .steeringHeading svg{height:27px;width:38px}
@@ -2068,7 +2075,8 @@ body:has(#introGuide[data-task=kitBack]) #kitPanel{overflow:hidden}
 @media(max-height:600px),(max-width:740px) and (orientation:portrait){
  #washStation{font-size:13px;gap:7px;padding:11px}
  #washFlow{grid-template-columns:repeat(2,minmax(0,1fr));gap:4px;--step:37px}
- #washFlow button{padding:0 4px;grid-template-columns:1.85em 2.2em 1fr;gap:4px;border-color:#ffffff1a}
+ #washFlow button{padding:0 4px;grid-template-columns:1.85em minmax(0,1.7em) max-content;gap:3px;border-color:#ffffff1a}
+ #washFlow b{font-size:1em;white-space:nowrap}
  #washFlow small,#washFlow li:after{display:none}
  #washActions button{height:36px}
  #washNow{padding:7px 10px}

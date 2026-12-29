@@ -99,7 +99,7 @@ phoneTest(install,async(page,send)=>{
  assert.equal(await page.evaluate(()=>calls),0);
  await tap('#chooseTilt');
  assert.match(await page.innerText('#steeringStatus'),/校正/);
- assert.deepEqual(await page.locator('#tiltTrial button:visible').allInnerTexts(),['恢復預設','重新取中','確認使用']);
+ assert.deepEqual(await page.locator('#tiltTrial button:visible').allInnerTexts(),['恢復預設','重新取中','下一步']);
  assert.equal(await page.isVisible('#chooseArrows'),false);
  await tap('#trialCancel');
  assert.ok(await page.isVisible('#chooseArrows'));
@@ -107,13 +107,24 @@ phoneTest(install,async(page,send)=>{
  await tap('#chooseTilt');
  const turn=async angle=>page.evaluate(a=>lean(a),angle);
  const pitch=async (angle,weight)=>page.evaluate(([a,w])=>lean(a,1,false,w),[angle,weight]);
- const trial=async (center,zero=0,move=pitch)=>{
+ const steerStep=async (center,zero=0,move=pitch)=>{
   await move(center-16,zero);await page.waitForSelector('#tryLeft.done',{timeout:4500});
   assert.ok(await page.isDisabled('#trialOK'));
   await move(center+16,zero);await page.waitForSelector('#tryRight.done',{timeout:4500});
   assert.ok(await page.isDisabled('#trialOK'));
   await move(center,zero);await page.waitForTimeout(460);
   assert.ok(await page.isDisabled('#trialOK'),'steering alone cannot complete calibration');
+  await page.waitForSelector('#trialNext:enabled',{timeout:4500});
+  await tap('#trialNext');await page.waitForSelector('#pitchTrack.live',{timeout:4500});
+ };
+ const trial=async (center,zero=0,move=pitch,action='')=>{
+  await steerStep(center,zero,move);
+  // This fixture uses an explicitly selected flat grip.
+  if(action==='center'||await page.isDisabled('#lockLean')){
+   await tap('#trialReset');await page.waitForSelector('#pitchTrack.live',{timeout:4500})
+  }
+  if(action==='gain')await page.fill('#pitchGain','115');
+  if(action==='defaults')await tap('#trialDefaults');
   await move(center,zero-18);await page.waitForSelector('#tryFront.done',{timeout:4000});
   assert.ok(await page.isDisabled('#trialOK'));
   await move(center,zero+18);await page.waitForSelector('#tryBack.done',{timeout:4000});
@@ -132,8 +143,8 @@ phoneTest(install,async(page,send)=>{
   assert.ok(await page.isVisible('#trialTrack.live'));
   assert.ok(await page.isEnabled('#trialDefaults'));
   assert.ok(await page.isDisabled('#trialOK'));
-  assert.deepEqual(await page.locator('.tiltFeel input').evaluateAll(nodes=>nodes.map(n=>n.value)),['100','100']);
-  assert.deepEqual(await page.locator('.tiltFeel output').allTextContents(),['100%','100%'])
+  assert.equal(await page.inputValue('#tiltGain'),'100');
+  assert.equal(await page.innerText('#tiltPercent'),'100%')
  };
  // 兩軸已是 100% 時仍能撤銷誤取中，且手機不動就立刻看得到左轉。
  assert.ok(await page.isEnabled('#trialDefaults'));
@@ -146,7 +157,7 @@ phoneTest(install,async(page,send)=>{
  await turn(0);await wait(()=>probe().tilt===0);
  await turn(16);await wait(()=>probe().tilt>.5);
  console.log('PASS: an accidental left-tilt recenter can be undone even at 100% sensitivity');
- await page.fill('#tiltGain','125');await page.fill('#pitchGain','80');
+ await page.fill('#tiltGain','125');
  await turn(-12);await page.waitForSelector('#tryLeft.done',{timeout:4500});
  await turn(4);await page.waitForTimeout(350);
  if(process.argv.includes('--shots'))await page.screenshot({path:'dist/gyro-calibration.png',scale:'css'});
@@ -314,11 +325,11 @@ phoneTest(install,async(page,send)=>{
  await page.waitForSelector('#countdown',{state:'hidden'});
  await tap('#pause');assert.equal(await page.getAttribute('#tiltToggle','aria-checked'),'true');
  await tap('#tiltEdit');await turn(10);await page.waitForSelector('#trialTrack.live');
- await page.fill('#tiltGain','120');await page.fill('#pitchGain','85');await tap('#trialCancel');await turn(4);
+ await page.fill('#tiltGain','120');await steerStep(4);await page.fill('#pitchGain','85');await tap('#trialCancel');await turn(4);
  await wait(()=>probe().active&&probe().tilt===0);
  await tap('#tiltEdit');assert.equal(await page.inputValue('#tiltGain'),'100');assert.equal(await page.inputValue('#pitchGain'),'100');
- await page.waitForSelector('#trialTrack.live');await page.fill('#tiltGain','110');await page.fill('#pitchGain','115');
- await trial(4);
+ await page.waitForSelector('#trialTrack.live');await page.fill('#tiltGain','110');
+ await trial(4,0,pitch,'gain');
  assert.equal(await page.evaluate(()=>localStorage.getItem('ghk/tilt-gain')),'1.1');
  assert.equal(await page.evaluate(()=>localStorage.getItem('ghk/pitch-gain')),'1.15');
  await interrupt();
@@ -392,16 +403,18 @@ phoneTest(install,async(page,send)=>{
  const saved=()=>page.evaluate(()=>['ghk/tilt-gain','ghk/pitch-gain'].map(id=>localStorage.getItem(id)));
  // Save a tilted grip first, then verify restore, cancel and confirm as separate operations.
  await tap('#trialReset');await page.waitForSelector('#trialTrack.live',{timeout:4000});
- await trial(13,12);await wait(()=>probe().active&&probe().tilt===0&&probe().balance===0);
+ await trial(13,12,pitch,'center');await wait(()=>probe().active&&probe().tilt===0&&probe().balance===0);
  await tap('#tiltEdit');await wait(()=>probe().active);
- await defaults();await wait(()=>probe().tilt>.37&&probe().balance>.3);
+ await defaults();await wait(()=>probe().tilt>.37&&probe().balance===0);
+ await steerStep(0,12);await tap('#trialDefaults');
+ await pitch(13,12);await wait(()=>probe().tilt>.37&&probe().balance>.3);
  await tap('#trialCancel');await wait(()=>probe().active&&probe().tilt===0&&probe().balance===0);
  assert.deepEqual(await saved(),['1.1','1.15']);
  await tap('#tiltEdit');await page.waitForSelector('#trialTrack.live');
  assert.equal(await page.inputValue('#tiltGain'),'110');assert.equal(await page.inputValue('#pitchGain'),'115');
  await defaults();
  assert.deepEqual(await saved(),['1.1','1.15']);
- await trial(0,0);assert.deepEqual(await saved(),['1','1']);await wait(()=>probe().active&&probe().tilt===0&&probe().balance===0);
+ await trial(0,0,pitch,'defaults');assert.deepEqual(await saved(),['1','1']);await wait(()=>probe().active&&probe().tilt===0&&probe().balance===0);
  // 預設中立區 ±6°。前推 16° 達 10/16 行程，後拉 16° 達 10/15 行程。
  for(const [degrees,expected] of [[-16,-.684],[-5,0],[5,0],[16,.741]]){
   await pitch(0,degrees);await page.waitForTimeout(580);

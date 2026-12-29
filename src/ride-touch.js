@@ -237,7 +237,7 @@ const ridePad=(()=>{
   // 鳴笛沿用原按鈕的聲音與拇指動作。救援遠離升檔，以放開確認。
   hornButton.before($('padRescue'));
   const cameraButton=$('pov');
-  const flightButtons=new Set(['airBack','airMap','airChartBack','airLines','airTop','airReset','airMinus','airPlus','airFit'].map(id=>$(id)));
+  const flightButtons=new Set(['airBack','airMap','airChartBack','airLines','airTop','airReset','airMinus','airPlus','airFit','airFitRoute'].map(id=>$(id)));
   // 移進工具列後沿用同列按鍵的底色和點按回饋。
   cameraButton.classList.remove('glass');
   cameraButton.append('視角');

@@ -84,7 +84,15 @@ phoneTest(inspect,async(page,send)=>{
  await page.waitForSelector('#airMap');
  for(const t of [true,false]){
   await rotate(t);await tap('#airMap');await page.waitForSelector('#airAtlas[open]');
-  await pinch('airChart',t);await tap('#airChartBack')
+  assert.equal(await page.getAttribute('#airFitRoute','aria-pressed'),'true');
+  const route=await read('airChart');
+  await tap('#airFit');assert.ok((await read('airChart')).zoom<route.zoom);
+  await tap('#airFitRoute');await pinch('airChart',t);
+  const saved=await read('airChart');
+  await tap('#airChartBack');await tap('#airMap');await page.waitForSelector('#airAtlas[open]');
+  const restored=await read('airChart');
+  for(const key of ['x','z','zoom'])assert.equal(restored[key],saved[key]);
+  await tap('#airFitRoute');await tap('#airChartBack')
  }
  await tap('#airBack');
  console.log('PASS: map pinch, midpoint, drag, cancel and browser scale')

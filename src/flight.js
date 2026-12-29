@@ -339,7 +339,7 @@ function sizeFlight(){
  flight.scale=busy||frameRate.fast?min(rideScale,quality.scale-.08):quality.scale;flight.spent=flight.frames=flight.stable=0;
  flight.overlayDpr=busy?1.5:2;
  setRideViewport(true,flight.scale);
- if($('airAtlas').open)drawAirMap(true)
+ if($('airAtlas').open)restoreAirChart()
 }
 
 // 池水、車模與燈光要等選定天氣和出發配置後才就緒。這時才有完整的螢幕著色器組合。
@@ -608,13 +608,16 @@ function airOverlay(time){
  hudText('airHigh','離地 '+round(height)+' m　海拔 '+round(v.y+247)+' m')
 }
 // 飛行地圖以相機為準，車庫與行前地圖也可使用，不借用騎乘中的定位或進度。
-const airChart={x:0,z:0,zoom:1,pan:null,base:canvas(1,1)};
+const airChart={x:0,z:0,zoom:1,pan:null,base:canvas(1,1),views:new Map()};
+function airMapScale(w,h,pad){
+ return min((w-pad)/landWidth,(h-pad)/landDepth)
+}
 function drawAirMap(big=false){
  const u=airChart,a=flight,r=garageRoutes[a.index],v=airCam.position;
  const c=$(big?'airChart':'airMini'),w=c.clientWidth,h=c.clientHeight;
  if(!w||!h)return;
  const g=surveyCanvas(c,w,h),pad=big?48:12;
- const s=min((w-pad)/landWidth,(h-pad)/landDepth)*(big?u.zoom:1);
+ const s=airMapScale(w,h,pad)*(big?u.zoom:1);
  const f=mapFrame(w,h,big?u.x:X0+landWidth/2,big?u.z:Z0+landDepth/2,s,0);
  if(big)u.frame=f;else a.miniFrame=f;
  // 小圖地形和道路只在切換路線或調整畫布尺寸後重畫。
@@ -653,10 +656,39 @@ function drawAirMap(big=false){
   g.fillRect(14,h-16,unit*s,2);g.fillText(unit+' m',14,h-23)
  }
 }
-function fitAirChart(){
- const u=airChart,v=airCam.position;u.pan=null;
- const l=min(X0,v.x),r=max(X0+landWidth,v.x),t=min(Z0,v.z),b=max(Z0+landDepth,v.z);
- u.x=(l+r)/2;u.z=(t+b)/2;u.zoom=min(landWidth/(r-l),landDepth/(b-t));drawAirMap(true)
+// 每條路線在本頁各自記住取景。手動平移或縮放後，重開地圖不再自動拉回。
+function setAirChartView(kind){
+ const u=airChart;
+ u.views.set(flight.index,{kind,x:u.x,z:u.z,zoom:u.zoom});
+ $('airFit').setAttribute('aria-pressed',String(kind==='all'));
+ $('airFitRoute').setAttribute('aria-pressed',String(kind==='route'));
+ drawAirMap(true)
+}
+function fitAirChart(routeOnly=false){
+ const u=airChart,v=airCam.position,route=garageRoutes[flight.index];
+ const c=$('airChart'),w=c.clientWidth,h=c.clientHeight;
+ if(w<=48||h<=48)return;
+ const local=routeOnly&&!route.free;
+ let l=v.x,r=l,t=v.z,b=t;
+ function include(q){l=min(l,q.x);r=max(r,q.x);t=min(t,q.z);b=max(b,q.z)}
+ if(local){
+  for(const q of route.nodes)include(q);
+  for(const q of route.targets)include(q);
+  include(flight.from==='ride'?p:route.lesson?route.nodes[0]:launchPoint())
+ }else{
+  include({x:X0,z:Z0});include({x:X0+landWidth,z:Z0+landDepth})
+ }
+ u.pan=null;u.x=(l+r)/2;u.z=(t+b)/2;
+ const scale=min((w-48)/max(1,r-l),(h-48)/max(1,b-t));
+ u.zoom=clamp(scale/airMapScale(w,h,48),.5,24);
+ setAirChartView(local?'route':'all')
+}
+function restoreAirChart(){
+ const u=airChart,saved=u.views.get(flight.index);
+ $('airFitRoute').hidden=!!garageRoutes[flight.index].free;
+ if(saved?.kind!=='manual'){fitAirChart(saved?saved.kind==='route':touchRide);return}
+ u.pan=null;u.x=saved.x;u.z=saved.z;u.zoom=saved.zoom;
+ setAirChartView('manual')
 }
 function showAirMap(open){
  const el=$('airAtlas');
@@ -664,7 +696,7 @@ function showAirMap(open){
  stopFlightMotion();releaseAirMouse();airChart.pan=null;
  if(open){
   $('airChartTitle').textContent=garageRoutes[flight.index].short+'　/　飛行地圖';
-  el.showModal();fitAirChart()
+  el.showModal();restoreAirChart()
  }else{el.close();flight.dirty=true;last=performance.now()}
  if(publicRoom.active)soundSet();
 }
@@ -672,12 +704,13 @@ function zoomAirChart(mult,x,y){
  const u=airChart,f=u.frame;u.pan=null;
  const k=clamp(u.zoom*mult,.5,24);
  u.x+=(x??0)/f.s*(1-u.zoom/k);u.z+=(y??0)/f.s*(1-u.zoom/k);
- u.zoom=k;drawAirMap(true)
+ u.zoom=k;setAirChartView('manual')
 }
 $('airMap').onclick=()=>showAirMap(true);
 $('airChartBack').onclick=()=>showAirMap(false);
 $('airAtlas').oncancel=e=>{e.preventDefault();showAirMap(false)};
-$('airFit').onclick=fitAirChart;
+$('airFit').onclick=()=>fitAirChart();
+$('airFitRoute').onclick=()=>fitAirChart(true);
 $('airPlus').onclick=()=>zoomAirChart(1.5);
 $('airMinus').onclick=()=>zoomAirChart(1/1.5);
 $('airChart').onwheel=e=>{
@@ -688,7 +721,7 @@ bindChartGestures($('airChart'),airChart,()=>airChart.frame,()=>[.5,24],(zoom,x,
  airChart.zoom=zoom;
  airChart.x=clamp(x,flightBounds.left,flightBounds.right);
  airChart.z=clamp(z,flightBounds.top,flightBounds.bottom);
- drawAirMap(true)
+ setAirChartView('manual')
 });
 
 function lookPoint(){

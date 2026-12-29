@@ -1,5 +1,13 @@
 # 開發與部署指南
 
+## 0.60.0 操作回歸檢查
+
+使用同一份本機建置，依序執行下列檢查。需要重建的 WebKit 測試請獨立執行。
+
+- `node playtest-test.cjs --shots` 檢查入檔停車、熄火、離合器分離與退車。儀表更新必須跟上熄火狀態，按住煞車時優先保留退車提示。
+- `node mobile-map-test.cjs` 檢查飛行地圖切換取景、雙指縮放、拖曳與重開後的位置。
+- `node mobile-tilt-test.cjs` 與 `node mobile-route-tilt-test.cjs` 檢查兩步校正、遲到的重心訊號和切換路線。另以 `node mobile-guides-test.cjs` 和 `node mobile-motion-test.cjs` 檢查握姿、取消修改和各軸的靈敏度。
+
 ## 車尾牌照
 
 `src/model/seat.js` 從 `ghk/rear-plate/1` 讀取本機設定。儲存時重畫已建立的牌面貼圖，新建車輛在組裝牌架時套用。保留車型代碼和順序以相容既有紀錄。建置後執行 `node rear-plate-test.cjs` 檢查 19 款車、橫向鍵盤、儲存與還原。

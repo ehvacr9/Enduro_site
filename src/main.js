@@ -1,4 +1,4 @@
-let hudTimer=0,guideMarkup='',shownGear;
+let hudTimer=0,guideMarkup='',shownGear,shownStall;
 function hudText(id,value){
  const element=$(id),text=String(value);
  if(element.textContent!==text)element.textContent=text
@@ -13,7 +13,8 @@ function hud(t){
  // 集中重繪儀表與地圖，讓瀏覽器在兩次讀值間沿用已畫好的面板。換檔立即顯示。
  const gear=p.neutral?'N':p.gear;
  hudTimer-=t;
- if(t&&hudTimer>0&&gear===shownGear)return;
+ if(t&&hudTimer>0&&gear===shownGear&&p.stalled===shownStall)return;
+ shownStall=p.stalled;
  const refresh=secondaryPeriod(50,3,80)*.001;
  hudTimer=(gear!==shownGear||!t) ? refresh :max(0,hudTimer+refresh);shownGear=gear;
  if(!plan.free&&!plan.lesson)hudText('clock',format(elapsed));
@@ -40,6 +41,13 @@ function hud(t){
  hudText('camLabel',helmetActive()?'第一人稱':'第三人稱');
  const w=p.walk,leg=abs(p.leg)>.08;
  const blockedPush=w.locked>=pushDelay;
+ if(p.restartNotice){
+  if(!p.stalled||p.recovery||p.fall||p.pilot)p.restartNotice=false;
+  else if(!w.hold&&!w.locked&&!keys.ArrowDown){
+   p.restartNotice=false;
+   tell('熄火　'+restartHint(),3.5)
+  }
+ }
  // 退車時以當下的操作提示為主，避免舊的發動提示蓋住手機下方的腳步狀態。
  if(notice>0&&(blockedPush||w.hold)&&!w.blocked&&!w.atEdge&&!p.pilot&&!p.cranking){
   notice=0;hudHidden('toast',true)
@@ -680,7 +688,7 @@ function tick(time){
   const dt=pendingScene+advanceRide(deltaTime,time);pendingScene=0;
   if(mode!=='ride'){requestAnimationFrame(tick);return}
   gpuProbe?.begin();
-  const hudDue=hudTimer<=h||(p.neutral?'N':p.gear)!==shownGear;
+  const hudDue=hudTimer<=h||(p.neutral?'N':p.gear)!==shownGear||p.stalled!==shownStall;
   const dial=model.instruments.tex?.version;
   view(dt,rideSample(accum/step));forecastFrame(dt);
   const motor=rideMotorFrame();

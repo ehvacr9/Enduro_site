@@ -49,36 +49,40 @@ phoneTest(install,async(page,send)=>{
  const ready=()=>page.waitForFunction(()=>probe().active,null,{timeout:2600});
  // A landscape browser exposing beta alone must offer the weight buttons.
  await page.evaluate(()=>{window.testCenter=6;window.testPitch=null;window.sensor=setInterval(()=>sampleTilt(testCenter,testPitch),32)});
- await page.waitForSelector('#pitchFallback',{timeout:4500});
- assert.equal(await page.isVisible('#pitchGain'),false);
+ await page.waitForSelector('#trialTrack.live',{timeout:4500});
+ assert.ok(await page.isHidden('#pitchGain')&&await page.isHidden('#trialOK'));
  await page.fill('#tiltGain','70');await page.tap('#trialDefaults');
  assert.equal(await page.inputValue('#tiltGain'),'100');
- assert.ok(await page.isVisible('#pitchFallback'));
- for(const [angle,selector] of [[-10,'#tryLeft.done'],[22,'#tryRight.done'],[0,'#trialOK:enabled']]){
-  await page.evaluate(a=>window.testCenter=a,angle);await page.waitForSelector(selector,{timeout:4500})
+ async function turnStep(center){
+  for(const [angle,selector] of [[-10,'#tryLeft.done'],[22,'#tryRight.done'],[center,'#trialNext:enabled']]){
+   await page.evaluate(a=>window.testCenter=a,angle);await page.waitForSelector(selector,{timeout:4500})
+  }
+  await page.tap('#trialNext')
  }
- await page.evaluate(()=>{window.testCenter=6;window.testPitch=35;sampleTilt(6,35)});
+ await turnStep(0);await page.waitForSelector('#pitchFallback',{timeout:4500});
+ assert.ok(await page.isHidden('#pitchGain'));await page.waitForSelector('#trialOK:enabled');
+ await page.evaluate(()=>{window.testPitch=35;sampleTilt(0,35)});
  assert.ok(await page.isDisabled('#trialOK'));
- await page.waitForSelector('#trialTrack.live',{timeout:4500});
+ await page.waitForSelector('#pitchTrack.live',{timeout:4500});
  assert.ok(await page.isVisible('#pitchGain'));
- await page.evaluate(()=>{sampleTilt(-12,35);sampleTilt(23,35);sampleTilt(6,35)});
- assert.equal(await page.locator('.tiltChecks .done').count(),0);
+ await page.evaluate(()=>{sampleTilt(-12,35);sampleTilt(23,35);sampleTilt(0,35)});
+ assert.equal(await page.locator('#pitchChecks .done').count(),0);
  // Direction-only data with a normal 35° viewing angle: restoring must not flatten the pitch.
- await page.evaluate(()=>{window.testCenter=-15;window.testPitch=53});
+ await page.evaluate(()=>window.testPitch=53);
  await page.tap('#trialReset');
  assert.equal(await page.isDisabled('#trialOK'),true);
- await page.waitForSelector('#trialTrack.live',{timeout:4500});
+ await page.waitForSelector('#pitchTrack.live',{timeout:4500});
  assert.equal((await probe()).tilt,0);assert.equal((await probe()).balance,0);
  await page.tap('#trialDefaults');
  const restored=await probe();
- assert.ok(restored.tilt<-.45&&restored.balance<-.7);
- await page.evaluate(()=>{window.testCenter=0;window.testPitch=35});
+ assert.ok(restored.tilt===0&&restored.balance<-.7);
+ await page.evaluate(()=>window.testPitch=35);
  await page.waitForFunction(()=>probe().tilt===0&&probe().balance===0,null,{timeout:2500});
- await page.evaluate(()=>window.testCenter=6);
- await page.tap('#trialReset');
- await page.waitForSelector('#trialTrack.live',{timeout:4500});
- for(const [angle,pitch,selector] of [[-10,35,'#tryLeft.done'],[22,35,'#tryRight.done'],[6,52,'#tryFront.done'],[6,18,'#tryBack.done'],[6,35,'#trialOK:enabled']]){
-  await page.evaluate(([a,p])=>{window.testCenter=a;window.testPitch=p},[angle,pitch]);
+ await page.tap('#trialBack');await page.evaluate(()=>window.testCenter=6);
+ await page.tap('#trialReset');await page.waitForSelector('#trialTrack.live',{timeout:4500});
+ await turnStep(6);
+ for(const [pitch,selector] of [[52,'#tryFront.done'],[18,'#tryBack.done'],[35,'#trialOK:enabled']]){
+  await page.evaluate(p=>window.testPitch=p,pitch);
   await page.waitForSelector(selector,{timeout:4500})
  }
  // Losing only pitch must not be treated as returning to the neutral position.

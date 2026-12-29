@@ -182,6 +182,10 @@ async function exercise(browser,id,[device,...sizes]){
    if(current!==v)await resize(v);
    await settle();
    const result=await page.evaluate(audit,{v,scope,required,extra});
+   if(name==='wash'&&!await page.locator('#washFlow b').evaluateAll(labels=>labels.length>0&&labels.every(el=>{
+    const r=document.createRange();r.selectNodeContents(el);
+    return r.getClientRects().length===1&&el.scrollWidth<=el.clientWidth+1
+   })))result.issues.push('wash tool labels wrap or overflow');
    const state=name+(v.collapsed?'-collapsed':'');
    const file=id+'-'+(v.turned?'P':'L')+'-'+state+'.png';
    if(process.platform==='win32'){
@@ -243,7 +247,29 @@ async function exercise(browser,id,[device,...sizes]){
   await shot('wash','#menu','#washExit #washConfirm');
   await tap('#washExit');await wait('#start');await tap('#start');
   await wait('#steeringChoice[open]',120000);
+  // Simulate gravity in the physical screen axes held at entry. The UI and
+  // sensor filters still run in WebKit, including while resizing each step.
+  await page.evaluate(()=>{
+   for(const key of ['DeviceOrientationEvent','DeviceMotionEvent'])
+    Object.defineProperty(window,key,{configurable:true,value:class{static async requestPermission(){return 'granted'}}});
+   const rad=Math.PI/180;
+   const a=((screen.orientation?.angle??window.orientation??0)+(innerWidth<innerHeight?90:0))*rad;
+   window.qaPose=(roll,pitch)=>{
+    const x=Math.sin(roll*rad),y=Math.cos(roll*rad)*Math.sin(pitch*rad),z=Math.cos(roll*rad)*Math.cos(pitch*rad);
+    const g={x:9.81*(y*Math.sin(a)-x*Math.cos(a)),y:9.81*(x*Math.sin(a)+y*Math.cos(a)),z:9.81*z};
+    clearInterval(window.qaSensor);
+    window.qaSensor=setInterval(()=>dispatchEvent(Object.assign(new Event('devicemotion'),{accelerationIncludingGravity:g})),32)
+   }
+  });
   await shot('steering','#steeringChoice','#chooseTilt #chooseArrows');
+  const pose=async(roll,pitch,selector)=>{await page.evaluate(p=>qaPose(...p),[roll,pitch]);await wait(selector)};
+  await tap('#chooseTilt');await pose(0,36,'#trialTrack.live');
+  await shot('turn-calibration','#steeringChoice','#trialNext #trialReset #tiltGain #lockTurn');
+  await pose(-17,36,'#tryLeft.done');await pose(17,36,'#tryRight.done');await pose(0,36,'#trialNext:enabled');
+  await tap('#trialNext');await wait('#pitchTrack.live');
+  await shot('lean-calibration','#steeringChoice','#trialBack #trialOK #pitchGain #lockLean');
+  await pose(0,18,'#tryFront.done');await pose(0,54,'#tryBack.done');await pose(0,36,'#trialOK:enabled');
+  await tap('#trialCancel');await page.evaluate(()=>clearInterval(window.qaSensor));
   await tap('#chooseArrows');await wait('#introGuide.briefing[open]');
   await shot('brief','#introGuide','#introNext','#introCard');
   await tap('#introNext');await wait('#padStart');
@@ -264,7 +290,11 @@ async function exercise(browser,id,[device,...sizes]){
   await page.waitForSelector('#loader',{state:'hidden',timeout:120000});
   await shot('flight','#air','#airTouch #airReset #airBack #airMap','#airTouch,#airMini,#airRead');
   await tap('#airReset');await tap('#airMap');await wait('#airAtlas[open]');
-  await shot('flight-map','#airAtlas','#airChartBack #airFit');await tap('#airChartBack');await tap('#airBack');
+  await shot('flight-map','#airAtlas','#airChartBack #airFitRoute #airFit #airMinus #airPlus');
+  assert.equal(await page.getAttribute('#airFitRoute','aria-pressed'),'true');
+  await tap('#airFit');await wait('#airFit[aria-pressed=true]');
+  await tap('#airFitRoute');await wait('#airFitRoute[aria-pressed=true]');
+  await tap('#airChartBack');await tap('#airBack');
   await wait('#start');
   await tap('#routeSelect');await tap('[data-route="0"]');await tap('#lockRoute');await tap('#start');
   await wait('#hud',120000);await page.waitForSelector('#countdown',{state:'hidden',timeout:30000});

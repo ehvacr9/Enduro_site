@@ -39,6 +39,10 @@ async function direct(page,route){
  await hold(3);await page.waitForSelector('#trialTrack.live',{timeout:5000});
  await waiting();assert.ok(await page.isDisabled('#trialOK'));
  for(const [r,p,key] of [[-14,35,'Left'],[20,35,'Right'],[3,55,'Front'],[3,15,'Back']]){
+  if(key==='Front'){
+   await hold(3);await page.waitForSelector('#trialNext:enabled',{timeout:4500});
+   await page.tap('#trialNext');await page.waitForSelector('#pitchTrack.live',{timeout:4500})
+  }
   await hold(r,p);
   await page.waitForSelector('#try'+key+'.done',{timeout:4500});
   await waiting();assert.ok(await page.isDisabled('#trialOK'))

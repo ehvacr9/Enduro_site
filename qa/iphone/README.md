@@ -15,6 +15,8 @@ npm --prefix qa/iphone run install-browser
 
 ## 修改畫面後
 
+流程包含左右轉向與前後重心兩個校正畫面。測試用合成重力向量模擬橫握與回正，在第二步取消後改用左右鍵進入教學。檢查洗車流程名稱是否維持單行，並在飛行地圖實際切換「全圖」與「本路線」。
+
 ```sh
 node qa/iphone/check.cjs
 ```

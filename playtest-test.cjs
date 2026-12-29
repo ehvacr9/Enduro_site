@@ -59,10 +59,23 @@ async function reverseTouch(page){
  await send('Start',pull,await point('[data-control="ShiftLeft"]',3));
  await wait(()=>document.getElementById('gear').textContent==='1');
  await send('End');
+ // Watch each presentation, since a single snapshot misses a one-frame stall toast.
+ await page.evaluate(()=>{
+  const get=id=>document.getElementById(id);
+  window.reverseConflicts=[];
+  function inspect(){
+   if(!window.reverseConflicts)return;
+   if(!get('walkLab').hidden&&!get('toast').hidden)reverseConflicts.push(get('toast').textContent);
+   requestAnimationFrame(inspect)
+  }
+  inspect()
+ });
  await send('Start',brake);
  await wait(()=>document.getElementById('walkLabel').textContent.includes('後退需'));
  assert.equal(await page.innerText('#km'),'0');
  await wait(()=>document.getElementById('lessonText').textContent.includes('後輪'));
+ await wait(()=>document.getElementById('rpm').textContent==='0');
+ assert.ok(await page.isVisible('#padStart'));
  assert.ok(await page.isVisible('#walkLabel')&&await page.isHidden('#toast'));
  await capture(page,'touch-lock');
  await send('Start',brake,pull);
@@ -75,6 +88,11 @@ async function reverseTouch(page){
  await wait(()=>+document.getElementById('km').textContent===0&&document.getElementById('walkLabel').textContent.includes('後退需'));
  await send('End');
  assert.equal(await page.innerText('#gear'),'1');
+ await wait(()=>!document.getElementById('toast').hidden&&document.getElementById('toast').textContent.includes('熄火'));
+ assert.match(await page.innerText('#toast'),/離合器.*發動/);
+ assert.ok(await page.isHidden('#walkLab'));
+ assert.deepEqual(await page.evaluate(()=>{const seen=reverseConflicts;delete window.reverseConflicts;return seen}),[]);
+ await capture(page,'touch-restart');
  console.log('Two-finger reverse, first gear lock and stop on clutch release passed')
 }
 
@@ -129,6 +147,15 @@ async function interrupt(page){
      return parseFloat(getComputedStyle(svg).width)>=16&&rect.width>=10&&rect.height>=10
     },null,{timeout:3000})
    }
+   await page.keyboard.press('f');await page.waitForSelector('#airMap');
+   await page.waitForSelector('#loader',{state:'hidden'});
+   await page.keyboard.press('m');await page.waitForSelector('#airFit[aria-pressed=true]');
+   await page.click('#airFitRoute');await page.waitForSelector('#airFitRoute[aria-pressed=true]');
+   await capture(page,'desktop-flight-route');
+   await page.keyboard.press('m');await page.waitForSelector('#airAtlas',{state:'hidden'});
+   await page.keyboard.press('m');await page.waitForSelector('#airFitRoute[aria-pressed=true]');
+   await page.keyboard.press('0');await page.waitForSelector('#airFit[aria-pressed=true]');
+   await page.keyboard.press('Escape');await page.keyboard.press('f');await page.waitForSelector('#hud');
    assert.deepEqual(errors,[]);
    await page.close()
   }
