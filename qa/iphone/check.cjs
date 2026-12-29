@@ -542,6 +542,18 @@ async function exercise(browser,id,[device,...sizes]){
   await tap('#hudFold');await wait('#pilot');
   assert.deepEqual(await page.evaluate(()=>qaCourse()),[0,0,0,0,0]);
   await tap('#padStart');
+  await wait('#padCare #beam');
+  assert.equal(await page.locator('#padCare button').count(),1);
+  const care=await page.locator('#padCare').boundingBox(),lamp=await page.locator('#beam').boundingBox();
+  assert.ok(Math.abs(lamp.x-care.x)<1&&Math.abs(lamp.width-(care.width-3)/2)<1,'headlight stays in the left slot');
+  const empty={x:care.x+care.width*.75,y:care.y+care.height/2};
+  assert.ok(await page.evaluate(({x,y})=>!document.elementFromPoint(x,y)?.closest('button,[role=slider]'),empty));
+  const beamState=()=>page.getAttribute('#beam','aria-pressed');
+  const originalBeam=await beamState();
+  await tap('#beam');assert.notEqual(await beamState(),originalBeam);
+  await touch.tap(empty.x,empty.y);assert.notEqual(await beamState(),originalBeam);
+  await tap('#beam');assert.equal(await beamState(),originalBeam);
+  await shot('headlight','#hud','#beam #padGas #padClutch #pause','#dash,#course,#timebox');
   await page.waitForFunction(()=>!document.querySelector('#ridePad .down'));
   if(id==='app'){
    await tap('#pilot');

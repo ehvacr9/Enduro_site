@@ -24,7 +24,7 @@ function install(){
  window.statusNow=()=>({state:audio.state,muted,mode,beam:beamOn,contacts:hornInputs.size,tones:liveHornTones,
   credit:!!record.practice?.horn,held:[...heldAt.keys()],gas:!!keys.ArrowUp,brake:!!keys.ArrowDown});
  window.retryHorn=()=>{
-  pauseRide();check=plan.targets.length;retryLesson(2);
+  pauseRide();check=plan.targets.length;retryLesson(gateLesson);
   // Remain stationary at the real practice checkpoint to isolate the horn.
   resetState(p.s,true)
  };
@@ -94,7 +94,9 @@ phoneTest(install,async(page,send)=>{
  await page.waitForSelector('#padCare');
  const light=(await status()).beam;
  await page.tap('#beam');assert.equal((await status()).beam,!light);
- await page.tap('#padWipe');
+ const care=await page.locator('#padCare').boundingBox();
+ await page.touchscreen.tap(care.x+care.width*.75,care.y+care.height*.5);
+ assert.equal((await status()).beam,!light,'empty half must not toggle the light');
  await page.waitForSelector('#countdown',{state:'hidden'});
  assert.deepEqual(await page.evaluate(()=>testTiming()),[true,true,true]);
  // First contact stays on throttle. A second contact has no native click in Chrome.
@@ -119,7 +121,7 @@ phoneTest(install,async(page,send)=>{
  console.log('PASS: camera, stance, look and pinch while holding throttle');
  await page.evaluate(()=>retryHorn());
  await page.waitForSelector('#introGuide.briefing[open]');
- assert.match(await page.textContent('#introText'),/安全錐左側.*右轉.*第二個錐筒/);
+ assert.match(await page.textContent('#introText'),/保持三檔.*左轉.*首錐.*右轉.*第二個錐筒.*左轉.*回正/);
  await page.waitForTimeout(450);
  assert.equal((await status()).state,'running');
  await page.tap('#introNext');
@@ -159,7 +161,7 @@ phoneTest(install,async(page,send)=>{
  await send('End',horn);
  await page.tap('#actions .sound');
  await page.waitForFunction(()=>statusNow().state==='running'&&!statusNow().muted);
- console.log('PASS: idle, starter, lesson pause, light, wipe, unscored horn, drag, cancel and mute')
+ console.log('PASS: idle, starter, lesson pause, light, empty slot, unscored horn, drag, cancel and mute')
 },async page=>{
  assert.equal(await page.evaluate(()=>typeof window.THREE),'undefined');
  await page.evaluate(()=>{

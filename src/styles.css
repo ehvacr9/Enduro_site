@@ -2270,8 +2270,9 @@ body:has(#introGuide[data-task=kitBack]) #kitPanel{overflow:hidden}
 #hud.touch #ridePad button.nextStep:not(.down){color:#ffdfad;background:#573519e6;box-shadow:0 0 0 2px #ffc370}
 #ridePad #horn[aria-pressed=true]{background:#ffbd55;color:#102223;border-color:white}
 #padStart,#padCare{grid-column:span 2}
-#padCare{display:flex;gap:3px;min-width:0}
-#ridePad #padCare button{flex:1;width:auto;min-height:0;padding:0;border-radius:10px}
+/* 大燈維持原來的左半格，右半格留空。 */
+#padCare{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:3px;min-width:0}
+#ridePad #padCare button{width:auto;min-height:0;padding:0;border-radius:10px}
 #ridePad #padCare svg{width:18px;height:18px}
 #ridePad #beam[aria-pressed=true]{color:#ffdb85;background:#3f3625cf;border-color:#ffc567b3}
 #hud.touch #actions button{position:static;display:flex;flex:1 1 0;min-width:0;padding:0;height:35px;font-size:0;gap:0;border:0;touch-action:none}

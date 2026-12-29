@@ -259,11 +259,6 @@ const ridePad=(()=>{
   $('padAux').prepend(hornButton);
   hornButton.lastChild.textContent='喇叭';
   $('padCare').prepend($('beam'));
-  $('padWipe').onclick=()=>{
-   if(mode!=='ride'||p.finishShot)return;
-   if(!helmetActive()){tell('切回第一人稱即可擦拭',1);return}
-   wipeLens();tell('已擦拭風鏡',.8)
-  };
   $('padRescue').onclick=()=>{
    if(mode==='ride'&&!p.finishShot&&$('modal').hidden)rideButtonDown({code:'KeyR'})
   };
@@ -275,7 +270,7 @@ const ridePad=(()=>{
   for(const button of flightButtons)button.addEventListener('touchend',e=>e.preventDefault(),{passive:false});
   // 拖曳鏡頭後的下一次點按，以及第二根手指的操作，都可能收不到 click。
   // 抬指時必須仍在原鍵內，並攔下部分瀏覽器隨後補送的原生 click。
-  for(const button of [cameraButton,foldButton,...flightButtons,$('beam'),$('padWipe'),$('miniAxis'),$('miniOpen'),$('pause')]){
+  for(const button of [cameraButton,foldButton,...flightButtons,$('beam'),$('miniAxis'),$('miniOpen'),$('pause')]){
    let captured=false;
    button.addEventListener('pointerdown',e=>{
     captured=e.pointerType==='touch'&&(!e.isPrimary||button===cameraButton||button===foldButton||flightButtons.has(button))&&e.button===0;
