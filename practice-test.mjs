@@ -187,7 +187,7 @@ function practiceTest(){
  check=legLesson;
  assert.equal(plan.targets.length,11);
  assert.equal(lessonItems.length,plan.targets.length);
- assert.equal(lessonItems[5][1],'leg');
+ assert.deepEqual(lessonItems.slice(5,8).map(item=>item[1]),['leg','stand','control']);
  assert.equal(lessonItems[8][1],'lift');
  const entryBands=eightOffsets.map(d=>({m:loop.begin+d,a:along(loop.begin+d),half:2.18}));
  assert.ok(entryBands[0].m>plan.targets[legLesson-1].metres&&entryBands[1].m<loop.begin);
@@ -255,9 +255,102 @@ function practiceTest(){
  let rescues=0;
  function clearKeys(){clearDrive()}
  function clearSpray(){}
- for(const m of [loop.first-6,(loop.right+loop.second)/2,loop.left+12]){
+ // 行進、逆行與原地轉動都走正式導航回呼。兩次經過中央不得互相借用進度。
+ const crossing=(loop.right+loop.second)/2,firstCross=loop.first-(loop.second-loop.right)/2;
+ function rideTo(q,yaw=q.heading){
+  Object.assign(p,{x:q.x,z:q.z,heading:yaw});
+  navigate(step)
+ }
+ function enterAt(m){
   const q=along(m);
+  resetState(q.s);
   p.nav=p.lastOnLine={...q,dist:0};
+  rideTo(q)
+ }
+ for(const [m,wrong,target] of [[firstCross,crossing,'遠錐右彎'],[crossing,firstCross,'近錐左彎']]){
+  for(const side of [-1,1]){
+   enterAt(m);
+   const anchor=p.lastOnLine;
+   for(let n=1;n<=120;n++){
+    const q=along(wrong+side*n/10);
+    rideTo(q,q.heading+(side<0?PI:0));
+    assert.ok(abs(p.nav.metres-m)<.05&&p.nav.rejoin,'wrong crossing must not advance');
+    assert.equal(p.lastOnLine,anchor)
+   }
+   const path=p.nav.rejoin.path;
+   assert.ok(lessonWarning().includes(target));
+   updateGuide(m);
+   assert.equal(arrows.count,6);
+   for(let i=0;i<6;i++){
+    arrows.getMatrixAt(i,matrix);up.set(0,1,0).transformDirection(matrix);
+    const a=path[i+1];
+    assert.ok(hypot(matrix.elements[12]-a.x,matrix.elements[14]-a.z)<.001);
+    assert.ok(up.x*sin(a.heading)-up.z*cos(a.heading)>.999)
+   }
+   // Returning on the wrong tangent must not release the correction at the intersection.
+   rideTo(along(wrong));assert.ok(p.nav.rejoin);
+   for(let n=0;n<35;n++)rideTo(along(m),along(m).heading+.92+.02*sin(n));
+   assert.ok(p.nav.rejoin);
+   rideTo(along(m+1));
+   assert.ok(!p.nav.rejoin&&abs(p.nav.metres-m-1)<.05);
+   updateGuide(m);assert.ok(!arrows.userData.path);
+   for(let d=1;d<16;d+=.15){
+    rideTo(along(m+d));
+    assert.ok(!p.nav.rejoin&&abs(p.nav.metres-m-d)<.05)
+   }
+  }
+ }
+ for(const m of [apex,(loop.left+loop.second)/2]){
+  enterAt(m);
+  for(let d=0;d<15;d+=.1){
+   const q=along(m-d);rideTo(q,q.heading+PI);
+   assert.ok(abs(p.nav.metres-m)<.05&&p.nav.rejoin)
+  }
+  assert.match(lessonWarning(),/方向相反/);
+  rideTo(along(m+9));
+  assert.ok(!p.nav.rejoin&&abs(p.nav.metres-m-9)<.45,'merge ahead on the same arc')
+ }
+ enterAt(firstCross);
+ for(let d=0;d<=6;d+=.1){
+  const q=along(firstCross);
+  rideTo({...q,x:q.x+d*q.fz,z:q.z-d*q.fx})
+ }
+ assert.ok(p.nav.rejoin);
+ rideTo(along(firstCross+2));assert.ok(!p.nav.rejoin);
+ enterAt(firstCross);
+ rideTo(along(crossing));
+ rideTo(along(loop.end+8));
+ assert.ok(!p.nav.rejoin&&p.nav.metres>loop.end,'optional exercise must not lock the rest of the lap');
+ console.log('Passed both crossing visits, 4 wrong branches, heading jitter, reverse, side drift, rejoin and open exit');
+ // 人工調頭後，從錯線上距中央 7 m 處瞄準 HUD 的第二支箭頭，用實際轉向及懸吊接回。
+ for(const [m,wrong] of [[firstCross,crossing],[crossing,firstCross]])for(const side of [-1,1]){
+  const q=along(wrong+side*7),yaw=q.heading+(side>0?PI:0);
+  for(const i of bikes.keys()){
+   setup(i,10,3);
+   markers.forEach(resetPracticeCone);coneHits=rollHits=0;
+   record.station={eight:loop,from:loop.begin-18,end:plan.targets[legLesson]};
+   resetState(q.s);
+   Object.assign(p,{neutral:false,surface:0,x:q.x,z:q.z,heading:yaw,v:2.4,vx:2.4*sin(yaw),vz:-2.4*cos(yaw)});
+   p.nav=p.lastOnLine={...along(m),dist:0};
+   contactRide(0,true);navigate(step);
+   assert.ok(p.nav.rejoin);
+   let transitions=0;
+   for(let j=0;j<1200&&p.nav.metres<=m+12&&!p.fall&&!p.stalled;j++){
+    const back=p.nav.rejoin,aim=back?.path[2]||along(p.nav.metres+2.5);
+    const turn=delta(atan2(aim.x-p.x,p.z-aim.z)-p.heading);
+    keys.tilt=clamp(Math.atan(2*b.base*sin(turn)/2.5)/b.lock,-1,1);
+    keys.ArrowUp=p.v<2.65?.36:0;
+    simulate(step);
+    if(!!back!==!!p.nav.rejoin)transitions++
+   }
+   assert.ok(p.nav.metres>m+12&&transitions===1&&!p.fall&&!p.stalled&&!coneHits&&!rollHits,b.code+' rejoin '+m+' side '+side)
+  }
+ }
+ clearDrive();
+ console.log('Passed',bikes.length*4,'physical rejoins after turning back on a wrong branch');
+ for(const m of [firstCross,crossing,loop.left+12]){
+  const q=along(m);
+  enterAt(m);rideTo(q,q.heading+PI);assert.ok(p.nav.rejoin);
   rescue();
   for(let j=0;p.recovery&&j<recoverySeconds/step+1;j++)recoveryStep(step);
   assert.ok(!p.recovery,'rescue completed');

@@ -170,6 +170,12 @@ async function exercise(browser,id,[device,...sizes]){
    const body=fs.readFileSync('dist/game.js','utf8').replace('thumbnails();choose(0);',
     `window.qaRide=()=>({mode,elapsed,x:p.x,z:p.z,v:p.v,beat:countNumber,eye:airCam.position.toArray(),yaw:flight.yaw,pitch:flight.pitch});
     window.qaDrill=key=>{pauseRide();check=plan.targets.length;retryLesson(key==='leg'?legLesson:liftLesson)};
+    window.qaWrongTurn=()=>{
+     const loop=record.station.eight,m=loop.first-6,q=along((loop.right+loop.second)/2-7);
+     resetState(q.s);Object.assign(p,{x:q.x,z:q.z,heading:q.heading,nav:{...along(m),dist:0}});
+     contactRide(0,true);navigate(step);camReset=true;hud(0);
+     return [p.nav.metres===m,!!p.nav.rejoin]
+    };
     window.qaFinish=()=>{
      record.drill=null;check=restartLesson;setPracticeArea(check);
      const q=record.station.end;
@@ -450,6 +456,9 @@ async function exercise(browser,id,[device,...sizes]){
    assert.deepEqual((await page.evaluate(()=>qaCourse())).slice(1),[2,0,0,0]);
    await shot('eight','#introGuide','#introNext','#introCard');
    await tap('#introNext');
+   assert.deepEqual(await page.evaluate(()=>qaWrongTurn()),[true,true]);
+   await shot('eight-rejoin','#hud','#padGas #padClutch #pov #pause #miniOpen','#coach,#dash');
+   assert.match(await page.innerText('#lessonText'),/交叉點.*遠錐右彎/);
    await page.evaluate(()=>qaDrill('lift'));
    await wait('#introGuide.briefing[open]');
    assert.equal(await page.innerText('#introTitle'),'彈離合器孤輪');
@@ -463,9 +472,13 @@ async function exercise(browser,id,[device,...sizes]){
    await tap('#confirmCancel');
    await page.evaluate(()=>qaFinish());
    await wait('#lapWelcome');
-   assert.equal(await page.innerText('#accept'),'開始介面導覽');
+   assert.equal(await page.innerText('#accept'),'回到車庫');
    await shot('handoff','#modal','#viewPractice #accept #close');
-   await tap('#accept');await wait('#introGuide[data-phase=tips]');
+   await tap('#accept');await wait('#introGuide[data-phase=handoff]');
+   assert.equal(await page.innerText('#introNext'),'開始介面導覽');
+   await shot('garage-handoff','#introGuide','#introNext','#introCard');
+   await tap('#introNext');await wait('#introGuide[data-phase=tips]');
+   assert.match(await page.innerText('#introTitle'),/挑一台喜歡的車/);
    await shot('garage-tips','#introGuide','#introDismiss #introNext','#introCard');
    await tap('#introDismiss')
   }else await tap('#confirmOK');

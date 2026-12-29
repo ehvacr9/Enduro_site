@@ -136,7 +136,7 @@ const orientationGuide=(()=>{
    return {left:r.left-origin.left,right:r.right-origin.left,top:r.top-origin.top,bottom:r.bottom-origin.top,width:r.width,height:r.height}
   }
   const safe=local(bounds);
-  if(phase==='welcome'){
+  if(phase==='welcome'||phase==='handoff'){
    const w=min(safe.width,424);
    card.style.cssText='width:'+w+'px;max-height:'+safe.height+'px';
    card.style.left=safe.left+(safe.width-w)/2+'px';
@@ -240,11 +240,11 @@ const orientationGuide=(()=>{
  }
  function display(symbol,title,text,total){
   stopDemo?.();stopDemo=null;
-  const welcome=phase==='welcome';
+  const welcome=phase==='welcome',handoff=phase==='handoff';
   dialog.dataset.phase=phase;
   const quick=phase==='tips';
-  $('introLabel').textContent=welcome?'光華坑林道　／　柏油環線':lesson?(reviewing?'動作示範':'開始練習'):quick?'回到車庫':'車庫導覽';
-  $('introNumber').textContent=welcome||quick||phase==='core'?'':pad(index+1)+' / '+pad(total);
+  $('introLabel').textContent=welcome?'光華坑林道　／　柏油環線':lesson?(reviewing?'動作示範':'開始練習'):quick||handoff?'回到車庫':'車庫導覽';
+  $('introNumber').textContent=welcome||handoff||quick||phase==='core'?'':pad(index+1)+' / '+pad(total);
   $('introSteps').innerHTML=Array.from({length:phase==='core'?0:total},(_,i)=>'<i class="'+(i===index?'now':i<index?'past':'')+'"></i>').join('');
   $('introIcon').innerHTML=icon(symbol);
   $('introTitle').textContent=title;
@@ -265,14 +265,14 @@ const orientationGuide=(()=>{
   $('introPreference').hidden=!(quick||phase==='lobby')||!finalStep;
   $('introNotice').hidden=true;
   next.hidden=!!task&&!previewSteps.has(task);
-  next.innerHTML=(welcome?'開始騎乘':lesson?(reviewing?'繼續練習':'開始練習'):
+  next.innerHTML=(welcome?'開始騎乘':handoff?'開始介面導覽':lesson?(reviewing?'繼續練習':'開始練習'):
    !finalStep?'下一步':'完成導覽')+icon('right');
   dialog.classList.toggle('briefing',lesson);
   dialog.classList.toggle('padGuide',lesson&&touchRide);
   $('lessonKeys').innerHTML=lesson&&!touchRide?keyboardMap():'';
   spots.replaceChildren();
   card.classList.remove('narrow');
-  if(lesson||welcome){card.style.cssText='';delete card.dataset.side;spot.hidden=true}
+  if(lesson||welcome||handoff){card.style.cssText='';delete card.dataset.side;spot.hidden=true}
   if(!dialog.open){
    if(quick)dialog.show();
    else dialog.showModal()
@@ -302,7 +302,8 @@ const orientationGuide=(()=>{
   const finished=phase==='report';
   phase='';lesson=false;
   if(finished){
-   phase='tips';step(0)
+   phase='handoff';index=0;
+   display('flag','新手教學完成！','歡迎回到車庫。接下來，先挑一台喜歡的車，再認識視角和其他功能。',0)
   }
  }
  function close(resume=true){
@@ -314,6 +315,9 @@ const orientationGuide=(()=>{
   if(lesson&&resume)resumeFromPause(false)
  }
  function forward(){
+  if(phase==='handoff'){
+   close(false);phase='tips';return step(0)
+  }
   if(phase==='welcome'){
    close();phase='core';
    switchRoute(garageRoutes.indexOf(lessonRoute));
@@ -391,6 +395,5 @@ const orientationGuide=(()=>{
  // Safari 工具列和安全區可能晚於 resize 更新，追蹤當前按鈕的最終尺寸。
  for(const id of ['list','cockpit','routeSelect','routeScroll','lockRoute','boardMap','prepTools','kitStage','kitPanel','kitRack','washStation','washFlow','washExit','launch','spec','tools'])layout.observe($(id));
  return {onEntry,briefing,replay,review,did,afterRide,onGarage,
-  get tourPending(){return phase==='report'},
   get inCore(){return phase==='core'}}
 })();

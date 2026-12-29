@@ -51,6 +51,8 @@ function lessonAssist(h){
 }
 function lessonWarning(){
  if(p.recovery||p.fall||p.backTime||p.stalled||p.cranking)return '';
+ const back=p.nav?.rejoin;
+ if(back)return back.reason+(back.around?'，慢慢掉頭回':'，沿箭頭接回')+back.target;
  if(p.lessonOff)return '偏離路線　跟著箭頭回到路線，或按 R 救援';
  const mark=p.lessonBlock;
  if(!mark)return '';
@@ -76,7 +78,7 @@ function lessonLeg(h,balance,contact){
  }
  // 取本步轉向和輪胎計算後的結果。短暫點地可直接採計，純重心轉移須濾除單幀手震。
  const loop=record.station?.eight;
- const inside=!loop||p.nav.dist<3.5&&side===eightSide(loop,p.nav.metres)&&turn===side;
+ const inside=!loop||!p.nav.rejoin&&p.nav.dist<3.5&&side===eightSide(loop,p.nav.metres)&&turn===side;
  const ready=inside&&side*p.leg>=.72&&p.v>=.42&&p.v<=5.5;
  p.balanceTime=ready&&turn===side&&balance>balanceThreshold?(p.balanceTime||0)+h:0;
  if(ready&&(contact>0||p.balanceTime>=.04))p.practiceLeg=side;
@@ -437,6 +439,7 @@ function touchLessonStep(warning){
  const s=record.practice,m=p.nav.metres,gas=keys.ArrowUp,brake=keys.ArrowDown;
  const pull='按住[離合器]底部';
  if(p.fall||p.backTime||p.recovery)return '等待救援完成，再繼續練習';
+ if(warning&&p.nav.rejoin)return warning;
  if(warning)return p.lessonOff?'沿箭頭回到路線，或點[救援]':p.walk.active?'退開後鬆開[煞車]':p.lessonBlock.reason+'，點[救援]回到路線';
  if(!check&&p.ignitionPending&&!s.steering)return motionHint(s);
  if(p.ignitionPending)return '點[發動]啟動引擎';
@@ -607,8 +610,8 @@ const lessonItems=[
  ['直線升三檔','third',2,7],
  ['降檔接合','downshift',3,7],
  ['8 字迴轉與出腿','leg',1,3],
- ['低速控車','control',1,4],
  ['站姿吸震','stand',1,4.5],
+ ['低速控車','control',1,4],
  [liftMethods[2],'lift',1,3],
  ['漸進煞車','brake',1,5.5],
  ['停穩再起步','restart',1,4]
@@ -1027,7 +1030,7 @@ function touchLessonReport(list,first,note){
   <div id="lessonAgain">
    <button id="lessonFrom" aria-expanded="false" aria-controls="stageGrid"><span></span>${icon('down')}</button>
    <button id="retryLesson">${icon('play')}單段練習</button>
-  </div>`,lessonReturnLabel(),garageMode);
+  </div>`,'回到車庫',garageMode);
  const meta=document.createElement('span');
  meta.textContent=record.drill?name(record.drill.index):'練習 '+check+' / '+plan.targets.length;
  $('heading').append(meta);
@@ -1066,15 +1069,13 @@ function touchLessonReport(list,first,note){
  report.onkeydown=$('lessonAgain').onkeydown=escape;
  bindTurnedScroll(cards);bindTurnedScroll(grid)
 }
-function lessonReturnLabel(){return orientationGuide.tourPending?'開始介面導覽':'回到車庫'}
 function finishLesson(){
  pauseRide();
  if(record.drill)return showLessonReport();
  orientationGuide.afterRide();
- const next=orientationGuide.tourPending?'接著回到車庫，認識選車、視角和其他功能。':'回車庫挑戰林道，或選一段再練習。';
  showBox('新手教學已完成','<div id="lapWelcome"><p tabindex="-1">'+icon('flag')+
-  '<span><strong>你已騎完柏油環線！</strong>'+next+'</span></p>'+
-  '<button id="viewPractice">查看練習成果 '+icon('right')+'</button></div>',lessonReturnLabel(),garageMode);
+  '<span><strong>你已騎完柏油環線！</strong>可以查看成果，或選一段再練習。</span></p>'+
+  '<button id="viewPractice">查看練習成果 '+icon('right')+'</button></div>','回到車庫',garageMode);
  $('viewPractice').onclick=showLessonReport;
  $('close').onclick=garageMode;
  // 將焦點交給完成說明，避免仍按著離合器或略過動畫的按鍵直接觸發回車庫。
@@ -1109,7 +1110,7 @@ function desktopLessonReport(list,first,feedback){
   '<p>✓ 已完成　○ 可再練習</p><ul>'+results+'</ul>'+
   '<label for="lessonFrom">選一段再練，通過該段就回到這裡。已完成的項目會保留。</label>'+
   '<div><select id="lessonFrom">'+options+'</select><button id="retryLesson">單段練習</button></div></div>',
-  lessonReturnLabel(),garageMode);
+  '回到車庫',garageMode);
 }
 // 教學外環允許車身中心稍微越過路肩，保留停車場入口往林道的封線。
 const lessonShoulder=.55;

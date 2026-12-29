@@ -255,10 +255,10 @@ phoneTest(install,async(page,send)=>{
    if(audit.bad.length||audit.count!==count)failures.push([name,size,audit]);
    if(process.argv.includes('--shots'))await page.screenshot({path:'dist/'+name+size[0]+'x'+size[1]+'.png',scale:'css'})
   }
-  await page.tap('#skillGrid [data-stage="7"]');
+  await page.tap('#skillGrid [data-stage="6"]');
   await page.tap('#retryLesson');
   await page.waitForSelector('#introGuide.briefing[open]');
-  assert.equal(await page.evaluate(()=>state().stage),7);
+  assert.equal(await page.evaluate(()=>state().stage),6);
   for(let i=0;i<11;i++){
    const [info,issues]=await page.evaluate(i=>[previewGuide(i),inspectGuide()],i);
    results.push(info.hint);
@@ -267,7 +267,7 @@ phoneTest(install,async(page,send)=>{
     assert.equal(await page.locator('#liftMethods').count(),0);
     assert.match(await page.textContent('#introText'),/減速.*煞車.*站立.*後傾.*油門.*快速放開/);
    }
-   if(process.argv.includes('--shots')&&size[0]===844&&size[1]===390&&[1,5,7,8].includes(i))await page.screenshot({path:'dist/lesson'+i+'.png',scale:'css'})
+   if(process.argv.includes('--shots')&&size[0]===844&&size[1]===390&&[1,5,6,7,8].includes(i))await page.screenshot({path:'dist/lesson'+i+'.png',scale:'css'})
    const steps=await page.evaluate(i=>stepsAt(i),i);
    if(steps.length)failures.push(['actions',size,i+1,steps])
   }
@@ -348,7 +348,7 @@ phoneTest(install,async(page,send)=>{
   await page.tap('#introNext');assert.equal(await page.evaluate(()=>state().mode),'ride');assert.ok(await page.isHidden('#countdown'))
  };
  const small={...fuel,y:gas.y+gas.height*.35},brake={...fuel,y:gas.y+gas.height*.74};
- await drill(6);await cue('padClutch');
+ await drill(7);await cue('padClutch');
  assert.ok(await page.isVisible('#padClutch.railCue'));
  await send('Start',top,small);await send('Move',{...top,y:top.y+r.height*.28+4});
  await wait(()=>state().feathered&&!state().skills.control);

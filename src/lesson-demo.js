@@ -25,9 +25,9 @@ function lessonBriefing(i){
   [touchRide?'右彎長按[右腿]，左彎長按[左腿]':'右彎長按 [D]，左彎長按 [A]',
    '繞遠錐右迴轉，穿過中央再繞近錐左迴轉',
    '出彎就放開，收腿後再換邊'],
+  [touchRide?'點[站立]，雙膝微彎':'按 [C] 站立，雙膝微彎','屈膝通過五座黑黃減速丘，穩住上身',touchRide?'通過後點[坐下]':'通過後再按 [C] 坐下'],
   touchRide?['輕推[油門]，保持低速','從[離合器]頂端下拉到橘色帶','保持小油門，放開[離合器]']:
    ['輕點 [↑]，低速直行','按住 [空白鍵] 片刻卸力','放開 [空白鍵]，輕補 [↑]'],
-  [touchRide?'點[站立]，雙膝微彎':'按 [C] 站立，雙膝微彎','屈膝通過五座黑黃減速丘，穩住上身',touchRide?'通過後點[坐下]':'通過後再按 [C] 坐下'],
   null, // 孤輪練習的停車與彈離合步驟見上方
   ['放開 [↑]，車身回正',touchRide?'下滑[煞車]，逐漸加深':'按 [↓] 開始煞車','車速下降後放開 [↓]'],
   ['收油，按住 [空白鍵]',touchRide?'下滑[煞車]到停穩，隨即鬆開':'按 [↓] 煞停，停穩就放開 [↓]','一檔補 [↑]，放開 [空白鍵] 後左轉進停車場']
@@ -203,7 +203,7 @@ function showPracticeDemo(i,place,format){
     gas.setAttribute('d',throttle>.01?'M225 60v-'+36*throttle:'');
     stop.setAttribute('d',braking>.01?'M225 60v'+36*braking:'')
    }
-   const speed=[down,1+down*.5,0,1+down*.6,1-down*.38,1,1-.6*(slow-down),1,1-smooth(.22,.38,u)+smooth(1.55,1.9,u),1-.7*slow,1-slow+down][i];
+   const speed=[down,1+down*.5,0,1+down*.6,1-down*.38,1,1,1-.6*(slow-down),1-smooth(.22,.38,u)+smooth(1.55,1.9,u),1-.7*slow,1-slow+down][i];
    if(!reduce)travel+=(time-lastTime)*.055*speed;
    road.setAttribute('stroke-dashoffset',-travel%24);
    for(const w of wheels)w.setAttribute('stroke-dashoffset',-travel%6);

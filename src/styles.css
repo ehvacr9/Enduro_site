@@ -1813,20 +1813,20 @@ button.keyCap:hover,button.keyCap:focus-visible{background:#ec682f;color:white;b
 #introGuide:is([data-task],[data-phase=tips]) #introCard{pointer-events:auto}
 #introGuide[data-task] #introSound,.guidedKit #kitHeading{display:none}
 body:has(#menu[inert]) #introGuide[data-task]{visibility:hidden}
-#introGuide[data-phase=welcome]{background:#04191c75}
-#introGuide[data-phase=welcome] #introCard{background:linear-gradient(115deg,#183c3c,#0e2125 85%);border-color:#91cfb86b}
-#introGuide[data-phase=welcome] #introSteps,#introGuide[data-phase=tips] #introSound{display:none}
-#introGuide[data-phase=welcome] .introMeta{margin:0 0 14px}
-#introGuide[data-phase=welcome] #introTitle{font-size:clamp(23px,3vw,29px)}
-#introGuide[data-phase=welcome] #introText{margin:8px 0 19px;line-height:1.55}
-#introGuide[data-phase=welcome] #introSkip{color:#d6e3de;border:1px solid #ffffff42;padding-inline:14px}
-#introGuide[data-phase=welcome] .introActions button{min-height:46px}
-#introGuide[data-phase=welcome] #introNext{flex:1.45;font-size:16px}
-#introGuide[data-phase=welcome] #introSkip{flex:1}
-#introGuide[data-phase=welcome] #introSkip:hover{background:#ffffff12}
+#introGuide:is([data-phase=welcome],[data-phase=handoff]){background:#04191c75}
+#introGuide:is([data-phase=welcome],[data-phase=handoff]) #introCard{background:linear-gradient(115deg,#183c3c,#0e2125 85%);border-color:#91cfb86b}
+#introGuide:is([data-phase=welcome],[data-phase=handoff]) #introSteps,#introGuide[data-phase=tips] #introSound{display:none}
+#introGuide:is([data-phase=welcome],[data-phase=handoff]) .introMeta{margin:0 0 14px}
+#introGuide:is([data-phase=welcome],[data-phase=handoff]) #introTitle{font-size:clamp(23px,3vw,29px)}
+#introGuide:is([data-phase=welcome],[data-phase=handoff]) #introText{margin:8px 0 19px;line-height:1.55}
+#introGuide:is([data-phase=welcome],[data-phase=handoff]) #introSkip{color:#d6e3de;border:1px solid #ffffff42;padding-inline:14px}
+#introGuide:is([data-phase=welcome],[data-phase=handoff]) .introActions button{min-height:46px}
+#introGuide:is([data-phase=welcome],[data-phase=handoff]) #introNext{flex:1.45;font-size:16px}
+#introGuide:is([data-phase=welcome],[data-phase=handoff]) #introSkip{flex:1}
+#introGuide:is([data-phase=welcome],[data-phase=handoff]) #introSkip:hover{background:#ffffff12}
 @media (max-height:360px){
- #introGuide[data-phase=welcome] #introText{margin:6px 0 9px}
- #introGuide[data-phase=welcome] .introMeta{margin:4px 0 7px}
+ #introGuide:is([data-phase=welcome],[data-phase=handoff]) #introText{margin:6px 0 9px}
+ #introGuide:is([data-phase=welcome],[data-phase=handoff]) .introMeta{margin:4px 0 7px}
 }
 body:has(#introGuide[data-task=kitBack]) #kitPanel{overflow:hidden}
 .dialog:has(#lapWelcome){width:min(92vw,436px);display:grid;grid-template-columns:1fr 1fr;gap:18px 10px;padding:22px;border-top:3px solid #ff954c}
@@ -3092,7 +3092,7 @@ body:has(#introGuide[open].padGuide) #hud.touch .lessonCue{outline:none;box-shad
  #introGuide:not(.briefing) .introMeta{margin:6px 0}
  #introGuide:not(.briefing) #introPreference{margin-bottom:5px;font-size:14px;min-height:33px}
  #introGuide:not(.briefing) .introActions button{padding-inline:7px;font-size:13px}
- #introGuide[data-phase=welcome] :is(#introSkip,#introNext){min-width:108px;padding-inline:14px;font-size:14px}
+ #introGuide:is([data-phase=welcome],[data-phase=handoff]) :is(#introSkip,#introNext){min-width:108px;padding-inline:14px;font-size:14px}
 }
 
 /* 車庫資訊共用固定標題列，短螢幕仍能直接套用或離開。 */
@@ -3324,7 +3324,7 @@ body:has(#introGuide[open] #introCard[data-dock=garage]) #launch{visibility:visi
 #introGuide[data-phase=tips] #introCard.short #introPreference{min-height:26px}
 #introGuide[data-phase=tips] #introCard.short .introActions{padding-top:4px}
 @media(prefers-reduced-motion:no-preference){
- #introGuide[open]:is([data-phase=welcome],[data-phase=tips]) #introCard{animation:inviteRide .22s ease-out both}
+ #introGuide[open]:is([data-phase=welcome],[data-phase=handoff],[data-phase=tips]) #introCard{animation:inviteRide .22s ease-out both}
  #introGuide[data-phase=tips] #introSpot{animation:spotReveal .28s ease-out both}
  @keyframes inviteRide{from{opacity:0;transform:translateY(6px)}}
  @keyframes spotReveal{from{opacity:0}}

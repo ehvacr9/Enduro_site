@@ -341,12 +341,19 @@ function drawRoads(g,f,mini=false){
  // 同一座岔路可從多處進入。用深色箭紋標記本次進度的下一小段，避免把折返誤認為去程。
  if(!plan.free&&p.nav&&s>.67){
   const here=p.nav.metres,weaving=weavingAt(plan.eight,here);
+  const path=p.nav.rejoin?.path;
+  if(path){
+   g.beginPath();g.moveTo(p.x,p.z);
+   for(let i=1;i<path.length;i++)g.lineTo(path[i].x,path[i].z);
+   g.strokeStyle='#122e35';g.lineWidth=7/s;g.stroke();
+   g.strokeStyle='#ffd07a';g.lineWidth=5/s;g.stroke()
+  }
   const interval=weaving?clamp(24/s,3.5,8):clamp((mini?52:38)/s,12,65);
   for(let i=1;i<=(weaving?2:5);i++){
    const m=weaving?here+i*interval:(floor(here/interval)+i)*interval;
    if(m-here<(weaving?3:8)||m>plan.len-5||m>(plan.targets[check]?.metres??plan.len)+14)continue;
-   if(weaving?m>here+10.8:here<plan.eight?.begin&&m>plan.eight.begin+12)break;
-   const q=guidePoint(m,branch),r=(mini?5.3:4.8)/s;
+   if(!path&&(weaving?m>here+10.8:here<plan.eight?.begin&&m>plan.eight.begin+12))break;
+   const q=path?path[i*3]:guidePoint(m,branch),r=(mini?5.3:4.8)/s;
    g.save();g.translate(q.x,q.z);g.rotate(q.heading);
    g.beginPath();g.moveTo(-r*.65,r*.5);g.lineTo(0,-r*.5);g.lineTo(r*.65,r*.5);
    g.strokeStyle='#004341';g.lineWidth=(mini?2.9:2.4)/s;g.stroke();g.restore()

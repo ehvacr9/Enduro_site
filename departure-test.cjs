@@ -404,15 +404,24 @@ async function tour(browser,mobile,width,height,reduced,edge=0){
    assert.ok(rect&&rect.x>=0&&rect.y>=0&&rect.x+rect.width<=width+1&&rect.y+rect.height<=height+1,selector)
   }
   assert.ok(await page.isHidden('#introGuide'));assert.ok(await page.isHidden('#lessonReport'));
-  assert.equal(await page.innerText('#accept'),'開始介面導覽');
+  assert.equal(await page.innerText('#accept'),'回到車庫');
   if(process.env.GUIDE_SHOTS)await page.screenshot({path:'dist/guide-'+width+'-lap.png',scale:'css'});
   if(!mobile||width===844){
    await press('#viewPractice');await page.waitForSelector('#lessonReport');
    assert.equal(await page.evaluate(()=>retryAll()),11);
    console.log(prefix,'all 11 single sections match full course')
   }
-  await press('#accept');
-  await page.waitForSelector('#menu:visible');
+  async function enterTour(){
+   await press('#accept');
+   await page.waitForSelector('#menu:visible');
+   await page.waitForSelector('#introGuide[open][data-phase=handoff]');
+   assert.match(await page.innerText('#introTitle'),/新手教學完成/);
+   assert.equal(await page.innerText('#introNext'),'開始介面導覽');
+   if(process.env.GUIDE_SHOTS)await page.screenshot({path:'dist/guide-'+width+'-handoff.png',scale:'css'});
+   await press('#introNext');await page.waitForSelector('#introGuide[open][data-phase=tips]');
+   assert.match(await page.innerText('#introTitle'),/挑一台喜歡的車/)
+  }
+  await enterTour();
   for(let n=0;n<2;n++){
    await inspect('tips','tips'+n);
    await checkRotation('tips','tips'+n);
@@ -433,7 +442,7 @@ async function tour(browser,mobile,width,height,reduced,edge=0){
   // Clicks outside the card, changing bikes and using the highlighted controls keep tips open.
   if(width===844||!mobile){
    await press('#keys');await press('#introReplay');await startTrip();
-   await page.evaluate(()=>rideCourse());await page.waitForSelector('#lapWelcome');await press('#accept');
+   await page.evaluate(()=>rideCourse());await page.waitForSelector('#lapWelcome');await enterTour();
    await inspect('tips','dismiss');
    await (mobile?page.touchscreen.tap(12,12):page.mouse.click(12,12));
    await page.evaluate(()=>document.getElementById('introNext').blur());

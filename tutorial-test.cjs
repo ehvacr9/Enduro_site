@@ -248,8 +248,14 @@ const fs=require('node:fs'),{chromium}=require('playwright'),assert=require('nod
    window.previewEight=index=>{
     pauseRide();
     const loop=record.station.eight;
-    const m=[loop.first-10,loop.right+2,loop.left][index],q=along(m);
+    const m=[loop.first-10,loop.right+2,loop.left,loop.first-6][index],q=along(m);
     resetState(q.s);Object.assign(p,q,{neutral:false,nav:{...q,dist:0},v:2.5,vx:q.fx*2.5,vz:q.fz*2.5});
+    if(index===3){
+     const a=along((loop.right+loop.second)/2-7);
+     Object.assign(p,{x:a.x,z:a.z,heading:a.heading});
+     navigate(step);
+     if(!p.nav.rejoin||p.nav.metres!==m)throw Error('wrong fork tracking')
+    }
     contactRide(0,true);camReset=true;view(.01,p);hud(0);updateMini(performance.now(),true);
     renderer.render(world,camera)
    };
@@ -432,6 +438,9 @@ const fs=require('node:fs'),{chromium}=require('playwright'),assert=require('nod
   assert.equal(await page.getAttribute('#routes button:first-child.lesson','aria-pressed'),'true');
   assert.match(await page.innerText('#routeNote'),/騎一圈.*11 項練習.*安全錐.*繼續騎/);
   async function retainedLesson(){
+   await page.waitForSelector('#introGuide[open][data-phase=handoff]');
+   assert.equal(await page.innerText('#introNext'),'開始介面導覽');
+   await page.click('#introNext');
    await page.waitForSelector('#introGuide[open][data-phase=tips]');
    await page.click('#introDismiss');
    assert.deepEqual(await page.evaluate(()=>practiceState().slice(0,3)),['garage',0,true]);
@@ -570,18 +579,18 @@ const fs=require('node:fs'),{chromium}=require('playwright'),assert=require('nod
     assert.ok(!miss.credit);assert.ok(await page.isHidden('#introGuide'));
     await page.evaluate(()=>beginExercises(2))
    }
-   if(i===5||i===7||i===8){
+   if(i===5||i===6||i===8){
     await page.click('#introNext');
     await page.evaluate(()=>previewObstacles());
     if(process.argv.includes('--shots')){
      await page.waitForTimeout(260);
-     await page.screenshot({path:'dist/'+(i===5?'eight-humps':i===7?'speed-humps':'practice-timber')+'.png'})
-      if(i===5)for(const [index,name] of ['out','back','exit'].entries()){
+     await page.screenshot({path:'dist/'+(i===5?'eight-humps':i===6?'speed-humps':'practice-timber')+'.png'})
+      if(i===5)for(const [index,name] of ['out','back','exit','rejoin'].entries()){
        await page.evaluate(index=>previewEight(index),index);
        await page.screenshot({path:'dist/eight-'+name+'.png'})
       }
     }
-    if(i===7){
+    if(i===6){
      const angles=await page.evaluate(()=>reverseAudit());
      assert.ok(angles[0]>2.5&&angles[1]<-2.5&&Math.abs(angles[2])<.03,'look right, left, centre '+angles)
     }
@@ -592,7 +601,7 @@ const fs=require('node:fs'),{chromium}=require('playwright'),assert=require('nod
    assert.equal(result.from,previousEnd);previousEnd=result.end;
    if([1,3,4].includes(i))assert.ok(result.end-result.from>({1:225,3:200,4:140})[i]);
    if(result.outcome==='complete'||result.finish)assert.ok(Math.abs(result.m-result.end)<2,JSON.stringify(result));
-   if(i===7&&result.credit)assert.ok(result.absorbed);
+   if(i===6&&result.credit)assert.ok(result.absorbed);
    if(!result.credit||!(result.finish||result.outcome==='complete')){
     failures.push(result);
    }
@@ -628,7 +637,7 @@ const fs=require('node:fs'),{chromium}=require('playwright'),assert=require('nod
   assert.equal(results.length,12);
   assert.match(await page.textContent('#checks'),/11 \/ 11/);
   assert.match(await page.textContent('#lessonText'),/已完成/);
-  assert.equal(await page.innerText('#accept'),'開始介面導覽');
+  assert.equal(await page.innerText('#accept'),'回到車庫');
   const retries=await page.evaluate(()=>retryAudit());
   assert.equal(retries.length,11);
   console.log('Passed 11 single-section retries and retained skills');

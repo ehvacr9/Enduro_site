@@ -194,7 +194,7 @@ function closestRoute(x,z,bounded=true){
  const loop=bounded&&plan.lesson&&record.station?.eight;
  const last=loop&&p.nav?.metres;
  // 遠端迴轉走寬一點仍要指向回程，真正往 76 巷騎離時才切回直路。
- const follow=loop&&last>=loop.begin-5&&last<loop.end&&dinghu.along(x,z)<loop.far+loop.radius+5;
+ const follow=loop&&last>=loop.begin-5&&last<loop.end&&dinghu.along(x,z)<loop.far+13;
  for(let n of plan.nodes){
   if(n.metres>until)break;
   if(follow&&(n.metres>last+7||n.metres<last-6))continue;
@@ -209,6 +209,74 @@ function closestRoute(x,z,bounded=true){
   return {metres:q.metres,dist:hypot(x-q.x,z-q.z),s:q.s,heading:q.heading}
  }
  return {metres:node.metres,dist:sqrt(dist),s:node.s,heading:node.heading}
+}
+// 繞錯時保留原來這一支的里程。三種指引共用一條接回線，不把反向車道當捷徑。
+function rejoinPath(loop,m,back){
+ const goal=along(m+2.6);
+ let a={x:p.x,z:p.z},distance=0;
+ const path=[a];
+ function line(b){
+  const dx=b.x-a.x,dz=b.z-a.z,len=hypot(dx,dz);
+  if(len<.01)return;
+  const heading=atan2(dx,-dz);
+  while(distance+1.8<=len){
+   distance+=1.8;
+   path.push({x:a.x+dx*distance/len,z:a.z+dz*distance/len,heading})
+  }
+  distance-=len;a=b
+ }
+ // 直連會撞主錐時，沿同一側繞開。接近錐筒時不因幾公分的偏移而換邊。
+ for(const t of back.cones){
+  const [x,z]=dinghu.point(0,t),dx=goal.x-a.x,dz=goal.z-a.z,len=hypot(dx,dz);
+  if(len<1)break;
+  const u=((x-a.x)*dx+(z-a.z)*dz)/len;
+  const side=((a.x-x)*dz-(a.z-z)*dx)/len;
+  if(u<=0||u>=len||abs(side)>1.9)continue;
+  if(!back[t]){
+   const k=(side<0?-2.7:2.7)/len;
+   back[t]={x:x+k*dz,z:z-k*dx}
+  }
+  line(back[t])
+ }
+ line(goal);
+ // 在接入點保留道路的實際切線方向，即使車頭背對路線也看得到下一段走向。
+ for(let d=distance+1.8;path.length<7;d+=1.8)path.push(along(m+2.6+d));
+ return path
+}
+function trackEight(loop,prev,next){
+ const m=prev?.metres;
+ if(!(m>=loop.begin&&m<loop.end))return next;
+ // 明確離開練習區就恢復環線，漏做動作仍可繼續教學。
+ const t=dinghu.along(p.x,p.z);
+ if(next.metres>=loop.end&&t>loop.far+13)return next;
+ let back=prev.rejoin;
+ if(!back){
+  const angle=abs(delta(p.heading-next.heading));
+  if(angle<1.18&&next.dist<2.85&&abs(next.metres-m)<3)return next;
+  const half=(loop.second-loop.right)/2;
+  const cross=abs(m-(loop.first-half))<6||abs(m-(loop.right+half))<6;
+  const reason=cross?'交叉點走錯了':angle>=1.18?'方向相反':'偏離 8 字';
+  const target=m<loop.right?'遠錐右彎':m<loop.left?'近錐左彎':'出口直線';
+  back={reason,target,cones:t<(loop.near+loop.far)/2?[loop.near,loop.far]:[loop.far,loop.near]};
+  p.practiceLeg=p.balanceTime=0
+ }else{
+  // 退出門檻比觸發門檻窄。允許從原彎稍前或稍後切回，交叉處需同時對準車頭。
+  if(abs(next.metres-m)<7&&next.dist<1.55&&abs(delta(p.heading-next.heading))<.75)return next;
+  let matched=null;
+  for(const q of loop.points){
+   if(q.metres<m-7)continue;
+   if(q.metres>m+13)break;
+   const dist=hypot(p.x-q.x,p.z-q.z);
+   if(dist<(matched?.dist??1.55)&&abs(delta(p.heading-q.heading))<.75)
+    matched={metres:q.metres,s:q.s,heading:q.heading,dist}
+  }
+  if(matched)return matched
+ }
+ if(!back.path||hypot(p.x-back.path[0].x,p.z-back.path[0].z)>.22)back.path=rejoinPath(loop,m,back);
+ const aim=back.path[2],turn=cos(atan2(aim.x-p.x,p.z-aim.z)-p.heading);
+ if(turn<-.48)back.around=true;else if(turn>0)back.around=false;
+ const a=along(m);
+ return {metres:m,s:a.s,heading:a.heading,dist:hypot(a.x-p.x,a.z-p.z),rejoin:back}
 }
 function switchRoute(id){
  if(mode!=='garage'||!garageRoutes[id])return;
@@ -277,9 +345,9 @@ function updateGuide(time){
  const parking=plan.lesson&&check===plan.targets.length-1;
  const spacing=weaving?1.8:parking?2.45:4.9;
  const from=max(0,floor(q.metres/spacing)+(weaving?1:-1));
- const cache=arrows.userData;
+ const cache=arrows.userData,path=q.rejoin?.path;
  cache.eye.set(p.x,p.z);cache.clock.value=time;
- if(cache.plan!==plan||cache.spacing!==spacing||cache.from!==from||cache.spur!==branch?.id||cache.cp!==cp||cache.groove!==wx.groove||cache.level!==wx.level){
+ if(cache.path!==path||cache.plan!==plan||cache.spacing!==spacing||cache.from!==from||cache.spur!==branch?.id||cache.cp!==cp||cache.groove!==wx.groove||cache.level!==wx.level){
   const {marker,phase}=cache;
   arrows.count=0;
   for(let i=0;i<phase.count;i++){
@@ -288,16 +356,17 @@ function updateGuide(time){
    if(m>=plan.len||(!plan.lesson||record.drill)&&m>cp.metres+9)break;
    // 從前一關接近時先只顯示入口，不讓回程箭頭堆在同一塊柏油上。
    if(plan.eight&&!weaving&&q.metres<plan.eight.begin&&m>plan.eight.begin+12)break;
-   const a=arrowPoint(guidePoint(m,branch));
+   const a=path?path[i+1]:arrowPoint(guidePoint(m,branch));
    let y=footprint(a.x,a.z,.025).y;
-   const depth=puddle(a.s,a.d||0);if(depth>.001)y=max(y,getHeight(a.x,a.z)+depth+.039);
-   const l=guidePoint(m-.55,branch),r=guidePoint(m+.55,branch),theta=Math.atan((getHeight(r.x,r.z)-getHeight(l.x,l.z))/1.1);
-   const heading=parking||weaving||record.station?.gates?atan2(r.x-l.x,l.z-r.z):a.heading;
+   const depth=path?0:puddle(a.s,a.d||0);if(depth>.001)y=max(y,getHeight(a.x,a.z)+depth+.039);
+   const l=path?path[i]:guidePoint(m-.55,branch),r=path?a:guidePoint(m+.55,branch);
+   const theta=Math.atan((getHeight(r.x,r.z)-getHeight(l.x,l.z))/(path?1.8:1.1));
+   const heading=path?a.heading:parking||weaving||record.station?.gates?atan2(r.x-l.x,l.z-r.z):a.heading;
    marker.position.set(a.x,y+.083,a.z);marker.rotation.set(-PI/2+theta,-heading,0,'YXZ');
    marker.updateMatrix();arrows.setMatrixAt(i,marker.matrix);phase.setX(i,m);arrows.count++
   }
   phase.needsUpdate=arrows.instanceMatrix.needsUpdate=true;
-  Object.assign(cache,{plan,from,spacing,spur:branch?.id,cp,groove:wx.groove,level:wx.level})
+  Object.assign(cache,{plan,path,from,spacing,spur:branch?.id,cp,groove:wx.groove,level:wx.level})
  }
  activeFlag.visible=!plan.lesson;
  if(plan.lesson)return;
@@ -315,8 +384,9 @@ function updateGuide(time){
 function navigate(h){
  mileage+=(p.v+p.walk.speed)*h;
  if(plan.free)return;
- p.nav=closestRoute(p.x,p.z);
- if(p.nav.dist<max(1.6,width(p.nav.s))&&!p.air)p.lastOnLine=p.nav;
+ const loop=plan.lesson&&record.station?.eight,next=closestRoute(p.x,p.z);
+ p.nav=loop?trackEight(loop,p.nav,next):next;
+ if(!p.nav.rejoin&&p.nav.dist<max(1.6,width(p.nav.s))&&!p.air)p.lastOnLine=p.nav;
  let cp=plan.targets[check];
  if(!cp)return;
  let dx=p.x-cp.x,dz=p.z-cp.z;
@@ -342,7 +412,7 @@ function navHUD(){
  hudText('checks',(plan.lesson?(cp?'新手教學':'完成 '+check+' / '+plan.targets.length):plan.free?'自由探索':'檢查點 '+check+' / '+plan.targets.length)+'　救援 '+rescues);
  if(cp){
   const loop=plan.lesson&&record.station?.eight;
-  const aim=loop&&p.nav.metres<loop.end?along(p.nav.metres+(weavingAt(loop,p.nav.metres)?3.4:8)):cp;
+  const aim=p.nav.rejoin?.path[2]??(loop&&p.nav.metres<loop.end?along(p.nav.metres+(weavingAt(loop,p.nav.metres)?3.4:8)):cp);
   $('needle').style.transform='rotate('+delta(atan2(aim.x-p.x,p.z-aim.z)-(helmetActive()?sightYaw:p.heading))+'rad)';
   hudText('targetDist',plan.lesson?round(max(0,cp.metres-p.nav.metres))+' m':'CP '+pad(check+1)+'　'+round(hypot(p.x-cp.x,p.z-cp.z))+' m'+nextTurn(p.nav))
  }
