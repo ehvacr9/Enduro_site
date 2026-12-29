@@ -55,10 +55,15 @@ const assert=require('node:assert/strict'),fs=require('node:fs');
    await page.goto('https://enduro.invalid/?tmp=123#session');
    if(portrait){
     await page.waitForSelector('#turnPrompt[open]');
-    if(clipped)await page.tap('#keepDirection');
+    assert.equal(await page.locator('#turnPrompt button').count(),0);
+    await page.keyboard.press('Escape');
+    await page.touchscreen.tap(195,visibleLength/2);
+    assert.equal(await page.locator('#turnPrompt').evaluate(el=>el.dispatchEvent(new Event('cancel',{cancelable:true}))),false);
+    assert.ok(await page.isVisible('#turnPrompt[open]')&&await page.isHidden('#introSkip'))
    }
    if(clipped){
-    await page.waitForSelector('#introSkip');
+    await page.waitForFunction(()=>typeof coldSize==='function');
+    if(!portrait)await page.waitForSelector('#introSkip');
     const verify=async available=>{
      assert.deepEqual(await page.evaluate(()=>coldSize()),[available,390,available/390]);
      for(const id of ['scene','menu','back']){
@@ -75,14 +80,20 @@ const assert=require('node:assert/strict'),fs=require('node:fs');
     const before=await page.evaluate(()=>fitChanges);
     assert.equal(before.includes('auto'),false);
     assert.match(await page.locator('meta[name=viewport]').getAttribute('content'),/viewport-fit=cover/);
-    await page.tap('#introSkip');
     if(process.argv.includes('--shots'))await page.screenshot({path:'dist/cold-'+kind+'.png'});
-    await page.tap('#next');await page.waitForSelector('#list .choice:nth-child(2)[aria-pressed=true]');
-    await page.tap('#prev');await page.waitForSelector('#list .choice:first-child[aria-pressed=true]');
     // Release the reserved band without an orientation change.
     await page.setViewportSize(portrait?{width:390,height:844}:{width:844,height:390});
     await page.waitForFunction(()=>coldSize()[0]===844);
     await verify(844);
+    if(portrait){
+     assert.ok(await page.isVisible('#turnPrompt[open]')&&await page.isHidden('#introSkip'));
+     await c.send('Emulation.setSafeAreaInsetsOverride',{insets:{left:47,right:47,top:0,bottom:21}});
+     await page.setViewportSize({width:844,height:390})
+    }
+    await page.tap('#introSkip');
+    assert.equal(await page.locator('#turnPrompt').count(),0);
+    await page.tap('#next');await page.waitForSelector('#list .choice:nth-child(2)[aria-pressed=true]');
+    await page.tap('#prev');await page.waitForSelector('#list .choice:first-child[aria-pressed=true]');
     assert.deepEqual(await page.evaluate(()=>fitChanges),before);
     assert.deepEqual(errors,[]);console.log('Passed',kind);await page.close();continue
    }

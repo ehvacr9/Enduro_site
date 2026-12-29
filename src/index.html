@@ -46,15 +46,14 @@ if(location.protocol.startsWith('http')){
 </head>
 <body>
 <div id="viewMeasure" aria-hidden="true"></div>
-<dialog id="turnPrompt" aria-labelledby="turnTitle" aria-describedby="turnNote">
+<dialog id="turnPrompt" closedby="none" aria-labelledby="turnTitle" aria-describedby="turnNote">
  <div class="cap"><i class="slash"></i> GUANGHUA ENDURO</div>
  <svg viewBox="0 0 144 128" aria-hidden="true">
   <path d="M44 18A52 52 0 0 0 20 73m-10-9 10 10 7-13M100 110a52 52 0 0 0 24-55m10 9-10-10-7 13"/>
   <g><rect x="52" y="24" width="40" height="80" rx="8"/><path d="M68 31h8m-11 66h14"/></g>
  </svg>
  <h1 id="turnTitle">請將手機轉橫</h1>
- <p id="turnNote">橫握手機，準備開始林道騎乘。<br>若已鎖定直向，可直接使用橫向版面。</p>
- <button id="keepDirection" type="button">保持目前方向遊玩</button>
+ <p id="turnNote">畫面轉橫後會自動進入遊戲。<br>若畫面沒有旋轉，請解除直向鎖定。</p>
 </dialog>
 <div id="bayCurtain" aria-hidden="true"></div><canvas id="back"></canvas><canvas id="scene"></canvas>
 <script>{{PHONE_LAUNCH}}</script>

@@ -1,10 +1,10 @@
 # 開發與部署指南
 
-## 0.61.0 原生橫向與視窗診斷
+## 0.61.1 橫向進入與視窗診斷
 
-- `src/phone-launch.js` 由建置程式內嵌到首頁。方向提示在遊戲資源載入前顯示，僅阻擋後續導覽與玩家名稱視窗。直向使用者可選擇保留方向。旋轉過程不重新初始化遊戲。主畫面模式的舊驗收條件見下節，現行以可用視窗為準。
+- `src/phone-launch.js` 由建置程式內嵌到首頁。方向提示在遊戲資源載入前顯示，僅阻擋後續導覽與玩家名稱視窗。手機直向啟動時須等待視窗轉橫，點按畫面、取消事件與 Esc 均不能放行。已橫向啟動時不顯示提示。旋轉過程不重新初始化遊戲。主畫面模式的舊驗收條件見下節，現行以可用視窗為準。
 - `src/display.js` 對照動態 CSS 視窗、視窗內部尺寸及可視區。實體螢幕尺寸只作為診斷參考。全螢幕僅在支援的 Android 瀏覽器由使用者操作觸發，先取得全螢幕再要求方向鎖定。瀏覽器拒絕不應中斷載入。結束騎乘、離開獨立飛行及進房失敗時釋放由遊戲取得的全螢幕。
-- 先跑 `node qa/iphone/check.cjs`，檢查直向提示、鎖定直向時的備援、玩家名稱、診斷與兩種方向的飛行工具列。再跑 `node home-screen-test.cjs --shots`、`node android-display-test.cjs`、`node mobile-display-test.cjs`、`node mobile-motion-test.cjs --shots` 和 `node mobile-map-test.cjs`。使用已裝好 Playwright 的 Node 環境及桌面 Chrome。測試使用本機建置與攔截的請求，不連線到公開房間。
+- 先跑 `node qa/iphone/check.cjs`，檢查直向提示、旋轉前不可略過提示、玩家名稱、診斷與兩種方向的飛行工具列。再跑 `node home-screen-test.cjs --shots`、`node android-display-test.cjs`、`node mobile-display-test.cjs`、`node mobile-motion-test.cjs --shots` 和 `node mobile-map-test.cjs`。使用已裝好 Playwright 的 Node 環境及桌面 Chrome。測試使用本機建置與攔截的請求，不連線到公開房間。
 - Android 測試用 Chrome 的 Pixel 5 裝置描述，保留瀏覽器原生全螢幕請求，另測拒絕情境。桌面環境可核對觸發時機，但實際的系統方向鎖定、手勢導覽列和感測器仍須用手機驗證。
 - 實機請在個人設定的「畫面與效能」開啟「視窗診斷」，比對從主畫面啟動、旋轉前後及目前的紀錄。尺寸與偏移以 CSS 像素表示，安全區依上、右、下、左排列。螢幕尺寸不必和視窗方向一致。若視窗及畫布都比螢幕少一段，先確認系統保留區。若畫布超出可視區，再查尺寸同步。資料只在記憶體內，重新整理會清空。
 - 旋轉時要試兩指持續操作、暫停中翻面、陀螺儀原握姿、線上模式和飛行地圖。旋轉不能自行恢復暫停、重新取中或切斷連線。一般工具列高度變化不應解除騎乘滑桿。
@@ -143,7 +143,7 @@
 
 - 手機以自然方向啟動。`src/index.html` 在遊戲程式載入前就能偵測轉橫或接受手動切換。`window.phoneTurnReady` 僅在直式進站時建立。`src/main.js` 保持車庫預載，待轉橫後依序顯示安裝、名稱和導覽。`src/display.js` 在此時重新量測可用區域。瀏覽器對方向鎖定的支援有差異，詳見 [MDN 的方向鎖定說明](https://developer.mozilla.org/en-US/docs/Web/API/ScreenOrientation/lock)。
 - 觸控分工參考 [Minecraft 官方觸控操作](https://www.minecraft.net/en-us/article/minecraft-controls)的滑動環顧與按住升高，以及 [Call of Duty Mobile 的移動搖桿](https://blog.activision.com/call-of-duty/2019-10/Getting-a-Grip-on-the-Call-of-Duty-Mobile-Controls)。飛行本身維持原本的水平移動與獨立高度軸。`src/flight.js` 分別保存搖桿、升降鍵和畫面手勢的觸點。搖桿行程前 15% 為死區，超出常速行程後平滑加速，最高為正常平移速度的 2.2 倍。
-- `node home-screen-test.cjs` 檢查載入完成後才轉橫、直接橫開、主畫面及一般瀏覽器。`node mobile-display-test.cjs` 檢查鎖定直向時的替代入口及翻面。`node mobile-flight-test.cjs --shots` 測量按鍵、三指移動、升降與環顧、雙指縮放、取消觸控、切換地圖與離開視窗。桌機用 `node flight-test.cjs`。
+- `node home-screen-test.cjs` 檢查載入完成後才轉橫、直接橫開、主畫面及一般瀏覽器。`node mobile-display-test.cjs` 檢查直向啟動與進入後翻面。`node mobile-flight-test.cjs --shots` 測量按鍵、三指移動、升降與環顧、雙指縮放、取消觸控、切換地圖與離開視窗。桌機用 `node flight-test.cjs`。
 
 ### 0.53.0 頂湖路 8 字迴轉與選路預覽
 

@@ -79,19 +79,18 @@ ${modal}{position:fixed;inset:50% auto auto 50%;margin:0;transform:translate(-50
 #turnPrompt{
  position:fixed;inset:0;margin:auto;width:min(354px,91vw);max-width:none;
  max-height:calc(100dvh - env(safe-area-inset-top,0px) - env(safe-area-inset-bottom,0px) - 24px);
- background:none;color:#fff9ea;border:none;text-align:center;padding:10px 4px;
+ background:none;color:#fff9ea;border:none;outline:none;text-align:center;padding:10px 4px;
  touch-action:pan-y;overscroll-behavior:contain;overflow:auto
 }
 #turnPrompt::backdrop{
  background:radial-gradient(ellipse at 50% 38%,#1c3b37 0%,#0b201f 54%,#061315 100%);
 }
+html>#turnPrompt[open]{display:block;z-index:2147483647;background:#0b201f;box-shadow:0 0 0 150vmax #0b201f}
 #turnPrompt .cap{display:flex;justify-content:center;align-items:center;gap:10px;color:#ffc081;letter-spacing:2.5px}
 #turnPrompt svg{margin:clamp(14px,5dvh,52px) auto 12px;width:146px;height:clamp(94px,19dvh,130px);stroke:var(--fire);stroke-width:3}
 #turnPrompt g{transform-origin:72px 64px;transform:rotate(90deg);stroke:#fff9ea}
 #turnPrompt h1{font-size:clamp(24px,7vw,31px);letter-spacing:.04em;margin:0}
-#turnPrompt p{color:#bdcfca;font-size:14px;line-height:1.8;margin:10px auto 26px}
-#turnPrompt button{padding:0 21px;min-height:46px;color:#ebf6f0;border:1px solid #94baae70;background:#ffffff0c;border-radius:9px}
-#turnPrompt button:active{background:#ffffff20}
+#turnPrompt p{color:#bdcfca;font-size:15px;line-height:1.8;margin:12px auto 0}
 @media(prefers-reduced-motion:no-preference){
  #turnPrompt,#turnPrompt::backdrop{transition:opacity .15s ease-out}
  #turnPrompt.turning,#turnPrompt.turning::backdrop{opacity:0;pointer-events:none}

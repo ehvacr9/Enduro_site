@@ -60,8 +60,10 @@ const fs=require('node:fs');
   await page.waitForFunction(()=>window.bootView);
   assert.notEqual(await page.evaluate(()=>bootView),'none','first loader frame uses landscape coordinates');
   await page.waitForSelector('#turnPrompt[open]');
-  await bounds('#keepDirection');await tap('#keepDirection');
-  assert.equal(await page.locator('#turnPrompt').count(),0);
+  await bounds('#turnPrompt');await page.keyboard.press('Escape');
+  assert.ok(await page.isVisible('#turnPrompt[open]')&&await page.isHidden('#homeGuide'));
+  await page.setViewportSize({width:844,height:390});await insets(47,47,0,21);
+  await page.waitForSelector('#turnPrompt',{state:'detached'});
   const manifest=await client.send('Page.getAppManifest');
   assert.deepEqual(manifest.errors,[]);
   const info=JSON.parse(manifest.data);
@@ -69,6 +71,9 @@ const fs=require('node:fs');
   assert.deepEqual(info.icons.map(i=>i.sizes),['192x192','512x512']);
   // LINE gives external-browser instructions before name entry.
   await page.waitForSelector('#homeGuide[open]');
+  // A later change in orientation still preserves the WebView layout.
+  await page.setViewportSize(phone.viewport);await insets(0,0,47,24);
+  await page.waitForFunction(()=>probe().turnedScreen);
   await bounds('#homeExternal');await bounds('#homeLater');
   assert.ok(await page.isHidden('#entryGo'));
   assert.equal(await page.getAttribute('#homeExternal','href'),origin+'?openExternalBrowser=1');

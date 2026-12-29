@@ -59,8 +59,8 @@ function audit({v,scope,required,extra}){
    const r=document.getElementById(id).getBoundingClientRect();
    if(!r.width||r.top<v.top-1||r.bottom>v.height+1)issues.push(id+' outside cold launch window')
   }
-  const name=document.getElementById('riderEntry').getBoundingClientRect();
-  if(!near(name.top+name.height/2,v.height/2))issues.push('off-center name dialog');
+  const prompt=document.getElementById('turnPrompt').getBoundingClientRect();
+  if(!near(prompt.top+prompt.height/2,v.height/2))issues.push('off-center rotation prompt');
   if(!document.querySelector('meta[name=viewport]').content.includes('viewport-fit=cover'))issues.push('viewport fit not restored')
  }
  if(document.querySelector('[data-fullscreen]'))issues.push('unexpected fullscreen button');
@@ -110,7 +110,9 @@ function audit({v,scope,required,extra}){
   }
   boxes.push({id,e,r})
  }
- if(!controls.length)issues.push('no visible controls');
+ if(scope==='#turnPrompt'){
+  if(controls.length)issues.push('unexpected portrait control')
+ }else if(!controls.length)issues.push('no visible controls');
  return {issues,controls:controls.length,flipped:document.documentElement.classList.contains('rideFlipped')}
 }
 
@@ -218,7 +220,7 @@ async function exercise(browser,id,[device,...sizes]){
    }
    try{await page.screenshot({path:out+'/'+file,scale:'css',timeout:20000})}
    finally{await page.evaluate(()=>document.getElementById('qa-frame')?.remove())}
-   run.views.push({...v,name:state,file,...result});
+   run.views.push({...v,turned:v.turned&&scope!=='#turnPrompt',name:state,file,...result});
    if(result.issues.length)console.log(file,result.issues.join(' | '));
    if(v.collapsed){
     await resize(views.find(original=>original.turned===v.turned));
@@ -238,32 +240,37 @@ async function exercise(browser,id,[device,...sizes]){
   if(current.turned){
    await wait('#turnPrompt[open]');
    const file=id+'-P-orientation.png';
-   const r=await page.locator('#keepDirection').boundingBox();
+   const r=await page.locator('#turnPrompt').boundingBox();
    const issues=[];
-   if(!r||r.y<current.top||r.x<0||r.x+r.width>current.width||r.y+r.height>current.height-current.bottom||r.width<r.height)
-    issues.push('portrait fallback control '+JSON.stringify(r));
+   if(!r||r.y<current.top||r.x<0||r.x+r.width>current.width||r.y+r.height>current.height-current.bottom)
+    issues.push('portrait rotation prompt '+JSON.stringify(r));
+   assert.equal(await page.locator('#turnPrompt :is(button,a,input,[role=button])').count(),0);
+   await page.keyboard.press('Escape');
+   await page.touchscreen.tap(current.width/2,current.height/2);
+   await settle();
+   assert.ok(await page.isVisible('#turnPrompt[open]')&&await page.isHidden('#entryGo')&&await page.isHidden('#homeLater'));
    await page.screenshot({path:out+'/'+file,scale:'css'});
-   run.views.push({...current,turned:false,name:'orientation',file,issues,controls:1});
-   if(id==='app')await tap('#keepDirection');
-   else await resize(views[1]);
+   run.views.push({...current,turned:false,name:'orientation',file,issues,controls:0});
+   if(current.screenHeight){
+    await shot('cold-start','#turnPrompt','#turnTitle #turnNote');
+    // Releasing the status bar while upright must not unlock the game.
+    await resize(views[0]);await settle();
+    const recovered=await page.evaluate(()=>[
+     document.getElementById('scene').getBoundingClientRect().height,
+     document.getElementById('turnPrompt').open,
+     document.getElementById('next').getBoundingClientRect().bottom
+    ]);
+    if(recovered[0]!==844||!recovered[1]||Math.abs(recovered[2]-810)>1)
+     fault('Home Screen after releasing status bar '+JSON.stringify(recovered))
+   }
+   await resize(views[1]);
    await page.waitForSelector('#turnPrompt',{state:'detached'});
   }else assert.equal(await page.locator('#turnPrompt').count(),0);
   if(id!=='app'){
    await wait('#homeLater',90000);await shot('install','#homeGuide','#homeLater');await tap('#homeLater')
   }
   await wait('#entryGo',90000);await page.waitForSelector('#loader',{state:'hidden',timeout:90000});
-  if(current.screenHeight){
-   await shot('cold-start','#riderEntry','#entryName #entryGo');
-   // The OS can release the inset without changing orientation.
-   await resize(views[0]);await settle();
-   const recovered=await page.evaluate(()=>[
-    document.getElementById('scene').getBoundingClientRect().height,
-    getComputedStyle(document.getElementById('riderEntry'),'::backdrop').height,
-    document.getElementById('next').getBoundingClientRect().bottom
-   ]);
-   if(recovered[0]!==844||recovered[1]!=='844px'||Math.abs(recovered[2]-810)>1)
-    fault('Home Screen after releasing status bar '+JSON.stringify(recovered))
-  }
+  if(id==='app')await resize(views[0]);
   if(id==='iphone12')await resize(views[1]); // End the pair in portrait to exercise the game keyboard.
   await shot('name','#riderEntry','#entryName #entryGo');
   if(current.turned){ // The game supplies an in-page keyboard in this orientation.

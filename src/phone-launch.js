@@ -1,4 +1,4 @@
-// Run before the WebGL bundle. Only the first screen waits for a decision.
+// Run before the WebGL bundle. Only the initial entry waits for landscape.
 const phoneLaunch=(()=>{
  const prompt=document.getElementById('turnPrompt'),probe=document.getElementById('viewMeasure');
  const portrait=matchMedia('(orientation: portrait) and (any-pointer: coarse) and (max-width: 600px)');
@@ -42,32 +42,39 @@ const phoneLaunch=(()=>{
   screen.orientation?.addEventListener?.('change',settle);
   window.visualViewport?.addEventListener('resize',settle)
  }
- if(!portrait.matches||typeof prompt.showModal!=='function')prompt.remove();
+ if(!portrait.matches)prompt.remove();
  else ready=new Promise(resolve=>{
-  function finish(fallback){
-   if(!prompt.open)return;
+  function horizontal(){return !portrait.matches&&window.innerWidth>window.innerHeight}
+  function finish(){
+   if(!horizontal()){prompt.classList.remove('turning');return}
    ++revision;
-   decision=fallback?'保留方向':'轉橫進入';
+   decision='轉橫進入';
    window.removeEventListener('resize',check);
+   window.removeEventListener('pageshow',check);
    portrait.removeEventListener?.('change',check);
-   prompt.close();prompt.remove();capture();resolve()
+   prompt.close?.();prompt.remove();capture();resolve()
   }
   function check(){
    const id=++revision;
    prompt.classList.remove('turning');
    if(portrait.matches)return;
    requestAnimationFrame(()=>requestAnimationFrame(()=>{
-    if(id!==revision||portrait.matches||innerWidth<=innerHeight)return;
-    if(matchMedia('(prefers-reduced-motion: reduce)').matches){finish(false);return}
+    if(id!==revision||!horizontal())return;
+    if(matchMedia('(prefers-reduced-motion: reduce)').matches){finish();return}
     prompt.classList.add('turning');
-    setTimeout(()=>{if(id===revision&&!portrait.matches)finish(false)},160)
+    setTimeout(()=>{if(id===revision)finish()},160)
    }))
   }
-  prompt.oncancel=e=>{e.preventDefault();finish(true)};
-  document.getElementById('keepDirection').onclick=()=>finish(true);
+  prompt.oncancel=e=>e.preventDefault();
   window.addEventListener('resize',check);
+  window.addEventListener('pageshow',check);
   portrait.addEventListener?.('change',check);
-  prompt.showModal();check()
+  if(prompt.showModal)prompt.showModal();
+  else{
+   document.documentElement.append(prompt);
+   prompt.setAttribute('open','');
+  }
+  check()
  });
  return {ready,get change(){return String(change)},snapshots:()=>({decision,...records,current:read()})}
 })();

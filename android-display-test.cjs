@@ -38,6 +38,9 @@ async function run(browser){
  await p.goto(origin+'/');
  assert.match(await p.evaluate(()=>navigator.userAgent),/Android/);
  await wait('#turnPrompt[open]');await screenshot('portrait');
+ assert.equal(await p.locator('#turnPrompt button').count(),0);
+ await p.keyboard.press('Escape');await p.touchscreen.tap(196,426);
+ assert.ok(await p.isVisible('#turnPrompt[open]')&&await p.isHidden('#homeGuide'));
  await p.setViewportSize(wide);await tap('#homeLater');await tap('#introSkip');
  assert.equal(await p.locator('#turnPrompt').count(),0);
  assert.deepEqual(await log(),[]);
@@ -72,7 +75,10 @@ async function run(browser){
  await tap('#pause');await wait('#pauseHome');await p.setViewportSize({width:393,height:851});
  await p.waitForTimeout(400);assert.ok(await p.isVisible('#pauseHome'));
  await p.setViewportSize(wide);await tap('#pauseHome');await tap('#confirmOK');
- await p.waitForFunction(()=>!document.fullscreenElement&&!document.getElementById('menu').hidden);
+ // Chrome can clear fullscreenElement a frame before dispatching fullscreenchange.
+ // Wait for the exit event before clearing the trace for the denied request.
+ await p.waitForFunction(()=>!document.fullscreenElement&&!document.getElementById('menu').hidden&&
+  trace.some(([key,on])=>key==='full'&&!on));
  console.log('PASS native fullscreen, diagnostics, clutch and throttle cancellation, pause preserved');
  await p.evaluate(()=>{window.blockFull=true;trace.length=0});
  await tap('#skyLaunch');await wait('#airReset');await p.waitForSelector('#loader',{state:'hidden'});
