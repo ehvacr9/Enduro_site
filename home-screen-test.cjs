@@ -53,38 +53,42 @@ const assert=require('node:assert/strict'),fs=require('node:fs');
     if(kind==='line')Object.defineProperty(navigator,'clipboard',{value:{writeText:async str=>{window.copied=str}}});
    },kind);
    await page.goto('https://enduro.invalid/?tmp=123#session');
+   if(portrait){
+    await page.waitForSelector('#turnPrompt[open]');
+    if(clipped)await page.tap('#keepDirection');
+   }
    if(clipped){
     await page.waitForSelector('#introSkip');
     const verify=async available=>{
-     assert.deepEqual(await page.evaluate(()=>coldSize()),[844,390,844/390]);
+     assert.deepEqual(await page.evaluate(()=>coldSize()),[available,390,available/390]);
      for(const id of ['scene','menu','back']){
       const r=await page.locator('#'+id).boundingBox();
-      assert.deepEqual([r.x,r.y,r.width,r.height],portrait?[0,0,390,844]:[0,0,844,390])
+      assert.deepEqual([r.x,r.y,r.width,r.height],portrait?[0,0,390,available]:[0,0,available,390])
      }
      for(const id of ['prev','next','keys','start','wash']){
       const r=await page.locator('#'+id).boundingBox();
       const [lo,hi]=portrait?[r.y,r.y+r.height]:[r.x,r.x+r.width];
-      assert.ok(lo>=46&&hi<=available+1,id+' '+JSON.stringify(r))
+      assert.ok(lo>=46&&hi<=available-(portrait?34:47)+1,id+' '+JSON.stringify(r))
      }
     };
     await verify(visibleLength);
     const before=await page.evaluate(()=>fitChanges);
-    assert.equal(before.filter(s=>s==='auto').length,1);
-    assert.equal(before.at(-1),'cover');
+    assert.equal(before.includes('auto'),false);
+    assert.match(await page.locator('meta[name=viewport]').getAttribute('content'),/viewport-fit=cover/);
     await page.tap('#introSkip');
     if(process.argv.includes('--shots'))await page.screenshot({path:'dist/cold-'+kind+'.png'});
     await page.tap('#next');await page.waitForSelector('#list .choice:nth-child(2)[aria-pressed=true]');
     await page.tap('#prev');await page.waitForSelector('#list .choice:first-child[aria-pressed=true]');
     // Release the reserved band without an orientation change.
     await page.setViewportSize(portrait?{width:390,height:844}:{width:844,height:390});
-    await page.waitForFunction(()=>document.documentElement.style.getPropertyValue('--home-edge')==='0px');
-    await verify(portrait?810:797);
+    await page.waitForFunction(()=>coldSize()[0]===844);
+    await verify(844);
     assert.deepEqual(await page.evaluate(()=>fitChanges),before);
     assert.deepEqual(errors,[]);console.log('Passed',kind);await page.close();continue
    }
    if(['turn','web','android','line'].includes(kind))assert.ok(!(await page.evaluate(()=>fitChanges)).includes('auto'));
    if(kind==='turn'){
-    await page.waitForSelector('#introSkip');
+    await page.waitForFunction(()=>typeof coldSize==='function');
     assert.deepEqual(await page.evaluate(()=>coldSize()),[844,390,844/390]);
     assert.notEqual(await page.evaluate(()=>getComputedStyle(document.body).transform),'none');
     if(process.argv.includes('--shots'))await page.screenshot({path:'dist/landscape-start.png'});

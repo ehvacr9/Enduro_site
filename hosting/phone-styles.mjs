@@ -9,8 +9,7 @@ export function phoneStyles(css){
   const sides=['top','right','bottom','left'];
   const rules=sides.map((side,i)=>{
    const physical=sides[(i+turn)%4];
-   const guard=side==='left'||side==='right'?',var(--home-edge,0px)':'';
-   return '--cut-'+side+':max(env(safe-area-inset-'+physical+',0px),env(safe-area-max-inset-'+physical+',0px)'+guard+')'
+   return '--cut-'+side+':max(env(safe-area-inset-'+physical+',0px),env(safe-area-max-inset-'+physical+',0px))'
   }).join(';');
   return '@media (any-pointer:coarse){'+selector+'{'+rules+'}}'
  };
@@ -59,22 +58,45 @@ ${modal}{position:fixed;inset:50% auto auto 50%;margin:0;transform:translate(-50
 :root.homePhone.installedGame body{
  position:absolute;inset:0 auto auto 0;width:var(--app-width,100%);height:var(--app-height,100%)
 }
-:root.homePhone.installedGame #viewMeasure{
+#viewMeasure{
  box-sizing:border-box;padding:env(safe-area-inset-top,0px) env(safe-area-inset-right,0px) env(safe-area-inset-bottom,0px) env(safe-area-inset-left,0px)
 }
-/* The top layer ignores body transforms. WebKit may otherwise retain a
-   797-point backdrop even after exposing all 844 points of the window. */
-:root.homePhone.installedGame dialog::backdrop{
+/* Top-layer dialogs use physical axes, independently of the game surface. */
+:root.homePhone.installedGame dialog:not(#turnPrompt)::backdrop{
  inset:0 auto auto 0;width:var(--app-width,100lvw);height:var(--app-height,100lvh)
 }
 @media ${portrait}{
  :root.homePhone.installedGame{width:var(--app-height,100lvw);height:var(--app-width,100lvh)}
  :root.homePhone.installedGame body{width:var(--app-width,100lvh);height:var(--app-height,100lvw)}
  :root.homePhone.installedGame ${modal}{top:calc(var(--app-width,100dvh) / 2)}
- :root.homePhone.installedGame dialog::backdrop{width:var(--app-height,100lvw);height:var(--app-width,100lvh)}
+ :root.homePhone.installedGame dialog:not(#turnPrompt)::backdrop{width:var(--app-height,100lvw);height:var(--app-width,100lvh)}
 }
 :root.homePhone.installedGame body>:is(#scene,#back,#loader,#menu,#hud,#air,#countdown,#planner,#wardrobe,#modal){
  position:absolute
+}
+/* The launch dialog is read with the phone upright. Never rotate its units,
+   physical safe area, or animation with the game. */
+#turnPrompt{
+ position:fixed;inset:0;margin:auto;width:min(354px,91vw);max-width:none;
+ max-height:calc(100dvh - env(safe-area-inset-top,0px) - env(safe-area-inset-bottom,0px) - 24px);
+ background:none;color:#fff9ea;border:none;text-align:center;padding:10px 4px;
+ touch-action:pan-y;overscroll-behavior:contain;overflow:auto
+}
+#turnPrompt::backdrop{
+ background:radial-gradient(ellipse at 50% 38%,#1c3b37 0%,#0b201f 54%,#061315 100%);
+}
+#turnPrompt .cap{display:flex;justify-content:center;align-items:center;gap:10px;color:#ffc081;letter-spacing:2.5px}
+#turnPrompt svg{margin:clamp(14px,5dvh,52px) auto 12px;width:146px;height:clamp(94px,19dvh,130px);stroke:var(--fire);stroke-width:3}
+#turnPrompt g{transform-origin:72px 64px;transform:rotate(90deg);stroke:#fff9ea}
+#turnPrompt h1{font-size:clamp(24px,7vw,31px);letter-spacing:.04em;margin:0}
+#turnPrompt p{color:#bdcfca;font-size:14px;line-height:1.8;margin:10px auto 26px}
+#turnPrompt button{padding:0 21px;min-height:46px;color:#ebf6f0;border:1px solid #94baae70;background:#ffffff0c;border-radius:9px}
+#turnPrompt button:active{background:#ffffff20}
+@media(prefers-reduced-motion:no-preference){
+ #turnPrompt,#turnPrompt::backdrop{transition:opacity .15s ease-out}
+ #turnPrompt.turning,#turnPrompt.turning::backdrop{opacity:0;pointer-events:none}
+ #turnPrompt[open] g{animation:tipPhone 2.8s ease-in-out infinite}
+ @keyframes tipPhone{0%,16%{transform:rotate(0)}52%,88%{transform:rotate(90deg)}100%{transform:rotate(0)}}
 }
 `
 }

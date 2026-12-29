@@ -60,6 +60,7 @@ const publicRoom=(()=>{
   if(playing)trailTraffic.clear()
  }
  function disconnect(){
+  if(!saved&&pending)rideDisplay.exitImmersive();
   clearTimeout(retry);clearTimeout(timeout);stopChat();
   const old=socket;socket=null;
   if(old)old.close();
@@ -131,7 +132,7 @@ const publicRoom=(()=>{
    }else if(msg.type==='full'){
     clearTimeout(timeout);pending=false;
     if(saved)lost();
-    else{roster.full=true;status()}
+    else{rideDisplay.exitImmersive();roster.full=true;status()}
    }else if(msg.type==='chat')renderChat(msg);
    else if(msg.type==='frame'&&playing&&joined)receive(msg.poses,msg.time);
    else if(msg.type==='horn'&&playing&&joined&&roomListening())greet(others.get(msg.id))
@@ -153,7 +154,9 @@ const publicRoom=(()=>{
   const name=roomIdentity.read();
   const hint=roomIdentity.same(name)?'與玩家名稱相同，車友可能認出你。':'';
   if(!await confirmAction('加入公開房間？',hint+'車友會看見「'+name+'」、車款、位置、動作及你傳送的訊息。','確認加入'))return;
-  if(watching&&roster&&!roster.full&&!pending&&name===roomIdentity.read()){alias=name;requestSeat()}
+  if(watching&&roster&&!roster.full&&!pending&&name===roomIdentity.read()){
+   rideDisplay.immerse();alias=name;requestSeat()
+  }
  }
  function chatOpen(){
   return saved&&!$('modal').hidden&&$('roomChat')&&!$('roomChat').hidden

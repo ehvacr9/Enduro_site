@@ -1249,6 +1249,16 @@ button.keyCap:hover,button.keyCap:focus-visible{background:#ec682f;color:white;b
 #fpsOptions small{font-size:12px;letter-spacing:.06em}
 #fpsOptions span{font-size:13px}
 #profilePanel #videoHint{margin:11px 0 0;padding-top:9px;border-top:1px solid #ffffff1a}
+#profilePanel .videoHeading button{font-size:13px;color:#8af4d5;border:1px solid #75cebe55;padding:4px 10px;min-height:34px}
+#viewTabs,#viewReadings{display:grid;gap:5px;grid-template-columns:repeat(4,1fr);margin-top:7px}
+#viewTabs button{background:#ffffff0b;color:#cbded9;min-height:34px;font-size:13px}
+#viewTabs button[aria-pressed=true]{color:#fff8ee;background:#fc792d35;box-shadow:inset 0 0 0 1px #ff9e59aa}
+#viewTabs button:disabled{opacity:.48;cursor:default}
+#viewReadings{grid-template-columns:repeat(2,minmax(0,1fr));gap:3px 12px;line-height:1.45;color:#a6bdb9;font-size:12px}
+#viewReadings div{display:flex;justify-content:space-between;flex-wrap:wrap;border-bottom:1px solid #ffffff12;gap:1px 6px}
+#viewReadings b{font-variant-numeric:tabular-nums;color:#f3f8ed}
+#viewReadings div:nth-child(6),#viewReadings div:last-child{grid-column:1/-1}
+#profilePanel #viewNote{color:#add0c8;font-size:12px;margin:5px 0 0}
 @media(max-width:460px){
  #profilePanel nav button{font-size:12px}
  #profilePanel nav button svg{display:none}
@@ -1272,7 +1282,7 @@ button.keyCap:hover,button.keyCap:focus-visible{background:#ec682f;color:white;b
  #profilePanel nav{display:grid;gap:3px;border:0}
  #profilePanel nav button{text-align:left;justify-content:flex-start;padding:8px 10px;border:0;border-radius:6px}
  #profilePanel nav button[aria-pressed=true]{background:#ffd09619}
- #profileForm,#syncPanel,#videoPanel{grid-column:2;grid-row:1/4}
+ #profileForm,#syncPanel,#videoPanel,#viewReport{grid-column:2;grid-row:1/4}
  #fpsOptions{margin:8px 0 10px}
  #profilePanel #fpsOptions button{padding:10px 12px}
  #profilePanel #videoHint{margin-top:7px;padding-top:6px}
@@ -3336,15 +3346,15 @@ body:has(#introGuide[open] #introCard[data-dock=garage]) #launch{visibility:visi
 #air.touchFlight :is(#airName,#airHints,.surveyButtons kbd){display:none}
 #air.touchFlight .surveyButtons :is(#airMap,#airLines,#airTop,#airReset,#airBack){flex-direction:column;gap:2px;font-size:11px;line-height:1.1;padding:0 5px}
 #air.touchFlight .surveyButtons :is(#airMap,#airLines,#airTop) span{display:block}
-#air.touchFlight .surveyTop{justify-content:flex-end}
+#air.touchFlight .surveyTop{justify-content:flex-end;top:max(var(--panelGap),env(safe-area-inset-top))}
 #air.touchFlight .surveyButtons{gap:5px;width:auto}
 #air.touchFlight .surveyButtons button{height:46px;min-width:44px;padding:0 7px;flex:none;border-radius:10px;font-size:13px}
 #air.touchFlight .surveyButtons svg{width:19px;height:19px}
-#air.touchFlight #airIndex{top:var(--panelGap);bottom:auto;left:max(var(--panelGap),env(safe-area-inset-left));padding:3px;gap:3px;border-radius:10px}
+#air.touchFlight #airIndex{top:max(var(--panelGap),env(safe-area-inset-top));bottom:auto;left:max(var(--panelGap),env(safe-area-inset-left));padding:3px;gap:3px;border-radius:10px}
 #air.touchFlight #airMini{width:var(--mapW);height:clamp(60px,19vh,105px)}
 #air.touchFlight #airSpot{height:36px;max-width:var(--mapW);font-size:12px;border-radius:7px}
 #air.touchFlight #airRead{
- left:calc(max(var(--panelGap),env(safe-area-inset-left)) + var(--mapW) + 14px);top:var(--panelGap);padding:6px 9px;gap:2px;
+ left:calc(max(var(--panelGap),env(safe-area-inset-left)) + var(--mapW) + 14px);top:max(var(--panelGap),env(safe-area-inset-top));padding:6px 9px;gap:2px;
  font-size:13px;max-width:calc(50% - var(--mapW) - var(--panelGap) - 75px)
 }
 #air.touchFlight #airRead div{font-size:11px;line-height:1.4}

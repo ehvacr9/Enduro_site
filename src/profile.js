@@ -27,6 +27,37 @@ function confirmIdentity(name,restore){
  if(user)return confirmAction('更新玩家名稱？','「'+user.name+'」將改為「'+name+'」。會更新排行榜署名，保留歷史戰績與房間顯示名稱。','確認更新');
  return confirmAction('啟用線上紀錄？','將以「'+name+'」作為玩家名稱。排行榜會公開名稱、車款、日期與成績，收藏和軌跡會同步至此帳號。','確認啟用')
 }
+function viewportReport(){
+ const {decision,...frames}=phoneLaunch.snapshots();
+ const rows={host:'開啟方式',direction:'視窗方向',rotation:'版面旋轉',screen:'螢幕',window:'視窗',visual:'可視區',css:'CSS 視窗',canvas:'畫布',safe:'安全區（上右下左）'};
+ const labels={boot:'啟動',before:'旋轉前',after:'旋轉後',current:'目前'};
+ const panel=$('viewReport'),data=$('viewReadings'),status=$('viewNote');
+ panel.dataset.change=phoneLaunch.change;
+ const buttons=panel.querySelectorAll('[data-snapshot]');
+ function show(key){
+  const frame=frames[key];
+  for(const b of buttons){
+   b.disabled=!frames[b.dataset.snapshot];
+   b.setAttribute('aria-pressed',String(b.dataset.snapshot===key))
+  }
+  data.replaceChildren();
+  for(const [id,title] of Object.entries(rows)){
+   const line=document.createElement('div'),value=document.createElement('b');
+   value.textContent=frame[id];line.append(title,value);data.append(line)
+  }
+  status.textContent=frames.before?'本次開啟的紀錄，單位為 CSS 像素。':'轉動手機可比較前後尺寸。紀錄只留在本頁。'
+ }
+ for(const b of buttons)b.onclick=()=>show(b.dataset.snapshot);
+ $('viewCopy').onclick=async()=>{
+  const text=['光華坑林道 '+document.title.split(' ').pop()+' / '+decision];
+  for(const [id,s] of Object.entries(frames)){
+   text.push(labels[id]+' ('+s.time+' ms)',...Object.keys(rows).map(k=>rows[k]+' '+s[k]))
+  }
+  try{await navigator.clipboard.writeText(text.join('\n'));status.textContent='已複製尺寸紀錄，不含玩家資料。'}
+  catch{status.textContent='瀏覽器無法複製，可截圖保存。'}
+ };
+ show('current')
+}
 function showProfile({backToRoom}={}){
  const done=mode==='done',paused=mode==='pause',online=standings.online;
  if(mode!=='garage'&&!done&&!paused)return;
@@ -51,13 +82,21 @@ function showProfile({backToRoom}={}){
    <button id="profileVideo" aria-pressed="false">${icon('speedometer')}畫面與效能</button>
   </nav>
   <section id="videoPanel" hidden aria-label="畫面與效能">
-   <div class="videoHeading"><strong>畫面幀率</strong><span>僅限此裝置</span></div>
+   <div class="videoHeading"><strong>畫面幀率</strong><button id="viewInspect" type="button">視窗診斷</button></div>
    <div id="fpsOptions" role="group" aria-label="目標幀率">
     <button data-rate="60" type="button"><b>60 <small>FPS</small></b><span>省電・穩定</span></button>
     <button data-rate="120" type="button"><b>120 <small>FPS</small></b><span>高幀率・流暢</span></button>
    </div>
    <div id="videoStatus"><span>瀏覽器更新率 <b id="screenRate"></b></span><span>最近遊玩 <b id="actualRate"></b></span></div>
    <p id="videoHint" role="status"></p>
+  </section>
+  <section id="viewReport" hidden aria-label="視窗診斷">
+   <div class="videoHeading"><button id="viewReturn" type="button">‹ 畫面幀率</button><button id="viewCopy" type="button">複製紀錄</button></div>
+   <div id="viewTabs" role="group" aria-label="尺寸紀錄">
+    <button data-snapshot="boot">啟動</button><button data-snapshot="before">旋轉前</button>
+    <button data-snapshot="after">旋轉後</button><button data-snapshot="current">目前</button>
+   </div>
+   <div id="viewReadings"></div><p id="viewNote" role="status"></p>
   </section>
   <section id="profileForm"><form id="playerForm" novalidate>
    <label for="profileName">玩家名稱</label>
@@ -157,6 +196,9 @@ function showProfile({backToRoom}={}){
   if(standings.temporary)msg.textContent='瀏覽器無法保存身分，請立即複製同步碼。'
  }
  const video=$('profileVideo'),panel=$('videoPanel');
+ const diagnostics=$('viewReport');
+ $('viewInspect').onclick=()=>{panel.hidden=true;diagnostics.hidden=false;viewportReport()};
+ $('viewReturn').onclick=()=>page(false,true);
  const options=panel.querySelectorAll('[data-rate]');
  function rates(){
   const fps=frameRate.lastFPS,hz=frameRate.hz;
@@ -175,7 +217,7 @@ function showProfile({backToRoom}={}){
  };
  let monitor=0;
  function page(showSync,showVideo=false){
-  mask();restore.value='';msg.textContent='';
+  mask();restore.value='';msg.textContent='';diagnostics.hidden=true;
   $('profileForm').hidden=showSync||showVideo;$('syncPanel').hidden=!showSync;
   panel.hidden=!showVideo;video.setAttribute('aria-pressed',String(showVideo));
   clearInterval(monitor);
@@ -183,6 +225,9 @@ function showProfile({backToRoom}={}){
    rates();let seen=frameRate.hz;
    monitor=setInterval(()=>{
     if(!current()){clearInterval(monitor);return}
+    if(!diagnostics.hidden&&diagnostics.dataset.change!==phoneLaunch.change){
+     viewportReport()
+    }
     if(seen!==frameRate.hz){seen=frameRate.hz;rates()}
    },700)
   }

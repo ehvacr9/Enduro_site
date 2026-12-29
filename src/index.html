@@ -19,45 +19,8 @@ html,body{margin:0;padding:0;width:100%;height:100%;overflow:hidden;background:#
 // Apply the full background before the first WebGL sizing pass.
 if(navigator.standalone||matchMedia('(display-mode: standalone), (display-mode: fullscreen)').matches)
  document.documentElement.classList.add('installedGame');
-// Start fitting the installed iPhone window before the renderer downloads.
-// Some cold launches initially give WebKit only the width between the cutouts.
-(()=>{
- const root=document.documentElement;
- if(!root.classList.contains('installedGame')||!/iPhone|iPod/.test(navigator.userAgent))return;
- root.classList.add('homePhone');
- // Give the initial, CSS-turned loader the physical screen size too. iOS
- // reports screen dimensions in portrait order even for some landscape launches.
- const wide=Math.max(screen.width,screen.height),short=Math.min(screen.width,screen.height);
- if(wide&&short&&short<=600){
-  root.style.setProperty('--app-width',wide+'px');
-  root.style.setProperty('--app-height',short+'px')
- }
- const meta=document.querySelector('meta[name=viewport]');
- const cover=meta.content.replace('width=device-width','width=device-width,height=device-height,shrink-to-fit=no');
- meta.content=cover;
- let retried=false;
- function check(){
-  if(retried||document.hidden||document.activeElement?.matches('input,textarea,[contenteditable=true]'))return;
-  const view=window.visualViewport;
-  if(view&&Math.abs(view.scale-1)>.01)return;
-  const w=window.innerWidth,h=window.innerHeight;
-  const gap=wide-Math.max(w,h);
-  // Don't reset an already full viewport, a keyboard-sized window, or a split view.
-  if(short>600||gap<28||gap>Math.min(144,wide*.18)||Math.abs(short-Math.min(w,h))>short*.18)return;
-  retried=true;
-  // Request a real viewport-fit transition once. Synthetic resize events alone
-  // cannot ask the WebView to release its initial left/right content insets.
-  meta.content=cover.replace('viewport-fit=cover','viewport-fit=auto');
-  const restore=()=>{
-   if(meta.content!==cover)meta.content=cover
-  };
-  requestAnimationFrame(()=>requestAnimationFrame(restore));
-  setTimeout(restore,120);
- }
- requestAnimationFrame(check);
- window.addEventListener('pageshow',check,{once:true});
- window.addEventListener('load',()=>requestAnimationFrame(check),{once:true});
-})();
+if(document.documentElement.classList.contains('installedGame')&&/iPhone|iPod/.test(navigator.userAgent))
+ document.documentElement.classList.add('homePhone');
 window.addEventListener('beforeinstallprompt',event=>{
  if(!document.documentElement.classList.contains('installedGame')&&matchMedia('(any-pointer: coarse)').matches){
   event.preventDefault();window.gameInstallPrompt=event
@@ -83,7 +46,18 @@ if(location.protocol.startsWith('http')){
 </head>
 <body>
 <div id="viewMeasure" aria-hidden="true"></div>
+<dialog id="turnPrompt" aria-labelledby="turnTitle" aria-describedby="turnNote">
+ <div class="cap"><i class="slash"></i> GUANGHUA ENDURO</div>
+ <svg viewBox="0 0 144 128" aria-hidden="true">
+  <path d="M44 18A52 52 0 0 0 20 73m-10-9 10 10 7-13M100 110a52 52 0 0 0 24-55m10 9-10-10-7 13"/>
+  <g><rect x="52" y="24" width="40" height="80" rx="8"/><path d="M68 31h8m-11 66h14"/></g>
+ </svg>
+ <h1 id="turnTitle">請將手機轉橫</h1>
+ <p id="turnNote">橫握手機，準備開始林道騎乘。<br>若已鎖定直向，可直接使用橫向版面。</p>
+ <button id="keepDirection" type="button">保持目前方向遊玩</button>
+</dialog>
 <div id="bayCurtain" aria-hidden="true"></div><canvas id="back"></canvas><canvas id="scene"></canvas>
+<script>{{PHONE_LAUNCH}}</script>
 <div id="menu" inert>
 <div id="drag"></div>
 <header id="brand"><div class="eyebrow cap"><i class="slash"></i>GUANGHUA ENDURO　/　{{VERSION}}{{CHANNEL}}</div><h1>光華坑林道</h1><div class="loc"><i data-icon="pin"></i>桃園・龜山<span>25.033748° N　121.361296° E</span></div></header>

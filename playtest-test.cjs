@@ -33,6 +33,7 @@ async function boot(browser,mobile){
  }
  await page.goto('http://localhost/');
  if(mobile){
+  await page.tap('#keepDirection');
   await page.waitForSelector('#homeGuide[open]');
   assert.notEqual(await page.evaluate(()=>getComputedStyle(document.body).transform),'none');
   await capture(page,'landscape-fallback');

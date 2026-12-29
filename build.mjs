@@ -69,6 +69,7 @@ function writePage(file,html){
   writeFileSync('dist/'+file,html.replace('<title>',favicon+'\n<title>'));
 }
 writePage('index.html',read('src/index.html').replaceAll('{{VERSION}}',version)
+  .replace('{{PHONE_LAUNCH}}',()=>read('src/phone-launch.js'))
   .replace('{{ICON192}}',icon192)
   .replace('{{ICON512}}',readFileSync('src/icon-512.png').toString('base64'))
   .replace('{{CHANNEL}}',beta?' <b class="betaBadge">BETA</b>':'')

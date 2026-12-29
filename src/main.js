@@ -570,6 +570,22 @@ function rideButtonUp(e){
 window.addEventListener('keyup',rideButtonUp);
 function loseFocus(){if(washBay.active)washBay.release();stopHornDemo();clearKeys();if(testTime>=0)stopListening();if(!$('air').hidden)releaseAirMouse();if(mode==='fly')stopFlightMotion()}
 window.addEventListener('blur',loseFocus);
+// A physical axis change invalidates captured sliders, even at the same size
+// (landscape left ↔ right). Never resume, pause or change the run's clock here.
+if(touchRide){
+ let side=viewportAxis(),rotated=turnedScreen;
+ function guardTouchAxis(){
+  const next=viewportAxis();
+  if(next===side&&rotated===turnedScreen)return;
+  side=next;rotated=turnedScreen;
+  if(mode==='ride'||mode==='countdown'){
+   clearKeys();p.featherTime=0;p.feathered=false
+  }else if(mode==='garage'&&washBay.active)washBay.release()
+ }
+ window.addEventListener('resize',guardTouchAxis);
+ window.addEventListener('orientationchange',guardTouchAxis);
+ screen.orientation?.addEventListener?.('change',guardTouchAxis)
+}
 let hiddenAt=0,rideTimer=null;
 // 背景分頁可能停止繪圖。沿用同一個物理時鐘，限制休眠後單次補算的時間。
 function backgroundRide(){
@@ -603,7 +619,7 @@ startAudio();
 $('routeSelect').onclick=routePanel;switchRoute(trails.length);
 // 先送出地形工作；首次進站可在建場與準備車款的同時填寫名稱。
 prepareField();
-const launchScreen=offerHomeScreen();
+const launchScreen=phoneLaunch.ready?phoneLaunch.ready.then(offerHomeScreen):offerHomeScreen();
 const riderEntry=launchScreen?launchScreen.then(()=>welcomeRider()):welcomeRider();
 thumbnails();choose(0);resize();
 showInterruptedLoad();

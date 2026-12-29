@@ -356,6 +356,7 @@ async function warmLighting(){
 }
 async function enterFlight(withMouse=true){
  if(!['plan','ride','garage'].includes(mode)||!$('modal').hidden)return;
+ if(mode!=='ride')rideDisplay.start();
  const a=flight;a.from=mode;a.index=mode==='plan'?scout.index:garageRouteIndex();
  a.restoreMap=atlasState.open;a.point=null;cancelPlanInput();settlePlanTurn();closeAtlas();leaveGaragePreview();clearKeys();spin=0;mouse=null;
  plume.clear();hideBoundary();mode='loading';soundSet();startLoading(true);
@@ -411,6 +412,7 @@ async function enterFlight(withMouse=true){
   setLoading(100,'飛行視角就緒');$('loader').hidden=true
  }catch(err){
   parkedDetail(null);
+  if(a.from!=='ride')rideDisplay.park();
   // 在載入階段丟失 context 時，不可回到看不見路面的騎乘狀態。
   if(renderer.getContext().isContextLost()){
    mode='loading';releaseAirMouse();publicRoom.leave();soundSet();
@@ -429,6 +431,7 @@ function stopFlightMotion(){
 }
 function leaveFlight(){
  if(mode!=='fly')return;
+ if(flight.from!=='ride')rideDisplay.park();
  releaseAirMouse();stopFlightMotion();$('airHelp').hidden=true;hideBoundary();
  const a=flight,r=a.saved;
  setAirScene(false);airCam.far=5250;airCam.updateProjectionMatrix();sky.scale.setScalar(r.sky);sky.children.forEach((c,i)=>c.visible=r.show[i]);

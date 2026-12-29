@@ -48,19 +48,19 @@ function audit({v,scope,required,extra}){
  const label=e=>e.id||e.dataset.control||e.getAttribute('aria-label')||e.textContent.trim().slice(0,12)||e.className||e.tagName;
  const near=(a,b)=>Math.abs(a-b)<=1;
  const scene=document.querySelector('#scene').getBoundingClientRect();
- if(!near(scene.left,0)||!near(scene.top,0)||!near(scene.width,v.width)||!near(scene.height,v.screenHeight??v.height))issues.push('canvas '+JSON.stringify(scene));
+ if(!near(scene.left,0)||!near(scene.top,0)||!near(scene.width,v.width)||!near(scene.height,v.height))issues.push('canvas '+JSON.stringify(scene));
  if(v.screenHeight){
   // Measure the game surface and the clipped host separately, before any rotation.
   for(const id of ['back','menu']){
    const r=document.getElementById(id).getBoundingClientRect();
-   if(!near(r.top,0)||!near(r.left,0)||!near(r.height,v.screenHeight)||!near(r.width,v.width))issues.push(id+' cold launch coverage')
+   if(!near(r.top,0)||!near(r.left,0)||!near(r.height,v.height)||!near(r.width,v.width))issues.push(id+' cold launch coverage')
   }
   for(const id of ['prev','next','start','keys']){
    const r=document.getElementById(id).getBoundingClientRect();
    if(!r.width||r.top<v.top-1||r.bottom>v.height+1)issues.push(id+' outside cold launch window')
   }
   const name=document.getElementById('riderEntry').getBoundingClientRect();
-  if(!near(name.top+name.height/2,v.screenHeight/2))issues.push('off-center name dialog');
+  if(!near(name.top+name.height/2,v.height/2))issues.push('off-center name dialog');
   if(!document.querySelector('meta[name=viewport]').content.includes('viewport-fit=cover'))issues.push('viewport fit not restored')
  }
  if(document.querySelector('[data-fullscreen]'))issues.push('unexpected fullscreen button');
@@ -196,6 +196,15 @@ async function exercise(browser,id,[device,...sizes]){
   for(const v of sequence){
    if(current!==v)await resize(v);
    await settle();
+   // The report waits for orientation and viewport events to settle. Verify the
+   // visible readings against the scene, even when the old frame still fits.
+   if(name==='diagnostics')await page.waitForFunction(({width,height})=>{
+    const rect=document.getElementById('scene').getBoundingClientRect();
+    const size=width+' × '+height;
+    const readings=document.querySelectorAll('#viewReadings b');
+    return rect.width===width&&rect.height===height&&readings[4]?.textContent===size&&
+     readings[7]?.textContent===size+' @ 0, 0'
+   },dimensions(v));
    const result=await page.evaluate(audit,{v,scope,required,extra});
    if(name==='wash'&&!await page.locator('#washFlow b').evaluateAll(labels=>labels.length>0&&labels.every(el=>{
     const r=document.createRange();r.selectNodeContents(el);
@@ -226,6 +235,19 @@ async function exercise(browser,id,[device,...sizes]){
  };
  try{
   await page.goto(origin+'/');
+  if(current.turned){
+   await wait('#turnPrompt[open]');
+   const file=id+'-P-orientation.png';
+   const r=await page.locator('#keepDirection').boundingBox();
+   const issues=[];
+   if(!r||r.y<current.top||r.x<0||r.x+r.width>current.width||r.y+r.height>current.height-current.bottom||r.width<r.height)
+    issues.push('portrait fallback control '+JSON.stringify(r));
+   await page.screenshot({path:out+'/'+file,scale:'css'});
+   run.views.push({...current,turned:false,name:'orientation',file,issues,controls:1});
+   if(id==='app')await tap('#keepDirection');
+   else await resize(views[1]);
+   await page.waitForSelector('#turnPrompt',{state:'detached'});
+  }else assert.equal(await page.locator('#turnPrompt').count(),0);
   if(id!=='app'){
    await wait('#homeLater',90000);await shot('install','#homeGuide','#homeLater');await tap('#homeLater')
   }
@@ -235,13 +257,14 @@ async function exercise(browser,id,[device,...sizes]){
    // The OS can release the inset without changing orientation.
    await resize(views[0]);await settle();
    const recovered=await page.evaluate(()=>[
-    document.documentElement.style.getPropertyValue('--home-edge'),
+    document.getElementById('scene').getBoundingClientRect().height,
     getComputedStyle(document.getElementById('riderEntry'),'::backdrop').height,
     document.getElementById('next').getBoundingClientRect().bottom
    ]);
-   if(recovered[0]!=='0px'||recovered[1]!=='844px'||Math.abs(recovered[2]-810)>1)
+   if(recovered[0]!==844||recovered[1]!=='844px'||Math.abs(recovered[2]-810)>1)
     fault('Home Screen after releasing status bar '+JSON.stringify(recovered))
   }
+  if(id==='iphone12')await resize(views[1]); // End the pair in portrait to exercise the game keyboard.
   await shot('name','#riderEntry','#entryName #entryGo');
   if(current.turned){ // The game supplies an in-page keyboard in this orientation.
    await tap('#entryName');await wait('#namePad');
@@ -262,7 +285,13 @@ async function exercise(browser,id,[device,...sizes]){
   await panel('dynoButton','specs');
   await panel('onlineRide','lobby','#accept #roomEdit','#roomNote,.roomSky');
   await panel('info','info','#accept');await panel('weatherSelect','weather','#accept');
-  await panel('keys','help','.keyTabs');await panel('profileOpen','profile');
+  await panel('keys','help','.keyTabs');await tap('#profileOpen');
+  await shot('profile','#modal','#close #profileVideo');
+  await tap('#profileVideo');await tap('#viewInspect');
+  await shot('diagnostics','#modal','#close #viewCopy #viewReturn #viewTabs');
+  await tap('[data-snapshot=boot]');
+  assert.match(await page.innerText('#viewReadings'),/畫布/);
+  await tap('#viewReturn');await tap('#close');
   await tap('#ranks');await wait('#rankList .rankRow');
   await shot('ranking','#modal','#rankRoute #close');
   await tap('#rankRoute');await shot('rank-options','#rankOptions','#rankOptions');await tap('#rankRoute');await tap('#close');
