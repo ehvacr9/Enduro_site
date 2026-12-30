@@ -37,7 +37,12 @@ node qa/iphone/check.cjs
 
 ### 車庫右側面板
 
-車庫或字級變更時，建置後另跑 `node qa/iphone/garage-panel.cjs`。需安裝桌面 Chrome，並沿用上方的 Playwright WebKit。測試使用實際車庫 HTML、樣式和 19 款車的規格資料，在 iPhone 與 Android 模擬環境檢查 8 種橫向尺寸。每個尺寸都測一般與放大行距，確認選車列不會遮住「開始騎乘」和「線上模式」，並在 XG250 Tricker 上實際點按。截圖位於 `test-results/garage-panel/`。這項快速測試只載入介面，完整進入遊戲仍由上方流程檢查。
+車庫或字級變更時，建置後另跑 `node qa/iphone/garage-panel.cjs`。需安裝桌面 Chrome，並沿用上方的 Playwright WebKit。開啟 `test-results/garage-panel/index.html` 可看各組截圖及按鈕位置。同目錄的 `report.json` 記錄瀏覽器、裝置設定、寬高、安全區、行距及失敗項目。`summary` 依序為規格面板頂端與底端、開始騎乘頂端與底端、選車列頂端的 CSS 像素座標。
+
+- `garage-viewports.cjs` 從 Playwright 取得 iPhone、Pixel、Galaxy 的裝置設定，包含部分摺疊機內外螢幕。每組連續改變三次可用高度，模擬瀏覽器工具列收放。另測不綁機型的斷點前後、極矮視窗、左右不等的安全區及不同顯示密度常見的寬高。裝置名稱與尺寸清單只用於測試。
+- 選樣參考台灣手機王的 [2024 年度熱門榜](https://www.sogi.com.tw/articles/data_report_2024/6263890)、[2025 年銷售榜](https://www.sogi.com.tw/articles/jyes/6267861)及 [2026 年 11 月熱門榜](https://www.sogi.com.tw/articles/report-smartphone/6270267)。依 [iHateBugs](https://ihatebugs.dev/devices) 與 [1440px](https://1440px.com/screen-sizes/android-phones/) 的資料補測 Galaxy S／A 系列、小米、Redmi、POCO、OPPO、vivo、Xperia 等常見視窗尺寸。同一尺寸可能對應多款手機，同一手機也可能有數種尺寸，不能據此推定個別實機已驗證。
+- 使用建置後的 HTML、樣式、實際視窗量測和 19 款車的規格與縮圖。在正常及加大行距下檢查面板、選車列、工具與操作按鈕的範圍、文字溢出和觸控命中。極矮視窗可收起規格條，但「規格與曲線」必須仍可用。各手機設定另在 XG250 Tricker 上點按「開始騎乘」和「線上模式」，用測試回呼確認收到點按。
+- 這項掃描只載入車庫介面。另用上方的 WebKit 流程確認直向提示及遊戲操作，用 `node garage-flip-test.cjs` 和 `node android-display-test.cjs` 確認 Chrome 的翻面、觸控及進場行為。兩種模擬都不能取代實機測試。
 
 | 代號 | 裝置 | 橫向可視範圍 | 直向可視範圍 | 模擬條件 |
 | --- | --- | --- | --- | --- |

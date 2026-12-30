@@ -68,7 +68,27 @@ phoneTest(install,async page=>{
  await inspect('restored');
  console.log('Garage rotation',samples,'samples,',failures.length,'failed',JSON.stringify(failures.slice(0,2)),JSON.stringify(failures.at(-1)));
  assert.equal(failures.length,0);
- await page.tap('#start');await page.waitForSelector('#loader:not([hidden])',{timeout:3000});
+ // Observe the first visible frame in the page. A host-side poll after tap()
+ // can stall behind terrain generation, even after resolving a visible loader.
+ await page.evaluate(()=>{
+  const start=document.getElementById('start'),loader=document.getElementById('loader');
+  start.addEventListener('pointerdown',()=>{
+   const at=performance.now();
+   function probe(){
+    const rect=loader.getBoundingClientRect();
+    if(!loader.hidden&&rect.width&&rect.height&&getComputedStyle(loader).visibility==='visible'){
+     window.garageLoadMs=performance.now()-at;
+    }else if(performance.now()-at<3000)requestAnimationFrame(probe);
+    else window.garageLoadMs=-1;
+   }
+   requestAnimationFrame(probe);
+  },{once:true})
+ });
+ await page.tap('#start');
+ await page.waitForFunction(()=>window.garageLoadMs!==undefined,null,{timeout:15000});
+ const delay=await page.evaluate(()=>window.garageLoadMs);
+ console.log('Garage tap to visible loading frame',delay,'ms');
+ assert.ok(delay>=0&&delay<=3000,'No visible loading frame within 3 seconds of touch');
  await page.waitForSelector('#steeringChoice[open]');
  console.log('Passed both landscape orientations, edge-to-edge layout, portrait pause, viewport resync and touch start')
 }).catch(e=>{console.error(e);process.exitCode=1});
