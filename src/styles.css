@@ -3008,18 +3008,35 @@ body[data-sky] #back.fitting{filter:none}
   inset:var(--app-top,0px) auto auto var(--app-left,0px);
   width:var(--app-width,100%);height:var(--app-height,100%)
  }
+}
+/* Keep the two launch targets inside the visible garage. Intrinsic grid height
+   plus auto margins can extend past both the toolbar and the bike selector. */
+@media (orientation:landscape) and (max-height:540px){
  #menu:not(.washing) #spec{
-  top:43px;bottom:calc(var(--tray) + 4px);transform:none;height:max-content;margin-block:auto;
-  right:max(var(--pad),env(safe-area-inset-right));grid-template-columns:repeat(2,minmax(0,1fr))
+  top:38px;bottom:calc(var(--tray) + 5px);right:max(var(--pad),env(safe-area-inset-right));
+  height:auto;max-height:282px;min-height:0;margin-block:auto;transform:none;
+  display:flex;flex-direction:column;gap:3px;line-height:1.25;
+  -webkit-text-size-adjust:100%;text-size-adjust:100%
  }
- .shortGarage #menu:not(.washing) #spec{gap:2px;padding:5px 12px}
- .shortGarage #spec #stats{margin:1px 0 3px;padding-top:3px;grid-template-columns:repeat(2,minmax(0,1fr));gap:1px 10px}
+ #spec>.row,#spec #model,#spec #family,#spec #launch{flex:none;margin:0}
+ #spec #model{font-size:24px}
+ #spec #family{flex-wrap:nowrap}
+ #spec #stats{
+  flex:1 1 0;min-height:0;grid-template-rows:repeat(5,minmax(0,1fr));gap:1px;
+  margin:1px 0 3px;padding-top:4px
+ }
+ #spec .stat{min-height:0;line-height:1.2}
+ #spec #launch{height:clamp(36px,10vh,44px)}
+ #spec #launch button{height:100%;min-width:0;line-height:1.2;white-space:nowrap}
+ .shortGarage #menu:not(.washing) #spec{gap:2px;padding:5px 12px;max-height:218px}
+ .shortGarage #spec #stats{padding-top:3px;grid-template-columns:repeat(2,minmax(0,1fr));grid-template-rows:repeat(3,minmax(0,1fr));gap:1px 10px}
  .shortGarage #stats .stat{grid-template-columns:auto 1fr auto;gap:4px;line-height:1.3}
  .shortGarage #spec #model{margin:0;font-size:22px}
- .shortGarage #spec #family{margin:0}
 }
-@media (any-pointer:coarse) and (orientation:landscape) and (max-height:275px){
+@media (any-pointer:coarse) and (orientation:landscape) and (max-height:280px){
  #spec>.row{display:none}
+ .shortGarage #spec #stats{margin:0;padding-top:1px}
+ .shortGarage #spec #model{font-size:20px}
 }
 
 /* 導覽位置以實際可操作的遊戲區為準，底部手勢區留給系統。 */
