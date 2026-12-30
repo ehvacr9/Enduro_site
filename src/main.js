@@ -26,9 +26,8 @@ function hud(t){
  if(notice>0&&noticeReader)paintNotice(noticeReader());
  const driving=!!p.pilot;
  if($('pilot').getAttribute('aria-pressed')!==String(driving))$('pilot').setAttribute('aria-pressed',String(driving));
- const pilotTitle=driving?'關閉自動駕駛 (U)':'自動駕駛 (U) · 本輪不列入排名';
+ const pilotTitle=driving?'關閉自動駕駛 (U)':'自動駕駛 (U)';
  if($('pilot').title!==pilotTitle)$('pilot').title=pilotTitle;
- hudText('eligibility',plan.free||record.assisted||record.offline?'不計排名':'');
  const sector=p.surface===0?sectionAt(p.s):null;
  let s=segment(p.s),slope=round(Math.tan(p.roadPitch)*100),speed=reading.km;
  hudText('segment',p.distance>width(p.s)+.6?'林間草坡':fieldName(p.s));
@@ -208,7 +207,6 @@ function countStart(time){
  if(resumingLesson){
   $('hud').inert=$('scene').inert=false
  }else{
-  if(!plan.lesson)standings.start();
   $('clock').hidden=!!(plan.free||plan.lesson);$('progress').hidden=!!plan.free;$('hud').hidden=false
  }
  soundSet();
@@ -416,7 +414,6 @@ function endFinishShot(){
  const reveal=record.collection==='新收藏'&&!document.hidden;
  if(audio)scheduleAudioIdle(reveal?2600:1100);
  if(reveal)crystalViewer.open(runConfig.bike,runConfig.route,runConfig.weather,true);
- if(!crystalViewer.active)offerFinishName()
 }
 function complete(){
  if(mode!=='ride'||!runConfig||!started||plan.lesson||plan.free||record.saved||check!==plan.targets.length||!Number.isFinite(elapsed)||elapsed<=0)return;
@@ -430,11 +427,10 @@ function complete(){
   finished.personal=result;librarySync.sync();
   if(record===finished&&mode==='done'&&$('finishBest'))finishBest()
  });
- finished.result=standings.finish();
  startFinishShot()
 }
 $('collect').onclick=globes.show;$('profileOpen').onclick=showProfile;
-$('ranks').onclick=$('rideRanks').onclick=standings.show;$('pilot').onclick=togglePilot;
+$('pilot').onclick=togglePilot;
 $('keys').onclick=$('rideKeys').onclick=showKeys;$('pause').onclick=controls;$('start').onclick=begin;$('info').onclick=info;$('home').onclick=confirmHome;
 window.addEventListener('keydown',e=>{
  let k=e.code;
@@ -463,10 +459,6 @@ window.addEventListener('keydown',e=>{
   if(k==='Escape'&&!e.defaultPrevented){e.preventDefault();if(!e.repeat)$('close').click()}
   return
  }
- if(!$('modal').hidden&&$('board')){
-  if(k==='Escape'||(k==='KeyJ'&&!['INPUT','SELECT'].includes(e.target.tagName))){e.preventDefault();if(!e.repeat)$('close').click()}
-  return
- }
  // 中途倒數只保留仍按住的連續操作。放開即清除，換檔、發動與救援不排隊。
  if(mode==='countdown'&&resumingLesson){
   if(e.metaKey||e.altKey)return;
@@ -481,7 +473,7 @@ window.addEventListener('keydown',e=>{
  if(mode==='ride'&&plan.lesson&&k==='KeyI'&&!e.altKey&&!e.metaKey&&!e.ctrlKey){
   e.preventDefault();if(!e.repeat)orientationGuide.review();return
  }
- if(mode==='ride'&&plan.lesson&&['KeyU','KeyJ'].includes(k))return;
+ if(mode==='ride'&&plan.lesson&&k==='KeyU')return;
  if(mode==='fly'||mode==='plan'){surveyKey(e);return}
  if(mode==='atlas'){
   if(e.metaKey||e.ctrlKey||e.altKey||k==='Tab'||k==='Enter'||(k==='Space'&&e.target.tagName==='BUTTON'))return;
@@ -511,11 +503,10 @@ window.addEventListener('keydown',e=>{
  // 僅騎乘接收左側換檔鍵。按住左 Ctrl 降檔時仍可煞車、轉向與拉離合器。
  const riding=mode==='ride'&&$('modal').hidden&&steeringKeys.has(k);
  if(e.metaKey||e.altKey||e.ctrlKey&&!(riding&&(k==='ControlLeft'||heldAt.has('ControlLeft'))))return;
- if(!riding&&!['Space','KeyA','KeyD','KeyR','KeyM','KeyH','KeyQ','KeyB','KeyN','KeyT','KeyL','KeyV','KeyG','KeyC','KeyU','KeyJ','KeyK','ArrowUp','ArrowDown','ArrowLeft','ArrowRight','Enter','Escape'].includes(k))return;
+ if(!riding&&!['Space','KeyA','KeyD','KeyR','KeyM','KeyH','KeyQ','KeyB','KeyN','KeyT','KeyL','KeyV','KeyG','KeyC','KeyU','KeyK','ArrowUp','ArrowDown','ArrowLeft','ArrowRight','Enter','Escape'].includes(k))return;
  if(e.target.tagName==='BUTTON'&&['Enter','Space'].includes(k)&&mode!=='ride')return;
  e.preventDefault();
  if(e.repeat)return;
- if(k==='KeyJ'&&$('modal').hidden&&(mode==='garage'||mode==='ride')){standings.show();return}
  if(!$('modal').hidden){if(k==='Escape'||(k==='KeyK'&&$('keyGuide'))){if(plan.lesson&&check===plan.targets.length)garageMode();else hideBox()}else if(k==='Enter')$('accept').click();return}
  if(k==='KeyK'&&(mode==='ride'||mode==='garage')){showKeys();return}
  if(k==='KeyT'||k==='KeyN'){
@@ -646,7 +637,7 @@ $('routeSelect').onclick=routePanel;switchRoute(trails.length);
 // 車款和地形並行準備，進入車庫不需要建立身分。
 prepareField();
 const launchScreen=phoneLaunch.ready?phoneLaunch.ready.then(offerHomeScreen):offerHomeScreen();
-if(standings.online&&!standings.user())rideHistory.load().catch(()=>{});
+if(playerAccount.online&&!playerAccount.user())rideHistory.load().catch(()=>{});
 thumbnails();choose(0);resize();
 showInterruptedLoad();
 $('loadBike').src='previews/0.webp';$('loadBike').hidden=false;

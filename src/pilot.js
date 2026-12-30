@@ -3,12 +3,12 @@ function togglePilot(){
  if(plan.lesson)return;
  if(mode!=='ride'||p.fall||p.backTime||p.recovery)return;
  if(p.pilot){
-  p.pilot=null;p.standing=p.stand>.5;clearKeys();tell('已接手　本輪不列入排名',1.8);return
+  p.pilot=null;p.standing=p.stand>.5;clearKeys();tell('已接手',1.8);return
  }
  if(p.air||p.activeLift||p.walk.hold){tell('車身穩定後再啟用自動駕駛',1.4);return}
  const guide=trailTraffic.driver();
  if(!guide){tell('請回到路線旁再啟用自駕，可按 R 救援',2);return}
- clearKeys();record.assisted=true;record.trace=null;standings.cancel();p.pilot=guide;p.dab=null;p.dabWait=p.pegTime=0;started=true;
+ clearKeys();record.assisted=true;record.trace=null;p.pilot=guide;p.dab=null;p.dabWait=p.pegTime=0;started=true;
  // 先取得有效路線再啟動。沿用手動的冷、熱車流程，接火前不移動領航點。
  if(p.stalled||p.cranking||p.neutral){
   p.clutch=1;
@@ -16,7 +16,7 @@ function togglePilot(){
  }
  p.stallTime=p.spinLoss=p.spinSpeed=p.risk=p.slip=0;
  p.rearSliding=false;
- tell(p.cranking?'自動駕駛　發動中…　不計排名':'自動駕駛　'+guide.course.short+'　不計排名',2.1)
+ tell(p.cranking?'自動駕駛　發動中…':'自動駕駛　'+guide.course.short,2.1)
 }
 // 路線由直線小段構成。跨過接點時，前後輪共同決定車身朝向，避免儀表先跳、視線才追上。
 function pilotHeading(r,h){

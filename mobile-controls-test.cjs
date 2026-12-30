@@ -202,7 +202,7 @@ const assert=require('node:assert/strict');
   await tap('#pilot');
   await page.waitForFunction(()=>Number(document.getElementById('km').textContent)>1,null,{timeout:9000});
   assert.equal(await page.getAttribute('#pilot','aria-pressed'),'true');
-  assert.equal(await page.textContent('#eligibility'),'不計排名');
+  assert.match(await page.getAttribute('#pilot','title'),/關閉自動駕駛/);
   await fold(true);
   assert.ok(await page.isVisible('#pilot')&&await page.isHidden('#course'));
   if(process.argv.includes('--shots'))await page.screenshot({path:'dist/fold-pilot.png',scale:'css'});

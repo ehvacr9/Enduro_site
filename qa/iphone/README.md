@@ -33,7 +33,7 @@ npm --prefix qa/iphone run install-browser
 node qa/iphone/check.cjs
 ```
 
-測試會以本機測試編號重新建置 `dist/`。網頁請求由 Playwright 攔截，靜態資源只從該目錄讀取，房間、計時憑證及排名回應使用測試資料。保留 Blob Worker、Three.js 和正常遊戲迴圈。請讓這次檢查跑完再做其他建置。自動發布會重新建置符合實際版本的檔案。
+測試會以本機測試編號重新建置 `dist/`。網頁請求由 Playwright 攔截，靜態資源只從該目錄讀取，房間使用測試資料，完騎後檢查結算與個人設定。保留 Blob Worker、Three.js 和正常遊戲迴圈。請讓這次檢查跑完再做其他建置。自動發布會重新建置符合實際版本的檔案。
 
 ### 車庫右側面板
 

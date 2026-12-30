@@ -25,11 +25,9 @@ function showFinish(){
   '<div id="finishBest" role="status"></div>'+
   '<button id="globePrize">'+globes.globe(runConfig.bike,runConfig.route,runConfig.weather)+
   '<span><small>'+record.collection+'　·　'+climateNames[runConfig.weather]+'</small>水晶球收藏架'+globes.prize(runConfig)+'</span>'+icon('right')+'</button>'+
-  '<div id="rankResult" role="status"></div>'+
-  '<div id="finishNav"><button id="finishRanks">'+icon('cup')+'排行榜</button><button id="finishProfile">'+icon('profile')+'個人設定</button><button id="return">'+icon('home')+'回到主畫面</button></div>','開始騎乘',begin);
- $('rankResult').textContent=record.result?.note||'本輪使用過自動駕駛，不列入排名';
+  '<div id="finishNav"><button id="finishProfile">'+icon('profile')+'個人設定</button><button id="return">'+icon('home')+'回到主畫面</button></div>','開始騎乘',begin);
  finishBest();$('globePrize').onclick=globes.show;
- $('finishRanks').onclick=standings.show;$('finishProfile').onclick=showProfile;$('return').onclick=garageMode
+ $('finishProfile').onclick=showProfile;$('return').onclick=garageMode
 }
 // 短訊息可依當下操作更新。只在文字改變時重畫，不延長顯示時間。
 let noticeReader=null,noticeText='';
@@ -88,9 +86,9 @@ async function confirmHome(){
  if(riding)pauseRide();
  const note=publicRoom.active?'你會離開公開房間，其他車友可以繼續騎乘。':
   plan.lesson?'本次教學將結束，之後可以從車庫重新開始。':
-  plan.free?'將結束本次自由探索。':'本趟騎乘將結束，未完騎的成績不會上榜。';
+  plan.free?'將結束本次自由探索。':'本趟騎乘將結束，下次會從起點出發。';
  if(await confirmAction('回到主畫面？',note,'結束騎乘')){
-  standings.cancel();garageMode()
+  garageMode()
  }else if(riding)resumeFromPause(plan.lesson)
 }
 function pauseRide(){
@@ -99,10 +97,10 @@ function pauseRide(){
 function controls(){
  if(mode!=='ride')return;
  pauseRide();
- showBox('已暫停','<div id="runSummary"><div><b>'+icon('lock')+runConfig.title+'</b><small>'+runConfig.weatherText+'　／　'+b.name+'</small></div><button id="pauseProfile" title="個人設定" aria-label="個人設定">'+icon('profile')+'</button><button id="pauseHome">'+icon('home')+'回到主畫面</button></div><button id="pauseRanks">'+icon('cup')+'排行榜</button><button id="pauseKeys">'+icon('keys')+'操作說明</button>','繼續騎乘',hideBox);
+ showBox('已暫停','<div id="runSummary"><div><b>'+icon('lock')+runConfig.title+'</b><small>'+runConfig.weatherText+'　／　'+b.name+'</small></div><button id="pauseProfile" title="個人設定" aria-label="個人設定">'+icon('profile')+'</button><button id="pauseHome">'+icon('home')+'回到主畫面</button></div><button id="pauseKeys">'+icon('keys')+'操作說明</button>','繼續騎乘',hideBox);
  if(touchRide)tiltSteering.mount();
  $('pauseProfile').onclick=showProfile;
- $('pauseRanks').hidden=!!plan.lesson;$('pauseRanks').onclick=standings.show;$('pauseHome').onclick=confirmHome;$('pauseKeys').onclick=showKeys
+ $('pauseHome').onclick=confirmHome;$('pauseKeys').onclick=showKeys
 }
 // 配對章節與路段，不把影片秒數當作騎乘距離。點選一列會在上方剖面標出相同區間。
 const cpClips=[["入口塔腳",5,5,"從柏油路穿過停車土坪及白板開口，過塔腳後右轉進 XC。"],

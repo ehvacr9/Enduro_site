@@ -1,4 +1,4 @@
-// 成就與排行榜獨立。每一格獨立儲存，兩個分頁完騎不同組合時不會互相覆蓋。
+// 每一格獨立儲存，兩個分頁完騎不同組合時不會互相覆蓋。
 const globes=(()=>{
  const courses=trails.map((route,id)=>({...route,id})).filter(route=>!route.free);
  const perBike=courses.length*climateNames.length,total=perBike*bikes.length;

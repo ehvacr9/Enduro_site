@@ -81,8 +81,11 @@ console.log('Local simulation only. All publication requests below use a stub.')
 let published=false,verified=0,ready=false;
 globalThis.fetch=async(url,opts={})=>{
  if(String(url)===home+'/v1/room')return ready?Response.json({players:[],limit:50}):new Response(null,{status:404});
- const ranks=liveBeta?home:'https://guanghua-enduro-ranks.fairaura1.chatgpt.site';
- if(String(url)===ranks+'/v1/board?route=0&weather=0&rain=0')return Response.json({rows:[]});
+ const sync=liveBeta?home:'https://guanghua-enduro-ranks.fairaura1.chatgpt.site';
+ if(String(url)===sync+'/v1/restore'){
+  assert.equal(opts.method,'POST');assert.equal(opts.headers.Origin,home);assert.equal(opts.body,'{}');
+  return Response.json({error:'code'},{status:400})
+ }
  assert.ok(ready);
  if(String(url).startsWith(tokenURL+'?')){
   const audience=new URL(url).searchParams.get('audience');

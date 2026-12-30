@@ -1,5 +1,5 @@
 // Run after a Beta build. Exercise the complete solo load and camera lifecycle
-// without generating any leaderboard submissions or entering the public room.
+// without entering the public room.
 const {phoneTest,assert}=require('./mobile-test-phone.cjs');
 function probe(){
  const taps=[];

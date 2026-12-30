@@ -1,4 +1,4 @@
-// 僅將目前同步碼的資料交給私人端點。公開榜與私人收藏各自驗證、各自重試。
+// 僅將目前同步碼的資料交給私人端點。
 const librarySync=(()=>{
  let busy=false,repeat=false,message='';
  function status(s){
@@ -15,24 +15,24 @@ const librarySync=(()=>{
   return btoa(s)
  }
  async function download(id,slot){
-  const user=standings.user();
+  const user=playerAccount.user();
   if(!user||rideKey(configOf(slot,user.shelf))!==id)throw Error('identity');
-  const {best,path}=await standings.privateData('journey',{slot},user);
+  const {best,path}=await playerAccount.privateData('journey',{slot},user);
   const bytes=Uint8Array.from(atob(path),c=>c.charCodeAt(0));
   if(!bytes.length||bytes.length%20)throw Error('trace');
   await rideHistory.merge([{id,slot,best,path:new Int16Array(bytes.buffer)}])
  }
  async function sync(){
-  if(!standings.online)return;
+  if(!playerAccount.online)return;
   if(busy){repeat=true;return}
-  const user=standings.user();
+  const user=playerAccount.user();
   if(!user)return;
   busy=true;
   try{
    status('同步收藏與最佳紀錄中…');
    if(!user.uid){
-    await standings.refresh(user);
-    if(!standings.user()?.uid)throw Error('identity');
+    await playerAccount.refresh(user);
+    if(!playerAccount.user()?.uid)throw Error('identity');
     repeat=true;return
    }
    const name='ghk/library-device';
@@ -49,7 +49,7 @@ const librarySync=(()=>{
     const first=globes.first(config);
     if(first)entries.push([slot,first,card?.here??card?.count??0])
    }
-   const data=await standings.privateData('collection',{device,entries},user);
+   const data=await playerAccount.privateData('collection',{device,entries},user);
    const rows=data.entries.filter(row=>Number.isInteger(row.slot)&&row.slot>=0&&row.slot<bikes.length*16).map(row=>({...row,id:rideKey(configOf(row.slot,user.shelf))}));
    await rideHistory.merge(rows);
    $('shelves')?.dispatchEvent(new Event('library'));
@@ -59,9 +59,9 @@ const librarySync=(()=>{
     if(!local||best&&best.time<=local.time)continue;
     const run=await rideHistory.entry(id);
     if(!run?.path||run.card.remote)throw Error('trace');
-    // 大量舊收藏分批傳送，不佔滿排行 API 的速率限制。
+    // 大量舊收藏分批傳送，不佔滿同步 API 的速率限制。
     if(++uploads%50===0)await new Promise(resolve=>setTimeout(resolve,61000));
-    const result=await standings.privateData('record',{slot,best:run.card.best,path:encode(run.path)},user);
+    const result=await playerAccount.privateData('record',{slot,best:run.card.best,path:encode(run.path)},user);
     await rideHistory.merge([{slot,id,best:result.best,path:result.accepted?run.path:null}])
    }
    $('shelves')?.dispatchEvent(new Event('library'));
@@ -74,11 +74,11 @@ const librarySync=(()=>{
   }
  }
  function init(){
-  if(!standings.online)return;
+  if(!playerAccount.online)return;
   window.addEventListener('online',sync);
-  const user=standings.user();
-  // 跨裝置改名後，進站時更新查榜使用的玩家名稱，房間別名維持獨立。
-  if(user?.uid)standings.refresh(user).catch(()=>{});
+  const user=playerAccount.user();
+  // 跨裝置改名後，進站時更新玩家名稱，房間別名維持獨立。
+  if(user?.uid)playerAccount.refresh(user).catch(()=>{});
   if(user)sync()
  }
  return {init,sync,download,get message(){return message}}

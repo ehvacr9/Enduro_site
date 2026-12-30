@@ -1,8 +1,7 @@
 // Standalone ES module Worker. The game has no database credentials.
 const game='https://guanghua-enduro.fairaura1.chatgpt.site';
-const tracks=[[34,4843],[19,3783],[17,3741],[13,2796]];
-const bikeCount=19,collectionSlots=bikeCount*tracks.length*4;
-const lifetime=86400000;
+const checkpoints=[34,19,17,13];
+const bikeCount=19,collectionSlots=bikeCount*checkpoints.length*4;
 const requests=new Map();
 function limit(request,now){
  const ip=request.headers.get('cf-connecting-ip');
@@ -16,10 +15,9 @@ function limit(request,now){
 }
 function fail(error,status=400){throw new Response(JSON.stringify({error}),{status})}
 function integer(n,lo,hi){return Number.isInteger(n)&&n>=lo&&n<=hi}
-function division({route,weather,rain}){
- if(!integer(route,0,tracks.length-1)||!integer(weather,0,3)||!integer(rain,0,100)||rain%5||
+function validateConditions({route,weather,rain}){
+ if(!integer(route,0,checkpoints.length-1)||!integer(weather,0,3)||!integer(rain,0,100)||rain%5||
   (weather===1?rain<10:weather!==3&&rain!==0))fail('division');
- return [route,weather,rain].join('/')
 }
 function nameOf(raw){
  const name=typeof raw==='string'?raw.normalize('NFKC').trim().replace(/ +/g,' '):'';
@@ -31,20 +29,7 @@ async function digest(code){
  const bytes=await crypto.subtle.digest('SHA-256',new TextEncoder().encode(code));
  return Array.from(new Uint8Array(bytes),v=>v.toString(16).padStart(2,'0')).join('')
 }
-async function board(db,url){
- const q=url.searchParams;
- const group=division(Object.fromEntries(['route','weather','rain'].map(k=>[k,q.get(k)?Number(q.get(k)):null])));
- const lookup=q.get('name')?nameOf(q.get('name')).toLowerCase():'';
- const {results}=await db.prepare(`WITH ranked AS (
-  SELECT ROW_NUMBER() OVER (ORDER BY score,finished,player) AS place,
-   nickname AS name, bike, score AS time,
-   date(finished/1000,'unixepoch','+8 hours') AS date, lookup=? AS focus
-   FROM best JOIN players ON best.player=players.id WHERE division=?
- ), target AS (SELECT place AS anchor FROM ranked WHERE focus=1)
- SELECT * FROM ranked WHERE place<=10 OR ABS(place-(SELECT anchor FROM target))<=1 ORDER BY place`).bind(lookup,group).all();
- return {rows:results}
-}
-// 私人收藏不參與公開排名。每個裝置只回報自己累積的次數，重試不重複加總。
+// 每個裝置只回報自己累積的次數，重試不重複加總。
 function checkSlot(slot){
  if(!integer(slot,0,collectionSlots-1))fail('slot')
 }
@@ -84,10 +69,10 @@ async function journey(db,player,b,upload){
  if(!best||typeof best!=='object')fail('ride');
  const {time,date,metres,peak,falls,rescues,rain,splits}=best;
  const route=(slot>>2)&3,weather=slot&3;
- division({route,weather,rain});
+ validateConditions({route,weather,rain});
  if(!integer(time,1,4294967295)||!validDate(date)||!Number.isFinite(metres)||metres<0||metres>1e8||
     !Number.isFinite(peak)||peak<0||peak>1200||!integer(falls,0,1e6)||!integer(rescues,0,1e6)||
-    !Array.isArray(splits)||splits.length!==tracks[route][0]||splits.at(-1)!==time||
+    !Array.isArray(splits)||splits.length!==checkpoints[route]||splits.at(-1)!==time||
     !splits.every((n,i)=>integer(n,0,time)&&(!i||n>=splits[i-1])))fail('ride');
  if(typeof path!=='string'||path.length>1750000)fail('path');
  let data;
@@ -129,23 +114,10 @@ async function readBody(request,max){
 }
 async function handle(request,db,url){
  const path=url.pathname,now=Date.now();
- if(request.method==='GET'&&path==='/v1/board')return board(db,url);
- if(request.method!=='POST'||!['/v1/player','/v1/restore','/v1/start','/v1/cancel','/v1/finish','/v1/collection','/v1/journey','/v1/record'].includes(path))fail('endpoint',404);
+ if(request.method!=='POST'||!['/v1/player','/v1/restore','/v1/collection','/v1/journey','/v1/record'].includes(path))fail('endpoint',404);
  limit(request,now);
  const b=await readBody(request,path==='/v1/record'?1800000:path==='/v1/collection'?24576:4096);
  const sql=(query,...args)=>db.prepare(query).bind(...args);
- if(path==='/v1/start'){
-  if(!integer(b.bike,0,bikeCount-1))fail('bike');
-  const ticket=crypto.randomUUID();
-  await db.batch([sql('DELETE FROM runs WHERE started<?',now-lifetime),
-   sql('INSERT INTO runs(ticket,division,bike,started) VALUES(?,?,?,?)',ticket,division(b),b.bike,now)]);
-  return {ticket}
- }
- if(path==='/v1/cancel'){
-  if(typeof b.ticket!=='string')fail('ticket');
-  await sql('DELETE FROM runs WHERE ticket=? AND player IS NULL',b.ticket).run();
-  return {ok:true}
- }
  const hash=await digest(b.code);
  if(path==='/v1/player'){
   const name=nameOf(b.name),key=name.toLowerCase();
@@ -161,31 +133,12 @@ async function handle(request,db,url){
  if(!player)fail('code',403);
  if(path==='/v1/restore')return {name:player.nickname,uid:player.id};
  if(path==='/v1/collection')return collection(db,player.id,b);
- if(path==='/v1/record'||path==='/v1/journey')return journey(db,player.id,b,path==='/v1/record');
- const {ticket,time,splits,rescues}=b;
- if(typeof ticket!=='string'||ticket.length!==36)fail('ticket');
- const run=await sql('SELECT * FROM runs WHERE ticket=? AND started>=?',ticket,now-lifetime).first();
- if(!run)fail('ticket');
- const [gates,length]=tracks[Number(run.division.split('/')[0])];
- if(b.assisted!==false||!integer(rescues,0,12000)||!integer(time,Math.floor(length*100/45),Math.floor((now-run.started)/10)+500)||
-    time<rescues*700||!Array.isArray(splits)||splits.length!==gates||splits.at(-1)!==time||
-    !splits.every((v,i)=>integer(v,1,time)&&(!i||v>splits[i-1])))fail('ride');
- // Atomically consume a ticket. Only an identical retry can reuse it, even after a lost response.
- const [,claim,pb]=await db.batch([
-  sql('UPDATE runs SET player=?,score=?,finished=? WHERE ticket=? AND player IS NULL',player.id,time,now,ticket),
-  sql(`INSERT INTO best(division,player,bike,score,finished)
-   SELECT division,player,bike,score,finished FROM runs WHERE ticket=? AND player=? AND score=?
-   ON CONFLICT(division,player) DO UPDATE SET score=excluded.score,bike=excluded.bike,finished=excluded.finished
-   WHERE excluded.score<best.score`,ticket,player.id,time),
-  sql('SELECT player,score FROM runs WHERE ticket=?',ticket)
- ]);
- if(pb.results[0]?.player!==player.id||pb.results[0]?.score!==time)fail('ticket',409);
- return {name:player.nickname,improved:!!claim.meta.changes}
+ return journey(db,player.id,b,path==='/v1/record');
 }
 export default {
  async fetch(request,env){
   const origin=request.headers.get('origin'),url=new URL(request.url);
-  const headers={'Access-Control-Allow-Origin':game,'Access-Control-Allow-Methods':'GET, POST, OPTIONS',
+  const headers={'Access-Control-Allow-Origin':game,'Access-Control-Allow-Methods':'POST, OPTIONS',
    'Access-Control-Allow-Headers':'Content-Type','Cache-Control':'no-store','Vary':'Origin','Content-Type':'application/json; charset=utf-8','X-Content-Type-Options':'nosniff'};
   if(request.method==='OPTIONS')return new Response(null,{status:204,headers});
   if(url.pathname==='/'&&request.method==='GET')return Response.redirect(game+'/',302);

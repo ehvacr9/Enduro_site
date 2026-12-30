@@ -1,4 +1,4 @@
-// 公開自由探索。伺服器只收到公開顯示名稱、車款與已穿裝備編號、場內動作與聊天，不使用排行榜憑證。
+// 公開自由探索。伺服器只收到公開顯示名稱、車款與已穿裝備編號、場內動作與聊天，不使用同步碼。
 const publicRoom=(()=>{
  const endpoint=/* room-url */"",siteRoom=/* site-room */false;
  // Align all riders to one playout clock. The shortest observed downlink sets its origin.
@@ -75,8 +75,8 @@ const publicRoom=(()=>{
   }else if(watching)status('無法連線，請確認房間服務已啟動')
  }
  function rename(name){
-  if(!saved||!standings.nickname(name))return;
-  alias=standings.nickname(name);
+  if(!saved||!playerAccount.nickname(name))return;
+  alias=playerAccount.nickname(name);
   if(joined&&socket?.readyState===1)socket.send(JSON.stringify({type:'rename',name:alias}))
  }
  function requestSeat(){
@@ -234,7 +234,7 @@ const publicRoom=(()=>{
    '<form id="chatForm"><input id="chatText" placeholder="和車友說點什麼…" aria-label="房間訊息" autocomplete="off" maxlength="160"><button id="chatSend">送出</button></form>'+
    '<p>以「<b id="chatAlias"></b>」發言 · 顯示近 5 分鐘最新 20 則，請勿透露個資。</p><span id="chatHint" role="status"></span></section>':'';
   showBox('公開房間',info+name+'<div id="roomList"></div>'+chat+'<p id="roomNote">'+(saved?'你的車已暫停，其他車友仍可騎乘。':'從停車場入口集合。')+
-   '青色標記為真人車友，可互相穿越，本趟不計排名。</p>'+
+   '青色標記為真人車友，可互相穿越。</p>'+
    (saved?'<button id="leaveRoom">離開房間，返回車庫</button>':'')+'</section>',saved?'繼續騎乘':'加入公開房間',saved?hideBox:join);
   bindTurnedScroll($('roomList'));
   if(saved){$('leaveRoom').onclick=confirmHome;$('chatAlias').textContent=alias;setupChat();status();return}

@@ -46,7 +46,7 @@ function checkBuild(version){
  assert.ok(js.includes("location.origin==='"+home+"'"))
 }
 async function verifyAPIs(){
- // Never replace the game when the room or leaderboard cannot serve this channel.
+ // Never replace the game when the room or sync service cannot serve this channel.
  const url=beta?home:'https://guanghua-enduro-ranks.fairaura1.chatgpt.site';
  const read=async endpoint=>{
   const response=await fetch(endpoint,{redirect:'error',cache:'no-store',signal:AbortSignal.timeout(18000)});
@@ -55,7 +55,10 @@ async function verifyAPIs(){
  };
  const room=await read(home+'/v1/room');
  assert.ok(room.limit===50&&Array.isArray(room.players));
- assert.ok(Array.isArray((await read(url+'/v1/board?route=0&weather=0&rain=0')).rows))
+ // An empty restore request exercises the sync handler without reading or changing a player.
+ const sync=await fetch(url+'/v1/restore',{method:'POST',body:'{}',headers:{Origin:home},
+  redirect:'error',cache:'no-store',signal:AbortSignal.timeout(18000)});
+ assert.equal(sync.status,400);assert.equal((await sync.json()).error,'code')
 }
 async function verify(){
  for(let attempt=0;attempt<5;attempt++){

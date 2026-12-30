@@ -2,7 +2,7 @@
 
 ## 1.0.0 公開發行版
 
-- 整合公開發行前的手機工具列、大燈與操作提示調整。保留現有遊戲程式、存檔格式、排行榜與房間協定。兩站仍使用各自的資料。
+- 整合公開發行前的手機工具列、大燈與操作提示調整。保留現有遊戲程式、存檔格式、同步與房間協定。兩站仍使用各自的資料。
 
 - 以小地圖和右上工具列中較寬的一側決定左右等寬的預留空間，讓資訊欄對準畫面中心。手機橫向工具列改用兩排。用 WebKit 檢查窄螢幕與瀏海區，測試長地名、路面、離合器狀態及轉彎指引同時出現的高度。
 
@@ -19,7 +19,7 @@
 
 ## 0.63.0 計時首度完騎與九段教學
 
-- 新收藏先展示水晶球，返回成績後由 offerFinishName 檢查未取名、計時憑證與同一筆結算。首次詢問以瀏覽器儲存的 ghk/finish-name-offered-v1 記錄。使用 node finish-name-test.cjs 以本機排行榜驗證取消、同意及送出的時間。
+- 新收藏先展示水晶球，之後直接回到完騎畫面。使用 node finish-name-test.cjs 驗證已取名和未取名的玩家都能直接查看時間。
 - 教學按實際路段移動檢查點。lessonFocus 可在起步接合及最後一錐提早更新提示，不移動車輛、導航與救援座標。路線鎖定的地名以道路定位。結算有九段、十個成果，首段包含轉向與起步。
 - 使用 node practice-test.mjs、node trail-test.mjs 測試物理與檔位。建置後使用 node tutorial-test.cjs、node mobile-guides-test.cjs 檢查完整教學與手機操作。
 
@@ -38,7 +38,7 @@
 ## 0.62.2 試穿標籤與正式站
 
 - 建置後執行 `node wardrobe-touch-test.cjs`、`node wardrobe-test.cjs` 和 `node qa/iphone/check.cjs`。比對長品名與預設穿搭，確認標籤在安全區內，引線指向正確部位，放大後能用雙指平移並回到全身畫面。文字溢出以品牌與型號的實際位置判斷，透明觸控區另外測量。
-- 正式站已啟用獨立的 50 人房間。遊戲檔由原站 R2 提供，排行榜繼續使用原有的獨立服務。一般版本只需依下方流程從測試通過的 Beta 發布。
+- 正式站已啟用獨立的 50 人房間。遊戲檔由原站 R2 提供，私人紀錄同步繼續使用原有的獨立服務。一般版本只需依下方流程從測試通過的 Beta 發布。
 
 ## 0.62.1 小螢幕導覽與試穿
 
@@ -107,11 +107,11 @@
 
 穿裝備與洗車間共用 `src/garage-fx.js` 的 `garageFade`，更換場景時遮幕須完全不透明。洗車離場由車輪進度控制前半段。修改時跑 `node wash-transition-test.cjs` 和 `node garage-fx-test.cjs`。只調整試穿動作，可先用 `node foot-clearance-test.cjs --fitting` 檢查手掌與裝備接觸、袖口旋轉、鞋底和接縫。
 
-配色與舊檔轉換定義在 `src/model/kit-colors.js`，對照資料見[各款原廠色名](kit-colors.md)。`src/model/rider-paint.js` 依部位、款式和兩個主色查詢小面積第三色。每款的色號及兩個主色的組合都必須各自唯一。合併網格時保留可染色的頂點範圍，供試穿與換裝時更新。每套依部品與區域順序儲存 18 個 RGB 整數。`categories` 將下排 01～09 編號對應到 `kitParts`，確認動作依 `kitParts` 的索引選取。變更存檔索引或色區數量時應一併處理舊版資料。排行榜不傳送穿搭。公開房間入場時傳送已儲存的九件款式與色號。
+配色與舊檔轉換定義在 `src/model/kit-colors.js`，對照資料見[各款原廠色名](kit-colors.md)。`src/model/rider-paint.js` 依部位、款式和兩個主色查詢小面積第三色。每款的色號及兩個主色的組合都必須各自唯一。合併網格時保留可染色的頂點範圍，供試穿與換裝時更新。每套依部品與區域順序儲存 18 個 RGB 整數。`categories` 將下排 01～09 編號對應到 `kitParts`，確認動作依 `kitParts` 的索引選取。變更存檔索引或色區數量時應一併處理舊版資料。公開房間入場時傳送已儲存的九件款式與色號。
 
 ## 公開房間
 
-0.10.0 把玩家名稱和房間別名分開。排行榜仍以原本的 uid 和同步碼歸戶。房內只接受席位、公開顯示名稱與遊戲資料。聊天室使用獨立請求，依席位署名，讀取限最近 5 分鐘、最多 20 則，送出時清除逾時與超額訊息。新增遷移 `hosting/drizzle/0002_room_chat.sql`，Beta 的實際序號為 `0004_room_chat.sql`。
+0.10.0 把玩家名稱和房間別名分開。個人紀錄以原本的 uid 和同步碼歸戶。房內只接受席位、公開顯示名稱與遊戲資料。聊天室使用獨立請求，依席位署名，讀取限最近 5 分鐘、最多 20 則，送出時清除逾時與超額訊息。新增遷移 `hosting/drizzle/0002_room_chat.sql`，Beta 的實際序號為 `0004_room_chat.sql`。
 
 0.25.0 沿用名單中的車款索引。每款車在加載房間時依車身、轉向、前後輪合併實體網格，保留貼圖與輪軸，隱藏私人車牌。5.4 公尺內啟用，超過 6.6 公尺切回簡化外型，超過 13 公尺釋放該車友的節點。共用幾何資料保留供下次入房使用。
 
@@ -352,7 +352,7 @@
 
 ### 0.36.0 林道光影
 
-- P0　`forest-light.js` 統一日照方向、主光、天空、車殼及水面的反光。日間、日落、雨天、雨後與夜間共用線性著色與輸出色彩轉換。天空採程序生成的 RGBM 全景。日落是晴天的本機光線選項，加入公開房間仍沿用乾地物理。傳給排行榜、同步服務與收藏架的天候編號仍為 0 至 3。航拍快取會額外檢查光線。
+- P0　`forest-light.js` 統一日照方向、主光、天空、車殼及水面的反光。日間、日落、雨天、雨後與夜間共用線性著色與輸出色彩轉換。天空採程序生成的 RGBM 全景。日落是晴天的本機光線選項，加入公開房間仍沿用乾地物理。傳給同步服務與收藏架的天候編號仍為 0 至 3。航拍快取會額外檢查光線。
 - P0　19 款車在組裝階段區分橡膠、烤漆、前叉、排氣、引擎、鋁件與霧面塑料。每個頂點增加一個位元組，保存材質類別與引擎內側、輪轂的遮蔽強度。多人近景合併頂點也比對這個屬性。車把與手套分開合批，避免護具沿用車殼的高光。
 - P1　土路加第二層顆粒與苔色，車轍依含水量改變反光。樹皮與岩石共用起伏貼圖，根部與石底在建場時烘焙近地遮蔽。葉片透光採頂點逆光近似。方向光投影對齊陰影貼圖網格，輪胎接地影與原有車底陰影共用平面。
 - P2　沿林徑依樹蔭與樹幹位置選出透光空隙。以深度測試的窄面片近似光束，手機最多 3 束，桌機 4 束，雨天與夜間關閉。飄塵、落葉與線上車友的揚塵及水花共用一批點精靈，手機 96 個，桌機 168 個。每幀最多檢查 8 名車友，26 公尺外不發射，飛行高度超過 33 公尺停用。水坑沿用既有倒影和輪波，加上深淺岸線、日照閃光及出水逐漸消退的胎印。航拍遠山依距離加霧。這版沒有增加全螢幕合成、動態模糊或獨立渲染目標。
@@ -502,7 +502,7 @@ Windows、Intel Iris Xe、Chrome／ANGLE D3D11。以下為同一版各 12 秒的
 
 用 `node build.mjs` 建置後，執行 `node mobile-multitouch-test.cjs`。Chrome 以四個獨立觸點模擬橫向騎乘，驗證同時拉離合器與入檔、持續油門和離合器、左右轉向及交替升降檔，最後加入第五指煞車並取消觸控。這是輸入壓力測試，實際換檔仍建議先收油。輸出包含渲染器、畫面間隔、按下換檔到 HUD 更新的時間與檔位序列。回呼間隔不代表實機螢幕呈現延遲。
 
-執行 `node build.mjs` 和 `node mobile-controls-test.cjs`，透過 Chrome 觸控事件驗證雙指操作、轉向、煞車、取消觸控、全螢幕、熄火後自動發動和不計排名。使用 `node countdown-test.cjs` 檢查鍵盤手動起步與自動駕駛起步。
+執行 `node build.mjs` 和 `node mobile-controls-test.cjs`，透過 Chrome 觸控事件驗證雙指操作、轉向、煞車、取消觸控、全螢幕、熄火後自動發動和自駕狀態。使用 `node countdown-test.cjs` 檢查鍵盤手動起步與自動駕駛起步。
 
 執行 `node build.mjs` 後，使用 `node mobile-loading-test.cjs` 驗證手機載入。測試透過 Playwright 在 Chrome 模擬 iPhone 的觸控和 LINE 瀏覽器識別，涵蓋手動重載後的進度提示、先進飛行、返回換車及進入騎乘教學。它無法重現 iOS 的記憶體限制。發布後仍需用 iPhone 在 LINE 及 Safari 分別從新頁面進入兩種模式。若重回車庫，記下提示的模式和進度，並核對裝置紀錄，單憑百分比無法判定中斷原因。
 
@@ -520,7 +520,7 @@ Windows、Intel Iris Xe、Chrome／ANGLE D3D11。以下為同一版各 12 秒的
 
 換檔練習由 `manualShift` 選檔成功後記下方向，`lessonPractice` 等玩家放開空白鍵、換檔時間結束且離合器完全接合後才記錄行進間的升降檔。切換空檔、倒車或救援會清除尚未完成的動作。測試涵蓋持續拉住、接合中、接合完成與超轉拒絕降檔。
 
-`node tutorial-test.cjs` 驗證車庫預設、佈局圖、直接進入教學、N 檔待發動、按 E 起動、一檔拉離合器蹬退、升三檔後降檔，以及行進間通過第 12 點後的慢動作、鏡頭復原和減少動態效果設定。`node trail-test.mjs` 另驗證 19 款車從 N 到最高檔拉住離合器時，↓ 先煞車，停穩後持續按住 0.425 秒才蹬退，鬆開即停。教學只在選單排第一，`trails` 和 `garageRoutes` 的編號保持不變，避免影響已同步的排行、軌跡與水晶球。測試計時路線時先確認 `data-route="0"`。
+`node tutorial-test.cjs` 驗證車庫預設、佈局圖、直接進入教學、N 檔待發動、按 E 起動、一檔拉離合器蹬退、升三檔後降檔，以及行進間通過第 12 點後的慢動作、鏡頭復原和減少動態效果設定。`node trail-test.mjs` 另驗證 19 款車從 N 到最高檔拉住離合器時，↓ 先煞車，停穩後持續按住 0.425 秒才蹬退，鬆開即停。教學只在選單排第一，`trails` 和 `garageRoutes` 的編號保持不變，避免影響已同步的軌跡與水晶球。測試計時路線時先確認 `data-route="0"`。
 
 - `src/field.js` 定義可騎邊界。變更路網時，以 `node trail-test.mjs` 核對淨空、正撞、擦邊、角落和蹬退。碰撞在 `src/physics.js` 處理，`src/boundary.js` 依接觸時間顯示光紋。另以 `node ride-test.cjs` 核對兩種視角、淡出、救援次數和 M 地圖文字。
 
@@ -637,16 +637,16 @@ node build.mjs
 
 ### 自駕與計時成績
 
-- `pilot.js` 共用 `traffic.js` 的路線預讀和換檔。騎乘接管狀態放在 `p.pilot`，取消排名則記在 `record.assisted`，只有新一趟出發才清除。自駕使用導引線跟隨，仍更新地形接觸、聲音與檢查點。
+- `pilot.js` 共用 `traffic.js` 的路線預讀和換檔。騎乘接管狀態放在 `p.pilot`，使用過自駕則記在 `record.assisted`，只有新一趟出發才清除。自駕使用導引線跟隨，仍更新地形接觸、聲音與檢查點。
 - `traffic.js` 的 `readLine` 依前方彎度、坡度與障礙收回提速，積水及停車區不加速。自駕巡航目標最多提高 16%，慢速陪騎者也會略為加快。用 `node trail-test.mjs` 比較固定視距的目標速度。要比較實際進度，可讓 CRF300L 在晴天從第一條路線起點自駕 90 秒，記錄 `p.pilot.d`，再清除車流重跑。跟車距離、煞車與待避都會影響結果。
 - `model/protection.js` 負責玩家護具。靴筒、腳掌和護膝分別掛在小腿、腳踝及膝蓋的活動節點，手套的指節在 `camera.js` 跟隨拉桿。變更後以 `node starter-test.cjs` 核對發動接觸點，以 `node ride-test.cjs` 檢查騎姿和渲染。修改排氣管、後煞、踩發桿或腿部關節後，先執行 `node build.mjs`，再執行 `node foot-clearance-test.cjs` 檢查腳踏支點與網格穿透。參考[護具資料](rider-gear.md)。
-- `profile.js` 管理本機暱稱、公開身分與同步碼。排行榜的查詢欄只讀取名次。用 `node sync-test.cjs` 驗證查詢、改名、跨裝置及身分隔離。
-- `standings.js` 優先使用已登錄身分，再讀本機 `ghk/display-name`。未設定則留白。`garage.js` 利用車庫空閒時間分批準備聲音。
-- `standings.js` 在起跑後立即非同步取憑證。`navigation.js` 在各關卡記下分段時間。啟用自駕會撤銷憑證，完騎也再次檢查資格。排行榜由獨立的 [Worker 和 D1](../leaderboard/README.md) 提供，推送 main 只更新 Beta 遊戲前端。
-- 計時路線的 `complete()` 在過線的物理步更新時鐘、儲存完騎紀錄並呼叫 `standings.finish()`。慢動作只推進車輛及場景，停止累加 `elapsed`、分段、實騎距離和孤輪紀錄。`endFinishShot()` 在鏡頭復原後開啟結算視窗，跳過動畫也走同一流程。
-- 用 `node ride-test.cjs` 在本機測試排行榜。測試預填四條路線的前段分段成績，從終點前 53 公分以實際物理步進通過計時線。逐幀比對時鐘和視野，再核對最後分段、送出的成績、測試資料庫、個人最佳與軌跡末點。測試資料只寫入本機記憶體和測試瀏覽器。
+- `profile.js` 管理本機暱稱、公開身分與同步碼。用 `node sync-test.cjs` 驗證改名、跨裝置及身分隔離。
+- `player-account.js` 優先使用已登錄身分，再讀本機 `ghk/display-name`。未設定則留白。`garage.js` 利用車庫空閒時間分批準備聲音。
+- navigation.js 在各關卡記下分段時間。完騎時由 ride-history.js 儲存個人最佳和軌跡。跨裝置紀錄由[同步服務](../leaderboard/README.md)處理。
+- 計時路線的 `complete()` 在過線的物理步更新時鐘、儲存完騎紀錄。慢動作只推進車輛及場景，停止累加 `elapsed`、分段、實騎距離和孤輪紀錄。`endFinishShot()` 在鏡頭復原後開啟結算視窗，跳過動畫也走同一流程。
+- 用 node ride-test.cjs 在本機逐幀比對四條計時路線的過線時間、段落紀錄、軌跡終點及畫面視野。另檢查啟用自駕後只累計完騎次數。
 - `main.js` 在視窗失焦時釋放操作鍵。騎乘分頁隱藏時，計時器接替繪圖迴圈呼叫 `advanceRide`，兩者共用同一個時鐘。單次背景補算上限為 1.25 秒，避免電腦喚醒時一次模擬整段休眠時間。
-- `recovery.js` 以 120 Hz 更新滑行、觸地與救援。倒車期間保留 `p.pilot`，先執行滑行及救援，落地才恢復路線跟隨。自動救援和 R 救援共用這段流程。`record.assisted` 排除公開榜及個人最佳，仍可累計完騎。修改時長時同步核對服務端的救援時間下限、鍵盤提示與測試。用 `node trail-test.mjs` 對照失衡、前滑與後滑，再用 `node ride-test.cjs` 核對第一人稱及榜單。
+- `recovery.js` 以 120 Hz 更新滑行、觸地與救援。倒車期間保留 `p.pilot`，先執行滑行及救援，落地才恢復路線跟隨。自動救援和 R 救援共用這段流程。`record.assisted` 會停用本趟個人最佳更新，仍可累計完騎。修改時長時同步核對鍵盤提示與測試。用 `node trail-test.mjs` 對照失衡、前滑與後滑，再用 `node ride-test.cjs` 核對第一人稱及完騎畫面。
 
 ### 視角、車流與失衡測試
 
@@ -654,14 +654,14 @@ node build.mjs
 - 飛行入口呼叫一次 `trailTraffic.update(airCam.position, a.beacons)`。每位騎士沿用一個已預建的模型，飛行時暫停車流模擬，回到騎乘才依距離隱藏遠車。新手教學的車隊陣列為空，飛行與返回仍保留進度。
 - `crystal-viewer.js` 只在開啟展品時建立一個場景，和車庫共用渲染器、車款幾何與材質。關閉時只釋放展品專用資源。未收藏的組合在介面與建立 3D 場景前各檢查一次。`endFinishShot()` 僅在首次完騎組合後播放揭曉動畫，金色底座由四種天氣的收藏自動計算。可用 `node crystal-test.cjs` 檢查鎖定、環繞、雙指縮放、動態天氣與資源回收。用 `node crystal-reveal-test.cjs` 核對過線、結晶音效、計時與重跑。
 - `globes.js` 在 `complete()` 通過完騎條件後讀取出發時的 `runConfig`。收藏依車碼、路線索引與天氣索引分別存進 `ghk/globes-v1/`，數值為首次完騎日期的毫秒時間戳。重排路線或天氣前須遷移舊鍵。`globe-art.js` 提供各路線的 SVG 剪影與徽章，車輛沿用車庫縮圖。每款車各路線的四種天氣都完騎就點亮徽章，直接從既有收藏計算，不另外儲存。以 `node globes-test.cjs` 核對 304 種組合、76 枚徽章、下一顆建議、手機版面、持久性與無儲存權限的情形。用 `node mobile-globes-test.cjs` 測試手機橫向、直向轉橫的觸控範圍與套用車庫設定。
-- `ride-history.js` 沿用每格的收藏鍵，將統計卡與最佳軌跡分存於 IndexedDB `ghk/ride-history` 的 `cards` 和 `paths`。每次完騎在同一筆讀寫交易中讀舊成績、累加次數，只有自行完騎且百分秒嚴格更快時才一併更新時間與路徑。開架只讀統計卡，開圖才同時讀取該格統計與軌跡。無法寫入時退回本頁記憶體。私人同步與公開榜的計時驗證分開處理。
+- `ride-history.js` 沿用每格的收藏鍵，將統計卡與最佳軌跡分存於 IndexedDB `ghk/ride-history` 的 `cards` 和 `paths`。每次完騎在同一筆讀寫交易中讀舊成績、累加次數，只有自行完騎且百分秒嚴格更快時才一併更新時間與路徑。開架只讀統計卡，開圖才同時讀取該格統計與軌跡。無法寫入時退回本頁記憶體。
 - `map.js` 的 `recordTrip()` 共用騎乘座標與累計距離。直線約每 0.6 公尺取樣，另記轉彎、檢查點、倒車及救援。救援落地後另起一段。每點 20 位元組，以 10 個 Int16 依序記錄 X、Z（分米）、百分秒低位及高位、時速（0.1 km/h）、檔位與旗標、航向、側傾、俯仰（毫弧度）和高度（分米）。低四位是檔位，位元 4 到 7 依序為新段、倒車、救援、站立。更動格式時須處理舊紀錄。自由探索不建立軌跡，啟用自動駕駛立即丟棄本輪取樣。
-- `library-sync.js` 沿用 `standings.js` 的身分。每格的編號是車款索引 × 16 加路線索引 × 4 加天氣索引。修改順序要遷移舊資料。用 `node sync-test.cjs` 核對兩個獨立瀏覽器環境的合併、下載與身分隔離。前端發布前先更新[排行榜服務](../leaderboard/README.md)。
+- `library-sync.js` 沿用 `player-account.js` 的身分。每格的編號是車款索引 × 16 加路線索引 × 4 加天氣索引。修改順序要遷移舊資料。用 `node sync-test.cjs` 核對兩個獨立瀏覽器環境的合併、下載與身分隔離。前端發布前先更新[紀錄同步服務](../leaderboard/README.md)。
 - `field.js` 的 `dinghu` 座標以雙黃線為基準，`t` 往南，`d` 往右。`loopWidth` 控制教學路線的半寬，`dinghu.edge` 控制幹道及路口的鋪面。`dinghu.js` 把標線、牆、建築及停車合併為靜態場景，沿用騎乘與飛行的區塊。路口照片及各段取捨見[外環比對](parking.md#0046-街景與實騎比對)。
 - `tutorial.js` 使用獨立的 `lessonRoute`，沿 31、33、32 號道路繞回入口，與四條計時路線分開。沿牆與 76 巷仍用 `lessonShoulder` 的 0.55 公尺路肩，頂湖路則由 `dinghuMargin()` 取完整路幅與東側巷口的聯集。兩套邊界相交時取最短的修正向量。用 `node tutorial-test.cjs` 驗證選路、路面連續性、起步、空氣牆與整圈實際物理步進，檢查幹道橫坡及路面材質、引導線是否在外側車道、是否從兩處人行道開口出入、單步位移、12 / 12 提示、返回車庫和成就排除。新增地形時保留舊地塊的隨機種子。
 - `wash.js` 控制進場、選槍、拖曳與旋轉。覆蓋圖由下至上分別記錄右側、車尾、左側與車頭，每面用 RGBA 四通道記錄水分、泡沫、洗淨量和吹水方向。`weather.js` 依車身局部座標取樣，`garage-fx.js` 沿用粒子批次呈現水柱和水滴。
-- `ride-chart.js` 使用現有地形底圖與規劃路線繪製 2D 地圖。建置後用 `node history-test.cjs` 測試舊收藏、資格與同分、跨分頁更新、救援斷點、地圖縮放、手機排版和暫存模式。另以 `node ride-test.cjs` 驗證騎乘、結算、收藏架與排行榜的串接。
-- `node trail-test.mjs` 測左右三種滑倒、八處路段的停讓與通過、遠端信標和里程。建置後用 `node ride-test.cjs` 測實際滑鼠拖曳、縮放、回正、起點與林地繞車時的鏡距、19 款車的坐站握把和屈膝狀態、車庫與騎乘飛行、回到騎乘和排行榜資格。
+- `ride-chart.js` 使用現有地形底圖與規劃路線繪製 2D 地圖。建置後用 `node history-test.cjs` 測試舊收藏、資格與同分、跨分頁更新、救援斷點、地圖縮放、手機排版和暫存模式。另以 `node ride-test.cjs` 驗證騎乘、結算、收藏架與個人紀錄的串接。
+- `node trail-test.mjs` 測左右三種滑倒、八處路段的停讓與通過、遠端信標和里程。建置後用 `node ride-test.cjs` 測實際滑鼠拖曳、縮放、回正、起點與林地繞車時的鏡距、19 款車的坐站握把和屈膝狀態、車庫與騎乘飛行、回到騎乘和自駕狀態。
 
 ### 手排、姿勢與車流聲音
 
@@ -687,7 +687,7 @@ node build.mjs
 
 ### 0.0.70 車款編號與同步
 
-Husqvarna TE 300、KTM 450 Rally、Sherco 300 SE Factory 依序新增在索引 16、17、18。原有 0–15 保留。每車有 4 條計時路線和 4 個天氣索引，同步格號依序為 256–271、272–287、288–303。先更新排行榜服務允許的車號和格數，再發行網頁。資料庫無須重編舊紀錄。
+Husqvarna TE 300、KTM 450 Rally、Sherco 300 SE Factory 依序新增在索引 16、17、18。原有 0–15 保留。每車有 4 條計時路線和 4 個天氣索引，同步格號依序為 256–271、272–287、288–303。先更新紀錄同步服務允許的車號和格數，再發行網頁。資料庫無須重編舊紀錄。
 
 執行 `node build.mjs`、`node capture-previews.cjs 16`、`node build.mjs` 可只重製最後三台車的縮圖並打包。省略 16 會重製全部。執行 `node leaderboard/test.mjs` 驗證車號與格數上限，`node sync-test.cjs` 用兩個瀏覽器設定檔驗證新舊紀錄共存。兩項測試均採本機資料庫。
 
@@ -1002,7 +1002,7 @@ Windows、Intel Iris Xe、Chrome（ANGLE D3D11）、1280 × 720、第一人稱 C
 
 用 `node trail-test.mjs --traffic` 測試 19 款車的離合器曲線、岔路會車、兩台車已跟停時的繞行，以及五條路線各 20 分鐘的車流。這組測試採平面接觸，方便固定條件重現問題。建置後再用 `node mobile-traffic-test.cjs` 在 Chrome 載入遊戲地形、樹木和停車位，檢查八處鳴笛繞行與同樣時長的車流。兩者都以模擬時間運行，排除休息與排定的停車，測試期間玩家不佔用車道。任何車友連續超過 5 秒低於或等於 0.14 m/s 會報出位置。需要檢查觸控操作與實際繪製時，另跑 `node mobile-rain-test.cjs 15 10 33 9`，核對陪騎安全帽面數和三段雨天騎乘的幀時間。
 
-建置後執行 `node mobile-guides-test.cjs --shots`，以六種手機版面檢查試騎邀請與 11 個教學關卡。測試使用單段重練切換關卡，依道路里程和騎乘狀態檢查每個動作的提示，並比對安全區、說明卡及按鍵位置。起步段以模擬重力與多點觸控驗證轉向、發動、半離合、換檔及視角切換。另用 `node mobile-motion-test.cjs` 檢查感測器提示，`node mobile-panels-test.cjs --shots` 檢查兩種路線情報、天候及排行榜的操作。排行榜資料由本機攔截模擬。
+建置後執行 `node mobile-guides-test.cjs --shots`，以六種手機版面檢查試騎邀請與 11 個教學關卡。測試使用單段重練切換關卡，依道路里程和騎乘狀態檢查每個動作的提示，並比對安全區、說明卡及按鍵位置。起步段以模擬重力與多點觸控驗證轉向、發動、半離合、換檔及視角切換。另用 `node mobile-motion-test.cjs` 檢查感測器提示，`node mobile-panels-test.cjs --shots` 檢查兩種路線情報、天候及收藏架的操作。
 
 可選用已安裝的 Chrome 和 Playwright 做瀏覽器測試。第一次使用且尚未安裝 Playwright 時，執行第一行。
 
@@ -1018,7 +1018,7 @@ node smoke.cjs
 1. 在 Enduro_site 選 `main`，Fetch origin 並同步，檢查 Changes，再按 Commit to main 和 Push origin。一份程式碼只需推送一次。其他分支不會發布。
 2. [Deploy Beta](https://github.com/ehvacr9/Enduro_site/actions/workflows/beta.yml) 自動測試、建置並核對 [Beta 站](https://guanghua-enduro-beta.fairaura1.chatgpt.site/) 的 26 個公開檔案。成功後在車庫或該次 Actions 摘要確認完整版本號，例如 `0.63.1-beta.122`。最後的數字是這次 Beta 工作流程的執行編號。正式站維持原版。
 3. 在 Beta 試玩，確認要發布的完整版本號。測試站的房間、成績、同步碼和收藏與正式站分開。請為測試建立新的玩家身分。
-4. **首次發布含多人模式的正式版**，須先取得站主確認，才可更新原正式站 Sites 後端。依下節設定專用房間服務，保留既有遊戲及排行榜。若尚未啟用，正式流程會在寫入遊戲之前停止。
+4. **首次發布含多人模式的正式版**，須先取得站主確認，才可更新原正式站 Sites 後端。依下節設定專用房間服務，保留既有遊戲及玩家資料。若尚未啟用，正式流程會在寫入遊戲之前停止。
 5. 站主確認後，開啟 [Release Production](https://github.com/ehvacr9/Enduro_site/actions/workflows/pages.yml)，按 Run workflow，選 `main`，輸入完整 Beta 版號，送出一次。工作流程會比對成功的 Beta 執行紀錄、同一筆提交與線上檔案，再使用相同提交建立正式版本。完成後核對[正式站](https://guanghua-enduro.fairaura1.chatgpt.site/)。一般發布不用再推一次，也不用重新部署 Sites 後端。
 6. 若版號過期、檔案不符或測試未通過，先查失敗步驟並確認最新 Beta。重跑正式工作無法取代新確認。需回復時可在 History 對問題提交選 Revert changes in commit，推送、測試 Beta 後再確認發布。請勿重跑改制前的舊發布工作。
 
@@ -1027,7 +1027,7 @@ node smoke.cjs
 - 保留私人儲存庫並停用 GitHub Pages。`hosting/publish.mjs` 僅封裝允許的公開遊戲檔及指南。Actions 使用綁定目標網址和檔案摘要的短效 OIDC 權杖。Worker 核對簽章、儲存庫、分支、工作流程及觸發來源，再一次置換本站 R2 的 `current.gz`。不需在遊戲或儲存庫保存長效金鑰。
 - 本機用 Node.js 24 執行 `node build.mjs --beta 1` 或 `node build.mjs --production`，各自執行 `node hosting/test.mjs` 與 `node hosting/release-test.mjs`。後者模擬發布，沒有網路寫入。`node hosting/room-test.mjs` 在記憶體測試房間。`node build.mjs` 可還原本機 WebSocket 版。
 - 更新後端時先核對 Sites 的專案和網域，保留各站原有的 `initial.gz`、`BUCKET`、權限和專案識別。同步 `hosting/worker.mjs`、`hosting/build-worker.mjs`、`hosting/room.mjs`，在各站的 `.openai/hosting.json` 設定 `r2` 為 `BUCKET`、`d1` 為 `DB`。依照該站遷移紀錄，依序補上 `hosting/drizzle/` 中尚未套用的遷移檔，包含支援裝備同步的 `0003_room_kit.sql`。保留已套用的遷移檔與既有資料。兩站各自使用獨立的資料庫，即使表名相同也不共用資料。
-- Beta 使用 `node build-worker.mjs beta`，保留測試站原有的 `rank.mjs` 和遷移檔。正式站使用 `node build-worker.mjs production`，排名沿用[原正式排行榜服務](../leaderboard/README.md)。建置、測試並經站主確認後才發布相應後端。檢查首頁、`/v1/room` 回傳的席位上限 50 與排行榜的查詢結果。前端推送不會部署 Worker 或資料庫變更。
+- Beta 保留原站的遷移檔，將 leaderboard/worker.mjs 同步到測試站的 rank.mjs，使用 node build-worker.mjs beta。正式站用 node build-worker.mjs production，沿用[獨立同步服務](../leaderboard/README.md)。部署各站前核對授權與測試結果，檢查首頁、/v1/room 的席位上限 50 以及身分同步端點。前端推送不會部署 Worker 或資料庫變更。
 
 ## 效能與車款縮圖
 

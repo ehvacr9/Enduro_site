@@ -5,6 +5,12 @@ import {generateKeyPairSync,sign,createHash} from 'node:crypto';
 import {releaseHosts} from './release.mjs';
 import './publish.mjs';
 
+// Scan the files players actually receive, including the generated guide.
+for(const name of ['index.html','game.js','styles.css','guide.html']){
+ const text=readFileSync('dist/'+name,'utf8');
+ assert.doesNotMatch(text,/排行榜|排名|上榜|查榜|名次|計時憑證|\bKeyJ\b|\b(?:finishRanks|rideRanks|pauseRanks|rankResult|rankList)\b/,name)
+}
+
 const files={};
 for(const path of ['index.html','game.js','three.min.js','styles.css','guide.html','horn-guide.html','horns.html',
  ...Array.from({length:19},(_,i)=>'previews/'+i+'.webp')])files[path]=readFileSync('dist/'+path).toString('base64');

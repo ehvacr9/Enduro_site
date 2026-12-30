@@ -2,8 +2,8 @@ const fs=require('node:fs'),{chromium}=require('playwright'),assert=require('nod
 (async()=>{
  const browser=await chromium.launch({channel:'chrome',args:['--enable-unsafe-swiftshader']});
  try{
-  const {createBoard}=await import('./leaderboard/fixture.mjs');
-  const {db,send}=createBoard(),errors=[],offline=new Set();
+  const {createSyncService}=await import('./leaderboard/fixture.mjs');
+  const {db,send}=createSyncService(),errors=[],offline=new Set();
   async function device(){
   const ctx=await browser.newContext({viewport:{width:1280,height:720}});
   await ctx.route('https://guanghua-enduro-ranks.fairaura1.chatgpt.site/v1/**',async route=>{
@@ -12,7 +12,7 @@ const fs=require('node:fs'),{chromium}=require('playwright'),assert=require('nod
    await route.fulfill({status:result.status,headers:{'access-control-allow-origin':'*'},contentType:'application/json',body:await result.text()})
   });
   ctx.on('page',p=>p.on('pageerror',e=>errors.push(e.message)));
-  // 沿實際路網取樣，加上偏離主線的繞路、倒車和一次救援。只注入測試頁，不呼叫排行榜。
+  // 沿實際路網取樣，加上偏離主線的繞路、倒車和一次救援。只注入測試頁，不存取公開服務。
   const script=fs.readFileSync('dist/game.js','utf8').replace("location.origin==='https://guanghua-enduro.fairaura1.chatgpt.site'",'true').replace('thumbnails();choose(0);',`
    window.demo=async(t,offset=0,assisted=false,bike=0,route=0,weather=0)=>{
     const path=trails[route],config={bike,route,weather,rainPercent:weather===1?70:0,weatherText:climateNames[weather],title:path.short};
@@ -86,13 +86,6 @@ const fs=require('node:fs'),{chromium}=require('playwright'),assert=require('nod
   assert.equal(code.length,32);assert.equal(db.prepare('SELECT COUNT(*) n FROM journeys').get().n,1);
   await a.click('#profileEdit');
   assert.equal(await a.inputValue('#privateCode'),'');
-  await a.click('#close');await a.click('#ranks');
-  assert.equal(await a.locator('#board input').count(),1);
-  assert.doesNotMatch(await a.innerText('#board'),/同步碼|跨裝置|更新暱稱|設定暱稱/);
-  await a.fill('#rankQuery','查詢對象');await a.press('#rankQuery','Enter');
-  assert.equal(await a.innerText('#board h3 small'),'查詢對象');
-  await a.click('#rankMine');
-  assert.equal(await a.innerText('#board h3 small'),'測試車手');
   await a.click('#close');
   const b=await device();
   await b.click('#profileOpen');await b.click('#profileSync');await b.fill('#restoreCode',code);await b.click('#restoreForm button');await b.click('#confirmCancel');

@@ -47,7 +47,7 @@ function editNickname(input){
   const n=[...draft].length;
   $('nameDraft').textContent=draft||prompt;
   $('nameCount').textContent=n+' / '+limit;
-  action('done').disabled=plate?!roadPlate.valid(draft):!!reading||!standings.nickname(draft);
+  action('done').disabled=plate?!roadPlate.valid(draft):!!reading||!playerAccount.nickname(draft);
   action('erase').disabled=!reading&&!draft;
   choices.replaceChildren();
   if(!reading){
@@ -64,7 +64,7 @@ function editNickname(input){
  }
  function close(){pad.close();pad.remove()}
  function apply(system){
-  input.value=system||plate?draft:standings.nickname(draft);
+  input.value=system||plate?draft:playerAccount.nickname(draft);
   close();
   input.dispatchEvent(new Event('input',{bubbles:true}));
   if(system)input.focus()

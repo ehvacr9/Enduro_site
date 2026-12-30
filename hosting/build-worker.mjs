@@ -11,14 +11,14 @@ mkdirSync('dist/.openai',{recursive:true});
 copyFileSync('.openai/hosting.json','dist/.openai/hosting.json');
 cpSync('drizzle','dist/drizzle',{recursive:true});
 const seed=readFileSync('initial.gz').toString('base64');
-// The two sites use their own D1 and R2. Production keeps its existing ranks service.
+// The two sites use their own D1 and R2. Production keeps its existing sync service.
 let support=source('room.mjs')+'\n';
 let routes="if(path==='/v1/room')return await room(request,env.DB);";
 if(channel==='beta'){
- const ranks=source('rank.mjs').replace('https://guanghua-enduro.fairaura1.chatgpt.site','https://guanghua-enduro-beta.fairaura1.chatgpt.site')
+ const account=source('rank.mjs').replace('https://guanghua-enduro.fairaura1.chatgpt.site','https://guanghua-enduro-beta.fairaura1.chatgpt.site')
   .replace('export default {','return {');
- support+='const ranks=(()=>{\n'+ranks+'\n})();\n';
- routes+="\n   if(path.startsWith('/v1/'))return await ranks.fetch(request,env);";
+ support+='const account=(()=>{\n'+account+'\n})();\n';
+ routes+="\n   if(path.startsWith('/v1/'))return await account.fetch(request,env);";
 }
 const worker=source('worker.mjs').replace("const channel='production';","const channel='"+channel+"';")
  .replace('// @site-services',()=>routes);

@@ -30,7 +30,7 @@ function observe(){
   const saved=record.saved;
   complete(); // 重複通知不能再登錄或重啟動畫。
   return {mode,check,active:!!p.finishShot,modal:$('modal').hidden,clock:$('clock').textContent,
-   elapsed,metres:trip.metres,split:record.splits.at(-1),saving:!!record.result?.saving,once:!!saved&&record.saved===saved}
+   elapsed,metres:trip.metres,split:record.splits.at(-1),once:!!saved&&record.saved===saved}
  };
  window.finishAudit=async()=>{
   const {card}=await record.saved;
@@ -366,19 +366,14 @@ function observe(){
     const level=i=>Math.sqrt(result.getChannelData(i).slice(8192).reduce((s,x)=>s+x*x,0)/8192);
     return [level(0),level(1),trafficSound(r,yaw).hz]
   };`;
-  const {createBoard}=await import('./leaderboard/fixture.mjs');
-  const {db,send}=createBoard(),posted=[];
-  for(let i=1;i<=14;i++){
-   const id=Number(db.prepare('INSERT INTO players(digest,nickname,lookup) VALUES(?,?,?)').run('test'+i,'車手'+i,'車手'+i).lastInsertRowid);
-   db.prepare('INSERT INTO best VALUES(?,?,?,?,?)').run('0/0/0',id,i,119000+i*100,1)
-  }
-  const testService='https://leaderboard.test/v1/';
+  const {createSyncService}=await import('./leaderboard/fixture.mjs');
+  const {send}=createSyncService(),unexpected=[];
+  const testService='https://sync.test/v1/';
   await page.route(testService+'**',async r=>{
    const req=r.request(),path=req.url().split('/v1/')[1];
    const body=JSON.parse(req.postData()||'null');
-   if(path==='finish')posted.push(body);
+   if(!['player','restore','collection','journey','record'].includes(path))unexpected.push(path);
    const response=await send(path,body);
-   if(path==='start')db.exec('UPDATE runs SET started=started-1600000');
    await r.fulfill({status:response.status,headers:{'access-control-allow-origin':'*'},contentType:'application/json',body:await response.text()})
   });
   // Beta uses a relative service URL. Keep both builds on the same local fixture.
@@ -585,14 +580,8 @@ function observe(){
   await k.press('m');await k.press('m');
   assert.equal((await state()).mode,'ride');
   await page.setViewportSize({width:1200,height:720});
-  await page.click('#rideRanks');
-  assert.equal((await state()).mode,'pause');
-  await page.waitForSelector('#rankList time',{timeout:10000});
-  assert.equal(await page.locator('.rankScroll time:not(.rankDay)').count(),10);
-  assert.equal(await page.locator('#board #syncPanel,#board #rankSave').count(),0);
-  await page.fill('#rankQuery','車手7');await page.press('#rankQuery','Enter');
-  await page.waitForSelector('#rankNear .mine');
-  await k.press('Escape');await page.click('#pause');await page.click('#pauseProfile');
+  await k.press('j');assert.equal((await state()).mode,'ride');
+  await page.click('#pause');await page.click('#pauseProfile');
   await page.fill('#profileName','阿杰');await page.click('#profileRegister');await page.click('#confirmOK');
   await page.waitForFunction(()=>document.querySelector('#profileDisplay').textContent==='阿杰');
   await page.click('#profileSync');await page.click('#revealCode');
@@ -624,9 +613,9 @@ function observe(){
   await k.press('u');assert.ok(!(await state()).auto&&(await state()).assisted);
   await k.press('r');assert.ok((await state()).assisted&&!(await state()).auto);
   async function verifyFinish(id,assisted=false){
-   const count=posted.length,cs=120042+id,clock='20:00.'+(42+id);
+   const cs=120042+id,clock='20:00.'+(42+id);
    const hit=await page.evaluate(()=>crossFinish());
-   assert.deepEqual([hit.mode,hit.active,hit.modal,hit.once,hit.saving],['ride',true,true,true,!assisted]);
+   assert.deepEqual([hit.mode,hit.active,hit.modal,hit.once],['ride',true,true,true]);
    assert.deepEqual([hit.check,hit.split,hit.elapsed,hit.clock],[[34,19,17,13][id],cs,cs/100,clock]);
    await page.waitForSelector('#modal .finishTime',{timeout:12000});
    const end=await page.evaluate(()=>finishAudit()),frames=end.frames;
@@ -635,21 +624,15 @@ function observe(){
    assert.ok(frames.length>=8&&frames.every(f=>f.time===hit.elapsed&&f.clock===clock));
    const peak=Math.max(...frames.map(f=>f.widen));
    assert.ok(peak>2.9&&frames.at(-1).widen===0&&Math.abs(frames.at(-1).spin-frames[0].spin)>.03);
-   if(assisted){
-    assert.equal(posted.length,count);assert.ok(!end.best);return
-   }
-   await page.waitForFunction(()=>document.querySelector('#rankResult').textContent.includes('已上榜'),null,{timeout:10000});
-   assert.equal(posted.length,count+1);
-   const run=posted.at(-1);
-   const saved=db.prepare('SELECT score FROM runs WHERE ticket=?').get(run.ticket);
-   assert.deepEqual([run.time,run.splits.at(-1),saved.score,end.best.time,end.lastPoint],Array(5).fill(cs));
-   assert.deepEqual(run.splits,end.best.splits);
+   assert.deepEqual(unexpected,[]);
+   assert.ok(await page.isHidden('#actionConfirm'));
+   if(assisted){assert.ok(!end.best);return}
+   assert.deepEqual([end.best.time,end.best.splits.at(-1),end.lastPoint],[cs,cs,cs]);
    assert.equal(end.best.metres,hit.metres);
    assert.equal(end.count,id?1:2);
    console.log('Finish',id,clock,'peak FOV increase',peak,'score and final trace sample',cs)
   }
   await verifyFinish(0,true);
-  assert.match(await page.innerText('#rankResult'),/不列入排名/);
   assert.match(await page.innerText('#globePrize'),/新收藏/);
   await page.waitForFunction(()=>document.querySelector('#finishBest')?.innerText.includes('自動駕駛'));
   await page.click('#globePrize');
@@ -658,8 +641,7 @@ function observe(){
   assert.equal(await page.locator('#shelves [aria-pressed=true] .plinth').count(),1);
   assert.equal(await page.locator('#useGlobe').count(),0);
   await k.press('Escape');
-  await page.click('#finishRanks');await page.waitForSelector('#board .rankEmpty');
-  await page.click('#close');await page.click('#return');
+  await page.click('#return');
   await page.click('#start');await page.waitForSelector('#hud');await page.waitForSelector('#countdown',{state:'hidden'});
   await startEngine();
   await k.press('q');await page.waitForFunction(()=>waitingRiders()>0&&bubbleAboveHelmet());
@@ -680,28 +662,8 @@ function observe(){
   await page.click('#globePrize');await page.click('#openPath');
   assert.equal(await page.innerText('#bestView .bestStats strong'),'20:00.42');
   await k.press('Escape');await k.press('Escape');
-  await page.click('#finishRanks');
-  await page.waitForSelector('#rankNear .mine',{timeout:10000});
-  assert.equal(db.prepare('SELECT count(*) AS n FROM best').get().n,15);
-  assert.equal(db.prepare('SELECT count(*) AS n FROM runs').get().n,1);
-  assert.deepEqual(await page.locator('#board footer b').allTextContents(),['10','11','12']);
-  assert.equal(await page.innerText('#board .mine b'),'11');
-  assert.equal(await page.locator('#rankList .rankDay').count(),10);
-  const dates=await page.locator('#rankNear .rankDay').allTextContents();
-  assert.ok(dates.length===3&&dates.every(s=>/^\d{4}\/\d\d\/\d\d$/.test(s)));
-  for(const [width,height] of [[1200,720],[390,760],[740,360]]){
-   await page.setViewportSize({width,height});
-   assert.ok(await page.evaluate(()=>{
-    const f=document.querySelector('#board footer'),list=document.querySelector('.rankScroll');
-    const y=f.getBoundingClientRect().bottom;list.scrollTop=list.scrollHeight;
-    if(innerWidth===390&&list.scrollWidth>list.clientWidth)return false;
-    const box=f.closest('.dialog').getBoundingClientRect();
-    return Math.abs(box.top+box.bottom-innerHeight)<2&&Math.abs(box.left+box.right-innerWidth)<2&&Math.abs(y-box.bottom)<2&&f.getBoundingClientRect().bottom===y&&list.clientHeight>0
-   }))
-  }
-  await page.setViewportSize({width:1200,height:720});
-  await page.click('#close');await page.click('#return');
-  console.log('Passed takeover, timed recovery, first-person fall, nickname, horn, result, top ten and pinned neighbours');
+  await page.click('#return');
+  console.log('Passed takeover, timed recovery, first-person fall, nickname, horn, personal results and private sync');
   for(const id of [1,2,3]){
    await page.click('#routeSelect');await page.click('[data-route="'+id+'"]');await page.click('#lockRoute');
    await page.click('#start');await page.waitForSelector('#hud');await page.waitForSelector('#countdown',{state:'hidden'});

@@ -1,5 +1,5 @@
-// 個人紀錄與線上排行榜分開。同一格只保留最佳那一趟的資料。
-const rideKey=({bike,route,weather,shelf=standings.user()?.shelf||''})=>'ghk/globes-v1/'+shelf+bikes[bike].code+'/'+route+'/'+weather;
+// 同一格只保留最佳那一趟的資料。
+const rideKey=({bike,route,weather,shelf=playerAccount.user()?.shelf||''})=>'ghk/globes-v1/'+shelf+bikes[bike].code+'/'+route+'/'+weather;
 const pointSize=10,segmentStart=16,fallPoint=32,rescuePoint=64;
 // 定距取樣，轉折、倒車及救援保留點。每點 20 bytes，沒有逐幀的物件配置或磁碟操作。
 class RideTrace{

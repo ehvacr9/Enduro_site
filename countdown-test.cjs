@@ -65,7 +65,7 @@ const {pathToFileURL}=require('node:url');
     await page.waitForSelector('#pilot[aria-pressed="true"]');
     await page.waitForFunction(()=>document.getElementById('gear').textContent==='1'&&Number(document.getElementById('km').textContent)>0);
     assert.ok(Number(await page.innerText('#rpm'))>0);
-    assert.equal(await page.innerText('#eligibility'),'不計排名');
+    assert.match(await page.getAttribute('#pilot','title'),/關閉自動駕駛/);
     await page.keyboard.press('u');
     await page.waitForSelector('#pilot[aria-pressed="false"]');
     await page.click('#home');await page.click('#confirmOK');

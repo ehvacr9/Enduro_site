@@ -57,7 +57,7 @@ let selectedTrail=0,plan=trails[0],mileage=0,guideGroup,activeFlag,arrows,previo
 // 沿南牆向西行駛，路口左轉進入土坪，終點留在停車場內。
 const parkingFinish=marks[0]+10;
 const lessonRoute={
- lesson:true,short:'新手教學',title:'新手教學・柏油環線',brief:'沿柏油環線練習起步與換檔',note:'跟著綠色箭頭騎一圈，沿途有 9 項練習，最後左轉進停車場。碰到安全錐或漏做動作都可以繼續騎。沒有車流，不計時、排名或收藏。',cues:[],
+ lesson:true,short:'新手教學',title:'新手教學・柏油環線',brief:'沿柏油環線練習起步與換檔',note:'跟著綠色箭頭騎一圈，沿途有 9 項練習，最後左轉進停車場。碰到安全錐或漏做動作都可以繼續騎。沒有車流，不計時，也不累計收藏。',cues:[],
  parts:[[tracks[31].pins[5],tracks[31].to],whole(33),whole(32,true),[launchS,tracks[31].from],[marks[0],parkingFinish]],
  // 第一個彎前練到三檔，三顆安全錐後直線升四檔，進頂湖路前收油降檔。
  cp:[tracks[33].from+13,tracks[33].pins[1]+36,tracks[33].pins[3]+26,tracks[33].pins[7]+74,
@@ -68,7 +68,7 @@ const lessonLandmarks=[
  [tracks[33].pins[5],'沿牆右彎',-1],[tracks[33].pins[15],'頂湖路',1],
  [tracks[33].pins[19],'76 巷',-1],[span(32,.25),'南牆',1]
 ];
-// 路線鎖定包含教學，排行榜和收藏仍只讀原來的路線編號。
+// 路線鎖定包含教學，收藏仍只讀原來的路線編號。
 const garageRoutes=[...trails,lessonRoute];
 function garageRouteIndex(){return plan.lesson?trails.length:selectedTrail}
 for(let path of garageRoutes){

@@ -3,7 +3,7 @@ import {readFileSync,readdirSync} from 'node:fs';
 import worker from './worker.mjs';
 
 // In-memory database per test, never sends traffic to the published service.
-export function createBoard(){
+export function createSyncService(){
  const db=new DatabaseSync(':memory:');
  const dir=new URL('./drizzle/',import.meta.url);
  for(const file of readdirSync(dir).filter(x=>x.endsWith('.sql')).sort())db.exec(readFileSync(new URL(file,dir),'utf8'));

@@ -67,7 +67,7 @@ function audit({v,scope,required,extra}){
  if((getComputedStyle(document.documentElement).getPropertyValue('--game-rotated').trim()==='1')!==v.turned)issues.push('orientation');
  const root=document.querySelector(scope);
  if(!visible(root))return {issues:[...issues,'hidden '+scope],controls:0};
- for(const list of root.querySelectorAll('.touchScroll,.rankScroll,#roomList,.lessonNotes')){
+ for(const list of root.querySelectorAll('.touchScroll,#roomList,.lessonNotes')){
   if(visible(list)&&list.scrollWidth>list.clientWidth+2)issues.push(label(list)+' horizontal overflow');
  }
  for(const q of required.split(' ').filter(Boolean))if(!visible(document.querySelector(q)))issues.push('missing '+q);
@@ -170,10 +170,7 @@ async function exercise(browser,id,[device,...sizes]){
  page.on('requestfailed',r=>fault('request failed '+r.url().slice(0,140)));
  await page.route(/^https?:/,route=>{
   const url=new URL(route.request().url()),key=url.pathname.slice(1)||'index.html';
-  if(key==='v1/start')return route.fulfill({json:{ticket:'local-interface-test'}});
-  if(key==='v1/cancel')return route.fulfill({json:{ok:true}});
   if(key==='v1/room')return route.fulfill({json:{players:[[1,'測試車友',0],[2,'測試車友二',2]],limit:50,full:false}});
-  if(key==='v1/board')return route.fulfill({json:{rows:Array.from({length:13},(_,n)=>({place:n+1,name:'光華坑測試車友'+n,bike:n,time:9055+142*n,date:'2026-12-27',focus:n===11}))}});
   if(url.origin!==origin||!/^(index\.html|styles\.css|game\.js|three\.min\.js|previews\/\d+\.webp)$/.test(key)){
    fault('unexpected request '+url.pathname);return route.fulfill({status:404})
   }
@@ -419,9 +416,6 @@ async function exercise(browser,id,[device,...sizes]){
   await tap('[data-snapshot=boot]');
   assert.match(await page.innerText('#viewReadings'),/畫布/);
   await tap('#viewReturn');await tap('#close');
-  await tap('#ranks');await wait('#rankList .rankRow');
-  await shot('ranking','#modal','#rankRoute #close');
-  await tap('#rankRoute');await shot('rank-options','#rankOptions','#rankOptions');await tap('#rankRoute');await tap('#close');
   await panel('collect','shelf','#shelfBike');
   await tap('#kitOpen');await wait('#kitBack');await page.waitForTimeout(800);
   await shot('kit','#wardrobe','#kitBack #kitApply #kitRack');
@@ -554,7 +548,7 @@ async function exercise(browser,id,[device,...sizes]){
   assert.equal(await checkHold('countdown',upright),'countdown');
   await resume();
   await wait('#hud',120000);await page.waitForSelector('#countdown',{state:'hidden',timeout:30000});
-  await shot('trail','#hud','#miniOpen #padStart #padGas #padClutch #pilot #pause #pov #hudFold #miniAxis #rideRanks #rideFly #rideKeys #padRescue #home','#dash,#course,#timebox');
+  await shot('trail','#hud','#miniOpen #padStart #padGas #padClutch #pilot #pause #pov #hudFold #miniAxis #rideFly #rideKeys #padRescue #home','#dash,#course,#timebox');
   await tap('#hudFold');await wait('#hudFold[aria-expanded=false]');
   assert.ok(await page.isHidden('#course'));
   await page.waitForFunction(()=>{
@@ -599,18 +593,14 @@ async function exercise(browser,id,[device,...sizes]){
   }else{
    await page.evaluate(()=>qaTimedFinish());await wait('#crystalContinue');
    assert.ok(await page.isHidden('#actionConfirm'));await tap('#crystalContinue');
-   await wait('#actionConfirm[open]');
-   await shot('finish-name','#actionConfirm','#confirmOK #confirmCancel','#confirmNote');
-   if(id==='se'){
-    await tap('#confirmCancel')
-   }else{
-    await tap('#confirmOK');await wait('#profileName');
-    assert.equal(await page.inputValue('#profileName'),'');
-    assert.equal(await page.innerText('#profileSave'),'登錄成績');
-    await shot('score-profile','#modal','#profileName #profileSave #close','#nameHint');
-    await tap('#accept')
-   }
-   await wait('#return');assert.ok(await page.isHidden('#actionConfirm'));await tap('#return')
+   await wait('#return');
+   assert.ok(await page.isHidden('#actionConfirm'));
+   await shot('finish','#modal','#finishProfile #return #accept');
+   await tap('#finishProfile');await wait('#profileName');
+   assert.equal(await page.inputValue('#profileName'),'');
+   assert.equal(await page.innerText('#profileSave'),'儲存玩家名稱');
+   await shot('finish-profile','#modal','#profileName #profileSave #close','#nameHint');
+   await tap('#accept');await wait('#return');await tap('#return')
   }
   await wait('#start');
   if(id==='app'||id==='se'){

@@ -28,7 +28,7 @@ const modules = order.map(name => {
    source=source.replace('/* room-url */""',()=>JSON.stringify(roomURL));
    if(hosted)source=read('src/room-channel.js')+'\n'+source.replace('/* site-room */false','true')
   }
-  if(beta&&name==='standings'){
+  if(beta&&name==='player-account'){
    source=source.replace('https://guanghua-enduro-ranks.fairaura1.chatgpt.site/v1/','/v1/')
     .replace('https://guanghua-enduro.fairaura1.chatgpt.site','https://guanghua-enduro-beta.fairaura1.chatgpt.site')
     .replace('/* beta */false','true')

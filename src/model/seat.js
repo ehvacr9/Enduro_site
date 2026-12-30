@@ -225,7 +225,7 @@ function setTurnLamps(t,active){
   t.signals.forEach((m,j)=>m.color.set(active===(j?1:-1)?0xffbd31:t.unlit))
  }
 }
-// 牌號只在本機後牌面使用，不進入公開房間、排行榜或身分同步資料。
+// 牌號只在本機後牌面使用，不進入公開房間或身分同步資料。
 const roadPlate=(()=>{
  const key='ghk/rear-plate/1',color='#152524',font='900 92px Arial';
  const valid=s=>s===''||s.length<=8&&/^[A-Z0-9]+(?:-[A-Z0-9]+)?$/.test(s);

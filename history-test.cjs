@@ -4,7 +4,7 @@ const fs=require('node:fs'),{chromium}=require('playwright'),assert=require('nod
  try{
   const ctx=await browser.newContext({viewport:{width:1280,height:720}}),errors=[];
   ctx.on('page',p=>p.on('pageerror',e=>errors.push(e.message)));
-  // 沿實際路網取樣，加上偏離主線的繞路、倒車和一次救援。只注入測試頁，不呼叫排行榜。
+  // 沿實際路網取樣，加上偏離主線的繞路、倒車和一次救援。只注入測試頁，不存取公開服務。
   const script=fs.readFileSync('dist/game.js','utf8').replace('thumbnails();choose(0);',`
    window.demo=async(t,offset=0,assisted=false,bike=0,route=0,weather=0)=>{
     const path=trails[route],config={bike,route,weather,rainPercent:weather===1?70:0,weatherText:climateNames[weather],title:path.short};

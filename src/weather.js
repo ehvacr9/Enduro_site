@@ -644,7 +644,7 @@ function weatherPanel(){
   amt.disabled=id===0||id===2;amt.min=id===1?'10':'0';amt.max='100';amt.value=round(100*r);
   $('rainValue').textContent=round(100*r)+'%';
   $('wxStats').innerHTML='<span>紅土抓地 <b>'+round((1-.245*sample.film-.092*sample.mire*.74)*100)+'%</b></span><span>泥坑中心 <b>'+round(12.4+sample.level*16.9)+' cm</b></span><span>車轍加深 <b>'+round(sample.groove*1000)+' mm</b></span>';
-  $('wxDesc').textContent=id===0&&sunset?'夕陽沿山稜斜照。抓地、排行榜與水晶球沿用晴天。':['路面乾爽，適合以穩定油門練習孤輪。','雨量越大，積水越深。濕滑的胎痕會拉扯車頭。','雨停後泥土仍然鬆軟，重複碾壓會加深車轍。','使用車燈循跡。可調整雨量，體驗雨夜林道。'][id]
+  $('wxDesc').textContent=id===0&&sunset?'夕陽沿山稜斜照。抓地與水晶球沿用晴天。':['路面乾爽，適合以穩定油門練習孤輪。','雨量越大，積水越深。濕滑的胎痕會拉扯車頭。','雨停後泥土仍然鬆軟，重複碾壓會加深車轍。','使用車燈循跡。可調整雨量，體驗雨夜林道。'][id]
  }
  Array.from($('forecasts').children).forEach((btn,i)=>{profileCard(btn.querySelector('canvas'),i);btn.onclick=()=>{id=i;repaint()}});
  amt.oninput=()=>{levels[id]=Number(amt.value)/100;repaint()};repaint()

@@ -2,8 +2,8 @@ const fs=require('node:fs'),{chromium}=require('playwright'),assert=require('nod
 (async()=>{
  const browser=await chromium.launch({channel:'chrome',args:['--enable-unsafe-swiftshader','--autoplay-policy=no-user-gesture-required']});
  try{
-  const {createBoard}=await import('./leaderboard/fixture.mjs');
-  const {send}=createBoard(),errors=[];
+  const {createSyncService}=await import('./leaderboard/fixture.mjs');
+  const {send}=createSyncService(),errors=[];
   const site='https://entry.invalid';
   const code=fs.readFileSync('dist/game.js','utf8')
     .replace(/location\.origin==='https:\/\/guanghua-enduro(?:-beta)?\.fairaura1\.chatgpt\.site'/,'true')
@@ -16,7 +16,7 @@ const fs=require('node:fs'),{chromium}=require('playwright'),assert=require('nod
      soundOutput.gate.connect(meter);
      window.riderInfo=()=>{
       meter.getFloatTimeDomainData(samples);
-      return {name:standings.displayName(),warm:demoCache.size,garageReady,idleStarts,bike:b.code,
+      return {name:playerAccount.displayName(),warm:demoCache.size,garageReady,idleStarts,bike:b.code,
        peak:Math.max(...samples.map(Math.abs)),volume:master.gain.value}
      };thumbnails();choose(0);`);
   async function hearIdle(page,count){
@@ -95,8 +95,6 @@ const fs=require('node:fs'),{chromium}=require('playwright'),assert=require('nod
    assert.equal(await p.getAttribute('#privateCode','type'),'password');
    await p.tap('#revealCode');assert.ok(await p.inputValue('#privateCode')===saved.code);
    await p.tap('#profileEdit');assert.equal(await p.inputValue('#privateCode'),'');
-   await p.tap('#close');await p.tap('#ranks');
-   assert.equal(await p.locator('#board input[type=password],#board #restoreForm,#board #profileSave').count(),0);
    await p.tap('#close')
   }
   await p.close();

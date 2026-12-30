@@ -12,7 +12,7 @@ const nav=read('navigation'),main=read('main');
 source.push(nav.slice(nav.indexOf('function guidePoint('),nav.indexOf('const cuePoints=')));
 source.push(nav.slice(nav.indexOf('function along('),nav.indexOf('function switchRoute(')),
  nav.slice(nav.indexOf('function navigate('),nav.indexOf('function navHUD(')));
-source.push(read('recovery'),read('traffic'),read('pilot'),read('standings'),read('tutorial'));
+source.push(read('recovery'),read('traffic'),read('pilot'),read('tutorial'));
 source.push(`
  function makeTrailRider(){return {root:{},removeKit(){},pose(r,alpha){this.opacity=alpha}}}
  function clearKeys(){for(const k in keys)delete keys[k]}
@@ -1436,7 +1436,7 @@ source.push(`
   }
  }
  console.log('Autopilot cold and warm ignition passed on',bikes.length,'bikes');
- // 自駕交還、救援後仍不列入排名，手動成績只保留同場次最快紀錄。
+ // 接手或救援後仍保留本趟的自駕標記。
  setup(1,launchS);t.startRide(false,43);togglePilot();
  for(let i=0;i<480;i++)simulate(step);
  assert.ok(p.pilot&&p.v>1&&p.pilot.d>5&&record.assisted);
@@ -1460,15 +1460,6 @@ source.push(`
  }
  rescuePilot();rescuePilot('impact');rescuePilot('rear');
  togglePilot();assert.ok(!p.pilot);resetState(launchS);
- elapsed=1200;check=plan.targets.length;assert.equal(standings.finish(),undefined);
- assert.equal(store.size,0);
- record.assisted=false;check--;assert.equal(standings.finish(),undefined);check++;
- rescues=2;elapsed=1200.16;
- record.splits=plan.targets.map((_,i)=>floor(120016*(i+1)/check));
- const score=standings.finish();
- assert.equal(score.time,120016);
- assert.deepEqual(score.ride.splits,record.splits);
- assert.notEqual(score.ride.splits,record.splits);
  assert.deepEqual(trails.filter(t=>!t.free).map(t=>t.targets.length),[34,19,17,13]);
  check=0;forestGrid.clear();trailTraffic.clear();
  function slide(kind,v,grip){
@@ -1781,12 +1772,12 @@ source.push(`
  for(let j=0;j<840;j++)rideStep(step);
  assert.ok(p.neutral&&!p.stalled&&p.rpm===b.idle);
  console.log('Passed',cases,'fall, recovery and warm restart combinations plus manual R and high-gear restart');
- plan=trails.at(-1);check=0;assert.equal(standings.finish(),undefined);
+ plan=trails.at(-1);check=0;assert.ok(plan.free);
  // 自由探索從竹林支線出發，救援後沿同一環線繼續。
  setup(1,span(1,.45));togglePilot();assert.equal(p.pilot.course,trails[2]);
  rescuePilot();rescuePilot('tip');rescuePilot('front');
  console.log('Passed timed and free ride autopilot rescue, manual recovery and ranking exclusion');
- console.log('Passed yielding, grade, turn, obstacle, autopilot, eligibility, slip and timed recovery checks')
+ console.log('Passed yielding, grade, turn, obstacle, autopilot, assisted rides, slip and timed recovery checks')
 
 `);
 runInNewContext(source.join('\n'),{T,V:(...x)=>new T.Vector3(...x),console,assert,

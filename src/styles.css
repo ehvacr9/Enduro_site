@@ -297,6 +297,7 @@ body:is([data-sky=rain],[data-sky=night]) #tools button{background-color:#142429
 
 #finishNav button{flex:1;min-height:44px;background:#ffffff0a;border:1px solid #ffffff30;font-size:14px}
 #finishNav button:hover{background:#ffffff20}
+#finishNav{margin-top:16px}
 .filmLine{padding:7px 0 11px;border-bottom:1px solid #ffffff18}
 .filmLine:last-child{border-bottom:0}
 #filmGuide .filmLine button{display:grid;width:100%;grid-template-columns:auto 1fr auto;align-items:center;background:#1e3435;border-radius:6px;padding:8px;gap:10px;border:1px solid transparent;color:#e0f1ed;text-align:left;font-size:14px}
@@ -1008,7 +1009,7 @@ body:is([data-sky=rain],[data-sky=night]) #tools button{background-color:#142429
 #tiltMeter i{position:absolute;top:-3px;left:calc(50% + var(--offset,0%));width:11px;height:11px;background:#ff894c;transform:translateX(-50%);border-radius:50%}
 .dialog:has(#tiltConfig){width:min(94vw,480px);max-height:94dvh;padding:16px}
 #details:has(#tiltConfig){display:grid;grid-template-columns:1fr 1fr;column-gap:7px}
-#details:has(#tiltConfig) :is(#runSummary,#tiltConfig),#details:has(#tiltConfig) #pauseRanks[hidden]+#pauseKeys{grid-column:1/-1}
+#details:has(#tiltConfig) :is(#runSummary,#tiltConfig),#details:has(#tiltConfig) #pauseKeys{grid-column:1/-1}
 .dialog:has(#tiltConfig) #accept{height:46px;margin-top:9px}
 @media(max-height:470px){
  .dialog:has(#tiltConfig){padding:10px 14px}
@@ -1118,62 +1119,14 @@ button.keyCap:hover,button.keyCap:focus-visible{background:#ec682f;color:white;b
 #airRead #beaconKey{color:#7eeaff;font-size:11px;gap:10px;white-space:nowrap;margin-top:5px}
 #beaconKey span:first-child{color:#ffbd8b}
 @media(max-width:600px){#airRead #beaconKey{gap:5px;font-size:10px}}
-/* 路線計時與固定的個人排名 */
+/* 路線計時 */
 #raceTools{display:flex;align-items:center;gap:6px;margin-bottom:5px}
-#raceTools button,#pauseRanks{padding:5px 10px;font-size:12px;font-weight:750;border:1px solid #ffffff30;background:#ffffff0b}
-#raceTools button:hover,#pauseRanks:hover{background:#ffffff24}
+#raceTools button{padding:5px 10px;font-size:12px;font-weight:750;border:1px solid #ffffff30;background:#ffffff0b}
+#raceTools button:hover{background:#ffffff24}
 #raceTools button[aria-pressed=true]{background:#ffb06c;color:#132021}
-#eligibility{margin-left:auto;font-size:11px;color:#ffc08e;letter-spacing:.05em}
-#pauseRanks{width:100%;padding:10px;margin-top:8px;font-size:14px}
-#rankResult{padding:11px 0;text-align:center;color:#ffbd84}
-#modal:has(#board){background:#091617db;place-items:center}
-#syncState:not(:empty){color:#8adac2;font-size:13px;margin:5px 0 8px}
-.dialog:has(#board){display:flex;flex-direction:column;width:min(100%,790px);height:min(calc(100% - clamp(12px,5vh,56px)),900px);max-height:100%;overflow:hidden;padding:0;border-radius:16px;background:#112122;box-shadow:0 12px 64px #0005}
-.dialog:has(#board)>.row{padding:16px 26px 0}
-.dialog:has(#board) #heading{font-size:21px}
-.dialog:has(#board) #accept{display:none}
-.dialog:has(#board) #details,#board{display:flex;flex-direction:column;flex:1;min-height:0}
-.rankHeading{display:flex;gap:14px;align-items:center;padding:4px 26px 12px;color:#a7c0bf;font-size:13px}
-.rankHeading b{font:italic 900 31px/1.1 Arial,sans-serif;letter-spacing:-1.5px;color:#ff9565;white-space:nowrap}
-.rankPicker{position:relative;min-width:0;width:min(45%,215px);margin-left:auto;z-index:3}
-.rankScroll{flex:1;min-height:0;overflow:auto;padding:0 26px 8px;touch-action:pan-y}
-.rankRules{line-height:1.55;color:#b4c9c6;font-size:12px;margin-bottom:8px}
-.rankRow{display:grid;grid-template-columns:40px minmax(0,1fr) minmax(0,1.2fr) 96px 91px;align-items:center;padding:0 12px;border-bottom:1px solid #ffffff12;height:clamp(31px,5.15vh,50px);gap:8px;font-size:14px}
-.rankRow span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;color:#abc1be;font-weight:500}
-.rankRow time,.rankLabels span:last-child,.rankRow small{text-align:right;font-variant-numeric:tabular-nums}
-.rankRow time,.rankRow b{font:700 16px Consolas,monospace}
-.rankRow b,.rankRow small{color:#aac1bf}
-.rankScroll .rankLabels{height:26px;font-size:11px;letter-spacing:.075em;border-color:#ffffff29}
-#board footer{padding:10px 26px max(14px,env(safe-area-inset-bottom));background:#192e2f;border-top:1px solid #82edc855;box-shadow:0 -6px 18px #0002}
-#board h3{display:flex;align-items:center;justify-content:space-between;margin:0 0 6px;font-size:14px}
-#board h3 small{color:#abc4c1}
-#board footer .rankRow{grid-template-columns:40px minmax(0,1fr) minmax(0,1.2fr) 96px 91px 76px;height:clamp(28px,4.7vh,44px)}
-#board .mine{background:#77ffd51b;border-radius:6px;box-shadow:inset 3px 0 #77ffd5;color:#83ffda}
-#board .mine>*{color:inherit}
-.rankEmpty{text-align:center;padding:14px 0;font-size:13px;color:#83ffda}
-@media(max-width:1080px){#tools #ranks span{display:none}#tools #ranks{padding-inline:6px}}
 @media(max-width:620px){
- .rankHeading,.rankScroll,#board footer,.dialog:has(#board)>.row{padding-inline:12px}
- .rankHeading{font-size:11px;gap:7px}.rankHeading b{font-size:24px}
- .rankRow time,.rankRow b{font-size:13px}
  #raceTools button{padding:3px 4px;font-size:11px}
 }
-@media(max-height:520px){
- .dialog:has(#board)>.row{padding-top:5px}.rankHeading{padding-block:2px 4px}
- #board footer{padding-block:4px}#board h3{margin:0}#board footer .rankRow{height:24px}
-}
-
-.rankControls{display:flex;align-items:stretch;gap:6px}
-#board input,#board button{font:inherit;font-size:13px;min-height:34px;color:#f2f7f4;padding:5px 10px;border-radius:7px;border:1px solid #95cbbe40;background:#243b3b}
-#board input{flex:1;min-width:0;background:#0a191b}
-#board input::placeholder{color:#9aafab}
-#board button{white-space:nowrap;font-weight:700}
-#board button:hover{border-color:#f3b287}
-#board button.rankPrimary{background:#ff9763;color:#251305}
-#scoreState{color:#bed4d0;font-size:12px;line-height:1.5;padding:5px 0}
-#scoreState:not(:empty){color:#ffba85}#scoreState:empty{display:none}
-#scoreState button,.rankEmpty button{margin-left:8px}
-#rankForm{margin-bottom:7px}
 #runSummary #pauseProfile{margin-left:auto;padding:9px}
 #runSummary #pauseProfile svg{display:block}
 @media(max-width:720px) and (max-height:500px){
@@ -1294,23 +1247,6 @@ button.keyCap:hover,button.keyCap:focus-visible{background:#ec682f;color:white;b
  #profilePanel button{min-height:34px;padding:4px 9px}
  #profilePanel input{padding:7px 9px}
 }
-#rankList .rankRow:nth-child(-n+3) b{color:#ffbd83}
-.rankRow strong,#board h3 small{overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
-#rankList .rankRow{height:clamp(28px,calc(7.5vh - 24px),50px)}
-.rankRow .rankDay{font-size:13px;font-weight:500;text-align:right;color:#a4c2bd}
-@media(max-width:600px){
- #board button,#board input{padding:5px 6px;font-size:12px}.rankControls{gap:4px}
- .rankRow{grid-template-columns:34px minmax(0,1fr) minmax(0,1fr) 76px;padding:0 5px;gap:4px;font-size:12px}
- #board footer .rankRow{grid-template-columns:34px minmax(0,1fr) 76px 70px}
- #board footer .rankRow span{display:none}
- .rankLabels .rankDay{display:none}
- #board .rankRow:not(.rankLabels){grid-template-rows:1fr 1fr;row-gap:0;min-height:32px}
- #board .rankRow:not(.rankLabels)>:is(b,strong,span,small){grid-row:1/3}
- #board .rankRow time{grid-column:4;grid-row:1;line-height:1;align-self:end}
- #board footer .rankRow time{grid-column:3}
- #board .rankRow time.rankDay{grid-row:2;align-self:start;font-size:11px;margin-top:2px}
- #board footer small{grid-column:4}
-}
 @media(max-width:420px){
  .dialog:has(#profilePanel){padding-inline:12px}
  #profilePanel button{padding-inline:8px;font-size:13px}
@@ -1322,10 +1258,6 @@ button.keyCap:hover,button.keyCap:focus-visible{background:#ec682f;color:white;b
 #recovery i{position:absolute;inset:auto 0 0;height:3px;background:var(--fire);transform-origin:left;transform:scaleX(var(--progress))}
 #hud:has(#recovery:not([hidden])) :is(#guide,#toast,#bearing){visibility:hidden}
 #hud.fallen :is(#guide,#bearing){visibility:hidden}
-@media(max-width:600px){
- .rankHeading{padding-bottom:6px}#board footer{padding-top:6px;padding-bottom:max(8px,env(safe-area-inset-bottom))}
- #rankList .rankRow{height:clamp(32px,calc(10vh - 44px),46px)}
-}
 
 /* 完騎水晶球。玻璃、天色與金屬底座可在完騎畫面和收藏架共用。 */
 /* 路線剪影、車款與天氣在同一顆玻璃球內。只有右側展品播放動效。 */
@@ -1499,7 +1431,7 @@ button.keyCap:hover,button.keyCap:focus-visible{background:#ec682f;color:white;b
  @keyframes crystalRain{from{transform:translate(4%,-9%)}to{transform:translate(-5%,9%)}}
 }
 @media(max-width:1230px){#tools #collect span{display:none}#tools #collect{padding:0}}
-@media(max-width:1020px){#tools #keys span,#tools #ranks span{display:none}}
+@media(max-width:1020px){#tools #keys span{display:none}}
 @media(max-width:1020px){
  .dialog:has(#collection){--rim:14px}
  .displayCase{gap:12px;grid-template-columns:minmax(0,1fr) 34%}
@@ -1628,6 +1560,30 @@ button.keyCap:hover,button.keyCap:focus-visible{background:#ec682f;color:white;b
 #finishBest strong{color:#ffce89}
 #finishBest b{font:800 19px Consolas,monospace;color:#fff8e8}
 #globePrize.newBest{border-color:#ffcb83;background:linear-gradient(110deg,#704422,#443323 55%,#2b2c23)}
+/* 短橫屏將時間、統計與收藏並排，讓三個完騎操作留在同一列。 */
+@media (orientation:landscape) and (max-height:620px) and (min-width:500px){
+ #modal:has(#finishNav){
+  padding:max(5px,env(safe-area-inset-top)) max(8px,env(safe-area-inset-right)) max(5px,env(safe-area-inset-bottom)) max(8px,env(safe-area-inset-left));
+  grid-template-rows:minmax(0,1fr);grid-template-columns:minmax(0,1fr)
+ }
+ .dialog:has(#finishNav){
+  width:min(100%,740px);max-height:100%;padding:6px clamp(10px,2vw,18px) 10px;
+  display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:4px clamp(12px,3vw,24px)
+ }
+ .dialog:has(#finishNav)>.row{grid-column:1/-1}
+ .dialog:has(#finishNav) #heading{font-size:19px}
+ #details:has(#finishNav){display:contents}
+ .finishChip,.finishTime,#details:has(#finishNav) .row{grid-column:1;margin:0;padding:3px 0;font-size:13px}
+ .finishChip b{font-size:14px}
+ .finishTime strong{font-size:clamp(25px,4vw,34px)}
+ #finishBest{grid-area:2/2/4/3;margin:0;align-self:center;line-height:1.45}
+ #globePrize{grid-area:4/2/6/3;margin:0;gap:8px;padding:4px 9px}
+ #globePrize .orb{width:42px;flex:none}
+ #globePrize span:not(.orb,.glassBall,.plinth){font-size:14px}
+ #finishNav{grid-area:6/1;margin:4px 0 0;gap:6px}
+ #finishNav button{min-height:40px;padding:4px;font-size:13px}
+ .dialog:has(#finishNav) #accept{grid-area:6/2;margin:4px 0 0;height:40px;font-size:16px}
+}
 @media(prefers-reduced-motion:no-preference){
  #globePrize.newBest .orb{animation:bestGlow 1.5s ease-in-out}
  @keyframes bestGlow{40%{filter:drop-shadow(0 0 10px #ffe289) drop-shadow(0 0 15px #ff852b);transform:translateY(-4px) scale(1.08)}}
@@ -1700,7 +1656,7 @@ button.keyCap:hover,button.keyCap:focus-visible{background:#ec682f;color:white;b
 .lessonRoute{display:flex;justify-content:space-between;color:#fcd49b;margin-bottom:10px}
 /* 關卡說明關閉後，操作提示仍跟著上方導航即時更新。 */
 #hud.training #course{width:min(490px,42vw);padding:10px 15px 13px;text-align:left}
-#hud.training :is(#segment,#road,#guide,#pilot,#rideRanks,#eligibility){display:none!important}
+#hud.training :is(#segment,#road,#guide,#pilot){display:none!important}
 #hud.training:has(#recovery:not([hidden])) #coach,#hud.training.fallen #coach{display:none}
 #hud.training #bearing{position:absolute;right:15px;top:10px;margin:0;height:24px;gap:4px;font-size:14px}
 .coachHead{display:flex;align-items:center;gap:12px;padding-right:73px;color:#90ecd0;font-size:14px}
@@ -2281,9 +2237,6 @@ body:has(#introGuide[data-task=kitBack]) #kitPanel{overflow:hidden}
 #hud.touch #actions #miniAxis svg{width:30px;height:30px}
 #hud.touch #raceTools{gap:3px;margin:0}
 #hud.touch #raceTools button{font-size:12px;min-height:30px;padding:2px 6px}
-#hud.touch #raceTools #rideRanks{font-size:0;gap:0;width:30px}
-#hud.touch #rideRanks svg{width:16px;height:16px}
-#hud.touch #eligibility{font-size:10px;letter-spacing:0}
 #hud.touch #clock{font-size:14px;letter-spacing:0}
 #hud.touch #fps{font-size:10px;line-height:1}
 #hud.touch.training #fps{display:none}
@@ -2318,7 +2271,6 @@ body:has(#introGuide[data-task=kitBack]) #kitPanel{overflow:hidden}
  #hud.touch #actions button{height:32px}
  #hud.touch #actions svg{width:16px;height:16px}
  #hud.touch #raceTools button{padding-inline:4px}
- #hud.touch #eligibility{display:none}
  #hud.touch #course{top:calc(var(--roof) + 82px)}
  #hud.touch .coachHead{padding-right:56px}
  #hud.touch #clock{font-size:13px}
@@ -2488,7 +2440,6 @@ body:has(#introGuide[data-task=kitBack]) #kitPanel{overflow:hidden}
 #roomPanel p{margin:12px 0 0;color:#b7c9c6;line-height:1.65}
 #leaveRoom{width:100%;padding:8px;color:#ffe2c4;border:1px solid #ffbd8955;margin-top:16px}
 .dialog:has(#roomPanel) .cta:disabled{opacity:.58;cursor:default}
-#hud.inRoom :is(#rideRanks,#eligibility){display:none}
 #hud #raceTools #roomCount{color:#9ef9eb;background:#103737;border-color:#8ff2e344;white-space:nowrap}
 #roomTags{position:fixed;inset:0;pointer-events:none;overflow:hidden;contain:layout paint}
 #roomTags span:not([hidden]){will-change:transform}
@@ -2912,11 +2863,11 @@ body[data-sky] #back.fitting{filter:none}
  #ridePad .rightGrip{column-gap:3px;grid-template-columns:repeat(2,minmax(0,1fr)) 64px}
  #ridePad .rightGrip .lever{font-size:13px}
 }
-#modal:has(.touchGuide),#modal:has(#board){
+#modal:has(.touchGuide){
  grid-template: minmax(0,1fr)/minmax(0,1fr);
  padding:max(4px,env(safe-area-inset-top)) max(6px,env(safe-area-inset-right)) max(4px,env(safe-area-inset-bottom)) max(6px,env(safe-area-inset-left))
 }
-.dialog:has(.touchGuide),.dialog:has(#board){min-height:0;min-width:0;max-width:100%;max-height:100%}
+.dialog:has(.touchGuide){min-height:0;min-width:0;max-width:100%;max-height:100%}
 .dialog:has(.touchGuide){
  display:grid;grid-template-columns:1fr auto;grid-template-rows:auto minmax(0,1fr);
  height:min(100%,520px);width:min(100%,870px);overflow:hidden;padding:8px 14px 12px;gap:4px 10px
@@ -2929,59 +2880,13 @@ body[data-sky] #back.fitting{filter:none}
 .touchGuide{height:100%;display:flex;flex-direction:column}
 .touchGuide .keyTabs{display:flex;margin:0 0 6px}
 .touchGuide .keyTabs button{flex:1;font-size:14px;padding:8px 3px}
-.touchScroll,.rankScroll{overflow:auto;overscroll-behavior:contain;touch-action:pan-y;min-width:0;min-height:0}
+.touchScroll{overflow:auto;overscroll-behavior:contain;touch-action:pan-y;min-width:0;min-height:0}
 .touchLessons{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,238px),1fr));gap:7px}
 .touchLessons article{background:#1c3032;border:1px solid #ffffff0c;border-radius:9px;padding:9px 12px;font-size:14px;line-height:1.55;color:#dce9e6}
 .touchLessons b{display:block;color:#9eefd9;margin-bottom:2px;font-size:15px}
 .touchScroll .keyManual{display:inline-flex;margin:10px 0;float:right}
 .touchScroll :is(#introReplay,#garageReplay){margin:10px 8px 0 0;max-width:calc(100% - 8px)}
 @media(max-width:640px){.touchScroll :is(#introReplay,#garageReplay){margin-right:0;max-width:100%}}
-@media(any-pointer:coarse),(max-height:550px){
- .dialog:has(#board){height:min(100%,780px);width:min(100%,850px)}
- #board .rankScroll{padding-inline:11px}
- #board .rankRow{min-width:0}
- #board footer{padding:4px 11px 6px}
- #board h3{font-size:13px;margin:0 0 3px}
- #board .rankHeading{padding:3px 12px 6px;font-size:12px;min-width:0}
- #board .rankHeading b{font-size:22px}
- .dialog:has(#board)>.row{padding:3px 10px 0}
- .dialog:has(#board) #heading{font-size:18px}
- #board #rankQuery{font-size:16px}
- #board .rankRules{font-size:12px}
- #board .rankLabels{position:sticky;top:0;background:#112122;z-index:1}
- #board .rankEmpty{padding:5px 0}
-}
-@media(orientation:landscape) and (max-height:540px) and (min-width:520px){
- .dialog:has(#board){position:relative;padding-top:44px}
- .dialog:has(#board)>.row{position:absolute;inset:3px 9px auto 12px;height:36px;padding:0}
- #board .rankHeading{position:absolute;inset:4px 56px auto 126px;height:36px;gap:8px;padding:0}
- #board .rankPicker{width:42%}
- #board #rankNear .rankRow{height:clamp(23px,7vh,31px)}
- #board #rankNear small{font-size:11px}
- #board footer{flex-shrink:0}
- #board .rankScroll{flex:1 1 0;display:flex;flex-direction:column}
- #board .rankScroll>*{flex:none}
- #board .rankRules{order:1;margin-top:8px}
-}
-
-#board #rankRoute{display:flex;align-items:center;justify-content:space-between;gap:6px;width:100%;padding-inline:10px;background:#203738;border-color:#619289}
-#rankRoute span{overflow:hidden;text-overflow:ellipsis}
-#rankRoute svg{width:16px;height:16px;flex:none;transform:rotate(90deg);color:#ffad73}
-#rankRoute[aria-expanded=true] svg{transform:rotate(-90deg)}
-#rankOptions{
- position:absolute;top:calc(100% + 4px);right:0;min-width:100%;width:max-content;
- max-height:calc(100dvh - 138px - env(safe-area-inset-top) - env(safe-area-inset-bottom));
- overflow:auto;touch-action:pan-y;overscroll-behavior:contain;padding:4px;
- border:1px solid #577c77;border-radius:10px;background:#102224;box-shadow:0 8px 28px #030d10b0
-}
-#board #rankOptions button{display:flex;justify-content:space-between;align-items:center;gap:14px;width:100%;min-height:42px;border:0;text-align:left;background:transparent;padding:6px 10px;font-size:14px}
-#board #rankOptions button[aria-selected=true]{background:#214641;color:#9ef6db}
-#rankOptions button:after{content:"✓";visibility:hidden}
-#rankOptions button[aria-selected=true]:after{visibility:visible}
-#rankOptions button:is(:focus-visible,:hover){outline:1px solid #ffb279;outline-offset:-1px}
-@media(max-height:540px) and (orientation:landscape){
- #rankOptions{max-height:calc(100dvh - 62px - env(safe-area-inset-top) - env(safe-area-inset-bottom))}
-}
 .bikePick{position:relative}
 #shelfBike{display:flex;align-items:center;gap:5px;flex:1 1 0;min-width:0;justify-content:space-between;padding:0 8px;background:#173335;color:#eef8f5;font-size:clamp(12px,1.6vw,16px);font-weight:700;border-inline:1px solid #ffffff18}
 #shelfBike svg{width:16px;height:16px;flex:none;color:#ffa879;transform:rotate(90deg)}
@@ -2999,7 +2904,6 @@ body[data-sky] #back.fitting{filter:none}
 #shelfMenu button[aria-selected=true]{background:#224640;color:#9ff6db}
 #shelfMenu button:focus-visible,#shelfMenu button:hover{outline:1px solid #ffb279;outline-offset:-2px;background:#28393a}
 @media(max-height:400px){#shelfMenu{max-height:calc(100dvh - 143px - env(safe-area-inset-bottom) - env(safe-area-inset-top))}#shelfMenu button{height:39px}}
-@media(max-height:320px){#board .rankRules{font-size:11px;margin-bottom:3px}#board #rankNear .rankRow{min-height:24px}}
 
 /* 手機橫拿翻面後，依實際可見區域排列面板，避免依賴舊的 translate 合成圖層。 */
 @media (any-pointer:coarse) and (orientation:landscape) and (max-height:540px){
@@ -3284,7 +3188,7 @@ body:has(#introGuide[open].padGuide.tightDemo) #ridePad .rightGrip{transform-ori
 @media(any-pointer:coarse) and (orientation:landscape) and (max-height:355px){
  .dialog:has(#tiltConfig){padding:5px 12px;max-height:calc(100% - env(safe-area-inset-top) - env(safe-area-inset-bottom) - 6px)}
  .dialog:has(#tiltConfig) #runSummary{padding:3px 8px;margin:2px 0 0}
- .dialog:has(#tiltConfig) :is(#pauseKeys,#pauseRanks,#accept){margin-top:4px;padding-block:5px;height:40px}
+ .dialog:has(#tiltConfig) :is(#pauseKeys,#accept){margin-top:4px;padding-block:5px;height:40px}
  #tiltConfig{margin-top:4px;padding-block:0}
  #tiltHint{margin:0 0 2px}
 }
@@ -3481,7 +3385,7 @@ body:has(#introGuide[open] #introCard[data-dock=garage]) #launch{visibility:visi
 #hud.touch.folded #timebox{width:auto;flex-wrap:nowrap}
 #hud.touch.folded #actions{width:auto}
 #hud.touch.folded #actions button:not(#pause,#padRescue),
-#hud.touch.folded :is(#fps,#clock,#checks,#rideRanks,#roomCount,#eligibility),
+#hud.touch.folded :is(#fps,#clock,#checks,#roomCount),
 #hud.touch.folded #raceTools:not(:has(#pilot[aria-pressed=true])),
 #hud.touch.folded:not(.training) #course{display:none}
 #hud.touch.folded #actions :is(#pause,#padRescue){width:44px;height:44px;flex:0 0 44px;opacity:1}
@@ -3537,7 +3441,7 @@ body:has(#introGuide[open] #introCard[data-dock=garage]) #launch{visibility:visi
  #hud.touch:not(.training){--panelW:clamp(289px,32vw,340px)}
 }
 @media(orientation:landscape) and (max-height:550px){
- /* 上排放常用工具，下排將救援、方位放在計時與排名旁。沿用原按鈕及事件。 */
+ /* 上排放常用工具，下排將救援、方位放在計時旁。沿用原按鈕及事件。 */
  #hud.touch:not(.training):not(.folded){
   --panelW:clamp(202px,min(14vw + 125px,50vw - var(--edgeR) - 87px),264px);
   --toolH:clamp(31px,9.6vh,35px)
@@ -3556,12 +3460,9 @@ body:has(#introGuide[open] #introCard[data-dock=garage]) #launch{visibility:visi
  #hud.touch #raceTools button{padding-inline:3px;white-space:nowrap;min-height:var(--toolH,30px)}
  #hud.touch #clock{grid-area:2/6/3/-1;white-space:nowrap}
  #hud.touch #timebox:has(#clock:not([hidden])) #raceTools{grid-column-end:6}
- #hud.touch #timebox:has(#clock:not([hidden])) #eligibility{position:absolute;right:5px;bottom:5px;line-height:12px}
- #hud.touch #timebox:has(#eligibility:not(:empty)) #clock{align-self:start;margin-top:2px}
 }
 @media(orientation:landscape) and (max-width:645px){
  #hud.touch #raceTools button{font-size:11px;padding-inline:2px}
- #hud.touch #raceTools #rideRanks{width:26px}
  #hud.touch #actions #miniAxis svg{height:23px}
  #hud.touch #clock{font-size:12px}
 }

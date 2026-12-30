@@ -1,4 +1,4 @@
-// 教學與探索共用實際道路，不把練習放進可排名、收藏的路線清單。
+// 教學與探索共用實際道路，不把練習放進可收藏的路線清單。
 function openLesson(){
  if(mode!=='garage')return;
  leaveGaragePreview();
@@ -14,7 +14,7 @@ function openLesson(){
   </svg></div>
   <div class="lessonNotes">
   <p>跟著綠色箭頭沿柏油環線騎一圈，途中會依序提示 9 項練習。碰到安全錐或漏做動作都可以繼續騎。</p>
-  <p>${touchRide?'點「關卡說明」':'按 <kbd>I</kbd>'}可查看目前的動作示範。繞完一圈可自由挑選想再練的動作。沒有車流，不計時、不排名，也不影響水晶球。</p>
+  <p>${touchRide?'點「關卡說明」':'按 <kbd>I</kbd>'}可查看目前的動作示範。繞完一圈可自由挑選想再練的動作。沒有車流，不計時，也不影響水晶球。</p>
   <small>道路參考 <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">© OpenStreetMap 貢獻者</a></small></div></div>`,'開始騎乘',()=>{
    $('modal').hidden=true;begin()
   });
