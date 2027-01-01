@@ -142,14 +142,14 @@ async function interrupt(page){
    await page.keyboard.up('Enter');
    assert.equal(await page.getAttribute('#cockpit','aria-pressed'),'true');
    await page.click('#cockpit');
-   await page.click('#routeSelect');await page.click('#routes [data-route="0"]');
+   await page.click('#routeSelect');await page.click('#twForest');await page.click('#routes [data-route="0"]');
    await page.click('#lockRoute');await page.click('#start');
    await page.waitForSelector('#hud');await page.waitForSelector('#countdown',{state:'hidden'});
    await page.click('#pilot');
    await page.waitForFunction(()=>+document.getElementById('km').textContent>=4);
    await interrupt(page);
    await page.click('#home');await page.click('#confirmOK');await page.waitForSelector('#start');
-   await page.click('#routeSelect');await page.click('#routes .lesson');
+   await page.click('#routeSelect');await page.click('#twSchool');await page.click('#routes .lesson');
    await page.click('#lockRoute');await page.click('#start');
    await page.click('#introGuide.briefing[open] #introNext');
    await page.waitForSelector('#rideFly');

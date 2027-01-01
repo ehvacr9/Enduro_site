@@ -31,7 +31,7 @@ const {pathToFileURL}=require('node:url');
   await page.goto(pathToFileURL('dist/index.html').href);
   await page.click('#introSkip');
   await page.waitForSelector('#loader',{state:'hidden'});
-  await page.click('#routeSelect');await page.click('[data-route="0"]');await page.click('#lockRoute');
+  await page.click('#routeSelect');await page.click('#twForest');await page.click('[data-route="0"]');await page.click('#lockRoute');
   for(const mute of [false,true]){
    if(mute)await page.click('#menu .sound');
    await page.evaluate(()=>{beats.length=cues.length=stagesSeen.length=suspensions=0});

@@ -90,7 +90,7 @@ function install(){
 
 phoneTest(install,async(page,send)=>{
  await page.tap('#introSkip');
- await page.tap('#routeSelect');await page.tap('[data-route="4"]');await page.tap('#lockRoute');
+ await page.tap('#routeSelect');await page.tap('#twForest');await page.tap('[data-route="4"]');await page.tap('#lockRoute');
  await page.evaluate(()=>rain());
  await page.tap('#start');await page.tap('#chooseArrows');await page.waitForSelector('#hud');await page.waitForSelector('#countdown',{state:'hidden'});
  const helmets=await page.evaluate(()=>helmetStats());

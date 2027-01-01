@@ -21,7 +21,7 @@ async function run(){
   assert.ok(script.includes("window.probeSteering="),"game.js injection point");
   await page.route(/\/game\.js(?:\?.*)?$/,r=>r.fulfill({contentType:'text/javascript',body:script}));
   await page.goto(pathToFileURL('dist/index.html').href);
-  await page.click('#introSkip');await page.click('#routeSelect');
+  await page.click('#introSkip');await page.click('#routeSelect');await page.click('#twForest');
   await page.click('[data-route="4"]');await page.click('#lockRoute');await page.click('#start');
   await page.waitForSelector('#hud');await page.waitForSelector('#countdown',{state:'hidden'});
   const data=await page.evaluate(flag=>window.probeSteering(flag),traffic);

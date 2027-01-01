@@ -305,7 +305,7 @@ function installProbe(){
   assert.ok(trace||!process.argv.includes('--gpu-events'),'--gpu-events requires --trace');
   assert.ok(!trace||liveOnly,'--trace requires --live-only or --endurance');
   async function route(id){
-   await page.click('#routeSelect');await page.click('[data-route="'+id+'"]');await page.click('#lockRoute')
+   await page.click('#routeSelect');await page.click('#twForest');await page.click('[data-route="'+id+'"]');await page.click('#lockRoute')
   }
   async function startRide(){
    await page.click('#start');await page.waitForSelector('#hud:visible,#retryLoad:visible');

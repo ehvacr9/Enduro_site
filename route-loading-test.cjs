@@ -96,7 +96,7 @@ async function run(browser,device){
   await press('#next');
   let first,flights=0;
   for(const id of (process.env.ROUTE_IDS||'0,1,4,0').split(',')){
-   await press('#routeSelect');await press('[data-route="'+id+'"]');await press('#lockRoute');
+   await press('#routeSelect');await press('#twForest');await press('[data-route="'+id+'"]');await press('#lockRoute');
    await press('#start');
    // A comparison build can run past the regression limit so the slow stage is measured.
    await page.waitForSelector('#loader[hidden],#retryLoad:visible',{state:'attached',timeout:process.env.ROUTE_BUILD?240000:90000});

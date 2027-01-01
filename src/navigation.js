@@ -270,7 +270,10 @@ function switchRoute(id){
  drawTrackLayout(plan);
  $('routeLabel').textContent=plan.short;$('routeDist').textContent=kmText(plan);
 }
-function routePanel(){openPlanner()}
+function routePanel(){
+ if($('introGuide').dataset.task==='routeSelect')openPlanner();
+ else islandPicker.open()
+}
 function createGuide(){
  guideGroup=group(world);
  let c=canvas(128,128),g=c.getContext('2d');g.lineCap=g.lineJoin='round';

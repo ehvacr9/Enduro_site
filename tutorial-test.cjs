@@ -403,7 +403,7 @@ const fs=require('node:fs'),{chromium}=require('playwright'),assert=require('nod
   const layout=()=>page.locator('#trackLayout .trackLine').getAttribute('d');
   const loop=await layout();
   assert.ok(loop.startsWith('M')&&!loop.includes('NaN'));
-  await page.click('#trackLayout');
+  await page.click('#trackLayout');await page.click('#twSchool');
   assert.equal(await page.getAttribute('#routes button:first-child.lesson','aria-pressed'),'true');
   assert.match(await page.innerText('#routeNote'),/起步直線.*八字廣場.*煞停/);
   async function retainedLesson(){
@@ -664,7 +664,7 @@ const fs=require('node:fs'),{chromium}=require('playwright'),assert=require('nod
   }
   const layouts=new Set([loop]);
   for(const id of [0,1,2,3,4]){
-   await page.click('#routeSelect');await page.click('[data-route="'+id+'"]');await page.click('#lockRoute');
+   await page.click('#routeSelect');await page.click('#twForest');await page.click('[data-route="'+id+'"]');await page.click('#lockRoute');
    const path=await layout();
    assert.ok(path.startsWith('M')&&!/NaN|Infinity/.test(path));layouts.add(path)
   }

@@ -16,7 +16,7 @@ const {pathToFileURL}=require('node:url'),path=require('node:path'),fs=require('
  try{
   await page.goto(pathToFileURL(path.resolve('dist/index.html')).href);
   await page.click('#introSkip');await page.click('#routeSelect');
-  await page.click('#coastalTrial');await page.waitForTimeout(800);
+  await page.click('#twCoast');await page.waitForTimeout(800);
   assert.match(await page.textContent('#planNums'),/水牛坑/);
   await shot('planner');await page.click('#lockRoute');await page.click('#start');
   await page.waitForSelector('#chooseArrows:visible,#hud:visible,#loader.failed:visible');
@@ -32,7 +32,7 @@ const {pathToFileURL}=require('node:url'),path=require('node:path'),fs=require('
   await page.waitForSelector('#loader',{state:'hidden'});
   await shot('fly');await page.keyboard.press('f');await page.waitForSelector('#hud');
   await page.click('#home');await page.click('#confirmOK');
-  await page.click('#routeSelect');await page.click('#coastalTrial');
+  await page.click('#routeSelect');await page.click('#twForest');
   await page.click('#beginnerRoute');await page.click('#lockRoute');
   assert.notEqual(await page.textContent('#routeLabel'),'水牛坑');
   assert.deepEqual(errors,[])

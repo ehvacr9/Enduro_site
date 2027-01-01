@@ -65,7 +65,7 @@ function install(){
 
 phoneTest(install,async page=>{
  await page.tap('#introSkip');
- await page.tap('#routeSelect');await page.tap('[data-route="4"]');await page.tap('#lockRoute');
+ await page.tap('#routeSelect');await page.tap('#twForest');await page.tap('[data-route="4"]');await page.tap('#lockRoute');
  await page.tap('#start');await page.tap('#chooseArrows');
  await page.waitForSelector('#hud');await page.waitForSelector('#countdown',{state:'hidden'});
  const [passes,traffic]=await page.evaluate(()=>[trafficBench(),[0,1,2,3,4].map(queueBench)]);

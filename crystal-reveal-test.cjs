@@ -50,7 +50,7 @@ function install(){
   await page.route(/\/game\.js(?:\?.*)?$/,r=>r.fulfill({contentType:'text/javascript',body}));
   await page.goto(pathToFileURL('dist/index.html').href);
   await page.click('#introSkip');await page.evaluate(()=>setUpMedal());
-  await page.click('#routeSelect');await page.click('[data-route="0"]');await page.click('#lockRoute');
+  await page.click('#routeSelect');await page.click('#twForest');await page.click('[data-route="0"]');await page.click('#lockRoute');
   await page.click('#start');await page.waitForFunction(()=>inRide());
   await page.evaluate(()=>watchSound());
   assert.equal(await page.evaluate(()=>crossGate()),'新收藏');

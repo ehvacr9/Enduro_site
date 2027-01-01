@@ -54,7 +54,7 @@ if(location.protocol.startsWith('http')){
 <div id="tools"><button id="skyLaunch" title="3D 自由飛行 (F)" aria-label="3D 自由飛行"><i data-icon="fly"></i><span>3D 飛行</span></button><button id="weatherSelect" title="騎乘環境 (T)" aria-label="騎乘環境"></button><button id="collect" aria-label="水晶球成就" title="水晶球收藏架"><i data-icon="globe"></i><span>成就</span></button><button id="profileOpen" aria-label="個人設定" title="個人設定"><i data-icon="profile"></i><span>個人設定</span></button><button id="info" aria-label="路線情報" title="路線情報"><i data-icon="map"></i><span>路線情報</span></button><button id="keys" aria-label="操作說明" title="操作說明"><i data-icon="keys"></i><span>操作說明</span></button><button class="sound square" aria-label="聲音開關"></button><button id="full" class="square" data-fullscreen aria-label="切換全螢幕" title="切換全螢幕"><i data-icon="full"></i></button></div>
 <div id="garageBar">
 <div id="spin"><i data-icon="rotate"></i><span>左右旋轉　上下俯仰　滾輪縮放</span></div>
-<button id="routeSelect" title="路線鎖定 (N)"><span id="trackLayout" aria-hidden="true"></span><span><small>路線鎖定　<span id="routeDist"></span></small><b id="routeLabel"></b></span><i data-icon="right"></i></button>
+<button id="routeSelect" title="台灣地圖・選擇場地 (N)" aria-haspopup="dialog"><span id="trackLayout" aria-hidden="true"></span><span><small>台灣地圖 <span id="routeDist"></span></small><b id="routeLabel"></b></span><i data-icon="right"></i></button>
 <div id="prepTools">
  <button id="kitOpen" title="穿裝備"><i data-icon="outfit"></i><span>穿裝備</span></button>
  <button id="wash" title="去洗車" aria-label="去洗車"><i data-icon="wash"></i><span>去洗車</span></button>
@@ -282,6 +282,24 @@ if(location.protocol.startsWith('http')){
  </footer>
 </section>
 </dialog>
+<dialog id="island" aria-labelledby="islandTitle">
+ <div class="twLayout">
+  <header><div class="cap"><i class="slash"></i> TAIWAN ENDURO</div><h2 id="islandTitle">選擇場地</h2></header>
+  <button id="islandExit" aria-label="關閉台灣地圖">×</button>
+  <section class="twChart" aria-label="台灣地圖">
+   <div class="twFrame">
+    <canvas id="twLand" width="1152" height="1320" aria-hidden="true"></canvas>
+    <svg viewBox="0 0 576 660" aria-hidden="true" class="twLines"></svg>
+   </div>
+   <div class="twCompass" aria-hidden="true">N<svg viewBox="0 0 24 30"><path d="M12 1L22 28L12 22L2 28Z" fill="#fffcdf"/><path d="M12 1L22 28L12 22Z" fill="#548b85"/></svg></div>
+  </section>
+  <section class="twRail" aria-label="開放場地">
+   <div class="twHint">選擇亮起的地標，查看騎乘路線。</div>
+   <div id="twPlaces"></div>
+  </section>
+  <button id="twSchool"><i data-icon="flag"></i>新手教學 <span>虛擬訓練場　›</span></button>
+ </div>
+</dialog>
 <section id="planner" hidden aria-label="路線鎖定">
  <aside id="routePane">
   <div id="routeScroll">
@@ -294,7 +312,7 @@ if(location.protocol.startsWith('http')){
    </div>
    <p id="routeNote"></p>
   </div>
-  <div id="routeActions"><button id="coastalTrial">水牛坑</button><button class="cta" id="lockRoute"><i data-icon="lock"></i>確認路線</button></div>
+  <div id="routeActions"><button id="coastalTrial">台灣地圖</button><button class="cta" id="lockRoute"><i data-icon="lock"></i>確認路線</button></div>
  </aside>
  <div id="boardMap">
   <canvas id="netmap" aria-label="選路地圖，預設北方朝上，拖曳平移，以游標為中心滾輪縮放，雙指縮放，Q、E 每次旋轉 90 度，N 回到北方朝上，點選地圖定位"></canvas>

@@ -210,7 +210,7 @@ const {pathToFileURL}=require('node:url');
   const hands=await page.evaluate(()=>checkHands());
   assert.equal(hands.length,19);
   hands.forEach((error,i)=>assert.ok(error<1e-6,'Thumb misaligned on bike '+i+' by '+error));
-  await page.click('#routeSelect');await page.click('[data-route="0"]');await page.click('#lockRoute');
+  await page.click('#routeSelect');await page.click('#twForest');await page.click('[data-route="0"]');await page.click('#lockRoute');
   await page.click('#start');
   await page.click('#chooseArrows');
   await page.waitForSelector('#hud');

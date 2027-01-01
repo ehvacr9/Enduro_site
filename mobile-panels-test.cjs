@@ -60,10 +60,10 @@ const fs=require('node:fs');
    await page.keyboard.press('End');await page.keyboard.press('Enter');
    assert.equal(await page.getAttribute('#shelfMenu [aria-selected=true]','data-bike'),'18');
    await page.tap('#close');
-   await page.tap('#routeSelect');await page.tap('[data-route="0"]');await page.tap('#lockRoute');
+   await page.tap('#routeSelect');await page.tap('#twForest');await page.tap('[data-route="0"]');await page.tap('#lockRoute');
    await page.tap('#info');await inspect('.dialog,#accept,#close,.routeOverview,.routeSections,#cpPicker,#cpNext,#sectionPlan','routeInfo'+width+'x'+height);
    await page.tap('#cpNext');assert.equal(await page.inputValue('#cpPicker'),'1');
-   await page.tap('#close');await page.tap('#routeSelect');await page.tap('#routes .lesson');await page.tap('#lockRoute');
+   await page.tap('#close');await page.tap('#routeSelect');await page.tap('#twSchool');await page.tap('#routes .lesson');await page.tap('#lockRoute');
    console.log('PASS help and bike menu',width,height)
   }
   assert.deepEqual(errors,[])

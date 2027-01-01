@@ -194,7 +194,7 @@ const assert=require('node:assert/strict');
   assert.ok(await page.isVisible('#pauseHome'));
   await tap('#pauseHome');await tap('#confirmOK');
   console.log('Steering, cancellation, braking and in-gear stall passed');
-  await tap('#routeSelect');await tap('[data-route="0"]');await tap('#lockRoute');
+  await tap('#routeSelect');await tap('#twForest');await tap('[data-route="0"]');await tap('#lockRoute');
   await tap('#start');await page.waitForSelector('#hud');await page.waitForSelector('#countdown',{state:'hidden'});
   await checkPad();
   assert.equal(await page.locator('[data-fullscreen]').count(),0);

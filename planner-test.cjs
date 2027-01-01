@@ -85,7 +85,7 @@ function observeMap(){
   await page.route(/\/game\.js(?:\?.*)?$/,r=>r.fulfill({contentType:'text/javascript',body:code}));
   await page.goto(pathToFileURL('dist/index.html').href);
   await page.click('#introSkip');
-  await page.waitForSelector('#loader',{state:'hidden'});await page.click('#routeSelect');
+  await page.waitForSelector('#loader',{state:'hidden'});await page.click('#routeSelect');await page.click('#twForest');
   const checkOpening=async()=>assert.ok(await page.evaluate(()=>northUp()),'map and compass must open north-up at full extent');
   await checkOpening();
   await page.click('[data-route="0"]');
@@ -114,7 +114,7 @@ function observeMap(){
   assert.equal((await zoom())[2],facing);
   await page.click('#zoomMore');await page.click('[data-route="4"]');await page.waitForFunction(()=>turned());
   assert.equal((await zoom())[2],facing);await page.evaluate(()=>mapAudit());
-  await page.click('#planCancel');await page.click('#routeSelect');await checkOpening();
+  await page.click('#planCancel');await page.click('#routeSelect');await page.click('#twForest');await checkOpening();
   await page.click('#planLeft');await page.waitForFunction(()=>turned());
   const sizes=[[1280,720],[1920,1080],[390,844],[844,390],[1024,768]];
   for(const [width,height] of sizes){
@@ -147,7 +147,7 @@ function observeMap(){
   await page.keyboard.press('m');await page.waitForSelector('#planner.expand');await checkOpening();
   await page.keyboard.press('q');await page.waitForFunction(()=>turned());
   await page.keyboard.press('m');assert.equal((await zoom())[2],-Math.PI/2);
-  await page.click('#planCancel');await page.click('#routeSelect');await checkOpening();
+  await page.click('#planCancel');await page.click('#routeSelect');await page.click('#twForest');await checkOpening();
   assert.deepEqual(errors,[]);
   console.log('Passed planner fit, orientation, fixed framing, zoom, expand and reduced motion')
  }finally{await browser.close()}

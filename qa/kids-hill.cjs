@@ -107,7 +107,7 @@ function fixture(){
   if(basic)source=source.replace('prepareField(),kidsHill.load()','prepareField(),null');
   await page.route(/\/game\.js(?:\?.*)?$/,r=>r.fulfill({contentType:'text/javascript',body:source}));
   await page.goto(pathToFileURL('dist/index.html').href);
-  for(const selector of ['#introSkip','#routeSelect','[data-route="0"]','#lockRoute','#start'])await page.click(selector);
+  for(const selector of ['#introSkip','#routeSelect','#twForest','[data-route="0"]','#lockRoute','#start'])await page.click(selector);
   await page.waitForFunction(()=>hillQA.state()==='ride'||document.querySelector('#loader.failed'));
   assert.equal(await page.evaluate(()=>hillQA.state()),'ride');
   await page.waitForSelector('#countdown',{state:'hidden'});await page.keyboard.press('e');

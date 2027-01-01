@@ -43,7 +43,7 @@ function install(){
 }
 phoneTest(install,async page=>{
  if(process.argv.includes('--pilot')){
-  await page.tap('#introSkip');await page.tap('#routeSelect');await page.tap('[data-route="0"]');
+  await page.tap('#introSkip');await page.tap('#routeSelect');await page.tap('#twForest');await page.tap('[data-route="0"]');
   await page.tap('#lockRoute');await page.tap('#start');await page.tap('#chooseArrows');
   await page.waitForSelector('#hud');await page.waitForSelector('#countdown',{state:'hidden'});
   await page.tap('#pilot');

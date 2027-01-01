@@ -69,7 +69,7 @@ phoneTest(inspect,async(page,send)=>{
   await page.waitForSelector('#turnPrompt',{state:'detached'});
   await page.waitForTimeout(340);await settle()
  }
- await page.waitForSelector('#introSkip');await tap('#introSkip');await tap('#routeSelect');
+ await page.waitForSelector('#introSkip');await tap('#introSkip');await tap('#routeSelect');await tap('#twSchool');
  for(const t of [false,true]){await rotate(t);await pinch('netmap',t)}
  await tap('#lockRoute');await rotate(false);await tap('#start');
  await page.waitForSelector('#chooseArrows');await tap('#chooseArrows');

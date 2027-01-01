@@ -435,7 +435,7 @@ $('pilot').onclick=togglePilot;
 $('keys').onclick=$('rideKeys').onclick=showKeys;$('pause').onclick=controls;$('start').onclick=begin;$('info').onclick=info;$('home').onclick=confirmHome;
 window.addEventListener('keydown',e=>{
  let k=e.code;
- if($('actionConfirm').open||$('menu').inert||$('namePad')?.open||crystalViewer.active||$('introGuide').open||$('steeringChoice').open)return;
+ if($('island').open||$('actionConfirm').open||$('menu').inert||$('namePad')?.open||crystalViewer.active||$('introGuide').open||$('steeringChoice').open)return;
  if(e.isComposing||e.keyCode===229)return;
  if(wardrobe.active){wardrobe.keydown(e);return}
  if(mode==='ride'&&p.finishShot){

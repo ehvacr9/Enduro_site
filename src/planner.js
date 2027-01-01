@@ -66,7 +66,7 @@ function fillSpots(id,route,initial){
  scout.points=spotList(route);
  $(id).innerHTML='<option value="-1">'+initial+'</option>'+scout.points.map((q,i)=>'<option value="'+i+'">'+q.name+'</option>').join('')
 }
-function openPlanner(big=false){
+function openPlanner(big=false,index=garageRouteIndex()){
  if(mode!=='garage')return;
  leaveGaragePreview();clearKeys();mode='plan';soundSet();mouse=null;spin=0;
  $('menu').hidden=$('back').hidden=true;$('planner').hidden=false;scout.index=garageRouteIndex();cancelPlanInput();
@@ -82,7 +82,7 @@ function openPlanner(big=false){
  }
  // 從車庫開啟時以北朝上取景，選路期間保留玩家旋轉的方位。
  settlePlanTurn(0);
- setExpand(big,false);selectPlan(garageRouteIndex(),false);
+ setExpand(big,false);selectPlan(index,false);
  orientationGuide.did('routeSelect')
 }
 function leavePlan(commit=false){
@@ -96,11 +96,10 @@ function leavePlan(commit=false){
  settlePlanTurn();cancelPlanInput();lastChoice=-1;resize();$('routeSelect').focus({preventScroll:true});
  orientationGuide.did('lockRoute')
 }
-$('coastalTrial').onclick=()=>selectPlan(garageRoutes[scout.index].coastal?selectedTrail:garageRoutes.indexOf(coastMap.load()));
+$('coastalTrial').onclick=()=>islandPicker.open();
 function selectPlan(i,animate=true){
  cancelPlanInput();
  const r=garageRoutes[i];scout.index=i;scout.target=null;surveyPaths(r);
- $('coastalTrial').textContent=r.coastal?'光華坑':'水牛坑';
  $('routes').hidden=!!r.coastal;
  scout.spawn=r.spawn;
  for(const btn of $('routes').children)btn.setAttribute('aria-pressed',Number(btn.dataset.route)===i);

@@ -393,7 +393,7 @@ function observe(){
   await page.route(/\/game\.js(?:\?.*)?$/,r=>r.fulfill({contentType:'text/javascript',body:code}));
   await page.goto(pathToFileURL('dist/index.html').href);
   await page.click('#introSkip');
-  await page.click('#routeSelect');await page.click('[data-route="0"]');await page.click('#lockRoute');
+  await page.click('#routeSelect');await page.click('#twForest');await page.click('[data-route="0"]');await page.click('#lockRoute');
   await page.click('#info');
   assert.equal(await page.locator('#filmGuide .filmPace').count(),34);
   assert.equal(await page.locator('#branchGuide .filmLine').count(),8);
@@ -665,14 +665,14 @@ function observe(){
   await page.click('#return');
   console.log('Passed takeover, timed recovery, first-person fall, nickname, horn, personal results and private sync');
   for(const id of [1,2,3]){
-   await page.click('#routeSelect');await page.click('[data-route="'+id+'"]');await page.click('#lockRoute');
+   await page.click('#routeSelect');await page.click('#twForest');await page.click('[data-route="'+id+'"]');await page.click('#lockRoute');
    await page.click('#start');await page.waitForSelector('#hud');await page.waitForSelector('#countdown',{state:'hidden'});
    await startEngine();
    if(id%2)await k.press('v');
    await verifyFinish(id);
    await page.click('#return')
   }
-  await page.click('#routeSelect');await page.click('[data-route="4"]');await page.click('#lockRoute');
+  await page.click('#routeSelect');await page.click('#twForest');await page.click('[data-route="4"]');await page.click('#lockRoute');
   await page.click('#start');await page.waitForSelector('#hud');await page.waitForSelector('#countdown',{state:'hidden'});
   await startEngine();
   await k.down('Space');await k.press('ShiftLeft');await k.down('ArrowUp');await k.up('Space');await page.waitForFunction(()=>readRide().trip>2);

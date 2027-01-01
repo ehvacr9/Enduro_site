@@ -53,7 +53,7 @@ function trackSignals(){
    await page.evaluate(()=>{clicks.length=samples.length=0})
   };
   const key=page.keyboard;
-  await page.click('#routeSelect');await page.click('[data-route="0"]');await page.click('#lockRoute');
+  await page.click('#routeSelect');await page.click('#twForest');await page.click('[data-route="0"]');await page.click('#lockRoute');
   await start();
   assert.deepEqual(await page.evaluate(()=>readySounds()),['honda/select','honda/cancel','honda/on','honda/off']);
   await key.down('z');await key.down('z');await key.up('z');

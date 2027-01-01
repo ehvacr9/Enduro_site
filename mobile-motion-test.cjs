@@ -394,7 +394,7 @@ phoneTest(install,async(page,send)=>{
  for(const route of [0,4]){
   if(route!==0)await tap('#pause');
   await tap('#pauseHome');await tap('#confirmOK');
-  await tap('#routeSelect');await tap('[data-route="'+route+'"]');await tap('#lockRoute');
+  await tap('#routeSelect');await tap('#twForest');await tap('[data-route="'+route+'"]');await tap('#lockRoute');
   await page.evaluate(()=>lean(19));
   await tap('#start');await page.waitForFunction(()=>probe().mode==='ride');
   assert.ok(await page.evaluate(()=>probe().tilt>.4));

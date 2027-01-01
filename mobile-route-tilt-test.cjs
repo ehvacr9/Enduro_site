@@ -16,7 +16,7 @@ function install(){
 }
 async function direct(page,route){
  const select=async id=>{
-  await page.tap('#routeSelect');await page.tap('[data-route="'+id+'"]');
+  await page.tap('#routeSelect');await page.tap('#twForest');await page.tap('[data-route="'+id+'"]');
   await page.tap('#lockRoute');await page.tap('#start')
  };
  const hold=(roll,pitch=35)=>page.evaluate(([r,p])=>grip(r,p),[roll,pitch]);

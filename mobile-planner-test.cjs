@@ -36,7 +36,7 @@ const assert=require('node:assert/strict');
    await page.setViewportSize({width,height});
    await client.send('Emulation.setSafeAreaInsetsOverride',{insets});
    await frame();
-   await tap('#routeSelect');await frame();
+   await tap('#routeSelect');await tap('#twForest');await frame();
    assert.ok(await page.isVisible('#planner'));
    assert.ok(await page.isVisible('#routeNote')&&await page.isHidden('#routeBrief'));
    assert.equal(await page.locator('#routes button').count(),6);

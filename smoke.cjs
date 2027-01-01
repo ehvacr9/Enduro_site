@@ -42,7 +42,7 @@ try{
  await page.keyboard.press('Escape');assert.equal(await guide.count(),0);
  console.log('Ride invitation, garage access, opt-out, legacy preference and replay passed');
  await page.click('#next');
- await page.click('#routeSelect');
+ await page.click('#routeSelect');await page.click('#twForest');
  await page.waitForSelector('#planner');
  await page.click('[data-route="0"]');await page.click('#lockRoute');
  // Keep the 90 s regression limit and report the last completed stage.

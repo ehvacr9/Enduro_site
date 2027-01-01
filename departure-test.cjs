@@ -354,7 +354,7 @@ async function tour(browser,mobile,width,height,reduced,edge=0){
    await press('#kitRack button:nth-child(2)');await press('#kitOptions button:nth-child(2)');
    await press('#kitApply');await page.waitForSelector('#wardrobe:not([inert])');
    assert.ok(await saved());await press('#kitBack');await page.waitForSelector('#menu:not(.dressing):not([inert])');
-   await press('#routeSelect');
+   await press('#routeSelect');await press('#twForest');
    await press('#routes [data-route="1"]');await press('#lockRoute');
    await press('#keys');await press('#introReplay');await inspect('welcome','replay')
   }

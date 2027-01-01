@@ -43,7 +43,7 @@ phoneTest(probe,async page=>{
  const errors=[];
  page.on('console',m=>{if(/Shader Error|INVALID_OPERATION|GL_INVALID|CONTEXT_LOST|VALIDATE_STATUS/i.test(m.text())&&!errors.length)errors.push(m.text().slice(0,1000))});
  const status=()=>page.evaluate(()=>trailStatus());
- await page.tap('#introSkip');await page.tap('#routeSelect');await page.tap('[data-route="0"]');
+ await page.tap('#introSkip');await page.tap('#routeSelect');await page.tap('#twForest');await page.tap('[data-route="0"]');
  await page.tap('#lockRoute');await page.tap('#start');await page.tap('#chooseArrows');
  await page.waitForFunction(()=>trailStatus().mode==='ride');
  const ride=await status();assert.ok(ride.finish&&ride.first);assert.equal(ride.fleet,0);assert.equal(ride.near,0);
