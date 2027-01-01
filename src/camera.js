@@ -159,6 +159,7 @@ function poseThumb(horn,contact,reach,travel){
  tip.quaternion.setFromUnitVectors(up,end.sub(tip.position).normalize())
 }
 function moveControls(m,brake,clutch,open,h){
+ if(m.semiAuto)clutch=0;
  const d=m.instruments;
  d.brake=approach(d.brake,brake,24,h);d.clutch=touchRide&&mode==='ride'?clutch:approach(d.clutch,clutch,34,h);
  for(let a of d.levers)a.lever.rotation.y=-a.s*(a.s===1?d.brake:d.clutch)*.285;

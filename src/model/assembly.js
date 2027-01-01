@@ -72,7 +72,10 @@ function* assembleBike(index){
  let model={vents,optics,fork,rear,carrier,barSet,guards,tail,root,frame,lean,front,back,steer,fw,bw,swing,l,frontR,rearR,seat};
  installDrive(model,i);yield;
  rearPedalSet(model,i);yield;
- yield* makeCockpit(model,i);yield;
+ yield* makeCockpit(model,i);
+ model.semiAuto=!!spec.semiAuto;
+ if(spec.semiAuto)for(const {s,lever} of model.instruments.levers)if(s<0)lever.visible=false;
+ yield;
  installKickStart(model,spec.code);
  pose(model,0,0,0,0,0,0,0);
  return model

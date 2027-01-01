@@ -20,7 +20,7 @@ const bikes=[
  {make:'KTM',name:'450 Rally',tag:'長程拉力',desc:'Rally Replica 的三油箱、固定導航塔與長軸距適合高速碎石路。入窄彎提早煞車，利用四行程收油減速。',paint:[0xf8f8f7,0xff5b09,0x22252a],width:1.02,idle:2250,code:'RALLY'},
  {make:'Sherco',name:'300 SE Factory',tag:'化油器耐力',desc:'PWK 36 化油器與 2% 預混油。短終傳搭配 330 mm 後輪行程，濕滑路段可提早升檔，減少後輪空轉。',paint:[0x1148ca,0xe4fa16,0x112051],width:.932,idle:2000,code:'SE300'},
  {make:'Honda',name:'XLR250',code:'XLR',modelIndex:8,tag:'經典氣冷林道',desc:'日規 XLR250R。腳發單缸、六檔密齒，長坡可留在中高轉。',paint:[0xf7f4e9,0xd42c30,0x284a96],width:.94,idle:1350},
- {make:'Honda',name:'CT125',code:'CT',modelIndex:7,tag:'輕旅獵人',desc:'窄車身、低座高與四檔變速箱，適合沿池畔慢慢探索。',paint:[0xba2921,0x24282a,0xeeece3],width:.82,idle:1400}
+ {make:'Honda',name:'CT125',code:'CT',semiAuto:true,modelIndex:7,tag:'輕旅獵人',desc:'窄車身、低座高與四檔變速箱，適合沿池畔慢慢探索。',paint:[0xba2921,0x24282a,0xeeece3],width:.82,idle:1400}
 ];
 const groups=['水冷單缸','高轉單缸','二行程','水冷單缸','氣冷單缸','水平對臥','氣冷單缸','氣冷單缸','氣冷單缸','氣冷單缸','氣冷單缸','二行程單缸','水冷單缸',
  '氣冷二行程','氣冷單缸','水冷二行程','水冷二行程','水冷單缸','水冷二行程','氣冷單缸','氣冷單缸'
@@ -148,7 +148,7 @@ const calibrations=[
   primary:3.421,gearSet:[2.5,1.55,1.15,.923],finalDrive:2.714,
   curve:[[1400,5.3],[2600,8.9],[3900,10.4],[4750,11],[6250,10.24],[7000,8.6],[8100,5.7]],
   eff:.86,response:11,spool:16,drag:.94,grip:.98,turn:1.17,lockDeg:39,dive:.76,pull:.88,cut:126,
-  output:'6.7 kW／6,250 rpm，11 Nm／4,750 rpm',notes:'四檔獵人。使用遊戲共用換檔操作，懸吊與聲音為模擬值。',refs:['https://www.honda.co.jp/CT125/cq_img/25_CT125_catalog.pdf#page=5']}
+  output:'6.7 kW／6,250 rpm，11 Nm／4,750 rpm',notes:'四檔獵人。自動離心離合器，收油踩檔，懸吊與聲音為模擬值。',refs:['https://www.honda.co.jp/CT125/cq_img/25_CT125_catalog.pdf#page=5']}
 ];
 return {bikes,groups,calibrations};
 }

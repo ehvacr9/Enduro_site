@@ -93,7 +93,7 @@ function handHUD(){
  hudText('handTitle',down?'原地扶車':'牽車脫困');
  hudText('handLoad',b.mass+' kg　坡度 '+round(Math.tan(p.roadPitch)*100)+'%');
  hudText('handStatus',down?'引擎已熄火 · '+(touchRide?'按住下方按鈕':'按住空白鍵')+'約 '+a.seconds.toFixed(1)+' 秒':
-  a.blocked?'受阻 · 改向側移或呼叫救援':(p.stalled?'已熄火':'已拉離合')+' · '+(touchRide?'按住移動，放開停止':'方向鍵移動，J 回車上'));
+  a.blocked?'受阻 · 改向側移或呼叫救援':(p.stalled?'已熄火':b.semiAuto?'自動分離':'已拉離合')+' · '+(touchRide?'按住移動，放開停止':'方向鍵移動，J 回車上'));
  if(down){
   $('handLift').style.setProperty('--raised',a.raised*100+'%');
   hudText('handLift','按住扶車　'+floor(a.raised*100)+'%')

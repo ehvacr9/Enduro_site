@@ -96,7 +96,24 @@ const ridePad=(()=>{
   clutchTrack=null;setPull(0,timeStamp,!deliberate)
  }
  // 每幀只讀一次實際拉桿，包含換檔回彈。手指遮住拉桿時仍能看檔位旁的指示燈。
+ const shiftUp=document.querySelector('#ridePad [data-control="ShiftLeft"]');
+ const shiftDown=document.querySelector('#ridePad [data-control="ControlLeft"]');
  function paintClutch(){
+  const semi=!!b.semiAuto;
+  if(rideHUD.classList.contains('semiAuto')!==semi){
+   rideHUD.classList.toggle('semiAuto',semi);
+   $('padModes').setAttribute('aria-label',semi?'騎姿':'離合器與騎姿');
+   shownPull=shownState=undefined
+  }
+  const rotate=semi&&!p.neutral&&canRotateNeutral();
+  const up=rotate&&p.gear===4?'4→N':'升檔',down=rotate&&p.gear===1?'1→N':'降檔';
+  if(shiftUp.lastChild.textContent!==up)shiftUp.lastChild.textContent=up;
+  if(shiftDown.lastChild.textContent!==down)shiftDown.lastChild.textContent=down;
+  if(semi){
+   const state=!p.pressure?'open':p.pressure===1?'closed':'friction';
+   if(gearLamp.dataset.clutch!==state)gearLamp.dataset.clutch=state;
+   return
+  }
   if(profile!==b.friction){
    profile=b.friction;shownPull=undefined;
    clutch.style.setProperty('--bite',profile.bite);
@@ -232,7 +249,7 @@ const ridePad=(()=>{
   if(starter.hidden!==running){starter.hidden=running;$('padCare').hidden=!running}
   // 入檔時先拉離合；所有檔位都可直接重新發動。
   const restart=p.stalled&&!p.ignitionPending&&!p.recovery&&!p.fall&&!p.backTime;
-  const next=p.walk.locked>=pushDelay?clutch:
+  const next=b.semiAuto?(restart?(p.neutral?starter:p.gear===4?shiftUp:shiftDown):null):p.walk.locked>=pushDelay?clutch:
    restart&&!p.walk.hold?(!p.neutral&&!keys.Space?clutch:starter):null;
   if(next!==highlighted){
    highlighted?.classList.remove('nextStep');
@@ -295,7 +312,7 @@ const ridePad=(()=>{
    const button=touches.get(e.pointerId);
    if(button&&(e.type==='pointercancel'||e.type==='lostpointercapture')&&
       (button===clutch||button.dataset.control==='ShiftLeft'||button.dataset.control==='ControlLeft')){
-    p.padShift=p.lessonShift=null;
+    p.pedalKey=p.padShift=p.lessonShift=null;
     for(let i=steeringEvents.length-1;i>=0;i--){
      const item=steeringEvents[i];
      if(item.fromPad&&(item.code==='ShiftLeft'||item.code==='ControlLeft'))steeringEvents.splice(i,1)

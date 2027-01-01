@@ -121,4 +121,4 @@
 | XLR250 | 方形頭燈，前後方向燈。[資料](https://global.honda/jp/news/1993/2931122.html) | 共用 CRF300L 模擬音。 |
 | CT125 | 圓形 LED 頭燈。[資料](https://www.honda.co.jp/CT125/cq_img/25_CT125_catalog.pdf#page=5) | 共用 CRF150L 模擬音。 |
 
-兩車按原廠軸距、車重、座高與變速比設定。懸吊阻尼與聲音採相近車型的遊戲參數，CT125 沿用共用換檔操作。
+兩車按原廠軸距、車重、座高與變速比設定。懸吊阻尼與聲音採相近車型的遊戲參數，CT125 採自動離心離合器，接合轉速與接合時間為遊戲模擬值。換檔方式參考 [Honda CT125 操作手冊第 33 頁](https://2rom-prd-data.hondamotopub.com/om/BWH/CT125/2023/31K2EA200_web%20CT125%202023.pdf#page=37) 的停車循環四檔版本。

@@ -184,7 +184,7 @@ async function exercise(browser,id,[device,...sizes]){
   if(key==='game.js'){
    // Local QA only. Enter the actual single-practice and finish handlers without a full lap.
    const body=fs.readFileSync('dist/game.js','utf8').replace('thumbnails();choose(0);',
-    `window.qaRide=()=>({mode,elapsed:trip.metres,x:p.x,z:p.z,v:p.v,beat:countNumber,eye:airCam.position.toArray(),yaw:flight.yaw,pitch:flight.pitch});
+    `window.qaRide=()=>({mode,gear:p.neutral?0:p.gear,ready:!p.stalled&&!p.cranking&&!p.shift,elapsed:trip.metres,x:p.x,z:p.z,v:p.v,beat:countNumber,eye:airCam.position.toArray(),yaw:flight.yaw,pitch:flight.pitch});
     window.qaDrill=key=>{pauseRide();check=plan.targets.length;retryLesson(key==='leg'?legLesson:liftLesson)};
     window.qaWrongTurn=()=>{
      const loop=record.station.eight,m=loop.first-6,q=along((loop.right+loop.second)/2-7);
@@ -392,6 +392,23 @@ async function exercise(browser,id,[device,...sizes]){
    if(process.env.QA_GARAGE_ONLY==='1')return;
    await tap('#journeyGo');await wait('#chooseArrows',180000);await tap('#chooseArrows');
    await wait('#padStart',180000);await page.waitForFunction(()=>qaRide().mode==='ride');
+   assert.equal(await page.isVisible('#padClutch'),false);
+   await tap('#padStart');await page.waitForFunction(()=>qaRide().ready);
+   for(const gear of [1,2,3,4,0]){
+    await tap('#ridePad [data-control="ShiftLeft"]');
+    await page.waitForFunction(g=>qaRide().gear===g&&qaRide().ready,gear);
+    if(gear===4)await shot('ct125-ride','#hud','#padGas #pause #miniOpen');
+   }
+   await tap('#ridePad [data-control="ShiftLeft"]');
+   await page.waitForFunction(()=>qaRide().gear===1&&qaRide().ready);
+   await page.keyboard.down('ArrowUp');
+   await page.waitForFunction(()=>qaRide().v>.6,null,{timeout:30000});
+   await page.keyboard.up('ArrowUp');
+   await page.keyboard.down('ArrowDown');
+   await page.waitForFunction(()=>qaRide().v<.05&&qaRide().ready);
+   await page.keyboard.up('ArrowDown');
+   await tap('#ridePad [data-control="ControlLeft"]');
+   await page.waitForFunction(()=>qaRide().gear===0&&qaRide().ready);
    await tap('#miniOpen');await wait('#atlas[open]');await settle();
    await shot('offroad-atlas','#atlas','#atlasExit #mapFit');await tap('#atlasExit');
    await page.waitForFunction(()=>localStorage.getItem('enduro/offroad/1/local'));
@@ -416,6 +433,7 @@ async function exercise(browser,id,[device,...sizes]){
    if(await page.isVisible('#chooseArrows'))await tap('#chooseArrows');
    await wait('#padStart',180000);
    await page.waitForFunction(()=>qaRide().mode==='ride');await settle();
+   assert.ok(await page.isVisible('#padClutch'));
    await shot('coast-riding','#hud','#miniOpen #pause');
    await tap('#miniOpen');await wait('#atlas[open]');await settle();
    await shot('offroad-coast-atlas','#atlas','#atlasExit #mapFit');

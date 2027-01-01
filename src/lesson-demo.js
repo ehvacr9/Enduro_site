@@ -4,6 +4,11 @@ function lessonBriefing(i){
  const shift=gear=>['收油，按住 [空白鍵]','按 [左 Shift] 升到'+gear+'檔','放開 [空白鍵]，順勢補 [↑]'];
  const left=tilt?'手機向左傾斜':'輕點 [←]',right=tilt?'手機向右傾斜':'輕點 [→]';
  const body=back=>tilt&&tiltSteering.hasPitch?bodyCue(back):back?'按住 [S] 後傾':'按住 [W] 前傾';
+ if(b.semiAuto){
+  if(i===liftLesson)return ['收油減速','從橫木旁繞行','回到練習路線'];
+  if(!i)return ['左右轉向再回正',touchRide?'點[發動]':'按 [E] 發動',touchRide?'點[升檔]入一檔':'按 [左 Shift] 入一檔',touchRide?'上推[油門]起步':'按 [↑] 起步'];
+  if([secondLesson,thirdLesson,fourthLesson,downLesson].includes(i))return ['收油',i===downLesson?(touchRide?'點[降檔]':'按 [左 Ctrl] 降檔'):(touchRide?'點[升檔]':'按 [左 Shift] 升檔'),'鬆開按鍵，再輕補油']
+ }
  if(i===liftLesson){
   const clear=touchRide?'越過橫木就鬆開[油門]':'越過橫木就放開 [↑]';
   const land=body(false)+'，讓前輪落地';
@@ -103,7 +108,7 @@ function showPracticeDemo(i,place,format){
  const meters=shift||pop||i===0;
  const cones=i===gateLesson,reduce=matchMedia('(prefers-reduced-motion: reduce)').matches;
  if(i!==legLesson){
-  el('.lever').style.display=meters?'':'none';
+  el('.lever').style.display=meters&&!b.semiAuto?'':'none';
   el('.course').style.display=cones?'':'none'
  }
  const bank=el('.bank'),back=el('.back'),ground=el('.ground'),knee=el('.knee'),toe=el('.toe');

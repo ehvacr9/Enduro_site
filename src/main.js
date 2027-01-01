@@ -32,7 +32,7 @@ function hud(t){
  let s=segment(p.s),slope=round(Math.tan(p.roadPitch)*100),speed=reading.km;
  hudText('segment',p.distance>width(p.s)+.6?'林間草坡':fieldName(p.s));
  const gap=touchRide?'\u2002':'　';
- hudText('road',(p.woodTime>0?p.woodName:p.brush>.37?'草叢':sector?.name||surfaceData[p.surface][0])+gap+(slope>0?'+':'')+slope+'%'+gap+(p.recovery?'救援中':p.fall?'倒車':p.air?'騰空':p.ignitionPending?(p.clutch>.2?'離合器'+gap+'待發動':'待發動'):p.cranking?'發動中':p.stalled?'熄火':p.lift>.12?p.liftKind:p.bal<-.22?'前傾':p.bal>.22?'後傾':p.clutch>.2?'離合器':p.stand>.55?'站立':p.neutral?'空檔':''));
+ hudText('road',(p.woodTime>0?p.woodName:p.brush>.37?'草叢':sector?.name||surfaceData[p.surface][0])+gap+(slope>0?'+':'')+slope+'%'+gap+(p.recovery?'救援中':p.fall?'倒車':p.air?'騰空':p.ignitionPending?(!b.semiAuto&&p.clutch>.2?'離合器'+gap+'待發動':'待發動'):p.cranking?'發動中':p.stalled?'熄火':p.lift>.12?p.liftKind:p.bal<-.22?'前傾':p.bal>.22?'後傾':!b.semiAuto&&p.clutch>.2?'離合器':p.stand>.55?'站立':p.neutral?'空檔':''));
  let bend=plan.free||!p.nav||p.nav.rejoin||p.nav.dist>5?0:delta(along(p.nav.metres+clamp(abs(p.v)*1.8,12,31)).heading-along(p.nav.metres+4).heading);
  if(speed>29&&abs(bend)>.53&&notice<=0&&p.v>0)tell(bend>0?'右彎　收油減速  →':'←  左彎　收油減速',.8);
  modeHUD();navHUD();handHUD();
@@ -41,7 +41,7 @@ function hud(t){
  $('hud').classList.toggle('fallen',!!p.fall||!!p.backTime);
  hudText('camLabel',helmetActive()?'第一人稱':'第三人稱');
  const w=p.walk,leg=abs(p.leg)>.08;
- const blockedPush=w.locked>=pushDelay;
+ const blockedPush=!b.semiAuto&&w.locked>=pushDelay;
  if(p.restartNotice){
   if(!p.stalled||p.recovery||p.fall||p.pilot)p.restartNotice=false;
   else if(!w.hold&&!w.locked&&!keys.ArrowDown){
@@ -80,7 +80,7 @@ function hud(t){
    tell(!leg&&side&&p.v<6&&abs(p.lean)>.17?(side<0?'A 左腳支撐':'D 右腳支撐'):'車身失穩　收油、回正',.72)
   }
  }
- const guide=p.pilot?'自動駕駛　<kbd>U</kbd> 關閉':p.ignitionPending?'空檔　<kbd>E</kbd> 發動引擎':p.cranking?'發動中…':p.stalled?restartHint().replace(/空白鍵|左 Ctrl|\bE\b/g,key=>'<kbd>'+(key==='空白鍵'?'Space':key)+'</kbd>'):p.neutral?'空檔　<kbd>Space</kbd> + <kbd>左 Shift</kbd> 入一檔　<kbd>↑</kbd> 油門':'<kbd>Space</kbd> 離合器　<kbd>左 Shift</kbd> 升檔　<kbd>左 Ctrl</kbd> 降檔';
+ const guide=p.pilot?'自動駕駛　<kbd>U</kbd> 關閉':p.ignitionPending?'空檔　<kbd>E</kbd> 發動引擎':p.cranking?'發動中…':p.stalled?restartHint().replace(/空白鍵|左 Ctrl|\bE\b/g,key=>'<kbd>'+(key==='空白鍵'?'Space':key)+'</kbd>'):b.semiAuto?(p.neutral?'空檔　<kbd>左 Shift</kbd> 入一檔　<kbd>↑</kbd> 油門':'收油　<kbd>左 Shift</kbd> '+(p.gear===4&&canRotateNeutral()?'回 N':'升檔')+'　<kbd>左 Ctrl</kbd> 降檔'):p.neutral?'空檔　<kbd>Space</kbd> + <kbd>左 Shift</kbd> 入一檔　<kbd>↑</kbd> 油門':'<kbd>Space</kbd> 離合器　<kbd>左 Shift</kbd> 升檔　<kbd>左 Ctrl</kbd> 降檔';
  if(guide!==guideMarkup){$('guide').innerHTML=guide;guideMarkup=guide}
 
 }
@@ -143,12 +143,13 @@ function readSteering(at){
    if(e.cancelPop)p.heldClutch=p.impulse=0;
    ridePad.sample(e.axis,e.value);continue
   }
+  if(b.semiAuto&&e.code==='Space')continue;
   if(e.code==='KeyE'){if(e.down)restartMotor();continue}
   if(e.code==='ShiftLeft'||e.code==='ControlLeft'){
    if(e.down){
     const up=e.code==='ShiftLeft';
     if(e.fromPad)requestPadShift(up);else manualShift(up)
-   }
+   }else if(p.pedalKey===e.code)p.pedalKey=null;
    continue
   }
   if(e.down){
@@ -168,7 +169,7 @@ function readSteering(at){
   if(ridePad.brake)keys.ArrowDown=ridePad.brake;else delete keys.ArrowDown
  }
 }
-function clearKeys(){p.hand?.held.clear();ridePad.clear();rideLook.release();p.balanceTime=p.practiceLeg=p.dabFlash=p.impulse=p.heldClutch=0;p.padShift=p.lessonShift=p.signalKey=null;stopHorn();heldAt.clear();steeringEvents.length=0;for(let k in keys)delete keys[k]}
+function clearKeys(){p.hand?.held.clear();ridePad.clear();rideLook.release();p.balanceTime=p.practiceLeg=p.dabFlash=p.impulse=p.heldClutch=0;p.pedalKey=p.padShift=p.lessonShift=p.signalKey=null;stopHorn();heldAt.clear();steeringEvents.length=0;for(let k in keys)delete keys[k]}
 // 從起跑到完騎使用同一份設定，包含尚未催油、暫停與救援期間。
 let runConfig=null;
 let countNumber=0,nextBeat=0,resumingLesson=false;
@@ -447,7 +448,7 @@ window.addEventListener('keydown',e=>{
   return
  }
  // 倒數時可以先拉住離合器，起步後第一個物理步會讀到它。
- if(mode==='countdown'&&k==='Space'){
+ if(mode==='countdown'&&k==='Space'&&!b.semiAuto){
   e.preventDefault();if(!e.repeat)recordSteering(e,true);return
  }
  if(mode==='ride'&&plan.lesson&&k==='KeyI'&&!e.altKey&&!e.metaKey&&!e.ctrlKey){

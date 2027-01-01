@@ -3733,3 +3733,7 @@ body:has(#menu:not([hidden])):not(:has(#journeyTitle[open])) #back:not(.fitting)
 #planner #planSpot{min-width:0;flex:1;max-width:220px}
 #planner .surveyButtons{margin-left:auto}
 @media(orientation:portrait) and (max-height:680px){#journeyTitle[open]{padding-top:50px}}
+
+#hud.semiAuto #ridePad #padClutch{display:none}
+#hud.semiAuto #padAux .padExtra{grid-column:1/4}
+#hud.semiAuto #padAux #horn{grid-column:1/3}

@@ -121,8 +121,9 @@ function gearingPanel(b){
   source('https://manualzz.com/doc/6272707/hartford-cg-125--cg-150-motorcycle-engine-service-manual','CG 一次減速 §2.4.2')+source('https://www.hartfordbuy.com.tw/zh-TW/part/part-part-detail?pk=11ef-6349-a458-0242ac110003-85830b16','VR150 傳動')+source('https://www.hartfordbuy.com.tw/zh-TW/part/part-part-detail?pk=11ef-6349-a458-0242ac110003-858cf674','後齒盤與輪胎')+source('https://ku-motor.blogspot.com/2012/11/honda-ftr233-vr150.html','引擎辨識'):'';
 
  return '<details id="gearDetail"><summary>齒比與升檔落點</summary>'+
+ (b.semiAuto?'<p class="shiftInfo">自動離心離合器，收油後腳踩換檔。停穩後可從四檔直接升回 N。</p>':
  '<p class="shiftInfo">半離合練習區　'+round(100*b.friction.bite)+'–'+round(100*b.friction.lock)+'% 拉桿行程。'+
- '色帶是遊戲設定，實際傳力隨油門、轉速差和坡度改變。'+(b.friction.slipper?'高轉收油時會減輕後輪反拖。':'')+'</p>'+
+ '色帶是遊戲設定，實際傳力隨油門、轉速差和坡度改變。'+(b.friction.slipper?'高轉收油時會減輕後輪反拖。':'')+'</p>')+
  '<p class="shiftInfo">'+b.count+' 速　以 <b>'+r(b.shiftAt)+' rpm</b> 升檔'+(vr?'<span class="gearOrigin">台規高版　前 17 齒／後 47 齒</span>':'')+'</p>'+
  '<p class="driveInfo">'+values+'</p>'+
  '<table aria-label="'+b.name+' 各檔齒比與升檔落點"><thead><tr><th>檔位</th><th>'+(b.gearPairs?'主／副齒數・齒比':'齒比')+'</th><th>總減速比</th><th>升檔後 rpm</th><th>扭力 Nm</th></tr></thead><tbody>'+rows+'</tbody></table>'+
