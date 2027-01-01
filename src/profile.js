@@ -1,32 +1,9 @@
-// 房間別名只保存在這部裝置，跟著本機收藏的身分區隔。初次使用就保存預設代號，不代填玩家名稱。
-const roomIdentity=(()=>{
- const memory=new Map();
- const key=()=>'ghk/room-alias-v1/'+(playerAccount.user()?.shelf||'local');
- const same=name=>name.toLowerCase()===playerAccount.nickname(playerAccount.displayName()).toLowerCase();
- function read(){
-  const k=key();
-  let name=memory.get(k);
-  if(!name)try{name=playerAccount.nickname(localStorage.getItem(k))}catch{}
-  if(!name){
-   const n=Math.floor(Math.random()*9000);
-   name='林道客'+(1000+n);
-   if(same(name))name='林道客'+(1000+(n+1)%9000);
-   save(name)
-  }else memory.set(k,name);
-  return name
- }
- function save(name){
-  const k=key();memory.set(k,name);
-  try{localStorage.setItem(k,name);return true}catch{return false}
- }
- return {read,save,same}
-})();
 function confirmIdentity(name,restore){
  const user=playerAccount.user();
  if(restore)return confirmAction(user?'切換玩家身分？':'使用同步碼登入？',
   user?'這部裝置會改用另一位玩家的名稱與紀錄。請先保存目前的同步碼。':
   '這部裝置將使用同步碼對應的玩家名稱與紀錄。首次綁定會合併本機最佳紀錄。','確認登入');
- if(user)return confirmAction('更新玩家名稱？','「'+user.name+'」將改為「'+name+'」。原有紀錄和房間顯示名稱會保留。','確認更新');
+ if(user)return confirmAction('更新玩家名稱？','「'+user.name+'」將改為「'+name+'」。原有紀錄會保留。','確認更新');
  return confirmAction('啟用線上紀錄？','將以「'+name+'」作為玩家名稱。啟用後可跨裝置同步個人最佳時間與騎乘軌跡。','確認啟用')
 }
 function viewportReport(){
@@ -60,17 +37,14 @@ function viewportReport(){
  };
  show('current')
 }
-function showProfile({backToRoom}={}){
+function showProfile(){
  const paused=mode==='pause',online=playerAccount.online;
  if(mode!=='garage'&&!paused)return;
  const previous=playerAccount.user();
  function close(){
   clearInterval(monitor);
-  if(backToRoom){backToRoom();$('roomEdit').focus({preventScroll:true})}
-  else{
-   hideBox();root.remove();
-   if(!paused)$('profileOpen').focus({preventScroll:true})
-  }
+  hideBox();root.remove();
+  if(!paused)$('profileOpen').focus({preventScroll:true})
  }
  showBox('個人設定',`<section id="profilePanel">
   <div class="riderBanner"><div class="riderEmblem">${icon('profile')}</div>
@@ -105,14 +79,7 @@ function showProfile({backToRoom}={}){
     <input id="profileName" autocomplete="off" maxlength="28" spellcheck="false" required aria-describedby="nameHint">
     <button id="profileSave" class="profileAction"></button>
    </div>
-   <p id="nameHint">用於個人騎乘紀錄，公開房間另用顯示名稱。</p>
-  </form>
-  <form id="aliasForm" novalidate>
-   <label for="profileAlias">公開顯示名稱</label>
-   <div class="profileLine"><input id="profileAlias" maxlength="28" autocomplete="off" spellcheck="false" aria-describedby="aliasHint">
-    <button id="aliasSave" class="profileAction">儲存顯示名稱</button>
-   </div>
-   <p id="aliasHint">用於房間名牌、地圖、大廳和聊天。儲存在此裝置。</p>
+   <p id="nameHint">用於個人騎乘紀錄。</p>
   </form>
   <form id="plateForm" novalidate>
    <label for="profilePlate">車牌號</label>
@@ -145,7 +112,7 @@ function showProfile({backToRoom}={}){
    <p>${playerAccount.beta?'Beta 與正式站分開保存，請使用 Beta 同步碼。':''}持有同步碼的人可以修改玩家名稱、存取騎乘紀錄，請勿分享。</p>
   </section>
   <p id="profileFeedback" role="status"></p>
- </section>`,backToRoom?'返回公開房間':paused?'繼續騎乘':'返回車庫',close);
+ </section>`,paused?'繼續騎乘':'返回車庫',close);
  $('close').onclick=close;
  const root=$('profilePanel'),input=$('profileName'),code=$('privateCode'),restore=$('restoreCode');
  const msg=$('profileFeedback'),edit=$('profileEdit'),sync=$('profileSync');
@@ -181,11 +148,10 @@ function showProfile({backToRoom}={}){
   $('profileKind').textContent=user?'已啟用線上紀錄':'本機騎士';
   $('profileDisplay').textContent=name||'尚未取名';
   input.value=name;
-  const alias=$('profileAlias');
-  if(!alias.value||alias.value===alias.defaultValue)alias.value=alias.defaultValue=publicRoom.alias||roomIdentity.read();
   $('profileSave').textContent=user?'更新玩家名稱':'儲存玩家名稱';
-  $('privacyLabel').textContent=user?'已啟用跨裝置同步':'線上紀錄';
-  $('profilePrivacy').textContent=user?'個人紀錄已綁定同步碼。':'啟用後可同步個人最佳時間與騎乘軌跡。';
+  sync.hidden=!online;
+  $('privacyLabel').textContent=!online?'本機紀錄':user?'已啟用跨裝置同步':'線上紀錄';
+  $('profilePrivacy').textContent=!online?'騎乘紀錄保存在這部裝置的瀏覽器。':user?'個人紀錄已綁定同步碼。':'啟用後可同步個人最佳時間與騎乘軌跡。';
   $('profileRegister').hidden=!!user||!online;
   $('myCode').hidden=!user;
   $('syncState').textContent=librarySync.message;
@@ -259,18 +225,6 @@ function showProfile({backToRoom}={}){
   finally{pending=false;controls.forEach(el=>el.disabled=false)}
  }
  edit.onclick=()=>page(false);sync.onclick=()=>page(true);video.onclick=()=>page(false,true);
- $('aliasForm').onsubmit=async e=>{
-  e.preventDefault();
-  if(pending)return;
-  const field=$('profileAlias'),alias=playerAccount.nickname(field.value);
-  if(!alias){msg.textContent='限 1 至 14 字，可用文字、數字、空格、點、底線和短橫線。';editNickname(field);return}
-  const hint=roomIdentity.same(alias)?'這與你的玩家名稱相同。':'';
-  if(!await confirmAction('儲存公開顯示名稱？',hint+'「'+alias+'」將用於'+(publicRoom.active?'目前與日後的房間。已送出的訊息仍保留舊署名。':'日後加入的房間。')+'不會改動玩家名稱。','確認儲存')||!current())return;
-  const stored=roomIdentity.save(alias);
-  if(publicRoom.active)publicRoom.rename(alias);
-  field.value=field.defaultValue=alias;
-  msg.textContent=stored?'已儲存公開顯示名稱。':'無法寫入瀏覽器，顯示名稱僅在本次有效。'
- };
  $('playerForm').onsubmit=e=>{e.preventDefault();save('save')};
  $('profileRegister').onclick=()=>save('register');
  $('restoreForm').onsubmit=e=>{e.preventDefault();save('restore')};

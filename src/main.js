@@ -203,7 +203,6 @@ function countStart(time){
   return
  }
  mode='ride';
- if(publicRoom.active)publicRoom.ready();
  if(resumingLesson){
   $('hud').inert=$('scene').inert=false
  }else{
@@ -315,7 +314,6 @@ function begin(){
    await prepare(true);await paintLoading(89,'設定車轍與雨量');record={assisted:false,splits:[],bestLift:0,bestTime:0,loops:0,coat:coats[selected]};
    treadMemory.clear();clearWeatherTrack();wipeLens();changeSky();coastMap.show(!!plan.coastal);renderer.shadowMap.enabled=true;renderer.shadowMap.type=T.PCFSoftShadowMap;elapsed=check=rescues=accum=hudTimer=0;started=false;clearSpray();
    await paintLoading(94,'繪製起點');model.root.traverse(o=>{if(o.isMesh&&!o.material.transparent){o.castShadow=true;o.receiveShadow=true}});world.add(model.root);titleScreen.spawn(plan.coastal?plan.spawn.s:plan.lesson?plan.nodes[0].s:launchS);
-   if(publicRoom.active)publicRoom.spawn();
    resetTrip();service.start();rideLog.start();
    $('hud').classList.toggle('training',!!plan.lesson);$('coach').hidden=!plan.lesson;
    if(plan.lesson){
@@ -372,7 +370,7 @@ function begin(){
     else orientationGuide.briefing()
    }else if(plan.free&&!publicRoom.active){beginCountdown();countNumber=0;countStart(performance.now())}
    else beginCountdown()
-  }catch(e){rideDisplay.park();clearPracticeArea();publicRoom.leave();if(model)rideParts(model,false);runConfig=null;soundSet();loadFailed('路線載入失敗',e)}
+  }catch(e){rideDisplay.park();clearPracticeArea();if(model)rideParts(model,false);runConfig=null;soundSet();loadFailed('路線載入失敗',e)}
  }))
 }
 function garageMode(){
@@ -390,7 +388,6 @@ function garageMode(){
  $('menu').hidden=$('back').hidden=false;
  $('hud').classList.remove('training');$('coach').hidden=true;
  check=0;accum=0;lastChoice=-1;mouse=null;
- publicRoom.leave();
  choose(restoreBike);resize();displayGarage(0);
  orientationGuide.onGarage()
 }
@@ -642,7 +639,6 @@ function advanceRide(h,time,draw=true){
  }
  if(!draw)return h;
  if(touchRide){ridePad.paintClutch();ridePad.paintGas()}
- if(publicRoom.active)publicRoom.frame(time);
  else trailTraffic.update();
  animateSpray(pendingScene+h);
  return h
@@ -713,7 +709,6 @@ function tick(time){
   // 小地圖和文字不影響 3D 場景，同一回呼內先送出場景，最後更新介面。
   drawRideFrame(h,time,hudDue||dial!==model.instruments.tex?.version,dt);
   gpuProbe?.end();
-  if(publicRoom.active)publicRoom.labels();
   hud(h);
   frameRate.account(performance.now()-now);updateFPS(now);
   if(p.finishShot?.age>=1)endFinishShot()

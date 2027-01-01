@@ -61,7 +61,7 @@ async function fixture(browser,phone){
     document.querySelector('[data-fullscreen]').remove();
     document.getElementById('routeLabel').textContent='萊爾富陡坡';
     window.taps=[];
-    for(const id of ['start','onlineRide'])document.getElementById(id).onclick=()=>window.taps.push(id);
+    for(const id of ['start'])document.getElementById(id).onclick=()=>window.taps.push(id);
   });
   return page;
 }
@@ -98,18 +98,18 @@ function inspect({v,large}){
     if(panel.top<toolbar.bottom-.5||panel.bottom>end+.5||model.left<panel.left-1||model.right>panel.right+1||
        model.top<panel.top||model.bottom>rect('family').top+1)bad.add('panel');
     if(clip(document.getElementById('model')))bad.add('model-'+i);
-    for(const id of ['start','onlineRide','dynoButton']){
+    for(const id of ['start','dynoButton']){
       const r=rect(id),el=document.getElementById(id);
-      if(r.width<1||r.height<(id==='dynoButton'?24:34)||r.top<toolbar.bottom||r.bottom>end+.5||r.left<left||r.right>width-right+.5||
+      if(r.width<1||r.height<(id==='dynoButton'?24:34)||r.top<(id==='start'?top:toolbar.bottom)||r.bottom>end+.5||r.left<left||r.right>width-right+.5||
          !hit(el,r)||clip(el)||r.bottom>panel.bottom+.5)bad.add(id);
     }
     const stats=rect('stats');
     if(!stats.height){
       // Only the smallest panels can defer details to the always-tested specs button.
-      if(panel.height>154||rect('family').bottom>start.top)bad.add('missing-stats');
+      if(panel.height>154||rect('family').bottom>panel.bottom)bad.add('missing-stats');
       continue;
     }
-    if(stats.bottom>start.top+1||rect('family').bottom>stats.top+1)bad.add('overlap');
+    if(stats.bottom>panel.bottom+1||rect('family').bottom>stats.top+1)bad.add('overlap');
     for(const item of document.querySelectorAll('#stats .stat')){
       const r=item.getBoundingClientRect();
       if(r.top<stats.top-1||r.bottom>stats.bottom+1||r.height<9||r.width<1)bad.add('stat');
@@ -137,8 +137,8 @@ async function check(engine,phone,options){
             await page.screenshot({path:out+'/'+record.shot,scale:'css'});
           }
           if(!result.bad.length&&(profile||!v.id.startsWith('range'))){
-            await page.tap('#start');await page.tap('#onlineRide');
-            assert.deepEqual(await page.evaluate(()=>window.taps.splice(0)),['start','onlineRide']);
+            await page.tap('#start');
+            assert.deepEqual(await page.evaluate(()=>window.taps.splice(0)),['start']);
           }
         }
       }

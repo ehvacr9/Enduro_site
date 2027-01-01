@@ -58,8 +58,7 @@ async function confirmHome(){
  if((mode!=='ride'&&mode!=='pause')||$('actionConfirm').open||p.finishShot)return;
  const riding=mode==='ride';
  if(riding)pauseRide();
- const note=publicRoom.active?'你會離開公開房間，其他車友可以繼續騎乘。':
-  plan.lesson?'本次教學將結束，之後可以從車庫重新開始。':
+ const note=plan.lesson?'本次教學將結束，之後可以從車庫重新開始。':
   plan.free?'將結束本次自由探索。':'本趟騎乘將結束，下次會從起點出發。';
  if(await confirmAction('回到主畫面？',note,'結束騎乘')){
   garageMode()

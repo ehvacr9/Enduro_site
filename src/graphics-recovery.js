@@ -37,7 +37,6 @@
   timer=setTimeout(failed,12000);
   loseFocus();mouse=null;spin=0;
   if(mode==='countdown'){$('countdown').hidden=true;countNumber=3;nextBeat=0}
-  if(publicRoom.active)publicRoom.transmit();
   soundSet()
  });
  renderer.domElement.addEventListener('webglcontextrestored',async()=>{
@@ -57,7 +56,6 @@
    }else if(['ride','pause','atlas','countdown','done'].includes(mode)){
     await prepareRidePrograms();
     if(token!==generation)return;
-    if(publicRoom.active)publicRoom.frame(performance.now());
     view(0);drawRideFrame(0,performance.now())
    }else renderer.render(world,camera);
    await settleStartView();
@@ -77,7 +75,6 @@
   if(!graphicsPaused||resume.hidden||renderer.getContext().isContextLost())return;
   clearKeys();resetClock();panel.close();graphicsPaused=false;
   if(mode==='countdown')nextBeat=0;
-  if(publicRoom.active)publicRoom.transmit();
   resumeSound(true);soundSet()
  }
 })();

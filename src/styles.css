@@ -2329,43 +2329,8 @@ body:has(#introGuide[data-task=kitBack]) #kitPanel{overflow:hidden}
  #air .surveyButtons button{flex:auto;padding:0 5px}
 }
 
-/* 單人與公開房間入口共用一列，維持車庫面板高度。 */
-#spec #launch{flex-direction:row;gap:8px}
-#spec #start{flex:1 1 auto;margin:0;width:auto;letter-spacing:.04em;gap:5px}
-#onlineRide{flex:0 0 42%;background:#163737;border:1px solid #7ae3d982;color:#b3fff0;font-size:clamp(15px,1.15vw,20px);font-weight:800;gap:6px}
-#onlineRide:hover{background:#235250}
-#onlineRide svg{color:#70eacd}
-.dialog:has(#roomPanel){width:min(92vw,460px)}
-#roomPanel{font-size:14px}
-.roomSky{display:flex;align-items:center;justify-content:space-between;padding:15px 18px;background:linear-gradient(110deg,#234b47,#142e32);border:1px solid #8bfbdb38;border-radius:10px;margin:14px 0}
-.roomSky h3{margin:0;font-size:23px;color:var(--milk)}
-.roomSky small{font-size:13px;letter-spacing:.07em;color:#b5d8d1}
-.roomLive{display:grid;text-align:right;color:#ffbd8a;max-width:51%}
-.roomLive b{font:800 23px/1.2 "Segoe UI",sans-serif;font-variant-numeric:tabular-nums}
-.roomLive span{font-size:13px}
-.connected .roomLive{color:#79ffda}
-.roomIdentity{display:flex;align-items:center;gap:12px;font-size:14px;color:#accac4}
-#roomName{flex:1;min-width:0;font-size:16px;line-height:1.35;color:#f4faf8;overflow-wrap:anywhere;unicode-bidi:isolate}
-#chatText{flex:1;min-width:0;font-size:16px;background:#08171c;border:1px solid #91b5ae63;color:#fff;border-radius:7px;padding:9px 10px}
-#chatText:focus{outline:2px solid #ffa268}
-#roomTabs,#chatForm{display:flex;align-items:center;gap:8px}
-#roomTabs button,#chatSend{padding:7px 16px;font-size:15px;min-height:38px}
-#roomTabs button{flex:1;border-bottom:2px solid #ffffff2b;border-radius:0}
-#roomTabs button[aria-pressed=true]{color:#ffb17f;border-color:#ff9562}
-#chatSend{background:#ff9c67;color:#20160f;font-weight:800}
-#chatLines{margin:8px 0;overflow:auto;touch-action:pan-y;height:clamp(84px,20vh,180px);background:#06171bb3;border-radius:8px;padding:7px 12px;color:#dde9e7;font-size:15px;line-height:1.6;overflow-wrap:anywhere}
-#chatLines b,#chatAlias{color:#91f4df}
-#chatLines b{margin-right:12px}
-#chatHint{font-size:13px;color:#ffbf8e}
-#roomPanel #roomChat p{font-size:13px;margin-top:5px}
-#roomPanel:has(#roomChat:not([hidden])) #leaveRoom{display:none}
-#profilePanel :is(#aliasForm,#plateForm){border-top:1px solid #ffffff1a;padding-top:11px}
-@media(max-height:540px){
- #roomPanel:has(#roomChat:not([hidden])) .roomSky{display:none}
- #profilePanel :is(#aliasForm,#plateForm){padding-top:5px}
- #roomPanel #leaveRoom{margin-top:5px}
-}
-#roomEdit{font-size:14px;min-height:38px;padding:0 10px;white-space:nowrap;color:#b6f6e5;border:1px solid #94c1b85c}
+#profilePanel #plateForm{border-top:1px solid #ffffff1a;padding-top:11px}
+@media(max-height:540px){#profilePanel #plateForm{padding-top:5px}}
 /* 教學集中在頂緣，避免長說明把路口與箭頭蓋住。 */
 #hud.training #course{container-type:inline-size;background:linear-gradient(100deg,#0b211feb,#112524ab);border-color:#b5e4cf38;box-shadow:0 2px 9px #0002;text-shadow:0 1px 3px #061413}
 #hud.training:not(.touch) #course{padding:5px 12px 7px}
@@ -2431,49 +2396,6 @@ body:has(#introGuide[data-task=kitBack]) #kitPanel{overflow:hidden}
  #hud.touch.training #course:has(.compact) #targetDist{position:absolute;clip-path:inset(50%)}
  #hud.touch.training #lessonText kbd{padding:0 2px}
 }
-#roomList{display:grid;gap:5px;max-height:24vh;margin-top:14px;overflow:auto;touch-action:pan-y;color:#aac5c1}
-#roomList:empty{display:none}
-#roomList div{display:flex;justify-content:space-between;gap:12px;background:#ffffff09;padding:7px 10px;border-radius:5px;overflow-wrap:anywhere}
-#roomList strong{color:#bbf6ef}
-#roomPanel p{margin:12px 0 0;color:#b7c9c6;line-height:1.65}
-#leaveRoom{width:100%;padding:8px;color:#ffe2c4;border:1px solid #ffbd8955;margin-top:16px}
-.dialog:has(#roomPanel) .cta:disabled{opacity:.58;cursor:default}
-#hud #raceTools #roomCount{color:#9ef9eb;background:#103737;border-color:#8ff2e344;white-space:nowrap}
-#roomTags{position:fixed;inset:0;pointer-events:none;overflow:hidden;contain:layout paint}
-#roomTags span:not([hidden]){will-change:transform}
-/* No per-button backdrop passes over two moving canvases. */
-#air.inRoom :is(.surveyButtons button,.surveyStack button,#airSpot,#airHints,#airRead,#airName,#airIndex){
- background-color:#0c1b1df5;-webkit-backdrop-filter:none;backdrop-filter:none
-}
-#roomTags span{position:absolute;top:0;left:0;border-radius:6px;padding:3px 9px 4px;color:#abfbff;background:#0a252bee;border:1px solid #6ce4f85c;font-size:13px;max-width:170px;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
-@media(max-height:540px),(max-width:740px){
- #spec #launch{gap:5px}
- #spec #launch button{gap:3px;font-size:14px;letter-spacing:0}
- #onlineRide svg{width:16px}
- #roomTags span{font-size:11px;padding:2px 6px;max-width:108px}
- .dialog:has(#roomPanel){padding:12px 18px}
- .dialog:has(#roomPanel) .cta{margin-top:9px;height:39px}
- .roomSky{padding:7px 12px;margin:6px 0}
- .roomSky h3,.roomLive b{font-size:18px}
- #roomList,#roomPanel p{margin-top:7px;font-size:13px}
-}
-/* Keep the join button in view even with the Safari bars expanded. */
-@media(any-pointer:coarse) and (orientation:landscape) and (max-height:450px){
- .dialog:has(#roomPanel .roomIdentity){
-  width:min(650px,calc(100% - env(safe-area-inset-left) - env(safe-area-inset-right) - 16px));
-  max-height:calc(100% - env(safe-area-inset-top) - env(safe-area-inset-bottom) - 12px);
-  padding:8px 14px
- }
- .dialog:has(.roomIdentity) #heading{font-size:19px}
- #roomPanel .roomLive{flex:none;white-space:nowrap}
- #roomPanel:has(.roomIdentity){display:grid;grid-template-columns:1.1fr 1fr;gap:5px 12px}
- #roomPanel:has(.roomIdentity) .roomSky{margin:0}
- .roomIdentity{gap:6px;font-size:12px}
- .roomIdentity #roomName{font-size:14px}
- .roomIdentity~#roomList{grid-area:1/2/3/3;margin:0;max-height:114px;align-content:start}
- #roomPanel .roomIdentity~#roomNote{grid-column:1/-1;margin:0;line-height:1.4}
-}
-
 /* 車庫試裝。縮圖、場景與調色盤共用同一個可視範圍。 */
 #spec #family{gap:6px;letter-spacing:0}
 #motorType{margin-right:auto}
@@ -3003,7 +2925,6 @@ body[data-sky] #back.fitting{filter:none}
   #spec #dynoButton svg,#spec #launch svg{display:none}
  }
  @container bike-spec (max-width:184px){
-  #spec #onlineRide{flex-basis:47%}
   #spec #model{font-size:18px}
   #spec #family{gap:1px}
   #spec #motorType{font-size:10px;line-height:1.1}
@@ -3383,7 +3304,7 @@ body:has(#introGuide[open] #introCard[data-dock=garage]) #launch{visibility:visi
 #hud.touch.folded #timebox{width:auto;flex-wrap:nowrap}
 #hud.touch.folded #actions{width:auto}
 #hud.touch.folded #actions button:not(#pause,#padRescue),
-#hud.touch.folded :is(#fps,#clock,#checks,#roomCount),
+#hud.touch.folded :is(#fps,#clock,#checks),
 #hud.touch.folded #raceTools:not(:has(#pilot[aria-pressed=true])),
 #hud.touch.folded:not(.training) #course{display:none}
 #hud.touch.folded #actions :is(#pause,#padRescue){width:44px;height:44px;flex:0 0 44px;opacity:1}
@@ -3795,3 +3716,22 @@ body:has(#menu:not([hidden])):not(:has(#journeyTitle[open])) #back:not(.fitting)
 #menu #brand h1{transform:none;-webkit-text-stroke:0;font-weight:800}
 #menu:not(.washing) #tools button:not(:hover){background:#102629eb;color:#fff8e9;border-color:#ffffff24}
 #menu:not(.washing) #spin{color:white;text-shadow:0 1px 3px #102626}
+
+/* The home action belongs to the garage header, outside the bike specs. */
+#menu:not(.washing) #brand{display:grid;grid-template-columns:auto auto;align-items:center;gap:0 9px}
+#menu #brand #launch{display:flex;grid-column:1;grid-row:1/3;margin:0;pointer-events:auto}
+#menu #brand #start{display:grid;place-items:center;position:static;width:42px;height:42px;min-width:0;min-height:0;margin:0;padding:0;border:1px solid #ffffff38;border-radius:50%;background:#102629d9;color:#fff9ed;box-shadow:none}
+#menu #brand #start svg{width:20px;height:20px}
+#menu #brand #start:hover{background:#28534f}
+#menu #brand h1,#menu #brand .eyebrow{grid-column:2;margin:0}
+#menu.washing #launch{display:none}
+#menu.detail:not(.washing) #brand{padding:0;background:none;box-shadow:none}
+#menu:not(.washing) #stats{margin-bottom:0}
+@media(max-height:540px),(max-width:740px){
+ #menu:not(.washing) #brand{gap:0 6px}
+ #menu #brand #start{width:34px;height:34px}
+ #menu #brand #start svg{width:17px;height:17px}
+}
+@media(max-width:355px) and (orientation:portrait){
+ #menu #brand h1,#menu #brand .eyebrow{display:none}
+}

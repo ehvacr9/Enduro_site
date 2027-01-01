@@ -21,12 +21,6 @@ const order = JSON.parse(read('src/order.json'));
 const hill=gzipSync(readFileSync('art/kids-hill/children.glb'),{level:9});
 const hillID=createHash('sha256').update(hill).digest('hex').slice(0,12);
 assert.equal(new Set(order).size, order.length, 'Duplicate entry in order.json');
-// Leave blank for a same-origin upgrade. A separate host must use secure WebSockets.
-const roomURL=hosted||pages?'':process.env.ENDURO_ROOM_URL||'';
-if(roomURL){
- const u=new URL(roomURL);
- assert.ok(u.protocol==='wss:'&&!u.username&&!u.password&&!u.search&&!u.hash&&u.pathname==='/v1/room','Expected wss://host/v1/room');
-}
 const modules = order.map(name => {
   const file = 'src/' + name + '.js';
   let source=read(file);
@@ -34,16 +28,11 @@ const modules = order.map(name => {
   if(name==='coast')source=source.replace('/* coastal terrain */',()=>['terrain','herd','pasture','landmarks','landscape']
     .map(part=>read('prototypes/shuiniukeng/'+part+'.js').split('function addTrailSpray')[0].replace(/^if\(typeof module.*$/gm,'')).join('\n'));
   if(name==='kids-hill')source=source.replace('{{HILL_ID}}',hillID);
-  if(name==='public-room'){
-   source=source.replace('/* room-url */""',()=>JSON.stringify(roomURL));
-   if(hosted)source=read('src/room-channel.js')+'\n'+source.replace('/* site-room */false','true')
-  }
   if(beta&&name==='player-account'){
    source=source.replace('https://guanghua-enduro-ranks.fairaura1.chatgpt.site/v1/','/v1/')
     .replace('https://guanghua-enduro.fairaura1.chatgpt.site','https://guanghua-enduro-beta.fairaura1.chatgpt.site')
     .replace('/* beta */false','true')
   }
-  if(beta&&name==='public-room')source=source.replace('光華坑　/　晴天','光華坑 BETA　/　晴天');
   new Script(source, {filename:file});
   return '// --- ' + file + ' ---\n' + source;
 });
@@ -104,6 +93,6 @@ publishGuides(writePage);
 if(beta)writeFileSync('dist/guide.html',read('dist/guide.html').replaceAll(productionVersion+'｜',version+'｜'));
 if(pages){
   writeFileSync('dist/revision.txt',(process.env.GITHUB_SHA||'local')+'\n');
-  cpSync('LICENSE','dist/LICENSE.txt')
+  writeFileSync('dist/LICENSE.txt',read('LICENSE'))
 }
 console.log('Built dist/index.html from', order.length, 'game components');

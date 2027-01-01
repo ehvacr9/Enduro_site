@@ -171,7 +171,6 @@ async function exercise(browser,id,[device,...sizes]){
  await page.route(/^https?:/,route=>{
   const url=new URL(route.request().url()),key=url.pathname.slice(1)||'index.html';
   if(process.env.QA_LINKOU==='1'&&url.origin===origin&&/^(vendor\/three\.min\.js|src\/world-geo\.js|world\/linkou\/(index\.html|viewer\.js|overview\.js|arteries\.js|roads\/\d+-\d+\.js))$/.test(key))return route.fulfill({path:key});
-  if(key==='v1/room')return route.fulfill({json:{players:[[1,'測試車友',0],[2,'測試車友二',2]],limit:50,full:false}});
   if(url.origin!==origin||!/^(index\.html|styles\.css|game\.js|three\.min\.js|previews\/\d+\.webp)$/.test(key)){
    fault('unexpected request '+url.pathname);return route.fulfill({status:404})
   }
@@ -356,7 +355,10 @@ async function exercise(browser,id,[device,...sizes]){
    await tap('#journeyMap');await wait('#twForest');await settle();
    assert.equal(await page.locator('#twPlaces button').count(),2);
    await shot('offroad-taiwan','#island','#twForest #twCoast #twSchool #islandExit');
-   await tap('#twCoast');await wait('#lockRoute');await settle();
+   await tap('#twSchool');await wait('#lockRoute');await tap('#lockRoute');await wait('#journeyTitle[open]');
+   assert.equal(await page.innerText('#journeyWhere'),'虛擬訓練場');
+   await shot('school-home','#journeyTitle','#journeyGo #journeyMap #journeyGarage');
+   await tap('#journeyMap');await tap('#twCoast');await wait('#lockRoute');await settle();
    assert.equal(await page.innerText('#lockRoute'),'確認選擇');
    await shot('offroad-coast','#planner','#lockRoute #coastalTrial','#areaTitle');
    await tap('#coastalTrial');await tap('#twForest');await wait('#lockRoute');await settle();
@@ -364,10 +366,16 @@ async function exercise(browser,id,[device,...sizes]){
    await tap('#lockRoute');await wait('#journeyTitle[open]');
    assert.equal(await page.innerText('#journeyWhere'),'光華坑');
    await tap('#journeyGarage');await wait('#start');
-   await shot('workshop','#menu','#start #kitOpen #wash #routeSelect #skyLaunch #onlineRide #keys #dynoButton #prev #next','#brand,#stats,#model');
+   await shot('workshop','#menu','#start #kitOpen #wash #routeSelect #skyLaunch #keys #dynoButton #prev #next','#stats,#model');
+   assert.equal(await page.locator('#onlineRide,#roomCount,#roomTags').count(),0);
+   await tap('#profileOpen');await wait('#profileName');
+   assert.equal(await page.locator('#profileAlias').count(),0);
+   assert.ok(await page.isHidden('#profileSync'));
+   await shot('solo-profile','#modal','#profileName #close');await tap('#close');
    await tap('#next');const bike=await page.innerText('#model');
    await tap('#start');await wait('#journeyTitle[open]');
    assert.ok((await page.innerText('#journeyBike')).includes(bike));
+   if(process.env.QA_GARAGE_ONLY==='1')return;
    await tap('#journeyGo');await wait('#chooseArrows',180000);await tap('#chooseArrows');
    await wait('#padStart',180000);await page.waitForFunction(()=>qaRide().mode==='ride');
    await tap('#miniOpen');await wait('#atlas[open]');await settle();
@@ -379,6 +387,8 @@ async function exercise(browser,id,[device,...sizes]){
    await tap('#journeyMap');await wait('#twCoast',180000);
    await tap('#twCoast');await wait('#lockRoute');await tap('#lockRoute');
    await wait('#journeyTitle[open]');assert.equal(await page.innerText('#journeyWhere'),'水牛坑');
+   await tap('#journeyGarage');await wait('#start');await tap('#start');await wait('#journeyTitle[open]');
+   assert.equal(await page.innerText('#journeyWhere'),'水牛坑');
    await shot('coast-home','#journeyTitle','#journeyGo #journeyMap #journeyGarage');
    await tap('#journeyGo');
    await wait('#chooseArrows:visible, #padStart:visible',180000);
@@ -397,7 +407,7 @@ async function exercise(browser,id,[device,...sizes]){
   }
   await tap('#journeyGarage');await wait('#start');
   run.audio=await page.evaluate(()=>!!(window.AudioContext||window.webkitAudioContext));
-  await shot('garage','#menu','#start #kitOpen #wash #routeSelect #skyLaunch #onlineRide #keys #dynoButton #prev #next','#brand,#stats,#model');
+  await shot('garage','#menu','#start #kitOpen #wash #routeSelect #skyLaunch #keys #dynoButton #prev #next','#stats,#model');
   const firstModel=await page.innerText('#model');await tap('#next');assert.notEqual(await page.innerText('#model'),firstModel);await tap('#prev');
   async function replayGarage(){
    await tap('#routeSelect');await tap('#twSchool');await tap('#lessonRoute');await tap('#lockRoute');await tap('#journeyGarage');
@@ -539,14 +549,11 @@ async function exercise(browser,id,[device,...sizes]){
    return
   }
   await tap('#journeyGarage');await panel('dynoButton','specs');
-  await tap('#onlineRide');await wait('#roomEdit');
-  const defaultAlias=await page.textContent('#roomName');
-  assert.match(defaultAlias,/^林道客\d{4}$/);
-  await shot('lobby','#modal','#close #accept #roomEdit','#roomNote,.roomSky');await tap('#close');
+  assert.equal(await page.locator('#onlineRide,#roomCount,#roomTags').count(),0);
   await panel('info','info','#accept');await panel('weatherSelect','weather','#accept');
   await panel('keys','help','.keyTabs');await tap('#profileOpen');
   assert.equal(await page.inputValue('#profileName'),'');
-  assert.equal(await page.inputValue('#profileAlias'),defaultAlias);
+  assert.equal(await page.locator('#profileAlias').count(),0);
   await shot('profile','#modal','#close #profileVideo');
   await tap('#profileVideo');await tap('#viewInspect');
   await shot('diagnostics','#modal','#close #viewCopy #viewReturn #viewTabs');
@@ -753,7 +760,7 @@ async function exercise(browser,id,[device,...sizes]){
 (async()=>{
  if(process.argv.length>2)assert.ok(process.argv.length===3&&(academyOnly||mapsOnly||Object.hasOwn(profiles,filter)),'Use --academy, --maps or --only=se|iphone12|max|app');
  fs.mkdirSync(out,{recursive:true});
- execFileSync(process.execPath,['build.mjs','--beta','1'],{stdio:'inherit'});
+ execFileSync(process.execPath,process.env.QA_OFFROAD==='1'?['build.mjs','--pages']:['build.mjs','--beta','1'],{stdio:'inherit'});
  report.version=fs.readFileSync('VERSION','utf8').trim();
  // Release the preceding WebGL process and its drawing buffers before the next device.
  for(const [id,entry] of Object.entries(profiles))if(academyOnly||process.env.QA_COAST==='1'?id==='se':!filter||id===filter){

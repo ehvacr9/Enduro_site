@@ -1,3 +1,5 @@
+// Shared rendering and audio paths have no remote riders in single-player.
+const publicRoom=Object.freeze({active:false,actors:Object.freeze([]),version:0});
 // 里程沿各條計時路線推進，不以玩家進度傳送車輛。離開可視範圍時只更新行進資料。
 const trailTraffic=(()=>{
  const colors=[[0xe94720,0x243340],[0x368bd7,0xe5e4cf],[0xffb71e,0x2a444d],

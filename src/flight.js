@@ -239,13 +239,6 @@ async function uploadFlightTerrain(){
  warm.position.set(X0+landWidth/2,3000,Z0+landDepth/2);warm.rotation.x=-PI/2;
  try{
   setAirScene(true);renderer.shadowMap.enabled=false;
-  // Full rooms also need 19 bikes, close garments and the flight atlas.
-  // Keep the complete CPU scene but upload detailed terrain around spawn first.
-  // setAirScene(false) restores every cell before normal view culling takes over.
-  if(publicRoom.active){
-   const start=launchPoint();
-   for(const {node,x,z,r} of cells.values())node.visible=(x-start.x)**2+(z-start.z)**2<(240+r)**2
-  }
   renderer.setViewport(0,0,8,8);
   await renderer.compileAsync(world,warm);
   renderer.render(world,warm);
@@ -372,7 +365,6 @@ async function enterFlight(withMouse=true){
  a.restoreMap=atlasState.open;a.point=null;cancelPlanInput();settlePlanTurn();closeAtlas();leaveGaragePreview();clearKeys();spin=0;mouse=null;
  plume.clear();hideBoundary();mode='loading';soundSet();startLoading(true);
  try{
-  $('air').classList.toggle('inRoom',publicRoom.active);
   // Keep the frequently cleared 2D glow paths off the WebGL command queue.
   // The context attributes must be chosen before the first surveyCanvas call.
   flyCanvas.getContext('2d',{willReadFrequently:true});
@@ -384,9 +376,9 @@ async function enterFlight(withMouse=true){
   const r=garageRoutes[a.index];surveyPaths(r);coastMap.show(r.coastal);
   if(r.lesson)showPracticeMarkers(null,a.from!=='ride');
   const peerKey=$('beaconKey').lastElementChild;
-  peerKey.hidden=!!r.lesson&&!publicRoom.active;
-  peerKey.textContent=publicRoom.active?'◆ 線上車友':'◆ 虛擬騎士';
-  a.beacons=a.from==='ride'?(publicRoom.active?publicRoom.actors:trailTraffic.riders):r.lesson?[]:trailTraffic.lineup(r);
+  peerKey.hidden=!!r.lesson;
+  peerKey.textContent='◆ 虛擬騎士';
+  a.beacons=a.from==='ride'?trailTraffic.riders:r.lesson?[]:trailTraffic.lineup(r);
   a.initial= a.from==='ride'?flightSpots(p,'rider'):
     a.from==='garage'&&r.coastal?flightSpots(r.spawn,'cp'):
     a.from==='garage'&&r.lesson?flightSpots(r.nodes[0],'cp'):
@@ -419,7 +411,7 @@ async function enterFlight(withMouse=true){
   $('airBack').querySelector('span').textContent=a.from==='ride'?'返回騎乘':a.from==='plan'?'返回場地':'返回車庫';
   fillSpots('airSpot',r,'飛往地標');$('airReset').title=a.from==='ride'?'回到車輛 (R)':'初始飛行位置 (R)';
   a.lines=true;$('airLines').setAttribute('aria-pressed',true);
-  mode='fly';a.preview=a.index;if(publicRoom.active)soundSet();resize();sizeFlight();airHome();last=performance.now();a.lastDraw=0;flyFrame(0,last);
+  mode='fly';a.preview=a.index;resize();sizeFlight();airHome();last=performance.now();a.lastDraw=0;flyFrame(0,last);
   $('airHelp').hidden=!touchRide;
   if(touchRide)$('airBack').setAttribute('aria-label',$('airBack').querySelector('span').textContent);
   setLoading(100,'飛行視角就緒');$('loader').hidden=true
@@ -429,7 +421,7 @@ async function enterFlight(withMouse=true){
   if(a.from!=='ride')rideDisplay.park();
   // 在載入階段丟失 context 時，不可回到看不見路面的騎乘狀態。
   if(renderer.getContext().isContextLost()){
-   mode='loading';releaseAirMouse();publicRoom.leave();soundSet();
+   mode='loading';releaseAirMouse();soundSet();
    loadFailed('飛行視角載入失敗',err);return
   }
   console.error(err);$('loader').hidden=true;
@@ -457,7 +449,7 @@ function leaveFlight(){
  $('air').hidden=true;mode=a.from;firstView=r.code;lastChoice=-1;
  if(mode==='ride'){
   setRideViewport(true);
-  if(publicRoom.active)publicRoom.frame(performance.now());else trailTraffic.update()
+  trailTraffic.update()
  }else trailTraffic.clear();
  a.beacons=[];
  if(mode==='ride'){
@@ -660,11 +652,7 @@ function drawAirMap(big=false){
  }
  if(big){
   if(!r.free)for(const q of r.targets)dot(q,4,'#ffefb8');
-  if(publicRoom.active){
-   const [x,y]=f.xy(p),[cx,cy]=f.xy(v);
-   publicRoom.chart(g,f.xy,w,h,[[x-9,y-9,x+9,y+9],[cx-15,cy-15,cx+15,cy+15],[0,h-43,150,h],[0,0,36,38]]);
-   u.network=publicRoom.version;u.lastDraw=performance.now()
-  }else for(const rider of a.beacons)dot(rider,3.3,'#7acaff')
+  for(const rider of a.beacons)dot(rider,3.3,'#7acaff')
  }
  dot(a.from==='ride'?p:r.coastal?r.spawn:r.lesson?r.nodes[0]:launchPoint(),big?6:3.5,'#fff');
  const [cx,cy]=f.xy(v),height=v.y-airFloor(v.x,v.z);
@@ -720,7 +708,6 @@ function showAirMap(open){
   $('airChartTitle').textContent=garageRoutes[flight.index].short+'　/　飛行地圖';
   el.showModal();restoreAirChart()
  }else{el.close();flight.dirty=true;last=performance.now()}
- if(publicRoom.active)soundSet();
 }
 function zoomAirChart(mult,x,y){
  const u=airChart,f=u.frame;u.pan=null;
@@ -786,11 +773,9 @@ function flightViewport(time,height){
 }
 function flyFrame(h,time,draw=true,sceneDelta=h){
  if($('airAtlas').open){
-  if(publicRoom.active&&airChart.network!==publicRoom.version&&time-airChart.lastDraw>=90)drawAirMap(true);
   return
  }
  const a=flight,cam=airCam,v=cam.position;
- if(publicRoom.active&&publicRoom.actors.length)flight.dirty=true;
  h=min(.05,h);
  const held=k=>keys[k]||a.held.has(k)?1:0;
  let x=held('KeyD')-held('KeyA')+flightStick.x,z=held('KeyW')-held('KeyS')+flightStick.z;
@@ -842,7 +827,6 @@ function flyFrame(h,time,draw=true,sceneDelta=h){
  // Forest aerial tiles do not cover the isolated training ground.
  const wasHigh=aerial.active,useAtlas=aerial.select(training?0:height),near=training?cam:aerial.nearView(cam,height);
  parkedDetail(v);
- if(publicRoom.active){publicRoom.frame(time,v,useAtlas);mixTraffic()}
  forestFx.frame(h,cam,height);
  sky.scale.setScalar(min(21,near.far/210));
  guideGroup.visible=a.from==='ride'&&a.saved.guide&&a.lines;

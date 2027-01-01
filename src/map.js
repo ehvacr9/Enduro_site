@@ -383,7 +383,7 @@ function updateMini(time,force=false){
  const m=miniState;
  if(!force&&time-m.last<1000/30-.5)return;
  const index=guideIndex();
- if(!force&&m.network===publicRoom.version&&m.version===trip.version&&m.heading===p.heading&&m.check===index&&m.up===headUp&&m.yaw===mapYaw()&&m.lead===mapLead()&&m.blend===mapMotion.hold?.k)return;
+ if(!force&&m.version===trip.version&&m.heading===p.heading&&m.check===index&&m.up===headUp&&m.yaw===mapYaw()&&m.lead===mapLead()&&m.blend===mapMotion.hold?.k)return;
  const c=$('map'),w=c.width,h=c.height,old=m.frame;
  // 交叉點只有數公尺寬。進出練習場逐步拉近、還原，保留玩家的縮放倍率。
  const loop=plan.eight,progress=p.nav?.metres;
@@ -396,7 +396,7 @@ function updateMini(time,force=false){
     abs(delta(m.heading-p.heading))<.004&&abs(delta(old.yaw-f.yaw))*hypot(w,h)<2&&
     hypot(old.x-f.x,old.z-f.z)*s<1)return;
  m.frame=f;
- m.last=time;m.network=publicRoom.version;m.version=trip.version;m.heading=p.heading;m.check=index;m.up=headUp;m.yaw=mapYaw();m.lead=mapLead();m.blend=mapMotion.hold?.k;
+ m.last=time;m.version=trip.version;m.heading=p.heading;m.check=index;m.up=headUp;m.yaw=mapYaw();m.lead=mapLead();m.blend=mapMotion.hold?.k;
  // 小地圖與底圖共用 CPU 畫布，避免繪製途中與 WebGL 來回等候。
  const g=c.getContext('2d',{willReadFrequently:true});
  northDial('mini',f.yaw);
@@ -412,7 +412,6 @@ function updateMini(time,force=false){
  g.save();g.fillStyle='#0d2224cf';g.beginPath();g.roundRect(6,h-51*size,max(bar,72*size)+18,49*size,8);g.fill();
  g.drawImage(scaleLabel(scale),15,h-50*size,88*size,34*size);g.fillStyle='#f8fffc';
  g.fillRect(15,h-13*size,bar,4*size);
- if(publicRoom.active)publicRoom.markers(g,f.xy,4.5*pixel);
  // 箭頭在車頭朝上時保持直立，淡色光束仍提示真實前輪方向。
  g.translate(...f.xy(p));const bearingOnMap=playerBearing(f);g.rotate(bearingOnMap);
  g.save();g.rotate(delta(p.heading+f.yaw-bearingOnMap));
@@ -569,7 +568,6 @@ function paintAtlas(index){
    g.textAlign='center';g.textBaseline='middle';g.fillStyle=active?'#0b2525':'#f0f6e9';g.fillText(text,X,Y);return true
   }
  }
- if(publicRoom.active)publicRoom.chart(g,xy,w,h,blocked);
  if(next&&(!plan.lesson||index<plan.targets.length-1))badge(...xy(next),plan.lesson?'第 '+pad(index+1)+' 段':'CP '+pad(index+1),1,true);
  if(plan.free)for(const q of service.stations(plan)){
   const [x,y]=xy(q);
@@ -617,10 +615,10 @@ function updateAtlas(time,force=false){
   a.zoom=stepMapWheel(a,atlasFrame(),time,a.zoom);
   if(first||!a.wheel)atlasButtons()
  }else if(!force&&a.drawn===trip.version&&a.heading===p.heading&&a.check===index&&a.yaw===mapYaw()&&a.lead===mapLead()&&a.blend===mapMotion.hold?.k){
-  if(!publicRoom.active||a.network===publicRoom.version||time-a.lastDraw<90)return
+  return
  }
  if(a.route&&a.yaw!==mapYaw())routeBounds();
- a.network=publicRoom.version;a.lastDraw=time;a.drawn=trip.version;a.heading=p.heading;a.check=index;a.yaw=mapYaw();
+ a.lastDraw=time;a.drawn=trip.version;a.heading=p.heading;a.check=index;a.yaw=mapYaw();
  const endHold=a.blend!=null&&!mapMotion.hold;
  a.blend=mapMotion.hold?.k;a.lead=mapLead();
  if(a.follow&&(headUp||mapMotion.turn||mapMotion.hold?.atlas||endHold)){

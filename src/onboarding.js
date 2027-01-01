@@ -37,7 +37,7 @@ const orientationGuide=(()=>{
   ['washExit','wash','點「去越野」回車庫繼續導覽',''],
   ['tools','keys','車庫工具列','選天氣、看騎乘紀錄。到「個人設定」改名或同步紀錄。'],
   ['routeSelect','map','探索光華坑','點「台灣地圖」，查看光華坑地形。'],
-  ['launch','flag','光華坑 · 自由探索','返回主頁開始騎乘，或在車庫加入線上房間。']
+  ['launch','flag','光華坑 · 自由探索','點左上角箭頭返回主頁，再按「開始騎乘」。']
  ];
  // 同一個步驟內讓玩家完成選擇和確認，確認前不變更車庫的路線。
  const routeVisit=[
@@ -112,9 +112,9 @@ const orientationGuide=(()=>{
  bindTurnedScroll(copy);
  // 先找場景旁可留給導覽的區域。用實際面板邊界，避免卡片跨入道路、車身或地圖。
  function dock(local,safe,focus){
-  const spec=local($('spec')),launch=local($('launch')),tools=local($('tools'));
+  const spec=local($('spec')),tools=local($('tools'));
   const x1=max(safe.left,spec.left,spec.right-400),x2=min(safe.right,spec.right);
-  const y1=max(safe.top,tools.bottom+8),y2=min(safe.bottom,launch.top-8);
+  const y1=max(safe.top,tools.bottom+8),y2=min(safe.bottom,spec.bottom-8);
   const w=x2-x1,h=y2-y1;
   if(w<184||h<90||x1<focus.right&&x2>focus.left&&y1<focus.bottom&&y2>focus.top)return false;
   card.dataset.dock='garage';

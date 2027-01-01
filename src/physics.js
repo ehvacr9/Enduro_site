@@ -484,7 +484,6 @@ function restartMotor(){
  if(service.empty()){tell('燃油耗盡 · 請補給或呼叫救援',3);return}
  if(!p.stalled||p.fall||p.backTime||p.recovery)return;
  if(!p.neutral&&!keys.Space&&!p.pilot){tell(stallHint,3);return}
- if(publicRoom.active)publicRoom.startSound(p.ignitionPending);
  p.startEvent=p.ignitionPending?'cold':'warm';
  // 起點在接火前保持靜止。途中熄火時仍要能滑行、煞車和操控離合器。
  p.startMotion=starterCycle(b,p.ignitionPending);

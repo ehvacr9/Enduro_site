@@ -120,7 +120,6 @@ function pressHorn(input){
  if(mode!=='ride'||!$('modal').hidden||hornInputs.has(input))return;
  hornInputs.add(input);
  hornTap=true;
- if(hornInputs.size===1&&publicRoom.active)publicRoom.honk();
  if(hornInputs.size===1&&trailTraffic.yieldToHorn())tell("前車靠邊停讓",1.25);
  hornButton.setAttribute('aria-pressed','true');
  if(muted)return;
