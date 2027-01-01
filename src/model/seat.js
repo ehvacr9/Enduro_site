@@ -50,7 +50,7 @@ function saddle(frame,i,b){
   g.setAttribute('seamOffset',new T.BufferAttribute(seam,1));
   mesh(piece,g,new T.MeshStandardMaterial({roughness:.79,vertexColors:true,bumpMap:seatSurface(),bumpScale:.00019}));
   // 沿側面複用座墊的頂點與對角線，字樣跟著包邊彎曲。
-  const name=({0:'HONDA',3:'SUZUKI',6:'HONDA',8:'400R',9:'YAMAHA',13:'YAMAHA',14:'HONDA'})[i];
+  const name=({0:'HONDA',3:'SUZUKI',6:'HONDA',8:b.code==='XLR'?'XLR 250':'400R',9:'YAMAHA',13:'YAMAHA',14:'HONDA'})[i];
   if(name&&!rear){
    const cn=canvas(512,128),ctx=decalContext(cn);
    ctx.font='italic 900 94px Arial, sans-serif';ctx.textAlign='center';ctx.textBaseline='middle';

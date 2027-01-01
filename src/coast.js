@@ -5,7 +5,7 @@ const coastMap=(()=>{
  const bounds={left:origin-260,right:origin+260,top:-300,bottom:170};
  let field,root,animate;
  const route={coastal:true,free:true,title:'林口水牛坑',short:'水牛坑',targets:[],cp:[],
-  brief:'海岸環線與泥灘支線，可自由探索。',note:'從停車區出發，沿海岸環線熟悉起伏，再到泥灘與陡坡練習控油。遇到牛群請減速。可用地標選單指定起點。'};
+  brief:'沿池畔雙轍、黃土坡與山腰草徑自由探索。',note:'從停車區出發，沿礫灘穿過黃土峽谷，或走池畔便道繞上臨海稜線。遇到牛群請減速。可用地標選單指定起點。'};
  const station=q=>base+q.path*STRIDE+q.d;
  function point(s){
   const i=floor((s-base)/STRIDE),q=field.sample(s%STRIDE,i);

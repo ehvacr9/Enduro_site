@@ -95,11 +95,11 @@ const trailBands={
  28:[[span(28,1),branchSoil.step]],29:[[span(29,1),branchSoil.step]],30:[[span(30,1),branchSoil.bamboo]],
  31:[[launchS-3.8,branchSoil.entry],[span(31,1),branchSoil.road]],
  32:[[span(32,1),branchSoil.road]],
- 33:[[span(33,1),branchSoil.road]]
+
 };
 function sectionAt(s){
  if(s>=70*STRIDE&&s<100*STRIDE)return branchSoil.road;
- if(s>=60*STRIDE&&s<65*STRIDE)return branchSoil.coast;
+ if(s>=60*STRIDE&&s<70*STRIDE)return branchSoil.coast;
  const bands=trailBands[roadID(s)];
  if(!bands)return null;
  let a=0,b=bands.length-1;

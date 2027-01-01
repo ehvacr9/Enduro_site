@@ -161,7 +161,7 @@ function motorcycleFinish(poses,index){
 }
 function* prepareMotorcycles(indices=bikes.keys()){
  for(const i of indices){
-  const m=models[i];
+  const m=garageBike(i);
   const data=m.roomBike;
   if(data.ready)continue;
   const origins=[V(),data.axis,data.front,data.back];

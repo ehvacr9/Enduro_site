@@ -368,3 +368,25 @@
 - **喇叭**　[BMW 8:51](https://www.youtube.com/watch?v=kSZduhEXYBo&t=531s) 有原車字幕，可分開前後兩組試鳴。[Rally 0:02](https://www.youtube.com/watch?v=Qw37ef_Q-Mg&t=2s) 可辨識穩定單音。TE 300 取 FE 501s 換裝前的三段試鳴。Rally 採用 500 EXC-F 六聲短鳴的諧波比例。Sherco 尚無清楚的原廠件試鳴。兩款 YZ 競技車沒有出廠喇叭資料，保留音量較低的 TT250 模擬選項。XR400R、DR-Z400S、EC 300 的預設音也來自其他車款。完整的零件及影片交叉比對見[喇叭紀錄](horns.md)。
 - **方向燈**　[GS 左把手 8:24](https://www.youtube.com/watch?v=IyDBPhi7x1o&t=504s) 可對照左右撥動與回中，旁白干擾下無法確認固定繼電器節拍。[Honda 控制示範 0:37](https://www.youtube.com/watch?v=FSLlTiYjOVc&t=37s) 也有解說。GS 僅選邊和手動取消有聲。其他 12 款配備方向燈的車保留較輕的閃爍提示，無法據此認定原廠每次閃爍都會發聲。三款競技設定沒有方向燈，也不播開關聲。
 - **回歸測試**　[引擎及方向燈](../check.mjs) 在 44.1 和 48 kHz 檢查點火節奏、波形、加速音量、峰值、撥鍵和提示音，另對照 72 次升檔。用[喇叭測試](../horn-test.cjs) 在瀏覽器逐車合成並比對每次諧波與相對音量，確認程式重現設定。合成測試只能驗證實作，原件可信度仍須查看上表。
+
+## Honda 新車模擬值
+
+| 車型 | 怠速煙量 | 補油 | 穩定 | 斷火 |
+|---|---|---|---|---|
+| Honda XLR250 | 1.04 | 3.71 | 2.25 | 0.23 |
+| Honda CT125 | 0.94 | 3.46 | 1.84 | 0.18 |
+
+| 車型 | 怠速 | 頻率 | 代用喇叭 Hz |
+|---|---|---|---|
+| Honda XLR250 | 1350 | 11.3 | [441](https://www.youtube.com/watch?v=Qw37ef_Q-Mg&t=2s) |
+| Honda CT125 | 1400 | 11.7 | [413](https://www.youtube.com/watch?v=3v4phiHqqQQ&t=227s) |
+
+| 車型 | 發動 ms | 停止 ms | 參數來源 |
+|---|---|---|---|
+| Honda XLR250 | 284 | 78 | XR400R |
+| Honda CT125 | 296 | 54 | CRF150L |
+
+| 車型 | 模式 | 冷暖啟動 | 週期 | 回穩 | 單位 |
+|---|---|---|---|---|---|
+| [Honda XLR250](https://global.honda/jp/news/1993/2931122.html) | 腳發 | 326 / 284 | 74 / 81 | 1120 / 426 | ms |
+| [Honda CT125](https://www.honda.co.jp/CT125/) | 電發 | 558 / 296 | 87 / 83 | 1280 / 344 | ms |

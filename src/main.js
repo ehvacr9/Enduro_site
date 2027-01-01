@@ -35,7 +35,7 @@ function hud(t){
  hudText('road',(p.woodTime>0?p.woodName:p.brush>.37?'草叢':sector?.name||surfaceData[p.surface][0])+gap+(slope>0?'+':'')+slope+'%'+gap+(p.recovery?'救援中':p.fall?'倒車':p.air?'騰空':p.ignitionPending?(p.clutch>.2?'離合器'+gap+'待發動':'待發動'):p.cranking?'發動中':p.stalled?'熄火':p.lift>.12?p.liftKind:p.bal<-.22?'前傾':p.bal>.22?'後傾':p.clutch>.2?'離合器':p.stand>.55?'站立':p.neutral?'空檔':''));
  let bend=plan.free||!p.nav||p.nav.rejoin||p.nav.dist>5?0:delta(along(p.nav.metres+clamp(abs(p.v)*1.8,12,31)).heading-along(p.nav.metres+4).heading);
  if(speed>29&&abs(bend)>.53&&notice<=0&&p.v>0)tell(bend>0?'右彎　收油減速  →':'←  左彎　收油減速',.8);
- modeHUD();navHUD();handHUD();service.paint();
+ modeHUD();navHUD();handHUD();
  $('hud').classList.toggle('helmet',helmetActive());
  $('hud').classList.toggle('still',!started||p.stalled||p.neutral);
  $('hud').classList.toggle('fallen',!!p.fall||!!p.backTime);
@@ -314,7 +314,7 @@ function begin(){
    await prepare(true);await paintLoading(89,'設定車轍與雨量');record={assisted:false,splits:[],bestLift:0,bestTime:0,loops:0,coat:coats[selected]};
    treadMemory.clear();clearWeatherTrack();wipeLens();changeSky();coastMap.show(!!plan.coastal);renderer.shadowMap.enabled=true;renderer.shadowMap.type=T.PCFSoftShadowMap;elapsed=check=rescues=accum=hudTimer=0;started=false;clearSpray();
    await paintLoading(94,'繪製起點');model.root.traverse(o=>{if(o.isMesh&&!o.material.transparent){o.castShadow=true;o.receiveShadow=true}});world.add(model.root);titleScreen.spawn(plan.coastal?plan.spawn.s:plan.lesson?plan.nodes[0].s:launchS);
-   resetTrip();service.start();rideLog.start();
+   resetTrip();rideLog.start();
    $('hud').classList.toggle('training',!!plan.lesson);$('coach').hidden=!plan.lesson;
    if(plan.lesson){
     trailTraffic.clear();
@@ -376,7 +376,7 @@ function begin(){
 function garageMode(){
  titleScreen.save(true);
  const restoreBike=selected;
- rideLog.save();service.end();
+ rideLog.save();
  coastMap.show(false);
  clearPracticeArea();
  if(touchRide)tiltSteering.parked(true);
@@ -389,7 +389,7 @@ function garageMode(){
  $('hud').classList.remove('training');$('coach').hidden=true;
  check=0;accum=0;lastChoice=-1;mouse=null;
  choose(restoreBike);resize();displayGarage(0);
- orientationGuide.onGarage()
+ orientationGuide.onGarage();titleScreen.home(true)
 }
 // 教學完成鏡頭。過線即鎖住操作，結算視窗等視野復原再開啟。
 function startFinishShot(){
@@ -415,7 +415,7 @@ function endFinishShot(){
 }
 $('collect').onclick=rideLog.show;$('profileOpen').onclick=showProfile;
 $('pilot').onclick=togglePilot;
-$('keys').onclick=$('rideKeys').onclick=showKeys;$('pause').onclick=controls;$('start').onclick=()=>titleScreen.home();$('info').onclick=info;$('home').onclick=confirmHome;
+$('keys').onclick=$('rideKeys').onclick=showKeys;$('pause').onclick=controls;$('start').onclick=()=>titleScreen.home();$('home').onclick=confirmHome;
 window.addEventListener('keydown',e=>{
  let k=e.code;
  if($('island').open||$('actionConfirm').open||$('menu').inert||$('namePad')?.open||$('introGuide').open||$('steeringChoice').open)return;
@@ -437,10 +437,6 @@ window.addEventListener('keydown',e=>{
  }
  if(!$('modal').hidden&&($('roomPanel')||$('profilePanel'))){
   if(k==='Escape'){e.preventDefault();if(!e.repeat)$('close').click()}
-  return
- }
- if(!$('modal').hidden&&$('collection')){
-  if(k==='Escape'&&!e.defaultPrevented){e.preventDefault();if(!e.repeat)$('close').click()}
   return
  }
  // 中途倒數只保留仍按住的連續操作。放開即清除，換檔、發動與救援不排隊。
@@ -470,9 +466,7 @@ window.addEventListener('keydown',e=>{
   return
  }
  if(!e.metaKey&&!e.altKey&&!e.ctrlKey&&$('modal').hidden&&(mode==='garage'||mode==='ride')){
-  if(k==='KeyY'){e.preventDefault();if(!e.repeat)service.open();return}
   if(k==='KeyF'){e.preventDefault();if(!e.repeat)enterFlight();return}
-  if(k==='KeyM'&&mode==='garage'){e.preventDefault();if(!e.repeat)openPlanner(true);return}
  }
  if(mode==='ride'&&$('modal').hidden&&!e.metaKey&&!e.altKey&&!e.ctrlKey&&(k==='KeyZ'||k==='KeyX')){
   e.preventDefault();if(e.repeat)return;
@@ -494,8 +488,8 @@ window.addEventListener('keydown',e=>{
  if(e.repeat)return;
  if(!$('modal').hidden){if(k==='Escape'||(k==='KeyK'&&$('keyGuide'))){if(plan.lesson&&check===plan.targets.length)garageMode();else hideBox()}else if(k==='Enter')$('accept').click();return}
  if(k==='KeyK'&&(mode==='ride'||mode==='garage')){showKeys();return}
- if(k==='KeyT'||k==='KeyN'){
-  if(mode==='garage'){if(k==='KeyT')weatherPanel();else routePanel()}
+ if(k==='KeyT'){
+  if(mode==='garage')weatherPanel();
   else if(mode==='ride')tell('路線與天氣已鎖定，請回到主畫面調整',1.65);
   return
  }
@@ -614,11 +608,10 @@ document.addEventListener('visibilitychange',()=>{
 });
 // 接手網站預先建立的無聲輸出，並行準備風聲、雨聲與路面聲。
 startAudio();
-$('routeSelect').onclick=routePanel;switchRoute(new URLSearchParams(location.search).get('map')==='shuiniukeng'?garageRoutes.indexOf(coastMap.load()):forestIndex);
+switchRoute(new URLSearchParams(location.search).get('map')==='shuiniukeng'?garageRoutes.indexOf(coastMap.load()):forestIndex);
 // 車款和地形並行準備，進入車庫不需要建立身分。
 prepareField();
 
-if(playerAccount.online&&!playerAccount.user())rideHistory.load().catch(()=>{});
 thumbnails();choose(0);resize();
 showInterruptedLoad();
 $('loadBike').src='previews/0.webp';$('loadBike').hidden=false;
@@ -630,7 +623,7 @@ function advanceRide(h,time,draw=true){
  while(accum+1e-10>=step&&mode==='ride'){
   readSteering(time-(accum-step*.5)*1000);
   rememberRide();
-  if(!finishing&&plan.free){rideLog.tick(step);service.tick(step)}
+  if(!finishing&&plan.free){rideLog.tick(step)}
   simulate(step);
   if(!finishing)recordTrip();
   easeMapHeading(step);accum-=step
@@ -748,4 +741,3 @@ async function startGarageFrames(){
  }
 }
 startGarageFrames();
-librarySync.init();

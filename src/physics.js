@@ -81,7 +81,6 @@ function contactRide(h,init=false){
   const impact=max(front.impact*(1-noseLight),rear.impact);
   if(impact>1.27&&(wasAir||impact>3.2)){
    p.kick=max(p.kick,clamp((impact-1.2)*.059,0,.53));
-   if(impact>5.5)service.damage('land',(impact-5)*.018);
    p.touchdown=.132;hit('land',clamp((impact-.65)*.161,.12,1.28))
   }
  }
@@ -481,7 +480,6 @@ function manualShift(up){
  }
 }
 function restartMotor(){
- if(service.empty()){tell('燃油耗盡 · 請補給或呼叫救援',3);return}
  if(!p.stalled||p.fall||p.backTime||p.recovery)return;
  if(!p.neutral&&!keys.Space&&!p.pilot){tell(stallHint,3);return}
  p.startEvent=p.ignitionPending?'cold':'warm';
@@ -569,7 +567,7 @@ function driveTrain(h,v){
  p.rpm=approach(p.rpm,clamp(goal,b.idle,b.rev)*(1-.5*p.launchLoad),follow,h)
 }
 function driveAccel(g,rpm){
- return service.power*engineNm(b,rpm)*b.eff*b.ratios[g]/(b.back*b.movingMass)
+ return engineNm(b,rpm)*b.eff*b.ratios[g]/(b.back*b.movingMass)
 }
 // 輪胎可用抓地力隨溼度與負重改變。用同一個橢圓限制縱向加減速與側向轉彎，單位為 m/s²。
 // The caller consumes these fields before the next substep.
@@ -579,7 +577,7 @@ function resolveTires(h,go,brake,v,mat,soil,soft,loose){
  p.rearShare=rearShare();
  const bite=clamp(1-(p.rearShare-.52)*.67,.68,1.14);
  const offroad=loose&&(selected===2||selected===9||selected===15||selected===16||selected===18);
- const rubber=service.grip*b.grip*p.rootGrip*soil.traction;
+ const rubber=b.grip*p.rootGrip*soil.traction;
  const grip=clamp(rubber*(soft&&selected===5?.46:mat[1])*(1-.21*p.lift),.12,1.22);
  const full=driveAccel(p.gear-1,p.rpm);
  const limiter=1-smooth(.973,1.013,v/b.road[p.gear-1]);

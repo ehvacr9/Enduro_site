@@ -16,10 +16,6 @@ const {pathToFileURL}=require('node:url'),path=require('node:path'),fs=require('
  try{
   const script=fs.readFileSync('dist/game.js','utf8').replace('thumbnails();choose(0);',`
    window.checkForest=async()=>{
-    const config={bike:0,route:0,weather:0},id=rideKey(config),date=1650000000000;
-    const best={time:12500,date,metres:1250,peak:48,falls:0,rescues:0,splits:[]};
-    const path=new Int16Array([0,0,0,0,0,16,0,0,0,0,10,20,12500,0,20,0,0,0,0,0]);
-    await rideHistory.merge([{id,first:date,total:1,own:1,best,path}]);
     rideLog.start();trip.metres=432;p.v=10;rideLog.tick(1);rideLog.save();
     const previous=p;p={...at(finish),v:2,walk:{speed:0}};
     for(let i=0;i<forestIndex;i++){
@@ -31,29 +27,39 @@ const {pathToFileURL}=require('node:url'),path=require('node:path'),fs=require('
    thumbnails();choose(0);`);
   await page.route(/\/game\.js(?:\?.*)?$/,r=>r.fulfill({contentType:'text/javascript',body:script}));
   await page.goto(pathToFileURL(path.resolve('dist/index.html')).href);
-  await page.click('#journeyGarage');await page.waitForSelector('#journeyTitle',{state:'hidden'});
-  const original=await page.textContent('#routeLabel');
-  await page.keyboard.press('n');await page.waitForSelector('#twForest');
+  const sound=page.locator('#homeTools .sound');
+  const before=await sound.getAttribute('aria-pressed');
+  await sound.click();assert.notEqual(await sound.getAttribute('aria-pressed'),before);await sound.click();
+  await page.click('#full');await page.waitForSelector('#full[aria-pressed=true]');
+  await page.click('#full');await page.waitForSelector('#full[aria-pressed=false]');
+  await page.click('#journeyGarage');
+  for(const name of ['XLR250','CT125']){
+   await page.locator('#list button').filter({hasText:name}).click();
+   await page.click('#dynoButton');await page.waitForSelector('#bikeReport');await page.click('#close');
+   await page.click('#cockpit');await page.waitForTimeout(200);await page.click('#cockpit')
+  }
+  await page.click('#start');
+  const original=await page.textContent('#journeyWhere');
+  await page.click('#journeyMap');await page.waitForSelector('#twForest');
   assert.equal(await page.locator('.twTag:not(.live)').count(),2);
   assert.equal(await page.locator('#twPlaces button').count(),2);
   await shot('taiwan');
   await page.keyboard.press('Escape');await page.waitForSelector('#island',{state:'hidden'});
-  await page.click('#routeSelect');await page.click('#twForest');
+  await page.click('#journeyMap');await page.click('#twForest');
   await page.waitForSelector('#lockRoute');
   await page.click('#coastalTrial');await page.click('#twCoast');
   await page.waitForSelector('#planSpot option:nth-child(8)',{state:'attached'});
   await page.click('#planCancel');
-  assert.equal(await page.textContent('#routeLabel'),original);
-  await page.click('#routeSelect');await page.click('#twCoast');await page.click('#lockRoute');await page.click('#journeyGarage');
-  assert.equal(await page.textContent('#routeLabel'),'水牛坑');
-  await page.click('#routeSelect');await page.click('#twForest');await page.click('#lockRoute');await page.click('#journeyGarage');
-  assert.equal(await page.textContent('#routeLabel'),'自由探索');
+  assert.equal(await page.textContent('#journeyWhere'),original);
+  await page.click('#journeyMap');await page.click('#twCoast');await page.click('#lockRoute');
+  assert.equal(await page.textContent('#journeyWhere'),'水牛坑');
+  await page.click('#journeyMap');await page.click('#twForest');await page.click('#lockRoute');
+  assert.equal(await page.textContent('#journeyWhere'),'光華坑');
   await page.evaluate(()=>checkForest());
   await page.click('#collect');
-  assert.match(await page.innerText('#rideList'),/432 m/);
-  await page.click('#rideList button');await page.waitForSelector('#bestMap');
-  await shot('legacy');await page.click('#backToShelf');await page.click('#close');
+  assert.match(await page.innerText('#journalPages'),/432 公尺/);
+  await shot('diary');await page.click('#journalBack');
   assert.deepEqual(errors,[]);
-  console.log('Passed keyboard, cards, both live markers, cancel and route confirmation')
+  console.log('Passed keyboard, diary, both live markers, cancel and route confirmation')
  }finally{await browser.close()}
 })().catch(e=>{console.error(e);process.exitCode=1});

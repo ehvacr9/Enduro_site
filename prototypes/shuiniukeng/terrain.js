@@ -73,6 +73,16 @@ function buildShuiniukeng(){
   trace([split,[22,-5,11.1],[28,7,11.2],[27,16,11.9],[21,30,16],
     [19,36,16.8],[12,50,21.55],[3,60,24.2],join],1.48,ledge);
   const steps=paths.length-1;
+  // 相片可辨識的谷底扇狀車轍、池南側並行便道與山腰窄徑。控制點為局部公尺估值。
+  const apronWest=[-49,21,10.72],apronEast=[-24,9,10.75];
+  trace([controls[1],apronWest,[-36,18,10.78],apronEast,[-12,1,10.83],split],1.18);
+  trace([controls[18],[42,-72,7.6],[28,-68,7.9],[9,-69,7.6],[-11,-74,7.7],[-31,-78,7.9],controls[25]],1.38);
+  const shelfEast=[-25,66,19.8],shelfWest=[-52,58,14.9];
+  trace([join,shelfEast,[-40,64,17.1],shelfWest,[-61,43,12.5],[-76,36,10.9],start],1.06);
+  // 空拍中谷地南緣有多條短切線，從碎石灘越過草坎接山腰。
+  const shelfPath=paths.length-1;
+  trace([apronWest,[-45,30,10.9],[-43,38,11.2],[-46,48,13.7],shelfWest],1.23,shelfPath);
+  trace([apronEast,[-28,21,10.9],[-27,31,11.2],[-21,44,14.7],[-20,53,15.9],shelfEast],1.17,shelfPath);
   function point(a,t){
     return {x:a.x+t*a.dx,z:a.z+t*a.dz,y:a.y+t*a.dy,d:a.d+t*a.span,path:a.path,
       sector:t>=1-1e-6?a.next:a.sector,heading:Math.atan2(a.dx,-a.dz)};
@@ -145,8 +155,11 @@ function buildShuiniukeng(){
     const rim=v+1.3*grit+38+.065*u+2*sin(u*.09);
     const spine=ease(-91,-65,u)*ease(114,89,u)*ease(9,4,rim)*ease(-27,-6,rim);
     const tooth=max(0,1-hypot((u-89)/32,(v+51)/25));
-    const cap=27+3.6*noise(x,z,16)+2*grit+3*sin(.12*x)-4*ease(-42,45,x);
-    const peak=17.5+32*tooth**.76+grit;
+    // 裸露礫層沿水蝕溝斷開，尖峰與斜頂之間保留鞍部。
+    const gully=abs(sin(.29*u+.13*ridges+.035*v));
+    const notch=7.3*ease(19,1,abs(u-49))+3.6*ease(12,0,abs(u+18));
+    const cap=27-notch-2.8*ease(.32,.025,gully)+3.6*noise(x,z,16)+2*grit+3*sin(.12*x)-4*ease(-42,45,x);
+    const peak=17.5+23*tooth**1.24+grit;
     h=max(h,lerp(h,cap,spine),lerp(h,peak,ease(0,.21,tooth)));
     // 三道爬坡的草包與頂端緩台。
     const practice=ease(23,39,u)*ease(93,78,u)*ease(-32,-24,v)*ease(14,3,v);
@@ -173,6 +186,9 @@ function buildShuiniukeng(){
       const shape=r+.28*grit+.18*ridges;
       h=lerp(h,p.y-(p===pond?1.35:.135)+.05*grit,ease(2.45,.34,shape));
     }
+    // 集結地通往谷底的淺沖溝。路床在後段再混合，保持車轍可通行。
+    const wash=abs(z-17-3.1*sin(x*.115)-1.4*ridges);
+    h-=.49*ease(-95,-73,x)*ease(-21,-40,x)*ease(3.2,.35,wash);
     const yard=hypot((x+90)*.74,z-44);
     h=lerp(h,10.6+.05*grit,1-ease(12,23,yard));
     const distance=abs(offset[n]),track=width[n];
@@ -181,7 +197,8 @@ function buildShuiniukeng(){
     H[n]=lerp(surface,h,ease(track+.34,track*2+3.25,distance));
     clearing[n]=roundByte(max(flat*ease(52,15,x)*ease(-23,-44,edge),ease(7,3,driveway),lane*ease(6,4,abs(west)),
       ease(22,10,yard),ease(5,16,shore)*ease(-36,-65,road)*ease(198,95,abs(x))));
-    woods[n]=roundByte(max(ease(.01,.54,hill),ease(180,226,abs(u))*ease(-123,-20,v),.82*spine*ease(-2,-7,rim)));
+    const thicket=ease(40,74,z)*ease(97,75,z)*ease(-115,-64,x)*ease(54,18,x);
+    woods[n]=roundByte(max(thicket*(.58+.34*ridges),ease(.01,.54,hill),ease(180,226,abs(u))*ease(-123,-20,v),.82*spine*ease(-2,-7,rim)));
   }
   function roundByte(v){return Math.round(255*clamp(v))}
   // 網格對角線與渲染索引一致，試騎車輪、草叢及地圖路徑才不會懸空。

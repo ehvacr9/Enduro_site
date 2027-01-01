@@ -41,3 +41,7 @@ function bikeCare(m,code){
  return [[sites[pivot](),m.drive.shaft?sites.stand():chain(false),sites[extra]()],
   [sites[protection](),m.drive.shaft?sites.spoke():chain(true),sites.rearSpoke()]]
 }
+
+// Reuse baseline component settings. Travel and chassis dimensions come from the individual calibrations.
+careProfiles.XLR=[...careProfiles.SEROW];
+careProfiles.CT=[...careProfiles[150]];

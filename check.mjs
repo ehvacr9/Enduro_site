@@ -16,7 +16,7 @@ const {bikes,groups,calibrations,suspensionSpecs,suspensionTuning,advanceSuspens
   '\n;({bikes,groups,calibrations,suspensionSpecs,suspensionTuning,advanceSuspension,dampingForce,springDeflection,voices,topo,powerLines,towerXY,hornProfile,hornProfiles,hornOptions,buildDemo,motorConfig,PressureMotor,exhaustPulse,oilHistory,equipment,beamFor,ledBeam,bulbBeam})'
 );
 // 跨車款驗證所有升檔，並讓遊戲內的聲音處理器實際合成每次換檔。
-const sixSpeed=new Set(['CRF','EXC','KLX','GS','YZ125','390','DT125','EC300','TE300','RALLY','SE300']);
+const sixSpeed=new Set(['XLR','CRF','EXC','KLX','GS','YZ125','390','DT125','EC300','TE300','RALLY','SE300']);
 const fleet=readFileSync('docs/fleet.md','utf8');
 const validation=readFileSync('docs/validation.md','utf8');
 let changes=0;
@@ -62,7 +62,7 @@ function checkControl(b,rate){
 // 用 128 點音訊區塊比對實際首拍與穩態，避免只測參數表。
 function checkStarts(b,rate){
  const spec=voices[b.code].ignition;
- const kick=['XR','YZ125','DT125'].includes(b.code);
+ const kick=['XLR','XR','YZ125','DT125'].includes(b.code);
  assert.equal(!!spec.crank,!kick,b.code);
  assert.equal(spec.meshHz===0,kick,b.code);
  for(const cold of [true,false]){
@@ -205,15 +205,15 @@ function checkVRStop(b,rate){
  }
 }
 
-assert.equal(bikes.filter(b=>voices[b.code].ignition.transition).length,14);
+assert.equal(bikes.filter(b=>voices[b.code].ignition.transition).length,15);
 for(const code of ['EXC','EC300'])assert.equal(voices[code].ignition.meshHz,voices.TE300.ignition.meshHz);
 for(const b of bikes){
- const d=buildDemo(b),n=sixSpeed.has(b.code)?6:5;
+ const d=buildDemo(b),n=b.code==='CT'?4:sixSpeed.has(b.code)?6:5;
  assert.equal(b.count,n,b.code);
  assert.equal(d.coast,n+2);
  assert.equal(d.marks.length,d.names.length);
  assert.equal(d.shifts.length,n-1);
- assert.equal(d.names.at(-2),n===6?'六檔':'五檔');
+ assert.equal(d.names.at(-2),n===6?'六檔':n===4?'四檔':'五檔');
  assert.ok(d.tape.every(Number.isFinite));
  const ports=b.code==='GS'?2:1;
  const pulse=i=>exhaustPulse({},b,ports,...d.tape.subarray(i*6,i*6+5),0);
@@ -270,7 +270,7 @@ for(const b of bikes){
   m.update(stalled);m.render(l,r);
   assert.ok(m.rpm===0&&!rms(l)&&!rms(r),b.code+' silent after stall');
   m.update(idleFrame);
-  assert.equal(m.kickStart,['XR','YZ125','DT125'].includes(b.code));
+  assert.equal(m.kickStart,['XLR','XR','YZ125','DT125'].includes(b.code));
   const spec=voices[b.code].ignition;
   assert.equal(m.spinTime,spec.spinMs*.001);
   const bikeName=b.code==='390'?'KTM 390 Adventure':name;
@@ -346,7 +346,7 @@ for(const b of bikes){
   changes++;
  }
 }
-assert.equal(changes,87);
+assert.equal(changes,95);
 console.log('Verified ride and garage stalls, silent stops, cold and warm starts, firing intervals and return to idle at 44.1/48 kHz on',bikes.length,'bikes');
 console.log('Verified',changes,'upshifts in sound and exhaust');
 assert.ok(powerLines.length && towerXY.length);
@@ -358,7 +358,7 @@ for(const code of codes){
  const e=equipment[code],beam=beamFor(code);
  assert.ok(['aux','bulb','led'].includes(e.type)&&e.light&&e.horn&&new URL(e.ref).protocol==='https:',code);
  assert.ok(fleet.includes(e.light+'[資料]('+e.ref+') | '+e.horn),code+' equipment documentation');
- assert.equal(beam===ledBeam,['EXC','GS','390','EC300','TE300','RALLY','SE300','YZ','YZ125'].includes(code),code);
+ assert.equal(beam===ledBeam,['CT','EXC','GS','390','EC300','TE300','RALLY','SE300','YZ','YZ125'].includes(code),code);
  assert.equal(beam===bulbBeam,beam!==ledBeam,code)
 }
 const {signalSpecs,signalVoices,signalSample,signalGain,comfortCancel,blinkTiming,signalCancelTime}=runInNewContext(
@@ -457,12 +457,12 @@ assert.ok(axisOf('YZ').k>axisOf('YZ125').k&&axisOf('YZ125').k>axisOf('CRF').k);
 assert.ok(axisOf('EC300').high<axisOf('EXC').high);
 assert.ok(axisOf('XG').extra>0&&bikes.find(b=>b.code==='DT125').rearAxis.extra>0);
 console.log('Verified spring and damping response on',2*bikes.length,'axes');
-const hornHz={GS:360,CRF:441,XR650L:427,'150':413,SEROW:436,KLX:412,'390':400,'DR-Z':315,XG:397,DT125:431,XR:441,VR:430,YZ:406,YZ125:406,EXC:465,EC300:465,TE300:418,RALLY:420,SE300:465};
+const hornHz={CT:413,XLR:441,GS:360,CRF:441,XR650L:427,'150':413,SEROW:436,KLX:412,'390':400,'DR-Z':315,XG:397,DT125:431,XR:441,VR:430,YZ:406,YZ125:406,EXC:465,EC300:465,TE300:418,RALLY:420,SE300:465};
 const hornReport=readFileSync('docs/horns.md','utf8');
 const kitHz=[460,457,419,519];
 const menuHz={YZ:[406,...kitHz],YZ125:[406,450,...kitHz],XR:[441,435,...kitHz],VR:[430,...kitHz],
  'DR-Z':[315,440],EXC:[465,425,460],EC300:[465,425,460],TE300:[418,465,425,460],RALLY:[420,465,425,460],SE300:[465,420,425,460]};
-const references={XR:'CRF',YZ125:'YZ',EC300:'EXC',SE300:'EXC'};
+const references={CT:'150',XLR:'CRF',XR:'CRF',YZ125:'YZ',EC300:'EXC',SE300:'EXC'};
 for(const code of codes){
  const options=hornOptions(code),p=hornProfile(code);
  assert.deepEqual(Array.from(options||[],v=>v.hz),menuHz[code]||[],code);

@@ -271,12 +271,6 @@ function switchRoute(id){
  if(!plan.lesson&&!plan.coastal){
   selectedTrail=forestIndex;plan=trails[forestIndex];
  }
- drawTrackLayout(plan);
- $('routeLabel').textContent=plan.short;$('routeDist').textContent=kmText(plan);
-}
-function routePanel(){
- if($('introGuide').dataset.task==='routeSelect')openPlanner(false,forestIndex);
- else islandPicker.open()
 }
 function createGuide(){
  guideGroup=group(world);

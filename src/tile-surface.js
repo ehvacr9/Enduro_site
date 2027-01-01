@@ -154,21 +154,7 @@ function surfaceSampler({asphalt,lot,shoulder,litter,whiteRock,red,yellow,moss,b
     const patch=(1-smooth(3.7,5.9,abs(z-20+.14*(x+6))))*(1-smooth(3.5,5.8,abs(x+6)));
     c.lerp(lot,.6*patch).lerp(asphalt,.48*patch);light*=1+.54*patch;
    }
-   if(id===33){
-    const u=tracks[33].pins,apron=loadingApron(s,u);
-    if(apron&&dist>roadWidth-.35){
-     const q=at(s),left=q.fz*(x-q.x)-q.fx*(z-q.z);
-     if(left>0)c.lerp(whiteRock,apron*(1-smooth(8.7,10.18,dist)))
-    }
-    // 巷內柏油鋪到牆腳，北側裝卸區與巷內水泥地採用不同明度。
-    const paved=1-smooth(roadWidth+.08,roadWidth+.85,dist);
-    c.lerp(asphalt,paved);
-    if(paved){
-     const trees=s<u[5]||s>u[17]+14;
-     const shade=trees?.76+.17*sin(z*.87-x*.57)*cos(z*.48+x*.77):.93;
-     light=mix(light,shade,paved*.74)
-    }
-   }else if(id>=31&&dist<roadWidth+.4){
+   if(id>=31&&dist<roadWidth+.4){
     const shoulder=1-smooth(roadWidth-.3,roadWidth+.25,dist+.07*sin(2*x+z));
     const paved=id===32?1:smooth(launchS-4.85,launchS-3.12,s);
     const apron=id===31?1-smooth(-15,-11.5,z):0;
@@ -178,11 +164,6 @@ function surfaceSampler({asphalt,lot,shoulder,litter,whiteRock,red,yellow,moss,b
    }
    clr[index*4+3]=round(canopy*255);
    if(dist>roadWidth+1.04)c.lerp(litter,smooth(-.14,.34,litterField(x,z))*.79*smooth(1.04,2.35,dist-roadWidth));
-   if(x>335&&z<-124){
-    const d=dinghu.lateral(x,z),t=dinghu.along(x,z);
-    const road=1-smooth(-.22,.22,dinghu.edge(d,t));
-    if(road){c.lerp(asphalt,road);clr[index*4+3]*=1-road;light=mix(light,.98,road*.64)}
-   }
    if(dist>4&&insideYard(x,z)){
     yardGravel(x,z,c,dirt,whiteRock,asphalt,grassy);
     light*=.91;clr[index*4+3]=0

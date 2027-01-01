@@ -29,7 +29,6 @@ const titleScreen=(()=>{
   azimuth=-2.102;studioElevation=.179;focusZoom=1;resize();lastChoice=-1;
   if(requested==='map'){displayGarage(0);islandPicker.open(true);return}
   if(requested==='garage'){displayGarage(0);return}
-  if(requested==='lesson'){switchRoute(garageRoutes.indexOf(lessonRoute));begin();return}
   pending=slot;
   begin();
   $('loadTitle').textContent=$('journeyWhere').textContent;
@@ -67,7 +66,6 @@ const titleScreen=(()=>{
   $('journeyMap').hidden=false;
   $('journeyMap').onclick=()=>request('map');
   $('journeyGarage').onclick=()=>request('garage');
-  $('journeyPractice').onclick=()=>request('lesson');
   dialog.oncancel=e=>e.preventDefault();
   dialog.onkeydown=e=>{
    if(e.key==='Enter'&&!e.repeat&&e.target.tagName!=='BUTTON'){
@@ -111,5 +109,5 @@ const titleScreen=(()=>{
   if(valid)p.heading=data.heading;
   savedKey=plan.free&&!publicRoom.active?key():null
  }
- return {show,home,finish,spawn,save,get departing(){return requested==='ride'||requested==='lesson'}}
+ return {show,home,finish,spawn,save,get departing(){return requested==='ride'}}
 })();

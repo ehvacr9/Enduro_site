@@ -1,6 +1,6 @@
 // 入口朝南，左側是回程線。座標與街景、車友影像的對照見 docs/parking.md。
 // 南牆的轉折點供地圖、牆片、路肩及植被共用。
-const southEdge=geoNodes[32].filter(([x])=>x>=44).map(([x,z])=>[x,z-3.7]);
+const southEdge=[[44,-22],[59,-20.5],[74,-17.6],[86,-16.5],[104,-15.3],[124,-14.6],[148,-14.2]];
 const eastEnd=southEdge.at(-1)[0];
 // Bake the seams, faded paint and runoff into the sheet instead of stacking
 // coplanar rust decals. The two spans keep their existing gaps and colliders.

@@ -10,13 +10,13 @@
 
 [遊玩 GitHub Pages 版](https://ehvacr9.github.io/Enduro_site/) · [保留的舊正式版](https://guanghua-enduro.fairaura1.chatgpt.site/) · [操作指南](docs/guide.md) · [維護指南](docs/maintenance.md)
 
-GitHub Pages 版採單人自由探索。從台灣地圖進入光華坑林道或水牛坑，整備後自由騎乘。騎乘紀錄保存在目前瀏覽器，不會自動轉移舊站的存檔。多人房間與跨裝置同步僅適用舊站。
+GitHub Pages 版採單人自由探索。新增 Honda XLR250 與 CT125。[水牛坑場勘參考與重建範圍](docs/shuiniukeng.md)。從台灣地圖進入光華坑林道或水牛坑，自由騎乘。結束騎乘後回到首頁，可在「騎乘日記」查看紀錄並補寫心得。日記保存在目前瀏覽器，不會自動轉移舊站的存檔。多人房間與跨裝置同步僅適用舊站。
 
 使用 Node.js 24 執行 `node build.mjs --pages`，再以靜態伺服器提供 dist 目錄。推送 main 自動測試並發布至 GitHub Pages。
 
 原創程式碼採 [MIT 授權](LICENSE)。第三方程式、商標、圖資、圖片、模型和音效不在此授權範圍內。Three.js 保留原 MIT 授權。地理研究底圖來自 [© OpenStreetMap contributors](https://www.openstreetmap.org/copyright)，依 ODbL 1.0 提供。詳見[地理資料來源與建置方式](world/README.md)。
 
-在瀏覽器中選擇 19 款越野與多用途機車，在車庫聽聲浪與喇叭、看避震和燈號，或先飛到路線上空看地形，再進入林道騎乘。
+在瀏覽器中選擇 21 款越野與多用途機車，在車庫聽聲浪與喇叭、看避震和燈號，或先飛到路線上空看地形，再進入林道騎乘。
 
 **1.0.0 正式版**　包含九段新手教學、四條計時路線、自由探索、3D 飛行與 50 人公開房間。原有裝備、收藏與個人最佳成績可在原站繼續使用。
 

@@ -48,7 +48,7 @@ function probe(){
   if(process.argv.includes('--basic'))src=src.replace('prepareField(),kidsHill.load()','prepareField(),null');
   await page.route(/\/game\.js(?:\?.*)?$/,r=>r.fulfill({contentType:'text/javascript',body:src}));
   await page.goto(pathToFileURL('dist/index.html').href);
-  for(const s of ['#introSkip','#routeSelect','#twForest','[data-route="0"]','#lockRoute','#start'])await page.click(s);
+  for(const s of ['#journeyMap','#twForest','#lockRoute','#journeyGo'])await page.click(s);
   await page.waitForFunction(()=>lot.info().state==='ride'||document.querySelector('#loader.failed'));
   const info=await page.evaluate(()=>lot.info());console.log(info);assert.equal(info.state,'ride');
   await page.waitForSelector('#countdown',{state:'hidden'});

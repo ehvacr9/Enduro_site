@@ -5,7 +5,7 @@ function tipOver(message,direction,kind='impact',grip=.72){
  const side=Math.sign(direction)||1,front=kind==='front',rear=kind==='rear';
  const speed=min(p.v,hypot(p.vx,p.vz)),angle=p.heading-p.slip;
  const rearSlip=clamp(p.spinLoss+.72*abs(p.slip)),load=clamp(.75*p.brakeSlip+.55*p.braking);
- service.damage('fall',.04+speed*.008);
+ rideLog.fall();
  p.crash={kind,side,age:0,down:0,grip,leg:p.leg,load,rearSlip,
   omega:clamp(p.rollRate*side,-.2,2)+(kind==='tip'?.38:rear?.63:front?1.56+load*.37:1.36),
   yaw:side*(rear?1.72+.64*rearSlip:front?-.64-.21*load:0)*smooth(1,7,speed),grounded:false};
@@ -180,8 +180,7 @@ function recoveryStep(h){
  }
  if(t>=recoverySeconds-1e-8){
   p.recovery=null;contactRide(0,true);clearKeys();
-  if(service.emergency()){tell('救援完成 · 已補充 0.5 L 應急油',5)}
-  else if(p.pilot){p.neutral=false;tell('救援完成　繼續自動駕駛',2)}
+  if(p.pilot){p.neutral=false;tell('救援完成　繼續自動駕駛',2)}
   else if(p.stalled){
    // 教學上方已常駐顯示下一步，避免救援訊息遮住同一組操作。
    if(plan.lesson)tell('救援完成　引擎已熄火',2.4);

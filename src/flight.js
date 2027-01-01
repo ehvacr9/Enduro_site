@@ -535,7 +535,6 @@ function airOverlay(time){
   if(a.point)badge(a.point,a.point.name,'#ffcc77',0,true);
   if(height>12){
    badge(r.coastal?r.spawn:r.lesson?r.nodes[0]:at(launchS),'起點','#75ffce',-47);if(!r.free)badge(r.lesson?r.nodes.at(-1):at(finish),'終點','#ffbf71',48);
-   for(const q of service.stations(r))badge(q,'補給 · '+q.name,'#ffca72',44);
    if(!r.lesson)for(let q of r.spots||landSigns.slice(0,height>310?12:50))if(hypot(q.x-v.x,q.z-v.z)<max(126,height*2.8)&&!a.point?.name?.includes(q.name))badge(q,q.name)
   }
  }

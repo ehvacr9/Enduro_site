@@ -263,19 +263,6 @@ function parkingInk(g,s){
  g.save();
  g.fillStyle='#997b54aa';g.beginPath();g.ellipse(2,1,8.6,17,.18,0,TAU);g.fill();
  g.beginPath();
- // 教學的引導線走外側車道。底圖顯示兩側路幅和主線延伸，支路仍用原本的里程。
- const outer=tracks[33];
- g.fillStyle='#838c95';
- for(let i=0;i<outer.list.length;i+=6){
-  const q=outer.list[i];g.lineTo(...offset(q,width(q.s)))
- }
- for(let i=outer.list.length-1;i>=0;i-=6){
-  const q=outer.list[i];g.lineTo(...offset(q,-width(q.s)))
- }
- g.closePath();g.fill();g.beginPath();
- g.moveTo(...dinghu.point(0,-20));g.lineTo(...dinghu.point(0,dinghu.length+39));
- g.strokeStyle='#838c95';g.lineWidth=17;g.lineCap='butt';g.stroke();g.beginPath();
- g.moveTo(...dinghu.point(-36,0));g.lineTo(...dinghu.point(0,0));g.lineWidth=6.1;g.stroke();g.beginPath();
  const west=tracks[31];
  for(let i=west.list.length-1;i>=0&&west.list[i].s>=west.pins[2];i--){
   const q=west.list[i];g.lineTo(q.x,q.z)
@@ -556,7 +543,6 @@ function paintAtlas(index){
   [span(9,.4),'下坡右線',-1],[span(11,.29),'下電塔',1],[tracks[11].pins[18],'電塔底',-1],[marks[54],'竹林休息區',1],
   [span(13,.24),'奶瓶下坡',-1],[span(13,.89),'阿華坡',1],[span(14,.68),'鬼爪 XC',1],[pin.east,'主線大電塔',1],
   [span(15,.36),'ADV 電塔',-1],[marks[115]+9,'兒童坡',1],[span(17,.54),'XC 西側線',1],[span(19,.55),'西稜外線',1],[span(20,.46),'山腰聯絡道',-1],[span(21,.59),'南溝折返',1],[span(22,.55),'鬼爪東支',-1],[span(23,.57),'東塔迴圈',1],[span(24,.5),'西稜內彎',1]];
- const stationLabels=new Set();
  function badge(x,y,text,dir,active=false){
   g.font='bold '+(active?14:w<550?12:13)+'px "Microsoft JhengHei",sans-serif';
   let u=g.measureText(text).width/2+7.5;
@@ -569,14 +555,7 @@ function paintAtlas(index){
   }
  }
  if(next&&(!plan.lesson||index<plan.targets.length-1))badge(...xy(next),plan.lesson?'第 '+pad(index+1)+' 段':'CP '+pad(index+1),1,true);
- if(plan.free)for(const q of service.stations(plan)){
-  const [x,y]=xy(q);
-  if(inside(x,y,5)){
-   dot(x,y,5,'#ffce75');if(badge(x,y,'補給 · '+q.name,-1,true))stationLabels.add(q.name)
-  }
- }
  for(let [s,name,dir] of items){
-  if(stationLabels.has(name))continue;
   let [x,y]=xy(at(s));if(inside(x,y,5)&&(a.zoom>1.36||w>760||!['右岸','谷底'].includes(name)))badge(x,y,name,dir)
  }
   // 以車身航向畫箭頭，不取相機視角或規劃路線。倒退回頭時也指向前輪。
@@ -661,7 +640,6 @@ function openAtlas(){
  $('miniOpen').setAttribute('aria-expanded','true');$('atlas').classList.toggle('roaming',!!plan.free);
  $('mapRoute').hidden=!!plan.free||!plan.nodes?.length;
  $('mapTitle').textContent=plan.short+'　'+kmText(plan);
- $('mapSupply').hidden=!plan.free;atlasState.supply=0;
  sizeAtlas()
 }
 function closeAtlas(){
@@ -674,14 +652,6 @@ function closeAtlas(){
 }
 $('atlas').oncancel=e=>{e.preventDefault();closeAtlas()};
 $('atlasExit').onclick=closeAtlas;
-$('mapSupply').onclick=()=>{
- const a=atlasState,spots=service.stations(plan);
- if(!spots.length)return;
- const q=spots[a.supply++%spots.length];
- a.pan=a.wheel=null;a.follow=a.route=a.full=false;
- a.x=q.x;a.z=q.z;a.zoom=clamp(min(a.w,a.h)/160/a.unit,1,a.limit);
- refreshAtlas()
-};
 // 小地圖跟著車身，不平移。雙指只改比例，兩指都離開後才接受下一次點按。
 const miniOpen=$('miniOpen');
 if(touchRide){

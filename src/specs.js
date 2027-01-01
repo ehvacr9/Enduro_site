@@ -71,10 +71,12 @@ function signalPanel(bike){
   '<div class="testLinks">'+links(s.videos.map(([label,url])=>['▶ '+label,url]))+'</div></details>'
 }
 function barsPanel(id){
+ if(bikes[id].modelIndex!=null)return '<p>儀表與把手採用遊戲共用零件。</p>';
  const [words,details,ride]=barSources[id];
  return '<details id="barDetail"><summary>騎士視角與儀表參考</summary><p>'+words+'</p><div class="testLinks"><a target="_blank" rel="noopener noreferrer" href="'+details.replaceAll('&','&amp;')+'">車款參考資料 ↗</a><a target="_blank" rel="noopener noreferrer" href="https://www.youtube.com/watch?v='+ride.replaceAll('&','&amp;')+'">騎乘影片 ↗</a></div><small>車庫按 V 預覽，滾輪可縮放。影片中的改裝及年式可能不同。'+(id>=13?'車把上的獨立數字條為遊戲輔助顯示，里程從每趟起點累計。':'遊戲另補齊時速、轉速與檔位。')+'試聽時顯示模擬滾輪速度。</small></details>'
 }
 function trimPanel(id){
+ if(bikes[id].modelIndex!=null)return '<p>車身依原廠尺寸與配色重建，動力與懸吊為遊戲估值。</p>';
  const [note,...refs]=trimReferences[id];
  const links=refs.map(([title,url])=>'<a href="'+url.replaceAll('&','&amp;')+'" target="_blank" rel="noopener noreferrer">'+title+' ↗</a>').join('');
  return '<details id="trimDetail"><summary>車身細節與實車參考</summary><p>'+note+'</p><div class="testLinks">'+links+'</div><small>模型依公開資料手工重建。曲面、配色和部分附件隨年式及地區版本而異。</small></details>'
@@ -83,6 +85,7 @@ function trimPanel(id){
 
 function gearingPanel(b){
  const [desc,manual,label='參考手冊']={
+  XLR:['六速鏈傳動，齒比依 MD22 設定。',b.refs[0]],CT:['四速鏈傳動，齒比依 JA65 設定。',b.refs[0]],
   'CRF':['一升二的轉速落差最大，四檔之後各檔銜接較密。','https://cdn.powersports.honda.com/documentum/MWOM/ml.remawmom.2022_crf300l_la_owner_s_manual.pdf#page=136','同代美規手冊'],
   'YZ':['五速密齒比，一升二仍能保留八成以上轉速。','https://tr-yamaha-motor.com/user_manual/2024/YZ250F-KULLANICI-EL-KITABI-%282024%29.pdf#page=34','2024 車主手冊'],
   'EXC':['這台與 EC 300 採相同的六速齒比與 14／45 終傳，升檔設定不同。','https://ownersmanuals2.com/ktm/300-exc-2024-owners-manual-98006/page-153','2024 車主手冊'],
@@ -139,7 +142,7 @@ function specSheet(){
  '<div class="chartKey"><strong>扭力</strong><strong>功率</strong><span>升檔參考　'+b.shiftAt.toLocaleString('en-US')+' rpm</span></div>'+
  engineChart(b)+(curveNote?'<div class="calibration">'+curveNote+'</div>':'')+
  '</div>'+voicePanel(b)+'<div id="reportParts">'+
- gearingPanel(b)+aftPanel(selected)+signalPanel(b)+mountPanel(selected)+wheelPanel(selected)+barsPanel(selected)+trimPanel(selected)+'<details id="machineDetail"><summary>引擎輸出與試騎資料</summary><p>'+exhaustDescription(b)+'</p><div class="referencePeak">'+b.output+'</div><p>'+b.notes+'</p>'+
+ gearingPanel(b)+signalPanel(b)+(b.modelIndex==null?aftPanel(selected)+mountPanel(selected)+wheelPanel(selected):'')+barsPanel(selected)+trimPanel(selected)+'<details id="machineDetail"><summary>引擎輸出與試騎資料</summary><p>'+exhaustDescription(b)+'</p><div class="referencePeak">'+b.output+'</div><p>'+b.notes+'</p>'+
  '<div class="testLinks">'+b.refs.map((u,i)=>'<a href="'+(i===2&&cue?u+'&t='+cue[0]+'s':u).replaceAll('&','&amp;')+'" target="_blank" rel="noopener noreferrer">'+names[i]+(i===2&&cue?' · '+cue[1]:'')+' ↗</a>').join('')+'</div>'+
  '<small>曲線依峰值與試騎資料推算，兩條線各自以峰值為 100%。車庫量表除重量外皆為遊戲評分。預設騎士 75 kg，檔速、舵角和阻尼依林道玩法調整。測功位置及參考車年式可能不同。</small></details></div></section>';
  showBox(b.make+' '+b.name,txt,'返回車庫',hideBox);updateAudioMix();wireVoicePanel();

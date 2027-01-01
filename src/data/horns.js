@@ -78,5 +78,5 @@ const hornMenus=new Map([
 const hornChoices=new Map();
 function hornOptions(code){return hornMenus.get(code)}
 function hornProfile(code){
- return hornChoices.get(code)||hornOptions(code)?.[0]||primaryHorns.get(code)
+ return hornChoices.get(code)||hornOptions(code)?.[0]||primaryHorns.get(({CT:'150',XLR:'CRF'})[code]||code)
 }

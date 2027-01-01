@@ -154,13 +154,18 @@ function buildLandscape(scene,f,shade,lighting=null){
         float grass=smoothstep(-.085,.13,.156-slope+drift);
         vec3 turf=mix(vec3(.267,.388,.161),vec3(.646,.606,.282),smoothstep(-.52,.43,tint.w-.67*mottled));
         turf=mix(turf,vec3(.18,.31,.19)+.125*mottled,site.z*.89);
+        // 黃土壁的水平礫石帶與順坡沖蝕痕。
+        float runnel=grain(vec2(p.x*.71-pos.y*.33,pos.y*.094));
         float layers=pos.y+.41*sin((pos.x-originX)*.096)+.46*tint.w+.20*mottled;
         float strata=grain(vec2(layers*.39,2.))+.28*grain(vec2(layers*1.8,1.));
         float wash=grain(vec2(pos.x-originX,pos.z)*.58)+.32*grain(vec2(pos.x-originX,pos.z)*1.35);
         float ledge=smoothstep(.235,.38,grain(vec2(layers*1.65,4.))+drift*.24);
         vec3 cliff=mix(vec3(.495,.291,.169),vec3(.954,.768,.542),clamp(.52+strata*.59+drift+.28*wash,0.,1.));
         cliff+=.091*stone-.061*smoothstep(.21,.37,-pebble)+.024*sin(layers*9.)+.075*mottled-.155*ledge;
-        vec3 land=mix(cliff,turf,max(grass,site.z*.72));
+        cliff=mix(cliff,vec3(.58,.42,.245),.19)+.13*runnel-.087*smoothstep(.24,.38,runnel);
+        float gravelBand=smoothstep(.12,.42,grain(vec2(layers*1.06,2.7)));
+        cliff+=gravelBand*(.23*pebble-.093);
+        vec3 land=mix(cliff,turf,max(grass,site.z*.72*(1.-smoothstep(.24,.53,slope))));
         // 只在中心線穿越網格的區域內插正負距離，避免平行車轍之間多出一條假路。
         float dist=tint.y<1.1?abs(tint.x):tint.y;
         float width=site.x*3.;
@@ -174,7 +179,7 @@ function buildLandscape(scene,f,shade,lighting=null){
         vec3 trail=mix(vec3(.66,.482,.315),vec3(.913,.757,.508),.45+drift);
         trail-=.109*mix(ruts,seam,narrow*(1.-doubleTrack))+.04*smoothstep(1.75,2.2,dist)*edge;
         // 採掘面前的沖積礫地有交錯輪痕。避開整片平地被染成一條連續公路。
-        float fan=smoothstep(.1,.88,site.y+.17*mottled)*(1.-smoothstep(.07,.29,slope));
+        float fan=smoothstep(.1,.88,site.y+.31*mottled+.19*tint.w)*(1.-smoothstep(.07,.29,slope));
         float prints=grain(vec2((pos.x-originX)*.086,(pos.z+.44*(pos.x-originX))*4.5))+.45*grain(vec2(.14*(pos.x-originX),pos.z*3.));
         vec3 gravel=mix(vec3(.631,.522,.395),vec3(.824,.735,.589),.55+drift)+.11*prints;
         land=mix(land,gravel,fan);

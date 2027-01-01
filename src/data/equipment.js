@@ -103,3 +103,6 @@ function beamFor(code){
  const {type}=equipment[code];
  return type==='led'||type==='aux'?ledBeam:bulbBeam
 }
+
+equipment.XLR={type:'bulb',light:'方形頭燈，前後方向燈。',horn:'共用 CRF300L 模擬音。',ref:'https://global.honda/jp/news/1993/2931122.html'};
+equipment.CT={type:'led',light:'圓形 LED 頭燈。',horn:'共用 CRF150L 模擬音。',ref:'https://www.honda.co.jp/CT125/cq_img/25_CT125_catalog.pdf#page=5'};

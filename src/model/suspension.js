@@ -474,7 +474,8 @@ const forkTypes=[
  [.102,0xbec3c7,0xe81024,.361],
  [.103,0xc3c6c7,0xf3f4ef,.362],
  [.106,0xbfc2bf,0xf8f8f6,.374],
- [.102,0xb9ae94,0x1248cd,.36]
+ [.102,0xb9ae94,0x1248cd,.36],
+ [.096,0xcdcdce,0x26272a,.34],[.084,0xb8b9ba,0x202124,.235]
 ].map(([span,housing,boot,spanY],i)=>{
  const {kind,tube}=suspensionSpecs[bikes[i].code];
  return {kind,tube,span,housing,boot,spanY}

@@ -5,7 +5,7 @@ const s=drive.state;
 assert(field.H.every(Number.isFinite));
 let worstGrade=0,worstDeviation=0;
 assert.equal(field.sectors.length,7);
-assert.equal(field.paths.length,5);
+assert.equal(field.paths.length,10);
 for(const [id,path] of field.paths.entries())for(let d=0;d<path.length;d+=.5){
   const p=field.sample(d,id),q=field.sample(d+1,id);
   assert(field.nearest(p.x,p.z).distance<.001);

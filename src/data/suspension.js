@@ -167,3 +167,7 @@ const suspensionSpecs={
   note:'採 Factory 封閉式前叉，Racing 版則為開筒設定。',refs:[["規格與手冊","https://www.sherco.com/wp-content/uploads/OWNER_MANUAL_250-300_SE-2025.pdf#page=86"],["試騎報導","https://www.dirtrider.com/tests/sherco-300-se-factory-first-ride-review/"]]
  }
 };
+
+// Reuse baseline component settings. Travel and chassis dimensions come from the individual calibrations.
+suspensionSpecs.XLR={...suspensionSpecs.SEROW};
+suspensionSpecs.CT={...suspensionSpecs[150]};

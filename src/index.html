@@ -51,10 +51,10 @@ if(location.protocol.startsWith('http')){
 <div id="menu" inert>
 <div id="drag"></div>
 <header id="brand"><div id="launch"><button id="start" aria-label="返回主頁" title="返回主頁"><i data-icon="left"></i></button></div><div class="eyebrow cap"><i class="slash"></i>TAIWAN ENDURO　/　{{VERSION}}{{CHANNEL}}</div><h1>車庫</h1></header>
-<div id="tools"><button id="skyLaunch" title="3D 自由飛行 (F)" aria-label="3D 自由飛行"><i data-icon="fly"></i><span>3D 飛行</span></button><button id="weatherSelect" title="騎乘環境 (T)" aria-label="騎乘環境"></button><button id="collect" aria-label="騎乘紀錄" title="騎乘紀錄"><i data-icon="trailPath"></i><span>成就</span></button><button id="profileOpen" aria-label="個人設定" title="個人設定"><i data-icon="profile"></i><span>個人設定</span></button><button id="info" aria-label="場地情報" title="場地情報"><i data-icon="map"></i><span>場地情報</span></button><button id="keys" aria-label="操作說明" title="操作說明"><i data-icon="keys"></i><span>操作說明</span></button><button class="sound square" aria-label="聲音開關"></button><button id="full" class="square" data-fullscreen aria-label="切換全螢幕" title="切換全螢幕"><i data-icon="full"></i></button></div>
+<div id="tools"><button id="skyLaunch" title="3D 自由飛行 (F)" aria-label="3D 自由飛行"><i data-icon="fly"></i><span>3D 飛行</span></button><button id="weatherSelect" title="騎乘環境 (T)" aria-label="騎乘環境"></button><button id="profileOpen" aria-label="個人設定" title="個人設定"><i data-icon="profile"></i><span>個人設定</span></button><button id="keys" aria-label="操作說明" title="操作說明"><i data-icon="keys"></i><span>操作說明</span></button></div>
 <div id="garageBar">
 <div id="spin"><i data-icon="rotate"></i><span>左右旋轉　上下俯仰　滾輪縮放</span></div>
-<button id="routeSelect" title="台灣地圖・選擇場地 (N)" aria-haspopup="dialog"><span id="trackLayout" aria-hidden="true"></span><span><small>台灣地圖 <span id="routeDist"></span></small><b id="routeLabel"></b></span><i data-icon="right"></i></button>
+
 <div id="prepTools">
  <button id="kitOpen" title="穿裝備"><i data-icon="outfit"></i><span>穿裝備</span></button>
  <button id="wash" title="去洗車" aria-label="去洗車"><i data-icon="wash"></i><span>去洗車</span></button>
@@ -65,7 +65,7 @@ if(location.protocol.startsWith('http')){
  <button id="lightsOpen" class="playback" title="播放大燈、尾燈、煞車燈與左右方向燈，可切換座艙查看開關與儀表" aria-pressed="false"><i data-icon="play"></i>看燈號</button>
  <button id="hornListen" class="playback" title="播放所選車款的喇叭聲" aria-pressed="false"><i data-icon="play"></i>聽喇叭</button>
  <button id="audition" class="playback" title="從補油開始，逐檔加速到最高檔再收油" aria-pressed="false"><i data-icon="play"></i>聽聲浪</button>
- <button id="garageService" title="加油與維修"><i data-icon="trailPath"></i>整備</button>
+
 </div></div>
 <div id="washTurn" role="group" aria-label="繞車視角">
  <button id="washFront">車頭</button><button id="washRight">右側</button>
@@ -169,7 +169,7 @@ if(location.protocol.startsWith('http')){
 <div id="hud" hidden>
 <button type="button" id="hudFold" hidden aria-expanded="true" aria-controls="dash course mapbox raceTools actions" aria-label="收起上方資訊"><i data-icon="down"></i><span>收起</span></button>
 <div id="riderTalk" hidden role="status"><b id="riderName"></b><span id="riderWords"></span></div>
-<div id="dash" class="glass"><div class="row"><span id="km">0</span><span id="speedUnit" class="cap">km/h<svg id="signalLamp" aria-label="方向燈" viewBox="0 0 24 16"><path d="M1 5h12V1l10 7-10 7v-4H1z"/></svg></span><span id="gear">N</span></div><div class="bar"><i id="rpmbar"></i></div><div class="row cap"><span id="rpm"></span><span>RPM</span></div><button id="fuelRead" hidden aria-label="油量與車況，開啟補給" title="燃油與車況"></button><div id="loadMeter" title="油門、轉向與煞車共用輪胎抓地力"><span id="loadLabel">輪胎負荷</span><div><i id="loadInk"></i></div></div><div id="axles" title="前後輪垂直負荷占比"><span id="frontWeight"></span><div><i id="rearInk"></i></div><span id="rearWeight"></span></div><div id="soilLab" hidden></div><div id="weatherKeys"><div id="weatherReadout"></div><button id="beam" title="車燈 (L)" aria-label="車燈"><i data-icon="beam"></i></button></div></div>
+<div id="dash" class="glass"><div class="row"><span id="km">0</span><span id="speedUnit" class="cap">km/h<svg id="signalLamp" aria-label="方向燈" viewBox="0 0 24 16"><path d="M1 5h12V1l10 7-10 7v-4H1z"/></svg></span><span id="gear">N</span></div><div class="bar"><i id="rpmbar"></i></div><div class="row cap"><span id="rpm"></span><span>RPM</span></div><div id="loadMeter" title="油門、轉向與煞車共用輪胎抓地力"><span id="loadLabel">輪胎負荷</span><div><i id="loadInk"></i></div></div><div id="axles" title="前後輪垂直負荷占比"><span id="frontWeight"></span><div><i id="rearInk"></i></div><span id="rearWeight"></span></div><div id="soilLab" hidden></div><div id="weatherKeys"><div id="weatherReadout"></div><button id="beam" title="車燈 (L)" aria-label="車燈"><i data-icon="beam"></i></button></div></div>
 <div id="tiltLab" class="glass" hidden><div class="row"><b id="angle"></b><span id="wheelText"></span><span id="metreLift"></span></div><div id="tiltTrack"><i id="tiltNeedle"></i></div></div>
 <div id="course" class="glass"><div id="segment"></div><div id="road"></div><div id="bearing"><svg id="needle" viewBox="0 0 24 24"><path d="M12 1L22 22 12 17 2 22Z"/></svg><span id="targetDist"></span></div><div id="coach" hidden><div class="coachHead"><b id="lessonTitle"></b><span id="lessonEarned" role="status" hidden></span><button id="lessonReview" aria-label="重看關卡說明" aria-keyshortcuts="I" title="暫停並重看本段說明 (I)">關卡說明 <kbd>I</kbd></button></div><span id="lessonText" aria-live="polite"></span></div><div id="progress"></div></div>
 <div id="timebox" class="glass"><div id="raceTools"><button id="pilot" aria-keyshortcuts="U" aria-pressed="false" title="自動駕駛 (U)">自動駕駛 U</button></div><div id="clock">00:00.00</div><output id="fps" aria-label="即時幀率">— FPS</output><div id="checks"></div><div id="actions"><button id="horn" type="button" aria-label="按住鳴笛" aria-pressed="false" aria-keyshortcuts="Q" title="按住鳴笛 (Q)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round" aria-hidden="true"><path d="M2 10h5l8-5v14l-8-5H2zM7 10v4M4 14l1 5h3l-1-5"/><path class="waves" d="M18 9q2 3 0 6m3-9q4 6 0 12"/><path class="cross" d="m18 10 4 4m0-4-4 4"/></svg>Q</button><button class="sound" aria-label="聲音開關"></button><button id="rideFly" aria-label="3D 自由飛行" title="暫停騎乘，進入 3D 自由飛行 (F)"><i data-icon="fly"></i> F</button><button id="rideKeys" title="操作說明 (K)" aria-label="操作說明" aria-keyshortcuts="K"><i data-icon="keys"></i><span>操作說明</span></button><button id="rideFull" data-fullscreen aria-label="切換全螢幕" title="切換全螢幕"><i data-icon="full"></i></button><button id="pause" title="暫停 (Esc)" aria-label="暫停"><i data-icon="pause"></i></button><button id="home" title="結束本次騎乘並回到主畫面" aria-label="回到主畫面"><i data-icon="home"></i></button></div></div>
@@ -281,7 +281,7 @@ if(location.protocol.startsWith('http')){
   <div class="mapTools">
    <button id="mapRoute" title="顯示本次路線" aria-pressed="false">本路線</button>
    <button id="mapFit" title="顯示全圖 (0)" aria-pressed="false"><i data-icon="map"></i>全圖</button>
-   <button id="mapSupply" title="依序查看補給點" hidden>補給點</button>
+
    <button id="mapHere" title="定位並跟隨車輛" aria-pressed="true"><i data-icon="pin"></i>跟隨</button>
    <button class="stepZoom" id="mapOut" aria-label="縮小地圖">−</button>
    <button class="stepZoom" id="mapIn" aria-label="放大地圖">+</button>
@@ -292,7 +292,7 @@ if(location.protocol.startsWith('http')){
 <dialog id="island" aria-labelledby="islandTitle">
  <div class="twLayout">
   <header><div class="cap"><i class="slash"></i> TAIWAN ENDURO</div><h2 id="islandTitle" tabindex="-1">選擇場地</h2></header>
-  <button id="islandExit" aria-label="關閉台灣地圖">×</button>
+  <button id="islandExit" aria-label="返回主頁"><i data-icon="left"></i></button>
   <section class="twChart" aria-label="台灣地圖">
    <div class="twFrame">
     <canvas id="twLand" width="1152" height="1320" aria-hidden="true"></canvas>
@@ -323,10 +323,10 @@ if(location.protocol.startsWith('http')){
  </aside>
  <div id="boardMap">
   <canvas id="netmap" aria-label="場地地圖，預設北方朝上，拖曳平移，以游標為中心滾輪縮放，雙指縮放，Q、E 每次旋轉 90 度，N 回到北方朝上，點選地圖定位"></canvas>
-  <div class="surveyTop"><select id="planSpot" aria-label="定位檢查點"></select><div class="surveyButtons">
+  <div class="surveyTop"><button id="planCancel" aria-label="返回主頁"><i data-icon="left"></i></button><select id="planSpot" aria-label="定位檢查點"></select><div class="surveyButtons">
    <button class="airBtn" id="planFly" title="飛到目前地圖位置 (F)"><i data-icon="fly"></i>3D 飛行<kbd>F</kbd></button>
    <button id="planExpand" title="展開地圖 (M)" aria-label="展開地圖" aria-pressed="false"><i data-icon="full"></i></button>
-   <button id="planCancel" title="取消並返回車庫 (Esc)" aria-label="取消並返回車庫"><i data-icon="close"></i></button></div>
+</div>
   </div>
   <div id="planCompass" role="group" aria-label="場地地圖羅盤">
    <button type="button" id="planLeft" title="逆時針旋轉 90° (Q)" aria-label="逆時針旋轉地圖 90 度" aria-keyshortcuts="Q"><i data-icon="turnCCW"></i></button>
@@ -456,12 +456,14 @@ if(location.protocol.startsWith('http')){
  <button id="graphicsResume" class="cta" hidden>繼續</button>
  <button id="graphicsRetry" hidden>重新載入</button>
 </dialog>
+<dialog id="journal" aria-labelledby="journalHeading"><header><h2 id="journalHeading">騎乘日記</h2><button id="journalBack" autofocus>返回首頁</button></header><p id="journalStatus" role="status"></p><div id="journalPages"></div></dialog>
 <dialog id="journeyTitle" aria-labelledby="journeyName">
+ <div id="homeTools"><button class="sound square" aria-label="聲音開關"></button><button id="full" class="square" data-fullscreen aria-label="切換全螢幕" title="切換全螢幕"><i data-icon="full"></i></button></div>
  <div class="journeyCopy"><div class="cap"><i class="slash"></i> TAIWAN ENDURO</div>
  <h1 id="journeyName" tabindex="-1" autofocus>台灣越野錄</h1></div>
  <div class="journeyChoices"><div class="journeyMeta"><strong id="journeyWhere"></strong><span id="journeyBike"></span></div>
  <button id="journeyGo"></button>
- <div id="journeyLinks" hidden><button id="journeyMap">選擇場地</button><button id="journeyGarage">車庫</button><button id="journeyPractice">新手教學</button></div>
+ <div id="journeyLinks" hidden><button id="journeyMap">選擇場地</button><button id="journeyGarage">車庫</button><button id="collect">騎乘日記</button></div>
  </div><div id="journeyMeter"></div>
 </dialog>
 <div id="loader">

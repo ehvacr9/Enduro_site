@@ -3,7 +3,7 @@ const source=name=>fs.readFileSync('src/'+name+'.js','utf8');
 const game=vm.runInNewContext([source('math'),source('data/bikes'),source('handling').split('function beginHandling')[0],
  '({calibrations,liftSeconds,handSpeed})'].join('\n'));
 const {calibrations,liftSeconds,handSpeed}=game;
-assert.equal(calibrations.length,19);
+assert.equal(calibrations.length,21);
 for(const {mass} of calibrations){
  const flat=liftSeconds(mass,0,0,1,0);
  assert.ok(flat>1&&flat<5);
@@ -22,7 +22,7 @@ for(const code of ['EXC','CRF','GS']){
 }
 assert.ok(handSpeed(111,.2,false,0)>handSpeed(249,.2,false,0));
 assert.ok(liftSeconds(111,0,0,1,0)<liftSeconds(249,0,0,1,0));
-console.log('Passed 19 bike handling profiles');
+console.log('Passed 21 bike handling profiles');
 
 // Exercise the production clutch timing with a held or released lever and zero wheel speed.
 function stallFrames(mass,pitch,neutral=false,pulled=false){

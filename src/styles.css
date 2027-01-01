@@ -419,7 +419,7 @@ body:is([data-sky=rain],[data-sky=night]) #tools button{background-color:#142429
 @media(orientation:landscape) and (max-height:425px){#chart header{padding-block:3px}#chart footer{gap:3px;padding-block:4px}#chart h2,#mapKey .positionKey{display:none}#chart #mapStats{font-size:10px}#chart button{font-size:11px;min-width:22px}#chart .stepZoom{min-width:22px;font-size:17px}}
 #model.adv{font-size:clamp(22px,min(2.72vw,5.4vh),48px);letter-spacing:-.032em}
 @media(min-width:901px) and (max-width:1230px){#list{gap:3px}.choice b{font-size:clamp(8px,.9vw,11px)}.choice:nth-child(8) b{font-size:clamp(8px,.79vw,10px)}}
-@media(max-width:740px) and (orientation:portrait){#list .choice:nth-child(15){grid-column:2}#model.adv{font-size:clamp(16px,4vw,24px)}.choice b{font-size:clamp(7px,1.62vw,10px)}.choice:nth-child(8) b{font-size:clamp(6px,1.45vw,10px)}}
+@media(max-width:740px) and (orientation:portrait){#model.adv{font-size:clamp(16px,4vw,24px)}.choice b{font-size:clamp(7px,1.62vw,10px)}.choice:nth-child(8) b{font-size:clamp(6px,1.45vw,10px)}}
 @media(max-width:740px) and (orientation:landscape){
  #rack{padding-inline:5px;gap:4px}
  #list{display:flex;overflow-x:auto;scrollbar-width:none;scroll-snap-type:x mandatory;touch-action:pan-x;gap:4px}
@@ -869,6 +869,7 @@ body:is([data-sky=rain],[data-sky=night]) #tools button{background-color:#142429
  @container (max-width:395px){
   #soundTools{display:grid;grid-template-columns:repeat(6,1fr)}
   #soundTools button{grid-column:span 2;height:34px}
+  #soundTools button:nth-last-child(-n+2){grid-column:span 3}
  }
 }
 @media(max-width:430px) and (orientation:portrait){
@@ -3609,48 +3610,9 @@ body:has(#introGuide[open] #introCard[data-dock=garage]) #launch{visibility:visi
 @media(orientation:landscape){#handling{left:max(12px,env(safe-area-inset-left));transform:none;width:min(310px,46vw)}}
 @media(max-height:410px){#handling{bottom:max(8px,env(safe-area-inset-bottom));padding:8px 10px}#handling button{height:38px}}
 
-#garageBar #garageService{color:#8ff2cf;border-color:#6fdab887}
-#garageBar #garageService svg{display:none}
-#dash #fuelRead{display:block;pointer-events:auto;cursor:pointer;width:100%;height:23px;background:#123e39;border:1px solid #71edc14d;color:#97f6d1;padding:0;white-space:nowrap;font:bold 12px system-ui;letter-spacing:0;margin-top:3px;border-radius:4px}
-#hud.touch #dash #fuelRead{font-size:10px;height:19px}
-#dash #fuelRead.warn{color:#ffcd90;background:#5e2c18}
-#servicePanel{display:grid;gap:14px;margin:14px 0;color:#f9f6e7}
-.svcBike,.svcActions{display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap}
-.svcBike span{font-size:13px;color:#8eefd3}
-#svcMeters{background:#0b2527;border:1px solid #a5ddcb38;border-radius:10px;padding:10px}
-#svcMeters>div{display:grid;grid-template-columns:34px 1fr 100px;gap:10px;align-items:center;font-size:14px;min-height:35px}
-#svcMeters b{text-align:right;font-variant-numeric:tabular-nums}
-#svcMeters meter{width:100%;height:15px;accent-color:#69ecbc}
-#svcInfo,#svcMessage{font-size:14px;line-height:1.5;margin:0}
-#svcMessage{color:#acd1c6}
-.svcActions button{flex:1;min-height:42px;border:1px solid #74d7b8;background:#17443e;color:#abffe1;border-radius:7px}
-.svcActions button:disabled{opacity:.5}
-@media(max-height:440px){
- #servicePanel{grid-template-columns:1.15fr 1fr;gap:6px 14px;margin:6px 0}
- .svcBike,#svcMessage{grid-column:1/-1}
- #svcMeters{grid-row:2/4}
- #svcMeters>div{gap:4px;grid-template-columns:30px 1fr 85px;font-size:12px;min-height:28px}
- #svcInfo,#svcMessage,.svcActions button{font-size:12px}
- .svcActions button{padding:0;min-height:36px}
-}
-
-.dialog:has(#servicePanel){padding:18px;width:min(94vw,540px)}
-.dialog:has(#servicePanel) #accept{margin-top:4px;height:42px}
-#svcMeters meter{-webkit-appearance:none;appearance:none;border:0;height:8px;background:#355053;border-radius:6px;overflow:hidden}
-#svcMeters meter::-webkit-meter-bar{background:#355053;border:0}
-#svcMeters meter::-webkit-meter-optimum-value{background:#78eaca}
-#svcMeters meter::-webkit-meter-suboptimum-value{background:#ffb265}
-#svcMeters meter::-webkit-meter-even-less-good-value{background:#ff7142}
 @media(max-width:510px) and (orientation:portrait){
  #garageBar #soundTools button svg{display:none}
  #garageBar #soundTools button{font-size:clamp(11px,3.4vw,14px);padding-inline:0}
-}
-@media(max-height:440px){
- .dialog:has(#servicePanel){width:min(96vw,620px);padding:6px 14px;max-height:97dvh}
- .dialog:has(#servicePanel) #accept{height:36px;margin-top:0}
- .dialog:has(#servicePanel) #heading{font-size:18px}
- #servicePanel{margin:3px 0}
- #svcMeters{padding:5px 8px}
 }
 
 #twPlaces button.lit,#routes button[aria-pressed=true]{box-shadow:inset 4px 0 #ff783d}
@@ -3735,3 +3697,39 @@ body:has(#menu:not([hidden])):not(:has(#journeyTitle[open])) #back:not(.fitting)
 @media(max-width:355px) and (orientation:portrait){
  #menu #brand h1,#menu #brand .eyebrow{display:none}
 }
+
+#journal{width:min(590px,92vw);max-height:86dvh;margin:auto;padding:0;color:#fff9ea;background:#142722;border:1px solid #fff3;border-radius:18px;text-align:left}
+#journal[open]{display:flex;flex-direction:column}
+#journal::backdrop{background:#06110edb}
+#journal header{display:flex;align-items:center;justify-content:space-between;padding:12px 20px;border-bottom:1px solid #fff2}
+#journal h2{margin:0;font-size:21px}
+#journalBack{padding:0 14px;min-height:44px;font-size:15px}
+#journalStatus:empty{display:none}
+#journalStatus{margin:8px 20px;color:#ffb68a}
+#journalPages{overflow:auto;touch-action:pan-y;padding:0 20px 18px;line-height:1.6;overscroll-behavior:contain}
+#journalPages h3{font-size:14px;color:#ffad77;margin:18px 0 6px}
+#journalPages article{padding:8px 0 12px;border-bottom:1px solid #fff2}
+#journalPages p{font-size:15px;margin:10px 0}
+#journalPages small{display:block;color:#bed1c8}
+#journalPages textarea{display:block;width:100%;box-sizing:border-box;margin-top:12px;border:1px solid #ffffff26;border-radius:8px;padding:9px 12px;background:#ffffff09;font:16px/1.5 sans-serif;color:inherit;user-select:text;-webkit-user-select:text;touch-action:pan-y;resize:vertical}
+#journalPages textarea::placeholder{color:#abc0b7}
+@media(max-height:420px){
+ #journal{max-height:92dvh}
+ #journal header{padding:3px 16px}
+ #journalPages{padding-bottom:6px}
+ #journalPages h3{margin:6px 0 0}
+ #journalPages article{padding:3px 0 6px}
+ #journalPages p{margin:4px 0}
+ #journalPages textarea{margin-top:5px;padding:5px 9px}
+}
+
+#journeyTitle #homeTools{position:absolute;z-index:3;top:max(8px,env(safe-area-inset-top));right:max(10px,env(safe-area-inset-right));display:flex;gap:6px}
+#homeTools button,#island #islandExit,#planner #planCancel{display:grid;place-items:center;width:40px;height:40px;min-width:40px;flex:none;padding:0;border:1px solid #ffffff38;border-radius:50%;background:#102629d9;color:#fff9ed}
+#homeTools button[hidden]{display:none}
+#island #islandExit{right:auto;left:max(10px,env(safe-area-inset-left));top:max(10px,env(safe-area-inset-top))}
+#island header{padding-left:max(62px,calc(env(safe-area-inset-left) + 50px))}
+#planner #planCancel svg,#island #islandExit svg,#homeTools svg{width:20px;height:20px}
+#planner .surveyTop{display:flex;gap:5px;align-items:center}
+#planner #planSpot{min-width:0;flex:1;max-width:220px}
+#planner .surveyButtons{margin-left:auto}
+@media(orientation:portrait) and (max-height:680px){#journeyTitle[open]{padding-top:50px}}

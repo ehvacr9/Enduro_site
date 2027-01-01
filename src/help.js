@@ -58,7 +58,7 @@ async function confirmHome(){
  if((mode!=='ride'&&mode!=='pause')||$('actionConfirm').open||p.finishShot)return;
  const riding=mode==='ride';
  if(riding)pauseRide();
- const note=plan.lesson?'本次教學將結束，之後可以從車庫重新開始。':
+ const note=plan.lesson?'本次教學將結束，之後可以從「選擇場地」重新開始。':
   plan.free?'將結束本次自由探索。':'本趟騎乘將結束，下次會從起點出發。';
  if(await confirmAction('回到主畫面？',note,'結束騎乘')){
   garageMode()
@@ -74,10 +74,4 @@ function controls(){
  if(touchRide)tiltSteering.mount();
  $('pauseProfile').onclick=showProfile;
  $('pauseHome').onclick=confirmHome;$('pauseKeys').onclick=showKeys
-}
-// 配對章節與路段，不把影片秒數當作騎乘距離。點選一列會在上方剖面標出相同區間。
-function info(){
- if(plan.lesson)return openLesson();
- if(plan.coastal)return showBox(plan.title,'<p>'+plan.note+'</p><p>環線 '+round(plan.len)+' m　全路網 '+kmText(plan)+'</p>'+plan.spots.map(q=>'<p>'+q.name+'　'+round(q.y)+' m</p>').join(''),'返回',hideBox);
- showBox('光華坑・場地情報','<p>自由探索　林道總長 '+kmText(plan)+'</p><p>從停車場出發，沿林道探索竹林、溪谷與電塔。打開地圖可查看地標與自己的騎乘軌跡。</p>','返回',hideBox)
 }

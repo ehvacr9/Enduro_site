@@ -15,7 +15,7 @@ const {pathToFileURL}=require('node:url'),path=require('node:path'),fs=require('
  }
  try{
   await page.goto(pathToFileURL(path.resolve('dist/index.html')).href);
-  await page.click('#journeyGarage');await page.waitForSelector('#journeyTitle',{state:'hidden'});await page.click('#routeSelect');
+  await page.click('#journeyMap');
   await page.click('#twCoast');await page.waitForTimeout(800);
   assert.match(await page.textContent('#areaTitle'),/水牛坑/);
   await shot('planner');await page.click('#lockRoute');await page.click('#journeyGo');
@@ -32,9 +32,9 @@ const {pathToFileURL}=require('node:url'),path=require('node:path'),fs=require('
   await page.waitForSelector('#loader',{state:'hidden'});
   await shot('fly');await page.keyboard.press('f');await page.waitForSelector('#hud');
   await page.click('#home');await page.click('#confirmOK');
-  await page.click('#routeSelect');await page.click('#twForest');
+  await page.click('#journeyMap');await page.click('#twForest');
   await page.click('#lockRoute');
-  assert.notEqual(await page.textContent('#routeLabel'),'水牛坑');
+  assert.notEqual(await page.textContent('#journeyWhere'),'水牛坑');
   assert.deepEqual(errors,[])
  }finally{await browser.close()}
 })().catch(e=>{console.error(e);process.exitCode=1});

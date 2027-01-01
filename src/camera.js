@@ -426,7 +426,7 @@ function view(h,p=rideSample()){
   // 以各車的上三角台為基準，統一視線至把手的淨距，避震、重心與壓車仍傳至頭部。
   const neck=m.frame.worldToLocal(m.rider.helm.localToWorld(sightNeck.set(0,0,0)));
   const sight=riderSight[bikes[selected].code],pace=smooth(2.4,16,speed);
-  const profile=barLayout[selected],baseEye=m.steer.position.y+profile[10]*.001;
+  const profile=barLayout[bikes[selected].modelIndex??selected],baseEye=m.steer.position.y+profile[10]*.001;
   let anchor=sightAnchor.set(
    neck.x*.48-.204*turnHead-.064*sideSweep,
    baseEye+(sight?sight.forward*pace*(1-look)*.47:0)+clamp((neck.y-m.seat-.59)*.48,-.058,.038)-.064*look-.018*sweep,
@@ -496,3 +496,5 @@ function view(h,p=rideSample()){
  rideFov(56+max(0,1.35-camera.aspect)*7.2,.05);
  updateGuide(now);camReset=false;cull()
 }
+
+riderSight.XLR={...riderSight.DT125,studio:.79};riderSight.CT={...riderSight.DT125,studio:.73};

@@ -18,10 +18,12 @@ const bikes=[
  {make:'GASGAS',name:'EC 300',tag:'二行程耐力',desc:'低轉補油柔順，連桿後避震貼地。用小油門攀過斜根，出彎拉高轉速時留意後輪空轉。',paint:[0xe21024,0xfff8ed,0x71091b],width:.947,idle:1450,code:'EC300'},
  {make:'Husqvarna',name:'TE 300',tag:'TBI 耐力',desc:'39 mm 節流閥噴射與電子機油泵，窄車身配連桿後避震。小油門越過樹根，進彎前用煞車收速。',paint:[0xf3f5f0,0x142852,0xe5ed29],width:.94,idle:1450,code:'TE300'},
  {make:'KTM',name:'450 Rally',tag:'長程拉力',desc:'Rally Replica 的三油箱、固定導航塔與長軸距適合高速碎石路。入窄彎提早煞車，利用四行程收油減速。',paint:[0xf8f8f7,0xff5b09,0x22252a],width:1.02,idle:2250,code:'RALLY'},
- {make:'Sherco',name:'300 SE Factory',tag:'化油器耐力',desc:'PWK 36 化油器與 2% 預混油。短終傳搭配 330 mm 後輪行程，濕滑路段可提早升檔，減少後輪空轉。',paint:[0x1148ca,0xe4fa16,0x112051],width:.932,idle:2000,code:'SE300'}
+ {make:'Sherco',name:'300 SE Factory',tag:'化油器耐力',desc:'PWK 36 化油器與 2% 預混油。短終傳搭配 330 mm 後輪行程，濕滑路段可提早升檔，減少後輪空轉。',paint:[0x1148ca,0xe4fa16,0x112051],width:.932,idle:2000,code:'SE300'},
+ {make:'Honda',name:'XLR250',code:'XLR',modelIndex:8,tag:'經典氣冷林道',desc:'日規 XLR250R。腳發單缸、六檔密齒，長坡可留在中高轉。',paint:[0xf7f4e9,0xd42c30,0x284a96],width:.94,idle:1350},
+ {make:'Honda',name:'CT125',code:'CT',modelIndex:7,tag:'輕旅獵人',desc:'窄車身、低座高與四檔變速箱，適合沿池畔慢慢探索。',paint:[0xba2921,0x24282a,0xeeece3],width:.82,idle:1400}
 ];
 const groups=['水冷單缸','高轉單缸','二行程','水冷單缸','氣冷單缸','水平對臥','氣冷單缸','氣冷單缸','氣冷單缸','氣冷單缸','氣冷單缸','二行程單缸','水冷單缸',
- '氣冷二行程','氣冷單缸','水冷二行程','水冷二行程','水冷單缸','水冷二行程'
+ '氣冷二行程','氣冷單缸','水冷二行程','水冷二行程','水冷單缸','水冷二行程','氣冷單缸','氣冷單缸'
 ];
 // cc 為原廠或同版規格的總排氣量。二行程另列機油供應方式，出處見 docs/exhaust.md。
 // 車架尺寸與行程用 mm，轉速 rpm。扭力曲線每點為 [rpm, Nm]。後輪資料已含傳動損耗。
@@ -136,7 +138,17 @@ const calibrations=[
   primary:75/27,gearSet:[32/14,26/16,27/19,24/21,22/23,21/25],finalDrive:48/13,
   curve:[[2000,20],[2400,24.4],[3200,27.9],[4200,30.9],[5100,32.5],[6000,35.8],[6950,39.6],[7380,40.3],[7750,39.1],[8140,36.7],[8730,26.3],[9250,18.6]],
   eff:1,response:15.1,spool:22.7,drag:.36,grip:1.143,turn:1.11,lockDeg:35,dive:1.048,pull:1.061,cut:91,rollIn:[.963,1.013],meter:.295,
-  output:"後輪模擬峰值約 32 kW、40.3 Nm",notes:"72 × 72 mm，電發，10.4 L 油箱。手冊確認一次減速 75／27、終傳 48／13。六組內齒參考較早 250／300 SE 零件表，含油車重與輸出為估值。",refs:["https://www.sherco.com/wp-content/uploads/OWNER_MANUAL_250-300_SE-2025.pdf#page=86","https://www.dirtrider.com/tests/sherco-300-se-factory-first-ride-review/","https://www.youtube.com/watch?v=85sJ_HMu4ZE","https://adbmag.com.au/editorial/enduro-test-2025-sherco-300-se-factory/"]}
+  output:"後輪模擬峰值約 32 kW、40.3 Nm",notes:"72 × 72 mm，電發，10.4 L 油箱。手冊確認一次減速 75／27、終傳 48／13。六組內齒參考較早 250／300 SE 零件表，含油車重與輸出為估值。",refs:["https://www.sherco.com/wp-content/uploads/OWNER_MANUAL_250-300_SE-2025.pdf#page=86","https://www.dirtrider.com/tests/sherco-300-se-factory-first-ride-review/","https://www.youtube.com/watch?v=85sJ_HMu4ZE","https://adbmag.com.au/editorial/enduro-test-2025-sherco-300-se-factory/"]},
+ {code:'XLR',edition:'1993・XLR250R MD22',mass:125,cc:249,wb:1430,seatMM:860,fTravel:250,rTravel:240,rake:26.83,trail:105,front:.351,back:.328,rev:9700,shiftAt:8700,clutch:2950,
+  primary:3.1,gearSet:[2.769,1.941,1.450,1.130,.923,.785],finalDrive:3.125,
+  curve:[[1350,8],[2800,15],[4400,19.8],[6100,22.3],[7500,24.5],[8500,23.1],[9700,16]],
+  eff:.88,response:13,spool:18,drag:1,grip:1.06,turn:1.09,lockDeg:37,dive:1,pull:1,cut:113,
+  output:'28 PS／8,500 rpm，24.5 Nm／7,500 rpm',notes:'氣冷 RFVC，腳發。曲線、懸吊與聲音為模擬值。',refs:['https://global.honda/jp/news/1993/2931122.html']},
+ {code:'CT',edition:'2025・Hunter Cub JA65',mass:118,cc:123,wb:1260,seatMM:800,fTravel:110,rTravel:87,rake:27,trail:80,front:.296,back:.296,rev:8100,shiftAt:6800,clutch:2400,
+  primary:3.421,gearSet:[2.5,1.55,1.15,.923],finalDrive:2.714,
+  curve:[[1400,5.3],[2600,8.9],[3900,10.4],[4750,11],[6250,10.24],[7000,8.6],[8100,5.7]],
+  eff:.86,response:11,spool:16,drag:.94,grip:.98,turn:1.17,lockDeg:39,dive:.76,pull:.88,cut:126,
+  output:'6.7 kW／6,250 rpm，11 Nm／4,750 rpm',notes:'四檔獵人。使用遊戲共用換檔操作，懸吊與聲音為模擬值。',refs:['https://www.honda.co.jp/CT125/cq_img/25_CT125_catalog.pdf#page=5']}
 ];
 return {bikes,groups,calibrations};
 }

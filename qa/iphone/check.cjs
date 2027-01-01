@@ -63,7 +63,7 @@ function audit({v,scope,required,extra}){
   }
   if(!document.querySelector('meta[name=viewport]').content.includes('viewport-fit=cover'))issues.push('viewport fit not restored')
  }
- if(document.querySelector('[data-fullscreen]'))issues.push('unexpected fullscreen button');
+ if(document.querySelector('[data-fullscreen]:not(#full)'))issues.push('unexpected fullscreen button');
  if((getComputedStyle(document.documentElement).getPropertyValue('--game-rotated').trim()==='1')!==false)issues.push('orientation');
  const root=document.querySelector(scope);
  if(!visible(root))return {issues:[...issues,'hidden '+scope],controls:0};
@@ -210,8 +210,6 @@ async function exercise(browser,id,[device,...sizes]){
      clearKeys();resetState(s);started=true;rememberRide();p.nav=null;camReset=true
     };
     window.qaTripMetres=()=>{trip.metres=100};
-    window.qaSvc=()=>({...service.stats,empty:!!service.empty(),power:service.power,grip:service.grip});
-    window.qaHit=()=>service.damage('impact',.2);
     window.qaHand=()=>({down:!!p.fall,hand:!!p.hand,m:trip.metres,off:p.stalled,rescues,tow:!!p.recovery,gear:p.gear});
     window.qaTip=()=>{resetState(launchS);started=true;tipOver('測試',1,'tip')};
     window.qaGuided=()=>guideGroup.visible&&arrows.count>0;
@@ -351,7 +349,15 @@ async function exercise(browser,id,[device,...sizes]){
   assert.ok(await page.isHidden('#menu')&&await page.isHidden('#loader'));
   if(process.env.QA_OFFROAD==='1'){
    assert.equal(await page.innerText('#journeyGo'),'開始騎乘');
-   await shot('offroad-entry','#journeyTitle','#journeyGo #journeyGarage #journeyPractice');
+   await tap('#collect');await wait('#journal[open]');assert.match(await page.innerText('#journalPages'),/還沒有日記/);await tap('#journalBack');
+   assert.equal(await page.locator('#garageService,#mapSupply,#fuelRead,#tools .sound,#tools #full').count(),0);
+   run.audio=await page.evaluate(()=>!!(window.AudioContext||window.webkitAudioContext));
+   assert.equal(await page.isEnabled('#homeTools .sound'),run.audio);
+   if(run.audio){await tap('#homeTools .sound');await tap('#homeTools .sound')}
+   await wait('#homeTools #full');
+   await tap('#full');await wait('#full[aria-pressed=true]');await tap('#full');await wait('#full[aria-pressed=false]');
+   await tap('#journeyMap');await tap('#islandExit');await wait('#journeyTitle[open]');
+   await shot('offroad-entry','#journeyTitle','#journeyGo #journeyGarage #collect');
    await tap('#journeyMap');await wait('#twForest');await settle();
    assert.equal(await page.locator('#twPlaces button').count(),2);
    await shot('offroad-taiwan','#island','#twForest #twCoast #twSchool #islandExit');
@@ -368,28 +374,41 @@ async function exercise(browser,id,[device,...sizes]){
    await tap('#lockRoute');await wait('#journeyTitle[open]');
    assert.equal(await page.innerText('#journeyWhere'),'光華坑');
    await tap('#journeyGarage');await wait('#start');
-   await shot('workshop','#menu','#start #kitOpen #wash #routeSelect #skyLaunch #keys #dynoButton #prev #next','#stats,#model');
-   assert.equal(await page.locator('#onlineRide,#roomCount,#roomTags').count(),0);
+   await shot('workshop','#menu','#start #kitOpen #wash #skyLaunch #keys #dynoButton #prev #next','#stats,#model');
+   assert.equal(await page.locator('#routeSelect,#info,#menu #collect,#journeyPractice,#onlineRide,#roomCount,#roomTags').count(),0);
    await tap('#profileOpen');await wait('#profileName');
    assert.equal(await page.locator('#profileAlias').count(),0);
    assert.ok(await page.isHidden('#profileSync'));
    await shot('solo-profile','#modal','#profileName #close');await tap('#close');
-   await tap('#next');const bike=await page.innerText('#model');
+   for(const [i,name] of [[20,'XLR250'],[21,'CT125']]){
+    await tap('#list .choice:nth-child('+i+')');await settle();
+    assert.equal(await page.innerText('#model'),name);
+    await shot(name,'#menu','#start #dynoButton #prev #next','#stats,#model');
+    await tap('#dynoButton');await wait('#bikeReport');await tap('#close');
+   }
+   const bike=await page.innerText('#model');
    await tap('#start');await wait('#journeyTitle[open]');
    assert.ok((await page.innerText('#journeyBike')).includes(bike));
    if(process.env.QA_GARAGE_ONLY==='1')return;
    await tap('#journeyGo');await wait('#chooseArrows',180000);await tap('#chooseArrows');
    await wait('#padStart',180000);await page.waitForFunction(()=>qaRide().mode==='ride');
    await tap('#miniOpen');await wait('#atlas[open]');await settle();
-   await shot('offroad-atlas','#atlas','#atlasExit #mapFit #mapSupply');await tap('#atlasExit');
+   await shot('offroad-atlas','#atlas','#atlasExit #mapFit');await tap('#atlasExit');
    await page.waitForFunction(()=>localStorage.getItem('enduro/offroad/1/local'));
+   await page.evaluate(()=>qaTripMetres());
+   await tap('#home');await tap('#confirmOK');await wait('#journeyTitle[open]');
+   await tap('#collect');await wait('#journal textarea');
+   await page.fill('#journal textarea','停車場旁的林道');
+   await shot('diary','#journal','#journalBack textarea');
+   await tap('#journalBack');
    await page.reload({timeout:120000});await wait('#journeyGo',180000);
+   await tap('#collect');assert.equal(await page.inputValue('#journal textarea'),'停車場旁的林道');await tap('#journalBack');
    assert.equal(await page.innerText('#journeyGo'),'繼續騎乘');
-   await shot('offroad-resume','#journeyTitle','#journeyGo #journeyMap #journeyGarage #journeyPractice');
+   await shot('offroad-resume','#journeyTitle','#journeyGo #journeyMap #journeyGarage #collect');
    await tap('#journeyMap');await wait('#twCoast',180000);
    await tap('#twCoast');await wait('#lockRoute');await tap('#lockRoute');
    await wait('#journeyTitle[open]');assert.equal(await page.innerText('#journeyWhere'),'水牛坑');
-   await tap('#journeyGarage');await wait('#start');await tap('#start');await wait('#journeyTitle[open]');
+   await tap('#journeyGarage');await wait('#start');await tap('#prev');await tap('#start');await wait('#journeyTitle[open]');
    assert.equal(await page.innerText('#journeyWhere'),'水牛坑');
    await shot('coast-home','#journeyTitle','#journeyGo #journeyMap #journeyGarage');
    await tap('#journeyGo');
@@ -397,22 +416,22 @@ async function exercise(browser,id,[device,...sizes]){
    if(await page.isVisible('#chooseArrows'))await tap('#chooseArrows');
    await wait('#padStart',180000);
    await page.waitForFunction(()=>qaRide().mode==='ride');await settle();
+   await shot('coast-riding','#hud','#miniOpen #pause');
    await tap('#miniOpen');await wait('#atlas[open]');await settle();
-   await shot('offroad-coast-atlas','#atlas','#atlasExit #mapFit #mapSupply');
+   await shot('offroad-coast-atlas','#atlas','#atlasExit #mapFit');
    await tap('#atlasExit');return
   }
-  await shot('returning','#journeyTitle','#journeyGo #journeyGarage #journeyPractice','#journeyName,.journeyMeta');
+  await shot('returning','#journeyTitle','#journeyGo #journeyGarage #collect','#journeyName,.journeyMeta');
   if(process.env.QA_PRACTICE==='1'){
-   await tap('#journeyPractice');await wait('#chooseArrows',180000);await tap('#chooseArrows');
+   await tap('#journeyMap');await tap('#twSchool');await tap('#lockRoute');await tap('#journeyGo');await wait('#chooseArrows',180000);await tap('#chooseArrows');
    await wait('#introGuide.briefing[open]',60000);
    await shot('practice-start','#introGuide','#introNext','#introCard');return
   }
   await tap('#journeyGarage');await wait('#start');
   run.audio=await page.evaluate(()=>!!(window.AudioContext||window.webkitAudioContext));
-  await shot('garage','#menu','#start #kitOpen #wash #routeSelect #skyLaunch #keys #dynoButton #prev #next','#stats,#model');
+  await shot('garage','#menu','#start #kitOpen #wash #skyLaunch #keys #dynoButton #prev #next','#stats,#model');
   const firstModel=await page.innerText('#model');await tap('#next');assert.notEqual(await page.innerText('#model'),firstModel);await tap('#prev');
   async function replayGarage(){
-   await tap('#routeSelect');await tap('#twSchool');await tap('#lessonRoute');await tap('#lockRoute');await tap('#journeyGarage');
    await tap('#keys');await tap('#garageReplay');
    const next=()=>tap('#introNext');
    await next();await next();
@@ -424,40 +443,14 @@ async function exercise(browser,id,[device,...sizes]){
    await tap('#wash');await wait('#introGuide[data-task=washFlow]');
    await next();await next();await next();await tap('#washExit');
    await wait('#introGuide[data-phase=lobby]:not([data-task])');await next();
-   await tap('#routeSelect');await wait('#introGuide[data-task=lockRoute]');
-   await shot('route-confirm','#introGuide','#lockRoute','#introCard,#lockRoute,#routeBrief');
-   assert.match(await page.innerText('#planNums'),/自由探索.*km/);
-   assert.ok(await page.isVisible('#routeBrief')&&await page.isHidden('#routeNote'));
-   assert.ok(await page.locator('#routeScroll').evaluate(el=>el.scrollHeight<=el.clientHeight+1&&el.scrollWidth<=el.clientWidth+1),'guided route text clipped');
-   await tap('#lockRoute');assert.equal(await page.innerText('#routeLabel'),'自由探索');
-   assert.equal(await page.innerText('#introNumber'),'14 / 14');
-   await next();
-   await tap('#routeSelect');await tap('#twForest');await wait('#lockRoute');
+   await next();await tap('#start');await tap('#journeyMap');await tap('#twForest');await wait('#lockRoute');
    assert.ok(await page.isVisible('#routeNote')&&await page.isHidden('#routeBrief'));
    await tap('#lockRoute');await tap('#journeyGarage')
   }
   if(process.env.QA_FOREST==='1')await replayGarage();
-  await tap('#routeSelect');await wait('#island[open]');
+  await tap('#start');await tap('#journeyMap');await wait('#island[open]');
   await shot('taiwan','#island','#twForest #twCoast #islandExit #twSchool','.twTag:not(.live)');
   await tap('#twForest');await wait('#lockRoute');
-  if(process.env.QA_SERVICE==='1'){
-   await tap('#lockRoute');await tap('#journeyGarage');await tap('#garageService');await wait('#svcMeters');
-   await shot('service','#modal','#refuel #repairBike #accept #close');
-   await tap('#accept');await tap('#start');await tap('#journeyGo');await wait('#chooseArrows',180000);
-   await tap('#chooseArrows');await wait('#padStart',180000);
-   await page.waitForFunction(()=>qaRide().mode==='ride');
-   await tap('#padStart');await page.waitForFunction(()=>qaSvc().used>.00005);
-   await page.evaluate(()=>qaHit());assert.ok(await page.evaluate(()=>qaSvc().power<1&&qaSvc().grip<1));
-   await shot('fuel','#hud','#fuelRead #miniOpen #pause #padGas','#dash,#course');
-   await tap('#miniOpen');await wait('#atlas[open]');await tap('#mapSupply');await tap('#mapSupply');await shot('stations','#atlas','#atlasExit #mapSupply');await tap('#atlasExit');
-   await tap('#fuelRead');await wait('#svcMeters');await shot('supply','#modal','#refuel #repairBike #accept');
-   await tap('#refuel');await tap('#repairBike');
-   assert.ok(await page.evaluate(()=>qaSvc().litres>0&&qaSvc().repairs===1&&qaSvc().power===1&&qaHand().off));
-   await tap('#accept');await page.evaluate(()=>qaTripMetres());
-   await tap('#home');await tap('#confirmOK');await wait('#start');await tap('#collect');await wait('#rideList');
-   assert.match(await page.innerText('#rideList'),/維修 1 次/);
-   await shot('ride-log','#modal','#rideList #close');return
-  }
   if(process.env.QA_HAND==='1'){
    await tap('#lockRoute');await tap('#journeyGo');await wait('#chooseArrows',180000);
    await tap('#chooseArrows');await wait('#padStart',180000);
@@ -488,8 +481,8 @@ async function exercise(browser,id,[device,...sizes]){
   }
   if(process.env.QA_FOREST==='1'){
    await shot('forest-plan','#planner','#lockRoute #coastalTrial');
-   await tap('#lockRoute');await tap('#journeyGarage');assert.equal(await page.textContent('#routeLabel'),'自由探索');
-   await tap('#collect');await wait('#rideList');await shot('history','#modal','#rideList #close');await tap('#close');
+   await tap('#lockRoute');assert.equal(await page.textContent('#journeyWhere'),'光華坑');await tap('#journeyGarage');
+   await tap('#start');await tap('#collect');await shot('history','#journal','#journalBack');await tap('#journalBack');await tap('#journeyGarage');
    await tap('#start');await tap('#journeyGo');await wait('#chooseArrows',180000);await tap('#chooseArrows');await wait('#padStart',180000);
    await resize(upright);await settle();await tap('#miniOpen');await wait('#atlas[open]');
    assert.equal(await page.locator('#atlasGuide,#airGuide,#beginnerRoute').count(),0);
@@ -510,7 +503,7 @@ async function exercise(browser,id,[device,...sizes]){
    assert.equal(await page.locator('#planSpot option').count(),8);
    await shot('coast-plan','#planner','#lockRoute #coastalTrial #planCancel #planFly #planSpot');
    await tap('#lockRoute');
-   assert.equal(await page.textContent('#routeLabel'),'水牛坑');
+   assert.equal(await page.textContent('#journeyWhere'),'水牛坑');
    await tap('#journeyGo');await wait('#chooseArrows',180000);
    await tap('#chooseArrows');await wait('#padStart',180000);
    await shot('coast-start','#hud','#padGas #padClutch #padStart #pause','#dash');
@@ -552,7 +545,7 @@ async function exercise(browser,id,[device,...sizes]){
   }
   await tap('#journeyGarage');await panel('dynoButton','specs');
   assert.equal(await page.locator('#onlineRide,#roomCount,#roomTags').count(),0);
-  await panel('info','info','#accept');await panel('weatherSelect','weather','#accept');
+  await panel('weatherSelect','weather','#accept');
   await panel('keys','help','.keyTabs');await tap('#profileOpen');
   assert.equal(await page.inputValue('#profileName'),'');
   assert.equal(await page.locator('#profileAlias').count(),0);
@@ -562,7 +555,7 @@ async function exercise(browser,id,[device,...sizes]){
   await tap('[data-snapshot=boot]');
   assert.match(await page.innerText('#viewReadings'),/畫布/);
   await tap('#viewReturn');await tap('#close');
-  await panel('collect','history','#rideList');
+
   await tap('#kitOpen');await wait('#kitBack');await page.waitForTimeout(800);
   await shot('kit','#wardrobe','#kitBack #kitApply #kitRack');
   const labels=page.locator('#kitLabels button');
@@ -690,8 +683,8 @@ async function exercise(browser,id,[device,...sizes]){
   await tap('#airFit');await wait('#airFit[aria-pressed=true]');
   await tap('#airFitRoute');await wait('#airFitRoute[aria-pressed=true]');
   await tap('#airChartBack');await tap('#airBack');
-  await wait('#start');
-  await tap('#routeSelect');await tap('#twForest');await tap('#lockRoute');await tap('#journeyGo');
+  await wait('#journeyTitle[open]');
+  await tap('#journeyMap');await tap('#twForest');await tap('#lockRoute');await tap('#journeyGo');
   await wait('#countdown',120000);
   await resize(upright);
   await settle();assert.ok(['countdown','ride'].includes(await page.evaluate(()=>qaRide().mode)));

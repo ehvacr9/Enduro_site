@@ -282,14 +282,7 @@ function softMesh(batch){
 // 北側原先整排留白，現在只保留場坪、工廠、幹道和兩側的裝卸空間。
 function northClearing(x,z){
  if(insideYard(x,z))return true;
- if(x>=-4&&x<=382&&z<-346&&z>-405)return true;
- if(x>=-12&&x<18&&z<-78&&z>=-350)return true;
  if(x>=0&&x<357&&z>=-350&&z<-12&&x>max(-z*.043,0)&&z<min(-12,southWall(min(146,x))))return true;
- if(x>315&&z<-111){
-  const d=dinghu.lateral(x,z),t=dinghu.along(x,z);
-  if(t>-37&&t<275&&abs(d)<(d<0?39:42)||abs(t)<21&&d<=0&&d>-67)return true
- }
- // 76 巷外側的廠房與轉角。樹冠不覆蓋淺色屋頂。
  return x>321&&x<410&&z>-180&&z<-58
 }
 function foliageFloor(i,j,north=false){
@@ -825,9 +818,8 @@ function furniture(){
 }
 let sky;
 async function prepare(forRide=false){
- // Full rooms keep packed copies of 19 bikes. Drop unused showroom GPU
- // allocations before uploading the terrain, even on integrated desktop GPUs.
- if((handheld||publicRoom.active)&&models[selected].root.parent===garage)releaseGarageBuffers();
+ // Release unused showroom buffers before uploading terrain.
+ if(models[selected].root.parent===garage)releaseGarageBuffers();
  if(worldReady)return;
  await paintLoading(4,"建立山稜與溪谷");seed=695;sky=skyWorld();
  // 提前送出選定車輛的材質，讓驅動編譯與建立林木重疊。
@@ -839,7 +831,7 @@ async function prepare(forRide=false){
  trackMat.forceSinglePass=true;
  await paintLoading(18,"建立全圖地表與林木");
  await buildAllRegions();
- await paintLoading(83,"架設電塔與電線");furniture();timberArt();kidsHill.finish();fieldDetails();outerRoad();
+ await paintLoading(83,"架設電塔與電線");furniture();timberArt();kidsHill.finish();fieldDetails();
  await paintLoading(86,"設定地面材質與天氣");world.traverse(o=>{if(o.isMesh&&o.parent!==world&&o.parent!==sky&&!o.material.transparent){o.castShadow=true;o.receiveShadow=true}});createGuide();shadeDirt();setSky();weatherAssets();prepareSpray();
  // Tile vertices already use world coordinates. No per-frame transform rebuild.
  for(const tile of chunks){

@@ -14,7 +14,7 @@ let wx=climateFor(0,0),beamOn=false;
 let record={bestLift:0,bestTime:0,loops:0,coat:0},treadMemory=new Map();
 const dirtCurve=[.245,.161,.275,.33,.345,.382],dragCurve=[.061,.035,.31,.074,.071,.086];
 function puddle(s,d){
- if(s>=60*STRIDE&&s<65*STRIDE)return coastMap.depth(...offset(at(s),d));
+ if(s>=60*STRIDE&&s<70*STRIDE)return coastMap.depth(...offset(at(s),d));
  for(let [q,x,l,r] of pools){
   if(abs(q-s)>l*1.28)continue;
   let scale=1+.235*wx.level,rad=((s-q)/(l*scale))**2+((d-x)/(r*scale))**2;
@@ -205,7 +205,6 @@ const surfaceData=[
 function surfaceAt(s,d,dist,x,z){
  if(x<-2000)return coastMap.depth(x,z)?2:dist<=width(s)?0:4;
  if(s>=academy.start)return dist<=width(s)?0:4;
- if(x>335&&z<-124&&dinghu.edge(dinghu.lateral(x,z),dinghu.along(x,z))<=0)return 0;
  let gap=dist-width(s);
  if(gap>.015){
   if(leafSlope(s)>.59&&gap<2.45)return 5;
@@ -416,7 +415,6 @@ function trunkPush(){
  p.slip*=.2;p.throttle*=.12;
  p.activeLift=false;p.lift=p.pitchRate=0;p.liftCool=.58;
  if(heavy){
-  service.damage('impact',vn*.016);
   p.v=p.vx=p.vz=0;p.stun=crash?.77:.40;
   const object=impact.t.kind===3?'圍網':impact.t.kind===4?'停放車輛':impact.t.kind===5?'圍牆':'樹幹';
   hit('trunk',min(1.5,vn*.115));

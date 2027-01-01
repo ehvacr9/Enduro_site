@@ -359,7 +359,7 @@ function* buildGarageBike(i){
  m.rider.torso.visible=m.rider.limbs.visible=false;
  return models[i]=m
 }
-// 首台車同步建立以供啟動音訊和展示。其餘車模在載入畫面內分段建置。
+// 首次選車才組裝完整模型，縮圖由預先渲染的 WebP 提供。
 function garageBike(i){
  return models[i]||finishAssembly(buildGarageBike(i))
 }
@@ -382,7 +382,8 @@ function releaseGarageBuffers(){
 function warmGarageSounds(i=0){
  if(i>=bikes.length)return;
  const prepare=()=>{
-  if(mode!=='garage'||document.hidden||!models[i])return;
+  if(mode!=='garage'||document.hidden)return;
+  if(!models[i])return warmGarageSounds(i+1);
   buildDemo(bikes[i]);prepareSignalSounds(models[i].instruments.turn);
   warmGarageSounds(i+1)
  };
@@ -390,7 +391,9 @@ function warmGarageSounds(i=0){
  else setTimeout(prepare,55)
 }
 async function preloadGarage(){
- const total=bikes.length,first=models[selected].root;
+ // Only prebuild vehicles that are visible at the forest entrance. Compiling the
+ // whole fleet before uploading terrain can exhaust mobile WebGL memory.
+ const queue=[...new Set([selected,0,1,2,16])],total=queue.length,first=models[selected].root;
  const scissor=renderer.getScissor(new T.Vector4()),clipping=renderer.getScissorTest();
  // 讓瀏覽器在分段之間處理輸入與繪圖。不要讓每一台車和每一批縮圖
  // 都再等待一個完整的垂直同步週期，尤其是在手機的低更新率模式。
@@ -406,7 +409,7 @@ async function preloadGarage(){
  // 首幀直接 render 會讓驅動同步等待所有車漆程式。先提交，再用等待時間組裝其他車。
  showroom.render(models[selected],true);
  await yieldBuild();
- for(let i=0;i<total;i++){
+ for(const i of queue){
   if(i===selected)continue;
   if(models[i]){done++;continue}
   const build=buildGarageBike(i);
@@ -423,8 +426,8 @@ async function preloadGarage(){
  await waitForRideShaders();
  displayGarage(0);
  await yieldBuild();
- for(let i=0;i<total;i++){
-  if(titleScreen.departing)break;
+ for(const [slot,i] of queue.entries()){
+  if(handheld||titleScreen.departing)break;
   if(i===selected)continue;
   const m=models[i];
   // 預先上傳幾何與貼圖。限制光柵化區域，避免把每台車都畫滿整個螢幕。
@@ -437,7 +440,7 @@ async function preloadGarage(){
    renderer.setScissor(scissor);renderer.setScissorTest(clipping);
    m.root.removeFromParent();first.visible=true
   }
-  setLoading(47+round(21*(i+1)/total));
+  setLoading(47+round(21*(slot+1)/total));
   await yieldBuild()
  }
  rigidBuffers.clear();
@@ -479,7 +482,7 @@ function benchMeter(m,rpm=b.idle,gear='N',km=0,gas=0,cut=false){
  moveControls(m,showing&&m.tail.level===2?1:0,cut?1:0,gas,1);
 }
 function showBars(W,H){
- const m=models[selected],rec=barLayout[selected],c=benchView;
+ const m=models[selected],rec=barLayout[bikes[selected].modelIndex??selected],c=benchView;
  let scale=inspectZoom*min(previewW*(selected===5||selected===12?.485:.541),previewH*.79);
  const sight=riderSight[bikes[selected].code];
  if(sight)scale*=selected===14?.958:selected===15?1.1:1.005;

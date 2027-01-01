@@ -154,7 +154,7 @@ function showProfile(){
   $('profilePrivacy').textContent=!online?'騎乘紀錄保存在這部裝置的瀏覽器。':user?'個人紀錄已綁定同步碼。':'啟用後可同步個人最佳時間與騎乘軌跡。';
   $('profileRegister').hidden=!!user||!online;
   $('myCode').hidden=!user;
-  $('syncState').textContent=librarySync.message;
+  $('syncState').textContent='日記僅保存在本機';
   $('restoreForm').hidden=!online||!!user&&(paused);
   $('syncGuide').textContent=!online?'請在遊戲網站使用跨裝置同步。':
    !user?'新玩家可到「騎士資料」啟用線上紀錄。已有同步碼可直接登入。':
@@ -228,7 +228,7 @@ function showProfile(){
  $('playerForm').onsubmit=e=>{e.preventDefault();save('save')};
  $('profileRegister').onclick=()=>save('register');
  $('restoreForm').onsubmit=e=>{e.preventDefault();save('restore')};
- $('refreshRecords').onclick=librarySync.sync;
+ $('refreshRecords').hidden=true;
  $('revealCode').onclick=e=>{
   const show=code.type==='password';code.type=show?'text':'password';
   e.currentTarget.textContent=show?'隱藏':'顯示';e.currentTarget.setAttribute('aria-pressed',String(show))

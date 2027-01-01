@@ -119,11 +119,8 @@ bindTurnedScroll(document.querySelector('#modal .dialog'),e=>!!$('bikeReport')||
 // Android requests immersive mode on entry. Desktop keeps explicit controls.
 const rideDisplay=(()=>{
  const root=document.documentElement;
+ if(touchRide)for(const button of document.querySelectorAll('[data-fullscreen]:not(#full)'))button.remove();
  const buttons=Array.from(document.querySelectorAll('[data-fullscreen]'));
- if(touchRide){
-  for(const button of buttons)button.remove();
-  buttons.length=0
- }
  const hint=$('screenHint'),installed=matchMedia('(display-mode: standalone)');
  const fullApp=matchMedia('(display-mode: fullscreen)');
  const native=()=>document.fullscreenElement||document.webkitFullscreenElement;

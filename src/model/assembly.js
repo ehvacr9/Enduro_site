@@ -5,13 +5,47 @@ function finishAssembly(work){
  return part.value
 }
 function makeBike(i){return finishAssembly(assembleBike(i))}
-function* assembleBike(i){
- const spec=bikes[i],{base,seat,front:frontR,back:rearR}=spec,l=base/2,fat=i===5;
+// Frame stations are relative to the seat. The two Hondas share wheel and fork hardware with existing singles.
+function hondaTrailBody(frame,b){
+ const o=group(frame,0,b.seat,0),red=0xc42a20,black=0x202125,cream=0xf6f3e8;
+ if(b.code==='XLR'){
+  shellBody(o,cream,[[-.43,-.03,.064,.06],[-.36,-.03,.144,.125],[-.21,-.054,.15,.144],[-.06,-.081,.093,.066],[.14,-.1,.089,.044]],16);
+  rod(o,black,[0,.071,-.316],[0,.117,-.316],.049,.045,16);
+  for(const side of [-1,1]){
+   fair(o,cream,[[-.09,-.03],[-.49,-.002],[-.53,-.09],[-.24,-.21],[-.12,-.19]],.036,.11*side,.008);
+   for(let j=0;j<3;j++){
+    const z=-.32+j*.053;
+    box(o,j===2?0x254599:red,side*.151,-.041,z,.007,.138,.045,-.58)
+   }
+   box(o,red,side*.131,-.083,.298,.008,.031,.302,.21);
+   box(o,0x234285,side*.131,-.12,.264,.008,.019,.22,.21)
+  }
+ }else{
+  // Pressed step-through spine, short solo seat, twin shocks and tubular carrier.
+  shellBody(o,red,[[-.48,.07,.063,.059],[-.39,-.055,.087,.105],[-.24,-.183,.095,.08],[-.08,-.16,.1,.091],[.061,-.118,.13,.119],[.25,-.136,.118,.105],[.36,-.142,.06,.052]],14);
+  shellBody(o,black,[[-.086,-.052,.071,.025],[-.055,-.041,.114,.044],[.12,-.048,.148,.057],[.23,-.047,.138,.054],[.264,-.05,.105,.041]],16);
+  for(const s of [-1,1]){
+   const x=s*.16;
+   rod(o,black,[x,-.35,.565],[x,-.09,.33],.032,.032,12);
+   rod(o,steel,[x,-.463,.657],[x,-.34,.555],.017);
+   rod(o,red,[x,-.19,.225],[x,-.022,.53],.014);
+   rod(o,red,[x,-.022,.302],[x,-.022,.755],.016);
+   box(o,cream,s*.132,-.148,.135,.009,.046,.16);
+   rod(o,cream,[s*.094,-.059,-.398],[s*.094,-.187,-.222],.009)
+  }
+  for(let k=0;k<8;k++)rod(o,red,[-.16,-.022,.302+k*.064],[.16,-.022,.302+k*.064],.013);
+  box(o,steel,.198,-.16,.47,.036,.105,.43,-.12);
+  for(let k=0;k<7;k++)box(o,black,.218,-.18+.006*k,.305+k*.055,.004,.042,.023,.19);
+  box(o,black,-.163,-.11,.475,.085,.114,.31)
+ }
+}
+function* assembleBike(index){
+ const spec=bikes[index],i=spec.modelIndex??index,{base,seat,front:frontR,back:rearR}=spec,l=base/2,fat=i===5;
  const root=new T.Group(),lean=group(root),frame=group(lean),y=seat-.89;
  const front=group(lean,0,frontR,-l),back=group(lean,0,rearR,l),steer=group(frame,0,max(1.03+y,2*frontR+(fat?.368:.313)),-l+.216);
  const barSet=group(steer);
- const fw=yield* wheel(front,i,true,frontR);yield;
- const bw=yield* wheel(back,i,false,rearR);yield;
+ const fw=yield* wheel(front,index,true,frontR);yield;
+ const bw=yield* wheel(back,index,false,rearR);yield;
  // Record material families before merging frame/steering parts. Detached
  // components keep their own class when a later assembly stage bakes them.
  function stage(part,fn){
@@ -21,13 +55,13 @@ function* assembleBike(i){
    child.traverse(o=>{if(o.isMesh)finishGroups.set(o,part)});
   return result
  }
- const fork=stage(3,()=>installFork(frame,steer,front,i));yield;
+ const fork=stage(3,()=>installFork(frame,steer,front,index));yield;
  const rear=rearAssembly(lean,frame,i,l),swing=rear.swing;yield;
  stage(6,()=>runningGear(frame,i,spec,fork,rear));yield;
  stage(5,()=>powerplant(frame,i,spec));yield;
  const vents=stage(4,()=>exhaustSystem(frame,i,spec));yield;
- stage(2,()=>dressedBody(frame,i,spec));yield;
- stage(7,()=>saddle(frame,i,spec));yield;
+ stage(2,()=>spec.modelIndex==null?dressedBody(frame,i,spec):hondaTrailBody(frame,spec));yield;
+ if(spec.code!=='CT')stage(7,()=>saddle(frame,i,spec));yield;
  const tail=rearTrim(frame,i,spec);yield;
  const carrier=fat?group(frame,0,steer.position.y,steer.position.z):steer;
  const guards=installGuards(carrier,front,i);yield;

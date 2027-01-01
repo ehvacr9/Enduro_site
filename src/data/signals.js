@@ -110,3 +110,7 @@ const signalSpecs={
   refs:[["規格與手冊","https://www.sherco.com/wp-content/uploads/OWNER_MANUAL_250-300_SE-2025.pdf#page=86"],["試騎報導","https://www.dirtrider.com/tests/sherco-300-se-factory-first-ride-review/"]],videos:[["林道試騎","https://www.youtube.com/watch?v=85sJ_HMu4ZE"],["車款對照","https://www.youtube.com/watch?v=ZBRkRguAWNQ"]]
  }
 };
+
+// Reuse baseline component settings. Travel and chassis dimensions come from the individual calibrations.
+signalSpecs.XLR={...signalSpecs.SEROW};
+signalSpecs.CT={...signalSpecs[150]};

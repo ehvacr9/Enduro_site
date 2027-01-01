@@ -57,7 +57,7 @@ const playerAccount=(()=>{
   const code=restore?restoreCode.trim().toLowerCase():rider?.code||crypto.randomUUID().replaceAll('-','');
   if(rider&&!rider.uid&&code!==rider.code)await refresh(rider);
   const player=await api(restore?'restore':'player',{code,name});
-  remember({name:player.name,code,uid:player.uid});librarySync.sync()
+  remember({name:player.name,code,uid:player.uid})
  }
  return {online,beta,refresh,privateData,get temporary(){return temporary},nickname,displayName,local,identifyPlayer,user:()=>rider}
 })();

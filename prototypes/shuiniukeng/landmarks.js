@@ -131,6 +131,19 @@ function addLandmarks(world,f,shade,pasture){
       for(const a of [-1,1])axle(fixed,0x29292b,x+s*.97,y+.41,z+1.51*a,.42,.31,10);
     }
   }
+  // 海側草坡的半埋圓堡。保留狹長射口和覆草屋頂。
+  {
+    const x=-87,z=-86,y=height(x,z),wall=0x625f4e;
+    rod(fixed,wall,[x,y-1.3,z],[x,y+.82,z],2.64,2.53,18);
+    rod(fixed,0x25271f,[x,y+.81,z],[x,y+1.12,z],2.39,2.39,18);
+    rod(fixed,wall,[x,y+1.11,z],[x,y+1.52,z],2.58,2.53,18);
+    for(let k=0;k<8;k++){
+      const a=k*TAU/8,dx=sin(a),dz=cos(a);
+      box(fixed,wall,x+2.41*dx,y+.97,z+2.41*dz,.78,.33,.26,0,a);
+      blob(fixed,0x777c41,x+dx,y+1.46,z+dz,1.5,.24,1.48)
+    }
+    shadowAt(x,z,3.5,3.4,120)
+  }
   bake(fixed);
 
   // 只在緩坡和車轍外佈置植被。相同幾何使用 GPU instancing。
@@ -173,11 +186,15 @@ function addLandmarks(world,f,shade,pasture){
         const grove=f.woods[n]/255;
         if(slope>1.12+grove*.7||rand>density*(1-f.clearing[n]/255)+grove*.25)continue;
         if(kind===0){
-          const s=.29+size*.78;
+          // 濕地長草、海風矮草、草徑兩側成片芒草。
+          const reeds=z<-89&&hypot((x-20)*.73,z+116)<26;
+          const patch=smooth(-.22,.45,f.noise(x,z,9)+.36*f.noise(x,z,3));
+          const s=(.24+size*.71)*(reeds?1.85:z>38?.85+patch*.85:.56+patch*.48);
           scale.scale.set(s,s*(.6+rand*.6),s*.92);
-          tone.setHex(0x546b2f).lerp(grassTip,size*.74);
+          tone.setHex(reeds?0x48652b:0x52602e).lerp(grassTip,patch*.49+size*.27);
         }else{
           if(x>-6&&x<57&&z<-86&&z>-136)continue;
+          if(z<30&&grove<.15&&rand>.24)continue;
           const s=min(d-f.width[n]-.65,.37+size*1.14+grove*(1.9+size*3));
           shadowAt(x+.31*s,z+.42*s,1.52*s+.5,1.5*s+.5,102);
           scale.position.y+=s*.18;

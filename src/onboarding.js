@@ -35,13 +35,8 @@ const orientationGuide=(()=>{
   ['washOil','wash','上油潤滑，看車上的「＋」位置',''],
   ['washRust','wash','防鏽保養，保護外露金屬',''],
   ['washExit','wash','點「去越野」回車庫繼續導覽',''],
-  ['tools','keys','車庫工具列','選天氣、看騎乘紀錄。到「個人設定」改名或同步紀錄。'],
-  ['routeSelect','map','探索光華坑','點「台灣地圖」，查看光華坑地形。'],
+  ['tools','keys','車庫工具列','選擇天氣，或到「個人設定」改名。'],
   ['launch','flag','光華坑 · 自由探索','點左上角箭頭返回主頁，再按「開始騎乘」。']
- ];
- // 同一個步驟內讓玩家完成選擇和確認，確認前不變更車庫的路線。
- const routeVisit=[
-  ['lockRoute','map','點「確認選擇」，準備自由探索','']
  ];
  const inPlanner=id=>id==='lockRoute';
  const previewSteps=new Set(['kitRack','kitPanel','washFlow','washOil','washRust']);
@@ -72,7 +67,7 @@ const orientationGuide=(()=>{
   index=i;
   const rows=pages(),[id,...content]=visit??rows[i];
   // 導覽期間只開放目前指定的按鈕。試穿與洗車仍僅供預覽。
-  const guided=id==='routeSelect'||id==='kitOpen'||id==='wash'||insideRoom(id);
+  const guided=id==='kitOpen'||id==='wash'||insideRoom(id);
   if(dialog.open&&guided!==!!task)dialog.close();
   setTask(guided?id:null);
   if(phase==='tips'){
@@ -96,8 +91,7 @@ const orientationGuide=(()=>{
  }
  function did(id){
   if(id!==task)return;
-  if(id==='routeSelect')step(index,routeVisit[0]);
-  else step(index+1)
+  step(index+1)
  }
  // inert 限制鍵盤焦點和觸控。再檢查合成 click，避免連點或捷徑啟動別的功能。
  window.addEventListener('click',e=>{
@@ -297,12 +291,7 @@ const orientationGuide=(()=>{
   lesson=false
  }
  function onGarage(){
-  const finished=phase==='report';
   phase='';lesson=false;
-  if(finished){
-   phase='handoff';index=0;
-   display('flag','新手教學完成！','歡迎回到車庫。接下來，先挑一台喜歡的車，再認識視角和其他功能。',0)
-  }
  }
  function close(resume=true){
   stopDemo?.();stopDemo=null;
@@ -391,7 +380,7 @@ const orientationGuide=(()=>{
  const layout=new ResizeObserver(position);
  layout.observe(bounds);
  // Safari 工具列和安全區可能晚於 resize 更新，追蹤當前按鈕的最終尺寸。
- for(const id of ['list','cockpit','routeSelect','routeScroll','lockRoute','boardMap','prepTools','kitStage','kitPanel','kitRack','washStation','washFlow','washExit','launch','spec','tools'])layout.observe($(id));
+ for(const id of ['list','cockpit','routeScroll','lockRoute','boardMap','prepTools','kitStage','kitPanel','kitRack','washStation','washFlow','washExit','launch','spec','tools'])layout.observe($(id));
  return {onEntry,briefing,replay,review,did,afterRide,onGarage,
   get inCore(){return phase==='core'}}
 })();

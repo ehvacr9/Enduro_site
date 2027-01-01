@@ -153,6 +153,7 @@ const controls={
  RALLY:button(1590,.226,67,.56), SE300:button(1950,.194,53,.51), EC300:enduroButton
 };
 for(const code in voices)voices[code].ignition={...starts[code],transition:transitions[code],control:controls[code]};
+voices.XLR={...voices.XR};voices.CT={...voices[150]};
 return {voices};
 }
 const {voices} = createVoices();
@@ -178,3 +179,5 @@ const startReferences={
  RALLY:['S3LGkfEnoKs&t=167s','早期 Replica 發動'],
  SE300:['u7bsAUsmWgw&t=143s','2022 SE 發動']
 };
+
+startReferences.XLR=startReferences.XR;startReferences.CT=startReferences[150];

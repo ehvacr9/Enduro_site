@@ -974,7 +974,7 @@ function touchLessonReport(list,first,note){
   <div id="lessonAgain">
    <button id="lessonFrom" aria-expanded="false" aria-controls="stageGrid"><span></span>${icon('down')}</button>
    <button id="retryLesson">${icon('play')}單段練習</button>
-  </div>`,'回到車庫',garageMode);
+  </div>`,'回到首頁',garageMode);
  const meta=document.createElement('span');
  meta.textContent=record.drill?name(record.drill.index):'練習 '+check+' / '+plan.targets.length;
  $('heading').append(meta);
@@ -1019,7 +1019,7 @@ function finishLesson(){
  orientationGuide.afterRide();
  showBox('新手教學已完成','<div id="lapWelcome"><p tabindex="-1">'+icon('flag')+
   '<span><strong>你已騎完訓練場！</strong>可以查看成果，或選一段再練習。</span></p>'+
-  '<button id="viewPractice">查看練習成果 '+icon('right')+'</button></div>','回到車庫',garageMode);
+  '<button id="viewPractice">查看練習成果 '+icon('right')+'</button></div>','回到首頁',garageMode);
  $('viewPractice').onclick=showLessonReport;
  $('close').onclick=garageMode;
  // 將焦點交給完成說明，避免仍按著離合器或略過動畫的按鍵直接觸發回車庫。
@@ -1054,7 +1054,7 @@ function desktopLessonReport(list,first,feedback){
   '<p>✓ 已完成　○ 可再練習</p><ul>'+results+'</ul>'+
   '<label for="lessonFrom">選一段再練，通過該段就回到這裡。已完成的項目會保留。</label>'+
   '<div><select id="lessonFrom">'+options+'</select><button id="retryLesson">單段練習</button></div></div>',
-  '回到車庫',garageMode);
+  '回到首頁',garageMode);
 }
 const lessonShoulder=.55;
 function lessonFence(ex){

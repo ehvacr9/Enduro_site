@@ -9,7 +9,7 @@ const read=f=>fs.readFileSync(f,'utf8');
 const out='test-results/garage-panel';
 const data=['math','data/bikes','data/equipment','data/suspension','data/damping','suspension','powertrain'];
 const fleet=vm.runInNewContext(data.map(f=>read('src/'+f+'.js')).join('\n')+'\nbikes.map(({name,stat,tag,family,count,desc,make})=>({name,stat,tag,family,count,desc,make}))');
-assert.equal(fleet.length,19);
+assert.equal(fleet.length,21);
 const pageText=read('dist/index.html');
 const garage=pageText.slice(pageText.indexOf('<div id="menu" inert>'),pageText.indexOf('<section id="wardrobe"')).replace(' inert>','>');
 const styles=read('dist/styles.css').replace(/env\(safe-area-(?:max-)?inset-(top|right|bottom|left)\s*(?:,\s*0px)?\)/g,'var(--edge-$1,0px)');
@@ -59,7 +59,6 @@ async function fixture(browser,phone){
   ].join('\n')});
   await page.evaluate(()=>{
     document.querySelector('[data-fullscreen]').remove();
-    document.getElementById('routeLabel').textContent='萊爾富陡坡';
     window.taps=[];
     for(const id of ['start'])document.getElementById(id).onclick=()=>window.taps.push(id);
   });
