@@ -355,7 +355,9 @@ async function exercise(browser,id,[device,...sizes]){
    await tap('#journeyMap');await wait('#twForest');await settle();
    assert.equal(await page.locator('#twPlaces button').count(),2);
    await shot('offroad-taiwan','#island','#twForest #twCoast #twSchool #islandExit');
-   await tap('#twSchool');await wait('#lockRoute');await tap('#lockRoute');await wait('#journeyTitle[open]');
+   await tap('#twCoast');await wait('#lockRoute');await tap('#lockRoute');await wait('#journeyTitle[open]');
+   await shot('pasture-home','#journeyTitle','#journeyGo #journeyMap #journeyGarage');
+   await tap('#journeyMap');await tap('#twSchool');await wait('#lockRoute');await tap('#lockRoute');await wait('#journeyTitle[open]');
    assert.equal(await page.innerText('#journeyWhere'),'虛擬訓練場');
    await shot('school-home','#journeyTitle','#journeyGo #journeyMap #journeyGarage');
    await tap('#journeyMap');await tap('#twCoast');await wait('#lockRoute');await settle();

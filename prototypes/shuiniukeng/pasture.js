@@ -69,7 +69,7 @@ function makeStockman(parent){
 
 function addPasture(scene,f,pasture){
   const groupRoot=group(scene),keeperRoot=group(groupRoot);
-  const man=makeStockman(keeperRoot);
+  const man=pasture.keeper?makeStockman(keeperRoot):null;
   const {animals,keeper}=pasture,N=animals.length;
   const white=0xffffff,leather=0xc4ad96,dark=0x281f1c;
   // 每種活動部位只送出一次繪製，避免每頭牛都獨立繪製十多個零件。
@@ -126,7 +126,7 @@ function addPasture(scene,f,pasture){
     blob(m,0x4e3828,0,-.793,.11,.046,.14,.046);
   });
   const shadows=new T.InstancedMesh(new T.PlaneGeometry(1,1),
-    new T.MeshBasicMaterial({map:shadeTexture,transparent:true,depthWrite:false,opacity:.69}),N+1);
+    new T.MeshBasicMaterial({map:shadeTexture,transparent:true,depthWrite:false,opacity:.69}),N+(keeper?1:0));
   shadows.frustumCulled=false;
   batches.push(shadows);groupRoot.add(shadows);
   const root=new T.Object3D(),local=new T.Object3D(),combined=new T.Matrix4();
@@ -206,10 +206,12 @@ function addPasture(scene,f,pasture){
     const dist=min(hypot(rider.x+80,rider.z-20),hypot(rider.x+59,rider.z+90));
     if(last>=0&&!overview&&dist>64&&time-last<.1)return;
     last=time;
-    mount(keeper,N,1);
-    keeperRoot.position.copy(root.position);
-    keeperRoot.rotation.set(root.rotation.x,root.rotation.y,0,'YXZ');
-    man(keeper,time,keeper.travel);
+    if(keeper){
+      mount(keeper,N,1);
+      keeperRoot.position.copy(root.position);
+      keeperRoot.rotation.set(root.rotation.x,root.rotation.y,0,'YXZ');
+      man(keeper,time,keeper.travel);
+    }
     for(let i=0;i<N;i++)pose(animals[i],i,time);
     for(const b of batches)b.instanceMatrix.needsUpdate=true;
   };

@@ -160,8 +160,37 @@ function backdrop(w,h){
    const x=rand()*W,y=range(.63,1)*H,k=range(2,55);
    poly(pick(['#68302440','#ffe4ac42','#78463431']),x,y,x+k,y-3,x-k*.7,y+range(2,8))
   }
+  if(coast){
+   const tall=innerHeight>W,herd=coastMap.cattle();
+   // Reserve the gap between the title actions and the rear wheel.
+   const edge=tall?0:gameRect($('journeyGo')).right;
+   const adult=tall?W*.104:max(W*.461,edge+.047*W);
+   const hill=x=>H*(.57-.089*cos(x/W*TAU)+.015*sin(x/W*TAU*3)
+    -(tall?.046:.207)*exp(-(((x-adult)/(W*(tall?.16:.112)))**2)));
+   for(let x=0;x<W;){
+    const u=x+range(9,28),y=hill(x),v=hill(u);
+    poly('#838342',x-1,y,u+1,v,u+1,H*.69,x-1,H*.69);
+    poly(pick(['#9f9b51','#a89f50','#7e8542']),x,y,u,v,x+6,H*.679);
+    x=u
+   }
+   for(let i=0;i<680;i++){
+    const x=rand()*W,y=range(hill(x),H*.686),k=range(.004,.026)*H;
+    poly(pick(['#c2ae59','#566332','#86913e']),x-1,y,x+k*.58,y-k,x+2,y)
+   }
+   function grazing(i,x,size){
+    const w=min(W*size,H*size*1.82),y=hill(W*x)+w*.31+(i===1?H*(tall?.047:.124):0);
+    g.drawImage(herd,i*320,0,320,192,W*x-w*.5,y-w*.51,w,w*.6)
+   }
+   grazing(1,tall?.194:adult/W-.012,tall?.184:.135);
+   grazing(0,adult/W,tall?.278:.157);
+   grazing(2,tall?.909:.919,tall?.238:.19);
+   for(let i=0;i<240;i++){
+    const x=rand()*W,y=H*(.677+.023*sin(11*x/W)),k=range(2,9);
+    poly(pick(['#737738','#aca44f','#cf9b55']),x-k,H*.675,x+k,y,x+2*k,H*.686)
+   }
+  }
   for(let i=0;i<210;i++){
-   const x=pick([range(0,.18),range(.91,1)])*W,y=range(.635,.93)*H;
+   const x=pick([range(0,.18),range(.91,1)])*W,y=range(coast?.76:.635,.93)*H;
    poly(pick(['#796339','#a68a3c','#534a2d']),x-3,y,x+H*.043,y-H*range(.02,.12),x+3,y)
   }
   seed=old;return

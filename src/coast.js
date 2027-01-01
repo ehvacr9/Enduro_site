@@ -44,6 +44,40 @@ const coastMap=(()=>{
   garageRoutes.push(route);
   return route
  }
+ // One transparent contact sheet, rendered from the same poses and coats as the pasture.
+ let portraits;
+ function cattle(){
+  if(portraits)return portraits;
+  const herd=createPasture().animals.filter(a=>!a.lag);
+  const animals=[0,1,3].map((id,i)=>({...herd[id],x:4*i-4,z:0,
+   h:[1.97,1.28,-1.83][i],alert:i===2?0:1,seed:i===2?2:0,look:i===0?.58:0}));
+  const scene=new T.Scene(),camera=new T.OrthographicCamera(-6,6,2.05,-.35,.1,40);
+  camera.position.set(0,2,15);camera.lookAt(0,0,0);
+  const sun=new T.DirectionalLight(0xffedce,2.4);
+  sun.position.set(4,6,3);scene.add(sun,new T.HemisphereLight(0xfff7ec,0xdfc7ae,1.65));
+  addPasture(scene,{height:()=>0},{animals,time:0})({x:0,z:0},true);
+  const width=960,height=192,target=new T.WebGLRenderTarget(width,height);
+  target.texture.colorSpace=T.SRGBColorSpace;
+  const previous=renderer.getRenderTarget(),pixels=new Uint8Array(width*height*4);
+  try{
+   renderer.setRenderTarget(target);renderer.render(scene,camera);
+   renderer.readRenderTargetPixels(target,0,0,width,height,pixels);
+   const sheet=canvas(width,height),ctx=sheet.getContext('2d'),image=ctx.createImageData(width,height);
+   for(let y=0;y<height;y++){
+    const start=(height-1-y)*width*4;
+    image.data.set(pixels.subarray(start,start+width*4),y*width*4)
+   }
+   ctx.putImageData(image,0,0);portraits=sheet;
+   return sheet
+  }finally{
+   renderer.setRenderTarget(previous);target.dispose();
+   scene.traverse(o=>{
+    if(!o.isInstancedMesh)return;
+    o.dispose();o.geometry.dispose();
+    if(o.material!==solid)o.material.dispose()
+   })
+  }
+ }
  function show(active){
   if(active&&!root){
    root=group(world,origin,0,0);
@@ -77,7 +111,7 @@ const coastMap=(()=>{
   }
   p.v=p.vx=p.vz=p.walk.speed=0
  }
- return {load,route,bounds,point,project,show,frame,fence,
+ return {load,cattle,route,bounds,point,project,show,frame,fence,
   height:(x,z)=>field.height(x-origin,z),
   name:s=>field.sectors[point(s).sector].name,
   depth:(x,z)=>field.wet(x-origin,z)?clamp(field.mudFlat.y-field.height(x-origin,z),0,.33):0}
