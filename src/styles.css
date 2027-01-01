@@ -3751,7 +3751,6 @@ body:has(#introGuide[open] #introCard[data-dock=garage]) #launch{visibility:visi
  #tripTarget{padding:5px}
 }
 
-#modal:has(#storyPanel) #close{display:none}
 
 /* National overview, regional roads and travel */
 #twOverview{position:absolute;right:1%;bottom:4%;width:39%;height:32%;background:#09262de6;border:1px solid #88d4cd70;border-radius:12px;padding:3px;display:grid;place-items:center}
@@ -3794,3 +3793,41 @@ body:has(#introGuide[open] #introCard[data-dock=garage]) #launch{visibility:visi
 
 /* During the guided preview these controls are inert. Keep small-screen labels clear. */
 @media(orientation:portrait) and (max-height:680px){#wardrobe.guidedKit #kitOrbit{display:none}}
+
+body:has(#journeyTitle[open]) #menu{visibility:hidden}
+#journeyTitle{position:fixed;inset:0;width:100%;height:100%;max-width:none;max-height:none;border:0;margin:0;color:#fff8e8;padding:max(7vh,env(safe-area-inset-top)) max(6vw,env(safe-area-inset-left));background:linear-gradient(90deg,#061c1dfc,#0e292be8 28%,transparent 68%),linear-gradient(0deg,#071e22cc,transparent 36%);overflow:hidden}
+#journeyTitle[open]{display:flex;flex-direction:column;justify-content:center;gap:clamp(22px,9vh,105px)}
+#journeyTitle::backdrop{background:none}
+.journeyCopy .cap{color:#ffab75;letter-spacing:.24em;font-size:clamp(10px,1.1vw,16px)}
+#journeyName{margin:12px 0 0;line-height:1.13;letter-spacing:.04em;font-size:7vw;white-space:nowrap;font-weight:950;text-shadow:0 3px 23px #001c2090}
+.journeyChoices{width:min(35vw,410px);display:grid;gap:14px}
+.journeyMeta,#journeyLinks:not([hidden]){display:flex;align-items:center;justify-content:space-between;gap:6px}
+.journeyMeta{font-size:clamp(12px,1.2vw,18px);color:#f9f6e6}
+#journeyBike{font:600 clamp(11px,1.1vw,16px) system-ui;color:#b4d6cf}
+#journeyGo{background:#ff762f;color:#162124;font-weight:900;font-size:clamp(17px,1.7vw,24px);letter-spacing:.1em;padding:clamp(12px,2vh,21px) 18px;border-radius:8px;display:flex;justify-content:space-between}
+#journeyGo:after{content:'⟶'}
+#journeyGo:hover{background:#ffa361}
+#journeyLinks button{flex:1;border:1px solid #9abebc69;background:#112d31cb;min-height:44px;border-radius:8px}
+#journeyMeter{position:absolute;bottom:0;left:0;right:0;height:3px;background:#ff753e;transform-origin:left;transition:transform .2s}
+@media(orientation:portrait){
+ #journeyTitle[open]{justify-content:space-between;align-items:center;padding:max(8vh,env(safe-area-inset-top)) 6vw max(6vh,env(safe-area-inset-bottom));background:linear-gradient(#08242de3,#08242d77 22%,transparent 38%,transparent 52%,#071c20f5 74%)}
+ #journeyName{font-size:14vw}
+ .journeyCopy{text-align:center}.journeyCopy .cap{justify-content:center}
+ .journeyChoices{width:min(100%,450px)}
+}
+@media(max-height:480px) and (orientation:landscape){#journeyTitle[open]{gap:18px}.journeyChoices{width:39vw;gap:9px}#journeyName{margin-top:5px}}
+
+#metroMap{position:fixed;inset:0;width:100%;height:100%;max-width:none;max-height:none;margin:0;border:0;padding:0;background:#13282c;color:#fff;overflow:hidden}
+#metroMap canvas{position:absolute;inset:0;width:100%;height:100%;touch-action:none}
+#metroMap :is(header,aside,nav){position:absolute;display:flex;align-items:center;gap:6px;z-index:2}
+#metroMap :is(header,nav){left:0;right:0;background:#102426eb;padding:7px max(10px,env(safe-area-inset-right)) 7px max(10px,env(safe-area-inset-left))}
+#metroMap header{top:0;padding-top:max(7px,env(safe-area-inset-top))}
+#metroMap strong{margin-right:auto;font-size:16px}
+#metroMap nav{bottom:0;overflow:auto;padding-bottom:max(7px,env(safe-area-inset-bottom))}
+#metroMap aside{right:max(7px,env(safe-area-inset-right));top:32%;flex-direction:column}
+#metroMap button{flex:none;white-space:nowrap;min-height:36px;min-width:36px;padding:5px 9px;background:#244447;color:#fff;border:1px solid #477073;font-size:13px;border-radius:8px;box-shadow:none}
+#metroMap .pin{position:absolute;min-height:28px;background:#0d3335;border-color:#54dcb7;color:#acffde;padding:3px 7px}
+#metroMap [id^=poi-gas]{border-color:#ffbe5a;color:#ffd382}
+#metroMap button:hover,#metroMap #metroExit{background:#e8551c;color:white}
+
+@media(orientation:portrait){#metroMap aside{top:62px}}

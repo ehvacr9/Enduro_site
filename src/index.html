@@ -305,7 +305,7 @@ if(location.protocol.startsWith('http')){
     <svg viewBox="0 0 576 660" aria-hidden="true" class="twLines"></svg>
     <button id="twOverview" aria-label="放大北部路網"></button>
    </div>
-   <section id="twRegion" hidden><div><button id="regionBack">− 全台</button><strong>北部路網</strong></div><div id="regionRoads"></div><button class="cta" id="studioGo">從安安工作室出發　›</button></section>
+   <section id="twRegion" hidden><div><button id="regionBack">− 全台</button><strong>北部路網</strong></div><div id="regionRoads"></div><button class="cta" id="studioGo">從萬華・安出發　›</button></section>
    <div class="twCompass" aria-hidden="true">N<svg viewBox="0 0 24 30"><path d="M12 1L22 28L12 22L2 28Z" fill="#fffcdf"/><path d="M12 1L22 28L12 22Z" fill="#548b85"/></svg></div>
   </section>
   <section class="twRail" aria-label="開放場地">
@@ -463,6 +463,14 @@ if(location.protocol.startsWith('http')){
  <p id="graphicsText" role="status"></p>
  <button id="graphicsResume" class="cta" hidden>繼續</button>
  <button id="graphicsRetry" hidden>重新載入</button>
+</dialog>
+<dialog id="journeyTitle" aria-labelledby="journeyName">
+ <div class="journeyCopy"><div class="cap"><i class="slash"></i> TAIWAN ENDURO</div>
+ <h1 id="journeyName">台灣越野錄</h1></div>
+ <div class="journeyChoices"><div class="journeyMeta"><strong id="journeyWhere"></strong><span id="journeyBike"></span></div>
+ <button id="journeyGo" autofocus></button>
+ <div id="journeyLinks" hidden><button id="journeyGarage">進入車庫</button><button id="journeyPractice">自由練習</button></div>
+ </div><div id="journeyMeter"></div>
 </dialog>
 <div id="loader">
  <div class="stage">

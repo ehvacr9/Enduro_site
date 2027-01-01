@@ -29,7 +29,6 @@ function resumeFromPause(countIn){
 }
 function hideBox(){
  if($('inTransit'))return;
- if(plan.shopping&&$('storyPanel')&&!$('modal').hidden)return;
  const report=reportOpen();
  stopHornDemo();
  if(testTime>=0&&$('soundPanel'))stopListening();

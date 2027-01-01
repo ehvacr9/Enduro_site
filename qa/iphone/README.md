@@ -86,8 +86,8 @@ node qa/iphone/check.cjs
 
 設定 QA_CITY=1 並執行 `node qa/iphone/check.cjs --only=se`，可檢查台灣地圖、工作室、萬華至光華坑自駕、橋面、文化北路及兩段路線的路口。自駕採加速物理步進，截圖的個別觀察點使用測試定位。跑完請清除 QA_CITY。
 
-設定環境變數 QA_STORY=1 後執行 `node qa/iphone/check.cjs --only=se`，檢視 boss、zhonghe、ankeng 及兩店的 after 截圖，核對餘額與操作按鈕。
+執行 $env:QA_METRO="1" 後執行 node qa/iphone/check.cjs --only=se，檢視 first-start、studio、regional、emo、viaduct、underpass、nearby 橫直向畫面。
 
 設定 QA_CORRIDOR=1 並執行 `node qa/iphone/check.cjs --only=se`。檢視 taiwan、north、forest-detail、coast-detail、world-ride、quick-trip 與 transit。測試在過渡頁首次繪製後暫停，拍完橫直向再放行，確認騎乘和貨車抵達。過渡頁應只有狀態與路程，沒有操作按鈕。
 
-QA_FOREST=1 檢查導覽確認、光華坑行前地圖、騎乘地圖及飛行畫面，確認沒有選線或提示控制。QA_STORY=1 另檢視 casual 與 gloves 兩個穿搭階段。
+QA_FOREST=1 檢查導覽確認、光華坑行前地圖、騎乘地圖及飛行畫面，確認沒有選線或提示控制。

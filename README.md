@@ -1,4 +1,4 @@
-# 台灣越野錄 · Taiwan Enduro 1.0.0
+# 台灣越野錄 · Taiwan Enduro
 
 手機直向與橫向都能直接遊玩。切換方向不會自動暫停，換手前可先按暫停。
 
@@ -8,7 +8,13 @@
 
 [19 款車的喇叭考證與原廠零件圖](docs/horns.md) · [比較 23 種合成喇叭聲](https://guanghua-enduro.fairaura1.chatgpt.site/horns.html)
 
-[正式站](https://guanghua-enduro.fairaura1.chatgpt.site/) · [Beta 測試站](https://guanghua-enduro-beta.fairaura1.chatgpt.site/) · [官方操作指南](docs/guide.md) · [開發與部署指南](docs/maintenance.md)
+[遊玩 GitHub Pages 版](https://ehvacr9.github.io/Enduro_site/) · [保留的舊正式版](https://guanghua-enduro.fairaura1.chatgpt.site/) · [操作指南](docs/guide.md) · [維護指南](docs/maintenance.md)
+
+GitHub Pages 版採單人自由探索。從萬華「安」出發，沿路探索大台北、桃園、光華坑及水牛坑。騎乘紀錄保存在目前瀏覽器，不會自動轉移舊站的存檔。多人房間與跨裝置同步僅適用舊站。
+
+使用 Node.js 24 執行 `node build.mjs --pages`，再以靜態伺服器提供 dist 目錄。推送 main 自動測試並發布至 GitHub Pages。
+
+原創程式碼採 [MIT 授權](LICENSE)。第三方程式、商標、圖資、圖片、模型和音效不在此授權範圍內。Three.js 保留原 MIT 授權。道路及建築資料來自 [© OpenStreetMap contributors](https://www.openstreetmap.org/copyright)，依 ODbL 1.0 提供。詳見[地理資料來源與建置方式](world/README.md)。
 
 在瀏覽器中選擇 19 款越野與多用途機車，在車庫聽聲浪與喇叭、看避震和燈號，或先飛到路線上空看地形，再進入林道騎乘。
 
@@ -248,7 +254,7 @@
 
 **0.6.1**　手機可在暫停選單開啟傾斜轉向並校正握姿。離開頁面停止遊戲音效，回車庫清除上一趟的音效。
 
-**0.6.0**　新增單一公開房間，選車後可查看上線人數，和其他玩家在光華坑自由探索。修正發動試聽的騎士顯示範圍。推送 `main` 自動更新 Beta，正式站經站主確認後才發布。兩站的[房間服務](room/README.md)與成績分開。
+**0.6.0**　新增單一公開房間，選車後可查看上線人數，和其他玩家在光華坑自由探索。修正發動試聽的騎士顯示範圍。兩站的[房間服務](room/README.md)與成績分開。
 
 **0.5.3**　改善手機版音效啟動速度。左手操作區集中視角、站立和喇叭，第三人稱支援雙指縮放。放大路線預覽與騎乘小地圖，規格頁常駐電發或踩發特寫。
 
@@ -306,7 +312,7 @@
 
 **0.0.76**　從車庫開啟「路線鎖定」時，地圖預設北朝左。切換路線保留目前方位，按 N 或點羅盤可讓北方朝上。
 
-**0.0.75**　[分享遊戲](https://guanghua-enduro.fairaura1.chatgpt.site/)　遊戲與操作指南使用獨立網址，目前推送 main 後自動測試、發布至 Beta。首次使用新網址時，請在「個人設定」輸入原本的同步碼取回已同步的紀錄。
+**0.0.75**　[分享遊戲](https://guanghua-enduro.fairaura1.chatgpt.site/)　遊戲與操作指南使用獨立網址，首次使用新網址時，請在「個人設定」輸入原本的同步碼取回已同步的紀錄。
 
 **0.0.74**　四條計時路線過線即停錶，接著播放與新手教學相同的慢動作和廣角效果。個人最佳與騎乘軌跡都以過線瞬間為準。[完騎與計時說明](docs/guide.md)
 

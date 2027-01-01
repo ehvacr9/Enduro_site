@@ -33,7 +33,7 @@ const academy=(()=>{
 })();
 function roadID(s){return clamp(floor(s/STRIDE),0,tracks.length-1)}
 function at(s){
- if(s>=70*STRIDE&&s<100*STRIDE)return (s>=80*STRIDE?cityRoad:corridor).point(s);
+ if(s>=70*STRIDE&&(s<100*STRIDE||s>=120*STRIDE))return (s>=80*STRIDE?cityRoad:corridor).point(s);
  if(s>=60*STRIDE&&s<65*STRIDE)return coastMap.point(s);
  if(s>=academy.start)return academy.point(s);
  let tr=tracks[roadID(s)],pts=tr.list; s=clamp(s,tr.from,tr.to);let a=0,b=pts.length-1;
@@ -43,7 +43,7 @@ function at(s){
 }
 function offset(p,d){return [p.x-p.fz*d,p.z+p.fx*d]}
 function nearest(x,z,localOnly=false){
- if(x<-10000)return (x<-28000?cityRoad:corridor).project(x,z);
+ if(x<-10000)return (x<-28000?cityRoad:corridor).ride(x,z);
  if(x<-2000&&typeof coastMap!=="undefined"&&coastMap.route.nodes)return coastMap.project(x,z);
  if(x>2000)return academy.project(x,z);
  let best=Infinity,s=0,d=0,y=0,closest,idx=grid.get(cellKey(x,z));
@@ -59,7 +59,7 @@ function nearest(x,z,localOnly=false){
 }
 function span(i,t){return mix(tracks[i].from,tracks[i].to,t)}
 function fieldName(s){
- if(s>=70*STRIDE&&s<100*STRIDE)return (s>=80*STRIDE?cityRoad:corridor).point(s).name;
+ if(s>=70*STRIDE&&(s<100*STRIDE||s>=120*STRIDE))return (s>=80*STRIDE?cityRoad:corridor).point(s).name;
  if(s>=60*STRIDE&&s<65*STRIDE)return coastMap.name(s);
  if(s>=academy.start)return academy.stations.findLast(([m])=>s>=academy.start+m)[1];
  let id=roadID(s);
@@ -162,7 +162,7 @@ function loopWidth(s,u){
  return 4-1.96*smooth(u[17],u[17]+16,s)+.74*smooth(u[21],u[24],s)
 }
 function width(s){
- if(s>=70*STRIDE&&s<100*STRIDE)return 4;
+ if(s>=70*STRIDE&&(s<100*STRIDE||s>=120*STRIDE))return 4;
  if(s>=60*STRIDE&&s<65*STRIDE)return coastMap.point(s).width;
  if(s>=academy.start)return 5+6*smooth(95,125,s-academy.start-academy.south)*(1-smooth(200,222,s-academy.start-academy.south));
  let r=roadID(s);
@@ -337,7 +337,7 @@ function getHeight(x,z){
 function xyz(s,d,h=0){let q=at(s),[x,z]=offset(q,d);return [x,getHeight(x,z)+h,z]}
 // 地形每個路基取樣點要算兩次高度。使用與 at 相同的區間與內插，不建立朝向物件。
 function grade(s){
- if(s>=70*STRIDE&&s<100*STRIDE)return (s>=80*STRIDE?cityRoad:corridor).point(s).rise;
+ if(s>=70*STRIDE&&(s<100*STRIDE||s>=120*STRIDE))return (s>=80*STRIDE?cityRoad:corridor).point(s).rise;
  if(s>=60*STRIDE&&s<65*STRIDE)return (at(s+2).y-at(max(s-s%STRIDE,s-2)).y)/(2+min(2,s%STRIDE));
  if(s>=academy.start)return 0;
  const r=tracks[roadID(s)],pts=r.list;

@@ -15,7 +15,7 @@ const {pathToFileURL}=require('node:url'),path=require('node:path'),fs=require('
  }
  try{
   await page.goto(pathToFileURL(path.resolve('dist/index.html')).href);
-  await page.click('#introSkip');await page.click('#routeSelect');
+  await page.click('#journeyGarage');await page.waitForSelector('#journeyTitle',{state:'hidden'});await page.click('#routeSelect');
   await page.click('#twCoast');await page.waitForTimeout(800);
   assert.match(await page.textContent('#planNums'),/水牛坑/);
   await shot('planner');await page.click('#lockRoute');await page.click('#start');

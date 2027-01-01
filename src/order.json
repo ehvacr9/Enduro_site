@@ -58,10 +58,12 @@
   "data/corridor",
   "link-stations",
   "data/city",
-  "data/shopping",
+  "data/metro",
+  "metro",
   "streets",
   "corridor",
   "journey",
+  "regional",
   "navigation",
   "data/voices",
   "data/horns",
@@ -111,7 +113,6 @@
   "ride-chart",
   "library-sync",
   "service",
-  "story",
   "ride-log",
   "help",
   "academy",
@@ -125,5 +126,6 @@
   "ride-touch",
   "public-room",
   "graphics-recovery",
+  "entry",
   "main"
 ]

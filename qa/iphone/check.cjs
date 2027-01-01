@@ -172,7 +172,7 @@ async function exercise(browser,id,[device,...sizes]){
   const url=new URL(route.request().url()),key=url.pathname.slice(1)||'index.html';
   if(process.env.QA_LINKOU==='1'&&url.origin===origin&&/^(vendor\/three\.min\.js|src\/world-geo\.js|world\/linkou\/(index\.html|viewer\.js|overview\.js|arteries\.js|roads\/\d+-\d+\.js))$/.test(key))return route.fulfill({path:key});
   if(key==='v1/room')return route.fulfill({json:{players:[[1,'測試車友',0],[2,'測試車友二',2]],limit:50,full:false}});
-  if(url.origin!==origin||!/^(index\.html|styles\.css|game\.js|three\.min\.js|previews\/\d+\.webp)$/.test(key)){
+  if(url.origin!==origin||!/^(index\.html|styles\.css|game\.js|three\.min\.js|previews\/\d+\.webp|blocks\/-?\d+_-?\d+\.js)$/.test(key)){
    fault('unexpected request '+url.pathname);return route.fulfill({status:404})
   }
   // Playwright doesn't expose iOS hardware insets. Supply the physical values
@@ -226,15 +226,25 @@ async function exercise(browser,id,[device,...sizes]){
     window.qaDry=()=>{
      resetState(launchS);service.tick(1e8);rememberRide();recordTrip()
     };
-    window.qaClothes=()=>[model.rider.helm.children[0].visible,model.rider.armor.visible,model.rider.legs[0].boot.children[0].visible];
-    window.qaStory=()=>[story.step,b.name,plan.shopping];
+    window.titleScreenQA={save:titleScreen.save,position:()=>p.s};
+    window.qaDeck=level=>{
+     const i=metroData.edges.findIndex(([a,b,,,layer])=>{
+      if(layer!==level)return false;
+      const [x,z]=metroData.points[a],[u,v]=metroData.points[b];
+      return hypot(x-u,z-v)>30&&x>18000&&x<39000
+     });
+     if(i<0)throw Error('Missing road layer');
+     resetState(120*STRIDE+i*128+12,true);cityRoad.stream();camReset=true;hudTimer=0;
+     return cityRoad.ride(p.x,p.z).s
+    };
+    window.qaMetro=()=>[plan.city,metro.is(p.s),metroData.places.every((_,i)=>metro.valid(metro.location(i).s))];
     window.qaStreet=where=>{
      const c=where===-2||where>3000?corridor:cityRoad;
      if(plan!==c.route){cityRoad.stop();c.enter();plan=c.route}
      let d=where;
      if(d<0){
       const signals=Object.values(cityData.features).flat().filter(q=>q[0]===2);
-      const stop=signals.map(([,x,z])=>c.project(x-(c===cityRoad?62000:36000),z-16000)).find(q=>q&&q.dist<6&&q.s-plan.spawn.s>500);
+      const stop=signals.map(([,x,z])=>c.project(x-(c===cityRoad?90000:36000),z-16000)).find(q=>q&&q.dist<6&&q.s-plan.spawn.s>500);
       d=stop.s-plan.spawn.s-24
      }
      resetState(plan.spawn.s+d,true);rememberRide();recordTrip();c.stream();return [p.x,p.z,p.height,fieldName(p.s)]
@@ -290,6 +300,7 @@ async function exercise(browser,id,[device,...sizes]){
  const tap=async q=>{
   const start=Date.now();
   await page.tap(q,{timeout:process.platform==='win32'?30000:12000});
+  if(q==='#miniOpen'&&process.env.QA_METRO!=='1'&&await page.isVisible('#metroLocal'))await page.tap('#metroLocal');
   const ms=Date.now()-start;
   if(ms>3000){(run.slowTaps??=[]).push({q,ms});console.log(id,'slow tap',q,ms)}
  };
@@ -390,14 +401,35 @@ async function exercise(browser,id,[device,...sizes]){
   await page.goto(origin+'/',{timeout:60000});
   assert.equal(await page.locator('#turnPrompt').count(),0);
   if(current.screenHeight)await resize(upright);
-  if(id!=='app'){
-   await wait('#homeLater',90000);await shot('install','#homeGuide','#homeLater');await tap('#homeLater')
+  await wait('#journeyGo',180000);
+  await page.waitForSelector('#journeyMeter',{state:'hidden',timeout:200000});
+  assert.ok(await page.isHidden('#menu')&&await page.isHidden('#loader'));
+  if(process.env.QA_METRO==='1'){
+   await shot('first-start','#journeyTitle','#journeyGo');
+   await tap('#journeyGo');await wait('#chooseArrows',240000);await tap('#chooseArrows');
+   await wait('#padStart',180000);await page.waitForFunction(()=>qaRide().mode==='ride');
+   await settle();await shot('studio','#hud','#miniOpen #pause');
+   await tap('#miniOpen');await wait('#metroMap[open]');await settle();
+   await shot('regional','#metroMap','#metroExit #metroLocal #metroFit #poi-zhonghe');
+   await tap('#metroPlus');await tap('#metroFit');await tap('#poi-zhonghe');await wait('#tripTruck');
+   assert.equal(await page.inputValue('#tripTarget'),'5');
+   await tap('#tripTruck');await page.waitForFunction(()=>window.qaResumeTrip);await page.evaluate(()=>qaResumeTrip());
+   await page.waitForSelector('#inTransit',{state:'detached',timeout:120000});await settle();
+   assert.deepEqual(await page.evaluate(()=>qaMetro()),[true,true,true]);
+   await shot('emo','#hud','#miniOpen #pause');
+   for(const level of [1,-1]){
+    assert.ok(await page.evaluate(level=>qaDeck(level),level));await settle();await shot(level>0?'viaduct':'underpass','#hud','#miniOpen #pause')
+   }
+   await tap('#miniOpen');await tap('#metroLocal');await settle();await shot('nearby','#atlas','#atlasExit #linkRide');await tap('#atlasExit');
+   return
   }
-  await wait('#introSkip',200000);
-  assert.ok(await page.isHidden('#loader'));
-  assert.equal(await page.locator('#riderEntry,#entryName').count(),0);
-  await shot('welcome','#introGuide','#introSkip #introNext','#introCard');
-  await tap('#introSkip');await wait('#start');
+  await shot('returning','#journeyTitle','#journeyGo #journeyGarage #journeyPractice','#journeyName,.journeyMeta');
+  if(process.env.QA_PRACTICE==='1'){
+   await tap('#journeyPractice');await wait('#chooseArrows',180000);await tap('#chooseArrows');
+   await wait('#introGuide.briefing[open]',60000);
+   await shot('practice-start','#introGuide','#introNext','#introCard');return
+  }
+  await tap('#journeyGarage');await wait('#start');
   run.audio=await page.evaluate(()=>!!(window.AudioContext||window.webkitAudioContext));
   await shot('garage','#menu','#start #kitOpen #wash #routeSelect #skyLaunch #onlineRide #keys #dynoButton #prev #next','#brand,#stats,#model');
   await tap('#next');await wait('#list .choice:nth-child(2)[aria-pressed=true]');await tap('#prev');
@@ -429,24 +461,7 @@ async function exercise(browser,id,[device,...sizes]){
   if(process.env.QA_FOREST==='1')await replayGarage();
   await tap('#routeSelect');await wait('#island[open]');
   await shot('taiwan','#island','#twForest #twCoast #islandExit #twSchool','.twTag:not(.live)');
-  if(process.env.QA_STORY==='1'){
-   await tap('#twStudio');await tap('#studioGo');await tap('#start');await wait('#chooseArrows',180000);await tap('#chooseArrows');
-   await wait('#storyPanel',180000);
-   for(const [n,name] of ['boss','zhonghe','ankeng'].entries()){
-    if(n)console.log(name,await page.evaluate(()=>qaDriveLink()));
-    await wait('#storyPanel');await page.keyboard.press('Escape');await settle();
-    assert.ok(await page.isVisible('#storyPanel')&&await page.isHidden('#close'));await shot(name,'#modal','#accept');
-    assert.deepEqual(await page.evaluate(()=>qaStory()),[n,'CRF150L',true]);
-    await tap('#accept');
-    if(n){await settle();await shot(name+'-after','#modal','#accept');await tap('#accept')}
-    if(n<2){assert.deepEqual(await page.evaluate(()=>qaClothes()),[false,n===1,false]);if(!n)await tap('#pov');await page.waitForTimeout(1800);await settle();await shot(n?'gloves':'casual','#hud','#pause #pov')}
-   }
-   await wait('#start');assert.equal(await page.evaluate(()=>qaStory()[0]),3);
-   assert.deepEqual(await page.evaluate(()=>JSON.parse(localStorage.getItem('ghk/rider-kit/2')).gear),['strata','180','180','comp','dirtpaw','raceframe','titan-sport','el-sport']);
-   return
-  }
   if(process.env.QA_CITY==='1'){
-   await page.evaluate(()=>localStorage.setItem('enduro/first-ride/1/local','3'))
    await tap('#twStudio');await tap('#studioGo');await wait('#start');await tap('#start');await wait('#chooseArrows',180000);
    await tap('#chooseArrows');await wait('#padStart',180000);await page.waitForFunction(()=>qaRide().mode==='ride');
    await shot('studio','#hud','#miniOpen #padGas #pause');

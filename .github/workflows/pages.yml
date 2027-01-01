@@ -1,33 +1,20 @@
-name: Release Production
-run-name: Release Production from ${{ inputs.beta_version }}
-
+name: Deploy GitHub Pages
 on:
+  push:
+    branches: [main]
   workflow_dispatch:
-    inputs:
-      beta_version:
-        description: '確認發布到正式站，請輸入目前測試通過的完整 Beta 版號，例如 0.6.0-beta.1'
-        type: string
-        required: true
 
 permissions:
-  actions: read
   contents: read
-  id-token: write
 
 concurrency:
-  group: enduro-sites
+  group: github-pages
   cancel-in-progress: false
 
 jobs:
-  production:
-    if: >-
-      github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main' &&
-      github.event.repository.private && github.actor == github.repository_owner &&
-      github.triggering_actor == github.repository_owner && github.run_attempt == '1'
+  build:
     runs-on: ubuntu-latest
-    timeout-minutes: 12
-    env:
-      APPROVED_BETA: ${{ inputs.beta_version }}
+    timeout-minutes: 15
     steps:
       - uses: actions/checkout@v6
         with:
@@ -35,21 +22,27 @@ jobs:
       - uses: actions/setup-node@v6
         with:
           node-version: 24
-      - name: Require a successful Beta push for this exact commit
-        id: approval
-        env:
-          GITHUB_TOKEN: ${{ github.token }}
-        run: node hosting/release.mjs
-      - name: Compare against the live Beta before promoting
-        env:
-          BETA_NUMBER: ${{ steps.approval.outputs.number }}
-        run: |
-          node build.mjs --beta "$BETA_NUMBER"
-          node hosting/publish.mjs --verify-beta
-      - name: Build the same commit for Production
-        run: |
-          node build.mjs --production
-          node hosting/test.mjs
-          node hosting/release-test.mjs
-      - name: Publish to Production and verify all public files
-        run: node hosting/publish.mjs --deploy-production
+      - run: |
+          node check.mjs
+          node qa/entry.cjs
+          node qa/metro.cjs
+          node build.mjs --pages
+          node qa/blocks.cjs
+          node --check dist/game.js
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: dist
+  deploy:
+    needs: build
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - name: Publish static game
+        id: deployment
+        uses: actions/deploy-pages@v4

@@ -61,3 +61,13 @@ Remove-Item Env:QA_LINKOU
 ```
 
 故事路線依序執行 `python world/streets.py --shops` 和 `python world/city.py --shops`。使用同一批 OSM 與地形來源。萬華經華中橋到景平路 428 號最近的道路節點，再到安康路三段起點附近。門市標記及道路為遊戲近似值。
+
+## 大台北與桃園自由探索路網
+
+在根目錄執行 python world/metro.py 產生 src/data/metro.js，需要 osmium、pyproj、numpy、scipy，以及 test-results/geo 下的 roads.osm.pbf 和臺北市、新北市、桃園市三個 20 公尺地形資料壓縮檔。city、corridor、shopping 僅提供校準道路點位。遊戲不載入 shopping 的舊地形檔。
+
+道路源自 [© OpenStreetMap contributors](https://www.openstreetmap.org/copyright)，依 ODbL 1.0 授權。選取萬華所在連通區的幹道、住宅道路、生活街道、部分服務道路。略過私人通道、停車場車道等。快速道路及高速公路以景觀呈現。座標採 TWD97，東距減 270000，北距由 2786000 扣除。內政部 20 公尺地形資料用於道路高程與每 100 公尺取樣的外圍地形。約 16,197 公里為路段長度總和，包含分隔車道與校準線。遊戲簡化為雙向，不區分全部高架、地下道與單行限制，不能用於導航。
+
+再執行 python world/blocks.py，將同一份 OSM 的建築、號誌、行穿線、路燈與公車站轉為 src/blocks 下的 4 公里分區，分區內再按 400 公尺切塊。只採有封閉輪廓的建築，缺少高度時先看樓層，再用類型與穩定亂數估算。窗面、樓頂、墩柱與標線均為模擬。橋隧依 layer、bridge、tunnel 和 6.5 公尺的層間距估計，無法當成實測淨高或保證所有匝道銜接。
+
+執行 node build.mjs 會編碼路網並複製分區至 dist/blocks，執行 node qa/metro.cjs 檢查路段投影、地標互通、高低層分離及跨區移動估算。部署前需確認站台支援 blocks 目錄及新增資料量。

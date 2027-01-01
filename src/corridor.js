@@ -1,8 +1,8 @@
 // Local rendering coordinates keep the corridor outside the two legacy terrain grids.
 function makeCorridor(source,city=false){
- const base=(city?80:70)*STRIDE,X=city?62000:36000,Z=16000,grid=new Map(),cache=new Map(),live=new Map();
+ const base=(city?80:70)*STRIDE,regional=city&&typeof metro!=='undefined',X=city?90000:36000,Z=16000,grid=new Map(),cache=new Map(),live=new Map();
  const route={free:true,coastal:true,corridor:true,title:'林口台地聯絡道',short:'林口聯絡道',targets:[],cp:[],note:'沿黃線往返光華坑與水牛坑，經過出口會直接進入場地。',relief(){}};
- if(city)Object.assign(route,{city,title:'萬華・安安工作室',short:'安安工作室',note:'從康定路 46 巷往光華坑。'});
+ if(city)Object.assign(route,{city,title:'大台北・桃園',short:'北部路網',note:'從萬華出發，沿北部路網自由探索。'});
  let root,nodes=[],length=0,lastKey='';
  const key=(x,z)=>floor(x/40)+':'+floor(z/40);
  function tile(i,j){
@@ -17,7 +17,7 @@ function makeCorridor(source,city=false){
  }
  function dem(x,z){
   const u=(x+X)/400,v=(z+Z)/400,i=floor(u),j=floor(v),a=tile(i,j);
-  if(!a)return 0;
+  if(!a)return regional?metro.elevation(x,z):0;
   const r=20*(u-i),t=20*(v-j),k=floor(t)*21+floor(r);
   return mix(mix(a[k],a[k+1],r%1),mix(a[k+21],a[k+22],r%1),t%1)/10
  }
@@ -63,18 +63,20 @@ function makeCorridor(source,city=false){
     grid.get(id).push(q)
    }
   });
+  if(regional)metro.build(mainRoad);
   if(!city)linkStations.prepare({nodes,roads:route.roads},X,Z);
   const spawn=nodes[0],end=nodes.at(-1);
   Object.assign(route,{spawn,nodes,network:nodes,lines:[nodes],len:length,distance:length,
-   spots:[{...spawn,name:city?'安安工作室':'光華坑'},{...end,name:city?'光華坑':'水牛坑西口'}],stages:[{a:base,b:end.s,dir:1,begin:0,end:length}]})
+   spots:[{...spawn,name:city?'安':'光華坑'},{...end,name:city?'光華坑':'水牛坑西口'}],stages:[{a:base,b:end.s,dir:1,begin:0,end:length}]})
  }
  function point(s){
+  if(regional&&metro.is(s))return metro.point(s);
   let i=0,j=nodes.length-1;
   while(i+1<j){const k=(i+j)>>1;if(nodes[k].s<=s)i=k;else j=k}
   const q=nodes[i],d=clamp(s-q.s,0,q.size);
   return {...q,x:q.x+d*q.dx,z:q.z+d*q.dz,y:q.y+d*q.rise,s,metres:s-base}
  }
- function project(x,z){return city?mainRoad(x,z):linkStations.surface(x,z,mainRoad(x,z))}
+ function project(x,z,y){return regional?metro.project(x,z,mainRoad(x,z),y):city?mainRoad(x,z):linkStations.surface(x,z,mainRoad(x,z))}
  function mainRoad(x,z){
   let best=Infinity,hit;
   for(const q of grid.get(key(x,z))||[]){
@@ -85,8 +87,12 @@ function makeCorridor(source,city=false){
   }
   return hit
  }
+ function ride(x,z){
+  const y=regional&&typeof p!=='undefined'&&metro.valid(p.s)&&hypot(x-p.x,z-p.z)<9?metro.point(p.s).y:null;
+  return project(x,z,y)||project(x,z)
+ }
  function height(x,z){
-  const a=project(x,z);
+  const a=ride(x,z);
   return a&&a.dist<22?mix(a.y,dem(x,z),smooth(6,22,a.dist)):dem(x,z)
  }
  function mesh(parent,pos,idx,color){
@@ -98,7 +104,9 @@ function makeCorridor(source,city=false){
  function terrain(i,j){
   const pos=[],idx=[];
   for(let v=0;v<=40;v++)for(let u=0;u<=40;u++){
-   const x=i*400+u*10-X,z=j*400+v*10-Z,a=project(x,z);
+   const x=i*400+u*10-X,z=j*400+v*10-Z;
+   let a=project(x,z);
+   if(regional&&a?.layer>0)a=project(x,z,dem(x,z));
    const y=a&&a.dist<32?mix(a.y-1.8,dem(x,z),smooth(14,32,a.dist)):dem(x,z);
    const bay=linkStations.apron(x,z);
    pos.push(x,bay?min(y,bay.y-1.6):y,z);
@@ -122,7 +130,7 @@ function makeCorridor(source,city=false){
    }
   }
   if(trees.length)mesh(land,trees,faces,0x315f40);
-  streets.tile(land,i,j,X,Z,dem,mainRoad,city);
+  streets.tile(land,i,j,X,Z,dem,regional?project:mainRoad,city,mainRoad);
   return land
  }
  function stream(center=p){
@@ -176,8 +184,8 @@ function makeCorridor(source,city=false){
   }
  }
  function fence(){
-  const a=project(p.x,p.z);
-  if(a&&a.dist<(city&&a.s-base<21?2.2:6.5)){p.lastBay=a.gas?{x:p.x,z:p.z}:null;return}
+  const a=ride(p.x,p.z);
+  if(a&&a.dist<(city&&a.s-base<21?2.2:a.minor?3.2:a.layer?4.3:6.5)){p.lastBay=a.gas?{x:p.x,z:p.z}:null;return}
   if(p.lastBay){p.x=p.lastBay.x;p.z=p.lastBay.z;p.v=p.vx=p.vz=0;return}
   const q=a||point(p.s);
   p.x=q.x;p.z=q.z;p.v=p.vx=p.vz=p.walk.speed=0;
@@ -195,7 +203,7 @@ function makeCorridor(source,city=false){
  function enter(){
   build();if(!root)road();root.visible=true;if(!city)linkStations.show(true)
  }
- return {route,build,point,project,height,stream,fence,stop,enter,warm,get count(){return live.size},get visible(){return !!root?.visible}}
+ return {route,build,point,project,ride,height,stream,fence,stop,enter,warm,get count(){return live.size},get visible(){return !!root?.visible}}
 }
 const corridor=makeCorridor(corridorData),wanhuaRoad=makeCorridor(cityData,true);
 let cityRoad=wanhuaRoad;

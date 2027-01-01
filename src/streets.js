@@ -70,8 +70,24 @@ const streets=(()=>{
   const m=put(parent,new T.Mesh(new T.PlaneGeometry(w,h),new T.MeshBasicMaterial({map:texture(c)})),x,y,z);
   m.rotation.y=-angle;m.userData.ownedMaterial=true
  }
- function tile(parent,i,j,X,Z,dem,project,city){
-  const id=key(i,j),items=(city&&cityRoad.route.shopping?shoppingData:cityData).features[id]||[],solid=batch(),windows=batch(),{block,quad}=solid;
+ const available=/* block manifest */{},districts=new Map();
+ function district(i,j){
+  const id=floor(i/10)+'_'+floor(j/10);
+  if(!Object.hasOwn(available,id))return Promise.resolve([]);
+  if(!districts.has(id)){
+   if(districts.size>=6)districts.delete(districts.keys().next().value);
+   districts.set(id,new Promise(done=>{
+    const script=document.createElement('script');
+    script.src='blocks/'+available[id]+'.js';
+    script.onload=()=>{done(script.tiles||{});script.remove()};
+    script.onerror=()=>{districts.delete(id);done({});script.remove()};
+    document.head.append(script)
+   }))
+  }
+  return districts.get(id).then(data=>data[i+'_'+j]||[])
+ }
+ function tile(parent,i,j,X,Z,dem,project,city,primary){
+  const id=key(i,j),items=cityData.features[id]||[],solid=batch(),windows=batch(),{block,quad}=solid;
   const route=city?cityRoad.route:corridor.route;
   const local=route.nodes.filter(q=>floor((q.x+X)/400)===i&&floor((q.z+Z)/400)===j);
   const lightsHere=[],junctions=[],footprints=[];
@@ -112,6 +128,7 @@ const streets=(()=>{
    }
    const x=a-X,z=b-Z,q=project(x,z);
    if(type===1){
+    if(city)continue;
     const u=c-X,v=d-Z,l=hypot(u-x,v-z);if(l<1)continue;
     const dx=(z-v)*w/(2*l),dz=(u-x)*w/(2*l),y=roadY(x,z)-.035,h=roadY(u,v)-.035;
     quad([x-dx,y,z-dz],[x+dx,y,z+dz],[u+dx,h,v+dz],[u-dx,h,v-dz],0x555958);
@@ -213,13 +230,72 @@ const streets=(()=>{
     lettering(parent,spot.name,x,q.y+3.8,z,q.heading,3.3,.73)
    }
   }
-  if(route.shopping)for(const q of route.shops)if(local.includes(q)){
-   const [x,z]=at(q,5.8,0);
-   block(x,q.y,z,1.2,3.6,1.2,q.heading,0x253c40);
-   lettering(parent,q.name,x,q.y+4,z,q.heading,5,1.15,"#b63a22")
-  }
   if(city&&local.includes(route.spawn))studio(parent,route.spawn,solid,windows,at);
-  solid.finish(parent);windows.finish(parent,facade())
+  if(city)metro.draw(i,j,parent,solid,lettering,primary);
+  solid.finish(parent);windows.finish(parent,facade());
+  district(i,j).then(records=>{
+   if(!parent.parent||parent.userData.retired||!records.length)return;
+   const shell=batch(),glass=batch();
+   const shops=city?[metro.location(1),metro.location(2)]:[];
+   for(const [kind,a,b,c] of records){
+    if(kind===0){
+     const ring=[];
+     let blocked=false;
+     for(let k=0;k<c.length;k+=2){
+      const x=c[k]-X,z=c[k+1]-Z;
+      if(city&&hypot(x-route.spawn.x,z-route.spawn.z)<33||shops.some(q=>hypot(x-q.x,z-q.z)<24)||!city&&linkStations.apron(x,z)){blocked=true;break}
+      ring.push([x,z])
+     }
+     if(blocked||!city&&!local.length)continue;
+     const [x,z]=ring[0];
+     if(footprints.some(([u,v])=>hypot(u-x,v-z)<8))continue;
+     const y=dem(x,z);
+     let cx=0,cz=0;
+     for(const [u,v] of ring){cx+=u;cz+=v}
+     cx/=ring.length;cz/=ring.length;
+     if(footprints.some(([u,v])=>hypot(u-cx,v-cz)<3)||project(cx,cz,y)?.dist<3.3)continue;
+     for(let n=0;n<ring.length;n++){
+      const [u,v]=ring[n],[r,t]=ring[(n+1)%ring.length];
+      const near=project((u+r)/2,(v+t)/2,y);
+      if(near&&near.dist<2.9){blocked=true;break}
+     }
+     if(blocked)continue;
+     const roof=y+a;
+     for(let n=0;n<ring.length;n++){
+      const [u,v]=ring[n],[r,t]=ring[(n+1)%ring.length],width=hypot(r-u,t-v);
+      glass.quad([u,y-3,v],[r,y-3,t],[r,roof,t],[u,roof,v],palette[b],max(1,round(width/3.6)),max(2,round(a/3.3)+1));
+      shell.quad([u,roof,v],[r,roof,t],[cx,roof,cz],[cx,roof,cz],0x878887)
+     }
+     if(a>9)shell.block(cx,roof,cz,2.4,1.6,2.4,0,0xc0bcb2);
+     continue
+    }
+    const q=project(a-X,b-Z);
+    if(!q||q.dist>13||!city||!metro.is(q.s))continue;
+    const h=q.heading,[x,z]=at(q,q.d<0?-5.35:5.35),y=q.y;
+    if(kind===2){
+     for(let n=-4;n<=4;n++){
+      const [u,v]=at(q,n*.82);
+      shell.block(u,y+.03,v,.43,.025,2.4,h,0xf0eadb)
+     }
+    }else if(kind===4){
+     shell.block(x,y-.5,z,.12,3.4,.12,h,0x727879);
+     shell.block(x,y+2,z,.8,.85,.12,h,0x207482);
+     shell.block(x,y+2.32,z,.84,.12,.14,h,0xefefdb)
+    }else{
+     shell.block(x,y-.4,z,.15,6.4,.15,h,0x707776);
+     if(kind===3)shell.block(x,y+6,z,1.8,.19,.4,h,0xffefc6);
+     else{
+      shell.block(x,y+4,z,.65,1.92,.55,h,0x263636);
+      for(let k=0;k<3;k++){
+       const m=put(parent,new T.Mesh(new T.SphereGeometry(.21,6,4),new T.MeshBasicMaterial()),x-.24*sin(h),y+5.53-.56*k,z+.24*cos(h));
+       m.userData.ownedMaterial=true;
+       const lamp={m,k,phase:phaseAt(q.s)};lights.add(lamp);m.userData.lamp=lamp
+      }
+     }
+    }
+   }
+   shell.finish(parent);glass.finish(parent,facade());parent.updateMatrixWorld(true)
+  })
  }
  function studio(parent,q,solid,windows,at){
   const {block}=solid,h=q.heading;
@@ -248,10 +324,10 @@ const streets=(()=>{
   piece(2.48,13.1,0,.22,.22,3.45,0x28403d);
   piece(2.48,6.9,0,.22,.22,3.45,0x28403d);
   const label=(text,r,f,y,w,t,a,bg,ink)=>{const [x,z]=at(q,r,f);lettering(parent,text,x,q.y+y,z,a,w,t,bg,ink)};
-  label('安安工作室',1.53,10,3.72,6.45,1.05,h+PI/2,'#132f2f');
-  label('安安工作室',1.68,12.7,1.75,3.03,.89,h,'#162b2c','#ffb56b');
+  label('安',1.53,10,3.72,6.45,1.05,h+PI/2,'#132f2f');
+  label('安',1.68,12.7,1.75,3.03,.89,h,'#162b2c','#ffb56b');
   label('康定路46巷 6號',1.72,12.69,1.06,2.5,.48,h);
-  label('AN AN  /  MOTO',2.84,10,1.81,4,.68,h+PI/2,'#253838','#ff8d49');
+  label('安',2.84,10,1.81,4,.68,h+PI/2,'#253838','#ff8d49');
   for(let i=0;i<5;i++){
    piece(-2.5,4+i*1.3,0,.56,.56,.53,0xa05d3d);
    for(let n=0;n<5;n++){
@@ -281,6 +357,7 @@ const streets=(()=>{
   }
  }
  function dispose(o){
+  o.userData.retired=true;
   o.geometry?.dispose();
   if(o.userData.lamp)lights.delete(o.userData.lamp);
   if(o.userData.ownedMaterial){o.material.map?.dispose();o.material.dispose()}

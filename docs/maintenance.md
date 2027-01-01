@@ -1,3 +1,11 @@
+# GitHub Pages 發布
+
+目前使用公開儲存庫 ehvacr9/Enduro_site。推送 main 後，Deploy GitHub Pages 會執行測試、建置並上傳 dist。可從 [Actions](https://github.com/ehvacr9/Enduro_site/actions/workflows/pages.yml) 檢查結果，並核對[線上提交版本](https://ehvacr9.github.io/Enduro_site/revision.txt)。
+
+本機使用 Node.js 24 執行 node build.mjs --pages，再以 node qa/blocks.cjs 核對街區。分區檔名依內容雜湊產生，遊戲以相對路徑載入，無須獨立後端。部署只使用 GitHub Pages，不執行舊站發布工具。
+
+以下為舊版維護歷史。涉及 Beta、正式站、私人儲存庫及 Worker 部署的步驟均已停用。
+
 # 開發與部署指南
 
 ## 1.0.0 公開發行版

@@ -293,6 +293,7 @@ function roadBase(g,f,mini,branch){
  const {s}=f,a=atlasState;
  if(!plan.lesson)parkingInk(g,s);
  const weight=clamp(1.6+s*.84,1.75,5.3);
+ if(plan.city)metro.ink(g,f);
  if(!plan.lesson)geoStroke(g,plan.roads||f.ink(a.roads),s,'#0a2023ce',mini?6.7:weight,mini?'#adbbb6':'#d7e7e6c9',2);
  const guided=plan;
  if(!guided.free){
@@ -508,11 +509,11 @@ function atlasOrigin(dx,dy,baseX,baseZ){
  a.z=clamp(baseZ+dy,min(Z0,baseZ),max(Z0+landDepth,baseZ))
 }
 function worldAvailable(){
- return mode==='atlas'&&plan.free&&!plan.shopping&&!publicRoom.active
+ return mode==='atlas'&&plan.free&&!publicRoom.active
 }
 function zoomAtlas(mult,x=atlasState.w/2,y=atlasState.h/2){
  const a=atlasState,before=a.zoom;a.wheel=a.pan=null;
- if(before<=1&&mult<1&&worldAvailable())return islandPicker.open();
+ if(before<=1&&mult<1&&worldAvailable())return regionalMap.open();
  a.zoom=clamp(before*mult,1,a.limit);
  if(a.zoom===1)return fitAtlas();
  const change=a.zoom/before-1;
@@ -583,7 +584,7 @@ function paintAtlas(index){
  }
  if(publicRoom.active)publicRoom.chart(g,xy,w,h,blocked);
  if(next&&(!plan.lesson||index<plan.targets.length-1))badge(...xy(next),plan.lesson?'第 '+pad(index+1)+' 段':'CP '+pad(index+1),1,true);
- if(plan.free&&!plan.coastal&&!publicRoom.active&&journey.east){const [u,v]=xy(journey.east);if(inside(u,v,5))badge(u,v,"往安安工作室",1)}
+ if(plan.free&&!plan.coastal&&!publicRoom.active&&journey.east){const [u,v]=xy(journey.east);if(inside(u,v,5))badge(u,v,"往萬華",1)}
  const gate=journey.exitPin();
  if(gate){const [u,v]=xy(gate);if(inside(u,v,5)){dot(u,v,5,'#73ffcb');badge(u,v,gate.label,1)}}
  if(plan.free)for(const q of service.stations(plan)){
@@ -662,7 +663,7 @@ function updateAtlas(time,force=false){
 function atlasButtons(){
  const a=atlasState;
  $('mapIn').disabled=a.zoom>=a.limit;$('mapOut').disabled=a.zoom<=1&&!worldAvailable();
- $('mapOut').title=a.zoom<=1&&worldAvailable()?'全台路網':'縮小地圖';
+ $('mapOut').title=a.zoom<=1&&worldAvailable()?'全區路網':'縮小地圖';
  $('mapRoute').setAttribute('aria-pressed',!!a.route);
  $('mapHere').setAttribute('aria-pressed',a.follow);$('mapFit').setAttribute('aria-pressed',a.full)
 }
@@ -677,9 +678,9 @@ function openAtlas(){
  atlasState.open=true;$('atlas').hidden=false;$('atlas').showModal();$('mapbox').hidden=true;
  $('miniOpen').setAttribute('aria-expanded','true');$('atlas').classList.toggle('roaming',!!plan.free);
  $('mapRoute').hidden=!!plan.free||!plan.nodes?.length;
- $('mapTitle').textContent=plan.short+'　'+kmText(plan);
+ $('mapTitle').textContent=plan.city?'大台北・桃園':plan.short+'　'+kmText(plan);
  $('mapSupply').hidden=!plan.free;atlasState.supply=0;
- journey.menu();sizeAtlas()
+ journey.menu();sizeAtlas();if(worldAvailable())regionalMap.open()
 }
 function closeAtlas(){
  if(!atlasState.open)return;
@@ -732,14 +733,14 @@ if(touchRide){
 }
 miniOpen.onclick=openAtlas;
 $('mapRoute').onclick=fitRoute;
-$('mapFit').onclick=fitAtlas;
+$('mapFit').onclick=()=>worldAvailable()?regionalMap.open():fitAtlas();
 $('mapHere').onclick=followAtlas;
 $('mapIn').onclick=()=>zoomAtlas(1.52);$('mapOut').onclick=()=>zoomAtlas(1/1.52);
 chartCanvas.addEventListener('wheel',e=>{
  e.preventDefault();
  const a=atlasState;
  if(!a.open||a.pan)return;
- if(e.deltaY>0&&a.zoom<=1&&worldAvailable())return islandPicker.open();
+ if(e.deltaY>0&&a.zoom<=1&&worldAvailable())return regionalMap.open();
  // 跟拖曳一樣進入手動檢視，避免自動跟隨把游標下的目標拉回車身。
  if(beginMapWheel(a,atlasFrame(a.yaw),chartCanvas,e,a.zoom,1,a.limit)){
   a.route=a.follow=a.full=false;
@@ -768,7 +769,7 @@ function bindChartGestures(canvas,view,frame,limits,apply){
   if(!q.gap&&!pan.moved&&hypot(q.x-start.x,q.y-start.y)<3)return;
   pan.moved=true;
   if(view===atlasState&&q.gap&&pan.zoom*q.gap/start.gap<.66&&worldAvailable()){
-   view.pan=null;islandPicker.open();return
+   view.pan=null;regionalMap.open();return
   }
   const f=frame(),zoom=q.gap?clamp(pan.zoom*q.gap/start.gap,...limits()):pan.zoom;
   const [dx,dz]=f.inverse(q.x-f.w/2,q.y-f.h/2),ratio=view.zoom/zoom;

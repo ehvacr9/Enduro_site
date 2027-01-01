@@ -1,3 +1,4 @@
+import {packMetro} from './hosting/metro-pack.mjs';
 import {cpSync,readFileSync,writeFileSync,mkdirSync} from 'node:fs';
 import {createHash} from 'node:crypto';
 import {gzipSync} from 'node:zlib';
@@ -10,8 +11,9 @@ import assert from 'node:assert/strict';
 
 const read = path => readFileSync(path,'utf8').replace(/\r\n/g,'\n');
 const target=process.argv[2];
+const pages=target==='--pages';
 const beta=target==='--beta',hosted=beta||target==='--production';
-assert.ok(!target||hosted,'Use --beta <run number>, --production, or no argument for local play');
+assert.ok(!target||hosted||pages,'Use --pages, --beta <run number>, --production, or no argument for local play');
 const productionVersion=buildVersion(read('PRODUCTION_VERSION').trim());
 const version=beta?buildVersion(read('VERSION').trim(),process.argv[3]??''):productionVersion;
 const order = JSON.parse(read('src/order.json'));
@@ -21,14 +23,22 @@ const hill=gzipSync(readFileSync('art/kids-hill/children.glb'),{level:9});
 const hillID=createHash('sha256').update(hill).digest('hex').slice(0,12);
 assert.equal(new Set(order).size, order.length, 'Duplicate entry in order.json');
 // Leave blank for a same-origin upgrade. A separate host must use secure WebSockets.
-const roomURL=hosted?'':process.env.ENDURO_ROOM_URL||'';
+const roomURL=hosted||pages?'':process.env.ENDURO_ROOM_URL||'';
 if(roomURL){
  const u=new URL(roomURL);
  assert.ok(u.protocol==='wss:'&&!u.username&&!u.password&&!u.search&&!u.hash&&u.pathname==='/v1/room','Expected wss://host/v1/room');
 }
+const districts=Object.fromEntries(JSON.parse(read('src/blocks/index.json')).map(id=>{
+ assert.match(id,/^-?\d+_-?\d+$/);
+ const digest=createHash('sha256').update(read('src/blocks/'+id+'.js')).digest('hex');
+ return [id,pages?digest:id]
+}));
 const modules = order.map(name => {
   const file = 'src/' + name + '.js';
   let source=read(file);
+  if(name==='data/metro')source=packMetro(source);
+  if(name==='streets')source=source.replace('/* block manifest */{}',JSON.stringify(districts));
+  if(pages&&name==='player-account')source=source.replace(/ const service=.*\n const online=.*\n/,' const service="",online=false;\n');
   if(name==='coast')source=source.replace('/* coastal terrain */',()=>['terrain','herd','pasture','landmarks','landscape']
     .map(part=>read('prototypes/shuiniukeng/'+part+'.js').split('function addTrailSpray')[0].replace(/^if\(typeof module.*$/gm,'')).join('\n'));
   if(name==='kids-hill')source=source.replace('{{HILL_ID}}',hillID);
@@ -60,6 +70,9 @@ const garageAudio=Object.fromEntries(['switch','starter','kick','shutter-up','sh
 const game = read('src/boot.js') + 'function workerCode(){return '+JSON.stringify(worker)+ ';}\n' + '\nfunction game(T) {\nconst garageClips='+JSON.stringify(garageAudio)+',washSounds='+JSON.stringify(washAudio)+';\n' + modules.join('\n') + '\n}\n';
 new Script(game, {filename:'game.js'});
 mkdirSync('dist',{recursive:true});
+mkdirSync('dist/blocks',{recursive:true});
+for(const [id,key] of Object.entries(districts))writeFileSync('dist/blocks/'+key+'.js',read('src/blocks/'+id+'.js'));
+writeFileSync('dist/blocks/index.json',JSON.stringify(districts));
 writeFileSync('dist/children.js','document.currentScript.hill="'+hill.toString('base64')+'";\n');
 // Use the same data and synthesizer as the game for the initial idle attack.
 const motor=runInNewContext('const Math=globalThis.Math;\n'+
@@ -100,4 +113,8 @@ writePage('horns.html',read('horns.html').replace('<script src="src/data/horns.j
 cpSync('previews','dist/previews',{recursive:true});
 publishGuides(writePage);
 if(beta)writeFileSync('dist/guide.html',read('dist/guide.html').replaceAll(productionVersion+'｜',version+'｜'));
+if(pages){
+  writeFileSync('dist/revision.txt',(process.env.GITHUB_SHA||'local')+'\n');
+  cpSync('LICENSE','dist/LICENSE.txt')
+}
 console.log('Built dist/index.html from', order.length, 'game components');

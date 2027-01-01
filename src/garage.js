@@ -252,6 +252,7 @@ async function preloadGarage(){
  await yieldBuild();
  for(let i=0;i<total;i++){
   if(i===selected)continue;
+  if(models[i]){done++;continue}
   const build=buildGarageBike(i);
   let slice=performance.now();
   while(!build.next().done){
@@ -267,6 +268,7 @@ async function preloadGarage(){
  displayGarage(0);
  await yieldBuild();
  for(let i=0;i<total;i++){
+  if(titleScreen.departing)break;
   if(i===selected)continue;
   const m=models[i];
   // 預先上傳幾何與貼圖。限制光柵化區域，避免把每台車都畫滿整個螢幕。
@@ -289,6 +291,7 @@ async function preloadGarage(){
   let slice=performance.now(),count=0;
   for(const _ of sequence){
    count++;
+   if(titleScreen.departing)break;
    if(performance.now()-slice<12)continue;
    const value=start+floor((end-start)*count/(count+32));
    setLoading(value);await yieldBuild();
@@ -414,7 +417,12 @@ function resize(){
    if(bottom>top){previewY=(top+bottom)/2;bikePreviewHeight=(bottom-top)*1.23}
   }
   if(washBay.guided){previewX=drag.left+previewW*.5;previewY=drag.top+previewH*.5}
-  backdrop(previewW,previewH)
+  if($('journeyTitle').open){
+   const tall=H>W;
+   previewW=W*(tall?1:.59);previewH=H;bikePreviewHeight=H*(tall?.51:.92);
+   previewX=W*(tall?.5:.69);previewY=H*(tall?.46:.54)
+  }
+  backdrop(previewW,$('journeyTitle').open&&H>W?H*.775:previewH)
  }
  const riding=mode==='ride'||mode==='atlas'||mode==='pause'||mode==='loading'||mode==='countdown'||mode==='fly';
  // 試穿時只畫人偶，以較高取樣保留風鏡、護具與布料邊緣。退出即還原，不改騎乘的畫素預算。

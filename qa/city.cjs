@@ -13,7 +13,7 @@ for(let i=0;i<r.len;i+=.5){
  if(last!=null)jump=Math.max(jump,Math.abs(last-h));
  if(Math.abs(hit.s-q.s)>1)bad.push(i);
  drift=Math.max(drift,Math.abs(hit.s-q.s));
- const x=Math.floor((q.x+62000)/400),z=Math.floor((q.z+16000)/400);
+ const x=Math.floor((q.x+90000)/400),z=Math.floor((q.z+16000)/400);
  for(let u=x-1;u<=x+1;u++)for(let v=z-1;v<=z+1;v++)assert(data.tiles[u+'-'+v]);
  last=h
 }

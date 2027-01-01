@@ -2,7 +2,7 @@
 const islandPicker=(()=>{
  const dialog=$('island'),frame=dialog.querySelector('.twFrame'),lines=frame.querySelector('svg');
  const sites=[
-  {id:'twStudio',name:'安安工作室',area:'台北・萬華',detail:'康定路 46 巷・出生點',pin:[350,87],label:[457,67],color:'#ffb276',route:()=>-1},
+  {id:'twStudio',name:'萬華・安',area:'台北・萬華',detail:'康定路 46 巷・出生點',pin:[350,87],label:[457,67],color:'#ffb276',route:()=>-1},
   {id:'twForest',name:'光華坑',area:'桃園・龜山',detail:'林道自由探索',pin:[311,96],label:[458,188],color:'#aaffbf',route:()=>forestIndex},
   {id:'twCoast',name:'水牛坑',area:'新北・林口',detail:'海岸自由探索・七處起點',pin:[300,78],label:[153,64],color:'#5deaff',route:()=>garageRoutes.indexOf(coastMap.load())},
   {name:'大肚山',pin:[196,235],label:[83,283]},
@@ -60,16 +60,24 @@ const islandPicker=(()=>{
  function network(){
   // Shared projected metres, north up. Keep the road geometry separate from the stylised coastline.
   const xy=([x,z])=>[round((x-9500)/72),round((z-4000)/72)];
-  const paths=[corridorData,cityData,shoppingData].map((data,i)=>{
+  const background=document.createElement('canvas');background.width=700;background.height=650;
+  const g=background.getContext('2d');g.scale(2,2);g.strokeStyle='#809897';g.lineWidth=.55;g.beginPath();
+  for(const [a,b] of metroData.edges){
+   const p=metroData.points[a];
+   if(p[0]<9350||p[0]>34900||p[1]<3800||p[1]>27600)continue;
+   g.moveTo(...xy(p));g.lineTo(...xy(metroData.points[b]))
+  }
+  g.stroke();
+  const paths=[corridorData,cityData].map((data,i)=>{
    const d='M'+data.points.map(xy).join('L');
    return '<path d="'+d+'" stroke="'+['#64ebde','#b4f995','#ff9556'][i]+'"/>'
   }).join('');
-  const names=[[corridorData.points.at(-1),'水牛坑',12,3],[cityData.points.at(-1),'光華坑',-18,29],[cityData.points[0],'萬華',-2,-17],[[31202,20861],'中和',-61,6],[shoppingData.points.at(-1),'安坑',-60,7]];
+  const names=[[corridorData.points.at(-1),'水牛坑',12,3],[cityData.points.at(-1),'光華坑',-18,29],[cityData.points[0],'萬華',-2,-17],[[31202,20861],'中和',-61,6],[metroData.points[metroData.places[2][1]],'安坑',-60,7]];
   const labels=names.map(([p,name,dx,dy])=>{
    const [x,y]=xy(p);
    return '<circle cx="'+x+'" cy="'+y+'" r="6" fill="#fff7d5"/><text x="'+(x+dx)+'" y="'+(y+dy)+'">'+name+'</text>'
   }).join('');
-  return '<svg class="regionMap" viewBox="0 0 350 325" aria-label="水牛坑、光華坑、萬華、中和、安坑路線圖"><g fill="none" stroke-width="4" stroke-linejoin="round">'+paths+'</g>'+labels+'</svg>'
+  return '<svg class="regionMap" viewBox="0 0 350 325" aria-label="水牛坑、光華坑、萬華、中和、安坑路線圖"><image width="350" height="325" href="'+background.toDataURL()+'"/><g fill="none" stroke-width="4" stroke-linejoin="round">'+paths+'</g>'+labels+'</svg>'
  }
  function wide(){
   region.hidden=true;frame.hidden=false;

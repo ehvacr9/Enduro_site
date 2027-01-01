@@ -218,9 +218,9 @@ function countStart(time){
  if(!plan.lesson)tell(()=>!p.ignitionPending||p.pilot?'':!touchRide?'按 E 發動引擎':
   ridePad.folded?'點「發動」啟動引擎':'點「發動」起步，或開啟自動駕駛',4);
  // 起點儀表和聲源初始化完成後才一起顯示 GO 和播放提示音。
- showBeat(0);resumingLesson=false;
+ if(!plan.free)showBeat(0);resumingLesson=false;
  last=performance.now();nextBeat=last+650;
- if(plan.shopping)story.intro()
+
 }
 let trafficDetails;
 // 同車、同一批場景材質換線時，不再走訪整片林道做兩次編譯準備。
@@ -301,7 +301,7 @@ async function settleStartView(){
 }
 function begin(){
  if(mode!=='garage')return;
- story.prepare();
+
  rideDisplay.start();
  leaveGaragePreview();
  // 只在新的一趟重設，救援、暫停和飛行返回時保留 V 切換的視角。
@@ -311,10 +311,10 @@ function begin(){
  mode='loading';rideScale=initialRideScale();mileage=0;previousFlag=-1;clearKeys();startAudio();$('modal').hidden=true;startLoading();
  requestAnimationFrame(()=>requestAnimationFrame(async()=>{
   try{
-   model=models[selected];rideParts(model,true);if(story.active)story.dress(model);
+   model=models[selected];rideParts(model,true);
    await prepare(true);await paintLoading(89,'設定車轍與雨量');record={assisted:false,splits:[],bestLift:0,bestTime:0,loops:0,coat:coats[selected]};
-   treadMemory.clear();clearWeatherTrack();wipeLens();changeSky();journey.studioStart();coastMap.show(plan.coastal&&!plan.corridor);renderer.shadowMap.enabled=true;renderer.shadowMap.type=T.PCFSoftShadowMap;elapsed=check=rescues=accum=hudTimer=0;started=false;clearSpray();
-   await paintLoading(94,'繪製起點');model.root.traverse(o=>{if(o.isMesh&&!o.material.transparent){o.castShadow=true;o.receiveShadow=true}});world.add(model.root);resetState(plan.shopping?story.spawn():plan.coastal?plan.spawn.s:plan.lesson?plan.nodes[0].s:launchS,true);
+   treadMemory.clear();clearWeatherTrack();wipeLens();changeSky();journey.studioStart();titleScreen.locate();coastMap.show(plan.coastal&&!plan.corridor);renderer.shadowMap.enabled=true;renderer.shadowMap.type=T.PCFSoftShadowMap;elapsed=check=rescues=accum=hudTimer=0;started=false;clearSpray();
+   await paintLoading(94,'繪製起點');model.root.traverse(o=>{if(o.isMesh&&!o.material.transparent){o.castShadow=true;o.receiveShadow=true}});world.add(model.root);titleScreen.spawn(plan.coastal?plan.spawn.s:plan.lesson?plan.nodes[0].s:launchS);
    if(publicRoom.active)publicRoom.spawn();
    resetTrip();service.start();rideLog.start();journey.ready();
    $('hud').classList.toggle('training',!!plan.lesson);$('coach').hidden=!plan.lesson;
@@ -370,12 +370,14 @@ function begin(){
     // 入口已確認出發，直接交給玩家。從路線清單開始時仍能先看起步示範。
     if(orientationGuide.inCore)resumeFromPause(false);
     else orientationGuide.briefing()
-   }else beginCountdown()
-  }catch(e){rideDisplay.park();clearPracticeArea();publicRoom.leave();story.undress();if(model)rideParts(model,false);runConfig=null;soundSet();loadFailed('路線載入失敗',e)}
+   }else if(plan.free&&!publicRoom.active){beginCountdown();countNumber=0;countStart(performance.now())}
+   else beginCountdown()
+  }catch(e){rideDisplay.park();clearPracticeArea();publicRoom.leave();if(model)rideParts(model,false);runConfig=null;soundSet();loadFailed('路線載入失敗',e)}
  }))
 }
 function garageMode(){
- const restoreBike=plan.shopping?story.original:selected;
+ titleScreen.save(true);
+ const restoreBike=selected;
  journey.park();corridor.stop();journey.chooseHome(journey.home);
  rideLog.save();service.end();
  coastMap.show(false);
@@ -383,7 +385,7 @@ function garageMode(){
  if(touchRide)tiltSteering.parked(true);
  rideDisplay.park();
  clearRideSounds();
- story.undress();if(model)rideParts(model,false);
+ if(model)rideParts(model,false);
  trailTraffic.clear();
  plume.clear();hideBoundary();closeAtlas();mode='garage';runConfig=null;renderer.shadowMap.enabled=false;clearKeys();soundSet();$('modal').hidden=$('hud').hidden=true;
  $('menu').hidden=$('back').hidden=false;
@@ -517,7 +519,7 @@ window.addEventListener('keydown',e=>{
   if(k==='Escape')controls();
   if(k==='KeyL')lightToggle();
   if(k==='KeyV')changeView();
-  if(k==='KeyG'&&helmetActive()&&!plan.shopping){wipeLens();tell('已擦拭護目鏡',.8)}
+  if(k==='KeyG'&&helmetActive()){wipeLens();tell('已擦拭護目鏡',.8)}
  }
 });
 function setRidingStance(standing){
@@ -620,7 +622,7 @@ $('routeSelect').onclick=routePanel;switchRoute(new URLSearchParams(location.sea
 journey.chooseHome(!new URLSearchParams(location.search).has('map'));
 // 車款和地形並行準備，進入車庫不需要建立身分。
 prepareField();
-const launchScreen=offerHomeScreen();
+
 if(playerAccount.online&&!playerAccount.user())rideHistory.load().catch(()=>{});
 thumbnails();choose(0);resize();
 showInterruptedLoad();
@@ -704,6 +706,7 @@ function tick(time){
   const dt=pendingScene+advanceRide(deltaTime,time);pendingScene=0;
   if(mode!=='ride'){requestAnimationFrame(tick);return}
   gpuProbe?.begin();
+  titleScreen.save();
   const hudDue=hudTimer<=h||(p.neutral?'N':p.gear)!==shownGear||p.stalled!==shownStall;
   const dial=model.instruments.tex?.version;
   view(dt,rideSample(accum/step));forecastFrame(dt);
@@ -732,23 +735,23 @@ window.addEventListener('resize',()=>{
 // 車庫和音訊各自準備，不等待音效載入或播放授權。
 async function startGarageFrames(){
  try{
+  titleScreen.show();
   await preloadGarage();
   rideDisplay.settleScreen();
-  if(launchScreen)await launchScreen;
+
   // A browser toolbar or installed-app inset can settle while the loading artwork is visible.
   if(touchRide)rideDisplay.applyLayout();
   checkDrawingContext();
   last=performance.now();lastAz=azimuth;lastChoice=selected;
   $('loader').hidden=true;
-  $('menu').inert=false;
   garageReady=true;
   if(audio)updateAudioMix();else startAudio();
   warmGarageSounds();
   last=performance.now();
   requestAnimationFrame(tick);
-  orientationGuide.onEntry()
+  titleScreen.finish()
  }catch(error){
-  loadFailed('車庫載入失敗',error)
+  $('journeyTitle').close();loadFailed('遊戲載入失敗',error)
  }
 }
 startGarageFrames();

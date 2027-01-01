@@ -31,11 +31,11 @@ const {pathToFileURL}=require('node:url'),path=require('node:path'),fs=require('
    thumbnails();choose(0);`);
   await page.route(/\/game\.js(?:\?.*)?$/,r=>r.fulfill({contentType:'text/javascript',body:script}));
   await page.goto(pathToFileURL(path.resolve('dist/index.html')).href);
-  await page.click('#introSkip');
+  await page.click('#journeyGarage');await page.waitForSelector('#journeyTitle',{state:'hidden'});
   const original=await page.textContent('#routeLabel');
   await page.keyboard.press('n');await page.waitForSelector('#twForest');
   assert.equal(await page.locator('.twTag:not(.live)').count(),2);
-  assert.equal(await page.locator('#twPlaces button').count(),2);
+  assert.equal(await page.locator('#twPlaces button').count(),3);
   await shot('taiwan');
   await page.keyboard.press('Escape');await page.waitForSelector('#island',{state:'hidden'});
   await page.click('#routeSelect');await page.click('#twForest');
