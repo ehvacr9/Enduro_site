@@ -29,8 +29,6 @@ const service=(()=>{
  function end(){store();active=stats=null}
  function stations(route){
   if(route.lesson)return [];
-  if(route.city)return [route.spawn];
-  if(route.corridor)return linkStations.stops;
   if(route.coastal)return [{...route.spots[0],name:'停車區'}];
   return [{...launchPoint(),name:'停車場'},landSigns.find(q=>q.name==='竹林休息區'),landSigns.find(q=>q.name==='電塔底')]
  }
@@ -73,29 +71,6 @@ const service=(()=>{
   if(!empty())return false;
   topUp(active,.5);return true
  }
- // Use the same four-times clock and tire wear as live riding.
- function estimate(parts){
-  let used=0,tires=0,engine=0,metres=0,seconds=0,climb=0;
-  for(const {distance,grade,dirt} of parts){
-   const speed=(dirt?5:12)*(1-.22*wx.mire)/(1+2*abs(grade));
-   const dt=distance/speed;
-   const load=clamp((dirt?.49:.32)+max(0,grade)*1.5+.15*wx.mire);
-   const rpm=b.rev*clamp((dirt?.5:.38)+load*.17,.3,.83);
-   used+=dt*fuelRate(b,rpm,load,grade,speed);
-   tires+=distance*(1+wx.mire+(dirt?.25:0))/350000;
-   engine+=distance*(1+load+max(0,grade))/2200000;
-   metres+=distance;seconds+=dt;climb+=max(0,grade)*distance
-  }
-  const fuel=active.fuel-used,health=min(active.engine-engine,active.tires-tires);
-  return {used,tires,engine,metres,seconds,climb,fuel,health,low:fuel<active.tank*.15,worn:health<.65,blocked:fuel<=0||health<.25}
- }
- function travel(parts){
-  const q=estimate(parts);
-  if(q.blocked)return false;
-  active.fuel=q.fuel;active.engine-=q.engine;active.tires-=q.tires;
-  stats.used+=q.used;stats.climb+=q.climb;store();
-  return q
- }
  function paint(){
   hudHidden('fuelRead',!active);
   if(!active)return;
@@ -108,7 +83,7 @@ const service=(()=>{
   if(!garage&&(!active||!['ride','pause'].includes(mode)))return;
   if(garage)leaveGaragePreview();else if(mode==='ride')pauseRide();
   const v=garage?load():active,q=garage?null:closest();
-  const near=garage||q.distance<=(q.gas?12:25);
+  const near=garage||q.distance<=25;
   const stable=garage||(!p.fall&&!p.recovery&&!p.backTime&&!p.air&&!p.cranking&&!p.pilot&&p.v<.1&&!p.walk.speed);
   const ready=near&&stable;
   showBox(garage?'車庫整備':'途中補給','<section id="servicePanel"><div class="svcBike"><strong></strong><span></span></div><div id="svcMeters"></div><p id="svcInfo"></p><div class="svcActions"><button id="refuel">加滿油</button><button id="repairBike">維修車輛</button></div><small id="svcMessage" role="status"></small></section>',garage?'回到車庫':'繼續騎乘',hideBox);
@@ -121,7 +96,7 @@ const service=(()=>{
     line.innerHTML='<span>'+name+'</span><meter min="0" max="1" low=".25" high=".65" optimum="1" value="'+ratio+'" aria-label="'+name+'"></meter><b>'+value+'</b>';
     $('svcMeters').append(line)
    }
-   hudText('svcInfo',garage?'車況和油量依車款儲存，兩張地圖共用。教學場不消耗油料或車況。':!near?'請到'+(q.gas?'加油站 12':'補給點 25')+' m 內停車。油盡時可呼叫救援取得 0.5 L 應急油。':!stable?'請先停穩、扶正車輛並關閉自動駕駛。':'已在補給區。整備時會自動熄火，完成後請重新發動。');
+   hudText('svcInfo',garage?'車況和油量依車款儲存，兩張地圖共用。教學場不消耗油料或車況。':!near?'請到補給點 25 m 內停車。油盡時可呼叫救援取得 0.5 L 應急油。':!stable?'請先停穩、扶正車輛並關閉自動駕駛。':'已在補給區。整備時會自動熄火，完成後請重新發動。');
    $('refuel').disabled=!ready||v.fuel>=v.tank;
    $('repairBike').disabled=!ready||v.engine>=1&&v.tires>=1;
    hudText('svcMessage',fallback.has(v.id)?'無法寫入裝置，車況暫存於本頁。':message||'引擎受損會降低動力，輪胎磨耗會降低抓地力。')
@@ -138,7 +113,7 @@ const service=(()=>{
  }
  window.addEventListener('pagehide',()=>store());
  $('garageService').onclick=$('fuelRead').onclick=open;
- return {start,end,estimate,travel,open,paint,tick,empty,damage,emergency,stations,get stats(){return stats},
+ return {start,end,open,paint,tick,empty,damage,emergency,stations,get stats(){return stats},
   get power(){return active?.engine==null?1:.62+.38*active.engine},
   get grip(){return active?.tires==null?1:.72+.28*active.tires}}
 })();

@@ -313,10 +313,10 @@ function begin(){
   try{
    model=models[selected];rideParts(model,true);
    await prepare(true);await paintLoading(89,'設定車轍與雨量');record={assisted:false,splits:[],bestLift:0,bestTime:0,loops:0,coat:coats[selected]};
-   treadMemory.clear();clearWeatherTrack();wipeLens();changeSky();journey.studioStart();titleScreen.locate();coastMap.show(plan.coastal&&!plan.corridor);renderer.shadowMap.enabled=true;renderer.shadowMap.type=T.PCFSoftShadowMap;elapsed=check=rescues=accum=hudTimer=0;started=false;clearSpray();
+   treadMemory.clear();clearWeatherTrack();wipeLens();changeSky();coastMap.show(!!plan.coastal);renderer.shadowMap.enabled=true;renderer.shadowMap.type=T.PCFSoftShadowMap;elapsed=check=rescues=accum=hudTimer=0;started=false;clearSpray();
    await paintLoading(94,'繪製起點');model.root.traverse(o=>{if(o.isMesh&&!o.material.transparent){o.castShadow=true;o.receiveShadow=true}});world.add(model.root);titleScreen.spawn(plan.coastal?plan.spawn.s:plan.lesson?plan.nodes[0].s:launchS);
    if(publicRoom.active)publicRoom.spawn();
-   resetTrip();service.start();rideLog.start();journey.ready();
+   resetTrip();service.start();rideLog.start();
    $('hud').classList.toggle('training',!!plan.lesson);$('coach').hidden=!plan.lesson;
    if(plan.lesson){
     trailTraffic.clear();
@@ -324,7 +324,7 @@ function begin(){
     setPracticeArea(0)
    }
    else{
-    trailTraffic.startRide(publicRoom.active||plan.city);
+    trailTraffic.startRide(publicRoom.active);
     if(publicRoom.active)await trailTraffic.prepareRoom();
     trafficDetails??=riderDetails(trailTraffic.pool)
    }
@@ -378,7 +378,6 @@ function begin(){
 function garageMode(){
  titleScreen.save(true);
  const restoreBike=selected;
- journey.park();corridor.stop();journey.chooseHome(journey.home);
  rideLog.save();service.end();
  coastMap.show(false);
  clearPracticeArea();
@@ -619,7 +618,6 @@ document.addEventListener('visibilitychange',()=>{
 // 接手網站預先建立的無聲輸出，並行準備風聲、雨聲與路面聲。
 startAudio();
 $('routeSelect').onclick=routePanel;switchRoute(new URLSearchParams(location.search).get('map')==='shuiniukeng'?garageRoutes.indexOf(coastMap.load()):forestIndex);
-journey.chooseHome(!new URLSearchParams(location.search).has('map'));
 // 車款和地形並行準備，進入車庫不需要建立身分。
 prepareField();
 
@@ -637,7 +635,7 @@ function advanceRide(h,time,draw=true){
   rememberRide();
   if(!finishing&&plan.free){rideLog.tick(step);service.tick(step)}
   simulate(step);
-  if(!finishing){recordTrip();journey.cross()}
+  if(!finishing)recordTrip();
   easeMapHeading(step);accum-=step
   // 在命中終點的物理步切換，避免長幀用原速繼續跑完剩餘步數。
   if(!finishing&&p.finishShot){h=max(0,h-accum);accum=0;break}

@@ -25,9 +25,9 @@ jobs:
       - run: |
           node check.mjs
           node qa/entry.cjs
-          node qa/metro.cjs
+          node qa/service.cjs
           node build.mjs --pages
-          node qa/blocks.cjs
+          node qa/coast-geometry.cjs
           node --check dist/game.js
       - uses: actions/upload-pages-artifact@v3
         with:

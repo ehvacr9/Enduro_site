@@ -216,7 +216,6 @@ const trailTraffic=(()=>{
   return at(finish)
  }
  function routePoint(route,d){
-  if(route.corridor)return at(route.spawn.s+clamp(d,0,route.len));
   if(route.coastal)return at(route.stages[0].a+(d%route.len+route.len)%route.len);
   const q=rawPoint(route,d);
   // 前後輪跨接縫時以軸距取車身方向，消除分段切線造成的橫向跳動。
@@ -1247,7 +1246,6 @@ const trailTraffic=(()=>{
   }
   // 會車線已檢查過路肩和樹幹，窄轍不能再用一般跟車限幅把雙方推回中央。
   if(!r.yielding&&!r.playerSide&&(!meeting||nearestPass!==Infinity))side=clamp(side,-room-.2,room+.2);
-  if(course.corridor)desired=min(desired,streets.approachSpeed(r),sqrt(max(0,4*(course.len-r.d))));
   if(!course.coastal&&!lot&&r.d>course.len-10)desired=min(desired,1.96);
   if(lot){
    // 入彎前看出口，彎心保留一點動力，回正後再加速。
@@ -1329,8 +1327,7 @@ const trailTraffic=(()=>{
   const travel=(r.speed-r.reverse)*h;
   r.wheel=(r.wheel+h*(hypot(r.speed,r.lateralSpeed)-r.reverse)/.34)%TAU;
   r.d+=travel;
-  if(course.corridor)r.d=min(course.len,r.d);
-  else if(course.coastal&&r.d>=course.len)r.d%=course.len;
+  if(course.coastal&&r.d>=course.len)r.d%=course.len;
   if(r.pilot&&!plan.free)r.d=min(course.len,r.d);
   if(r.pilot&&!lot&&r.d>=course.len)r.hold=1.2;
   if(lot&&r.d>=course.len+lotTurn.getLength()){

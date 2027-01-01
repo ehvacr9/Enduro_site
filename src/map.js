@@ -293,7 +293,6 @@ function roadBase(g,f,mini,branch){
  const {s}=f,a=atlasState;
  if(!plan.lesson)parkingInk(g,s);
  const weight=clamp(1.6+s*.84,1.75,5.3);
- if(plan.city)metro.ink(g,f);
  if(!plan.lesson)geoStroke(g,plan.roads||f.ink(a.roads),s,'#0a2023ce',mini?6.7:weight,mini?'#adbbb6':'#d7e7e6c9',2);
  const guided=plan;
  if(!guided.free){
@@ -402,13 +401,6 @@ function updateMini(time,force=false){
  const g=c.getContext('2d',{willReadFrequently:true});
  northDial('mini',f.yaw);
  g.clearRect(0,0,w,h);drawRoads(g,f,true,index);
- if(plan.corridor&&!plan.city)for(const q of linkStations.stops){
-  const pixel=w/m.width;
-  const [u,v]=f.xy(q);
-  if(u<10||v<10||u>w-10||v>h-10)continue;
-  g.save();g.fillStyle='#ffba60';g.beginPath();g.arc(u,v,10*pixel,0,TAU);g.fill();
-  g.fillStyle='#122e29';g.textAlign='center';g.textBaseline='middle';g.font='bold '+round(13*pixel)+'px sans-serif';g.fillText('油',u,v);g.restore()
- }
  if(!plan.free)plan.targets.forEach((v,i)=>{
   let [x,y]=f.xy(v);if(x< -10||y< -10||x>w+10||y>h+10)return;
   g.fillStyle=i===index?'#ffc455':i<index?'#fb742f':'#fdf8df';
@@ -450,7 +442,7 @@ function topoTile(){
 // 全圖固定比例尺。用林道相對全圖中心的最大半徑，旋轉時所有支線都能留在圖內。
 function chartUnits(){
  const a=atlasState;
- a.unit=plan.corridor?max(.003,(min(a.w,a.h)-100)/12500):max(.018,(min(a.w,a.h)-40)/(a.radius*2));
+ a.unit=max(.018,(min(a.w,a.h)-40)/(a.radius*2));
  a.limit=max(26,6/a.unit)
 }
 function sizeAtlas(){
@@ -502,18 +494,13 @@ function atlasFrame(yaw=mapYaw()){
 }
 function atlasOrigin(dx,dy,baseX,baseZ){
  const a=atlasState;
- if(plan.corridor){a.x=baseX+dx;a.z=baseZ+dy;return}
  if(plan.coastal){a.x=clamp(baseX+dx,-4300,-3700);a.z=clamp(baseZ+dy,-341,210);return}
  if(plan.lesson){a.x=clamp(baseX+dx,2890,3660);a.z=clamp(baseZ+dy,-110,510);return}
  a.x=clamp(baseX+dx,min(X0,baseX),max(X0+landWidth,baseX));
  a.z=clamp(baseZ+dy,min(Z0,baseZ),max(Z0+landDepth,baseZ))
 }
-function worldAvailable(){
- return mode==='atlas'&&plan.free&&!publicRoom.active
-}
 function zoomAtlas(mult,x=atlasState.w/2,y=atlasState.h/2){
  const a=atlasState,before=a.zoom;a.wheel=a.pan=null;
- if(before<=1&&mult<1&&worldAvailable())return regionalMap.open();
  a.zoom=clamp(before*mult,1,a.limit);
  if(a.zoom===1)return fitAtlas();
  const change=a.zoom/before-1;
@@ -584,9 +571,6 @@ function paintAtlas(index){
  }
  if(publicRoom.active)publicRoom.chart(g,xy,w,h,blocked);
  if(next&&(!plan.lesson||index<plan.targets.length-1))badge(...xy(next),plan.lesson?'第 '+pad(index+1)+' 段':'CP '+pad(index+1),1,true);
- if(plan.free&&!plan.coastal&&!publicRoom.active&&journey.east){const [u,v]=xy(journey.east);if(inside(u,v,5))badge(u,v,"往萬華",1)}
- const gate=journey.exitPin();
- if(gate){const [u,v]=xy(gate);if(inside(u,v,5)){dot(u,v,5,'#73ffcb');badge(u,v,gate.label,1)}}
  if(plan.free)for(const q of service.stations(plan)){
   const [x,y]=xy(q);
   if(inside(x,y,5)){
@@ -662,8 +646,8 @@ function updateAtlas(time,force=false){
 }
 function atlasButtons(){
  const a=atlasState;
- $('mapIn').disabled=a.zoom>=a.limit;$('mapOut').disabled=a.zoom<=1&&!worldAvailable();
- $('mapOut').title=a.zoom<=1&&worldAvailable()?'全區路網':'縮小地圖';
+ $('mapIn').disabled=a.zoom>=a.limit;$('mapOut').disabled=a.zoom<=1;
+ $('mapOut').title='縮小地圖';
  $('mapRoute').setAttribute('aria-pressed',!!a.route);
  $('mapHere').setAttribute('aria-pressed',a.follow);$('mapFit').setAttribute('aria-pressed',a.full)
 }
@@ -678,9 +662,9 @@ function openAtlas(){
  atlasState.open=true;$('atlas').hidden=false;$('atlas').showModal();$('mapbox').hidden=true;
  $('miniOpen').setAttribute('aria-expanded','true');$('atlas').classList.toggle('roaming',!!plan.free);
  $('mapRoute').hidden=!!plan.free||!plan.nodes?.length;
- $('mapTitle').textContent=plan.city?'大台北・桃園':plan.short+'　'+kmText(plan);
+ $('mapTitle').textContent=plan.short+'　'+kmText(plan);
  $('mapSupply').hidden=!plan.free;atlasState.supply=0;
- journey.menu();sizeAtlas();if(worldAvailable())regionalMap.open()
+ sizeAtlas()
 }
 function closeAtlas(){
  if(!atlasState.open)return;
@@ -733,14 +717,13 @@ if(touchRide){
 }
 miniOpen.onclick=openAtlas;
 $('mapRoute').onclick=fitRoute;
-$('mapFit').onclick=()=>worldAvailable()?regionalMap.open():fitAtlas();
+$('mapFit').onclick=fitAtlas;
 $('mapHere').onclick=followAtlas;
 $('mapIn').onclick=()=>zoomAtlas(1.52);$('mapOut').onclick=()=>zoomAtlas(1/1.52);
 chartCanvas.addEventListener('wheel',e=>{
  e.preventDefault();
  const a=atlasState;
  if(!a.open||a.pan)return;
- if(e.deltaY>0&&a.zoom<=1&&worldAvailable())return regionalMap.open();
  // 跟拖曳一樣進入手動檢視，避免自動跟隨把游標下的目標拉回車身。
  if(beginMapWheel(a,atlasFrame(a.yaw),chartCanvas,e,a.zoom,1,a.limit)){
   a.route=a.follow=a.full=false;
@@ -768,9 +751,6 @@ function bindChartGestures(canvas,view,frame,limits,apply){
   const q=point(pan),start=pan.origin;
   if(!q.gap&&!pan.moved&&hypot(q.x-start.x,q.y-start.y)<3)return;
   pan.moved=true;
-  if(view===atlasState&&q.gap&&pan.zoom*q.gap/start.gap<.66&&worldAvailable()){
-   view.pan=null;regionalMap.open();return
-  }
   const f=frame(),zoom=q.gap?clamp(pan.zoom*q.gap/start.gap,...limits()):pan.zoom;
   const [dx,dz]=f.inverse(q.x-f.w/2,q.y-f.h/2),ratio=view.zoom/zoom;
   apply(zoom,pan.x-dx*ratio,pan.z-dz*ratio)

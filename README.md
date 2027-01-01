@@ -10,11 +10,11 @@
 
 [遊玩 GitHub Pages 版](https://ehvacr9.github.io/Enduro_site/) · [保留的舊正式版](https://guanghua-enduro.fairaura1.chatgpt.site/) · [操作指南](docs/guide.md) · [維護指南](docs/maintenance.md)
 
-GitHub Pages 版採單人自由探索。從萬華「安」出發，沿路探索大台北、桃園、光華坑及水牛坑。騎乘紀錄保存在目前瀏覽器，不會自動轉移舊站的存檔。多人房間與跨裝置同步僅適用舊站。
+GitHub Pages 版採單人自由探索。從台灣地圖進入光華坑林道或水牛坑，整備後自由騎乘。騎乘紀錄保存在目前瀏覽器，不會自動轉移舊站的存檔。多人房間與跨裝置同步僅適用舊站。
 
 使用 Node.js 24 執行 `node build.mjs --pages`，再以靜態伺服器提供 dist 目錄。推送 main 自動測試並發布至 GitHub Pages。
 
-原創程式碼採 [MIT 授權](LICENSE)。第三方程式、商標、圖資、圖片、模型和音效不在此授權範圍內。Three.js 保留原 MIT 授權。道路及建築資料來自 [© OpenStreetMap contributors](https://www.openstreetmap.org/copyright)，依 ODbL 1.0 提供。詳見[地理資料來源與建置方式](world/README.md)。
+原創程式碼採 [MIT 授權](LICENSE)。第三方程式、商標、圖資、圖片、模型和音效不在此授權範圍內。Three.js 保留原 MIT 授權。地理研究底圖來自 [© OpenStreetMap contributors](https://www.openstreetmap.org/copyright)，依 ODbL 1.0 提供。詳見[地理資料來源與建置方式](world/README.md)。
 
 在瀏覽器中選擇 19 款越野與多用途機車，在車庫聽聲浪與喇叭、看避震和燈號，或先飛到路線上空看地形，再進入林道騎乘。
 

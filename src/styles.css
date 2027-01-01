@@ -3732,65 +3732,9 @@ body:has(#introGuide[open] #introCard[data-dock=garage]) #launch{visibility:visi
  #svcMeters{padding:5px 8px}
 }
 
-@media(max-width:450px){
- #chart .mapTools:has(#linkRide:not([hidden])) #mapFit svg,
- #chart .mapTools:has(#linkRide:not([hidden])) #mapHere svg{display:none}
- #chart .mapTools:has(#linkRide:not([hidden])){gap:3px;flex-wrap:wrap}
- #chart .mapTools #linkRide{color:#97ffdb;border-color:#4cbfa0;background:#16483e}
-}
-
-.dialog:has(#quickTrip){width:min(94vw,540px);padding:16px}
-#quickTrip{display:grid;gap:10px;margin:12px 0;color:#fff7e4;font-size:14px;line-height:1.55}
-#tripTarget{-webkit-appearance:none;appearance:none;width:100%;border:1px solid #5bb49f;background:#123e38 url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 7'%3E%3Cpath d='M1 1l5 5 5-5' stroke='%238bf5ce' fill='none' stroke-width='1.5'/%3E%3C/svg%3E") no-repeat right 12px center/14px 9px;color:#c5ffe8;border-radius:7px;padding:9px;font-size:16px}
-#tripAdvice{color:#ffd492}
-.dialog:has(#quickTrip) #accept{margin-top:0;height:41px}
-@media(max-height:420px){
- .dialog:has(#quickTrip){max-height:98dvh;width:min(95vw,650px);padding:6px 12px}
- .dialog:has(#quickTrip) #heading{font-size:18px}
- #quickTrip{gap:4px;font-size:12px;margin:4px 0}
- #tripTarget{padding:5px}
-}
-
-
-/* National overview, regional roads and travel */
-#twOverview{position:absolute;right:1%;bottom:4%;width:39%;height:32%;background:#09262de6;border:1px solid #88d4cd70;border-radius:12px;padding:3px;display:grid;place-items:center}
-.regionMap,#island .regionMap{width:100%;height:100%;min-height:0;stroke:none;fill:#fff8e3;font:bold 19px system-ui}
-.regionMap text{paint-order:stroke;stroke:#08242b;stroke-width:5px}
-#twRegion{position:absolute;inset:3% 0;margin:auto;width:min(92%,540px);height:94cqh;display:grid;grid-template-rows:auto minmax(0,1fr) auto;gap:6px}
-#twRegion>div:first-child{display:flex;align-items:center;gap:18px;font-size:20px}
-#regionBack{padding:10px 14px;background:#143738;border:1px solid #8bcebd77;border-radius:7px}
-#twRegion[hidden],.twFrame[hidden]{display:none}
-#regionRoads{min-height:0;position:relative}
-#regionRoads svg{position:absolute;inset:0}
-.twChart .twCompass{right:auto;left:5%;bottom:6%;pointer-events:none}
-.twChart:has(#twRegion:not([hidden])) .twCompass,#twSchool[hidden]{display:none}
-#twOverview text{font-size:23px}
-#twOverview .regionMap{position:absolute;inset:0}
-#twRegion .cta{min-height:42px;padding:8px}
 #twPlaces button.lit,#routes button[aria-pressed=true]{box-shadow:inset 4px 0 #ff783d}
 #boardMap{overflow:hidden}
 #coastalTrial{white-space:nowrap}
-.itinerary{display:grid;grid-template-columns:minmax(0,1fr) 35% minmax(0,1fr);align-items:center;text-align:center;gap:10px;color:#fff7df;font-weight:bold}
-.itinerary>div{position:relative;color:#ff9a61;font:700 13px system-ui;height:2px;background:repeating-linear-gradient(90deg,#95ccc8 0 6px,transparent 6px 10px)}
-.itinerary b{position:absolute;bottom:7px;left:0;right:0;white-space:nowrap}
-.itinerary>div:before,.itinerary>div:after,.itinerary i{content:'';position:absolute;border-radius:50%;top:50%;left:0;transform:translate(-50%,-50%);height:10px;width:10px;background:#a9f6d3;box-shadow:0 0 0 4px #9fffe526}
-.itinerary>div:after{left:100%;background:#ff803c}
-#tripPreview{padding:14px 0 4px}
-#tripPreview i{display:none}
-#modal:has(#inTransit){background:radial-gradient(ellipse at 50% 48%,#204848,#061a20 85%)}
-#modal:has(#inTransit) .dialog{background:none;border:none;box-shadow:none;width:min(94vw,720px);max-width:none;padding:10px}
-#modal:has(#inTransit) .row,#modal:has(#inTransit) #accept{display:none}
-#inTransit{text-align:center;color:#fff9e6}
-#inTransit small{letter-spacing:.18em;color:#ff995f;font-weight:bold}
-#inTransit h2{font-size:clamp(30px,6vw,58px);margin:12px 0 48px;letter-spacing:.18em}
-#inTransit .itinerary{font-size:clamp(14px,2.6vw,22px)}
-#inTransit i{background:white;box-shadow:0 0 15px #fff;animation:tripDot 1.35s ease-in-out infinite}
-@keyframes tripDot{to{left:100%}}
-@media(prefers-reduced-motion:reduce){#inTransit i{animation:none;left:50%}}
-
-.itinerary span{text-wrap:balance}
-#tripPreview .itinerary{grid-template-columns:1fr 30% 1fr}
-
 /* During the guided preview these controls are inert. Keep small-screen labels clear. */
 @media(orientation:portrait) and (max-height:680px){#wardrobe.guidedKit #kitOrbit{display:none}}
 
@@ -3799,7 +3743,7 @@ body:has(#journeyTitle[open]) #menu{visibility:hidden}
 #journeyTitle[open]{display:flex;flex-direction:column;justify-content:center;gap:clamp(22px,9vh,105px)}
 #journeyTitle::backdrop{background:none}
 .journeyCopy .cap{color:#ffab75;letter-spacing:.24em;font-size:clamp(10px,1.1vw,16px)}
-#journeyName{margin:12px 0 0;line-height:1.13;letter-spacing:.04em;font-size:7vw;white-space:nowrap;font-weight:950;text-shadow:0 3px 23px #001c2090}
+#journeyName{margin:12px 0 0;line-height:1.13;letter-spacing:.04em;font-size:min(6.3vw,96px);white-space:nowrap;font-weight:800;text-shadow:0 3px 23px #001c2090}
 .journeyChoices{width:min(35vw,410px);display:grid;gap:14px}
 .journeyMeta,#journeyLinks:not([hidden]){display:flex;align-items:center;justify-content:space-between;gap:6px}
 .journeyMeta{font-size:clamp(12px,1.2vw,18px);color:#f9f6e6}
@@ -3807,27 +3751,43 @@ body:has(#journeyTitle[open]) #menu{visibility:hidden}
 #journeyGo{background:#ff762f;color:#162124;font-weight:900;font-size:clamp(17px,1.7vw,24px);letter-spacing:.1em;padding:clamp(12px,2vh,21px) 18px;border-radius:8px;display:flex;justify-content:space-between}
 #journeyGo:after{content:'⟶'}
 #journeyGo:hover{background:#ffa361}
-#journeyLinks button{flex:1;border:1px solid #9abebc69;background:#112d31cb;min-height:44px;border-radius:8px}
+#journeyLinks button{flex:1;border:0;background:none;min-height:44px;color:#e2ede9;font-size:14px}
 #journeyMeter{position:absolute;bottom:0;left:0;right:0;height:3px;background:#ff753e;transform-origin:left;transition:transform .2s}
 @media(orientation:portrait){
  #journeyTitle[open]{justify-content:space-between;align-items:center;padding:max(8vh,env(safe-area-inset-top)) 6vw max(6vh,env(safe-area-inset-bottom));background:linear-gradient(#08242de3,#08242d77 22%,transparent 38%,transparent 52%,#071c20f5 74%)}
- #journeyName{font-size:14vw}
+ #journeyName{font-size:min(12vw,80px)}
  .journeyCopy{text-align:center}.journeyCopy .cap{justify-content:center}
  .journeyChoices{width:min(100%,450px)}
 }
 @media(max-height:480px) and (orientation:landscape){#journeyTitle[open]{gap:18px}.journeyChoices{width:39vw;gap:9px}#journeyName{margin-top:5px}}
 
-#metroMap{position:fixed;inset:0;width:100%;height:100%;max-width:none;max-height:none;margin:0;border:0;padding:0;background:#13282c;color:#fff;overflow:hidden}
-#metroMap canvas{position:absolute;inset:0;width:100%;height:100%;touch-action:none}
-#metroMap :is(header,aside,nav){position:absolute;display:flex;align-items:center;gap:6px;z-index:2}
-#metroMap :is(header,nav){left:0;right:0;background:#102426eb;padding:7px max(10px,env(safe-area-inset-right)) 7px max(10px,env(safe-area-inset-left))}
-#metroMap header{top:0;padding-top:max(7px,env(safe-area-inset-top))}
-#metroMap strong{margin-right:auto;font-size:16px}
-#metroMap nav{bottom:0;overflow:auto;padding-bottom:max(7px,env(safe-area-inset-bottom))}
-#metroMap aside{right:max(7px,env(safe-area-inset-right));top:32%;flex-direction:column}
-#metroMap button{flex:none;white-space:nowrap;min-height:36px;min-width:36px;padding:5px 9px;background:#244447;color:#fff;border:1px solid #477073;font-size:13px;border-radius:8px;box-shadow:none}
-#metroMap .pin{position:absolute;min-height:28px;background:#0d3335;border-color:#54dcb7;color:#acffde;padding:3px 7px}
-#metroMap [id^=poi-gas]{border-color:#ffbe5a;color:#ffd382}
-#metroMap button:hover,#metroMap #metroExit{background:#e8551c;color:white}
-
-@media(orientation:portrait){#metroMap aside{top:62px}}
+/* Trail selection */
+#journeyName,#islandTitle{outline:none}
+#journeyName{font-style:normal;transform:none;-webkit-text-stroke:0;letter-spacing:.09em}
+#journeyLinks button:is(:hover,:focus-visible){color:#ffad79;background:#ffffff0c}
+#journeyBike{margin-left:auto;font-family:Arial,sans-serif;letter-spacing:.06em}
+#journeyGo,#lockRoute{border-radius:6px;background:#ff783d;color:#102121}
+#journeyGo:after{content:'→';font:22px/1 Arial}
+#island .twTag.live{border-width:1px;border-radius:6px;box-shadow:0 3px 10px #061d2180}
+#island .twTag:not(.live){border:none;background:#0a242baa;border-radius:4px;font-size:clamp(12px,2.3cqw,17px)}
+#twPlaces button{border:0;border-bottom:1px solid #b4d9cf36;border-radius:0;background:none;padding-left:6px}
+#twPlaces button.lit{background:#b9ffec0b;box-shadow:none}
+#island .twHint,#routePane header .cap{display:none}
+#planGarage{display:flex;justify-content:space-between;align-items:center;min-height:44px;background:none;border:0;border-top:1px solid #d7ffef29;border-radius:0;font-size:14px;color:#d7eee9;padding:0 3px}
+#planGarage:hover,#coastalTrial:hover{color:white;background:#ffffff0d}
+#coastalTrial{background:none;border:none;color:#c5dbd6}
+.fieldPlan #routeScroll header{display:block}
+.fieldPlan #routeChoices{display:block;min-height:auto}
+.fieldPlan #routePane h2{font-size:clamp(20px,2.3vw,36px);margin:0 0 8px}
+.fieldPlan #planNums{color:#bdd6ce;gap:12px;justify-content:flex-start}
+.fieldPlan #routeNote:before{content:none}
+.fieldPlan #routeNote{border:none;margin-top:12px;padding:0;line-height:1.7}
+#planGarage strong{color:#89e4cc;white-space:nowrap}
+.fieldPlan #planNums b,.fieldPlan #routePeek,.fieldPlan #routeBrief,.fieldPlan #routePane .slash{display:none}
+@media(orientation:portrait) and (max-width:740px){
+ .fieldPlan #routePane{gap:4px}
+ .fieldPlan #routeChoices{display:flex;flex-flow:row wrap;align-items:center;justify-content:space-between;gap:4px}
+ .fieldPlan #routePane h2,.fieldPlan #planDetail{margin:0}
+ .fieldPlan #planNums{font-size:12px}
+ .fieldPlan #routeNote{display:none}
+}

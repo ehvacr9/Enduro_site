@@ -1,10 +1,10 @@
 // Stylized relief for the national selector. Pins are approximate, not navigation coordinates.
 const islandPicker=(()=>{
  const dialog=$('island'),frame=dialog.querySelector('.twFrame'),lines=frame.querySelector('svg');
+ let quick=false;
  const sites=[
-  {id:'twStudio',name:'萬華・安',area:'台北・萬華',detail:'康定路 46 巷・出生點',pin:[350,87],label:[457,67],color:'#ffb276',route:()=>-1},
-  {id:'twForest',name:'光華坑',area:'桃園・龜山',detail:'林道自由探索',pin:[311,96],label:[458,188],color:'#aaffbf',route:()=>forestIndex},
-  {id:'twCoast',name:'水牛坑',area:'新北・林口',detail:'海岸自由探索・七處起點',pin:[300,78],label:[153,64],color:'#5deaff',route:()=>garageRoutes.indexOf(coastMap.load())},
+  {id:'twForest',name:'光華坑',area:'桃園・龜山',detail:'林道與溪谷',pin:[311,96],label:[458,188],color:'#aaffbf',route:()=>forestIndex},
+  {id:'twCoast',name:'水牛坑',area:'新北・林口',detail:'海岸沙地・七處起點',pin:[300,78],label:[153,64],color:'#5deaff',route:()=>garageRoutes.indexOf(coastMap.load())},
   {name:'大肚山',pin:[196,235],label:[83,283]},
   {name:'郡大林道',pin:[263,335],label:[451,363]}
  ];
@@ -54,68 +54,26 @@ const islandPicker=(()=>{
   g.restore();
   g.strokeStyle='#e1ffceaa';g.lineWidth=1.2;g.stroke(land)
  }
- const region=$('twRegion');
  let flying=false;
  const motion=()=>!matchMedia('(prefers-reduced-motion: reduce)').matches;
- function network(){
-  // Shared projected metres, north up. Keep the road geometry separate from the stylised coastline.
-  const xy=([x,z])=>[round((x-9500)/72),round((z-4000)/72)];
-  const background=document.createElement('canvas');background.width=700;background.height=650;
-  const g=background.getContext('2d');g.scale(2,2);g.strokeStyle='#809897';g.lineWidth=.55;g.beginPath();
-  for(const [a,b] of metroData.edges){
-   const p=metroData.points[a];
-   if(p[0]<9350||p[0]>34900||p[1]<3800||p[1]>27600)continue;
-   g.moveTo(...xy(p));g.lineTo(...xy(metroData.points[b]))
-  }
-  g.stroke();
-  const paths=[corridorData,cityData].map((data,i)=>{
-   const d='M'+data.points.map(xy).join('L');
-   return '<path d="'+d+'" stroke="'+['#64ebde','#b4f995','#ff9556'][i]+'"/>'
-  }).join('');
-  const names=[[corridorData.points.at(-1),'水牛坑',12,3],[cityData.points.at(-1),'光華坑',-18,29],[cityData.points[0],'萬華',-2,-17],[[31202,20861],'中和',-61,6],[metroData.points[metroData.places[2][1]],'安坑',-60,7]];
-  const labels=names.map(([p,name,dx,dy])=>{
-   const [x,y]=xy(p);
-   return '<circle cx="'+x+'" cy="'+y+'" r="6" fill="#fff7d5"/><text x="'+(x+dx)+'" y="'+(y+dy)+'">'+name+'</text>'
-  }).join('');
-  return '<svg class="regionMap" viewBox="0 0 350 325" aria-label="水牛坑、光華坑、萬華、中和、安坑路線圖"><image width="350" height="325" href="'+background.toDataURL()+'"/><g fill="none" stroke-width="4" stroke-linejoin="round">'+paths+'</g>'+labels+'</svg>'
- }
- function wide(){
-  region.hidden=true;frame.hidden=false;
-  if(motion())frame.animate([{transform:'scale(1.8)',opacity:0},{transform:'scale(1)',opacity:1}],{duration:410,easing:'ease-out'})
- }
  async function approach(index,pin){
   if(flying||!dialog.open)return;
   flying=true;
   frame.style.transformOrigin=pin[0]/5.76+'% '+pin[1]/6.6+'%';
   if(motion()&&!frame.hidden)await frame.animate([{transform:'scale(1)'},{transform:'scale(4)',opacity:0}],{duration:420,easing:'cubic-bezier(.52,0,.74,.46)'}).finished.catch(()=>{});
   flying=false;if(!dialog.open)return;
-  if(mode==='atlas'){dialog.close();journey.open(index===-1?'studio':index===forestIndex?'forest':'coast');return}
-  if(index===-1){
-   frame.hidden=true;region.hidden=false;
-   $('studioGo').focus({preventScroll:true})
-  }else choose(index);
-  if(motion())(index===-1?region:$('boardMap')).animate([{opacity:.15,transform:'scale(.83)'},{opacity:1,transform:'scale(1)'}],{duration:350,easing:'ease-out'})
+  choose(index);
+  if(motion())$('boardMap').animate([{opacity:.15,transform:'scale(.83)'},{opacity:1,transform:'scale(1)'}],{duration:350,easing:'ease-out'})
  }
- $('studioGo').onclick=()=>choose(-1);
- $('regionBack').onclick=wide;
- region.onwheel=e=>{if(e.deltaY>0)wide()};
- dialog.oncancel=e=>{if(!region.hidden){e.preventDefault();wide()}};
  function choose(index){
   dialog.close();
-  if(index===-1){
-   if(mode==='plan')leavePlan();
-   switchRoute(forestIndex);journey.chooseHome(true);$('start').focus({preventScroll:true});return
-  }
+  $('planner').classList.toggle('quickRide',quick);
   if(mode==='garage')openPlanner(false,index);
   else selectPlan(index,false);
   $('lockRoute').focus({preventScroll:true})
  }
  function build(){
   paint();
-  $('regionRoads').innerHTML=network();
-  $('twOverview').innerHTML=network();
-  $('twOverview').onclick=()=>approach(-1,sites[0].pin);
-  lines.insertAdjacentHTML('beforeend','<path d="M300 78L304 90L311 96L328 89L350 87L351 99L346 108" fill="none" stroke="#ffbe65" stroke-width="5"/>');
   for(const site of sites){
    const {id,name,area,detail,pin:[x,y],label:[u,v],color='#b3c8c5',route}=site;
    const point=document.createElement(route?'button':'div');
@@ -144,13 +102,12 @@ const islandPicker=(()=>{
  $('islandExit').onclick=()=>dialog.close();
  $('twSchool').onclick=()=>choose(garageRoutes.indexOf(lessonRoute));
  dialog.onkeydown=e=>e.stopPropagation();
- return {open(){
-  if(dialog.open||!['garage','plan'].includes(mode)&&!worldAvailable())return;
-  $('twSchool').hidden=mode==='atlas';
-  $('islandTitle').textContent=mode==='atlas'?'快速前往':'台灣路網';
+ return {open(fromTitle=false){
+  if(dialog.open||!['garage','plan'].includes(mode))return;
+  quick=mode==='garage'?fromTitle:$('planner').classList.contains('quickRide');
   if(!lines.childElementCount)build();
   clearKeys();mouse=null;spin=0;
-  dialog.showModal();wide();
-  $(mode==='atlas'?(plan.city?'twStudio':plan.coastal&&!plan.corridor?'twCoast':'twForest'):journey.home?'twStudio':plan.coastal?'twCoast':'twForest').focus({preventScroll:true})
+  dialog.showModal();
+  $('islandTitle').focus({preventScroll:true})
  }}
 })();

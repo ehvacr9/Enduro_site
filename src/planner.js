@@ -81,8 +81,11 @@ function openPlanner(big=false,index=garageRouteIndex()){
  setExpand(big,false);selectPlan(index,false);
  orientationGuide.did('routeSelect')
 }
-function leavePlan(commit=false){
+$('planGarage').onclick=()=>leavePlan(true,false);
+function leavePlan(commit=false,ride=true){
  if(mode!=='plan')return;
+ const launch=commit&&ride&&$('planner').classList.contains('quickRide');
+ $('planner').classList.remove('quickRide');
  mode='garage';soundSet();$('planner').hidden=true;$('menu').hidden=$('back').hidden=false;
  if(commit){
   const r=garageRoutes[scout.index];
@@ -90,25 +93,31 @@ function leavePlan(commit=false){
   switchRoute(scout.index)
  }
  settlePlanTurn();cancelPlanInput();lastChoice=-1;resize();$('routeSelect').focus({preventScroll:true});
- orientationGuide.did('lockRoute')
+ orientationGuide.did('lockRoute');
+ if(launch)begin()
 }
 $('coastalTrial').onclick=()=>islandPicker.open();
 function selectPlan(i,animate=true){
  if(!garageRoutes[i].lesson&&!garageRoutes[i].coastal)i=forestIndex;
  cancelPlanInput();
  const r=garageRoutes[i];scout.index=i;scout.target=null;surveyPaths(r);
+ const quick=$('planner').classList.contains('quickRide');
+ $('planner').classList.toggle('fieldPlan',!r.lesson);
+ $('planGarage').hidden=!quick;
+ $('planGarage').querySelector('span').textContent=b.make+' '+b.name;
+ $('lockRoute').querySelector('span').textContent=quick?(r.lesson?'開始教學':'開始騎乘'):'確認選擇';
  $('routes').hidden=!r.lesson;
  $('areaTitle').textContent=r.coastal?'水牛坑':r.lesson?'訓練場':'光華坑';
  scout.spawn=r.spawn;
  for(const btn of $('routes').children)btn.setAttribute('aria-pressed',Number(btn.dataset.route)===i);
- $('routeNote').textContent=r===trails[forestIndex]?'自由探索光華坑。點選地標查看位置，或用 3D 飛行俯瞰林道。':r.note;
+ $('routeNote').textContent=r.lesson?r.note:r.coastal?'點選地圖上的起點，或從清單選擇出發位置。':'點選地標查看位置，或用 3D 飛行俯瞰林道。';
  $('routeNote').dataset.title=r.title;
  $('routeBrief').textContent=r.brief;
  $('routePeek').querySelector('span').textContent=r.brief;
  $('routeScroll').scrollTop=0;
  routeReading();
  const heights=(r.coastal?r.network:r.free?tracks.flatMap(t=>t.list):r.nodes).map(q=>q.y+(r.coastal?0:247));
- $('planNums').innerHTML='<b>'+r.short+' · '+kmText(r)+'</b><span>'+(r.coastal?'水牛坑 · '+kmText(r):r.free?'自由探索':r.targets.length+' 個練習點')+'</span><span>'+(r.lesson?'虛擬訓練場':'海拔 '+round(min(...heights))+'–'+round(max(...heights))+' m')+'</span>';
+ $('planNums').innerHTML='<b>'+r.short+' · '+kmText(r)+'</b><span>'+(r.coastal?'海岸沙地':r.free?'林道溪谷':r.targets.length+' 個練習點')+'</span><span>'+(r.lesson?'虛擬訓練場':'海拔 '+round(min(...heights))+'–'+round(max(...heights))+' m')+'</span>';
  $('planKey').textContent=r.short+'　'+kmText(r);fillSpots('planSpot',r,r.coastal?'選擇起點':r.free?'定位地標':'定位檢查點');
  if(r.coastal)$('planSpot').value=String(r.spots.indexOf(r.spawn));
  resizePlan(true,animate);

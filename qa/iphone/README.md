@@ -80,14 +80,6 @@ node qa/iphone/check.cjs
 
 水牛坑整合檢查使用 `node qa/iphone/check.cjs --maps`，涵蓋選圖、騎乘、地圖與飛行返回。只檢查小螢幕時，在 PowerShell 設定 `$env:QA_COAST="1"` 再執行 `node qa/iphone/check.cjs`。
 
-## 林口台地與聯絡道
+## 越野場地入口
 
-設定環境變數 QA_LINKOU=1 以檢查獨立預覽，或 QA_CORRIDOR=1 以檢查單人聯絡道，兩者擇一。執行 `node qa/iphone/check.cjs --only=se`。聯絡道測試包含快速前往、加油、貨運、兩端去回銜接與低油量警告。在 WebKit 裡使用遊戲自駕，將 1/30 秒的物理步進加速執行至西口，逐步記錄里程，每模擬秒更新地形。它不量測即時幀率、手動駕駛或全程油耗。檢查後清除環境變數。
-
-設定 QA_CITY=1 並執行 `node qa/iphone/check.cjs --only=se`，可檢查台灣地圖、工作室、萬華至光華坑自駕、橋面、文化北路及兩段路線的路口。自駕採加速物理步進，截圖的個別觀察點使用測試定位。跑完請清除 QA_CITY。
-
-執行 $env:QA_METRO="1" 後執行 node qa/iphone/check.cjs --only=se，檢視 first-start、studio、regional、emo、viaduct、underpass、nearby 橫直向畫面。
-
-設定 QA_CORRIDOR=1 並執行 `node qa/iphone/check.cjs --only=se`。檢視 taiwan、north、forest-detail、coast-detail、world-ride、quick-trip 與 transit。測試在過渡頁首次繪製後暫停，拍完橫直向再放行，確認騎乘和貨車抵達。過渡頁應只有狀態與路程，沒有操作按鈕。
-
-QA_FOREST=1 檢查導覽確認、光華坑行前地圖、騎乘地圖及飛行畫面，確認沒有選線或提示控制。
+在 PowerShell 設定 $env:QA_OFFROAD='1'，再執行 node qa/iphone/check.cjs --only=se。檢視首次選場、台灣地圖、兩處場地的詳細地圖及騎乘地圖。重新整理後檢查繼續騎乘與重新選場。QA_FOREST=1 另檢查導覽、飛行與自由探索。QA_LINKOU=1 僅供離線地理底圖研究工具使用。

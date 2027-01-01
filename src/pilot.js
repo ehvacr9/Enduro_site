@@ -32,7 +32,6 @@ function pilotHeading(r,h){
  return delta(p.heading+r.turnRate*h)
 }
 function pilotStep(h){
- if(plan.corridor)streets.tick(h);
  const r=p.pilot,old=p.v,gear=r.gear;
  if(p.neutral)shiftNeutral(true);
  trailTraffic.advance(r,h);
@@ -71,9 +70,6 @@ function pilotStep(h){
    togglePilot();
    tell(touchRide?'已交還操控　後方淨空再拉離合、下拉煞車後退，或點救援':'已交還操控　確認後方再按住空白鍵與 ↓ 後退，或按 R 救援',5)
   }
- }
- if(plan.corridor&&r.d>=plan.len-1){
-  p.pilot=null;p.throttle=0;journey.arrive()
  }
  if(!p.fall)navigate(h)
 }

@@ -366,7 +366,6 @@ function restoreFlightPractice(){
  else practiceMarkers.visible=false
 }
 async function enterFlight(withMouse=true){
- if(mode==="ride"&&plan.corridor){openAtlas();fitAtlas();return}
  if(!['plan','ride','garage'].includes(mode)||!$('modal').hidden)return;
  if(mode!=='ride')rideDisplay.start();
  const a=flight;a.from=mode;a.index=mode==='plan'?scout.index:garageRouteIndex();

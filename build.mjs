@@ -1,4 +1,3 @@
-import {packMetro} from './hosting/metro-pack.mjs';
 import {cpSync,readFileSync,writeFileSync,mkdirSync} from 'node:fs';
 import {createHash} from 'node:crypto';
 import {gzipSync} from 'node:zlib';
@@ -28,16 +27,9 @@ if(roomURL){
  const u=new URL(roomURL);
  assert.ok(u.protocol==='wss:'&&!u.username&&!u.password&&!u.search&&!u.hash&&u.pathname==='/v1/room','Expected wss://host/v1/room');
 }
-const districts=Object.fromEntries(JSON.parse(read('src/blocks/index.json')).map(id=>{
- assert.match(id,/^-?\d+_-?\d+$/);
- const digest=createHash('sha256').update(read('src/blocks/'+id+'.js')).digest('hex');
- return [id,pages?digest:id]
-}));
 const modules = order.map(name => {
   const file = 'src/' + name + '.js';
   let source=read(file);
-  if(name==='data/metro')source=packMetro(source);
-  if(name==='streets')source=source.replace('/* block manifest */{}',JSON.stringify(districts));
   if(pages&&name==='player-account')source=source.replace(/ const service=.*\n const online=.*\n/,' const service="",online=false;\n');
   if(name==='coast')source=source.replace('/* coastal terrain */',()=>['terrain','herd','pasture','landmarks','landscape']
     .map(part=>read('prototypes/shuiniukeng/'+part+'.js').split('function addTrailSpray')[0].replace(/^if\(typeof module.*$/gm,'')).join('\n'));
@@ -70,9 +62,6 @@ const garageAudio=Object.fromEntries(['switch','starter','kick','shutter-up','sh
 const game = read('src/boot.js') + 'function workerCode(){return '+JSON.stringify(worker)+ ';}\n' + '\nfunction game(T) {\nconst garageClips='+JSON.stringify(garageAudio)+',washSounds='+JSON.stringify(washAudio)+';\n' + modules.join('\n') + '\n}\n';
 new Script(game, {filename:'game.js'});
 mkdirSync('dist',{recursive:true});
-mkdirSync('dist/blocks',{recursive:true});
-for(const [id,key] of Object.entries(districts))writeFileSync('dist/blocks/'+key+'.js',read('src/blocks/'+id+'.js'));
-writeFileSync('dist/blocks/index.json',JSON.stringify(districts));
 writeFileSync('dist/children.js','document.currentScript.hill="'+hill.toString('base64')+'";\n');
 // Use the same data and synthesizer as the game for the initial idle attack.
 const motor=runInNewContext('const Math=globalThis.Math;\n'+

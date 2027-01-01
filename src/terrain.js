@@ -203,7 +203,6 @@ const surfaceData=[
  ['雜草邊坡',.69,.70,.82,.144,1.03,.19],['草地',.57,.57,.74,.157,1.08,.28],['林下落葉',.465,.48,.69,.169,1.18,.346]
 ];
 function surfaceAt(s,d,dist,x,z){
- if(x<-10000)return dist<=4?0:4;
  if(x<-2000)return coastMap.depth(x,z)?2:dist<=width(s)?0:4;
  if(s>=academy.start)return dist<=width(s)?0:4;
  if(x>335&&z<-124&&dinghu.edge(dinghu.lateral(x,z),dinghu.along(x,z))<=0)return 0;

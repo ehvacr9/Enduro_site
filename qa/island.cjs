@@ -35,7 +35,7 @@ const {pathToFileURL}=require('node:url'),path=require('node:path'),fs=require('
   const original=await page.textContent('#routeLabel');
   await page.keyboard.press('n');await page.waitForSelector('#twForest');
   assert.equal(await page.locator('.twTag:not(.live)').count(),2);
-  assert.equal(await page.locator('#twPlaces button').count(),3);
+  assert.equal(await page.locator('#twPlaces button').count(),2);
   await shot('taiwan');
   await page.keyboard.press('Escape');await page.waitForSelector('#island',{state:'hidden'});
   await page.click('#routeSelect');await page.click('#twForest');

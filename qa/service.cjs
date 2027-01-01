@@ -36,25 +36,3 @@ assert.equal(service.emergency(),true);assert.equal(service.stats.litres,.5);
 assert.equal(service.emergency(),false);
 service.end();service.start();assert.ok(!service.empty());
 console.log('Passed 19 tanks, fuel demand, damage, persistence across maps, tutorial isolation and emergency reserve');
-const road=[{distance:16080,grade:.01,dirt:false}];
-const low=service.estimate(road);
-assert(low.low&&low.blocked);
-assert.equal(service.travel(road),false);
-assert.equal(service.stats.used,0);
-scope.playerAccount.user=()=>({shelf:'trip'});
-for(const bike of calibrations){
- scope.b=bike;service.start();
- const q=service.estimate(road);
- assert(!q.blocked&&q.tires>0&&q.engine>0&&q.used>0);
- assert(service.estimate([{...road[0],grade:.15}]).used>q.used);
- assert(service.travel(road));
- assert.equal(service.stats.used,q.used);
- assert(service.grip<1&&service.power<1);
- service.end();service.start();
- assert(Math.abs(service.estimate([]).fuel-q.fuel)<1e-8);
- for(let i=0;i<3;i++){service.damage('fall',1);scope.p.stalled=true;service.tick(2)}
- assert(service.estimate(road).worn);
- assert.equal(service.travel(road),false);
- service.end()
-}
-console.log('Quick ride estimates, fuel and wear limits, persistence passed for 19 bikes');

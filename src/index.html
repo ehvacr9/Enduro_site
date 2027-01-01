@@ -285,7 +285,6 @@ if(location.protocol.startsWith('http')){
   </div>
   <div class="mapTools">
    <button id="mapRoute" title="顯示本次路線" aria-pressed="false">本路線</button>
-   <button id="linkRide" hidden>快速前往</button>
    <button id="mapFit" title="顯示全圖 (0)" aria-pressed="false"><i data-icon="map"></i>全圖</button>
    <button id="mapSupply" title="依序查看補給點" hidden>補給點</button>
    <button id="mapHere" title="定位並跟隨車輛" aria-pressed="true"><i data-icon="pin"></i>跟隨</button>
@@ -297,19 +296,17 @@ if(location.protocol.startsWith('http')){
 </dialog>
 <dialog id="island" aria-labelledby="islandTitle">
  <div class="twLayout">
-  <header><div class="cap"><i class="slash"></i> TAIWAN ENDURO</div><h2 id="islandTitle">台灣路網</h2></header>
+  <header><div class="cap"><i class="slash"></i> TAIWAN ENDURO</div><h2 id="islandTitle" tabindex="-1">選擇場地</h2></header>
   <button id="islandExit" aria-label="關閉台灣地圖">×</button>
   <section class="twChart" aria-label="台灣地圖">
    <div class="twFrame">
     <canvas id="twLand" width="1152" height="1320" aria-hidden="true"></canvas>
     <svg viewBox="0 0 576 660" aria-hidden="true" class="twLines"></svg>
-    <button id="twOverview" aria-label="放大北部路網"></button>
    </div>
-   <section id="twRegion" hidden><div><button id="regionBack">− 全台</button><strong>北部路網</strong></div><div id="regionRoads"></div><button class="cta" id="studioGo">從萬華・安出發　›</button></section>
    <div class="twCompass" aria-hidden="true">N<svg viewBox="0 0 24 30"><path d="M12 1L22 28L12 22L2 28Z" fill="#fffcdf"/><path d="M12 1L22 28L12 22Z" fill="#548b85"/></svg></div>
   </section>
   <section class="twRail" aria-label="開放場地">
-   <div class="twHint">點選場地拉近，縮小回到全台。</div>
+   <div class="twHint">選擇越野場地，查看地形與起點。</div>
    <div id="twPlaces"></div>
   </section>
   <button id="twSchool"><i data-icon="flag"></i>新手教學 <span>虛擬訓練場　›</span></button>
@@ -327,7 +324,8 @@ if(location.protocol.startsWith('http')){
    </div>
    <p id="routeNote"></p>
   </div>
-  <div id="routeActions"><button id="coastalTrial">‹ 全台路網</button><button class="cta" id="lockRoute"><i data-icon="trailPath"></i>確認選擇</button></div>
+  <button id="planGarage" hidden><span></span><strong>車庫 ›</strong></button>
+  <div id="routeActions"><button id="coastalTrial">‹ 台灣地圖</button><button class="cta" id="lockRoute"><span>確認選擇</span></button></div>
  </aside>
  <div id="boardMap">
   <canvas id="netmap" aria-label="場地地圖，預設北方朝上，拖曳平移，以游標為中心滾輪縮放，雙指縮放，Q、E 每次旋轉 90 度，N 回到北方朝上，點選地圖定位"></canvas>
@@ -466,10 +464,10 @@ if(location.protocol.startsWith('http')){
 </dialog>
 <dialog id="journeyTitle" aria-labelledby="journeyName">
  <div class="journeyCopy"><div class="cap"><i class="slash"></i> TAIWAN ENDURO</div>
- <h1 id="journeyName">台灣越野錄</h1></div>
+ <h1 id="journeyName" tabindex="-1" autofocus>台灣越野錄</h1></div>
  <div class="journeyChoices"><div class="journeyMeta"><strong id="journeyWhere"></strong><span id="journeyBike"></span></div>
- <button id="journeyGo" autofocus></button>
- <div id="journeyLinks" hidden><button id="journeyGarage">進入車庫</button><button id="journeyPractice">自由練習</button></div>
+ <button id="journeyGo"></button>
+ <div id="journeyLinks" hidden><button id="journeyMap" hidden>選擇場地</button><button id="journeyGarage">車庫</button><button id="journeyPractice">新手教學</button></div>
  </div><div id="journeyMeter"></div>
 </dialog>
 <div id="loader">
