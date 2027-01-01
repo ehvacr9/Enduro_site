@@ -81,11 +81,10 @@ function openPlanner(big=false,index=garageRouteIndex()){
  setExpand(big,false);selectPlan(index,false);
  orientationGuide.did('routeSelect')
 }
-$('planGarage').onclick=()=>leavePlan(true,false);
-function leavePlan(commit=false,ride=true){
+function leavePlan(commit=false){
  if(mode!=='plan')return;
- const launch=commit&&ride&&$('planner').classList.contains('quickRide');
- $('planner').classList.remove('quickRide');
+ const home=(commit||$('planner').classList.contains('fromHome'))&&!$('planner').classList.contains('guidedRoute');
+ $('planner').classList.remove('fromHome');
  mode='garage';soundSet();$('planner').hidden=true;$('menu').hidden=$('back').hidden=false;
  if(commit){
   const r=garageRoutes[scout.index];
@@ -94,18 +93,16 @@ function leavePlan(commit=false,ride=true){
  }
  settlePlanTurn();cancelPlanInput();lastChoice=-1;resize();$('routeSelect').focus({preventScroll:true});
  orientationGuide.did('lockRoute');
- if(launch)begin()
+ if(home)titleScreen.home(commit)
 }
 $('coastalTrial').onclick=()=>islandPicker.open();
 function selectPlan(i,animate=true){
  if(!garageRoutes[i].lesson&&!garageRoutes[i].coastal)i=forestIndex;
  cancelPlanInput();
  const r=garageRoutes[i];scout.index=i;scout.target=null;surveyPaths(r);
- const quick=$('planner').classList.contains('quickRide');
  $('planner').classList.toggle('fieldPlan',!r.lesson);
- $('planGarage').hidden=!quick;
- $('planGarage').querySelector('span').textContent=b.make+' '+b.name;
- $('lockRoute').querySelector('span').textContent=quick?(r.lesson?'開始教學':'開始騎乘'):'確認選擇';
+ const cancel=$('planner').classList.contains('fromHome')?'取消並返回主頁':'取消並返回車庫';
+ $('planCancel').title=cancel+' (Esc)';$('planCancel').setAttribute('aria-label',cancel);
  $('routes').hidden=!r.lesson;
  $('areaTitle').textContent=r.coastal?'水牛坑':r.lesson?'訓練場':'光華坑';
  scout.spawn=r.spawn;

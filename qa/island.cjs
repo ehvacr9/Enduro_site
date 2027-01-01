@@ -44,9 +44,9 @@ const {pathToFileURL}=require('node:url'),path=require('node:path'),fs=require('
   await page.waitForSelector('#planSpot option:nth-child(8)',{state:'attached'});
   await page.click('#planCancel');
   assert.equal(await page.textContent('#routeLabel'),original);
-  await page.click('#routeSelect');await page.click('#twCoast');await page.click('#lockRoute');
+  await page.click('#routeSelect');await page.click('#twCoast');await page.click('#lockRoute');await page.click('#journeyGarage');
   assert.equal(await page.textContent('#routeLabel'),'水牛坑');
-  await page.click('#routeSelect');await page.click('#twForest');await page.click('#lockRoute');
+  await page.click('#routeSelect');await page.click('#twForest');await page.click('#lockRoute');await page.click('#journeyGarage');
   assert.equal(await page.textContent('#routeLabel'),'自由探索');
   await page.evaluate(()=>checkForest());
   await page.click('#collect');

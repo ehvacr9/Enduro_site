@@ -3773,8 +3773,7 @@ body:has(#journeyTitle[open]) #menu{visibility:hidden}
 #twPlaces button{border:0;border-bottom:1px solid #b4d9cf36;border-radius:0;background:none;padding-left:6px}
 #twPlaces button.lit{background:#b9ffec0b;box-shadow:none}
 #island .twHint,#routePane header .cap{display:none}
-#planGarage{display:flex;justify-content:space-between;align-items:center;min-height:44px;background:none;border:0;border-top:1px solid #d7ffef29;border-radius:0;font-size:14px;color:#d7eee9;padding:0 3px}
-#planGarage:hover,#coastalTrial:hover{color:white;background:#ffffff0d}
+#coastalTrial:hover{color:white;background:#ffffff0d}
 #coastalTrial{background:none;border:none;color:#c5dbd6}
 .fieldPlan #routeScroll header{display:block}
 .fieldPlan #routeChoices{display:block;min-height:auto}
@@ -3782,7 +3781,6 @@ body:has(#journeyTitle[open]) #menu{visibility:hidden}
 .fieldPlan #planNums{color:#bdd6ce;gap:12px;justify-content:flex-start}
 .fieldPlan #routeNote:before{content:none}
 .fieldPlan #routeNote{border:none;margin-top:12px;padding:0;line-height:1.7}
-#planGarage strong{color:#89e4cc;white-space:nowrap}
 .fieldPlan #planNums b,.fieldPlan #routePeek,.fieldPlan #routeBrief,.fieldPlan #routePane .slash{display:none}
 @media(orientation:portrait) and (max-width:740px){
  .fieldPlan #routePane{gap:4px}
@@ -3791,3 +3789,9 @@ body:has(#journeyTitle[open]) #menu{visibility:hidden}
  .fieldPlan #planNums{font-size:12px}
  .fieldPlan #routeNote{display:none}
 }
+
+body:has(#menu:not([hidden])):not(:has(#journeyTitle[open])) #back:not(.fitting){filter:none}
+#menu:not(.washing) #brand{color:#fff9eb;text-shadow:0 1px 6px #102526}
+#menu #brand h1{transform:none;-webkit-text-stroke:0;font-weight:800}
+#menu:not(.washing) #tools button:not(:hover){background:#102629eb;color:#fff8e9;border-color:#ffffff24}
+#menu:not(.washing) #spin{color:white;text-shadow:0 1px 3px #102626}

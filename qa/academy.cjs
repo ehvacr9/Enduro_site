@@ -18,7 +18,7 @@ const {pathToFileURL}=require('node:url'),path=require('node:path'),fs=require('
   await page.click('#introSkip');await page.click('#routeSelect');
   await page.click('#twSchool');await page.waitForTimeout(800);
   assert.match(await page.innerText('#planNums'),/虛擬訓練場/);
-  await shot('planner');await page.click('#lockRoute');await page.click('#start');
+  await shot('planner');await page.click('#lockRoute');await page.click('#journeyGo');
   await page.waitForSelector('#introGuide.briefing[open],#loader.failed');
   assert.equal(await page.innerText('#loadReason'),'');
   await page.click('#introNext');await page.waitForSelector('#hud');

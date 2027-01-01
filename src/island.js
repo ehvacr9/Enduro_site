@@ -1,7 +1,7 @@
 // Stylized relief for the national selector. Pins are approximate, not navigation coordinates.
 const islandPicker=(()=>{
  const dialog=$('island'),frame=dialog.querySelector('.twFrame'),lines=frame.querySelector('svg');
- let quick=false;
+ let fromHomeMap=false;
  const sites=[
   {id:'twForest',name:'光華坑',area:'桃園・龜山',detail:'林道與溪谷',pin:[311,96],label:[458,188],color:'#aaffbf',route:()=>forestIndex},
   {id:'twCoast',name:'水牛坑',area:'新北・林口',detail:'海岸沙地・七處起點',pin:[300,78],label:[153,64],color:'#5deaff',route:()=>garageRoutes.indexOf(coastMap.load())},
@@ -67,7 +67,7 @@ const islandPicker=(()=>{
  }
  function choose(index){
   dialog.close();
-  $('planner').classList.toggle('quickRide',quick);
+  $('planner').classList.toggle('fromHome',fromHomeMap);
   if(mode==='garage')openPlanner(false,index);
   else selectPlan(index,false);
   $('lockRoute').focus({preventScroll:true})
@@ -99,12 +99,17 @@ const islandPicker=(()=>{
    }
   }
  }
- $('islandExit').onclick=()=>dialog.close();
+ function cancel(){
+  dialog.close();
+  if(fromHomeMap&&mode==='garage')titleScreen.home()
+ }
+ $('islandExit').onclick=cancel;
+ dialog.oncancel=e=>{e.preventDefault();cancel()};
  $('twSchool').onclick=()=>choose(garageRoutes.indexOf(lessonRoute));
  dialog.onkeydown=e=>e.stopPropagation();
  return {open(fromTitle=false){
   if(dialog.open||!['garage','plan'].includes(mode))return;
-  quick=mode==='garage'?fromTitle:$('planner').classList.contains('quickRide');
+  fromHomeMap=mode==='garage'?fromTitle:$('planner').classList.contains('fromHome');
   if(!lines.childElementCount)build();
   clearKeys();mouse=null;spin=0;
   dialog.showModal();

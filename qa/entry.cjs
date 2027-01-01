@@ -24,9 +24,9 @@ function boot(shelf='local'){
  return {env,screen,el,label}
 }
 const first=boot();
-assert.ok(first.env.map&&first.env.selected===0);
-assert.equal(first.label,'選擇場地');
-assert.equal(first.el('journeyMap').hidden,true);
+assert.ok(first.env.begun&&first.env.selected===0);
+assert.equal(first.label,'開始騎乘');
+assert.equal(first.el('journeyMap').hidden,false);
 const free=boot();
 free.env.selected=1;free.screen.spawn(10);free.env.p={s:42,heading:-2};free.screen.save(true);
 const resume=boot();
@@ -34,7 +34,7 @@ assert.equal(resume.label,'繼續騎乘');
 assert.equal(resume.el('journeyWhere').textContent,'光華坑');
 assert.ok(resume.env.begun&&!resume.el('journeyMap').hidden);resume.screen.spawn(10);
 assert.deepEqual(resume.env.p,{s:42,heading:-2});assert.equal(resume.env.selected,1);
-assert.ok(boot('other').env.map);
+assert.ok(boot('other').env.begun);
 resume.env.plan=resume.env.garageRoutes[1];resume.env.p.s=360016;resume.screen.save(true);
 const beach=boot();beach.screen.spawn(360000);assert.equal(beach.env.p.s,360016);
 beach.env.publicRoom.active=true;beach.env.p.s=360020;beach.screen.save(true);

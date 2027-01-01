@@ -31,8 +31,6 @@ const titleScreen=(()=>{
   if(requested==='garage'){displayGarage(0);return}
   if(requested==='lesson'){switchRoute(garageRoutes.indexOf(lessonRoute));begin();return}
   pending=slot;
-  const area=slot.area;
-  switchRoute(area==='coast'?garageRoutes.indexOf(coastMap.load()):forestIndex);
   begin();
   $('loadTitle').textContent=$('journeyWhere').textContent;
   $('loadMeta').textContent=b.make+' '+b.name+'　·　'+weatherText(wx)
@@ -48,17 +46,34 @@ const titleScreen=(()=>{
   slot=snapshot();
   const i=slot?.bike??bikes.findIndex(v=>v.name==='CRF150L');
   choose(i);
-  go.textContent=slot?'繼續騎乘':'選擇場地';
+  if(slot)switchRoute(slot.area==='coast'?garageRoutes.indexOf(coastMap.load()):forestIndex);
+  renderHome()
+ }
+ function home(confirmed=false){
+  if(dialog.open||mode!=='garage')return;
+  leaveGaragePreview();
+  if(cockpitView)inspectBars();
+  garageOrbit.clear();focusZoom=1;spin=0;mouse=null;
+  if(confirmed||slot?.bike!==selected||slot?.area!==(plan.coastal?'coast':'forest')||plan.lesson)slot=null;
+  renderHome()
+ }
+ function renderHome(){
+  requested='';go.disabled=false;$('menu').inert=true;
+  go.textContent=slot?'繼續騎乘':plan.lesson?'開始教學':'開始騎乘';
   links.hidden=false;
-  $('journeyWhere').hidden=!slot;
-  $('journeyWhere').textContent=slot?names[slot.area]:'自由越野探索';
+  $('journeyWhere').textContent=plan.lesson?'虛擬訓練場':plan.coastal?names.coast:names.forest;
   $('journeyBike').textContent=b.make+' '+b.name;
-  go.onclick=()=>request(slot?'ride':'map');
-  $('journeyMap').hidden=!slot;
+  go.onclick=()=>request('ride');
+  $('journeyMap').hidden=false;
   $('journeyMap').onclick=()=>request('map');
   $('journeyGarage').onclick=()=>request('garage');
   $('journeyPractice').onclick=()=>request('lesson');
   dialog.oncancel=e=>e.preventDefault();
+  dialog.onkeydown=e=>{
+   if(e.key==='Enter'&&!e.repeat&&e.target.tagName!=='BUTTON'){
+    e.preventDefault();e.stopPropagation();go.click()
+   }
+  };
   dialog.showModal();$('loader').hidden=true;
   resize();
   const reduced=matchMedia('(prefers-reduced-motion: reduce)');
@@ -96,5 +111,5 @@ const titleScreen=(()=>{
   if(valid)p.heading=data.heading;
   savedKey=plan.free&&!publicRoom.active?key():null
  }
- return {show,finish,spawn,save,get departing(){return requested==='ride'||requested==='lesson'}}
+ return {show,home,finish,spawn,save,get departing(){return requested==='ride'||requested==='lesson'}}
 })();

@@ -418,7 +418,7 @@ function endFinishShot(){
 }
 $('collect').onclick=rideLog.show;$('profileOpen').onclick=showProfile;
 $('pilot').onclick=togglePilot;
-$('keys').onclick=$('rideKeys').onclick=showKeys;$('pause').onclick=controls;$('start').onclick=begin;$('info').onclick=info;$('home').onclick=confirmHome;
+$('keys').onclick=$('rideKeys').onclick=showKeys;$('pause').onclick=controls;$('start').onclick=()=>titleScreen.home();$('info').onclick=info;$('home').onclick=confirmHome;
 window.addEventListener('keydown',e=>{
  let k=e.code;
  if($('island').open||$('actionConfirm').open||$('menu').inert||$('namePad')?.open||$('introGuide').open||$('steeringChoice').open)return;
@@ -508,7 +508,7 @@ window.addEventListener('keydown',e=>{
  if(k==='KeyB'){document.querySelector('.sound').click();return}
  if(mode==='garage'){
   if(k==='Escape')leaveGaragePreview();
-  if(k==='Enter')begin();
+  if(k==='Enter'&&!e.repeat&&e.target.tagName!=='BUTTON')titleScreen.home();
   if(k==='KeyV'&&!e.repeat)inspectBars();
   if(k==='ArrowRight'||k==='KeyD')choose(selected+1);
   if(k==='ArrowLeft'||k==='KeyA')choose(selected-1)

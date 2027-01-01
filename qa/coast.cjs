@@ -17,8 +17,8 @@ const {pathToFileURL}=require('node:url'),path=require('node:path'),fs=require('
   await page.goto(pathToFileURL(path.resolve('dist/index.html')).href);
   await page.click('#journeyGarage');await page.waitForSelector('#journeyTitle',{state:'hidden'});await page.click('#routeSelect');
   await page.click('#twCoast');await page.waitForTimeout(800);
-  assert.match(await page.textContent('#planNums'),/水牛坑/);
-  await shot('planner');await page.click('#lockRoute');await page.click('#start');
+  assert.match(await page.textContent('#areaTitle'),/水牛坑/);
+  await shot('planner');await page.click('#lockRoute');await page.click('#journeyGo');
   await page.waitForSelector('#chooseArrows:visible,#hud:visible,#loader.failed:visible');
   assert.equal(await page.textContent('#loadReason'),'');
   if(await page.isVisible('#chooseArrows'))await page.click('#chooseArrows');

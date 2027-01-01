@@ -28,12 +28,73 @@ function fittingBackdrop(g,w,h){
  }
  g.restore()
 }
-// 車庫背景使用手繪幾何形狀與固定種子，所有圖像在本機生成。
+// Frame the workshop around the same wheel contact area as the 3D preview.
+function workshopBackdrop(g,w){
+ const unit=min(w/1000,bikePreviewHeight/410),cx=previewX,cy=previewY;
+ const box=(x,y,a,b,c)=>{g.fillStyle=c;g.fillRect(x,y,a,b)};
+ const fade=(y,h,...colors)=>{
+  const f=g.createLinearGradient(0,y,0,y+h);
+  colors.forEach((c,i)=>f.addColorStop(i/(colors.length-1),c));return f
+ };
+ const line=(x,y,u,v,c,t=2)=>{
+  g.beginPath();g.moveTo(x,y);g.lineTo(u,v);g.strokeStyle=c;g.lineWidth=t;g.stroke()
+ };
+ box(0,0,innerWidth,innerHeight,'#233133');
+ if(!(unit>0))return;
+ g.save();g.translate(cx,cy);g.scale(unit,unit);
+ const left=-cx/unit,right=(innerWidth-cx)/unit,span=right-left;
+ box(left,-cy/unit,span,cy/unit+30,fade(-240,260,'#a1b5ac','#607673','#384e50'));
+ for(let x=-2100;x<right;x+=105){
+  box(x,-360,3,390,'#182d3044');box(x+3,-360,2,390,'#c9ded22b')
+ }
+ box(left,-24,span,50,'#203739');box(left,-30,span,6,'#df6739');
+ box(left,26,span,innerHeight/unit,fade(26,310,'#526363','#8a9289','#3d4a4a','#172a2c'));
+ for(let i=-12;i<=12;i++)line(i*100,26,i*890,820,'#2536384d');
+ for(const y of [44,78,147,280,540])line(left,y,right,y,'#26363466');
+ for(const sign of [-1,1]){
+  g.save();g.scale(sign,1);
+  line(174,42,690,540,'#ffb957a6',5);
+  line(180,42,696,540,'#fff3c533',2);
+  box(232,-310,16,340,'#233639');box(233,-310,3,340,'#78908a');
+  box(260,-151,198,109,'#172a2e');
+  for(let x=265;x<456;x+=9)for(let y=-145;y<-42;y+=9)box(x,y,2,2,'#66817b');
+  for(let j=0;j<7;j++){
+   const x=274+j*17,y=-131,h=26+j*4;
+   line(x,y,x,y+h,'#b2c0b8',5);
+   line(x-4,y-5,x,y+1,'#d7dbcb',4);line(x+4,y-5,x,y+1,'#d7dbcb',4);
+   box(x-4,y+h,8,6,'#879995')
+  }
+  box(250,-43,215,8,'#b79463');box(254,-35,207,67,'#112527');
+  for(let j=0;j<4;j++){
+   box(260,-33+j*15,107,13,'#ae4331');box(272,-32+j*15,82,2,'#e5ad86')
+  }
+  for(let j=0;j<3;j++){
+   box(403+j*16,-66,12,23,['#e17938','#739d9f','#d4ccac'][j]);
+   box(405+j*16,-71,8,5,'#293434')
+  }
+  for(let j=0;j<3;j++){
+   const y=17-j*25;
+   box(389,y,88,23,'#122023');
+   for(let k=390;k<473;k+=9)line(k,y,k+5,y+10,'#354443',4);
+   box(390,y,84,2,'#52615c')
+  }
+  g.restore()
+ }
+ box(-201,-194,402,78,'#243c3e');
+ for(let i=0;i<8;i++)box(-196+i*49.5,-189,45,68,fade(-189,68,'#b9cec7','#f7eac7'));
+ box(-201,-157,402,4,'#415553');
+ box(-218,-214,436,11,'#1a3033');box(-208,-204,416,5,'#fffde0');
+ const pool=g.createRadialGradient(0,36,15,0,36,440);
+ pool.addColorStop(0,'#fff1c758');pool.addColorStop(1,'#fff1c700');
+ box(-440,-205,880,550,pool);
+ g.restore()
+}
 function backdrop(w,h){
  let can=$('back'),r=min(devicePixelRatio,2);can.width=innerWidth*r;can.height=innerHeight*r;
  let g=can.getContext('2d');g.scale(r,r);
  can.classList.toggle('fitting',wardrobe.active);
  if(wardrobe.active){fittingBackdrop(g,w,h);return}
+ if(!$('journeyTitle').open&&!washBay.active){workshopBackdrop(g,w);return}
  let old=seed;seed=9224;
  let W=innerWidth,H=h,Y=H*.695;
  function poly(c,...a){g.fillStyle=c;g.beginPath();for(let i=0;i<a.length;i+=2)g.lineTo(a[i],a[i+1]);g.closePath();g.fill()}
