@@ -1,5 +1,6 @@
 import {cpSync,readFileSync,writeFileSync,mkdirSync} from 'node:fs';
 import {createHash} from 'node:crypto';
+import {coastalMap} from './prototypes/shuiniukeng/map.mjs';
 import {idleClip} from './hosting/idle-clip.mjs';
 import {phoneStyles} from './hosting/phone-styles.mjs';
 import {publishGuides} from './hosting/guides.mjs';
@@ -74,17 +75,18 @@ function writeAsset(file,content){
   writeFileSync('dist/'+file,content);
   return beta?version:createHash('sha256').update(content).digest('hex').slice(0,12);
 }
-writePage('index.html',read('src/index.html').replaceAll('{{VERSION}}',version)
-  .replaceAll('{{STYLES_ID}}',writeAsset('styles.css',phoneStyles(read('src/styles.css'))))
+const coast=coastalMap(read);
+writePage('index.html',coast.page(read('src/index.html').replaceAll('{{VERSION}}',version)
+  .replaceAll('{{STYLES_ID}}',writeAsset('styles.css',phoneStyles(read('src/styles.css'))+'\n'+coast.styles))
   .replaceAll('{{THREE_ID}}',writeAsset('three.min.js',read('vendor/three.min.js')))
-  .replaceAll('{{GAME_ID}}',writeAsset('game.js',game))
+  .replaceAll('{{GAME_ID}}',writeAsset('game.js',coast.bundle(game)))
   .replace('{{PHONE_LAUNCH}}',()=>read('src/phone-launch.js'))
   .replace('{{ICON192}}',icon192)
   .replace('{{ICON512}}',readFileSync('src/icon-512.png').toString('base64'))
   .replace('{{CHANNEL}}',beta?' <b class="betaBadge">BETA</b>':'')
   .replace('{{IDLE_CLIP}}',()=>idle.base64)
   .replace('{{IDLE_LEAD}}',String(idle.lead))
-  .replace('{{AUDIO_UNLOCK}}',()=>unlock));
+  .replace('{{AUDIO_UNLOCK}}',()=>unlock)));
 // Keep the listening guide usable offline with the same profiles as the game.
 writePage('horns.html',read('horns.html').replace('<script src="src/data/horns.js"></script>',
   ()=>'<script>\n'+read('src/data/horns.js')+'</script>'));

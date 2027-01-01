@@ -1,5 +1,7 @@
 # 光華坑林道 · Guanghua Enduro 1.0.0
 
+[林口水牛坑](prototypes/shuiniukeng/README.md)（車庫 → 路線鎖定 → 水牛坑）
+
 [19 款車的喇叭考證與原廠零件圖](docs/horns.md) · [比較 23 種合成喇叭聲](https://guanghua-enduro.fairaura1.chatgpt.site/horns.html)
 
 [正式站](https://guanghua-enduro.fairaura1.chatgpt.site/) · [Beta 測試站](https://guanghua-enduro-beta.fairaura1.chatgpt.site/) · [官方操作指南](docs/guide.md) · [開發與部署指南](docs/maintenance.md)

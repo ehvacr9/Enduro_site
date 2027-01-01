@@ -5,8 +5,9 @@ process.chdir(path.resolve(__dirname,'../..'));
 const localBrowsers=path.resolve('node_modules/.pw-browsers');
 if(fs.existsSync(localBrowsers))process.env.PLAYWRIGHT_BROWSERS_PATH??=localBrowsers;
 const {webkit,devices}=require('playwright');
+const mapsOnly=process.argv.includes('--maps');
 const filter=process.argv.find(a=>a.startsWith('--only='))?.slice(7);
-const out='test-results/iphone'+(filter?'/'+filter:'');
+const out=mapsOnly?'test-results/iphone/maps':'test-results/iphone'+(filter?'/'+filter:'');
 const origin='https://guanghua-enduro-beta.fairaura1.chatgpt.site';
 // CSS pixels available to the page, after browser chrome. Reserve physical insets
 // only where content actually extends underneath a cutout or the home indicator.
@@ -389,7 +390,16 @@ async function exercise(browser,id,[device,...sizes]){
   await tap('#routeSelect');await wait('#lockRoute');
   assert.ok(await page.isVisible('#routeNote')&&await page.isHidden('#routeBrief'));
   const peek=await page.isVisible('#routePeek');
-  await shot('routes','#planner','#lockRoute #planCancel #planFly'+(peek?' #routePeek':''));
+  await shot('routes','#planner','#lockRoute #coastalTrial #planCancel #planFly'+(peek?' #routePeek':''));
+  if(mapsOnly){
+   await page.tap('#coastalTrial');
+   await page.waitForURL('**/index.html?map=shuiniukeng');
+   await page.waitForSelector('#status',{state:'hidden'});
+   assert.equal(await page.locator('.pin').count(),7);
+   await page.tap('#toGarage');
+   await page.waitForURL('**/index.html');
+   return
+  }
   if(peek){
    await tap('#routePeek');
    await page.waitForFunction(()=>{
@@ -644,7 +654,7 @@ async function exercise(browser,id,[device,...sizes]){
  }finally{save();await page.close()}
 }
 (async()=>{
- if(process.argv.length>2)assert.ok(process.argv.length===3&&Object.hasOwn(profiles,filter),'Use --only=se|iphone12|max|app');
+ if(process.argv.length>2)assert.ok(process.argv.length===3&&(mapsOnly||Object.hasOwn(profiles,filter)),'Use --maps or --only=se|iphone12|max|app');
  fs.mkdirSync(out,{recursive:true});
  execFileSync(process.execPath,['build.mjs','--beta','1'],{stdio:'inherit'});
  report.version=fs.readFileSync('VERSION','utf8').trim();

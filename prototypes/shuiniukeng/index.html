@@ -1,0 +1,77 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#102323">
+<title>水牛坑 · 地圖試作｜光華坑林道</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body data-view="map">
+<canvas id="scene" aria-label="水牛坑 3D 場景"></canvas>
+<main>
+  <header>
+    <b><i></i>光華坑林道</b><span>地圖試作</span>
+  </header>
+  <section class="map">
+    <div class="tools">
+      <button id="reset" aria-label="恢復全景" title="恢復全景"><svg viewBox="0 0 24 24"><path d="M8 3H3v5m13-5h5v5M3 16v5h5m8 0h5v-5M8 12h8m-4-4v8"/></svg></button>
+      <button id="less" aria-label="縮小">−</button>
+      <button id="more" aria-label="放大">＋</button>
+    </div>
+    <div id="pins"></div>
+    <div id="intro">
+      <div class="place">新北市　林口區</div>
+      <h1>水牛坑</h1>
+      <div class="facts"><strong id="length"></strong> 試跑環線 <span></span> 高低差 <strong id="relief"></strong></div>
+    </div>
+    <div class="actions">
+      <div class="picker">
+        <button id="prev" aria-label="上一個起點">‹</button>
+        <span id="sector" aria-live="polite"></span>
+        <button id="next" aria-label="下一個起點">›</button>
+      </div>
+      <button id="tour">自動巡航</button>
+      <button id="ride" class="orange">開始試騎 <svg viewBox="0 0 24 24"><path d="m9 5 7 7-7 7"/></svg></button>
+    </div>
+    <div class="tips"><span class="desk">拖曳環視　滾輪縮放　</span><span class="touch">雙指縮放　</span>橘色環線　淺綠支線</div>
+  </section>
+  <section class="ride">
+    <div id="hud">
+      <b id="zone"></b><span id="speed"></span><small>km/h</small>
+    </div>
+    <div class="tools">
+      <button id="auto">自動巡航</button>
+      <button id="rescue">回正</button>
+      <button id="back">全景</button>
+    </div>
+    <canvas id="mini" width="260" height="250" aria-label="環線與支線位置"></canvas>
+    <div id="note" role="status"></div>
+    <div id="pastureLine" aria-live="polite" hidden></div>
+    <div class="pad left">
+      <button data-key="left" aria-label="左轉"><svg viewBox="0 0 24 24"><path d="m14 6-6 6 6 6"/></svg></button>
+      <button data-key="right" aria-label="右轉"><svg viewBox="0 0 24 24"><path d="m10 6 6 6-6 6"/></svg></button>
+    </div>
+    <div class="pad right">
+      <button data-key="brake">煞車<small>倒退</small></button>
+      <button data-key="gas" class="orange">油門</button>
+    </div>
+    <div class="keys">↑ 油門　↓ 煞車／倒退　← → 轉向　R 回正　M 全景</div>
+  </section>
+</main>
+<div id="status" role="status">正在建立水牛坑地形…</div>
+<script src="../../vendor/three.min.js"></script>
+<script src="../../src/math.js"></script>
+<script src="terrain.js"></script>
+<script src="bridge.js"></script>
+<script src="../../src/model/geometry.js"></script>
+<script src="../../src/model/remote-kit.js"></script>
+<script src="../../src/model/trail-rider.js"></script>
+<script src="landscape.js"></script>
+<script src="herd.js"></script>
+<script src="pasture.js"></script>
+<script src="landmarks.js"></script>
+<script src="drive.js"></script>
+<script src="main.js"></script>
+</body>
+</html>
