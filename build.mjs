@@ -19,6 +19,8 @@ const order = JSON.parse(read('src/order.json'));
 // Keep the optional desktop environment out of the garage bootstrap.
 // Loading a sibling script also works when the player opens dist/index.html offline.
 const hill=gzipSync(readFileSync('art/kids-hill/children.glb'),{level:9});
+// Match the Pages runner's gzip OS byte (RFC 1952) for stable asset IDs on Windows.
+hill[9]=3;
 const hillID=createHash('sha256').update(hill).digest('hex').slice(0,12);
 assert.equal(new Set(order).size, order.length, 'Duplicate entry in order.json');
 const modules = order.map(name => {
