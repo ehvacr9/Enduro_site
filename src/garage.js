@@ -296,9 +296,7 @@ async function preloadGarage(){
   }
  }
  try{
-  await prepareModels(wardrobe.prepare(),69,89,'正在準備裝備…');
-  renderer.setScissor(0,0,1,1);renderer.setScissorTest(true);
-  await prepareModels(crystalViewer.prepare(),89,99,'正在準備水晶球…')
+  await prepareModels(wardrobe.prepare(),69,99,'正在準備裝備…')
  }finally{
   renderer.setScissor(scissor);renderer.setScissorTest(clipping)
  }

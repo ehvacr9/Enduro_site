@@ -25,9 +25,9 @@ function confirmIdentity(name,restore){
  const user=playerAccount.user();
  if(restore)return confirmAction(user?'切換玩家身分？':'使用同步碼登入？',
   user?'這部裝置會改用另一位玩家的名稱與紀錄。請先保存目前的同步碼。':
-  '這部裝置將使用同步碼對應的玩家名稱與紀錄。首次綁定會合併本機收藏與最佳紀錄。','確認登入');
+  '這部裝置將使用同步碼對應的玩家名稱與紀錄。首次綁定會合併本機最佳紀錄。','確認登入');
  if(user)return confirmAction('更新玩家名稱？','「'+user.name+'」將改為「'+name+'」。原有紀錄和房間顯示名稱會保留。','確認更新');
- return confirmAction('啟用線上紀錄？','將以「'+name+'」作為玩家名稱。啟用後可跨裝置同步收藏、個人最佳時間與騎乘軌跡。','確認啟用')
+ return confirmAction('啟用線上紀錄？','將以「'+name+'」作為玩家名稱。啟用後可跨裝置同步個人最佳時間與騎乘軌跡。','確認啟用')
 }
 function viewportReport(){
  const {decision,...frames}=phoneLaunch.snapshots();
@@ -61,13 +61,12 @@ function viewportReport(){
  show('current')
 }
 function showProfile({backToRoom}={}){
- const done=mode==='done',paused=mode==='pause',online=playerAccount.online;
- if(mode!=='garage'&&!done&&!paused)return;
+ const paused=mode==='pause',online=playerAccount.online;
+ if(mode!=='garage'&&!paused)return;
  const previous=playerAccount.user();
  function close(){
   clearInterval(monitor);
   if(backToRoom){backToRoom();$('roomEdit').focus({preventScroll:true})}
-  else if(done)showFinish();
   else{
    hideBox();root.remove();
    if(!paused)$('profileOpen').focus({preventScroll:true})
@@ -143,10 +142,10 @@ function showProfile({backToRoom}={}){
      <button class="profileAction">使用同步碼登入</button>
     </div>
    </form>
-   <p>${playerAccount.beta?'Beta 與正式站分開保存，請使用 Beta 同步碼。':''}持有同步碼的人可以修改玩家名稱、存取收藏與騎乘紀錄，請勿分享。</p>
+   <p>${playerAccount.beta?'Beta 與正式站分開保存，請使用 Beta 同步碼。':''}持有同步碼的人可以修改玩家名稱、存取騎乘紀錄，請勿分享。</p>
   </section>
   <p id="profileFeedback" role="status"></p>
- </section>`,backToRoom?'返回公開房間':done?'返回完騎紀錄':paused?'繼續騎乘':'返回車庫',close);
+ </section>`,backToRoom?'返回公開房間':paused?'繼續騎乘':'返回車庫',close);
  $('close').onclick=close;
  const root=$('profilePanel'),input=$('profileName'),code=$('privateCode'),restore=$('restoreCode');
  const msg=$('profileFeedback'),edit=$('profileEdit'),sync=$('profileSync');
@@ -186,14 +185,14 @@ function showProfile({backToRoom}={}){
   if(!alias.value||alias.value===alias.defaultValue)alias.value=alias.defaultValue=publicRoom.alias||roomIdentity.read();
   $('profileSave').textContent=user?'更新玩家名稱':'儲存玩家名稱';
   $('privacyLabel').textContent=user?'已啟用跨裝置同步':'線上紀錄';
-  $('profilePrivacy').textContent=user?'收藏與個人紀錄已綁定同步碼。':'啟用後可同步收藏、個人最佳時間與騎乘軌跡。';
+  $('profilePrivacy').textContent=user?'個人紀錄已綁定同步碼。':'啟用後可同步個人最佳時間與騎乘軌跡。';
   $('profileRegister').hidden=!!user||!online;
   $('myCode').hidden=!user;
   $('syncState').textContent=librarySync.message;
-  $('restoreForm').hidden=!online||!!user&&(done||paused);
+  $('restoreForm').hidden=!online||!!user&&(paused);
   $('syncGuide').textContent=!online?'請在遊戲網站使用跨裝置同步。':
    !user?'新玩家可到「騎士資料」啟用線上紀錄。已有同步碼可直接登入。':
-   done||paused?'可在另一部裝置貼上這組同步碼。切換其他身分請先回車庫，以免影響這趟紀錄。':
+   paused?'可在另一部裝置貼上這組同步碼。切換其他身分請先回車庫，以免影響這趟紀錄。':
    '先在原裝置完成同步，再到新裝置貼上同步碼。切換身分前請先保存自己的同步碼。';
   if(playerAccount.temporary)msg.textContent='瀏覽器無法保存身分，請立即複製同步碼。'
  }

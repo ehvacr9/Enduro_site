@@ -49,8 +49,7 @@
    if(token!==generation)return;
    renderer.resetState();renderer.setRenderTarget(null);
    renderer.shadowMap.needsUpdate=true;camReset=true;
-   if(crystalViewer.active)crystalViewer.frame(0,performance.now());
-   else if(mode==='garage')displayGarage(0);
+   if(mode==='garage')displayGarage(0);
    else if(mode==='fly'){
     await aerial.prepare();
     if(token!==generation)return;

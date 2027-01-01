@@ -3670,3 +3670,27 @@ body:has(#introGuide[open] #introCard[data-dock=garage]) #launch{visibility:visi
  #garageBar #routeSelect #routeDist{display:none}
  #garageBar #routeSelect #routeLabel{line-height:1.17}
 }
+
+.guideTools{position:absolute;z-index:5;display:flex;gap:5px;left:50%;transform:translateX(-50%);top:10px;padding:4px;background:#0b2429ed;border:1px solid #739b8e77;border-radius:10px;box-shadow:0 3px 14px #001a1d55;pointer-events:auto}
+.guideTools select,.guideTools button{height:40px;border:1px solid #95baaf55;border-radius:6px;background:#163639;color:#fff7e8;font:bold 14px system-ui;padding:0 10px;white-space:nowrap}
+.guideTools button[aria-pressed=true]{background:#8bf5ce;color:#083b31}
+.guideTools button:disabled{opacity:.7}
+#airGuide{top:calc(var(--panelGap) + 52px)}
+@media(max-width:760px),(max-height:490px){
+ .guideTools select,.guideTools button{font-size:12px;height:35px;padding:0 6px}
+ .guideTools select{width:146px}
+ #airGuide{top:calc(52px + env(safe-area-inset-top))}
+}
+
+.guideTools{align-items:center}
+.guideTools select{appearance:none;-webkit-appearance:none;padding-right:21px;background:#173b3c url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 7'%3E%3Cpath d='M1 1l5 5 5-5' stroke='%238bf5ce' fill='none' stroke-width='1.5'/%3E%3C/svg%3E") no-repeat right 6px center/11px 7px}
+#atlasGuide button[aria-pressed=true]{background:#8bf5ce;color:#083b31}
+@media(orientation:portrait){
+ #air.touchFlight #airGuide{left:auto;right:8px;transform:none;top:calc(max(8px,env(safe-area-inset-top)) + 52px);max-width:calc(100% - var(--mapW) - 30px)}
+ #air.touchFlight #airGuide select{min-width:0;flex:1}
+ #air.touchFlight #airGuide:not([hidden])+#airRead{top:calc(max(8px,env(safe-area-inset-top)) + 102px)}
+}
+#rideList{display:grid;gap:8px;padding-top:12px}
+#rideList article,#rideList button{display:grid;grid-template-columns:1fr auto;gap:6px;padding:14px;border-radius:10px;text-align:left;background:#163537;border:1px solid #78a89644;color:#fff7e7;font-size:15px;height:auto}
+#rideList small{grid-column:1/-1;color:#afcdc4;line-height:1.6}
+#rideList strong{color:#8ef5d0}

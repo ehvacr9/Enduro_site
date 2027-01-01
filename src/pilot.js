@@ -8,7 +8,7 @@ function togglePilot(){
  if(p.air||p.activeLift||p.walk.hold){tell('車身穩定後再啟用自動駕駛',1.4);return}
  const guide=trailTraffic.driver();
  if(!guide){tell('請回到路線旁再啟用自駕，可按 R 救援',2);return}
- clearKeys();record.assisted=true;record.trace=null;p.pilot=guide;p.dab=null;p.dabWait=p.pegTime=0;started=true;
+ clearKeys();record.assisted=true;p.pilot=guide;p.dab=null;p.dabWait=p.pegTime=0;started=true;
  // 先取得有效路線再啟動。沿用手動的冷、熱車流程，接火前不移動領航點。
  if(p.stalled||p.cranking||p.neutral){
   p.clutch=1;

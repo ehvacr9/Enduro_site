@@ -14,6 +14,22 @@ const {pathToFileURL}=require('node:url'),path=require('node:path'),fs=require('
   await page.screenshot({path:dir+'/'+name+'.png'});console.log(name)
  }
  try{
+  const script=fs.readFileSync('dist/game.js','utf8').replace('thumbnails();choose(0);',`
+   window.checkForest=async()=>{
+    const config={bike:0,route:0,weather:0},id=rideKey(config),date=1650000000000;
+    const best={time:12500,date,metres:1250,peak:48,falls:0,rescues:0,splits:[]};
+    const path=new Int16Array([0,0,0,0,0,16,0,0,0,0,10,20,12500,0,20,0,0,0,0,0]);
+    await rideHistory.merge([{id,first:date,total:1,own:1,best,path}]);
+    rideLog.start();trip.metres=432;p.v=10;rideLog.tick(1);rideLog.save();
+    const previous=p;p={...at(finish),v:2,walk:{speed:0}};
+    for(let i=0;i<forestIndex;i++){
+     switchRoute(i);navigate(step);
+     if(!plan.free||forestGuide.active!==trails[i]||check||p.finishShot||trip.metres!==432)throw Error('exploration changed')
+    }
+    p=previous;switchRoute(forestIndex)
+   };
+   thumbnails();choose(0);`);
+  await page.route(/\/game\.js(?:\?.*)?$/,r=>r.fulfill({contentType:'text/javascript',body:script}));
   await page.goto(pathToFileURL(path.resolve('dist/index.html')).href);
   await page.click('#introSkip');
   const original=await page.textContent('#routeLabel');
@@ -23,7 +39,7 @@ const {pathToFileURL}=require('node:url'),path=require('node:path'),fs=require('
   await shot('taiwan');
   await page.keyboard.press('Escape');await page.waitForSelector('#island',{state:'hidden'});
   await page.click('#routeSelect');await page.click('#twPlaces button:first-child');
-  await page.waitForSelector('#beginnerRoute[aria-pressed=true]');
+  await page.waitForSelector('#beginnerRoute');
   await page.click('#coastalTrial');await page.click('#twCoast');
   await page.waitForSelector('#planSpot option:nth-child(8)',{state:'attached'});
   await page.click('#planCancel');
@@ -31,7 +47,12 @@ const {pathToFileURL}=require('node:url'),path=require('node:path'),fs=require('
   await page.click('#routeSelect');await page.click('#twCoast');await page.click('#lockRoute');
   assert.equal(await page.textContent('#routeLabel'),'水牛坑');
   await page.click('#routeSelect');await page.click('#twForest');await page.click('#lockRoute');
-  assert.equal(await page.textContent('#routeLabel'),'新手主線');
+  assert.equal(await page.textContent('#routeLabel'),'自由探索');
+  await page.evaluate(()=>checkForest());
+  await page.click('#collect');
+  assert.match(await page.innerText('#rideList'),/432 m/);
+  await page.click('#rideList button');await page.waitForSelector('#bestMap');
+  await shot('legacy');await page.click('#backToShelf');await page.click('#close');
   assert.deepEqual(errors,[]);
   console.log('Passed keyboard, cards, both live markers, cancel and route confirmation')
  }finally{await browser.close()}

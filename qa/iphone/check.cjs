@@ -182,7 +182,7 @@ async function exercise(browser,id,[device,...sizes]){
   if(key==='game.js'){
    // Local QA only. Enter the actual single-practice and finish handlers without a full lap.
    const body=fs.readFileSync('dist/game.js','utf8').replace('thumbnails();choose(0);',
-    `window.qaRide=()=>({mode,elapsed,x:p.x,z:p.z,v:p.v,beat:countNumber,eye:airCam.position.toArray(),yaw:flight.yaw,pitch:flight.pitch});
+    `window.qaRide=()=>({mode,elapsed:trip.metres,x:p.x,z:p.z,v:p.v,beat:countNumber,eye:airCam.position.toArray(),yaw:flight.yaw,pitch:flight.pitch});
     window.qaDrill=key=>{pauseRide();check=plan.targets.length;retryLesson(key==='leg'?legLesson:liftLesson)};
     window.qaWrongTurn=()=>{
      const loop=record.station.eight,m=loop.first-6,q=along((loop.right+loop.second)/2-7);
@@ -205,11 +205,12 @@ async function exercise(browser,id,[device,...sizes]){
     };
     window.qaKidsHill=spur=>{
      const s=spur?span(26,.24):marks[115]+4;
-     clearKeys();resetState(s);started=true;rememberRide();p.nav=closestRoute(p.x,p.z,false);camReset=true
+     clearKeys();resetState(s);started=true;rememberRide();p.nav=null;camReset=true
     };
-    window.qaTimedFinish=()=>{
-     started=true;elapsed=242.16;check=plan.targets.length;
-     complete();if(p.finishShot)endFinishShot()
+    window.qaGuided=()=>guideGroup.visible&&arrows.count>0;
+    window.qaCross=()=>{
+     resetState(finish);started=true;navigate(step);
+     return plan.free&&mode==='ride'&&!p.finishShot&&check===0
     };
     window.qaCourse=()=>['cones','entry','strips','approach','logs'].map(k=>practiceMarkers?.visible&&practiceMarkers[k].visible?practiceMarkers[k].count:0);
     thumbnails();choose(0);`);
@@ -336,7 +337,25 @@ async function exercise(browser,id,[device,...sizes]){
   await tap('#next');await wait('#list .choice:nth-child(2)[aria-pressed=true]');await tap('#prev');
   await tap('#routeSelect');await wait('#island[open]');
   await shot('taiwan','#island','#twForest #twCoast #islandExit #twSchool','.twTag:not(.live)');
-  await tap('#twForest');await wait('#beginnerRoute[aria-pressed=true]');
+  await tap('#twForest');await wait('#beginnerRoute');
+  if(process.env.QA_FOREST==='1'){
+   await shot('forest-plan','#planner','#lockRoute #beginnerRoute');
+   await tap('#lockRoute');assert.equal(await page.textContent('#routeLabel'),'自由探索');
+   await tap('#collect');await wait('#rideList');await shot('history','#modal','#rideList #close');await tap('#close');
+   await tap('#start');await wait('#chooseArrows',180000);await tap('#chooseArrows');await wait('#padStart',180000);
+   await resize(upright);await settle();await tap('#miniOpen');await wait('#atlas[open]');
+   await page.selectOption('#atlasGuide select','0');await shot('forest-map','#atlas','#atlasGuide');
+   await tap('#atlasGuide button');await wait('#atlasGuide button[aria-pressed=false]');
+   await tap('#atlasExit');await tap('#rideFly');await wait('#airReset',180000);
+   await page.waitForSelector('#loader',{state:'hidden',timeout:180000});
+   await page.selectOption('#airGuide select','1');await wait('#airGuide button[aria-pressed=true]');
+   await shot('forest-flight','#air','#airBack #airMap #airGuide #airMini #airSpot');
+   await tap('#airGuide button');await tap('#airGuide button');await tap('#airBack');await wait('#hud');
+   await page.waitForFunction(()=>qaGuided());
+   await tap('#miniOpen');assert.equal(await page.inputValue('#atlasGuide select'),'1');
+   await tap('#atlasGuide button');await tap('#atlasExit');
+   await page.waitForFunction(()=>!qaGuided());assert.ok(await page.evaluate(()=>qaCross()));return
+  }
   await tap('#coastalTrial');await tap('#twSchool');await wait('#lessonRoute[aria-pressed=true]');
   assert.ok(await page.isVisible('#routeNote')&&await page.isHidden('#routeBrief'));
   const peek=await page.isVisible('#routePeek');
@@ -402,7 +421,7 @@ async function exercise(browser,id,[device,...sizes]){
   await tap('[data-snapshot=boot]');
   assert.match(await page.innerText('#viewReadings'),/畫布/);
   await tap('#viewReturn');await tap('#close');
-  await panel('collect','shelf','#shelfBike');
+  await panel('collect','history','#rideList');
   await tap('#kitOpen');await wait('#kitBack');await page.waitForTimeout(800);
   await shot('kit','#wardrobe','#kitBack #kitApply #kitRack');
   const labels=page.locator('#kitLabels button');
@@ -575,7 +594,7 @@ async function exercise(browser,id,[device,...sizes]){
     const now=qaRide();
     return now.elapsed>elapsed&&Math.hypot(now.x-x,now.z-z)>.1
    },frozen);
-   console.log('Timed ride rotated at',frozen.elapsed,'s, speed',frozen.v,'m/s, then continued')
+   console.log('Exploration rotated at',frozen.elapsed,'m, speed',frozen.v,'m/s, then continued')
   }
   if(id==='app'){
    await tap('#home');await tap('#confirmOK')
@@ -587,16 +606,8 @@ async function exercise(browser,id,[device,...sizes]){
      await shot(name,'#hud','#padGas #padClutch #pause','#dash,#course,#timebox')
     }
    }
-   await page.evaluate(()=>qaTimedFinish());await wait('#crystalContinue');
-   assert.ok(await page.isHidden('#actionConfirm'));await tap('#crystalContinue');
-   await wait('#return');
-   assert.ok(await page.isHidden('#actionConfirm'));
-   await shot('finish','#modal','#finishProfile #return #accept');
-   await tap('#finishProfile');await wait('#profileName');
-   assert.equal(await page.inputValue('#profileName'),'');
-   assert.equal(await page.innerText('#profileSave'),'儲存玩家名稱');
-   await shot('finish-profile','#modal','#profileName #profileSave #close','#nameHint');
-   await tap('#accept');await wait('#return');await tap('#return')
+   assert.ok(await page.evaluate(()=>qaCross()));
+   await tap('#home');await tap('#confirmOK')
   }
   await wait('#start');
   if(id==='app'||id==='se'){
@@ -617,10 +628,10 @@ async function exercise(browser,id,[device,...sizes]){
    await shot('main-route','#introGuide','#beginnerRoute','#introCard,#beginnerRoute');
    await tap('#beginnerRoute');await wait('#introGuide[data-task=lockRoute]');
    await shot('route-confirm','#introGuide','#lockRoute','#introCard,#lockRoute,#routeBrief');
-   assert.match(await page.innerText('#planNums'),/新手主線.*km[\s\S]*檢查點/);
+   assert.match(await page.innerText('#planNums'),/新手主線.*km[\s\S]*自由探索/);
    assert.ok(await page.isVisible('#routeBrief')&&await page.isHidden('#routeNote'));
    assert.ok(await page.locator('#routeScroll').evaluate(el=>el.scrollHeight<=el.clientHeight+1&&el.scrollWidth<=el.clientWidth+1),'guided route text clipped');
-   await tap('#lockRoute');assert.equal(await page.innerText('#routeLabel'),'新手主線');
+   await tap('#lockRoute');assert.equal(await page.innerText('#routeLabel'),'自由探索');
    assert.equal(await page.innerText('#introNumber'),'14 / 14');
    await next();
    await tap('#routeSelect');await tap('#twForest');await wait('#lockRoute');

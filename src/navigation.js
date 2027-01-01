@@ -14,17 +14,17 @@ function spurDetail(rider){
  for(let line of twinSpurs)focus=max(focus,1-smooth(11,64,hypot(rider.x-line.mid.x,rider.z-line.mid.z)-line.half));
  return focus
 }
-function chosenSpur(rider){
+function chosenSpur(rider,route=plan){
  let line=twinSpurs.find(q=>q.id===roadID(rider.s));
  if(!line||rider.distance>width(rider.s)+1.1)return null;
- let stage=plan.stages.find(t=>t.a<=line.a&&t.b>=line.b);
+ let stage=route.stages.find(t=>t.a<=line.a&&t.b>=line.b);
  if(!stage)return null;
  return {...line,m0:stage.begin+line.a-stage.a,m1:stage.begin+line.b-stage.a}
 }
-function guidePoint(m,line){
+function guidePoint(m,line,route=plan){
  if(plan.lesson&&record.station?.gates)return coneLine(m);
  if(line&&m>=line.m0&&m<=line.m1)return at(span(line.id,(m-line.m0)/(line.m1-line.m0)));
- return along(m)
+ return along(m,route)
 }
 // 共用實體路段。計時路線自行定義順序及騎乘方向。
 const whole=(id,reverse=false)=>[span(id,Number(reverse)),span(id,Number(!reverse))];
@@ -44,7 +44,8 @@ function directedAt(s,dir){
  if(dir<0){q.fx*=-1;q.fz*=-1;q.heading=delta(q.heading+PI);q.reversePath=true}
  return q
 }
-let selectedTrail=0,plan=trails[0],mileage=0,guideGroup,activeFlag,arrows,previousFlag=-1;
+const forestIndex=trails.findIndex(r=>r.free);
+let selectedTrail=forestIndex,plan=trails[forestIndex],mileage=0,guideGroup,activeFlag,arrows,previousFlag=-1;
 const lessonRoute={
  lesson:true,short:'新手教學',title:'新手教學・虛擬訓練場',brief:'在獨立場地練習換檔、轉向與煞停',
  note:'從起步直線出發，繞錐後降檔進彎，在八字廣場練左右出腿，再站立過丘、抬輪越障。最後在橘框內煞停，重新起步通過終點。無車流、不計時，完訓可單項重練。',cues:[],
@@ -52,7 +53,7 @@ const lessonRoute={
  cp:[66,132,210,370,460,academy.south+90,academy.south+222,academy.west+32,academy.end].map(m=>academy.start+m)
 };
 const lessonLandmarks=academy.stations.slice(2,-1).map(([m,name],i)=>[academy.start+m,name,i%2?1:-1]);
-// 路線鎖定包含教學，收藏仍只讀原來的路線編號。
+// 保留舊版路線編號，讓歷史軌跡仍能對應原路線。
 const garageRoutes=[...trails,lessonRoute];
 function garageRouteIndex(){return garageRoutes.indexOf(plan)}
 for(let path of garageRoutes){
@@ -173,18 +174,18 @@ function along(m,route=plan){
  }
  return route.lesson?route.nodes.at(-1):at(finish)
 }
-function closestRoute(x,z,bounded=true){
- let dist=Infinity,node=plan.nodes[0],until=bounded?(plan.targets[check]?.metres??plan.len)+(plan.lesson?16:4):Infinity;
+function closestRoute(x,z,bounded=true,route=plan){
+ let dist=Infinity,node=route.nodes[0],until=bounded?(route.targets[check]?.metres??route.len)+(route.lesson?16:4):Infinity;
  // 中央交叉和出口會兩次經過同一位置，僅在上一個導航點附近尋找。
  // 騎過兩個圓以後可直接重接直路，漏做動作也不會把玩家困在練習區。
- const loop=bounded&&plan.lesson&&record.station?.eight;
+ const loop=bounded&&route.lesson&&record.station?.eight;
  const last=loop&&p.nav?.metres;
  // 遠端迴轉走寬一點仍要指向回程，往減速丘騎離時才切回直路。
  const follow=loop&&last>=loop.begin-5&&last<loop.end&&academy.pad.along(x,z)<loop.far+13;
- for(let n of plan.nodes){
+ for(let n of route.nodes){
   if(n.metres>until)break;
   if(follow&&(n.metres>last+7||n.metres<last-6))continue;
-  if(bounded&&check>0&&n.metres<plan.targets[check-1].metres-24)continue;
+  if(bounded&&check>0&&n.metres<route.targets[check-1].metres-24)continue;
   let d=(x-n.x)**2+(z-n.z)**2;
   if(d<dist){dist=d;node=n}
  }
@@ -266,7 +267,11 @@ function trackEight(loop,prev,next){
 }
 function switchRoute(id){
  if(mode!=='garage'||!garageRoutes[id])return;
- plan=garageRoutes[id];if(!plan.lesson&&!plan.coastal)selectedTrail=id;
+ plan=garageRoutes[id];
+ if(!plan.lesson&&!plan.coastal){
+  selectedTrail=id;plan=trails[forestIndex];
+  forestGuide.select(id)
+ }
  drawTrackLayout(plan);
  $('routeLabel').textContent=plan.short;$('routeDist').textContent=kmText(plan);
 }
@@ -310,9 +315,10 @@ function weavingAt(loop,m){
 }
 function updateGuide(time){
  if(!worldReady)return;
- guideGroup.visible=!plan.free&&check<plan.targets.length;
+ const route=forestGuide.active||plan;
+ guideGroup.visible=!route.free&&(plan.lesson?check<plan.targets.length:true);
  if(!guideGroup.visible)return;
- let branch=chosenSpur(p),cp=plan.lesson&&record.station?record.station.end:plan.targets[check],q=p.nav||closestRoute(p.x,p.z);
+ let branch=chosenSpur(p,route),cp=plan.lesson&&record.station?record.station.end:plan.targets[check],q=plan.lesson?p.nav||closestRoute(p.x,p.z):closestRoute(p.x,p.z,false,route);
  const loop=plan.lesson&&record.station?.eight;
  const weaving=weavingAt(loop,q.metres);
  const parking=plan.lesson&&check===plan.targets.length-1;
@@ -320,39 +326,28 @@ function updateGuide(time){
  const from=max(0,floor(q.metres/spacing)+(weaving?1:-1));
  const cache=arrows.userData,path=q.rejoin?.path;
  cache.eye.set(p.x,p.z);cache.clock.value=time;
- if(cache.path!==path||cache.plan!==plan||cache.spacing!==spacing||cache.from!==from||cache.spur!==branch?.id||cache.cp!==cp||cache.groove!==wx.groove||cache.level!==wx.level){
+ if(cache.path!==path||cache.plan!==route||cache.spacing!==spacing||cache.from!==from||cache.spur!==branch?.id||cache.cp!==cp||cache.groove!==wx.groove||cache.level!==wx.level){
   const {marker,phase}=cache;
   arrows.count=0;
   for(let i=0;i<phase.count;i++){
    if(weaving&&i>=6)break;
    const m=(from+i)*spacing;
-   if(m>=plan.len||(!plan.lesson||record.drill)&&m>cp.metres+9)break;
+   if(m>=route.len||record.drill&&m>cp.metres+9)break;
    // 從前一關接近時先只顯示入口，不讓回程箭頭堆在同一塊柏油上。
    if(plan.eight&&!weaving&&q.metres<plan.eight.begin&&m>plan.eight.begin+12)break;
-   const a=path?path[i+1]:arrowPoint(guidePoint(m,branch));
+   const a=path?path[i+1]:arrowPoint(guidePoint(m,branch,route));
    let y=footprint(a.x,a.z,.025).y;
    const depth=path?0:puddle(a.s,a.d||0);if(depth>.001)y=max(y,getHeight(a.x,a.z)+depth+.039);
-   const l=path?path[i]:guidePoint(m-.55,branch),r=path?a:guidePoint(m+.55,branch);
+   const l=path?path[i]:guidePoint(m-.55,branch,route),r=path?a:guidePoint(m+.55,branch,route);
    const theta=Math.atan((getHeight(r.x,r.z)-getHeight(l.x,l.z))/(path?1.8:1.1));
    const heading=path?a.heading:parking||weaving||record.station?.gates?atan2(r.x-l.x,l.z-r.z):a.heading;
    marker.position.set(a.x,y+.083,a.z);marker.rotation.set(-PI/2+theta,-heading,0,'YXZ');
    marker.updateMatrix();arrows.setMatrixAt(i,marker.matrix);phase.setX(i,m);arrows.count++
   }
   phase.needsUpdate=arrows.instanceMatrix.needsUpdate=true;
-  Object.assign(cache,{plan,path,from,spacing,spur:branch?.id,cp,groove:wx.groove,level:wx.level})
+  Object.assign(cache,{plan:route,path,from,spacing,spur:branch?.id,cp,groove:wx.groove,level:wx.level})
  }
- activeFlag.visible=!plan.lesson;
- if(plan.lesson)return;
- if(previousFlag!==check){
-  let c=activeFlag.material.map.image,g=c.getContext('2d');g.clearRect(0,0,256,192);
-  g.fillStyle='#0b2928ea';g.strokeStyle='#65ffe1';g.lineWidth=7;g.beginPath();g.roundRect(13,18,230,103,23);g.fill();g.stroke();
-  g.textAlign='center';g.fillStyle='#eaffe6';g.font='bold 58px Arial';g.fillText('CP '+pad(check+1),128,91);
-  g.fillStyle='#65ffe1';g.beginPath();g.moveTo(86,140);g.lineTo(170,140);g.lineTo(128,181);g.fill();
-  activeFlag.material.map.needsUpdate=true;previousFlag=check
- }
- let dist=hypot(cp.x-p.x,cp.z-p.z),k=clamp(.62+dist*.026,.71,2.44);
- activeFlag.position.set(cp.x,getHeight(cp.x,cp.z)+1.4+k+.15*sin(time*2.9),cp.z);activeFlag.scale.set(2.5*k,1.875*k,1);
- activeFlag.material.opacity=1-smooth(60,103,dist)
+ activeFlag.visible=false
 }
 function navigate(h){
  mileage+=(p.v+p.walk.speed)*h;
@@ -360,21 +355,7 @@ function navigate(h){
  const loop=plan.lesson&&record.station?.eight,next=closestRoute(p.x,p.z);
  p.nav=loop?trackEight(loop,p.nav,next):next;
  if(!p.nav.rejoin&&p.nav.dist<max(1.6,width(p.nav.s))&&!p.air)p.lastOnLine=p.nav;
- let cp=plan.targets[check];
- if(!cp)return;
- let dx=p.x-cp.x,dz=p.z-cp.z;
- if(plan.lesson){lessonPractice(h);return lessonStep(h)}
- // 最後一關要穿過停車場計時線，其他路口保留轉彎餘裕。
- const finalGate=check===plan.targets.length-1;
- const narrow=roadID(cp.s)===6||roadID(cp.s)===8?2.22:max(4.1,width(cp.s)+1);
- const passed=finalGate?abs(dx*cp.fx+dz*cp.fz)<.49&&abs(dx*cp.fz-dz*cp.fx)<width(cp.s)+.26:hypot(dx,dz)<narrow;
- if(passed){
-  record.splits?.push(floor(elapsed*100+1e-6));
-  if(!finalGate)record.trace?.sample(p,elapsed,0,true);
-  check++;p.nav=closestRoute(p.x,p.z);
-  if(check===plan.targets.length){chime(true);complete();return}
-  chime();tell('通過 '+pad(check)+'　'+fieldName(plan.targets[check].s),1.48)
- }
+ if(plan.lesson&&plan.targets[check]){lessonPractice(h);return lessonStep(h)}
 }
 // 提早接合或繞完最後一錐就能換提示。實際過線、救援與碰撞仍只讀 check。
 function guideIndex(){
@@ -396,7 +377,7 @@ function navHUD(){
  hudText('meters',plan.free?'探索 '+round(mileage)+' m':plan.short+'　'+kmText(plan));
  $('progress').style.width=plan.free?'0%':clamp(index/plan.targets.length)*100+'%';
  if(plan.lesson)lessonHUD();
- hudText('checks',(plan.lesson?(cp?'新手教學':'完成 '+check+' / '+plan.targets.length):plan.free?'自由探索':'檢查點 '+check+' / '+plan.targets.length)+'　救援 '+rescues);
+ hudText('checks',(plan.lesson?(cp?'新手教學':'完成 '+check+' / '+plan.targets.length):forestGuide.active?.short||'自由探索')+'　救援 '+rescues);
  if(cp){
   const aim=plan.lesson?lessonAim(cp):cp;
   $('needle').style.transform='rotate('+delta(atan2(aim.x-p.x,p.z-aim.z)-(helmetActive()?sightYaw:p.heading))+'rad)';

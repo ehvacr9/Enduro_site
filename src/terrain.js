@@ -119,7 +119,6 @@ function onRearWheel(h,brake,v,tire){
   p.runDist+=v*h;record.bestLift=max(record.bestLift,p.runDist);record.bestTime=max(record.bestTime,p.runTime)
  }
  if(!p.finishShot&&p.lift>ceilingAngle()){
-  record.trace?.sample(p,elapsed,fallPoint);
   p.backTime=1.31;p.turnOver=p.lift;p.activeLift=false;p.throttle=0;
   p.kick=.51;p.impulse=0;p.slip=0;p.v*=.35;record.loops++;
   hit('wood',.86);tell('向後翻車　正在返回路線',1.37);camReset=true;return

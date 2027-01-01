@@ -368,7 +368,7 @@ function restoreFlightPractice(){
 async function enterFlight(withMouse=true){
  if(!['plan','ride','garage'].includes(mode)||!$('modal').hidden)return;
  if(mode!=='ride')rideDisplay.start();
- const a=flight;a.from=mode;a.index=mode==='plan'?scout.index:garageRouteIndex();
+ const a=flight;a.from=mode;a.index=mode==='plan'?scout.index:forestGuide.active?trails.indexOf(forestGuide.active):garageRouteIndex();
  a.restoreMap=atlasState.open;a.point=null;cancelPlanInput();settlePlanTurn();closeAtlas();leaveGaragePreview();clearKeys();spin=0;mouse=null;
  plume.clear();hideBoundary();mode='loading';soundSet();startLoading(true);
  try{
@@ -419,7 +419,7 @@ async function enterFlight(withMouse=true){
   $('airBack').querySelector('span').textContent=a.from==='ride'?'返回騎乘':a.from==='plan'?'返回選路':'返回車庫';
   fillSpots('airSpot',r,'飛往地標');$('airReset').title=a.from==='ride'?'回到車輛 (R)':'初始飛行位置 (R)';
   a.lines=true;$('airLines').setAttribute('aria-pressed',true);
-  mode='fly';if(publicRoom.active)soundSet();resize();sizeFlight();airHome();last=performance.now();a.lastDraw=0;flyFrame(0,last);
+  mode='fly';a.preview=a.index;forestGuide.render();if(publicRoom.active)soundSet();resize();sizeFlight();airHome();last=performance.now();a.lastDraw=0;flyFrame(0,last);
   $('airHelp').hidden=!touchRide;
   if(touchRide)$('airBack').setAttribute('aria-label',$('airBack').querySelector('span').textContent);
   setLoading(100,'飛行視角就緒');$('loader').hidden=true
@@ -464,7 +464,7 @@ function leaveFlight(){
   $('hud').hidden=false;camReset=true;hudTimer=0;view(.01);hud(0);showBoundary();
   if(a.restoreMap)openAtlas()
  }else if(mode==='plan'){
-  $('planner').hidden=false;resizePlan()
+  $('planner').hidden=false;if(scout.index!==a.index)selectPlan(a.index,false);else resizePlan()
  }else{$('menu').hidden=$('back').hidden=false;resize()}
  soundSet();last=performance.now()
 }

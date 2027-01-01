@@ -37,7 +37,7 @@ function showRideChart(sheet,card,data,bike,r,w){
  for(const k of events)stops.push({k,label:data[k+5]&fallPoint?'倒車':'救援'});
  stops.push({k:last,label:'終點'});stops.sort((a,b)=>a.k-b.k);
  sheet.innerHTML=`
-  <div class="historyHead"><button id="backToShelf">${icon('left')}收藏架</button><strong>${route.short}</strong>
+  <div class="historyHead"><button id="backToShelf">${icon('left')}騎乘紀錄</button><strong>${route.short}</strong>
    <span>${icon(weatherLabel(w))} ${climateNames[w]}${best.rain?' '+best.rain+'%':''}</span></div>
   <div class="historyGrid">
    <div class="historyMap">
@@ -49,7 +49,7 @@ function showRideChart(sheet,card,data,bike,r,w){
     <div class="pathLegend"><span>實騎軌跡</span><span>規劃路線</span><span>倒車</span><span>救援</span></div>
    </div>
    <div class="historyCard">
-    <div class="historyBike">${globes.globe(bike,r,w)}<div><b>${bikes[bike].make} ${bikes[bike].name}</b><small>首次完騎　${historyDate(card.first)}</small></div></div>
+    <div class="historyBike"><div><b>${bikes[bike].make} ${bikes[bike].name}</b><small>首次完騎　${historyDate(card.first)}</small></div></div>
     ${bestSummary(card)}
     <label for="pathStop">定位到檢查點或事件</label>
     <select id="pathStop" aria-label="定位到檢查點或事件"><option value="">全程</option><option value="picked" hidden>選取的軌跡位置</option>${stops.map(({k,label,t},j)=>'<option value="'+j+'">'+label+'　'+format((t??ticks(k))/100)+'</option>').join('')}</select>

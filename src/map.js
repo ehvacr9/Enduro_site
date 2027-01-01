@@ -42,7 +42,6 @@ function recordTrip(){
  if(t.vehicle!==p){
   if(t.run)putTrailPoint(t.x,t.z);
   t.vehicle=p;t.x=p.x;t.z=p.z;t.run=null;t.version++;
-  record.trace?.sample(p,elapsed,segmentStart);
   mapMotion.turn=mapMotion.hold=miniState.frame=null;alignMapHeading();
   if(atlasState.follow){atlasState.x=p.x;atlasState.z=p.z}
   return
@@ -54,7 +53,6 @@ function recordTrip(){
  // 約半公尺一道線段，急轉或蹬地折返時保留轉折點。
  const corner=oldX*dx+oldZ*dz<0||abs(oldX*dz-oldZ*dx)>.085*hypot(dx,dz);
  if(corner)putTrailPoint(t.x,t.z);
- record.trace?.sample(p,elapsed,0,corner);
  t.x=p.x;t.z=p.z;
  if((p.x-t.run.x)**2+(p.z-t.run.z)**2>=.25)putTrailPoint(p.x,p.z)
 }
@@ -296,8 +294,9 @@ function roadBase(g,f,mini,branch){
  if(!plan.lesson)parkingInk(g,s);
  const weight=clamp(1.6+s*.84,1.75,5.3);
  if(!plan.lesson)geoStroke(g,plan.roads||f.ink(a.roads),s,'#0a2023ce',mini?6.7:weight,mini?'#adbbb6':'#d7e7e6c9',2);
- if(!plan.free){
-  const route=f.ink(plan.ink);
+ const guided=forestGuide.active||plan;
+ if(!guided.free){
+  const route=f.ink(guided.ink);
   if(branch)route.addPath(a.spurs[branch.id]);
   geoStroke(g,route,s,'#092a2ce0',mini?(touchRide?11:9):weight+2.6,'#5affdf',mini?(touchRide?6.5:4.6):2.7)
  }
@@ -311,7 +310,7 @@ function miniRoads(g,f,branch){
  const diameter=768,span=diameter/s;
  // 以對角線留出旋轉餘量。岔路或地圖比例改變時不沿用舊圖。
  const margin=(diameter-hypot(f.w,f.h)-4)/(2*s);
- if(m.route!==plan||m.branch!==branch?.id||m.scale!==s||abs(x-m.x)>margin||abs(z-m.z)>margin){
+ if(m.route!==(forestGuide.active||plan)||m.branch!==branch?.id||m.scale!==s||abs(x-m.x)>margin||abs(z-m.z)>margin){
   const context=image.getContext('2d',{willReadFrequently:true});
   context.clearRect(0,0,image.width,image.height);
   context.save();context.scale(image.width/diameter,image.height/diameter);
@@ -319,7 +318,7 @@ function miniRoads(g,f,branch){
   base.apply(context);context.lineJoin='round';context.lineCap='round';
   roadBase(context,base,true,branch);
   context.restore();
-  m.route=plan;m.branch=branch?.id;m.scale=s;m.x=x;m.z=z
+  m.route=forestGuide.active||plan;m.branch=branch?.id;m.scale=s;m.x=x;m.z=z
  }
  g.drawImage(image,m.x-span/2,m.z-span/2,span,span)
 }
@@ -653,7 +652,7 @@ function openAtlas(){
  $('miniOpen').setAttribute('aria-expanded','true');$('atlas').classList.toggle('roaming',!!plan.free);
  $('mapRoute').hidden=!!plan.free||!plan.nodes?.length;
  $('mapTitle').textContent=plan.short+'　'+kmText(plan);
- sizeAtlas()
+ forestGuide.render();sizeAtlas()
 }
 function closeAtlas(){
  if(!atlasState.open)return;

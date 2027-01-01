@@ -299,7 +299,7 @@ async function settleStartView(){
  }finally{gl.deleteSync(sync)}
 }
 function begin(){
- if(mode!=='garage'&&mode!=='done')return;
+ if(mode!=='garage')return;
  rideDisplay.start();
  leaveGaragePreview();
  // 只在新的一趟重設，救援、暫停和飛行返回時保留 V 切換的視角。
@@ -310,11 +310,11 @@ function begin(){
  requestAnimationFrame(()=>requestAnimationFrame(async()=>{
   try{
    model=models[selected];rideParts(model,true);
-   await prepare(true);await paintLoading(89,'設定車轍與雨量');record={trace:plan.free||plan.lesson?null:new RideTrace(),assisted:false,splits:[],bestLift:0,bestTime:0,loops:0,coat:coats[selected]};
+   await prepare(true);await paintLoading(89,'設定車轍與雨量');record={assisted:false,splits:[],bestLift:0,bestTime:0,loops:0,coat:coats[selected]};
    treadMemory.clear();clearWeatherTrack();wipeLens();changeSky();coastMap.show(plan.coastal);renderer.shadowMap.enabled=true;renderer.shadowMap.type=T.PCFSoftShadowMap;elapsed=check=rescues=accum=hudTimer=0;started=false;clearSpray();
    await paintLoading(94,'繪製起點');model.root.traverse(o=>{if(o.isMesh&&!o.material.transparent){o.castShadow=true;o.receiveShadow=true}});world.add(model.root);resetState(plan.coastal?plan.spawn.s:plan.lesson?plan.nodes[0].s:launchS,true);
    if(publicRoom.active)publicRoom.spawn();
-   resetTrip();
+   resetTrip();rideLog.start();
    $('hud').classList.toggle('training',!!plan.lesson);$('coach').hidden=!plan.lesson;
    if(plan.lesson){
     trailTraffic.clear();
@@ -373,13 +373,14 @@ function begin(){
  }))
 }
 function garageMode(){
+ rideLog.save();
  coastMap.show(false);
  clearPracticeArea();
  if(touchRide)tiltSteering.parked(true);
  rideDisplay.park();
  clearRideSounds();
  if(model)rideParts(model,false);
- record.trace=null;trailTraffic.clear();
+ trailTraffic.clear();
  plume.clear();hideBoundary();closeAtlas();mode='garage';runConfig=null;renderer.shadowMap.enabled=false;clearKeys();soundSet();$('modal').hidden=$('hud').hidden=true;
  $('menu').hidden=$('back').hidden=false;
  $('hud').classList.remove('training');$('coach').hidden=true;
@@ -388,7 +389,7 @@ function garageMode(){
  choose(selected);resize();displayGarage(0);
  orientationGuide.onGarage()
 }
-// 教學與計時路線共用完成鏡頭。過線即鎖住操作，結算視窗等視野復原再開啟。
+// 教學完成鏡頭。過線即鎖住操作，結算視窗等視野復原再開啟。
 function startFinishShot(){
  navHUD();
  if(matchMedia('(prefers-reduced-motion: reduce)').matches||document.hidden)return endFinishShot();
@@ -409,33 +410,13 @@ function endFinishShot(){
  p.finishShot=null;
  $('hud').inert=$('scene').inert=false;
  if(plan.lesson)return finishLesson();
- mode='done';mixTraffic();clearKeys();
- showFinish();
- // 只在過線後進入結算的這一次揭曉。重開成績或同步收藏不播放。
- const reveal=record.collection==='新收藏'&&!document.hidden;
- if(audio)scheduleAudioIdle(reveal?2600:1100);
- if(reveal)crystalViewer.open(runConfig.bike,runConfig.route,runConfig.weather,true);
 }
-function complete(){
- if(mode!=='ride'||!runConfig||!started||plan.lesson||plan.free||record.saved||check!==plan.targets.length||!Number.isFinite(elapsed)||elapsed<=0)return;
- // 在最後一個檢查點的物理步儲存軌跡、分段和成績。網路或本機寫入都不必等動畫。
- closeAtlas();hudTimer=0;hudText('clock',format(elapsed));
- if(audio)master.gain.setTargetAtTime(0,audio.currentTime+.62,.07);
- record.collection=globes.award(runConfig);
- const finished=record;
- finished.saved=rideHistory.finish(runConfig,globes.first(runConfig));
- finished.saved.then(result=>{
-  finished.personal=result;librarySync.sync();
-  if(record===finished&&mode==='done'&&$('finishBest'))finishBest()
- });
- startFinishShot()
-}
-$('collect').onclick=globes.show;$('profileOpen').onclick=showProfile;
+$('collect').onclick=rideLog.show;$('profileOpen').onclick=showProfile;
 $('pilot').onclick=togglePilot;
 $('keys').onclick=$('rideKeys').onclick=showKeys;$('pause').onclick=controls;$('start').onclick=begin;$('info').onclick=info;$('home').onclick=confirmHome;
 window.addEventListener('keydown',e=>{
  let k=e.code;
- if($('island').open||$('actionConfirm').open||$('menu').inert||$('namePad')?.open||crystalViewer.active||$('introGuide').open||$('steeringChoice').open)return;
+ if($('island').open||$('actionConfirm').open||$('menu').inert||$('namePad')?.open||$('introGuide').open||$('steeringChoice').open)return;
  if(e.isComposing||e.keyCode===229)return;
  if(wardrobe.active){wardrobe.keydown(e);return}
  if(mode==='ride'&&p.finishShot){
@@ -475,6 +456,7 @@ window.addEventListener('keydown',e=>{
   e.preventDefault();if(!e.repeat)orientationGuide.review();return
  }
  if(mode==='ride'&&plan.lesson&&k==='KeyU')return;
+ if(e.target.closest?.('.guideTools')&&['ArrowDown','ArrowUp','ArrowLeft','ArrowRight','Space','Enter','Tab'].includes(k))return;
  if(mode==='fly'||mode==='plan'){surveyKey(e);return}
  if(mode==='atlas'){
   if(e.metaKey||e.ctrlKey||e.altKey||k==='Tab'||k==='Enter'||(k==='Space'&&e.target.tagName==='BUTTON'))return;
@@ -638,7 +620,7 @@ function advanceRide(h,time,draw=true){
  while(accum+1e-10>=step&&mode==='ride'){
   readSteering(time-(accum-step*.5)*1000);
   rememberRide();
-  if(!finishing&&started&&!plan.free&&!plan.lesson)elapsed+=step;
+  if(!finishing&&plan.free)rideLog.tick(step);
   simulate(step);
   if(!finishing)recordTrip();
   easeMapHeading(step);accum-=step
@@ -675,7 +657,7 @@ let pendingRender=0,pendingScene=0,frameMode='';
 function tick(time){
  if(graphicsPaused||rideTimer!==null){requestAnimationFrame(tick);return}
  if(!$('countdown').hidden&&mode!=='countdown'&&(mode!=='ride'||time>=nextBeat))$('countdown').hidden=true;
- const now=performance.now(),stage=crystalViewer.active?'crystal':mode;
+ const now=performance.now(),stage=mode;
  if(frameMode!==stage){
   frameMode=stage;pendingRender=pendingScene=0;resetFrameRate()
  }
@@ -683,12 +665,11 @@ function tick(time){
  const deltaTime=clamp((time-last)/1000,0,.125);last=max(last,time);
  pendingRender+=deltaTime;
  if(!draw){
-  if(mode==='ride'&&!crystalViewer.active)pendingScene+=advanceRide(deltaTime,time,false);
+  if(mode==='ride')pendingScene+=advanceRide(deltaTime,time,false);
   else if(mode==='fly')flyFrame(deltaTime,time,false);
   requestAnimationFrame(tick);return
  }
  const h=pendingRender;pendingRender=0;
- if(crystalViewer.active){crystalViewer.frame(h,time);requestAnimationFrame(tick);return}
  if(mode==='countdown')countStart(time);
  else if(mode==='fly'){
   lastChoice=-1;

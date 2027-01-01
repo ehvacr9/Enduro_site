@@ -35,14 +35,14 @@ const orientationGuide=(()=>{
   ['washOil','wash','上油潤滑，看車上的「＋」位置',''],
   ['washRust','wash','防鏽保養，保護外露金屬',''],
   ['washExit','wash','點「去越野」回車庫繼續導覽',''],
-  ['tools','keys','車庫工具列','選天氣、看收藏。到「個人設定」改名或同步紀錄。'],
+  ['tools','keys','車庫工具列','選天氣、看騎乘紀錄。到「個人設定」改名或同步紀錄。'],
   ['routeSelect','map','選擇騎乘路線','點「台灣地圖」，跟著導覽選一條林道。'],
-  ['launch','flag','新手主線已鎖定','開始騎乘，或加入線上房間。']
+  ['launch','flag','自由探索 · 已開啟主線提示','開始騎乘，或加入線上房間。']
  ];
  // 同一個步驟內讓玩家完成選擇和確認，確認前不變更車庫的路線。
  const routeVisit=[
-  ['beginnerRoute','map','點選左側的「新手主線」',''],
-  ['lockRoute','map','點「確認路線」，鎖定新手主線','']
+  ['beginnerRoute','map','選「新手主線」作為探索提示',''],
+  ['lockRoute','map','點「確認選擇」，開啟主線提示','']
  ];
  const inPlanner=id=>id==='beginnerRoute'||id==='lockRoute';
  const previewSteps=new Set(['kitRack','kitPanel','washFlow','washOil','washRust']);

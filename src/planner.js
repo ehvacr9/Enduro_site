@@ -103,14 +103,14 @@ function selectPlan(i,animate=true){
  $('routes').hidden=!!r.coastal;
  scout.spawn=r.spawn;
  for(const btn of $('routes').children)btn.setAttribute('aria-pressed',Number(btn.dataset.route)===i);
- $('routeNote').textContent=r.note;
+ $('routeNote').textContent=r===trails[forestIndex]?'光華坑自由探索。騎乘時開啟地圖或 3D 飛行，隨時選線或切換路線提示。':r.note;
  $('routeNote').dataset.title=r.title;
  $('routeBrief').textContent=r.brief;
  $('routePeek').querySelector('span').textContent=r.brief;
  $('routeScroll').scrollTop=0;
  routeReading();
  const heights=(r.coastal?r.network:r.free?tracks.flatMap(t=>t.list):r.nodes).map(q=>q.y+(r.coastal?0:247));
- $('planNums').innerHTML='<b>'+r.short+' · '+kmText(r)+'</b><span>'+(r.coastal?'水牛坑 · '+kmText(r):r.free?'全路網':r.targets.length+' 個檢查點')+'</span><span>'+(r.lesson?'虛擬訓練場':'海拔 '+round(min(...heights))+'–'+round(max(...heights))+' m')+'</span>';
+ $('planNums').innerHTML='<b>'+r.short+' · '+kmText(r)+'</b><span>'+(r.coastal?'水牛坑 · '+kmText(r):r.free?'全路網':r.lesson?r.targets.length+' 個練習點':'自由探索 · 路線提示')+'</span><span>'+(r.lesson?'虛擬訓練場':'海拔 '+round(min(...heights))+'–'+round(max(...heights))+' m')+'</span>';
  $('planKey').textContent=r.short+'　'+kmText(r);fillSpots('planSpot',r,r.coastal?'選擇起點':r.free?'定位地標':'定位檢查點');
  if(r.coastal)$('planSpot').value=String(r.spots.indexOf(r.spawn));
  resizePlan(true,animate);

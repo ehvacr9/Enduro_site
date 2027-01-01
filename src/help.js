@@ -2,33 +2,6 @@ function format(t){
  const ticks=floor(t*100+1e-6);
  return String(floor(ticks/6000)).padStart(2,'0')+':'+pad(floor(ticks/100)%60)+'.'+pad(ticks%100)
 }
-function finishBest(){
- const target=$('finishBest'),result=record.personal;
- if(!result){target.textContent='正在儲存完騎紀錄…';return}
- const {card,improved,previous,temporary}=result;
- const best=card.best,now=floor(elapsed*100+1e-6);
- const label=record.assisted?'自動駕駛，僅累計完騎次數':
-  improved?(previous?'刷新最佳　快了 '+format((previous-now)/100):'首次個人最佳'):
-  now===best.time?'追平個人最佳':'比最佳慢 '+format((now-best.time)/100);
- target.innerHTML='<div><strong>'+label+'</strong><span>累計完騎 '+card.count+' 次</span></div>'+
-  (best?'<div>個人最佳 <b>'+format(best.time/100)+'</b></div>':'')+
-  (temporary?'<small>無法永久儲存，本次紀錄僅保留在此頁。</small>':'');
- if(improved)$('globePrize').querySelector('.orb').outerHTML=globes.globe(runConfig.bike,runConfig.route,runConfig.weather);
- $('globePrize').classList.toggle('newBest',improved)
-}
-function showFinish(){
- showBox('完騎・'+runConfig.title,
-  '<div class="finishChip"><b>'+b.make+' '+b.name+'</b><span>'+runConfig.weatherText+'</span></div>'+
-  '<div class="finishTime"><strong>'+format(elapsed)+'</strong><span>'+icon('flag')+kmText(plan)+'</span></div>'+
-  '<div class="row">檢查點 '+check+' / '+plan.targets.length+'<span>救援 '+rescues+' 次</span></div>'+
-  '<div class="row">最長孤輪 '+record.bestLift.toFixed(1)+' m<span>後翻 '+record.loops+' 次</span></div>'+
-  '<div id="finishBest" role="status"></div>'+
-  '<button id="globePrize">'+globes.globe(runConfig.bike,runConfig.route,runConfig.weather)+
-  '<span><small>'+record.collection+'　·　'+climateNames[runConfig.weather]+'</small>水晶球收藏架'+globes.prize(runConfig)+'</span>'+icon('right')+'</button>'+
-  '<div id="finishNav"><button id="finishProfile">'+icon('profile')+'個人設定</button><button id="return">'+icon('home')+'回到主畫面</button></div>','開始騎乘',begin);
- finishBest();$('globePrize').onclick=globes.show;
- $('finishProfile').onclick=showProfile;$('return').onclick=garageMode
-}
 // 短訊息可依當下操作更新。只在文字改變時重畫，不延長顯示時間。
 let noticeReader=null,noticeText='';
 function paintNotice(text){
@@ -379,7 +352,7 @@ function routeDetail(route){
 function info(){
  if(plan.lesson)return openLesson();
  if(plan.coastal)return showBox(plan.title,'<p>'+plan.note+'</p><p>環線 '+round(plan.len)+' m　全路網 '+kmText(plan)+'</p>'+plan.spots.map(q=>'<p>'+q.name+'　'+round(q.y)+' m</p>').join(''),'返回',hideBox);
- const route=plan.free?trails[0]:plan,data=route.nodes,ys=data.map(q=>q.y+247);
+ const route=forestGuide.active||(plan.free?trails[0]:plan),data=route.nodes,ys=data.map(q=>q.y+247);
  let climb=0,high=max(...ys),low=min(...ys);
  for(let i=1;i<data.length;i++)climb+=max(0,ys[i]-ys[i-1]);
  const link=(href,title)=>'<a target="_blank" rel="noopener noreferrer" href="'+href+'">'+title+' ↗</a>';
@@ -388,7 +361,7 @@ function info(){
  showBox('光華坑・路線情報',
  '<div id="fieldNotes"><div class="routeOverview"><strong>'+route.short+'　'+kmText(route)+'</strong>'+(route===trails[0]?'<button type="button" id="kidsJump">兒童坡　↗</button>':'')+'<canvas id="profile" width="840" height="292"></canvas>'+
  '<div class="elevRow"><span>全程最低 <b>'+round(low)+' m</b></span><span>最高 <b>'+round(high)+' m</b></span><span>爬升約 <b>'+round(climb)+' m</b></span></div>'+
- '<p>'+route.note+(plan.free?' 自由探索時顯示主線剖面。':'')+'</p>'+
+ '<p>'+route.note+(plan.free&&!forestGuide.active?' 自由探索時顯示主線剖面。':'')+'</p>'+
  '<p class="paceKey">'+bikes[selected].name+' · '+wx.name+'　速度與檔位為遊戲推估，影片供比對地形。</p>'+
  '<div class="cpBar"><button type="button" id="cpPrev" aria-label="上一段">‹</button><select aria-label="選擇檢查點區間" id="cpPicker"></select><button type="button" id="cpNext" aria-label="下一段">›</button></div></div><div class="routeSections">'+
  '<div id="sectionReadout" aria-live="polite"></div><canvas width="860" height="364" id="sectionPlan" aria-label="目前路段的地形圖，北方朝左。點選彎道查看遊戲半徑和海拔。"></canvas><div id="sectionStats"></div><div class="guideKey"><i></i>進入<i></i>離開　點彎道看半徑與海拔</div><div id="clipNow"></div>'+

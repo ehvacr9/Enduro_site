@@ -14,7 +14,7 @@ function openLesson(){
   </svg></div>
   <div class="lessonNotes">
   <p>跟著綠色箭頭騎完訓練場，途中會依序提示 9 項練習。碰到安全錐或漏做動作都可以繼續騎。</p>
-  <p>${touchRide?'點「關卡說明」':'按 <kbd>I</kbd>'}可查看目前的動作示範。完訓後可自由挑選想再練的動作。沒有車流，不計時，也不影響水晶球。</p>
+  <p>${touchRide?'點「關卡說明」':'按 <kbd>I</kbd>'}可查看目前的動作示範。完訓後可自由挑選想再練的動作。沒有車流，不計時。</p>
   <small>橘框內停穩，再起步通過終點。</small></div></div>`,'開始騎乘',()=>{
    $('modal').hidden=true;begin()
   });

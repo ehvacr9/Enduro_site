@@ -2,7 +2,7 @@
 const islandPicker=(()=>{
  const dialog=$('island'),frame=dialog.querySelector('.twFrame'),lines=frame.querySelector('svg');
  const sites=[
-  {id:'twForest',name:'光華坑',area:'桃園・龜山',detail:'林道競速與自由探索',pin:[311,96],label:[458,143],color:'#aaffbf',route:()=>plan.coastal||plan.lesson?selectedTrail:garageRouteIndex()},
+  {id:'twForest',name:'光華坑',area:'桃園・龜山',detail:'林道自由探索',pin:[311,96],label:[458,143],color:'#aaffbf',route:()=>forestIndex},
   {id:'twCoast',name:'水牛坑',area:'新北・林口',detail:'海岸自由探索・七處起點',pin:[300,78],label:[153,64],color:'#5deaff',route:()=>garageRoutes.indexOf(coastMap.load())},
   {name:'大肚山',pin:[196,235],label:[83,283]},
   {name:'郡大林道',pin:[263,335],label:[451,363]}

@@ -29,7 +29,7 @@ const librarySync=(()=>{
   if(!user)return;
   busy=true;
   try{
-   status('同步收藏與最佳紀錄中…');
+   status('同步騎乘紀錄中…');
    if(!user.uid){
     await playerAccount.refresh(user);
     if(!playerAccount.user()?.uid)throw Error('identity');
@@ -46,7 +46,7 @@ const librarySync=(()=>{
    const entries=[];
    for(let slot=0;slot<bikes.length*16;slot++){
     const config=configOf(slot,user.shelf),id=rideKey(config),card=rideHistory.get(id);
-    const first=globes.first(config);
+    const first=rideLog.first(config);
     if(first)entries.push([slot,first,card?.here??card?.count??0])
    }
    const data=await playerAccount.privateData('collection',{device,entries},user);
@@ -65,7 +65,7 @@ const librarySync=(()=>{
     await rideHistory.merge([{slot,id,best:result.best,path:result.accepted?run.path:null}])
    }
    $('shelves')?.dispatchEvent(new Event('library'));
-   status('已同步 '+rows.length+' 顆水晶球與最佳紀錄')
+   status('已同步 '+rows.length+' 筆歷史紀錄')
   }catch{
    status('尚未同步，請檢查網路或瀏覽器儲存權限後重試。')
   }finally{
