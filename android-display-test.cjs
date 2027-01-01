@@ -37,10 +37,7 @@ async function run(browser){
  const touch=(type,touchPoints=[])=>c.send('Input.dispatchTouchEvent',{type,touchPoints});
  await p.goto(origin+'/');
  assert.match(await p.evaluate(()=>navigator.userAgent),/Android/);
- await wait('#turnPrompt[open]');await screenshot('portrait');
- assert.equal(await p.locator('#turnPrompt button').count(),0);
- await p.keyboard.press('Escape');await p.touchscreen.tap(196,426);
- assert.ok(await p.isVisible('#turnPrompt[open]')&&await p.isHidden('#homeGuide'));
+ await wait('#homeLater');await screenshot('portrait');
  await p.setViewportSize(wide);await tap('#homeLater');await tap('#introSkip');
  assert.equal(await p.locator('#turnPrompt').count(),0);
  assert.deepEqual(await log(),[]);
@@ -68,13 +65,12 @@ async function run(browser){
  await p.waitForTimeout(350);
  assert.ok(await p.locator('#ridePad .down').count()>=2,'toolbar-only resize released input');
  await p.setViewportSize({width:393,height:851});
- await wait('#turnPrompt[open]');await screenshot('pause-portrait');
+ await wait('#hud');await screenshot('ride-portrait');
  await p.waitForFunction(()=>!document.querySelector('#ridePad .down'));
  await touch('touchEnd');await p.setViewportSize(wide);
  await p.waitForFunction(()=>!document.querySelector('#turnPrompt')&&!document.getElementById('hud').hidden);
  await tap('#pause');await wait('#pauseHome');await p.setViewportSize({width:393,height:851});
- await wait('#turnPrompt[open]');await p.keyboard.press('Escape');
- assert.ok(await p.isVisible('#turnPrompt[open]'));
+ await wait('#pauseHome');assert.equal(await p.locator('#turnPrompt').count(),0);
  await p.setViewportSize(wide);await p.waitForSelector('#turnPrompt',{state:'detached'});
  await wait('#pauseHome');await tap('#pauseHome');await tap('#confirmOK');
  // Chrome can clear fullscreenElement a frame before dispatching fullscreenchange.

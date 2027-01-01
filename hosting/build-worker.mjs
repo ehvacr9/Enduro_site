@@ -28,5 +28,5 @@ const env={BUCKET:{get:async()=>null}};
 const page=await service.fetch(new Request('https://localhost/'),env);
 assert.equal(page.status,200);
 assert.equal(page.headers.get('X-Enduro-Channel'),channel);
-assert.match(await page.text(),/<title>光華坑林道/);
+assert.match(await page.text(),/<title>台灣越野錄/);
 console.log('Validated first launch without a previous publication');

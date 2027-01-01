@@ -6,8 +6,6 @@ function viewportAxis(){
  return (angle+(turnedScreen?90:0)+360)%360
 }
 // The sensors keep reporting in device coordinates when the browser turns.
-// Keep the horizontal grip during short angle changes. A full portrait pause
-// allows switching grips once the new landscape viewport has settled.
 function gameAxis(){return rideAxis?.angle??viewportAxis()}
 const viewMeasure=document.getElementById('viewMeasure');
 let lastInsets='',originY=0;
@@ -41,6 +39,7 @@ function measureScreen(){
   lastInsets=css.padding
  }
  innerWidth=turnedScreen?h:w;innerHeight=turnedScreen?w:h;
+ if(rideAxis&&abs(viewportAxis()-rideAxis.angle)%180===90)rideAxis.angle=viewportAxis();
  const turn=rideAxis?(viewportAxis()-rideAxis.angle+360)%360:0;
  // Resize and orientation can arrive in either order. Wait out a quarter-turn mismatch.
  if(turn===0||turn===180){
@@ -151,13 +150,6 @@ const rideDisplay=(()=>{
   autoFull=false
  }
  let fitted=false,nativeActive=false,timer,watch;
- // A native landscape lock prevents Android from reporting a turn to portrait.
- document.addEventListener('phoneholdchange',()=>{
-  if(phoneLaunch.blocked||!rideAxis)return;
-  measureScreen();
-  rideAxis.angle=viewportAxis();
-  settleScreen()
- });
  function start(){
   if(!touchRide||rideAxis)return;
   measureScreen();

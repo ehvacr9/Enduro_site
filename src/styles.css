@@ -3561,3 +3561,43 @@ body:has(#introGuide[open] #introCard[data-dock=garage]) #launch{visibility:visi
  #air.touchFlight #airSpot{height:32px}
 }
 @media(prefers-reduced-motion:reduce){#airKnob{transition:none}}
+
+#routeActions{display:flex;gap:8px;flex:none;margin-top:auto;align-items:stretch}
+#routeActions #lockRoute{flex:1 1 0;min-width:0;margin:0;padding-inline:4px}
+#coastalTrial{display:flex;align-items:center;justify-content:center;gap:6px;flex:0 0 43%;min-width:0;border:1px solid #559788;border-radius:9px;background:#1a3937;color:var(--aqua);font-size:15px;font-weight:800;text-decoration:none;white-space:nowrap;touch-action:manipulation}
+#coastalTrial span{font:700 22px/1 system-ui}
+#coastalTrial:hover,#coastalTrial:focus-visible{color:#fff6dc;border-color:var(--aqua);background:#254d48}
+.guidedRoute #coastalTrial{display:none}
+@media(max-width:980px),(max-height:540px){
+ #routeActions{gap:6px}
+ #routeActions #lockRoute{letter-spacing:0;gap:4px}
+ #coastalTrial{font-size:14px;gap:3px}
+}
+@media(max-width:760px){
+ #coastalTrial span{display:none}
+ #routeActions #lockRoute svg{width:16px;height:16px}
+}
+
+/* Upright phones use the physical viewport and leave the middle of the trail visible. */
+@media (orientation:portrait) and (max-width:740px){
+ #brand{top:max(13px,env(safe-area-inset-top));left:9px}
+ #brand h1{font-size:clamp(17px,5.3vw,24px);letter-spacing:0}
+ #brand .eyebrow,#brand .loc{display:none}
+ #tools{top:max(9px,env(safe-area-inset-top));right:8px;gap:3px}
+ #tools button{min-width:28px;width:28px;height:30px}
+ #routePane{max-height:47dvh;padding-bottom:max(10px,env(safe-area-inset-bottom))}
+ #routeScroll{overflow-y:auto;min-height:0}
+ #routes button b:first-child{display:none}
+ #routes button .shortRoute{display:block}
+ #routes button{min-height:39px;flex-wrap:nowrap}
+ #hud.touch:not(.folded) #mapbox{top:calc(var(--roof) + 157px);width:clamp(80px,calc(var(--mapRoom) - 176px),119px)}
+ #hud.touch #miniOpen #meters{display:none}
+ #hud.touch #actions #miniAxis svg{width:min(100%,23px);height:23px}
+ #hud.touch #toast{left:auto;right:var(--edgeR);transform:none;max-width:calc(100vw - 151px)}
+ #air.touchFlight{--mapW:clamp(105px,31vw,132px);--panelGap:8px}
+ #air.touchFlight #airIndex{top:calc(max(8px,env(safe-area-inset-top)) + 54px);left:8px}
+ #air.touchFlight #airMini{height:clamp(68px,13dvh,98px)}
+ #air.touchFlight #airRead{top:calc(max(8px,env(safe-area-inset-top)) + 96px);right:8px;max-width:calc(100vw - var(--mapW) - 34px);width:max-content}
+ #air.touchFlight .surveyTop{right:8px}
+ #air.touchFlight #airHelp{bottom:calc(var(--stick) + 42px)}
+}

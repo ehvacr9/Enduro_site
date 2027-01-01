@@ -13,7 +13,7 @@ function offerHomeScreen(){
   apple?['點瀏覽器的「分享」，找到「加入主畫面」。','若看到「打開為網頁 App」，請開啟並點「加入」。']:
   ['點瀏覽器選單，選「加入主畫面」或「安裝應用程式」。','確認安裝後，從主畫面的遊戲圖示開啟。'];
  dialog.innerHTML=`<header><img src="${$('appIcon').href}" alt="" width="44" height="44">
-  <div><small>GUANGHUA ENDURO</small><h2 id="homeHeading">${line?'先用外部瀏覽器開啟':'加入主畫面，滿版騎乘'}</h2></div></header>
+  <div><small>TAIWAN ENDURO</small><h2 id="homeHeading">${line?'先用外部瀏覽器開啟':'加入主畫面，滿版騎乘'}</h2></div></header>
   <ol><li>${steps[0]}</li><li>${steps[1]}</li></ol>
   <p id="homeNote" role="status">${line?'如果仍停在 LINE，可複製網址貼到瀏覽器。':'下次直接點遊戲圖示，騎乘時留更多空間給路面。'}</p>
   <footer>${line?'<a id="homeExternal" target="_blank" rel="noopener noreferrer">在外部瀏覽器開啟</a><button id="homeCopy">複製網址</button>':'<button id="homeInstall" hidden>安裝遊戲</button>'}

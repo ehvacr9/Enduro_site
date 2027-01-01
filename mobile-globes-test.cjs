@@ -32,7 +32,7 @@ phoneTest(probe,async page=>{
  await page.tap('#collect');await page.tap('#shelfBike');
  await page.waitForSelector('#shelfMenu:not([hidden])');
  await page.setViewportSize({width:390,height:844});
- await page.waitForSelector('#turnPrompt[open]');
+ await page.waitForFunction(()=>window.innerHeight>window.innerWidth&&!document.querySelector('#turnPrompt'));
  await page.setViewportSize({width:844,height:390});
  await page.waitForSelector('#turnPrompt',{state:'detached'});
  assert.ok(await page.isVisible('#shelfMenu'));

@@ -7,14 +7,14 @@
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-<meta name="apple-mobile-web-app-title" content="光華坑林道">
+<meta name="apple-mobile-web-app-title" content="台灣越野錄">
 <link rel="apple-touch-icon" id="appIcon" sizes="192x192" href="data:image/png;base64,{{ICON192}}">
 <style>
 html,body{margin:0;padding:0;width:100%;height:100%;overflow:hidden;background:#0a1919}
 /* Keep this physical viewport measurement independent of the rotated game CSS. */
 #viewMeasure{position:fixed;left:0;top:0;width:100vw;height:100vh;width:100dvw;height:100dvh;visibility:hidden;pointer-events:none;contain:strict}
 </style>
-<title>光華坑林道  /  GUANGHUA ENDURO {{VERSION}}</title>
+<title>台灣越野錄  /  TAIWAN ENDURO {{VERSION}}</title>
 <script>
 // Apply the full background before the first WebGL sizing pass.
 if(navigator.standalone||matchMedia('(display-mode: standalone), (display-mode: fullscreen)').matches)
@@ -29,7 +29,7 @@ window.addEventListener('beforeinstallprompt',event=>{
 // Keep the launch URL on this origin so the test and release sites stay independent.
 if(location.protocol.startsWith('http')){
  const base=new URL('./',location.href).href;
- const manifest={name:'光華坑林道 · Guanghua Enduro',short_name:'光華坑林道',lang:'zh-Hant',
+ const manifest={name:'台灣越野錄 · Taiwan Enduro',short_name:'台灣越野錄',lang:'zh-Hant',
   id:base,scope:base,start_url:base,display:'fullscreen',orientation:'any',
   icons:[{src:document.getElementById('appIcon').href,sizes:'192x192',type:'image/png'},
          {src:'data:image/png;base64,{{ICON512}}',sizes:'512x512',type:'image/png'}],
@@ -46,20 +46,11 @@ if(location.protocol.startsWith('http')){
 </head>
 <body>
 <div id="viewMeasure" aria-hidden="true"></div>
-<dialog id="turnPrompt" closedby="none" aria-labelledby="turnTitle" aria-describedby="turnNote">
- <div class="cap"><i class="slash"></i> GUANGHUA ENDURO</div>
- <svg viewBox="0 0 144 128" aria-hidden="true">
-  <path d="M44 18A52 52 0 0 0 20 73m-10-9 10 10 7-13M100 110a52 52 0 0 0 24-55m10 9-10-10-7 13"/>
-  <g><rect x="52" y="24" width="40" height="80" rx="8"/><path d="M68 31h8m-11 66h14"/></g>
- </svg>
- <h1 id="turnTitle">請將手機轉橫</h1>
- <p id="turnNote">畫面轉橫後會自動進入遊戲。<br>若畫面沒有旋轉，請解除直向鎖定。</p>
-</dialog>
 <div id="bayCurtain" aria-hidden="true"></div><canvas id="back"></canvas><canvas id="scene"></canvas>
 <script>{{PHONE_LAUNCH}}</script>
 <div id="menu" inert>
 <div id="drag"></div>
-<header id="brand"><div class="eyebrow cap"><i class="slash"></i>GUANGHUA ENDURO　/　{{VERSION}}{{CHANNEL}}</div><h1>光華坑林道</h1><div class="loc"><i data-icon="pin"></i>桃園・龜山<span>25.033748° N　121.361296° E</span></div></header>
+<header id="brand"><div class="eyebrow cap"><i class="slash"></i>TAIWAN ENDURO　/　{{VERSION}}{{CHANNEL}}</div><h1>台灣越野錄</h1><div class="loc"><i data-icon="pin"></i>光華坑林道<span>林口水牛坑</span></div></header>
 <div id="tools"><button id="skyLaunch" title="3D 自由飛行 (F)" aria-label="3D 自由飛行"><i data-icon="fly"></i><span>3D 飛行</span></button><button id="weatherSelect" title="騎乘環境 (T)" aria-label="騎乘環境"></button><button id="collect" aria-label="水晶球成就" title="水晶球收藏架"><i data-icon="globe"></i><span>成就</span></button><button id="profileOpen" aria-label="個人設定" title="個人設定"><i data-icon="profile"></i><span>個人設定</span></button><button id="info" aria-label="路線情報" title="路線情報"><i data-icon="map"></i><span>路線情報</span></button><button id="keys" aria-label="操作說明" title="操作說明"><i data-icon="keys"></i><span>操作說明</span></button><button class="sound square" aria-label="聲音開關"></button><button id="full" class="square" data-fullscreen aria-label="切換全螢幕" title="切換全螢幕"><i data-icon="full"></i></button></div>
 <div id="garageBar">
 <div id="spin"><i data-icon="rotate"></i><span>左右旋轉　上下俯仰　滾輪縮放</span></div>
@@ -149,7 +140,7 @@ if(location.protocol.startsWith('http')){
   <div id="kitLabels" role="list" aria-label="目前試穿的裝備"><svg aria-hidden="true"></svg></div>
  </div>
  <header id="kitHeading">
-  <div class="cap"><i class="slash"></i>GUANGHUA ENDURO</div>
+  <div class="cap"><i class="slash"></i>TAIWAN ENDURO</div>
   <h2>穿裝備</h2>
  </header>
  <div id="kitOrbit" role="group" aria-label="試穿視角">
@@ -295,7 +286,7 @@ if(location.protocol.startsWith('http')){
  <aside id="routePane">
   <div id="routeScroll">
    <div id="routeChoices">
-    <header><div class="cap">GUANGHUA　/　ROUTE</div><h2><i class="slash"></i>路線鎖定</h2></header>
+    <header><div class="cap">TAIWAN　/　ROUTE</div><h2><i class="slash"></i>路線鎖定</h2></header>
     <div id="routes"></div>
     <div id="planDetail"><div id="planNums"></div><p id="routeBrief"></p>
      <button type="button" id="routePeek" aria-controls="routeNote"><span></span><i data-icon="down"></i></button>
@@ -303,7 +294,7 @@ if(location.protocol.startsWith('http')){
    </div>
    <p id="routeNote"></p>
   </div>
-  <button class="cta" id="lockRoute"><i data-icon="lock"></i>確認路線</button>
+  <div id="routeActions"><button id="coastalTrial">水牛坑</button><button class="cta" id="lockRoute"><i data-icon="lock"></i>確認路線</button></div>
  </aside>
  <div id="boardMap">
   <canvas id="netmap" aria-label="選路地圖，預設北方朝上，拖曳平移，以游標為中心滾輪縮放，雙指縮放，Q、E 每次旋轉 90 度，N 回到北方朝上，點選地圖定位"></canvas>
@@ -434,7 +425,7 @@ if(location.protocol.startsWith('http')){
  </div><button id="reportJump" aria-controls="soundPanel">聲音試聽</button></nav>
  <button id="close" aria-label="關閉"><i data-icon="close"></i></button></div><div id="details"></div><button class="cta" id="accept"></button></section></div>
 <dialog id="graphicsDialog" aria-labelledby="graphicsTitle" aria-describedby="graphicsText">
- <div class="raceBrand">GUANGHUA ENDURO</div>
+ <div class="raceBrand">TAIWAN ENDURO</div>
  <h2 id="graphicsTitle">畫面暫時中斷</h2>
  <p id="graphicsText" role="status"></p>
  <button id="graphicsResume" class="cta" hidden>繼續</button>
@@ -442,8 +433,8 @@ if(location.protocol.startsWith('http')){
 </dialog>
 <div id="loader">
  <div class="stage">
-  <div class="raceBrand">GUANGHUA ENDURO</div>
-  <h2 id="loadTitle">光華坑林道</h2>
+  <div class="raceBrand">TAIWAN ENDURO</div>
+  <h2 id="loadTitle">台灣越野錄</h2>
   <div id="loadMeta"></div>
   <div class="rangeArt" aria-hidden="true">
    <svg viewBox="0 0 600 180" preserveAspectRatio="none">

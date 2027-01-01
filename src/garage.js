@@ -411,6 +411,10 @@ function resize(){
     bikePreviewHeight=min(previewH,bar.top*1.19)
    }
   }
+  if(touchRide&&H>W&&!wardrobe.active&&!washBay.active){
+   const top=gameRect($('tools')).bottom,bottom=gameRect($('garageBar')).top;
+   if(bottom>top){previewY=(top+bottom)/2;bikePreviewHeight=(bottom-top)*1.23}
+  }
   if(washBay.guided){previewX=drag.left+previewW*.5;previewY=drag.top+previewH*.5}
   backdrop(previewW,previewH)
  }

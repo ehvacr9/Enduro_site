@@ -38,7 +38,7 @@ phoneTest(inspect,async(page,send)=>{
  for(const [width,height] of [[844,390],[390,844],[667,375],[932,430]]){
   await page.setViewportSize({width,height});await page.waitForTimeout(400);
   if(width<height){
-   await page.waitForSelector('#turnPrompt[open]');
+   await page.waitForFunction(()=>window.innerHeight>window.innerWidth&&!document.querySelector('#turnPrompt'));
    assert.equal((await view()).part,name);
    continue
   }

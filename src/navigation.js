@@ -23,15 +23,6 @@ function chosenSpur(rider){
 }
 function guidePoint(m,line){
  if(plan.lesson&&record.station?.gates)return coneLine(m);
- // 入口兩段道路交會成直角。讓最後幾個箭頭沿圓滑的左彎入場。
- if(plan.lesson){
-  const join=plan.stages[2].end;
-  if(abs(m-join)<5){
-   const a=along(join-5),q=along(join),b=along(join+5),t=(m-join+5)/10;
-   const arc=k=>mix(mix(a[k],q[k],t),mix(q[k],b[k],t),t);
-   return {...along(m),x:arc('x'),z:arc('z')}
-  }
- }
  if(line&&m>=line.m0&&m<=line.m1)return at(span(line.id,(m-line.m0)/(line.m1-line.m0)));
  return along(m)
 }
@@ -54,25 +45,18 @@ function directedAt(s,dir){
  return q
 }
 let selectedTrail=0,plan=trails[0],mileage=0,guideGroup,activeFlag,arrows,previousFlag=-1;
-// 沿南牆向西行駛，路口左轉進入土坪，終點留在停車場內。
-const parkingFinish=marks[0]+10;
 const lessonRoute={
- lesson:true,short:'新手教學',title:'新手教學・柏油環線',brief:'沿柏油環線練習起步與換檔',note:'跟著綠色箭頭騎一圈，沿途有 9 項練習，最後左轉進停車場。碰到安全錐或漏做動作都可以繼續騎。沒有車流，不計時，也不累計收藏。',cues:[],
- parts:[[tracks[31].pins[5],tracks[31].to],whole(33),whole(32,true),[launchS,tracks[31].from],[marks[0],parkingFinish]],
- // 第一個彎前練到三檔，三顆安全錐後直線升四檔，進頂湖路前收油降檔。
- cp:[tracks[33].from+13,tracks[33].pins[1]+36,tracks[33].pins[3]+26,tracks[33].pins[7]+74,
-  tracks[33].pins[11]+8,tracks[33].pins[15],tracks[33].pins[18],tracks[33].pins[22],parkingFinish]
+ lesson:true,short:'新手教學',title:'新手教學・虛擬訓練場',brief:'在獨立場地練習換檔、轉向與煞停',
+ note:'從起步直線出發，繞錐後降檔進彎，在八字廣場練左右出腿，再站立過丘、抬輪越障。最後在橘框內煞停，重新起步通過終點。無車流、不計時，完訓可單項重練。',cues:[],
+ parts:[[academy.start,academy.start+academy.end]],
+ cp:[66,132,210,370,460,academy.south+90,academy.south+222,academy.west+32,academy.end].map(m=>academy.start+m)
 };
-// 地名跟著實際道路，選路與騎乘時共用，增減練習段不搬動標籤。
-const lessonLandmarks=[
- [tracks[33].pins[5],'沿牆右彎',-1],[tracks[33].pins[15],'頂湖路',1],
- [tracks[33].pins[19],'76 巷',-1],[span(32,.25),'南牆',1]
-];
+const lessonLandmarks=academy.stations.slice(2,-1).map(([m,name],i)=>[academy.start+m,name,i%2?1:-1]);
 // 路線鎖定包含教學，收藏仍只讀原來的路線編號。
 const garageRoutes=[...trails,lessonRoute];
-function garageRouteIndex(){return plan.lesson?trails.length:selectedTrail}
+function garageRouteIndex(){return garageRoutes.indexOf(plan)}
 for(let path of garageRoutes){
- // 共用外圍路網，不重疊鋪設第二條柏油路。
+ // 只有林道路線需要接上停車場出入口。
  if(!path.free&&!path.lesson)path.parts.unshift([launchS,tracks[31].from],[marks[0],start]);
  let len=0;path.nodes=[];path.stages=[];
  for(let [a,b] of path.parts){
@@ -92,18 +76,16 @@ for(let path of garageRoutes){
   return {...directedAt(s,stage.dir),metres:passed}
  })
 }
-// 頂湖路柏油寬約 17 m。沿公切線換邊，行車線避開兩側停車格，出入場同向。
-// 實體路網的 s 維持不變，只有教學路線增加里程。地圖、單段重練與救援共用取樣點。
+// 在教學廣場內插入兩個相切迴轉，保留直線的實體里程。
 function addFigureEight(path){
- // 以頂湖路的實體地標定位，關卡增減不搬動錐筒與交叉點。
- const road=path.stages.find(t=>t.a===tracks[33].from),s0=tracks[33].pins[16]+5;
+ const road=path.stages[0],s0=academy.start+academy.south+153;
  const begin=road.begin+s0-road.a,oldEnd=begin+40;
- const entry=at(s0),exit=at(s0+40),t0=dinghu.along(entry.x,entry.z);
+ const entry=at(s0),exit=at(s0+40),t0=academy.pad.along(entry.x,entry.z);
  const radius=5.25,near=165,far=181,angle=Math.asin(2*radius/(far-near));
  const points=[];
  let metres=begin;
  function add(d,t){
-  const [x,z]=dinghu.point(d,t);
+  const [x,z]=academy.pad.point(d,t);
   const s=s0+t-t0,prev=points.at(-1);
   if(prev)metres+=hypot(x-prev.x,z-prev.z);
   points.push({...at(s),x,z,metres,eight:true})
@@ -119,7 +101,7 @@ function addFigureEight(path){
    add(radius*cos(u),t+radius*sin(u))
   }
  }
- const e=dinghu.lateral(entry.x,entry.z),f=dinghu.lateral(exit.x,exit.z);
+ const e=academy.pad.lateral(entry.x,entry.z),f=academy.pad.lateral(exit.x,exit.z);
  for(let i=0;i<30;i++)add(mix(e,radius,smooth(0,1,i/30)),mix(t0,near,i/30));
  arc(near,0,angle);
  const x=radius*cos(angle),y=radius*sin(angle);
@@ -131,7 +113,7 @@ function addFigureEight(path){
  const left=metres,second=left-(PI+angle)*radius;
  for(let i=1;i<=72;i++){
   const u=i/72;
-  add(mix(radius,f,smooth(.64,1,u))+.65*sin(PI*u)**2,mix(near,dinghu.along(exit.x,exit.z),u))
+  add(mix(radius,f,smooth(.64,1,u))+.65*sin(PI*u)**2,mix(near,academy.pad.along(exit.x,exit.z),u))
  }
  for(let i=0;i<points.length;i++){
   const a=points[max(0,i-1)],b=points[min(points.length-1,i+1)],q=points[i];
@@ -158,7 +140,7 @@ function eightPoint(nodes,m){
  const heading=q.heading+delta(r.heading-q.heading)*u;
  return {...q,x:mix(q.x,r.x,u),z:mix(q.z,r.z,u),s:mix(q.s,r.s,u),heading,fx:sin(heading),fz:-cos(heading),metres:m}
 }
-// 路牌顯示岔口可到達的地點，轉向提示只按本趟里程出現，不改變車頭方向。
+// HUD 轉向提示依本趟里程出現，與地面箭頭共用路線資料。
 const cuePoints=[
  [[pin.fork,'↱','右線 XC'],[marks[6],'↖','XC 內線'],[marks[30],'↑','西稜內線'],[pin.ridge,'↑','沿西稜'],[pin.south,'↖','山腰彎'],[marks[35],'↖','沿山腰'],[pin.drop,'↱','下坡右線'],[pin.base,'↰','萊爾富上坡'],[marks[60],'↗','右岸'],[marks[61],'↱','龜兔坡'],[marks[68],'↖','下電塔'],[span(12,0),'↱','竹林 XC'],[span(4,1),'↗','上逃生坡'],[span(4,0),'↱','奶瓶下坡'],[pin.east,'↱','大電塔'],[marks[90],'↖','ADV 電塔'],[tracks[15].pins[3],'↰','入林'],[marks[114],'↰','兒童坡'],[marks[115],'↑','過橫徑直上'],[marks[116],'↖','坡頂左彎'],[marks[117],'↱','中線回停車場']],
  [[pin.fork,'↱','右線 XC'],[marks[6],'↖','XC 內線'],[marks[30],'↑','西稜內線'],[pin.ridge,'↑','沿西稜'],[pin.south,'↖','山腰彎'],[marks[35],'↖','沿山腰'],[pin.drop,'↱','下坡右線'],[pin.base,'↰','萊爾富上坡'],[marks[59],'↖','左側繞樹'],[marks[60],'↖','直通線'],[marks[61],'↗','龜兔右溝'],[marks[68],'↑','保線路'],[pin.east,'↱','大電塔'],[marks[90],'↗','東側迴圈']],
@@ -180,7 +162,7 @@ function nextTurn(nav){
  return '　'+u.character+' '+u.caption
 }
 const networkLength=tracks.reduce((n,t)=>n+t.to-t.from,0);
-function kmText(r){return ((r.free?networkLength:r.len)/1000).toFixed(2)+' km'}
+function kmText(r){return ((r.free&&!r.coastal?networkLength:r.distance??r.len)/1000).toFixed(2)+' km'}
 function along(m,route=plan){
  m=clamp(m,0,route.len);
  const loop=route.eight;
@@ -197,8 +179,8 @@ function closestRoute(x,z,bounded=true){
  // 騎過兩個圓以後可直接重接直路，漏做動作也不會把玩家困在練習區。
  const loop=bounded&&plan.lesson&&record.station?.eight;
  const last=loop&&p.nav?.metres;
- // 遠端迴轉走寬一點仍要指向回程，真正往 76 巷騎離時才切回直路。
- const follow=loop&&last>=loop.begin-5&&last<loop.end&&dinghu.along(x,z)<loop.far+13;
+ // 遠端迴轉走寬一點仍要指向回程，往減速丘騎離時才切回直路。
+ const follow=loop&&last>=loop.begin-5&&last<loop.end&&academy.pad.along(x,z)<loop.far+13;
  for(let n of plan.nodes){
   if(n.metres>until)break;
   if(follow&&(n.metres>last+7||n.metres<last-6))continue;
@@ -231,7 +213,7 @@ function rejoinPath(loop,m,back){
  }
  // 直連會撞主錐時，沿同一側繞開。接近錐筒時不因幾公分的偏移而換邊。
  for(const t of back.cones){
-  const [x,z]=dinghu.point(0,t),dx=goal.x-a.x,dz=goal.z-a.z,len=hypot(dx,dz);
+  const [x,z]=academy.pad.point(0,t),dx=goal.x-a.x,dz=goal.z-a.z,len=hypot(dx,dz);
   if(len<1)break;
   const u=((x-a.x)*dx+(z-a.z)*dz)/len;
   const side=((a.x-x)*dz-(a.z-z)*dx)/len;
@@ -251,7 +233,7 @@ function trackEight(loop,prev,next){
  const m=prev?.metres;
  if(!(m>=loop.begin&&m<loop.end))return next;
  // 明確離開練習區就恢復環線，漏做動作仍可繼續教學。
- const t=dinghu.along(p.x,p.z);
+ const t=academy.pad.along(p.x,p.z);
  if(next.metres>=loop.end&&t>loop.far+13)return next;
  let back=prev.rejoin;
  if(!back){
@@ -284,27 +266,11 @@ function trackEight(loop,prev,next){
 }
 function switchRoute(id){
  if(mode!=='garage'||!garageRoutes[id])return;
- plan=garageRoutes[id];if(!plan.lesson)selectedTrail=id;
+ plan=garageRoutes[id];if(!plan.lesson&&!plan.coastal)selectedTrail=id;
  drawTrackLayout(plan);
  $('routeLabel').textContent=plan.short;$('routeDist').textContent=kmText(plan);
 }
 function routePanel(){openPlanner()}
-function junctions(){
- for(let [index,[d,name,side]] of [[pin.fork,'竹林直行',-1],[marks[6],'XC 西側線',1],[marks[30],'西稜外線',1],[marks[35],'山腰聯絡道',1],[marks[41],'南溝折返',1],[tracks[3].pins[6],'鬼爪東支',1],[pin.ridge,'逃生坡捷徑',-1],[pin.south,'西稜延伸',1],[pin.drop,'萊爾富下坡',1],[pin.split,'鬼爪直行',-1],[pin.split,'谷底',1],[pin.base,'萊爾富上坡',-1],[pin.east,'主線大電塔',1],[marks[59],'繞樹線',-1],[tracks[1].pins[9],'竹林坡',1],[marks[60],'右岸',1],[tracks[10].to,'龜兔坡',1],[marks[68],'下電塔',-1],[tracks[11].to,'竹林休息區',1],[tracks[12].to,'逃生坡',1],[marks[90],'ADV 電塔',1],[marks[115],'兒童坡',1],[marks[117],'回停車場',-1],[tracks[4].from,'奶瓶下坡',1],[tracks[13].pins[9],'阿華坡',-1],[tracks[14].pins[3],'鬼爪 XC',1]].entries()){
-  let dir=d===tracks[4].from?-1:1,q=directedAt(d-dir*(d===pin.fork?3.8:8.2),dir),sign=group(world,...xyz(q.s,dir*(width(q.s)+.78)*side));sections.push(sign);sign.rotation.y=-q.heading-side*.22;
-  box(sign,0x533b23,0,1,0,.126,2.37,.123);box(sign,0x563723,0,1.67,0,2.32,.53,.12);
-  label(sign,d===marks[90]?'ADV 電塔 ↑':d===pin.split&&side<0?'鬼爪陡坡 ↑':d===tracks[13].pins[9]||d===tracks[14].pins[3]?name+' ↑':d===pin.fork?'竹林迴圈 ↑':d===marks[115]?'兒童坡 ↑':d===marks[117]?'回停車場 ↗':d===tracks[12].to?'逃生坡 ↗':side<0?'← '+name:name+' →','#ffedc1',0,1.67,.068,2.04,.4,0,0,'','bold 80px "Microsoft JhengHei"');
-  box(sign,0x77f9d2,0,1.998,0,2.25,.058,.124);
-  for(let a of [-.78,.78]){
-   let x=a;
-   for(let j=0;j<5;j++){
-    let yaw=sin(j*1.34+index)*.62;
-    box(sign,j%2?0xfb6735:0xffb25d,x,1.346-j*.138,.018,.09,.164,.025,.02,0,yaw);x+=.114*sin(yaw)
-   }
-  }
-  bake(sign)
- }
-}
 function createGuide(){
  guideGroup=group(world);
  let c=canvas(128,128),g=c.getContext('2d');g.lineCap=g.lineJoin='round';

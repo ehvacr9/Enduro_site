@@ -198,9 +198,9 @@ phoneTest(install,async(page,send)=>{
   await wait(()=>probe().mode==='ride'&&probe().active&&probe().tilt===0&&Math.abs(probe().steer)<.01)
  };
  await neutral();
- await page.setViewportSize({width:390,height:844});await page.waitForSelector('#turnPrompt[open]');
+ await page.setViewportSize({width:390,height:844});await page.waitForFunction(()=>window.innerHeight>window.innerWidth&&!document.querySelector('#turnPrompt'));
  await page.evaluate(()=>lean(24));await page.waitForTimeout(500);
- assert.ok(await page.evaluate(()=>!probe().active&&probe().tilt===0));
+ assert.ok(await page.evaluate(()=>probe().mode==='ride'&&probe().active));
  await page.setViewportSize({width:844,height:390});await page.waitForSelector('#turnPrompt',{state:'detached'});
  await neutral();
  const screenCheck=async()=>{
@@ -437,8 +437,8 @@ phoneTest(install,async(page,send)=>{
  assert.equal(await page.locator('.drive.turn:visible').count(),2);
  assert.equal(await page.locator('#padStand:visible,#padLean:visible').count(),2);
  await page.evaluate(()=>{clearInterval(stream);rotate(0)});
- await page.setViewportSize({width:390,height:844});await wait(()=>probe().turned);
- await page.waitForSelector('#turnPrompt[open]');
+ await page.setViewportSize({width:390,height:844});await wait(()=>!probe().turned);
+ await page.waitForFunction(()=>window.innerHeight>window.innerWidth&&!document.querySelector('#turnPrompt'));
  await page.evaluate(()=>rotate(90));
  await page.setViewportSize({width:844,height:390});await page.waitForSelector('#turnPrompt',{state:'detached'});
  await tap('#pause');await tap('#tiltToggle');

@@ -69,7 +69,7 @@ const assert=require('node:assert/strict');
    // Portrait now suspends the planner. Return to landscape to confirm the retained selection.
    if(width===664||width===568||home===34){
     await page.setViewportSize({width:height,height:width});
-    await page.waitForSelector('#turnPrompt[open]');
+    await page.waitForFunction(()=>window.innerHeight>window.innerWidth&&!document.querySelector('#turnPrompt'));
     await page.setViewportSize({width,height});
     await page.waitForSelector('#turnPrompt',{state:'detached'});
     await frame();assert.equal(await page.getAttribute(selector,'aria-pressed'),'true');

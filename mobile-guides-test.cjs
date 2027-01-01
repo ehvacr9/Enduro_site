@@ -164,7 +164,7 @@ phoneTest(install,async(page,send)=>{
   const insets=width<height?{left:0,right:0,top:edge,bottom}:{left:edge,right:edge,top:0,bottom};
   await client.send('Emulation.setSafeAreaInsetsOverride',{insets});
   if(width<height){
-   await page.waitForSelector('#turnPrompt[open]');
+   await page.waitForFunction(()=>window.innerHeight>window.innerWidth&&!document.querySelector('#turnPrompt'));
    await page.setViewportSize({width:height,height:width});
    await client.send('Emulation.setSafeAreaInsetsOverride',{insets:{left:edge,right:edge,top:0,bottom:21}});
    await page.waitForSelector('#turnPrompt',{state:'detached'})

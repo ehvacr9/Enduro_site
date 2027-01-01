@@ -243,7 +243,7 @@ const orientationGuide=(()=>{
   const welcome=phase==='welcome',handoff=phase==='handoff';
   dialog.dataset.phase=phase;
   const quick=phase==='tips';
-  $('introLabel').textContent=welcome?'光華坑林道　／　柏油環線':lesson?(reviewing?'動作示範':'開始練習'):quick||handoff?'回到車庫':'車庫導覽';
+  $('introLabel').textContent=welcome?'新手教學　／　虛擬訓練場':lesson?(reviewing?'動作示範':'開始練習'):quick||handoff?'回到車庫':'車庫導覽';
   $('introNumber').textContent=welcome||handoff||quick||phase==='core'?'':pad(index+1)+' / '+pad(total);
   $('introSteps').innerHTML=Array.from({length:phase==='core'?0:total},(_,i)=>'<i class="'+(i===index?'now':i<index?'past':'')+'"></i>').join('');
   $('introIcon').innerHTML=icon(symbol);
@@ -254,7 +254,7 @@ const orientationGuide=(()=>{
   const reminder=lesson&&(!reviewing||index===liftLesson||index===legLesson)?(index===legLesson?'減速過丘，繞遠錐右轉，再繞近錐左轉。':
    index===liftLesson?liftNote():
    index===standLesson?'讓腿吸收顛簸，減少上身晃動。':
-   index?lessonItems[index][2]+' 檔行進中接手':'沿箭頭騎一圈，動作可以邊騎邊試。'):'';
+   index?lessonItems[index][2]+' 檔行進中接手':'沿箭頭前進，動作可以邊騎邊試。'):'';
   note.textContent=reminder;
   note.hidden=!reminder;
   $('introBack').hidden=lesson||!!task||!index;
@@ -289,7 +289,7 @@ const orientationGuide=(()=>{
   optOut.checked=hiddenOnEntry();
   phase=tour?'lobby':'welcome';
   if(tour)return step(0);
-  display('flag','一起騎一圈吧','跟著綠色箭頭走，慢慢熟悉油門和轉向。',0)
+  display('flag','來練習騎乘吧','跟著綠色箭頭走，慢慢熟悉油門和轉向。',0)
  }
  function onEntry(){
   if(!hiddenOnEntry())openGarage()

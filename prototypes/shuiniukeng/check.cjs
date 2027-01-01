@@ -4,8 +4,8 @@ const {pathToFileURL}=require('node:url');
 const root=path.resolve(__dirname,'../..'),local=path.join(root,'node_modules/.pw-browsers');
 if(fs.existsSync(local))process.env.PLAYWRIGHT_BROWSERS_PATH??=local;
 const {webkit,chromium,devices}=require(require.resolve('playwright',{paths:[path.join(root,'qa/iphone')]}));
-const built=process.argv.includes('--built');
-const output=path.join(root,'test-results/shuiniukeng',built?'bundle':'');
+if(process.argv.includes('--built'))return require('../../qa/coast.cjs');
+const output=path.join(root,'test-results/shuiniukeng');
 fs.mkdirSync(output,{recursive:true});
 
 async function test(phone){
@@ -25,19 +25,7 @@ async function test(phone){
       };
       addEventListener('webglcontextlost',()=>console.error('WebGL context lost'),true);
     });
-    if(built){
-      // 本機建置驗證。只供應 dist 靜態檔，拒絕實際連線。
-      const origin='https://local.test';
-      await page.route(/^https?:/,route=>{
-        const url=new URL(route.request().url()),file=url.pathname.slice(1)||'index.html';
-        if(url.origin!==origin||!/^(index\.html|styles\.css|game\.js|three\.min\.js)$/.test(file)){
-          errors.push('unexpected request '+url.pathname);return route.abort();
-        }
-        return route.fulfill({path:path.join(root,'dist',file)});
-      });
-      await page.goto(origin+'/?map=shuiniukeng',{timeout:100000});
-      assert.equal(await page.getAttribute('#toGarage','href'),'./index.html');
-    }else await page.goto(pathToFileURL(path.join(__dirname,'index.html')).href,{timeout:100000});
+    await page.goto(pathToFileURL(path.join(__dirname,'index.html')).href,{timeout:100000});
     assert.equal(errors.length,0);
     await page.waitForSelector('#status',{state:'hidden'});
     const click=q=>phone?page.tap(q):page.click(q);

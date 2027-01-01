@@ -6,8 +6,35 @@ function launchPoint(){
  q.heading=atan2(mouth.x-q.x,q.z-mouth.z);
  q.fx=sin(q.heading);q.fz=-cos(q.heading);return q
 }
+// 獨立教學場不註冊到林道路網，避免影響探索里程、交通與地形取樣。
+const academy=(()=>{
+ const start=100*STRIDE,r=50,bend=PI*r/2,east=500,south=east+bend,west=south+300+bend;
+ const end=west+500,stop=west+405;
+ function point(s){
+  const m=clamp(s-start,0,end);
+  let x,z,h;
+  if(m<=east){x=m;z=0;h=PI/2}
+  else if(m<south){const a=(m-east)/r;x=east+r*sin(a);z=r*(1-cos(a));h=PI/2+a}
+  else if(m<=south+300){x=550;z=50+m-south;h=PI}
+  else if(m<west){const a=(m-south-300)/r;x=500+r*cos(a);z=350+r*sin(a);h=PI+a}
+  else{x=500-(m-west);z=400;h=-PI/2}
+  return {x:3000+x,z,y:0,s:start+m,heading:h,fx:sin(h),fz:-cos(h)}
+ }
+ function project(x,z){
+  const u=x-3000;
+  const m=u<=500?(z<200?max(0,u):west+500-max(0,u)):
+   z<50?east+r*atan2(u-500,50-z):z>350?west-r*atan2(u-500,z-350):south+z-50;
+  const q=point(start+m),dx=x-q.x,dz=z-q.z;
+  return {s:q.s,d:dz*q.fx-dx*q.fz,dist:hypot(dx,dz),head:q.heading,y:0}
+ }
+ const pad={fx:0,fz:1,point:(d,t)=>[3550-d,50+t],along:(x,z)=>z-50,lateral:(x,z)=>3550-x};
+ const stations=[[0,'起步區'],[66,'升檔直線'],[215,'繞錐區'],[370,'加速區'],[460,'降檔彎'],[south+90,'八字廣場'],[south+222,'減速丘'],[west,'越障直線'],[stop-55,'定點煞停'],[end-40,'終點']];
+ return {start,south,west,end,stop,pad,point,project,stations,bounds:{left:2890,right:3660,top:-110,bottom:510}}
+})();
 function roadID(s){return clamp(floor(s/STRIDE),0,tracks.length-1)}
 function at(s){
+ if(s>=60*STRIDE&&s<65*STRIDE)return coastMap.point(s);
+ if(s>=academy.start)return academy.point(s);
  let tr=tracks[roadID(s)],pts=tr.list; s=clamp(s,tr.from,tr.to);let a=0,b=pts.length-1;
  while(a+1<b){let j=(a+b)>>1;if(pts[j].s<=s)a=j;else b=j}
  let q=pts[a],k=s-q.s;
@@ -15,6 +42,8 @@ function at(s){
 }
 function offset(p,d){return [p.x-p.fz*d,p.z+p.fx*d]}
 function nearest(x,z,localOnly=false){
+ if(x<-2000&&typeof coastMap!=="undefined"&&coastMap.route.nodes)return coastMap.project(x,z);
+ if(x>2000)return academy.project(x,z);
  let best=Infinity,s=0,d=0,y=0,closest,idx=grid.get(cellKey(x,z));
  function test(list){
   for(let q of list){
@@ -28,6 +57,8 @@ function nearest(x,z,localOnly=false){
 }
 function span(i,t){return mix(tracks[i].from,tracks[i].to,t)}
 function fieldName(s){
+ if(s>=60*STRIDE&&s<65*STRIDE)return coastMap.name(s);
+ if(s>=academy.start)return academy.stations.findLast(([m])=>s>=academy.start+m)[1];
  let id=roadID(s);
  if(id===33)return s<tracks[33].pins[13]?'外環・沿牆路段':s<tracks[33].pins[17]?'頂湖路':'頂湖路 76 巷';
  if(id===31&&abs(s-launchS)<3.8)return '柏油路・起點';
@@ -85,7 +116,13 @@ function towerPad(x,z){
 function glassLane(s){return s<marks[65]-11||s>marks[67]+11?0:patchZone(s,marks[65]-3,marks[67]+3,8)}
 function fan(s){return s<marks[60]||s>marks[63]?0:max(patchZone(s,marks[61]-9,marks[61]+3,4),patchZone(s,marks[62]-4,marks[62]+7,3))}
 function gorge(s){return s<marks[4]||s>marks[72]?0:max(patchZone(s,marks[7]+4,marks[9],8),patchZone(s,marks[24],marks[27]-12,8),patchZone(s,marks[67]+10,marks[69],8))}
-function kidsFace(s){return patchZone(s,marks[115]+3,marks[116]-1,2.5)}
+function kidsFace(s){return patchZone(s,marks[115]+3,marks[116]-2.5,2.5)}
+// 滾過橫徑後，兩條磨出的淺轍分開，坡肩兩樹之間再合成一條。
+// 數值是各轍距中線的偏距，地表、胎印與濕地抓地共用。
+function kidsGauge(s){
+ const m=s-marks[115];
+ return (.425+.045*sin(m*.67))*patchZone(s,marks[115]+4.7,marks[116]-5.1,2.5)
+}
 function single(s){
  if(!roadID(s)&&s>=marks[118])return .95*(1-smooth(finish-6,finish-3,s));
  if(s>=marks[114]&&s<=marks[118]+3)return .92-.32*patchZone(s,marks[116]+3,marks[117],3);
@@ -122,6 +159,8 @@ function loopWidth(s,u){
  return 4-1.96*smooth(u[17],u[17]+16,s)+.74*smooth(u[21],u[24],s)
 }
 function width(s){
+ if(s>=60*STRIDE&&s<65*STRIDE)return coastMap.point(s).width;
+ if(s>=academy.start)return 5+6*smooth(95,125,s-academy.start-academy.south)*(1-smooth(200,222,s-academy.start-academy.south));
  let r=roadID(s);
  if(r>=9){
   const tr=tracks[r],u=tr.pins;
@@ -143,7 +182,7 @@ function width(s){
  }
  if(!r&&s>=marks[114]){
   const base=1.19+.075*sin(.63*s);
-  return base+.81*(1-smooth(marks[114]+1,marks[114]+7,s))+
+  return base+.27*kidsFace(s)+.81*(1-smooth(marks[114]+1,marks[114]+7,s))+
    .75*patchZone(s,marks[115]-3,marks[115]+3,2.9)+1.07*patchZone(s,marks[116]+1,marks[117],3.8)-
    .42*patchZone(s,marks[117]+4,marks[118]-2,2.8)-.46*smooth(marks[118]-2,marks[118]+2,s)+3.56*smooth(finish-6,finish-1.5,s)
  }
@@ -165,15 +204,20 @@ function gravel(s){
 }
 function rootDist(s,d){let r=10;for(let [c,k] of roots)if(abs(s-c)<3)r=min(r,abs(s-c-k*d-.11*sin(d*3)));return r}
 // 讓胎痕、泥濘阻力和地面的凹槽遵循同一條線。
-function rutOffset(s){return .14*sin(s*.19)+.068*sin(.49*s+.7)+.045*sin(.081*s)}
+function rutOffset(s){
+ const drift=.14*sin(s*.19)+.068*sin(.49*s+.7)+.045*sin(.081*s);
+ if(s>marks[115]&&s<marks[116])return mix(drift,.06*sin((s-marks[115])*.48),kidsFace(s));
+ return drift
+}
 function gauge(s){
+ if(s>marks[115]&&s<marks[116])return kidsGauge(s);
  if(roadID(s)>=31)return 0;
  if(roadID(s)===1)return .31*patchZone(s,span(1,.48),span(1,.63),5)+.04;
  return splitGroove(s)+.64*max(0,1-single(s)*1.17)}
 function grooveDistance(s,d){return abs(abs(d-rutOffset(s))-gauge(s))}
 function patchZone(s,a,b,fade){return smooth(a-fade,a+fade,s)*(1-smooth(b-fade,b+fade,s))}
 function trailCover(s){
- if(s>=marks[114]&&s<=marks[118]+4)return .53+.46*patchZone(s,marks[117]+1,marks[118],3);
+ if(s>=marks[114]&&s<=marks[118]+4)return .53+.22*kidsFace(s)+.46*patchZone(s,marks[117]+1,marks[118],3);
  let id=roadID(s);
  if(id>=9)return filmingRoads[id-9][2];
  if(id)return [0,.81,.34,.59,.91,.48,.06,.46,.51][id];
@@ -183,7 +227,7 @@ function trailCover(s){
   patchZone(s,marks[92],marks[109],6)*.73)
 }
 function leafSlope(s){
- if(s>=marks[114]&&s<=marks[118]+3)return .77-.41*patchZone(s,marks[117]+2,marks[118]+2,2);
+ if(s>=marks[114]&&s<=marks[118]+3)return .77-.39*kidsFace(s)-.41*patchZone(s,marks[117]+2,marks[118]+2,2);
  if(roadID(s)>=9)return filmingRoads[roadID(s)-9][3];
  if(roadID(s))return roadID(s)===6||roadID(s)===8?.88:roadID(s)===7?.69:.09;
  return max(patchZone(s,marks[37],marks[44],9),patchZone(s,marks[56],marks[60],6),
@@ -210,11 +254,6 @@ function hill(s,d,y){
   const r=d-.27*sin(s*.31)-.23;
   h+=g*(.088*smooth(.3,.93,abs(r))-.084*exp(-10*r*r)*(1-splitGroove(s)/.37))
  }
- if(s>marks[115]&&s<marks[116]){
-  // 沖刷的主轍和坡肩土唇，不以跳台代替爬坡。
-  h+=kidsFace(s)*(.105*smooth(.43,1.3,abs(d))-.057*exp(-rut*rut*9))+
-     .076*exp(-((s-marks[116]+1.6)**2)/.99)
- }
  if(glassLane(s)>0)h*=1-.64*glassLane(s);
  // 木質障礙物以獨立截面覆蓋地形，由輪胎接觸函式取樣。
  for(let i=0;i<bumps.length;i++){
@@ -230,6 +269,17 @@ function hill(s,d,y){
  h+=d*.032*sin(s*.127);
  const wash=mix(sin(s*.044)*.31+.14*sin(.28*s),rutOffset(s),cut);
  h-=(.052+.07*smooth(.2,.8,sin(s*.095)))*smooth(.10,.29,abs(grade(s)))*exp(-((d-wash)**2)*8);
+ // 局部取代通用沖溝，避免在雙轍中間再挖第三條。保留薄土脊、根肩與磨平的坡唇。
+ if(s>marks[115]&&s<marks[116]){
+  const m=s-marks[115],split=kidsGauge(s),ridge=1-smooth(.04,.37,abs(d-rutOffset(s)));
+  const worn=(.115+.014*sin(m*1.64)+.014*d)*exp(-rut*rut*9.6);
+  const shoulder=.094*smooth(.74,1.53,abs(d))+.054*exp(-((m-15.7+.22*d)**2)/1.15);
+  h=mix(h,shoulder+.11*split*ridge-worn+.024*sin(m*1.48+.59*d)+.018*d,kidsFace(s))
+ }else if(roadID(s)===26){
+  const tr=tracks[26],m=s-tr.from;
+  const berm=.12*smooth(.32,1.14,-d)*patchZone(s,tr.pins[2],tr.pins[4],2);
+  h=mix(h,berm+.033*sin(.91*m+.24*d)-.079*exp(-rut*rut*8),patchZone(s,tr.from+2,tr.to-2,2))
+ }
  let bank=max(edge,0),side=Math.sign(d),slant=.22+.26*sin(s*.027+side*1.4)+.18*sin(s*.072+side);
  // 斜切山腰，坡上側收進土壁，外側留較低路肩。
  let profile=sin(s*.042+1.64)+.36*cos(s*.17);
@@ -273,6 +323,8 @@ const side=32,cols=39,rows=59,X0=-672,Z0=-448,landWidth=cols*side,landDepth=rows
 const rideBounds={left:X0+9,right:X0+cols*side-9,top:Z0+9,bottom:Z0+rows*side-9};
 let H,S,D,worldBuilt=false;
 function getHeight(x,z){
+ if(x<-2000&&typeof coastMap!=="undefined"&&coastMap.route.nodes)return coastMap.height(x,z);
+ if(x>2000)return 0;
  let u=clamp((x-X0)*2,0,N-1.001),v=clamp((z-Z0)*2,0,M-1.001),i=floor(u),j=floor(v),k=i+j*N;
  u-=i;v-=j;
  return u+v<1?H[k]*(1-u-v)+H[k+1]*u+H[k+N]*v:H[k+1+N]*(u+v-1)+H[k+N]*(1-u)+H[k+1]*(1-v)
@@ -280,6 +332,8 @@ function getHeight(x,z){
 function xyz(s,d,h=0){let q=at(s),[x,z]=offset(q,d);return [x,getHeight(x,z)+h,z]}
 // 地形每個路基取樣點要算兩次高度。使用與 at 相同的區間與內插，不建立朝向物件。
 function grade(s){
+ if(s>=60*STRIDE&&s<65*STRIDE)return (at(s+2).y-at(max(s-s%STRIDE,s-2)).y)/(2+min(2,s%STRIDE));
+ if(s>=academy.start)return 0;
  const r=tracks[roadID(s)],pts=r.list;
  let lo=0,hi=pts.length-1;
  const from=max(r.from,s-2),to=min(r.to,s+2);

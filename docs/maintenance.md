@@ -53,10 +53,10 @@
 
 ## 0.61.2 手機方向、暫停與視窗診斷
 
-- `src/phone-launch.js` 由建置程式內嵌到首頁。直向啟動可預載遊戲，轉橫後才放行。遊玩中再次轉直會重用同一個提示。點按、取消事件與 Esc 均不能略過。回到前景且橫向視窗穩定後才移除提示。
-- `phoneLaunch.blocked` 和 `phoneholdchange` 控制主迴圈、背景計時、操作與音效，保留原有模式。倒數同時遇到分頁隱藏與轉直時只扣除一次等待時間。線上房間維持連線，回報靜止狀態。
+- 手機直向、橫向均直接進入。切換方向釋放舊的觸控，騎乘、倒數、音效與飛行繼續。手動暫停和背景分頁維持原本的處理。
+- 內嵌的 src/phone-launch.js 只記錄視窗變化，供個人設定的診斷功能使用。
 - `src/display.js` 對照動態 CSS 視窗、視窗內部尺寸及可視區。實體螢幕尺寸只作為診斷參考。支援的 Android 瀏覽器仍可由使用者操作觸發全螢幕，瀏覽器拒絕不應中斷載入。清單使用 `orientation: any`，遊戲不鎖定系統方向，才能收到直向視窗變更。結束騎乘、離開獨立飛行及進房失敗時釋放由遊戲取得的全螢幕。
-- 先跑 `node qa/iphone/check.cjs`，檢查直向提示、旋轉前不可略過提示、玩家名稱、診斷與兩種方向的飛行工具列。再跑 `node home-screen-test.cjs --shots`、`node android-display-test.cjs`、`node mobile-display-test.cjs`、`node mobile-motion-test.cjs --shots` 和 `node mobile-map-test.cjs`。使用已裝好 Playwright 的 Node 環境及桌面 Chrome。測試使用本機建置與攔截的請求，不連線到公開房間。
+- 先跑 `node qa/iphone/check.cjs`，檢查直向進入、旋轉時的操作、玩家名稱、診斷與兩種方向的飛行工具列。再跑 `node home-screen-test.cjs --shots`、`node android-display-test.cjs`、`node mobile-display-test.cjs`、`node mobile-motion-test.cjs --shots` 和 `node mobile-map-test.cjs`。使用已裝好 Playwright 的 Node 環境及桌面 Chrome。測試使用本機建置與攔截的請求，不連線到公開房間。
 - Android 測試用 Chrome 的 Pixel 5 裝置描述，保留瀏覽器原生全螢幕請求，另測拒絕情境。桌面環境可核對觸發時機，但實際的系統方向鎖定、手勢導覽列和感測器仍須用手機驗證。
 - 實機請在個人設定的「畫面與效能」開啟「視窗診斷」，比對從主畫面啟動、旋轉前後及目前的紀錄。尺寸與偏移以 CSS 像素表示，安全區依上、右、下、左排列。螢幕尺寸不必和視窗方向一致。若視窗及畫布都比螢幕少一段，先確認系統保留區。若畫布超出可視區，再查尺寸同步。資料只在記憶體內，重新整理會清空。
 - 旋轉時要試兩指持續操作、暫停中翻面、陀螺儀原握姿、線上模式和飛行地圖。轉橫後應接續原本進行中的遊戲，保留手動暫停、校正資料和房間連線。一般工具列高度變化不應解除騎乘滑桿。
@@ -193,7 +193,7 @@
 
 ### 0.54.0 手機直式進場與 3D 飛行
 
-- 手機以自然方向啟動。`src/index.html` 在遊戲程式載入前就能偵測轉橫或接受手動切換。`window.phoneTurnReady` 僅在直式進站時建立。`src/main.js` 保持車庫預載，待轉橫後依序顯示安裝、名稱和導覽。`src/display.js` 在此時重新量測可用區域。瀏覽器對方向鎖定的支援有差異，詳見 [MDN 的方向鎖定說明](https://developer.mozilla.org/en-US/docs/Web/API/ScreenOrientation/lock)。
+- 手機使用實際可視範圍，在兩種方向都可從車庫開始騎乘。
 - 觸控分工參考 [Minecraft 官方觸控操作](https://www.minecraft.net/en-us/article/minecraft-controls)的滑動環顧與按住升高，以及 [Call of Duty Mobile 的移動搖桿](https://blog.activision.com/call-of-duty/2019-10/Getting-a-Grip-on-the-Call-of-Duty-Mobile-Controls)。飛行本身維持原本的水平移動與獨立高度軸。`src/flight.js` 分別保存搖桿、升降鍵和畫面手勢的觸點。搖桿行程前 15% 為死區，超出常速行程後平滑加速，最高為正常平移速度的 2.2 倍。
 - `node home-screen-test.cjs` 檢查載入完成後才轉橫、直接橫開、主畫面及一般瀏覽器。`node mobile-display-test.cjs` 檢查直向啟動與進入後翻面。`node mobile-flight-test.cjs --shots` 測量按鍵、三指移動、升降與環顧、雙指縮放、取消觸控、切換地圖與離開視窗。桌機用 `node flight-test.cjs`。
 
@@ -206,7 +206,7 @@
 ### 0.52.2 停車場車隊、手機啟動與孤輪進場
 
 - `traffic.js` 只把退讓請求傳給同向、可移動的近距離後車。車友暫停追車，檢查車後，再以每秒最多 0.92 公尺退讓。橫向來車可改退回彎外，同向匯流則檢查路肩後側移。解困等待只按實際退讓距離延長，最多增加 4 秒。`node trail-test.mjs` 含多車排隊、後車無法移動、前後皆鎖死及並排測試。
-- 手機安裝資訊使用自然方向。直式啟動時先繪製原方向的載入畫面，再向瀏覽器要求橫向。不支援時沿用 CSS 轉向。橫向不先強制轉直。用 `node mobile-display-test.cjs`、`node home-screen-test.cjs` 檢查啟動、翻面、觸控與主畫面初始視口。
+- 手機安裝資訊使用自然方向。直接使用瀏覽器提供的方向。用 CSS 轉向。橫向不先強制轉直。用 `node mobile-display-test.cjs`、`node home-screen-test.cjs` 檢查啟動、翻面、觸控與主畫面初始視口。
 - `tutorial.js` 的 `logOffsets` 同時供環線與單段練習使用。用 `node practice-test.mjs`、`node mobile-wheelie-test.cjs` 和 `node mobile-guides-test.cjs` 驗證輪胎碰撞、陀螺儀反應延遲、真實抬輪和落地計分。
 
 ### 0.52.1 停車場交會、選路導覽與小地圖
@@ -484,7 +484,7 @@ Windows、Intel Iris Xe、Chrome／ANGLE D3D11。以下為同一版各 12 秒的
 
 執行 `node build.mjs`、`node mobile-display-test.cjs` 檢查主畫面啟動設定、全螢幕切換、直向鎖定下的轉向選擇、文字選取與雙指縮放。只需維護一份 `src/styles.css`。建置時 `hosting/phone-styles.mjs` 會產生旋轉版面，`src/display.js` 負責同步視窗尺寸與觸控座標。瀏覽器命中測試仍使用原始螢幕座標。Chrome 模擬無法驗證 iOS 工具列，實機請分別從 Safari、LINE 與主畫面開啟，確認轉向時兩側按鈕避開瀏海且能正常操作。
 
-執行 `node build.mjs` 後，用 `node mobile-map-test.cjs` 在橫握與畫面自動轉橫兩種情況下測試選路、騎乘小地圖、大地圖和飛行地圖。測試會檢查雙指中心下的地點、縮放比例、收指後接續平移及取消手勢，並確認瀏覽器本身沒有放大。`node mobile-controls-test.cjs` 會檢查六種橫向畫面的常駐按鈕位置和觸控範圍。
+執行 `node build.mjs` 後，用 `node mobile-map-test.cjs` 在橫握與直握兩種情況下測試選路、騎乘小地圖、大地圖和飛行地圖。測試會檢查雙指中心下的地點、縮放比例、收指後接續平移及取消手勢，並確認瀏覽器本身沒有放大。`node mobile-controls-test.cjs` 會檢查六種橫向畫面的常駐按鈕位置和觸控範圍。
 
 陀螺儀只控制轉向與前後重心。左側騎姿按鈕與鍵盤 C 共用切換邏輯，感測器不得寫入騎姿。用 `node mobile-motion-test.cjs --shots` 檢查左右橫握、舉放手機不誤切、含油時點按站立，以及直向鎖定下的操作。
 
@@ -1050,7 +1050,7 @@ measure.cjs 使用 1280 × 720 的無頭 Chrome，記錄車庫與起跑準備時
 
 - build.mjs 將 math、random、datum、field、data/trail 與 tile-surface 合成 Web Worker 並內嵌於 game.js。車庫準備時開始計算全圖高度、最近路段里程與距離、地表色彩及樹蔭。完成後轉移陣列並結束 Worker。若無法啟動、傳輸失敗或在前景連續 30 秒未收到進度，則由主執行緒接手。
 - 從 0.0.6 起，prepare 會等待 buildAllRegions 建好全部地塊和道路區段（0.0.62 擴為 39 × 59 個地塊），包括林木、車轍及碰撞索引。首次騎乘和飛行共用這道載入程序。建置中分批更新進度，騎乘時依距離調整細節。
-- `prepareFlight()` 準備地形索引與遠景。桌機首次開啟飛行才呼叫 `uploadFlightTerrain()`，用 8 × 8 視口預繪地景。線上房間只預先上傳起點周邊，手機沿用視角選取區塊。`setAirScene(true)` 還原區塊和路標，回到騎乘時清除剔除位置快取，讓 `cull()` 重新計算。
+- `prepareFlight()` 準備地形索引與遠景。桌機首次開啟飛行才呼叫 `uploadFlightTerrain()`，用 8 × 8 視口預繪地景。線上房間只預先上傳起點周邊，手機沿用視角選取區塊。`setAirScene(true)` 還原區塊和停車場等固定物件，回到騎乘時清除剔除位置快取，讓 `cull()` 重新計算。
 - 0.0.62 起北側空白地塊也執行 `foliageFloor`，`northClearing` 讓開建築和道路。既有地塊仍用舊座標對應的亂數種子。飛行遠山由 2 公尺邊線往外逐圈降低密度。場內重用三組地形索引，保留相同邊線與近景頂點。草葉和碎石也在載入時準備遠景索引。近地及返回騎乘後恢復完整索引。飛行依連續幀耗時獨立調整視口，回到騎乘恢復原比例。
 - 0.0.63 的 `src/flight-lod.js` 在載入時把林道外的地面與樹冠依 96 公尺方格分組。地面取自原有 17 × 17 網格，保留邊緣全部頂點。會受天氣影響的 65 × 65 地形仍沿用原始頂點。樹冠以同一批樹木的座標、大小、方向和顏色建立實例，竹叢則以枝葉範圍近似。切換門檻以區塊包圍球最近點計算，進出門檻不同。遠車保留信標與模型綁定，近處才繪製肢體。從車庫直接飛行也會預先編譯低空陰影材質，並沿用騎乘的陰影更新機制。離開飛行時 `restoreFlightDetail()` 會還原索引與可見狀態，再由騎乘的 `cull()` 接管。
 - 0.0.64 的 `src/flight-aerial.js` 會在飛行載入時，以正交相機擷取同一批靜態物件的顏色和深度，將色彩貼到依原始高度場建立的網格，再用深度修正樹冠和建物高度。沿用同一組緩衝區，天氣或雨量不同才重繪。色彩與深度紋理上限約 47 MiB，首次進入飛行會多一段預載時間。中距離沿用樹冠實例及屋頂、電塔的幾何資料。距離鏡頭 85 至 155 公尺的區域逐漸以遠景覆蓋近景。離地超過 126 公尺才停畫近景，下降至 118 公尺就恢復，以免在門檻附近反覆切換。遠景不可用時保留原場景。飛行期間凍結靜止物件的世界矩陣，天空、日照、雨絲、邊界、路線及信標跟著相機更新。

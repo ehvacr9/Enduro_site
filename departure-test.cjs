@@ -137,7 +137,7 @@ async function tour(browser,mobile,width,height,reduced,edge=0){
    await page.setViewportSize({width:w,height:h});
    await session.send('Emulation.setSafeAreaInsetsOverride',{insets:w>h?
     {left:inset,right:inset,top:0,bottom:inset?21:0}:{left:0,right:0,top:inset,bottom:34}});
-   if(w<h){await page.waitForSelector('#turnPrompt[open]');continue}
+   if(w<h){await page.waitForFunction(()=>window.innerHeight>window.innerWidth&&!document.querySelector('#turnPrompt'));continue}
    await page.waitForSelector('#turnPrompt',{state:'detached'});
    await inspect(phase,name+'-'+w)
   }
@@ -338,7 +338,7 @@ async function tour(browser,mobile,width,height,reduced,edge=0){
  try{
   await page.goto(pathToFileURL('dist/index.html').href);
   if(mobile&&width<height){
-   await page.waitForSelector('#turnPrompt[open]');
+   await page.waitForFunction(()=>window.innerHeight>window.innerWidth&&!document.querySelector('#turnPrompt'));
    await page.setViewportSize({width:height,height:width});
    await page.waitForSelector('#turnPrompt',{state:'detached'})
   }

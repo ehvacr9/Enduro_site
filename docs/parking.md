@@ -89,6 +89,29 @@
 | 入林 | [宏太 1:45](https://www.youtube.com/watch?v=lhTdqe_3Tx8&t=105s) 可見鋼架與基腳，至 [2:05](https://www.youtube.com/watch?v=lhTdqe_3Tx8&t=125s) 能看到牆面。[林下照片](https://ep1.pinkbike.org/p4pb20862603/p4pb20862603.jpg) 可辨識較淡的單轍、兩側蕨類和樹幹。 | 留出中央裸土，蕨類放在路肩。鋼架與四座基腳依影像相對位置估放，並未量得塔位或線路。出板後轉向既有岔口。 |
 | 回程 | [MTB101 10:38–10:59](https://www.youtube.com/watch?v=ilxFIggY-to&t=638s) 約在 10:41 從林內切到停車區，汽車和廂型車後方有板牆、低土肩和樹冠。[RideHolics 0:20](https://www.youtube.com/watch?v=OjZ9vn9CRQU&t=20s) 可比對車群與林蔭空地的關係。 | 這兩段用來確認車輛和樹列。回程走法另比對下方兩段連續畫面。土坪上只設遊戲計時線，沒有桁架。 |
 
+## 兒童坡的兩條上坡線
+
+新手主線 CP 32 到 CP 33 這一段，先看橫徑和坡肩兩個接點，再看車友在中間怎麼選線。
+
+| 影像依據 | 可以對上的地貌 | 遊戲內的處理 |
+| --- | --- | --- |
+| [羅傑濕滑版 26:15–26:21](https://www.youtube.com/watch?v=wVlt8ubs0NI&t=1575s) | 下切段一棵細樹分開兩條土痕。越過橫徑可見左岸斜枝、右側窄徑及坡頂樹根。 | 保留坡前樹島和橫切線。斜枝從左側伸到路面上方，直上線留淨空，樹根由兩側向轍內變細。 |
+| [Pongo’s Flow 36:21–36:32](https://www.youtube.com/watch?v=Eu36-luZzT8&t=2181s) | 紅土上有並行淺轍和中間的土脊，越過兩樹之間後視野打開。 | 雙轍從坡腳逐漸分開，在坡肩前收合。胎印、輪胎接觸面和濕地抓地判定共用同一組轍線。右側小徑沿自己的長度分配爬升，在內側留土肩。 |
+| [謝小胖賽前練習 29:43–29:51](https://www.youtube.com/watch?v=pQAQDQ-rf7c&t=1783s)及[跟拍 34:51–35:06](https://www.youtube.com/watch?v=qC-eynA1sfY&t=2091s) | 坡頂短暫展寬，樹叢讓前方再度分線，出林前縮為草間單轍。 | 橫徑及坡頂減少地面遮蔭，落葉聚在坡面邊緣。樹島和左岸補低蕨，回程單轍旁放盾形闊葉。 |
+
+[Pinkbike 車友照片](https://ep1.pinkbike.org/p4pb20862603/p4pb20862603.jpg)和[光華坑活動照片](https://forum.jorsindo.com/thread-2555574-1-1.html)用於比對林下植被、土色和落葉。無法以照片判定這一坡的精確樹位。影片多沿直上線騎，右繞全程的彎半徑、坡角和土肩高度仍屬推估。
+
+### 如何驗證坡度
+
+[內政部 20 公尺網格地形資料](https://data.gov.tw/dataset/178729)可比對整段山勢。直上線水平長度只有約 18.1 公尺，比一格還短。遊戲保留既有坡腳、坡頂與檢查點，依影片調整兩端之間的縱坡。以下數字是重建後的遊戲值，沒有現場測量精度。
+
+| 走法 | 平面路長 | 地面高差 | 連續 10 公尺最大平均坡度 |
+| --- | ---: | ---: | ---: |
+| 過橫徑直上 | 18.11 m | 7.33 m | 50.1% |
+| 從右側繞樹 | 24.74 m | 7.33 m | 39.6% |
+
+執行 `node kids-hill-test.mjs` 直接取樣半公尺三角網格。每隔 25 公分比較一公尺和十公尺的高差，坡度以高差除以水平路長計算。另檢查岔口接縫、雨後雙轍和 19 款車前後輪在 2、4 m/s 沿轍經過裸根的反應。這是固定速度的接地測試，不評估騎士油門或爬坡能力。
+
 ## 從兒童坡回到土坪
 
 [Pongo’s Flow 領騎](https://www.youtube.com/watch?v=Eu36-luZzT8&t=2185s)和[謝小胖跟拍](https://www.youtube.com/watch?v=qC-eynA1sfY&t=2093s)都記錄 2025 越野新手村活動的新手組路線。領騎視角方便看前方分線，跟拍能看到前車選轍和起身的時機。兩片可能來自同一場活動，無法判定平日每個岔口都走這一線。
@@ -132,6 +155,15 @@
 近距離保持車身可見。碰撞在前輪、車身、後輪分區檢查，依接觸方向與相對速度處理。各車根據遊戲車種齒比、油門和坡度推算轉速與換檔，聲浪經合成後按鏡頭方向、遠近及接近速度混音。這些參數由遊戲設定，未從影片辨識逐車檔位或量測聲壓。
 
 停車土坪新增白色小貨車和淺色箱型車，搭配原有的藍色廂型車。貨斗、工具箱、綁帶和車位是依集結區用途設計的場景細節，現場車種與停放位置會變動。
+
+## 停車區近景（本機開發中）
+
+沿用[宏太的入口記錄](https://www.youtube.com/watch?v=lhTdqe_3Tx8)與[車友的停車點](https://www.yoato.com/tw/video/94)作為場地定位參考。停車場仍是林下土坪，未加劃路邊停車格。中間保留通行與迴轉空間，四輛機車斜停，藍、淺灰兩輛廂型車留在回程線旁。車種、裝備和停車角度用來呈現車友集結情境，並非某天現場的逐車重建。
+
+- 小貨車與廂型車參考[台灣得利卡手冊第 75 頁](https://www.mitsubishi-motors.com.tw/cmcpublished/download/DELICA.pdf#page=75)的車身比例，貨車軸距 2.47 m、廂車 2.435 m。車頭、輪拱、車窗、門把、輪圈、貨斗和卸車斜板由遊戲自行生成。掀背車採通用造型。
+- 造型參考包含 [CGTrader 的 L300 平斗貨車](https://www.cgtrader.com/3d-models/vehicle/truck/pick-up-flat-deck-colt-delica-l300-pickup-car-truck-carry-triton)、[Sketchfab 的 Hiace](https://sketchfab.com/3d-models/toyota-hiace-passenger-van-l2h3-glx-2020-ec15323d57f04ba4976f0e758298b25c)與 [Meshy 商用廂車](https://www.meshy.ai/posts/white-commercial-cargo-van-01a1ee32-87d9-7540-830b-80c1bebbfea0)。林床參考 [Quixel Forest Path](https://quixel.com/megascans/home?assetId=xdnscag)。專案未內嵌這些平台的模型或貼圖。
+- 桌機與兒童坡共用[樹皮、蕨葉與土壤素材](../art/kids-hill/README.md)。兩區各自烘焙樹影和車轍遮罩，裝在同一組貼圖。玻璃反光以視角、樹葉與天空近似。地表接觸陰影依輪距與車位計算。車輛遠景和手機維持簡化模型。
+- 先執行 `node build.mjs` 再執行 `node qa/parking.cjs`。Chrome 會取樣騎乘、入口、各種車身、林道口、雨天、日落與俯視角度，檢查陰影更新前後的畫面差異和 WebGL 錯誤。檢視 `test-results/parking/current` 內的截圖與 `check.json`。加上 `fallback --basic` 可在同一桌機檢查未載入細節素材的情況。
 
 ## 模型的取捨
 

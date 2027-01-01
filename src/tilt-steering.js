@@ -472,7 +472,7 @@ const tiltSteering=(()=>{
   }
  }
  function sync(){
-  if(!enabled||waiting||away||document.hidden||phoneLaunch.blocked||blurred){detach();return}
+  if(!enabled||waiting||away||document.hidden||blurred){detach();return}
   if(subscribed)return;
   subscribed=true;
   window.addEventListener('deviceorientation',sample,{passive:true});
@@ -536,7 +536,6 @@ const tiltSteering=(()=>{
   draw()
  }
  if(touchRide){
-  document.addEventListener('phoneholdchange',sync);
   document.addEventListener('visibilitychange',()=>{if(!document.hidden)blurred=false;sync()});
   window.addEventListener('pagehide',()=>{away=true;sync()});
   window.addEventListener('pageshow',()=>{away=blurred=false;sync()});

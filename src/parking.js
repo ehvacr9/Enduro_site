@@ -2,9 +2,71 @@
 // 南牆的轉折點供地圖、牆片、路肩及植被共用。
 const southEdge=geoNodes[32].filter(([x])=>x>=44).map(([x,z])=>[x,z-3.7]);
 const eastEnd=southEdge.at(-1)[0];
+// Bake the seams, faded paint and runoff into the sheet instead of stacking
+// coplanar rust decals. The two spans keep their existing gaps and colliders.
+function entrySheet(x,y,width,mark){
+ const c=canvas(768,640),g=c.getContext('2d');
+ let state=mark?5301:4173;
+ function noise(){state=(Math.imul(state,1664525)+1013904223)>>>0;return state/4294967296}
+ const base=g.createLinearGradient(0,0,0,640);
+ for(const [t,col] of [[0,'#bcbcb1'],[.25,'#c4c7bf'],[.55,'#b5b7ad'],[.76,'#919483'],[.88,'#656449'],[1,'#71604d']])base.addColorStop(t,col);
+ g.fillStyle=base;g.fillRect(0,0,768,640);
+ const panels=round(width/.63),period=768/panels;
+ for(let i=0;i<panels;i++){
+  const u=i*period;
+  g.fillStyle='rgba(90,74,56,'+noise()*.115+')';g.fillRect(u,0,period,640);
+  for(let k=0;k<7;k++){
+   const v=u+period*k/7;
+   g.fillStyle='#79796e40';g.fillRect(v,0,2.4,640);
+   g.fillStyle='#ecece295';g.fillRect(v+3,0,1.9,640)
+  }
+  g.fillStyle='#403a31a3';g.fillRect(u,0,2.7,640);
+  for(let j=0;j<15;j++){
+   const pos=u+noise()*period;
+   g.fillStyle='rgba(72,67,38,'+(.018+noise()*.049)+')';g.fillRect(pos,3,noise()*9,640)
+  }
+ }
+ for(const row of [7,219,494]){
+  g.fillStyle='#6a675542';g.fillRect(0,row,768,6);
+  for(let i=0;i<panels*3;i++){
+   const u=(i+.13)*period/3,v=row+noise()*3;
+   const extent=13+noise()**2*(row===219?275:109);
+   for(let j=0;j<28;j++){
+    g.fillStyle='rgba(123,57,19,'+(.017+noise()*.077)+')';
+    g.fillRect(u+(noise()-.56)*17,v-1,1+noise()*5,extent*noise())
+   }
+   g.fillStyle='#503a28';g.beginPath();g.arc(u,v,3.8,0,TAU);g.fill();
+   g.fillStyle='#cbc6b1';g.fillRect(u-1.9,v-2,3,2)
+  }
+ }
+ if(mark){
+  // Old paint on the left sheet, seen from the trail entrance.
+  g.strokeStyle='#92462ec2';g.lineWidth=12;g.lineCap='round';
+  g.beginPath();g.moveTo(228,255);g.lineTo(212,52);
+  g.moveTo(164,131);g.lineTo(212,52);g.lineTo(270,121);g.stroke()
+ }
+ for(let i=0;i<12500;i++){
+  const u=noise()*768,v=noise()*640;
+  g.fillStyle=noise()<.55?'#51452e25':'#f0e9c443';
+  g.fillRect(u,v,noise()*3,1+noise()*4)
+ }
+ const panel=group(world,x,y,24);sections.push(panel);
+ const mat=new T.MeshLambertMaterial({map:texture(c)});
+ mat.onBeforeCompile=s=>{
+  s.vertexShader='varying vec3 platePoint;\n'+s.vertexShader.replace('#include <begin_vertex>',
+   '#include <begin_vertex>\nplatePoint=(modelMatrix*vec4(position,1.)).xyz;');
+  s.fragmentShader='varying vec3 platePoint;\n'+s.fragmentShader;
+  clipTrailCamera(s,'platePoint');kidsHill.light(s);
+  forestLight.shade(s,'outgoingLight=woodland(platePoint,outgoingLight,length(vViewPosition),0.);')
+ };
+ box(panel,mat,0,.87,0,width,2.47,.108);
+ for(const h of [1.25,2.09])box(panel,0x79786a,0,h,-.067,width,.028,.035);
+ for(const side of [-1,1])box(panel,0x79786a,side*(width*.5-.018),.954,.016,.037,2.37,.147);
+ bake(panel)
+}
 function parkingArea(){
  const saved=seed;seed=82419;
- const grove=new Batch(),leaves=new Batch();
+ const detailed=kidsHill.detailed(),grove=kidsHill.parkingWoods(),leaves=new Batch();
  const bark=[0x665845,0x75644c,0x574d3e],green=[0x456432,0x6a803d,0x4f743a,0x36532d];
  for(const side of [-1,1]){
   for(const z of [-7.4,-1.5,3.3,10.9,15.7,20.8]){
@@ -29,16 +91,17 @@ function parkingArea(){
    }
   }
  }
- const groveMesh=grove.finish(canopyMaterial);groveMesh.castShadow=groveMesh.userData.parking=true;
+ const groveMesh=grove.finish(canopyMaterial);
+ if(groveMesh)groveMesh.castShadow=groveMesh.userData.parking=true;
  for(let j=0;j<1450;j++){
   const z=range(-9,21),d=(rand()>.5?1:-1)*(5.36-5.24*rand()**2.7);
   const x=d-.224*z,y=getHeight(x,z)+.014,a=range(0,PI),u=cos(a)*.086,v=sin(a)*.086;
   leaves.tri([x-u,y,z-v],[x+v*.39,y+.017,z-u*.39],[x+u,y,z+v],pick([0x977753,0xc89f65,0xb28b57,0x765743,0x66492e]))
  }
- leaves.finish().userData.bed=true;
+ if(!detailed)leaves.finish().userData.bed=true;
  // 沿西、南兩面建立牆片，南側折點跟隨柏油路外緣。
  const wall=group(world,-2,getHeight(-2,-22),-22);
- const bank=new Batch();
+ const bank=kidsHill.parkingWoods();
  function panel(x,z,tilt,part){
   const y=getHeight(x,z),dx=cos(tilt),dz=-sin(tilt);
   const piece=group(wall,x+2,y-wall.position.y,z+22);piece.rotation.y=tilt;
@@ -172,18 +235,25 @@ function parkingArea(){
  // 南向林道口。車友照片中的兩段鏽斑板牆、舊箭頭，右側另有通往林下的土線。
  for(const [a,b] of [[-1.2,1.3],[3.8,7]]){
   const y=getHeight((a+b)/2,24),w=b-a;
-  const sheet=group(wall,2+(a+b)/2,y-wall.position.y,46);
-  box(sheet,0xc7c8be,0,.87,0,w,2.47,.108);
-  box(sheet,0x979686,0,1.25,-.064,w,.054,.042);
-  for(let i=0;i<18;i++){
-   const h=range(.11,1.06);
-   box(sheet,pick([0xb2a699,0xab8a70,0x98806e]),range(-.45,.45)*w,1.25-h/2,-.06,range(.01,.062),h,.014)
+  if(detailed){
+   entrySheet((a+b)/2,y,w,a<0);
+   for(let i=0;i<72;i++)rand()
+  }else{
+   const sheet=group(wall,2+(a+b)/2,y-wall.position.y,46);
+   box(sheet,0xc7c8be,0,.87,0,w,2.47,.108);
+   box(sheet,0x979686,0,1.25,-.064,w,.054,.042);
+   for(let i=0;i<18;i++){
+    const h=range(.11,1.06);
+    box(sheet,pick([0xb2a699,0xab8a70,0x98806e]),range(-.45,.45)*w,1.25-h/2,-.06,range(.01,.062),h,.014)
+   }
   }
   for(let x=a+.2;x<b;x+=.4)trunk([x,y-.25,24],[x,y+2.1,24],.22,.22,5)
  }
- const arrow=group(wall,2.56,getHeight(.05,24)-wall.position.y+1.51,45.91);
- box(arrow,0x955843,0,0,0,.043,.84,.013);
- for(const k of [-1,1])box(arrow,0x955843,k*.17,.26,0,.045,.49,.016,0,0,k*.81);
+ if(!detailed){
+  const arrow=group(wall,2.56,getHeight(.05,24)-wall.position.y+1.51,45.91);
+  box(arrow,0x955843,0,0,0,.043,.84,.013);
+  for(const k of [-1,1])box(arrow,0x955843,k*.17,.26,0,.045,.49,.016,0,0,k*.81)
+ }
  for(let i=0;i<65;i++){
   const x=range(-2.6,-.92),z=range(24,26),y=getHeight(x,z)+range(.3,2.42);
   bank.rock([x,y,z],.56,.5,.59,pick(green),x);
@@ -252,6 +322,7 @@ function parkingArea(){
   const q=nearest(x,z,true);
   if(q.dist<1.26||x<-.9&&z<24)continue;
   const y=getHeight(x,z),h=range(.21,.57),tone=pick([0x537036,0x405e2a,0x688840,0x6a7837]);
+  if(detailed){kidsHill.verge(x,y,z,h,false);continue}
   for(let j=0;j<6;j++){
    const a=i+j*2.4,ux=cos(a)*h,uz=sin(a)*h;
    const root=[x,y-.04,z],tip=[x+ux,y+h*(.36+.071*j),z+uz];
@@ -283,6 +354,11 @@ function parkingArea(){
   if(clear<.95)continue;
   const y=getHeight(x,z),tall=left<13&&i%3===1;
   const h=tall?min(range(.96,1.58),(clear-.6)/.77):range(.14,.53);
+  if(detailed){
+   kidsHill.verge(x,y,z,h,tall);
+   for(let j=0;j<4;j++)rand();
+   continue
+  }
   const root=[x,y-.05,z];
   for(let j=0;j<4;j++){
    const a=i+j*2.4,ux=cos(a)*h,uz=sin(a)*h;
@@ -330,7 +406,12 @@ function parkingArea(){
    const t=i*l*.53,a=x+dx*t,b=z+dz*t;
    trunk([a,level(t)-.2,b],[a,level(t)+(van?1.95:1.08),b],r,r,4)
   }
-  shadow(m,0,0,van?3.1:1.12,van?5.86:2.67,.66).position.y=.034;
+  if(detailed&&x<17){
+   for(let t=-2;t<=2;t++){
+    const gap=t*(van?.76:.34);
+    kidsHill.contact(x+dx*gap,z+dz*gap,van?1.36:.55,van?.75:.51)
+   }
+  }else shadow(m,0,0,van?3.1:1.12,van?5.86:2.67,.66).position.y=.034;
   return m
  }
  // 路肩車輛依沿南牆往西的街景排列，保留路中央通行空間。
@@ -355,7 +436,8 @@ function parkingArea(){
     axle(m,0x343a3c,s*.98,.307,t,.073,.034)
    }
   }
-  bake(m)
+  bake(m);
+  if(detailed)parkedVehicle(m,'hatch',paint)
  }
  hatch(54,southWall(54)+5.96,-1.68,0x345065);
  hatch(46,southWall(46)+5.96,-1.65,0x9b352b);
@@ -399,7 +481,8 @@ function parkingArea(){
   box(m,white,0,.507,2.235,.39,.14,.018);
   box(m,0x30454a,-.28,1.035,.147,.718,.402,.719);
   for(const t of [-.51,-.09])box(m,0xe87324,t,1.239,.147,.043,.025,.763);
-  bake(m)
+  bake(m);
+  if(detailed)parkedVehicle(m,'flatbed',white)
  }
  flatbed(5.42,-.69,-.21);
  function boxVan(x,z,yaw,paint){
@@ -424,10 +507,11 @@ function parkingArea(){
    }
  }
  bake(van);
+ if(detailed)parkedVehicle(van,'van',paint);
  }
  boxVan(-5.078,7,.21,0x315467);
  boxVan(-4.18,1.04,-.12,0xbbbeb5);
- for(const [d,z,yaw,col] of [[3.62,5.5,1.07,0xff681c],[3.75,7.05,.97,0xcc3523],[3.6,8.62,1.16,0xe2e1d0],[-3.47,13.52,-1.13,0x325db8]]){
+ for(const [d,z,yaw,col,index] of [[3.62,5.5,1.07,0xff681c,2],[3.75,7.05,.97,0xcc3523,0],[3.6,8.62,1.16,0xe2e1d0,16],[-3.47,13.52,-1.13,0x325db8,1]]){
   const m=park(d,z,yaw,false);
   for(const t of [-.71,.71]){
    ring(m,0x241f19,0,.333,t,.282,.061,22);
@@ -449,7 +533,8 @@ function parkingArea(){
   box(m,white,0,.939,-.537,.226,.226,.116,-.32);
   rod(m,steel,[.17,.76,.23],[.17,.89,.72],.061);
   rod(m,dark,[-.09,.39,.07],[-.39,-.04,.17],.02);
-  bake(m)
+  bake(m);
+  if(detailed)parkedDirtBike(m,index)
  }
  seed=saved
 }

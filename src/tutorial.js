@@ -1,21 +1,21 @@
-// 教學與探索共用實際道路，不把練習放進可收藏的路線清單。
+// 教學使用獨立場地，不把練習放進可收藏的路線清單。
 function openLesson(){
  if(mode!=='garage')return;
  leaveGaragePreview();
  showBox('新手教學',`<div id="lessonIntro">
-  <div class="lessonOverview"><div class="lessonRoute"><strong>停車場外環</strong><b>${kmText(lessonRoute)}</b></div>
-  <svg viewBox="0 0 420 188" role="img" aria-label="從停車場往北，沿圍牆順時針繞行，經頂湖路與 76 巷左轉回停車場">
-   <path d="M93 157 L96 38 Q96 23 112 23 L247 25 L267 17 L303 87 L252 112 L239 148 L207 160 L101 157 Q93 157 93 165 L93 173" fill="none" stroke="#68918a" stroke-width="12" stroke-linejoin="round"/>
-   <path d="M93 157 L96 38 Q96 23 112 23 L247 25 L267 17 L303 87 L252 112 L239 148 L207 160 L101 157 Q93 157 93 165 L93 173" fill="none" stroke="#e0f9cd" stroke-width="2" stroke-dasharray="5 6"/>
-   <path d="M94 76l-8 14h16zM182 24l-14-8v16zM287 55l-13-9 15-7zM154 159l14-8v16z" fill="#ffb76c"/>
-   <circle cx="93" cy="173" r="6" fill="#ff932e"/><g fill="#fbf4e4" font-size="14" font-weight="700">
-   <text x="16" y="162">停車場</text><text x="307" y="55">頂湖路</text><text x="260" y="146">76 巷</text>
-   <text x="128" y="90" fill="#b2cdc4">沿著綠色箭頭騎</text></g>
+  <div class="lessonOverview"><div class="lessonRoute"><strong>虛擬訓練場</strong><b>${kmText(lessonRoute)}</b></div>
+  <svg viewBox="0 0 420 188" role="img" aria-label="沿直線繞錐，右轉進入八字廣場，再過丘、越障與煞停">
+   <path d="M44 32H302Q335 32 335 62V126Q335 156 302 156H44" fill="none" stroke="#68918a" stroke-width="12"/>
+   <path d="M44 32H302Q335 32 335 62V126Q335 156 302 156H44" fill="none" stroke="#e0f9cd" stroke-width="2" stroke-dasharray="5 6"/>
+   <path d="M212 32l-14-8v16zM335 94l-8-14h16zM190 156l14-8v16z" fill="#ffb76c"/>
+   <g fill="#fbf4e4" font-size="14" font-weight="700">
+   <text x="28" y="62">起步 → 換檔 → 繞錐 → 降檔</text><text x="349" y="96">8 字</text>
+   <text x="28" y="137">終點 ← 煞停 ← 越障 ← 站姿過丘</text></g>
   </svg></div>
   <div class="lessonNotes">
-  <p>跟著綠色箭頭沿柏油環線騎一圈，途中會依序提示 9 項練習。碰到安全錐或漏做動作都可以繼續騎。</p>
-  <p>${touchRide?'點「關卡說明」':'按 <kbd>I</kbd>'}可查看目前的動作示範。繞完一圈可自由挑選想再練的動作。沒有車流，不計時，也不影響水晶球。</p>
-  <small>道路參考 <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">© OpenStreetMap 貢獻者</a></small></div></div>`,'開始騎乘',()=>{
+  <p>跟著綠色箭頭騎完訓練場，途中會依序提示 9 項練習。碰到安全錐或漏做動作都可以繼續騎。</p>
+  <p>${touchRide?'點「關卡說明」':'按 <kbd>I</kbd>'}可查看目前的動作示範。完訓後可自由挑選想再練的動作。沒有車流，不計時，也不影響水晶球。</p>
+  <small>橘框內停穩，再起步通過終點。</small></div></div>`,'開始騎乘',()=>{
    $('modal').hidden=true;begin()
   });
  bindTurnedScroll($('lessonIntro').querySelector('.lessonNotes'))
@@ -39,7 +39,7 @@ function lessonAssist(h){
    probe.x=p.x;probe.z=p.z;probe.age=0
   }else if((probe.age+=h)>1.25&&!p.lessonBlock)lessonObstacle('車輛卡住')
  }
- // 頂湖路可通行範圍比教學路線寬。依導航線判斷，短暫切彎不打斷提示。
+ // 八字廣場可通行範圍比教學路線寬。依導航線判斷，短暫切彎不打斷提示。
  const angle=abs(delta(p.heading-p.nav.heading)),dist=p.nav.dist;
  if(dist>6||angle>2.12){
   p.offTime=(p.offTime||0)+h;
@@ -112,7 +112,7 @@ function legPracticeHint(){
   return '放開'+name(p.practiceLeg)+'，收回腳踏'
  }
  if(loop&&m<loop.begin-6)return '前方兩座減速丘，放慢車速準備繞 8 字';
- if(loop&&m>=loop.left&&!held)return '沿箭頭離開 8 字，前往 76 巷';
+ if(loop&&m>=loop.left&&!held)return '沿箭頭離開 8 字，前往 減速丘';
  if(p.v>5.5)return touchRide?'鬆開[油門]，慢下來再轉彎':'放開 ↑，慢下來再轉彎';
  if(legUnavailable(p))return '等車身穩定後再試';
  if(loop){
@@ -222,6 +222,10 @@ function lessonPractice(h){
   }
  }
  if(check!==liftLesson)return;
+ if(!skills.stop&&abs(p.s-academy.start-academy.stop)<=7&&abs(p.d)<=3&&
+    p.v<.25&&!p.air&&!p.fall&&!p.walk.hold&&!p.stalled&&p.braking>.05){
+  skills.stop=true;p.waitBrakeRelease=true;chime()
+ }
  // 後輪滾過橫木可能短暫騰空。等待觸地才計分，不能把跳過障礙認成孤輪。
  if(p.air&&p.overLog&&p.practiceLift&&!p.fall&&!p.backTime&&!p.recovery)return;
  if(p.air||p.walk.hold||p.stalled||p.neutral||p.fall||p.recovery||p.backTime||p.pilot||p.stun){
@@ -353,7 +357,7 @@ function controlHint(){
  if(i===liftLesson&&pastLogs())return parkingHint();
  if(i===gateLesson){
   const area=record.station,n=area?.passed||0;
-  if(area?.gates&&p.nav.metres<area.gates[0].m-30)return p.gear===3?'保持三檔，沿箭頭過彎':'沿箭頭過彎，準備繞錐';
+  if(area?.gates&&p.nav.metres<area.gates[0].m-30)return p.gear===3?'保持三檔，對準繞錐區':'沿箭頭直行，準備繞錐';
   if(n===3)return '回正車身，沿箭頭前進';
   if(p.v<2&&!keys.ArrowUp)return touchRide?'輕推[油門]，穩住車速':'輕點 ↑，控制車速';
   const side=n===1?'右':'左';
@@ -464,7 +468,7 @@ const lessonPraise={
  steering:'左右轉向完成',launch:'一檔起步成功',upshift:'二檔已接合',
  third:'三檔已接合',gates:'繞錐完成',fourth:'四檔已接合',downshift:'降檔已接合',
  stand:'吸震完成，已坐回',leg:'左右迴轉完成，已收腳',
- lift:'前輪平穩落地'
+ lift:'前輪平穩落地',stop:'定點煞停完成'
 };
 let praisedRun,praisedMask=0,praiseUntil=0;
 function lessonPraiseHUD(tasks,skills,hide,now){
@@ -486,8 +490,11 @@ function lessonPraiseHUD(tasks,skills,hide,now){
  hudHidden('lessonTitle',now<praiseUntil)
 }
 function parkingHint(){
- const toTurn=plan.stages[2].end-p.nav.metres;
- return toTurn>34?'沿箭頭直行，前方左轉回停車場':toTurn>22?'放慢車速，準備左轉':toTurn> -3?'左轉進停車場，沿箭頭通過入口':'直行進入停車場'
+ const left=academy.stop-(p.nav.s-academy.start);
+ if(record.practice.stop||left< -7)return '沿箭頭直行，通過終點';
+ if(left>65)return '前往橘色煞停區，逐步降至一檔';
+ if(left>7)return '收油減速，拉離合器並煞車';
+ return touchRide?'按住離合器，下拉煞車停在框內':'按住空白鍵和 ↓，停在橘框內'
 }
 function lessonHUD(){
  const skills=record.practice,done=check===plan.targets.length;
@@ -506,7 +513,7 @@ function lessonHUD(){
  $('coach').classList.toggle('supported',!!support);
  const legs=foot&&record.station?.eight&&!legState?(skills.rightLeg?'右腳 ✓':skills.leftLeg?'左腳 ✓':''):'';
  const returning=check===liftLesson&&pastLogs();
- const title=done?'教學完成':returning?'回到停車場':counter+lessonNames[focus]+(legState||legs?' · '+(legState||legs):badge);
+ const title=done?'教學完成':returning?(skills.stop?'煞停完成，前往終點':'定點煞停'):counter+lessonNames[focus]+(legState||legs?' · '+(legState||legs):badge);
  const changed=$('lessonTitle').textContent!==title;
  hudText('lessonTitle',title);
  const complete=skills[lessonItems[focus]?.[1]];
@@ -514,8 +521,8 @@ function lessonHUD(){
  const hint=done?(record.drill?'本項練習結束，查看練習成果':'已完成新手教學'):
   returning&&!warning&&!p.stalled&&!p.neutral&&!p.recovery&&!p.fall&&!p.lessonShift&&p.v>=.6?parkingHint():
   !travel?lessonHint(warning):
-  focus===thirdLesson&&p.gear===3?'保持三檔，沿箭頭過彎後繞錐':
-  focus===downLesson?'沿箭頭右轉，進入頂湖路':
+  focus===thirdLesson&&p.gear===3?'保持三檔，沿箭頭繞錐':
+  focus===downLesson?'沿箭頭右轉，進入八字廣場':
   focus===liftLesson&&record.station?.logs?.some(o=>o.m>p.nav.metres)?'下一根可再抬輪，或從兩側繞過':'沿綠色箭頭繼續騎乘';
  // 保留純文字供讀屏，僅提示改變時才產生鍵帽。
  const label=$('lessonText'),now=performance.now();
@@ -610,14 +617,15 @@ function practiceCone(pose){
 // 每個迴轉只放一顆主錐，中央交叉與出入口保持淨空。
 function figureEightCones(loop){
  return [loop.near,loop.far].map(t=>{
-  const [x,z]=dinghu.point(0,t),pose=new T.Object3D();
+  const [x,z]=academy.pad.point(0,t),pose=new T.Object3D();
   pose.position.set(x,getHeight(x,z)+.018,z);
-  pose.rotation.y=-atan2(dinghu.fx,-dinghu.fz);
+  pose.rotation.y=-atan2(academy.pad.fx,-academy.pad.fz);
   return practiceCone(pose)
  })
 }
 function createPracticeMarkers(){
  const root=group(world),cone=new T.Group(),props=[];
+ buildAcademy(root);
  box(cone,0x202626,0,.029,0,.47,.058,.47);
  box(cone,0xfc5912,0,.065,0,.425,.027,.425);
  for(const [lo,hi,color] of [[.078,.20,0xff5e10],[.20,.28,0xfff9e7],[.28,.36,0xff5e10],[.36,.43,0xfff9e7],[.43,.50,0xff5e10]]){
@@ -643,7 +651,7 @@ function createPracticeMarkers(){
  });
  // 路側交錯排錐，繞錐區只留三個，8 字區只留兩個圓心。
  for(let m=10,side=1;m<len-6;m+=19,side=-side){
-  if(m>turns[0].m-10&&m<turns[2].m+10||m>eight.begin-2&&m<eight.end+2)continue;
+  if(m>turns[0].m-10&&m<turns[2].m+10||m>eight.begin-2&&m<eight.end+2||abs(m-eight.extra-academy.stop)<10)continue;
   addCone(m,side*min(2.55,width(along(m,lessonRoute).s)-.32))
  }
  props.push(...figureEightCones(eight));
@@ -944,7 +952,7 @@ function retryLesson(index){
  record.practice={};
  startPractice(index)
 }
-const motionSkills=[['steering','左右轉向',0],...lessonSkills];
+const motionSkills=[['steering','左右轉向',0],...lessonSkills,['stop','定點煞停',liftLesson]];
 function practiceList(){return motionSkills}
 // 手機在同一塊區域切換成果與路段，避免系統選單在模擬橫向時轉回直向。
 function touchLessonReport(list,first,note){
@@ -1010,7 +1018,7 @@ function finishLesson(){
  if(record.drill)return showLessonReport();
  orientationGuide.afterRide();
  showBox('新手教學已完成','<div id="lapWelcome"><p tabindex="-1">'+icon('flag')+
-  '<span><strong>你已騎完柏油環線！</strong>可以查看成果，或選一段再練習。</span></p>'+
+  '<span><strong>你已騎完訓練場！</strong>可以查看成果，或選一段再練習。</span></p>'+
   '<button id="viewPractice">查看練習成果 '+icon('right')+'</button></div>','回到車庫',garageMode);
  $('viewPractice').onclick=showLessonReport;
  $('close').onclick=garageMode;
@@ -1042,41 +1050,18 @@ function desktopLessonReport(list,first,feedback){
  }).join('');
  const options=lessonNames.map((title,i)=>'<option value="'+i+'"'+(first===i?' selected':'')+'>'+pad(i+1)+'　'+title+'</option>').join('');
  showBox(record.drill?'單段練習結束':'新手教學已完成','<div id="lessonReport">'+feedback+
-  '<div class="row">停車場外環<span>練習 '+check+' / '+plan.targets.length+'</span></div>'+
+  '<div class="row">虛擬訓練場<span>練習 '+check+' / '+plan.targets.length+'</span></div>'+
   '<p>✓ 已完成　○ 可再練習</p><ul>'+results+'</ul>'+
   '<label for="lessonFrom">選一段再練，通過該段就回到這裡。已完成的項目會保留。</label>'+
   '<div><select id="lessonFrom">'+options+'</select><button id="retryLesson">單段練習</button></div></div>',
   '回到車庫',garageMode);
 }
-// 教學外環允許車身中心稍微越過路肩，保留停車場入口往林道的封線。
 const lessonShoulder=.55;
-// 車轍只描出轉彎所走的那一線。兩個路口之間另依完整幹道和東側巷口取界。
-// 外推到標線、人行道與路側建物結束處，仍沿用其他路段原有的路肩。
-function dinghuMargin(x,z){
- const d=dinghu.lateral(x,z),t=dinghu.along(x,z);
- let dd=d-clamp(d,-10.72,10.72),dt=t-clamp(t,-30,268);
- const lane=d-clamp(d,-56,0),end=t-clamp(t,-3.25,3.25);
- if(lane*lane+end*end<dd*dd+dt*dt){dd=lane;dt=end}
- return {x:dt*dinghu.fx-dd*dinghu.fz,z:dt*dinghu.fz+dd*dinghu.fx,dist:hypot(dd,dt)}
-}
 function lessonFence(ex){
- const q=nearest(p.x,p.z);
- const edgeZ=check>=liftLesson?5:-6,mouth=p.z>edgeZ&&abs(p.x-3)<12;
- // 頂湖路右轉 76 巷，給出彎多一點走線空間，往巷內平順收回原路肩。
- const turn=tracks[33].pins[17];
- const apron=roadID(q.s)===33?1.6*smooth(turn-15,turn-3,q.s)*(1-smooth(turn+14,turn+38,q.s)):0;
- // 沿牆直路末段至北側右彎，跨關仍使用同一段路肩，出彎後逐漸收回。
- const pins=tracks[33].pins;
- const bend=roadID(q.s)===33?2*smooth(pins[3]-60,pins[3]-20,q.s)*(1-smooth(pins[7]+16,pins[8]-6,q.s)):0;
- let d=mouth?p.z-edgeZ:q.dist-width(q.s)-lessonShoulder-apron-bend;
+ const q=academy.project(p.x,p.z),a=academy.point(q.s);
+ const d=q.dist-width(q.s)-lessonShoulder;
  if(d<=0)return;
- const a=at(q.s);
- let nx=mouth?0:(p.x-a.x)/q.dist,nz=mouth?1:(p.z-a.z)/q.dist;
- if(p.x>334&&p.z<-120){
-  const edge=dinghuMargin(p.x,p.z);
-  if(!edge.dist)return;
-  if(edge.dist<d){d=edge.dist;nx=edge.x/d;nz=edge.z/d}
- }
+ const nx=(p.x-a.x)/q.dist,nz=(p.z-a.z)/q.dist;
  p.x-=nx*d;p.z-=nz*d;
  const impact=max(0,p.vx*nx+p.vz*nz);
  ex.angle=atan2(nx,nz);

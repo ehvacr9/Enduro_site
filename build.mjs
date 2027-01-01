@@ -1,6 +1,6 @@
 import {cpSync,readFileSync,writeFileSync,mkdirSync} from 'node:fs';
 import {createHash} from 'node:crypto';
-import {coastalMap} from './prototypes/shuiniukeng/map.mjs';
+import {gzipSync} from 'node:zlib';
 import {idleClip} from './hosting/idle-clip.mjs';
 import {phoneStyles} from './hosting/phone-styles.mjs';
 import {publishGuides} from './hosting/guides.mjs';
@@ -15,6 +15,10 @@ assert.ok(!target||hosted,'Use --beta <run number>, --production, or no argument
 const productionVersion=buildVersion(read('PRODUCTION_VERSION').trim());
 const version=beta?buildVersion(read('VERSION').trim(),process.argv[3]??''):productionVersion;
 const order = JSON.parse(read('src/order.json'));
+// Keep the optional desktop environment out of the garage bootstrap.
+// Loading a sibling script also works when the player opens dist/index.html offline.
+const hill=gzipSync(readFileSync('art/kids-hill/children.glb'),{level:9});
+const hillID=createHash('sha256').update(hill).digest('hex').slice(0,12);
 assert.equal(new Set(order).size, order.length, 'Duplicate entry in order.json');
 // Leave blank for a same-origin upgrade. A separate host must use secure WebSockets.
 const roomURL=hosted?'':process.env.ENDURO_ROOM_URL||'';
@@ -25,6 +29,9 @@ if(roomURL){
 const modules = order.map(name => {
   const file = 'src/' + name + '.js';
   let source=read(file);
+  if(name==='coast')source=source.replace('/* coastal terrain */',()=>['terrain','herd','pasture','landmarks','landscape']
+    .map(part=>read('prototypes/shuiniukeng/'+part+'.js').split('function addTrailSpray')[0].replace(/^if\(typeof module.*$/gm,'')).join('\n'));
+  if(name==='kids-hill')source=source.replace('{{HILL_ID}}',hillID);
   if(name==='public-room'){
    source=source.replace('/* room-url */""',()=>JSON.stringify(roomURL));
    if(hosted)source=read('src/room-channel.js')+'\n'+source.replace('/* site-room */false','true')
@@ -53,6 +60,7 @@ const garageAudio=Object.fromEntries(['switch','starter','kick','shutter-up','sh
 const game = read('src/boot.js') + 'function workerCode(){return '+JSON.stringify(worker)+ ';}\n' + '\nfunction game(T) {\nconst garageClips='+JSON.stringify(garageAudio)+',washSounds='+JSON.stringify(washAudio)+';\n' + modules.join('\n') + '\n}\n';
 new Script(game, {filename:'game.js'});
 mkdirSync('dist',{recursive:true});
+writeFileSync('dist/children.js','document.currentScript.hill="'+hill.toString('base64')+'";\n');
 // Use the same data and synthesizer as the game for the initial idle attack.
 const motor=runInNewContext('const Math=globalThis.Math;\n'+
   ['math','data/bikes','data/equipment','data/suspension','data/damping','suspension','powertrain','data/voices'].map(name=>read('src/'+name+'.js')).join('\n')+
@@ -75,18 +83,17 @@ function writeAsset(file,content){
   writeFileSync('dist/'+file,content);
   return beta?version:createHash('sha256').update(content).digest('hex').slice(0,12);
 }
-const coast=coastalMap(read);
-writePage('index.html',coast.page(read('src/index.html').replaceAll('{{VERSION}}',version)
-  .replaceAll('{{STYLES_ID}}',writeAsset('styles.css',phoneStyles(read('src/styles.css'))+'\n'+coast.styles))
+writePage('index.html',read('src/index.html').replaceAll('{{VERSION}}',version)
+  .replaceAll('{{STYLES_ID}}',writeAsset('styles.css',phoneStyles(read('src/styles.css'))))
   .replaceAll('{{THREE_ID}}',writeAsset('three.min.js',read('vendor/three.min.js')))
-  .replaceAll('{{GAME_ID}}',writeAsset('game.js',coast.bundle(game)))
+  .replaceAll('{{GAME_ID}}',writeAsset('game.js',game))
   .replace('{{PHONE_LAUNCH}}',()=>read('src/phone-launch.js'))
   .replace('{{ICON192}}',icon192)
   .replace('{{ICON512}}',readFileSync('src/icon-512.png').toString('base64'))
   .replace('{{CHANNEL}}',beta?' <b class="betaBadge">BETA</b>':'')
   .replace('{{IDLE_CLIP}}',()=>idle.base64)
   .replace('{{IDLE_LEAD}}',String(idle.lead))
-  .replace('{{AUDIO_UNLOCK}}',()=>unlock)));
+  .replace('{{AUDIO_UNLOCK}}',()=>unlock));
 // Keep the listening guide usable offline with the same profiles as the game.
 writePage('horns.html',read('horns.html').replace('<script src="src/data/horns.js"></script>',
   ()=>'<script>\n'+read('src/data/horns.js')+'</script>'));

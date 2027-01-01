@@ -28,14 +28,9 @@ phoneTest(install,async page=>{
  async function inspect(label){
   await page.waitForTimeout(420);
   const layout=await page.evaluate(()=>garageLayout());
-  if(layout.turned){
-   assert.ok(await page.isVisible('#turnPrompt[open]'));
-   assert.ok(layout.bad.includes('start blocked'));
-   assert.ok(!layout.bad.includes('viewport'))
-  }else{
-   assert.equal(await page.locator('#turnPrompt').count(),0);
-   if(layout.bad.length)failures.push({label,...layout})
-  }
+  assert.equal(layout.turned,false);
+  assert.equal(await page.locator('#turnPrompt').count(),0);
+  if(layout.bad.length)failures.push({label,...layout});
   samples++;
   if(process.argv.includes('--shots')){
    const {data}=await client.send('Page.captureScreenshot',{format:'png',clip:{x:0,y:0,width:layout.size[0],height:layout.size[1],scale:1/3}});
@@ -85,10 +80,10 @@ phoneTest(install,async page=>{
   },{once:true})
  });
  await page.tap('#start');
- await page.waitForFunction(()=>window.garageLoadMs!==undefined,null,{timeout:15000});
+ await page.waitForFunction(()=>window.garageLoadMs!==undefined,null,{timeout:180000});
  const delay=await page.evaluate(()=>window.garageLoadMs);
  console.log('Garage tap to visible loading frame',delay,'ms');
  assert.ok(delay>=0&&delay<=3000,'No visible loading frame within 3 seconds of touch');
  await page.waitForSelector('#steeringChoice[open]');
- console.log('Passed both landscape orientations, edge-to-edge layout, portrait pause, viewport resync and touch start')
+ console.log('Passed both landscape orientations, edge-to-edge layout, portrait play, viewport resync and touch start')
 }).catch(e=>{console.error(e);process.exitCode=1});

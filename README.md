@@ -1,6 +1,10 @@
-# 光華坑林道 · Guanghua Enduro 1.0.0
+# 台灣越野錄 · Taiwan Enduro 1.0.0
 
-[林口水牛坑](prototypes/shuiniukeng/README.md)（車庫 → 路線鎖定 → 水牛坑）
+手機直向與橫向都能直接遊玩。切換方向不會自動暫停，換手前可先按暫停。
+
+新手教學使用獨立的[虛擬訓練場](docs/guide.md#新手教學)，共九段，包含繞錐、八字迴轉、站姿過丘、越障及定點煞停。
+
+[林口水牛坑](prototypes/shuiniukeng/README.md)（車庫 → 路線鎖定 → 水牛坑 → 選擇起點 → 確認路線），沿用同一車庫、裝備、天氣、飛行地圖與騎乘操作。
 
 [19 款車的喇叭考證與原廠零件圖](docs/horns.md) · [比較 23 種合成喇叭聲](https://guanghua-enduro.fairaura1.chatgpt.site/horns.html)
 

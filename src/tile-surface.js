@@ -91,9 +91,23 @@ function surfaceSampler({asphalt,lot,shoulder,litter,whiteRock,red,yellow,moss,b
     if(id===11&&s>span(11,.65)||id===12&&s<span(12,.08))c.lerp(dirt,.42);
     if(id===6||!id&&s>pin.base&&s<marks[60])c.lerp(yellow,.4);
     if(!id&&s>=marks[114]&&s<marks[118]||id>=26&&id<=30){
-     const face=id===26?.8:id?0:kidsFace(s);
-     c.lerp(yellow,.27+.28*face);
-     c.lerp(mud,(.22+.17*face)*(1-smooth(.09,.5,dist)));
+     const face=id===26?.64:id?0:kidsFace(s);
+     c.lerp(yellow,.27+.18*face);
+     c.lerp(mud,.22*(1-face)*(1-smooth(.09,.5,dist)));
+     if(face&&dist<roadWidth+.36){
+      // 只在這座短坡還原有正負的橫向距離。深色胎印、淡色磨土與隆起的土脊共用輪跡位置。
+      const q=at(s),d=(z-q.z)*q.fx-(x-q.x)*q.fz,groove=grooveDistance(s,d);
+      const wear=1-smooth(.1,.46,groove);
+      c.lerp(red,.56*face).lerp(yellow,.62*face*wear);
+      c.lerp(litter,face*(1-wear)*smooth(.51,1.35,dist)*.58);
+      light*=1+face*(.08*wear+.043*sin(s*2.7+d*4));
+     }
+     if(!id){
+      // 橫徑和坡頂剛開闊時保持連續裸土，離開樹島後才收窄。
+      const opening=max(patchZone(s,marks[115]-1.3,marks[115]+1,2),patchZone(s,marks[116]+1,marks[117]-2,3));
+      c.lerp(dirt,.4*opening*(1-smooth(.4,roadWidth,dist)));
+      canopy*=1-.46*opening
+     }
      if(!id&&s>marks[117])c.lerp(grassy,.82*smooth(.3,.9,dist)*patchZone(s,marks[117]+3,marks[118]-1,2))
     }
     if(id===10)c.lerp(grassy,smooth(.41,.93,dist)*.62);

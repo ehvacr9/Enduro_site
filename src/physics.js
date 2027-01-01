@@ -684,6 +684,7 @@ function edgeContact(edge,x,z,speed,flightY){
 function confineRide(h){
  const ex=p.walls[0],ez=p.walls[1];
  ex.age+=h;ez.age+=h;ex.quiet+=h;ez.quiet+=h;
+ if(plan.coastal)return coastMap.fence();
  if(plan.lesson){p.walk.atEdge=false;return lessonFence(ex)}
  const pad=model.l+max(model.frontR,model.rearR);
  const x=clamp(p.x,rideBounds.left+pad,rideBounds.right-pad);

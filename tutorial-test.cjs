@@ -15,6 +15,14 @@ const fs=require('node:fs'),{chromium}=require('playwright'),assert=require('nod
     recordedSend(data)
    };
    window.flying=()=>[mode,check,flight.yaw,flight.pitch,...airCam.position.toArray()];
+   window.academyOverhead=()=>{
+    const eye=airCam.position,save=eye.clone(),pitch=flight.pitch;
+    eye.set(3275,600,200);flight.pitch=PI/2;flight.dirty=true;
+    flyFrame(0,performance.now());
+    const valid=eye.x===3275&&!aerial.active&&practiceMarkers.visible&&airCam.far>600&&!flight.land.visible;
+    eye.copy(save);flight.pitch=pitch;flight.dirty=true;
+    return valid
+   };
    window.driftProbe=()=>{
     const before=flying();
     document.dispatchEvent(new MouseEvent('mousemove',{movementX:1334,movementY:-850}));
@@ -31,7 +39,7 @@ const fs=require('node:fs'),{chromium}=require('playwright'),assert=require('nod
      }
      const edge=nearest(q.x,q.z);
      if(q.eight){
-      if(abs(dinghu.lateral(q.x,q.z))>6.48||surfaceAt(edge.s,edge.d,edge.dist,q.x,q.z)!==0)
+      if(abs(academy.pad.lateral(q.x,q.z))>6.48||surfaceAt(edge.s,edge.d,edge.dist,q.x,q.z)!==0)
        throw Error('8 字動線離開柏油車道')
      }else gap=max(gap,edge.dist);
      for(const t of nearby(forestGrid,q.x,q.z)){
@@ -104,7 +112,7 @@ const fs=require('node:fs'),{chromium}=require('playwright'),assert=require('nod
      restartMotor()
     }
     if(idx===standLesson||idx===liftLesson)command('KeyC');
-    for(let n=0;n<12000&&check===idx&&!p.finishShot;n++){
+    for(let n=0;n<24000&&check===idx&&!p.finishShot;n++){
      const target=(miss?along:guidePoint)(p.nav.metres+clamp(p.v*.87,3,5)),err=delta(atan2(target.x-p.x,p.z-target.z)-p.heading);
      keys.ArrowRight=err>.025;keys.ArrowLeft=err<-.025;
      keys.ArrowUp=p.v<4;
@@ -120,6 +128,12 @@ const fs=require('node:fs'),{chromium}=require('playwright'),assert=require('nod
       keys.KeyS=stopping&&!land&&!keys.ArrowDown;
       keys.KeyW=land&&p.activeLift;
       keys.ArrowUp=stopping?!keys.ArrowDown&&!land:p.v<3.5;
+      if(!log&&p.s>=academy.start+academy.stop-2&&!record.practice.stop){
+       keys.Space=keys.ArrowDown=true;keys.ArrowUp=false
+      }else if(record.practice.stop){
+       keys.ArrowDown=false;keys.ArrowUp=p.v<4;
+       keys.Space=p.v<.3&&p.throttle<.5
+      }
       peak=max(p.lift,peak)
      }else if(record.practice[lessonItems[idx][1]]){
       keys.KeyS=keys.KeyW=keys.Space=keys.ArrowDown=false;
@@ -142,7 +156,7 @@ const fs=require('node:fs'),{chromium}=require('playwright'),assert=require('nod
      simulate(step);
      if(p.fall||p.backTime)break
     }
-    const info={idx,passed:area.passed,outcome:check===idx+1?'complete':'incomplete',credit:record.practice[lessonItems[idx][1]],peak,
+    const info={idx,stop:!!record.practice.stop,passed:area.passed,outcome:check===idx+1?'complete':'incomplete',credit:record.practice[lessonItems[idx][1]],peak,
      m:p.nav.metres,from:area.from,end:area.end.metres,dist:p.nav.dist,absorbed:p.absorbed,
      v:p.v,gear:p.gear,stall:p.stalled,hint:lessonHint(),finish:!!p.finishShot};
     last=performance.now();accum=0;
@@ -180,7 +194,7 @@ const fs=require('node:fs'),{chromium}=require('playwright'),assert=require('nod
       if(check!==prior+1||p.v<1||p.gear!==1)throw Error('reset at '+check)
      }
     }
-    if(check!==plan.targets.length||!p.finishShot||p.z< -2||p.z>4||record.practice.gates||record.practice.lift||record.practice.fourth)
+    if(check!==plan.targets.length||!p.finishShot||abs(p.z-400)>5.55||record.practice.gates||record.practice.lift||record.practice.fourth)
      throw Error('lap incomplete '+JSON.stringify({visits,peak,check,nav:p.nav,skills:record.practice}));
     endFinishShot();$('modal').hidden=true;
     finishFrames.length=0;
@@ -316,13 +330,13 @@ const fs=require('node:fs'),{chromium}=require('playwright'),assert=require('nod
     const cp=plan.targets;
     const road=startAt(legLesson,(cp[legLesson-1].metres+plan.eight.begin)/2);
     [p.x,p.z]=offset(road,-8);p.nav=closestRoute(p.x,p.z);
-    results.dinghu=dinghuMargin(p.x,p.z).dist;
+    results.pad=max(0,nearest(p.x,p.z).dist-width(road.s)-lessonShoulder);
     wait(.6);results.off=message();
     lessonObstacle('車輛卡住');results.both=message();
     p.walk.active=true;results.offWalking=message();p.walk.active=false;
     rescue();results.recover=lessonHint();
     // 北側空曠路肩，車頭抵住空氣牆，後輪仍在可退行的鋪面。
-    const s=span(33,.4),a=at(s);
+    const s=academy.start+280,a=at(s);
     // 熄火時優先提示重新發動。另測引擎運轉、拉離合蹬退的路障提示。
     check=cp.findIndex(q=>q.s>=s);clearKeys();resetState(s);p.neutral=false;
     [p.x,p.z]=offset(a,-width(s)-.85);p.heading=atan2(p.x-a.x,a.z-p.z);
@@ -337,10 +351,10 @@ const fs=require('node:fs'),{chromium}=require('playwright'),assert=require('nod
     clearKeys();resetState(s);
     [p.x,p.z]=offset(a,-width(s)-.85);p.heading=atan2(a.x-p.x,p.z-a.z);p.walk.speed=.5;
     confineRide(step);results.rear=message();
-    // 沿牆窄路的極端姿態，前輪和實牆重疊。蹬退不得沿牆瞬移。
-    const narrow=span(33,.11),side=at(narrow);
+    // 在起步直線蹬退，不得沿邊界瞬移。
+    const narrow=academy.start+145,side=at(narrow);
     check=cp.findIndex(q=>q.s>=narrow);resetState(narrow);p.neutral=false;
-    [p.x,p.z]=offset(side,width(narrow)+.85);p.heading=atan2(p.x-side.x,side.z-p.z);
+    [p.x,p.z]=offset(side,width(narrow)+.85);p.heading=atan2(side.x-p.x,p.z-side.z);
     confineRide(step);contactRide(0,true);keys.Space=keys.ArrowDown=true;
     results.jump=0;
     for(let i=0;i<360;i++){
@@ -351,15 +365,9 @@ const fs=require('node:fs'),{chromium}=require('playwright'),assert=require('nod
     return results
    };
    window.checkFence=()=>{
-    resetState(tracks[33].pins[21]);
-    p.x=254;p.z=-5;confineRide(step);
-    if(abs(p.z+5)>.001)throw Error('76 巷內側受到停車場邊界干擾');
-    p.x=3;p.z=-5;confineRide(step);
-    if(abs(p.z+6)>.001)throw Error('停車場入口封線');
-    const u=tracks[33].pins,checks=[];
-    // 沿牆窄路、北側直路、76 巷，兩邊都能稍微吃到路肩，繼續越界則有波紋。
-    for(const s of [span(33,.11),u[8],(u[18]+u[19])/2]){
-     const q=at(s);
+    const checks=[];
+    for(const m of [150,520,academy.south+165,academy.south+320,academy.stop]){
+     const s=academy.start+m,q=at(s);
      for(const sign of [-1,1]){
       resetState(q.s);
       [p.x,p.z]=offset(q,sign*(width(s)+.45));
@@ -372,38 +380,6 @@ const fs=require('node:fs'),{chromium}=require('playwright'),assert=require('nod
       const edge=nearest(p.x,p.z);
       checks.push([edge.dist-width(edge.s),boundaryPanels[0].visible])
      }
-    }
-    for(const s of [u[3],u[3]+26,u[4],u[5],u[6],u[7]])for(const sign of [-1,1]){
-     const q=at(s);resetState(s);
-     [p.x,p.z]=offset(q,sign*(width(s)+2.22));
-     const x=p.x,z=p.z;confineRide(step);
-     if(hypot(p.x-x,p.z-z)>.001)throw Error('early bend wall '+s);
-     [p.x,p.z]=offset(q,sign*(width(s)+3.1));
-     confineRide(step);
-     const edge=nearest(p.x,p.z);
-     if(abs(edge.dist-width(edge.s)-2.55)>.06)throw Error('missing bend wall '+s)
-    }
-    // 76 巷出彎左右兩側的緩衝區要能騎進去，外緣仍須確實攔車。
-    for(const sign of [-1,1]){
-     const s=u[17]+18,q=at(s);
-     resetState(s);
-     [p.x,p.z]=offset(q,sign*(width(s)+1.65));
-     const x=p.x,z=p.z;
-     confineRide(step);showBoundary();
-     if(hypot(p.x-x,p.z-z)>.01||boundaryPanels[0].visible)throw Error('出彎提前碰撞 '+sign);
-     [p.x,p.z]=offset(q,sign*(width(s)+3));
-     p.vx=-sign*6*q.fz;p.vz=sign*6*q.fx;p.v=6;
-     confineRide(step);showBoundary();
-     const edge=nearest(p.x,p.z),gap=edge.dist-width(edge.s);
-     if(!boundaryPanels[0].visible||gap<1.8||gap>2.2)throw Error('出彎邊界 '+[sign,gap])
-    }
-    // 兩側人行道、六街路口延伸線和 76 巷以南皆可到達，越界才觸發。
-    for(const [d,t,edgeD,edgeT] of [[-10,100], [10,100],[-7,-27],[6,264],[-50,0],
-     [-12,100,-10.72,100],[12,100,10.72,100],[0,-32,0,-30],[0,270,0,268],[-57,0,-56,0]]){
-     resetState(u[15]);[p.x,p.z]=dinghu.point(d,t);p.v=3;
-     confineRide(step);showBoundary();
-     const [x,z]=dinghu.point(edgeD??d,edgeT??t);
-     if(hypot(x-p.x,z-p.z)>.01||boundaryPanels[0].visible!==(edgeD!=null))throw Error('頂湖路 '+[d,t,p.x,p.z,x,z])
     }
     return checks
    };
@@ -429,7 +405,7 @@ const fs=require('node:fs'),{chromium}=require('playwright'),assert=require('nod
   assert.ok(loop.startsWith('M')&&!loop.includes('NaN'));
   await page.click('#trackLayout');
   assert.equal(await page.getAttribute('#routes button:first-child.lesson','aria-pressed'),'true');
-  assert.match(await page.innerText('#routeNote'),/騎一圈.*9 項練習.*安全錐.*繼續騎/);
+  assert.match(await page.innerText('#routeNote'),/起步直線.*八字廣場.*煞停/);
   async function retainedLesson(){
    await page.waitForSelector('#introGuide[open][data-phase=handoff]');
    assert.equal(await page.innerText('#introNext'),'開始介面導覽');
@@ -457,7 +433,7 @@ const fs=require('node:fs'),{chromium}=require('playwright'),assert=require('nod
   await k.press('i');await lessonActions();
   await k.press('i');await page.waitForSelector('#introGuide',{state:'hidden'});
   const audit=await page.evaluate(()=>roadAudit());console.log(audit);
-  assert.equal(audit.stages,9);assert.ok(audit.length>1560&&audit.length<1570);
+  assert.equal(audit.stages,9);assert.ok(audit.length>1520&&audit.length<1540);
   assert.ok(audit.laneMin>3.23&&audit.laneMax<6.33);
   assert.ok(audit.wall<audit.alley&&audit.alley<audit.street);
   assert.ok(audit.slope<.22&&audit.gap<.05&&audit.clearance>.7);
@@ -471,6 +447,7 @@ const fs=require('node:fs'),{chromium}=require('playwright'),assert=require('nod
    assert.ok(await page.isHidden('#hud'));
    assert.deepEqual(await page.evaluate(()=>courseView()),[true,true,true,true,0]);
    assert.ok(await page.evaluate(()=>driftProbe()));
+   assert.ok(await page.evaluate(()=>academyOverhead()));
    if(!button){
     await k.down('w');await k.press('m');await page.waitForSelector('#airAtlas[open]');
     const saved=await page.evaluate(()=>flying());
@@ -523,15 +500,16 @@ const fs=require('node:fs'),{chromium}=require('playwright'),assert=require('nod
   assert.match(help.straight,/直行練習/);
   assert.doesNotMatch(help.straight,/視角|人稱/);
   for(const key of ['idle','clutch','partial','short','clear','aligned','after'])assert.equal(help[key],'',key);
-  for(const key of ['off','wrong','both','offWalking','push'])assert.equal(help[key],'偏離路線　跟著箭頭回到路線，或按 R 救援',key);
+  for(const key of ['off','wrong','both','offWalking'])assert.equal(help[key],'偏離路線　跟著箭頭回到路線，或按 R 救援',key);
+  assert.match(help.push,/倒車中.*R 救援/);
   assert.match(help.stall,/1 檔.*空白鍵.*E.*發動/);
   for(const key of ['stuck','wall'])assert.match(help[key],/空白鍵.*↓.*倒車.*R 救援/,key);
   assert.match(help.wall,/空氣牆/);assert.ok(help.back>1.45&&help.back<3);
-  assert.equal(help.dinghu,0);assert.match(help.recover,/等待救援/);
-  for(const key of ['rear','blocked'])assert.match(help[key],/向前騎離.*R 救援/);
+  assert.equal(help.pad,0);assert.match(help.recover,/等待救援/);
+  for(const key of ['rear','blocked'])assert.match(help[key],/向前騎離.*R 救援/,key);
   assert.ok(help.jump<.012,'no lateral ejection when backing against a wall');
-  assert.equal(contacts.length,6);
-  for(const [delta,hit] of contacts)assert.ok(hit&&Math.abs(delta-.55)<.01,'outer loop contact '+delta);
+  assert.equal(contacts.length,10);
+  for(const [delta,hit] of contacts)assert.ok(hit&&Math.abs(delta-.55)<.01,'academy contact '+delta);
   console.log('Continuous lap',await page.evaluate(()=>continuousLap()));
   const failures=[];
   let previousEnd=0;
@@ -592,8 +570,10 @@ const fs=require('node:fs'),{chromium}=require('playwright'),assert=require('nod
    const result=await page.evaluate(()=>exercise());
    console.log('Practice',i+1,result.outcome,result.credit,result.passed);
    assert.equal(result.from,previousEnd);previousEnd=result.end;
-   if([1,2,4,5].includes(i))assert.ok(result.end-result.from>({1:85,2:140,4:200,5:140})[i]);
+   // Each shift zone allows at least eight seconds at its specified entry speed.
+   if([1,2,4,5].includes(i))assert.ok(result.end-result.from>=8*({1:5,2:7,4:10,5:10})[i]);
    if(result.outcome==='complete'||result.finish)assert.ok(Math.abs(result.m-result.end)<2,JSON.stringify(result));
+   if(i===8)assert.ok(result.stop,JSON.stringify(result));
    if(i===7&&result.credit)assert.ok(result.absorbed);
    if(!result.credit||!(result.finish||result.outcome==='complete')){
     failures.push(result);
@@ -627,7 +607,7 @@ const fs=require('node:fs'),{chromium}=require('playwright'),assert=require('nod
   assert.match(await page.innerText('#heading'),/新手教學已完成/);
   assert.match(await page.innerText('#details'),/9 \/ 9/);
   const results=await page.locator('#lessonReport .earned').allTextContents();
-  assert.equal(results.length,10);
+  assert.equal(results.length,11);
   assert.match(await page.textContent('#checks'),/9 \/ 9/);
   assert.match(await page.textContent('#lessonText'),/已完成/);
   assert.equal(await page.innerText('#accept'),'回到車庫');
@@ -653,7 +633,7 @@ const fs=require('node:fs'),{chromium}=require('playwright'),assert=require('nod
   await page.evaluate(()=>finishSection());
   await page.waitForSelector('#modal',{timeout:7000});
   assert.match(await page.innerText('#heading'),/單段練習結束/);
-  assert.equal(await page.locator('#lessonReport .earned').count(),10);
+  assert.equal(await page.locator('#lessonReport .earned').count(),11);
   await page.click('#accept');await page.waitForSelector('#menu');
   assert.deepEqual(await page.evaluate(()=>markerState()),[false,false]);
   await retainedLesson();

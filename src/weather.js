@@ -167,7 +167,9 @@ function shadeDirt(){
     float branch=sin(dot(t,vec2(.78,1.07))+.83*sin(t.x*2.73))+.66*cos(t.x*1.54-t.y*.35);
     float leaflet=sin(t.x*6.33+t.y*4.74)*sin(t.y*7.71-t.x*2.98)+.35*cos(t.x*17.6+t.y*13.49);
     float sun=smoothstep(.36,1.23,branch+leaflet*.86);
-    float clearSky=canopyShade*(1.-night)*(1.-storm*.88)*(1.-smoothstep(19.,56.,length(vViewPosition)));
+    float canopyMix=1.;
+    /* hill canopy */
+    float clearSky=canopyMix*canopyShade*(1.-night)*(1.-storm*.88)*(1.-smoothstep(19.,56.,length(vViewPosition)));
     outgoingLight*=mix(vec3(1.),mix(vec3(.565,.639,.708),vec3(1.26,1.19,1.08)+duskMix*vec3(.35,.06,-.15),sun),clearSky);
    }
    if(wet>0.005){
@@ -189,6 +191,7 @@ function shadeDirt(){
    }
    #include <opaque_fragment>`)
   surfaceFinish.apply(s,true)
+  kidsHill.shade(s)
  };
  trailMat.needsUpdate=true
 }

@@ -32,7 +32,7 @@ phoneTest(inspect,async page=>{
  await tap('profileOpen');assert.match(await page.innerText('#plateHint'),/沒有牌架/);
  await page.fill('#profilePlate','XR-400');
  await page.setViewportSize({width:390,height:844});
- await page.waitForSelector('#turnPrompt[open]');
+ await page.waitForFunction(()=>window.innerHeight>window.innerWidth&&!document.querySelector('#turnPrompt'));
  await page.setViewportSize({width:844,height:390});
  await page.waitForSelector('#turnPrompt',{state:'detached'});
  assert.equal(await page.inputValue('#profilePlate'),'XR-400');

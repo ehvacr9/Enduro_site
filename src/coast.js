@@ -1,0 +1,84 @@
+// 地圖只提供地形、道路與場景。以獨立區段保留原有林道路線與存檔編號。
+const coastMap=(()=>{
+ /* coastal terrain */
+ const origin=-4000,base=60*STRIDE;
+ const bounds={left:origin-260,right:origin+260,top:-300,bottom:170};
+ let field,root,animate;
+ const route={coastal:true,free:true,title:'林口水牛坑',short:'水牛坑',targets:[],cp:[],
+  brief:'海岸環線與泥灘支線，可自由探索。',note:'從停車區出發，沿海岸環線熟悉起伏，再到泥灘與陡坡練習控油。遇到牛群請減速。可用地標選單指定起點。'};
+ const station=q=>base+q.path*STRIDE+q.d;
+ function point(s){
+  const i=floor((s-base)/STRIDE),q=field.sample(s%STRIDE,i);
+  return {...q,x:q.x+origin,s,fx:sin(q.heading),fz:-cos(q.heading),width:field.paths[i].line[0].width}
+ }
+ function project(x,z){
+  const q=field.nearest(x-origin,z);
+  return {s:station(q),d:(z-q.z)*sin(q.heading)+(x-origin-q.x)*cos(q.heading),dist:q.distance,head:q.heading,y:q.y}
+ }
+ function load(){
+  if(field)return route;
+  field=buildShuiniukeng();
+  route.lines=field.paths.map(path=>path.line.map(q=>({...point(station(q)),metres:q.d})));
+  route.nodes=route.lines[0];route.network=route.lines.flat();
+  route.len=field.length;route.distance=field.paths.reduce((n,t)=>n+t.length,0);
+  route.stages=[{a:base,b:base+route.len,dir:1,begin:0,end:route.len}];
+  route.spots=field.sectors.map(q=>({...point(station(q)),name:q.name}));
+  route.spawn=route.spots[0];
+  route.roads=new Path2D();
+  for(const line of route.lines){
+   route.roads.moveTo(line[0].x,line[0].z);
+   for(const q of line)route.roads.lineTo(q.x,q.z)
+  }
+  const {nx,nz,H,step,x0,z0}=field;
+  const tile=canvas(nx,nz),g=tile.getContext('2d'),pixels=g.createImageData(nx,nz);
+  for(let i=0;i<H.length;i++){
+   const x=x0+i%nx*step,z=z0+floor(i/nx)*step;
+   const water=field.inPond(x,z)||H[i]<0;
+   const light=clamp(.48+((H[i-1]??H[i])+(H[i-nx]??H[i])-2*H[i])*.4);
+   const line=floor(H[i]/5)!==floor(H[i-1]/5)||floor(H[i]/5)!==floor(H[i-nx]/5);
+   const shade=light*(line?48:30);
+   pixels.data.set(water?[18,64,79,255]:[15+shade+H[i]*.7,35+shade,36+shade*.7,255],4*i)
+  }
+  g.putImageData(pixels,0,0);
+  route.relief=ctx=>ctx.drawImage(tile,origin+x0,z0,nx*step,nz*step);
+  garageRoutes.push(route);
+  return route
+ }
+ function show(active){
+  if(active&&!root){
+   root=group(world,origin,0,0);
+   const shade=new Uint8Array(field.H.length),pasture=createPasture(),herd=addPasture(root,field,pasture);
+   const landmarks=addLandmarks(root,field,shade,pasture);
+   const lighting={climate:new T.Vector4(),lamp:new T.Vector4(),beam:V()};
+   const landscape=buildLandscape(root,field,shade,lighting);
+   animate=(dt,cam)=>{
+    const rider={x:p.x-origin,z:p.z,speed:p.v,point:p};
+    const flying=cam===airCam;
+    pasture.update(dt,flying?null:rider);herd(rider,true,cam);
+    landmarks(dt);landscape(pasture.time,cam,1);lighting.dome.position.x-=origin;
+    lighting.climate.set(wx.rain,+!!wx.night,wx.film||0,+!!wx.sunset);
+    lighting.lamp.set(p.x,p.height+1,p.z,beamOn&&!flying?1:0);
+    lighting.beam.set(sin(p.heading),-.12,-cos(p.heading));
+    root.updateMatrixWorld();
+    if(!flying&&pasture.safeSpeed(rider.x,rider.z,p.heading,p.v)<p.v)p.v=max(0,p.v-9*dt)
+   }
+  }
+  if(root)root.visible=!!active;
+  if(sky)sky.visible=!active
+ }
+ function frame(dt,cam){if(root?.visible)animate(dt,cam)}
+ function fence(){
+  const x=clamp(p.x,bounds.left,bounds.right),z=clamp(p.z,bounds.top,bounds.bottom);
+  if(field.inParking(x-origin,z)||field.inPond(x-origin,z)){
+   p.x=p.safeX??route.spawn.x;p.z=p.safeZ??route.spawn.z
+  }else{
+   p.x=p.safeX=x;p.z=p.safeZ=z;
+   if(x>bounds.left&&x<bounds.right&&z>bounds.top&&z<bounds.bottom)return
+  }
+  p.v=p.vx=p.vz=p.walk.speed=0
+ }
+ return {load,route,bounds,point,project,show,frame,fence,
+  height:(x,z)=>field.height(x-origin,z),
+  name:s=>field.sectors[point(s).sector].name,
+  depth:(x,z)=>field.wet(x-origin,z)?clamp(field.mudFlat.y-field.height(x-origin,z),0,.33):0}
+})();

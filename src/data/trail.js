@@ -43,6 +43,7 @@ const xcSections=[
 ];
 // 支線按實際路段定位。無法由地標逐一確認的外線依相近地貌、遊戲坡度與路寬建模。
 const branchSoil={
+ coast:trailSection('海岸土路',14,30,.24,.08,.13,0),
  bamboo:trailSection('竹間單轍',8,15,.48,.04,.11,.019),
  bambooFace:trailSection('竹根分轍',6,12,.73,.06,.16,.043),
  creekIn:trailSection('溪岸淺溝',7,14,.59,.06,.13,.035),
@@ -97,6 +98,7 @@ const trailBands={
  33:[[span(33,1),branchSoil.road]]
 };
 function sectionAt(s){
+ if(s>=60*STRIDE&&s<65*STRIDE)return branchSoil.coast;
  const bands=trailBands[roadID(s)];
  if(!bands)return null;
  let a=0,b=bands.length-1;

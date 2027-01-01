@@ -51,7 +51,7 @@ function viewportReport(){
  }
  for(const b of buttons)b.onclick=()=>show(b.dataset.snapshot);
  $('viewCopy').onclick=async()=>{
-  const text=['光華坑林道 '+document.title.split(' ').pop()+' / '+decision];
+  const text=['台灣越野錄 '+document.title.split(' ').pop()+' / '+decision];
   for(const [id,s] of Object.entries(frames)){
    text.push(labels[id]+' ('+s.time+' ms)',...Object.keys(rows).map(k=>rows[k]+' '+s[k]))
   }

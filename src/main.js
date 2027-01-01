@@ -311,8 +311,8 @@ function begin(){
   try{
    model=models[selected];rideParts(model,true);
    await prepare(true);await paintLoading(89,'設定車轍與雨量');record={trace:plan.free||plan.lesson?null:new RideTrace(),assisted:false,splits:[],bestLift:0,bestTime:0,loops:0,coat:coats[selected]};
-   treadMemory.clear();clearWeatherTrack();wipeLens();changeSky();renderer.shadowMap.enabled=true;renderer.shadowMap.type=T.PCFSoftShadowMap;elapsed=check=rescues=accum=hudTimer=0;started=false;clearSpray();
-   await paintLoading(94,'繪製起點');model.root.traverse(o=>{if(o.isMesh&&!o.material.transparent){o.castShadow=true;o.receiveShadow=true}});world.add(model.root);resetState(plan.lesson?plan.nodes[0].s:launchS,true);
+   treadMemory.clear();clearWeatherTrack();wipeLens();changeSky();coastMap.show(plan.coastal);renderer.shadowMap.enabled=true;renderer.shadowMap.type=T.PCFSoftShadowMap;elapsed=check=rescues=accum=hudTimer=0;started=false;clearSpray();
+   await paintLoading(94,'繪製起點');model.root.traverse(o=>{if(o.isMesh&&!o.material.transparent){o.castShadow=true;o.receiveShadow=true}});world.add(model.root);resetState(plan.coastal?plan.spawn.s:plan.lesson?plan.nodes[0].s:launchS,true);
    if(publicRoom.active)publicRoom.spawn();
    resetTrip();
    $('hud').classList.toggle('training',!!plan.lesson);$('coach').hidden=!plan.lesson;
@@ -373,6 +373,7 @@ function begin(){
  }))
 }
 function garageMode(){
+ coastMap.show(false);
  clearPracticeArea();
  if(touchRide)tiltSteering.parked(true);
  rideDisplay.park();
@@ -569,43 +570,31 @@ window.addEventListener('blur',loseFocus);
 // A physical axis change invalidates captured sliders, even at the same size
 // (landscape left ↔ right). Never resume, pause or change the run's clock here.
 if(touchRide){
- let side=viewportAxis(),rotated=turnedScreen;
+ let side=viewportAxis(),upright=window.innerWidth<window.innerHeight;
  function guardTouchAxis(){
   const next=viewportAxis();
-  if(next===side&&rotated===turnedScreen)return;
-  side=next;rotated=turnedScreen;
+  const portrait=window.innerWidth<window.innerHeight;
+  if(next===side&&upright===portrait)return;
+  side=next;upright=portrait;
   if(mode==='ride'||mode==='countdown'){
    clearKeys()
-  }else if(mode==='garage'&&washBay.active)washBay.release()
+  }else if(mode==='fly')resetFlightTouches();
+  else if(mode==='garage'&&washBay.active)washBay.release()
  }
  window.addEventListener('resize',guardTouchAxis);
  window.addEventListener('orientationchange',guardTouchAxis);
  screen.orientation?.addEventListener?.('change',guardTouchAxis)
 }
 let countHeldAt=null,rideTimer=null;
-// A tab can be hidden and upright at the same time. Preserve the remaining
-// fraction of a beat once, until both reasons for stopping have cleared.
+// Preserve the remaining fraction of a beat while hidden.
 function syncCountClock(){
  if(mode!=='countdown'||!nextBeat){countHeldAt=null;return}
- if(document.hidden||phoneLaunch.blocked)countHeldAt??=performance.now();
+ if(document.hidden)countHeldAt??=performance.now();
  else if(countHeldAt!==null){nextBeat+=performance.now()-countHeldAt;countHeldAt=null}
 }
-document.addEventListener('phoneholdchange',()=>{
- syncCountClock();
- // Do not replace mode: an open map, a manual pause and a riding lesson
- // all need to return to the exact screen that was interrupted.
- frameRate.reset();pendingRender=pendingScene=0;
- if(phoneLaunch.blocked){
-  loseFocus();mouse=null;spin=0;cancelPlanInput();
- }else{
-  last=performance.now();hudTimer=0;lastChoice=-1;
-  if(mode==='fly')flight.dirty=true
- }
- if(publicRoom.active)publicRoom.transmit()
-});
 // 背景分頁可能停止繪圖。沿用同一個物理時鐘，限制休眠後單次補算的時間。
 function backgroundRide(){
- if(mode==='ride'&&!graphicsPaused&&!phoneLaunch.blocked){
+ if(mode==='ride'&&!graphicsPaused){
   const now=performance.now(),h=clamp((now-last)/1000,0,1.25);
   last=now;
   const dt=advanceRide(h,now);
@@ -633,10 +622,10 @@ document.addEventListener('visibilitychange',()=>{
 });
 // 接手網站預先建立的無聲輸出，並行準備風聲、雨聲與路面聲。
 startAudio();
-$('routeSelect').onclick=routePanel;switchRoute(trails.length);
+$('routeSelect').onclick=routePanel;switchRoute(new URLSearchParams(location.search).get('map')==='shuiniukeng'?garageRoutes.indexOf(coastMap.load()):trails.length);
 // 車款和地形並行準備，進入車庫不需要建立身分。
 prepareField();
-const launchScreen=phoneLaunch.ready?phoneLaunch.ready.then(offerHomeScreen):offerHomeScreen();
+const launchScreen=offerHomeScreen();
 if(playerAccount.online&&!playerAccount.user())rideHistory.load().catch(()=>{});
 thumbnails();choose(0);resize();
 showInterruptedLoad();
@@ -663,7 +652,7 @@ function advanceRide(h,time,draw=true){
  animateSpray(pendingScene+h);
  return h
 }
-// 共用同一幀的動態物件位置。地形、路牌和停車場等固定物件在載入時已定位。
+// 共用同一幀的動態物件位置。地形、電塔和停車場等固定物件在載入時已定位。
 function updateRideMatrices(){
  for(const root of world.children)if(root.visible&&root.matrixAutoUpdate)root.updateMatrixWorld()
 }
@@ -684,7 +673,7 @@ function drawRideFrame(h,time,displayBusy=false,sceneDelta=h){
 }
 let pendingRender=0,pendingScene=0,frameMode='';
 function tick(time){
- if(graphicsPaused||phoneLaunch.blocked||rideTimer!==null){requestAnimationFrame(tick);return}
+ if(graphicsPaused||rideTimer!==null){requestAnimationFrame(tick);return}
  if(!$('countdown').hidden&&mode!=='countdown'&&(mode!=='ride'||time>=nextBeat))$('countdown').hidden=true;
  const now=performance.now(),stage=crystalViewer.active?'crystal':mode;
  if(frameMode!==stage){

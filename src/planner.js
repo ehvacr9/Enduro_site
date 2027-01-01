@@ -13,15 +13,16 @@ function surveyPaths(route){
   scout.roads=new Path2D();
   const pathOf=nodes=>{let path=new Path2D();for(let i=0;i<nodes.length;i+=2)path.lineTo(nodes[i].x,nodes[i].z);let q=nodes.at(-1);path.lineTo(q.x,q.z);return path};
   scout.network=tracks.flatMap(t=>t.list);
-  scout.boundsNodes=scout.network.concat(lessonRoute.nodes);
+
   for(const r of tracks)scout.roads.addPath(pathOf(r.list));
   for(let r of garageRoutes)if(!r.free)r.previewInk=pathOf(r.nodes)
  }
+ scout.boundsNodes=route.coastal?route.network:route.lesson?route.nodes:scout.network;
  return route.previewInk
 }
 // 僅鎖定路線時重畫。依實際騎乘順序取樣，自由探索則保留各條獨立支線。
 function drawTrackLayout(route){
- const lines=route.free?tracks.map(t=>t.list):[route.nodes];
+ const lines=route.lines??(route.free?tracks.map(t=>t.list):[route.nodes]);
  let x0=Infinity,x1=-Infinity,z0=Infinity,z1=-Infinity;
  for(const line of lines)for(const {x,z} of line){
   x0=min(x0,x);x1=max(x1,x);z0=min(z0,z);z1=max(z1,z)
@@ -41,7 +42,7 @@ function drawTrackLayout(route){
   }
   return path
  }).join('');
- const [x,y]=point(route.free?launchPoint():route.nodes[0]);
+ const [x,y]=point(route.spawn??(route.free?launchPoint():route.nodes[0]));
  let arrows='';
  if(!route.free)for(const f of [.19,.6]){
   const i=floor(route.nodes.length*f),[u,v]=point(route.nodes[i]);
@@ -55,7 +56,8 @@ function drawTrackLayout(route){
   '<circle cx="'+x+'" cy="'+y+'" r="4.5" fill="#65ffcd" stroke="#103031" stroke-width="2"/></svg>'
 }
 function spotList(route){
- const t=[{...(route.lesson?route.nodes[0]:launchPoint()),name:'柏油路起點'}];
+ if(route.coastal)return route.spots;
+ const t=[{...(route.lesson?route.nodes[0]:launchPoint()),name:route.lesson?'訓練場起點':'柏油路起點'}];
  if(route.free)t.push(...landSigns);
  else route.targets.forEach((q,i)=>t.push({...q,name:'CP '+pad(i+1)+'　'+(i===route.targets.length-1?'終點':route===trails[0]?cpClips[i][0]:fieldName(q.s))}));
  return t
@@ -86,13 +88,21 @@ function openPlanner(big=false){
 function leavePlan(commit=false){
  if(mode!=='plan')return;
  mode='garage';soundSet();$('planner').hidden=true;$('menu').hidden=$('back').hidden=false;
- if(commit)switchRoute(scout.index);
+ if(commit){
+  const r=garageRoutes[scout.index];
+  if(r.coastal)r.spawn=scout.spawn;
+  switchRoute(scout.index)
+ }
  settlePlanTurn();cancelPlanInput();lastChoice=-1;resize();$('routeSelect').focus({preventScroll:true});
  orientationGuide.did('lockRoute')
 }
+$('coastalTrial').onclick=()=>selectPlan(garageRoutes[scout.index].coastal?selectedTrail:garageRoutes.indexOf(coastMap.load()));
 function selectPlan(i,animate=true){
  cancelPlanInput();
  const r=garageRoutes[i];scout.index=i;scout.target=null;surveyPaths(r);
+ $('coastalTrial').textContent=r.coastal?'光華坑':'水牛坑';
+ $('routes').hidden=!!r.coastal;
+ scout.spawn=r.spawn;
  for(const btn of $('routes').children)btn.setAttribute('aria-pressed',Number(btn.dataset.route)===i);
  $('routeNote').textContent=r.note;
  $('routeNote').dataset.title=r.title;
@@ -100,9 +110,10 @@ function selectPlan(i,animate=true){
  $('routePeek').querySelector('span').textContent=r.brief;
  $('routeScroll').scrollTop=0;
  routeReading();
- const heights=(r.free?tracks.flatMap(t=>t.list):r.nodes).map(q=>q.y+247);
- $('planNums').innerHTML='<b>'+r.short+' · '+kmText(r)+'</b><span>'+(r.free?'全路網':r.targets.length+' 個檢查點')+'</span><span>海拔 '+round(min(...heights))+'–'+round(max(...heights))+' m</span>';
- $('planKey').textContent=r.short+'　'+kmText(r);fillSpots('planSpot',r,r.free?'定位地標':'定位檢查點');
+ const heights=(r.coastal?r.network:r.free?tracks.flatMap(t=>t.list):r.nodes).map(q=>q.y+(r.coastal?0:247));
+ $('planNums').innerHTML='<b>'+r.short+' · '+kmText(r)+'</b><span>'+(r.coastal?'水牛坑 · '+kmText(r):r.free?'全路網':r.targets.length+' 個檢查點')+'</span><span>'+(r.lesson?'虛擬訓練場':'海拔 '+round(min(...heights))+'–'+round(max(...heights))+' m')+'</span>';
+ $('planKey').textContent=r.short+'　'+kmText(r);fillSpots('planSpot',r,r.coastal?'選擇起點':r.free?'定位地標':'定位檢查點');
+ if(r.coastal)$('planSpot').value=String(r.spots.indexOf(r.spawn));
  resizePlan(true,animate);
 }
 function setExpand(v,repaint=true){
@@ -144,7 +155,7 @@ function planMinScale(){
  return min(u.fit*.5,.85*min(u.w/landWidth,u.h/landDepth))
 }
 function planMaxScale(){return max(12,scout.fit*2)}
-// 六條路線共用含柏油環線的全圖範圍，切換時只更新路線與標記。
+// 練習場與林道分別取景。
 function routeView(angle){
  const u=scout,C=cos(angle),S=sin(angle),nodes=u.boundsNodes;
  let x0=Infinity,x1=-Infinity,y0=Infinity,y1=-Infinity;
@@ -181,7 +192,7 @@ function routeView(angle){
 }
 function fitPlan(animate=false){
  const u=scout;
- u.wheel=u.target=u.refit=null;$('planSpot').value='-1';
+ u.wheel=u.target=u.refit=null;$('planSpot').value=String(u.points.indexOf(u.spawn));
  const glide=animate&&!u.full&&!window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
  const to=routeView(glide&&u.turn?u.turn.to:u.angle);
  u.fit=to.scale;
@@ -243,6 +254,8 @@ function animatePlanTurn(time){
 }
 function movePlanCenter(x,z){
  const u=scout;u.wheel=u.refit=null;
+ if(garageRoutes[u.index].coastal){u.x=clamp(x,-4300,-3700);u.z=clamp(z,-341,210);return}
+ if(garageRoutes[u.index].lesson){u.x=clamp(x,2890,3660);u.z=clamp(z,-110,510);return}
  u.x=clamp(x,min(X0,u.x),max(X0+landWidth,u.x));
  u.z=clamp(z,min(Z0,u.z),max(Z0+landDepth,u.z))
 }
@@ -269,17 +282,18 @@ function drawPlan(){
  const covered=(x,y,half)=>u.occlusion.some(([l,t,r,b])=>x+half>l&&x-half<r&&y+12>t&&y-12<b);
  g.lineJoin=g.lineCap='round';g.fillStyle='#102728';g.fillRect(0,0,w,h);
  g.save();frame.apply(g);
- g.drawImage(topoTile(),X0,Z0,landWidth,landDepth);
+ if(r.coastal)r.relief(g);
+ else if(!r.lesson)g.drawImage(topoTile(),X0,Z0,landWidth,landDepth);
  let step=[2,5,10,20,50,100,250,500,1000,2000].find(n=>n*s>56)||2000;
  const left=u.x-frame.bw/2,right=u.x+frame.bw/2,top=u.z-frame.bh/2,bottom=u.z+frame.bh/2;
  g.beginPath();
  for(let x=floor(left/step)*step;x<=right;x+=step){g.moveTo(x,top);g.lineTo(x,bottom)}
  for(let z=floor(top/step)*step;z<=bottom;z+=step){g.moveTo(left,z);g.lineTo(right,z)}
  g.strokeStyle='#b6edd91a';g.lineWidth=1/s;g.stroke();
- parkingInk(g,s);
+ if(!r.lesson&&!r.coastal)parkingInk(g,s);
  let weight=clamp(1.72+s*.91,2,7);
- geoStroke(g,u.roads,s,'#091b1cd9',weight,'#aec2b9a8',2.3);
- if(r.free)geoStroke(g,u.roads,s,'#091b1cd9',weight+1,'#73efd0',2.3);
+ if(!r.lesson&&!r.coastal)geoStroke(g,u.roads,s,'#091b1cd9',weight,'#aec2b9a8',2.3);
+ if(r.free)geoStroke(g,r.roads||u.roads,s,'#091b1cd9',weight+1,'#73efd0',2.3);
  else geoStroke(g,r.previewInk,s,'#0d2525',weight+2.5,'#5ff7d4',3.2);
  if(!r.free){
   let next=48/s;
@@ -305,10 +319,11 @@ function drawPlan(){
   let q=r.targets[i],[x,y]=xy(q);if(!inMap(x,y))continue;
   g.fillStyle='#fff6d4';g.strokeStyle='#0e2926';g.lineWidth=1.8;g.beginPath();g.arc(x,y,s<.66?3.3:4.3,0,TAU);g.fill();g.stroke()
  }
+ if(r.coastal)for(const q of r.spots)tag(q,q.name);
  if(r.lesson)for(const [s,name] of lessonLandmarks)tag(at(s),name);
  const flags=r.free?[false]:[false,true],edgeTop=u.minY,edgeBottom=u.maxY;
  for(let end of flags){
-  let [x,y]=xy(r.lesson?(end?r.nodes.at(-1):r.nodes[0]):at(end?finish:launchS));if(!inMap(x,y))continue;
+  let [x,y]=xy(r.coastal?u.spawn:r.lesson?(end?r.nodes.at(-1):r.nodes[0]):at(end?finish:launchS));if(!inMap(x,y))continue;
   const direction=(end?1:-1)*(xy(at(finish))[0]>=xy(at(launchS))[0]?1:-1);
   let X,Y;
   for(let [dx,dy] of [[direction*43,23],[direction*43,-24],[direction*51,0],[0,direction*36],[0,-direction*36],[-direction*48,24],[-direction*48,-24],[-direction*49,0],[0,62],[direction*52,57],[-direction*52,57],[direction*52,-57],[-direction*52,-57],[0,-72],[0,90]]){
@@ -389,7 +404,7 @@ netmap.onpointerup=e=>{
  const u=scout,tap=releasePlanPointer(e);if(!tap)return;
  let q=planPoint(tap.x,tap.y),found=null,d=16;
  for(let t of [...u.points,...landSigns]){let k=hypot(t.x-q.x,t.z-q.z)*u.scale;if(k<d){found=t;d=k}}
- const i=u.points.indexOf(found);$('planSpot').value=String(i);planLocate(found||q,!!found)
+ const i=u.points.indexOf(found);if(i>=0&&garageRoutes[u.index].coastal)u.spawn=found;$('planSpot').value=String(i);planLocate(found||q,!!found)
 };
 netmap.onpointercancel=netmap.onlostpointercapture=releasePlanPointer;
 window.addEventListener('blur',cancelPlanInput);
@@ -397,7 +412,10 @@ $('planLeft').onclick=()=>turnPlan(-1);
 $('planRight').onclick=()=>turnPlan(1);
 $('planNorth').onclick=()=>turnPlan(0);
 netmap.ondblclick=()=>planZoom(1.95);
-$('planSpot').onchange=e=>{planLocate(scout.points[Number(e.target.value)]);e.target.blur()};
+$('planSpot').onchange=e=>{
+ const spot=scout.points[Number(e.target.value)];
+ if(garageRoutes[scout.index].coastal)scout.spawn=spot||scout.points[0];
+ planLocate(spot);e.target.blur()};
 $('zoomAll').onclick=()=>fitPlan();$('zoomLess').onclick=()=>planZoom(.64);$('zoomMore').onclick=()=>planZoom(1.6);
 $('planExpand').onclick=()=>setExpand(!$('planner').classList.contains('expand'));
 $('planCancel').onclick=()=>leavePlan(false);$('lockRoute').onclick=()=>leavePlan(true);

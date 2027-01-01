@@ -62,8 +62,8 @@ for(const file of ['index.html','guide.html','horn-guide.html','horns.html']){
 const html=readFileSync('dist/index.html','utf8');
 const number=html.match(/-beta\.(\d+)<\/title>/)?.[1];
 const version=number?buildVersion(base,number):buildVersion(stable);
-assert.equal(html.match(/GUANGHUA ENDURO　\/　([^\s<]+)/)?.[1],version);
-assert.ok(readFileSync('dist/guide.html','utf8').includes('光華坑林道 '+version+'｜官方操作指南'));
+assert.equal(html.match(/TAIWAN ENDURO　\/　([^\s<]+)/)?.[1],version);
+assert.ok(readFileSync('dist/guide.html','utf8').includes('台灣越野錄 '+version+'｜官方操作指南'));
 // Catch stale cache keys and mismatched script preload URLs.
 for(const file of ['styles.css','three.min.js','game.js']){
  const key=number?version:createHash('sha256').update(readFileSync('dist/'+file)).digest('hex').slice(0,12);

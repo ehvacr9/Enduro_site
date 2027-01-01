@@ -14,6 +14,7 @@ let wx=climateFor(0,0),beamOn=false;
 let record={bestLift:0,bestTime:0,loops:0,coat:0},treadMemory=new Map();
 const dirtCurve=[.245,.161,.275,.33,.345,.382],dragCurve=[.061,.035,.31,.074,.071,.086];
 function puddle(s,d){
+ if(s>=60*STRIDE&&s<65*STRIDE)return coastMap.depth(...offset(at(s),d));
  for(let [q,x,l,r] of pools){
   if(abs(q-s)>l*1.28)continue;
   let scale=1+.235*wx.level,rad=((s-q)/(l*scale))**2+((d-x)/(r*scale))**2;
@@ -64,7 +65,7 @@ function trailForces(h,v){
  p.depth=waterDepth;p.rut=rut.depth;p.traction=traction;
  wheelWater(h,v);
  if(v>.52&&!p.air){
-  if(wx.mire>.01&&type<3&&roadID(p.s)<31){
+  if(wx.mire>.01&&type<3&&(roadID(p.s)<31||sector===branchSoil.coast)){
    let press=clamp(rut.pressed+h*v*(.64+.37*p.spinLoss)*wx.mire);
    treadMemory.set(rut.key,press);
   }
@@ -197,6 +198,8 @@ const surfaceData=[
  ['雜草邊坡',.69,.70,.82,.144,1.03,.19],['草地',.57,.57,.74,.157,1.08,.28],['林下落葉',.465,.48,.69,.169,1.18,.346]
 ];
 function surfaceAt(s,d,dist,x,z){
+ if(x<-2000)return coastMap.depth(x,z)?2:dist<=width(s)?0:4;
+ if(s>=academy.start)return dist<=width(s)?0:4;
  if(x>335&&z<-124&&dinghu.edge(dinghu.lateral(x,z),dinghu.along(x,z))<=0)return 0;
  let gap=dist-width(s);
  if(gap>.015){
@@ -277,6 +280,7 @@ function buildTimber(){
  ];
  scatterTrailObstacles(zones,layout);
  for(let [i,[s,k]] of zones.entries()){
+  const kidsCrest=s>marks[115]&&s<marks[116];
   let sign=i%3===1?1:-1,w=width(s),origin=sign*(w+.72),tip=-sign*w*(i%4===0?.26:i%4===2?.63:1.035);
   let run={s,type:0,k,sign,strands:[],index:woodRuns.length};
   let base=.078+.023*(.5+.5*sin(i*4.1));
@@ -286,6 +290,8 @@ function buildTimber(){
     let f=n/[26,15,13][j],u=mix(u0,1,f),d=mix(mix(origin,tip,u0),end,f);
     let offset=k*d+.12*sin(9*u+i)+.061*sin(19*u+i*.7)+f*(j===0?0:j===1?1.13:-.79);
     let r=base*(j===0?1.18:.61)*(1-.67*u)*(.96+.07*cos(i+21*u));
+    // 兒童坡頂的粗根留在樹幹旁，磨出的過車線只露出細根。模型和輪胎共用截面。
+    if(kidsCrest)r*=mix(.4,1,smooth(.48,1.27,abs(d)));
     list.push(sample(s+offset,d,r,.29+.16*sin(9*u+i)-smooth(.86,1,u)*.57))
    }
    strand(run,list)

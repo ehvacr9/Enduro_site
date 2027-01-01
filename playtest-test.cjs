@@ -33,10 +33,9 @@ async function boot(browser,mobile){
  }
  await page.goto('http://localhost/');
  if(mobile){
-  await page.waitForSelector('#turnPrompt[open]');
-  assert.ok(await page.isHidden('#homeGuide'));
-  assert.notEqual(await page.evaluate(()=>getComputedStyle(document.body).transform),'none');
-  await capture(page,'landscape-prompt');
+  await page.waitForSelector('#homeGuide[open]');
+  assert.equal(await page.evaluate(()=>getComputedStyle(document.body).transform),'none');
+  await capture(page,'portrait');
   await page.setViewportSize(screen);
   await page.waitForSelector('#homeGuide[open]')
  }

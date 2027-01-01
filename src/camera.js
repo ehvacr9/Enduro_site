@@ -283,9 +283,12 @@ function reflectBars(now,delay=1){
 const canopyMaterial=flat.clone(),chasePivot=V(),chaseCut={value:true};
 canopyMaterial.onBeforeCompile=shader=>{
  surfaceFinish.grove(shader);
+ clipTrailCamera(shader,'(modelMatrix*vec4(position,1.)).xyz')
+};
+function clipTrailCamera(shader,point){
  shader.uniforms.riderAnchor={value:chasePivot};
  shader.uniforms.chaseCut=chaseCut;
- shader.vertexShader='varying vec3 limbPoint;\n'+shader.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\nlimbPoint=(modelMatrix*vec4(position,1.)).xyz;');
+ shader.vertexShader='varying vec3 limbPoint;\n'+shader.vertexShader.replace('#include <project_vertex>','limbPoint='+point+';\n#include <project_vertex>');
  shader.fragmentShader='varying vec3 limbPoint;uniform vec3 riderAnchor;uniform bool chaseCut;\n'+shader.fragmentShader.replace('#include <clipping_planes_fragment>',`
   #include <clipping_planes_fragment>
   if(chaseCut){
@@ -369,6 +372,7 @@ function rideFov(base,tolerance){
  if(shot||abs(camera.fov-fov)>tolerance){camera.fov=fov;camera.updateProjectionMatrix()}
 }
 function view(h,p=rideSample()){
+ if(plan.coastal)coastMap.frame(h,camera);
  if(mode==='ride')rideLook.step(h);
  if(prevHelmet!==helmetActive()){camReset=true;prevHelmet=helmetActive()}
  const now=p.finishShot?.clock??performance.now()*.001;

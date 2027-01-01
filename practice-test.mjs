@@ -5,7 +5,7 @@ import {runInNewContext} from 'node:vm';
 import assert from 'node:assert/strict';
 const T=createRequire(import.meta.url)('./vendor/three.min.js');
 const read=name=>readFileSync('src/'+name+'.js','utf8');
-const source=['math','data/bikes','data/equipment','data/suspension','data/damping','suspension','powertrain','data/terrain','datum','routes','field','data/trail','data/voices'].map(read);
+const source=['math','random','data/bikes','data/equipment','data/suspension','data/damping','suspension','powertrain','data/terrain','datum','routes','field','data/trail','data/voices'].map(read);
 const nav=read('navigation');
 source.push(read('audio').split('const gearDigits=')[0],read('model/starting'),read('terrain').split('// 分段合併路面')[0],read('physics').split('const bikeShade=')[0],
  nav.slice(nav.indexOf('function chosenSpur('),nav.indexOf('const cuePoints=')),
@@ -179,7 +179,7 @@ function practiceTest(){
  assert.equal(markers.length,2);
  assert.ok(clearance>=loop.radius-.05);
  for(const [i,t] of [loop.near,loop.far].entries()){
-  const [x,z]=dinghu.point(0,t);
+  const [x,z]=academy.pad.point(0,t);
   assert.ok(hypot(markers[i].origin.x-x,markers[i].origin.z-z)<.01)
  }
  console.log('Figure eight markers and closest centreline distance',markers.length,clearance);
@@ -188,7 +188,13 @@ function practiceTest(){
  assert.equal(plan.targets.length,9);
  assert.equal(lessonItems.length,plan.targets.length);
  assert.deepEqual(lessonItems.map(item=>item[1]),['launch','upshift','third','gates','fourth','downshift','leg','stand','lift']);
- assert.ok(plan.targets[thirdLesson].metres<310&&plan.targets[gateLesson].metres>426&&plan.targets[fourthLesson].metres>625);
+ assert.ok(plan.targets[gateLesson].metres-plan.targets[thirdLesson].metres>140);
+ assert.ok(plan.targets[fourthLesson].metres<500);
+ for(let m=0;m<academy.end;m+=.7){
+  const q=at(academy.start+m),hit=nearest(q.x,q.z);
+  assert.ok(q.x>rideBounds.right&&hit.dist<.001&&abs(hit.s-q.s)<.001);
+  assert.equal(getHeight(q.x,q.z),0)
+ }
  assert.ok(lessonItems[gateLesson][2]===3&&lessonItems[downLesson][2]===4);
  assert.equal(lessonItems[8][1],'lift');
  const entryBands=eightOffsets.map(d=>({m:loop.begin+d,a:along(loop.begin+d),half:2.18}));
@@ -217,10 +223,10 @@ function practiceTest(){
  // A slightly wide far turn must not send the rider straight down the exit.
  const apex=(loop.first+loop.right)/2;
  p.nav={metres:apex};
- const wide=closestRoute(...dinghu.point(2.8,loop.far+7.5));
+ const wide=closestRoute(...academy.pad.point(2.8,loop.far+7.5));
  assert.ok(wide.metres>apex&&wide.metres<loop.right);
- assert.ok(closestRoute(...dinghu.point(4.8,loop.far+14)).metres>loop.left);
- for(const q of loop.points)assert.ok(abs(dinghu.lateral(q.x,q.z))<6.48,'inside asphalt lane');
+ assert.ok(closestRoute(...academy.pad.point(4.8,loop.far+14)).metres>loop.left);
+ for(const q of loop.points)assert.ok(abs(academy.pad.lateral(q.x,q.z))<6.48,'inside asphalt lane');
  for(let i=0;i<bikes.length;i++){
   setup(i,10,3);
   markers.forEach(resetPracticeCone);coneHits=rollHits=0;
@@ -361,15 +367,17 @@ function practiceTest(){
  }
  console.log('Passed 19 figure eights, no straight-line credit, both inside legs, peg returns and rescue');
  check=liftLesson;record.station=null;
- const corner=plan.stages[2].end,end=plan.targets[liftLesson];
- assert.ok(end.z>-2&&end.z<2&&end.fz>.95);
- const incoming=along(corner-6),outgoing=along(corner+6);
- assert.ok(delta(outgoing.heading-incoming.heading)<-1.2);
- let last=guidePoint(corner-5);
- for(let m=corner-4.8;m<=corner+5;m+=.2){
-  const next=guidePoint(m);
-  assert.ok(next.x-last.x<.04&&next.z-last.z>-.03&&hypot(next.x-last.x,next.z-last.z)<.26);
-  last=next
+ const end=plan.targets[liftLesson];
+ setup(0,2);
+ resetState(academy.start+academy.stop);p.neutral=false;p.braking=1;
+ p.d=3.5;lessonPractice(step);assert.ok(!record.practice.stop);
+ p.d=0;p.v=2;lessonPractice(step);assert.ok(!record.practice.stop);
+ p.v=0;lessonPractice(step);assert.ok(record.practice.stop&&p.waitBrakeRelease);
+ console.log('Passed targeted stop and moving/off-box rejection');
+ assert.ok(abs(end.x-3000)<1e-6&&end.z===400&&end.fx<-.99);
+ for(const corner of [500,academy.south,academy.south+300+loop.extra,academy.west+loop.extra]){
+  const a=guidePoint(corner-.1),b=guidePoint(corner+.1);
+  assert.ok(hypot(a.x-b.x,a.z-b.z)<.21&&abs(delta(a.heading-b.heading))<.01)
  }
  assert.ok(humpHeight(0)>.045&&humpHeight(.56)===0);
  const standFrom=plan.targets[standLesson-1].metres;
@@ -537,6 +545,7 @@ function practiceTest(){
  function replay(i,hz,cap,swap=false){
   check=liftLesson;plan=lessonRoute;
   setup(i,10,4);plan=trails[0];record.station=null;
+  resetState(tracks[33].from+130);p.neutral=false;p.v=4;p.vx=4*sin(p.heading);p.vz=-4*cos(p.heading);
   ticks=elapsed=accum=pendingScene=0;camReset=false;
   const clock=createFrameRate();
   clock.choose(cap);
@@ -569,7 +578,7 @@ function practiceTest(){
  }
  console.log('Passed 19 timed physics replays at 60/120/144/240 Hz including a mid-ride switch');
  function clearDrive(){for(const key of Object.keys(keys))delete keys[key]}
- console.log('Passed parking turn, hump profile and '+bikes.length+' bikes: log contact, backing, both shoulders, matching trail torque, 18 stationary crossings, GS no forced lift and off-target rejection')
+ console.log('Passed academy turns, hump profile and '+bikes.length+' bikes: log contact, backing, both shoulders, matching trail torque, 18 stationary crossings, GS no forced lift and off-target rejection')
 }
 source.push(practiceTest.toString().slice(practiceTest.toString().indexOf('{')+1,-1));
 runInNewContext(source.join('\n'),{T,V:(...x)=>new T.Vector3(...x),console,assert});

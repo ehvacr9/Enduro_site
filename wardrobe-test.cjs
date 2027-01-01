@@ -315,7 +315,7 @@ phoneTest(inspect,async(page,send)=>{
   await (width===844?insets(47,21):insets(0,0));
   await page.setViewportSize({width,height});await page.waitForTimeout(300);
   if(width<height){
-   await page.waitForSelector('#turnPrompt[open]');
+   await page.waitForFunction(()=>window.innerHeight>window.innerWidth&&!document.querySelector('#turnPrompt'));
    assert.deepEqual((await probe()).colors,neon);
    continue
   }

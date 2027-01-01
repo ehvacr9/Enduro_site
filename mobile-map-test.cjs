@@ -62,9 +62,8 @@ phoneTest(inspect,async(page,send)=>{
  async function rotate(turned){
   if(turned){
    await page.setViewportSize({width:390,height:844});
-   await page.waitForSelector('#turnPrompt[open]');
-   await page.keyboard.press('Escape');
-   assert.ok(await page.isVisible('#turnPrompt[open]'))
+   await page.waitForFunction(()=>window.innerHeight>window.innerWidth&&!document.querySelector('#turnPrompt'));
+   assert.equal(await page.locator('#turnPrompt').count(),0)
   }
   await page.setViewportSize({width:844,height:390});
   await page.waitForSelector('#turnPrompt',{state:'detached'});

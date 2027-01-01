@@ -378,6 +378,7 @@ function routeDetail(route){
 }
 function info(){
  if(plan.lesson)return openLesson();
+ if(plan.coastal)return showBox(plan.title,'<p>'+plan.note+'</p><p>環線 '+round(plan.len)+' m　全路網 '+kmText(plan)+'</p>'+plan.spots.map(q=>'<p>'+q.name+'　'+round(q.y)+' m</p>').join(''),'返回',hideBox);
  const route=plan.free?trails[0]:plan,data=route.nodes,ys=data.map(q=>q.y+247);
  let climb=0,high=max(...ys),low=min(...ys);
  for(let i=1;i<data.length;i++)climb+=max(0,ys[i]-ys[i-1]);

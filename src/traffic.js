@@ -216,6 +216,7 @@ const trailTraffic=(()=>{
   return at(finish)
  }
  function routePoint(route,d){
+  if(route.coastal)return at(route.stages[0].a+(d%route.len+route.len)%route.len);
   const q=rawPoint(route,d);
   // 前後輪跨接縫時以軸距取車身方向，消除分段切線造成的橫向跳動。
   if(d>route.len-9||abs(d-exitMetres)<6){
@@ -573,6 +574,7 @@ const trailTraffic=(()=>{
  function lineup(path,seed=Math.floor(Math.random()*4294967296)){
   preparePool();
   if(path.lesson)return [];
+  if(path.coastal)return Array.from({length:8},(_,i)=>Object.assign(rider(i,path,path.len*(i+.5)/8),{places:[],effort:0,budget:Infinity}));
   const {options,coverage,rest}=trafficRoutes(path),n=path.free?40:36,grid=[];
   const draws=Array.from({length:n+6},(_,i)=>routeDraw(seed,i));
   // 出生位置獨立抽籤，保留車手編號與模型池的對應，不干擾下一圈選線。
@@ -613,7 +615,7 @@ const trailTraffic=(()=>{
   if(plan.free){
    // 自由探索取最近的完整環線，同距離時優先新手主線。
    let best=Infinity;
-   for(const line of trails)for(const n of line.nodes){
+   for(const line of plan.coastal?[plan]:trails)for(const n of line.nodes){
     const d=(n.x-p.x)**2+(n.z-p.z)**2;
     if(d<best){best=d;route=line;node=n}
    }
@@ -634,7 +636,7 @@ const trailTraffic=(()=>{
   const look=routePoint(course,r.d+span),near=routePoint(course,r.d+1.65);
   const turn=delta((lot?near:look).heading-q.heading)*smooth(0,1.5,r.d);
   const slope=lot?0:.58*(near.y-q.y)/1.65+.42*(look.y-q.y)/span;
-  const sector=sectionAt(q.s),apron=lot||r.d<exitMetres||r.d>course.len-6;
+  const sector=sectionAt(q.s),apron=!course.coastal&&(lot||r.d<exitMetres||r.d>course.len-6);
   let obstacle=0,bump=0,avoid=0;
   if(!apron){
    const reach=clamp(1.6+r.speed*.53,2.3,5);
@@ -1244,7 +1246,7 @@ const trailTraffic=(()=>{
   }
   // 會車線已檢查過路肩和樹幹，窄轍不能再用一般跟車限幅把雙方推回中央。
   if(!r.yielding&&!r.playerSide&&(!meeting||nearestPass!==Infinity))side=clamp(side,-room-.2,room+.2);
-  if(!lot&&r.d>course.len-10)desired=min(desired,1.96);
+  if(!course.coastal&&!lot&&r.d>course.len-10)desired=min(desired,1.96);
   if(lot){
    // 入彎前看出口，彎心保留一點動力，回正後再加速。
    const ahead=routePoint(course,r.d+2.9),bend=abs(delta(ahead.heading-q.heading));
@@ -1325,6 +1327,7 @@ const trailTraffic=(()=>{
   const travel=(r.speed-r.reverse)*h;
   r.wheel=(r.wheel+h*(hypot(r.speed,r.lateralSpeed)-r.reverse)/.34)%TAU;
   r.d+=travel;
+  if(course.coastal&&r.d>=course.len)r.d%=course.len;
   if(r.pilot&&!plan.free)r.d=min(course.len,r.d);
   if(r.pilot&&!lot&&r.d>=course.len)r.hold=1.2;
   if(lot&&r.d>=course.len+lotTurn.getLength()){

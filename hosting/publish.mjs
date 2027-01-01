@@ -39,7 +39,7 @@ const betaBase=readFileSync('VERSION','utf8').trim();
 function checkBuild(version){
  const html=Buffer.from(bundle['index.html'],'base64').toString();
  const js=Buffer.from(bundle['game.js'],'base64').toString();
- assert.ok(html.includes('GUANGHUA ENDURO '+version+'</title>'));
+ assert.ok(html.includes('TAIWAN ENDURO '+version+'</title>'));
  assert.equal(html.includes('class="betaBadge"'),beta);
  assert.ok(js.includes('siteRoom=true')&&js.includes('class SiteChannel'));
  assert.equal(js.includes('guanghua-enduro-ranks.fairaura1.chatgpt.site'),!beta);

@@ -5,9 +5,10 @@ process.chdir(path.resolve(__dirname,'../..'));
 const localBrowsers=path.resolve('node_modules/.pw-browsers');
 if(fs.existsSync(localBrowsers))process.env.PLAYWRIGHT_BROWSERS_PATH??=localBrowsers;
 const {webkit,devices}=require('playwright');
-const mapsOnly=process.argv.includes('--maps');
+const academyOnly=process.argv.includes('--academy');
+const mapsOnly=process.env.QA_COAST==="1"||process.argv.includes('--maps');
 const filter=process.argv.find(a=>a.startsWith('--only='))?.slice(7);
-const out=mapsOnly?'test-results/iphone/maps':'test-results/iphone'+(filter?'/'+filter:'');
+const out=academyOnly?'test-results/iphone/academy':mapsOnly?'test-results/iphone/maps':'test-results/iphone'+(filter?'/'+filter:'');
 const origin='https://guanghua-enduro-beta.fairaura1.chatgpt.site';
 // CSS pixels available to the page, after browser chrome. Reserve physical insets
 // only where content actually extends underneath a cutout or the home indicator.
@@ -38,7 +39,7 @@ function save(){
  const html=report.runs.map(r=>'<h2>'+r.id+' · '+r.device+' · '+r.views.length+' 張截圖 · '+(r.taps??'…')+' 次觸控</h2><pre>'+escapeText(r.errors.join('\n'))+'</pre><div>'+
  r.views.map(v=>'<figure class="'+(v.issues.length?'bad':'')+'"><figcaption>'+v.name+' · '+v.width+' × '+v.height+' · '+v.controls+' 個控制項</figcaption>'+
  preview(v)+'<pre>'+escapeText(v.issues.join('\n'))+'</pre></figure>').join('')+'</div>').join('');
- fs.writeFileSync(out+'/index.html','<!doctype html><meta charset="utf-8"><title>iPhone WebKit · 光華坑林道</title><style>body{background:#0a1718;color:#ecf7eb;font:15px system-ui;margin:24px}div{display:flex;flex-wrap:wrap;gap:14px}figure{background:#1a2e31;margin:0;padding:12px;width:min(94%,490px);border:1px solid #245444}a{display:block;position:relative;margin-top:10px}img{position:absolute;left:50%;top:50%}.bad{border-color:coral}pre{color:#ffbda7;white-space:pre-wrap}h2{color:#74e2ca}</style><h1>WebKit '+report.engine+' · '+report.version+'</h1>'+html);
+ fs.writeFileSync(out+'/index.html','<!doctype html><meta charset="utf-8"><title>iPhone WebKit · 台灣越野錄</title><style>body{background:#0a1718;color:#ecf7eb;font:15px system-ui;margin:24px}div{display:flex;flex-wrap:wrap;gap:14px}figure{background:#1a2e31;margin:0;padding:12px;width:min(94%,490px);border:1px solid #245444}a{display:block;position:relative;margin-top:10px}img{position:absolute;left:50%;top:50%}.bad{border-color:coral}pre{color:#ffbda7;white-space:pre-wrap}h2{color:#74e2ca}</style><h1>WebKit '+report.engine+' · '+report.version+'</h1>'+html);
 }
 function escapeText(s){return s.replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;')}
 
@@ -60,12 +61,10 @@ function audit({v,scope,required,extra}){
    const r=document.getElementById(id).getBoundingClientRect();
    if(!r.width||r.top<v.top-1||r.bottom>v.height+1)issues.push(id+' outside cold launch window')
   }
-  const prompt=document.getElementById('turnPrompt').getBoundingClientRect();
-  if(!near(prompt.top+prompt.height/2,v.height/2))issues.push('off-center rotation prompt');
   if(!document.querySelector('meta[name=viewport]').content.includes('viewport-fit=cover'))issues.push('viewport fit not restored')
  }
  if(document.querySelector('[data-fullscreen]'))issues.push('unexpected fullscreen button');
- if((getComputedStyle(document.documentElement).getPropertyValue('--game-rotated').trim()==='1')!==v.turned)issues.push('orientation');
+ if((getComputedStyle(document.documentElement).getPropertyValue('--game-rotated').trim()==='1')!==false)issues.push('orientation');
  const root=document.querySelector(scope);
  if(!visible(root))return {issues:[...issues,'hidden '+scope],controls:0};
  for(const list of root.querySelectorAll('.touchScroll,#roomList,.lessonNotes')){
@@ -76,13 +75,13 @@ function audit({v,scope,required,extra}){
  if(extra)document.querySelectorAll(extra).forEach(e=>nodes.add(e));
  if(scope==='#hud'&&visible(root.querySelector('#course'))){
   const c=root.querySelector('#course').getBoundingClientRect(),d=root.querySelector('#dash').getBoundingClientRect();
-  if(!near(c.top,d.top))issues.push('instructions below top row');
+  if(v.turned?c.top<d.bottom:!near(c.top,d.top))issues.push('instructions below top row');
   if(!near((c.left+c.right)/2,v.width/2))issues.push('route information off center');
  }
  if(scope==='#hud'&&!root.matches('.training,.folded')){
   const course=root.querySelector('#course'),tools=root.querySelector('#timebox');
   const c=course.getBoundingClientRect(),t=tools.getBoundingClientRect();
-  if(c.width<180||c.right>t.left-4)issues.push('route information too narrow or crowded');
+  if(c.width<180||(v.turned?c.top<t.bottom:c.right>t.left-4))issues.push('route information too narrow or crowded');
   // Long names plus a turn cue should fit in the same three rows as the start.
   const samples={segment:'鬼爪 XC・回大電塔',road:'塔下硬土 +19% 離合器 待發動',targetDist:'CP 23　415 m　↰ 萊爾富上坡'};
   const clone=course.cloneNode(true);
@@ -107,8 +106,8 @@ function audit({v,scope,required,extra}){
    const s=getComputedStyle(p),b=p.getBoundingClientRect();
    const scrollX=/auto|scroll/.test(s.overflowX)&&p.scrollWidth>p.clientWidth+1;
    const scrollY=/auto|scroll/.test(s.overflowY)&&p.scrollHeight>p.clientHeight+1;
-   if(((v.turned?scrollY:scrollX)&&(r.left<b.left-1||r.right>b.right+1))||
-      ((v.turned?scrollX:scrollY)&&(r.top<b.top-1||r.bottom>b.bottom+1)))skipped=true
+   if(((scrollX)&&(r.left<b.left-1||r.right>b.right+1))||
+      ((scrollY)&&(r.top<b.top-1||r.bottom>b.bottom+1)))skipped=true
   }
   if(skipped&&!required.split(' ').some(q=>q&&e.matches(q)))continue;
   if(r.left<v.left-1||r.right>v.width-v.right+1||r.top<v.top-1||r.bottom>v.height-v.bottom+1)
@@ -130,11 +129,9 @@ function audit({v,scope,required,extra}){
   }
   boxes.push({id,e,r})
  }
- if(scope==='#turnPrompt'){
-  if(controls.length)issues.push('unexpected portrait control')
- }else if(!controls.length)issues.push('no visible controls');
+ if(!controls.length)issues.push('no visible controls');
  // The native top-layer dialog stays upright even if the game underneath is flipped.
- return {issues,controls:controls.length,flipped:scope!=='#turnPrompt'&&document.documentElement.classList.contains('rideFlipped')}
+ return {issues,controls:controls.length,flipped:document.documentElement.classList.contains('rideFlipped')}
 }
 
 // Windows WebKit screenshots omit accelerated layers. Copy the original WebGL
@@ -193,11 +190,22 @@ async function exercise(browser,id,[device,...sizes]){
      contactRide(0,true);navigate(step);camReset=true;hud(0);
      return [p.nav.metres===m,!!p.nav.rejoin]
     };
+    window.qaBrakeZone=()=>{
+     const q=academy.point(academy.start+academy.stop-25);
+     resetState(q.s);started=true;mode='ride';p.neutral=false;p.gear=1;
+     p.v=4;p.vx=q.fx*p.v;p.vz=q.fz*p.v;p.rpm=Math.max(b.idle,p.v*b.rev/b.road[0]);
+     camReset=true;hudTimer=0;
+     return [plan.lesson,fieldName(q.s),p.x>rideBounds.right]
+    };
     window.qaFinish=()=>{
      record.drill=null;check=liftLesson;setPracticeArea(check);
      const q=record.station.end;
      resetState(q.s);p.x=q.x;p.z=q.z;p.heading=q.heading;p.v=2;started=true;mode='ride';
      navigate(step);if(p.finishShot)endFinishShot()
+    };
+    window.qaKidsHill=spur=>{
+     const s=spur?span(26,.24):marks[115]+4;
+     clearKeys();resetState(s);started=true;rememberRide();p.nav=closestRoute(p.x,p.z,false);camReset=true
     };
     window.qaTimedFinish=()=>{
      started=true;elapsed=242.16;check=plan.targets.length;
@@ -244,33 +252,11 @@ async function exercise(browser,id,[device,...sizes]){
  const upright=views.find(v=>v.turned);
  const resume=async()=>{
   await resize(landscape);
-  await page.waitForSelector('#turnPrompt',{state:'detached'});
   await settle()
  };
- async function checkHold(name,v){
-  await wait('#turnPrompt[open]');
-  const before=await page.evaluate(()=>qaRide());
-  await page.keyboard.press('Escape');
-  await page.touchscreen.tap(v.width/2,v.height/2);
-  if(name==='ride')await page.keyboard.press('KeyE');
-  if(name==='countdown'||name==='moving')await page.waitForTimeout(1200);
-  const result=await page.evaluate(audit,{v,scope:'#turnPrompt',required:'#turnTitle #turnNote',extra:''});
-  const visible=await page.evaluate(()=>{
-   const prompt=document.getElementById('turnPrompt');
-   return prompt?.open&&prompt.contains(document.elementFromPoint(innerWidth/2,innerHeight/2))&&
-    !document.querySelector('#ridePad .down')&&prompt.innerText.includes('遊戲已暫停')
-  });
-  if(!visible)result.issues.push('portrait pause missing or input still pressed');
-  const file=id+'-P-'+name+'.png';
-  await page.screenshot({path:out+'/'+file,scale:'css',timeout:20000});
-  assert.deepEqual(await page.evaluate(()=>qaRide()),before,name+' advanced during portrait pause');
-  run.views.push({...v,turned:false,name,file,...result});
-  if(result.issues.length)console.log(file,result.issues.join(' | '));
-  return before.mode
- }
  async function shot(name,scope,required='',extra=''){
   // Collapse and restore the address bar without changing the phone's orientation.
-  const sequence=current.screenHeight?[current]:[landscape];
+  const sequence=current.screenHeight?[current]:[upright,landscape];
   if(name==='ride'&&id!=='app')sequence.push({...landscape,height:landscape.height+40,collapsed:true});
   for(const v of sequence){
    if(current!==v)await resize(v);
@@ -284,7 +270,8 @@ async function exercise(browser,id,[device,...sizes]){
     return rect.width===width&&rect.height===height&&readings[4]?.textContent===size&&
      readings[7]?.textContent===size+' @ 0, 0'
    },dimensions(v));
-   const result=await page.evaluate(audit,{v,scope,required,extra});
+   const buttons=v.turned?required.replace('#prev #next','#list').replace('#routePeek','#routes'):required;
+   const result=await page.evaluate(audit,{v,scope,required:buttons,extra});
    if(name==='wash'&&!await page.locator('#washFlow b').evaluateAll(labels=>labels.length>0&&labels.every(el=>{
     const r=document.createRange();r.selectNodeContents(el);
     return r.getClientRects().length===1&&el.scrollWidth<=el.clientWidth+1
@@ -313,11 +300,11 @@ async function exercise(browser,id,[device,...sizes]){
    }
    if(process.platform==='win32'){
     const drawn=await page.evaluate(copyFrame);
-    if(!drawn&&['garage','ride','trail','flight','kit','kit-long','kit-guide','wash','steering','brief','pause'].includes(name))result.issues.push('empty WebGL frame')
+    if(!drawn&&['garage','ride','trail','kids-face','kids-spur','flight','kit','kit-long','kit-guide','wash','steering','brief','pause'].includes(name))result.issues.push('empty WebGL frame')
    }
    try{await page.screenshot({path:out+'/'+file,scale:'css',timeout:20000})}
    finally{await page.evaluate(()=>document.getElementById('qa-frame')?.remove())}
-   run.views.push({...v,turned:v.turned&&scope!=='#turnPrompt',name:state,file,...result});
+   run.views.push({...v,turned:false,name:state,file,...result});
    if(result.issues.length)console.log(file,result.issues.join(' | '));
    if(v.collapsed){
     await resize(views.find(original=>original.turned===v.turned));
@@ -325,19 +312,6 @@ async function exercise(browser,id,[device,...sizes]){
     const restored=await page.evaluate(audit,{v:current,scope,required,extra});
     for(const issue of restored.issues)fault(file+' after restoring toolbar '+issue)
    }
-  }
-  if(!current.screenHeight){
-   await resize(upright);await settle();
-   const mode=await checkHold(name,upright);
-   if(name==='ride'&&id!=='app'){
-    const taller={...upright,height:upright.height+46};
-    // The existing prompt is already open. Wait for the toolbar resize, too.
-    await resize(taller);await settle();await checkHold('ride-collapsed',taller)
-   }
-   await resume();
-   assert.equal(await page.evaluate(()=>qaRide().mode),mode,name+' changed mode after rotation');
-   const restored=await page.evaluate(audit,{v:landscape,scope,required,extra});
-   for(const issue of restored.issues)fault(name+' after rotation '+issue)
   }
   console.log(id,name);save();
  }
@@ -347,35 +321,8 @@ async function exercise(browser,id,[device,...sizes]){
  };
  try{
   await page.goto(origin+'/',{timeout:60000});
-  if(current.turned){
-   await wait('#turnPrompt[open]');
-   const file=id+'-P-orientation.png';
-   const r=await page.locator('#turnPrompt').boundingBox();
-   const issues=[];
-   if(!r||r.y<current.top||r.x<0||r.x+r.width>current.width||r.y+r.height>current.height-current.bottom)
-    issues.push('portrait rotation prompt '+JSON.stringify(r));
-   assert.equal(await page.locator('#turnPrompt :is(button,a,input,[role=button])').count(),0);
-   await page.keyboard.press('Escape');
-   await page.touchscreen.tap(current.width/2,current.height/2);
-   await settle();
-   assert.ok(await page.isVisible('#turnPrompt[open]')&&await page.isHidden('#introGuide')&&await page.isHidden('#homeLater'));
-   await page.screenshot({path:out+'/'+file,scale:'css'});
-   run.views.push({...current,turned:false,name:'orientation',file,issues,controls:0});
-   if(current.screenHeight){
-    await shot('cold-start','#turnPrompt','#turnTitle #turnNote');
-    // Releasing the status bar while upright must not unlock the game.
-    await resize(views[0]);await settle();
-    const recovered=await page.evaluate(()=>[
-     document.getElementById('scene').getBoundingClientRect().height,
-     document.getElementById('turnPrompt').open,
-     document.getElementById('next').getBoundingClientRect().bottom
-    ]);
-    if(recovered[0]!==844||!recovered[1]||Math.abs(recovered[2]-810)>1)
-     fault('Home Screen after releasing status bar '+JSON.stringify(recovered))
-   }
-   await resize(views[1]);
-   await page.waitForSelector('#turnPrompt',{state:'detached'});
-  }else assert.equal(await page.locator('#turnPrompt').count(),0);
+  assert.equal(await page.locator('#turnPrompt').count(),0);
+  if(current.screenHeight)await resize(upright);
   if(id!=='app'){
    await wait('#homeLater',90000);await shot('install','#homeGuide','#homeLater');await tap('#homeLater')
   }
@@ -390,14 +337,23 @@ async function exercise(browser,id,[device,...sizes]){
   await tap('#routeSelect');await wait('#lockRoute');
   assert.ok(await page.isVisible('#routeNote')&&await page.isHidden('#routeBrief'));
   const peek=await page.isVisible('#routePeek');
+  assert.match(await page.innerText('#planNums'),/虛擬訓練場/);
   await shot('routes','#planner','#lockRoute #coastalTrial #planCancel #planFly'+(peek?' #routePeek':''));
   if(mapsOnly){
-   await page.tap('#coastalTrial');
-   await page.waitForURL('**/index.html?map=shuiniukeng');
-   await page.waitForSelector('#status',{state:'hidden'});
-   assert.equal(await page.locator('.pin').count(),7);
-   await page.tap('#toGarage');
-   await page.waitForURL('**/index.html');
+   await resize(upright);await settle();await tap('#coastalTrial');
+   assert.equal(await page.locator('#planSpot option').count(),8);
+   await shot('coast-plan','#planner','#lockRoute #coastalTrial #planCancel #planFly #planSpot');
+   await tap('#lockRoute');
+   assert.equal(await page.textContent('#routeLabel'),'水牛坑');
+   await tap('#start');await wait('#chooseArrows',180000);
+   await tap('#chooseArrows');await wait('#padStart',180000);
+   await shot('coast-start','#hud','#padGas #padClutch #padStart #pause','#dash');
+   await resize(upright);await settle();await tap('#miniOpen');await wait('#atlas[open]');
+   await shot('coast-atlas','#atlas','#mapIn #mapOut');
+   await tap('#atlasExit');await tap('#rideFly');await wait('#airReset',180000);
+   await page.waitForSelector('#loader',{state:'hidden',timeout:180000});
+   await shot('coast-flight','#air','#airTouch #airReset #airBack #airMap','#airTouch,#airMini,#airRead');
+   await resize(upright);await settle();await tap('#airBack');await wait('#hud');
    return
   }
   if(peek){
@@ -411,6 +367,23 @@ async function exercise(browser,id,[device,...sizes]){
    await page.waitForFunction(()=>document.getElementById('routeScroll').scrollTop<=1)
   }
   await tap('#lockRoute');
+  if(academyOnly){
+   await tap('#start');await wait('#chooseArrows',180000);
+   await tap('#chooseArrows');await wait('#introGuide.briefing[open]',180000);
+   await shot('brief','#introGuide','#introNext','#introCard');
+   await tap('#introNext');await wait('#padStart');
+   await shot('academy-start','#hud','#padGas #padClutch #padStart #pause','#dash,#coach');
+   await tap('#miniOpen');await wait('#atlas[open]');
+   await shot('academy-map','#atlas','#atlasExit');await tap('#atlasExit');
+   await page.evaluate(()=>qaDrill('leg'));await wait('#introGuide.briefing[open]');
+   await tap('#introNext');await shot('academy-eight','#hud','#padGas #padClutch','#coach');
+   await page.evaluate(()=>qaDrill('lift'));await wait('#introGuide.briefing[open]');
+   await tap('#introNext');
+   assert.deepEqual(await page.evaluate(()=>qaBrakeZone()),[true,'定點煞停',true]);
+   await page.waitForFunction(()=>document.getElementById('lessonTitle').textContent.includes('煞停'),null,{timeout:30000});
+   await shot('academy-brake','#hud','#padGas #padClutch #pause','#coach');
+   return
+  }
   await panel('dynoButton','specs');
   await tap('#onlineRide');await wait('#roomEdit');
   const defaultAlias=await page.textContent('#roomName');
@@ -451,7 +424,7 @@ async function exercise(browser,id,[device,...sizes]){
   // Verify long brand/model combinations together, then reopen them in the read-only tour.
   for(const [i,id] of ['oneal-10','airbrake','techstar','techstar','tech10','fullbore','bionic','sx1','el-plus'].entries()){
    const tag=labels.nth(i);
-   await tag.tap();await tap('#kitOptions [data-model="'+id+'"]');
+   await tag.tap({timeout:30000});await tap('#kitOptions [data-model="'+id+'"]');
    assert.equal(await tag.locator('strong').textContent(),await page.innerText('#kitStatus'))
   }
   await shot('kit-long','#wardrobe','#kitBack #kitApply #kitRack');
@@ -522,7 +495,10 @@ async function exercise(browser,id,[device,...sizes]){
    assert.equal(await page.innerText('#introTitle'),'彈離合器孤輪');
    assert.deepEqual((await page.evaluate(()=>qaCourse())).slice(1),[0,0,2,3]);
    await shot('clutch-lift','#introGuide','#introNext','#introCard');
-   await tap('#introNext')
+   await tap('#introNext');
+   assert.deepEqual(await page.evaluate(()=>qaBrakeZone()),[true,'定點煞停',true]);
+   await page.waitForFunction(()=>document.getElementById('lessonTitle').textContent.includes('煞停'));
+   await shot('academy-brake','#hud','#padGas #padClutch #pause','#coach')
   }
   await tap('#pause');await wait('#pauseHome');await shot('pause','#modal','#pauseHome #accept');
   await tap('#pauseHome');await shot('confirm','#actionConfirm','#confirmCancel #confirmOK');
@@ -555,7 +531,7 @@ async function exercise(browser,id,[device,...sizes]){
   await tap('#routeSelect');await tap('[data-route="0"]');await tap('#lockRoute');await tap('#start');
   await wait('#countdown',120000);
   await resize(upright);
-  assert.equal(await checkHold('countdown',upright),'countdown');
+  await settle();assert.ok(['countdown','ride'].includes(await page.evaluate(()=>qaRide().mode)));
   await resume();
   await wait('#hud',120000);await page.waitForSelector('#countdown',{state:'hidden',timeout:30000});
   await shot('trail','#hud','#miniOpen #padStart #padGas #padClutch #pilot #pause #pov #hudFold #miniAxis #rideFly #rideKeys #padRescue #home','#dash,#course,#timebox');
@@ -588,7 +564,7 @@ async function exercise(browser,id,[device,...sizes]){
   if(id==='app'){
    await tap('#pilot');
    await page.waitForFunction(()=>qaRide().elapsed>0&&qaRide().v>1,null,{timeout:30000});
-   await resize(upright);await checkHold('moving',upright);
+   await resize(upright);await settle();
    const frozen=await page.evaluate(()=>qaRide());
    assert.ok(frozen.v>0&&frozen.elapsed>0);
    await resume();
@@ -596,11 +572,18 @@ async function exercise(browser,id,[device,...sizes]){
     const now=qaRide();
     return now.elapsed>elapsed&&Math.hypot(now.x-x,now.z-z)>.1
    },frozen);
-   console.log('Timed ride paused at',frozen.elapsed,'s, speed',frozen.v,'m/s, then resumed')
+   console.log('Timed ride rotated at',frozen.elapsed,'s, speed',frozen.v,'m/s, then continued')
   }
   if(id==='app'){
    await tap('#home');await tap('#confirmOK')
   }else{
+   if(id==='iphone12'){
+    for(const [name,label] of [['kids-face','直上'],['kids-spur','右側繞樹']]){
+     await page.evaluate(spur=>qaKidsHill(spur),name==='kids-spur');
+     await page.waitForFunction(label=>document.getElementById('segment').textContent.includes(label),label);
+     await shot(name,'#hud','#padGas #padClutch #pause','#dash,#course,#timebox')
+    }
+   }
    await page.evaluate(()=>qaTimedFinish());await wait('#crystalContinue');
    assert.ok(await page.isHidden('#actionConfirm'));await tap('#crystalContinue');
    await wait('#return');
@@ -644,22 +627,17 @@ async function exercise(browser,id,[device,...sizes]){
   run.taps=await page.evaluate(()=>window.qaTaps);assert.ok(run.taps>=25,'missing trusted touch events');
  }catch(e){
   fault(e.stack.slice(0,580));
-  const turn=await page.evaluate(()=>{
-   const prompt=document.getElementById('turnPrompt');
-   if(prompt?.open)return {width:innerWidth,height:innerHeight,hidden:document.hidden,
-    portrait:matchMedia('(orientation: portrait)').matches,transition:prompt.className}
-  }).catch(()=>null);
-  if(turn)console.error(id,'orientation at failure',turn);
+
   await page.screenshot({path:out+'/'+id+'-failure.png',scale:'css',timeout:5000}).catch(()=>{})
  }finally{save();await page.close()}
 }
 (async()=>{
- if(process.argv.length>2)assert.ok(process.argv.length===3&&(mapsOnly||Object.hasOwn(profiles,filter)),'Use --maps or --only=se|iphone12|max|app');
+ if(process.argv.length>2)assert.ok(process.argv.length===3&&(academyOnly||mapsOnly||Object.hasOwn(profiles,filter)),'Use --academy, --maps or --only=se|iphone12|max|app');
  fs.mkdirSync(out,{recursive:true});
  execFileSync(process.execPath,['build.mjs','--beta','1'],{stdio:'inherit'});
  report.version=fs.readFileSync('VERSION','utf8').trim();
  // Release the preceding WebGL process and its drawing buffers before the next device.
- for(const [id,entry] of Object.entries(profiles))if(!filter||id===filter){
+ for(const [id,entry] of Object.entries(profiles))if(academyOnly||process.env.QA_COAST==='1'?id==='se':!filter||id===filter){
   const browser=await webkit.launch();report.engine=browser.version();
   try{await exercise(browser,id,entry)}finally{await browser.close()}
  }

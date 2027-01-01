@@ -1,16 +1,17 @@
 // Shared linear lighting. No render targets or weather-specific shader permutations.
 // The two axes are the light camera's right/up, not the world's X/Z.
 const forestLight=(()=>{
- const sun=V(15,24,11).normalize(),right=V(),up=V(),zenith=V(0,1,0);
+ const day=V(15,24,11),dusk=V(-.41,.235,1);
+ const sun=day.clone().normalize(),right=V(),up=V(),zenith=V(0,1,0);
  const uniforms={forestSun:{value:sun},sunColor:{value:V(1,.88,.68)},duskMix:{value:0},forestTone:{value:V(1,1,1)}};
  const tones=[[1.02,1,.965],[.92,.993,1.06],[1.035,1,.93],[.87,.985,1.14],[1.095,.976,.925]];
  const code='uniform vec3 forestSun,sunColor,forestTone;uniform float duskMix;\n';
  const garageSun=garage.children.find(n=>n.isDirectionalLight);
  function set(w){
   const n=w.night,d=w.sunset;
-  if(d)sun.set(-.41,.235,1);
+  if(d)sun.copy(dusk);
   else if(n)sun.set(.26,.38,-.85);
-  else sun.set(15,24,11);
+  else sun.copy(day);
   sun.normalize();right.crossVectors(zenith,sun).normalize();up.crossVectors(sun,right);
   uniforms.duskMix.value=d?1:0;
   uniforms.forestTone.value.fromArray(tones[d?4:w.id]);
@@ -32,5 +33,5 @@ const forestLight=(()=>{
   Object.assign(s.uniforms,uniforms);
   s.fragmentShader=code+s.fragmentShader.replace('#include <opaque_fragment>',body+'\noutgoingLight*=forestTone;\n#include <opaque_fragment>')
  }
- return {set,snap,sun,uniforms,code,shade}
+ return {set,snap,sun,day,dusk,uniforms,code,shade}
 })();

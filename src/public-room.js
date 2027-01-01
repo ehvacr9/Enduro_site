@@ -10,16 +10,18 @@ const publicRoom=(()=>{
  let id,seat,roster,retry,timeout,sendTimer,failures=0,version=0,lastFrame=0;
  let ignition=0;
  function startSound(cold){ignition=(cold?1:-1)*(abs(ignition)%65535+1)}
+ // 通訊座標維持伺服器 ±1500 m 上限。光華坑最西端 -663，水牛坑使用 -1360 至 -840。
+ const roomX=x=>plan.coastal?x+2900:x;
  const quantize=n=>round(n*1000)/1000;
  function transmit(){
   if(!playing||!joined||socket?.readyState!==1)return;
   if(performance.now()-lastFrame>9000){lost();return}
   if(socket.bufferedAmount>2048)return;
-  const moving=mode==='ride'&&!graphicsPaused&&!phoneLaunch.blocked;
-  const ear=mode==='fly'?[quantize(airCam.position.x),quantize(airCam.position.z)]:null;
+  const moving=mode==='ride'&&!graphicsPaused;
+  const ear=mode==='fly'?[quantize(roomX(airCam.position.x)),quantize(airCam.position.z)]:null;
   if(!siteRoom&&(ear||socket.ear))socket.send(JSON.stringify({type:'listen',ear}));
   socket.ear=ear;
-  const pose=[p.x,p.z,delta(p.heading),moving?p.v:0,clamp(p.lean,-1.5,1.5),p.steer,p.stand,p.leg,p.weight,
+  const pose=[roomX(p.x),p.z,delta(p.heading),moving?p.v:0,clamp(p.lean,-1.5,1.5),p.steer,p.stand,p.leg,p.weight,
    moving?p.braking:0,moving&&!p.stalled?p.rpm:0,moving?p.throttle:0,clamp(p.lift,0,1.55)];
   if(ignition)pose.push(ignition);
   if(!pose.every(Number.isFinite))return;
@@ -125,7 +127,7 @@ const publicRoom=(()=>{
     watching=false;
     saved={route:garageRouteIndex(),selectedTrail,wx,beamOn};
     $('accept').disabled=false;$('modal').hidden=true;
-    switchRoute(trails.findIndex(t=>t.free));
+    if(!plan.coastal)switchRoute(trails.findIndex(t=>t.free));
     wx=climateFor(wx.sunset?4:0,0);beamOn=false;weatherUI();
     $('hud').classList.add('inRoom');$('roomCount').hidden=false;
     begin()
@@ -226,14 +228,14 @@ const publicRoom=(()=>{
  function show(){
   if(saved&&mode!=='ride'||!saved&&mode!=='garage')return;
   if(saved)pauseRide();
-  const info='<section id="roomPanel"><div class="roomSky"><div><small>光華坑　/　晴天</small><h3>自由探索</h3></div>'+
+  const info='<section id="roomPanel"><div class="roomSky"><div><small>'+(plan.coastal?'水牛坑':'光華坑')+'　/　晴天</small><h3>自由探索</h3></div>'+
    '<div class="roomLive"><b id="roomTotal">—</b><span id="roomStatus" role="status"></span></div></div>';
   const name=saved?'<nav id="roomTabs"><button id="listTab" aria-pressed="true">車友名單</button><button id="chatTab" aria-pressed="false">聊天室</button></nav>':
    '<div class="roomIdentity"><span>公開顯示名稱</span><strong id="roomName" dir="auto"></strong><button id="roomEdit">個人設定</button></div>';
   const chat=saved?'<section id="roomChat" hidden><div id="chatLines" role="log" aria-label="房間訊息"></div>'+
    '<form id="chatForm"><input id="chatText" placeholder="和車友說點什麼…" aria-label="房間訊息" autocomplete="off" maxlength="160"><button id="chatSend">送出</button></form>'+
    '<p>以「<b id="chatAlias"></b>」發言 · 顯示近 5 分鐘最新 20 則，請勿透露個資。</p><span id="chatHint" role="status"></span></section>':'';
-  showBox('公開房間',info+name+'<div id="roomList"></div>'+chat+'<p id="roomNote">'+(saved?'你的車已暫停，其他車友仍可騎乘。':'從停車場入口集合。')+
+  showBox('公開房間',info+name+'<div id="roomList"></div>'+chat+'<p id="roomNote">'+(saved?'你的車已暫停，其他車友仍可騎乘。':plan.coastal?'在西口集結地集合。兩地共用名單與聊天室。':'從停車場入口集合。兩地共用名單與聊天室。')+
    '青色標記為真人車友，可互相穿越。</p>'+
    (saved?'<button id="leaveRoom">離開房間，返回車庫</button>':'')+'</section>',saved?'繼續騎乘':'加入公開房間',saved?hideBox:join);
   bindTurnedScroll($('roomList'));
@@ -247,6 +249,11 @@ const publicRoom=(()=>{
   $('close').onclick=closeLobby;watching=true;connect()
  }
  function spawn(){
+  if(plan.coastal){
+   const q=at(plan.nodes[0].s+floor(seat/2)*3),side=seat%2?.85:-.85;
+   p.s=q.s;p.x=q.x-side*q.fz;p.z=q.z+side*q.fx;p.heading=q.heading;
+   contactRide(0,true);return
+  }
   // 入口兩列共六席，其餘沿柏油路往路口集合。重連保持原座標。
   const [s,side]=seat<6?[launchS-[6,0,3,6,0,3][seat],seat%2?-1:1]:
    [tracks[32].from+4+floor((seat-6)/2)*2.9,seat%2?-1:1];
@@ -284,7 +291,8 @@ const publicRoom=(()=>{
   else offset=min(origin,offset+.15);
   for(const pose of poses){
    const key=pose[0],time=pose[14]??stamp??now;
-   if(key===id)continue;
+   if(key===id||(pose[1]<-800)!==!!plan.coastal)continue;
+   if(plan.coastal)pose[1]-=2900;
    if(!others.has(key)&&!roster?.players.some(row=>row[0]===key))continue;
    const r=others.get(key)||create(key),q=r.history,prev=q.at(-1);
    if(prev&&prev.time>=time)continue;

@@ -22,7 +22,7 @@ function createMotorOutput(audio){
  }
  let away=false,frozen=false,blurred=false;
  function visibility(){
-  const blocked=away||frozen||blurred||document.hidden||phoneLaunch.blocked;
+  const blocked=away||frozen||blurred||document.hidden;
   if(output.blocked===blocked)return;
   output.blocked=blocked;
   if(blocked){
@@ -41,7 +41,6 @@ function createMotorOutput(audio){
  document.addEventListener('freeze',()=>{frozen=true;visibility()});
  document.addEventListener('resume',()=>{frozen=false;visibility()});
  document.addEventListener('visibilitychange',()=>{if(!document.hidden)blurred=false;visibility()});
- document.addEventListener('phoneholdchange',visibility);
  // 有些手機內嵌瀏覽器收起視窗時只有 blur。桌面切換視窗仍沿用原來的操作。
  if(navigator.maxTouchPoints){
   window.addEventListener('blur',()=>{blurred=true;visibility()});

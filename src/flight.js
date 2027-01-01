@@ -65,6 +65,10 @@ document.addEventListener('mousemove',e=>{
 });
 window.addEventListener('pagehide',releaseAirMouse);
 function airFloor(x,z){
+ return x<-2000&&garageRoutes[flight.index]?.coastal?getHeight(x,z):forestFloor(x,z)
+}
+function forestFloor(x,z){
+ if(x>2000)return 0;
  const X=clamp(x,X0,X0+landWidth),Z=clamp(z,Z0,Z0+landDepth),r=hypot(X-x,Z-z);
  let k=smooth(0,230,r);
  return mix(getHeight(X,Z),-30+24*sin(x*.014)*cos(z*.01)+19*cos(z*.023+x*.008)+13*sin(z*.035-x*.033)+smooth(120,1120,r)*95,k)
@@ -79,7 +83,7 @@ function makeHills(){
  function crown(x,z,h,r){
   const key=floor(x/192)+','+floor(z/192);
   if(!groves.has(key))groves.set(key,[]);
-  groves.get(key).push({x,z,y:airFloor(x,z),h,r})
+  groves.get(key).push({x,z,y:forestFloor(x,z),h,r})
  }
  // 補上騎乘範圍以外的近郊疏林。
  for(let z=Z0-320;z<Z0+landDepth+320;z+=11)for(let x=X0-320;x<X0+landWidth+320;x+=11){
@@ -114,7 +118,7 @@ function makeHills(){
  const positions=[],uv=[],color=[],indices=[];
  function vertex(x,z){
   const l=.74+.086*sin(x*.045+z*.019)+.06*cos(x*.063-z*.08)+rand()*.09+.045*sin(z*.025);
-  positions.push(x,airFloor(x,z),z);uv.push((x-X0)/256,(z-Z0)/256);
+  positions.push(x,forestFloor(x,z),z);uv.push((x-X0)/256,(z-Z0)/256);
   color.push(l,l+.035,l-.028);
   return positions.length/3-1
  }
@@ -174,13 +178,14 @@ function parkedDetail(eye){
 function setAirScene(active){
  // 飛行時不沿著鏡頭到玩家之間的連線挖空樹冠、草葉和圍牆。
  chaseCut.value=!active;
- flight.land.visible=active;lastCull.x=Infinity;
+ flight.land.visible=active&&!garageRoutes[flight.index]?.coastal&&!garageRoutes[flight.index]?.lesson;lastCull.x=Infinity;
  if(!active){
   parkedDetail(null);
   restoreFlightDetail();
   return
  }
  // 還原被騎乘鏡頭剔除的樹冠、草叢、落葉、路緣與地標，地形固定為原始索引。
+ kidsHill.overhead();
  for(const {node} of cells.values()){
   node.visible=true;
   for(const m of node.children){
@@ -297,10 +302,11 @@ function placeFlight(spot){
  $('airTop').setAttribute('aria-pressed','false');a.dirty=true
 }
 const flightBounds={left:rideBounds.left-400,right:rideBounds.right+400,top:rideBounds.top-400,bottom:rideBounds.bottom+400};
+function flightLimits(){return garageRoutes[flight.index]?.coastal?coastMap.bounds:garageRoutes[flight.index]?.lesson?academy.bounds:flightBounds}
 function clipFlight(h){
  const v=airCam.position,a=flight,pad=1.45;
- const x=clamp(v.x,flightBounds.left+pad,flightBounds.right-pad);
- const z=clamp(v.z,flightBounds.top+pad,flightBounds.bottom-pad);
+ const x=clamp(v.x,flightLimits().left+pad,flightLimits().right-pad);
+ const z=clamp(v.z,flightLimits().top+pad,flightLimits().bottom-pad);
  const dx=v.x-x,dz=v.z-z;
  v.set(x,clamp(v.y,airFloor(x,z)+1.85,1650),z);
  if(!h)return;
@@ -319,7 +325,7 @@ function airImpact(g,w,h){
  const a=flight;
  for(let i=0;i<2;i++){
   const e=a.walls[i];if(e.quiet>=1.12)continue;
-  const normal=i?(abs(e.z-flightBounds.top)<.01?0:PI):(abs(e.x-flightBounds.left)<.01?-PI/2:PI/2);
+  const normal=i?(abs(e.z-flightLimits().top)<.01?0:PI):(abs(e.x-flightLimits().left)<.01?-PI/2:PI/2);
   const d=normal-a.yaw;
   const r=clamp(min(w,h)*.14,46,115);
   g.save();g.translate(w/2,h/2);g.globalAlpha=1-smooth(.32,1.12,e.quiet);
@@ -373,17 +379,18 @@ async function enterFlight(withMouse=true){
   $('air').hidden=false;
   if(withMouse&&!touchRide)requestAirMouse();else mouseMode('free');
   await prepare();
-  await uploadFlightTerrain();
+  if(!garageRoutes[a.index].coastal&&!garageRoutes[a.index].lesson)await uploadFlightTerrain();
   if(a.from!=='ride')changeSky();
-  const r=garageRoutes[a.index];surveyPaths(r);
+  const r=garageRoutes[a.index];surveyPaths(r);coastMap.show(r.coastal);
   if(r.lesson)showPracticeMarkers(null,a.from!=='ride');
   const peerKey=$('beaconKey').lastElementChild;
   peerKey.hidden=!!r.lesson&&!publicRoom.active;
   peerKey.textContent=publicRoom.active?'◆ 線上車友':'◆ 虛擬騎士';
   a.beacons=a.from==='ride'?(publicRoom.active?publicRoom.actors:trailTraffic.riders):r.lesson?[]:trailTraffic.lineup(r);
   a.initial= a.from==='ride'?flightSpots(p,'rider'):
+    a.from==='garage'&&r.coastal?flightSpots(r.spawn,'cp'):
     a.from==='garage'&&r.lesson?flightSpots(r.nodes[0],'cp'):
-    a.from==='plan'&&(!scout.full||r.lesson)?
+    a.from==='plan'&&(!scout.full||r.lesson||r.coastal)?
      flightSpots(scout.target||scout,scout.target?.heading!=null?'cp':scout.scale<.8?'wide':'point'):
      flightSpots(innerWidth<innerHeight*1.04?{x:-150,z:730}:{x:-216,z:665},'world');
   a.initialPoint=a.from==='plan'&&scout.target?{...scout.target,y:scout.target.y??airFloor(scout.target.x,scout.target.z),name:scout.target.name||'俯瞰位置'}:null;
@@ -400,7 +407,7 @@ async function enterFlight(withMouse=true){
   sky.scale.setScalar(21);for(let obj of sky.children)obj.visible=false;
   worldSun.target.position.set(0,0,0);worldSun.position.copy(sunOffset);
   await paintLoading(96,'準備高空地景');
-  await aerial.prepare();
+  if(!r.lesson&&!r.coastal)await aerial.prepare();
   parkForFlight();
   await paintLoading(98,'預備近地光影');
   const release=publicRoom.active?warmRoomModels():null;
@@ -442,6 +449,7 @@ function leaveFlight(){
  if(flight.from!=='ride')rideDisplay.park();
  releaseAirMouse();stopFlightMotion();$('airHelp').hidden=true;hideBoundary();
  const a=flight,r=a.saved;
+ if(a.from!=='ride')coastMap.show(false);
  setAirScene(false);airCam.far=5250;airCam.updateProjectionMatrix();sky.scale.setScalar(r.sky);sky.children.forEach((c,i)=>c.visible=r.show[i]);
  world.fog.density=r.fog;worldSun.position.copy(r.sun);worldSun.target.position.copy(r.target);
  renderer.shadowMap.enabled=r.shadow;renderer.shadowMap.autoUpdate=r.shadowAuto;renderer.shadowMap.type=r.shadowType;
@@ -521,7 +529,7 @@ function airOverlay(time){
   g.save();g.lineCap=g.lineJoin='round';
   g.globalAlpha=.32+.68*smooth(7,54,height);
   if(r.free){
-   g.beginPath();for(let t of tracks)trace(t.list,height>240?12:5);
+   g.beginPath();for(let line of r.lines||tracks.map(t=>t.list))trace(line,height>240?12:5);
    g.lineWidth=2;g.strokeStyle='#76ffd0cc';g.stroke()
   }else{
    g.beginPath();trace(r.nodes,height>380?4:height>105?2:1);
@@ -534,8 +542,8 @@ function airOverlay(time){
   g.restore();
   if(a.point)badge(a.point,a.point.name,'#ffcc77',0,true);
   if(height>12){
-   badge(r.lesson?r.nodes[0]:at(launchS),'起點','#75ffce',-47);if(!r.free)badge(r.lesson?r.nodes.at(-1):at(finish),'終點','#ffbf71',48);
-   for(let q of landSigns.slice(0,height>310?12:50))if(hypot(q.x-v.x,q.z-v.z)<max(126,height*2.8)&&!a.point?.name?.includes(q.name))badge(q,q.name)
+   badge(r.coastal?r.spawn:r.lesson?r.nodes[0]:at(launchS),'起點','#75ffce',-47);if(!r.free)badge(r.lesson?r.nodes.at(-1):at(finish),'終點','#ffbf71',48);
+   if(!r.lesson)for(let q of r.spots||landSigns.slice(0,height>310?12:50))if(hypot(q.x-v.x,q.z-v.z)<max(126,height*2.8)&&!a.point?.name?.includes(q.name))badge(q,q.name)
   }
  }
  // 信標投影與路線圖分開。垂直俯視時保留底部光環，避免光柱縮成一個點。
@@ -592,7 +600,7 @@ function airOverlay(time){
   }
   g.fill();g.restore()
  }
- beacon(a.from==='ride'?p:launchPoint(),true);
+ beacon(a.from==='ride'?p:garageRoutes[a.index].coastal?garageRoutes[a.index].spawn:garageRoutes[a.index].lesson?lessonRoute.nodes[0]:launchPoint(),true);
  airImpact(g,w,h);
  const dir=(round(a.yaw*180/PI)%360+360)%360;
  const compact=touchRide||w<730;
@@ -615,12 +623,14 @@ function airOverlay(time){
  a.nextInfo=time+66;
  drawAirMap();
  const origin=lookPoint(),q=nearest(origin.x,origin.z,true);
- hudText('airPlace',a.point&&hypot(a.point.x-origin.x,a.point.z-origin.z)<8?a.point.name:q.dist<10.4?fieldName(q.s):'龜山丘陵');
- hudText('airHigh','離地 '+round(height)+' m　海拔 '+round(v.y+247)+' m')
+ hudText('airPlace',a.point&&hypot(a.point.x-origin.x,a.point.z-origin.z)<8?a.point.name:q.dist<10.4?fieldName(q.s):r.coastal?'林口海岸':'龜山丘陵');
+ hudText('airHigh','離地 '+round(height)+' m　海拔 '+round(v.y+(r.coastal?0:247))+' m')
 }
 // 飛行地圖以相機為準，車庫與行前地圖也可使用，不借用騎乘中的定位或進度。
 const airChart={x:0,z:0,zoom:1,pan:null,base:canvas(1,1),views:new Map()};
 function airMapScale(w,h,pad){
+ if(garageRoutes[flight.index]?.coastal)return min((w-pad)/390,(h-pad)/350);
+ if(garageRoutes[flight.index]?.lesson)return min((w-pad)/600,(h-pad)/450);
  return min((w-pad)/landWidth,(h-pad)/landDepth)
 }
 function drawAirMap(big=false){
@@ -629,15 +639,15 @@ function drawAirMap(big=false){
  if(!w||!h)return;
  const g=surveyCanvas(c,w,h),pad=big?48:12;
  const s=airMapScale(w,h,pad)*(big?u.zoom:1);
- const f=mapFrame(w,h,big?u.x:X0+landWidth/2,big?u.z:Z0+landDepth/2,s,0);
+ const f=mapFrame(w,h,big?u.x:r.coastal?-4000:r.lesson?3275:X0+landWidth/2,big?u.z:r.coastal?-48:r.lesson?200:Z0+landDepth/2,s,0);
  if(big)u.frame=f;else a.miniFrame=f;
  // 小圖地形和道路只在切換路線或調整畫布尺寸後重畫。
  if(big||u.route!==r||u.base.width!==c.width||u.base.height!==c.height||u.w!==w||u.h!==h){
   const m=big?g:surveyCanvas(u.base,w,h);
   m.fillStyle='#102528';m.fillRect(0,0,w,h);
-  m.save();f.apply(m);m.drawImage(topoTile(),X0,Z0,landWidth,landDepth);
+  m.save();f.apply(m);if(r.coastal)r.relief(m);else m.drawImage(topoTile(),X0,Z0,landWidth,landDepth);
   m.lineJoin=m.lineCap='round';
-  m.strokeStyle=r.free?'#71edce':'#adc9b685';m.lineWidth=(big?2.4:1.45)/s;m.stroke(scout.roads);
+  m.strokeStyle=r.free?'#71edce':'#adc9b685';m.lineWidth=(big?2.4:1.45)/s;m.stroke(r.roads||scout.roads);
   if(!r.free)geoStroke(m,r.previewInk,s,'#102525',big?4:2,'#5dffce',2);
   m.restore();
   if(!big){u.route=r;u.w=w;u.h=h}
@@ -655,7 +665,7 @@ function drawAirMap(big=false){
    u.network=publicRoom.version;u.lastDraw=performance.now()
   }else for(const rider of a.beacons)dot(rider,3.3,'#7acaff')
  }
- dot(a.from==='ride'?p:r.lesson?r.nodes[0]:launchPoint(),big?6:3.5,'#fff');
+ dot(a.from==='ride'?p:r.coastal?r.spawn:r.lesson?r.nodes[0]:launchPoint(),big?6:3.5,'#fff');
  const [cx,cy]=f.xy(v),height=v.y-airFloor(v.x,v.z);
  g.save();g.translate(clamp(cx,9,w-9),clamp(cy,9,h-9));g.rotate(a.yaw);
  g.fillStyle='#ffb26355';g.beginPath();g.moveTo(0,0);g.arc(0,0,clamp(height*s*.71+18,22,big?180:95),-2.24,-.9);g.closePath();g.fill();
@@ -679,20 +689,20 @@ function fitAirChart(routeOnly=false){
  const u=airChart,v=airCam.position,route=garageRoutes[flight.index];
  const c=$('airChart'),w=c.clientWidth,h=c.clientHeight;
  if(w<=48||h<=48)return;
- const local=routeOnly&&!route.free;
+ const local=route.coastal||route.lesson||routeOnly&&!route.free;
  let l=v.x,r=l,t=v.z,b=t;
  function include(q){l=min(l,q.x);r=max(r,q.x);t=min(t,q.z);b=max(b,q.z)}
  if(local){
-  for(const q of route.nodes)include(q);
+  for(const q of route.network||route.nodes)include(q);
   for(const q of route.targets)include(q);
-  include(flight.from==='ride'?p:route.lesson?route.nodes[0]:launchPoint())
+  include(flight.from==='ride'?p:route.coastal?route.spawn:route.lesson?route.nodes[0]:launchPoint())
  }else{
   include({x:X0,z:Z0});include({x:X0+landWidth,z:Z0+landDepth})
  }
  u.pan=null;u.x=(l+r)/2;u.z=(t+b)/2;
  const scale=min((w-48)/max(1,r-l),(h-48)/max(1,b-t));
  u.zoom=clamp(scale/airMapScale(w,h,48),.5,24);
- setAirChartView(local?'route':'all')
+ setAirChartView(local&&!route.free?'route':'all')
 }
 function restoreAirChart(){
  const u=airChart,saved=u.views.get(flight.index);
@@ -730,8 +740,8 @@ $('airChart').onwheel=e=>{
 };
 bindChartGestures($('airChart'),airChart,()=>airChart.frame,()=>[.5,24],(zoom,x,z)=>{
  airChart.zoom=zoom;
- airChart.x=clamp(x,flightBounds.left,flightBounds.right);
- airChart.z=clamp(z,flightBounds.top,flightBounds.bottom);
+ airChart.x=clamp(x,flightLimits().left,flightLimits().right);
+ airChart.z=clamp(z,flightLimits().top,flightLimits().bottom);
  setAirChartView('manual')
 });
 
@@ -825,8 +835,11 @@ function flyFrame(h,time,draw=true,sceneDelta=h){
  sky.position.copy(v);
  world.fog.density=mix(a.saved.fog,(wx.night?.00145:wx.sunset?.00123:.00099+wx.rain*.00045)/(1+height*.00175),high);
  // 低空時在指數平方霧已遮蔽超過 99.6% 顏色處裁切。
- airCam.far=min(5250,2.38/world.fog.density);airCam.updateProjectionMatrix();
- const wasHigh=aerial.active,useAtlas=aerial.select(height),near=aerial.nearView(cam,height);
+ const training=garageRoutes[a.index].lesson||garageRoutes[a.index].coastal;
+ if(garageRoutes[a.index].coastal)coastMap.frame(h,cam);
+ airCam.far=min(training?2250:5250,2.38/world.fog.density);airCam.updateProjectionMatrix();
+ // Forest aerial tiles do not cover the isolated training ground.
+ const wasHigh=aerial.active,useAtlas=aerial.select(training?0:height),near=training?cam:aerial.nearView(cam,height);
  parkedDetail(v);
  if(publicRoom.active){publicRoom.frame(time,v,useAtlas);mixTraffic()}
  forestFx.frame(h,cam,height);
@@ -917,10 +930,12 @@ airMini.onpointerup=e=>{
  const c=e.currentTarget,t=pointerUV(e,c),a=flight;
  const f=a.miniFrame;if(!f)return;
  let x=f.x+(t.x-f.w/2)/f.s,z=f.z+(t.y-f.h/2)/f.s;
- if(x<X0||x>X0+landWidth||z<Z0||z>Z0+landDepth)return;
+ const school=garageRoutes[flight.index].lesson;
+ const bounds=garageRoutes[flight.index].coastal?coastMap.bounds:school?academy.bounds:{left:X0,right:X0+landWidth,top:Z0,bottom:Z0+landDepth};
+ if(x<bounds.left||x>bounds.right||z<bounds.top||z>bounds.bottom)return;
  const v=airCam.position;
  let alt=clamp(v.y-airFloor(v.x,v.z),48,180);
- x=clamp(x,X0,X0+landWidth);z=clamp(z,Z0,Z0+landDepth);
+
  const top=a.top;a.point=null;$('airSpot').value='-1';let pitch=max(.66,a.pitch),gap=alt/Math.tan(pitch);
  placeFlight({x:x-gap*sin(a.yaw),y:airFloor(x,z)+alt,z:z+gap*cos(a.yaw),yaw:a.yaw,pitch});if(top)setBird(true)
 };

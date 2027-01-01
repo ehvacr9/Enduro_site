@@ -1761,12 +1761,14 @@ source.push(`
    const savedArea=record.station,from=plan.targets[liftLesson-1].metres;
    record.station={logs:logOffsets.map(d=>({m:from+d}))};
    p.nav.metres=from+logOffsets.at(-1)+5;
-   assert.match(controlHint(),/直行.*左轉回停車場/);
-   p.nav.metres=plan.stages[2].end-1;assert.match(controlHint(),/左轉進停車場/);
+   assert.match(controlHint(),/橘色煞停區.*降至一檔/);
+   p.nav.s=academy.start+academy.stop-30;assert.match(controlHint(),/收油減速/);
+   p.nav.s=academy.start+academy.stop;assert.match(controlHint(),/停在/);
+   record.practice.stop=true;assert.match(controlHint(),/通過終點/);
    record.station=savedArea;
   }
   touchRide=false;ridePad.pull=null;clearKeys();plan=saved;record.practice=prior;check=oldCheck;started=oldStart;
-  console.log('Passed launch to third, fourth after cones, turn support and direct return to parking on all 19 bikes')
+  console.log('Passed launch to third, fourth after cones, turn support and academy stopping prompts on all 19 bikes')
  }
  setup(0,launchS);clearKeys();p.neutral=true;rescue();
  for(let j=0;j<840;j++)rideStep(step);

@@ -53,24 +53,17 @@ const assert=require('node:assert/strict'),fs=require('node:fs');
     if(kind==='line')Object.defineProperty(navigator,'clipboard',{value:{writeText:async str=>{window.copied=str}}});
    },kind);
    await page.goto('https://enduro.invalid/?tmp=123#session');
-   if(portrait){
-    await page.waitForSelector('#turnPrompt[open]');
-    assert.equal(await page.locator('#turnPrompt button').count(),0);
-    await page.keyboard.press('Escape');
-    await page.touchscreen.tap(195,visibleLength/2);
-    assert.equal(await page.locator('#turnPrompt').evaluate(el=>el.dispatchEvent(new Event('cancel',{cancelable:true}))),false);
-    assert.ok(await page.isVisible('#turnPrompt[open]')&&await page.isHidden('#introSkip'))
-   }
+   if(portrait)assert.equal(await page.locator('#turnPrompt').count(),0);
    if(clipped){
     await page.waitForFunction(()=>typeof coldSize==='function');
     if(!portrait)await page.waitForSelector('#introSkip');
     const verify=async available=>{
-     assert.deepEqual(await page.evaluate(()=>coldSize()),[available,390,available/390]);
+     assert.deepEqual(await page.evaluate(()=>coldSize()),portrait?[390,available,390/available]:[available,390,available/390]);
      for(const id of ['scene','menu','back']){
       const r=await page.locator('#'+id).boundingBox();
       assert.deepEqual([r.x,r.y,r.width,r.height],portrait?[0,0,390,available]:[0,0,available,390])
      }
-     for(const id of ['prev','next','keys','start','wash']){
+     for(const id of portrait?['start','wash']:['prev','next','keys','start','wash']){
       const r=await page.locator('#'+id).boundingBox();
       const [lo,hi]=portrait?[r.y,r.y+r.height]:[r.x,r.x+r.width];
       assert.ok(lo>=46&&hi<=available-(portrait?34:47)+1,id+' '+JSON.stringify(r))
@@ -83,10 +76,10 @@ const assert=require('node:assert/strict'),fs=require('node:fs');
     if(process.argv.includes('--shots'))await page.screenshot({path:'dist/cold-'+kind+'.png'});
     // Release the reserved band without an orientation change.
     await page.setViewportSize(portrait?{width:390,height:844}:{width:844,height:390});
-    await page.waitForFunction(()=>coldSize()[0]===844);
+    await page.waitForFunction(()=>Math.max(...coldSize())===844);
     await verify(844);
     if(portrait){
-     assert.ok(await page.isVisible('#turnPrompt[open]')&&await page.isHidden('#introSkip'));
+     await page.waitForSelector('#introSkip');
      await c.send('Emulation.setSafeAreaInsetsOverride',{insets:{left:47,right:47,top:0,bottom:21}});
      await page.setViewportSize({width:844,height:390})
     }
@@ -100,8 +93,8 @@ const assert=require('node:assert/strict'),fs=require('node:fs');
    if(['turn','web','android','line'].includes(kind))assert.ok(!(await page.evaluate(()=>fitChanges)).includes('auto'));
    if(kind==='turn'){
     await page.waitForFunction(()=>typeof coldSize==='function');
-    assert.deepEqual(await page.evaluate(()=>coldSize()),[844,390,844/390]);
-    assert.notEqual(await page.evaluate(()=>getComputedStyle(document.body).transform),'none');
+    assert.deepEqual(await page.evaluate(()=>coldSize()),[390,844,390/844]);
+    assert.equal(await page.evaluate(()=>getComputedStyle(document.body).transform),'none');
     if(process.argv.includes('--shots'))await page.screenshot({path:'dist/landscape-start.png'});
     await page.setViewportSize({width:844,height:390});
     await page.waitForFunction(()=>getComputedStyle(document.body).transform==='none'&&document.getElementById('scene').getBoundingClientRect().width===844)

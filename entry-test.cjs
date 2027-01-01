@@ -83,7 +83,7 @@ const fs=require('node:fs'),{chromium}=require('playwright'),assert=require('nod
    await p.setViewportSize({width,height});await p.waitForTimeout(200);
 
    if(width===390){
-    await p.waitForSelector('#turnPrompt[open]');
+    await p.waitForFunction(()=>window.innerHeight>window.innerWidth&&!document.querySelector('#turnPrompt'));
     await p.setViewportSize({width:844,height:390});
     await p.waitForSelector('#turnPrompt',{state:'detached'})
    }

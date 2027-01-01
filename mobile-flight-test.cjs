@@ -50,7 +50,7 @@ phoneTest(install,async(page,send)=>{
  for(const [width,height] of [[844,390],[568,320],[667,375],[844,295],[932,430],[390,844],[844,390]]){
   await page.setViewportSize({width,height});await frames(5);
   if(height>width){
-   await page.waitForSelector('#turnPrompt[open]');
+   await page.waitForFunction(()=>window.innerHeight>window.innerWidth&&!document.querySelector('#turnPrompt'));
    const c=await point('#airTouch',1);
    await send('Start',c);await send('Move',{...c,x:c.x+33});
    await send('End');await stopped();

@@ -115,7 +115,6 @@ function showPracticeDemo(i,place,format){
  function draw(time){
   if(!$('introGuide').open)return;
   frame=requestAnimationFrame(draw);
-  if(phoneLaunch.blocked){start+=time-(lastTime||start);lastTime=time;return}
   if(lastTime&&time-lastTime<(reduce?140:33))return;
   const progress=((time-start)/duration)%lines.length,beat=floor(progress);
   const t=progress-(lines.length-3),k=phases?beat:floor(t);

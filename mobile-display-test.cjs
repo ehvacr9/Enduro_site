@@ -58,10 +58,8 @@ const fs=require('node:fs');
   await insets(0,0,47,24);
   await page.goto(origin+'?check=mobile');
   await page.waitForFunction(()=>window.bootView);
-  assert.notEqual(await page.evaluate(()=>bootView),'none','first loader frame uses landscape coordinates');
-  await page.waitForSelector('#turnPrompt[open]');
-  await bounds('#turnPrompt');await page.keyboard.press('Escape');
-  assert.ok(await page.isVisible('#turnPrompt[open]')&&await page.isHidden('#homeGuide'));
+  assert.equal(await page.evaluate(()=>bootView),'none');
+  await page.waitForSelector('#homeGuide[open]');
   await page.setViewportSize({width:844,height:390});await insets(47,47,0,21);
   await page.waitForSelector('#turnPrompt',{state:'detached'});
   const manifest=await client.send('Page.getAppManifest');
@@ -73,24 +71,9 @@ const fs=require('node:fs');
   await page.waitForSelector('#homeGuide[open]');
   // A later change in orientation still preserves the WebView layout.
   await page.setViewportSize(phone.viewport);await insets(0,0,47,24);
-  await page.waitForFunction(()=>probe().turnedScreen);
-  await page.waitForSelector('#turnPrompt[open]');
-  // Turning straight back during the fade must invalidate any queued dismissal.
-  await page.setViewportSize({width:844,height:390});
-  await page.waitForTimeout(65);
-  await page.setViewportSize(phone.viewport);
-  await page.waitForTimeout(310);
-  assert.ok(await page.isVisible('#turnPrompt[open]'));
-  // Simulate a WebView deferring game frames while the page is loading.
-  await page.evaluate(()=>{
-   const frame=window.requestAnimationFrame,queue=[];
-   window.requestAnimationFrame=fn=>-queue.push(fn);
-   window.restoreFrames=()=>{window.requestAnimationFrame=frame;for(const fn of queue)frame.call(window,fn)}
-  });
-  try{
-   await page.setViewportSize({width:844,height:390});await insets(47,47,0,21);
-   await page.waitForFunction(()=>!document.getElementById('turnPrompt'),null,{polling:50,timeout:4000})
-  }finally{await page.evaluate(()=>restoreFrames())}
+  await page.waitForFunction(()=>!probe().turnedScreen&&probe().w===390);
+  await bounds('#homeLater');
+  await page.setViewportSize({width:844,height:390});await insets(47,47,0,21);
   await bounds('#homeExternal');await bounds('#homeLater');
   assert.ok(await page.isHidden('#introGuide'));
   assert.equal(await page.getAttribute('#homeExternal','href'),origin+'?openExternalBrowser=1');
@@ -142,7 +125,7 @@ const fs=require('node:fs');
   }
 
   await page.setViewportSize({width:390,height:844});await insets(0,0,47,21);
-  await page.waitForFunction(()=>probe().turnedScreen&&probe().w===844);
+  await page.waitForFunction(()=>!probe().turnedScreen&&probe().w===390);
   const {azimuth}=await state();
   await touch('touchStart',[{id:0,x:200,y:250}]);
   for(const y of [270,290,310]){
@@ -213,16 +196,15 @@ const fs=require('node:fs');
   console.log('Installed app, edge-to-edge layout, no extra blur in garage or ride passed');
   console.log('Rotated flight, briefing, riding, three-finger input and both maps passed');
 
-  // A direct 180° flip keeps the grip. A portrait pause allows a fresh grip.
+  // A direct 180° flip keeps the grip. A quarter turn allows a fresh grip.
   async function turn(angle,axis,flipped){
    const portrait=angle%180===0;
    await page.evaluate(a=>rotateDevice(a),angle);
    await page.setViewportSize(portrait?{width:390,height:844}:{width:844,height:390});
    if(portrait)await insets(0,0,47,21);else await insets(47,0,0,21);
    if(portrait){
-    await page.waitForSelector('#turnPrompt[open]');
-    await page.keyboard.press('Escape');
-    assert.ok(await page.isVisible('#turnPrompt[open]'));
+    await page.waitForFunction(()=>probe().w===390);
+    await bounds('#padGas');await bounds('#padClutch');
     return
    }
    await page.waitForSelector('#turnPrompt',{state:'detached'});

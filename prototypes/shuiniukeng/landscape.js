@@ -9,7 +9,7 @@ function buildLandscape(scene,f,shade,lighting=null){
   grit.wrapS=grit.wrapT=T.RepeatWrapping;
   grit.generateMipmaps=true;grit.magFilter=T.LinearFilter;grit.minFilter=T.LinearMipmapLinearFilter;
   grit.needsUpdate=true;
-  const uniforms={clock:time,dust:{value:grit},sun:{value:sun},haze:{value:1},
+  const uniforms={originX:{value:scene.position.x},clock:time,dust:{value:grit},sun:{value:sun},haze:{value:1},
     climate:{value:lighting?.climate??new T.Vector4()},lamp:{value:lighting?.lamp??new T.Vector4()},
     beam:{value:lighting?.beam??V()}};
   const vertex=`
@@ -19,6 +19,7 @@ function buildLandscape(scene,f,shade,lighting=null){
       gl_Position=projectionMatrix*viewMatrix*vec4(pos,1.);
     }`;
   const header=`
+    uniform float originX;
     uniform float clock;
     uniform float haze;
     uniform vec4 climate,lamp;
@@ -62,12 +63,12 @@ function buildLandscape(scene,f,shade,lighting=null){
       vec3 v=normalize(pos-cameraPosition);
       float range=length(pos-cameraPosition);
       float d=range*haze;
-      vec2 uv=pos.xz*vec2(.28,2.);
+      vec2 uv=vec2(pos.x-originX,pos.z)*vec2(.28,2.);
       float wave=grain(uv+vec2(0.,clock*.74))+.45*grain(uv*.31-clock*.24);
       float glitter=dot(normalize(sun.xz),normalize(v.xz));
       vec3 water=mix(vec3(.16,.49,.51),vec3(.32,.56,.64),smoothstep(160.,400.,d));
       water+=.12*wave+vec3(.64,.39,.19)*pow(max(glitter,0.),72.)*max(0.,.62+wave*2.);
-      float beach=pos.z+300.-3.*sin(.041*pos.x)-2.*sin(.092*pos.x);
+      float beach=pos.z+300.-3.*sin(.041*(pos.x-originX))-2.*sin(.092*(pos.x-originX));
       water=mix(water,vec3(.88,.90,.82),.72*smoothstep(-8.,1.,beach+wave*6.)*
         smoothstep(.1,.8,sin(beach*2.+wave*3.-clock*1.6)));
       vec3 horizon=sky(v)+vec3(.35,.23,.1)*exp(-length(v-sun)*6.);
@@ -81,7 +82,7 @@ function buildLandscape(scene,f,shade,lighting=null){
   const poolMaterial=new T.ShaderMaterial({uniforms,vertexShader:vertex,fragmentShader:header+`
     void main(){
       vec3 view=pos-cameraPosition,dir=normalize(view);
-      vec2 p=pos.xz*vec2(1.,4.);
+      vec2 p=vec2(pos.x-originX,pos.z)*vec2(1.,4.);
       float wave=grain(p+clock*.46)+.42*grain(p*3.-clock*.71);
       float rim=pow(1.-abs(dir.y),3.);
       vec3 color=pos.y<6.?vec3(.34,.48,.40):vec3(.49,.37,.235);
@@ -144,7 +145,7 @@ function buildLandscape(scene,f,shade,lighting=null){
       void main(){
         vec3 normal=normalize(norm);
         float slope=1.-normal.y;
-        vec2 p=pos.xz+pos.y*vec2(.47,.87);
+        vec2 p=vec2(pos.x-originX,pos.z)+pos.y*vec2(.47,.87);
         float grit=grain(p*15.)*.7+grain(p*42.)*.4;
         float pebble=grain(p*5.6)+grit*.37;
         float stone=smoothstep(.26,.41,pebble);
@@ -153,9 +154,9 @@ function buildLandscape(scene,f,shade,lighting=null){
         float grass=smoothstep(-.085,.13,.156-slope+drift);
         vec3 turf=mix(vec3(.267,.388,.161),vec3(.646,.606,.282),smoothstep(-.52,.43,tint.w-.67*mottled));
         turf=mix(turf,vec3(.18,.31,.19)+.125*mottled,site.z*.89);
-        float layers=pos.y+.41*sin(pos.x*.096)+.46*tint.w+.20*mottled;
+        float layers=pos.y+.41*sin((pos.x-originX)*.096)+.46*tint.w+.20*mottled;
         float strata=grain(vec2(layers*.39,2.))+.28*grain(vec2(layers*1.8,1.));
-        float wash=grain(pos.xz*.58)+.32*grain(pos.xz*1.35);
+        float wash=grain(vec2(pos.x-originX,pos.z)*.58)+.32*grain(vec2(pos.x-originX,pos.z)*1.35);
         float ledge=smoothstep(.235,.38,grain(vec2(layers*1.65,4.))+drift*.24);
         vec3 cliff=mix(vec3(.495,.291,.169),vec3(.954,.768,.542),clamp(.52+strata*.59+drift+.28*wash,0.,1.));
         cliff+=.091*stone-.061*smoothstep(.21,.37,-pebble)+.024*sin(layers*9.)+.075*mottled-.155*ledge;
@@ -174,18 +175,18 @@ function buildLandscape(scene,f,shade,lighting=null){
         trail-=.109*mix(ruts,seam,narrow*(1.-doubleTrack))+.04*smoothstep(1.75,2.2,dist)*edge;
         // 採掘面前的沖積礫地有交錯輪痕。避開整片平地被染成一條連續公路。
         float fan=smoothstep(.1,.88,site.y+.17*mottled)*(1.-smoothstep(.07,.29,slope));
-        float prints=grain(vec2(pos.x*.086,(pos.z+.44*pos.x)*4.5))+.45*grain(vec2(.14*pos.x,pos.z*3.));
+        float prints=grain(vec2((pos.x-originX)*.086,(pos.z+.44*(pos.x-originX))*4.5))+.45*grain(vec2(.14*(pos.x-originX),pos.z*3.));
         vec3 gravel=mix(vec3(.631,.522,.395),vec3(.824,.735,.589),.55+drift)+.11*prints;
         land=mix(land,gravel,fan);
-        float access=abs(pos.x+142.-.22*pos.z-3.*sin(.06*pos.z));
+        float access=abs((pos.x-originX)+142.-.22*pos.z-3.*sin(.06*pos.z));
         float asphalt=(1.-smoothstep(3.3,4.45,access+.37*mottled))*smoothstep(-146.,-140.,pos.z)*(1.-smoothstep(84.,125.,pos.z));
         land=mix(land,vec3(.45,.42,.37)+.08*prints,asphalt);
         land=mix(land,trail,lane*(1.-.73*fan));
         land+=.132*grit+.084*mottled+(.118*stone-.069*smoothstep(.24,.38,-pebble))*max(fan,lane);
         land*=1.-.37*site.w;
-        float shore=pos.z+300.-3.*sin(pos.x*.041)-2.*sin(pos.x*.092);
+        float shore=pos.z+300.-3.*sin((pos.x-originX)*.041)-2.*sin((pos.x-originX)*.092);
         land=mix(vec3(.58,.56,.51)+grit*.1,land,smoothstep(9.,26.,shore+mottled*4.));
-        float road=abs(pos.z+159.-3.*sin(pos.x*.014));
+        float road=abs(pos.z+159.-3.*sin((pos.x-originX)*.014));
         if(road<19.){
           float local=abs(road-14.9);
           land=mix(vec3(.33,.32,.31)+grit*.046,land,smoothstep(3.2,3.6,local));
@@ -197,7 +198,7 @@ function buildLandscape(scene,f,shade,lighting=null){
         land+=vec3(.052,.07,.11)*(1.-tint.z);
         vec3 view=pos-cameraPosition;
         land=mix(land,sky(normalize(view)),1.-exp(-.00000188*dot(view,view)*haze*haze));
-        float fade=smoothstep(720.,1150.,max(abs(pos.x),pos.z));
+        float fade=smoothstep(720.,1150.,max(abs((pos.x-originX)),pos.z));
         float film=climate.z*(1.-fade)*max(lane,fan);
         vec3 rgb=ambient(mix(land,sky(normalize(view)),fade))*(1.-.34*film);
         rgb+=vec3(.11,.13,.15)*film*pow(1.-clamp(dot(normalize(-view),normal),0.,1.),4.)*(1.-climate.y);

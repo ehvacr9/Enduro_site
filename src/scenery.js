@@ -120,7 +120,8 @@ function ground(A,B){
    for(let j=0;j<leaves;j++){
     let d=width(s)*pick([-1,1])*range(.65-.35*dry,1.57+.43*dry),[x,y,z]=xyz(s,d,.018),l=range(.04,.127);
     let a=range(-1,1);
-    detail.tri([x-l,y,z-l*a],[x+.01,y+.024,z+.041],[x+l,y+.004,z+l*a],pick([0xb99061,0xa37752,0x865c38,0xd6b57f,0x6b4934,0x976643]))
+    const tint=pick([0xb99061,0xa37752,0x865c38,0xd6b57f,0x6b4934,0x976643]);
+    if(!kidsHill.inside(x,z))detail.tri([x-l,y,z-l*a],[x+.01,y+.024,z+.041],[x+l,y+.004,z+l*a],tint)
    }
   }
   for(let j=0;j<count;j++){
@@ -134,9 +135,9 @@ function ground(A,B){
      // 小碎石只保留隆起的兩面，較大石塊仍使用原外形。
      const [x,y,z]=p,a=[x-r,y,z],b=[x+r,y,z],top=[x,y+h,z+r*.38],back=[x,y,z-r];
      detail.tri(a,top,back,color);detail.tri(top,b,back,color)
-    }else detail.rock(p,r,h,r*.83,color,rot)
+    }else if(!kidsHill.stone(p,r,h,r*.83,color,rot))detail.rock(p,r,h,r*.83,color,rot)
    }
-   else detail.tri(p,[p[0]+r,p[1]+.016,p[2]+r],[p[0]-r,p[1]+.01,p[2]+r],color)
+   else if(!kidsHill.inside(p[0],p[2]))detail.tri(p,[p[0]+r,p[1]+.016,p[2]+r],[p[0]-r,p[1]+.01,p[2]+r],color)
   }
  }
  // 延續原林道每個水坑的亂數序列，以保留舊版沿線樹木位置。水面由天候系統產生。
@@ -159,7 +160,8 @@ function skyWorld(){
 // 樹根與倒木的關節各自貼合地表。圓截面、分叉與末端切面共用碰撞資料。
 function timberArt(){
  for(let run of woodRuns){
-  let b=new Batch(),{type,strands,sign}=run;
+  const {type,strands,sign}=run,base=strands[0][0];
+  const b=!type&&kidsHill.inside(base.x,base.z)?kidsHill.woods():new Batch();
   for(let line of strands){
    let prev;
    for(let j=0;j<line.length;j++){
@@ -191,7 +193,7 @@ function timberArt(){
     }
    }
   }
-  let a=strands[0][0];
+  const a=base;
   if(!type){
    // 一小段向上收尖的樹幹連接外露的板根。
    let x=a.x,z=a.z,y=a.g;
@@ -293,7 +295,7 @@ function northClearing(x,z){
 function foliageFloor(i,j,north=false){
  // 林道之外仍可騎乘。為遠處林冠建樹幹，保留林下通行空間。
  {
-  let far=new ForestBatch();
+  let far=kidsHill.woods();
   for(let u=0;u<4;u++)for(let v=0;v<4;v++){
    let x=X0+(i+(u+range(.17,.83))/4)*32,z=Z0+(j+(v+range(.17,.83))/4)*32;
    if(x>-74&&x<-34&&z>1001&&z<1075){
@@ -474,7 +476,9 @@ function vergeSize(x,z,size,spread,radius){
 const fernFace=[0,1,2,2,1,3,0,2,4],leafFace=[0,1,2,1,3,2,2,3,4];
 const fernBlade=[0,1,2,0,2,3,1,4,2,2,4,3],wideBlade=[0,1,2,0,2,3,2,1,4,2,4,3];
 function forest(A,B){
- let forest=new ForestBatch(),small=new Batch();
+ let forest=kidsHill.woods(),small=new Batch();
+ const legacyRock=small.rock.bind(small);
+ small.rock=(...args)=>{if(!kidsHill.stone(...args))legacyRock(...args)};
  function panel(tone,points,faces){
   const base=small.p.length/3,c=batchColor(tone);
   for(const v of points)small.vertex(v[0],v[1],v[2],c);
@@ -512,6 +516,8 @@ function forest(A,B){
  function fern(x,y,z,h,facing){
   h=vergeSize(x,z,h,1.27,.74);
   registerBrush(x,z,.74*h,h,.38);
+  // Preserve all random draws for the legacy brush, including its individual pinnae.
+  if(kidsHill.plant('Fern',x,y,z,h,facing)){for(let i=0;i<67;i++)rand();return}
   let base=range(0,TAU);
   for(let j=0;j<5;j++){
    let theta=j===0?facing+range(-.34,.34):base+j*2.4,dx=cos(theta),dz=sin(theta);
@@ -542,6 +548,7 @@ function forest(A,B){
  function broadleaf(x,y,z,h){
   h=vergeSize(x,z,h,1.25,.73);
   registerBrush(x,z,h*.73,h*1.17,.51);
+  if(kidsHill.plant('Shield',x,y,z,h)){for(let i=0;i<8;i++)rand();return}
   for(let j=0;j<4;j++){
    let a=j*2.4+x,dx=cos(a),dz=sin(a),l=h*range(.73,1.23);
    const pt=(u,v,dy)=>[x+l*(dx*u-dz*v),y+l*dy,z+l*(dz*u+dx*v)];
@@ -570,6 +577,7 @@ function forest(A,B){
  function bush(x,y,z,r){
   r=vergeSize(x,z,r,1,.91);
   registerBrush(x,z,r*.91,r*.96,.22+r*.42);
+  if(kidsHill.plant('Scrub',x,y,z,r)){for(let i=0;i<24;i++)rand();return}
   for(let i=0;i<8;i++){
    let a=range(-PI,PI),h=range(.58,1.44)*r,dx=sin(a)*r,dz=cos(a)*r;
    let low=[x,y-.072,z],v=[x+dx*.34,y+h*.77,z+dz*.34];
@@ -630,10 +638,41 @@ function forest(A,B){
     if(n<2&&clearRoad(x1,z1,.23))fern(x1,getHeight(x1,z1),z1,arch?1.3:.67,phi)
    }
    if(arch||x===66||x===36.4)broadleaf(x,y,z,arch?1.56:1.03)
+   // 坡肩兩株樹的根沿著坡面向下，收在通過線外，中央細根仍用原有的輪胎截面。
+   if(x===57.5||x===56.3){
+    const side=x===57.5?1:-1;
+    for(const dz of [.52,-.39]){
+     const root=(u,h)=>[x+1.37*u,getHeight(x+1.37*u,z+side*dz*u)+h,z+side*dz*u];
+     const elbow=root(.38,.047);
+     forest.log(root(0,.32),elbow,.132,.076,tone,5);
+     forest.log(elbow,root(1,-.035),.076,.024,tone,5)
+    }
+   }
   }
+  // 濕滑版 26:18–20，左岸斜枝橫過入坡視線。枝下留出站姿騎乘的淨空。
+  const foot=getHeight(68.8,55.36),fork=[68.73,foot+1.66,55.07];
+  const limb=[68.64,foot+3.04,52.68],tip=[68.16,foot+4.23,50.43];
+  const stem=[68.8,foot-.38,55.36],bark=0x514438;
+  forest.log(stem,fork,.153,.111,bark,7);trunk(stem,fork,.153,.111);
+  forest.log(fork,[69.2,foot+6.4,55.9],.113,.048,bark,6);
+  forest.log(fork,limb,.088,.057,bark,6);forest.log(limb,tip,.059,.023,bark,5);
+  forest.log(limb,[68.28,foot+4.55,52.02],.044,.013,bark,4);
+  forest.rock([69.2,foot+6.4,55.9],1.93,1.28,1.71,0x426033,.36);
+  forest.rock(tip,.82,.52,.72,0x557330,.81);
   for(let t=marks[117]+4;t<marks[118]-1;t+=1.48){
    let side=rand()<.5?-1:1,[x,y,z]=xyz(t,side*range(1.18,1.44));
    if(clearRoad(x,z,.25))fern(x,y,z,range(.88,1.34),at(t).heading+side*1.52)
+  }
+  // 橫徑前後的樹島、直上線左岸的低蕨和回程左側的盾形大葉。避開橫切的小徑。
+  for(const [x,z,h] of [[84.6,55.3,.64],[82.8,55.6,.78],[64.7,49.2,.93],[62.1,49.7,.71],[59,50.1,.87]]){
+   if(clearRoad(x,z,.22))fern(x,getHeight(x,z),z,h,1.4)
+  }
+  for(const [s,h] of [[marks[115]+6,.7],[marks[115]+7.3,.88],[marks[115]+11.2,.81],
+                     [marks[117]+6.5,1.32],[marks[117]+7.7,1.04],[marks[117]+15,1.19]]){
+   const [x,y,z]=xyz(s,-width(s)-.66);
+   if(!clearRoad(x,z,.25))continue;
+   if(s<marks[116])fern(x,y,z,h,-1.6);
+   else broadleaf(x,y,z,h)
   }
   seed=saved
  }
@@ -689,6 +728,10 @@ function forest(A,B){
     const [x,y,z]=xyz(t,side*(width(t)+gap));
     if(!clearRoad(x,z,.08))continue;
     const h=(.08+.19*growth)*(open?1.7:1)*smooth(0,.53,gap);
+    if(kidsHill.inside(x,z)){
+     if(h>.089&&growth>.56)kidsHill.plant('Scrub',x,y,z,h*1.35);
+     continue
+    }
     small.tri([x,y-.04,z],[x+.084,y-.032,z+.044],[x+dx,y+h,z+dz],tint)
    }
   }
@@ -719,19 +762,7 @@ function furniture(){
  function orient(s,d){
   let p=at(s),g=group(posts,...xyz(s,d));g.rotation.y=-p.heading;sections.push(g);return g
  }
- function board(s,d,text,dir=0){
-  let g=orient(s,d);
-  box(g,0x594434,0,.79,0,.112,1.88,.12);
-  box(g,0x463322,0,1.51,0,1.78,.65,.12);
-  box(g,0xef732c,0,1.78,.067,1.764,.075,.024);
-  label(g,text,'#fffae5',0,1.48,.066,1.58,.415,0,0,'','bold 80px "Microsoft JhengHei",sans-serif');
-  g.rotation.y+=dir;bake(g)
- }
  parkingArea();yardScenery();
- board(gates[1]-7.2,width(gates[1]-7.2)+.58,'右線 XC  →',-.18);
- board(gates[3]+12,-width(gates[3]+12)-.28,'陡坡慢行');
- board(gates[4]-31,-width(gates[4]-31)-.27,'保線路上坡');
- board(gates[5]+8,width(gates[5]+8)+.2,'低窪積水');
  // 灰色電桿、警示色帶與下垂的電線
  let previous;
  for(let t of [start+39,start+66]){
@@ -791,16 +822,6 @@ function furniture(){
   const aerialWire=net.finish();if(aerialWire)aerialWire.userData.mast=true
  }
  wire.finish();
- for(let s=start+37;s<finish-14;s+=13){
-  if(splits.some(q=>abs(s-q.s)<18)||gates.some(g=>abs(g-s)<10))continue;
-  let turn=delta(at(s+12).heading-at(s-6).heading);
-  if(abs(turn)<.36)continue;
-  let d=-Math.sign(turn)*(width(s)+.37),g=orient(s,d);
-  box(g,dark,0,.543,-.055,.081,1.23,.082);
-  box(g,0xffb227,0,1.14,0,.686,.685,.064);
-  for(let a of [-1,1])box(g,dark,0,1.14+a*.123,.059,.371,.118,.031,0,0,-Math.sign(turn)*a*.769);
-  bake(g)
- }
 }
 let sky;
 async function prepare(forRide=false){
@@ -811,14 +832,14 @@ async function prepare(forRide=false){
  await paintLoading(4,"建立山稜與溪谷");seed=695;sky=skyWorld();
  // 提前送出選定車輛的材質，讓驅動編譯與建立林木重疊。
  if(forRide&&renderer.extensions.has('KHR_parallel_shader_compile'))compileRideViews(model.root);
- await prepareField();buildTimber();
+ await Promise.all([prepareField(),kidsHill.load()]);buildTimber();
  trailMat=new T.MeshLambertMaterial({map:groundMap(),vertexColors:true,side:T.DoubleSide});
  liquid=waterMat();liquid.forceSinglePass=true;
  trackMat=new T.MeshBasicMaterial({map:rutTexture(),side:T.DoubleSide,transparent:true,depthWrite:false,polygonOffset:true,polygonOffsetFactor:-1,polygonOffsetUnits:-1});
  trackMat.forceSinglePass=true;
  await paintLoading(18,"建立全圖地表與林木");
  await buildAllRegions();
- await paintLoading(83,"架設電塔與路標");furniture();junctions();timberArt();fieldDetails();outerRoad();
+ await paintLoading(83,"架設電塔與電線");furniture();timberArt();kidsHill.finish();fieldDetails();outerRoad();
  await paintLoading(86,"設定地面材質與天氣");world.traverse(o=>{if(o.isMesh&&o.parent!==world&&o.parent!==sky&&!o.material.transparent){o.castShadow=true;o.receiveShadow=true}});createGuide();shadeDirt();setSky();weatherAssets();prepareSpray();
  // Tile vertices already use world coordinates. No per-frame transform rebuild.
  for(const tile of chunks){
@@ -910,6 +931,7 @@ function renderTrailView(eye=camera,tiles=rideTiles){
  eye.updateMatrixWorld();
  rideFrustum.setFromProjectionMatrix(rideProjection.multiplyMatrices(eye.projectionMatrix,eye.matrixWorldInverse));
  const shadow=renderer.shadowMap.needsUpdate;
+ kidsHill.cull(eye.position,rideFrustum,shadow);
  try{
   if(eye===camera&&firstView&&!shadow&&model?.cockpitBounds)trimCockpit(model,rideProjection,rideTrimmed);
   for(const m of tiles){
@@ -1020,11 +1042,13 @@ function fieldDetails(){
  }
  // 坡上裸根旁的枯枝和褐色落葉。保留通過兩條坡線的空間。
  for(let [startAt,endAt] of [[marks[59],marks[60]],[marks[61]+5,marks[62]-6],[span(3,.2),span(3,.63)],[marks[115]+3,marks[116]],[span(26,.12),span(26,.89)]]){
-  const bed=new Batch();
+  const bed=new Batch(),kids=startAt>=marks[115]&&(startAt<marks[116]||roadID(startAt)===26);
   for(let s=startAt;s<endAt;s+=.29){
-   const side=sin(s*.36)>.07?1:-1;
+   const side=sin(s*.36)>.07?1:-1,amount=kids?round(5+3*sin(s*1.72)+2*cos(s*.61)):14;
    for(let j=0;j<14;j++){
-    const d=side*(width(s)+range(-.41,1.67)),l=range(.061,.18),u=range(-.7,.7),t=s+range(-.18,.17);
+    const d=(kids&&j%3===0?-side:side)*(width(s)+range(kids?-.18:-.41,1.67)),l=range(.061,kids?.128:.18),u=range(-.7,.7),t=s+range(-.18,.17);
+    // 保持後續地標的亂數序列，坡面只留不連續的落葉堆。
+    if(j>=amount||kids&&kidsHill.inside(at(t).x,at(t).z)){rand();rand();continue}
     const a=xyz(t-l,d-u*l,.023),b=xyz(t,d+.044,.04),c=xyz(t+l,d+u*l,.026),v=xyz(t,d-.037,.027);
     bed.tri(a,b,c,pick([0x9a784a,0x865538,0xaf7749,0xad8358]));bed.tri(a,c,v,pick([0xc49560,0x9a6846,0x6e4834]))
    }
