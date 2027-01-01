@@ -466,5 +466,9 @@ const wardrobe=(()=>{
   applyCoat(bike,0);renderer.render(mannequin.room,studio);
   labels.draw(r,scale,zoom,checking,pan.x)
  }
- return {outfit:()=>packOutfit(saved.items,saved.finishes),get active(){return active()},get moving(){return active()&&(checking||moveUntil>0||pending.length>0)},equip,draw,keydown,prepare}
+ function starterKit(ids){
+  items=kitSelection(ids);finishes=saved.finishes;draft=kitColorsFor(items,finishes);
+  return !hasChanges()||save()
+ }
+ return {starterKit,outfit:()=>packOutfit(saved.items,saved.finishes),get active(){return active()},get moving(){return active()&&(checking||moveUntil>0||pending.length>0)},equip,draw,keydown,prepare}
 })();

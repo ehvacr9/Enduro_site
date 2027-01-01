@@ -372,7 +372,7 @@ function rideFov(base,tolerance){
  if(shot||abs(camera.fov-fov)>tolerance){camera.fov=fov;camera.updateProjectionMatrix()}
 }
 function view(h,p=rideSample()){
- if(plan.corridor)corridor.stream();else if(plan.coastal)coastMap.frame(h,camera);
+ if(plan.corridor){(plan.city?cityRoad:corridor).stream();streets.frame()}else if(plan.coastal)coastMap.frame(h,camera);
  if(mode==='ride')rideLook.step(h);
  if(prevHelmet!==helmetActive()){camReset=true;prevHelmet=helmetActive()}
  const now=p.finishShot?.clock??performance.now()*.001;

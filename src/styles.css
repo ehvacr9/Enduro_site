@@ -3770,3 +3770,5 @@ body:has(#introGuide[open] #introCard[data-dock=garage]) #launch{visibility:visi
  #quickTrip{gap:4px;font-size:12px;margin:4px 0}
  #tripTarget{padding:5px}
 }
+
+#modal:has(#storyPanel) #close{display:none}

@@ -98,7 +98,7 @@ const trailBands={
  33:[[span(33,1),branchSoil.road]]
 };
 function sectionAt(s){
- if(s>=70*STRIDE&&s<80*STRIDE)return branchSoil.road;
+ if(s>=70*STRIDE&&s<100*STRIDE)return branchSoil.road;
  if(s>=60*STRIDE&&s<65*STRIDE)return branchSoil.coast;
  const bands=trailBands[roadID(s)];
  if(!bands)return null;

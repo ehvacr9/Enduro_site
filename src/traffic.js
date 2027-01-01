@@ -1247,7 +1247,7 @@ const trailTraffic=(()=>{
   }
   // 會車線已檢查過路肩和樹幹，窄轍不能再用一般跟車限幅把雙方推回中央。
   if(!r.yielding&&!r.playerSide&&(!meeting||nearestPass!==Infinity))side=clamp(side,-room-.2,room+.2);
-  if(course.corridor)desired=min(desired,sqrt(max(0,4*(course.len-r.d))));
+  if(course.corridor)desired=min(desired,streets.approachSpeed(r),sqrt(max(0,4*(course.len-r.d))));
   if(!course.coastal&&!lot&&r.d>course.len-10)desired=min(desired,1.96);
   if(lot){
    // 入彎前看出口，彎心保留一點動力，回正後再加速。

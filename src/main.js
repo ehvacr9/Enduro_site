@@ -219,7 +219,8 @@ function countStart(time){
   ridePad.folded?'點「發動」啟動引擎':'點「發動」起步，或開啟自動駕駛',4);
  // 起點儀表和聲源初始化完成後才一起顯示 GO 和播放提示音。
  showBeat(0);resumingLesson=false;
- last=performance.now();nextBeat=last+650
+ last=performance.now();nextBeat=last+650;
+ if(plan.shopping)story.intro()
 }
 let trafficDetails;
 // 同車、同一批場景材質換線時，不再走訪整片林道做兩次編譯準備。
@@ -300,6 +301,7 @@ async function settleStartView(){
 }
 function begin(){
  if(mode!=='garage')return;
+ story.prepare();
  rideDisplay.start();
  leaveGaragePreview();
  // 只在新的一趟重設，救援、暫停和飛行返回時保留 V 切換的視角。
@@ -311,8 +313,8 @@ function begin(){
   try{
    model=models[selected];rideParts(model,true);
    await prepare(true);await paintLoading(89,'設定車轍與雨量');record={assisted:false,splits:[],bestLift:0,bestTime:0,loops:0,coat:coats[selected]};
-   treadMemory.clear();clearWeatherTrack();wipeLens();changeSky();coastMap.show(plan.coastal);renderer.shadowMap.enabled=true;renderer.shadowMap.type=T.PCFSoftShadowMap;elapsed=check=rescues=accum=hudTimer=0;started=false;clearSpray();
-   await paintLoading(94,'繪製起點');model.root.traverse(o=>{if(o.isMesh&&!o.material.transparent){o.castShadow=true;o.receiveShadow=true}});world.add(model.root);resetState(plan.coastal?plan.spawn.s:plan.lesson?plan.nodes[0].s:launchS,true);
+   treadMemory.clear();clearWeatherTrack();wipeLens();changeSky();journey.studioStart();coastMap.show(plan.coastal&&!plan.corridor);renderer.shadowMap.enabled=true;renderer.shadowMap.type=T.PCFSoftShadowMap;elapsed=check=rescues=accum=hudTimer=0;started=false;clearSpray();
+   await paintLoading(94,'繪製起點');model.root.traverse(o=>{if(o.isMesh&&!o.material.transparent){o.castShadow=true;o.receiveShadow=true}});world.add(model.root);resetState(plan.shopping?story.spawn():plan.coastal?plan.spawn.s:plan.lesson?plan.nodes[0].s:launchS,true);
    if(publicRoom.active)publicRoom.spawn();
    resetTrip();service.start();rideLog.start();journey.ready();
    $('hud').classList.toggle('training',!!plan.lesson);$('coach').hidden=!plan.lesson;
@@ -322,7 +324,7 @@ function begin(){
     setPracticeArea(0)
    }
    else{
-    trailTraffic.startRide(publicRoom.active);
+    trailTraffic.startRide(publicRoom.active||plan.city);
     if(publicRoom.active)await trailTraffic.prepareRoom();
     trafficDetails??=riderDetails(trailTraffic.pool)
    }
@@ -373,7 +375,8 @@ function begin(){
  }))
 }
 function garageMode(){
- journey.park();corridor.stop();
+ const restoreBike=plan.shopping?story.original:selected;
+ journey.park();corridor.stop();journey.chooseHome(journey.home);
  rideLog.save();service.end();
  coastMap.show(false);
  clearPracticeArea();
@@ -387,7 +390,7 @@ function garageMode(){
  $('hud').classList.remove('training');$('coach').hidden=true;
  check=0;accum=0;lastChoice=-1;mouse=null;
  publicRoom.leave();
- choose(selected);resize();displayGarage(0);
+ choose(restoreBike);resize();displayGarage(0);
  orientationGuide.onGarage()
 }
 // 教學完成鏡頭。過線即鎖住操作，結算視窗等視野復原再開啟。
@@ -614,7 +617,8 @@ document.addEventListener('visibilitychange',()=>{
 });
 // 接手網站預先建立的無聲輸出，並行準備風聲、雨聲與路面聲。
 startAudio();
-$('routeSelect').onclick=routePanel;switchRoute(new URLSearchParams(location.search).get('map')==='shuiniukeng'?garageRoutes.indexOf(coastMap.load()):trails.length);
+$('routeSelect').onclick=routePanel;switchRoute(new URLSearchParams(location.search).get('map')==='shuiniukeng'?garageRoutes.indexOf(coastMap.load()):forestIndex);
+journey.chooseHome(!new URLSearchParams(location.search).has('map'));
 // 車款和地形並行準備，進入車庫不需要建立身分。
 prepareField();
 const launchScreen=offerHomeScreen();

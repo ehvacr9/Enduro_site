@@ -28,6 +28,7 @@ function resumeFromPause(countIn){
  mode='ride';soundSet();last=performance.now()
 }
 function hideBox(){
+ if(plan.shopping&&$('storyPanel')&&!$('modal').hidden)return;
  const report=reportOpen();
  stopHornDemo();
  if(testTime>=0&&$('soundPanel'))stopListening();

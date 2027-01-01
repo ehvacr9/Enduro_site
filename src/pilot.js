@@ -32,6 +32,7 @@ function pilotHeading(r,h){
  return delta(p.heading+r.turnRate*h)
 }
 function pilotStep(h){
+ if(plan.corridor)streets.tick(h);
  const r=p.pilot,old=p.v,gear=r.gear;
  if(p.neutral)shiftNeutral(true);
  trailTraffic.advance(r,h);

@@ -33,6 +33,16 @@ tile(x,z) 回傳 key 與局部公尺 u、v。每塊 2 公里，橫 15、縱 16 �
 
 快速前往以林道取樣節點間的鄰接關係估算至入口的距離，並按聯絡道里程逐 40 公尺採樣坡度。站區加計引道。油耗沿用 fuelRate，依車款和路況假設巡航速度、油門與轉速。引擎磨耗是快速行程的平衡參數。這些估算不含事故或原地怠速。
 
+## 萬華至光華坑及動態街景
+
+安安工作室以 [康定路 46 巷 OSM way 337923265](https://www.openstreetmap.org/way/337923265) 上的節點 4420689409（25.043141°N，121.5022694°E）作為巷內出發位置。未取得 6 號門牌測量點或可確認的正面照片。門面、招牌、鐵捲門與停車配置是遊戲設計。沿路平滑化後約 19.14 公里，光華坑端沿用遊戲內的頂湖路 76 巷東側接點。
+
+src/data/city.js 的道路、建物及號誌採用與聯絡道相同版本的 OpenStreetMap 資料，按 ODbL 1.0 提供。東側額外高程取自相同的內政部資料。萬華路段場景 x = 地圖 x − 62000、z = 地圖 z − 16000。城市道路與原聯絡道的地形及街景皆以 400 公尺為單位載入，離開時一併釋放號誌、立面和招牌。城市高架橋用橋頭高程內插。沒有樓高的建物依類型推估樓層，資料稀疏區用程序化建物補足。路口細節與交通燈沿 OSM 路段、節點放置，鄰近號誌合併顯示。時相由遊戲模擬，未接即時交通。
+
+文化北路中央分隔島參考[新北市政府景觀廊道資料](https://www.ntpc.gov.tw/ch/home.jsp?dataserno=3560f4aa12e3537f6ad2afde5f974d8c&id=e8ca970cde5c00e1)設計，包含海棗和灌木。支路只作視覺延伸，並未計算現實通行及所有轉向限制。
+
+重建時另安裝 scipy，在完成底圖與聯絡道後，執行 python world/streets.py 產生暫存的 ways.jsonl 和 signals.jsonl，再執行 python world/city.py。用 node qa/city.cjs 驗證主線投影、坡度及圖磚覆蓋。
+
 ## 重建與驗證
 
 於專案根目錄使用 Python 3.11 以上，安裝 numpy、pyproj、osmium。將上列來源的桃園市.zip、新北市.zip、臺北市.zip 及 roads.osm.pbf 放在 test-results/geo/。原始 SHA-256 記錄在 terrain.json、roads.json。更新版本時先核對來源與雜湊，再同步調整測試基準。
@@ -49,3 +59,5 @@ $env:QA_LINKOU='1'
 node qa/iphone/check.cjs --only=se
 Remove-Item Env:QA_LINKOU
 ```
+
+故事路線依序執行 `python world/streets.py --shops` 和 `python world/city.py --shops`。使用同一批 OSM 與地形來源。萬華經華中橋到景平路 428 號最近的道路節點，再到安康路三段起點附近。門市標記及道路為遊戲近似值。

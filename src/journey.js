@@ -1,11 +1,24 @@
 // A gate maps the incoming tangent into the next local coordinate frame.
 const journey=(()=>{
  const road=corridor.route,forest=()=>trails[forestIndex],coast=()=>coastMap.load();
+ let home=false,east,eastSign;
+ function chooseHome(on){
+  home=on;
+  if(on){$('routeLabel').textContent='安安工作室';$('routeDist').textContent='台北・萬華'}
+ }
+ function studioStart(){
+  if(!home||publicRoom.active||plan.lesson)return false;
+  if(typeof story!=='undefined'&&story.active)cityRoad=story.road;
+  cityRoad.enter();plan=cityRoad.route;return true
+ }
  let forestSign,coastSign,lastStation,gate,prepared=false;
  const along=(q,x=p.x,z=p.z)=>(x-q.x)*q.fx+(z-q.z)*q.fz;
  const lateral=(q,x=p.x,z=p.z)=>(z-q.z)*q.fx-(x-q.x)*q.fz;
  function ready(){
   if(!plan.free||publicRoom.active)return;
+  east=at(tracks[32].pins[8]);
+  if(!eastSign)eastSign=linkStations.sign(world,east.x,east.y,east.z+4,east.heading,'↑ 萬華・工作室');
+  eastSign.visible=!plan.coastal;eastSign.updateMatrixWorld(true);
   gate=at(tracks[31].pins[6]);
   if(!forestSign)forestSign=linkStations.sign(world,gate.x-4,gate.y,gate.z,gate.heading,'↑ 水牛坑 16 km');
   forestSign.visible=!plan.coastal;
@@ -15,7 +28,7 @@ const journey=(()=>{
    coastSign.visible=true
   }
   if(coastSign)coastSign.visible=plan===coastMap.route;
-  if(plan!==road){
+  if(!plan.corridor){
    const current=plan;
    const warm=()=>{
     if(current===plan&&!publicRoom.active&&mode==='ride')corridor.warm(current.coastal)
@@ -26,6 +39,8 @@ const journey=(()=>{
   forestSign.updateMatrixWorld(true);coastSign?.updateMatrixWorld(true)
  }
  function park(){
+  if(eastSign)eastSign.visible=false;
+  cityRoad.stop();cityRoad=wanhuaRoad;
   if(forestSign)forestSign.visible=false;
   if(coastSign)coastSign.visible=false;
   lastStation=null
@@ -33,8 +48,8 @@ const journey=(()=>{
  function place(next,target,incoming,reverse=false,quick=false,offset=0){
   const q=target,heading=q.heading+(reverse?PI:0);
   const turn=heading-incoming,side=quick?0:clamp(offset,-2,2);
-  if(next===road)corridor.enter();
-  else if(plan===road)corridor.stop();
+  if(plan!==next&&plan.corridor)(plan.city?cityRoad:corridor).stop();
+  if(next.corridor)(next.city?cityRoad:corridor).enter();
   plan=next;coastMap.show(plan===coastMap.route);
   if(quick){
    resetState(q.s,true);
@@ -49,18 +64,28 @@ const journey=(()=>{
   p.surface=surfaceAt(hit.s,hit.d,hit.dist,p.x,p.z);
   if(quick)p.heading=heading;
   contactRide(0,true);camReset=true;clearSpray();rememberRide();
-  if(next===road)corridor.stream();
+  if(next.corridor)(next.city?cityRoad:corridor).stream();
   lastStation=q.gas?q:null;ready();
   $('routeLabel').textContent=plan.short;$('routeDist').textContent=kmText(plan);
   atlasState.follow=true;atlasState.configured=false;trip.vehicle=null;recordTrip();
   tell(target.gas?target.name+' · 點油量加油':plan.title,3)
  }
  function arrive(){
+  if(plan.shopping)return story.check();
+  if(plan.city){
+   const q=plan.nodes.at(-1);place(forest(),east,q.heading,true,false,lateral(q));return
+  }
   const next=coast();
   place(next,next.spots[0],road.nodes.at(-1).heading,false,false,lateral(road.nodes.at(-1)))
  }
  function cross(){
+  if(plan.shopping)return story.check();
   if(!plan.free||publicRoom.active||p.fall||p.recovery||p.hand||!gate)return;
+  if(plan.city){
+   const end=plan.nodes.at(-1);
+   if(end.s-p.s<2&&along(end)>=0)arrive();
+   return
+  }
   if(plan===road){
    const end=road.nodes.at(-1),m=p.s-road.spawn.s;
    if(!prepared&&road.len-m<300){
@@ -78,6 +103,9 @@ const journey=(()=>{
   if(p.pilot||p.walk.speed||p.v<.1)return;
   if(!plan.coastal&&abs(lateral(gate))<5&&along(gate)>-26&&along(gate)<-22&&cos(p.heading-gate.heading)>.5&&!p.gateNotice){
    p.gateNotice=true;tell('前方直行 · 林口聯絡道往水牛坑',3)
+  }
+  if(!plan.coastal&&abs(lateral(east))<4&&along(east)>=0&&along(east)<2&&cos(p.heading-east.heading)>.5){
+   cityRoad.build();place(cityRoad.route,cityRoad.point(cityRoad.route.nodes.at(-1).s-2),east.heading,true,false,lateral(east));return
   }
   if(plan.coastal){
    const q=plan.spots[0];
@@ -126,12 +154,27 @@ const journey=(()=>{
  }
  function legs(dest){
   const parts=[];
-  const start=plan===road?p.s:plan.coastal?road.spawn.s+road.len:road.spawn.s;
-  if(plan!==road){
+  if(dest.city||plan.city){
+   const city=cityRoad.route;
+   let a=cityRoad.point(plan.city?p.s:city.nodes.at(-1).s);
+   const end=dest.city?city.spawn.s:city.nodes.at(-1).s;
+   while(abs(end-a.s)>.001){
+    const distance=min(40,abs(end-a.s)),b=cityRoad.point(a.s+distance*Math.sign(end-a.s));
+    parts.push({distance,grade:(b.y-a.y)/distance,dirt:false});a=b
+   }
+   if(plan.city&&dest.city)return parts;
+   if(dest.city&&plan===forest()){
+    parts.push({distance:hypot(east.x-p.x,east.z-p.z),grade:0});return parts
+   }
+   if(!dest.city&&dest.s===road.spawn.s)return parts;
+   parts.push({distance:tracks[32].to-tracks[32].from+36,grade:0})
+  }
+  const start=plan===road?p.s:plan.coastal&&!plan.city?road.spawn.s+road.len:road.spawn.s;
+  if(!plan.corridor){
    const origin=plan.coastal?plan.spots[0]:gate;
    const distance=local(origin);
    if(distance)parts.push({distance,grade:clamp((getHeight(origin.x,origin.z)-p.height)/distance,-.3,.3),dirt:true})
-  }else{
+  }else if(plan===road){
    const q=corridor.point(start);
    parts.push({distance:hypot(p.x-q.x,p.z-q.z),grade:0})
   }
@@ -150,7 +193,8 @@ const journey=(()=>{
  }
  function open(){
   closeAtlas();pauseRide();corridor.build();
-  const places=[{name:'光華坑入口',s:road.spawn.s},...linkStations.stops,{name:'水牛坑西口',s:road.spawn.s+road.len}];
+  cityRoad.build();
+  const places=[{name:'光華坑入口',s:road.spawn.s},...linkStations.stops,{name:'水牛坑西口',s:road.spawn.s+road.len},{city:true,name:'安安工作室',s:road.spawn.s}];
   showBox('快速前往','<section id="quickTrip"><select aria-label="目的地" id="tripTarget"></select><div id="tripCost"></div><div id="tripAdvice" role="status"></div><div class="svcActions"><button id="tripRide">自行騎往</button><button id="tripTruck">貨車載往</button></div></section>','取消',hideBox);
   const select=$('tripTarget');
   places.forEach((q,i)=>select.add(new Option(q.name,i)));
@@ -165,12 +209,12 @@ const journey=(()=>{
    $('tripTruck').disabled=!!busy||q.metres<1;
    function depart(truck){
     if(mode!=='pause'||busy)return;
-    const next=dest.gas?road:dest===places[0]?forest():coast();
+    const next=dest.city?cityRoad.route:dest.gas?road:dest===places[0]?forest():coast();
     if(!truck){
      const cost=service.travel(parts);if(!cost)return;
      trip.metres+=cost.metres;mileage+=cost.metres;rideLog.tick(cost.seconds)
     }
-    const target=dest.gas?dest:next.coastal?next.spots[0]:gate;
+    const target=dest.city?next.spawn:dest.gas?dest:next.coastal?next.spots[0]:gate;
     place(next,target,0,next===forest(),true);hideBox()
    }
    $('tripRide').onclick=()=>depart(false);$('tripTruck').onclick=()=>depart(true)
@@ -178,11 +222,11 @@ const journey=(()=>{
   select.onchange=draw;draw()
  }
  function menu(){
-  const btn=$('linkRide');btn.hidden=!plan.free||publicRoom.active;btn.onclick=open
+  const btn=$('linkRide');btn.hidden=plan.shopping||!plan.free||publicRoom.active;btn.onclick=open
  }
  function exitPin(){
   if(!plan.free||plan.corridor||publicRoom.active||!gate)return null;
   return plan.coastal?{...plan.spots[0],label:'往光華坑'}:{...gate,label:'往水牛坑'}
  }
- return {ready,park,menu,cross,arrive,legs,exitPin}
+ return {ready,park,menu,cross,arrive,legs,exitPin,chooseHome,studioStart,get home(){return home},get east(){return east}}
 })();

@@ -267,7 +267,7 @@ function trackEight(loop,prev,next){
 }
 function switchRoute(id){
  if(mode!=='garage'||!garageRoutes[id])return;
- plan=garageRoutes[id];
+ journey.chooseHome(false);plan=garageRoutes[id];
  if(!plan.lesson&&!plan.coastal){
   selectedTrail=id;plan=trails[forestIndex];
   forestGuide.select(id)

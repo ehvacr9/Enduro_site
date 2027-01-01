@@ -2,7 +2,8 @@
 const islandPicker=(()=>{
  const dialog=$('island'),frame=dialog.querySelector('.twFrame'),lines=frame.querySelector('svg');
  const sites=[
-  {id:'twForest',name:'光華坑',area:'桃園・龜山',detail:'林道自由探索',pin:[311,96],label:[458,143],color:'#aaffbf',route:()=>forestIndex},
+  {id:'twStudio',name:'安安工作室',area:'台北・萬華',detail:'康定路 46 巷・出生點',pin:[350,87],label:[457,67],color:'#ffb276',route:()=>-1},
+  {id:'twForest',name:'光華坑',area:'桃園・龜山',detail:'林道自由探索',pin:[311,96],label:[458,188],color:'#aaffbf',route:()=>forestIndex},
   {id:'twCoast',name:'水牛坑',area:'新北・林口',detail:'海岸自由探索・七處起點',pin:[300,78],label:[153,64],color:'#5deaff',route:()=>garageRoutes.indexOf(coastMap.load())},
   {name:'大肚山',pin:[196,235],label:[83,283]},
   {name:'郡大林道',pin:[263,335],label:[451,363]}
@@ -55,6 +56,10 @@ const islandPicker=(()=>{
  }
  function choose(index){
   dialog.close();
+  if(index===-1){
+   if(mode==='plan')leavePlan();
+   switchRoute(forestIndex);journey.chooseHome(true);$('start').focus({preventScroll:true});return
+  }
   if(mode==='garage')openPlanner(false,index);
   else selectPlan(index,false);
   $('lockRoute').focus({preventScroll:true})
@@ -94,6 +99,6 @@ const islandPicker=(()=>{
   if(!lines.childElementCount)build();
   clearKeys();mouse=null;spin=0;
   dialog.showModal();
-  $(plan.coastal?'twCoast':'twForest').focus({preventScroll:true})
+  $(journey.home?'twStudio':plan.coastal?'twCoast':'twForest').focus({preventScroll:true})
  }}
 })();

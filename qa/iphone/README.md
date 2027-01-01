@@ -83,3 +83,7 @@ node qa/iphone/check.cjs
 ## 林口台地與聯絡道
 
 設定環境變數 QA_LINKOU=1 以檢查獨立預覽，或 QA_CORRIDOR=1 以檢查單人聯絡道，兩者擇一。執行 `node qa/iphone/check.cjs --only=se`。聯絡道測試包含快速前往、加油、貨運、兩端去回銜接與低油量警告。在 WebKit 裡使用遊戲自駕，將 1/30 秒的物理步進加速執行至西口，逐步記錄里程，每模擬秒更新地形。它不量測即時幀率、手動駕駛或全程油耗。檢查後清除環境變數。
+
+設定 QA_CITY=1 並執行 `node qa/iphone/check.cjs --only=se`，可檢查台灣地圖、工作室、萬華至光華坑自駕、橋面、文化北路及兩段路線的路口。自駕採加速物理步進，截圖的個別觀察點使用測試定位。跑完請清除 QA_CITY。
+
+設定環境變數 QA_STORY=1 後執行 `node qa/iphone/check.cjs --only=se`，檢視 boss、zhonghe、ankeng 及兩店的 after 截圖，核對餘額與操作按鈕。

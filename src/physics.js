@@ -688,7 +688,7 @@ function edgeContact(edge,x,z,speed,flightY){
 function confineRide(h){
  const ex=p.walls[0],ez=p.walls[1];
  ex.age+=h;ez.age+=h;ex.quiet+=h;ez.quiet+=h;
- if(plan.corridor)return corridor.fence();
+ if(plan.corridor)return (plan.city?cityRoad:corridor).fence();
  if(plan.coastal)return coastMap.fence();
  if(plan.lesson){p.walk.atEdge=false;return lessonFence(ex)}
  const pad=model.l+max(model.frontR,model.rearR);
@@ -763,6 +763,7 @@ function stationaryControls(h,turn,tilt){
  p.weight=approach(p.weight,p.bal,8,h)
 }
 function rideStep(h){
+ if(plan.corridor&&!p.pilot)streets.tick(h);
  trailTraffic.move(h);
  if(p.startMotion){
   const motion=p.startMotion;

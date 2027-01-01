@@ -1,13 +1,14 @@
 // Local rendering coordinates keep the corridor outside the two legacy terrain grids.
-const corridor=(()=>{
- const base=70*STRIDE,X=36000,Z=16000,grid=new Map(),cache=new Map(),live=new Map();
+function makeCorridor(source,city=false){
+ const base=(city?80:70)*STRIDE,X=city?62000:36000,Z=16000,grid=new Map(),cache=new Map(),live=new Map();
  const route={free:true,coastal:true,corridor:true,title:'林口台地聯絡道',short:'林口聯絡道',targets:[],cp:[],note:'沿黃線往返光華坑與水牛坑，經過出口會直接進入場地。',relief(){}};
+ if(city)Object.assign(route,{city,title:'萬華・安安工作室',short:'安安工作室',note:'從康定路 46 巷往光華坑。'});
  let root,nodes=[],length=0,lastKey='';
  const key=(x,z)=>floor(x/40)+':'+floor(z/40);
  function tile(i,j){
   const id=i+'-'+j;
   if(!cache.has(id)){
-   const data=corridorData.tiles[id];
+   const data=source.tiles[id];
    if(!data)return null;
    if(cache.size>=32)cache.delete(cache.keys().next().value);
    cache.set(id,new Int16Array(Uint8Array.from(atob(data),c=>c.charCodeAt(0)).buffer))
@@ -22,19 +23,27 @@ const corridor=(()=>{
  }
  function build(){
   if(nodes.length)return;
-  const raw=corridorData.points;
+  const raw=source.points;
   const labels={service:'便道',track:'水牛坑土路',unclassified:'頂湖聯絡道',residential:'社區道路'};
   for(let i=0;i<raw.length-1;i++){
    const [x,z,name]=raw[i],[u,v]=raw[i+1],n=Math.ceil(hypot(u-x,v-z)/3);
    for(let k=0;k<n;k++)nodes.push({x:mix(x,u,k/n)-X,z:mix(z,v,k/n)-Z,name:labels[name]||name})
   }
-  nodes.push({x:raw.at(-1)[0]-X,z:raw.at(-1)[1]-Z,name:'水牛坑西口'});
+  nodes.push({x:raw.at(-1)[0]-X,z:raw.at(-1)[1]-Z,name:city?'光華坑':'水牛坑西口'});
   const near=i=>nodes[clamp(i,0,nodes.length-1)];
   for(let pass=0;pass<5;pass++){
    const smooth=nodes.map((q,i)=>i&&i<nodes.length-1?{...q,x:(near(i-1).x+2*q.x+near(i+1).x)/4,z:(near(i-1).z+2*q.z+near(i+1).z)/4}:q);
    nodes=smooth
   }
   for(const q of nodes)q.y=dem(q.x,q.z);
+  // A terrain model contains the river bed, not the elevated bridge deck.
+  if(city)for(let i=0;i<nodes.length;i++){
+   if(!['華江橋','新海橋'].includes(nodes[i].name))continue;
+   let j=i;while(j<nodes.length-1&&nodes[j].name===nodes[i].name)j++;
+   const y=near(i-1).y,h=near(j).y;
+   for(let k=i;k<j;k++)nodes[k].y=mix(y,h,(k-i)/(j-i))+4*sin(PI*(k-i)/(j-i));
+   i=j
+  }
   for(let pass=0;pass<12;pass++){
    const h=nodes.map((q,i)=>(near(i-2).y+near(i-1).y+2*q.y+near(i+1).y+near(i+2).y)/6);
    nodes.forEach((q,i)=>q.y=h[i])
@@ -54,10 +63,10 @@ const corridor=(()=>{
     grid.get(id).push(q)
    }
   });
-  linkStations.prepare({nodes,roads:route.roads},X,Z);
+  if(!city)linkStations.prepare({nodes,roads:route.roads},X,Z);
   const spawn=nodes[0],end=nodes.at(-1);
   Object.assign(route,{spawn,nodes,network:nodes,lines:[nodes],len:length,distance:length,
-   spots:[{...spawn,name:'光華坑'},{...end,name:'水牛坑西口'}],stages:[{a:base,b:end.s,dir:1,begin:0,end:length}]})
+   spots:[{...spawn,name:city?'安安工作室':'光華坑'},{...end,name:city?'光華坑':'水牛坑西口'}],stages:[{a:base,b:end.s,dir:1,begin:0,end:length}]})
  }
  function point(s){
   let i=0,j=nodes.length-1;
@@ -65,7 +74,7 @@ const corridor=(()=>{
   const q=nodes[i],d=clamp(s-q.s,0,q.size);
   return {...q,x:q.x+d*q.dx,z:q.z+d*q.dz,y:q.y+d*q.rise,s,metres:s-base}
  }
- function project(x,z){return linkStations.surface(x,z,mainRoad(x,z))}
+ function project(x,z){return city?mainRoad(x,z):linkStations.surface(x,z,mainRoad(x,z))}
  function mainRoad(x,z){
   let best=Infinity,hit;
   for(const q of grid.get(key(x,z))||[]){
@@ -102,9 +111,9 @@ const corridor=(()=>{
   const trees=[],faces=[];
   for(let n=0;n<540;n++){
    const x=i*400+rand()*400-X,z=j*400+rand()*400-Z;
-   if(linkStations.apron(x,z)||(project(x,z)?.dist??100)<16)continue;
+   if(streets.built(i,j)||linkStations.apron(x,z)||(project(x,z)?.dist??100)<16)continue;
    const y=dem(x,z),r=2+rand()*3,h=r*(1.6+rand()),k=trees.length/3;
-   if(y<1)continue;
+   if(y<1||city&&hypot(x-nodes[0].x,z-nodes[0].z)<65)continue;
    trees.push(x,y+h,z,x,y-3,z);
    for(let a=0;a<5;a++){
     const u=k+2+a,v=k+2+(a+1)%5;
@@ -112,7 +121,8 @@ const corridor=(()=>{
     faces.push(k,v,u,k+1,u,v)
    }
   }
-  mesh(land,trees,faces,0x315f40);
+  if(trees.length)mesh(land,trees,faces,0x315f40);
+  streets.tile(land,i,j,X,Z,dem,mainRoad,city);
   return land
  }
  function stream(center=p){
@@ -124,7 +134,7 @@ const corridor=(()=>{
    const k=u+'-'+v;wanted.add(k);
    if(!live.has(k))live.set(k,terrain(u,v))
   }
-  for(const [k,m] of live)if(!wanted.has(k)){root.remove(m);m.traverse(o=>o.geometry?.dispose());live.delete(k)}
+  for(const [k,m] of live)if(!wanted.has(k)){root.remove(m);m.traverse(streets.dispose);live.delete(k)}
   root.updateMatrixWorld(true)
  }
  function road(){
@@ -137,6 +147,7 @@ const corridor=(()=>{
   const posts=[],stripes=[],faces=[];
   for(let d=10;d<length;d+=22){
    const q=point(base+d);
+   if(city&&d<35||streets.built(floor((q.x+X)/400),floor((q.z+Z)/400)))continue;
    for(const side of [-4.65,4.65]){
     const x=q.x-q.fz*side,z=q.z+q.fx*side,k=posts.length/3;
     for(let a=0;a<4;a++){
@@ -154,8 +165,11 @@ const corridor=(()=>{
     const pos=[],idx=[];
     for(let i=start;i<=min(nodes.length-1,start+100);i++){
      const q=nodes[i],n=pos.length/3;
-     for(const d of [lo,hi])pos.push(q.x-q.fz*d,q.y+h,q.z+q.fx*d);
-     if(n)idx.push(n-2,n-1,n,n,n-1,n+1)
+     for(const limit of [lo,hi]){
+      const d=limit*(city?mix(.58,1,smooth(18,30,q.metres)):1);
+      pos.push(q.x-q.fz*d,q.y+h,q.z+q.fx*d)
+     }
+     if(n&&!(city&&q.metres<22&&h>0))idx.push(n-2,n-1,n,n,n-1,n+1)
     }
     mesh(root,pos,idx,c)
    }
@@ -163,14 +177,14 @@ const corridor=(()=>{
  }
  function fence(){
   const a=project(p.x,p.z);
-  if(a&&a.dist<6.5){p.lastBay=a.gas?{x:p.x,z:p.z}:null;return}
+  if(a&&a.dist<(city&&a.s-base<21?2.2:6.5)){p.lastBay=a.gas?{x:p.x,z:p.z}:null;return}
   if(p.lastBay){p.x=p.lastBay.x;p.z=p.lastBay.z;p.v=p.vx=p.vz=0;return}
   const q=a||point(p.s);
   p.x=q.x;p.z=q.z;p.v=p.vx=p.vz=p.walk.speed=0;
  }
  function stop(){
-  linkStations.show(false);
-  if(root){root.traverse(o=>o.geometry?.dispose());world.remove(root);root=null}
+  if(!city)linkStations.show(false);
+  if(root){root.traverse(streets.dispose);world.remove(root);root=null}
   live.clear();cache.clear();lastKey='';
   if(plan===route){plan=trails[forestIndex];$('routeLabel').textContent=plan.short;$('routeDist').textContent=kmText(plan)}
  }
@@ -179,7 +193,9 @@ const corridor=(()=>{
   build();road();root.visible=false;stream(back?nodes.at(-1):nodes[0])
  }
  function enter(){
-  build();if(!root)road();root.visible=true;linkStations.show(true)
+  build();if(!root)road();root.visible=true;if(!city)linkStations.show(true)
  }
  return {route,build,point,project,height,stream,fence,stop,enter,warm,get count(){return live.size},get visible(){return !!root?.visible}}
-})();
+}
+const corridor=makeCorridor(corridorData),wanhuaRoad=makeCorridor(cityData,true);
+let cityRoad=wanhuaRoad;

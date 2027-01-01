@@ -401,7 +401,7 @@ function updateMini(time,force=false){
  const g=c.getContext('2d',{willReadFrequently:true});
  northDial('mini',f.yaw);
  g.clearRect(0,0,w,h);drawRoads(g,f,true,index);
- if(plan.corridor)for(const q of linkStations.stops){
+ if(plan.corridor&&!plan.city)for(const q of linkStations.stops){
   const pixel=w/m.width;
   const [u,v]=f.xy(q);
   if(u<10||v<10||u>w-10||v>h-10)continue;
@@ -579,6 +579,7 @@ function paintAtlas(index){
  }
  if(publicRoom.active)publicRoom.chart(g,xy,w,h,blocked);
  if(next&&(!plan.lesson||index<plan.targets.length-1))badge(...xy(next),plan.lesson?'第 '+pad(index+1)+' 段':'CP '+pad(index+1),1,true);
+ if(plan.free&&!plan.coastal&&!publicRoom.active&&journey.east){const [u,v]=xy(journey.east);if(inside(u,v,5))badge(u,v,"往安安工作室",1)}
  const gate=journey.exitPin();
  if(gate){const [u,v]=xy(gate);if(inside(u,v,5)){dot(u,v,5,'#73ffcb');badge(u,v,gate.label,1)}}
  if(plan.free)for(const q of service.stations(plan)){

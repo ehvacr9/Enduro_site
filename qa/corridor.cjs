@@ -2,7 +2,7 @@ const vm=require('node:vm'),fs=require('node:fs'),assert=require('node:assert/st
 const geo=require('../src/world-geo');
 const read=f=>fs.readFileSync(__dirname+'/../src/'+f+'.js','utf8');
 const ctx=vm.createContext({Path2D:class{moveTo(){}lineTo(){}},atob,console});
-const c=vm.runInContext([read('math'),read('world-geo'),'const STRIDE=6000;',read('link-stations'),read('data/corridor'),read('corridor'),'corridor'].join('\n'),ctx);
+const c=vm.runInContext([read('math'),read('world-geo'),'const STRIDE=6000,cityData={};',read('link-stations'),read('data/corridor'),read('corridor'),'corridor'].join('\n'),ctx);
 c.build();
 const r=c.route,tiles=new Set();
 let slope=0,err=0,miss=0,maxJump=0,prev;

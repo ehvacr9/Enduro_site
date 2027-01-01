@@ -224,21 +224,33 @@ async function exercise(browser,id,[device,...sizes]){
     window.qaDry=()=>{
      resetState(launchS);service.tick(1e8);rememberRide();recordTrip()
     };
+    window.qaStory=()=>[story.step,b.name,plan.shopping];
+    window.qaStreet=where=>{
+     const c=where===-2||where>3000?corridor:cityRoad;
+     if(plan!==c.route){cityRoad.stop();c.enter();plan=c.route}
+     let d=where;
+     if(d<0){
+      const signals=Object.values(cityData.features).flat().filter(q=>q[0]===2);
+      const stop=signals.map(([,x,z])=>c.project(x-(c===cityRoad?62000:36000),z-16000)).find(q=>q&&q.dist<6&&q.s-plan.spawn.s>500);
+      d=stop.s-plan.spawn.s-24
+     }
+     resetState(plan.spawn.s+d,true);rememberRide();recordTrip();c.stream();return [p.x,p.z,p.height,fieldName(p.s)]
+    };
     window.qaPass=()=>{
      resetState(tracks[31].pins[6]-.45);started=true;p.v=4;p.neutral=false;p.vx=sin(p.heading)*4;p.vz=-cos(p.heading)*4;
      for(let i=0;i<40&&!plan.corridor;i++){simulate(step);recordTrip();journey.cross()}
      return [plan.short,p.v,p.x,p.z]
     };
     window.qaDriveLink=()=>{
-     togglePilot();
-     let distance=0;
-     for(let k=0;k<180000&&p.pilot&&!p.fall;k++){
-      pilotStep(1/30);recordTrip();
-      if(plan.corridor&&k%30===0){corridor.stream();journey.cross()}
-      distance=plan.corridor?p.s-plan.spawn.s:corridor.route.len;
+     const route=plan;togglePilot();
+     let distance=0,waits=0;
+     for(let k=0;k<220000&&p.pilot&&!p.fall;k++){
+      pilotStep(1/30);recordTrip();if(p.v<.1&&p.pilot)waits++;
+      if(plan.corridor&&k%30===0){(plan.city?cityRoad:corridor).stream();journey.cross()}
+      distance=plan===route?p.s-route.spawn.s:route.len;
       if(!Number.isFinite(distance))throw Error('invalid road position')
      }
-     return {distance,metres:trip.metres,fall:p.fall,pilot:!!p.pilot}
+     return {distance,metres:trip.metres,fall:p.fall,pilot:!!p.pilot,waits}
     };
     window.qaRoadVisible=()=>corridor.visible;
     window.qaLink=()=>[!!plan.corridor,!!plan.coastal,corridor.count,p.x,p.z,p.height,trip.metres];
@@ -388,6 +400,36 @@ async function exercise(browser,id,[device,...sizes]){
   await tap('#next');await wait('#list .choice:nth-child(2)[aria-pressed=true]');await tap('#prev');
   await tap('#routeSelect');await wait('#island[open]');
   await shot('taiwan','#island','#twForest #twCoast #islandExit #twSchool','.twTag:not(.live)');
+  if(process.env.QA_STORY==='1'){
+   await tap('#twStudio');await tap('#start');await wait('#chooseArrows',180000);await tap('#chooseArrows');
+   await wait('#storyPanel',180000);
+   for(const [n,name] of ['boss','zhonghe','ankeng'].entries()){
+    if(n)console.log(name,await page.evaluate(()=>qaDriveLink()));
+    await wait('#storyPanel');await page.keyboard.press('Escape');await settle();
+    assert.ok(await page.isVisible('#storyPanel')&&await page.isHidden('#close'));await shot(name,'#modal','#accept');
+    assert.deepEqual(await page.evaluate(()=>qaStory()),[n,'CRF150L',true]);
+    await tap('#accept');
+    if(n){await settle();await shot(name+'-after','#modal','#accept');await tap('#accept')}
+   }
+   await wait('#start');assert.equal(await page.evaluate(()=>qaStory()[0]),3);
+   assert.deepEqual(await page.evaluate(()=>JSON.parse(localStorage.getItem('ghk/rider-kit/2')).gear),['strata','180','180','comp','dirtpaw','raceframe','titan-sport','el-sport']);
+   return
+  }
+  if(process.env.QA_CITY==='1'){
+   await page.evaluate(()=>localStorage.setItem('enduro/first-ride/1/local','3'))
+   await tap('#twStudio');await wait('#start');await tap('#start');await wait('#chooseArrows',180000);
+   await tap('#chooseArrows');await wait('#padStart',180000);await page.waitForFunction(()=>qaRide().mode==='ride');
+   await shot('studio','#hud','#miniOpen #padGas #pause');
+   await tap('#padStart');await page.waitForFunction(()=>qaSvc().used>.00005);
+   const drive=await page.evaluate(()=>qaDriveLink());console.log('Wanhua drive',drive);
+   assert.ok(drive.distance>19000&&!drive.pilot&&!drive.fall&&drive.metres>19000);
+   assert.equal(await page.evaluate(()=>qaLink()[1]),false);
+   await settle();await shot('forest-arrival','#hud','#miniOpen #padGas');
+   for(const [name,where] of [['wanhua',300],['bridge',2300],['city-cross',-1],['linkou-city',4480],['linkou-lights',-2]]){
+    console.log(name,await page.evaluate(where=>qaStreet(where),where));await settle();await shot(name,'#hud','#miniOpen #padGas')
+   }
+   return
+  }
   await tap('#twForest');await wait('#beginnerRoute');
   if(process.env.QA_CORRIDOR==='1'){
    await tap('#lockRoute');await tap('#start');await wait('#chooseArrows',180000);

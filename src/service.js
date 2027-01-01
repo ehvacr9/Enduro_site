@@ -29,6 +29,7 @@ const service=(()=>{
  function end(){store();active=stats=null}
  function stations(route){
   if(route.lesson)return [];
+  if(route.city)return [route.spawn];
   if(route.corridor)return linkStations.stops;
   if(route.coastal)return [{...route.spots[0],name:'停車區'}];
   return [{...launchPoint(),name:'停車場'},landSigns.find(q=>q.name==='竹林休息區'),landSigns.find(q=>q.name==='電塔底')]
