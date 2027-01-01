@@ -294,7 +294,7 @@ function roadBase(g,f,mini,branch){
  if(!plan.lesson)parkingInk(g,s);
  const weight=clamp(1.6+s*.84,1.75,5.3);
  if(!plan.lesson)geoStroke(g,plan.roads||f.ink(a.roads),s,'#0a2023ce',mini?6.7:weight,mini?'#adbbb6':'#d7e7e6c9',2);
- const guided=forestGuide.active||plan;
+ const guided=plan;
  if(!guided.free){
   const route=f.ink(guided.ink);
   if(branch)route.addPath(a.spurs[branch.id]);
@@ -310,7 +310,7 @@ function miniRoads(g,f,branch){
  const diameter=768,span=diameter/s;
  // 以對角線留出旋轉餘量。岔路或地圖比例改變時不沿用舊圖。
  const margin=(diameter-hypot(f.w,f.h)-4)/(2*s);
- if(m.route!==(forestGuide.active||plan)||m.branch!==branch?.id||m.scale!==s||abs(x-m.x)>margin||abs(z-m.z)>margin){
+ if(m.route!==(plan)||m.branch!==branch?.id||m.scale!==s||abs(x-m.x)>margin||abs(z-m.z)>margin){
   const context=image.getContext('2d',{willReadFrequently:true});
   context.clearRect(0,0,image.width,image.height);
   context.save();context.scale(image.width/diameter,image.height/diameter);
@@ -318,7 +318,7 @@ function miniRoads(g,f,branch){
   base.apply(context);context.lineJoin='round';context.lineCap='round';
   roadBase(context,base,true,branch);
   context.restore();
-  m.route=forestGuide.active||plan;m.branch=branch?.id;m.scale=s;m.x=x;m.z=z
+  m.route=plan;m.branch=branch?.id;m.scale=s;m.x=x;m.z=z
  }
  g.drawImage(image,m.x-span/2,m.z-span/2,span,span)
 }
@@ -507,8 +507,12 @@ function atlasOrigin(dx,dy,baseX,baseZ){
  a.x=clamp(baseX+dx,min(X0,baseX),max(X0+landWidth,baseX));
  a.z=clamp(baseZ+dy,min(Z0,baseZ),max(Z0+landDepth,baseZ))
 }
+function worldAvailable(){
+ return mode==='atlas'&&plan.free&&!plan.shopping&&!publicRoom.active
+}
 function zoomAtlas(mult,x=atlasState.w/2,y=atlasState.h/2){
  const a=atlasState,before=a.zoom;a.wheel=a.pan=null;
+ if(before<=1&&mult<1&&worldAvailable())return islandPicker.open();
  a.zoom=clamp(before*mult,1,a.limit);
  if(a.zoom===1)return fitAtlas();
  const change=a.zoom/before-1;
@@ -657,7 +661,8 @@ function updateAtlas(time,force=false){
 }
 function atlasButtons(){
  const a=atlasState;
- $('mapIn').disabled=a.zoom>=a.limit;$('mapOut').disabled=a.zoom<=1;
+ $('mapIn').disabled=a.zoom>=a.limit;$('mapOut').disabled=a.zoom<=1&&!worldAvailable();
+ $('mapOut').title=a.zoom<=1&&worldAvailable()?'全台路網':'縮小地圖';
  $('mapRoute').setAttribute('aria-pressed',!!a.route);
  $('mapHere').setAttribute('aria-pressed',a.follow);$('mapFit').setAttribute('aria-pressed',a.full)
 }
@@ -674,7 +679,7 @@ function openAtlas(){
  $('mapRoute').hidden=!!plan.free||!plan.nodes?.length;
  $('mapTitle').textContent=plan.short+'　'+kmText(plan);
  $('mapSupply').hidden=!plan.free;atlasState.supply=0;
- journey.menu();forestGuide.render();sizeAtlas()
+ journey.menu();sizeAtlas()
 }
 function closeAtlas(){
  if(!atlasState.open)return;
@@ -734,6 +739,7 @@ chartCanvas.addEventListener('wheel',e=>{
  e.preventDefault();
  const a=atlasState;
  if(!a.open||a.pan)return;
+ if(e.deltaY>0&&a.zoom<=1&&worldAvailable())return islandPicker.open();
  // 跟拖曳一樣進入手動檢視，避免自動跟隨把游標下的目標拉回車身。
  if(beginMapWheel(a,atlasFrame(a.yaw),chartCanvas,e,a.zoom,1,a.limit)){
   a.route=a.follow=a.full=false;
@@ -761,6 +767,9 @@ function bindChartGestures(canvas,view,frame,limits,apply){
   const q=point(pan),start=pan.origin;
   if(!q.gap&&!pan.moved&&hypot(q.x-start.x,q.y-start.y)<3)return;
   pan.moved=true;
+  if(view===atlasState&&q.gap&&pan.zoom*q.gap/start.gap<.66&&worldAvailable()){
+   view.pan=null;islandPicker.open();return
+  }
   const f=frame(),zoom=q.gap?clamp(pan.zoom*q.gap/start.gap,...limits()):pan.zoom;
   const [dx,dz]=f.inverse(q.x-f.w/2,q.y-f.h/2),ratio=view.zoom/zoom;
   apply(zoom,pan.x-dx*ratio,pan.z-dz*ratio)

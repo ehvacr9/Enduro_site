@@ -29,7 +29,7 @@ npm --prefix qa/iphone run install-browser
 
 量測人偶旁九個裝備標籤的實際觸控高度，點選邊緣確認類別同步切換。逐一換上含較長品名的裝備，檢查每個品牌與型號的文字邊界，並在測試用的獨立瀏覽器儲存這套穿搭。比對 `kit`、`kit-long` 與 `kit-guide` 的橫直向截圖，確認字樣完整、標籤避開人偶和視角列。
 
-主畫面啟動與 SE 小螢幕情境也涵蓋第 9 關的彈離合示範、教學飛行道具、試穿導覽提示與第 13、14 步選取及鎖定新手主線。請一併檢視 `clutch-lift`、`main-route` 與 `route-confirm` 截圖，確認導覽摘要與確認鍵同時可見。
+主畫面啟動與 SE 小螢幕情境也涵蓋第 9 關的彈離合示範、教學飛行道具、試穿導覽提示與第 13、14 步確認光華坑自由探索。請一併檢視 `clutch-lift` 與 `route-confirm` 截圖，確認導覽摘要與確認鍵同時可見。
 
 ```sh
 node qa/iphone/check.cjs
@@ -87,3 +87,7 @@ node qa/iphone/check.cjs
 設定 QA_CITY=1 並執行 `node qa/iphone/check.cjs --only=se`，可檢查台灣地圖、工作室、萬華至光華坑自駕、橋面、文化北路及兩段路線的路口。自駕採加速物理步進，截圖的個別觀察點使用測試定位。跑完請清除 QA_CITY。
 
 設定環境變數 QA_STORY=1 後執行 `node qa/iphone/check.cjs --only=se`，檢視 boss、zhonghe、ankeng 及兩店的 after 截圖，核對餘額與操作按鈕。
+
+設定 QA_CORRIDOR=1 並執行 `node qa/iphone/check.cjs --only=se`。檢視 taiwan、north、forest-detail、coast-detail、world-ride、quick-trip 與 transit。測試在過渡頁首次繪製後暫停，拍完橫直向再放行，確認騎乘和貨車抵達。過渡頁應只有狀態與路程，沒有操作按鈕。
+
+QA_FOREST=1 檢查導覽確認、光華坑行前地圖、騎乘地圖及飛行畫面，確認沒有選線或提示控制。QA_STORY=1 另檢視 casual 與 gloves 兩個穿搭階段。

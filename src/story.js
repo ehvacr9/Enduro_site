@@ -40,23 +40,74 @@ const story=(()=>{
   const q=route.shops[step-1];
   tell(()=> '下一站・'+q.name+'　'+((q.s-p.s)/1000).toFixed(1)+' km',7)
  }
+ // Costume overrides follow the rider's articulated joints without changing a saved outfit.
+ let restore=[];
+ function undress(){
+  for(const undo of restore.reverse())undo();
+  restore=[]
+ }
+ function dress(m){
+  undress();
+  discardRideParts(m);
+  const r=m.rider,casual=step<2,skin=0xbf805b,denim=0x29445d,shirt=0x657b63;
+  if(!casual)wardrobe.tryStarter(m,kit);
+  const hide=o=>{const was=o.visible;restore.push(()=>o.visible=was);o.visible=false};
+  const paint=(o,c)=>{const prev=o.material;restore.push(()=>o.material=prev);o.material=mat(c)};
+  const layer=parent=>{
+   const g=group(parent);restore.push(()=>g.removeFromParent());return g
+  };
+  hide(r.helm.children[0]);
+  const face=layer(r.helm);
+  blob(face,skin,0,-.028,0,.098,.125,.106);
+  blob(face,0x271f1b,0,.035,.014,.109,.092,.119);
+  blob(face,skin,0,-.043,-.101,.017,.023,.019);
+  box(face,0x633929,0,-.083,-.085,.045,.006,.009);
+  for(const side of [-1,1]){
+   blob(face,skin,side*.095,-.034,.006,.017,.032,.021);
+   blob(face,0x30251f,side*.037,-.026,-.096,.009,.006,.006)
+  }
+  if(casual){
+   hide(r.armor);paint(r.chest,shirt);
+   for(const a of r.arms){
+    hide(a.el);hide(a.tricep);paint(a.a,shirt);paint(a.c,shirt);
+    blob(layer(a.c),shirt,0,.43,0,.059,.26,.061);
+    paint(a.wrist,skin);paint(a.glove,skin);
+    const bare=o=>o.traverse(part=>{if(part.isMesh)paint(part,skin)});
+    bare(a.knuckles);
+    for(const f of a.fingers){bare(f.upper);bare(f.tip)}
+   }
+  }
+  for(const leg of r.legs){
+   if(casual){
+    paint(leg.thigh,denim);hide(leg.knee.children[0]);
+    blob(layer(leg.knee),denim,0,0,0,.078,.078,.08)
+   }
+   paint(leg.shin,casual?denim:0x282c32);
+   hide(leg.shaft.children[0]);hide(leg.boot.children[0]);
+   const foot=layer(leg.boot);
+   box(foot,0xe3d8bb,0,-.063,-.045,.112,.029,.273);
+   blob(foot,0x303638,0,-.026,-.043,.062,.064,.148);
+   blob(foot,0x303638,0,.012,.022,.061,.068,.073);
+   for(let j=0;j<3;j++)box(foot,0xe3d8bb,0,.024-j*.004,-.043-j*.02,.064,.008,.009)
+  }
+ }
  function intro(){
-  if(!step)scene(0,'這台 CRF150L，公道價 $81,000！護具先借你。走華中橋，到景平路 428 號找小晴。','買下 CRF150L · $81,000',()=>{if(pay(0))ride()});
+  if(!step)scene(0,'這台 CRF150L，公道價 $81,000！你這身便服可別直接下林道。走華中橋，到景平路 428 號找小晴。','買下 CRF150L · $81,000',()=>{if(pay(0))ride()});
   else ride()
  }
  function check(){
   if(mode!=='ride'||step<1||step>2||p.s<route.shops[step-1].s-6)return;
   p.pilot=null;p.v=p.vx=p.vz=p.throttle=0;p.neutral=true;
-  if(step===1)scene(1,'先試這頂越野帽。搖搖頭，會晃嗎？再配風鏡和手套，這三樣一共 $6,500。','買下帽、鏡、手套',()=>{
-   if(pay(1))scene(1,'啊，你的靴子尺寸沒貨了！我請安坑店留了一雙。去安康路三段 3 號，連護具一起試。','出發去安坑店',ride)
+  if(step===1)scene(1,'先戴上手套握握看，手指彎得下去嗎？車衣褲、胸甲、護膝和護肘也一起試，總共 $6,500。','買下手套、車衣褲和護具',()=>{
+   if(pay(1)){dress(model);scene(1,'你的帽圍跟靴子尺寸都沒貨了。安坑店幫你留了一頂帽子和一雙靴子，去安康路三段 3 號找阿哲。','出發去安坑店',ride)}
   });
-  else scene(2,'小晴交代的靴子在這！車衣褲、胸甲、護膝和護肘也配好了。屈膝試試，整套 $10,800。','買齊基礎裝備',()=>{
+  else scene(2,'小晴留的越野安全帽和靴子在這！戴上風鏡看看合不合，這三樣 $10,800。','買下安全帽、風鏡和靴子',()=>{
    if(pay(2))scene(2,'阿安在靴盒裡塞了張路書：「第一趟，去光華坑找個能安心掉頭的地方。回來告訴我你為什麼選那裡。」','穿上全套回車庫',()=>{
     if(wardrobe.starterKit(kit))finish();else scene(2,'這次沒能儲存穿搭，先帶回去再試吧。','帶回車庫',finish)
    })
   })
  }
  function finish(){$('details').replaceChildren();garageMode()}
- return {road,prepare,intro,check,spawn:()=>step===2?route.shops[0].s:route.spawn.s,
+ return {road,prepare,dress,undress,intro,check,spawn:()=>step===2?route.shops[0].s:route.spawn.s,
   get active(){return active},get original(){return step===3?selected:original},get step(){return step}}
 })();

@@ -33,7 +33,7 @@ const {pathToFileURL}=require('node:url'),path=require('node:path'),fs=require('
   await shot('fly');await page.keyboard.press('f');await page.waitForSelector('#hud');
   await page.click('#home');await page.click('#confirmOK');
   await page.click('#routeSelect');await page.click('#twForest');
-  await page.click('#beginnerRoute');await page.click('#lockRoute');
+  await page.click('#lockRoute');
   assert.notEqual(await page.textContent('#routeLabel'),'水牛坑');
   assert.deepEqual(errors,[])
  }finally{await browser.close()}

@@ -18,7 +18,7 @@ function togglePilot(){
  }
  p.stallTime=p.spinLoss=p.spinSpeed=p.risk=p.slip=0;
  p.rearSliding=false;
- tell(p.cranking?'自動駕駛　發動中…':'自動駕駛　'+guide.course.short,2.1)
+ tell(p.cranking?'自動駕駛　發動中…':'自動駕駛　'+plan.short,2.1)
 }
 // 路線由直線小段構成。跨過接點時，前後輪共同決定車身朝向，避免儀表先跳、視線才追上。
 function pilotHeading(r,h){

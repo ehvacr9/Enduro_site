@@ -24,7 +24,7 @@ const {pathToFileURL}=require('node:url'),path=require('node:path'),fs=require('
     const previous=p;p={...at(finish),v:2,walk:{speed:0}};
     for(let i=0;i<forestIndex;i++){
      switchRoute(i);navigate(step);
-     if(!plan.free||forestGuide.active!==trails[i]||check||p.finishShot||trip.metres!==432)throw Error('exploration changed')
+     if(!plan.free||selectedTrail!==forestIndex||check||p.finishShot||trip.metres!==432)throw Error('exploration changed')
     }
     p=previous;switchRoute(forestIndex)
    };
@@ -38,8 +38,8 @@ const {pathToFileURL}=require('node:url'),path=require('node:path'),fs=require('
   assert.equal(await page.locator('#twPlaces button').count(),2);
   await shot('taiwan');
   await page.keyboard.press('Escape');await page.waitForSelector('#island',{state:'hidden'});
-  await page.click('#routeSelect');await page.click('#twPlaces button:first-child');
-  await page.waitForSelector('#beginnerRoute');
+  await page.click('#routeSelect');await page.click('#twForest');
+  await page.waitForSelector('#lockRoute');
   await page.click('#coastalTrial');await page.click('#twCoast');
   await page.waitForSelector('#planSpot option:nth-child(8)',{state:'attached'});
   await page.click('#planCancel');

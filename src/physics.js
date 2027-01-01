@@ -794,7 +794,7 @@ function rideStep(h){
   }
   if(!p.cranking){
    p.rpm=b.idle*.64;
-   if(p.pilot)tell('自動駕駛　'+p.pilot.course.short,2.1);
+   if(p.pilot)tell('自動駕駛　'+plan.short,2.1);
    else if(!p.neutral&&p.gear>1)tell(()=>!p.neutral&&p.gear>1&&p.v<1?'高檔起步較吃力，可先降檔':'',2.6);
    else tell(p.neutral&&!plan.lesson?launchHint:'引擎已發動',plan.lesson?.92:2.6)
   }

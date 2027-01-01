@@ -529,7 +529,7 @@ function renderRide(h,secondary=false,delay=1){
   chooseSunMap();shadows.needsUpdate=true;shadowStamp=now;shadowMoved=false
  }
  coats[selected]=record.coat;
- const helmet=helmetActive();
+ const helmet=helmetActive()&&!plan.shopping;
  if(!helmet){p.splash=0;if(!handheld){renderTrailView();return}}
  if(helmet&&wx.rain>0){
   lensEmit+=h*wx.rain*(24+abs(p.v)*1.75);

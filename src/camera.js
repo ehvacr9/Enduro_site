@@ -102,7 +102,7 @@ function helmetActive(){return firstView}
 function changeView(){
  if(mode!=='ride')return;
  firstView=!firstView;rideLook.center(true);camReset=true;hudTimer=0;
- tell(firstView?'第一人稱・越野帽':touchRide?'第三人稱・拖曳環繞，連點兩下回正':'第三人稱・滾輪縮放',1.12)
+ tell(firstView?(plan.shopping?'第一人稱':'第一人稱・越野帽'):touchRide?'第三人稱・拖曳環繞，連點兩下回正':'第三人稱・滾輪縮放',1.12)
 }
 $('pov').onclick=changeView;
 function installCockpit(m,dye){

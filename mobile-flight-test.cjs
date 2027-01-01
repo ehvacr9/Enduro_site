@@ -127,10 +127,10 @@ phoneTest(install,async(page,send)=>{
  await page.tap('#airBack');await wait(()=>airProbe().mode==='garage');await page.waitForSelector('#menu');
  assert.deepEqual(await page.evaluate(()=>viewCourse()),[5,false,false]);
  // Preview an unconfirmed lesson from a different locked route, then preview a trail.
- await page.tap('#routeSelect');await page.tap('#twForest');await page.tap('#beginnerRoute');await page.tap('#lockRoute');
+ await page.tap('#routeSelect');await page.tap('#twForest');await page.tap('#lockRoute');
  await page.tap('#routeSelect');await page.tap('#twSchool');await page.tap('#lessonRoute');
  for(const lesson of [true,false]){
-  if(!lesson)await page.tap('#beginnerRoute');
+
   await page.tap('#planFly');await page.waitForSelector('#loader',{state:'hidden',timeout:120000});
   await wait(()=>airProbe().mode==='fly');
   assert.deepEqual(await page.evaluate(()=>viewCourse()),[0,lesson,false]);

@@ -22,7 +22,7 @@ function inspectRider(){
    const marker=$('carePoints').querySelector('button:not([hidden])');
    if(!!marker!==(task==='washOil'||task==='washRust'))return 'missing or stale care marker';
    if(marker&&(!marker.disabled||overlaps(gameRect(marker))||overlaps(gameRect(marker.lastElementChild))))return 'active or covered care marker'
-  }else if(task==='beginnerRoute'||task==='lockRoute'){
+  }else if(task==='lockRoute'){
    if(overlaps(gameRect($('routePane'))))return 'route guide covers route list'
   }else if(phase==='lobby'||phase==='tips'){
    if(box.left<gameRect($('spec')).left-1)return 'bike preview covered';
@@ -215,11 +215,11 @@ async function tour(browser,mobile,width,height,reduced,edge=0){
    const card=document.querySelector('#introCard'),c=rect(card),bounds=rect(document.querySelector('#introBounds'));
    const overlaps=(a,b)=>a.left<b.right&&a.right>b.left&&a.top<b.bottom&&a.bottom>b.top;
    const fitting=['kitRack','kitPanel','kitBack'].includes(id);
-   if(id==='beginnerRoute'||id==='lockRoute'){
+   if(id==='lockRoute'){
     const scroll=document.getElementById('routeScroll'),brief=document.getElementById('routeBrief');
     if(scroll.scrollHeight>scroll.clientHeight+1||scroll.scrollWidth>scroll.clientWidth+1)return 'route list clipped';
     if(!brief.offsetHeight||rect(brief).bottom>rect(scroll).bottom+1||brief.offsetHeight>1.5*parseFloat(getComputedStyle(brief).fontSize))return 'route summary clipped or wrapped';
-    if(id==='lockRoute'&&!document.getElementById('planNums').innerText.includes('新手主線'))return 'summary not updated'
+    if(id==='lockRoute'&&!document.getElementById('planNums').innerText.includes('自由探索'))return 'summary not updated'
    }
    const preview=['kitRack','kitPanel','washFlow','washOil','washRust'].includes(id);
    if(!!target.closest('[inert]')!==preview)return 'wrong lock '+id;
@@ -283,18 +283,15 @@ async function tour(browser,mobile,width,height,reduced,edge=0){
  async function routeTour(){
   const before=await page.innerText('#routeLabel');
   await step('routeSelect');assert.equal(await page.innerText('#introNumber'),'13 / 14');
-  await press('#routeSelect');await step('beginnerRoute');
+  await press('#routeSelect');await step('lockRoute');
   assert.ok(await page.isVisible('#planner'));
-  assert.equal(await page.innerText('#beginnerRoute .shortRoute'),'新手主線');
   await page.keyboard.press('Escape');
   assert.ok(await page.isVisible('#planner'));
   assert.ok(await page.locator('#lessonRoute').evaluate(el=>!!el.closest('[inert]')));
-  await press('#beginnerRoute');await step('lockRoute');
-  assert.equal(await page.getAttribute('#beginnerRoute','aria-pressed'),'true');
   assert.equal(await page.textContent('#routeLabel'),before);
   await press('#lockRoute');
   await page.waitForSelector('#introGuide[data-phase=lobby]:not([data-task])[open]');
-  assert.ok(await page.isHidden('#planner'));assert.equal(await page.innerText('#routeLabel'),'新手主線');
+  assert.ok(await page.isHidden('#planner'));assert.equal(await page.innerText('#routeLabel'),'自由探索');
   assert.equal(await page.innerText('#introNumber'),'14 / 14')
  }
  async function browse(phase,first=0){

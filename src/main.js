@@ -311,7 +311,7 @@ function begin(){
  mode='loading';rideScale=initialRideScale();mileage=0;previousFlag=-1;clearKeys();startAudio();$('modal').hidden=true;startLoading();
  requestAnimationFrame(()=>requestAnimationFrame(async()=>{
   try{
-   model=models[selected];rideParts(model,true);
+   model=models[selected];rideParts(model,true);if(story.active)story.dress(model);
    await prepare(true);await paintLoading(89,'設定車轍與雨量');record={assisted:false,splits:[],bestLift:0,bestTime:0,loops:0,coat:coats[selected]};
    treadMemory.clear();clearWeatherTrack();wipeLens();changeSky();journey.studioStart();coastMap.show(plan.coastal&&!plan.corridor);renderer.shadowMap.enabled=true;renderer.shadowMap.type=T.PCFSoftShadowMap;elapsed=check=rescues=accum=hudTimer=0;started=false;clearSpray();
    await paintLoading(94,'繪製起點');model.root.traverse(o=>{if(o.isMesh&&!o.material.transparent){o.castShadow=true;o.receiveShadow=true}});world.add(model.root);resetState(plan.shopping?story.spawn():plan.coastal?plan.spawn.s:plan.lesson?plan.nodes[0].s:launchS,true);
@@ -371,7 +371,7 @@ function begin(){
     if(orientationGuide.inCore)resumeFromPause(false);
     else orientationGuide.briefing()
    }else beginCountdown()
-  }catch(e){rideDisplay.park();clearPracticeArea();publicRoom.leave();if(model)rideParts(model,false);runConfig=null;soundSet();loadFailed('路線載入失敗',e)}
+  }catch(e){rideDisplay.park();clearPracticeArea();publicRoom.leave();story.undress();if(model)rideParts(model,false);runConfig=null;soundSet();loadFailed('路線載入失敗',e)}
  }))
 }
 function garageMode(){
@@ -383,7 +383,7 @@ function garageMode(){
  if(touchRide)tiltSteering.parked(true);
  rideDisplay.park();
  clearRideSounds();
- if(model)rideParts(model,false);
+ story.undress();if(model)rideParts(model,false);
  trailTraffic.clear();
  plume.clear();hideBoundary();closeAtlas();mode='garage';runConfig=null;renderer.shadowMap.enabled=false;clearKeys();soundSet();$('modal').hidden=$('hud').hidden=true;
  $('menu').hidden=$('back').hidden=false;
@@ -460,7 +460,6 @@ window.addEventListener('keydown',e=>{
   e.preventDefault();if(!e.repeat)orientationGuide.review();return
  }
  if(mode==='ride'&&plan.lesson&&k==='KeyU')return;
- if(e.target.closest?.('.guideTools')&&['ArrowDown','ArrowUp','ArrowLeft','ArrowRight','Space','Enter','Tab'].includes(k))return;
  if(mode==='fly'||mode==='plan'){surveyKey(e);return}
  if(mode==='atlas'){
   if(e.metaKey||e.ctrlKey||e.altKey||k==='Tab'||k==='Enter'||(k==='Space'&&e.target.tagName==='BUTTON'))return;
@@ -518,7 +517,7 @@ window.addEventListener('keydown',e=>{
   if(k==='Escape')controls();
   if(k==='KeyL')lightToggle();
   if(k==='KeyV')changeView();
-  if(k==='KeyG'&&helmetActive()){wipeLens();tell('已擦拭護目鏡',.8)}
+  if(k==='KeyG'&&helmetActive()&&!plan.shopping){wipeLens();tell('已擦拭護目鏡',.8)}
  }
 });
 function setRidingStance(standing){

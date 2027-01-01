@@ -51,7 +51,7 @@ if(location.protocol.startsWith('http')){
 <div id="menu" inert>
 <div id="drag"></div>
 <header id="brand"><div class="eyebrow cap"><i class="slash"></i>TAIWAN ENDURO　/　{{VERSION}}{{CHANNEL}}</div><h1>台灣越野錄</h1><div class="loc"><i data-icon="pin"></i>光華坑林道<span>林口水牛坑</span></div></header>
-<div id="tools"><button id="skyLaunch" title="3D 自由飛行 (F)" aria-label="3D 自由飛行"><i data-icon="fly"></i><span>3D 飛行</span></button><button id="weatherSelect" title="騎乘環境 (T)" aria-label="騎乘環境"></button><button id="collect" aria-label="騎乘紀錄" title="騎乘紀錄"><i data-icon="trailPath"></i><span>成就</span></button><button id="profileOpen" aria-label="個人設定" title="個人設定"><i data-icon="profile"></i><span>個人設定</span></button><button id="info" aria-label="路線情報" title="路線情報"><i data-icon="map"></i><span>路線情報</span></button><button id="keys" aria-label="操作說明" title="操作說明"><i data-icon="keys"></i><span>操作說明</span></button><button class="sound square" aria-label="聲音開關"></button><button id="full" class="square" data-fullscreen aria-label="切換全螢幕" title="切換全螢幕"><i data-icon="full"></i></button></div>
+<div id="tools"><button id="skyLaunch" title="3D 自由飛行 (F)" aria-label="3D 自由飛行"><i data-icon="fly"></i><span>3D 飛行</span></button><button id="weatherSelect" title="騎乘環境 (T)" aria-label="騎乘環境"></button><button id="collect" aria-label="騎乘紀錄" title="騎乘紀錄"><i data-icon="trailPath"></i><span>成就</span></button><button id="profileOpen" aria-label="個人設定" title="個人設定"><i data-icon="profile"></i><span>個人設定</span></button><button id="info" aria-label="場地情報" title="場地情報"><i data-icon="map"></i><span>場地情報</span></button><button id="keys" aria-label="操作說明" title="操作說明"><i data-icon="keys"></i><span>操作說明</span></button><button class="sound square" aria-label="聲音開關"></button><button id="full" class="square" data-fullscreen aria-label="切換全螢幕" title="切換全螢幕"><i data-icon="full"></i></button></div>
 <div id="garageBar">
 <div id="spin"><i data-icon="rotate"></i><span>左右旋轉　上下俯仰　滾輪縮放</span></div>
 <button id="routeSelect" title="台灣地圖・選擇場地 (N)" aria-haspopup="dialog"><span id="trackLayout" aria-hidden="true"></span><span><small>台灣地圖 <span id="routeDist"></span></small><b id="routeLabel"></b></span><i data-icon="right"></i></button>
@@ -274,7 +274,7 @@ if(location.protocol.startsWith('http')){
     </svg></button>
   <button id="atlasExit" aria-label="收起地圖並繼續騎乘" title="繼續騎乘 (M / Esc)"><kbd>M</kbd><i data-icon="close"></i></button>
  </header>
- <div id="fieldMap"><div class="guideTools" id="atlasGuide" hidden></div>
+ <div id="fieldMap">
   <canvas id="trailChart" tabindex="-1" autofocus aria-label="即時車頭方向與本趟軌跡，單指拖曳平移，雙指或滾輪縮放，點跟隨回到車輛"></canvas>
  </div>
  <footer>
@@ -297,17 +297,19 @@ if(location.protocol.startsWith('http')){
 </dialog>
 <dialog id="island" aria-labelledby="islandTitle">
  <div class="twLayout">
-  <header><div class="cap"><i class="slash"></i> TAIWAN ENDURO</div><h2 id="islandTitle">選擇場地</h2></header>
+  <header><div class="cap"><i class="slash"></i> TAIWAN ENDURO</div><h2 id="islandTitle">台灣路網</h2></header>
   <button id="islandExit" aria-label="關閉台灣地圖">×</button>
   <section class="twChart" aria-label="台灣地圖">
    <div class="twFrame">
     <canvas id="twLand" width="1152" height="1320" aria-hidden="true"></canvas>
     <svg viewBox="0 0 576 660" aria-hidden="true" class="twLines"></svg>
+    <button id="twOverview" aria-label="放大北部路網"></button>
    </div>
+   <section id="twRegion" hidden><div><button id="regionBack">− 全台</button><strong>北部路網</strong></div><div id="regionRoads"></div><button class="cta" id="studioGo">從安安工作室出發　›</button></section>
    <div class="twCompass" aria-hidden="true">N<svg viewBox="0 0 24 30"><path d="M12 1L22 28L12 22L2 28Z" fill="#fffcdf"/><path d="M12 1L22 28L12 22Z" fill="#548b85"/></svg></div>
   </section>
   <section class="twRail" aria-label="開放場地">
-   <div class="twHint">選擇亮起的地標，查看騎乘路線。</div>
+   <div class="twHint">點選場地拉近，縮小回到全台。</div>
    <div id="twPlaces"></div>
   </section>
   <button id="twSchool"><i data-icon="flag"></i>新手教學 <span>虛擬訓練場　›</span></button>
@@ -317,7 +319,7 @@ if(location.protocol.startsWith('http')){
  <aside id="routePane">
   <div id="routeScroll">
    <div id="routeChoices">
-    <header><div class="cap">TAIWAN　/　ROUTE</div><h2><i class="slash"></i>行前規劃</h2></header>
+    <header><div class="cap">TAIWAN　/　ROUTE</div><h2><i class="slash"></i><span id="areaTitle">行前規劃</span></h2></header>
     <div id="routes"></div>
     <div id="planDetail"><div id="planNums"></div><p id="routeBrief"></p>
      <button type="button" id="routePeek" aria-controls="routeNote"><span></span><i data-icon="down"></i></button>
@@ -325,16 +327,16 @@ if(location.protocol.startsWith('http')){
    </div>
    <p id="routeNote"></p>
   </div>
-  <div id="routeActions"><button id="coastalTrial">台灣地圖</button><button class="cta" id="lockRoute"><i data-icon="trailPath"></i>確認選擇</button></div>
+  <div id="routeActions"><button id="coastalTrial">‹ 全台路網</button><button class="cta" id="lockRoute"><i data-icon="trailPath"></i>確認選擇</button></div>
  </aside>
  <div id="boardMap">
-  <canvas id="netmap" aria-label="選路地圖，預設北方朝上，拖曳平移，以游標為中心滾輪縮放，雙指縮放，Q、E 每次旋轉 90 度，N 回到北方朝上，點選地圖定位"></canvas>
+  <canvas id="netmap" aria-label="場地地圖，預設北方朝上，拖曳平移，以游標為中心滾輪縮放，雙指縮放，Q、E 每次旋轉 90 度，N 回到北方朝上，點選地圖定位"></canvas>
   <div class="surveyTop"><select id="planSpot" aria-label="定位檢查點"></select><div class="surveyButtons">
    <button class="airBtn" id="planFly" title="飛到目前地圖位置 (F)"><i data-icon="fly"></i>3D 飛行<kbd>F</kbd></button>
    <button id="planExpand" title="展開地圖 (M)" aria-label="展開地圖" aria-pressed="false"><i data-icon="full"></i></button>
    <button id="planCancel" title="取消並返回車庫 (Esc)" aria-label="取消並返回車庫"><i data-icon="close"></i></button></div>
   </div>
-  <div id="planCompass" role="group" aria-label="選路地圖羅盤">
+  <div id="planCompass" role="group" aria-label="場地地圖羅盤">
    <button type="button" id="planLeft" title="逆時針旋轉 90° (Q)" aria-label="逆時針旋轉地圖 90 度" aria-keyshortcuts="Q"><i data-icon="turnCCW"></i></button>
    <button type="button" id="planNorth" title="回正北 (N)" aria-keyshortcuts="N" aria-label="回正北">
     <svg class="northCompass" aria-hidden="true" viewBox="0 0 56 56">
@@ -354,7 +356,7 @@ if(location.protocol.startsWith('http')){
    </button>
    <button type="button" id="planRight" title="順時針旋轉 90° (E)" aria-label="順時針旋轉地圖 90 度" aria-keyshortcuts="E"><i data-icon="turnCW"></i></button>
   </div>
-  <div id="planZoom" class="surveyStack"><button id="zoomMore" aria-label="放大選路地圖">+</button><button id="zoomLess" aria-label="縮小選路地圖">−</button><button id="zoomAll" title="全圖 (0)" aria-label="顯示完整路線"><i data-icon="aim"></i></button></div>
+  <div id="planZoom" class="surveyStack"><button id="zoomMore" aria-label="放大場地地圖">+</button><button id="zoomLess" aria-label="縮小場地地圖">−</button><button id="zoomAll" title="全圖 (0)" aria-label="顯示完整路線"><i data-icon="aim"></i></button></div>
   <div id="planBottom"><b id="planKey"></b><span id="planHelp">拖曳平移　滾輪定點縮放　Q / E 旋轉 90°　N 回正北</span><b id="planScale"></b></div>
  </div>
 </section>
@@ -363,12 +365,12 @@ if(location.protocol.startsWith('http')){
  <div class="surveyTop"><div id="airName"><span class="cap"><i data-icon="fly"></i>自由飛行</span><span id="airRoute"></span></div>
  <div class="surveyButtons">
   <button id="airMap" title="飛行地圖 (M)" aria-label="飛行地圖 (M)" aria-haspopup="dialog"><i data-icon="map"></i><span>地圖</span><kbd>M</kbd></button>
-  <button id="airLines" aria-pressed="true" title="切換路線與地標 (G)"><i data-icon="trailPath"></i><span>路線</span></button>
+  <button id="airLines" aria-pressed="true" title="切換道路與地標 (G)"><i data-icon="trailPath"></i><span>道路</span></button>
   <button id="airTop" title="切換垂直俯瞰 (T)" aria-label="垂直俯瞰"><i data-icon="birdView"></i><span>俯瞰</span></button>
   <button id="airFull" data-fullscreen aria-label="切換全螢幕" title="切換全螢幕"><i data-icon="full"></i></button>
   <button id="airBack"><i data-icon="left"></i><span>返回</span><kbd>F</kbd></button>
  </div></div>
- <div class="guideTools" id="airGuide" hidden></div><div id="airRead"><span id="airPlace"></span><div><i data-icon="mountain"></i><span id="airHigh"></span></div><div id="beaconKey"><span>◆ 我的車</span><span></span></div></div>
+ <div id="airRead"><span id="airPlace"></span><div><i data-icon="mountain"></i><span id="airHigh"></span></div><div id="beaconKey"><span>◆ 我的車</span><span></span></div></div>
  <div id="airPad" class="surveyStack">
   <button data-fly="KeyE" title="上升 (Space / E)" aria-label="上升"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 13l8-8 8 8M4 19h16"/></svg><span>上升</span></button>
   <button data-fly="KeyQ" title="下降 (Q)" aria-label="下降"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 11l8 8 8-8M4 5h16"/></svg><span>下降</span></button>

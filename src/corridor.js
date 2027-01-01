@@ -188,9 +188,9 @@ function makeCorridor(source,city=false){
   live.clear();cache.clear();lastKey='';
   if(plan===route){plan=trails[forestIndex];$('routeLabel').textContent=plan.short;$('routeDist').textContent=kmText(plan)}
  }
- function warm(back){
+ function warm(back,target){
   if(root)return;
-  build();road();root.visible=false;stream(back?nodes.at(-1):nodes[0])
+  build();road();root.visible=false;stream(target||(back?nodes.at(-1):nodes[0]))
  }
  function enter(){
   build();if(!root)road();root.visible=true;if(!city)linkStations.show(true)

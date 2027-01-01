@@ -59,7 +59,7 @@ function spotList(route){
  if(route.coastal)return route.spots;
  const t=[{...(route.lesson?route.nodes[0]:launchPoint()),name:route.lesson?'訓練場起點':'柏油路起點'}];
  if(route.free)t.push(...landSigns);
- else route.targets.forEach((q,i)=>t.push({...q,name:'CP '+pad(i+1)+'　'+(i===route.targets.length-1?'終點':route===trails[0]?cpClips[i][0]:fieldName(q.s))}));
+ else route.targets.forEach((q,i)=>t.push({...q,name:'CP '+pad(i+1)+'　'+(i===route.targets.length-1?'終點':fieldName(q.s))}));
  return t
 }
 function fillSpots(id,route,initial){
@@ -70,15 +70,11 @@ function openPlanner(big=false,index=garageRouteIndex()){
  if(mode!=='garage')return;
  leaveGaragePreview();clearKeys();mode='plan';soundSet();mouse=null;spin=0;
  $('menu').hidden=$('back').hidden=true;$('planner').hidden=false;scout.index=garageRouteIndex();cancelPlanInput();
- $('routes').innerHTML=[lessonRoute,...trails].map(r=>'<button class="'+(r.lesson?'lesson':'')+'" data-route="'+garageRoutes.indexOf(r)+'" aria-label="'+r.title+' '+kmText(r)+'"><b>'+r.title+'</b><b class="shortRoute">'+r.short+'</b><span>'+kmText(r)+'</span></button>').join('');
+ $('routes').innerHTML=[lessonRoute].map(r=>'<button class="'+(r.lesson?'lesson':'')+'" data-route="'+garageRoutes.indexOf(r)+'" aria-label="'+r.title+' '+kmText(r)+'"><b>'+r.title+'</b><b class="shortRoute">'+r.short+'</b><span>'+kmText(r)+'</span></button>').join('');
  for(let item of $('routes').children){
   if(item.classList.contains('lesson'))item.id='lessonRoute';
   const index=Number(item.dataset.route);
-  if(garageRoutes[index]===trails[0])item.id='beginnerRoute';
-  item.onclick=()=>{
-   selectPlan(index);
-   if(item.id==='beginnerRoute')orientationGuide.did(item.id)
-  }
+  item.onclick=()=>selectPlan(index)
  }
  // 從車庫開啟時以北朝上取景，選路期間保留玩家旋轉的方位。
  settlePlanTurn(0);
@@ -98,26 +94,28 @@ function leavePlan(commit=false){
 }
 $('coastalTrial').onclick=()=>islandPicker.open();
 function selectPlan(i,animate=true){
+ if(!garageRoutes[i].lesson&&!garageRoutes[i].coastal)i=forestIndex;
  cancelPlanInput();
  const r=garageRoutes[i];scout.index=i;scout.target=null;surveyPaths(r);
- $('routes').hidden=!!r.coastal;
+ $('routes').hidden=!r.lesson;
+ $('areaTitle').textContent=r.coastal?'水牛坑':r.lesson?'訓練場':'光華坑';
  scout.spawn=r.spawn;
  for(const btn of $('routes').children)btn.setAttribute('aria-pressed',Number(btn.dataset.route)===i);
- $('routeNote').textContent=r===trails[forestIndex]?'光華坑自由探索。騎乘時開啟地圖或 3D 飛行，隨時選線或切換路線提示。':r.note;
+ $('routeNote').textContent=r===trails[forestIndex]?'自由探索光華坑。點選地標查看位置，或用 3D 飛行俯瞰林道。':r.note;
  $('routeNote').dataset.title=r.title;
  $('routeBrief').textContent=r.brief;
  $('routePeek').querySelector('span').textContent=r.brief;
  $('routeScroll').scrollTop=0;
  routeReading();
  const heights=(r.coastal?r.network:r.free?tracks.flatMap(t=>t.list):r.nodes).map(q=>q.y+(r.coastal?0:247));
- $('planNums').innerHTML='<b>'+r.short+' · '+kmText(r)+'</b><span>'+(r.coastal?'水牛坑 · '+kmText(r):r.free?'全路網':r.lesson?r.targets.length+' 個練習點':'自由探索 · 路線提示')+'</span><span>'+(r.lesson?'虛擬訓練場':'海拔 '+round(min(...heights))+'–'+round(max(...heights))+' m')+'</span>';
+ $('planNums').innerHTML='<b>'+r.short+' · '+kmText(r)+'</b><span>'+(r.coastal?'水牛坑 · '+kmText(r):r.free?'自由探索':r.targets.length+' 個練習點')+'</span><span>'+(r.lesson?'虛擬訓練場':'海拔 '+round(min(...heights))+'–'+round(max(...heights))+' m')+'</span>';
  $('planKey').textContent=r.short+'　'+kmText(r);fillSpots('planSpot',r,r.coastal?'選擇起點':r.free?'定位地標':'定位檢查點');
  if(r.coastal)$('planSpot').value=String(r.spots.indexOf(r.spawn));
  resizePlan(true,animate);
 }
 function setExpand(v,repaint=true){
  $('planner').classList.toggle('expand',v);$('planExpand').setAttribute('aria-pressed',v);
- $('planExpand').title=v?'返回選路 (M)':'展開地圖 (M)';$('planExpand').setAttribute('aria-label',v?'返回選路':'展開地圖');
+ $('planExpand').title=v?'返回場地 (M)':'展開地圖 (M)';$('planExpand').setAttribute('aria-label',v?'返回場地':'展開地圖');
  if(repaint)resizePlan()
 }
 function surveyCanvas(c,w,h,limit=2){
@@ -261,6 +259,7 @@ function movePlanCenter(x,z){
 function planZoom(k,x=scout.w/2,y=scout.cy){
  const u=scout;
  const q=planPoint(x,y);u.wheel=u.refit=null;
+ if(k<1&&u.scale<=u.fit*.72){cancelPlanInput();islandPicker.open();return}
  const next=clamp(u.scale*k,planMinScale(),planMaxScale());
  if(next===u.scale)return;
  u.scale=next;
@@ -293,12 +292,12 @@ function drawPlan(){
  let weight=clamp(1.72+s*.91,2,7);
  if(!r.lesson&&!r.coastal)geoStroke(g,u.roads,s,'#091b1cd9',weight,'#aec2b9a8',2.3);
  if(r.free)geoStroke(g,r.roads||u.roads,s,'#091b1cd9',weight+1,'#73efd0',2.3);
- else geoStroke(g,r.previewInk,s,'#0d2525',weight+2.5,'#5ff7d4',3.2);
+ else geoStroke(g,r.previewInk,s,'#0d2525',weight+2.5,'#ff9856',3.7);
  if(!r.free){
   let next=48/s;
   for(let q of r.nodes)if(q.metres>=next){
    next=q.metres+77/s;g.save();g.translate(q.x,q.z);g.rotate(q.heading);g.scale(1/s,1/s);
-   g.beginPath();g.moveTo(-3.2,2);g.lineTo(0,-3);g.lineTo(3.2,2);g.lineWidth=2;g.strokeStyle='#125d50';g.stroke();g.restore()
+   g.beginPath();g.moveTo(-3.2,2);g.lineTo(0,-3);g.lineTo(3.2,2);g.lineWidth=2;g.strokeStyle='#582400';g.stroke();g.restore()
   }
  }
  g.restore();
@@ -345,7 +344,7 @@ function routeReading(event){
  const peek=$('routePeek'),reading=$('routeScroll').scrollTop>1;
  if(event&&peek.classList.contains('reading')===reading)return;
  peek.classList.toggle('reading',reading);
- peek.setAttribute('aria-label',reading?'返回路線清單':'查看路線說明，'+peek.textContent)
+ peek.setAttribute('aria-label',reading?'返回場地摘要':'查看場地說明，'+peek.textContent)
 }
 $('routeScroll').addEventListener('scroll',routeReading,{passive:true});
 $('routePeek').onclick=()=>{
@@ -359,6 +358,7 @@ $('boardMap').addEventListener('wheel',e=>{
  e.preventDefault();
  const u=scout;
  if(mode!=='plan'||u.pan.size)return;
+ if(e.deltaY>0&&u.scale<=u.fit*.68){cancelPlanInput();islandPicker.open();return}
  if(beginMapWheel(u,planFrame(),netmap,e,u.scale,planMinScale(),planMaxScale())){u.refit=null;u.full=false}
 },{passive:false});
 netmap.onpointerdown=e=>{
@@ -375,6 +375,7 @@ netmap.onpointerdown=e=>{
 function movePlanPinch(pair){
  const u=scout,t=u.pinch;
  const ratio=pair.gap/t.gap;
+ if(t.scale*ratio<u.fit*.54){cancelPlanInput();islandPicker.open();return}
  u.scale=clamp(t.scale*ratio,planMinScale(),planMaxScale());
  const [dx,dz]=planOffset(pair.x-u.w*.5,pair.y-u.cy);
  movePlanCenter(t.anchor.x-dx,t.anchor.z-dz);

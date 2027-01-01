@@ -369,7 +369,7 @@ async function enterFlight(withMouse=true){
  if(mode==="ride"&&plan.corridor){openAtlas();fitAtlas();return}
  if(!['plan','ride','garage'].includes(mode)||!$('modal').hidden)return;
  if(mode!=='ride')rideDisplay.start();
- const a=flight;a.from=mode;a.index=mode==='plan'?scout.index:forestGuide.active?trails.indexOf(forestGuide.active):garageRouteIndex();
+ const a=flight;a.from=mode;a.index=mode==='plan'?scout.index:garageRouteIndex();
  a.restoreMap=atlasState.open;a.point=null;cancelPlanInput();settlePlanTurn();closeAtlas();leaveGaragePreview();clearKeys();spin=0;mouse=null;
  plume.clear();hideBoundary();mode='loading';soundSet();startLoading(true);
  try{
@@ -417,10 +417,10 @@ async function enterFlight(withMouse=true){
   world.updateMatrixWorld(true);
   for(let id of ['menu','hud','back','planner'])$(id).hidden=true;
   $('airRoute').textContent=r.short+(a.from==='ride'?'　·　已暫停':'　·　'+kmText(r));
-  $('airBack').querySelector('span').textContent=a.from==='ride'?'返回騎乘':a.from==='plan'?'返回選路':'返回車庫';
+  $('airBack').querySelector('span').textContent=a.from==='ride'?'返回騎乘':a.from==='plan'?'返回場地':'返回車庫';
   fillSpots('airSpot',r,'飛往地標');$('airReset').title=a.from==='ride'?'回到車輛 (R)':'初始飛行位置 (R)';
   a.lines=true;$('airLines').setAttribute('aria-pressed',true);
-  mode='fly';a.preview=a.index;forestGuide.render();if(publicRoom.active)soundSet();resize();sizeFlight();airHome();last=performance.now();a.lastDraw=0;flyFrame(0,last);
+  mode='fly';a.preview=a.index;if(publicRoom.active)soundSet();resize();sizeFlight();airHome();last=performance.now();a.lastDraw=0;flyFrame(0,last);
   $('airHelp').hidden=!touchRide;
   if(touchRide)$('airBack').setAttribute('aria-label',$('airBack').querySelector('span').textContent);
   setLoading(100,'飛行視角就緒');$('loader').hidden=true
@@ -971,7 +971,7 @@ const flightStick=(()=>{
   $('air').classList.add('touchFlight');
   $('airBack').before($('airReset'));
   $('airBack').setAttribute('aria-label','返回');
-  $('airLines').setAttribute('aria-label','切換路線與地標');
+  $('airLines').setAttribute('aria-label','切換道路與地標');
   flyCanvas.setAttribute('aria-label','滑動畫面環顧，雙指縮放。左側搖桿移動，右側按住上升或下降。')
  }
  function update(e){

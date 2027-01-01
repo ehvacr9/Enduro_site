@@ -36,15 +36,14 @@ const orientationGuide=(()=>{
   ['washRust','wash','防鏽保養，保護外露金屬',''],
   ['washExit','wash','點「去越野」回車庫繼續導覽',''],
   ['tools','keys','車庫工具列','選天氣、看騎乘紀錄。到「個人設定」改名或同步紀錄。'],
-  ['routeSelect','map','選擇騎乘路線','點「台灣地圖」，跟著導覽選一條林道。'],
-  ['launch','flag','自由探索 · 已開啟主線提示','開始騎乘，或加入線上房間。']
+  ['routeSelect','map','探索光華坑','點「台灣地圖」，查看光華坑地形。'],
+  ['launch','flag','光華坑 · 自由探索','開始騎乘，或加入線上房間。']
  ];
  // 同一個步驟內讓玩家完成選擇和確認，確認前不變更車庫的路線。
  const routeVisit=[
-  ['beginnerRoute','map','選「新手主線」作為探索提示',''],
-  ['lockRoute','map','點「確認選擇」，開啟主線提示','']
+  ['lockRoute','map','點「確認選擇」，準備自由探索','']
  ];
- const inPlanner=id=>id==='beginnerRoute'||id==='lockRoute';
+ const inPlanner=id=>id==='lockRoute';
  const previewSteps=new Set(['kitRack','kitPanel','washFlow','washOil','washRust']);
  const inWash=id=>id==='washFlow'||id==='washOil'||id==='washRust'||id==='washExit';
  const inFitting=id=>id==='kitRack'||id==='kitPanel'||id==='kitBack';
@@ -98,7 +97,6 @@ const orientationGuide=(()=>{
  function did(id){
   if(id!==task)return;
   if(id==='routeSelect')step(index,routeVisit[0]);
-  else if(id==='beginnerRoute')step(index,routeVisit[1]);
   else step(index+1)
  }
  // inert 限制鍵盤焦點和觸控。再檢查合成 click，避免連點或捷徑啟動別的功能。

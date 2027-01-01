@@ -36,7 +36,7 @@ const trails=[
  cp:[pin.fork,pin.join,pin.ridge,pin.south,pin.drop,span(9,.46),pin.low,pin.base,span(6,.52),marks[60],marks[61],span(8,.69),marks[63],marks[68],pin.crown,pin.east,pin.turn,pin.exit,finish]},
  {title:'竹林與電塔溪床',short:'竹林溪床',brief:'穿越竹林，沿東側溪床回程',note:'入口直走，繞竹林坡接西稜。萊爾富下坡走左側林徑，經竹林休息區到谷底，循東側溪床回程。',parts:[[start,pin.fork],whole(1),[pin.join,pin.base],whole(2),[pin.turn,finish]],cp:[pin.fork,span(1,.25),span(1,.71),pin.join,pin.ridge,pin.south,pin.drop,pin.split,marks[54],pin.low,pin.base,span(2,.23),span(2,.46),span(2,.74),pin.turn,pin.exit,finish]},
  {title:'逃生坡捷徑',short:'逃生坡捷徑',brief:'下逃生坡，爬鬼爪陡坡',note:'從西稜反向下逃生坡，沿谷地爬鬼爪陡坡，接回主線大電塔與東側迴圈。',parts:[[start,pin.ridge],whole(4),[pin.spur,pin.split],whole(3),[pin.crown,finish]],cp:[pin.fork,pin.join,pin.ridge,span(4,.25),span(4,.72),pin.spur,pin.split,span(3,.52),pin.crown,pin.east,pin.turn,pin.exit,finish]},
- {title:'自由探索',short:'自由探索',brief:'自由選線，不計時',note:'沿西稜、溪床或竹林自由選線。無檢查點，不計時。',parts:[],cp:[],free:true}
+ {title:'自由探索',short:'自由探索',brief:'探索林道與溪谷',note:'自由探索西稜、溪床與竹林。',parts:[],cp:[],free:true}
 ];
 function directedAt(s,dir){
  if(s===launchS&&dir<0)return {...launchPoint(),reversePath:true};
@@ -269,14 +269,13 @@ function switchRoute(id){
  if(mode!=='garage'||!garageRoutes[id])return;
  journey.chooseHome(false);plan=garageRoutes[id];
  if(!plan.lesson&&!plan.coastal){
-  selectedTrail=id;plan=trails[forestIndex];
-  forestGuide.select(id)
+  selectedTrail=forestIndex;plan=trails[forestIndex];
  }
  drawTrackLayout(plan);
  $('routeLabel').textContent=plan.short;$('routeDist').textContent=kmText(plan);
 }
 function routePanel(){
- if($('introGuide').dataset.task==='routeSelect')openPlanner();
+ if($('introGuide').dataset.task==='routeSelect')openPlanner(false,forestIndex);
  else islandPicker.open()
 }
 function createGuide(){
@@ -315,7 +314,7 @@ function weavingAt(loop,m){
 }
 function updateGuide(time){
  if(!worldReady)return;
- const route=forestGuide.active||plan;
+ const route=plan;
  guideGroup.visible=!route.free&&(plan.lesson?check<plan.targets.length:true);
  if(!guideGroup.visible)return;
  let branch=chosenSpur(p,route),cp=plan.lesson&&record.station?record.station.end:plan.targets[check],q=plan.lesson?p.nav||closestRoute(p.x,p.z):closestRoute(p.x,p.z,false,route);
@@ -377,7 +376,7 @@ function navHUD(){
  hudText('meters',plan.free?'探索 '+round(mileage)+' m':plan.short+'　'+kmText(plan));
  $('progress').style.width=plan.free?'0%':clamp(index/plan.targets.length)*100+'%';
  if(plan.lesson)lessonHUD();
- hudText('checks',(plan.lesson?(cp?'新手教學':'完成 '+check+' / '+plan.targets.length):forestGuide.active?.short||'自由探索')+'　救援 '+rescues);
+ hudText('checks',(plan.lesson?(cp?'新手教學':'完成 '+check+' / '+plan.targets.length):'自由探索')+'　救援 '+rescues);
  if(cp){
   const aim=plan.lesson?lessonAim(cp):cp;
   $('needle').style.transform='rotate('+delta(atan2(aim.x-p.x,p.z-aim.z)-(helmetActive()?sightYaw:p.heading))+'rad)';

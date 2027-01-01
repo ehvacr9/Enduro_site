@@ -191,31 +191,59 @@ const journey=(()=>{
   }
   return parts
  }
- function open(){
+ function itinerary(dest,metres){
+  const from=plan.city?'萬華市區':plan===road?'林口聯絡道':plan.coastal?'水牛坑':'光華坑';
+  return '<div class="itinerary"><span>'+from+'</span><div><b>'+(metres/1000).toFixed(2)+' km</b><i></i></div><span>'+dest.name+'</span></div>'
+ }
+ async function transfer(dest,parts,truck,metres){
+  const start=performance.now();
+  showBox('前往中','<section id="inTransit" role="status"><small>TAIWAN ENDURO　 /　'+(truck?'貨車載運':'自行騎乘')+'</small><h2>前往中</h2>'+itinerary(dest,metres)+'</section>','',()=>{});
+  const paint=()=>new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(()=>resolve())));
+  try{
+   await paint();
+   const next=dest.city?cityRoad.route:dest.gas?road:dest.s===road.spawn.s?forest():coast();
+   const target=dest.city?next.spawn:dest.gas?dest:next.coastal?next.spots[0]:gate;
+   if(next.corridor){
+    const area=next.city?cityRoad:corridor;
+    area.warm(false,target);area.stream(target)
+   }else if(next.coastal)coastMap.show(true);
+   else{surveyPaths(next);topoTile()}
+   await paint();
+   await new Promise(resolve=>setTimeout(resolve,max(0,1350-(performance.now()-start))));
+   if(!truck){
+    const cost=service.travel(parts);
+    if(!cost)throw Error('fuel');
+    trip.metres+=cost.metres;mileage+=cost.metres;rideLog.tick(cost.seconds)
+   }
+   place(next,target,0,next===forest(),true);
+   await paint();
+   $('details').replaceChildren();hideBox()
+  }catch(error){
+   console.error(error);coastMap.show(plan===coastMap.route);
+   if(plan.corridor)(plan.city?cityRoad:corridor).stream();
+   showBox('無法前往','請確認車況與油量後再試。','返回',hideBox)
+  }
+ }
+ function open(destination){
   closeAtlas();pauseRide();corridor.build();
   cityRoad.build();
   const places=[{name:'光華坑入口',s:road.spawn.s},...linkStations.stops,{name:'水牛坑西口',s:road.spawn.s+road.len},{city:true,name:'安安工作室',s:road.spawn.s}];
-  showBox('快速前往','<section id="quickTrip"><select aria-label="目的地" id="tripTarget"></select><div id="tripCost"></div><div id="tripAdvice" role="status"></div><div class="svcActions"><button id="tripRide">自行騎往</button><button id="tripTruck">貨車載往</button></div></section>','取消',hideBox);
+  showBox('快速前往','<section id="quickTrip"><select aria-label="目的地" id="tripTarget"></select><div id="tripPreview"></div><div id="tripCost"></div><div id="tripAdvice" role="status"></div><div class="svcActions"><button id="tripRide">自行騎往</button><button id="tripTruck">貨車載往</button></div></section>','取消',hideBox);
   const select=$('tripTarget');
   places.forEach((q,i)=>select.add(new Option(q.name,i)));
-  select.value=plan.coastal&&!plan.corridor?'0':'3';
+  select.value=destination==='studio'?String(places.length-1):destination==='coast'?String(places.length-2):destination==='forest'||plan.coastal&&!plan.corridor?'0':'3';
   function draw(){
    const dest=places[+select.value],parts=legs(dest),q=service.estimate(parts);
    const busy=p.v>.25||p.pilot||p.recovery||p.hand||p.fall||p.air||p.cranking||p.walk.speed;
-   $('tripCost').textContent=(q.metres/1000).toFixed(2)+' km · 預估耗油 '+q.used.toFixed(2)+' L · 輪胎磨耗 '+(100*q.tires).toFixed(2)+'% · 引擎磨耗 '+(q.engine*100).toFixed(2)+'%';
+   $('tripPreview').innerHTML=itinerary(dest,q.metres);
+   $('tripCost').textContent='預估耗油 '+q.used.toFixed(2)+' L · 輪胎磨耗 '+(100*q.tires).toFixed(2)+'% · 引擎磨耗 '+(q.engine*100).toFixed(2)+'%';
    const warning=[q.low?(q.fuel<=0?'途中會沒油，建議先加油':'預計低油量，建議先加油'):'',q.worn?'磨耗過高，建議先維修':''].filter(Boolean);
    $('tripAdvice').textContent=busy?'請先停穩並關閉自動駕駛。':warning.length?warning.join('。')+'，或用貨車載往。':'抵達後剩 '+q.fuel.toFixed(2)+' L · 車況 '+round(q.health*100)+'%　貨車不耗油、不磨損。';
    $('tripRide').disabled=!!busy||q.blocked||q.metres<1;
    $('tripTruck').disabled=!!busy||q.metres<1;
    function depart(truck){
     if(mode!=='pause'||busy)return;
-    const next=dest.city?cityRoad.route:dest.gas?road:dest===places[0]?forest():coast();
-    if(!truck){
-     const cost=service.travel(parts);if(!cost)return;
-     trip.metres+=cost.metres;mileage+=cost.metres;rideLog.tick(cost.seconds)
-    }
-    const target=dest.city?next.spawn:dest.gas?dest:next.coastal?next.spots[0]:gate;
-    place(next,target,0,next===forest(),true);hideBox()
+    transfer(dest,parts,truck,q.metres)
    }
    $('tripRide').onclick=()=>depart(false);$('tripTruck').onclick=()=>depart(true)
   }
@@ -228,5 +256,5 @@ const journey=(()=>{
   if(!plan.free||plan.corridor||publicRoom.active||!gate)return null;
   return plan.coastal?{...plan.spots[0],label:'往光華坑'}:{...gate,label:'往水牛坑'}
  }
- return {ready,park,menu,cross,arrive,legs,exitPin,chooseHome,studioStart,get home(){return home},get east(){return east}}
+ return {ready,park,menu,open,cross,arrive,legs,exitPin,chooseHome,studioStart,get home(){return home},get east(){return east}}
 })();

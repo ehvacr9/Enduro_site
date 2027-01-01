@@ -470,5 +470,5 @@ const wardrobe=(()=>{
   items=kitSelection(ids);finishes=saved.finishes;draft=kitColorsFor(items,finishes);
   return !hasChanges()||save()
  }
- return {starterKit,outfit:()=>packOutfit(saved.items,saved.finishes),get active(){return active()},get moving(){return active()&&(checking||moveUntil>0||pending.length>0)},equip,draw,keydown,prepare}
+ return {tryStarter(m,ids){fitGear(m,ids,kitColorsFor(ids,saved.finishes))},starterKit,outfit:()=>packOutfit(saved.items,saved.finishes),get active(){return active()},get moving(){return active()&&(checking||moveUntil>0||pending.length>0)},equip,draw,keydown,prepare}
 })();

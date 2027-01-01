@@ -76,7 +76,7 @@ async function run(browser,device){
   const raf=requestAnimationFrame.bind(window);
   window.requestAnimationFrame=fn=>{
    const pct=parseInt(document.querySelector('#loadPct')?.textContent);
-   return raf(document.querySelector('#loadTitle')?.textContent==='新手主線'&&pct>=18&&pct<=82?
+   return raf(document.querySelector('#loadTitle')?.textContent==='自由探索'&&pct>=18&&pct<=82?
     t=>setTimeout(()=>fn(t),delay):fn)
   }
  },Number(process.env.ROUTE_FRAME_DELAY));
@@ -95,8 +95,8 @@ async function run(browser,device){
   }
   await press('#next');
   let first,flights=0;
-  for(const id of (process.env.ROUTE_IDS||'0,1,4,0').split(',')){
-   await press('#routeSelect');await press('#twForest');await press('[data-route="'+id+'"]');await press('#lockRoute');
+  for(const id of (process.env.ROUTE_IDS||'forest,repeat').split(',')){
+   await press('#routeSelect');await press('#twForest');await press('#lockRoute');
    await press('#start');
    // A comparison build can run past the regression limit so the slow stage is measured.
    await page.waitForSelector('#loader[hidden],#retryLoad:visible',{state:'attached',timeout:process.env.ROUTE_BUILD?240000:90000});
