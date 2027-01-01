@@ -25,7 +25,7 @@ const rideLog=(()=>{
  }
  function save(){
   if(!session||trip.metres<1)return;
-  const row={...session,metres:trip.metres,rescues},id=row.key;
+  const row={...session,...service.stats,metres:trip.metres,rescues},id=row.key;
   const list=[row,...entries(id).filter(v=>v.date!==row.date)];
   try{localStorage.setItem(id,JSON.stringify(list));memory.delete(id)}
   catch{memory.set(id,list)}
@@ -47,8 +47,13 @@ const rideLog=(()=>{
    }
    const id=key();
    if(memory.has(id))list.append('空間不足，最新紀錄僅暫存於本頁。');
-   for(const v of memory.get(id)||entries(id)){
-    row((v.coast?'水牛坑':'光華坑')+' · '+bikes[v.bike].name,round(v.metres)+' m',new Date(v.date).toLocaleString('zh-TW')+'　'+format(v.seconds)+'　最高 '+round(v.peak)+' km/h　救援 '+v.rescues+' 次')
+   const rows=entries(id);
+   if(rows.length){
+    const total=k=>rows.reduce((sum,r)=>sum+(Number.isFinite(r[k])?r[k]:0),0);
+    row('自由探索 · '+rows.length+' 趟',(total('metres')/1000).toFixed(2)+' km','累積爬升 '+round(total('climb'))+' m　耗油 '+total('used').toFixed(2)+' L　摔車 '+total('falls')+' 次　救援 '+total('rescues')+' 次');
+   }
+   for(const v of rows){
+    row((v.coast?'水牛坑':'光華坑')+' · '+bikes[v.bike].name,round(v.metres)+' m',new Date(v.date).toLocaleString('zh-TW')+'　'+format(v.seconds)+'　最高 '+round(v.peak)+' km/h　救援 '+v.rescues+' 次'+(Number.isFinite(v.used)?'　爬升 '+round(v.climb)+' m　耗油 '+v.used.toFixed(3)+' L　補給 '+v.litres.toFixed(2)+' L　摔車 '+v.falls+' 次　維修 '+v.repairs+' 次':''))
    }
    for(const [bike,b] of bikes.entries())for(const [route,r] of trails.entries())if(!r.free)for(const [weather,w] of climateNames.entries()){
     const config={bike,route,weather},id=rideKey(config),card=rideHistory.get(id),date=first(config);

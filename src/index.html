@@ -65,6 +65,7 @@ if(location.protocol.startsWith('http')){
  <button id="lightsOpen" class="playback" title="播放大燈、尾燈、煞車燈與左右方向燈，可切換座艙查看開關與儀表" aria-pressed="false"><i data-icon="play"></i>看燈號</button>
  <button id="hornListen" class="playback" title="播放所選車款的喇叭聲" aria-pressed="false"><i data-icon="play"></i>聽喇叭</button>
  <button id="audition" class="playback" title="從補油開始，逐檔加速到最高檔再收油" aria-pressed="false"><i data-icon="play"></i>聽聲浪</button>
+ <button id="garageService" title="加油與維修"><i data-icon="trailPath"></i>整備</button>
 </div></div>
 <div id="washTurn" role="group" aria-label="繞車視角">
  <button id="washFront">車頭</button><button id="washRight">右側</button>
@@ -173,7 +174,7 @@ if(location.protocol.startsWith('http')){
 <button type="button" id="hudFold" hidden aria-expanded="true" aria-controls="dash course mapbox raceTools actions" aria-label="收起上方資訊"><i data-icon="down"></i><span>收起</span></button>
 <div id="roomTags" aria-hidden="true"></div>
 <div id="riderTalk" hidden role="status"><b id="riderName"></b><span id="riderWords"></span></div>
-<div id="dash" class="glass"><div class="row"><span id="km">0</span><span id="speedUnit" class="cap">km/h<svg id="signalLamp" aria-label="方向燈" viewBox="0 0 24 16"><path d="M1 5h12V1l10 7-10 7v-4H1z"/></svg></span><span id="gear">N</span></div><div class="bar"><i id="rpmbar"></i></div><div class="row cap"><span id="rpm"></span><span>RPM</span></div><div id="loadMeter" title="油門、轉向與煞車共用輪胎抓地力"><span id="loadLabel">輪胎負荷</span><div><i id="loadInk"></i></div></div><div id="axles" title="前後輪垂直負荷占比"><span id="frontWeight"></span><div><i id="rearInk"></i></div><span id="rearWeight"></span></div><div id="soilLab" hidden></div><div id="weatherKeys"><div id="weatherReadout"></div><button id="beam" title="車燈 (L)" aria-label="車燈"><i data-icon="beam"></i></button></div></div>
+<div id="dash" class="glass"><div class="row"><span id="km">0</span><span id="speedUnit" class="cap">km/h<svg id="signalLamp" aria-label="方向燈" viewBox="0 0 24 16"><path d="M1 5h12V1l10 7-10 7v-4H1z"/></svg></span><span id="gear">N</span></div><div class="bar"><i id="rpmbar"></i></div><div class="row cap"><span id="rpm"></span><span>RPM</span></div><button id="fuelRead" hidden aria-label="油量與車況，開啟補給" title="燃油與車況"></button><div id="loadMeter" title="油門、轉向與煞車共用輪胎抓地力"><span id="loadLabel">輪胎負荷</span><div><i id="loadInk"></i></div></div><div id="axles" title="前後輪垂直負荷占比"><span id="frontWeight"></span><div><i id="rearInk"></i></div><span id="rearWeight"></span></div><div id="soilLab" hidden></div><div id="weatherKeys"><div id="weatherReadout"></div><button id="beam" title="車燈 (L)" aria-label="車燈"><i data-icon="beam"></i></button></div></div>
 <div id="tiltLab" class="glass" hidden><div class="row"><b id="angle"></b><span id="wheelText"></span><span id="metreLift"></span></div><div id="tiltTrack"><i id="tiltNeedle"></i></div></div>
 <div id="course" class="glass"><div id="segment"></div><div id="road"></div><div id="bearing"><svg id="needle" viewBox="0 0 24 24"><path d="M12 1L22 22 12 17 2 22Z"/></svg><span id="targetDist"></span></div><div id="coach" hidden><div class="coachHead"><b id="lessonTitle"></b><span id="lessonEarned" role="status" hidden></span><button id="lessonReview" aria-label="重看關卡說明" aria-keyshortcuts="I" title="暫停並重看本段說明 (I)">關卡說明 <kbd>I</kbd></button></div><span id="lessonText" aria-live="polite"></span></div><div id="progress"></div></div>
 <div id="timebox" class="glass"><div id="raceTools"><button id="pilot" aria-keyshortcuts="U" aria-pressed="false" title="自動駕駛 (U)">自動駕駛 U</button><button id="roomCount" hidden title="查看公開房間的車友"></button></div><div id="clock">00:00.00</div><output id="fps" aria-label="即時幀率">— FPS</output><div id="checks"></div><div id="actions"><button id="horn" type="button" aria-label="按住鳴笛" aria-pressed="false" aria-keyshortcuts="Q" title="按住鳴笛 (Q)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round" aria-hidden="true"><path d="M2 10h5l8-5v14l-8-5H2zM7 10v4M4 14l1 5h3l-1-5"/><path class="waves" d="M18 9q2 3 0 6m3-9q4 6 0 12"/><path class="cross" d="m18 10 4 4m0-4-4 4"/></svg>Q</button><button class="sound" aria-label="聲音開關"></button><button id="rideFly" aria-label="3D 自由飛行" title="暫停騎乘，進入 3D 自由飛行 (F)"><i data-icon="fly"></i> F</button><button id="rideKeys" title="操作說明 (K)" aria-label="操作說明" aria-keyshortcuts="K"><i data-icon="keys"></i><span>操作說明</span></button><button id="rideFull" data-fullscreen aria-label="切換全螢幕" title="切換全螢幕"><i data-icon="full"></i></button><button id="pause" title="暫停 (Esc)" aria-label="暫停"><i data-icon="pause"></i></button><button id="home" title="結束本次騎乘並回到主畫面" aria-label="回到主畫面"><i data-icon="home"></i></button></div></div>
@@ -226,7 +227,7 @@ if(location.protocol.startsWith('http')){
  <div class="grip rightGrip">
   <button id="padStart" data-control="KeyE"><i data-icon="startMotor"></i>發動</button>
   <div id="padCare" hidden></div>
-  <button id="padRescue" data-control="KeyR" aria-label="救援" title="救援"><i data-icon="rescue"></i></button>
+  <button id="padRescue" data-control="KeyR" aria-label="牽車與救援" title="牽車與救援 (J)"><i data-icon="rescue"></i></button>
   <div class="padExtra" id="padLean">
    <button data-control="KeyW"><i data-icon="leanIn"></i>前傾</button>
    <button data-control="KeyS"><i data-icon="leanOut"></i>後傾</button>
@@ -239,6 +240,16 @@ if(location.protocol.startsWith('http')){
  </div>
 </div>
 <div id="guide" class="glass"></div><div id="toast" hidden></div>
+<section id="handling" aria-label="車輛處理" hidden>
+ <header><strong id="handTitle"></strong><span id="handLoad"></span></header>
+ <div id="handStatus" role="status"></div>
+ <div id="handMoves">
+  <button data-move="ArrowLeft">左移</button><button data-move="ArrowUp">前牽</button>
+  <button data-move="ArrowDown">後退</button><button data-move="ArrowRight">右移</button>
+ </div>
+ <button id="handLift" data-move="Space">按住扶車</button>
+ <footer><button id="handKill">熄火</button><button id="handRescue">呼叫救援</button><button id="handExit">回車上</button></footer>
+</section>
 <div id="recovery" hidden><b id="recoveryStage"></b><time id="recoveryTime"></time><i></i></div>
 </div>
 <dialog id="atlas" aria-label="林道地圖，騎乘已暫停" hidden>
@@ -274,7 +285,9 @@ if(location.protocol.startsWith('http')){
   </div>
   <div class="mapTools">
    <button id="mapRoute" title="顯示本次路線" aria-pressed="false">本路線</button>
+   <button id="linkRide" hidden>快速前往</button>
    <button id="mapFit" title="顯示全圖 (0)" aria-pressed="false"><i data-icon="map"></i>全圖</button>
+   <button id="mapSupply" title="依序查看補給點" hidden>補給點</button>
    <button id="mapHere" title="定位並跟隨車輛" aria-pressed="true"><i data-icon="pin"></i>跟隨</button>
    <button class="stepZoom" id="mapOut" aria-label="縮小地圖">−</button>
    <button class="stepZoom" id="mapIn" aria-label="放大地圖">+</button>

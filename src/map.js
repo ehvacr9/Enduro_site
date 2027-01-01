@@ -401,6 +401,13 @@ function updateMini(time,force=false){
  const g=c.getContext('2d',{willReadFrequently:true});
  northDial('mini',f.yaw);
  g.clearRect(0,0,w,h);drawRoads(g,f,true,index);
+ if(plan.corridor)for(const q of linkStations.stops){
+  const pixel=w/m.width;
+  const [u,v]=f.xy(q);
+  if(u<10||v<10||u>w-10||v>h-10)continue;
+  g.save();g.fillStyle='#ffba60';g.beginPath();g.arc(u,v,10*pixel,0,TAU);g.fill();
+  g.fillStyle='#122e29';g.textAlign='center';g.textBaseline='middle';g.font='bold '+round(13*pixel)+'px sans-serif';g.fillText('油',u,v);g.restore()
+ }
  if(!plan.free)plan.targets.forEach((v,i)=>{
   let [x,y]=f.xy(v);if(x< -10||y< -10||x>w+10||y>h+10)return;
   g.fillStyle=i===index?'#ffc455':i<index?'#fb742f':'#fdf8df';
@@ -442,7 +449,7 @@ function topoTile(){
 // 全圖固定比例尺。用林道相對全圖中心的最大半徑，旋轉時所有支線都能留在圖內。
 function chartUnits(){
  const a=atlasState;
- a.unit=max(.018,(min(a.w,a.h)-40)/(a.radius*2));
+ a.unit=plan.corridor?max(.003,(min(a.w,a.h)-100)/12500):max(.018,(min(a.w,a.h)-40)/(a.radius*2));
  a.limit=max(26,6/a.unit)
 }
 function sizeAtlas(){
@@ -494,6 +501,7 @@ function atlasFrame(yaw=mapYaw()){
 }
 function atlasOrigin(dx,dy,baseX,baseZ){
  const a=atlasState;
+ if(plan.corridor){a.x=baseX+dx;a.z=baseZ+dy;return}
  if(plan.coastal){a.x=clamp(baseX+dx,-4300,-3700);a.z=clamp(baseZ+dy,-341,210);return}
  if(plan.lesson){a.x=clamp(baseX+dx,2890,3660);a.z=clamp(baseZ+dy,-110,510);return}
  a.x=clamp(baseX+dx,min(X0,baseX),max(X0+landWidth,baseX));
@@ -522,6 +530,7 @@ function paintAtlas(index){
   g.beginPath();g.arc(x,y,r,0,TAU);g.fillStyle=tint;g.fill();g.strokeStyle=edge;g.lineWidth=lw;g.stroke()
  }
  let blocked=[[0,h-41,104,h],[w-94,h-41,w,h]];
+ if(plan.free&&!plan.coastal)blocked.push([w/2-160,0,w/2+160,70]);
  const add=(x,y,u,v)=>blocked.push([x-u,y-v,x+u,y+v]);
  const ok=(x,y,u,v)=>inside(x-u,y-v,4)&&inside(x+u,y+v,4)&&!blocked.some(([l,t,r,b])=>x+u>l&&x-u<r&&y+v>t&&y-v<b);
  let [px,py]=xy(p);add(px,py,18,18);
@@ -556,19 +565,30 @@ function paintAtlas(index){
   [span(9,.4),'下坡右線',-1],[span(11,.29),'下電塔',1],[tracks[11].pins[18],'電塔底',-1],[marks[54],'竹林休息區',1],
   [span(13,.24),'奶瓶下坡',-1],[span(13,.89),'阿華坡',1],[span(14,.68),'鬼爪 XC',1],[pin.east,'主線大電塔',1],
   [span(15,.36),'ADV 電塔',-1],[marks[115]+9,'兒童坡',1],[span(17,.54),'XC 西側線',1],[span(19,.55),'西稜外線',1],[span(20,.46),'山腰聯絡道',-1],[span(21,.59),'南溝折返',1],[span(22,.55),'鬼爪東支',-1],[span(23,.57),'東塔迴圈',1],[span(24,.5),'西稜內彎',1]];
+ const stationLabels=new Set();
  function badge(x,y,text,dir,active=false){
   g.font='bold '+(active?14:w<550?12:13)+'px "Microsoft JhengHei",sans-serif';
   let u=g.measureText(text).width/2+7.5;
-  for(let [dx,dy] of [[0,dir*23],[u+13,0],[-u-13,0],[0,-dir*24],[u+11,dir*21],[-u-11,dir*21]]){
+  for(let [dx,dy] of [[0,dir*(active?39:23)],[u+(active?25:13),0],[-u-13,0],[0,-dir*24],[u+11,dir*21],[-u-11,dir*21]]){
    let X=x+dx,Y=y+dy;if(!ok(X,Y,u+2,13))continue;
    add(X,Y,u+2,13);
+   if(active){g.beginPath();g.moveTo(x,y);g.lineTo(X,Y);g.strokeStyle='#ffce75';g.lineWidth=1.5;g.stroke()}
    g.fillStyle=active?'#ffce75':'#0b2224dc';g.beginPath();g.roundRect(X-u,Y-11,u*2,22,5);g.fill();
-   g.textAlign='center';g.textBaseline='middle';g.fillStyle=active?'#0b2525':'#f0f6e9';g.fillText(text,X,Y);return
+   g.textAlign='center';g.textBaseline='middle';g.fillStyle=active?'#0b2525':'#f0f6e9';g.fillText(text,X,Y);return true
   }
  }
  if(publicRoom.active)publicRoom.chart(g,xy,w,h,blocked);
  if(next&&(!plan.lesson||index<plan.targets.length-1))badge(...xy(next),plan.lesson?'第 '+pad(index+1)+' 段':'CP '+pad(index+1),1,true);
+ const gate=journey.exitPin();
+ if(gate){const [u,v]=xy(gate);if(inside(u,v,5)){dot(u,v,5,'#73ffcb');badge(u,v,gate.label,1)}}
+ if(plan.free)for(const q of service.stations(plan)){
+  const [x,y]=xy(q);
+  if(inside(x,y,5)){
+   dot(x,y,5,'#ffce75');if(badge(x,y,'補給 · '+q.name,-1,true))stationLabels.add(q.name)
+  }
+ }
  for(let [s,name,dir] of items){
+  if(stationLabels.has(name))continue;
   let [x,y]=xy(at(s));if(inside(x,y,5)&&(a.zoom>1.36||w>760||!['右岸','谷底'].includes(name)))badge(x,y,name,dir)
  }
   // 以車身航向畫箭頭，不取相機視角或規劃路線。倒退回頭時也指向前輪。
@@ -652,7 +672,8 @@ function openAtlas(){
  $('miniOpen').setAttribute('aria-expanded','true');$('atlas').classList.toggle('roaming',!!plan.free);
  $('mapRoute').hidden=!!plan.free||!plan.nodes?.length;
  $('mapTitle').textContent=plan.short+'　'+kmText(plan);
- forestGuide.render();sizeAtlas()
+ $('mapSupply').hidden=!plan.free;atlasState.supply=0;
+ journey.menu();forestGuide.render();sizeAtlas()
 }
 function closeAtlas(){
  if(!atlasState.open)return;
@@ -664,6 +685,14 @@ function closeAtlas(){
 }
 $('atlas').oncancel=e=>{e.preventDefault();closeAtlas()};
 $('atlasExit').onclick=closeAtlas;
+$('mapSupply').onclick=()=>{
+ const a=atlasState,spots=service.stations(plan);
+ if(!spots.length)return;
+ const q=spots[a.supply++%spots.length];
+ a.pan=a.wheel=null;a.follow=a.route=a.full=false;
+ a.x=q.x;a.z=q.z;a.zoom=clamp(min(a.w,a.h)/160/a.unit,1,a.limit);
+ refreshAtlas()
+};
 // 小地圖跟著車身，不平移。雙指只改比例，兩指都離開後才接受下一次點按。
 const miniOpen=$('miniOpen');
 if(touchRide){

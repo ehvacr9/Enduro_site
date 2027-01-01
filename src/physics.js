@@ -81,6 +81,7 @@ function contactRide(h,init=false){
   const impact=max(front.impact*(1-noseLight),rear.impact);
   if(impact>1.27&&(wasAir||impact>3.2)){
    p.kick=max(p.kick,clamp((impact-1.2)*.059,0,.53));
+   if(impact>5.5)service.damage('land',(impact-5)*.018);
    p.touchdown=.132;hit('land',clamp((impact-.65)*.161,.12,1.28))
   }
  }
@@ -334,7 +335,7 @@ function groundPush(h,held,soil){
  // 單次蹬地有明顯的推、滑、換腳三段。前輪朝上坡時向後較容易。
  let mass=pow(139/b.mass,.41),grade=sin(p.roadPitch);
  let footing=clamp(.48+.52*soil.traction-.31*soil.sub-.11*soil.mud-.12*p.brush,.34,1);
- let effort=clamp(1+1.87*grade,.27,1.19);
+ let effort=clamp(1+1.87*grade*(grade<0?b.mass/139:1),.15,1.19);
  let pulse=1-.32*cos(w.phase*TAU*2+.32);
  let goal=.865*mass*effort*footing*pulse;
  if(w.blocked>0)goal=0;
@@ -480,6 +481,7 @@ function manualShift(up){
  }
 }
 function restartMotor(){
+ if(service.empty()){tell('燃油耗盡 · 請補給或呼叫救援',3);return}
  if(!p.stalled||p.fall||p.backTime||p.recovery)return;
  if(!p.neutral&&!keys.Space&&!p.pilot){tell(stallHint,3);return}
  if(publicRoom.active)publicRoom.startSound(p.ignitionPending);
@@ -538,7 +540,9 @@ function clutchStep(h,brake){
  p.launchLoad=launchLoad();
  const locked=!p.neutral&&!p.stalled&&!p.cranking&&!p.air&&(p.v<.16||p.launchLoad>.48)&&p.pressure>.96&&!p.shift;
  p.stallTime=locked?p.stallTime+h:0;
- if(p.stallTime>.42){
+ const uphill=clamp(sin(p.roadPitch),0,.55);
+ const grace=plan.free?clamp(.42-uphill*(.24+.18*b.mass/145),.19,.42):.42;
+ if(p.stallTime>grace){
   p.stalled=true;p.rpm=p.throttle=p.impulse=0;
   // 與歸零的轉速、發動鍵一起顯示。退車時先保留離合器提示。
   p.restartNotice=true
@@ -566,7 +570,7 @@ function driveTrain(h,v){
  p.rpm=approach(p.rpm,clamp(goal,b.idle,b.rev)*(1-.5*p.launchLoad),follow,h)
 }
 function driveAccel(g,rpm){
- return engineNm(b,rpm)*b.eff*b.ratios[g]/(b.back*b.movingMass)
+ return service.power*engineNm(b,rpm)*b.eff*b.ratios[g]/(b.back*b.movingMass)
 }
 // 輪胎可用抓地力隨溼度與負重改變。用同一個橢圓限制縱向加減速與側向轉彎，單位為 m/s²。
 // The caller consumes these fields before the next substep.
@@ -576,7 +580,7 @@ function resolveTires(h,go,brake,v,mat,soil,soft,loose){
  p.rearShare=rearShare();
  const bite=clamp(1-(p.rearShare-.52)*.67,.68,1.14);
  const offroad=loose&&(selected===2||selected===9||selected===15||selected===16||selected===18);
- const rubber=b.grip*p.rootGrip*soil.traction;
+ const rubber=service.grip*b.grip*p.rootGrip*soil.traction;
  const grip=clamp(rubber*(soft&&selected===5?.46:mat[1])*(1-.21*p.lift),.12,1.22);
  const full=driveAccel(p.gear-1,p.rpm);
  const limiter=1-smooth(.973,1.013,v/b.road[p.gear-1]);
@@ -684,6 +688,7 @@ function edgeContact(edge,x,z,speed,flightY){
 function confineRide(h){
  const ex=p.walls[0],ez=p.walls[1];
  ex.age+=h;ez.age+=h;ex.quiet+=h;ez.quiet+=h;
+ if(plan.corridor)return corridor.fence();
  if(plan.coastal)return coastMap.fence();
  if(plan.lesson){p.walk.atEdge=false;return lessonFence(ex)}
  const pad=model.l+max(model.frontR,model.rearR);
@@ -766,6 +771,7 @@ function rideStep(h){
  }
  p.kick*=exp(-h*9);if(p.backTime){turnOverStep(h);return}
  if(p.recovery){recoveryStep(h);return}
+ if(p.hand){handlingStep(h);return}
  if(p.fall){crashStep(h);return}
  const buttons=keys.ArrowRight||keys.ArrowLeft;
  const tilt=buttons?0:keys.tilt||0;
@@ -850,7 +856,7 @@ function rideStep(h){
   p.pinned=0;p.pinX=p.x;p.pinZ=p.z
  }else if((p.pinned+=h)>.76){
   if(plan.lesson){if(!p.lessonBlock)lessonObstacle('車輛卡住')}
-  else tell('受困時按 R　返回最近路線節點',2.5);
+  else tell(touchRide?'受困時點救援圖示，可側移脫困':'按 J 側移脫困，或按 R 救援',2.5);
   p.pinned=-1.9
  }
  let near=nearest(p.x,p.z);

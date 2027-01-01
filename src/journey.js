@@ -1,0 +1,188 @@
+// A gate maps the incoming tangent into the next local coordinate frame.
+const journey=(()=>{
+ const road=corridor.route,forest=()=>trails[forestIndex],coast=()=>coastMap.load();
+ let forestSign,coastSign,lastStation,gate,prepared=false;
+ const along=(q,x=p.x,z=p.z)=>(x-q.x)*q.fx+(z-q.z)*q.fz;
+ const lateral=(q,x=p.x,z=p.z)=>(z-q.z)*q.fx-(x-q.x)*q.fz;
+ function ready(){
+  if(!plan.free||publicRoom.active)return;
+  gate=at(tracks[31].pins[6]);
+  if(!forestSign)forestSign=linkStations.sign(world,gate.x-4,gate.y,gate.z,gate.heading,'↑ 水牛坑 16 km');
+  forestSign.visible=!plan.coastal;
+  if(plan.coastal&&!plan.corridor){
+   const q=plan.spots[0];
+   if(!coastSign)coastSign=linkStations.sign(world,q.x+q.fz*5,q.y,q.z-q.fx*5,q.heading,'光華坑 · 16 km');
+   coastSign.visible=true
+  }
+  if(coastSign)coastSign.visible=plan===coastMap.route;
+  if(plan!==road){
+   const current=plan;
+   const warm=()=>{
+    if(current===plan&&!publicRoom.active&&mode==='ride')corridor.warm(current.coastal)
+   };
+   if(window.requestIdleCallback)window.requestIdleCallback(warm,{timeout:1800});
+   else setTimeout(warm,600)
+  }
+  forestSign.updateMatrixWorld(true);coastSign?.updateMatrixWorld(true)
+ }
+ function park(){
+  if(forestSign)forestSign.visible=false;
+  if(coastSign)coastSign.visible=false;
+  lastStation=null
+ }
+ function place(next,target,incoming,reverse=false,quick=false,offset=0){
+  const q=target,heading=q.heading+(reverse?PI:0);
+  const turn=heading-incoming,side=quick?0:clamp(offset,-2,2);
+  if(next===road)corridor.enter();
+  else if(plan===road)corridor.stop();
+  plan=next;coastMap.show(plan===coastMap.route);
+  if(quick){
+   resetState(q.s,true);
+  }else{
+   const vx=p.vx,vz=p.vz;
+   p.vx=vx*cos(turn)-vz*sin(turn);p.vz=vx*sin(turn)+vz*cos(turn);
+   p.pilot=null;p.heading=delta(p.heading+turn)
+  }
+  p.x=(q.entryX??q.x)+side*cos(heading);p.z=(q.entryZ??q.z)+side*sin(heading);
+  p.safeX=p.x;p.safeZ=p.z;p.lastBay=null;
+  const hit=nearest(p.x,p.z);p.s=hit.s;p.d=hit.d;p.distance=hit.dist;
+  p.surface=surfaceAt(hit.s,hit.d,hit.dist,p.x,p.z);
+  if(quick)p.heading=heading;
+  contactRide(0,true);camReset=true;clearSpray();rememberRide();
+  if(next===road)corridor.stream();
+  lastStation=q.gas?q:null;ready();
+  $('routeLabel').textContent=plan.short;$('routeDist').textContent=kmText(plan);
+  atlasState.follow=true;atlasState.configured=false;trip.vehicle=null;recordTrip();
+  tell(target.gas?target.name+' · 點油量加油':plan.title,3)
+ }
+ function arrive(){
+  const next=coast();
+  place(next,next.spots[0],road.nodes.at(-1).heading,false,false,lateral(road.nodes.at(-1)))
+ }
+ function cross(){
+  if(!plan.free||publicRoom.active||p.fall||p.recovery||p.hand||!gate)return;
+  if(plan===road){
+   const end=road.nodes.at(-1),m=p.s-road.spawn.s;
+   if(!prepared&&road.len-m<300){
+    coast();coastMap.show(true);coastMap.show(false);prepared=true
+   }
+   if(m>road.len-2&&along(end)>=0)return arrive();
+   if(m<2&&along(road.spawn)<0)return place(forest(),gate,road.spawn.heading+PI,true,false,-lateral(road.spawn));
+   const station=linkStations.stops.find(a=>abs(a.s-p.s)<95);
+   if(station!==lastStation){
+    if(station)tell(station.name+' · 駛入站區後點油量補給',5);
+    lastStation=station
+   }
+   return
+  }
+  if(p.pilot||p.walk.speed||p.v<.1)return;
+  if(!plan.coastal&&abs(lateral(gate))<5&&along(gate)>-26&&along(gate)<-22&&cos(p.heading-gate.heading)>.5&&!p.gateNotice){
+   p.gateNotice=true;tell('前方直行 · 林口聯絡道往水牛坑',3)
+  }
+  if(plan.coastal){
+   const q=plan.spots[0];
+   if(abs(lateral(q))<4&&along(q)<-1&&along(q)>-4&&cos(p.heading-q.heading)<-.4){
+    corridor.build();place(road,corridor.point(road.spawn.s+road.len-3),q.heading+PI,true,false,-lateral(q))
+   }
+  }else if(abs(lateral(gate))<3.8&&along(gate)>=0&&along(gate)<2&&cos(p.heading-gate.heading)>.5){
+   corridor.build();place(road,corridor.point(road.spawn.s+2),gate.heading,false,false,lateral(gate))
+  }
+ }
+ // Estimate access to the gate on the local trail network. Sample every 3 m,
+ // connect adjacent branches at shared junctions, and cache distances to the gate.
+ const access=new Map();
+ function local(origin){
+  if(hypot(origin.x-p.x,origin.z-p.z)<4)return hypot(origin.x-p.x,origin.z-p.z);
+  if(!access.has(plan)){
+   const cells=new Map(),nodes=[];
+   const join=(a,b)=>{if(a&&b){a.links.push(b);b.links.push(a)}};
+   for(const line of plan.coastal?plan.lines:tracks.map(t=>t.list)){
+    let prev;
+    for(const q of line){
+     if(prev&&hypot(prev.x-q.x,prev.z-q.z)<3&&q!==line.at(-1))continue;
+     const n={x:q.x,z:q.z,links:[],d:Infinity},i=floor(q.x/5),j=floor(q.z/5);
+     join(n,prev);prev=n;
+     for(let u=i-1;u<=i+1;u++)for(let v=j-1;v<=j+1;v++)
+      for(const b of cells.get(u+':'+v)||[])if(hypot(b.x-n.x,b.z-n.z)<4)join(n,b);
+     const k=i+':'+j;if(!cells.has(k))cells.set(k,[]);
+     cells.get(k).push(n);nodes.push(n)
+    }
+   }
+   const dist=n=>hypot(n.x-origin.x,n.z-origin.z);
+   const first=nodes.reduce((a,b)=>dist(a)<dist(b)?a:b),queue=[first];first.d=dist(first);
+   for(let i=0;i<queue.length;i++){
+    const a=queue[i];a.pending=false;
+    for(const b of a.links){
+     const d=a.d+hypot(b.x-a.x,b.z-a.z);
+     if(d+.001>=b.d)continue;
+     b.d=d;if(!b.pending){queue.push(b);b.pending=true}
+    }
+   }
+   access.set(plan,nodes.filter(n=>Number.isFinite(n.d)))
+  }
+  const distance=n=>hypot(n.x-p.x,n.z-p.z);
+  const n=access.get(plan).reduce((a,b)=>distance(a)<distance(b)?a:b);
+  return n.d+distance(n)
+ }
+ function legs(dest){
+  const parts=[];
+  const start=plan===road?p.s:plan.coastal?road.spawn.s+road.len:road.spawn.s;
+  if(plan!==road){
+   const origin=plan.coastal?plan.spots[0]:gate;
+   const distance=local(origin);
+   if(distance)parts.push({distance,grade:clamp((getHeight(origin.x,origin.z)-p.height)/distance,-.3,.3),dirt:true})
+  }else{
+   const q=corridor.point(start);
+   parts.push({distance:hypot(p.x-q.x,p.z-q.z),grade:0})
+  }
+  const dir=Math.sign(dest.s-start);
+  let a=corridor.point(start);
+  while(abs(dest.s-a.s)>.001){
+   const distance=min(40,abs(dest.s-a.s)),b=corridor.point(a.s+distance*dir);
+   parts.push({distance,grade:(b.y-a.y)/distance,dirt:a.name==='水牛坑土路'});a=b
+  }
+  if(dest.gas){
+   const bay=linkStations.apron(p.x,p.z);
+   if(bay?.a===dest&&bay.along>=4&&bay.edge<=0)return [{distance:hypot(dest.entryX-p.x,dest.entryZ-p.z),grade:0}];
+   parts.push({distance:dest.distance-11,grade:0})
+  }
+  return parts
+ }
+ function open(){
+  closeAtlas();pauseRide();corridor.build();
+  const places=[{name:'光華坑入口',s:road.spawn.s},...linkStations.stops,{name:'水牛坑西口',s:road.spawn.s+road.len}];
+  showBox('快速前往','<section id="quickTrip"><select aria-label="目的地" id="tripTarget"></select><div id="tripCost"></div><div id="tripAdvice" role="status"></div><div class="svcActions"><button id="tripRide">自行騎往</button><button id="tripTruck">貨車載往</button></div></section>','取消',hideBox);
+  const select=$('tripTarget');
+  places.forEach((q,i)=>select.add(new Option(q.name,i)));
+  select.value=plan.coastal&&!plan.corridor?'0':'3';
+  function draw(){
+   const dest=places[+select.value],parts=legs(dest),q=service.estimate(parts);
+   const busy=p.v>.25||p.pilot||p.recovery||p.hand||p.fall||p.air||p.cranking||p.walk.speed;
+   $('tripCost').textContent=(q.metres/1000).toFixed(2)+' km · 預估耗油 '+q.used.toFixed(2)+' L · 輪胎磨耗 '+(100*q.tires).toFixed(2)+'% · 引擎磨耗 '+(q.engine*100).toFixed(2)+'%';
+   const warning=[q.low?(q.fuel<=0?'途中會沒油，建議先加油':'預計低油量，建議先加油'):'',q.worn?'磨耗過高，建議先維修':''].filter(Boolean);
+   $('tripAdvice').textContent=busy?'請先停穩並關閉自動駕駛。':warning.length?warning.join('。')+'，或用貨車載往。':'抵達後剩 '+q.fuel.toFixed(2)+' L · 車況 '+round(q.health*100)+'%　貨車不耗油、不磨損。';
+   $('tripRide').disabled=!!busy||q.blocked||q.metres<1;
+   $('tripTruck').disabled=!!busy||q.metres<1;
+   function depart(truck){
+    if(mode!=='pause'||busy)return;
+    const next=dest.gas?road:dest===places[0]?forest():coast();
+    if(!truck){
+     const cost=service.travel(parts);if(!cost)return;
+     trip.metres+=cost.metres;mileage+=cost.metres;rideLog.tick(cost.seconds)
+    }
+    const target=dest.gas?dest:next.coastal?next.spots[0]:gate;
+    place(next,target,0,next===forest(),true);hideBox()
+   }
+   $('tripRide').onclick=()=>depart(false);$('tripTruck').onclick=()=>depart(true)
+  }
+  select.onchange=draw;draw()
+ }
+ function menu(){
+  const btn=$('linkRide');btn.hidden=!plan.free||publicRoom.active;btn.onclick=open
+ }
+ function exitPin(){
+  if(!plan.free||plan.corridor||publicRoom.active||!gate)return null;
+  return plan.coastal?{...plan.spots[0],label:'往光華坑'}:{...gate,label:'往水牛坑'}
+ }
+ return {ready,park,menu,cross,arrive,legs,exitPin}
+})();

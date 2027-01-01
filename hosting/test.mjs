@@ -7,7 +7,14 @@ import './publish.mjs';
 
 // Scan the files players actually receive, including the generated guide.
 for(const name of ['index.html','game.js','styles.css','guide.html']){
- const text=readFileSync('dist/'+name,'utf8');
+ let text=readFileSync('dist/'+name,'utf8');
+ // J now opens manual bike handling. Reject any additional J bindings.
+ if(name==='game.js'){
+  for(const binding of ["if(k==='KeyJ'){toggleHandling();return true}","'KeyR','KeyJ','KeyM'","rideButtonDown({code:plan.free&&!p.pilot?'KeyJ':'KeyR'})"]){
+   assert.ok(text.includes(binding),'Missing handling shortcut '+binding);
+   text=text.replace(binding,'')
+  }
+ }
  assert.doesNotMatch(text,/排行榜|排名|上榜|查榜|名次|計時憑證|\bKeyJ\b|\b(?:finishRanks|rideRanks|pauseRanks|rankResult|rankList)\b/,name)
 }
 

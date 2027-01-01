@@ -49,9 +49,9 @@ function audit({v,scope,required,extra}){
  const visible=e=>e&&e.getBoundingClientRect().width>0&&e.getBoundingClientRect().height>0&&getComputedStyle(e).visibility==='visible';
  const label=e=>e.id||e.dataset.control||e.getAttribute('aria-label')||e.textContent.trim().slice(0,12)||e.className||e.tagName;
  const near=(a,b)=>Math.abs(a-b)<=1;
- const scene=document.querySelector('#scene').getBoundingClientRect();
+ const scene=document.querySelector('#scene,#survey canvas:not([hidden])').getBoundingClientRect();
  if(!near(scene.left,0)||!near(scene.top,0)||!near(scene.width,v.width)||!near(scene.height,v.height))issues.push('canvas '+JSON.stringify(scene));
- if(v.screenHeight){
+ if(v.screenHeight&&scope!=='#survey'){
   // Measure the game surface and the clipped host separately, before any rotation.
   for(const id of ['back','menu']){
    const r=document.getElementById(id).getBoundingClientRect();
@@ -137,7 +137,7 @@ function audit({v,scope,required,extra}){
 // Windows WebKit screenshots omit accelerated layers. Copy the original WebGL
 // frame at capture time, in its original stacking context. Never change hit testing.
 function copyFrame(){
- const el=document.getElementById('scene'),s=getComputedStyle(el);
+ const el=document.querySelector('#scene,#terrain3d'),s=getComputedStyle(el);
  if(!el.clientWidth||s.display==='none')return false;
  const mirror=document.createElement('canvas');
  mirror.width=el.width;mirror.height=el.height;mirror.id='qa-frame';
@@ -168,6 +168,7 @@ async function exercise(browser,id,[device,...sizes]){
  page.on('requestfailed',r=>fault('request failed '+r.url().slice(0,140)));
  await page.route(/^https?:/,route=>{
   const url=new URL(route.request().url()),key=url.pathname.slice(1)||'index.html';
+  if(process.env.QA_LINKOU==='1'&&url.origin===origin&&/^(vendor\/three\.min\.js|src\/world-geo\.js|world\/linkou\/(index\.html|viewer\.js|overview\.js|arteries\.js|roads\/\d+-\d+\.js))$/.test(key))return route.fulfill({path:key});
   if(key==='v1/room')return route.fulfill({json:{players:[[1,'測試車友',0],[2,'測試車友二',2]],limit:50,full:false}});
   if(url.origin!==origin||!/^(index\.html|styles\.css|game\.js|three\.min\.js|previews\/\d+\.webp)$/.test(key)){
    fault('unexpected request '+url.pathname);return route.fulfill({status:404})
@@ -207,6 +208,41 @@ async function exercise(browser,id,[device,...sizes]){
      const s=spur?span(26,.24):marks[115]+4;
      clearKeys();resetState(s);started=true;rememberRide();p.nav=null;camReset=true
     };
+    window.qaTripMetres=()=>{trip.metres=100};
+    window.qaSvc=()=>({...service.stats,empty:!!service.empty(),power:service.power,grip:service.grip});
+    window.qaHit=()=>service.damage('impact',.2);
+    window.qaHand=()=>({down:!!p.fall,hand:!!p.hand,m:trip.metres,off:p.stalled,rescues,tow:!!p.recovery,gear:p.gear});
+    window.qaReturn=()=>{
+     const q=plan.spots[0];
+     resetState(q.s);p.heading=q.heading+PI;p.v=5;p.vx=sin(p.heading)*5;p.vz=-cos(p.heading)*5;p.neutral=false;
+     for(let i=0;i<65&&!plan.corridor;i++){simulate(step);recordTrip();journey.cross()}
+     if(!plan.corridor)return ['coast',p.x,p.z,p.v];
+     resetState(plan.spawn.s+.4);p.heading+=PI;p.v=4;p.vx=sin(p.heading)*4;p.vz=-cos(p.heading)*4;p.neutral=false;
+     for(let i=0;i<40&&plan.corridor;i++){simulate(step);recordTrip();journey.cross()}
+     return [!!plan.coastal,p.v]
+    };
+    window.qaDry=()=>{
+     resetState(launchS);service.tick(1e8);rememberRide();recordTrip()
+    };
+    window.qaPass=()=>{
+     resetState(tracks[31].pins[6]-.45);started=true;p.v=4;p.neutral=false;p.vx=sin(p.heading)*4;p.vz=-cos(p.heading)*4;
+     for(let i=0;i<40&&!plan.corridor;i++){simulate(step);recordTrip();journey.cross()}
+     return [plan.short,p.v,p.x,p.z]
+    };
+    window.qaDriveLink=()=>{
+     togglePilot();
+     let distance=0;
+     for(let k=0;k<180000&&p.pilot&&!p.fall;k++){
+      pilotStep(1/30);recordTrip();
+      if(plan.corridor&&k%30===0){corridor.stream();journey.cross()}
+      distance=plan.corridor?p.s-plan.spawn.s:corridor.route.len;
+      if(!Number.isFinite(distance))throw Error('invalid road position')
+     }
+     return {distance,metres:trip.metres,fall:p.fall,pilot:!!p.pilot}
+    };
+    window.qaRoadVisible=()=>corridor.visible;
+    window.qaLink=()=>[!!plan.corridor,!!plan.coastal,corridor.count,p.x,p.z,p.height,trip.metres];
+    window.qaTip=()=>{resetState(launchS);started=true;tipOver('測試',1,'tip')};
     window.qaGuided=()=>guideGroup.visible&&arrows.count>0;
     window.qaCross=()=>{
      resetState(finish);started=true;navigate(step);
@@ -223,7 +259,7 @@ async function exercise(browser,id,[device,...sizes]){
   if(windows){
    const get=HTMLCanvasElement.prototype.getContext;
    HTMLCanvasElement.prototype.getContext=function(type,opts){
-    if(this.id==='scene'&&type.startsWith('webgl'))opts={...opts,preserveDrawingBuffer:true};
+    if((this.id==='scene'||this.id==='terrain3d')&&type.startsWith('webgl'))opts={...opts,preserveDrawingBuffer:true};
     return get.call(this,type,opts)
    }
   }
@@ -301,7 +337,7 @@ async function exercise(browser,id,[device,...sizes]){
    }
    if(process.platform==='win32'){
     const drawn=await page.evaluate(copyFrame);
-    if(!drawn&&['garage','ride','trail','kids-face','kids-spur','flight','kit','kit-long','kit-guide','wash','steering','brief','pause'].includes(name))result.issues.push('empty WebGL frame')
+    if(!drawn&&['linkou-3d','garage','ride','trail','kids-face','kids-spur','flight','kit','kit-long','kit-guide','wash','steering','brief','pause'].includes(name))result.issues.push('empty WebGL frame')
    }
    try{await page.screenshot({path:out+'/'+file,scale:'css',timeout:20000})}
    finally{await page.evaluate(()=>document.getElementById('qa-frame')?.remove())}
@@ -321,6 +357,21 @@ async function exercise(browser,id,[device,...sizes]){
   await shot(name,'#modal','#close '+required,extra);await tap('#close')
  };
  try{
+  if(process.env.QA_LINKOU==='1'){
+   await page.goto(origin+'/world/linkou/index.html');
+   await page.waitForSelector('#waiting',{state:'hidden',timeout:30000});
+   const view=name=>shot(name,'#survey','#all #coast #forest #roads #tilt #plus #minus');
+   await view('linkou');
+   for(const place of ['forest','coast']){
+    await tap('#'+place);
+    await page.waitForFunction(()=>document.querySelector('#detail').textContent.includes('詳細路網'));
+    await view(place+'-detail')
+   }
+   await tap('#plus');await tap('#minus');await tap('#roads');await tap('#tilt');
+   if(await page.isVisible('#terrain3d'))await view('linkou-3d');
+   else console.log('WebGL unavailable');
+   return
+  }
   await page.goto(origin+'/',{timeout:60000});
   assert.equal(await page.locator('#turnPrompt').count(),0);
   if(current.screenHeight)await resize(upright);
@@ -338,6 +389,77 @@ async function exercise(browser,id,[device,...sizes]){
   await tap('#routeSelect');await wait('#island[open]');
   await shot('taiwan','#island','#twForest #twCoast #islandExit #twSchool','.twTag:not(.live)');
   await tap('#twForest');await wait('#beginnerRoute');
+  if(process.env.QA_CORRIDOR==='1'){
+   await tap('#lockRoute');await tap('#start');await wait('#chooseArrows',180000);
+   await tap('#chooseArrows');await wait('#padStart',180000);
+   await page.waitForFunction(()=>qaRide().mode==='ride');
+   await tap('#miniOpen');await wait('#linkRide');await shot('link-start','#atlas','#atlasExit #linkRide #mapSupply');
+   await tap('#linkRide');await wait('#tripRide');await shot('quick-trip','#modal','#tripRide #tripTruck #tripTarget #accept #close');
+   await page.selectOption('#tripTarget','1');await tap('#tripRide');await settle();
+   assert.deepEqual(await page.evaluate(()=>qaLink().slice(0,3)),[true,true,9]);
+   await shot('fuel-stop','#hud','#fuelRead #pause');await tap('#fuelRead');await wait('#refuel');
+   await shot('pump','#modal','#refuel #accept');await tap('#refuel');assert.ok(await page.evaluate(()=>qaSvc().litres>0));await tap('#accept');
+   const truck=await page.evaluate(()=>qaLink()[6]);
+   await tap('#miniOpen');await tap('#linkRide');await page.selectOption('#tripTarget','0');await tap('#tripTruck');await settle();
+   assert.equal(await page.evaluate(()=>qaLink()[6]),truck);
+   console.log('gate',await page.evaluate(()=>qaPass()));await settle();
+   assert.deepEqual(await page.evaluate(()=>qaLink().slice(0,3)),[true,true,9]);
+   await shot('highway','#hud','#miniOpen #padGas #pause');
+   const traversal=await page.evaluate(()=>qaDriveLink());console.log('traversal',traversal);
+   assert.ok(traversal.distance>16080&&!traversal.pilot&&!traversal.fall&&traversal.metres>16000);
+   await settle();assert.deepEqual(await page.evaluate(()=>[...qaLink().slice(0,2),window.qaRoadVisible()]),[false,true,false]);
+   await shot('west-gate','#hud','#miniOpen #padGas');
+   const back=await page.evaluate(()=>qaReturn());console.log('return gates',back);assert.equal(back[0],false);assert.ok(back[1]>0);
+   await page.evaluate(()=>qaDry());await settle();await tap('#miniOpen');await tap('#linkRide');await wait('#tripTruck');
+   await shot('low-fuel','#modal','#tripRide #tripTruck #tripTarget #accept');
+   assert.ok(await page.isDisabled('#tripRide'));assert.ok(await page.isEnabled('#tripTruck'));return
+  }
+  if(process.env.QA_SERVICE==='1'){
+   await tap('#lockRoute');await tap('#garageService');await wait('#svcMeters');
+   await shot('service','#modal','#refuel #repairBike #accept #close');
+   await tap('#accept');await tap('#start');await wait('#chooseArrows',180000);
+   await tap('#chooseArrows');await wait('#padStart',180000);
+   await page.waitForFunction(()=>qaRide().mode==='ride');
+   await tap('#padStart');await page.waitForFunction(()=>qaSvc().used>.00005);
+   await page.evaluate(()=>qaHit());assert.ok(await page.evaluate(()=>qaSvc().power<1&&qaSvc().grip<1));
+   await shot('fuel','#hud','#fuelRead #miniOpen #pause #padGas','#dash,#course');
+   await tap('#miniOpen');await wait('#atlas[open]');await tap('#mapSupply');await tap('#mapSupply');await shot('stations','#atlas','#atlasExit #mapSupply');await tap('#atlasExit');
+   await tap('#fuelRead');await wait('#svcMeters');await shot('supply','#modal','#refuel #repairBike #accept');
+   await tap('#refuel');await tap('#repairBike');
+   assert.ok(await page.evaluate(()=>qaSvc().litres>0&&qaSvc().repairs===1&&qaSvc().power===1&&qaHand().off));
+   await tap('#accept');await page.evaluate(()=>qaTripMetres());
+   await tap('#home');await tap('#confirmOK');await wait('#start');await tap('#collect');await wait('#rideList');
+   assert.match(await page.innerText('#rideList'),/維修 1 次/);
+   await shot('ride-log','#modal','#rideList #close');return
+  }
+  if(process.env.QA_HAND==='1'){
+   await tap('#lockRoute');await tap('#start');await wait('#chooseArrows',180000);
+   await tap('#chooseArrows');await wait('#padStart',180000);
+   await page.waitForFunction(()=>qaRide().mode==='ride');
+   await tap('#padStart');await page.waitForFunction(()=>!qaHand().off);await page.waitForTimeout(2400);
+   await tap('#padRescue');await wait('#handKill');
+   await shot('handling','#handling','#handKill #handExit #handRescue #handMoves');
+   await tap('#handKill');assert.ok(await page.evaluate(()=>qaHand().off));
+   async function holdButton(selector,done){
+    const box=await page.locator(selector).boundingBox();
+    await page.mouse.move(box.x+box.width/2,box.y+box.height/2);await page.mouse.down();
+    try{await page.waitForFunction(done,null,{timeout:30000})}finally{await page.mouse.up()}
+   }
+   await holdButton('[data-move=ArrowUp]',()=>qaHand().m>.08);
+   for(const code of ['ArrowDown','ArrowRight','ArrowLeft']){
+    const before=await page.evaluate(()=>qaHand().m);
+    await page.keyboard.down(code);
+    try{await page.waitForFunction(m=>qaHand().m>m+.05,before,{timeout:12000})}
+    finally{await page.keyboard.up(code)}
+   }
+   await tap('#handExit');await page.evaluate(()=>qaTip());await wait('#handLift');
+   await shot('lift','#handling','#handLift #handRescue');
+   await holdButton('#handLift',()=>!qaHand().down);
+   assert.deepEqual(await page.evaluate(()=>[qaHand().off,qaHand().rescues]),[true,0]);
+   await tap('#handRescue');await wait('#recovery');
+   await page.waitForFunction(()=>qaHand().rescues===1&&!qaHand().tow,null,{timeout:45000});
+   return
+  }
   if(process.env.QA_FOREST==='1'){
    await shot('forest-plan','#planner','#lockRoute #beginnerRoute');
    await tap('#lockRoute');assert.equal(await page.textContent('#routeLabel'),'自由探索');

@@ -5,6 +5,7 @@ function tipOver(message,direction,kind='impact',grip=.72){
  const side=Math.sign(direction)||1,front=kind==='front',rear=kind==='rear';
  const speed=min(p.v,hypot(p.vx,p.vz)),angle=p.heading-p.slip;
  const rearSlip=clamp(p.spinLoss+.72*abs(p.slip)),load=clamp(.75*p.brakeSlip+.55*p.braking);
+ service.damage('fall',.04+speed*.008);
  p.crash={kind,side,age:0,down:0,grip,leg:p.leg,load,rearSlip,
   omega:clamp(p.rollRate*side,-.2,2)+(kind==='tip'?.38:rear?.63:front?1.56+load*.37:1.36),
   yaw:side*(rear?1.72+.64*rearSlip:front?-.64-.21*load:0)*smooth(1,7,speed),grounded:false};
@@ -79,7 +80,9 @@ function crashStep(h){
   p.surface=surfaceAt(p.s,p.d,p.distance,p.x,p.z);
   p.spray+=h*p.v*4;
   while(p.spray>=1){p.spray--;spray(p.surface===0&&wx.mire>.5?6:p.surface)}
-  if(c.down>.64&&(p.v<.11||c.down>1.9))rescue(true)
+  if(c.down>.64&&(p.v<.11||c.down>1.9)){
+   if(plan.free&&!p.pilot)beginHandling(true);else rescue(true)
+  }
  }
 }
 // 手腳動作與頭部共用物理時鐘。手動伸腿仍決定能否救回，失衡後才播放反射動作。
@@ -111,7 +114,8 @@ function fallPose(p,roll){
 const recoverySeconds=7;
 function rescue(automatic=false){
  if(p.ignitionPending||p.cranking){tell(p.cranking?'引擎發動中':'先按 E 發動引擎',1.2);return}
- if(p.recovery||(!automatic&&(p.fall||p.backTime)))return;
+ if(p.recovery||(!automatic&&!p.hand&&(p.fall||p.backTime)))return;
+ const duration=plan.free&&!p.pilot?clamp(7+(b.mass-139)*.012+abs(sin(p.roadPitch))*3,6,11):recoverySeconds;
  const from=p,route=from.pilot?.course||plan;
  let node;
  if(route.free)node=nearest(p.x,p.z);
@@ -147,14 +151,14 @@ function rescue(automatic=false){
  camReset=reset;
  // 以落地點與靜止車速重建自駕，吊運期間由 recoveryStep 控制車身。
  if(from.pilot)p.pilot=trailTraffic.driverAt(route,node.metres);
- p.recovery={age:0,x:p.x,z:p.z,heading:p.heading,front:p.front,rear:p.rear,base:p.height,pitch:p.pitch,
+ p.recovery={duration,age:0,x:p.x,z:p.z,heading:p.heading,front:p.front,rear:p.rear,base:p.height,pitch:p.pitch,
   from:{crash:from.crash,x:from.x,z:from.z,heading:from.heading,height:from.height,front:from.front,rear:from.rear,
    lean:from.downed?1.32:from.lean,pitch:from.downed?2.55:from.pitch+from.lift,
    stand:from.stand,steer:from.forkTurn,look:from.walk.look}};
  recoveryStep(0);tell(automatic?'自動救援':'呼叫救援',.82)
 }
 function recoveryStep(h){
- const r=p.recovery,a=r.from,t=r.age+=h;
+ const r=p.recovery,a=r.from,t=r.age+=h*recoverySeconds/r.duration;
  const up=smooth(.28,2.44,t),travel=smooth(1.76,4.94,t),lower=smooth(5.05,6.38,t);
  const upright=smooth(.34,2.5,t),level=smooth(.65,4.85,t);
  p.x=mix(a.x,r.x,travel);p.z=mix(a.z,r.z,travel);
@@ -176,7 +180,8 @@ function recoveryStep(h){
  }
  if(t>=recoverySeconds-1e-8){
   p.recovery=null;contactRide(0,true);clearKeys();
-  if(p.pilot){p.neutral=false;tell('救援完成　繼續自動駕駛',2)}
+  if(service.emergency()){tell('救援完成 · 已補充 0.5 L 應急油',5)}
+  else if(p.pilot){p.neutral=false;tell('救援完成　繼續自動駕駛',2)}
   else if(p.stalled){
    // 教學上方已常駐顯示下一步，避免救援訊息遮住同一組操作。
    if(plan.lesson)tell('救援完成　引擎已熄火',2.4);

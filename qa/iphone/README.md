@@ -79,3 +79,7 @@ node qa/iphone/check.cjs
 執行 `node qa/iphone/check.cjs --academy`，以 WebKit 模擬 iPhone SE，檢查選路、起步、地圖、八字廣場和定點煞停。報告在 `test-results/iphone/academy/index.html`。橫向要看得見橘框及教學提示，直向應暫停並提示旋轉。
 
 水牛坑整合檢查使用 `node qa/iphone/check.cjs --maps`，涵蓋選圖、騎乘、地圖與飛行返回。只檢查小螢幕時，在 PowerShell 設定 `$env:QA_COAST="1"` 再執行 `node qa/iphone/check.cjs`。
+
+## 林口台地與聯絡道
+
+設定環境變數 QA_LINKOU=1 以檢查獨立預覽，或 QA_CORRIDOR=1 以檢查單人聯絡道，兩者擇一。執行 `node qa/iphone/check.cjs --only=se`。聯絡道測試包含快速前往、加油、貨運、兩端去回銜接與低油量警告。在 WebKit 裡使用遊戲自駕，將 1/30 秒的物理步進加速執行至西口，逐步記錄里程，每模擬秒更新地形。它不量測即時幀率、手動駕駛或全程油耗。檢查後清除環境變數。

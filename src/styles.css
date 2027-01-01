@@ -869,7 +869,6 @@ body:is([data-sky=rain],[data-sky=night]) #tools button{background-color:#142429
  @container (max-width:395px){
   #soundTools{display:grid;grid-template-columns:repeat(6,1fr)}
   #soundTools button{grid-column:span 2;height:34px}
-  #soundTools button:nth-last-child(-n+2){grid-column:span 3}
  }
 }
 @media(max-width:430px) and (orientation:portrait){
@@ -3694,3 +3693,80 @@ body:has(#introGuide[open] #introCard[data-dock=garage]) #launch{visibility:visi
 #rideList article,#rideList button{display:grid;grid-template-columns:1fr auto;gap:6px;padding:14px;border-radius:10px;text-align:left;background:#163537;border:1px solid #78a89644;color:#fff7e7;font-size:15px;height:auto}
 #rideList small{grid-column:1/-1;color:#afcdc4;line-height:1.6}
 #rideList strong{color:#8ef5d0}
+
+#handling{position:absolute;z-index:45;pointer-events:auto;left:50%;bottom:max(14px,env(safe-area-inset-bottom));transform:translateX(-50%);width:min(316px,94%);padding:12px;border-radius:14px;border:1px solid #82ceb67a;background:#092522f5;box-shadow:0 8px 25px #00171160;touch-action:none;text-shadow:none;font:14px system-ui;color:#fff9eb}
+#handling :is(header,footer),#handMoves{display:flex;gap:6px;align-items:center;justify-content:space-between}
+#handling strong{font-size:17px}
+#handLoad{font-size:13px;color:#9ae9cd;font-variant-numeric:tabular-nums}
+#handStatus{font-size:13px;margin:7px 0;color:#d4e8df}
+#handling button{touch-action:none;user-select:none;flex:1;padding:0 4px;height:43px;font-size:14px;border-radius:7px;background:#214844;border:1px solid #578077;color:#fffaec}
+#handling footer{margin-top:7px}
+#handling #handRescue{color:#ffbc88;border-color:#ae6941}
+#handling #handExit,#handling button.held{background:#92f5ce;color:#092c28}
+#handling #handLift{width:100%;background:linear-gradient(90deg,#218169 var(--raised,0%),#194644 0);font-weight:800}
+#hud:has(#handling:not([hidden])) :is(#toast,#walkLab,#guide,#ridePad){visibility:hidden}
+@media(orientation:landscape){#handling{left:max(12px,env(safe-area-inset-left));transform:none;width:min(310px,46vw)}}
+@media(max-height:410px){#handling{bottom:max(8px,env(safe-area-inset-bottom));padding:8px 10px}#handling button{height:38px}}
+
+#garageBar #garageService{color:#8ff2cf;border-color:#6fdab887}
+#garageBar #garageService svg{display:none}
+#dash #fuelRead{display:block;pointer-events:auto;cursor:pointer;width:100%;height:23px;background:#123e39;border:1px solid #71edc14d;color:#97f6d1;padding:0;white-space:nowrap;font:bold 12px system-ui;letter-spacing:0;margin-top:3px;border-radius:4px}
+#hud.touch #dash #fuelRead{font-size:10px;height:19px}
+#dash #fuelRead.warn{color:#ffcd90;background:#5e2c18}
+#servicePanel{display:grid;gap:14px;margin:14px 0;color:#f9f6e7}
+.svcBike,.svcActions{display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap}
+.svcBike span{font-size:13px;color:#8eefd3}
+#svcMeters{background:#0b2527;border:1px solid #a5ddcb38;border-radius:10px;padding:10px}
+#svcMeters>div{display:grid;grid-template-columns:34px 1fr 100px;gap:10px;align-items:center;font-size:14px;min-height:35px}
+#svcMeters b{text-align:right;font-variant-numeric:tabular-nums}
+#svcMeters meter{width:100%;height:15px;accent-color:#69ecbc}
+#svcInfo,#svcMessage{font-size:14px;line-height:1.5;margin:0}
+#svcMessage{color:#acd1c6}
+.svcActions button{flex:1;min-height:42px;border:1px solid #74d7b8;background:#17443e;color:#abffe1;border-radius:7px}
+.svcActions button:disabled{opacity:.5}
+@media(max-height:440px){
+ #servicePanel{grid-template-columns:1.15fr 1fr;gap:6px 14px;margin:6px 0}
+ .svcBike,#svcMessage{grid-column:1/-1}
+ #svcMeters{grid-row:2/4}
+ #svcMeters>div{gap:4px;grid-template-columns:30px 1fr 85px;font-size:12px;min-height:28px}
+ #svcInfo,#svcMessage,.svcActions button{font-size:12px}
+ .svcActions button{padding:0;min-height:36px}
+}
+
+.dialog:has(#servicePanel){padding:18px;width:min(94vw,540px)}
+.dialog:has(#servicePanel) #accept{margin-top:4px;height:42px}
+#svcMeters meter{-webkit-appearance:none;appearance:none;border:0;height:8px;background:#355053;border-radius:6px;overflow:hidden}
+#svcMeters meter::-webkit-meter-bar{background:#355053;border:0}
+#svcMeters meter::-webkit-meter-optimum-value{background:#78eaca}
+#svcMeters meter::-webkit-meter-suboptimum-value{background:#ffb265}
+#svcMeters meter::-webkit-meter-even-less-good-value{background:#ff7142}
+@media(max-width:510px) and (orientation:portrait){
+ #garageBar #soundTools button svg{display:none}
+ #garageBar #soundTools button{font-size:clamp(11px,3.4vw,14px);padding-inline:0}
+}
+@media(max-height:440px){
+ .dialog:has(#servicePanel){width:min(96vw,620px);padding:6px 14px;max-height:97dvh}
+ .dialog:has(#servicePanel) #accept{height:36px;margin-top:0}
+ .dialog:has(#servicePanel) #heading{font-size:18px}
+ #servicePanel{margin:3px 0}
+ #svcMeters{padding:5px 8px}
+}
+
+@media(max-width:450px){
+ #chart .mapTools:has(#linkRide:not([hidden])) #mapFit svg,
+ #chart .mapTools:has(#linkRide:not([hidden])) #mapHere svg{display:none}
+ #chart .mapTools:has(#linkRide:not([hidden])){gap:3px;flex-wrap:wrap}
+ #chart .mapTools #linkRide{color:#97ffdb;border-color:#4cbfa0;background:#16483e}
+}
+
+.dialog:has(#quickTrip){width:min(94vw,540px);padding:16px}
+#quickTrip{display:grid;gap:10px;margin:12px 0;color:#fff7e4;font-size:14px;line-height:1.55}
+#tripTarget{-webkit-appearance:none;appearance:none;width:100%;border:1px solid #5bb49f;background:#123e38 url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 7'%3E%3Cpath d='M1 1l5 5 5-5' stroke='%238bf5ce' fill='none' stroke-width='1.5'/%3E%3C/svg%3E") no-repeat right 12px center/14px 9px;color:#c5ffe8;border-radius:7px;padding:9px;font-size:16px}
+#tripAdvice{color:#ffd492}
+.dialog:has(#quickTrip) #accept{margin-top:0;height:41px}
+@media(max-height:420px){
+ .dialog:has(#quickTrip){max-height:98dvh;width:min(95vw,650px);padding:6px 12px}
+ .dialog:has(#quickTrip) #heading{font-size:18px}
+ #quickTrip{gap:4px;font-size:12px;margin:4px 0}
+ #tripTarget{padding:5px}
+}

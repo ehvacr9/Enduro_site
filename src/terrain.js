@@ -134,7 +134,13 @@ function onRearWheel(h,brake,v,tire){
 function turnOverStep(h){
  p.backTime=max(0,p.backTime-h);p.v*=exp(-7*h);p.rpm=approach(p.rpm,b.idle,12,h);
  if(!p.downed&&p.backTime<.68){p.downed=true;p.kick=.944;hit('fall',1.31)}
- if(!p.backTime){keys.Space=false;rescue(true)}
+ if(!p.backTime){
+  keys.Space=false;
+  if(plan.free&&!p.pilot){
+   p.downed=false;p.v=p.vx=p.vz=p.lift=p.pitchRate=0;p.pitch=p.roadPitch;
+   tipOver('後翻　等車身停穩',p.lean,'tip')
+  }else rescue(true)
+ }
 }
 
 
@@ -197,6 +203,7 @@ const surfaceData=[
  ['雜草邊坡',.69,.70,.82,.144,1.03,.19],['草地',.57,.57,.74,.157,1.08,.28],['林下落葉',.465,.48,.69,.169,1.18,.346]
 ];
 function surfaceAt(s,d,dist,x,z){
+ if(x<-10000)return dist<=4?0:4;
  if(x<-2000)return coastMap.depth(x,z)?2:dist<=width(s)?0:4;
  if(s>=academy.start)return dist<=width(s)?0:4;
  if(x>335&&z<-124&&dinghu.edge(dinghu.lateral(x,z),dinghu.along(x,z))<=0)return 0;
@@ -376,7 +383,7 @@ function trunkPush(){
   if(!pushed)break
  }
  if(!blocked||!impact)return false;
- if(p.walk.speed>0)return true;
+ if(p.hand||p.walk.speed>0)return true;
  let {nx,nz,vn}=impact,v=p.v;
  if(p.crash){
   // 滑倒後仍與樹幹、護欄和停車碰撞，只去掉深入障礙的速度。
@@ -410,6 +417,7 @@ function trunkPush(){
  p.slip*=.2;p.throttle*=.12;
  p.activeLift=false;p.lift=p.pitchRate=0;p.liftCool=.58;
  if(heavy){
+  service.damage('impact',vn*.016);
   p.v=p.vx=p.vz=0;p.stun=crash?.77:.40;
   const object=impact.t.kind===3?'圍網':impact.t.kind===4?'停放車輛':impact.t.kind===5?'圍牆':'樹幹';
   hit('trunk',min(1.5,vn*.115));

@@ -35,7 +35,7 @@ function hud(t){
  hudText('road',(p.woodTime>0?p.woodName:p.brush>.37?'草叢':sector?.name||surfaceData[p.surface][0])+gap+(slope>0?'+':'')+slope+'%'+gap+(p.recovery?'救援中':p.fall?'倒車':p.air?'騰空':p.ignitionPending?(p.clutch>.2?'離合器'+gap+'待發動':'待發動'):p.cranking?'發動中':p.stalled?'熄火':p.lift>.12?p.liftKind:p.bal<-.22?'前傾':p.bal>.22?'後傾':p.clutch>.2?'離合器':p.stand>.55?'站立':p.neutral?'空檔':''));
  let bend=plan.free||!p.nav||p.nav.rejoin||p.nav.dist>5?0:delta(along(p.nav.metres+clamp(abs(p.v)*1.8,12,31)).heading-along(p.nav.metres+4).heading);
  if(speed>29&&abs(bend)>.53&&notice<=0&&p.v>0)tell(bend>0?'右彎　收油減速  →':'←  左彎　收油減速',.8);
- modeHUD();navHUD();
+ modeHUD();navHUD();handHUD();service.paint();
  $('hud').classList.toggle('helmet',helmetActive());
  $('hud').classList.toggle('still',!started||p.stalled||p.neutral);
  $('hud').classList.toggle('fallen',!!p.fall||!!p.backTime);
@@ -68,9 +68,9 @@ function hud(t){
  }
  hudHidden('recovery',!p.recovery);
  if(p.recovery){
-  const t=p.recovery.age;
+  const t=p.recovery.age,duration=p.recovery.duration;
   hudText('recoveryStage',t<2.44?'吊起車輛':t<5.05?'移回路線':t<6.38?'緩降中':'落地回穩');
-  hudText('recoveryTime',(recoverySeconds-t).toFixed(1)+' s');
+  hudText('recoveryTime',((recoverySeconds-t)*duration/recoverySeconds).toFixed(1)+' s');
   $('recovery').style.setProperty('--progress',t/recoverySeconds)
  }
  if(started&&notice<=0&&!p.backTime&&!p.fall&&!p.recovery){
@@ -168,7 +168,7 @@ function readSteering(at){
   if(ridePad.brake)keys.ArrowDown=ridePad.brake;else delete keys.ArrowDown
  }
 }
-function clearKeys(){ridePad.clear();rideLook.release();p.balanceTime=p.practiceLeg=p.dabFlash=p.impulse=p.heldClutch=0;p.padShift=p.lessonShift=p.signalKey=null;stopHorn();heldAt.clear();steeringEvents.length=0;for(let k in keys)delete keys[k]}
+function clearKeys(){p.hand?.held.clear();ridePad.clear();rideLook.release();p.balanceTime=p.practiceLeg=p.dabFlash=p.impulse=p.heldClutch=0;p.padShift=p.lessonShift=p.signalKey=null;stopHorn();heldAt.clear();steeringEvents.length=0;for(let k in keys)delete keys[k]}
 // 從起跑到完騎使用同一份設定，包含尚未催油、暫停與救援期間。
 let runConfig=null;
 let countNumber=0,nextBeat=0,resumingLesson=false;
@@ -314,7 +314,7 @@ function begin(){
    treadMemory.clear();clearWeatherTrack();wipeLens();changeSky();coastMap.show(plan.coastal);renderer.shadowMap.enabled=true;renderer.shadowMap.type=T.PCFSoftShadowMap;elapsed=check=rescues=accum=hudTimer=0;started=false;clearSpray();
    await paintLoading(94,'繪製起點');model.root.traverse(o=>{if(o.isMesh&&!o.material.transparent){o.castShadow=true;o.receiveShadow=true}});world.add(model.root);resetState(plan.coastal?plan.spawn.s:plan.lesson?plan.nodes[0].s:launchS,true);
    if(publicRoom.active)publicRoom.spawn();
-   resetTrip();rideLog.start();
+   resetTrip();service.start();rideLog.start();journey.ready();
    $('hud').classList.toggle('training',!!plan.lesson);$('coach').hidden=!plan.lesson;
    if(plan.lesson){
     trailTraffic.clear();
@@ -373,7 +373,8 @@ function begin(){
  }))
 }
 function garageMode(){
- rideLog.save();
+ journey.park();corridor.stop();
+ rideLog.save();service.end();
  coastMap.show(false);
  clearPracticeArea();
  if(touchRide)tiltSteering.parked(true);
@@ -469,6 +470,7 @@ window.addEventListener('keydown',e=>{
   return
  }
  if(!e.metaKey&&!e.altKey&&!e.ctrlKey&&$('modal').hidden&&(mode==='garage'||mode==='ride')){
+  if(k==='KeyY'){e.preventDefault();if(!e.repeat)service.open();return}
   if(k==='KeyF'){e.preventDefault();if(!e.repeat)enterFlight();return}
   if(k==='KeyM'&&mode==='garage'){e.preventDefault();if(!e.repeat)openPlanner(true);return}
  }
@@ -486,7 +488,7 @@ window.addEventListener('keydown',e=>{
  // 僅騎乘接收左側換檔鍵。按住左 Ctrl 降檔時仍可煞車、轉向與拉離合器。
  const riding=mode==='ride'&&$('modal').hidden&&steeringKeys.has(k);
  if(e.metaKey||e.altKey||e.ctrlKey&&!(riding&&(k==='ControlLeft'||heldAt.has('ControlLeft'))))return;
- if(!riding&&!['Space','KeyA','KeyD','KeyR','KeyM','KeyH','KeyQ','KeyB','KeyN','KeyT','KeyL','KeyV','KeyG','KeyC','KeyU','KeyK','ArrowUp','ArrowDown','ArrowLeft','ArrowRight','Enter','Escape'].includes(k))return;
+ if(!riding&&!['Space','KeyA','KeyD','KeyR','KeyJ','KeyM','KeyH','KeyQ','KeyB','KeyN','KeyT','KeyL','KeyV','KeyG','KeyC','KeyU','KeyK','ArrowUp','ArrowDown','ArrowLeft','ArrowRight','Enter','Escape'].includes(k))return;
  if(e.target.tagName==='BUTTON'&&['Enter','Space'].includes(k)&&mode!=='ride')return;
  e.preventDefault();
  if(e.repeat)return;
@@ -530,6 +532,13 @@ function rideButtonDown(e){
   selectSignal(dir,k);
   tell(p.signal===0?'方向燈已關閉':dir<0?'←  左方向燈':'右方向燈  →',.95);return true
  }
+ if(k==='KeyJ'){toggleHandling();return true}
+ if(p.hand){
+  if(k==='KeyR')callTow();
+  else if(k==='KeyE')killMotor();
+  else if(steeringKeys.has(k))p.hand.held.add(k);
+  return k!=='Escape'
+ }
  if(k==='KeyU'){togglePilot();return true}
  if(!steeringKeys.has(k)&&k!=='KeyC'&&k!=='KeyR')return false;
  if(p.fall||p.backTime||p.recovery)return true;
@@ -541,6 +550,7 @@ function rideButtonDown(e){
  return true
 }
 function rideButtonUp(e){
+ p.hand?.held.delete(e.code);
  if(p.signalKey===e.code)p.signalKey=null;
  if(hornInputs.has(e.code))stopHorn(e.code);
  if((mode==='ride'&&steeringKeys.has(e.code))||(mode==='countdown'&&!resumingLesson&&e.code==='Space'))recordSteering(e,false);
@@ -620,9 +630,9 @@ function advanceRide(h,time,draw=true){
  while(accum+1e-10>=step&&mode==='ride'){
   readSteering(time-(accum-step*.5)*1000);
   rememberRide();
-  if(!finishing&&plan.free)rideLog.tick(step);
+  if(!finishing&&plan.free){rideLog.tick(step);service.tick(step)}
   simulate(step);
-  if(!finishing)recordTrip();
+  if(!finishing){recordTrip();journey.cross()}
   easeMapHeading(step);accum-=step
   // 在命中終點的物理步切換，避免長幀用原速繼續跑完剩餘步數。
   if(!finishing&&p.finishShot){h=max(0,h-accum);accum=0;break}

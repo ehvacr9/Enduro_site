@@ -1,0 +1,58 @@
+<!doctype html><html lang="zh-Hant"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>台灣越野錄｜林口台地地形圖</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#0b292e;color:#fff9e9;font:14px system-ui,sans-serif;--edge:max(12px,env(safe-area-inset-left));--top:max(12px,env(safe-area-inset-top));--floor:max(12px,env(safe-area-inset-bottom))}
+#survey{position:fixed;inset:0;overflow:hidden;user-select:none}
+canvas{position:absolute;inset:0;width:100%;height:100%;touch-action:none;cursor:grab}
+canvas:active{cursor:grabbing}
+button,a{font:inherit;color:inherit}
+button{cursor:pointer;min-height:41px;border:1px solid #b8e0cc45;border-radius:8px;background:#123431f5;padding:0 14px;font-weight:650;touch-action:manipulation}
+button[aria-pressed=true]{color:#122f2c;background:#94efcf}
+button:disabled{opacity:.55}
+button:hover{border-color:#d4ffe1}
+header,nav,aside,footer,#legend,#scale,#waiting{position:absolute;z-index:3}
+header,footer,#legend,#waiting{background:#0b2729ee;box-shadow:0 5px 18px #031c222e;border-radius:12px;border:1px solid #c7ffea33}
+header{top:var(--top);left:var(--edge);padding:15px 19px}
+small{color:#97eaca;font:700 11px monospace;letter-spacing:2px}
+h1{margin:5px 0 0;font-size:25px;letter-spacing:.08em}
+h1:before{content:"";display:inline-block;width:26px;height:15px;background:repeating-linear-gradient(90deg,#ff7138 0 5px,transparent 5px 9px);transform:skew(-22deg);margin-right:10px}
+nav{display:flex;gap:5px;top:var(--top);right:max(12px,env(safe-area-inset-right))}
+aside{display:grid;gap:6px;right:max(12px,env(safe-area-inset-right));top:50%;transform:translateY(-50%)}
+aside button{height:44px;font-size:20px}
+footer{left:var(--edge);bottom:var(--floor);padding:14px 17px;line-height:1.7;min-width:275px}
+#position{font:600 14px monospace;color:#a3f3cf;white-space:pre}
+#legend{right:var(--edge);bottom:var(--floor);padding:10px 12px;font-size:12px;line-height:1.9}
+#legend b{color:#ffb874}
+#legend span{color:#9fe8ca}
+#scale{bottom:calc(var(--floor) + 8px);left:50%;transform:translateX(-50%);font:700 12px monospace;text-shadow:1px 1px 3px black;text-align:center;border:solid white;border-width:0 2px 2px;padding-bottom:4px;white-space:nowrap}
+#cross{position:absolute;pointer-events:none;left:50%;top:50%;transform:translate(-50%,-50%);font:24px monospace;text-shadow:0 0 3px #001a18,0 1px 4px black}
+.pin{position:absolute;pointer-events:none;font-weight:bold;background:#10322eef;color:#aeffdc;padding:6px 10px;border-radius:6px;transform:translate(10px,-50%);white-space:nowrap;box-shadow:0 1px 6px #0006}
+.pin:before{content:'';position:absolute;top:50%;left:-10px;width:9px;height:9px;border-radius:50%;transform:translate(-50%,-50%);background:currentColor;border:2px solid #0f373a;box-shadow:0 0 0 3px #ffffff94}
+#coastPin{color:#88efff}
+#waiting{left:50%;top:58%;transform:translateX(-50%);padding:10px 16px}
+@media(max-width:740px),(max-height:470px){
+ header{padding:8px 10px}h1{font-size:16px;margin:0}small{display:none}
+ body{font-size:12px}button{padding:0 9px;min-height:36px}aside button{width:37px;height:37px}
+ footer{padding:7px 10px;min-width:0;font-size:11px}#position{font-size:11px}
+ #legend{font-size:10px;padding:4px 8px}.pin{font-size:11px;padding:5px 7px}
+}
+@media(max-width:550px){
+ nav{top:calc(var(--top) + 45px);left:var(--edge);right:auto;gap:4px}
+ #legend{top:var(--top);bottom:auto;right:var(--edge);line-height:1.35}
+ #legend div:first-child{display:none}
+ #scale{bottom:calc(var(--floor) + 28px);left:auto;right:12px;transform:none;max-width:85px}
+}
+</style>
+<main id="survey" aria-label="林口台地地形預覽">
+<canvas id="relief"></canvas><canvas id="terrain3d" hidden></canvas>
+<header><small>TAIWAN ENDURO　 /　 地形預覽</small><h1>林口台地</h1></header>
+<nav><button id="all">全區</button><button id="forest">光華坑</button><button id="coast">水牛坑</button><button id="roads" aria-pressed="true">道路</button><button id="tilt" aria-pressed="false">3D</button></nav>
+<aside><button id="plus" aria-label="放大">＋</button><button id="minus" aria-label="縮小">−</button></aside>
+<div id="cross">+</div><div class="pin" id="coastPin" hidden>水牛坑 · 西口</div><div class="pin" id="forestPin" hidden>光華坑</div>
+<footer><div id="position">讀取地形…</div><div id="detail"></div></footer>
+<div id="scale"></div>
+<div id="legend"><div><b>━━</b> 幹道　<span>━━</span> 地方道路　北 ↑</div><div><a href="https://data.gov.tw/dataset/178729" target="_blank" rel="noopener">內政部 2026 DTM</a> · 20 m</div><a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">© OpenStreetMap contributors</a></div>
+<div id="waiting">載入林口台地…</div>
+</main>
+<script src="../../vendor/three.min.js"></script><script src="../../src/world-geo.js"></script><script src="viewer.js"></script>
+</html>

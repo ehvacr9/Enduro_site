@@ -260,7 +260,7 @@ const ridePad=(()=>{
   hornButton.lastChild.textContent='喇叭';
   $('padCare').prepend($('beam'));
   $('padRescue').onclick=()=>{
-   if(mode==='ride'&&!p.finishShot&&$('modal').hidden)rideButtonDown({code:'KeyR'})
+   if(mode==='ride'&&!p.finishShot&&$('modal').hidden)rideButtonDown({code:plan.free&&!p.pilot?'KeyJ':'KeyR'})
   };
   $('rideKeys').before($('miniAxis'));
   pad.hidden=false;

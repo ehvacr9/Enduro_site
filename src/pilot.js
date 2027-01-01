@@ -1,5 +1,7 @@
 // 自駕共用陪騎路線預讀、齒比、前後輪接觸與檢查點。資格存於本輪，救援不會清除。
 function togglePilot(){
+ if(p.hand)return;
+ if(!p.pilot&&service.empty()){tell('燃油耗盡，請先補給',3);return}
  if(plan.lesson)return;
  if(mode!=='ride'||p.fall||p.backTime||p.recovery)return;
  if(p.pilot){
@@ -68,6 +70,9 @@ function pilotStep(h){
    togglePilot();
    tell(touchRide?'已交還操控　後方淨空再拉離合、下拉煞車後退，或點救援':'已交還操控　確認後方再按住空白鍵與 ↓ 後退，或按 R 救援',5)
   }
+ }
+ if(plan.corridor&&r.d>=plan.len-1){
+  p.pilot=null;p.throttle=0;journey.arrive()
  }
  if(!p.fall)navigate(h)
 }
