@@ -18,7 +18,7 @@ const fs=require('node:fs'),assert=require('node:assert/strict'),{pathToFileURL}
   console.log(name,JSON.stringify(await state()))
  };
  const src=fs.readFileSync('dist/game.js','utf8').replace('thumbnails();choose(0);',m=>
-  'window.readRide=()=>({mode,selected,v:p?.v,gear:p?.gear,x:p?.x,z:p?.z,rate:frameRate.preference});'+m);
+  'let rideFrames=0;window.readRide=()=>({mode,selected,v:p?.v,gear:p?.gear,x:p?.x,z:p?.z,frames:rideFrames,rate:frameRate.preference});'+m).replace('updateFPS(now);','rideFrames++;updateFPS(now);');
  try{
   await p.route(/\/game\.js(?:\?.*)?$/,r=>r.fulfill({contentType:'text/javascript',body:src}));
   await p.goto(pathToFileURL('dist/index.html').href);
@@ -50,6 +50,14 @@ const fs=require('node:fs'),assert=require('node:assert/strict'),{pathToFileURL}
   await click('home');await click('confirmOK');await wait('journeyGo');await shot('return');
   await click('journeyMap');await click('twCoast');await click('lockRoute');await click('journeyGo');
   await p.waitForFunction(()=>readRide().mode==='ride');await shot('coast');
+  if(process.env.QA_FPS){
+   const fps=await p.evaluate(async()=>{
+    const start=performance.now(),first=readRide().frames;
+    await new Promise(resolve=>setTimeout(resolve,5000));
+    return (readRide().frames-first)*1000/(performance.now()-start)
+   });
+   assert.ok(fps>0);console.log('Coast ride frames/s',fps)
+  }
   assert.ok(await p.isVisible('#guide'));assert.ok(await p.isHidden('#toast'));
   await key('v');await p.waitForFunction(()=>!document.querySelector('#hud').classList.contains('helmet'));
   await shot('chase');await key('v');await p.waitForFunction(()=>document.querySelector('#hud').classList.contains('helmet'));

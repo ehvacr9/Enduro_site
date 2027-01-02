@@ -498,9 +498,9 @@ function lessonPraiseHUD(tasks,skills,hide,now){
  hudHidden('lessonTitle',now<praiseUntil)
 }
 function parkingHint(){
- if(b.semiAuto)return touchRide?'收油，下拉[煞車]停在框內':'收油，按 ↓ 停在框內';
  const left=academy.stop-(p.nav.s-academy.start);
  if(record.practice.stop||left< -7)return '沿箭頭直行，通過終點';
+ if(b.semiAuto)return touchRide?'收油，下拉[煞車]停在框內':'收油，按 ↓ 停在框內';
  if(left>65)return '前往橘色煞停區，逐步降至一檔';
  if(left>7)return '收油減速，拉離合器並煞車';
  return touchRide?'按住離合器，下拉煞車停在框內':'按住空白鍵和 ↓，停在橘框內'

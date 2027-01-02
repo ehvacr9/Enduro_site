@@ -8,7 +8,7 @@ const {webkit,devices}=require('playwright');
 const academyOnly=process.argv.includes('--academy');
 const mapsOnly=process.env.QA_COAST==="1"||process.argv.includes('--maps');
 const filter=process.argv.find(a=>a.startsWith('--only='))?.slice(7);
-const out=academyOnly?'test-results/iphone/academy':mapsOnly?'test-results/iphone/maps':'test-results/iphone'+(filter?'/'+filter:'');
+const out=process.env.QA_ZHONGKENG_ONLY==='1'?'test-results/iphone/zhongkeng':academyOnly?'test-results/iphone/academy':mapsOnly?'test-results/iphone/maps':'test-results/iphone'+(filter?'/'+filter:'');
 const origin='https://guanghua-enduro-beta.fairaura1.chatgpt.site';
 // CSS pixels available to the page, after browser chrome. Reserve physical insets
 // only where content actually extends underneath a cutout or the home indicator.
@@ -347,6 +347,25 @@ async function exercise(browser,id,[device,...sizes]){
   await wait('#journeyGo',180000);
   await page.waitForSelector('#journeyMeter',{state:'hidden',timeout:200000});
   assert.ok(await page.isHidden('#menu')&&await page.isHidden('#loader'));
+  async function checkZhongkeng(){
+   await tap('#journeyMap');await tap('#twZhongkeng');await wait('#lockRoute');await settle();
+   assert.equal(await page.locator('#planSpot option').count(),12);
+   await shot('zhongkeng-plan','#planner','#planSpot #planFly #lockRoute #weatherSelect');
+   await page.selectOption('#planSpot',{label:'練功場・連續波浪'});
+   await tap('#lockRoute');await wait('#journeyGo');
+   assert.equal(await page.innerText('#journeyWhere'),'龜山中坑');
+   assert.equal(await page.innerText('#journeyPoint'),'練功場・連續波浪');
+   await shot('zhongkeng-home','#journeyTitle','#journeyGo #journeyMap #journeyGarage');
+   await tap('#journeyGo');await wait('#chooseArrows:visible, #padStart:visible',180000);
+   if(await page.isVisible('#chooseArrows'))await tap('#chooseArrows');
+   await wait('#padStart',180000);
+   await page.waitForFunction(()=>qaRide().mode==='ride');await settle();
+   await shot('zhongkeng-ride','#hud','#miniOpen #pause #padStart');
+   await tap('#miniOpen');await wait('#atlas[open]');await tap('#mapFit');await settle();
+   await shot('zhongkeng-atlas','#atlas','#atlasExit #mapFit');
+   await tap('#atlasExit')
+  }
+  if(process.env.QA_ZHONGKENG_ONLY==='1')return await checkZhongkeng();
   if(process.env.QA_OFFROAD==='1'||process.env.QA_PLANNER_ONLY==='1'){
    assert.equal(await page.innerText('#journeyGo'),'開始騎乘');
    await tap('#collect');await wait('#journal[open]');assert.match(await page.innerText('#journalPages'),/還沒有日記/);await tap('#journalBack');
@@ -386,8 +405,8 @@ async function exercise(browser,id,[device,...sizes]){
    await tap('#journeyMap');await tap('#twCoast');await wait('#lockRoute');await tap('#planCancel');
    await wait('#journeyTitle[open]');assert.equal(await page.innerText('#journeyWhere'),'光華坑');
    await tap('#journeyMap');await wait('#twForest');await settle();
-   assert.equal(await page.locator('#twPlaces button').count(),2);
-   await shot('offroad-taiwan','#island','#twForest #twCoast #twSchool #islandExit');
+   assert.equal(await page.locator('#twPlaces button').count(),3);
+   await shot('offroad-taiwan','#island','#twForest #twCoast #twZhongkeng #twSchool #islandExit');
    await tap('#twCoast');await wait('#lockRoute');await tap('#lockRoute');await wait('#journeyTitle[open]');
    await shot('pasture-home','#journeyTitle','#journeyGo #journeyMap #journeyGarage');
    await tap('#journeyMap');await tap('#twSchool');await wait('#lockRoute');await tap('#lockRoute');await wait('#journeyTitle[open]');
@@ -517,7 +536,8 @@ async function exercise(browser,id,[device,...sizes]){
    await shot('coast-riding','#hud','#miniOpen #pause');
    await tap('#miniOpen');await wait('#atlas[open]');await settle();
    await shot('offroad-coast-atlas','#atlas','#atlasExit #mapFit');
-   await tap('#atlasExit');return
+   await tap('#atlasExit');await tap('#home');await tap('#confirmOK');await wait('#journeyGo');
+   return await checkZhongkeng()
   }
   await shot('returning','#journeyTitle','#journeyGo #journeyGarage #collect','#journeyName,.journeyMeta');
   if(process.env.QA_PRACTICE==='1'){
@@ -547,7 +567,7 @@ async function exercise(browser,id,[device,...sizes]){
   }
   if(process.env.QA_FOREST==='1')await replayGarage();
   await tap('#start');await tap('#journeyMap');await wait('#island[open]');
-  await shot('taiwan','#island','#twForest #twCoast #islandExit #twSchool','.twTag:not(.live)');
+  await shot('taiwan','#island','#twForest #twCoast #twZhongkeng #islandExit #twSchool','.twTag:not(.live)');
   await tap('#twForest');await wait('#lockRoute');
   if(process.env.QA_HAND==='1'){
    await tap('#lockRoute');await tap('#journeyGo');await wait('#chooseArrows',180000);

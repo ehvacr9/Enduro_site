@@ -3785,3 +3785,5 @@ body:has(#menu:not([hidden])):not(:has(#journeyTitle[open])) #back:not(.fitting)
   text-align:center;padding:6px 12px;font-size:13px
  }
 }
+
+#planKey a{pointer-events:auto;font-size:10px;font-weight:400;color:#c4dcd4;white-space:nowrap;text-decoration:underline;text-underline-offset:2px}

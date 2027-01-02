@@ -33,6 +33,7 @@ const academy=(()=>{
 })();
 function roadID(s){return clamp(floor(s/STRIDE),0,tracks.length-1)}
 function at(s){
+ if(s>=80*STRIDE&&s<100*STRIDE)return zhongkengMap.point(s);
  if(s>=60*STRIDE&&s<70*STRIDE)return coastMap.point(s);
  if(s>=academy.start)return academy.point(s);
  let tr=tracks[roadID(s)],pts=tr.list; s=clamp(s,tr.from,tr.to);let a=0,b=pts.length-1;
@@ -41,22 +42,27 @@ function at(s){
  return {x:q.x+q.fx*k,y:q.y+q.rise*k,z:q.z+q.fz*k,s,fx:q.fx,fz:q.fz,heading:atan2(q.fx,-q.fz)}
 }
 function offset(p,d){return [p.x-p.fz*d,p.z+p.fx*d]}
-function nearest(x,z,localOnly=false){
+function nearest(x,z,localOnly=false,out={}){
+ if(x<-6500&&zhongkengMap.route.nodes)return zhongkengMap.project(x,z,out);
  if(x<-2000&&typeof coastMap!=="undefined"&&coastMap.route.nodes)return coastMap.project(x,z);
  if(x>2000)return academy.project(x,z);
  let best=Infinity,s=0,d=0,y=0,closest,idx=grid.get(cellKey(x,z));
- function test(list){
-  for(let q of list){
+ for(let pass=0;pass<2;pass++){
+  if(pass&&(localOnly||best<=110))break;
+  const list=pass?allLinks:idx;
+  if(!list)continue;
+  for(let i=0;i<list.length;i++){
+   const q=list[i];
    let a=x-q.x,b=z-q.z,t=clamp(a*q.fx+b*q.fz,0,q.size),r=(a-q.fx*t)**2+(b-q.fz*t)**2;
    if(r<best){best=r;s=q.s+t;d=-a*q.fz+b*q.fx;y=q.y+q.rise*t;closest=q}
   }
  }
- if(idx)test(idx);
- if(!localOnly&&best>110)test(allLinks);
- return {s,d,y,head:closest?atan2(closest.fx,-closest.fz):0,dist:sqrt(best)}
+ out.s=s;out.d=d;out.y=y;out.head=closest?atan2(closest.fx,-closest.fz):0;out.dist=sqrt(best);
+ return out
 }
 function span(i,t){return mix(tracks[i].from,tracks[i].to,t)}
 function fieldName(s){
+ if(s>=80*STRIDE&&s<100*STRIDE)return zhongkengMap.name(s);
  if(s>=60*STRIDE&&s<70*STRIDE)return coastMap.name(s);
  if(s>=academy.start)return academy.stations.findLast(([m])=>s>=academy.start+m)[1];
  let id=roadID(s);
@@ -123,6 +129,7 @@ function kidsGauge(s){
  return (.425+.045*sin(m*.67))*patchZone(s,marks[115]+4.7,marks[116]-5.1,2.5)
 }
 function single(s){
+ if(s>=80*STRIDE&&s<100*STRIDE)return width(s)<1.55?.85:.28;
  if(!roadID(s)&&s>=marks[118])return .95*(1-smooth(finish-6,finish-3,s));
  if(s>=marks[114]&&s<=marks[118]+3)return .92-.32*patchZone(s,marks[116]+3,marks[117],3);
  let id=roadID(s);
@@ -135,6 +142,7 @@ function single(s){
 }
 function width(s){
  if(s>=60*STRIDE&&s<70*STRIDE)return coastMap.point(s).width;
+ if(s>=80*STRIDE&&s<100*STRIDE)return zhongkengMap.width(s);
  if(s>=academy.start)return 5+6*smooth(95,125,s-academy.start-academy.south)*(1-smooth(200,222,s-academy.start-academy.south));
  let r=roadID(s);
  if(r>=9){
@@ -208,6 +216,7 @@ function leafSlope(s){
   patchZone(s,marks[61],marks[64],5)*.89,patchZone(s,marks[70],pin.crown,10)*.71)
 }
 function cutStrength(s){
+ if(s>=80*STRIDE&&s<100*STRIDE)return width(s)<1.55?.78:.34;
  if(s>=marks[114]&&s<=marks[118]+2)return .16+.61*kidsFace(s)+.25*patchZone(s,marks[117],marks[118],3);
  if(roadID(s)>=9)return filmingRoads[roadID(s)-9][4];
  if(roadID(s)===8)return .94;
@@ -296,6 +305,7 @@ const side=32,cols=39,rows=59,X0=-672,Z0=-448,landWidth=cols*side,landDepth=rows
 const rideBounds={left:X0+9,right:X0+cols*side-9,top:Z0+9,bottom:Z0+rows*side-9};
 let H,S,D,worldBuilt=false;
 function getHeight(x,z){
+ if(x<-6500&&zhongkengMap.route.nodes)return zhongkengMap.height(x,z);
  if(x<-2000&&typeof coastMap!=="undefined"&&coastMap.route.nodes)return coastMap.height(x,z);
  if(x>2000)return 0;
  let u=clamp((x-X0)*2,0,N-1.001),v=clamp((z-Z0)*2,0,M-1.001),i=floor(u),j=floor(v),k=i+j*N;
@@ -305,7 +315,7 @@ function getHeight(x,z){
 function xyz(s,d,h=0){let q=at(s),[x,z]=offset(q,d);return [x,getHeight(x,z)+h,z]}
 // 地形每個路基取樣點要算兩次高度。使用與 at 相同的區間與內插，不建立朝向物件。
 function grade(s){
- if(s>=60*STRIDE&&s<70*STRIDE)return (at(s+2).y-at(max(s-s%STRIDE,s-2)).y)/(2+min(2,s%STRIDE));
+ if(s>=60*STRIDE&&s<100*STRIDE)return (at(s+2).y-at(max(s-s%STRIDE,s-2)).y)/(2+min(2,s%STRIDE));
  if(s>=academy.start)return 0;
  const r=tracks[roadID(s)],pts=r.list;
  let lo=0,hi=pts.length-1;

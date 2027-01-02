@@ -7,7 +7,7 @@ function boot(shelf='local'){
   if(!buttons.has(id))buttons.set(id,{style:{},setAttribute(){},showModal(){this.open=true},close(){this.open=false}});
   return buttons.get(id)
  };
- const forest={free:true,spots:[],spawn:{name:'柏油路起點'}},coast={free:true,spots:[{s:360016,name:'池畔'}],spawn:{name:'西口'},coastal:true,lines:[[{s:360000},{s:360040}]]};
+ const forest={free:true,spots:[],spawn:{name:'柏油路起點'}},coast={free:true,spots:[{s:360016,name:'池畔'}],spawn:{name:'西口'},coastal:true,short:"水牛坑",venue:{base:360000},lines:[[{s:360000},{s:360040}]]};
  const env=vm.createContext({
   $:el,URLSearchParams,location:{search:''},localStorage:{getItem:k=>memory.get(k),setItem:(k,v)=>memory.set(k,v)},
   playerAccount:{user:()=>({shelf})},

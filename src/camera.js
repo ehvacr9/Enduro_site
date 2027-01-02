@@ -339,7 +339,7 @@ function orbitHeight(pivot,fx,fz,radius,elevation,h){
  return max(terrainLift,elevation)
 }
 // 只為畫面內插姿態。計時、撞擊、車轍與檢查點始終讀取固定步的狀態。
-const displayFields=['x','z','height','rear','front','spin','frontSpin','lift','pitch','lean','forkTurn','slip','cf','cr','weight','acc','kickYaw','v','braking','brakeFoot','leg','stand','clutch','lookTurn','counterBody','kneeFlex','coneBrace','coneCounter'];
+const displayFields=['buzz','x','z','height','rear','front','spin','frontSpin','lift','pitch','lean','forkTurn','slip','cf','cr','weight','acc','kickYaw','v','braking','brakeFoot','leg','stand','clutch','lookTurn','counterBody','kneeFlex','coneBrace','coneCounter'];
 let prevRide={},poseFrame=null,poseOwner=null;
 function rememberRide(){
  if(poseOwner!==p){poseOwner=p;poseFrame=Object.create(p)}
@@ -373,11 +373,11 @@ function rideFov(base,tolerance){
  if(shot||abs(camera.fov-fov)>tolerance){camera.fov=fov;camera.updateProjectionMatrix()}
 }
 function view(h,p=rideSample()){
- if(plan.coastal)coastMap.frame(h,camera);
+ plan.venue?.frame(h,camera);
  if(mode==='ride')rideLook.step(h);
  if(prevHelmet!==helmetActive()){camReset=true;prevHelmet=helmetActive()}
  const now=p.finishShot?.clock??performance.now()*.001;
- const m=model,shake=p.kick*(.42+.58*p.kick),flip=p.backTime?1-p.backTime/1.31:0,stunt=clamp(p.lift/.96);
+ const m=model,shake=p.kick*(.42+.58*p.kick)+(p.buzz||0),flip=p.backTime?1-p.backTime/1.31:0,stunt=clamp(p.lift/.96);
  const roll=p.backTime?mix(p.lean,1.32,smooth(.24,.69,flip)):p.lean;
  let pitch=p.pitch+p.lift+.044*shake*cos(57*now),groundY=p.activeLift||p.fall||p.recovery||p.backTime?max(p.height,p.rear+sin(pitch)*m.l,p.front-sin(pitch)*m.l):p.height;
  let height=groundY+max(m.rearR,m.frontR)*(1-cos(roll)*cos(pitch));

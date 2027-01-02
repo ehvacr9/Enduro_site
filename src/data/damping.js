@@ -250,4 +250,42 @@ const suspensionTuning={
 
 // Reuse baseline component settings. Travel and chassis dimensions come from the individual calibrations.
 suspensionTuning.XLR={...suspensionTuning.SEROW};
-suspensionTuning.CT={...suspensionTuning[150]};
+suspensionTuning.CT={
+ ...suspensionTuning[150],
+ front:{support:1.20,low:1.04,high:1.16,rebound:1.09},
+ rear:{support:1.32,low:1.10,high:1.28,rebound:1.14},
+ settings:'JA65 短行程前叉、雙槍後避震。阻尼及支撐為遊戲估算。',
+ feel:'小起伏保留順應性，大衝擊時末段阻尼迅速增加。'
+};
+
+// Shared dynamics in SI units. Axis travel comes from data/bikes, spring multipliers above.
+const rideTuning={
+ hz:120,gravity:9.81,
+ suspension:{
+  front:{stiff:154,sag:.26,share:.47,unsprung:11,tyreSag:.009},
+  rear:{stiff:169,sag:.31,share:.53,unsprung:15,tyreSag:.012},
+  referenceMass:217,referenceRate:8.2,minSupport:.72,maxSupport:1.45,
+  tyreDamping:.30,compression:1.12,rebound:1.55,knee:.24,cushion:.82,
+  substeps:3,maxRoadSpeed:12,penetration:.032,maxExit:6,clearance:.006,
+  bumpStart:.48,bumpDamping:18,shortTravel:.17,shortBoost:2.8,
+  loadLimit:1.65,unloadHz:45,loadHz:24,tyreReach:.42
+ },
+ lean:{gravityScale:.765,max:.79,turnSlow:19.5,turnFast:15.8,returnSlow:23.5,returnFast:21,
+  inertia:.84,looseResponse:.84,airDrag:3,airLimit:.88,airTorque:3.4},
+ rider:{massHeight:.53,seatHeight:.60,standingHeight:.16,offset:.08,reach:.28,hip:.23,
+  wheelieOffset:.054,wheelieStand:.055,wheelieHz:8.7,standOffset:.026,leanOffset:.035,footOffset:.04,
+  rearBias:.51,shiftHz:8,slopeBias:1.75,transfer:.0048,travel:.025,
+  brakeStart:4,brakeFull:8,noseLimit:.29,brakeMoment:1.65,brakeDamping:4,
+  airTorque:2.8,airLimit:.55,airDamping:1.9,whip:1.4,whipLimit:.43,
+  preload:.017,releaseHz:18,compressHz:7},
+ // Longitudinal drive/braking and lateral front/rear response, then roost and chassis feedback.
+ surfaces:{
+  hard:{drive:1,brake:1,front:1,rear:1,spray:1,buzz:.025},
+  gravel:{drive:.97,brake:.96,front:.93,rear:.82,spray:1.13,buzz:.13},
+  mud:{drive:.94,brake:.90,front:.86,rear:.73,spray:1.24,buzz:.045},
+  rock:{drive:.96,brake:.97,front:.94,rear:.89,spray:.28,buzz:.19},
+  verge:{drive:1,brake:1,front:.96,rear:.92,spray:1,buzz:.06}
+ },
+ tyre:{rockMin:.009,rockFull:.045,sideLimit:12.5,frontBias:.7,brake:11.7,drum:9.12,
+  sideFloor:1.25,unloadedGrip:.56,spinSlide:.29,feedbackHz:16,roostLimit:92}
+};

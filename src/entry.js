@@ -1,7 +1,7 @@
 // A road station survives map changes without serialising transient suspension or physics state.
 const titleScreen=(()=>{
  const dialog=$('journeyTitle'),go=$('journeyGo'),links=$('journeyLinks');
- const names={forest:'光華坑',coast:'水牛坑'};
+ const names={forest:'光華坑',coast:'水牛坑',zhongkeng:'龜山中坑'};
  const shelf=()=>playerAccount.user()?.shelf||'local';
  const key=()=>'enduro/offroad/1/'+shelf();
  const read=id=>{try{return JSON.parse(localStorage.getItem(id))}catch{return null}};
@@ -18,7 +18,7 @@ const titleScreen=(()=>{
   const now=performance.now();
   if(!force&&now-lastSave<4000)return;
   lastSave=now;
-  const area=plan.coastal?'coast':'forest';
+  const area=plan.coastal?'coast':plan.venue?'zhongkeng':'forest';
   try{localStorage.setItem(savedKey,JSON.stringify({area,bike:selected,s:p.s,heading:p.heading}))}catch{}
  }
  window.addEventListener('pagehide',()=>save(true));
@@ -45,7 +45,7 @@ const titleScreen=(()=>{
   slot=snapshot();
   const i=slot?.bike??bikes.findIndex(v=>v.name==='CRF150L');
   choose(i);
-  if(slot)switchRoute(slot.area==='coast'?garageRoutes.indexOf(coastMap.load()):forestIndex);
+  if(slot)switchRoute(slot.area==='zhongkeng'?garageRoutes.indexOf(zhongkengMap.load()):slot.area==='coast'?garageRoutes.indexOf(coastMap.load()):forestIndex);
   renderHome()
  }
  function home(confirmed=false){
@@ -53,13 +53,13 @@ const titleScreen=(()=>{
   leaveGaragePreview();
   if(cockpitView)inspectBars();
   garageOrbit.clear();focusZoom=1;spin=0;mouse=null;
-  if(confirmed||slot?.bike!==selected||slot?.area!==(plan.coastal?'coast':'forest')||plan.lesson)slot=null;
+  if(confirmed||slot?.bike!==selected||slot?.area!==(plan.coastal?'coast':plan.venue?'zhongkeng':'forest')||plan.lesson)slot=null;
   renderHome()
  }
  function validStation(s){
   if(!Number.isFinite(s))return false;
-  if(plan.coastal){
-   const line=plan.lines[floor(s/STRIDE)-60];
+  if(plan.venue){
+   const line=plan.lines[floor((s-plan.venue.base)/STRIDE)];
    return !!line&&s>=line[0].s&&s<=line.at(-1).s
   }
   const tr=tracks[floor(s/STRIDE)];
@@ -75,7 +75,7 @@ const titleScreen=(()=>{
   requested='';go.disabled=false;$('menu').inert=true;
   go.textContent=slot?'繼續騎乘':plan.lesson?'開始教學':'開始騎乘';
   links.hidden=false;
-  $('journeyWhere').textContent=plan.lesson?'虛擬訓練場':plan.coastal?names.coast:names.forest;
+  $('journeyWhere').textContent=plan.lesson?'虛擬訓練場':plan.venue?plan.short:names.forest;
   $('journeyBike').textContent=b.make+' '+b.name;
   go.onclick=()=>request('ride');
   $('journeyMap').hidden=false;

@@ -5,6 +5,7 @@ const islandPicker=(()=>{
  const sites=[
   {id:'twForest',name:'光華坑',area:'桃園・龜山',detail:'林道與溪谷',pin:[311,96],label:[458,188],color:'#aaffbf',route:()=>forestIndex},
   {id:'twCoast',name:'水牛坑',area:'新北・林口',detail:'海岸沙地・七處起點',pin:[300,78],label:[153,64],color:'#5deaff',route:()=>garageRoutes.indexOf(coastMap.load())},
+  {id:'twZhongkeng',name:'龜山中坑',area:'桃園・龜山',detail:'練功場與林道',pin:[287,105],label:[126,171],color:'#ffc674',route:()=>garageRoutes.indexOf(zhongkengMap.load())},
   {name:'大肚山',pin:[196,235],label:[83,283]},
   {name:'郡大林道',pin:[263,335],label:[451,363]}
  ];

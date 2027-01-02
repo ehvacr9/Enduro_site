@@ -18,6 +18,7 @@ const coastMap=(()=>{
  function load(){
   if(field)return route;
   field=buildShuiniukeng();
+  route.venue=coastMap;
   route.lines=field.paths.map(path=>path.line.map(q=>({...point(station(q)),metres:q.d})));
   route.nodes=route.lines[0];route.network=route.lines.flat();
   route.len=field.length;route.distance=field.paths.reduce((n,t)=>n+t.length,0);
@@ -111,7 +112,7 @@ const coastMap=(()=>{
   }
   p.v=p.vx=p.vz=p.walk.speed=0
  }
- return {load,cattle,route,bounds,point,project,show,frame,fence,
+ return {load,cattle,route,bounds,base,center:{x:origin,z:-48},span:[390,350],point,project,show,frame,fence,
   height:(x,z)=>field.height(x-origin,z),
   name:s=>field.sectors[point(s).sector].name,
   depth:(x,z)=>field.wet(x-origin,z)?clamp(field.mudFlat.y-field.height(x-origin,z),0,.33):0}

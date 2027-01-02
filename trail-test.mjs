@@ -12,14 +12,14 @@ const nav=read('navigation'),main=read('main');
 source.push(nav.slice(nav.indexOf('function guidePoint('),nav.indexOf('const cuePoints=')));
 source.push(nav.slice(nav.indexOf('function along('),nav.indexOf('function switchRoute(')),
  nav.slice(nav.indexOf('function navigate('),nav.indexOf('function navHUD(')));
-source.push(read('recovery'),read('traffic'),read('pilot'),read('tutorial'));
+source.push(read('recovery'),read('traffic').replace(/^const publicRoom=.*$/m,''),read('pilot'),read('tutorial'));
 source.push(`
  function makeTrailRider(){return {root:{},removeKit(){},pose(r,alpha){this.opacity=alpha}}}
  function clearKeys(){for(const k in keys)delete keys[k]}
  function pad(n){return String(n).padStart(2,'0')}
  const store=new Map(),localStorage={setItem:(k,v)=>store.set(k,v),getItem:k=>store.get(k)||null};
  // 單機物理測試不建立連線與 3D 穿搭資源，保留交通系統的釋放介面。
- const publicRoom={active:false},roomGarments={clear(){}},models=[];
+ const rideLog={fall(){}},publicRoom={active:false,actors:[],version:0},roomGarments={clear(){}},models=[];
  function clearMotorcycles(){}
  const camera=new T.PerspectiveCamera(60,16/9,.01,100);
  const keys={},ridePad={pull:null};let touchRide=false;plan=trails.find(r=>r.free);
@@ -59,7 +59,7 @@ source.push(`
   for(let n=0;n<24;n++)steeringInput(step,0,speed);
   assert.equal(p.steerTravel,0)
  }
- console.log('Passed proportional tilt, reversal, full lock and centering for 19 bikes');
+ console.log('Passed proportional tilt, reversal, full lock and centering for '+bikes.length+' bikes');
  // 固定抓地力和車速，量測點按加上鬆鍵回正的總偏航角。長按仍須達到該車滿舵。
  for(const [speed,lo,hi] of [[3,.98,1.35],[4.35,1,1.25],[7,1,1.35],[15,.30,.46]]){
   let degrees=0;
@@ -121,6 +121,7 @@ source.push(`
   for(let j=0;j<seconds/step;j++){
    const go=p.v<limit,soil=trailForces(step,p.v);
    p.throttle=approach(p.throttle,go?1:0,b.response,step);
+   if(b.semiAuto)clutchStep(step,false);
    driveTrain(step,p.v,soil);
    const tires=resolveTires(step,go,false,p.v,surfaceData[0],soil,false,false);
    balanceStep(step,soil,tires);
@@ -153,7 +154,7 @@ source.push(`
  assert.equal(sectionAt(span(2,.6)),branchSoil.creek);
  assert.equal(sectionAt(span(31,.6)),branchSoil.road);
  assert.equal(sectionAt(span(32,.6)),branchSoil.road);
- assert.ok(tracks[32].to-tracks[32].from>145);
+ assert.ok(abs(tracks[32].list.at(-1).x-27)<.01,'parking access road ends at x=27');
  assert.equal(sectionAt(tracks[32].to),branchSoil.road);
  const cornerAt=at(tracks[31].pins[2]),eastAt=at(span(32,0));
  assert.ok(hypot(cornerAt.x-eastAt.x,cornerAt.z-eastAt.z)<.01&&abs(cornerAt.y-eastAt.y)<.01);
@@ -270,7 +271,7 @@ source.push(`
   p.lean=sign*.032;assert.equal(legPromptSide(sign),sign);assert.equal(legPromptSide(0),0);
   p.lean=sign*.02;assert.equal(legPromptSide(sign),0)
  }
- console.log('Passed immediate release, holds, low-speed prompts and inside/outside balance on 19 bikes');
+ console.log('Passed immediate release, holds, low-speed prompts and inside/outside balance on '+bikes.length+' bikes');
  // 同一姿勢比較左右彎。重心微幅前移，不提供橫向抓地加成。
  for(let i=0;i<bikes.length;i++)for(const s of [-1,1]){
   setup(i,narrow);
@@ -371,12 +372,12 @@ source.push(`
    if(direction){
     assert.ok(direction*p.forkTurn>.2&&direction*p.weight<-.65,b.code+' stationary steering and pitch')
    }else assert.ok(abs(p.forkTurn)<.001&&abs(p.weight)<.02,b.code+' stationary centering');
-   assert.ok(!started&&p.ignitionPending&&p.clutch===1&&p.rpm===0&&p.v===0);
+   assert.ok(!started&&p.ignitionPending&&p.clutch===(b.semiAuto?0:1)&&p.rpm===0&&p.v===0);
    assert.deepEqual([p.x,p.z,p.heading],origin)
   }
  }
  clearKeys();
- console.log('Passed engine-off steering, body weight, clutch and centering on 19 bikes');
+ console.log('Passed engine-off steering, body weight, clutch and centering on '+bikes.length+' bikes');
  function spray(){}
  function wheelWater(){}
  function clearSpray(){}
@@ -501,6 +502,10 @@ source.push(`
  for(const [i,bike] of bikes.entries()){
   setup(i,launchS);p.throttle=1;
   const soil=trailForces(step,0);
+  if(bike.semiAuto){
+   manualShift(true);assert.equal(p.gear,2);assert.equal(p.clutch,0);
+   assert.ok(accelerate(i,launchS,5).speed>1);continue
+  }
   manualShift(true);assert.equal(p.gear,1);
   keys.Space=true;keys.ArrowUp=true;
   for(let j=0;j<75;j++)rideStep(step);
@@ -521,8 +526,8 @@ source.push(`
   assert.ok(p.v>0&&p.clutch===0);delete keys.ArrowUp;
   assert.equal(accelerate(i,launchS,5).gear,1)
  }
- console.log('Passed manual gearbox, clutch, overrev guard and assisted starts on',bikes.length,'bikes');
- console.log('Passed',bikes.length,'manual gearboxes, neutral, restart, three lift methods, rear slip and weight transfer');
+ console.log('Passed manual and centrifugal clutch checks on',bikes.length,'bikes');
+ console.log('Passed',bikes.filter(b=>!b.semiAuto).length,'manual gearboxes, neutral, restart, three lift methods, rear slip and weight transfer');
  for(const i of bikes.keys()){
   for(let g=0;g<=bikes[i].count;g++){
    clearKeys();setup(i,launchS);
@@ -537,9 +542,10 @@ source.push(`
    if(g===b.count)keys.ArrowUp=true;
    for(let n=0;n<112;n++)rideStep(step);
    assert.ok(p.walk.speed>0&&(x-p.x)*sin(p.heading)-(z-p.z)*cos(p.heading)>.2);
-   assert.ok(p.clutch===1&&!p.stalled&&p.v===0);
+   assert.ok(p.clutch===(b.semiAuto?0:1)&&!p.stalled&&p.v===0);
    assert.equal(p.neutral?0:p.gear,g);
    if(g===b.count){
+    if(b.semiAuto){manualShift(false);assert.equal(p.gear,g);delete keys.ArrowUp}
     manualShift(false);assert.equal(p.gear,g-1);
     rideStep(step);assert.ok(p.walk.active&&p.shift>0);
     manualShift(false);assert.equal(p.gear,g-1)
@@ -549,8 +555,8 @@ source.push(`
    keys.ArrowDown=true;
    const pos=[p.x,p.z];
    for(let n=0;n<110;n++)rideStep(step);
-   if(!g){
-    assert.ok(p.walk.active&&p.walk.speed>0,b.code+' neutral');
+   if(!g||b.semiAuto){
+    assert.ok(p.walk.active&&p.walk.speed>0,b.code+' disengaged drive');
     continue
    }
    assert.ok(p.stalled&&p.walk.locked>.8&&!p.walk.drop&&!p.walk.look);
@@ -619,11 +625,11 @@ source.push(`
   check=route.targets.length-1;
   for(let s=marks[118];s<=finish&&!completed;s+=.25){
    const q=at(s);p.x=q.x;p.z=q.z;navigate(step);
-   assert.equal(completed,s>finish-.5,route.title+' return')
+   assert.ok(!completed&&Number.isFinite(p.nav.metres),route.title+' no forced finish')
   }
-  assert.ok(completed)
+  assert.ok(p.nav.metres>route.len-5,route.title+' return')
  }
- console.log('Passed outbound and finish tracking for all timed routes')
+ console.log('Passed navigation without a forced finish')
  const botNames=['柯P','果凍','發財種子','宋神掌','辣台妹','仁醫','侯侯做事','野獸先輩','終極殺人王','練武奇才','伊龍罵','特朗普','蜥蜴人','杰哥'];
  const botEvents=['horn','pass','request','rest','cheer'];
  const botLines=new Set();
@@ -1515,14 +1521,21 @@ source.push(`
    for(let j=0;j<840;j++)rideStep(step);
    assert.ok(!p.recovery&&p.stalled&&!p.cranking&&p.v===0);
    assert.equal(p.neutral?0:p.gear,gear);
-   if(gear){
+   if(gear&&b.semiAuto){
+    assert.match(lastHint,/回 N/);
+    restartMotor();assert.ok(p.stalled);
+    for(let g=gear;g>0;g--){
+     manualShift(false);p.pedalKey=null;for(let j=0;j<45;j++)rideStep(step)
+    }
+    assert.ok(p.neutral)
+   }else if(gear){
     assert.match(lastHint,/空白鍵.*E.*發動/);assert.doesNotMatch(lastHint,/降檔|左 Ctrl/);
     restartMotor();assert.ok(p.stalled);
     keys.Space=true
    }
    restartMotor();assert.ok(p.cranking>0&&p.startEvent==='warm');
    for(let j=0;j<240;j++)rideStep(step);
-   assert.ok(!p.stalled&&!p.cranking&&p.rpm>0&&p.gear===max(1,gear)&&p.neutral===(gear===0));
+   assert.ok(!p.stalled&&!p.cranking&&p.rpm>0&&p.gear===(b.semiAuto?1:max(1,gear))&&p.neutral===(gear===0||!!b.semiAuto));
    cases++
   }
  }
@@ -1548,6 +1561,7 @@ source.push(`
   assert.ok(!strong.stalled&&strong.speed>tall.speed);
   touchRide=true;
   for(let i=0;i<bikes.length;i++){
+   if(bikes[i].semiAuto)continue; // Centrifugal clutch covered in qa/ct125.cjs
    setup(i,launchS);clearKeys();started=true;
    const f=b.friction,mid=(f.bite+f.lock)/2;
    assert.ok(f.bite>0&&f.lock>f.bite&&f.lock<1);
@@ -1576,12 +1590,13 @@ source.push(`
    assert.ok(p.clutch===0&&p.coupling===1&&!p.impulse&&!p.stalled,b.code+' return')
   }
   touchRide=false;clearKeys();
-  console.log('Passed all',bikes.length,'clutch curves, load changes, partial launches and release');
+  console.log('Passed all',bikes.filter(b=>!b.semiAuto).length,'manual clutch curves, load changes, partial launches and release');
  // 放手回彈與手推至接合點都應記錄。停在完全接合前 1% 仍不能提前記錄。
  {
   const savedPlan=plan,oldStart=started,oldCheck=check,previous=record.practice;
   plan=lessonRoute;touchRide=true;started=true;
   for(let i=0;i<bikes.length;i++)for(const up of [true,false])for(const quick of [true,false]){
+   if(bikes[i].semiAuto)continue; // Centrifugal clutch covered in qa/ct125.cjs
    clearKeys();check=up?secondLesson:downLesson;
    setup(i,launchS);p.v=4;p.gear=up?1:2;record.practice={};
    keys.Space=true;ridePad.pull=1;
@@ -1601,7 +1616,7 @@ source.push(`
    }
    assert.ok(record.practice[skill]&&!p.lessonShift,b.code+' '+skill+' '+quick)
   }
-  console.log('Passed 76 tutorial shifts on 19 bikes with spring return and manual engagement');
+  console.log('Passed manual tutorial shifts with spring return and manual engagement');
   clearKeys();ridePad.pull=null;touchRide=false;record.practice=previous;
   plan=savedPlan;check=oldCheck;started=oldStart
  }
@@ -1641,6 +1656,7 @@ source.push(`
   }
   const reductions=[];
   for(let i=0;i<bikes.length;i++){
+   if(bikes[i].semiAuto)continue; // Centrifugal clutch covered in qa/ct125.cjs
    const coast=rpmGap(i,false),matched=rpmGap(i,true);
    assert.ok(matched<coast,b.code+' downshift speed match');
    reductions.push(round(100*(1-matched/coast)));
@@ -1688,7 +1704,7 @@ source.push(`
    assert.ok(!p.clutch&&!p.heldClutch&&p.pressure===1,b.code+' cancelled clutch returned')
   }
   console.log('Blip reduced weighted rpm mismatch by',min(...reductions),'-',max(...reductions),'%');
-  console.log('Passed 19-bike timed touch replay including staggered fingers, downshift gaps, reversals, overrev and gas pulses');
+  console.log('Passed manual timed touch replay including staggered fingers, downshift gaps, reversals, overrev and gas pulses');
   clearKeys();ridePad.pull=null;delete ridePad.sample;delete ridePad.gas;touchRide=false;
   plan=savedPlan;started=oldStart;check=oldCheck;record.practice=previous
  }
@@ -1721,15 +1737,19 @@ source.push(`
     record.station=station
    }
    // On the first straight, prompts can advance without jumping to the next physical checkpoint.
-   enterDrill(secondLesson,1,6);check=0;p.nav.metres=12;lessonPractice(step);
+   enterDrill(secondLesson,1,bikes[i].semiAuto?10:6);
+   if(b.semiAuto)for(let j=0;j<30;j++)clutchStep(step,false);
+   check=0;p.nav.metres=12;lessonPractice(step);
    assert.ok(record.practice.launch&&lessonFocus()===secondLesson);
    assert.equal(guideIndex(),secondLesson);
    function upshift(target){
-    keys.Space=true;ridePad.pull=1;clutchStep(step,false);manualShift(true);
+    if(b.semiAuto)p.v=b.road[target===fourthLesson?3:target===thirdLesson?2:1]*.6;
+    else{keys.Space=true;ridePad.pull=1}
+    clutchStep(step,false);manualShift(true);
     const skill=lessonItems[target][1];
     for(let j=0;j<20;j++){clutchStep(step,false);driveTrain(step,p.v);lessonPractice(step)}
     assert.ok(!record.practice[skill]);
-    keys.Space=false;ridePad.pull=null;
+    keys.Space=false;ridePad.pull=null;p.pedalKey=null;
     for(let j=0;j<40;j++){clutchStep(step,false);driveTrain(step,p.v);lessonPractice(step)}
     assert.ok(record.practice[skill],b.code+' '+skill)
    }
@@ -1761,14 +1781,14 @@ source.push(`
    const savedArea=record.station,from=plan.targets[liftLesson-1].metres;
    record.station={logs:logOffsets.map(d=>({m:from+d}))};
    p.nav.metres=from+logOffsets.at(-1)+5;
-   assert.match(controlHint(),/橘色煞停區.*降至一檔/);
-   p.nav.s=academy.start+academy.stop-30;assert.match(controlHint(),/收油減速/);
+   assert.match(controlHint(),b.semiAuto?/收油.*煞車.*框內/:/橘色煞停區.*降至一檔/);
+   p.nav.s=academy.start+academy.stop-30;assert.match(controlHint(),b.semiAuto?/收油.*煞車.*框內/:/收油減速/);
    p.nav.s=academy.start+academy.stop;assert.match(controlHint(),/停在/);
    record.practice.stop=true;assert.match(controlHint(),/通過終點/);
    record.station=savedArea;
   }
   touchRide=false;ridePad.pull=null;clearKeys();plan=saved;record.practice=prior;check=oldCheck;started=oldStart;
-  console.log('Passed launch to third, fourth after cones, turn support and academy stopping prompts on all 19 bikes')
+  console.log('Passed launch to third, fourth after cones, turn support and academy stopping prompts on all bikes')
  }
  setup(0,launchS);clearKeys();p.neutral=true;rescue();
  for(let j=0;j<840;j++)rideStep(step);

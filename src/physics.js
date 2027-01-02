@@ -1,4 +1,8 @@
-const step=1/120;
+const step=1/rideTuning.hz;
+const rideTimers=['stun','logLock','logCue','bumpLock','woodTime','knock','liftCool'];
+// Scratch owned by the player's fixed step, never shared with traffic or retained by rendering.
+const contactFront={hit:{}},contactRear={hit:{}},contactSoil={rut:{}},contactBrush=[0,0];
+const contactNear={};
 let p={},accum=0,model,viewHeading=0,viewSlope=0,camReset=true;
 function spawnAt(s){return s===launchS?launchPoint():at(s)}
 function resetState(s,ignitionPending=false){
@@ -15,18 +19,46 @@ function resetState(s,ignitionPending=false){
 function humpHeight(d){return .046*(1-smooth(0,.56,abs(d)))}
 // 以輪緣前後兩點補足高程網格，輪胎越過短凹坑時仍可由坑緣承重。
 function tyreTrack(surface,x,z,fx,fz,radius){
- const reach=radius*.42,ox=fx*reach,oz=fz*reach;
- const rim=radius*(1-sqrt(1-.42**2));
+ const fraction=rideTuning.suspension.tyreReach,reach=radius*fraction,ox=fx*reach,oz=fz*reach;
+ const rim=radius*(1-sqrt(1-fraction*fraction));
  return max(surface,getHeight(x+ox,z+oz)-rim,getHeight(x-ox,z-oz)-rim)
+}
+// Pitch torque acts on the two sprung masses. Equal and opposite impulses keep
+// vertical COM velocity unchanged and persist into the first landing contact.
+function riderMoment(h,l){
+ const c=rideTuning.rider;
+ if(p.air&&!p.activeLift&&!p.pilot){
+  const rate=(p.vr-p.vf)/(2*l),pitch=p.pitch-p.roadPitch;
+  const torque=c.airTorque*p.weight-c.airDamping*rate;
+  const limit=clamp((c.airLimit-Math.sign(torque)*pitch)/.12);
+  const dv=torque*l*h*(torque*rate<0?1:limit);
+  p.vf-=dv;p.vr+=dv
+ }
+ // Front contact is the pivot. Forward weight and actual deceleration must
+ // overcome gravity before the rear can unload. Never use brake input alone.
+ if(p.air||p.activeLift||p.pilot||p.fall||p.walk.active||p.fHub.gap>rideTuning.suspension.clearance)return 0;
+ const effort=p.braking*smooth(.28,.88,-p.weight)*smooth(c.brakeStart,c.brakeFull,p.v);
+ if(!effort)return 0;
+ const rider=(b.movingMass-b.mass)/b.movingMass;
+ const arm=b.base*c.rearBias+rider*(c.offset+c.reach*p.weight);
+ const height=b.seat*(c.seatHeight+c.massHeight*rider)+c.standingHeight*rider*p.stand;
+ const g=rideTuning.gravity;
+ const moment=height*(-p.acc-g*sin(p.roadPitch))-g*cos(p.roadPitch)*arm;
+ const rise=max(0,p.roadPitch-p.pitch);
+ const angular=(p.vf-p.vr)/b.base;
+ const demand=c.brakeMoment*moment/b.base-c.brakeDamping*max(0,angular);
+ return effort*clamp(demand,0,g)*(1-smooth(c.noseLimit*.55,c.noseLimit,rise))
 }
 function contactRide(h,init=false){
  const l=model.l,dx=sin(p.heading)*l,dz=-cos(p.heading)*l;
- const fw=footprint(p.x+dx,p.z+dz,model.frontR),rw=footprint(p.x-dx,p.z-dz,model.rearR);
+ const fw=footprint(p.x+dx,p.z+dz,model.frontR,contactFront),rw=footprint(p.x-dx,p.z-dz,model.rearR,contactRear);
  let a=tyreTrack(fw.y,p.x+dx,p.z+dz,dx/l,dz/l,model.frontR);
  let z=tyreTrack(rw.y,p.x-dx,p.z-dz,dx/l,dz/l,model.rearR);
+ p.frontStone=fw.stone;p.rearStone=rw.stone;
  p.onBand=false;
  // 錐筒受壓後的有效高度送入原本的輪胎與避震器，兩軸各自取樣。
  if(init){
+  p.buzz=p.preload=p.rearLift=p.whipRate=0;
   p.coneHeave=p.coneSide=p.coneBrace=p.coneCounter=0;
   p.coneFront=p.coneRear=0
  }else if(plan.lesson&&practiceMarkers&&record.station&&!p.finishShot){
@@ -65,17 +97,25 @@ function contactRide(h,init=false){
  woodResponse(fw,rw,h);
  const wasAir=p.air,front=p.fHub,rear=p.rHub;
  const f=b.frontAxis,r=b.rearAxis;
- const load=clamp((p.acc+9.81*sin(p.roadPitch))*.0048,-.069,.05);
- // 前叉防俯衝比例及騎士負載只改變彈簧平衡點。輪胎只讀前後各自的接觸面。
- const frontTarget=mix((-load*b.dive-p.weight*.025)/f.k,-f.droop*.8,noseLight);
- const rearTarget=(load+p.weight*.025)/r.k+.023*noseLight;
- advanceWheel(p,f,front,frontRoad,frontTarget,h);
- advanceWheel(p,r,rear,z,rearTarget,h);
+ const c=rideTuning.rider,g=rideTuning.gravity;
+ const load=clamp((p.acc+g*sin(p.roadPitch))*c.transfer,-.069,.05);
+ const compression=p.stand*max(0,-p.bal)*smooth(2,6,p.v)*(1-p.braking);
+ p.preload=approach(p.preload,p.air?0:compression,compression>p.preload?c.compressHz:c.releaseHz,h);
+ const preload=p.air?0:p.preload*c.preload;
+ const moment=riderMoment(h,l);
+ // The rear support must first extend to its droop limit before the tyre lifts.
+ const transfer=moment>0?moment+smooth(0,1.5,moment)*g:0;
+ const frontTarget=mix((-load*b.dive-p.weight*c.travel+preload)/f.k,-f.droop*.8,noseLight);
+ const rearTarget=(load+p.weight*c.travel+preload)/r.k+.023*noseLight;
+ advanceWheel(p,f,front,frontRoad,frontTarget,h,-transfer);
+ advanceWheel(p,r,rear,z,rearTarget,h,transfer);
  p.support=base;p.height=(front.y+rear.y)*.5;
  p.vy=(front.speed+rear.speed)*.5;
  p.supportV=approach(p.supportV,p.vy,46,h);
  p.front=a;p.rear=z;
- p.air=(front.gap>.006||noseLight>.95)&&rear.gap>.006;
+ const clearance=rideTuning.suspension.clearance;
+ p.air=(front.gap>clearance||noseLight>.95)&&rear.gap>clearance;
+ p.rearLift=!p.air&&p.braking>.1&&p.weight<0?rear.gap:0;
  p.touchdown=max(0,p.touchdown-h);
  if(!p.air&&!p.touchdown){
   const impact=max(front.impact*(1-noseLight),rear.impact);
@@ -87,7 +127,7 @@ function contactRide(h,init=false){
  if(!p.air)p.roadPitch=approach(p.roadPitch,angle,10.5,h);
  // 這裡是前後軸連線的角度。模型會再依兩端壓縮差算出車架角度。
  p.pitch=Math.asin(clamp((front.y-rear.y)/(2*l),-.72,.72));
- p.weight=approach(p.weight,clamp(p.bal-(p.pilot?0:p.roadPitch*1.75),-1,1),8,h);
+ p.weight=approach(p.weight,clamp(p.bal-(p.pilot?0:p.roadPitch*c.slopeBias),-1,1),c.shiftHz,h);
  // 低速先轉頭，髖部向外側承重。站姿以膝吸收車架上移量，伸展略慢於壓縮。
  const grounded=p.air||p.walk.drop||p.activeLift?0:smooth(.4,1.8,p.v);
  const turn=grounded*clamp(.66*p.steer+1.35*p.lean,-1,1);
@@ -282,9 +322,16 @@ function balanceStep(h,soil,tire){
  if(plan.lesson&&check===legLesson)lessonLeg(h,balance,contact)
 }
 function leanResponse(h,yaw,terrainRoll,fast,turn){
- const aim=p.air?p.lean:clamp(Math.atan(yaw*p.v*.078)+terrainRoll,-.79,.79);
- // 臨界阻尼使騎士與車架平順入彎、扶正，傾角不會回饋到車頭方向。
- const w=(turn?mix(19.5,15.8,fast):mix(23.5,21,fast))/pow(b.steeringLoad,.84);
+ const c=rideTuning.lean;
+ if(p.air){
+  p.rollRate=(p.rollRate+c.airTorque*p.steer*h)*exp(-c.airDrag*h);
+  p.lean=clamp(p.lean+p.rollRate*h,-c.airLimit,c.airLimit);
+  return
+ }
+ // Exact critically damped PD step, with a slower response on loose surfaces.
+ const aim=clamp(Math.atan(yaw*p.v*c.gravityScale/rideTuning.gravity)+terrainRoll,-c.max,c.max);
+ const response=mix(c.looseResponse,1,clamp(p.traction??1));
+ const w=response*(turn?mix(c.turnSlow,c.turnFast,fast):mix(c.returnSlow,c.returnFast,fast))/pow(b.steeringLoad,c.inertia);
  const error=p.lean-aim,q=p.rollRate+w*error,decay=exp(-w*h);
  p.lean=aim+(error+q*h)*decay;
  p.rollRate=(p.rollRate-w*q*h)*decay;
@@ -386,11 +433,12 @@ function rollingLoad(v,mat,soil){
 }
 // 由後輪接地點量到人車合成重心。依車重、座高、軸距估算，騎士質量沿用動力模型。
 function rearShare(){
+ const cg=rideTuning.rider;
  const rider=(b.movingMass-b.mass)/b.movingMass;
- const height=b.seatMM*.001*(.60+.53*rider)+.16*rider*p.stand;
- const x=b.base*.49-rider*(.08+.28*p.weight-.026*p.stand-.035*abs(p.lean)-.04*insideSupport()+.23*p.stand*max(0,p.weight));
+ const height=b.seatMM*.001*(cg.seatHeight+cg.massHeight*rider)+cg.standingHeight*rider*p.stand;
+ const x=b.base*(1-cg.rearBias)-rider*(cg.offset+cg.reach*p.weight-cg.standOffset*p.stand-cg.leanOffset*abs(p.lean)-cg.footOffset*insideSupport()+cg.hip*p.stand*max(0,p.weight));
  const slope=p.roadPitch;
- const transfer=height*(p.acc+9.81*sin(slope))/(9.81*max(.52,cos(slope)));
+ const transfer=height*(p.acc+rideTuning.gravity*sin(slope))/(rideTuning.gravity*max(.52,cos(slope)));
  const fraction=clamp(1-(x-transfer)/b.base,.055,.98);
  return mix(fraction,1,smooth(.015,.13,p.lift))
 }
@@ -606,12 +654,22 @@ function driveAccel(g,rpm){
 }
 // 輪胎可用抓地力隨溼度與負重改變。用同一個橢圓限制縱向加減速與側向轉彎，單位為 m/s²。
 // The caller consumes these fields before the next substep.
+function tyreSurface(type){
+ const surfaces=rideTuning.surfaces;
+ return type===1?surfaces.gravel:type===2?surfaces.mud:type>=3?surfaces.verge:surfaces.hard
+}
 const wheelForces={grip:0,yaw:0,side:0,share:0,thrust:0};
 function resolveTires(h,go,brake,v,mat,soil,soft,loose){
  const slope=sin(p.roadPitch),normal=cos(p.roadPitch);
  p.rearShare=rearShare();
  const bite=clamp(1-(p.rearShare-.52)*.67,.68,1.14);
  const offroad=loose&&(selected===2||selected===9||selected===15||selected===16||selected===18);
+ const cfg=rideTuning.tyre,surface=tyreSurface(p.surface),rock=rideTuning.surfaces.rock;
+ const frontRock=smooth(cfg.rockMin,cfg.rockFull,p.frontStone||0);
+ const rearRock=smooth(cfg.rockMin,cfg.rockFull,p.rearStone||0);
+ const rearDrive=mix(surface.drive,rock.drive,rearRock);
+ const frontBrake=mix(surface.brake,rock.brake,frontRock);
+ const rearBrake=mix(surface.brake,rock.brake,rearRock);
  const rubber=b.grip*p.rootGrip*soil.traction;
  const grip=clamp(rubber*(soft&&selected===5?.46:mat[1])*(1-.21*p.lift),.12,1.22);
  const full=driveAccel(p.gear-1,p.rpm);
@@ -625,16 +683,23 @@ function resolveTires(h,go,brake,v,mat,soil,soft,loose){
  const coupled=!p.neutral&&!p.stalled&&!p.cranking;
  const throttleForce=Number(coupled)*power*p.coupling*(offroad?.98:soft&&selected===5?.61:mat[3]);
  // 輪胎卸載只會減少可用摩擦力。加速及坡度的載重轉移已由 rearShare 計入。
- const frontGrip=p.fHub.gap>.006?0:min(1,p.fHub.load);
- const rearGrip=p.rHub.gap>.006?0:min(1,p.rHub.load);
- const driveCap=9.81*grip*p.rearShare*normal*rearGrip*(offroad?1.08:1)*(1-.14*p.spinLoss);
- const brakeCap=(b.drum?9.12:11.7)*mat[2]*soil.traction*p.rootGrip*normal*pow(b.grip,.42)*(.7*frontGrip+.3*rearGrip)*
+ const frontGrip=p.fHub.gap>rideTuning.suspension.clearance?0:min(1,p.fHub.load);
+ const rearGrip=p.rHub.gap>rideTuning.suspension.clearance?0:min(1,p.rHub.load);
+ const driveCap=rideTuning.gravity*rearDrive*grip*p.rearShare*normal*rearGrip*(offroad?1.08:1)*(1-.14*p.spinLoss);
+ const bias=mix(cfg.frontBias,1,smooth(.70,.94,1-p.rearShare));
+ const brakeContact=bias*frontGrip*frontBrake+(1-bias)*rearGrip*rearBrake;
+ const brakeCap=(b.drum?cfg.drum:cfg.brake)*mat[2]*soil.traction*p.rootGrip*normal*pow(b.grip,.42)*brakeContact*
    clamp(1+max(0,-slope)*p.weight*.56-.055*abs(p.lift),.81,1.13);
  const drive=min(throttleForce,driveCap);
  // 送到排氣模型的負載。懸空與空轉時，扭力傳至地面的比例較小。
  const xForce=brake?-brakeCap*(.23*Number(keys.ArrowDown)+.77*p.braking):drive;
  const manual=wheelTurn(p.walk.speed>0?-p.walk.speed:v,grip)*mix(frontGrip,1,smooth(.03,.15,p.lift));
- const sideCap=max(1.25,12.5*grip*normal*bite);
+ const frontSide=mix(surface.front,rock.front,frontRock)*mix(cfg.unloadedGrip,1,frontGrip);
+ const rearSide=mix(surface.rear,rock.rear,rearRock)*mix(cfg.unloadedGrip,1,rearGrip);
+ const sideCap=max(cfg.sideFloor,cfg.sideLimit*grip*normal*bite*mix(frontSide,rearSide,p.rearShare));
+ const buzz=mix(surface.buzz,rock.buzz,max(frontRock,rearRock));
+ const vibration=p.air||soil.asphalt?0:buzz*smooth(1.5,12,v)*(.34+.66*soil.rough)*(1-.38*p.stand);
+ p.buzz=approach(p.buzz,vibration,cfg.feedbackHz,h);
  const side=abs(manual)*v/sideCap,alongTire=abs(xForce)/max(.1,brake?brakeCap:driveCap);
  const demand=sqrt(side*side+alongTire*alongTire);
  const share=1/max(1,demand);
@@ -654,7 +719,7 @@ function resolveTires(h,go,brake,v,mat,soil,soft,loose){
   const crawl=rearGrip*(1-p.launchLoad)*p.coupling/p.gear*(1-smooth(1.25,3.4,v))*smooth(.04,.41,p.throttle);
   accel=mix(accel,max(accel,1.42*clamp(grip+.34,.58,1)),crawl)
  }
- if(brake)accel=min(accel,-1.96*Number(keys.ArrowDown)*(.7*frontGrip+.3*rearGrip));
+ if(brake)accel=min(accel,-1.96*Number(keys.ArrowDown)*brakeContact);
  if(p.air)accel=0;
  p.v=clamp(v+h*accel,0,b.top*1.07);
  if((brake&&p.v<.14)||(!go&&(v===0||p.v<.045)))p.v=0;
@@ -687,11 +752,16 @@ function cornerStep(h,turn,fast,soil,tire){
  p.kickYaw*=exp(-5*h);
  if(p.air){
   // 在空中偏轉車身時保留起跳的水平速度方向，著地才重新建立側向力。
+  const c=rideTuning.rider;
+  const input=p.steer*smooth(2,8,v);
+  p.whipRate=approach(p.whipRate,input*c.whip,4,h);
+  yaw=p.whipRate*(1-smooth(c.whipLimit*.65,c.whipLimit,Math.sign(p.whipRate)*p.slip));
   p.slip=delta(p.slip+yaw*h)
  }else if(!p.walk.speed){
+  p.whipRate=0;
   const speed=smooth(.85,6.3,v);
   const side=clamp(tire.side,0,1.4);
-  const drift=.029+.131*max(0,1-grip)+.29*p.spinLoss+.148*(1-tire.share)+.081*p.brakeSlip;
+  const drift=.029+.131*max(0,1-grip)+rideTuning.tyre.spinSlide*p.spinLoss+.148*(1-tire.share)+.081*p.brakeSlip;
   const target=clamp(speed*(Math.sign(p.steer)*side*drift+rutTug*(abs(p.steer)+p.spinLoss*.58)),-.43,.43);
   // 反打時前輪先恢復側向抓地。回正、收油會縮短甩尾，鬆軟地面仍需較長時間。
   const catching=turn*p.slip<0;
@@ -720,7 +790,7 @@ function edgeContact(edge,x,z,speed,flightY){
 function confineRide(h){
  const ex=p.walls[0],ez=p.walls[1];
  ex.age+=h;ez.age+=h;ex.quiet+=h;ez.quiet+=h;
- if(plan.coastal)return coastMap.fence();
+ if(plan.venue)return plan.venue.fence();
  if(plan.lesson){p.walk.atEdge=false;return lessonFence(ex)}
  const pad=model.l+max(model.frontR,model.rearR);
  const x=clamp(p.x,rideBounds.left+pad,rideBounds.right-pad);
@@ -847,13 +917,13 @@ function rideStep(h){
   driveTrain(h,0);
   return
  }
- for(let timer of ['stun','logLock','logCue','bumpLock','woodTime','knock','liftCool'])p[timer]=max(0,p[timer]-h);
+ for(const timer of rideTimers)p[timer]=max(0,p[timer]-h);
  if(p.stun)go=false;
  p.rootGrip=approach(p.rootGrip,1,7,h);
  let v=abs(p.v),old=p.surface;p.surface=surfaceAt(p.s,p.d,p.distance,p.x,p.z);
  let off=p.surface>=3,soft=p.surface===2,loose=p.surface===1,mat=surfaceData[p.surface];
- let soil=trailForces(h,v);
- let [density,leaves]=undergrowth(p.x,p.z);
+ const soil=trailForces(h,v,contactSoil);
+ const brush=undergrowth(p.x,p.z,contactBrush),density=brush[0],leaves=brush[1];
  p.brush=approach(p.brush,density,14,h);p.leaves=approach(p.leaves,leaves,15,h);
  if(off&&old<3&&v>2)hit('grass',.52);
  const fast=steeringInput(h,turn,v,!!tilt);
@@ -890,7 +960,7 @@ function rideStep(h){
   else tell(touchRide?'受困時點救援圖示，可側移脫困':'按 J 側移脫困，或按 R 救援',2.5);
   p.pinned=-1.9
  }
- let near=nearest(p.x,p.z);
+ let near=nearest(p.x,p.z,false,contactNear);
  p.s=near.s;p.d=near.d;
  p.distance=near.dist;
  p.frontSpin+=(p.v-p.walk.speed)*h/model.frontR*(1-.71*clamp(p.lift))*(1-p.brakeSlip);p.spin+=(p.v-p.walk.speed+p.spinSpeed)*h/model.rearR*(1-p.brakeSlip*1.29);
@@ -900,9 +970,12 @@ function rideStep(h){
   if(p.fall)return;
   navigate(h);if(mode!=='ride')return
  }
- if(!soft&&!p.wakes[1].wet&&!p.air&&(v>2||p.rearSliding)&&(soil.sector!==branchSoil.road||off)){
-  p.spray+=h*(v+p.spinSpeed)*(loose?3.7:off?3.4+7*p.spinLoss:1.28+abs(p.slip)*8+soil.mud*4.6+3.2*p.scrub);
-  while(p.spray>=1){p.spray--;spray(!off&&rand()<wx.mire*.83?6:p.surface)}
+ if(!soft&&!p.wakes[1].wet&&!p.air&&p.rHub.gap<=rideTuning.suspension.clearance&&(v>2||p.rearSliding)&&(soil.sector!==branchSoil.road||off)){
+  const cfg=rideTuning.tyre,stone=smooth(cfg.rockMin,cfg.rockFull,p.rearStone);
+  const density=mix(tyreSurface(p.surface).spray,rideTuning.surfaces.rock.spray,stone);
+  const rate=(v+p.spinSpeed)*(loose?3.7:off?3.4+7*p.spinLoss:1.28+abs(p.slip)*8+soil.mud*4.6+3.2*p.scrub);
+  p.spray+=h*min(cfg.roostLimit,density*rate);
+  while(p.spray>=1){p.spray--;spray(stone>.5?1:!off&&rand()<wx.mire*.83?6:p.surface)}
  }
 }
 const bikeShade=shadow(world,0,0,1.26,2.87,.74);
@@ -930,13 +1003,18 @@ function prepareSpray(){
 // 前輪破水、後輪拋水。以輪胎接地點判斷，手動與自駕都經過此處。
 function wheelWater(h,v){
  const moving=!p.air&&v>.45;
- if(!moving||!pools.some(([s,,length])=>abs(p.s-s)<length*1.28+model.l)){
+ let nearPool=moving&&p.x<-6500&&p.z>985&&p.z<1123;
+ if(moving)for(let i=0;i<pools.length;i++){
+  const pool=pools[i];
+  if(abs(p.s-pool[0])<pool[2]*1.28+model.l){nearPool=true;break}
+ }
+ if(!nearPool){
   for(const w of p.wakes)w.wet=false;
   return
  }
  const dx=sin(p.heading)*model.l,dz=-cos(p.heading)*model.l;
  for(const w of p.wakes){
-  const x=p.x+w.side*dx,z=p.z+w.side*dz,near=nearest(x,z,true);
+  const x=p.x+w.side*dx,z=p.z+w.side*dz,near=nearest(x,z,true,contactNear);
   const depth=near.dist<4?puddle(near.s,near.d):0;
   if(depth<.004||(w.side>0?p.fHub.gap:p.rHub.gap)>depth||w.side>0&&p.lift>.06){w.wet=false;continue}
   const force=clamp(.13+.54*sqrt(depth/.293)+.33*min(1,(v+(w.side<0?p.spinSpeed:0))/9));
@@ -969,7 +1047,7 @@ function spray(kind,side=-1,depth=p.depth,force=1,fan=1){
  const dx=sin(p.heading),dz=-cos(p.heading),water=kind===2;
  const r=water?fan*range(1.6,5.9)*force:range(-2,2);
  const k=water?(side>0?-p.v*range(.18,.5):range(.8,4.3)*force):range(.38,3.24)*(1+.66*p.spinLoss);
- const offset=water?side*model.l:-.76;
+ const offset=side*model.l;
  a.pose.position.set(p.x+dx*offset,(side>0?p.front:p.rear)+.09+(water?depth:0),p.z+dz*offset);
  a.vx=-k*dx-r*dz;a.vz=-k*dz+r*dx;
  a.vy=water?range(.95,side>0?3.9:5.15)*force:range(.63,kind===6?3.34:2.32);

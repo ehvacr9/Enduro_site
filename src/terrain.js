@@ -14,6 +14,7 @@ let wx=climateFor(0,0),beamOn=false;
 let record={bestLift:0,bestTime:0,loops:0,coat:0},treadMemory=new Map();
 const dirtCurve=[.245,.161,.275,.33,.345,.382],dragCurve=[.061,.035,.31,.074,.071,.086];
 function puddle(s,d){
+ if(s>=80*STRIDE&&s<100*STRIDE)return zhongkengMap.depth(...offset(at(s),d));
  if(s>=60*STRIDE&&s<70*STRIDE)return coastMap.depth(...offset(at(s),d));
  for(let [q,x,l,r] of pools){
   if(abs(q-s)>l*1.28)continue;
@@ -22,12 +23,13 @@ function puddle(s,d){
  }
  return 0
 }
-function treadAt(s,d){
- let deviation=roadID(s)>=31?1:grooveDistance(s,d);
+function treadAt(s,d,out={}){
+ let deviation=s>=80*STRIDE&&s<100*STRIDE?abs(abs(d)-.43):roadID(s)>=31?1:grooveDistance(s,d);
  let key=floor(s*2)*32+clamp(round(d*4)+16,0,31);
  let pressed=treadMemory.get(key)||0;
  let track=(1-smooth(.028,.294,deviation))*(.74+.16*cos(2.1*s)+.18*cutStrength(s));
- return {key,pressed,deviation,depth:wx.groove*clamp(track+pressed*1.11),track}
+ out.key=key;out.pressed=pressed;out.deviation=deviation;
+ out.depth=wx.groove*clamp(track+pressed*1.11);out.track=track;return out
 }
 // 供路書和輪胎模型共用的天候修正。
 function paceScale(sector,climate){
@@ -39,10 +41,10 @@ function soilMire(s,type,asphalt){
  const muddy=type===0&&((!roadID(s)&&segment(s)===5)||roadID(s)===1);
  return wx.mire*(muddy||type===2?1:type===1?.38:.74)
 }
-function trailForces(h,v){
+function trailForces(h,v,out={rut:{}}){
  let type=p.surface,soft=type===2;
  let waterDepth=soft?puddle(p.s,p.d):0,sub=waterDepth/.293;
- let rut=treadAt(p.s,p.d);
+ let rut=treadAt(p.s,p.d,out.rut);
  const asphalt=type===0&&sectionAt(p.s)===branchSoil.road;
  let mud=soilMire(p.s,type,asphalt);
  let wetDrag=wx.film*(asphalt?.095:dirtCurve[type])+mud*.092+sub*.15+rut.depth*.93;
@@ -65,7 +67,7 @@ function trailForces(h,v){
  p.depth=waterDepth;p.rut=rut.depth;p.traction=traction;
  wheelWater(h,v);
  if(v>.52&&!p.air){
-  if(wx.mire>.01&&type<3&&(roadID(p.s)<31||sector===branchSoil.coast)){
+  if(wx.mire>.01&&type<3&&(roadID(p.s)<31||sector===branchSoil.coast||p.s>=80*STRIDE&&p.s<100*STRIDE)){
    let press=clamp(rut.pressed+h*v*(.64+.37*p.spinLoss)*wx.mire);
    treadMemory.set(rut.key,press);
   }
@@ -74,7 +76,8 @@ function trailForces(h,v){
   if(soft&&p.oldDepth<.014&&waterDepth>=.014&&v>2){p.splash+=min(1.5,.17+v*.064);p.vf+=min(.46,v*.026)}
  }
  p.oldDepth=waterDepth;
- return {traction,slide,viscous,mud,sub,rut,rough,chatter,sector}
+ out.traction=traction;out.slide=slide;out.viscous=viscous;out.mud=mud;out.sub=sub;
+ out.rough=rough;out.chatter=chatter;out.sector=sector;out.asphalt=asphalt;return out
 }
 const degree=PI/180;
 function ceilingAngle(){
@@ -83,20 +86,21 @@ function ceilingAngle(){
 const liftMethods=['動力孤輪','站孤','彈離合器孤輪'];
 const liftAngle=9*degree,standThreshold=.48;
 function onRearWheel(h,brake,v,tire){
- p.shiftBody=approach(p.shiftBody,p.bal,8.7,h);
+ const cg=rideTuning.rider;
+ p.shiftBody=approach(p.shiftBody,p.bal,cg.wheelieHz,h);
  const rider=riderMass/b.movingMass;
- const height=b.seat*(.60+.53*rider)+.16*rider*p.stand;
- const x=b.base*.49-rider*(.054+.28*p.shiftBody-.055*p.stand);
+ const height=b.seat*(cg.seatHeight+cg.massHeight*rider)+cg.standingHeight*rider*p.stand;
+ const x=b.base*(1-cg.rearBias)-rider*(cg.wheelieOffset+cg.reach*p.shiftBody-cg.wheelieStand*p.stand);
  // 後輪接地點的力矩平衡。縱向推力經摩擦橢圓限幅。估算站姿下向後移身的幅度。
  const standMove=p.stand*max(0,p.shiftBody);
- const threshold=9.81*cos(p.roadPitch)*(x-.23*rider*standMove)/height;
+ const threshold=rideTuning.gravity*cos(p.roadPitch)*(x-cg.hip*rider*standMove)/height;
  const pop=p.impulse>.11,standing=standMove>standThreshold;
  // 只計一次輪胎實際傳遞的推力。離合器的儲能已在傳動端換算並受抓地限制。
  const pull=tire.thrust/max(.1,threshold);
  const gas=p.stalled||p.neutral?0:p.throttle*p.coupling*(p.shift>0?.35:1);
  const inertia=clamp((b.movingMass/214)**.44*(b.base/1.45)**2,.74,1.55);
  if(!p.activeLift){
-  if(p.liftCool||p.air||p.stun||brake||p.walk.drop||abs(p.leg)>.15||abs(p.lean)>.33||
+  if(p.liftCool||p.air||p.rHub.gap>rideTuning.suspension.clearance||p.stun||brake||p.walk.drop||abs(p.leg)>.15||abs(p.lean)>.33||
     p.shift||gas<.46||p.shiftBody<-.2||p.spinLoss>.64||pull<1||
     (pop?v<.21:v<1.8)||(!pop&&!standing&&p.shiftBody<.16&&pull<1.14))return;
   p.activeLift=true;p.liftFromStop=pop&&p.stillPop;p.liftKind=liftMethods[pop?2:standing?1:0];
@@ -203,6 +207,7 @@ const surfaceData=[
  ['雜草邊坡',.69,.70,.82,.144,1.03,.19],['草地',.57,.57,.74,.157,1.08,.28],['林下落葉',.465,.48,.69,.169,1.18,.346]
 ];
 function surfaceAt(s,d,dist,x,z){
+ if(x<-6500)return zhongkengMap.surface(x,z,dist,s);
  if(x<-2000)return coastMap.depth(x,z)?2:dist<=width(s)?0:4;
  if(s>=academy.start)return dist<=width(s)?0:4;
  let gap=dist-width(s);
@@ -216,14 +221,14 @@ function surfaceAt(s,d,dist,x,z){
  }
  return puddle(s,d)>.001?2:gravel(s)?1:0
 }
-function undergrowth(x,z){
+function undergrowth(x,z,out=[]){
  let brush=0,tall=0;
  for(let l of nearby(bushGrid,x,z)){
   let dx=x-l.x,dz=z-l.z,r=l.r+brushContact,k=1-(dx*dx+dz*dz)/(r*r);
   if(k<=0)continue;
   brush+=k*l.dense;tall=max(tall,l.h*k)
  }
- return [clamp(brush),clamp(tall/1.25)]
+ out[0]=clamp(brush);out[1]=clamp(tall/1.25);return out
 }
 // 只在窄徑穿插短障礙。避開岔口、既有木料和水坑，保留一側車轍可繞行。
 // 同一份座標交給碰撞和模型，固定間距變化不消耗植被亂數。
@@ -314,7 +319,7 @@ function buildTimber(){
  }
 }
 // 球形輪緣與漸縮圓段的上方包絡，取得前後輪獨立的支撐高度。
-function footprint(x,z,R){
+function footprint(x,z,R,out={}){
  let y=getHeight(x,z),ground=y;
  for(let rock of nearby(cobbleGrid,x,z)){
   let d2=(x-rock.x)**2+(z-rock.z)**2,rad=rock.r+R;
@@ -327,13 +332,14 @@ function footprint(x,z,R){
   if(d2>bound*bound)continue;
   let top=mix(a.y,b.y,u)+sqrt(max(0,bound*bound-d2))-R;
   let c=abs((sin(p.heading)*dz+cos(p.heading)*dx)/len);
-  if(run.type===2&&d2<closest&&top>y+.008){closest=d2;barrier={run,d:sqrt(d2),c}}
+  if(run.type===2&&d2<closest&&top>y+.008){closest=d2;barrier=out.hit??={};barrier.run=run;barrier.d=sqrt(d2);barrier.c=c}
   if(top>h){
    h=top;contact=run;touch=c;
    angle=(sin(p.heading)*dx-cos(p.heading)*dz)*(cos(p.heading)*dx+sin(p.heading)*dz)/(len*len)
   }
  }
- return {y:h,stone:y-ground,wood:contact,penetration:h-y,touch,angle,barrier}
+ out.y=h;out.stone=y-ground;out.wood=contact;out.penetration=h-y;
+ out.touch=touch;out.angle=angle;out.barrier=barrier;return out
 }
 function arrowPoint(q){
  let off=0;
@@ -348,7 +354,7 @@ function warnLog(){
   let gap=(o.s-p.s)*dir;
   if(gap<3||gap>clamp(abs(p.v)*2.2,12,32)||o.type!==2||o===p.warned)continue;
   p.warned=o;p.logCue=2.3;
-  tell('粗倒木　'+(o.sign*dir>0?'靠左繞行':'靠右繞行')+' 或補油抬輪',2.3);break
+  tell(o.pipe?'水泥管　從側面繞行或抬輪越過':'粗倒木　'+(o.sign*dir>0?'靠左繞行':'靠右繞行')+' 或補油抬輪',2.3);break
  }
 }
 
@@ -448,7 +454,7 @@ function woodResponse(front,rear,h){
    p.kick=max(p.kick,clamp(v*.093,.31,.88));p.vf+=1.9;p.vr-=.65;
    p.kickYaw=(bar.run.sign>0?-1:1)*(bar.c<.67?2.85:1.57);
    p.slip+=.11*bar.run.sign;hit('wood',min(1.35,.64+v*.08));
-   if(v>6.9)tipOver('前輪撞上倒木',bar.run.sign);
+   if(v>6.9)tipOver(bar.run.pipe?'前輪撞上水泥管':'前輪撞上倒木',bar.run.sign);
    else tell('前輪受阻　'+pushHint()+'再繞行',2)
   }
  }
@@ -468,7 +474,7 @@ function woodResponse(front,rear,h){
   p.risk+=impact*(a?.43:1);
   let power=clamp(v*.083,.23,1)*(root?.53:run.type===1?.79:1);
   // 輪軸已沿木材的幾何包絡壓縮避震，不再重複注入一次垂直速度。
-  p.kick=max(p.kick,power*.23);p.woodName=root?'裸根':run.type===1?'枯木':'倒木';p.woodTime=.38;
+  p.kick=max(p.kick,power*.23);p.woodName=run.pipe?'水泥管':root?'裸根':run.type===1?'枯木':'倒木';p.woodTime=.38;
   p.v*=1-(root?.042:run.type===1?.094:.17)*power-.058*impact;
   if(root){
    let slip=w.angle*power*(a?.41:.25)/b.grip;

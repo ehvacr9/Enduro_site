@@ -25,7 +25,7 @@ function pilotHeading(r,h){
  const rear=trailTraffic.routePoint(r.course,max(0,r.d-reach));
  const front=trailTraffic.routePoint(r.course,plan.free?r.d+reach:min(r.course.len,r.d+reach));
  const tangent=atan2(front.x-rear.x,rear.z-front.z);
- const angle=tangent+r.bearing+(!r.course.coastal&&r.d<2?delta(launchPoint().heading-tangent)*(1-smooth(0,2,r.d)):0);
+ const angle=tangent+r.bearing+(!r.course.venue&&r.d<2?delta(launchPoint().heading-tangent)*(1-smooth(0,2,r.d)):0);
  const rate=clamp(delta(angle-p.heading)*22,-3.2,3.2);
  r.turnRate=approach(r.turnRate??0,rate,37,h);
  return delta(p.heading+r.turnRate*h)

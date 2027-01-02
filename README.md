@@ -4,13 +4,15 @@
 
 新手教學使用獨立的[虛擬訓練場](docs/guide.md#新手教學)，共九段，包含繞錐、八字迴轉、站姿過丘、越障及定點煞停。
 
+[龜山中坑](docs/zhongkeng.md) 提供練功場與林道共 11 處起點。練習原木、水泥管與波浪坡後，可直接騎進茶園稜線。報導提及的競賽路線與遊戲重建範圍有差異。
+
 [林口水牛坑](prototypes/shuiniukeng/README.md)（主頁 → 選擇場地 → 水牛坑 → 選擇起點 → 確認選擇 → 主頁開始騎乘），沿用同一車庫、裝備、天氣、飛行地圖與騎乘操作。
 
 [19 款車的喇叭考證與原廠零件圖](docs/horns.md) · [比較 23 種合成喇叭聲](https://guanghua-enduro.fairaura1.chatgpt.site/horns.html)
 
 [遊玩 GitHub Pages 版](https://ehvacr9.github.io/Enduro_site/) · [保留的舊正式版](https://guanghua-enduro.fairaura1.chatgpt.site/) · [操作指南](docs/guide.md) · [維護指南](docs/maintenance.md)
 
-GitHub Pages 版採單人自由探索。新增 Honda XLR250 與 CT125。[水牛坑場勘參考與重建範圍](docs/shuiniukeng.md)。從台灣地圖進入光華坑林道或水牛坑，自由騎乘。結束騎乘後回到首頁，可在「騎乘日記」查看紀錄並補寫心得。日記保存在目前瀏覽器，不會自動轉移舊站的存檔。多人房間與跨裝置同步僅適用舊站。
+GitHub Pages 版採單人自由探索。新增 Honda XLR250 與 CT125。[水牛坑場勘參考與重建範圍](docs/shuiniukeng.md)。從台灣地圖進入光華坑林道、水牛坑或龜山中坑，自由騎乘。結束騎乘後回到首頁，可在「騎乘日記」查看紀錄並補寫心得。日記保存在目前瀏覽器，不會自動轉移舊站的存檔。多人房間與跨裝置同步僅適用舊站。
 
 使用 Node.js 24 執行 `node build.mjs --pages`，再以靜態伺服器提供 dist 目錄。推送 main 自動測試並發布至 GitHub Pages。
 
@@ -465,7 +467,7 @@ node build.mjs
 
 - 場地詳圖縮小時的臺灣本島等高線採用 [Mapzen Terrain Tiles](https://registry.opendata.aws/terrain-tiles/)（[來源與授權](https://github.com/tilezen/joerd/blob/master/docs/attribution.md)）。[離線產圖工具](hosting/taiwan-relief.cjs) 將第 9 級 Terrarium 高程圖磚轉為約 300 公尺網格，等高距 250 公尺。僅供遊戲概覽，虛擬訓練場的位置為示意。
 - 道路與鐵塔改編自 [© OpenStreetMap contributors](https://www.openstreetmap.org/copyright)，採 ODbL 1.0。原始路段編號見 [地形資料](src/data/terrain.js)。
-- 光華坑場地地圖的區域底圖使用[林口台地資料](world/README.md)中的內政部 [2026 年版 20 公尺網格數值地形模型](https://data.gov.tw/dataset/178729)，依政府資料開放授權條款第 1 版使用，經座標轉換、坡向陰影及分層設色。
+- 中坑的[路網](src/data/zhongkeng-tracks.js)由 [© OpenStreetMap contributors](https://www.openstreetmap.org/copyright) 提供，沿用 ODbL 1.0。中坑[地形](src/data/zhongkeng-dtm.js)與光華坑場地地圖的區域底圖使用[林口台地資料](world/README.md)中的內政部 [2026 年版 20 公尺網格數值地形模型](https://data.gov.tw/dataset/178729)，依政府資料開放授權條款第 1 版使用，經座標轉換、坡向陰影及分層設色。
 - 光華坑騎乘地形高程取自內政部 [2024 年版 20 公尺網格數值地形模型](https://data.gov.tw/dataset/169807) 桃園市資料，依政府資料開放授權條款第 1 版使用，經座標轉換與取樣。
 - [Three.js r160](vendor/three.min.js) © 2010–2023 Three.js Authors，MIT 授權全文保留於 [HTML](src/index.html)。
 - 車輛參考來源見 [車款資料](src/data/bikes.js)。遊戲包含推估值、合成音效與地形調整，僅供模擬體驗。實地通行與車輛設定請另查正式資料。

@@ -11,7 +11,7 @@ const rideLog=(()=>{
   return memory.get(id)||[]
  }
  function start(){
-  session=plan.free?{key:key(),date:Date.now(),bike:selected,coast:!!plan.coastal,seconds:0,peak:0,falls:0,climb:0}:null
+  session=plan.free?{key:key(),date:Date.now(),bike:selected,place:plan.venue?plan.short:"光華坑",seconds:0,peak:0,falls:0,climb:0}:null
  }
  function tick(dt){
   if(!session)return;
@@ -36,13 +36,13 @@ const rideLog=(()=>{
    const el=document.createElement(tag);el.textContent=text;parent.append(el);return el
   }
   pages.replaceChildren();status();
-  const empty=()=>add(pages,'p','還沒有日記。到光華坑或水牛坑騎一段路，結束騎乘後就會留下第一篇。');
+  const empty=()=>add(pages,'p','還沒有日記。選擇場地騎一段路，結束騎乘後就會留下第一篇。');
   if(!rows.length)empty();
   let day='';
   for(const row of rows){
    const date=new Date(row.date),label=date.toLocaleDateString('zh-TW',{year:'numeric',month:'long',day:'numeric',weekday:'short'});
    if(day!==label){add(pages,'h3',label);day=label}
-   const article=add(pages,'article',''),place=row.coast?'水牛坑':'光華坑';
+   const article=add(pages,'article',''),place=row.place||(row.coast?'水牛坑':'光華坑');
    const time=date.toLocaleTimeString('zh-TW',{hour:'2-digit',minute:'2-digit',hour12:false});
    const head=add(article,'div',''),title=time+'　'+place+' · '+bikes[row.bike].name;
    add(head,'strong',title);

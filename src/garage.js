@@ -101,7 +101,7 @@ function backdrop(w,h){
  function line(c,k,...a){g.strokeStyle=c;g.lineWidth=k;g.beginPath();for(let i=0;i<a.length;i+=2)g.lineTo(a[i],a[i+1]);g.stroke()}
  function grad(y,b,...colors){let t=g.createLinearGradient(0,y,0,b);colors.forEach((s,i)=>t.addColorStop(i/(colors.length-1),s));return t}
  // Keep the horizon and wheel contact level stable when switching venues.
- if($('journeyTitle').open&&(plan.coastal||plan.lesson)){
+ if($('journeyTitle').open&&(plan.venue||plan.lesson)){
   const coast=plan.coastal,sky=coast?['#356789','#ffb387','#ffda95']:['#63a7c5','#b4dce1','#fff5c9'];
   const horizon=H*.433,sx=W*(W>H?.846:.79),sy=H*.365;
   g.fillStyle=grad(0,horizon,...sky);g.fillRect(0,0,W,innerHeight);
@@ -130,6 +130,35 @@ function backdrop(w,h){
     poly('#e59958',x*.58,y-12,x*.89,y+4,x*.82,y+H*.12);
     poly('#645f3e',0,y-40,x*.58,y-18,x*.9,y+4,x*.66,y,0,y-8);
     line('#ffeacc',2,0,y+H*.18,x,y+H*.11,x+W*.03,y+H*.115)
+   }
+  }else if(plan.venue){
+   ridge(.365*H,.066*H,'#819d9a','#789592',9,6,2.3);
+   ridge(.43*H,.062*H,'#456a59','#395646',10,14,3);
+   ridge(.49*H,.043*H,'#304b38','#253e30',8,15,1);
+   // Rows of tea, pylons and the paired obstacle lanes.
+   const x=W*.81,y=H*.495,k=H*.235;
+   for(const side of [-1,1]){
+    line('#515d58',2,x+side*k*.176,y,x+side*k*.036,y-k);
+    for(let i=0;i<5;i++)line('#58615b',1.3,x+side*k*(.176-.028*i),y-k*i/5,x-side*k*(.148-.028*i),y-k*(i+1)/5);
+   }
+   for(let i=0;i<3;i++){
+    const a=y-k*(.65+.16*i);
+    line('#4c5654',3,x-k*.24,a,x+k*.24,a);
+    line('#485550',1,x+k*.24,a,x+W*.12,a+H*.04,W,a+H*.05)
+   }
+   g.fillStyle='#9f6138';g.fillRect(0,H*.54,W,.17*H);
+   for(let j=0;j<9;j++){
+    const v=H*(.48+.012*j);
+    for(let i=0;i<70;i++){
+     const a=W*i/69,b=v+H*.035*sin(4*a/W+j*.13);
+     poly('#324829',a-W*.021,b+H*.01,a-W*.011,b-H*.009,a+W*.014,b-H*.01,a+W*.021,b+H*.009);
+     poly(pick(['#728130','#7e963e','#98a94a']),a-W*.02,b,a-W*.008,b-H*.012,a+W*.011,b-H*.01,a+W*.02,b)
+    }
+   }
+   for(const u of [.10,.75,.88]){
+    const x=W*u,y=H*.615;
+    line('#634631',3,x,y,x,y-H*.072);
+    poly('#faad3d',x-16,y-H*.068,x+9,y-H*.068,x+18,y-H*.056,x+9,y-H*.044,x-16,y-H*.044)
    }
   }else{
    ridge(.42*H,.062*H,'#79988a','#638579',10,5,2);

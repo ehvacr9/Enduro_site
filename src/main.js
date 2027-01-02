@@ -315,7 +315,7 @@ function begin(){
   try{
    model=models[selected];rideParts(model,true);
    await prepare(true);await paintLoading(89,'設定車轍與雨量');record={assisted:false,splits:[],bestLift:0,bestTime:0,loops:0,coat:coats[selected]};
-   treadMemory.clear();clearWeatherTrack();wipeLens();changeSky();coastMap.show(!!plan.coastal);renderer.shadowMap.enabled=true;renderer.shadowMap.type=T.PCFSoftShadowMap;elapsed=check=rescues=accum=hudTimer=0;started=false;clearSpray();
+   treadMemory.clear();clearWeatherTrack();wipeLens();changeSky();showVenue(plan);renderer.shadowMap.enabled=true;renderer.shadowMap.type=T.PCFSoftShadowMap;elapsed=check=rescues=accum=hudTimer=0;started=false;clearSpray();
    await paintLoading(94,'繪製起點');model.root.traverse(o=>{if(o.isMesh&&!o.material.transparent){o.castShadow=true;o.receiveShadow=true}});world.add(model.root);titleScreen.spawn(plan.lesson?plan.nodes[0].s:plan.spawn.s);
    resetTrip();rideLog.start();
    $('hud').classList.toggle('training',!!plan.lesson);$('coach').hidden=!plan.lesson;
@@ -380,7 +380,7 @@ function garageMode(){
  titleScreen.save(true);
  const restoreBike=selected;
  rideLog.save();
- coastMap.show(false);
+ showVenue(null);
  clearPracticeArea();
  if(touchRide)tiltSteering.parked(true);
  rideDisplay.park();
@@ -610,7 +610,12 @@ document.addEventListener('visibilitychange',()=>{
 });
 // 接手網站預先建立的無聲輸出，並行準備風聲、雨聲與路面聲。
 startAudio();
-switchRoute(new URLSearchParams(location.search).get('map')==='shuiniukeng'?garageRoutes.indexOf(coastMap.load()):forestIndex);
+function showVenue(route){
+ coastMap.show(route?.venue===coastMap);
+ zhongkengMap.show(route?.venue===zhongkengMap)
+}
+const requestedMap=new URLSearchParams(location.search).get('map');
+switchRoute(requestedMap==='zhongkeng'?garageRoutes.indexOf(zhongkengMap.load()):requestedMap==='shuiniukeng'?garageRoutes.indexOf(coastMap.load()):forestIndex);
 // 車款和地形並行準備，進入車庫不需要建立身分。
 prepareField();
 

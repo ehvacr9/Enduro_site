@@ -163,7 +163,7 @@ function nextTurn(nav){
  return '　'+u.character+' '+u.caption
 }
 const networkLength=tracks.reduce((n,t)=>n+t.to-t.from,0);
-function kmText(r){return ((r.free&&!r.coastal?networkLength:r.distance??r.len)/1000).toFixed(2)+' km'}
+function kmText(r){return ((r.free&&!r.venue?networkLength:r.distance??r.len)/1000).toFixed(2)+' km'}
 function along(m,route=plan){
  m=clamp(m,0,route.len);
  const loop=route.eight;
@@ -268,7 +268,7 @@ function trackEight(loop,prev,next){
 function switchRoute(id){
  if(mode!=='garage'||!garageRoutes[id])return;
  plan=garageRoutes[id];
- if(!plan.lesson&&!plan.coastal){
+ if(!plan.lesson&&!plan.venue){
   selectedTrail=forestIndex;plan=trails[forestIndex];
  }
 }

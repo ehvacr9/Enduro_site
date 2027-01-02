@@ -278,7 +278,7 @@ function parkingInk(g,s){
 }
 function roadBase(g,f,mini,branch){
  const {s}=f,a=atlasState;
- if(!plan.lesson)parkingInk(g,s);
+ if(!plan.lesson&&!plan.venue)parkingInk(g,s);
  const weight=clamp(1.6+s*.84,1.75,5.3);
  if(!plan.lesson)geoStroke(g,plan.roads||f.ink(a.roads),s,'#0a2023ce',mini?6.7:weight,mini?'#adbbb6':'#d7e7e6c9',2);
  const guided=plan;
@@ -313,7 +313,7 @@ function drawRoads(g,f,mini,index){
  const a=atlasState,{s,x,z}=f;
  g.save();f.apply(g);g.lineJoin='round';g.lineCap='round';
  if(!mini){
-  if(plan.coastal)plan.relief(g);
+  if(plan.venue)plan.relief(g);
   else{g.globalAlpha=.29;g.drawImage(a.relief,X0,Z0,landWidth,landDepth);g.globalAlpha=1}
   const step=[10,20,50,100,250,500,1000,2000].find(k=>s*k>=68)||2000;
   const l=x-f.bw/2,r=x+f.bw/2,t=z-f.bh/2,b=z+f.bh/2;
@@ -451,7 +451,7 @@ function followAtlas(){
  refreshAtlas()
 }
 function fitAtlas(){
- if(plan.lesson||plan.coastal)return fitRoute();
+ if(plan.lesson||plan.venue)return fitRoute();
  const a=atlasState;
  a.zoom=1;a.x=-150;a.z=676;a.wheel=a.pan=null;a.follow=a.route=false;a.full=true;refreshAtlas()
 }
@@ -469,7 +469,7 @@ function routeBounds(){
 }
 function fitRoute(){
  const a=atlasState;
- if(plan.free&&!plan.coastal||!plan.nodes?.length)return;
+ if(plan.free&&!plan.venue||!plan.nodes?.length)return;
  a.route=true;a.follow=a.full=false;
  if(mapMotion.hold)mapMotion.hold.atlas=null;
  a.pan=a.wheel=null;routeBounds();refreshAtlas()
@@ -480,7 +480,10 @@ function atlasFrame(yaw=mapYaw()){
 }
 function atlasOrigin(dx,dy,baseX,baseZ){
  const a=atlasState;
- if(plan.coastal){a.x=clamp(baseX+dx,-4300,-3700);a.z=clamp(baseZ+dy,-341,210);return}
+ if(plan.venue){
+  const b=plan.venue.bounds;
+  a.x=clamp(baseX+dx,b.left-40,b.right+40);a.z=clamp(baseZ+dy,b.top-40,b.bottom+40);return
+ }
  if(plan.lesson){a.x=clamp(baseX+dx,2890,3660);a.z=clamp(baseZ+dy,-110,510);return}
  a.x=clamp(baseX+dx,min(X0,baseX),max(X0+landWidth,baseX));
  a.z=clamp(baseZ+dy,min(Z0,baseZ),max(Z0+landDepth,baseZ))
@@ -508,7 +511,7 @@ function paintAtlas(index){
   g.beginPath();g.arc(x,y,r,0,TAU);g.fillStyle=tint;g.fill();g.strokeStyle=edge;g.lineWidth=lw;g.stroke()
  }
  let blocked=[[0,h-41,104,h],[w-94,h-41,w,h]];
- if(plan.free&&!plan.coastal)blocked.push([w/2-160,0,w/2+160,70]);
+ if(plan.free&&!plan.venue)blocked.push([w/2-160,0,w/2+160,70]);
  const add=(x,y,u,v)=>blocked.push([x-u,y-v,x+u,y+v]);
  const ok=(x,y,u,v)=>inside(x-u,y-v,4)&&inside(x+u,y+v,4)&&!blocked.some(([l,t,r,b])=>x+u>l&&x-u<r&&y+v>t&&y-v<b);
  let [px,py]=xy(p);add(px,py,18,18);
@@ -536,7 +539,7 @@ function paintAtlas(index){
   if(!flag)startCard=[tx,ty];
   trailPin(g,x,y,tx,ty,flag,.98);add(tx,ty,28,13)
  }
- const items=plan.coastal?plan.spots.map(q=>[q.s,q.name,1]):plan.lesson?lessonLandmarks:[[marks[14],'右線 XC-1',-1],[marks[31],'右線 XC-2',1],[span(1,.64),'竹林坡',-1],
+ const items=plan.venue?plan.spots.map(q=>[q.s,q.name,1]):plan.lesson?lessonLandmarks:[[marks[14],'右線 XC-1',-1],[marks[31],'右線 XC-2',1],[span(1,.64),'竹林坡',-1],
   [marks[41],'萊爾富下坡',1],[marks[59],'萊爾富上坡',-1],[span(2,.55),'東側溪谷',-1],
   [span(3,.44),'鬼爪坡',-1],[span(4,.53),'逃生坡',1],[marks[83],'電塔林徑',1],[span(5,.54),'西稜',1],
   [marks[66],'溫室草徑',-1],[marks[62],'龜兔坡',1],[pin.low,'谷底',1],[span(10,.48),'右岸',-1],
