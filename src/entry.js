@@ -56,7 +56,22 @@ const titleScreen=(()=>{
   if(confirmed||slot?.bike!==selected||slot?.area!==(plan.coastal?'coast':'forest')||plan.lesson)slot=null;
   renderHome()
  }
+ function validStation(s){
+  if(!Number.isFinite(s))return false;
+  if(plan.coastal){
+   const line=plan.lines[floor(s/STRIDE)-60];
+   return !!line&&s>=line[0].s&&s<=line.at(-1).s
+  }
+  const tr=tracks[floor(s/STRIDE)];
+  return !!tr&&s>=tr.from&&s<=tr.to
+ }
  function renderHome(){
+  if(slot&&!validStation(slot.s))slot=null;
+  const point=slot?(plan.spots.find(q=>q.s===slot.s)?.name||fieldName(slot.s)):
+   plan.lesson?'訓練場起點':plan.spawn.name;
+  $('journeyPoint').textContent=point;
+  $('journeyStart').setAttribute('aria-label',(slot?'續騎位置':'出發位置')+'，'+point);
+  $('journeyWeather').innerHTML=icon(weatherLabel(wx.id))+weatherText(wx);
   requested='';go.disabled=false;$('menu').inert=true;
   go.textContent=slot?'繼續騎乘':plan.lesson?'開始教學':'開始騎乘';
   links.hidden=false;
@@ -95,16 +110,7 @@ const titleScreen=(()=>{
  function spawn(fallback){
   const data=pending;pending=null;
   const s=data?.s;
-  let valid=false;
-  if(Number.isFinite(s)){
-   if(plan.coastal){
-    const line=plan.lines[floor(s/STRIDE)-60];
-    valid=!!line&&s>=line[0].s&&s<=line.at(-1).s
-   }else{
-    const tr=tracks[floor(s/STRIDE)];
-    valid=!!tr&&s>=tr.from&&s<=tr.to
-   }
-  }
+  const valid=validStation(s);
   resetState(valid?s:fallback,true);
   if(valid)p.heading=data.heading;
   savedKey=plan.free&&!publicRoom.active?key():null

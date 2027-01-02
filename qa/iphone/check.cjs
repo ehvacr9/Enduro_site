@@ -357,6 +357,8 @@ async function exercise(browser,id,[device,...sizes]){
    await wait('#homeTools #full');
    await tap('#full');await wait('#full[aria-pressed=true]');await tap('#full');await wait('#full[aria-pressed=false]');
    await tap('#journeyMap');await tap('#islandExit');await wait('#journeyTitle[open]');
+   assert.equal(await page.innerText('#journeyPoint'),'柏油路起點');
+   assert.equal(await page.innerText('#journeyWeather'),'晴天');
    await shot('offroad-entry','#journeyTitle','#journeyGo #journeyGarage #collect #profileOpen');
    await tap('#profileOpen');await wait('#profileName');
    assert.ok(await page.isHidden('#profileSync'));
@@ -381,6 +383,7 @@ async function exercise(browser,id,[device,...sizes]){
    await shot('pasture-home','#journeyTitle','#journeyGo #journeyMap #journeyGarage');
    await tap('#journeyMap');await tap('#twSchool');await wait('#lockRoute');await tap('#lockRoute');await wait('#journeyTitle[open]');
    assert.equal(await page.innerText('#journeyWhere'),'虛擬訓練場');
+   assert.equal(await page.innerText('#journeyPoint'),'訓練場起點');
    await shot('school-home','#journeyTitle','#journeyGo #journeyMap #journeyGarage');
    await tap('#journeyMap');await tap('#twCoast');await wait('#lockRoute');await settle();
    assert.equal(await page.innerText('#lockRoute'),'確認選擇');
@@ -403,6 +406,11 @@ async function exercise(browser,id,[device,...sizes]){
    await page.keyboard.press('t');await wait('#weatherPanel');await page.keyboard.press('Escape');
    assert.ok(await page.isVisible('#planner'));
    assert.equal(await page.innerText('#planSpot option:checked'),'竹林休息區');
+   await tap('#lockRoute');await wait('#journeyTitle[open]');
+   assert.equal(await page.innerText('#journeyPoint'),'竹林休息區');
+   assert.equal(await page.innerText('#journeyWeather'),'雨天 45%');
+   await shot('rain-home','#journeyTitle','#journeyGo #journeyMap #journeyGarage','.journeyMeta');
+   await tap('#journeyMap');await tap('#twForest');await wait('#weatherSelect');
    await tap('#weatherSelect');await tap('#forecasts [data-sky="0"]');await tap('#accept');
    assert.ok(await page.isHidden('#modal'));
    if(process.env.QA_PLANNER_ONLY==='1')return;

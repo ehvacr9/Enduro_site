@@ -3631,8 +3631,17 @@ body:has(#journeyTitle[open]) #menu{visibility:hidden}
 .journeyCopy .cap{color:#ffab75;letter-spacing:.24em;font-size:clamp(10px,1.1vw,16px)}
 #journeyName{margin:12px 0 0;line-height:1.13;letter-spacing:.04em;font-size:min(6.3vw,96px);white-space:nowrap;font-weight:800;text-shadow:0 3px 23px #001c2090}
 .journeyChoices{width:min(35vw,410px);display:grid;gap:14px}
-.journeyMeta,#journeyLinks:not([hidden]){display:flex;align-items:center;justify-content:space-between;gap:6px}
-.journeyMeta{font-size:clamp(12px,1.2vw,18px);color:#f9f6e6}
+#journeyLinks:not([hidden]){display:flex;align-items:center;justify-content:space-between;gap:6px}
+.journeyMeta{display:grid;grid-template-columns:1fr auto;align-items:center;gap:6px 10px;font-size:clamp(13px,1.2vw,18px);color:#f9f6e6;text-shadow:0 1px 4px #081e20}
+#journeyWhere{font-size:1.16em}
+#journeyStart,#journeyWeather{display:flex;align-items:center;gap:5px;font-weight:500;line-height:1.35}
+#journeyWeather{justify-self:end;white-space:nowrap}
+.journeyMeta svg{width:1.22em;height:1.22em;flex:none;color:#ffc17e}
+#journeyStart svg{color:#87e5cb}
+@media(orientation:landscape) and (max-height:360px){
+ #journeyTitle[open]{gap:12px}
+ .journeyMeta{row-gap:4px;font-size:12px}
+}
 #journeyBike{font:600 clamp(11px,1.1vw,16px) system-ui;color:#b4d6cf}
 #journeyGo{background:#ff762f;color:#162124;font-weight:900;font-size:clamp(17px,1.7vw,24px);letter-spacing:.1em;padding:clamp(12px,2vh,21px) 18px;border-radius:8px;display:flex;justify-content:space-between}
 #journeyGo:after{content:'⟶'}
