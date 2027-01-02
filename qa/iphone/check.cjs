@@ -8,7 +8,8 @@ const {webkit,devices}=require('playwright');
 const academyOnly=process.argv.includes('--academy');
 const mapsOnly=process.env.QA_COAST==="1"||process.argv.includes('--maps');
 const filter=process.argv.find(a=>a.startsWith('--only='))?.slice(7);
-const out=process.env.QA_ZHONGKENG_ONLY==='1'?'test-results/iphone/zhongkeng':academyOnly?'test-results/iphone/academy':mapsOnly?'test-results/iphone/maps':'test-results/iphone'+(filter?'/'+filter:'');
+const guideOnly=process.env.QA_GUIDE_ONLY==='1';
+const out=guideOnly?'test-results/iphone/guide':process.env.QA_ZHONGKENG_ONLY==='1'?'test-results/iphone/zhongkeng':academyOnly?'test-results/iphone/academy':mapsOnly?'test-results/iphone/maps':'test-results/iphone'+(filter?'/'+filter:'');
 const origin='https://guanghua-enduro-beta.fairaura1.chatgpt.site';
 // CSS pixels available to the page, after browser chrome. Reserve physical insets
 // only where content actually extends underneath a cutout or the home indicator.
@@ -171,7 +172,7 @@ async function exercise(browser,id,[device,...sizes]){
  await page.route(/^https?:/,route=>{
   const url=new URL(route.request().url()),key=url.pathname.slice(1)||'index.html';
   if(process.env.QA_LINKOU==='1'&&url.origin===origin&&/^(vendor\/three\.min\.js|src\/world-geo\.js|world\/linkou\/(index\.html|viewer\.js|overview\.js|arteries\.js|roads\/\d+-\d+\.js))$/.test(key))return route.fulfill({path:key});
-  if(url.origin!==origin||!/^(index\.html|(?:forest|taiwan)-relief\.png|styles\.css|game\.js|three\.min\.js|previews\/\d+\.webp)$/.test(key)){
+  if(url.origin!==origin||!/^(index\.html|guide\.html|(?:forest|taiwan)-relief\.png|styles\.css|game\.js|three\.min\.js|previews\/\d+\.webp)$/.test(key)){
    fault('unexpected request '+url.pathname);return route.fulfill({status:404})
   }
   // Playwright doesn't expose iOS hardware insets. Supply the physical values
@@ -325,7 +326,39 @@ async function exercise(browser,id,[device,...sizes]){
   await tap('#'+key);await wait('#close');
   await shot(name,'#modal','#close '+required,extra);await tap('#close')
  };
+ async function checkGuide(){
+  await page.goto(origin+'/guide.html');
+  const links=page.locator('main a[href^="#"]');
+  const controls=await links.count();
+  assert.ok(controls>0);
+  for(const v of views){
+   await resize(v);
+   await page.evaluate(()=>window.scrollTo(0,0));
+   for(const name of ['guide','guide-keys']){
+    if(name==='guide-keys')await tap('main a[href="#騎乘鍵盤速查"]');
+    await settle();
+    const issues=await page.evaluate(()=>{
+     const errors=[];
+     for(const link of document.querySelectorAll('main a[href^="#"]')){
+      if(!document.getElementById(link.getAttribute('href').slice(1)))errors.push('Missing '+link.hash)
+     }
+     for(const el of document.querySelectorAll('html,.scroll')){
+      if(el.scrollWidth>el.clientWidth+1)errors.push('Horizontal overflow '+el.tagName)
+     }
+     return errors
+    });
+    if(name==='guide-keys')await page.locator('#騎乘鍵盤速查').waitFor();
+    if(name==='guide-keys'&&!await page.evaluate(()=>document.querySelector(':target')?.id==='騎乘鍵盤速查'))issues.push('Keyboard link');
+    const file=id+'-'+name+'-'+v.width+'.png';
+    await page.screenshot({path:out+'/'+file,scale:'css'});
+    run.views.push({...v,turned:false,name,file,issues,controls})
+   }
+  }
+  run.taps=await page.evaluate(()=>window.qaTaps);
+  console.log(id,'guide')
+ }
  try{
+  if(guideOnly)return await checkGuide();
   if(process.env.QA_LINKOU==='1'){
    await page.goto(origin+'/world/linkou/index.html');
    await page.waitForSelector('#waiting',{state:'hidden',timeout:30000});
@@ -460,6 +493,10 @@ async function exercise(browser,id,[device,...sizes]){
    await tap('#journeyGarage');await wait('#start');
    assert.equal(await page.locator('#menu #weatherSelect').count(),0);
    await shot('workshop','#menu','#start #kitOpen #wash #keys #dynoButton #prev #next','#stats,#model');
+  await tap('#keys');await tap('.keyTabs button:text-is("騎乘")');
+  assert.match(await page.innerText('.touchLessons'),/半離合控車/);
+  assert.equal(await page.getAttribute('.keyManual','href'),'guide.html');
+  await tap('#close');
    assert.equal(await page.locator('#routeSelect,#info,#menu #collect,#journeyPractice,#onlineRide,#roomCount,#roomTags').count(),0);
    assert.equal(await page.locator('#menu #profileOpen,#skyLaunch').count(),0);
    await page.keyboard.press('f');await settle();assert.ok(await page.isVisible('#menu'));assert.ok(await page.isHidden('#air'));
@@ -473,6 +510,13 @@ async function exercise(browser,id,[device,...sizes]){
     await tap('#dynoButton');await wait('#bikeReport');await tap('#close');
    }
    const bike=await page.innerText('#model');
+  await tap('#keys');await tap('.keyTabs button:text-is("騎乘")');
+  const help=await page.innerText('.touchLessons');
+  assert.match(help,/CT125 熄火後先回 N/);assert.doesNotMatch(help,/離合器底部/);
+  await shot('ct125-help','#modal','#close .keyTabs');
+  await tap('.keyTabs button:text-is("地圖")');
+  assert.match(await page.innerText('.touchLessons'),/光華坑、水牛坑或龜山中坑/);
+  await tap('#close');
    await tap('#start');await wait('#journeyTitle[open]');
    assert.ok((await page.innerText('#journeyBike')).includes(bike));
    if(process.env.QA_GARAGE_ONLY==='1')return;
@@ -877,7 +921,7 @@ async function exercise(browser,id,[device,...sizes]){
 (async()=>{
  if(process.argv.length>2)assert.ok(process.argv.length===3&&(academyOnly||mapsOnly||Object.hasOwn(profiles,filter)),'Use --academy, --maps or --only=se|iphone12|max|app');
  fs.mkdirSync(out,{recursive:true});
- execFileSync(process.execPath,process.env.QA_OFFROAD==='1'?['build.mjs','--pages']:['build.mjs','--beta','1'],{stdio:'inherit'});
+ execFileSync(process.execPath,guideOnly||process.env.QA_OFFROAD==='1'?['build.mjs','--pages']:['build.mjs','--beta','1'],{stdio:'inherit'});
  report.version=fs.readFileSync('VERSION','utf8').trim();
  // Release the preceding WebGL process and its drawing buffers before the next device.
  for(const [id,entry] of Object.entries(profiles))if(academyOnly||process.env.QA_COAST==='1'?id==='se':!filter||id===filter){

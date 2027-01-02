@@ -1,5 +1,11 @@
 # iPhone 介面檢查
 
+## 操作指南
+
+設定 `QA_GUIDE_ONLY=1` 後執行 `node qa/iphone/check.cjs`，會以 GitHub Pages 模式建置，檢查四組裝置的橫直向章節連結、表格寬度與「鍵盤速查」跳轉。檢視 `test-results/iphone/guide/index.html`，確認連結文字不斷行，按鍵和動作可以同時看見。
+
+清除 `QA_GUIDE_ONLY` 後，設定 `QA_OFFROAD=1` 並執行 `node qa/iphone/check.cjs --only=se`。這一輪會進入車庫，核對手排車與 CT125 的「操作說明」內容和完整指南連結。檢視 `ct125-help` 的橫直向截圖。
+
 設定 `QA_PLANNER_ONLY=1` 後跑 `node qa/iphone/check.cjs --only=se` 可單獨驗證場地選擇、起點、天氣與雨量。檢視 `forest-detail` 的地標是否重複、`offroad-forest` 的底圖是否延伸到四角，以及 `weather` 的套用按鈕在橫直向是否都能點按。
 
 用 Playwright 的 WebKit 載入本機建置的遊戲，檢查不同可視範圍中的布局與觸控。每次修改畫面都要看實際截圖。測試不會登入、提交成績或連進真人房間。
