@@ -25,7 +25,7 @@ const fs=require('node:fs'),assert=require('node:assert/strict'),{pathToFileURL}
   await p.selectOption('#planSpot','0');
   await click('planFly');await p.waitForFunction(()=>zkRead()[0]==='fly');await shot('flight');await key('f');await wait('lockRoute');
   await click('lockRoute');await wait('journeyGo');await shot('home');
-  assert.equal(await p.innerText('#journeyWhere'),'龜山中坑');
+  assert.equal(await p.innerText('#journeyWhere'),'中坑');
   for(const i of [0,1,3,4,7,9]){
    if(i){
     await click('journeyMap');await click('twZhongkeng');await wait('planSpot');
@@ -42,7 +42,7 @@ const fs=require('node:fs'),assert=require('node:assert/strict'),{pathToFileURL}
    }
    await click('home');await click('confirmOK');await wait('journeyGo')
   }
-  await p.reload();await wait('journeyGo');assert.equal(await p.innerText('#journeyWhere'),'龜山中坑');
+  await p.reload();await wait('journeyGo');assert.equal(await p.innerText('#journeyWhere'),'中坑');
   await click('journeyMap');await click('twCoast');await click('lockRoute');await wait('journeyGo');
   assert.equal(await p.innerText('#journeyWhere'),'水牛坑');assert.deepEqual(errors,[])
  }catch(e){await shot('failure');throw e}

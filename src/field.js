@@ -34,7 +34,7 @@ const academy=(()=>{
 function roadID(s){return clamp(floor(s/STRIDE),0,tracks.length-1)}
 function at(s){
  if(s>=80*STRIDE&&s<100*STRIDE)return zhongkengMap.point(s);
- if(s>=60*STRIDE&&s<70*STRIDE)return coastMap.point(s);
+ if(s>=60*STRIDE&&s<80*STRIDE)return coastMap.point(s);
  if(s>=academy.start)return academy.point(s);
  let tr=tracks[roadID(s)],pts=tr.list; s=clamp(s,tr.from,tr.to);let a=0,b=pts.length-1;
  while(a+1<b){let j=(a+b)>>1;if(pts[j].s<=s)a=j;else b=j}
@@ -63,7 +63,7 @@ function nearest(x,z,localOnly=false,out={}){
 function span(i,t){return mix(tracks[i].from,tracks[i].to,t)}
 function fieldName(s){
  if(s>=80*STRIDE&&s<100*STRIDE)return zhongkengMap.name(s);
- if(s>=60*STRIDE&&s<70*STRIDE)return coastMap.name(s);
+ if(s>=60*STRIDE&&s<80*STRIDE)return coastMap.name(s);
  if(s>=academy.start)return academy.stations.findLast(([m])=>s>=academy.start+m)[1];
  let id=roadID(s);
  if(id===31&&abs(s-launchS)<3.8)return '柏油路・起點';
@@ -141,7 +141,7 @@ function single(s){
   smooth(pin.east-20,pin.east+25,s)*(1-smooth(finish-64,finish-36,s)))
 }
 function width(s){
- if(s>=60*STRIDE&&s<70*STRIDE)return coastMap.point(s).width;
+ if(s>=60*STRIDE&&s<80*STRIDE)return coastMap.point(s).width;
  if(s>=80*STRIDE&&s<100*STRIDE)return zhongkengMap.width(s);
  if(s>=academy.start)return 5+6*smooth(95,125,s-academy.start-academy.south)*(1-smooth(200,222,s-academy.start-academy.south));
  let r=roadID(s);

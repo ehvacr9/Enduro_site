@@ -80,7 +80,7 @@ function createPasture(){
       const room=along-sqrt(2.45**2-side*side);
       limit=min(limit,sqrt(15*max(0,room)));
     }
-    return sign*limit;
+    return limit<abs(speed)&&limit<.05?0:sign*limit;
   }
   let distance=0,speed=1.08,time=0,cooldown=0,talk=0,line='',greeting=0;
   let speaker=keeper,duration=0,waiting=0,mooCooldown=0;

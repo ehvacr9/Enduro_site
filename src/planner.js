@@ -87,8 +87,8 @@ function selectPlan(i,animate=true){
  $('routeScroll').scrollTop=0;
  routeReading();
  const heights=(r.venue?r.network:r.free?tracks.flatMap(t=>t.list):r.nodes).map(q=>q.y+(r.venue?0:247));
- $('planNums').innerHTML='<b>'+r.short+' · '+kmText(r)+'</b><span>'+(r.venue?(r.coastal?'海岸沙地':'練功場與林道'):r.free?'林道溪谷':r.targets.length+' 個練習點')+'</span><span>'+(r.lesson?'虛擬訓練場':'海拔 '+round(min(...heights))+'–'+round(max(...heights))+' m')+'</span>';
- $('planKey').textContent=r.short+'　'+kmText(r);if(r.venue===zhongkengMap){
+ $('planNums').innerHTML='<b>'+r.short+' · '+kmText(r)+'</b><span>'+(r.venue?(r.coastal?'峽谷與溪林':'練功場與林道'):r.free?'林道溪谷':r.targets.length+' 個練習點')+'</span><span>'+(r.lesson?'虛擬訓練場':'海拔 '+round(min(...heights))+'–'+round(max(...heights))+' m')+'</span>';
+ $('planKey').textContent=r.short+'　'+kmText(r);if(r.venue){
   const link=document.createElement('a');
   link.href='https://www.openstreetmap.org/copyright';link.target='_blank';link.rel='noopener';
   link.textContent='© OpenStreetMap';link.title='道路資料 © OpenStreetMap contributors · ODbL 1.0';
@@ -319,7 +319,7 @@ function drawPlan(){
     g.lineWidth=1;g.strokeStyle='#aedfccc7';g.stroke();
     g.beginPath();g.arc(x,y,2.5,0,TAU);g.fillStyle='#ffe6b5';g.fill()
    }
-   if(r.venue===zhongkengMap&&r.spots.includes(q))u.labels.push({a,b,half,q});
+   if(r.venue&&r.spots.includes(q))u.labels.push({a,b,half,q});
    boxes.push([a,b,half]);g.fillStyle=selected?'#ffc280':'#0a2022e3';g.beginPath();g.roundRect(a-half,b-10.5,2*half,21,5);g.fill();
    g.fillStyle=selected?'#132b28':'#ecf7ec';g.textAlign='center';g.textBaseline='middle';g.fillText(caption,a,b+.3);break
   }

@@ -1,6 +1,6 @@
 # 台灣越野錄 · Taiwan Enduro
 
-開發版 **0.1.0**　·　[版本號](VERSION)
+開發版 **0.1.1**　·　[版本號](VERSION)
 
 **[立即遊玩](https://ehvacr9.github.io/Enduro_site/)**　·　[操作指南](docs/guide.md)　·　[聽車款喇叭](https://ehvacr9.github.io/Enduro_site/horns.html)　·　[版本紀錄](CHANGELOG.md)
 
@@ -10,10 +10,10 @@
 
 ## 今天想去哪裡騎？
 
-| [光華坑林道](docs/field-study.md) | [林口水牛坑](docs/shuiniukeng.md) | [龜山中坑](docs/zhongkeng.md) |
+| [光華坑林道](docs/field-study.md) | [林口水牛坑](docs/shuiniukeng.md) | [中坑](docs/zhongkeng.md) |
 | --- | --- | --- |
-| ![光華坑林間停車場的第一人稱起步畫面](docs/screenshots/guanghuakeng.png) | ![從第三人稱視角看水牛坑的牛群與黃土坡](docs/screenshots/shuiniukeng.png) | ![龜山中坑林下溪床的淺水與碎石](docs/screenshots/zhongkeng.png) |
-| 從停車場進入竹林和溪谷，在樹根、車轍與陡坡之間練習選線。 | 從 7 處起點選一處，沿池畔雙轍、礫灘與黃土坡騎上臨海稜線。 | 11 處起點，約 5.65 公里路網。練完原木、水泥管與波浪坡，可直接騎入茶園和林道。 |
+| ![光華坑林間停車場的第一人稱起步畫面](docs/screenshots/guanghuakeng.png) | ![從第三人稱視角看水牛坑的牛群與黃土坡](docs/screenshots/shuiniukeng.png) | ![中坑林下溪床的淺水與碎石](docs/screenshots/zhongkeng.png) |
+| 從停車場進入竹林和溪谷，在樹根、車轍與陡坡之間練習選線。 | 12 處起點，約 4.44 公里路網。翻過黃土峽谷，或沿南側林徑、草嶺與溪床探訪蝙蝠洞。 | 11 處起點，約 5.65 公里路網。練完原木、水泥管與波浪坡，可直接騎入茶園和林道。 |
 
 **第一次騎打檔車？** 在「選擇場地」點「新手教學」，進入獨立的[虛擬訓練場](docs/guide.md#新手教學)。九段練習包含起步換檔、繞錐、八字迴轉、站姿過丘、越障和定點煞停。
 
@@ -64,6 +64,7 @@ node build.mjs --pages
 | 21 款車的加速、煞停、飛躍落地與壓車 | `node qa/dynamics.cjs` |
 | 前後輪懸吊與接地 | `node suspension-ground-test.mjs` |
 | 水牛坑與中坑的路網及起點 | `node qa/coast-geometry.cjs`、`node qa/zhongkeng.cjs` |
+| 水牛坑車轍、溪床與洞口 | `node prototypes/shuiniukeng/terrain.test.cjs`、`node qa/coast-cave.cjs`（需安裝 Edge 及 Playwright） |
 | 手機橫直向與觸控 | [Playwright WebKit 檢查指南](qa/iphone/README.md) |
 
 推送到 `main` 後，[GitHub Actions](.github/workflows/pages.yml) 會自動測試、建置並發布至 GitHub Pages。可比對[線上 revision.txt](https://ehvacr9.github.io/Enduro_site/revision.txt) 與 `git rev-parse HEAD` 確認版本，詳見[維護與發布指南](docs/maintenance.md)。
@@ -75,6 +76,6 @@ node build.mjs --pages
 場地參考公開地形、路網與實騎紀錄。部分林徑、練習設施和障礙物依地勢推估，遊戲地圖僅供模擬，不能用來導航或判定實地通行權。
 
 - 原創程式碼採 [MIT 授權](LICENSE)。第三方程式、商標、圖資、圖片、模型和音效保留各自權利。[Three.js r160](vendor/three.min.js) © 2010–2023 Three.js Authors，MIT 授權全文保留於 [HTML](src/index.html)。
-- 道路與鐵塔改編自 [© OpenStreetMap contributors](https://www.openstreetmap.org/copyright)，衍生路網依 [ODbL 1.0](https://opendatacommons.org/licenses/odbl/1-0/) 提供。可查閱[光華坑資料](src/data/terrain.js)、[中坑路網](src/data/zhongkeng-tracks.js)及[地理資料建置方式](world/README.md)。
-- 光華坑騎乘地形採用內政部 [2024 年版 20 公尺數值地形模型](https://data.gov.tw/dataset/169807)。[中坑高程](src/data/zhongkeng-dtm.js)與區域底圖採用[2026 年版](https://data.gov.tw/dataset/178729)，依[政府資料開放授權條款第 1 版](https://data.gov.tw/license)使用，經座標轉換、裁切與取樣。
+- 道路與鐵塔改編自 [© OpenStreetMap contributors](https://www.openstreetmap.org/copyright)，衍生路網依 [ODbL 1.0](https://opendatacommons.org/licenses/odbl/1-0/) 提供。可查閱[光華坑資料](src/data/terrain.js)、[水牛坑路網](prototypes/shuiniukeng/tracks.js)、[中坑路網](src/data/zhongkeng-tracks.js)及[地理資料建置方式](world/README.md)。
+- 光華坑騎乘地形採用內政部 [2024 年版 20 公尺數值地形模型](https://data.gov.tw/dataset/169807)。[水牛坑高程](prototypes/shuiniukeng/elevation.js)、[中坑高程](src/data/zhongkeng-dtm.js)與區域底圖採用[2026 年版](https://data.gov.tw/dataset/178729)，依[政府資料開放授權條款第 1 版](https://data.gov.tw/license)使用，經座標轉換、裁切與取樣。
 - 虛擬訓練場的位置為示意。舊版[台灣本島等高線產圖工具](hosting/taiwan-relief.cjs)採用 [Mapzen Terrain Tiles](https://registry.opendata.aws/terrain-tiles/)（[來源與授權](https://github.com/tilezen/joerd/blob/master/docs/attribution.md)），目前遊戲不載入此圖。

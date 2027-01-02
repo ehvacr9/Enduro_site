@@ -22,7 +22,7 @@ const modules = order.map(name => {
   const file = 'src/' + name + '.js';
   let source=read(file);
   if(pages&&name==='player-account')source=source.replace(/ const service=.*\n const online=.*\n/,' const service="",online=false;\n');
-  if(name==='coast')source=source.replace('/* coastal terrain */',()=>['terrain','herd','pasture','landmarks','landscape']
+  if(name==='coast')source=source.replace('/* coastal terrain */',()=>['elevation','tracks','terrain','herd','pasture','ravine','landmarks','landscape']
     .map(part=>read('prototypes/shuiniukeng/'+part+'.js').split('function addTrailSpray')[0].replace(/^if\(typeof module.*$/gm,'')).join('\n'));
   if(beta&&name==='player-account'){
    source=source.replace('https://guanghua-enduro-ranks.fairaura1.chatgpt.site/v1/','/v1/')

@@ -1,7 +1,7 @@
 // A road station survives map changes without serialising transient suspension or physics state.
 const titleScreen=(()=>{
  const dialog=$('journeyTitle'),go=$('journeyGo'),links=$('journeyLinks');
- const names={forest:'光華坑',coast:'水牛坑',zhongkeng:'龜山中坑'};
+ const names={forest:'光華坑',coast:'水牛坑',zhongkeng:'中坑'};
  const shelf=()=>playerAccount.user()?.shelf||'local';
  const key=()=>'enduro/offroad/1/'+shelf();
  const read=id=>{try{return JSON.parse(localStorage.getItem(id))}catch{return null}};

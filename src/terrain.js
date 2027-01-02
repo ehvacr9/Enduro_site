@@ -15,7 +15,7 @@ let record={bestLift:0,bestTime:0,loops:0,coat:0},treadMemory=new Map();
 const dirtCurve=[.245,.161,.275,.33,.345,.382],dragCurve=[.061,.035,.31,.074,.071,.086];
 function puddle(s,d){
  if(s>=80*STRIDE&&s<100*STRIDE)return zhongkengMap.depth(...offset(at(s),d));
- if(s>=60*STRIDE&&s<70*STRIDE)return coastMap.depth(...offset(at(s),d));
+ if(s>=60*STRIDE&&s<80*STRIDE)return coastMap.depth(...offset(at(s),d));
  for(let [q,x,l,r] of pools){
   if(abs(q-s)>l*1.28)continue;
   let scale=1+.235*wx.level,rad=((s-q)/(l*scale))**2+((d-x)/(r*scale))**2;
@@ -208,7 +208,7 @@ const surfaceData=[
 ];
 function surfaceAt(s,d,dist,x,z){
  if(x<-6500)return zhongkengMap.surface(x,z,dist,s);
- if(x<-2000)return coastMap.depth(x,z)?2:dist<=width(s)?0:4;
+ if(x<-2000)return coastMap.surface(x,z,dist,s);
  if(s>=academy.start)return dist<=width(s)?0:4;
  let gap=dist-width(s);
  if(gap>.015){

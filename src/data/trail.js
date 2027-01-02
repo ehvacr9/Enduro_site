@@ -99,8 +99,7 @@ const trailBands={
 };
 function sectionAt(s){
  if(s>=80*STRIDE&&s<100*STRIDE)return zhongkengMap.soil(s);
- if(s>=70*STRIDE&&s<100*STRIDE)return branchSoil.road;
- if(s>=60*STRIDE&&s<70*STRIDE)return branchSoil.coast;
+ if(s>=60*STRIDE&&s<80*STRIDE)return coastMap.soil(s);
  const bands=trailBands[roadID(s)];
  if(!bands)return null;
  let a=0,b=bands.length-1;

@@ -4,7 +4,7 @@
 
 設定 `QA_GUIDE_ONLY=1` 後執行 `node qa/iphone/check.cjs`，會以 GitHub Pages 模式建置，檢查四組裝置的橫直向章節連結、表格寬度與「鍵盤速查」跳轉。檢視 `test-results/iphone/guide/index.html`，確認連結文字不斷行，按鍵和動作可以同時看見。
 
-清除 `QA_GUIDE_ONLY` 後，設定 `QA_OFFROAD=1` 並執行 `node qa/iphone/check.cjs --only=se`。這一輪會進入車庫，核對手排車與 CT125 的「操作說明」內容和完整指南連結。檢視 `ct125-help` 的橫直向截圖。
+清除 `QA_GUIDE_ONLY` 後，設定 `QA_OFFROAD=1` 並執行 `node qa/iphone/check.cjs --only=se`。檢視 `offroad-coast`、`coast-cave`、`coast-flight` 與 `coast-riding` 的橫直向截圖，確認從水牛坑選擇蝙蝠洞、飛行返回、騎乘與顯示全圖時仍能找到洞口。這一輪也會進入車庫，核對手排車與 CT125 的「操作說明」內容和完整指南連結。檢視 `ct125-help` 的橫直向截圖。
 
 設定 `QA_PLANNER_ONLY=1` 後跑 `node qa/iphone/check.cjs --only=se` 可單獨驗證場地選擇、起點、滿版縮放下限、天氣與雨量。連續縮小應維持原取景與出發點，並停留在場地詳圖。檢視 `forest-detail` 的地標是否重複、`offroad-forest` 的底圖是否延伸到四角，以及 `weather` 的套用按鈕在橫直向是否都能點按。
 

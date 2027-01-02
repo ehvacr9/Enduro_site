@@ -4,8 +4,8 @@ const field=require('./terrain')(),drive=makeDrive(field,makePasture());
 const s=drive.state;
 assert(field.H.every(Number.isFinite));
 let worstGrade=0,worstDeviation=0;
-assert.equal(field.sectors.length,7);
-assert.equal(field.paths.length,10);
+assert.equal(field.sectors.length,12);
+assert.equal(field.paths.length,17);
 for(const [id,path] of field.paths.entries())for(let d=0;d<path.length;d+=.5){
   const p=field.sample(d,id),q=field.sample(d+1,id);
   assert(field.nearest(p.x,p.z).distance<.001);
@@ -14,8 +14,8 @@ for(const [id,path] of field.paths.entries())for(let d=0;d<path.length;d+=.5){
   worstGrade=Math.max(worstGrade,Math.abs(field.height(q.x,q.z)-height)/Math.hypot(q.x-p.x,q.z-p.z));
   worstDeviation=Math.max(worstDeviation,Math.abs(height-p.y));
 }
-assert(worstDeviation<.2);
-assert(worstGrade<.42);
+assert(worstDeviation<.2, String(worstDeviation));
+assert(worstGrade<.42,String(worstGrade));
 for(const p of field.sectors){
   drive.place(p.d,p.path);
   drive.locate();
@@ -30,13 +30,13 @@ for(const p of field.sectors){
 }
 // 從各支線中段回正，巡航至重新併入主線，不能跳到隔壁車轍。
 for(const [id,path] of field.paths.entries()){
-  if(!id)continue;
+  if(!id||path.deadEnd)continue;
   drive.place(path.length/2,id);
   s.x+=.2;
   drive.recover();
   assert.equal(s.path,id);
   s.auto=true;
-  for(let j=0;j<90*60&&s.path===id;j++){
+  for(let j=0;j<90*300&&s.path===id;j++){
     const {x,z}=s;
     drive.step(1/90,{});
     assert(Math.hypot(s.x-x,s.z-z)<.16);
@@ -44,6 +44,20 @@ for(const [id,path] of field.paths.entries()){
   assert.equal(s.path,path.toPath);
   assert(Math.abs(s.d-path.to)<.16);
 }
+// 洞前可直行渡溪，巡航到終點自動停妥。手動仍可進入暗段、倒退出洞。
+const cave=field.sectors.at(-1);
+drive.place(cave.d,field.grotto);s.auto=true;
+for(let j=0;j<900&&s.auto;j++)drive.step(1/90,{});
+assert(!s.auto&&!s.speed&&s.d===field.paths[field.grotto].length);
+drive.place(cave.d,field.grotto);
+let waded=false;
+for(let j=0;j<700&&!s.blocked;j++){
+  drive.step(1/90,{gas:true});waded||=s.wet;
+  assert(!field.inWall(s.x,s.z));
+}
+assert(waded&&s.blocked&&!s.speed&&Math.hypot(s.x-field.cave.x,s.z-field.cave.z)>7.5);
+for(let j=0;j<420;j++)drive.step(1/90,{brake:true});
+assert(s.speed<0&&!s.blocked&&Math.hypot(s.x-field.cave.x,s.z-field.cave.z)<3);
 assert(field.inPond(field.pond.x,field.pond.z));
 for(const p of field.puddles)assert(field.wet(p.x,p.z));
 // 泥水可以涉過，池塘與支援車則需煞停並能自行退出。
@@ -79,7 +93,7 @@ for(const [id,path] of field.paths.entries()){
   drive.place(0,id);
   let idx=0,maxError=0,blocked=0;
   const way=path.line;
-  for(let j=0;j<30*180&&idx<way.length-2;j++){
+  for(let j=0;j<30*420&&idx<way.length-2;j++){
     const dist=a=>Math.hypot(a.x-s.x,a.z-s.z);
     while(idx<way.length-1&&dist(way[idx+1])<dist(way[idx]))idx++;
     const aim=field.sample(way[idx].d+4,id);
@@ -95,7 +109,7 @@ for(const [id,path] of field.paths.entries()){
   }
   assert(idx>=way.length-2,'unreachable track '+id);
   assert.equal(blocked,0);
-  assert(maxError<1.3);
+  assert(maxError<1.3,id+' error '+maxError);
   console.log({track:id,meters:path.length,manualMaxError:maxError,blocked});
 }
 drive.place(0);

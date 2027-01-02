@@ -26,6 +26,12 @@ function createTrailDrive(f,pasture){
       const turn=wrap(f.sample(s.d+11,s.path).heading-h);
       const target=clamp((s.path===f.ledge?10.5:14)-7*abs(turn)-6*abs(grade),5,14);
       s.speed+=clamp(target-prev,-6*dt,3.6*dt);
+      const path=f.paths[s.path];
+      if(path.deadEnd&&s.d+s.speed*dt>=path.length){
+        const end=f.sample(path.length,s.path);
+        Object.assign(s,{x:end.x,z:end.z,d:path.length,speed:0,auto:false});
+        return
+      }
       const q=f.sample(s.d+s.speed*dt,s.path),ahead=f.sample(s.d+s.speed*dt+4,s.path),behind=f.sample(s.d+s.speed*dt-4,s.path);
       s.x=q.x;s.z=q.z;s.d=q.d;s.path=q.path;s.sector=q.sector;
       s.point.heading=atan2(ahead.x-behind.x,behind.z-ahead.z);
@@ -34,7 +40,7 @@ function createTrailDrive(f,pasture){
       const steer=Number(!!input.right)-Number(!!input.left);
       s.yaw=towards(s.yaw,steer,8,dt);
       const traction=s.wet?.57:clamp(1-s.away*.025,.53,s.path===f.ledge?.9:1);
-      const force=input.brake?(prev>.05?-9*traction:-2.35):input.gas?5.6*traction:0;
+      const force=input.brake?(prev>.05?-9*traction:-2.8):input.gas?5.6*traction:0;
       const drag=(.95+prev*prev*(s.wet?.035:.014))*dt;
       let speed=prev+(force-8.5*grade*clamp(abs(prev),0,1))*dt;
       speed-=clamp(speed,-drag,drag);
@@ -48,8 +54,8 @@ function createTrailDrive(f,pasture){
       }
       const nx=s.x+sin(s.point.heading)*s.speed*dt,nz=s.z-cos(s.point.heading)*s.speed*dt;
       const steep=abs(f.height(nx,nz)-f.height(s.x,s.z))>abs(s.speed*dt)*.81+.0001;
-      const margin=min(nx+140,193-nx,nz-f.highway(nx)-22,125-nz);
-      if(steep||margin<0||f.inPond(nx,nz)||f.inParking(nx,nz)){s.blocked=true;s.speed=0}
+      const margin=min(nx+405,307-nx,nz+131,585-nz);
+      if(steep||f.inWall(nx,nz)||margin<0||f.inPond(nx,nz)||f.inParking(nx,nz)){s.blocked=true;s.speed=0}
       else {s.x=nx;s.z=nz}
     }
     s.wheel+=s.speed*dt/.34;

@@ -144,6 +144,7 @@ function addLandmarks(world,f,shade,pasture){
     }
     shadowAt(x,z,3.5,3.4,120)
   }
+  addRavine(world,f,shadowAt);
   bake(fixed);
 
   // 只在緩坡和車轍外佈置植被。相同幾何使用 GPU instancing。
@@ -161,7 +162,12 @@ function addLandmarks(world,f,shade,pasture){
     for(let i=0;i<count;i++){
       // 一部分小物件集中在環線兩側，從車上也看得出地表尺度。
       let x=(hash(i,kind+70)-.5)*566,z=hash(i,kind+80)*327-134;
-      if(i%4===0){
+      if(i%4===1){
+        const path=f.paths[f.south+(i>>2)%4];
+        const a=path.line[floor(hash(i,kind+914)*path.line.length)];
+        const k=(hash(i,kind+98)-.5)*20;
+        x=a.x-k*a.dz;z=a.z+k*a.dx;
+      }else if(i%4===0){
         const line=f.paths[(i>>2)%3?0:f.ledge].line;
         const a=line[floor(hash(i,kind+951)*line.length)];
         const k=(hash(i,kind+98)-.5)*14;
@@ -172,7 +178,8 @@ function addLandmarks(world,f,shade,pasture){
       const n=round((x-x0)/step)+nx*round((z-z0)/step),d=abs(offset[n]);
       if(z<highway(x)+21||d<f.width[n]+(kind===0?.34:kind===1?-.45:1.6)||
         kind!==0&&pasture.reserve(x,z)||
-        x<-143&&x>-217&&z>-43&&z<62||hypot(x+87,z-43)<15||f.inPond(x,z)||f.wet(x,z))continue;
+        x<-143&&x>-217&&z>-43&&z<62||hypot(x+87,z-43)<15||f.inPond(x,z)||f.wet(x,z)||
+        hypot(x-f.cave.x,z-f.cave.z)<(kind===2?23:10)||kind===2&&hypot(x+138,z-309)<26)continue;
       const slope=hypot(H[n+1]-H[n-1],H[n+nx]-H[n-nx])/(2*step);
       const rand=hash(i,kind+210),size=hash(i,kind+323);
       scale.position.set(x,height(x,z)-.05,z);

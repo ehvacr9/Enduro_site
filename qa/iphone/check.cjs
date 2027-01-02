@@ -388,7 +388,7 @@ async function exercise(browser,id,[device,...sizes]){
    await shot('zhongkeng-plan','#planner','#planSpot #planFly #lockRoute #weatherSelect');
    await page.selectOption('#planSpot',{label:'練功場・連續波浪'});
    await tap('#lockRoute');await wait('#journeyGo');
-   assert.equal(await page.innerText('#journeyWhere'),'龜山中坑');
+   assert.equal(await page.innerText('#journeyWhere'),'中坑');
    assert.equal(await page.innerText('#journeyPoint'),'練功場・連續波浪');
    await shot('zhongkeng-home','#journeyTitle','#journeyGo #journeyMap #journeyGarage');
    await tap('#journeyGo');await wait('#chooseArrows:visible, #padStart:visible',180000);
@@ -535,7 +535,7 @@ async function exercise(browser,id,[device,...sizes]){
   assert.match(help,/CT125 熄火後先回 N/);assert.doesNotMatch(help,/離合器底部/);
   await shot('ct125-help','#modal','#close .keyTabs');
   await tap('.keyTabs button:text-is("地圖")');
-  assert.match(await page.innerText('.touchLessons'),/光華坑、水牛坑或龜山中坑/);
+  assert.match(await page.innerText('.touchLessons'),/光華坑、水牛坑或中坑/);
   await tap('#close');
    await tap('#start');await wait('#journeyTitle[open]');
    assert.ok((await page.innerText('#journeyBike')).includes(bike));
@@ -586,8 +586,17 @@ async function exercise(browser,id,[device,...sizes]){
    assert.equal(await page.innerText('#journeyGo'),'繼續騎乘');
    await shot('offroad-resume','#journeyTitle','#journeyGo #journeyMap #journeyGarage #collect');
    await tap('#journeyMap');await wait('#twCoast',180000);
-   await tap('#twCoast');await wait('#lockRoute');await tap('#lockRoute');
-   await wait('#journeyTitle[open]');assert.equal(await page.innerText('#journeyWhere'),'水牛坑');
+   await tap('#twCoast');await wait('#lockRoute');
+   assert.equal(await page.locator('#planSpot option').count(),13);
+   await page.selectOption('#planSpot',{label:'蝙蝠洞'});await settle();
+   await shot('coast-cave','#planner','#planSpot #lockRoute #planFly');
+   await tap('#planFly');await wait('#airBack',180000);
+   await page.waitForFunction(()=>qaPlanView().mode==='fly',null,{timeout:180000});
+   await shot('coast-flight','#air','#airBack #airMap #airMini #airSpot');
+   await tap('#airBack');await wait('#lockRoute');assert.equal(await page.inputValue('#planSpot'),'11');
+   await tap('#lockRoute');await wait('#journeyTitle[open]');
+   assert.equal(await page.innerText('#journeyWhere'),'水牛坑');
+   assert.equal(await page.innerText('#journeyPoint'),'蝙蝠洞');
    await tap('#journeyGarage');await wait('#start');await tap('#prev');await tap('#start');await wait('#journeyTitle[open]');
    assert.equal(await page.innerText('#journeyWhere'),'水牛坑');
    await shot('coast-home','#journeyTitle','#journeyGo #journeyMap #journeyGarage');
@@ -598,7 +607,7 @@ async function exercise(browser,id,[device,...sizes]){
    await page.waitForFunction(()=>qaRide().mode==='ride');await settle();
    assert.ok(await page.isVisible('#padClutch'));
    await shot('coast-riding','#hud','#miniOpen #pause');
-   await tap('#miniOpen');await wait('#atlas[open]');await settle();
+   await tap('#miniOpen');await wait('#atlas[open]');await tap('#mapFit');await settle();
    await shot('offroad-coast-atlas','#atlas','#atlasExit #mapFit');
    await tap('#atlasExit');await tap('#home');await tap('#confirmOK');await wait('#journeyGo');
    return await checkZhongkeng()
@@ -682,7 +691,7 @@ async function exercise(browser,id,[device,...sizes]){
   await shot('routes','#planner','#lockRoute #coastalTrial #planCancel #planFly'+(peek?' #routePeek':''));
   if(mapsOnly){
    await resize(upright);await settle();await tap('#coastalTrial');await tap('#twCoast');await page.waitForSelector('#island',{state:'hidden'});
-   assert.equal(await page.locator('#planSpot option').count(),8);
+   assert.equal(await page.locator('#planSpot option').count(),13);
    await shot('coast-plan','#planner','#lockRoute #coastalTrial #planCancel #planFly #planSpot');
    await tap('#lockRoute');
    assert.equal(await page.textContent('#journeyWhere'),'水牛坑');

@@ -3,7 +3,7 @@ const modules=['math','data/zhongkeng-dtm','data/zhongkeng-tracks','zhongkeng'];
 const load=new Function('canvas','Path2D','garageRoutes','const STRIDE=6000;'+modules.map(n=>fs.readFileSync('src/'+n+'.js','utf8')).join('\n')+'\nreturn zhongkengMap');
 const canvas=()=>({getContext:()=>({createImageData:(w,h)=>({data:new Uint8ClampedArray(w*h*4)}),putImageData(){}})});
 const routes=[],m=load(canvas,class{moveTo(){}lineTo(){}},routes);
-const r=m.load();assert.equal(m.load(),r);assert.equal(routes.length,1);
+const r=m.load();assert.equal(r.short,'中坑');assert.equal(r.title,'中坑');assert.equal(m.load(),r);assert.equal(routes.length,1);
 const samples=r.network;
 console.log('Total',r.distance,'main loop',r.len,'altitudes',Math.min(...samples.map(q=>q.y)),Math.max(...samples.map(q=>q.y)));
 assert.ok(r.len>2500&&r.distance>4000&&r.spots.length>=10);

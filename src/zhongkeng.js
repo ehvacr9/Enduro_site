@@ -2,7 +2,7 @@
 const zhongkengMap=(()=>{
  const origin=-8000,base=80*STRIDE;
  const bounds={left:origin-346,right:origin+190,top:-46,bottom:1320};
- const route={free:true,short:'龜山中坑',title:'龜山中坑',targets:[],cp:[],
+ const route={free:true,short:'中坑',title:'中坑',targets:[],cp:[],
   brief:'茶園稜線、雙線練功場與林下陡坡',
   note:'茶園旁可練習過木、波浪與水泥管。沿稜線往南進入林道，西側回程較陡。部分路線依地形推估。'};
  let root,terrain,tiles,lines;

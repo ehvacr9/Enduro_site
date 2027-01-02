@@ -16,7 +16,7 @@
   const input={},held=new Map(),pointers=new Map();
   let dirty=true,haze=1,parkedLook=0;
   let overview=true,choice=0,hasRide=false,resume=false,angle,tilt,zoom,previous=0,clock=0,remainder=0;
-  const target=V(14,14,-21),at=V(),cameraGoal=V(),look=V();
+  const target=V(-50,26,216),at=V(),cameraGoal=V(),look=V();
   const segment=$('sector'),note=$('note'),hud=$('zone'),mini=$('mini').getContext('2d');
   const greeting=$('pastureLine');
   const greetingObstacles=['#hud','#mini','.ride .tools','.pad.left','.pad.right','.keys'].map(q=>document.querySelector(q));
@@ -56,7 +56,7 @@
     $('ride').firstChild.nodeValue=resume?'繼續試騎 ':'開始試騎 ';
     pins.forEach((p,i)=>p.setAttribute('aria-pressed',String(choice===i)));
   }
-  function resetMap(){angle=-.64;tilt=.79;zoom=1;dirty=true}
+  function resetMap(){angle=-.21;tilt=1.16;zoom=1;dirty=true}
   function resize(){
     dirty=true;
     const w=el.clientWidth,h=el.clientHeight;
@@ -161,7 +161,7 @@
     if(!dirty)return;
     dirty=false;
     const w=el.clientWidth,h=el.clientHeight,short=h<=520&&w>h;
-    const d=max(332,357/camera.aspect)/zoom;
+    const d=max(963,763/camera.aspect)/zoom;
     haze=clamp(341/d,.36,1);
     camera.fov=53;
     camera.position.set(d*cos(tilt)*sin(angle),d*sin(tilt),d*cos(tilt)*cos(angle)).add(target);
@@ -194,8 +194,8 @@
   function drawMap(){
     mini.clearRect(0,0,260,250);
     mini.save();
-    const scale=min(.86,110/max(1,abs(s.x-17)),109/max(1,abs(s.z+18)));
-    mini.translate(130,125);mini.scale(scale,scale);mini.translate(-17,18);
+    const scale=.305;
+    mini.translate(130,125);mini.scale(scale,scale);mini.translate(50,-216);
     mini.lineJoin='round';mini.lineCap='round';
     for(const outline of [true,false])for(let i=tracks.length-1;i>=0;i--){
       mini.strokeStyle=outline?'#112223':i?'#89ecd9':'#fff3cb';
@@ -255,7 +255,7 @@
     camera.fov=camera.aspect<1?70:58;camera.updateProjectionMatrix();camera.lookAt(look);camera.updateMatrixWorld();
     rig.pose(s,1);
     spray(s,dt,el.height);
-    setText(hud,s.wet?'谷底泥水':s.path===field.steps?'雙階爬坡':sections[s.sector].name);
+    setText(hud,s.wet?(s.path===field.grotto?'洞前淺灘':'谷底泥水'):s.path===field.steps?'雙階爬坡':sections[s.sector].name);
     setText($('speed'),(s.speed<-.05?'−':'')+round(abs(s.speed)*3.6));
     setText(note,s.blocked?'前方受阻，倒退或按回正':
       s.yielding?'留點距離，倒退或按回正':
@@ -275,6 +275,7 @@
     else{
       remainder+=dt;
       while(remainder>=1/90){drive.step(1/90,input);remainder-=1/90}
+      if(!s.auto&&$('auto').getAttribute('aria-pressed')==='true')setAuto(false);
       drive.locate();positionRide(dt,false);
     }
     showPasture(s,overview,camera);

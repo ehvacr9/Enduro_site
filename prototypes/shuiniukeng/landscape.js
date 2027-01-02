@@ -37,7 +37,7 @@ function buildLandscape(scene,f,shade,lighting=null){
     vec3 sky(vec3 dir){
       float day=max(dir.y,0.);
       float glare=max(0.,dot(dir,sun));
-      vec3 horizon=mix(vec3(.96,.803,.636),vec3(1.,.80,.55),pow(glare,6.));
+      vec3 horizon=mix(vec3(.89,.92,.81),vec3(1.,.84,.62),pow(glare,6.));
       vec3 blue=mix(vec3(.46,.69,.75),vec3(.14,.38,.57),smoothstep(.16,.88,day));
       return mix(horizon,blue,1.-exp(-day*5.8));
     }
@@ -62,7 +62,7 @@ function buildLandscape(scene,f,shade,lighting=null){
     void main(){
       vec3 v=normalize(pos-cameraPosition);
       float range=length(pos-cameraPosition);
-      float d=range*haze;
+      float d=range*min(1.35,haze);
       vec2 uv=vec2(pos.x-originX,pos.z)*vec2(.28,2.);
       float wave=grain(uv+vec2(0.,clock*.74))+.45*grain(uv*.31-clock*.24);
       float glitter=dot(normalize(sun.xz),normalize(v.xz));
@@ -85,7 +85,7 @@ function buildLandscape(scene,f,shade,lighting=null){
       vec2 p=vec2(pos.x-originX,pos.z)*vec2(1.,4.);
       float wave=grain(p+clock*.46)+.42*grain(p*3.-clock*.71);
       float rim=pow(1.-abs(dir.y),3.);
-      vec3 color=pos.y<6.?vec3(.34,.48,.40):vec3(.49,.37,.235);
+      vec3 color=pos.y<6.||pos.y>25.?vec3(.34,.48,.40):vec3(.49,.37,.235);
       color=mix(color,sky(vec3(dir.x,-dir.y,dir.z)),.11+.55*rim)+.063*wave;
       gl_FragColor=vec4(ambient(mix(color,sky(dir),1.-exp(-.00000188*dot(view,view)*haze*haze))),1.);
     }`});
@@ -94,20 +94,29 @@ function buildLandscape(scene,f,shade,lighting=null){
     const tile=new T.Mesh(new T.PlaneGeometry(p.w*size,p.d*size),poolMaterial);
     tile.rotation.x=-PI/2;tile.position.set(p.x,p.y,p.z);scene.add(tile);
   }
+  const stream=[],faces=[];
+  for(let i=0;i<=60;i++){
+    const t=i*.5-15,mid=f.creekCenter(t);
+    for(const sign of [-1,1]){
+      const [x,z]=f.cavePoint(t,mid+sign*2.86);
+      stream.push(x,29.76-.017*t,z)
+    }
+    const n=2*i;
+    if(i)faces.push(n-2,n-1,n,n,n-1,n+1)
+  }
+  const bed=new T.BufferGeometry();
+  bed.setAttribute('position',new T.Float32BufferAttribute(stream,3));bed.setIndex(faces);
+  scene.add(new T.Mesh(bed,poolMaterial));
   const site=new Uint8Array(H.length*4);
   const xyz=new Float32Array(H.length*3),paint=new Float32Array(H.length*4);
   const ids=new Uint32Array((nx-1)*(nz-1)*6);
-  for(let j=0,k=0,n=0;j<nz;j++)for(let i=0;i<nx;i++,n++){
+  for(let j=0,n=0;j<nz;j++)for(let i=0;i<nx;i++,n++){
     const x=x0+i*step,z=z0+j*step;
     // 只拉伸可騎邊界外的網格，保留場內高度取樣與輪胎接地點的一致性。
     const tail=max(0,z-f.nearZ),edge=max(0,abs(x)-f.nearX);
     xyz[n*3]=x+Math.sign(x)*edge*edge*.43;
     xyz[n*3+1]=H[n]+smooth(0,56,tail)*(23+15*noise(x,z,30));
     xyz[n*3+2]=z+tail*tail*.32;
-    if(j<nz-1&&i<nx-1){
-      ids[k++]=n;ids[k++]=n+nx;ids[k++]=n+1;
-      ids[k++]=n+1;ids[k++]=n+nx;ids[k++]=n+nx+1;
-    }
     // 沿地平線取樣，將陡壁在溝底投下的長陰影及窪地的柔和遮蔽烘在頂點上。
     let block=0,ao=0;
     for(let m=2;m<min(j,106);m+=1+(m>>3)){
@@ -122,8 +131,10 @@ function buildLandscape(scene,f,shade,lighting=null){
     site[n*4]=round(f.width[n]*85);
     site[n*4+1]=f.clearing[n];
     site[n*4+2]=f.woods[n];
+    const creek=f.creek(x,z);
     site[n*4+3]=round(255*max(
-      (1-smooth(10.48,10.88,H[n]))*(1-smooth(18,26,abs(x)))*(1-smooth(9,15,abs(z-9))),
+      creek?1-smooth(1.8,4.6,abs(creek.u)):0,
+      (1-smooth(f.mudFlat.y+.1,f.mudFlat.y+.5,H[n]))*(1-smooth(18,26,abs(x)))*(1-smooth(9,15,abs(z-f.mudFlat.z))),
       (1-smooth(4.1,5.2,H[n]))*(1-smooth(26,34,abs(x-20)))*(1-smooth(16,21,abs(z+116)))));
     paint[n*4]=offset[n];
     paint[n*4+1]=abs(offset[n]);
@@ -131,7 +142,21 @@ function buildLandscape(scene,f,shade,lighting=null){
     paint[n*4+3]=.6*noise(x,z,18)+.4*noise(x,z,6);
   }
   const g=new T.BufferGeometry();
-  g.setIndex(new T.BufferAttribute(ids,1));
+  // 10 公尺分塊，車道、溪谷和峽谷保留逐格三角面；遠坡共用邊界頂點避免裂縫。
+  let k=0;
+  const tri=(a,b,c)=>{ids[k++]=a;ids[k++]=b;ids[k++]=c};
+  for(let j=0;j<nz-1;j+=8)for(let i=0;i<nx-1;i+=8){
+    const a=j*nx+i,b=a+nx*8,c=a+4*nx+4,x=x0+(i+4)*step,z=z0+(j+4)*step;
+    if(abs(offset[c])<15||z<110&&z> -185&&abs(x)<205||hypot(x-f.cave.x,z-f.cave.z)<48){
+      for(let m=0;m<8;m++)for(let u=a+m*nx;u<a+m*nx+8;u++){
+        tri(u,u+nx,u+1);tri(u+1,u+nx,u+nx+1)
+      }
+    }else for(let u=0;u<8;u++){
+      tri(c,a+u+1,a+u);tri(c,b+u,b+u+1);
+      tri(c,a+u*nx,a+(u+1)*nx);tri(c,a+8+(u+1)*nx,a+8+u*nx)
+    }
+  }
+  g.setIndex(new T.BufferAttribute(ids.subarray(0,k),1));
   g.setAttribute('position',new T.BufferAttribute(xyz,3));
   g.setAttribute('soil',new T.BufferAttribute(paint,4));
   g.setAttribute('surface',new T.BufferAttribute(site,4,true));
@@ -177,6 +202,7 @@ function buildLandscape(scene,f,shade,lighting=null){
         float doubleTrack=smoothstep(-.4,.32,tint.w+.24*mottled);
         lane*=1.-narrow*doubleTrack*seam*.87;
         vec3 trail=mix(vec3(.66,.482,.315),vec3(.913,.757,.508),.45+drift);
+        trail=mix(trail,vec3(.59,.397,.239)+.09*mottled+.04*grit,smoothstep(118.,190.,pos.z)*(.58+.38*site.z));
         trail-=.109*mix(ruts,seam,narrow*(1.-doubleTrack))+.04*smoothstep(1.75,2.2,dist)*edge;
         // 採掘面前的沖積礫地有交錯輪痕。避開整片平地被染成一條連續公路。
         float fan=smoothstep(.1,.88,site.y+.31*mottled+.19*tint.w)*(1.-smoothstep(.07,.29,slope));
@@ -224,6 +250,7 @@ function buildLandscape(scene,f,shade,lighting=null){
   }else lighting.dome=dome;
   return (t,camera,haze)=>{
     time.value=t;dome.position.copy(camera.position);
+    dome.scale.setScalar(min(1,camera.far*.91/1640));
     uniforms.haze.value=haze;if(!lighting)scene.fog.density=.00137*haze;
   };
 }

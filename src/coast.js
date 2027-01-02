@@ -2,10 +2,10 @@
 const coastMap=(()=>{
  /* coastal terrain */
  const origin=-4000,base=60*STRIDE;
- const bounds={left:origin-260,right:origin+260,top:-300,bottom:170};
- let field,root,animate;
+ const bounds={left:origin-405,right:origin+307,top:-131,bottom:585};
+ let field,root,animate,savedFar,savedFog;
  const route={coastal:true,free:true,title:'林口水牛坑',short:'水牛坑',targets:[],cp:[],
-  brief:'沿池畔雙轍、黃土坡與山腰草徑自由探索。',note:'從停車區出發，沿礫灘穿過黃土峽谷，或走池畔便道繞上臨海稜線。遇到牛群請減速。可用地標選單指定起點。'};
+  brief:'從黃土峽谷穿越草嶺與溪床，探訪蝙蝠洞。',note:'西口往東是黃土峽谷，往南經溪橋、草嶺可到蝙蝠洞。洞前有淺水，入洞後須原路折返。'};
  const station=q=>base+q.path*STRIDE+q.d;
  function point(s){
   const i=floor((s-base)/STRIDE),q=field.sample(s%STRIDE,i);
@@ -34,11 +34,11 @@ const coastMap=(()=>{
   const tile=canvas(nx,nz),g=tile.getContext('2d'),pixels=g.createImageData(nx,nz);
   for(let i=0;i<H.length;i++){
    const x=x0+i%nx*step,z=z0+floor(i/nx)*step;
-   const water=field.inPond(x,z)||H[i]<0;
+   const water=field.inPond(x,z)||field.wet(x,z)||H[i]<0;
    const light=clamp(.48+((H[i-1]??H[i])+(H[i-nx]??H[i])-2*H[i])*.4);
    const line=floor(H[i]/5)!==floor(H[i-1]/5)||floor(H[i]/5)!==floor(H[i-nx]/5);
-   const shade=light*(line?48:30);
-   pixels.data.set(water?[18,64,79,255]:[15+shade+H[i]*.7,35+shade,36+shade*.7,255],4*i)
+   const shade=light*(line?48:30),grove=field.woods[i]/255;
+   pixels.data.set(water?[18,64,79,255]:[15+shade+H[i]*.7-16*grove,35+shade+10*grove,36+shade*.7,255],4*i)
   }
   g.putImageData(pixels,0,0);
   route.relief=ctx=>ctx.drawImage(tile,origin+x0,z0,nx*step,nz*step);
@@ -89,8 +89,16 @@ const coastMap=(()=>{
    animate=(dt,cam)=>{
     const rider={x:p.x-origin,z:p.z,speed:p.v,point:p};
     const flying=cam===airCam;
+    // 海岸與草嶺的視距比林內長。地形著色器與植被共用同一個霧距。
+    if(!flying){
+     if(savedFar===undefined){
+      savedFar=cam.far;savedFog=world.fog.density;
+      cam.far=660;cam.updateProjectionMatrix()
+     }
+     world.fog.density=.00375+wx.rain*.009+(wx.night?.006:0)
+    }
     pasture.update(dt,flying?null:rider);herd(rider,true,cam);
-    landmarks(dt);landscape(pasture.time,cam,1);lighting.dome.position.x-=origin;
+    landmarks(dt);landscape(pasture.time,cam,world.fog.density/.00137);lighting.dome.position.x-=origin;
     lighting.climate.set(wx.rain,+!!wx.night,wx.film||0,+!!wx.sunset);
     lighting.lamp.set(p.x,p.height+1,p.z,beamOn&&!flying?1:0);
     lighting.beam.set(sin(p.heading),-.12,-cos(p.heading));
@@ -98,13 +106,17 @@ const coastMap=(()=>{
     if(!flying&&pasture.safeSpeed(rider.x,rider.z,p.heading,p.v)<p.v)p.v=max(0,p.v-9*dt)
    }
   }
+  if(!active&&savedFar!==undefined){
+   world.fog.density=savedFog;
+   camera.far=savedFar;savedFar=undefined;camera.updateProjectionMatrix()
+  }
   if(root)root.visible=!!active;
   if(sky)sky.visible=!active
  }
  function frame(dt,cam){if(root?.visible)animate(dt,cam)}
  function fence(){
   const x=clamp(p.x,bounds.left,bounds.right),z=clamp(p.z,bounds.top,bounds.bottom);
-  if(field.inParking(x-origin,z)||field.inPond(x-origin,z)){
+  if(field.inParking(x-origin,z)||field.inPond(x-origin,z)||field.inWall(x-origin,z)){
    p.x=p.safeX??route.spawn.x;p.z=p.safeZ??route.spawn.z
   }else{
    p.x=p.safeX=x;p.z=p.safeZ=z;
@@ -112,8 +124,22 @@ const coastMap=(()=>{
   }
   p.v=p.vx=p.vz=p.walk.speed=0
  }
- return {load,cattle,route,bounds,base,center:{x:origin,z:-48},span:[390,350],point,project,show,frame,fence,
+ return {load,cattle,route,bounds,base,center:{x:origin-95,z:215},span:[650,770],point,project,show,frame,fence,
   height:(x,z)=>field.height(x-origin,z),
   name:s=>field.sectors[point(s).sector].name,
-  depth:(x,z)=>field.wet(x-origin,z)?clamp(field.mudFlat.y-field.height(x-origin,z),0,.33):0}
+  soil(s){
+   const id=floor((s-base)/STRIDE);
+   if(id===field.grotto)return branchSoil.creek;
+   if(id===field.south&&s%STRIDE<140)return branchSoil.shale;
+   if(id>=field.south&&id<=field.grotto+2)return branchSoil.shade;
+   return branchSoil.coast
+  },
+  depth:(x,z)=>clamp(field.depth(x-origin,z),0,.33),
+  surface(x,z,dist,s){
+   if(field.wet(x-origin,z))return 2;
+   const id=floor((s-base)/STRIDE);
+   if(dist>field.paths[id].line[0].width)return z>180?5:4;
+   if(id===field.grotto||id===field.south&&s%STRIDE<140)return 1;
+   return z>300?5:0
+  }}
 })();
