@@ -1,7 +1,7 @@
 // Stylized relief for the national selector. Pins are approximate, not navigation coordinates.
 const islandPicker=(()=>{
  const dialog=$('island'),frame=dialog.querySelector('.twFrame'),lines=frame.querySelector('svg');
- let fromHomeMap=false;
+
  const sites=[
   {id:'twForest',name:'光華坑',area:'桃園・龜山',detail:'林道與溪谷',pin:[311,96],label:[458,188],color:'#aaffbf',route:()=>forestIndex},
   {id:'twCoast',name:'水牛坑',area:'新北・林口',detail:'海岸沙地・七處起點',pin:[300,78],label:[153,64],color:'#5deaff',route:()=>garageRoutes.indexOf(coastMap.load())},
@@ -54,20 +54,25 @@ const islandPicker=(()=>{
   g.restore();
   g.strokeStyle='#e1ffceaa';g.lineWidth=1.2;g.stroke(land)
  }
- let flying=false;
+ let flightAnimation=null;
  const motion=()=>!matchMedia('(prefers-reduced-motion: reduce)').matches;
  async function approach(index,pin){
-  if(flying||!dialog.open)return;
-  flying=true;
+  if(flightAnimation||!dialog.open)return;
   frame.style.transformOrigin=pin[0]/5.76+'% '+pin[1]/6.6+'%';
-  if(motion()&&!frame.hidden)await frame.animate([{transform:'scale(1)'},{transform:'scale(4)',opacity:0}],{duration:420,easing:'cubic-bezier(.52,0,.74,.46)'}).finished.catch(()=>{});
-  flying=false;if(!dialog.open)return;
+  if(motion()&&!frame.hidden){
+   const animation=flightAnimation=frame.animate([{transform:'scale(1)'},{transform:'scale(4)',opacity:0}],{duration:420,easing:'cubic-bezier(.52,0,.74,.46)'});
+   await animation.finished.catch(()=>{});
+   if(flightAnimation!==animation||!dialog.open)return;
+   flightAnimation=null
+  }
   choose(index);
   if(motion())$('boardMap').animate([{opacity:.15,transform:'scale(.83)'},{opacity:1,transform:'scale(1)'}],{duration:350,easing:'ease-out'})
  }
+ function closeMap(){
+  flightAnimation?.cancel();flightAnimation=null;dialog.close()
+ }
  function choose(index){
-  dialog.close();
-  $('planner').classList.toggle('fromHome',fromHomeMap);
+  closeMap();
   if(mode==='garage')openPlanner(false,index);
   else selectPlan(index,false);
   $('lockRoute').focus({preventScroll:true})
@@ -100,16 +105,16 @@ const islandPicker=(()=>{
   }
  }
  function cancel(){
-  dialog.close();
-  if(fromHomeMap&&mode==='garage')titleScreen.home()
+  closeMap();
+  if(mode==='plan')leavePlan();
+  else titleScreen.home()
  }
  $('islandExit').onclick=cancel;
  dialog.oncancel=e=>{e.preventDefault();cancel()};
  $('twSchool').onclick=()=>choose(garageRoutes.indexOf(lessonRoute));
  dialog.onkeydown=e=>e.stopPropagation();
- return {open(fromTitle=false){
+ return {open(){
   if(dialog.open||!['garage','plan'].includes(mode))return;
-  fromHomeMap=mode==='garage'?fromTitle:$('planner').classList.contains('fromHome');
   if(!lines.childElementCount)build();
   clearKeys();mouse=null;spin=0;
   dialog.showModal();

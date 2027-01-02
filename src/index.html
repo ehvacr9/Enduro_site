@@ -51,7 +51,7 @@ if(location.protocol.startsWith('http')){
 <div id="menu" inert>
 <div id="drag"></div>
 <header id="brand"><div id="launch"><button id="start" aria-label="返回主頁" title="返回主頁"><i data-icon="left"></i></button></div><div class="eyebrow cap"><i class="slash"></i>TAIWAN ENDURO　/　{{VERSION}}{{CHANNEL}}</div><h1>車庫</h1></header>
-<div id="tools"><button id="skyLaunch" title="3D 自由飛行 (F)" aria-label="3D 自由飛行"><i data-icon="fly"></i><span>3D 飛行</span></button><button id="weatherSelect" title="騎乘環境 (T)" aria-label="騎乘環境"></button><button id="profileOpen" aria-label="個人設定" title="個人設定"><i data-icon="profile"></i><span>個人設定</span></button><button id="keys" aria-label="操作說明" title="操作說明"><i data-icon="keys"></i><span>操作說明</span></button></div>
+<div id="tools"><button id="keys" aria-label="操作說明" title="操作說明"><i data-icon="keys"></i><span>操作說明</span></button></div>
 <div id="garageBar">
 <div id="spin"><i data-icon="rotate"></i><span>左右旋轉　上下俯仰　滾輪縮放</span></div>
 
@@ -307,6 +307,7 @@ if(location.protocol.startsWith('http')){
   <button id="twSchool"><i data-icon="flag"></i>新手教學 <span>虛擬訓練場　›</span></button>
  </div>
 </dialog>
+<img id="forestRelief" hidden fetchpriority="low" alt="" src="forest-relief.png?v={{FOREST_ID}}">
 <section id="planner" hidden aria-label="行前規劃">
  <aside id="routePane">
   <div id="routeScroll">
@@ -319,6 +320,7 @@ if(location.protocol.startsWith('http')){
    </div>
    <p id="routeNote"></p>
   </div>
+  <button id="weatherSelect" title="騎乘環境 (T)" aria-label="騎乘環境"></button>
   <div id="routeActions"><button id="coastalTrial">‹ 台灣地圖</button><button class="cta" id="lockRoute"><span>確認選擇</span></button></div>
  </aside>
  <div id="boardMap">
@@ -456,9 +458,10 @@ if(location.protocol.startsWith('http')){
  <button id="graphicsResume" class="cta" hidden>繼續</button>
  <button id="graphicsRetry" hidden>重新載入</button>
 </dialog>
+<dialog id="profileHost" aria-label="個人設定"></dialog>
 <dialog id="journal" aria-labelledby="journalHeading"><header><h2 id="journalHeading">騎乘日記</h2><button id="journalBack" autofocus>返回首頁</button></header><p id="journalStatus" role="status"></p><div id="journalPages"></div></dialog>
 <dialog id="journeyTitle" aria-labelledby="journeyName">
- <div id="homeTools"><button class="sound square" aria-label="聲音開關"></button><button id="full" class="square" data-fullscreen aria-label="切換全螢幕" title="切換全螢幕"><i data-icon="full"></i></button></div>
+ <div id="homeTools"><button id="profileOpen" aria-label="個人設定" title="個人設定"><i data-icon="profile"></i></button><button class="sound square" aria-label="聲音開關"></button><button id="full" class="square" data-fullscreen aria-label="切換全螢幕" title="切換全螢幕"><i data-icon="full"></i></button></div>
  <div class="journeyCopy"><div class="cap"><i class="slash"></i> TAIWAN ENDURO</div>
  <h1 id="journeyName" tabindex="-1" autofocus>台灣越野錄</h1></div>
  <div class="journeyChoices"><div class="journeyMeta"><strong id="journeyWhere"></strong><span id="journeyBike"></span></div>

@@ -39,12 +39,18 @@ function viewportReport(){
 }
 function showProfile(){
  const paused=mode==='pause',online=playerAccount.online;
- if(mode!=='garage'&&!paused)return;
+ if(!paused&&!$('journeyTitle').open)return;
+ const host=$('profileHost'),modal=$('modal');
+ // 主頁本身是模態對話框，將共用面板放進上一層，保留主頁和續騎狀態。
+ if(!paused){
+  modal.before(host);host.append(modal);
+  host.oncancel=e=>{e.preventDefault();close()};
+ }
  const previous=playerAccount.user();
  function close(){
   clearInterval(monitor);
   hideBox();root.remove();
-  if(!paused)$('profileOpen').focus({preventScroll:true})
+  if(!paused){host.close();host.after(modal);$('profileOpen').focus({preventScroll:true})}
  }
  showBox('個人設定',`<section id="profilePanel">
   <div class="riderBanner"><div class="riderEmblem">${icon('profile')}</div>
@@ -112,7 +118,7 @@ function showProfile(){
    <p>${playerAccount.beta?'Beta 與正式站分開保存，請使用 Beta 同步碼。':''}持有同步碼的人可以修改玩家名稱、存取騎乘紀錄，請勿分享。</p>
   </section>
   <p id="profileFeedback" role="status"></p>
- </section>`,paused?'繼續騎乘':'返回車庫',close);
+ </section>`,paused?'繼續騎乘':'返回主頁',close);
  $('close').onclick=close;
  const root=$('profilePanel'),input=$('profileName'),code=$('privateCode'),restore=$('restoreCode');
  const msg=$('profileFeedback'),edit=$('profileEdit'),sync=$('profileSync');
@@ -158,7 +164,7 @@ function showProfile(){
   $('restoreForm').hidden=!online||!!user&&(paused);
   $('syncGuide').textContent=!online?'請在遊戲網站使用跨裝置同步。':
    !user?'新玩家可到「騎士資料」啟用線上紀錄。已有同步碼可直接登入。':
-   paused?'可在另一部裝置貼上這組同步碼。切換其他身分請先回車庫，以免影響這趟紀錄。':
+   paused?'可在另一部裝置貼上這組同步碼。切換其他身分請先回主頁，以免影響這趟紀錄。':
    '先在原裝置完成同步，再到新裝置貼上同步碼。切換身分前請先保存自己的同步碼。';
   if(playerAccount.temporary)msg.textContent='瀏覽器無法保存身分，請立即複製同步碼。'
  }
@@ -238,6 +244,7 @@ function showProfile(){
   catch{msg.textContent='請按「顯示」，再選取並複製同步碼。'}
  };
  page(false);
+ if(!paused)host.showModal();
  if(previous&&online)playerAccount.refresh(previous).then(()=>{
   if(current()&&!pending&&input.value===previous.name&&playerAccount.user()?.code===previous.code)profile()
  }).catch(()=>{})

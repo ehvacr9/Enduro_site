@@ -622,17 +622,17 @@ function profileCard(c,id){
  }
 }
 function weatherPanel(){
- if(mode!=='garage')return;
+ if(mode!=='plan')return;
  let id=wx.id,levels=setupRain.slice(),sunset=wx.sunset;
  let body='<div id="weatherPanel"><div id="forecasts">'+climateNames.map((s,i)=>'<button data-sky="'+i+'"><canvas width="432" height="172"></canvas><span>'+icon(weatherLabel(i))+s+'<b>✓</b></span></button>').join('')+
   '</div><div id="weatherControls"><div id="dryLight" role="group" aria-label="晴天光線"><span>光線</span><button data-light="day">日間</button><button data-light="sunset">日落</button></div><div class="rangeRow"><label for="amount">雨量</label><input type="range" step="5" id="amount"><output id="rainValue" for="amount"></output></div>'+
   '<div id="wxStats"></div><p id="wxDesc"></p><small>出發後天氣與雨量固定。'+(touchRide?'發動後可點車燈圖示開關車燈。':'途中可按 L 開關車燈。')+'</small></div></div>';
  showBox('騎乘環境',body,'套用天候',()=>{
-  if(mode!=='garage')return;
+  if(mode!=='plan')return;
   let change=wx.id!==id||wx.rain!==levels[id]||wx.sunset!==(id===0&&sunset);
   if(change){
    setupRain[id]=levels[id];wx=climateFor(id===0&&sunset?4:id,levels[id]);beamOn=wx.night||wx.id===1;
-   weatherUI();benchMeter(models[selected]);lastChoice=-1
+   weatherUI();if(models[selected])benchMeter(models[selected]);lastChoice=-1
   }
   hideBox()
  });
@@ -656,7 +656,8 @@ function weatherText(w){
  return w.name+(w.rain?' '+round(100*w.rain)+'%':'')
 }
 function weatherUI(){
- $('weatherSelect').innerHTML=icon(weatherLabel(wx.id))+'<span>'+weatherText(wx)+'</span>'+icon('down');
+ $('weatherSelect').innerHTML=icon(weatherLabel(wx.id))+'<strong>騎乘環境</strong><span>'+weatherText(wx)+'</span>'+icon('down');
+ $('weatherSelect').setAttribute('aria-label','騎乘環境，'+weatherText(wx));
  document.body.dataset.sky=wx.sunset?'sunset':weatherLabel(wx.id);
  syncLighting();
  $('weatherReadout').innerHTML=icon(weatherLabel(wx.id))+'<span>'+weatherText(wx)+'</span>'+icon('lock');

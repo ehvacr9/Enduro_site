@@ -359,7 +359,7 @@ function restoreFlightPractice(){
  else practiceMarkers.visible=false
 }
 async function enterFlight(withMouse=true){
- if(!['plan','ride','garage'].includes(mode)||!$('modal').hidden)return;
+ if(!['plan','ride'].includes(mode)||!$('modal').hidden)return;
  if(mode!=='ride')rideDisplay.start();
  const a=flight;a.from=mode;a.index=mode==='plan'?scout.index:garageRouteIndex();
  a.restoreMap=atlasState.open;a.point=null;cancelPlanInput();settlePlanTurn();closeAtlas();leaveGaragePreview();clearKeys();spin=0;mouse=null;
@@ -380,8 +380,6 @@ async function enterFlight(withMouse=true){
   peerKey.textContent='◆ 虛擬騎士';
   a.beacons=a.from==='ride'?trailTraffic.riders:r.lesson?[]:trailTraffic.lineup(r);
   a.initial= a.from==='ride'?flightSpots(p,'rider'):
-    a.from==='garage'&&r.coastal?flightSpots(r.spawn,'cp'):
-    a.from==='garage'&&r.lesson?flightSpots(r.nodes[0],'cp'):
     a.from==='plan'&&(!scout.full||r.lesson||r.coastal)?
      flightSpots(scout.target||scout,scout.target?.heading!=null?'cp':scout.scale<.8?'wide':'point'):
      flightSpots(innerWidth<innerHeight*1.04?{x:-150,z:730}:{x:-216,z:665},'world');
@@ -534,7 +532,7 @@ function airOverlay(time){
   g.restore();
   if(a.point)badge(a.point,a.point.name,'#ffcc77',0,true);
   if(height>12){
-   badge(r.coastal?r.spawn:r.lesson?r.nodes[0]:at(launchS),'起點','#75ffce',-47);if(!r.free)badge(r.lesson?r.nodes.at(-1):at(finish),'終點','#ffbf71',48);
+   badge(fieldStart(r),'起點','#75ffce',-47);if(!r.free)badge(r.lesson?r.nodes.at(-1):at(finish),'終點','#ffbf71',48);
    if(!r.lesson)for(let q of r.spots||landSigns.slice(0,height>310?12:50))if(hypot(q.x-v.x,q.z-v.z)<max(126,height*2.8)&&!a.point?.name?.includes(q.name))badge(q,q.name)
   }
  }
@@ -592,7 +590,7 @@ function airOverlay(time){
   }
   g.fill();g.restore()
  }
- beacon(a.from==='ride'?p:garageRoutes[a.index].coastal?garageRoutes[a.index].spawn:garageRoutes[a.index].lesson?lessonRoute.nodes[0]:launchPoint(),true);
+ beacon(a.from==='ride'?p:fieldStart(garageRoutes[a.index]),true);
  airImpact(g,w,h);
  const dir=(round(a.yaw*180/PI)%360+360)%360;
  const compact=touchRide||w<730;
@@ -637,7 +635,7 @@ function drawAirMap(big=false){
  if(big||u.route!==r||u.base.width!==c.width||u.base.height!==c.height||u.w!==w||u.h!==h){
   const m=big?g:surveyCanvas(u.base,w,h);
   m.fillStyle='#102528';m.fillRect(0,0,w,h);
-  m.save();f.apply(m);if(r.coastal)r.relief(m);else m.drawImage(topoTile(),X0,Z0,landWidth,landDepth);
+  m.save();f.apply(m);if(r.coastal)r.relief(m);else if(!r.lesson)drawForestRelief(m,f.s);else m.drawImage(topoTile(),X0,Z0,landWidth,landDepth);
   m.lineJoin=m.lineCap='round';
   m.strokeStyle=r.free?'#71edce':'#adc9b685';m.lineWidth=(big?2.4:1.45)/s;m.stroke(r.roads||scout.roads);
   if(!r.free)geoStroke(m,r.previewInk,s,'#102525',big?4:2,'#5dffce',2);
@@ -653,7 +651,7 @@ function drawAirMap(big=false){
   if(!r.free)for(const q of r.targets)dot(q,4,'#ffefb8');
   for(const rider of a.beacons)dot(rider,3.3,'#7acaff')
  }
- dot(a.from==='ride'?p:r.coastal?r.spawn:r.lesson?r.nodes[0]:launchPoint(),big?6:3.5,'#fff');
+ dot(a.from==='ride'?p:fieldStart(r),big?6:3.5,'#fff');
  const [cx,cy]=f.xy(v),height=v.y-airFloor(v.x,v.z);
  g.save();g.translate(clamp(cx,9,w-9),clamp(cy,9,h-9));g.rotate(a.yaw);
  g.fillStyle='#ffb26355';g.beginPath();g.moveTo(0,0);g.arc(0,0,clamp(height*s*.71+18,22,big?180:95),-2.24,-.9);g.closePath();g.fill();
@@ -683,7 +681,7 @@ function fitAirChart(routeOnly=false){
  if(local){
   for(const q of route.network||route.nodes)include(q);
   for(const q of route.targets)include(q);
-  include(flight.from==='ride'?p:route.coastal?route.spawn:route.lesson?route.nodes[0]:launchPoint())
+  include(flight.from==='ride'?p:fieldStart(route))
  }else{
   include({x:X0,z:Z0});include({x:X0+landWidth,z:Z0+landDepth})
  }
@@ -1032,6 +1030,7 @@ function surveyKey(e){
  }
  if(e.target.tagName==='SELECT'&&['ArrowUp','ArrowDown','Enter','Space'].includes(k))return;
  if(mode==='plan'){
+  if(k==='KeyT'){e.preventDefault();if(!e.repeat)weatherPanel();return}
   if(['KeyQ','KeyE','KeyN'].includes(k)){
    e.preventDefault();
    if(!e.repeat)turnPlan(k==='KeyN'?0:k==='KeyQ'?-1:1);
@@ -1045,7 +1044,7 @@ function surveyKey(e){
   else if(k==='Digit0')fitPlan();
   else if(k.startsWith('Arrow')){
    let [x,z]=planOffset(38*((k==='ArrowRight')-(k==='ArrowLeft')),38*((k==='ArrowDown')-(k==='ArrowUp')));
-   movePlanCenter(scout.x+x,scout.z+z);scout.full=false;scout.target=null;$('planSpot').value='-1';drawPlan()
+   movePlanCenter(scout.x+x,scout.z+z);scout.full=false;scout.target=null;$('planSpot').value=String(scout.points.indexOf(scout.spawn));drawPlan()
   }else planZoom(['Equal','NumpadAdd'].includes(k)?1.42:1/1.42)
  }else{
   if(!['KeyW','KeyA','KeyS','KeyD','KeyE','KeyQ','KeyR','KeyT','KeyG','Space','ShiftLeft','ShiftRight','ArrowLeft','ArrowRight','ArrowUp','ArrowDown','Equal','Minus','NumpadAdd','NumpadSubtract'].includes(k))return;

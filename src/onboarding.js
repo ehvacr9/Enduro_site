@@ -35,7 +35,7 @@ const orientationGuide=(()=>{
   ['washOil','wash','上油潤滑，看車上的「＋」位置',''],
   ['washRust','wash','防鏽保養，保護外露金屬',''],
   ['washExit','wash','點「去越野」回車庫繼續導覽',''],
-  ['tools','keys','車庫工具列','選擇天氣，或到「個人設定」改名。'],
+  ['tools','keys','車庫工具列','查看操作說明。要改名，請回主頁開啟「個人設定」。'],
   ['launch','flag','光華坑 · 自由探索','點左上角箭頭返回主頁，再按「開始騎乘」。']
  ];
  const inPlanner=id=>id==='lockRoute';

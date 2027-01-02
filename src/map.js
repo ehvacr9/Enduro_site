@@ -522,7 +522,7 @@ function paintAtlas(index){
   add(x,y,6,6)
  }
  let startCard;
- const startPin=plan.coastal?plan.spawn:plan.lesson?plan.nodes[0]:at(launchS),endPin=plan.lesson?plan.nodes.at(-1):at(finish);
+ const startPin=plan.lesson?plan.nodes[0]:plan.spawn,endPin=plan.lesson?plan.nodes.at(-1):at(finish);
  const [startX,startY]=xy(startPin),[endX,endY]=xy(endPin);
  const flagSide=endX>=startX?1:-1;
  for(let flag of (plan.free?[false]:[false,true])){

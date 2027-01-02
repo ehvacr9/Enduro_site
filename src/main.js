@@ -314,7 +314,7 @@ function begin(){
    model=models[selected];rideParts(model,true);
    await prepare(true);await paintLoading(89,'設定車轍與雨量');record={assisted:false,splits:[],bestLift:0,bestTime:0,loops:0,coat:coats[selected]};
    treadMemory.clear();clearWeatherTrack();wipeLens();changeSky();coastMap.show(!!plan.coastal);renderer.shadowMap.enabled=true;renderer.shadowMap.type=T.PCFSoftShadowMap;elapsed=check=rescues=accum=hudTimer=0;started=false;clearSpray();
-   await paintLoading(94,'繪製起點');model.root.traverse(o=>{if(o.isMesh&&!o.material.transparent){o.castShadow=true;o.receiveShadow=true}});world.add(model.root);titleScreen.spawn(plan.coastal?plan.spawn.s:plan.lesson?plan.nodes[0].s:launchS);
+   await paintLoading(94,'繪製起點');model.root.traverse(o=>{if(o.isMesh&&!o.material.transparent){o.castShadow=true;o.receiveShadow=true}});world.add(model.root);titleScreen.spawn(plan.lesson?plan.nodes[0].s:plan.spawn.s);
    resetTrip();rideLog.start();
    $('hud').classList.toggle('training',!!plan.lesson);$('coach').hidden=!plan.lesson;
    if(plan.lesson){
@@ -436,7 +436,7 @@ window.addEventListener('keydown',e=>{
   }
   return
  }
- if(!$('modal').hidden&&($('roomPanel')||$('profilePanel'))){
+ if(!$('modal').hidden&&($('roomPanel')||$('profilePanel')||$('weatherPanel'))){
   if(k==='Escape'){e.preventDefault();if(!e.repeat)$('close').click()}
   return
  }
@@ -466,7 +466,7 @@ window.addEventListener('keydown',e=>{
   else if(k==='Minus'||k==='NumpadSubtract')zoomAtlas(1/1.45);
   return
  }
- if(!e.metaKey&&!e.altKey&&!e.ctrlKey&&$('modal').hidden&&(mode==='garage'||mode==='ride')){
+ if(!e.metaKey&&!e.altKey&&!e.ctrlKey&&$('modal').hidden&&mode==='ride'){
   if(k==='KeyF'){e.preventDefault();if(!e.repeat)enterFlight();return}
  }
  if(mode==='ride'&&$('modal').hidden&&!e.metaKey&&!e.altKey&&!e.ctrlKey&&(k==='KeyZ'||k==='KeyX')){
@@ -490,8 +490,7 @@ window.addEventListener('keydown',e=>{
  if(!$('modal').hidden){if(k==='Escape'||(k==='KeyK'&&$('keyGuide'))){if(plan.lesson&&check===plan.targets.length)garageMode();else hideBox()}else if(k==='Enter')$('accept').click();return}
  if(k==='KeyK'&&(mode==='ride'||mode==='garage')){showKeys();return}
  if(k==='KeyT'){
-  if(mode==='garage')weatherPanel();
-  else if(mode==='ride')tell('路線與天氣已鎖定，請回到主畫面調整',1.65);
+  if(mode==='ride')tell('天氣已鎖定，請回到選擇場地調整',1.65);
   return
  }
  if(k==='KeyQ'){pressHorn(k);return}

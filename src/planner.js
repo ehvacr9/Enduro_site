@@ -8,6 +8,15 @@ const landSigns=[
  [span(19,.63),'西稜'],[span(3,.53),'鬼爪坡'],[span(10,.54),'右岸'],[marks[66],'溫室草徑'],[pin.low,'谷底'],
  [span(5,.6),'西稜延伸'],[span(17,.45),'XC 西側線'],[span(23,.57),'東塔迴圈']
 ].map(([s,name])=>({...at(s),name}));
+// 保留固定物件，縮放、重開清單時仍能依同一個地標找到已選起點。
+const forestRoute=garageRoutes[forestIndex];
+forestRoute.spots=[{...launchPoint(),name:'柏油路起點'},...landSigns];
+forestRoute.spawn=forestRoute.spots[0];
+function fieldStart(route){
+ if(route.lesson)return route.nodes[0];
+ if(flight.from==='plan'&&mode==='fly'&&garageRoutes[scout.index]===route)return scout.spawn;
+ return route.spawn||launchPoint()
+}
 function surveyPaths(route){
  if(!scout.roads){
   scout.roads=new Path2D();
@@ -22,7 +31,7 @@ function surveyPaths(route){
 }
 // 僅鎖定路線時重畫。依實際騎乘順序取樣，自由探索則保留各條獨立支線。
 function spotList(route){
- if(route.coastal)return route.spots;
+ if(route.spots)return route.spots;
  const t=[{...(route.lesson?route.nodes[0]:launchPoint()),name:route.lesson?'訓練場起點':'柏油路起點'}];
  if(route.free)t.push(...landSigns);
  else route.targets.forEach((q,i)=>t.push({...q,name:'CP '+pad(i+1)+'　'+(i===route.targets.length-1?'終點':fieldName(q.s))}));
@@ -48,12 +57,11 @@ function openPlanner(big=false,index=garageRouteIndex()){
 }
 function leavePlan(commit=false){
  if(mode!=='plan')return;
- const home=(commit||$('planner').classList.contains('fromHome'))&&!$('planner').classList.contains('guidedRoute');
- $('planner').classList.remove('fromHome');
+ const home=!$('planner').classList.contains('guidedRoute');
  mode='garage';soundSet();$('planner').hidden=true;$('menu').hidden=$('back').hidden=false;
  if(commit){
   const r=garageRoutes[scout.index];
-  if(r.coastal)r.spawn=scout.spawn;
+  if(r.spots)r.spawn=scout.spawn;
   switchRoute(scout.index)
  }
  settlePlanTurn();cancelPlanInput();lastChoice=-1;resize();$('start').focus({preventScroll:true});
@@ -66,13 +74,13 @@ function selectPlan(i,animate=true){
  cancelPlanInput();
  const r=garageRoutes[i];scout.index=i;scout.target=null;surveyPaths(r);
  $('planner').classList.toggle('fieldPlan',!r.lesson);
- const cancel=$('planner').classList.contains('fromHome')?'取消並返回主頁':'取消並返回車庫';
+ const cancel=$('planner').classList.contains('guidedRoute')?'取消並返回車庫':'取消並返回主頁';
  $('planCancel').title=cancel+' (Esc)';$('planCancel').setAttribute('aria-label',cancel);
  $('routes').hidden=!r.lesson;
  $('areaTitle').textContent=r.coastal?'水牛坑':r.lesson?'訓練場':'光華坑';
  scout.spawn=r.spawn;
  for(const btn of $('routes').children)btn.setAttribute('aria-pressed',Number(btn.dataset.route)===i);
- $('routeNote').textContent=r.lesson?r.note:r.coastal?'點選地圖上的起點，或從清單選擇出發位置。':'點選地標查看位置，或用 3D 飛行俯瞰林道。';
+ $('routeNote').textContent=r.lesson?r.note:'點選地圖上的地標，或從清單選擇出發位置。';
  $('routeNote').dataset.title=r.title;
  $('routeBrief').textContent=r.brief;
  $('routePeek').querySelector('span').textContent=r.brief;
@@ -80,8 +88,9 @@ function selectPlan(i,animate=true){
  routeReading();
  const heights=(r.coastal?r.network:r.free?tracks.flatMap(t=>t.list):r.nodes).map(q=>q.y+(r.coastal?0:247));
  $('planNums').innerHTML='<b>'+r.short+' · '+kmText(r)+'</b><span>'+(r.coastal?'海岸沙地':r.free?'林道溪谷':r.targets.length+' 個練習點')+'</span><span>'+(r.lesson?'虛擬訓練場':'海拔 '+round(min(...heights))+'–'+round(max(...heights))+' m')+'</span>';
- $('planKey').textContent=r.short+'　'+kmText(r);fillSpots('planSpot',r,r.coastal?'選擇起點':r.free?'定位地標':'定位檢查點');
- if(r.coastal)$('planSpot').value=String(r.spots.indexOf(r.spawn));
+ $('planKey').textContent=r.short+'　'+kmText(r);fillSpots('planSpot',r,r.spots?'選擇起點':'定位檢查點');
+ $('planSpot').setAttribute('aria-label',r.spots?'選擇出發位置':'定位檢查點');
+ if(r.spots)$('planSpot').value=String(r.spots.indexOf(r.spawn));
  resizePlan(true,animate);
 }
 function setExpand(v,repaint=true){
@@ -243,6 +252,18 @@ function planLocate(q,zoom=true){
  if(zoom)scout.scale=max(scout.scale,2.65);
  drawPlan()
 }
+const regionalMap=$('forestRelief');
+regionalMap.addEventListener('load',()=>{if(mode==='plan')drawPlan()});
+function drawForestRelief(g,scale=0){
+ if(!regionalMap.naturalWidth){g.drawImage(topoTile(),X0,Z0,landWidth,landDepth);return}
+ const span=regionalMap.naturalWidth*10;
+ g.drawImage(regionalMap,-span/2,-span/2,span,span);
+ // 放大時疊回騎乘區的 10 公尺等高線，避免在近距離只看到區域底圖的像素。
+ if(scale>.45){
+  g.save();g.globalAlpha=.6*smooth(.45,1.6,scale);
+  g.drawImage(topoTile(),X0,Z0,landWidth,landDepth);g.restore()
+ }
+}
 function drawPlan(){
  if(mode!=='plan')return;
  const u=scout,w=u.w,h=u.h,s=u.scale,r=garageRoutes[u.index],g=surveyCanvas($('netmap'),w,h);
@@ -252,7 +273,7 @@ function drawPlan(){
  g.lineJoin=g.lineCap='round';g.fillStyle='#102728';g.fillRect(0,0,w,h);
  g.save();frame.apply(g);
  if(r.coastal)r.relief(g);
- else if(!r.lesson)g.drawImage(topoTile(),X0,Z0,landWidth,landDepth);
+ else if(!r.lesson)drawForestRelief(g,s);
  let step=[2,5,10,20,50,100,250,500,1000,2000].find(n=>n*s>56)||2000;
  const left=u.x-frame.bw/2,right=u.x+frame.bw/2,top=u.z-frame.bh/2,bottom=u.z+frame.bh/2;
  g.beginPath();
@@ -288,11 +309,11 @@ function drawPlan(){
   let q=r.targets[i],[x,y]=xy(q);if(!inMap(x,y))continue;
   g.fillStyle='#fff6d4';g.strokeStyle='#0e2926';g.lineWidth=1.8;g.beginPath();g.arc(x,y,s<.66?3.3:4.3,0,TAU);g.fill();g.stroke()
  }
- if(r.coastal)for(const q of r.spots)tag(q,q.name);
+ if(r.coastal)for(const q of r.spots)if(q!==u.target)tag(q,q.name);
  if(r.lesson)for(const [s,name] of lessonLandmarks)tag(at(s),name);
  const flags=r.free?[false]:[false,true],edgeTop=u.minY,edgeBottom=u.maxY;
  for(let end of flags){
-  let [x,y]=xy(r.coastal?u.spawn:r.lesson?(end?r.nodes.at(-1):r.nodes[0]):at(end?finish:launchS));if(!inMap(x,y))continue;
+  let [x,y]=xy(r.spots?u.spawn:r.lesson?(end?r.nodes.at(-1):r.nodes[0]):at(end?finish:launchS));if(!inMap(x,y))continue;
   const direction=(end?1:-1)*(xy(at(finish))[0]>=xy(at(launchS))[0]?1:-1);
   let X,Y;
   for(let [dx,dy] of [[direction*43,23],[direction*43,-24],[direction*51,0],[0,direction*36],[0,-direction*36],[-direction*48,24],[-direction*48,-24],[-direction*49,0],[0,62],[direction*52,57],[-direction*52,57],[direction*52,-57],[-direction*52,-57],[0,-72],[0,90]]){
@@ -306,7 +327,9 @@ function drawPlan(){
   tag(u.target,u.target.name||'俯瞰位置',true)
  }
  if(s>.85)r.targets.slice(0,-1).forEach((q,i)=>{if(!u.target||u.target.s!==q.s)tag(q,'CP '+pad(i+1))});
- for(let t of landSigns.slice(0,s>u.fit*1.25?99:w<540?8:13))tag(t,t.name);
+ if(!r.coastal&&!r.lesson)for(const t of landSigns.slice(0,s>u.fit*1.25?99:w<540?8:13)){
+  if(t!==u.target)tag(t,t.name)
+ }
  g.globalAlpha=1;
  $('planScale').textContent=step+' m';$('planScale').style.width=step*s+'px';$('zoomLess').disabled=s<=planMinScale();$('zoomMore').disabled=s>=planMaxScale();
 }
@@ -361,7 +384,7 @@ netmap.onpointermove=e=>{
  if(u.tap&&hypot(u.tap.x-cur.x,u.tap.y-cur.y)<3)return;
  if(u.tap)q=u.tap;u.tap=null;
  const [dx,dz]=planOffset(q.x-cur.x,q.y-cur.y);
- movePlanCenter(u.x+dx,u.z+dz);u.full=false;u.target=null;$('planSpot').value='-1';drawPlan()
+ movePlanCenter(u.x+dx,u.z+dz);u.full=false;u.target=null;$('planSpot').value=String(u.points.indexOf(u.spawn));drawPlan()
 };
 function releasePlanPointer(e){
  const u=scout;
@@ -375,7 +398,8 @@ netmap.onpointerup=e=>{
  const u=scout,tap=releasePlanPointer(e);if(!tap)return;
  let q=planPoint(tap.x,tap.y),found=null,d=16;
  for(let t of [...u.points,...landSigns]){let k=hypot(t.x-q.x,t.z-q.z)*u.scale;if(k<d){found=t;d=k}}
- const i=u.points.indexOf(found);if(i>=0&&garageRoutes[u.index].coastal)u.spawn=found;$('planSpot').value=String(i);planLocate(found||q,!!found)
+ const i=u.points.indexOf(found);if(i>=0&&garageRoutes[u.index].spots)u.spawn=found;
+ $('planSpot').value=String(u.spawn?u.points.indexOf(u.spawn):i);planLocate(found||q,!!found)
 };
 netmap.onpointercancel=netmap.onlostpointercapture=releasePlanPointer;
 window.addEventListener('blur',cancelPlanInput);
@@ -385,10 +409,10 @@ $('planNorth').onclick=()=>turnPlan(0);
 netmap.ondblclick=()=>planZoom(1.95);
 $('planSpot').onchange=e=>{
  const spot=scout.points[Number(e.target.value)];
- if(garageRoutes[scout.index].coastal)scout.spawn=spot||scout.points[0];
+ if(garageRoutes[scout.index].spots&&spot)scout.spawn=spot;
  planLocate(spot);e.target.blur()};
 $('zoomAll').onclick=()=>fitPlan();$('zoomLess').onclick=()=>planZoom(.64);$('zoomMore').onclick=()=>planZoom(1.6);
 $('planExpand').onclick=()=>setExpand(!$('planner').classList.contains('expand'));
 $('planCancel').onclick=()=>leavePlan(false);$('lockRoute').onclick=()=>leavePlan(true);
-$('planFly').onclick=$('skyLaunch').onclick=$('rideFly').onclick=e=>enterFlight(e.pointerType!=='touch'&&e.pointerType!=='pen'&&!e.sourceCapabilities?.firesTouchEvents);
+$('planFly').onclick=$('rideFly').onclick=e=>enterFlight(e.pointerType!=='touch'&&e.pointerType!=='pen'&&!e.sourceCapabilities?.firesTouchEvents);
 window.addEventListener('resize',()=>{if(mode==='plan')resizePlan();if(mode==='fly')sizeFlight()});

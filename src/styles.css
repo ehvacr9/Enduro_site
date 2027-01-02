@@ -210,10 +210,13 @@ kbd{font:bold 13px Consolas,monospace;color:var(--milk);padding:3px 7px;border:1
 @media(max-height:665px) and (orientation:landscape){#stats{gap:.63vh}#maker{font-size:14px;margin-top:5px}#family{margin:3px 0}#spec{padding:11px 17px}#model{font-size:35px}#model.long{font-size:30px}#desc{font-size:12px;line-height:1.4}}
 @media(max-height:540px) and (orientation:landscape){#family{grid-column:1/3}#stats{margin:1px}#model{font-size:24px}#spec{padding:8px 16px;gap:2px}#routeSelect small{display:none}#routeLabel{font-size:11px}#routeSelect{font-size:11px;padding:4px 7px;height:31px}#start{height:30px}#toast{top:110px}}
 
-#tools #weatherSelect{background:#112122eb;color:#fff9e7;box-shadow:0 3px 11px #06151629}
+#routePane #weatherSelect{display:flex;align-items:center;gap:9px;flex:none;width:100%;min-height:42px;padding:6px 12px;background:#ffffff08;color:#fff9e7;border:1px solid #b5f0db38;border-radius:10px;font-size:14px}
+#routePane #weatherSelect:hover{background:#234542}
+#weatherSelect span{margin-left:auto;font-weight:700}
+#weatherSelect strong{font-weight:500;color:#c3dad3}
+#modal:has(#weatherPanel){z-index:6}
 #weatherSelect svg:first-child,#weatherReadout svg{color:#ffc16d;width:21px;height:21px}
 #weatherSelect svg:last-child{width:14px}
-#weatherSelect:hover{background:#234542}
 #weatherKeys{position:absolute;left:0;top:calc(100% + 9px);width:100%;display:flex;gap:6px;padding:0}
 #weatherReadout,#beam{color:#fffae9;font-size:14px;font-weight:700;background:#112124e8;border:1px solid #fff2;min-height:39px;white-space:nowrap}
 #weatherReadout{flex:1;display:flex;align-items:center;border-radius:6px;gap:9px;padding:0 12px}#weatherReadout svg:last-child{margin-left:auto;width:15px;color:#afc5bd}
@@ -249,8 +252,8 @@ body[data-sky=mud] #back{filter:brightness(.9) saturate(.77)}
 body[data-sky=night] #back{filter:brightness(.27) hue-rotate(154deg) saturate(1.45)}
 body:is([data-sky=rain],[data-sky=night]) :is(#tools button,#brand,#spin){color:#fff8e5;text-shadow:0 1px 4px #0913199c}
 body:is([data-sky=rain],[data-sky=night]) #tools button{background-color:#142429dc}
-@media(max-width:1040px){#tools{gap:5px}#tools button{padding-inline:9px}#tools .square{padding:0}#tools #weatherSelect svg:last-child{display:none}}
-@media(max-width:840px){#tools span{display:none}#tools button{padding:0}#tools #weatherSelect{padding-inline:4px}#tiltLab{transform:translateX(-50%) scale(.78)}}
+@media(max-width:1040px){#tools{gap:5px}#tools button{padding-inline:9px}#tools .square{padding:0}}
+@media(max-width:840px){#tools span{display:none}#tools button{padding:0}#tiltLab{transform:translateX(-50%) scale(.78)}}
 @media(max-width:540px){#tools{top:12px;right:8px;gap:3px}#tools button{height:30px;min-width:29px;font-size:11px}#brand{top:18px;left:11px}#brand .eyebrow{font-size:9px}h1{font-size:29px}#tiltLab{bottom:21vh}#forecasts{gap:8px}#forecasts span{padding:6px 8px;gap:6px;font-size:14px}}
 @media(max-height:550px){#forecasts canvas{max-height:56px}#tiltLab{bottom:1vh}#soilLab{display:none}}
 #menu.detail #brand{background:#0f2224ed;color:#fff9ef;border-radius:9px;padding:12px 16px;top:3.6vh;box-shadow:0 4px 14px #0001}
@@ -285,7 +288,7 @@ body:is([data-sky=rain],[data-sky=night]) #tools button{background-color:#142429
  #spec #stats{margin-bottom:5px}
 }
 @media(max-width:740px) and (orientation:portrait){#spec #stats{margin-bottom:0}#launch{margin-top:8px}}
-@media(max-width:545px){#tools{gap:2px}#tools button,#tools .square{min-width:27px;padding-inline:2px}#tools #weatherSelect{padding-inline:2px}#brand .eyebrow{letter-spacing:1px}}
+@media(max-width:545px){#tools{gap:2px}#tools button,#tools .square{min-width:27px;padding-inline:2px}#brand .eyebrow{letter-spacing:1px}}
 @media(max-width:385px){#brand .eyebrow{font-size:8px;letter-spacing:0}#tools button,#tools .square{min-width:25px}}
 .finishChip,.finishTime,#finishNav{display:flex;align-items:center;justify-content:space-between;gap:10px}
 .finishChip{margin-top:16px;color:#b9cac3;flex-wrap:wrap;row-gap:3px;font-size:14px}
@@ -428,8 +431,8 @@ body:is([data-sky=rain],[data-sky=night]) #tools button{background-color:#142429
  #model.adv{font-size:20px}#family{font-size:10px}#rack .arrow{display:flex;width:22px;flex-shrink:0}
 }
 /* 行前地圖與自由飛行 */
-#tools #skyLaunch,.surveyButtons .airBtn{color:#83ffda;border:1px solid #7aecbd3b;background:#102c2af2;box-shadow:0 4px 16px #07171826}
-#tools #skyLaunch:hover,.surveyButtons .airBtn:hover{background:#23504a}
+.surveyButtons .airBtn{color:#83ffda;border:1px solid #7aecbd3b;background:#102c2af2;box-shadow:0 4px 16px #07171826}
+.surveyButtons .airBtn:hover{background:#23504a}
 #planner,#air{position:fixed;inset:0;z-index:3;color:#f5f5eb;--aqua:#76f5d4;--panelGap:clamp(14px,2.25vw,34px);font-size:14px}
 #planner{display:grid;background:#102625;grid-template-columns:clamp(318px,29vw,408px) 1fr}
 #routePane{display:flex;min-height:0;flex-direction:column;gap:clamp(12px,2.4vh,25px);padding:clamp(20px,4.5vh,53px) var(--panelGap) var(--panelGap);min-width:0;overflow:hidden;background:linear-gradient(157deg,#1c3131,#0f1f20 70%);box-shadow:0 0 26px #09161970;z-index:1;border-right:1px solid #b9ffe32a}
@@ -1139,14 +1142,14 @@ button.keyCap:hover,button.keyCap:focus-visible{background:#ec682f;color:white;b
 @media(min-width:741px) and (max-width:1560px){
  #brand .eyebrow:has(.betaBadge){font-size:clamp(10px,.89vw,12px);letter-spacing:1.2px;gap:6px}
 }
-#tools #profileOpen{padding-inline:10px}
+
 @media(min-width:1181px) and (max-width:1410px){
  #tools{gap:6px}
  #tools button:not(.square){padding-inline:10px}
 }
 @media(max-width:1280px){
- #tools #profileOpen span{display:none}
- #tools #profileOpen{padding-inline:0}
+
+
 }
 @media(max-width:1180px){
  #tools button{padding-inline:8px}
@@ -1158,7 +1161,7 @@ button.keyCap:hover,button.keyCap:focus-visible{background:#ec682f;color:white;b
  #finishNav{gap:5px}
  #finishNav button{font-size:13px}
  #finishNav button svg{display:none}
- #tools #profileOpen{padding-inline:1px}
+
 }
 .dialog:has(#profilePanel){width:min(92vw,540px);padding:0 24px 20px;background:#112122;scrollbar-width:thin}
 .dialog:has(#profilePanel)>.row{position:sticky;top:0;background:#112122;z-index:1;padding:15px 0 10px}
@@ -3737,3 +3740,25 @@ body:has(#menu:not([hidden])):not(:has(#journeyTitle[open])) #back:not(.fitting)
 #hud.semiAuto #ridePad #padClutch{display:none}
 #hud.semiAuto #padAux .padExtra{grid-column:1/4}
 #hud.semiAuto #padAux #horn{grid-column:1/3}
+
+/* 小螢幕也保留套用按鈕，僅捲動天候選項。 */
+@media (orientation:portrait){
+ #modal .dialog:has(#weatherPanel){display:grid;grid-template-rows:auto minmax(0,1fr) auto;max-height:calc(100dvh - 24px - env(safe-area-inset-top) - env(safe-area-inset-bottom));padding:14px 16px;gap:10px;overflow:hidden}
+ .dialog:has(#weatherPanel) #details{overflow-y:auto;overscroll-behavior:contain;touch-action:pan-y}
+ .dialog:has(#weatherPanel) #accept{margin:0;height:44px}
+ #weatherPanel #forecasts{margin:0 0 8px}
+ #weatherPanel #wxStats{margin-top:5px;padding:7px 0}
+ #weatherPanel #wxDesc{line-height:1.5;margin:8px 0 4px}
+ #weatherPanel small{line-height:1.4}
+}
+@media (orientation:portrait) and (max-height:640px){
+ #modal .dialog:has(#weatherPanel){padding:8px 14px;gap:7px}
+ .dialog:has(#weatherPanel) h2{font-size:20px}
+ #details #forecasts canvas{max-height:46px;object-fit:cover}
+}
+
+#profileHost{position:fixed;inset:0;margin:0;padding:0;border:none;width:100%;height:100%;max-width:none;max-height:none;background:transparent;color:inherit}
+#profileHost::backdrop{background:transparent}
+#journalPages article>div{display:flex;align-items:center;justify-content:space-between;gap:10px}
+#journalPages article button{flex:none;min-height:40px;padding:0 12px;color:#ffb698;border:1px solid #ffb69848;border-radius:9px;background:transparent;font-size:14px}
+#journalPages article button:hover{background:#ff9f721c}

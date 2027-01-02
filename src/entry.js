@@ -27,7 +27,7 @@ const titleScreen=(()=>{
   if(!ready||!requested)return;
   dialog.close();$('menu').inert=false;
   azimuth=-2.102;studioElevation=.179;focusZoom=1;resize();lastChoice=-1;
-  if(requested==='map'){displayGarage(0);islandPicker.open(true);return}
+  if(requested==='map'){displayGarage(0);islandPicker.open();return}
   if(requested==='garage'){displayGarage(0);return}
   pending=slot;
   begin();

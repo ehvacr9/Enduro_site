@@ -1,3 +1,4 @@
+import {forestRelief} from './hosting/forest-relief.mjs';
 import {cpSync,readFileSync,writeFileSync,mkdirSync} from 'node:fs';
 import {createHash} from 'node:crypto';
 import {gzipSync} from 'node:zlib';
@@ -77,6 +78,7 @@ function writeAsset(file,content){
   return beta?version:createHash('sha256').update(content).digest('hex').slice(0,12);
 }
 writePage('index.html',read('src/index.html').replaceAll('{{VERSION}}',version)
+  .replaceAll('{{FOREST_ID}}',writeAsset('forest-relief.png',forestRelief()))
   .replaceAll('{{STYLES_ID}}',writeAsset('styles.css',phoneStyles(read('src/styles.css'))))
   .replaceAll('{{THREE_ID}}',writeAsset('three.min.js',read('vendor/three.min.js')))
   .replaceAll('{{GAME_ID}}',writeAsset('game.js',game))
