@@ -1,15 +1,29 @@
 // 高空使用同一個場景的正射色彩與深度。地形、建物、樹冠隨相機平移有視差，
 // 不必在每一幀重新提交遠方每棵樹與聚落的完整幾何。近地時仍直接畫 world。
 const aerial=(()=>{
- const margin=320,width=landWidth+margin*2,depth=landDepth+margin*2;
+ const margin=64,width=landWidth+margin*2,depth=landDepth+margin*2;
  const cx=X0+landWidth/2,cz=Z0+landDepth/2;
  const blend={value:1},relief=[],sunlight=[];
  let local,surface,scene,target,overhead,weather,skyDome,rain,panels,active=false;
  function grid(){
   // 內圈取原高度場，圖外漸增格距直到遠裁切面之外，接縫共用頂點。
-  const nx=Math.ceil(width/8),nz=Math.ceil(depth/8),border=27;
+  const spacing=8,nx=width/spacing,nz=depth/spacing,border=27;
   const sx=nx+2*border,sz=nz+2*border;
   const geo=new T.PlaneGeometry(1,1,sx,sz),{position,uv}=geo.attributes;
+  // 沿林道向外漸變到遠山底色，避免從空中看到矩形地塊邊界。
+  // 只在建立高空網格時取樣一次，不新增林木或每幀的貼圖讀取。
+  const cover=new Uint8Array(position.count),visited=new Uint8Array(position.count),reach=side*2/spacing;
+  for(const track of tracks)for(const q of track.list){
+   const i=border+round((q.x-X0+margin)/spacing),j=border+round((q.z-Z0+margin)/spacing);
+   const center=j*(sx+1)+i;
+   if(visited[center])continue;
+   visited[center]=1;
+   for(let z=-reach;z<=reach;z++)for(let x=-reach;x<=reach;x++){
+    const k=center+z*(sx+1)+x;
+    cover[k]=max(cover[k],round(255*(1-smooth(3,reach,sqrt(x*x+z*z)))))
+   }
+  }
+  geo.setAttribute('trailCover',new T.BufferAttribute(cover,1,true));
   function offset(i,n,length){
    const t=clamp(i,0,n);
    return (t/n-.5)*length+(i-t)*(8+abs(i-t)*4)
@@ -22,7 +36,7 @@ const aerial=(()=>{
   geo.computeBoundingSphere();
   return geo
  }
- // 斜看時保留樹冠、屋頂與電塔的立體輪廓，和遠景共用幾何及實例資料。
+ // 斜看時保留樹冠與電塔的立體輪廓，和遠景共用幾何及實例資料。
  function addRelief(){
   for(const source of [worldSun,worldHemi,worldRim]){
    const light=source.clone();light.castShadow=false;
@@ -55,7 +69,7 @@ const aerial=(()=>{
    m.boundingSphere=view.boundingSphere;add(m,m.boundingSphere,woodsEnd)
   }
   for(const m of chunks){
-   if(m.name==='Yard roof'||m.name==='Yard skyline'||m.userData.mast)add(new T.Mesh(m.geometry,landmark),m.geometry.boundingSphere,580)
+   if(m.userData.mast)add(new T.Mesh(m.geometry,landmark),m.geometry.boundingSphere,580)
   }
  }
  function atlasSize(){
@@ -78,20 +92,21 @@ const aerial=(()=>{
    s.uniforms.elevation={value:target.depthTexture};
    s.uniforms.hill={value:flight.hills.material.map};
    s.uniforms.haze={value:world.fog.color};
-   s.vertexShader='uniform sampler2D elevation;varying vec2 outskirts;varying float slant;\n'+s.vertexShader.replace('#include <begin_vertex>',`
+   s.vertexShader='attribute float trailCover;varying float trailBlend;uniform sampler2D elevation;varying vec2 outskirts;varying float slant;\n'+s.vertexShader.replace('#include <begin_vertex>',`
     #include <begin_vertex>
+    trailBlend=trailCover;
     outskirts=position.xz/256.;
     float roof=512.-1024.*texture2D(elevation,uv).x;
     float edge=min(min(uv.x,uv.y),min(1.-uv.x,1.-uv.y));
     transformed.y+=clamp(roof-position.y,-2.,20.)*.46*smoothstep(.0,.015,edge);`).replace('#include <project_vertex>','#include <project_vertex>\nslant=length(mvPosition.xyz);');
-   s.fragmentShader='uniform sampler2D hill;uniform float coverage;varying float slant;uniform vec3 haze;varying vec2 outskirts;\n'+s.fragmentShader.replace('#include <map_fragment>',`
+   s.fragmentShader='varying float trailBlend;uniform sampler2D hill;uniform float coverage;varying float slant;uniform vec3 haze;varying vec2 outskirts;\n'+s.fragmentShader.replace('#include <map_fragment>',`
     #include <map_fragment>
     float edge=min(min(vMapUv.x,vMapUv.y),min(1.-vMapUv.x,1.-vMapUv.y));
     vec3 mountain=texture2D(hill,outskirts).rgb*haze;
     float veil=smoothstep(125.,890.,slant);
     mountain=mix(mountain,haze,.17*veil);
     diffuseColor.rgb=mix(diffuseColor.rgb,haze,.105*veil);
-    diffuseColor.rgb=mix(mountain,diffuseColor.rgb,smoothstep(.0,.014,edge));
+    diffuseColor.rgb=mix(mountain,diffuseColor.rgb,trailBlend*smoothstep(.0,.014,edge));
     diffuseColor.a=max(coverage,smoothstep(85.,155.,slant));`)
   };
   surface=new T.Mesh(grid(),material);surface.frustumCulled=false;

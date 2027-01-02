@@ -300,9 +300,19 @@ roots.push([span(1,.52),.3],[span(1,.58),-.34],[span(7,.66),-.27],[span(8,.24),-
  [span(3,.13),-.29],[span(20,.51),.26],[span(25,.4),-.26],[span(30,.57),.2]);
 stones.push([span(8,.09),span(8,.29)],[span(22,.24),span(22,.37)],[span(21,.31),span(21,.38)]);
 // 共用半公尺三角網格，渲染、胎面、樹根及相機使用同一片三角形。
-const side=32,cols=39,rows=59,X0=-672,Z0=-448,landWidth=cols*side,landDepth=rows*side,N=cols*side*2+1,M=rows*side*2+1,size=N*M;
-// 留下九公尺地形供鏡頭後退及地面取樣，與林道、外圍道路範圍分開。
-const rideBounds={left:X0+9,right:X0+cols*side-9,top:Z0+9,bottom:Z0+rows*side-9};
+// 主執行緒與地形 Worker 都從林道及停車場中心線推算同一個場地外框。
+function forestExtent(pad){
+ let left=Infinity,right=-Infinity,top=Infinity,bottom=-Infinity;
+ for(const track of tracks)for(const {x,z} of track.list){
+  left=min(left,x);right=max(right,x);top=min(top,z);bottom=max(bottom,z)
+ }
+ return {left:left-pad,right:right+pad,top:top-pad,bottom:bottom+pad}
+}
+// 場地四周可自由騎出 36 m。另留鏡頭退距，再向外對齊世界座標的整塊地形。
+const side=32,rideBounds=forestExtent(36),rim=12;
+const X0=floor((rideBounds.left-rim)/side)*side,Z0=floor((rideBounds.top-rim)/side)*side;
+const cols=Math.ceil((rideBounds.right+rim-X0)/side),rows=Math.ceil((rideBounds.bottom+rim-Z0)/side);
+const landWidth=cols*side,landDepth=rows*side,N=landWidth*2+1,M=landDepth*2+1,size=N*M;
 let H,S,D,worldBuilt=false;
 function getHeight(x,z){
  if(x<-6500&&zhongkengMap.route.nodes)return zhongkengMap.height(x,z);

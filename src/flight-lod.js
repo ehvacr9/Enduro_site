@@ -95,7 +95,6 @@ function restoreFlightDetail(){
   useAirBlock(b,false);
   if(b.woods)b.view.geometry=a.crown
  }
- for(const m of a.trunks)m.visible=true;
  a.hills.visible=true;
  for(const r of a.beacons||[])if(r.rig)r.rig.root.visible=true;
  for(const {geo,full} of a.details)if(geo.index!==full)geo.setIndex(full);
@@ -117,7 +116,6 @@ function flightDetail(v,farPlane){
  a.hills.visible=edge<reach;
  // 整格都超出最遠視錐角才跳過。留出反射及兩次更新之間的移動距離。
  for(const {x,z,node,r} of cells.values())node.visible=(x-v.x)**2+(z-v.z)**2<(reach+r)**2;
- for(const m of a.trunks)m.visible=m.boundingSphere.distanceToPoint(v)<(m.visible?290:250)*size;
  // 信標獨立繪製，遠處保留車友位置和模型所有權，不必送出每個肢段。
  for(const r of a.beacons){
   if(r.remote)continue;

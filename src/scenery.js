@@ -279,13 +279,7 @@ function softMesh(batch){
  }
  g.setAttribute('color',new T.BufferAttribute(rgba,4,true));o.receiveShadow=true;o.castShadow=true
 }
-// 北側原先整排留白，現在只保留場坪、工廠、幹道和兩側的裝卸空間。
-function northClearing(x,z){
- if(insideYard(x,z))return true;
- if(x>=0&&x<357&&z>=-350&&z<-12&&x>max(-z*.043,0)&&z<min(-12,southWall(min(146,x))))return true;
- return x>321&&x<410&&z>-180&&z<-58
-}
-function foliageFloor(i,j,north=false){
+function foliageFloor(i,j){
  // 林道之外仍可騎乘。為遠處林冠建樹幹，保留林下通行空間。
  {
   let far=kidsHill.woods();
@@ -295,7 +289,7 @@ function foliageFloor(i,j,north=false){
     const q=nearest(x,z,true);
     if(glassLane(q.s)>.01&&q.d>0&&q.dist<22)continue
    }
-   if(panelOpening(x,z)||(north?northClearing(x,z):x>-2&&x<eastEnd&&z<southWall(x)||insideYard(x,z)))continue;
+   if(panelOpening(x,z)||x>-2&&x<eastEnd&&z<southWall(x))continue;
    if(D[round((x-X0)*2)+round((z-Z0)*2)*N]<10.2||rand()<.24||towerPad(x,z)>.14)continue;
    let y=getHeight(x,z),h=range(5.7,10),a=[x,y-.6,z],b=[x+range(-.7,.7),y+h,z+range(-.65,.65)],r=range(.18,.38);
    far.log(a,b,r,.096,0x594332,6);trunk(a,b,r,.096);
@@ -774,7 +768,7 @@ function furniture(){
  }
  // 依 OSM 鐵塔位置串接線段。塔腳就地貼坡，避開可騎行路寬。
  // 入口圍牆後的鋼塔為街景定位參考，獨立於林道上方的輸電線索引。
- for(const [index,[x,z]] of [...towerXY,[9,-34],[49,-37],[138,-26],[-9,41],[191,-332],[321,-325],[416,-226],[258,-34],[55,-255]].entries()){
+ for(const [index,[x,z]] of [...towerXY,[9,-34],[49,-37],[138,-26],[-9,41]].entries()){
   const baseH=getHeight(x,z),steelwork=new Batch(),height=24+(index%4)*1.56;
   if(!clearRoad(x,z,2.7))continue;
   let previousRing;

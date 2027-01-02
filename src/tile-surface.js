@@ -10,35 +10,13 @@ function southWall(x){
  }
  return southEdge.at(-1)[1]
 }
-// 頂湖圍牆內遠景。依道路內緣和航照概括場地形狀，和可騎乘的道路分開。
-// 按南北位置估算東西界。北側保留原有廠房與巷口，南側貼合既有折牆。
-function insideYard(x,z){
- if(z<=-355||z>=-10||x<=0||x>=453)return false;
- const west=z<-310?mix(24,10,(z+355)/45):max(0,(-z-85)*.043);
- const east=z<-212?mix(390,453,(z+355)/143):
-  z<-145?mix(453,342,(z+212)/67):z<-40?mix(342,310,(z+145)/105):
-  mix(310,250,(z+40)/30);
- return x>west&&x<east&&(x>148?z<mix(-15,-10,clamp((x-148)/102)):z<southWall(x)-.8)
-}
-const yardRows=[[-300,48,6],[-259,46,11],[-206,45,12],[-150,51,8],[-116,52,8],[-92,52,8]];
-// 灰褐色碎石坪之間留出淺色鋪面，靠牆轉成土坡與不連續的草帶。
-function yardGravel(x,z,c,dirt,stone,asphalt,grass){
+// 入口圍牆內的碎石坪，向林地逐漸過渡。
+function insideYard(x,z){return z>-72&&x>0&&x<southEdge.at(-1)[0]&&z<southWall(x)-.8}
+function yardGravel(x,z,c,dirt,asphalt,grass){
  const patch=sin(.078*x+.051*z)*cos(.19*z)+.51*sin(.17*x-.24*z);
- const edge=min(x-11+z*.028,-z-19,z+346,355-x+.27*(z+218));
- const green=max(1-smooth(-3,13,edge+6*patch),smooth(-62,-21,z)*.79,smooth(287,337,x)*(1-smooth(160,204,-z)));
- c.copy(dirt).lerp(asphalt,.47+.1*patch).lerp(grass,.85*green);
- if(z>-65||x<31)return;
- for(const [line,left,n] of yardRows){
-  const d=z-line,u=x-left;
-  if(d< -14||d>26||u< -4||u>28*n+4)continue;
-  const track=abs(d-22)<2.7||abs(u-28*round(u/28))<1.75;
-  if(track)c.lerp(stone,.35);
-  else{
-   c.lerp(asphalt,.22+.18*cos(u*.63)*sin(d*.45)+.1*patch);
-   if(abs(d-8)<5&&abs(u%28-14)<10)c.multiplyScalar(.64)
-  }
-  break
- }
+ const edge=min(x-11+z*.028,-z-19,z+72,southEdge.at(-1)[0]-x);
+ const green=max(1-smooth(-3,13,edge+6*patch),smooth(-62,-21,z)*.79);
+ c.copy(dirt).lerp(asphalt,.47+.1*patch).lerp(grass,.85*green)
 }
 // 白色板牆之間的入口接回林地。清除會擋住開口的隨機樹幹和林下植被。
 function panelOpening(x,z){return z>14&&z<29&&(x>.4&&x<4.84||x>-15&&x<-.6&&z<25)}
@@ -57,8 +35,8 @@ function surfaceSampler({asphalt,lot,shoulder,litter,whiteRock,red,yellow,moss,b
  };
  return function sample(i,j){
   // 使用舊地塊座標與亂數種子，讓擴圖前的林木保持原位。
-  const oldRow=j-1,original=i<34&&oldRow>=10;
-  regionSeed(original?(oldRow-10)*34+i:oldRow>=0&&i<37?5000+oldRow*37+i:9000+j*cols+i);
+  const col=(X0+672)/side+i,row=(Z0+96)/side+j;
+  regionSeed(col>=0&&col<34&&row>=0?row*34+col:12000+j*cols+i);
   // 林道保留 0.5 m 細節。離路較遠處使用 2 m 網格，邊界以相鄰低解析度的邊線收口。
   const dense=(i,j)=>{
    if(i<0||i>=cols||j<0||j>=rows)return false;
@@ -165,7 +143,7 @@ function surfaceSampler({asphalt,lot,shoulder,litter,whiteRock,red,yellow,moss,b
    clr[index*4+3]=round(canopy*255);
    if(dist>roadWidth+1.04)c.lerp(litter,smooth(-.14,.34,litterField(x,z))*.79*smooth(1.04,2.35,dist-roadWidth));
    if(dist>4&&insideYard(x,z)){
-    yardGravel(x,z,c,dirt,whiteRock,asphalt,grassy);
+    yardGravel(x,z,c,dirt,asphalt,grassy);
     light*=.91;clr[index*4+3]=0
    }
    if(dist>1&&pad>0)c.lerp(yellow,pad*.74);

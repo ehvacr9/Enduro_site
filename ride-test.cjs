@@ -313,10 +313,7 @@ function observe(){
   await enterFlight(false);
   if(mode!=='fly'||!beaconCheck()||!checkRemote())throw Error('Flight beacons unavailable');
   const {left,right,top,bottom}=flightBounds,v=airCam.position;
-  placeFlight({x:rideBounds.left-300,z:rideBounds.top-300,y:200,yaw:0,pitch:.28});
-  clipFlight(.08);
-  if(v.x!==rideBounds.left-300||v.z!==rideBounds.top-300||flight.walls.some(w=>w.quiet===0))throw Error('inner barrier');
-  if(left!==rideBounds.left-400||right!==rideBounds.right+400||top!==rideBounds.top-400||bottom!==rideBounds.bottom+400)throw Error('outer limits');
+  if(left!==rideBounds.left||right!==rideBounds.right||top!==rideBounds.top||bottom!==rideBounds.bottom)throw Error('Flight and trail bounds differ');
   placeFlight({x:right+20,z:top-30,y:200,yaw:0,pitch:.28});
   const placed=v.x<right&&v.z>top&&boundaryPanels.every(o=>!o.visible);
   keys.KeyW=keys.KeyD=true;flyFrame(.08,performance.now());

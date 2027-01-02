@@ -8,8 +8,9 @@ const {webkit,devices}=require('playwright');
 const academyOnly=process.argv.includes('--academy');
 const mapsOnly=process.env.QA_COAST==="1"||process.argv.includes('--maps');
 const filter=process.argv.find(a=>a.startsWith('--only='))?.slice(7);
+const flightOnly=process.env.QA_FOREST_FLIGHT_ONLY==='1';
 const guideOnly=process.env.QA_GUIDE_ONLY==='1';
-const out=guideOnly?'test-results/iphone/guide':process.env.QA_ZHONGKENG_ONLY==='1'?'test-results/iphone/zhongkeng':academyOnly?'test-results/iphone/academy':mapsOnly?'test-results/iphone/maps':'test-results/iphone'+(filter?'/'+filter:'');
+const out=flightOnly?'test-results/iphone/forest-flight':guideOnly?'test-results/iphone/guide':process.env.QA_ZHONGKENG_ONLY==='1'?'test-results/iphone/zhongkeng':academyOnly?'test-results/iphone/academy':mapsOnly?'test-results/iphone/maps':'test-results/iphone'+(filter?'/'+filter:'');
 const origin='https://guanghua-enduro-beta.fairaura1.chatgpt.site';
 // CSS pixels available to the page, after browser chrome. Reserve physical insets
 // only where content actually extends underneath a cutout or the home indicator.
@@ -172,7 +173,7 @@ async function exercise(browser,id,[device,...sizes]){
  await page.route(/^https?:/,route=>{
   const url=new URL(route.request().url()),key=url.pathname.slice(1)||'index.html';
   if(process.env.QA_LINKOU==='1'&&url.origin===origin&&/^(vendor\/three\.min\.js|src\/world-geo\.js|world\/linkou\/(index\.html|viewer\.js|overview\.js|arteries\.js|roads\/\d+-\d+\.js))$/.test(key))return route.fulfill({path:key});
-  if(url.origin!==origin||!/^(index\.html|guide\.html|(?:forest|taiwan)-relief\.png|styles\.css|game\.js|three\.min\.js|previews\/\d+\.webp)$/.test(key)){
+  if(url.origin!==origin||!/^(index\.html|guide\.html|forest-relief\.png|styles\.css|game\.js|three\.min\.js|previews\/\d+\.webp)$/.test(key)){
    fault('unexpected request '+url.pathname);return route.fulfill({status:404})
   }
   // Playwright doesn't expose iOS hardware insets. Supply the physical values
@@ -185,7 +186,8 @@ async function exercise(browser,id,[device,...sizes]){
   if(key==='game.js'){
    // Local QA only. Enter the actual single-practice and finish handlers without a full lap.
    const body=fs.readFileSync('dist/game.js','utf8').replace('thumbnails();choose(0);',
-    `window.qaForestStart=()=>({x:scout.spawn.x,z:scout.spawn.z});window.qaRide=()=>({mode,gear:p.neutral?0:p.gear,ready:!p.stalled&&!p.cranking&&!p.shift,elapsed:trip.metres,x:p.x,z:p.z,v:p.v,beat:countNumber,eye:airCam.position.toArray(),yaw:flight.yaw,pitch:flight.pitch});
+    `window.qaPlanView=()=>({mode,scale:scout.scale,fit:scout.fit,full:scout.full,x:scout.x,z:scout.z});
+    window.qaForestStart=()=>({x:scout.spawn.x,z:scout.spawn.z});window.qaRide=()=>({mode,gear:p.neutral?0:p.gear,ready:!p.stalled&&!p.cranking&&!p.shift,elapsed:trip.metres,x:p.x,z:p.z,v:p.v,beat:countNumber,eye:airCam.position.toArray(),yaw:flight.yaw,pitch:flight.pitch});
     window.qaDrill=key=>{pauseRide();check=plan.targets.length;retryLesson(key==='leg'?legLesson:liftLesson)};
     window.qaWrongTurn=()=>{
      const loop=record.station.eight,m=loop.first-6,q=along((loop.right+loop.second)/2-7);
@@ -398,6 +400,18 @@ async function exercise(browser,id,[device,...sizes]){
    await shot('zhongkeng-atlas','#atlas','#atlasExit #mapFit');
    await tap('#atlasExit')
   }
+  if(flightOnly){
+   await tap('#journeyMap');await tap('#twForest');await wait('#lockRoute');
+   await tap('#planFly');await wait('#airBack',180000);
+   await page.waitForFunction(()=>qaPlanView().mode==='fly',null,{timeout:180000});
+   await shot('forest-flight','#air','#airBack #airMap #airMini #airSpot');
+   await page.keyboard.press('t');await settle();
+   assert.equal(await page.getAttribute('#airTop','aria-pressed'),'true');
+   await shot('forest-overhead','#air','#airBack #airMap #airMini #airSpot');
+   await tap('#airBack');await wait('#lockRoute');
+   assert.ok(await page.isDisabled('#zoomLess'));
+   return
+  }
   if(process.env.QA_ZHONGKENG_ONLY==='1')return await checkZhongkeng();
   if(process.env.QA_OFFROAD==='1'||process.env.QA_PLANNER_ONLY==='1'){
    assert.equal(await page.innerText('#journeyGo'),'開始騎乘');
@@ -458,17 +472,23 @@ async function exercise(browser,id,[device,...sizes]){
    await tap('#zoomAll');await settle();
    assert.equal(await page.innerText('#planSpot option:checked'),'竹林休息區');
    await page.waitForFunction(()=>document.getElementById('forestRelief').naturalWidth===2048);
-   await page.waitForFunction(()=>document.getElementById('taiwanRelief').naturalWidth===960);
-   await page.locator('#netmap').evaluate(canvas=>{
-    const r=canvas.getBoundingClientRect();
-    for(let i=0;i<30;i++)canvas.dispatchEvent(new WheelEvent('wheel',{bubbles:true,cancelable:true,clientX:r.left+r.width/2,clientY:r.top+r.height/2,deltaY:400}))
-   });
-   await page.waitForFunction(()=>document.getElementById('zoomLess').disabled);
-   assert.ok(await page.isHidden('#island'));
-   await shot('taiwan-contours','#planner','#lockRoute #planSpot #zoomMore');
+   const fitted=await page.evaluate(()=>qaPlanView());
+   assert.ok(fitted.full&&fitted.scale===fitted.fit);
    assert.ok(await page.isDisabled('#zoomLess'));
+   const zoomOut=()=>page.locator('#netmap').evaluate(canvas=>{
+    const r=canvas.getBoundingClientRect();
+    for(let i=0;i<30;i++)canvas.dispatchEvent(new WheelEvent('wheel',{bubbles:true,cancelable:true,clientX:r.left+r.width*.7,clientY:r.top+r.height*.3,deltaY:400}))
+   });
+   await zoomOut();await settle();
+   assert.deepEqual(await page.evaluate(()=>qaPlanView()),fitted);
    await tap('#zoomMore');await settle();assert.ok(await page.isEnabled('#zoomLess'));
-   await tap('#zoomAll');await settle();
+   await tap('#zoomLess');await settle();
+   assert.deepEqual(await page.evaluate(()=>qaPlanView()),fitted);
+   await tap('#zoomMore');await settle();
+   await zoomOut();await page.waitForFunction(()=>qaPlanView().full);
+   assert.deepEqual(await page.evaluate(()=>qaPlanView()),fitted);
+   assert.ok(await page.isDisabled('#zoomLess'));
+   assert.ok(await page.isHidden('#island'));
    assert.equal(await page.innerText('#planSpot option:checked'),'竹林休息區');
    await shot('offroad-forest','#planner','#lockRoute #coastalTrial #planSpot #weatherSelect','#areaTitle');
    await tap('#weatherSelect');await wait('#weatherPanel');
@@ -921,7 +941,7 @@ async function exercise(browser,id,[device,...sizes]){
 (async()=>{
  if(process.argv.length>2)assert.ok(process.argv.length===3&&(academyOnly||mapsOnly||Object.hasOwn(profiles,filter)),'Use --academy, --maps or --only=se|iphone12|max|app');
  fs.mkdirSync(out,{recursive:true});
- execFileSync(process.execPath,guideOnly||process.env.QA_OFFROAD==='1'?['build.mjs','--pages']:['build.mjs','--beta','1'],{stdio:'inherit'});
+ execFileSync(process.execPath,guideOnly||flightOnly||process.env.QA_OFFROAD==='1'?['build.mjs','--pages']:['build.mjs','--beta','1'],{stdio:'inherit'});
  report.version=fs.readFileSync('VERSION','utf8').trim();
  // Release the preceding WebGL process and its drawing buffers before the next device.
  for(const [id,entry] of Object.entries(profiles))if(academyOnly||process.env.QA_COAST==='1'?id==='se':!filter||id===filter){

@@ -1,5 +1,7 @@
 # 台灣越野錄 · Taiwan Enduro
 
+開發版 **0.1.0**　·　[版本號](VERSION)
+
 **[立即遊玩](https://ehvacr9.github.io/Enduro_site/)**　·　[操作指南](docs/guide.md)　·　[聽車款喇叭](https://ehvacr9.github.io/Enduro_site/horns.html)　·　[版本紀錄](CHANGELOG.md)
 
 《台灣越野錄》是一款以台灣林道和海岸為舞台的單人 3D 越野機車遊戲。從 21 款機車挑一台，在台灣地圖選好出發位置與天氣，就能自由探索。想先看看坡度和岔路，可以在場地地圖開啟 **3D 飛行**，從空中找一條想騎的路。
@@ -75,4 +77,4 @@ node build.mjs --pages
 - 原創程式碼採 [MIT 授權](LICENSE)。第三方程式、商標、圖資、圖片、模型和音效保留各自權利。[Three.js r160](vendor/three.min.js) © 2010–2023 Three.js Authors，MIT 授權全文保留於 [HTML](src/index.html)。
 - 道路與鐵塔改編自 [© OpenStreetMap contributors](https://www.openstreetmap.org/copyright)，衍生路網依 [ODbL 1.0](https://opendatacommons.org/licenses/odbl/1-0/) 提供。可查閱[光華坑資料](src/data/terrain.js)、[中坑路網](src/data/zhongkeng-tracks.js)及[地理資料建置方式](world/README.md)。
 - 光華坑騎乘地形採用內政部 [2024 年版 20 公尺數值地形模型](https://data.gov.tw/dataset/169807)。[中坑高程](src/data/zhongkeng-dtm.js)與區域底圖採用[2026 年版](https://data.gov.tw/dataset/178729)，依[政府資料開放授權條款第 1 版](https://data.gov.tw/license)使用，經座標轉換、裁切與取樣。
-- 台灣本島等高線採用 [Mapzen Terrain Tiles](https://registry.opendata.aws/terrain-tiles/)（[來源與授權](https://github.com/tilezen/joerd/blob/master/docs/attribution.md)）。[離線產圖工具](hosting/taiwan-relief.cjs)將第 9 級 Terrarium 圖磚轉為約 300 公尺格網，等高距 250 公尺。虛擬訓練場位置為示意。
+- 虛擬訓練場的位置為示意。舊版[台灣本島等高線產圖工具](hosting/taiwan-relief.cjs)採用 [Mapzen Terrain Tiles](https://registry.opendata.aws/terrain-tiles/)（[來源與授權](https://github.com/tilezen/joerd/blob/master/docs/attribution.md)），目前遊戲不載入此圖。

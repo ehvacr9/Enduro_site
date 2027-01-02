@@ -54,10 +54,22 @@ function prepareField(){
 // Build the entire riding world once. A region ID also determines its
 // random seed, so construction order must match the original region IDs.
 const tileCount=rows*cols;
+// 彎道間保留連續地表。只在路網及周圍兩圈地塊建立林木與碰撞體。
+function forestDetailTiles(){
+ const detail=new Uint8Array(tileCount);
+ for(const track of tracks)for(const {x,z} of track.list){
+  const i=floor((x-X0)/side),j=floor((z-Z0)/side),key=j*cols+i;
+  if(detail[key]===2)continue;
+  detail[key]=2;
+  for(let y=max(0,j-2);y<=min(rows-1,j+2);y++)
+   for(let a=max(0,i-2);a<=min(cols-1,i+2);a++)detail[y*cols+a]||=1
+ }
+ return detail
+}
 const regionCount=tileCount+tracks.reduce((n,t)=>n+Math.ceil((t.to-t.from)/34),0);
 let builtRegions=0;
 async function buildAllRegions(){
- const makeTile=terrainTileBuilder(),saved=seed;
+ const makeTile=terrainTileBuilder(),saved=seed,detail=forestDetailTiles();
  let sliceStart=performance.now();
  async function progress(label){
   const percent=builtRegions<=tileCount?18+round(26*builtRegions/tileCount)
@@ -71,9 +83,8 @@ async function buildAllRegions(){
  }
  try{
   for(let j=0;j<rows;j++)for(let i=0;i<cols;i++){
-   const oldRow=j-1,original=i<34&&oldRow>=10;
    makeTile(i,j);
-   foliageFloor(i,j,!original&&(i<34||oldRow<15||i>=37));
+   if(detail[j*cols+i])foliageFloor(i,j);
    builtRegions++;
    if(performance.now()-sliceStart>40)await progress('建立全圖地表與林木')
   }

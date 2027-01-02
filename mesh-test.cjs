@@ -1,5 +1,5 @@
 // Run after build.mjs with Playwright and Chrome. Inject diagnostics only in the test page.
-const {chromium}=require('playwright');
+const {chromium}=require('./qa/iphone/node_modules/playwright');
 const {pathToFileURL}=require('node:url');
 const fs=require('node:fs');
 const assert=require('node:assert/strict');
@@ -82,16 +82,19 @@ async function compareMeshes(){
  }
  if(!saved)throw Error('Missing packed foliage');
  console.log('Foliage bytes saved',saved);
- const yard=chunks.filter(o=>o.name==='Yard roof'||o.name==='Yard skyline');
- if(yard.length!==10||yard.some(o=>{
-  const {x,z}=o.geometry.boundingSphere.center;
-  return !o.parent.visible||!o.visible||!insideYard(x,z)||!o.geometry.attributes.position.array.every(Number.isFinite)
- }))throw Error('Yard placement');
- const canopy=stems.filter(o=>o.z<-110&&o.x<-35);
- if(canopy.length<1600||!chunks.some(o=>o.name==='Yard green belts')||!chunks.some(o=>o.name==='Yard aprons'))throw Error('North scenery '+canopy.length);
- for(const t of [-26,0,48,110,209,263])for(const d of [-7,0,7]){
-  const [x,z]=dinghu.point(d,t);
-  if(x>=rideBounds.right-1||z<=rideBounds.top+1||nearby(forestGrid,x,z).some(o=>hypot(o.x-x,o.z-z)<1.2&&o.r>.12))throw Error('Trunk on Dinghu '+[d,t])
+ if(chunks.some(o=>o.name==='Yard roof'||o.name==='Yard skyline')||stems.some(o=>o.z<Z0))throw Error('Scenery outside trail area');
+ for(const name of ['Yard green belts','Yard aprons']){
+  const part=chunks.find(o=>o.name===name);
+  if(!part||!part.geometry.attributes.position.array.every(Number.isFinite))throw Error('Missing entrance '+name)
+ }
+ const detail=forestDetailTiles();
+ if(detail.every(Boolean))throw Error('Foliage must follow the trail network');
+ for(const tr of tracks)for(const {x,z} of tr.list){
+  if(min(x-rideBounds.left,rideBounds.right-x,z-rideBounds.top,rideBounds.bottom-z)<32)throw Error('Clipped trail '+tr.id);
+  if(detail[floor((z-Z0)/side)*cols+floor((x-X0)/side)]!==2)throw Error('Missing trail tile '+tr.id)
+ }
+ for(const {x,z,name} of forestRoute.spots){
+  if(x<rideBounds.left||x>rideBounds.right||z<rideBounds.top||z>rideBounds.bottom||!Number.isFinite(getHeight(x,z)))throw Error('Invalid spawn '+name)
  }
  const groundTiles=chunks.filter(o=>o.material===trailMat);
  if(groundTiles.length!==tileCount||builtRegions!==regionCount)throw Error('Missing scenery');
@@ -139,15 +142,16 @@ async function compareMeshes(){
  return groundTiles.length;
 }
 (async()=>{
- const browser=await chromium.launch({channel:'chrome',args:['--enable-unsafe-swiftshader']});
+ const browser=await chromium.launch({channel:'msedge',args:['--enable-unsafe-swiftshader']});
  try{
   const page=await browser.newPage();
   const code=fs.readFileSync('dist/game.js','utf8');
-  await page.route(/\/game\.js(?:\?.*)?$/,r=>r.fulfill({contentType:'text/javascript',body:code.replace('thumbnails();choose(0);',()=> checkTileIndex.toString()+';window.compareMeshes='+compareMeshes.toString()+';return;')}));
+  await page.route(/\/game\.js(?:\?.*)?$/,r=>r.fulfill({contentType:'text/javascript',body:code.replace('thumbnails();choose(0);',()=> checkTileIndex.toString()+';window.compareMeshes='+compareMeshes.toString()+';thumbnails();choose(0);')}));
   page.on('console',m=>{if(/worker|Verified vegetation/.test(m.text()))console.log(m.text())});
   await page.goto(pathToFileURL('dist/index.html').href);
+  await page.waitForSelector('#journeyGo',{timeout:90000});
   const count=await page.evaluate(()=>window.compareMeshes());
-  assert.equal(count,39*59);
+  assert.equal(count,34*47);
   console.log('Verified dry/mud/dry transitions on',count,'tiles');
  }finally{await browser.close()}
 })();

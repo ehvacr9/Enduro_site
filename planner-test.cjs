@@ -1,4 +1,4 @@
-const {chromium}=require('playwright');
+const {chromium}=require('./qa/iphone/node_modules/playwright');
 const assert=require('node:assert/strict');
 const {readFileSync}=require('node:fs');
 const {pathToFileURL}=require('node:url');
@@ -21,134 +21,62 @@ function observeMap(){
   return turned()&&scout.facing===0&&scout.scale===scout.fit&&abs(x-f.w/2)<1e-6&&y<f.h/2&&
    abs(needle.a-1)<1e-6&&abs(needle.b)<1e-6&&$('planNorth').getAttribute('aria-description')==='北方在地圖上方'
  };
- window.checkMapRoutes=()=>garageRoutes.map((_,index)=>{
-  selectPlan(index);
-  const pressed=document.querySelectorAll('#routes [aria-pressed="true"]');
-  if(pressed.length!==1||Number(pressed[0].dataset.route)!==index)throw Error('route selection mismatch');
-  if(getComputedStyle($('routes').querySelector('.lesson b'),'::before').content!=='none')throw Error('fixed lesson marker');
-  return mapAudit()
- });
- window.auditHeadings=()=>{
-  const corners=[];
-  for(let i=0;i<4;i++){
-   turnPlan(1);animatePlanTurn(performance.now()+800);
-   const base=zoomState().join();
-   for(let j=0;j<6;j++){
-    selectPlan(j);
-    if(!turned()||base!==zoomState().join())throw Error('unexpected camera change');
-    mapAudit()
-   }
-   corners.push(scout.facing)
-  }
-  return corners
- };
- window.turned=()=>!scout.turn&&!scout.refit;
- window.zoomState=()=>[scout.scale,scout.fit,scout.angle,!!scout.wheel,scout.x,scout.z];
- window.zoomTest=()=>{
-  selectPlan(0);
-  const base=zoomState().join();
-  for(const i of [1,2,3,4,5,1,5,0]){
-   selectPlan(i);
-   if(zoomState().join()!==base)return false;
-   animatePlanTurn(performance.now()+240);
-   if(zoomState().join()!==base)return false
-  }
-  for(const k of [8,.6]){
-   planZoom(k,scout.w*.42,scout.cy*.81);
-   const before=zoomState(),same=scout.index;
-   selectPlan(k<1?same:5);
-   if(!scout.refit||zoomState().join()!==before.join())return false;
-   const {start,ms}=scout.refit;
-   let last=before[0];
-   for(const t of [.25,.5,.75,1]){
-    animatePlanTurn(start+ms*t+0.01);
-    if((scout.scale-last)*(k-1)>=0||scout.angle!==before[2])return false;
-    last=scout.scale
-   }
-   if(!turned()||zoomState().join()!==base)return false
-  }
-  planZoom(2);selectPlan(3);planZoom(1.2);
-  if(scout.refit)return false;
-  turnPlan(1);selectPlan(5);
-  if(!scout.turn||!scout.refit)return false;
-  animatePlanTurn(performance.now()+800);mapAudit();
-  turnPlan(-1);animatePlanTurn(performance.now()+800);
-  return turned()&&zoomState().join()===base
- };
+ window.turned=()=>!scout.turn&&!scout.refit&&!scout.wheel;
+ window.zoomState=()=>({scale:scout.scale,fit:scout.fit,angle:scout.angle,full:scout.full,x:scout.x,z:scout.z,spot:$('planSpot').value});
 }
+
 (async()=>{
- const browser=await chromium.launch({channel:'chrome',args:['--enable-unsafe-swiftshader']});
+ const browser=await chromium.launch({channel:'msedge',args:['--enable-unsafe-swiftshader']});
  try{
-  const page=await browser.newPage({viewport:{width:1280,height:720}});
+  const page=await browser.newPage({viewport:{width:1280,height:720},hasTouch:true});
   const errors=[];page.on('pageerror',e=>errors.push(e.message));
   const code=readFileSync('dist/game.js','utf8').replace('thumbnails();choose(0);','('+observeMap.toString()+')();thumbnails();choose(0);');
   await page.route(/\/game\.js(?:\?.*)?$/,r=>r.fulfill({contentType:'text/javascript',body:code}));
   await page.goto(pathToFileURL('dist/index.html').href);
-  await page.click('#introSkip');
-  await page.waitForSelector('#loader',{state:'hidden'});await page.click('#routeSelect');await page.click('#twForest');
-  const checkOpening=async()=>assert.ok(await page.evaluate(()=>northUp()),'map and compass must open north-up at full extent');
-  await checkOpening();
-  await page.click('[data-route="0"]');
-  await page.waitForFunction(()=>turned());assert.ok(await page.evaluate(()=>zoomTest()));
   const zoom=()=>page.evaluate(()=>zoomState());
-  const wheel=async dy=>{
-   const before=(await zoom())[0];
-   await page.mouse.wheel(0,dy);
-   await page.waitForFunction(b=>zoomState()[0]!==b&&!zoomState()[3],before,{timeout:5000});
-   return (await zoom())[0]
+  const wait=()=>page.waitForFunction(()=>turned());
+  const checkFit=async expected=>{
+   await wait();
+   const state=await zoom();
+   assert.ok(state.full&&state.scale===state.fit,JSON.stringify(state));
+   if(expected)assert.deepEqual(state,expected);
+   assert.ok(await page.isDisabled('#zoomLess'));
+   assert.ok(await page.isHidden('#island'));
+   await page.evaluate(()=>mapAudit());
+   return state
   };
-  for(let i=0;i<6;i++){
-   await page.click('[data-route="'+i+'"]');await page.waitForFunction(()=>turned());
-   const [initial,fit]=await zoom();assert.equal(initial,fit);
+  const cdp=await page.context().newCDPSession(page);
+  for(const place of ['twForest','twCoast','twZhongkeng','twSchool']){
+   await page.click('#journeyMap');await page.click('#'+place);
+   await page.waitForSelector('#lockRoute');await page.waitForSelector('#island',{state:'hidden'});
+   const base=await checkFit();
+   assert.ok(await page.evaluate(()=>northUp()),'north-up at full extent');
    const box=await page.locator('#netmap').boundingBox();
-   await page.mouse.move(box.x+box.width*.55,box.y+box.height*.58);
-   assert.ok(await wheel(125)<fit,'zoom out '+i);
-   assert.ok(await wheel(-250)>fit,'zoom in '+i);
-   await page.click('#zoomAll');assert.equal((await zoom())[0],fit);
-   assert.ok(await page.isEnabled('#zoomLess'))
+   const touch=(type,gap)=>cdp.send('Input.dispatchTouchEvent',{type,touchPoints:gap?
+    [-1,1].map((sign,id)=>({id,x:box.x+box.width*.5+sign*gap,y:box.y+box.height*.5})):[]});
+   await page.mouse.move(box.x+box.width*.57,box.y+box.height*.56);
+   await page.mouse.wheel(0,600);await page.waitForTimeout(120);await checkFit(base);
+   await page.mouse.wheel(0,-240);await page.waitForFunction(()=>zoomState().scale>zoomState().fit&&turned());
+   await page.mouse.wheel(0,600);await page.waitForFunction(()=>zoomState().full);
+   await checkFit(base);
+   await page.click('#zoomMore');await page.click('#zoomLess');await checkFit(base);
+   await page.keyboard.press('Equal');assert.ok((await zoom()).scale>base.scale);
+   await page.keyboard.press('Minus');await page.keyboard.press('Minus');await checkFit(base);
+   await touch('touchStart',70);await touch('touchMove',126);
+   await page.waitForFunction(()=>zoomState().scale>zoomState().fit);
+   await touch('touchMove',45);await touch('touchEnd');await checkFit(base);
+   await page.click('#planLeft');const left=await checkFit();assert.equal(left.angle,-Math.PI/2);
+   await page.click('#zoomMore');await page.keyboard.press('0');await checkFit(left);
+   await page.keyboard.press('m');await checkFit();await page.keyboard.press('m');await checkFit(left);
+   await page.click('#planNorth');await checkFit(base);
+   for(const [width,height] of [[390,844],[844,390],[1280,720]]){
+    await page.setViewportSize({width,height});
+    await page.waitForTimeout(160);await checkFit();
+   }
+   await page.click('#planCancel');await page.waitForSelector('#journeyTitle[open]');
+   console.log(place,'passed wheel, buttons, keys, pinch, rotation and resize');
+   await page.emulateMedia({reducedMotion:'reduce'})
   }
-  await page.click('#planLeft');await page.waitForFunction(()=>turned());
-  const facing=(await zoom())[2];assert.equal(facing,-Math.PI/2);
-  await page.click('#zoomLess');assert.equal((await zoom())[2],facing);
-  await page.click('#zoomAll');
-  assert.equal((await zoom())[2],facing);
-  await page.click('#zoomMore');await page.click('[data-route="4"]');await page.waitForFunction(()=>turned());
-  assert.equal((await zoom())[2],facing);await page.evaluate(()=>mapAudit());
-  await page.click('#planCancel');await page.click('#routeSelect');await page.click('#twForest');await checkOpening();
-  await page.click('#planLeft');await page.waitForFunction(()=>turned());
-  const sizes=[[1280,720],[1920,1080],[390,844],[844,390],[1024,768]];
-  for(const [width,height] of sizes){
-   await page.setViewportSize({width,height});
-   const routes=await page.evaluate(()=>checkMapRoutes());
-   console.log('North left',width,height,routes.map(a=>a[1]));
-   assert.ok(routes.length===6&&routes.every(a=>a[0]===1&&a[1]>=65));
-  }
-  await page.click('#planNorth');await page.waitForFunction(()=>turned());
-  for(const [width,height] of sizes){
-   await page.setViewportSize({width,height});
-   const routes=await page.evaluate(()=>checkMapRoutes());
-   console.log('North up',width,height,routes.map(a=>a[1]));
-   await checkOpening();
-   assert.ok(routes.length===6&&routes.every(a=>a[0]===0&&a[1]>=65));
-   assert.ok(await page.evaluate(()=>zoomTest()))
-  }
-  const headings=await page.evaluate(()=>auditHeadings());
-  assert.deepEqual(headings,[3,2,1,0]);
-  await page.click('#planRight');await page.waitForFunction(()=>turned());
-  await page.keyboard.press('n');await page.waitForFunction(()=>turned());
-  assert.equal((await page.evaluate(()=>mapAudit()))[0],0);
-  await page.click('#planLeft');await page.waitForFunction(()=>turned());
-  await page.click('#zoomMore');await page.click('#zoomAll');assert.notEqual((await page.evaluate(()=>mapAudit()))[0],0);
-  await page.click('#planExpand');await page.evaluate(()=>mapAudit());
-  await page.click('#planExpand');await page.emulateMedia({reducedMotion:'reduce'});
-  await page.click('#zoomMore');await page.click('[data-route="1"]');await page.click('[data-route="5"]');assert.ok(await page.evaluate(()=>turned()));
-  await page.click('[data-route="1"]');assert.ok(await page.evaluate(()=>turned()));
-  await page.click('#lockRoute');assert.match(await page.innerText('#routeLabel'),/萊爾富/);
-  await page.keyboard.press('m');await page.waitForSelector('#planner.expand');await checkOpening();
-  await page.keyboard.press('q');await page.waitForFunction(()=>turned());
-  await page.keyboard.press('m');assert.equal((await zoom())[2],-Math.PI/2);
-  await page.click('#planCancel');await page.click('#routeSelect');await page.click('#twForest');await checkOpening();
   assert.deepEqual(errors,[]);
-  console.log('Passed planner fit, orientation, fixed framing, zoom, expand and reduced motion')
  }finally{await browser.close()}
 })().catch(e=>{console.error(e);process.exitCode=1});

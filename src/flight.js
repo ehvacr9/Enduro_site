@@ -73,37 +73,11 @@ function forestFloor(x,z){
  let k=smooth(0,230,r);
  return mix(getHeight(X,Z),-30+24*sin(x*.014)*cos(z*.01)+19*cos(z*.023+x*.008)+13*sin(z*.035-x*.033)+smooth(120,1120,r)*95,k)
 }
-// 騎乘範圍內直接沿用原始場景。只在外圈補足飛行可抵達的遠山和樹林。
+// 騎乘範圍內直接沿用原始場景。外圈只用低解析度遠山銜接天際線。
 function makeHills(){
  if(flight.land)return;
  const far=flight.land=group(world);far.visible=false;
  let source=722311;const rand=()=>((source=(1664525*source+1013904223)>>>0)/4294967296);
- // 固定林木座標，每區分開繪製樹冠與近處樹幹。
- const groves=new Map();flight.trunks=[];
- function crown(x,z,h,r){
-  const key=floor(x/192)+','+floor(z/192);
-  if(!groves.has(key))groves.set(key,[]);
-  groves.get(key).push({x,z,y:forestFloor(x,z),h,r})
- }
- // 補上騎乘範圍以外的近郊疏林。
- for(let z=Z0-320;z<Z0+landDepth+320;z+=11)for(let x=X0-320;x<X0+landWidth+320;x+=11){
-  const X=x+rand()*10,Z=z+rand()*10,d=max(X0-X,X-X0-landWidth,Z0-Z,Z-Z0-landDepth);
-  if(d>0&&rand()>=smooth(72,310,d+36*sin(X*.037)+42*cos(Z*.027))*.98)crown(X,Z,7+rand()*9,4+rand()*4.4)
- }
- const canopy=new T.IcosahedronGeometry(1,0),trunks=new T.CylinderGeometry(.095,.19,1,4,1,true);
- const leaf=new T.MeshLambertMaterial({flatShading:true}),bark=new T.MeshLambertMaterial({color:0x615141});
- const dummy=new T.Object3D(),tone=C(0x6f963e);
- for(const trees of groves.values()){
-  const cover=new T.InstancedMesh(canopy,leaf,trees.length),wood=new T.InstancedMesh(trunks,bark,trees.length);
-  trees.forEach(({x,y,z,h,r},i)=>{
-   dummy.position.set(x,y+h*.38-.46,z);dummy.rotation.set(0,0,0);dummy.scale.set(1,h*.88,1);dummy.updateMatrix();wood.setMatrixAt(i,dummy.matrix);
-   dummy.position.set(x,y+h*.75,z);dummy.rotation.set(.37*rand(),6.28*rand(),.48*rand());dummy.scale.set(r,h*(.31+.1*rand()),r*(.77+.35*rand()));dummy.updateMatrix();cover.setMatrixAt(i,dummy.matrix);
-   const tint=sin(x*.047+z*.011)*.5+.5*cos(z*.031-x*.024);
-   tone.setHSL(.208+.044*tint+.048*rand(),.26+rand()*.27,.227+.13*rand()+.032*tint,T.SRGBColorSpace);
-   cover.setColorAt(i,tone)
-  });
-  cover.computeBoundingSphere();wood.computeBoundingSphere();far.add(cover,wood);flight.trunks.push(wood)
- }
  // 外圈遠山獨立鋪設，不與林道網格重疊。
  const hill=canvas(512,512),ctx=hill.getContext('2d');
  ctx.fillStyle='#536b3a';ctx.fillRect(0,0,512,512);
@@ -294,7 +268,7 @@ function placeFlight(spot){
  }
  $('airTop').setAttribute('aria-pressed','false');a.dirty=true
 }
-const flightBounds={left:rideBounds.left-400,right:rideBounds.right+400,top:rideBounds.top-400,bottom:rideBounds.bottom+400};
+const flightBounds=rideBounds;
 function flightLimits(){return garageRoutes[flight.index]?.venue?garageRoutes[flight.index].venue.bounds:garageRoutes[flight.index]?.lesson?academy.bounds:flightBounds}
 function clipFlight(h){
  const v=airCam.position,a=flight,pad=1.45;
@@ -333,6 +307,7 @@ function airImpact(g,w,h){
 }
 function sizeFlight(){
  airCam.aspect=innerWidth/max(1,innerHeight);airCam.updateProjectionMatrix();
+ flight.badgeBlocks=null;
  flight.dirty=true;flight.nextInfo=0;flight.lastTile.x=Infinity;
  const busy=publicRoom.active&&flight.beacons.length>=12;
  flight.scale=busy||frameRate.fast?min(rideScale,quality.scale-.08):quality.scale;flight.spent=flight.frames=flight.stable=0;
@@ -464,8 +439,16 @@ function leaveFlight(){
 const beaconLines=new Float32Array(49*4),overlayPoint=V(),overlayClip=new T.Matrix4();
 const beaconPoint=V(),badgeSlots=new Float32Array(56*3),badgeOffsets=[-29,32,-52,0,0,58,-75];
 const badgeTextWidth=new Map();
+// 只在版面或控制項尺寸變動時量測，避免在每一幀逐一讀取 DOM。
+const flightControls=Array.from($('air').querySelectorAll('.surveyButtons,#airName,#airRead,#airPad button,#airIndex,#airHints,#airTouch,#airHelp'));
+if(window.ResizeObserver){
+ const observer=new ResizeObserver(()=>{flight.badgeBlocks=null;flight.dirty=true});
+ for(const control of flightControls)observer.observe(control)
+}
 function airOverlay(time){
  const a=flight,cam=airCam,r=garageRoutes[a.index],v=cam.position,w=innerWidth,h=innerHeight;
+ const compassY=touchRide?(w<750?78:32):w<730?82:44,width=touchRide||w<730?102:242;
+ const blocks=a.badgeBlocks??=flightControls.map(gameRect).filter(b=>b.width&&b.height);
  const g=surveyCanvas(flyCanvas,w,h,a.overlayDpr),height=v.y-airFloor(v.x,v.z);
  const vector=overlayPoint,mat=overlayClip.multiplyMatrices(cam.projectionMatrix,cam.matrixWorldInverse);
  const reach=max(365,height*5+90);
@@ -489,12 +472,14 @@ function airOverlay(time){
  }
  let used=0;
  function overlap(x,y,u){
+  if(abs(x-w*.5)<width*.5+u+4&&abs(y-compassY)<31)return true;
+  for(const b of blocks)if(x+u>b.left-4&&x-u<b.right+4&&y>b.top-15&&y<b.bottom+15)return true;
   for(let i=0;i<used;i+=3){
    if(abs(badgeSlots[i]-x)<u+badgeSlots[i+2]+6&&abs(badgeSlots[i+1]-y)<26)return true
   }
   return false
  }
- function badge(q,text,c='#f1ffe7',preferred=0,force=false){
+ function badge(q,text,c='#f1ffe7',preferred=0){
   const b=project(q,.65);if(!b)return;
   const [x,y]=b;g.font='bold '+(w<660?11:13)+'px "Microsoft JhengHei"';
   if(x<0||x>w||y<0||y>h)return;
@@ -506,8 +491,8 @@ function airOverlay(time){
   }
   for(let i=0;i<badgeOffsets.length;i++){
    const sy=badgeOffsets[i],sx=i===2?0:i===3?u+15:i===4?-u-15:preferred;
-   const X=clamp(x+sx,u+8,w-u-8),Y=clamp(y+sy,80,h-62);
-   if(!force&&((X<223&&Y<146)||(X<220&&Y>h-260)||abs(X-w*.5)<140&&Y<88||overlap(X,Y,u)))continue;
+   const X=clamp(x+sx,u+8,w-u-8),Y=clamp(y+sy,23,h-23);
+   if(overlap(X,Y,u))continue;
    badgeSlots[used++]=X;badgeSlots[used++]=Y;badgeSlots[used++]=u;
    g.strokeStyle=c;g.lineWidth=1.15;g.beginPath();g.moveTo(x,y);g.lineTo(X,Y);g.stroke();
    g.fillStyle=c;g.beginPath();g.arc(x,y,3.5,0,TAU);g.fill();
@@ -515,6 +500,8 @@ function airOverlay(time){
    g.fillStyle=c;g.textAlign='center';g.textBaseline='middle';g.fillText(text,X,Y);break
   }
  }
+ // 優先標出車輛和選取的地標，其餘地名只使用剩下的空間。
+ const mine=a.from==='ride'?p:fieldStart(r);
  if(a.lines){
   g.save();g.lineCap=g.lineJoin='round';
   g.globalAlpha=.32+.68*smooth(7,54,height);
@@ -530,11 +517,6 @@ function airOverlay(time){
    }
   }
   g.restore();
-  if(a.point)badge(a.point,a.point.name,'#ffcc77',0,true);
-  if(height>12){
-   badge(fieldStart(r),'起點','#75ffce',-47);if(!r.free)badge(r.lesson?r.nodes.at(-1):at(finish),'終點','#ffbf71',48);
-   if(!r.lesson)for(let q of r.spots||landSigns.slice(0,height>310?12:50))if(hypot(q.x-v.x,q.z-v.z)<max(126,height*2.8)&&!a.point?.name?.includes(q.name))badge(q,q.name)
-  }
  }
  // 信標投影與路線圖分開。垂直俯視時保留底部光環，避免光柱縮成一個點。
  let strokes=0;
@@ -564,7 +546,6 @@ function airOverlay(time){
   g.beginPath();g.arc(...base,radius,0,TAU);g.fill();g.stroke();
   g.translate(...top);g.rotate(PI/4);g.fillStyle=color;
   g.fillRect(-radius*.6,-radius*.6,radius*1.2,radius*1.2);g.restore();
-  if(mine)badge(q,'我的車','#ffbd8b',-43,true)
  }
  for(const rider of a.beacons)beacon(rider,false);
  // One path per glow layer. Overlapping beacons stay legible above a crowded entrance.
@@ -590,12 +571,19 @@ function airOverlay(time){
   }
   g.fill();g.restore()
  }
- beacon(a.from==='ride'?p:fieldStart(garageRoutes[a.index]),true);
+ beacon(mine,true);
+ // 在信標上方繪製文字，避免光柱穿過地名。
+ badge(beaconPoint.set(mine.x,(mine.floorY??getHeight(mine.x,mine.z))+.65,mine.z),'我的車','#ffbd8b',-43);
+ if(a.lines){
+  if(a.point)badge(a.point,a.point.name,'#ffcc77');
+  if(height>12){
+   badge(fieldStart(r),'起點','#75ffce',-47);if(!r.free)badge(r.lesson?r.nodes.at(-1):at(finish),'終點','#ffbf71',48);
+   if(!r.lesson)for(let q of r.spots||landSigns.slice(0,height>310?12:50))if(hypot(q.x-v.x,q.z-v.z)<max(126,height*2.8)&&!a.point?.name?.includes(q.name))badge(q,q.name)
+  }
+ }
  airImpact(g,w,h);
  const dir=(round(a.yaw*180/PI)%360+360)%360;
- const compact=touchRide||w<730;
- g.save();g.translate(w*.5,touchRide?(w<750?78:32):w<730?82:44);
- let width=compact?102:242;
+ g.save();g.translate(w*.5,compassY);
  g.fillStyle='#0f2124cc';g.beginPath();g.roundRect(-width/2,-16,width,32,7);g.fill();
  g.font='bold 14px Consolas, "Microsoft JhengHei"';g.textBaseline='middle';g.textAlign='center';g.fillStyle='#fff9eb';
  g.fillText(['北','東北','東','東南','南','西南','西','西北'][round(dir/45)%8]+' '+String(dir).padStart(3,'0')+'°',0,.5);

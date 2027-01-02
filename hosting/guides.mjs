@@ -26,11 +26,12 @@ function block(s,manual){
  if(list)return '<'+list+'>'+rows.map(r=>'<li>'+inline(r.replace(/^(?:\d+\.|-) /,''))+'</li>').join('')+'</'+list+'>';
  return '<p>'+inline(s)+'</p>'
 }
-export function publishGuides(writePage){
+export function publishGuides(writePage,version){
  for(const [source,file] of Object.entries(shared)){
   const sections=readFileSync('docs/'+source,'utf8').replaceAll('\r\n','\n').trim().split(/\r?\n\s*\r?\n/).filter(s=>!s.startsWith('[開啟遊戲]'));
-  const title=escape(sections[0].slice(2));
   const manual=source==='guide.md';
+  if(manual&&version)sections[0]=sections[0].replace('台灣越野錄｜','台灣越野錄 '+version+'｜');
+  const title=escape(sections[0].slice(2));
   writePage(file,`<!doctype html>
 <html lang="zh-Hant"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="referrer" content="no-referrer"><title>${title}</title>

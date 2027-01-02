@@ -14,7 +14,8 @@ const pages=target==='--pages';
 const beta=target==='--beta',hosted=beta||target==='--production';
 assert.ok(!target||hosted||pages,'Use --pages, --beta <run number>, --production, or no argument for local play');
 const productionVersion=buildVersion(read('PRODUCTION_VERSION').trim());
-const version=beta?buildVersion(read('VERSION').trim(),process.argv[3]??''):productionVersion;
+// GitHub Pages and local play share the development version. The archived site keeps its own release number.
+const version=target==='--production'?productionVersion:buildVersion(read('VERSION').trim(),beta?process.argv[3]??'':undefined);
 const order = JSON.parse(read('src/order.json'));
 assert.equal(new Set(order).size, order.length, 'Duplicate entry in order.json');
 const modules = order.map(name => {
@@ -69,7 +70,6 @@ function writeAsset(file,content){
   return beta?version:createHash('sha256').update(content).digest('hex').slice(0,12);
 }
 writePage('index.html',read('src/index.html').replaceAll('{{VERSION}}',version)
-  .replaceAll('{{TAIWAN_ID}}',writeAsset('taiwan-relief.png',readFileSync('art/taiwan-relief.png')))
   .replaceAll('{{FOREST_ID}}',writeAsset('forest-relief.png',forestRelief()))
   .replaceAll('{{STYLES_ID}}',writeAsset('styles.css',phoneStyles(read('src/styles.css'))))
   .replaceAll('{{THREE_ID}}',writeAsset('three.min.js',read('vendor/three.min.js')))
@@ -85,8 +85,7 @@ writePage('index.html',read('src/index.html').replaceAll('{{VERSION}}',version)
 writePage('horns.html',read('horns.html').replace('<script src="src/data/horns.js"></script>',
   ()=>'<script>\n'+read('src/data/horns.js')+'</script>'));
 cpSync('previews','dist/previews',{recursive:true});
-publishGuides(writePage);
-if(beta)writeFileSync('dist/guide.html',read('dist/guide.html').replaceAll(productionVersion+'｜',version+'｜'));
+publishGuides(writePage,version);
 if(pages){
   writeFileSync('dist/revision.txt',(process.env.GITHUB_SHA||'local')+'\n');
   writeFileSync('dist/LICENSE.txt',read('LICENSE'))

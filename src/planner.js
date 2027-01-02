@@ -118,7 +118,6 @@ function planDial(){
 function resizePlan(reset=false,animate=false){
  if(mode!=='plan')return;
  const u=scout,box=gameRect($('boardMap'));
- const wholeIsland=u.sitePin&&u.scale<=planMinScale();
  if(reset||u.w!==box.width||u.h!==box.height)u.wheel=null;
  u.w=box.width;u.h=box.height;
  u.occlusion=['planCompass','planZoom'].map(id=>{
@@ -131,15 +130,10 @@ function resizePlan(reset=false,animate=false){
  u.cy=u.h*.5;
  if(reset||u.full||u.refit)return fitPlan(animate);
  u.fit=routeView(u.angle).scale;
- u.scale=wholeIsland?planMinScale():clamp(u.scale,planMinScale(),planMaxScale());drawPlan()
+ if(u.scale<=u.fit)return fitPlan();
+ u.scale=min(u.scale,planMaxScale());drawPlan()
 }
-// 預設全圖是重置位置。手動縮放可以越過它，看見路網外圍或放大到局部。
-const nationalThreshold=.045;
-function planMinScale(){
- const u=scout;
- const c=abs(cos(u.angle)),d=abs(sin(u.angle));
- return .94*min(u.w/(288000*c+435000*d),max(90,u.maxY-u.minY)/(435000*c+288000*d))
-}
+// 每個場地依旋轉角度、可視範圍與工具列決定最小比例。
 function planMaxScale(){return max(12,scout.fit*2)}
 // 練習場與林道分別取景。
 function routeView(angle){
@@ -182,7 +176,7 @@ function fitPlan(animate=false){
  const glide=animate&&!u.full&&!window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
  const to=routeView(glide&&u.turn?u.turn.to:u.angle);
  u.fit=to.scale;
- if(glide&&(abs(u.scale-to.scale)>.00001||hypot(u.x-to.x,u.z-to.z)*u.scale>.5)){
+ if(glide&&u.scale>=to.scale&&(u.scale>to.scale+.00001||hypot(u.x-to.x,u.z-to.z)*u.scale>.5)){
   const start=performance.now(),ms=max(360,u.turn?u.turn.start+u.turn.ms-start:0);
   u.refit={x:u.x,z:u.z,scale:u.scale,to,start,ms}
  }else Object.assign(u,to,{full:true});
@@ -225,7 +219,6 @@ function turnPlan(step){
 }
 function animatePlanTurn(time){
  const u=scout,t=u.turn;
- const wholeIsland=t&&u.sitePin&&u.scale<=planMinScale();
  if(mode!=='plan')return;
  if(!t&&!u.wheel&&!u.refit)return;
  if(t){
@@ -234,14 +227,10 @@ function animatePlanTurn(time){
   else u.angle=mix(t.from,t.to,smooth(0,1,k))
  }
  if(t&&u.full)return fitPlan();
- if(t&&u.sitePin&&!u.refit)u.scale=wholeIsland?planMinScale():max(u.scale,planMinScale());
+ if(t)u.fit=routeView(u.angle).scale;
  if(u.refit)stepPlanFit(u,time);
- if(t&&!u.turn)u.fit=routeView(u.angle).scale;
- if(u.wheel){
-  const {x,z,scale}=u;
-  u.scale=stepMapWheel(u,planFrame(),time,scale);
-  if(min(scale,u.scale)<nationalThreshold){u.x=x;u.z=z}
- }
+ if(u.wheel)u.scale=stepMapWheel(u,planFrame(),time,u.scale);
+ if(u.scale<u.fit||(!u.wheel&&u.scale===u.fit))return fitPlan();
  drawPlan()
 }
 function movePlanCenter(x,z){
@@ -257,11 +246,11 @@ function movePlanCenter(x,z){
 function planZoom(k,x=scout.w/2,y=scout.cy){
  const u=scout;
  const q=planPoint(x,y);u.wheel=u.refit=null;
- const next=clamp(u.scale*k,planMinScale(),planMaxScale());
+ const next=clamp(u.scale*k,u.fit,planMaxScale());
  if(next===u.scale)return;
+ if(next<=u.fit*(1+1e-10))return fitPlan();
  u.scale=next;
  u.full=false;
- if(next<nationalThreshold||u.sitePin)return drawPlan();
  let v=planPoint(x,y);movePlanCenter(u.x+q.x-v.x,u.z+q.z-v.z);drawPlan()
 }
 function planLocate(q,zoom=true){
@@ -269,36 +258,6 @@ function planLocate(q,zoom=true){
  scout.full=false;movePlanCenter(q.x,q.z);scout.target=q;
  if(zoom)scout.scale=max(scout.scale,2.65);
  drawPlan()
-}
-const nationalMap=$('taiwanRelief');
-nationalMap.addEventListener('load',()=>{if(mode==='plan')drawPlan()});
-// The local plan keeps its own centre, so zooming back in restores the selected trail.
-function drawNationalPlan(g,u,r){
- const s=u.scale,lo=planMinScale(),a=u.angle;
- const t=clamp(lo/s),blend=t*smooth(.015,.16,t);
- const site=r.venue?r.venue.center:r.lesson?{x:3300,z:200}:{x:0,z:0};
- const x=mix(site.x,-46000,blend),z=mix(site.z,167500,blend);
- const cy=mix(u.cy,(u.minY+u.maxY)/2,blend);
- const f=mapFrame(u.w,2*cy,x,z,s,a);
- g.save();f.apply(g);
- if(nationalMap.naturalWidth)g.drawImage(nationalMap,-190000,-50000,288000,435000);
- if(!r.lesson&&s>.005){
-  g.globalAlpha=smooth(.005,.035,s);
-  if(r.venue)r.relief(g);else drawForestRelief(g,s)
- }
- g.restore();
- const [px,py]=f.xy(site);
- u.sitePin=[px,py];
- g.fillStyle='#ff8747';g.strokeStyle='#fff3dc';g.lineWidth=2;
- g.beginPath();g.arc(px,py,5,0,TAU);g.fill();g.stroke();
- const label=$('areaTitle').textContent;
- g.font='bold 13px system-ui';g.textBaseline='middle';
- const width=g.measureText(label).width+18,left=px+width+14<u.w?px+11:px-width-11;
- g.fillStyle='#102728ed';g.beginPath();g.roundRect(left,py-12,width,24,5);g.fill();
- g.fillStyle='#fff3dc';g.textAlign='left';g.fillText(label,left+9,py);
- const km=[1,2,5,10,20,50,100,200,500].find(v=>v*s*1000>=45)||500;
- $('planScale').textContent=km+' km';$('planScale').style.width=km*s*1000+'px';
- $('zoomLess').disabled=s<=lo;$('zoomMore').disabled=false
 }
 const regionalMap=$('forestRelief');
 regionalMap.addEventListener('load',()=>{if(mode==='plan')drawPlan()});
@@ -319,8 +278,7 @@ function drawPlan(){
  const frame=planFrame(),xy=frame.xy;
  const covered=(x,y,half)=>u.occlusion.some(([l,t,r,b])=>x+half>l&&x-half<r&&y+12>t&&y-12<b);
  g.lineJoin=g.lineCap='round';g.fillStyle='#102728';g.fillRect(0,0,w,h);
- u.sitePin=null;u.labels=[];
- if(s<nationalThreshold)return drawNationalPlan(g,u,r);
+ u.labels=[];
  g.save();frame.apply(g);
  if(r.venue)r.relief(g);
  else if(!r.lesson)drawForestRelief(g,s);
@@ -392,7 +350,7 @@ function drawPlan(){
   if(t!==u.target)tag(t,t.name)
  }
  g.globalAlpha=1;
- $('planScale').textContent=step+' m';$('planScale').style.width=step*s+'px';$('zoomLess').disabled=s<=planMinScale();$('zoomMore').disabled=s>=planMaxScale();
+ $('planScale').textContent=step+' m';$('planScale').style.width=step*s+'px';$('zoomLess').disabled=s<=u.fit;$('zoomMore').disabled=s>=planMaxScale();
 }
 // 維持同一個捲動容器，觸控滑動、按摘要、旋轉手機都不影響地圖或鎖定鍵。
 function routeReading(event){
@@ -413,8 +371,10 @@ $('boardMap').addEventListener('wheel',e=>{
  e.preventDefault();
  const u=scout;
  if(mode!=='plan'||u.pan.size)return;
- if(beginMapWheel(u,planFrame(),netmap,e,u.scale,planMinScale(),planMaxScale(),(u.wheel?.to??u.scale)<u.fit*.65?2.7:1)){
-  if(min(u.scale,u.wheel.to)<nationalThreshold)Object.assign(u.wheel,{x:u.x,z:u.z,u:0,v:0});
+ if(beginMapWheel(u,planFrame(),netmap,e,u.scale,u.fit,planMaxScale())){
+  // 最後一段縮小回到原始取景，避免游標靠邊時把場地留在畫面外。
+  if(u.wheel.to===u.fit)return fitPlan(true);
+  if(garageRoutes[u.index].venue)u.wheel.onLand=true;
   u.refit=null;u.full=false
  }
 },{passive:false});
@@ -431,10 +391,11 @@ netmap.onpointerdown=e=>{
 };
 function movePlanPinch(pair){
  const u=scout,t=u.pinch;
- const ratio=pair.gap/t.gap;
- u.scale=clamp(t.scale*ratio,planMinScale(),planMaxScale());
+ const ratio=pair.gap/max(1,t.gap);
+ u.scale=clamp(t.scale*ratio,u.fit,planMaxScale());
+ if(u.scale===u.fit){if(!u.full)fitPlan();return}
  const [dx,dz]=planOffset(pair.x-u.w*.5,pair.y-u.cy);
- if(min(t.scale,u.scale)>=nationalThreshold)movePlanCenter(t.anchor.x-dx,t.anchor.z-dz);
+ movePlanCenter(t.anchor.x-dx,t.anchor.z-dz);
  u.full=false;drawPlan()
 }
 netmap.onpointermove=e=>{
@@ -443,7 +404,6 @@ netmap.onpointermove=e=>{
  const cur=pointerUV(e,netmap);
  u.pan.set(e.pointerId,cur);
  if(u.pinch)return movePlanPinch(pairTouch(u.pan));
- if(u.sitePin){u.tap=null;return}
  if(u.tap&&hypot(u.tap.x-cur.x,u.tap.y-cur.y)<3)return;
  if(u.tap)q=u.tap;u.tap=null;
  const [dx,dz]=planOffset(q.x-cur.x,q.y-cur.y);
@@ -459,10 +419,6 @@ function cancelPlanInput(){
 }
 netmap.onpointerup=e=>{
  const u=scout,tap=releasePlanPointer(e);if(!tap)return;
- if(u.sitePin){
-  if(hypot(tap.x-u.sitePin[0],tap.y-u.sitePin[1])<25)fitPlan(true);
-  return
- }
  const tag=u.labels?.find(t=>abs(tap.x-t.a)<=t.half&&abs(tap.y-t.b)<=11);
  let q=planPoint(tap.x,tap.y),found=tag?.q||null,d=found?0:16;
  for(let t of [...u.points,...landSigns]){let k=hypot(t.x-q.x,t.z-q.z)*u.scale;if(k<d){found=t;d=k}}
@@ -479,7 +435,7 @@ $('planSpot').onchange=e=>{
  const spot=scout.points[Number(e.target.value)];
  if(garageRoutes[scout.index].spots&&spot)scout.spawn=spot;
  planLocate(spot);e.target.blur()};
-$('zoomAll').onclick=()=>fitPlan();$('zoomLess').onclick=()=>planZoom(.64);$('zoomMore').onclick=()=>planZoom(1.6);
+$('zoomAll').onclick=()=>fitPlan();$('zoomLess').onclick=()=>planZoom(1/1.6);$('zoomMore').onclick=()=>planZoom(1.6);
 $('planExpand').onclick=()=>setExpand(!$('planner').classList.contains('expand'));
 $('planCancel').onclick=()=>leavePlan(false);$('lockRoute').onclick=()=>leavePlan(true);
 $('planFly').onclick=$('rideFly').onclick=e=>enterFlight(e.pointerType!=='touch'&&e.pointerType!=='pen'&&!e.sourceCapabilities?.firesTouchEvents);

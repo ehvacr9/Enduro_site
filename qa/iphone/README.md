@@ -6,7 +6,9 @@
 
 清除 `QA_GUIDE_ONLY` 後，設定 `QA_OFFROAD=1` 並執行 `node qa/iphone/check.cjs --only=se`。這一輪會進入車庫，核對手排車與 CT125 的「操作說明」內容和完整指南連結。檢視 `ct125-help` 的橫直向截圖。
 
-設定 `QA_PLANNER_ONLY=1` 後跑 `node qa/iphone/check.cjs --only=se` 可單獨驗證場地選擇、起點、天氣與雨量。檢視 `forest-detail` 的地標是否重複、`offroad-forest` 的底圖是否延伸到四角，以及 `weather` 的套用按鈕在橫直向是否都能點按。
+設定 `QA_PLANNER_ONLY=1` 後跑 `node qa/iphone/check.cjs --only=se` 可單獨驗證場地選擇、起點、滿版縮放下限、天氣與雨量。連續縮小應維持原取景與出發點，並停留在場地詳圖。檢視 `forest-detail` 的地標是否重複、`offroad-forest` 的底圖是否延伸到四角，以及 `weather` 的套用按鈕在橫直向是否都能點按。
+
+設定 `QA_FOREST_FLIGHT_ONLY=1` 後執行 `node qa/iphone/check.cjs --only=se`，檢查光華坑的 3D 飛行、垂直俯瞰與返回場地。檢視 `test-results/iphone/forest-flight/index.html`，確認路網外的林地自然銜接遠山。
 
 用 Playwright 的 WebKit 載入本機建置的遊戲，檢查不同可視範圍中的布局與觸控。每次修改畫面都要看實際截圖。測試不會登入、提交成績或連進真人房間。
 
