@@ -122,3 +122,9 @@
 | CT125 | 圓形 LED 頭燈。[資料](https://www.honda.co.jp/CT125/cq_img/25_CT125_catalog.pdf#page=5) | 共用 CRF150L 模擬音。 |
 
 兩車按原廠軸距、車重、座高與變速比設定。懸吊阻尼與聲音採相近車型的遊戲參數，CT125 採自動離心離合器，接合轉速與接合時間為遊戲模擬值。換檔方式參考 [Honda CT125 操作手冊第 33 頁](https://2rom-prd-data.hondamotopub.com/om/BWH/CT125/2023/31K2EA200_web%20CT125%202023.pdf#page=37) 的停車循環四檔版本。
+
+### XLR250 與 CT125 的車身建模
+
+- **1993 Honda XLR250R（MD22）** 採方燈標準版。依 [Honda 發表資料](https://global.honda/jp/news/1993/2931122.html) 的 1,430 mm 軸距、860 mm 座高定位，再比對[原廠側面照](https://global.honda/content/dam/site/global-jp/news-new/cq_img/1993/2931122-01.jpg)的白色鋼管車架、藍色前叉防塵套、紅色長座墊與尾包、油箱彩繪及雙前段排氣管。
+- **2025 Honda CT125 Hunter Cub（JA65）** 採紅色車身。依 [Honda 發表資料](https://global.honda/jp/news/2024/2241010-ct125.html)與[尺寸圖](https://www.honda.co.jp/content/dam/site/www/CT125/cq_img/CT125_size_pc.png)的 1,260 mm 軸距、800 mm 座高定位，再對照[原廠照片](https://www.honda.co.jp/content/dam/site/www/CT125/cq_img/CT125_main_06.jpg)製作低跨車身、水平汽缸、單座、後貨架、右側高位排氣護板與左側進氣管。左右後避震器跟隨搖臂伸縮，沿用原有騎乘物理。
+- 影片索引有 [MD22](https://www.youtube.com/watch?v=VPF5AUad48M) 與 [JA65](https://www.youtube.com/watch?v=mM2srTcfRNc)，本次僅核對封面和說明。面板曲面、支架、塗裝與零件間距由照片估算，未使用原廠 CAD。車身由 `src/model/honda-trail.js` 程式生成，預覽圖由遊戲模型渲染。

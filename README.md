@@ -463,6 +463,7 @@ node build.mjs
 
 ## 資料來源與範圍
 
+- 場地詳圖縮小時的臺灣本島等高線採用 [Mapzen Terrain Tiles](https://registry.opendata.aws/terrain-tiles/)（[來源與授權](https://github.com/tilezen/joerd/blob/master/docs/attribution.md)）。[離線產圖工具](hosting/taiwan-relief.cjs) 將第 9 級 Terrarium 高程圖磚轉為約 300 公尺網格，等高距 250 公尺。僅供遊戲概覽，虛擬訓練場的位置為示意。
 - 道路與鐵塔改編自 [© OpenStreetMap contributors](https://www.openstreetmap.org/copyright)，採 ODbL 1.0。原始路段編號見 [地形資料](src/data/terrain.js)。
 - 光華坑場地地圖的區域底圖使用[林口台地資料](world/README.md)中的內政部 [2026 年版 20 公尺網格數值地形模型](https://data.gov.tw/dataset/178729)，依政府資料開放授權條款第 1 版使用，經座標轉換、坡向陰影及分層設色。
 - 光華坑騎乘地形高程取自內政部 [2024 年版 20 公尺網格數值地形模型](https://data.gov.tw/dataset/169807) 桃園市資料，依政府資料開放授權條款第 1 版使用，經座標轉換與取樣。

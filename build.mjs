@@ -1,7 +1,6 @@
 import {forestRelief} from './hosting/forest-relief.mjs';
 import {cpSync,readFileSync,writeFileSync,mkdirSync} from 'node:fs';
 import {createHash} from 'node:crypto';
-import {gzipSync} from 'node:zlib';
 import {idleClip} from './hosting/idle-clip.mjs';
 import {phoneStyles} from './hosting/phone-styles.mjs';
 import {publishGuides} from './hosting/guides.mjs';
@@ -17,12 +16,6 @@ assert.ok(!target||hosted||pages,'Use --pages, --beta <run number>, --production
 const productionVersion=buildVersion(read('PRODUCTION_VERSION').trim());
 const version=beta?buildVersion(read('VERSION').trim(),process.argv[3]??''):productionVersion;
 const order = JSON.parse(read('src/order.json'));
-// Keep the optional desktop environment out of the garage bootstrap.
-// Loading a sibling script also works when the player opens dist/index.html offline.
-const hill=gzipSync(readFileSync('art/kids-hill/children.glb'),{level:9});
-// Match the Pages runner's gzip OS byte (RFC 1952) for stable asset IDs on Windows.
-hill[9]=3;
-const hillID=createHash('sha256').update(hill).digest('hex').slice(0,12);
 assert.equal(new Set(order).size, order.length, 'Duplicate entry in order.json');
 const modules = order.map(name => {
   const file = 'src/' + name + '.js';
@@ -30,7 +23,6 @@ const modules = order.map(name => {
   if(pages&&name==='player-account')source=source.replace(/ const service=.*\n const online=.*\n/,' const service="",online=false;\n');
   if(name==='coast')source=source.replace('/* coastal terrain */',()=>['terrain','herd','pasture','landmarks','landscape']
     .map(part=>read('prototypes/shuiniukeng/'+part+'.js').split('function addTrailSpray')[0].replace(/^if\(typeof module.*$/gm,'')).join('\n'));
-  if(name==='kids-hill')source=source.replace('{{HILL_ID}}',hillID);
   if(beta&&name==='player-account'){
    source=source.replace('https://guanghua-enduro-ranks.fairaura1.chatgpt.site/v1/','/v1/')
     .replace('https://guanghua-enduro.fairaura1.chatgpt.site','https://guanghua-enduro-beta.fairaura1.chatgpt.site')
@@ -54,7 +46,6 @@ const garageAudio=Object.fromEntries(['switch','starter','kick','shutter-up','sh
 const game = read('src/boot.js') + 'function workerCode(){return '+JSON.stringify(worker)+ ';}\n' + '\nfunction game(T) {\nconst garageClips='+JSON.stringify(garageAudio)+',washSounds='+JSON.stringify(washAudio)+';\n' + modules.join('\n') + '\n}\n';
 new Script(game, {filename:'game.js'});
 mkdirSync('dist',{recursive:true});
-writeFileSync('dist/children.js','document.currentScript.hill="'+hill.toString('base64')+'";\n');
 // Use the same data and synthesizer as the game for the initial idle attack.
 const motor=runInNewContext('const Math=globalThis.Math;\n'+
   ['math','data/bikes','data/equipment','data/suspension','data/damping','suspension','powertrain','data/voices'].map(name=>read('src/'+name+'.js')).join('\n')+
@@ -78,6 +69,7 @@ function writeAsset(file,content){
   return beta?version:createHash('sha256').update(content).digest('hex').slice(0,12);
 }
 writePage('index.html',read('src/index.html').replaceAll('{{VERSION}}',version)
+  .replaceAll('{{TAIWAN_ID}}',writeAsset('taiwan-relief.png',readFileSync('art/taiwan-relief.png')))
   .replaceAll('{{FOREST_ID}}',writeAsset('forest-relief.png',forestRelief()))
   .replaceAll('{{STYLES_ID}}',writeAsset('styles.css',phoneStyles(read('src/styles.css'))))
   .replaceAll('{{THREE_ID}}',writeAsset('three.min.js',read('vendor/three.min.js')))

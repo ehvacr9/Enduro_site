@@ -31,6 +31,7 @@
   "model/rider-paint",
   "model/gear",
   "model/kit-colors",
+  "model/honda-trail",
   "model/assembly",
   "studio-finish",
   "garage",

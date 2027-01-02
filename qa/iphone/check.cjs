@@ -171,7 +171,7 @@ async function exercise(browser,id,[device,...sizes]){
  await page.route(/^https?:/,route=>{
   const url=new URL(route.request().url()),key=url.pathname.slice(1)||'index.html';
   if(process.env.QA_LINKOU==='1'&&url.origin===origin&&/^(vendor\/three\.min\.js|src\/world-geo\.js|world\/linkou\/(index\.html|viewer\.js|overview\.js|arteries\.js|roads\/\d+-\d+\.js))$/.test(key))return route.fulfill({path:key});
-  if(url.origin!==origin||!/^(index\.html|forest-relief\.png|styles\.css|game\.js|three\.min\.js|previews\/\d+\.webp)$/.test(key)){
+  if(url.origin!==origin||!/^(index\.html|(?:forest|taiwan)-relief\.png|styles\.css|game\.js|three\.min\.js|previews\/\d+\.webp)$/.test(key)){
    fault('unexpected request '+url.pathname);return route.fulfill({status:404})
   }
   // Playwright doesn't expose iOS hardware insets. Supply the physical values
@@ -389,6 +389,7 @@ async function exercise(browser,id,[device,...sizes]){
    assert.equal(await page.innerText('#lockRoute'),'確認選擇');
    await shot('offroad-coast','#planner','#lockRoute #coastalTrial #weatherSelect','#areaTitle');
    await tap('#coastalTrial');await tap('#twForest');await wait('#lockRoute');await settle();
+   await page.waitForSelector('#island',{state:'hidden'});
    assert.equal(await page.locator('#planSpot option').count(),27);
    await page.selectOption('#planSpot',{label:'竹林休息區'});
    const forestStart=await page.evaluate(()=>qaForestStart());
@@ -396,6 +397,18 @@ async function exercise(browser,id,[device,...sizes]){
    await tap('#zoomAll');await settle();
    assert.equal(await page.innerText('#planSpot option:checked'),'竹林休息區');
    await page.waitForFunction(()=>document.getElementById('forestRelief').naturalWidth===2048);
+   await page.waitForFunction(()=>document.getElementById('taiwanRelief').naturalWidth===960);
+   await page.locator('#netmap').evaluate(canvas=>{
+    const r=canvas.getBoundingClientRect();
+    for(let i=0;i<30;i++)canvas.dispatchEvent(new WheelEvent('wheel',{bubbles:true,cancelable:true,clientX:r.left+r.width/2,clientY:r.top+r.height/2,deltaY:400}))
+   });
+   await page.waitForFunction(()=>document.getElementById('zoomLess').disabled);
+   assert.ok(await page.isHidden('#island'));
+   await shot('taiwan-contours','#planner','#lockRoute #planSpot #zoomMore');
+   assert.ok(await page.isDisabled('#zoomLess'));
+   await tap('#zoomMore');await settle();assert.ok(await page.isEnabled('#zoomLess'));
+   await tap('#zoomAll');await settle();
+   assert.equal(await page.innerText('#planSpot option:checked'),'竹林休息區');
    await shot('offroad-forest','#planner','#lockRoute #coastalTrial #planSpot #weatherSelect','#areaTitle');
    await tap('#weatherSelect');await wait('#weatherPanel');
    await tap('#forecasts [data-sky="1"]');await settle();
@@ -426,6 +439,9 @@ async function exercise(browser,id,[device,...sizes]){
     await tap('#list .choice:nth-child('+i+')');await settle();
     assert.equal(await page.innerText('#model'),name);
     await shot(name,'#menu','#start #dynoButton #prev #next','#stats,#model');
+    await tap('#start');await wait('#journeyTitle[open]');await tap('#profileOpen');await wait('#profileName');
+    assert.equal(await page.inputValue('#profilePlate'),'ABC-125');
+    await tap('#close');await tap('#journeyGarage');await wait('#start');
     await tap('#dynoButton');await wait('#bikeReport');await tap('#close');
    }
    const bike=await page.innerText('#model');

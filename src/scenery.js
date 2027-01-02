@@ -824,7 +824,8 @@ async function prepare(forRide=false){
  await paintLoading(4,"建立山稜與溪谷");seed=695;sky=skyWorld();
  // 提前送出選定車輛的材質，讓驅動編譯與建立林木重疊。
  if(forRide&&renderer.extensions.has('KHR_parallel_shader_compile'))compileRideViews(model.root);
- await Promise.all([prepareField(),kidsHill.load()]);buildTimber();
+ // 全區沿用同一套林相、地表與停車場細節。
+ await prepareField();buildTimber();
  trailMat=new T.MeshLambertMaterial({map:groundMap(),vertexColors:true,side:T.DoubleSide});
  liquid=waterMat();liquid.forceSinglePass=true;
  trackMat=new T.MeshBasicMaterial({map:rutTexture(),side:T.DoubleSide,transparent:true,depthWrite:false,polygonOffset:true,polygonOffsetFactor:-1,polygonOffsetUnits:-1});

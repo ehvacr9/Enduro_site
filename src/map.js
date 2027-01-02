@@ -177,9 +177,9 @@ function mapFrame(w,h,x,z,s,yaw=mapYaw()){
  }
 }
 // 兩張地圖共用滾輪手感。以畫面上的 CSS 像素取樣，忽略畫布內部的像素密度。
-function beginMapWheel(view,f,canvas,e,value,lo,hi){
+function beginMapWheel(view,f,canvas,e,value,lo,hi,speed=1){
  const unit=e.deltaMode===1?32:e.deltaMode===2?f.h:1;
- const amount=clamp(-e.deltaY*unit*.002,-.60,.60);
+ const amount=clamp(-e.deltaY*unit*.002,-.60,.60)*speed;
  if(!amount||!Number.isFinite(amount))return false;
  const old=view.wheel;
  // 同方向連滾累加目標，反向立即從眼前的比例回轉。

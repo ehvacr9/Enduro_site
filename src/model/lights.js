@@ -79,12 +79,20 @@ function maskSkin(p,outline,coat,thickness,sport=false){
 function boltRib(p,s,coat){
  rod(p,coat,[s*.082,-.07,.013],[s*.096,.014,.025],.01,.014,6)
 }
-function lampCluster(frame,steer,carrier,i,tail){
+function lampCluster(frame,steer,carrier,i,tail,code){
  const mx=i===1||i===11,gs=i===5,adv=i===12,rally=i===17,red=bikes[i].paint[0],
   lens=new T.MeshBasicMaterial({color:0xfff3d0}),owner=gs?carrier:adv||rally?frame:steer;
  const shell=group(owner,0,rally?1.21:adv?1.054:gs?.003:0,rally?-.514:adv?-.736:gs?-.251:-.165);
  shell.name=bikes[i].code+' / front';
  shell.rotation.x=rally?0:gs||adv?.05:.176;
+ if(code==='CT'){
+  shell.position.y=-.069;shell.rotation.x=.04;
+  for(const s of [-1,1]){
+   const x=s*.096;
+   bendPipe(shell,cubRed,[[x,.033,.112],[x,.024,-.003],[x,-.064,.066],[x,.033,.112]],.013);
+   axle(shell,steel,x,.024,0,.012,.012)
+  }
+ }
  const bolt=(x,y,z,r=.006)=>lamp(shell,x,y,z,r,.004,steel);
  const sym=pts=>[...pts,...pts.slice().reverse().map(([x,y])=>[-x,y])];
  if(rally){
@@ -179,10 +187,11 @@ function lampCluster(frame,steer,carrier,i,tail){
     bolt(s*.096,.046,-.017)
    }
   }else{
-   rod(shell,0x212429,[0,.045,.03],[0,.101,.032],.075,.067,14);
+   if(code!=='CT')rod(shell,0x212429,[0,.045,.03],[0,.101,.032],.075,.067,14);
    for(let s of [-1,1])rod(shell,dark,[s*.096,.022,.142],[s*.084,.005,-.016],.01)
   }
-  discLamp(shell,0,ser?-.016:.004,-.06,ser?.069:.074,lens);
+  discLamp(shell,0,ser?-.016:.004,-.06,ser?.069:code==='CT'?.087:.074,lens);
+  if(code==='CT')box(shell,dark,0,.004,-.078,.154,.009,.006);
  }else if(i>=13){
   const ec=i>=15,dt=i===13;
   const outline=sym(ec?[[84,132],[117,83],[109,27],[81,-88],[59,-122]]:dt?[[98,113],[121,80],[118,-64],[90,-109],[61,-112]]:[[114,134],[135,91],[131,-53],[96,-113],[72,-128]]);
@@ -235,6 +244,7 @@ function lampCluster(frame,steer,carrier,i,tail){
    sym([[81,18],[72,-48],[46,-82],[12,-95]]);
   const shade=kl||isXR?0xf7f8f3:red;
   maskSkin(shell,mask,shade,.054);
+  if(code==='XLR')fascia(shell,trailBlue,sym([[92,137],[118,112],[108,23],[94,15]]),-.027,.006);
   if(i===0||cr){
    fascia(shell,0xfcfcf5,cr?sym([[82,119],[125,48],[92,-5],[71,24],[43,19]]):sym([[95,117],[113,82],[98,36],[22,17]]),-.019,.009);
    fascia(shell,0x163990,sym([[81,126],[97,105],[36,103]]),-.024);

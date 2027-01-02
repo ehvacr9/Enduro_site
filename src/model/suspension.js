@@ -475,7 +475,7 @@ const forkTypes=[
  [.103,0xc3c6c7,0xf3f4ef,.362],
  [.106,0xbfc2bf,0xf8f8f6,.374],
  [.102,0xb9ae94,0x1248cd,.36],
- [.096,0xcdcdce,0x26272a,.34],[.084,0xb8b9ba,0x202124,.235]
+ [.096,0xcdcdce,0x153e9e,.282],[.084,0x23252a,0x202124,.213]
 ].map(([span,housing,boot,spanY],i)=>{
  const {kind,tube}=suspensionSpecs[bikes[i].code];
  return {kind,tube,span,housing,boot,spanY}
@@ -589,9 +589,9 @@ function damper(parent,r,color){
  for(let y of [.014,.977])axle(unit,0x51565a,0,y,0,.025,r*1.45,10);
  bake(unit);bake(coil);return unit
 }
-function rearAssembly(lean,frame,i,l){
- const b=bikes[i],gs=i===5,adv=i===12,
- P=V(0,[.469,.487,.491,.473,.451,.463,.441,.42,.481,.439,.436,.484,.451,.422,.482,.49,.489,.486,.488][i],gs?.132:i===13?.143:i===7?.146:.164),
+function rearAssembly(lean,frame,i,l,spec=bikes[i]){
+ const b=spec,cub=b.code==="CT",gs=i===5,adv=i===12,
+ P=V(0,cub?.305:[.469,.487,.491,.473,.451,.463,.441,.42,.481,.439,.436,.484,.451,.422,.482,.49,.489,.486,.488][i],gs?.132:i===13?.143:cub?.2:i===7?.146:.164),
  len=hypot(l-P.z,P.y-b.back),swing=group(lean),width=adv?.144:.125;
  swing.name=gs?'Paralever':'Swingarm / '+b.code;
  axle(frame,steel,0,P.y,P.z,.038,width*2+.042);
@@ -603,7 +603,7 @@ function rearAssembly(lean,frame,i,l){
   guardLoft(group(swing,0,0,len),'GS / rear splash shield',rows,0x262a2f,black,.009,.6,.58,true)
  }else{
   const classic=[4,6,7,9,10,13,14].includes(i),race=[1,2,11,15].includes(i),
-   color=adv?0x30353c:i===6?0x393e43:i===4?0x6d7478:race?0xbfc5c7:0xa3aaad;
+   color=cub?cubRed:adv?0x30353c:i===6?0x393e43:i===4?0x6d7478:race?0xbfc5c7:0xa3aaad;
   for(let s of [-1,1]){
    let x=width*s,D=len;
    if(classic){
@@ -646,7 +646,7 @@ function rearAssembly(lean,frame,i,l){
    for(let z of [len-.172,len-.115])axle(swing,chrome,X-.032,-.099,z,.006,.009,6)
   }
  }
- const rig=suspensionRig(lean,frame,swing,P,i,b,len);
+ const rig=cub?{twins:[-1,1].map(s=>({unit:damper(lean,.032,0x141518),top:V(s*.139,.682,.513),foot:V(s*.139,0,len-.04)}))}:suspensionRig(lean,frame,swing,P,i,b,len);
  let tele=null;
  if(gs){
   let wish=group(lean);
@@ -675,8 +675,12 @@ function poseChassis(m,turn){
  const dy=swing.position.y-m.rearR,dz=sqrt(max(.001,r.len*r.len-dy*dy));
  swing.rotation.x=atan2(dy,dz);
  back.position.z=swing.position.z+dz;
- framePoint(A,frame,r.mount);shockAnchor(r,frame,swing,B,C);
- followShock(r.spring,B,A);
+ if(r.twins){
+  for(const {unit,top,foot} of r.twins)telescope(unit,framePoint(A,swing,foot),framePoint(B,frame,top))
+ }else{
+  framePoint(A,frame,r.mount);shockAnchor(r,frame,swing,B,C);
+  followShock(r.spring,B,A)
+ }
  if(r.tele){
   framePoint(A,frame,telePivot);framePoint(B,front,teleJoint);
   telescope(r.tele.wish,A,B); B.lerp(A,.35);telescope(r.tele.shock,B,framePoint(C,frame,teleTop))

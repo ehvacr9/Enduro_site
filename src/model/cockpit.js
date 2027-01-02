@@ -709,7 +709,7 @@ function leftSwitches(d,unit,grip,spec){
  bake(slider);
  d.turn={spec,slider,restZ:slider.position.z,axis,origin:touch(slider,0),normal,reach:0}
 }
-function* makeCockpit(m,i){
+function* makeCockpit(m,i,code){
  const p=m.barSet,rec=barLayout[i],[width,height,pull,color,style,mh,tint]=rec;
  const X=width*.001,Y=height*.001,Z=pull*.001,mid=Y-(i===1||i===11?.031:.048),stem=Z-(i===13||i===14?.042:.067);
  const mx=i===1||i===11,ex=i===2||i>=15,gs=i===5,adv=i===12,brace=[0,3,4,6,8,10,13,14].includes(i);
@@ -844,14 +844,16 @@ function* makeCockpit(m,i){
    }
   }
   bake(unit);
-  if(tint)handGuard(p,s,i,X-.092,Y,Z-.035,tint);
+  if(code==="XLR")xrShield(p,s,X-.092,Y,Z-.035);
+  else if(tint)handGuard(p,s,i,X-.092,Y,Z-.035,tint);
   if(!short&&i<13){
    const u=group(p,s*(X-.145),Y+.018,Z-.017);u.rotation.order='YXZ';u.rotation.y=-s*.253;u.rotation.x=-.59;
    if(s<0&&!(gs||adv))for(let a of [-1,1])box(u,0xf0edde,.004*a,.014,.013,.007,.002,.001,0,0,-a*.48);
    if(s>0)box(u,white,0,.009,.014,.003,.008,.002);
    bake(u)
   }
-  if(style)mirrorShell(p,d,s,style,k+.022,Y,Z-.057,mh);
+  if(code==="XLR")mirrorShell(p,d,s,"round",k+.022,Y,Z-.057,290);
+  else if(style)mirrorShell(p,d,s,style,k+.022,Y,Z-.057,mh);
   yield;
   bendPipe(p,0x14171a,[[s*(j-.005),Y,Z-.066],[s*.145,Y-.013,Z-.107],[s*.102,mid-.016,.014],[s*.08,-.037,-.029]],.005,12)
  }

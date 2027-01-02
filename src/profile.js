@@ -125,7 +125,7 @@ function showProfile(){
  const current=()=>root===$('profilePanel')&&!$('modal').hidden;
  let pending=false;
  const plate=$('profilePlate'),plateHint=$('plateHint');
- const plateInfo='本機有後牌架的車款共用，留空恢復預設。'+(aftKits[selected].kind?'':'目前車款沒有牌架。');
+ const plateInfo='本機有後牌架的車款共用，留空恢復預設。'+(aftKits[selected]?.kind?'':'目前車款沒有牌架。');
  plate.value=roadPlate.read();
  plateHint.textContent=plateInfo;
  plate.oninput=()=>{
@@ -143,7 +143,7 @@ function showProfile(){
    plateHint.setAttribute('data-error','');plateHint.textContent='無法儲存車牌號，請檢查瀏覽器儲存權限。';return
   }
   plate.value=value;plateHint.removeAttribute('data-error');plate.removeAttribute('aria-invalid');
-  plateHint.textContent=(value?'已儲存車牌號 '+value+'。':'已恢復各車預設號碼。')+(aftKits[selected].kind?'':'目前車款沒有牌架。')
+  plateHint.textContent=(value?'已儲存車牌號 '+value+'。':'已恢復各車預設號碼。')+(aftKits[selected]?.kind?'':'目前車款沒有牌架。')
  };
  function mask(){
   code.type='password';code.value='';

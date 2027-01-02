@@ -169,5 +169,5 @@ const suspensionSpecs={
 };
 
 // Reuse baseline component settings. Travel and chassis dimensions come from the individual calibrations.
-suspensionSpecs.XLR={...suspensionSpecs.SEROW};
-suspensionSpecs.CT={...suspensionSpecs[150]};
+suspensionSpecs.XLR={...suspensionSpecs.SEROW,kind:'boot',tube:41,rear:'Pro-Link 連桿單槍'};
+suspensionSpecs.CT={...suspensionSpecs[150],kind:'boot',tube:27,front:'正立式伸縮前叉',rear:'雙槍後避震'};

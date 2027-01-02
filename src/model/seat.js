@@ -128,7 +128,7 @@ function rearTrim(frame,i,b){
   g.computeVertexNormals();g.computeBoundingSphere()
  }
  shellBody(p,0x24272b,[[.129,-.136,.086,.038],[.283,-.111,.099,.057],[.443,-.058,w,.058],[L-.313,.006,w*.89,.047],[L-.119,h-.056,e*.91,.017]],12);
- return tailHardware(p,i,b,L,h,surface)
+ return tailHardware(p,b.code==="XLR"?bikes.indexOf(b):i,b,L,h,surface)
 }
 
 
@@ -155,6 +155,9 @@ const aftKits=[
  {title:'450 Rally　後油箱',note:'雙前油箱以外，座墊下方另有 15.8 L 白色後油箱，右後側可見加油口。尾端採短燈座與競賽用窄尾。',cut:[[0,16],[38,16],[53,7],[43,-10],[25,-16],[0,-16]],span:163,kind:'sport',drop:137,tilt:30,dy:36,led:11},
  {title:'300 SE　藍色窄尾',note:'短 LED 尾燈配道路方向燈，牌架隨後土除上揚。',cut:[[0,12],[31,11],[47,7],[37,-8],[24,-12],[0,-13]],span:151,kind:'amber',drop:132,tilt:36,dy:32,led:9}
 ];
+aftKits.push(
+ {...aftKits[8],title:'XLR250R',kind:'block',span:165,drop:164,tilt:28},
+ {...aftKits[7],title:'CT125',kind:'block',span:160,drop:172,tilt:27,dy:44,led:8});
 const aftReferences=[
  "https://2rom-prd-data.hondamotopub.com/pc/HPI/CRF300L/2023/CRF300_13K1TP01_1.pdf#page=121",
  "https://www.yamaha-parts.ca/yamaha-motorcycle/250-MOTO/2024/YZF/YZ250F/FENDER/2020_81666-81666/23/0/87318",
@@ -172,6 +175,7 @@ const aftReferences=[
  "https://global.yamaha-motor.com/business/omdo/products/dt/feature.html","https://www.dirtrider.com/dirt-bikes/honda-xr650l-technical-information/","https://www.gasgas.com/en-jp/models/enduro/2-stroke/ec-300-2025.html",
  "https://www.husqvarna-motorcycles.com/en-za/models/enduro/2-stroke/te-300-2025.html","https://manualzz.com/doc/81264872/ktm-450-rally-replica-bike-2025-owner-manual","https://www.sherco.com/wp-content/uploads/OWNER_MANUAL_250-300_SE-2025.pdf#page=86"
 ];
+aftReferences.push(...bikes.slice(19,21).map(b=>b.refs[0]));
 function aftPanel(i){
  const c=aftKits[i],e=equipment[bikes[i].code];
  return '<details id="aftDetail"><summary>車尾、燈具與載物結構</summary><p>'+c.note+'</p><p>'+e.light+'</p><div class="testLinks"><a href="'+e.ref.replaceAll('&','&amp;')+'" target="_blank" rel="noopener noreferrer">燈具與車型資料 ↗</a><a href="'+aftReferences[i].replaceAll('&','&amp;')+'" target="_blank" rel="noopener noreferrer">車尾參考資料 ↗</a></div><small>比例、燈面紋理與固定件依車模估算，部分圖例來自其他市場或年式。有牌架的車款可在個人設定更改車牌號。</small></details>'
@@ -284,7 +288,7 @@ function rearHanger(p,t,L,h){
  tailSignalPair(p,t,false,c.span/1000,y-.014,baseZ)
 }
 function stopAssembly(p,t,L,h){
- const {kit:c,i}=t,raised=i===8||i===14,Y=h+(i===14?.046:-c.dy*.001),Z=L+(i===14?-.003:raised?-.04:.008);
+ const {kit:c,i}=t,raised=i===19||i===8||i===14,Y=h+(i===14?.046:-c.dy*.001),Z=L+(i===14?-.003:raised?-.04:.008);
  const mount=group(p,0,Y,Z),W=max(...c.cut.map(v=>v[0]))*.001;
  const profile=c.cut.concat(c.cut.slice(1,-1).reverse().map(([x,y])=>[-x,y]));
  // 燈殼內分成底座、密封邊、紅色折射面與發光芯。
@@ -354,6 +358,7 @@ function tailHardware(p,i,b,L,h,surface){
  t.night=false;
  t.unlit=['block','amber','round'].includes(c.kind)?0xe07714:0xbac3c3;
  if(c.kind)t.signals=[-1,1].map(()=>new T.MeshBasicMaterial({color:t.unlit}));
+ if(!surface){stopAssembly(p,t,L,h);bake(p);return t}
  // 依尾殼網格取鎖點。套筒止於內側，螺帽露在表面。
  const skin=surface.geometry.attributes.position;
  function onSkin(X,Z){
@@ -369,7 +374,7 @@ function tailHardware(p,i,b,L,h,surface){
   rod(p,0x353940,[x,y-.014,z],[x,y+.002,z],.009,.009,12);
   rod(p,steel,[x,y+.002,z],[x,y+.005,z],.006,.006,6);
   rod(p,dark,[x,y+.005,z],[x,y+.0057,z],.0028,.0028,6);
-  if(c.race||i===2||i>=15){
+  if(c.race||i===2||(i>=15&&i<=18)){
    const line=[];
    for(let j=0;j<13;j++){
     const [a,b,c]=onSkin(s*(.02+j*.003),L-.03-j*.019);
