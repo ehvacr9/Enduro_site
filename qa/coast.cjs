@@ -16,7 +16,7 @@ const {pathToFileURL}=require('node:url'),path=require('node:path'),fs=require('
  try{
   await page.goto(pathToFileURL(path.resolve('dist/index.html')).href);
   await page.click('#profileOpen');await page.fill('#profileName','林道騎士');await page.click('#profileSave');
-  await page.click('#profileVideo');await page.click('#viewInspect');
+  await page.click('#close');await page.click('#videoOpen');await page.click('#viewInspect');
   await page.waitForSelector('#viewReturn');await page.keyboard.press('Escape');
   await page.waitForSelector('#profileHost',{state:'hidden'});
   await page.reload();await page.click('#profileOpen');assert.equal(await page.inputValue('#profileName'),'林道騎士');

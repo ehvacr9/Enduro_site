@@ -215,7 +215,9 @@ function countStart(time){
  if(mirrorOwner===model.instruments)mirrorStamp=time;
  shadowStamp=performance.now();
  hud(0);
- if(!plan.lesson)tell(()=>!p.ignitionPending||p.pilot?'':!touchRide?'按 E 發動引擎':
+ // The persistent keyboard guide already explains ignition on larger screens.
+ const hasGuide=!touchRide&&$('guide').offsetWidth>0&&getComputedStyle($('guide')).visibility==='visible';
+ if(!plan.lesson&&!hasGuide)tell(()=>!p.ignitionPending||p.pilot?'':!touchRide?'按 E 發動引擎':
   ridePad.folded?'點「發動」啟動引擎':'點「發動」起步，或開啟自動駕駛',4);
  // 起點儀表和聲源初始化完成後才一起顯示 GO 和播放提示音。
  if(!plan.free)showBeat(0);resumingLesson=false;
@@ -414,7 +416,7 @@ function endFinishShot(){
  $('hud').inert=$('scene').inert=false;
  if(plan.lesson)return finishLesson();
 }
-$('collect').onclick=rideLog.show;$('profileOpen').onclick=showProfile;
+$('collect').onclick=rideLog.show;$('profileOpen').onclick=showProfile;$('videoOpen').onclick=showVideoSettings;
 $('pilot').onclick=togglePilot;
 $('keys').onclick=$('rideKeys').onclick=showKeys;$('pause').onclick=controls;$('start').onclick=()=>titleScreen.home();$('home').onclick=confirmHome;
 window.addEventListener('keydown',e=>{

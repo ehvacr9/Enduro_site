@@ -359,15 +359,24 @@ async function exercise(browser,id,[device,...sizes]){
    await tap('#journeyMap');await tap('#islandExit');await wait('#journeyTitle[open]');
    assert.equal(await page.innerText('#journeyPoint'),'柏油路起點');
    assert.equal(await page.innerText('#journeyWeather'),'晴天');
-   await shot('offroad-entry','#journeyTitle','#journeyGo #journeyGarage #collect #profileOpen');
+   await shot('offroad-entry','#journeyTitle','#journeyGo #journeyGarage #collect #profileOpen #videoOpen');
    await tap('#profileOpen');await wait('#profileName');
    assert.ok(await page.isHidden('#profileSync'));
    await page.fill('#profileName','越野測試');await tap('#profileSave');
    assert.equal(await page.innerText('#profileDisplay'),'越野測試');
    await page.fill('#profilePlate','abc-125');await tap('#plateSave');
    assert.equal(await page.inputValue('#profilePlate'),'ABC-125');
-   await shot('solo-profile','#modal','#profileName #close #profileVideo');
-   await tap('#profileVideo');await tap('#viewInspect');await wait('#viewReturn');
+   await shot('solo-profile','#modal','#profileName #close #profileSave');
+   assert.equal(await page.locator('#videoPanel').count(),0);
+   await tap('#close');await tap('#videoOpen');await wait('#fpsOptions');
+   assert.equal(await page.locator('#profileForm').count(),0);
+   await shot('video-settings','#modal','#close #viewInspect #fpsOptions #accept');
+   for(const rate of [120,60]){
+    await tap('[data-rate="'+rate+'"]');
+    assert.equal(await page.evaluate(()=>localStorage.getItem('ghk/frame-rate/1')),String(rate));
+   }
+   await tap('#viewInspect');await wait('#viewReturn');
+   await shot('diagnostics','#modal','#viewReturn #viewCopy #close');
    await tap('#viewReturn');await tap('#close');
    await tap('#profileOpen');assert.equal(await page.inputValue('#profileName'),'越野測試');
    assert.equal(await page.inputValue('#profilePlate'),'ABC-125');
@@ -471,6 +480,9 @@ async function exercise(browser,id,[device,...sizes]){
    await page.waitForFunction(()=>qaRide().gear===0&&qaRide().ready);
    await tap('#miniOpen');await wait('#atlas[open]');await settle();
    await shot('offroad-atlas','#atlas','#atlasExit #mapFit');await tap('#atlasExit');
+   await tap('#pause');await wait('#pauseVideo');
+   await shot('pause-tools','#modal','#pauseProfile #pauseVideo #pauseHome #accept');
+   await tap('#pauseVideo');await wait('#fpsOptions');await tap('#accept');await wait('#pause');
    await page.waitForFunction(()=>localStorage.getItem('enduro/offroad/1/local'));
    await page.evaluate(()=>qaTripMetres());
    await tap('#home');await tap('#confirmOK');await wait('#journeyTitle[open]');
@@ -634,8 +646,12 @@ async function exercise(browser,id,[device,...sizes]){
   await panel('keys','help','.keyTabs');await tap('#start');await tap('#profileOpen');
   assert.equal(await page.inputValue('#profileName'),'');
   assert.equal(await page.locator('#profileAlias').count(),0);
-  await shot('profile','#modal','#close #profileVideo');
-  await tap('#profileVideo');await tap('#viewInspect');
+  await shot('profile','#modal','#close #profileSave');
+  assert.equal(await page.locator('#videoPanel').count(),0);
+   await tap('#close');await tap('#videoOpen');await wait('#fpsOptions');
+   assert.equal(await page.locator('#profileForm').count(),0);
+   await shot('video-settings','#modal','#close #viewInspect #fpsOptions #accept');
+   await tap('#viewInspect');
   await shot('diagnostics','#modal','#close #viewCopy #viewReturn #viewTabs');
   await tap('[data-snapshot=boot]');
   assert.match(await page.innerText('#viewReadings'),/畫布/);

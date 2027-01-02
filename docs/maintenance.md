@@ -66,7 +66,7 @@
 - `src/display.js` 對照動態 CSS 視窗、視窗內部尺寸及可視區。實體螢幕尺寸只作為診斷參考。支援的 Android 瀏覽器仍可由使用者操作觸發全螢幕，瀏覽器拒絕不應中斷載入。清單使用 `orientation: any`，遊戲不鎖定系統方向，才能收到直向視窗變更。結束騎乘、離開獨立飛行及進房失敗時釋放由遊戲取得的全螢幕。
 - 先跑 `node qa/iphone/check.cjs`，檢查直向進入、旋轉時的操作、玩家名稱、診斷與兩種方向的飛行工具列。再跑 `node home-screen-test.cjs --shots`、`node android-display-test.cjs`、`node mobile-display-test.cjs`、`node mobile-motion-test.cjs --shots` 和 `node mobile-map-test.cjs`。使用已裝好 Playwright 的 Node 環境及桌面 Chrome。測試使用本機建置與攔截的請求，不連線到公開房間。
 - Android 測試用 Chrome 的 Pixel 5 裝置描述，保留瀏覽器原生全螢幕請求，另測拒絕情境。桌面環境可核對觸發時機，但實際的系統方向鎖定、手勢導覽列和感測器仍須用手機驗證。
-- 實機請在個人設定的「畫面與效能」開啟「視窗診斷」，比對從主畫面啟動、旋轉前後及目前的紀錄。尺寸與偏移以 CSS 像素表示，安全區依上、右、下、左排列。螢幕尺寸不必和視窗方向一致。若視窗及畫布都比螢幕少一段，先確認系統保留區。若畫布超出可視區，再查尺寸同步。資料只在記憶體內，重新整理會清空。
+- 實機請在齒輪選單的「畫面與效能」開啟「視窗診斷」，比對從主畫面啟動、旋轉前後及目前的紀錄。尺寸與偏移以 CSS 像素表示，安全區依上、右、下、左排列。螢幕尺寸不必和視窗方向一致。若視窗及畫布都比螢幕少一段，先確認系統保留區。若畫布超出可視區，再查尺寸同步。資料只在記憶體內，重新整理會清空。
 - 旋轉時要試兩指持續操作、暫停中翻面、陀螺儀原握姿、線上模式和飛行地圖。轉橫後應接續原本進行中的遊戲，保留手動暫停、校正資料和房間連線。一般工具列高度變化不應解除騎乘滑桿。
 
 ## 0.60.1 主畫面啟動與陀螺儀
@@ -1116,3 +1116,12 @@ measure.cjs 使用 1280 × 720 的無頭 Chrome，記錄車庫與起跑準備時
 [GasGas 450 實車清洗](https://www.youtube.com/watch?v=nzEhRMjE-Ts)的時間軸預覽可比對 [0:33 的泡沫罐](https://www.youtube.com/watch?v=nzEhRMjE-Ts&t=33s)、[1:04 的車身近景](https://www.youtube.com/watch?v=nzEhRMjE-Ts&t=64s)與 [1:30 的後輪和地面殘泡](https://www.youtube.com/watch?v=nzEhRMjE-Ts&t=90s)。另參考 [Ninja 400 雪泡清洗](https://www.youtube.com/watch?v=5DYsna1TsMY)和[壓縮空氣吹乾示範](https://www.youtube.com/watch?v=37dNLt3eQ_U)的公開文字說明，確認清洗順序和設備用途。噴幅、流速、泥水濃度和附著時間依遊戲手感調整。
 
 既有水槍、泡沫、吹氣、潤滑與防護音檔由 Sound 生成，剪取連續片段並交疊淡化循環接縫。高低壓水槍共用水聲，低壓降低播放速度和音量。防護只在開始時短暫播放施劑聲，乾擦不播放。建置時將 `src/wash-audio/` 的單聲道 MP3 內嵌至遊戲，進入洗車間才解碼。開關、電發、腳發也是由 Sound 獨立生成的單次音效，分別為 `switch.mp3`、`starter.mp3`、`kick.mp3`。影片原聲與畫面均未收錄在遊戲內。
+
+## 瀏覽器遊玩回歸
+
+先用 `node build.mjs --pages` 產生本機版本。安裝 qa/iphone 的 Playwright 相依套件後執行 `node qa/playtest.cjs`，使用本機 Edge 與獨立的離線瀏覽情境，畫面為 1024 × 600。程式只讀取遊戲狀態，操作透過鍵盤、滑鼠完成。
+
+- 在首頁長按 Enter 開啟齒輪，選取啟動紀錄並改變視窗大小，確認不會跳回目前的讀值。
+- 在車庫選 CT125，於光華坑發動、入檔、加速、暫停。測試正反向鍵盤焦點循環，調整幀率後確認位置、速度與檔位不變。
+- 展開地圖再關閉，取消一次結束騎乘後回到主頁。同一分頁改到水牛坑，確認發動提示只出現一次，切換視角後返回主頁。
+- 檢視 `test-results/playtest/` 的全視窗截圖。若測試失敗，先看終端訊息及 `failure.png`。手機觸控另依 [WebKit 指南](../qa/iphone/README.md) 執行。

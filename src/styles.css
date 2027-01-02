@@ -1131,7 +1131,14 @@ button.keyCap:hover,button.keyCap:focus-visible{background:#ec682f;color:white;b
  #raceTools button{padding:3px 4px;font-size:11px}
 }
 #runSummary #pauseProfile{margin-left:auto;padding:9px}
-#runSummary #pauseProfile svg{display:block}
+#runSummary #pauseVideo{padding:9px}
+#runSummary :is(#pauseProfile,#pauseVideo) svg{display:block}
+#profilePanel:has(#videoPanel){display:block}
+.dialog:has(#videoPanel){width:min(92vw,520px)}
+@media(max-width:480px){
+ #runSummary:has(#pauseVideo){flex-wrap:wrap}
+ #runSummary:has(#pauseVideo)>div{width:100%;flex:none}
+}
 @media(max-width:720px) and (max-height:500px){
  #tools{gap:3px}
  #tools button{min-width:29px;height:29px}
@@ -3771,3 +3778,10 @@ body:has(#menu:not([hidden])):not(:has(#journeyTitle[open])) #back:not(.fitting)
 #journalPages article>div{display:flex;align-items:center;justify-content:space-between;gap:10px}
 #journalPages article button{flex:none;min-height:40px;padding:0 12px;color:#ffb698;border:1px solid #ffb69848;border-radius:9px;background:transparent;font-size:14px}
 #journalPages article button:hover{background:#ff9f721c}
+
+@media(min-width:960px) and (min-height:540px){
+ #hud:not(.touch):not(.training) #toast{
+  top:calc(3vh + 82px);max-width:min(42vw,520px);white-space:normal;
+  text-align:center;padding:6px 12px;font-size:13px
+ }
+}

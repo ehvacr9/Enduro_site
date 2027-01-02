@@ -37,23 +37,23 @@ async function run(browser){
  const touch=(type,touchPoints=[])=>c.send('Input.dispatchTouchEvent',{type,touchPoints});
  await p.goto(origin+'/');
  assert.match(await p.evaluate(()=>navigator.userAgent),/Android/);
- await wait('#homeLater');await screenshot('portrait');
- await p.setViewportSize(wide);await tap('#homeLater');await tap('#introSkip');
+ await wait('#journeyGo');await screenshot('portrait');
+ await p.setViewportSize(wide);await wait('#videoOpen');
  assert.equal(await p.locator('#turnPrompt').count(),0);
  assert.deepEqual(await log(),[]);
- await tap('#profileOpen');await tap('#profileVideo');await tap('#viewInspect');
+ await tap('#videoOpen');await tap('#viewInspect');
  await wait('[data-snapshot=before]:enabled');await tap('[data-snapshot=before]');
  assert.match(await p.innerText('#viewReadings'),/直向/);
  await tap('[data-snapshot=after]');assert.match(await p.innerText('#viewReadings'),/橫向/);
  await tap('#viewCopy');const data=await p.evaluate(()=>window.reportText);
  assert.ok(data.includes('旋轉前')&&data.includes('旋轉後')&&!data.includes('AndroidTest'));
  await screenshot('diagnostics');await tap('#close');
- await tap('#start');await wait('#steeringChoice[open]');
+ await tap('#journeyGo');await wait('#steeringChoice[open]');
  const events=await log();console.log('Chrome',browser.version(),'Pixel 5',JSON.stringify(events));
  assert.deepEqual(events[0],['request',true]);
  assert.ok(events.some(([k,on])=>k==='full'&&on));
  assert.ok(!events.some(([k])=>k==='lock'),'locking landscape hides physical rotations');
- await tap('#chooseArrows');await tap('#introNext');await wait('#padGas');
+ await tap('#chooseArrows');await wait('#padGas');
  await screenshot('ride');
  const finger=async(q,id,ratio)=>{
   const r=await p.locator(q).boundingBox();return {id,x:r.x+r.width/2,y:r.y+r.height*ratio}
@@ -75,14 +75,14 @@ async function run(browser){
  await wait('#pauseHome');await tap('#pauseHome');await tap('#confirmOK');
  // Chrome can clear fullscreenElement a frame before dispatching fullscreenchange.
  // Wait for the exit event before clearing the trace for the denied request.
- await p.waitForFunction(()=>!document.fullscreenElement&&!document.getElementById('menu').hidden&&
+ await p.waitForFunction(()=>!document.fullscreenElement&&document.getElementById('journeyTitle').open&&
   trace.some(([key,on])=>key==='full'&&!on));
  console.log('PASS native fullscreen, diagnostics, clutch and throttle cancellation, pause preserved');
  await p.evaluate(()=>{window.blockFull=true;trace.length=0});
- await tap('#skyLaunch');await wait('#airReset');await p.waitForSelector('#loader',{state:'hidden'});
+ await tap('#journeyMap');await tap('#twForest');await tap('#planFly');await wait('#airReset');await p.waitForSelector('#loader',{state:'hidden'});
  assert.deepEqual(await log(),[['request',true]]);
  await screenshot('flight');await tap('#airMap');await tap('#airChartBack');await tap('#airBack');
- await wait('#start');assert.deepEqual(errors,[]);
+ await wait('#planFly');assert.deepEqual(errors,[]);
  console.log('PASS refused fullscreen continues into flight and back');
 }
 (async()=>{

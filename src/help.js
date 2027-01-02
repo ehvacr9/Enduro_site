@@ -21,7 +21,18 @@ function showBox(title,body,action,go){
  if(testTime>=0&&!body.includes('id="bikeReport"'))stopListening()
  $('modal').hidden=false;document.querySelector('#modal .dialog').scrollTop=0;$('heading').textContent=title;$('details').innerHTML=body;$('accept').textContent=action;
  $('accept').onclick=go;$('close').onclick=hideBox
+ if(mode==='pause')$('close').focus({preventScroll:true})
 }
+// Keep Tab inside the active pause panel.
+$('modal').addEventListener('keydown',e=>{
+ if(mode!=='pause'||e.key!=='Tab'||e.altKey||e.ctrlKey||e.metaKey)return;
+ const controls=[...$('modal').querySelectorAll('button,input,select,textarea,a[href],[tabindex]')]
+  .filter(el=>el.tabIndex>=0&&!el.disabled&&el.getClientRects().length);
+ const first=controls[0],last=controls.at(-1);
+ if(first&&e.target===(e.shiftKey?first:last)){
+  e.preventDefault();(e.shiftKey?last:first).focus()
+ }
+});
 function resumeFromPause(countIn){
  if(mode!=='pause')return;
  if(countIn){beginCountdown(true);return}
@@ -70,8 +81,8 @@ function pauseRide(){
 function controls(){
  if(mode!=='ride')return;
  pauseRide();
- showBox('已暫停','<div id="runSummary"><div><b>'+icon('lock')+runConfig.title+'</b><small>'+runConfig.weatherText+'　／　'+b.name+'</small></div><button id="pauseProfile" title="個人設定" aria-label="個人設定">'+icon('profile')+'</button><button id="pauseHome">'+icon('home')+'回到主畫面</button></div><button id="pauseKeys">'+icon('keys')+'操作說明</button>','繼續騎乘',hideBox);
+ showBox('已暫停','<div id="runSummary"><div><b>'+icon('lock')+runConfig.title+'</b><small>'+runConfig.weatherText+'　／　'+b.name+'</small></div><button id="pauseProfile" title="個人設定" aria-label="個人設定">'+icon('profile')+'</button><button id="pauseVideo" title="畫面與效能" aria-label="畫面與效能">'+icon('settings')+'</button><button id="pauseHome">'+icon('home')+'回到主畫面</button></div><button id="pauseKeys">'+icon('keys')+'操作說明</button>','繼續騎乘',hideBox);
  if(touchRide)tiltSteering.mount();
- $('pauseProfile').onclick=showProfile;
+ $('pauseProfile').onclick=showProfile;$('pauseVideo').onclick=showVideoSettings;
  $('pauseHome').onclick=confirmHome;$('pauseKeys').onclick=showKeys
 }

@@ -6,7 +6,7 @@ function confirmIdentity(name,restore){
  if(user)return confirmAction('更新玩家名稱？','「'+user.name+'」將改為「'+name+'」。原有紀錄會保留。','確認更新');
  return confirmAction('啟用線上紀錄？','將以「'+name+'」作為玩家名稱。啟用後可跨裝置同步個人最佳時間與騎乘軌跡。','確認啟用')
 }
-function viewportReport(){
+function viewportReport(key='current'){
  const {decision,...frames}=phoneLaunch.snapshots();
  const rows={host:'開啟方式',direction:'視窗方向',rotation:'版面旋轉',screen:'螢幕',window:'視窗',visual:'可視區',css:'CSS 視窗',canvas:'畫布',safe:'安全區（上右下左）'};
  const labels={boot:'啟動',before:'旋轉前',after:'旋轉後',current:'目前'};
@@ -35,33 +35,35 @@ function viewportReport(){
   try{await navigator.clipboard.writeText(text.join('\n'));status.textContent='已複製尺寸紀錄，不含玩家資料。'}
   catch{status.textContent='瀏覽器無法複製，可截圖保存。'}
  };
- show('current')
+ show(frames[key]?key:'current')
 }
-function showProfile(){
- const paused=mode==='pause',online=playerAccount.online;
+function openSettings(title,trigger,body,dispose=()=>{}){
+ const paused=mode==='pause';
  if(!paused&&!$('journeyTitle').open)return;
  const host=$('profileHost'),modal=$('modal');
  // 主頁本身是模態對話框，將共用面板放進上一層，保留主頁和續騎狀態。
  if(!paused){
+  host.setAttribute("aria-label",title);
   modal.before(host);host.append(modal);
   host.oncancel=e=>{e.preventDefault();close()};
  }
- const previous=playerAccount.user();
+
  function close(){
-  clearInterval(monitor);
-  hideBox();root.remove();
-  if(!paused){host.close();host.after(modal);$('profileOpen').focus({preventScroll:true})}
+  dispose();
+  hideBox();$('profilePanel').remove();
+  if(!paused){host.close();host.after(modal);$(trigger).focus({preventScroll:true})}
  }
- showBox('個人設定',`<section id="profilePanel">
-  <div class="riderBanner"><div class="riderEmblem">${icon('profile')}</div>
-   <div><small id="profileKind"></small><h3 id="profileDisplay"></h3></div>
-   <span>${playerAccount.beta?'BETA':'ENDURO'}</span>
-  </div>
-  <nav aria-label="設定分類">
-   <button id="profileEdit" aria-pressed="true">${icon('profile')}騎士資料</button>
-   <button id="profileSync" aria-pressed="false">${icon('globe')}跨裝置同步</button>
-   <button id="profileVideo" aria-pressed="false">${icon('speedometer')}畫面與效能</button>
-  </nav>
+ showBox(title,`<section id="profilePanel">
+  ${body}
+  <p id="profileFeedback" role="status"></p>
+ </section>`,paused?'繼續騎乘':'返回主頁',close);
+ $('close').onclick=close;
+ if(!paused)host.showModal();
+ return $('profilePanel')
+}
+function showVideoSettings(){
+ let monitor=0;
+ const root=openSettings('畫面與效能','videoOpen',`
   <section id="videoPanel" hidden aria-label="畫面與效能">
    <div class="videoHeading"><strong>畫面幀率</strong><button id="viewInspect" type="button">視窗診斷</button></div>
    <div id="fpsOptions" role="group" aria-label="目標幀率">
@@ -79,6 +81,50 @@ function showProfile(){
    </div>
    <div id="viewReadings"></div><p id="viewNote" role="status"></p>
   </section>
+ `,()=>clearInterval(monitor));
+ if(!root)return;
+ const panel=$('videoPanel'),msg=$('profileFeedback');
+ const current=()=>root===$('profilePanel')&&!$('modal').hidden;
+ panel.hidden=false;
+ const diagnostics=$('viewReport');
+ $('viewInspect').onclick=()=>{panel.hidden=true;diagnostics.hidden=false;viewportReport()};
+ $('viewReturn').onclick=()=>{diagnostics.hidden=true;panel.hidden=false;$('viewInspect').focus()};
+ const options=panel.querySelectorAll('[data-rate]');
+ function rates(){
+  const fps=frameRate.lastFPS,hz=frameRate.hz;
+  for(const option of options)option.setAttribute('aria-pressed',String(Number(option.dataset.rate)===frameRate.preference));
+  $('screenRate').textContent=hz?'約 '+hz+' Hz':'偵測中';
+  $('actualRate').textContent=fps?fps+' FPS':'—';
+  $('videoHint').textContent=frameRate.preference===60?'最高 60 FPS，減少耗電與發熱。':
+   hz&&hz<117?'已保留 120 FPS 偏好。目前瀏覽器約 '+hz+' Hz，遊戲會自動配合。':
+   frameRate.limited?'目前負載較高，暫時以 60 FPS 運行，稍後會自動重試。':
+   '最高 120 FPS。遊戲會依顯示器與裝置效能自動調整畫質。'
+ }
+ for(const option of options)option.onclick=()=>{
+  const saved=setFrameMode(Number(option.dataset.rate));
+  msg.textContent=saved?'':'此瀏覽器無法儲存設定，僅在本次有效。';
+  rates()
+ };
+ rates();let seen=frameRate.hz;
+ monitor=setInterval(()=>{
+  if(!current()){clearInterval(monitor);return}
+  if(!diagnostics.hidden&&diagnostics.dataset.change!==phoneLaunch.change){
+   viewportReport(diagnostics.querySelector('[data-snapshot][aria-pressed=true]')?.dataset.snapshot)
+  }
+  if(seen!==frameRate.hz){seen=frameRate.hz;rates()}
+ },700)
+}
+function showProfile(){
+ const paused=mode==='pause',online=playerAccount.online,previous=playerAccount.user();
+ if(!openSettings('個人設定','profileOpen',`
+  <div class="riderBanner"><div class="riderEmblem">${icon('profile')}</div>
+   <div><small id="profileKind"></small><h3 id="profileDisplay"></h3></div>
+   <span>${playerAccount.beta?'BETA':'ENDURO'}</span>
+  </div>
+  <nav aria-label="設定分類" ${online?"":"hidden"}>
+   <button id="profileEdit" aria-pressed="true">${icon('profile')}騎士資料</button>
+   <button id="profileSync" aria-pressed="false">${icon('globe')}跨裝置同步</button>
+  </nav>
   <section id="profileForm"><form id="playerForm" novalidate>
    <label for="profileName">玩家名稱</label>
    <div class="profileLine">
@@ -117,9 +163,7 @@ function showProfile(){
    </form>
    <p>${playerAccount.beta?'Beta 與正式站分開保存，請使用 Beta 同步碼。':''}持有同步碼的人可以修改玩家名稱、存取騎乘紀錄，請勿分享。</p>
   </section>
-  <p id="profileFeedback" role="status"></p>
- </section>`,paused?'繼續騎乘':'返回主頁',close);
- $('close').onclick=close;
+ `))return;
  const root=$('profilePanel'),input=$('profileName'),code=$('privateCode'),restore=$('restoreCode');
  const msg=$('profileFeedback'),edit=$('profileEdit'),sync=$('profileSync');
  const current=()=>root===$('profilePanel')&&!$('modal').hidden;
@@ -168,43 +212,10 @@ function showProfile(){
    '先在原裝置完成同步，再到新裝置貼上同步碼。切換身分前請先保存自己的同步碼。';
   if(playerAccount.temporary)msg.textContent='瀏覽器無法保存身分，請立即複製同步碼。'
  }
- const video=$('profileVideo'),panel=$('videoPanel');
- const diagnostics=$('viewReport');
- $('viewInspect').onclick=()=>{panel.hidden=true;diagnostics.hidden=false;viewportReport()};
- $('viewReturn').onclick=()=>page(false,true);
- const options=panel.querySelectorAll('[data-rate]');
- function rates(){
-  const fps=frameRate.lastFPS,hz=frameRate.hz;
-  for(const option of options)option.setAttribute('aria-pressed',String(Number(option.dataset.rate)===frameRate.preference));
-  $('screenRate').textContent=hz?'約 '+hz+' Hz':'偵測中';
-  $('actualRate').textContent=fps?fps+' FPS':'—';
-  $('videoHint').textContent=frameRate.preference===60?'最高 60 FPS，減少耗電與發熱。':
-   hz&&hz<117?'已保留 120 FPS 偏好。目前瀏覽器約 '+hz+' Hz，遊戲會自動配合。':
-   frameRate.limited?'目前負載較高，暫時以 60 FPS 運行，稍後會自動重試。':
-   '最高 120 FPS。遊戲會依顯示器與裝置效能自動調整畫質。'
- }
- for(const option of options)option.onclick=()=>{
-  const saved=setFrameMode(Number(option.dataset.rate));
-  msg.textContent=saved?'':'此瀏覽器無法儲存設定，僅在本次有效。';
-  rates()
- };
- let monitor=0;
- function page(showSync,showVideo=false){
-  mask();restore.value='';msg.textContent='';diagnostics.hidden=true;
-  $('profileForm').hidden=showSync||showVideo;$('syncPanel').hidden=!showSync;
-  panel.hidden=!showVideo;video.setAttribute('aria-pressed',String(showVideo));
-  clearInterval(monitor);
-  if(showVideo){
-   rates();let seen=frameRate.hz;
-   monitor=setInterval(()=>{
-    if(!current()){clearInterval(monitor);return}
-    if(!diagnostics.hidden&&diagnostics.dataset.change!==phoneLaunch.change){
-     viewportReport()
-    }
-    if(seen!==frameRate.hz){seen=frameRate.hz;rates()}
-   },700)
-  }
-  edit.setAttribute('aria-pressed',String(!showSync&&!showVideo));sync.setAttribute('aria-pressed',String(showSync));
+ function page(showSync){
+  mask();restore.value='';msg.textContent='';
+  $('profileForm').hidden=showSync;$('syncPanel').hidden=!showSync;
+  edit.setAttribute('aria-pressed',String(!showSync));sync.setAttribute('aria-pressed',String(showSync));
   if(showSync&&playerAccount.user())code.value=playerAccount.user().code;
   profile()
  }
@@ -230,7 +241,7 @@ function showProfile(){
   }catch(e){msg.textContent=e.message}
   finally{pending=false;controls.forEach(el=>el.disabled=false)}
  }
- edit.onclick=()=>page(false);sync.onclick=()=>page(true);video.onclick=()=>page(false,true);
+ edit.onclick=()=>page(false);sync.onclick=()=>page(true);
  $('playerForm').onsubmit=e=>{e.preventDefault();save('save')};
  $('profileRegister').onclick=()=>save('register');
  $('restoreForm').onsubmit=e=>{e.preventDefault();save('restore')};
@@ -244,7 +255,7 @@ function showProfile(){
   catch{msg.textContent='請按「顯示」，再選取並複製同步碼。'}
  };
  page(false);
- if(!paused)host.showModal();
+
  if(previous&&online)playerAccount.refresh(previous).then(()=>{
   if(current()&&!pending&&input.value===previous.name&&playerAccount.user()?.code===previous.code)profile()
  }).catch(()=>{})

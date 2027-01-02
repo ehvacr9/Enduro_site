@@ -147,7 +147,7 @@ function updateFPS(now){
  const fps=1000*fpsFrames/duration;
  rideFrameMs=mix(rideFrameMs,min(50,duration/fpsFrames),.55);
  frameRate.lastFPS=round(fps);
- $('fps').textContent=frameRate.lastFPS+' FPS';
+ $('fps').textContent=frameRate.lastFPS?frameRate.lastFPS+' FPS':'<1 FPS';
  tuneFrameRate(fps,now);
  fpsStart=now;fpsFrames=lateFrames=0
 }

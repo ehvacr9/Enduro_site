@@ -35,10 +35,10 @@ function observeRate(){
    const press=selector=>mobile?page.tap(selector):page.click(selector);
    const state=()=>page.evaluate(()=>auditRate());
    async function openRates(pause=false){
-    await press(pause?'#pauseProfile':'#profileOpen');await press('#profileVideo');
+    await press(pause?'#pauseVideo':'#videoOpen');
     await page.waitForSelector('#videoPanel');
     assert.ok(await page.isHidden('#profileForm')&&await page.isHidden('#syncPanel'));
-    const inBounds=await page.evaluate(()=>[...document.querySelectorAll('#fpsOptions button,#videoHint,#profileVideo,#accept')].every(el=>{
+    const inBounds=await page.evaluate(()=>[...document.querySelectorAll('#fpsOptions button,#videoHint,#viewInspect,#accept')].every(el=>{
      const b=el.getBoundingClientRect();
      return b.top>=0&&b.bottom<=innerHeight+1&&b.left>=0&&b.right<=innerWidth+1&&b.height>0
     }));
@@ -46,19 +46,17 @@ function observeRate(){
     assert.ok(inBounds,'frame controls fit the viewport')
    }
    await page.goto(pathToFileURL('dist/index.html').href+'?frameStats=1');
-   await press('#introSkip');await openRates();
+   await openRates();
    assert.equal((await state()).preference,60);
    await press('[data-rate="120"]');
    await page.waitForFunction(()=>auditRate().hz>0);
    assert.equal(await page.getAttribute('[data-rate="120"]','aria-pressed'),'true');
    assert.equal(await page.evaluate(()=>localStorage.getItem('ghk/frame-rate/1')),'120');
    if((await state()).hz<117)await page.waitForFunction(()=>document.getElementById('videoHint').textContent.includes('自動配合'));
-   await press('#profileSync');assert.ok(await page.isHidden('#videoPanel'));
-   await press('#profileEdit');assert.ok(await page.isVisible('#profileForm'));
-   await press('#accept');await page.reload();await press('#introSkip');
+   assert.equal(await page.locator('#profileForm').count(),0);
+   await press('#accept');await page.reload();await page.waitForSelector('#videoOpen');
    assert.equal((await state()).preference,120);
-   await press('#start');if(mobile)await press('#chooseArrows');
-   await press('#introGuide.briefing[open] #introNext');
+   await press('#journeyGo');if(mobile)await press('#chooseArrows');
    await page.waitForFunction(()=>auditRate().mode==='ride'&&auditRate().count>80);
    const maps=await page.evaluate(()=>checkShadowMaps());
    assert.deepEqual(maps,[[512,512,1024,512,1024],true,0]);
